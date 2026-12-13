@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`33bd4d201e`](https://github.com/drag0nblad3/pf2edm/commit/33bd4d201e98ee6695a34148fa36a47ded081ecf). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`ec59c5f39a`](https://github.com/drag0nblad3/pf2edm/commit/ec59c5f39a68060a681cd6fe493c8ecd1272a79a). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -220,7 +220,7 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Archive / heritages / group Yaksha | 6 | 2 | 1 | 0 | 3 | 0 | 0 | 3 | 3 | 4 |
 | Archive / heritages / group Yaoguai | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / level unlevelled | 357 | 122 | 24 | 0 | 211 | 0 | 0 | 146 | 146 | 175 |
-| Playable / All | 3548 | 179 | 304 | 221 | 2844 | 3 | 229 | 734 | 505 | 2220 |
+| Playable / All | 3548 | 179 | 304 | 223 | 2842 | 3 | 229 | 736 | 507 | 2240 |
 | Playable / ancestry | 964 | 105 | 90 | 84 | 685 | 0 | 62 | 299 | 237 | 368 |
 | Playable / ancestry / group aiuvarin | 6 | 1 | 3 | 0 | 2 | 0 | 0 | 4 | 4 | 6 |
 | Playable / ancestry / group anadi | 8 | 2 | 0 | 1 | 5 | 0 | 0 | 3 | 3 | 3 |
@@ -342,10 +342,10 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Playable / class / level 4 | 253 | 7 | 13 | 2 | 231 | 3 | 4 | 23 | 19 | 29 |
 | Playable / familiar | 78 | 3 | 0 | 0 | 75 | 0 | 0 | 3 | 3 | 3 |
 | Playable / familiar / level unlevelled | 78 | 3 | 0 | 0 | 75 | 0 | 0 | 3 | 3 | 3 |
-| Playable / focus | 292 | 0 | 5 | 36 | 251 | 0 | 26 | 43 | 17 | 398 |
-| Playable / focus / level 1 | 205 | 0 | 5 | 28 | 172 | 0 | 21 | 35 | 14 | 324 |
+| Playable / focus | 292 | 0 | 5 | 38 | 249 | 0 | 26 | 45 | 19 | 418 |
+| Playable / focus / level 1 | 205 | 0 | 5 | 29 | 171 | 0 | 21 | 36 | 15 | 335 |
 | Playable / focus / level 2 | 21 | 0 | 0 | 1 | 20 | 0 | 0 | 1 | 1 | 10 |
-| Playable / focus / level 3 | 66 | 0 | 0 | 7 | 59 | 0 | 5 | 7 | 2 | 64 |
+| Playable / focus / level 3 | 66 | 0 | 0 | 8 | 58 | 0 | 5 | 8 | 3 | 73 |
 | Playable / general | 27 | 0 | 1 | 4 | 22 | 0 | 1 | 6 | 5 | 6 |
 | Playable / general / level 1 | 15 | 0 | 0 | 4 | 11 | 0 | 1 | 5 | 4 | 5 |
 | Playable / general / level 3 | 12 | 0 | 1 | 0 | 11 | 0 | 0 | 1 | 1 | 1 |
@@ -370,7 +370,7 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 65, im
 ### Generated runtime catalogs (overlapping; do not sum)
 | Catalog | Records | Exact source IDs | Parent sources | Rank profiles |
 |---|---:|---:|---:|---:|
-| primitive-spell-actions | 137 | 137 | 0 | 1237 |
+| primitive-spell-actions | 139 | 139 | 0 | 1255 |
 | runtime-worn-item-rules | 274 | 274 | 0 | 0 |
 | runtime-worn-save-rules | 27 | 27 | 0 | 0 |
 | runtime-creature-action-rules | 835 | 835 | 608 | 0 |
