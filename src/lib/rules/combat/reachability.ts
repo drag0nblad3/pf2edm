@@ -31,7 +31,7 @@ import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 /** Exact pinned Monster Core actor KgJq51AeYrENo3Db has land Speed 0
  * and fly Speed 50. Only acquired, source-verified actors receive it. */
 export function reviewedFlySpeed(actor:Combatant):number|undefined{
-  const base=hasReviewedWispImmunity(actor)?50:constructFlySpeed(actor)??ancestryFlight(actor)?.speed;
+  const base=hasReviewedWispImmunity(actor)?50:actor.alternateSpeeds?.fly??constructFlySpeed(actor)??ancestryFlight(actor)?.speed;
   const granted=liveCompiledModifiers(actor,'base-fly-speed').filter(m=>m.applicable!==false&&m.value>0).map(m=>m.value);
   const best=Math.max(base??0,...granted);
   return best>0?best:undefined;

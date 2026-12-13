@@ -18,7 +18,7 @@ export function settleCombatConditionList(actor:Combatant,conditions:Combatant['
  * source application; existing explicit source information takes precedence.
  * Whole-effect trait immunity remains an action-level preflight. */
 export function applyCombatConditionGrants(actor:Combatant,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin,peer?:Combatant,regenerating=false):Combatant{
- if(!grants.length||actor.defeated)return actor;
+ if(!grants.length||actor.defeated||actor.mergedFamiliar)return actor;
  let conditions=actor.conditions;
  for(const grant of grants){
    if(explicitConditionImmunity(actor,grant))continue;

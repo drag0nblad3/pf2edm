@@ -23,7 +23,7 @@ export function spellTargetCount(spell:TargetRuleSource):SpellTargetCount|undefi
  if(validateSpellTargetCount(spell))return;
  return spell.targetCount??(spell.name.toLowerCase()==='electric arc'&&spell.targetType==='multiEnemy'?{min:1,max:2}:undefined);
 }
-type Actor=Pick<Combatant,'id'|'side'|'x'|'y'|'zFt'|'defeated'>;
+type Actor=Pick<Combatant,'id'|'side'|'x'|'y'|'zFt'|'defeated'|'mergedFamiliar'>;
 type SelectionResult<T>= {ok:true;targets:T[]}|{ok:false;reason:'invalid-rule'|'invalid-count'|'duplicate-target'|'invalid-target'|'out-of-range'|'blocked'|'invalid-point'|'separation'};
 /** No implicit target substitutions. Partial selections use the same geometry
  * and constraints; only the minimum count is deferred until confirmation. */
@@ -36,7 +36,7 @@ export function resolveSpellTargetSelection<T extends Actor>(caster:Actor,spell:
  for(const id of requestedIds){
    const matches=actors.filter(a=>a.id===id);
    const target=matches[0];
-   if(matches.length!==1||!target||target.defeated)return {ok:false,reason:'invalid-target'};
+   if(matches.length!==1||!target||target.mergedFamiliar||target.defeated)return {ok:false,reason:'invalid-target'};
    const sameFaction=(caster.side==='enemy')===(target.side==='enemy');
    if(spell.targetType==='singleAlly'? !sameFaction : target.id===caster.id||sameFaction)return {ok:false,reason:'invalid-target'};
    const point=validateSpellPoint(caster,target,rangeFt,encounter,tileMap);
