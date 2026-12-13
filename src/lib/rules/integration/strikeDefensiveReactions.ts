@@ -1,3 +1,5 @@
+import {DUTIFUL_RETALIATION,dutifulRetaliationEligible} from './dutifulRetaliation';
+import {strikePilotIssues} from './atomicStrike';
 import {lifelinkOwner} from './damageReactionEligibility';
 import {INEVITABLE_RETURN,deathPlacementCandidates,deathPlacementChange} from './ownedDeathReaction';
 import {INTERCEPT_ATTACK as LEGACY_INTERCEPT_ATTACK,interceptCandidates,interceptChange} from './guardianIntercept';
@@ -31,6 +33,10 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  if(!geometry.defensiveWindows||trigger.actionId!==STRIKE)return [];
  const a=target(state,trigger.actorId),t=target(state,trigger.targetIds[0]);
  if(!a||!t)return [];
+ if(trigger.data.window==='dutiful-retaliation'){
+  if(trigger.type!=='damage.after'||trigger.instance?.mode!=='ordinary'||trigger.instance.actionId!==STRIKE||Number(trigger.data.amount)<=0)return [];
+  return state.filter(p=>p.masterCombatantId===t.id).flatMap(p=>p.weapons.filter(w=>dutifulRetaliationEligible(state,p,a,w)&&!strikePilotIssues(state,p.id,a.id,w.id,geometry,'reaction',0,false,DUTIFUL_RETALIATION).length).map(w=>({id:JSON.stringify([trigger.id,p.id,DUTIFUL_RETALIATION,w.id]),eventId:trigger.id,reactorId:p.id,actionId:DUTIFUL_RETALIATION})));
+ }
  if(trigger.data.window==='inevitable-return')return deathPlacementCandidates(state,trigger,geometry);
  if(trigger.data.window==='intercept')return interceptCandidates(state,trigger,geometry);
  if(trigger.data.window==='redirect')return guardianRedirectCandidates(state,trigger,geometry.encounter.id,geometry);
@@ -99,6 +105,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
 export function applyDefensiveReaction(state:readonly Combatant[],choice:ReactionChoice,trigger:RuleEvent,geometry:StrikeGeometry,random?:RandomSource):{status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []}{
  if(!defensiveCandidates(state,trigger,geometry).some(c=>c.id===choice.id&&c.actionId===choice.actionId&&c.reactorId===choice.reactorId))throw Error('Defensive reaction no longer eligible');
  const t=target(state,choice.reactorId)!;
+ if(choice.actionId===DUTIFUL_RETALIATION)return {status:'finished',changes:[change(choice.id+':spend','strike.reaction',t.id,{})],events:[],trace:[]};
  if(choice.actionId===INEVITABLE_RETURN)return {status:'finished',changes:[deathPlacementChange(choice,trigger)],events:[],trace:[]};
  if(choice.actionId===LEGACY_INTERCEPT_ATTACK)return {status:'finished',changes:[interceptChange(choice,trigger)],events:[],trace:[]};
  if(choice.actionId===INTERCEPT_ATTACK)return {status:'finished',changes:[guardianRedirectChange(state,choice,trigger,geometry.encounter.id,geometry)],events:[],trace:[]};
