@@ -89,10 +89,13 @@ export function decideEnemyAction(
 ): EnemyDecision {
   const freeGrab=nativeGeometry?.strike&&chooseImprovedGrab(enemy,allCombatants,nativeGeometry.strike);
   if(freeGrab)return {type:'improved-grab',targetId:freeGrab};
+  // Respect hard condition restrictions.
   if (enemy.actionsRemaining <= 0 || cannotAct(enemy) ||
       combatActionRestrictions(enemy,{id:'enemy-turn',traits:[]}).length) return { type: 'end' };
 
   if(canNativeEnemyRetch(enemy,nativeGeometry?.strike,allCombatants))return {type:'retch'};
+
+  // Restrained creatures must Escape.
   if (hasCondition(enemy, 'Restrained')) {
     return enemy.escapeLockedThisTurn ? { type: 'end' } : { type: 'escape',escapeStride:true };
   }
@@ -130,6 +133,8 @@ export function decideEnemyAction(
       if (!enemy.escapeLockedThisTurn) return { type: 'escape',escapeStride:true };
     }
   }
+
+  // its remaining actions on a long retreat every turn. Use the same
   if(nativeGeometry?.strike&&enemy.attacksThisTurn>0&&enemy.currentHp*2<=enemy.maxHp&&ownsMonsterScamper(enemy)){
     const cells=scamperReachableCells(enemy,encounter,tileMap,allCombatants,true);
     const routes=[...cells.entries()].sort((a,b)=>a[1].cost-b[1].cost);
@@ -146,6 +151,7 @@ export function decideEnemyAction(
   );
   const nearestPc = sortedByDist[0];
   const distToNearest = creatureDistanceFt(enemy,nearestPc);
+  // Cognition guides attacks and targets, not hidden PC statistics.
   const profile=enemyAIProfile(enemy,encounter.enemyDifficulty);
   const parry=chooseEnemyWeaponParry(enemy,distToNearest,nativeGeometry,profile.sentience==='mindless');
   if(parry)return {type:'parry',weapon:parry};
@@ -154,6 +160,7 @@ export function decideEnemyAction(
   if(refill)return {type:'reload',weapon:refill};
   const allies=allCombatants.filter(c=>c.side==='enemy'&&c.id!==enemy.id&&!c.defeated&&!cannotAct(c));
   const pickTarget=(candidates:Combatant[],bonus?:(pc:Combatant)=>boolean,flanks=false):Combatant|undefined=>{
+    // Mindless creatures attack whatever is closest.
     const pool=profile.sentience==='mindless'?candidates.slice(0,1):candidates;
     return chooseEnemyOption(pool.map(pc=>({value:pc,score:scoreEnemyTarget(profile,{
       distanceFt:creatureDistanceFt(enemy,pc),
@@ -186,11 +193,13 @@ export function decideEnemyAction(
   if(worry)return {type:'wolf-worry',targetId:worry};
   const constrict=nativeGeometry?.strike&&chooseMistConstrict(enemy,allCombatants,nativeGeometry.strike);
   if(constrict)return {type:'mist-constrict',targetId:constrict};
+  // Mending requires enough missing HP.
   for(const [i,ab] of (enemy.abilities??[]).entries()) {
     if(ab.type!=='heal'||!ab.frequency||typeof ab.actions!=='number'||ab.actions>enemy.actionsRemaining)continue;
     const target=enemyMendingTargets(enemy,ab,allCombatants,tileMap)[0];
     if(target&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,target.id))return {type:'ability',abilityIndex:i,targetId:target.id};
   }
+  // Affordable, in-range abilities.
   if (enemy.abilities && enemy.abilities.length > 0 && enemy.attacksThisTurn === 0) {
     for (let i = 0; i < enemy.abilities.length; i++) {
       const ab = enemy.abilities[i];
@@ -265,6 +274,7 @@ export function decideEnemyAction(
 
   const bleedingJaws=enemy.weapons.find(w=>reviewedSedacthyJaws(enemy,w));
   if(bleedingJaws&&enemy.attacksThisTurn===0){const prey=sortedByDist.find(pc=>creatureDistanceFt(enemy,pc)<=meleeReachFt(enemy,bleedingJaws)&&!checkCreatureLine(enemy,pc,tileMap).blocked&&!pc.immunities?.some(i=>i.toLowerCase()==='bleed')&&!pc.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'));if(prey)return {type:'strike',targetId:prey.id,weapon:bleedingJaws};}
+  // Melee strike if within reach
   for (const meleeWeapon of meleeWeapons) {
     const inReach = sortedByDist.filter(
       (pc) =>
@@ -276,6 +286,8 @@ export function decideEnemyAction(
       return { type: 'strike', targetId: target.id, weapon: meleeWeapon };
     }
   }
+
+  // Finite stock requires native admission.
   const finite=enemy.weapons.find(w=>isPublishedReloadWeaponId(w.id));
   if(finite&&round!==undefined&&nativeGeometry?.strike&&canAttack&&!npcRangedThreat(enemy,allCombatants,tileMap)){
     const clock={encounterId:encounter.id,round},request=publishedReloadRequest('preview',enemy,finite.id);
@@ -317,9 +329,13 @@ export function decideEnemyAction(
       }
     }
   }
+
+  // Reload before repositioning or next round.
   if (rangedWeapon && rangedNeedsReload && reloadReady()) {
     return { type: 'reload', weapon: rangedWeapon };
   }
+
+  // Close distance or flank.
   const {flight,reachable,swimDestinations}=enemyMovementCells(enemy,encounter,tileMap,allCombatants);
   const jet=nativeGeometry?.strike&&chooseJet(enemy,allCombatants,nativeGeometry.strike,nearestPc,reachable);
   if(jet)return {type:'jet',destX:jet.x,destY:jet.y};
