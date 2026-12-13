@@ -1,3 +1,4 @@
+import {advanceCumulativeDecay,shadowEnfeeblement,shadowEnfeeblementPolicy} from '../effects/cumulativeDecay';
 import {bloodInfusionCondition} from '../effects/damageImmunitySuppression';
 import {isElapsedRecoveryLocked,isRevivalImmunity} from '../effects/elapsedRecoveryLock';
 import {illuminationGrant} from './illumination';
@@ -13,14 +14,15 @@ export function lifeTapElapsedCondition(c:ConditionInstance):boolean{
 export function advanceElapsedConditions(conditions:ConditionInstance[],nowSeconds:number|undefined):ConditionInstance[]{
  if(nowSeconds===undefined)return conditions;
  if(!Number.isSafeInteger(nowSeconds)||nowSeconds<0)throw Error('Invalid elapsed condition clock');
- return conditions.filter(c=>{
-  if(c.expiresAtSeconds===undefined)return true;
-  if(!Number.isSafeInteger(c.expiresAtSeconds)||c.expiresAtSeconds<0||c.durationRounds!==undefined||c.expiresAt!==undefined||c.expiresOnId!==undefined)return true;
-  return advanceDuration({kind:'elapsed',expiresAtSeconds:c.expiresAtSeconds},{kind:'time',nowSeconds})!==null;
+ return conditions.flatMap(c=>{
+  if(shadowEnfeeblement(c)){const next=advanceCumulativeDecay(c,shadowEnfeeblementPolicy,nowSeconds);return next?[next]:[];}
+  if(c.expiresAtSeconds===undefined)return [c];
+  if(!Number.isSafeInteger(c.expiresAtSeconds)||c.expiresAtSeconds<0||c.durationRounds!==undefined||c.expiresAt!==undefined||c.expiresOnId!==undefined)return [c];
+  return advanceDuration({kind:'elapsed',expiresAtSeconds:c.expiresAtSeconds},{kind:'time',nowSeconds})!==null?[c]:[];
  });
 }
 /** Only the reviewed cooldown is currently authorized to survive an encounter
  * with an absolute clock. Do not persist arbitrary combat effects. */
 export function persistentElapsedCondition(c:ConditionInstance):boolean{
- return bloodInfusionCondition(c)||lifeTapElapsedCondition(c)||isElapsedRecoveryLocked(c)||isRevivalImmunity(c)||!!illuminationGrant(c)||isPersistentTimedConsumable(c)||c.name==='Shield Spell Immunity'&&typeof c.expiresAtSeconds==='number'&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
+ return shadowEnfeeblement(c)||bloodInfusionCondition(c)||lifeTapElapsedCondition(c)||isElapsedRecoveryLocked(c)||isRevivalImmunity(c)||!!illuminationGrant(c)||isPersistentTimedConsumable(c)||c.name==='Shield Spell Immunity'&&typeof c.expiresAtSeconds==='number'&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
 }
