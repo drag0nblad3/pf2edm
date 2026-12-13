@@ -1,3 +1,4 @@
+import {guidedIntrospectionTreatment} from '../effects/guidedIntrospection';
 import {reconcileTrance} from './spiritTrance';
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
 import {addOrUpdateCondition,removeCondition} from '../combat/conditionState';
@@ -24,7 +25,9 @@ export function applyCombatConditionGrants(actor:Combatant,grants:readonly Condi
    if(explicitConditionImmunity(actor,grant))continue;
    const owned=origin?{...grant,sourceId:grant.sourceId??origin.sourceId,applicationId:grant.applicationId??origin.applicationId}:grant;
    const treatment=applyPreparedConditionTreatment(conditions,owned);
-   conditions=addOrUpdateCondition(treatment.conditions,treatment.incoming,actor.hasBravery);
+   const introspection=guidedIntrospectionTreatment(actor,treatment.conditions,treatment.incoming);
+   actor=introspection.actor;
+   conditions=addOrUpdateCondition(treatment.conditions,introspection.incoming,actor.hasBravery);
  }
  return conditions===actor.conditions?actor:settleCombatConditionList(actor,conditions,peer,regenerating);
 }

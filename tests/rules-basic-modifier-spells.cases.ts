@@ -1,3 +1,4 @@
+import {applyCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
 import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
 import {tacticalSkillTrainingAllows} from '../src/lib/rules/exploration/skillTrainingFeats';
 import assert from 'node:assert/strict';
@@ -92,4 +93,53 @@ for(const [level,rounds] of [[1,10],[3,100]] as const){
  for(let i=0;i<rounds;i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
  assert.equal(liveCompiledModifiers(expired,'performance').length,0);
  assert.equal(liveCompiledModifiers(expired,'stealth').length,0);
+}
+
+/** Low-level defensive spells share the ordinary cast transaction and typed
+ * save modifiers; Guided Introspection consumes its owned application once. */
+for(const [name,rank,focus,cost] of [['Guided Introspection',1,true,2],['Guided Introspection',4,true,2],['Strength of Mind',3,false,1]] as const){
+ const level=rank*2-1,tradition=focus?'divine':'occult';
+ const spell=resolveSpellEntry(name,rank,focus?'focus':tradition,level,focus);
+ assert.ok(spell.compiledEffect,name);
+ assert.equal(spell.isFocus,focus);
+ const sc:SpellcasterProfile={name:'Defensive test',tradition,castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]};
+ const caster:Combatant={...hero,level,actionsRemaining:3,spellcasters:[sc],focusPointsCurrent:focus?1:0,focusPointsMax:focus?1:0,focusSpells:focus?[spell]:[],conditions:[],reactionAvailable:false};
+ const ally:Combatant={...hero,id:'defensive-ally',x:1,conditions:[],compiledEffects:undefined,hasBravery:false,reactionAvailable:false};
+ const option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option?.usable,name);
+ const snap=initialCombatantSnapshot([caster,ally]);
+ const geom={encounter:{...encounter,id:'defensive-buff'},tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id,defensiveWindows:true,outcomeWindows:true};
+ const request=compiledEffectSpellRequest('defensive:'+name+':'+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:cost},ally.id);
+ const result=executeCompiledEffectSpell(snap,request,snap.revision,geom,{next:()=>0.9},option.spell);
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const after=result.snapshot.state.find(c=>c.id===ally.id)!,paid=result.snapshot.state.find(c=>c.id===caster.id)!;
+ assert.equal(paid.actionsRemaining,3-cost);
+ assert.equal(paid.focusPointsCurrent,0);
+ assert.equal(paid.spellcasters?.[0].slotsUsed[rank]??0,focus?0:1);
+ const fear=focus?(rank>=4?2:1):2;
+ assert.equal(Math.max(...liveCompiledModifiers(after,'will',['fear']).map(m=>m.value)),fear);
+ assert.equal(liveCompiledModifiers(after,'will',['fire']).length,0);
+ assert.equal(liveCompiledModifiers(after,'attack',['fear']).length,0);
+ if(focus){
+  assert.equal(liveCompiledModifiers(after,'fortitude',['emotion'])[0]?.value,fear);
+  assert.equal(liveCompiledModifiers(after,'will',['mental']).length,0);
+  const unrelated=applyCombatConditionGrants(after,[{name:'Clumsy',value:2}]);
+  assert.equal(unrelated.compiledEffects?.groups.length,1);
+  for(const name of ['Frightened','Stupefied'] as const){
+   const reduced=applyCombatConditionGrants(after,[{name,value:3}]);
+   assert.equal(reduced.conditions.find(c=>c.name===name)?.value,2);
+   assert.equal(liveCompiledModifiers(reduced,'will',['fear']).length,0);
+   assert.equal(applyCombatConditionGrants(reduced,[{name,value:4}]).conditions.find(c=>c.name===name)?.value,4);
+  }
+  const confused=applyCombatConditionGrants(after,[{name:'Confused',durationRounds:3}]);
+  assert.equal(confused.conditions.find(c=>c.name==='Confused')?.durationRounds,2);
+  assert.equal(liveCompiledModifiers(confused,'will',['fear']).length,0);
+  const min=applyCombatConditionGrants(after,[{name:'Frightened',value:1}]);
+  assert.equal(min.conditions.find(c=>c.name==='Frightened')?.value,1);
+ }else{
+  assert.equal(liveCompiledModifiers(after,'reflex',['mental'])[0]?.value,1);
+  assert.equal(liveCompiledModifiers(after,'will',['emotion']).length,0);
+ }
+ let expired=after;for(let i=0;i<(focus?10:100);i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
+ assert.equal(liveCompiledModifiers(expired,'will',['fear']).length,0);
 }
