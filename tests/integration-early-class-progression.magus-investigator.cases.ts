@@ -282,3 +282,34 @@ import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamag
  assert.equal(forceFangReach(ranged,{...target,x:13},g),false);
  assert.equal(forceFangReach({...ranged,playerSubclass:'Inexorable Iron'},{...target,x:12},g),false);
 }
+
+import {isShieldingStrike,shieldingStrikeChoices,planShieldingStrike,settleShieldingStrikeDefense} from '../src/lib/rules/integration/magusShieldingStrike';
+{
+ const focus=resolveSpellEntry('Shielding Strike',1,'arcane',1,true);
+ const shield=resolveSpellEntry('Shield',0,'arcane',1);
+ assert.ok(isShieldingStrike(focus));
+ const caster:Combatant={...blocker,className:'Magus',playerSubclass:'Sparkling Targe',level:1,focusSpells:[focus],focusPointsCurrent:1,spellstrikeSpent:true,weapons:[sword],heldWeaponHands:{[sword.id]:1},shieldHeld:true,actionsRemaining:3,x:0,y:0,conditions:[],spellcasters:[{name:'Magus',castingSource:'class',tradition:'arcane',castingType:'prepared',ability:'int',spellDC:17,attackBonus:7,slotsMax:{},slotsUsed:{},spells:[shield]}]};
+ const target={...enemy,x:1,y:0,conditions:[]};
+ const state=[caster,target],tiles=geometry.tileMap;
+ const option=buildCastOptions(caster).find(o=>isShieldingStrike(o.spell));
+ assert.ok(option);
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,programChoice:'physical'};
+ assert.ok(shieldingStrikeChoices(caster,state,tiles).some(c=>c.key==='physical'));
+ const physical=planShieldingStrike(caster,target,selection,state,tiles);
+ assert.ok(physical);
+ assert.equal(physical.resources.focusPointsCurrent,0);
+ assert.equal(physical.resources.spellstrikeSpent,false);
+ const raised=settleShieldingStrikeDefense(state,caster.id,physical,'shielding:physical')[0];
+ assert.ok(raised.conditions.some(c=>c.name==='Shield Raised'&&c.expiresOnId===caster.id&&c.expiresAt==='start'));
+ const magic=planShieldingStrike(caster,target,{...selection,programChoice:'magic'},state,tiles);
+ assert.ok(magic);
+ const warded=settleShieldingStrikeDefense(state,caster.id,magic,'shielding:magic')[0];
+ assert.ok(warded.conditions.some(c=>c.name==='Magic Shield'&&c.value===5&&c.expiresOnId===caster.id&&c.expiresAt==='start'));
+ const immune={...caster,conditions:[{name:'Shield Spell Immunity' as const}]};
+ assert.equal(planShieldingStrike(immune,target,{...selection,programChoice:'magic'},[immune,target],tiles),undefined);
+ const unheld={...caster,shieldHeld:false};
+ assert.equal(planShieldingStrike(unheld,target,selection,[unheld,target],tiles),undefined);
+ assert.equal(planShieldingStrike(caster,{...target,x:9},selection,state,tiles),undefined);
+ assert.equal(planShieldingStrike({...caster,focusPointsCurrent:0},target,selection,state,tiles),undefined);
+ assert.equal(planShieldingStrike(caster,target,{...selection,programChoice:'invalid'},state,tiles),undefined);
+}
