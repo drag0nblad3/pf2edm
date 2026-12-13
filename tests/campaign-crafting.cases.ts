@@ -265,3 +265,29 @@ assert.deepEqual(knownAlchemicalFormulas(unified),['Acid Flask','Frost Vial','Al
 assert.ok(advancedAlchemyOptions(unified).includes('Alchemist\'s Fire'));
 const acid=grantedFormulaOptions(crafter,{key:'x',source:'x',count:1,chosen:[],eligible:i=>i.n==='Acid Flask (Lesser)'})[0];
 assert.ok(acid);assert.equal(knowsFormula(unified,acid),true);
+
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {ownsRunicCrafter,runicCrafterAutomaticFormulas} from '../src/lib/campaigns/formulas';
+{
+ const rune=(id:string)=>{const item=lookupEquipment('equipment:'+id);assert.ok(item,id);return item!;};
+ const potency=rune('DKWuJb2rSgiotOG7'),striking=rune('DxCuJKynlnMQZHgp'),reinforcing=rune('x9SNVpAAnXKJeoqp'),armor=rune('Ro3g2JpJXrKXVyEr'),resilient=rune('eSjQgsl3pYkirOwk'),ghost=rune('JQdwHECogcTzdd8R'),shifting=rune('roeYtwlIe65BPMJ1');
+ for(const level of [1,2,4,5,6,8]){
+  const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Runesmith',level));
+  assert.equal(ownsRunicCrafter(pc),level>=2);
+  for(const item of [potency,striking,reinforcing,armor,resilient]){
+   assert.equal(knowsFormula(pc,item),level>=Math.max(2,item.l),item.n);
+   assert.equal(runicCrafterAutomaticFormulas(pc).includes(item.id),level>=Math.max(2,item.l));
+  }
+  assert.equal(knowsFormula({...pc,feats:[]},potency),false);
+  assert.equal(knowsFormula({...pc,className:'Fighter'},potency),false);
+  const pools=formulaGrantPools(pc).filter(p=>p.key.startsWith('class-features:SQSq8uyENctclqew#'));
+  assert.equal(pools.length,Math.max(0,Math.floor((level-2)/2)));
+  if(level>=4){
+   const first=pools[0];
+   assert.ok(first.eligible(ghost));assert.equal(first.eligible(potency),false);assert.equal(first.eligible(reinforcing),false);assert.equal(first.eligible(shifting),false);
+   const c={...craftCampaign,roster:[pc],activePartyIds:[pc.id]};
+   const grant=chooseGrantedFormula(c,pc.id,first.key,ghost.id);
+   assert.ok(grant.ok);if(grant.ok){assert.equal(knowsFormula(grant.campaign.roster[0],ghost),true);assert.equal(grant.campaign.treasuryGp,c.treasuryGp);assert.equal(chooseGrantedFormula(grant.campaign,pc.id,first.key,'equipment:qlunQzfnzPQpMG6U').ok,false);}
+  }
+ }
+}

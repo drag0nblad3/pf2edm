@@ -2246,7 +2246,8 @@
       "src/lib/campaigns/crafting.ts: craftSetupDays gives a 1-day setup for a known formula (knowsFormula)",
       "src/components/FormulaBookPanel.tsx: lodge panel buys a Table 6-13 formula into an owned formula book",
       "src/lib/merchantStock.ts: selectMerchantStock always stocks Formula Book (Blank) and Basic Crafter's Book",
-      "src/lib/campaigns/formulas.ts: chooseGrantedFormula records formulas from reviewed feat grants (reviewed-formula-grants.json)"
+      "src/lib/campaigns/formulas.ts: chooseGrantedFormula records formulas from reviewed feat grants (reviewed-formula-grants.json)",
+      "src/lib/campaigns/formulas.ts: owned Runic Crafter progression grants fundamental rune formulas and bounded property rune choices without formula book or treasury debit"
     ],
     "testCandidate": "tests/campaign-crafting.cases.ts"
   }
