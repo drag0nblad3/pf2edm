@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type {Combatant,GridTile} from '../src/types/pf2e';
 import {defenseEncounter} from './monster-rules.traits-defenses-and-source-facts.cases';
 import {initializeCombatants,buildTileMap} from '../src/lib/combatEngine';
-import {dispatchCombatAction,initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,initialCombatantSnapshot,moveRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {jetRequest,ownsGrindylowJet,planJet,chooseJet} from '../src/lib/rules/integration/grindylowJet';
 import {reviewedSwimSpeed} from '../src/lib/rules/combat/waterMovement';
 const encounter={...defenseEncounter('Grindylow'),gridWidth:16,gridHeight:16};
@@ -32,3 +32,25 @@ assert.equal(after.attacksThisTurn,actor.attacksThisTurn);
 const exhausted=dispatchCombatAction(result.snapshot,jetRequest('jet-unaffordable',actor.id,12,2),result.snapshot.revision,{encounter,tileMap,strike},{next:()=>0.5});
 assert.equal(exhausted.snapshot.state.find(c=>c.id===actor.id)?.x,13);
 console.log('Grindylow Jet: source, Swim Speed, straight water path, action cost and repeat admission passed.');
+
+import {computeReachableCells,movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {expectedMonsterSaveRoots,monsterSaveOwnershipIssue} from '../src/lib/rules/imports/monsterSaveModifiers';
+const aquaticCohort=[['Brine Shark',50],['Giant Moray Eel',40],['Living Waterfall',60],['Kelpie',35],['Krooth',30],['Sedacthy Scout',40],['Sedacthy Speaker',40]] as const;
+for(const [name,speed] of aquaticCohort){
+ const arena={...defenseEncounter(name),gridWidth:16,gridHeight:16,terrainTiles:water};
+ const source=initializeCombatants([],arena,[]).find(c=>c.side==='enemy')!;
+ const swimmer={...source,x:1,y:2,zFt:0,conditions:[],actionsRemaining:3};
+ assert.equal(reviewedSwimSpeed(swimmer),speed,name+' acquired Swim Speed');
+ assert.equal(monsterSaveOwnershipIssue(swimmer,expectedMonsterSaveRoots(arena.enemies)),undefined);
+ assert.equal(reviewedSwimSpeed({...swimmer,monsterSaveRoot:undefined}),undefined);
+ assert.equal(reviewedSwimSpeed({...swimmer,sourceEnemyId:'foreign'}),undefined);
+ assert.equal(movementAllowanceFt(swimmer,[swimmer],'swim'),speed);
+ assert.ok(computeReachableCells(swimmer,arena,tileMap,[swimmer],'swim').has((1+speed/5)+',2'),name+' full Swim range');
+}
+const sharkArena={...defenseEncounter('Brine Shark'),gridWidth:16,gridHeight:16,terrainTiles:water};
+const shark={...initializeCombatants([],sharkArena,[])[0],x:1,y:2,zFt:0,conditions:[],actionsRemaining:3};
+const sharkStrike={...strike,encounter:sharkArena,turnOwnerId:shark.id};
+const swimResult=dispatchCombatAction(initialCombatantSnapshot([shark]),moveRequest('shark-swim',shark.id,'swim',11,2),0,{encounter:sharkArena,tileMap,strike:sharkStrike},{next:()=>0.5});
+assert.equal(swimResult.snapshot.state[0].x,11);
+assert.equal(swimResult.snapshot.state[0].actionsRemaining,2);
+console.log('Published aquatic campaign cohort: acquired Swim Speeds and native movement.');
