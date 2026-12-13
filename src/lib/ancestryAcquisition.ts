@@ -130,6 +130,7 @@ export const fixedAncestryBonusGrants:readonly {feat:string;sourceId:string;gran
  {"feat":"Eidetic Ear","sourceId":"feats:5lZBacKOZOgIx4Pi","grant":"Assurance","category":"Skill","extra":"Performance"},
  {feat:"Web Weaver",sourceId:"feats:CUrxG9CzT1hSfuhP",grant:"Specialty Crafting",category:"Skill",extra:"Weaving"},
  {feat:'Wind Pillow',sourceId:'feats:0198lXWmDdrVWolN',grant:'Powerful Leap',category:'Skill'},
+ {feat:'Anchoring Roots',sourceId:'feats:1miLVRtvsnZU6TTk',grant:'Steady Balance',category:'Skill',minimumLevel:5},
  {feat:'Shiny Button Eyes',sourceId:'feats:eZsMl6rx8Bv6Ccnp',grant:'Canny Acumen',category:'General',extra:'Perception'},
 ];
 export function ownedFixedAncestryBonusGrants(feats:readonly ImportedFeat[]){
