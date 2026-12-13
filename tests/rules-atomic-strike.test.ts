@@ -102,3 +102,5 @@ import './rules-atomic-strike.commoner-mob.cases';
 import './rules-atomic-strike.kobold-scamper.cases';
 
 import './rules-atomic-strike.inevitable-return.cases';
+
+import './rules-retaliation-potions.cases';
