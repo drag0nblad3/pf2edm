@@ -1,3 +1,4 @@
+import {mediumAwareness} from '../combat/levelSixClassFeats';
 import {ownsClassChoice} from './classChoiceAuthority';
 import type { ImportedFeat,SkillKey,SaveKey } from '../../../types/pf2e';
 import type { RuleContext,RuleElement,RuleModifier,RuleIssue } from '../core/contracts';
@@ -265,7 +266,7 @@ export function resolveInitiativeModifier(owner:FeatOwner,base:number,existing:r
  // Ten Paces is a beneficial no-cost initiative candidate; drawing and
  // the first-action Step still require their separate trigger authority.
  const tenPaces=statistic&&ownsClassChoice(owner,{className:'Gunslinger',level:1,parentId:'class-features:LDqVxLKrwEqSegiu',choiceId:'class-features:qRLRrHf0kzaJ7xt0',action:{id:'actions:EeM0Czaep7G5ZSh5',cost:'free'}});
- return resolveDefaultScopedStatistic(owner,{selector:'initiative',baseIncludesFeatModifiers:false,options,activeOptions:statistic?['initiative:'+statistic]:[],sourceSelectors:['initiative']},base,[...existing,...(tenPaces?[{source:'actions:EeM0Czaep7G5ZSh5',type:'circumstance' as const,value:2}]:[])],initiativeCatalog);
+ return resolveDefaultScopedStatistic(owner,{selector:'initiative',baseIncludesFeatModifiers:false,options,activeOptions:statistic?['initiative:'+statistic]:[],sourceSelectors:['initiative']},base,[...existing,...mediumAwareness({...owner,side:owner.side??'pc'},statistic==='perception'),...(tenPaces?[{source:'actions:EeM0Czaep7G5ZSh5',type:'circumstance' as const,value:2}]:[])],initiativeCatalog);
 }
 
 export type ContextualFeatAction=typeof CONTEXTUAL_ACTIONS[number];

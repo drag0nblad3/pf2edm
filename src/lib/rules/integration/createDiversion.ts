@@ -1,3 +1,4 @@
+import {feyTrackerModifiers} from '../combat/creatureContextClassFeats';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {checkCreatureLine} from '../combat/visibility';
 import {resolveCombatPerceptionDC,resolveCombatSkillCheck} from '../combat/statistics';
@@ -23,7 +24,7 @@ export function spokenDiversionEligible(actor:Combatant,target:Combatant|undefin
    Number.isFinite(target.perception)&&!checkCreatureLine(actor,target,tileMap).blocked;
 }
 export function diversionAlertDC(target:Combatant,actorId:string,actor?:Combatant):number{
- return resolveCombatPerceptionDC(target,actorId,interactionHistoryModifiers(target,actorId,diversionHistory,'create-a-diversion:alert',actor)).dc;
+ return resolveCombatPerceptionDC(target,actorId,[...interactionHistoryModifiers(target,actorId,diversionHistory,'create-a-diversion:alert',actor),...feyTrackerModifiers(target,actor?.id===actorId?actor.traits:undefined,'diversion')]).dc;
 }
 export function rollSpokenDiversion(actor:Combatant,target:Combatant,die:DieRoller){
  const requirement=actionDisruption(projectCombatConditions(actor),{id:'create-a-diversion',traits:spokenTraits});

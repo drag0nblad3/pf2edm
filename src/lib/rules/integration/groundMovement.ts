@@ -1,3 +1,4 @@
+import {clingingFollowers} from './clingingAttachment';
 import {independentActionActive} from './minionCommand';
 import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from '../combat/classFeatPassives';
 import {timedConsumableSwimEqualsLand} from './timedConsumableEffects';
@@ -59,6 +60,8 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   const restrictions=combatActionRestrictions(actor,{id:mode,traits:['move']});
   if(restrictions.length)return {route:'rejected',reason:restrictions.map(r=>r.reason).join('; ')};
   if(actor.mountedOnId)return {route:'rejected',reason:'Mounted rider cannot move independently'};
+  const attached=clingingFollowers(actor,state).length>0;
+  if(attached&&(!geometry.strike||!['stride','step','crawl','sneak'].includes(mode)||state.some(c=>c.temporaryTerrain?.length)))return {route:'rejected',reason:'Attachment requires native level-ground movement'};
   const {encounter,tileMap}=geometry;
   const burst=mode==='fly'&&ancestryFlight(actor);
   if(burst&&!paidResolution&&(!geometry.strike||roundUseIssue(actor,burst.key,{encounterId:encounter.id,round:geometry.strike.round})))
@@ -87,7 +90,8 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   const terrainCost=contactsGroundDuringMove(actor,mode)&&zones.some(z=>z.difficult);
   if(terrainContact&&actor.mountedRiderId)return {route:'rejected',reason:'Mounted terrain contact requires linked rider settlement'};
   const groundConsequences=terrainContact||contactsGroundDuringMove(actor,mode)&&(!!cell.dropFt||points.slice(1).some((to,i)=>!nativeClimb&&points[i].zFt-to.zFt>=5||!geometry.movementConsequences?.hazardsDisabled&&enteredHazardTiles(actor,points[i],to,tileMap).length>0));
-  const fallback=(reason:string):GroundPlan=>({route:groundConsequences||terrainCost||!allowsLegacyGroundMovement(mode)?'rejected':'legacy',reason});
+  if(attached&&groundConsequences)return {route:'rejected',reason:'Attachment terrain consequences require joint settlement'};
+  const fallback=(reason:string):GroundPlan=>({route:attached||groundConsequences||terrainCost||!allowsLegacyGroundMovement(mode)?'rejected':'legacy',reason});
   // Step preserves observer state and provokes no movement reactions; other
   // hidden movement still needs the explicit detection transition.
   if(mode!=='step'&&mode!=='sneak'&&(hasCondition(actor,'Hidden')||hasCondition(actor,'Undetected'))&&!geometry.movementConsequences)return fallback('Stealth movement requires detection handling');
@@ -107,10 +111,10 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
       const p={x:px,y:py,zFt:getTileElevationFt(px,py,tileMap)};
       const candidates=reactiveStrikeCandidates(actor,p,state,'departure',(r,point)=>!checkCreatureLine(r,{...actor,...point},tileMap).blocked,geometry.strike);
       if(candidates.length){
-        if(!geometry.strike)return {route:mode==='fly'||mode==='swim'||groundConsequences||terrainCost||special||!!rider?'rejected':'legacy',reason:'Path requires reaction handling'};
+        if(!geometry.strike)return {route:attached||mode==='fly'||mode==='swim'||groundConsequences||terrainCost||special||!!rider?'rejected':'legacy',reason:'Path requires reaction handling'};
         const atDeparture=state.map(c=>c.id===actor.id?{...c,...p,conditions:mode==='sneak'||mode==='step'?c.conditions:c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')}:c.id===rider?.id?{...c,...p}:c);
         if(candidates.some(({reactor,weapon})=>strikePilotIssues(atDeparture,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length))
-          return {route:mode==='fly'||mode==='swim'||groundConsequences||terrainCost||special||!!rider?'rejected':'legacy',reason:'Path requires unsupported reaction handling'};
+          return {route:attached||mode==='fly'||mode==='swim'||groundConsequences||terrainCost||special||!!rider?'rejected':'legacy',reason:'Path requires unsupported reaction handling'};
       }
     }
   }
