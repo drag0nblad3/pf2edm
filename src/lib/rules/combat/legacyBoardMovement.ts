@@ -1,4 +1,4 @@
-import {clingingFollowers} from '../integration/clingingAttachment';
+import {clingingFollowers,clingingStepFits} from '../integration/clingingAttachment';
 import {forcedMovementGate} from '../effects/movement';
 import {getEffectiveSave} from './statistics';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
@@ -12,9 +12,10 @@ export function isBoardWallTile(x: number, y: number, encounter: Pick<CombatEnco
 }
 
 /** Apply a legacy movement placement, including riders and released grapples. */
-export function applyLegacyMovementPlacement(combatants: Combatant[], activeCombatant: Combatant, x: number, y: number, nextZ: number, voluntaryPath?:readonly string[]): Combatant[] {
+export function applyLegacyMovementPlacement(combatants: Combatant[], activeCombatant: Combatant, x: number, y: number, nextZ: number, voluntaryPath?:readonly string[],attachmentGeometry?:{encounter:CombatEncounterData;tileMap:Map<string,GridTile>}): Combatant[] {
   const riderId = activeCombatant.mountedRiderId;
   const followers=new Set(clingingFollowers(activeCombatant,combatants).map(a=>a.id));
+  if(followers.size&&(!attachmentGeometry||!clingingStepFits(activeCombatant,activeCombatant,{x,y,zFt:nextZ},combatants,attachmentGeometry.encounter,attachmentGeometry.tileMap)))throw Error('Attachment placement requires verified joint level-ground step');
   return combatants.map((c) => {
         if(followers.has(c.id))return {...c,x:c.x+x-activeCombatant.x,y:c.y+y-activeCombatant.y,zFt:c.zFt+nextZ-activeCombatant.zFt,conditions:removeCondition(c.conditions,'Taking Cover')};
         if (c.id === activeCombatant.id || (riderId && c.id === riderId)) {
@@ -50,6 +51,7 @@ export interface ForcedMovementOptions {
 /** Only an explicitly identified physical holding grant can be settled here.
  * Other sources of immobilization require their own movement policy. */
 export function forcedMovementPermission(state:readonly Combatant[],target:Combatant,check?:ForceCheck){
+ if(clingingFollowers(target,state).length)return {status:'manual' as const,reason:'Resolve attached creature displacement together'};
  if(target.mountedOnId||target.mountedRiderId||target.companionKind==='eidolon'||target.conditions.some(c=>c.name==='Flying'||c.name==='Climbing'))
   return {status:'manual' as const,reason:'Resolve mounted/linked or non-ground movement'};
  const restraints=[];
