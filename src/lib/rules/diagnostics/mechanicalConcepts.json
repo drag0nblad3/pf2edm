@@ -2234,5 +2234,19 @@
       "src/lib/rules/integration/strikeChanges.ts: applyStrikeChange replays the save receipt against the live check"
     ],
     "testCandidate": "tests/monster-rules.enemy-strike-riders.cases.ts"
+  },
+  {
+    "id": "downtime.known-formulas",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/campaigns/formulas.ts",
+      "symbol": "buyFormula"
+    },
+    "integrationEvidence": [
+      "src/lib/campaigns/crafting.ts: craftSetupDays gives a 1-day setup for a known formula (knowsFormula)",
+      "src/components/FormulaBookPanel.tsx: lodge panel buys a Table 6-13 formula into an owned formula book",
+      "src/lib/merchantStock.ts: selectMerchantStock always stocks Formula Book (Blank) and Basic Crafter's Book"
+    ],
+    "testCandidate": "tests/campaign-crafting.cases.ts"
   }
 ]

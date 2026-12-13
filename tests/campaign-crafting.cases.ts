@@ -201,3 +201,30 @@ assert.equal(medDone.vaultItems?.[0].equipmentSourceId,healerKit.id);
 assert.equal(medDone.treasuryGp,1000-healerKit.priceGp!);
 assert.match(medDone.downtimeLog![0].summary,/Medicine/);
 assert.equal(craftingChoices({...medicineOnly,feats:[]}).some(x=>x.id===healerKit.id),false);
+
+// Known formulas: none by default; bought into an owned formula book; Craft setup drops to 1 day.
+import {buyFormula,formulaChoices,formulaPriceCopper,knowsFormula,FORMULA_BOOK_ID,BASIC_CRAFTERS_BOOK_ID} from '../src/lib/campaigns/formulas';
+import {merchantStock} from '../src/lib/merchantStock';
+const shelf=merchantStock('craft-test',5,5);
+assert.ok(shelf.some(i=>i.id===FORMULA_BOOK_ID)&&shelf.some(i=>i.id===BASIC_CRAFTERS_BOOK_ID));
+assert.equal(formulaPriceCopper(0),50);assert.equal(formulaPriceCopper(5),800);
+const bedrollItem=bedroll as Parameters<typeof knowsFormula>[1];
+assert.equal(knowsFormula(crafter,bedrollItem),false);
+assert.equal(buyFormula(craftCampaign,crafter.id,bedroll.id,5,'t1').ok,false);// no formula book
+const book='Formula Book (Blank)';
+const scholar={...crafter,equipment:[book],equipmentSourceIds:{[book]:FORMULA_BOOK_ID},weapons:[],consumables:[]} as unknown as CharacterSheet;
+assert.ok(formulaChoices(scholar,5).some(o=>o.sourceId===bedroll.id));
+const bought=buyFormula({...craftCampaign,roster:[scholar]},scholar.id,bedroll.id,5,'t1');
+assert.ok(bought.ok);
+const learned=bought.campaign.roster[0];
+assert.deepEqual(learned.knownFormulas,[bedroll.id]);
+assert.equal(bought.campaign.treasuryGp,1000-0.5);
+assert.equal(craftSetupDays(learned,bedrollItem),1);
+assert.equal(formulaChoices(learned,5).some(o=>o.sourceId===bedroll.id),false);
+assert.equal(buyFormula(bought.campaign,scholar.id,bedroll.id,5,'t2').ok,false);// already known
+const quick=prepareCraftingProject(bought.campaign,scholar.id,bedroll.id,1,()=>20,'2026-12-13');
+assert.ok(quick);
+// A carried Basic Crafter's Book holds every level-0 common Player Core formula.
+const basic='Basic Crafter\'s Book';
+const apprentice={...crafter,equipment:[basic],equipmentSourceIds:{[basic]:BASIC_CRAFTERS_BOOK_ID},weapons:[],consumables:[]} as unknown as CharacterSheet;
+assert.equal(knowsFormula(apprentice,bedrollItem),bedrollItem.src==='Pathfinder Player Core');
