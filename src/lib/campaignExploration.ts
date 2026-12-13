@@ -58,10 +58,11 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       if(!Number.isSafeInteger(base))continue;
       const action=baseAuthoredSkillAction(hotspot.checkAction);
       const support=familiarSkillSupport(actor,skill,action);
-      const modifiers=[...sessionSkillModifiers(actor,skill),...authoredSkillModifiers(hotspot,actor,skill),...support];
+      const authored=authoredSkillModifiers(hotspot,actor,skill);
+      const modifiers=[...sessionSkillModifiers(actor,skill),...authored,...support];
       const modifier=action==='force-open-pry'?pryingCheckModifier(actor,base):action==='climb'||action==='gather-information'||action==='decipher-writing'||action==='perform'
         ?resolveContextualFeatCheck(actor,action,skill,base,modifiers).total
-        :kit?toolkitCheckModifier(actor,skill,kit,support):base+stackModifiers(modifiers).total;
+        :kit?toolkitCheckModifier(actor,skill,kit,[...support,...authored]):base+stackModifiers(modifiers).total;
       const tool=action==='force-open-pry'?ownedPryingTool(actor):undefined;
       const label=authoredSkillLabel(hotspot,skill)+(action==='force-open-pry'?(tool?(tool.bonus?' · Levered crowbar':' · Crowbar'):' · No crowbar'):'');
       checks.push({actor,label,modifier,dc:hotspot.dc,...(hotspot.checkAction?{actionSkill:skill}:{})});
