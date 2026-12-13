@@ -18,7 +18,7 @@ function checkpoint(actor:Combatant):EncounterCheckpoint{
 const decode=(actor:Combatant,sheet:CharacterSheet)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actor)),identity,new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet])).snapshot.state[0];
 type Term=string|{or:Term[]}|{and:Term[]};
 const tags=(p:Term):string[]=>typeof p==='string'?[p.replace(/^item:trait:/,'')]:('or'in p?p.or:p.and).flatMap(tags);
-const outcomeOptions=new Set(["forced-movement","inflicts:prone","item:magical","inflicts:dazzled"]);
+const outcomeOptions=new Set(["forced-movement","inflicts:prone","item:magical","inflicts:dazzled","origin:trait:unholy"]);
 const match=(p:Term,traits:readonly string[]):boolean=>typeof p==='string'?!outcomeOptions.has(p)&&traits.includes(tags(p)[0]):'or'in p?p.or.some(t=>match(t,traits)):p.and.every(t=>match(t,traits));
 let contexts=0,foreign=0;
 for(const item of catalog.records){
@@ -222,3 +222,18 @@ console.log('Sun Goggles and Everair Mask: explicit condition-outcome and inhale
  assert.equal(resolveRolledEffectSave(actor,'reflex',10,20,['visual','light']).total,resolveRolledEffectSave(plain,'reflex',10,20,['visual','light']).total+1);
  for(const traits of [['visual'],['light'],[]])assert.equal(resolveRolledEffectSave(actor,'reflex',10,20,traits).total,resolveRolledEffectSave(plain,'reflex',10,20,traits).total);
 }
+
+ // Helmet origin is a separate trusted input, never a caller-supplied effect tag.
+ {
+  const sheet:CharacterSheet={...base,equipment:['Cassisian Helmet'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+  const active=setWornItemRule(sheet,'equipment:YBKhjWqFuvgkArba',true),actor=spawn(active),plain=spawn(sheet);
+  for(const save of keys){
+   const total=(a:Combatant,traits:string[],origin?:string[])=>resolveRolledEffectSave(a,save,10,20,traits,[],origin).total;
+   assert.equal(total(actor,[],['unholy']),total(plain,[],['unholy'])+1);
+   assert.equal(total(actor,['unholy']),total(plain,['unholy'])+1);
+   assert.equal(total(actor,['unholy'],['unholy']),total(plain,['unholy'],['unholy'])+1);
+   assert.equal(total(actor,['origin:trait:unholy']),total(plain,['origin:trait:unholy']));
+   assert.equal(total(actor,[],['holy']),total(plain,[],['holy']));
+   assert.equal(total(decode(actor,active),[],['unholy']),total(actor,[],['unholy']));
+  }
+ }
