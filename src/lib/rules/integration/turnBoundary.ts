@@ -1,3 +1,4 @@
+import {courageAuraReaches} from '../combat/classFeatPassives';
 import {applyPyrophobiaTurnStart} from './monsterPyrophobia';
 import {grantGrindylowTurnReaction} from './grindylowReaction';
 import {applyMonsterTurnStartTerrain} from './monsterTerrain';
@@ -168,7 +169,8 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const bearer=mapped.find(c=>c.id===turnOwner.id);
       const auraMapped=bearer&&auraGeometry&&sizeGeometry&&heldImplementBonus(bearer,'regalia')&&!bearer.defeated?mapped.map(c=>c.id!==bearer.id&&c.side===bearer.side&&!c.defeated&&!endingUnitIds.has(c.id)&&creatureDistanceFt(c,bearer)<=15&&!checkCreatureLine(c,bearer,sizeGeometry.tileMap).blocked&&!hasCondition(c,'Blinded')&&getTargetVisibilityState(c,bearer,auraGeometry.encounter,sizeGeometry.tileMap,auraGeometry.lightSources,auraGeometry.darknessZones).state!=='hidden'&&!c.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase()))?{...c,conditions:lowerFrightened(c.conditions)}:c):mapped;
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
-      const endTick = tickConditionDurations(auraMapped, [...endingUnitIds], 'end',sizeGeometry);
+      const courageMapped=bearer&&sizeGeometry?auraMapped.map(c=>courageAuraReaches(bearer,c,(a,b)=>!checkCreatureLine(a,b,sizeGeometry.tileMap).blocked)?{...c,conditions:reduceLiveCondition(c.conditions,'Frightened',1)}:c):auraMapped;
+      const endTick = tickConditionDurations(courageMapped, [...endingUnitIds], 'end',sizeGeometry);
       const crossedState=skippedPrimaryIds.reduce((state,id)=>{
        const ids=[id,...state.filter(c=>c.masterCombatantId===id).map(c=>c.id)];
        return advanceLiveThralls(terrainBoundary(terrainBoundary(advanceInactiveTurnDurations(state,id,sizeGeometry),ids,'start'),ids,'end'),id,auraGeometry?.encounter.id??encounterId);
