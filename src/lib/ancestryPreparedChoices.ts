@@ -14,10 +14,10 @@ export function ancestryPreparedResistanceOptions(pc:Owner){
  return resistanceChoices.filter(row=>matchesAncestryFeat([row.trait],pc.ancestry,pc.heritage)&&
   (ownedFixedAncestrySource(pc.feats,pc.level,row,revision)?.level??0)>=row.minimumLevel);
 }
-export function validAncestryPreparationChoices(pc:Owner,choices:DailyResources['ancestryPreparationChoices']){
+export function validAncestryPreparationChoices(pc:Owner,choices:DailyResources['ancestryPreparationChoices']):Record<string,string>{
  return Object.fromEntries(ancestryPreparedResistanceOptions(pc).flatMap(row=>{
   const selected=choices?.[row.sourceId];
-  return selected&&row.options.includes(selected)?[[row.sourceId,selected]]:[];
+  return selected&&row.options.includes(selected)?[[row.sourceId,selected] as const]:[];
  }));
 }
 export function preparedAncestryResistances(pc:Owner&Pick<CharacterSheet,'daily'>):NonNullable<Combatant['resistances']>{
