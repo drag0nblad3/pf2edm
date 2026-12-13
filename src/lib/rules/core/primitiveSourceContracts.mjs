@@ -100,6 +100,7 @@ export const sourceContracts={
    !(units.includes(i.period)||exact(i.period,['value','unit'])&&pos(i.period.value)&&unit(i.period.unit)))return issue('Expected simple frequency declaration');
   return declaration('frequency',i,['frequency-policy','owned-use-history','clock-authority']);
  },
+ 'condition.lodged-projectile':i=>exact(i,['recipient','degree','trigger','removal'])&&i.recipient==='recipient'&&['success','criticalSuccess'].includes(i.degree)&&i.trigger==='recipient-next-turn-end'&&i.removal==='paid-interact'?{scope:'target',operation:'condition.lodged-projectile',data:i,requires:['owning-application','cast-rank','recipient-turn-boundary','interact-recovery','shared-area-damage'],requiresGate:true}:issue('Expected reviewed hit-gated lodged projectile'),
  'condition.impalement':i=>exact(i,['recipient','degree','grounding','duration'])&&i.recipient==='recipient'&&['success','criticalSuccess'].includes(i.degree)&&i.grounding==='board-at-hit'&&exact(i.duration,['value','unit'])&&i.duration.value===10&&i.duration.unit==='round'?{scope:'target',operation:'condition.impalement',data:i,requires:['owning-application','original-spell-dc','cast-rank','grounding-authority','escape-recovery'],requiresGate:true}:issue('Expected reviewed hit-gated impalement'),
  'condition.apply':i=>{
   if(!exact(i,['recipient','conditionId','name','value'],['reference','referenceStatus','duration','durationBinding','lifetimeBinding','valueBinding','interactRecovery','conditionValueMode'])||!actor(i.recipient)||
