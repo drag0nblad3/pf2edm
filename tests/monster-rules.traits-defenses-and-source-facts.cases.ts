@@ -177,13 +177,13 @@ assert.equal(strikeDamageSource({conditions:[]},{...sourceWeapon,isRanged:true})
 // magical fact without manufacturing a rune or unknown ammunition facts.
 const litAttacker={x:2,y:0};
 const shadowEncounter=defenseEncounter('Shadow');
-const magicLamp={id:'shadow-test-lamp',label:'Magical light',x:0,y:0,brightRadiusFt:10,dimRadiusFt:20,magical:true};
+const magicLamp={id:'shadow-test-lamp',label:'Magical light',x:0,y:0,brightRadiusFt:10,dimRadiusFt:20,magical:true as const};
 const litTiles=buildTileMap([]);
 const lightFact=shadowStrikeLight(litAttacker,shadow,[],shadowEncounter,litTiles,[magicLamp],[]);
 assert.equal(lightFact,true);
 assert.notEqual(shadowStrikeLight(litAttacker,automaton,[],shadowEncounter,litTiles,[magicLamp],[]),true);
 assert.notEqual(shadowStrikeLight(litAttacker,{...shadow,sourceEnemyId:'other'},[],shadowEncounter,litTiles,[magicLamp],[]),true);
-assert.notEqual(shadowStrikeLight(litAttacker,shadow,[],shadowEncounter,litTiles,[{...magicLamp,magical:false}],[]),true);
+assert.notEqual(shadowStrikeLight(litAttacker,shadow,[],shadowEncounter,litTiles,[{...magicLamp,magical:undefined}],[]),true);
 const lightWall=buildTileMap([{x:1,y:0,terrain:'wall'}]);
 assert.notEqual(shadowStrikeLight(litAttacker,shadow,[],shadowEncounter,lightWall,[magicLamp],[]),true);
 assert.equal(shadowStrikeLight(litAttacker,shadow,[],shadowEncounter,lightWall,[{...magicLamp,unoccludedBright:true}],[]),true);
