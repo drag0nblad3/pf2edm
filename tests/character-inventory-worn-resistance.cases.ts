@@ -70,3 +70,32 @@ import {setAeonStoneSocket,setInventoryItemCarryState} from '../src/lib/inventor
  assert.equal(ordinaryCombatItems(stowed.sheet).some(i=>i.wornPassiveSourceId===id),false);
 }
 console.log('Vital amplification: real invested stone, actual restored HP, capped bonus and stowed suppression.');
+
+import {impulseAttackModifier} from '../src/lib/rules/integration/dedicationCombatEffects';
+import {wornImpulseAttackBonus} from '../src/lib/rules/integration/wornResistanceEquipment';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import type {CombatEncounterData} from '../src/types/pf2e';
+{
+ const encounter:CombatEncounterData={id:'gate-attenuator',title:'Equipment',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+ for(const [id,level,bonus] of [['equipment:ioiMUDqv85BI4shY',3,1],['equipment:RC3axCXEWwiSEEUl',11,2]] as const){
+  const source=lookupEquipment(id)!;
+  const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',level),subclassName:'Fire Gate'});
+  const acquired=addInventoryItem(base,{name:source.n,equipmentSourceId:id,carryState:'worn'});
+  assert.ok(acquired.ok);
+  const item=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===id)!;
+  const invested=setInventoryItemInvested(acquired.sheet,item.id,true);assert.ok(invested.ok);
+  const spawn=(sheet:typeof base)=>initializeCombatants([sheet],encounter,[]).find(c=>c.side==='pc')!;
+  const plain=spawn(acquired.sheet),actor=spawn(invested.sheet);
+  assert.ok(actor.classDC!==undefined);
+  assert.ok(actor.carriedItems?.some(i=>i.wornPassiveSourceId===id));
+  assert.equal(impulseAttackModifier(actor),actor.classDC!-10+bonus);
+  assert.equal(impulseAttackModifier(plain),actor.classDC!-10);
+  assert.equal(actor.classDC,plain.classDC);
+  assert.equal(wornImpulseAttackBonus(actor,[{source:'other',type:'item',value:3}]),3);
+  assert.equal(impulseAttackModifier({...actor,className:'Fighter',feats:[]}),undefined);
+  const removed=setInventoryItemInvested(invested.sheet,item.id,false);assert.ok(removed.ok);
+  assert.equal(impulseAttackModifier(spawn(removed.sheet)),actor.classDC!-10);
+  const stowed=setInventoryItemCarryState(invested.sheet,item.id,'stowed');assert.ok(stowed.ok);
+  assert.equal(impulseAttackModifier(spawn(stowed.sheet)),actor.classDC!-10);
+ }
+}
