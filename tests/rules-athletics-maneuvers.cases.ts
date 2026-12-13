@@ -161,7 +161,7 @@ import {executeBoardShove} from '../src/components/executeBoardShove';
 // Heavy armor changes only the effective size comparison for maneuvers.
 import {maneuverSizeRank} from '../src/lib/rules/combat/athleticsManeuvers';
 {
- const feat={id:'feats:BrBDJxzIUFpmCG1V',name:'Larger Than Life (Guardian)',category:'Class' as const,level:1,publishedFeatSourceId:'feats:BrBDJxzIUFpmCG1V'};
+ const feat={id:'feats:BrBDJxzIUFpmCG1V',name:'Larger Than Life (Guardian)',summary:'',category:'Class' as const,level:1,publishedFeatSourceId:'feats:BrBDJxzIUFpmCG1V'};
  const guardian:Combatant={...player,className:'Guardian',wornArmorCategory:'heavy',feats:[feat]};
  for(const action of ['trip','grapple','shove','disarm','reposition']){
   assert.equal(athleticsTargetSizeAllowed(guardian,{size:'Huge'},action),true);
