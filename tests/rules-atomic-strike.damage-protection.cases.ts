@@ -290,3 +290,6 @@ assert.ok(!previewReviewedSaveAbility(shieldAbilitySnapshot,{...reviewedAbility,
 import './rules-atomic-strike.regeneration-boundary.cases';
 
 import './rules-atomic-strike.redirect.cases';
+
+import {checkLifelink} from './rules-atomic-strike.lifelink.cases';
+checkLifelink(witch,familiar,r,g,p);
