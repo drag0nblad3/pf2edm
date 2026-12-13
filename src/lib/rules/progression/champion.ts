@@ -91,6 +91,19 @@ export function championStrikeSpiritDamage(actor:Combatant,targetId:string):numb
  if(!scope||!actor.hasChampionsReaction||!hasScopedEffect(actor.sourceScopedEffects??[],scope))return 0;
  return (actor.level>=16?3:actor.level>=9?2:1)*(actor.championCause==='iniquity'?2:1);
 }
+const ongoingSelfishness={source:'feats:MRMW0EiuOO20pzG2',name:'Ongoing Selfishness',className:'champion',level:1};
+const selfishScope=(actor:Combatant,foeId:string)=>({ownerId:actor.id,targetId:foeId,sourceId:ongoingSelfishness.source,option:'ongoing-selfishness'});
+function ownsOngoingSelfishness(actor:Combatant){
+ return actor.championCause==='desecration'&&actor.hasChampionsReaction&&ownsReviewedClassFeat(actor,ongoingSelfishness,true);
+}
+/** The reacting turn owner can differ from the enemy who caused the damage. */
+export function recordOngoingSelfishness(actor:Combatant,foeId:string,turnOwnerId:string|undefined):Combatant{
+ if(!turnOwnerId||!foeId||actor.id===foeId||!ownsOngoingSelfishness(actor))return actor;
+ return {...actor,sourceScopedEffects:refreshScopedEffect(actor.sourceScopedEffects??[],selfishScope(actor,foeId),{kind:'turns',actorId:turnOwnerId,boundary:'end',remaining:1})};
+}
+export function ongoingSelfishnessResistance(actor:Combatant,foeId:string|undefined):number{
+ return foeId&&ownsOngoingSelfishness(actor)&&hasScopedEffect(actor.sourceScopedEffects??[],selfishScope(actor,foeId))?Math.floor(championSelfishResistance(actor.level)/2):0;
+}
 /** Iron Command and Destructive Vengeance scale at the same levels. */
 export function championReprisalDice(level:number):number{
  return Number.isSafeInteger(level)&&level>=1&&level<=20?1+[5,9,12,16,19].filter(gate=>level>=gate).length:0;
