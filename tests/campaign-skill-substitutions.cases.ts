@@ -277,3 +277,25 @@ assert.equal(getRecallSkillOptions(tactician,troop).find(o=>o.id==='lore:Warfare
 assert.equal(getRecallSkillOptions({...tactician,feats:[]},troop).some(o=>o.id==='lore:Warfare Lore'),false);
 assert.equal(getRecallSkillOptions(tactician,{...troop,traits:['humanoid']}).some(o=>o.id==='lore:Warfare Lore'),false);
 assert.equal(getRecallSkillOptions({...tactician,lores:[{...tactician.lores[0],profRank:2}]},troop).some(o=>o.id==='lore:Warfare Lore'),false);
+
+ // Explicit authored context is carried through the real dialogue/exploration check routes.
+ const faithful={...base,level:2,skills:{...base.skills,religion:{profRank:4 as const,modifier:10},diplomacy:{profRank:2 as const,modifier:5},intimidation:{profRank:2 as const,modifier:5}},feats:[skillSource('Exhort the Faithful',lowLevelSkillSources.exhortFaithful,2)]};
+ const faithfulRequest:DialogueOption={...request,sameFaithActorIds:[faithful.id]};
+ assert.equal(resolveDialogueCheck(faithfulRequest,[faithful],'auto')?.label,'Religion · Request');
+ assert.equal(resolveDialogueCheck(faithfulRequest,[faithful],'auto')?.modifier,12);
+ assert.equal(resolveDialogueCheck({...faithfulRequest,sameFaithActorIds:[]},[faithful],'auto')?.modifier,5);
+ assert.equal(resolveDialogueCheck(faithfulRequest,[{...faithful,feats:[]}],'auto')?.modifier,5);
+ assert.equal(resolveDialogueCheck({...faithfulRequest,checkAction:'coerce',skill:'intimidation'},[faithful],'auto')?.modifier,12);
+ const stagePerformer={...base,level:3,skills:{...base.skills,performance:{profRank:4 as const,modifier:8}},feats:[{...skillSource('Virtuosic Performer',lowLevelSkillSources.virtuosicPerformer,1),extra:'Singing'}]};
+ const concert:ExplorationHotspot={...show,performanceSpecialty:'singing'};
+ assert.equal(resolveExplorationCheck(concert,[stagePerformer],'auto')?.modifier,9);
+ assert.equal(resolveExplorationCheck({...concert,performanceSpecialty:'dance'},[stagePerformer],'auto')?.modifier,8);
+ assert.equal(resolveExplorationCheck(concert,[{...stagePerformer,level:7,skills:{...stagePerformer.skills,performance:{profRank:6,modifier:13}}}],'auto')?.modifier,15);
+ const strongCoercer={...base,level:3,attributes:{...base.attributes,str:3},skills:{...base.skills,intimidation:{profRank:4 as const,modifier:9}},feats:[skillSource('Intimidating Prowess',lowLevelSkillSources.intimidatingProwess,2)]};
+ const menace:DialogueOption={...request,checkAction:'coerce',skill:'intimidation',physicallyMenacingActorIds:[strongCoercer.id]};
+ assert.equal(resolveDialogueCheck(menace,[strongCoercer],'auto')?.modifier,10);
+ assert.equal(resolveDialogueCheck({...menace,physicallyMenacingActorIds:[]},[strongCoercer],'auto')?.modifier,9);
+ assert.equal(resolveDialogueCheck(menace,[{...strongCoercer,level:10,attributes:{...strongCoercer.attributes,str:5},skills:{...strongCoercer.skills,intimidation:{profRank:6,modifier:14}}}],'auto')?.modifier,16);
+ const crimeScene:ExplorationHotspot={...show,skill:'society',checkAction:undefined,crimeInvestigation:true};
+ assert.equal(resolveExplorationCheck(crimeScene,[guard],'auto')?.modifier,(resolveExplorationCheck({...crimeScene,crimeInvestigation:undefined},[guard],'auto')?.modifier??NaN)+1);
+ assert.equal(resolveDialogueCheck({...gather,crimeInvestigation:true},[guard],'auto')?.modifier,resolveDialogueCheck(gather,[guard],'auto')?.modifier);
