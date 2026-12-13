@@ -94,6 +94,9 @@ export function decideEnemyAction(
 
   if(canNativeEnemyRetch(enemy,nativeGeometry?.strike,allCombatants))return {type:'retch'};
 
+  // Escape from a lodged-object effect even when it only reduces Speed.
+  if(hasCondition(enemy,'Impaled')&&!enemy.escapeLockedThisTurn)return {type:'escape',escapeStride:true};
+
   // Restrained creatures must Escape.
   if (hasCondition(enemy, 'Restrained')) {
     return enemy.escapeLockedThisTurn ? { type: 'end' } : { type: 'escape',escapeStride:true };
