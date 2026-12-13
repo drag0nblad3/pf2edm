@@ -10,6 +10,8 @@ export interface ConditionEffect {
   duration: EffectDuration;
   value?: number;
   againstActorId?: string;
+  /** A source-owned Grab may explicitly omit inherited Immobilized. */
+  nonImmobilizingGrab?: true;
   /** For quickened; undefined means unresolved, null means explicitly unrestricted. */
   extraActions?: readonly string[] | null;
   /** Source-specific floor on automatic frightened decay, when applicable. */
@@ -70,7 +72,7 @@ export function decayFrightened(effects: readonly ConditionEffect[]): ConditionE
 export function effectiveConditions(effects: readonly ConditionEffect[], againstActorId?: string): Set<string> {
   const names = new Set(effects.filter(e => e.againstActorId === undefined || e.againstActorId === againstActorId).map(e => e.name));
   if (names.has('restrained')) { names.delete('grabbed'); names.add('immobilized'); names.add('off-guard'); }
-  if (names.has('grabbed')) { names.add('immobilized'); names.add('off-guard'); }
+  if (names.has('grabbed')) { if(effects.some(e=>e.name==='grabbed'&&!e.nonImmobilizingGrab&&(e.againstActorId===undefined||e.againstActorId===againstActorId)))names.add('immobilized'); names.add('off-guard'); }
   if (names.has('dying')) names.add('unconscious');
   if (names.has('encumbered')) names.add('clumsy');
   if (names.has('confused')) names.add('off-guard');
