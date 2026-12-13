@@ -67,7 +67,8 @@ export function planSizeSpell(state:readonly Combatant[],caster:Combatant,ids:re
     if(!pos)return {ok:false,reason:'Not enough legal space for '+target.name+' to become '+mode+'.'};
     const tiny=target.size==='Tiny';
     const condition:ConditionInstance={name:mode==='Tiny'?'Shrunken':'Enlarged',sourceId:caster.id,durationRounds:50,expiresOnId:caster.id,expiresAt:'start',
-      sizeChange:{originalSize:target.size,originalSpaceSquares:target.spaceSquares,reachBonusFt:mode==='Tiny'?0:mode==='Huge'?(tiny?15:10):(tiny?10:5),meleeDamageBonus:mode==='Huge'?4:mode==='Large'?2:0}};
+      ...(cast?{counteractTarget:cast.target}:{}),
+      sizeChange:{originalSize:target.size,originalSpaceSquares:target.spaceSquares,reachBonusFt:mode==='Tiny'?0:mode==='Huge'?(tiny?15:10):(tiny?10:5),meleeDamageBonus:mode==='Huge'?4:mode==='Large'?2:0,...(cast?{polymorphSpellSourceId:cast.sourceId}:{})}};
     const change={...pos,zFt:target.zFt+getTileElevationFt(pos.x,pos.y,geometry.tileMap)-getTileElevationFt(target.x,target.y,geometry.tileMap),size:mode,condition};
     changes.set(id,change);
     projected=applySizeSpellPlan(projected,{ok:true,changes:new Map([[id,change]])});
