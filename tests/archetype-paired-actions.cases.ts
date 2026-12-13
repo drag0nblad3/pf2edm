@@ -114,3 +114,29 @@ assert.equal(landed.x,4,JSON.stringify(airborne.route).slice(-600));
 assert.equal(landed.actionsRemaining,2);
 assert.equal(fly(landed,6,1).snapshot.revision,0);
 assert.equal(fly(landed,6,2).snapshot.state[0].x,6);
+
+import {planWingBounce,wingBounceRequest} from '../src/lib/rules/integration/wingBounce';
+import {ordinaryAthleticsAvailable} from '../src/lib/rules/integration/ordinaryAthleticsActions';
+{
+ const feats=build('Winged Warrior Dedication','Wing Bounce').feats;
+ const jumper:Combatant={...hero,level:4,size:'Medium',x:0,y:0,feats,skills:{...hero.skills,athletics:12},skillRanks:{athletics:2},heldWeaponHands:{sword:2},freeHands:0,shieldHeld:false};
+ const opponent:Combatant={...enemy,size:'Medium',x:3,y:0,currentHp:100,maxHp:100,saves:{fortitude:5,reflex:5,will:5}};
+ const g={...geometry,movementConsequences:{encounterLevel:4,hazardsDisabled:true,turnOwnerId:jumper.id}};
+ const selection={actorId:jumper.id,targetId:opponent.id,first:{x:2,y:0,mode:'leap' as const},second:{x:2,y:2,mode:'leap' as const}};
+ assert.ok(planWingBounce([jumper,opponent],selection,g));
+ assert.equal(planWingBounce([{...jumper,feats:[]},opponent],selection,g),undefined);
+ assert.equal(planWingBounce([jumper,opponent],{...selection,first:{...selection.first,x:1}},g),undefined);
+ assert.equal(ordinaryAthleticsAvailable([{...jumper,x:2},opponent],jumper.id,opponent.id,'trip',false,g.strike),false);
+ const execute=(a:Combatant,t:Combatant,s=selection,n=.5)=>dispatchCombatAction(initialCombatantSnapshot([a,t]),wingBounceRequest('wing-bounce',s),0,g,{next:()=>n}).snapshot;
+ const success=execute(jumper,opponent);
+ assert.equal(success.receipts[0]?.status,'completed');
+ assert.equal(success.state[0].actionsRemaining,1);
+ assert.equal(success.state[0].attacksThisTurn,1);
+ assert.equal(success.state[0].y,2);
+ assert.ok(success.state[1].conditions.some(c=>c.name==='Prone'));
+ const fail=execute(jumper,{...opponent,saves:{...opponent.saves,reflex:100}},selection,0);
+ assert.equal(fail.state[0].y,0);
+ const leapOnly=execute(jumper,opponent,{...selection,targetId:undefined,second:undefined} as unknown as typeof selection);
+ assert.equal(leapOnly.state[0].actionsRemaining,1);
+ assert.equal(leapOnly.state[0].attacksThisTurn,0);
+}
