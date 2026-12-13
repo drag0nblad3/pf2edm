@@ -13,9 +13,9 @@ import { fontChoiceShapeValid } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumProgressionValid, isCurriculumChoice } from '../integration/curriculumResources';
 import { projectPolymathSpell } from './bardPolymath';
 import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, ImportedFeat } from '../../../types/pf2e';
-import { lookupCompendiumSpell, lookupStaff, normalizeRulesName } from '../../pf2eRulesCompendium';
+import { lookupCompendiumSpell, normalizeRulesName } from '../../pf2eRulesCompendium';
 import { resolveSpellEntry } from '../../pf2eCompendium';
-import {isDniCompendiumSpell} from '../../compendium/contentDni';
+import {staffCastOptions} from './staffCasting';
 import { resolveElementalToss } from './sorcererAcquisition';
 import { isPreparedCaster, slotRanks, freeSlots, rankedSpells, cantrips, ensurePreparedSlots, usedFromPrepared, refreshCantrip, refreshPublishedRanked, findOrResolveSpell, heightenSpell, signatureMinimumRank } from './preparation';
 
@@ -239,46 +239,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     }
   });
 
-  // Spells from today's prepared staff: spend charges equal to the spell's rank.
-  const staffState = pc.daily?.staff;
-  const staff = staffState ? lookupStaff(staffState.name) : undefined;
-  if (staff && staffState) {
-    const casters = pc.spellcasters ?? [];
-    for (const entry of staff.sp) {
-      const published = lookupCompendiumSpell(entry.n);
-      if (!published?.sourceId || isDniCompendiumSpell(published) || published.fo ||
-          !Number.isSafeInteger(entry.r) || entry.r < published.r ||
-          (entry.r === 0) !== published.t.includes('cantrip')) continue;
-      // A prepared staff does not grant spellcasting or expand the user's
-      // spell list. Pick the best eligible caster for each inscription, not
-      // the globally highest DC (which may belong to another tradition).
-      let best = -1;
-      casters.forEach((sc, i) => {
-        if (sc.castingType === 'innate' || sc.tradition === 'innate' || sc.castingSource === 'focus' ||
-            !published.tr.includes(sc.tradition) ||
-            (entry.r > 0 && !slotRanks(sc).some(r => r >= entry.r))) return;
-        if (best < 0 || sc.spellDC > casters[best].spellDC) best = i;
-      });
-      if (best < 0) continue;
-      const sc = casters[best];
-      const base = findOrResolveSpell({ ...sc, spells: [] }, entry.n, pc.level);
-      if (base.publishedSpellSourceId !== published.sourceId) continue;
-      const isCantrip = entry.r === 0;
-      const spell = isCantrip ? base : heightenSpell(base, entry.r);
-      const cost = isCantrip ? 0 : entry.r;
-      out.push({
-        key: `st-${normalizeRulesName(entry.n)}-${entry.r}`,
-        kind: 'staff',
-        casterIndex: best,
-        spell: { ...spell, id: `${spell.id}-staff-${entry.r}` },
-        ranks: [],
-        defaultRank: isCantrip ? null : entry.r,
-        remaining: isCantrip ? Infinity : Math.floor(staffState.charges / cost),
-        staffCost: cost,
-        usable: staffState.charges >= cost,
-      });
-    }
-  }
+  out.push(...staffCastOptions(pc));
 
   const focusRank = Math.max(1, Math.ceil(pc.level / 2));
   for (const sp of pc.focusSpells ?? []) {
