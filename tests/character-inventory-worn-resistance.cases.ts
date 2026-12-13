@@ -33,7 +33,7 @@ for(const [id,type] of [['equipment:99B5wzvBZ8jZ4Ie7','fire'],['equipment:azZNew
 console.log('Worn resistance equipment: source ownership, investment, damage mitigation and strongest stacking.');
 
 import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
-import {setInventoryItemCarryState} from '../src/lib/inventoryState';
+import {setAeonStoneSocket,setInventoryItemCarryState} from '../src/lib/inventoryState';
 {
  const id='equipment:ZtiSyJMXellZRPRB',source=lookupEquipment(id)!;
  const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter'),level:7});
@@ -54,6 +54,17 @@ import {setInventoryItemCarryState} from '../src/lib/inventoryState';
  assert.equal(applyCombatHealing([{...actor,currentHp:100}],actor.id,25).restored,0);
  assert.equal(applyCombatHealing([{...actor,carriedItems:[]}],actor.id,25).restored,25);
  assert.deepEqual(wornEquipmentResistances(actor),[]);
+ const wayfinder=lookupEquipment('equipment:gbwr57aT9ou8yKWT')!;
+ const host=addInventoryItem(acquired.sheet,{name:wayfinder.n,equipmentSourceId:wayfinder.id,carryState:'stowed'});
+ assert.ok(host.ok);
+ const hostItem=ensureCharacterInventory(host.sheet).find(i=>i.equipmentSourceId===wayfinder.id)!;
+ const socketed=setAeonStoneSocket(host.sheet,item.id,hostItem.id);
+ assert.ok(socketed.ok);
+ const pair=setInventoryItemInvested(socketed.sheet,item.id,true);
+ assert.ok(pair.ok);
+ const socketActor={...actor,carriedItems:ordinaryCombatItems(pair.sheet)};
+ assert.deepEqual(wornEquipmentResistances(socketActor),[{type:'void',value:5}]);
+ assert.equal(applyCombatHealing([socketActor],actor.id,25).restored,27);
  const stowed=setInventoryItemCarryState(invested.sheet,item.id,'stowed');
  assert.ok(stowed.ok);
  assert.equal(ordinaryCombatItems(stowed.sheet).some(i=>i.wornPassiveSourceId===id),false);
