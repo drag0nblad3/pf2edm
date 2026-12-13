@@ -2147,7 +2147,10 @@
       "src/components/SessionIlluminationView.tsx: the expedition lights a torch from exact stock with a reachable fire starter and a free hand",
       "src/lib/rules/integration/illumination.ts: carriedIlluminationLights projects the held emitter from the bearer's live position",
       "src/lib/rules/combat/encounterInitialization.ts: a lit torch carries into the encounter and occupies a hand",
-      "src/lib/rules/integration/partyTorchGreenlight.ts: probeTorchIllumination is the census evidence for the Torch"
+      "src/lib/rules/integration/partyTorchGreenlight.ts: probeTorchIllumination is the census evidence for the Torch",
+      "src/lib/campaigns/sessionIllumination.ts: source-bound candle, glow rod and one-hour flower expedition activation",
+      "src/lib/rules/integration/elapsedConditions.ts: flower radius declines at 20-minute boundaries before expiry",
+      "tests/session-illumination.cases.ts: regression cases for all three new light sources"
     ]
   },
   {

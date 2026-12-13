@@ -109,7 +109,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       return !!request&&dispatchBoardTransaction(request,geometry);
     };
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
-     if(decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='jet'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
+     if(decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='jet'||decision.type==='steal-shadow'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if(strict&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','blood-drain','blood-nourishment','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
     if(decision.type==='retch'||decision.type==='pickup'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if (decision.type === 'end') {
