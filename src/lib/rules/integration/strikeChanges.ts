@@ -16,6 +16,7 @@ import {settleTauntedHostileAction,applyGuardianRedirectChange} from './guardian
 import {consumeSuccessfulStrikeRiders} from '../imports/strikeDamageRiders';
 import {STRIKE_AFFLICTION,applyStrikeAfflictionChange,RESERVOIR_SPEND,applyReservoirSpend} from './strikeAffliction';
 import {STRIKE_SAVE_RIDER,applyStrikeSaveRiderChange} from './strikeSaveRider';
+import {SPINNING_STAFF_DEBIT,applySpinningStaffDebit} from './magusSpinningStaff';
 import {PAIRED_RECHARGE,applyPairedRecharge} from './pairedActivityRecharge';
 import {planPreparedAid,settlePreparedAid} from './preparedAid';
 import {applyPhaseFamiliarReactionChange} from './witchHexEffects';
@@ -66,6 +67,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===RESERVOIR_SPEND)return applyReservoirSpend(state,change);
  if(change.type===STRIKE_AFFLICTION)return applyStrikeAfflictionChange(state,change);
  if(change.type===STRIKE_SAVE_RIDER)return applyStrikeSaveRiderChange(state,change);
+ if(change.type===SPINNING_STAFF_DEBIT)return applySpinningStaffDebit(state,change);
  if(change.type===PAIRED_RECHARGE)return applyPairedRecharge(state,change);
  if(change.type===STRIKE_CRITICAL_RECHARGE)return applyPublishedCriticalRecharge(state,change);
  const d=change.data;
