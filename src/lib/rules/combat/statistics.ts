@@ -40,7 +40,7 @@ import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, her
 import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers, dragonsPresenceDemoralizeModifier, versatileFeatSaveModifiers } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import {reviewedAncestrySaveModifiers,reviewedAncestrySaveDegree,ancestryWillDefenseModifiers} from '../../ancestrySaveRules';
-import {ancestryEscapeModifiers,strixDefenderCheckModifiers} from '../../ancestryCombatPassives';
+import {earthbondSaveModifiers,ancestryEscapeModifiers,strixDefenderCheckModifiers} from '../../ancestryCombatPassives';
 import { monsterEffectSaveModifiers, monsterWillDefenseModifiers, type MonsterWillDefenseAction } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers,type WornDefenseContext } from '../imports/wornSaveModifiers';
 import {wornSkillModifiers,type WornCheckContext} from '../imports/wornItemModifiers';
@@ -299,7 +299,7 @@ export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'w
 /** The base save already includes sheet/item/proficiency statistics; add only
  * current encounter effects and explicitly provided situational candidates. */
 export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will',extra:readonly NumericModifier[]=[],effectTraits?:readonly string[],adjustments?:readonly NumericModifierAdjustment[],originTraits?:readonly string[],wornContext?:WornDefenseContext){
- const worn=wornSaveModifiers(c,save,effectTraits,wornContext);
+ const worn=wornSaveModifiers(c,save,effectTraits,wornContext,originTraits);
  const owned=effectTraits===undefined?{candidates:[],issues:[]}:inheritedEffectSaveModifiers(c,save,effectTraits);
  const resolved=stackModifiers([
    ...owned.candidates,
@@ -341,7 +341,7 @@ export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'w
  const normalized=traits?.map(t=>t.trim().toLowerCase());
  const fear=normalized?.includes('fear')??false;
  const mental=normalized?.includes('mental')??false;
- const result=resolveEffectSave(c,save,normalized,[...extra,...deadweightSaveModifiers(c.conditions,contributions.movement),...(contributions.movement?.inflictsProne?classFeatGroundDefense(c,'prone-save'):[]),...timedPersistentPoisonSaveModifiers(c.conditions,save,contributions.inflictsPersistentPoison===true),...armorSaveCandidates(c.armorCheck,c.playerAttributes?.dex,save,contributions.damaging===true),
+ const result=resolveEffectSave(c,save,normalized,[...extra,...deadweightSaveModifiers(c.conditions,contributions.movement),...earthbondSaveModifiers(c,contributions.movement?.forcedMovement),...(contributions.movement?.inflictsProne?classFeatGroundDefense(c,'prone-save'):[]),...timedPersistentPoisonSaveModifiers(c.conditions,save,contributions.inflictsPersistentPoison===true),...armorSaveCandidates(c.armorCheck,c.playerAttributes?.dex,save,contributions.damaging===true),
    {source:'effect:save-fear',type:'status',value:fear?Math.max(statusBonus(c,'save-fear'),heldImplementBonus(c,'regalia')):0},
    {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
  ],originTraits,contributions.modifierAdjustments,contributions.effectClock,contributions.affliction,{...contributions.movement,magical:contributions.magical});

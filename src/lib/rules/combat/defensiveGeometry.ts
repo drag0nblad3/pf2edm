@@ -1,4 +1,5 @@
 import {clingingHolderOffGuard} from '../integration/clingingAttachment';
+import {publishedAllAroundVision} from '../integration/monsterAllAroundVision';
 import {ignoresAlliedLesserCover} from './classFeatPassives';
 import {timedConsumableAllAroundVision} from '../integration/timedConsumableEffects';
 import {pincerAttackOffGuard} from '../integration/commanderTacticAuthority';
@@ -31,7 +32,7 @@ export function isFlankedBy(
   attacker: Combatant,
   allCombatants: Combatant[]
 ): boolean {
-  if(timedConsumableAllAroundVision(target.conditions))return false;
+  if(timedConsumableAllAroundVision(target.conditions)||publishedAllAroundVision(target))return false;
   // Tiny creatures have 0 reach, so they can flank only with a reach weapon (RAW: the target must be in reach).
   if (attacker.size === 'Tiny' && !tinyHasReach(attacker)) return false;
 

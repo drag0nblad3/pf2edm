@@ -1,3 +1,4 @@
+import {isAeonStone,investedSocketPairs,resonantStone} from '../../aeonStoneSockets';
 import type { CharacterSheet,Combatant,SkillKey,WornSaveState,WornSaveAcquisition,WornSkillState,WeaponAttack } from '../../../types/pf2e';
 import { stackModifiers,type NumericModifier } from '../resolution/modifiers';
 import raw from '../../../data/compendium/runtime-worn-item-rules.json';
@@ -8,17 +9,17 @@ import {sharedEidolonResilient} from './eidolonEquipment';
 import { explicitRuneTier } from './equipmentProvenance';
 export type WornSkillSelector=SkillKey|'perception';
 type Selector=WornSkillSelector;
-type WornOwner=Pick<CharacterSheet,'equipment'|'wornItemRules'|'passiveItemBase'>;
+type WornOwner=Pick<CharacterSheet,'equipment'|'wornItemRules'|'passiveItemBase'|'inventory'>;
 export interface WornSaveModifier {index:number;variant?:string;selectors:string[];type:'item'|'status'|'circumstance';value:number;predicate:unknown[]}
 export interface WornCheckTarget {traits?:readonly string[];state?:string;distanceFt?:number}
 interface WornTargetScope {traits:readonly string[];states:readonly string[];maxDistanceFt:number}
-export interface WornCheckContext {action?:string;auditory?:boolean;visual?:boolean;target?:WornCheckTarget}
+export interface WornCheckContext {action?:string;auditory?:boolean;visual?:boolean;target?:WornCheckTarget;itemTraits?:readonly string[]}
 function matchesWornTarget(scope:WornTargetScope|undefined,target:WornCheckTarget|undefined):boolean{
  if(!scope)return true;
  return !!target&&typeof target.distanceFt==='number'&&Number.isFinite(target.distanceFt)&&target.distanceFt>=0&&target.distanceFt<=scope.maxDistanceFt&&
   typeof target.state==='string'&&scope.states.includes(target.state)&&scope.traits.every(t=>target.traits?.some(v=>v.trim().toLowerCase()===t));
 }
-interface WornCheckModifier {index:number;selector:string;value:number;type?:'item'|'status'|'circumstance';actions?:string[];auditory?:boolean;visual?:boolean;target?:WornTargetScope;targetTraitsAny?:string[]}
+interface WornCheckModifier {index:number;selector:string;value:number;type?:'item'|'status'|'circumstance';actions?:string[];auditory?:boolean;visual?:boolean;target?:WornTargetScope;targetTraitsAny?:string[];itemTraits?:string[]}
 interface WornCatalogItem {id:string;name:string;usage:string;invested:boolean;publication:string;file:string;modifiers:WornCheckModifier[];saveModifiers?:WornSaveModifier[];unhandled:number}
 const norm=(name:string)=>name.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s*\(×\d+\)$/,'').replace(/\s+/g,' ');
 const catalogById=new Map<string,WornCatalogItem>(raw.records.map(item=>[item.id,{...item,modifiers:item.modifiers as WornCheckModifier[]}]));
@@ -28,6 +29,9 @@ for(const item of rawSaves.records){
  catalogById.set(item.id,{...item,modifiers:old?.modifiers??[],saveModifiers:item.saveModifiers as WornSaveModifier[],unhandled:Math.max(old?.unhandled??0,item.unhandled)});
 }
 const catalog=[...catalogById.values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+// Resonance is a conditional contribution, never a separately investable source.
+const resonanceSkills:Record<string,Selector>={'equipment:V5kv7e1r2qV2k3lf':'deception','equipment:WvZkoHotuLzcoxrL':'diplomacy'};
+for(const [id,selector] of Object.entries(resonanceSkills))catalogById.set(id+':resonance',{id:id+':resonance',name:'Aeon stone resonance',usage:'worn',invested:false,publication:'The Dead God\'s Hand',file:'',modifiers:[{index:0,selector,value:1,type:'item'}],unhandled:0});
 export const ownedWornItemSources=(pc:WornOwner)=>{
  const names=new Set(pc.equipment.map(norm));
  return catalog.filter(x=>names.has(norm(x.name)));
@@ -41,6 +45,7 @@ export function activeWornItems(pc:WornOwner){
    if(seen.has(choice.sourceId))continue;seen.add(choice.sourceId);
    const item=owned.find(x=>x.id===choice.sourceId);
    if(!item){issues.push('Unowned item: '+choice.sourceId);continue;}
+   if(pc.inventory?.some(i=>i.equipmentSourceId===item.id&&isAeonStone(i))&&!pc.inventory.some(i=>i.equipmentSourceId===item.id&&isAeonStone(i)&&i.invested&&i.carryState==='worn'&&(!i.aeonSocketId||resonantStone(pc.inventory??[])?.id===i.id)))continue;
    if(item.invested&&!choice.invested){issues.push('Not invested: '+item.name);continue;}
    const name=norm(item.name);
    if(usedNames.has(name)){issues.push('Duplicate item source: '+item.name);continue;}
@@ -51,6 +56,8 @@ export function activeWornItems(pc:WornOwner){
    usedNames.add(name);slots.add(item.usage);if(item.invested)invested++;
    active.push(item);
  }
+ const stone=resonantStone(pc.inventory??[]),resonance=stone&&catalogById.get(stone.equipmentSourceId+':resonance');
+ if(resonance)active.push(resonance);
  return {active,issues};
 }
 /** Existing valid worn items retain priority when restoring an older save.
@@ -69,11 +76,11 @@ export function reviewedInvestmentUsage(pc:CharacterSheet){
 }
 /** Shared count for structured inventory and older reviewed source selections. */
 export function activeInvestmentCount(pc:CharacterSheet, inventory=pc.inventory??[]):number {
- const items=inventory.filter(i=>i.invested&&i.carryState==='worn');
+ const items=inventory.filter(i=>i.invested&&(i.carryState==='worn'||isAeonStone(i)&&i.carryState!=='dropped'));
  const represented=new Set(items.flatMap(i=>i.wornRuleSourceId?[i.wornRuleSourceId]:[]));
  const extra=activeWornItems(pc).active.filter(r=>r.invested&&!represented.has(r.id)).length;
  const linked=reviewedInvestmentUsage(pc).eidolonActive&&!items.some(i=>(pc.eidolonInvestedWeaponId&&i.linkedWeaponId===pc.eidolonInvestedWeaponId)||(pc.eidolonInvestedHandwraps&&norm(i.name)===norm(pc.eidolonInvestedHandwraps)));
- return items.length+extra+Number(linked);
+ return items.length-investedSocketPairs(inventory).length+extra+Number(linked);
 }
 export function investmentBudgetUsed(pc:CharacterSheet, active=activeInvestmentCount(pc)):number {
  const recorded=pc.daily?.investmentsUsed;
@@ -93,7 +100,7 @@ export function setEidolonInvestment(pc:CharacterSheet,kind:'weapon'|'handwraps'
  return recordInvestmentSpend(pc,next,Number(changed));
 }
 function wornCandidates(items:readonly WornCatalogItem[],selector:Selector,context:WornCheckContext={}):NumericModifier[]{
- return items.flatMap(item=>item.modifiers.filter(m=>m.selector===selector&&(!m.actions||!!context.action&&m.actions.includes(context.action))&&(!m.auditory||context.auditory===true)&&(!m.visual||context.visual===true)&&matchesWornTarget(m.target,context.target)&&(!m.targetTraitsAny||m.targetTraitsAny.some(t=>context.target?.traits?.some(v=>v.trim().toLowerCase()===t)))).map(m=>({source:item.id+'/rule:'+m.index,type:m.type??'item',value:m.value})));
+ return items.flatMap(item=>item.modifiers.filter(m=>m.selector===selector&&(!m.actions||!!context.action&&m.actions.includes(context.action))&&(!m.auditory||context.auditory===true)&&(!m.visual||context.visual===true)&&matchesWornTarget(m.target,context.target)&&(!m.targetTraitsAny||m.targetTraitsAny.some(t=>context.target?.traits?.some(v=>v.trim().toLowerCase()===t)))&&(!m.itemTraits||m.itemTraits.every(t=>context.itemTraits?.includes(t)))).map(m=>({source:item.id+'/rule:'+m.index,type:m.type??'item',value:m.value})));
 }
 export function resolveWornItemModifier(pc:WornOwner,selector:Selector,base:number,existing:readonly NumericModifier[]=[],context:WornCheckContext={}){
  if(pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return {total:base,trace:[],issues:['Unknown item bonus provenance']};
@@ -105,7 +112,7 @@ export function resolveWornItemModifier(pc:WornOwner,selector:Selector,base:numb
 /** Read-only projection for combat and initiative. Never save these totals
  * as the character's base or apply to already projected characters. */
 export function projectWornItemStatistics(pc:CharacterSheet):CharacterSheet{
- if(pc.passiveItemBase!=='pathbuilder-skill-perception-v1'||!pc.wornItemRules?.length)return pc;
+ if(pc.passiveItemBase!=='pathbuilder-skill-perception-v1'||!activeWornItems(pc).active.length)return pc;
  const skills=Object.fromEntries(Object.entries(pc.skills).map(([key,entry])=>[key,{...entry,modifier:resolveWornItemModifier(pc,key as SkillKey,entry.modifier).total}])) as CharacterSheet['skills'];
  return {...pc,skills,perception:resolveWornItemModifier(pc,'perception',pc.perception).total,passiveItemBase:undefined};
 }

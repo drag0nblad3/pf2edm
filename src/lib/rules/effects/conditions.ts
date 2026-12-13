@@ -4,14 +4,15 @@ import type { EffectDuration } from './durations';
  * IDs identify individual applications. Sources remain separate even if their
  * effective values overlap; expire/remove them independently. */
 export interface ConditionEffect {
+  /** A source-owned Grab may explicitly omit inherited Immobilized. */
+  nonImmobilizingGrab?: true;
   id: string;
   name: string; // canonical lower-case hyphenated condition identifier
   sourceId: string;
   duration: EffectDuration;
   value?: number;
+  conditionValueMode?: 'additive';
   againstActorId?: string;
-  /** A source-owned Grab may explicitly omit inherited Immobilized. */
-  nonImmobilizingGrab?: true;
   /** For quickened; undefined means unresolved, null means explicitly unrestricted. */
   extraActions?: readonly string[] | null;
   /** Source-specific floor on automatic frightened decay, when applicable. */
@@ -38,8 +39,15 @@ export function conditionSources(effects: readonly ConditionEffect[], name: stri
   return effects.filter(e => e.name === name && (e.againstActorId === undefined || e.againstActorId === againstActorId));
 }
 
+/** An explicit increase is a separate contribution, not a snapshot of the
+ * current value. Duplicate increases do not stack with one another. */
+export function combinedConditionValue(effects:readonly {value?:number;conditionValueMode?:'additive'}[],baseFloor=0):number{
+  return Math.max(baseFloor,...effects.filter(e=>e.conditionValueMode!=='additive').map(e=>e.value??1))+
+    Math.max(0,...effects.filter(e=>e.conditionValueMode==='additive').map(e=>e.value??1));
+}
 export function conditionValue(effects: readonly ConditionEffect[], name: string, againstActorId?: string): number {
-  return Math.max(0, ...conditionSources(effects, name, againstActorId).map(e => e.value ?? 1));
+  const sources=conditionSources(effects,name,againstActorId);
+  return name==='clumsy'?combinedConditionValue(sources):Math.max(0,...sources.map(e=>e.value??1));
 }
 
 /** Remove a named condition completely, or only a particular source on expiry. */
@@ -123,7 +131,7 @@ export function conditionModifiers(effects: readonly ConditionEffect[], check: C
   if (check.kind !== 'damage') {
     add('frightened', v('frightened')); add('sickened', v('sickened'));
     if (check.attribute === 'dex' || check.selector === 'ac' || check.selector === 'reflex') {
-      add('clumsy', Math.max(v('clumsy'), names.has('encumbered') ? 1 : 0));
+      add('clumsy', combinedConditionValue(conditionSources(effects,'clumsy',check.againstActorId),names.has('encumbered')?1:0));
     }
     if (check.attribute === 'con') add('drained', v('drained'));
     if (check.attribute && ['int','wis','cha'].includes(check.attribute)) add('stupefied', v('stupefied'));

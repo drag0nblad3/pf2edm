@@ -238,3 +238,64 @@ import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiled
   assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[3],1);
   assert.equal(result.snapshot.state[1].currentHp,100-5*(unholy?2:1)*(critical?2:1));
  }
+
+ // Native initial focus-spell damage; secondary impalement mechanics are
+ // intentionally manual until their source-owned lifecycle is available.
+ {
+  const rows=boltGravityCatalog.records as unknown as {sourceId:string;focus:boolean;cost:number;profiles:Record<string,any[]>;manualFollowups?:string[]}[];
+  for(const [id,rank,base,high] of [['spells:dQ7LrD2HxJoCzi2M',1,'1d8','10d8'],['spells:ECApRjIIxD0JogOa',3,'6d6','20d6']] as const){
+   const row=rows.find(r=>r.sourceId===id)!;
+   assert.equal(row.focus,true);
+   assert.equal(row.cost,2);
+   assert.ok(row.manualFollowups?.length);
+   assert.equal(Object.keys(row.profiles).length,11-rank);
+   const table=row.profiles[String(rank)][1].input.branches;
+   assert.deepEqual(table.failure,[]);
+   assert.deepEqual(table.criticalFailure,[]);
+   assert.deepEqual(table.success[0].input.packets,[{formula:base,type:'piercing'}]);
+   assert.equal(table.success[0].input.multiplier,1);
+   assert.equal(table.criticalSuccess[0].input.multiplier,2);
+   assert.deepEqual(row.profiles['10'][1].input.branches.success[0].input.packets,[{formula:high,type:'piercing'}]);
+  }
+ }
+
+ // Barbed Spear attaches one exact additive grant on either hit degree.
+ {
+  const row=(boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>}[]).find(r=>r.sourceId==='spells:dQ7LrD2HxJoCzi2M')!;
+  for(const steps of Object.values(row.profiles)){
+   const branches=steps[1].input.branches;
+   for(const degree of ['success','criticalSuccess'])assert.deepEqual(branches[degree][1].input,{recipient:'recipient',conditionId:'conditions:i3OJZU2nk64Df3xm',name:'Clumsy',value:1,duration:{value:10,unit:'round'},interactRecovery:'self-athletics',conditionValueMode:'additive'});
+   assert.deepEqual(branches.failure,[]);
+   assert.deepEqual(branches.criticalFailure,[]);
+  }
+ }
+
+ // Stone Lance: exact hit-gated source-owned impalement across all ranks.
+ {
+  const row=(boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>}[]).find(r=>r.sourceId==='spells:ECApRjIIxD0JogOa')!;
+  for(const steps of Object.values(row.profiles)){
+   const branches=steps[1].input.branches;
+   for(const degree of ['success','criticalSuccess'])assert.deepEqual(branches[degree][1],{primitive:'condition.impalement',input:{recipient:'recipient',degree,grounding:'board-at-hit',duration:{value:10,unit:'round'}}});
+   assert.deepEqual(branches.failure,[]);
+   assert.deepEqual(branches.criticalFailure,[]);
+  }
+ }
+
+ // Winter Bolt: both hit degrees use full (not doubled) initial piercing,
+ // and the exact degree is retained for the separately delayed cold burst.
+ {
+  const row=(boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>}[]).find(r=>r.sourceId==='spells:DeNz6eAUlE0IE9U3')!;
+  assert.equal(Object.keys(row.profiles).length,10);
+  for(const [rank,steps] of Object.entries(row.profiles)){
+   const branches=steps[1].input.branches;
+   for(const degree of ['success','criticalSuccess']){
+    assert.equal(branches[degree][0].input.multiplier,1);
+    assert.deepEqual(branches[degree][0].input.packets,[{formula:rank+'d8',type:'piercing'}]);
+    assert.deepEqual(branches[degree][1],{primitive:'condition.lodged-projectile',input:{recipient:'recipient',degree,trigger:'recipient-next-turn-end',removal:'paid-interact'}});
+   }
+   assert.deepEqual(branches.failure,[]);
+   assert.deepEqual(branches.criticalFailure,[]);
+  }
+ }
+
+import './rules-atomic-strike.winter-bolt.cases';
