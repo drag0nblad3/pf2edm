@@ -92,3 +92,20 @@ assert.equal(dragonLearned.roster[0].spellcasters[0].spells[0].publishedSpellSou
 assert.deepEqual(dragonLearned.roster[0].spellcasters[0].slotsMax,occultBook.slotsMax);
 assert.deepEqual(dragonLearned.roster[0].spellcasters[0].preparedSlots,occultBook.preparedSlots);
 assert.equal(dragonLearned.treasuryGp,97);
+
+import {dragonArcanaChoices,dragonArcanaPreparation} from '../src/lib/rules/spellcasting/dragonArcana';
+import {editPreparedSlot} from '../src/lib/rules/integration/curriculumResources';
+import {buildCastOptions,expendSlot} from '../src/lib/rules/spellcasting/castOptions';
+const fullPool={...occultBook,preparationAccess:'tradition' as const,preparedCantrips:[],preparedSlots:{1:[{spellName:null,expended:false}],2:[{spellName:null,expended:false},{spellName:null,expended:true}]}};
+assert.ok(dragonArcanaPreparation(dragonWitch,fullPool,resist.n,2));
+assert.ok(!dragonArcanaPreparation(dragonWitch,occultBook,resist.n,2));
+assert.ok(!dragonArcanaPreparation(dragonWitch,fullPool,resist.n,1));
+assert.ok(!dragonArcanaPreparation({...dragonWitch,feats:[]},fullPool,resist.n,2));
+assert.ok(!dragonArcanaChoices(dragonWitch,fullPool,1).some(s=>s.sourceId===resist.sourceId));
+const prepared=editPreparedSlot(fullPool,2,0,resist.n,dragonWitch);
+assert.equal(prepared.preparedSlots?.[2][0].spellName,resist.n);
+assert.equal(editPreparedSlot(prepared,2,1,resist.n,dragonWitch),prepared);
+const cast=buildCastOptions({...dragonWitch,spellcasters:[prepared]}).find(o=>o.kind==='prepared'&&o.spell.publishedSpellSourceId===resist.sourceId);
+assert.ok(cast?.usable);
+assert.equal(expendSlot([prepared],cast,2)[0].preparedSlots?.[2][0].expended,true);
+assert.deepEqual(prepared.slotsMax,fullPool.slotsMax);
