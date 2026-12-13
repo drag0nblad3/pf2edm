@@ -1,3 +1,4 @@
+import {clingingFollowers,clingingStepFits} from './clingingAttachment';
 import {thrallOccupants} from './thrallLifecycle';
 import {openingMoveProfile} from './gunslingerOpeningMove';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -62,6 +63,8 @@ return createMovementWindowHandler<Combatant[]>({
     const mode=movementMode(invocation.action.definition.id);
     if(mode==='climb'&&constructClimbSpeed(actor)!==undefined&&!ownedConstructClimb(state,actor,geometry.strike?.turnOwnerId))return false;
     if(mode==='leap'||mode==='quick_jump'||mode==='long_jump')return jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true).has(tileKey(next.x,next.y));
+    const followers=new Set(clingingFollowers(actor,state).map(a=>a.id));
+    if(!clingingStepFits(actor,actor,next,state,geometry.encounter,geometry.tileMap))return false;
     const projected={...actor,...next};
     if(!footprintStepFits(actor,projected,geometry.encounter,geometry.tileMap)||(invocation.action.definition.id!==FLY&&!geometry.movementConsequences&&occupiedSquareKeys(projected).some(k=>geometry.tileMap.get(k)?.terrain==='hazard')))return false;
     const raw=invocation.action.context.facts['movement.path'];
@@ -69,8 +72,8 @@ return createMovementWindowHandler<Combatant[]>({
     if(actor.mountedRiderId){const rider=state.find(c=>c.id===actor.mountedRiderId);if(!rider||rider.defeated||rider.mountedOnId!==actor.id||rider.x!==actor.x||rider.y!==actor.y||rider.zFt!==actor.zFt)return false;}
     const thralls=thrallOccupants(state);
     if(thralls.some(t=>t.side!==actor.side&&occupiedSquareKeys(t).some(key=>occupiedSquareKeys(projected).includes(key))))return false;
-    const blockers=blockingMovementEnemies(actor,next,state);
-    return (!final||canShareFootprint(projected,[...state,...thralls]))&&(!blockers.length||(!final&&movementMode(invocation.action.definition.id)==='tumble'&&blockers.length===1&&blockers[0].id===invocation.action.context.facts['movement.passedEnemyId']));
+    const blockers=blockingMovementEnemies(actor,next,state).filter(c=>!followers.has(c.id));
+    return (!final||canShareFootprint(projected,[...state,...thralls].filter(c=>!followers.has(c.id))))&&(!blockers.length||(!final&&movementMode(invocation.action.definition.id)==='tumble'&&blockers.length===1&&blockers[0].id===invocation.action.context.facts['movement.passedEnemyId']));
   },
   move:(state,invocation,from,to,index,path)=>[{
     id:invocation.occurrenceId+':square:'+index,type:'ground.move',entityId:invocation.action.context.actorId,source:invocation.action.definition.source,
@@ -85,7 +88,8 @@ return createMovementWindowHandler<Combatant[]>({
       return cell?{spentFt:cell.cost,ruggedUsed:false}:null;
     }
     const profile=movementTraversalProfile(actor,mode,state,geometry.encounter,geometry.tileMap);
-    const foes=blockingMovementEnemies(actor,to,state);
+    const followerIds=new Set(clingingFollowers(actor,state).map(a=>a.id));
+    const foes=blockingMovementEnemies(actor,to,state).filter(c=>!followerIds.has(c.id));
     const allowance=movementAllowanceFt(actor,state,mode,mode==='fly'?reviewedFlySpeed(actor):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance);
     const waived=mode==='tumble'&&!!ownedArchetypeGrant(actor,'acrobat')&&progress.tumbleTerrainWaived!==false;
     const step=movementTraversalStep(actor,from,to,geometry.tileMap,profile,diagonalSteps(actor),progress.ruggedUsed,foes.length>0&&!waived);

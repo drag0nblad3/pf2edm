@@ -21,7 +21,7 @@ export const MONK_FIRST_LEVEL_FEATS = [
   'Stumbling Stance', 'Monastic Archer Stance', 'Monastic Weaponry', 'Qi Spells',
 ] as const;
 
-export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance';
+export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance' | 'Stoked Flame Stance';
 export type ClassStanceName = MonkStanceName | 'Arcane Cascade';
 
 export interface MonkStanceDefinition {
@@ -68,6 +68,10 @@ export const MONK_STANCES: Record<MonkStanceName, MonkStanceDefinition> = {
   'Wolf Stance': {
     sourceId: 'feats:AN9jY1JVcU20Qdw6',
     attack: { name: 'Wolf Jaw', die: 8, damageType: 'piercing', traits: ['Agile', 'Backstabber', 'Finesse', 'Nonlethal', 'Unarmed'] },
+  },
+  'Stoked Flame Stance': {
+    sourceId:'feats:GuEdTz1VMEptQnOd',
+    attack:{name:'Flashing Spark',die:8,damageType:'slashing',traits:['Forceful','Nonlethal','Sweep','Unarmed']},
   },
   // Level 4 monk feat (Player Core 2).
   'Cobra Stance': {
@@ -230,6 +234,7 @@ export function stanceAcModifiers(actor: HasStance & Partial<Pick<Combatant, 'pl
 export function stanceSpeedModifierFt(actor: StanceActor & { armored?: boolean }): number {
   const stance = activeClassStance(actor);
   if (!stance) return 0;
+  if (stance==='Stoked Flame Stance') return actor.level>=3?15+5*Math.floor((actor.level-3)/4):5;
   if (isMonkStance(stance)) return -(MONK_STANCES[stance].speedPenaltyFt ?? 0);
   if (stance === 'Arcane Cascade' && /laughing shadow/i.test(actor.playerSubclass ?? '')) return actor.armored ? 5 : 10;
   return 0;

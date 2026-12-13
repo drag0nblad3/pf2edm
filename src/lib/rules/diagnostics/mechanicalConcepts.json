@@ -2268,5 +2268,19 @@
       "src/lib/buildNativeCompanions.ts: source-owned familiar creation"
     ],
     "testCandidate": "tests/early-class-features.test.ts"
+  },
+  {
+    "id": "damage.contact-retaliation",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/retaliationPotions.ts",
+      "symbol": "planRetaliationDamage"
+    },
+    "testCandidate": "tests/rules-retaliation-potions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/timedConsumableDefinitions.ts: source-owned one-minute potion grants",
+      "src/lib/rules/integration/strikeDamageCompletion.ts: direct ordinary successful Strike dispatches contact settlement",
+      "src/lib/rules/integration/strikeChanges.ts: replay contact damage using shared mitigation and receipt dice"
+    ]
   }
 ]
