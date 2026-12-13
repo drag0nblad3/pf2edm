@@ -1,3 +1,5 @@
+import {grantStumblingOpening,stumblingSwingOffGuard,consumeStumblingOpening,expireStumblingOpenings} from '../src/lib/rules/integration/stumblingStance';
+import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
 import {reconcileAquaticBreath,applyAquaticAirLoss,settleAquaticBreathTurn,FLOOD_BREATH_SOURCE} from '../src/lib/rules/integration/aquaticBreath';
 import {aquaticAttackModifiers} from '../src/lib/rules/combat/waterMovement';
 import {weaponReady} from '../src/lib/playerEquipmentRules';
@@ -16,7 +18,7 @@ import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
 import {
   MONK_STANCES, MAGUS_HYBRID_STUDIES, KINETIC_GATES, MONK_FIRST_LEVEL_FEATS, classStanceState, stanceFortitudeBonus, stancePoisonResistance, activeClassStance, stanceStrikeProblem, stanceAcModifiers,
   stanceSpeedModifierFt, arcaneCascadeStrikeDamage, arcaneCascadeSpellResistance, inexorableIronTempHp, withSpellResistance,
-  arcaneCascadeAmount, kineticGateElements, stanceAthleticsModifiers, stanceManeuverDefense, stanceClimbDegree, floodStanceRemaining, expireFloodStance,
+  arcaneCascadeAmount, kineticGateElements, stanceAthleticsModifiers, stanceManeuverDefense, stanceClimbDegree, floodStanceRemaining, expireFloodStance, stanceFireResistance, stanceDeceptionModifiers,
 } from '../src/lib/earlyClassFeatures';
 import { validateStrike } from '../src/lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../src/lib/rules/integration/strikeDamage';
@@ -137,12 +139,12 @@ const outOfTurn = previewBasicAction(initialCombatantSnapshot([engineMonk, targe
 assert.ok(outOfTurn.route === 'resolver' && !outOfTurn.result.allowed, 'stances need your encounter turn');
 
 // New stance attacks are built from normal feat ownership and use the shared entry action.
-for(const name of ['Gorilla Stance','Reflective Ripple Stance','Flood Stance'] as const){
+for(const name of ['Gorilla Stance','Reflective Ripple Stance','Flood Stance','Rain of Embers Stance','Stumbling Stance'] as const){
   const sheet=build('Monk',1,{subclassName:name});
   assert.ok(sheet.weapons.some(w=>w.requiresStance===name),name+' attack acquisition');
   assert.ok(sheet.feats.some(f=>f.name===name&&f.combatActionKey==='class_stance'),name+' action acquisition');
   const feat=classifyImportedFeat(name,'Class',1);
-  const actor={...engineMonk,feats:[feat]};
+  const actor={...engineMonk,feats:[feat],skillRanks:{deception:2}};
   const entered=dispatchCombatAction(initialCombatantSnapshot([actor,target]),classStanceRequest('new-stance-'+name,'hero',name),0,engineGeometry,{next:()=>0.5});
   assert.ok(entered.route.route==='resolver'&&entered.route.result.status==='completed',name+' stance entry');
   assert.equal(entered.snapshot.state[0].actionsRemaining,2);
@@ -196,6 +198,38 @@ const wetDamage=planStrikeDamage(attackHistory,target,river,[attackHistory,targe
 const dryDamage=planStrikeDamage(attackHistory,target,river,[attackHistory,target],1,false,false,false,{tileMap:tiles,weaponHistoryTurnId:'flood-turn'},()=>4);
 assert.equal(wetDamage.baseDmg,dryDamage.baseDmg+1,'Forceful only while submerged');
 assert.ok(!river.traits.includes('Forceful'),'conditional trait does not mutate sheet weapon');
+
+// Rain of Embers uses the status AC stack and ordinary fire resistance.
+const rain={...engineMonk,level:4,stanceState:classStanceState('Rain of Embers Stance')};
+assert.equal(stanceFireResistance({...rain,level:1}),1);
+assert.equal(stanceFireResistance(rain),2);
+assert.equal(stanceFireResistance(engineMonk),0);
+assert.equal(getEffectiveAC(rain,target,[rain,target],tiles).ac,getEffectiveAC(engineMonk,target,[engineMonk,target],tiles).ac+1);
+assert.equal(getEffectiveAC({...rain,conditions:[{name:'Magic Hide'}]},target,[rain,target],tiles).ac,getEffectiveAC(rain,target,[rain,target],tiles).ac,'status AC does not stack');
+const rainHit=applyCombatDamage([rain,target],{targetId:rain.id,rawDamage:5,damageType:'fire'},target.id,()=>4);
+assert.equal(rainHit.state[0].currentHp,rain.currentHp-3);
+const higherResistance=applyCombatDamage([{...rain,resistances:[{type:'fire',value:3}]},target],{targetId:rain.id,rawDamage:5,damageType:'fire'},target.id,()=>4);
+assert.equal(higherResistance.state[0].currentHp,rain.currentHp-2,'resistance uses highest value');
+// Stumbling Stance requires Deception and limits its bonus to Feint.
+const stumbleFeat=classifyImportedFeat('Stumbling Stance','Class',1);
+const untrained={...engineMonk,feats:[stumbleFeat],skillRanks:{deception:0}};
+const cannotStumble=previewBasicAction(initialCombatantSnapshot([untrained,target]),classStanceRequest('stumble-untrained','hero','Stumbling Stance'),engineGeometry);
+assert.ok(cannotStumble.route==='resolver'&&!cannotStumble.result.allowed);
+const swingWeapon:WeaponAttack={...weapon,id:'swing',requiresStance:'Stumbling Stance',damageType:'bludgeoning',traits:['Unarmed','Agile','Finesse','Backstabber']};
+const stumble:Combatant={...engineMonk,feats:[stumbleFeat],skillRanks:{deception:2},skills:{deception:6},weapons:[swingWeapon,weapon],stanceState:classStanceState('Stumbling Stance'),stanceTurnSequence:3};
+assert.equal(stanceDeceptionModifiers(stumble,'feint')[0]?.value,1);
+assert.deepEqual(stanceDeceptionModifiers(stumble,'create-diversion'),[]);
+assert.equal(resolveCombatSkillCheck(stumble,'deception',[],'rolled-skill','feint').total,resolveCombatSkillCheck({...stumble,stanceState:undefined},'deception',[],'rolled-skill','feint').total+1);
+assert.equal(grantStumblingOpening(stumble,target,weapon,false),stumble);
+assert.equal(grantStumblingOpening(stumble,target,{...weapon,isRanged:true},true),stumble);
+const opening=grantStumblingOpening(stumble,target,weapon,true);
+assert.equal(stumblingSwingOffGuard(opening,target.id,swingWeapon),true);
+assert.equal(stumblingSwingOffGuard(opening,target.id,weapon),false);
+assert.equal(stumblingSwingOffGuard(opening,'another-enemy',swingWeapon),false);
+assert.equal(stumblingSwingOffGuard(expireStumblingOpenings(opening),target.id,swingWeapon),true);
+assert.equal(stumblingSwingOffGuard({...opening,stanceTurnSequence:4},target.id,swingWeapon),true);
+assert.equal(stumblingSwingOffGuard(expireStumblingOpenings({...opening,stanceTurnSequence:4}),target.id,swingWeapon),false);
+assert.equal(stumblingSwingOffGuard(consumeStumblingOpening(opening,target.id,swingWeapon),target.id,swingWeapon),false);
 
 // Cobra Stance: +1 circumstance to Fortitude, poison resistance half level.
 const cobra = { ...base, level: 4, stanceState: classStanceState('Cobra Stance') };
