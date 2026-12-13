@@ -1,4 +1,5 @@
 import {creatureAquaticPhysiology} from '../combat/aquaticPhysiology';
+import {compiledSpellEventValue,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT} from '../effects/compiledEffects';
 import {spellConditionIdentities} from './spellConditionIdentities';
 import {nativePrimitiveImpalement,NATIVE_IMPALEMENT_CHANGE,type NativeImpalementReview} from './nativePrimitiveImpalement';
 import {nativePrimitiveLodgedProjectile,NATIVE_LODGED_PROJECTILE_CHANGE,type NativeLodgedProjectileReview} from './nativePrimitiveLodgedProjectile';
@@ -125,7 +126,13 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const amount=Math.max(sorcerousPotency(origin,plan.castKind,rank),witchConditionValue(origin,'Stoke the Heart'),psycheDamageBonus(origin,spell,plan.castKind,origin.spellcasters?.[plan.casterIndex]));
   return {ordinarySettlementAuthorized:true,saveType:profile.vitality?'fortitude':spell.saveType,turnOwnerId:g.turnOwnerId,spellDamageBonus:{amount,rank},...(castDC!==undefined?{persistentSource:{kind:'spell' as const,rank,dc:castDC}}:{}),...(sharedFormula?{sharedFormula:profile.vitality&&sharedFormula===rank+'d8'?vitalSpellDice(origin,row.name,rank):sharedFormula}:{}),...(profile.emanation||profile.area?{finishSharedArea:true as const}:{}),...(profile.vitality?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
  },undefined,g.defensiveWindows?g:undefined);
- const healing=nativePrimitiveHealing(lookup,eligible,undefined,(state,originId)=>sorcerousPotency(state.find(a=>a.id===originId)!,plan.castKind,rank),(state,originId,_recipient,_source,formula)=>{
+ const healing=nativePrimitiveHealing(lookup,eligible,undefined,(state,originId,recipientId,source)=>{
+  const target=state.find(a=>a.id===recipientId);
+  // Heal's reviewed native program settles one instantaneous healing leaf per
+  // recipient; repeated/recurring spells need cast-instance evidence first.
+  const blessed=source.id==='spells:rfZpqmj0AIIdkVIs'&&profile.vitality&&target&&isLiving(target)?compiledSpellEventValue(target.compiledEffects,target.id,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT):0;
+  return sorcerousPotency(state.find(a=>a.id===originId)!,plan.castKind,rank)+blessed;
+ },(state,originId,_recipient,_source,formula)=>{
   if(!profile.vitality)return formula;
   const base=rank+'d8',actor=state.find(a=>a.id===originId);
   if(!actor||!formula.startsWith(base))throw Error('Unbound vitality healing formula');
