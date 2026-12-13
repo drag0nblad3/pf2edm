@@ -1,3 +1,4 @@
+import {nimbleCrawlRank} from '../exploration/lowLevelSkillFeats';
 import {activeDeadweight} from './deadweightMutagenRules';
 import {isPrototypeConstruct,turretActive,TURRET_ACTION,turretEligible} from './constructCompanion';
 import {timedConsumableCheckModifiers} from './timedConsumableEffects';
@@ -7,7 +8,7 @@ import {painFrenzyActive} from './krooth';
 import type { Combatant } from '../../../types/pf2e';
 import { conditionRestrictions, effectiveConditions, type ConditionAction, type ConditionEffect, type ConditionRestriction } from '../effects/conditions';
 
-type ProjectedOwner = Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'|'weapons'|'heldWeaponHands'|'constructPrototype'|'constructBreakthrough'|'sourceScopedEffects'|'id'|'level'|'companionKind'|'masterCombatantId'|'isSummoned'>>;
+type ProjectedOwner = Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'|'weapons'|'heldWeaponHands'|'constructPrototype'|'constructBreakthrough'|'sourceScopedEffects'|'id'|'level'|'companionKind'|'masterCombatantId'|'isSummoned'|'feats'|'skillRanks'>>;
 type ConditionOwner = ProjectedOwner&Pick<Combatant,'id'>;
 type ActingOwner = ProjectedOwner&Pick<Combatant,'defeated'>&Partial<Pick<Combatant,'currentHp'>>;
 
@@ -21,6 +22,7 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
    name:c.name.trim().toLowerCase().replace(/\s+/g,'-'),
    duration:{kind:'until-removed'},
    ...(c.value===undefined?{}:{value:c.value}),
+   ...(c.name==='Prone'&&actor.level!==undefined&&nimbleCrawlRank({...actor,level:actor.level})>=8?{proneWithoutOffGuard:true as const}:{}),
    ...(c.name==='Grabbed'&&c.attachment==='clinging-suckers'?{nonImmobilizingGrab:true as const}:{}),
    ...(c.name==='Clumsy'&&c.conditionValueMode==='additive'?{conditionValueMode:'additive' as const}:{}),
    ...(c.vsId===undefined?{}:{againstActorId:c.vsId}),

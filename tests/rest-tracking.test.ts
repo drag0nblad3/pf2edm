@@ -366,3 +366,17 @@ test('lead reservation is a minimum total, not duplicate time',()=>{
 import './recovery-action-access.cases';
 
 import './rest-skill-timing.cases';
+
+// Fast Recovery is distinct from Dream May: Drained, not Doomed, improves.
+import {classifyImportedFeat as recoveryFeat} from '../src/lib/pf2eCompendium';
+test('Fast Recovery doubles nightly HP and reduces Drained without extra Doomed reduction',()=>{
+ const pc={ancestry:'Human',heritage:'Versatile Human',level:3,maxHp:40,attributes:{str:0,dex:0,con:2,int:0,wis:0,cha:0},feats:[{...recoveryFeat('Fast Recovery','General',3),publishedFeatSourceId:'feats:N8Xz5fuW6o7GW124'}]};
+ assert.equal(nightlyRestHp(pc),12);
+ const conditions=[{name:'Drained' as const,value:2},{name:'Doomed' as const,value:2}];
+ const result=settleNightlyVitality(pc,10,conditions,nightlyRestHp(pc));
+ assert.equal(result.hp,22);
+ assert.equal(result.maxHp,40);
+ assert.deepEqual(result.conditions,[{name:'Doomed',value:1}]);
+ assert.equal(nightlyRestHp({...pc,feats:[]}),6);
+ assert.equal(nightlyRestHp({...pc,feats:pc.feats.map(f=>({...f,publishedFeatSourceId:'feats:wrong'}))}),6);
+});

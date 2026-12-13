@@ -19,9 +19,9 @@ function recoveryCircumstanceDelta(pc:CharacterSheet,skill:'medicine'|'crafting'
 export function folkHealer(pc:CharacterSheet):boolean{
  return pc.ancestry?.trim().toLowerCase()==='sarangay'&&!!ownedFixedAncestrySource(pc.feats,pc.level,{feat:'Folk Healer',sourceId:'feats:ua0O6tQ3D5099mmH'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
 }
-export function recoveryMedicineModifier(pc:CharacterSheet,kit:OwnedToolkit|undefined,mode:TreatWoundsMode='normal',rank=pc.skills?.medicine?.profRank??0,fresh=false){
+export function recoveryMedicineModifier(pc:CharacterSheet,kit:OwnedToolkit|undefined,mode:TreatWoundsMode='normal',rank=pc.skills?.medicine?.profRank??0,fresh=false,wilderness=false){
  const skill=mode==='nature'||mode==='nature-assurance'?'nature':'medicine';
- return toolkitCheckModifier(pc,skill,kit)+naturalMedicineIngredientDelta(pc,rank,mode,fresh,sessionSkillModifiers(pc,skill))+
+ return toolkitCheckModifier(pc,skill,kit)+naturalMedicineIngredientDelta(pc,rank,mode,fresh,sessionSkillModifiers(pc,skill),wilderness)+
  // Risky Surgery already grants +2 circumstance; Assurance ignores modifiers.
  (mode==='normal'&&folkHealer(pc)?recoveryCircumstanceDelta(pc,'medicine','feats:ua0O6tQ3D5099mmH'):0);
 }
