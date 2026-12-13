@@ -12,7 +12,7 @@ import {planPreparedAid,settlePreparedAid} from '../src/lib/rules/integration/pr
 import {getRecallSkillOptions} from '../src/lib/rules/combat/recallKnowledge';
 import {createDiversionRequest} from '../src/lib/rules/integration/createDiversion';
 import assert from 'node:assert/strict';
-import {medicRequest} from '../src/lib/rules/integration/minionCommand';
+import {medicRequest,minionCommandRequest} from '../src/lib/rules/integration/minionCommand';
 import {accompanist,threatDisplay} from '../src/lib/rules/integration/familiarSupport';
 import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
 import type {Combatant,CombatEncounterData,GridTile} from '../src/types/pf2e';
@@ -47,6 +47,17 @@ export function checkFamiliarUtilities(encounter:CombatEncounterData,sightGeomet
  const g={...sightGeometry,encounter:board,strike:{...sightGeometry.strike,encounter:board,turnOwnerId:owner.id}};
  const use=(a:Combatant,b:Combatant,id:string)=>dispatchCombatAction(initialCombatantSnapshot([a,b]),utilityRequest('use',id,a.id,b.id),0,g,{next:()=>0.5}).snapshot;
  const near={...fam,x:0,y:0};
+ const ranger:Combatant={...owner,className:'Ranger',level:4,actionsRemaining:3,feats:[{...classifyImportedFeat("Companion's Cry",'Class',4),publishedFeatSourceId:'feats:TORYSZMLMAGgsSEW'}]};
+ const animal:Combatant={...fam,companionKind:'animal_companion',actionsRemaining:0,commandedThisTurn:false,matureFreeActionUsed:false};
+ const command=(a:Combatant,b:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([a,b]),minionCommandRequest('cry',a.id,b.id,true,true),0,g,{next:()=>0.5}).snapshot;
+ const cried=command(ranger,animal);
+ assert.equal(cried.state[0].actionsRemaining,1);
+ assert.equal(cried.state[1].actionsRemaining,3);
+ assert.equal(cried.state[1].commandedThisTurn,true);
+ assert.equal(command({...ranger,feats:[]},animal).revision,0);
+ assert.equal(command({...ranger,actionsRemaining:1},animal).revision,0);
+ assert.equal(command(ranger,{...animal,companionKind:'familiar'}).revision,0);
+ assert.equal(command(ranger,{...animal,purchasedMount:true}).revision,0);
  const maskOwner={...owner,level:4,feats:[...owner.feats??[],{...classifyImportedFeat('Magaambyan Attendant Dedication','Archetype',2),slot:'Free Archetype 2'},{...classifyImportedFeat('Mask Familiar','Archetype',4),slot:'Free Archetype 4'}]};
  const maskPair=[maskOwner,near];
  assert.equal(toggleFamiliarSpace(maskPair,maskOwner.id,near.id,board,g.tileMap),maskPair,'free table toggle must not bypass the mask action cost');
