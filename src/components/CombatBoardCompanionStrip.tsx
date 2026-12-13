@@ -15,7 +15,7 @@ import {constructTremorsenseRange} from '../lib/rules/integration/impreciseGroun
 import {explodeRequest} from '../lib/rules/integration/inventorExplode';
 import {constructFirstAidRequest} from '../lib/rules/integration/constructFirstAid';
 import {constructSparking} from '../lib/rules/integration/constructVitality';
-import {isOwnedConstructInnovation,minionCommandRequest,autonomousConstructRequest,independentFamiliarRequest,independentActionActive} from '../lib/rules/integration/minionCommand';
+import {isOwnedConstructInnovation,ownsCompanionsCry,minionCommandRequest,autonomousConstructRequest,independentFamiliarRequest,independentActionActive} from '../lib/rules/integration/minionCommand';
 import {previewBasicAction} from '../lib/rules/integration/basicCombatActions';
 import { hasCondition } from '../lib/combatEngine';
 import { planSustainSummon, summonSustainReady } from '../lib/rules/integration/combatSustain';
@@ -191,9 +191,9 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                       onClick={()=>dispatchBoardTransaction(constructFirstAidRequest('board:construct-aid:'+(++pilotSequence.current),turnOwner.id,comp.id),boardStrikeGeometry())}
                       className="px-2 py-1 rounded border border-white/20 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">Stabilize {comp.name} (2◆)</button>;
                   })}
-                  {linkedCompanions.filter(comp=>!comp.commandedThisTurn&&!comp.matureFreeActionUsed&&isOwnedConstructInnovation(combatants,turnOwner,comp)).map(comp=>{
+                  {linkedCompanions.filter(comp=>!comp.commandedThisTurn&&!comp.matureFreeActionUsed&&(isOwnedConstructInnovation(combatants,turnOwner,comp)||ownsCompanionsCry(turnOwner,comp))).map(comp=>{
                     const geometry=boardStrikeGeometry();
-                    const preview=geometry.strike&&previewBasicAction(combatantSnapshot,minionCommandRequest('preview:extended-command:'+comp.id,turnOwner.id,comp.id,true),geometry);
+                    const preview=geometry.strike&&previewBasicAction(combatantSnapshot,minionCommandRequest('preview:extended-command:'+comp.id,turnOwner.id,comp.id,true,comp.companionKind==='animal_companion'),geometry);
                     return <button key={'extended-'+comp.id} type="button" disabled={!preview||preview.route!=='resolver'||!preview.result.allowed} onClick={()=>handleCommandOrSustainMinion(comp,true)} className="px-2 py-1 rounded bg-[#62C38E]/20 text-[#62C38E] text-[10px] font-semibold border border-[#62C38E]/40 whitespace-nowrap shrink-0 disabled:opacity-40">Command {comp.name.split(' ')[0]} (2◆ → 3◆)</button>;
                   })}
                 </div>
