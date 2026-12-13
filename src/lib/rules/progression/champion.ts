@@ -1,3 +1,4 @@
+import {applyCombatConditionGrants} from '../integration/combatConditionGrants';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import type { Combatant, ShieldProfile, WeaponAttack } from '../../../types/pf2e';
 import { hasScopedEffect,refreshScopedEffect } from '../effects/sourceScopedEffects';
@@ -146,6 +147,8 @@ export function blessedSwiftnessSpeed(actor:Combatant,actors:readonly Combatant[
 export function grandeurReveal(target:Combatant,champion:Combatant,ownTurn:boolean):Combatant {
  if(champion.championCause!=='grandeur'||!champion.hasChampionsReaction||target.id===champion.id)return target;
  const dazzleImmune=(target.immunities??[]).some(i=>i.toLowerCase()==='dazzled');
- return {...target,conditions:[...target.conditions.filter(c=>!(c.name==='Champion Revealing Light'&&c.sourceId===champion.id)),
+ const revealed:Combatant={...target,conditions:[...target.conditions.filter(c=>!(c.name==='Champion Revealing Light'&&c.sourceId===champion.id)),
   {name:'Champion Revealing Light',value:dazzleImmune?0:1,sourceId:champion.id,durationRounds:ownTurn?2:1,expiresOnId:champion.id,expiresAt:'end'}]};
+ return ownsReviewedClassFeat(champion,{source:'feats:BA7fzRbqpmeWrgqg',name:'Brilliant Flash',className:'champion',level:1},true)?
+  applyCombatConditionGrants(revealed,[{name:'Off-Guard',sourceId:champion.id,applicationId:'feats:BA7fzRbqpmeWrgqg',durationRounds:1,expiresOnId:champion.id,expiresAt:'start'}]):revealed;
 }
