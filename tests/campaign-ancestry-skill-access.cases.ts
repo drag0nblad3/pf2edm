@@ -122,11 +122,12 @@ assert.equal(resolveExplorationCheck(request,[{...trickster,heritage:'Versatile 
 assert.equal(resolveExplorationCheck(impression,[trickster],'auto')?.actionSkill,'diplomacy');
 const tracker={...elf,ancestry:'Minotaur',heritage:'Other',level:5,feats:[{...classifyImportedFeat('Natural Orienteering','Ancestry',5),slot:'Ancestry Feat 5'}],skills:{...elf.skills,survival:{profRank:2 as const,modifier:7}}};
 const track:ExplorationHotspot={...lock,skill:'survival',checkAction:'track',dc:17};
-for(const pc of [tracker,{...tracker,feats:[]}]){
- const check=resolveExplorationCheck(track,[pc],'auto');
- assert.ok(check);
- const attempt=resolveExplorationAttempt(track,check,()=>17-check.modifier);
- assert.equal(attempt?.check?.degree,pc.feats.length?'criticalSuccess':'success');
+for(const checkAction of ['track','sense-direction'] as const){
+ const h={...track,checkAction};
+ for(const [pc,expected] of [[tracker,'criticalSuccess'],[{...tracker,feats:[]},'success'],[{...tracker,ancestry:'Human'},'success'],[{...tracker,level:4},'success']] as const){
+  const check=resolveExplorationCheck(h,[pc],'auto');assert.ok(check);
+  assert.equal(resolveExplorationAttempt(h,check,()=>17-check.modifier)?.check?.degree,expected);
+ }
 }
 const ambassador={...animalSpeaker,ancestry:'Awakened Animal',level:5,feats:[{...classifyImportedFeat('Natural Ambassador','Ancestry',5),slot:'Ancestry Feat 5'}]};
 assert.equal(ancestrySocialModifiers(ambassador,'diplomacy','request',['animal'])[0]?.value,1);
@@ -191,6 +192,13 @@ assert.equal(resolveExplorationAttempt(lowerRequest,lowerCheck,()=>lowerCheck.dc
 
 const animalScene:ExplorationHotspot={id:'animal-talk',label:'Animal conversation',description:'A willing animal',skill:'diplomacy',targetTraits:['animal'],animalEmpathy:{action:'make-impression',minutes:1},dc:15,outcomes:{success:'Understands',failure:'Refuses'}};
 assert.equal(resolveExplorationCheck(animalScene,[animalSpeaker],'auto')?.modifier,5);
+const ambassadorCheck=resolveExplorationCheck(animalScene,[ambassador],'auto');assert.ok(ambassadorCheck);
+assert.equal(ambassadorCheck.modifier,5);
+assert.equal(resolveExplorationAttempt(animalScene,ambassadorCheck,()=>15-ambassadorCheck.modifier)?.succeeded,true);
+assert.equal(resolveExplorationCheck({...animalScene,animalEmpathy:{action:'simple-request',minutes:1}},[ambassador],'auto')?.modifier,5);
+assert.equal(resolveExplorationCheck(animalScene,[{...ambassador,feats:[]}],'auto'),undefined);
+assert.equal(resolveExplorationCheck(animalScene,[{...ambassador,level:4}],'auto'),undefined);
+assert.equal(resolveExplorationCheck({...animalScene,targetTraits:['beast']},[ambassador],'auto'),undefined);
 assert.equal(resolveExplorationCheck(animalScene,[{...animalSpeaker,feats:[]}],'auto'),undefined);
 assert.equal(resolveExplorationCheck(animalScene,[waterTalk],'auto'),undefined);
 assert.equal(resolveExplorationCheck({...animalScene,targetTraits:['animal','aquatic']},[waterTalk],'auto')?.modifier,5);
