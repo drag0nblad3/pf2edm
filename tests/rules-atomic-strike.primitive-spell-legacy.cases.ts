@@ -269,3 +269,14 @@ import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiled
    assert.deepEqual(branches.criticalFailure,[]);
   }
  }
+
+ // Stone Lance: exact hit-gated source-owned impalement across all ranks.
+ {
+  const row=(boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>}[]).find(r=>r.sourceId==='spells:ECApRjIIxD0JogOa')!;
+  for(const steps of Object.values(row.profiles)){
+   const branches=steps[1].input.branches;
+   for(const degree of ['success','criticalSuccess'])assert.deepEqual(branches[degree][1],{primitive:'condition.impalement',input:{recipient:'recipient',degree,grounding:'board-at-hit',duration:{value:10,unit:'round'}}});
+   assert.deepEqual(branches.failure,[]);
+   assert.deepEqual(branches.criticalFailure,[]);
+  }
+ }
