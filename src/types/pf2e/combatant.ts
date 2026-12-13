@@ -23,6 +23,10 @@ export interface Combatant {
   temporaryTerrain?: import('../../lib/rules/integration/temporaryBattlefieldTerrain').TemporaryTerrainGrant[];
   /** Optional encounter-local reviewed action use history. */
   abilityResources?: import('../../lib/rules/integration/abilityResources').AbilityResourceState;
+  /** Reviewed encounter physiology; unknown is deliberately not air-breathing authority. */
+  aquaticBreathing?:'air'|'water'|'amphibious'|'none';
+  aquaticBreath?:import('../../lib/rules/effects/breath').BreathState;
+  aquaticCastThisTurn?:boolean;
   regenerationState?: import('../../lib/rules/integration/regeneration').RegenerationActorState;
   ownedResources?: import('../../lib/rules/integration/ownedSpecialResources').OwnedResourceEntry[];
   sourceCharacterId?: string;
@@ -244,6 +248,14 @@ export interface Combatant {
   spaceSquares?: number;
   isMature?: boolean;
   isMount?: boolean;
+  mountedWidth?:number;
+  galloping?:boolean;
+  chargeStrides?:boolean;
+  chargeStrike?:string;
+  purchasedMount?:import('./characters').CompanionProfile['purchasedMount'];
+  commandOutcome?:string;
+  carriedDistanceFt?:number;
+  lastRideFt?:number;
   mountedOnId?: string;
   mountedRiderId?: string;
   commandedThisTurn?: boolean;
@@ -251,6 +263,7 @@ export interface Combatant {
   actTogetherUsedThisTurn?: boolean;
   tandemBonusAction?: boolean;
   supportBenefitActive?: boolean;
+  screechTargetIds?: string[];
   supportEffectKey?: SupportEffectKey;
   supportBenefitText?: string;
   isSummoned?: boolean;

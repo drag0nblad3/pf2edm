@@ -34,6 +34,7 @@ export interface GroundGeometry { encounter:CombatEncounterData; tileMap:Map<str
 // Admission and each resumed step use the same live turn authority.
 export function movementTurnAllowed(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry,mode:'fly'|'swim'|'leap'){
   const turn=geometry.strike?.turnOwnerId;
+  if(actor.mountedRiderId)return !!actor.isMount&&actor.companionKind==='animal_companion'&&actor.masterCombatantId===turn&&actor.mountedRiderId===turn&&mode!=='leap'&&!!actor.alternateSpeeds?.[mode]&&!!(actor.commandedThisTurn||actor.matureFreeActionUsed);
   if(actor.companionKind==='familiar'){
     return actor.side==='pc' && (mode==='leap'||!!actor.alternateSpeeds?.[mode]) && (actor.commandedThisTurn===true||independentActionActive(actor)) &&
       actor.masterCombatantId===turn && state.some(c=>c.id===turn && c.side===actor.side && !c.defeated && c.currentHp>0);
@@ -59,6 +60,8 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,paidResolution?0:mode==='long_jump'?2:1,mode,paidResolution)))return {route:'rejected',reason:'Construct has no eligible movement action'};
   const restrictions=combatActionRestrictions(actor,{id:mode,traits:['move']});
   if(restrictions.length)return {route:'rejected',reason:restrictions.map(r=>r.reason).join('; ')};
+  if(actor.side==='enemy'&&actor.mountedRiderId&&actor.mountedRiderId!==(geometry.strike?.turnOwnerId??geometry.movementConsequences?.turnOwnerId))return {route:'rejected',reason:'Requires the enemy rider’s turn'};
+  if((actor.galloping||actor.chargeStrides)&&mode!=='stride')return {route:'rejected',reason:'This activity only grants Strides'};
   if(actor.mountedOnId)return {route:'rejected',reason:'Mounted rider cannot move independently'};
   const attached=clingingFollowers(actor,state).length>0;
   if(attached&&(!geometry.strike||!['stride','step','crawl','sneak'].includes(mode)||state.some(c=>c.temporaryTerrain?.length)))return {route:'rejected',reason:'Attachment requires native level-ground movement'};
@@ -75,9 +78,9 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(mode==='sneak'&&!geometry.strike)return {route:'rejected',reason:'Sneak requires visibility geometry'};
   if(assured){const skill=mode==='tumble'?'acrobatics':mode==='sneak'?'stealth':'athletics';if((mode!=='climb'&&mode!=='tumble'&&mode!=='quick_jump'&&mode!=='long_jump'&&mode!=='sneak')||assuranceResult(actor,skill,actor.level,actor.skillRanks?.[skill]??0)===undefined)return {route:'rejected',reason:'Assurance unavailable'};}
   const rider=actor.mountedRiderId?state.find(c=>c.id===actor.mountedRiderId):undefined;
-  if(actor.mountedRiderId&&(!rider||rider.mountedOnId!==actor.id||rider.defeated||rider.x!==actor.x||rider.y!==actor.y||rider.zFt!==actor.zFt||special||mode==='fly'))return {route:'rejected',reason:'Unsupported mounted movement'};
+  if(actor.mountedRiderId&&(!rider||rider.mountedOnId!==actor.id||rider.defeated||rider.x!==actor.x||rider.y!==actor.y||rider.zFt!==actor.zFt||special||(!actor.isMount&&(mode==='fly'||actor.supportBenefitActive))))return {route:'rejected',reason:'Unsupported mounted movement'};
   if(mode==='leap'&&actor.companionKind==='familiar'&&!movementTurnAllowed(state,actor,geometry,'leap'))return {route:'rejected',reason:'Familiar must be acting on its master’s turn'};
-  if(mode==='swim'&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedRiderId||hasCondition(actor,'Flying')))return {route:'rejected',reason:'Swim requires an acting unmounted swimmer and encounter authority'};
+  if(mode==='swim'&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedRiderId&&!actor.isMount||hasCondition(actor,'Flying')))return {route:'rejected',reason:'Swim requires an acting unmounted swimmer and encounter authority'};
   if(mode==='fly'&&!movementTurnAllowed(state,actor,geometry,'fly'))return {route:'rejected',reason:'Reviewed flight requires authoritative acting turn'};
   const cells=jumping?jumpCells(actor,mode,encounter,tileMap,state,assured):mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state,exactPath):computeReachableCells(actor,encounter,tileMap,[...state],mode,undefined,false,exactPath,stepDistanceFt);
   const cell=cells.get(tileKey(x,y));
@@ -88,7 +91,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   const zones=state.some(a=>a.temporaryTerrain?.length)?combatTerrainRoster(state,encounter):[];
   const terrainContact=contactsGroundDuringMove(actor,mode)&&zones.length>0&&points.slice(1).some((to,i)=>planTemporaryTerrainDamage(zones,encounter,tileMap,{kind:'movement-entry',previous:{...actor,...points[i]},actor:{...actor,...to}}).length>0);
   const terrainCost=contactsGroundDuringMove(actor,mode)&&zones.some(z=>z.difficult);
-  if(terrainContact&&actor.mountedRiderId)return {route:'rejected',reason:'Mounted terrain contact requires linked rider settlement'};
+  // The mount enters ground hazards. Its rider is carried by the same placement.
   const groundConsequences=terrainContact||contactsGroundDuringMove(actor,mode)&&(!!cell.dropFt||points.slice(1).some((to,i)=>!nativeClimb&&points[i].zFt-to.zFt>=5||!geometry.movementConsequences?.hazardsDisabled&&enteredHazardTiles(actor,points[i],to,tileMap).length>0));
   if(attached&&groundConsequences)return {route:'rejected',reason:'Attachment terrain consequences require joint settlement'};
   const fallback=(reason:string):GroundPlan=>({route:attached||groundConsequences||terrainCost||!allowsLegacyGroundMovement(mode)?'rejected':'legacy',reason});
@@ -98,8 +101,11 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(rider&&!geometry.movementConsequences)return fallback('Mounted movement requires encounter authority');
   if(hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused')||hasCondition(actor,'Flying')&&mode!=='fly')return fallback('Special movement requires legacy handling');
   if(groundConsequences){
-    if(rider)return {route:'rejected',reason:'Mounted hazard and fall settlement requires reviewed rider consequences'};
     if(mode==='fly'||!geometry.movementConsequences)return {route:'rejected',reason:'Path requires native falling or hazard handling'};
+    if(rider&&(cell.dropFt||points.slice(1).some((to,i)=>points[i].zFt-to.zFt>=5))){
+      const riderIssue=movementConsequenceIssue(rider,cell.path,tileMap,geometry.movementConsequences,state,geometry.strike?.regeneration);
+      if(riderIssue)return {route:'rejected',reason:riderIssue};
+    }
     const issue=movementConsequenceIssue(actor,cell.path,tileMap,geometry.movementConsequences,state,geometry.strike?.regeneration);
     if(issue)return {route:'rejected',reason:issue};
   }

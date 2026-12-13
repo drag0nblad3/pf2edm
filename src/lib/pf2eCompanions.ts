@@ -84,6 +84,9 @@ export function createAnimalCompanion(
       damageDie: w.die,
       damageBonus: str + (isMature ? 2 : 0),
       damageType: w.damageType,
+      ...(w===preset.primaryWeapon && preset.primaryBonus ? {damageComponents:[
+        {formula:dmgDice+'d'+w.die,type:w.damageType},preset.primaryBonus,
+      ]}:{}),
       propertyRunes: [],
       isRanged: false,
       reachFt: 5,
@@ -116,6 +119,7 @@ export function createAnimalCompanion(
     maxHp,
     ac,
     speedFt: preset.speedFt,
+    mountSpeeds: preset.mountSpeeds,
     perception: wis + prof,
     vision: preset.vision,
     saves: {
@@ -128,9 +132,12 @@ export function createAnimalCompanion(
       athletics: str + prof,
       stealth: dex + prof,
       survival: wis + prof,
+      ...(preset.intimidation?{intimidation:prof+(preset.chaMod??0)+matureBump}:{}),
     },
     weapons,
     specialAbilities: [
+      ...(preset.note?[preset.note]:[]),
+      ...(preset.scentFt?['Scent (imprecise) '+preset.scentFt+' ft']:[]),
       isMature ? 'Mature Companion (1 free Stride/Strike if not Commanded)' : 'Young Companion (2 actions when Commanded)',
       `Support: ${preset.supportBenefit}`,
     ],
@@ -283,6 +290,7 @@ export function rescaleCompanionToLevel(
   revolutionary=!!comp.constructRevolutionary,
   revolution:ConstructRevolution|undefined=comp.constructRevolution
 ): CompanionProfile {
+  if(comp.purchasedMount)return comp;
   const rebuilt =
     comp.kind==='minion'&&validConstructChoice(comp.constructPrototype)
       ? createPrototypeConstruct(comp.id,comp.name,newMasterLevel,comp.constructPrototype,advancedConstruct,breakthrough,revolutionary,revolution)
@@ -305,6 +313,7 @@ export function rescaleCompanionToLevel(
       : comp.portraitUrl;
   return {
     ...projected,
+    barding:comp.barding,startMounted:comp.startMounted,mountSpeeds:comp.mountSpeeds??projected.mountSpeeds,
     id: comp.id,
     currentHp:rescaledCompanionHp(comp,projected.maxHp),
     ...(validConstructChoice(comp.constructPrototype)?{constructDestroyed:comp.constructDestroyed,constructBreakage:comp.constructBreakage,constructVitalityAtSeconds:comp.constructVitalityAtSeconds}:{}),

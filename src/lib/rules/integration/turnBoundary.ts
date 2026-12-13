@@ -102,7 +102,8 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
             const nextCond=reduceLiveCondition(updated.conditions,'Frightened',ancestryFrightenedReduction(updated));
-            updated = { ...updated, conditions: nextCond };
+            updated = { ...updated, conditions: updated.purchasedMount&&!nextCond.some(k=>k.name==='Frightened')?
+             nextCond.filter(k=>k.sourceId!=='mount:panic'):nextCond };
           }
         }
 
@@ -116,6 +117,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
             quickenedAction:false,
             reactionAvailable:false,
             attacksThisTurn: 0,
+            aquaticCastThisTurn:false,
             diagonalStepsThisTurn:0,
             weaponAttemptsThisTurn: [],
             flourishUsed:false,
@@ -152,7 +154,8 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
             preparedFamiliarAid:undefined,spentFamiliarAid:undefined,
             commandedThisTurn: false,
             matureFreeActionUsed: false,
-            supportBenefitActive: false,
+            chargeStrides:false,galloping:false,commandOutcome:undefined,carriedDistanceFt:0,
+            supportBenefitActive: false, screechTargetIds: undefined,
             sustainedThisTurn: false,
             tandemBonusAction: false,
             conditions: removeCondition(removeCondition(updated.conditions, 'Boosted'), 'Shield Raised'),
@@ -191,10 +194,10 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const contactState=startContacts?startContacts(healedState,nextActor.id,startIds):healedState;
       const recoveredState=contactState.map(c=>c.id===nextActor.id||nextLinkedIds.includes(c.id)?grantRecurringConsumableTemporaryHp(c):c).map(c=>c.id===nextActor.id?(c.defeated?{...c,actionsRemaining:0,reactionAvailable:false}:grantGrindylowTurnReaction(grantGuardianTurnReaction(recoverLiveActorTurn(applyPyrophobiaTurnStart(applyMonsterTurnStartTerrain(c,auraGeometry?.darknessZones??[]),contactState,encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round))),auraGeometry?.encounter.id??encounterId),auraGeometry?.encounter.id??encounterId)):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:!cannotAct(c)&&recoverLiveReaction(c)}:c);
       return expireRestoreMind(recoveredState.map(c=>{
-        if(c.side!=='pc')return c;
-        if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,quickTemperAvailable:false});
+        if(c.side!=='pc')return c.id===nextActor.id&&c.lastRideFt?{...c,lastRideFt:0}:c;
+        if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,chargeStrike:undefined,quickTemperAvailable:false});
         c=reconcilePsychicUnconscious(c);
-        if(c.id===nextActor.id)c=startPsychicTurn(c);
+        if(c.id===nextActor.id)c=startPsychicTurn(c.lastRideFt?{...c,lastRideFt:0}:c);
         const before=prev.find(p=>p.id===c.id);
         const ended=hasCondition(before??c,'Raging')&&!hasCondition(c,'Raging');
         // Inexorable Iron: temporary HP at the start of each turn in Arcane Cascade.

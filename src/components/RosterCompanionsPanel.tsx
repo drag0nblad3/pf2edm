@@ -1,3 +1,6 @@
+import {companionOptionLabel} from '../lib/companionPresets';
+import {bardedProfile,bardingOptions,changeBarding} from "../lib/barding";
+import {stock,buyMount,canBuyMount} from '../lib/stable';
 import React, { useMemo, useState } from 'react';
 import { Grid2x2, ImagePlus, Trash2, Wand2 } from 'lucide-react';
 import type { CharacterSheet, CompanionKind, CompanionProfile } from '../types/pf2e';
@@ -106,6 +109,10 @@ export function useRosterCompanions(selected: CharacterSheet | undefined, onUpda
   };
 
   return {
+    armor:(pet:string,id:string)=>{const next=selected&&changeBarding(selected,pet,id);if(next)onUpdateCharacter(next);},
+    buy:(id:string)=>{const next=selected&&buyMount(selected,id,compName);if(next){onUpdateCharacter(next);setCompName('');}},
+    stable:(id:string)=>selected&&onUpdateCharacter({...selected,companions:selected.companions?.map(c=>c.id===id?{...c,stabled:!c.stabled}:c)}),
+    toggleRiding:(id:string)=>selected&&onUpdateCharacter({...selected,companions:selected.companions?.map(c=>({...c,startMounted:c.id===id&&!c.startMounted||undefined}))}),
     compKind,
     setCompKind,
     compSubtype,
@@ -160,13 +167,19 @@ export function RosterCompanionsPanel({ selected, workflow }: {
   const [openSpritePickerId, setOpenSpritePickerId] = useState<string | null>(null);
   return (
     <div className="space-y-4">
+      <details className="rounded border border-white/15 p-2 text-xs">
+        <summary>Stable · buy with personal funds</summary>
+        <p className="my-2">Use the companion name below or leave it blank. Riding animals panic in battle. War mounts are trained for combat.</p>
+        <div className="flex flex-wrap gap-2">{stock.map(m=><button type="button" key={m.id} disabled={!canBuyMount(selected,m.gp)}
+          onClick={()=>workflow.buy(m.id)} className="rounded border border-white/20 p-2 disabled:opacity-40">{m.name} · {m.gp} gp</button>)}</div>
+      </details>
       {(selected.companions ?? []).length === 0 ? (
         <p className="text-xs md:text-sm text-[#9CA3AF]">
           No Animal Companion, Eidolon, or Familiar attached yet. Add one below—Pathbuilder exports with pets or Summoner/Beastmaster feats auto-attach here too!
         </p>
       ) : (
         <div className="space-y-2.5">
-          {(selected.companions ?? []).map((comp) => (
+          {(selected.companions ?? []).map(bardedProfile).map((comp) => (
             <div
               key={comp.id}
               className="rounded-lg bg-[#11141B] border border-white/10 p-3.5 space-y-2 text-xs"
@@ -184,7 +197,12 @@ export function RosterCompanionsPanel({ selected, workflow }: {
                     <div className="text-[#9CA3AF] tabular-nums mt-0.5">
                       Size {comp.size} · {comp.kind === 'eidolon' ? `Shared HP ${selected.maxHp}` : `HP ${comp.maxHp}`} · AC {comp.ac} · Speed {comp.speedFt} ft · {comp.vision} vision
                       {comp.isMature ? ' · Mature (Free Action)' : ''}
+                      <div className="flex flex-wrap gap-2">{bardingOptions(comp).map(g=><button type="button" key={g.id} disabled={!g.owned&&!canBuyMount(selected,g.gp)} className="py-1 underline disabled:opacity-40" onClick={()=>workflow.armor(comp.id,g.id)}>{g.equipped?"Remove":g.owned?"Equip":"Buy"} {g.name} barding {!g.owned&&g.gp+" gp"}</button>)}</div>
+                      {comp.purchasedMount&&<button type="button" className="ml-2 underline" onClick={()=>workflow.stable(comp.id)}>{comp.stabled?'Bring along':'Leave at stable'}</button>}
                       {comp.isMount ? ' · Mount' : ''}
+                      {comp.kind==='animal_companion'&&<label className="block py-1 text-[#E5B85C]">
+                        <input type="checkbox" checked={!!comp.startMounted} onChange={()=>workflow.toggleRiding(comp.id)}/> Start mounted when space and size allow
+                      </label>}
                     </div>
                   </div>
                 </div>
@@ -300,8 +318,8 @@ export function RosterCompanionsPanel({ selected, workflow }: {
               }}
               className="px-2.5 py-2 min-h-[42px] rounded bg-[#1A1F2B] border border-white/15 text-xs text-[#F3F4F6]"
             >
-              {(compKind === 'eidolon' ? EIDOLON_PRESETS : ANIMAL_COMPANION_PRESETS).map((p) => (
-                <option key={p.subtype} value={p.subtype}>{p.subtype}</option>
+              {(compKind === 'eidolon' ? EIDOLON_PRESETS : ANIMAL_COMPANION_PRESETS.filter(p=>(p.minLevel??1)<=selected.level)).map((p) => (
+                <option key={p.subtype} value={p.subtype}>{companionOptionLabel(p)}</option>
               ))}
             </select>
           )}
@@ -343,7 +361,8 @@ export function RosterCompanionsPanel({ selected, workflow }: {
 
         <button
           type="button"
-          disabled={compKind === 'eidolon' && !canAcquireNativeEidolon(selected.className, selected.companions)}
+          disabled={compKind === 'animal_companion' && (ANIMAL_COMPANION_PRESETS.find(p=>p.subtype===compSubtype)?.minLevel??1)>selected.level ||
+            compKind === 'eidolon' && !canAcquireNativeEidolon(selected.className, selected.companions)}
           onClick={handleAddCompanion}
           className="px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold"
         >

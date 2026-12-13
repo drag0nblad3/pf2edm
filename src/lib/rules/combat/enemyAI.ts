@@ -51,6 +51,7 @@ import {
 import { tileKey, getTileElevationFt, getPf2eDistanceFt3D } from './gridGeometry';
 import { hasCondition, getConditionValue, cannotAct } from './conditionState';
 import { checkLineAndCover, getTargetVisibilityState } from './visibility';
+import {cavalryMount} from './enemyCavalry';
 import { computeReachableCells,enemyMovementCells } from './reachability';
 import { combatActionRestrictions } from '../integration/combatConditionProjection';
 import { isFlankedBy } from './statistics';
@@ -330,7 +331,7 @@ export function decideEnemyAction(
     return { type: 'reload', weapon: rangedWeapon };
   }
 
-  const {flight,reachable,swimDestinations}=enemyMovementCells(enemy,encounter,tileMap,allCombatants);
+  const {flight,reachable,swimDestinations}=enemyMovementCells(cavalryMount(enemy,allCombatants)??enemy,encounter,tileMap,allCombatants);
   const jet=nativeGeometry?.strike&&chooseJet(enemy,allCombatants,nativeGeometry.strike,nearestPc,reachable);
   if(jet)return {type:'jet',destX:jet.x,destY:jet.y};
   const blink=round===undefined?undefined:chooseAstralBlink(enemy,allCombatants,{encounter,tileMap,lightSources,darknessZones,round},nearestPc,reachable);

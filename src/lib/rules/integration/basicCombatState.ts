@@ -1,6 +1,13 @@
+import {BUCK,applyBuck} from './buck';
+import {placeSeparated} from './mountedCombat';
+import {MOUNT_EFFECT,applyMount} from './mountAction';
+import {ENTREAT_EFFECT,applyEntreatChange} from './entreatSpirit';
 import {MASK_TRANSFORM_EFFECT,applyMaskTransformChange} from './maskFamiliarAction';
 import {familiarAid,spendFamiliarAid} from './familiarAid';
 import {FAMILIAR_UTILITY,applyUtility} from './minionCommand';
+import {reconcileAquaticBreath} from './aquaticBreath';
+import {extinguishSubmergedFire} from './persistentDamage';
+import {waterSprintRank} from '../combat/waterSprint';
 import {REFILL_RESERVOIR,reservoirWeapon,reservoirRefillIssue} from './strikeAffliction';
 import {TUNNEL_WALL} from './fighterStances';
 import {tranceActions,bindTranceAction} from './spiritTrance';
@@ -114,7 +121,7 @@ export {actorFor,payment,validateBasicAction,payBasicAction} from './basicCombat
 import {reconcileCombatMutation} from './combatMutationReconciliation';
 export {reconcileCombatMutation} from './combatMutationReconciliation';
 export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
-  const next=reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board),geometry?.nowSeconds);
+  const next=placeSeparated(state,reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board),geometry?.nowSeconds),board,tiles);
   assertRegenerationMutation(state,next,change,regeneration);
   return next;
 }
@@ -147,10 +154,13 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
     if(!aid||aid.aider.id!==change.data.aider||aid.ability.id!==change.data.ability)throw Error('Invalid familiar Aid');
     return spendFamiliarAid(state,aid.aider.id,aid.ability.id);
   }
+  if(change.type===BUCK)return applyBuck(state,change);
+  if(change.type===MOUNT_EFFECT)return applyMount(state,change,geometry);
   if(change.type===MASK_TRANSFORM_EFFECT)return applyMaskTransformChange(state,change,geometry);
   if(change.type===FOCUS_GRANT)return applyFocusGrant(state,change,geometry?.turnOwnerId);
   if(change.type===MINION_ACTION_GRANT)return applyMinionCommandChange(state,change,geometry?.turnOwnerId);
   if(change.type===SPIRIT_COMPANION_EFFECT)return applySpiritCompanionChange(state,change,geometry?.turnOwnerId);
+  if(change.type===ENTREAT_EFFECT)return applyEntreatChange(state,change,geometry);
   if(change.type===WEAPON_PARRY)return applyWeaponParryChange(state,change);
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
   if(change.type===USE_INTERVAL||change.type===RECOVERY_CHECK)return applyRecoveryChange(state,change,id=>registry.action(id),geometry);
@@ -220,17 +230,23 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
     if(!board||!tiles)throw Error('Missing reaction Step geometry');
     return applyScuttleChange(state,change,{encounter:board,tileMap:tiles});
   }
+  if(change.type==='movement.extinguish-fire'||change.type==='movement.reconcile-breath'){
+    if(!tiles)throw Error('Missing immersion geometry');
+    return state.map(c=>c.id===change.entityId?reconcileAquaticBreath(extinguishSubmergedFire(c,tiles),tiles):c);
+  }
   if(change.type==='ground.move'){
     const actor=actorFor(state,change.entityId)!;
     const {x,y,zFt}=change.data;
     if(typeof x!=='number'||typeof y!=='number'||typeof zFt!=='number')throw Error('Invalid movement delta');
     const jumpDiagonals=change.data.diagonalTranslations;
-    const moved=applyLegacyMovementPlacement([...state],actor,x,y,zFt,typeof jumpDiagonals==='number'?undefined:[actor.x+','+actor.y,x+','+y],board&&tiles?{encounter:board,tileMap:tiles}:undefined).map(c=>c.id===actor.id?{...c,...(typeof jumpDiagonals==='number'?{diagonalStepsThisTurn:diagonalSteps(actor)+jumpDiagonals}:{}),conditions:afterWispMove(c,c.conditions)}:c);
+    const moved=applyLegacyMovementPlacement([...state],actor,x,y,zFt,typeof jumpDiagonals==='number'?undefined:[actor.x+','+actor.y,x+','+y],board&&tiles?{encounter:board,tileMap:tiles}:undefined).map(c=>c.id===actor.id?{...c,...(typeof jumpDiagonals==='number'?{diagonalStepsThisTurn:diagonalSteps(actor)+jumpDiagonals}:{}),conditions:afterWispMove(c,c.conditions)}:c).map(c=>c.id===actor.id&&!(change.data.mode==='stride'&&waterSprintRank(actor))?reconcileAquaticBreath(extinguishSubmergedFire(c,tiles),tiles):c);
     if(actor.side!=='enemy')return moved;
     const distance=getPf2eDistanceFt3D(Number(change.data.originX??actor.x),Number(change.data.originY??actor.y),Number(change.data.originZ??actor.zFt),x,y,zFt);
     return updateCombatantsWithEnemyIntel(moved,actor.id,intel=>({...intel,observedSpeedFt:Math.max(intel.observedSpeedFt??0,distance)}));
   }
   return state.map(c => {
+    if(c.chargeStrike&&change.type==='action.spent'&&c.id===change.entityId&&change.source.id!=='basic:strike')c={...c,chargeStrike:undefined};
+    if(change.type==='action.spent'&&c.lastRideFt&&(c.mountedOnId===change.entityId||c.id===change.entityId&&change.source.id!=='basic:strike'))c={...c,lastRideFt:0};
     if (c.id !== change.entityId) return c;
     switch (change.type) {
       case 'actions.set': {

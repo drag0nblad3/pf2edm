@@ -1,10 +1,8 @@
 import {minionCommandRequest} from './minionCommand';
 import type {ActionRequest} from '../core/contracts';
 import type {GroundGeometry} from './groundMovement';
-import { creatureDistanceFt, nearestLegalAnchor, footprintWidth, creatureSizeRank } from '../combat/gridGeometry';
 import type { Combatant, CombatEncounterData, CombatLogEntry, GridTile } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
-import { getTileElevationFt } from '../../combatEngine';
 import { playSfx } from '../../sfx';
 import {planSustainSummon} from './combatSustain';
 import type { BoardMoveMode } from './combatTargetingPreview';
@@ -35,7 +33,7 @@ interface BoardCompanionContext {
 /** Legacy companion control, tandem actions, support and mounting. */
 export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, linkedCompanions, activeCombatant, encounter, tileMap, combatants, spendActions, setCombatants, setControlledUnitId, setMoveMode, centerCameraOn, pushLog, boardStrikeGeometry, dispatchBoardTransaction, nextCommandId }: BoardCompanionContext) {
   const handleCommandOrSustainMinion = (comp: Combatant,extended=false) => {
-    if (!turnOwner || comp.commandedThisTurn||comp.matureFreeActionUsed||comp.defeated||comp.masterCombatantId!==turnOwner.id) return;
+    if (!turnOwner || comp.commandedThisTurn&&!comp.purchasedMount||comp.matureFreeActionUsed||comp.defeated||comp.masterCombatantId!==turnOwner.id) return;
     const geometry=boardStrikeGeometry();
     if(extended&&(comp.isSummoned||!geometry.strike))return;
     if(!comp.isSummoned&&geometry.strike){
@@ -44,7 +42,7 @@ export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, 
       if(!planSustainSummon(combatants,turnOwner.id,turnOwner.id,comp.id))return;
       setCombatants(prev=>planSustainSummon(prev,turnOwner.id,turnOwner.id,comp.id)??prev);
     }else{
-      if(ownerActionsRemaining<1)return;
+      if(ownerActionsRemaining<1||comp.purchasedMount)return;
       spendActions(turnOwner.id,1);
       setCombatants(prev=>prev.map(c=>c.id===comp.id?{...c,actionsRemaining:2,commandedThisTurn:true}:c));
     }
@@ -56,7 +54,7 @@ export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, 
       actorName: turnOwner.name,
       side: 'pc',
       action: comp.isSummoned ? `Sustain ${comp.name} (1◆)` : `Command ${comp.name} (${extended?2:1}◆)`,
-      detail: `${comp.name} gained ${extended?3:2} Minion actions for this turn!`,
+      detail: comp.purchasedMount?"Command an Animal · one action on success":`${comp.name} gained ${extended?3:2} Minion actions for this turn!`,
     });
   };
 
@@ -115,7 +113,7 @@ export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, 
   };
 
   const handleCompanionSupport = (comp: Combatant) => {
-    if (comp.companionKind !== 'animal_companion' || comp.actionsRemaining < 1 || comp.supportBenefitActive) return;
+    if (comp.chargeStrides || comp.purchasedMount || comp.companionKind !== 'animal_companion' || comp.actionsRemaining < 1 || comp.supportBenefitActive || comp.carriedDistanceFt&&!comp.isMount) return;
     spendActions(comp.id, 1);
     setCombatants((prev) =>
       prev.map((c) => (c.id === comp.id ? { ...c, supportBenefitActive: true } : c))
@@ -129,60 +127,5 @@ export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, 
     });
   };
 
-  const handleToggleMount = (comp: Combatant) => {
-    if (!turnOwner || !comp.isMount || ownerActionsRemaining < 1) return;
-    if (turnOwner.mountedOnId === comp.id) {
-      const dismountPos = nearestLegalAnchor({...turnOwner,x:comp.x,y:comp.y},encounter,tileMap,combatants,footprintWidth(comp)+footprintWidth(turnOwner),false);
-      if(!dismountPos||creatureDistanceFt({...turnOwner,...dismountPos},comp)>5)return;
-      const dz = getTileElevationFt(dismountPos.x, dismountPos.y, tileMap);
-      spendActions(turnOwner.id, 1);
-      setCombatants((prev) =>
-        prev.map((c) =>
-          c.id === turnOwner.id
-            ? { ...c, x: dismountPos.x, y: dismountPos.y, zFt: dz, mountedOnId: undefined }
-            : c.id === comp.id
-            ? { ...c, mountedRiderId: undefined }
-            : c
-        )
-      );
-      playSfx('move');
-      pushLog({
-        actorName: turnOwner.name,
-        side: 'pc',
-        action: 'Dismount (1◆)',
-        detail: `Dismounted ${comp.name} into adjacent square (${dismountPos.x}, ${dismountPos.y}).`,
-      });
-      return;
-    }
-
-    if(creatureSizeRank(comp.size)<=creatureSizeRank(turnOwner.size))return;
-    const dist = creatureDistanceFt(turnOwner,comp);
-    if (dist > 5) {
-      pushLog({
-        actorName: turnOwner.name,
-        side: 'pc',
-        action: 'Mount',
-        detail: `Must be adjacent (within 5 ft) to mount ${comp.name} (currently ${dist} ft away).`,
-      });
-      return;
-    }
-    spendActions(turnOwner.id, 1);
-    setCombatants((prev) =>
-      prev.map((c) =>
-        c.id === turnOwner.id
-          ? { ...c, x: comp.x, y: comp.y, zFt: comp.zFt, mountedOnId: comp.id }
-          : c.id === comp.id
-          ? { ...c, mountedRiderId: turnOwner.id }
-          : c
-      )
-    );
-    playSfx('move');
-    pushLog({
-      actorName: turnOwner.name,
-      side: 'pc',
-      action: 'Mount (1◆)',
-      detail: `Mounted ${comp.name}! Rider and Mount now move together and share MAP per PF2e RAW.`,
-    });
-  };
-  return { handleCommandOrSustainMinion, handleMatureFreeAction, handleActTogether, handleCompanionSupport, handleToggleMount };
+  return { handleCommandOrSustainMinion, handleMatureFreeAction, handleActTogether, handleCompanionSupport };
 }

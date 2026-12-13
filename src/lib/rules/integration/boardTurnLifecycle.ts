@@ -6,7 +6,7 @@ import type { CombatResultBanner, CombatVfxEvent } from '../../../components/Com
 import { vfxColorForDamageType } from '../../../components/CombatVfxLayer';
 import { getConditionValue, hasCondition } from '../../combatEngine';
 import { rollDie, rollD20, evaluateDegreeOfSuccess, degreeLabel } from '../../pf2eRules';
-import { planPersistentDamageBatch } from './persistentDamage';
+import { planPersistentDamageBatch,extinguishSubmergedFire } from './persistentDamage';
 import {planEnvironmentalRestraintDamage} from './environmentalRestraint';
 import type {CombatDamageInput} from './combatDamage';
 import { oracleCurseFireDamage } from '../../oracleClass';
@@ -42,7 +42,9 @@ export function executeBoardTurnTransition({ turnOwner, combatants, sizeGeometry
     // End-of-turn Persistent Damage & Frightened -1 for turnOwner and linked units
     const endingUnits = [turnOwner, ...combatants.filter((c) => c.masterCombatantId === turnOwner.id && !c.defeated)];
     for (const unit of endingUnits) {
-      const ticks=planPersistentDamageBatch(unit.conditions,rollDie);
+      const immersed=extinguishSubmergedFire(unit,sizeGeometry?.tileMap);
+      if(immersed!==unit)setCombatants(prev=>prev.map(a=>a.id===unit.id?extinguishSubmergedFire(a,sizeGeometry?.tileMap):a));
+      const ticks=planPersistentDamageBatch(immersed.conditions,rollDie);
       if(!ticks.length)continue;
       for (const tick of ticks) {
         const pdmg = tick.rawDamage;

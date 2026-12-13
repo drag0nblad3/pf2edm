@@ -39,7 +39,19 @@ test('heavy jobs are deferred on drafts, worker drafts keep focused runs; review
   const at=full.indexOf("- name: 'compiler-runtime-baseline: "+step+"'");
   assert.ok(at>=0&&full.slice(at,full.indexOf('\n    - ',at+1)).includes('(!('+draft+'))'),step);
  }
- assert.ok(get('player-automation-report').includes("cron: '13,43 * * * *'"));
+ const report=get('player-automation-report');
+ assert.ok(report.includes("cron: '43 7 * * *'"),'full report runs nightly');
+ assert.match(report,/^  workflow_dispatch:$/m);
+ assert.match(report,/^  pull_request:$/m);
+ assert.doesNotMatch(report,/^  push:$/m,'report publication must not run after every merge');
+ for(const step of ['Load the last published verification state','Generate report twice to check determinism','Verify changed or scheduled batch']){
+  assert.ok(report.includes("- name: "+step+"\n        if: github.event_name != 'pull_request'"),step+' must not block PRs');
+ }
+ assert.ok(report.includes("uses: actions/upload-artifact@v4\n        if: github.event_name != 'pull_request'"));
+ const correctness=report.slice(report.indexOf('- name: Test conservative classification and scoped runtime evidence'),report.indexOf('- name: Generate report twice'));
+ assert.ok(correctness.includes('bun tests/player-automation-report.test.ts'));
+ assert.ok(correctness.includes('bun tests/player-verification-policy.test.ts'));
+ assert.ok(!correctness.includes("if: github.event_name != 'pull_request'"),'PRs retain correctness checks');
  const pwa=get('pwa-build'), routine=get('campaign-pack-regression');
  assert.match(pwa,/^on:\n  workflow_dispatch:\n\n/m);
  assert.ok(!/^  (push|pull_request|schedule|workflow_run):/m.test(pwa));

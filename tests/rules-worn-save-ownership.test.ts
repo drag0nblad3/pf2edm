@@ -1,3 +1,4 @@
+import {runAirborneDefenseCases} from './rules-worn-airborne-defense.cases';
 import assert from 'node:assert/strict';
 import type {CharacterSheet,Combatant,CombatEncounterData,SaveKey} from '../src/types/pf2e';
 import catalog from '../src/data/compendium/runtime-worn-save-rules.json';
@@ -18,7 +19,7 @@ function checkpoint(actor:Combatant):EncounterCheckpoint{
 const decode=(actor:Combatant,sheet:CharacterSheet)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actor)),identity,new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet])).snapshot.state[0];
 type Term=string|{or:Term[]}|{and:Term[]};
 const tags=(p:Term):string[]=>typeof p==='string'?[p.replace(/^item:trait:/,'')]:('or'in p?p.or:p.and).flatMap(tags);
-const outcomeOptions=new Set(["forced-movement","inflicts:prone","item:magical","inflicts:dazzled","origin:trait:unholy"]);
+const outcomeOptions=new Set(["forced-movement","inflicts:prone","item:magical","inflicts:dazzled","origin:trait:unholy","initial-disease-exposure"]);
 const match=(p:Term,traits:readonly string[]):boolean=>typeof p==='string'?!outcomeOptions.has(p)&&traits.includes(tags(p)[0]):'or'in p?p.or.some(t=>match(t,traits)):p.and.every(t=>match(t,traits));
 let contexts=0,foreign=0;
 for(const item of catalog.records){
@@ -237,3 +238,5 @@ console.log('Sun Goggles and Everair Mask: explicit condition-outcome and inhale
    assert.equal(total(decode(actor,active),[],['unholy']),total(actor,[],['unholy']));
   }
  }
+
+runAirborneDefenseCases(base,keys,spawn,decode);

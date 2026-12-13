@@ -1,4 +1,7 @@
 import {clingingFollowers,clingingStepFits} from './clingingAttachment';
+import {reconcileAquaticBreath} from './aquaticBreath';
+import {extinguishSubmergedFire} from './persistentDamage';
+import {waterSprintLiveStep} from '../combat/waterSprint';
 import {thrallOccupants} from './thrallLifecycle';
 import {openingMoveProfile} from './gunslingerOpeningMove';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -30,10 +33,16 @@ const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=
   if(!actor||!geometry||cannotAct(actor))return [];
   const candidates=reactiveStrikeCandidates(actor,actor,state,'departure',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked,geometry.strike);
   if(candidates.length&&!geometry.strike)throw Error('Reactive Strike execution not migrated');
-  return candidates.map(({reactor,weapon})=>{
+  const rider=state.find(c=>c.id===actor.mountedRiderId&&c.mountedOnId===actor.id&&!c.defeated);
+  return candidates.flatMap(({reactor,weapon})=>{
     if(strikePilotIssues(state,reactor.id,actor.id,weapon.id,geometry.strike!,'reaction',0).length)throw Error('Unsupported Reactive Strike');
     const choice:ReactionChoice={id:JSON.stringify([event.id,reactor.id,weapon.id]),eventId:event.id,reactorId:reactor.id,actionId:'reaction:reactive-strike'};
-    return {choice,weapon};
+    if(!rider)return [{choice,weapon,targetId:actor.id}];
+    const option=(targetId:string)=>({choice:{...choice,id:JSON.stringify([event.id,reactor.id,weapon.id,targetId])},weapon,targetId});
+    const choices=[option(actor.id)];
+    if(!strikePilotIssues(state,reactor.id,rider.id,weapon.id,geometry.strike!,'reaction',0).length&&
+       !checkCreatureLine(reactor,rider,geometry.tileMap).blocked)choices.push(option(rider.id));
+    return choices;
   });
 };
 return createMovementWindowHandler<Combatant[]>({
@@ -57,9 +66,9 @@ return createMovementWindowHandler<Combatant[]>({
     const actor=actorFor(state,invocation.action.context.actorId);
     if(!actor||!geometry||combatActionRestrictions(actor,{id:movementMode(invocation.action.definition.id),traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
     if(invocation.action.definition.id===FLY&&(reviewedFlySpeed(actor)===undefined||!movementTurnAllowed(state,actor,geometry,'fly')||
-      actor.mountedOnId||actor.mountedRiderId||
+      actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
-    if(invocation.action.definition.id===SWIM&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return false;
+    if(invocation.action.definition.id===SWIM&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||hasCondition(actor,'Flying')))return false;
     const mode=movementMode(invocation.action.definition.id);
     if(mode==='climb'&&constructClimbSpeed(actor)!==undefined&&!ownedConstructClimb(state,actor,geometry.strike?.turnOwnerId))return false;
     if(mode==='leap'||mode==='quick_jump'||mode==='long_jump')return jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true).has(tileKey(next.x,next.y));
@@ -92,7 +101,9 @@ return createMovementWindowHandler<Combatant[]>({
     const foes=blockingMovementEnemies(actor,to,state).filter(c=>!followerIds.has(c.id));
     const allowance=movementAllowanceFt(actor,state,mode,mode==='fly'?reviewedFlySpeed(actor):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance);
     const waived=mode==='tumble'&&!!ownedArchetypeGrant(actor,'acrobat')&&progress.tumbleTerrainWaived!==false;
-    const step=movementTraversalStep(actor,from,to,geometry.tileMap,profile,diagonalSteps(actor),progress.ruggedUsed,foes.length>0&&!waived);
+    const rawRoute=invocation.action.context.facts['movement.path'];
+    const sprintSurface=mode==='stride'&&Array.isArray(rawRoute)&&rawRoute.every((k):k is string=>typeof k==='string')&&waterSprintLiveStep(actor,geometry.tileMap,rawRoute,tileKey(to.x,to.y),allowance,diagonalSteps(actor));
+    const step=movementTraversalStep(actor,from,to,geometry.tileMap,sprintSurface?{...profile,waterSprintSurface:true}:profile,diagonalSteps(actor),progress.ruggedUsed,foes.length>0&&!waived);
     // A normal success on an optimistic route must afford the entire crossing
     // before entering the foe, including the first unoccupied square.
     if(mode==='tumble'&&foes.length&&progress.tumbleTerrainWaived===false&&!blockingMovementEnemies(actor,from,state).length){
@@ -119,7 +130,14 @@ return createMovementWindowHandler<Combatant[]>({
   },
   start:(state,invocation)=>startSpecialMovement(state,invocation),
   beforeStep:(state,invocation,from,to,index,path,random)=>path.kind==='jump'&&geometry?resolveJumpStep(state,invocation,to,geometry,random):beforeSpecialMovementStep(state,invocation,from,to,index,random,ladderClimbDc(path,geometry?.tileMap)),
-  finish:(state,invocation,path,_status,random)=>finishSpecialMovement(state,invocation,path,geometry,random),
+  finish:(state,invocation,path,_status,random)=>{
+    const outcome=finishSpecialMovement(state,invocation,path,geometry,random);
+    const actor=actorFor(state,invocation.action.context.actorId);
+    // Surface sprinting does not establish immersion mid-route. At the
+    // actual endpoint (including disruption) apply ordinary immersion.
+    if(!actor||extinguishSubmergedFire(actor,geometry?.tileMap)===actor&&reconcileAquaticBreath(actor,geometry?.tileMap)===actor)return outcome;
+    return {...outcome,changes:[...outcome.changes,{id:invocation.occurrenceId+':extinguish-fire',type:'movement.reconcile-breath',entityId:actor.id,source:invocation.action.definition.source,data:{}}]};
+  },
   enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random,geometry.strike?.regeneration,geometry.encounter):{status:'continue',changes:[],events:[],trace:[]},
   candidates:(state,action,event)=>isScuttleCompletion(event)?geometry?scuttleChoices(state,event,geometry):[]:event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
     geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
@@ -136,7 +154,7 @@ return createMovementWindowHandler<Combatant[]>({
     const parent=action.context.instance;
     if(!selected||!parent||!geometry?.strike)throw Error('Invalid reaction choice');
     const child={id:choice.id,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:choice.reactorId,mode:'reaction' as const};
-    return beginStrikePhase(state,{instance:child,targetId:action.context.actorId,weaponId:selected.weapon.id,parentEventId:event.id,movementReaction:event.type==='movement.leave'},geometry.strike,random);
+    return beginStrikePhase(state,{instance:child,targetId:selected.targetId,weaponId:selected.weapon.id,parentEventId:event.id,movementReaction:event.type==='movement.leave'},geometry.strike,random);
   },
   resumeReaction:(state,_action,_choice,continuation,outcome,random)=>{
     if(!geometry?.strike)throw Error('Nested Strike geometry unavailable');
