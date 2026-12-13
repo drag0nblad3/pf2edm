@@ -181,6 +181,7 @@ for(const [ancestry,name] of [['Samsaran','Elucidating Vision'],['Tripkee','Noct
  const dark={...owner(ancestry,'Other',name),vision:'normal' as const,conditions:[]};
  assert.equal(effectiveRageVision(dark),'darkvision');
  assert.equal(effectiveRageVision({...dark,level:5}),'darkvision');
+ assert.equal(effectiveRageVision({...dark,level:5,feats:[{...dark.feats![0],level:5,slot:'Ancestry Feat 5'}]}),ancestry==='Samsaran'?'darkvision':'normal');
  assert.equal(effectiveRageVision({...dark,feats:[]}), 'normal');
  assert.equal(effectiveRageVision({...dark,playerAncestry:'Human'}),'normal');
  assert.equal(effectiveRageVision({...dark,feats:[{...dark.feats![0],publishedFeatSourceId:undefined,sourceLink:undefined}]}),'normal');
