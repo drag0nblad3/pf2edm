@@ -77,15 +77,15 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
   const magical=input.extra?.magical===true;
   if(magical&&unresolvedDamageReaction(working,targetId,true,true))throw Error('Unresolved terrain damage response');
   const packets=input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}];
-  const protection=windows.protect(working,targetId,magical,packets,label,roll,magical?resolveCombatDamageMitigation(working,target,input).total:undefined);
+  const protection=windows.protect(working,targetId,magical,packets,label,roll,magical||target.lifelink?resolveCombatDamageMitigation(working,target,input).total:undefined);
   working=protection.state;
   const boneArmor=planDamageTriggeredRetaliation(working,targetId,input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}],g.sizeGeometry?.tileMap);
-  const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,phaseFamiliarResistance:protection.phaseFamiliarResistance,...(protection.magicShieldHardness!==undefined?{magicShieldHardness:protection.magicShieldHardness}:{})}},turnOwnerId,roll,regeneration.damageAuthority(targetId,!!boneArmor));
+  const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,lifelinkOwnerId:protection.lifelinkOwnerId,phaseFamiliarResistance:protection.phaseFamiliarResistance,...(protection.magicShieldHardness!==undefined?{magicShieldHardness:protection.magicShieldHardness}:{})}},turnOwnerId,roll,regeneration.damageAuthority(targetId,!!boneArmor));
   const before=working;
   working=result.state;
   const board=g.auraGeometry?.encounter??(g.sizeGeometry&&g.encounterId?{...g.sizeGeometry.encounter,id:g.encounterId}:undefined);
   if(board&&g.sizeGeometry&&result.hpDamage>0&&!input.extra?.nonlethal&&!boneArmor&&!g.regeneration?.grants.length&&!before.some(a=>a.compiledEffects?.groups.some(k=>k.auraParent)))working=windows.afterDeath(before,working,targetId,{encounter:board,tileMap:g.sizeGeometry.tileMap});
-  event('damage.after',targetId,{label,amount:result.damage,hpLost:result.hpDamage,damageType:input.damageType,packets:json(input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}])});
+  event('damage.after',protection.lifelinkOwnerId??targetId,{label,amount:result.damage,hpLost:result.hpDamage,damageType:input.damageType,packets:json(input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}])});
   for(const check of result.persistentRecovery??[])event('check.after',targetId,{label:'Persistent '+check.type+' recovery',natural:check.recovery.natural,dc:check.recovery.dc,success:check.recovery.success});
   if(result.initiativeShift)event('creature.dying',result.initiativeShift.actorId,{label:'Initiative Shift (Dying)',detail:result.initiativeShift.detail});
   for(const hit of result.boneArmor?.hits??[]){
