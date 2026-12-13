@@ -1,3 +1,5 @@
+import {ancestryIdentity} from './characterSourceFacts';
+import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {classifyImportedFeat} from './pf2eCompendium';
 import {isDniFeat} from './compendium/contentDni';
 import {pirateTrainingId,pirateTrainingChildOptions,projectPirateTrainingChoice} from './pirateTraining';
@@ -26,7 +28,7 @@ function acquirePirateTraining(pc:CharacterSheet,feat:CompendiumFeat,record:Impo
  return feats?{...pc,feats}:undefined;
 }
 
-type ParameterKind='pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise';
+type ParameterKind='past-life'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
@@ -37,7 +39,37 @@ const supported:Readonly<Record<string,ParameterKind>>={
  'feats:QLeMH5mQgh28sa5o':'specialty-crafting',
  'feats:4tTkRyOQ0VuRBac3':'terrain-expertise',
 };
+const pastLife={feat:'Past Life',sourceId:'feats:Z30nSkai5UmZCyKu'};
+const pastLifeRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+function isPastLife(feat:CompendiumFeat){return feat.n===pastLife.feat&&feat.sourceId===pastLife.sourceId&&feat.l===5&&!isDniFeat(feat.n,feat.sourceId);}
+function pastLifeSkills(pc:CharacterSheet){
+ if(pc.source!=='builder'||ancestryIdentity(pc.ancestry)!=='skeleton'||pc.level<5||pc.feats.some(f=>f.publishedFeatSourceId===pastLife.sourceId||f.sourceLink?.documentId===pastLife.sourceId))return [];
+ return ALL_SKILLS.filter(s=>pc.skills[s.key]?.profRank===0).map(s=>s.key);
+}
+/** Existing custom-choice field carries both explicit picks; no implicit
+ * Lore or skill selection. Format: skill | specific Lore. */
+function pastLifeSelection(pc:CharacterSheet,extra:string|undefined){
+ if(typeof extra!=='string')return;
+ const parts=extra.split('|').map(s=>s.trim());if(parts.length!==2)return;
+ const skill=pastLifeSkills(pc).find(s=>s===parts[0].toLowerCase());
+ const lore=additionalLoreChoice('Additional Lore',parts[1]);
+ if(!skill||!lore||pc.lores.some(l=>loreIdentity(l.name)===lore)||pc.feats.some(f=>additionalLoreChoice(f.name,f.extra)===lore))return;
+ return {skill,lore,extra:skill+' | '+lore};
+}
+function acquirePastLife(pc:CharacterSheet,record:ImportedFeat):CharacterSheet|undefined{
+ if(record.level<5||!ownedFixedAncestrySource([record],pc.level,pastLife,pastLifeRevision))return;
+ const selection=pastLifeSelection({...pc,feats:pc.feats.filter(f=>f.id!==record.id)},record.extra);
+ if(!selection)return;
+ const {skill,lore}=selection;
+ const child=classifyImportedFeat('Additional Lore','Skill',record.level,lore);
+ if(child.publishedFeatSourceId!=='feats:BocFD2KV0qgUC76x'||isDniFeat(child.name,child.publishedFeatSourceId))return;
+ const grant={...child,id:record.id+'-additional-lore',slot:'Past Life grant'};
+ const lores=builderAdditionalLores([grant],pc.lores,pc.level,pc.attributes.int);
+ if(lores.length!==pc.lores.length+1)return;
+ return {...pc,feats:[...pc.feats,grant],lores,skills:{...pc.skills,[skill]:{...pc.skills[skill],profRank:2,modifier:pc.skills[skill].modifier+pc.level+2}}};
+}
 export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|undefined{
+ if(isPastLife(feat))return 'past-life';
  if(pirateTrainingChoice(feat))return 'pirate-training';
  if(chosenAncestryResistanceSource(feat))return 'ancestry-resistance';
  if(isSpiritCompanionChoice(feat))return 'spirit-companion';
@@ -63,6 +95,7 @@ function chosenIdentity(kind:ParameterKind,name:string,extra?:string):string|und
 export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFeat):{options:string[];allowNewLore:boolean}|undefined{
  const kind=advancementParameterKind(feat);
  if(!kind)return undefined;
+ if(kind==='past-life')return {options:[],allowNewLore:pastLifeSkills(pc).length>0};
  if(kind==='pirate-training')return {options:pirateTrainingOptions(pc,feat),allowNewLore:false};
  if(kind==='ancestry-resistance')return {options:ancestryResistanceOptions(pc,feat),allowNewLore:false};
  if(kind==='spirit-companion')return {options:spiritCompanionOptions(pc,feat),allowNewLore:false};
@@ -81,6 +114,10 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  const kind=advancementParameterKind(feat);
  if(!kind||typeof value!=='string'||!value.trim())return {ok:false,reason:'Explicit feat choice required'};
  const extra=value.trim();
+ if(kind==='past-life'){
+  const choice=pastLifeSelection(pc,extra);
+  return choice?{ok:true,extra:choice.extra,identity:pastLife.sourceId}:{ok:false,reason:'Choose an untrained skill and new specific Lore using skill | lore (for example stealth | sailing)'};
+ }
  if(kind==='pirate-training')return pirateTrainingOptions(pc,feat).includes(extra)?{ok:true,extra,identity:pirateTrainingId}:{ok:false,reason:'Choose Combat Climber or Underwater Marauder'};
  if(kind==='ancestry-resistance')return ancestryResistanceOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose an available ancestry resistance'};
  if(kind==='spirit-companion')return spiritCompanionOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose an available animal companion'};
@@ -101,6 +138,7 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  * resolution and automatic Additional Lore progression. */
 export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,record:ImportedFeat):CharacterSheet|undefined{
  const kind=advancementParameterKind(feat);
+ if(kind==='past-life')return acquirePastLife(pc,record);
  if(kind==='pirate-training')return acquirePirateTraining(pc,feat,record);
  if(kind==='ancestry-resistance')return pc; // The source-owned feat record supplies the live resistance.
  if(kind==='spirit-companion')return applySpiritCompanionAcquisition(pc,feat,record);
