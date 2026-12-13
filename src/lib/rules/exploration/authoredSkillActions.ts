@@ -120,7 +120,19 @@ export function authoredLoreSubstitution(h:ExplorationHotspot,actor:CharacterShe
 /** Explicit noble context, never inferred from narrative. Normal skill bonuses
  * participate in the same typed stack as other circumstance modifiers. */
 export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
- return [...baseAuthoredSkillModifiers(h,actor,skill),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits)];
+ const orcSocial=aurochsSocialModifiers(h,actor,skill);
+ return [...baseAuthoredSkillModifiers(h,actor,skill),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...orcSocial];
+}
+// Aurochs-Headed: source-owned, target-specific social clause only. The
+// combat-start initiative penalty needs separate observer/initiative authority.
+function aurochsSocialModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
+ const source='feats:nTHhkHfAItjrO9d9';
+ const impression=['make-impression','make-impression-noble','make-impression-negotiation'].includes(h.checkAction??'');
+ if(!(impression&&skill==='diplomacy'||h.checkAction==='coerce'&&skill==='intimidation')||
+  !h.targetTraits?.some(t=>t.trim().toLowerCase()==='orc')||
+  !(['diplomacy','intimidation'] as const).some(k=>(effectiveExplorationSkillRank(actor,k)??0)>=2)||
+  isDniFeat('Aurochs-Headed',source)||!actor.feats.some(f=>f.category==='Skill'&&ownsActionSource({...actor,feats:[f]},source,3)))return [];
+ return [{source,type:'circumstance',value:1}];
 }
 function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  if((h.checkAction==='identify-magic'||h.checkAction==='identify-magic-item')&&(actor.skills[skill]?.profRank??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster'))

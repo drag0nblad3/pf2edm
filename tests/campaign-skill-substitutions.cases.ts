@@ -192,3 +192,11 @@ assert.deepEqual(socialClassFeatModifiers(lord,{...territorial,checkAction:'requ
 assert.equal(resolveDialogueCheck(territorial,[lord],'auto')?.modifier,(resolveDialogueCheck({...territorial,claimedTerritoryOwnerIds:[]},[lord],'auto')?.modifier??NaN)+1);
 
 import './creature-context-class-feats.cases';
+
+// Exact Aurochs-Headed ownership applies only to the appropriate authored action/target.
+const aurochs={...speaker,level:3,feats:[{...classifyImportedFeat('Aurochs-Headed','Skill',3),publishedFeatSourceId:'feats:nTHhkHfAItjrO9d9'}]};
+const orcImpression:DialogueOption={...request,checkAction:'make-impression',targetTraits:['orc']};
+assert.equal(resolveDialogueCheck(orcImpression,[aurochs],'auto')?.modifier,8);
+assert.equal(resolveDialogueCheck({...orcImpression,targetTraits:['human']},[aurochs],'auto')?.modifier,7);
+assert.equal(resolveDialogueCheck(orcImpression,[{...aurochs,feats:[]}],'auto')?.modifier,7);
+assert.equal(resolveDialogueCheck({...orcImpression,checkAction:'request'},[aurochs],'auto')?.modifier,7);
