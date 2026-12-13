@@ -4,10 +4,11 @@ import {resonantStone} from '../../aeonStoneSockets';
 
 /** Worn passive equipment effects use the same physical link and source
  * validation. Triggered activations are intentionally separate. */
-const profiles:Readonly<Record<string,{type?:string;value?:number;healingAmplification?:true;evidence:string}>>={
+const profiles:Readonly<Record<string,{type?:string;value?:number;healingAmplification?:true;persistentResistance?:number;evidence:string}>>={
  'equipment:99B5wzvBZ8jZ4Ie7':{type:'fire',value:5,evidence:'While wearing this cloak, you have resistance 5 to fire.'},
  'equipment:azZNewz2sEWwZwtZ':{type:'mental',value:5,evidence:'The resolute mind wrap grants you mental resistance 5.'},
  'equipment:vQxQStEySU3IcjE7':{type:'fire',value:5,evidence:'When wearing these gloves, you gain fire resistance 5.'},
+ 'equipment:xwX93cp1GiTwgtBj':{persistentResistance:3,evidence:'You gain resistance 3 to persistent damage. At the end of any turn where the persistent damage can\'t overcome this resistance, end that condition.'},
  'equipment:ZtiSyJMXellZRPRB':{healingAmplification:true,evidence:'Whenever you regain Hit Points, you regain an additional 1 Hit Point for each 10 Hit Points regained (minimum 1 additional Hit Point).'},
 };
 function profile(id:string|undefined){
@@ -42,4 +43,9 @@ export function wornEquipmentResistances(actor:Owner){
  * recipient's healing cap. Repeated copies do not multiply the same effect. */
 export function wornHealingAmplification(actor:Owner,restored:number):number{
  return Number.isSafeInteger(restored)&&restored>0&&activePassives(actor).some(p=>p.row.healingAmplification)?Math.max(1,Math.floor(restored/10)):0;
+}
+
+/** Applies to persistent ticks only; never project as ordinary damage resistance. */
+export function wornPersistentResistance(actor:Owner):number{
+ return Math.max(0,...activePassives(actor).map(p=>p.row.persistentResistance??0));
 }
