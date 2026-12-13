@@ -252,6 +252,8 @@ export interface AddInventoryItemInput {
   bulk?: number;
   investable?: boolean;
   notes?: string;
+  /** Optional exact carried container destination; validated atomically with acquisition. */
+  containerId?: string;
 }
 
 export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemInput): InventoryMutationResult {
@@ -337,7 +339,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
     if(used+(newEntry.hands??1)>MAX_HELD_HANDS)return {ok:false,reason:'Not enough hands for the selected weapon or shield.'};
   }
   if((category==='weapon'||category==='shield')&&!weapon&&!shield)newEntry.notes=[newEntry.notes,'Combat profile not verified; manual equipment only.'].filter(Boolean).join(' ');
-  return reconcileWornArmor(sheet,{
+  const added = reconcileWornArmor(sheet,{
     ...sheet,
     weapons: weapon?[...sheet.weapons,weapon]:sheet.weapons,
     consumables:dose?[...sheet.consumables,dose]:fuel?[...sheet.consumables,fuel]:sheet.consumables,
@@ -345,6 +347,8 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
     equipment: [...sheet.equipment, formatEquipmentString(newEntry.name, quantity)],
     inventory: [...items, newEntry],
   });
+  if (!added.ok || input.containerId === undefined) return added;
+  return setInventoryContainer(added.sheet, newEntry.id, input.containerId);
 }
 
 export function removeInventoryItem(sheet: CharacterSheet, itemId: string): CharacterSheet {
