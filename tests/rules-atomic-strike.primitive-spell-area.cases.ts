@@ -286,7 +286,7 @@ for(const [name,rank,tradition,dice] of [['Noxious Metals',3,'arcane',4],['Sudde
 // creates the persistent grant (and any condition dependent on that grant).
 for(const [name,rank,matchingTrait,damage,diceFormula] of [['Spray of Salt',2,'water',10,'4d4'],['Noxious Metals',3,'plant',8,'1d8']] as const){
  const spell=resolvePrimitiveSpell(name,rank,'arcane',2*rank-1);
- const caster={...spellHero,x:0,y:0,zFt:0,level:2*rank-1,heroPoints:0,traits:['human'],currentHp:100,maxHp:100,spellcasters:[{...directCaster,spellDC:30,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const caster={...spellHero,x:0,y:0,zFt:0,level:2*rank-1,heroPoints:0,traits:['human'],saves:{fortitude:0,reflex:0,will:0},currentHp:100,maxHp:100,spellcasters:[{...directCaster,spellDC:30,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
  const matching={...saveEnemy,x:2,y:0,zFt:0,traits:[matchingTrait],currentHp:100,maxHp:100,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[]};
  const ordinary={...matching,id:'trait-area-ordinary',x:1,traits:['humanoid']};
  const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:10,gridHeight:10,ambientLight:'bright' as const},tileMap:new Map()};
@@ -295,13 +295,16 @@ for(const [name,rank,matchingTrait,damage,diceFormula] of [['Spray of Salt',2,'w
  const profile=primitiveSpellRow(option.spell,caster,2);assert.ok(profile?.nativeOnly&&profile.shared,name);
  assert.equal(option.spell.saveOutcomes?.criticalFailure.persistent,undefined,name);
  const request=compiledAreaSpellRequest('trait-area:'+name,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},{x:matching.x,y:matching.y},initial.state,option.spell,geometry)!;
- assert.ok(request.targetIds.includes(matching.id)&&request.targetIds.includes(ordinary.id),name);
+ assert.deepEqual([...request.targetIds].sort(),(name==='Noxious Metals'?[caster.id,matching.id,ordinary.id]:[matching.id,ordinary.id]).sort(),name);
+ const unknown=initialCombatantSnapshot([caster,matching,{...ordinary,traits:undefined}]);
+ assert.equal(previewCompiledEffectSpell(unknown,request,geometry).allowed,false,name+' unknown recipient traits');
  const availability=previewCompiledEffectSpell(initial,request,geometry);assert.ok(availability.allowed,name+': '+JSON.stringify(availability));
  const result=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>.01});
  assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
  if(result.status!=='completed')throw Error('Missing trait area receipt');
  const hit=result.snapshot.state.find(c=>c.id===matching.id)!,other=result.snapshot.state.find(c=>c.id===ordinary.id)!;
  assert.equal(hit.currentHp,100-damage,name);assert.equal(other.currentHp,100-damage,name);
+ assert.equal(result.snapshot.state.find(c=>c.id===caster.id)?.currentHp,name==='Noxious Metals'?100-damage:100,name+' caster inclusion');
  const persistent=hit.conditions.find(c=>c.name==='Persistent Damage');
  assert.ok(persistent,name);assert.equal(persistent.damageFormula,diceFormula,name);
  assert.equal(other.conditions.some(c=>c.name==='Persistent Damage'||c.name==='Sickened'),false,name);
