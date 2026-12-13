@@ -1,3 +1,4 @@
+import {settlePersistentRecovery} from '../src/lib/rules/integration/persistentDamage';
 import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
@@ -279,4 +280,36 @@ for(const [name,rank,tradition,dice] of [['Noxious Metals',3,'arcane',4],['Sudde
  assert.deepEqual(result.snapshot.state.find(c=>c.id===undead.id)?.conditions,[],name);
  assert.equal(result.snapshot.state[0].actionsRemaining,1,name);
  assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1,name);
+}
+
+// The area damage reaches all eligible recipients; only a matching trait
+// creates the persistent grant (and any condition dependent on that grant).
+for(const [name,rank,matchingTrait,damage,diceFormula] of [['Spray of Salt',2,'water',10,'4d4'],['Noxious Metals',3,'plant',8,'1d8']] as const){
+ const spell=resolvePrimitiveSpell(name,rank,'arcane',2*rank-1);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:2*rank-1,heroPoints:0,traits:['human'],currentHp:100,maxHp:100,spellcasters:[{...directCaster,spellDC:30,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const matching={...saveEnemy,x:2,y:0,zFt:0,traits:[matchingTrait],currentHp:100,maxHp:100,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const ordinary={...matching,id:'trait-area-ordinary',x:1,traits:['humanoid']};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:10,gridHeight:10,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,matching,ordinary]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);
+ const profile=primitiveSpellRow(option.spell,caster,2);assert.ok(profile?.nativeOnly&&profile.shared,name);
+ assert.equal(option.spell.saveOutcomes?.criticalFailure.persistent,undefined,name);
+ const request=compiledAreaSpellRequest('trait-area:'+name,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},{x:matching.x,y:matching.y},initial.state,option.spell,geometry)!;
+ assert.ok(request.targetIds.includes(matching.id)&&request.targetIds.includes(ordinary.id),name);
+ assert.ok(previewCompiledEffectSpell(initial,request,geometry).allowed,name);
+ const result=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>.01});
+ assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Missing trait area receipt');
+ const hit=result.snapshot.state.find(c=>c.id===matching.id)!,other=result.snapshot.state.find(c=>c.id===ordinary.id)!;
+ assert.equal(hit.currentHp,100-damage,name);assert.equal(other.currentHp,100-damage,name);
+ const persistent=hit.conditions.find(c=>c.name==='Persistent Damage');
+ assert.ok(persistent,name);assert.equal(persistent.damageFormula,diceFormula,name);
+ assert.equal(other.conditions.some(c=>c.name==='Persistent Damage'||c.name==='Sickened'),false,name);
+ if(name==='Noxious Metals'){
+  const linked=hit.conditions.find(c=>c.name==='Sickened');assert.equal(linked?.value,3);
+  assert.equal(linked?.expiresWithCondition?.applicationId,persistent.applicationId);
+  assert.equal(settlePersistentRecovery(hit,[persistent],()=>20).actor.conditions.some(c=>c.name==='Sickened'),false);
+ }
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1,name);
+ assert.equal(result.snapshot.receipts.at(-1)?.changes.filter(c=>c.type==='primitive.shared-amount-roll').length,1,name);
 }

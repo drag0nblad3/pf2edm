@@ -16,7 +16,7 @@
       "sourceFingerprint": "af634604238675880e427baf11788e901a8626c128dc9c9ba70e101dc8dc7b84",
       "name": "Noxious Metals",
       "rank": 3,
-      "blockedBy": "Trait- or anathema-gated persistent poison and linked sickened are not automated.",
+      "blockedBy": "Plant/wood trait-gated persistent poison and exact linked Sickened bound; metal anathema without those traits and Sickened reduction/recovery interactions remain unresolved. Exact-head verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
@@ -196,7 +196,7 @@
       "sourceFingerprint": "b1a2634cb53b66506db62a59396c52efc2b856ac6e01b4a0aad88633183aece1",
       "name": "Spray of Salt",
       "rank": 2,
-      "blockedBy": "Persistent spirit damage against ooze, unholy or water targets is not automated.",
+      "blockedBy": "Trait-dependent rank-scaled persistent spirit damage bound; exact-head generator and native cast verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },

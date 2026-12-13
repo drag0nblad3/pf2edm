@@ -640,7 +640,10 @@
       "path": "src/lib/rules/effects/persistentDamage.ts",
       "symbol": "applyPersistentDamage"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/core/primitiveNativeBinding.ts: shared damage registers exact persistent-grant producer for native condition lifetime"
+    ]
   },
   {
     "id": "damage.persistent-assistance",
@@ -2015,6 +2018,20 @@
     "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
     "integrationEvidence": [
       "src/data/compendium/primitive-spell-actions.json: Needle Darts critical bleed equal to spell rank"
+    ]
+  },
+  {
+    "id": "damage.persistent-recipient-traits",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveDamage.ts",
+      "symbol": "activePersistent"
+    },
+    "testCandidate": "tests/rules-atomic-strike.primitive-spell-area.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/core/primitiveCompositionCompiler.mjs: validated shared persistent recipientAnyTraits packet",
+      "src/lib/rules/integration/primitiveSpellBinding.ts: native spell eligibility and damage registry",
+      "scripts/primitive-spell-area-programs.mjs: shared degree branch persistent rider"
     ]
   },
   {
