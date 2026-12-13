@@ -11,7 +11,8 @@ const contact={eventId:'hit:1',originId:'attacker',recipientId:'drinker',nowSeco
 for(const [element,...ids] of families){
  for(const [i,id] of ids.entries()){
   const sourceId='equipment:'+id, row=reviewedRetaliationPotion(sourceId);
-  assert.equal(row?.element,element,sourceId);
+  assert.ok(row,sourceId);
+  assert.equal(row.element,element,sourceId);
   assert.equal(row.level,[1,3,6][i]);
   const grant=retaliationGrant(sourceId,'drinker','dose:'+id,100)!;
   assert.equal(grant.expiresAtSeconds,160);
