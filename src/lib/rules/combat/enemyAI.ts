@@ -1,4 +1,5 @@
 import {chooseDrench} from '../integration/areaFireExtinguish';
+import {chooseStealShadow} from '../integration/stealShadow';
 import {chooseRefill} from '../integration/enemyEquipmentRecovery';
 import {elbowGripCondition,enemyRegripWeapon} from '../integration/enemyEquipmentRecovery';
 import {scamperReachableCells,planScamperMove} from '../integration/ancestryActions';
@@ -59,7 +60,7 @@ import { isFlankedBy } from './statistics';
 import { enemyAIProfile, chooseEnemyOption, scoreEnemyTarget, chooseEnemyMovementDestination } from './enemyCognition';
 
 export interface EnemyDecision {
-  type: 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'jet' | 'feed' | 'go-dark' | 'end';
+  type: 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'steal-shadow' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'jet' | 'feed' | 'go-dark' | 'end';
   strikeSeries?:StrikeSeriesSelection;
   followup?: 'grab'|'knockdown';
   radialDirection?:'away'|'toward';
@@ -175,6 +176,8 @@ export function decideEnemyAction(
   };
 
   if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest<=5&&!wispDarkState(enemy)&&!wispGoDarkIssue(enemy))return {type:'go-dark'};
+  const steal=nativeGeometry?.strike&&chooseStealShadow(enemy,allCombatants,nativeGeometry.strike);
+  if(steal)return {type:'steal-shadow',targetId:steal};
   const radial=nativeGeometry?.strike&&chooseRadialFollowup(enemy,allCombatants,nativeGeometry.strike);
   if(radial)return {type:'radial-followup',targetId:enemy.lastStrikeHit!.targetId,radialDirection:radial};
   const series=nativeGeometry?.strike&&choosePublishedStrikeSeries(enemy,allCombatants,nativeGeometry.strike);

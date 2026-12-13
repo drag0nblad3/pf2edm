@@ -1,3 +1,4 @@
+import {shadowEnfeeblementIssue} from '../effects/cumulativeDecay';
 import {extractElementCheckpointIssue} from './kineticistExtractElement';
 import {junctionCheckpointIssue} from './kineticistJunctions';
 import {conditionInteractGrantValid} from './conditionInteractRecovery';
@@ -61,6 +62,7 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
    if(conditions.some(k=>(k.name==='Lodged Projectile'||k.lodgedProjectile!==undefined)&&(!lodgedProjectileGrantValid(k)||conditions.filter(j=>j.applicationId===k.applicationId).length!==1)))throw Error('Invalid lodged projectile grant');
    if(conditions.some(k=>k.interactRecovery!==undefined&&!conditionInteractGrantValid(k)))throw Error('Invalid source-owned Interact condition grant');
    if(conditions.some(k=>k.conditionValueMode!==undefined&&(k.conditionValueMode!=='additive'||k.name!=='Clumsy'||k.value!==1||k.interactRecovery!=='self-athletics'||!conditionInteractGrantValid(k))))throw Error('Invalid additive condition grant');
+   const shadowIssue=shadowEnfeeblementIssue(conditions);if(shadowIssue)throw Error(shadowIssue);
    const afflictionIssue=persistentAfflictionIssue(conditions,c.id);if(afflictionIssue)throw Error(afflictionIssue);
    ids.add(c.id);
  }
