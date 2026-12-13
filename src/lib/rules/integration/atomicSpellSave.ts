@@ -1,3 +1,4 @@
+import {planCastExecution} from './spellCastResources';
 import {gustingSource,gustingEligible,gustingShapeIssue,planGustingFlight,gustingMoveChange,type GustingChoice} from './gustingSpell';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {avoidsSaveDamage} from '../resolution/damage';
@@ -126,7 +127,8 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
    if(!issue&&selection&&plan?.ok&&spell){
      let castingState=state;
      if(gusting){
-       issue=!caster||!gustingEligible(caster,spell)||!shapeDebit||plan.castKind==='item'||plan.castKind==='staff'||plan.castKind==='scroll'?'Gusting Spell needs an eligible owned spell and spellshape action':gustingShapeIssue(caster,state,g);
+       const castOption=caster&&planCastExecution(caster,selection);
+       issue=!caster||!gustingEligible(caster,spell)||!shapeDebit||!castOption?.ok||castOption.option.psiAmp||castOption.option.bondedRecall||plan.castKind==='item'||plan.castKind==='staff'||plan.castKind==='scroll'?'Gusting Spell needs an eligible owned spell and spellshape action':gustingShapeIssue(caster,state,g);
        if(!issue){
          const flight=planGustingFlight(plan.state,request,gusting,g);
          if(!flight)issue='Choose a legal Fly of up to 10 feet without an unsupported movement reaction';
