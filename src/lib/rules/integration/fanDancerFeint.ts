@@ -31,11 +31,8 @@ export type FanFeintSelection={actorId:string;targetId:string;timing:Timing;x:nu
 export function fanFeintRequest(id:string,s:FanFeintSelection):ActionRequest{
  return {id,actorId:s.actorId,actionId:FAN_FEINT,targetIds:[s.targetId],choices:{timing:s.timing,x:s.x,y:s.y}};
 }
-/** Explicit held published weapon, never an inferred fan from display text.
- * Other fan-shaped equipment requires a reviewed held-item binding. */
-export function hasHeldDancerFan(a:Combatant):boolean{
- return a.weapons.some(w=>w.equipmentSourceId==='equipment:76AqNZB5xuFWxgJI'&&a.weapons.filter(v=>v.id===w.id).length===1&&(a.heldWeaponHands?.[w.id]??0)===1);
-}
+import {hasHeldDancerFan} from './fanDancerEquipment';
+export {hasHeldDancerFan} from './fanDancerEquipment';
 function actorEligible(a:Combatant|undefined,g:Pick<StrikeGeometry,'turnOwnerId'>):a is Combatant{
  return !!a&&!a.defeated&&a.currentHp>0&&!a.masterCombatantId&&g.turnOwnerId===a.id&&!!ownedArchetypeGrant(a,'fanDancer')&&hasHeldDancerFan(a)&&
   !combatActionRestrictions(a,{id:'feint',traits}).length&&!hasCondition(a,'Confused')&&!hasCondition(a,'Fleeing');
