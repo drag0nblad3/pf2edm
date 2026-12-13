@@ -1,3 +1,4 @@
+import {isAeonStone,isWayfinder} from '../lib/aeonStoneSockets';
 import {affixableTalisman,ownedAffixableWeapons,recordCompletedTalismanAffix} from '../lib/rules/integration/talismanAffix';
 import {bulkForCarrier} from '../lib/inventoryBulkSize';
 import {normalizeCreatureSize,defaultAncestrySize} from '../lib/rules/combat/gridGeometry';
@@ -14,6 +15,7 @@ import {
   setInventoryItemCarryState,
   setInventoryItemInvested,
   setInventoryContainer,
+  setAeonStoneSocket,
   recordInventoryPhysicalBulk,
 } from '../lib/inventoryState';
 import { formatMod } from '../lib/pf2eRules';
@@ -58,7 +60,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
     return summary.items.filter((item) => {
       if (filter === 'held' && item.carryState !== 'held') return false;
       if (filter === 'worn' && item.carryState !== 'worn') return false;
-      if (filter === 'invested' && !(item.invested && item.carryState === 'worn')) return false;
+      if (filter === 'invested' && !item.invested) return false;
       if (filter === 'stowed' && item.carryState !== 'stowed') return false;
       if (filter === 'consumables' && item.category !== 'consumable') return false;
       if (filter === 'dropped' && item.carryState !== 'dropped') return false;
@@ -275,7 +277,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                     <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase border ${STATE_BADGE[item.carryState]}`}>
                       {item.carryState === 'held' ? drink?'1 dose held (1H)':`Held (${item.hands ?? 1}H)` : item.carryState}
                     </span>
-                    {item.invested && item.carryState === 'worn' && (
+                    {item.invested && (
                       <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase bg-[#62C38E]/15 text-[#62C38E] border border-[#62C38E]/40">
                         Invested
                       </span>
@@ -298,6 +300,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                     {item.affixedToWeaponId?<><div>Affixed to {selected.weapons.find(w=>w.id===item.affixedToWeaponId)?.name??'unavailable weapon'} (not activated)</div><button type="button" className="border border-white/15 rounded px-2 py-1" onClick={()=>{if(!window.confirm('Record a completed 10-minute removal activity? Time is tracked manually here.'))return;const result=recordCompletedTalismanAffix(selected,item.id,undefined,600);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}}>Record completed removal (10 min)</button></>:<label>Record completed Affix (10 min, manual time) <select value="" className="bg-[#11141B] border border-white/15 rounded" onChange={e=>{const weaponId=e.target.value;if(!weaponId||!window.confirm('Record a completed 10-minute Affix activity? Time is tracked manually here.'))return;const result=recordCompletedTalismanAffix(selected,item.id,weaponId,600);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}}><option value="">Choose weapon</option>{ownedAffixableWeapons(selected,summary.items).filter(w=>!summary.items.some(i=>i.affixedToWeaponId===w.id)).map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>}
                   </div>}
                   {item.armorRunes&&<div className="text-[11px] text-[#B4BAC6]">Armor runes: potency +{item.armorRunes.potency} · resilient {item.armorRunes.resilient}</div>}
+                  {isAeonStone(item)&&item.quantity===1&&<label className="block text-[11px] text-[#9CA3AF]">Wayfinder socket <select disabled={!!item.invested} value={item.aeonSocketId??''} onChange={e=>{const result=setAeonStoneSocket(selected,item.id,e.target.value||undefined);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}} className="bg-[#11141B] border border-white/15 rounded"><option value="">None (orbit when worn)</option>{summary.items.filter(i=>isWayfinder(i)&&i.quantity===1&&(i.id===item.aeonSocketId||!i.invested&&i.carryState!=='dropped'&&!summary.items.some(s=>s.aeonSocketId===i.id))).map(i=><option key={i.id} value={i.id}>{i.name} ({i.id.slice(-6)})</option>)}</select></label>}
                   {!item.affixedToWeaponId&&item.carryState==='stowed'&&item.category!=='container'&&summary.items.some(i=>i.category==='container'&&i.quantity===1&&i.carryState!=='dropped')&&<label className="block text-[11px] text-[#9CA3AF]">Stored in <select value={item.containerId??''} onChange={e=>{const result=setInventoryContainer(selected,item.id,e.target.value||undefined);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}} className="bg-[#11141B] border border-white/15 rounded"><option value="">Unpacked</option>{summary.items.filter(i=>i.category==='container'&&i.quantity===1&&i.carryState!=='dropped').map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>}
                   {drink&&item.carryState==='held'&&item.quantity>1&&<div className="text-[11px] text-[#9CA3AF]">{item.quantity-1} remaining {item.containerId?'in '+(summary.items.find(i=>i.id===item.containerId)?.name??'container'):'stowed'}</div>}
                   {item.category==='container'&&<div className="text-[11px] text-[#9CA3AF]">{summary.items.filter(i=>i.containerId===item.id).length} packed entries · {containerLoad(summary.items,item.id).light/10} Bulk{containerRule(item)?' / '+containerRule(item)!.capacity/10:' (capacity not verified)'}</div>}
@@ -356,14 +359,14 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                   {canInvest && (
                     <button
                       type="button"
-                      onClick={() => handleInvestToggle(item, !(item.invested && item.carryState === 'worn'))}
+                      onClick={() => handleInvestToggle(item, !(item.invested))}
                       className={`px-2 py-1 rounded border text-[11px] font-medium cursor-pointer ${
-                        item.invested && item.carryState === 'worn'
+                        item.invested
                           ? 'bg-[#62C38E]/20 border-[#62C38E]/50 text-[#62C38E]'
                           : 'bg-white/5 hover:bg-[#62C38E]/15 border-white/15 text-[#B4BAC6]'
                       }`}
                     >
-                      {item.invested && item.carryState === 'worn' ? 'Uninvest' : 'Invest'}
+                      {item.invested ? 'Uninvest' : 'Invest'}
                     </button>
                   )}
                   {!item.linkedWeaponId && !item.linkedShield && (

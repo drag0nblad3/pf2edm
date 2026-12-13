@@ -1,3 +1,4 @@
+import {isAeonStone} from './aeonStoneSockets';
 import {potencyCrystalRequiresTrigger} from './rules/integration/talismanStock';
 import {TORCH_SOURCE} from './rules/integration/illumination';
 import {bulkForCarrier,sizeBulkLimit} from './inventoryBulkSize';
@@ -261,7 +262,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
 
     const carryState: ItemCarryState = prev?.carryState ?? defaultCarryState;
     const invested =
-      wornRuleSource && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1'
+      wornRuleSource && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1' && !(prev&&isAeonStone(prev))
         ? Boolean(activeRule?.invested)
         : prev?.invested ?? (sheet.eidolonInvestedHandwraps === raw);
 
@@ -273,7 +274,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       name: prev?.name ?? parsed.name,
       quantity: prev?.quantity ?? parsed.quantity,
       category,
-      carryState: invested && carryState !== 'worn' ? 'worn' : carryState,
+      carryState: invested && carryState !== 'worn' && !(prev&&isAeonStone(prev)) ? 'worn' : carryState,
       hands: prev?.hands ?? (category === 'held' ? inferHandsFromUsage(rec?.usage) : undefined),
       wornSlot,
       invested,
@@ -288,6 +289,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       armorRunes,
       bulkVerified:prev?.bulkVerified,
       containerId:prev?.containerId,
+      aeonSocketId:prev?.aeonSocketId,
     });
   }
 
