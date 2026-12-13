@@ -1,3 +1,4 @@
+import {reconcileWaterbound} from '../integration/monsterWaterbound';
 import {clingingFollowers,clingingStepFits} from '../integration/clingingAttachment';
 import {forcedMovementGate} from '../effects/movement';
 import {getEffectiveSave} from './statistics';
@@ -32,7 +33,7 @@ export function applyLegacyMovementPlacement(combatants: Combatant[], activeComb
           };
         }
         return c;
-  });
+  }).map(c=>reconcileWaterbound(c,attachmentGeometry?.tileMap));
 }
 
 /** Shared reviewed displacement on level ground. Geometry/occupancy uses the
