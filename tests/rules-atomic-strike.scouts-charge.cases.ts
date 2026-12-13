@@ -35,9 +35,9 @@ import {fanFeintRequest,planFanFeint} from '../src/lib/rules/integration/fanDanc
  const root=classifyImportedFeat('Fan Dancer Dedication','Archetype',2);
  const fan={...sword,id:'fan',name:'Fighting Fan',equipmentSourceId:'equipment:76AqNZB5xuFWxgJI',handsRequired:1 as const};
  const dancer:Combatant={...hero,level:2,feats:[root],weapons:[fan],heldWeaponHands:{fan:1},freeHands:1,skills:{deception:10},skillRanks:{deception:2},actionsRemaining:1,attacksThisTurn:1};
- for(const timing of ['before','after'] as const){
+ for(const timing of ['before','after','none'] as const){
   const target={...enemy,x:timing==='before'?3:1,perception:5};
-  const selection={actorId:dancer.id,targetId:target.id,timing,x:timing==='before'?2:0,y:timing==='before'?0:2};
+  const selection={actorId:dancer.id,targetId:target.id,timing,x:timing==='before'?2:0,y:timing==='after'?2:0};
   assert.ok(planFanFeint([dancer,target],selection,equipmentGeometry).ok);
   assert.ok(!planFanFeint([{...dancer,feats:[]},target],selection,equipmentGeometry).ok);
   assert.ok(!planFanFeint([{...dancer,heldWeaponHands:{}},target],selection,equipmentGeometry).ok);
@@ -54,4 +54,26 @@ import {fanFeintRequest,planFanFeint} from '../src/lib/rules/integration/fanDanc
   assert.ok(done.receipts[0].events.some(e=>e.type==='check.after'&&e.data.skill==='deception'&&e.instance?.mode==='subordinate'));
   assert.ok(done.receipts[0].changes.some(c=>c.type==='fan-dancer.feint-result'));
  }
+}
+
+
+import {flutteringMisdirectionModifiers} from '../src/lib/rules/integration/fanDancerEquipment';
+{
+ const root=classifyImportedFeat('Fan Dancer Dedication','Archetype',2);
+ const feat={...classifyImportedFeat('Fluttering Misdirection','Skill',6),category:'Skill' as const};
+ const fan={...sword,id:'fan',equipmentSourceId:'equipment:76AqNZB5xuFWxgJI'};
+ const dancer:Combatant={...hero,level:6,feats:[root,feat],weapons:[fan],heldWeaponHands:{fan:1}};
+ const ally:Combatant={...hero,id:'ally',x:1};
+ const mods=(skill:'stealth'|'thievery',action:string,secret=false,state:Combatant[]=[dancer,ally],actorId=ally.id)=>flutteringMisdirectionModifiers(actorId,state,skill,action,secret);
+ assert.equal(mods('stealth','conceal-an-object',true)[0]?.value,1);
+ assert.equal(mods('stealth','conceal-an-object').length,0);
+ assert.equal(mods('thievery','palm-an-object')[0]?.value,1);
+ assert.equal(mods('thievery','steal')[0]?.value,1);
+ assert.equal(mods('thievery','pick-a-lock').length,0);
+ assert.equal(mods('stealth','sneak').length,0);
+ assert.equal(mods('thievery','steal',false,[dancer,{...ally,x:2}]).length,0);
+ assert.equal(mods('thievery','steal',false,[{...dancer,heldWeaponHands:{}},ally]).length,0);
+ assert.equal(mods('thievery','steal',false,[{...dancer,feats:[feat]},ally]).length,0);
+ assert.equal(mods('thievery','steal',false,[dancer,ally],dancer.id)[0]?.value,1);
+ assert.equal(mods('thievery','steal',false,[dancer,ally,{...dancer,id:'second',x:1,y:1}]).length,1);
 }
