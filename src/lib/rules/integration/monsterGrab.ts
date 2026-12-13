@@ -1,3 +1,4 @@
+import {clingingCheckpointIssue,validClingingHold} from './clingingAttachment';
 import {publishedManeuverWeapon,isPublishedManeuverWeapon,isPublishedMultiGrabRoot} from './publishedManeuverSources';
 import {equalJson,isJson} from '../core/predicates';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
@@ -85,6 +86,7 @@ export function pharyngealJawsBonus(a:Combatant|undefined,t:Combatant):number{
 }
 export function holdModifiersCheckpointIssue(state:readonly Combatant[]):string|undefined{
  if(!reviewedLimbInventoryValid(state))return 'Invalid reviewed hold limb inventory';
+ const attachmentIssue=clingingCheckpointIssue(state);if(attachmentIssue)return attachmentIssue;
  for(const t of state)for(const c of t.conditions??[]){
   if(c.holdModifiers===undefined)continue;
   const a=state.find(v=>v.id===c.sourceId);
@@ -149,6 +151,7 @@ export function reconcileReviewedMonsterHolds(before:readonly Combatant[],after:
    const holder=sources.get(c.sourceId);
    if(!holder||!oldTarget.conditions?.some(k=>(k.name==='Grabbed'||k.name==='Restrained')&&k.sourceId===c.sourceId&&k.expiresOnId===c.sourceId&&k.expiresAt==='end'&&[1,2].includes(k.durationRounds??0)))return true;
    const {old,now}=holder,weapon=reviewedHoldWeapon(now,c);
+   if(c.attachment==='clinging-suckers'&&validClingingHold(now,t,c)&&now.x-old.x===t.x-oldTarget.x&&now.y-old.y===t.y-oldTarget.y&&now.zFt-old.zFt===t.zFt-oldTarget.zFt)return true;
    if(!weapon||now.defeated||now.currentHp<=0||now.conditions.some(k=>k.name==='Unconscious'||k.name==='Dying')||moved(old,now))return false;
    return !moved(oldTarget,t)||withinCreatureReach(now,t,meleeReachFt(now,weapon));
   });
