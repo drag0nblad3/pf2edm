@@ -340,7 +340,7 @@
       "sourceFingerprint": "0825456c786425747292821684bf89f129fbb20e77b5726942216dff14882ea5",
       "name": "Stone Lance",
       "rank": 3,
-      "blockedBy": "The initial piercing attack is automated. On a hit, manually track the impaled target's -10-foot circumstance penalty to its Speeds, grounded critical-hit immobilization, Escape against the caster's spell DC and persistent bleed on successful Escape (cast rank), ending the impalement after 1 minute. Exact-head generator and native cast verification pending; partial implementation only.",
+      "blockedBy": "Native attack damage, impalement, board-grounded critical immobilization and shared Escape bleed lifecycle wired; exact-head focus-cast, Escape UI, expiry and cross-encounter tests remain.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
