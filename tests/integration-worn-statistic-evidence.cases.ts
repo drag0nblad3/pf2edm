@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type {CharacterSheet,SkillKey,Combatant} from '../src/types/pf2e';
 import {resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveCombatPerceptionDC} from '../src/lib/combatEngine';
 import {resolveSeekPerception,resolveTargetedCombatSkillCheck} from '../src/lib/rules/combat/statistics';
-import {setWornItemRule,activeWornItems,type WornCheckTarget} from '../src/lib/rules/imports/wornItemModifiers';
+import {setWornItemRule,activeWornItems,resolveWornItemModifier,type WornCheckTarget} from '../src/lib/rules/imports/wornItemModifiers';
 import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
 type Evidence={id:string;compiled:string[];runtimeBound:string[];executable:string[]};
 type Scope={id:string;scope:string;test:string;sourceFile:string;ruleIds?:string[];variants?:number[]};
@@ -29,7 +29,7 @@ for(const item of catalog.records){
  for(const selector of new Set(item.modifiers.map(m=>m.selector))){
   selectors++;
   const mods=item.modifiers.filter(m=>m.selector===selector);
-  const rows=mods as {index:number;selector:string;value:number;type?:'item'|'status'|'circumstance';actions?:string[];auditory?:boolean;visual?:boolean;target?:{traits:string[];states:string[];maxDistanceFt:number};targetTraitsAny?:string[]}[];
+  const rows=mods as {index:number;selector:string;value:number;type?:'item'|'status'|'circumstance';actions?:string[];auditory?:boolean;visual?:boolean;target?:{traits:string[];states:string[];maxDistanceFt:number};targetTraitsAny?:string[];itemTraits?:string[]}[];
   const stat=selector==='perception'?base.perception:base.skills[selector as SkillKey]?.modifier;
   assert.equal(typeof stat,'number',item.id+' '+selector);
   const traitScope=rows.find(m=>m.targetTraitsAny)?.targetTraitsAny;
@@ -40,7 +40,7 @@ for(const item of catalog.records){
   const scope=rows.find(m=>m.target)?.target;
   const target:WornCheckTarget|undefined=scope?{traits:scope.traits,state:scope.states[0],distanceFt:scope.maxDistanceFt}:traitScope?{traits:[traitScope[0]]}:undefined;
   for(const action of actions)for(const auditory of auditoryModes)for(const visual of visualModes){
-   const matching=rows.filter(m=>(!m.actions||!!action&&m.actions.includes(action))&&(!m.auditory||auditory)&&(!m.visual||visual)&&(!m.targetTraitsAny||!!action&&!!target?.traits?.some(v=>m.targetTraitsAny!.includes(v))));
+   const matching=rows.filter(m=>!m.itemTraits&&(!m.actions||!!action&&m.actions.includes(action))&&(!m.auditory||auditory)&&(!m.visual||visual)&&(!m.targetTraitsAny||!!action&&!!target?.traits?.some(v=>m.targetTraitsAny!.includes(v))));
    const candidates=matching.map(m=>({type:m.type??'item',value:m.value}));
    const result=check(actor,selector,[],action,auditory,visual,target);
    assert.equal(result.total,stat!+subtotal(candidates),item.id+' '+selector+' '+action+' '+auditory);
@@ -81,7 +81,14 @@ for(const item of catalog.records){
    assert.notEqual(rule.ignored,true,id);
    assert.ok([rule.selector].flat().includes(selector),id);
    const published=rule.predicate??[];
-   if(m.targetTraitsAny){
+   if(m.itemTraits){
+    assert.deepEqual(published,[...m.itemTraits.map(t=>'item:trait:'+t),...(m.actions??[]).map(a=>'action:'+a)],id);
+    const context={action:'craft',itemTraits:m.itemTraits};
+    assert.equal(resolveWornItemModifier(active,selector as SkillKey,stat!,[],context).total,stat!+m.value,id);
+    assert.equal(resolveWornItemModifier(active,selector as SkillKey,stat!,[],{action:'craft'}).total,stat!,id);
+    assert.equal(resolveWornItemModifier(active,selector as SkillKey,stat!,[],{...context,action:'repair'}).total,stat!,id);
+    assert.equal(resolveWornItemModifier(owned,selector as SkillKey,stat!,[],context).total,stat!,id);
+   }else if(m.targetTraitsAny){
     const names=published.flatMap((p:string|{or:string[]})=>typeof p==='string'?[p]:p.or);
     assert.deepEqual(names.filter((v:string)=>v.startsWith('target:')).map((v:string)=>v.replace(/^target:(trait|mode):/,'' )).sort(),[...m.targetTraitsAny].sort(),id);
     const sourceActions=names.filter((v:string)=>v.startsWith('action:')).map((v:string)=>v.slice(7)).sort();
@@ -132,8 +139,8 @@ for(const item of catalog.records){
    else assert.deepEqual(published,[],id);
    ruleIds.add(id);
    const previous=evidence.get(id)??{id,compiled:['src/data/compendium/runtime-worn-item-rules.json#'+id],runtimeBound:[],executable:[]};
-   previous.runtimeBound.push('native ownedWornItemSources/setWornItemRule -> initializeCombatants -> '+selector);
-   previous.executable.push('tests/integration-source-evidence.test.ts#'+id+' '+selector+' positive/negative native check trace');
+   previous.runtimeBound.push(m.itemTraits?'native ownedWornItemSources/setWornItemRule -> craftProjectModifier -> '+selector:'native ownedWornItemSources/setWornItemRule -> initializeCombatants -> '+selector);
+   previous.executable.push(m.itemTraits?'tests/campaign-crafting.cases.ts#'+id+' scoped project modifier':'tests/integration-source-evidence.test.ts#'+id+' '+selector+' positive/negative native check trace');
    evidence.set(id,previous);
   }
  }
