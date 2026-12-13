@@ -83,6 +83,8 @@ for(const item of catalog.records){
    const published=rule.predicate??[];
    if(m.itemTraits){
     assert.deepEqual(published,[...m.itemTraits.map(t=>'item:trait:'+t),...(m.actions??[]).map(a=>'action:'+a)],id);
+    assert.deepEqual(raw.system.rules[1],{key:'EphemeralEffect',predicate:['target:cover-level:lesser'],selectors:'alchemical-bomb-base-attack-roll',uuid:'Compendium.pf2e.equipment-effects.Item.Effect: Alchemist Goggles'},id);
+    assert.deepEqual(raw.system.rules[3],{damageCategory:'splash',key:'FlatModifier',predicate:['alchemist-goggles-failure'],selector:'alchemical-bomb-base-damage',type:'item',value:m.value},id);
     const context={action:'craft',itemTraits:m.itemTraits};
     assert.equal(resolveWornItemModifier(active,selector as SkillKey,stat!,[],context).total,stat!+m.value,id);
     assert.equal(resolveWornItemModifier(active,selector as SkillKey,stat!,[],{action:'craft'}).total,stat!,id);
