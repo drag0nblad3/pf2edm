@@ -2,6 +2,7 @@ import {classFeatMedicineAttributeDelta} from '../combat/classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {explorationTemporaryLores,mutagenLoreSubject,projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers} from '../integration/timedConsumableEffects';
+import {wornLoreModifiers} from '../imports/wornLoreModifiers';
 import {resolveWornItemModifier} from '../imports/wornItemModifiers';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 import type {AttributeKey,CharacterSheet,ImportedFeat,SkillKey} from '../../../types/pf2e';
@@ -55,5 +56,5 @@ export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,act
 export function explorationLoreModifier(actor:CharacterSheet,lore:CharacterSheet['lores'][number]):number{
  const subject=mutagenLoreSubject(lore.name),matches=subject?explorationTemporaryLores(actor).filter(l=>mutagenLoreSubject(l.name)===subject):[];
  const effective=matches.length===1?matches[0]:lore;
- return effective.modifier+untrainedAttributeBonus(actor,effective.profRank,effective.modifier,actor.attributes?.int)+stackModifiers(timedConsumableSkillModifiers(actor.persistentConditions??[],'lore','recall-knowledge')).total;
+ return effective.modifier+untrainedAttributeBonus(actor,effective.profRank,effective.modifier,actor.attributes?.int)+stackModifiers([...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore','recall-knowledge'),...wornLoreModifiers(actor,subject,effective)]).total;
 }

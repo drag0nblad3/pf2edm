@@ -1,3 +1,4 @@
+import {creatureAquaticPhysiology} from '../combat/aquaticPhysiology';
 import {spellConditionIdentities} from './spellConditionIdentities';
 import {nativePrimitiveImpalement,NATIVE_IMPALEMENT_CHANGE,type NativeImpalementReview} from './nativePrimitiveImpalement';
 import {nativePrimitiveLodgedProjectile,NATIVE_LODGED_PROJECTILE_CHANGE,type NativeLodgedProjectileReview} from './nativePrimitiveLodgedProjectile';
@@ -61,8 +62,14 @@ function ownedSpellStatistic(actor:Combatant,plan:Debit){
  const devotion=championDevotionStatistic(actor.className,plan.spell.name,plan.spell.isFocus===true,actor.level,actor.playerAttributes?.cha);
  return devotion??actor.spellcasters?.[plan.casterIndex>=0?plan.casterIndex:plan.castKind==='focus'||plan.castKind==='cantrip'&&plan.spell.isFocus?0:-1];
 }
+/** Unknown respiration is not equivalent to breathing or not breathing. */
+export function recipientBreathing(actor:Combatant):boolean|undefined{
+ const physiology=actor.aquaticBreathing??creatureAquaticPhysiology(actor);
+ return physiology===undefined?undefined:physiology!=='none';
+}
 export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry,deliveryId?:string){
- if('conditionalDice' in profile.row&&!Array.isArray(target.traits))return 'Unknown recipient traits';
+ if(profile.row.areaBreathingOnly===true&&recipientBreathing(target)===undefined)return 'Unknown recipient respiration';
+ if(('conditionalDice' in profile.row||profile.row.areaTraitPersistent===true)&&(!Array.isArray(target.traits)||!target.traits.every(t=>typeof t==='string')))return 'Unknown recipient traits';
  if(profile.row.lightCounteraction==='ray'){try{planRayLightCounteract(state,caster,target,g.lightSources,g.tileMap);}catch(e){return e instanceof Error?e.message:String(e);}}
  if(profile.secondaryRecipientId){
   const ally=state.find(a=>a.id===profile.secondaryRecipientId);
@@ -128,7 +135,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const actor=state.find(a=>a.id===recipient),caster=state.find(a=>a.id===origin);
   // Physiology facts gate vitality spells and reviewed living-only areas.
   if(!(profile.vitality||profile.area)||!actor||!caster||!eligible(state,origin,recipient))return;
-  return {context:{actorId:origin,targetIds:[recipient],actionId,source,traits:{},options:[],facts:{'composition:recipient-id':recipient,'composition:recipient-living':isLiving(actor),'composition:recipient-undead':receivesVoidHealing(actor),...(Array.isArray(actor.traits)?{'composition:recipient-undead-trait':actor.traits.some(t=>t.toLowerCase()==='undead')}:{}),'composition:recipient-willing':actor.side===caster.side}},selectors:[],knownOptions:[],completeTraits:[]};
+  return {context:{actorId:origin,targetIds:[recipient],actionId,source,traits:{},options:[],facts:{'composition:recipient-id':recipient,'composition:recipient-living':isLiving(actor),...(profile.row.areaBreathingOnly===true&&recipientBreathing(actor)!==undefined?{'composition:recipient-breathes':recipientBreathing(actor)!}:{}),'composition:recipient-undead':receivesVoidHealing(actor),...(Array.isArray(actor.traits)?{'composition:recipient-undead-trait':actor.traits.some(t=>t.toLowerCase()==='undead')}:{}),'composition:recipient-willing':actor.side===caster.side}},selectors:[],knownOptions:[],completeTraits:[]};
  });
  const movement=nativePrimitiveForcedMovement(lookup,eligible,g,!!profile.area);
  const temporaryHp=nativePrimitiveTemporaryHp(lookup,eligible);

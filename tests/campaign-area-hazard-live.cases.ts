@@ -1,3 +1,4 @@
+import {simulateHazard} from '../scripts/campaign-sim/hazards';
 import assert from 'node:assert/strict';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import {areaApproachChoices,planAreaApproach} from '../src/lib/campaigns/publishedAreaCampaign';
@@ -14,6 +15,9 @@ for(const [sceneId,placementId,level,dc,rank,damage] of [
  ['node-s5-customs-walkin','hazard-s5-customs-steam',4,22,2,12],
 ] as const){
  const session=campaign.sessions.find(s=>s.nodes[sceneId])!,scene=session.nodes[sceneId] as ExplorationScene,party=makeParty(level),base=progressFor(sceneId,party);
+ const run=simulateHazard(session,scene,placementId,party,42);
+ assert.equal(run.status,"resolved",run.reason);
+ assert.ok(run.xp>0);
  const evidence=hazardDetectionArea(scene);
  assert.equal(evidence?.hazard.detection.dc,dc);
  assert.equal(evidence?.hazard.detection.minimumRank,rank);
