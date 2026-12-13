@@ -1,3 +1,5 @@
+import {compiledDamageDefenses} from '../src/lib/rules/effects/compiledDamageDefenses';
+import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {settlePersistentRecovery} from '../src/lib/rules/integration/persistentDamage';
 import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
 import assert from 'node:assert/strict';
@@ -11,7 +13,7 @@ import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBind
 import {combatTerrainRoster,temporaryTerrainMovementKeys,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import {compiledAreaSpellRequest,compiledEffectSpellRequest} from '../src/lib/rules/integration/atomicSpellEffect';
 // Shared area programs derive all recipients, including allies, from geometry.
-for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false,3],['Acidic Burst',1,'arcane',false,2],['Lightning Bolt',3,'arcane',false,4],['Pulverizing Cascade',3,'focus',true,5],['Incendiary Ashes',3,'focus',true,4],['Breathe Fire',1,'arcane',false,2],['Fireball',3,'arcane',false,6],['Vomit Swarm',2,'arcane',false,2],['Vomit Swarm',3,'arcane',false,3],["Eagle's Cry",3,'arcane',false,4],["Eagle's Cry",5,'arcane',false,7],['Arrow Salvo',6,'arcane',false,8]] as const){
+for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false,3],['Acidic Burst',1,'arcane',false,2],['Lightning Bolt',3,'arcane',false,4],['Pulverizing Cascade',3,'focus',true,5],['Incendiary Ashes',3,'focus',true,4],['Incendiary Ashes',4,'focus',true,6],['Breathe Fire',1,'arcane',false,2],['Fireball',3,'arcane',false,6],['Vomit Swarm',2,'arcane',false,2],['Vomit Swarm',3,'arcane',false,3],["Eagle's Cry",3,'arcane',false,4],["Eagle's Cry",5,'arcane',false,7],['Arrow Salvo',6,'arcane',false,8]] as const){
  const spell=resolvePrimitiveSpell(name,rank,tradition,2*rank-1,focus);
  const caster={...spellHero,level:2*rank-1,heroPoints:0,saves:{fortitude:0,reflex:0,will:0},currentHp:500,maxHp:500,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'primal' as const:tradition,spellDC:30,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
  const foe={...saveEnemy,currentHp:500,maxHp:500,tempHp:0,immunities:[],resistances:[],weaknesses:[]},ally={...foe,id:'area-ally',side:'pc' as const,x:1,y:1};
@@ -27,6 +29,12 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
  for(const before of initial.state)assert.equal(result.snapshot.state.find(c=>c.id===before.id)?.currentHp,before.currentHp-(request.targetIds.includes(before.id)?2*dice:0),name);
  assert.equal(result.snapshot.state[0].actionsRemaining,1);
  assert.equal(result.snapshot.receipts.at(-1)?.changes.filter(c=>c.type==='primitive.shared-amount-roll').length,1);
+ if(name==='Incendiary Ashes')for(const id of request.targetIds){
+  const target=result.snapshot.state.find(c=>c.id===id)!;
+  assert.deepEqual(compiledDamageDefenses(target.compiledEffects,id).weaknesses,[{type:'fire',value:rank}]);
+  let expired=target;for(let turn=0;turn<10;turn++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
+  assert.deepEqual(compiledDamageDefenses(expired.compiledEffects,id).weaknesses,[]);
+ }
  if(name==='Vomit Swarm'){
   assert.equal(option.spell.saveOutcomes?.failure.conditions[0]?.name,'Sickened');
   assert.deepEqual(option.spell.saveOutcomes?.success.conditions,[]);
