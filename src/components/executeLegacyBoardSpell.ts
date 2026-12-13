@@ -72,6 +72,31 @@ export function executeLegacyBoardSpell(ports:Ports,
       spell=castPlan.spell;
     }
     if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
+    const publishAtomic=(result:ReturnType<typeof executeDirectSaveSpell>,expected:number)=>{
+      if(result.status!=='completed'&&result.status!=='disrupted'&&result.status!=='pending'){
+        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='rejected'?result.issues.map(i=>i.message).join('; '):'Cast was not committed.'});return;
+      }
+      pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');
+      setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
+      castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);
+    };
+    const atomicRandom=()=>new SeededRandom(Math.floor(Math.random()*0x100000000));
+    // Exclusive native Gusting Spell composition. The shared request builders
+    // own target count and area recipients before the authoritative preview.
+    if(selection?.gustingAfter){
+      const geometry=boardStrikeGeometry().strike;
+      if(!castChoice||!castPlan?.ok||castPlan.option.psiAmp||!geometry||spellshapeActive||reachSpellActive||widenSpellActive||bloodMagicSelection||geometry.regeneration?.grants.length||selection.deliveryId||selection.weaponId||selection.lingering)return;
+      const cast={...castChoice,actionCost:cost},profile=primitiveSpellRow(spell,activeCombatant,cost,castChoice.programChoice);
+      if(!profile)return;
+      const id='board:gusting-spell:'+(++pilotSequence.current);
+      const state=combatantSnapshot.state;
+      const targets=profile.emanation?primitiveEmanationTargets(state,activeCombatant,profile,geometry):selection.targetIds??(chosenTarget?[chosenTarget.id]:[]);
+      const base=profile.area?compiledAreaSpellRequest(id,cast,profile.area.type==='emanation'?undefined:chosenTile??undefined,state,spell,geometry):targets?.length?compiledEffectSpellRequest(id,cast,targets):undefined;
+      if(!base)return;
+      const request=gustingSpellRequest(base,selection.gustingAfter),expected=combatantSnapshot.revision;
+      publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);
+      return;
+    }
     if(widenSpellActive)spell=applyWidenSpell(spell);
     if(spellshapeActive==='conceal'){
       spell=applyConcealSpell(spell);
@@ -191,24 +216,6 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(!mode||!chosenTarget)return;
       sizePlan=planSizeSpell(combatants,activeCombatant,(selectedTargets??[chosenTarget]).map(c=>c.id),mode,{encounter,tileMap});
       if(!sizePlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:sizePlan.reason});return;}
-    }
-    const publishAtomic=(result:ReturnType<typeof executeDirectSaveSpell>,expected:number)=>{
-      if(result.status!=='completed'&&result.status!=='disrupted'&&result.status!=='pending'){
-        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='rejected'?result.issues.map(i=>i.message).join('; '):'Cast was not committed.'});return;
-      }
-      pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');
-      setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
-      castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);
-    };
-    const atomicRandom=()=>new SeededRandom(Math.floor(Math.random()*0x100000000));
-    // The spellshape is a paid native cast composition; never fall back to an ordinary cast.
-    if(selection?.gustingAfter){
-      const geometry=boardStrikeGeometry().strike;
-      if(!castChoice||!castPlan?.ok||castPlan.option.psiAmp||!chosenTarget||!geometry||spellshapeActive||reachSpellActive||widenSpellActive||bloodMagicSelection||geometry.regeneration?.grants.length)return;
-      const base=compiledEffectSpellRequest('board:gusting-spell:'+(++pilotSequence.current),{...castChoice,actionCost:cost},chosenTarget.id);
-      const expected=combatantSnapshot.revision;
-      publishAtomic(executeCompiledEffectSpell(combatantSnapshot,gustingSpellRequest(base,selection.gustingAfter),expected,geometry,atomicRandom(),spell),expected);
-      return;
     }
     // Delivery is exclusive. Never fall back to a remote ordinary cast.
     if(selection?.deliveryId){
