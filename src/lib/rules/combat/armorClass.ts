@@ -14,6 +14,7 @@ import {scopedClassModifiers} from '../imports/scopedClassRules';
 import {weaponParryAC} from '../traits/weaponParry';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {isOffGuardAgainst,creatureCoverBonus} from './defensiveGeometry';
+import {shootingStarTrailActive,shootingStarCover} from '../integration/magusShootingStar';
 import {ownsStarlitSpan} from '../integration/magusVolatileSpark';
 import {activeClassStance,stanceAcModifiers} from '../../earlyClassFeatures';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
@@ -33,7 +34,7 @@ export function getEffectiveAC(
   attacker: Combatant | null,
   allCombatants: Combatant[],
   tileMap: Map<string, GridTile>,
-  opts?: { spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
+  opts?: { spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; shootingStar?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
   const isOffGuard=offGuard||opts?.activityOffGuard===true||aquaticOffGuard(target,tileMap);
@@ -95,6 +96,7 @@ export function getEffectiveAC(
     else if (hasCondition(target, 'Prone') && opts?.ranged) coverBonus = 4;
     else coverBonus = Math.max(coverBonus, 2);
   }
+  if(attacker&&!opts?.area&&(opts?.shootingStar||shootingStarTrailActive(allCombatants,target.id)))coverBonus=shootingStarCover(coverBonus);
   if(opts?.ignoreLesserCover&&coverBonus===1)coverBonus=0;
   if(attacker&&opts?.ranged&&!opts.area&&opts.bombSourceId){
     const bomb=lookupEquipment(opts.bombSourceId);
