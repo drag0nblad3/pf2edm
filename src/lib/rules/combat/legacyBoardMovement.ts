@@ -1,3 +1,4 @@
+import {reconcileWaterbound} from '../integration/monsterWaterbound';
 import {clingingFollowers,clingingStepFits} from '../integration/clingingAttachment';
 import {forcedMovementGate} from '../effects/movement';
 import {getEffectiveSave} from './statistics';
@@ -32,7 +33,7 @@ export function applyLegacyMovementPlacement(combatants: Combatant[], activeComb
           };
         }
         return c;
-  });
+  }).map(c=>reconcileWaterbound(c,attachmentGeometry?.tileMap));
 }
 
 /** Shared reviewed displacement on level ground. Geometry/occupancy uses the
@@ -108,7 +109,7 @@ export function settleForcedMovementPath(state:readonly Combatant[],targetId:str
  for(const point of path){
    const current=working.find(c=>c.id===targetId);
    if(!current||current.defeated||!footprintStepFits(current,{...current,...point},encounter,tiles)||!canPlaceFootprint({...current,...point},encounter,tiles,working))break;
-   working=applyNonTraversalPlacement(working,targetId,point);
+   working=applyNonTraversalPlacement(working,targetId,point).map(c=>reconcileWaterbound(c,tiles));
  }
  return working;
 }

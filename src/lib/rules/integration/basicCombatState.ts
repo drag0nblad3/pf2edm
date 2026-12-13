@@ -5,6 +5,7 @@ import {ENTREAT_EFFECT,applyEntreatChange} from './entreatSpirit';
 import {MASK_TRANSFORM_EFFECT,applyMaskTransformChange} from './maskFamiliarAction';
 import {familiarAid,spendFamiliarAid} from './familiarAid';
 import {FAMILIAR_UTILITY,applyUtility} from './minionCommand';
+import {reconcileWaterbound} from './monsterWaterbound';
 import {reconcileAquaticBreath} from './aquaticBreath';
 import {extinguishSubmergedFire} from './persistentDamage';
 import {waterSprintRank} from '../combat/waterSprint';
@@ -121,7 +122,7 @@ export {actorFor,payment,validateBasicAction,payBasicAction} from './basicCombat
 import {reconcileCombatMutation} from './combatMutationReconciliation';
 export {reconcileCombatMutation} from './combatMutationReconciliation';
 export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
-  const next=placeSeparated(state,reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board),geometry?.nowSeconds),board,tiles);
+  const next=placeSeparated(state,reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board),geometry?.nowSeconds),board,tiles).map(a=>reconcileWaterbound(a,tiles));
   assertRegenerationMutation(state,next,change,regeneration);
   return next;
 }

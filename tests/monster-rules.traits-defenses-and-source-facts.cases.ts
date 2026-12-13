@@ -278,3 +278,35 @@ const escapeDegree=evaluateDegreeOfSuccess(escapeNatural,escapeTotal,flexibleEsc
 const escaped=applyEnemyEscapeChange([restrainedInfiltrator],{id:'flexible-escape',type:'enemy.escape',entityId:restrainedInfiltrator.id,source:{id:ENEMY_ESCAPE,kind:'basic',name:'Escape'},data:{condition:JSON.stringify(flexibleEscape.choice.condition),dc:flexibleEscape.choice.dc,natural:escapeNatural,total:escapeTotal,degree:escapeDegree}});
 assert.equal(escaped[0].attacksThisTurn,1);
 assert.equal(escaped[0].conditions.some(c=>c.name==='Grabbed'),false);
+
+import {reconcileWaterbound,waterboundReactionBlocked} from '../src/lib/rules/integration/monsterWaterbound';
+import {recoverLiveActorTurn} from '../src/lib/rules/combat/conditionState';
+import {combatReactionEligible} from '../src/lib/rules/integration/combatReactionDebit';
+import {applyLegacyMovementPlacement as waterboundPlace,settleForcedMovementPath as waterboundForce} from '../src/lib/rules/combat/legacyBoardMovement';
+{
+ const dryEncounter=defenseEncounter('Living Waterfall');
+ const waterfall=initializeCombatants([],dryEncounter,[])[0];
+ assert.ok(waterboundReactionBlocked(waterfall));
+ assert.equal(waterfall.actionsRemaining,2);
+ assert.equal(combatReactionEligible(waterfall),false);
+ const a:Combatant={...waterfall,x:0,y:0,zFt:0,size:'Medium',spaceSquares:undefined,reactionAvailable:true,actionsRemaining:1};
+ const tiles=buildTileMap([{x:1,y:0,terrain:'water'}]);
+ const wet=reconcileWaterbound({...a,x:1},tiles);
+ assert.equal(waterboundReactionBlocked(wet),false);
+ assert.equal(combatReactionEligible(wet),true);
+ assert.equal(wet.actionsRemaining,1,'regaining contact does not grant mid-turn actions');
+ assert.equal(recoverLiveActorTurn(wet).actionsRemaining,3);
+ assert.equal(recoverLiveActorTurn(a).actionsRemaining,2);
+ const unrelated:Combatant={...a,conditions:[...a.conditions,{name:'Slowed',value:2,sourceId:'other'}]};
+ const restored=reconcileWaterbound({...unrelated,x:1},tiles);
+ assert.equal(restored.conditions.filter(c=>c.name==='Slowed').length,1);
+ assert.equal(recoverLiveActorTurn(restored).actionsRemaining,1);
+ const spent=reconcileWaterbound({...a,x:1,reactionAvailable:false},tiles);
+ assert.equal(combatReactionEligible(spent),false,'returning to water cannot refund spent reactions');
+ assert.equal(waterboundReactionBlocked({...a,monsterSaveRoot:undefined}),false);
+ const entered=waterboundPlace([a],a,1,0,0,undefined,{encounter:dryEncounter,tileMap:tiles})[0];
+ assert.equal(waterboundReactionBlocked(entered),false);
+ const left=waterboundForce([entered],entered.id,[{x:2,y:0,zFt:0,cost:5}],dryEncounter,tiles)[0];
+ assert.equal(waterboundReactionBlocked(left),true);
+ console.log('Living Waterfall Waterbound: contact, independent Slowed, turn recovery, reaction debit, voluntary and forced placement.');
+}
