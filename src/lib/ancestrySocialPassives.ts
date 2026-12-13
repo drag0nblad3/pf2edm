@@ -1,7 +1,7 @@
 import type {CharacterSheet,Combatant} from '../types/pf2e';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
-import {ancestrySourceFacts} from './characterSourceFacts';
+import {ancestryIdentity,ancestrySourceFacts} from './characterSourceFacts';
 import type {NumericModifier} from './rules/resolution/modifiers';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const bindings=[
@@ -118,6 +118,7 @@ export function ancestrySocialModifiers(actor:Owner,skill:string,action:string|u
  if(!action)return [];
  const target=new Set(traits?.map(t=>t.trim().toLowerCase())??[]);
  return bindings.flatMap(row=>{
+  if(row.feat==='Speak with Bats'&&ancestryIdentity(actor.heritage)!=='nyktera sprite')return [];
   if('ownerHumanoid' in row&&!ancestrySourceFacts(actor.ancestry)?.traits.includes('humanoid'))return [];
   if('requireTargets' in row&&!row.requireTargets.every(t=>target.has(t)))return [];
   if('excludeTargets' in row&&row.excludeTargets.some(t=>target.has(t)))return [];
@@ -142,4 +143,22 @@ export function ownsEmpathyIncarnate(actor:Owner):boolean{
 }
 export function ancestrySocialCheckDC(actor:Owner,skill:string,action:string|undefined,dc:number):number{
  return skill==='diplomacy'&&['make-impression','make-impression-noble','request'].includes(action??'')&&ownsEmpathyIncarnate(actor)?Math.max(1,dc-2):dc;
+}
+
+/** Communication permission is separate from the typed social modifier.
+ * Only published animal identity and an assigned source grant can admit a
+ * creature conversation; no automatic pacification or requests in combat. */
+export function ancestryAnimalCommunication(actor:Owner,traits?:readonly string[]):boolean{
+ const target=new Set(traits?.map(t=>t.trim().toLowerCase())??[]);
+ if(!target.has('animal'))return false;
+ const owns=(feat:string,sourceId:string,trait:string,minimumLevel=1)=>
+  matchesAncestryFeat([trait],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,{feat,sourceId},revision)?.level??0)>=minimumLevel;
+ return owns('Animal Elocutionist','feats:evwCimenReYvcruj','gnome')||
+  owns('Animal Speaker','feats:z0Bwy7lxU3DIugpo','sprite',5)||
+  (owns('Aquatic Conversationalist','feats:ZOOP2RzRJnpVqnCr','azarketi',5)&&(target.has('aquatic')||target.has('amphibious')))||
+  (owns('Voice of the Night','feats:5VkVWZq7ZqH6RaAW','dhampir')&&['bat','rat','wolf'].some(t=>target.has(t)))||
+  (owns('Speak with Bats','feats:AFXY5eM4IQuo5Ygj','sprite')&&ancestryIdentity(actor.heritage)==='nyktera sprite'&&target.has('bat'));
+}
+export function ancestryUndeadCommunication(actor:Owner):boolean{
+ return ancestryIdentity(actor.ancestry)==='skeleton'&&!!ownedFixedAncestrySource(actor.feats,actor.level,{feat:'Undead Empathy',sourceId:'feats:2abNd2shBjF2kz2S'},revision);
 }
