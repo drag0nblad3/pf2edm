@@ -143,3 +143,16 @@ import {viciousVengeanceBonus} from '../src/lib/rules/progression/champion';
  assert.equal(viciousVengeanceBonus({...champion,side:'enemy'}),0);
  assert.equal(championStrikeSpiritDamage(recordChampionSelfReaction(champion,'foe',false),'foe'),2);
 }
+
+// Brilliant Flash is an additional independent one-round condition.
+{
+ const feat={id:'feats:BA7fzRbqpmeWrgqg',name:'Brilliant Flash',category:'Class' as const,level:1,publishedFeatSourceId:'feats:BA7fzRbqpmeWrgqg'};
+ const brilliant={...grand,className:'Champion',feats:[feat]};
+ const revealed=grandeurReveal(enemy,brilliant,false);
+ assert.equal(hasCondition(revealed,'Off-Guard'),true);
+ assert.equal(hasCondition(grandeurReveal(enemy,{...brilliant,feats:[]},false),'Off-Guard'),false);
+ assert.equal(hasCondition(grandeurReveal(enemy,{...brilliant,feats:[{...feat,publishedFeatSourceId:'feats:wrong'}]},false),'Off-Guard'),false);
+ const expired=tickConditionDurations([revealed],[brilliant.id],'start').combatants[0];
+ assert.equal(hasCondition(expired,'Off-Guard'),false);
+ assert.equal(hasCondition(expired,'Champion Revealing Light'),true);
+}
