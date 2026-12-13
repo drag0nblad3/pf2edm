@@ -2,7 +2,7 @@ import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources'
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {exclusiveScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import type {NumericModifier} from '../resolution/modifiers';
-import type {Combatant} from '../../../types/pf2e';
+import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import {knownKineticElements,type BlastElement} from '../../playerRules';
 const damageTypes:Readonly<Record<BlastElement,readonly string[]>>={
  air:['electricity'],earth:['poison'],fire:['cold','fire'],metal:['electricity'],water:['fire'],wood:['poison'],
@@ -24,6 +24,16 @@ function resistanceJunctionElement(actor:Owner):BlastElement|undefined{
  return element;
 }
 
+/** Fire critical blast junction: a separate acquired junction, not the
+ * initial Fire impulse junction. No damage on an ordinary success. */
+export function fireCriticalBlastPersistent(actor:Owner,element:BlastElement,degree:DegreeOfSuccess):{formula:string;type:string}|undefined{
+ if(element!=='fire'||degree!=='criticalSuccess'||actor.side!=='pc'||actor.className!=='Kineticist'||!Number.isSafeInteger(actor.level)||actor.level!<5)return;
+ const parents=actor.feats?.filter(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:vEiENk0IzuzRQesp')??[];
+ const children=actor.feats?.filter(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:jx70hPakuTgB3lM5')??[];
+ if(parents.length!==1||children.length!==1||children[0].extra!=='critical:fire'||!parents[0].extra?.startsWith('Expand: Fire critical — ')||
+ !knownKineticElements([actor.playerSubclass??'',...(actor.playerSpecials??[])]).includes('fire'))return;
+ return {formula:'1d6',type:'fire'};
+}
 export function kineticistJunctionResistances(actor:Owner):{type:string;value:number}[]{
  const element=resistanceJunctionElement(actor);
  return element?damageTypes[element].map(type=>({type,value:actor.level!})):[];
