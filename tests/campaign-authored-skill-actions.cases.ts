@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import type {ExplorationHotspot,DialogueOption} from '../src/types/pf2e';
 import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt,resolveDialogueCheck,resolveDialogueAttempt} from '../src/lib/campaignExploration';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
-import {resolveSqueeze,squeezeEligibility} from '../src/lib/rules/exploration/squeeze';
+import {verifyAncestrySkillAccess} from './campaign-ancestry-skill-access.cases';
 
 // Authored lock and alternate Lore routes.
 import {createStarterRoster as lockRoster} from '../src/data/characterBuilder/iconics/roster/starter';
@@ -26,28 +26,7 @@ assert.equal(resolveExplorationCheck(lock,[noviceLock],'auto'),undefined);
 const cleverLock={...noviceLock,level:5,attributes:{...noviceLock.attributes,dex:2},feats:[classifyImportedFeat('Clever Improviser','Ancestry',5)]};
 assert.ok(resolveExplorationCheck(lock,[cleverLock],'auto'));
 assert.equal(resolveExplorationAssurance(lock,[cleverLock],'auto'),undefined);
-const innateFeat=classifyImportedFeat('Innate Understanding','Ancestry',1);
-const innateLock={...noviceLock,ancestry:'Samsaran',feats:[innateFeat]};
-assert.equal(innateFeat.publishedFeatSourceId,'feats:GhBZU3qjq4JnVKjB');
-assert.equal(resolveExplorationAttempt(lock,resolveExplorationCheck(lock,[innateLock],'auto'),()=>11)?.succeeded,true);
-assert.equal(resolveExplorationAssurance(lock,[innateLock],'auto'),undefined);
-assert.equal(resolveExplorationCheck(lock,[{...innateLock,feats:[]}],'auto'),undefined);
-assert.equal(resolveExplorationCheck(lock,[{...innateLock,feats:[{...innateFeat,publishedFeatSourceId:'feats:wrong',sourceLink:undefined,id:'wrong'}]}],'auto'),undefined);
-// Squeeze uses the same access permission and typed candidates. Amorphous
-// Aspect independently prevents a critical failure from trapping its owner.
-const passage={distanceFt:10,dc:20,minimumRank:2 as const};
-const squeezeBase={...lockActor,ancestry:'Human',heritage:'Nephilim',level:5,skills:{...lockActor.skills,acrobatics:{profRank:2 as const,modifier:5}},feats:[]};
-const amorphousFeat={...classifyImportedFeat('Amorphous Aspect','Ancestry',5),slot:'Ancestry Feat 5'};
-const flexible={...squeezeBase,feats:[amorphousFeat]};
-assert.equal(squeezeEligibility(flexible,passage).ok,true);
-const before=resolveSqueeze(squeezeBase,passage,undefined,1),after=resolveSqueeze(flexible,passage,undefined,1);
-assert.ok(before.ok&&before.stuck&&before.degree==='criticalFailure');
-assert.ok(after.ok&&!after.stuck&&after.degree==='failure');
-assert.equal(after.total,before.total!+1);
-const innateSqueeze={...innateLock,skills:{...innateLock.skills,acrobatics:{profRank:0 as const,modifier:2}}};
-const permitted=squeezeEligibility(innateSqueeze,passage);
-assert.ok(permitted.ok&&permitted.requiresCheck&&permitted.modifier>=4);
-assert.equal(squeezeEligibility(innateSqueeze,{...passage,minimumRank:6}).ok,false);
+verifyAncestrySkillAccess(lock,lockActor,noviceLock);
 const loreLock={...noKit,lores:[{name:'Underworld Lore',profRank:2 as const,modifier:7}]};
 assert.equal(resolveExplorationCheck({...lock,alternateLore:{names:['Underworld'],dc:13}},[loreLock],'auto')?.label,'Underworld Lore');
 assert.equal(resolveExplorationCheck({...lock,skill:'arcana'},[lockActor],'auto'),undefined);
