@@ -1,3 +1,4 @@
+import {ensureAquaticUnconscious} from './aquaticBreath';
 import {reviewedRecoveryLock} from './reviewedMutagenLifecycle';
 import {isPrototypeConstruct} from './constructCompanion';
 import {durationActivity,type EffectDuration,type DurationClockContext} from '../effects/durations';
@@ -41,7 +42,7 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
      conditions=opts.regeneration&&healed.wounded>=4?addOrUpdateCondition(conditions,{name:'Unconscious'}):removeCondition(conditions,'Unconscious');
    }
    const observed=reconcileFullHealthTemporaryHp({...c,conditions});
-   return reconcileFullHealthTemporaryHp({...observed,currentHp:hp});
+   return ensureAquaticUnconscious(reconcileFullHealthTemporaryHp({...observed,currentHp:hp}));
  });
  const healed=next.find(c=>c.id===targetId)!;
  return {state:next,restored:Math.max(0,healed.currentHp-target.currentHp),recoveredFromDying:hasCondition(target,'Dying')&&!hasCondition(healed,'Dying')};

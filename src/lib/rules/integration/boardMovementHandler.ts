@@ -1,3 +1,4 @@
+import {reconcileAquaticBreath} from './aquaticBreath';
 import {extinguishSubmergedFire} from './persistentDamage';
 import {waterSprintLiveStep} from '../combat/waterSprint';
 import {thrallOccupants} from './thrallLifecycle';
@@ -126,8 +127,8 @@ return createMovementWindowHandler<Combatant[]>({
     const actor=actorFor(state,invocation.action.context.actorId);
     // Surface sprinting does not establish immersion mid-route. At the
     // actual endpoint (including disruption) apply ordinary immersion.
-    if(!actor||extinguishSubmergedFire(actor,geometry?.tileMap)===actor)return outcome;
-    return {...outcome,changes:[...outcome.changes,{id:invocation.occurrenceId+':extinguish-fire',type:'movement.extinguish-fire',entityId:actor.id,source:invocation.action.definition.source,data:{}}]};
+    if(!actor||extinguishSubmergedFire(actor,geometry?.tileMap)===actor&&reconcileAquaticBreath(actor,geometry?.tileMap)===actor)return outcome;
+    return {...outcome,changes:[...outcome.changes,{id:invocation.occurrenceId+':extinguish-fire',type:'movement.reconcile-breath',entityId:actor.id,source:invocation.action.definition.source,data:{}}]};
   },
   enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random,geometry.strike?.regeneration,geometry.encounter):{status:'continue',changes:[],events:[],trace:[]},
   candidates:(state,action,event)=>isScuttleCompletion(event)?geometry?scuttleChoices(state,event,geometry):[]:event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):

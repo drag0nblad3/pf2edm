@@ -195,7 +195,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      if(change.type==='spell.debit'){
        const result=planSpellCastDebit(state,selection,spell);
        if(!result.ok)throw Error(result.reason);
-       return result.state;
+       return result.state.map(a=>a.id===selection.actorId&&a.aquaticBreathing==='air'?{...a,aquaticCastThisTurn:true}:a);
      }
      if(change.type==='spell.blood-magic'){
        if(!plan?.ok||!bloodMagic)throw Error('Blood Magic unavailable');

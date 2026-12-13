@@ -1,3 +1,4 @@
+import {settleAquaticBreathTurn} from './aquaticBreath';
 import {constructSparking,settleConstructRecovery} from './constructVitality';
 import {resolveTerrainContact} from './terrainContactResolution';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
@@ -122,6 +123,14 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
    const current=working.find(c=>c.id===unit.id);
    if(!current||current.defeated)continue;
    for(const tick of planEnvironmentalRestraintDamage(current,roll))damage(current.id,{targetId:current.id,rawDamage:tick.amount,damageType:tick.type},'Environmental restraint');
+ }
+ for(const unit of units){
+   const current=working.find(c=>c.id===unit.id);
+   if(!current||current.defeated)continue;
+   const breath=settleAquaticBreathTurn(current,g.sizeGeometry?.tileMap,roll);
+   if(breath.actor!==current)working=working.map(c=>c.id===current.id?breath.actor:c);
+   if(breath.check)event('check.degree',current.id,{label:'Suffocation',dc:breath.check.dc,natural:breath.check.natural,degree:breath.check.degree,saveType:'fortitude'});
+   if(breath.damage)damage(current.id,{targetId:current.id,rawDamage:breath.damage,damageType:'untyped'},'Suffocation');
  }
  const owner=working.find(c=>c.id===r.actorId)!;
  const curse=oracleCurseFireDamage(owner);
