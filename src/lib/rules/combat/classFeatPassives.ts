@@ -239,3 +239,9 @@ export function classFeatRangedStrikeTargetDC(actor:Combatant,dc:number,ranged:b
  const cascade=activeClassStance(actor)==='Arcane Cascade';
  return Math.min(dc,hidden?(cascade?9:10):(cascade?3:4));
 }
+
+/** Certain Stratagem applies on a missed actual Intelligence-substituted
+ * Stratagem Strike, not a generic missed attack or a failed targeting check. */
+export function certainStratagemDice(actor:Combatant,useInt:boolean,degree:DegreeOfSuccess):number{
+ return useInt&&(degree==='failure'||degree==='criticalFailure')&&ownsReviewedClassFeat(actor,{source:'feats:gyrIwJN0CTPp08em',name:'Certain Stratagem',className:'investigator',level:2},true)?1+Math.floor((actor.level-1)/4):0;
+}
