@@ -123,7 +123,7 @@ import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
  const t:Combatant={...enemy,x:2,y:0,size:'Medium',conditions:[],feats:[],shield:undefined};
  const b:Combatant={...enemy,id:'vial-cover',x:1,y:0,size:'Medium',conditions:[],feats:[],shield:undefined};
  const tiles=new Map();
- const qa=planQuickAlchemy([a,t,b],a.id,a.id,{mode:'quick-vial',damageType:'cold'},1,'goggle-quick-vial');
+ const qa=planQuickAlchemy([a,t,b],a.id,a.id,{mode:'quick-vial',damageType:'cold'},1);
  assert.ok(qa.ok,JSON.stringify(qa));
  const owner=qa.state.find(c=>c.id===a.id)!;
  const item=owner.consumables!.find(c=>c.id===qa.item.id)!;
