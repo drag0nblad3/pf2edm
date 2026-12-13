@@ -109,7 +109,7 @@ export function settleForcedMovementPath(state:readonly Combatant[],targetId:str
  for(const point of path){
    const current=working.find(c=>c.id===targetId);
    if(!current||current.defeated||!footprintStepFits(current,{...current,...point},encounter,tiles)||!canPlaceFootprint({...current,...point},encounter,tiles,working))break;
-   working=applyNonTraversalPlacement(working,targetId,point);
+   working=applyNonTraversalPlacement(working,targetId,point).map(c=>reconcileWaterbound(c,tiles));
  }
  return working;
 }
