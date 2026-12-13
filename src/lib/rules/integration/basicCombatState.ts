@@ -1,3 +1,4 @@
+import {familiarAid,spendFamiliarAid} from './familiarAid';
 import {FAMILIAR_UTILITY,applyUtility} from './minionCommand';
 import {REFILL_RESERVOIR,reservoirWeapon,reservoirRefillIssue} from './strikeAffliction';
 import {TUNNEL_WALL} from './fighterStances';
@@ -138,6 +139,12 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===INTERCEPT_CHANGE||change.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(state,change,geometry);}
   if(isConstructFirstAidChange(change))return applyConstructFirstAidChange(state,change,geometry);
   if(change.type===FAMILIAR_UTILITY)return applyUtility(state,change,geometry);
+  if(change.type==='familiar.spend-aid'){
+    const owner=actorFor(state,change.entityId);
+    const aid=owner&&familiarAid(state,owner,change.data.skill as import('../../../types/pf2e').SkillKey);
+    if(!aid||aid.aider.id!==change.data.aider||aid.ability.id!==change.data.ability)throw Error('Invalid familiar Aid');
+    return spendFamiliarAid(state,aid.aider.id,aid.ability.id);
+  }
   if(change.type===FOCUS_GRANT)return applyFocusGrant(state,change,geometry?.turnOwnerId);
   if(change.type===MINION_ACTION_GRANT)return applyMinionCommandChange(state,change,geometry?.turnOwnerId);
   if(change.type===SPIRIT_COMPANION_EFFECT)return applySpiritCompanionChange(state,change,geometry?.turnOwnerId);

@@ -1,3 +1,4 @@
+import {familiarAid} from '../integration/familiarAid';
 import {classFeatRecallModifiers} from './classFeatPassives';
 import {archetypeRecallDegreeAdjustments,archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {combatTemporaryLores,projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
@@ -102,7 +103,8 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
     const keen = keenRecollectionBonus(actor,sk);
     const temporary=projectCombatTemporarySkill(actor,sk);
     const improvised=actor.side==='pc'&&actor.skills[sk]!==undefined?untrainedCheckBonus(actor,sk,temporary?.rank??actor.skillRanks?.[sk],temporary?.base??actor.skills[sk],actor.playerAttributes):0;
-    const mod = resolveCombatSkillCheck(actor,sk,[...subjectModifiers,{source:'Outwit',type:'circumstance',value:outwitBonus},{source:keen>=improvised?'Keen Recollection':'Untrained Improvisation',type:'untyped',value:Math.max(keen,improvised)},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},{source:'Lantern implement',type:'status',value:lanternBonus}],'recall-knowledge').total;
+    const aid=familiarAid(state,actor,sk,true);
+    const mod = resolveCombatSkillCheck(actor,sk,[...(aid?[aid.modifier]:[]),...subjectModifiers,{source:'Outwit',type:'circumstance',value:outwitBonus},{source:keen>=improvised?'Keen Recollection':'Untrained Improvisation',type:'untyped',value:Math.max(keen,improvised)},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},{source:'Lantern implement',type:'status',value:lanternBonus}],'recall-knowledge').total;
     options.push({
       id: `skill:${sk}`,
       label: sk.charAt(0).toUpperCase() + sk.slice(1),

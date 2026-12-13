@@ -26,7 +26,8 @@ export const elementalChoices=['Air','Earth','Fire','Metal','Water','Wood'].map(
 const forms=['Dragon','Plant','Fungus','Construct','Undead','Elemental',...elementalChoices.map(c=>c.name)];
 export const speedChoices=['Fast Movement','Fast Movement (Fly)','Fast Movement (Climb)'];
 export function removeFamiliarChoice(chosen:readonly string[],name:string){
- return chosen.filter(n=>n!==name&&!(name==='Manual Dexterity'&&n==='Lab Assistant')&&!(name==='Flier'&&n===speedChoices[1])&&!(name==='Climber'&&n===speedChoices[2])&&!(name==='Tough'&&n==='Construct')&&
+ const removeOpinion=name.startsWith('Skilled (')&&!familiarSkillChoices.some(c=>c.name!==name&&chosen.includes(c.name));
+ return chosen.filter(n=>n!==name&&!(removeOpinion&&n==='Second Opinion')&&!(name==='Manual Dexterity'&&n==='Lab Assistant')&&!(name==='Flier'&&n===speedChoices[1])&&!(name==='Climber'&&n===speedChoices[2])&&!(name==='Tough'&&n==='Construct')&&
    !(name.startsWith('Resistance (')&&(n==='Greater Resistance'||n==='Major Resistance'||n==='Elemental'||elementalChoices.some(c=>c.name===n))));
 }
 
@@ -36,6 +37,7 @@ export function familiarAbilityAvailable(name:string, chosen:readonly string[], 
   if(speedChoices.includes(name))return !chosen.some(a=>speedChoices.includes(a))&&
     (name===speedChoices[0]||chosen.includes(name===speedChoices[1]?'Flier':'Climber'));
   if(forms.includes(name)&&chosen.some(n=>forms.includes(n)))return false;
+  if(name==='Second Opinion')return familiarSkillChoices.some(c=>chosen.includes(c.name));
   if(name==='Lab Assistant')return chosen.includes('Manual Dexterity');
   if(name==='Construct')return chosen.includes('Tough');
   if(name==='Elemental'||elementalChoices.some(c=>c.name===name))return hasPair;
@@ -94,6 +96,8 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
    recallFamiliar: prepared.has('recall familiar'),
    extraVial: prepared.has('extra vial'),
    lifelink: prepared.has('lifelink'),
+   aidChoices:fam.dailyAbilities??[],
+   familiarSkilled:familiarSkillChoices.filter(c=>prepared.has(normalizeRulesName(c.name))).map(c=>c.key),
    medic: prepared.has('medic'),
    threatDisplay: prepared.has('threat display'),
    accompanist: prepared.has('accompanist'),

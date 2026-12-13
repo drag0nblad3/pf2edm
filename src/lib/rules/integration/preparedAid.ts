@@ -1,3 +1,4 @@
+import {familiarAid,spendFamiliarAid} from './familiarAid';
 import {accompanist} from './familiarSupport';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type {Combatant,SkillKey} from '../../../types/pf2e';
@@ -32,6 +33,12 @@ export function findPreparedAider(state:readonly Combatant[],helped:Combatant,sk
 /** The caller supplies the check RNG and decides whether this action is
  * allowed to auto-use prepared Aid. This is the existing reserved-Aid policy. */
 export function planPreparedAid(state:readonly Combatant[],helped:Combatant,roll:()=>number,skill?:SkillKey,spent?:ReadonlySet<string>){
+ const support=familiarAid(state,helped,skill);
+ if(support&&!spent?.has(support.aider.id)){
+  const value=support.modifier.value;
+  return {aider:support.aider,degree:value===2?'criticalSuccess' as const:'success' as const,value,natural:null,
+    detail:support.ability.name+' helps '+helped.name+' (+'+value+')',label:'Aid ↺'};
+ }
  const aider=findPreparedAider(state,helped,skill,spent);
  if(!aider)return;
  const overture=overtureForSkill(aider,helped.id,skill);
@@ -67,6 +74,8 @@ function reward(a:Combatant,skill?:SkillKey,outcome?:AidOutcome):Combatant{
 /** One reaction payment and preparation consumption, independent of UI or RNG. */
 export function settlePreparedAid(state:readonly Combatant[],helpedId:string,aiderId:string,skill?:SkillKey,outcome?:AidOutcome):Combatant[]|undefined{
  const aider=state.find(c=>c.id===aiderId),helped=state.find(c=>c.id===helpedId);
+ const support=helped&&familiarAid(state,helped,skill);
+ if(support?.aider.id===aiderId)return spendFamiliarAid(state,aiderId,support.ability.id);
  if(!aider||!helped||!eligible(aider,helped,skill))return;
  const overture=overtureForSkill(aider,helpedId,skill);
  return state.map(c=>c.id===aiderId?reward({...spendCombatReaction(c),
