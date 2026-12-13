@@ -1,5 +1,4 @@
-import {ownsLowLevelSource} from './lowLevelSkillFeats';
-import {effectiveCombatSkillRank} from '../integration/temporaryMutagenSkills';
+import {waryDisarmamentModifiers} from './hazardDefenseFeats';
 import type {NumericModifier} from '../resolution/modifiers';
 import archive from '../../../data/compendium/source-databases/hazards-001.json';
 import type {Combatant,ConditionInstance,DegreeOfSuccess,SaveKey,SceneHazardPlacement} from '../../../types/pf2e';
@@ -66,9 +65,7 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
   const modifiers:NumericModifier[]=d.save==='reflex'&&row.coverBonus?[{source:'Area cover',type:'circumstance',value:row.coverBonus}]:[];
   // Wary Disarmament: only the actual failed disabler, on this immediate
   // hazard response. Ordinary entry and later routine effects omit the ID.
-  const wary='feats:RLBYJiGMVkaGL5w9';
-  if(target.id===failedDisableActorId&&target.side==='pc'&&(effectiveCombatSkillRank(target,'thievery')??0)>=4&&ownsLowLevelSource(target,wary,2,'Skill'))
-   modifiers.push({source:wary,type:'circumstance',value:2});
+  modifiers.push(...waryDisarmamentModifiers(target,failedDisableActorId));
   const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...new Set([...d.traits,...(originTraits?.includes('trap')?['trap']:[])])],modifiers,originTraits);
   const rule=d.rows[check.degree],packets=rolled.map(p=>({...p,amount:scaleDamage(p.amount,rule.multiplier)})).filter(p=>p.amount>0);
   const conditions:ConditionInstance[]=rule.persistent?[{name:'Persistent Damage',damageFormula:rule.persistent.formula,damageType:rule.persistent.type}]:[];
