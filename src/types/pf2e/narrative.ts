@@ -254,6 +254,8 @@ export interface HubScene extends NodeRestRules {
 }
 
 export interface DialogueOption extends FlagGate {
+  /** Authored creature target traits for contextual checks. */
+  targetTraits?:string[];
   timeMinutes?:number;
   checkAction?: ExplorationHotspot['checkAction'];
   id: string;

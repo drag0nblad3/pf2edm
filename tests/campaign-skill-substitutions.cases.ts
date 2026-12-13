@@ -145,3 +145,5 @@ assert.equal(cacheCipher.checkAction,'decipher-writing');assert.equal(cacheCiphe
 const cipherReader={...base,skills:{...base.skills,society:{profRank:2 as const,modifier:8}}};
 assert.equal(resolveInlineDialogue(cacheCipher,[cipherReader],'auto',()=>15)?.secret,true);
 assert.equal(inlineDialogueActor(cacheCipher,[{...cipherReader,skills:{...cipherReader.skills,society:{profRank:0 as const,modifier:8}}}],'auto'),undefined);
+
+import './creature-context-class-feats.cases';
