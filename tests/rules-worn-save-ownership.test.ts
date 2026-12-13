@@ -84,6 +84,7 @@ const scoped=[
  ['equipment:R1NuaPMcEP4rHBhU','Bracelet of Buoyancy','athletics','swim'],
  ['equipment:UaOrOGrjcXgSeBvr','Razmiri Mask','deception','feint'],
  ['equipment:UaOrOGrjcXgSeBvr','Razmiri Mask','deception','lie'],
+ ['equipment:Oudcra1CGDmUq0BH','Unmemorable Mantle','deception','impersonate'],
  ['equipment:ZEqAx8jEc6zhX3V1',"Tracker's Goggles",'survival','track'],
  ["equipment:CFIAFefybUC27v9I","Grippy Gloves","athletics","climb"],
  ["equipment:CFIAFefybUC27v9I","Grippy Gloves","athletics","grapple"],
@@ -263,4 +264,31 @@ import {resolveCombatHide} from '../src/lib/rules/integration/combatHide';
  assert.equal(hide(wearer).modifier,hide(plain).modifier);
  assert.equal(wornPerceptionDefense(decode(wearer,equipped),'sneak').suppressSneakCover,true);
  assert.equal(wornPerceptionDefense(spawn(setWornItemRule(equipped,id,false)),'sneak').suppressSneakCover,false);
+}
+
+// Target-scoped Stealth bonuses must use the actual observer rather than a global flag.
+{
+ const id='equipment:OXZHwDQVxDXxEYTv';
+ const sheet:CharacterSheet={...base,equipment:['Token of Salt and Earth'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const equipped=setWornItemRule(sheet,id,true),wearer=spawn(equipped),plain=spawn(sheet);
+ const unholy={...plain,id:'token-unholy',side:'enemy' as const,traits:['unholy']};
+ const holy={...unholy,id:'token-holy',traits:['holy']};
+ const unknown={...unholy,id:'token-unknown',traits:[]};
+ const check=(a:Combatant,o:Combatant)=>resolveCombatHide([a,o],a,()=>({cover:2,concealed:false}),10).checks[0].modifier;
+ assert.equal(check(wearer,unholy),check(plain,unholy)+1);
+ assert.equal(check(wearer,holy),check(plain,holy));
+ assert.equal(check(wearer,unknown),check(plain,unknown));
+ assert.equal(check(decode(wearer,equipped),unholy),check(wearer,unholy));
+ assert.equal(check(spawn(setWornItemRule(equipped,id,false)),unholy),check(plain,unholy));
+ const sneak=(a:Combatant,traits:string[])=>resolveCombatSkillCheck(a,'stealth',[],'rolled-skill','sneak',{traits}).total;
+ assert.equal(sneak(wearer,['unholy']),sneak(plain,['unholy'])+1);
+ assert.equal(sneak(wearer,['holy']),sneak(plain,['holy']));
+ assert.equal(resolveCombatSkillCheck(wearer,'stealth').total,resolveCombatSkillCheck(plain,'stealth').total);
+ assert.equal(resolveCombatSkillCheck(wearer,'stealth',[],'rolled-skill','hide').total,resolveCombatSkillCheck(plain,'stealth',[],'rolled-skill','hide').total);
+}
+{
+ const sheet:CharacterSheet={...base,equipment:['Unmemorable Mantle'],passiveItemBase:'pathbuilder-skill-perception-v1',wornItemRules:[]};
+ const wearer=spawn(setWornItemRule(sheet,'equipment:Oudcra1CGDmUq0BH',true)),plain=spawn(sheet);
+ // No assertion of being in character exists for ordinary Lie; leave it unchanged.
+ assert.equal(resolveCombatSkillCheck(wearer,'deception',[],'rolled-skill','lie').total,resolveCombatSkillCheck(plain,'deception',[],'rolled-skill','lie').total);
 }
