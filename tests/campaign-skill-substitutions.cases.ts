@@ -228,3 +228,19 @@ const cursedItem:ExplorationHotspot={id:'curse-id',label:'Identify curse',descri
 assert.equal(contextualLowLevelSkillModifiers(curseReader,cursedItem,'occultism')[0]?.value,2);
 assert.equal(resolveExplorationCheck(cursedItem,[curseReader],'auto')?.modifier,(resolveExplorationCheck({...cursedItem,targetTraits:[]},[curseReader],'auto')?.modifier??NaN)+2);
 assert.deepEqual(contextualLowLevelSkillModifiers(curseReader,{...cursedItem,targetTraits:[]},'occultism'),[]);
+
+import {escapeMapPenalty,nimbleCrawlRank} from '../src/lib/rules/exploration/lowLevelSkillFeats';
+import {effectiveConditions} from '../src/lib/rules/effects/conditions';
+import {projectCombatConditions} from '../src/lib/rules/integration/combatConditionProjection';
+const slippery={level:2,side:'pc' as const,skillRanks:{athletics:2 as const,acrobatics:4 as const},feats:[skillSource('Slippery Prey',lowLevelSkillSources.slipperyPrey,2)]};
+assert.equal(escapeMapPenalty(slippery,'athletics',1,-5),-4);
+assert.equal(escapeMapPenalty(slippery,'acrobatics',2,-10),-8);
+assert.equal(escapeMapPenalty({...slippery,level:7,skillRanks:{athletics:6}},'athletics',2,-10),-6);
+assert.equal(escapeMapPenalty({...slippery,level:15,skillRanks:{athletics:8}},'athletics',2,-10),0);
+assert.equal(escapeMapPenalty({...slippery,feats:[]},'athletics',2,-10),-10);
+const nimble={level:15,side:'pc' as const,skillRanks:{acrobatics:8 as const},feats:[skillSource('Nimble Crawl',lowLevelSkillSources.nimbleCrawl,2)],conditions:[{name:'Prone' as const}]};
+assert.equal(nimbleCrawlRank(nimble),8);
+assert.equal(effectiveConditions(projectCombatConditions(nimble)).has('prone'),true);
+assert.equal(effectiveConditions(projectCombatConditions(nimble)).has('off-guard'),false);
+assert.equal(effectiveConditions(projectCombatConditions({...nimble,conditions:[...nimble.conditions,{name:'Grabbed' as const}]})).has('off-guard'),true);
+assert.equal(effectiveConditions(projectCombatConditions({...nimble,feats:[]})).has('off-guard'),true);

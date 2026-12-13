@@ -6,6 +6,10 @@ import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkil
 
 type Owner={level:number;feats?:readonly ImportedFeat[];side?:string};
 export const lowLevelSkillSources={
+ slipperyPrey:'feats:5YlHrBCZJmb6Q4Lz',
+ nimbleCrawl:'feats:5I97q0FfAeXcUQhs',
+ skitter:'feats:wPHZhgKzNw4VcCFt',
+ aurochs:'feats:nTHhkHfAItjrO9d9',
  ravening:'feats:d8AjCqU30z7IOpos',
  fresh:'feats:cmuvvPJvt2R16vGe',
  herbalist:'feats:5CRt5Dy9eLv5LpRF',
@@ -49,4 +53,15 @@ export function contextualLowLevelSkillModifiers(owner:CharacterSheet,hotspot:Ex
  ((effectiveExplorationSkillRank(owner,'occultism')??0)>=2||hasLore(owner,'curse')))
  result.push(circumstance(lowLevelSkillSources.familiarOddities,2));
  return result;
+}
+
+/** Escape remains an attack: only its own MAP changes, not the attack counter. */
+export function escapeMapPenalty(owner:Owner&{skillRanks?:Partial<Record<SkillKey,number>>},skill:'athletics'|'acrobatics',attacks:number,ordinary:number):number{
+ const rank=owner.skillRanks?.[skill]??0;
+ if(rank<2||!ownsLowLevelSource(owner,lowLevelSkillSources.slipperyPrey,2,'Skill'))return ordinary;
+ return -Math.min(2,Math.max(0,attacks))*(rank>=8?0:rank>=6?3:4);
+}
+export function nimbleCrawlRank(owner:Owner&{skillRanks?:Partial<Record<SkillKey,number>>}):number{
+ const rank=owner.skillRanks?.acrobatics??0;
+ return rank>=4&&ownsLowLevelSource(owner,lowLevelSkillSources.nimbleCrawl,2,'Skill')?rank:0;
 }

@@ -1,5 +1,7 @@
-import {followerCircumstance} from '../exploration/lowLevelSkillFeats';
-import type {CharacterSheet,Combatant} from '../../../types/pf2e';
+import {checkCreatureLine,getTargetVisibilityState} from './visibility';
+import {hasCondition} from './conditionState';
+import {ownsLowLevelSource,lowLevelSkillSources,followerCircumstance} from '../exploration/lowLevelSkillFeats';
+import type {CharacterSheet,Combatant,CombatEncounterData,GridTile,MapLightSource} from '../../../types/pf2e';
 import {ownsScoutDedication} from '../imports/archetypeGrants';
 import {hasImprovedScout} from '../imports/runtimeModifiers';
 import {explicitlyDowned} from './encounterPartyFacts';
@@ -69,4 +71,18 @@ export function followExpertStealth(pc:CharacterSheet,avoidNoticeExpert:Characte
       : (ownStealth?.modifier ?? 0) + pc.level;
   const totalCirc = Math.max(initCircBonus, followCirc);
   return {effectiveStealth,totalCirc};
+}
+
+/** Resolve once after opening detection is known and before initiative slots are sorted. */
+export function applyAurochsOpeningInitiative(combatants:Combatant[],encounter:CombatEncounterData,tiles:Map<string,GridTile>,lights:MapLightSource[],logs:ExplorationLog[]){
+ const owners=combatants.filter(c=>c.side==='pc'&&!c.defeated&&!c.masterCombatantId&&
+ ((c.skillRanks?.diplomacy??0)>=2||(c.skillRanks?.intimidation??0)>=2)&&ownsLowLevelSource(c,lowLevelSkillSources.aurochs,3,'Skill'));
+ if(!owners.length)return combatants;
+ return combatants.map(enemy=>{
+  if(enemy.side!=='enemy'||enemy.defeated||!enemy.traits?.some(t=>t.toLowerCase()==='orc')||hasCondition(enemy,'Blinded'))return enemy;
+  const visible=owners.find(owner=>!checkCreatureLine(enemy,owner,tiles).blocked&&getTargetVisibilityState(enemy,owner,encounter,tiles,lights,encounter.darknessZones??[]).state!=='hidden');
+  if(!visible)return enemy;
+  logs.push({actorName:visible.name,summary:'Aurochs-Headed',detail:enemy.name+' takes a –1 initiative penalty.'});
+  return {...enemy,initiative:enemy.initiative-1};
+ });
 }
