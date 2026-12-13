@@ -190,3 +190,5 @@ assert.deepEqual(socialClassFeatModifiers(lord,{...territorial,claimedTerritoryO
 assert.deepEqual(socialClassFeatModifiers(lord,{...territorial,targetTraits:['human']},'diplomacy'),[]);
 assert.deepEqual(socialClassFeatModifiers(lord,{...territorial,checkAction:'request'},'diplomacy'),[]);
 assert.equal(resolveDialogueCheck(territorial,[lord],'auto')?.modifier,(resolveDialogueCheck({...territorial,claimedTerritoryOwnerIds:[]},[lord],'auto')?.modifier??NaN)+1);
+
+import './creature-context-class-feats.cases';

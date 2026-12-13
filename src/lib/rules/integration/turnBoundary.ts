@@ -1,3 +1,5 @@
+import {applyPyrophobiaTurnStart} from './monsterPyrophobia';
+import {grantGrindylowTurnReaction} from './grindylowReaction';
 import {applyMonsterTurnStartTerrain} from './monsterTerrain';
 import {advanceConstructBreakage} from './constructVitality';
 import {grantGuardianTurnReaction} from './guardianReactionTime';
@@ -185,7 +187,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const afterGrants=selectRecurringHealingGrants(afterExpiry,startIds,projectConditionRecurringHealing(afterExpiry,startIds,'after-duration').map(g=>({...g,familyId:'fast-healing'})));
       const healedState=settleSelectedRecurringHealing(afterExpiry,afterGrants,beforeGrants);
       const contactState=startContacts?startContacts(healedState,nextActor.id,startIds):healedState;
-      const recoveredState=contactState.map(c=>c.id===nextActor.id||nextLinkedIds.includes(c.id)?grantRecurringConsumableTemporaryHp(c):c).map(c=>c.id===nextActor.id?(c.defeated?{...c,actionsRemaining:0,reactionAvailable:false}:grantGuardianTurnReaction(recoverLiveActorTurn(applyMonsterTurnStartTerrain(c,auraGeometry?.darknessZones??[])),auraGeometry?.encounter.id??encounterId)):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:!cannotAct(c)&&recoverLiveReaction(c)}:c);
+      const recoveredState=contactState.map(c=>c.id===nextActor.id||nextLinkedIds.includes(c.id)?grantRecurringConsumableTemporaryHp(c):c).map(c=>c.id===nextActor.id?(c.defeated?{...c,actionsRemaining:0,reactionAvailable:false}:grantGrindylowTurnReaction(grantGuardianTurnReaction(recoverLiveActorTurn(applyPyrophobiaTurnStart(applyMonsterTurnStartTerrain(c,auraGeometry?.darknessZones??[]),contactState,encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round))),auraGeometry?.encounter.id??encounterId),auraGeometry?.encounter.id??encounterId)):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:!cannotAct(c)&&recoverLiveReaction(c)}:c);
       return expireRestoreMind(recoveredState.map(c=>{
         if(c.side!=='pc')return c;
         if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,quickTemperAvailable:false});
