@@ -86,7 +86,7 @@ for(const [root,dice,die,acidDice,dc] of [
 console.log('Mixed Constrict: one save, typed packets, rounded half damage, acid immunity and action cost.');
 
 import {reviewedGrabWeapon,monsterGrabRequest} from '../src/lib/rules/integration/monsterGrab';
-import {publishedManeuverRecords} from '../src/lib/rules/integration/publishedManeuverSources';
+import {publishedManeuverRecords,maneuverAthleticsBase} from '../src/lib/rules/integration/publishedManeuverSources';
 // The source compiler admits ordinary magic or acid-primary Strikes without
 // altering their damage, and the existing handler settles Strike -> Grab.
 for(const [root,dc,damage] of [
@@ -98,6 +98,8 @@ for(const [root,dc,damage] of [
  const a={...initializeCombatants([],enc,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
  const w=a.weapons.find(v=>v.attackEffects?.includes('grab'))!;
  assert.ok(reviewedGrabWeapon(a,w),root);
+ assert.ok(Number.isFinite(maneuverAthleticsBase(a)),root);
+ if(a.skills.athletics===undefined)assert.equal(maneuverAthleticsBase(a),a.enemyAttributes?.str);
  assert.equal(reviewedGrabWeapon({...a,monsterSaveRoot:undefined},w),false);
  const t:Combatant={...mistPrey,id:'extra-grab-target',size:'Small',x:a.x+footprintWidth(a),y:a.y,zFt:0,currentHp:500,maxHp:500,ac:10,saves:{fortitude:0,reflex:0,will:0},conditions:[],immunities:[],weaknesses:[],resistances:[]};
  const g={...mistG,encounter:enc,strike:{...mistG.strike,encounter:enc,turnOwnerId:a.id}};

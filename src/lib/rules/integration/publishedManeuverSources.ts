@@ -1,6 +1,7 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import catalog from '../../../data/compendium/runtime-monster-maneuvers.json';
 import raw from '../../../data/compendium/creatures.json';
+import {creatureSourceFacts} from '../../../data/compendium/creature-facts';
 import dni from '../../../data/compendium/content-dni.json';
 type Effect='grab'|'knockdown'|'improved-grab';
 type ManeuverSource={
@@ -8,7 +9,7 @@ type ManeuverSource={
  damageDice:number;damageDie:number;damageBonus:number;damageType:string;traits:readonly string[];
  packets:readonly {formula:string;type:string}[];attackEffects?:readonly string[];
 };
-type CompactSource={id:string;level:number;abilities:readonly {name:string;slug?:string;action:string;actions:number|null;traits:readonly string[];text:string}[];
+type CompactSource={id:string;level:number;skills:Partial<Record<string,number>>;abilities:readonly {name:string;slug?:string;action:string;actions:number|null;traits:readonly string[];text:string}[];
  strikes:readonly (Pick<WeaponAttack,'id'|'name'|'isRanged'|'reload'|'reachFt'|'attackBonus'|'damageDice'|'damageDie'|'damageBonus'|'damageType'|'traits'|'attackEffects'|'damageComponents'>)[]};
 /** Complete ordinary Grab references absent from the older maneuver catalog
  * because the carrying Strike is magical or acid-primary. Compile these
@@ -40,6 +41,7 @@ function supplementalGrabSources():ManeuverSource[]{
  }
  return result;
 }
+const compactSources=new Map((raw as unknown as readonly CompactSource[]).map(c=>[c.id,c]));
 const records:readonly ManeuverSource[]=[...catalog.records,...supplementalGrabSources()];
 export const publishedManeuverRecords=(id:string)=>records.filter(r=>r.parentId===id);
 const key=(parent:string,weapon:string,effect:Effect)=>JSON.stringify([parent,weapon,effect]);
@@ -71,4 +73,27 @@ export function publishedManeuverWeapon(a:Combatant,w:WeaponAttack,effect:Effect
 /** A mixed maneuver profile does not itself authorize the remaining hit effects. */
 export function publishedMixedManeuver(a:Combatant,w:WeaponAttack):boolean{
  return (w.attackEffects?.length??0)>1&&(['grab','knockdown','improved-grab'] as const).some(effect=>publishedManeuverWeapon(a,w,effect));
+}
+
+/** Monster Core: unlisted skills are untrained; use the corresponding
+ * attribute modifier, not a guessed trained modifier. The printed source
+ * must actually omit Athletics; a missing acquired listed skill is invalid.
+ * Preserve the exact carrying Strike's weak/elite adjustment. */
+export function maneuverAthleticsBase(a:Combatant):number|undefined{
+ if(Number.isFinite(a.skills.athletics))return a.skills.athletics;
+ const root=a.monsterSaveRoot;
+ if(a.side!=='enemy'||!root||root.revision!==catalog.revision||root.actorId!==a.id||!root.placementId||root.placementId!==a.sourceEnemyId)return;
+ const src=compactSources.get(root.parentId),str=creatureSourceFacts[root.parentId]?.attributes.str;
+ if(!src||src.skills.athletics!==undefined||!Number.isSafeInteger(str)||a.enemyAttributes?.str!==str)return;
+ const matching=publishedManeuverRecords(root.parentId).flatMap(p=>{
+  const w=a.weapons.find(v=>v.id===p.weaponId);
+  return w&&publishedManeuverWeapon(a,w,p.effect as Effect)?[w.attackBonus-p.attackBonus]:[];
+ });
+ const delta=matching[0];
+ if(delta===undefined||matching.some(v=>v!==delta))return;
+ return str!+delta;
+}
+export function maneuverAthleticsActor(a:Combatant):Combatant{
+ const base=maneuverAthleticsBase(a);
+ return a.skills.athletics===undefined&&base!==undefined?{...a,skills:{...a.skills,athletics:base}}:a;
 }

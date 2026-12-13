@@ -4,6 +4,7 @@ import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from './bas
 import {reviewedGrabWeapon,monsterGrabRequest} from './monsterGrab';
 import {wolfWorryRequest,mistConstrictRequest,chooseWolfWorry,chooseMistConstrict} from './monsterConstrict';
 import {publishedConstrictProfile} from './publishedConstrict';
+import {maneuverAthleticsActor} from './publishedManeuverSources';
 import {footprintWidth} from '../combat/gridGeometry';
 import {getEffectiveSkill} from '../combat/statistics';
 import type {GroundGeometry} from './groundMovement';
@@ -42,7 +43,7 @@ export function heldDamageGreenlightIssues(actor:Combatant,ability:EnemyAbility,
   if(choose(start)||completed(run(start,request('held-no-grip'),noDice)))issues.add('Held damage accepted without hold');
   const hit=run(start,strikeRequest('held-strike',a.id,t.id,w.id),high);
   if(!completed(hit))return [...issues,'Carrying Strike not native'];
-  const skill=getEffectiveSkill(a,'athletics'),successNatural=10+t.saves.fortitude-skill;
+  const skill=getEffectiveSkill(maneuverAthleticsActor(a),'athletics'),successNatural=10+t.saves.fortitude-skill;
   // Cover both kinds of source-owned hold. Use exact success where possible
   // and natural 20 for a separate critical-success attempt.
   for(const [holdName,grabRandom] of [['Grabbed',(successNatural-0.5)/20],['Restrained',0.999999]] as const){
