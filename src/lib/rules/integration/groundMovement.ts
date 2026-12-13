@@ -30,7 +30,7 @@ export type BoardMoveMode=GroundMoveMode|'fly'|'swim'|'tumble'|'climb'|'sneak'|'
 export function allowsLegacyGroundMovement(mode:BoardMoveMode):mode is GroundMoveMode{
  return mode==='step'||mode==='stride'||mode==='crawl';
 }
-export interface GroundGeometry { encounter:CombatEncounterData; tileMap:Map<string,GridTile>; strike?:StrikeGeometry; movementConsequences?:MovementConsequenceAuthority; physicalGroundCopies?:readonly import('./physicalGroundInventory').ExpendedPhysicalCopy[] }
+export interface GroundGeometry { /** Internal delegated Swim child authority; never a request choice. */ delegatedSwimActorId?:string; encounter:CombatEncounterData; tileMap:Map<string,GridTile>; strike?:StrikeGeometry; movementConsequences?:MovementConsequenceAuthority; physicalGroundCopies?:readonly import('./physicalGroundInventory').ExpendedPhysicalCopy[] }
 // Admission and each resumed step use the same live turn authority.
 export function movementTurnAllowed(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry,mode:'fly'|'swim'|'leap'){
   const turn=geometry.strike?.turnOwnerId;
@@ -42,7 +42,7 @@ export function movementTurnAllowed(state:readonly Combatant[],actor:Combatant,g
   if(mode==='leap')return false;
   if(isPrototypeConstruct(actor))return mode==='fly'?ownedConstructFly(state,actor,turn):reviewedSwimTurn(state,actor,turn);
   if(mode==='fly')return turn===actor.id;
-  return canUseSwim(actor) && (actor.side==='pc'?geometry.movementConsequences?.turnOwnerId:turn)===actor.id;
+  return canUseSwim(actor) && ((actor.side==='pc'?geometry.movementConsequences?.turnOwnerId:turn)===actor.id||actor.side==='enemy'&&geometry.delegatedSwimActorId===actor.id);
 }
 export type GroundPlan={route:'rejected';reason:string}|{route:'legacy';reason:string}|{
   route:'resolver';x:number;y:number;zFt:number;fromX:number;fromY:number;cost:number;path:readonly string[];suppressReactions:boolean;passedEnemyId?:string;assured?:boolean;
