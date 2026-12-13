@@ -215,3 +215,50 @@ for(const [id,kind,level] of extraBombRows){
 }
 assert.equal(publishedBombExtraMechanics('equipment:forged'),undefined);
 console.log('Dread Ampoule, Nail Bomb and Silverscrap Bomb: source tiers, native stock, rider immunity, material weakness and splash');
+
+// Vitality/void bomb tiers: actual eligible recipients and damage-dependent riders.
+for(const [id,kind,level,riderValue] of [
+ ['equipment:LNd5u19GqC51ngby','vitality',1,1],['equipment:Wf94e8YNhZdIvWc9','vitality',3,1],
+ ['equipment:28osNZINXLWzqzUL','vitality',11,2],['equipment:i7bJcib5TUJKOd4Z','vitality',17,2],
+ ['equipment:Ey9g17eK5KxeuOIR','void',1,1],['equipment:Jgi6iWyH9ihgXC7w','void',3,1],
+ ['equipment:Nqy9whrqYrChgkHh','void',11,2],['equipment:HuVDfEm6U7Quq9Y4','void',17,2],
+] as const){
+ const bound=publishedBombItem(lookupEquipment(id)!);
+ assert.ok(bound&&!bound.riderManual,id);assert.equal(bound.itemLevel,level);
+ assert.equal(bound.appliesConditionToTarget?.value,riderValue);
+ assert.equal(publishedBombExtraMechanics(id)?.recipient,kind);
+ if(level>3)continue;
+ const item:ConsumableItem={...bound,id:'energy-bomb',quantity:1,usedThisSession:0};
+ const owner:Combatant={...hero,x:0,y:0,size:'Medium',level:3,playerAttributes:{dex:2},className:undefined,conditions:[],feats:[],consumables:[item],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
+ const target:Combatant={...enemy,x:2,y:0,size:'Medium',conditions:[],feats:[],shield:undefined,reactionAvailable:false,currentHp:100,maxHp:100,immunities:[],resistances:[],weaknesses:[],traits:kind==='vitality'?['undead']:['humanoid'],voidHealing:kind==='vitality'};
+ const near:Combatant={...target,id:'energy-near',x:2,y:1,traits:kind==='vitality'?['humanoid']:['undead'],voidHealing:kind==='void'};
+ const attack=getEffectiveAttackBonus(owner,bombWeaponProfile(owner,item),target).bonus;
+ const tiles=new Map(),g={...defensiveGeometry.strike!,turnOwnerId:owner.id,tileMap:tiles};
+ const use=(t:Combatant,b:Combatant,die=0.45)=>routeNativeBomb(initialCombatantSnapshot([owner,t,b]),'energy-bomb:'+id,owner.id,t.id,{kind:'held',itemId:item.id},g,{next:()=>die});
+ const t={...target,ac:attack+5};
+ const hit=use(t,near);assert.ok(hit.kind==='native'&&hit.result.status==='completed',JSON.stringify(hit));
+ const after=hit.result.snapshot.state;
+ const recipient=after.find(c=>c.id===t.id)!;
+ assert.equal(recipient.conditions.find(c=>c.name==='Enfeebled')?.value,1);
+ assert.equal(recipient.conditions.find(c=>c.name==='Enfeebled')?.expiresOnId,owner.id);
+ assert.equal(after.find(c=>c.id===near.id)?.currentHp,100);
+ assert.equal(after.find(c=>c.id===owner.id)?.consumables?.[0].usedThisSession,1);
+ assert.equal(after.find(c=>c.id===owner.id)?.actionsRemaining,2);
+ if(kind==='void'){
+  assert.equal(recipient.currentHp,100-item.splashDamage!);
+  assert.equal(recipient.conditions.find(c=>c.name==='Persistent Damage')?.damageFormula,item.persistentDamage?.formula);
+ }else assert.ok(recipient.currentHp<100-item.splashDamage!);
+ const miss=use({...t,ac:attack+15},near);assert.ok(miss.kind==='native'&&miss.result.status==='completed');
+ const missed=miss.result.snapshot.state.find(c=>c.id===t.id)!;
+ assert.equal(missed.currentHp,100-item.splashDamage!);
+ assert.equal(missed.conditions.some(c=>c.name==='Enfeebled'),kind==='vitality');
+ assert.ok(!missed.conditions.some(c=>c.name==='Persistent Damage'));
+ const immune=use({...t,immunities:[kind]},near);assert.ok(immune.kind==='native'&&immune.result.status==='completed');
+ assert.equal(immune.result.snapshot.state.find(c=>c.id===t.id)?.currentHp,100);
+ assert.ok(!immune.result.snapshot.state.find(c=>c.id===t.id)?.conditions.some(c=>c.name==='Enfeebled'));
+ if(kind==='vitality'){
+  const blocked=use({...t,resistances:[{type:'vitality',value:99}]},near);assert.ok(blocked.kind==='native'&&blocked.result.status==='completed');
+  assert.ok(!blocked.result.snapshot.state.find(c=>c.id===t.id)?.conditions.some(c=>c.name==='Enfeebled'));
+ }
+}
+console.log('Ghost Charge and Atrophy Bomb: source tiers, eligible vitality/void recipients, damage-gated rider and persistent-only hit');
