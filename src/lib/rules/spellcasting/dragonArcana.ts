@@ -1,4 +1,4 @@
-import type {CharacterSheet,SpellcasterProfile} from '../../../types/pf2e';
+import type {ImportedFeat,SpellcasterProfile} from '../../../types/pf2e';
 import type {CompendiumSpell} from '../../pf2eRulesCompendium';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {isDniSpell} from '../../compendium/contentDni';
@@ -17,7 +17,7 @@ export function dragonArcanaSlotCaster(pool:SpellcasterProfile){
   ['arcane','divine','occult','primal'].includes(pool.tradition)&&
   Object.entries(pool.slotsMax).some(([rank,count])=>Number.isSafeInteger(Number(rank))&&Number(rank)>=1&&Number.isSafeInteger(count)&&count>0);
 }
-export function dragonArcanaAccess(pc:Pick<CharacterSheet,'level'|'feats'>,pool:SpellcasterProfile,spell:Pick<CompendiumSpell,'sourceId'|'n'|'r'|'t'|'fo'>){
+export function dragonArcanaAccess(pc:{level:number;feats?:readonly ImportedFeat[]},pool:SpellcasterProfile,spell:Pick<CompendiumSpell,'sourceId'|'n'|'r'|'t'|'fo'>){
  return !!ownedArchetypeGrant({...pc,side:'pc'},'dragonArcana')&&dragonArcanaSlotCaster(pool)&&
   !!spell.sourceId&&Object.prototype.hasOwnProperty.call(grants,spell.sourceId)&&grants[spell.sourceId]===spell.r&&
   !spell.fo&&!spell.t.includes('ritual')&&!isDniSpell(spell.n,spell.sourceId);
