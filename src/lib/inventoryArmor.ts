@@ -33,6 +33,16 @@ function knownArmorAC(pc:CharacterSheet, item:InventoryItemEntry|undefined):numb
   return composeArmorClass({ownerId:pc.id,level:pc.level,rank,dexterity:pc.attributes.dex,armorSource:item?.equipmentSourceId??'armor:ordinary',armorItemBonus:armor.acBonus,potency:0,dexterityCap:armor.dexCap})?.ac;
 }
 
+/** Source-owned defensive profile change without changing the worn item or runes. */
+export function reprojectVerifiedDefensiveProfile(before:CharacterSheet,after:CharacterSheet):CharacterSheet|undefined{
+ const oldItems=worn(ensureCharacterInventory(before)),newItems=worn(ensureCharacterInventory(after));
+ if(oldItems.length>1||newItems.length!==oldItems.length||oldItems.some((item,i)=>item.id!==newItems[i].id))return;
+ const runes=itemRunes(oldItems[0]),oldAC=knownArmorAC(before,oldItems[0]),nextAC=knownArmorAC(after,newItems[0]);
+ if(!runes||runes.potency!==before.armorPotency||runes.resilient!==before.armorResilient||
+    oldAC===undefined||nextAC===undefined||before.ac!==oldAC+runes.potency)return;
+ return {...after,ac:nextAC+runes.potency};
+}
+
 /** Recalculate the same worn item's AC after a source-owned proficiency
  * grant. No equipment replacement, rune mutation or opaque-total guessing. */
 export function reprojectVerifiedArmorRanks(pc:CharacterSheet,ranks:Partial<Record<ArmorCategory,ProficiencyRank>>):CharacterSheet|undefined{
