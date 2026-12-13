@@ -2279,6 +2279,18 @@
     "testCandidate": "tests/monster-rules.enemy-strike-riders.cases.ts"
   },
   {
+    "id": "downtime.innovation-reconfigure",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/campaigns/inventorReconfigure.ts",
+      "symbol": "planArmorReconfigure"
+    },
+    "integrationEvidence": [
+      "src/lib/campaigns/downtimeProjects.ts: dispatches Reconfigure Innovation to the source-owned initial armor modification transaction"
+    ],
+    "testCandidate": "tests/campaign-crafting.cases.ts"
+  },
+  {
     "id": "downtime.known-formulas",
     "stage": "integrated",
     "implementation": {
