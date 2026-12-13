@@ -141,3 +141,25 @@ for(const tactics of ['ranged_skirmisher','brute'] as const){
  assert.equal(debuffTarget(caster,taunt,0,[{...hero,conditions:[{name:'Hidden'}]} as Combatant],open,new Map(),1,[],[]),undefined,'hidden hero is not a debuff target');
 }
 console.log('Enemy AI does not aim area abilities at allies passed');
+
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
+
+for(const compendiumId of ['pathfinder-monster-core-2:AfubOmkdmPRctnLX','pathfinder-monster-core-2:zfy0YOxEAMaeHAWI']){
+ const placed=instantiateCreature({compendiumId,id:'attacker',spawnX:1,spawnY:1});
+ const board={...encounter,pcSpawns:[],flagEffects:[],enemies:[placed]};
+ const actor={...initializeCombatants([],board,[]).find(a=>a.side==='enemy')!,actionsRemaining:3};
+ const pc=body('hero',2,1,'pc',{ac:18,perception:6});
+ const tileMap=new Map();
+ const g={encounter:board,tileMap,strike:{encounter:board,tileMap,round:1,nowSeconds:120,lightSources:[],darknessZones:[],turnOwnerId:actor.id}};
+ const choice=decideEnemyAction(actor,[actor,pc],board,g.tileMap,1,[],[],g,()=>0.5);
+ assert.equal(choice.type,'strike');
+ if(placed.weapons.some(w=>w.name==='Claw')){
+  assert.equal(choice.weapon?.name,'Jaws');
+ }else{
+  const w=choice.weapon!;
+  assert.deepEqual(w.damageComponents?.slice(1),[{formula:'1d6',type:'acid'}]);
+  assert.equal(strikeWeaponTraitIssue(actor,w,board),undefined);
+  assert.ok(strikeWeaponTraitIssue(actor,{...w,damageComponents:w.damageComponents?.slice(0,1)},board));
+ }
+}

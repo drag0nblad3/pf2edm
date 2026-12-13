@@ -1,3 +1,4 @@
+import {recoverDailyPenalty} from '../rules/integration/elapsedConditions';
 import {resolveCombatDamageMitigation} from '../rules/integration/combatDamageMitigation';
 import {loseHp,isMassiveDamage} from '../rules/effects/vitality';
 import {projectSessionVitality,sessionVitality,sessionDeathMaximum} from '../rules/integration/sessionVitality';
@@ -29,7 +30,7 @@ function campaignSaveOwner(pc:CharacterSheet,conditions:readonly ConditionInstan
   currentHp:hp,conditions:[...conditions],defeated:false} as unknown as Combatant;
 }
 export function campaignAfflictionDue(conditions:Conditions,nowSeconds:number):boolean{
- return Object.values(conditions).some(rows=>!rows.some(c=>c.name==='Dead')&&rows.some(c=>c.affliction&&c.affliction.occurrence.lifecycle.nextSaveAt<=nowSeconds));
+ return Object.values(conditions).some(rows=>!rows.some(c=>c.name==='Dead')&&rows.some(c=>recoverDailyPenalty(c,nowSeconds)!==c||c.affliction&&c.affliction.occurrence.lifecycle.nextSaveAt<=nowSeconds));
 }
 /** Plan against a committed expedition/downtime clock. The caller commits
  * HP, conditions, and terminal death intents together via its existing
@@ -43,7 +44,11 @@ export function planCampaignAfflictionAdvance(campaign:CampaignClock,active:Acti
  let settled=0;
  if(new Set(party.map(p=>p.id)).size!==party.length)throw Error('Duplicate campaign affliction owner');
  for(const pc of party){
-  const rows=conditions[pc.id]??pc.persistentConditions??[],id='comb-pc-'+pc.id;
+  const current=conditions[pc.id]??pc.persistentConditions??[];
+  if(current.some(c=>c.name==='Dead'))continue;
+  const rows=current.flatMap(c=>recoverDailyPenalty(c,nowSeconds)??[]);
+  if(rows.length!==current.length||rows.some((c,i)=>c!==current[i])){next[pc.id]=rows;settled++;}
+  const id='comb-pc-'+pc.id;
   const issue=persistentAfflictionIssue(rows,id);if(issue)throw Error(issue);
   if(rows.some(c=>c.name==='Dead')||!rows.some(c=>c.affliction))continue;
   if(rows.some(c=>c.affliction&&c.affliction.occurrence.lifecycle.startedAt>nowSeconds))throw Error('Reversed campaign affliction clock');

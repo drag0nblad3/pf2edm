@@ -15,7 +15,7 @@ import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow} from './guardWeapons';
 import {publishedReloadBinding} from './publishedReloadStock';
 import {isPublishedPhysicalThrowId} from './physicalWeaponModes';
 import {isReviewedThrownWeaponId,reviewedCarriedThrow} from './dockhandBottle';
-import {lookupCreature} from '../../bestiary';
+import {lookupCreature,ruinousAcidStrike} from '../../bestiary';
 import {publishedAffliction} from '../imports/publishedAfflictions';
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
 import {supportedStrikeTraits,publishedRangedTraitAuthority,ownedPublishedRangedAuthority,strikeDamageTypes,samePublishedRangedWeapon} from './strikeTraitAdmission';
@@ -68,6 +68,15 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  const parry=wieldedParryWeapon(a,w.id);
  let admitted=ordinaryStrikeAttachmentTraits(a,w,kickback.filter(t=>concussive.includes(t)&&!(ownedBluntShot(a,w)&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='ranged-trip'&&v.status==='recognized'))&&!(parry&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='parry'&&v.status==='recognized'))));
  const foxfire=reviewedFoxfire(a,w);
+ // The graveknight's acid descriptor belongs to its separate damage
+ // packet. Keep ordinary mixed-type attacks subject to strict admission.
+ if(a.side==='enemy'&&!w.isRanged&&w.traits.includes('acid')&&
+   encounter.enemies?.some((e,i)=>ruinousAcidStrike(e.compendiumId,w.id)&&
+    e.id===a.sourceEnemyId&&a.id==='comb-en-'+e.id+'-'+i&&e.weapons.some(v=>v.id===w.id&&
+     JSON.stringify(v.damageComponents)===JSON.stringify(w.damageComponents)))&&
+   w.damageComponents?.length===2&&w.damageComponents[0].type==='bludgeoning'&&
+   w.damageComponents[1].type==='acid'&&w.damageComponents[1].formula==='1d6'&&!w.damageComponents[1].category)
+  admitted=admitted.filter(t=>t!=='acid');
  if(foxfire)admitted=admitted.filter(t=>t.toLowerCase()!=='magical');
  if(publishedInjuryPoisonTrait(a,w,encounter))admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='poison'&&v.status==='recognized'));
  if(a.side==='enemy'&&w.isRanged&&normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='thrown')&&!isReviewedThrownWeaponId(w.id)){
