@@ -1,3 +1,4 @@
+import {creatureDistanceFt} from './gridGeometry';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {forebearModifiers} from './creatureContextClassFeats';
 import type {Combatant,GridTile,DegreeOfSuccess,WeaponAttack,ProficiencyRank} from '../../../types/pf2e';
@@ -244,4 +245,33 @@ export function classFeatRangedStrikeTargetDC(actor:Combatant,dc:number,ranged:b
  * Stratagem Strike, not a generic missed attack or a failed targeting check. */
 export function certainStratagemDice(actor:Combatant,useInt:boolean,degree:DegreeOfSuccess):number{
  return useInt&&(degree==='failure'||degree==='criticalFailure')&&ownsReviewedClassFeat(actor,{source:'feats:gyrIwJN0CTPp08em',name:'Certain Stratagem',className:'investigator',level:2},true)?1+Math.floor((actor.level-1)/4):0;
+}
+
+const courage={source:'feats:TIwk07T0OxSbcOpJ',name:'Aura of Courage',className:'champion',level:4};
+const areaArmor={source:'feats:hzJl9iJzKvPcvZcI',name:'Area Armor',className:'guardian',level:4};
+/** Own frightened reduction is independent of suppression of the aura.
+ * Feat acquisition is the authority for the holy prerequisite. */
+export function ownsAuraOfCourage(actor:Combatant):boolean{
+ return ownsReviewedClassFeat(actor,courage,true);
+}
+function liveChampionAura(actor:Combatant):boolean{
+ return actor.hasChampionsReaction&&!actor.championAuraSuppressed&&!actor.defeated&&!actor.conditions.some(c=>c.name==='Unconscious');
+}
+export function courageAuraReaches(owner:Combatant,ally:Combatant,unblocked:(a:Combatant,b:Combatant)=>boolean):boolean{
+ return owner.id!==ally.id&&owner.side===ally.side&&!ally.defeated&&liveChampionAura(owner)&&ownsAuraOfCourage(owner)&&creatureDistanceFt(owner,ally)<=15&&unblocked(owner,ally);
+}
+/** The save caller must establish actual area targeting. Spatial bonuses
+ * enter the ordinary typed stack, so overlapping guardians do not stack. */
+export function classFeatSpatialSaveModifiers(state:readonly Combatant[],recipient:Combatant,save:string,traits:readonly string[]|undefined,area:boolean,unblocked:(a:Combatant,b:Combatant)=>boolean):NumericModifier[]{
+ const tags=new Set(traits?.map(norm)??[]),out:NumericModifier[]=[];
+ for(const owner of state){
+  if(owner.id===recipient.id||owner.side!==recipient.side||owner.defeated||recipient.defeated||!unblocked(owner,recipient))continue;
+  const distance=creatureDistanceFt(owner,recipient);
+  if(area&&save==='reflex'&&distance<=5&&['medium','heavy'].includes(owner.wornArmorCategory??'')&&ownsReviewedClassFeat(owner,areaArmor,true)){
+   out.push({source:areaArmor.source+':'+owner.id,type:'circumstance',value:(owner.armorClassBasis?.rank??0)>=6?2:1});
+  }
+  if(distance<=15&&liveChampionAura(owner)&&divineHealthApplies(owner,tags))
+   out.push({source:rows.divineHealth.id+':'+owner.id,type:'status',value:1});
+ }
+ return out;
 }
