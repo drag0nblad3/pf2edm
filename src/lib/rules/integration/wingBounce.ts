@@ -53,7 +53,7 @@ export function createWingBounceHandler(g:GroundGeometry|undefined,mutate:Mutati
   const s=select(i),parent=i.action.context.instance;
   if(!g?.strike||!trip||!parent||saved.kind!=='wing-bounce-v1'||saved.activity.instanceId!==parent.id||JSON.stringify(s)!==JSON.stringify(saved.selection)||JSON.stringify(program(s))!==JSON.stringify(saved.activity.plan))throw Error('Invalid Wing Bounce continuation');
   const child=(id:string,index:number)=>activityChildInvocation(parent,id,definitions[(index===0?s.first:s.second!).mode],movementChildFacts(saved.move));
-  const tripChild=(id:string)=>{const invocation=activityChildInvocation(parent,id,tripDefinition,{});invocation.action.context.targetIds=[s.targetId!];return invocation;};
+  const tripChild=(id:string)=>{const invocation=activityChildInvocation(parent,id,tripDefinition,{});return {...invocation,action:{...invocation.action,context:{...invocation.action.context,targetIds:[s.targetId!]}}};};
   return runSequentialActivity(state,saved,{
    mutate,
    prepare(working,_saved,index){
