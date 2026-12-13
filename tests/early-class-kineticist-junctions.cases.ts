@@ -186,7 +186,6 @@ for(const element of ['air','water'] as const){
   assert.equal(airJunctionPlan(state,actor,{...after,destination:{x:1,y:4}},g),undefined);
   for(const choice of [before,after]){
    const result=routeNativeBlast(initialCombatantSnapshot(state),'air-'+choice.timing,actor.id,target.id,{element,damageType:type,mode:choice.timing==='before'?'melee':'ranged',cost:2,channel:false,movementJunction:choice},g,{next:()=>0.5});
-   assert.equal(result.kind,'native');
    if(result.kind!=='native')throw Error(result.reason);
    assert.equal(result.result.status,'completed');
    const moved=result.result.snapshot.state.find(x=>x.id===actor.id)!;
@@ -204,7 +203,6 @@ for(const element of ['air','water'] as const){
   for(const hit of [true,false]){
    const foe={...target,ac:hit?5:100};
    const result=routeNativeBlast(initialCombatantSnapshot([actor,foe]),'water-'+hit,actor.id,foe.id,{element,damageType:type,mode:'ranged',cost:2,channel:false,movementJunction:{kind:'water',destination:{x:4,y:1}}},g,{next:()=>0.5});
-   assert.equal(result.kind,'native');
    if(result.kind!=='native')throw Error(result.reason);
    assert.equal(result.result.status,'completed');
    const moved=result.result.snapshot.state.find(x=>x.id===foe.id)!;
