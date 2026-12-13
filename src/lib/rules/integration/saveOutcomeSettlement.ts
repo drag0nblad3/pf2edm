@@ -1,3 +1,4 @@
+import {applyAquaticAirLoss} from './aquaticBreath';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type {Combatant,DamagePacket,PersistentDamageComponent,ConditionInstance} from '../../../types/pf2e';
@@ -26,6 +27,8 @@ export interface SaveOutcomeSettlementContext {
  turnOwnerId:string|undefined;
  fallbackDamageType:string;
  criticalDamage:boolean;
+ /** Actual critical failure on a damaging save, not generic doubled damage. */
+ criticalDamagingSave?:boolean;
  /** Explicit source trait; preserve ordinary nonlethal knockout semantics. */
  nonlethal?:boolean;
  magical:boolean;
@@ -74,5 +77,6 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  for(const increase of outcome.conditionIncreases??[])totals.set(increase.name,(totals.get(increase.name)??getConditionValue(recipient,increase.name))+increase.amount);
  const grants=[...split.after,...[...totals].map(([name,value])=>({name,value}))];
  const final=settleRegenerationConditionOutcome(result.state,context.targetId,context.turnOwnerId,context.regeneration,protectedByRegeneration=>settleSpellOutcomeConditions(result.state,context.targetId,grants,origin,protectedByRegeneration));
- return {...result,state:final};
+ const afterBreath=context.criticalDamagingSave===true&&incoming>0&&context.applicationId&&context.tileMap?final.map(a=>a.id===context.targetId?applyAquaticAirLoss(a,context.tileMap,context.applicationId+':save:'+a.id,'critical-damaging-save'):a):final;
+ return {...result,state:afterBreath};
 }
