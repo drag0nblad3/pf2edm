@@ -9,7 +9,7 @@ import {projectAffixedWeaponRunes,activeAffixedRuneMarker} from '../src/lib/rule
 import {tickConditionDurations} from '../src/lib/combatEngine';
 
 const dose=potencyCrystalStock(lookupEquipment(POTENCY_CRYSTAL_SOURCE),'crystal-1',1)!;
-const w={...sword,attackBonus:12,potency:0,striking:0};
+const w={...sword,attackBonus:12,potency:0,striking:0 as const};
 const owner:Combatant={...hero,weapons:[w],consumables:[dose],heldWeaponHands:{[w.id]:1},heldItemHands:{},freeHands:1,
  carriedItems:[{id:'affixed-crystal',name:dose.name,hands:1,drawAllowed:false,consumableId:dose.id,affixedToWeaponId:w.id,affixedSourceId:POTENCY_CRYSTAL_SOURCE}]};
 const defender={...enemy,currentHp:100,maxHp:100,ac:20};
