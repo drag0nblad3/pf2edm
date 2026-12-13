@@ -149,3 +149,45 @@ import {planBoomingBlast,boomingBlastSaves,applyBoomingBlastFear,isBoomingBlast}
  const results=boomingBlastSaves(caster,planned.spell,planned.dc,[caster,already],geometry.encounter,geometry.tileMap,()=>1);
  assert.equal(applyBoomingBlastFear([caster,already],caster.id,results)[1].conditions[0].value,3);
 }
+
+import {starlitSpanSpellstrike,rangedSpellstrikeEligible,starlitSpanWeaponDefense} from '../src/lib/rules/integration/magusVolatileSpark';
+import {getEffectiveAC} from '../src/lib/rules/combat/statistics';
+{
+ const source=searchEquipment({type:'weapon',query:'shortbow'}).find(e=>e.n.toLowerCase()==='shortbow');
+ assert.ok(source);
+ const bow={...sword,id:'starlit-bow',name:source.n,equipmentSourceId:source.id,group:'bow' as const,isRanged:true,rangeIncrementFt:60,traits:[],reload:0,handsRequired:1 as const,attackHands:2 as const};
+ const magus:Combatant={...hero,className:'Magus',playerSubclass:'Starlit Span',weapons:[bow],heldWeaponHands:{[bow.id]:1},freeHands:1,shieldHeld:false};
+ const target={...enemy,x:12,y:0};
+ assert.equal(starlitSpanSpellstrike(magus,target,bow),true);
+ assert.equal(rangedSpellstrikeEligible(magus,target,bow),true);
+ assert.equal(starlitSpanSpellstrike(magus,{...target,x:13},bow),false);
+ assert.equal(rangedSpellstrikeEligible({...magus,playerSubclass:'Volatile Spark'},target,bow),false);
+ assert.equal(starlitSpanSpellstrike({...magus,heldWeaponHands:{}},target,bow),false);
+ assert.equal(starlitSpanSpellstrike({...magus,weapons:[bow,bow]},target,bow),false);
+ assert.equal(starlitSpanSpellstrike({...magus,className:'Fighter'},target,bow),false);
+ assert.equal(starlitSpanSpellstrike(magus,target,{...bow,rangeIncrementFt:undefined}),false);
+ assert.equal(starlitSpanSpellstrike(magus,target,{...bow,reload:1,loaded:false}),false);
+ const unarmed={...bow,id:'ranged-unarmed',equipmentSourceId:undefined,traits:['Unarmed'],rangeIncrementFt:30,handsRequired:0 as const,attackHands:0 as const};
+ const natural={...magus,weapons:[unarmed],heldWeaponHands:{},freeHands:2};
+ assert.equal(starlitSpanSpellstrike(natural,{...target,x:6},unarmed),true);
+ assert.equal(starlitSpanSpellstrike(natural,{...target,x:7},unarmed),false);
+ const pistolSource=searchEquipment({type:'weapon',query:'pistol'}).find(e=>e.group==='firearm'&&e.usage==='held-in-one-hand'&&e.t.some(t=>t.toLowerCase()==='concussive'));
+ assert.ok(pistolSource);
+ const pistol={...bow,id:'starlit-pistol',equipmentSourceId:pistolSource.id,group:'firearm' as const,rangeIncrementFt:30,damageType:'piercing',traits:['Concussive'],reload:1,loaded:true,attackHands:1 as const};
+ const shooter={...magus,weapons:[pistol],heldWeaponHands:{[pistol.id]:1}};
+ const close={...target,x:6};
+ assert.ok(starlitSpanWeaponDefense(shooter,close,pistol));
+ assert.equal(volatileSparkSpellDefense(shooter,close,pistol),undefined);
+ const plan=planStrikeDamage(shooter,close,pistol,[shooter,close],1,false,false,false,{extraSpellDamage:{formula:'1d6',type:'fire'}},()=>6);
+ assert.equal(plan.extraPackets.find(p=>p.type==='fire')?.defenseAlternative,undefined);
+ const cascade={...magus,stanceState:classStanceState('Arcane Cascade')};
+ const foe={...target,x:4,size:'Medium' as const};
+ const ally={...hero,id:'between',x:2,y:0,size:'Medium' as const};
+ const cover=(a:Combatant,c:Combatant,ranged=true)=>getEffectiveAC(foe,a,[a,foe,c],new Map(),{ranged}).coverBonus;
+ assert.equal(cover(magus,ally),1);
+ assert.equal(cover(cascade,ally),0);
+ assert.equal(cover(cascade,ally,false),1);
+ assert.equal(cover(cascade,{...ally,side:'enemy'}),1);
+ assert.equal(cover({...cascade,playerSubclass:'Laughing Shadow'},ally),1);
+ assert.equal(cover(cascade,{...ally,size:'Huge'}),2);
+}
