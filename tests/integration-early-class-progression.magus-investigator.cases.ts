@@ -477,8 +477,7 @@ import {routeForceFling} from '../src/lib/rules/integration/nativeForceFling';
  assert.equal(routeForceFling(initialCombatantSnapshot([caster,{...target,x:4}]),request,g,new SeededRandom(42)).kind,'unsupported');
 }
 
-import {isForceFling,forceFlingMapCandidate,forceFlingPacket,forceFlingWeapon,forceFlingChoices,FORCE_FLING} from '../src/lib/rules/integration/magusForceFling';
-import {routeForceFling} from '../src/lib/rules/integration/nativeForceFling';
+import {forceFlingMapCandidate} from '../src/lib/rules/integration/magusForceFling';
 import {computeMAP} from '../src/lib/pf2eRules';
 {
  const source=searchEquipment({type:'weapon',query:'dagger'}).find(e=>e.n.toLowerCase()==='dagger');
