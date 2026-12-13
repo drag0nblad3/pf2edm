@@ -1,4 +1,4 @@
-import {validAncestryPreparationChoices} from './ancestryPreparedChoices';
+import {validAncestryPreparationChoices,refreshAncestryPreparationChoices} from './ancestryPreparedChoices';
 import {versatileHeritage,versatileHeritageAllowed} from '../data/characterBuilder/versatileHeritages';
 import {restorativeDiceAtLevel} from './characterCompanionStats';
 import {offensiveBoostDailyWeapons} from './rules/integration/inventorOffensiveBoost';
@@ -305,6 +305,8 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
 /** After a night's rest: vials and staff charges come back. */
 export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources | undefined): DailyResources {
   const d = retuneInnovation(pc,ensureDailyResources({ ...pc, daily }))!;
+  const choices=refreshAncestryPreparationChoices(pc,d.ancestryPreparationChoices);
+  if(Object.keys(choices).length)d.ancestryPreparationChoices=choices;else delete d.ancestryPreparationChoices;
   // Continuing to wear an invested item consumes a slot in the new day.
   d.investmentsUsed = activeInvestmentCount(pc);
   if (d.vials) d.vials = { ...d.vials, current: d.vials.max };
