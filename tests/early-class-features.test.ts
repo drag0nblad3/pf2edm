@@ -144,7 +144,7 @@ for(const name of ['Gorilla Stance','Reflective Ripple Stance','Flood Stance','R
   assert.ok(sheet.weapons.some(w=>w.requiresStance===name),name+' attack acquisition');
   assert.ok(sheet.feats.some(f=>f.name===name&&f.combatActionKey==='class_stance'),name+' action acquisition');
   const feat=classifyImportedFeat(name,'Class',1);
-  const actor={...engineMonk,feats:[feat],skillRanks:{deception:2}};
+  const actor:Combatant={...engineMonk,feats:[feat],skillRanks:{deception:2}};
   const entered=dispatchCombatAction(initialCombatantSnapshot([actor,target]),classStanceRequest('new-stance-'+name,'hero',name),0,engineGeometry,{next:()=>0.5});
   assert.ok(entered.route.route==='resolver'&&entered.route.result.status==='completed',name+' stance entry');
   assert.equal(entered.snapshot.state[0].actionsRemaining,2);
@@ -212,7 +212,7 @@ const higherResistance=applyCombatDamage([{...rain,resistances:[{type:'fire',val
 assert.equal(higherResistance.state[0].currentHp,rain.currentHp-2,'resistance uses highest value');
 // Stumbling Stance requires Deception and limits its bonus to Feint.
 const stumbleFeat=classifyImportedFeat('Stumbling Stance','Class',1);
-const untrained={...engineMonk,feats:[stumbleFeat],skillRanks:{deception:0}};
+const untrained:Combatant={...engineMonk,feats:[stumbleFeat],skillRanks:{deception:0}};
 const cannotStumble=previewBasicAction(initialCombatantSnapshot([untrained,target]),classStanceRequest('stumble-untrained','hero','Stumbling Stance'),engineGeometry);
 assert.ok(cannotStumble.route==='resolver'&&!cannotStumble.result.allowed);
 const swingWeapon:WeaponAttack={...weapon,id:'swing',requiresStance:'Stumbling Stance',damageType:'bludgeoning',traits:['Unarmed','Agile','Finesse','Backstabber']};
