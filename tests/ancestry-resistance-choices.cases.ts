@@ -4,6 +4,7 @@ import {ancestryAidCheckModifiers,ancestryEscapeModifiers,ancestryTargetDamage,c
 import {characterAncestryResistances} from '../src/lib/ancestryHeritageRules';
 import {preparedAncestryResistances,validAncestryPreparationChoices,refreshAncestryPreparationChoices} from '../src/lib/ancestryPreparedChoices';
 import {settleAncestryRecallRewards,recallSubjectCheckModifiers,kinHunterDamageModifiers,kinHunterSaveModifiers} from '../src/lib/rules/integration/ancestryRecallRewards';
+import {resolveSpellSave} from '../src/lib/rules/integration/spellChecks';
 import {resolveCombatPerceptionCheck,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
 export function runChosenAncestryResistanceCases(acquired:(name:string,level:number)=>ImportedFeat,earth:Combatant){
 for(const [ancestry,heritage,name,options] of [
@@ -97,5 +98,12 @@ assert.equal(kinHunterSaveModifiers(studied,peer)[0]?.value,1);
 assert.equal(kinHunterSaveModifiers(studied,stranger).length,0);
 assert.equal(kinHunterSaveModifiers(studied,undefined).length,0);
 assert.equal(kinHunterSaveModifiers({...studied,conditions:[]},subject).length,0);
+const testSpell={rank:1,traits:[]};
+const raw=resolveSpellSave(stranger,studied,testSpell,'reflex',10,15);
+const matched=resolveSpellSave(peer,studied,testSpell,'reflex',10,15);
+assert.equal(matched.total,raw.total+1);
+assert.equal(resolveSpellSave({level:5},studied,testSpell,'reflex',10,15).total,raw.total);
+const controlled=owner('Human','Nephilim','Proteankin');
+assert.equal(resolveRolledEffectSave(controlled,'will',10,15,[],[],undefined).total,resolveRolledEffectSave({...controlled,feats:[]},'will',10,15,[],[],undefined,{movement:{}}).total);
 
 }
