@@ -146,7 +146,7 @@ import {viciousVengeanceBonus} from '../src/lib/rules/progression/champion';
 
 // Brilliant Flash is an additional independent one-round condition.
 {
- const feat={id:'feats:BA7fzRbqpmeWrgqg',name:'Brilliant Flash',category:'Class' as const,level:1,publishedFeatSourceId:'feats:BA7fzRbqpmeWrgqg'};
+ const feat={id:'feats:BA7fzRbqpmeWrgqg',name:'Brilliant Flash',summary:'',category:'Class' as const,level:1,publishedFeatSourceId:'feats:BA7fzRbqpmeWrgqg'};
  const brilliant={...grand,className:'Champion',feats:[feat]};
  const revealed=grandeurReveal(enemy,brilliant,false);
  assert.equal(hasCondition(revealed,'Off-Guard'),true);
