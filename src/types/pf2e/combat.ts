@@ -115,6 +115,7 @@ export type ConditionName =
   | 'Diversion Alert'
   | 'Puzzle Solver'
   | 'Kin Hunter'
+  | 'Avowed Insight'
   | 'Monster Hunter'
   | 'Monster Warden'
   | 'Gravity Weapon'
