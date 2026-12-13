@@ -2,7 +2,7 @@ import {isBoomingBlast,planBoomingBlast,boomingBlastSaves,applyBoomingBlastFear}
 import {rollSpellDisruption} from './spellDisruption';
 import type { CombatEncounterData, Combatant, CombatLogEntry, ConditionName, DamageComponent, GridTile, SpellEntry, WeaponAttack } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
-import {volatileSparkSpellstrike} from './magusVolatileSpark';
+import {volatileSparkSpellstrike,rangedSpellstrikeEligible} from './magusVolatileSpark';
 import { eligibleSpellstrike, withinSpellAura, baneAffected } from '../../playerRules';
 import {spellEffectImmunity} from './spellDisruption';
 import {planSustainDebit,eligibleAuraSustain,planAuraSustain,expandedAuraRadius,auraSustainBenefitAvailable} from './combatSustain';
@@ -34,7 +34,7 @@ interface BoardSpellEntryContext {
   spellstrikeTarget: SpellstrikeTarget | null;
   activeActionsRemaining: number;
   executeStrike: (attacker: Combatant, target: Combatant, weapon: WeaponAttack, options: {
-    actionCost: number; mapIncrement: number; firearmSpellstrike?:boolean; boomingBlast?:boolean; extraSpellDamage?: { formula: string; type: string; persistent?: DamageComponent }; labelOverride: string;
+    actionCost: number; mapIncrement: number; firearmSpellstrike?:boolean; rangedSpellstrike?:boolean; boomingBlast?:boolean; extraSpellDamage?: { formula: string; type: string; persistent?: DamageComponent }; labelOverride: string;
   }) => boolean;
   setCombatants: CombatantUpdater;
   setSpellstrikeTarget: (target: SpellstrikeTarget | null) => void;
@@ -95,11 +95,11 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, encoun
       const target=combatants.find(c=>c.id===spellstrikeTarget.targetId&&!c.mergedFamiliar&&!c.defeated);
       const weapon=activeCombatant.weapons.find(w=>w.id===spellstrikeTarget.weaponId);
       if(!option||!eligibleSpellstrike(option)||!target||!weapon||activeCombatant.spellstrikeSpent||activeActionsRemaining<2)return;
-      if(weapon.isRanged&&!volatileSparkSpellstrike(activeCombatant,target,weapon))return;
+      if(weapon.isRanged&&!rangedSpellstrikeEligible(activeCombatant,target,weapon,tileMap))return;
       const rankUsed=rank??spell.rank;
       if(option.ranks.length&&!option.ranks.some(r=>r.rank===rankUsed&&r.free>0))return;
       const immune=spellEffectImmunity(target,spell).length>0;
-      if(!executeStrike(activeCombatant,target,weapon,{actionCost:2,mapIncrement:2,...(weapon.isRanged?{firearmSpellstrike:true}:{}),extraSpellDamage:immune?undefined:{formula:!weapon.isRanged&&spell.name.toLowerCase()==='ignition'?spell.damageFormula!.replace(/d4/g,'d6'):spell.damageFormula!,type:spell.damageType??'force',persistent:spell.persistentDamage?{...spell.persistentDamage,formula:!weapon.isRanged&&spell.name.toLowerCase()==='ignition'?spell.persistentDamage.formula.replace(/d4/g,'d6'):spell.persistentDamage.formula}:undefined},labelOverride:'Spellstrike ('+spell.name+')'}))return;
+      if(!executeStrike(activeCombatant,target,weapon,{actionCost:2,mapIncrement:2,...(weapon.isRanged?volatileSparkSpellstrike(activeCombatant,target,weapon,tileMap)?{firearmSpellstrike:true}:{rangedSpellstrike:true}:{}),extraSpellDamage:immune?undefined:{formula:!weapon.isRanged&&spell.name.toLowerCase()==='ignition'?spell.damageFormula!.replace(/d4/g,'d6'):spell.damageFormula!,type:spell.damageType??'force',persistent:spell.persistentDamage?{...spell.persistentDamage,formula:!weapon.isRanged&&spell.name.toLowerCase()==='ignition'?spell.persistentDamage.formula.replace(/d4/g,'d6'):spell.persistentDamage.formula}:undefined},labelOverride:'Spellstrike ('+spell.name+')'}))return;
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...(plan?.ok?plan.resources:{}),spellstrikeSpent:true}:c));
       if(immune)pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:target.name+' is immune to the spell component; weapon Strike resolves normally.'});
       setSpellstrikeTarget(null);return;
