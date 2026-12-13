@@ -1,3 +1,5 @@
+import {routeThunderousStrike} from '../lib/rules/integration/magusThunderousStrike';
+import type {ActionRequest} from '../lib/rules/core/contracts';
 import {routeForceFang} from '../lib/rules/integration/magusForceFang';
 import type {CastSelection} from '../lib/rules/integration/spellCastResources';
 import {chooseEnemyModifier} from '../lib/rules/integration/enemyModifierActivity';
@@ -57,6 +59,12 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     publishNativeActivity(result);
     return true;
   };
+ const tryNativeThunderousStrike=(request:ActionRequest)=>{
+    const g=boardStrikeGeometry().strike;if(!g||!activeCombatant||blocked()||request.actorId!==activeCombatant.id)return false;
+    const route=routeThunderousStrike(combatantSnapshot,request,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+    if(route.kind==='unsupported'){setPilotError(route.reason);return false;}
+    return publishNativeActivity(route.result);
+ };
  const tryNativeForceFang=(selection:CastSelection,targetId:string)=>{
     const g=boardStrikeGeometry().strike;if(!g||!activeCombatant||blocked())return false;
     const route=routeForceFang(combatantSnapshot,'board:force-fang:'+(++pilotSequence.current),activeCombatant.id,targetId,selection,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
@@ -109,7 +117,7 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     if(native?.route.kind!=='native')return false;
     return publishNativeActivity(native.route.result);
  };
- return {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeForceFang,tryNativeDamageItem,tryNativeHealingItem,tryNativeDamageFeat,tryNativeMonsterAbility};
+ return {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeThunderousStrike,tryNativeForceFang,tryNativeDamageItem,tryNativeHealingItem,tryNativeDamageFeat,tryNativeMonsterAbility};
 }
 
 /** Reconstruct only known native binders from the original committed state
