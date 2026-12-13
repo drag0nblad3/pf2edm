@@ -244,3 +244,36 @@ assert.equal(effectiveConditions(projectCombatConditions(nimble)).has('prone'),t
 assert.equal(effectiveConditions(projectCombatConditions(nimble)).has('off-guard'),false);
 assert.equal(effectiveConditions(projectCombatConditions({...nimble,conditions:[...nimble.conditions,{name:'Grabbed' as const}]})).has('off-guard'),true);
 assert.equal(effectiveConditions(projectCombatConditions({...nimble,feats:[]})).has('off-guard'),true);
+
+import {quietAlliesGroupModifier,tacticalAcumenLore} from '../src/lib/rules/exploration/lowLevelSkillFeats';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {getRecallSkillOptions} from '../src/lib/rules/combat/recallKnowledge';
+import {applyPostSpawnExploration} from '../src/lib/rules/combat/encounterEnemies';
+const quietLeader={level:3,side:'pc' as const,skillRanks:{stealth:4 as const},feats:[skillSource('Quiet Allies',lowLevelSkillSources.quietAllies,2)]};
+const ordinaryFollower={level:3,side:'pc' as const,feats:[]};
+const keenFollower={...ordinaryFollower,feats:[skillSource('Keen Follower',lowLevelSkillSources.keenFollower,3,'General')]};
+const group=[{owner:quietLeader,modifier:10},{owner:ordinaryFollower,modifier:3},{owner:keenFollower,modifier:7}];
+assert.equal(quietAlliesGroupModifier(quietLeader,group),7);
+assert.equal(quietAlliesGroupModifier(quietLeader,group.slice(0,2)),3);
+assert.equal(quietAlliesGroupModifier({...quietLeader,feats:[]},group),undefined);
+assert.equal(quietAlliesGroupModifier(quietLeader,group.slice(0,1)),undefined);
+const quietScene={id:'quiet-allies-fixture',title:'Fixture',subtitle:'Fixture',description:'Fixture',severity:'Low' as const,xpReward:0,gridWidth:8,gridHeight:8,ambientLight:'bright' as const,terrainTiles:[],pcSpawns:[{x:1,y:1},{x:2,y:1}],enemies:[]};
+const quietSheet={...base,id:'quiet-leader',level:3,explorationActivity:'Avoid Notice' as const,feats:quietLeader.feats,skills:{...base.skills,stealth:{profRank:4 as const,modifier:10}}};
+const followerSheet={...base,id:'quiet-follower',level:3,explorationActivity:'Follow the Expert' as const,feats:keenFollower.feats,skills:{...base.skills,stealth:{profRank:0 as const,modifier:1}}};
+const quietActors=initializeCombatants([quietSheet,followerSheet],quietScene,[]).filter(c=>!c.masterCombatantId).map(c=>({...c,conditions:[],initiative:1}));
+const quietEnemy={...quietActors[0],id:'quiet-foe',side:'enemy' as const,traits:['humanoid'],perception:0,conditions:[]};
+const quietEntries=quietActors.map(c=>({combatantId:c.id,pcName:c.name,stealthTotal:1}));
+let groupRolls=0;
+const quietResult=applyPostSpawnExploration([...quietActors,quietEnemy],[quietSheet,followerSheet],quietScene,quietEntries,[],{next:()=>{groupRolls++;return 0.99;}});
+assert.equal(groupRolls,1);
+for(const c of quietResult.filter(c=>c.side==='pc')){
+ assert.equal(c.initiative,1);
+ assert.ok(c.conditions.some(k=>k.name==='Undetected'&&k.vsId===quietEnemy.id));
+}
+const tactician={...quietActors[0],feats:[skillSource('Tactical Acumen',lowLevelSkillSources.tacticalAcumen,2)],lores:[{name:'Warfare Lore',modifier:10,profRank:4 as const}]};
+const troop={...quietEnemy,traits:['humanoid','troop'],recallLoreSubjects:undefined};
+assert.equal(tacticalAcumenLore(tactician,tactician.lores[0],troop.traits),true);
+assert.equal(getRecallSkillOptions(tactician,troop).find(o=>o.id==='lore:Warfare Lore')?.dcAdjustment,-2);
+assert.equal(getRecallSkillOptions({...tactician,feats:[]},troop).some(o=>o.id==='lore:Warfare Lore'),false);
+assert.equal(getRecallSkillOptions(tactician,{...troop,traits:['humanoid']}).some(o=>o.id==='lore:Warfare Lore'),false);
+assert.equal(getRecallSkillOptions({...tactician,lores:[{...tactician.lores[0],profRank:2}]},troop).some(o=>o.id==='lore:Warfare Lore'),false);
