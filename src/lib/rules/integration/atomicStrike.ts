@@ -1,3 +1,4 @@
+import {shootingStarIgnoresConcealment} from './magusShootingStar';
 import {draftAssist} from '../combat/mountSupport';
 import {grindylowExtraReactionEligible,grindylowReactionDebit} from './grindylowReaction';
 import {submergedWaterFootprint,aquaticNonFireComponents} from '../combat/waterMovement';
@@ -242,7 +243,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const defensiveProjected=defense?projectEphemeralModifiers(defense.context,defense.occurrences):{modifiers:[],appliedIds:[]};
  const sure=hasCondition(attacker,'Sure Strike');
  const vis=getTargetVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,weapon.isRanged);
- if(vis.flatCheckDC>0&&!sure&&!(aim&&vis.state==='concealed')){
+ if(vis.flatCheckDC>0&&!sure&&!(aim&&vis.state==='concealed')&&!shootingStarIgnoresConcealment(readState,target.id,vis)){
    const flat=resolveFlatCheck(vis.flatCheckDC,roll);
    if(!flat.success){
       if(instance.actionId===COMBAT_ASSESSMENT)append('strike.assessment',attacker.id,{targetId,bonus:-1});
