@@ -6,7 +6,7 @@ import {stagedEquipmentModifiers} from './stagedEquipmentModifiers';
 import {storedMutagenChoice,temporaryMutagenSkillRules,validTemporaryMutagenGrant,type TemporaryMutagenSkillGrant} from './temporaryMutagenSkills';
 import {stagedChoiceSkillModifiers,stagedChoiceWeaponAttackDrawbacks} from './temporaryMutagenSkills';
 import {sereneAttackModifiers,sereneSkillModifiers,sereneStrikeDamageModifiers} from './sereneMutagenRules';
-import type {ConditionInstance,ConsumableItem} from '../../../types/pf2e';
+import type {ConditionInstance,ConsumableItem,WeaponAttack} from '../../../types/pf2e';
 import type {EffectCheckModifier} from '../effects/conditions';
 import type {NumericModifier} from '../resolution/modifiers';
 import {perDieDamageModifier} from '../resolution/damagePerDie';
@@ -37,7 +37,7 @@ export function timedConsumableGrant(item:ConsumableItem,nowSeconds:number|undef
  const def=healingDoseEffect(item)??preventiveDoseEffect(item);
  if(!def)return;
  const clock=typeof nowSeconds==='number'&&Number.isSafeInteger(nowSeconds)&&nowSeconds>=0&&Number.isSafeInteger(nowSeconds+def.seconds);
- if((def.drakeheart||def.deadweight||def.energy||def.retaliation)&&!clock)return;
+ if((def.drakeheart||def.deadweight||def.energy||def.retaliation||def.waterBreathing||def.flySpeed||def.stoneFist)&&!clock)return;
  if(def.choice&&(!clock||!choice||choice.sourceId!==item.equipmentSourceId||choice.itemId!==item.id)||!def.choice&&choice)return;
  const energy=def.energy?bindEnergyGrant(item,recipientId):undefined;
  if(def.energy&&!energy)return;
@@ -55,7 +55,7 @@ function reviewedGrant(c:ConditionInstance){
  if(c.value!==def.bonus||c.applicationId!==(def.formula?'activation:healing-dose':'activation:preventive-dose'))return;
  const absolute=Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
  const rounds=c.expiresAtSeconds===undefined&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=def.seconds/6&&c.expiresAt==='start'&&!!c.expiresOnId;
- if(absolute||rounds&&!def.drakeheart&&!def.deadweight&&!def.energy&&!def.retaliation)return def;
+ if(absolute||rounds&&!def.drakeheart&&!def.deadweight&&!def.energy&&!def.retaliation&&!def.waterBreathing&&!def.flySpeed&&!def.stoneFist)return def;
 }
 /** An independently proven elapsed interval can exhaust a reviewed dose
  * even when the absolute campaign clock is unavailable. For long absolute
@@ -265,4 +265,18 @@ export function timedPersistentPoisonSaveModifiers(conditions:readonly Condition
 }
 export function outcomeInflictsPersistentPoison(outcomes:Readonly<Record<string,{persistent?:readonly {type:string}[]}>>|undefined):boolean{
  return Object.values(outcomes??{}).some(o=>o.persistent?.some(p=>p.type.trim().toLowerCase()==='poison'));
+}
+
+/** Source-owned elapsed grants; use the existing breath, movement and weapon
+ * resolution owners, never bake a potion into permanent actor statistics. */
+export function timedConsumableWaterBreathing(conditions:readonly ConditionInstance[]):boolean{
+ return conditions.some(c=>reviewedGrant(c)?.waterBreathing===true);
+}
+export function timedConsumableFlySpeed(conditions:readonly ConditionInstance[]):number|undefined{
+ const speeds=conditions.flatMap(c=>{const speed=reviewedGrant(c)?.flySpeed;return speed===undefined?[]:[speed];});
+ return speeds.length?Math.max(...speeds):undefined;
+}
+export function timedConsumableStoneFist(conditions:readonly ConditionInstance[],weapon:Pick<WeaponAttack,'traits'>&Partial<Pick<WeaponAttack,'name'|'id'|'weaponCategory'|'group'|'damageType'|'isRanged'|'requiresStance'>>):boolean{
+ return weapon.name?.trim().toLowerCase()==='fist'&&weapon.weaponCategory==='unarmed'&&weapon.group==='brawling'&&weapon.damageType==='bludgeoning'&&!weapon.isRanged&&!weapon.requiresStance&&
+  weapon.traits.some(t=>t.toLowerCase()==='unarmed')&&conditions.some(c=>reviewedGrant(c)?.stoneFist===true);
 }
