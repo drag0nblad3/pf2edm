@@ -1,3 +1,6 @@
+import {externalRemedy,externalRecoveryGrant,recoveryTreatmentModifiers} from '../src/lib/rules/integration/externalRemedyDefinitions';
+import {externalRemedyIssue,settleExternalRemedy} from '../src/lib/rules/integration/externalConditionRemedy';
+import {settleRetch} from '../src/lib/rules/integration/conditionRecoveryActions';
 import assert from 'node:assert/strict';
 import type {Combatant,ConsumableItem} from '../src/types/pf2e';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
@@ -169,3 +172,57 @@ for(const [id,seconds] of [['kORpovlPYicysr2g',60],['zC7LipQPHRYw2RXx',600]] as 
  }
 }
 console.log('Quickness and Oak potions: paid source-bound spell-effect grants, action scope, IWR and expiry.');
+
+
+// The same native transaction administers an external treatment rather than
+// ingesting a drink. Condition recovery is an independent reusable leaf.
+for(const [suffix,kind,bonus] of [
+ ['TaC5Eln00j3PMyiu','salts',0],
+ ['KlI5oBAsPCL5OyH5','poultice',0],
+ ['cHKqK8g9dS3GJ58F','paste',2],
+ ['HNacrCOSJKJ6zn5t','paste',3],
+ ['Qcla3yTa1MzcpMjb','paste',4],
+] as const){
+ const source=lookupEquipment('equipment:'+suffix)!;
+ const dose=reviewedOrdinaryDoseStock(source,'external:'+suffix,2);
+ assert.ok(dose,source.n);
+ assert.ok(externalRemedy(dose));
+ const condition=kind==='salts'?'Frightened':'Sickened';
+ const owner:Combatant={...actor,sourceScopedEffects:[],conditions:[{name:condition,value:2,sourceId:'test-condition',spellDC:20}],consumables:[dose],heldItemHands:{'external-dose':1},heldWeaponHands:{},carriedItems:[{id:'external-dose',name:dose.name,hands:1,drawAllowed:true,consumableId:dose.id}],freeHands:1};
+ const start=initialCombatantSnapshot([owner]);
+ const rng={next:()=>{if(kind!=='paste')throw Error('Direct reduction must not roll');return .95;}};
+ const result=routeNativeHealingConsumable(start,'external-use:'+suffix,owner.id,dose.id,{...geometry,nowSeconds:60},rng);
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('External remedy failed: '+suffix);
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,owner.actionsRemaining-1);
+ assert.equal(after.consumables![0].usedThisSession,1);
+ assert.equal(after.heldItemHands?.['external-dose'],undefined);
+ assert.equal(after.currentHp,owner.currentHp);
+ if(kind==='paste'){
+  const grant=after.conditions.find(c=>!!externalRecoveryGrant(c))!;
+  assert.ok(grant);
+  assert.equal(grant.expiresAtSeconds,3660);
+  assert.ok(persistentElapsedCondition(grant));
+  assert.deepEqual(recoveryTreatmentModifiers(after,'Sickened').map(m=>m.value),[bonus]);
+  const expired={...after,conditions:advanceElapsedConditions(after.conditions,3660)};
+  assert.deepEqual(recoveryTreatmentModifiers(expired,'Sickened'),[]);
+  const retry={...owner,conditions:[...owner.conditions,grant]};
+  const threshold=20-(owner.saves!.fortitude-2)-bonus;
+  assert.ok(threshold>=2&&threshold<=19);
+  assert.equal(settleRetch(retry,threshold)?.degree,'success');
+  assert.equal(settleRetch(owner,threshold)?.degree,'failure');
+ }else{
+  assert.equal(after.conditions.find(c=>c.name===condition)?.value,1);
+  if(kind==='salts'){
+   assert.match(externalRemedyIssue(dose,{...owner,id:'other-origin'},after,3659)??'',/immune/);
+   assert.equal(externalRemedyIssue(dose,owner,after,3660),undefined);
+   const reapplied=settleExternalRemedy(dose,owner,after,3660);
+   assert.equal(reapplied.conditions.some(c=>c.name==='Frightened'),false);
+  }else{
+   assert.match(externalRemedyIssue(dose,owner,{...owner,id:'other'},60)??'',/self-only/);
+  }
+ }
+ const replay=routeNativeHealingConsumable(result.result.snapshot,'external-use:'+suffix,owner.id,dose.id,{...geometry,nowSeconds:60},{next:()=>{throw Error('Replay must not roll');}});
+ assert.equal(replay.kind==='native'&&replay.result.status,'replayed');
+}
+console.log('External remedies: direct recovery, global temporary immunity, granted Retch and later scoped recovery-save bonuses.');
