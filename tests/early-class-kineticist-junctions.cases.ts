@@ -165,3 +165,52 @@ import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
  assert.ok(attack.route.route==='resolver'&&attack.route.result.status==='completed',JSON.stringify(attack.route));
  assert.equal(attack.snapshot.state.find(c=>c.id===foe.id)?.currentHp,49);
 }
+
+import {airJunctionPlan,waterJunctionPaths} from '../src/lib/rules/integration/kineticistMovementJunctions';
+import {blastElements} from '../src/lib/playerRules';
+import type {GridTile} from '../src/types/pf2e';
+for(const element of ['air','water'] as const){
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:element==='air'?'Air Gate':'Water Gate'});
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,x:1,y:1,zFt:0,actionsRemaining:3,heroPoints:0,speedFt:25};
+ const target={...actor,id:'junction-foe',side:'enemy' as const,x:3,y:1,ac:5,currentHp:100,maxHp:100,conditions:[],reactionAvailable:false,immunities:[],weaknesses:[],resistances:[]};
+ const state=[actor,target],tileMap=new Map<string,GridTile>();
+ const g={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const type=blastElements[element].types[0];
+ assert.equal(availableBlastJunction(actor,element,type,2,clock,undefined,element),element);
+ assert.equal(availableBlastJunction(actor,element,type,1,clock,undefined,element),undefined);
+ assert.equal(availableBlastJunction(actor,element,type,2,clock),undefined);
+ if(element==='air'){
+  const before={kind:'air' as const,timing:'before' as const,mode:'step' as const,destination:{x:2,y:1}};
+  const after={kind:'air' as const,timing:'after' as const,mode:'stride' as const,destination:{x:1,y:3}};
+  assert.ok(airJunctionPlan(state,actor,before,g));
+  assert.equal(airJunctionPlan(state,actor,{...after,destination:{x:1,y:4}},g),undefined);
+  for(const choice of [before,after]){
+   const result=routeNativeBlast(initialCombatantSnapshot(state),'air-'+choice.timing,actor.id,target.id,{element,damageType:type,mode:choice.timing==='before'?'melee':'ranged',cost:2,channel:false,movementJunction:choice},g,{next:()=>0.5});
+   assert.equal(result.kind,'native');
+   if(result.kind!=='native')throw Error(result.reason);
+   assert.equal(result.result.status,'completed');
+   const moved=result.result.snapshot.state.find(x=>x.id===actor.id)!;
+   assert.equal(moved.x,choice.destination.x);assert.equal(moved.y,choice.destination.y);
+   assert.equal(moved.actionsRemaining,1);assert.equal(moved.attacksThisTurn,1);
+   assert.ok(roundUseIssue(moved,IMPULSE_JUNCTION,clock));
+  }
+ }else{
+  assert.ok(waterJunctionPaths(state,target,g).has('4,1'));
+  assert.equal(waterJunctionPaths(state,target,g).has('5,1'),false);
+  const wet=new Map<string,GridTile>([['3,1',{x:3,y:1,terrain:'water',elevationFt:0} as GridTile],['4,1',{x:4,y:1,terrain:'water',elevationFt:0} as GridTile],['5,1',{x:5,y:1,terrain:'water',elevationFt:0} as GridTile]]);
+  assert.ok(waterJunctionPaths(state,target,{...g,tileMap:wet}).has('5,1'));
+  const wall=new Map<string,GridTile>([['4,1',{x:4,y:1,terrain:'wall',elevationFt:0} as GridTile]]);
+  assert.equal(waterJunctionPaths(state,target,{...g,tileMap:wall}).has('4,1'),false);
+  for(const hit of [true,false]){
+   const foe={...target,ac:hit?5:100};
+   const result=routeNativeBlast(initialCombatantSnapshot([actor,foe]),'water-'+hit,actor.id,foe.id,{element,damageType:type,mode:'ranged',cost:2,channel:false,movementJunction:{kind:'water',destination:{x:4,y:1}}},g,{next:()=>0.5});
+   assert.equal(result.kind,'native');
+   if(result.kind!=='native')throw Error(result.reason);
+   assert.equal(result.result.status,'completed');
+   const moved=result.result.snapshot.state.find(x=>x.id===foe.id)!;
+   const owner=result.result.snapshot.state.find(x=>x.id===actor.id)!;
+   assert.equal(moved.x,hit?4:3);assert.equal(owner.actionsRemaining,1);
+   assert.equal(!!roundUseIssue(owner,IMPULSE_JUNCTION,clock),hit);
+  }
+ }
+}
