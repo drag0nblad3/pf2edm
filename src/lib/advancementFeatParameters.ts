@@ -1,6 +1,6 @@
 import {classifyImportedFeat} from './pf2eCompendium';
 import {isDniFeat} from './compendium/contentDni';
-import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+import {pirateTrainingId,pirateTrainingChildOptions,projectPirateTrainingChoice} from './pirateTraining';
 import {isSpiritCompanionChoice,spiritCompanionOptions,applySpiritCompanionAcquisition} from './archetypeAdvancement';
 import {isHybridFocusChoice,hybridFocusOptions} from './rules/spellcasting/archetypeChosenFocus';
 import {reviewedCastingDedication,castingDedicationOptions,acquireCastingDedication} from './rules/spellcasting/archetypeDedicationAcquisition';
@@ -10,25 +10,19 @@ import {additionalLoreChoice,builderAdditionalLores,loreAssuranceChoice,loreIden
 import {assuranceSkill,hasSkillAssurance} from './rules/exploration/medicineFeats';
 import type {CompendiumFeat} from './pf2eRulesCompendium';
 
-const pirateTrainingId='feats:i86JRWsFRpfEJnZP';
-const pirateChildren=[{name:'Combat Climber',id:'feats:09PurtIanNUPfNRq'},{name:'Underwater Marauder',id:'feats:iOY6YfGBaOvMNAor'}] as const;
 function pirateTrainingChoice(feat:CompendiumFeat){return feat.n==='Pirate Combat Training'&&feat.l===4&&feat.sourceId===pirateTrainingId&&!isDniFeat(feat.n,feat.sourceId);}
 function pirateTrainingOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
  if(!pirateTrainingChoice(feat)||pc.source!=='builder'||pc.level<4||pc.feats.some(f=>f.name===feat.n||f.publishedFeatSourceId===pirateTrainingId))return [];
  const preview={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:'Preview Pirate Combat Training'};
- if(!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,preview]},'pirateWeapons'))return [];
- return pirateChildren.filter(child=>!isDniFeat(child.name,child.id)&&classifyImportedFeat(child.name,'Feature',pc.level).publishedFeatSourceId===child.id).map(child=>child.name);
+ const owner={...pc,feats:[...pc.feats,preview]};
+ return pirateTrainingChildOptions(owner).filter(choice=>!!projectPirateTrainingChoice(owner,choice));
 }
 function acquirePirateTraining(pc:CharacterSheet,feat:CompendiumFeat,record:ImportedFeat):CharacterSheet|undefined{
- if(!pirateTrainingChoice(feat)||record.publishedFeatSourceId!==pirateTrainingId||!ownedArchetypeGrant({...pc,side:'pc'},'pirateWeapons'))return;
+ if(!pirateTrainingChoice(feat)||record.publishedFeatSourceId!==pirateTrainingId)return;
  const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
  if(!record.extra||!pirateTrainingOptions(before,feat).includes(record.extra))return;
- const child=pirateChildren.find(c=>c.name===record.extra)!;
- const existing=pc.feats.filter(f=>f.name===child.name||f.publishedFeatSourceId===child.id||f.sourceLink?.documentId===child.id);
- if(existing.length)return existing.length===1&&existing[0].name===child.name&&existing[0].publishedFeatSourceId===child.id?pc:undefined;
- const grant=classifyImportedFeat(child.name,'Feature',pc.level);
- if(grant.publishedFeatSourceId!==child.id||isDniFeat(child.name,child.id))return;
- return {...pc,feats:[...pc.feats,{...grant,slot:'Granted by Pirate Combat Training'}]};
+ const feats=projectPirateTrainingChoice(pc,record.extra);
+ return feats?{...pc,feats}:undefined;
 }
 
 type ParameterKind='pirate-training'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise';
