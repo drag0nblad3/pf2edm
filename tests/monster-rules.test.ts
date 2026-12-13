@@ -82,3 +82,5 @@ console.log('Campaign Mandragora supernatural darkness: live turn recovery and e
 import './monster-rules.enemy-strike-riders.cases';
 
 import './monster-rules.grindylow-jet.cases';
+
+import './monster-rules.mandragora-shriek.cases';
