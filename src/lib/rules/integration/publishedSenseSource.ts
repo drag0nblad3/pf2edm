@@ -26,3 +26,26 @@ export function publishedMotionSenseRange(actor:Combatant):number|undefined{
  const sense=senses[0];
  return sense.type==='motion-sense'&&sense.acuity==='precise'&&Number.isSafeInteger(sense.range)&&sense.range!>0?sense.range:undefined;
 }
+
+// Pinned Monster Core 2 Blood Scent occurrence ZvqnxVWvm9QdJZVi.
+const bloodScentRoot='pathfinder-monster-core-2:V96EY8vLy7alnun9';
+const bloodScentText='A mandragora can smell creatures with blood as an imprecise sense at a range of 30 feet, and it can smell demons, fey, and sorcerers with blood as a precise sense at a range of 30 feet.';
+export function publishedBloodScentRange(actor:Combatant):number|undefined{
+ const source=ownedSenseSource(actor);
+ if(source?.id!==bloodScentRoot)return;
+ const rows=source.abilities?.filter(a=>a.name==='Blood Scent'&&a.action==='passive'&&a.actions===null&&a.text===bloodScentText&&!a.traits.length)??[];
+ const owned=actor.abilities?.filter(a=>a.name==='Blood Scent')??[];
+ if(rows.length===1&&owned.length===1&&owned[0].type==='passive'&&owned[0].actions==='free'&&owned[0].description==='Published rule (manual unless separately automated): '+bloodScentText&&owned[0].traits?.length===0)return 30;
+}
+/** Only ordinary blood-bearing creature categories are inferred from the
+ * existing encounter traits; unusual physiology remains unclassified. */
+export function bloodBearingCreature(target:Combatant):boolean{
+ const traits=new Set((target.traits??[]).map(t=>t.toLowerCase()));
+ if(['construct','undead','elemental','spirit','incorporeal','ooze','plant','fungus','swarm'].some(t=>traits.has(t)))return false;
+ return ['humanoid','animal','beast','dragon','giant','demon','fey','aberration','fiend','celestial','monitor'].some(t=>traits.has(t));
+}
+export function publishedBloodScentAcuity(actor:Combatant,target:Combatant):'precise'|'imprecise'|undefined{
+ if(publishedBloodScentRange(actor)===undefined||!bloodBearingCreature(target))return;
+ const traits=(target.traits??[]).map(t=>t.toLowerCase());
+ return traits.includes('demon')||traits.includes('fey')||target.side==='pc'&&target.className?.trim().toLowerCase()==='sorcerer'?'precise':'imprecise';
+}

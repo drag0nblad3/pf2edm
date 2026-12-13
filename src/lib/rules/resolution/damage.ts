@@ -8,7 +8,12 @@ export function scaleDamage(amount: number, multiplier: 0 | 0.5 | 1 | 2): number
   // Player Core: halving one point of damage still deals one point.
   return Math.max(1, Math.floor(amount * multiplier));
 }
-export function basicSaveMultiplier(degree: 'criticalFailure' | 'failure' | 'success' | 'criticalSuccess'): 0 | 0.5 | 1 | 2 {
+type SaveDefense = {damageAvoidance?: 'fortitude'|'reflex'|'will'};
+export function avoidsSaveDamage(target:SaveDefense|undefined,save:string|undefined,degree:string){
+  return degree==='success' && !!save && target?.damageAvoidance===save;
+}
+export function basicSaveMultiplier(degree: 'criticalFailure' | 'failure' | 'success' | 'criticalSuccess',target?:SaveDefense,save?:string): 0 | 0.5 | 1 | 2 {
+  if(avoidsSaveDamage(target,save,degree))return 0;
   return degree === 'criticalFailure' ? 2 : degree === 'failure' ? 1 : degree === 'success' ? 0.5 : 0;
 }
 

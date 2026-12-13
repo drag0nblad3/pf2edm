@@ -12,6 +12,7 @@ import {checkLineAndCover} from '../../combatEngine';
 import type {GroundGeometry} from './groundMovement';
 
 export function manipulateThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){
+ if(actor.mergedFamiliar)return [];
  return reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,geometry.tileMap).blocked);
 }
 export function rangedAttackThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){

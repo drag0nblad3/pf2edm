@@ -16,13 +16,14 @@
  * - Improvise Admixture (feats:H6SL2F11nlMfqCQC): once a day, Crafting vs your level's DC.
  */
 import {timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
+import {alchemistGogglesBombBonus} from './alchemistGoggles';
 import {stackModifiers} from '../resolution/modifiers';
 import {parseDamageFormula} from '../resolution/damageFormula';
 import type { Combatant, ConditionInstance, ConsumableItem, DegreeOfSuccess, GridTile, WeaponAttack } from '../../../types/pf2e';
 import type { RandomSource } from '../core/contracts';
 import { dieRollerFromRandom, type DieRoller } from '../resolution/checks';
 import { cannotAct } from '../combat/conditionState';
-import { creatureDistanceFt } from '../combat/gridGeometry';
+import { footprintsOverlap, creatureDistanceFt } from '../combat/gridGeometry';
 import { splashRecipients } from '../combat/splashTargets';
 import { getEffectiveAttackBonus, getEffectiveAC } from '../combat/statistics';
 import { combatActionRestrictions } from './combatConditionProjection';
@@ -99,15 +100,25 @@ function addItem(state: Combatant[], actorId: string, item: ConsumableItem, spen
   },item));
 }
 
+export function canAssistAlchemy(owner:Combatant,fam:Combatant){
+  return fam.side==='pc'&&owner.side==='pc'&&fam.companionKind==='familiar'&&fam.masterCombatantId===owner.id&&
+    fam.labAssistant===true&&!fam.defeated&&fam.currentHp>0&&!cannotAct(fam)&&availableHands(fam)>0&&
+    (fam.commandedThisTurn||fam.independentFamiliar&&fam.matureFreeActionUsed)&&
+    (fam.mergedFamiliar||fam.zFt===owner.zFt&&footprintsOverlap(fam,owner))&&
+    !combatActionRestrictions(fam,{id:'quick-alchemy',traits:['manipulate','alchemist']}).length;
+}
+
 /** Quick Alchemy (1 action, manipulate). */
-export function planQuickAlchemy(state: Combatant[], actorId: string, turnOwnerId: string, choice: QuickAlchemyChoice, round: number): AlchemyResult<{ item: ConsumableItem }> {
+export function planQuickAlchemy(state: Combatant[], actorId: string, turnOwnerId: string, choice: QuickAlchemyChoice, round: number, assistantId?:string): AlchemyResult<{ item: ConsumableItem }> {
   const a = state.find(c => c.id === actorId);
   const problem = quickAlchemyProblem(a, turnOwnerId);
   if (problem) return { ok: false, reason: problem };
+  if(assistantId!==undefined&&!state.some(f=>f.id===assistantId&&canAssistAlchemy(a!,f)))
+    return {ok:false,reason:'Lab Assistant requires an acting familiar in your space with a free hand'};
   const made = quickAlchemyItem(a!, choice, round);
   if ('reason' in made) return { ok: false, reason: made.reason };
   if(quickHealingDoseLink(made.item)&&(!a!.heldWeaponHands||a!.consumables?.some(i=>i.id===made.item.id)||a!.carriedItems?.some(i=>i.id==='quick-dose:'+made.item.id)))return {ok:false,reason:'Quick Alchemy healing dose requires explicit hand ownership'};
-  const debit = planCombatActionDebit(state, actorId, 1);
+  const debit = planCombatActionDebit(state, assistantId??actorId, 1);
   if (!debit) return { ok: false, reason: 'Insufficient actions' };
   const next = addItem(applyCombatActionDebit(state, debit), actorId, made.item, made.spendsVial);
   return { ok: true, state: next, item: made.item, detail: `Made ${made.item.name}${made.spendsVial ? ' (1 versatile vial spent)' : ''}.` };
@@ -152,6 +163,26 @@ export function bombWeaponProfile(a: Combatant, item: ConsumableItem): WeaponAtt
   } as WeaponAttack;
 }
 
+/** Resolve only the actual native-generated Quick Vial profile to the pinned
+ * Versatile Vial source. Do not assign a permanent purchased-stock identity:
+ * tier scaling, free creation and end-turn expiry stay owned by Quick Alchemy.
+ * A display name or versatileVial flag alone cannot supply this context. */
+export function bombStrikeEquipmentSource(actor:Combatant,item:ConsumableItem):string|undefined{
+ if(item.equipmentSourceId)return item.equipmentSourceId;
+ if(!hasQuickAlchemy(actor)||item.category!=='bomb'||item.versatileVial!==true||
+    item.quickAlchemyExpiry!=='end-turn'||!Number.isSafeInteger(item.quickAlchemyRound)||
+    item.quantity!==1||item.usedThisSession!==0||item.autoHit||
+    actor.consumables?.filter(i=>i.id===item.id).length!==1||
+    !actor.consumables?.includes(item))return;
+ const expected=versatileVialItem(actor.level,combatResearchField(actor),item.damageType,true);
+ if(item.name!==expected.name||item.itemLevel!==expected.itemLevel||
+    item.damageFormula!==expected.damageFormula||item.damageType!==expected.damageType||
+    item.splashDamage!==expected.splashDamage||item.attackItemBonus!==expected.attackItemBonus||
+    item.rangeIncrementFt!==expected.rangeIncrementFt||item.persistentDamage||item.appliesConditionToTarget||
+    JSON.stringify([...(item.traits??[])].sort())!==JSON.stringify([...(expected.traits??[])].sort()))return;
+ return 'equipment:ljT5pe8D7rudJqus';
+}
+
 /** Throw a bomb you're holding: 1 action Strike (attack trait, MAP). Splash hits the
  * target and creatures within 5 feet on a hit or a failure; selective splash (Bomber)
  * keeps it to the target. Pass `skipCost` only for Quick Bomber's combined action. */
@@ -177,7 +208,8 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   const roll: DieRoller = dieRollerFromRandom(random);
   const attacker = state.find(c => c.id === actorId)!;
   const atk = getEffectiveAttackBonus(attacker, weapon, t);
-  const ac = getEffectiveAC(t, attacker, state, tiles, { ranged: true, bombSourceId:item.equipmentSourceId }).ac;
+  const bombSourceId=bombStrikeEquipmentSource(attacker,item);
+  const ac = getEffectiveAC(t, attacker, state, tiles, { ranged: true, bombSourceId }).ac;
   const natural = roll(20), total = natural + atk.bonus, degree = evaluateDegreeOfSuccess(natural, total, ac);
   // Field vials: Bomber's energy choice; Toxicologist poison (acid against poison-immune foes).
   const field = combatResearchField(a);
@@ -196,7 +228,12 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
     const base=penalty?Math.max(1,rolled+penalty):rolled;
     damage.push({ targetId, amount: (crit ? base * 2 : base) + splash, type: typeFor(t), isCrit: crit, splash: false,
       ...(item.persistentDamage ? { persistent: { formula: crit ? doubleFormula(item.persistentDamage.formula) : item.persistentDamage.formula, type: item.persistentDamage.type } } : {}) });
-  } else if (degree === 'failure' && splash > 0) damage.push({ targetId, amount: splash, type: typeFor(t), isCrit: false, splash: true });
+  } else if (degree === 'failure' && splash > 0) {
+    // Only the original target receives this item bonus, on a failure (not a
+    // critical failure). Adjacent creatures keep the ordinary splash amount.
+    const bonus=alchemistGogglesBombBonus(attacker,bombSourceId);
+    damage.push({ targetId, amount: splash+bonus, type: typeFor(t), isCrit: false, splash: true });
+  }
   if (splash > 0)
     for (const c of splashRecipients(state, t, degree, selective, tiles)) {
       if (c.id !== targetId) damage.push({ targetId: c.id, amount: splash, type: typeFor(c), isCrit: false, splash: true });

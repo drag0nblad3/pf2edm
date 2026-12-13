@@ -45,3 +45,114 @@ for(const [id,reduction] of [['T4ouD4mVFHA3EHs6',1],['lasqzrPVEHI5MkQd',2]] as c
  assert.equal(thrown.state.find(c=>c.id===after.id)?.consumables?.find(c=>c.id===fire.id)?.usedThisSession,1);
 }
 console.log('Both Bomber Eye tiers: owned activation, actual bomb Strike, cover-only typed stacking and expiry');
+
+
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {setWornItemRule,projectWornSkillState} from '../src/lib/rules/imports/wornItemModifiers';
+import {alchemistGogglesBombBonus} from '../src/lib/rules/integration/alchemistGoggles';
+import {bombWeaponProfile} from '../src/lib/rules/integration/alchemistActions';
+import {getEffectiveAttackBonus} from '../src/lib/rules/combat/statistics';
+import {routeNativeBomb} from '../src/lib/rules/integration/nativeBomb';
+
+for(const [id,value] of [['equipment:7JVgLiNTAs4clEW8',1],['equipment:8XZqdeZStFAM4XnH',2],['equipment:bnmfBLXOBd3ah6GK',3]] as const){
+ const source=lookupEquipment(id)!;assert.ok(source);
+ const sheet={...buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',4),name:'Goggles wearer'}),equipment:[source.n],passiveItemBase:'pathbuilder-skill-perception-v1' as const,wornItemRules:[]};
+ const active=setWornItemRule(sheet,id,true);
+ const owner:Combatant={...hero,id:'comb-pc-'+sheet.id,sourceCharacterId:sheet.id,x:0,y:0,size:'Medium',conditions:[],feats:[],className:undefined,consumables:[fire],heldWeaponHands:{},heldItemHands:{'held-bomb':1},carriedItems:[{id:'held-bomb',name:fire.name,hands:1,drawAllowed:true,consumableId:fire.id}],freeHands:1,wornSkillState:projectWornSkillState(active)};
+ const plain={...owner,wornSkillState:projectWornSkillState(sheet)};
+ const target:Combatant={...enemy,x:2,y:0,size:'Medium',conditions:[],feats:[],shield:undefined};
+ const bystander:Combatant={...enemy,id:'bystander',x:1,y:0,size:'Medium',conditions:[],feats:[],shield:undefined};
+ const tiles=new Map();
+ const ac=(a:Combatant,t:Combatant,bombId?:string)=>getEffectiveAC(t,a,[a,t,bystander],tiles,{ranged:true,bombSourceId:bombId});
+ assert.equal(alchemistGogglesBombBonus(owner,bombSource),value);
+ assert.equal(ac(plain,target,bombSource).coverBonus,1);
+ assert.equal(ac(owner,target,bombSource).coverBonus,0);
+ assert.equal(ac(owner,target).coverBonus,1);
+ assert.equal(ac(owner,target,'equipment:forged').coverBonus,1);
+ const standard={...target,conditions:[{name:'Taking Cover'}]} as Combatant;
+ assert.equal(ac(owner,standard,bombSource).coverBonus,2);
+ const greater={...target,conditions:[{name:'Taking Cover'},{name:'Prone'}]} as Combatant;
+ assert.equal(ac(owner,greater,bombSource).coverBonus,4);
+ const shielded={...target,conditions:[{name:'Magic Shield'}]} as Combatant;
+ assert.equal(ac(owner,shielded,bombSource).ac,ac(plain,shielded,bombSource).ac);
+ for(const invalid of [plain,{...owner,wornSkillState:projectWornSkillState({...active,equipment:[]})},{...owner,wornSkillState:projectWornSkillState({...active,wornItemRules:[{sourceId:id,invested:false}]})},{...owner,wornSkillState:{...owner.wornSkillState!,revision:'stale'}},{...owner,sourceCharacterId:'foreign'}]){
+  assert.equal(alchemistGogglesBombBonus(invalid,bombSource),0);
+ }
+ const attack=getEffectiveAttackBonus(owner,bombWeaponProfile(owner,fire),target).bonus;
+ const failureTarget={...target,ac:attack+15};
+ const failed=planBombStrike([owner,failureTarget,bystander],owner.id,owner.id,target.id,fire.id,{next:()=>0.45},tiles);
+ assert.ok(failed.ok&&failed.plan.degree==='failure',JSON.stringify(failed));
+ assert.equal(failed.plan.damage.find(d=>d.targetId===target.id)?.amount,1+value);
+ assert.equal(failed.plan.damage.find(d=>d.targetId===bystander.id)?.amount,1);
+ assert.ok(failed.plan.damage.every(d=>d.splash&&!d.isCrit&&!d.persistent));
+ const criticalFailure=planBombStrike([owner,{...target,ac:attack+30},bystander],owner.id,owner.id,target.id,fire.id,{next:()=>0.45},tiles);
+ assert.ok(criticalFailure.ok&&criticalFailure.plan.degree==='criticalFailure'&&criticalFailure.plan.damage.length===0);
+ for(const [targetAc,degree] of [[attack+5,'success'],[attack-3,'criticalSuccess']] as const){
+  const hitTarget={...target,ac:targetAc};
+  const enhanced=planBombStrike([owner,hitTarget,bystander],owner.id,owner.id,target.id,fire.id,{next:()=>0.45},tiles);
+  const ordinary=planBombStrike([plain,hitTarget,bystander],plain.id,plain.id,target.id,fire.id,{next:()=>0.45},tiles);
+  assert.ok(enhanced.ok&&ordinary.ok&&enhanced.plan.degree===degree&&ordinary.plan.degree===degree);
+  assert.deepEqual(enhanced.plan.damage,ordinary.plan.damage);
+ }
+ const g={...defensiveGeometry.strike!,turnOwnerId:owner.id,tileMap:tiles};
+ const snapshot=initialCombatantSnapshot([owner,failureTarget,bystander]);
+ const choice={kind:'held' as const,itemId:fire.id};
+ const result=routeNativeBomb(snapshot,'goggles-failure:'+id,owner.id,target.id,choice,g,{next:()=>0.45});
+ assert.ok(result.kind==='native'&&result.result.status==='completed',JSON.stringify(result));
+ const after=result.result.snapshot.state;
+ assert.equal(after.find(c=>c.id===target.id)?.currentHp,failureTarget.currentHp-1-value);
+ assert.equal(after.find(c=>c.id===bystander.id)?.currentHp,bystander.currentHp-1);
+ assert.equal(after.find(c=>c.id===owner.id)?.consumables?.[0].usedThisSession,1);
+ assert.equal(after.find(c=>c.id===owner.id)?.actionsRemaining,2);
+ const replay=routeNativeBomb(result.result.snapshot,'goggles-failure:'+id,owner.id,target.id,choice,g,{next:()=>{throw Error('replay rolled');}});
+ assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
+ assert.deepEqual(replay.result.snapshot.state,after);
+}
+console.log('Alchemist Goggles: published bomb lesser cover and primary-only failure splash, native consumption/replay');
+
+
+// Native Quick Vial and Quick Bomber share the published Versatile Vial
+// attack context without changing physical stock or its expiry semantics.
+import {bombStrikeEquipmentSource,planQuickAlchemy,planQuickBomber} from '../src/lib/rules/integration/alchemistActions';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+{
+ const id='equipment:7JVgLiNTAs4clEW8',vialSource='equipment:ljT5pe8D7rudJqus';
+ const sheet={...buildCharacterSheetFromDraft({...createRecommendedDraft('Alchemist',4),name:'Quick vial goggles'}),equipment:[lookupEquipment(id)!.n],passiveItemBase:'pathbuilder-skill-perception-v1' as const,wornItemRules:[]};
+ const active=setWornItemRule(sheet,id,true);
+ const a:Combatant={...hero,id:'comb-pc-'+sheet.id,sourceCharacterId:sheet.id,level:4,className:'Alchemist',playerSubclass:'Bomber',playerAttributes:{...sheet.attributes},feats:[classifyImportedFeat('Quick Bomber','Class',1)],size:'Medium',x:0,y:0,conditions:[],consumables:[],freeHands:2,heldWeaponHands:{},heldItemHands:{},carriedItems:[],wornSkillState:projectWornSkillState(active)};
+ const t:Combatant={...enemy,x:2,y:0,size:'Medium',conditions:[],feats:[],shield:undefined};
+ const b:Combatant={...enemy,id:'vial-cover',x:1,y:0,size:'Medium',conditions:[],feats:[],shield:undefined};
+ const tiles=new Map();
+ const qa=planQuickAlchemy([a,t,b],a.id,a.id,{mode:'quick-vial',damageType:'cold'},1);
+ assert.ok(qa.ok,JSON.stringify(qa));
+ const owner=qa.state.find(c=>c.id===a.id)!;
+ const item=owner.consumables!.find(c=>c.id===qa.item.id)!;
+ assert.equal(item.equipmentSourceId,undefined);
+ assert.equal(bombStrikeEquipmentSource(owner,item),vialSource);
+ assert.equal(bombStrikeEquipmentSource(owner,{...item}),undefined);
+ for(const invalid of [{...item,quickAlchemyExpiry:undefined},{...item,damageFormula:'99d6'},{...item,versatileVial:false},{...item,quantity:2},{...item,usedThisSession:1}]){
+  assert.equal(bombStrikeEquipmentSource({...owner,consumables:[invalid]},invalid),undefined);
+ }
+ const attack=getEffectiveAttackBonus(owner,bombWeaponProfile(owner,item),t).bonus;
+ const target={...t,ac:attack+15};
+ const g={...defensiveGeometry.strike!,turnOwnerId:a.id,tileMap:tiles};
+ const failed=planBombStrike([owner,target,b],a.id,a.id,t.id,item.id,{next:()=>0.45},tiles,{selectiveSplash:false});
+ assert.ok(failed.ok&&failed.plan.degree==='failure',JSON.stringify(failed));
+ assert.equal(failed.plan.ac,target.ac);
+ assert.equal(failed.plan.damage.find(d=>d.targetId===t.id)?.amount,3);
+ assert.equal(failed.plan.damage.find(d=>d.targetId===b.id)?.amount,2);
+ const without={...owner,wornSkillState:projectWornSkillState(sheet)};
+ const normal=planBombStrike([without,target,b],a.id,a.id,t.id,item.id,{next:()=>0.45},tiles,{selectiveSplash:false});
+ assert.ok(normal.ok&&normal.plan.degree==='failure');
+ assert.equal(normal.plan.ac,target.ac+1);
+ assert.equal(normal.plan.damage.find(d=>d.targetId===t.id)?.amount,2);
+ const quick=planQuickBomber([a,target,b],a.id,a.id,t.id,{mode:'quick-vial',damageType:'cold'},1,{next:()=>0.45},tiles,{selectiveSplash:false,stableItemId:'goggle-quick-bomber'});
+ assert.ok(quick.ok&&quick.plan.degree==='failure',JSON.stringify(quick));
+ assert.equal(quick.plan.damage.find(d=>d.targetId===t.id)?.amount,3);
+ assert.equal(quick.state.find(c=>c.id===a.id)?.actionsRemaining,2);
+ const native=routeNativeBomb(initialCombatantSnapshot([a,target,b]),'goggle-native-quick',a.id,t.id,{kind:'quick',choice:{mode:'quick-vial',damageType:'cold'}},g,{next:()=>0.45});
+ assert.ok(native.kind==='native'&&native.result.status==='completed',JSON.stringify(native));
+ assert.equal(native.result.snapshot.state.find(c=>c.id===t.id)?.currentHp,target.currentHp-3);
+ assert.equal(native.result.snapshot.state.find(c=>c.id===b.id)?.currentHp,b.currentHp); // Bomber selects primary only
+}
+console.log('Alchemist Goggles: native generated Quick Vial source, ordinary throw and Quick Bomber');
