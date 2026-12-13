@@ -6,6 +6,12 @@ import {matchesAncestryFeat} from './ancestryFeatSlots';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type Root={feat:string;sourceId:string;trait:string;minimumLevel:number};
 const roots={
+ undeadSlayer:{feat:'Undead Slayer',sourceId:'feats:ZOJsLNziWQ7Ri3x9',trait:'dhampir',minimumLevel:5},
+ amorphous:{feat:'Amorphous Aspect',sourceId:'feats:aZIdjtIYlLtJJP3g',trait:'nephilim',minimumLevel:5},
+ village:{feat:'It Takes a Village',sourceId:'feats:Hf57bgbPJMkPqsfq',trait:'nagaji',minimumLevel:1},
+ packHunter:{feat:'Pack Hunter',sourceId:'feats:aGpH394T1xr2ey88',trait:'kholo',minimumLevel:1},
+ straveika:{feat:'Straveika',sourceId:'feats:PVkAEBlRSJHe3JCz',trait:'dhampir',minimumLevel:1},
+ community:{feat:'Community-Minded',sourceId:'feats:a4iFLiSDBO4fzCvu',trait:'athamaru',minimumLevel:1},
  earthbond:{feat:'Earthbond',sourceId:'feats:ED4CiawXGklyubnk',trait:'dragonblood',minimumLevel:5},
  strix:{feat:'Strix Defender',sourceId:'feats:L7fhh2RTCq4FlVSN',trait:'strix',minimumLevel:1},
  retribution:{feat:'Striking Retribution',sourceId:'feats:TGlb3gmSKkJBZt5q',trait:'azarketi',minimumLevel:1},
@@ -109,6 +115,7 @@ export function ancestryTargetDamage(actor:Owner,target:Pick<Combatant,'traits'>
  ...(owns(actor,roots.mountain)&&['giant','goblin','hryngar','orc'].some(t=>tags.includes(t))?[modifier(roots.mountain,weaponDice)]:[]),
  ...(owns(actor,roots.demon)&&tags.includes('demon')?[modifier(roots.demon,weaponDice)]:[]),
  ...(owns(actor,roots.retribution)&&tags.includes('alghollthu')?[modifier(roots.retribution,2)]:[]),
+ ...(owns(actor,roots.undeadSlayer)&&(tags.includes('undead')||tags.includes('vampire'))?[modifier(roots.undeadSlayer,weaponDice*(tags.includes('vampire')?2:1))]:[]),
  ];
 }
 export function ancestryMeleeCriticalPersistent(actor:Owner,weapon:WeaponAttack,weaponDice:number,lethal:boolean):DamageComponent[]{
@@ -122,11 +129,20 @@ export function ancestryMeleeCriticalPersistent(actor:Owner,weapon:WeaponAttack,
 }
 
 export function ancestryEscapeModifiers(actor:Owner,action?:string):NumericModifier[]{
- return action==='escape'?[...(owns(actor,roots.muse)?[modifier(roots.muse,1)]:[]),...(owns(actor,roots.scales)?[modifier(roots.scales,1)]:[])]:[];
+ return action==='escape'?[...(owns(actor,roots.muse)?[modifier(roots.muse,1)]:[]),...(owns(actor,roots.scales)?[modifier(roots.scales,1)]:[]),...(owns(actor,roots.amorphous)?[modifier(roots.amorphous,1)]:[])]:[];
 }
 /** One degree change on the original rolled Escape result, not a cascade. */
 export function ancestryEscapeDegree(actor:Owner,degree:DegreeOfSuccess):DegreeOfSuccess{
  if(degree==='criticalFailure'&&owns(actor,roots.muse))return 'failure';
  if(degree==='success'&&(owns(actor,roots.muse)||owns(actor,roots.unfettered)||owns(actor,roots.lightless)))return 'criticalSuccess';
  return degree;
+}
+
+/** Aid check candidates belong to the acting aider or the actual recipient, not the aided roll. */
+export function ancestryAidCheckModifiers(aider:Owner,recipient:Owner):NumericModifier[]{
+ return [...(owns(aider,roots.village)?[modifier(roots.village,4)]:[]),...(owns(aider,roots.packHunter)?[modifier(roots.packHunter,2)]:[]),...(owns(recipient,roots.packHunter)?[modifier(roots.packHunter,2)]:[])];
+}
+/** Explicit rolled Sense Motive only; no blanket Perception or initiative bonus. */
+export function ancestrySenseMotiveModifiers(actor:Owner,action?:string):NumericModifier[]{
+ return action==='sense-motive'?[roots.straveika,roots.community].filter(row=>owns(actor,row)).map(row=>modifier(row,1)):[];
 }
