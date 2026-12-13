@@ -1,4 +1,6 @@
-import {toggleFamiliarSpace} from '../lib/rules/integration/familiarSpace';
+import {toggleFamiliarSpace,maskFamiliarOwned} from '../lib/rules/integration/familiarSpace';
+import {maskTransformRequest} from '../lib/rules/integration/maskFamiliarAction';
+import {maskInspectionProfile} from '../lib/rules/integration/maskFamiliarStudy';
 import {DRAGON_EIDOLON} from '../lib/rules/integration/eidolonBreathChoice';
 import {canEidolonDragonBreath} from '../lib/rules/integration/eidolonDragonBreath';
 import {spiritCompanionBlessed,spiritCompanionRequest} from '../lib/rules/integration/spiritCompanion';
@@ -40,6 +42,21 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                     {turnOwner.name.split(' ')[0]} ({ownerActionsRemaining}◆)
                   </button>
                   {linkedCompanions.filter(c=>c.companionKind==='familiar').map(comp=>{
+                    if(maskFamiliarOwned(turnOwner)){
+                      const geometry=boardStrikeGeometry();
+                      const preview=geometry.strike&&previewBasicAction(combatantSnapshot,maskTransformRequest('preview:mask-transform',turnOwner.id),geometry);
+                      const disabled=!!pendingSpellCast||nativeRegeneration||battleOutcome!=='active'||!!pendingReaction||!!pendingHeroReroll||!!resolverPending||!preview||preview.route!=='resolver'||!preview.result.allowed;
+                      const inspection=maskInspectionProfile(combatants,turnOwner.id);
+                      return <span key={'mask-'+comp.id} className="flex items-center gap-1 shrink-0"><button type="button" aria-pressed={!!comp.mergedFamiliar} disabled={disabled}
+                        title="Mask form uses the same protected shared space as a merged familiar. Transformation costs two actions."
+                        onClick={()=>{if(pilotBusyRef.current||disabled)return;
+                          if(dispatchBoardTransaction(maskTransformRequest('board:mask-transform:'+(++pilotSequence.current),turnOwner.id),boardStrikeGeometry())){
+                            setControlledUnitId(null);setSelectedTargetId(null);setMoveMode('none');
+                          }
+                        }} className="px-2 py-1 rounded border border-[#62C38E]/50 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-50 aria-pressed:bg-[#245544]">
+                        {comp.mergedFamiliar?'Detach mask (2◆)':'Wear mask (2◆)'}
+                      </button>{inspection&&<span className="text-[10px] text-[#B4BAC6] whitespace-nowrap" title={inspection.passingGlance?'Passes a casual glance without Impersonate; active observer studies against the familiar’s Deception DC.':'Recognizably supernatural unless it successfully Impersonates a mask.'}>{inspection.passingGlance?'Mask Freeze · study DC '+inspection.dc:'Mask · study DC '+inspection.dc}</span>}</span>;
+                    }
                     const toggle=(state:typeof combatants)=>toggleFamiliarSpace(state,turnOwner.id,comp.id,encounter,tileMap);
                     const unavailable=!!pendingSpellCast||nativeRegeneration||battleOutcome!=='active'||!!pendingReaction||!!pendingHeroReroll||!!resolverPending||toggle(combatants)===combatants;
                     return <button key={'merge-'+comp.id} type="button" aria-pressed={!!comp.mergedFamiliar}

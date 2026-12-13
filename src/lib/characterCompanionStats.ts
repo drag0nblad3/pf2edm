@@ -1,5 +1,9 @@
+import {ownsShamanPractice} from './animistShaman';
 import type { CharacterSheet, CompanionProfile } from '../types/pf2e';
 import { normalizeRulesName } from './pf2eRulesCompendium';
+import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+import {isDniFamiliarAbility} from './compendium/contentDni';
+export function canPrepareMaskFreeze(owner:Pick<CharacterSheet,'level'|'feats'>){return !isDniFamiliarAbility('Mask Freeze')&&!!ownedArchetypeGrant({...owner,side:'pc'},'maskFamiliar');}
 
 import { ALL_SKILLS } from './pf2eRules';
 
@@ -58,7 +62,7 @@ export function applyFamiliarStats(fam: CompanionProfile, masterLevel: number): 
 
 /** The same owner-linked statistics used when creating a combat familiar.
  * The familiar's stored profile may contain older factory placeholders. */
-export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<CharacterSheet,'ac'|'saves'|'level'|'attributes'|'keyAbility'>) {
+export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<CharacterSheet,'ac'|'saves'|'level'|'attributes'|'keyAbility'>&Partial<Pick<CharacterSheet,'className'|'feats'>>) {
  const check=owner.level+(owner.attributes?.[owner.keyAbility]??3);
  const prepared = new Set((fam.dailyAbilities ?? []).map(normalizeRulesName));
  const skills: CompanionProfile['skills'] = {...fam.skills, acrobatics:check, stealth:check};
@@ -80,12 +84,14 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
  const undead=form==='Undead';
  const traits=element?['elemental',element.trait]:[construct?'construct':undead?'undead':
    form&&['Dragon','Plant','Fungus'].includes(form)?form.toLowerCase():'animal'];
+ if(fam.subtype==='Spirit'&&ownsShamanPractice(owner.className,owner.level,owner.feats??[]))traits.push('spirit');
  if(amphibious)traits.push('amphibious');
  const immunities=element?['bleed','paralyzed','poison','sleep',element.trait]:
    construct?['death-effects','disease','doomed','drained','fatigued','healing','nonlethal-attacks','paralyzed','poison','sickened','spirit','unconscious','vitality','void']:
    undead?['death-effects','disease','poison','unconscious']:undefined;
  return {
    ac:owner.ac, saves:{...owner.saves}, perception:check, skills,
+   maskFreeze:prepared.has('mask freeze')&&canPrepareMaskFreeze({level:owner.level,feats:owner.feats??[]}),
    spellDelivery: prepared.has('spell delivery'),
    leapDistanceFt: prepared.has('jet')?30:undefined,
    familiarLight: prepared.has('luminous')?'lit' as const:undefined,

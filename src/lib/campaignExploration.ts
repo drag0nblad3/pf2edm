@@ -41,7 +41,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
   for (const actor of actors) {
     if(actor.currentHp<=0||hasIncapacitatingCondition(actor)||hotspot.checkAction==='force-open-pry'&&!canPryOpen(actor))continue;
     if(hotspot.checkAction==='sense-motive'){
-      const modifier=challengePerceptionModifier(actor);
+      const modifier=challengePerceptionModifier(actor,'sense-motive');
       if(validDc(hotspot.dc)&&Number.isSafeInteger(modifier))checks.push({actor,label:'Perception · Sense Motive',modifier,dc:hotspot.dc});
       continue;
     }
@@ -178,7 +178,7 @@ export function resolvePuzzleBypass(puzzle:OptionalPuzzle,party:CharacterSheet[]
 /** Dialogue skill checks use the same owned proficiency and check degree
  * logic as exploration. Background ties remain narrative, not a bonus. */
 export function dialogueCheckHotspot(opt:DialogueOption):ExplorationHotspot{
- return {id:opt.id,label:opt.label,description:opt.label,skill:opt.skill,checkAction:opt.checkAction,targetTraits:opt.targetTraits,timeMinutes:opt.timeMinutes,dc:opt.dc,isSecret:opt.isSecret,outcomes:opt.outcomes};
+ return {id:opt.id,label:opt.label,description:opt.label,skill:opt.skill,checkAction:opt.checkAction,targetTraits:opt.targetTraits,claimedTerritoryOwnerIds:opt.claimedTerritoryOwnerIds,timeMinutes:opt.timeMinutes,dc:opt.dc,isSecret:opt.isSecret,outcomes:opt.outcomes};
 }
 export function resolveDialogueCheck(opt:DialogueOption,party:CharacterSheet[],selectedPcId:string){
  return resolveExplorationCheck(dialogueCheckHotspot(opt),party,selectedPcId);
