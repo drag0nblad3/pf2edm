@@ -1,3 +1,4 @@
+import {embeddedTooth,embeddedBleedLocked} from '../integration/embeddedInjury';
 import {reconcileTrance} from '../integration/spiritTrance';
 import {activeDeadweight} from '../integration/deadweightMutagenRules';
 import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
@@ -119,12 +120,12 @@ export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
 }
 export function removeCondition(conditions: ConditionInstance[], name: ConditionName): ConditionInstance[] {
   // Affliction-owned conditions end at their source lifecycle boundary.
-  return reconcileConditionDependencies(conditions.filter((c) => c.name !== name || !!c.afflictionGrant || !!c.affliction || isElapsedRecoveryLocked(c)||isConditionFloor(c)));
+  return reconcileConditionDependencies(conditions.filter((c) => c.name !== name || !!c.afflictionGrant || !!c.affliction || isElapsedRecoveryLocked(c)||isConditionFloor(c)||embeddedTooth(c)||embeddedBleedLocked(c)));
 }
 
 /** Remove a single declared grant without deleting another actor's contribution. */
 export function removeLiveConditionSource(conditions:readonly ConditionInstance[], name:ConditionName, sourceId:string, applicationId?:string):ConditionInstance[]{
- return reconcileConditionDependencies(conditions.filter(c=>isElapsedRecoveryLocked(c)||isConditionFloor(c)||!(c.name===name&&c.sourceId===sourceId&&(applicationId===undefined||c.applicationId===applicationId))));
+ return reconcileConditionDependencies(conditions.filter(c=>isElapsedRecoveryLocked(c)||isConditionFloor(c)||embeddedTooth(c)||embeddedBleedLocked(c)||!(c.name===name&&c.sourceId===sourceId&&(applicationId===undefined||c.applicationId===applicationId))));
 }
 
 /**
