@@ -3,9 +3,7 @@ import type {RuleSnapshot} from '../core/transactions';
 import type {RegenerationDamageAuthority} from './combatDamage';
 import {reconcileMutagenWeapons} from './mutagenWeapons';
 import {reconcileCombatMutation} from './combatMutationReconciliation';
-
 export type CombatantSnapshot = RuleSnapshot<Combatant[]>;
-
 export function initialCombatantSnapshot(state: Combatant[]): CombatantSnapshot {
   const projected=state.map(reconcileMutagenWeapons);
   return { revision: 0, state:projected.every((a,i)=>a===state[i])?state:projected, receipts: [] };

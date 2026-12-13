@@ -54,7 +54,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean}
+    selection?: {deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean}
   ): void {
   const { encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves, reviewedAuras, setReviewedAuras } = ports;
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
@@ -136,7 +136,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       if(!chosenTarget&&!spell.manualOnly&&!spell.lightEffect&&!spell.summonSubtype&&['singleEnemy','multiEnemy'].includes(spell.targetType)&&!(['heal','harm'].includes(lowerSpellName)&&cost===3))return;
       const directional=areaShape==='cone'||areaShape==='line';
       const point=chosenTarget??(!directional?chosenTile:null);
-      if(point&&!validateSpellPoint(activeCombatant,point,effectiveRange,encounter,tileMap).ok){
+      if(point&&!selection?.deliveryId&&!validateSpellPoint(activeCombatant,point,effectiveRange,encounter,tileMap).ok){
         showResultBanner({actorName:activeCombatant.name,actionName:spell.name,headline:'Invalid Target',detail:'Choose a target within range with clear line of effect.',tone:'info'});
         return;
       }
@@ -200,6 +200,16 @@ export function executeLegacyBoardSpell(ports:Ports,
       castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);
     };
     const atomicRandom=()=>new SeededRandom(Math.floor(Math.random()*0x100000000));
+    // Delivery is exclusive. Never fall back to a remote ordinary cast.
+    if(selection?.deliveryId){
+      const geometry=boardStrikeGeometry().strike;
+      if(!castChoice||!castPlan?.ok||!chosenTarget||!geometry||spellshapeActive||bloodMagicSelection)return;
+      const base=compiledEffectSpellRequest('board:spell-delivery:'+(++pilotSequence.current),{...castChoice,actionCost:cost},chosenTarget.id);
+      const request={...base,choices:{...base.choices,deliveryId:selection.deliveryId}};
+      const expected=combatantSnapshot.revision;
+      publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);
+      return;
+    }
     // Exclusive reviewed effect route; never fall through after dispatch.
     if(!spell.manualOnly&&(spell.compiledEffect!==undefined||hasSelfConditionSpellSource(spell))){
       const geometry=boardStrikeGeometry().strike,recipient=spell.targetType==='self'?activeCombatant:chosenTarget;
