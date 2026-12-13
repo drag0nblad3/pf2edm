@@ -1,3 +1,4 @@
+import {archetypeNaturalWeaponId} from '../archetypeNaturalWeapons';
 import {reconcileClassFeatSkillGrants} from '../classFeatSkillGrants';
 import {reconcileClassFeatFocusGrants} from '../rules/spellcasting/classFeatFocusGrants';
 import {refreshCantrip} from '../rules/spellcasting/preparation';
@@ -215,7 +216,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     return blocked('Resolve automatic ancestry Lore progression before spending this choice');
 
   const updatedWeapons = pc.weapons.map((w) => {
-    if(pc.source==='builder'&&(w.id.startsWith('ancestry-heritage-')||w.id.startsWith('ancestry-feat-'))){
+    if(pc.source==='builder'&&(w.id.startsWith('ancestry-heritage-')||w.id.startsWith('ancestry-feat-')||archetypeNaturalWeaponId(w.id))){
       const finesse=w.traits.includes('finesse'),oldRank=getClassWeaponRank(pc.className,fromLevel,'unarmed',w.group,pc.fighterWeaponGroup,pc.subclass),nextRank=getClassWeaponRank(pc.className,toLevel,'unarmed',w.group,selectedGroup,pc.subclass);
       const nextAttribute:AttributeKey=w.isRanged||finesse&&baseAttrs.dex>baseAttrs.str?'dex':'str';
       const oldAttribute=w.attackAttribute??(w.isRanged||finesse&&pc.attributes.dex>pc.attributes.str?'dex':'str');
