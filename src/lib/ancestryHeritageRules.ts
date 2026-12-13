@@ -153,18 +153,18 @@ export function heritageSaveDegree(actor:HeritageActor,degree:DegreeOfSuccess,tr
  return degree;
 }
 
-function ownsOrcRecoveryFeat(actor:HeritageActor,feat:string,sourceId:string):boolean{
- return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.playerAncestry?.trim().toLowerCase()==='orc'&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat,sourceId},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
+function ownsRecoveryFeat(actor:HeritageActor,ancestry:string,feat:string,sourceId:string):boolean{
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.playerAncestry?.trim().toLowerCase()===ancestry&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat,sourceId},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
 }
 /** Charhide changes only persistent fire recovery, not ordinary saves or
  * recovery checks of other damage types. */
 export function heritagePersistentRecoveryDC(actor:HeritageActor,type:string):number{
- return (type==='fire'&&(hasActorHeritage(actor,'Goblin','Charhide Goblin')||fireSavvyRecovery(actor,type)))||(type==='bleed'&&ownsOrcRecoveryFeat(actor,'Scar-Thick Skin','feats:z2z3UTayfUhcGazv'))?10:15;
+ return (type==='fire'&&(hasActorHeritage(actor,'Goblin','Charhide Goblin')||fireSavvyRecovery(actor,type)))||(type==='bleed'&&(ownsRecoveryFeat(actor,'orc','Scar-Thick Skin','feats:z2z3UTayfUhcGazv')||ownsRecoveryFeat(actor,'samsaran','Blood Like Water','feats:UzYLSiDBFCGewhFi')))?10:15;
 }
 /** Nine Lives removes the dying-value addend, while the existing Toughness
  * adjustment is preserved. Death-threshold authorization is independent. */
 export function heritageRecoveryCheckDC(actor:HeritageActor,dying:number,toughness:boolean):number{
- return 10+(hasActorHeritage(actor,'Catfolk','Nine Lives Catfolk')?0:dying)-Number(toughness)-Number(ownsOrcRecoveryFeat(actor,'Defy Death','feats:OXhrwQgnZdOi81Yi'));
+ return 10+(hasActorHeritage(actor,'Catfolk','Nine Lives Catfolk')?0:dying)-Number(toughness)-Number(ownsRecoveryFeat(actor,'orc','Defy Death','feats:OXhrwQgnZdOi81Yi'));
 }
 
 /** Exact heritage fall effects. Cat Fall and distance reduction both apply
