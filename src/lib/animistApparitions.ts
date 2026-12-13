@@ -1,3 +1,4 @@
+import {dragonArcanaAccess} from './rules/spellcasting/dragonArcana';
 import catalog from '../data/compendium/animist-apparitions.json';
 import type {CharacterBuilderDraft} from './characterBuilderDraft';
 import type {CharacterSheet,ImportedFeat,ProficiencyRank,SpellEntry,SpellcasterProfile} from '../types/pf2e';
@@ -52,9 +53,9 @@ export function animistFocusCapacity(feats:readonly ImportedFeat[],ids:readonly 
  return Math.max(1,Math.min(3,Math.max(focusSpellCount,liturgist?ids.length:ids.length-1)));
 }
 const fields=['selectedCantrips','selectedRank1Spells','selectedRank2Spells','selectedRank3Spells','selectedRank4Spells','selectedRank5Spells'] as const;
-function divineChoices(names:readonly string[],rank:number,level:number){
+function divineChoices(names:readonly string[],rank:number,level:number,feats:readonly ImportedFeat[]=[]){
  const cap=rank===0?2:(reducedPreparedCapacity(level)[rank]??0);
- const eligible=new Map(listCompendiumSpells(s=>!!s.sourceId&&s.r===rank&&!s.fo&&s.tr.includes('divine')&&!s.t.includes('ritual')&&(!s.ra||s.ra==='common')).map(s=>[normalizeRulesName(s.n),s]));
+ const eligible=new Map(listCompendiumSpells(s=>!!s.sourceId&&s.r===rank&&!s.fo&&(s.tr.includes('divine')||dragonArcanaAccess({level,feats},{castingType:'prepared',tradition:'divine',slotsMax:reducedPreparedCapacity(level)},s))&&!s.t.includes('ritual')&&(!s.ra||s.ra==='common')).map(s=>[normalizeRulesName(s.n),s]));
  const entries=names.flatMap(n=>{const h=eligible.get(normalizeRulesName(n));if(!h)return [];const e=resolveSpellEntry(h.n,rank,'divine',level);return e.publishedSpellSourceId===h.sourceId?[e]:[]});
  return [...new Map(entries.map(e=>[e.publishedSpellSourceId,e])).values()].slice(0,cap);
 }
@@ -63,9 +64,9 @@ export function recommendedAnimist(level:number){
  for(const [rank,field] of fields.entries())selections[field]=divineChoices(listCompendiumSpells(s=>s.r===rank&&s.tr.includes('divine')).map(s=>s.n),rank,level).map(s=>s.name);
  return {...selections,animistApparitions:defaultApparitions(level)};
 }
-export function buildAnimistPrepared(draft:CharacterBuilderDraft,level:number,wis:number,rank:ProficiencyRank):SpellcasterProfile{
+export function buildAnimistPrepared(draft:CharacterBuilderDraft,level:number,wis:number,rank:ProficiencyRank,feats:readonly ImportedFeat[]=[]):SpellcasterProfile{
  const slotsMax=reducedPreparedCapacity(level);
- const spells=fields.flatMap((f,r)=>divineChoices(draft[f]??[],r,level));
+ const spells=fields.flatMap((f,r)=>divineChoices(draft[f]??[],r,level,feats));
  return ensurePreparedSlots({castingSource:'class',name:'Animist (Divine)',tradition:'divine',castingType:'prepared',preparationAccess:'tradition',ability:'wis',
   proficiencyRank:rank,attackBonus:wis+level+rank,spellDC:10+wis+level+rank,slotsMax,slotsUsed:Object.fromEntries(Object.keys(slotsMax).map(r=>[r,0])),
   spells,preparedCantrips:spells.filter(s=>s.isCantrip).map(s=>s.name)});
