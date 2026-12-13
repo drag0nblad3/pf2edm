@@ -1,3 +1,5 @@
+import {versatileHeritage,versatileHeritageAllowed} from '../data/characterBuilder/versatileHeritages';
+import {restorativeDiceAtLevel} from './characterCompanionStats';
 import {offensiveBoostDailyWeapons} from './rules/integration/inventorOffensiveBoost';
 import {retuneInnovation} from './rules/integration/inventorInnovation';
 import {ownsSkinIkon,skinAttunements} from './rules/imports/scopedClassRules';
@@ -83,18 +85,34 @@ export function applyFamiliarAbilities(pc: CharacterSheet): CharacterSheet {
   return { ...pc, spellcasters, ...(companions ? { companions } : {}) };
 }
 
+export function familiarMedicDice(pc:CharacterSheet,daily:DailyResources|undefined){
+  const familiar=familiarOf(pc);
+  if(!familiar||companionHp(familiar)<=0||!hasFamiliarAbility(pc,'Medic')||
+     (daily??pc.daily)?.familiarMedicUsed||pc.currentHp<=0||pc.currentHp>=pc.maxHp||
+     versatileHeritage(pc.heritage)?.voidHealing&&versatileHeritageAllowed(pc.ancestry,pc.heritage)||
+     pc.ancestryTraits?.some(t=>['undead','construct'].includes(t.toLowerCase())))return 0;
+  return Math.max(0,highestSlotRank(pc)-2);
+}
+
+export function restorativeFamiliarDice(pc:CharacterSheet,daily:DailyResources|undefined){
+  const familiar=familiarOf(pc);
+  if(!familiar||companionHp(familiar)<=0||!hasFamiliarAbility(pc,'Restorative Familiar')||
+     (daily??pc.daily)?.restorativeFamiliarUsed||pc.currentHp<=0||pc.currentHp>=pc.maxHp)return 0;
+  return restorativeDiceAtLevel(pc.level);
+}
+
 /** Familiar Focus is available today (familiar has it, the PC has a focus pool, not used yet). */
 export function familiarFocusAvailable(pc: CharacterSheet, daily: DailyResources | undefined, day: number): boolean {
   const familiar=familiarOf(pc);
-  return !!familiar&&companionHp(familiar)>0&&(pc.focusPointsMax ?? 0)>0&&hasFamiliarAbility(pc,'Familiar Focus')&&daily?.familiarFocusDay!==day;
+  return !!familiar&&companionHp(familiar)>0&&(pc.focusPointsMax ?? 0)>0&&hasFamiliarAbility(pc,'Familiar Focus')&&!daily?.familiarFocusSpent&&daily?.familiarFocusDay!==day;
 }
 
 // ---------------------------------------------------------------------------
 // Staves
 // ---------------------------------------------------------------------------
 
-/** A staff gets charges equal to your highest-rank spell slot (none without spell slots). */
-export function staffChargesFor(pc: Pick<CharacterSheet, 'spellcasters'>): number {
+export const staffChargesFor=highestSlotRank;
+export function highestSlotRank(pc: Pick<CharacterSheet, 'spellcasters'>): number {
   let top = 0;
   for (const sc of pc.spellcasters ?? []) {
     if (sc.castingType === 'innate') continue;
@@ -298,6 +316,11 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   delete d.medicOverrideUsed;
   delete d.medicOverrideReadyAtSeconds;
   delete d.familiarFocusDay;
+  delete d.familiarFocusSpent;
+  delete d.restorativeFamiliarUsed;
+  delete d.familiarMedicUsed;
+  delete d.extraVialUsed;
+  delete d.recallFamiliarUsed;
   const items = syncArchetypeItems(pc, d, true);
   if (items) d.archetypeItems = items;
   d.ancestryUses=[];
