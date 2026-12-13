@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "shared": "0b19a1757e091dea2008cbabed797568738aaa78f505ec72b7da7754ec527c8a",
+  "shared": "6d0fd1e8760ef9d7749ae52b231485e4e6ed82df9cb00273a8506aa848ac3902",
   "inventory": {
     "archive:ancestries:0Ifanej7hXhwNDEg": {
       "source": "8194a620e70839a3c3f9121aa33e43a6cf25d3e99ec0b10ec0e63ca8379d4dd4",
@@ -6316,7 +6316,7 @@
     },
     "feat:cringe": {
       "source": "b45af4106cb2b0367411c149b034301ec4be82cb3e6b32e13d69cc3f207683b9",
-      "direct": "6391d4a9012dac89d0f6a892328ed313abd659ae400795ec2a86902bef83c474"
+      "direct": "9d8f14ca5a98e047d9fa370d824efd52c27ace520965958020d747f46b108660"
     },
     "feat:critter shape": {
       "source": "636504030c10687023548a47904fadaf2692b41b955e7c699af6c23e8d004b7b",
@@ -26892,8 +26892,8 @@
     },
     "feat:cringe": {
       "source": "b45af4106cb2b0367411c149b034301ec4be82cb3e6b32e13d69cc3f207683b9",
-      "direct": "6391d4a9012dac89d0f6a892328ed313abd659ae400795ec2a86902bef83c474",
-      "shared": "52138f5476e1aff1f20f66068888e07fc67a2b79432cccc622681e0bcf1f2093",
+      "direct": "9d8f14ca5a98e047d9fa370d824efd52c27ace520965958020d747f46b108660",
+      "shared": "6d0fd1e8760ef9d7749ae52b231485e4e6ed82df9cb00273a8506aa848ac3902",
       "day": "2026-12-13",
       "outcome": "scoped-pass-needs-case",
       "checks": [
