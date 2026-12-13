@@ -25,7 +25,7 @@ export function validSpellOutcomeCondition(value:unknown):value is SpellSaveOutc
  if(value.sustainRounds!==undefined&&(!positive(value.sustainRounds)||value.sustainRounds<2||value.durationRounds!==2||value.expiresOn!=='caster'||value.expiresAt!=='end'))return false;
  if(value.dismissibleBy!==undefined&&(value.dismissibleBy!=='source'||value.sustainRounds===undefined))return false;
  if(value.expiresWithPersistentType!==undefined&&(typeof value.expiresWithPersistentType!=='string'||!damageTypes.has(value.expiresWithPersistentType)||value.durationRounds!==undefined||value.sustainRounds!==undefined||value.expiresOn!==undefined||value.expiresAt!==undefined))return false;
- if(value.conditionFloor!==undefined&&(value.conditionFloor!==true||!positive(value.value)||!valuedConditions.has(value.name)||value.expiresWhileCondition===undefined))return false;
+ if(value.conditionFloor!==undefined&&(value.conditionFloor!==true||!positive(value.value)||value.name!=='Slowed'||value.expiresWhileCondition===undefined))return false;
  const dependencies=[value.expiresWithPersistentType,value.expiresWhileCondition,value.expiresWithConditionName].filter(v=>v!==undefined);
  if(dependencies.length>1)return false;
  for(const parent of [value.expiresWhileCondition,value.expiresWithConditionName])if(parent!==undefined&&(typeof parent!=='string'||!supportedConditions.has(parent)||parent===value.name||value.durationRounds!==undefined||value.sustainRounds!==undefined||value.expiresOn!==undefined||value.expiresAt!==undefined))return false;
