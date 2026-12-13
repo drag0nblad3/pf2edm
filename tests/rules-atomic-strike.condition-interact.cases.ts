@@ -59,3 +59,35 @@ import {conditionValue,conditionModifiers} from '../src/lib/rules/effects/condit
  assert.equal(getConditionValue(result.snapshot.state[0],'Clumsy'),2);
  assert.deepEqual(result.snapshot.state[0].conditions,[base]);
 }
+
+import {grantLodgedProjectile,planLodgedProjectileBursts,consumeLodgedProjectileBurst,WINTER_BOLT_SOURCE} from '../src/lib/rules/integration/lodgedProjectile';
+{
+ const caster={...hero,id:'bolt-caster',x:0,y:0,conditions:[]};
+ const bearer={...hero,id:'bolt-target',x:3,y:3,zFt:0,conditions:[],actionsRemaining:3};
+ const ally={...hero,id:'bolt-neighbor',x:4,y:3,zFt:0,conditions:[]};
+ const distant={...hero,id:'bolt-distant',x:7,y:7,zFt:0,conditions:[]};
+ const state=[caster,bearer,ally,distant];
+ const authority={sourceId:WINTER_BOLT_SOURCE,originId:caster.id,recipientId:bearer.id,applicationId:'bolt-hit',castRank:3,degree:'criticalSuccess' as const};
+ assert.equal(grantLodgedProjectile(state,{...authority,degree:'failure'}),undefined);
+ const initial=grantLodgedProjectile(state,authority)!;
+ const g={...geometry,strike:{...geometry.strike,turnOwnerId:bearer.id}};
+ const first=dispatchCombatAction(initialCombatantSnapshot(initial),conditionInteractRequest('bolt-remove-1',bearer.id,'bolt-hit'),0,g,{next:()=>.5});
+ assert.ok(first.route.route==='resolver'&&first.route.result.status==='completed',JSON.stringify(first.route));
+ const partly=first.snapshot.state[1];
+ assert.equal(partly.actionsRemaining,2);
+ assert.equal(partly.conditions[0].lodgedProjectile?.remainingInteracts,1);
+ let dice=0;
+ const bursts=planLodgedProjectileBursts(first.snapshot.state,bearer.id,new Map(),()=>{dice++;return 4;});
+ assert.equal(dice,3);
+ assert.equal(bursts.length,1);assert.equal(bursts[0].amount,24);
+ assert.deepEqual(bursts[0].targetIds,[bearer.id,ally.id]);
+ const detonated=consumeLodgedProjectileBurst(first.snapshot.state,bursts[0]);
+ assert.deepEqual(planLodgedProjectileBursts(detonated,bearer.id,new Map(),()=>{throw Error('Duplicate burst');}),[]);
+ assert.throws(()=>consumeLodgedProjectileBurst(detonated,bursts[0]));
+ const second=dispatchCombatAction(first.snapshot,conditionInteractRequest('bolt-remove-2',bearer.id,'bolt-hit'),first.snapshot.revision,g,{next:()=>.5});
+ assert.ok(second.route.route==='resolver'&&second.route.result.status==='completed',JSON.stringify(second.route));
+ assert.equal(second.snapshot.state[1].actionsRemaining,1);
+ assert.deepEqual(planLodgedProjectileBursts(second.snapshot.state,bearer.id,new Map(),()=>{throw Error('Removed bolt rolled');}),[]);
+ const normal=grantLodgedProjectile(state,{...authority,degree:'success'})!;
+ assert.equal(planLodgedProjectileBursts(normal,bearer.id,new Map(),()=>4)[0].amount,12);
+}
