@@ -14,7 +14,7 @@ import {expectedMonsterSaveRoots,monsterSaveOwnershipIssue} from '../src/lib/rul
 import {resolveReviewedMonsterDamage} from '../src/lib/rules/imports/monsterDamageDefenses';
 import {resolveDamagePackets} from '../src/lib/damagePackets';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
-import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
+import {strikeDamageSource,shadowStrikeLight} from '../src/lib/rules/integration/strikeDamageSource';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {finishStrikeDamage,applyStrikeChange} from '../src/lib/rules/integration/atomicStrike';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
@@ -172,6 +172,31 @@ assert.equal(reviewed(shadow,'slashing',strikeDamageSource({conditions:[]},sourc
 assert.equal(reviewed(shadow,'slashing',strikeDamageSource({conditions:[]},ghost)),15);
 assert.equal(strikeDamageSource({conditions:[]},sourceWeapon,{mixed:true}),undefined);
 assert.equal(strikeDamageSource({conditions:[]},{...sourceWeapon,isRanged:true}),undefined);
+
+// Shadow Light Vulnerability is target scoped and changes the attack's
+// magical fact without manufacturing a rune or unknown ammunition facts.
+const litAttacker={x:2,y:0};
+const shadowEncounter=defenseEncounter('Shadow');
+const magicLamp={id:'shadow-test-lamp',label:'Magical light',x:0,y:0,brightRadiusFt:10,dimRadiusFt:20,magical:true as const};
+const litTiles=buildTileMap([]);
+const lightFact=shadowStrikeLight(litAttacker,shadow,[],shadowEncounter,litTiles,[magicLamp],[]);
+assert.equal(lightFact,true);
+assert.notEqual(shadowStrikeLight(litAttacker,automaton,[],shadowEncounter,litTiles,[magicLamp],[]),true);
+assert.notEqual(shadowStrikeLight(litAttacker,{...shadow,sourceEnemyId:'other'},[],shadowEncounter,litTiles,[magicLamp],[]),true);
+assert.notEqual(shadowStrikeLight(litAttacker,shadow,[],shadowEncounter,litTiles,[{...magicLamp,magical:undefined}],[]),true);
+const lightWall=buildTileMap([{x:1,y:0,terrain:'wall'}]);
+assert.notEqual(shadowStrikeLight(litAttacker,shadow,[],shadowEncounter,lightWall,[magicLamp],[]),true);
+assert.equal(shadowStrikeLight(litAttacker,shadow,[],shadowEncounter,lightWall,[{...magicLamp,unoccludedBright:true}],[]),true);
+const unknownShot={...ordinary,isRanged:true};
+assert.deepEqual(strikeDamageSource({conditions:[]},unknownShot,{magicalLight:lightFact}),{magical:true});
+assert.equal(strikeDamageSource({conditions:[]},unknownShot,{magicalLight:lightFact,mixed:true}),undefined);
+const litBomb={...ordinary,isRanged:true,reload:0,traits:['alchemical','bomb','splash']};
+const bombOwner={conditions:[],side:'enemy' as const};
+assert.deepEqual(strikeDamageSource(bombOwner,litBomb),{magical:false,ghostTouch:false});
+const litBombSource=strikeDamageSource(bombOwner,litBomb,{magicalLight:lightFact});
+assert.deepEqual(litBombSource,{magical:true,ghostTouch:false});
+assert.equal(reviewed(shadow,'fire',litBombSource),10);
+
 assert.equal(strikeDamageSource({conditions:[{name:'Runic Weapon',weaponId:'other'}]},ordinary)?.magical,undefined);
 assert.equal(strikeDamageSource({conditions:[{name:'Runic Weapon',weaponId:ordinary.id}]},ordinary)?.magical,true);
 assert.deepEqual(strikeDamageSource({conditions:[]},JSON.parse(JSON.stringify(sourceWeapon))),strikeDamageSource({conditions:[]},sourceWeapon));
