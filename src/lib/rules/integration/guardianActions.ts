@@ -9,7 +9,7 @@ import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit'
 import {guardianRestrictedReactionEligible,spendGuardianRestrictedReaction} from './guardianReactionTime';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import type {RuleEvent,ReactionChoice,StateChange} from '../core/contracts';
-import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
+import {redirectDamageRecipient,rawGuardianRedirectPackets} from './damageRedirection';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {creatureDistanceFt,getTileElevationFt} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
@@ -85,7 +85,7 @@ const interceptReaction={id:INTERCEPT_ATTACK,traits:['guardian']};
 type InterceptOption={x:number;y:number;mode:'stay'|'step'|'stride';path:readonly string[]};
 function interceptEligible(state:readonly Combatant[],guardianId:string,allyId:string,packets:readonly DamagePacket[],encounterId?:string){
  const actor=state.find(c=>c.id===guardianId),ally=state.find(c=>c.id===allyId);
- return !!actor&&!!ally&&ally.side==='pc'&&ownsIntercept(actor)&&(combatReactionEligible(actor,interceptReaction)||guardianRestrictedReactionEligible(actor,interceptReaction,encounterId))&&!!redirectDamageRecipient(state,{targetId:allyId,packets},guardianId);
+ return !!actor&&!!ally&&ally.side==='pc'&&ownsIntercept(actor)&&(combatReactionEligible(actor,interceptReaction)||guardianRestrictedReactionEligible(actor,interceptReaction,encounterId))&&!!redirectDamageRecipient(state,{targetId:allyId,packets},guardianId,true);
 }
 /** Offer only routes the shared immediate delegated-movement port can settle.
  * A threatened Stride, fall, hazard, hidden or mounted route remains deferred.
@@ -119,7 +119,7 @@ function stationaryIntercept(state:readonly Combatant[],guardianId:string,allyId
 const choiceId=(eventId:string,guardianId:string,option:InterceptOption)=>JSON.stringify(option.mode==='stay'?[eventId,guardianId,INTERCEPT_ATTACK]:[eventId,guardianId,INTERCEPT_ATTACK,option.mode,option.x,option.y]);
 function interceptOptionsForEvent(state:readonly Combatant[],event:RuleEvent,guardianId:string,encounterId?:string,g?:StrikeGeometry):InterceptOption[]{
  const packets=event.data.packets as unknown as DamagePacket[],allyId=event.targetIds[0];
- if(event.type!=='damage.before'||event.data.window!=='redirect'||event.actionId!=='basic:strike'||event.instance?.mode!=='ordinary'||event.targetIds.length!==1||!rawPhysicalRedirectPackets(packets))return [];
+ if(event.type!=='damage.before'||event.data.window!=='redirect'||event.actionId!=='basic:strike'||event.instance?.mode!=='ordinary'||event.targetIds.length!==1||!rawGuardianRedirectPackets(packets,true))return [];
  if(g&&g.encounter.id===encounterId)return guardianInterceptOptions(state,guardianId,allyId,event.actorId,packets,{encounter:g.encounter,tileMap:g.tileMap,strike:g});
  const a=state.find(c=>c.id===guardianId);
  return a&&stationaryIntercept(state,guardianId,allyId,packets,encounterId)?[{x:a.x,y:a.y,mode:'stay',path:[]}]:[];
