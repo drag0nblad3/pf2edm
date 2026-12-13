@@ -1,3 +1,4 @@
+import {lookupEquipment} from './equipmentCompendium';
 import {projectFamiliarGear,deliveryIssue,loanLinks} from './familiarGear';
 import {wayfinderInterference} from './aeonStoneSockets';
 import {lightHandCount} from './rules/integration/illumination';
@@ -20,7 +21,7 @@ import {projectCombatToolkit} from './rules/integration/combatToolkits';
 import {reviewedItemSpellActivation} from './rules/spellcasting/itemSpellActivation';
 import {ordinaryStaffSource} from './rules/spellcasting/staffEquipment';
 import { availableHands, weaponHands, weaponGripTraits } from './playerEquipmentRules';
-export interface CombatCarriedItem {borrowed?:true;deliveryGear?:true;valetEligible?:true;lightDose?:true;id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string};staffSourceId?:string}
+export interface CombatCarriedItem {borrowed?:true;deliveryGear?:true;valetEligible?:true;lightDose?:true;id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string};staffSourceId?:string;fanSourceId?:string}
 /** Temporary healing doses are created in combat, never acquired from inventory.
  * Their links are derived from the live transient stock and removed on expiry. */
 export function quickHealingDoseLink(item:ConsumableItem):CombatCarriedItem|undefined{
@@ -56,7 +57,10 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
  };
  const drawable=(i:InventoryItemEntry)=>ordinaryItemDrawable(i)||drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i);
  const physical:CombatCarriedItem[]=inventory.filter(i=>!i.affixedToWeaponId&&!i.linkedWeaponId&&!i.linkedShield&&i.quantity>0&&(i.carryState==='held'||i.carryState==='stowed'&&drawable(i))).map(i=>({id:i.id,name:i.name,hands:i.hands===2?2:1,drawAllowed:drawable(i),...(i.containerId?{initialContainerId:i.containerId}:{}),...(i.linkedConsumableId?{consumableId:i.linkedConsumableId}:{}),...(i.containerId&&drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i)&&(i.quantity>1||i.carryState==='held')?{packedDoseStack:true as const}:{})}));
- for(const link of physical){const item=inventory.find(i=>i.id===link.id),staff=item&&ordinaryStaffSource(item);if(staff)link.staffSourceId=staff.id;}
+ for(const link of physical){const item=inventory.find(i=>i.id===link.id),staff=item&&ordinaryStaffSource(item);if(staff)link.staffSourceId=staff.id;
+  const source=item?.equipmentSourceId&&lookupEquipment(item.equipmentSourceId);
+  if(source&&source.type==='equipment'&&source.usage==='held-in-one-hand'&&['equipment:Rn0Mk8dB3AjdK1Lt','equipment:KekfZ6eRzoZVRemw','equipment:MoXTxoH7IHgDGtXM'].includes(source.id)&&link.hands===1&&item?.name===source.n)link.fanSourceId=source.id;
+ }
  projectFamiliarGear(pc,inventory,physical);
  // Worn kits remain worn; held/stowed kits use the ordinary equipment link.
  for(const item of inventory){
