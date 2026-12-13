@@ -1,3 +1,6 @@
+import {getLevelDC} from '../pf2eRules';
+import {earnIncomeDailyGp,resolveEarnIncomeTask} from '../rules/exploration/earnIncome';
+import {checkedDie} from '../rules/resolution/checks';
 import {campaignElapsedSeconds} from './campaignElapsedTime';
 import {ownsLowLevelSource} from '../rules/exploration/lowLevelSkillFeats';
 import type {CampaignState,CharacterSheet,DowntimeActivityRecord,SkillKey,SpellcasterProfile} from '../../types/pf2e';
@@ -43,6 +46,19 @@ function learnerElapsedSeconds(c:CampaignState,pc:CharacterSheet):number|undefin
  const own=elapsed-(session.gameTime.downtimeDays-budget.used)*86400;
  return Number.isSafeInteger(own)&&own>=0?own:undefined;
 }
+/** Discount work is a distinct Earn Income-style project, not an upgraded
+ * Learn a Spell roll. The lodge offers jobs at the learner's level, matching
+ * its existing upper task-level policy. */
+export function shorthandDiscountTask(pc:CharacterSheet){
+ const b=book(pc),rank=b&&pc.skills?.[b.skill]?.profRank;
+ if(!b||!hasShorthand(pc,b.skill)||(rank!==4&&rank!==6&&rank!==8)||!Number.isSafeInteger(pc.level)||pc.level<2||pc.level>20)return;
+ return {skill:b.skill,rank,taskLevel:pc.level,dc:getLevelDC(pc.level)};
+}
+export function shorthandDiscountAffordable(pc:CharacterSheet,priceCopper:number,days:number,balanceCopper:number){
+ const task=shorthandDiscountTask(pc);
+ return !!task&&Number.isSafeInteger(days)&&days>=1&&Number.isSafeInteger(priceCopper)&&priceCopper>=0&&Number.isSafeInteger(balanceCopper)&&balanceCopper>=0&&
+  balanceCopper+Math.round(earnIncomeDailyGp(task.taskLevel,task.rank,'criticalSuccess')*100)*days>=priceCopper;
+}
 function mayRetry(pc:CharacterSheet,sourceId:string,skill:SkillKey,c?:CampaignState){
  const failedLevel=pc.failedSpellLearning?.[sourceId]??0;
  if(failedLevel<pc.level)return true;
@@ -64,29 +80,50 @@ function learningResult(pc:CharacterSheet,skill:SkillKey,rank:number,modifier:nu
  const minutes=adjustments.length?rankedActivityTime(pc,skill,shorthandTime):undefined;
  return resolveLearnSpell(rank,modifier,roll,adjustments,minutes);
 }
-export interface LearnSpellPlan {campaignId:string;sessionNumber:number;actorId:string;sourceId:string;expectedUsed:number;natural:number;timestamp:string}
-function context(c:CampaignState,pcId:string,sourceId:string){
+export interface LearnSpellPlan {campaignId:string;sessionNumber:number;actorId:string;sourceId:string;expectedUsed:number;natural:number;timestamp:string;discountDays?:number;discountTaskLevel?:number}
+function context(c:CampaignState,pcId:string,sourceId:string,discountDays?:number){
  const pc=c.roster.find(p=>p.id===pcId);
  if(c.activeSessionId||!pc||!c.activePartyIds.includes(pcId)||!canParticipate(pc))return;
  const b=book(pc);if(!b)return;
  const option=choicesFor(pc,b,c).find(s=>s.sourceId===sourceId);if(!option)return;
  const budget=getDowntimeBudget(c,pc),balance=merchantCopper(c.treasuryGp??24);
- if(!budget.sessionNumber||budget.remaining<1||balance===undefined||balance<option.priceCopper)return;
+ if(!budget.sessionNumber||budget.remaining<1||balance===undefined)return;
+ if(discountDays===undefined?balance<option.priceCopper:discountDays>budget.remaining||!shorthandDiscountAffordable(pc,option.priceCopper,discountDays,balance))return;
  const modifier=challengeModifier(pc,b.skill);if(!Number.isSafeInteger(modifier))return;
  const spell=resolveSpellEntry(option.name,option.rank,b.caster.tradition,pc.level);
  if(spell.publishedSpellSourceId!==sourceId)return;
  return {pc,b,option,budget,balance,modifier,spell};
 }
-export function prepareLearnSpell(c:CampaignState,pcId:string,sourceId:string,roll:DieRoller,timestamp:string):LearnSpellPlan|undefined{
- const found=context(c,pcId,sourceId);if(!found)return;
- const result=learningResult(found.pc,found.b.skill,found.option.rank,found.modifier,roll);
- return {campaignId:c.id,sessionNumber:found.budget.sessionNumber,actorId:pcId,sourceId,expectedUsed:found.budget.used,natural:result.natural,timestamp};
+export function prepareLearnSpell(c:CampaignState,pcId:string,sourceId:string,roll:DieRoller,timestamp:string,discountDays?:number):LearnSpellPlan|undefined{
+ const found=context(c,pcId,sourceId,discountDays);if(!found)return;
+ const natural=checkedDie(roll,20);
+ return {campaignId:c.id,sessionNumber:found.budget.sessionNumber,actorId:pcId,sourceId,expectedUsed:found.budget.used,natural,timestamp,
+  ...(discountDays===undefined?{}:{discountDays,discountTaskLevel:found.pc.level})};
 }
 export function settleLearnSpell(c:CampaignState,plan:LearnSpellPlan):CampaignState{
  if(plan.campaignId!==c.id||!Number.isInteger(plan.natural)||plan.natural<1||plan.natural>20)return c;
- const found=context(c,plan.actorId,plan.sourceId);
+ const found=context(c,plan.actorId,plan.sourceId,plan.discountDays);
  if(!found||found.budget.used!==plan.expectedUsed||found.budget.sessionNumber!==plan.sessionNumber)return c;
  const {pc,b,option,budget,balance,modifier,spell}=found;
+ if(plan.discountDays!==undefined){
+  const task=shorthandDiscountTask(pc);
+  if(!task||plan.discountTaskLevel!==task.taskLevel)return c;
+  const income=resolveEarnIncomeTask({taskLevel:task.taskLevel,proficiency:task.rank,modifier,dc:task.dc,requestedDays:plan.discountDays,availableDays:budget.remaining},()=>plan.natural);
+  const dailyCopper=Math.round(income.dailyGp*100);
+  // Stop when the whole price is covered; never mint surplus income.
+  const daysSpent=dailyCopper>0?Math.min(income.daysSpent,Math.max(1,Math.ceil(option.priceCopper/dailyCopper))):income.daysSpent;
+  const discount=Math.min(option.priceCopper,dailyCopper*daysSpent);
+  const cost=option.priceCopper-discount,learned=balance>=cost;
+  const id='learn-spell-'+budget.sessionNumber+'-'+pc.id+'-'+budget.used;
+  const entry:DowntimeActivityRecord={id,timestamp:plan.timestamp,afterSessionNumber:budget.sessionNumber,characterId:pc.id,characterName:pc.name,activityType:'downtime_project',projectKind:'Learn a Spell',daysSpent,
+   summary:pc.name+' used Magical Shorthand for '+option.name+' ('+daysSpent+'d, '+income.total+' vs DC '+task.dc+', '+income.degree+'). Discount: '+discount/100+' gp. '+(learned?'Learned for '+cost/100+' gp.':'Insufficient remaining funds; no spell learned or materials purchased.')};
+  const settled=settleDowntimeActivity(c,entry,budget.used);if(settled===c||!learned)return settled;
+  const failedTimes={...pc.failedSpellLearningAtSeconds};delete failedTimes[option.sourceId];
+  return {...settled,treasuryGp:(balance-cost)/100,
+   roster:settled.roster.map(p=>p.id!==pc.id?p:{...p,failedSpellLearningAtSeconds:failedTimes,spellcasters:p.spellcasters.map(s=>s===b.caster?{...s,spells:[...s.spells,spell]}:s)}),
+   downtimeLog:(settled.downtimeLog??[]).map(r=>r.id===id?{...r,goldDeltaGp:-cost/100}:r)};
+ }
+ if(plan.discountTaskLevel!==undefined)return c;
  const result=learningResult(pc,b.skill,option.rank,modifier,()=>plan.natural);
  const id='learn-spell-'+budget.sessionNumber+'-'+pc.id+'-'+budget.used;
  const summary=pc.name+' studied '+option.name+' ('+(result.minutes<60?result.minutes+' min':result.hours+'h')+'; 1 downtime day): '+result.total+' vs DC '+result.dc+' ('+result.degree+'). '+(result.learned?'Added to known spells.':(hasShorthand(pc,b.skill)?'Retry after seven game days or gaining a level.':'Retry after gaining a level.'))+' Materials: '+result.costCopper/100+' gp.';
