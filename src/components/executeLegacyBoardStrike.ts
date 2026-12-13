@@ -58,6 +58,7 @@ import {
   rollFormula,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
+import {shootingStarWeapon,shootingStarIgnoresConcealment,grantShootingStarTrail} from '../lib/rules/integration/magusShootingStar';
 import {volatileSparkSpellstrike,volatileSparkSpellDefense,volatileSparkLoadedFirearm,volatileSparkFirearmDefense,starlitSpanSpellstrike,starlitSpanWeaponDefense} from '../lib/rules/integration/magusVolatileSpark';
 import {ammunitionTracked,playerAmmunitionIssue,playerAmmunitionReceipt,applyPlayerAmmunitionChange,PLAYER_AMMUNITION_CHANGE} from '../lib/rules/integration/playerAmmunition';
 import { groupDamage, physicalDamage, resolveDamagePackets } from '../lib/damagePackets';
@@ -86,6 +87,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       firearmSpellstrike?:boolean;
       rangedSpellstrike?:boolean;
       boomingBlast?:boolean;
+      shootingStar?:boolean;
       extraSpellDamage?: { formula: string; type: string; persistent?:DamageComponent };
       /** Flat modifier to this attack roll (e.g. Double Slice's -2 on a non-agile second weapon). */
       attackBonusMod?: number;
@@ -113,8 +115,10 @@ export function executeLegacyBoardStrike(ports:Ports,
     if(rangedSpellstrike&&(firearmSpellstrike||!starlitSpanSpellstrike(attacker,target,weapon,tileMap)||actionCost!==2&&!(actionCost===0&&options?.historyAttemptId)))return false;
     const boomingBlast=options?.boomingBlast===true;
     if(boomingBlast&&(!volatileSparkLoadedFirearm(attacker,weapon)||firearmSpellstrike||rangedSpellstrike))return false;
+    const shootingStar=options?.shootingStar===true;
+    if(shootingStar&&(boomingBlast||firearmSpellstrike||rangedSpellstrike||!shootingStarWeapon(attacker,weapon)||actionCost!==1&&!(actionCost===0&&options?.historyAttemptId)))return false;
     const ammoTracking=ammunitionTracked(encounter);
-    if((firearmSpellstrike||boomingBlast||rangedSpellstrike)&&actionCost>0){const issue=playerAmmunitionIssue(attacker,weapon,ammoTracking);if(issue){pushLog({actorName:attacker.name,side:'pc',action:'Spellstrike',detail:issue});return false;}}
+    if((firearmSpellstrike||boomingBlast||rangedSpellstrike||shootingStar)&&actionCost>0){const issue=playerAmmunitionIssue(attacker,weapon,ammoTracking);if(issue){pushLog({actorName:attacker.name,side:'pc',action:'Spellstrike',detail:issue});return false;}}
     const legality=validateStrike(attacker,target,weapon,combatants,tileMap,actionCost,basic);
     if(!legality.allowed){
       if(legality.message)pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:legality.message});
@@ -133,7 +137,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     if(boardStrikeGeometry(true).strike?.regeneration?.grants.length){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Legacy Strike is disabled in a native regeneration encounter.'});return false;}
     if(isReviewedThrownWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID||attacker.side==='enemy'&&isPublishedReloadWeaponId(weapon.id))return false;
     if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
-      const currentAC=getEffectiveAC(target,attacker,combatants,tileMap,{ranged:weapon.isRanged});
+      const currentAC=getEffectiveAC(target,attacker,combatants,tileMap,{ranged:weapon.isRanged,shootingStar});
       if(currentAC.circumstanceBonus<2){
         setPendingReaction({type:'nimble_dodge',reactorId:target.id,triggerActorId:attacker.id,triggerActionLabel:attacker.name+' targets '+target.name+' with '+weapon.name+'. Use Nimble Dodge before the attack roll?',onDecision:accept=>{executeStrike(attacker,target,weapon,{...options,dodgeDecision:accept});}});
         return true;
@@ -147,7 +151,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c));
     };
     const taunt=guardianTauntContributions(storedCombatants,attacker.id,[target.id],true);
-    const ammo=(firearmSpellstrike||boomingBlast||rangedSpellstrike)&&actionCost>0?playerAmmunitionReceipt(attacker,weapon,ammoTracking):undefined;
+    const ammo=(firearmSpellstrike||boomingBlast||rangedSpellstrike||shootingStar)&&actionCost>0?playerAmmunitionReceipt(attacker,weapon,ammoTracking):undefined;
     spendActions(attacker.id, actionCost, mapInc,basic?'strike':'ordinary');
     if(ammo)setCombatants(prev=>applyPlayerAmmunitionChange(prev,{id:attemptId+':ammunition',type:PLAYER_AMMUNITION_CHANGE,entityId:attacker.id,source:{id:'basic:strike',kind:'basic',name:'Strike'},data:ammo}));
     if(taunt.guardians.length)setCombatants(prev=>settleTauntedHostileAction(prev,attacker.id,[target.id],true,attemptId)??prev);
@@ -175,7 +179,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     const wpnVfxColors = vfxColorForDamageType(weapon.damageType);
     const hasSureStrike = hasCondition(attacker, 'Sure Strike');
     const vis = getTargetVisibilityState(attacker, target, encounter, tileMap, lightSources, darknessZones,weapon.isRanged);
-    if (vis.flatCheckDC > 0 && !hasSureStrike) {
+    if (vis.flatCheckDC > 0 && !hasSureStrike&&!shootingStarIgnoresConcealment(combatants,target.id,vis,shootingStar)) {
       const flatRoll = rollD20();
       if (flatRoll < vis.flatCheckDC) {
         recordAttempt('failure');
@@ -240,12 +244,13 @@ export function executeLegacyBoardStrike(ports:Ports,
       setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,reactionAvailable:false}:c));
       extraAtkNotes.push(target.name+' Nimble Dodge (+2 circumstance AC)');
     }
-    const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged,extraCircumstanceAC:nimbleDodgeUsed?2:0 });
+    const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged,shootingStar,extraCircumstanceAC:nimbleDodgeUsed?2:0 });
     const isOffGuard = baseAcRes.isOffGuard;
     const ac = baseAcRes.ac;
     const devised=devisedForStrike(attacker,target.id,weapon);
     const {nat,rollNote,total,degree}=rollStrikeCheck(attacker,target.id,weapon,bonus,ac,rollDie);
     recordAttempt(degree);
+    if(shootingStar&&(degree==='success'||degree==='criticalSuccess'))setCombatants(prev=>grantShootingStarTrail(prev,attacker.id,target.id));
     options?.onAttackRoll?.();
     setCombatants((prev) =>
       prev.map((c) => {
