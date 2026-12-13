@@ -79,7 +79,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(witchHex(spell)&&activeCombatant.hexCastThisTurn){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Only one hex can be cast per turn.'});return;}
     const outcomeIssue=validateSpellSaveOutcomes(spell,activeCombatant.level)??validateSpellImmunity(spell);
     if(outcomeIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:outcomeIssue+' — manual resolution required.'});return;}
-    const castingIssue=spellCastingIssue(activeCombatant,spell);
+    const castingIssue=spellCastingIssue(activeCombatant,spell,tileMap);
     if(castingIssue){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:castingIssue});return;}
 
     const sc =

@@ -20,7 +20,7 @@ import {planSpellCastDebit} from './spellCastDebit';
 import type {CastExecutionSelection} from './spellCastResources';
 import {validateSpellSaveOutcomes,resolveSpellSaveOutcome} from './spellSaveOutcomes';
 import {isImmuneToSpell,validateSpellImmunity,applySpellSaveImmunity} from './spellImmunity';
-import {spellActionTraits,spellEffectImmunity,rollSpellDisruption} from './spellDisruption';
+import {spellCastingIssue,spellActionTraits,spellEffectImmunity,rollSpellDisruption} from './spellDisruption';
 import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
 import {resolveSpellDC,resolveSpellSave} from './spellChecks';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
@@ -73,6 +73,7 @@ function saveEffectClock(state:readonly Combatant[],g:StrikeGeometry){
 function castCapabilityIssue(state:readonly Combatant[],selection:CastExecutionSelection,spell:SpellEntry,casterIndex:number,g:StrikeGeometry,area:boolean):string|undefined{
  const caster=actorFor(state,selection.actorId);
  if(!caster||caster.side!=='pc'||caster.defeated)return 'Invalid caster';
+ const castingIssue=spellCastingIssue(caster,spell,g.tileMap);if(castingIssue)return castingIssue;
  try{saveEffectClock(state,g);}catch(e){return e instanceof Error?e.message:String(e);}
  if(g.reviewedAuras&&state.some(c=>boneArmorTemplate(c)!==undefined)&&(spell.damageType==='bludgeoning'||spell.damageComponents?.some(c=>c.type==='bludgeoning')))return 'Aura-aware nested damage retaliation not migrated';
  if(g.turnOwnerId!==caster.id||caster.masterCombatantId||caster.companionKind)return 'Linked or off-turn casting not migrated';
@@ -96,7 +97,7 @@ function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targ
  const outcome={...rawOutcome,persistent:applyBurnItPersistentFire(caster,rawOutcome.persistent.map(p=>({...p,formula:sereneSpellDamageFormula(caster.conditions,p.formula)})))};
  if(avoidsSaveDamage(state.find(c=>c.id===targetId),spell.saveType,degree))outcome.packets=[];
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',casterId)}:c);
- const result=settleSaveOutcome(consumed,outcome,{spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
+ const result=settleSaveOutcome(consumed,outcome,{spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
  const after=result.state.map(c=>c.id===targetId?applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id,{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',nowSeconds:g.nowSeconds}):c);
  const final=windows&&g.defensiveWindows&&result.hpDamage>0&&!spell.traits?.some(t=>t.toLowerCase()==='nonlethal')?windows.afterDeath(state,after,targetId,g):after;
  return {...result,outcome,state:final};
@@ -196,7 +197,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      if(change.type==='spell.debit'){
        const result=planSpellCastDebit(state,selection,spell);
        if(!result.ok)throw Error(result.reason);
-       return result.state;
+       return result.state.map(a=>a.id===selection.actorId&&a.aquaticBreathing==='air'?{...a,aquaticCastThisTurn:true}:a);
      }
      if(change.type==='spell.blood-magic'){
        if(!plan?.ok||!bloodMagic)throw Error('Blood Magic unavailable');

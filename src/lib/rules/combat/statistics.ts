@@ -2,10 +2,13 @@ import {creatureSkillModifiers,forebearModifiers,feyTrackerModifiers} from './cr
 import {mediumAwareness,farThrowPenalty,levelSixSaveModifiers} from './levelSixClassFeats';
 import {entreatSkillModifiers,entreatSaveModifiers} from '../integration/entreatSpirit';
 import {chargeBonus,ridingFeat} from '../integration/mountedCombat';
+import {strikeLethality} from './strikeLethality';
+export {nativeNonlethal,strikeLethality} from './strikeLethality';
+import {aquaticAttackModifiers,aquaticRangeIncrement} from './waterMovement';
 import {deceptiveTacticsCheck} from '../integration/commanderWarfareLore';
 import {sparklingTargeSaveModifiers} from '../integration/magusHybridDefenses';
 import {classFeatSaveModifiers,classFeatSaveDegree,classFeatGroundDefense,classFeatMedicineAttributeDelta} from './classFeatPassives';
-import {constructHeartSaveModifiers,hallowedStrike} from '../integration/eidolonFeatures';
+import {constructHeartSaveModifiers} from '../integration/eidolonFeatures';
 import {TUNNEL_WALL,tenaciousActive} from '../integration/fighterStances';
 import {inSpiritTrance} from '../integration/spiritTrance';
 import {cooperationModifiers,archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -206,7 +209,7 @@ export function getEffectiveAttackBonus(
   weapon: WeaponAttack,
   target: Combatant | null,
   overrideAttacksThisTurn?: number,
-  opts?: { ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; effectClock?:CompiledEffectClockContext; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[]; nonlethal?: boolean; mapCandidates?:Parameters<typeof computeMAP>[3]; modifierAdjustments?:readonly NumericModifierAdjustment[]; baseStatistic?:{sourceId:string;total:number;attribute:NonNullable<WeaponAttack['attackAttribute']>} }
+  opts?: { tileMap?:Map<string,GridTile>; damageTypeChoice?:string; ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; effectClock?:CompiledEffectClockContext; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[]; nonlethal?: boolean; mapCandidates?:Parameters<typeof computeMAP>[3]; modifierAdjustments?:readonly NumericModifierAdjustment[]; baseStatistic?:{sourceId:string;total:number;attribute:NonNullable<WeaponAttack['attackAttribute']>} }
 ) {
   weapon=effectiveShieldWeapon(attacker,weapon);
   const alternate=opts?.baseStatistic;
@@ -227,6 +230,7 @@ export function getEffectiveAttackBonus(
     ...kickback.attack,
     ...projectedDexItem,
     ...timedConsumableWeaponAttackDrawbacks(attacker.conditions),
+    ...(target&&opts?.tileMap?aquaticAttackModifiers(attacker,target,weapon,opts.tileMap,opts.damageTypeChoice):[]),
     ...(includedPotency?[{source:'baked-weapon-potency',type:'item' as const,value:includedPotency}]:[]),
     ...tauntAttackModifiers(attacker,target),
     ...crashWeaponModifiers(attacker,weapon.id),
@@ -256,7 +260,8 @@ export function getEffectiveAttackBonus(
   if(hasCondition(attacker,'Aided'))candidates.push({source:'Aided',type:'circumstance',value:getConditionValue(attacker,'Aided')||attacker.aidBonus||1});
   if(weapon.isRanged&&target){
     const dist=creatureDistanceFt(attacker,target);
-    const rangeIncrement=strikeRangeIncrement(attacker,weapon);
+    const ordinaryIncrement=strikeRangeIncrement(attacker,weapon);
+    const rangeIncrement=opts?.tileMap?aquaticRangeIncrement(attacker,target,ordinaryIncrement,opts.tileMap):ordinaryIncrement;
     if(rangeIncrement){
       const increments=Math.max(0,Math.ceil(dist/rangeIncrement)-1);
       const huntedSecond=rangerPreyActive(attacker,target.id)&&increments===1;
@@ -342,19 +347,6 @@ export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'w
  const rawDegree=evaluateDegreeOfSuccess(natural,rollTotal,dc);
  const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized,originTraits,inflictedConditions:contributions.movement?.inflictedConditions});
  return {...result,natural,rollTotal,dc,rawDegree,preAdjustmentDegree:degree,...applyDegreeAdjustments(degree,contributions.degreeAdjustments)};
-}
-
-/** Changing native lethality costs a -2 circumstance penalty. */
-export function nativeNonlethal(weapon:Pick<WeaponAttack,'traits'>):boolean{
-  return weapon.traits.some(t=>t.trim().toLowerCase()==='nonlethal');
-}
-export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>&Partial<Pick<WeaponAttack,'id'|'isRanged'>>,requested?:boolean,actor?:Pick<Combatant,'side'|'level'|'feats'>&Partial<Combatant>):{nonlethal:boolean;penalty:number}{
-  const natural=nativeNonlethal(weapon),nonlethal=requested??natural;
-  // Stage Fighting waives the penalty only for choosing nonlethal.
-  const stageFighting=nonlethal&&!natural&&actor&&(ownedArchetypeGrant(actor,'stageFighting')||ownedArchetypeGrant(actor,'nonlethalTakedown')||ownedArchetypeGrant(actor,'toolsOfTheTrade'));
-  const lethalUnarmed=natural&&!nonlethal&&weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&actor&&
-    (ownedArchetypeGrant(actor,'wrestler')||ownedArchetypeGrant(actor,'martialArtist')||ownedArchetypeGrant(actor,'spiritWarrior'));
-  return {nonlethal,penalty:nonlethal===natural||stageFighting||lethalUnarmed||nonlethal&&hallowedStrike(actor,weapon)?0:-2};
 }
 
 /** Rolled targeted checks; Assurance is separate. */

@@ -147,6 +147,8 @@ import {reviewedClimbSpeed} from '../src/lib/rules/combat/movementTraversal';
  assert.equal(reviewedClimbSpeed({...climber,level:3}),undefined);
 }
 
+import './basic-native-student-water.cases';
+
 import {creatureCoverBonus} from '../src/lib/rules/combat/defensiveGeometry';
 import {reconcileMounts} from '../src/lib/rules/combat/mountedPair';
 import {withinCreatureReach,occupiedSquareKeys} from '../src/lib/rules/combat/gridGeometry';
