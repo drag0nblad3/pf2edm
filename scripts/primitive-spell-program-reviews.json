@@ -5243,17 +5243,51 @@
           "packets": [
             "iYksIgGrnndrtLnp"
           ],
-          "multiplier": 1
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                "name": "Clumsy",
+                "value": 1,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                },
+                "interactRecovery": "self-athletics",
+                "conditionValueMode": "additive"
+              }
+            }
+          ]
         },
         "criticalSuccess": {
           "packets": [
             "iYksIgGrnndrtLnp"
           ],
-          "multiplier": 2
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:i3OJZU2nk64Df3xm",
+                "name": "Clumsy",
+                "value": 1,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                },
+                "interactRecovery": "self-athletics",
+                "conditionValueMode": "additive"
+              }
+            }
+          ]
         }
       },
       "manualFollowups": [
-        "The initial piercing attack is automated. On a hit, manually track the lodged spear: apply or increase Clumsy by 1 for up to 1 minute, and remove the spear with an Interact action and successful Athletics check against the caster's spell DC. Existing Clumsy must not be overwritten or removed indiscriminately."
+        "Native encounter clock handles the one-minute duration; elapsed exploration or cross-encounter persistence of a lodged spear remains unverified."
       ]
     },
     {
