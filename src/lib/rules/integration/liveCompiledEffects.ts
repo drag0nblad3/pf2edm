@@ -1,3 +1,4 @@
+import {grantTemporaryImmunity,temporaryImmunityActivity} from '../effects/temporaryImmunity';
 import {reduceLiveCondition} from '../combat/conditionState';
 import {isLiving} from '../../spellEffects';
 import {reconcileMutagenWeapons} from './mutagenWeapons';
@@ -9,7 +10,7 @@ import {grantCompiledSustainTemporaryHp,reconcileCompiledSustainTemporaryHp} fro
 import {isBasicTimedBuffSource,THICKET_SOURCE} from '../../compendium/basicTimedBuffSpells';
 import {advanceElapsedConditions} from './elapsedConditions';
 import type {Combatant} from '../../../types/pf2e';
-import {removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,isCompiledSpellEventValueMember,SOUND_SUPPRESSION,HEALERS_BLESSING_SOURCE,VEIL_OF_CONFIDENCE_SOURCE,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,isCompiledTargetingConcealmentMember,TARGETING_CONCEALMENT_DC,isCompiledBaseSpeedMember,isCompiledSpeedPenaltyMember,independentSpeedPenaltyGroup,emptyCompiledEffects,validateCompiledEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext} from '../effects/compiledEffects';
+import {removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,isCompiledSpellEventValueMember,BIT_OF_LUCK_SOURCE,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,HEALERS_BLESSING_SOURCE,VEIL_OF_CONFIDENCE_SOURCE,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,isCompiledTargetingConcealmentMember,TARGETING_CONCEALMENT_DC,isCompiledBaseSpeedMember,isCompiledSpeedPenaltyMember,independentSpeedPenaltyGroup,emptyCompiledEffects,validateCompiledEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext} from '../effects/compiledEffects';
 import {validCompiledRegenerationSuppression} from '../effects/compiledRecurringHealing';
 import {validateEffectGroups} from '../effects/effectGroups';
 import {advanceScopedEffects} from '../effects/sourceScopedEffects';
@@ -17,7 +18,7 @@ import {isValidDurationEvent,type DurationEvent} from '../effects/durations';
 import type {EffectActionBinding,EffectActionRequest} from '../effects/effectActions';
 import type {NumericModifier} from '../resolution/modifiers';
 
-const liveSelectors=new Set([SOUND_SUPPRESSION,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,'base-fly-speed','land-speed','all-speeds','ac','attack','damage','fortitude','reflex','will','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+const liveSelectors=new Set([SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,'base-fly-speed','land-speed','all-speeds','ac','attack','damage','fortitude','reflex','will','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 /** No item or proficiency changes until base provenance is known; bounded untyped Speed penalties are supported;
  * no conditions until legacy condition ownership is unified. */
 export function liveCompiledEffectIssue(def:CompiledEffectDefinition):string|undefined{
@@ -65,7 +66,7 @@ function validateCompiledModifierState(state:CompiledEffectState,recipientId:str
 /** Pure private transition for an authorized spell/effect application. The
  * transaction owner still owes resource payment, targeting and interruption.
  * Do not call after a legacy handler applied the same source. */
-export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:CompiledEffectDefinition,application:{id:string;originId:string;recipientId:string;encounterId:string;turnOwnerId:string;appendApplication?:boolean;independentPenalty?:boolean}):Combatant[]{
+export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:CompiledEffectDefinition,application:{id:string;originId:string;recipientId:string;encounterId:string;turnOwnerId:string;nowSeconds?:number;appendApplication?:boolean;independentPenalty?:boolean}):Combatant[]{
  const issue=liveCompiledEffectIssue(definition);
  if(issue)throw Error(issue);
  const ids=new Set(actors.map(a=>a.id));
@@ -75,6 +76,11 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  if(origin.defeated||recipient.defeated||origin.masterCombatantId||recipient.masterCombatantId&&!ownedEidolon)throw Error('Unsupported activation recipient or origin');
  if(definition.source.id===HEALERS_BLESSING_SOURCE&&!isLiving(recipient))throw Error('Healer’s Blessing requires a living recipient');
  if(definition.source.id===VEIL_OF_CONFIDENCE_SOURCE&&origin.id!==recipient.id)throw Error('Veil of Confidence requires self');
+ const bitOfLuck=definition.source.id===BIT_OF_LUCK_SOURCE;
+ const immunityBinding={sourceId:BIT_OF_LUCK_SOURCE,scope:'all-casters' as const};
+ const clock={nowSeconds:application.nowSeconds,encounterId:application.encounterId};
+ if(bitOfLuck&&(!Number.isSafeInteger(application.nowSeconds)||application.nowSeconds!<0||!Number.isSafeInteger(application.nowSeconds!+86400)||temporaryImmunityActivity(recipient.sourceScopedEffects??[],immunityBinding,recipient.id,origin.id,clock)!==false))throw Error('Bit of Luck requires a game clock and a nonimmune recipient');
+ const immunity=bitOfLuck?grantTemporaryImmunity(recipient.sourceScopedEffects??[],immunityBinding,recipient.id,origin.id,{kind:'elapsed',expiresAtSeconds:application.nowSeconds!+86400},clock):undefined;
  let state=recipient.compiledEffects??emptyCompiledEffects();
  // Reviewed aura children are owned and validated by the aura authority.
  const invalid=validateLiveCompiledEffects(withoutAuraChildren(state),recipient.id,ids);
@@ -85,7 +91,15 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
   for(const group of state.groups.filter(g=>!g.auraParent&&g.sourceId===definition.source.id))state=removeCompiledEffect(state,group.id,group.ownerId).state;
  }
  const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',turnCapOnly:true}},application.appendApplication===true,application.independentPenalty===true);
- return actors.map(a=>a.id===recipient.id?grantCompiledSustainTemporaryHp(reconcileCompiledSustainTemporaryHp({...a,compiledEffects:next,...(definition.source.id===VEIL_OF_CONFIDENCE_SOURCE?{conditions:reduceLiveCondition(a.conditions,'Frightened',1)}:{})}),application.id):a);
+ // Each caster can maintain only one blessing. Remove the old owned group
+ // from any other recipient, without touching their temporary immunity.
+ const priorRemoved=bitOfLuck?actors.map(a=>{
+  if(a.id===recipient.id||!a.compiledEffects)return a;
+  let effects=a.compiledEffects;
+  for(const group of effects.groups.filter(g=>g.sourceId===BIT_OF_LUCK_SOURCE&&g.ownerId===origin.id&&!g.auraParent))effects=removeCompiledEffect(effects,group.id,group.ownerId).state;
+  return effects===a.compiledEffects?a:{...a,compiledEffects:effects.groups.length?effects:undefined};
+ }):actors;
+ return priorRemoved.map(a=>a.id===recipient.id?grantCompiledSustainTemporaryHp(reconcileCompiledSustainTemporaryHp({...a,compiledEffects:next,...(immunity?{sourceScopedEffects:immunity}:{}),...(definition.source.id===VEIL_OF_CONFIDENCE_SOURCE?{conditions:reduceLiveCondition(a.conditions,'Frightened',1)}:{})}),application.id):a);
 }
 /** The non-aura part of a recipient's compiled state. */
 export function withoutAuraChildren(state:CompiledEffectState):CompiledEffectState{

@@ -1,3 +1,4 @@
+import {BIT_OF_LUCK_SOURCE,compiledBitOfLuckAvailable,removeCompiledEffect} from '../effects/compiledEffects';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {tenaciousActive} from './fighterStances';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
@@ -12,6 +13,7 @@ export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magi
 type Check={natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess};
 export interface SaveResponseReceipt {
  heroPointSpent:boolean;
+ bitOfLuckSpent?:true;
  stalwartSong?:true;
  ancestrySaveReaction?:AncestryMagicSaveReaction;
  ancestrySaveLuck?:AncestryLuckName;
@@ -30,7 +32,7 @@ function canSing(a:Combatant,c:SaveResponseContext){
   !!ownedArchetypeGrant(a,'stalwartSong')&&combatReactionEligible(a);
 }
 export function saveResponsePossible(a:Combatant,c:SaveResponseContext){
- return canSing(a,c)||canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
+ return compiledBitOfLuckAvailable(a)||canSing(a,c)||canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
 }
 /** One native pre-check reaction window and one mutually exclusive fortune
  * window. The original save owner still computes modifiers, degree changes,
@@ -54,6 +56,12 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
    actor=paid.actor;extra.push(paid.modifier);receipt.ancestrySaveReaction=reaction;
   }
  }
+ // Bit of Luck is elected before the first die, not as an after-roll
+ // reroll. It is exclusive with all later fortune choices.
+ if(enabled&&windows&&compiledBitOfLuckAvailable(actor)&&windows.chooseSaveFortuneBeforeRoll(actor,'fortune:bit-of-luck')){
+  const first=roll(20),second=roll(20);
+  return {...resolve(actor,Math.max(first,second),extra),...receipt,bitOfLuckSpent:true};
+ }
  const first=resolve(actor,roll(20),extra);
  if(!enabled||!windows)return {...first,...receipt};
  const luck=luckOptions(actor,context,first.degree);
@@ -66,7 +74,7 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
  return {...(kept===first.natural?first:second),...receipt,ancestrySaveLuck:selectedLuck,ancestryFirstDegree:first.degree};
 }
 export function saveResponseData(receipt:SaveResponseReceipt):Record<string,Json>{
- return {...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
+ return {...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
   ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction}:{}),
   ...(receipt.ancestrySaveLuck?{ancestrySaveLuck:receipt.ancestrySaveLuck,ancestryFirstDegree:receipt.ancestryFirstDegree!}:{})};
 }
@@ -75,9 +83,9 @@ export function saveResponseData(receipt:SaveResponseReceipt):Record<string,Json
  * from the authoritative actor and separately replays the recorded dice. */
 export function applyNativeSaveResponses(state:readonly Combatant[],targetId:string,context:SaveResponseContext,
  data:Readonly<Record<string,Json>>,enabled:boolean):readonly Combatant[]{
- const hero=data.heroPointSpent,reaction=data.ancestrySaveReaction,luck=data.ancestrySaveLuck,first=data.ancestryFirstDegree;
- if(data.stalwartSong===undefined&&hero===undefined&&reaction===undefined&&luck===undefined&&first===undefined)return state;
- if(!enabled||hero!==undefined&&hero!==true||hero===true&&luck!==undefined||(luck===undefined)!==(first===undefined))throw Error('Invalid save response receipt');
+ const bit=data.bitOfLuckSpent,hero=data.heroPointSpent,reaction=data.ancestrySaveReaction,luck=data.ancestrySaveLuck,first=data.ancestryFirstDegree;
+ if(bit===undefined&&data.stalwartSong===undefined&&hero===undefined&&reaction===undefined&&luck===undefined&&first===undefined)return state;
+ if(!enabled||bit!==undefined&&(bit!==true||hero!==undefined||luck!==undefined)||hero!==undefined&&hero!==true||hero===true&&luck!==undefined||(luck===undefined)!==(first===undefined))throw Error('Invalid save response receipt');
  let actor=state.find(a=>a.id===targetId);
  if(!actor||actor.side!=='pc'||actor.defeated)throw Error('Save response owner unavailable');
  if(data.stalwartSong!==undefined){
@@ -94,6 +102,13 @@ export function applyNativeSaveResponses(state:readonly Combatant[],targetId:str
   const selected=degree&&luckOptions(actor,context,degree).find(n=>n===luck);
   if(!selected)throw Error('Ancestry fortune no longer available');
   actor={...actor,daily:spendAncestryDailyUse(actor.daily,selected)};
+ }
+ if(bit===true){
+  if(!compiledBitOfLuckAvailable(actor)||!actor.compiledEffects)throw Error('Bit of Luck no longer available');
+  const group=actor.compiledEffects.groups.find(g=>g.sourceId===BIT_OF_LUCK_SOURCE&&!g.auraParent);
+  if(!group)throw Error('Missing Bit of Luck source group');
+  const effects=removeCompiledEffect(actor.compiledEffects,group.id,group.ownerId).state;
+  actor={...actor,compiledEffects:effects.groups.length?effects:undefined};
  }
  const next=state.map(a=>a.id===targetId?actor!:a);
  return paySaveHeroPoint(next,targetId,hero===true);
