@@ -25,7 +25,7 @@ assert.equal(movementAllowanceFt(t,grabbed,'stride'),movementAllowanceFt(target,
 const map=defenseEncounter('Grindylow'),tiles=new Map();
 assert.ok(clingingStepFits(t,t,{x:3,y:1,zFt:0},grabbed,map,tiles));
 assert.ok(computeReachableCells(t,map,tiles,grabbed).has('3,1'));
-const moved=reconcileReviewedMonsterHolds(grabbed,applyLegacyMovementPlacement(grabbed,t,3,1,0));
+const moved=reconcileReviewedMonsterHolds(grabbed,applyLegacyMovementPlacement(grabbed,t,3,1,0,undefined,{encounter:map,tileMap:tiles}));
 assert.equal(moved[0].x,2);
 assert.equal(moved[1].x,3);
 assert.equal(clingingFollowers(moved[1],moved).length,1);
