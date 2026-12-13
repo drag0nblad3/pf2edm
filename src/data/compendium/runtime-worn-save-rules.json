@@ -23,6 +23,33 @@
       "unhandled": 3
     },
     {
+      "id": "equipment:2APHVWkqnFvecrfx",
+      "name": "Bootstrap Respirator",
+      "usage": "worn",
+      "invested": false,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/bootstrap-respirator.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            {
+              "or": [
+                "olfactory",
+                "item:trait:inhaled"
+              ]
+            }
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:3cV1kzaP1ofw3xtU",
       "name": "Fearless Sash",
       "usage": "wornbelt",
@@ -167,6 +194,32 @@
           "type": "item",
           "value": 2,
           "predicate": []
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:IGgK7NAdfyAPm8V0",
+      "name": "Basic Face Mask",
+      "usage": "worn",
+      "invested": false,
+      "publication": "Pathfinder Treasure Vault (Remastered)",
+      "file": "equipment/basic-face-mask.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "fortitude",
+            "will",
+            "reflex"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "item:trait:disease",
+            "item:trait:inhaled",
+            "initial-disease-exposure"
+          ]
         }
       ],
       "unhandled": 1
