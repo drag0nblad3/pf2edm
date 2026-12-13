@@ -17,7 +17,7 @@ import {pincerAttackOffGuard,pincerCheckpointIssue} from '../src/lib/rules/integ
 import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {isOffGuardAgainst} from '../src/lib/rules/combat/defensiveGeometry';
 import {commanderBannerFearModifiers} from '../src/lib/rules/integration/commanderBannerAura';
-import {resolveEffectiveSave,resolveEffectSave,resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {resolveEffectiveSave} from '../src/lib/rules/combat/statistics';
 import {entreatRequest,entreatSkillModifiers,entreatSaveModifiers} from '../src/lib/rules/integration/entreatSpirit';
 import {DEFENSIVE_RETREAT,defensiveRetreatOptions} from '../src/lib/rules/integration/commanderTactics';
 import {COMMANDER_BANNER_ITEM} from '../src/lib/rules/integration/commanderBanner';
@@ -288,7 +288,7 @@ import './archetype-paired-actions.cases';
 import './rules-atomic-strike.protectors-sacrifice.cases';
 
 {
- const caster:Combatant={...hero,level:4,sourceCharacterId:'emissary-sheet',feats:[classifyImportedFeat('Rivethun Emissary Dedication','Archetype',2)],focusPointsMax:1,focusPointsCurrent:1,
+ const caster:Combatant={...hero,level:4,sourceCharacterId:'emissary-sheet',feats:[{...classifyImportedFeat('Rivethun Emissary Dedication','Archetype',2),slot:'Free Archetype 2'}],focusPointsMax:1,focusPointsCurrent:1,
  focusSpells:[resolveSpellEntry('Entreat Spirit',2,'divine',4,true)],
  spellcasters:[{name:'Rivethun Emissary Dedication (Focus)',castingSource:'focus',archetypeDedicationSourceId:'feats:H8w717IWBRyg8ugO',tradition:'divine',ability:'wis',castingType:'prepared',proficiencyRank:2,attackBonus:8,spellDC:18,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[],preparationAccess:'known'}],
  daily:{rivethunSpiritBond:{ownerId:'emissary-sheet',kind:'creature',targetId:'bonded-sheet',day:1,boundAtSeconds:600}}};
