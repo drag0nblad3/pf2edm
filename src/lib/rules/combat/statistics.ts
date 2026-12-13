@@ -1,3 +1,4 @@
+import {mediumAwareness,farThrowPenalty,levelSixSaveModifiers} from './levelSixClassFeats';
 import {deceptiveTacticsCheck} from '../integration/commanderWarfareLore';
 import {sparklingTargeSaveModifiers} from '../integration/magusHybridDefenses';
 import {classFeatSaveModifiers,classFeatSaveDegree,classFeatGroundDefense,classFeatMedicineAttributeDelta} from './classFeatPassives';
@@ -28,7 +29,7 @@ import {publishedKickbackModifiers} from '../imports/publishedKickback';
 import {pointBlankActive} from '../integration/fighterStances';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
-import { effectiveShieldWeapon, activeSkillStratagem, duelingParryBonus, twinParryBonus, strikeRangeIncrement, outwitAgainst, raisedShieldACBonus, barbarianEffectSaveBonus, adrenalineRushBonus, rangerPreyActive } from '../../playerRules';
+import { effectiveShieldWeapon, activeSkillStratagem, strikeRangeIncrement, barbarianEffectSaveBonus, adrenalineRushBonus, rangerPreyActive } from '../../playerRules';
 import { oracleCurseSaveModifiers, oracleCursePerceptionModifiers, oracleCurseAttackModifiers } from '../../oracleClass';
 import {projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {untrainedCheckBonus} from '../exploration/untrainedImprovisation';
@@ -72,9 +73,7 @@ export function statusBonus(c:Combatant,tag:'attack'|'damage'|'save-fear'):numbe
 
 export {skillPenaltyTag} from '../integration/combatConditionModifiers';
 
-/** Recover verified projected item contributions before adding contextual
- * item bonuses. For unknown legacy bases keep baked totals and suppress new
- * item candidates rather than risk double counting. */
+/** Preserve opaque base item bonuses. */
 export function resolveCombatSkillCheck(
   c: Combatant, skill: SkillKey,
   extra: readonly NumericModifier[] = [], action?: ContextualFeatAction|'rolled-skill'|'identify-magic'|'decipher-writing'|'recall-knowledge',
@@ -143,7 +142,7 @@ export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheck
    initiative:context.initiative,hearingBased:context.hearingBased,visionOnlyPrecise:context.visionOnlyPrecise,againstActorId:context.againstActorId});
  const timed=timedConsumablePerceptionModifiers(c.conditions,!context.initiative&&(context.findingTrap===true||context.findingSecretDoor===true),context.requiresVision===true);
  // Validated live grants are condition contributions, not unproven baked equipment.
- const {base,candidates}=combatStatisticCandidates(c,'perception',[...conditions,...timed],[...extra,...liveCompiledModifiers(c,'perception'),...trapFinderModifiers(c,context.findingTrap&&!context.initiative),...(context.initiative?monsterContextCheckModifiers(c,'initiative'):context.findingTrap?monsterContextCheckModifiers(c,'trap'):[]),...ancestrySourceCheckModifiers(c,context.targetTraits),...ancestryIllusionModifiers(c,'perception',context.effectTraits)],{action:context.initiative?undefined:context.action,target:!context.initiative&&context.action==='seek'?context.seekTarget:undefined,auditory:context.hearingBased===true||context.requiresHearing===true,visual:!context.initiative&&context.requiresVision===true});
+ const {base,candidates}=combatStatisticCandidates(c,'perception',[...conditions,...timed],[...extra,...mediumAwareness(c,context.initiative===true||context.action==='seek'),...liveCompiledModifiers(c,'perception'),...trapFinderModifiers(c,context.findingTrap&&!context.initiative),...(context.initiative?monsterContextCheckModifiers(c,'initiative'):context.findingTrap?monsterContextCheckModifiers(c,'trap'):[]),...ancestrySourceCheckModifiers(c,context.targetTraits),...ancestryIllusionModifiers(c,'perception',context.effectTraits)],{action:context.initiative?undefined:context.action,target:!context.initiative&&context.action==='seek'?context.seekTarget:undefined,auditory:context.hearingBased===true||context.requiresHearing===true,visual:!context.initiative&&context.requiresVision===true});
  const result=stackModifiers(candidates);
  const sensory=sensoryConsequences(effects.filter(e=>e.againstActorId===undefined||e.againstActorId===context.againstActorId),{
    visionOnlyPrecise:context.visionOnlyPrecise===true,requiresHearing:context.requiresHearing,requiresVision:context.requiresVision});
@@ -264,7 +263,7 @@ export function getEffectiveAttackBonus(
     if(rangeIncrement){
       const increments=Math.max(0,Math.ceil(dist/rangeIncrement)-1);
       const huntedSecond=rangerPreyActive(attacker,target.id)&&increments===1;
-      if(increments&&!huntedSecond)candidates.push({source:'Range',type:'untyped',value:-2*increments});
+      if(increments&&!huntedSecond)candidates.push({source:'Range',type:'untyped',value:farThrowPenalty(attacker,weapon,increments)});
     }
     const volley=normalizeTraits(weapon.traits,'weapon').active.find(t=>t.id==='volley')?.parameter;
     if(volley?.kind==='feet'&&dist<=volley.value&&!pointBlankActive(attacker,weapon))candidates.push({source:'Volley',type:'untyped',value:-2});
@@ -323,11 +322,10 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
  return {base:c.saves[save],total:c.saves[save]-worn.included+resolved.total,trace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,wornIssues:worn.issues,featIssues:owned.issues};
 }
 
-/** Only actual saves against a known effect receive effect-specific feat
- * bonuses. Generic getEffectiveSave is also used for static DCs. */
+/** Actual effect saves, not DCs. */
 export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],adjustments?:readonly NumericModifierAdjustment[],effectClock?:CompiledEffectClockContext,affliction?:AfflictionSaveContext,wornContext?:WornDefenseContext){
  const poison=traits?.some(t=>t.trim().toLowerCase()==='poison')&&druidPoisonResistance(c)>0;
- const result=resolveEffectiveSave(c,save,[...extra,
+ const result=resolveEffectiveSave(c,save,[...extra,...levelSixSaveModifiers(c,save,wornContext?.inflictedConditions),
    ...(save!=='reflex'&&inSpiritTrance(c)?[{source:'Spirit Trance',type:'status' as const,value:1}]:[]),
    ...archetypeCheckModifiers(c,'effect-save',{effect:traits,inflicts:wornContext?.inflictedConditions}),
    ...timedConsumableScopedSaveModifiers(c.conditions,originTraits,affliction,effectClock?.nowSeconds),...timedConsumableOutcomeSaveModifiers(c.conditions,wornContext?.inflictedConditions),...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...reviewedAncestrySaveModifiers(c,save,traits,originTraits,wornContext?.inflictedConditions),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits),...monsterOriginDefenseModifiers(c,save,traits?.includes('trap')?[...(originTraits??[]),'trap']:originTraits,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits,adjustments,originTraits,wornContext);
