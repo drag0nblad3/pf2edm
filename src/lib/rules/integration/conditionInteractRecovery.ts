@@ -67,7 +67,7 @@ export function createConditionInteractHandler(g:GroundGeometry|undefined):Effec
    if(check&&!check.success)return {status:'disrupted',changes:[],events,trace:[]};
    const recovery=p.condition.interactRecovery==='self-athletics'?athleticsRemoval(p.actor,p.condition,dieRollerFromRandom(random)(20)):undefined;
    const outcomeEvents=recovery?[...events,{id:i.occurrenceId+':athletics',type:'check.degree' as const,transactionId:c.instance!.rootId,actorId:c.actorId,actionId:RECOVER_CONDITION_INTERACT,targetIds:[c.actorId],data:{...recovery}}]:events;
-   return {status:'continue',changes:[{id:i.occurrenceId,type:CONDITION_INTERACT_EFFECT,entityId:c.actorId,source,data:{applicationId:p.condition.applicationId!,sourceId:p.condition.sourceId!,name:p.condition.name,...(recovery??{})}}],events:outcomeEvents,trace:[]};
+   return {status:'continue',changes:[{id:i.occurrenceId,type:CONDITION_INTERACT_EFFECT,entityId:c.actorId,source,data:{applicationId:p.condition.applicationId!,sourceId:p.condition.sourceId!,name:p.condition.name,...(p.condition.lodgedProjectile?{remainingInteracts:p.condition.lodgedProjectile.remainingInteracts}:{}),...(recovery??{})}}],events:outcomeEvents,trace:[]};
   }
  };
 }
@@ -82,6 +82,8 @@ export function applyConditionInteractChange(state:readonly Combatant[],change:S
   const expected=athleticsRemoval(p.actor,p.condition,natural);
   if(total!==expected.total||dc!==expected.dc||degree!==expected.degree)throw Error('Athletics recovery outcome differs from live check');
   if(degree!=='success'&&degree!=='criticalSuccess')return [...state];
+ }else if(p.condition.lodgedProjectile){
+  if(Object.keys(change.data).length!==4||change.data.remainingInteracts!==p.condition.lodgedProjectile.remainingInteracts)throw Error('Stale lodged projectile removal receipt');
  }else if(Object.keys(change.data).length!==3)throw Error('Unexpected Interact check receipt');
  return state.map(a=>a.id===p.actor.id?settleCombatConditionList(a,p.condition.name==='Lodged Projectile'?settleLodgedProjectileRemoval(a.conditions,p.condition):removeLiveConditionSource(a.conditions,p.condition.name,p.condition.sourceId!,p.condition.applicationId)):a);
 }
