@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceCommit": "ac68bac3d3fa511385711ed196fd6cded30f8122",
+  "sourceCommit": "8fdad14e7136ccd228c157c660b20dce03a657f3",
   "archiveRevision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
   "registryReadiness": {
     "rootCount": 4651,
@@ -26299,6 +26299,126 @@
         "stage": "catalogued"
       },
       {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:arcana:effect:spell.entreat-spirit",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:arcana",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:crafting:effect:spell.entreat-spirit",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:crafting",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:deception:effect:spell.entreat-spirit",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:deception",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:diplomacy:effect:spell.entreat-spirit",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:diplomacy",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:intimidation:effect:spell.entreat-spirit",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:intimidation",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:medicine:effect:spell.entreat-spirit",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:medicine",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:nature:effect:spell.entreat-spirit",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:nature",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:occultism:effect:spell.entreat-spirit",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:occultism",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:performance:effect:spell.entreat-spirit",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:performance",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:religion:effect:spell.entreat-spirit",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:religion",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:society:effect:spell.entreat-spirit",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:society",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:survival:effect:spell.entreat-spirit",
+        "stage": "code-linked"
+      },
+      {
+        "sourceId": "spells:Yph1UqZU8vMc9bJG",
+        "route": "action:spells:Yph1UqZU8vMc9bJG:survival",
+        "stage": "code-linked"
+      },
+      {
         "sourceId": "spells:Yrek2Yd4k3DPC2zV",
         "route": "catalog:primitive-spell-actions:rank:1",
         "stage": "catalogued"
@@ -29097,14 +29217,14 @@
         "group": "Playable / All",
         "total": 3548,
         "integrated": 180,
-        "codeLinked": 305,
+        "codeLinked": 306,
         "catalogued": 223,
-        "undiscovered": 2840,
+        "undiscovered": 2839,
         "wholeReviewed": 3,
         "previouslyCredited": 230,
-        "anyEvidence": 738,
-        "newlyDiscovered": 508,
-        "bindings": 2244
+        "anyEvidence": 739,
+        "newlyDiscovered": 509,
+        "bindings": 2268
       },
       {
         "group": "Playable / ancestry",
@@ -30683,27 +30803,27 @@
         "group": "Playable / focus",
         "total": 292,
         "integrated": 0,
-        "codeLinked": 5,
+        "codeLinked": 6,
         "catalogued": 38,
-        "undiscovered": 249,
+        "undiscovered": 248,
         "wholeReviewed": 0,
         "previouslyCredited": 26,
-        "anyEvidence": 45,
-        "newlyDiscovered": 19,
-        "bindings": 418
+        "anyEvidence": 46,
+        "newlyDiscovered": 20,
+        "bindings": 442
       },
       {
         "group": "Playable / focus / level 1",
         "total": 205,
         "integrated": 0,
-        "codeLinked": 5,
+        "codeLinked": 6,
         "catalogued": 29,
-        "undiscovered": 171,
+        "undiscovered": 170,
         "wholeReviewed": 0,
         "previouslyCredited": 21,
-        "anyEvidence": 36,
-        "newlyDiscovered": 15,
-        "bindings": 335
+        "anyEvidence": 37,
+        "newlyDiscovered": 16,
+        "bindings": 359
       },
       {
         "group": "Playable / focus / level 2",
@@ -70625,8 +70745,8 @@
       "verificationFreshness": "fresh",
       "assessment": {
         "source": "a916218fc4e15148d06f72101333b34f3436361d67204906e6d6175807ca43dc",
-        "direct": "5ecb285773a725c162f07ff5a0fea1e93786926c9632cbd462a575e8c6e36095",
-        "shared": "c55389dc289caefa631b76f16d1a3365710ff8a650049edb7caf985a31c7dead",
+        "direct": "2f5cbddd72c8362e4ad9d529044103a4986f6f250d8e77bcd73e351cd789b75b",
+        "shared": "84eebe0f42c3a76fec711005f14ce386ed8a1c5a09ad6cef33aed119ed32994f",
         "day": "2026-12-13",
         "outcome": "baseline-pass-needs-case",
         "checks": [
@@ -76983,8 +77103,8 @@
       "verificationFreshness": "fresh",
       "assessment": {
         "source": "e6017322f7cae030d83d491c9acd446d70fac56d8e8868bf225913bd8b8bb473",
-        "direct": "cf9ae9170fbcb41c9802e946b5adc88447f09bb1f97e05d686b510fb4d325d9c",
-        "shared": "c55389dc289caefa631b76f16d1a3365710ff8a650049edb7caf985a31c7dead",
+        "direct": "ee1e483e6e7abc32c0a1c02ddc44b72cba93e2d009c756b37897178284f79f88",
+        "shared": "84eebe0f42c3a76fec711005f14ce386ed8a1c5a09ad6cef33aed119ed32994f",
         "day": "2026-12-13",
         "outcome": "baseline-pass-needs-case",
         "checks": [
@@ -80748,8 +80868,8 @@
       "verificationFreshness": "fresh",
       "assessment": {
         "source": "dc7dac0e118d4f8ac190d57f54c73024d1754b3c2065a6d1583e6d29699db041",
-        "direct": "da5b29c9945e1e244a7f656711f81f22af6b3dadec9b5999b78601755ef143b9",
-        "shared": "c55389dc289caefa631b76f16d1a3365710ff8a650049edb7caf985a31c7dead",
+        "direct": "1e18faa9c0806a75f40c97544f5dbd3dffb3a0cb128426ef5c0b6de7ab767d18",
+        "shared": "84eebe0f42c3a76fec711005f14ce386ed8a1c5a09ad6cef33aed119ed32994f",
         "day": "2026-12-13",
         "outcome": "scoped-pass-needs-case",
         "checks": [
@@ -81054,8 +81174,8 @@
       "verificationFreshness": "fresh",
       "assessment": {
         "source": "2864bf877c335f6169a1755b8affa8bce6f61e5f51aeafda0dbd33d31534ca5e",
-        "direct": "d524583db9e12375c26e119725797d3de4f6495fbb912363a08e5ae8b1406c9b",
-        "shared": "c55389dc289caefa631b76f16d1a3365710ff8a650049edb7caf985a31c7dead",
+        "direct": "3ae289d5e343b1a6c5220f70705a2170f2e7270d3edcb741d87805de6db3b4a6",
+        "shared": "84eebe0f42c3a76fec711005f14ce386ed8a1c5a09ad6cef33aed119ed32994f",
         "day": "2026-12-13",
         "outcome": "baseline-pass-needs-case",
         "checks": [
@@ -88470,11 +88590,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "08395cd7761acc8eda54fcb8bae2ccfe3c881da8e12c105fe3fe27b0c0d52f44",
-        "direct": "bb0927247953f7d55df4251d0ee544deb1168aac85c5688ffae2d903a7e0db1c",
-        "shared": "143cf1571f2aa9b3ea637c9690d776a90fb88f1abbbdc068637212e560371a07",
+        "direct": "3b6d7216a55ec615ca26e16c8aa8bb4f013e6e1d87c6a65f7f5e16ca3a4c3c48",
+        "shared": "84eebe0f42c3a76fec711005f14ce386ed8a1c5a09ad6cef33aed119ed32994f",
         "day": "2026-12-13",
         "outcome": "dedicated-scoped-pass-needs-case",
         "checks": [
@@ -95011,11 +95131,11 @@
         }
       },
       "verification": "test-reference-present",
-      "verificationFreshness": "stale",
+      "verificationFreshness": "fresh",
       "assessment": {
         "source": "bacfe2d84659302a8e09a75399e0ca3f85e46934efcc3e47c274eace900e0789",
-        "direct": "0a1ba2a7d7239dbd3fc0e22d5522ad1464c601b00acec6ed3fcc17978c2ee3f7",
-        "shared": "5288042c22d7f25ca3dca1708c635afaa1cfa1950f46b13c72231a5599c503cb",
+        "direct": "5ac2179b0e91ac0820dd2abc165175a874e48d9b02bfbf2b4df138b3d2ee639a",
+        "shared": "84eebe0f42c3a76fec711005f14ce386ed8a1c5a09ad6cef33aed119ed32994f",
         "day": "2026-12-13",
         "outcome": "dedicated-scoped-pass-needs-case",
         "checks": [
@@ -111806,8 +111926,8 @@
       "verificationFreshness": "fresh",
       "assessment": {
         "source": "56d5d6edd7696048607402239890c0857bfe5a2ab76283760d4870b91c827d76",
-        "direct": "53f6079e00075095afb029d60f9f17f29085835913290df1b89af8242fef0a1a",
-        "shared": "c55389dc289caefa631b76f16d1a3365710ff8a650049edb7caf985a31c7dead",
+        "direct": "b97a08d93a7d8fe100903a9bfee0fa159b8c2e9e5b8a7969b6478a2a34306fee",
+        "shared": "84eebe0f42c3a76fec711005f14ce386ed8a1c5a09ad6cef33aed119ed32994f",
         "day": "2026-12-13",
         "outcome": "failed",
         "checks": [
@@ -193764,17 +193884,18 @@
     }
   ],
   "verification": {
-    "sharedFingerprint": "c55389dc289caefa631b76f16d1a3365710ff8a650049edb7caf985a31c7dead",
+    "sharedFingerprint": "84eebe0f42c3a76fec711005f14ce386ed8a1c5a09ad6cef33aed119ed32994f",
     "counts": {
       "never": 808,
-      "stale": 3733,
-      "fresh": 5
+      "stale": 3731,
+      "fresh": 7
     },
     "outcomes": {
       "never": 808,
-      "stale": 3733,
+      "stale": 3731,
       "baseline-pass-needs-case": 3,
       "scoped-pass-needs-case": 1,
+      "dedicated-scoped-pass-needs-case": 2,
       "failed": 1
     },
     "byScope": {
@@ -193784,15 +193905,18 @@
       },
       "playable": {
         "never": 84,
-        "stale": 3459,
+        "stale": 3457,
         "baseline-pass-needs-case": 3,
         "scoped-pass-needs-case": 1,
+        "dedicated-scoped-pass-needs-case": 2,
         "failed": 1
       }
     },
-    "selected": 5,
+    "selected": 7,
     "suites": [
-      "tests/level4-class-feats.test.ts"
+      "tests/level4-class-feats.test.ts",
+      "tests/player-verification/dread-striker.test.ts",
+      "tests/player-verification/far-shot.test.ts"
     ],
     "pendingDirect": 0
   }

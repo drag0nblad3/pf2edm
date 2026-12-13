@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`ac68bac3d3`](https://github.com/drag0nblad3/pf2edm/commit/ac68bac3d3fa511385711ed196fd6cded30f8122). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`8fdad14e71`](https://github.com/drag0nblad3/pf2edm/commit/8fdad14e7136ccd228c157c660b20dce03a657f3). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -220,7 +220,7 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Archive / heritages / group Yaksha | 6 | 2 | 1 | 0 | 3 | 0 | 0 | 3 | 3 | 4 |
 | Archive / heritages / group Yaoguai | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / level unlevelled | 357 | 122 | 24 | 0 | 211 | 0 | 0 | 146 | 146 | 175 |
-| Playable / All | 3548 | 180 | 305 | 223 | 2840 | 3 | 230 | 738 | 508 | 2244 |
+| Playable / All | 3548 | 180 | 306 | 223 | 2839 | 3 | 230 | 739 | 509 | 2268 |
 | Playable / ancestry | 964 | 105 | 90 | 84 | 685 | 0 | 62 | 299 | 237 | 368 |
 | Playable / ancestry / group aiuvarin | 6 | 1 | 3 | 0 | 2 | 0 | 0 | 4 | 4 | 6 |
 | Playable / ancestry / group anadi | 8 | 2 | 0 | 1 | 5 | 0 | 0 | 3 | 3 | 3 |
@@ -342,8 +342,8 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Playable / class / level 4 | 253 | 7 | 13 | 2 | 231 | 3 | 4 | 23 | 19 | 29 |
 | Playable / familiar | 78 | 3 | 0 | 0 | 75 | 0 | 0 | 3 | 3 | 3 |
 | Playable / familiar / level unlevelled | 78 | 3 | 0 | 0 | 75 | 0 | 0 | 3 | 3 | 3 |
-| Playable / focus | 292 | 0 | 5 | 38 | 249 | 0 | 26 | 45 | 19 | 418 |
-| Playable / focus / level 1 | 205 | 0 | 5 | 29 | 171 | 0 | 21 | 36 | 15 | 335 |
+| Playable / focus | 292 | 0 | 6 | 38 | 248 | 0 | 26 | 46 | 20 | 442 |
+| Playable / focus / level 1 | 205 | 0 | 6 | 29 | 170 | 0 | 21 | 37 | 16 | 359 |
 | Playable / focus / level 2 | 21 | 0 | 0 | 1 | 20 | 0 | 0 | 1 | 1 | 10 |
 | Playable / focus / level 3 | 66 | 0 | 0 | 8 | 58 | 0 | 5 | 8 | 3 | 73 |
 | Playable / general | 27 | 0 | 1 | 4 | 22 | 0 | 1 | 6 | 5 | 6 |
