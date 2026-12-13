@@ -85,7 +85,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const areaCover=areaPlan&&new Map(areaPlan.targets.map(t=>[t.id,t.coverBonus]));
  const areaCells=profile?.areaTerrain?(state:readonly Combatant[])=>{const caster=state.find(a=>a.id===request.actorId&&!a.defeated);const area=caster&&spell&&isRecord(aim)&&Number.isSafeInteger(aim.x)&&Number.isSafeInteger(aim.y)?resolveSpellArea(spell,caster,{x:Number(aim.x),y:Number(aim.y)},profile.rangeFt,g.encounter,g.tileMap):undefined;return area&&[...area.cells].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});}:undefined;
  const registry=profile?new RuleRegistry():marker?conditionRegistry:compiledRegistry;
- const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells,courier?.id,gustingRequested?gustingFlightEffect:undefined):undefined;
+ const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells,courier?.id,gustingRequested&&selection&&selection.actionCost<=2?gustingFlightEffect:undefined):undefined;
  const actualSource:RuleSource=primitive?registry.action(request.actionId)!.source:spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const application={id:request.id+':effect',originId:request.actorId,recipientId:profile?.areaTerrain?request.actorId:request.targetIds[0],encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId};
  const ground={encounter:g.encounter,tileMap:g.tileMap,strike:g};
