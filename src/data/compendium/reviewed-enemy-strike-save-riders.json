@@ -1,0 +1,41 @@
+{
+ "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+ "records": [
+  {
+   "root": "pathfinder-monster-core-2:ekC1VHJtexh3AgVv",
+   "item": "pathfinder-monster-core-2:ekC1VHJtexh3AgVv/item:ihZqgmlzpWcOPLkE",
+   "name": "Blinding Sulfur",
+   "level": 6,
+   "text": "A sulfur zombie burns with putrid inner fire. A creature hit by a sulfur zombie's fist Strike must attempt a @Check[fortitude|dc:22] save. On a failure, the creature is @UUID[Compendium.pf2e.conditionitems.Item.Blinded] for 1 round, or for 1 minute on a critical failure.",
+   "traits": ["incapacitation"],
+   "slug": "blinding-sulfur",
+   "weaponIds": ["N8NrM7aPpys4ODoh"],
+   "save": "fortitude",
+   "dc": 22,
+   "outcomes": {
+    "criticalSuccess": {"damageMultiplier": 0, "conditions": []},
+    "success": {"damageMultiplier": 0, "conditions": []},
+    "failure": {"damageMultiplier": 0, "conditions": [{"name": "Blinded", "durationRounds": 1, "expiresOn": "caster", "expiresAt": "start"}]},
+    "criticalFailure": {"damageMultiplier": 0, "conditions": [{"name": "Blinded", "durationRounds": 10, "expiresOn": "caster", "expiresAt": "start"}]}
+   }
+  },
+  {
+   "root": "pathfinder-monster-core:zkl6planCbeCuAdS",
+   "item": "pathfinder-monster-core:zkl6planCbeCuAdS/item:JOlynEzl2UrSa16n",
+   "name": "Vitality Drain",
+   "level": 18,
+   "text": "When a skulltaker hits with a melee Strike, the target must succeed at a @Check[fortitude|dc:40|options:inflicts:drained,inflicts:doomed] save or become Drained 2 and Doomed 1.",
+   "traits": ["divine"],
+   "slug": "energy-drain",
+   "weaponIds": ["64dsDb6VCwVbCOBD", "RBSzDryfenHBXU42"],
+   "save": "fortitude",
+   "dc": 40,
+   "outcomes": {
+    "criticalSuccess": {"damageMultiplier": 0, "conditions": []},
+    "success": {"damageMultiplier": 0, "conditions": []},
+    "failure": {"damageMultiplier": 0, "conditions": [{"name": "Drained", "value": 2}, {"name": "Doomed", "value": 1}]},
+    "criticalFailure": {"damageMultiplier": 0, "conditions": [{"name": "Drained", "value": 2}, {"name": "Doomed", "value": 1}]}
+   }
+  }
+ ]
+}

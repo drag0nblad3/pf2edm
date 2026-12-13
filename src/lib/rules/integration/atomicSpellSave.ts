@@ -1,3 +1,4 @@
+import {avoidsSaveDamage} from '../resolution/damage';
 import {CONSUME_SPELL_DEFENSE,consumeSpellDefense,spellDefenseChanges,armedDefenseModifiers} from './armedDefense';
 import {sereneSpellDamageFormula} from './sereneMutagenRules';
 import {commanderBannerFearModifiers} from './commanderBannerAura';
@@ -93,6 +94,7 @@ function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targ
  const caster=actorFor(state,casterId)!;
  const rawOutcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId,spellDC});
  const outcome={...rawOutcome,persistent:applyBurnItPersistentFire(caster,rawOutcome.persistent.map(p=>({...p,formula:sereneSpellDamageFormula(caster.conditions,p.formula)})))};
+ if(avoidsSaveDamage(state.find(c=>c.id===targetId),spell.saveType,degree))outcome.packets=[];
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',casterId)}:c);
  const result=settleSaveOutcome(consumed,outcome,{spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
  const after=result.state.map(c=>c.id===targetId?applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id,{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',nowSeconds:g.nowSeconds}):c);
@@ -166,7 +168,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        bloodDegree=result.degree;
        changes.push({id:request.id+':'+suffix('outcome',target.id),type:'spell.save-outcome',entityId:target.id,source:actualSource,data:{degree:result.degree,rawDegree:result.rawDegree,dc,saveDelta:result.total-target.saves[save],basePackets:json(base),recoveryDice,...saveResponseData(result),...windows?.receipt(target.id)}});
        events.push(perTarget(target.id,'save','check.degree',{subjectId:target.id,degree:result.degree}));
-       if(preview.outcome.packets.length||preview.outcome.persistent.length)events.push(perTarget(target.id,'damage','damage.after',{amount:preview.damage,hpLost:preview.hpDamage,damageType:spell.damageType??'force',...mitigationEventFields('mitigation' in preview?preview.mitigation:undefined)}));
+       if(preview.outcome.packets.length||preview.outcome.persistent.length)events.push({...perTarget(target.id,'damage','damage.after',{amount:preview.damage,hpLost:preview.hpDamage,damageType:spell.damageType??'force',...mitigationEventFields('mitigation' in preview?preview.mitigation:undefined)}),targetIds:[preview.damageRecipientId]});
        if('boneArmor' in preview)for(const hit of preview.boneArmor?.hits??[]){
          const reactionEvent=(phase:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({...perTarget(target.id,'bone-armor:'+phase+':'+hit.targetId,phase,data),actorId:target.id,actionId:'creature:bone-armor',targetIds:[hit.targetId]});
          events.push(reactionEvent('check.degree',{degree:hit.degree,saveType:'reflex'}),reactionEvent('damage.after',{amount:hit.amount,hpLost:hit.hpLost}));

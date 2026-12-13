@@ -14,7 +14,7 @@ export function CombatBoardTokensLayer({context,visualLights}: {context:Tactical
   const { encounter, inspect, combatants, selectedTargetId, setSelectedTargetId, lightSources, tilePx, setInspectedTile, floatingTexts, movingUnits, vfxEvents, pendingSpellCast, activeCombatant, spellTargetingInfo, boardAim, multiSpellTargetIds, handleTileClick } = context;
   // A pending transaction owns its tentative position; no action input reads
   // this display projection. Keep the committed state untouched until receipt.
-  const displayedCombatants=context.combatantSnapshot.pending?.workingState??combatants;
+  const displayedCombatants=(context.combatantSnapshot.pending?.workingState??combatants).filter(c=>!c.mergedFamiliar);
   const motions=useReceiptMovement(context.combatantSnapshot);
   return (<>
               {/* Localized Light Sources */}

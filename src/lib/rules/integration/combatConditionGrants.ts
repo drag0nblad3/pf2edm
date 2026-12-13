@@ -6,19 +6,19 @@ import {settleVitalityConditions,settleLinkedVitality} from './dyingState';
 import {reconcileCombatTemporaryHp} from './combatTemporaryHp';
 import {preserveElapsedRecoveryLocks} from '../effects/elapsedRecoveryLock';
 import {applyPreparedConditionTreatment} from '../effects/conditionTreatment';
-import {reconcileConditionDependencies} from './conditionDependencies';
+import {reconcileConditionDependencies,preserveConditionFloors} from './conditionDependencies';
 
 export interface ConditionGrantOrigin {sourceId:string;applicationId:string}
 /** Apply list consequences exactly once. Callers that change conditions on
  * a recipient should not reproduce HP-cap or temporary-HP expiration rules. */
 export function settleCombatConditionList(actor:Combatant,conditions:Combatant['conditions'],peer?:Combatant,regenerating=false):Combatant{
- return reconcileTrance(actor,reconcileCombatTemporaryHp(settleVitalityConditions(actor,reconcileConditionDependencies(preserveElapsedRecoveryLocks(actor.conditions,conditions)),peer,regenerating)));
+ return reconcileTrance(actor,reconcileCombatTemporaryHp(settleVitalityConditions(actor,reconcileConditionDependencies(preserveConditionFloors(actor.conditions,preserveElapsedRecoveryLocks(actor.conditions,conditions))),peer,regenerating)));
 }
 /** Generic recipient grants. The optional origin identifies a specific
  * source application; existing explicit source information takes precedence.
  * Whole-effect trait immunity remains an action-level preflight. */
 export function applyCombatConditionGrants(actor:Combatant,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin,peer?:Combatant,regenerating=false):Combatant{
- if(!grants.length||actor.defeated)return actor;
+ if(!grants.length||actor.defeated||actor.mergedFamiliar)return actor;
  let conditions=actor.conditions;
  for(const grant of grants){
    if(explicitConditionImmunity(actor,grant))continue;
