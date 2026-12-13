@@ -1,3 +1,4 @@
+import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
 import {previousMovementEvidence,rushingGoatDamage} from '../src/lib/rules/integration/previousActionEvidence';
 import {moveRequest,updateLegacyCombatants} from '../src/lib/rules/integration/basicCombatActions';
 import {grantStumblingOpening,stumblingSwingOffGuard,consumeStumblingOpening,expireStumblingOpenings} from '../src/lib/rules/integration/stumblingStance';
@@ -151,6 +152,13 @@ for(const name of ['Gorilla Stance','Reflective Ripple Stance','Flood Stance','R
   assert.ok(entered.route.route==='resolver'&&entered.route.result.status==='completed',name+' stance entry');
   assert.equal(entered.snapshot.state[0].actionsRemaining,2);
   assert.equal(activeClassStance(entered.snapshot.state[0]),name);
+  const generated=sheet.weapons.find(w=>w.requiresStance===name)!;
+  const armed={...entered.snapshot.state[0],weapons:[generated]};
+  assert.equal(strikeWeaponTraitIssue(armed,generated,engineEncounter,true),undefined,name+' native Strike trait admission');
+  if(name==='Flood Stance'||name==='Reflective Ripple Stance'){
+    assert.equal(strikeWeaponTraitIssue({...armed,feats:[]},generated,engineEncounter,true),'Unsupported weapon trait');
+    assert.equal(strikeWeaponTraitIssue(armed,{...generated,id:'unverified-water-weapon'},engineEncounter,true),'Unsupported weapon trait');
+  }
 }
 const gorilla={...engineMonk,stanceState:classStanceState('Gorilla Stance')};
 const ripple={...engineMonk,stanceState:classStanceState('Reflective Ripple Stance')};

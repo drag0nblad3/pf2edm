@@ -1,6 +1,7 @@
 import {stanceFeintDefense} from '../lib/earlyClassFeatures';
 import {accompanist,threatDisplay} from '../lib/rules/integration/familiarSupport';
 import {classFeatCrushingGrabDamage,type GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
+import {escapeMapPenalty} from '../lib/rules/exploration/lowLevelSkillFeats';
 import {heritageAthleticsDegree} from '../lib/ancestryHeritageRules';
 import {ancestryEscapeDegree} from '../lib/ancestryCombatPassives';
 import {staffAcrobatWaivesHand} from '../lib/rules/integration/staffAcrobat';
@@ -179,14 +180,16 @@ export function executeLegacyBoardSkill(ports:Ports,
 
       const ath = resolveCombatSkillCheck(activeCombatant,'athletics',[],'escape').total;
       const acr = resolveCombatSkillCheck(activeCombatant,'acrobatics',[],'escape').total;
-      const bestBase = Math.max(ath, acr);
-      const escapeSkill=assuranceSkill??(ath>=acr?'athletics':'acrobatics');
+      const ordinaryMap=computeMAP(activeCombatant.attacksThisTurn, []);
+      const athMap=escapeMapPenalty(activeCombatant,'athletics',activeCombatant.attacksThisTurn,ordinaryMap);
+      const acrMap=escapeMapPenalty(activeCombatant,'acrobatics',activeCombatant.attacksThisTurn,ordinaryMap);
+      const escapeSkill=assuranceSkill??(ath+athMap>=acr+acrMap?'athletics':'acrobatics');
       const skillName = escapeSkill==='athletics' ? 'Athletics' : 'Acrobatics';
       const fixed=assuranceSkill?resolveSkillAssurance(activeCombatant,assuranceSkill,escapeDc):undefined;
       if(assuranceSkill&&!fixed)return;
-      // Escape has the attack trait: the normal multiple attack penalty (-5/-10) applies.
-      const mapPen = computeMAP(activeCombatant.attacksThisTurn, []);
-      const mod = bestBase + mapPen;
+      // Escape remains an attack, including when Slippery Prey changes its own MAP.
+      const mapPen=escapeSkill==='athletics'?athMap:acrMap;
+      const mod = (escapeSkill==='athletics'?ath:acr)+mapPen;
 
       spendActions(activeCombatant.id, 1, 1);
       const escapee = activeCombatant;
