@@ -54,6 +54,7 @@ for(const [name,ancestry,heritage,level,improves,protects] of [
  const pc={...squeezeBase,ancestry,heritage,level,feats:[feat]};
  const normal=resolveSqueeze(pc,passage,undefined,15);
  assert.ok(normal.ok&&normal.degree===(improves?'criticalSuccess':'success')&&normal.crossed,name);
+ assert.equal(normal.minutes,name==='Slither'?0.1:improves?1:2,name);
  const bad=resolveSqueeze(pc,passage,undefined,1);
  assert.ok(bad.ok&&bad.degree===(protects?'failure':'criticalFailure')&&bad.stuck===!protects,name);
  for(const other of [{...pc,feats:[]},{...pc,ancestry:'Human',heritage:'Versatile Human'},{...pc,feats:[{...feat,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}]}]){
