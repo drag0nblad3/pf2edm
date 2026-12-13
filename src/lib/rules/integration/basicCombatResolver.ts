@@ -99,7 +99,7 @@ import type { StateChange } from '../core/contracts';
 import { EffectRegistry } from '../core/effectRegistry';
 import { contributeActionTraits } from '../traits/coreContributions';
 import { combatActionRestrictions } from './combatConditionProjection';
-import { DEVOTED_GUARDIAN, devotedGuardianReady, STEP, STRIDE, movementActionIds, movementMode, registry } from './basicCombatRegistry';
+import { DEVOTED_GUARDIAN, devotedGuardianReady, STEP, STRIDE, SWIM, movementActionIds, movementMode, registry } from './basicCombatRegistry';
 import { createAbilitySpendHandler } from './abilityResources';
 import {createConditionTransitionHandler} from './conditionTransitions';
 import {createWeaponReadyHandler} from './weaponReadiness';
