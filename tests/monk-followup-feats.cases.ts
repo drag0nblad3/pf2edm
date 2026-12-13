@@ -1,3 +1,5 @@
+import {INNER_FIRE_CONTACT,planInnerFireContact,applyInnerFireStrike} from '../src/lib/rules/integration/innerFireContact';
+import {strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {GORILLA_POUND,monkPreludeCheck,settleMonkPrelude,applyMonkPrelude,stumblingFeintAvailable} from '../src/lib/rules/integration/monkSkillPrelude';
 import {TIGER_SLASH_PUSH} from '../src/lib/rules/integration/monkStrikeActions';
 import {tigerPushDestination} from '../src/lib/rules/integration/tigerSlashPush';
@@ -195,6 +197,32 @@ export function runMonkFollowupCases(f:{base:Combatant;target:Combatant;weapon:W
   assert.equal(damage.state[0].currentHp,flame.currentHp-2);
  }
  assert.equal(innerFireResistance(flame,'Tiger Stance'),0);
+ // Enemy ordinary on-turn contact: unarmed success, immunity, and one
+ // damage occurrence per attacker/monk/turn, even across multiple Strikes.
+ const contactWeapon:WeaponAttack={...fist,id:'contact-fist',attackBonus:25,damageBonus:0,damageDie:4,traits:['Unarmed'],damageType:'bludgeoning'};
+ const contactEnemy:Combatant={...enemy,weapons:[contactWeapon],currentHp:100,maxHp:100,actionsRemaining:3,attacksThisTurn:0};
+ const contactMonk:Combatant={...flame,currentHp:200,maxHp:200,reactionAvailable:false};
+ const contactG={...g,strike:{...g.strike,turnOwnerId:contactEnemy.id}};
+ const firstContact=dispatchCombatAction(initialCombatantSnapshot([contactEnemy,contactMonk]),strikeRequest('inner-fire-hit',contactEnemy.id,contactMonk.id,contactWeapon.id),0,contactG,{next:()=>0.5});
+ assert.ok(firstContact.route.route==='resolver'&&firstContact.route.result.status==='completed',JSON.stringify(firstContact.route));
+ assert.equal(firstContact.snapshot.state[0].currentHp,98);
+ const receipt=firstContact.snapshot.receipts.at(-1)!.changes.find(c=>c.type===INNER_FIRE_CONTACT);
+ assert.ok(receipt);
+ assert.throws(()=>applyInnerFireStrike(firstContact.snapshot.state,receipt,contactG.strike),'no duplicate contact replay');
+ assert.equal(planInnerFireContact(firstContact.snapshot.state,contactEnemy.id,contactMonk.id,contactG.strike),undefined);
+ const repeated=dispatchCombatAction(firstContact.snapshot,strikeRequest('inner-fire-again',contactEnemy.id,contactMonk.id,contactWeapon.id),firstContact.snapshot.revision,contactG,{next:()=>0.99});
+ assert.ok(repeated.route.route==='resolver'&&repeated.route.result.status==='completed');
+ assert.equal(repeated.snapshot.state[0].currentHp,98);
+ assert.equal(planInnerFireContact(repeated.snapshot.state,contactEnemy.id,contactMonk.id,{...contactG.strike,round:2})?.amount,2);
+ const immuneEnemy={...contactEnemy,immunities:['fire']};
+ const immuneContact=dispatchCombatAction(initialCombatantSnapshot([immuneEnemy,contactMonk]),strikeRequest('immune-contact',immuneEnemy.id,contactMonk.id,contactWeapon.id),0,contactG,{next:()=>0.5});
+ assert.ok(immuneContact.route.route==='resolver'&&immuneContact.route.result.status==='completed');
+ assert.equal(immuneContact.snapshot.state[0].currentHp,100);
+ assert.equal(planInnerFireContact(immuneContact.snapshot.state,immuneEnemy.id,contactMonk.id,contactG.strike),undefined);
+ const armedEnemy={...contactEnemy,weapons:[{...contactWeapon,traits:[]}]};
+ const armedContact=dispatchCombatAction(initialCombatantSnapshot([armedEnemy,contactMonk]),strikeRequest('armed-contact',armedEnemy.id,contactMonk.id,contactWeapon.id),0,contactG,{next:()=>0.5});
+ assert.ok(armedContact.route.route==='resolver'&&armedContact.route.result.status==='completed');
+ assert.equal(armedContact.snapshot.state[0].currentHp,100);
  const strong={...mountain,feats:[feat('Mountain Stronghold',6)]};
  assert.equal(stanceAcModifiers(strong).item,stanceAcModifiers(mountain).item+1);
  const sr=monkDefenseRequest('stronghold',strong.id,MOUNTAIN_STRONGHOLD);
