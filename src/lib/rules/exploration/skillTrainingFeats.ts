@@ -95,6 +95,26 @@ function projectFixedAdditionalLores(lores:readonly Lore[],feats:readonly Import
  }
  return result;
 }
+/** Know the Beat grants trained (not automatically scaling) Lore from an explicit recorded choice. */
+export function projectKnowTheBeatLore(lores:readonly Lore[],feats:readonly ImportedFeat[],level:number,intelligence:number):Lore[]{
+ const result=[...lores],source='feats:9lyFxaoZjF1ZjVN9',dedication='feats:UyyrFtPWOo0qvXOv';
+ const owns=(f:ImportedFeat,id:string,minimum:number,category:ImportedFeat['category'])=>
+  f.category===category&&Number.isSafeInteger(f.level)&&f.level>=minimum&&f.level<=level&&
+  (f.sourceLink?f.sourceLink.documentId===id&&f.sourceLink.revision===featLinks.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===id):f.publishedFeatSourceId===id)&&!isDniFeat(f.name,id);
+ if(!feats.some(f=>owns(f,dedication,2,'Archetype')))return result;
+ const rows=feats.filter(f=>owns(f,source,3,'Skill')&&!!f.slot);
+ if(rows.length!==1)return result;
+ const selected=choice(rows[0].name,'know the beat',rows[0].extra);
+ const id=selected?loreIdentity(selected):undefined;
+ if(!id||!['guild','legal','mercantile','underworld'].includes(id))return result;
+ const indices=result.flatMap((l,i)=>loreIdentity(l.name)===id?[i]:[]);
+ if(indices.length>1)return result;
+ if(!indices.length)result.push({name:id[0].toUpperCase()+id.slice(1)+' Lore',profRank:2,modifier:intelligence+level+2});
+ else if(result[indices[0]].profRank===0){
+  const i=indices[0];result[i]={...result[i],profRank:2,modifier:result[i].modifier+level+2};
+ }
+ return result;
+}
 /** Build a new specific Lore from an assigned skill/general feat. */
 export function builderAdditionalLores(feats:readonly ImportedFeat[],base:readonly Lore[],level:number,intelligence:number):Lore[]{
  const lores=[...base],seen=new Set(base.map(l=>loreIdentity(l.name)));
@@ -108,7 +128,7 @@ export function builderAdditionalLores(feats:readonly ImportedFeat[],base:readon
    const name=id.replace(/(^|[ -])\p{L}/gu,s=>s.toUpperCase())+' Lore';
    lores.push({name,profRank:rank,modifier:intelligence+level+rank});
  }
- return projectFixedAdditionalLores(lores,feats,level,intelligence);
+ return projectKnowTheBeatLore(projectFixedAdditionalLores(lores,feats,level,intelligence),feats,level,intelligence);
 }
 /** Only native builder-derived Lore increases are applied here. Imported
  * blueprints have their own advancement path; do not double-count them. */
@@ -124,7 +144,7 @@ export function advanceAdditionalLores(pc:CharacterSheet,toLevel:number,intellig
  // Older native sheets can have an unparameterized grant or missing row.
  // Reconcile the exact granted identities at the new level, not imported
  // sheets and not unrelated Lore choices.
- return pc.source==='builder'?projectFixedAdditionalLores(advanced,pc.feats.filter(f=>f.level<=pc.level),toLevel,pc.attributes.int+intelligenceDelta):advanced;
+ return pc.source==='builder'?projectKnowTheBeatLore(projectFixedAdditionalLores(advanced,pc.feats.filter(f=>f.level<=pc.level),toLevel,pc.attributes.int+intelligenceDelta),pc.feats.filter(f=>f.level<=pc.level),toLevel,pc.attributes.int+intelligenceDelta):advanced;
 }
 
 /** Lore-specific Assurance never applies to a different Lore or a normal skill. */
