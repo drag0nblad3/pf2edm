@@ -51,6 +51,7 @@ import { scopedModifierValue } from '../imports/scopedModifiers';
 import { criticalSpecializationSupported, planCriticalSpecialization } from './criticalSpecialization';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionInstance } from '../../../types/pf2e';
 import type { ActionInstance, RuleContext, Json, RuleEvent, RuleSource, StateChange, RandomSource } from '../core/contracts';
+import {getStrikeVisibilityState} from '../combat/visibility';
 import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition } from '../../combatEngine';
 import { availableHands,canOfferReaction,devisedForStrike,investigatorWeapon,stratagemAttributeDelta,spiritRageGhostTouch,rangerPreyActive } from '../../playerRules';
 import {strikeLethality} from '../combat/statistics';
@@ -239,7 +240,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
   !dc.targetIds.includes(targetId)))throw Error('Ephemeral AC context does not match current Strike');
  const defensiveProjected=defense?projectEphemeralModifiers(defense.context,defense.occurrences):{modifiers:[],appliedIds:[]};
  const sure=hasCondition(attacker,'Sure Strike');
- const vis=getTargetVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,weapon.isRanged);
+ const vis=getStrikeVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,weapon.isRanged);
  if(vis.flatCheckDC>0&&!sure&&!(aim&&vis.state==='concealed')){
    const flat=resolveFlatCheck(vis.flatCheckDC,roll);
    if(!flat.success){
