@@ -362,3 +362,38 @@ for(const occupied of [true,false]){
  assert.equal(zones.length,1);assert.equal(zones[0].difficult,true);assert.equal(zones[0].duration.remaining,10);
  if(occupied){const hit=result.snapshot.state.find(c=>c.id===foe.id)!;assert.equal(hit.currentHp,88);assert.equal(hit.conditions.find(c=>c.name==='Persistent Damage'&&c.damageType==='bleed')?.damageFormula,'6');}
 }
+
+import {applyCombatDamage as settleMarkedDamage} from '../src/lib/rules/integration/combatDamage';
+import {advanceScopedEffects as advanceHealingMarks} from '../src/lib/rules/effects/sourceScopedEffects';
+// Draw Blood installs its mark only after a hit, then heals its original
+// caster when a different source deals bleed damage to the marked target.
+for(const [rank,natural] of [[2,.99],[3,.99],[3,.01]] as const){
+ const spell=resolvePrimitiveSpell('Draw Blood',rank,'primal',rank*2-1);
+ const caster={...spellHero,level:rank*2-1,currentHp:10,maxHp:50,heroPoints:0,spellcasters:[{...directCaster,tradition:'primal' as const,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,x:1,y:0,currentHp:100,maxHp:100,traits:['humanoid'],conditions:[],resistances:[],immunities:[],weaknesses:[]};
+ const other={...foe,id:'other-bleeding-target',x:2};
+ const initial=initialCombatantSnapshot([caster,foe,other]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);
+ const request=compiledEffectSpellRequest('draw-blood:'+rank+':'+natural,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},foe.id);
+ const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,JSON.stringify(preview));
+ let first=true;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{if(first){first=false;return natural;}return .01;}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Draw Blood cast not completed');
+ const state=result.snapshot.state,owner=state.find(c=>c.id===caster.id)!;
+ assert.equal(owner.currentHp,10);
+ assert.equal(owner.spellcasters?.[0].slotsUsed[rank],1);
+ if(natural===.01){assert.equal(owner.sourceScopedEffects?.length??0,0);continue;}
+ assert.equal(owner.sourceScopedEffects?.length,1);
+ const damage=(s:Combatant[],targetId:string,type:string)=>settleMarkedDamage(s,{targetId,rawDamage:1,damageType:type,extra:{attackerId:other.id}},foe.id,()=>{throw Error('Unexpected die');}).state;
+ assert.equal(damage([...state],other.id,'bleed').find(c=>c.id===caster.id)?.currentHp,10);
+ assert.equal(damage([...state],foe.id,'piercing').find(c=>c.id===caster.id)?.currentHp,10);
+ const healed=damage([...state],foe.id,'bleed');
+ assert.equal(healed.find(c=>c.id===caster.id)?.currentHp,10+rank);
+ const immune=state.map(c=>c.id===foe.id?{...c,immunities:['bleed']}:c);
+ assert.equal(damage(immune,foe.id,'bleed').find(c=>c.id===caster.id)?.currentHp,10);
+ let marks=owner.sourceScopedEffects!;
+ for(let i=0;i<10;i++)marks=advanceHealingMarks(marks,{kind:'turn',actorId:owner.id,boundary:'start'}).active;
+ assert.equal(marks.length,0);
+ const expired=state.map(c=>c.id===owner.id?{...c,sourceScopedEffects:marks}:c);
+ assert.equal(damage(expired,foe.id,'bleed').find(c=>c.id===caster.id)?.currentHp,10);
+}
