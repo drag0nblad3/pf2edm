@@ -1,3 +1,4 @@
+import {ancestrySwimSpeed} from '../src/lib/rules/combat/waterMovement';
 import {projectOwnedAncestrySize} from '../src/lib/ancestryMovement';
 import {handyPawsRepairModifiers} from '../src/lib/rules/exploration/repairFeats';
 import {ancestryScentRange,ancestryFrightenedGrantReduction,ancestryObjectHardnessReduction} from '../src/lib/ancestryCombatPassives';
@@ -257,4 +258,10 @@ assert.equal(projectOwnedAncestrySize('Dragonet',[],1,'Tiny'),'Tiny');
 assert.equal(projectOwnedAncestrySize('Sprite',[mighty],1,'Tiny'),'Tiny');
 assert.equal(projectOwnedAncestrySize('Dragonet',[{...mighty,slot:undefined}],1,'Tiny'),'Tiny');
 assert.equal(projectOwnedAncestrySize('Dragonet',[{...mighty,sourceLink:undefined,publishedFeatSourceId:undefined}],1,'Tiny'),'Tiny');
+
+const paddler=owner('Shoony','Paddler Shoony','Practiced Paddler',5);
+assert.equal(ancestrySwimSpeed(paddler),15);
+assert.notEqual(ancestrySwimSpeed({...paddler,playerHeritage:'Other'}),15);
+assert.notEqual(ancestrySwimSpeed({...paddler,feats:[]}),15);
+assert.notEqual(ancestrySwimSpeed({...paddler,level:4}),15);
 }
