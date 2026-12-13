@@ -1,3 +1,7 @@
+import {isShootingStar,shootingStarWeapon} from './magusShootingStar';
+import {validateStrike} from './strikeCheck';
+import {ammunitionTracked,playerAmmunitionIssue} from './playerAmmunition';
+import {spellCastingIssue} from './spellDisruption';
 import {isBoomingBlast,planBoomingBlast,boomingBlastSaves,applyBoomingBlastFear} from './magusBoomingBlast';
 import {rollSpellDisruption} from './spellDisruption';
 import type { CombatEncounterData, Combatant, CombatLogEntry, ConditionName, DamageComponent, GridTile, SpellEntry, WeaponAttack } from '../../../types/pf2e';
@@ -34,7 +38,7 @@ interface BoardSpellEntryContext {
   spellstrikeTarget: SpellstrikeTarget | null;
   activeActionsRemaining: number;
   executeStrike: (attacker: Combatant, target: Combatant, weapon: WeaponAttack, options: {
-    actionCost: number; mapIncrement: number; firearmSpellstrike?:boolean; rangedSpellstrike?:boolean; boomingBlast?:boolean; extraSpellDamage?: { formula: string; type: string; persistent?: DamageComponent }; labelOverride: string;
+    actionCost: number; mapIncrement: number; firearmSpellstrike?:boolean; rangedSpellstrike?:boolean; boomingBlast?:boolean; shootingStar?:boolean; extraSpellDamage?: { formula: string; type: string; persistent?: DamageComponent }; labelOverride: string;
   }) => boolean;
   setCombatants: CombatantUpdater;
   setSpellstrikeTarget: (target: SpellstrikeTarget | null) => void;
@@ -74,6 +78,19 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, encoun
     if(activeCombatant.daily?.graveFocusRestricted&&!selection&&spell.isFocus&&!spell.isCantrip)return;
     // Thrall cantrips use dedicated native owned-token controls.
     if(spell.publishedSpellSourceId==='spells:1JaRoJvlf8EPvnnD'||spell.publishedSpellSourceId==='spells:NWDTNTpfPEc821pu'||spell.publishedSpellSourceId==='spells:4kQMFyRKj5Gv13zl'||spell.publishedSpellSourceId==='spells:cg1l2AxBenLU6JFE'||spell.publishedSpellSourceId==='spells:4JXxqBXigKECcpTm'||spell.publishedSpellSourceId==='spells:fgmxDC2PH2TEYGKG'||spell.publishedSpellSourceId==='spells:tFWa3ouvMC5Zz3P0')return;
+    if(isShootingStar(spell)){
+      if(spellstrikeTarget||!plan?.ok||plan.option.kind!=='focus'||!selectedTarget||selectedTarget.defeated||selectedTarget.mergedFamiliar||selectedTarget.side===activeCombatant.side||actionOverride!==undefined&&actionOverride!==1||!canPay(activeCombatant,1))return;
+      const cast={...spell,traits:['concentrate','focus','magus'],actions:1 as const};
+      if(spellCastingIssue(activeCombatant,cast,tileMap))return;
+      const weapon=activeCombatant.weapons.find(w=>shootingStarWeapon(activeCombatant,w)&&!playerAmmunitionIssue(activeCombatant,w,ammunitionTracked(encounter))&&validateStrike(activeCombatant,selectedTarget,w,combatants,tileMap,1,false).allowed);
+      if(!weapon){pushLog({actorName:activeCombatant.name,side:'pc',action:'Shooting Star',detail:'Requires a legal ranged Strike with a ready ranged or thrown weapon.'});return;}
+      if(!rollSpellDisruption(activeCombatant,cast,()=>rollD20()).success){
+        spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...plan.resources,spellstrikeSpent:activeCombatant.spellstrikeSpent}:c));
+        pushLog({actorName:activeCombatant.name,side:'pc',action:'Shooting Star',detail:'Cast disrupted.'});return;
+      }
+      if(executeStrike(activeCombatant,selectedTarget,weapon,{actionCost:1,mapIncrement:1,shootingStar:true,labelOverride:'Shooting Star'}))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...plan.resources}:c));
+      return;
+    }
     if(isBoomingBlast(spell)){
       if(spellstrikeTarget||!selection||!selectedTarget)return;
       const blast=planBoomingBlast(activeCombatant,selectedTarget,selection,combatants,encounter,tileMap,actionOverride);
