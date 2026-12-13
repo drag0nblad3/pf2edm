@@ -455,6 +455,8 @@ export interface CharacterSheet {
   specialSourceIds?: Readonly<Record<string, string>>;
   /** Alchemist formula book: formula families (one formula covers every type). */
   formulaBook?: string[];
+  /** Equipment source IDs of formulas this character bought and copied into a formula book. Empty by default. */
+  knownFormulas?: string[];
   languages: string[];
   equipment: string[];
   /** Exact published identity of display-inventory labels, keyed by the exact
