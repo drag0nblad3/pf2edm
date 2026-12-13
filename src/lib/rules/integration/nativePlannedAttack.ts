@@ -23,7 +23,7 @@ export interface PlannedAttackOutcome {
  state:Combatant[];label:string;
  check?:{natural:number;total:number;ac:number;degree:DegreeOfSuccess};
  skipped?:string;damage:readonly PlannedAttackDamage[];
- condition?:{targetId:string;condition:ConditionInstance};
+ condition?:{targetId:string;condition:ConditionInstance;requiresDamage?:true};
 }
 /** A trusted internal binder derives the plan from authoritative owned state.
  * Not a caller-provided packet RPC. Existing check and cost planners remain
@@ -53,6 +53,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
      working=updateCombatantsWithEnemyIntel(working,target.id,intel=>({...intel,baseAc:mergeBound(intel.baseAc,incoming)}));
    }
  }else if(plan.skipped)event('check.after',{reason:plan.skipped,itemName:plan.label},target.id);
+ const damagedTargets=new Set<string>();
  for(const d of plan.damage){
    const victim=working.find(a=>a.id===d.targetId);
    if(!victim)throw Error('Missing attack recipient');
@@ -65,10 +66,11 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
    const boneArmor=planDamageTriggeredRetaliation(working,d.targetId,[{type:d.type,amount}],g.tileMap);
    const result=applyCombatDamage(working,{targetId:d.targetId,rawDamage:amount,damageType:d.type,isCrit:d.isCrit,extra:{lifelinkOwnerId:protectedDamage.lifelinkOwnerId,phaseFamiliarResistance:protectedDamage.phaseFamiliarResistance,attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,damageSource:d.damageSource,...(d.persistent?{persistent:[d.persistent],persistentOrigin:{sourceId:actor.id,applicationId:r.id}}:{}),boneArmor}},g.turnOwnerId,roll,directRegenerationDamageAuthority(g.regeneration,d.targetId,!!boneArmor));
    working=result.state;
+   if(result.damage>0)damagedTargets.add(d.targetId);
    event('damage.after',{amount:result.damage,hpLost:result.hpDamage,damageType:d.type,splash:!!d.splash,itemName:plan.label},protectedDamage.lifelinkOwnerId??d.targetId);
    for(const hit of result.boneArmor?.hits??[])event('damage.after',{amount:hit.amount,hpLost:hit.hpLost,damageType:'piercing'},hit.targetId,d.targetId,'creature:bone-armor');
  }
- if(plan.condition){
+ if(plan.condition&&(!plan.condition.requiresDamage||damagedTargets.has(plan.condition.targetId))){
    const row=plan.condition;
    const next=settleRegenerationConditionOutcome(working,row.targetId,g.turnOwnerId,g.regeneration,protectedByRegeneration=>settleCombatConditionGrants(working,row.targetId,[row.condition],{sourceId:actor.id,applicationId:r.id},protectedByRegeneration));
    working=next;
