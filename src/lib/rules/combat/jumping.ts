@@ -1,3 +1,4 @@
+import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {classFeatAthleteSpeedFraction,classFeatJumpDistanceBonus} from './classFeatPassives';
 import {staffAcrobatLeapBonus} from '../integration/staffAcrobat';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -26,12 +27,16 @@ export function jumpLandSpeed(actor:Combatant):number{
 }
 export function longJumpDC(actor:Combatant):number{return classFeatAthleteSpeedFraction(actor)!==undefined?5:15;}
 const ragingLongJumpBonus=(actor:Combatant)=>classFeatAthleteSpeedFraction(actor)===1?10:0;
+/** Source-owned horizontal Leap enhancement. High Jump/vertical Leap is not yet modeled. */
+export function fantasticLeapBonus(actor:Combatant):number{
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.playerAncestry?.trim().toLowerCase()==='tripkee'&&(ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Fantastic Leaps',sourceId:'feats:lbcsniPkdSKIOnU2'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5?10:0;
+}
 export function horizontalLeapDistance(actor:Combatant):number{
  if(actor.leapDistanceFt!==undefined)return actor.leapDistanceFt;
  const speed=jumpLandSpeed(actor);
  const magical=timedConsumableLeapDistance(actor.conditions);
  if(speed<15)return magical;
- const distance=(speed>=30?15:10)+(classFeatAthleteSpeedFraction(actor)!==undefined?5:0)+powerfulLeapBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor);
+ const distance=(speed>=30?15:10)+fantasticLeapBonus(actor)+(classFeatAthleteSpeedFraction(actor)!==undefined?5:0)+powerfulLeapBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor);
  return Math.max(magical,ownedArchetypeGrant(actor,'wingedWarrior')?Math.min(speed,distance+10):distance);
 }
 export function longJumpDistance(actor:Combatant,total:number,degree:DegreeOfSuccess):number{
