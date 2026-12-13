@@ -228,3 +228,29 @@ assert.ok(quick);
 const basic='Basic Crafter\'s Book';
 const apprentice={...crafter,equipment:[basic],equipmentSourceIds:{[basic]:BASIC_CRAFTERS_BOOK_ID},weapons:[],consumables:[]} as unknown as CharacterSheet;
 assert.equal(knowsFormula(apprentice,bedrollItem),bedrollItem.src==='Pathfinder Player Core');
+
+// Feat-granted formulas: chosen once per pool, free, no formula book; automatic grants need no choice.
+import {chooseGrantedFormula,formulaGrantPools,grantedFormulaOptions} from '../src/lib/campaigns/formulas';
+import {lookupEquipment} from '../src/lib/equipmentCompendium';
+const feat=(id:string,name:string,level=1)=>({id,name,level,publishedFeatSourceId:id});
+assert.equal(formulaGrantPools(crafter).length,0);
+const alchemist={...crafter,feats:[feat('feats:is3Oz9wt11lNq62K','Alchemical Crafting')]} as CharacterSheet;
+const [alchPool]=formulaGrantPools(alchemist);
+assert.equal(alchPool.count,4);
+const alchOptions=grantedFormulaOptions(alchemist,alchPool);
+assert.ok(alchOptions.length>=4&&alchOptions.every(i=>i.l===1&&i.t.includes('alchemical')));
+let grantCampaign={...craftCampaign,roster:[alchemist]} as CampaignState;
+for(const item of alchOptions.slice(0,4)){const r=chooseGrantedFormula(grantCampaign,alchemist.id,alchPool.key,item.id);assert.ok(r.ok);grantCampaign=r.campaign;}
+assert.equal(chooseGrantedFormula(grantCampaign,alchemist.id,alchPool.key,alchOptions[4].id).ok,false);// pool spent
+assert.equal(knowsFormula(grantCampaign.roster[0],alchOptions[0]),true);
+assert.equal(chooseGrantedFormula({...craftCampaign,roster:[alchemist]},alchemist.id,alchPool.key,bedroll.id).ok,false);// wrong kind
+// Cauldron adds a pool at every even level from 4; Snare Setter grants Snare Crafting's pool.
+const witch={...crafter,level:6,feats:[feat('feats:zUtdBd3IbM7UX0AD','Cauldron')]} as CharacterSheet;
+assert.deepEqual(formulaGrantPools(witch).map(p=>p.key.split('#')[1]),['base','level-4','level-6']);
+const kobold={...crafter,feats:[feat('feats:eMmdBpbMrpIuGowo','Snare Setter')]} as CharacterSheet;
+assert.equal(formulaGrantPools(kobold)[0]?.source,'Snare Crafting');
+// Talisman Dabbler knows every common talisman of its level or lower.
+const dabbler={...crafter,feats:[feat('feats:1t5479E6bdvFs4E7','Talisman Dabbler Dedication',2)]} as CharacterSheet;
+const talisman=grantedFormulaOptions(alchemist,{key:'t',source:'t',count:1,chosen:[],eligible:i=>i.t.includes('talisman')&&i.l===1})[0];
+assert.ok(talisman);assert.equal(knowsFormula(dabbler,talisman),true);assert.equal(knowsFormula(crafter,talisman),false);
+assert.equal(knowsFormula({...crafter,level:20,feats:[feat('feats:zOK6IFSz3DIBRjEw','Craft Philosopher\'s Stone',20)]} as CharacterSheet,lookupEquipment('equipment:Fv97oB3iEIFAyzTu')!),true);

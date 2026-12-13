@@ -5,6 +5,8 @@ import {accessibleInventoryItem} from '../equipmentToolkits';
 import {merchantCopper} from './merchantAccounting';
 import {merchantLevelCap} from '../merchantStock';
 import {reviewedCraftConsumable} from './craftConsumables';
+import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
+import grantData from '../../data/compendium/reviewed-formula-grants.json';
 
 /** Player Core Formulas. Nobody knows a formula by default: a character learns
  * one by buying it (Table 6-13) and copying it into a formula book they own. */
@@ -26,7 +28,56 @@ export const formulaBookCapacity=(pc:CharacterSheet)=>ownedCopies(pc,FORMULA_BOO
 /** The Basic Crafter's Book holds the formulas for the level-0 common items of Player Core chapter 6. */
 const basicCrafterFormula=(item:EquipmentRecord)=>item.l===0&&item.ra==='common'&&item.src==='Pathfinder Player Core'&&item.id!==BASIC_CRAFTERS_BOOK_ID;
 export function knowsFormula(pc:CharacterSheet,item:EquipmentRecord):boolean{
- return !!pc.knownFormulas?.includes(item.id)||basicCrafterFormula(item)&&ownedCopies(pc,BASIC_CRAFTERS_BOOK_ID)>0;
+ return !!pc.knownFormulas?.includes(item.id)||Object.values(pc.grantedFormulas??{}).some(ids=>ids.includes(item.id))||
+  automaticFormula(pc,item)||basicCrafterFormula(item)&&ownedCopies(pc,BASIC_CRAFTERS_BOOK_ID)>0;
+}
+// Feat-granted formulas (reviewed-formula-grants.json). A pool is a choice the
+// player records once; automatic grants (all common talismans, a named item) need none.
+type PoolSpec={id:string;count:number;traits?:string[];anyTraits?:string[];level?:number;maxLevel?:number;craftingRank?:number;perEvenLevelFrom?:number;perLevelFrom?:number;exactLevel?:boolean};
+type GrantRow={feat:string;name:string;grantsFeat?:string;pools?:PoolSpec[];automatic?:{traits?:string[];items?:string[];maxLevelIsCharacterLevel?:boolean}};
+const GRANTS=(grantData as {grants:GrantRow[]}).grants;
+function ownsGrantFeat(pc:CharacterSheet,feat:string){
+ return ownsActionSource(pc,feat)||GRANTS.some(g=>g.grantsFeat===feat&&ownsActionSource(pc,g.feat));
+}
+function automaticFormula(pc:CharacterSheet,item:EquipmentRecord){
+ return GRANTS.some(g=>{const a=g.automatic;if(!a||!ownsGrantFeat(pc,g.feat))return false;
+  if(a.items)return a.items.includes(item.id);
+  return item.rm&&item.ra==='common'&&(a.traits??[]).every(t=>item.t.includes(t))&&(!a.maxLevelIsCharacterLevel||item.l<=pc.level);});
+}
+export type FormulaPool={key:string;source:string;count:number;chosen:string[];eligible:(item:EquipmentRecord)=>boolean};
+export function formulaGrantPools(pc:CharacterSheet):FormulaPool[]{
+ const pools:FormulaPool[]=[];
+ for(const g of GRANTS){
+  if(!g.pools||!ownsGrantFeat(pc,g.feat))continue;
+  for(const spec of g.pools){
+   if(spec.craftingRank&&(pc.skills?.crafting?.profRank??0)<spec.craftingRank)continue;
+   const step=spec.perEvenLevelFrom?2:1,from=spec.perEvenLevelFrom??spec.perLevelFrom;
+   const levels=from===undefined?[undefined]:Array.from({length:Math.max(0,Math.floor((pc.level-from)/step)+1)},(_,i)=>from+i*step);
+   for(const at of levels){
+    const key=g.feat+'#'+spec.id+(at===undefined?'':'-'+at);
+    const min=at!==undefined&&spec.exactLevel?at:spec.level,max=at??spec.maxLevel??spec.level;
+    pools.push({key,source:g.name,count:spec.count,chosen:pc.grantedFormulas?.[key]??[],eligible:item=>item.rm&&['ORC','OGL'].includes(item.license)&&item.ra==='common'&&
+     (spec.traits??[]).every(t=>item.t.includes(t))&&(!spec.anyTraits||spec.anyTraits.some(t=>item.t.includes(t)))&&
+     (min===undefined||item.l>=min)&&(max===undefined||item.l<=max)});
+   }
+  }
+ }
+ return pools;
+}
+export function grantedFormulaOptions(pc:CharacterSheet,pool:FormulaPool){
+ const seen=new Set<string>();
+ return searchEquipment({commonOnly:true,maxLevel:20}).filter(i=>pool.eligible(i)&&!knowsFormula(pc,i)&&!seen.has(i.n)&&!!seen.add(i.n))
+  .sort((a,b)=>a.l-b.l||a.n.localeCompare(b.n));
+}
+/** Record one formula chosen from a feat's grant. No cost and no formula book needed. */
+export function chooseGrantedFormula(c:CampaignState,pcId:string,key:string,sourceId:string):FormulaPurchase{
+ const pc=c.roster.find(p=>p.id===pcId);
+ if(c.activeSessionId)return {ok:false,reason:'Choose formulas between sessions.'};
+ if(!pc||!c.activePartyIds.includes(pcId))return {ok:false,reason:'Choose an active party member.'};
+ const pool=formulaGrantPools(pc).find(p=>p.key===key),item=lookupEquipment(sourceId);
+ if(!pool||pool.chosen.length>=pool.count)return {ok:false,reason:'No formula choice left for that feat.'};
+ if(!item||!pool.eligible(item)||knowsFormula(pc,item))return {ok:false,reason:'That formula does not fit this grant or is already known.'};
+ return {ok:true,campaign:{...c,roster:c.roster.map(p=>p.id===pc.id?{...p,grantedFormulas:{...p.grantedFormulas,[key]:[...pool.chosen,sourceId]}}:p)}};
 }
 const mundane=new Set(['weapon','armor','shield','ammo','equipment','backpack']);
 const nonMundane=new Set(['magical','alchemical','arcane','divine','occult','primal','invested','precious','artifact']);

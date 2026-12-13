@@ -457,6 +457,8 @@ export interface CharacterSheet {
   formulaBook?: string[];
   /** Equipment source IDs of formulas this character bought and copied into a formula book. Empty by default. */
   knownFormulas?: string[];
+  /** Formulas chosen from feat grants, keyed by feat source ID and grant pool. */
+  grantedFormulas?: Record<string, string[]>;
   languages: string[];
   equipment: string[];
   /** Exact published identity of display-inventory labels, keyed by the exact

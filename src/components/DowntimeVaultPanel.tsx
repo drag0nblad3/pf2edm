@@ -35,7 +35,7 @@ interface DowntimeVaultPanelProps {
   onAssignVaultItem: (itemId: string, pcId: string) => void;
   onPackVaultConsumable: (itemId: string, pcId: string) => void;
   onTransferRune: (req: RuneTransferRequest) => RuneTransferResult;
-  onLearnFormula?: (pcId: string, sourceId: string) => string | undefined;
+  onLearnFormula?: (pcId: string, sourceId: string, grantKey?: string) => string | undefined;
 }
 
 export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
