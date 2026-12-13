@@ -5979,8 +5979,12 @@
       "target": "area",
       "explicitDamageDegrees": true,
       "manualFollowups": [
-        "Apply weakness to fire equal to the cast rank on success until the start of the recipient's next turn, or on failure or critical failure for 1 minute. On failure or critical failure, a creature killed by fire while affected is reduced to ashes, leaving its gear; resolve that manually."
-      ]
+        "On failure or critical failure, a creature killed by fire while affected is reduced to ashes, leaving its gear; resolve that manually."
+      ],
+      "areaSaveWeakness": {
+        "type": "fire",
+        "base": 3
+      }
     }
   ]
 }
