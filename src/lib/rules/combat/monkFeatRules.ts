@@ -2,6 +2,7 @@ import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {isDniFeat} from '../../compendium/contentDni';
 
 const rows={
+ stunningBlows:{source:'feats:8bMmGBO6gsMfWZk3',name:'Stunning Blows',level:2},
  wolfDrag:{source:'feats:uJpghjJtNbqKUxRd',name:'Wolf Drag',level:6},
  oneInchPunch:{source:'feats:jaAnxfXVmUQy0IKU',name:'One-Inch Punch',level:6},
  tigerSlash:{source:'feats:6J2ZSGNsXPKPcJGV',name:'Tiger Slash',level:6},

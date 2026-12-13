@@ -1,3 +1,4 @@
+import {stunningBlowsAvailable} from './stunningBlows';
 import {administerRequest} from './recoveryActions';
 import {repelRequest} from './armedDefense';
 import {handleAdditionalClassAction} from './boardAdditionalClassActions';
@@ -408,7 +409,8 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       const activity=label.toLowerCase().replace(/ /g,'-') as PairedActivityId;
       const geometry=boardStrikeGeometry();
       if(geometry.strike&&!pairedActivityIssues(storedCombatants,activity,activeCombatant.id,target.id,weapons.map(w=>w.id),geometry.strike).length){
-        return dispatchBoardTransaction(pairedActivityRequest('board:activity:'+(++pilotSequence.current),activity,activeCombatant.id,target.id,weapons.map(w=>w.id)),geometry);
+        const stun=activity==='flurry-of-blows'&&stunningBlowsAvailable(activeCombatant)&&window.confirm('Attempt Stunning Blows if either Strike deals damage?');
+        return dispatchBoardTransaction(pairedActivityRequest('board:activity:'+(++pilotSequence.current),activity,activeCombatant.id,target.id,weapons.map(w=>w.id),stun),geometry);
       }
       const dist=creatureDistanceFt(activeCombatant,target);
       if(weapons.some(w=>!weaponReady(activeCombatant,w)||(w.isRanged?dist>(strikeRangeIncrement(activeCombatant,w)??60)*6:!withinCreatureReach(activeCombatant,target,meleeReachFt(activeCombatant,w)))||w.reload>0&&w.loaded===false))return false;

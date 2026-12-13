@@ -1,3 +1,6 @@
+import {stunningBlowsSave,stunningBlowsRider} from '../src/lib/rules/integration/stunningBlows';
+import {pairedActivityRequest} from '../src/lib/rules/integration/basicCombatActions';
+import type {ActionInstance,RuleEvent} from '../src/lib/rules/core/contracts';
 import {WOLF_DRAG,TIGER_SLASH,ONE_INCH_PUNCH,ONE_INCH_PUNCH_THREE,monkStrikeRequest,monkStrikeAvailable,monkStrikeExtraDice,monkStrikeDamageWeapon} from '../src/lib/rules/integration/monkStrikeActions';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 import assert from 'node:assert/strict';
@@ -91,6 +94,27 @@ export function runMonkFollowupCases(f:{base:Combatant;target:Combatant;weapon:W
  assert.equal(monkStrikeExtraDice({...slash,level:14},TIGER_SLASH),3);
  assert.equal(monkStrikeDamageWeapon(slash,claw,TIGER_SLASH).critPersistentDamage?.formula,'1d4+2');
  assert.equal(claw.critPersistentDamage?.formula,'1d4');
+ // Stunning Blows is a single optional save after both Strikes are attempted.
+ const stunning={...punch,feats:[feat('Stunning Blows',2),feat('Flurry of Blows',1)]};
+ const stunTarget={...durable,level:6,saves:{fortitude:8,reflex:8,will:8}};
+ assert.equal(stunningBlowsSave(stunning,stunTarget,1).value,3);
+ assert.equal(stunningBlowsSave(stunning,{...stunTarget,level:7},1).value,1,'higher level target benefits from incapacitation');
+ assert.equal(stunningBlowsSave(stunning,stunTarget,20).value,0);
+ const parent:ActionInstance={id:'stun-test',rootId:'stun-test',actorId:stunning.id,actionId:'activity:flurry-of-blows',mode:'ordinary'};
+ const damage:RuleEvent={id:parent.id+':damage.after',type:'damage.after',transactionId:parent.rootId,actorId:stunning.id,actionId:'basic:strike',targetIds:[stunTarget.id],instance:parent,data:{amount:5}};
+ assert.equal(stunningBlowsRider([stunning,stunTarget],parent,stunTarget.id,[damage],{next:()=>0}).changes.length,1);
+ assert.equal(stunningBlowsRider([stunning,stunTarget],parent,stunTarget.id,[{...damage,data:{amount:0}}],{next:()=>0}).changes.length,0);
+ assert.equal(stunningBlowsRider([stunning,stunTarget],parent,stunTarget.id,[{...damage,targetIds:['other']}],{next:()=>0}).changes.length,0);
+ assert.equal(stunningBlowsRider([stunning,{...stunTarget,immunities:['Stunned']}],parent,stunTarget.id,[damage],{next:()=>0}).changes.length,0);
+ const flurry=pairedActivityRequest('stunning-flurry','flurry-of-blows',stunning.id,stunTarget.id,[fist.id,fist.id],true);
+ const flurryResult=dispatchCombatAction(initialCombatantSnapshot([stunning,stunTarget]),flurry,0,g,{next:()=>0.5});
+ assert.ok(flurryResult.route.route==='resolver'&&flurryResult.route.result.status==='completed');
+ assert.equal(flurryResult.snapshot.state[0].actionsRemaining,2);
+ assert.equal(flurryResult.snapshot.state[0].attacksThisTurn,2);
+ assert.ok(flurryResult.snapshot.state[1].conditions.some(k=>k.name==='Stunned'&&k.value===1));
+ const noStun=dispatchCombatAction(initialCombatantSnapshot([stunning,stunTarget]),pairedActivityRequest('plain-flurry','flurry-of-blows',stunning.id,stunTarget.id,[fist.id,fist.id]),0,g,{next:()=>0.5});
+ assert.ok(noStun.route.route==='resolver'&&noStun.route.result.status==='completed');
+ assert.ok(!noStun.snapshot.state[1].conditions.some(k=>k.name==='Stunned'));
  const focus={...a,feats:[feat('Brawling Focus',2)]};
  assert.equal(brawlingFocusCritical(focus,brawling),true);
  assert.equal(criticalSpecializationActive(focus,brawling),true);
