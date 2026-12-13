@@ -1,4 +1,4 @@
-import {courageAuraReaches} from '../combat/classFeatPassives';
+import {courageAuraReaches,despairAuraReaches} from '../combat/classFeatPassives';
 import {applyPyrophobiaTurnStart} from './monsterPyrophobia';
 import {grantGrindylowTurnReaction} from './grindylowReaction';
 import {applyMonsterTurnStartTerrain} from './monsterTerrain';
@@ -102,7 +102,9 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
           updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,damageSourceIdsSinceTurnEnd:[],witchPatronTriggerRound:undefined,witchPuppetWindow:false};
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
-            const nextCond=reduceLiveCondition(updated.conditions,'Frightened',ancestryFrightenedReduction(updated));
+            const fearFloor=sizeGeometry&&prev.some(owner=>despairAuraReaches(owner,updated,(a,b)=>!checkCreatureLine(a,b,sizeGeometry.tileMap).blocked))?1:0;
+            const reduction=Math.min(ancestryFrightenedReduction(updated),Math.max(0,fr-fearFloor));
+            const nextCond=reduction>0?reduceLiveCondition(updated.conditions,'Frightened',reduction):updated.conditions;
             updated = { ...updated, conditions: updated.purchasedMount&&!nextCond.some(k=>k.name==='Frightened')?
              nextCond.filter(k=>k.sourceId!=='mount:panic'):nextCond };
           }
