@@ -136,7 +136,7 @@ import {routeNativeBlast} from '../src/lib/rules/integration/nativeElementalBlas
  const settled=settleKineticistFork(before,{...before,level:5},choice)!;assert.ok(settled);
  const parent={...settled.children[0],id:'threshold-fire-critical',name:"Gate's Threshold",publishedFeatSourceId:THRESHOLD_PARENT,extra:choice};
  const pc={...settled.character,feats:[...settled.character.feats,parent,...settled.children]};
- const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,x:1,y:1};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:1,y:1};
  assert.deepEqual(fireCriticalBlastPersistent(actor,'fire','criticalSuccess'),{formula:'1d6',type:'fire'});
  assert.equal(fireCriticalBlastPersistent(actor,'fire','success'),undefined);
  assert.equal(fireCriticalBlastPersistent(actor,'earth','criticalSuccess'),undefined);
