@@ -165,7 +165,7 @@ export function heritagePersistentRecoveryDC(actor:HeritageActor,type:string):nu
 export function heritageAssistedPersistentRecoveryDC(actor:HeritageActor,type:string):number{
  return (type==='bleed'&&(ownsRecoveryFeat(actor,'samsaran','Blood Like Water','feats:UzYLSiDBFCGewhFi')||
   ownsRecoveryFeat(actor,'orc','Scar-Thick Skin','feats:z2z3UTayfUhcGazv')))||
-  (type==='fire'&&ownsRecoveryFeat(actor,'dwarf','Fire Savvy','feats:W5hgaJvaCrTKfYbC',1))?5:10;
+  (type==='fire'&&fireSavvyRecovery(actor,type))?5:10;
 }
 /** Nine Lives removes the dying-value addend, while the existing Toughness
  * adjustment is preserved. Death-threshold authorization is independent. */
