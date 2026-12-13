@@ -131,3 +131,15 @@ assert.equal(hasCondition(firstLight,'Champion Revealing Light'),true);
 const secondLight=tickConditionDurations([firstLight],[grand.id],'end').combatants[0];
 assert.equal(hasCondition(secondLight,'Champion Revealing Light'),false);
 assert.equal(hasCondition(secondLight,'Concealed'),true);
+
+import {viciousVengeanceBonus} from '../src/lib/rules/progression/champion';
+{
+ const feat={id:'feats:KaCpXuYuho3nnDUy',name:'Vicious Vengeance',category:'Class' as const,level:1,publishedFeatSourceId:'feats:KaCpXuYuho3nnDUy'} as import('../src/types/pf2e').ImportedFeat;
+ const champion={...protectedActor,className:'Champion',level:1,championCause:'iniquity' as const,hasChampionsReaction:true,feats:[feat]};
+ for(const level of [1,4,5,9,12,16,19,20])assert.equal(viciousVengeanceBonus({...champion,level}),championReprisalDice(level));
+ assert.equal(viciousVengeanceBonus({...champion,championCause:'obedience'}),0);
+ assert.equal(viciousVengeanceBonus({...champion,feats:[]}),0);
+ assert.equal(viciousVengeanceBonus({...champion,feats:[{...feat,publishedFeatSourceId:'feats:wrong'}]}),0);
+ assert.equal(viciousVengeanceBonus({...champion,side:'enemy'}),0);
+ assert.equal(championStrikeSpiritDamage(recordChampionSelfReaction(champion,'foe',false),'foe'),2);
+}
