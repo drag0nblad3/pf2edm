@@ -133,7 +133,6 @@ const ancestryFixedBonusGrants:readonly AncestryBonusGrant[]=[
  {name:'Shameless Request',category:'Skill',sourceFeat:'Harmlessly Cute'},
  {name:'Ride',category:'General',sourceFeat:'Rough Rider'},
  {name:"Crafter's Appraisal",category:'Skill',sourceFeat:'Eye for Treasure'},
- {name:'Quick Squeeze',category:'Skill',sourceFeat:'Slither'},
  {name:'Impressive Performance',category:'Skill',sourceFeat:'Earned Glory'},
  {name:'Hobnobber',category:'Skill',sourceFeat:'Sociable'},
  {name:'Charming Liar',category:'Skill',sourceFeat:'Callow May'},
