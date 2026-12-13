@@ -67,3 +67,27 @@ const prodigyPlan=prepareLearnSpell(prodigyCampaign,prodigy.id,option.sourceId,(
 const protectedFailure=settleLearnSpell(prodigyCampaign,prodigyPlan);
 assert.equal(protectedFailure.treasuryGp,100);
 assert.match(protectedFailure.downtimeLog![0].summary,/\(failure\)/);
+
+
+// Magical Shorthand retries use the learner's own committed game days.
+const clockedCampaign={...expertCampaign,sessions:[{...campaign.sessions[0],downtimeDays:14}],completedSessions:[{...campaign.completedSessions[0],sessionId:'learning-session',gameTime:{elapsedSeconds:60,downtimeDays:0}}]};
+const shorthandFailedPlan=prepareLearnSpell(clockedCampaign,expert.id,option.sourceId,()=>1,'2026-12-13')!;
+const shorthandFailed=settleLearnSpell(clockedCampaign,shorthandFailedPlan);
+assert.equal(shorthandFailed.roster[0].failedSpellLearningAtSeconds?.[option.sourceId],86460);
+assert.equal(spellLearningChoices(shorthandFailed.roster[0],shorthandFailed).some(s=>s.sourceId===option.sourceId),false);
+const waitDays=(days:number,personalDays=days)=>({...shorthandFailed,completedSessions:shorthandFailed.completedSessions.map(r=>({...r,gameTime:{elapsedSeconds:60,downtimeDays:days}})),roster:shorthandFailed.roster.map(p=>({...p,downtimeUsage:{sessionNumber:1,days:personalDays}}))});
+const sixDays=waitDays(7);
+assert.equal(prepareLearnSpell(sixDays,expert.id,option.sourceId,()=>{throw Error('too early');},'2026-12-13'),undefined);
+const parallel=waitDays(8,1);
+assert.equal(spellLearningChoices(parallel.roster[0],parallel).some(s=>s.sourceId===option.sourceId),false);
+const week=waitDays(8);
+assert.ok(spellLearningChoices(week.roster[0],week).some(s=>s.sourceId===option.sourceId));
+assert.equal(spellLearningChoices(week.roster[0]).some(s=>s.sourceId===option.sourceId),false);
+assert.equal(spellLearningChoices({...week.roster[0],feats:[]},week).some(s=>s.sourceId===option.sourceId),false);
+assert.equal(spellLearningChoices(week.roster[0],{...week,completedSessions:week.completedSessions.map(r=>({...r,gameTime:undefined}))}).some(s=>s.sourceId===option.sourceId),false);
+const retry=prepareLearnSpell(week,expert.id,option.sourceId,()=>20,'2026-12-13')!;
+assert.ok(retry);
+const retryLearned=settleLearnSpell(week,retry);
+assert.ok(retryLearned.roster[0].spellcasters[0].spells.some(s=>s.publishedSpellSourceId===option.sourceId));
+assert.equal(retryLearned.roster[0].failedSpellLearningAtSeconds?.[option.sourceId],undefined);
+assert.equal(settleLearnSpell(retryLearned,retry),retryLearned);
