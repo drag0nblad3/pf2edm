@@ -32,7 +32,9 @@ export const HEALERS_BLESSING_SOURCE='spells:rhJyqB9g3ziImQgM';
 export const VEIL_OF_CONFIDENCE_SOURCE='spells:Q25JQAgnJSGgFDKZ';
 export const VITALITY_HEALING_INCREMENT='vitality-healing-increment';
 export const FRIGHTENED_ACQUISITION_REDUCTION='frightened-acquisition-reduction';
-const concrete=new Set([VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,'base-fly-speed','ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','all-speeds','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+export const SILENCE_SOURCE='spells:gIdDLrbswTV3OBJy';
+export const SOUND_SUPPRESSION='sound-suppression';
+const concrete=new Set([SOUND_SUPPRESSION,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,'base-fly-speed','ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','all-speeds','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 const simpleConditions=new Set(['dazzled','blinded','deafened','fatigued','immobilized','fleeing']);
 const effectTraits=new Set(['emotion','fear','mental','poison','plant','wood','air','electricity','inhaled','light','visual','detection','revelation','scrying','illusion']);
 function boundPredicate(p:Predicate):boolean{
@@ -55,7 +57,8 @@ export function isCompiledTargetingConcealmentMember(m:CompiledMember):boolean{
 /** Event-owned numeric payloads are not bonuses to any check statistic. */
 export function isCompiledSpellEventValueMember(m:CompiledMember):boolean{
  if(m?.kind!=='modifier'||m.type!=='untyped'||m.requiresEffectTraits!==false||!('all' in m.predicate)||m.predicate.all.length||m.selectors.length!==1)return false;
- return m.id===HEALERS_BLESSING_SOURCE+'/rule:vitality-healing'&&m.selectors[0]===VITALITY_HEALING_INCREMENT&&Number.isSafeInteger(m.value)&&m.value>=2&&m.value<=20&&m.value%2===0||
+ return m.id===SILENCE_SOURCE+'/rule:sound-suppression'&&m.selectors[0]===SOUND_SUPPRESSION&&m.value===1||
+  m.id===HEALERS_BLESSING_SOURCE+'/rule:vitality-healing'&&m.selectors[0]===VITALITY_HEALING_INCREMENT&&Number.isSafeInteger(m.value)&&m.value>=2&&m.value<=20&&m.value%2===0||
   m.id===VEIL_OF_CONFIDENCE_SOURCE+'/rule:frightened-reduction'&&m.selectors[0]===FRIGHTENED_ACQUISITION_REDUCTION&&m.value===1;
 }
 export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefined{
@@ -79,7 +82,7 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
    if(!Array.isArray(m.selectors)||!m.selectors.length||new Set(m.selectors).size!==m.selectors.length||!m.selectors.every((s:unknown)=>typeof s==='string'&&concrete.has(s))||
     !['status','circumstance','item','untyped'].includes(m.type)||!Number.isSafeInteger(m.value)||!m.value||
     !isPredicate(m.predicate)||!boundPredicate(m.predicate)||typeof m.requiresEffectTraits!=='boolean')return 'Invalid modifier member';
-   if(m.selectors.some(s=>s===VITALITY_HEALING_INCREMENT||s===FRIGHTENED_ACQUISITION_REDUCTION)&&(!isCompiledSpellEventValueMember(m)||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10||d.duration.seconds!==d.duration.rounds*6))return 'Invalid spell event value';
+   if(m.selectors.some((s:unknown)=>s===SOUND_SUPPRESSION||s===VITALITY_HEALING_INCREMENT||s===FRIGHTENED_ACQUISITION_REDUCTION)&&(!isCompiledSpellEventValueMember(m)||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10||d.duration.seconds!==d.duration.rounds*6))return 'Invalid spell event value';
    if(m.selectors.includes(TARGETING_CONCEALMENT_DC)&&(!isCompiledTargetingConcealmentMember(m)||d.source.id!==BLUR_SOURCE||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10||d.duration.seconds!==d.duration.rounds*6))return 'Invalid targeting concealment grant';
    if(m.selectors.includes('base-fly-speed')&&(!isCompiledBaseSpeedMember(m)||d.source.kind!=='spell'||d.duration.kind!=='next-turn-boundary'||d.duration.subject!=='origin'||d.duration.boundary!=='end'))return 'Invalid base Speed grant';
    if(m.requiresEffectTraits?!m.selectors.every((s:unknown)=>typeof s==='string'&&['fortitude','reflex','will'].includes(s)):!('all' in m.predicate&&m.predicate.all.length===0))return 'Unbound effect predicate';
@@ -238,6 +241,9 @@ export function compiledSpellEventValue(state:CompiledEffectState|undefined,reci
  if(!state)return 0;
  const active=compiledEffectModifiers(state,recipientId,selector).filter(m=>m.applicable!==false);
  return Math.max(0,...state.modifiers.filter(m=>m.source.id===sourceId&&m.source.kind==='spell'&&isCompiledSpellEventValueMember(m.member)&&m.member.selectors[0]===selector&&active.some(a=>a.source===m.id)).map(m=>m.member.value));
+}
+export function compiledSoundSuppressed(actor:{id?:string;compiledEffects?:CompiledEffectState}):boolean{
+ return !!actor.id&&compiledSpellEventValue(actor.compiledEffects,actor.id,SILENCE_SOURCE,SOUND_SUPPRESSION)===1;
 }
 export function resolveCompiledEffectModifier(state:CompiledEffectState,recipientId:string,selector:string,existing:readonly NumericModifier[]=[],traits?:readonly string[],clock?:CompiledEffectClockContext){
  return stackModifiers([...existing,...compiledEffectModifiers(state,recipientId,selector,traits,clock)]);

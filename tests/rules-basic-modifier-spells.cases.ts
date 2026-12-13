@@ -1,4 +1,7 @@
-import {compiledSpellEventValue,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT} from '../src/lib/rules/effects/compiledEffects';
+import {combatActionRestrictions} from '../src/lib/rules/integration/combatConditionProjection';
+import {spellCastingIssue} from '../src/lib/rules/integration/spellDisruption';
+import {validateStrike} from '../src/lib/rules/integration/strikeCheck';
+import {compiledSoundSuppressed,compiledSpellEventValue,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT} from '../src/lib/rules/effects/compiledEffects';
 import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
 import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
 import {validateLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
@@ -236,3 +239,42 @@ for(const [name,rank] of [["Healer's Blessing",1],["Healer's Blessing",3],['Veil
   assert.equal(actual.snapshot.state.find(c=>c.id===paid.id)?.spellcasters?.[0].slotsUsed[1],1);
  }
 }
+
+for(const [name,rank] of [['Silence',2],['Silence',3],['Infernal Supervision',2],['Infernal Supervision',4],['Infernal Supervision',6]] as const){
+ const level=rank*2-1,silence=name==='Silence',spell=resolveSpellEntry(name,rank,'occult',level);
+ assert.ok(spell.compiledEffect,name);
+ const sc:SpellcasterProfile={name:'Test',tradition:'occult',castingType:'spontaneous',ability:'cha',attackBonus:10,spellDC:20,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]};
+ const caster:Combatant={...hero,level,spellcasters:[sc],conditions:[],reactionAvailable:false};
+ const ally:Combatant={...hero,id:'silent-ally',x:1,conditions:[],reactionAvailable:false};
+ const target=silence?ally:caster;
+ const option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option?.usable);
+ const snap=initialCombatantSnapshot([caster,ally]);
+ const geom={encounter:{...encounter,id:'occult-buff'},tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id,defensiveWindows:true,outcomeWindows:true};
+ const req=compiledEffectSpellRequest('occult-buff:'+name+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},target.id);
+ const cast=executeCompiledEffectSpell(snap,req,0,geom,{next:()=>0.5},option.spell);
+ assert.equal(cast.status,'completed',JSON.stringify(cast));
+ const paid=cast.snapshot.state.find(c=>c.id===caster.id)!,after=cast.snapshot.state.find(c=>c.id===target.id)!;
+ assert.equal(paid.actionsRemaining,1);assert.equal(paid.spellcasters?.[0].slotsUsed[rank],1);
+ assert.ok(after.compiledEffects);
+ assert.equal(validateLiveCompiledEffects(after.compiledEffects!,after.id,new Set([caster.id,ally.id])),undefined);
+ if(silence){
+  assert.equal(compiledSoundSuppressed(after),true);
+  assert.equal(compiledSoundSuppressed(paid),false);
+  assert.ok(combatActionRestrictions(after,{id:'demoralize',traits:['auditory','mental']}).length);
+  assert.equal(combatActionRestrictions(after,{id:'stride',traits:['move']}).length,0);
+  assert.ok(spellCastingIssue(after,{id:'normal',traits:['manipulate']}));
+  assert.equal(spellCastingIssue(after,{id:'quiet',traits:['subtle','manipulate']}),undefined);
+  assert.ok(spellCastingIssue(after,{id:'sonic',traits:['subtle'],damageType:'sonic'}));
+  assert.equal(validateStrike({...after,actionsRemaining:3},paid,{...hero.weapons[0],damageType:'sonic'},[{...after,actionsRemaining:3},paid],tileMap,1,true).allowed,false);
+  let expired=after;for(let i=0;i<10;i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
+  assert.equal(compiledSoundSuppressed(expired),false);
+  assert.equal(spellCastingIssue(expired,{id:'normal',traits:['manipulate']}),undefined);
+ }else{
+  assert.equal(liveCompiledModifiers(after,'deception')[0]?.value,1);
+  assert.equal(liveCompiledModifiers(after,'intimidation')[0]?.value,1);
+  assert.equal(liveCompiledModifiers(after,'athletics').length,0);
+  assert.equal(spell.compiledEffect?.duration.kind==='origin-start-or-elapsed'&&spell.compiledEffect.duration.seconds,rank>=6?28800:rank>=4?3600:600);
+ }
+}
+assert.equal(resolveSpellEntry('Silence',4,'occult',7).manualOnly,true);
