@@ -5221,6 +5221,74 @@
       "manualFollowups": [
         "The immediate vision condition is automated. The night-sky tracking mark, Sustain, Wisdom-based mark limit and dismissal, day-scale heightening, and rank-4 concealment exception remain manual."
       ]
+    },
+    {
+      "sourceId": "spells:dQ7LrD2HxJoCzi2M",
+      "sourceFingerprint": "d16d470be6177a25351781150d92ef536d8f1fc6bfef31918ac2f415b8086c85",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "iYksIgGrnndrtLnp"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "iYksIgGrnndrtLnp"
+          ],
+          "multiplier": 2
+        }
+      },
+      "manualFollowups": [
+        "The initial piercing attack is automated. On a hit, manually track the lodged spear: apply or increase Clumsy by 1 for up to 1 minute, and remove the spear with an Interact action and successful Athletics check against the caster's spell DC. Existing Clumsy must not be overwritten or removed indiscriminately."
+      ]
+    },
+    {
+      "sourceId": "spells:ECApRjIIxD0JogOa",
+      "sourceFingerprint": "0825456c786425747292821684bf89f129fbb20e77b5726942216dff14882ea5",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2
+        }
+      },
+      "manualFollowups": [
+        "The initial piercing attack is automated. On a hit, manually track the impaled target's -10-foot circumstance penalty to its Speeds, grounded critical-hit immobilization, Escape against the caster's spell DC and persistent bleed on successful Escape (cast rank), ending the impalement after 1 minute."
+      ]
     }
   ]
 }
