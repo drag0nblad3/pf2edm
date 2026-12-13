@@ -12,19 +12,20 @@ const grants:Readonly<Record<string,number>>={
  'spells:5c692cCcTDXjSEzk':6,'spells:O6VQC1Bs4aSYDa6R':7,
  'spells:iL6TujgTCtRRa0Y0':8,'spells:fkDeKktdmbeplYRY':9,
 };
-export function dragonArcanaSlotCaster(pool:SpellcasterProfile){
+export type DragonArcanaPool=Pick<SpellcasterProfile,'castingType'|'tradition'|'slotsMax'>;
+export function dragonArcanaSlotCaster(pool:DragonArcanaPool){
  return (pool.castingType==='prepared'||pool.castingType==='spontaneous')&&
   ['arcane','divine','occult','primal'].includes(pool.tradition)&&
   Object.entries(pool.slotsMax).some(([rank,count])=>Number.isSafeInteger(Number(rank))&&Number(rank)>=1&&Number.isSafeInteger(count)&&count>0);
 }
-export function dragonArcanaAccess(pc:{level:number;feats?:readonly ImportedFeat[]},pool:SpellcasterProfile,spell:Pick<CompendiumSpell,'sourceId'|'n'|'r'|'t'|'fo'>){
+export function dragonArcanaAccess(pc:{level:number;feats?:readonly ImportedFeat[]},pool:DragonArcanaPool,spell:Pick<CompendiumSpell,'sourceId'|'n'|'r'|'t'|'fo'>){
  return !!ownedArchetypeGrant({...pc,side:'pc'},'dragonArcana')&&dragonArcanaSlotCaster(pool)&&
   !!spell.sourceId&&Object.prototype.hasOwnProperty.call(grants,spell.sourceId)&&grants[spell.sourceId]===spell.r&&
   !spell.fo&&!spell.t.includes('ritual')&&!isDniSpell(spell.n,spell.sourceId);
 }
 
 // Off-tradition options only; existing native spell-list access stays unchanged.
-export function dragonArcanaChoices(pc:{level:number;feats?:readonly ImportedFeat[]},pool:SpellcasterProfile,rank:number,exact=false){
+export function dragonArcanaChoices(pc:{level:number;feats?:readonly ImportedFeat[]},pool:DragonArcanaPool,rank:number,exact=false){
  return listCompendiumSpells(s=>dragonArcanaAccess(pc,pool,s)&&!s.tr.includes(pool.tradition)&&(!s.ra||s.ra==='common')&&
   (rank===0?s.r===0:s.r>0&&(exact?s.r===rank:s.r<=rank)));
 }
@@ -32,4 +33,15 @@ export function dragonArcanaPreparation(pc:{level:number;feats?:readonly Importe
  const spell=lookupCompendiumSpell(name);
  return pool.castingType==='prepared'&&pool.preparationAccess==='tradition'&&!!spell&&dragonArcanaAccess(pc,pool,spell)&&
   (!spell.ra||spell.ra==='common')&&(rank===0?spell.r===0:spell.r>0&&spell.r<=rank&&pool.slotsMax[rank]>0);
+}
+
+/** Only sanitize the newly reviewed Dragon Arcana list in native draft
+ * choices; other class-specific access rules retain their existing authority.
+ * In particular, the ordinary draft never auto-adds these spells. */
+export function filterDragonArcanaDraftChoices(names:readonly string[],rank:number,owner:{level:number;feats?:readonly ImportedFeat[]},pool:DragonArcanaPool){
+ return names.filter(name=>{
+  const s=lookupCompendiumSpell(name);
+  if(!s?.sourceId||s.tr.includes(pool.tradition)||!Object.prototype.hasOwnProperty.call(grants,s.sourceId))return true;
+  return s.r<=rank&&(rank===0?s.r===0:s.r>0)&&(!s.ra||s.ra==='common')&&dragonArcanaAccess(owner,pool,s);
+ });
 }
