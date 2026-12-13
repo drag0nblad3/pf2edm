@@ -16,6 +16,7 @@
  * - Improvise Admixture (feats:H6SL2F11nlMfqCQC): once a day, Crafting vs your level's DC.
  */
 import {timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
+import {alchemistGogglesBombBonus} from './alchemistGoggles';
 import {stackModifiers} from '../resolution/modifiers';
 import {parseDamageFormula} from '../resolution/damageFormula';
 import type { Combatant, ConditionInstance, ConsumableItem, DegreeOfSuccess, GridTile, WeaponAttack } from '../../../types/pf2e';
@@ -206,7 +207,12 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
     const base=penalty?Math.max(1,rolled+penalty):rolled;
     damage.push({ targetId, amount: (crit ? base * 2 : base) + splash, type: typeFor(t), isCrit: crit, splash: false,
       ...(item.persistentDamage ? { persistent: { formula: crit ? doubleFormula(item.persistentDamage.formula) : item.persistentDamage.formula, type: item.persistentDamage.type } } : {}) });
-  } else if (degree === 'failure' && splash > 0) damage.push({ targetId, amount: splash, type: typeFor(t), isCrit: false, splash: true });
+  } else if (degree === 'failure' && splash > 0) {
+    // Only the original target receives this item bonus, on a failure (not a
+    // critical failure). Adjacent creatures keep the ordinary splash amount.
+    const bonus=alchemistGogglesBombBonus(attacker,item.equipmentSourceId);
+    damage.push({ targetId, amount: splash+bonus, type: typeFor(t), isCrit: false, splash: true });
+  }
   if (splash > 0)
     for (const c of splashRecipients(state, t, degree, selective, tiles)) {
       if (c.id !== targetId) damage.push({ targetId: c.id, amount: splash, type: typeFor(c), isCrit: false, splash: true });
