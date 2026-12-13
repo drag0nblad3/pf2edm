@@ -1,3 +1,4 @@
+import {projectFamiliarGear,deliveryIssue,loanLinks} from './familiarGear';
 import {wayfinderInterference} from './aeonStoneSockets';
 import {lightHandCount} from './rules/integration/illumination';
 import {ownedArmorInnovation} from './rules/integration/inventorArmorInnovation';
@@ -19,7 +20,7 @@ import {projectCombatToolkit} from './rules/integration/combatToolkits';
 import {reviewedItemSpellActivation} from './rules/spellcasting/itemSpellActivation';
 import {ordinaryStaffSource} from './rules/spellcasting/staffEquipment';
 import { availableHands, weaponHands, weaponGripTraits } from './playerEquipmentRules';
-export interface CombatCarriedItem {id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string};staffSourceId?:string}
+export interface CombatCarriedItem {borrowed?:true;deliveryGear?:true;valetEligible?:true;lightDose?:true;id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string};staffSourceId?:string}
 /** Temporary healing doses are created in combat, never acquired from inventory.
  * Their links are derived from the live transient stock and removed on expiry. */
 export function quickHealingDoseLink(item:ConsumableItem):CombatCarriedItem|undefined{
@@ -56,6 +57,7 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
  const drawable=(i:InventoryItemEntry)=>ordinaryItemDrawable(i)||drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i);
  const physical:CombatCarriedItem[]=inventory.filter(i=>!i.linkedWeaponId&&!i.linkedShield&&i.quantity>0&&(i.carryState==='held'||i.carryState==='stowed'&&drawable(i))).map(i=>({id:i.id,name:i.name,hands:i.hands===2?2:1,drawAllowed:drawable(i),...(i.containerId?{initialContainerId:i.containerId}:{}),...(i.linkedConsumableId?{consumableId:i.linkedConsumableId}:{}),...(i.containerId&&drinkDoseDrawable(pc,i)&&packedDrinkAccessible(i)&&(i.quantity>1||i.carryState==='held')?{packedDoseStack:true as const}:{})}));
  for(const link of physical){const item=inventory.find(i=>i.id===link.id),staff=item&&ordinaryStaffSource(item);if(staff)link.staffSourceId=staff.id;}
+ projectFamiliarGear(pc,inventory,physical);
  // Worn kits remain worn; held/stowed kits use the ordinary equipment link.
  for(const item of inventory){
   const toolkit=projectCombatToolkit(pc,item);
@@ -89,7 +91,9 @@ export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolea
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.heldWeaponHands)return null;
  const item=actor.carriedItems?.find(i=>i.id===itemId),held=actor.heldItemHands??{};
  if(!item||item.toolkit?.worn||item.spellActivation||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
+ if(draw&&(actor.reservedDose==='gear:'+itemId||actor.gearLoans?.some(l=>l.item===itemId)))return null;
  if(draw&&item.consumableId){
+  if(actor.reservedDose===item.consumableId)return null;
   const stock=actor.consumables?.filter(c=>c.id===item.consumableId)??[],c=stock[0];
   if(stock.length!==1||item.quickHealingDose&&JSON.stringify(quickHealingDoseLink(c))!==JSON.stringify(item)||item.preparedDoseQuantity!==undefined&&(!c.infused||!!c.quickAlchemyExpiry||c.quantity!==item.preparedDoseQuantity||c.name!==item.name)||!Number.isSafeInteger(c.quantity)||!Number.isSafeInteger(c.usedThisSession)||c.usedThisSession<0||c.quantity-c.usedThisSession<1||item.initialContainerId&&!item.packedDoseStack&&c.quantity-c.usedThisSession!==1)return null;
  }
@@ -116,6 +120,7 @@ export function expectedCarriedItems(party:readonly CharacterSheet[]):CarriedIte
 }
 export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:CarriedItemAuthority):string|undefined{
  for(const actor of state){
+  const issue=deliveryIssue(actor,state);if(issue)return issue;
   const trusted=authority.get(actor.id),items=actor.carriedItems,held=actor.heldItemHands;
   if(JSON.stringify(actor.weaponInnovation)!==JSON.stringify(trusted?.weaponInnovation)||actor.daily?.unstableInnovationItemId!==undefined&&actor.daily.unstableInnovationItemId!==trusted?.weaponInnovation?.itemId&&actor.daily.unstableInnovationItemId!==trusted?.armorInnovationItemId)return 'Innovation differs from encounter-start physical item';
   const pincerIssue=pincerCheckpointIssue(state,actor,trusted?.pincerSquad,true);if(pincerIssue)return pincerIssue;
@@ -124,7 +129,7 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
   if(JSON.stringify(actor.arcaneBondItem)!==JSON.stringify(trusted?.arcaneBondItem))return 'Arcane Bond item possession differs from encounter-start inventory.';
   const transient=(actor.consumables??[]).flatMap(c=>{const link=quickHealingDoseLink(c);return link?[link]:[];});
   if(new Set(transient.map(i=>i.id)).size!==transient.length||transient.some(i=>trusted?.items.some(x=>x.id===i.id||x.consumableId===i.consumableId)))return 'Duplicate temporary healing dose identity.';
-  const expected=trusted?[...trusted.items,...transient]:undefined;
+  const expected=trusted?[...trusted.items,...transient,...loanLinks(state,actor.id)]:undefined;
   if(JSON.stringify(actor.armorCheck)!==JSON.stringify(trusted?.armorCheck))return 'Armor check profile differs from encounter-start inventory.';
   if(actor.armorClassBasis!==undefined&&JSON.stringify(actor.armorClassBasis)!==JSON.stringify(trusted?.armorClassBasis))return 'Armor Class basis differs from encounter-start inventory.';
   if(stagedEquipmentProfile(actor.conditions)&&(!trusted?.armorClassBasis||!actorVerifiedArmorClassBasis(actor)))return 'Active equipment AC cap requires the independently verified armor basis.';
@@ -154,7 +159,7 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
 export interface OrdinaryCarrySettlement {itemId:string;held:boolean;hands:1|2;unpacked?:true}
 export function ordinaryCarrySettlement(actor:Combatant):OrdinaryCarrySettlement[]|undefined{
  if(!actor.carriedItems)return;
- return actor.carriedItems.filter(i=>i.preparedDoseQuantity===undefined&&!i.quickHealingDose&&!i.toolkit?.worn&&!i.spellActivation).map(i=>({itemId:i.id,held:Object.prototype.hasOwnProperty.call(actor.heldItemHands??{},i.id),hands:i.hands,...(actor.unpackedItemIds?.includes(i.id)?{unpacked:true as const}:{})}));
+ return actor.carriedItems.filter(i=>!i.borrowed&&i.preparedDoseQuantity===undefined&&!i.quickHealingDose&&!i.toolkit?.worn&&!i.spellActivation).map(i=>({itemId:i.id,held:Object.prototype.hasOwnProperty.call(actor.heldItemHands??{},i.id),hands:i.hands,...(actor.unpackedItemIds?.includes(i.id)?{unpacked:true as const}:{})}));
 }
 /** Apply a validated settlement to currently owned items, preserving unrelated
  * inventory and quantities. Never reconstruct equipment from a combat payload. */

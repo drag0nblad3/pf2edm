@@ -277,6 +277,7 @@ export interface DailyResources {
   familiarMedicUsed?: boolean;
   restorativeFamiliarUsed?: boolean;
   recallFamiliarUsed?: boolean;
+  innateSurgeUsed?:boolean;
   extraVialUsed?: boolean;
   /** Remaining-use tracking for imported ranked innate spells, unless their frequency is explicitly unknown. */
   innateUsed?: Record<string,number>;

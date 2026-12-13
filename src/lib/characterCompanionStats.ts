@@ -31,7 +31,7 @@ const forms=['Dragon','Plant','Fungus','Construct','Undead','Elemental',...eleme
 export const speedChoices=['Fast Movement','Fast Movement (Fly)','Fast Movement (Climb)'];
 export function removeFamiliarChoice(chosen:readonly string[],name:string){
  const removeOpinion=name.startsWith('Skilled (')&&!familiarSkillChoices.some(c=>c.name!==name&&chosen.includes(c.name));
- return chosen.filter(n=>n!==name&&!(removeOpinion&&n==='Second Opinion')&&!(name==='Manual Dexterity'&&n==='Lab Assistant')&&!(name==='Flier'&&n===speedChoices[1])&&!(name==='Climber'&&n===speedChoices[2])&&!(name==='Tough'&&n==='Construct')&&
+ return chosen.filter(n=>n!==name&&!(removeOpinion&&n==='Second Opinion')&&!(name==='Manual Dexterity'&&(n==='Lab Assistant'||n==='Item Delivery'))&&!(name==='Flier'&&n===speedChoices[1])&&!(name==='Climber'&&n===speedChoices[2])&&!(name==='Tough'&&n==='Construct')&&
    !(name.startsWith('Resistance (')&&(n==='Greater Resistance'||n==='Major Resistance'||n==='Elemental'||elementalChoices.some(c=>c.name===n))));
 }
 
@@ -42,7 +42,7 @@ export function familiarAbilityAvailable(name:string, chosen:readonly string[], 
     (name===speedChoices[0]||chosen.includes(name===speedChoices[1]?'Flier':'Climber'));
   if(forms.includes(name)&&chosen.some(n=>forms.includes(n)))return false;
   if(name==='Second Opinion')return familiarSkillChoices.some(c=>chosen.includes(c.name));
-  if(name==='Lab Assistant')return chosen.includes('Manual Dexterity');
+  if(name==='Lab Assistant'||name==='Item Delivery')return chosen.includes('Manual Dexterity');
   if(name==='Construct')return chosen.includes('Tough');
   if(name==='Elemental'||elementalChoices.some(c=>c.name===name))return hasPair;
   if (name === 'Greater Resistance') return hasPair;
@@ -107,6 +107,9 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
    familiarLight: prepared.has('luminous')?'lit' as const:undefined,
    freeHands: prepared.has('manual dexterity')?2:0,
    labAssistant: prepared.has('manual dexterity')&&prepared.has('lab assistant'),
+   valet:prepared.has('valet'),
+   itemDelivery:prepared.has('manual dexterity')&&prepared.has('item delivery'),
+   innateSurge:prepared.has('innate surge'),
    recallFamiliar: prepared.has('recall familiar'),
    extraVial: prepared.has('extra vial'),
    lifelink: prepared.has('lifelink'),

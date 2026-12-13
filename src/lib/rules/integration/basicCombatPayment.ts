@@ -1,3 +1,4 @@
+import {VALET,SURGE,TAKE,ADMINISTER,familiarFree} from './familiarItemIds';
 import {familiarAidIds} from './familiarAidDefinitions';
 import {TUNNEL_WALL} from './fighterStances';
 import {tranceActions} from './spiritTrance';
@@ -33,12 +34,16 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     if((id===TUNNEL_WALL||id===repelSource.id||tranceActions.some(d=>d.id===id))&&geometry?.strike?.turnOwnerId!==action.context.actorId)
       errors.push({code:'wrong-turn',ruleId:id,message:'This action requires your turn'});
     // Only the linked owner can address a tucked-away minion for bookkeeping.
-    if(actor?.mergedFamiliar&&(![...familiarAidIds,MEDIC,FAMILIAR_FOCUS,RESTORATIVE_FAMILIAR].includes(id)||
+    if(actor?.mergedFamiliar&&(![...familiarAidIds,VALET,MEDIC,FAMILIAR_FOCUS,RESTORATIVE_FAMILIAR].includes(id)||
        action.context.targetIds.length!==1||action.context.targetIds[0]!==actor.masterCombatantId)||
        action.context.targetIds.some(t=>{
          const recipient=actorFor(state,t);
-         return recipient?.mergedFamiliar&&(recipient.masterCombatantId!==actor?.id||![COMMAND_MINION,INDEPENDENT_FAMILIAR,EXTRA_VIAL].includes(id));
+         return recipient?.mergedFamiliar&&(recipient.masterCombatantId!==actor?.id||![COMMAND_MINION,INDEPENDENT_FAMILIAR,EXTRA_VIAL,SURGE].includes(id));
        }))errors.push({code:'merged-familiar',ruleId:id,message:'Familiar is sharing its master’s space'});
+    if(actor&&((id===TAKE||id===VALET&&!actor.valetThisTurn)&&actor.actionsRemaining!==2||actor.valetThisTurn&&id!==VALET))
+      errors.push({code:'familiar-command',ruleId:id,message:'Choose Valet or Item Delivery at the start of the command.'});
+    if(actor?.deliveringItem&&id!==ADMINISTER&&!['basic:stride','basic:step','basic:fly','basic:swim','basic:climb','basic:leap'].includes(id))
+      errors.push({code:'delivery-active',ruleId:id,message:'Move or administer the carried dose.'});
     if(actor&&isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry?.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,action.costs[0]?.amount??0,action.definition.id)))errors.push({code:'construct-action-restricted',ruleId:action.definition.id,message:'Construct must be commanded or spend its autonomous Stride/Strike allowance on its owner’s turn'});
     if(id===MEDIC&&(!actor||action.context.targetIds[0]!==geometry?.strike?.turnOwnerId||!medicEligible(state,actor.id,action.context.targetIds[0])))
       errors.push({code:'medic-unavailable',ruleId:id,message:'Medic requires an acting familiar within reach of its wounded master'});
@@ -52,11 +57,11 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     if(geometry?.strike?.legacyDynamicStrike&&action.definition.id!==STRIKE)errors.push({code:'dynamic-strike-only',ruleId:action.definition.id,source:action.definition.source,message:'Dynamic projection authority only admits ordinary Strike'});
     if(action.definition.id===KIP_UP&&(geometry?.strike?.turnOwnerId??geometry?.movementConsequences?.turnOwnerId)!==action.context.actorId)errors.push({code:'not-turn-owner',ruleId:KIP_UP,source:kipUpSource,message:'Kip Up requires your turn'});
     if(openingMoveProfile(action.definition.id)&&(!actor||!openingMoveReady(actor,action.definition.id,geometry?.strike)||action.context.facts['movement.route']!=='resolver'))errors.push({code:'opening-move-unavailable',ruleId:action.definition.id,message:'Requires legal first-action movement from your initiative deed'});
-    if (actor && !openingMoveProfile(action.definition.id)&&action.definition.id!==KIP_UP && action.definition.id!==AUTONOMOUS_CONSTRUCT && action.definition.id!==INDEPENDENT_FAMILIAR && action.definition.id!==CONSUME_THRALL && action.definition.id!=='basic:release-grip' && !isFreeStrikeFollowup(action.definition.id) && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
+    if (actor && !familiarFree.includes(id) && !openingMoveProfile(action.definition.id)&&action.definition.id!==KIP_UP && action.definition.id!==AUTONOMOUS_CONSTRUCT && action.definition.id!==INDEPENDENT_FAMILIAR && action.definition.id!==CONSUME_THRALL && action.definition.id!=='basic:release-grip' && !isFreeStrikeFollowup(action.definition.id) && !payment(state, actor,action.definition.id,action.costs[0]?.amount)) errors.push({code:'no-actions',ruleId:action.definition.id,source:action.definition.source,message:'Insufficient eligible actions'});
     return errors;
 }
 export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction):readonly StateChange[]{
-    if((openingMoveProfile(action.definition.id)||action.definition.id===AUTONOMOUS_CONSTRUCT||action.definition.id===INDEPENDENT_FAMILIAR||action.definition.id===CONSUME_THRALL||action.definition.id==='basic:release-grip'||isFreeStrikeFollowup(action.definition.id))&&action.costs.length===0)return [];
+    if((familiarFree.includes(action.definition.id)||openingMoveProfile(action.definition.id)||action.definition.id===AUTONOMOUS_CONSTRUCT||action.definition.id===INDEPENDENT_FAMILIAR||action.definition.id===CONSUME_THRALL||action.definition.id==='basic:release-grip'||isFreeStrikeFollowup(action.definition.id))&&action.costs.length===0)return [];
     const actor = actorFor(state, action.context.actorId);
     if(action.definition.id===KIP_UP&&action.costs.length===0&&actor&&skillFreeActionAvailable(actor,KIP_UP)){
       const id=action.context.instance!.id,source=action.definition.source;

@@ -1,3 +1,4 @@
+import {familiarItemChoices} from '../lib/rules/integration/familiarItems';
 import {aidAbilities} from '../lib/rules/integration/familiarAidDefinitions';
 import {toggleFamiliarSpace,maskFamiliarOwned} from '../lib/rules/integration/familiarSpace';
 import {maskTransformRequest} from '../lib/rules/integration/maskFamiliarAction';
@@ -24,7 +25,6 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
   const {pendingSpellCast,encounter,tileMap,setCombatants,setSelectedTargetId,pendingReaction,pendingHeroReroll,resolverPending,nativeRegeneration,battleOutcome,pilotBusyRef}=context;
   if(!activeCombatant)return null;
   return (<>
-              {/* Slim Companion Switcher Strip (only when active hero has companions/eidolons) */}
               {turnOwner && (linkedCompanions.length > 0||combatants.some(c=>c.side==='pc'&&constructSparking(c)>0)) && !hasCondition(turnOwner, 'Dying') && (
                 <div className="px-2 py-1 border-b border-white/10 bg-[#11141B] shrink-0 flex items-center gap-1 overflow-x-auto no-scrollbar">
                   <button
@@ -139,6 +139,15 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         setControlledUnitId(comp.id);setMoveMode('none');setShowAdjudicate(false);setActionTab('strikes');centerCameraOn(comp.x,comp.y);
                       }} className="px-2 py-1 rounded border border-[#62C38E]/40 text-[#62C38E] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">{comp.independentFamiliar?'Independent':'Autonomous'} {comp.name.split(' ')[0]} {comp.independentFamiliar?'(1 action)':'(Stride/Strike)'}</button>;
                   })}
+                  {linkedCompanions.flatMap(comp=>familiarItemChoices(turnOwner,comp,combatants).map(({label,...choice})=>{
+                    const key=choice.actionId+comp.id+choice.targetIds[0]+choice.choices.itemKey;
+                    const preview=previewBasicAction(combatantSnapshot,{...choice,id:'preview:'+key},boardStrikeGeometry());
+                    return <button key={key} type="button" disabled={preview.route!=='resolver'||!preview.result.allowed}
+                      onClick={()=>dispatchBoardTransaction({...choice,id:'board:'+key+(++pilotSequence.current)},boardStrikeGeometry())}
+                      className="px-2 py-1 rounded border border-[#62C38E]/40 text-[#62C38E] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">
+                      {label}
+                    </button>;
+                  }))}
                   {linkedCompanions.flatMap(comp=>aidAbilities.map(({id,name})=>{
                     if(!comp.familiarAid?.includes(id)||comp.spentFamiliarAid?.includes(id))return null;
                     if(comp.preparedFamiliarAid===id)return <span key={comp.id+id} className="text-xs text-[#62C38E] whitespace-nowrap">{name} · Aid ready</span>;

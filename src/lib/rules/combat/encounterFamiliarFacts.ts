@@ -4,6 +4,7 @@ export function encounterFamiliarFacts(familiarStats:ReturnType<typeof familiarO
  return familiarStats?{familiarAid:aidAbilities.filter(a=>familiarStats.aidChoices.includes(a.name)&&(a.skills.length||familiarStats.familiarSkilled.length)).map(a=>a.id),
             familiarSkilled:familiarStats.familiarSkilled,maskFreeze:familiarStats.maskFreeze,medicRank:familiarStats.medic&&highestRank>=3?highestRank-2:undefined,
             threatDisplay:familiarStats.threatDisplay, accompanist:familiarStats.accompanist,freeHands:familiarStats.freeHands, labAssistant:familiarStats.labAssistant, recallFamiliar:familiarStats.recallFamiliar,
+            valet:familiarStats.valet,itemDelivery:familiarStats.itemDelivery,innateSurge:familiarStats.innateSurge,
             familiarFireLight:familiarStats.familiarFireLight,
             familiarEarthResistance:familiarStats.familiarEarthResistance,
             familiarMetalResistance:familiarStats.familiarMetalResistance,

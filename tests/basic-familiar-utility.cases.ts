@@ -1,4 +1,11 @@
 import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
+import {VALET,TAKE,ADMINISTER,SURGE} from '../src/lib/rules/integration/familiarItemIds';
+import {ordinaryCombatItems,changeOrdinaryHeldItem} from '../src/lib/combatCarriedItems';
+import {reviewedOrdinaryDoseStock} from '../src/lib/rules/integration/healingConsumableAdmission';
+import {lookupEquipment} from '../src/lib/equipmentCompendium';
+import {deliveryIssue,loanLinks} from '../src/lib/familiarGear';
+import {rankedAncestryInnateCasters} from '../src/lib/ancestryFeatMagic';
+import {innateResourceKey} from '../src/lib/rules/spellcasting/castOptions';
 import {aidAbilities} from '../src/lib/rules/integration/familiarAidDefinitions';
 import {familiarAid,settleRecallAid} from '../src/lib/rules/integration/familiarAid';
 import {planPreparedAid,settlePreparedAid} from '../src/lib/rules/integration/preparedAid';
@@ -75,6 +82,69 @@ export function checkFamiliarUtilities(encounter:CombatEncounterData,sightGeomet
  assert.equal(maskInspectionProfile([owner,wornFam],owner.id),undefined);
 
  const prepared=(...dailyAbilities:string[])=>initializeCombatants([{...pc,companions:[{...pet,dailyAbilities}]}],board,[])[1];
+ {
+ const itemUse=(party:Combatant[],actionId:string,key:string,target=party[0].id)=>{
+  const request={id:'use-item',actionId,actorId:party[actionId===SURGE?0:1].id,targetIds:[target],choices:{itemKey:key}};
+  const result=dispatchCombatAction(initialCombatantSnapshot(party),request,0,g,{next:()=>0.5});
+  return result.snapshot.state;
+ };
+ const readyPet=(...names:string[])=>({...prepared(...names),x:0,y:0,commandedThisTurn:true,actionsRemaining:2});
+ const assistant={...readyPet('Valet'),mergedFamiliar:true,x:owner.x,y:owner.y};
+ const gear=ordinaryCombatItems({...pc,companions:[{...pet,dailyAbilities:['Valet']}],inventory:[{id:'tool',name:'Chalk',category:'adventuring',quantity:1,bulk:0,hands:1,carryState:'worn'},
+  {id:'bag',name:'Packed chalk',category:'adventuring',quantity:1,bulk:0,hands:1,carryState:'stowed'}]});
+ const empty={...owner,carriedItems:gear,heldWeaponHands:{},shieldHeld:false,heldItemHands:{},freeHands:2};
+ const [holding,helper]=itemUse([empty,assistant],VALET,'tool');
+ assert.equal(holding.heldItemHands?.tool,1);
+ assert.equal(helper.actionsRemaining,1);
+ assert.equal(holding.actionsRemaining,empty.actionsRemaining);
+ assert.equal(itemUse([empty,assistant],VALET,'bag')[1].actionsRemaining,2);
+ assert.equal(itemUse([empty,{...assistant,commandedThisTurn:false}],VALET,'tool')[1].actionsRemaining,2);
+ assert.equal(familiarAbilityAvailable('Item Delivery',[],2),false);
+ assert.deepEqual(removeFamiliarChoice(['Manual Dexterity','Item Delivery'],'Manual Dexterity'),[]);
+ const courier=readyPet('Manual Dexterity','Item Delivery');
+ const dose=reviewedOrdinaryDoseStock(lookupEquipment('equipment:2RuepCemJhrpKKao'),'dose',1)!;
+ assert.ok(dose);
+ const carriedItems=ordinaryCombatItems({...pc,companions:[{...pet,dailyAbilities:['Manual Dexterity','Item Delivery']}],consumables:[dose],
+  inventory:[{id:'vial',name:dose.name,category:'consumable',carryState:'held',hands:1,quantity:1,bulk:0.1,linkedConsumableId:dose.id,equipmentSourceId:dose.equipmentSourceId}]});
+ const giver={...empty,consumables:[dose],carriedItems,heldItemHands:{vial:1},freeHands:1};
+ const ally={...empty,id:'patient',x:1,y:0,currentHp:1};
+ assert.equal(itemUse([giver,{...courier,mergedFamiliar:true},ally],TAKE,dose.id)[0].reservedDose,undefined);
+ const gearOwner={...empty,heldItemHands:{tool:1},carriedItems:[{id:'tool',name:'Chalk',hands:1 as const,drawAllowed:true,deliveryGear:true as const}]};
+ const carrying=itemUse([gearOwner,courier,ally],TAKE,'gear:tool');
+ const handoff=itemUse(carrying,ADMINISTER,'gear:tool',ally.id);
+ const saved=JSON.parse(JSON.stringify(handoff)) as Combatant[];
+ const [loan]=loanLinks(saved,ally.id);
+ assert.ok(loan);
+ assert.equal(saved[2].heldItemHands?.[loan.id],1);
+ assert.equal(deliveryIssue(saved[0],saved),undefined);
+ assert.equal(changeOrdinaryHeldItem(saved[0],'tool',true),null);
+ assert.ok(deliveryIssue({...saved[0],heldItemHands:{tool:1}},saved));
+ const taken=itemUse([giver,courier,ally],TAKE,dose.id);
+ assert.equal(taken[0].reservedDose,dose.id);
+ assert.equal(taken[1].actionsRemaining,1);
+ assert.equal(changeOrdinaryHeldItem(taken[0],'vial',true),null);
+ const far={...ally,x:3};
+ assert.equal(itemUse([taken[0],taken[1],far],ADMINISTER,dose.id,ally.id)[0].reservedDose,dose.id);
+ const moved=dispatchCombatAction(initialCombatantSnapshot([taken[0],taken[1],far]),moveRequest('carry',courier.id,'stride',2,0),0,g,{next:()=>0.5}).snapshot.state;
+ assert.equal(moved[1].x,2);
+ assert.equal(moved[1].actionsRemaining,0);
+ const delivered=itemUse(moved,ADMINISTER,dose.id,ally.id);
+ assert.ok(delivered[2].currentHp>1);
+ assert.equal(delivered[0].consumables![0].usedThisSession,1);
+ assert.equal(delivered[0].reservedDose,undefined);
+ assert.equal(delivered[1].actionsRemaining,0);
+ const feat={...classifyImportedFeat('Advanced Targeting System','Ancestry',5),slot:'Ancestry Feat 5'};
+ const pools=rankedAncestryInnateCasters([feat],5,2,2);
+ const spellKey=innateResourceKey(0,pools[0].spells[0].id);
+ const caster={...empty,level:5,feats:[feat],spellcasters:pools,daily:{innateUsed:{[spellKey]:1}}};
+ const spark={...readyPet('Innate Surge'),mergedFamiliar:true,commandedThisTurn:false,actionsRemaining:0};
+ const [restored]=itemUse([caster,spark],SURGE,spellKey,spark.id);
+ assert.equal(restored.daily?.innateUsed?.[spellKey],0);
+ assert.equal(restored.actionsRemaining,caster.actionsRemaining);
+ assert.equal(restored.daily?.innateSurgeUsed,true);
+ assert.equal(itemUse([{...caster,feats:[]},spark],SURGE,spellKey,spark.id)[0].daily?.innateUsed?.[spellKey],1);
+ assert.equal(itemUse([{...caster,daily:{...caster.daily,innateSurgeUsed:true}},spark],SURGE,spellKey,spark.id)[0].daily?.innateUsed?.[spellKey],1);
+ }
  const [erudite,partner,opinion]=aidAbilities;
  const prep=(id:string,mergedFamiliar=false)=>{
   const name=aidAbilities.find(a=>a.id===id)!.name;
