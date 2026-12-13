@@ -299,3 +299,19 @@ assert.equal(getRecallSkillOptions({...tactician,lores:[{...tactician.lores[0],p
  const crimeScene:ExplorationHotspot={...show,skill:'society',checkAction:undefined,crimeInvestigation:true};
  assert.equal(resolveExplorationCheck(crimeScene,[guard],'auto')?.modifier,(resolveExplorationCheck({...crimeScene,crimeInvestigation:undefined},[guard],'auto')?.modifier??NaN)+1);
  assert.equal(resolveDialogueCheck({...gather,crimeInvestigation:true},[guard],'auto')?.modifier,resolveDialogueCheck(gather,[guard],'auto')?.modifier);
+
+import {projectKnowTheBeatLore,builderAdditionalLores} from '../src/lib/rules/exploration/skillTrainingFeats';
+const chosenBeat={...guard.feats[1],extra:'Legal Lore',slot:'skill-3' as NonNullable<typeof guard.feats[1]['slot']>};
+const beatFeats=[guard.feats[0],chosenBeat];
+assert.deepEqual(builderAdditionalLores(beatFeats,[],3,2),[{name:'Legal Lore',profRank:2,modifier:7}]);
+assert.deepEqual(projectKnowTheBeatLore([],beatFeats,7,2),[{name:'Legal Lore',profRank:2,modifier:11}]);
+assert.deepEqual(projectKnowTheBeatLore([], [chosenBeat],3,2),[]);
+assert.deepEqual(projectKnowTheBeatLore([], [guard.feats[0],{...chosenBeat,extra:'Dragon Lore'}],3,2),[]);
+assert.deepEqual(projectKnowTheBeatLore([], [guard.feats[0],{...chosenBeat,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}],3,2),[]);
+const existingLegal=[{name:'Legal Lore',profRank:4 as const,modifier:9}];
+assert.deepEqual(projectKnowTheBeatLore(existingLegal,beatFeats,3,2),existingLegal);
+assert.deepEqual(projectKnowTheBeatLore([{name:'Legal Lore',profRank:0,modifier:2}],beatFeats,3,2),[{name:'Legal Lore',profRank:2,modifier:7}]);
+assert.equal(contextualLowLevelSkillModifiers(curseReader,{...cursedItem,checkAction:'identify-magic-oddity'},'occultism')[0]?.value,2);
+assert.deepEqual(contextualLowLevelSkillModifiers(curseReader,{...cursedItem,checkAction:'identify-magic-oddity',targetTraits:[]},'occultism'),[]);
+assert.equal(resolveExplorationCheck({...concert,checkAction:undefined},[stagePerformer],'auto')?.modifier,9);
+assert.equal(resolveExplorationCheck({...concert,checkAction:undefined,performanceSpecialty:undefined},[stagePerformer],'auto')?.modifier,8);
