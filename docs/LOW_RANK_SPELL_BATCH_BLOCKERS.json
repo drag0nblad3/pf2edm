@@ -523,6 +523,60 @@
       "blockedBy": "Failure: apply the -10-foot circumstance Speed penalty for 1 round. Critical failure: apply Escape-capable immobilization against the spell DC, ending the restraint on successful Escape, and deal additional rank-scaled damage at expiry only if the target did not Escape. These linked riders are not automated. Native verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
+    },
+    {
+      "sourceId": "spells:jsWthW1Qy6tg3SwD",
+      "sourceFingerprint": "67086253a268144c59fcf3c3bdd314a2a07d2069d0ce186bcba3f48ec677d14e",
+      "name": "Draw Ire",
+      "rank": 1,
+      "blockedBy": "Apply the source-relative attack penalty against creatures other than the caster (-1 on success/failure, -2 on critical failure) for the published outcome duration; the current program settles only mental damage. Native verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:g90j3T60ScfWQZaf",
+      "sourceFingerprint": "a1dc621a497ca5441456e60d4861db775ade276510f5dcba3ecf514faf9d31a9",
+      "name": "Frozen Lungs",
+      "rank": 2,
+      "blockedBy": "Manually apply the degree- and rank-dependent cold damage each time the living target uses an auditory action or Casts a Spell during the one-minute effect; early Dismiss is also not bound. Native verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:wJi0lq4yA5Mlj0MY",
+      "sourceFingerprint": "7f4f81f059a9629579595737636c12584fc0e8e58069542230948dd37c98d397",
+      "name": "All-Encompassing Hunger",
+      "rank": 1,
+      "blockedBy": "If this spell reduces its living target to 0 HP, resolve the published death effect and grant the caster one minute of temporary HP equal to damage dealt; this lethal-receipt trigger is not automated. Native verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:hoR6w8BqX2F35Tdx",
+      "sourceFingerprint": "21902e1b6bb00d1d74e3f2ba2bb4d08b68e849469a81a0992615defe9773a609",
+      "name": "Blistering Invective",
+      "rank": 2,
+      "blockedBy": "Apply the +4 circumstance bonus to the Will save when the target cannot understand the caster's language or the caster uses no language. Rank 4+ multi-target heightening is unbound; only ranks 2 and 3 are admitted. Native verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:PVXqMko4yGgw90uo",
+      "sourceFingerprint": "7567bfc77966ab0a2c7c9580f6b1d1c65986bfdd5f37f0abaa204efff453f73b",
+      "name": "Heart's Desire",
+      "rank": 3,
+      "blockedBy": "Manually apply the reaction check penalty on success, reaction denial on failure and critical failure, and difficult terrain on critical failure. Rank 5+ additional targets are unbound. Native verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:ZIk1EYbG6l4JuUkO",
+      "sourceFingerprint": "aaa5ddd3b55ec884eb055a7566825e2d94d5fa23e187da882e640033d011f171",
+      "name": "Coral Scourge",
+      "rank": 3,
+      "blockedBy": "Initial Clumsy is bound for the one-minute cap. Manually handle Interact scraping, escalating Clumsy at turn start, Paralyzed at Clumsy 4, and early termination or recovery differences between save degrees. Native verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
     }
   ]
 }

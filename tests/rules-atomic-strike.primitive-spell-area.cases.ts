@@ -452,3 +452,42 @@ for(const [name,rank,cost,dice,natural,mult] of [
  assert.equal(paid.focusPointsCurrent,0);assert.equal(paid.actionsRemaining,3-cost);
  if(name==='Crushing Ground')assert.equal(target.conditions.some(c=>c.name==='Off-Guard'),mult>=1);
 }
+
+// Low-rank direct-save breadth. Exercise actual resource debit, initial
+// effects, critical success and heightening, not merely catalog presence.
+// Source review records explicitly retain all unbound secondary clauses.
+for(const [name,rank,tradition,focus,cost,dice,die] of [
+ ['Draw Ire',1,'occult',false,2,1,10],
+ ['Draw Ire',3,'occult',false,2,3,10],
+ ['Frozen Lungs',2,'arcane',false,2,2,8],
+ ['Frozen Lungs',4,'arcane',false,2,4,8],
+ ['All-Encompassing Hunger',1,'focus',true,1,1,6],
+ ['All-Encompassing Hunger',3,'focus',true,1,3,6],
+ ["Heart's Desire",3,'focus',true,2,0,0],
+ ['Coral Scourge',3,'primal',false,2,0,0],
+ ['Blistering Invective',2,'occult',false,2,0,0],
+] as const){
+ const spell=resolvePrimitiveSpell(name,rank,tradition,rank*2-1,focus);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:rank*2-1,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:tradition==='focus'?'occult' as const:tradition,spellDC:15,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
+ const foe={...saveEnemy,x:1,y:0,zFt:0,level:1,traits:['humanoid'],currentHp:100,maxHp:100,tempHp:0,conditions:[],immunities:[],resistances:[],weaknesses:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);assert.ok(primitiveSpellRow(option.spell,caster,cost),name);
+ for(const natural of [.01,.99]){
+  const request=compiledEffectSpellRequest('direct-breadth:'+name+':'+rank+':'+natural,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??rank,actionCost:cost},foe.id);
+  const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,name+': '+JSON.stringify(preview));
+  let first=true;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{if(first){first=false;return natural;}return .01;}});
+  assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
+  if(result.status!=='completed')throw Error(name+' did not complete');
+  const paid=result.snapshot.state[0],target=result.snapshot.state.find(c=>c.id===foe.id)!;
+  assert.equal(paid.actionsRemaining,3-cost,name);
+  if(focus)assert.equal(paid.focusPointsCurrent,0,name);else assert.equal(paid.spellcasters?.[0].slotsUsed[rank],1,name);
+  assert.equal(target.currentHp,100-(natural===.01?2*dice:0),name+' d'+die);
+  if(natural===.99){assert.deepEqual(target.conditions,[],name);continue;}
+  if(name==="Heart's Desire")assert.equal(target.conditions.find(c=>c.name==='Stupefied')?.value,2);
+  if(name==='Coral Scourge')assert.equal(target.conditions.find(c=>c.name==='Clumsy')?.value,2);
+  if(name==='Blistering Invective'){
+   assert.equal(target.conditions.find(c=>c.name==='Frightened')?.value,2);
+   assert.equal(target.conditions.find(c=>c.name==='Persistent Damage'&&c.damageType==='fire')?.damageFormula,'4d6');
+  }
+ }
+}
