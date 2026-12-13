@@ -31,3 +31,19 @@ import {adrenalineRushCapacity,adrenalineRushBonus} from '../src/lib/playerBarba
  assert.equal(adrenalineRushCapacity({...actor,feats:[{...feat,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}]}),0);
  assert.equal(adrenalineRushCapacity({...actor,className:'Fighter'}),0);
 }
+
+import {nightlyArmorOption,regimentArmorBulk} from '../src/lib/inventoryArmor';
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',1));
+ const feat={...classifyImportedFeat('Armored Regiment Training','Class',1),publishedFeatSourceId:'feats:sebJQz7jABxL0pQS'};
+ const armor={id:'armor',name:'Full Plate',category:'armor' as const,quantity:1,carryState:'worn' as const,bulk:4,bulkVerified:true};
+ const pc:CharacterSheet={...base,inventory:[armor],equipment:[],weapons:[],shield:undefined,consumables:[],feats:[feat],specials:[],persistentConditions:[],size:'Medium'};
+ assert.equal(regimentArmorBulk(pc,armor),3);
+ assert.equal(characterBulkProjection(pc).bulk.totalBulk,3);
+ assert.equal(characterBulkProjection({...pc,feats:[]}).bulk.totalBulk,4);
+ assert.equal(pc.inventory?.[0].bulk,4);
+ assert.equal(nightlyArmorOption(pc)?.causesFatigue,false);
+ assert.equal(nightlyArmorOption({...pc,feats:[]})?.causesFatigue,true);
+ assert.equal(regimentArmorBulk({...pc,feats:[{...feat,sourceLink:undefined,publishedFeatSourceId:'feats:wrong'}]},armor),undefined);
+ assert.equal(regimentArmorBulk(pc,{...armor,name:'Chain Shirt'}),undefined);
+}

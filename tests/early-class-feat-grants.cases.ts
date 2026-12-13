@@ -1,4 +1,7 @@
-import {classFeatHazardSearch,classFeatRecallModifiers,classFeatTrapDisableRank} from '../src/lib/rules/combat/classFeatPassives';
+import {classStanceState} from '../src/lib/earlyClassFeatures';
+import {courageAuraReaches,classFeatSpatialSaveModifiers,ownsAuraOfCourage} from '../src/lib/rules/combat/classFeatPassives';
+import {applyCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
+import {classFeatHazardSearch,classFeatRecallModifiers,classFeatTrapDisableRank,classFeatRangedStrikeTargetDC} from '../src/lib/rules/combat/classFeatPassives';
 import {classFeatSkillGrantRecords,classFeatSkillRankFloors} from '../src/lib/classFeatSkillGrants';
 import {classFeatSpellAttackDefense,classFeatOpposedAttackDegree} from '../src/lib/rules/combat/classFeatPassives';
 import {swimCheckDegree} from '../src/lib/rules/combat/skillActionContributions';
@@ -169,6 +172,25 @@ const eidolon=evolved.companions?.find(c=>c.kind==='eidolon');
 assert.ok(eidolon);
 assert.equal(nativeEidolonEvolutionStats(evolved,eidolon!).speedFt,eidolon!.speedFt+10);
 assert.equal(nativeEidolonEvolutionStats(evolved,eidolon!).vision,'darkvision');
+assert.equal(nativeEidolonEvolutionStats(evolved,eidolon!).senseRanges?.scent,30);
+{
+ const feat=(name:string,id:string,level:number)=>({id,name,category:'Class' as const,level,summary:'',ruleStatus:'custom' as const,publishedFeatSourceId:id,slot:'Class Feat '+level});
+ const amphibious=feat('Amphibious Form','feats:U6lS758rtYGR6aw9',2);
+ const vibration=feat('Vibration Sense','feats:TgYs2m9scSyEJwdr',4);
+ const owner={...evolved,level:4,feats:[...evolved.feats,amphibious,vibration]};
+ const stats=nativeEidolonEvolutionStats(owner,eidolon!);
+ assert.equal(stats.alternateSpeeds?.swim,Math.min(stats.speedFt,25));
+ assert.equal(stats.aquaticBreathing,'amphibious');
+ assert.ok(stats.traits?.includes('amphibious'));
+ assert.equal(stats.senseRanges?.tremorsense,30);
+ assert.equal(stats.senseRanges?.wavesense,30);
+ const land=nativeEidolonEvolutionStats({...owner,feats:[vibration]},eidolon!);
+ assert.equal(land.senseRanges?.tremorsense,30);
+ assert.equal(land.senseRanges?.wavesense,undefined);
+ assert.equal(land.alternateSpeeds?.swim,undefined);
+ assert.equal(nativeEidolonEvolutionStats({...owner,feats:[{...amphibious,publishedFeatSourceId:'feats:wrong'}]},eidolon!).alternateSpeeds?.swim,undefined);
+ assert.equal(nativeEidolonEvolutionStats({...owner,level:2},eidolon!).senseRanges?.tremorsense,undefined);
+}
 assert.equal(nativeEidolonEvolutionStats({...evolved,feats:[]},eidolon!).speedFt,eidolon!.speedFt);
 
 // Existing Bard feat spell grants must also work when acquired in campaign
@@ -289,9 +311,62 @@ const glyphs=passiveOwner('Runesmith','Seek the Hidden Glyphs',1);
 assert.equal(classFeatHazardSearch(glyphs,['trap','magical']).modifiers[0]?.value,1);
 assert.equal(classFeatHazardSearch(glyphs,['trap']).automatic,false);
 assert.equal(classFeatHazardSearch(glyphs,['magical','haunt']).automatic,false);
+const haunt=passiveOwner('Thaumaturge','Haunt Ingenuity',1);
+assert.deepEqual(classFeatHazardSearch(haunt,['haunt']),{automatic:true,modifiers:[]});
+assert.equal(classFeatHazardSearch(haunt,['trap']).automatic,false);
+assert.equal(classFeatTrapDisableRank(haunt,['haunt'],2),6);
+assert.equal(classFeatTrapDisableRank(haunt,['haunt'],4),6);
+assert.equal(classFeatTrapDisableRank(haunt,['haunt'],6),8);
+assert.equal(classFeatTrapDisableRank(haunt,['haunt'],0),0);
+assert.equal(classFeatTrapDisableRank(haunt,['trap'],2),2);
+const star=passiveOwner('Magus','Starlit Eyes',4,{playerSubclass:'Starlit Span',stanceState:undefined});
+const starCascade={...star,stanceState:classStanceState('Arcane Cascade')};
+assert.equal(classFeatRangedStrikeTargetDC(starCascade,5,true,false),3);
+assert.equal(classFeatRangedStrikeTargetDC(starCascade,11,true,true),9);
+assert.equal(classFeatRangedStrikeTargetDC(star,5,true,false),4);
+assert.equal(classFeatRangedStrikeTargetDC(star,11,true,true),10);
+assert.equal(classFeatRangedStrikeTargetDC(star,3,true,false),3);
+assert.equal(classFeatRangedStrikeTargetDC(star,11,false,true),11);
+assert.equal(classFeatRangedStrikeTargetDC({...star,playerSubclass:'Laughing Shadow',playerSpecials:[]},11,true,true),11);
+assert.equal(classFeatRangedStrikeTargetDC({...star,feats:[]},5,true,false),5);
 const spotter=passiveOwner('Investigator','Undead Spotter',1);
 assert.equal(classFeatRecallModifiers(spotter,['undead'])[0]?.value,1);
 assert.deepEqual(classFeatRecallModifiers(spotter,['beast']),[]);
 assert.deepEqual(classFeatRecallModifiers({...spotter,feats:[]},['undead']),[]);
 
+{
+ const grant=(name:string,id:string,level:number)=>({id,name,publishedFeatSourceId:id,category:'Class' as const,level,summary:'',ruleStatus:'custom' as const});
+ const courage=grant('Aura of Courage','feats:TIwk07T0OxSbcOpJ',4);
+ const divine=grant('Divine Health','feats:GNMy7NYfF3AQwHpN',2);
+ const area=grant('Area Armor','feats:hzJl9iJzKvPcvZcI',4);
+ const champ:Combatant={...base,id:'champion-aura',name:'Champion',side:'pc',level:4,className:'Champion',hasChampionsReaction:true,feats:[courage,divine],conditions:[],x:0,y:0,zFt:0,size:'Medium',currentHp:20,maxHp:20,tempHp:0,defeated:false,masterCombatantId:undefined,championAuraSuppressed:false,hasBravery:false};
+ const ally={...champ,id:'aura-ally',x:1,feats:[],hasChampionsReaction:false};
+ const guard={...champ,id:'area-guard',armorClassBasis:undefined,className:'Guardian',feats:[area],wornArmorCategory:'heavy' as const,hasChampionsReaction:false};
+ const state=[champ,ally,guard];
+ assert.equal(ownsAuraOfCourage(champ),true);
+ assert.equal(courageAuraReaches(champ,ally,()=>true),true);
+ assert.equal(courageAuraReaches({...champ,championAuraSuppressed:true},ally,()=>true),false);
+ assert.equal(courageAuraReaches(champ,{...ally,x:4},()=>true),false);
+ assert.equal(courageAuraReaches(champ,ally,()=>false),false);
+ assert.equal(applyCombatConditionGrants(champ,[{name:'Frightened',value:1}]).conditions.some(c=>c.name==='Frightened'),false);
+ assert.equal(classFeatSpatialSaveModifiers(state,ally,'reflex',['poison'],true,()=>true).length,2);
+ assert.equal(classFeatSpatialSaveModifiers(state,ally,'reflex',[],false,()=>true).length,0);
+ assert.equal(classFeatSpatialSaveModifiers(state,ally,'will',[],true,()=>true).length,0);
+ assert.equal(classFeatSpatialSaveModifiers([guard],ally,'reflex',[],true,()=>true)[0]?.value,1);
+ assert.equal(classFeatSpatialSaveModifiers([{...guard,wornArmorCategory:'light'}],ally,'reflex',[],true,()=>true).length,0);
 }
+
+}
+
+import {certainStratagemDice} from '../src/lib/rules/combat/classFeatPassives';
+{
+ const feat={id:'feats:gyrIwJN0CTPp08em',name:'Certain Stratagem',category:'Class' as const,level:2,summary:'',ruleStatus:'custom' as const,publishedFeatSourceId:'feats:gyrIwJN0CTPp08em'};
+ const investigator={side:'pc' as const,className:'Investigator',level:2,feats:[feat]} as import('../src/types/pf2e').Combatant;
+ assert.equal(certainStratagemDice(investigator,true,'failure'),1);
+ assert.equal(certainStratagemDice({...investigator,level:5},true,'criticalFailure'),2);
+ assert.equal(certainStratagemDice(investigator,false,'failure'),0);
+ assert.equal(certainStratagemDice(investigator,true,'success'),0);
+ assert.equal(certainStratagemDice({...investigator,feats:[]},true,'failure'),0);
+ assert.equal(certainStratagemDice({...investigator,feats:[{...feat,publishedFeatSourceId:'feats:wrong'}]},true,'failure'),0);
+}
+

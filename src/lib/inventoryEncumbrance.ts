@@ -1,3 +1,4 @@
+import {regimentArmorBulk} from './inventoryArmor';
 import {ownsAdrenalineRush,adrenalineRushCapacity} from './playerBarbarianRules';
 import type { CharacterSheet, Combatant, ConditionInstance, InventoryItemEntry } from '../types/pf2e';
 import {reviewedMutagenBulkReduction} from './rules/integration/reviewedMutagenLifecycle';
@@ -20,7 +21,11 @@ export function characterBulkProjection(pc:CharacterSheet,items:readonly Invento
  const carried=items.filter(i=>i.carryState!=='dropped');
  const present=carried.filter(i=>i.quantity>0);
  const warpriest=ownsWarpriestArmor(pc.className,pc.subclass,pc.level,pc.feats);
- const bulkItems=warpriest?present.map(i=>i.category==='armor'&&i.carryState==='worn'&&i.bulk!==undefined&&i.bulk>=2?{...i,bulk:i.bulk-1}:i):present;
+ const bulkItems=present.map(i=>{
+  const regiment=regimentArmorBulk(pc,i);
+  if(regiment!==undefined)return {...i,bulk:regiment};
+  return warpriest&&i.category==='armor'&&i.carryState==='worn'&&i.bulk!==undefined&&i.bulk>=2?{...i,bulk:i.bulk-1}:i;
+ });
  const rageOwner={...pc,side:'pc' as const,conditions:pc.persistentConditions??[]};
  const rageCapacity=adrenalineRushCapacity(rageOwner);
  const bulk=computeBulkTotals(bulkItems,Number.isFinite(pc.attributes.str)?pc.attributes.str:0,(owned?2:0)+rageCapacity,size,reviewedMutagenBulkReduction(pc.persistentConditions??[]));

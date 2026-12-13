@@ -1,3 +1,5 @@
+import {creatureDistanceFt} from './gridGeometry';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {forebearModifiers} from './creatureContextClassFeats';
 import type {Combatant,GridTile,DegreeOfSuccess,WeaponAttack,ProficiencyRank} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -8,6 +10,7 @@ import {wornArmorInnovationId} from '../integration/inventorArmorInnovation';
 
 type Grant={id:string;name:string;classes:readonly string[];level:number;feature?:boolean};
 const rows={
+ hauntIngenuity:{id:'feats:iP01b6eyUm4m6KQp',name:'Haunt Ingenuity',classes:['thaumaturge'],level:1},
  studentWater:{id:'feats:WHplmUTHN8L6q1b2',name:'Student of Water',classes:['monk'],level:2},
  deceptiveTactics:{id:'feats:MuhskZsUcN6g8QK6',name:'Deceptive Tactics',classes:['commander'],level:1},
  officerMedicine:{id:'feats:YgVl3kHqhavaqcEw',name:"Officer's Medical Training",classes:['commander'],level:1},
@@ -176,7 +179,7 @@ export function classFeatHazardSearch(actor:FeatOwner,traits?:readonly string[],
   if(owns(actor,rows.trapFinder))modifiers.push({source:rows.trapFinder.id,type:'circumstance',value:thieveryRank>=6?2:1});
   if(['magical','arcane','divine','occult','primal'].some(t=>tags.has(t))&&owns(actor,rows.hiddenGlyphs))modifiers.push({source:rows.hiddenGlyphs.id,type:'circumstance',value:1});
  }
- return {automatic:modifiers.length>0,modifiers};
+ return {automatic:modifiers.length>0||tags.has('haunt')&&owns(actor,rows.hauntIngenuity),modifiers};
 }
 
 /** Actual source hazard traits, not the action's damage or spell traits. */
@@ -186,7 +189,9 @@ export function classFeatTrapDefense(actor:FeatOwner,sourceTraits?:readonly stri
 /** Master Trap Finder meets a legendary trap's disable requirement without
  * increasing the actual Thievery statistic or granting legendary skill rank. */
 export function classFeatTrapDisableRank(actor:FeatOwner,sourceTraits:readonly string[]|undefined,rank:ProficiencyRank):ProficiencyRank{
- return rank===6&&sourceTraits?.some(t=>norm(t)==='trap')&&owns(actor,rows.trapFinder)?8:rank;
+ const tags=new Set(sourceTraits?.map(norm)??[]);
+ if(tags.has('haunt')&&owns(actor,rows.hauntIngenuity))return rank===6?8:rank===2||rank===4?6:rank;
+ return rank===6&&tags.has('trap')&&owns(actor,rows.trapFinder)?8:rank;
 }
 
 /** Choose the better legal Medicine attribute on a decomposed rolled check.
@@ -215,3 +220,66 @@ export function deceptiveTacticsPermanentRank(actor:FeatOwner&Partial<Pick<Comba
 export {rows as classFeatPassiveBindings};
 
 export function ownsStudentOfWater(actor:FeatOwner):boolean{return owns(actor,rows.studentWater);}
+
+/** Fixed damage on a successful ordinary Shove; permanent Athletics rank
+ * determines the published progression. Critical success doubles this
+ * packet, not the separate fall or hazard damage from displacement. */
+export function classFeatPunishingShoveDamage(actor:Combatant,degree:DegreeOfSuccess|'flatFailure'):number{
+ if(degree!=='success'&&degree!=='criticalSuccess'||!ownsReviewedClassFeat(actor,{source:'feats:3cE56QOhylFdM8UD',name:'Punishing Shove',className:'guardian',level:1},true))return 0;
+ const rank=actor.skillRanks?.athletics,str=actor.playerAttributes?.str;
+ if(rank===undefined||![2,4,6,8].includes(rank)||typeof str!=='number'||!Number.isSafeInteger(str))return 0;
+ const printedRank=rank/2;
+ return Math.max(0,str+printedRank*(printedRank-1))*(degree==='criticalSuccess'?2:1);
+}
+
+/** Starlit Eyes replaces a ranged Strike targeting DC, never the detection
+ * state or a spell, Seek, or melee check. Competing lower DCs remain lower. */
+export function classFeatRangedStrikeTargetDC(actor:Combatant,dc:number,ranged:boolean,hidden:boolean):number{
+ if(!ranged||dc<=0||!ownsReviewedClassFeat(actor,{source:'feats:bLj5ufeOdVWDx8Aw',name:'Starlit Eyes',className:'magus',level:4},true)||
+ ![actor.playerSubclass,...(actor.playerSpecials??[])].some(s=>/\bstarlit span\b/i.test(s??'')))return dc;
+ const cascade=activeClassStance(actor)==='Arcane Cascade';
+ return Math.min(dc,hidden?(cascade?9:10):(cascade?3:4));
+}
+
+/** Certain Stratagem applies on a missed actual Intelligence-substituted
+ * Stratagem Strike, not a generic missed attack or a failed targeting check. */
+export function certainStratagemDice(actor:Combatant,useInt:boolean,degree:DegreeOfSuccess):number{
+ return useInt&&(degree==='failure'||degree==='criticalFailure')&&ownsReviewedClassFeat(actor,{source:'feats:gyrIwJN0CTPp08em',name:'Certain Stratagem',className:'investigator',level:2},true)?1+Math.floor((actor.level-1)/4):0;
+}
+
+const courage={source:'feats:TIwk07T0OxSbcOpJ',name:'Aura of Courage',className:'champion',level:4};
+const despair={source:'feats:wjnfdh6WzN7HbmeE',name:'Aura of Despair',className:'champion',level:4};
+const areaArmor={source:'feats:hzJl9iJzKvPcvZcI',name:'Area Armor',className:'guardian',level:4};
+/** Own frightened reduction is independent of suppression of the aura.
+ * Feat acquisition is the authority for the holy prerequisite. */
+export function ownsAuraOfCourage(actor:Combatant):boolean{
+ return ownsReviewedClassFeat(actor,courage,true);
+}
+function liveChampionAura(actor:Combatant):boolean{
+ return actor.hasChampionsReaction&&!actor.championAuraSuppressed&&!actor.defeated&&!actor.conditions.some(c=>c.name==='Unconscious');
+}
+export function courageAuraReaches(owner:Combatant,ally:Combatant,unblocked:(a:Combatant,b:Combatant)=>boolean):boolean{
+ return owner.id!==ally.id&&owner.side===ally.side&&!ally.defeated&&liveChampionAura(owner)&&ownsAuraOfCourage(owner)&&creatureDistanceFt(owner,ally)<=15&&unblocked(owner,ally);
+}
+/** Aura of Despair uses the same live champion aura and line-of-effect as
+ * the beneficial aura contributions. Never create Frightened on an unaffected enemy. */
+export function despairAuraReaches(owner:Combatant,enemy:Combatant,unblocked:(a:Combatant,b:Combatant)=>boolean):boolean{
+ return owner.id!==enemy.id&&owner.side!==enemy.side&&!enemy.defeated&&liveChampionAura(owner)&&ownsReviewedClassFeat(owner,despair,true)&&creatureDistanceFt(owner,enemy)<=15&&unblocked(owner,enemy);
+}
+/** The save caller must establish actual area targeting. Spatial bonuses
+ * enter the ordinary typed stack, so overlapping guardians do not stack. */
+export function classFeatSpatialSaveModifiers(state:readonly Combatant[],recipient:Combatant,save:string,traits:readonly string[]|undefined,area:boolean,unblocked:(a:Combatant,b:Combatant)=>boolean):NumericModifier[]{
+ const tags=new Set(traits?.map(norm)??[]),out:NumericModifier[]=[];
+ for(const owner of state){
+  if(tags.has('fear')&&despairAuraReaches(owner,recipient,unblocked))
+   out.push({source:despair.source+':'+owner.id,type:'circumstance',value:-1});
+  if(owner.id===recipient.id||owner.side!==recipient.side||owner.defeated||recipient.defeated||!unblocked(owner,recipient))continue;
+  const distance=creatureDistanceFt(owner,recipient);
+  if(area&&save==='reflex'&&distance<=5&&['medium','heavy'].includes(owner.wornArmorCategory??'')&&ownsReviewedClassFeat(owner,areaArmor,true)){
+   out.push({source:areaArmor.source+':'+owner.id,type:'circumstance',value:(owner.armorClassBasis?.rank??0)>=6?2:1});
+  }
+  if(distance<=15&&liveChampionAura(owner)&&divineHealthApplies(owner,tags))
+   out.push({source:rows.divineHealth.id+':'+owner.id,type:'status',value:1});
+ }
+ return out;
+}

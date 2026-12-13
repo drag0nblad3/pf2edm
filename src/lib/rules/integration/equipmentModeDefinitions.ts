@@ -60,6 +60,7 @@ export function equipmentModeAction(profile:EquipmentModeProfile):ActionDefiniti
 /** Shared reviewed projection declarations. Base-mode changes precede
  * grip/weapon-trait processing; contextual steps follow it at damage time.
  * Only trusted adapters can authorize an acquired source or active stance. */
+export const SHIELD_WARFARE_SOURCE='feats:ixB3oIqCxKwW0VzG';
 export const TITAN_SLINGER_SOURCE='feats:50CRpoP5XS1MVbu8';
 export type WeaponAdjustment={
  dieStep?:'upgrade'|'downgrade';
@@ -81,6 +82,8 @@ const rules:readonly WeaponAdjustmentRule[]=[
   predicate:{option:'weapon:mode:'+GRASPING_REACH_SOURCE}},
  {sourceId:AGILE_SHIELD_GRIP_SOURCE,authority:{kind:'equipment-mode'},baseDieFaces:4,addTraits:['agile'],
   predicate:{all:[{fact:'weapon.shieldAttachment',equals:true},{option:'weapon:mode:'+AGILE_SHIELD_GRIP_SOURCE}]}},
+ {sourceId:SHIELD_WARFARE_SOURCE,authority:{kind:'class',className:'Guardian',level:1},baseDieStep:'upgrade',
+  predicate:{fact:'weapon.shieldWarfareEligible',equals:true}},
  // Preserve the existing stance authority; acquisition/stance admission is
  // not changed by this projection migration.
  {sourceId:EVERSTAND_STANCE,authority:{kind:'stance'},baseDieStep:'upgrade',
