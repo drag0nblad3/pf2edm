@@ -59,7 +59,7 @@ import {
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import {shootingStarWeapon,shootingStarIgnoresConcealment,grantShootingStarTrail} from '../lib/rules/integration/magusShootingStar';
-import {volatileSparkSpellstrike,volatileSparkSpellDefense,volatileSparkLoadedFirearm,volatileSparkFirearmDefense,starlitSpanSpellstrike,starlitSpanWeaponDefense} from '../lib/rules/integration/magusVolatileSpark';
+import {volatileSparkSpellstrike,volatileSparkSpellDefense,volatileSparkLoadedFirearm,volatileSparkFirearmDefense,starlitSpanSpellstrike,starlitSpanWeaponDefense,concussiveWeaponDefense} from '../lib/rules/integration/magusVolatileSpark';
 import {ammunitionTracked,playerAmmunitionIssue,playerAmmunitionReceipt,applyPlayerAmmunitionChange,PLAYER_AMMUNITION_CHANGE} from '../lib/rules/integration/playerAmmunition';
 import { groupDamage, physicalDamage, resolveDamagePackets } from '../lib/damagePackets';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
@@ -469,7 +469,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       }
     }
     const primaryDamage=Math.max(1,baseDmg+runeBonus);
-    const weaponAlternative=firearmSpellstrike?volatileSparkSpellDefense(attacker,target,weapon,tileMap):boomingBlast?volatileSparkFirearmDefense(attacker,weapon):rangedSpellstrike?starlitSpanWeaponDefense(attacker,target,weapon,tileMap):undefined;
+    const weaponAlternative=firearmSpellstrike?volatileSparkSpellDefense(attacker,target,weapon,tileMap):boomingBlast?volatileSparkFirearmDefense(attacker,weapon):rangedSpellstrike?starlitSpanWeaponDefense(attacker,target,weapon,tileMap):shootingStar?concussiveWeaponDefense(weapon):undefined;
     const damagePackets=groupDamage([{amount:primaryDamage,type:weapon.damageType,precision:Math.min(primaryDamage,precisionDmg),...(weaponAlternative?{defenseAlternative:{...weaponAlternative,includesImmunity:true as const}}:{})},...extraPackets]);
     const totalRawDmg=damagePackets.reduce((sum,p)=>sum+p.amount,0);
     const precisionPart=damagePackets.reduce((sum,p)=>sum+(p.precision??0),0);
