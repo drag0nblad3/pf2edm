@@ -216,7 +216,7 @@ export const ancestryTrainingRows:readonly {feat:string;skill:SkillKey;sourceId?
  {feat:'Childlike Plant',skill:'deception'},
  {feat:'Prairie Rider',skill:'nature'},
  {feat:'Bouncy Goblin',skill:'acrobatics'},
- {feat:'Extra Squishy',skill:'acrobatics'},
+ {feat:'Extra Squishy',sourceId:'feats:2bNd89jYmEO8wSay',skill:'acrobatics'},
  {feat:'Eye for Treasure',skill:'crafting'},
  {feat:'Earned Glory',skill:'performance'},
  {feat:'Round Ears',skill:'deception'},
