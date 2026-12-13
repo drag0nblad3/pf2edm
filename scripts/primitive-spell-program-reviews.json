@@ -5815,6 +5815,94 @@
       "manualFollowups": [
         "This cast executes the Hit Point healing alternative only. To choose poison or disease counteraction instead, resolve that alternative manually without executing the healing cast."
       ]
+    },
+    {
+      "sourceId": "spells:GYI4xloAgkm6tTrT",
+      "sourceFingerprint": "a3866442e74ffae7ad5122e21a1e2866d870e5b664569a137ef79d4352e0c21b",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "On failure, halve vitality healing for 1 round; on critical failure, halve it for 1 minute. Requires a source-owned typed healing modifier."
+      ]
+    },
+    {
+      "sourceId": "spells:AiWtiVmyasyL42J8",
+      "sourceFingerprint": "fe592a9cf3d17162da7055aeb4aa13fc51089182fb914f59568507cabf4e6416",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:AJh5ex99aV6VTggg",
+                "name": "Off-Guard",
+                "value": null,
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:AJh5ex99aV6VTggg",
+                "name": "Off-Guard",
+                "value": null,
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "Failure: apply the -10-foot circumstance Speed penalty for 1 round. Critical failure: apply Escape-capable immobilization against the spell DC, ending the restraint on successful Escape, and deal additional rank-scaled damage at expiry only if the target did not Escape. These linked riders are not automated."
+      ]
     }
   ]
 }
