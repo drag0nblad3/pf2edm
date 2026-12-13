@@ -2208,5 +2208,18 @@
       "src/lib/rules/integration/skillDefenseEffects.ts: createSkillDefenseHandler supplies fixed single-target action limit"
     ],
     "testCandidate": "tests/rules-effects-venom-damage.cases.ts"
+  },
+  {
+    "id": "resource.familiar-daily-capacity",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/restTracking.ts",
+      "symbol": "familiarAbilityCountFor"
+    },
+    "integrationEvidence": [
+      "src/lib/animistShaman.ts: exact Shaman level-2 Enhanced Familiar grant feeds existing daily capacity",
+      "src/lib/buildNativeCompanions.ts: source-owned familiar creation"
+    ],
+    "testCandidate": "tests/early-class-features.test.ts"
   }
 ]
