@@ -108737,6 +108737,23 @@
                       "multiplier": 2,
                       "valueBinding": "prior-shared-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 3
+                        }
+                      ],
+                      "duration": {
+                        "value": 1,
+                        "unit": "minute"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -108749,6 +108766,23 @@
                       "multiplier": 1,
                       "valueBinding": "prior-shared-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 3
+                        }
+                      ],
+                      "duration": {
+                        "value": 1,
+                        "unit": "minute"
+                      }
+                    }
                   }
                 ],
                 "success": [
@@ -108760,6 +108794,24 @@
                       "type": "slashing",
                       "multiplier": 0.5,
                       "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 3
+                        }
+                      ],
+                      "duration": {
+                        "boundary": "start",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
                     }
                   }
                 ],
@@ -108804,6 +108856,23 @@
                       "multiplier": 2,
                       "valueBinding": "prior-shared-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 4
+                        }
+                      ],
+                      "duration": {
+                        "value": 1,
+                        "unit": "minute"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -108816,6 +108885,23 @@
                       "multiplier": 1,
                       "valueBinding": "prior-shared-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 4
+                        }
+                      ],
+                      "duration": {
+                        "value": 1,
+                        "unit": "minute"
+                      }
+                    }
                   }
                 ],
                 "success": [
@@ -108827,6 +108913,24 @@
                       "type": "slashing",
                       "multiplier": 0.5,
                       "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 4
+                        }
+                      ],
+                      "duration": {
+                        "boundary": "start",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
                     }
                   }
                 ],
@@ -108871,6 +108975,23 @@
                       "multiplier": 2,
                       "valueBinding": "prior-shared-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 5
+                        }
+                      ],
+                      "duration": {
+                        "value": 1,
+                        "unit": "minute"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -108883,6 +109004,23 @@
                       "multiplier": 1,
                       "valueBinding": "prior-shared-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 5
+                        }
+                      ],
+                      "duration": {
+                        "value": 1,
+                        "unit": "minute"
+                      }
+                    }
                   }
                 ],
                 "success": [
@@ -108894,6 +109032,24 @@
                       "type": "slashing",
                       "multiplier": 0.5,
                       "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 5
+                        }
+                      ],
+                      "duration": {
+                        "boundary": "start",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
                     }
                   }
                 ],
@@ -108938,6 +109094,23 @@
                       "multiplier": 2,
                       "valueBinding": "prior-shared-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 6
+                        }
+                      ],
+                      "duration": {
+                        "value": 1,
+                        "unit": "minute"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -108950,6 +109123,23 @@
                       "multiplier": 1,
                       "valueBinding": "prior-shared-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 6
+                        }
+                      ],
+                      "duration": {
+                        "value": 1,
+                        "unit": "minute"
+                      }
+                    }
                   }
                 ],
                 "success": [
@@ -108961,6 +109151,24 @@
                       "type": "slashing",
                       "multiplier": 0.5,
                       "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 6
+                        }
+                      ],
+                      "duration": {
+                        "boundary": "start",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
                     }
                   }
                 ],
@@ -109005,6 +109213,23 @@
                       "multiplier": 2,
                       "valueBinding": "prior-shared-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 7
+                        }
+                      ],
+                      "duration": {
+                        "value": 1,
+                        "unit": "minute"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -109017,6 +109242,23 @@
                       "multiplier": 1,
                       "valueBinding": "prior-shared-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 7
+                        }
+                      ],
+                      "duration": {
+                        "value": 1,
+                        "unit": "minute"
+                      }
+                    }
                   }
                 ],
                 "success": [
@@ -109028,6 +109270,24 @@
                       "type": "slashing",
                       "multiplier": 0.5,
                       "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 7
+                        }
+                      ],
+                      "duration": {
+                        "boundary": "start",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
                     }
                   }
                 ],
@@ -109072,6 +109332,23 @@
                       "multiplier": 2,
                       "valueBinding": "prior-shared-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 8
+                        }
+                      ],
+                      "duration": {
+                        "value": 1,
+                        "unit": "minute"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -109084,6 +109361,23 @@
                       "multiplier": 1,
                       "valueBinding": "prior-shared-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 8
+                        }
+                      ],
+                      "duration": {
+                        "value": 1,
+                        "unit": "minute"
+                      }
+                    }
                   }
                 ],
                 "success": [
@@ -109095,6 +109389,24 @@
                       "type": "slashing",
                       "multiplier": 0.5,
                       "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 8
+                        }
+                      ],
+                      "duration": {
+                        "boundary": "start",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
                     }
                   }
                 ],
@@ -109139,6 +109451,23 @@
                       "multiplier": 2,
                       "valueBinding": "prior-shared-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 9
+                        }
+                      ],
+                      "duration": {
+                        "value": 1,
+                        "unit": "minute"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -109151,6 +109480,23 @@
                       "multiplier": 1,
                       "valueBinding": "prior-shared-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 9
+                        }
+                      ],
+                      "duration": {
+                        "value": 1,
+                        "unit": "minute"
+                      }
+                    }
                   }
                 ],
                 "success": [
@@ -109162,6 +109508,24 @@
                       "type": "slashing",
                       "multiplier": 0.5,
                       "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 9
+                        }
+                      ],
+                      "duration": {
+                        "boundary": "start",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
                     }
                   }
                 ],
@@ -109206,6 +109570,23 @@
                       "multiplier": 2,
                       "valueBinding": "prior-shared-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 10
+                        }
+                      ],
+                      "duration": {
+                        "value": 1,
+                        "unit": "minute"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -109218,6 +109599,23 @@
                       "multiplier": 1,
                       "valueBinding": "prior-shared-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 10
+                        }
+                      ],
+                      "duration": {
+                        "value": 1,
+                        "unit": "minute"
+                      }
+                    }
                   }
                 ],
                 "success": [
@@ -109229,6 +109627,24 @@
                       "type": "slashing",
                       "multiplier": 0.5,
                       "valueBinding": "prior-shared-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.damage-defense",
+                    "input": {
+                      "recipient": "recipient",
+                      "defenses": [
+                        {
+                          "defense": "weakness",
+                          "damageType": "fire",
+                          "value": 10
+                        }
+                      ],
+                      "duration": {
+                        "boundary": "start",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
                     }
                   }
                 ],
@@ -109243,8 +109659,9 @@
         "value": 20
       },
       "manualFollowups": [
-        "Apply weakness to fire equal to the cast rank on success until the start of the recipient's next turn, or on failure or critical failure for 1 minute. On failure or critical failure, a creature killed by fire while affected is reduced to ashes, leaving its gear; resolve that manually."
-      ]
+        "On failure or critical failure, a creature killed by fire while affected is reduced to ashes, leaving its gear; resolve that manually."
+      ],
+      "areaSaveWeakness": true
     }
   ]
 }
