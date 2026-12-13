@@ -52,7 +52,7 @@ export function contextualLowLevelSkillModifiers(owner:CharacterSheet,hotspot:Ex
  const result:NumericModifier[]=[];
  if(((hotspot.checkAction==='gather-information'||hotspot.checkAction==='gather-information-secret-society')&&skill==='diplomacy'||hotspot.crimeInvestigation===true)&&ownsLowLevelSource(owner,lowLevelSkillSources.knowBeat,3,'Skill')&&ownsLowLevelSource(owner,lowLevelSkillSources.zephyrGuard,2,'Archetype'))
  result.push(circumstance(lowLevelSkillSources.knowBeat,1));
- if(['identify-magic','identify-magic-item'].includes(hotspot.checkAction??'')&&['arcana','nature','occultism','religion','crafting'].includes(skill)&&
+ if(['identify-magic','identify-magic-item','identify-magic-oddity'].includes(hotspot.checkAction??'')&&['arcana','nature','occultism','religion','crafting'].includes(skill)&&
  hotspot.targetTraits?.some(t=>t.trim().toLowerCase()==='curse')&&
  ownsLowLevelSource(owner,lowLevelSkillSources.familiarOddities,2,'Skill')&&ownsLowLevelSource(owner,lowLevelSkillSources.curseMaelstrom,2,'Archetype')&&
  ((effectiveExplorationSkillRank(owner,'occultism')??0)>=2||hasLore(owner,'curse')))
@@ -61,7 +61,7 @@ export function contextualLowLevelSkillModifiers(owner:CharacterSheet,hotspot:Ex
  if(exhortFaithfulEligible(owner,hotspot)&&((action==='coerce'&&skill==='intimidation')||((action==='request'||action==='request-negotiation')&&skill==='diplomacy')||skill==='religion'))
  result.push(circumstance(lowLevelSkillSources.exhortFaithful,2));
  const performanceRank=effectiveExplorationSkillRank(owner,'performance')??0;
- if(action==='perform'&&skill==='performance'&&performanceRank>=2&&hotspot.performanceSpecialty&&
+ if(skill==='performance'&&performanceRank>=2&&hotspot.performanceSpecialty&&
  owner.feats.some(f=>ownsLowLevelSource({...owner,feats:[f]},lowLevelSkillSources.virtuosicPerformer,1,'Skill')&&performanceChoice(f)===hotspot.performanceSpecialty))
  result.push(circumstance(lowLevelSkillSources.virtuosicPerformer,performanceRank>=6?2:1));
  const intimidationRank=effectiveExplorationSkillRank(owner,'intimidation')??0;
