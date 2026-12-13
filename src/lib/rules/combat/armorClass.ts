@@ -14,7 +14,8 @@ import {scopedClassModifiers} from '../imports/scopedClassRules';
 import {weaponParryAC} from '../traits/weaponParry';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {isOffGuardAgainst,creatureCoverBonus} from './defensiveGeometry';
-import {stanceAcModifiers} from '../../earlyClassFeatures';
+import {ownsStarlitSpan} from '../integration/magusVolatileSpark';
+import {activeClassStance,stanceAcModifiers} from '../../earlyClassFeatures';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
 import {duelingParryBonus,twinParryBonus,outwitAgainst,raisedShieldACBonus} from '../../playerRules';
@@ -84,7 +85,7 @@ export function getEffectiveAC(
   if (attacker) {
     const los = checkCreatureLine(attacker,target,tileMap);
     coverBonus = los.coverBonus;
-    coverBonus=Math.max(coverBonus,creatureCoverBonus(attacker,target,allCombatants),studentWaterCover(target,attacker,tileMap));
+    coverBonus=Math.max(coverBonus,creatureCoverBonus(attacker,target,allCombatants,opts?.ranged===true&&ownsStarlitSpan(attacker)&&activeClassStance(attacker)==='Arcane Cascade'),studentWaterCover(target,attacker,tileMap));
   }
   if(attacker && !opts?.area && legchairCover(allCombatants,target.id)){
     coverBonus=Math.max(coverBonus,1);
