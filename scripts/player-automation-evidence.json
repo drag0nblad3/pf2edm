@@ -1409,7 +1409,7 @@
     "status": "partial",
     "path": "src/lib/ancestryHeritageRules.ts",
     "marker": "feats:UzYLSiDBFCGewhFi",
-    "note": "Owned Samsaran level-five feat sets ordinary persistent bleed recovery DC to 10. Special assisted DC 5 route not newly verified.",
+    "note": "Owned Samsaran level-five feat sets ordinary persistent bleed recovery DC to 10 and reduces the successful native Stop Bleeding First Aid recovery check to DC 5. Other assisted-recovery adapters remain unverified.",
     "test": "tests/ancestry-resistance-choices.cases.ts",
     "testMarker": "Blood Like Water"
   },
@@ -1434,5 +1434,27 @@
     "note": "Native builder advancement raises Merfolk ancestry land Speed base to 15 while preserving existing modifiers; imported and independently staged character routes not newly verified.",
     "test": "tests/foundry-compat-ancestry-advancement.test.ts",
     "testMarker": "feats:aSS0d0elPm9hDP7d"
+  },
+  {
+    "kind": "feat",
+    "name": "Elucidating Vision",
+    "source": "Pathfinder Lost Omens Tian Xia Character Guide",
+    "status": "partial",
+    "path": "src/lib/playerBarbarianRules.ts",
+    "marker": "feats:mAhmb9CkYe0J2bCD",
+    "note": "Exact owned level-one Samsaran feat supplies darkvision to the live vision resolver independently of Rage. Character sheet presentation and other sight adapters not newly verified.",
+    "test": "tests/ancestry-resistance-choices.cases.ts",
+    "testMarker": "Elucidating Vision"
+  },
+  {
+    "kind": "feat",
+    "name": "Nocturnal Tripkee",
+    "source": "Pathfinder Player Core 2",
+    "status": "partial",
+    "path": "src/lib/playerBarbarianRules.ts",
+    "marker": "feats:BNIAfaJPNCWKs3FN",
+    "note": "Exact level-one Tripkee acquisition supplies darkvision to the live vision resolver. First-level-only acquisition and retraining prohibition not newly verified.",
+    "test": "tests/ancestry-resistance-choices.cases.ts",
+    "testMarker": "Nocturnal Tripkee"
   }
 ]

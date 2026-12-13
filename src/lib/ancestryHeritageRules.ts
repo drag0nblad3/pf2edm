@@ -161,6 +161,10 @@ function ownsRecoveryFeat(actor:HeritageActor,ancestry:string,feat:string,source
 export function heritagePersistentRecoveryDC(actor:HeritageActor,type:string):number{
  return (type==='fire'&&(hasActorHeritage(actor,'Goblin','Charhide Goblin')||fireSavvyRecovery(actor,type)))||(type==='bleed'&&(ownsRecoveryFeat(actor,'orc','Scar-Thick Skin','feats:z2z3UTayfUhcGazv')||ownsRecoveryFeat(actor,'samsaran','Blood Like Water','feats:UzYLSiDBFCGewhFi')))?10:15;
 }
+/** Only the particularly appropriate, already validated assistance route uses this DC. */
+export function heritageAssistedPersistentRecoveryDC(actor:HeritageActor,type:string):number{
+ return type==='bleed'&&ownsRecoveryFeat(actor,'samsaran','Blood Like Water','feats:UzYLSiDBFCGewhFi')?5:10;
+}
 /** Nine Lives removes the dying-value addend, while the existing Toughness
  * adjustment is preserved. Death-threshold authorization is independent. */
 export function heritageRecoveryCheckDC(actor:HeritageActor,dying:number,toughness:boolean):number{

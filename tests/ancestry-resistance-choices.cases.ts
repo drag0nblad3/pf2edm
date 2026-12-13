@@ -1,4 +1,5 @@
-import {heritagePersistentRecoveryDC} from '../src/lib/ancestryHeritageRules';
+import {effectiveRageVision} from '../src/lib/playerBarbarianRules';
+import {heritagePersistentRecoveryDC,heritageAssistedPersistentRecoveryDC} from '../src/lib/ancestryHeritageRules';
 import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import assert from 'node:assert/strict';
 import type {Combatant,ImportedFeat} from '../src/types/pf2e';
@@ -171,4 +172,17 @@ assert.equal(heritagePersistentRecoveryDC(watery,'poison'),15);
 assert.equal(heritagePersistentRecoveryDC({...watery,level:4},'bleed'),15);
 assert.equal(heritagePersistentRecoveryDC({...watery,feats:[]},'bleed'),15);
 assert.equal(heritagePersistentRecoveryDC({...watery,playerAncestry:'Human'},'bleed'),15);
+assert.equal(heritageAssistedPersistentRecoveryDC(watery,'bleed'),5);
+assert.equal(heritageAssistedPersistentRecoveryDC(watery,'fire'),10);
+assert.equal(heritageAssistedPersistentRecoveryDC({...watery,level:4},'bleed'),10);
+assert.equal(heritageAssistedPersistentRecoveryDC({...watery,feats:[]},'bleed'),10);
+assert.equal(heritageAssistedPersistentRecoveryDC({...watery,playerAncestry:'Human'},'bleed'),10);
+for(const [ancestry,name] of [['Samsaran','Elucidating Vision'],['Tripkee','Nocturnal Tripkee']] as const){
+ const dark={...owner(ancestry,'Other',name),vision:'normal' as const,conditions:[]};
+ assert.equal(effectiveRageVision(dark),'darkvision');
+ assert.equal(effectiveRageVision({...dark,level:5}),'darkvision');
+ assert.equal(effectiveRageVision({...dark,feats:[]}), 'normal');
+ assert.equal(effectiveRageVision({...dark,playerAncestry:'Human'}),'normal');
+ assert.equal(effectiveRageVision({...dark,feats:[{...dark.feats![0],publishedFeatSourceId:undefined,sourceLink:undefined}]}),'normal');
+}
 }
