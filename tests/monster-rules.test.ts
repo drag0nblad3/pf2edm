@@ -8,6 +8,7 @@ import './monster-rules.pack-animals-and-orc.cases';
 import './monster-rules.scavenger-and-dire-wolf.cases';
 import './monster-rules.clockwork-sedacthy-and-grab.cases';
 import './monster-rules.holds-constrict-and-moray.cases';
+import './monster-rules.published-constrict.cases';
 
 import assert from 'node:assert/strict';
 import type {Combatant,EnemyAbility} from '../src/types/pf2e';
