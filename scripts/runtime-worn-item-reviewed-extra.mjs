@@ -1,5 +1,8 @@
 // Published contextual check clauses; other activation and attribute effects are not admitted here.
 export const extraReviewed={
+  "equipment:7JVgLiNTAs4clEW8": [{"index":0,"actions":["craft"],"itemTraits":["alchemical"],"source":{"key":"FlatModifier","predicate":["item:trait:alchemical","action:craft"],"selector":"crafting","type":"item","value":1}}],
+  "equipment:8XZqdeZStFAM4XnH": [{"index":0,"actions":["craft"],"itemTraits":["alchemical"],"source":{"key":"FlatModifier","predicate":["item:trait:alchemical","action:craft"],"selector":"crafting","type":"item","value":2}}],
+  "equipment:bnmfBLXOBd3ah6GK": [{"index":0,"actions":["craft"],"itemTraits":["alchemical"],"source":{"key":"FlatModifier","predicate":["item:trait:alchemical","action:craft"],"selector":"crafting","type":"item","value":3}}],
   "equipment:bdbBRucjvg0eYazY": [{"index":0,"actions":["swim"],"source":{"key":"FlatModifier","predicate":["action:swim"],"selector":"athletics","type":"item","value":1}}],
   "equipment:mp20ggzn4790lalQ": [{"index":0,"actions":["swim"],"source":{"key":"FlatModifier","predicate":["action:swim"],"selector":"athletics","type":"item","value":2}}],
   "equipment:H51pp5uZGykILFyw": [{"index":0,"visual":true,"source":{"key":"FlatModifier","selector":["perception"],"type":"item","value":2}}],
