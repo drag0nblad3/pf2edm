@@ -9,7 +9,7 @@ import {constructTremorsenseRange} from '../lib/rules/integration/impreciseGroun
 import {explodeRequest} from '../lib/rules/integration/inventorExplode';
 import {constructFirstAidRequest} from '../lib/rules/integration/constructFirstAid';
 import {constructSparking} from '../lib/rules/integration/constructVitality';
-import {RECALL_FAMILIAR,LUMINOUS,EXTRA_VIAL,utilityRequest,familiarFocusRequest,restorativeRequest,isOwnedConstructInnovation,minionCommandRequest,autonomousConstructRequest,independentFamiliarRequest,independentActionActive} from '../lib/rules/integration/minionCommand';
+import {medicRequest,RECALL_FAMILIAR,LUMINOUS,EXTRA_VIAL,utilityRequest,familiarFocusRequest,restorativeRequest,isOwnedConstructInnovation,minionCommandRequest,autonomousConstructRequest,independentFamiliarRequest,independentActionActive} from '../lib/rules/integration/minionCommand';
 import {previewBasicAction} from '../lib/rules/integration/basicCombatActions';
 import { hasCondition } from '../lib/combatEngine';
 import { planSustainSummon, summonSustainReady } from '../lib/rules/integration/combatSustain';
@@ -111,7 +111,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                       onClick={()=>dispatchBoardTransaction(spiritCompanionRequest('board:spirit-companion:'+(++pilotSequence.current),turnOwner.id,comp.id),boardStrikeGeometry())}
                       className="px-2 py-1 rounded border border-[#E5B85C]/40 text-[#E5B85C] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">{active?'Spirit blessing active':'Sustain Spirit Companion (1◆)'}</button>;
                   })}
-                  {linkedCompanions.filter(comp=>(comp.constructAdvanced||comp.independentFamiliar&&!comp.mergedFamiliar)&&!comp.commandedThisTurn&&!comp.matureFreeActionUsed).map(comp=>{
+                  {linkedCompanions.filter(comp=>(comp.constructAdvanced||comp.independentFamiliar&&(!comp.mergedFamiliar||comp.medicRank||comp.labAssistant))&&!comp.commandedThisTurn&&!comp.matureFreeActionUsed).map(comp=>{
                     const geometry=boardStrikeGeometry();
                     const request=comp.independentFamiliar?independentFamiliarRequest:autonomousConstructRequest;
                     const preview=geometry.strike&&previewBasicAction(combatantSnapshot,request('preview:autonomous:'+comp.id,turnOwner.id,comp.id),geometry);
@@ -139,6 +139,15 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                       onClick={()=>dispatchBoardTransaction(familiarFocusRequest('board:focus:'+(++pilotSequence.current),comp.id,turnOwner.id),boardStrikeGeometry())}
                       className="px-2 py-1 rounded border border-white/20 text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">
                       Familiar Focus · +1 Focus (2◆)
+                    </button>;
+                  })}
+                  {linkedCompanions.filter(c=>c.medicRank&&(c.commandedThisTurn||independentActionActive(c))&&!turnOwner.daily?.familiarMedicUsed).map(c=>{
+                    const request=(id:string)=>medicRequest(id,c.id,turnOwner.id);
+                    const preview=previewBasicAction(combatantSnapshot,request('preview:medic:'+c.id),boardStrikeGeometry());
+                    return <button key={'medic-'+c.id} type="button" disabled={preview.route!=='resolver'||!preview.result.allowed}
+                      onClick={()=>dispatchBoardTransaction(request('board:medic:'+(++pilotSequence.current)),boardStrikeGeometry())}
+                      className="px-2 py-1 rounded border border-[#62C38E]/40 text-[#62C38E] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">
+                      Medic · Heal {c.medicRank}d8 (1◆)
                     </button>;
                   })}
                   {linkedCompanions.filter(comp=>comp.restorativeFamiliarDice&&comp.commandedThisTurn&&!turnOwner.daily?.restorativeFamiliarUsed).map(comp=>{

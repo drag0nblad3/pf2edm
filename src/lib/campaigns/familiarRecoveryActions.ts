@@ -2,23 +2,24 @@ import type {SessionRecoveryContext} from './sessionRecovery';
 import type {CharacterSheet} from '../../types/pf2e';
 import {projectCompanionVitality} from './companionVitality';
 import {rollFormula} from '../pf2eRules';
-import {restorativeFamiliarDice,familiarFocusAvailable} from '../dailyResources';
+import {familiarMedicDice,restorativeFamiliarDice,familiarFocusAvailable} from '../dailyResources';
 import {playSfx} from '../sfx';
 
 type Context=Pick<SessionRecoveryContext,'partyCompanionHp'|'partyDaily'|'partyFocus'|'restClock'|'setPartyHp'|'setPartyDaily'|'setPartyFocus'|'setRecoveryLog'|'setRestClock'>&{eligible:CharacterSheet[]};
 export function createFamiliarRecoveryActions({eligible,partyCompanionHp,partyDaily,partyFocus,restClock,setPartyHp,setPartyDaily,setPartyFocus,setRecoveryLog,setRestClock}:Context){
   // Between encounters the familiar can join its master before spending both actions.
   const restored=new Set<string>();
-  const handleRestorativeFamiliar=(id:string)=>{
+  const handleRestorativeFamiliar=(id:string,medic=false)=>{
+    const use=medic?'familiarMedicUsed':'restorativeFamiliarUsed',key=id+':'+use;
     const pc=eligible.find(p=>p.id===id);
-    if(!pc||restored.has(id))return;
-    const dice=restorativeFamiliarDice(projectCompanionVitality(pc,partyCompanionHp?.[id]),partyDaily[id]);
+    if(!pc||restored.has(key))return;
+    const dice=(medic?familiarMedicDice:restorativeFamiliarDice)(projectCompanionVitality(pc,partyCompanionHp?.[id]),partyDaily[id]);
     if(!dice)return;
     const amount=rollFormula(`${dice}d8`).total;
-    restored.add(id);
+    restored.add(key);
     setPartyHp(prev=>({...prev,[id]:Math.min(pc.maxHp,(prev[id]??pc.currentHp)+amount)}));
-    setPartyDaily(prev=>({...prev,[id]:{...(prev[id]??pc.daily),restorativeFamiliarUsed:true}}));
-    const line=`${pc.name} recovers ${Math.min(pc.maxHp-pc.currentHp,amount)} HP from Restorative Familiar (${dice}d8).`;
+    setPartyDaily(prev=>({...prev,[id]:{...(prev[id]??pc.daily),[use]:true}}));
+    const line=`${pc.name} recovers ${Math.min(pc.maxHp-pc.currentHp,amount)} HP from ${medic?'Medic':'Restorative Familiar'} (${dice}d8).`;
     setRecoveryLog(prev=>[line,...prev.slice(0,12)]);
     playSfx('heal');
   };

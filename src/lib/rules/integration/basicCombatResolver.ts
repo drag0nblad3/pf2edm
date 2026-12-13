@@ -1,3 +1,5 @@
+import {MEDIC,medicEligible} from './minionCommand';
+import {checkCreatureLine as medicLine} from '../combat/visibility';
 import {createUtilityHandler,utilityEligible,EXTRA_VIAL} from './minionCommand';
 import {REFILL_RESERVOIR,reservoirRefillIssue} from './strikeAffliction';
 import {recoveryHandler,RECOVERY_CHECK,USE_INTERVAL} from './recoveryActions';
@@ -114,6 +116,11 @@ localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>regist
  if(i.action.definition.id===TREAT_POISON)return nativePoisonTreatmentEligible(state,i,g);
  if(i.action.definition.id===FIRST_AID)return nativeFirstAidEligible(state,i,g);
  if(i.action.definition.id===TREAT_CONDITION||i.action.definition.id===PREPARE_CONDITION)return nativeConditionTreatmentEligible(state,i,g);
+ if(i.action.definition.id===MEDIC){
+  const owner=actorFor(state,i.action.context.targetIds[0]);
+  return !!actor&&!!owner&&owner.id===g?.turnOwnerId&&medicEligible(state,actor.id,owner.id)&&
+    (!!actor.mergedFamiliar||!medicLine(actor,owner,g.tileMap,5,true).blocked);
+ }
  if(i.action.definition.id===EXTRA_VIAL)return utilityEligible(state,EXTRA_VIAL,i.action.context.actorId,i.action.context.targetIds[0],g);
  if(i.action.definition.id===CLEAN_PENALTY)return cleanPenaltyEligible(state,i.action.context.actorId,i.action.context.targetIds[0],g);
  if(i.action.definition.id===RECOVER_CONDITION_INTERACT)return conditionInteractEligible(state,i,g);

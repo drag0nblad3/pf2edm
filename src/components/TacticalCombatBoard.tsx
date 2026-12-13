@@ -1,3 +1,4 @@
+import {accompanist} from '../lib/rules/integration/familiarSupport';
 import type {GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
 import { tryBoardObjectItem } from './boardObjectItems';
 import {createNativeDamageRoutes,resumeNativeBoardDamage} from './createNativeDamageRoutes';
@@ -416,7 +417,7 @@ function useTacticalBoardController({
           return disrupted?next:clearBardComposition(next,caster.id);
         });
         if(!disrupted){
-          const natural=rollD20(),total=natural+resolveCombatSkillCheck(caster,'performance').total;
+          const natural=rollD20(),total=natural+resolveCombatSkillCheck(caster,'performance',accompanist(combatants,caster,'performance')).total;
           for(const id of plan.recipientIds)results.set(id,{natural,total});
           pushLog({actorName:caster.name,side:'pc',action:'Counter Performance',detail:'Performance '+total+'; eligible allies use the better saving throw result.'});
         }else pushLog({actorName:caster.name,side:'pc',action:'Counter Performance',detail:'Composition disrupted; reaction and focus point spent.'});
