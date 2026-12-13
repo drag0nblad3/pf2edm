@@ -251,6 +251,10 @@ export function timedPersistentDamageResistance(conditions:readonly ConditionIns
 export function timedConsumableRecoveryDCDecrease(conditions:readonly ConditionInstance[]):number{
  return Math.max(0,...conditions.map(c=>reviewedGrant(c)?.recoveryDCDecrease??0));
 }
+/** Fixed magical Leap distance; use the existing movement and landing owner. */
+export function timedConsumableLeapDistance(conditions:readonly ConditionInstance[]):number{
+ return Math.max(0,...conditions.map(c=>reviewedGrant(c)?.leapDistance??0));
+}
 export function timedConsumableJumpActivity(conditions:readonly ConditionInstance[]):boolean{
  return conditions.some(c=>reviewedGrant(c)?.leaper===true);
 }
