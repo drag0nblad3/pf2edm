@@ -315,3 +315,11 @@ assert.equal(contextualLowLevelSkillModifiers(curseReader,{...cursedItem,checkAc
 assert.deepEqual(contextualLowLevelSkillModifiers(curseReader,{...cursedItem,checkAction:'identify-magic-oddity',targetTraits:[]},'occultism'),[]);
 assert.equal(resolveExplorationCheck({...concert,checkAction:undefined},[stagePerformer],'auto')?.modifier,9);
 assert.equal(resolveExplorationCheck({...concert,checkAction:undefined,performanceSpecialty:undefined},[stagePerformer],'auto')?.modifier,8);
+
+const nativeGuard={...guard,feats:[guard.feats[0],{...guard.feats[1],category:'Archetype' as const}]};
+assert.equal(resolveDialogueCheck(gather,[nativeGuard],'auto')?.modifier,resolveDialogueCheck(gather,[guard],'auto')?.modifier);
+assert.deepEqual(projectKnowTheBeatLore([], [guard.feats[0],{...chosenBeat,category:'Archetype'}],3,2),[{name:'Legal Lore',profRank:2,modifier:7}]);
+const nativeHerbal={...herbal,feats:herbal.feats.map(f=>f.publishedFeatSourceId===lowLevelSkillSources.fresh?{...f,category:'Archetype' as const}:f)};
+assert.equal(naturalMedicineIngredientDelta(nativeHerbal,2,'nature',false,[]),2);
+const nativeCurse={...curseReader,feats:curseReader.feats.map(f=>f.publishedFeatSourceId===lowLevelSkillSources.familiarOddities?{...f,category:'Archetype' as const}:f)};
+assert.equal(contextualLowLevelSkillModifiers(nativeCurse,cursedItem,'occultism')[0]?.value,2);
