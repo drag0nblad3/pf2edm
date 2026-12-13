@@ -280,3 +280,20 @@ import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiled
    assert.deepEqual(branches.criticalFailure,[]);
   }
  }
+
+ // Winter Bolt: both hit degrees use full (not doubled) initial piercing,
+ // and the exact degree is retained for the separately delayed cold burst.
+ {
+  const row=(boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>}[]).find(r=>r.sourceId==='spells:DeNz6eAUlE0IE9U3')!;
+  assert.equal(Object.keys(row.profiles).length,10);
+  for(const [rank,steps] of Object.entries(row.profiles)){
+   const branches=steps[1].input.branches;
+   for(const degree of ['success','criticalSuccess']){
+    assert.equal(branches[degree][0].input.multiplier,1);
+    assert.deepEqual(branches[degree][0].input.packets,[{formula:rank+'d8',type:'piercing'}]);
+    assert.deepEqual(branches[degree][1],{primitive:'condition.lodged-projectile',input:{recipient:'recipient',degree,trigger:'recipient-next-turn-end',removal:'paid-interact'}});
+   }
+   assert.deepEqual(branches.failure,[]);
+   assert.deepEqual(branches.criticalFailure,[]);
+  }
+ }
