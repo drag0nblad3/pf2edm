@@ -1,7 +1,7 @@
 import {authoredSkillModifiers,authoredSkillChoices} from '../src/lib/rules/exploration/authoredSkillActions';
 import assert from 'node:assert/strict';
 import type {CharacterSheet,ExplorationHotspot} from '../src/types/pf2e';
-import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt} from '../src/lib/campaignExploration';
+import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt,resolveDialogueAttempt} from '../src/lib/campaignExploration';
 import {ancestrySocialModifiers} from '../src/lib/ancestrySocialPassives';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {ancestralLongevity,ancestryPreparedSkillOptions,validAncestryPreparationChoices,preparedAncestryResistances} from '../src/lib/ancestryPreparedChoices';
@@ -159,4 +159,21 @@ const gathering:ExplorationHotspot={...impression,checkAction:'gather-informatio
 const gatherCheck=resolveExplorationCheck(gathering,[empath],'auto');
 assert.ok(gatherCheck);assert.equal(gatherCheck.dc,30);
 assert.equal(resolveExplorationAttempt(gathering,gatherCheck,()=>2)?.check?.degree,'failure');
+
+const visitor={...animalSpeaker,ancestry:'Shoony',heritage:'Paddler Shoony',feats:[{...classifyImportedFeat('Esteemed Visitor','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const settlement:ExplorationHotspot={...gathering,inSettlement:true};
+for(const [h,pc,degree] of [[settlement,visitor,'failure'],[gathering,visitor,'criticalFailure'],[settlement,{...visitor,feats:[]},'criticalFailure'],[{...settlement,checkAction:'request'},visitor,'criticalFailure']] as const){
+ const check=resolveExplorationCheck(h,[pc],'auto');assert.ok(check);
+ assert.equal(resolveExplorationAttempt(h,check,()=>2)?.check?.degree,degree);
+}
+const visitorDialogue={id:'visitor-dialogue',label:'Gather Information',skill:'diplomacy' as const,checkAction:'gather-information' as const,inSettlement:true as const,dc:30,outcomes:settlement.outcomes};
+assert.equal(resolveDialogueAttempt(visitorDialogue,[visitor],'auto',()=>2)?.check.degree,'failure');
+for(const [targetLevel,degree] of [[3,'criticalSuccess'],[5,'success'],[6,'success'],[undefined,'success']] as const){
+ const h={...impression,targetLevel};
+ const check=resolveExplorationCheck(h,[empath],'auto');assert.ok(check);
+ assert.equal(resolveExplorationAttempt(h,check,()=>check.dc-check.modifier)?.check?.degree,degree);
+}
+const lowerRequest={...request,targetLevel:4};
+const lowerCheck=resolveExplorationCheck(lowerRequest,[empath],'auto');assert.ok(lowerCheck);
+assert.equal(resolveExplorationAttempt(lowerRequest,lowerCheck,()=>lowerCheck.dc-lowerCheck.modifier)?.check?.degree,'criticalSuccess');
 }
