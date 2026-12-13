@@ -2,6 +2,7 @@ import {accompanist,threatDisplay} from '../lib/rules/integration/familiarSuppor
 import {classFeatCrushingGrabDamage,type GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
 import {heritageAthleticsDegree} from '../lib/ancestryHeritageRules';
 import {ancestryEscapeDegree} from '../lib/ancestryCombatPassives';
+import {projectTwistingTreeStaff} from '../lib/rules/integration/magusTwistingTree';
 import {staffAcrobatWaivesHand} from '../lib/rules/integration/staffAcrobat';
 import {elbowGripCondition} from '../lib/rules/integration/enemyEquipmentRecovery';
 import {effectiveCombatSkillRank,temporaryMutagenRolledDegree} from '../lib/rules/integration/temporaryMutagenSkills';
@@ -302,7 +303,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     const ownGrip=heldByGrappler(target,activeCombatant.id);
     const renewingHandGrip=kind==='grapple'&&ownGrip.some(c=>c.combatGrabHold);
     const traitWeapon = maneuverTraitName&&!renewingHandGrip
-      ? activeCombatant.weapons.find(
+      ? activeCombatant.weapons.map(w=>projectTwistingTreeStaff(activeCombatant,w)).find(
           (w) => !w.isRanged && weaponReady(activeCombatant,w)&&w.traits.some((t) => t.trim().toLowerCase()===maneuverTraitName)
         )
       : undefined;
