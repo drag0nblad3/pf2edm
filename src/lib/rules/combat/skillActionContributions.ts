@@ -101,7 +101,7 @@ const substitutions:readonly SkillSubstitution[]=[
 export function bestCombatSkillStatistic(actor:Combatant,action:string,defaultSkill:SkillKey,modifier:(skill:SkillKey)=>number){
  let skill=defaultSkill,total=modifier(defaultSkill);
  for(const rule of substitutions){
-  if(rule.action!==action||rule.from!==defaultSkill||!owns(actor,rule)||!Number.isFinite(actor.skills?.[rule.to]))continue;
+  if(rule.action!==action||rule.from!==defaultSkill||!ownedArchetypeGrant(actor,'twirlThrough')||!Number.isFinite(actor.skills?.[rule.to]))continue;
   const candidate=modifier(rule.to);
   if(Number.isFinite(candidate)&&candidate>total){skill=rule.to;total=candidate;}
  }
