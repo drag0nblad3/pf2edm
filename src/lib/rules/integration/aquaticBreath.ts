@@ -1,6 +1,7 @@
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {startHoldingBreath,endBreathTurn,restoreBreathing,settleBreathLoss,type BreathEffect} from '../effects/breath';
 import {ownedBreathCapacity} from '../imports/ownedVitalityRuntime';
+import {publishedMonsterBreathCapacity} from './publishedMonsterBreath';
 import {recordedActorAttribute} from '../combat/actorAttributes';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import {resolveEffectSave} from '../combat/statistics';
@@ -53,7 +54,8 @@ function reconcileBreathState(a:Combatant,submerged:boolean):Combatant{
  }
  if(a.aquaticBreath)return ensureAquaticUnconscious(a);
  const modifier=con(a)!;
- const started=startHoldingBreath(a.id,source(a),modifier,0,true,ownedBreathCapacity(a,Math.max(0,5+modifier)));
+ const capacity=Math.max(ownedBreathCapacity(a,Math.max(0,5+modifier)),publishedMonsterBreathCapacity(a)??0);
+ const started=startHoldingBreath(a.id,source(a),modifier,0,true,capacity);
  return started?effects({...a,aquaticBreath:started.state},started.effects):a;
 }
 /** A real event supplied by its owner, not an inferred action from prose. */
