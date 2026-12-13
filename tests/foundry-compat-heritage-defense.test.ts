@@ -286,3 +286,25 @@ const scaleActor={...pc('Kobold','Other'),level:5,feats:[acquired('Tip the Scale
 assert.equal(ancestryEscapeModifiers(scaleActor,'escape')[0]?.value,1);
 assert.equal(ancestryEscapeModifiers(scaleActor,'trip').length,0);
 assert.equal(ancestryEscapeModifiers({...scaleActor,level:4},'escape').length,0);
+
+import {resolveCombatPerceptionCheck} from '../src/lib/rules/combat/statistics';
+const strix={...pc('Strix','Other'),feats:[acquired('Strix Defender',1)],perception:5,skills:{intimidation:5,diplomacy:5,survival:5} } as Combatant;
+for(const [skill,value] of [['intimidation',6],['survival',6],['diplomacy',3]] as const){
+ assert.equal(resolveCombatSkillCheck(strix,skill,[],'rolled-skill',undefined,{traits:['human']}).total,value);
+ assert.equal(resolveCombatSkillCheck(strix,skill,[],'rolled-skill',undefined,{traits:['humanoid']}).total,5);
+}
+assert.equal(resolveCombatPerceptionCheck(strix,{targetTraits:['human']}).total,6);
+assert.equal(resolveCombatPerceptionCheck(strix,{targetTraits:['human'],initiative:true}).total,5);
+assert.equal(resolveEffectSave(strix,'will',[],[],['human']).total,5);
+assert.equal(ancestryTargetDamage(strix,{traits:['human']},2)[0]?.value,1);
+assert.equal(ancestryTargetDamage({...strix,feats:[]},{traits:['human']},2).length,0);
+assert.equal(ancestryTargetDamage(strix,{traits:['humanoid']},2).length,0);
+const ocean={...pc('Athamaru','Other'),feats:[acquired('Ocean Wariness',1)]};
+for(const action of ['coerce','demoralize','make-an-impression','request'] as const){
+ assert.equal(resolveWillDefenseDC(ocean,action),16);
+ assert.equal(resolveWillDefenseDC({...ocean,feats:[]},action),15);
+}
+assert.equal(resolveEffectSave(ocean,'will',['mental']).total,5);
+const stoneFace={...pc('Hobgoblin','Other'),feats:[acquired('Stone Face',1)]};
+assert.equal(resolveWillDefenseDC(stoneFace,'coerce'),17);
+assert.equal(resolveWillDefenseDC(stoneFace,'request'),15);

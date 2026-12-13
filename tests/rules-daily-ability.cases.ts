@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {abilityResourceIssue,spendAbilityResource,validateAbilityResourceState,type AbilityFrequency} from '../src/lib/rules/integration/abilityResources';
+const policy:AbilityFrequency={kind:'scope',scope:'day',limit:1};
+const clock={encounterId:'daily-ability',round:1,nowSeconds:1000};
+assert.ok(abilityResourceIssue(undefined,'monster','shriek',policy,{encounterId:clock.encounterId,round:1}));
+const used=spendAbilityResource(undefined,'monster','shriek',policy,clock)!;
+assert.equal(validateAbilityResourceState(used,'monster'),undefined);
+const saved=JSON.parse(JSON.stringify(used));
+assert.ok(abilityResourceIssue(saved,'monster','shriek',policy,{...clock,round:10,nowSeconds:87399}));
+assert.ok(abilityResourceIssue(saved,'monster','shriek',policy,{...clock,round:10,nowSeconds:999}));
+assert.equal(abilityResourceIssue(saved,'monster','shriek',policy,{...clock,round:14401,nowSeconds:87400}),undefined);
+const renewed=spendAbilityResource(saved,'monster','shriek',policy,{...clock,round:14401,nowSeconds:87400})!;
+assert.equal(renewed.entries[0].uses.length,1);
+assert.equal(renewed.entries[0].uses[0].timeSeconds,87400);
+assert.ok(abilityResourceIssue(renewed,'monster','shriek',policy,{...clock,round:14402,nowSeconds:87406}));
+assert.equal(validateAbilityResourceState(renewed,'monster'),undefined);
+assert.ok(abilityResourceIssue(renewed,'monster','shriek',policy,{...clock,encounterId:'foreign',round:14402,nowSeconds:87406}));
+console.log('Daily ability: authoritative elapsed clock, spent state roundtrip and exact 24-hour refresh passed.');

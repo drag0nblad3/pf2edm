@@ -251,3 +251,5 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
 
 
 }
+
+import './character-inventory-rage.cases';

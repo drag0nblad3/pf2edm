@@ -6,6 +6,7 @@ import {matchesAncestryFeat} from './ancestryFeatSlots';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type Root={feat:string;sourceId:string;trait:string;minimumLevel:number};
 const roots={
+ strix:{feat:'Strix Defender',sourceId:'feats:L7fhh2RTCq4FlVSN',trait:'strix',minimumLevel:1},
  retribution:{feat:'Striking Retribution',sourceId:'feats:TGlb3gmSKkJBZt5q',trait:'azarketi',minimumLevel:1},
  scales:{feat:'Tip the Scales',sourceId:'feats:Dc5hLCC2qxCDWjX5',trait:'kobold',minimumLevel:5},
  scorched:{feat:'Scorched on the Crackling Mountain',sourceId:'feats:Xdtwvy3RrrorHEzX',trait:'tanuki',minimumLevel:1},
@@ -29,6 +30,11 @@ function owns(actor:Owner,root:Root){
  matchesAncestryFeat([root.trait],actor.playerAncestry,actor.playerHeritage)&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,root,revision)?.level??0)>=root.minimumLevel;
 }
 const modifier=(root:Root,value:number):NumericModifier=>({source:root.sourceId,type:'circumstance',value});
+/** Explicit target traits, never generic humanoid or the effect's traits. */
+export function strixDefenderCheckModifiers(actor:Owner,skill:string,targetTraits?:readonly string[]):NumericModifier[]{
+ if(!targetTraits?.some(t=>t.trim().toLowerCase()==='human')||!owns(actor,roots.strix))return [];
+ return skill==='diplomacy'?[modifier(roots.strix,-2)]:['intimidation','perception','survival'].includes(skill)?[modifier(roots.strix,1)]:[];
+}
 export function fireSavvyRecovery(actor:Owner,type:string):boolean{return type==='fire'&&(owns(actor,roots.fire)||owns(actor,roots.scorched));}
 export function practicedBrawn(actor:Owner,action:string|undefined):NumericModifier[]{
  return (action==='shove'||action==='force-open'||action==='force-open-pry')&&owns(actor,roots.brawn)?[modifier(roots.brawn,1)]:[];
@@ -59,6 +65,7 @@ export function ancestryTargetDamage(actor:Owner,target:Pick<Combatant,'traits'>
  if(!Number.isSafeInteger(weaponDice)||weaponDice<1)return [];
  const tags=target.traits?.map(t=>t.trim().toLowerCase())??[];
  return [
+ ...(owns(actor,roots.strix)&&tags.includes('human')?[modifier(roots.strix,1)]:[]),
  ...(owns(actor,roots.mountain)&&['giant','goblin','hryngar','orc'].some(t=>tags.includes(t))?[modifier(roots.mountain,weaponDice)]:[]),
  ...(owns(actor,roots.demon)&&tags.includes('demon')?[modifier(roots.demon,weaponDice)]:[]),
  ...(owns(actor,roots.retribution)&&tags.includes('alghollthu')?[modifier(roots.retribution,2)]:[]),

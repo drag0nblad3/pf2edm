@@ -1,3 +1,4 @@
+import {senseMotiveClassFeatModifiers} from '../rules/exploration/classFeatSocialChecks';
 import {nativeArmorCheckProfile,armorSkillCandidates} from '../armorCheckRules';
 import type { CharacterSheet, SkillKey } from '../../types/pf2e';
 import { explorationSkillModifier } from '../rules/exploration/untrainedImprovisation';
@@ -25,8 +26,8 @@ export function canParticipate(pc:CharacterSheet):boolean {
  return pc.currentHp>0 && !hasIncapacitatingCondition(pc);
 }
 /** Perception is a separate statistic, not a trained skill or Lore. */
-export function challengePerceptionModifier(pc:CharacterSheet):number{
- const candidates=conditionModifiers(effects(pc),{kind:'check',selector:'perception',attribute:'wis'});
+export function challengePerceptionModifier(pc:CharacterSheet,action?:'sense-motive'):number{
+ const candidates=[...conditionModifiers(effects(pc),{kind:'check',selector:'perception',attribute:'wis'}),...senseMotiveClassFeatModifiers(pc,action)];
  return pc.passiveItemBase==='pathbuilder-skill-perception-v1'&&pc.wornItemRules?.length
   ?resolveWornItemModifier(pc,'perception',pc.perception,candidates).total
   :pc.perception+stackModifiers(candidates).total;
