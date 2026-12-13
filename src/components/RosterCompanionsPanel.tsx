@@ -1,3 +1,4 @@
+import {bardedProfile,bardingOptions,changeBarding} from "../lib/barding";
 import {stock,buyMount,canBuyMount} from '../lib/stable';
 import React, { useMemo, useState } from 'react';
 import { Grid2x2, ImagePlus, Trash2, Wand2 } from 'lucide-react';
@@ -107,6 +108,7 @@ export function useRosterCompanions(selected: CharacterSheet | undefined, onUpda
   };
 
   return {
+    armor:(pet:string,id:string)=>{const next=selected&&changeBarding(selected,pet,id);if(next)onUpdateCharacter(next);},
     buy:(id:string)=>{const next=selected&&buyMount(selected,id,compName);if(next){onUpdateCharacter(next);setCompName('');}},
     stable:(id:string)=>selected&&onUpdateCharacter({...selected,companions:selected.companions?.map(c=>c.id===id?{...c,stabled:!c.stabled}:c)}),
     toggleRiding:(id:string)=>selected&&onUpdateCharacter({...selected,companions:selected.companions?.map(c=>({...c,startMounted:c.id===id&&!c.startMounted||undefined}))}),
@@ -176,7 +178,7 @@ export function RosterCompanionsPanel({ selected, workflow }: {
         </p>
       ) : (
         <div className="space-y-2.5">
-          {(selected.companions ?? []).map((comp) => (
+          {(selected.companions ?? []).map(bardedProfile).map((comp) => (
             <div
               key={comp.id}
               className="rounded-lg bg-[#11141B] border border-white/10 p-3.5 space-y-2 text-xs"
@@ -194,6 +196,7 @@ export function RosterCompanionsPanel({ selected, workflow }: {
                     <div className="text-[#9CA3AF] tabular-nums mt-0.5">
                       Size {comp.size} · {comp.kind === 'eidolon' ? `Shared HP ${selected.maxHp}` : `HP ${comp.maxHp}`} · AC {comp.ac} · Speed {comp.speedFt} ft · {comp.vision} vision
                       {comp.isMature ? ' · Mature (Free Action)' : ''}
+                      <div className="flex flex-wrap gap-2">{bardingOptions(comp).map(g=><button type="button" key={g.id} disabled={!g.owned&&!canBuyMount(selected,g.gp)} className="py-1 underline disabled:opacity-40" onClick={()=>workflow.armor(comp.id,g.id)}>{g.equipped?"Remove":g.owned?"Equip":"Buy"} {g.name} barding {!g.owned&&g.gp+" gp"}</button>)}</div>
                       {comp.purchasedMount&&<button type="button" className="ml-2 underline" onClick={()=>workflow.stable(comp.id)}>{comp.stabled?'Bring along':'Leave at stable'}</button>}
                       {comp.isMount ? ' · Mount' : ''}
                       {comp.kind==='animal_companion'&&<label className="block py-1 text-[#E5B85C]">

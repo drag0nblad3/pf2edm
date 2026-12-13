@@ -230,6 +230,7 @@ export interface Combatant {
   isMature?: boolean;
   isMount?: boolean;
   mountedWidth?:number;
+  galloping?:boolean;
   purchasedMount?:import('./characters').CompanionProfile['purchasedMount'];
   commandOutcome?:string;
   carriedDistanceFt?:number;

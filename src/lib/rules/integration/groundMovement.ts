@@ -59,6 +59,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(isPrototypeConstruct(actor)&&(!actsOnOwnerTurn(actor,geometry.strike?.turnOwnerId)||!constructDebitAllowed(state,actor,paidResolution?0:mode==='long_jump'?2:1,mode,paidResolution)))return {route:'rejected',reason:'Construct has no eligible movement action'};
   const restrictions=combatActionRestrictions(actor,{id:mode,traits:['move']});
   if(restrictions.length)return {route:'rejected',reason:restrictions.map(r=>r.reason).join('; ')};
+  if(actor.galloping&&mode!=='stride')return {route:'rejected',reason:'Gallop only grants Strides'};
   if(actor.mountedOnId)return {route:'rejected',reason:'Mounted rider cannot move independently'};
   const {encounter,tileMap}=geometry;
   const burst=mode==='fly'&&ancestryFlight(actor);

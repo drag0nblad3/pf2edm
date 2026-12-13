@@ -80,13 +80,14 @@ export function applyFocusGrant(state:readonly Combatant[],change:StateChange,tu
    daily:{...c.daily,familiarFocusSpent:true}}:c);
 }
 
+export const GALLOP='basic:command-gallop';
 export const COMMAND_MINION='basic:command-minion';
 export const COMMAND_CONSTRUCT_EXTENDED='class:command-construct-extended';
 export const AUTONOMOUS_CONSTRUCT='class:autonomous-construct';
 export const INDEPENDENT_FAMILIAR='familiar:independent';
 export const MINION_ACTION_GRANT='minion.grant-actions';
 const definition=(id:string,cost:1|2,granted:2|3):ActionDefinition=>({
- id,source:{id:id===COMMAND_MINION?id:CONSTRUCT_INNOVATION,kind:id===COMMAND_MINION?'basic':'class',name:cost===1?'Command a Minion':'Extended Construct Command'},
+ id,source:id===GALLOP?{id,kind:'basic',name:'Command Gallop'}:{id:id===COMMAND_MINION?id:CONSTRUCT_INNOVATION,kind:id===COMMAND_MINION?'basic':'class',name:cost===1?'Command a Minion':'Extended Construct Command'},
  automation:'automated',traits:{action:[{id:'concentrate'}]},costs:[{id:id+':cost',resource:'actions',amount:cost}],
  target:{min:1,max:1,kind:'creature'},effects:[{id:id+':grant',type:MINION_ACTION_GRANT,data:{granted}}]
 });
@@ -102,7 +103,7 @@ export function independentFamiliarRequest(id:string,actorId:string,targetId:str
 export function independentActionActive(actor:Combatant){
  return actor.companionKind==='familiar'&&actor.independentFamiliar===true&&actor.matureFreeActionUsed===true&&!actor.commandedThisTurn;
 }
-export const minionCommandDefinitions=[definition(COMMAND_MINION,1,2),definition(COMMAND_CONSTRUCT_EXTENDED,2,3),autonomousDefinition,independentDefinition];
+export const minionCommandDefinitions=[definition(GALLOP,2,2),definition(COMMAND_MINION,1,2),definition(COMMAND_CONSTRUCT_EXTENDED,2,3),autonomousDefinition,independentDefinition];
 function commandIssue(state:readonly Combatant[],actorId:string,targetId:string,actionId:string,turnOwnerId:string|undefined){
  const owner=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  if(!owner||!target||owner.side!=='pc'||target.side!=='pc'||owner.masterCombatantId||owner.id!==turnOwnerId||owner.defeated||target.defeated||cannotAct(owner)||cannotAct(target))return 'Requires a conscious owner on their turn and an available companion';
@@ -117,6 +118,7 @@ function commandIssue(state:readonly Combatant[],actorId:string,targetId:string,
   return;
  }
  if(hasCondition(owner,'Confused')||hasCondition(owner,'Fleeing')||hasCondition(owner,'Controlled')||combatActionRestrictions(owner,{id:actionId,traits:['concentrate']}).length)return 'Command restricted';
+ if(actionId===GALLOP&&(!target.purchasedMount||target.companionKind!=='animal_companion'||target.sourceCharacterId))return 'Gallop requires a purchased horse or pony';
  if(actionId===COMMAND_CONSTRUCT_EXTENDED&&!isOwnedConstructInnovation(state,owner,target))return 'Extended command requires the acquired Construct Innovation';
  if(!minionCommandDefinitions.some(d=>d.id===actionId))return 'Unbound command';
 }
@@ -156,7 +158,7 @@ export function applyMinionCommandChange(state:readonly Combatant[],change:State
  if(issue||!same(change.source,d.source))throw Error(issue??'Unbound minion grant source');
  const owner=state.find(c=>c.id===actorId)!;
  if(state.some(c=>c.id===change.entityId&&c.purchasedMount))
-  return state.map(c=>c.id===change.entityId?commandAnimal(owner,c,change.data.die):c);
+  return state.map(c=>c.id===change.entityId?commandAnimal(owner,c,change.data.die,actionId===GALLOP):c);
  const granted=e.data.granted;
  if(granted!==1&&granted!==2&&granted!==3)throw Error('Invalid action grant');
  return state.map(c=>c.id===change.entityId?{...c,actionsRemaining:granted,commandedThisTurn:granted!==1,...(granted===1?{matureFreeActionUsed:true}:{})}:c);

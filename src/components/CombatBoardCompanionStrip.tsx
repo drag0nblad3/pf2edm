@@ -13,7 +13,7 @@ import {constructTremorsenseRange} from '../lib/rules/integration/impreciseGroun
 import {explodeRequest} from '../lib/rules/integration/inventorExplode';
 import {constructFirstAidRequest} from '../lib/rules/integration/constructFirstAid';
 import {constructSparking} from '../lib/rules/integration/constructVitality';
-import {medicRequest,RECALL_FAMILIAR,LUMINOUS,EXTRA_VIAL,utilityRequest,familiarFocusRequest,restorativeRequest,isOwnedConstructInnovation,minionCommandRequest,autonomousConstructRequest,independentFamiliarRequest,independentActionActive} from '../lib/rules/integration/minionCommand';
+import {GALLOP,medicRequest,RECALL_FAMILIAR,LUMINOUS,EXTRA_VIAL,utilityRequest,familiarFocusRequest,restorativeRequest,isOwnedConstructInnovation,minionCommandRequest,autonomousConstructRequest,independentFamiliarRequest,independentActionActive} from '../lib/rules/integration/minionCommand';
 import {previewBasicAction} from '../lib/rules/integration/basicCombatActions';
 import { hasCondition } from '../lib/combatEngine';
 import { planSustainSummon, summonSustainReady } from '../lib/rules/integration/combatSustain';
@@ -137,6 +137,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         {comp.commandOutcome&&comp.commandOutcome+' · '}{comp.isSummoned ? 'Sustain' : 'Command'} {comp.name.split(' ')[0]}
                       </button>
                     ))}
+                  {linkedCompanions.filter(c=>c.purchasedMount&&!c.defeated&&!c.actionsRemaining).map(c=><button key={"gallop"+c.id} type="button" disabled={ownerActionsRemaining<2} className="px-2 text-xs text-amber-300 disabled:opacity-40" onClick={()=>{if(dispatchBoardTransaction({id:"gallop"+(++pilotSequence.current),actorId:turnOwner.id,targetIds:[c.id],actionId:GALLOP},boardStrikeGeometry()))setControlledUnitId(c.id)}}>Gallop {c.name} (2◆)</button>)}
                   {ownedArchetypeGrant(turnOwner,'spiritCompanion')&&linkedCompanions.filter(comp=>comp.companionKind==='animal_companion'&&!comp.defeated).map(comp=>{
                     const geometry=boardStrikeGeometry();
                     const active=spiritCompanionBlessed(combatants,comp);

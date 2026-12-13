@@ -1,3 +1,4 @@
+import {bardedProfile} from "../../barding";
 import {mountedDeployment} from './mountedPair';
 import {grantGrindylowTurnReaction} from '../integration/grindylowReaction';
 import {highestSlotRank} from '../../dailyResources';
@@ -177,7 +178,6 @@ export function initializeEncounterWithExploration(
           detail: `${pc.name} shadows ${avoidNoticeExpert.name}’s lead, rolling Stealth (${rolledInitTotal}, +${totalCirc} circ) for Initiative.`,
         });
       } else {
-        // No expert Avoid Notice ally: no Follow the Expert benefit.
         rolledInitTotal = initiative(pc.perception,initCircBonus);
         explorationLogs.push({
           actorName: pc.name,
@@ -214,7 +214,6 @@ export function initializeEncounterWithExploration(
       const hasSpell = (key: string) =>
         allKnownSpells.some((s) => s.rank === 0 && s.name.toLowerCase().trim() === key);
 
-      // Only still-active effects carry into combat.
       if (hasSpell('shield')) {
         conditions.push({ name: 'Shield Raised', durationRounds: 1, expiresAt: 'start' });
         explorationLogs.push({
@@ -404,7 +403,7 @@ export function initializeEncounterWithExploration(
 
     if (pc.companions?.length) {
       const masterId = `comb-pc-${pc.id}`;
-      for (const comp of pc.companions) {
+      for (const comp of pc.companions.map(bardedProfile)) {
         if(comp.stabled&&comp.kind==='animal_companion')continue;
         const pos = findOpenTileNear(spawn.x, spawn.y, encounter, tileMap, combatants, Math.max(encounter.gridWidth,encounter.gridHeight), comp.size);
         const isEidolon = comp.kind === 'eidolon';

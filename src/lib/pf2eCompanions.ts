@@ -306,7 +306,7 @@ export function rescaleCompanionToLevel(
       : comp.portraitUrl;
   return {
     ...projected,
-    startMounted:comp.startMounted,mountSpeeds:comp.mountSpeeds,
+    barding:comp.barding,startMounted:comp.startMounted,mountSpeeds:comp.mountSpeeds,
     id: comp.id,
     currentHp:rescaledCompanionHp(comp,projected.maxHp),
     ...(validConstructChoice(comp.constructPrototype)?{constructDestroyed:comp.constructDestroyed,constructBreakage:comp.constructBreakage,constructVitalityAtSeconds:comp.constructVitalityAtSeconds}:{}),

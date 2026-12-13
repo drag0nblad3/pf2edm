@@ -250,6 +250,7 @@ export interface CompanionProfile {
   kind: CompanionKind;
   startMounted?:boolean;
   stabled?:boolean;
+  barding?:{owned:string[];equipped?:string};
   purchasedMount?:{source:string;level:number;war:boolean};
   mountSpeeds?:Partial<Record<'fly'|'swim',number>>;
   subtype: string;
