@@ -1,3 +1,4 @@
+import {potencyCrystalRequiresTrigger} from './rules/integration/talismanStock';
 import {TORCH_SOURCE} from './rules/integration/illumination';
 import {bulkForCarrier,sizeBulkLimit} from './inventoryBulkSize';
 import type {CreatureSize} from './rules/combat/gridGeometry';
@@ -196,9 +197,10 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
       name: c.name,
       quantity: remaining,
       category: 'consumable',
-      carryState: remaining===0?'stowed':prev?.carryState ?? (c.category === 'talisman' ? 'worn' : 'stowed'),
+      carryState: remaining===0?'stowed':prev?.carryState ?? (c.category === 'talisman'&&!potencyCrystalRequiresTrigger(c) ? 'worn' : 'stowed'),
+      affixedToWeaponId:remaining===1&&prev?.carryState==='stowed'&&!prev.containerId?prev.affixedToWeaponId:undefined,
       hands: prev?.hands ?? 1,
-      wornSlot: prev?.wornSlot ?? (c.category === 'talisman' ? 'worn' : undefined),
+      wornSlot: prev?.wornSlot ?? (c.category === 'talisman'&&!potencyCrystalRequiresTrigger(c) ? 'worn' : undefined),
       bulk: prev?.bulk ?? parseCompendiumBulk(rec?.bulk ?? 'L'),
       itemLevel: prev?.itemLevel ?? c.itemLevel ?? rec?.l,
       priceGp: prev?.priceGp ?? c.priceGp ?? equipmentUnitPrice(rec),
