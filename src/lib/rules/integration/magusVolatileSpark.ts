@@ -57,8 +57,15 @@ export function volatileSparkSpellDefense(actor:Combatant,target:Combatant,w:Wea
 }
 /** Ordinary concussive firearm component, without Spellstrike's range restriction. */
 export function volatileSparkFirearmDefense(actor:Combatant,w:WeaponAttack):ComponentDefenseAlternative|undefined{
- if(!volatileSparkLoadedFirearm(actor,w)||!['piercing','bludgeoning'].includes(w.damageType))return;
- const source=lookupEquipment(w.equipmentSourceId!);
+ if(!volatileSparkLoadedFirearm(actor,w))return;
+ return concussiveWeaponDefense(w);
+}
+export function starlitSpanWeaponDefense(actor:Combatant,target:Combatant,w:WeaponAttack,tiles?:Map<string,GridTile>):ComponentDefenseAlternative|undefined{
+ return starlitSpanSpellstrike(actor,target,w,tiles)?concussiveWeaponDefense(w):undefined;
+}
+function concussiveWeaponDefense(w:WeaponAttack):ComponentDefenseAlternative|undefined{
+ if(!w.equipmentSourceId||!['piercing','bludgeoning'].includes(w.damageType))return;
+ const source=lookupEquipment(w.equipmentSourceId);
  const concussive=(traits:readonly string[])=>{const set=normalizeTraits(traits,'weapon');return !set.conflicts.length&&set.inputs.some(t=>t.id==='concussive'&&t.status==='recognized');};
  if(!source||!concussive(source.t)||!concussive(w.traits))return;
  return {types:['piercing','bludgeoning']};
