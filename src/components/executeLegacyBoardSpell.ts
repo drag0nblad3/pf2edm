@@ -12,6 +12,7 @@ import { buildAreaWaveCells, cellsForCombatant, countSpellDice, effectiveVfxDice
 import { consumeMonsterHunterReward } from '../lib/rules/integration/monsterHunter';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
 import {areaSaveSpellRequest,canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
+import {gustingSpellRequest} from '../lib/rules/integration/gustingSpell';
 import {requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice} from '../lib/compendium/primitiveSpellDisplay';
 import {primitiveSpellRow,primitiveEmanationTargets,primitiveLinkedRecipient} from '../lib/rules/integration/primitiveSpellBinding';
 import {compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
@@ -54,7 +55,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean}
+    selection?: {deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number}}
   ): void {
   const { encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves, reviewedAuras, setReviewedAuras } = ports;
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
@@ -200,6 +201,15 @@ export function executeLegacyBoardSpell(ports:Ports,
       castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);
     };
     const atomicRandom=()=>new SeededRandom(Math.floor(Math.random()*0x100000000));
+    // The spellshape is a paid native cast composition; never fall back to an ordinary cast.
+    if(selection?.gustingAfter){
+      const geometry=boardStrikeGeometry().strike;
+      if(!castChoice||!castPlan?.ok||castPlan.option.psiAmp||!chosenTarget||!geometry||spellshapeActive||reachSpellActive||widenSpellActive||bloodMagicSelection||geometry.regeneration?.grants.length)return;
+      const base=compiledEffectSpellRequest('board:gusting-spell:'+(++pilotSequence.current),{...castChoice,actionCost:cost},chosenTarget.id);
+      const expected=combatantSnapshot.revision;
+      publishAtomic(executeCompiledEffectSpell(combatantSnapshot,gustingSpellRequest(base,selection.gustingAfter),expected,geometry,atomicRandom(),spell),expected);
+      return;
+    }
     // Delivery is exclusive. Never fall back to a remote ordinary cast.
     if(selection?.deliveryId){
       const geometry=boardStrikeGeometry().strike;
