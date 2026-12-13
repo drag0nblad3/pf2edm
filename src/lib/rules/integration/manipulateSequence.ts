@@ -31,7 +31,7 @@ export function createManipulateSequenceHandler(geometry:GroundGeometry|undefine
  function ready(state:readonly Combatant[],i:EffectInvocation){
   const actor=state.find(c=>c.id===i.action.context.actorId);
   return !!geometry?.strike&&!!actor&&!actor.defeated&&actor.currentHp>0&&
-   actor.id===geometry.strike.turnOwnerId&&!combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length&&
+   (actor.id===geometry.strike.turnOwnerId||actor.companionKind==='familiar'&&actor.masterCombatantId===geometry.strike.turnOwnerId&&Array.isArray(i.effect.data.steps)&&i.effect.data.steps.length===1&&i.effect.data.steps[0]==='cast-heal')&&!combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length&&
    !rootManipulateReactionIssue(state,actor,geometry)&&admit(state,i);
  }
  const validate=(state:readonly Combatant[],i:EffectInvocation)=>{

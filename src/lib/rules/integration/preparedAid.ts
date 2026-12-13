@@ -1,3 +1,4 @@
+import {accompanist} from './familiarSupport';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type {Combatant,SkillKey} from '../../../types/pf2e';
 import {cannotAct,hasCondition,resolveCombatSkillCheck,statusPenalty} from '../../combatEngine';
@@ -35,7 +36,7 @@ export function planPreparedAid(state:readonly Combatant[],helped:Combatant,roll
  if(!aider)return;
  const overture=overtureForSkill(aider,helped.id,skill);
  const aidSkill=overture?'performance':recallsTeachings(aider,helped)?'occultism':skill;
- const cooperation=[{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)},...classFeatAidModifiers(aider)];
+ const cooperation=[...accompanist(state,aider,aidSkill),{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)},...classFeatAidModifiers(aider)];
  const fixed=aidSkill===skill?preparedAidAssurance(aider,skill):undefined;
  const mod=fixed?0:aidSkill?resolveCombatSkillCheck(aider,aidSkill,cooperation,'aid').total:
    resolveContextualFeatCheck(aider,'aid','attack',Math.max(0,...aider.weapons.map(w=>w.attackBonus))-statusPenalty(aider,'attack-melee'),cooperation).total;

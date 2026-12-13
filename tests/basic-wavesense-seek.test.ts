@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type {Combatant,CombatEncounterData,GridTile} from '../src/types/pf2e';
 import {hasReviewedWavesense,publishedWavesenseRange,isPublishedWaterSenseRoot,waterSenseReaches} from '../src/lib/rules/integration/impreciseWaterSense';
 import {packSeekRequest} from '../src/lib/rules/integration/packAnimalSeek';
-import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {moveRequest,initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {unseenStateFor} from '../src/lib/rules/combat/conditionState';
 const a={id:'scout',sourceEnemyId:'placed',side:'enemy',name:'Scout',x:0,y:0,zFt:0,size:'Medium',level:2,currentHp:30,maxHp:30,tempHp:0,actionsRemaining:3,attacksThisTurn:0,reactionAvailable:true,defeated:false,perception:12,vision:'darkvision',ac:16,skills:{},saves:{fortitude:8,reflex:8,will:6},weapons:[],conditions:[{name:'Blinded'}],monsterSaveRoot:{parentId:'pathfinder-monster-core:qRUezfNovWdrZtdt',revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',actorId:'scout',placementId:'placed'},abilities:[{name:'Wavesense (Imprecise) 30 feet',ruleSlug:'wavesense',type:'passive',actions:'free',traits:[],description:'Published rule (manual unless separately automated): [Reference: Wavesense]'}]} as unknown as Combatant;
 const t={...a,id:'pc',sourceEnemyId:undefined,monsterSaveRoot:undefined,abilities:[],side:'pc',x:2,conditions:[{name:'Undetected',vsId:a.id}],skills:{stealth:0}} as Combatant;
@@ -23,8 +23,7 @@ const gap=new Map(tiles);gap.delete('1,0');
 assert.equal(waterSenseReaches(a,t,gap),false);
 assert.equal(unseenStateFor(run(gap).snapshot.state[1],a),'undetected');
 console.log('Ordinary native Wavesense Seek passed');
-
-// Structured senses bind their actual source radius, not a creature whitelist.
+// Senses use their source radius.
 import {searchCreatures,instantiateCreature} from '../src/lib/bestiary';
 import {expectedMonsterSaveRoots} from '../src/lib/rules/imports/monsterSaveModifiers';
 const candidates=searchCreatures().filter(c=>isPublishedWaterSenseRoot(c.id)&&c.strikes.length);
@@ -48,7 +47,6 @@ const longWater=new Map<string,GridTile>(Array.from({length:9},(_,x)=>[x+',0',{x
 assert.equal(waterSenseReaches(a,{...t,x:7},longWater,35),true);
 assert.equal(waterSenseReaches(a,{...t,x:7},longWater,30),false);
 console.log('Published wavesense primitive reads acquired source range, with ordinary connected-water detection and no creature allowlist. Bound roots:',boundCount);
-
 import {publishedScentRange,isReviewedScentRoot,wolfRootId,guardDogRootId,direWolfRootId,giantRatRootId,giantMorayRootId} from '../src/lib/rules/integration/packAnimals';
 const oldScentRoots=[wolfRootId,guardDogRootId,direWolfRootId,giantRatRootId,giantMorayRootId];
 for(const id of oldScentRoots)assert.ok(isReviewedScentRoot(id),'Previously supported scent must remain source-bound: '+id);
@@ -66,7 +64,6 @@ assert.equal(scented.snapshot.state[0].actionsRemaining,2);
 assert.equal(unseenStateFor(scented.snapshot.state[1],scentOwner),'hidden');
 assert.equal(publishedScentRange({...scentOwner,monsterSaveRoot:undefined}),undefined);
 console.log('Ordinary source-bound scent enables native Seek for an additional published creature: '+additional.name);
-
 import {packTargetKnown,packSeekCandidates,hasReviewedEnemySeek} from '../src/lib/rules/integration/packAnimalSeek';
 import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI';
 const ordinary={...a,id:'ordinary-guard',sourceEnemyId:undefined,monsterSaveRoot:undefined,abilities:[],conditions:[],vision:'normal' as const};
@@ -85,7 +82,6 @@ const blinded={...ordinary,conditions:[{name:'Blinded' as const}]};
 assert.equal(packSeekCandidates(blinded,[blinded,concealedPrey],sightGeometry.strike).length,0);
 assert.equal(unseenStateFor(run(new Map(),blinded,concealedPrey).snapshot.state[1],blinded),'undetected');
 console.log('Ordinary enemy sight-based Seek uses the same action and detection settlement as published senses.');
-
 import {publishedTremorsenseRange,groundSenseReaches} from '../src/lib/rules/integration/impreciseGroundSense';
 // Actual campaign roots: Session 7 Snapping Flytrap, Session 8 Shriezyx,
 // Session 9 Young Adamantine Dragon. No hard-coded runtime creature list.
@@ -106,7 +102,6 @@ for(const [root,range] of [['pathfinder-monster-core:vRAdYovWcy2euwuL',30],['pat
  assert.equal(groundSenseReaches(owner,prey,tiles,range),false);
 }
 console.log('Three published campaign tremorsense roots share native imprecise Seek.');
-
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {constructChoiceOptions,constructCombatFacts,createPrototypeConstruct,BREAKTHROUGH_INNOVATION,REVOLUTIONARY_INNOVATION} from '../src/lib/rules/integration/constructCompanion';
 import {constructTremorsenseRange} from '../src/lib/rules/integration/impreciseGroundSense';
@@ -143,3 +138,159 @@ for(const level of [1,7,15] as const){
  const uncommanded=initialCombatantSnapshot([owner,{...comp,commandedThisTurn:false},target]);
  assert.equal(dispatchCombatAction(uncommanded,request,0,geometry,{next:()=>0.999999}).snapshot.revision,0);
 }
+import {createFamiliar} from '../src/lib/pf2eCompanions';
+import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
+import {resolveTerrainContact} from '../src/lib/rules/integration/terrainContactResolution';
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',2));
+ const pet=createFamiliar(pc.level,pc.ac);
+ for(const ability of ['Scent','Tremorsense','Wavesense','Soul Sight','Echolocation']){
+  const party=initializeCombatants([{...pc,companions:[{...pet,dailyAbilities:[ability,'Damage Avoidance (Reflex)']}]}],{...encounter,pcSpawns:[{x:0,y:1}],terrainTiles:[]},[]);
+  const owner=party[0];
+  const observer:Combatant={...party.find(c=>c.companionKind==='familiar')!,x:0,y:0,commandedThisTurn:true,actionsRemaining:2,conditions:[{name:'Blinded'}]};
+  const target:Combatant={...t,side:'enemy',conditions:[{name:'Undetected',vsId:observer.id}]};
+  const tileMap=ability==='Wavesense'?tiles:new Map<string,GridTile>();
+  const g={encounter,tileMap,strike:{...sightGeometry.strike,tileMap,turnOwnerId:owner.id}};
+  const request=packSeekRequest('fam-seek',observer.id);
+  const seek=(actor:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([owner,actor,target]),request,0,g,{next:()=>0.999999}).snapshot;
+  const result=seek(observer);
+  assert.equal(result.state[1].actionsRemaining,1,ability);
+  assert.equal(unseenStateFor(result.state[2],observer),ability==='Echolocation'?null:'hidden',ability);
+  assert.equal(seek({...observer,commandedThisTurn:false}).revision,0);
+  assert.equal(unseenStateFor(seek({...observer,senseRanges:undefined}).state[2],observer),'undetected');
+  if(ability==='Echolocation'){
+   const deaf=seek({...observer,conditions:[...observer.conditions,{name:'Deafened'}]});
+   assert.equal(unseenStateFor(deaf.state[2],observer),'undetected');
+   const contact=(statistic:'reflex'|'will',delta:number)=>resolveTerrainContact([observer],{
+     grantId:'zone',originId:target.id,recipientId:observer.id,sourceId:'test',cells:['0,0'],formula:'1d6',damageType:'fire',
+     save:{statistic,basic:true,dc:observer.saves[statistic]+delta}
+   },sides=>sides===20?10:6);
+   assert.equal(contact('reflex',10).check?.degree,'success');
+   assert.equal(contact('reflex',10).amount,0);
+   assert.equal(contact('will',10).amount,3);
+   assert.equal(contact('reflex',12).amount,6);
+  }
+ }
+}
+import {independentFamiliarRequest,minionCommandRequest} from '../src/lib/rules/integration/minionCommand';
+import {createSessionRecoveryActions} from '../src/lib/campaigns/sessionRecovery';
+import {newRestClock} from '../src/lib/restTracking';
+import type {DailyResources,SessionNode} from '../src/types/pf2e';
+import type {CompanionHpByOwner} from '../src/lib/campaigns/companionVitality';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',2));
+ const pet={...createFamiliar(sheet.level,sheet.ac),dailyAbilities:['Independent','Focused Rejuvenation']};
+ const pc={...sheet,companions:[pet],focusPointsMax:1};
+ const party=initializeCombatants([pc],{...encounter,pcSpawns:[{x:0,y:1}],terrainTiles:[]},[]);
+ const owner=party[0],fam=party.find(c=>c.companionKind==='familiar')!;
+ const g={...sightGeometry,strike:{...sightGeometry.strike,turnOwnerId:owner.id}};
+ const start=initialCombatantSnapshot(party);
+ const request=independentFamiliarRequest('independent',owner.id,fam.id);
+ const free=dispatchCombatAction(start,request,0,g,{next:()=>0.5}).snapshot;
+ assert.equal(free.state[0].actionsRemaining,owner.actionsRemaining);
+ assert.equal(free.state[1].actionsRemaining,1);
+ assert.equal(free.state[1].commandedThisTurn,false);
+ const used=dispatchCombatAction(free,packSeekRequest('independent-seek',fam.id),free.revision,g,{next:()=>0.5}).snapshot;
+ assert.equal(used.state[1].actionsRemaining,0);
+ for(const req of [independentFamiliarRequest('again',owner.id,fam.id),minionCommandRequest('command',owner.id,fam.id)]){
+  assert.equal(dispatchCombatAction(used,req,used.revision,g,{next:()=>0.5}).snapshot.revision,used.revision);
+ }
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([owner,{...fam,independentFamiliar:false}]),request,0,g,{next:()=>0.5}).snapshot.revision,0);
+ const noop=()=>{};
+ for(const hp of [0,3,pet.maxHp-1]){
+  let health:CompanionHpByOwner={[pc.id]:{[pet.id]:hp}};
+  let daily:Record<string,DailyResources>={};
+  let hpById={[pc.id]:pc.maxHp-1};
+  const recovering={...pc,companions:[{...pet,dailyAbilities:['Focused Rejuvenation','Restorative Familiar']}]};
+  const recovery=()=>createSessionRecoveryActions({party:[recovering],currentNode:{id:'rest',type:'exploration',restAvailability:'short_only'} as SessionNode,
+   restClock:newRestClock(),shortRestsAtNode:{},partyHp:hpById,partyFocus:{[pc.id]:1},partyDaily:daily,partyConditions:{},partyShieldHp:{},partyCasters:{},
+   partyCompanionHp:health,setPartyCompanionHp:f=>{health=typeof f==='function'?f(health):f;},
+   setRestClock:noop,setPartyHp:f=>{hpById=typeof f==="function"?f(hpById):f;},setPartyFocus:noop,setPartyDaily:f=>{daily=typeof f==="function"?f(daily):f;},setPartyConditions:noop,setPartyShieldHp:noop,setPartyCasters:noop,
+   setShortRestsAtNode:noop,setBattleMedicineImmunity:noop,setRecoveryLog:noop,setConfirmDailyRest:noop,setDailyPrep:noop});
+  recovery().handleShortRest();
+  recovery().handleRestorativeFamiliar(pc.id);
+  assert.equal(hpById[pc.id],hp===0?pc.maxHp-1:pc.maxHp);
+  assert.equal(!!daily[pc.id]?.restorativeFamiliarUsed,hp>0);
+  hpById[pc.id]=pc.maxHp-2;
+  recovery().handleRestorativeFamiliar(pc.id);
+  assert.equal(hpById[pc.id],pc.maxHp-2);
+  assert.equal(health[pc.id][pet.id],hp===0?0:Math.min(pet.maxHp,hp+2));
+ }
+}
+import {toggleFamiliarSpace} from '../src/lib/rules/integration/familiarSpace';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {applyCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
+import {spellAreaTargets} from '../src/lib/rules/integration/spellTargeting';
+import {updateLegacyCombatants} from '../src/lib/rules/integration/basicCombatState';
+import {footprintCells} from '../src/lib/rules/combat/gridGeometry';
+import {familiarFocusRequest,restorativeRequest} from '../src/lib/rules/integration/minionCommand';
+import {settleEncounter} from '../src/lib/rules/integration/encounterSettlement';
+import {familiarFocusAvailable,refreshDailyResources,restorativeFamiliarDice} from '../src/lib/dailyResources';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Wizard',4));
+ const pet={...createFamiliar(4,sheet.ac),dailyAbilities:['Restorative Familiar','Familiar Focus']};
+ const pc={...sheet,companions:[pet],focusPointsMax:2,focusPointsCurrent:0,currentHp:sheet.maxHp-12};
+ const board={...encounter,pcSpawns:[{x:0,y:1}],terrainTiles:[]};
+ const [master,petActor]=initializeCombatants([pc],board,[]);
+ const fam={...petActor,x:master.x,y:master.y};
+ const g={...sightGeometry,encounter:board,strike:{...sightGeometry.strike,encounter:board,turnOwnerId:master.id}};
+ const command=dispatchCombatAction(initialCombatantSnapshot([master,fam]),minionCommandRequest('cmd',master.id,fam.id),0,g,{next:()=>0.5}).snapshot;
+ const [owner,ready]=command.state;
+ const heal=(actor:Combatant,recipient=owner)=>dispatchCombatAction(initialCombatantSnapshot([recipient,actor]),restorativeRequest('restore',actor.id,recipient.id),0,g,{next:()=>0.5});
+ for(const invalid of [fam,{...ready,x:owner.x+1},{...ready,actionsRemaining:1},{...ready,restorativeFamiliarDice:undefined}]){
+   assert.equal(heal(invalid).snapshot.revision,0);
+ }
+ const focus=(actor:Combatant,recipient=owner)=>dispatchCombatAction(initialCombatantSnapshot([recipient,actor]),familiarFocusRequest('focus',actor.id,recipient.id),0,g,{next:()=>0.5}).snapshot;
+ const toggle=(actors:Combatant[])=>toggleFamiliarSpace(actors,master.id,fam.id,board,g.tileMap);
+ const far=[master,{...fam,x:5}];
+ assert.equal(toggle(far),far);
+ const tucked=toggle([master,{...fam,x:1}]);
+ assert.equal(tucked[1].mergedFamiliar,true);
+ assert.deepEqual(footprintCells(tucked[1]),[]);
+ const area={shape:'burst' as const,sizeFt:10,origin:master,aim:master,cells:new Set([master.x+','+master.y])};
+ assert.deepEqual(spellAreaTargets(area,tucked,'foe').map(a=>a.id),[master.id]);
+ const hit=(actors:Combatant[])=>applyCombatDamage(actors,{targetId:fam.id,rawDamage:5,damageType:'fire'},master.id,()=>1);
+ assert.equal(hit(tucked).damage,0);
+ const legacy=updateLegacyCombatants(initialCombatantSnapshot(tucked),actors=>actors.map(a=>a.id===fam.id?{...a,currentHp:0,defeated:true}:a));
+ assert.equal(legacy.state[1].currentHp,fam.currentHp);
+ assert.equal(legacy.state[1].defeated,false);
+ assert.equal(applyCombatConditionGrants(tucked[1],[{name:'Drained',value:2}]),tucked[1]);
+ const ordered=dispatchCombatAction(initialCombatantSnapshot(tucked),minionCommandRequest('merged-command',master.id,fam.id),0,g,{next:()=>0.5}).snapshot;
+ const [leader,hidden]=ordered.state;
+ assert.equal(hidden.actionsRemaining,2);
+ assert.equal(heal(hidden,leader).snapshot.state[0].currentHp,Math.min(leader.maxHp,leader.currentHp+10));
+ assert.equal(focus(hidden,leader).state[0].focusPointsCurrent,1);
+ for(const request of [packSeekRequest('hidden-seek',fam.id),moveRequest('hidden-move',fam.id,'stride',2,1)]){
+  assert.equal(dispatchCombatAction(ordered,request,ordered.revision,g,{next:()=>0.5}).snapshot.revision,ordered.revision);
+ }
+ const moved=updateLegacyCombatants(ordered,actors=>actors.map(a=>a.id===master.id?{...a,x:3}:a));
+ assert.equal(moved.state[1].x,3);
+ const separate=toggle(moved.state);
+ assert.equal(separate[1].mergedFamiliar,false);
+ assert.equal(separate[1].x,3);
+ assert.equal(separate[1].actionsRemaining,2);
+ assert.equal(hit(separate).damage,5);
+ const focused=focus({...ready,x:owner.x+1});
+ assert.equal(focused.state[0].focusPointsCurrent,1);
+ assert.equal(focused.state[1].actionsRemaining,0);
+ assert.equal(focus(ready,focused.state[0]).revision,0);
+ assert.equal(focus({...ready,actionsRemaining:1}).revision,0);
+ assert.equal(focus(ready,{...owner,focusPointsCurrent:2}).revision,0);
+ assert.equal(focus(ready,{...owner,daily:{familiarFocusDay:1}}).revision,0);
+ assert.equal(familiarFocusAvailable(pc,focused.state[0].daily,1),false);
+ assert.equal(familiarFocusAvailable(pc,refreshDailyResources(pc,focused.state[0].daily),2),true);
+ const result=heal(ready);
+ assert.equal(result.snapshot.state[0].currentHp,master.currentHp+10,JSON.stringify(result.route).slice(0,400));
+ assert.equal(result.snapshot.state[1].actionsRemaining,0);
+ assert.equal(result.snapshot.state[0].actionsRemaining,master.actionsRemaining-1);
+ assert.equal(heal(ready,result.snapshot.state[0]).snapshot.revision,0);
+ const end=settleEncounter({party:[pc],combatants:result.snapshot.state,initialRestrictedAuthority:new Map(),encounter:board,
+  completedObjectiveIds:[],battleOutcome:'victory',round:2,consumablesUsedByPc:{},adjudicationNotes:[]});
+ assert.ok(end.ok);
+ const daily=end.payload.dailyByPc?.[pc.id];
+ assert.equal(daily?.restorativeFamiliarUsed,true);
+ assert.equal(restorativeFamiliarDice(pc,daily),0);
+ assert.equal(restorativeFamiliarDice(pc,refreshDailyResources(pc,daily)),2);
+}
+import {checkFamiliarUtilities} from './basic-familiar-utility.cases';
+checkFamiliarUtilities(encounter,sightGeometry);

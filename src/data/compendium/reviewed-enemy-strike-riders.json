@@ -1,0 +1,386 @@
+{
+ "revision": "7d3884d3ef447afbb4434ec4d0802cceaa615ac7",
+ "records": [
+  {
+   "root": "pathfinder-monster-core-2:Mlgww6QXZoJt4WLF",
+   "item": "pathfinder-monster-core-2:Mlgww6QXZoJt4WLF/item:jbr96K1nUWH5n0Yo",
+   "name": "Tearing Clutch",
+   "text": "The terror bird's powerful beak can tear through flesh. On a successful beak Strike, the target takes 1 persistent bleed damage. This bleed damage increases to 1d4 on a critical hit.",
+   "traits": [],
+   "slug": null,
+   "weaponIds": [
+    "rYCvuKyiMCL4Lrj2"
+   ],
+   "attachment": "tearing-clutch",
+   "type": "bleed",
+   "category": "persistent",
+   "hit": "1",
+   "crit": "1d4",
+   "predicate": "always",
+   "rules": [
+    {
+     "damageCategory": "persistent",
+     "damageType": "bleed",
+     "hideIfDisabled": true,
+     "key": "FlatModifier",
+     "predicate": [
+      {
+       "not": "check:outcome:critical-success"
+      }
+     ],
+     "selector": "beak-damage",
+     "value": 1
+    },
+    {
+     "critical": true,
+     "damageType": "bleed",
+     "diceNumber": 1,
+     "dieSize": "d4",
+     "key": "DamageDice",
+     "selector": "beak-damage"
+    }
+   ]
+  },
+  {
+   "root": "pathfinder-monster-core-2:kU4QpEUIx4R1sF5K",
+   "item": "pathfinder-monster-core-2:kU4QpEUIx4R1sF5K/item:Xczpw0gC8HweszgO",
+   "name": "Tearing Clutch",
+   "text": "The terror shrike's powerful beak can tear through flesh. On a successful beak Strike, the target takes 1 persistent bleed damage. This bleed damage increases to 1d8 on a critical hit.",
+   "traits": [],
+   "slug": null,
+   "weaponIds": [
+    "Ptdsq6rniZiGBMZL"
+   ],
+   "attachment": "tearing-clutch",
+   "type": "bleed",
+   "category": "persistent",
+   "hit": "1",
+   "crit": "1d8",
+   "predicate": "always",
+   "rules": [
+    {
+     "damageCategory": "persistent",
+     "damageType": "bleed",
+     "hideIfDisabled": true,
+     "key": "FlatModifier",
+     "predicate": [
+      {
+       "not": "check:outcome:critical-success"
+      }
+     ],
+     "selector": "beak-damage",
+     "value": 1
+    },
+    {
+     "critical": true,
+     "damageType": "bleed",
+     "diceNumber": 1,
+     "dieSize": "d8",
+     "key": "DamageDice",
+     "selector": "beak-damage"
+    }
+   ]
+  },
+  {
+   "root": "pathfinder-monster-core:OoUrk7aHE5wq9nLs",
+   "item": "pathfinder-monster-core:OoUrk7aHE5wq9nLs/item:xdQJFj57QglkQXeG",
+   "name": "Vicious Criticals",
+   "text": "A pusk makes the most of any weakness it finds. Whenever a pusk scores a critical hit with its claw Strike, the target takes an additional 1d6 persistent bleed damage.",
+   "traits": [],
+   "slug": null,
+   "weaponIds": [
+    "wncZzBRw5mBr1I3b"
+   ],
+   "attachment": null,
+   "type": "bleed",
+   "category": "persistent",
+   "hit": null,
+   "crit": "1d6",
+   "predicate": "always",
+   "rules": [
+    {
+     "critical": true,
+     "damageType": "bleed",
+     "diceNumber": 1,
+     "dieSize": "d6",
+     "key": "DamageDice",
+     "selector": "claw-damage"
+    }
+   ]
+  },
+  {
+   "root": "pathfinder-monster-core-2:UfiWHXnDg13Gqyyu",
+   "item": "pathfinder-monster-core-2:UfiWHXnDg13Gqyyu/item:AJK2FzoU6wIUxE43",
+   "name": "Flaming Shroud",
+   "text": "A flaming skull is shrouded in hideous flames. It deals @Damage[1d6[fire]] damage to any unattended item it touches and on a forehead Strike. On a critical hit with a Strike, the target catches fire, taking @Damage[1d4[persistent,fire]].",
+   "traits": [],
+   "slug": null,
+   "weaponIds": [
+    "AmUgwUNSujKkZSco",
+    "pmhHWb3PBr7rQpE5"
+   ],
+   "attachment": null,
+   "type": "fire",
+   "category": "persistent",
+   "hit": null,
+   "crit": "1d4",
+   "predicate": "always",
+   "rules": [
+    {
+     "category": "persistent",
+     "critical": true,
+     "damageType": "fire",
+     "diceNumber": 1,
+     "dieSize": "d4",
+     "key": "DamageDice",
+     "selector": "strike-damage"
+    }
+   ]
+  },
+  {
+   "root": "pathfinder-monster-core:2p7MEk4SdXfLbzxO",
+   "item": "pathfinder-monster-core:2p7MEk4SdXfLbzxO/item:oYtncLyCKuBAQThk",
+   "name": "Clawing Fear",
+   "text": "The scarecrow's strikes deal an additional 1d6 mental damage to @UUID[Compendium.pf2e.conditionitems.Item.Frightened] creatures.",
+   "traits": [],
+   "slug": "clawing-fear",
+   "weaponIds": [
+    "cS4RQnXm1y1xugCt"
+   ],
+   "attachment": "clawing-fear",
+   "type": "mental",
+   "category": "packet",
+   "hit": "1d6",
+   "crit": null,
+   "predicate": "frightened",
+   "rules": [
+    {
+     "key": "RollOption",
+     "label": "PF2E.SpecificRule.TOTMToggle.Frightened",
+     "option": "target:condition:frightened",
+     "toggleable": "totm"
+    },
+    {
+     "damageType": "mental",
+     "diceNumber": 1,
+     "dieSize": "d6",
+     "key": "DamageDice",
+     "predicate": [
+      "target:condition:frightened"
+     ],
+     "selector": "strike-damage"
+    }
+   ]
+  },
+  {
+   "root": "pathfinder-monster-core:oNR29GreK0AxLucN",
+   "item": "pathfinder-monster-core:oNR29GreK0AxLucN/item:VXQuJ8bq1mVA48Xh",
+   "name": "Heretic's Smite",
+   "text": "While wielding the favored weapon of its former deity (such as a dagger for an ex-Pharasmin herexen), the herexen's Strikes deal an additional 1d6 spirit damage to creatures with the holy trait.",
+   "traits": [
+    "divine"
+   ],
+   "slug": "heretics-smite",
+   "weaponIds": [
+    "v9Q0Mz13HzloiDTp"
+   ],
+   "attachment": "heretics-smite",
+   "type": "spirit",
+   "category": "packet",
+   "hit": "1d6",
+   "crit": null,
+   "predicate": "holy",
+   "rules": [
+    {
+     "key": "RollOption",
+     "label": "PF2E.NPCAbility.Herexen.HereticSmite",
+     "option": "heretics-smite",
+     "toggleable": true,
+     "value": true
+    },
+    {
+     "damageType": "spirit",
+     "diceNumber": 1,
+     "dieSize": "d6",
+     "key": "DamageDice",
+     "predicate": [
+      "heretics-smite",
+      "target:trait:holy"
+     ],
+     "selector": "strike-damage"
+    }
+   ]
+  },
+  {
+   "root": "pathfinder-npc-core:hBSGQAonirqUAHCP",
+   "item": "pathfinder-npc-core:hBSGQAonirqUAHCP/item:YjVrG3qZDlrZl7bw",
+   "name": "Death from Above",
+   "text": "The rigger deals an additional 1d4 precision damage to any creature at a lower elevation than themself.",
+   "traits": [],
+   "slug": null,
+   "weaponIds": [
+    "JVuhWGA9AXWasDvB",
+    "6eWqIosvt938zvuQ"
+   ],
+   "attachment": null,
+   "type": "precision",
+   "category": "precision",
+   "hit": "1d4",
+   "crit": null,
+   "predicate": "lower",
+   "rules": [
+    {
+     "key": "RollOption",
+     "option": "death-from-above",
+     "toggleable": true
+    },
+    {
+     "category": "precision",
+     "diceNumber": 1,
+     "dieSize": "d4",
+     "key": "DamageDice",
+     "predicate": [
+      "death-from-above"
+     ],
+     "selector": "strike-damage"
+    }
+   ]
+  },
+  {
+   "root": "pathfinder-monster-core:ZlAzJNsHYz1ZtMVK",
+   "item": "pathfinder-monster-core:ZlAzJNsHYz1ZtMVK/item:VXQuJ8bq1mVA48Xh",
+   "name": "Heretic's Smite",
+   "text": "While wielding the favored weapon of its former deity (such as a dagger for an ex-Pharasmin herexen), the greater herexen's Strikes deal an additional 2d6 spirit damage to creatures with the holy trait.",
+   "traits": [
+    "divine"
+   ],
+   "slug": "heretics-smite",
+   "weaponIds": [
+    "v9Q0Mz13HzloiDTp"
+   ],
+   "attachment": "heretics-smite",
+   "type": "spirit",
+   "category": "packet",
+   "hit": "2d6",
+   "crit": null,
+   "predicate": "holy",
+   "rules": [
+    {
+     "key": "RollOption",
+     "label": "PF2E.NPCAbility.Herexen.HereticSmite",
+     "option": "heretics-smite",
+     "toggleable": true,
+     "value": true
+    },
+    {
+     "damageType": "spirit",
+     "diceNumber": 2,
+     "dieSize": "d6",
+     "key": "DamageDice",
+     "predicate": [
+      "heretics-smite",
+      "target:trait:holy"
+     ],
+     "selector": "strike-damage"
+    }
+   ]
+  },
+  {
+   "root": "pathfinder-monster-core:z9jEyLrsoBMmh9qg",
+   "item": "pathfinder-monster-core:z9jEyLrsoBMmh9qg/item:dxLrvmfMtHkddYo4",
+   "name": "Shepherd's Touch",
+   "text": "A morrigna's Strikes affect incorporeal creatures as though etched with a @UUID[Compendium.pf2e.equipment-srd.Item.Ghost Touch] property rune and deal @Damage[4d6[void]] damage to living creatures or @Damage[4d6[vitality]] damage to undead.",
+   "traits": [],
+   "slug": "spirit-touch",
+   "weaponIds": [
+    "Jf6SQTejkZnEWA2T"
+   ],
+   "attachment": "spirit-touch",
+   "type": "void",
+   "category": "packet",
+   "hit": "4d6",
+   "crit": null,
+   "predicate": "living-undead",
+   "ghostTouch": true,
+   "catalogued": false,
+   "rules": [
+    {
+     "key": "AdjustStrike",
+     "mode": "add",
+     "property": "property-runes",
+     "value": "ghost-touch"
+    },
+    {
+     "damageType": "vitality",
+     "diceNumber": 4,
+     "dieSize": "d6",
+     "key": "DamageDice",
+     "predicate": [
+      "target:mode:undead"
+     ],
+     "selector": "strike-damage"
+    },
+    {
+     "damageType": "void",
+     "diceNumber": 4,
+     "dieSize": "d6",
+     "key": "DamageDice",
+     "predicate": [
+      "target:mode:living"
+     ],
+     "selector": "strike-damage"
+    }
+   ]
+  },
+  {
+   "root": "pathfinder-monster-core:00uNOPsU5VognIcB",
+   "item": "pathfinder-monster-core:00uNOPsU5VognIcB/item:LMv9Jl8QyuoKhMpw",
+   "name": "Shepherd's Touch",
+   "text": "A yamaraj's Strikes affect incorporeal creatures with the effects of a @UUID[Compendium.pf2e.equipment-srd.Item.Ghost Touch] property rune and deal @Damage[3d6[void]] damage to living creatures and @Damage[3d6[vitality]] damage to undead.",
+   "traits": [
+    "incorporeal"
+   ],
+   "slug": "spirit-touch",
+   "weaponIds": [
+    "vOhew2ogdaZmv4TY",
+    "4PAeJHUBsggCTLYw"
+   ],
+   "attachment": "spirit-touch",
+   "type": "void",
+   "category": "packet",
+   "hit": "3d6",
+   "crit": null,
+   "predicate": "living-undead",
+   "ghostTouch": true,
+   "catalogued": false,
+   "rules": [
+    {
+     "key": "AdjustStrike",
+     "mode": "add",
+     "property": "property-runes",
+     "value": "ghost-touch"
+    },
+    {
+     "damageType": "void",
+     "diceNumber": 3,
+     "dieSize": "d6",
+     "key": "DamageDice",
+     "predicate": [
+      "target:mode:living"
+     ],
+     "selector": "strike-damage"
+    },
+    {
+     "damageType": "vitality",
+     "diceNumber": 3,
+     "dieSize": "d6",
+     "key": "DamageDice",
+     "predicate": [
+      "target:mode:undead"
+     ],
+     "selector": "strike-damage"
+    }
+   ]
+  }
+ ]
+}

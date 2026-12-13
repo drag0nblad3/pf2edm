@@ -79,3 +79,4 @@ assert.equal(nativeFogfen.snapshot.state.find(c=>c.id===fogfenSecond.id)?.action
 const afterFogfen=settleTurnBoundary([fogfenFirst,fogfenSlowed],fogfenSecond.id,1,new Set([fogfenSecond.id]),{auraGeometry:darkAura});
 assert.ok(!afterFogfen.state.find(c=>c.id===fogfenSecond.id)?.conditions.some(c=>c.applicationId==='pathfinder-monster-core-2:V96EY8vLy7alnun9/item:uQFiXxjHXOCxLHe8'));
 console.log('Campaign Mandragora supernatural darkness: live turn recovery and expiration passed.');
+import './monster-rules.enemy-strike-riders.cases';
