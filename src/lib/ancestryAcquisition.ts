@@ -91,8 +91,6 @@ export function mergeAncestryLores(base:readonly {name:string;modifier:number;pr
  * pinned source. All use the existing native builder training/slot contract. */
 const skillGrantRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 export const fixedAncestrySkillGrants:readonly {feat:string;sourceId:string;skill:SkillKey;grant:string;extra?:string;secondExtra?:string;replaceDuplicate?:boolean}[]=[
- {feat:'Creative Prodigy',sourceId:'feats:3J0NxeHcA1h9eToK',skill:'performance',grant:'Impressive Performance'},
- {feat:"You're So Cute!",sourceId:'feats:z5meCd4ZidBAPtUt',skill:'performance',grant:'Impressive Performance'},
  {feat:'Expressive Face',sourceId:'feats:EMHqmGu7ySkMrSoI',skill:'diplomacy',grant:'Glad-Hand'},
  {feat:'Miresoul',sourceId:'feats:xruboxaTF6nw8l7M',skill:'acrobatics',grant:'Quick Squeeze'},
  {feat:'Tangle of Limbs',sourceId:'feats:lXa8w9W4BIFkuagU',skill:'athletics',grant:'Titan Wrestler'},
