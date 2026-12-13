@@ -30,7 +30,7 @@ export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter
  const target=probeTarget(attacker,weapon.isRanged?2:1);
  const arena={...encounter,gridWidth:Math.max(encounter.gridWidth??0,8),gridHeight:Math.max(encounter.gridHeight??0,8),ambientLight:'bright'} as CombatEncounterData;
  const tileMap=new Map();
- const geometry={encounter:arena,tileMap,strike:{encounter:arena,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:attacker.id,defensiveWindows:true,outcomeWindows:true}};
+ const geometry={encounter:arena,tileMap,strike:{encounter:arena,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:attacker.id,defensiveWindows:true,outcomeWindows:true,nowSeconds:0}};
  const issues=new Set<string>();
  for(const seed of GREENLIGHT_SEEDS){
   try{
