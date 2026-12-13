@@ -119,7 +119,7 @@ export function reviewedActionDedication(feat:{n:string;sourceId?:string}){
 export function ownedArchetypeGrant(owner:GrantOwner,key:keyof typeof grants){
  if(owner.side!=='pc'||!Number.isSafeInteger(owner.level))return;
  // These published archetype skill feats may occupy a normal skill slot.
- const skillSources=new Set(['feats:wpqKltAoJjRQgWow','feats:B2sX3irC8DEH7JyY']);
+ const skillSources=new Set(['feats:wpqKltAoJjRQgWow','feats:B2sX3irC8DEH7JyY','feats:5qXw5Gl9TxbPMZLB']);
  const owned=(spec:Root)=>{
   const rows=(owner.feats??[]).filter(f=>f.name===spec.name&&(f.category==='Archetype'||f.category==='Skill'&&skillSources.has(spec.id))&&
    Number.isSafeInteger(f.level)&&f.level>=spec.level&&f.level<=owner.level!&&
