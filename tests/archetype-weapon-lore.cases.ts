@@ -1,3 +1,4 @@
+import {pirateTrainingGrant,projectPirateTrainingChoice} from '../src/lib/pirateTraining';
 import {backstabberPrecision,bountyHunterPrecision} from '../src/lib/rules/integration/archetypePrecision';
 import {strikeLethality} from '../src/lib/rules/combat/statistics';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
@@ -64,6 +65,53 @@ export function runArchetypeWeaponLoreCases(build:Build){
    assert.equal(degree(owner,'swim','athletics','success'),'success');
    assert.equal(degree({...owner,feats:[runner]},'climb','athletics','success'),'success');
    assert.equal(degree({...owner,feats:[root,runner,runner]},'balance','acrobatics','success'),'success');
+ }
+
+ // Pirate Combat Training grants one explicit child without buying a second slot.
+ {
+   const source=lookupCompendiumFeat('Pirate Combat Training')!;
+   const pc=build('Wizard',4,{primaryWeaponId:'rapier'});
+   const root={...classifyImportedFeat('Pirate Dedication','Archetype',2),slot:'Free Archetype 2'};
+   const before={...pc,feats:[root]};
+   const index=advancementFeatSlots('Wizard',4,true)!.findIndex(s=>s.kind==='free-archetype');
+   const pick={slotIndex:index,sourceId:source.sourceId!};
+   assert.equal(advancementFeatCandidates(pc,index,[source],true).length,0);
+   const candidate=advancementFeatCandidates(before,index,[source],true)[0];
+   assert.equal(candidate?.status,'choice-required');
+   assert.deepEqual(candidate?.parameterChoices?.options,['Combat Climber','Underwater Marauder']);
+   assert.equal(acquireAdvancementFeat(before,pick,true).ok,false);
+   assert.equal(acquireAdvancementFeat(before,{...pick,extra:'Titan Wrestler'},true).ok,false);
+   for(const [name,id] of [['Combat Climber','feats:09PurtIanNUPfNRq'],['Underwater Marauder','feats:iOY6YfGBaOvMNAor']] as const){
+     const result=acquireAdvancementFeat(before,{...pick,extra:name},true);
+     assert.ok(result.ok,JSON.stringify(result));
+     assert.equal(result.record.extra,name);
+     assert.equal(result.character.feats.filter(f=>f.publishedFeatSourceId===id).length,1);
+     assert.equal(result.character.feats.find(f=>f.publishedFeatSourceId===id)?.slot,'Granted by Pirate Combat Training');
+     assert.equal(result.character.feats.length,before.feats.length+2);
+     const existing=classifyImportedFeat(name,'Skill',1);
+     const duplicate=acquireAdvancementFeat({...before,feats:[root,existing]},{...pick,extra:name},true);
+     assert.ok(duplicate.ok,JSON.stringify(duplicate));
+     assert.equal(duplicate.character.feats.filter(f=>f.publishedFeatSourceId===id).length,1);
+   }
+ }
+
+ // Direct builds and advancement use the same source-owned bonus grant.
+ {
+   const patch:Partial<CharacterBuilderDraft>={trainedSkills:['intimidation'],freeArchetypeFeats:['Pirate Dedication','Pirate Combat Training']};
+   const missing=build('Fighter',4,patch);
+   assert.ok(pirateTrainingGrant(missing));
+   assert.equal(pirateTrainingGrant(missing)?.feat.extra,undefined);
+   for(const [name,id] of [['Combat Climber','feats:09PurtIanNUPfNRq'],['Underwater Marauder','feats:iOY6YfGBaOvMNAor']] as const){
+     const chosen=build('Fighter',4,{...patch,dedicationChoices:{'Pirate Combat Training':{feat:name}}});
+     assert.equal(pirateTrainingGrant(chosen)?.feat.extra,name);
+     assert.equal(chosen.feats.filter(f=>f.publishedFeatSourceId===id).length,1);
+     assert.equal(chosen.feats.find(f=>f.publishedFeatSourceId===id)?.slot,'Granted by Pirate Combat Training');
+     assert.deepEqual(projectPirateTrainingChoice(chosen,name),chosen.feats);
+   }
+   const invalid=build('Fighter',4,{...patch,dedicationChoices:{'Pirate Combat Training':{feat:'Titan Wrestler'}}});
+   assert.equal(pirateTrainingGrant(invalid)?.feat.extra,undefined);
+   const orphan=build('Fighter',4,{freeArchetypeFeats:[],dedicationChoices:{'Pirate Combat Training':{feat:'Combat Climber'}}});
+   assert.equal(orphan.feats.some(f=>f.slot==='Granted by Pirate Combat Training'),false);
  }
 
  // Archer's familiarity must be settled during native level-up, not just

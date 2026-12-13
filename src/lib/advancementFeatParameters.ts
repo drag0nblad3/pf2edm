@@ -1,3 +1,6 @@
+import {classifyImportedFeat} from './pf2eCompendium';
+import {isDniFeat} from './compendium/contentDni';
+import {pirateTrainingId,pirateTrainingChildOptions,projectPirateTrainingChoice} from './pirateTraining';
 import {chosenAncestryResistanceSource,ancestryResistanceOptions} from './ancestryCombatPassives';
 import {isSpiritCompanionChoice,spiritCompanionOptions,applySpiritCompanionAcquisition} from './archetypeAdvancement';
 import {isHybridFocusChoice,hybridFocusOptions} from './rules/spellcasting/archetypeChosenFocus';
@@ -8,7 +11,22 @@ import {additionalLoreChoice,builderAdditionalLores,loreAssuranceChoice,loreIden
 import {assuranceSkill,hasSkillAssurance} from './rules/exploration/medicineFeats';
 import type {CompendiumFeat} from './pf2eRulesCompendium';
 
-type ParameterKind='ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise';
+function pirateTrainingChoice(feat:CompendiumFeat){return feat.n==='Pirate Combat Training'&&feat.l===4&&feat.sourceId===pirateTrainingId&&!isDniFeat(feat.n,feat.sourceId);}
+function pirateTrainingOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
+ if(!pirateTrainingChoice(feat)||pc.source!=='builder'||pc.level<4||pc.feats.some(f=>f.name===feat.n||f.publishedFeatSourceId===pirateTrainingId))return [];
+ const preview={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:'Preview Pirate Combat Training'};
+ const owner={...pc,feats:[...pc.feats,preview]};
+ return pirateTrainingChildOptions(owner).filter(choice=>!!projectPirateTrainingChoice(owner,choice));
+}
+function acquirePirateTraining(pc:CharacterSheet,feat:CompendiumFeat,record:ImportedFeat):CharacterSheet|undefined{
+ if(!pirateTrainingChoice(feat)||record.publishedFeatSourceId!==pirateTrainingId)return;
+ const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
+ if(!record.extra||!pirateTrainingOptions(before,feat).includes(record.extra))return;
+ const feats=projectPirateTrainingChoice(pc,record.extra);
+ return feats?{...pc,feats}:undefined;
+}
+
+type ParameterKind='pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
@@ -20,6 +38,7 @@ const supported:Readonly<Record<string,ParameterKind>>={
  'feats:4tTkRyOQ0VuRBac3':'terrain-expertise',
 };
 export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|undefined{
+ if(pirateTrainingChoice(feat))return 'pirate-training';
  if(chosenAncestryResistanceSource(feat))return 'ancestry-resistance';
  if(isSpiritCompanionChoice(feat))return 'spirit-companion';
  if(isHybridFocusChoice(feat))return 'hybrid-focus';
@@ -44,6 +63,7 @@ function chosenIdentity(kind:ParameterKind,name:string,extra?:string):string|und
 export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFeat):{options:string[];allowNewLore:boolean}|undefined{
  const kind=advancementParameterKind(feat);
  if(!kind)return undefined;
+ if(kind==='pirate-training')return {options:pirateTrainingOptions(pc,feat),allowNewLore:false};
  if(kind==='ancestry-resistance')return {options:ancestryResistanceOptions(pc,feat),allowNewLore:false};
  if(kind==='spirit-companion')return {options:spiritCompanionOptions(pc,feat),allowNewLore:false};
  if(kind==='hybrid-focus')return {options:hybridFocusOptions(pc,feat),allowNewLore:false};
@@ -61,6 +81,7 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  const kind=advancementParameterKind(feat);
  if(!kind||typeof value!=='string'||!value.trim())return {ok:false,reason:'Explicit feat choice required'};
  const extra=value.trim();
+ if(kind==='pirate-training')return pirateTrainingOptions(pc,feat).includes(extra)?{ok:true,extra,identity:pirateTrainingId}:{ok:false,reason:'Choose Combat Climber or Underwater Marauder'};
  if(kind==='ancestry-resistance')return ancestryResistanceOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose an available ancestry resistance'};
  if(kind==='spirit-companion')return spiritCompanionOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose an available animal companion'};
  if(kind==='hybrid-focus')return hybridFocusOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose a supported hybrid study'};
@@ -80,6 +101,7 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  * resolution and automatic Additional Lore progression. */
 export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,record:ImportedFeat):CharacterSheet|undefined{
  const kind=advancementParameterKind(feat);
+ if(kind==='pirate-training')return acquirePirateTraining(pc,feat,record);
  if(kind==='ancestry-resistance')return pc; // The source-owned feat record supplies the live resistance.
  if(kind==='spirit-companion')return applySpiritCompanionAcquisition(pc,feat,record);
  if(kind==='hybrid-focus')return pc; // The shared focus acquisition transaction settles the grant.
