@@ -1,3 +1,5 @@
+import {mountainMovementDefense} from './monkFeatRules';
+import {activeClassStance} from '../../earlyClassFeatures';
 import {lowHpSkillModifiers} from '../exploration/lowLevelSkillFeats';
 import {creatureSkillModifiers,forebearModifiers,feyTrackerModifiers} from './creatureContextClassFeats';
 import {mediumAwareness,farThrowPenalty,levelSixSaveModifiers} from './levelSixClassFeats';
@@ -340,7 +342,7 @@ export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'w
  const normalized=traits?.map(t=>t.trim().toLowerCase());
  const fear=normalized?.includes('fear')??false;
  const mental=normalized?.includes('mental')??false;
- const result=resolveEffectSave(c,save,normalized,[...extra,...deadweightSaveModifiers(c.conditions,contributions.movement),...earthbondSaveModifiers(c,contributions.movement?.forcedMovement),...(contributions.movement?.inflictsProne?classFeatGroundDefense(c,'prone-save'):[]),...timedPersistentPoisonSaveModifiers(c.conditions,save,contributions.inflictsPersistentPoison===true),...armorSaveCandidates(c.armorCheck,c.playerAttributes?.dex,save,contributions.damaging===true),
+ const result=resolveEffectSave(c,save,normalized,[...extra,...deadweightSaveModifiers(c.conditions,contributions.movement),...mountainMovementDefense(activeClassStance(c),contributions.movement?.forcedMovement===true||contributions.movement?.inflictsProne===true),...earthbondSaveModifiers(c,contributions.movement?.forcedMovement),...(contributions.movement?.inflictsProne?classFeatGroundDefense(c,'prone-save'):[]),...timedPersistentPoisonSaveModifiers(c.conditions,save,contributions.inflictsPersistentPoison===true),...armorSaveCandidates(c.armorCheck,c.playerAttributes?.dex,save,contributions.damaging===true),
    {source:'effect:save-fear',type:'status',value:fear?Math.max(statusBonus(c,'save-fear'),heldImplementBonus(c,'regalia')):0},
    {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
  ],originTraits,contributions.modifierAdjustments,contributions.effectClock,contributions.affliction,{...contributions.movement,magical:contributions.magical});

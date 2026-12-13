@@ -1,3 +1,4 @@
+import {mountainMovementDefense,mountainStrongholdDexCap} from './rules/combat/monkFeatRules';
 /**
  * Low-level (1st–5th) class features for Monk, Magus, Summoner and Kineticist.
  *
@@ -245,6 +246,8 @@ export function stanceAthleticsModifiers(actor:HasStance,action?:string):Numeric
 }
 export function stanceManeuverDefense(actor:HasStance,save:string,action:string):NumericModifier[]{
   const stance=activeClassStance(actor);
+  const mountain=mountainMovementDefense(stance,(save==='fortitude'&&['shove','reposition'].includes(action))||(save==='reflex'&&action==='trip'));
+  if(mountain.length)return mountain;
   if(stance==='Reflective Ripple Stance'&&save==='reflex'&&['trip','disarm'].includes(action)||stance==='Twisting Petal Stance'&&save==='fortitude'&&action==='shove')return [{source:MONK_STANCES[stance!].sourceId,type:'circumstance',value:2}];
   return [];
 }
@@ -309,12 +312,13 @@ export function stanceStrikeProblem(actor: HasStance & Partial<Pick<Combatant, '
 /** AC adjustment from a stance, relative to the combatant's recorded AC.
  * Mountain Stance replaces the Dex contribution with a +4 item bonus (it stacks
  * with explorer's clothing potency, which the recorded AC already includes). */
-export function stanceAcModifiers(actor: HasStance & Partial<Pick<Combatant, 'playerAttributes'>>): { item: number; circumstance: number } {
+export function stanceAcModifiers(actor: HasStance & Partial<Pick<Combatant, 'playerAttributes'|'side'|'className'|'level'|'masterCombatantId'|'feats'>>): { item: number; circumstance: number } {
   const stance = activeClassStance(actor);
   if (!stance || !isMonkStance(stance)) return { item: 0, circumstance: 0 };
   const def = MONK_STANCES[stance];
   const dex = actor.playerAttributes?.dex ?? 0;
-  const dexLoss = def.dexCap !== undefined ? Math.max(0, dex - def.dexCap) : 0;
+  const cap=stance==='Mountain Stance'?mountainStrongholdDexCap(actor):def.dexCap;
+  const dexLoss = cap !== undefined ? Math.max(0, dex - cap) : 0;
   return { item: (def.acItemBonus ?? 0) - dexLoss, circumstance: def.acCircumstance ?? 0 };
 }
 

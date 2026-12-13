@@ -1,3 +1,5 @@
+import {innerFireResistance} from '../combat/monkFeatRules';
+import {activeClassStance} from '../../earlyClassFeatures';
 import {levelSixResistances} from '../combat/levelSixClassFeats';
 import {timedPersistentDamageResistance} from './timedConsumableEffects';
 import {kineticistOriginResistances} from './kineticistJunctions';
@@ -22,7 +24,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   // defenses before IWR rather than reducing raw damage and stacking twice.
   const reactionResistance=extra?.reactionResistance;
   // Cobra Stance: poison resistance equal to half level.
-  const poisonResistance=stancePoisonResistance(target),fireResistance=stanceFireResistance(target);
+  const poisonResistance=stancePoisonResistance(target),inner=innerFireResistance(target,activeClassStance(target)),fireResistance=Math.max(inner,stanceFireResistance(target));
   const dragonResistance=source?.traits?.includes('dragon')?actorDraconicResistance(target,source):undefined;
   // Oracular curse: weaknesses while cursebound; matching resistances and immunities are suppressed.
   const curse=oracleCurseDefenses(target);
@@ -44,7 +46,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
     ...(skin?[skin]:[]),
     ...(dragonResistance?[dragonResistance]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
-    ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[]),...kept(fireResistance>0?[{type:'fire',value:fireResistance}]:[])]};
+    ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[]),...kept(fireResistance>0?[{type:'fire',value:fireResistance}]:[]),...kept(inner>0?[{type:'cold',value:inner}]:[])]};
   // Phase Familiar: resistance to all damage and immunity to precision for this event.
   const phase=extra?.phaseFamiliarResistance??0;
   const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...(reacted.resistances??[]),{type:'all',value:phase}]}:reacted;
