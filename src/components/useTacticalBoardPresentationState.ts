@@ -89,7 +89,7 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   const [vfxEvents, setVfxEvents] = useState<CombatVfxEvent[]>([]);
   const [resultBanner, setResultBanner] = useState<CombatResultBanner | null>(null);
   const [overtureSkill,setOvertureSkill]=useState<SkillKey|undefined>();
-  const [pendingSpellCast, setPendingSpellCast] = useState<{ spell: SpellEntry; actionCost: 1 | 2 | 3 } | null>(null);
+  const [pendingSpellCast, setPendingSpellCast] = useState<{ deliveryId?:string; spell: SpellEntry; actionCost: 1 | 2 | 3 } | null>(null);
   const [bloodMagicSelection,setBloodMagicSelection]=useState('');
   /** Which caster/slot the pending spell is cast from (set by initiateSpellCast, read when it resolves). */
   const [castRankChoice, setCastRankChoice] = useState<Record<string, number>>({});
