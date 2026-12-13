@@ -1,10 +1,14 @@
-import {classFeatSwimSpeed} from './classFeatPassives';
+import {classFeatSwimSpeed,ownsStudentOfWater,classFeatSwimEqualsLand,classFeatAthleteSpeedFraction} from './classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {commanderTrainingSpeed,NAVAL_TRAINING} from '../integration/commanderTacticAuthority';
 import {timedConsumableSwimSpeed,timedConsumableSwimEqualsLand} from '../integration/timedConsumableEffects';
 import {isPrototypeConstruct,isOwnedConstructInnovation,actsOnOwnerTurn} from '../integration/constructCompanion';
 import {hasModification} from '../integration/constructModificationChoices';
-import type {Combatant,GridTile} from '../../../types/pf2e';
+import {isAirborne} from './groundContact';
+import {isDniFeat} from '../../compendium/contentDni';
+import links from '../../../data/compendium/feats-source-links.json';
+import type {NumericModifier} from '../resolution/modifiers';
+import type {Combatant,GridTile,WeaponAttack} from '../../../types/pf2e';
 import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
 import {isSedacthyRoot} from '../integration/sedacthy';
 import {ancestryIdentity,ancestrySourceFacts,heritageSourceFacts} from '../../characterSourceFacts';
@@ -117,4 +121,51 @@ export function waterFootprint(actor:Combatant,tiles:Map<string,GridTile>):boole
  * Enemy movement remains limited to the reviewed native speed sources. */
 export function canUseSwim(actor:Combatant):boolean{
  return actor.side==='pc'&&!isPrototypeConstruct(actor)||reviewedSwimSpeed(actor)!==undefined||(!isPrototypeConstruct(actor)&&timedConsumableSwimEqualsLand(actor.conditions));
+}
+
+/** The horizontal board treats non-fordable water as its submerged space.
+ * Shallow water, partial footprints, airborne and mounted actors do not
+ * establish submersion. The tile's elevation remains the terrain reference. */
+export function submergedWaterFootprint(actor:Combatant,tiles:Map<string,GridTile>):boolean{
+ return !isAirborne(actor)&&!actor.mountedOnId&&!actor.mountedRiderId&&waterFootprint(actor,tiles)&&
+  occupiedSquareKeys(actor).every(k=>tiles.get(k)?.shallowWater!==true);
+}
+export function studentWaterCover(target:Combatant,origin:Combatant|{x:number;y:number},tiles:Map<string,GridTile>):number{
+ if(!ownsStudentOfWater(target)||!submergedWaterFootprint(target,tiles))return 0;
+ // All occupied origin cells must be outside water; an ambiguous shoreline
+ // footprint does not grant an automatic benefit. An airborne origin is dry.
+ if('conditions' in origin){
+  if(origin.id===target.id)return 0;
+  return isAirborne(origin)||occupiedSquareKeys(origin).every(k=>tiles.get(k)?.terrain!=='water')?2:0;
+ }
+ return tiles.get(origin.x+','+origin.y)?.terrain!=='water'?2:0;
+}
+
+const marauderSource='feats:iOY6YfGBaOvMNAor';
+/** The skill feat may be acquired directly or as the exact Student of Water
+ * child. No class-name fallback or speculative exemption from other rules. */
+export function ownsUnderwaterMarauder(actor:Combatant):boolean{
+ return actor.side==='pc'&&actor.level>=1&&!isDniFeat('Underwater Marauder',marauderSource)&&
+  !!actor.feats?.some(f=>f.level>=1&&f.level<=actor.level&&
+   (f.sourceLink?f.sourceLink.documentId===marauderSource&&f.sourceLink.revision===links.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===marauderSource):f.publishedFeatSourceId===marauderSource));
+}
+export function aquaticOffGuard(actor:Combatant,tiles:Map<string,GridTile>):boolean{
+ return submergedWaterFootprint(actor,tiles)&&!ownsUnderwaterMarauder(actor)&&reviewedSwimSpeed(actor)===undefined&&
+  !classFeatSwimEqualsLand(actor)&&classFeatAthleteSpeedFraction(actor)===undefined&&!timedConsumableSwimEqualsLand(actor.conditions);
+}
+/** Endpoint-backed horizontal-board aquatic context. No inferred water
+ * volume for dry-to-dry rays, nor submerged state for fordable water. */
+export function aquaticAttackModifiers(attacker:Combatant,target:Combatant,weapon:Pick<WeaponAttack,'isRanged'|'damageType'>,tiles:Map<string,GridTile>,damageType:string=weapon.damageType):NumericModifier[]{
+ const inWater=submergedWaterFootprint(attacker,tiles),throughWater=inWater||submergedWaterFootprint(target,tiles);
+ if(!throughWater||!['bludgeoning','slashing'].includes(damageType)||inWater&&!weapon.isRanged&&ownsUnderwaterMarauder(attacker))return [];
+ return [{source:'Aquatic combat',type:'circumstance',value:-2}];
+}
+export function aquaticRangeIncrement(attacker:Combatant,target:Combatant,increment:number|undefined,tiles:Map<string,GridTile>):number|undefined{
+ return increment!==undefined&&(submergedWaterFootprint(attacker,tiles)||submergedWaterFootprint(target,tiles))?increment/2:increment;
+}
+
+/** A submerged origin cannot produce the fire portion of a mixed effect.
+ * The other damage components are retained, not the whole effect cancelled. */
+export function aquaticNonFireComponents<T extends {type:string}>(actor:Combatant,tiles:Map<string,GridTile>,components:readonly T[]):T[]{
+ return submergedWaterFootprint(actor,tiles)?components.filter(p=>p.type.trim().toLowerCase()!=='fire'):[...components];
 }

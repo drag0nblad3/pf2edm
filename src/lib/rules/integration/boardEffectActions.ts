@@ -1,3 +1,4 @@
+import {submergedWaterFootprint} from '../combat/waterMovement';
 import {damageReactionCandidate} from './damageReactionEligibility';
 import type { Combatant, GridTile, CombatLogEntry, DamagePacket, DamageComponent, ConditionInstance, FloatingText, PendingReaction } from '../../../types/pf2e';
 import type { CombatVfxEvent } from '../../../components/CombatVfxLayer';
@@ -60,7 +61,7 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
       const victim=prev.find(c=>c.id===targetId);
       const boneArmor=victim&&(extra?.packets??[{type:damageType,amount:rawDamage}]).some(p=>p.type==='bludgeoning'&&p.amount>0)?planBoneArmor(victim,prev,tileMap):undefined;
       let cursor=0;
-      const result=applyCombatDamage(prev,{targetId,rawDamage,damageType,isCrit,extra:{...extra,boneArmor}},ownerId,
+      const result=applyCombatDamage(prev,{targetId,rawDamage,damageType,isCrit,extra:{...extra,boneArmor,aquaticResistance:!!victim&&submergedWaterFootprint(victim,tileMap)}},ownerId,
         sides=>{
           const index=cursor++,cached=damageDice[index];
           if(cached){if(cached.sides!==sides)throw Error('Damage replay dice mismatch');return cached.value;}

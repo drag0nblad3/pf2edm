@@ -1,5 +1,6 @@
 import {legchairCover} from './mountSupport';
 import {ridingFeat} from '../integration/mountedCombat';
+import {studentWaterCover,aquaticOffGuard} from './waterMovement';
 import {earthJunctionAC} from '../integration/kineticistJunctions';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {stagedEquipmentArmorClass} from '../integration/stagedEquipmentModifiers';
@@ -34,7 +35,7 @@ export function getEffectiveAC(
   opts?: { spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
-  const isOffGuard=offGuard||opts?.activityOffGuard===true;
+  const isOffGuard=offGuard||opts?.activityOffGuard===true||aquaticOffGuard(target,tileMap);
   const owned=ownedCombatFlatModifiers(target,'ac',{raging:hasCondition(target,'Raging')});
   // Geometry and legacy effect adapters contribute candidates; C owns the
   // sign-specific typed stacking. Do not count inherited Off-Guard twice.
@@ -83,7 +84,7 @@ export function getEffectiveAC(
   if (attacker) {
     const los = checkCreatureLine(attacker,target,tileMap);
     coverBonus = los.coverBonus;
-    coverBonus=Math.max(coverBonus,creatureCoverBonus(attacker,target,allCombatants));
+    coverBonus=Math.max(coverBonus,creatureCoverBonus(attacker,target,allCombatants),studentWaterCover(target,attacker,tileMap));
   }
   if(attacker && !opts?.area && legchairCover(allCombatants,target.id)){
     coverBonus=Math.max(coverBonus,1);
@@ -120,7 +121,7 @@ export function getAreaCoverBonus(
   oy: number,
   tileMap: Map<string, GridTile>
 ): number {
-  let cover = checkCreatureLine({x:ox,y:oy},target,tileMap).coverBonus;
+  let cover = Math.max(checkCreatureLine({x:ox,y:oy},target,tileMap).coverBonus,studentWaterCover(target,{x:ox,y:oy},tileMap));
   if (hasCondition(target, 'Taking Cover')) cover = cover >= 2 ? 4 : Math.max(cover, 2);
   return cover;
 }

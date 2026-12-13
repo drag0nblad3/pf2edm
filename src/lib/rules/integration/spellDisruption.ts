@@ -1,4 +1,5 @@
-import type {Combatant,SpellEntry} from '../../../types/pf2e';
+import {submergedWaterFootprint} from '../combat/waterMovement';
+import type {Combatant,SpellEntry,GridTile} from '../../../types/pf2e';
 import {actionDisruption,sensoryConsequences} from '../effects/conditionChecks';
 import {canConcentrateWhileRaging} from '../../playerRules';
 import {projectCombatConditions,combatActionRestrictions} from './combatConditionProjection';
@@ -17,8 +18,9 @@ export function spellActionTraits(spell:SpellTraits,assumeManipulateWhenUnknown=
  return traits;
 }
 /** Shared casting permission, independent of targeting, cost and spell-slot ownership. */
-export function spellCastingIssue(caster:Pick<Combatant,'conditions'|'defeated'|'finisherUsed'>,spell:SpellTraits):string|undefined{
+export function spellCastingIssue(caster:Pick<Combatant,'conditions'|'defeated'|'finisherUsed'>&Partial<Combatant>,spell:SpellTraits,tileMap?:Map<string,GridTile>):string|undefined{
  const traits=spellActionTraits(spell,true);
+ if(tileMap&&traits.includes('fire')&&typeof caster.x==='number'&&typeof caster.y==='number'&&submergedWaterFootprint(caster as Combatant,tileMap))return 'Fire spells cannot be cast underwater';
  if(combatActionRestrictions(caster,{id:spell.id,traits}).length)return 'Casting action restricted';
  if(caster.finisherUsed&&traits.includes('attack'))return 'Attack prohibited after Finisher';
  if(!canConcentrateWhileRaging(caster,traits,'cast-a-spell'))return 'Concentrate prohibited while raging';
