@@ -1,3 +1,4 @@
+import {joinPair,rideable} from '../combat/mountedPair';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -23,9 +24,9 @@ export function mountPlan(state:readonly Combatant[],actor:string,target:string,
     hasCondition(a,'Controlled')||hasCondition(a,'Prone')||combatActionRestrictions(a,{id:MOUNT,traits:['move']}).length)return;
  if(down===true){
   if(a.mountedOnId!==target||m.mountedRiderId!==actor||a.x!==m.x||a.y!==m.y)return;
-  const w=footprintWidth(m),r=footprintWidth(a);
+  const w=footprintWidth(m),r=footprintWidth({...a,mountedOnId:undefined});
   for(let y=m.y-r;y<m.y+w+1;y++)for(let x=m.x-r;x<m.x+w+1;x++){
-   const pos={...a,x,y,zFt:getTileElevationFt(x,y,g.tileMap),mountedOnId:undefined};
+   const pos={...a,x,y,zFt:getTileElevationFt(x,y,g.tileMap),mountedOnId:undefined,mountedWidth:undefined};
    if(footprintsOverlap(pos,m)||!canPlaceFootprint(pos,g.encounter,g.tileMap,state)||creatureDistanceFt(pos,m)>5||
     Math.abs(pos.zFt-m.zFt)>5||checkCreatureLine(m,pos,g.tileMap,5,true).blocked)continue;
    return state.map(c=>c===a?pos:c===m?{...m,mountedRiderId:undefined}:c);
@@ -33,12 +34,10 @@ export function mountPlan(state:readonly Combatant[],actor:string,target:string,
   return;
  }
  if(down!==false||a.mountedOnId||m.mountedRiderId||m.defeated||m.currentHp<=0||cannotAct(m)||hasCondition(m,'Prone')||
-    !m.isMount||creatureSizeRank(m.size)<=creatureSizeRank(a.size)||creatureDistanceFt(a,m)>5||
+    !rideable(a,m)||creatureSizeRank(m.size)<=creatureSizeRank(a.size)||creatureDistanceFt(a,m)>5||
     Math.abs(a.zFt-m.zFt)>5||checkCreatureLine(a,m,g.tileMap,5,true).blocked||
     state.some(c=>c.mountedOnId===target||c.mountedRiderId===actor))return;
- const attacksThisTurn=Math.max(a.attacksThisTurn,m.attacksThisTurn);
- return state.map(c=>c===a?{...a,x:m.x,y:m.y,zFt:m.zFt,mountedOnId:target,attacksThisTurn}:
-  c===m?{...m,mountedRiderId:actor,attacksThisTurn}:c);
+ return joinPair(state,a,m);
 }
 export function mountHandler(g?:StrikeGeometry):EffectHandler<Combatant[]>{
  function valid(state:readonly Combatant[],i:EffectInvocation){

@@ -42,7 +42,7 @@ export function reviewedFlySpeed(actor:Combatant):number|undefined{
 export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,state:readonly Combatant[],exactPath?:readonly string[]):Map<string,ReachableCell>{
   const speed=reviewedFlySpeed(actor);
   if(speed===undefined||actor.zFt!==getTileElevationFt(actor.x,actor.y,tileMap)||
-    actor.mountedOnId||actor.mountedRiderId||['Flying','Blinded','Confused','Fleeing','Controlled'].some(n=>actor.conditions.some(c=>c.name===n)))return new Map();
+    actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||['Flying','Blinded','Confused','Fleeing','Controlled'].some(n=>actor.conditions.some(c=>c.name===n)))return new Map();
   const burst=ancestryFlight(actor);
   const cells=computeReachableCells(actor,encounter,tileMap,[...state],'fly',speed,!!burst,exactPath);
   if(burst)for(const key of cells.keys()){
@@ -152,7 +152,7 @@ export function computeReachableCells(
   if(actor.mountedOnId||combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
 
   if(hasReviewedWispImmunity(actor)&&mode!=='fly')return new Map();
-  if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return new Map();
+  if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||hasCondition(actor,'Flying')))return new Map();
   if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
   const profile=movementTraversalProfile(actor,mode,allCombatants,encounter,tileMap);
   const optimisticTumble=mode==='tumble'&&!!ownedArchetypeGrant(actor,'acrobat');

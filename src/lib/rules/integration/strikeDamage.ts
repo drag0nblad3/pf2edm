@@ -284,6 +284,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
         extraPackets.push({amount:supDmg,type:'piercing'});
         runeNotes.push(`+${supDmg} piercing (${sup.name} Support)`);
       } else if (key === 'horse_charge_bonus') {
+        if (attacker.mountedOnId !== sup.id || sup.mountedRiderId !== attacker.id || weapon.isRanged || (sup.carriedDistanceFt ?? 0) < 10) continue;
         const supDmg = 2 * totalDice * immediateMultiplier;
         runeBonus += supDmg;
         runeNotes.push(`+${supDmg} charge (${sup.name} Support)`);

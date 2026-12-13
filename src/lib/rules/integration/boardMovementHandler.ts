@@ -56,9 +56,9 @@ return createMovementWindowHandler<Combatant[]>({
     const actor=actorFor(state,invocation.action.context.actorId);
     if(!actor||!geometry||combatActionRestrictions(actor,{id:movementMode(invocation.action.definition.id),traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
     if(invocation.action.definition.id===FLY&&(reviewedFlySpeed(actor)===undefined||!movementTurnAllowed(state,actor,geometry,'fly')||
-      actor.mountedOnId||actor.mountedRiderId||
+      actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
-    if(invocation.action.definition.id===SWIM&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return false;
+    if(invocation.action.definition.id===SWIM&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||hasCondition(actor,'Flying')))return false;
     const mode=movementMode(invocation.action.definition.id);
     if(mode==='climb'&&constructClimbSpeed(actor)!==undefined&&!ownedConstructClimb(state,actor,geometry.strike?.turnOwnerId))return false;
     if(mode==='leap'||mode==='quick_jump'||mode==='long_jump')return jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true).has(tileKey(next.x,next.y));

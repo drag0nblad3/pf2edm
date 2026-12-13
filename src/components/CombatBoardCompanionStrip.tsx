@@ -1,3 +1,4 @@
+import {rideable} from '../lib/rules/combat/mountedPair';
 import {mountRequest} from '../lib/rules/integration/mountAction';
 import {toggleFamiliarSpace,maskFamiliarOwned} from '../lib/rules/integration/familiarSpace';
 import {maskTransformRequest} from '../lib/rules/integration/maskFamiliarAction';
@@ -42,7 +43,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                   >
                     {turnOwner.name.split(' ')[0]} ({ownerActionsRemaining}◆)
                   </button>
-                  {linkedCompanions.filter(c=>c.isMount&&c.companionKind==='animal_companion').map(m=>{
+                  {linkedCompanions.filter(c=>c.companionKind==='animal_companion'&&(turnOwner.mountedOnId===c.id||rideable(turnOwner,c))).map(m=>{
                     const down=turnOwner.mountedOnId===m.id;
                     const request=(id:string)=>mountRequest(id,turnOwner.id,m.id,down);
                     const preview=previewBasicAction(combatantSnapshot,request('preview:mount:'+m.id),boardStrikeGeometry());
@@ -124,7 +125,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                     </button>
                   )}
                   {linkedCompanions
-                    .filter((c) => c.companionKind !== 'eidolon' && !c.commandedThisTurn && !c.matureFreeActionUsed)
+                    .filter((c) => c.companionKind !== 'eidolon' && (!c.commandedThisTurn||c.purchasedMount&&c.actionsRemaining===0) && !c.matureFreeActionUsed)
                     .map((comp) => (
                       <button
                         key={`cmd-${comp.id}`}
@@ -133,7 +134,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         onClick={() => handleCommandOrSustainMinion(comp)}
                         className="px-2 py-1 rounded bg-[#62C38E]/20 text-[#62C38E] text-[10px] font-semibold border border-[#62C38E]/40 whitespace-nowrap shrink-0 disabled:opacity-40 cursor-pointer"
                       >
-                        {comp.isSummoned ? 'Sustain' : 'Command'} {comp.name.split(' ')[0]}
+                        {comp.commandOutcome&&comp.commandOutcome+' · '}{comp.isSummoned ? 'Sustain' : 'Command'} {comp.name.split(' ')[0]}
                       </button>
                     ))}
                   {ownedArchetypeGrant(turnOwner,'spiritCompanion')&&linkedCompanions.filter(comp=>comp.companionKind==='animal_companion'&&!comp.defeated).map(comp=>{

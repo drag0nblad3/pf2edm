@@ -73,7 +73,7 @@ export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:reado
   const a=footprintCenter(attacker),b=footprintCenter(target);
   let cover=0;
   for(const c of all){
-    if(c.id===attacker.id||c.id===target.id||c.defeated||c.mountedOnId)continue;
+    if(c.id===attacker.mountedOnId||c.id===attacker.id||c.id===target.id||c.defeated||c.mountedOnId)continue;
     if(c.zFt!==attacker.zFt||c.zFt!==target.zFt)continue; // only same-level interveners; 3D volumes remain unsupported
     const n=footprintWidth(c);
     let lo=0,hi=1;
@@ -84,7 +84,7 @@ export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:reado
     }
     if(hi-lo<=1e-9||hi<=0||lo>=1)continue;
     const rank=creatureSizeRank(c.size),largest=Math.max(creatureSizeRank(attacker.size),creatureSizeRank(target.size));
-    const contribution=rank-largest>=2?2:1;
+    const contribution=c.id===target.mountedOnId?1:rank-largest>=2?2:1;
     if(contribution===1&&(c.side==='enemy')===(attacker.side==='enemy')&&(target.side==='enemy')!==(attacker.side==='enemy')&&ignoresAlliedLesserCover(c))continue;
     cover=Math.max(cover,contribution);
   }

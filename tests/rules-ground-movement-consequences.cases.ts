@@ -7,7 +7,7 @@ import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,previewBasicAc
 const mover={id:'hero',name:'Hero',side:'pc',x:0,y:0,zFt:0,speedFt:25,reactionAvailable:true,conditions:[]} as unknown as Combatant;
 const geometry={encounter:{gridWidth:8,gridHeight:8} as CombatEncounterData,tileMap:buildTileMap([])};
 
-// Production square-entry integration: explicit hazards, disabled hazards, fall
+// Square entry, hazards, fall
 // interruption, and damage through the common HP transition.
 {
  const walker={...mover,level:1,initiative:15,currentHp:12,maxHp:12,tempHp:0,actionsRemaining:3,quickenedAction:false,tandemBonusAction:false,conditions:[],weapons:[],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false};
@@ -76,8 +76,8 @@ assert.equal(contactsGroundDuringMove(airborne,'stride'),false);
  const unowned=dispatchCombatAction(initialCombatantSnapshot([{...dancer,feats:[]},foe]),r,0,g,{next:()=>0.1}).snapshot;
  assert.equal(unowned.state[0].x,1);
  assert.equal(unowned.receipts[0].events.find(e=>e.data.kind==='movement-skill')?.data.skill,'acrobatics');
- const rider={...actor,id:'rider',mountedOnId:actor.id};
- const mount={...actor,mountedRiderId:rider.id};
+ const rider={...actor,id:'rider',size:'Small' as const,mountedOnId:actor.id};
+ const mount={...actor,size:'Medium' as const,companionKind:'animal_companion' as const,commandedThisTurn:true,isMount:true,masterCombatantId:rider.id,mountedRiderId:rider.id};
  const moved=dispatchCombatAction(initialCombatantSnapshot([mount,rider]),moveRequest('mounted',actor.id,'stride',3,0,path),0,g,{next:()=>0.5}).snapshot;
  assert.deepEqual(moved.state.map(c=>c.x),[3,3]);assert.equal(moved.state[1].actionsRemaining,3);
  const hidden={...actor,conditions:[{name:'Hidden' as const,vsId:foe.id}]};

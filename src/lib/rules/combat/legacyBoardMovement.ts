@@ -16,7 +16,7 @@ export function applyLegacyMovementPlacement(combatants: Combatant[], activeComb
   return combatants.map((c) => {
         if (c.id === activeCombatant.id || (riderId && c.id === riderId)) {
           // Moving ends Take Cover.
-          return { ...c, x, y, zFt: nextZ, ...(c.id===activeCombatant.id&&voluntaryPath?{diagonalStepsThisTurn:diagonalSteps(c)+countPathDiagonals(voluntaryPath)}:{}), conditions: removeCondition(c.conditions, 'Taking Cover') };
+          return { ...c, x, y, zFt: nextZ, ...(riderId&&voluntaryPath&&c.id===activeCombatant.id?{carriedDistanceFt:(c.carriedDistanceFt??0)+5*Math.max(0,voluntaryPath.length-1)}:{}), ...(c.id===activeCombatant.id&&voluntaryPath?{diagonalStepsThisTurn:diagonalSteps(c)+countPathDiagonals(voluntaryPath)}:{}), conditions: removeCondition(c.conditions, 'Taking Cover') };
         }
         // A grappler that moves away releases its hold (Grabbed/Restrained end).
         if (c.conditions.some((k) => (k.name === 'Grabbed' || k.name === 'Restrained') && k.sourceId === activeCombatant.id)) {

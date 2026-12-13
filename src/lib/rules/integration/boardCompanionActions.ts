@@ -33,7 +33,7 @@ interface BoardCompanionContext {
 /** Legacy companion control, tandem actions, support and mounting. */
 export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, linkedCompanions, activeCombatant, encounter, tileMap, combatants, spendActions, setCombatants, setControlledUnitId, setMoveMode, centerCameraOn, pushLog, boardStrikeGeometry, dispatchBoardTransaction, nextCommandId }: BoardCompanionContext) {
   const handleCommandOrSustainMinion = (comp: Combatant,extended=false) => {
-    if (!turnOwner || comp.commandedThisTurn||comp.matureFreeActionUsed||comp.defeated||comp.masterCombatantId!==turnOwner.id) return;
+    if (!turnOwner || comp.commandedThisTurn&&!comp.purchasedMount||comp.matureFreeActionUsed||comp.defeated||comp.masterCombatantId!==turnOwner.id) return;
     const geometry=boardStrikeGeometry();
     if(extended&&(comp.isSummoned||!geometry.strike))return;
     if(!comp.isSummoned&&geometry.strike){
@@ -42,7 +42,7 @@ export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, 
       if(!planSustainSummon(combatants,turnOwner.id,turnOwner.id,comp.id))return;
       setCombatants(prev=>planSustainSummon(prev,turnOwner.id,turnOwner.id,comp.id)??prev);
     }else{
-      if(ownerActionsRemaining<1)return;
+      if(ownerActionsRemaining<1||comp.purchasedMount)return;
       spendActions(turnOwner.id,1);
       setCombatants(prev=>prev.map(c=>c.id===comp.id?{...c,actionsRemaining:2,commandedThisTurn:true}:c));
     }
@@ -54,7 +54,7 @@ export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, 
       actorName: turnOwner.name,
       side: 'pc',
       action: comp.isSummoned ? `Sustain ${comp.name} (1◆)` : `Command ${comp.name} (${extended?2:1}◆)`,
-      detail: `${comp.name} gained ${extended?3:2} Minion actions for this turn!`,
+      detail: comp.purchasedMount?"Command an Animal · one action on success":`${comp.name} gained ${extended?3:2} Minion actions for this turn!`,
     });
   };
 
@@ -113,7 +113,7 @@ export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, 
   };
 
   const handleCompanionSupport = (comp: Combatant) => {
-    if (comp.companionKind !== 'animal_companion' || comp.actionsRemaining < 1 || comp.supportBenefitActive) return;
+    if (comp.purchasedMount || comp.companionKind !== 'animal_companion' || comp.actionsRemaining < 1 || comp.supportBenefitActive || comp.carriedDistanceFt&&!comp.isMount) return;
     spendActions(comp.id, 1);
     setCombatants((prev) =>
       prev.map((c) => (c.id === comp.id ? { ...c, supportBenefitActive: true } : c))

@@ -1,3 +1,4 @@
+import {stock,buyMount,canBuyMount} from '../lib/stable';
 import React, { useMemo, useState } from 'react';
 import { Grid2x2, ImagePlus, Trash2, Wand2 } from 'lucide-react';
 import type { CharacterSheet, CompanionKind, CompanionProfile } from '../types/pf2e';
@@ -106,6 +107,9 @@ export function useRosterCompanions(selected: CharacterSheet | undefined, onUpda
   };
 
   return {
+    buy:(id:string)=>{const next=selected&&buyMount(selected,id,compName);if(next){onUpdateCharacter(next);setCompName('');}},
+    stable:(id:string)=>selected&&onUpdateCharacter({...selected,companions:selected.companions?.map(c=>c.id===id?{...c,stabled:!c.stabled}:c)}),
+    toggleRiding:(id:string)=>selected&&onUpdateCharacter({...selected,companions:selected.companions?.map(c=>({...c,startMounted:c.id===id&&!c.startMounted||undefined}))}),
     compKind,
     setCompKind,
     compSubtype,
@@ -160,6 +164,12 @@ export function RosterCompanionsPanel({ selected, workflow }: {
   const [openSpritePickerId, setOpenSpritePickerId] = useState<string | null>(null);
   return (
     <div className="space-y-4">
+      <details className="rounded border border-white/15 p-2 text-xs">
+        <summary>Stable · buy with personal funds</summary>
+        <p className="my-2">Use the companion name below or leave it blank. Riding animals panic in battle. War mounts are trained for combat.</p>
+        <div className="flex flex-wrap gap-2">{stock.map(m=><button type="button" key={m.id} disabled={!canBuyMount(selected,m.gp)}
+          onClick={()=>workflow.buy(m.id)} className="rounded border border-white/20 p-2 disabled:opacity-40">{m.name} · {m.gp} gp</button>)}</div>
+      </details>
       {(selected.companions ?? []).length === 0 ? (
         <p className="text-xs md:text-sm text-[#9CA3AF]">
           No Animal Companion, Eidolon, or Familiar attached yet. Add one below—Pathbuilder exports with pets or Summoner/Beastmaster feats auto-attach here too!
@@ -184,7 +194,11 @@ export function RosterCompanionsPanel({ selected, workflow }: {
                     <div className="text-[#9CA3AF] tabular-nums mt-0.5">
                       Size {comp.size} · {comp.kind === 'eidolon' ? `Shared HP ${selected.maxHp}` : `HP ${comp.maxHp}`} · AC {comp.ac} · Speed {comp.speedFt} ft · {comp.vision} vision
                       {comp.isMature ? ' · Mature (Free Action)' : ''}
+                      {comp.purchasedMount&&<button type="button" className="ml-2 underline" onClick={()=>workflow.stable(comp.id)}>{comp.stabled?'Bring along':'Leave at stable'}</button>}
                       {comp.isMount ? ' · Mount' : ''}
+                      {comp.kind==='animal_companion'&&<label className="block py-1 text-[#E5B85C]">
+                        <input type="checkbox" checked={!!comp.startMounted} onChange={()=>workflow.toggleRiding(comp.id)}/> Start mounted when space and size allow
+                      </label>}
                     </div>
                   </div>
                 </div>

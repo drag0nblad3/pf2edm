@@ -1,3 +1,5 @@
+import {trainedRider,commandAnimal} from './mountCommand';
+import {dieRollerFromRandom} from '../resolution/checks';
 import {footprintsOverlap} from '../combat/gridGeometry';
 import {CONSTRUCT_INNOVATION,isOwnedConstructInnovation,ADVANCED_CONSTRUCT_COMPANION,ownsAdvancedConstruct} from './constructCompanion';
 export {CONSTRUCT_INNOVATION,isOwnedConstructInnovation,ownsConstructInnovation} from './constructCompanion';
@@ -104,7 +106,7 @@ export const minionCommandDefinitions=[definition(COMMAND_MINION,1,2),definition
 function commandIssue(state:readonly Combatant[],actorId:string,targetId:string,actionId:string,turnOwnerId:string|undefined){
  const owner=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  if(!owner||!target||owner.side!=='pc'||target.side!=='pc'||owner.masterCombatantId||owner.id!==turnOwnerId||owner.defeated||target.defeated||cannotAct(owner)||cannotAct(target))return 'Requires a conscious owner on their turn and an available companion';
- if(target.masterCombatantId!==owner.id||!target.companionKind||target.companionKind==='eidolon'||target.isSummoned||target.commandedThisTurn||target.matureFreeActionUsed||target.actionsRemaining!==0)return 'Requires an uncommanded owned non-summoned minion';
+ if(target.masterCombatantId!==owner.id||!target.companionKind||target.companionKind==='eidolon'||target.isSummoned||target.commandedThisTurn&&!target.purchasedMount||target.matureFreeActionUsed||target.actionsRemaining!==0)return 'Requires an uncommanded owned non-summoned minion';
  if(actionId===INDEPENDENT_FAMILIAR){
   if(target.mergedFamiliar&&!target.medicRank&&!target.labAssistant||target.companionKind!=='familiar'||!target.independentFamiliar||target.isMount||target.mountedRiderId||
     target.currentHp<=0||target.quickenedAction||target.tandemBonusAction)return 'Requires an available Independent familiar';
@@ -139,17 +141,22 @@ export function createMinionCommandHandler(turnOwnerId:string|undefined):EffectH
   return {context,d,e,instance:context.instance};
  }
  return {type:MINION_ACTION_GRANT,validate(state,i){try{check(state,i);return [];}catch(e){return [{code:'minion-command-unavailable',ruleId:i.effect.id,message:String(e)}];}},
- begin(state,i){
+ begin(state,i,random){
   const {context,d,e,instance}=check(state,i);
-  return {status:'continue',changes:[{id:i.occurrenceId,type:MINION_ACTION_GRANT,entityId:context.targetIds[0],source:d.source,data:{actorId:context.actorId,actionId:d.id,effectId:e.id,instanceId:instance.id}}],events:[],trace:[]};
+  const animal=state.find(c=>c.id===context.targetIds[0])!;
+  const roll:Record<string,number>=animal.purchasedMount?{die:trainedRider(state.find(c=>c.id===context.actorId)!,animal)?0:dieRollerFromRandom(random)(20)}:{};
+  return {status:'continue',changes:[{id:i.occurrenceId,type:MINION_ACTION_GRANT,entityId:context.targetIds[0],source:d.source,data:{...roll,actorId:context.actorId,actionId:d.id,effectId:e.id,instanceId:instance.id}}],events:[],trace:[]};
  }};
 }
 export function applyMinionCommandChange(state:readonly Combatant[],change:StateChange,turnOwnerId:string|undefined):Combatant[]{
  const {actorId,actionId,effectId,instanceId}=change.data;
- if(change.type!==MINION_ACTION_GRANT||Object.keys(change.data).length!==4||typeof actorId!=='string'||typeof actionId!=='string'||typeof effectId!=='string'||typeof instanceId!=='string'||change.id!==JSON.stringify([instanceId,effectId]))throw Error('Invalid minion action grant receipt');
+ if(change.type!==MINION_ACTION_GRANT||Object.keys(change.data).length!==(state.find(c=>c.id===change.entityId)?.purchasedMount?5:4)||typeof actorId!=='string'||typeof actionId!=='string'||typeof effectId!=='string'||typeof instanceId!=='string'||change.id!==JSON.stringify([instanceId,effectId]))throw Error('Invalid minion action grant receipt');
  const {d,e}=boundDefinition(actionId,effectId);
  const issue=commandIssue(state,actorId,change.entityId,actionId,turnOwnerId);
  if(issue||!same(change.source,d.source))throw Error(issue??'Unbound minion grant source');
+ const owner=state.find(c=>c.id===actorId)!;
+ if(state.some(c=>c.id===change.entityId&&c.purchasedMount))
+  return state.map(c=>c.id===change.entityId?commandAnimal(owner,c,change.data.die):c);
  const granted=e.data.granted;
  if(granted!==1&&granted!==2&&granted!==3)throw Error('Invalid action grant');
  return state.map(c=>c.id===change.entityId?{...c,actionsRemaining:granted,commandedThisTurn:granted!==1,...(granted===1?{matureFreeActionUsed:true}:{})}:c);

@@ -229,6 +229,10 @@ export interface Combatant {
   spaceSquares?: number;
   isMature?: boolean;
   isMount?: boolean;
+  mountedWidth?:number;
+  purchasedMount?:import('./characters').CompanionProfile['purchasedMount'];
+  commandOutcome?:string;
+  carriedDistanceFt?:number;
   mountedOnId?: string;
   mountedRiderId?: string;
   commandedThisTurn?: boolean;

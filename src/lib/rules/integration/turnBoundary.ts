@@ -101,7 +101,8 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
             const nextCond=reduceLiveCondition(updated.conditions,'Frightened',ancestryFrightenedReduction(updated));
-            updated = { ...updated, conditions: nextCond };
+            updated = { ...updated, conditions: updated.purchasedMount&&!nextCond.some(k=>k.name==='Frightened')?
+             nextCond.filter(k=>k.sourceId!=='mount:panic'):nextCond };
           }
         }
 
@@ -149,6 +150,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
             preparedAidAssuranceSkill:undefined,
             commandedThisTurn: false,
             matureFreeActionUsed: false,
+            commandOutcome:undefined,carriedDistanceFt:0,
             supportBenefitActive: false,
             sustainedThisTurn: false,
             tandemBonusAction: false,
