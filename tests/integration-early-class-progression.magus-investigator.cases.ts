@@ -109,3 +109,43 @@ import {mitigateDamage} from '../src/lib/rules/resolution/damage';
  assert.equal(resolved.total,5);
  assert.equal(resolved.byType[0].type,'fire');
 }
+
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import {planBoomingBlast,boomingBlastSaves,applyBoomingBlastFear,isBoomingBlast} from '../src/lib/rules/integration/magusBoomingBlast';
+{
+ const source=searchEquipment({type:'weapon',query:'pistol'}).find(e=>e.group==='firearm'&&e.usage==='held-in-one-hand');
+ assert.ok(source);
+ const firearm={...sword,id:'booming-pistol',name:source.n,equipmentSourceId:source.id,group:'firearm' as const,isRanged:true,rangeIncrementFt:30,traits:[],loaded:true,reload:1,handsRequired:1 as const,attackHands:1 as const};
+ const focus=resolveSpellEntry('Booming Blast',1,'arcane',1,true);
+ assert.ok(isBoomingBlast(focus));
+ const caster:Combatant={...hero,className:'Magus',playerSubclass:'Volatile Spark',focusPointsCurrent:1,spellstrikeSpent:true,
+  focusSpells:[focus],spellcasters:[{name:'Magus',castingSource:'class',tradition:'arcane',castingType:'prepared',ability:'int',spellDC:17,attackBonus:7,slotsMax:{},slotsUsed:{},spells:[]}],
+  weapons:[firearm],heldWeaponHands:{[firearm.id]:1},freeHands:1,shieldHeld:false};
+ const option=buildCastOptions(caster).find(o=>isBoomingBlast(o.spell))!;
+ assert.ok(option);
+ const choice={actorId:caster.id,optionKey:option.key,rank:option.spell.rank};
+ const target={...enemy,x:3,y:0,saves:{fortitude:5,reflex:5,will:5}};
+ const ally={...hero,id:'ally',x:1,y:1};
+ const immune={...target,id:'immune',x:2,y:0,immunities:['mental']};
+ const far={...target,id:'far',x:7,y:7};
+ const state=[caster,target,ally,immune,far];
+ const planned=planBoomingBlast(caster,target,choice,state,geometry.encounter,geometry.tileMap);
+ assert.ok(planned);
+ assert.equal(planned.resources.focusPointsCurrent,0);
+ assert.equal(planned.resources.spellstrikeSpent,false);
+ assert.equal(planned.weapon.id,firearm.id);
+ assert.equal(planBoomingBlast({...caster,focusPointsCurrent:0},target,choice,state,geometry.encounter,geometry.tileMap),undefined);
+ assert.equal(planBoomingBlast({...caster,weapons:[{...firearm,loaded:false}]},target,choice,state,geometry.encounter,geometry.tileMap),undefined);
+ for(const [natural,value] of [[1,2],[7,1],[15,0],[20,0]]){
+  const results=boomingBlastSaves(caster,planned.spell,planned.dc,state,geometry.encounter,geometry.tileMap,()=>natural);
+  assert.equal(results.find(r=>r.id===target.id)?.value,value);
+  assert.equal(results.find(r=>r.id===immune.id)?.value,0);
+  assert.ok(!results.some(r=>r.id===ally.id||r.id===far.id||r.id===caster.id));
+  const settled=applyBoomingBlastFear(state,caster.id,results);
+  assert.equal(settled.find(c=>c.id===target.id)?.conditions.find(c=>c.name==='Frightened')?.value??0,value);
+ }
+ const already={...target,conditions:[{name:'Frightened' as const,value:3}]};
+ const results=boomingBlastSaves(caster,planned.spell,planned.dc,[caster,already],geometry.encounter,geometry.tileMap,()=>1);
+ assert.equal(applyBoomingBlastFear([caster,already],caster.id,results)[1].conditions[0].value,3);
+}
