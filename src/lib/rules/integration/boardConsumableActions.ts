@@ -1,3 +1,4 @@
+import {externalRemedySource} from './externalRemedyDefinitions';
 import {requiresPotencyCrystalTrigger} from '../../equipmentCompendium';
 import { objectItemReview } from '../../compendium/reviewedObjectItems';
 import {isVoidHealingOilSource} from './healingConsumableAdmission';
@@ -93,7 +94,7 @@ export function executeBoardConsumable({ tryObjectItem, pendingHeroReroll, tryNa
     if (!item||activeCombatant.reservedDose===itemId||item.equipmentSourceId===TORCH_SOURCE) return;
     if(requiresPotencyCrystalTrigger(item)){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'Requires an affixed weapon and a free activation before its attack roll. That trigger is not implemented yet.',tone:'info'});return;}
     // A malformed reviewed timed drink must never reach a legacy damage route.
-    if((isPreventiveDoseSource(item)||isVoidHealingOilSource(item))&&item.damageFormula){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'This timed dose has an unsupported damage payload.',tone:'info'});return;}
+    if((isPreventiveDoseSource(item)||isVoidHealingOilSource(item)||externalRemedySource(item.equipmentSourceId))&&item.damageFormula){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'This timed dose has an unsupported damage payload.',tone:'info'});return;}
     if(item.category==='bomb'&&item.equipmentSourceId&&item.riderManual){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:item.riderManual,tone:'info'});return;}
     if(objectItemReview(item.equipmentSourceId)){tryObjectItem?.(item.id);return;}
     if(item.category==='scroll'&&item.scrollSpell){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cast from scroll',detail:'Draw the scroll and use its entry in the Spells tab.',tone:'info'});return;}
@@ -347,7 +348,7 @@ export function executeBoardConsumable({ tryObjectItem, pendingHeroReroll, tryNa
     } else {
       const recipient=selectedTarget&&selectedTarget.side!=='enemy'?selectedTarget:activeCombatant;
       if(tryNativeHealingItem?.(item.id,recipient.id,mutagenSkill))return;
-      if(isPreventiveDoseSource(item)||isVoidHealingOilSource(item)){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'This preventive dose needs its supported native activation and exact payload.',tone:'info'});return;}
+      if(isPreventiveDoseSource(item)||isVoidHealingOilSource(item)||externalRemedySource(item.equipmentSourceId)){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'This preventive dose needs its supported native activation and exact payload.',tone:'info'});return;}
       spendActions(activeCombatant.id, 1);
       const effects: string[] = [];
 
