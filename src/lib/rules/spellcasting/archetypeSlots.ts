@@ -1,3 +1,4 @@
+import {dragonArcanaAccess} from './dragonArcana';
 import {archetypeRankOneGrants} from './archetypeRankOneGrants';
 import type {CharacterSheet,ImportedFeat,SpellcasterProfile,ProficiencyRank,SkillKey} from '../../../types/pf2e';
 import featLinks from '../../../data/compendium/feats-source-links.json';
@@ -112,7 +113,7 @@ export function acquireArchetypeSpell(sc:SpellcasterProfile,feats:readonly Impor
  if(!archetypeSpellChoices(sc,feats,level,skills).some(c=>c.rank===rank))return sc;
  const spell=lookupCompendiumSpell(name);
  const granted=archetypeRankOneGrants({feats,level},sc).find(s=>s.name===spell?.n&&s.rank===rank);
- if(!spell?.sourceId||isDniCompendiumSpell(spell)||spell.r!==rank||spell.fo||(!granted&&(!spell.tr.includes(sc.tradition)||spell.ra&&spell.ra!=='common'))||sc.spells.some(s=>normalizeRulesName(s.name)===normalizeRulesName(spell.n)))return sc;
+ if(!spell?.sourceId||isDniCompendiumSpell(spell)||spell.r!==rank||spell.fo||(!granted&&((!spell.tr.includes(sc.tradition)&&!dragonArcanaAccess({feats,level},sc,spell))||spell.ra&&spell.ra!=='common'))||sc.spells.some(s=>normalizeRulesName(s.name)===normalizeRulesName(spell.n)))return sc;
  const entry=granted??resolveSpellEntry(spell.n,rank,sc.tradition,level);
  if(entry.publishedSpellSourceId!==spell.sourceId||entry.ruleStatus==='custom'||rank===0&&!entry.isCantrip)return sc;
  const prepared=sc.preparedCantrips??[];
@@ -144,7 +145,7 @@ export function toggleArchetypePreparedCantrip(pc:CasterOwner,sc:SpellcasterProf
  const source=lookupCompendiumSpell(name);
  // The dedication itself grants prepared cantrips for full-list classes.
  const fullList=['Cleric','Druid','Animist'].includes(entitled.owner);
- if(!known&&!(fullList&&source?.sourceId&&!isDniCompendiumSpell(source)&&source.r===0&&!source.fo&&source.tr.includes(sc.tradition)&&(!source.ra||source.ra==='common')))return sc;
+ if(!known&&!(fullList&&source?.sourceId&&!isDniCompendiumSpell(source)&&source.r===0&&!source.fo&&(source.tr.includes(sc.tradition)||dragonArcanaAccess(pc,sc,source))&&(!source.ra||source.ra==='common')))return sc;
  return {...sc,preparedCantrips:[...prior,known?.name??source!.n]};
 }
 
