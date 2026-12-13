@@ -16,15 +16,13 @@ import { cellsForCombatant, countFormulaDice, effectiveVfxDiceCount } from '../c
 import type { RandomSource } from '../core/contracts';
 import { planBombStrike, combatResearchField, type BombStrikePlan } from './alchemistActions';
 
-/** A random source that replays the same numbers on every call of the returned
- * factory, so a plan computed against the rendered state matches the commit. */
+/** Replay random draws so preview and commit agree. */
 export function replayableRandom(): () => RandomSource {
   const values: number[] = [];
   return () => { let i = 0; return { next: () => (i < values.length ? values[i++] : (values[i++] = Math.random())) }; };
 }
 
-/** Items made by Quick Alchemy or Advanced Alchemy aren't inventory, so using them
- * doesn't deduct a purchased item after the encounter. */
+/** Alchemy-created items do not debit purchased stock. */
 export const isAlchemistInfusion = (item: { infused?: boolean; quickAlchemyExpiry?: string }) => Boolean(item.infused || item.quickAlchemyExpiry);
 
 type BombPresentationContext = Pick<BoardConsumableContext, 'spawnVfx' | 'applyDamageToCombatant' | 'pushLog' | 'showResultBanner' | 'setCombatants' | 'recordEnemyAcDeduction' | 'focusActionAndReturn'>;
@@ -87,7 +85,7 @@ interface BoardConsumableContext {
   setConsumablesUsedByPc: (update: (prev: Record<string, string[]>) => Record<string, string[]>) => void;
 }
 
-/** Legacy consumable execution, preserving targeting, action spending and inventory accounting. */
+/** Legacy consumable settlement. */
 export function executeBoardConsumable({ tryObjectItem, pendingHeroReroll, tryNativeDamageItem, tryNativeHealingItem, tryNativeBomb, activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }: BoardConsumableContext, itemId: string, mutagenSkill?:string): void {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
@@ -112,7 +110,7 @@ export function executeBoardConsumable({ tryObjectItem, pendingHeroReroll, tryNa
       if(tryNativeBomb?.(item.id,target.id))return;
       if(item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Cannot Throw',detail:'Draw the owned bomb and use a supported native Strike target.',tone:'info'});return;}
       const rnd = replayableRandom();
-      // Burn It!: fire alchemical items gain a status bonus of a quarter of the item level (minimum +1).
+      // Burn It!: fire alchemy status bonus, level/4 (min 1).
       const burnIt = burnItSpellBonus(activeCombatant, (item.itemLevel ?? 0) / 2, [{ type: item.damageType ?? 'acid', amount: 1 }]);
       const opts = { extraDamageBonus: burnIt, selectiveSplash: combatResearchField(activeCombatant) === 'Bomber' };
       const run = (state: Combatant[]) => planBombStrike(state, activeCombatant.id, activeCombatant.id, target.id, item.id, rnd(), tileMap, opts);
@@ -229,8 +227,7 @@ export function executeBoardConsumable({ tryObjectItem, pendingHeroReroll, tryNa
         const bombAcNote = recordEnemyAcDeduction(target, nat, total, deg, effAcInfo.ac);
         const isHit = deg === 'success' || deg === 'criticalSuccess';
         const isCrit = deg === 'criticalSuccess';
-        // Burn It!: fire alchemical items gain a status bonus of a quarter of the
-        // item level (minimum +1). Consumables carry no level, so the minimum applies.
+        // Burn It!: use minimum +1 for unlevelled stock.
         const burnIt = burnItSpellBonus(activeCombatant, 0, [{ type: dType, amount: 1 }]);
         const baseRoll = rollFormula(item.damageFormula).total + burnIt;
         const splash = item.splashDamage ?? 0;
