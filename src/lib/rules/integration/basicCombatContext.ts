@@ -42,6 +42,7 @@ import {PACK_SEEK} from './packAnimalSeek';
 import {ENEMY_ESCAPE} from './enemyEscape';
 import {WOLF_WORRY} from './monsterConstrict';
 import {ASTRAL_POUNCE} from './astralPounce';
+import {GRINDYLOW_JET} from './grindylowJet';
 import {ASTRAL_BLINK} from './astralBlink';
 import {HEFT_CRATE} from './battlefieldObjects';
 import {ACTIVATE_OBJECT_ITEM, objectItemFacts} from './transformedObjectItems';
@@ -109,6 +110,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===DRINK_CHALICE&&(r.choices?.mode==='sip'||r.choices?.mode==='drain'))facts['chalice.mode']=r.choices.mode;
     if(d.id===FLING_MAGIC){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');if(typeof r.choices?.boost==='boolean')facts['wand.boost']=r.choices.boost;if(r.choices?.damageType!==undefined)facts['wand.damageType']=r.choices.damageType;}
     if(d.id===PACK_SEEK||d.id===WISP_FEED||d.id===WISP_DARK){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
+    if(d.id===GRINDYLOW_JET)for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['jet.'+key]=v;}
     if(d.id===ASTRAL_BLINK){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['blink.'+key]=v;}const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===ACTIVATE_OBJECT_ITEM)objectItemFacts(r.choices,facts);
     if(d.id===HEFT_CRATE){for(const key of ['crateX','crateY','x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['crate.'+key]=v;}}
