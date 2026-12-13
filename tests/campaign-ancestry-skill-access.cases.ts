@@ -91,4 +91,24 @@ assert.deepEqual(ancestrySocialModifiers({...peace,feats:[]},'diplomacy','reques
 const orcImpression={...impression,targetTraits:['orc']};
 assert.equal(resolveExplorationCheck(orcImpression,[peace],'auto')?.modifier,(resolveExplorationCheck(orcImpression,[{...peace,feats:[]}],'auto')?.modifier??0)+1);
 
+
+const trickster={...elf,ancestry:'Human',heritage:'Fadrim',feats:[{...classifyImportedFeat('Trickster Fadrim','Ancestry',1),slot:'Ancestry Feat 1'}],skills:{...elf.skills,diplomacy:{profRank:0 as const,modifier:0},deception:{profRank:2 as const,modifier:7}}};
+const request:ExplorationHotspot={...impression,checkAction:'request',targetTraits:['humanoid']};
+assert.equal(resolveExplorationCheck(request,[trickster],'auto')?.actionSkill,'deception');
+assert.equal(resolveExplorationCheck(request,[{...trickster,feats:[]}],'auto')?.actionSkill,'diplomacy');
+assert.equal(resolveExplorationCheck(request,[{...trickster,heritage:'Versatile Human'}],'auto')?.actionSkill,'diplomacy');
+assert.equal(resolveExplorationCheck(impression,[trickster],'auto')?.actionSkill,'diplomacy');
+const tracker={...elf,ancestry:'Minotaur',heritage:'Other',level:5,feats:[{...classifyImportedFeat('Natural Orienteering','Ancestry',5),slot:'Ancestry Feat 5'}],skills:{...elf.skills,survival:{profRank:2 as const,modifier:7}}};
+const track:ExplorationHotspot={...lock,skill:'survival',checkAction:'track',dc:17};
+for(const pc of [tracker,{...tracker,feats:[]}]){
+ const check=resolveExplorationCheck(track,[pc],'auto');
+ assert.ok(check);
+ const attempt=resolveExplorationAttempt(track,check,()=>17-check.modifier);
+ assert.equal(attempt?.check?.degree,pc.feats.length?'criticalSuccess':'success');
+}
+const ambassador={...animalSpeaker,ancestry:'Awakened Animal',level:5,feats:[{...classifyImportedFeat('Natural Ambassador','Ancestry',5),slot:'Ancestry Feat 5'}]};
+assert.equal(ancestrySocialModifiers(ambassador,'diplomacy','request',['animal'])[0]?.value,1);
+assert.deepEqual(ancestrySocialModifiers(ambassador,'diplomacy','request',['humanoid']),[]);
+assert.deepEqual(ancestrySocialModifiers({...ambassador,feats:[]},'diplomacy','request',['animal']),[]);
+
 }
