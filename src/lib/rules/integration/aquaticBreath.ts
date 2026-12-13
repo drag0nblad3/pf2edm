@@ -1,19 +1,23 @@
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {startHoldingBreath,endBreathTurn,restoreBreathing,settleBreathLoss,type BreathEffect} from '../effects/breath';
 import {ownedBreathCapacity} from '../imports/ownedVitalityRuntime';
+import {recordedActorAttribute} from '../combat/actorAttributes';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import {resolveEffectSave} from '../combat/statistics';
 import type {DieRoller} from '../resolution/checks';
 
 const source=(a:Combatant)=>'aquatic:breath:'+a.id;
-function con(a:Combatant){return a.side==='enemy'?a.enemyAttributes?.con:a.playerAttributes?.con;}
+function con(a:Combatant){return recordedActorAttribute(a,'con');}
 /** Authoritative physiology is required; a Swim Speed alone is not breathing.
  * Unreviewed, linked-HP, summoned and regeneration lifecycles stay outside
  * this first native admission cohort until they have explicit source facts. */
-export function aquaticBreathRequired(a:Combatant,tiles:Map<string,GridTile>):boolean{
+function admittedAirBreather(a:Combatant):boolean{
  return a.aquaticBreathing==='air'&&!a.defeated&&!a.masterCombatantId&&!a.companionKind&&!a.isSummoned&&
  !a.regenerationState&&!a.traits?.some(t=>['construct','undead','incorporeal','amphibious','aquatic'].includes(t.toLowerCase()))&&
- Number.isSafeInteger(con(a))&&submergedWaterFootprint(a,tiles);
+ Number.isSafeInteger(con(a));
+}
+export function aquaticBreathRequired(a:Combatant,tiles:Map<string,GridTile>):boolean{
+ return admittedAirBreather(a)&&submergedWaterFootprint(a,tiles);
 }
 export function ensureAquaticUnconscious(a:Combatant):Combatant{
  const s=a.aquaticBreath;
@@ -37,8 +41,12 @@ function effects(a:Combatant,changes:readonly BreathEffect[]):Combatant{
 /** Reconcile on actual placement and at turn boundaries. No dice or damage
  * here; water exit only removes the source-owned unconscious grant. */
 export function reconcileAquaticBreath(a:Combatant,tiles:Map<string,GridTile>|undefined):Combatant{
- if(!tiles||a.defeated||a.aquaticBreath?.dead)return a;
- if(!aquaticBreathRequired(a,tiles)){
+ if(!tiles)return a;
+ return reconcileBreathState(a,submergedWaterFootprint(a,tiles));
+}
+function reconcileBreathState(a:Combatant,submerged:boolean):Combatant{
+ if(a.defeated||a.aquaticBreath?.dead)return a;
+ if(!submerged||!admittedAirBreather(a)){
   if(!a.aquaticBreath)return a;
   const restored=restoreBreathing(a.aquaticBreath,a.id,true);
   return restored?effects({...a,aquaticBreath:undefined},restored.effects):a;
@@ -50,8 +58,14 @@ export function reconcileAquaticBreath(a:Combatant,tiles:Map<string,GridTile>|un
 }
 /** A real event supplied by its owner, not an inferred action from prose. */
 export function applyAquaticAirLoss(a:Combatant,tiles:Map<string,GridTile>|undefined,eventId:string,event:'critical-hit'|'critical-damaging-save'|'speech'):Combatant{
- const current=reconcileAquaticBreath(a,tiles);
- if(!tiles||!aquaticBreathRequired(current,tiles)||!current.aquaticBreath)return current;
+ if(!tiles)return a;
+ return applySubmergedAirLoss(a,submergedWaterFootprint(a,tiles),eventId,event);
+}
+/** Trusted receipt owners have already captured the recipient's submersion. */
+export function applySubmergedAirLoss(a:Combatant,submerged:boolean,eventId:string,event:'critical-hit'|'critical-damaging-save'|'speech'):Combatant{
+ if(!submerged)return a;
+ const current=reconcileBreathState(a,true);
+ if(!admittedAirBreather(current)||!current.aquaticBreath)return current;
  const result=settleBreathLoss(current.aquaticBreath,current.id,eventId,event);
  return result?effects({...current,aquaticBreath:result.state},result.effects):current;
 }

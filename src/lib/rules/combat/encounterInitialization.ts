@@ -1,3 +1,4 @@
+import {projectEncounterAquaticPhysiology} from './aquaticPhysiology';
 import { encounterFlagEffects } from './encounterFlagEffects';
 import {nativeEidolonEvolutionStats} from '../../pf2eCompanions';
 import {encounterScoutFacts,applyRepeatSpellPartyBuffs,applyEncounterOracularWarning} from './encounterExplorationSetup';
@@ -482,7 +483,7 @@ export function initializeEncounterWithExploration(
   combatants=applyEncounterOracularWarning(combatants,party,explorationLogs);
 
   combatants=settleClassInitiative(finalizeEncounterInitiative(combatants),{encounter,tileMap},explorationLogs);
-  return { combatants:refreshEidolonWeaponLinks(combatants), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
+  return { combatants:projectEncounterAquaticPhysiology(refreshEidolonWeaponLinks(combatants),party,tileMap), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 
 export function initializeCombatants(
