@@ -1,3 +1,4 @@
+import {isAeonStone,socketPairs} from './aeonStoneSockets';
 import {reviewedMutagen} from './rules/integration/reviewedMutagenLifecycle';
 import {reviewedOrdinaryDoseStock} from './rules/integration/healingConsumableAdmission';
 import {energyProfile,createdEnergyChoice} from './rules/integration/energyMutagenProfiles';
@@ -73,6 +74,7 @@ export function setInventoryItemCarryState(
   const target = items.find((i) => i.id === itemId);
   if (!target) return { ok: false, reason: 'Item not found in character inventory.' };
 
+  if(nextState!==target.carryState&&(target.aeonSocketId||items.some(i=>i.aeonSocketId===itemId)))return {ok:false,reason:'Unsocket the aeon stone before changing its carry state.'};
   if(nextState==='dropped'&&items.some(i=>i.containerId===itemId))return {ok:false,reason:'Empty this container before dropping it.'};
   const drink=ownedDrinkStack(sheet,target);
   const desiredHands = nextHands ?? target.hands ?? 1;
@@ -118,7 +120,7 @@ export function setInventoryItemCarryState(
     }
   }
 
-  const keepInvested = nextState === 'worn' ? Boolean(target.invested) : false;
+  const keepInvested = nextState === 'worn' || isAeonStone(target)&&nextState!=='dropped' ? Boolean(target.invested) : false;
   const nextItems = items.map((i) =>
     i.id === itemId
       ? { ...i, carryState: nextState, containerId:nextState==='stowed'||nextState==='held'&&drink&&target.quantity>1?i.containerId:undefined, ...(nextState === 'held' ? { hands: desiredHands } : {}), invested: keepInvested }
@@ -130,7 +132,7 @@ export function setInventoryItemCarryState(
   let nextSheet: CharacterSheet = { ...sheet, inventory: nextItems };
   if (target.wornRuleSourceId && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1') {
     if (nextState !== 'worn') nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, false, false);
-    else if (!target.investable) nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, true, false);
+    else if (!target.investable||keepInvested) nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, true, false);
   }
   const armorResult = reconcileWornArmor(sheet,nextSheet);
   if (!armorResult.ok) return armorResult;
@@ -146,12 +148,23 @@ export function setInventoryItemInvested(
   const target = summary.items.find((i) => i.id === itemId);
   if (!target) return { ok: false, reason: 'Item not found in character inventory.' };
 
+  const pair=socketPairs(summary.items).find(p=>p.host.id===itemId||p.stone.id===itemId);
+  if(pair){
+    const was=!!pair.host.invested&&!!pair.stone.invested;
+    if(!!pair.host.invested!==!!pair.stone.invested)return {ok:false,reason:'Resolve inconsistent socket investment first.'};
+    if(invested&&!was&&summary.investmentsUsed>=MAX_INVESTED_ITEMS)return {ok:false,reason:'Daily investment limit reached.'};
+    const nextItems=summary.items.map(i=>i.id===pair.host.id||i.id===pair.stone.id?{...i,invested}:i);
+    let next={...sheet,inventory:nextItems};
+    if(pair.stone.wornRuleSourceId&&sheet.passiveItemBase==='pathbuilder-skill-perception-v1')next={...setWornItemRule(next,pair.stone.wornRuleSourceId,invested,false),inventory:nextItems};
+    return {ok:true,sheet:recordInvestmentSpend(sheet,next,Number(invested&&!was),summary.investedCount)};
+  }
+  if(target.aeonSocketId||summary.items.some(i=>i.aeonSocketId===itemId))return {ok:false,reason:'Resolve invalid socket relationship before investing.'};
   if (invested) {
     if (!target.investable && !target.invested) return { ok: false, reason: 'Item has no recorded investment eligibility.' };
     if (target.carryState === 'dropped') {
       return { ok: false, reason: 'Cannot invest a dropped item. Pick it up and wear it first.' };
     }
-    const alreadyInvested = Boolean(target.invested && target.carryState === 'worn');
+    const alreadyInvested = Boolean(target.invested && (target.carryState === 'worn'||isAeonStone(target)));
     if (!alreadyInvested && summary.investmentsUsed >= MAX_INVESTED_ITEMS) {
       return {
         ok: false,
@@ -334,7 +347,7 @@ export function removeInventoryItem(sheet: CharacterSheet, itemId: string): Char
   const indices = new Map<string, number>();
   const items = ensureCharacterInventory(sheet, indices);
   const target = items.find((i) => i.id === itemId);
-  if (!target || target.linkedWeaponId || target.linkedShield || items.some(i=>i.containerId===itemId)) return sheet;
+  if (!target || target.linkedWeaponId || target.linkedShield || items.some(i=>i.containerId===itemId||i.aeonSocketId===itemId)) return sheet;
   if (target.linkedConsumableId) {
     // Torch fuel uses the consumable ledger, but remains removable equipment.
     const fuel = sheet.consumables.find(c => c.id === target.linkedConsumableId);
@@ -358,7 +371,7 @@ export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, d
   const target = items.find((i) => i.id === itemId);
   if (!target || target.linkedWeaponId || target.linkedShield) return sheet;
   const nextQty = Math.max(0, target.quantity + delta);
-  if(items.some(i=>i.containerId===itemId)&&nextQty!==1)return sheet;
+  if((target.aeonSocketId||items.some(i=>i.containerId===itemId||i.aeonSocketId===itemId))&&nextQty!==1)return sheet;
   if(target.containerId&&nextQty>target.quantity&&containerReservedCapacityIssue(items.map(i=>i.id===itemId?{...i,quantity:nextQty}:i),target.containerId))return sheet;
 
   if (target.linkedConsumableId) {
@@ -375,6 +388,8 @@ export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, d
   return result.ok?result.sheet:sheet;
 }
 
+export {setAeonStoneSocket,recordInventoryPhysicalBulk} from './inventoryPhysicalMutations';
+
 /** One-level storage ownership, independent of unverified magical Bulk relief. */
 export function setInventoryContainer(sheet:CharacterSheet,itemId:string,containerId?:string):InventoryMutationResult {
  const items=ensureCharacterInventory(sheet),item=items.find(i=>i.id===itemId);
@@ -382,7 +397,7 @@ export function setInventoryContainer(sheet:CharacterSheet,itemId:string,contain
  if(containerId){
   const container=items.find(i=>i.id===containerId);
   if(!container||container.id===itemId||container.category!=='container'||container.quantity!==1||container.carryState==='dropped'||container.containerId)return {ok:false,reason:'Choose a single carried container.'};
-  if(item.category==='container'||item.carryState!=='stowed'||item.invested)return {ok:false,reason:'Only stowed, non-container equipment can be packed.'};
+  if(item.aeonSocketId||items.some(i=>i.aeonSocketId===item.id)||item.category==='container'||item.carryState!=='stowed'||item.invested)return {ok:false,reason:'Only stowed, non-container equipment can be packed.'};
  }
  const next=items.map(i=>i.id===itemId?{...i,containerId}:i);
  const issue=containerId?containerReservedCapacityIssue(next,containerId):undefined;
@@ -390,15 +405,3 @@ export function setInventoryContainer(sheet:CharacterSheet,itemId:string,contain
  return {ok:true,sheet:{...sheet,inventory:next}};
 }
 
-/** Record actual physical Bulk without changing identity, runes, price or size.
- * An observation does not automatically authorize oversized equipment use. */
-export function recordInventoryPhysicalBulk(sheet:CharacterSheet,itemId:string,bulk:number):InventoryMutationResult{
- if(!Number.isFinite(bulk)||bulk<0||!Number.isSafeInteger(bulk*10))return {ok:false,reason:'Physical Bulk must be nonnegative and recorded in tenths.'};
- const items=ensureCharacterInventory(sheet),matches=items.filter(i=>i.id===itemId);
- if(matches.length!==1)return {ok:false,reason:'Item identity is not unique.'};
- const item=matches[0];
- const next=items.map(i=>i.id===itemId?{...i,bulk,bulkVerified:true}:i);
- const issue=item.containerId?containerReservedCapacityIssue(next,item.containerId):undefined;
- if(issue)return {ok:false,reason:issue+' Unpack the item before correcting its Bulk.'};
- return {ok:true,sheet:{...sheet,inventory:next}};
-}
