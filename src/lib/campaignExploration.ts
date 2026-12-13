@@ -64,9 +64,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
         checks.push({actor,label:ancestryPermission?'Diplomacy · Animal Communication':'Diplomacy · Animal Empathy',modifier:explorationSkillModifier(actor,'diplomacy')+stackModifiers([...sessionSkillModifiers(actor,'diplomacy'),...familiarSkillSupport(actor,'diplomacy',context.action==='make-impression'?'make-impression':undefined),...ancestrySocialModifiers(actor,'diplomacy',context.action==='make-impression'?'make-impression':'request',hotspot.targetTraits)]).total,dc:hotspot.dc!});
       continue; // Lore and unqualified Diplomacy cannot bypass the permission.
     }
-    if(hotspot.undeadEmpathy&&!ancestryUndeadCommunication(actor))continue;
-   if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
-     if(hotspot.undeadEmpathy&&skill!=='diplomacy')continue;
+    if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
       if(hotspot.undeadEmpathy&&skill!=='diplomacy')continue;
       const base=explorationSkillModifier(actor,skill,baseAuthoredSkillAction(hotspot.checkAction));
       if(!Number.isSafeInteger(base))continue;
@@ -113,7 +111,9 @@ export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:Cha
  const kit=actionToolkit(hotspot,party);
  for(const actor of party){
    if(selectedPcId!=='auto'&&actor.id!==selectedPcId||actor.currentHp<=0||hasIncapacitatingCondition(actor)||hotspot.checkAction==='force-open-pry'&&!canPryOpen(actor))continue;
+   if(hotspot.undeadEmpathy&&!ancestryUndeadCommunication(actor))continue;
    if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
+     if(hotspot.undeadEmpathy&&skill!=='diplomacy')continue;
      const fixedTotal=assuranceResult(actor,skill,actor.level,effectiveExplorationSkillRank(actor,skill)??0);
      if(fixedTotal!==undefined)checks.push({actor,label:authoredSkillLabel(hotspot,skill),modifier:0,dc:ancestrySocialCheckDC(actor,skill,baseAuthoredSkillAction(hotspot.checkAction),hotspot.dc),fixedTotal,...(hotspot.checkAction?{actionSkill:skill}:{})});
    }
@@ -145,6 +145,7 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
  if(check.actor.currentHp<=0||hasIncapacitatingCondition(check.actor)||!validDc(check.dc)||!Number.isSafeInteger(check.modifier))return undefined;
  if(fixedTotal!==undefined&&!Number.isSafeInteger(fixedTotal))return undefined;
  if(hotspot.undeadEmpathy&&(!ancestryUndeadCommunication(check.actor)||check.actionSkill!=='diplomacy'))return undefined;
+ if(hotspot.animalEmpathy&&(!hasRangerAnimalEmpathy(check.actor)&&!ancestryAnimalCommunication(check.actor,hotspot.targetTraits)||fixedTotal!==undefined))return undefined;
  const result=fixedTotal===undefined?resolveCheck({baseModifier:check.modifier,dc:check.dc},roll):{natural:10,total:fixedTotal,degree:evaluateCheckDegree(10,fixedTotal,check.dc)};
  const degree=fixedTotal===undefined?applyDegreeAdjustments(result.degree,authoredDegreeAdjustments(hotspot,check.actor,check.actionSkill)).degree:result.degree;
  const requiresCritical=hotspot.undeadEmpathy?.controllerLevel!==undefined&&hotspot.undeadEmpathy.controllerLevel>check.actor.level;
