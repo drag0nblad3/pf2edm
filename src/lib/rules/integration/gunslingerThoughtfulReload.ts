@@ -1,3 +1,4 @@
+import {settleRecallAid} from './familiarAid';
 import type {Combatant,RecallQuestionKey} from '../../../types/pf2e';
 import type {StateChange,RandomSource} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
@@ -39,5 +40,5 @@ export function applyThoughtfulRecall(state:readonly Combatant[],change:StateCha
  const tape=[...d.tape] as number[],next=()=>{const n=tape.shift();if(n===undefined)throw Error('Missing Recall Knowledge random evidence');return n;};
  const result=resolveOrganizedPlayRecallKnowledge(plan.actor,plan.target,selection.question,null,plan.option,false,{roll:()=>1+Math.floor(next()*20),next,factId:i=>change.id+':fact:'+i});
  if(tape.length)throw Error('Unused Recall Knowledge random evidence');
- return applyRecallResult([...state],plan.actor.id,plan.target,result);
+ return applyRecallResult(settleRecallAid([...state],plan.actor.id,plan.option.id,!!result.settledDegree),plan.actor.id,plan.target,result);
 }

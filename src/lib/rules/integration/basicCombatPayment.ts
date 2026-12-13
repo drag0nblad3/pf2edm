@@ -1,3 +1,4 @@
+import {familiarAidIds} from './familiarAidDefinitions';
 import {TUNNEL_WALL} from './fighterStances';
 import {tranceActions} from './spiritTrance';
 import {repelSource} from './armedDefense';
@@ -32,7 +33,7 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     if((id===TUNNEL_WALL||id===repelSource.id||tranceActions.some(d=>d.id===id))&&geometry?.strike?.turnOwnerId!==action.context.actorId)
       errors.push({code:'wrong-turn',ruleId:id,message:'This action requires your turn'});
     // Only the linked owner can address a tucked-away minion for bookkeeping.
-    if(actor?.mergedFamiliar&&(![MEDIC,FAMILIAR_FOCUS,RESTORATIVE_FAMILIAR].includes(id)||
+    if(actor?.mergedFamiliar&&(![...familiarAidIds,MEDIC,FAMILIAR_FOCUS,RESTORATIVE_FAMILIAR].includes(id)||
        action.context.targetIds.length!==1||action.context.targetIds[0]!==actor.masterCombatantId)||
        action.context.targetIds.some(t=>{
          const recipient=actorFor(state,t);

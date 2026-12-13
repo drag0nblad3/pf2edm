@@ -1,3 +1,4 @@
+import {aidAbilities} from '../lib/rules/integration/familiarAidDefinitions';
 import {toggleFamiliarSpace} from '../lib/rules/integration/familiarSpace';
 import {DRAGON_EIDOLON} from '../lib/rules/integration/eidolonBreathChoice';
 import {canEidolonDragonBreath} from '../lib/rules/integration/eidolonDragonBreath';
@@ -111,7 +112,7 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                       onClick={()=>dispatchBoardTransaction(spiritCompanionRequest('board:spirit-companion:'+(++pilotSequence.current),turnOwner.id,comp.id),boardStrikeGeometry())}
                       className="px-2 py-1 rounded border border-[#E5B85C]/40 text-[#E5B85C] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">{active?'Spirit blessing active':'Sustain Spirit Companion (1◆)'}</button>;
                   })}
-                  {linkedCompanions.filter(comp=>(comp.constructAdvanced||comp.independentFamiliar&&(!comp.mergedFamiliar||comp.medicRank||comp.labAssistant))&&!comp.commandedThisTurn&&!comp.matureFreeActionUsed).map(comp=>{
+                  {linkedCompanions.filter(comp=>(comp.constructAdvanced||comp.independentFamiliar&&(!comp.mergedFamiliar||comp.medicRank||comp.labAssistant||comp.familiarAid?.length))&&!comp.commandedThisTurn&&!comp.matureFreeActionUsed).map(comp=>{
                     const geometry=boardStrikeGeometry();
                     const request=comp.independentFamiliar?independentFamiliarRequest:autonomousConstructRequest;
                     const preview=geometry.strike&&previewBasicAction(combatantSnapshot,request('preview:autonomous:'+comp.id,turnOwner.id,comp.id),geometry);
@@ -121,6 +122,18 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                         setControlledUnitId(comp.id);setMoveMode('none');setShowAdjudicate(false);setActionTab('strikes');centerCameraOn(comp.x,comp.y);
                       }} className="px-2 py-1 rounded border border-[#62C38E]/40 text-[#62C38E] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">{comp.independentFamiliar?'Independent':'Autonomous'} {comp.name.split(' ')[0]} {comp.independentFamiliar?'(1 action)':'(Stride/Strike)'}</button>;
                   })}
+                  {linkedCompanions.flatMap(comp=>aidAbilities.map(({id,name})=>{
+                    if(!comp.familiarAid?.includes(id)||comp.spentFamiliarAid?.includes(id))return null;
+                    if(comp.preparedFamiliarAid===id)return <span key={comp.id+id} className="text-xs text-[#62C38E] whitespace-nowrap">{name} · Aid ready</span>;
+                    if(comp.preparedFamiliarAid||!comp.commandedThisTurn&&!independentActionActive(comp))return null;
+                    const request=(key:string)=>utilityRequest(key,id,turnOwner.id,comp.id);
+                    const preview=previewBasicAction(combatantSnapshot,request('preview:'+id+comp.id),boardStrikeGeometry());
+                    return <button key={comp.id+id} type="button" disabled={preview.route!=='resolver'||!preview.result.allowed}
+                      onClick={()=>dispatchBoardTransaction(request('board:'+id+(++pilotSequence.current)),boardStrikeGeometry())}
+                      className="px-2 py-1 rounded border border-[#62C38E]/40 text-[#62C38E] text-[10px] whitespace-nowrap shrink-0 disabled:opacity-40">
+                      Prepare Aid · {name} (1◆)
+                    </button>;
+                  }))}
                   {linkedCompanions.flatMap(comp=>[RECALL_FAMILIAR,LUMINOUS,EXTRA_VIAL].map(action=>{
                     const vial=action===EXTRA_VIAL,recall=action===RECALL_FAMILIAR;
                     if(recall?!comp.recallFamiliar||comp.mergedFamiliar||turnOwner.daily?.recallFamiliarUsed:vial?!comp.extraVial||turnOwner.daily?.extraVialUsed:comp.mergedFamiliar||!comp.familiarLight)return null;

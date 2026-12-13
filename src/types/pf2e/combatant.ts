@@ -203,6 +203,10 @@ export interface Combatant {
   medicRank?:number;
   threatDisplay?:boolean;
   accompanist?:boolean;
+  familiarAid?:string[];
+  familiarSkilled?:SkillKey[];
+  preparedFamiliarAid?:string;
+  spentFamiliarAid?:string[];
   spellDelivery?:boolean;
   lifelink?:boolean;
   leapDistanceFt?:number;
