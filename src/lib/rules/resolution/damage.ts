@@ -17,6 +17,8 @@ export function basicSaveMultiplier(degree: 'criticalFailure' | 'failure' | 'suc
   return degree === 'criticalFailure' ? 2 : degree === 'failure' ? 1 : degree === 'success' ? 0.5 : 0;
 }
 
+/** Component-scoped alternative selectors; the original type still owns weaknesses and final damage. */
+export interface ComponentDefenseAlternative {types:readonly ('piercing'|'bludgeoning')[]; includesImmunity?:true}
 export interface DamageComponent {
   source: string;
   type: string;
@@ -27,6 +29,7 @@ export interface DamageComponent {
   doubleOnCritical?: boolean;
   tags?: readonly string[];
   resistanceIgnores?: readonly ResistanceIgnore[];
+  defenseAlternative?:ComponentDefenseAlternative;
 }
 /** Match explicit normalized tokens: damage types, physical, all-damage,
  * precision, source traits/materials. No description substring matching.
