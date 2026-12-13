@@ -1,4 +1,5 @@
 import {publishedEnemyStrikeAttachment} from './lowLevelMonsterPassives';
+import {ownedStrikeSaveRider} from './strikeSaveRider';
 import {ordinaryStrikeAttachmentTraits} from './pairedHandOwnership';
 import {reviewedRadialFollowupWeapon} from './radialStrikeFollowup';
 import {wieldedParryWeapon} from '../traits/weaponParry';
@@ -34,7 +35,7 @@ import {authoredNpcAttackStock,validNpcThrownRange} from './npcAttackStock';
  * on turn, target or reaction context. */
 export function strikeWeaponEffectIssue(a:Combatant,w:WeaponAttack,riderCovered=false):string|undefined{
  if(publishedMixedManeuver(a,w)&&!riderCovered)return 'Additional on-hit effect not migrated';
- return w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!reviewedRadialFollowupWeapon(a,w)&&!publishedEnemyStrikeAttachment(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
+ return w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!reviewedRadialFollowupWeapon(a,w)&&!publishedEnemyStrikeAttachment(a,w)&&!ownedStrikeSaveRider(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
 }
 /** A published injury poison on a physical Strike is settled by the separate
  * reviewed affliction rider, not by the piercing damage packet. Admit the

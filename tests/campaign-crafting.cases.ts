@@ -201,3 +201,67 @@ assert.equal(medDone.vaultItems?.[0].equipmentSourceId,healerKit.id);
 assert.equal(medDone.treasuryGp,1000-healerKit.priceGp!);
 assert.match(medDone.downtimeLog![0].summary,/Medicine/);
 assert.equal(craftingChoices({...medicineOnly,feats:[]}).some(x=>x.id===healerKit.id),false);
+
+// Known formulas: none by default; bought into an owned formula book; Craft setup drops to 1 day.
+import {buyFormula,formulaChoices,formulaPriceCopper,knowsFormula,FORMULA_BOOK_ID,BASIC_CRAFTERS_BOOK_ID} from '../src/lib/campaigns/formulas';
+import {merchantStock} from '../src/lib/merchantStock';
+const shelf=merchantStock('craft-test',5,5);
+assert.ok(shelf.some(i=>i.id===FORMULA_BOOK_ID)&&shelf.some(i=>i.id===BASIC_CRAFTERS_BOOK_ID));
+assert.equal(formulaPriceCopper(0),50);assert.equal(formulaPriceCopper(5),800);
+const bedrollItem=bedroll as Parameters<typeof knowsFormula>[1];
+assert.equal(knowsFormula(crafter,bedrollItem),false);
+assert.equal(buyFormula(craftCampaign,crafter.id,bedroll.id,5,'t1').ok,false);// no formula book
+const book='Formula Book (Blank)';
+const scholar={...crafter,equipment:[book],equipmentSourceIds:{[book]:FORMULA_BOOK_ID},weapons:[],consumables:[]} as unknown as CharacterSheet;
+assert.ok(formulaChoices(scholar,5).some(o=>o.sourceId===bedroll.id));
+const bought=buyFormula({...craftCampaign,roster:[scholar]},scholar.id,bedroll.id,5,'t1');
+assert.ok(bought.ok);
+const learned=bought.campaign.roster[0];
+assert.deepEqual(learned.knownFormulas,[bedroll.id]);
+assert.equal(bought.campaign.treasuryGp,1000-0.5);
+assert.equal(craftSetupDays(learned,bedrollItem),1);
+assert.equal(formulaChoices(learned,5).some(o=>o.sourceId===bedroll.id),false);
+assert.equal(buyFormula(bought.campaign,scholar.id,bedroll.id,5,'t2').ok,false);// already known
+const quick=prepareCraftingProject(bought.campaign,scholar.id,bedroll.id,1,()=>20,'2026-12-13');
+assert.ok(quick);
+// A carried Basic Crafter's Book holds every level-0 common Player Core formula.
+const basic='Basic Crafter\'s Book';
+const apprentice={...crafter,equipment:[basic],equipmentSourceIds:{[basic]:BASIC_CRAFTERS_BOOK_ID},weapons:[],consumables:[]} as unknown as CharacterSheet;
+assert.equal(knowsFormula(apprentice,bedrollItem),bedrollItem.src==='Pathfinder Player Core');
+
+// Feat-granted formulas: chosen once per pool, free, no formula book; automatic grants need no choice.
+import {chooseGrantedFormula,formulaGrantPools,grantedFormulaOptions} from '../src/lib/campaigns/formulas';
+const feat=(id:string,name:string,level=1)=>({id,name,level,publishedFeatSourceId:id});
+assert.equal(formulaGrantPools(crafter).length,0);
+const alchemist={...crafter,feats:[feat('feats:is3Oz9wt11lNq62K','Alchemical Crafting')]} as CharacterSheet;
+const [alchPool]=formulaGrantPools(alchemist);
+assert.equal(alchPool.count,4);
+const alchOptions=grantedFormulaOptions(alchemist,alchPool);
+assert.ok(alchOptions.length>=4&&alchOptions.every(i=>i.l===1&&i.t.includes('alchemical')));
+let grantCampaign={...craftCampaign,roster:[alchemist]} as CampaignState;
+for(const item of alchOptions.slice(0,4)){const r=chooseGrantedFormula(grantCampaign,alchemist.id,alchPool.key,item.id);assert.ok(r.ok);grantCampaign=r.campaign;}
+assert.equal(chooseGrantedFormula(grantCampaign,alchemist.id,alchPool.key,alchOptions[4].id).ok,false);// pool spent
+assert.equal(knowsFormula(grantCampaign.roster[0],alchOptions[0]),true);
+assert.equal(chooseGrantedFormula({...craftCampaign,roster:[alchemist]},alchemist.id,alchPool.key,bedroll.id).ok,false);// wrong kind
+// Cauldron adds a pool at every even level from 4; Snare Setter grants Snare Crafting's pool.
+const witch={...crafter,level:6,feats:[feat('feats:zUtdBd3IbM7UX0AD','Cauldron')]} as CharacterSheet;
+assert.deepEqual(formulaGrantPools(witch).map(p=>p.key.split('#')[1]),['base','level-4','level-6']);
+const kobold={...crafter,feats:[feat('feats:eMmdBpbMrpIuGowo','Snare Setter')]} as CharacterSheet;
+assert.equal(formulaGrantPools(kobold)[0]?.source,'Snare Crafting');
+// Talisman Dabbler knows every common talisman of its level or lower.
+const dabbler={...crafter,feats:[feat('feats:1t5479E6bdvFs4E7','Talisman Dabbler Dedication',2)]} as CharacterSheet;
+const talisman=grantedFormulaOptions(alchemist,{key:'t',source:'t',count:1,chosen:[],eligible:i=>i.t.includes('talisman')&&i.l===1})[0];
+assert.ok(talisman);assert.equal(knowsFormula(dabbler,talisman),true);assert.equal(knowsFormula(crafter,talisman),false);
+assert.equal(knowsFormula({...crafter,level:20,feats:[feat('feats:zOK6IFSz3DIBRjEw','Craft Philosopher\'s Stone',20)]} as CharacterSheet,lookupEquipment('equipment:Fv97oB3iEIFAyzTu')!),true);
+
+// One known list: class formula book, bought and feat-granted alchemical formulas all feed Quick/Advanced Alchemy and Craft.
+import {knownAlchemicalFormulas,advancedAlchemyOptions} from '../src/lib/alchemistClass';
+const fireLesser=searchEquipmentForTest('Alchemist\'s Fire (Lesser)'),frost=searchEquipmentForTest('Frost Vial (Lesser)');
+function searchEquipmentForTest(n:string){const r=lookupEquipmentByNameForTest(n);assert.ok(r,n);return r!;}
+function lookupEquipmentByNameForTest(n:string){return craftingChoicesPool().find(r=>r.n===n);}
+function craftingChoicesPool(){return grantedFormulaOptions(alchemist,{key:'x',source:'x',count:1,chosen:[],eligible:i=>i.t.includes('alchemical')});}
+const unified={...crafter,className:'Alchemist',attributes:{int:4},formulaBook:['Acid Flask'],knownFormulas:[fireLesser.id],grantedFormulas:{'feats:is3Oz9wt11lNq62K#base':[frost.id]}} as unknown as CharacterSheet;
+assert.deepEqual(knownAlchemicalFormulas(unified),['Acid Flask','Frost Vial','Alchemist\'s Fire']);
+assert.ok(advancedAlchemyOptions(unified).includes('Alchemist\'s Fire'));
+const acid=grantedFormulaOptions(crafter,{key:'x',source:'x',count:1,chosen:[],eligible:i=>i.n==='Acid Flask (Lesser)'})[0];
+assert.ok(acid);assert.equal(knowsFormula(unified,acid),true);
