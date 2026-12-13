@@ -604,7 +604,8 @@
       "src/lib/damagePackets.ts: resolveDamagePackets delegates ordinary damage to mitigateDamage",
       "src/lib/rules/imports/monsterDamageDefenses.ts: reviewed conditional defenses delegate to mitigateDamage",
       "src/lib/rules/integration/timedConsumableEffects.ts: live dose resistances and weaknesses projected by damagePackets.ts",
-      "src/lib/rules/integration/combatDamageMitigation.ts: acquired kineticist resistance junction projects direct originating creature traits into ordinary typed IWR"
+      "src/lib/rules/integration/combatDamageMitigation.ts: acquired kineticist resistance junction projects direct originating creature traits into ordinary typed IWR",
+      "src/lib/rules/resolution/damage.ts: homogeneous Extract Element resistance replacement reused in both direct IWR routes"
     ]
   },
   {
@@ -810,7 +811,8 @@
       "src/lib/rules/integration/magusHybridDefenses.ts: live raised shield circumstance modifier for explicitly magical saves",
       "src/lib/rules/exploration/untrainedImprovisation.ts: shared Keen Recollection check-only proficiency for actual Recall Knowledge",
       "src/lib/rules/integration/eidolonFeatures.ts: verified Construct Heart save bonus against explicit effect tags and inflicted conditions",
-      "src/lib/rules/integration/kineticistJunctions.ts: Earth Gate paid impulse grants a source-bound circumstance AC modifier until next turn"
+      "src/lib/rules/integration/kineticistJunctions.ts: Earth Gate paid impulse grants a source-bound circumstance AC modifier until next turn",
+      "src/lib/rules/integration/kineticistExtractElement.ts: acquired target-scoped Extract Element penalty consumed by Elemental Blast"
     ],
     "testCandidate": "tests/rules-effects.test.ts"
   },
