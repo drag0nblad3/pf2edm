@@ -1610,5 +1610,49 @@
     "note": "Explicit authored Survival Sense Direction and Reorient checks receive typed +1 circumstance. Navigation saves and campaign hotspot adoption remain unverified.",
     "test": "tests/campaign-ancestry-skill-access.cases.ts",
     "testMarker": "Chemical Trail"
+  },
+  {
+    "kind": "feat",
+    "name": "Aquatic Conversationalist",
+    "source": "Pathfinder Lost Omens Ancestry Guide",
+    "status": "partial",
+    "path": "src/lib/ancestrySocialPassives.ts",
+    "marker": "feats:ZOOP2RzRJnpVqnCr",
+    "note": "Typed impression bonus for explicit aquatic or amphibious animal target; special communication permission not implemented.",
+    "test": "tests/campaign-ancestry-skill-access.cases.ts",
+    "testMarker": "Aquatic Conversationalist"
+  },
+  {
+    "kind": "feat",
+    "name": "Nocturnal Charm",
+    "source": "Pathfinder Lost Omens Ancestry Guide",
+    "status": "partial",
+    "path": "src/lib/ancestrySocialPassives.ts",
+    "marker": "feats:kJfLBPtiVi5LQu0v",
+    "note": "Typed Lie, Gather Information and Make an Impression modifiers for source-verified humanoid owner and humanoid target; alternate owner creature type not implemented.",
+    "test": "tests/campaign-ancestry-skill-access.cases.ts",
+    "testMarker": "Nocturnal Charm"
+  },
+  {
+    "kind": "feat",
+    "name": "Woodcraft",
+    "source": "Pathfinder Lost Omens Character Guide",
+    "status": "partial",
+    "path": "src/lib/rules/exploration/authoredSkillActions.ts",
+    "marker": "feats:Y1bEisU8jVCsIYk3",
+    "note": "Rolled forest Sense Direction degree adjustments; Subsist, Cover Tracks and separately tagged jungle context pending.",
+    "test": "tests/campaign-ancestry-skill-access.cases.ts",
+    "testMarker": "Woodcraft"
+  },
+  {
+    "kind": "feat",
+    "name": "Empathy Incarnate",
+    "source": "Pathfinder Season of Ghosts Hardcover Compilation",
+    "status": "partial",
+    "path": "src/lib/ancestrySocialPassives.ts",
+    "marker": "feats:9USZSLGG4zmdZquw",
+    "note": "Actual DC reduction on authored Diplomacy impression/request including Assurance; rolled Gather Information critical failure upgrade. Lower-level target outcome and fixed Gather Information degree not implemented.",
+    "test": "tests/campaign-ancestry-skill-access.cases.ts",
+    "testMarker": "Empathy Incarnate"
   }
 ]
