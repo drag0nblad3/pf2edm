@@ -63,7 +63,7 @@ export function volatileSparkFirearmDefense(actor:Combatant,w:WeaponAttack):Comp
 export function starlitSpanWeaponDefense(actor:Combatant,target:Combatant,w:WeaponAttack,tiles?:Map<string,GridTile>):ComponentDefenseAlternative|undefined{
  return starlitSpanSpellstrike(actor,target,w,tiles)?concussiveWeaponDefense(w):undefined;
 }
-function concussiveWeaponDefense(w:WeaponAttack):ComponentDefenseAlternative|undefined{
+export function concussiveWeaponDefense(w:WeaponAttack):ComponentDefenseAlternative|undefined{
  if(!w.equipmentSourceId||!['piercing','bludgeoning'].includes(w.damageType))return;
  const source=lookupEquipment(w.equipmentSourceId);
  const concussive=(traits:readonly string[])=>{const set=normalizeTraits(traits,'weapon');return !set.conflicts.length&&set.inputs.some(t=>t.id==='concussive'&&t.status==='recognized');};
