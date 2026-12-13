@@ -42,7 +42,7 @@ function feintIssue(state:readonly Combatant[],s:Pick<FanFeintSelection,'actorId
 }
 const childId=FAN_FEINT+':feint';
 const binding:DefenseBinding={
- definition:{id:childId,source,automation:'automated',traits:{action:[{id:'air'},{id:'mental'}]},costs:[],target:{kind:'creature',min:1,max:1},effects:[defenseEffect(childId,{skill:'deception',defense:'perception',shared:false,auditory:false,grants:[],criticalFailureImmunity:false})]},
+ definition:{id:childId,source,automation:'automated',traits:{action:[{id:'air'},{id:'mental'}]},costs:[],target:{kind:'creature',min:1,max:1},effects:[defenseEffect(childId,{skill:'deception',defense:'perception',shared:false,actionScope:'basic:feint',auditory:false,grants:[],criticalFailureImmunity:false})]},
  admit:(state,c,g)=>c.instance?.mode==='subordinate'&&c.parentActionId===FAN_FEINT?feintIssue(state,{actorId:c.actorId,targetId:c.targetIds[0]},g):'Fan Feint is subordinate only',
  onDegree:(id,a,t,degree)=>({id,type:FAN_FEINT_CHANGE,entityId:a.id,source,data:{targetId:t.id,degree}})
 };
