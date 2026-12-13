@@ -1,7 +1,8 @@
 import type {CharacterSheet,InventoryItemEntry,SkillKey} from '../types/pf2e';
 import {ensureCharacterInventory,normItemName} from './inventorySynthesis';
 import {lookupEquipment} from './equipmentCompendium';
-import {challengeModifier,sessionSkillModifiers} from './campaigns/challengeChecks';
+import {stackModifiers,type NumericModifier} from './rules/resolution/modifiers';
+import {sessionSkillModifiers} from './campaigns/challengeChecks';
 import {explorationSkillModifier} from './rules/exploration/untrainedImprovisation';
 import {resolveWornItemModifier} from './rules/imports/wornItemModifiers';
 import {ALL_SKILLS} from './pf2eRules';
@@ -51,8 +52,9 @@ export function ownedToolkit(party:readonly CharacterSheet[],kind:ToolkitKind):O
  * A general skill total, imported or native, might already contain an item
  * bonus: never add a second one to an opaque modifier. Assurance uses its
  * existing independent fixed-total path instead of this rolled check. */
-export function toolkitCheckModifier(pc:CharacterSheet,skill:SkillKey,kit:OwnedToolkit|undefined){
- const fallback=challengeModifier(pc,skill);
+export function toolkitCheckModifier(pc:CharacterSheet,skill:SkillKey,kit:OwnedToolkit|undefined,support:NumericModifier[]=[]){
+ const modifiers=[...sessionSkillModifiers(pc,skill),...support];
+ const fallback=explorationSkillModifier(pc,skill)+stackModifiers(modifiers).total;
  if(!kit?.bonus)return fallback;
  const allowed=skill==='medicine'&&sources.healing.includes(kit.sourceId)||
   skill==='crafting'&&(sources.repair.includes(kit.sourceId)||sources.craft.includes(kit.sourceId))||
@@ -60,7 +62,7 @@ export function toolkitCheckModifier(pc:CharacterSheet,skill:SkillKey,kit:OwnedT
  if(!allowed)return fallback;
  const bonus={source:kit.sourceId,type:'item' as const,value:kit.bonus};
  if(pc.passiveItemBase==='pathbuilder-skill-perception-v1'){
-  const resolved=resolveWornItemModifier(pc,skill,explorationSkillModifier(pc,skill),[...sessionSkillModifiers(pc,skill),bonus]);
+  const resolved=resolveWornItemModifier(pc,skill,explorationSkillModifier(pc,skill),[...modifiers,bonus]);
   return resolved.issues.length?fallback:resolved.total;
  }
  if(pc.source!=='builder'&&pc.source!=='iconic')return fallback;

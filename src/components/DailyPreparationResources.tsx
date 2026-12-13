@@ -80,6 +80,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
               Pick familiar or master abilities (master abilities marked M). The count includes Enhanced Familiar and a
               witch’s extra abilities. Spell Battery adds a slot above, Cantrip Connection an extra cantrip, Familiar Focus a
               once-a-day Focus Point in combat or during recovery, and Tough, Fast Movement and Darkvision change the familiar’s stats.
+              During exploration, your familiar automatically joins eligible checks. Ambassador helps you Make an Impression and Snoop helps you Gather Information with Diplomacy.
               Flier grants a fly Speed, Climber grants a climb Speed and Amphibious grants a swim Speed. Fast Movement defaults to land unless you choose Fly or Climb. Each Skilled choice costs one ability. Pick one Resistance pair before upgrading it. Major Resistance requires level 8. Choose one creature type. Construct requires Tough and Elemental requires a Resistance pair.
             </p>
             <div className="flex flex-wrap gap-1 max-h-48 overflow-y-auto">
