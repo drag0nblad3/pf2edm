@@ -27,11 +27,28 @@ export function volatileSparkFirearm(actor:Combatant,w:WeaponAttack):boolean{
 export function volatileSparkLoadedFirearm(actor:Combatant,w:WeaponAttack):boolean{
  return volatileSparkFirearm(actor,w)&&weaponReady(actor,w)&&w.loaded===true;
 }
-export function volatileSparkSpellstrike(actor:Combatant,target:Combatant,w:WeaponAttack,tiles?:Map<string,GridTile>):boolean{
- if(!volatileSparkLoadedFirearm(actor,w))return false;
+function withinFirstSpellstrikeIncrement(actor:Combatant,target:Combatant,w:WeaponAttack,tiles?:Map<string,GridTile>):boolean{
  const increment=strikeRangeIncrement(actor,w);
  const range=tiles?aquaticRangeIncrement(actor,target,increment,tiles):increment;
  return typeof range==='number'&&Number.isFinite(range)&&range>0&&creatureDistanceFt(actor,target)<=range;
+}
+export function volatileSparkSpellstrike(actor:Combatant,target:Combatant,w:WeaponAttack,tiles?:Map<string,GridTile>):boolean{
+ return volatileSparkLoadedFirearm(actor,w)&&withinFirstSpellstrikeIncrement(actor,target,w,tiles);
+}
+export const STARLIT_SPAN='class-features:Pew7duAozEeAemif';
+export function ownsStarlitSpan(actor:Combatant):boolean{
+ return actor.side==='pc'&&actor.className==='Magus'&&!actor.masterCombatantId&&actor.playerSubclass==='Starlit Span'&&Number.isSafeInteger(actor.level)&&actor.level>=1&&actor.level<=20&&!isDniFeat('Starlit Span',STARLIT_SPAN);
+}
+export function starlitSpanSpellstrike(actor:Combatant,target:Combatant,w:WeaponAttack,tiles?:Map<string,GridTile>):boolean{
+ if(!ownsStarlitSpan(actor)||!w.isRanged||actor.weapons.filter(x=>x.id===w.id).length!==1||!weaponReady(actor,w)||w.reload>0&&w.loaded!==true)return false;
+ const traits=normalizeTraits(w.traits,'weapon');
+ if(traits.conflicts.length)return false;
+ const unarmed=traits.inputs.some(t=>t.id==='unarmed'&&t.status==='recognized');
+ if(!unarmed&&(!w.equipmentSourceId||lookupEquipment(w.equipmentSourceId)?.type!=='weapon'||actor.heldWeaponHands?.[w.id]===undefined))return false;
+ return withinFirstSpellstrikeIncrement(actor,target,w,tiles);
+}
+export function rangedSpellstrikeEligible(actor:Combatant,target:Combatant,w:WeaponAttack,tiles?:Map<string,GridTile>):boolean{
+ return volatileSparkSpellstrike(actor,target,w,tiles)||starlitSpanSpellstrike(actor,target,w,tiles);
 }
 /** This changes only the spell resistance selector; spell immunity and weakness remain original. */
 export function volatileSparkSpellDefense(actor:Combatant,target:Combatant,w:WeaponAttack,tiles?:Map<string,GridTile>):ComponentDefenseAlternative|undefined{
