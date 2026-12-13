@@ -2283,10 +2283,10 @@
     "stage": "integrated",
     "implementation": {
       "path": "src/lib/campaigns/inventorReconfigure.ts",
-      "symbol": "planArmorReconfigure"
+      "symbol": "planInnovationReconfigure"
     },
     "integrationEvidence": [
-      "src/lib/campaigns/downtimeProjects.ts: dispatches Reconfigure Innovation to the source-owned initial armor modification transaction"
+      "src/lib/campaigns/downtimeProjects.ts: dispatches Reconfigure Innovation to the source-owned initial armor or weapon modification transaction"
     ],
     "testCandidate": "tests/campaign-crafting.cases.ts"
   },
