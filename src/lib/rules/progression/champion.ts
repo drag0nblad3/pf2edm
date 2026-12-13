@@ -1,3 +1,4 @@
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import type { Combatant, ShieldProfile, WeaponAttack } from '../../../types/pf2e';
 import { hasScopedEffect,refreshScopedEffect } from '../effects/sourceScopedEffects';
 /** Native Champion cause selection. An explicit subclass wins over stale legacy
@@ -92,6 +93,11 @@ export function championStrikeSpiritDamage(actor:Combatant,targetId:string):numb
 /** Iron Command and Destructive Vengeance scale at the same levels. */
 export function championReprisalDice(level:number):number{
  return Number.isSafeInteger(level)&&level>=1&&level<=20?1+[5,9,12,16,19].filter(gate=>level>=gate).length:0;
+}
+/** Vicious Vengeance applies to enemy reprisal damage only. The number of
+ * dice stays owned by Destructive Vengeance; no bonus to self or later Strikes. */
+export function viciousVengeanceBonus(actor:Pick<Combatant,'side'|'className'|'level'|'feats'|'masterCombatantId'|'championCause'|'hasChampionsReaction'>):number{
+ return actor.championCause==='iniquity'&&actor.hasChampionsReaction&&ownsReviewedClassFeat(actor,{source:'feats:KaCpXuYuho3nnDUy',name:'Vicious Vengeance',className:'champion',level:1})?championReprisalDice(actor.level):0;
 }
 /** Iron Command has mental and emotion traits. Mindless or immune enemies
  * cannot be compelled. AI policy: kneel if already prone or likely to die

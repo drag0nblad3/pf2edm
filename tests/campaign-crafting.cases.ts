@@ -265,3 +265,51 @@ assert.deepEqual(knownAlchemicalFormulas(unified),['Acid Flask','Frost Vial','Al
 assert.ok(advancedAlchemyOptions(unified).includes('Alchemist\'s Fire'));
 const acid=grantedFormulaOptions(crafter,{key:'x',source:'x',count:1,chosen:[],eligible:i=>i.n==='Acid Flask (Lesser)'})[0];
 assert.ok(acid);assert.equal(knowsFormula(unified,acid),true);
+
+// Alchemist Goggles: native Craft transaction with actual item traits,
+// investment and a single typed item stack. No bomb Strike automation here.
+import {setWornItemRule,resolveWornItemModifier} from '../src/lib/rules/imports/wornItemModifiers';
+for(const [id,value] of [["equipment:7JVgLiNTAs4clEW8",1],["equipment:8XZqdeZStFAM4XnH",2],["equipment:bnmfBLXOBd3ah6GK",3]] as const){
+ const source=lookupEquipment(id)!;assert.ok(source,id);
+ const sheet={...doseCrafter,source:'builder',equipment:[source.n],weapons:[],consumables:[],passiveItemBase:'pathbuilder-skill-perception-v1',wornItemRules:[],feats:[alchemical,magical]} as CharacterSheet;
+ const active=setWornItemRule(sheet,id,true);
+ assert.equal(craftProjectModifier(active,life),craftProjectModifier(sheet,life)+value,id);
+ assert.equal(craftProjectModifier(active,bomb),craftProjectModifier(sheet,bomb)+value,id);
+ assert.equal(craftProjectModifier(active,potion),craftProjectModifier(sheet,potion),id);
+ assert.equal(craftProjectModifier(active,rope),craftProjectModifier(sheet,rope),id);
+ assert.equal(craftProjectModifier({...active,equipment:[]},life),craftProjectModifier(sheet,life),id);
+ assert.equal(craftProjectModifier({...active,wornItemRules:[{sourceId:id,invested:false}]},life),craftProjectModifier(sheet,life),id);
+ const equippedTools={...active,equipment:[source.n,tools],equipmentSourceIds:{[tools]:toolSource}};
+ assert.equal(craftProjectModifier(equippedTools,life),craftProjectModifier(sheet,life)+value,id+' nonstacking tool');
+ assert.equal(resolveWornItemModifier(active,'crafting',12).total,12,id+' no unscoped bonus');
+ const c={...craftCampaign,roster:[active]};
+ const plan=prepareCraftingProject(c,active.id,life.id,2,()=>20,'2026-12-13')!;
+ assert.ok(plan,id);
+ assert.equal(settleCraftingProject(c,plan).vaultItems?.[0].equipmentSourceId,life.id,id);
+}
+
+import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {ownsRunicCrafter,runicCrafterAutomaticFormulas} from '../src/lib/campaigns/formulas';
+{
+ const rune=(id:string)=>{const item=lookupEquipment('equipment:'+id);assert.ok(item,id);return item!;};
+ const potency=rune('DKWuJb2rSgiotOG7'),striking=rune('DxCuJKynlnMQZHgp'),reinforcing=rune('x9SNVpAAnXKJeoqp'),armor=rune('Ro3g2JpJXrKXVyEr'),resilient=rune('eSjQgsl3pYkirOwk'),ghost=rune('JQdwHECogcTzdd8R'),shifting=rune('roeYtwlIe65BPMJ1');
+ for(const level of [1,2,4,5,6,8]){
+  const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Runesmith',level));
+  assert.equal(ownsRunicCrafter(pc),level>=2);
+  for(const item of [potency,striking,reinforcing,armor,resilient]){
+   assert.equal(knowsFormula(pc,item),level>=Math.max(2,item.l),item.n);
+   assert.equal(runicCrafterAutomaticFormulas(pc).includes(item.id),level>=Math.max(2,item.l));
+  }
+  assert.equal(knowsFormula({...pc,feats:[]},potency),false);
+  assert.equal(knowsFormula({...pc,className:'Fighter'},potency),false);
+  const pools=formulaGrantPools(pc).filter(p=>p.key.startsWith('class-features:SQSq8uyENctclqew#'));
+  assert.equal(pools.length,Math.max(0,Math.floor((level-2)/2)));
+  if(level>=4){
+   const first=pools[0];
+   assert.ok(first.eligible(ghost));assert.equal(first.eligible(potency),false);assert.equal(first.eligible(reinforcing),false);assert.equal(first.eligible(shifting),false);
+   const c={...craftCampaign,roster:[pc],activePartyIds:[pc.id]};
+   const grant=chooseGrantedFormula(c,pc.id,first.key,ghost.id);
+   assert.ok(grant.ok);if(grant.ok){assert.equal(knowsFormula(grant.campaign.roster[0],ghost),true);assert.equal(grant.campaign.treasuryGp,c.treasuryGp);assert.equal(chooseGrantedFormula(grant.campaign,pc.id,first.key,'equipment:qlunQzfnzPQpMG6U').ok,false);}
+  }
+ }
+}

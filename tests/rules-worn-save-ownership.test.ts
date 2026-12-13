@@ -1,3 +1,4 @@
+import {runAirborneDefenseCases} from './rules-worn-airborne-defense.cases';
 import assert from 'node:assert/strict';
 import type {CharacterSheet,Combatant,CombatEncounterData,SaveKey} from '../src/types/pf2e';
 import catalog from '../src/data/compendium/runtime-worn-save-rules.json';
@@ -18,7 +19,7 @@ function checkpoint(actor:Combatant):EncounterCheckpoint{
 const decode=(actor:Combatant,sheet:CharacterSheet)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actor)),identity,new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet])).snapshot.state[0];
 type Term=string|{or:Term[]}|{and:Term[]};
 const tags=(p:Term):string[]=>typeof p==='string'?[p.replace(/^item:trait:/,'')]:('or'in p?p.or:p.and).flatMap(tags);
-const outcomeOptions=new Set(["forced-movement","inflicts:prone","item:magical","inflicts:dazzled","initial-disease-exposure"]);
+const outcomeOptions=new Set(["forced-movement","inflicts:prone","item:magical","inflicts:dazzled","origin:trait:unholy","initial-disease-exposure"]);
 const match=(p:Term,traits:readonly string[]):boolean=>typeof p==='string'?!outcomeOptions.has(p)&&traits.includes(tags(p)[0]):'or'in p?p.or.some(t=>match(t,traits)):p.and.every(t=>match(t,traits));
 let contexts=0,foreign=0;
 for(const item of catalog.records){
@@ -223,22 +224,19 @@ console.log('Sun Goggles and Everair Mask: explicit condition-outcome and inhale
  for(const traits of [['visual'],['light'],[]])assert.equal(resolveRolledEffectSave(actor,'reflex',10,20,traits).total,resolveRolledEffectSave(plain,'reflex',10,20,traits).total);
 }
 
- // Source-correct exposure scope: a disease trait alone is insufficient.
-{
- const make=(name:string,id:string)=>{const sheet:CharacterSheet={...base,equipment:[name],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};const active=setWornItemRule(sheet,id,true);return {actor:spawn(active),plain:spawn(sheet),active};};
- const mask=make('Basic Face Mask','equipment:IGgK7NAdfyAPm8V0'),resp=make('Bootstrap Respirator','equipment:2APHVWkqnFvecrfx');
- for(const save of keys){
-  const roll=(actor:Combatant,traits:string[],affliction?:{kind:'exposure'}|{kind:'stage';intervalSeconds:number})=>resolveRolledEffectSave(actor,save,10,20,traits,[],undefined,{affliction}).total;
-  const traits=['disease','inhaled'];
-  assert.equal(roll(mask.actor,traits,{kind:'exposure'}),roll(mask.plain,traits,{kind:'exposure'})+1);
-  assert.equal(roll(decode(mask.actor,mask.active),traits,{kind:'exposure'}),roll(mask.actor,traits,{kind:'exposure'}));
-  assert.equal(roll(mask.actor,traits,{kind:'stage',intervalSeconds:600}),roll(mask.plain,traits,{kind:'stage',intervalSeconds:600}));
-  assert.equal(roll(mask.actor,traits),roll(mask.plain,traits));
-  for(const other of [['disease'],['inhaled'],['poison','inhaled'],['disease','initial-disease-exposure']])assert.equal(roll(mask.actor,other,{kind:'exposure'}),roll(mask.plain,other,{kind:'exposure'}));
-  for(const relevant of [['olfactory'],['inhaled'],['disease','inhaled'],['olfactory','inhaled']])assert.equal(roll(resp.actor,relevant),roll(resp.plain,relevant)+1);
-  for(const other of [[],['disease'],['poison'],['visual']])assert.equal(roll(resp.actor,other),roll(resp.plain,other));
-  assert.equal(getEffectiveSave(mask.actor,save),getEffectiveSave(mask.plain,save));
-  assert.equal(getEffectiveSave(resp.actor,save),getEffectiveSave(resp.plain,save));
+ // Helmet origin is a separate trusted input, never a caller-supplied effect tag.
+ {
+  const sheet:CharacterSheet={...base,equipment:['Cassisian Helmet'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+  const active=setWornItemRule(sheet,'equipment:YBKhjWqFuvgkArba',true),actor=spawn(active),plain=spawn(sheet);
+  for(const save of keys){
+   const total=(a:Combatant,traits:string[],origin?:string[])=>resolveRolledEffectSave(a,save,10,20,traits,[],origin).total;
+   assert.equal(total(actor,[],['unholy']),total(plain,[],['unholy'])+1);
+   assert.equal(total(actor,['unholy']),total(plain,['unholy'])+1);
+   assert.equal(total(actor,['unholy'],['unholy']),total(plain,['unholy'],['unholy'])+1);
+   assert.equal(total(actor,['origin:trait:unholy']),total(plain,['origin:trait:unholy']));
+   assert.equal(total(actor,[],['holy']),total(plain,[],['holy']));
+   assert.equal(total(decode(actor,active),[],['unholy']),total(actor,[],['unholy']));
+  }
  }
-}
-console.log('Basic Face Mask and Bootstrap Respirator: contextual exposure and scent defenses');
+
+runAirborneDefenseCases(base,keys,spawn,decode);
