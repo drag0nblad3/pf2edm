@@ -92761,6 +92761,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -92776,6 +92785,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -92815,6 +92833,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -92830,6 +92857,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -92869,6 +92905,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -92884,6 +92929,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -92923,6 +92977,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -92938,6 +93001,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -92977,6 +93049,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -92992,6 +93073,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -93031,6 +93121,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -93046,6 +93145,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -93085,6 +93193,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -93100,6 +93217,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -93139,6 +93265,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -93154,6 +93289,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -93193,6 +93337,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -93208,6 +93361,15 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
                     }
                   }
                 ]
@@ -93247,6 +93409,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "success",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ],
                 "criticalSuccess": [
@@ -93263,6 +93434,15 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "condition.lodged-projectile",
+                    "input": {
+                      "recipient": "recipient",
+                      "degree": "criticalSuccess",
+                      "trigger": "recipient-next-turn-end",
+                      "removal": "paid-interact"
+                    }
                   }
                 ]
               }
@@ -93271,7 +93451,7 @@
         ]
       },
       "manualFollowups": [
-        "On a hit, manually track the lodged bolt, its one- or two-Interact removal cost, and the end-of-target-next-turn adjacent cold explosion (cast rank d12, doubled on a critical hit). The initial piercing damage is not doubled on a critical hit."
+        "Ordinary native hit, self-removal and recipient-end-turn explosion wired; ally-assisted removal and defeated/skipped recipient behavior remain unverified."
       ]
     },
     {
