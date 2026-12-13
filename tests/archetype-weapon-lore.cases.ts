@@ -66,6 +66,34 @@ export function runArchetypeWeaponLoreCases(build:Build){
    assert.equal(degree({...owner,feats:[root,runner,runner]},'balance','acrobatics','success'),'success');
  }
 
+ // Pirate Combat Training grants one explicit child without buying a second slot.
+ {
+   const source=lookupCompendiumFeat('Pirate Combat Training')!;
+   const pc=build('Wizard',4,{primaryWeaponId:'rapier'});
+   const root={...classifyImportedFeat('Pirate Dedication','Archetype',2),slot:'Free Archetype 2'};
+   const before={...pc,feats:[root]};
+   const index=advancementFeatSlots('Wizard',4,true)!.findIndex(s=>s.kind==='free-archetype');
+   const pick={slotIndex:index,sourceId:source.sourceId!};
+   assert.equal(advancementFeatCandidates(pc,index,[source],true).length,0);
+   const candidate=advancementFeatCandidates(before,index,[source],true)[0];
+   assert.equal(candidate?.status,'choice-required');
+   assert.deepEqual(candidate?.parameterChoices?.options,['Combat Climber','Underwater Marauder']);
+   assert.equal(acquireAdvancementFeat(before,pick,true).ok,false);
+   assert.equal(acquireAdvancementFeat(before,{...pick,extra:'Titan Wrestler'},true).ok,false);
+   for(const [name,id] of [['Combat Climber','feats:09PurtIanNUPfNRq'],['Underwater Marauder','feats:iOY6YfGBaOvMNAor']] as const){
+     const result=acquireAdvancementFeat(before,{...pick,extra:name},true);
+     assert.ok(result.ok,JSON.stringify(result));
+     assert.equal(result.record.extra,name);
+     assert.equal(result.character.feats.filter(f=>f.publishedFeatSourceId===id).length,1);
+     assert.equal(result.character.feats.find(f=>f.publishedFeatSourceId===id)?.slot,'Granted by Pirate Combat Training');
+     assert.equal(result.character.feats.length,before.feats.length+2);
+     const existing=classifyImportedFeat(name,'Skill',1);
+     const duplicate=acquireAdvancementFeat({...before,feats:[root,existing]},{...pick,extra:name},true);
+     assert.ok(duplicate.ok,JSON.stringify(duplicate));
+     assert.equal(duplicate.character.feats.filter(f=>f.publishedFeatSourceId===id).length,1);
+   }
+ }
+
  // Archer's familiarity must be settled during native level-up, not just
  // initial creation, and the expert predicate follows the actual group.
  {
