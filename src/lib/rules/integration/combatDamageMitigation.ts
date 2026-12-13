@@ -34,9 +34,12 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const energy=energyDefenses(target);
   const persistentTypes=new Set(extra?.persistentRecovery?.filter(c=>c.name==='Persistent Damage'&&target.conditions.some(k=>k.name===c.name&&k.sourceId===c.sourceId&&k.applicationId===c.applicationId&&k.damageType===c.damageType&&k.damageFormula===c.damageFormula)).map(c=>(c.damageType??'bleed').trim().toLowerCase())??[]);
   const persistentResistances=[...persistentTypes].flatMap(type=>{const value=timedPersistentDamageResistance(target.conditions,type);return value?[{type,value}]:[];});
-  // A live originating creature is authoritative for direct damage only.
-  const originResistances=source&&source.id!==target.id&&!extra?.falling&&!extra?.persistentRecovery?.length&&!extra?.persistentOrigin?
-    kineticistOriginResistances(target,source.traits,extra?.packets?.map(p=>p.type)??[damageType]):[];
+  // A source-bound direct effect may also carry application identity for a persistent rider.
+  // Do not treat that as a persistent tick when the action owner supplied direct traits.
+  const effectTraits=extra?.damageSource?.directEffectTraits;
+  const direct=!extra?.falling&&!extra?.persistentRecovery?.length&&(!extra?.persistentOrigin||effectTraits!==undefined);
+  const originTraits=direct?[...(source&&source.id!==target.id?source.traits??[]:[]),...(effectTraits??[])]:[];
+  const originResistances=kineticistOriginResistances(target,originTraits,extra?.packets?.map(p=>p.type)??[damageType]);
   // Spell resistance is an alternative to existing resistance, not a pre-IWR damage cut.
   const cascade=extra?.spell?arcaneCascadeSpellResistance(target):0;
   const cascadeResistances=cascade>0?[...new Set((extra?.packets?.map(p=>p.type)??[damageType]).map(t=>t.trim().toLowerCase()))].map(type=>({type,value:cascade})):[];
