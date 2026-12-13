@@ -97,7 +97,7 @@ export function createGustingFlightHandler(g:GroundGeometry,request:ActionReques
  },
  resume(state,i,value,decision,random){
   const saved=value as unknown as Saved;
-  if(!canonical(i)||saved?.kind!=='gusting-flight-v1'||saved.parentId!==request.id||saved.move.x!==point.x||saved.move.y!==point.y||saved.move.cost>10)throw Error('Invalid Gusting Spell continuation');
+  if(!movement.resume||!canonical(i)||saved?.kind!=='gusting-flight-v1'||saved.parentId!==request.id||saved.move.x!==point.x||saved.move.y!==point.y||saved.move.cost>10)throw Error('Invalid Gusting Spell continuation');
   return settle(i,saved.move,movement.resume(state,child(i,saved.move),saved.inner,decision,random));
  }};
 }
