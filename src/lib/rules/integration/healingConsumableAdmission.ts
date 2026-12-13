@@ -1,6 +1,6 @@
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
 import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
-import {hasReviewedHealingDoseEffectSource,healingDoseEffect,preventiveDoseEffect,isPreventiveDoseSource} from './timedConsumableEffects';
+import {hasReviewedHealingDoseEffectSource,healingDoseEffect,preventiveDoseEffect,isPreventiveDoseSource,reviewedTimedFoodSource} from './timedConsumableEffects';
 import {lookupEquipment,type EquipmentRecord} from '../../equipmentCompendium';
 import {alchemistResearchField} from '../../alchemistClass';
 import {quickHealingDoseLink} from '../../combatCarriedItems';
@@ -100,7 +100,7 @@ export function itemFor(actor:Combatant,itemId:string){
 export function reviewedOrdinaryDoseStock(source:EquipmentRecord|undefined,id:string,quantity:number):ConsumableItem|undefined{
  if(!source||lookupEquipment(source.id)!==source||source.type!=='consumable'||source.usage!=='held-in-one-hand'||!source.t.includes('consumable')||
   (source.stats.uses as {max?:unknown}|undefined)?.max!==1||!Number.isSafeInteger(quantity)||quantity<1||!/^Activate (?:A|◆|1) \(manipulate\)\n/.test(source.d))return;
- const category=source.category==='potion'||source.category==='elixir'?source.category:source.category==='oil'?'other':undefined;
+ const category=source.category==='potion'||source.category==='elixir'?source.category:source.category==='oil'||reviewedTimedFoodSource(source.id)?'other':undefined;
  if(!category)return;
  const damage=source.stats.damage as {kind?:unknown;formula?:unknown}|undefined;
  const formula=damage?.kind==='healing'&&typeof damage.formula==='string'?damage.formula:!damage?reviewedProseHealing(source):undefined;

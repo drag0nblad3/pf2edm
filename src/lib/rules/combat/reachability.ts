@@ -36,7 +36,7 @@ import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 export function reviewedFlySpeed(actor:Combatant):number|undefined{
   const base=hasReviewedWispImmunity(actor)?50:actor.alternateSpeeds?.fly??constructFlySpeed(actor)??ancestryFlight(actor)?.speed;
   const granted=liveCompiledModifiers(actor,'base-fly-speed').filter(m=>m.applicable!==false&&m.value>0).map(m=>m.value);
-  const best=Math.max(base??0,timedConsumableFlySpeed(actor.conditions)??0,...granted);
+  const best=Math.max(base??0,timedConsumableFlySpeed(actor.conditions,actor.speedFt)??0,...granted);
   return best>0?best:undefined;
 }
 /** Binary airborne movement: terrain reference follows the map, without an altitude field.

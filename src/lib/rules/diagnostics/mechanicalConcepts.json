@@ -1305,7 +1305,8 @@
     },
     "testCandidate": "tests/rules-native-ordinary-doses.cases.ts",
     "integrationEvidence": [
-      "src/lib/rules/combat/reachability.ts: temporary alternate speed enters existing horizontal flight planner"
+      "src/lib/rules/combat/reachability.ts: temporary alternate speed enters existing horizontal flight planner",
+      "src/lib/rules/integration/timedConsumableEffects.ts: Cloud Buns food activation supplies source-bound flight capped by land speed; greater tier scopes its Acrobatics bonus to Maneuver in Flight"
     ]
   },
   {
