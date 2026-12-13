@@ -290,7 +290,7 @@ import {movementTraversalProfile,movementTraversalStep} from '../src/lib/rules/c
  const actor:Combatant={...mover,level:2,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],skills:{acrobatics:10},skillRanks:{acrobatics:4},saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false,feats:[classifyImportedFeat('Tumbling Teamwork','Skill',2)]};
  const foe:Combatant={...actor,id:'teamwork-foe',side:'enemy',x:2,saves:{fortitude:0,reflex:5,will:0},feats:[]};
  const ally:Combatant={...actor,id:'teamwork-ally',x:2,y:1,feats:[]};
- const g={...geometry,strike:{...geometry,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true}};
+ const g={...geometry,movementConsequences:{encounterLevel:2,hazardsDisabled:false,turnOwnerId:actor.id},strike:{...geometry,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true}};
  const req=moveRequest('teamwork',actor.id,'tumble',3,0,['0,0','1,0','2,0','3,0']);
  const run=(a:Combatant,b:Combatant,n:number)=>dispatchCombatAction(initialCombatantSnapshot([a,foe,b]),req,0,g,{next:()=>n}).snapshot;
  const pending=run(actor,ally,.99);
