@@ -1,3 +1,4 @@
+import {contextualLowLevelSkillModifiers} from './lowLevelSkillFeats';
 import {authoredCreatureModifiers} from '../combat/creatureContextClassFeats';
 import {socialClassFeatModifiers} from './classFeatSocialChecks';
 import {isDniFeat} from '../../compendium/contentDni';
@@ -121,7 +122,7 @@ export function authoredLoreSubstitution(h:ExplorationHotspot,actor:CharacterShe
  * participate in the same typed stack as other circumstance modifiers. */
 export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  const orcSocial=aurochsSocialModifiers(h,actor,skill);
- return [...baseAuthoredSkillModifiers(h,actor,skill),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...orcSocial];
+ return [...baseAuthoredSkillModifiers(h,actor,skill),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
 }
 // Aurochs-Headed: source-owned, target-specific social clause only. The
 // combat-start initiative penalty needs separate observer/initiative authority.

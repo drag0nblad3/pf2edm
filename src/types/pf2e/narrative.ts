@@ -224,6 +224,8 @@ export type RestAvailability = 'full' | 'short_only' | 'none';
 export interface NodeRestRules {
   /** Authored availability of fresh wilderness remedies for Natural Medicine. */
   freshMedicineIngredients?: true;
+  /** Explicit wilderness location for Fresh Ingredients; not inferred from scene prose. */
+  wildernessMedicine?: true;
   /** Whether an 8-hour Long Rest ('full'), only 10-minute short rests ('short_only'), or no rest ('none') is permitted here. */
   restAvailability?: RestAvailability;
   /** Optional cap on 10-minute short-rest windows at this scene when time pressure is ticking (e.g. 2 = 20 minutes). */
