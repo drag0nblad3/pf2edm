@@ -94,6 +94,9 @@ export function decideEnemyAction(
 
   if(canNativeEnemyRetch(enemy,nativeGeometry?.strike,allCombatants))return {type:'retch'};
 
+  // Escape from a lodged-object effect even when it only reduces Speed.
+  if(hasCondition(enemy,'Impaled')&&!enemy.escapeLockedThisTurn)return {type:'escape',escapeStride:true};
+
   // Restrained creatures must Escape.
   if (hasCondition(enemy, 'Restrained')) {
     return enemy.escapeLockedThisTurn ? { type: 'end' } : { type: 'escape',escapeStride:true };
@@ -133,9 +136,7 @@ export function decideEnemyAction(
     }
   }
 
-  // A wounded kobold disengages after an attack, rather than wasting
-  // its remaining actions on a long retreat every turn. Use the same
-  // native route admission as execution, with no legacy movement fallback.
+  // Wounded kobolds disengage after attacking; use native movement admission.
   if(nativeGeometry?.strike&&enemy.attacksThisTurn>0&&enemy.currentHp*2<=enemy.maxHp&&ownsMonsterScamper(enemy)){
     const cells=scamperReachableCells(enemy,encounter,tileMap,allCombatants,true);
     const routes=[...cells.entries()].sort((a,b)=>a[1].cost-b[1].cost);
@@ -152,7 +153,7 @@ export function decideEnemyAction(
   );
   const nearestPc = sortedByDist[0];
   const distToNearest = creatureDistanceFt(enemy,nearestPc);
-  // Cognition guides attacks and targets, not hidden PC statistics.
+  // Do not inspect hidden PC statistics.
   const profile=enemyAIProfile(enemy,encounter.enemyDifficulty);
   const parry=chooseEnemyWeaponParry(enemy,distToNearest,nativeGeometry,profile.sentience==='mindless');
   if(parry)return {type:'parry',weapon:parry};
@@ -259,8 +260,7 @@ export function decideEnemyAction(
     const fist=reviewedBosunFist(enemy);
     const target=sortedByDist.find(pc=>withinCreatureReach(enemy,pc,meleeReachFt(enemy,pike))&&!checkCreatureLine(enemy,pc,tileMap,meleeReachFt(enemy,pike),true).blocked);
     if(target){
-      // Prefer reposition against a flanked target; otherwise follow up with
-      // the exact fist if supported. Board performs authoritative preflight.
+      // Prefer reposition against flanked targets, else exact fist; board preflights.
       const shift=bosunPikeShift(enemy,target,allCombatants,encounter,tileMap);
       if(shift&&isFlankedBy(enemy,target,allCombatants))return {type:'pike',targetId:target.id,weapon:pike};
       if(fist)return {type:'pike',targetId:target.id,weapon:pike,followupWeaponId:fist.id};
