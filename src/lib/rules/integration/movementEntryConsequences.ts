@@ -90,20 +90,20 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
  let working=[...state];
  const changes:StateChange[]=[],events:RuleEvent[]=[];
  const roll=dieRollerFromRandom(random);
- const emit=(id:string,type:RuleEvent['type'],data:RuleEvent['data'])=>events.push({id,type,transactionId:instance.rootId,actorId,actionId:'movement:entry-consequence',targetIds:[actorId],instance,data});
+ const emit=(id:string,type:RuleEvent['type'],data:RuleEvent['data'],targetId=actorId)=>events.push({id,type,transactionId:instance.rootId,actorId,actionId:'movement:entry-consequence',targetIds:[targetId],instance,data});
  const get=()=>working.find(c=>c.id===actorId);
  const able=()=>{const a=get();return !!a&&!a.defeated&&a.currentHp>0&&!combatActionRestrictions(a,{id:invocation.action.definition.id==='basic:crawl'?'crawl':'stride',traits:['move']}).length;};
- const damage=(id:string,raw:number,damageType:string,critical:boolean,falling:boolean,label:string,key:string,terrain?:TerrainDamageContact)=>{
+ const damage=(id:string,raw:number,damageType:string,critical:boolean,falling:boolean,label:string,key:string,terrain?:TerrainDamageContact,recipient=actorId)=>{
    if(raw<=0)return;
    const recoveryDice:number[]=[];
-   const boneArmor=planDamageTriggeredRetaliation(working,actorId,[{type:damageType,amount:raw}],tiles);
-   const regen=directRegenerationDamageAuthority(regeneration,actorId,!!boneArmor);
-   const result=applyCombatDamage(working,{targetId:actorId,rawDamage:raw,damageType,isCrit:critical,extra:{falling,boneArmor,...(terrain?{spell:true,magical:true,attackerId:terrain.originId}:{})}},authority.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},regen);
-   changes.push({id:id+':damage',type:'movement.entry-damage',entityId:actorId,source:invocation.action.definition.source,data:{amount:raw,damageType,critical,falling,turnOwnerId:authority.turnOwnerId,recoveryDice,...(terrain?{terrain:{grantId:terrain.grantId,originId:terrain.originId,cells:[...terrain.cells],from:{x:from.x,y:from.y,zFt:from.zFt},mode:invocation.action.definition.id.split(':').at(-1)!}}:{}),...(boneArmor?{boneArmor:JSON.parse(JSON.stringify(boneArmor))}:{}),...(regen?{regenerationBound:true}:{})}});
+   const boneArmor=planDamageTriggeredRetaliation(working,recipient,[{type:damageType,amount:raw}],tiles);
+   const regen=directRegenerationDamageAuthority(regeneration,recipient,!!boneArmor);
+   const result=applyCombatDamage(working,{targetId:recipient,rawDamage:raw,damageType,isCrit:critical,extra:{falling,boneArmor,...(terrain?{spell:true,magical:true,attackerId:terrain.originId}:{})}},authority.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},regen);
+   changes.push({id:id+':damage',type:'movement.entry-damage',entityId:recipient,source:invocation.action.definition.source,data:{amount:raw,damageType,critical,falling,turnOwnerId:authority.turnOwnerId,recoveryDice,...(terrain?{terrain:{grantId:terrain.grantId,originId:terrain.originId,cells:[...terrain.cells],from:{x:from.x,y:from.y,zFt:from.zFt},mode:invocation.action.definition.id.split(':').at(-1)!}}:{}),...(boneArmor?{boneArmor:JSON.parse(JSON.stringify(boneArmor))}:{}),...(regen?{regenerationBound:true}:{})}});
    working=result.state;
-   emit(id+':after','damage.after',{amount:result.damage,hpLost:result.hpDamage,damageType,label,square:key,x:to.x,y:to.y,zFt:to.zFt});
+   emit(id+':after','damage.after',{amount:result.damage,hpLost:result.hpDamage,damageType,label,square:key,x:to.x,y:to.y,zFt:to.zFt},recipient);
    for(const hit of result.boneArmor?.hits??[]){
-    const base={transactionId:instance.rootId,actorId,actionId:'creature:bone-armor',targetIds:[hit.targetId],instance};
+    const base={transactionId:instance.rootId,actorId:recipient,actionId:'creature:bone-armor',targetIds:[hit.targetId],instance};
     events.push({...base,id:id+':bone-armor:save:'+hit.targetId,type:'check.degree',data:{degree:hit.degree,saveType:'reflex'}},
      {...base,id:id+':bone-armor:damage:'+hit.targetId,type:'damage.after',data:{amount:hit.amount,hpLost:hit.hpLost,damageType:'piercing'}});
    }
@@ -114,7 +114,11 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
  const controlledDescent=invocation.action.definition.id==='basic:climb'&&!!climber&&(isPrototypeConstruct(climber)?ownedConstructClimb(working,climber,authority.turnOwnerId):climber.id===authority.turnOwnerId&&reviewedClimbSpeed(climber)!==undefined);
  if(drop>=5&&get()&&!controlledDescent){
    const id=invocation.occurrenceId+':entry:'+index+':fall';
-   damage(id,ancestryFallingDamage(get()!,drop),'bludgeoning',false,true,'Fall '+drop+' ft',to.x+','+to.y);
+   // Capture both occupants before damage can break the riding link.
+   const rider=working.find(c=>c.id===climber?.mountedRiderId&&c.mountedOnId===actorId);
+   const fall=(target:Combatant,key:string)=>damage(key,ancestryFallingDamage(target,drop),'bludgeoning',false,true,'Fall '+drop+' ft',to.x+','+to.y,undefined,target.id);
+   fall(get()!,id);
+   if(rider)fall(rider,id+':rider');
  }
  // A fallen, prone creature still entered the tile. Only incapacitation skips its later triggers.
  if(!authority.hazardsDisabled&&get()&&!get()!.defeated&&get()!.currentHp>0){
@@ -147,5 +151,7 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
    if(get()!.defeated||get()!.currentHp<=0)break;
   }
  }
- return {status:able()?'continue' as const:'disrupted' as const,changes,events,trace:[]};
+ const passenger=climber?.mountedRiderId&&working.find(c=>c.id===climber.mountedRiderId);
+ const lostRider=passenger&&(passenger.defeated||passenger.currentHp<=0||passenger.conditions.some(k=>k.name==='Prone'||k.name==='Unconscious'));
+ return {status:able()&&!lostRider?'continue' as const:'disrupted' as const,changes,events,trace:[]};
 }

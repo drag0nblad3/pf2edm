@@ -57,6 +57,7 @@ export function conditionTransitionWeapon(actor:Combatant,actionId:string){
  return actionId===DUELING_PARRY?duelingParryWeapon(actor)?.id:undefined;
 }
 export function actionIssues(state:readonly Combatant[],actionId:string,id:string):RuleIssue[]{
+  if(actionId!=='basic:stride'&&(actorFor(state,id)?.galloping||actorFor(state,id)?.chargeStrides))return [{code:'gallop',ruleId:actionId,message:'This activity only grants Strides'}];
   if(actionId===TUNNEL_WALL){
     const actor=actorFor(state,id);
     if(!actor||!tunnelWallAvailable(actor))return [{code:'wall-unavailable',ruleId:actionId,message:'Requires Tunnel Wall, Tenacious Stance and Shield Block'}];

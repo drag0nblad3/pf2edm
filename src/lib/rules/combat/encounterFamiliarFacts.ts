@@ -1,5 +1,7 @@
 import type {familiarOwnerStatistics} from '../../characterCompanionStats';
-export function encounterFamiliarFacts(familiarStats:ReturnType<typeof familiarOwnerStatistics>|undefined,highestRank:number){
+export function encounterFamiliarFacts(familiarStats:ReturnType<typeof familiarOwnerStatistics>|undefined,highestRank:number,comp?:import('../../../types/pf2e').CompanionProfile){
+ if(comp?.purchasedMount)return {purchasedMount:comp.purchasedMount};
+ if(comp?.kind==='animal_companion'&&comp.isMount&&comp.mountSpeeds)return {alternateSpeeds:comp.mountSpeeds};
  return familiarStats?{maskFreeze:familiarStats.maskFreeze,medicRank:familiarStats.medic&&highestRank>=3?highestRank-2:undefined,
             threatDisplay:familiarStats.threatDisplay, accompanist:familiarStats.accompanist,freeHands:familiarStats.freeHands, labAssistant:familiarStats.labAssistant, recallFamiliar:familiarStats.recallFamiliar,
             leapDistanceFt:familiarStats.leapDistanceFt, familiarLight:familiarStats.familiarLight,
