@@ -1,3 +1,4 @@
+import {grindylowExtraReactionEligible,grindylowReactionDebit} from './grindylowReaction';
 import {classFeatMovementReactionDefense} from '../combat/classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {spiritCompanionBlessed} from './spiritCompanion';
@@ -143,7 +144,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
   if(mode!=='subordinate'||actionId!==STRIKE||geometry.ownedEntityStrikeActorId!==a.id||!ownedEntityActorOnTurn(owner,a,owner?.thralls??[],geometry.encounter.id))return ['Not the acting turn'];
  }
  if(mode==='reaction'&&(painFrenzyActive(a)||kroothTailRestricted(a)&&!reviewedKroothTail(a,w)))return ['Krooth reaction unavailable or not its exact Tail'];
- if(mode==='reaction'&&!combatReactionEligible(a,{id:'strike',traits:['attack']},reactionPaid))return ['Reaction unavailable'];
+ if(mode==='reaction'&&!combatReactionEligible(a,{id:'strike',traits:['attack']},reactionPaid)&&!grindylowExtraReactionEligible(a,w,geometry.encounter.id))return ['Reaction unavailable'];
  const riderCovered=!!geometry.reviewedStrikeRiders&&mode==='ordinary'&&actionId===STRIKE&&!geometry.legacyDynamicStrike&&!geometry.reviewedAuras&&!geometry.defensiveWindows&&!geometry.outcomeWindows&&geometry.reviewedStrikeRiders.supports(state,a,w,t);
  if(strikeWeaponEffectIssue(a,w,riderCovered||!!planStrikeAffliction(a,w,t,geometry,mode,actionId))||!criticalSpecializationSupported(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard))return ['On-hit or critical specialization not migrated'];
  if(w.isRanged&&!springTrapActive(a,geometry.turnOwnerId,geometry.round)&&(mode==='reaction'||!((geometry.nativeRangedReactionWindow&&mode==='ordinary'||geometry.nativeSubordinateRangedReactionWindow&&mode==='subordinate')&&actionId===STRIKE)&&((w.id===GUARD_CROSSBOW_ID||isReviewedThrownWeaponId(w.id)||!!reloadBinding)?npcRangedThreat(a,state,geometry.tileMap):state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c)))))return ['Ranged reaction trigger not migrated'];
@@ -204,9 +205,9 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  let working=[...state];
  const append=(type:string,entityId:string,data:StateChange['data'])=>{
    const change={id:instance.id+':'+type,type,entityId,source:strikeSource,data};
-   working=type===AUTHORED_NPC_STOCK?applyAuthoredNpcStockChange(working,change,geometry):applyStrikeChange(working,change);changes.push(change);
+   working=type===AUTHORED_NPC_STOCK?applyAuthoredNpcStockChange(working,change,geometry):applyStrikeChange(working,change,undefined,change.type==='strike.reaction'?geometry.encounter.id:undefined);changes.push(change);
  };
- if(mode==='reaction'&&!options.reactionPaid)append('strike.reaction',attacker.id,{});
+ if(mode==='reaction'&&!options.reactionPaid)append('strike.reaction',attacker.id,grindylowReactionDebit(attacker,weapon,geometry.encounter.id));
  if((mode!=='reaction'||geometry.turnOwnerId===attacker.id)&&!options.deferMap&&!exacting)append('strike.debit',attacker.id,{cost:0,map:vicious?2:1,kind:'strike'});
  if(vicious||instance.actionId===UNITED_ASSAULT)append('strike.flourish',attacker.id,{});
  if(weaponId===GUARD_CROSSBOW_ID)append('strike.guard-bolt',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
@@ -388,7 +389,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const damagePlan:PendingStrikeDamage={...(affliction?{affliction}:{}),...(saveRider?{saveRider}:{}),...(instance.actionId===STRIKE&&instance.mode!=='subordinate'&&!splash?{crashStrike:{weaponId,targetId}}:{}),targetId,damageType:primaryType,packets,persistent:[...damage.persistentOnHit,...(specialization?.persistent??[])].map(p=>spirit?{...p,type:'spirit'}:p),critical,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId,...(splashFollowup?{splashFollowup}:{}),boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,nonlethal:strikeLethality(weapon,plan.nonlethal,attacker).nonlethal&&(!damage.extraPackets.length||damage.hallowedOnly)&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),damageSource:bindStrikePhysicalDefense(attacker,weapon,packets,strikeDamageSource(attacker,weapon,{requireCompleteContext:true,targetId:target.id,mixed:(suplexExtra.length>0&&primaryType!=='bludgeoning')||(damage.extraPackets.length>damage.weaponComponentPackets&&!damage.hallowedOnly&&!damage.enemyRiderOnly&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(attacker,target,state,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones)}),mode,instance.actionId)};
    events.push(event(instance,'damage.before',targetId,{amount,packets:json(packets),critical,weaponDiceOverrideIds:json(damage.weaponDiceOverrideIds),damageAlterationTrace:json(damage.damageAlterationTrace??[])}));
    if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};
-   const finished=finishStrikeDamage(working,instance,damagePlan,random,geometry.regeneration);
+   const finished=finishStrikeDamage(working,instance,damagePlan,random,geometry.regeneration,geometry);
    changes.push(...finished.changes);events.push(...finished.events);working=finished.state;
  }
  if(deferDamage&&splashFollowup)return {status:'continue' as const,changes,events,trace:[],state:working,splashFollowup};

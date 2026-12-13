@@ -15,7 +15,7 @@ import {PICKUP_PHYSICAL} from './physicalGroundInventory';
 import {dockhandSwigRequest} from './dockhandSwig';
 import {dockhandBottleDrawRequest} from './dockhandBottle';
 import {monsterGrabRequest,improvedGrabRequest} from './monsterGrab';
-import {mistConstrictRequest,wolfWorryRequest} from './monsterConstrict';
+import {bloodDrainRequest,mistConstrictRequest,wolfWorryRequest} from './monsterConstrict';
 import {morayJawsRequest} from './morayJaws';
 import {wispFeedRequest,wispGoDarkRequest} from './wispAbilities';
 import {astralPounceRequest} from './astralPounce';
@@ -58,6 +58,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'radial-followup':return t&&d.radialDirection?radialFollowupRequest(id,actor.id,t,d.radialDirection):undefined;
   case 'monster-grab':return t?monsterGrabRequest(id,actor.id,t):undefined;
   case 'improved-grab':return t?improvedGrabRequest(id,actor.id,t):undefined;
+  case 'blood-drain':return t?bloodDrainRequest(id,actor.id,t):undefined;
   case 'mist-constrict':return t?mistConstrictRequest(id,actor.id,t):undefined;
   case 'wolf-worry':return t?wolfWorryRequest(id,actor.id,t):undefined;
   case 'moray-jaws':return t?morayJawsRequest(id,actor.id,t):undefined;
