@@ -8,21 +8,35 @@ const damageTypes:Readonly<Record<BlastElement,readonly string[]>>={
  air:['electricity'],earth:['poison'],fire:['cold','fire'],metal:['electricity'],water:['fire'],wood:['poison'],
 };
 type Owner=Partial<Pick<Combatant,'className'|'side'|'level'|'kineticAuraActive'|'feats'|'playerSubclass'|'playerSpecials'>>;
-/** First-threshold elemental resistance: apply the damage-type portion of
- * the archived junction only while the aura is active. Creature/effect
- * trait matching, voluntary suppression, and L17 immunity require further
- * source-context integration; do not infer them from damage labels. */
-export function kineticistJunctionResistances(actor:Owner):{type:string;value:number}[]{
+/** First-threshold resistance: exact acquired element while aura is active.
+ * Only explicit originating creature/effect traits can extend this beyond the
+ * listed damage types; an elemental damage label is not a creature trait. */
+function resistanceJunctionElement(actor:Owner):BlastElement|undefined{
  if(actor.side!=='pc'||actor.className!=='Kineticist'||!actor.kineticAuraActive||
- !Number.isSafeInteger(actor.level)||actor.level!<5)return [];
+ !Number.isSafeInteger(actor.level)||actor.level!<5)return;
  const parents=actor.feats?.filter(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:vEiENk0IzuzRQesp')??[];
  const children=actor.feats?.filter(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:jx70hPakuTgB3lM5')??[];
- if(parents.length!==1||children.length!==1)return [];
+ if(parents.length!==1||children.length!==1)return;
  const child=children[0],element=child.extra?.split(':')[1] as BlastElement|undefined;
  if(!element||!Object.hasOwn(damageTypes,element)||child.extra!=='resistance:'+element||
  !parents[0].extra?.startsWith('Expand: '+element[0].toUpperCase()+element.slice(1)+' resistance — ')||
- !knownKineticElements([actor.playerSubclass??'',...(actor.playerSpecials??[])]).includes(element))return [];
- return damageTypes[element].map(type=>({type,value:actor.level!}));
+ !knownKineticElements([actor.playerSubclass??'',...(actor.playerSpecials??[])]).includes(element))return;
+ return element;
+}
+
+export function kineticistJunctionResistances(actor:Owner):{type:string;value:number}[]{
+ const element=resistanceJunctionElement(actor);
+ return element?damageTypes[element].map(type=>({type,value:actor.level!})):[];
+}
+/** Event-scoped resistance to damage from a matching creature. Project the
+ * actual incoming types into the shared strongest-resistance-per-type stack;
+ * do not reduce raw damage ahead of IWR or mutate the actor's base defenses. */
+export function kineticistOriginResistances(actor:Owner,originTraits:readonly string[]|undefined,incomingTypes:readonly string[]):{type:string;value:number}[]{
+ const element=resistanceJunctionElement(actor);
+ if(!element)return [];
+ const traits=new Set(originTraits?.map(t=>t.trim().toLowerCase())??[]);
+ if(![element,...damageTypes[element]].some(t=>traits.has(t)))return [];
+ return [...new Set(incomingTypes.map(t=>t.trim().toLowerCase()))].map(type=>({type,value:actor.level!}));
 }
 
 /** Source-owned initial and first-threshold impulse junctions.
