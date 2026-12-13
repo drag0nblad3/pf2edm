@@ -22,7 +22,7 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
      if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'protectors-sacrifice',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
    }
  }
- const done=finishStrikeDamage(state,input.instance,plan,random,geometry.regeneration);
+ const done=finishStrikeDamage(state,input.instance,plan,random,geometry.regeneration,geometry);
  const changes=[...priorChanges,...done.changes],events=[...priorEvents,...done.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e)];
  // A direct ordinary lethal Strike settles first. Then the shared reaction
  // driver offers corpse-space creation; the damage is not replayed.

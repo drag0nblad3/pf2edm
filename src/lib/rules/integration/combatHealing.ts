@@ -1,3 +1,4 @@
+import {BLOOD_DRAIN_APPLICATION} from './heldDamageDefinitions';
 import {ensureAquaticUnconscious} from './aquaticBreath';
 import {reviewedRecoveryLock} from './reviewedMutagenLifecycle';
 import {isPrototypeConstruct} from './constructCompanion';
@@ -20,10 +21,15 @@ export interface CombatHealingTransition {
  * Drained cap and shared eidolon HP policy for positive healing. */
 export function applyCombatHealing(state:Combatant[],targetId:string,amount:number,opts:{magical?:boolean;regeneration?:boolean;preserveWoundedOnRecovery?:boolean}={}):CombatHealingTransition{
  if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid healing amount');
- const target=state.find(c=>c.id===targetId);
+ let target=state.find(c=>c.id===targetId);
  // Curse of Outpouring Life: magical healing to the oracle is reduced (status penalty).
  if(target&&opts.magical)amount=Math.max(0,amount-oracleCurseHealingPenalty(target));
  if(!target||target.mergedFamiliar||target.defeated||target.immunities?.includes('healing')||isPrototypeConstruct(target)||amount===0)return {state,restored:0,recoveredFromDying:false};
+ // Positive healing releases only the blood-drain application, before calculating the restored HP cap.
+ if(target.conditions.some(c=>c.name==='Drained'&&c.applicationId===BLOOD_DRAIN_APPLICATION)){
+  state=state.map(c=>c.id===targetId?{...c,conditions:c.conditions.filter(k=>k.name!=='Drained'||k.applicationId!==BLOOD_DRAIN_APPLICATION)}:c);
+  target=state.find(c=>c.id===targetId)!;
+ }
  const peer=sharedHpPartner(state,target);
  const sharedPartnerId=peer?.id;
  const cap=sharedEffectiveMaxHp(target,peer);

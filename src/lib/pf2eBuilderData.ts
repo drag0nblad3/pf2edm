@@ -1,3 +1,4 @@
+import {projectPirateTrainingChoice} from './pirateTraining';
 import {shamanEnhancedFamiliar} from './animistShaman';
 import {classFeatSkillGrantRecords} from './classFeatSkillGrants';
 import {applyNativeChampionDeity} from './rules/progression/championDeity';
@@ -249,6 +250,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const feat = classifyImportedFeat(name, 'Archetype', pick.level);
     feats.push({...feat,id:`${feat.id}-fa${pick.level}`,slot:pick.label,isFreeArchetype:true});
   }
+  // A bonus skill feat is a child of the accepted follow-up, not a purchased slot.
+  const pirateFeats=projectPirateTrainingChoice({level:lvl,feats},draft.dedicationChoices?.['Pirate Combat Training']?.feat);
+  if(pirateFeats)feats.splice(0,feats.length,...pirateFeats);
   // Archetype dedications apply the same whether taken in a class feat or Free Archetype slot.
   const prog0Rank = (start: ProficiencyRank, bumps: number[]) => rankAt(start, bumps);
   const patron = cls.name==='Witch' ? witchPatron(draft.subclassName) : undefined;
