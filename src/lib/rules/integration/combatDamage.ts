@@ -60,9 +60,7 @@ export interface DamageTransition {
  persistentRecovery?:ReturnType<typeof settlePersistentRecovery>['checks'];
  boneArmor?:{actorId:string;hits:{targetId:string;degree:string;amount:number;hpLost:number}[]};
 }
-/** Pure post-reaction damage transition. The caller supplies the current turn
- * owner and explicit dice. Preserve existing packet mitigation and linked HP
- * semantics; this is not yet the new IWR or reaction executor. */
+/** Post-reaction damage: caller supplies turn owner and dice; retain packet IWR and linked HP. */
 export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,unmitigatedTransfer=false):DamageTransition{
  return settleDamage(prev,input,turnOwnerId,roll,regeneration,undefined,unmitigatedTransfer);
 }
@@ -73,7 +71,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
  if(origin&&(!origin.sourceId||!origin.applicationId||origin.sourceId!==extra?.attackerId||!prev.some(a=>a.id===origin.sourceId)))throw Error('Invalid persistent damage origin');
  const target=prev.find(c=>c.id===targetId);
  if(!target||target.mergedFamiliar)return {state:prev,damage:0,hpDamage:0};
-  // Identify Summoner <-> Eidolon Shared HP Pool partner
+  // Shared HP partner
   const peer=sharedHpPartner(prev,target);
   const sharedPartnerId=peer&&!peer.defeated?peer.id:undefined;
 
@@ -82,13 +80,12 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
   const hasRegeneration=grants.some(g=>g.activation!=='inactive');
   if(regeneration&&peer&&!peer.defeated&&(hasRegeneration||regeneration.grants.some(g=>g.recipientId===peer.id&&g.activation!=='inactive')))throw Error('Linked regeneration damage requires reviewed shared-pool authority');
   const source=extra?.attackerId?prev.find(c=>c.id===extra.attackerId):undefined;
- // Explicit single-source nonlethal damage; never infer it from damage type.
+ // Nonlethal is explicit, not inferred.
  const nonlethal=extra?.nonlethal===true;
  if(!transferred&&nonlethal&&target.immunities?.some(i=>i.toLowerCase()==='nonlethal'||i.toLowerCase()==='nonlethal-attacks'))return {state:prev,damage:0,hpDamage:0,target};
   if(unmitigatedTransfer&&(extra||regeneration||!Number.isSafeInteger(rawDamage)||rawDamage<1||damageType!=='untyped'||isCrit))throw Error('Invalid unmitigated transfer');
   const result=transferred??(unmitigatedTransfer?resolveDamagePackets({},[{amount:rawDamage,type:damageType}]):resolveCombatDamageMitigation(prev,target,input));
-  // Only the trusted Strike settlement sets blockHardness after a selected
-  // Shield Block. Resolve IWR once, then apply Hardness to eligible damage.
+  // Trusted Strike Shield Block: IWR once, then eligible Hardness.
   const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
   const magicHardness=extra?.magicShieldHardness;
   if(magicHardness!==undefined&&(!Number.isSafeInteger(magicHardness)||magicHardness<=0||extra?.blockHardness!==undefined||!(extra?.spell||extra?.magical||extra?.damageSource?.magical)))throw Error('Invalid magical Shield Block settlement');
@@ -99,7 +96,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
   const sacrifice=extra?.sacrifice;
   if(sacrifice&&(!Number.isSafeInteger(sacrifice.amount)||sacrifice.amount<1||sacrifice.amount>beforeTransfer||sacrifice.casterId===targetId||!prev.some(c=>c.id===sacrifice.casterId&&c.side===target.side&&!c.defeated&&c.currentHp>0)||regeneration||unmitigatedTransfer))throw Error('Invalid damage transfer');
   const settledDamage=beforeTransfer-(sacrifice?.amount??0);
-  // Destructive Vengeance increases the already-triggered damage; the extra amount is not a second hit.
+  // Destructive Vengeance increases this hit, not a separate hit.
   const increase=extra?.reactionDamageIncrease;
   const dmg=settledDamage+(settledDamage>0&&Number.isSafeInteger(increase)&&increase!>0?increase!:0);
   let regenerationState:RegenerationActorState|undefined=target.regenerationState;
@@ -191,8 +188,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
         nextConditions=addOrUpdateCondition(removeCondition(nextConditions,'Raging'),{name:'Unconscious'});
         nextConditions=addOrUpdateCondition(nextConditions,{name:'Prone'});
         nextActions=0;
-        // Enemy defeat ends encounter participation; unconscious is retained
-        // explicitly so a nonlethal takedown is distinguishable from death.
+        // Retain unconscious to distinguish nonlethal defeat.
         if(c.side==='enemy'&&!protectedByRegeneration)defeated=true;
       } else if (c.side === 'enemy' && !protectedByRegeneration || c.isSummoned || c.companionKind === 'familiar') {
         defeated = true;
@@ -240,7 +236,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
   updatedList=shifted.state;
   let initiativeShift:DamageTransition['initiativeShift']='shift' in shifted?shifted.shift:undefined;
 
-  // Record observed damage taken, Max HP bounds, and triggered weaknesses/resistances/immunities on enemies!
+  // Record observed damage, HP bounds and triggered IWR.
   if (target.side === 'enemy') {
     const becameDefeated = updatedList.find(c=>c.id===targetId)?.defeated===true;
     updatedList = updateCombatantsWithEnemyIntel(
@@ -287,9 +283,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
   }
 
 
- // A critical save failure is not a critical attack. The execution adapter
- // must explicitly identify a critical attack, and the damage must survive
- // mitigation (temporary HP absorption still counts as taking damage).
+ // Require explicit critical attack and damage surviving mitigation (including temp HP).
  if(source&&isCrit&&extra?.criticalAttack===true&&dmg>0){
    updatedList=updatedList.map(c=>c.id===targetId?recordMountainRetaliation(c,source,dmg,true):c);
  }
