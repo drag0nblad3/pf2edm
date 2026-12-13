@@ -58,7 +58,7 @@ import {
   rollFormula,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import {volatileSparkSpellstrike,volatileSparkSpellDefense} from '../lib/rules/integration/magusVolatileSpark';
+import {volatileSparkSpellstrike,volatileSparkSpellDefense,volatileSparkLoadedFirearm,volatileSparkFirearmDefense} from '../lib/rules/integration/magusVolatileSpark';
 import {ammunitionTracked,playerAmmunitionIssue,playerAmmunitionReceipt,applyPlayerAmmunitionChange,PLAYER_AMMUNITION_CHANGE} from '../lib/rules/integration/playerAmmunition';
 import { groupDamage, physicalDamage, resolveDamagePackets } from '../lib/damagePackets';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
@@ -84,6 +84,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       autoTripOnHit?: boolean;
       frightenOnHit?: boolean;
       firearmSpellstrike?:boolean;
+      boomingBlast?:boolean;
       extraSpellDamage?: { formula: string; type: string; persistent?:DamageComponent };
       /** Flat modifier to this attack roll (e.g. Double Slice's -2 on a non-agile second weapon). */
       attackBonusMod?: number;
@@ -107,8 +108,10 @@ export function executeLegacyBoardStrike(ports:Ports,
     const basic=options?.basicStrike??(!options||lethalityOnly);
     const firearmSpellstrike=options?.firearmSpellstrike===true;
     if(firearmSpellstrike&&(!volatileSparkSpellstrike(attacker,target,weapon,tileMap)||actionCost!==2&&!(actionCost===0&&options?.historyAttemptId)))return false;
+    const boomingBlast=options?.boomingBlast===true;
+    if(boomingBlast&&(!volatileSparkLoadedFirearm(attacker,weapon)||firearmSpellstrike))return false;
     const ammoTracking=ammunitionTracked(encounter);
-    if(firearmSpellstrike&&actionCost>0){const issue=playerAmmunitionIssue(attacker,weapon,ammoTracking);if(issue){pushLog({actorName:attacker.name,side:'pc',action:'Spellstrike',detail:issue});return false;}}
+    if((firearmSpellstrike||boomingBlast)&&actionCost>0){const issue=playerAmmunitionIssue(attacker,weapon,ammoTracking);if(issue){pushLog({actorName:attacker.name,side:'pc',action:'Spellstrike',detail:issue});return false;}}
     const legality=validateStrike(attacker,target,weapon,combatants,tileMap,actionCost,basic);
     if(!legality.allowed){
       if(legality.message)pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:legality.message});
@@ -141,7 +144,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c));
     };
     const taunt=guardianTauntContributions(storedCombatants,attacker.id,[target.id],true);
-    const ammo=firearmSpellstrike&&actionCost>0?playerAmmunitionReceipt(attacker,weapon,ammoTracking):undefined;
+    const ammo=(firearmSpellstrike||boomingBlast)&&actionCost>0?playerAmmunitionReceipt(attacker,weapon,ammoTracking):undefined;
     spendActions(attacker.id, actionCost, mapInc,basic?'strike':'ordinary');
     if(ammo)setCombatants(prev=>applyPlayerAmmunitionChange(prev,{id:attemptId+':ammunition',type:PLAYER_AMMUNITION_CHANGE,entityId:attacker.id,source:{id:'basic:strike',kind:'basic',name:'Strike'},data:ammo}));
     if(taunt.guardians.length)setCombatants(prev=>settleTauntedHostileAction(prev,attacker.id,[target.id],true,attemptId)??prev);
@@ -458,7 +461,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       }
     }
     const primaryDamage=Math.max(1,baseDmg+runeBonus);
-    const weaponAlternative=firearmSpellstrike?volatileSparkSpellDefense(attacker,target,weapon,tileMap):undefined;
+    const weaponAlternative=firearmSpellstrike?volatileSparkSpellDefense(attacker,target,weapon,tileMap):boomingBlast?volatileSparkFirearmDefense(attacker,weapon):undefined;
     const damagePackets=groupDamage([{amount:primaryDamage,type:weapon.damageType,precision:Math.min(primaryDamage,precisionDmg),...(weaponAlternative?{defenseAlternative:{...weaponAlternative,includesImmunity:true as const}}:{})},...extraPackets]);
     const totalRawDmg=damagePackets.reduce((sum,p)=>sum+p.amount,0);
     const precisionPart=damagePackets.reduce((sum,p)=>sum+(p.precision??0),0);
