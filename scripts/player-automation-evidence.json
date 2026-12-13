@@ -1753,5 +1753,16 @@
     "note": "Manual native advancement requires explicit untrained skill and new specific Lore in existing custom choice field. Grants trained proficiency and actual Additional Lore child with progression. Initial high-level builder choice and UI discoverability pending.",
     "test": "tests/foundry-compat-ancestry-advancement.test.ts",
     "testMarker": "Past Life grant"
+  },
+  {
+    "kind": "feat",
+    "name": "Ambush Awareness",
+    "source": "Pathfinder Lost Omens The Mwangi Expanse",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "feats:7w8O3g3KM1HCDBSL",
+    "note": "Actual equal-initiative encounter tie priority over opponents regardless of initiative statistic; existing imported FlatModifier handles Perception initiative. Exact-head verification pending.",
+    "test": "tests/ancestry-resistance-choices.cases.ts",
+    "testMarker": "Ambush Awareness"
   }
 ]
