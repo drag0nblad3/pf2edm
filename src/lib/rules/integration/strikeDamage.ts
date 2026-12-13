@@ -74,7 +74,10 @@ export function unitedAssaultBonus(attacker:Pick<Combatant,'id'>,target:Pick<Com
 export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:WeaponAttack,combatants:readonly Combatant[],
  round:number,isCrit:boolean,isOffGuard:boolean,useInt:boolean,options:StrikeDamageOptions|undefined,die:DieRoller){
  weapon=effectiveShieldWeapon(attacker,weapon);
- if(options?.tileMap&&submergedWaterFootprint(attacker,options.tileMap)&&floodedRiverAttack(attacker,weapon)&&!weapon.traits.some(t=>t.trim().toLowerCase()==='forceful'))weapon={...weapon,traits:[...weapon.traits,'Forceful']};
+ if(floodedRiverAttack(attacker,weapon)){
+  const traits=weapon.traits.filter(t=>t.trim().toLowerCase()!=='forceful');
+  weapon={...weapon,traits:options?.tileMap&&submergedWaterFootprint(attacker,options.tileMap)?[...traits,'Forceful']:traits};
+ }
  const traitsLower=weapon.traits.map(t=>t.toLowerCase());
  // Preserve critical outcome, extra critical-only dice and specialization.
  // Remove only doubling of immediate damage (pinned Foundry critImmuneTotal).

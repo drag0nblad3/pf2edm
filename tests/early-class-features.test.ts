@@ -1,8 +1,12 @@
+import {reconcileAquaticBreath,applyAquaticAirLoss,settleAquaticBreathTurn,FLOOD_BREATH_SOURCE} from '../src/lib/rules/integration/aquaticBreath';
+import {aquaticAttackModifiers} from '../src/lib/rules/combat/waterMovement';
+import {weaponReady} from '../src/lib/playerEquipmentRules';
+import {extendBreathCapacity} from '../src/lib/rules/effects/breath';
 /** Monk, Magus, Summoner and Kineticist levels 1–5: builder grants, stances and
  * Arcane Cascade combat hooks, cross-checked against the pinned Foundry archive. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import type { Combatant, WeaponAttack, CombatEncounterData } from '../src/types/pf2e';
+import type { Combatant, WeaponAttack, CombatEncounterData, GridTile } from '../src/types/pf2e';
 import { initialCombatantSnapshot, previewBasicAction, dispatchCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { classStanceRequest } from '../src/lib/rules/integration/classStanceActions';
 import { buildCharacterSheetFromDraft, createRecommendedDraft, BUILDER_CLASSES } from '../src/lib/pf2eBuilderData';
@@ -12,7 +16,7 @@ import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
 import {
   MONK_STANCES, MAGUS_HYBRID_STUDIES, KINETIC_GATES, MONK_FIRST_LEVEL_FEATS, classStanceState, stanceFortitudeBonus, stancePoisonResistance, activeClassStance, stanceStrikeProblem, stanceAcModifiers,
   stanceSpeedModifierFt, arcaneCascadeStrikeDamage, arcaneCascadeSpellResistance, inexorableIronTempHp, withSpellResistance,
-  arcaneCascadeAmount, kineticGateElements, stanceAthleticsModifiers, stanceManeuverDefense, stanceClimbDegree,
+  arcaneCascadeAmount, kineticGateElements, stanceAthleticsModifiers, stanceManeuverDefense, stanceClimbDegree, floodStanceRemaining, expireFloodStance,
 } from '../src/lib/earlyClassFeatures';
 import { validateStrike } from '../src/lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../src/lib/rules/integration/strikeDamage';
@@ -133,7 +137,7 @@ const outOfTurn = previewBasicAction(initialCombatantSnapshot([engineMonk, targe
 assert.ok(outOfTurn.route === 'resolver' && !outOfTurn.result.allowed, 'stances need your encounter turn');
 
 // New stance attacks are built from normal feat ownership and use the shared entry action.
-for(const name of ['Gorilla Stance','Reflective Ripple Stance'] as const){
+for(const name of ['Gorilla Stance','Reflective Ripple Stance','Flood Stance'] as const){
   const sheet=build('Monk',1,{subclassName:name});
   assert.ok(sheet.weapons.some(w=>w.requiresStance===name),name+' attack acquisition');
   assert.ok(sheet.feats.some(f=>f.name===name&&f.combatActionKey==='class_stance'),name+' action acquisition');
@@ -158,6 +162,40 @@ for(const action of ['trip','disarm'])assert.equal(stanceManeuverDefense(ripple,
 assert.deepEqual(stanceManeuverDefense(ripple,'reflex','shove'),[]);
 assert.deepEqual(stanceManeuverDefense(ripple,'fortitude','trip'),[]);
 assert.deepEqual(stanceManeuverDefense(engineMonk,'reflex','trip'),[]);
+
+// Flood Stance: live breath clock and underwater-only attack benefits.
+const river:WeaponAttack={...weapon,id:'flooded-river',name:'Flooded River',damageType:'bludgeoning',traits:['Unarmed','Trip','Water'],requiresStance:'Flood Stance'};
+const flood:Combatant={...engineMonk,stanceState:classStanceState('Flood Stance'),stanceTurnSequence:0,
+  feats:[classifyImportedFeat('Flood Stance','Class',1)],weapons:[river,weapon],aquaticBreathing:'air',
+  playerAttributes:{str:2,dex:3,con:1,int:0,wis:1,cha:0},saves:{fortitude:6,reflex:6,will:4},skills:{}};
+const water=new Map<string,GridTile>([['0,0',{x:0,y:0,terrain:'water'}]]);
+assert.equal(weaponReady(flood,river),true);
+assert.equal(weaponReady(engineMonk,river),false,'inactive stance attack cannot supply Trip');
+assert.ok(stanceStrikeProblem(flood,weapon),'exclusive Flooded River Strikes');
+assert.equal(floodStanceRemaining(flood),100);
+assert.equal(floodStanceRemaining({...flood,stanceTurnSequence:99}),1);
+assert.equal(activeClassStance(expireFloodStance({...flood,stanceTurnSequence:100})),undefined);
+const underwater=reconcileAquaticBreath(flood,water);
+assert.equal(underwater.aquaticBreath?.remaining,100);
+assert.equal(reconcileAquaticBreath({...flood,stanceTurnSequence:60},water).aquaticBreath?.remaining,40);
+assert.equal(applyAquaticAirLoss(underwater,water,'crit','critical-hit').aquaticBreath?.remaining,100);
+assert.equal(applyAquaticAirLoss(underwater,water,'save','critical-damaging-save').aquaticBreath?.remaining,100);
+assert.equal(settleAquaticBreathTurn({...underwater,attacksThisTurn:2},water,()=>10).actor.aquaticBreath?.remaining,99);
+const spoken=applyAquaticAirLoss(underwater,water,'speech','speech');
+assert.equal(activeClassStance(spoken),undefined);
+assert.equal(spoken.aquaticBreath?.remaining,0);
+assert.ok(spoken.conditions.some(c=>c.name==='Unconscious'));
+assert.equal(activeClassStance(applyAquaticAirLoss(flood,tiles,'speech-dry','speech')),undefined);
+assert.equal(aquaticAttackModifiers(flood,target,river,water).length,0);
+assert.equal(aquaticAttackModifiers({...flood,stanceState:undefined},target,river,water)[0]?.value,-2);
+assert.equal(aquaticAttackModifiers(flood,target,weapon,water)[0]?.value,-2);
+const previous={...underwater.aquaticBreath!,remaining:12};
+assert.equal(extendBreathCapacity(previous,flood.id,FLOOD_BREATH_SOURCE,100).remaining,12,'one extension per breath');
+const attackHistory:Combatant={...flood,weaponAttemptsThisTurn:[{id:'prior-river',turnId:'flood-turn',weaponId:river.id,targetId:target.id,outcome:'success'}]};
+const wetDamage=planStrikeDamage(attackHistory,target,river,[attackHistory,target],1,false,false,false,{tileMap:water,weaponHistoryTurnId:'flood-turn'},()=>4);
+const dryDamage=planStrikeDamage(attackHistory,target,river,[attackHistory,target],1,false,false,false,{tileMap:tiles,weaponHistoryTurnId:'flood-turn'},()=>4);
+assert.equal(wetDamage.baseDmg,dryDamage.baseDmg+1,'Forceful only while submerged');
+assert.ok(!river.traits.includes('Forceful'),'conditional trait does not mutate sheet weapon');
 
 // Cobra Stance: +1 circumstance to Fortitude, poison resistance half level.
 const cobra = { ...base, level: 4, stanceState: classStanceState('Cobra Stance') };
