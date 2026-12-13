@@ -26,7 +26,7 @@ export const lowLevelSkillSources={
 } as const;
 export function ownsLowLevelSource(owner:Owner,source:string,minimumLevel:number,category:ImportedFeat['category']):boolean{
  return owner.side!=='enemy'&&Number.isSafeInteger(owner.level)&&owner.level>=minimumLevel&&owner.level<=20&&!isDniFeat(undefined,source)&&!!owner.feats?.some(f=>
- f.category===category&&f.level>=minimumLevel&&f.level<=owner.level&&
+ (f.category===category||category==='Skill'&&f.category==='Archetype'&&([lowLevelSkillSources.knowBeat,lowLevelSkillSources.fresh,lowLevelSkillSources.familiarOddities] as readonly string[]).includes(source))&&f.level>=minimumLevel&&f.level<=owner.level&&
  (f.sourceLink?f.sourceLink.documentId===source&&f.sourceLink.revision===links.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===source):(f.publishedFeatSourceId??f.id)===source));
 }
 type LoreOwner=Owner&{lores?:readonly {name:string;profRank?:number}[]};
@@ -78,8 +78,8 @@ export function exhortFaithfulEligible(owner:CharacterSheet,hotspot:ExplorationH
  !!hotspot.sameFaithActorIds?.includes(owner.id)&&(effectiveExplorationSkillRank(owner,'religion')??0)>=4&&
  ownsLowLevelSource(owner,lowLevelSkillSources.exhortFaithful,2,'Skill');
 }
-const performanceSpecialties=['acting','comedy','dance','keyboards','oratory','percussion','singing','strings','winds'];
-function performanceChoice(feat:ImportedFeat):string|undefined{
+export const performanceSpecialties=['acting','comedy','dance','keyboards','oratory','percussion','singing','strings','winds'];
+export function performanceChoice(feat:Pick<ImportedFeat,'name'|'extra'>):string|undefined{
  const name=feat.name.trim().toLowerCase(),extra=feat.extra?.trim().toLowerCase();
  const embedded=/^virtuosic performer\s*(?:\(([^)]+)\)|:\s*(.+)|-\s*(.+))$/.exec(name);
  const chosen=embedded?(embedded[1]??embedded[2]??embedded[3]).trim():name==='virtuosic performer'?extra:undefined;
