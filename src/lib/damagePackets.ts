@@ -33,7 +33,7 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  return [...grouped.values()];
 }
 import {temporaryPsychicDefenses} from './rules/integration/psychicDefenses';
-type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'|'kineticAuraActive'|'wearingArmor'|'wornArmorCategory'|'compiledEffects'|'armorCheck'|'constructRevolutionary'|'constructRevolution'|'constructPrototype'|'companionKind'|'masterCombatantId'|'isSummoned'>>;
+type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'|'kineticAuraActive'|'wearingArmor'|'wornArmorCategory'|'compiledEffects'|'armorCheck'|'constructRevolutionary'|'constructRevolution'|'constructPrototype'|'familiarEarthResistance'|'familiarMetalResistance'|'companionKind'|'masterCombatantId'|'isSummoned'>>;
 /** Shared damage-type matching for direct and persistent damage. */
 export function damageTypeMatches(defense:string,type:string):boolean{
  const d=canonicalDamageType(defense),t=canonicalDamageType(type);
@@ -92,6 +92,18 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  const weaknesses=valued('weakness',projectedDefenses.weaknesses);
  const resistances=valued('resistance',projectedDefenses.resistances);
  // Conditional defenses must remain distinct from ordinary all-damage resistance.
+ if(target.companionKind==='familiar'){
+  if(target.familiarEarthResistance){
+   const id='familiar-abilities:ZV4J5YTZGrqh6cvY';
+   labels.set(id,'physical (except adamantine)');
+   resistances.push({id,value:target.familiarEarthResistance,require:['physical'],except:['material:adamantine']});
+  }
+  if(target.familiarMetalResistance&&context?.metalWeapon){
+   const id='familiar-abilities:ZJdMyCjRvUTtg90u';
+   labels.set(id,'physical (metal weapon)');
+   resistances.push({id,value:target.familiarMetalResistance,require:['physical']});
+  }
+ }
  if(constructRevolutionActive(target,'resistant-coating')){
   const id='construct:resistant-coating';labels.set(id,'all-damage (except adamantine)');
   resistances.push({id,value:5,require:['all-damage'],except:['material:adamantine']});
