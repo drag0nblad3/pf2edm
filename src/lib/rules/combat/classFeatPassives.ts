@@ -1,3 +1,4 @@
+import {forebearModifiers} from './creatureContextClassFeats';
 import type {Combatant,GridTile,DegreeOfSuccess,WeaponAttack,ProficiencyRank} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {activeClassStance} from '../../earlyClassFeatures';
@@ -47,7 +48,7 @@ function owns(actor:FeatOwner,g:Grant):boolean{
 }
 export function classFeatSaveModifiers(actor:Combatant,traits?:readonly string[],originTraits?:readonly string[]):NumericModifier[]{
  const tags=new Set(traits?.map(norm)??[]),out:NumericModifier[]=[];
- out.push(...classFeatTrapDefense(actor,originTraits??traits,actor.skillRanks?.thievery));
+ out.push(...classFeatTrapDefense(actor,originTraits??traits,actor.skillRanks?.thievery),...forebearModifiers(actor,originTraits));
  if(owns(actor,rows.resilientMind)&&tags.has('mental'))out.push({source:'Resilient Mind',type:'circumstance',value:originTraits?.some(t=>norm(t)==='undead')?2:1});
  // Exact-source registry candidates and these legacy-sheet contributions use
  // the same typed stack, so an admitted source cannot add its bonus twice.
