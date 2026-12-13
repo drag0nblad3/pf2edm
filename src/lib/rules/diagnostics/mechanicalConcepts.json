@@ -1024,7 +1024,8 @@
       "src/lib/rules/integration/persistentDamage.ts: settlePersistentRecovery uses rollPersistentRecovery",
       "src/lib/rules/integration/combatDamage.ts: recovery after damage settlement",
       "src/lib/rules/integration/boardEffectActions.ts: deferred reaction transports selected effects",
-      "src/lib/rules/integration/persistentDamage.ts: Construct Heart lowers bleed recovery DC using source-bound eidolon identity"
+      "src/lib/rules/integration/persistentDamage.ts: Construct Heart lowers bleed recovery DC using source-bound eidolon identity",
+      "src/lib/rules/integration/persistentDamage.ts: source-owned worn equipment replaces ordinary or assisted persistent recovery DC"
     ]
   },
   {
@@ -1742,7 +1743,8 @@
       "src/lib/combatCarriedItems.ts: exact worn invested physical link",
       "src/lib/damagePackets.ts: ordinary IWR stacking, including suppression",
       "src/lib/rules/integration/combatHealing.ts: positive actual restored HP amplification through the ordinary HP cap",
-      "src/lib/aeonStoneSockets.ts: valid invested sole socket authorizes void resistance"
+      "src/lib/aeonStoneSockets.ts: valid invested sole socket authorizes void resistance",
+      "src/lib/rules/integration/combatConditionModifiers.ts: worn passive suppresses specified minor skill condition penalties without removing conditions"
     ]
   },
   {
