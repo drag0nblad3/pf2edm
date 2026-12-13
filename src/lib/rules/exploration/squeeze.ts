@@ -17,6 +17,21 @@ const amorphousAspect={feat:'Amorphous Aspect',sourceId:'feats:aZIdjtIYlLtJJP3g'
 function amorphousSqueeze(actor:CharacterSheet):boolean{
  return matchesAncestryFeat(['nephilim'],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,amorphousAspect,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
 }
+// Published outcome changes are applied once to the original check degree.
+const squeezeDegreeSources=[
+ {feat:'Lightless Litheness',sourceId:'feats:oqoftwLB6tvoLjnL',trait:'fetchling',level:5,from:'criticalFailure',to:'failure',rolledOnly:false},
+ {feat:'Flexible Form',sourceId:'feats:u7FPgOjbSOmCTSD9',trait:'ghoran',level:1,from:'success',to:'criticalSuccess',rolledOnly:true},
+ {feat:'Extra Squishy',sourceId:'feats:2bNd89jYmEO8wSay',trait:'goblin',level:1,from:'success',to:'criticalSuccess',rolledOnly:true},
+ {feat:'Slither',sourceId:'feats:TW5TY7kSf50uaX71',trait:'kobold',level:1,from:'success',to:'criticalSuccess',rolledOnly:true},
+ {feat:'Fluid Contortionist',sourceId:'feats:CdSWMqPOVWIEzyUA',trait:'undine',level:5,from:'success',to:'criticalSuccess',rolledOnly:true},
+ {feat:'Fluid Contortionist',sourceId:'feats:CdSWMqPOVWIEzyUA',trait:'undine',level:5,from:'criticalFailure',to:'failure',rolledOnly:true},
+] as const;
+function squeezeDegree(actor:CharacterSheet,degree:DegreeOfSuccess,fixed:boolean):DegreeOfSuccess{
+ if(degree==='criticalFailure'&&amorphousSqueeze(actor))return 'failure';
+ return squeezeDegreeSources.find(row=>row.from===degree&&(!fixed||!row.rolledOnly)&&
+  matchesAncestryFeat([row.trait],actor.ancestry,actor.heritage)&&
+  (ownedFixedAncestrySource(actor.feats,actor.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=row.level)?.to??degree;
+}
 export type SqueezeProgress={actorId:string;stuck:boolean;message:string};
 export type SqueezeEligibility={ok:false;reason:string}|{ok:true;requiresCheck:boolean;modifier:number};
 export function squeezeEligibility(actor:CharacterSheet,passage:SqueezePassage):SqueezeEligibility{
@@ -45,7 +60,7 @@ export function resolveSqueeze(actor:CharacterSheet,passage:SqueezePassage,previ
   const fixed=useAssurance?assuranceResult(actor,'acrobatics',actor.level,projectExplorationTemporarySkill(actor,'acrobatics')?.rank??actor.skills?.acrobatics?.profRank??0):undefined;
   if(useAssurance?fixed===undefined:!Number.isInteger(natural)||natural!<1||natural!>20)return {ok:false,reason:useAssurance?'Acrobatics Assurance unavailable':'Invalid Acrobatics die'};
   const total=useAssurance?fixed!:natural!+eligible.modifier,rawDegree=evaluateDegreeOfSuccess(useAssurance?10:natural!,total,passage.dc);
-  const degree=rawDegree==='criticalFailure'&&amorphousSqueeze(actor)?'failure':rawDegree;
+  const degree=squeezeDegree(actor,rawDegree,useAssurance);
   if(previous?.stuck)return {ok:true,crossed:false,stuck:degree==='criticalFailure',minutes:1,degree,total};
   const crossed=degree==='success'||degree==='criticalSuccess';
   if(!crossed)return {ok:true,crossed:false,stuck:degree==='criticalFailure',minutes:1,degree,total};
