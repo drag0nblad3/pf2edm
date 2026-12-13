@@ -141,3 +141,37 @@ import {reviewedClimbSpeed} from '../src/lib/rules/combat/movementTraversal';
  assert.equal(reviewedClimbSpeed({...climber,feats:[clinging]}),undefined);
  assert.equal(reviewedClimbSpeed({...climber,level:3}),undefined);
 }
+
+import {mountRequest} from '../src/lib/rules/integration/mountAction';
+import {getEffectiveSave} from '../src/lib/rules/combat/statistics';
+import {footprintsOverlap} from '../src/lib/rules/combat/gridGeometry';
+{
+ const [hero]=initializeCombatants([buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1))],{...encounter,pcSpawns:[{x:0,y:0}],terrainTiles:[]},[]);
+ const rider={...hero,x:0,y:0,actionsRemaining:3,attacksThisTurn:1};
+ const horse={...rider,id:'horse',name:'Horse',sourceCharacterId:undefined,companionKind:'animal_companion' as const,
+  masterCombatantId:rider.id,isMount:true,size:'Large' as const,x:1,attacksThisTurn:0,actionsRemaining:0};
+ const ground=new Map<string,GridTile>();
+ const geom={encounter,tileMap:ground,strike:{...g.strike,tileMap:ground,turnOwnerId:rider.id}};
+ function ride(pair:Combatant[],down=false){
+  return dispatchCombatAction(initialCombatantSnapshot(pair),mountRequest('ride',rider.id,horse.id,down),0,geom,{next:()=>0.5}).snapshot.state;
+ }
+ const mounted=ride([rider,horse]);
+ assert.equal(computeReachableCells(mounted[0],encounter,ground,mounted,"stride").size,0);
+ assert.equal(mounted[0].mountedOnId,horse.id);
+ assert.equal(mounted[1].mountedRiderId,rider.id);
+ assert.equal(mounted[1].attacksThisTurn,1);
+ assert.equal(mounted[0].actionsRemaining,2);
+ assert.equal(getEffectiveSave(mounted[0],'reflex'),getEffectiveSave(rider,'reflex')-2);
+ assert.equal(getEffectiveSave(mounted[0],'will'),getEffectiveSave(rider,'will'));
+ const blocked=ride([...mounted,...[0,3].flatMap(x=>[0,1].map(y=>({...rider,id:"block"+x+y,x,y})))],true);
+ assert.equal(blocked[0].mountedOnId,horse.id);
+ assert.equal(blocked[0].actionsRemaining,2);
+ const apart=ride(mounted,true);
+ assert.equal(apart[0].actionsRemaining,1);
+ assert.equal(apart[0].mountedOnId,undefined);
+ assert.equal(apart[1].mountedRiderId,undefined);
+ assert.equal(footprintsOverlap(apart[0],apart[1]),false);
+ for(const invalid of [{sourceCharacterId:'player'},{size:rider.size},{x:5},{masterCombatantId:'other'},{defeated:true}]){
+  assert.equal(ride([rider,{...horse,...invalid}])[0].actionsRemaining,3);
+ }
+}

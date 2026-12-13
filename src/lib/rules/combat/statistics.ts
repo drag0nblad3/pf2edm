@@ -296,12 +296,12 @@ export function getEffectiveSave(c: Combatant, save: 'fortitude' | 'reflex' | 'w
   return resolveEffectiveSave(c,save,[],context?.trap===true?['trap']:undefined).total;
 }
 
-/** The base save already includes sheet/item/proficiency statistics; add only
- * current encounter effects and explicitly provided situational candidates. */
+/** Apply encounter modifiers to the sheet save. */
 export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will',extra:readonly NumericModifier[]=[],effectTraits?:readonly string[],adjustments?:readonly NumericModifierAdjustment[],originTraits?:readonly string[],wornContext?:WornDefenseContext){
  const worn=wornSaveModifiers(c,save,effectTraits,wornContext,originTraits);
  const owned=effectTraits===undefined?{candidates:[],issues:[]}:inheritedEffectSaveModifiers(c,save,effectTraits);
  const resolved=stackModifiers([
+   ...(save==='reflex'&&c.mountedOnId?[{source:'Mounted',type:'circumstance' as const,value:-2}]:[]),
    ...owned.candidates,
    ...classFeatSaveModifiers(c,effectTraits,originTraits),...constructHeartSaveModifiers(c,effectTraits,wornContext),
    ...sparklingTargeSaveModifiers(c,wornContext?.magical),

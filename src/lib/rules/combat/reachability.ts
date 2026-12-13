@@ -149,7 +149,7 @@ export function computeReachableCells(
   stepDistanceFt=5
 ): Map<string, ReachableCell> {
   // Use the same inherited movement permission as the transactional planner.
-  if(combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
+  if(actor.mountedOnId||combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
 
   if(hasReviewedWispImmunity(actor)&&mode!=='fly')return new Map();
   if(mode==='swim'&&(!waterFootprint(actor,tileMap)||actor.mountedOnId||actor.mountedRiderId||hasCondition(actor,'Flying')))return new Map();

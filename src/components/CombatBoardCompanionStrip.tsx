@@ -1,3 +1,4 @@
+import {mountRequest} from '../lib/rules/integration/mountAction';
 import {toggleFamiliarSpace,maskFamiliarOwned} from '../lib/rules/integration/familiarSpace';
 import {maskTransformRequest} from '../lib/rules/integration/maskFamiliarAction';
 import {maskInspectionProfile} from '../lib/rules/integration/maskFamiliarStudy';
@@ -41,6 +42,21 @@ export function CombatBoardCompanionStrip({context}: {context:TacticalBoardViewC
                   >
                     {turnOwner.name.split(' ')[0]} ({ownerActionsRemaining}◆)
                   </button>
+                  {linkedCompanions.filter(c=>c.isMount&&c.companionKind==='animal_companion').map(m=>{
+                    const down=turnOwner.mountedOnId===m.id;
+                    const request=(id:string)=>mountRequest(id,turnOwner.id,m.id,down);
+                    const preview=previewBasicAction(combatantSnapshot,request('preview:mount:'+m.id),boardStrikeGeometry());
+                    const disabled=!!pendingSpellCast||battleOutcome!=='active'||!!pendingReaction||!!pendingHeroReroll||!!resolverPending||preview.route!=='resolver'||!preview.result.allowed;
+                    return <button key={'mount-'+m.id} type="button" disabled={disabled}
+                      title={down?'Dismount into an open adjacent square':'Move next to a larger mount to ride it'}
+                      className="px-2 py-1 rounded border border-[#62C38E]/50 text-xs whitespace-nowrap disabled:opacity-40"
+                      onClick={()=>{
+                        if(disabled||pilotBusyRef.current)return;
+                        if(dispatchBoardTransaction(request('board:mount:'+(++pilotSequence.current)),boardStrikeGeometry())){
+                          setControlledUnitId(null);setSelectedTargetId(null);setMoveMode('none');
+                        }
+                      }}>{down?'Dismount':'Mount'} {m.name} (1◆)</button>;
+                  })}
                   {linkedCompanions.filter(c=>c.companionKind==='familiar').map(comp=>{
                     if(maskFamiliarOwned(turnOwner)){
                       const geometry=boardStrikeGeometry();
