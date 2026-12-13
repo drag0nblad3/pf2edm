@@ -1,3 +1,4 @@
+import {classStanceState} from '../src/lib/earlyClassFeatures';
 import {courageAuraReaches,classFeatSpatialSaveModifiers,ownsAuraOfCourage} from '../src/lib/rules/combat/classFeatPassives';
 import {applyCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
 import {classFeatHazardSearch,classFeatRecallModifiers,classFeatTrapDisableRank,classFeatRangedStrikeTargetDC} from '../src/lib/rules/combat/classFeatPassives';
@@ -318,7 +319,10 @@ assert.equal(classFeatTrapDisableRank(haunt,['haunt'],4),6);
 assert.equal(classFeatTrapDisableRank(haunt,['haunt'],6),8);
 assert.equal(classFeatTrapDisableRank(haunt,['haunt'],0),0);
 assert.equal(classFeatTrapDisableRank(haunt,['trap'],2),2);
-const star=passiveOwner('Magus','Starlit Eyes',4,{playerSubclass:'Starlit Span'});
+const star=passiveOwner('Magus','Starlit Eyes',4,{playerSubclass:'Starlit Span',stanceState:undefined});
+const starCascade={...star,stanceState:classStanceState('Arcane Cascade')};
+assert.equal(classFeatRangedStrikeTargetDC(starCascade,5,true,false),3);
+assert.equal(classFeatRangedStrikeTargetDC(starCascade,11,true,true),9);
 assert.equal(classFeatRangedStrikeTargetDC(star,5,true,false),4);
 assert.equal(classFeatRangedStrikeTargetDC(star,11,true,true),10);
 assert.equal(classFeatRangedStrikeTargetDC(star,3,true,false),3);
