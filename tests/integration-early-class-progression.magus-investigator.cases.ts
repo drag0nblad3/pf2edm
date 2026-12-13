@@ -353,3 +353,42 @@ import type {GridTile} from '../src/types/pf2e';
  const noFocus={...caster,focusPointsCurrent:0};
  assert.equal(planDimensionalAssault(noFocus,foe,selection,[noFocus,foe],g),undefined);
 }
+
+import {isSpinningStaff,spinningStaffChoices,spinningStaffRequest} from '../src/lib/rules/integration/magusSpinningStaff';
+{
+ const source=searchEquipment({type:'weapon',query:'staff'}).find(e=>e.n.toLowerCase()==='staff');
+ assert.ok(source);
+ const staff={...sword,id:'spinning-staff',name:source.n,equipmentSourceId:source.id,group:'club' as const,traits:[],handsRequired:1 as const,attackHands:1 as const,damageDie:4};
+ const focus=resolveSpellEntry('Spinning Staff',1,'arcane',1,true);
+ assert.ok(isSpinningStaff(focus));
+ const caster:Combatant={...hero,className:'Magus',playerSubclass:'Twisting Tree',focusSpells:[focus],focusPointsCurrent:1,spellstrikeSpent:true,weapons:[staff],heldWeaponHands:{[staff.id]:1},freeHands:1,shieldHeld:false};
+ const first={...enemy,id:'staff-first',x:1,y:0,ac:5,currentHp:100,maxHp:100};
+ const second={...enemy,id:'staff-second',x:0,y:1,ac:5,currentHp:100,maxHp:100};
+ const distant={...enemy,id:'staff-distant',x:7,y:7};
+ const state=[caster,first,second,distant],g={...geometry,strike:{...geometry.strike,turnOwnerId:caster.id}};
+ const option=buildCastOptions(caster).find(o=>isSpinningStaff(o.spell));
+ assert.ok(option);
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank};
+ assert.deepEqual(spinningStaffChoices(caster,first,state,g.strike).map(c=>c.key),[second.id]);
+ const snapshot=initialCombatantSnapshot(state);
+ const request=spinningStaffRequest('spinning-staff-test',selection,first.id,second.id,staff.id);
+ const preview=previewBasicAction(snapshot,request,g);
+ assert.ok(preview.route==='resolver'&&preview.result.allowed,JSON.stringify(preview));
+ const attack=dispatchCombatAction(snapshot,request,0,g,new SeededRandom(42));
+ assert.ok(attack.route.route==='resolver'&&attack.route.result.status==='completed',JSON.stringify(attack.route));
+ const owner=attack.snapshot.state.find(c=>c.id===caster.id)!;
+ assert.equal(owner.actionsRemaining,2);
+ assert.equal(owner.attacksThisTurn,2);
+ assert.equal(owner.focusPointsCurrent,0);
+ assert.equal(owner.spellstrikeSpent,false);
+ assert.equal(owner.flourishUsed,caster.flourishUsed);
+ const events=attack.snapshot.receipts[0].events.filter(e=>e.type==='check.before'&&e.data.kind==='attack');
+ assert.deepEqual(events.map(e=>e.targetIds[0]),[first.id,second.id]);
+ assert.deepEqual(events.map(e=>e.data.map),[0,1]);
+ for(const invalid of [spinningStaffRequest('same-target',selection,first.id,first.id,staff.id),spinningStaffRequest('distant',selection,first.id,distant.id,staff.id)]){
+  assert.equal(dispatchCombatAction(snapshot,invalid,0,g,new SeededRandom(42)).snapshot.revision,0);
+ }
+ for(const invalid of [{...caster,focusPointsCurrent:0},{...caster,heldWeaponHands:{}},{...caster,focusSpells:[]}]){
+  assert.equal(dispatchCombatAction(initialCombatantSnapshot([invalid,first,second,distant]),request,0,g,new SeededRandom(42)).snapshot.revision,0);
+ }
+}
