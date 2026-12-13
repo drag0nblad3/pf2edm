@@ -167,7 +167,7 @@ import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
  const entry=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===source.id)!;
  const invested=setInventoryItemInvested(acquired.sheet,entry.id,true);
  assert.ok(invested.ok);
- const owner:Combatant={...hero,x:0,y:0,size:'Medium',level:3,playerAttributes:{dex:2},className:undefined,conditions:[],feats:[],consumables:[fire],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:fire.name,hands:1,drawAllowed:true,consumableId:fire.id}],freeHands:1};
+ const owner:Combatant={...hero,x:0,y:0,size:'Medium',level:3,playerAttributes:{str:0,dex:2,con:0,int:0,wis:0,cha:0},className:undefined,conditions:[],feats:[],consumables:[fire],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:fire.name,hands:1,drawAllowed:true,consumableId:fire.id}],freeHands:1};
  const target:Combatant={...enemy,x:2,y:0,size:'Medium',conditions:[],feats:[],shield:undefined,reactionAvailable:false,currentHp:100,maxHp:100,immunities:[],resistances:[],weaknesses:[]};
  target.ac=getEffectiveAttackBonus(owner,bombWeaponProfile(owner,fire),target).bonus+5;
  const bystander:Combatant={...owner,id:'backfire-ally',x:2,y:1,currentHp:100,maxHp:100,tempHp:0,reactionAvailable:false,consumables:[],heldItemHands:{},freeHands:2,carriedItems:ordinaryCombatItems(invested.sheet)};
