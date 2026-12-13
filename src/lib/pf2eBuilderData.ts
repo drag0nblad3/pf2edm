@@ -1,3 +1,4 @@
+import {shamanEnhancedFamiliar} from './animistShaman';
 import {classFeatSkillGrantRecords} from './classFeatSkillGrants';
 import {applyNativeChampionDeity} from './rules/progression/championDeity';
 import {linkNewAuthoredEquipment} from './compendium/authoredEquipmentIdentity';
@@ -128,6 +129,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const additionalFeatures=isAdditionalClass(cls.name)?directClassFeatureRecords(cls.name,lvl,draft.taggedClassChoices):undefined;
   if(additionalFeatures){
     feats.push(...additionalFeatures.records);
+    feats.push(...shamanEnhancedFamiliar(cls.name,lvl,feats));
     for(const f of additionalFeatures.records)seen.add(generalSkillFeatIdentity(f.name));
   }
   const directShieldGrant = classGrantsShieldBlock(cls.name,lvl);
