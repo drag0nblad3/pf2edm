@@ -41,7 +41,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const originTraits=direct?[...(source&&source.id!==target.id?source.traits??[]:[]),...(effectTraits??[])]:[];
   const originResistances=kineticistOriginResistances(target,originTraits,extra?.packets?.map(p=>p.type)??[damageType]);
   // Spell resistance is an alternative to existing resistance, not a pre-IWR damage cut.
-  const cascade=extra?.spell?arcaneCascadeSpellResistance(target):0;
+  const cascade=extra?.spell||direct&&effectTraits?.includes('impulse')?arcaneCascadeSpellResistance(target):0;
   const cascadeResistances=cascade>0?[...new Set((extra?.packets?.map(p=>p.type)??[damageType]).map(t=>t.trim().toLowerCase()))].map(type=>({type,value:cascade})):[];
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
