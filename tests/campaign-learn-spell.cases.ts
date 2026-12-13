@@ -67,3 +67,28 @@ const prodigyPlan=prepareLearnSpell(prodigyCampaign,prodigy.id,option.sourceId,(
 const protectedFailure=settleLearnSpell(prodigyCampaign,prodigyPlan);
 assert.equal(protectedFailure.treasuryGp,100);
 assert.match(protectedFailure.downtimeLog![0].summary,/\(failure\)/);
+
+import {dragonArcanaAccess} from '../src/lib/rules/spellcasting/dragonArcana';
+import {lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
+const disciple=classifyImportedFeat('Dragon Disciple Dedication','Archetype',2);
+const arcana=classifyImportedFeat('Dragon Arcana','Archetype',4);
+const occultBook={...wizard.spellcasters[0],name:'Witch',tradition:'occult' as const};
+const dragonWitch={...wizard,className:'Witch',level:4,skills:{...wizard.skills,occultism:{modifier:10,profRank:2 as const}},feats:[disciple,arcana],spellcasters:[occultBook]};
+const resist=lookupCompendiumSpell('Resist Energy')!;
+assert.equal(resist.sourceId,'spells:Fr58LDSrbndgld9n');
+assert.ok(dragonArcanaAccess(dragonWitch,occultBook,resist));
+assert.ok(!dragonArcanaAccess({...dragonWitch,feats:[arcana]},occultBook,resist));
+assert.ok(!dragonArcanaAccess({...dragonWitch,level:3},occultBook,resist));
+assert.ok(!dragonArcanaAccess({...dragonWitch,feats:[disciple,arcana,arcana]},occultBook,resist));
+assert.ok(!dragonArcanaAccess(dragonWitch,{...occultBook,slotsMax:{}},resist));
+assert.ok(!dragonArcanaAccess(dragonWitch,occultBook,{...resist,sourceId:'spells:forged'}));
+assert.ok(!dragonArcanaAccess(dragonWitch,occultBook,{...resist,r:3}));
+assert.ok(spellLearningChoices(dragonWitch).some(s=>s.sourceId===resist.sourceId));
+const dragonCampaign={...campaign,roster:[dragonWitch]};
+const dragonPlan=prepareLearnSpell(dragonCampaign,dragonWitch.id,resist.sourceId!,()=>20,'2026-12-13')!;
+assert.ok(dragonPlan);
+const dragonLearned=settleLearnSpell(dragonCampaign,dragonPlan);
+assert.equal(dragonLearned.roster[0].spellcasters[0].spells[0].publishedSpellSourceId,resist.sourceId);
+assert.deepEqual(dragonLearned.roster[0].spellcasters[0].slotsMax,occultBook.slotsMax);
+assert.deepEqual(dragonLearned.roster[0].spellcasters[0].preparedSlots,occultBook.preparedSlots);
+assert.equal(dragonLearned.treasuryGp,97);
