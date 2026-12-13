@@ -1,4 +1,4 @@
-import type {Combatant,DegreeOfSuccess,SaveKey} from '../types/pf2e';
+import type {Combatant,DegreeOfSuccess,SaveKey,SkillKey} from '../types/pf2e';
 import type {NumericModifier} from './rules/resolution/modifiers';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
 import {ancestrySourceFacts} from './characterSourceFacts';
@@ -90,10 +90,19 @@ export function reviewedAncestrySaveDegree(actor:Combatant,save:SaveKey,degree:D
  if(degree==='criticalFailure'&&matches.some(({row})=>row.fallback&&otherSuccessUpgrade({...actor,feats:(actor.feats??[]).filter(f=>f.publishedFeatSourceId!==row.sourceId&&f.sourceLink?.documentId!==row.sourceId)})))return 'failure';
  return degree;
 }
+/** Opposed skill defenses are not rolled saves or unconditional DC bonuses.
+ * A trusted action's actual skill determines the scope, regardless of DC kind. */
+const opposedSkillDefenseGrants:Readonly<Record<string,readonly SkillKey[]>>={
+ 'feats:OuUQDwoQaubig5VL':['deception','diplomacy','intimidation','performance'],
+};
+export function ancestryOpposedSkillDefenseModifiers(actor:Combatant,skill:SkillKey):NumericModifier[]{
+ return owned(actor).flatMap(({row})=>opposedSkillDefenseGrants[row.sourceId]?.includes(skill)?
+ [{source:row.sourceId,type:'circumstance' as const,value:1}]:[]);
+}
 export function ancestryWillDefenseModifiers(actor:Combatant,action:string):NumericModifier[]{
- return owned(actor).flatMap(({row})=>{
-  const value=row.feat==='Ocean Wariness'&&['coerce','demoralize','make-an-impression','request'].includes(action)?1:
-    row.feat==='Stone Face'&&['coerce','demoralize'].includes(action)||row.feat==='Goloma Courage'&&action==='demoralize'?2:0;
+ const skill=action==='coerce'||action==='demoralize'?'intimidation':action==='make-an-impression'||action==='request'?'diplomacy':undefined;
+ return [...(skill?ancestryOpposedSkillDefenseModifiers(actor,skill):[]),...owned(actor).flatMap(({row})=>{
+  const value=row.feat==='Stone Face'&&['coerce','demoralize'].includes(action)||row.feat==='Goloma Courage'&&action==='demoralize'?2:0;
   return value?[{source:row.sourceId,type:'circumstance' as const,value}]:[];
- });
+ })];
 }
