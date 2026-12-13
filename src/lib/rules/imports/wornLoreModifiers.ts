@@ -10,7 +10,7 @@ const profiles:Readonly<Record<string,{subject:string;value:number;evidence:stri
  'equipment:KpXVjLp5JroHDz4v':{subject:'sailing',value:1,evidence:'+1 item bonus to Sailing Lore and Survival checks'},
  'equipment:Hrz5Uv7wG4UZCR4F':{subject:'sailing',value:2,evidence:'+2 item bonus to Intimidation and Sailing Lore checks'},
 };
-export function wornLoreModifiers(actor:CharacterSheet,subject:string|undefined,lore:CharacterSheet['lores'][number]):NumericModifier[]{
+export function wornLoreModifiers(actor:CharacterSheet,subject:string|undefined,lore:{modifier:number;profRank?:CharacterSheet['lores'][number]['profRank']}):NumericModifier[]{
  // Require a decomposed attribute + proficiency base. Imported totals that
  // already include an unknown item bonus must not be increased again.
  const rank=lore.profRank,int=actor.attributes?.int,level=actor.level;
