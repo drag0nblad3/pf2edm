@@ -33,3 +33,5 @@ Open `docs/playability/index.html`. Use a clean checkout for a revision-linked c
 Historical campaign evidence is the PR #596 CI comment for head `435a89fa`: 294 automated, 51 partial, 1,086 manual of 1,431 occurrences. The comment lacks per-level/class/tradition breakdowns and DNI totals; these are intentionally absent/unknown in the baseline. The first generated daily snapshot fills measured dimensions using the actual census rows. The planning estimates are the original requested dashboard's ranges, not a fresh audit.
 
 The dashboard is observational, not an extra gameplay completion gate. The only new PR check is a lightweight aggregation/render smoke test; scheduled captures reuse the existing evidence generators, not a second rules implementation.
+
+- Campaign implementation discovery is an independent crosswalk over eligible non-automated occurrences, broken down by stage, kind and session with early-session priority sources. It does not revise existing automation counts. Candidate matches and absent/conflicting IDs are diagnostic subsets. Historical snapshots without this section remain unmeasured.

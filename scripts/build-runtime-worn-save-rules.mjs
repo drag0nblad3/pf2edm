@@ -30,9 +30,11 @@ const reviewed=[
   "equipment:K1sodTXiNV4NumOS",
   "equipment:jroRwrcUuYg9m1YU",
   "equipment:kK0ClM2NkZYKVs2Z",
-  "equipment:cw3onzGfq0Ori5Mn"
+  "equipment:cw3onzGfq0Ori5Mn",
+  "equipment:WrGXBxdGeLQlvE19",
+  "equipment:YBKhjWqFuvgkArba"
 ];
-const domain=["fear","emotion","mental","light","visual","detection","revelation","scrying","illusion","auditory","olfactory","inhaled","disease","poison"];
+const domain=["unholy","fear","emotion","mental","light","visual","detection","revelation","scrying","illusion","auditory","olfactory","inhaled","disease","poison"];
 const contextualOptions=["forced-movement","inflicts:prone","item:magical","inflicts:dazzled"];
 const saveSelectors=["saving-throw","fortitude","reflex","will"];
 function positivePredicate(p){
@@ -56,6 +58,13 @@ function projectSource(x){
   const expected=[{"key":"FlatModifier","predicate":["inhaled"],"selector":"fortitude","value":1}];
   if(JSON.stringify(x.system.rules)!==JSON.stringify(expected)||!x.system.description?.value?.includes('+1 item bonus to Fortitude saving throws against inhaled poisons'))throw Error('Changed reviewed Everair mask source: '+x.id);
   return {id:x.id,name:x.name,usage:x.system.usage.value,invested:x.system.traits.value.includes('invested'),publication:x.publication.title,file:x.file,saveModifiers:[{index:0,selectors:['fortitude'],type:'item',value:1,predicate:['inhaled','item:trait:poison']}],unhandled:1};
+ }
+ // The helmet's printed defense covers unholy creatures and unholy effects.
+ // Preserve the distinct source trait rather than treating it as an effect tag.
+ if(x.id==='equipment:YBKhjWqFuvgkArba'){
+  const expected=[{"key":"FlatModifier","predicate":["origin:trait:unholy"],"selector":["ac","saving-throw"],"type":"status","value":1}];
+  if(JSON.stringify(x.system.rules)!==JSON.stringify(expected)||!x.system.description?.value?.includes('+1 status bonus to AC and saves against unholy creatures and effects'))throw Error('Changed reviewed unholy defense: '+x.id);
+  return {id:x.id,name:x.name,usage:x.system.usage.value,invested:x.system.traits.value.includes('invested'),publication:x.publication.title,file:x.file,saveModifiers:[{index:0,selectors:['saving-throw'],type:'status',value:1,predicate:[{or:['origin:trait:unholy','item:trait:unholy']}]}],unhandled:1};
  }
  const rule=x.system.rules?.[0],selectors=Array.isArray(rule?.selector)?rule.selector:[rule?.selector];
  const predicate=rule?.predicate??[];
