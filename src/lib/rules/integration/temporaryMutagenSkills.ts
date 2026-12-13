@@ -198,7 +198,6 @@ type CombatRankOwner={skillRanks?:Partial<Record<string,number>>}&Partial<Pick<C
 export function effectiveCombatSkillRank(actor:CombatRankOwner,skill:SkillKey){
  const original=actor.skillRanks?.[skill];
  if(!actor.id||!actor.skills||!Number.isSafeInteger(actor.level)||!actor.playerAttributes)return original;
- const row=skillRow(skill);
  return projectCombatTemporarySkill({...actor,id:actor.id,level:actor.level!,conditions:actor.conditions??[],skills:actor.skills,playerAttributes:actor.playerAttributes,sourceCharacterId:actor.sourceCharacterId,skillRanks:actor.skillRanks},skill)?.rank??original;
 }
 
