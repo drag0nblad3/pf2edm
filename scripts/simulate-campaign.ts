@@ -4,7 +4,7 @@ import {bestChallengeActor,resolveChallengeCheck} from '../src/lib/campaigns/cha
 import {infiltrationApproachCheck,rollInfiltrationApproach,rollChaseApproach} from '../src/lib/campaigns/infiltrationSkillChecks';
 import {hazardSearchChoices,attemptHazardSearch} from '../src/lib/campaigns/hazardSearch';
 import {simulateChallenge,type ChallengeRun} from './campaign-sim/challenges';
-import {probeDialogue,probePuzzle} from './campaign-sim/scenes';
+import {probeDialogue,probePuzzle,probeSpecialHotspot} from './campaign-sim/scenes';
 import {simulateHazard,type HazardRun} from './campaign-sim/hazards';
 import {simulateEncounter,type EncounterRun} from './campaign-sim/encounter';
 import {activeParty,isolatedParty,simulateRoute} from './campaign-sim/journey';
@@ -87,7 +87,7 @@ for(const session of sessions.filter(s=>s.sessionNumber<=through)){
   }
   if(node.type==='exploration'){
    for(const h of node.hotspots){
-    if(h.utilitySpell||h.squeeze||h.animalEmpathy){skillResults.push({nodeId:node.id,kind:'special-exploration',id:h.id,status:'not-exercised'});continue;}
+    if(h.utilitySpell||h.squeeze||h.animalEmpathy){const p=probeSpecialHotspot(h,party);skillResults.push({nodeId:node.id,kind:'special-exploration',id:h.id,...p});if(p.status==='blocked')s.skillBlocked++;continue;}
     skill(node.id,'exploration',h.id,()=>{
      const check=resolveExplorationCheck(h,party,'auto');
      if(requiresExplorationCheck(h)&&!check)return;
