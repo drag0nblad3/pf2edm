@@ -1,3 +1,4 @@
+import {scamperUnderfoot,scamperUnderfootBonus} from '../../ancestryMovement';
 import {ropeRunnerDegreeAdjustments} from '../exploration/skillOutcomeRules';
 import {staffAcrobatJumpModifiers} from './staffAcrobat';
 import {bestCommanderWarfareCheck} from './commanderWarfareLore';
@@ -66,7 +67,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const swash=!!tumble&&actor.side==='pc'&&hasPanache(actor);
  const action=tumble?'tumble-through':'climb';
  const extras=[{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},{source:'stylish',type:'circumstance' as const,value:swash?stylishCombatantBonus(actor,stylishBonus):0}];
- const normal=fixed?{skill,total:0}:bestCombatSkillStatistic(actor,action,skill,s=>resolveCombatSkillCheck(actor,s,extras,action).total);
+ const normal=fixed?{skill,total:0}:bestCombatSkillStatistic(actor,action,skill,s=>resolveCombatSkillCheck(actor,s,tumble&&s==='acrobatics'?[...extras,{source:'feats:viFTJfZusRPx0G2q',type:'circumstance',value:scamperUnderfootBonus(actor,foe!)}]:extras,action).total);
  const selected=climb&&!fixed?bestCommanderWarfareCheck(actor,'climb',normal,extras):normal;
  const natural=fixed?10:dieRollerFromRandom(random)(20);
  const total=fixed?.total??natural+selected.total;
@@ -75,7 +76,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const id='step-check:'+index;
  const change=mutation(i,id,'movement.skill-result',{degree,assured,swash,...(tumble?{targetId:foe!.id}:{})});
  const resolved=result([change],[checkEvent(i,id+':event',{kind:'movement-skill',label:tumble?'Tumble Through':'Climb',skill:selected.skill,degree,total,dc,natural,assured,square:to.x+','+to.y})],!success(degree));
- return climb?{...resolved,budgetFt:climbMovementAllowance(actor,speed,degree)}:tumble?{...resolved,tumbleTerrainWaived:degree==='criticalSuccess'&&selected.skill==='acrobatics'&&!!ownedArchetypeGrant(actor,'acrobat')}:resolved;
+ return climb?{...resolved,budgetFt:climbMovementAllowance(actor,speed,degree)}:tumble?{...resolved,tumbleTerrainWaived:scamperUnderfoot(actor)||degree==='criticalSuccess'&&selected.skill==='acrobatics'&&!!ownedArchetypeGrant(actor,'acrobat')}:resolved;
 }
 /** Airborne transit is one departure and one landing. The chosen landing can
  * shorten after the Long Jump check; no intermediate ground entries occur. */

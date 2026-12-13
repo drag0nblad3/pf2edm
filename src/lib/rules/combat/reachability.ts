@@ -1,3 +1,4 @@
+import {scamperUnderfoot,smokeThroughBamboo} from '../../ancestryMovement';
 import {ancestryAllSpeedModifiers} from '../../ancestryCombatPassives';
 import {clingingFollowers,clingingStepFits,clingingSpeedModifiers} from '../integration/clingingAttachment';
 import {waterSprintRank,waterSprintSurfaceStep} from './waterSprint';
@@ -128,7 +129,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return derivedSpeed??0;
   const maxCost =
     mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'
-      ? stepDistanceFt
+      ? Math.max(stepDistanceFt,smokeThroughBamboo(actor)?10:5)
       : mode === 'sneak'
       ? skillMovementAllowance(actor,mode,speed,verySneakyMaxDistance(actor,speed))
       : mode === 'climb'
@@ -218,7 +219,7 @@ export function computeReachableCells(
       if(followerIds.size&&!clingingStepFits(actor,{x:curr.x,y:curr.y,zFt:getTileElevationFt(curr.x,curr.y,tileMap)},{x:nx,y:ny,zFt:nextElev},allCombatants,encounter,tileMap))continue;
       if(horizontalFlightOnly&&(mode!=='fly'||nextElev!==actor.zFt||keys.some(k=>{const t=tileMap.get(k);return (t?.elevationFt??0)!==actor.zFt||t?.terrain==='hazard';})))continue;
       const sprintSurface=sprintRank>=6&&(sprintRank===8||!!exactPath)&&waterSprintSurfaceStep(actor,tileMap,exactPath??[...curr.path,nk],curr.path.length,maxCost,initialDiagonalCount);
-      const step=movementTraversalStep(actor,curr,next,tileMap,sprintSurface?{...profile,waterSprintSurface:true}:profile,curr.diagCount,curr.ruggedUsed,!!enemyIdAtNext&&!optimisticTumble);
+      const step=movementTraversalStep(actor,curr,next,tileMap,sprintSurface?{...profile,waterSprintSurface:true}:profile,curr.diagCount,curr.ruggedUsed,!!enemyIdAtNext&&!optimisticTumble&&!scamperUnderfoot(actor));
       if(!step)continue;
       const {cost:moveCost,diagonalCount:nextDiagCount,ruggedUsed}=step;
       const nextCost = curr.cost + moveCost;

@@ -5,7 +5,7 @@ import {temporaryTerrainMovementKeys} from '../integration/temporaryBattlefieldT
 import {waterFootprint,canUseSwim} from './waterMovement';
 import {constructClimbSpeed} from '../integration/constructCompanion';
 import {timedConsumableClimbSpeed,timedConsumableStepIntoDifficult} from '../integration/timedConsumableEffects';
-import {ancestryClimbSpeed} from '../../ancestryMovement';
+import {ancestryClimbSpeed,smokeThroughBamboo} from '../../ancestryMovement';
 import {ignoresMonsterTerrain} from '../integration/monsterTerrain';
 import type {Combatant,GridTile,CombatEncounterData} from '../../../types/pf2e';
 import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
@@ -53,6 +53,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  // Permission to Step into difficult ground does not lift blindness, elevation,
  // occupancy, water traversal or action restrictions.
  const difficultStep=mode==='step'&&!blind&&timedConsumableStepIntoDifficult(actor.conditions)&&!tiles.some(t=>t?.terrain==='water');
+ const paidDifficultStep=mode==='step'&&!blind&&smokeThroughBamboo(actor)&&!tiles.some(t=>t?.terrain==='water');
  const wades=!!ownedArchetypeGrant(actor,'viking')&&['stride','step','sneak','tumble','crawl'].includes(mode);
  if(mode==='swim'&&(!canUseSwim(actor)||flying||up!==0||down!==0||!waterFootprint({...actor,...from},tileMap)||!waterFootprint({...actor,...to},tileMap)))return;
  const nativeClimb=mode==='climb'&&(reviewedClimbSpeed(actor)!==undefined||classFeatAthleteSpeedFraction(actor)!==undefined);
@@ -64,12 +65,12 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  let cost=isDiag&&nextDiagCount%2===0?10:5;
  if(!flying){
    if(tiles.some(t=>t?.terrain==='greater_difficult')){
-     if(mode==='step'){if(!difficultStep)return;}
-     else cost+=10;
+     if(mode==='step'&&!difficultStep&&!paidDifficultStep)return;
+     if(!difficultStep)cost+=10;
    }else if(entered.some(k=>profile.temporaryDifficult?.has(k))||tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t)&&!ignoresMonsterTerrain(actor,t)&&!ignoresClassFeatTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim'&&!profile.waterSprintSurface&&!(wades&&t.shallowWater===true)&&!ignoresClassFeatTerrain(actor,t))||blind){
      if(rugged&&!ruggedUsed&&!entered.some(k=>profile.temporaryDifficult?.has(k))&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
-     else if(mode==='step'){if(!difficultStep)return;}
-     else cost+=5;
+     else if(mode==='step'&&!difficultStep&&!paidDifficultStep)return;
+     else if(!difficultStep)cost+=5;
    }else if(enemyAtNext&&mode==='tumble')cost+=5;
    if(nativeClimb)cost=Math.max(cost,Math.ceil(Math.max(up,-down)/5)*5);
    else if(up>2.5&&up<=5)cost+=10;

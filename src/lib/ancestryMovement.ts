@@ -50,3 +50,17 @@ export function applyStrongTailAcquisition(pc:CharacterSheet,record:ImportedFeat
  const old=archiveHeritageLandSpeed(pc.ancestry,pc.heritage,base.speedFt);
  return {...pc,speedFt:pc.speedFt+Math.max(0,15-old)};
 }
+
+// Fixed movement feats are source-bound, not inferred from ancestry or feat name.
+function ownsMovementFeat(actor:Combatant,ancestry:string,feat:string,sourceId:string,minimumLevel:number):boolean{
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&ancestryIdentity(actor.playerAncestry??'')===ancestry&&actor.level>=minimumLevel&&!!ownedFixedAncestrySource(actor.feats??[],actor.level,{feat,sourceId},revision);
+}
+export function smokeThroughBamboo(actor:Combatant):boolean{
+ return ownsMovementFeat(actor,'sarangay','Smoke Through Bamboo','feats:tBfrd9zThNw9lkTI',5);
+}
+export function scamperUnderfoot(actor:Combatant):boolean{
+ return ownsMovementFeat(actor,'shoony','Scamper Underfoot','feats:viFTJfZusRPx0G2q',1);
+}
+export function scamperUnderfootBonus(actor:Combatant,target:Combatant):number{
+ return scamperUnderfoot(actor)&&['Medium','Large','Huge','Gargantuan'].includes(target.size??'')?1:0;
+}
