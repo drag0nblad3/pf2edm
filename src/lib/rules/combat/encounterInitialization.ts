@@ -1,3 +1,4 @@
+import {grantGrindylowTurnReaction} from '../integration/grindylowReaction';
 import {projectEncounterAquaticPhysiology} from './aquaticPhysiology';
 import {highestSlotRank} from '../../dailyResources';
 import {encounterFamiliarFacts} from './encounterFamiliarFacts';
@@ -114,7 +115,7 @@ export function initializeEncounterWithExploration(
       conditions.push({ name: 'Blessed', durationRounds: 3 });
     }
 
-    // Non-stacking circumstance initiative bonus: Scout, flag, Follow the Expert.
+    // Scout, flag and Follow the Expert don't stack.
     let initCircBonus = dedicationScouts.length||[...improvedScoutIds].some(id=>id!==pc.id) ? 2 : hasPartyScout ? 1 : 0;
     if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
 
@@ -155,7 +156,7 @@ export function initializeEncounterWithExploration(
       });
     } else if (activity === 'Follow the Expert') {
       if (avoidNoticeExpert && avoidNoticeExpert.id !== pc.id) {
-        // Follow the Expert: untrained adds level; expert/master/legendary leader grants +2/+3/+4 circumstance.
+        // Follow the Expert: untrained adds level; expert/master/legendary grant +2/+3/+4.
         const expertRank = avoidNoticeExpert.skills?.stealth?.profRank ?? 4;
         const followCirc = expertRank >= 8 ? 4 : expertRank >= 6 ? 3 : 2;
         const ownStealth = pc.skills?.stealth;
@@ -176,7 +177,7 @@ export function initializeEncounterWithExploration(
           detail: `${pc.name} shadows ${avoidNoticeExpert.name}’s lead, rolling Stealth (${rolledInitTotal}, +${totalCirc} circ) for Initiative.`,
         });
       } else {
-        // No ally is an expert in Stealth using Avoid Notice: Follow the Expert grants nothing.
+        // No expert Avoid Notice ally: no Follow the Expert benefit.
         rolledInitTotal = initiative(pc.perception,initCircBonus);
         explorationLogs.push({
           actorName: pc.name,
@@ -206,7 +207,6 @@ export function initializeEncounterWithExploration(
       }
     }
 
-    // Exploration casting.
     if (activity === 'Repeat a Spell') {
       const allKnownSpells = [
         ...pc.spellcasters.flatMap((sc) => sc.spells),
@@ -249,7 +249,6 @@ export function initializeEncounterWithExploration(
     }
 
     const armor=encounterArmorFacts(pc),{heavyArmor,wearingArmor:armored}=armor;
-    // Add class Speed only to a known native baseline.
     const nativeClassLandSpeed=pc.source==='builder'
       ? pc.className==='Monk'&&!armored?'unarmored-monk' as const
         : pc.className==='Barbarian'?'barbarian' as const
@@ -268,7 +267,7 @@ export function initializeEncounterWithExploration(
     const thaumaturgeImplementWeaponId=thaumaturgeImplement==='weapon'?resolveImplementWeapon(playerWeapons,pc.thaumaturgeImplementWeaponId):undefined;
     const held=initHeld(pc,playerWeapons);
     const occupied=Object.values(held.heldItemHands??{}).reduce((n,h)=>n+h,0);
-    // Reserve implement hands without overwriting explicit nonweapon occupancy.
+    // Preserve explicit nonweapon occupancy.
     if(thaumaturgeImplement&&thaumaturgeImplement!=='weapon'){
       held.shieldHeld=false;
       const first=playerWeapons.find(w=>held.heldWeaponHands[w.id]===1);
@@ -484,7 +483,7 @@ export function initializeEncounterWithExploration(
 
   combatants=applyEncounterOracularWarning(combatants,party,explorationLogs);
 
-  combatants=settleClassInitiative(finalizeEncounterInitiative(combatants),{encounter,tileMap},explorationLogs);
+  combatants=settleClassInitiative(finalizeEncounterInitiative(combatants),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
   return { combatants:projectEncounterAquaticPhysiology(refreshEidolonWeaponLinks(combatants),party,tileMap), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
 

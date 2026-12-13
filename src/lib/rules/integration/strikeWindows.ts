@@ -1,3 +1,4 @@
+import {grindylowReactionDebit} from './grindylowReaction';
 import {classFeatMovementReactionDefense} from '../combat/classFeatPassives';
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange,interceptRecipient,interceptClearChange,rawPhysicalInterceptPackets} from './guardianIntercept';
 import {planHostileConditionExpiry} from './hostileConditionExpiry';
@@ -83,7 +84,7 @@ export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,ge
  const working=expiry.length?apply(state,expiry,geometry):state;
  const trigger=event(input,'check.before',{window:'targeting',weaponId:input.weaponId});
  if(defensiveCandidates(working,trigger,geometry).length){
-   const changes=[...expiry,...(reaction&&!alreadyPaidReaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,{})]:[])];
+   const changes=[...expiry,...(reaction&&!alreadyPaidReaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,grindylowReactionDebit(working.find(a=>a.id===input.instance.actorId)!,working.find(a=>a.id===input.instance.actorId)!.weapons.find(w=>w.id===input.weaponId)!,geometry.encounter.id))]:[])];
    return {status:'window',event:trigger,continuation:json({kind:'targeting',input,reactionPaid:reaction}),changes,events:[],trace:[]};
  }
  const result=rollPhase(working,input,geometry,random,false,alreadyPaidReaction);

@@ -105,3 +105,5 @@ console.log('Campaign Mandragora blood scent: target acuity, visibility and Seek
 import './monster-rules.enemy-strike-riders.cases';
 
 import './monster-rules.mandragora-shriek.cases';
+
+import './monster-rules.grindylow-reaction.cases';
