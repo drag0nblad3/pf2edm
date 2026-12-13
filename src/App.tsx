@@ -3,6 +3,7 @@ import { linkAmmunitionStock } from './lib/ammunitionStock';
 import {SeededRandom} from './lib/rules/core/transactionSupport';
 import {dieRollerFromRandom} from './lib/rules/resolution/checks';
 import {sellCampaignVaultItem,assignCampaignVaultItem} from './lib/campaigns/vaultSale';
+import {buyFormula,chooseGrantedFormula} from './lib/campaigns/formulas';
 import {sessionLaunchIssue,partyForSessionLaunch,advanceCustomSessionCharacter,syncCampaignBlueprintToLevel} from './lib/campaigns/sessionLaunch';
 import {sessionCompletionIssue} from './lib/campaigns/sessionSettlement';
 import {canParticipate} from './lib/campaigns/challengeChecks';
@@ -634,6 +635,13 @@ export default function App() {
     updateActiveCampaign(prev=>{const result=claimCampaignVaultItem(prev,itemId,pcId);return result.ok?result.campaign:prev;});
   };
 
+  const handleLearnFormula=(pcId:string,sourceId:string,grantKey?:string)=>{
+    const level=(c:CampaignState)=>Math.max(1,...c.roster.filter(p=>c.activePartyIds.includes(p.id)).map(p=>p.level)),at=new Date().toISOString();
+    const run=(c:CampaignState)=>grantKey?chooseGrantedFormula(c,pcId,grantKey,sourceId):buyFormula(c,pcId,sourceId,level(c),at);
+    const result=run(campaign);
+    if(!result.ok)return result.reason;
+    updateActiveCampaign(prev=>{const next=run(prev);return next.ok?next.campaign:prev;});
+  };
   const handleTransferRune = (req: RuneTransferRequest): RuneTransferResult => {
     if(campaign.activeSessionId)return {ok:false,error:'Finish the active expedition before transferring runes.'};
     const result = executeFundamentalRuneTransfer(campaign, req);
@@ -693,6 +701,7 @@ export default function App() {
               onAssignVaultItem={handleAssignVaultItem}
               onPackVaultConsumable={handlePackVaultConsumable}
               onTransferRune={handleTransferRune}
+              onLearnFormula={handleLearnFormula}
               onRestoreCampaignBackup={handleRestoreCampaignBackup}
               onSyncBlueprintsToLevel={handleSyncPartyBlueprintsToLevel}
             />

@@ -1,7 +1,8 @@
 import {useEffect,type Dispatch,type SetStateAction} from 'react';
 import type {Combatant,CombatEncounterData,CombatLogEntry,CombatObjective} from '../types/pf2e';
-import {addOrUpdateCondition,hasCondition,creatureDistanceFt,getEffectiveSkill} from '../lib/combatEngine';
-import {degreeLabel,evaluateDegreeOfSuccess,rollD20} from '../lib/pf2eRules';
+import {addOrUpdateCondition,hasCondition} from '../lib/combatEngine';
+import {applyObjectiveAttempt,objectiveAttemptIssue,rollObjective} from '../lib/combatObjectives';
+import {degreeLabel,rollD20} from '../lib/pf2eRules';
 import {playSfx} from '../lib/sfx';
 type Outcome='active'|'victory'|'defeat';
 interface ObjectivePorts {
@@ -59,53 +60,11 @@ export function useTacticalObjectives({encounter,combatants,battleOutcome,setBat
   }, [round, battleOutcome, encounter.objectives, completedObjectiveIds]);
 
   const handleAttemptObjective = (obj: CombatObjective) => {
-    if (!activeCombatant || activeCombatant.side !== 'pc' || battleOutcome !== 'active') return;
-    if (completedObjectiveIds.includes(obj.id)) return;
-    if (obj.maxRound && round > obj.maxRound) return;
-    const cost = obj.actions ?? 1;
-    if (activeCombatant.actionsRemaining < cost) return;
-
-    if (typeof obj.x === 'number' && typeof obj.y === 'number') {
-      const dist = creatureDistanceFt(activeCombatant,{x:obj.x,y:obj.y,zFt:0});
-      if (dist > (obj.rangeFt ?? 10)) return;
-    }
-
-    const skills = obj.skills && obj.skills.length > 0 ? obj.skills : (['thievery'] as const);
-    let chosenSkill = skills[0];
-    let bestMod = -99;
-    for (const sk of skills) {
-      const m = getEffectiveSkill(activeCombatant, sk);
-      if (m > bestMod) {
-        bestMod = m;
-        chosenSkill = sk;
-      }
-    }
-    const dc = obj.dc ?? 18;
-    const nat = rollD20();
-    const total = nat + bestMod;
-    const deg = evaluateDegreeOfSuccess(nat, total, dc);
-    const gain = deg === 'criticalSuccess' ? 2 : deg === 'success' ? 1 : 0;
-    const req = obj.requiredSuccesses ?? (obj.kind === 'morale_surrender' ? 1 : 2);
-    const nextProg = (objectiveProgress[obj.id] ?? 0) + gain;
-    const nowComplete = gain > 0 && nextProg >= req;
-
-    setCombatants((prev) =>
-      prev.map((c) => {
-        let updated = c.id === activeCombatant.id ? { ...c, actionsRemaining: Math.max(0, c.actionsRemaining - cost) } : c;
-        if (nowComplete) {
-          if (obj.tacticalReward === 'strip_enemy_resistance' && updated.side === 'enemy' && !updated.defeated) {
-            updated = { ...updated, resistances: [] };
-          } else if (obj.tacticalReward === 'enemies_frightened_1' && updated.side === 'enemy' && !updated.defeated) {
-            updated = { ...updated, conditions: addOrUpdateCondition(updated.conditions, { name: 'Frightened', value: 1 }) };
-          } else if (obj.tacticalReward === 'pc_blessed' && updated.side === 'pc' && !updated.defeated) {
-            updated = { ...updated, conditions: addOrUpdateCondition(updated.conditions, { name: 'Blessed' }) };
-          } else if (obj.tacticalReward === 'enemy_boss_off_guard' && updated.side === 'enemy' && !updated.defeated) {
-            updated = { ...updated, conditions: addOrUpdateCondition(updated.conditions, { name: 'Off-Guard', durationRounds: 2 }) };
-          }
-        }
-        return updated;
-      })
-    );
+    if (!activeCombatant || battleOutcome !== 'active') return;
+    if (objectiveAttemptIssue(obj, activeCombatant, combatants, round, completedObjectiveIds)) return;
+    const attempt = rollObjective(obj, activeCombatant, objectiveProgress[obj.id] ?? 0, rollD20());
+    const {skill:chosenSkill,total,dc,degree:deg,gain,progress:nextProg,required:req,complete:nowComplete} = attempt;
+    setCombatants((prev) => applyObjectiveAttempt(prev, obj, activeCombatant.id, nowComplete));
 
     setObjectiveProgress((prev) => ({ ...prev, [obj.id]: nextProg }));
     if (nowComplete) {
