@@ -87,7 +87,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   const zones=state.some(a=>a.temporaryTerrain?.length)?combatTerrainRoster(state,encounter):[];
   const terrainContact=contactsGroundDuringMove(actor,mode)&&zones.length>0&&points.slice(1).some((to,i)=>planTemporaryTerrainDamage(zones,encounter,tileMap,{kind:'movement-entry',previous:{...actor,...points[i]},actor:{...actor,...to}}).length>0);
   const terrainCost=contactsGroundDuringMove(actor,mode)&&zones.some(z=>z.difficult);
-  if(terrainContact&&actor.mountedRiderId)return {route:'rejected',reason:'Mounted terrain contact requires linked rider settlement'};
+  // The mount enters ground hazards. Its rider is carried by the same placement.
   const groundConsequences=terrainContact||contactsGroundDuringMove(actor,mode)&&(!!cell.dropFt||points.slice(1).some((to,i)=>!nativeClimb&&points[i].zFt-to.zFt>=5||!geometry.movementConsequences?.hazardsDisabled&&enteredHazardTiles(actor,points[i],to,tileMap).length>0));
   const fallback=(reason:string):GroundPlan=>({route:groundConsequences||terrainCost||!allowsLegacyGroundMovement(mode)?'rejected':'legacy',reason});
   // Step preserves observer state and provokes no movement reactions; other
@@ -96,7 +96,8 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(rider&&!geometry.movementConsequences)return fallback('Mounted movement requires encounter authority');
   if(hasCondition(actor,'Fleeing')||hasCondition(actor,'Confused')||hasCondition(actor,'Flying')&&mode!=='fly')return fallback('Special movement requires legacy handling');
   if(groundConsequences){
-    if(rider)return {route:'rejected',reason:'Mounted hazard and fall settlement requires reviewed rider consequences'};
+    if(rider&&(cell.dropFt||points.slice(1).some((to,i)=>points[i].zFt-to.zFt>=5)))
+      return {route:'rejected',reason:'Mounted falls require separate rider settlement'};
     if(mode==='fly'||!geometry.movementConsequences)return {route:'rejected',reason:'Path requires native falling or hazard handling'};
     const issue=movementConsequenceIssue(actor,cell.path,tileMap,geometry.movementConsequences,state,geometry.strike?.regeneration);
     if(issue)return {route:'rejected',reason:issue};
