@@ -27,6 +27,7 @@ import {reviewedPackAttack,reviewedWolfJaws,wolfKnockdownIssue} from '../integra
 import {countAlliesWithMeleeReach} from '../integration/meleeReach';
 import {chooseAstralPounce,type PounceSelection} from '../integration/astralPounce';
 import type {GroundGeometry} from '../integration/groundMovement';
+import {chooseJet} from '../integration/grindylowJet';
 import {chooseAstralBlink} from '../integration/astralBlink';
 import {chooseHeftCrate} from '../integration/dockhandHeftCrate';
 import type {CrateThrow} from '../integration/battlefieldObjects';
@@ -57,7 +58,7 @@ import { isFlankedBy } from './statistics';
 import { enemyAIProfile, chooseEnemyOption, scoreEnemyTarget, chooseEnemyMovementDestination } from './enemyCognition';
 
 export interface EnemyDecision {
-  type: 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'monster-grab' | 'improved-grab' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'feed' | 'go-dark' | 'end';
+  type: 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'monster-grab' | 'improved-grab' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'jet' | 'feed' | 'go-dark' | 'end';
   strikeSeries?:StrikeSeriesSelection;
   followup?: 'grab'|'knockdown';
   radialDirection?:'away'|'toward';
@@ -88,13 +89,10 @@ export function decideEnemyAction(
 ): EnemyDecision {
   const freeGrab=nativeGeometry?.strike&&chooseImprovedGrab(enemy,allCombatants,nativeGeometry.strike);
   if(freeGrab)return {type:'improved-grab',targetId:freeGrab};
-  // Respect hard condition restrictions.
   if (enemy.actionsRemaining <= 0 || cannotAct(enemy) ||
       combatActionRestrictions(enemy,{id:'enemy-turn',traits:[]}).length) return { type: 'end' };
 
   if(canNativeEnemyRetch(enemy,nativeGeometry?.strike,allCombatants))return {type:'retch'};
-
-  // Restrained creatures must Escape.
   if (hasCondition(enemy, 'Restrained')) {
     return enemy.escapeLockedThisTurn ? { type: 'end' } : { type: 'escape',escapeStride:true };
   }
@@ -132,10 +130,6 @@ export function decideEnemyAction(
       if (!enemy.escapeLockedThisTurn) return { type: 'escape',escapeStride:true };
     }
   }
-
-  // A wounded kobold disengages after an attack, rather than wasting
-  // its remaining actions on a long retreat every turn. Use the same
-  // native route admission as execution, with no legacy movement fallback.
   if(nativeGeometry?.strike&&enemy.attacksThisTurn>0&&enemy.currentHp*2<=enemy.maxHp&&ownsMonsterScamper(enemy)){
     const cells=scamperReachableCells(enemy,encounter,tileMap,allCombatants,true);
     const routes=[...cells.entries()].sort((a,b)=>a[1].cost-b[1].cost);
@@ -152,7 +146,6 @@ export function decideEnemyAction(
   );
   const nearestPc = sortedByDist[0];
   const distToNearest = creatureDistanceFt(enemy,nearestPc);
-  // Cognition guides attacks and targets, not hidden PC statistics.
   const profile=enemyAIProfile(enemy,encounter.enemyDifficulty);
   const parry=chooseEnemyWeaponParry(enemy,distToNearest,nativeGeometry,profile.sentience==='mindless');
   if(parry)return {type:'parry',weapon:parry};
@@ -161,7 +154,6 @@ export function decideEnemyAction(
   if(refill)return {type:'reload',weapon:refill};
   const allies=allCombatants.filter(c=>c.side==='enemy'&&c.id!==enemy.id&&!c.defeated&&!cannotAct(c));
   const pickTarget=(candidates:Combatant[],bonus?:(pc:Combatant)=>boolean,flanks=false):Combatant|undefined=>{
-    // Mindless creatures attack whatever is closest.
     const pool=profile.sentience==='mindless'?candidates.slice(0,1):candidates;
     return chooseEnemyOption(pool.map(pc=>({value:pc,score:scoreEnemyTarget(profile,{
       distanceFt:creatureDistanceFt(enemy,pc),
@@ -194,13 +186,11 @@ export function decideEnemyAction(
   if(worry)return {type:'wolf-worry',targetId:worry};
   const constrict=nativeGeometry?.strike&&chooseMistConstrict(enemy,allCombatants,nativeGeometry.strike);
   if(constrict)return {type:'mist-constrict',targetId:constrict};
-  // Mending requires enough missing HP.
   for(const [i,ab] of (enemy.abilities??[]).entries()) {
     if(ab.type!=='heal'||!ab.frequency||typeof ab.actions!=='number'||ab.actions>enemy.actionsRemaining)continue;
     const target=enemyMendingTargets(enemy,ab,allCombatants,tileMap)[0];
     if(target&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,target.id))return {type:'ability',abilityIndex:i,targetId:target.id};
   }
-  // Affordable, in-range abilities.
   if (enemy.abilities && enemy.abilities.length > 0 && enemy.attacksThisTurn === 0) {
     for (let i = 0; i < enemy.abilities.length; i++) {
       const ab = enemy.abilities[i];
@@ -259,8 +249,6 @@ export function decideEnemyAction(
     const fist=reviewedBosunFist(enemy);
     const target=sortedByDist.find(pc=>withinCreatureReach(enemy,pc,meleeReachFt(enemy,pike))&&!checkCreatureLine(enemy,pc,tileMap,meleeReachFt(enemy,pike),true).blocked);
     if(target){
-      // Prefer reposition against a flanked target; otherwise follow up with
-      // the exact fist if supported. Board performs authoritative preflight.
       const shift=bosunPikeShift(enemy,target,allCombatants,encounter,tileMap);
       if(shift&&isFlankedBy(enemy,target,allCombatants))return {type:'pike',targetId:target.id,weapon:pike};
       if(fist)return {type:'pike',targetId:target.id,weapon:pike,followupWeaponId:fist.id};
@@ -277,7 +265,6 @@ export function decideEnemyAction(
 
   const bleedingJaws=enemy.weapons.find(w=>reviewedSedacthyJaws(enemy,w));
   if(bleedingJaws&&enemy.attacksThisTurn===0){const prey=sortedByDist.find(pc=>creatureDistanceFt(enemy,pc)<=meleeReachFt(enemy,bleedingJaws)&&!checkCreatureLine(enemy,pc,tileMap).blocked&&!pc.immunities?.some(i=>i.toLowerCase()==='bleed')&&!pc.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'));if(prey)return {type:'strike',targetId:prey.id,weapon:bleedingJaws};}
-  // Melee strike if within reach
   for (const meleeWeapon of meleeWeapons) {
     const inReach = sortedByDist.filter(
       (pc) =>
@@ -289,8 +276,6 @@ export function decideEnemyAction(
       return { type: 'strike', targetId: target.id, weapon: meleeWeapon };
     }
   }
-
-  // Finite stock requires native admission.
   const finite=enemy.weapons.find(w=>isPublishedReloadWeaponId(w.id));
   if(finite&&round!==undefined&&nativeGeometry?.strike&&canAttack&&!npcRangedThreat(enemy,allCombatants,tileMap)){
     const clock={encounterId:encounter.id,round},request=publishedReloadRequest('preview',enemy,finite.id);
@@ -332,14 +317,12 @@ export function decideEnemyAction(
       }
     }
   }
-
-  // Reload before repositioning or next round.
   if (rangedWeapon && rangedNeedsReload && reloadReady()) {
     return { type: 'reload', weapon: rangedWeapon };
   }
-
-  // Close distance or flank.
   const {flight,reachable,swimDestinations}=enemyMovementCells(enemy,encounter,tileMap,allCombatants);
+  const jet=nativeGeometry?.strike&&chooseJet(enemy,allCombatants,nativeGeometry.strike,nearestPc,reachable);
+  if(jet)return {type:'jet',destX:jet.x,destY:jet.y};
   const blink=round===undefined?undefined:chooseAstralBlink(enemy,allCombatants,{encounter,tileMap,lightSources,darknessZones,round},nearestPc,reachable);
   if(blink)return {type:'astral-blink',destX:blink.x,destY:blink.y};
   const destination=chooseEnemyMovementDestination(enemy,nearestPc,allCombatants,tileMap,reachable,meleeWeapon,rangedWeapon,preferredSpacingFt,distToNearest,profile);
