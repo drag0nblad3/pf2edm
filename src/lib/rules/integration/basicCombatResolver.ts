@@ -1,3 +1,4 @@
+import {createEntreatHandler} from './entreatSpirit';
 import {MEDIC,medicEligible} from './minionCommand';
 import {checkCreatureLine as medicLine} from '../combat/visibility';
 import {createMaskTransformHandler} from './maskFamiliarAction';
@@ -109,6 +110,7 @@ localEffects.register(createMaskTransformHandler(geometry?.strike));
 localEffects.register(createFocusGrantHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createMinionCommandHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createSpiritCompanionHandler(geometry?.strike?.turnOwnerId));
+localEffects.register(createEntreatHandler(geometry?.strike));
 localEffects.register(createConstructFirstAidHandler(geometry?.strike));
 localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:geometry.strike.encounter.id,turnOwnerId:geometry.strike.turnOwnerId}));
  localEffects.register(createEquipmentModeHandler(id=>registry.action(id),geometry?.strike?.turnOwnerId,geometry?.strike));
