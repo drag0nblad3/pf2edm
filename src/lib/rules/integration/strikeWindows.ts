@@ -1,3 +1,4 @@
+import {DUTIFUL_RETALIATION,dutifulRetaliationEligible} from './dutifulRetaliation';
 import {grindylowReactionDebit} from './grindylowReaction';
 import {classFeatMovementReactionDefense} from '../combat/classFeatPassives';
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange,interceptRecipient,interceptClearChange,rawPhysicalInterceptPackets} from './guardianIntercept';
@@ -26,7 +27,7 @@ import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeR
 
 export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;nonlethal?:boolean;damageTypeChoice?:string;parentEventId?:string;movementReaction?:boolean;activity?:{combination?:boolean;map:number;deferMap:boolean;penalty:number;collectDamage:boolean;combinedDamageWindow?:boolean;offGuard?:boolean;damageContributions?:import('./strikeContributions').StrikeDamageContributions}};
 type SplashPhase={input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string};
-type Phase={kind:'death-placement';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type Phase={kind:'death-placement'|'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 export type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 import {target,json,event} from './strikeWindowEvents';
 const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometry)=>{
@@ -97,6 +98,19 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  if(!phase||!phase.input||trigger.instance?.id!==phase.input.instance.id||trigger.targetIds[0]!==((phase.kind==='splash-familiar'||phase.kind==='splash-ferocity')?phase.followup.recipientIds[0]:phase.input.targetId))throw Error('Invalid Strike continuation');
  const issue=nativeRegenerationIssue(state,geometry.encounter.id,geometry.regeneration);
  if(issue)throw Error(issue);
+ if(phase.kind==='dutiful-retaliation'){
+  if(trigger.type!=='damage.after'||trigger.data.window!=='dutiful-retaliation'||Number(trigger.data.amount)<=0)throw Error('Invalid Dutiful Retaliation window');
+  const paid=reactionChanges.filter(c=>c.type==='strike.reaction');
+  if(!paid.length)return {status:'finished',changes:[],events:[],trace:[]};
+  if(paid.length!==1)throw Error('Duplicate retaliation payment');
+  const reactor=target(state,paid[0].entityId),enemy=target(state,trigger.actorId);
+  const choiceId=paid[0].id.replace(/:spend$/,'');
+  const parts=JSON.parse(choiceId) as string[];
+  const weapon=reactor?.weapons.find(w=>w.id===parts[3]);
+  if(!reactor||!enemy||!weapon||reactor.masterCombatantId!==trigger.targetIds[0]||parts[0]!==trigger.id||parts[1]!==reactor.id||parts[2]!==DUTIFUL_RETALIATION||!dutifulRetaliationEligible(state,reactor,enemy,weapon,true))throw Error('Invalid retaliation receipt');
+  const parent=phase.input.instance;
+  return beginStrikePhase(state,{instance:{id:trigger.id+':retaliation',rootId:parent.rootId,parentId:parent.id,actorId:reactor.id,actionId:DUTIFUL_RETALIATION,mode:'reaction'},targetId:enemy.id,weaponId:weapon.id,parentEventId:trigger.id},geometry,random,true);
+ }
  if(phase.kind==='death-placement'){
   if(trigger.type!=='creature.defeated'||trigger.data.window!=='inevitable-return'||trigger.data.death!==true)throw Error('Invalid death placement continuation');
   return {status:'finished',changes:[],events:[],trace:[]};
