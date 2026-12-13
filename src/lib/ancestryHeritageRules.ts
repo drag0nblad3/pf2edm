@@ -153,8 +153,8 @@ export function heritageSaveDegree(actor:HeritageActor,degree:DegreeOfSuccess,tr
  return degree;
 }
 
-function ownsRecoveryFeat(actor:HeritageActor,ancestry:string,feat:string,sourceId:string):boolean{
- return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.playerAncestry?.trim().toLowerCase()===ancestry&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat,sourceId},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
+function ownsRecoveryFeat(actor:HeritageActor,ancestry:string,feat:string,sourceId:string,minimumLevel=5):boolean{
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.playerAncestry?.trim().toLowerCase()===ancestry&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat,sourceId},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=minimumLevel;
 }
 /** Charhide changes only persistent fire recovery, not ordinary saves or
  * recovery checks of other damage types. */
@@ -163,7 +163,9 @@ export function heritagePersistentRecoveryDC(actor:HeritageActor,type:string):nu
 }
 /** Only the particularly appropriate, already validated assistance route uses this DC. */
 export function heritageAssistedPersistentRecoveryDC(actor:HeritageActor,type:string):number{
- return type==='bleed'&&ownsRecoveryFeat(actor,'samsaran','Blood Like Water','feats:UzYLSiDBFCGewhFi')?5:10;
+ return (type==='bleed'&&(ownsRecoveryFeat(actor,'samsaran','Blood Like Water','feats:UzYLSiDBFCGewhFi')||
+  ownsRecoveryFeat(actor,'orc','Scar-Thick Skin','feats:z2z3UTayfUhcGazv')))||
+  (type==='fire'&&ownsRecoveryFeat(actor,'dwarf','Fire Savvy','feats:W5hgaJvaCrTKfYbC',1))?5:10;
 }
 /** Nine Lives removes the dying-value addend, while the existing Toughness
  * adjustment is preserved. Death-threshold authorization is independent. */

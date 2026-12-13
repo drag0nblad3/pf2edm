@@ -1775,5 +1775,38 @@
     "note": "Owned daily untrained ordinary skill choice uses shared temporary trained proficiency and actual authored check settlement; permanent rank unchanged. Exact-head verification and fixed-check coverage pending.",
     "test": "tests/campaign-ancestry-skill-access.cases.ts",
     "testMarker": "Ageless Spirit"
+  },
+  {
+    "kind": "feat",
+    "name": "Refined Motion in Darkness",
+    "source": "Pathfinder Lost Omens Tian Xia Character Guide",
+    "status": "partial",
+    "path": "src/lib/ancestryFeatEffects.ts",
+    "marker": "feats:yJhMyG1HHUZEX7SS",
+    "note": "Owned Wayang Sneak movement allowance increases by five feet, capped at Speed, through native reachability. Chained Sneak visibility exception pending.",
+    "test": "tests/ancestry-resistance-choices.cases.ts",
+    "testMarker": "Refined Motion in Darkness"
+  },
+  {
+    "kind": "feat",
+    "name": "Scar-Thick Skin",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/ancestryHeritageRules.ts",
+    "marker": "feats:z2z3UTayfUhcGazv",
+    "note": "Ordinary persistent bleed recovery DC 10 and existing validated native Stop Bleeding assistance DC 5; other assistance adapters unverified.",
+    "test": "tests/ancestry-resistance-choices.cases.ts",
+    "testMarker": "Scar-Thick Skin"
+  },
+  {
+    "kind": "feat",
+    "name": "Fire Savvy",
+    "source": "Pathfinder Lost Omens Impossible Lands",
+    "status": "partial",
+    "path": "src/lib/ancestryHeritageRules.ts",
+    "marker": "feats:W5hgaJvaCrTKfYbC",
+    "note": "Ordinary persistent fire recovery DC 10 and shared validated appropriate-assistance DC 5; smoke/ash suffocation success upgrade and fire assistance callers not newly verified.",
+    "test": "tests/ancestry-resistance-choices.cases.ts",
+    "testMarker": "Fire Savvy"
   }
 ]
