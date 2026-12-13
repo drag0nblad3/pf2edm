@@ -1,3 +1,5 @@
+import {isSpinningStaff,spinningStaffChoices,spinningStaffRequest} from './magusSpinningStaff';
+import type {ActionRequest} from '../core/contracts';
 import {isDimensionalAssault,planDimensionalAssault} from './magusDimensionalAssault';
 import type {StrikeGeometry} from './atomicStrike';
 import {isShieldingStrike,planShieldingStrike} from './magusShieldingStrike';
@@ -36,6 +38,8 @@ interface BoardSpellEntryContext {
   activeCombatant: Combatant | null | undefined;
   selectedTarget: Combatant | null | undefined;
   strikeGeometry?:()=>StrikeGeometry|undefined;
+  dispatchSpinningStaff?:(request:ActionRequest)=>boolean;
+  nextSpinningStaffId?:()=>string;
   tryNativeForceFang?: (selection:CastSelection,targetId:string)=>boolean;
   encounter:CombatEncounterData;
   tileMap:Map<string,GridTile>;
@@ -63,7 +67,7 @@ interface BoardSpellEntryContext {
 }
 
 /** Resolve the selected casting option before entering target selection or execution. */
-export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strikeGeometry, tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }: BoardSpellEntryContext,
+export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strikeGeometry, dispatchSpinningStaff, nextSpinningStaffId, tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }: BoardSpellEntryContext,
     spellOrOption: SpellEntry | CastOption,
     actionOverride?: 1 | 2 | 3,
     slotRank?: number,
@@ -84,6 +88,13 @@ export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strike
     if(activeCombatant.daily?.graveFocusRestricted&&!selection&&spell.isFocus&&!spell.isCantrip)return;
     // Thrall cantrips use dedicated native owned-token controls.
     if(spell.publishedSpellSourceId==='spells:1JaRoJvlf8EPvnnD'||spell.publishedSpellSourceId==='spells:NWDTNTpfPEc821pu'||spell.publishedSpellSourceId==='spells:4kQMFyRKj5Gv13zl'||spell.publishedSpellSourceId==='spells:cg1l2AxBenLU6JFE'||spell.publishedSpellSourceId==='spells:4JXxqBXigKECcpTm'||spell.publishedSpellSourceId==='spells:fgmxDC2PH2TEYGKG'||spell.publishedSpellSourceId==='spells:tFWa3ouvMC5Zz3P0')return;
+    if(isSpinningStaff(spell)){
+      if(spellstrikeTarget||!selection||!selectedTarget||!dispatchSpinningStaff||!nextSpinningStaffId||actionOverride!==undefined&&actionOverride!==1||!canPay(activeCombatant,1))return;
+      const g=strikeGeometry?.(),choice=g&&spinningStaffChoices(activeCombatant,selectedTarget,combatants,g).find(c=>c.key===selection.programChoice);
+      if(!choice){pushLog({actorName:activeCombatant.name,side:'pc',action:'Spinning Staff',detail:'Select two distinct foes within reach of the same wielded staff.'});return;}
+      dispatchSpinningStaff(spinningStaffRequest(nextSpinningStaffId(),selection,selectedTarget.id,choice.key,choice.weaponId));
+      return;
+    }
     if(isDimensionalAssault(spell)){
       if(spellstrikeTarget||!selection||!selectedTarget||actionOverride!==undefined&&actionOverride!==1||!canPay(activeCombatant,1))return;
       const g=strikeGeometry?.(),assault=g&&planDimensionalAssault(activeCombatant,selectedTarget,selection,combatants,g);
