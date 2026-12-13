@@ -10,6 +10,8 @@ import { hasCondition, unseenStateFor } from './conditionState';
 import {effectiveRageVision,elementalRageConceals} from '../../playerRules';
 import {keenEyesTargetDC,type TargetingFlatDC} from '../integration/keenEyes';
 import {publishedMotionSenseRange,publishedBloodScentRange,publishedBloodScentAcuity} from '../integration/publishedSenseSource';
+import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
+import {preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
 
 export function isWall(x: number, y: number, tileMap: Map<string, GridTile>): boolean {
   return tileMap.get(tileKey(x, y))?.terrain === 'wall';
@@ -166,7 +168,7 @@ export function getTargetVisibilityState(
   const motionReaches=motionRange!==undefined&&!checkCreatureLine(attacker,target,tileMap,motionRange).blocked;
   const bloodRange=publishedBloodScentRange(attacker);
   const preciseBlood=bloodRange!==undefined&&publishedBloodScentAcuity(attacker,target)==='precise'&&!checkCreatureLine(attacker,target,tileMap,bloodRange).blocked;
-  const nonvisualPrecise=motionReaches||preciseBlood;
+  const nonvisualPrecise=motionReaches||preciseBlood||preciseWavesenseReaches(attacker,target,tileMap)||preciseTremorsenseReaches(attacker,target,tileMap);
   const unseen = unseenStateFor(target, attacker);
   if (unseen === 'undetected') {
     return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Undetected (guess its square; DC ${hiddenDC} flat check)` };

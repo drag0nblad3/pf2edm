@@ -10,6 +10,7 @@ import {standaloneThrownProfile} from '../integration/standaloneThrownProfiles';
 import {isPublishedRangedPrecisionRoot} from '../../monsterRules';
 import {isSedacthyRoot} from '../integration/sedacthy';
 import {isPublishedWaterSenseRoot} from '../integration/impreciseWaterSense';
+import {isPublishedPreciseTremorsenseRoot} from '../integration/impreciseGroundSense';
 import {isPublishedKickbackRoot,publishedKickbackAttributeIssue} from './publishedKickback';
 import {hasReviewedMonsterDamageDefense} from './monsterDamageDefenses';
 import {boneScavengerRootId} from '../integration/ruggedTravel';
@@ -50,7 +51,7 @@ if(actionCatalog.revision===catalog.revision)for(const r of actionCatalog.record
   actionByParent.set(r.parentId,list);
  });
 }
-const savedParent=(id:string)=>isPublishedAllAroundVisionRoot(id)||isPublishedEnemyStrikeRiderRoot(id)||isPublishedStrikeSaveRiderRoot(id)||isPublishedOriginDefenseRoot(id)||isPublishedMaulerRoot(id)||isElementalResonanceRoot(id)||isLowVenomRoot(id)||isCommonerMobRoot(id)||isFlashBeetleRoot(id)||isLowLevelPrecisionRoot(id)||byParent.has(id)||actionByParent.has(id)||isPublishedRadialFollowupRoot(id)||isPublishedMonsterTerrainRoot(id)||isPublishedContextCheckRoot(id);
+const savedParent=(id:string)=>isPublishedPreciseTremorsenseRoot(id)||isPublishedAllAroundVisionRoot(id)||isPublishedEnemyStrikeRiderRoot(id)||isPublishedStrikeSaveRiderRoot(id)||isPublishedOriginDefenseRoot(id)||isPublishedMaulerRoot(id)||isElementalResonanceRoot(id)||isLowVenomRoot(id)||isCommonerMobRoot(id)||isFlashBeetleRoot(id)||isLowLevelPrecisionRoot(id)||byParent.has(id)||actionByParent.has(id)||isPublishedRadialFollowupRoot(id)||isPublishedMonsterTerrainRoot(id)||isPublishedContextCheckRoot(id);
 
 export const orcScrapperRootId='pathfinder-monster-core:YReM6QbqwUz3UTP7';
 const byId=new Map(catalog.records.map(r=>[r.id,r]));
