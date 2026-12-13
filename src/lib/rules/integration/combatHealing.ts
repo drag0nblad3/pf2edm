@@ -23,7 +23,7 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
  let target=state.find(c=>c.id===targetId);
  // Curse of Outpouring Life: magical healing to the oracle is reduced (status penalty).
  if(target&&opts.magical)amount=Math.max(0,amount-oracleCurseHealingPenalty(target));
- if(!target||target.defeated||isPrototypeConstruct(target)||amount===0)return {state,restored:0,recoveredFromDying:false};
+ if(!target||target.mergedFamiliar||target.defeated||target.immunities?.includes('healing')||isPrototypeConstruct(target)||amount===0)return {state,restored:0,recoveredFromDying:false};
  // Positive healing releases only the blood-drain application, before calculating the restored HP cap.
  if(target.conditions.some(c=>c.name==='Drained'&&c.applicationId===BLOOD_DRAIN_APPLICATION)){
   state=state.map(c=>c.id===targetId?{...c,conditions:c.conditions.filter(k=>k.name!=='Drained'||k.applicationId!==BLOOD_DRAIN_APPLICATION)}:c);

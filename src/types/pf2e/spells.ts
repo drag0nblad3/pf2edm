@@ -20,6 +20,8 @@ export interface SpellSaveOutcomeCondition {
   expiresWithPersistentType?:string;
   /** Display-only metadata for native condition-dependent lifetime. */
   expiresWhileCondition?:ConditionName;
+  /** Independent irreducible value until the effective parent ends. */
+  conditionFloor?:true;
   expiresWithConditionName?:ConditionName;
   durationRounds?: number;
   expiresOn?: 'caster' | 'target';
@@ -271,6 +273,11 @@ export interface DailyResources {
   commanderSquadmateIds?: string[];
   /** Rest-clock day on which the familiar last used Familiar Focus. */
   familiarFocusDay?: number;
+  familiarFocusSpent?: boolean;
+  familiarMedicUsed?: boolean;
+  restorativeFamiliarUsed?: boolean;
+  recallFamiliarUsed?: boolean;
+  extraVialUsed?: boolean;
   /** Remaining-use tracking for imported ranked innate spells, unless their frequency is explicitly unknown. */
   innateUsed?: Record<string,number>;
   /** Medic Dedication: the once-per-day Battle Medicine immunity override is spent. */

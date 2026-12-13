@@ -215,3 +215,36 @@ for(const [name,weaponName] of [['Gnome Weapon Familiarity','Kukri'],['Elven Wea
  const mace=lookupEquipmentByName('Mace')!;
  assert.equal(followupCritical(actor,{name:mace.n,equipmentSourceId:mace.id,group:mace.group,weaponCategory:mace.category} as WeaponAttack),false,name);
 }
+
+import {ownedCrownOfBone,projectDraconicNaturalUpgrade} from '../src/lib/ancestryNaturalWeapons';
+import {concussiveAdmissionTraits,bindStrikePhysicalDefense} from '../src/lib/rules/integration/strikePhysicalDefense';
+const crownRoot=sourceFeat('Crown of Bone');
+assert.equal(crownRoot.publishedFeatSourceId,'feats:pC9sGxKBOGWQLOuw');
+const [plainHorns]=heritageNaturalWeapons('Sarangay','Other',1,rangedMods,2,0);
+const [boneHorns]=heritageNaturalWeapons('Sarangay','Other',1,rangedMods,2,0,false,[crownRoot]);
+assert.equal(plainHorns.damageDie,6);
+assert.deepEqual(boneHorns,{...plainHorns,damageDie:8,traits:[...plainHorns.traits,'concussive']});
+const crownActor={...ancestryActor('Sarangay','Other','Crown of Bone'),weapons:[boneHorns]};
+assert.equal(ownedCrownOfBone(crownActor,boneHorns),true);
+assert.equal(ownedCrownOfBone({...crownActor,feats:[]},boneHorns),false);
+assert.equal(concussiveAdmissionTraits(crownActor,boneHorns).includes('concussive'),false);
+assert.equal(concussiveAdmissionTraits({...crownActor,feats:[]},boneHorns).includes('concussive'),true);
+assert.equal(bindStrikePhysicalDefense(crownActor,boneHorns,[],undefined,'ordinary','basic:strike')?.physicalDefenseAlternative,'bludgeoning');
+const draconicParent=sourceFeat('Draconic Aspect'),deadlyRoot=sourceFeat('Deadly Aspect',5),tenaciousRoot=sourceFeat('Tenacious Jaws',5);
+assert.equal(deadlyRoot.publishedFeatSourceId,'feats:7EbfPEq1Hd2s2wAh');
+assert.equal(tenaciousRoot.publishedFeatSourceId,'feats:1KtlTS3dWcqRWwb8');
+for(const pick of ['Claw','Jaws','Tail']){
+ const [base]=ancestryFeatWeapons([draconicParent],5,rangedMods,2,0,false,'Human','Dragonblood',{draconicAspect:pick});
+ const [enhanced]=ancestryFeatWeapons([draconicParent,deadlyRoot,tenaciousRoot],5,rangedMods,2,0,false,'Human','Dragonblood',{draconicAspect:pick});
+ assert.ok(base&&enhanced,pick);
+ assert.deepEqual(enhanced,{...base,traits:[...base.traits,'deadly d8',...(pick==='Jaws'?['grapple']:[])]},pick);
+ assert.deepEqual(projectDraconicNaturalUpgrade(base,'Dragonblood',[deadlyRoot,tenaciousRoot],5,pick),base);
+ assert.deepEqual(projectDraconicNaturalUpgrade(base,'Dragonblood',[draconicParent,deadlyRoot,tenaciousRoot],4,pick),base);
+ const unrelated={...base,id:'unrelated-natural-strike'};
+ assert.deepEqual(projectDraconicNaturalUpgrade(unrelated,'Dragonblood',[draconicParent,deadlyRoot,tenaciousRoot],5,pick),unrelated);
+}
+const dragonAspectSheet={...buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Human',heritageName:'Dragonblood',selectedFeats:['Draconic Aspect'],versatileChoices:{draconicAspect:'Jaws'},attachCompanion:false}),level:5};
+const dragonAspectSlot=advancementFeatSlots(dragonAspectSheet.className,5)!.findIndex(s=>s.kind==='ancestry');
+const deadlyAcquisition=acquireAdvancementFeat(dragonAspectSheet,{slotIndex:dragonAspectSlot,sourceId:'feats:7EbfPEq1Hd2s2wAh'});
+assert.ok(deadlyAcquisition.ok,deadlyAcquisition.ok?'':deadlyAcquisition.reason);
+if(deadlyAcquisition.ok)assert.ok(deadlyAcquisition.character.weapons.find(w=>w.id==='ancestry-feat-draconic-aspect-jaws')?.traits.includes('deadly d8'));
