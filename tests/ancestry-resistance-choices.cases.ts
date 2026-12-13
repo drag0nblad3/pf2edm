@@ -203,7 +203,7 @@ assert.equal(heritageAssistedPersistentRecoveryDC(watery,'fire'),10);
 assert.equal(heritageAssistedPersistentRecoveryDC({...watery,level:4},'bleed'),10);
 assert.equal(heritageAssistedPersistentRecoveryDC({...watery,feats:[]},'bleed'),10);
 assert.equal(heritageAssistedPersistentRecoveryDC({...watery,playerAncestry:'Human'},'bleed'),10);
-for(const [ancestry,name,level,type] of [['Orc','Scar-Thick Skin',5,'bleed'],['Dwarf','Fire Savvy',1,'fire']] as const){
+for(const [ancestry,name,level,type] of [['Orc','Scar-Thick Skin',5,'bleed'],['Dwarf','Fire Savvy',1,'fire'],['Tanuki','Scorched on the Crackling Mountain',1,'fire']] as const){
  const recovery=owner(ancestry,'Other',name,level);
  assert.equal(heritagePersistentRecoveryDC(recovery,type),10);
  assert.equal(heritageAssistedPersistentRecoveryDC(recovery,type),5);
