@@ -1,3 +1,5 @@
+import {classLevelFeatureRequirements,characterSourceRevision} from '../characterSourceFacts';
+import {isDniFeat} from '../compendium/contentDni';
 import type {CampaignState,CharacterSheet,DowntimeActivityRecord} from '../../types/pf2e';
 import {lookupEquipment,searchEquipment,type EquipmentRecord} from '../equipmentCompendium';
 import {ensureCharacterInventory,normItemName} from '../inventorySynthesis';
@@ -28,7 +30,30 @@ function ownedCopies(pc:CharacterSheet,sourceId:string){
 export const formulaBookCapacity=(pc:CharacterSheet)=>(ownedCopies(pc,FORMULA_BOOK_ID)+(pc.formulaBook?1:0))*FORMULA_BOOK_CAPACITY;
 /** The Basic Crafter's Book holds the formulas for the level-0 common items of Player Core chapter 6. */
 const basicCrafterFormula=(item:EquipmentRecord)=>item.l===0&&item.ra==='common'&&item.src==='Pathfinder Player Core'&&item.id!==BASIC_CRAFTERS_BOOK_ID;
+const RUNIC_CRAFTER='class-features:SQSq8uyENctclqew';
+// Pinned GM Core fundamental rune documents, including higher grades.
+// The character's actual level determines when each formula becomes known.
+const fundamentalRunes=new Set([
+ 'equipment:DKWuJb2rSgiotOG7','equipment:pOoEiuEuITm4I2Il','equipment:rvItjGQaYT7Luwtm',
+ 'equipment:DxCuJKynlnMQZHgp','equipment:KCQRFvUgbyclvOGi','equipment:woxl2FrrgAcJDu0t',
+ 'equipment:Ro3g2JpJXrKXVyEr','equipment:4Hb8tvvWFtykbZhG','equipment:6ELjUFY0sEJ7nZlZ',
+ 'equipment:eSjQgsl3pYkirOwk','equipment:fCdcyCkGlmp0c34A','equipment:WKcvvaZ0LxwYreb7',
+ 'equipment:x9SNVpAAnXKJeoqp','equipment:o65PFCSOyMje6fwi','equipment:bvROhtzAez0KP7Vt',
+ 'equipment:vT1LG3uNuCCnZhPq','equipment:1Nhc0C2gdJvIM7Mv','equipment:0iPTcAgtbtMj6Lwn',
+]);
+export function ownsRunicCrafter(pc:CharacterSheet){
+ if(pc.className!=='Runesmith'||!Number.isSafeInteger(pc.level)||pc.level<2||pc.level>20||characterSourceRevision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'||isDniFeat('Runic Crafter',RUNIC_CRAFTER))return false;
+ const edge=classLevelFeatureRequirements('Runesmith',2)?.find(e=>e.identityResolved&&e.sourceId===RUNIC_CRAFTER);
+ return !!edge&&pc.feats?.filter(f=>f.id==='class-edge:'+edge.classId+':'+edge.edge&&f.publishedFeatSourceId===RUNIC_CRAFTER&&f.category==='Feature'&&f.level===2&&f.actions==='passive'&&(!f.sourceLink||f.sourceLink.documentId===RUNIC_CRAFTER&&f.sourceLink.revision===characterSourceRevision)).length===1;
+}
+const admittedRune=(item:EquipmentRecord)=>item.type==='equipment'&&item.rm&&['ORC','OGL'].includes(item.license)&&item.t.includes('magical')&&!!item.usage?.startsWith('etched-onto-');
+const propertyRune=(item:EquipmentRecord)=>admittedRune(item)&&!fundamentalRunes.has(item.id)&&/(armor|weapon)$|weapon-/.test(item.usage??'');
+export function runicCrafterAutomaticFormulas(pc:CharacterSheet):string[]{
+ if(!ownsRunicCrafter(pc))return [];
+ return [...fundamentalRunes].filter(id=>{const item=lookupEquipment(id);return !!item&&admittedRune(item)&&item.l<=pc.level;});
+}
 export function knowsFormula(pc:CharacterSheet,item:EquipmentRecord):boolean{
+ if(ownsRunicCrafter(pc)&&fundamentalRunes.has(item.id)&&admittedRune(item)&&item.l<=pc.level)return true;
  return !!pc.knownFormulas?.includes(item.id)||item.t.includes('alchemical')&&!!pc.formulaBook?.some(f=>formulaFamily(f).toLowerCase()===formulaFamily(item.n).toLowerCase())||Object.values(pc.grantedFormulas??{}).some(ids=>ids.includes(item.id))||
   automaticFormula(pc,item)||basicCrafterFormula(item)&&ownedCopies(pc,BASIC_CRAFTERS_BOOK_ID)>0;
 }
@@ -48,6 +73,10 @@ function automaticFormula(pc:CharacterSheet,item:EquipmentRecord){
 export type FormulaPool={key:string;source:string;count:number;chosen:string[];eligible:(item:EquipmentRecord)=>boolean};
 export function formulaGrantPools(pc:CharacterSheet):FormulaPool[]{
  const pools:FormulaPool[]=[];
+ if(ownsRunicCrafter(pc))for(let at=4;at<=pc.level;at+=2){
+  const key=RUNIC_CRAFTER+'#property-'+at;
+  pools.push({key,source:'Runic Crafter (level '+at+')',count:1,chosen:pc.grantedFormulas?.[key]??[],eligible:item=>propertyRune(item)&&item.ra==='common'&&item.l<=at});
+ }
  for(const g of GRANTS){
   if(!g.pools||!ownsGrantFeat(pc,g.feat))continue;
   for(const spec of g.pools){

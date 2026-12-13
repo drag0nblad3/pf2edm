@@ -1,6 +1,9 @@
 import {ownsShamanPractice} from './animistShaman';
 import type { CharacterSheet, CompanionProfile } from '../types/pf2e';
 import { normalizeRulesName } from './pf2eRulesCompendium';
+import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+import {isDniFamiliarAbility} from './compendium/contentDni';
+export function canPrepareMaskFreeze(owner:Pick<CharacterSheet,'level'|'feats'>){return !isDniFamiliarAbility('Mask Freeze')&&!!ownedArchetypeGrant({...owner,side:'pc'},'maskFamiliar');}
 
 import { ALL_SKILLS } from './pf2eRules';
 
@@ -88,6 +91,7 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
    undead?['death-effects','disease','poison','unconscious']:undefined;
  return {
    ac:owner.ac, saves:{...owner.saves}, perception:check, skills,
+   maskFreeze:prepared.has('mask freeze')&&canPrepareMaskFreeze({level:owner.level,feats:owner.feats??[]}),
    spellDelivery: prepared.has('spell delivery'),
    leapDistanceFt: prepared.has('jet')?30:undefined,
    familiarLight: prepared.has('luminous')?'lit' as const:undefined,

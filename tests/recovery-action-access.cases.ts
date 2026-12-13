@@ -85,3 +85,34 @@ test('Improvise Tool grants ordinary Repair without generating a toolkit',()=>{
  assert.equal(repairMinutes(crafter),10);
  assert.equal(canImproviseRepair({...crafter,feats:[{...feat,publishedFeatSourceId:'feats:foreign'}]}),false);
 });
+
+import {recoveryMedicineModifier,recoveryRepairModifier} from '../src/lib/campaigns/recoveryToolkits';
+test('Folk Healer applies only to rolled Medicine treatment and ranks recovery candidates',()=>{
+ const root={...classifyImportedFeat('Folk Healer','Ancestry',1),slot:'Ancestry Feat 1'};
+ const base={...createStarterRoster(1).find(p=>p.id==='iconic-kyra')!,ancestry:'Sarangay',heritage:'Other',feats:[]};
+ const healer={...base,feats:[root]};
+ const kit=partyRecoveryToolkit([base],'healing');
+ assert.equal(root.publishedFeatSourceId,'feats:ua0O6tQ3D5099mmH');
+ assert.equal(recoveryMedicineModifier(healer,kit),recoveryMedicineModifier(base,kit)+1);
+ for(const mode of ['nature','nature-assurance','assurance','risky-surgery'] as const)
+  assert.equal(recoveryMedicineModifier(healer,kit,mode),recoveryMedicineModifier(base,kit,mode));
+ assert.equal(recoveryMedicineModifier({...healer,ancestry:'Human'},kit),recoveryMedicineModifier(base,kit));
+ assert.equal(recoveryMedicineModifier({...healer,feats:[{...root,publishedFeatSourceId:undefined,sourceLink:undefined}]},kit),recoveryMedicineModifier(base,kit));
+ assert.equal(recoveryCandidates([base,{...healer,id:'folk-healer'}],[],10,kit).bestMedic?.id,'folk-healer');
+});
+test('Tinkering Fingers permits kitless Repair and improves rolled Repair with an actual toolkit',()=>{
+ const root={...classifyImportedFeat('Tinkering Fingers','Ancestry',1),slot:'Ancestry Feat 1'};
+ const base={...createStarterRoster(1).find(p=>p.id==='iconic-harsk')!,ancestry:'Ratfolk',heritage:'Other',feats:[],skills:{...createStarterRoster(1).find(p=>p.id==='iconic-harsk')!.skills,crafting:{profRank:2,modifier:5}}} as CharacterSheet;
+ const crafter={...base,feats:[root]};
+ const kit=partyRecoveryToolkit([base],'repair');
+ assert.ok(kit);
+ assert.equal(root.publishedFeatSourceId,'feats:wTT8ieLvfWsZZaWT');
+ assert.equal(canImproviseRepair(crafter),true);
+ assert.equal(canImproviseRepair(base),false);
+ assert.equal(canImproviseRepair({...crafter,ancestry:'Human'}),false);
+ assert.equal(repairPractitionerEligible(crafter),true);
+ assert.equal(recoveryRepairModifier(crafter,undefined),recoveryRepairModifier(base,undefined));
+ assert.equal(recoveryRepairModifier(crafter,kit),recoveryRepairModifier(base,kit)+1);
+ assert.equal(repairCheck(crafter,15,false,10,recoveryRepairModifier(crafter,kit))?.total,10+recoveryRepairModifier(base,kit)+1);
+ assert.equal(repairCheck(crafter,15,true,undefined,recoveryRepairModifier(crafter,kit)),undefined);
+});
