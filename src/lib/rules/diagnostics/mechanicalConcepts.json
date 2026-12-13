@@ -1606,7 +1606,8 @@
       "src/lib/rules/combat/statistics.ts: real maneuver defense and rolled effect save context",
       "src/lib/rules/integration/spellChecks.ts: actual spell magical provenance",
       "src/lib/rules/integration/reviewedSaveAbility.ts: reviewed effect magical provenance",
-      "src/lib/rules/imports/wornSaveModifiers.ts: condition-outcome scope for Sun Goggles"
+      "src/lib/rules/imports/wornSaveModifiers.ts: condition-outcome scope for Sun Goggles",
+      "src/lib/rules/integration/dedicationCombatEffects.ts: impulseAttackModifier consumes strongest invested worn item bonus, not class DC"
     ]
   },
   {
