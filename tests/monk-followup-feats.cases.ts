@@ -154,9 +154,9 @@ export function runMonkFollowupCases(f:{base:Combatant;target:Combatant;weapon:W
  const normalPrelude=settleMonkPrelude([pound,stunTarget],demoralizeParent,stunTarget.id,'demoralize',{next:()=>0.5});
  assert.ok(applyMonkPrelude([pound,stunTarget],normalPrelude.changes[0])[1].conditions.some(k=>k.name==='Frightened'));
  // Optional Tiger Slash push must remain directly away, legal and after damage.
- assert.equal(tigerPushDestination([slash,durable],slash,durable,claw.id,g)?.x,2);
+ assert.equal(tigerPushDestination([slash,durable],slash,durable,claw.id,g.strike)?.x,2);
  const occupied={...enemy,id:'blocker',x:2,y:0};
- assert.equal(tigerPushDestination([slash,durable,occupied],slash,durable,claw.id,g),undefined);
+ assert.equal(tigerPushDestination([slash,durable,occupied],slash,durable,claw.id,g.strike),undefined);
  const push=dispatchCombatAction(initialCombatantSnapshot([slash,durable]),monkStrikeRequest('tiger-push',slash.id,durable.id,claw.id,TIGER_SLASH_PUSH),0,g,{next:()=>0.5});
  assert.ok(push.route.route==='resolver'&&push.route.result.status==='completed','native Tiger Slash push');
  assert.equal(push.snapshot.state[1].x,2);
