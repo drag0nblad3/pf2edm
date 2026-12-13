@@ -106,3 +106,39 @@ import type {ConditionInstance} from '../src/types/pf2e';
  assert.equal(plain.state[0].conditions.filter(c=>c.name==='Persistent Damage').length,2);
 }
 console.log('Preserving stone: persistent-only resistance, automatic recovery and independent stronger defenses.');
+
+{
+ for(const [id,resistance,level] of [['equipment:Uc88bGfysDAeaAD8',3,3],['equipment:LD2cFdr3IntL71oP',10,8],['equipment:dPQhe0tAa5LkPFoW',10,8]] as const){
+  const source=lookupEquipment(id)!;
+  const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter'),level});
+  const acquired=addInventoryItem(base,{name:source.n,equipmentSourceId:id,carryState:'worn'});
+  assert.ok(acquired.ok);
+  const item=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===id)!;
+  const invested=setInventoryItemInvested(acquired.sheet,item.id,true);
+  assert.ok(invested.ok);
+  const actor={id:'worn-context-recipient',name:'Wearer',side:'pc',level,currentHp:50,maxHp:50,tempHp:0,conditions:[],carriedItems:ordinaryCombatItems(invested.sheet),heldItemHands:{},heldWeaponHands:{},freeHands:2,reactionAvailable:false,actionsRemaining:3,initiative:15,defeated:false} as unknown as Combatant;
+  assert.ok(actor.carriedItems?.some(i=>i.wornPassiveSourceId===id));
+  assert.deepEqual(wornEquipmentResistances(actor),[]);
+  const ally={...actor,id:'worn-context-ally',carriedItems:[],traits:['humanoid']};
+  const foe={...ally,id:'worn-context-foe',side:'enemy' as const,traits:['swarm']};
+  const noRoll=()=>{throw Error('Unexpected contextual damage roll');};
+  const damage=(wearer:Combatant,attacker:Combatant,type:string,splash?:true)=>applyCombatDamage([wearer,attacker],{targetId:wearer.id,rawDamage:12,damageType:type,extra:{attackerId:attacker.id,alchemicalSplash:splash}},attacker.id,noRoll).damage;
+  if(id==='equipment:dPQhe0tAa5LkPFoW'){
+   assert.equal(damage(actor,foe,'piercing'),2);
+   assert.equal(damage(actor,foe,'fire'),12);
+   assert.equal(damage(actor,{...foe,traits:[]},'piercing'),12);
+   assert.equal(damage({...actor,resistances:[{type:'piercing',value:11}]},foe,'piercing'),1);
+  }else{
+   assert.equal(damage(actor,ally,'fire',true),12-resistance);
+   assert.equal(damage(actor,ally,'fire'),12);
+   assert.equal(damage(actor,foe,'fire',true),12);
+   assert.equal(damage({...actor,resistances:[{type:'fire',value:11}]},ally,'fire',true),1);
+  }
+  const stowed=setInventoryItemCarryState(invested.sheet,item.id,'stowed');
+  assert.ok(stowed.ok);
+  const without={...actor,carriedItems:ordinaryCombatItems(stowed.sheet)};
+  assert.equal(damage(without,foe,'piercing'),12);
+  assert.equal(damage(without,ally,'fire',true),12);
+ }
+}
+console.log('Contextual worn resistance: both Backfire Mantles and Swarmeater clasp; real ownership, source scope and strongest stacking.');
