@@ -1,3 +1,4 @@
+import {elementalWispAidDegree} from './lowLevelMonsterPassives';
 import {accompanist} from './familiarSupport';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type {Combatant,SkillKey} from '../../../types/pf2e';
@@ -44,7 +45,7 @@ export function planPreparedAid(state:readonly Combatant[],helped:Combatant,roll
  const natural=fixed||overture&&rank>=8?null:roll();
  const raw=fixed?inheritedActionCheckDegree(aider,'aid',aidSkill??'attack',fixed.degree).degree:
    natural===null?'criticalSuccess':inheritedActionCheckDegree(aider,'aid',aidSkill??'attack',evaluateDegreeOfSuccess(natural,natural+mod,15)).degree;
- const adjusted=classFeatAidDegree(aider,raw);
+ const adjusted=elementalWispAidDegree(aider,classFeatAidDegree(aider,raw));
  const degree=overture?overtureAidDegree(adjusted,rank):adjusted;
  const value=degree==='criticalSuccess'?(rank>=8?4:rank>=6?3:2):degree==='success'?1:degree==='criticalFailure'&&!waivesAidFailurePenalty(aider)?-1:0;
  const detail='Aids '+helped.name+': '+(fixed?'Assurance '+fixed.total+' vs DC 15':natural===null?'Legendary Performance':(natural+mod)+' vs DC 15')+' → '+degreeLabel(degree)+' ('+(value>=0?'+':'')+value+' circumstance).';

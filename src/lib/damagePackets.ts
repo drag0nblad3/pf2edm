@@ -1,3 +1,4 @@
+import {hardenedChassisResistance} from './ancestryCombatPassives';
 import {projectDamageImmunities} from './rules/effects/damageImmunitySuppression';
 import {archetypeVoidResistance} from './rules/imports/archetypeGrants';
 import {timedConsumableResistances,timedConsumableWeaknesses} from './rules/integration/timedConsumableEffects';
@@ -33,7 +34,7 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  return [...grouped.values()];
 }
 import {temporaryPsychicDefenses} from './rules/integration/psychicDefenses';
-type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'|'kineticAuraActive'|'wearingArmor'|'wornArmorCategory'|'compiledEffects'|'armorCheck'|'constructRevolutionary'|'constructRevolution'|'constructPrototype'|'companionKind'|'masterCombatantId'|'isSummoned'>>;
+type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'|'kineticAuraActive'|'wearingArmor'|'wornArmorCategory'|'compiledEffects'|'armorCheck'|'constructRevolutionary'|'constructRevolution'|'constructPrototype'|'companionKind'|'masterCombatantId'|'isSummoned'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'>>;
 /** Shared damage-type matching for direct and persistent damage. */
 export function damageTypeMatches(defense:string,type:string):boolean{
  const d=canonicalDamageType(defense),t=canonicalDamageType(type);
@@ -96,6 +97,14 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
   const id='construct:resistant-coating';labels.set(id,'all-damage (except adamantine)');
   resistances.push({id,value:5,require:['all-damage'],except:['material:adamantine']});
  }
+ const chassis=hardenedChassisResistance(target);
+ // Unknown material provenance is not evidence of a non-adamantine attack.
+ // Preserve an independent same-type ordinary resistance even on adamantine hits.
+ if(chassis&&context?.materials!==undefined&&context.materials.every(m=>materialTokens.has(m.trim().toLowerCase()))&&
+    !oracleCurseDefenses({...target,level:target.level!,conditions:target.conditions??[]}).suppressed.includes(chassis.type)){
+  const id='ancestry:hardened-chassis';labels.set(id,chassis.type+' (except adamantine)');
+  resistances.push({id,value:chassis.value,require:[chassis.type],except:['material:adamantine']});
+ }
  const defenses:DamageDefenses=replaceHomogeneousResistance({immunities,weaknesses,resistances},components,context?.replaceDamageResistance);
  const resistanceIgnores=context?.resistanceIgnores;
  const tags=damageSourceTraitTags(context);
@@ -105,7 +114,7 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  const primary=components.find((_,i)=>result.immunityTrace[i].prevented===0);
  if(primary&&exploit&&exploit.amount>0&&(exploit.mode==='personal'||!result.weaknesses.some(w=>labels.get(w.id)===defenseSelector(canonicalDamageType(exploit.type))))){
   const id='exploit:forced';labels.set(id,exploit.type);
-  result=mitigateSourceDamage({components:components.map(c=>c===primary?{...c,tags:[id]}:c),tags,resistanceIgnores},{...defenses,weaknesses:[...weaknesses,{id,require:[id],value:exploit.amount}]},context?.physicalDefenseAlternative);
+  result=mitigateSourceDamage({components:components.map(c=>c===primary?{...c,tags:[...(c.tags??[]),id]}:c),tags,resistanceIgnores},{...defenses,weaknesses:[...weaknesses,{id,require:[id],value:exploit.amount}]},context?.physicalDefenseAlternative);
  }
  const total=result.total;
  const mitigatedPackets=result.byType.filter(x=>x.final>0).map(x=>({type:x.type,amount:x.final}));
