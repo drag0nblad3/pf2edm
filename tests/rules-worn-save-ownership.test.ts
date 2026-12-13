@@ -240,3 +240,27 @@ console.log('Sun Goggles and Everair Mask: explicit condition-outcome and inhale
  }
 
 runAirborneDefenseCases(base,keys,spawn,decode);
+
+import {wornPerceptionDefense} from '../src/lib/rules/imports/wornItemModifiers';
+import {resolveCombatHide} from '../src/lib/rules/integration/combatHide';
+{
+ const id='equipment:RSxLBjGTCADULQV3';
+ const sheet:CharacterSheet={...base,equipment:['Motion-Seeking Lenses'],passiveItemBase:'pathbuilder-skill-perception-v1',wornItemRules:[]};
+ const equipped=setWornItemRule(sheet,id,true),plain=spawn(sheet),wearer=spawn(equipped);
+ assert.equal(resolveCombatPerceptionDC(wearer).dc,resolveCombatPerceptionDC(plain).dc);
+ assert.equal(resolveCombatPerceptionCheck(wearer).total,resolveCombatPerceptionCheck(plain).total);
+ for(const action of ['hide','sneak'] as const){
+  const defense=wornPerceptionDefense(wearer,action);
+  assert.equal(defense.candidates.find(m=>m.source===id+'/rule:0')?.value,1);
+  assert.equal(defense.suppressSneakCover,action==='sneak');
+  assert.equal(wornPerceptionDefense(plain,action).candidates.length,0);
+  assert.equal(wornPerceptionDefense(plain,action).suppressSneakCover,false);
+  assert.equal(resolveCombatPerceptionDC(wearer,undefined,defense.candidates).dc,resolveCombatPerceptionDC(plain).dc+1);
+ }
+ const hider={...plain,id:'lens-hider',side:'enemy' as const};
+ const hide=(observer:Combatant)=>resolveCombatHide([hider,observer],hider,()=>({cover:2,concealed:false}),10).checks[0];
+ assert.equal(hide(wearer).dc,hide(plain).dc+1);
+ assert.equal(hide(wearer).modifier,hide(plain).modifier);
+ assert.equal(wornPerceptionDefense(decode(wearer,equipped),'sneak').suppressSneakCover,true);
+ assert.equal(wornPerceptionDefense(spawn(setWornItemRule(equipped,id,false)),'sneak').suppressSneakCover,false);
+}
