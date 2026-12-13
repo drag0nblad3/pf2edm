@@ -84,6 +84,16 @@ on:
       - 'scripts/test-inline-reference-semantic.py'
       - 'src/lib/rules/diagnostics/mechanicalConcepts.json'
       - '.github/workflows/primitive-content-database.yml'
+      - 'data/reviews/**'
+      - 'scripts/primitive-*'
+      - 'scripts/foundry-*'
+      - 'scripts/build-pf2e-bestiary.mjs'
+      - 'scripts/audit-content-fidelity.mjs'
+      - 'src/data/compendium/**'
+      - 'package.json'
+      - 'bun.lock'
+  schedule:
+    - cron: '23 7 * * *'
   workflow_dispatch:
 concurrency:
   # Superseded PR runs only; push, schedule and manual runs retain their identity.
@@ -91,8 +101,43 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  materialize:
+  archive-scope:
+    name: Determine full archive verification scope
     if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      full: ${{ github.event_name != 'pull_request' || steps.filter.outputs.archive == 'true' }}
+    steps:
+      - uses: dorny/paths-filter@v3
+        if: github.event_name == 'pull_request'
+        id: filter
+        with:
+          filters: |
+            archive:
+              - 'data/pf2e-source/**'
+              - 'data/reviews/**'
+              - 'scripts/primitive-*'
+              - 'scripts/foundry-*'
+              - 'scripts/build-primitive-content-database.mjs'
+              - 'scripts/build-published-maneuver-sources.mjs'
+              - 'scripts/build-pf2e-bestiary.mjs'
+              - 'scripts/audit-content-fidelity.mjs'
+              - 'scripts/validate-inline-reference-semantic.py'
+              - 'scripts/test-inline-reference-semantic.py'
+              - 'src/data/compendium/**'
+              - 'src/lib/rules/diagnostics/mechanicalConcepts.json'
+              - 'src/lib/rules/core/primitive*.mjs'
+              - 'package.json'
+              - 'bun.lock'
+              - '.github/workflows/primitive-content-database.yml'
+
+  runtime-regressions:
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.draft) }}
+    name: Targeted primitive regressions
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -132,6 +177,21 @@ jobs:
       - run: bun tests/rules-primitive-basic-save-production.test.ts
       - run: bun scripts/primitive-reviewed-save-wiring.ts --check
       - run: bun tests/rules-primitive-activity.test.ts
+      - run: python3 scripts/test-inline-reference-semantic.py
+      - run: node --test tests/primitive-ci-routing.test.mjs
+
+  materialize:
+    name: Full primitive archive materialization and sweeps
+    needs: archive-scope
+    if: needs.archive-scope.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: oven-sh/setup-bun@v2
       - name: Fetch pinned upstream glossary source (verified by compiler)
         run: curl --fail --silent --show-error --retry 3 --max-time 60 https://raw.githubusercontent.com/foundryvtt/pf2e/7d3884d3ef447afbb4434ec4d0802cceaa615ac7/static/lang/en.json -o "$RUNNER_TEMP/pf2e-en.json"
       - run: node --max-old-space-size=6144 scripts/build-primitive-content-database.mjs --out "$RUNNER_TEMP/primitive-content" --localization "$RUNNER_TEMP/pf2e-en.json"
