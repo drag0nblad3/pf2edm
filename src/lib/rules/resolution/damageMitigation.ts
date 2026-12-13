@@ -54,6 +54,17 @@ export function mitigateAlternativePhysicalDefense(effect:DamageEffect,defenses:
   return {...mitigateDamageInternal(effect,defenses,{}, {},selected),mitigationType:selected};
 }
 
+/** Compare full applicable resistance values (including zero), without rewriting damage or weakness type. */
+function componentDefenseOptions(component:DamageComponent,effect:DamageEffect,defenses:DamageDefenses):Set<string>|undefined{
+ const policy=component.defenseAlternative;if(!policy)return;
+ if(!policy.types.length||new Set(policy.types).size!==policy.types.length||policy.types.some(t=>t!=='piercing'&&t!=='bludgeoning')||policy.includesImmunity!==undefined&&policy.includesImmunity!==true)throw Error('Invalid component defense alternatives');
+ if(policy.includesImmunity&&component.type!=='piercing'&&component.type!=='bludgeoning')throw Error('Invalid physical immunity alternative');
+ const ignores=mergeResistanceIgnores(effect.resistanceIgnores,component.resistanceIgnores);
+ const candidates=[component.type,...policy.types.filter(t=>t!==component.type)].map(type=>tokens({...component,type},effect));
+ const score=(options:Set<string>)=>policy.includesImmunity&&(defenses.immunities??[]).some(d=>matches(d,options))?Infinity:Math.max(0,...(defenses.resistances??[]).filter(d=>matches(d,options)&&!matchingResistanceIgnores(d,ignores).length).map(d=>valueFor(d,options)));
+ return candidates.reduce((best,options)=>score(options)<score(best)?options:best);
+}
+
 function mitigateDamageInternal(effect:DamageEffect,defenses:DamageDefenses,
   weaknessDestinations: Readonly<Record<string,string>>,resistanceDestinations: Readonly<Record<string,string>>,
   mitigationType?:string){
@@ -68,8 +79,10 @@ function mitigateDamageInternal(effect:DamageEffect,defenses:DamageDefenses,
   const immunityTrace = effect.components.map(component => {
     if (!Number.isSafeInteger(component.amount) || component.amount < 0) throw new RangeError('Invalid damage amount');
     const options = tokens(component, effect);
-    const defenseOptions = mitigationType&&mitigationType!==component.type?tokens({...component,type:mitigationType},effect):undefined;
-    const immune = (defenses.immunities ?? []).filter(d => matches(d, defenseOptions??options)).map(d => d.id);
+    if(mitigationType&&component.defenseAlternative)throw Error('Conflicting alternative defense policies');
+    const defenseOptions = mitigationType&&mitigationType!==component.type?tokens({...component,type:mitigationType},effect):componentDefenseOptions(component,effect,defenses);
+    const immunityOptions=component.defenseAlternative&&!component.defenseAlternative.includesImmunity?options:defenseOptions??options;
+    const immune = (defenses.immunities ?? []).filter(d => matches(d, immunityOptions)).map(d => d.id);
     if (!immune.length && component.amount > 0) {
       const bucket = buckets.get(component.type) ?? { type: component.type, amount: 0, parts: [] };
       bucket.amount += component.amount;
