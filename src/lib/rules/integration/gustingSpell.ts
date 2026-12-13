@@ -13,7 +13,7 @@ import {getTileElevationFt,occupiedSquareKeys} from '../combat/gridGeometry';
 import {isRecord} from '../core/predicates';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {planSpellCastDebit} from './spellCastDebit';
-import type {CastExecutionSelection} from './spellCastResources';
+import {planCastExecution,type CastExecutionSelection} from './spellCastResources';
 
 export const GUSTING_SPELL='feats:riQ8sn3Gpbr3LdtR';
 export const GUSTING_EFFECT='spell.gusting-flight';
@@ -41,7 +41,9 @@ export function gustingShapeIssue(state:readonly Combatant[],actor:Combatant,g:G
 }
 export function gustingCastDebit(state:readonly Combatant[],selection:CastExecutionSelection,spell:SpellEntry,g:GroundGeometry){
  const actor=state.find(c=>c.id===selection.actorId);
- if(!actor||gustingShapeIssue(state,actor,g)||selection.actionCost>2)return;
+ if(!actor||gustingShapeIssue(state,actor,g)||selection.actionCost>2||g.strike?.regeneration?.grants.length)return;
+ const option=planCastExecution(actor,selection);
+ if(!option.ok||option.option.psiAmp)return;
  const shape=planCombatActionDebit(state,actor.id,1,0,'ordinary');
  if(!shape)return;
  const shaped=applyCombatActionDebit(state,shape);
