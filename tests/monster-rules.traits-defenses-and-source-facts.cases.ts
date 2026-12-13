@@ -115,7 +115,7 @@ export const shadow=defenseActor('Shadow'),automaton=defenseActor('Stalker Autom
  assert.deepEqual(isOffGuardAgainst(aqudel,leftFlanker,flankers,true),{offGuard:false,flanked:false});
  const noVision={...aqudel,abilities:aqudel.abilities?.filter(a=>a.name!=='All-Around Vision')};
  assert.equal(isFlankedBy(noVision,leftFlanker,[noVision,leftFlanker,rightFlanker]),true);
- const exposed={...aqudel,conditions:[{name:'Off-Guard'}]};
+ const exposed={...aqudel,conditions:[{name:'Off-Guard' as const}]};
  assert.deepEqual(isOffGuardAgainst(exposed,leftFlanker,[exposed,leftFlanker,rightFlanker],true),{offGuard:true,flanked:false});
  assert.equal(publishedAllAroundVision({...aqudel,monsterSaveRoot:undefined}),false);
  assert.equal(publishedAllAroundVision({...aqudel,sourceEnemyId:'wrong'}),false);
