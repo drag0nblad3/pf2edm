@@ -146,3 +146,13 @@ export function ancestryAidCheckModifiers(aider:Owner,recipient:Owner):NumericMo
 export function ancestrySenseMotiveModifiers(actor:Owner,action?:string):NumericModifier[]{
  return action==='sense-motive'?[roots.straveika,roots.community].filter(row=>owns(actor,row)).map(row=>modifier(row,1)):[];
 }
+
+/** A published haunt's own trait, not its damage/effect traits, establishes
+ * Spirit Soother's permission. The ordinary detection rank still applies. */
+const spiritSoother={feat:'Spirit Soother',sourceId:'feats:2RmsQrLySNYQ4uIn',trait:'duskwalker',minimumLevel:5} as const;
+export function ancestryHauntBenefit(pc:Partial<Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>>,traits?:readonly string[]){
+ const active=!!pc.ancestry&&!!pc.heritage&&matchesAncestryFeat([spiritSoother.trait],pc.ancestry,pc.heritage)&&
+  traits?.some(t=>t.trim().toLowerCase()==='haunt')===true&&
+  (ownedFixedAncestrySource(pc.feats??[],pc.level??0,spiritSoother,revision)?.level??0)>=spiritSoother.minimumLevel;
+ return {automatic:active,disableModifiers:active?[modifier(spiritSoother,1)]:[]};
+}
