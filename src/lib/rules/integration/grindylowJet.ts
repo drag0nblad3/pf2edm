@@ -1,4 +1,4 @@
-import type {Combatant,GridTile,CombatEncounterData} from '../../../types/pf2e';
+import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
