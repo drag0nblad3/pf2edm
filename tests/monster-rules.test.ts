@@ -106,4 +106,6 @@ import './monster-rules.enemy-strike-riders.cases';
 
 import './monster-rules.mandragora-shriek.cases';
 
+import './monster-rules.grindylow-reaction.cases';
+
 import './monster-rules.pyrophobia.cases';
