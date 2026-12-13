@@ -165,3 +165,43 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
   assert.equal(canEidolonDragonBreath(next,next.find(a=>a.id===dragon.id)!,master.id,1,encounter.id),false);
  }
 }
+
+import {DEVOTION_PHANTOM,DUTIFUL_RETALIATION,dutifulRetaliationEligible} from '../src/lib/rules/integration/dutifulRetaliation';
+import {strikeRequest,dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {strikePilotIssues} from '../src/lib/rules/integration/atomicStrike';
+import {pendingCombatPrompt} from '../src/lib/rules/integration/combatPrompt';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',1),subclassName:'Devotion Phantom',attachCompanion:true,companionKind:'eidolon',companionSubtype:'Devotion Phantom',selectedFeats:[]});
+ const live=initializeCombatants([pc],encounter,[]);
+ const phantom={...live.find(c=>c.companionKind==='eidolon')!,x:1,y:2,zFt:0,heroPoints:0,reactionAvailable:true,currentHp:100,maxHp:100,attacksThisTurn:2};
+ const master={...live.find(c=>c.id===phantom.masterCombatantId)!,x:4,y:2,zFt:0,currentHp:100,maxHp:100,heroPoints:0,ac:15,conditions:[]};
+ const weapon={...master.weapons[0],id:'enemy-melee',isRanged:false,reachFt:15,attackBonus:30,damageDice:1,damageDie:4,damageBonus:0,damageType:'slashing',traits:[],reload:0,loaded:true,propertyRunes:[]};
+ const enemy={...master,id:'phantom-test-enemy',side:'enemy' as const,x:7,y:2,ac:10,actionsRemaining:3,currentHp:100,maxHp:100,conditions:[],weapons:[weapon],reactionAvailable:false,weaknesses:[],resistances:[],immunities:[]};
+ const state=[master,phantom,enemy],w=phantom.weapons[0];
+ assert.equal(phantom.eidolonFeatureSourceId,DEVOTION_PHANTOM);
+ assert.equal(dutifulRetaliationEligible(state,phantom,enemy,w),true);
+ assert.equal(dutifulRetaliationEligible(state,{...phantom,x:0},enemy,w),false);
+ assert.equal(dutifulRetaliationEligible(state,phantom,{...enemy,x:8},w),false);
+ assert.equal(dutifulRetaliationEligible(state,{...phantom,reactionAvailable:false},enemy,w),false);
+ assert.equal(dutifulRetaliationEligible(state,{...phantom,eidolonFeatureSourceId:undefined},enemy,w),false);
+ assert.equal(dutifulRetaliationEligible(state,phantom,enemy,{...w,id:'other'}),false);
+ const tileMap=new Map(),strike={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:enemy.id,defensiveWindows:true,outcomeWindows:true};
+ const g={encounter,tileMap,strike};
+ assert.ok(strikePilotIssues(state,phantom.id,enemy.id,w.id,strike,'reaction',0).length);
+ assert.deepEqual(strikePilotIssues(state,phantom.id,enemy.id,w.id,strike,'reaction',0,false,DUTIFUL_RETALIATION),[]);
+ const req=strikeRequest('phantom-retaliation-test',enemy.id,master.id,weapon.id);
+ const pending=dispatchCombatAction(initialCombatantSnapshot(state),req,0,g,new SeededRandom(42));
+ assert.ok(pending.snapshot.pending,JSON.stringify(pending.route));
+ const choice=pending.snapshot.pending.choices.find(c=>c.actionId===DUTIFUL_RETALIATION)!;
+ assert.ok(choice);
+ assert.match(pendingCombatPrompt(pending.snapshot)!.choices[0].label,/Dutiful Retaliation/);
+ const decision={id:'retaliate',transactionId:req.id,windowId:pending.snapshot.pending.windowId,choiceId:choice.id};
+ const done=resumeCombatAction(JSON.parse(JSON.stringify(pending.snapshot)),decision,pending.snapshot.revision,g,new SeededRandom(99));
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+ assert.equal(done.snapshot.state.find(c=>c.id===phantom.id)?.reactionAvailable,false);
+ assert.equal(done.snapshot.state.find(c=>c.id===phantom.id)?.attacksThisTurn,2);
+ const declined=resumeCombatAction(pending.snapshot,{...decision,id:'decline',choiceId:null},pending.snapshot.revision,g,new SeededRandom(99));
+ assert.equal(declined.snapshot.state.find(c=>c.id===phantom.id)?.reactionAvailable,true);
+ assert.equal(declined.snapshot.state.find(c=>c.id===master.id)?.currentHp,done.snapshot.state.find(c=>c.id===master.id)?.currentHp);
+}
