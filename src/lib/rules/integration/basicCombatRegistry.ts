@@ -1,3 +1,4 @@
+import {animalShieldDefinition} from './animalShield';
 import {mountDefinition} from './mountAction';
 import {entreatDefinitions} from './entreatSpirit';
 import {utilityDefinitions} from './minionCommand';
@@ -230,6 +231,7 @@ registry.registerAction(finalSurgeDefinition);
 registry.registerAction(longJumpDefinition);
 registry.registerAction(bosunCommandDefinition);
 registry.registerAction(clockworkDefenseDefinition);
+registry.registerAction(animalShieldDefinition);
 registry.registerAction(dockhandSwigDefinition);
 registry.registerAction(dockhandBottleDrawDefinition);
 registry.registerAction(guardReloadDefinition);
