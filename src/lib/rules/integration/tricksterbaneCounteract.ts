@@ -41,5 +41,8 @@ export function applyTricksterbaneChange(state:readonly Combatant[],change:State
  if(!outcome.counteracted)return [...state];
  const after={...plan.target,conditions:plan.target.conditions.filter(c=>c!==plan.effect)};
  const restored=restoreExpiredSize(plan.target,after,state,geometry);
- return state.map(c=>c.id===restored.id?restored:c);
+ // A blocked natural-size placement uses the existing pending-restoration
+ // lifecycle. Do not offer another counteract roll for the ended cast.
+ const settled={...restored,conditions:restored.conditions.map(c=>c.sizeChange?.polymorphSpellSourceId===plan.effect.sizeChange?.polymorphSpellSourceId&&c.counteractTarget?{...c,counteractTarget:undefined}:c)};
+ return state.map(c=>c.id===settled.id?settled:c);
 }
