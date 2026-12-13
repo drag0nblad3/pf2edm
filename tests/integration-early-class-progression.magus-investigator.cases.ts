@@ -66,5 +66,5 @@ import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
  const result=dispatchCombatAction(initialCombatantSnapshot([nonlethalMagus,lethalTarget]),strikeRequest('cascade-nonlethal',magus.id,lethalTarget.id,weapon.id),0,geometry,new SeededRandom(42));
  assert.equal(result.route.route,'resolver');
  assert.equal(result.snapshot.state.find(a=>a.id===lethalTarget.id)?.defeated,true);
- assert.ok(!result.snapshot.state.find(a=>a.id===lethalTarget.id)?.conditions.some(k=>k.name==='Dead'));
+ assert.ok(result.snapshot.state.find(a=>a.id===lethalTarget.id)?.conditions.some(k=>k.name==='Unconscious'));
 }
