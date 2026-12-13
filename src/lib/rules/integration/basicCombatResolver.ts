@@ -68,6 +68,7 @@ import {createEnemyRetchHandler} from './enemyRetch';
 import { WOLF_WORRY, createHeldTargetDamageHandler } from './monsterConstrict';
 import {createStrikeFollowupHandler} from './strikeFollowup';
 import { ASTRAL_POUNCE, createAstralPounceHandler } from './astralPounce';
+import {createJetHandler} from './grindylowJet';
 import { ASTRAL_BLINK, createTeleportHandler } from './astralBlink';
 import { HEFT_CRATE } from './battlefieldObjects';
 import { createHeftCrateHandler,readHeftCratePlan } from './dockhandHeftCrate';
@@ -200,6 +201,7 @@ if(geometry?.strike){
  localEffects.register(createHeftCrateHandler(geometry.strike));
  localEffects.register(createObjectItemHandler(geometry.strike));
  localEffects.register(createTeleportHandler(geometry.strike));
+ localEffects.register(createJetHandler(geometry.strike));
  localEffects.register(createWispGoDarkHandler(geometry.strike));
  localEffects.register(createSkillDefenseHandler(geometry.strike));
 }
