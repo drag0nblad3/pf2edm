@@ -1,5 +1,6 @@
 import {extractedImpulseDefense,extractedBlastDamageSource,reconcileExtractElement} from './kineticistExtractElement';
 import {availableBlastJunction,blastJunctionDie,settleBlastJunction,type MetalJunctionType} from './kineticistJunctions';
+import type {MovementJunctionChoice} from './kineticistMovementJunctions';
 import type {BlastElement} from '../../playerRules';
 import {knownKineticElements,blastElements,blastDamageDice,consumeGuidance,guidanceBonus} from '../../playerRules';
 import {cannotAct,hasCondition,getPf2eDistanceFt3D,checkLineAndCover,getTargetVisibilityState,statusPenalty,statusBonus,getEffectiveAC} from '../../combatEngine';
@@ -11,10 +12,14 @@ import {cellsForCombatant,effectiveVfxDiceCount} from '../combat/attackVfx';
 import type {BoardClassContext} from './boardClassActions';
 /** Compatibility only for a native preflight rejection. */
 export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round}:Pick<BoardClassContext,'activeCombatant'|'blastChoice'|'tryNativeBlast'|'canPay'|'combatants'|'tileMap'|'setAdjNote'|'setShowAdjudicate'|'spendActions'|'setCombatants'|'setBlastChoice'|'encounter'|'lightSources'|'darknessZones'|'applyDamageToCombatant'|'pushLog'|'spawnVfx'|'round'>){
-  const castElementalBlast=(element:BlastElement,type:string,mode:'melee'|'ranged',cost:1|2,metalType?:MetalJunctionType)=>{
+  const castElementalBlast=(element:BlastElement,type:string,mode:'melee'|'ranged',cost:1|2,metalType?:MetalJunctionType,movementJunction?:MovementJunctionChoice)=>{
     if(!activeCombatant||blastChoice?.actorId!==activeCombatant.id||activeCombatant.finisherUsed||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')||activeCombatant.freeHands===0||!canPay(activeCombatant,cost))return;
     const a=activeCombatant,target=combatants.find(c=>c.id===blastChoice.targetId&&!c.defeated),profile=blastElements[element];
     if(!target||!(profile.types as readonly string[]).includes(type)||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes(element)||blastChoice.channel&&cost!==1||!blastChoice.channel&&!a.kineticAuraActive)return;
+    if(movementJunction){
+      if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel,movementJunction},target.id)){setBlastChoice(null);return;}
+      setAdjNote('This movement junction needs a supported native movement path and legal Blast target. Choose another destination or use the ordinary Blast.');setShowAdjudicate(true);return;
+    }
     const range=mode==='melee'?5:profile.range;
     if(getPf2eDistanceFt3D(a.x,a.y,a.zFt,target.x,target.y,target.zFt)>range||checkLineAndCover(a.x,a.y,target.x,target.y,tileMap).blocked)return;
     const impulseMod=impulseAttackModifier(a);
