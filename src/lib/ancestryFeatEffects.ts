@@ -244,6 +244,13 @@ export function harmlesslyCuteInitiativeModifier(actor:AncestryActor,skill:strin
  return ownsAncestryFeat(actor,'leshy','Harmlessly Cute')&&normalizeRulesName(skill)==='deception'?{source:'Harmlessly Cute',type:'circumstance',value:1}:undefined;
 }
 
+/** Ambush Awareness owns the encounter tie priority independently of the
+ * compiled Perception initiative bonus. It never changes a rolled total. */
+export function ambushAwarenessTiePriority(actor:AncestryActor):boolean{
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&ancestryIdentity(actor.playerAncestry??'')==='goloma'&&
+ (ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat:'Ambush Awareness',sourceId:'feats:7w8O3g3KM1HCDBSL'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
+}
+
 /** Scoped versatile feat save candidates; caller provides actual save/effect traits. */
 export function versatileFeatSaveModifiers(actor:AncestryActor,save:'fortitude'|'reflex'|'will',traits?:readonly string[]):NumericModifier[]{
  const rows=[{trait:'changeling',name:'Dream May',value:2,traits:['sleep','dream']},{trait:'dhampir',name:'Cel Rau',value:1,traits:['darkness','light','shadow']},{trait:'dhampir',name:'Adhyabhau',value:1,traits:['emotion'],save:'will'},{trait:'nephilim',name:'Emberkin',value:1,traits:['fire']},{trait:'nephilim',name:'Lawbringer',value:1,traits:['emotion']},{trait:'nephilim',name:'Plumekith',value:2,traits:['air']}];
