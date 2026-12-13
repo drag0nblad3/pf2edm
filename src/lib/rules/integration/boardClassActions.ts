@@ -12,7 +12,7 @@ import { classStanceRequest } from './classStanceActions';
 import {consumeFeintAttackEffects} from './feintAttackEffects';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { meleeReachFt } from '../combat/sizeEffects';
-import {volatileSparkSpellstrike} from './magusVolatileSpark';
+import {rangedSpellstrikeEligible} from './magusVolatileSpark';
 import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry';
 import { checkCreatureLine } from '../combat/visibility';
 import type { Combatant, CombatEncounterData, CombatLogEntry, DamagePacket, DamageComponent, DarknessZone, GridTile, ImportedFeat, MapLightSource, PendingHeroReroll, SpellEntry, TurnWeaponAttempt, WeaponAttack } from '../../../types/pf2e';
@@ -480,7 +480,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     } else if (key === 'spellstrike' && activeActionsRemaining >= 2) {
       if(!buildCastOptions(activeCombatant).some(eligibleSpellstrike)){pushLog({actorName:activeCombatant.name,side:'pc',action:'Spellstrike',detail:'No eligible spell attack available.'});return;}
       const eligible=(w:WeaponAttack)=>validateStrike(activeCombatant,target,w,combatants,tileMap,2,false).allowed;
-      const weapon=activeCombatant.weapons.find(w=>volatileSparkSpellstrike(activeCombatant,target,w,tileMap)&&eligible(w))??activeCombatant.weapons.find(w=>!w.isRanged&&eligible(w));
+      const weapon=activeCombatant.weapons.find(w=>rangedSpellstrikeEligible(activeCombatant,target,w,tileMap)&&eligible(w))??activeCombatant.weapons.find(w=>!w.isRanged&&eligible(w));
       if(!weapon)return;
       setSpellstrikeTarget({actorId:activeCombatant.id,targetId:target.id,weaponId:weapon.id});
       setActionQuery(DEFAULT_ACTION_LIST_QUERY);setActionTab('spells');
