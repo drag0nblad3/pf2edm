@@ -239,3 +239,33 @@ for(const [ancestry,heritage,sourceId,options] of [
   }
  }
 }
+
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import {hardenedChassisResistance} from '../src/lib/ancestryCombatPassives';
+const chassisSheet={...buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Automaton',heritageName:'Mage Automaton',attachCompanion:false}),level:5};
+const chassisSlot=advancementFeatSlots(chassisSheet.className,5)!.findIndex(s=>s.kind==='ancestry');
+const chassisSource='feats:MKVwxBdeUicZ7daZ';
+const chassisCandidate=advancementFeatCandidates(chassisSheet,chassisSlot).find(c=>c.feat.sourceId===chassisSource);
+assert.equal(chassisCandidate?.status,'choice-required');
+assert.deepEqual(chassisCandidate?.parameterChoices?.options,['bludgeoning','piercing','slashing']);
+assert.equal(acquireAdvancementFeat(chassisSheet,{slotIndex:chassisSlot,sourceId:chassisSource}).ok,false);
+assert.equal(acquireAdvancementFeat(chassisSheet,{slotIndex:chassisSlot,sourceId:chassisSource,extra:'fire'}).ok,false);
+for(const type of ['bludgeoning','piercing','slashing']){
+ const got=acquireAdvancementFeat(chassisSheet,{slotIndex:chassisSlot,sourceId:chassisSource,extra:type});
+ assert.ok(got.ok,got.ok?'':got.reason);
+ if(!got.ok)continue;
+ const a={side:'pc',id:'chassis',sourceCharacterId:'chassis',playerAncestry:'Automaton',playerHeritage:'Mage Automaton',level:5,feats:got.character.feats,conditions:[],resistances:[],weaknesses:[],immunities:[]} as unknown as Combatant;
+ const packets=[{type,amount:10},{type:'fire',amount:4}];
+ assert.deepEqual(hardenedChassisResistance(a),{type,value:3});
+ assert.deepEqual(chosenAncestryResistances(got.character),[]);
+ assert.equal(resolveDamagePackets(a,packets,undefined,{materials:[]}).total,11);
+ assert.equal(resolveDamagePackets(a,packets,undefined,{materials:['cold-iron']}).total,11);
+ assert.equal(resolveDamagePackets(a,packets,undefined,{materials:['adamantine']}).total,14);
+ assert.equal(resolveDamagePackets(a,packets).total,14);
+ assert.equal(resolveDamagePackets({...a,resistances:[{type,value:2}]},packets,undefined,{materials:['adamantine']}).total,12);
+ assert.equal(resolveDamagePackets({...a,resistances:[{type,value:2}]},packets,undefined,{materials:[]}).total,11);
+ assert.equal(resolveDamagePackets({...a,feats:[]},packets,undefined,{materials:[]}).total,14);
+ assert.equal(resolveDamagePackets({...a,level:4},packets,undefined,{materials:[]}).total,14);
+ assert.equal(resolveDamagePackets(a,[{type:'fire',amount:10}],undefined,{materials:[]}).total,10);
+ assert.equal(resolveDamagePackets(a,packets,{mode:'personal',type:'untyped',amount:2},{materials:['adamantine']}).total,16);
+}
