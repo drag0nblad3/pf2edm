@@ -1,5 +1,5 @@
 import {extractedImpulseDefense,extractedBlastDamageSource,reconcileExtractElement} from './kineticistExtractElement';
-import {availableBlastJunction,blastJunctionDie,settleBlastJunction} from './kineticistJunctions';
+import {availableBlastJunction,blastJunctionDie,settleBlastJunction,fireCriticalBlastPersistent} from './kineticistJunctions';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,ReactionDecision} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
@@ -41,7 +41,7 @@ function plan(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:S
  working=working.map(x=>x.id===a.id?{...x,conditions:consumeMonsterHunterReward(x.conditions,'Monster Hunter',t.id)}:x.id===t.id?{...x,conditions:consumeMonsterHunterReward(x.conditions,'Monster Warden',a.id)}:x);
  const critical=degree==='criticalSuccess',hit=degree==='success'||critical;
  const amount=hit?Math.max(1,rollFormula(elementalBlastDice(a,blastDamageDice)+'d'+blastJunctionDie(profile.die,junction),roll).total+(c.mode==='melee'?(a.playerAttributes?.str??0):0)+Math.max(statusBonus(a,'damage'),c.cost===2?(a.conMod??0):0))*(critical?2:1):0;
- return {state:working,label,check:{natural,total,ac,degree},damage:hit?[{targetId:t.id,type:c.damageType,amount,isCrit:critical,magical:true,damageSource:{...extractedBlastDamageSource(a,t,c.damageType),directEffectTraits:[c.element,'impulse']}}]:[]};
+ return {state:working,label,check:{natural,total,ac,degree},damage:hit?[{targetId:t.id,type:c.damageType,amount,isCrit:critical,magical:true,persistent:fireCriticalBlastPersistent(a,c.element,degree),damageSource:{...extractedBlastDamageSource(a,t,c.damageType),directEffectTraits:[c.element,'impulse']}}]:[]};
 }
 export function routeNativeBlast(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BlastActionChoice,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:ELEMENTAL_BLAST,choices:{blast:attackJson(c)}};
