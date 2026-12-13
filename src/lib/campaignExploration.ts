@@ -1,3 +1,4 @@
+import {familiarSkillSupport} from './rules/exploration/familiarSkillSupport';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {effectiveExplorationSkillRank,explorationTemporaryLores} from './rules/integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers} from './rules/integration/timedConsumableEffects';
@@ -49,17 +50,18 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       const context=hotspot.animalEmpathy;
       if(hasRangerAnimalEmpathy(actor)&&hotspot.skill==='diplomacy'&&!!actor.skills?.diplomacy&&validDc(hotspot.dc)&&
         Number.isFinite(context.minutes)&&context.minutes>=1&&['make-impression','simple-request'].includes(context.action))
-        checks.push({actor,label:'Diplomacy · Animal Empathy',modifier:explorationSkillModifier(actor,'diplomacy')+stackModifiers(sessionSkillModifiers(actor,'diplomacy')).total,dc:hotspot.dc!});
+        checks.push({actor,label:'Diplomacy · Animal Empathy',modifier:explorationSkillModifier(actor,'diplomacy')+stackModifiers([...sessionSkillModifiers(actor,'diplomacy'),...familiarSkillSupport(actor,'diplomacy',context.action==='make-impression'?'make-impression':undefined)]).total,dc:hotspot.dc!});
       continue; // Lore and unqualified Diplomacy cannot bypass the permission.
     }
     if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
       const base=explorationSkillModifier(actor,skill,baseAuthoredSkillAction(hotspot.checkAction));
       if(!Number.isSafeInteger(base))continue;
-      const modifiers=[...sessionSkillModifiers(actor,skill),...authoredSkillModifiers(hotspot,actor,skill)];
       const action=baseAuthoredSkillAction(hotspot.checkAction);
+      const support=familiarSkillSupport(actor,skill,action);
+      const modifiers=[...sessionSkillModifiers(actor,skill),...authoredSkillModifiers(hotspot,actor,skill),...support];
       const modifier=action==='force-open-pry'?pryingCheckModifier(actor,base):action==='climb'||action==='gather-information'||action==='decipher-writing'||action==='perform'
         ?resolveContextualFeatCheck(actor,action,skill,base,modifiers).total
-        :kit?toolkitCheckModifier(actor,skill,kit):base+stackModifiers(modifiers).total;
+        :kit?toolkitCheckModifier(actor,skill,kit,support):base+stackModifiers(modifiers).total;
       const tool=action==='force-open-pry'?ownedPryingTool(actor):undefined;
       const label=authoredSkillLabel(hotspot,skill)+(action==='force-open-pry'?(tool?(tool.bonus?' · Levered crowbar':' · Crowbar'):' · No crowbar'):'');
       checks.push({actor,label,modifier,dc:hotspot.dc,...(hotspot.checkAction?{actionSkill:skill}:{})});
