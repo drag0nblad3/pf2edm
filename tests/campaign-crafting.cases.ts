@@ -313,3 +313,5 @@ import {ownsRunicCrafter,runicCrafterAutomaticFormulas} from '../src/lib/campaig
   }
  }
 }
+
+import './runic-crafter-purchases.cases';
