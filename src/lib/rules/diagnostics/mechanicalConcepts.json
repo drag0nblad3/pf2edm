@@ -1969,6 +1969,7 @@
       "src/lib/rules/combat/statistics.ts: actual skill and auditory Perception scopes use verified worn subtotal",
       "src/lib/rules/integration/boardSecretChecks.ts: actual Seek target traits, observer-relative detection and distance scope worn modifiers",
       "src/lib/rules/exploration/untrainedImprovisation.ts: authored action context passed to worn item resolver",
+      "src/lib/rules/exploration/untrainedImprovisation.ts: source-bound invested named Lore bonuses use shared item stacking; tests/campaign-exploration.test.ts",
       "src/lib/rules/imports/wornSaveModifiers.ts: explicit auditory save trait scope",
       "src/lib/rules/imports/wornSaveModifiers.ts: explicit outcome and magic facts, scoped defense DC selectors",
       "src/lib/rules/combat/statistics.ts: real maneuver defense and rolled effect save context",
