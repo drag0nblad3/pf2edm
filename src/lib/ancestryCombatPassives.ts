@@ -47,13 +47,14 @@ export function shinyButtonEyes(actor:Owner,effectTraits?:readonly string[]):Num
 }
 /** Level-five permanent energy choices. The allocated feat record owns the
  * selection; do not infer it from a bloodline or substitute a default. */
+const hardenedChassis={feat:'Hardened Chassis',sourceId:'feats:MKVwxBdeUicZ7daZ',trait:'automaton',options:['bludgeoning','piercing','slashing']} as const;
 const energyResistanceChoices=[
  {feat:'Nephilim Resistance',sourceId:'feats:8CSewrCVEmL8sjnk',trait:'nephilim',options:['acid','cold','electricity','fire','sonic']},
  {feat:'Magical Resistance',sourceId:'feats:xoB4RDYkdAALt0U4',trait:'automaton',options:['cold','electricity','sonic']},
 ] as const;
 type ResistanceOwner=Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>;
 export function chosenAncestryResistanceSource(feat:{n:string;sourceId?:string;rm?:number}){
- return feat.rm?energyResistanceChoices.find(r=>r.sourceId===feat.sourceId&&r.feat===feat.n):undefined;
+ return feat.rm?[...energyResistanceChoices,hardenedChassis].find(r=>r.sourceId===feat.sourceId&&r.feat===feat.n):undefined;
 }
 export function ancestryResistanceOptions(pc:ResistanceOwner,feat:{n:string;sourceId?:string;rm?:number}):string[]{
  const row=chosenAncestryResistanceSource(feat);
@@ -69,6 +70,16 @@ export function chosenAncestryResistances(pc:ResistanceOwner):NonNullable<Combat
   const type=row.options.find(o=>o===root?.extra);
   return root&&root.level>=5&&type?[{type,value:5}]:[];
  });
+}
+/** Material-sensitive defense must stay out of the unconditional roster list. */
+export function hardenedChassisResistance(actor:Owner){
+ if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage||
+  !matchesAncestryFeat(['automaton'],actor.playerAncestry,actor.playerHeritage)||!Number.isSafeInteger(actor.level)||actor.level!<5)return;
+ const matching=(actor.feats??[]).filter(f=>f.publishedFeatSourceId===hardenedChassis.sourceId||f.sourceLink?.documentId===hardenedChassis.sourceId);
+ if(matching.length!==1)return;
+ const root=ownedFixedAncestrySource(matching,actor.level!,hardenedChassis,revision);
+ const type=hardenedChassis.options.find(o=>o===root?.extra);
+ return root&&root.level>=5&&type?{type,value:3}:undefined;
 }
 const passiveResistances=[
  {feat:'Fumesoul',sourceId:'feats:vWf6uykXkQp1Li0r',trait:'sylph',minimumLevel:1,type:'poison'},
