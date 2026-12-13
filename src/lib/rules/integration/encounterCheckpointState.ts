@@ -1,5 +1,6 @@
 import {junctionCheckpointIssue} from './kineticistJunctions';
 import {conditionInteractGrantValid} from './conditionInteractRecovery';
+import {impalementGrantValid} from './impalement';
 import {stagedEquipmentProfile} from './stagedEquipmentModifiers';
 import {checkMedicineExpiry} from './encounterCheckpointIdentity';
 import {proudCheckpointIssue} from './combatConditionModifiers';
@@ -52,6 +53,7 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
       ![c.x,c.y,c.zFt,c.currentHp,c.maxHp,c.tempHp,c.actionsRemaining,c.attacksThisTurn].every(n=>typeof n==='number'&&Number.isFinite(n))||
       !Array.isArray(c.conditions)||!Array.isArray(c.weapons)||typeof c.reactionAvailable!=='boolean')throw Error('Malformed combatant');
    if(c.battleMedicineUntilRound!==undefined&&(!object(c.battleMedicineUntilRound)||Object.entries(c.battleMedicineUntilRound).some(([id,expiry])=>!string(id)||!integer(expiry,2))))throw Error('Malformed Battle Medicine immunity');
+   if(c.conditions.some(k=>(k.name==='Impaled'||k.impalement!==undefined)&&!impalementGrantValid(k)))throw Error('Invalid source-owned impalement grant');
    if(c.conditions.some(k=>k.interactRecovery!==undefined&&!conditionInteractGrantValid(k)))throw Error('Invalid source-owned Interact condition grant');
    if(c.conditions.some(k=>k.conditionValueMode!==undefined&&(k.conditionValueMode!=='additive'||k.name!=='Clumsy'||k.value!==1||k.interactRecovery!=='self-athletics'||!conditionInteractGrantValid(k))))throw Error('Invalid additive condition grant');
    const afflictionIssue=persistentAfflictionIssue(c.conditions,c.id);if(afflictionIssue)throw Error(afflictionIssue);
