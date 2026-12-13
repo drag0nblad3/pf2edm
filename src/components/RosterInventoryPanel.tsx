@@ -1,3 +1,4 @@
+import {affixableTalisman,ownedAffixableWeapons,recordCompletedTalismanAffix} from '../lib/rules/integration/talismanAffix';
 import {bulkForCarrier} from '../lib/inventoryBulkSize';
 import {normalizeCreatureSize,defaultAncestrySize} from '../lib/rules/combat/gridGeometry';
 import {recordedCompendiumBulk} from '../lib/inventorySynthesis';
@@ -253,8 +254,9 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
           filteredItems.map((item) => {
             const wornRule = item.wornRuleSourceId ? wornSourceById.get(item.wornRuleSourceId) : undefined;
             const drink=ownedDrinkStack(selected,item);
-            const canHold = item.quantity>0&&(item.category === 'weapon' || item.category === 'shield' || item.category === 'held' || item.category === 'consumable' || item.category === 'adventuring');
-            const canWear = !drink&&(item.category === 'armor' || item.category === 'worn' || item.category === 'container' || item.category === 'adventuring' || Boolean(item.wornSlot));
+            const talisman=affixableTalisman(selected,item.id,summary.items);
+            const canHold = !item.affixedToWeaponId&&item.quantity>0&&(item.category === 'weapon' || item.category === 'shield' || item.category === 'held' || item.category === 'consumable' || item.category === 'adventuring');
+            const canWear = !talisman&&!item.affixedToWeaponId&&!drink&&(item.category === 'armor' || item.category === 'worn' || item.category === 'container' || item.category === 'adventuring' || Boolean(item.wornSlot));
             const canInvest = Boolean(item.investable || item.invested || wornRule?.invested);
             const linked = Boolean(item.linkedWeaponId || item.linkedShield || item.linkedConsumableId);
             const linkedWeapon = selected.weapons.find(w=>w.id===item.linkedWeaponId);
@@ -292,8 +294,11 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                       ].join(', ')}
                     </div>
                   )}
+                  {talisman&&<div className="space-y-1 text-[11px] text-[#E5B85C]">
+                    {item.affixedToWeaponId?<><div>Affixed to {selected.weapons.find(w=>w.id===item.affixedToWeaponId)?.name??'unavailable weapon'} (not activated)</div><button type="button" className="border border-white/15 rounded px-2 py-1" onClick={()=>{if(!window.confirm('Record a completed 10-minute removal activity? Time is tracked manually here.'))return;const result=recordCompletedTalismanAffix(selected,item.id,undefined,600);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}}>Record completed removal (10 min)</button></>:<label>Record completed Affix (10 min, manual time) <select value="" className="bg-[#11141B] border border-white/15 rounded" onChange={e=>{const weaponId=e.target.value;if(!weaponId||!window.confirm('Record a completed 10-minute Affix activity? Time is tracked manually here.'))return;const result=recordCompletedTalismanAffix(selected,item.id,weaponId,600);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}}><option value="">Choose weapon</option>{ownedAffixableWeapons(selected,summary.items).filter(w=>!summary.items.some(i=>i.affixedToWeaponId===w.id)).map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>}
+                  </div>}
                   {item.armorRunes&&<div className="text-[11px] text-[#B4BAC6]">Armor runes: potency +{item.armorRunes.potency} · resilient {item.armorRunes.resilient}</div>}
-                  {item.carryState==='stowed'&&item.category!=='container'&&summary.items.some(i=>i.category==='container'&&i.quantity===1&&i.carryState!=='dropped')&&<label className="block text-[11px] text-[#9CA3AF]">Stored in <select value={item.containerId??''} onChange={e=>{const result=setInventoryContainer(selected,item.id,e.target.value||undefined);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}} className="bg-[#11141B] border border-white/15 rounded"><option value="">Unpacked</option>{summary.items.filter(i=>i.category==='container'&&i.quantity===1&&i.carryState!=='dropped').map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>}
+                  {!item.affixedToWeaponId&&item.carryState==='stowed'&&item.category!=='container'&&summary.items.some(i=>i.category==='container'&&i.quantity===1&&i.carryState!=='dropped')&&<label className="block text-[11px] text-[#9CA3AF]">Stored in <select value={item.containerId??''} onChange={e=>{const result=setInventoryContainer(selected,item.id,e.target.value||undefined);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}} className="bg-[#11141B] border border-white/15 rounded"><option value="">Unpacked</option>{summary.items.filter(i=>i.category==='container'&&i.quantity===1&&i.carryState!=='dropped').map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>}
                   {drink&&item.carryState==='held'&&item.quantity>1&&<div className="text-[11px] text-[#9CA3AF]">{item.quantity-1} remaining {item.containerId?'in '+(summary.items.find(i=>i.id===item.containerId)?.name??'container'):'stowed'}</div>}
                   {item.category==='container'&&<div className="text-[11px] text-[#9CA3AF]">{summary.items.filter(i=>i.containerId===item.id).length} packed entries · {containerLoad(summary.items,item.id).light/10} Bulk{containerRule(item)?' / '+containerRule(item)!.capacity/10:' (capacity not verified)'}</div>}
                   {item.notes && !wornRule && <div className="text-[11px] text-[#9CA3AF] line-clamp-1">{item.notes}</div>}
@@ -339,7 +344,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                       Stow
                     </button>
                   )}
-                  {item.carryState !== 'dropped' && (
+                  {!item.affixedToWeaponId&&item.carryState !== 'dropped' && (
                     <button
                       type="button"
                       onClick={() => handleCarryChange(item, 'dropped')}
