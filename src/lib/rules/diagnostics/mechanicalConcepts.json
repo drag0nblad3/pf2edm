@@ -603,7 +603,8 @@
     "integrationEvidence": [
       "src/lib/damagePackets.ts: resolveDamagePackets delegates ordinary damage to mitigateDamage",
       "src/lib/rules/imports/monsterDamageDefenses.ts: reviewed conditional defenses delegate to mitigateDamage",
-      "src/lib/rules/integration/timedConsumableEffects.ts: live dose resistances and weaknesses projected by damagePackets.ts"
+      "src/lib/rules/integration/timedConsumableEffects.ts: live dose resistances and weaknesses projected by damagePackets.ts",
+      "src/lib/rules/integration/combatDamageMitigation.ts: acquired kineticist resistance junction projects direct originating creature traits into ordinary typed IWR"
     ]
   },
   {
