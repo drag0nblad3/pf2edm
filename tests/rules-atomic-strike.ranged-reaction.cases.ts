@@ -69,13 +69,13 @@ import type {RuleEvent} from '../src/lib/rules/core/contracts';
  const root=classifyImportedFeat('Fan Dancer Dedication','Archetype',2);
  const block=classifyImportedFeat('Sweeping Fan Block','Archetype',6);
  const fan={...sword,equipmentSourceId:'equipment:76AqNZB5xuFWxgJI'};
- const defender={...hero,level:6,feats:[root,block],weapons:[{...fan,id:'fan1'},{...fan,id:'fan2'}],heldWeaponHands:{fan1:1,fan2:1},heldItemHands:{},shieldHeld:false,freeHands:0};
+ const defender={...hero,level:6,feats:[root,block],weapons:[{...fan,id:'fan1'},{...fan,id:'fan2'}],heldWeaponHands:{fan1:1 as const,fan2:1 as const},heldItemHands:{},shieldHeld:false,freeHands:0};
  const bow={...rangedWeapon,equipmentSourceId:'equipment:hIgqLgH3YcLZBeoT',reload:0};
  const attacker={...enemy,x:3,weapons:[bow]};
  const g={...geometry.strike,turnOwnerId:attacker.id,defensiveWindows:true,outcomeWindows:true};
  const trigger={id:'fan-block-test',type:'check.before',transactionId:'fan-block',actorId:attacker.id,actionId:'basic:strike',targetIds:[defender.id],data:{window:'targeting',weaponId:bow.id}} as RuleEvent;
  assert.equal(sweepingFanBlockEligible(defender,attacker,bow.id),true);
- for(const denied of [{...defender,feats:[block]},{...defender,level:5},{...defender,heldWeaponHands:{fan1:1}},{...defender,reactionAvailable:false},{...defender,feats:[root,block,block]}])
+ for(const denied of [{...defender,feats:[block]},{...defender,level:5},{...defender,heldWeaponHands:{fan1:1 as const}},{...defender,reactionAvailable:false},{...defender,feats:[root,block,block]}])
   assert.equal(sweepingFanBlockEligible(denied,attacker,bow.id),false);
  assert.equal(sweepingFanBlockEligible(defender,{...attacker,weapons:[{...bow,equipmentSourceId:undefined}]},bow.id),false);
  assert.equal(sweepingFanBlockEligible(defender,{...attacker,weapons:[{...bow,isRanged:false}]},bow.id),false);
