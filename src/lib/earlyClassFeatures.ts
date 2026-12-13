@@ -12,6 +12,7 @@
  */
 import type { Combatant, WeaponAttack, DegreeOfSuccess } from '../types/pf2e';
 import type {NumericModifier} from './rules/resolution/modifiers';
+import {leaveStance} from './rules/effects/stances';
 
 // ---------------------------------------------------------------- Monk
 
@@ -20,10 +21,10 @@ import type {NumericModifier} from './rules/resolution/modifiers';
 export const MONK_FIRST_LEVEL_FEATS = [
   'Mountain Stance', 'Tiger Stance', 'Crane Stance', 'Dragon Stance', 'Wolf Stance',
   'Stumbling Stance', 'Monastic Archer Stance', 'Monastic Weaponry', 'Qi Spells',
-  'Gorilla Stance', 'Reflective Ripple Stance',
+  'Gorilla Stance', 'Reflective Ripple Stance', 'Flood Stance',
 ] as const;
 
-export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance' | 'Stoked Flame Stance' | 'Gorilla Stance' | 'Reflective Ripple Stance';
+export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance' | 'Stoked Flame Stance' | 'Gorilla Stance' | 'Reflective Ripple Stance' | 'Flood Stance';
 export type ClassStanceName = MonkStanceName | 'Arcane Cascade';
 
 export interface MonkStanceDefinition {
@@ -75,6 +76,11 @@ export const MONK_STANCES: Record<MonkStanceName, MonkStanceDefinition> = {
     sourceId: 'feats:DqD7htz8Sd1dh3BT',
     attack: { name: 'Gorilla Slam', die: 8, damageType: 'bludgeoning', traits: ['Backswing', 'Forceful', 'Grapple', 'Nonlethal', 'Unarmed'] },
     exclusiveAttack: true,
+  },
+  'Flood Stance': {
+    sourceId:'feats:lqStZou2d2WMLJxz',
+    attack:{name:'Flooded River',die:8,damageType:'bludgeoning',traits:['Nonlethal','Trip','Unarmed','Water']},
+    exclusiveAttack:true,
   },
   'Reflective Ripple Stance': {
     sourceId: 'feats:knZUN4sYExIyRC4F',
@@ -190,6 +196,26 @@ export function classStanceFromActionId(id: string | undefined): ClassStanceName
 export function activeClassStance(actor: HasStance): ClassStanceName | undefined {
   return classStanceFromActionId(actor.stanceState?.active?.id);
 }
+/** Flood Stance holds a single breath for ten minutes (100 encounter rounds).
+ * The stance clock is independent of water entry and exit. */
+type FloodOwner=HasStance&Partial<Pick<Combatant,'stanceTurnSequence'>>;
+export function floodStanceRemaining(actor:FloodOwner):number{
+  if(activeClassStance(actor)!=='Flood Stance')return 0;
+  const start=actor.stanceState?.lastEnteredTurn;
+  if(start===undefined)return 0;
+  return Math.max(0,100-Math.max(0,(actor.stanceTurnSequence??0)-start));
+}
+export function endFloodStance<T extends FloodOwner>(actor:T):T{
+  return activeClassStance(actor)==='Flood Stance'&&actor.stanceState
+    ?{...actor,stanceState:leaveStance(actor.stanceState).state}:actor;
+}
+export function expireFloodStance<T extends FloodOwner>(actor:T):T{
+  return floodStanceRemaining(actor)>0?actor:endFloodStance(actor);
+}
+export function floodedRiverAttack(actor:FloodOwner,weapon:Pick<WeaponAttack,'requiresStance'|'isRanged'>&Partial<Pick<WeaponAttack,'traits'>>):boolean{
+  return floodStanceRemaining(actor)>0&&!weapon.isRanged&&weapon.requiresStance==='Flood Stance'&&
+    weapon.traits?.some(t=>t.trim().toLowerCase()==='unarmed')===true;
+}
 /** Action-specific contributions share the existing skill and DC stacking path. */
 export function stanceAthleticsModifiers(actor:HasStance,action?:string):NumericModifier[]{
   const stance=activeClassStance(actor),scope=action?.replace(/^basic:/,'');
@@ -216,7 +242,8 @@ export function stanceEntryProblem(actor: StanceActor & { armored?: boolean }, s
   const owned = !!actor.feats?.some(f => f.name.trim().toLowerCase() === stance.toLowerCase() && f.level <= actor.level);
   if (actor.side !== 'pc' || !owned) return `${stance} is not one of your abilities.`;
   if (actor.conditions.some(c => ['Dying', 'Unconscious', 'Paralyzed', 'Petrified'].includes(c.name))) return `You can't enter ${stance} now.`;
-  if (isMonkStance(stance) && stance !== 'Gorilla Stance' && actor.armored) return `${stance} requires you to be unarmored.`;
+  if(stance==='Flood Stance'&&activeClassStance(actor)==='Flood Stance')return 'Already holding your Flood Stance breath.';
+  if (isMonkStance(stance) && stance !== 'Gorilla Stance' && stance !== 'Flood Stance' && actor.armored) return `${stance} requires you to be unarmored.`;
   if (isMonkStance(stance) && MONK_STANCES[stance].requiresGround && actor.conditions.some(c => c.name === 'Flying')) return `${stance} requires you to touch the ground.`;
   return undefined;
 }

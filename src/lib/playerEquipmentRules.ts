@@ -1,3 +1,4 @@
+import {activeClassStance} from './earlyClassFeatures';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {mutagenWeaponAvailable} from './rules/integration/mutagenWeapons';
 import {lightHandCount} from './rules/integration/illumination';
@@ -59,6 +60,7 @@ export function changeWeaponGrip(actor:HandState,w:WeaponAttack,hands:1|2){
  return {heldWeaponHands:next,shieldHeld:actor.shieldHeld,freeHands:availableHands({...actor,heldWeaponHands:next})};
 }
 export function weaponReady(actor:HandState&Partial<Pick<Combatant,'className'|'playerSubclass'|'playerSpecials'|'conditions'|'beastkinForm'>>,w:WeaponAttack){
+ if(w.requiresStance&&activeClassStance(actor)!==w.requiresStance)return false;
  if(w.requiresBeastkinHybrid&&actor.beastkinForm!=='hybrid')return false;
  if(!bestialWeaponAvailable(actor,w)||!mutagenWeaponAvailable(actor.conditions??[],w))return false;
  if(!actor.heldWeaponHands)return true;

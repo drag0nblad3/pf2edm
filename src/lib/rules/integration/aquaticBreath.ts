@@ -1,3 +1,4 @@
+import {floodStanceRemaining,endFloodStance} from '../../earlyClassFeatures';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {startHoldingBreath,endBreathTurn,restoreBreathing,settleBreathLoss,type BreathEffect} from '../effects/breath';
 import {ownedBreathCapacity} from '../imports/ownedVitalityRuntime';
@@ -53,18 +54,20 @@ function reconcileBreathState(a:Combatant,submerged:boolean):Combatant{
  }
  if(a.aquaticBreath)return ensureAquaticUnconscious(a);
  const modifier=con(a)!;
- const started=startHoldingBreath(a.id,source(a),modifier,0,true,ownedBreathCapacity(a,Math.max(0,5+modifier)));
+ const started=startHoldingBreath(a.id,source(a),modifier,0,true,Math.max(floodStanceRemaining(a),ownedBreathCapacity(a,Math.max(0,5+modifier))));
  return started?effects({...a,aquaticBreath:started.state},started.effects):a;
 }
 /** A real event supplied by its owner, not an inferred action from prose. */
 export function applyAquaticAirLoss(a:Combatant,tiles:Map<string,GridTile>|undefined,eventId:string,event:'critical-hit'|'critical-damaging-save'|'speech'):Combatant{
- if(!tiles)return a;
- return applySubmergedAirLoss(a,submergedWaterFootprint(a,tiles),eventId,event);
+ return applySubmergedAirLoss(a,!!tiles&&submergedWaterFootprint(a,tiles),eventId,event);
 }
 /** Trusted receipt owners have already captured the recipient's submersion. */
 export function applySubmergedAirLoss(a:Combatant,submerged:boolean,eventId:string,event:'critical-hit'|'critical-damaging-save'|'speech'):Combatant{
+ const flood=floodStanceRemaining(a)>0;
+ if(event==='speech'&&flood)a=endFloodStance(a);
  if(!submerged)return a;
  const current=reconcileBreathState(a,true);
+ if(flood&&event!=='speech')return current;
  if(!admittedAirBreather(current)||!current.aquaticBreath)return current;
  const result=settleBreathLoss(current.aquaticBreath,current.id,eventId,event);
  return result?effects({...current,aquaticBreath:result.state},result.effects):current;
@@ -73,7 +76,7 @@ export function settleAquaticBreathTurn(a:Combatant,tiles:Map<string,GridTile>|u
  const current=reconcileAquaticBreath(a,tiles),s=current.aquaticBreath;
  if(!tiles||!s||s.dead||!aquaticBreathRequired(current,tiles))return {actor:current,damage:0,check:undefined};
  const fortitude=resolveEffectSave(current,'fortitude');
- const result=endBreathTurn(s,{actorId:a.id,turn:s.lastTurn+1,attackedOrCast:current.attacksThisTurn>0||current.aquaticCastThisTurn===true,mustHoldBreath:true,fortitude:{baseModifier:fortitude.total}},roll);
+ const result=endBreathTurn(s,{actorId:a.id,turn:s.lastTurn+1,attackedOrCast:floodStanceRemaining(current)===0&&(current.attacksThisTurn>0||current.aquaticCastThisTurn===true),mustHoldBreath:true,fortitude:{baseModifier:fortitude.total}},roll);
  if(!result)return {actor:current,damage:0,check:undefined};
  return {actor:effects({...current,aquaticBreath:result.state},result.effects),damage:result.effects.reduce((n,e)=>n+(e.kind==='suffocation-damage'?e.amount:0),0),check:result.check};
 }
