@@ -16,6 +16,7 @@ const probeTarget=(actor:Combatant,x:number):Combatant=>({
  id:'greenlight-probe',name:'Greenlight probe',side:actor.side==='enemy'?'pc':'enemy',x,y:actor.y,zFt:actor.zFt??0,level:actor.level,
  actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
  reactionAvailable:false,defeated:false,heroPoints:0,ac:10+actor.level*2,speedFt:25,vision:'normal',initiative:1,
+ perception:actor.level+3,saves:{fortitude:actor.level+3,reflex:actor.level+3,will:actor.level+3},skills:{},size:'Medium',
 } as unknown as Combatant);
 
 export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter:CombatEncounterData,drawStowedWeapon=false):string[]{
