@@ -1,13 +1,13 @@
 import type {Combatant,GridTile,ConditionInstance} from '../../../types/pf2e';
 import {footprintCells,tileKey} from '../combat/gridGeometry';
 import {isAirborne} from '../combat/groundContact';
-import raw from '../../../data/compendium/creatures.json';
+import {lookupCreature} from '../../bestiary';
 
 const rootId='pathfinder-monster-core:1AZoRkLec47xrTqY';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const source=rootId+'/waterbound';
 const text="When not touching water, the living waterfall is Slowed 1 and can't use reactions.";
-const published=raw.find(c=>c.id===rootId)?.abilities.filter(a=>a.name==='Waterbound'&&a.action==='passive'&&a.actions===null&&a.text===text&&a.traits.length===0)??[];
+const published=lookupCreature(rootId)?.abilities.filter(a=>a.name==='Waterbound'&&a.action==='passive'&&a.actions===null&&a.text===text&&a.traits.length===0)??[];
 type Owner=Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'abilities'>>;
 export function ownsWaterbound(a:Owner):boolean{
  const r=a.monsterSaveRoot;
