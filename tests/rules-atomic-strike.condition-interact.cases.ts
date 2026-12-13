@@ -37,3 +37,25 @@ assert.equal(stale.snapshot.revision,result.snapshot.revision);
   assert.equal(result.snapshot.state[0].attacksThisTurn,1);
   assert.deepEqual(result.snapshot.state[0].conditions,successful?[other]:[spear,other]);
  }
+
+import {getConditionValue} from '../src/lib/rules/combat/conditionState';
+import {projectCombatConditions} from '../src/lib/rules/integration/combatConditionProjection';
+import {conditionValue,conditionModifiers} from '../src/lib/rules/effects/conditions';
+{
+ const base:ConditionInstance={name:'Clumsy',value:2,sourceId:'other',applicationId:'base'};
+ const spear:ConditionInstance={name:'Clumsy',value:1,conditionValueMode:'additive',interactRecovery:'self-athletics',spellDC:1,sourceId:'caster',applicationId:'additive',durationRounds:10};
+ const subject={...hero,conditions:[base,spear],actionsRemaining:3};
+ const projected=projectCombatConditions(subject);
+ assert.equal(getConditionValue(subject,'Clumsy'),3);
+ assert.equal(conditionValue(projected,'clumsy'),3);
+ assert.equal(conditionModifiers(projected,{kind:'dc',selector:'ac'}).find(m=>m.source==='clumsy')?.value,-3);
+ assert.equal(getConditionValue({...subject,conditions:[spear]},'Clumsy'),1);
+ assert.equal(getConditionValue({...subject,conditions:[base,spear,{...spear,applicationId:'other-spear'}]},'Clumsy'),3);
+ const encumbered={...subject,conditions:[{name:'Encumbered' as const},spear]};
+ assert.equal(conditionModifiers(projectCombatConditions(encumbered),{kind:'dc',selector:'ac'}).find(m=>m.source==='clumsy')?.value,-2);
+ const g={...geometry,strike:{...geometry.strike,turnOwnerId:subject.id}};
+ const result=dispatchCombatAction(initialCombatantSnapshot([subject]),conditionInteractRequest('remove-additive',subject.id,'additive'),0,g,{next:()=>.999});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(getConditionValue(result.snapshot.state[0],'Clumsy'),2);
+ assert.deepEqual(result.snapshot.state[0].conditions,[base]);
+}
