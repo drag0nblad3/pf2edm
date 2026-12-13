@@ -511,7 +511,7 @@
       "sourceFingerprint": "7567bfc77966ab0a2c7c9580f6b1d1c65986bfdd5f37f0abaa204efff453f73b",
       "name": "Heart's Desire",
       "rank": 3,
-      "blockedBy": "On success apply the -2 status penalty to checks determining reaction effects; on failure or critical failure prohibit reactions for 1 minute; on critical failure treat every space as difficult terrain. At each +2 heightened ranks, manually resolve one additional target without spending another focus point. Exact-head generator and acquired native cast verification pending.",
+      "blockedBy": "On success apply the -2 status penalty to checks determining reaction effects; on failure or critical failure prohibit reactions for 1 minute; on critical failure treat every space as difficult terrain. Exact-head generator and acquired native cast verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
