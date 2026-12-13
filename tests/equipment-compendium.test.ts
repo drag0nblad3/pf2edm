@@ -237,3 +237,10 @@ assert.equal(heldConsumableLink(bombHolder,acidDose)?.id,'dose');
 assert.equal(bombWeaponProfile(bombHolder,fireDose).attackBonus,10);
 assert.deepEqual(releaseHeldConsumable(bombHolder,acidDose).heldItemHands,{});
 assert.equal(releaseHeldConsumable(bombHolder,acidDose).freeHands,2);
+
+import {requiresPotencyCrystalTrigger} from '../src/lib/equipmentCompendium';
+assert.equal(requiresPotencyCrystalTrigger({equipmentSourceId:'equipment:ZCsksGf6NPUKz2Uw',name:'Renamed crystal'}),true);
+assert.equal(requiresPotencyCrystalTrigger({name:'Potency Crystal (Talisman)'}),true);
+assert.equal(requiresPotencyCrystalTrigger({name:'Potency Crystal'}),true);
+assert.equal(requiresPotencyCrystalTrigger({equipmentSourceId:'equipment:2RuepCemJhrpKKao',name:'Potency Crystal'}),false);
+assert.equal(requiresPotencyCrystalTrigger({name:'Other talisman'}),false);

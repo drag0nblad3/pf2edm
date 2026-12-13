@@ -1,3 +1,5 @@
+import {socialClassFeatModifiers} from './classFeatSocialChecks';
+import {isDniFeat} from '../../compendium/contentDni';
 import {preparedCommanderLoreSource} from '../integration/commanderTacticAuthority';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkills';
@@ -17,6 +19,13 @@ type Choice={skill:SkillKey;minimumRank:Rank;source?:string;minimumLevel?:number
 type LoreSubstitution={name:string;source:string;bonusRankSkill?:SkillKey};
 type ActionRule={loreSubstitution?:LoreSubstitution;skills:readonly SkillKey[];minimumRank:0|2;label:string;toolkit?:ToolkitKind;allowAlternateLore?:boolean;requiresSource?:string;substitutions?:readonly Choice[]};
 const traditions=['arcana','nature','occultism','religion'] as const;
+const reverseEngineerSource='feats:Na1qfHd6AFAXoN1A';
+const reverseEngineer={skill:'crafting',minimumRank:2,source:reverseEngineerSource,minimumLevel:2} as const;
+function classChoiceAllowed(actor:CharacterSheet,choice:Choice):boolean{
+ if(choice.source!==reverseEngineerSource)return true;
+ return actor.className.trim().toLowerCase()==='inventor'&&!isDniFeat('Reverse Engineer',reverseEngineerSource)&&
+  actor.feats.some(f=>f.category==='Class'&&ownsActionSource({...actor,feats:[f]},reverseEngineerSource,2));
+}
 const courtly={skill:'society',minimumRank:2,source:'feats:JtjnFsOToBLnSRO9'} as const;
 const unified={skill:'arcana',minimumRank:8,source:'feats:hrq3NOpS6148aVY1',minimumLevel:15} as const;
 const deceptiveWorship={skill:'occultism',minimumRank:2,source:'feats:r7cgrrHh75R8UEqN'} as const;
@@ -29,8 +38,8 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
  climb:{skills:['athletics'],minimumRank:0,label:'Climb'},
  // Explicit context: object without an easy grip.
  'force-open-pry':{skills:['athletics'],minimumRank:0,label:'Force Open (pry)'},
- 'disable-a-device':{skills:['thievery'],minimumRank:2,label:'Disable a Device',toolkit:'thievery',substitutions:[{skill:'crafting',minimumRank:6,source:'feats:TkCy7jZUjhD8IypE',minimumLevel:7}]},
- 'pick-a-lock':{skills:['thievery'],minimumRank:2,label:'Pick a Lock',toolkit:'thievery',allowAlternateLore:true,substitutions:[{skill:'crafting',minimumRank:6,source:'feats:TkCy7jZUjhD8IypE',minimumLevel:7}]},
+ 'disable-a-device':{skills:['thievery'],minimumRank:2,label:'Disable a Device',toolkit:'thievery',substitutions:[reverseEngineer,{skill:'crafting',minimumRank:6,source:'feats:TkCy7jZUjhD8IypE',minimumLevel:7}]},
+ 'pick-a-lock':{skills:['thievery'],minimumRank:2,label:'Pick a Lock',toolkit:'thievery',allowAlternateLore:true,substitutions:[reverseEngineer,{skill:'crafting',minimumRank:6,source:'feats:TkCy7jZUjhD8IypE',minimumLevel:7}]},
  'make-impression':{skills:['diplomacy'],minimumRank:0,label:'Make an Impression',substitutions:[performer]},
  'make-impression-negotiation':{skills:['diplomacy'],minimumRank:0,label:'Make an Impression (negotiation)',substitutions:[performer],loreSubstitution:contractLore},
  'request-negotiation':{skills:['diplomacy'],minimumRank:0,label:'Request (negotiation)',loreSubstitution:contractLore,substitutions:[{skill:'deception',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'diplomacy',rank:4}]}]},
@@ -92,7 +101,7 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  const rule=actionRequirements[h.checkAction];
  if(!rule||rule.toolkit&&!kit||rule.requiresSource&&(!ownsActionSource(actor,rule.requiresSource)||(h.checkAction!=='track-full-speed'&&!h.isSecret)||(effectiveExplorationSkillRank(actor,h.skill)??0)<rule.minimumRank))return [];
  const choices:Choice[]=[{skill:h.skill,minimumRank:rule.minimumRank},...(rule.substitutions??[])];
- return [...new Set(choices.filter(c=>actor.skills?.[c.skill]&&
+ return [...new Set(choices.filter(c=>actor.skills?.[c.skill]&&classChoiceAllowed(actor,c)&&
   (c.requiresRanks??[]).every(r=>(effectiveExplorationSkillRank(actor,r.skill)??0)>=r.rank)&&
   (c.source?((effectiveExplorationSkillRank(actor,c.skill)??0)>=c.minimumRank&&ownsActionSource(actor,c.source,c.minimumLevel)):!c.minimumRank||canAttemptSkillAction(actor,effectiveExplorationSkillRank(actor,c.skill),c.minimumRank))).map(c=>c.skill))];
 }
@@ -110,6 +119,9 @@ export function authoredLoreSubstitution(h:ExplorationHotspot,actor:CharacterShe
 /** Explicit noble context, never inferred from narrative. Normal skill bonuses
  * participate in the same typed stack as other circumstance modifiers. */
 export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
+ return [...baseAuthoredSkillModifiers(h,actor,skill),...socialClassFeatModifiers(actor,h,skill)];
+}
+function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  if((h.checkAction==='identify-magic'||h.checkAction==='identify-magic-item')&&(actor.skills[skill]?.profRank??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster'))
   return [{source:'feats:vuApM8xHOZs4o6oS',type:'circumstance',value:2}];
  const rank=effectiveExplorationSkillRank(actor,skill)??0;

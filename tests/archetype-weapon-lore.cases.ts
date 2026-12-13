@@ -97,7 +97,7 @@ export function runArchetypeWeaponLoreCases(build:Build){
 
  // Direct builds and advancement use the same source-owned bonus grant.
  {
-   const patch={freeArchetypeFeats:['Pirate Dedication','Pirate Combat Training']};
+   const patch:Partial<CharacterBuilderDraft>={trainedSkills:['intimidation'],freeArchetypeFeats:['Pirate Dedication','Pirate Combat Training']};
    const missing=build('Fighter',4,patch);
    assert.ok(pirateTrainingGrant(missing));
    assert.equal(pirateTrainingGrant(missing)?.feat.extra,undefined);

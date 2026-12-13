@@ -1,3 +1,4 @@
+import {isPublishedAllAroundVisionRoot} from '../integration/monsterAllAroundVision';
 import {isPublishedContextCheckRoot} from '../integration/monsterContextChecks';
 import {isLowVenomRoot} from './publishedAfflictions';
 import {isPublishedStrikeSaveRiderRoot} from '../integration/strikeSaveRiderSources';
@@ -49,7 +50,7 @@ if(actionCatalog.revision===catalog.revision)for(const r of actionCatalog.record
   actionByParent.set(r.parentId,list);
  });
 }
-const savedParent=(id:string)=>isPublishedEnemyStrikeRiderRoot(id)||isPublishedStrikeSaveRiderRoot(id)||isPublishedOriginDefenseRoot(id)||isPublishedMaulerRoot(id)||isElementalResonanceRoot(id)||isLowVenomRoot(id)||isCommonerMobRoot(id)||isFlashBeetleRoot(id)||isLowLevelPrecisionRoot(id)||byParent.has(id)||actionByParent.has(id)||isPublishedRadialFollowupRoot(id)||isPublishedMonsterTerrainRoot(id)||isPublishedContextCheckRoot(id);
+const savedParent=(id:string)=>isPublishedAllAroundVisionRoot(id)||isPublishedEnemyStrikeRiderRoot(id)||isPublishedStrikeSaveRiderRoot(id)||isPublishedOriginDefenseRoot(id)||isPublishedMaulerRoot(id)||isElementalResonanceRoot(id)||isLowVenomRoot(id)||isCommonerMobRoot(id)||isFlashBeetleRoot(id)||isLowLevelPrecisionRoot(id)||byParent.has(id)||actionByParent.has(id)||isPublishedRadialFollowupRoot(id)||isPublishedMonsterTerrainRoot(id)||isPublishedContextCheckRoot(id);
 
 export const orcScrapperRootId='pathfinder-monster-core:YReM6QbqwUz3UTP7';
 const byId=new Map(catalog.records.map(r=>[r.id,r]));

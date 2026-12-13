@@ -457,9 +457,7 @@ function useTacticalBoardController({
     }
   ): boolean => executeLegacyBoardStrike({ encounter, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, resolverPending, combatants, round, lightSources, darknessZones, focusActionAndReturn, pendingReaction, setPendingReaction, pendingHeroReroll, setPendingHeroReroll, turnOwner, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, showResultBanner, recordEnemyAcDeduction, recordEnemySaveOrPercDeduction, isWallTile, forcedMoveAway, applyDamageToCombatant, spendActions, resolvePreparedAid, triggerReactiveStrikes, executeStrike },attacker, target, weapon, options);
 
-  /**
-   * Handle Tile Click (Movement, Tumble Through, Climb, Fly, Sudden Charge, or Selecting Token)
-   */
+  /** Handle tile clicks for movement or token selection. */
   const lastMoveTap=useRef<{key:string;time:number}|null>(null);
   const [drawnPath,setDrawnPath]=useState<readonly string[]|null>(null);
   const [movementAim,setMovementAim]=useState<{x:number;y:number}|null>(null);
@@ -766,7 +764,7 @@ function useTacticalBoardController({
       publishTurnBoundary(result);
       return;
     }
-    if(nativeRegeneration||combatants.some(a=>a.temporaryTerrain?.length)){setPilotError('Native turn boundary unavailable; legacy advancement refused.');return;}
+    if(nativeRegeneration||combatants.some(a=>a.temporaryTerrain?.length||a.conditions.some(c=>c.name==='Lodged Projectile'))){setPilotError('Native turn boundary unavailable; legacy advancement refused.');return;}
     if(recovery&&!legacyRecovery){
       executeBoardDyingRecovery({activeCombatant,setCombatants,pushLog,handleEndTurn:()=>finishTurn(undefined,true)},recovery==='heroic');return;
     }

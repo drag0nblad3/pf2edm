@@ -1,11 +1,34 @@
 import naturalStrikeArchive from '../data/characterBuilder/ancestryNaturalStrikes.json';
 import { ancestryIdentity } from './characterSourceFacts';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
-import type { WeaponAttack, AttributeKey, ProficiencyRank, ImportedFeat } from '../types/pf2e';
+import {VERSATILE_ATTACKS} from './versatileHeritageChoices';
+import type { Combatant, WeaponAttack, AttributeKey, ProficiencyRank, ImportedFeat } from '../types/pf2e';
 
 interface NaturalStrikeRow {sourceId:string;ancestry:string|null;heritage:string|null;id:string;name:string;type:string;die:number;group:'brawling'|'dart';traits:string[];range?:number;excludeHeritage?:string}
 const naturalRows=naturalStrikeArchive as NaturalStrikeRow[];
+const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+const crown={feat:'Crown of Bone',sourceId:'feats:pC9sGxKBOGWQLOuw'};
+const sarangayHorns='ancestry-heritage-LhgVj9GhPsXGfwAM';
+const aspect={feat:'Draconic Aspect',sourceId:'feats:U38YThMudfDihnj1'};
+const deadlyAspect={feat:'Deadly Aspect',sourceId:'feats:7EbfPEq1Hd2s2wAh'};
+const tenacious={feat:'Tenacious Jaws',sourceId:'feats:1KtlTS3dWcqRWwb8'};
+function nativeMelee(w:WeaponAttack){return w.weaponCategory==='unarmed'&&w.group==='brawling'&&!w.isRanged&&w.traits.includes('unarmed');}
+export function ownedCrownOfBone(actor:Combatant,w:WeaponAttack){
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&ancestryIdentity(actor.playerAncestry??'')==='sarangay'&&w.id===sarangayHorns&&nativeMelee(w)&&w.damageType==='piercing'&&w.damageDie===8&&w.traits.includes('concussive')&&!!ownedFixedAncestrySource(actor.feats??[],actor.level,crown,revision);
+}
+/** Only the recorded Draconic Aspect attack is upgraded, preserving the base
+ * attack, runes and accumulated weapon traits during advancement. */
+export function projectDraconicNaturalUpgrade(w:WeaponAttack,heritage:string,feats:readonly ImportedFeat[],level:number,choice?:string):WeaponAttack{
+ if(ancestryIdentity(heritage)!=='dragonblood'||level<5||!nativeMelee(w)||!ownedFixedAncestrySource(feats,level,aspect,revision))return w;
+ const expected=VERSATILE_ATTACKS['Draconic Aspect'].find(a=>a.name===choice);
+ if(!expected||w.id!=='ancestry-feat-draconic-aspect-'+expected.name.toLowerCase()||w.damageType!==expected.type||!expected.traits.every(t=>w.traits.includes(t)))return w;
+ const traits=[...w.traits];
+ if((ownedFixedAncestrySource(feats,level,deadlyAspect,revision)?.level??0)>=5)traits.push('deadly d8');
+ if(expected.name==='Jaws'&&(ownedFixedAncestrySource(feats,level,tenacious,revision)?.level??0)>=5)traits.push('grapple');
+ return traits.length===w.traits.length?w:{...w,traits:[...new Set(traits)]};
+}
 const naturalUpgradeRows=[
+ {feat:crown.feat,sourceId:crown.sourceId,ancestry:'sarangay',id:sarangayHorns,oldDie:6,die:8,trait:'concussive'},
  {feat:'Crunch',sourceId:'feats:aOhZUMCn0o2ZMkdW',ancestry:'kholo',id:'ancestry-heritage-jatezR4bENwhC6GL',oldDie:6,die:8,trait:'grapple'},
  {feat:'Vicious Incisors',sourceId:'feats:QHwajD5n8P3oS9Wb',ancestry:'ratfolk',id:'ancestry-heritage-sW4ObB8wyLPPYvGj',oldDie:4,die:6,trait:'backstabber'},
 ] as const;
