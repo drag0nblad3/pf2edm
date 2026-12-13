@@ -1,3 +1,6 @@
+import {ownsLowLevelSource} from './lowLevelSkillFeats';
+import {effectiveCombatSkillRank} from '../integration/temporaryMutagenSkills';
+import type {NumericModifier} from '../resolution/modifiers';
 import archive from '../../../data/compendium/source-databases/hazards-001.json';
 import type {Combatant,ConditionInstance,DegreeOfSuccess,SaveKey,SceneHazardPlacement} from '../../../types/pf2e';
 import {readHazardCheckEvidence} from './hazardChecks';
@@ -43,7 +46,7 @@ export function validHazardArea(state:readonly Combatant[],area:HazardArea){
 /** Shared native saves, damage and condition grants; outcomes need not use
  * basic-save multipliers. Geometry, response windows and commit belong to
  * the caller. All recipients are validated before any dice are consumed. */
-export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly Combatant[],area:HazardArea,applicationId:string,roll:DieRoller){
+export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly Combatant[],area:HazardArea,applicationId:string,roll:DieRoller,failedDisableActorId?:string){
  // Source/trigger admission and transaction ownership remain with the
  // existing hazard caller. Bind the compiler's normalized group before
  // any dice or mutation, then use the same atomic native settlement.
@@ -60,7 +63,13 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
  for(const row of area.recipients){
   const target=actors.find(a=>a.id===row.actorId)!;
   if(spellEffectImmunity(target,{id:d.spellSourceId??d.sourceId,publishedSpellSourceId:d.spellSourceId,traits:[...d.traits],isSpellAttack:false}).length){outcomes.push({actorId:target.id,degree:'immune',amount:0,hpLost:0});continue;}
-  const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...new Set([...d.traits,...(originTraits?.includes('trap')?['trap']:[])])],d.save==='reflex'&&row.coverBonus?[{source:'Area cover',type:'circumstance',value:row.coverBonus}]:[],originTraits);
+  const modifiers:NumericModifier[]=d.save==='reflex'&&row.coverBonus?[{source:'Area cover',type:'circumstance',value:row.coverBonus}]:[];
+  // Wary Disarmament: only the actual failed disabler, on this immediate
+  // hazard response. Ordinary entry and later routine effects omit the ID.
+  const wary='feats:RLBYJiGMVkaGL5w9';
+  if(target.id===failedDisableActorId&&target.side==='pc'&&(effectiveCombatSkillRank(target,'thievery')??0)>=4&&ownsLowLevelSource(target,wary,2,'Skill'))
+   modifiers.push({source:wary,type:'circumstance',value:2});
+  const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...new Set([...d.traits,...(originTraits?.includes('trap')?['trap']:[])])],modifiers,originTraits);
   const rule=d.rows[check.degree],packets=rolled.map(p=>({...p,amount:scaleDamage(p.amount,rule.multiplier)})).filter(p=>p.amount>0);
   const conditions:ConditionInstance[]=rule.persistent?[{name:'Persistent Damage',damageFormula:rule.persistent.formula,damageType:rule.persistent.type}]:[];
   if(rule.prone)conditions.push({name:'Prone'});
