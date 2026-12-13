@@ -1,7 +1,7 @@
 import {previousMovementEvidence,rushingGoatDamage} from '../src/lib/rules/integration/previousActionEvidence';
-import {moveRequest,strikeRequest,updateLegacyCombatants} from '../src/lib/rules/integration/basicCombatActions';
+import {moveRequest,updateLegacyCombatants} from '../src/lib/rules/integration/basicCombatActions';
 import {grantStumblingOpening,stumblingSwingOffGuard,consumeStumblingOpening,expireStumblingOpenings} from '../src/lib/rules/integration/stumblingStance';
-import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import {resolveCombatSkillCheck,resolveCombatPerceptionDC,maneuverDefenseDC} from '../src/lib/rules/combat/statistics';
 import {reconcileAquaticBreath,applyAquaticAirLoss,settleAquaticBreathTurn,FLOOD_BREATH_SOURCE} from '../src/lib/rules/integration/aquaticBreath';
 import {aquaticAttackModifiers} from '../src/lib/rules/combat/waterMovement';
 import {weaponReady} from '../src/lib/playerEquipmentRules';
@@ -20,7 +20,7 @@ import { classifyImportedFeat } from '../src/lib/pf2eCompendium';
 import {
   MONK_STANCES, MAGUS_HYBRID_STUDIES, KINETIC_GATES, MONK_FIRST_LEVEL_FEATS, classStanceState, stanceFortitudeBonus, stancePoisonResistance, activeClassStance, stanceStrikeProblem, stanceAcModifiers,
   stanceSpeedModifierFt, arcaneCascadeStrikeDamage, arcaneCascadeSpellResistance, inexorableIronTempHp, withSpellResistance,
-  arcaneCascadeAmount, kineticGateElements, stanceAthleticsModifiers, stanceManeuverDefense, stanceClimbDegree, floodStanceRemaining, expireFloodStance, stanceFireResistance, stanceDeceptionModifiers,
+  arcaneCascadeAmount, kineticGateElements, stanceAthleticsModifiers, stanceManeuverDefense, stanceClimbDegree, floodStanceRemaining, expireFloodStance, stanceFireResistance, stanceDeceptionModifiers, stanceFeintDefense,
 } from '../src/lib/earlyClassFeatures';
 import { validateStrike } from '../src/lib/rules/integration/strikeCheck';
 import { planStrikeDamage } from '../src/lib/rules/integration/strikeDamage';
@@ -141,7 +141,7 @@ const outOfTurn = previewBasicAction(initialCombatantSnapshot([engineMonk, targe
 assert.ok(outOfTurn.route === 'resolver' && !outOfTurn.result.allowed, 'stances need your encounter turn');
 
 // New stance attacks are built from normal feat ownership and use the shared entry action.
-for(const name of ['Gorilla Stance','Reflective Ripple Stance','Flood Stance','Rain of Embers Stance','Stumbling Stance','Rushing Goat Stance'] as const){
+for(const name of ['Gorilla Stance','Reflective Ripple Stance','Flood Stance','Rain of Embers Stance','Stumbling Stance','Rushing Goat Stance','Twisting Petal Stance'] as const){
   const sheet=build('Monk',1,{subclassName:name});
   assert.ok(sheet.weapons.some(w=>w.requiresStance===name),name+' attack acquisition');
   assert.ok(sheet.feats.some(f=>f.name===name&&f.combatActionKey==='class_stance'),name+' action acquisition');
@@ -256,6 +256,18 @@ const goatHistory={...goat,weaponAttemptsThisTurn:[{id:'previous',turnId:'goat-t
 assert.equal(planStrikeDamage(goatHistory,goatEnemy,horn,[goatHistory,goatEnemy],1,false,false,false,{previousMovementEvidence:moveEvidence,weaponHistoryTurnId:'goat-turn'},()=>4).baseDmg,uncharged.baseDmg+1,'Forceful and movement bonus do not stack');
 const climber:Combatant={...goat,x:1,conditions:[{name:'Climbing'}],heldWeaponHands:{},freeHands:0};
 assert.equal(validateStrike(climber,goatEnemy,horn,[climber,goatEnemy],tiles,1,true).allowed,true,'Ramming Horn needs no free hand while climbing');
+
+// Twisting Petal: both checks and both defensive DCs are scoped to the action.
+const petal:Combatant={...goat,stanceState:classStanceState('Twisting Petal Stance'),feats:[classifyImportedFeat('Twisting Petal Stance','Class',1)],skillRanks:{deception:2},skills:{athletics:6,deception:6},perception:5};
+const noPetal:Combatant={...petal,stanceState:undefined};
+assert.equal(resolveCombatSkillCheck(petal,'athletics',[],'rolled-skill','shove').total,resolveCombatSkillCheck(noPetal,'athletics',[],'rolled-skill','shove').total+1);
+assert.equal(resolveCombatSkillCheck(petal,'athletics',[],'rolled-skill','trip').total,resolveCombatSkillCheck(noPetal,'athletics',[],'rolled-skill','trip').total);
+assert.equal(resolveCombatSkillCheck(petal,'deception',[],'rolled-skill','feint').total,resolveCombatSkillCheck(noPetal,'deception',[],'rolled-skill','feint').total+1);
+assert.equal(maneuverDefenseDC(petal,'fortitude','shove'),maneuverDefenseDC(noPetal,'fortitude','shove')+2);
+assert.equal(maneuverDefenseDC(petal,'fortitude','reposition'),maneuverDefenseDC(noPetal,'fortitude','reposition'));
+assert.equal(resolveCombatPerceptionDC(petal,target.id,stanceFeintDefense(petal)).dc,resolveCombatPerceptionDC(noPetal,target.id).dc+2);
+assert.equal(resolveCombatPerceptionDC(petal,target.id).dc,resolveCombatPerceptionDC(noPetal,target.id).dc);
+assert.deepEqual(stanceFeintDefense(noPetal),[]);
 
 // Cobra Stance: +1 circumstance to Fortitude, poison resistance half level.
 const cobra = { ...base, level: 4, stanceState: classStanceState('Cobra Stance') };

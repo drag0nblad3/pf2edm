@@ -1,3 +1,4 @@
+import {stanceFeintDefense} from '../lib/earlyClassFeatures';
 import {accompanist,threatDisplay} from '../lib/rules/integration/familiarSupport';
 import {classFeatCrushingGrabDamage,type GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
 import {heritageAthleticsDegree} from '../lib/ancestryHeritageRules';
@@ -386,7 +387,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       reposition:{dc:maneuverDefenseDC(target,'fortitude','reposition'),stat:'fortitude' as const,label:'Reposition'},
       grapple: { dc: resolveAthleticsDefenseDC(target,'fortitude','grapple'), stat: 'fortitude' as const, label: 'Grapple' },
       disarm: { dc: maneuverDefenseDC(target,'reflex','disarm'), stat: 'reflex' as const, label: 'Disarm' },
-      feint: { dc: resolveCombatPerceptionDC(target,activeCombatant.id).dc, stat: 'perception' as const, label: overextend?'Overextending Feint':'Feint' },
+      feint: { dc: resolveCombatPerceptionDC(target,activeCombatant.id,stanceFeintDefense(target)).dc, stat: 'perception' as const, label: overextend?'Overextending Feint':'Feint' },
     }[kind];
 
     const bravado=swashbucklerBravado(activeCombatant,kind);
