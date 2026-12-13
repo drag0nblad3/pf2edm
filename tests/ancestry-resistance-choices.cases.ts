@@ -1,3 +1,4 @@
+import {projectOwnedAncestrySize} from '../src/lib/ancestryMovement';
 import {handyPawsRepairModifiers} from '../src/lib/rules/exploration/repairFeats';
 import {ancestryScentRange,ancestryFrightenedGrantReduction,ancestryObjectHardnessReduction} from '../src/lib/ancestryCombatPassives';
 import {impreciseArchetypeSense} from '../src/lib/rules/combat/visibility';
@@ -246,4 +247,14 @@ assert.equal(ancestryObjectHardnessReduction(vandal),5);
 assert.equal(ancestryObjectHardnessReduction({...vandal,level:4}),0);
 assert.equal(ancestryObjectHardnessReduction({...vandal,feats:[]}),0);
 assert.equal(resolveObjectDamage(durable,10,{hardnessReduction:ancestryObjectHardnessReduction(vandal)}).object.hp,11);
+
+const mighty=acquired('Mighty Dragonet',1);
+assert.equal(mighty.publishedFeatSourceId,'feats:txVv3rZuYyp0miFz');
+assert.equal(projectOwnedAncestrySize('Dragonet',[mighty],1,'Tiny'),'Small');
+assert.equal(projectOwnedAncestrySize('Dragonet',[{...mighty,level:5}],5,'Tiny'),'Small');
+assert.equal(projectOwnedAncestrySize('Dragonet',[mighty],1,'Medium'),'Medium');
+assert.equal(projectOwnedAncestrySize('Dragonet',[],1,'Tiny'),'Tiny');
+assert.equal(projectOwnedAncestrySize('Sprite',[mighty],1,'Tiny'),'Tiny');
+assert.equal(projectOwnedAncestrySize('Dragonet',[{...mighty,slot:undefined}],1,'Tiny'),'Tiny');
+assert.equal(projectOwnedAncestrySize('Dragonet',[{...mighty,sourceLink:undefined,publishedFeatSourceId:undefined}],1,'Tiny'),'Tiny');
 }
