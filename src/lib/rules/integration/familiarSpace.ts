@@ -16,7 +16,7 @@ export function toggleFamiliarSpace(state:Combatant[],ownerId:string,id:string,b
 export function transitionFamiliarSpace(state:Combatant[],ownerId:string,id:string,board:CombatEncounterData,tiles:Map<string,GridTile>){
  const owner=state.find(c=>c.id===ownerId),fam=state.find(c=>c.id===id);
  if(owner?.side!=='pc'||owner.masterCombatantId||fam?.side!=='pc'||fam.masterCombatantId!==ownerId||
-    fam.companionKind!=='familiar'||fam.isSummoned||fam.mountedRiderId||fam.mountedOnId||
+    fam.companionKind!=='familiar'||fam.deliveringItem||fam.isSummoned||fam.mountedRiderId||fam.mountedOnId||
     owner.defeated||fam.defeated||owner.currentHp<=0||fam.currentHp<=0)return state;
  const next={...fam,x:owner.x,y:owner.y,zFt:owner.zFt,mergedFamiliar:!fam.mergedFamiliar};
  if(fam.mergedFamiliar){

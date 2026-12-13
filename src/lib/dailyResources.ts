@@ -320,6 +320,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   delete d.restorativeFamiliarUsed;
   delete d.familiarMedicUsed;
   delete d.extraVialUsed;
+  delete d.innateSurgeUsed;
   delete d.recallFamiliarUsed;
   const items = syncArchetypeItems(pc, d, true);
   if (items) d.archetypeItems = items;

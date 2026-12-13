@@ -30,7 +30,8 @@ export const elementalChoices=['Air','Earth','Fire','Metal','Water','Wood'].map(
 const forms=['Dragon','Plant','Fungus','Construct','Undead','Elemental',...elementalChoices.map(c=>c.name)];
 export const speedChoices=['Fast Movement','Fast Movement (Fly)','Fast Movement (Climb)'];
 export function removeFamiliarChoice(chosen:readonly string[],name:string){
- return chosen.filter(n=>n!==name&&!(name==='Manual Dexterity'&&n==='Lab Assistant')&&!(name==='Flier'&&n===speedChoices[1])&&!(name==='Climber'&&n===speedChoices[2])&&!(name==='Tough'&&n==='Construct')&&
+ const removeOpinion=name.startsWith('Skilled (')&&!familiarSkillChoices.some(c=>c.name!==name&&chosen.includes(c.name));
+ return chosen.filter(n=>n!==name&&!(removeOpinion&&n==='Second Opinion')&&!(name==='Manual Dexterity'&&(n==='Lab Assistant'||n==='Item Delivery'))&&!(name==='Flier'&&n===speedChoices[1])&&!(name==='Climber'&&n===speedChoices[2])&&!(name==='Tough'&&n==='Construct')&&
    !(name.startsWith('Resistance (')&&(n==='Greater Resistance'||n==='Major Resistance'||n==='Elemental'||elementalChoices.some(c=>c.name===n))));
 }
 
@@ -40,7 +41,8 @@ export function familiarAbilityAvailable(name:string, chosen:readonly string[], 
   if(speedChoices.includes(name))return !chosen.some(a=>speedChoices.includes(a))&&
     (name===speedChoices[0]||chosen.includes(name===speedChoices[1]?'Flier':'Climber'));
   if(forms.includes(name)&&chosen.some(n=>forms.includes(n)))return false;
-  if(name==='Lab Assistant')return chosen.includes('Manual Dexterity');
+  if(name==='Second Opinion')return familiarSkillChoices.some(c=>chosen.includes(c.name));
+  if(name==='Lab Assistant'||name==='Item Delivery')return chosen.includes('Manual Dexterity');
   if(name==='Construct')return chosen.includes('Tough');
   if(name==='Elemental'||elementalChoices.some(c=>c.name===name))return hasPair;
   if (name === 'Greater Resistance') return hasPair;
@@ -84,6 +86,14 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
  const undead=form==='Undead';
  const traits=element?['elemental',element.trait]:[construct?'construct':undead?'undead':
    form&&['Dragon','Plant','Fungus'].includes(form)?form.toLowerCase():'animal'];
+ // The Rage of Elements abilities add a trait independently of Elemental's
+ // type replacement. They do not grant that ability's immunity package.
+ const elementalGift=(trait:string)=>prepared.has(normalizeRulesName('Elemental Familiar ('+trait+')'));
+ for(const trait of ['earth','fire','metal']){
+   if(elementalGift(trait)&&!traits.includes(trait))traits.push(trait);
+ }
+ const resistances=pair?.types.map(type=>({type,value}))??[];
+ if(prepared.has('radiant')&&half>0)resistances.push({type:'void',value:half},{type:'evil',value:half});
  if(fam.subtype==='Spirit'&&ownsShamanPractice(owner.className,owner.level,owner.feats??[]))traits.push('spirit');
  if(amphibious)traits.push('amphibious');
  const immunities=element?['bleed','paralyzed','poison','sleep',element.trait]:
@@ -97,9 +107,14 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
    familiarLight: prepared.has('luminous')?'lit' as const:undefined,
    freeHands: prepared.has('manual dexterity')?2:0,
    labAssistant: prepared.has('manual dexterity')&&prepared.has('lab assistant'),
+   valet:prepared.has('valet'),
+   itemDelivery:prepared.has('manual dexterity')&&prepared.has('item delivery'),
+   innateSurge:prepared.has('innate surge'),
    recallFamiliar: prepared.has('recall familiar'),
    extraVial: prepared.has('extra vial'),
    lifelink: prepared.has('lifelink'),
+   aidChoices:fam.dailyAbilities??[],
+   familiarSkilled:familiarSkillChoices.filter(c=>prepared.has(normalizeRulesName(c.name))).map(c=>c.key),
    medic: prepared.has('medic'),
    threatDisplay: prepared.has('threat display'),
    accompanist: prepared.has('accompanist'),
@@ -114,7 +129,10 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
      lifesense: prepared.has('soul sight') ? 30 : undefined,
      echolocation: prepared.has('echolocation') ? 20 : undefined,
    },
-   resistances: pair?.types.map(type => ({type,value})),
+   resistances:resistances.length?resistances:undefined,
+   familiarFireLight:elementalGift('fire'),
+   familiarEarthResistance:elementalGift('earth')&&half>0?half:undefined,
+   familiarMetalResistance:elementalGift('metal')&&half>0?half:undefined,
    traits, immunities, voidHealing:undead,
    alternateSpeeds: {
      fly: prepared.has('flier') ? (fast===speedChoices[1]?40:25) : undefined,

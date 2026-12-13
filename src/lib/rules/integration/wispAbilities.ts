@@ -37,8 +37,12 @@ export function reviewedWispLights(state:readonly Combatant[]):MapLightSource[]{
 /** Reproject derived auras against the current working state. A pending
  * move or reaction may have moved or defeated a bearer since UI preflight. */
 export function combatLightsForState(lights:readonly MapLightSource[],state:readonly Combatant[]):MapLightSource[]{
- const luminous=state.filter(c=>c.companionKind==='familiar'&&!c.mergedFamiliar&&c.familiarLight==='lit'&&!c.defeated&&c.currentHp>0)
-  .map(c=>({id:'familiar-light:'+c.id,x:c.x,y:c.y,brightRadiusFt:30,dimRadiusFt:60,label:'Luminous',attachedToCombatantId:c.id}));
+ const luminous=state.filter(c=>c.companionKind==='familiar'&&!c.mergedFamiliar&&(c.familiarLight==='lit'||c.familiarFireLight)&&!c.defeated&&c.currentHp>0)
+  .map(c=>{
+    const brightRadiusFt=c.familiarLight==='lit'?30:20;
+    return {id:'familiar-light:'+c.id,x:c.x,y:c.y,brightRadiusFt,dimRadiusFt:brightRadiusFt*2,
+      label:c.familiarLight==='lit'?'Luminous':'Elemental Familiar (Fire)',attachedToCombatantId:c.id};
+  });
  return [...luminous,...projectAttachedLights(lights.filter(l=>!l.id.startsWith('familiar-light:')&&!l.id.startsWith('reviewed-flash-beetle:')&&!l.id.startsWith('reviewed-wisp-glow:')&&!l.id.startsWith('thaumaturge-lantern:')),state),...reviewedWispLights(state),...flashBeetleLights(state),...thaumaturgeLanternLights(state),...carriedIlluminationLights(state)];
 }
 type ShockOwner=Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'>>;

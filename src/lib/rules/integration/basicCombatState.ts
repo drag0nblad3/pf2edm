@@ -3,6 +3,7 @@ import {placeSeparated} from './mountedCombat';
 import {MOUNT_EFFECT,applyMount} from './mountAction';
 import {ENTREAT_EFFECT,applyEntreatChange} from './entreatSpirit';
 import {MASK_TRANSFORM_EFFECT,applyMaskTransformChange} from './maskFamiliarAction';
+import {familiarAid,spendFamiliarAid} from './familiarAid';
 import {FAMILIAR_UTILITY,applyUtility} from './minionCommand';
 import {reconcileAquaticBreath} from './aquaticBreath';
 import {extinguishSubmergedFire} from './persistentDamage';
@@ -147,6 +148,12 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===INTERCEPT_CHANGE||change.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(state,change,geometry);}
   if(isConstructFirstAidChange(change))return applyConstructFirstAidChange(state,change,geometry);
   if(change.type===FAMILIAR_UTILITY)return applyUtility(state,change,geometry);
+  if(change.type==='familiar.spend-aid'){
+    const owner=actorFor(state,change.entityId);
+    const aid=owner&&familiarAid(state,owner,change.data.skill as import('../../../types/pf2e').SkillKey);
+    if(!aid||aid.aider.id!==change.data.aider||aid.ability.id!==change.data.ability)throw Error('Invalid familiar Aid');
+    return spendFamiliarAid(state,aid.aider.id,aid.ability.id);
+  }
   if(change.type===BUCK)return applyBuck(state,change);
   if(change.type===MOUNT_EFFECT)return applyMount(state,change,geometry);
   if(change.type===MASK_TRANSFORM_EFFECT)return applyMaskTransformChange(state,change,geometry);

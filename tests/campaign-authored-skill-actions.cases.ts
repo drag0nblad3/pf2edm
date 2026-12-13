@@ -1,11 +1,11 @@
+import {verifyFamiliarSupport} from './campaign-familiar-support.cases';
 import {verifyNumericalWritingAndNegotiation} from './campaign-authored-negotiation.cases';
 import assert from 'node:assert/strict';
 import type {ExplorationHotspot,DialogueOption} from '../src/types/pf2e';
 import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt,resolveDialogueCheck,resolveDialogueAttempt} from '../src/lib/campaignExploration';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 
-// Authored lock approach: reuse actual carried toolkit and trained-action
-// permission, while a separately authored Lore route remains independent.
+// Authored lock and alternate Lore routes.
 import {createStarterRoster as lockRoster} from '../src/data/characterBuilder/iconics/roster/starter';
 import {ensureCharacterInventory as lockInventory} from '../src/lib/inventorySynthesis';
 import {ownedToolkit as lockToolkit} from '../src/lib/equipmentToolkits';
@@ -29,8 +29,7 @@ const loreLock={...noKit,lores:[{name:'Underworld Lore',profRank:2 as const,modi
 assert.equal(resolveExplorationCheck({...lock,alternateLore:{names:['Underworld'],dc:13}},[loreLock],'auto')?.label,'Underworld Lore');
 assert.equal(resolveExplorationCheck({...lock,skill:'arcana'},[lockActor],'auto'),undefined);
 
-// Hobnobber's master Diplomacy protection uses the same degree primitive as
-// Recall Knowledge. It applies to the chosen statistic, not merely owning a feat.
+// Hobnobber depends on the chosen statistic.
 const hobnobber={...lockActor,level:7,skills:{...lockActor.skills,diplomacy:{profRank:6 as const,modifier:12}},feats:[classifyImportedFeat('Hobnobber','Skill',1)]};
 const rumor:ExplorationHotspot={id:'rumor',label:'Gather information',description:'Ask around',skill:'diplomacy',checkAction:'gather-information',dc:24,outcomes:{success:'Useful rumor',failure:'Nothing',criticalFailure:'Misleading rumor'}};
 assert.equal(resolveExplorationAttempt(rumor,resolveExplorationCheck(rumor,[hobnobber],'auto'),()=>1)?.narrative,'Nothing');
@@ -226,3 +225,4 @@ assert.equal(resolveExplorationCheck(wildlife,[plainsScout],'auto'),undefined);
 assert.equal(hotspotMinutes(wildlife,naturalist,'survival'),10);
 
 verifyNumericalWritingAndNegotiation(lockActor,decipher,impression);
+verifyFamiliarSupport({impression,rumor,lock,ancient,hobnobber,expertHobnobber,performer,investigator,lockActor,noKit});
