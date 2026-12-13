@@ -102,7 +102,7 @@ function addItem(state: Combatant[], actorId: string, item: ConsumableItem, spen
 export function canAssistAlchemy(owner:Combatant,fam:Combatant){
   return fam.side==='pc'&&owner.side==='pc'&&fam.companionKind==='familiar'&&fam.masterCombatantId===owner.id&&
     fam.labAssistant===true&&!fam.defeated&&fam.currentHp>0&&!cannotAct(fam)&&availableHands(fam)>0&&
-    (fam.commandedThisTurn||fam.independentFamiliar&&fam.matureFreeActionUsed&&!fam.mergedFamiliar)&&
+    (fam.commandedThisTurn||fam.independentFamiliar&&fam.matureFreeActionUsed)&&
     (fam.mergedFamiliar||fam.zFt===owner.zFt&&footprintsOverlap(fam,owner))&&
     !combatActionRestrictions(fam,{id:'quick-alchemy',traits:['manipulate','alchemist']}).length;
 }

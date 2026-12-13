@@ -11,7 +11,7 @@ export {shieldIssues,standIssues,parryIssues,twinParryIssues,conditionTransition
 import {conditionTransitionWeapon} from './basicCombatActionIssues';
 import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn} from './constructCompanion';
 import {isConstructFirstAidChange,applyConstructFirstAidChange} from './constructFirstAid';
-import {FOCUS_GRANT,applyFocusGrant,RESTORATIVE_FAMILIAR,restorativeEligible,MINION_ACTION_GRANT,applyMinionCommandChange,AUTONOMOUS_CONSTRUCT,INDEPENDENT_FAMILIAR} from './minionCommand';
+import {MEDIC,medicEligible,FOCUS_GRANT,applyFocusGrant,RESTORATIVE_FAMILIAR,restorativeEligible,MINION_ACTION_GRANT,applyMinionCommandChange,AUTONOMOUS_CONSTRUCT,INDEPENDENT_FAMILIAR} from './minionCommand';
 import {SPIRIT_COMPANION_EFFECT,applySpiritCompanionChange} from './spiritCompanion';
 import {EXPLODE} from './inventorInnovation';
 import {explodeIssue} from './inventorExplode';
@@ -128,9 +128,10 @@ export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean
 }
 // Reuse the compiler's native healing port, not a second dice/HP implementation.
 export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(id),
- (state,origin,recipient,source)=>source.id===RESTORATIVE_FAMILIAR?restorativeEligible(state,origin,recipient):origin===recipient&&state.some(a=>a.id===origin&&
+ (state,origin,recipient,source)=>source.id===MEDIC?medicEligible(state,origin,recipient):source.id===RESTORATIVE_FAMILIAR?restorativeEligible(state,origin,recipient):origin===recipient&&state.some(a=>a.id===origin&&
    (source.id===ADMINISTER_AMBIENT?ownsRecovery(a):source.id===WISP_FEED&&resourceSpendEligible(a,source))),
- undefined,undefined,(state,origin,_recipient,source,formula)=>source.id===RESTORATIVE_FAMILIAR?state.find(a=>a.id===origin)!.restorativeFamiliarDice+'d8':source.id===ADMINISTER_AMBIENT?
+ undefined,undefined,(state,origin,_recipient,source,formula)=>source.id===MEDIC?state.find(a=>a.id===origin)!.medicRank+'d8':
+ source.id===RESTORATIVE_FAMILIAR?state.find(a=>a.id===origin)!.restorativeFamiliarDice+'d8':source.id===ADMINISTER_AMBIENT?
    recoveryFormula(state.find(c=>c.id===origin)!):formula);
 import {applyScoutFeintChange,SCOUT_FEINT_CHANGE} from './scoutsCharge';
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
@@ -147,6 +148,10 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===USE_INTERVAL||change.type===RECOVERY_CHECK)return applyRecoveryChange(state,change,id=>registry.action(id),geometry);
   if(change.type===reviewedOrdinaryHealing.contract.handler.type){
     const healed=reviewedOrdinaryHealing.mutate([...state],change);
+    if(change.source.id===MEDIC){
+      if(geometry?.turnOwnerId!==change.entityId)throw Error('Medic requires the master’s turn');
+      return healed.map(c=>c.id===change.entityId?{...c,daily:{...c.daily,familiarMedicUsed:true}}:c);
+    }
     if(change.source.id!==RESTORATIVE_FAMILIAR)return healed;
     if(geometry?.turnOwnerId!==change.entityId)throw Error('Restorative Familiar requires the master’s turn');
     return healed.map(c=>c.id===change.entityId?{...c,daily:{...c.daily,restorativeFamiliarUsed:true}}:c);
