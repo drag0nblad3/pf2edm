@@ -169,8 +169,15 @@ export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSh
  if(h.checkAction==='sense-direction'&&skill==='survival'&&h.terrain==='forest'&&matchesAncestryFeat(['elf'],actor.ancestry,actor.heritage)&&ownedFixedAncestrySource(actor.feats,actor.level,woodcraft,links.revision)){
   shared.push({source:woodcraft.sourceId,from:'criticalFailure',to:'failure'},{source:woodcraft.sourceId,from:'success',to:'criticalSuccess'});
  }
- if(baseAuthoredSkillAction(h.checkAction)==='gather-information'&&skill==='diplomacy'&&ownsEmpathyIncarnate(actor))
-  shared.push({source:'feats:9USZSLGG4zmdZquw',from:'criticalFailure',to:'failure'});
+ const action=baseAuthoredSkillAction(h.checkAction);
+ const visitor={feat:'Esteemed Visitor',sourceId:'feats:gC5EnlP38t1vTlWt'};
+ if(skill==='diplomacy'&&h.inSettlement===true&&['make-impression','make-impression-noble','gather-information'].includes(action??'')&&matchesAncestryFeat(['shoony'],actor.ancestry,actor.heritage)&&ownedFixedAncestrySource(actor.feats,actor.level,visitor,links.revision))
+  shared.push({source:visitor.sourceId,from:'criticalFailure',to:'failure'});
+ if(skill==='diplomacy'&&ownsEmpathyIncarnate(actor)){
+  if(action==='gather-information')shared.push({source:'feats:9USZSLGG4zmdZquw',from:'criticalFailure',to:'failure'});
+  if(['make-impression','make-impression-noble','request'].includes(action??'')&&Number.isSafeInteger(h.targetLevel)&&h.targetLevel!>=-1&&h.targetLevel!<actor.level)
+   shared.push({source:'feats:9USZSLGG4zmdZquw',from:'success',to:'criticalSuccess'});
+ }
  const orienteering={feat:'Natural Orienteering',sourceId:'feats:JC5mUJssZQKslLct'};
  if(baseAuthoredSkillAction(h.checkAction)==='track'&&skill==='survival'&&matchesAncestryFeat(['minotaur'],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,orienteering,links.revision)?.level??0)>=5)
   shared.push({source:orienteering.sourceId,from:'success',to:'criticalSuccess'});
