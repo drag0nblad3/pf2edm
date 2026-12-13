@@ -1,3 +1,4 @@
+import {potencyCrystalRequiresTrigger} from './talismanStock';
 import { objectItemReview } from '../../compendium/reviewedObjectItems';
 import {isVoidHealingOilSource} from './healingConsumableAdmission';
 import {isPreventiveDoseSource} from './timedConsumableEffects';
@@ -92,6 +93,7 @@ export function executeBoardConsumable({ tryObjectItem, pendingHeroReroll, tryNa
     if (!activeCombatant || activeCombatant.side !== 'pc' || activeActionsRemaining < 1) return;
     const item = activeCombatant.consumables?.find((i) => i.id === itemId && i.quantity > i.usedThisSession);
     if (!item||item.equipmentSourceId===TORCH_SOURCE) return;
+    if(potencyCrystalRequiresTrigger(item)){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'Affix to a weapon first. Optional free activation before the attack roll is not yet automated.',tone:'info'});return;}
     // A malformed reviewed timed drink must never reach a legacy damage route.
     if((isPreventiveDoseSource(item)||isVoidHealingOilSource(item))&&item.damageFormula){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:'This timed dose has an unsupported damage payload.',tone:'info'});return;}
     if(item.category==='bomb'&&item.equipmentSourceId&&item.riderManual){showResultBanner({actorName:activeCombatant.name,actionName:item.name,headline:'Activation unavailable',detail:item.riderManual,tone:'info'});return;}
