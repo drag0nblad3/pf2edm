@@ -1,3 +1,4 @@
+import {compiledSoundSuppressed} from '../effects/compiledEffects';
 import {activeDeadweight} from './deadweightMutagenRules';
 import {isPrototypeConstruct,turretActive,TURRET_ACTION,turretEligible} from './constructCompanion';
 import {timedConsumableCheckModifiers} from './timedConsumableEffects';
@@ -7,7 +8,7 @@ import {painFrenzyActive} from './krooth';
 import type { Combatant } from '../../../types/pf2e';
 import { conditionRestrictions, effectiveConditions, type ConditionAction, type ConditionEffect, type ConditionRestriction } from '../effects/conditions';
 
-type ProjectedOwner = Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'|'weapons'|'heldWeaponHands'|'constructPrototype'|'constructBreakthrough'|'sourceScopedEffects'|'id'|'level'|'companionKind'|'masterCombatantId'|'isSummoned'>>;
+type ProjectedOwner = Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'side'|'className'|'playerSubclass'|'playerSpecials'|'weapons'|'heldWeaponHands'|'constructPrototype'|'constructBreakthrough'|'sourceScopedEffects'|'compiledEffects'|'id'|'level'|'companionKind'|'masterCombatantId'|'isSummoned'>>;
 type ConditionOwner = ProjectedOwner&Pick<Combatant,'id'>;
 type ActingOwner = ProjectedOwner&Pick<Combatant,'defeated'>&Partial<Pick<Combatant,'currentHp'>>;
 
@@ -49,6 +50,7 @@ export function combatActionRestrictions(actor:ActingOwner,action:ConditionActio
  if(isPrototypeConstruct(actor)&&action.traits?.some(t=>t.toLowerCase()==='manipulate')&&action.id!=='actions:naKVqd8POxcnGclz'&&!(action.id===TURRET_ACTION&&turretEligible(actor)))return [{condition:'construct-limbs',reason:'Prototype construct lacks manual dexterity'}];
  if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&painFrenzyActive(actor))return [{condition:'krooth-pain-frenzy',reason:'Cannot use reactions during Pain Frenzy'}];
  if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&waterboundReactionBlocked(actor))return [{condition:'waterbound',reason:'Cannot use reactions while not touching water'}];
+ if(compiledSoundSuppressed(actor)&&action.traits.some(t=>['auditory','sonic'].includes(t.trim().toLowerCase())))return [{condition:'silence',reason:'Silence prohibits auditory actions and sonic attacks'}];
  return conditionRestrictions(projectCombatConditions(actor),action);
 }
 
