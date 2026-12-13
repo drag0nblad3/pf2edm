@@ -77,7 +77,7 @@ const traitSet=(v:unknown):v is string[]=>Array.isArray(v)&&v.length>=1&&v.lengt
 const sharedPersistentPacket=(v:unknown):v is SharedPersistentPacket=>persistentPacket(v)||exact(v,['formula','type','recipientAnyTraits'])&&literal(v.formula)&&persistentTypes.includes(String(v.type))&&traitSet(v.recipientAnyTraits);
 const sharedPersistent=(v:unknown):v is SharedPersistentPacket[]=>Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(sharedPersistentPacket)&&new Set(v.map(p=>p.type)).size===v.length;
 /** Match reviewed traits before settlement and strip predicate metadata. */
-function activePersistent(packets:readonly SharedPersistentPacket[],recipient:Combatant):PersistentDamageComponent[]{
+export function activePersistent(packets:readonly SharedPersistentPacket[],recipient:Combatant):PersistentDamageComponent[]{
  if(packets.some(p=>p.recipientAnyTraits!==undefined)&&(!Array.isArray(recipient.traits)||!recipient.traits.every(t=>typeof t==='string')))throw Error('Missing authoritative recipient traits for persistent damage');
  const traits=new Set((recipient.traits??[]).map(t=>t.toLowerCase()));
  return packets.filter(p=>!p.recipientAnyTraits||p.recipientAnyTraits.some(t=>traits.has(t))).map(({recipientAnyTraits,...packet})=>packet);
