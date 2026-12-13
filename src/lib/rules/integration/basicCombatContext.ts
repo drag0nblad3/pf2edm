@@ -30,6 +30,7 @@ import {GOBLIN_SONG, SCAMPER} from './ancestryActions';
 import {STAGGERING_FIRE} from './staggeringFire';
 import {ELBOW_BREAKER} from './wrestlerElbowBreaker';
 import {SUPLEX} from './wrestlerSuplex';
+import {FAN_FEINT} from './fanDancerFeint';
 import {SCOUTS_CHARGE} from './scoutsCharge';
 import {SUDDEN_CHARGE} from './suddenCharge';
 import {RUNNING_RELOAD} from './runningReload';
@@ -164,6 +165,10 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
     }
     if(d.id===LONG_JUMP){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['jump.'+key]=v;}}
+    if(d.id===FAN_FEINT){
+      for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
+      if(r.choices?.timing==='before'||r.choices?.timing==='after')facts['activity.timing']=r.choices.timing;
+    }
     if(d.id===SCOUTS_CHARGE){
       for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
