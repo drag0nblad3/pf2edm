@@ -1,6 +1,8 @@
 import {stumblingFeintAvailable,settleMonkPrelude} from './monkSkillPrelude';
 import {stunningBlowsAvailable,stunningBlowsRider} from './stunningBlows';
 import {brawlingFocusCritical} from '../combat/monkFeatRules';
+import {TRICKSTERBANE_COUNTERACT,tricksterbanePlan,tricksterbaneOutcome} from './tricksterbaneCounteract';
+import {checkedDie,dieRollerFromRandom} from '../resolution/checks';
 import {bindPublishedStrikeSeries,publishedStrikeSeriesIssues,publishedSeriesTargets} from './publishedStrikeSeries';
 import {planBoneArmor} from './ruggedTravel';
 import {pairedMeleeHands,pairedDoubleSliceHands,combinationWeapons} from './pairedHandOwnership';
@@ -101,7 +103,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    const changes:StateChange[]=[],events:RuleEvent[]=[],trace:RuleTrace[]=[];
    const seen=new Set<string>();
    const append=(r:{changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly RuleTrace[]})=>{
-     working=applyChanges(working,r.changes??[],(s,c)=>applyStrikeChange(s,c,geometry.regeneration),seen);
+     working=applyChanges(working,r.changes??[],(s,c)=>applyStrikeChange(s,c,geometry.regeneration,geometry.encounter.id,geometry),seen);
      changes.push(...(r.changes??[]));events.push(...(r.events??[]));trace.push(...(r.trace??[]));
    };
    const delta=(id:string,type:string,data:StateChange['data'])=>append({changes:[{id,type,entityId:saved.actorId,source:invocation.action.definition.source,data}],events:[],trace:[]});
@@ -125,10 +127,19 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
        if(dest&&target)append({changes:[{id:parent.id+':pike-shift',type:FORCED_STEP_EFFECT,entityId:target.id,source:invocation.action.definition.source,data:{...dest,originX:target.x,originY:target.y,originZ:target.zFt,actorId:saved.actorId}}]});
      }
    };
+   const settleOath=()=>{
+     if(saved.id!=='overwhelming-combination'||saved.activity.status!=='completed')return;
+     const plan=tricksterbanePlan(working,saved.actorId,saved.targetId,saved.weapons);
+     if(!plan)return;
+     const natural=checkedDie(dieRollerFromRandom(random),20),outcome=tricksterbaneOutcome(plan,natural);
+     delta(parent.id+':tricksterbane',TRICKSTERBANE_COUNTERACT,{targetId:saved.targetId,weaponIds:saved.weapons,natural});
+     events.push({id:parent.id+':tricksterbane:check',type:'check.after',transactionId:parent.rootId,actorId:saved.actorId,actionId:parent.actionId,targetIds:[saved.targetId],instance:parent,data:{kind:'counteract',sourceId:'feats:VT94b8incDrn91ga',weaponId:plan.weaponId,modifier:plan.modifier,sourceRank:plan.rank,...outcome}});
+   };
    const finishCombined=(r:StrikeWindowResult):EventResolution=>{
      append(r);
      if(r.status==='pending'){saved.combined=r.continuation;return {...r,changes,events,trace,continuation:json(saved)};}
      delete saved.combined;
+     if(r.status!=='disrupted')settleOath();
      if(saved.stunningBlows&&saved.id==='flurry-of-blows'&&saved.activity.status==='completed'&&saved.activity.index===2&&r.status!=='disrupted'){
        append(stunningBlowsRider(working,parent,saved.targetId,r.events??[],random));
      }
@@ -181,6 +192,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      events.push({id:parent.id+':activity-damage:before',type:'damage.before',transactionId:parent.rootId,actorId:saved.actorId,actionId:parent.actionId,targetIds:[saved.targetId],instance:parent,data:{amount,packets:json(plan.packets),hits:saved.hits.length}});
      return finishCombined(windows.combinedDamage(working,invocation.action,parent,plan,random));
    }
+   settleOath();
    return {status:saved.activity.status==='disrupted'?'disrupted':'continue',changes,events,trace};
  }
  return {type:'activity.paired-strikes',validate,

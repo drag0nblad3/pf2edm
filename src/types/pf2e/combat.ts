@@ -286,7 +286,7 @@ export interface ConditionInstance {
   recoveryLocked?: true;
   affectedIds?: string[];
   /** Single temporary size transformation; the natural size is restored on expiry. */
-  sizeChange?: { originalSize?: Combatant['size']; originalSpaceSquares?:number; reachBonusFt:number; meleeDamageBonus:number };
+  sizeChange?: { originalSize?: Combatant['size']; originalSpaceSquares?:number; reachBonusFt:number; meleeDamageBonus:number; polymorphSpellSourceId?:string };
 }
 
 export type TerrainType = 'open' | 'difficult' | 'greater_difficult' | 'wall' | 'cover' | 'hazard' | 'water';
