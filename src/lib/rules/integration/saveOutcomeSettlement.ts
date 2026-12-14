@@ -29,6 +29,8 @@ export interface SaveOutcomeSettlementContext {
  criticalDamage:boolean;
  /** Actual critical failure on a damaging save. */
  criticalDamagingSave?:boolean;
+ /** Receipt identity for breath loss when the outcome has no scoped condition application. */
+ damagingSaveEventId?:string;
  /** Explicit source trait; preserve ordinary nonlethal knockout semantics. */
  nonlethal?:boolean;
  magical:boolean;
@@ -77,6 +79,7 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  for(const increase of outcome.conditionIncreases??[])totals.set(increase.name,(totals.get(increase.name)??getConditionValue(recipient,increase.name))+increase.amount);
  const grants=[...split.after,...[...totals].map(([name,value])=>({name,value}))];
  const final=settleRegenerationConditionOutcome(result.state,context.targetId,context.turnOwnerId,context.regeneration,protectedByRegeneration=>settleSpellOutcomeConditions(result.state,context.targetId,grants,origin,protectedByRegeneration));
- const afterBreath=context.criticalDamagingSave===true&&incoming>0&&context.applicationId&&context.tileMap?final.map(a=>a.id===context.targetId?applyAquaticAirLoss(a,context.tileMap,context.applicationId+':save:'+a.id,'critical-damaging-save'):a):final;
+ const breathEventId=context.damagingSaveEventId??context.applicationId;
+ const afterBreath=context.criticalDamagingSave===true&&incoming>0&&breathEventId&&context.tileMap?final.map(a=>a.id===context.targetId?applyAquaticAirLoss(a,context.tileMap,breathEventId+':save:'+a.id,'critical-damaging-save'):a):final;
  return {...result,state:afterBreath,damageRecipientId:protection?.lifelinkOwnerId??context.targetId};
 }
