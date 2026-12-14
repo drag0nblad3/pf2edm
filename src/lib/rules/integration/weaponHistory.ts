@@ -1,4 +1,5 @@
 import {twofoldTineEmpoweredWeapon} from './magusTwofoldTine';
+import {projectTwistingTreeStaff} from './magusTwistingTree';
 import {bestialBrutalityApplies} from '../../ancestryWeaponFamiliarity';
 import type { Combatant, WeaponAttack, TurnWeaponAttempt } from '../../../types/pf2e';
 import { weaponTraitProfile } from '../traits/weaponProfile';
@@ -20,6 +21,7 @@ export function recordWeaponAttempt(actor:Combatant,attempt:TurnWeaponAttempt):T
  return history.map((h,i)=>i===index?{...h,outcome:attempt.outcome}:h);
 }
 export function liveWeaponTraitProfile(actor:Combatant,weapon:WeaponAttack,targetId:string,turnId?:string){
+ weapon=projectTwistingTreeStaff(actor,weapon);
  const history=(actor.weaponAttemptsThisTurn??[]).map(h=>({...h,actorId:actor.id,weaponTypeId:h.weaponId}));
  // Weapon type identity is deliberately not guessed from names. Twin remains
  // unsupported until imported instance/type identifiers are separately available.

@@ -1,3 +1,4 @@
+import {twistingTreeReach} from '../integration/magusTwistingTree';
 import {timedConsumableReachBonus} from '../integration/timedConsumableEffects';
 import type { Combatant, CombatEncounterData, GridTile, ConditionInstance, SpellEntry, WeaponAttack } from '../../../types/pf2e';
 import { canPlaceFootprint, creatureSizeRank, footprintWidth, getTileElevationFt, nearestLegalAnchor } from './gridGeometry';
@@ -5,11 +6,11 @@ import { canPlaceFootprint, creatureSizeRank, footprintWidth, getTileElevationFt
 import { ownedWeaponReachFloor } from '../integration/weaponStepRules';
 export type SizeSpellMode='Large'|'Huge'|'Tiny';
 export type SizeGeometry={encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>;tileMap:Map<string,GridTile>};
-type SizeOwner=Pick<Combatant,'size'|'conditions'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'feats'|'level'|'masterCombatantId'|'heldWeaponHands'|'sourceScopedEffects'|'id'>>;
+type SizeOwner=Pick<Combatant,'size'|'conditions'>&Partial<Pick<Combatant,'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'feats'|'level'|'masterCombatantId'|'heldWeaponHands'|'sourceScopedEffects'|'id'|'className'|'playerSubclass'|'weapons'>>;
 export const sizeEffect=(actor:SizeOwner)=>actor.conditions?.find(c=>!!c.sizeChange&&(c.name==='Enlarged'||c.name==='Shrunken'));
-export function meleeReachFt(actor:SizeOwner,weapon?:Pick<WeaponAttack,'reachFt'|'isRanged'>&Partial<Pick<WeaponAttack,'id'|'handsRequired'|'damageDie'|'traits'>>):number{
+export function meleeReachFt(actor:SizeOwner,weapon?:Pick<WeaponAttack,'reachFt'|'isRanged'>&Partial<Pick<WeaponAttack,'id'|'handsRequired'|'damageDie'|'traits'|'equipmentSourceId'|'group'|'weaponCategory'>>):number{
   const effect=sizeEffect(actor);
-  const floor=weapon&&!weapon.isRanged?ownedWeaponReachFloor(actor,weapon):undefined;
+  const floor=weapon&&!weapon.isRanged?Math.max(ownedWeaponReachFloor(actor,weapon)??0,twistingTreeReach(actor,weapon)??0):undefined;
   const natural=weapon?.reachFt??(actor.size==='Tiny'?0:5);
   const base=Math.max(natural,floor??0);
   if(weapon?.isRanged)return natural;
