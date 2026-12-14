@@ -1,8 +1,9 @@
+import {getStrikeVisibilityState} from '../combat/visibility';
 import {shootingStarIgnoresConcealment} from './magusShootingStar';
 import {draftAssist} from '../combat/mountSupport';
 import {grindylowExtraReactionEligible,grindylowReactionDebit} from './grindylowReaction';
 import {submergedWaterFootprint,aquaticNonFireComponents} from '../combat/waterMovement';
-import {classFeatMovementReactionDefense} from '../combat/classFeatPassives';
+import {classFeatMovementReactionDefense,certainStratagemDice} from '../combat/classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {spiritCompanionBlessed} from './spiritCompanion';
 import {armedDefenseModifiers} from './armedDefense';
@@ -244,7 +245,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
   !dc.targetIds.includes(targetId)))throw Error('Ephemeral AC context does not match current Strike');
  const defensiveProjected=defense?projectEphemeralModifiers(defense.context,defense.occurrences):{modifiers:[],appliedIds:[]};
  const sure=hasCondition(attacker,'Sure Strike');
- const vis=getTargetVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,weapon.isRanged);
+ const vis=getStrikeVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,weapon.isRanged);
  if(vis.flatCheckDC>0&&!sure&&!(aim&&vis.state==='concealed')&&!shootingStarIgnoresConcealment(readState,target.id,vis)){
    const flat=resolveFlatCheck(vis.flatCheckDC,roll);
    if(!flat.success){
@@ -400,6 +401,18 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};
    const finished=finishStrikeDamage(working,instance,damagePlan,random,geometry.regeneration,geometry);
    changes.push(...finished.changes);events.push(...finished.events);working=finished.state;
+ }
+ const missDice=certainStratagemDice(attacker,useInt,check.degree);
+ if(missDice&&!splash){
+   const amount=Math.floor(Array.from({length:missDice},()=>roll(6)).reduce((n,v)=>n+v,0)/2);
+   if(amount>0){
+     const packets:DamagePacket[]=[{type:weapon.damageType,amount,precision:amount}];
+     const damagePlan:PendingStrikeDamage={targetId,damageType:weapon.damageType,packets,persistent:[],critical:false,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId,nonlethal:strikeLethality(weapon,plan.nonlethal,attacker).nonlethal,damageSource:strikeDamageSource(attacker,weapon,{targetId,requireCompleteContext:true})};
+     events.push(event(instance,'damage.before',targetId,{amount,packets:json(packets),critical:false}));
+     if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};
+     const finished=finishStrikeDamage(working,instance,damagePlan,random,geometry.regeneration,geometry);
+     changes.push(...finished.changes);events.push(...finished.events);working=finished.state;
+   }
  }
  if(deferDamage&&splashFollowup)return {status:'continue' as const,changes,events,trace:[],state:working,splashFollowup};
  if(splash?.recipients.length){
