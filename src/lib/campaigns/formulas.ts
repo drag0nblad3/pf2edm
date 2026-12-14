@@ -8,7 +8,7 @@ import {merchantCopper} from './merchantAccounting';
 import {merchantLevelCap} from '../merchantStock';
 import {reviewedCraftConsumable} from './craftConsumables';
 import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
-import {formulaFamily} from '../alchemistClass';
+import {formulaFamily,hasAlchemicalSciences,ALCHEMICAL_SCIENCES,tinctureFormulaEligible} from '../alchemistClass';
 import grantData from '../../data/compendium/reviewed-formula-grants.json';
 
 /** Player Core Formulas. Nobody knows a formula by default: a character learns
@@ -27,7 +27,7 @@ function ownedCopies(pc:CharacterSheet,sourceId:string){
   .reduce((n,i)=>n+i.quantity,0);
 }
 /** Each blank formula book holds up to 100 formulas; an alchemist's class formula book counts as one. */
-export const formulaBookCapacity=(pc:CharacterSheet)=>(ownedCopies(pc,FORMULA_BOOK_ID)+(pc.formulaBook?1:0))*FORMULA_BOOK_CAPACITY;
+export const formulaBookCapacity=(pc:CharacterSheet)=>(ownedCopies(pc,FORMULA_BOOK_ID)+(pc.formulaBook||hasAlchemicalSciences(pc)?1:0))*FORMULA_BOOK_CAPACITY;
 /** The Basic Crafter's Book holds the formulas for the level-0 common items of Player Core chapter 6. */
 const basicCrafterFormula=(item:EquipmentRecord)=>item.l===0&&item.ra==='common'&&item.src==='Pathfinder Player Core'&&item.id!==BASIC_CRAFTERS_BOOK_ID;
 const RUNIC_CRAFTER='class-features:SQSq8uyENctclqew';
@@ -73,6 +73,12 @@ function automaticFormula(pc:CharacterSheet,item:EquipmentRecord){
 export type FormulaPool={key:string;source:string;count:number;chosen:string[];eligible:(item:EquipmentRecord)=>boolean};
 export function formulaGrantPools(pc:CharacterSheet):FormulaPool[]{
  const pools:FormulaPool[]=[];
+ if(hasAlchemicalSciences(pc)){
+  for(let at=1;at<=pc.level;at++){
+   const key=ALCHEMICAL_SCIENCES+'#formula-'+at;
+   pools.push({key,source:'Alchemical Sciences (level '+at+')',count:at===1?2:1,chosen:pc.grantedFormulas?.[key]??[],eligible:item=>tinctureFormulaEligible(item,at)&&(at!==1||item.l===1)});
+  }
+ }
  if(ownsRunicCrafter(pc))for(let at=4;at<=pc.level;at+=2){
   const key=RUNIC_CRAFTER+'#property-'+at;
   pools.push({key,source:'Runic Crafter (level '+at+')',count:1,chosen:pc.grantedFormulas?.[key]??[],eligible:item=>propertyRune(item)&&item.ra==='common'&&item.l<=at});

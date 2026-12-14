@@ -25,7 +25,7 @@ import { ensureFamiliarArcaneBond } from './rules/spellcasting/wizardArcaneBond'
 import type { ArchetypeDailyItem, CharacterSheet, CompanionProfile, DailyResources, SpellcasterProfile } from '../types/pf2e';
 import { listTactics, lookupStaff, lookupTactic, listStaves, normalizeRulesName, type CompendiumStaff } from './pf2eRulesCompendium';
 import { ensurePreparedSlots, isPreparedCaster, slotRanks } from './spellcasting';
-import { advancedAlchemyPicks, defaultAdvancedAlchemy } from './alchemistClass';
+import { advancedAlchemyPicks, defaultAdvancedAlchemy, hasAlchemicalSciences } from './alchemistClass';
 
 // ---------------------------------------------------------------------------
 // Familiar abilities
@@ -162,9 +162,9 @@ const hasFeatNamed = (pc: Pick<CharacterSheet, 'feats'>, name: string) =>
   (pc.feats ?? []).some((f) => normalizeRulesName(f.name) === normalizeRulesName(name));
 
 /** Versatile vials per day: 2 + Intelligence modifier; Alchemist Dedication: 4. */
-export function vialMax(pc: Pick<CharacterSheet, 'className' | 'attributes'> & Partial<Pick<CharacterSheet, 'feats'>>): number {
+export function vialMax(pc: Pick<CharacterSheet, 'className' | 'attributes'> & Partial<Pick<CharacterSheet, 'feats' | 'subclass' | 'level'>>): number {
   if (isAlchemist(pc)) return Math.max(0, 2 + (pc.attributes?.int ?? 0));
-  return hasFeatNamed({ feats: pc.feats ?? [] }, 'Alchemist Dedication') ? 4 : 0;
+  return (hasFeatNamed({ feats: pc.feats ?? [] }, 'Alchemist Dedication') ? 4 : 0)+(hasAlchemicalSciences(pc)?Math.max(0,pc.attributes?.int??0):0);
 }
 
 /** 10 minutes of exploration gathers 2 vials, up to the maximum (alchemist class feature only). */
