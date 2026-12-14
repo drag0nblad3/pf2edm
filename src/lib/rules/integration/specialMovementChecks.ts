@@ -1,3 +1,6 @@
+import {ancestryStealthActionModifiers} from '../../ancestryCombatPassives';
+import {scamperUnderfoot,scamperUnderfootBonus} from '../../ancestryMovement';
+import {wornPerceptionDefense} from '../imports/wornItemModifiers';
 import {ropeRunnerDegreeAdjustments} from '../exploration/skillOutcomeRules';
 import {staffAcrobatJumpModifiers} from './staffAcrobat';
 import {bestCommanderWarfareCheck} from './commanderWarfareLore';
@@ -66,7 +69,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const swash=!!tumble&&actor.side==='pc'&&hasPanache(actor);
  const action=tumble?'tumble-through':'climb';
  const extras=[{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},{source:'stylish',type:'circumstance' as const,value:swash?stylishCombatantBonus(actor,stylishBonus):0}];
- const normal=fixed?{skill,total:0}:bestCombatSkillStatistic(actor,action,skill,s=>resolveCombatSkillCheck(actor,s,extras,action).total);
+ const normal=fixed?{skill,total:0}:bestCombatSkillStatistic(actor,action,skill,s=>resolveCombatSkillCheck(actor,s,tumble&&s==='acrobatics'?[...extras,{source:'feats:viFTJfZusRPx0G2q',type:'circumstance',value:scamperUnderfootBonus(actor,foe!)}]:extras,action).total);
  const selected=climb&&!fixed?bestCommanderWarfareCheck(actor,'climb',normal,extras):normal;
  const natural=fixed?10:dieRollerFromRandom(random)(20);
  const total=fixed?.total??natural+selected.total;
@@ -75,7 +78,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const id='step-check:'+index;
  const change=mutation(i,id,'movement.skill-result',{degree,assured,swash,...(tumble?{targetId:foe!.id}:{})});
  const resolved=result([change],[checkEvent(i,id+':event',{kind:'movement-skill',label:tumble?'Tumble Through':'Climb',skill:selected.skill,degree,total,dc,natural,assured,square:to.x+','+to.y})],!success(degree));
- return climb?{...resolved,budgetFt:climbMovementAllowance(actor,speed,degree)}:tumble?{...resolved,tumbleTerrainWaived:degree==='criticalSuccess'&&selected.skill==='acrobatics'&&!!ownedArchetypeGrant(actor,'acrobat')}:resolved;
+ return climb?{...resolved,budgetFt:climbMovementAllowance(actor,speed,degree)}:tumble?{...resolved,tumbleTerrainWaived:scamperUnderfoot(actor)||degree==='criticalSuccess'&&selected.skill==='acrobatics'&&!!ownedArchetypeGrant(actor,'acrobat')}:resolved;
 }
 /** Airborne transit is one departure and one landing. The chosen landing can
  * shorten after the Long Jump check; no intermediate ground entries occur. */
@@ -115,10 +118,10 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
  const natural=fixed===undefined?dieRollerFromRandom(random)(20):10,seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
  const rows=unseen.map(foe=>{
    const shelter={cover:getEffectiveAC(seen,foe,[...state],geometry.tileMap,{ranged:true}).coverBonus,concealed:getTargetVisibilityState(foe,seen,geometry.encounter,geometry.tileMap,geometry.strike!.lightSources,geometry.strike!.darknessZones,false,true).state!=='observed'};
-   const dc=resolveCombatPerceptionDC(foe,actor.id).dc;
-   const extra=[{source:'Cover',type:'circumstance' as const,value:coverStealthBonus(shelter)}];
+   const defense=wornPerceptionDefense(foe,'sneak'),dc=resolveCombatPerceptionDC(foe,actor.id,defense.candidates).dc;
+   const extra=[{source:'Cover',type:'circumstance' as const,value:defense.suppressSneakCover?0:coverStealthBonus(shelter)},...ancestryStealthActionModifiers(actor,'sneak')];
    const stealthExtra=[...extra,...(ownedArchetypeGrant(actor,'petalStep')?[{source:'Petal Step',type:'circumstance' as const,value:1}]:[])];
-   const selected=fixed===undefined?bestCommanderWarfareCheck(actor,'sneak',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',stealthExtra,'rolled-skill','sneak').total},extra):{skill:'stealth',total:0};
+   const selected=fixed===undefined?bestCommanderWarfareCheck(actor,'sneak',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',stealthExtra,'rolled-skill','sneak',{traits:foe.traits}).total},extra):{skill:'stealth',total:0};
    const total=fixed??natural+selected.total;
    const degree=evaluateCheckDegree(natural,total,dc);
    return {observerId:foe.id,next:sneakOutcome(detectionFor(actor.conditions,foe.id),degree,sheltered(shelter)),total,dc,degree};

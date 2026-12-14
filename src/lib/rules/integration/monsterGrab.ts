@@ -1,5 +1,5 @@
 import {clingingCheckpointIssue,validClingingHold} from './clingingAttachment';
-import {publishedManeuverWeapon,isPublishedManeuverWeapon,isPublishedMultiGrabRoot} from './publishedManeuverSources';
+import {publishedManeuverWeapon,isPublishedManeuverWeapon,isPublishedMultiGrabRoot,maneuverAthleticsBase} from './publishedManeuverSources';
 import {equalJson,isJson} from '../core/predicates';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 import {MORAY_HOLD_SOURCE,morayHoldModifiers,type HoldModifierGrant,type HoldModifierSelector} from './heldDamageDefinitions';
@@ -168,7 +168,7 @@ export function readGrab(state:readonly Combatant[],actorId:string,targetId:stri
  if(freeInitial&&existing)return;
  // Initial Grab attempts a subordinate Grapple; renewal and subsequent held-target
  // effects do not. Do not inherit the Attack restriction for an existing grip.
- if(combatActionRestrictions(a,existing?{id:MONSTER_GRAB,traits:[]}:{id:'grapple',traits:['attack']}).length||(!existing&&!Number.isFinite(a.skills.athletics)))return;
+ if(combatActionRestrictions(a,existing?{id:MONSTER_GRAB,traits:[]}:{id:'grapple',traits:['attack']}).length||(!existing&&maneuverAthleticsBase(a)===undefined))return;
  if(held(t).length>(existing?1:0))return;
  const w=existing?reviewedHoldWeapon(a,existing):a.weapons?.find(v=>v.id===a.lastStrikeHit?.weaponId&&a.lastStrikeHit?.targetId===t.id&&reviewedGrabWeapon(a,v));
  if(!w||!canAllocateReviewedHold(state,a,t,w)||!existing&&publishedManeuverWeapon(a,w,'improved-grab')!==freeInitial||!withinCreatureReach(a,t,meleeReachFt(a,w))||checkCreatureLine(a,t,g.tileMap,meleeReachFt(a,w),true).blocked||explicitConditionImmunity(t,{name:'Grabbed'})||explicitConditionImmunity(t,{name:'Restrained'}))return;

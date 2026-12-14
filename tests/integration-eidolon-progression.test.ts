@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {loadArchive,resolveReference} from '../scripts/foundry-content-automation.mjs';
-import {EIDOLON_PRESETS,createEidolon,rescaleCompanionToLevel} from '../src/lib/pf2eCompanions';
+import {EIDOLON_PRESETS,NATIVE_EIDOLON_SOURCE_IDS,createEidolon,rescaleCompanionToLevel} from '../src/lib/pf2eCompanions';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {parsePathbuilderJson,sliceCharacterFromBlueprint} from '../src/lib/pathbuilderParser';
 import {initializeCombatants} from '../src/lib/combatEngine';
@@ -53,6 +53,12 @@ for(const preset of EIDOLON_PRESETS){
   const actor=initializeCombatants([JSON.parse(JSON.stringify(sheet)) as CharacterSheet],encounter,[]).find(c=>c.id==='comb-comp-'+eid.id)!;
   assert.equal(sheet.perception,sheet.attributes.wis+level+(level>=3?4:2));
   assert.equal(actor.perception,preset.wisMod+level+(level>=3?4:2));
+  if(preset.subtype==='Beast Eidolon'||preset.subtype==='Devotion Phantom'){
+   assert.equal(actor.eidolonFeatureSourceId,NATIVE_EIDOLON_SOURCE_IDS[preset.subtype]);
+   const proof=expectedEidolonArmor([sheet]);
+   assert.equal(proof.get(actor.id)?.featureSourceId,actor.eidolonFeatureSourceId);
+   assert.equal(expectedEidolonArmor([{...sheet,subclass:'Construct Eidolon'}]).get(actor.id)?.featureSourceId,undefined);
+  }
   // Encounter AC replaces the factory's estimated rune with actual owner potency.
   assert.equal(actor.ac,eid.ac-(level>=2?1:0));
  }
@@ -164,4 +170,86 @@ import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombat
   assert.equal(next.find(a=>a.id===foe.id)?.currentHp,34);
   assert.equal(canEidolonDragonBreath(next,next.find(a=>a.id===dragon.id)!,master.id,1,encounter.id),false);
  }
+}
+
+import {BEAST_EIDOLON,ownsBeastCharge,beastChargeBonus,planSuddenCharge} from '../src/lib/rules/integration/suddenCharge';
+import {suddenChargeRequest,dispatchCombatAction,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+{
+ const source=record('class-features-001.jsonl',BEAST_EIDOLON);
+ assert.match(source.system.description.value,/Beast.s Charge/i);
+ assert.equal(beastChargeBonus([['1,2','2,2','3,2'],['3,2','4,2','5,2']]),1);
+ assert.equal(beastChargeBonus([['1,2','2,2'],['2,2','3,2','4,2']]),0);
+ assert.equal(beastChargeBonus([['1,2','2,2','3,2'],['3,2','3,3','3,4','3,5']]),0);
+ assert.equal(beastChargeBonus([['1,2','2,2','3,2'],['3,2','2,2','1,2']]),0);
+ assert.equal(beastChargeBonus([['1,2','2,3','3,4'],['3,4','4,5']]),1);
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',1),subclassName:'Beast Eidolon',attachCompanion:true,companionKind:'eidolon',companionSubtype:'Beast Eidolon',selectedFeats:[]});
+ const live=initializeCombatants([pc],encounter,[]);
+ const beast={...live.find(c=>c.companionKind==='eidolon')!,x:1,y:2,zFt:0,heroPoints:0,flourishUsed:true};
+ const master={...live.find(c=>c.id===beast.masterCombatantId)!,x:1,y:8,zFt:0,actionsRemaining:3,heroPoints:0};
+ const foe={...master,id:'beast-test-enemy',side:'enemy' as const,x:6,y:2,currentHp:100,maxHp:100,conditions:[],ac:10,reactionAvailable:false,weaknesses:[],resistances:[],immunities:[]};
+ const state=[master,beast,foe];
+ const tileMap=new Map(),g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:master.id}};
+ const choice={actorId:beast.id,first:{x:3,y:2},second:{x:5,y:2},strike:{targetId:foe.id,weaponId:beast.weapons[1].id}};
+ assert.equal(ownsBeastCharge(beast),true);
+ assert.equal(ownsBeastCharge(master),false);
+ const plan=planSuddenCharge(state,choice,g,true);
+ assert.ok(plan.ok,JSON.stringify(plan));
+ if(plan.ok)assert.equal(beastChargeBonus([plan.first.path,plan.second.path]),1);
+ assert.equal(planSuddenCharge(state,choice,g,false).ok,false);
+ const init=initialCombatantSnapshot(state),req=suddenChargeRequest('beast-charge-test',choice,true);
+ const preview=previewBasicAction(init,req,g);
+ assert.ok(preview.route==='resolver'&&preview.result.allowed,JSON.stringify(preview));
+ const done=dispatchCombatAction(init,req,0,g,new SeededRandom(42));
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+ const after=done.snapshot.state.find(c=>c.id===beast.id)!;
+ const owner=done.snapshot.state.find(c=>c.id===master.id)!;
+ assert.equal(after.x,5);
+ assert.equal(owner.actionsRemaining,1);
+ assert.equal(after.attacksThisTurn,1);
+ assert.equal(owner.attacksThisTurn,1);
+ assert.equal(after.flourishUsed,true);
+ assert.equal(planSuddenCharge([master,{...beast,eidolonFeatureSourceId:undefined},foe],choice,g,true).ok,false);
+ const noTarget=suddenChargeRequest('beast-no-target',{actorId:beast.id,first:choice.first,second:choice.second},true);
+ const rejected=dispatchCombatAction(init,noTarget,0,g,new SeededRandom(42));
+ assert.equal(rejected.snapshot.revision,0);
+}
+
+import {DEVOTION_PHANTOM,DUTIFUL_RETALIATION,dutifulRetaliationEligible} from '../src/lib/rules/integration/dutifulRetaliation';
+import {strikeRequest,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {strikePilotIssues} from '../src/lib/rules/integration/atomicStrike';
+import {pendingCombatPrompt} from '../src/lib/rules/integration/combatPrompt';
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',1),subclassName:'Devotion Phantom',attachCompanion:true,companionKind:'eidolon',companionSubtype:'Devotion Phantom',selectedFeats:[]});
+ const live=initializeCombatants([pc],encounter,[]);
+ const phantom={...live.find(c=>c.companionKind==='eidolon')!,x:1,y:2,zFt:0,heroPoints:0,reactionAvailable:true,currentHp:100,maxHp:100,attacksThisTurn:2};
+ const master={...live.find(c=>c.id===phantom.masterCombatantId)!,x:4,y:2,zFt:0,currentHp:100,maxHp:100,heroPoints:0,ac:15,conditions:[]};
+ const weapon={...master.weapons[0],id:'enemy-melee',isRanged:false,reachFt:15,attackBonus:30,damageDice:1,damageDie:4,damageBonus:0,damageType:'slashing',traits:[],reload:0,loaded:true,propertyRunes:[]};
+ const enemy={...master,id:'phantom-test-enemy',side:'enemy' as const,x:7,y:2,ac:10,actionsRemaining:3,currentHp:100,maxHp:100,conditions:[],weapons:[weapon],reactionAvailable:false,weaknesses:[],resistances:[],immunities:[]};
+ const state=[master,phantom,enemy],w=phantom.weapons[0];
+ assert.equal(phantom.eidolonFeatureSourceId,DEVOTION_PHANTOM);
+ assert.equal(dutifulRetaliationEligible(state,phantom,enemy,w),true);
+ assert.equal(dutifulRetaliationEligible(state,{...phantom,x:0},enemy,w),false);
+ assert.equal(dutifulRetaliationEligible(state,phantom,{...enemy,x:8},w),false);
+ assert.equal(dutifulRetaliationEligible(state,{...phantom,reactionAvailable:false},enemy,w),false);
+ assert.equal(dutifulRetaliationEligible(state,{...phantom,eidolonFeatureSourceId:undefined},enemy,w),false);
+ assert.equal(dutifulRetaliationEligible(state,phantom,enemy,{...w,id:'other'}),false);
+ const tileMap=new Map(),strike={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:enemy.id,defensiveWindows:true,outcomeWindows:true};
+ const g={encounter,tileMap,strike};
+ assert.ok(strikePilotIssues(state,phantom.id,enemy.id,w.id,strike,'reaction',0).length);
+ assert.deepEqual(strikePilotIssues(state,phantom.id,enemy.id,w.id,strike,'reaction',0,false,DUTIFUL_RETALIATION),[]);
+ const req=strikeRequest('phantom-retaliation-test',enemy.id,master.id,weapon.id);
+ const pending=dispatchCombatAction(initialCombatantSnapshot(state),req,0,g,new SeededRandom(42));
+ assert.ok(pending.snapshot.pending,JSON.stringify(pending.route));
+ const choice=pending.snapshot.pending.choices.find(c=>c.actionId===DUTIFUL_RETALIATION)!;
+ assert.ok(choice);
+ assert.match(pendingCombatPrompt(pending.snapshot)!.choices[0].label,/Dutiful Retaliation/);
+ const decision={id:'retaliate',transactionId:req.id,windowId:pending.snapshot.pending.windowId,choiceId:choice.id};
+ const done=resumeCombatAction(JSON.parse(JSON.stringify(pending.snapshot)),decision,pending.snapshot.revision,g,new SeededRandom(99));
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+ assert.equal(done.snapshot.state.find(c=>c.id===phantom.id)?.reactionAvailable,false);
+ assert.equal(done.snapshot.state.find(c=>c.id===phantom.id)?.attacksThisTurn,2);
+ const declined=resumeCombatAction(pending.snapshot,{...decision,id:'decline',choiceId:null},pending.snapshot.revision,g,new SeededRandom(99));
+ assert.equal(declined.snapshot.state.find(c=>c.id===phantom.id)?.reactionAvailable,true);
+ assert.equal(declined.snapshot.state.find(c=>c.id===master.id)?.currentHp,done.snapshot.state.find(c=>c.id===master.id)?.currentHp);
 }
