@@ -1,4 +1,5 @@
 import {submergedWaterFootprint} from '../combat/waterMovement';
+import {championDamageChoices} from './championDamageChoices';
 import {damageReactionCandidate} from './damageReactionEligibility';
 import type { Combatant, GridTile, CombatLogEntry, DamagePacket, DamageComponent, ConditionInstance, FloatingText, PendingReaction } from '../../../types/pf2e';
 import type { CombatVfxEvent } from '../../../components/CombatVfxLayer';
@@ -47,6 +48,16 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
     }
     if(reaction?.kind==='magic-shield-block'&&receiver&&extra){
       setPendingReaction({type:'magic_shield_block',reactorId:receiver.id,triggerActorId:extra.attackerId??activeCombatant?.id??receiver.id,triggerActionLabel:sourceName+' deals '+rawDamage+' damage to '+receiver.name,incomingDamage:rawDamage,damagePackets:extra.packets,persistentOnHit:extra.persistent,precisionDamage:extra.precision,damageType,isCrit,magicalDamage:true,criticalAttack:extra.criticalAttack});return 0;
+    }
+    // Only explicit immediate hostile source attribution is eligible; never
+    // infer the enemy from initiative for falling or persistent recovery.
+    const hostile=extra?.attackerId&&!extra.persistentRecovery?.length&&!extra.falling?combatants.find(c=>c.id===extra.attackerId&&c.side==='enemy'):undefined;
+    if(!extra?.defensiveReactionResolved&&receiver&&hostile&&rawDamage>0){
+      const packets=extra?.packets??[{amount:rawDamage,type:damageType,precision:extra?.precision}];
+      const choices=championDamageChoices(combatants,receiver,hostile,packets,tileMap);
+      if(choices.length){
+        setPendingReaction({type:choices[0].type,reactorId:choices[0].reactorId,allyProtectedId:targetId,triggerActorId:hostile.id,triggerActionLabel:sourceName+' would damage '+receiver.name,incomingDamage:rawDamage,damagePackets:packets,persistentOnHit:extra?.persistent,damageType,isCrit,magicalDamage:extra?.magical,criticalAttack:extra?.criticalAttack,nonlethalDamage:extra?.nonlethal,choices,originalDamageContext:{spell:extra?.spell,physicalAttack:extra?.physicalAttack,strike:extra?.strike,damageSource:extra?.damageSource}});return 0;
+      }
     }
     let finalApplied=0;
     // The existing React caller remains the state owner for legacy damage.
