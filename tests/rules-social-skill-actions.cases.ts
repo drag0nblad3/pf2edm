@@ -3,7 +3,7 @@ import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {initialCombatantSnapshot,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {buildTileMap} from '../src/lib/combatEngine';
 const base={id:'hero',name:'Hero',side:'pc',actionsRemaining:3,reactionAvailable:true,conditions:[],shieldHeld:true,shield:{name:'Steel shield',acBonus:2,hardness:5,maxHp:20,currentHp:20},quickTemperAvailable:true,quickenedAction:true} as unknown as Combatant;
-const geometry={encounter:{gridWidth:8,gridHeight:8} as CombatEncounterData,tileMap:buildTileMap([])};
+const geometry={encounter:{gridWidth:8,gridHeight:8,ambientLight:'bright'} as CombatEncounterData,tileMap:buildTileMap([])};
 
 import {bonMotRequest} from '../src/lib/rules/integration/socialSkillActions';
 import {classifyImportedFeat as socialFeat} from '../src/lib/pf2eCompendium';
