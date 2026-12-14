@@ -18,7 +18,7 @@ import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
 import {applySaveFeatures} from '../src/lib/rules/combat/statistics';
 import {reviewedSwimSpeed} from '../src/lib/rules/combat/waterMovement';
 import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
-import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {advanceCombatOwnedEffects,applyLiveCompiledEffect} from '../src/lib/rules/integration/liveCompiledEffects';
 import {grantCombatTemporaryHp,settleCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
 import {resolveCombatPerceptionCheck,resolveCombatPerceptionDC} from '../src/lib/rules/combat/statistics';
 import {timedConsumableGrant} from '../src/lib/rules/integration/timedConsumableEffects';
@@ -260,3 +260,89 @@ for(const [sourceId,amount] of [['equipment:o1zKhvYUUc1hE2AE',19],['equipment:0G
  assert.equal(wornDailyOptions(unworn).length,0);
 }
 console.log('Healer’s Touch: both physical invested tiers, ordinary native healing, daily preparation recovery and invalid targets.');
+
+{
+ const source=lookupEquipment('equipment:BKdzb8hu3kZtKH3Z')!;
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ const acquired=addInventoryItem(pc,{name:source.n,equipmentSourceId:source.id,carryState:'worn'});assert.ok(acquired.ok);
+ const entry=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===source.id)!;
+ const equipped=setInventoryItemInvested(acquired.sheet,entry.id,true);assert.ok(equipped.ok);
+ const bearer={...hero,speedFt:25,conditions:[],carriedItems:ordinaryCombatItems(equipped.sheet),heldWeaponHands:{},heldItemHands:{},actionsRemaining:3,daily:equipped.sheet.daily};
+ const option=wornDailyOptions(bearer).find(o=>o.sourceId===source.id)!;assert.ok(option?.ready&&option.selfOnly);
+ const g={...defensiveGeometry,strike:{...defensiveGeometry.strike!,turnOwnerId:bearer.id}};
+ const snapshot=initialCombatantSnapshot([bearer]);
+ const request=wornDailyRequest('bracelet-dash',bearer.id,bearer.id,option.id);
+ const random={next:()=>{throw Error('Jangling Dash unexpectedly rolled');}};
+ const run=dispatchCombatAction(snapshot,request,snapshot.revision,g,random);
+ assert.ok(run.route.route==='resolver'&&run.route.result.status==='completed',JSON.stringify(run.route));
+ const spent=run.snapshot.state[0];
+ assert.equal(spent.actionsRemaining,2);
+ assert.equal(wornDailyOptions(spent).find(o=>o.sourceId===source.id)?.ready,false);
+ assert.equal(movementAllowanceFt(spent,[spent],'stride'),movementAllowanceFt(bearer,[bearer],'stride')+10);
+ assert.equal(spent.speedFt,bearer.speedFt);
+ const stacked=applyLiveCompiledEffect([spent],{source:{id:'test:competing-speed',kind:'spell',name:'Competing speed'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{id:'test:competing-speed:modifier',kind:'modifier',selectors:['land-speed'],value:5,type:'status',predicate:{all:[]},requiresEffectTraits:false}]},{id:'test:competing-speed:application',originId:spent.id,recipientId:spent.id,encounterId:g.strike.encounter.id,turnOwnerId:spent.id})[0];
+ assert.equal(movementAllowanceFt(stacked,[stacked],'stride'),movementAllowanceFt(bearer,[bearer],'stride')+10);
+ let expired=spent;
+ for(let i=0;i<9;i++)expired=advanceCombatOwnedEffects(expired,{kind:'turn',actorId:spent.id,boundary:'start'});
+ assert.equal(movementAllowanceFt(expired,[expired],'stride'),movementAllowanceFt(bearer,[bearer],'stride')+10);
+ expired=advanceCombatOwnedEffects(expired,{kind:'turn',actorId:spent.id,boundary:'start'});
+ assert.equal(movementAllowanceFt(expired,[expired],'stride'),movementAllowanceFt(bearer,[bearer],'stride'));
+ assert.equal(wornDailyOptions(expired).find(o=>o.sourceId===source.id)?.ready,false);
+
+ const retry=initialCombatantSnapshot([{...spent,actionsRemaining:3}]);
+ const second=dispatchCombatAction(retry,{...request,id:'bracelet-retry'},retry.revision,g,random);
+ assert.ok(second.route.route!=='resolver'||second.route.result.status!=='completed');
+ assert.equal(wornDailyOptions({...spent,daily:refreshDailyResources(equipped.sheet,spent.daily)}).find(o=>o.sourceId===source.id)?.ready,true);
+ const invalid=initialCombatantSnapshot([bearer,enemy]);
+ const wrong=dispatchCombatAction(invalid,wornDailyRequest('bracelet-wrong',bearer.id,enemy.id,option.id),invalid.revision,g,random);
+ assert.ok(wrong.route.route!=='resolver'||wrong.route.result.status!=='completed');
+ assert.equal(wrong.snapshot.state[0].actionsRemaining,3);
+ assert.equal(wornDailyOptions({...bearer,carriedItems:ordinaryCombatItems(acquired.sheet)}).some(o=>o.sourceId===source.id),false);
+}
+console.log('Bracelet of Dashing: one paid native timed land-Speed grant, physical daily use and self-only target.');
+
+// Source-bound foods share the existing timed drink transaction; the other
+// category does not grant permission to apply arbitrary consumables.
+import {timedConsumableOutcomeSaveModifiers,timedConsumableSkillModifiers} from '../src/lib/rules/integration/timedConsumableEffects';
+for(const [suffix,seconds,kind] of [
+ ['myLNiXRscRFPriDu',60,'mud'],['NZDZzVgW2Pu8blar',6,'cloud'],
+ ['TioBntQv3VAnS7Wb',60,'greater-cloud'],['Vemy5QGbLRdPedcP',3600,'porridge']
+] as const){
+ const source=lookupEquipment('equipment:'+suffix)!;
+ const dose=reviewedOrdinaryDoseStock(source,'food:'+suffix,1);
+ assert.ok(dose,source.n);assert.equal(dose.category,'other');
+ assert.equal(isNativeDrinkConsumable({...dose,name:'Forged food'}),false);
+ const owner:Combatant={...actor,conditions:[],speedFt:25,alternateSpeeds:undefined,resistances:[],weaknesses:[],consumables:[dose],carriedItems:[{id:'food',name:dose.name,hands:1,drawAllowed:true,consumableId:dose.id}],heldItemHands:{food:1},heldWeaponHands:{},freeHands:1};
+ const g={...geometry,nowSeconds:120};
+ const use=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'eat:'+suffix,owner.id,dose.id,g,{next:()=>{throw Error('Food unexpectedly rolled');}});
+ assert.ok(use.kind==='native'&&use.result.status==='completed',source.n);
+ const after=use.result.snapshot.state[0],expired=advanceElapsedConditions(after.conditions,120+seconds);
+ assert.equal(after.actionsRemaining,2);assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(after.heldItemHands?.food,undefined);
+ assert.equal(after.conditions.find(c=>c.sourceId===source.id)?.expiresAtSeconds,120+seconds);
+ const defenses=projectPacketDefenses(after);
+ if(kind==='mud'){
+  for(const [type,value] of [['slashing',2],['piercing',2],['fire',4]] as const)assert.ok(defenses.resistances.some(r=>r.type===type&&r.value===value));
+  assert.ok(defenses.weaknesses.some(r=>r.type==='water'&&r.value===3));
+  assert.ok(!defenses.resistances.some(r=>r.type==='bludgeoning'));
+ }else if(kind==='porridge'){
+  assert.ok(defenses.resistances.some(r=>r.type==='physical'&&r.value===3));
+  assert.equal(timedConsumableOutcomeSaveModifiers(after.conditions,['Petrified'])[0]?.value,2);
+  assert.deepEqual(timedConsumableOutcomeSaveModifiers(after.conditions,['Slowed']),[]);
+ }else{
+  assert.equal(timedConsumableFlySpeed(after.conditions,25),25);
+  assert.equal(timedConsumableFlySpeed(after.conditions,40),30);
+  assert.equal(timedConsumableFlySpeed(after.conditions),undefined);
+  assert.equal(reviewedFlySpeed(after),25);
+  assert.equal(timedConsumableFlySpeed(expired,25),undefined);
+  assert.equal(timedConsumableSkillModifiers(after.conditions,'acrobatics','maneuver-in-flight').find(m=>m.source===source.id)?.value,kind==='greater-cloud'?2:undefined);
+  assert.ok(!timedConsumableSkillModifiers(after.conditions,'acrobatics','balance').some(m=>m.source===source.id));
+ }
+ const end=projectPacketDefenses({...after,conditions:expired});
+ assert.equal(end.resistances.length,0);assert.equal(end.weaknesses.length,0);
+ const sickened:Combatant={...owner,conditions:[{name:'Sickened',value:1}]};
+ assert.equal(routeNativeHealingConsumable(initialCombatantSnapshot([sickened]),'sick-food:'+suffix,owner.id,dose.id,g,{next:()=>0}).kind,'unsupported');
+ const replay=routeNativeHealingConsumable(use.result.snapshot,'eat:'+suffix,owner.id,dose.id,g,{next:()=>{throw Error('Food replay rolled');}});
+ assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
+}
+console.log('Timed food: exact source acquisition, ingestion, IWR, capped fly speed, outcome-scoped defense and replay');
