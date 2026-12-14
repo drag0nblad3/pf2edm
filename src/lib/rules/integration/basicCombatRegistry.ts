@@ -1,3 +1,4 @@
+import {drenchDefinition} from './areaFireExtinguish';
 import {stealShadowDefinition} from './stealShadow';
 import {mountDefinition} from './mountAction';
 import {entreatDefinitions} from './entreatSpirit';
@@ -271,3 +272,5 @@ registry.registerAction(catfolkDanceDefinition);
 registry.registerAction(graspingReachDefinition);
 registry.registerAction(scamperDefinition);
 registry.registerAction(monsterScamperDefinition);
+
+registry.registerAction(drenchDefinition);

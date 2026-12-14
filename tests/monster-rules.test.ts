@@ -147,3 +147,5 @@ import './monster-rules.steal-shadow.cases';
 import './monster-rules.visual-save-activities.cases';
 
 import './monster-rules.published-damage-passives.cases';
+
+import './monster-rules.drench.cases';
