@@ -75,6 +75,19 @@ export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:
  return spellAreaTargets(area,state,actor.id,d.target.includeOrigin).filter(t=>d.target.kind==='area'&&(d.target.includeOrigin||t.id!==actor.id)&&(!d.excludeSourceRoot||ownedSenseSource(t)?.id!==d.excludeSourceRoot)&&(!d.excludeRecipientTrait||!t.traits?.includes(d.excludeRecipientTrait))&&(!d.requiresVisualOrigin||visualOriginVisible(t,actor,state,g))).map(t=>({id:t.id,coverBonus:d.save==='reflex'?getAreaCoverBonus(t,area.origin.x,area.origin.y,g.tileMap):0}));
 }
 const linked=(state:readonly Combatant[],a:Combatant)=>!!(a.masterCombatantId||a.companionKind||a.mountedOnId||a.mountedRiderId||state.some(x=>x.masterCombatantId===a.id));
+/** Independent animal companions and familiars do not share their master's
+ * vitality. Enemy saves can use the existing damage/condition owner for
+ * these PCs; mounted actors, eidolons and unknown linked actors stay gated. */
+function independentEnemySaveRecipient(state:readonly Combatant[],target:Combatant,defensiveWindows:boolean){
+ if(target.side!=='pc'||target.mountedOnId||target.mountedRiderId||target.mergedFamiliar)return false;
+ const independent=(a:Combatant)=>a.companionKind==='animal_companion'||a.companionKind==='familiar';
+ const owner=target.masterCombatantId?state.find(a=>a.id===target.masterCombatantId):target;
+ if(!owner||owner.side!=='pc'||owner.masterCombatantId||owner.companionKind||owner.mountedOnId||owner.mountedRiderId)return false;
+ const dependents=state.filter(a=>a.masterCombatantId===owner.id);
+ if(!dependents.length||dependents.some(a=>!independent(a)||a.side!==owner.side||a.mountedOnId||a.mountedRiderId||state.some(b=>b.masterCombatantId===a.id)))return false;
+ if(target.id===owner.id)return true;
+ return defensiveWindows&&independent(target)&&dependents.some(a=>a.id===target.id);
+}
 function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry,binder?:PlayerAbilityBinder):string|undefined{
  const issue=nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??reviewedSaveAbilityIssue(d);
  if(issue)return issue;
@@ -103,7 +116,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    const target=state.find(a=>a.id===id)!;
    if(saveResponsePossible(target,{save:d.save,traits:d.traits,magical:d.magical})&&!g.outcomeWindows)return 'Save response window not migrated';
    const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);
-   if(linked(state,target)&&!familiar||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&unresolvedDamageReaction(state,target.id,d.magical,g.defensiveWindows===true))return 'Unsupported recipient or reaction window';
+   if(linked(state,target)&&!familiar&&!(!isOwnedSaveAbility(d)&&independentEnemySaveRecipient(state,target,g.defensiveWindows===true))||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&unresolvedDamageReaction(state,target.id,d.magical,g.defensiveWindows===true))return 'Unsupported recipient or reaction window';
    if(d.occupiedAffliction){
     const b=publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
     if(!b||!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||persistentAfflictionIssue(target.conditions,target.id)||!Number.isFinite(target.saves?.[b.save])||
