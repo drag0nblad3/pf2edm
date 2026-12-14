@@ -1,3 +1,5 @@
+import {reviewedAncestrySaveModifiers} from '../src/lib/ancestrySaveRules';
+import {ancestryStealthActionModifiers} from '../src/lib/ancestryCombatPassives';
 import {finalizeEncounterInitiative} from '../src/lib/rules/combat/encounterEnemies';
 import {ambushAwarenessTiePriority} from '../src/lib/ancestryFeatEffects';
 import {ancestrySwimSpeed} from '../src/lib/rules/combat/waterMovement';
@@ -278,6 +280,15 @@ assert.notEqual(ancestrySwimSpeed({...paddler,playerHeritage:'Other'}),15);
 assert.notEqual(ancestrySwimSpeed({...paddler,feats:[]}),15);
 assert.notEqual(ancestrySwimSpeed({...paddler,level:4}),15);
 
+const bright=owner('Human','Naari','Brightsoul');
+assert.equal(reviewedAncestrySaveModifiers(bright,'reflex',['light'])[0]?.value,1);
+assert.equal(reviewedAncestrySaveModifiers(bright,'fortitude',[],[],['blinded'])[0]?.value,1);
+assert.equal(reviewedAncestrySaveModifiers(bright,'will',['light'],[],['dazzled']).length,1);
+assert.equal(reviewedAncestrySaveModifiers(bright,'reflex',['fire']).length,0);
+assert.equal(ancestryStealthActionModifiers(bright,'hide')[0]?.value,-2);
+assert.equal(ancestryStealthActionModifiers(bright,'sneak')[0]?.value,-2);
+assert.equal(ancestryStealthActionModifiers(bright,'initiative').length,0);
+assert.equal(ancestryStealthActionModifiers({...bright,feats:[]},'hide').length,0);
 const ambush={...owner('Goloma','Other','Ambush Awareness',5),id:'goloma',initiative:15,initiativeStatistic:'stealth' as const,defeated:false,masterCombatantId:undefined,focusSpells:[]};
 const rival={...ambush,id:'rival',side:'enemy' as const,feats:[]};
 assert.equal(ambushAwarenessTiePriority(ambush),true);
