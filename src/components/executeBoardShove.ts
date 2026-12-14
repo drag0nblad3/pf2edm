@@ -1,4 +1,5 @@
 import type {Combatant,DegreeOfSuccess} from '../types/pf2e';
+import {classFeatPunishingShoveDamage} from '../lib/rules/combat/classFeatPassives';
 import {settleRadialForcedMovement} from '../lib/rules/combat/legacyBoardMovement';
 import {enteredHazardTiles} from '../lib/rules/integration/movementEntryConsequences';
 import {ancestryFallingDamage} from '../lib/ancestryHeritageRules';
@@ -43,5 +44,8 @@ export function executeBoardShove(ports:ShovePorts,activeCombatant:Combatant,tar
      }
    }
  }else extraNote=' Blocked from moving further back.';
+ // This is a successful-check rider, even if a wall prevents displacement.
+ const rider=classFeatPunishingShoveDamage(activeCombatant,deg);
+ if(rider){applyDamageToCombatant(target.id,rider,'bludgeoning',false,'Punishing Shove',{attackerId:activeCombatant.id});extraNote+=' Punishing Shove: '+rider+' raw bludgeoning damage.';}
  return {extraNote,appliedLabel};
 }

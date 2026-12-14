@@ -18,7 +18,7 @@ import {
 import { playSfx } from '../lib/sfx';
 import { physicalDamage, reduceDamagePackets, resolveDamagePackets } from '../lib/damagePackets';
 import type { DefensiveReactionChoice } from '../types/pf2e';
-import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordChampionSelfReaction, championReprisalDice, viciousVengeanceBonus, ironCommandEligible, ironCommandDecision, grandeurReveal, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
+import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordChampionSelfReaction, recordOngoingSelfishness, championReprisalDice, viciousVengeanceBonus, ironCommandEligible, ironCommandDecision, grandeurReveal, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
 import {canOfferReaction,championReactionInRange,weaponReady} from '../lib/playerRules';
 import {
   vfxColorForDamageType,
@@ -140,7 +140,7 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
         setCombatants((prev) =>
           prev.map((c) =>
             c.id === reactor.id
-              ? { ...recordChampionSelfReaction(c,foe.id,turnOwner?.id===c.id), reactionAvailable: false }
+              ? { ...recordOngoingSelfishness(recordChampionSelfReaction(c,foe.id,turnOwner?.id===c.id),foe.id,turnOwner?.id), reactionAvailable: false }
               : c.id === pr.triggerActorId && cause==='grandeur'
               ? grandeurReveal(c,reactor,turnOwner?.id===reactor.id)
               : c.id === pr.triggerActorId && kneelFoe
