@@ -46,7 +46,7 @@ function available(scene:ExplorationScene,p:SavedSessionProgress,party:readonly 
  if(!projectHazardCampaignActors(p,party,(_pc,i)=>({x:8,y:i+1,zFt:0}),'wait-outside'))return;
  return {bound,state};
 }
-function prepareDisable(p:SavedSessionProgress,pc:CharacterSheet,sourceId:string,skill:AreaDisableSkill){
+export function preparePublishedHazardDisable(p:SavedSessionProgress,pc:CharacterSheet,sourceId:string,skill:AreaDisableSkill){
  const evidence=publishedAreaDisableChecks(sourceId).find(e=>e.statistic===skill),projection=ordinaryHazardActor(p,pc),stat=pc.skills?.[skill];
  if(!evidence||!projection||!stat||![0,2,4,6,8].includes(stat.profRank)||stat.profRank<evidence.minimumRank||
   combatActionRestrictions(projection.actor,{id:'disable-a-device',traits:['manipulate']}).length)return;
@@ -65,7 +65,7 @@ export function areaApproachChoices(scene:ExplorationScene,p:SavedSessionProgres
   ...(party.length>1&&!companionsWaiting?[{action:{actorId:pc.id,formation:'close' as const},label:pc.name+' · Lead close formation'}]:[]),
   ...(ready.state.phase==='discovered'?publishedAreaDisableChecks(ready.bound.binding.sourceId).flatMap(e=>{
    const skill=e.statistic as AreaDisableSkill;
-   return prepareDisable(p,pc,ready.bound.binding.sourceId,skill)?[{action:{actorId:pc.id,formation:'scout' as const,disable:skill},label:pc.name+' · Disable ('+skill+' DC '+e.dc+')'+waitingLabel}]:[];
+   return preparePublishedHazardDisable(p,pc,ready.bound.binding.sourceId,skill)?[{action:{actorId:pc.id,formation:'scout' as const,disable:skill},label:pc.name+' · Disable ('+skill+' DC '+e.dc+')'+waitingLabel}]:[];
   }):[])]);
 }
 /** The outer ledge is always outside the widest published area. Close
@@ -93,7 +93,7 @@ export function planAreaApproach(session:SessionModule,progress:SavedSessionProg
  if(progress.sessionFlags.includes(attemptFlag))return;
  let result:ReturnType<typeof settlePublishedAreaEntry>;
  if(choice.disable){
-  const pc=party.find(p=>p.id===choice.actorId)!,prepared=prepareDisable(progress,pc,bound.binding.sourceId,choice.disable);
+  const pc=party.find(p=>p.id===choice.actorId)!,prepared=preparePublishedHazardDisable(progress,pc,bound.binding.sourceId,choice.disable);
   const targets=publishedAreaRecipients(bound.board,actors,bound.binding);
   if(!prepared||!targets||targets.recipients.length!==1||targets.recipients[0].actorId!==targetId)return;
   const draws:number[]=[];

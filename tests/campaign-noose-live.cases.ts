@@ -61,3 +61,22 @@ assert.ok(rescued);assert.equal(rescued.nooseEncounter,undefined);assert.equal(r
 assert.ok(!rescued.partyConditions?.[pc.id]?.some(c=>c.name==='Grabbed'));
 assert.equal(rescued.xpLedger?.length,1);
 console.log('Live ally rescue: native turn handoff, paid object Strike with MAP, source HP, saved damage receipts and destruction releases the hold.');
+
+// Discovered noose: ordinary Survival, failed attempt, and native critical-failure reaction.
+const discovered={...base,simpleHazardStates:{'hazard-s2-culvert-noose':{placementId:'hazard-s2-culvert-noose',sourceId:'hazards:Or0jjL8xS3GyiMq0',phase:'discovered' as const}}};
+const trained={...pc,weapons:[],shield:undefined,inventory:[],skills:{...pc.skills,survival:{modifier:8,profRank:2}}} as CharacterSheet;
+const disable={kind:'disable' as const,actorId:pc.id,skill:'survival' as const};
+assert.ok(!nooseChoices(scene,base,[trained]).some(c=>c.action.kind==='disable'));
+assert.ok(nooseChoices(scene,discovered,[trained]).some(c=>c.action.kind==='disable'&&c.action.skill==='survival'));
+const disabled=planNooseAction(session,discovered,[trained],disable,'disable-noose',{next:()=>.99})!;
+assert.equal(disabled.simpleHazardStates?.['hazard-s2-culvert-noose'].phase,'disabled');
+assert.equal(disabled.partyHp[pc.id],100);assert.equal(disabled.xpLedger?.length,1);
+assert.equal(nooseChoices(scene,disabled,[trained]).length,0);
+const fail=planNooseAction(session,discovered,[trained],disable,'fail-noose',{next:()=>.25})!;
+assert.equal(fail.simpleHazardStates?.['hazard-s2-culvert-noose'].phase,'discovered');
+assert.equal(fail.partyHp[pc.id],100);assert.equal(fail.xpLedger?.length,0);
+let first=true;
+const triggered=planNooseAction(session,discovered,[trained],disable,'crit-fail-noose',{next:()=>{if(first){first=false;return 0;}return .5;}})!;
+assert.ok(triggered.nooseEncounter);assert.equal(triggered.nooseEncounter.snapshot.state[0].actionsRemaining,1);
+assert.equal(nooseCheckpointIssue(session,triggered,[pc.id]),undefined);
+assert.equal(explorationCheckpointIssue(session,triggered,[pc.id]),undefined);
