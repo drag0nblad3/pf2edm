@@ -102,9 +102,11 @@ export interface ImportedFeat {
     | 'reach_spell'
     | 'widen_spell'
     | 'conceal_spell'
+    | 'monk_strike'
+    | 'monk_defense'
     | 'class_stance'
     | 'fascinating_performance'
-    | 'bon_mot'
+    | 'bon_mot' | 'dirty_trick'
     | 'goblin_song'
     | 'catfolk_dance'
     | 'grasping_reach'
@@ -479,6 +481,8 @@ export interface CharacterSheet {
   equipmentSourceIds?: Readonly<Record<string, string>>;
   /** Structured PF2e inventory tracking held, worn, stowed, dropped, bulk, and daily invested (attuned) state. */
   inventory?: InventoryItemEntry[];
+  /** Already included in max/current HP by a verified worn equipment transaction. */
+  wornEquipmentHpBonus?: number;
   /** Exact inventor innovation item; never derived from name or another copy. */
   weaponInnovation?:import('../../lib/rules/integration/inventorInnovation').WeaponInnovation;
   /** Exact granted armor instance; not an inferred equipment label. */
@@ -531,6 +535,8 @@ export interface CharacterSheet {
   downtimeUsage?: { sessionNumber: number; days: number };
   /** Published spell source → level at last failed Learn a Spell attempt. */
   failedSpellLearning?: Record<string,number>;
+  /** Game-time checkpoint of the last failed Magical Shorthand attempt. */
+  failedSpellLearningAtSeconds?: Record<string,number>;
   startingWealthStipendGp?: number;
   equipmentResetNote?: string;
   /** Set by the Pathbuilder importer: unsupported or skipped choices the GM should review. */

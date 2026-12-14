@@ -1,9 +1,11 @@
+import {ambushAwarenessTiePriority} from '../../ancestryFeatEffects';
 import {reconcileWaterbound,waterboundReactionBlocked} from '../integration/monsterWaterbound';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {buildTileMap,creatureDistanceFt} from './gridGeometry';
 import {impreciseArchetypeSense,preciseSightPossible} from './visibility';
 import {detectionFor,seekOutcome,setDetectionFor} from './stealthDetection';
-import {getEffectiveSkill,resolveRolledPerceptionCheck} from './statistics';
+import {getEffectiveSkill,resolveRolledPerceptionCheck,resolveCombatSkillCheck} from './statistics';
+import {followerCircumstance,quietAlliesGroupModifier} from '../exploration/lowLevelSkillFeats';
 import {applyRecallResult} from './recallKnowledge';
 import type { Combatant, CombatEncounterData, CharacterSheet, ConditionInstance, ConditionName, EnemyStatblock, GridTile } from '../../../types/pf2e';
 import {standaloneThrownRecord} from '../integration/standaloneThrownProfiles';
@@ -179,10 +181,35 @@ export function applyPostSpawnExploration(
     }
   }
 
+  // Quiet Allies uses an independent detection check, never the individual
+  // initiative rolls. The same leader selection as encounterScoutFacts
+  // determines which Follow the Expert participants are eligible.
+  const leader=[...party].filter(p=>p.explorationActivity==='Avoid Notice'&&(p.skills?.stealth?.profRank??0)>=4)
+    .sort((a,b)=>(b.skills?.stealth?.modifier??0)-(a.skills?.stealth?.modifier??0))[0];
+  const leaderActor=leader&&combatants.find(c=>c.id==='comb-pc-'+leader.id&&!c.defeated);
+  const groupTotals=new Map<string,number>();
+  if(leaderActor&&avoidNoticeRolls.some(r=>r.combatantId===leaderActor.id)){
+    const followers=party.filter(p=>p.explorationActivity==='Follow the Expert').flatMap(p=>{
+      const actor=combatants.find(c=>c.id==='comb-pc-'+p.id&&!c.defeated);
+      return actor&&avoidNoticeRolls.some(r=>r.combatantId===actor.id)?[actor]:[];
+    });
+    const members=[leaderActor,...followers].map((owner,index)=>({owner,modifier:resolveCombatSkillCheck(owner,'stealth',index===0?[]:[
+      {source:'exploration:follow-the-expert',type:'circumstance',value:followerCircumstance(owner,leaderActor.skillRanks?.stealth??0)},
+      ...((owner.skillRanks?.stealth??0)===0?[{source:'exploration:follow-the-expert',type:'proficiency' as const,value:owner.level}]:[])
+    ],'rolled-skill','avoid-notice').total}));
+    const modifier=quietAlliesGroupModifier(leaderActor,members);
+    if(modifier!==undefined){
+      const total=(d20??rollD20)()+modifier;
+      for(const m of members)groupTotals.set(m.owner.id,total);
+      explorationLogs.push({actorName:leaderActor.name,summary:'Exploration · Quiet Allies',detail:'One group Stealth check for detection ('+total+'); individual initiative is unchanged.'});
+    }
+  }
+
   // 1. Avoid Notice (and Follow the Expert): compare the Stealth initiative to each enemy's Perception DC.
   // Enemies it meets or beats start with the PC undetected; it lasts until the PC does something that reveals it.
   for (const entry of avoidNoticeRolls) {
-    const unaware = spawnedEnemies.filter((e) => entry.stealthTotal >= 10 + e.perception);
+    const stealthTotal=groupTotals.get(entry.combatantId)??entry.stealthTotal;
+    const unaware = spawnedEnemies.filter((e) => stealthTotal >= 10 + e.perception);
     if (unaware.length > 0) {
       combatants = combatants.map((c) =>
         c.id === entry.combatantId
@@ -201,8 +228,8 @@ export function applyPostSpawnExploration(
       summary: unaware.length > 0 ? `Exploration · Avoid Notice (undetected by ${unaware.length})` : 'Exploration · Avoid Notice (Spotted)',
       detail:
         unaware.length > 0
-          ? `${entry.pcName} rolled Stealth ${entry.stealthTotal}: undetected by ${unaware.map((e) => e.name).join(', ')} until they act.`
-          : `${entry.pcName} rolled Stealth ${entry.stealthTotal}, which didn't beat any foe's Perception DC.`,
+          ? `${entry.pcName} rolled Stealth ${stealthTotal}: undetected by ${unaware.map((e) => e.name).join(', ')} until they act.`
+          : `${entry.pcName} rolled Stealth ${stealthTotal}, which didn't beat any foe's Perception DC.`,
     });
   }
   void highestEnemyPerceptionDc;
@@ -314,7 +341,10 @@ export function finalizeEncounterInitiative(combatants:Combatant[]):Combatant[]{
     if (Boolean(a.masterCombatantId) !== Boolean(b.masterCombatantId)) {
       return a.masterCombatantId ? 1 : -1;
     }
-    return a.side === 'enemy' ? -1 : 1;
+    // Rank tied groups consistently; stable order within a group avoids
+    // comparator cycles with a third tied combatant.
+    const priority=(c:Combatant)=>ambushAwarenessTiePriority(c)?0:c.side==='enemy'?1:2;
+    return priority(a)-priority(b);
   });
 
   const first= combatants.find(c=>!c.defeated&&!c.masterCombatantId);

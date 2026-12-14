@@ -1,3 +1,4 @@
+import {generalRankSources,ownsGeneralRankFeat} from './generalProficiencyFeats';
 import type { AttributeKey, CharacterSheet, ProficiencyRank, WeaponAttack, ShieldProfile, WeaponGroup } from '../types/pf2e';
 import type { WeaponCatalogItem } from '../data/characterBuilder/types';
 import { WEAPON_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
@@ -13,7 +14,7 @@ const unsupportedWeaponTraining=(pc:CharacterSheet)=>{
   const grant=ownedArchetypeGrant({...pc,side:'pc'},key);
   return grant?[grant.feat]:[];
  }));
- return pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&!supported.has(f));
+ return pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&!supported.has(f)&&!ownsGeneralRankFeat(f,pc.level,generalRankSources.weapon));
 };
 
 /** Attribute-only weapon contribution; the same calculation is used for

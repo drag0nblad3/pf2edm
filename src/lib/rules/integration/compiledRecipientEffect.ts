@@ -9,6 +9,7 @@ export interface CompiledRecipientBinding {
  readonly definition:CompiledEffectDefinition;
  readonly encounterId:string;
  readonly turnOwnerId:string;
+ readonly nowSeconds?:number;
  /** Exact mutation channel selected by the authoritative native owner. */
  readonly changeType:string;
 }
@@ -70,7 +71,7 @@ export function compiledRecipientApplication(v:EffectInvocation,binding:Compiled
    !/^[a-z][a-z0-9-]*$/.test(data.applicationSuffix)||!/^[a-z][a-z0-9.-]*$/.test(binding.changeType)||
    !isNonemptyString(binding.encounterId)||!isNonemptyString(binding.turnOwnerId))
   throw Error('Invalid compiled recipient operation');
- return {id:v.targetId===undefined?instance.id+':'+data.applicationSuffix:JSON.stringify([instance.id,data.applicationSuffix,recipientId]),originId:c.actorId,recipientId,encounterId:binding.encounterId,turnOwnerId:binding.turnOwnerId};
+ return {id:v.targetId===undefined?instance.id+':'+data.applicationSuffix:JSON.stringify([instance.id,data.applicationSuffix,recipientId]),originId:c.actorId,recipientId,encounterId:binding.encounterId,turnOwnerId:binding.turnOwnerId,nowSeconds:binding.nowSeconds};
 }
 function compiledRecipientChange(v:EffectInvocation,b:CompiledRecipientBinding,a:ReturnType<typeof compiledRecipientApplication>):StateChange{
  const d=b.definition;

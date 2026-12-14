@@ -1,3 +1,4 @@
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import type {Combatant,CombatEncounterData,GridTile,MapLightSource,DarknessZone,DamagePacket} from '../../../types/pf2e';
 import {ownsLiteralClassAction} from '../imports/classChoiceAuthority';
 import {exclusiveScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
@@ -8,7 +9,7 @@ import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit'
 import {guardianRestrictedReactionEligible,spendGuardianRestrictedReaction} from './guardianReactionTime';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import type {RuleEvent,ReactionChoice,StateChange} from '../core/contracts';
-import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
+import {redirectDamageRecipient,rawGuardianRedirectPackets} from './damageRedirection';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {creatureDistanceFt,getTileElevationFt} from '../combat/gridGeometry';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
@@ -31,10 +32,15 @@ export type TauntMode='auditory'|'visual'|'both';
 export const tauntModes:readonly TauntMode[]=['auditory','visual','both'];
 export const tauntTraits=(mode:TauntMode)=>['concentrate','guardian',...(mode==='both'?['auditory','visual']:[mode])];
 export function tauntMode(value:unknown):value is TauntMode{return tauntModes.some(m=>m===value);}
+/** Range is a property of the existing Taunt action, never an extra action. */
+export function guardianTauntRange(actor:Combatant):number{
+ return ownsReviewedClassFeat(actor,{source:'feats:BcrBeAtl1sVyGmy1',name:'Long-Distance Taunt',className:'guardian',level:1},true)?120:30;
+}
 /** Mindless foes are eligible. Use actual observer senses and live attached light. */
 export function tauntIssue(state:readonly Combatant[],actorId:string,targetId:string,turnOwnerId:string|undefined,g:Geometry|undefined,mode:unknown){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
- if(!g||!actor||!target||actor.id!==turnOwnerId||!ownsTaunt(actor)||target.defeated||target.side!=='enemy'||!tauntMode(mode)||creatureDistanceFt(actor,target)>30||checkCreatureLine(actor,target,g.tileMap,30).blocked)return 'Choose an eligible enemy within 30 feet';
+ const range=actor?guardianTauntRange(actor):30;
+ if(!g||!actor||!target||actor.id!==turnOwnerId||!ownsTaunt(actor)||target.defeated||target.side!=='enemy'||!tauntMode(mode)||creatureDistanceFt(actor,target)>range||checkCreatureLine(actor,target,g.tileMap,range).blocked)return 'Choose an eligible enemy within '+range+' feet';
  if(actor.masterCombatantId||actor.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name))||combatActionRestrictions(actor,{id:TAUNT,traits:tauntTraits(mode)}).length)return 'Taunt is restricted';
  const immune=(trait:string)=>target.immunities?.some(t=>t.trim().toLowerCase()===trait);
  const hearing=mode!=='visual'&&!hasCondition(target,'Deafened')&&!hasCondition(target,'Unconscious')&&!immune('auditory');
@@ -79,7 +85,7 @@ const interceptReaction={id:INTERCEPT_ATTACK,traits:['guardian']};
 type InterceptOption={x:number;y:number;mode:'stay'|'step'|'stride';path:readonly string[]};
 function interceptEligible(state:readonly Combatant[],guardianId:string,allyId:string,packets:readonly DamagePacket[],encounterId?:string){
  const actor=state.find(c=>c.id===guardianId),ally=state.find(c=>c.id===allyId);
- return !!actor&&!!ally&&ally.side==='pc'&&ownsIntercept(actor)&&(combatReactionEligible(actor,interceptReaction)||guardianRestrictedReactionEligible(actor,interceptReaction,encounterId))&&!!redirectDamageRecipient(state,{targetId:allyId,packets},guardianId);
+ return !!actor&&!!ally&&ally.side==='pc'&&ownsIntercept(actor)&&(combatReactionEligible(actor,interceptReaction)||guardianRestrictedReactionEligible(actor,interceptReaction,encounterId))&&!!redirectDamageRecipient(state,{targetId:allyId,packets},guardianId,true);
 }
 /** Offer only routes the shared immediate delegated-movement port can settle.
  * A threatened Stride, fall, hazard, hidden or mounted route remains deferred.
@@ -113,7 +119,7 @@ function stationaryIntercept(state:readonly Combatant[],guardianId:string,allyId
 const choiceId=(eventId:string,guardianId:string,option:InterceptOption)=>JSON.stringify(option.mode==='stay'?[eventId,guardianId,INTERCEPT_ATTACK]:[eventId,guardianId,INTERCEPT_ATTACK,option.mode,option.x,option.y]);
 function interceptOptionsForEvent(state:readonly Combatant[],event:RuleEvent,guardianId:string,encounterId?:string,g?:StrikeGeometry):InterceptOption[]{
  const packets=event.data.packets as unknown as DamagePacket[],allyId=event.targetIds[0];
- if(event.type!=='damage.before'||event.data.window!=='redirect'||event.actionId!=='basic:strike'||event.instance?.mode!=='ordinary'||event.targetIds.length!==1||!rawPhysicalRedirectPackets(packets))return [];
+ if(event.type!=='damage.before'||event.data.window!=='redirect'||event.actionId!=='basic:strike'||event.instance?.mode!=='ordinary'||event.targetIds.length!==1||!rawGuardianRedirectPackets(packets,true))return [];
  if(g&&g.encounter.id===encounterId)return guardianInterceptOptions(state,guardianId,allyId,event.actorId,packets,{encounter:g.encounter,tileMap:g.tileMap,strike:g});
  const a=state.find(c=>c.id===guardianId);
  return a&&stationaryIntercept(state,guardianId,allyId,packets,encounterId)?[{x:a.x,y:a.y,mode:'stay',path:[]}]:[];

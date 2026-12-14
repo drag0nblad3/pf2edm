@@ -1,3 +1,4 @@
+import {lowHpSkillModifiers} from '../rules/exploration/lowLevelSkillFeats';
 import {senseMotiveClassFeatModifiers} from '../rules/exploration/classFeatSocialChecks';
 import {nativeArmorCheckProfile,armorSkillCandidates} from '../armorCheckRules';
 import type { CharacterSheet, SkillKey } from '../../types/pf2e';
@@ -8,6 +9,7 @@ import {conditionModifiers,effectiveConditions} from '../rules/effects/condition
 import {projectCombatConditions} from '../rules/integration/combatConditionProjection';
 import {resolveWornItemModifier} from '../rules/imports/wornItemModifiers';
 import {stackModifiers} from '../rules/resolution/modifiers';
+import {ownedArchetypeGrant} from '../rules/imports/archetypeGrants';
 
 const effects=(pc:CharacterSheet)=>projectCombatConditions({conditions:pc.persistentConditions??[]});
 export function hasIncapacitatingCondition(pc:CharacterSheet):boolean{
@@ -16,7 +18,7 @@ export function hasIncapacitatingCondition(pc:CharacterSheet):boolean{
 }
 export function sessionSkillModifiers(pc:CharacterSheet,skill:SkillKey|'lore'){
  const attribute=skill==='lore'?'int':ALL_SKILLS.find(s=>s.key===skill)?.ability;
- return [...conditionModifiers(effects(pc),{kind:'check',selector:'skill',attribute}),...armorSkillCandidates(nativeArmorCheckProfile(pc),pc.attributes?.str,skill)];
+ return [...conditionModifiers(effects(pc),{kind:'check',selector:'skill',attribute}),...lowHpSkillModifiers(pc,skill),...armorSkillCandidates(nativeArmorCheckProfile(pc),pc.attributes?.str,skill)];
 }
 export function projectSessionParty(party:readonly CharacterSheet[],hp:Record<string,number>,conditions:Record<string,NonNullable<CharacterSheet['persistentConditions']>>){
  return party.map(pc=>({...pc,currentHp:hp[pc.id]??pc.currentHp,persistentConditions:conditions[pc.id]??pc.persistentConditions}));
@@ -26,8 +28,9 @@ export function canParticipate(pc:CharacterSheet):boolean {
  return pc.currentHp>0 && !hasIncapacitatingCondition(pc);
 }
 /** Perception is a separate statistic, not a trained skill or Lore. */
-export function challengePerceptionModifier(pc:CharacterSheet,action?:'sense-motive'):number{
- const candidates=[...conditionModifiers(effects(pc),{kind:'check',selector:'perception',attribute:'wis'}),...senseMotiveClassFeatModifiers(pc,action)];
+export function challengePerceptionModifier(pc:CharacterSheet,action?:'sense-motive'|'detect-shapechanged-disguise'):number{
+ const oath=action==='detect-shapechanged-disguise'&&ownedArchetypeGrant({...pc,side:'pc'},'tricksterbane');
+ const candidates=[...conditionModifiers(effects(pc),{kind:'check',selector:'perception',attribute:'wis'}),...senseMotiveClassFeatModifiers(pc,action==='sense-motive'?action:undefined),...(oath?[{source:oath.sourceId,type:'circumstance' as const,value:4}]:[])];
  return pc.passiveItemBase==='pathbuilder-skill-perception-v1'&&pc.wornItemRules?.length
   ?resolveWornItemModifier(pc,'perception',pc.perception,candidates).total
   :pc.perception+stackModifiers(candidates).total;

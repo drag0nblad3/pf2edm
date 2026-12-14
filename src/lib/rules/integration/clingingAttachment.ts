@@ -29,7 +29,9 @@ export function clingingSpeedModifiers(t:Combatant,state:readonly Combatant[]):N
 /** Bounded board representation: translate the existing adjacent token
  * offset, without an extra Move action or voluntary movement reaction.
  * Validate the follower's entire footprint against walls and occupants.
- * Complex terrain, elevation changes and alternative modes remain manual. */
+ * Ordinary difficult ground is legal for the carried follower: it is not
+ * spending its own movement allowance. Hazards, water, elevation changes,
+ * object-bearing rough squares and alternative modes remain manual. */
 export function clingingStepFits(t:Combatant,from:Pick<Combatant,'x'|'y'|'zFt'>,to:Pick<Combatant,'x'|'y'|'zFt'>,state:readonly Combatant[],encounter:CombatEncounterData,tiles:Map<string,GridTile>):boolean{
  const followers=clingingFollowers(t,state);
  if(!followers.length)return true;
@@ -38,7 +40,7 @@ export function clingingStepFits(t:Combatant,from:Pick<Combatant,'x'|'y'|'zFt'>,
  const start={...a,x:from.x+offsetX,y:from.y+offsetY},end={...a,x:to.x+offsetX,y:to.y+offsetY};
  const others=state.filter(c=>c.id!==a.id&&c.id!==t.id);
  return footprintStepFits(start,end,encounter,tiles)&&canShareFootprint(end,others)&&!footprintsOverlap(end,{...t,...to})&&
- occupiedSquareKeys(end).every(k=>{const tile=tiles.get(k);return (tile?.elevationFt??0)===to.zFt&&(!tile||tile.terrain==='open');});
+ occupiedSquareKeys(end).every(k=>{const tile=tiles.get(k);return (tile?.elevationFt??0)===to.zFt&&(!tile||tile.terrain==='open'||(!tile.objectKind&&(tile.terrain==='difficult'||tile.terrain==='greater_difficult')));});
 }
 export function clingingCheckpointIssue(state:readonly Combatant[]):string|undefined{
  for(const t of state)for(const c of t.conditions){
