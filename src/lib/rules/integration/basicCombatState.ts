@@ -139,8 +139,9 @@ export function reviewedReadinessWeapon(actor:Combatant,id:string){
  if(id===DOCKHAND_DRAW_BOTTLE){const w=reviewedCarriedThrow(actor);return w&&!isPublishedPhysicalThrowId(w.id)?w:undefined;}
  return id===GUARD_RELOAD?reviewedGuardCrossbow(actor):publishedReloadWeapon(actor,id);
 }
+import {TWISTING_TREE_REGRIP,twistingTreeRegripOwner} from './magusTwistingTree';
 export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean{
- return source.id===DOCKHAND_SWIG?ownsSwig(actor):
+ return source.id===TWISTING_TREE_REGRIP?twistingTreeRegripOwner(actor):source.id===DOCKHAND_SWIG?ownsSwig(actor):
    source.id===WISP_FEED&&ownsFeed(actor)&&hasReviewedWispGlow(actor);
 }
 // Reuse the compiler's native healing port, not a second dice/HP implementation.
