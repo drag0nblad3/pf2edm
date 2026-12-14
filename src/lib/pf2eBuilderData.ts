@@ -182,7 +182,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if (doctrineShieldGrant) addFeat(doctrineShieldGrant.name,'Feature',doctrineShieldGrant.minLevel,'Subclass grant');
   for (const name of subclassFeatGrants(cls.name,draft.subclassName)) {
     const kind=lookupCompendiumFeat(name);
-    addFeat(name,cls.name==='Investigator'&&kind&&featKind(kind)==='skill'?'Skill':'Feature',1,'Subclass grant');
+    // The Monk's first-level selector spends its sole class feat, not a class feature grant.
+    addFeat(name,cls.name==='Monk'?'Class':cls.name==='Investigator'&&kind&&featKind(kind)==='skill'?'Skill':'Feature',1,'Subclass grant');
   }
   if(thesisGrant)addFeat(thesisGrant,'Feature',1,'Thesis grant');
   if(order){
