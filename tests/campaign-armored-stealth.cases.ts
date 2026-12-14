@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
+import {lookupEquipmentByName} from '../src/lib/equipmentCompendium';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {nativeArmorCheckProfile,armorSkillCandidates} from '../src/lib/armorCheckRules';
+import {sessionSkillModifiers} from '../src/lib/campaigns/challengeChecks';
+import {ensureCharacterInventory} from '../src/lib/inventorySynthesis';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+import type {CharacterSheet,ProficiencyRank} from '../src/types/pf2e';
+
+const feat=classifyImportedFeat('Armored Stealth','Skill',2);
+assert.equal(feat.publishedFeatSourceId,'feats:lB9MVGCJr7aJQuIH');
+const base=createStarterRoster(1).find(p=>p.id==='iconic-merisiel')!;
+const breastplate=lookupEquipmentByName('Breastplate')!;
+const chain=lookupEquipmentByName('Chain Mail')!;
+assert.ok(breastplate&&!breastplate.t.includes('noisy'));
+assert.ok(chain&&chain.t.includes('noisy'));
+function sheet(item:typeof breastplate,rank:ProficiencyRank=4,strength=0,armorRank:ProficiencyRank=2):CharacterSheet{
+ return {...base,source:'builder',level:rank===8?15:rank===6?7:3,feats:[feat],attributes:{...base.attributes,str:strength},
+  skills:{...base.skills,stealth:{profRank:rank,modifier:12}},equipment:[item.n],equipmentSourceIds:{[item.n]:item.id},inventory:undefined,
+  sheetDetails:{...base.sheetDetails,proficiencies:{...base.sheetDetails?.proficiencies,armor:{unarmored:2,light:armorRank,medium:armorRank,heavy:armorRank}}}} as CharacterSheet;
+}
+function value(pc:CharacterSheet,skill:'stealth'|'thievery'='stealth'){
+ const profile=nativeArmorCheckProfile(pc);
+ assert.ok(profile);
+ return armorSkillCandidates(profile,pc.attributes.str,skill).reduce((sum,m)=>sum+m.value,0);
+}
+const expert=sheet(breastplate);
+const profile=nativeArmorCheckProfile(expert)!;
+assert.ok(profile.checkPenalty<0&&profile.strength>0);
+const original=profile.checkPenalty;
+assert.equal(profile.armoredStealthRank,4);
+assert.equal(value(expert),Math.min(0,original+1));
+assert.equal(value(sheet(breastplate,6)),Math.min(0,original+2));
+assert.equal(value(sheet(breastplate,8)),Math.min(0,original+3));
+assert.equal(value(expert,'thievery'),original);
+assert.equal(value({...expert,feats:[]}),original);
+assert.equal(value(sheet(breastplate,2)),original);
+assert.equal(value(sheet(breastplate,4,0,0)),original);
+assert.equal(value({...expert,feats:[{...feat,sourceLink:undefined,publishedFeatSourceId:'feats:wrong'}]}),original);
+assert.equal(value(sheet(breastplate,4,profile.strength)),0);
+const noisy=sheet(chain);
+const noisyProfile=nativeArmorCheckProfile(noisy)!;
+assert.ok(noisyProfile.noisy&&noisyProfile.checkPenalty<0&&noisyProfile.strength>0);
+assert.equal(value(noisy),noisyProfile.checkPenalty);
+const strong=sheet(chain,4,noisyProfile.strength);
+assert.equal(value(strong),0);
+assert.equal(value({...strong,feats:[]}),noisyProfile.checkPenalty);
+const stowed={...expert,inventory:ensureCharacterInventory(expert).map(i=>i.category==='armor'?{...i,carryState:'stowed' as const}:i)};
+assert.equal(nativeArmorCheckProfile(stowed),undefined);
+assert.equal(nativeArmorCheckProfile({...expert,source:'pathbuilder'}),undefined);
+assert.equal(sessionSkillModifiers(expert,'stealth').find(m=>m.source===breastplate.id+':check-penalty')?.value??0,Math.min(0,original+1));
+const encounter={id:'armored-stealth-fixture',title:'Fixture',subtitle:'Fixture',description:'Fixture',severity:'Low' as const,xpReward:0,gridWidth:8,gridHeight:8,ambientLight:'bright' as const,terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+const actor=initializeCombatants([expert],encounter,[]).find(c=>c.side==='pc'&&!c.masterCombatantId)!;
+assert.equal(actor.armorCheck?.armoredStealthRank,4);
+const plain={...actor,armorCheck:{...profile,armoredStealthRank:undefined}};
+assert.equal(resolveCombatSkillCheck(actor,'stealth',[],'rolled-skill').total-resolveCombatSkillCheck(plain,'stealth',[],'rolled-skill').total,1);

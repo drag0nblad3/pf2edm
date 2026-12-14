@@ -11,7 +11,8 @@ import {regenerationPreventsDeath,suppressRegenerationFromDamage,regenerationAct
 import type {DurationClockContext} from '../effects/durations';
 import {fallRequiresProne} from '../effects/movement';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
-import {settlePersistentRecovery} from './persistentDamage';
+import {persistentDamageType,settlePersistentRecovery} from './persistentDamage';
+import {wornPersistentResistance} from './wornResistanceEquipment';
 import {oracleCurseDefenses} from '../../oracleClass';
 import {actorDraconicResistance} from '../../versatileHeritageChoices';
 import {settleCombatTemporaryHp,reconcileCombatTemporaryHp,reconcileFullHealthTemporaryHp} from './combatTemporaryHp';
@@ -37,7 +38,7 @@ import {orcFerocityEligible,spendAncestryDailyUse} from '../../ancestryReactions
 import {dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp,shiftKnockedOutInitiative} from './dyingState';
 import type { Combatant, DamagePacket, ConditionInstance } from '../../../types/pf2e';
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition } from '../../combatEngine';
-import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
+import { canonicalDamageType, damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { extendMartialPerformance } from './bardComposition';
 import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
@@ -325,7 +326,19 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
  if(dmg>0&&source)updatedList=updatedList.map(c=>c.id===targetId?recordEncounterDamageSource({...c,damageSourceIdsSinceTurnEnd:[...new Set([...(c.damageSourceIdsSinceTurnEnd??[]),source.id])]},source.id,dmg):c);
  let persistentRecovery:DamageTransition['persistentRecovery'];
  if(extra?.persistentRecovery?.length){
-   updatedList=updatedList.map(c=>{if(c.id!==targetId||c.defeated)return c;const settled=settlePersistentRecovery(c,extra.persistentRecovery!,roll);persistentRecovery=settled.checks;return settled.actor;});
+   // Only the settled, source-matched tick can end a condition. A higher
+   // unrelated resistance or later HP prevention does not trigger this grant.
+   const threshold=wornPersistentResistance(target);
+   const automaticRecovery=new Set<string>();
+   if(threshold>0&&!result.weaknesses.length){
+     const packets=extra.packets??[{type:damageType,amount:rawDamage}];
+     const suppressed=oracleCurseDefenses(target).suppressed;
+     for(const condition of extra.persistentRecovery){
+       const type=persistentDamageType(condition),incoming=packets.filter(p=>canonicalDamageType(p.type)===type);
+       if(incoming.length&&incoming.every(p=>Number.isFinite(p.amount)&&p.amount>=0)&&incoming.reduce((n,p)=>n+p.amount,0)<=threshold&&!suppressed.includes(type)&&!result.mitigatedPackets.some(p=>canonicalDamageType(p.type)===type&&p.amount>0))automaticRecovery.add(type);
+     }
+   }
+   updatedList=updatedList.map(c=>{if(c.id!==targetId||c.defeated)return c;const settled=settlePersistentRecovery(c,extra.persistentRecovery!,roll,automaticRecovery);persistentRecovery=settled.checks;return settled.actor;});
  }
  if(link){
    const paid=settleDamage(updatedList,{targetId:link.id,rawDamage:dmg,damageType,isCrit,

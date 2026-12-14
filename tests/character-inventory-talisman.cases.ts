@@ -39,7 +39,8 @@ assert.equal(recordCompletedTalismanAffix(attached.sheet,second.id,weapon.id,600
 assert.equal(setInventoryItemCarryState(attached.sheet,row.id,'held',1).ok,false);
 assert.equal(setInventoryContainer(attached.sheet,row.id).ok,false);
 assert.deepEqual(adjustInventoryQuantity(attached.sheet,row.id,-1),attached.sheet);
-assert.equal(ordinaryCombatItems(attached.sheet).some(i=>i.id===row.id),false);
+assert.equal(ordinaryCombatItems(attached.sheet).find(i=>i.id===row.id)?.drawAllowed,false);
+assert.equal(ordinaryCombatItems(attached.sheet).find(i=>i.id===row.id)?.affixedToWeaponId,weapon.id);
 assert.equal(affixedTalismanForWeapon(JSON.parse(JSON.stringify(attached.sheet)),weapon.id)?.stock.id,loot.id);
 const removed=recordCompletedTalismanAffix(attached.sheet,row.id,undefined,600);
 assert.ok(removed.ok);

@@ -1,3 +1,4 @@
+import {ADVENTURERS_KIT_ID} from '../src/data/campaigns/adventurersKit';
 import {addInventoryItem} from '../src/lib/inventoryState';
 import {lookupEquipment} from '../src/lib/equipmentCompendium';
 import {matchLootToConsumable} from '../src/data/outfitterCatalog';
@@ -70,8 +71,12 @@ for(const [sourceId,bright,dim,seconds,magical] of [
  assert.equal(carriedIlluminationLights([{...lit,currentHp:0}]).length,0);
  assert.deepEqual(advanceElapsedConditions([p.grant],66+seconds),[]);
  assert.equal(sessionConsumableLightPlans({...owner,persistentConditions:[p.grant]},[owner],owner.consumables,66).length,0);
- const withoutFlint={...owner,inventory:ensureCharacterInventory(owner).map(i=>i.equipmentSourceId===FLINT_SOURCE?{...i,carryState:'dropped' as const}:i)};
+ const withoutFlint={...owner,inventory:ensureCharacterInventory(owner).map(i=>i.equipmentSourceId===FLINT_SOURCE||i.equipmentSourceId===ADVENTURERS_KIT_ID?{...i,carryState:'dropped' as const}:i)};
  assert.equal(sessionConsumableLightPlans(withoutFlint,[withoutFlint],owner.consumables,60).some(x=>x.item.id===dose.id),source.n!=='Candle');
+ if(source.n==='Candle'){
+  const kitOnly={...owner,inventory:ensureCharacterInventory(owner).map(i=>i.equipmentSourceId===FLINT_SOURCE?{...i,carryState:'dropped' as const}:i)};
+  assert.ok(sessionConsumableLightPlans(kitOnly,[kitOnly],owner.consumables,60).some(x=>x.item.id===dose.id));
+ }
  if(source.n==='One-Hour Flower'){
   for(const [t,r] of [[1265,30],[1266,20],[2466,10]] as const){
    const conditions=advanceElapsedConditions([p.grant],t);

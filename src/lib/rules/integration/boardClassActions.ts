@@ -1,3 +1,5 @@
+import {stumblingFeintAvailable} from './monkSkillPrelude';
+import {stunningBlowsAvailable} from './stunningBlows';
 import {administerRequest} from './recoveryActions';
 import {repelRequest} from './armedDefense';
 import {handleAdditionalClassAction} from './boardAdditionalClassActions';
@@ -29,7 +31,7 @@ import { rageInstinctText, hasDedicationBlast } from './dedicationCombatEffects'
 import {heldMeleePair,heldSlicePair} from './pairedHandOwnership';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
 import { pairedActivityRequest, duelingParryRequest, twinParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, unitedAssaultRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest, huntersAimRequest, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest } from './basicCombatActions';
-import {bonMotRequest,fascinatingPerformanceRequest} from './socialSkillActions';
+import {bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest} from './socialSkillActions';
 import { scamperReachableCells } from './ancestryActions';
 import { graspingReachWeaponEligible, graspingReachSelection } from '../../ancestryFeatEffects';
 import {consumeMonsterHunterReward} from './monsterHunter';
@@ -242,6 +244,11 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       else pushLog({actorName:activeCombatant.name,side:'pc',action:'Fascinating Performance',detail:'Select an observing enemy.'});
       return;
     }
+    if(key==='dirty_trick'){
+      if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(dirtyTrickRequest('board:dirty-trick:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry());
+      else pushLog({actorName:activeCombatant.name,side:'pc',action:'Dirty Trick',detail:'Choose an opponent within hand reach.'});
+      return;
+    }
     if(key==='bon_mot'){
       if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(bonMotRequest('board:bon-mot:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry());
       else pushLog({actorName:activeCombatant.name,side:'pc',action:'Bon Mot',detail:'Select an enemy within 30 feet.'});
@@ -408,7 +415,9 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       const activity=label.toLowerCase().replace(/ /g,'-') as PairedActivityId;
       const geometry=boardStrikeGeometry();
       if(geometry.strike&&!pairedActivityIssues(storedCombatants,activity,activeCombatant.id,target.id,weapons.map(w=>w.id),geometry.strike).length){
-        return dispatchBoardTransaction(pairedActivityRequest('board:activity:'+(++pilotSequence.current),activity,activeCombatant.id,target.id,weapons.map(w=>w.id)),geometry);
+        const stun=activity==='flurry-of-blows'&&stunningBlowsAvailable(activeCombatant)&&window.confirm('Attempt Stunning Blows if either Strike deals damage?');
+        const feint=activity==='flurry-of-blows'&&stumblingFeintAvailable(activeCombatant)&&window.confirm('Use Stumbling Feint before the first Strike?');
+        return dispatchBoardTransaction(pairedActivityRequest('board:activity:'+(++pilotSequence.current),activity,activeCombatant.id,target.id,weapons.map(w=>w.id),stun,feint),geometry);
       }
       const dist=creatureDistanceFt(activeCombatant,target);
       if(weapons.some(w=>!weaponReady(activeCombatant,w)||(w.isRanged?dist>(strikeRangeIncrement(activeCombatant,w)??60)*6:!withinCreatureReach(activeCombatant,target,meleeReachFt(activeCombatant,w)))||w.reload>0&&w.loaded===false))return false;

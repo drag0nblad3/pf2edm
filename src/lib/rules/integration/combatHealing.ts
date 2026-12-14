@@ -1,4 +1,5 @@
 import {hasLiveTimedProperty} from './liveCompiledEffects';
+import {wornHealingAmplification} from './wornResistanceEquipment';
 import {BLOOD_DRAIN_APPLICATION} from './heldDamageDefinitions';
 import {ensureAquaticUnconscious} from './aquaticBreath';
 import {reviewedRecoveryLock} from './reviewedMutagenLifecycle';
@@ -39,7 +40,9 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
  const next=state.map(c=>{
    if((c.id!==targetId&&c.id!==sharedPartnerId)||c.defeated)return c;
    const before={...combatVitality(c),maxHp:cap,hp:poolHp,unrecoverableHp:Math.max(reviewedRecoveryLock(target.conditions),peer&&!peer.defeated?reviewedRecoveryLock(peer.conditions):0)};
-   const healed=healHp(before,amount,opts.preserveWoundedOnRecovery);
+   const ordinary=healHp(before,amount,opts.preserveWoundedOnRecovery);
+   const bonus=wornHealingAmplification(target,ordinary.hp-before.hp);
+   const healed=bonus?healHp(before,amount+bonus,opts.preserveWoundedOnRecovery):ordinary;
    const hp=healed.hp;
    let conditions=c.conditions;
    if(hp>0){

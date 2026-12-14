@@ -1,3 +1,5 @@
+import {activeClassStance} from '../../earlyClassFeatures';
+import {gorillaPoundClimbSpeed} from './monkFeatRules';
 import {ignoresClassFeatTerrain,classFeatAthleteSpeedFraction} from './classFeatPassives';
 import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from '../integration/commanderTacticAuthority';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -19,7 +21,7 @@ import type {ReachableMovementMode} from './reachability';
 
 /** Shared fixed Climb Speed alternatives used by preview, execution and descent. */
 export function reviewedClimbSpeed(actor:Combatant):number|undefined{
- const speeds=[actor.alternateSpeeds?.climb,constructClimbSpeed(actor),commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING),timedConsumableClimbSpeed(actor.conditions),ancestryClimbSpeed(actor),ownedArchetypeGrant(actor,'clingingClimber')?15:undefined].filter((n):n is number=>n!==undefined);
+ const speeds=[gorillaPoundClimbSpeed(actor,activeClassStance(actor)),actor.alternateSpeeds?.climb,constructClimbSpeed(actor),commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING),timedConsumableClimbSpeed(actor.conditions),ancestryClimbSpeed(actor),ownedArchetypeGrant(actor,'clingingClimber')?15:undefined].filter((n):n is number=>n!==undefined);
  return speeds.length?Math.max(...speeds):undefined;
 }
 export interface MovementTraversalProfile {
@@ -34,7 +36,7 @@ export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementM
  const flying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
  const blind=conditionTerrain(projectCombatConditions(actor),true)==='difficult';
  const temporaryDifficult=!flying&&state&&encounter&&tiles?(mode==='swim'?waterAuraDifficultKeys(actor,state,tiles):temporaryTerrainMovementKeys(state,encounter,tiles)):undefined;
- return {mode,flying,blind,temporaryDifficult,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&occupiedSquareKeys(actor).length===1&&hasReviewedRuggedTravel(actor)};
+ return {mode,flying,blind,temporaryDifficult,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&occupiedSquareKeys(actor).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
 }
 type Point={x:number;y:number};
 /** Single terrain-cost primitive shared by search and live square traversal.

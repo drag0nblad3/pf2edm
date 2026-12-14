@@ -16,6 +16,7 @@ const probeTarget=(actor:Combatant,x:number):Combatant=>({
  id:'greenlight-probe',name:'Greenlight probe',side:actor.side==='enemy'?'pc':'enemy',x,y:actor.y,zFt:actor.zFt??0,level:actor.level,
  actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
  reactionAvailable:false,defeated:false,heroPoints:0,ac:10+actor.level*2,speedFt:25,vision:'normal',initiative:1,
+ perception:actor.level+3,saves:{fortitude:actor.level+3,reflex:actor.level+3,will:actor.level+3},skills:{},size:'Medium',
 } as unknown as Combatant);
 
 export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter:CombatEncounterData,drawStowedWeapon=false):string[]{
@@ -30,7 +31,7 @@ export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter
  const target=probeTarget(attacker,weapon.isRanged?2:1);
  const arena={...encounter,gridWidth:Math.max(encounter.gridWidth??0,8),gridHeight:Math.max(encounter.gridHeight??0,8),ambientLight:'bright'} as CombatEncounterData;
  const tileMap=new Map();
- const geometry={encounter:arena,tileMap,strike:{encounter:arena,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:attacker.id,defensiveWindows:true,outcomeWindows:true}};
+ const geometry={encounter:arena,tileMap,strike:{encounter:arena,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:attacker.id,defensiveWindows:true,outcomeWindows:true,nowSeconds:0}};
  const issues=new Set<string>();
  for(const seed of GREENLIGHT_SEEDS){
   try{

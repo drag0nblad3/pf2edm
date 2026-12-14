@@ -130,6 +130,8 @@ export type ConditionName =
   | 'Shrunken'
   | 'Arcane Cascade'
   | 'Mountain Stance'
+  | 'Mountain Stronghold'
+  | 'Tributary Circulation'
   | 'Tiger Stance'
   | 'Crane Stance'
   | 'Dragon Stance'
@@ -149,6 +151,7 @@ export type ConditionName =
   | 'Chronicle Boon'
   | 'Action Restriction'
   | 'Deferred Condition'
+  | 'Terrifying Resistance'
   | 'Consumable Effect';
 
 export interface ConditionInstance {

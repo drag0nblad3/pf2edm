@@ -1,4 +1,4 @@
-import {resolveCheck,type DieRoller} from '../resolution/checks';
+import {resolveCheck,type DieRoller,type DegreeAdjustment} from '../resolution/checks';
 import type {CharacterSheet} from '../../../types/pf2e';
 import {classSourceFacts} from '../../characterSourceFacts';
 import {computeProfAtLevel,getClassProgressionProfile} from '../../pf2eClassProgression';
@@ -61,12 +61,12 @@ export interface HazardCheckActor {id:string;currentHp:number;statistic:Statisti
  * establish actual Search/Seek or Disable a Device eligibility, location,
  * tools, time, and target identity before invoking this boundary. No
  * hazard or actor state is changed and no XP is awarded here. */
-export function resolveHazardCheck(evidence:CheckEvidence,actor:HazardCheckActor,eligible:boolean,roll:DieRoller){
+export function resolveHazardCheck(evidence:CheckEvidence,actor:HazardCheckActor,eligible:boolean,roll:DieRoller,degreeAdjustments:readonly DegreeAdjustment[]=[]){
  if(!eligible||!actor.id||!Number.isFinite(actor.currentHp)||actor.currentHp<=0||
   actor.statistic!==evidence.statistic||![0,2,4,6,8].includes(actor.rank)||
   ![0,2,4,6,8].includes(evidence.minimumRank)||actor.rank<evidence.minimumRank||
   !Number.isSafeInteger(actor.modifier)||!validDc(evidence.dc))return undefined;
- return resolveCheck({baseModifier:actor.modifier,dc:evidence.dc},roll);
+ return resolveCheck({baseModifier:actor.modifier,dc:evidence.dc,degreeAdjustments},roll);
 }
 
 /** Conservative proficiency authority for hazard eligibility at all published class levels.
