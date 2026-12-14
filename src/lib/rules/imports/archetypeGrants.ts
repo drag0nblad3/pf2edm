@@ -41,6 +41,7 @@ const grants={
  ostilli:{feat:{id:'feats:RxDq7SB7a97EMJbW',name:'Ostilli Host Dedication',level:2}},
  tricksterbane:{root:{id:'feats:lxfVXvlOK8id3MqA',name:'Spirit Warrior Dedication',level:2},feat:{id:'feats:VT94b8incDrn91ga',name:'Tricksterbane Oath',level:4}},
  swordmaster:{feat:{id:'feats:SHpVHkPxtQggD9Cf',name:'Swordmaster Dedication',level:6}},
+ scrollmaster:{feat:{id:'feats:uhfZtjbfJ8pZIWrF',name:'Scrollmaster Dedication',level:6}},
  carefulExplorer:{root:pathfinderAgent,feat:{id:'feats:qQh8wnslOagixxD1',name:'Careful Explorer',level:4}},
  environmentalExplorer:{root:pathfinderAgent,feat:{id:'feats:vbHF6HEC9jQorFGl',name:'Environmental Explorer',level:4}},
  spiritualExplorer:{root:pathfinderAgent,feat:{id:'feats:pfBVx5xBfwKd1iVL',name:'Spiritual Explorer',level:4}},
