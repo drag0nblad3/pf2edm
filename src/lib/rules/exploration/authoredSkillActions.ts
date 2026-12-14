@@ -204,8 +204,14 @@ export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSh
   const ownFaith=h.checkAction==='recall-knowledge-faith-tenets'&&h.sameFaithActorIds?.includes(actor.id);
   return [...shared,...(ownFaith?[{source,from:'success',to:'criticalSuccess'},{source,from:'failure',to:'success'}] as const:[]),{source,from:'criticalFailure',to:'failure'}];
  }
- return (baseAuthoredSkillAction(h.checkAction)==='identify-magic'||h.checkAction==='identify-magic-item')&&traditions.some(t=>t===skill)&&ownsActionSource(actor,authoredSkillSources.identifyDegree,2)
-  ?[...shared,{source:authoredSkillSources.identifyDegree,from:'criticalFailure',to:'failure'}]:shared;
+ const identification=(baseAuthoredSkillAction(h.checkAction)==='identify-magic'||h.checkAction==='identify-magic-item')&&traditions.some(t=>t===skill)&&ownsActionSource(actor,authoredSkillSources.identifyDegree,2);
+ if(!identification)return shared;
+ // Secret cursed-item checks with distinct authored critical-success
+ // information establish the ordinary-success misidentification outcome.
+ const cursedItem=h.checkAction==='identify-magic-item'&&h.isSecret===true&&h.targetTraits?.some(t=>t.trim().toLowerCase()==='curse')&&
+  !!h.outcomes.criticalSuccess&&h.outcomes.criticalSuccess!==h.outcomes.success;
+ return [...shared,...(cursedItem?[{source:authoredSkillSources.identifyDegree,from:'success' as const,to:'failure' as const}]:[]),
+  {source:authoredSkillSources.identifyDegree,from:'criticalFailure',to:'failure'}];
 }
 
 export const authoredExistingSkillSources={glean:gleanSource,oddity:odditySource,stifle:stifleSource,courtly:courtly.source} as const;

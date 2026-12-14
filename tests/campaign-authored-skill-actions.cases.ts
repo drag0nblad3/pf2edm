@@ -233,3 +233,28 @@ assert.equal(hotspotMinutes(wildlife,naturalist,'survival'),10);
 
 verifyNumericalWritingAndNegotiation(lockActor,decipher,impression);
 verifyFamiliarSupport({impression,rumor,lock,ancient,hobnobber,expertHobnobber,performer,investigator,lockActor,noKit});
+
+// Assured Identification prevents false ordinary-success results on a
+// source-authored cursed item, while critical success still reveals it.
+const cursedIdentification:ExplorationHotspot={...identify,checkAction:'identify-magic-item',targetTraits:['curse'],outcomes:{success:'An apparently harmless charm.',criticalSuccess:'The charm carries a curse.',failure:'You cannot identify the item.',criticalFailure:'Misidentified'}};
+const cursedCheck=resolveExplorationCheck(cursedIdentification,[identifier],'auto')!;
+assert.ok(cursedCheck);
+const plainIdentifier={...identifier,feats:[]};
+const plainCursedCheck=resolveExplorationCheck(cursedIdentification,[plainIdentifier],'auto')!;
+assert.equal(resolveExplorationAttempt(cursedIdentification,cursedCheck,()=>10)?.narrative,'You cannot identify the item.');
+assert.equal(resolveExplorationAttempt(cursedIdentification,plainCursedCheck,()=>10)?.narrative,'An apparently harmless charm.');
+assert.equal(resolveExplorationAttempt(cursedIdentification,cursedCheck,()=>20)?.narrative,'The charm carries a curse.');
+assert.equal(resolveExplorationAttempt(cursedIdentification,cursedCheck,()=>1)?.narrative,'You cannot identify the item.');
+for(const ordinary of [{...cursedIdentification,targetTraits:[]},{...cursedIdentification,checkAction:'identify-magic' as const},{...cursedIdentification,outcomes:{success:'Identified',failure:'Unclear'}}]){
+ const check=resolveExplorationCheck(ordinary,[identifier],'auto')!;
+ assert.equal(resolveExplorationAttempt(ordinary,check,()=>10)?.succeeded,true);
+}
+// Glean Contents: ordinary failure remains unnoticed; a missing authored
+// critical-failure narrative must not silently erase the discovery clause.
+for(const context of ['decipher-writing-glimpsed','decipher-writing-sealed'] as const){
+ const letter={...glimpsed,checkAction:context,dc:20,outcomes:{success:'Read',failure:'Unclear'}};
+ const check=resolveExplorationCheck(letter,[glanceReader],'auto')!;
+ assert.match(resolveExplorationAttempt(letter,check,()=>1)!.narrative,/owner notices/);
+ assert.equal(resolveExplorationAttempt(letter,check,()=>8)?.narrative,'Unclear');
+ assert.equal(resolveExplorationAttempt(letter,check,()=>20)?.narrative,'Read');
+}
