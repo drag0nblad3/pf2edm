@@ -125,7 +125,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:2,conditions:[]},failure:{damageMultiplier:1,conditions:[]},success:{damageMultiplier:.5,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};
   // A reviewed living-only wrapper holds the save and its outcome table.
   const wrapper=steps[1],living=steps.length===2&&isRecord(wrapper)&&wrapper.primitive==='composition.branch'&&isRecord(wrapper.input)&&isRecord(wrapper.input.when)&&
-   isRecord(wrapper.input.when.recipient)&&(wrapper.input.when.recipient.trait==='living'||row.areaUndeadOnly===true&&wrapper.input.when.recipient.trait==='undead-trait')&&Object.keys(wrapper.input.when.recipient).length===1&&Array.isArray(wrapper.input.then)&&wrapper.input.then.length===2&&wrapper.input.otherwise===undefined;
+   isRecord(wrapper.input.when.recipient)&&(wrapper.input.when.recipient.trait==='living'||row.areaBreathingOnly===true&&wrapper.input.when.recipient.trait==='breathes'||row.areaUndeadOnly===true&&wrapper.input.when.recipient.trait==='undead-trait')&&Object.keys(wrapper.input.when.recipient).length===1&&Array.isArray(wrapper.input.then)&&wrapper.input.then.length===2&&wrapper.input.otherwise===undefined;
   const branch=living?(wrapper.input as {then:unknown[]}).then[1]:steps[row.areaTerrain?3:2];
   if(!isRecord(branch)||branch.primitive!=='composition.branch'||!isRecord(branch.input)||branch.input.on!=='save-degree'||!isRecord(branch.input.branches))return spell;
   for(const degree of degrees){
@@ -137,10 +137,14 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
      const rider=leaf.input.persistent;
      if(rider!==undefined){
       if(!Array.isArray(rider)||!rider.length||!rider.every(p=>isRecord(p)&&typeof p.formula==='string'&&typeof p.type==='string'))return spell;
-      table[degree].persistent=rider.map(p=>({formula:String((p as {formula:string}).formula),type:String((p as {type:string}).type)}));
+      // Do not project a conditional rider as unconditional legacy damage.
+      if(rider.some(p=>isRecord(p)&&p.recipientAnyTraits!==undefined)){
+       if(row.areaTraitPersistent!==true)return spell;
+      }else table[degree].persistent=rider.map(p=>({formula:String((p as {formula:string}).formula),type:String((p as {type:string}).type)}));
      }
      continue;
     }
+    if(row.areaTraitPersistent===true&&isRecord(leaf)&&leaf.primitive==='condition.apply'&&isRecord(leaf.input)&&isRecord(leaf.input.lifetimeBinding)&&leaf.input.lifetimeBinding.kind==='prior-persistent')continue;
     const move=projectedMovement(leaf);if(move){table[degree].forcedMovement=move;continue;}
     // The full timed modifier is settled only by the native program, never by the display save table.
     if(row.areaTimedModifiers&&isRecord(leaf)&&leaf.primitive==='effect.check-modifier'&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&leaf.input.selector==='all Speeds'&&leaf.input.type==='status'&&typeof leaf.input.value==='number'&&leaf.input.value<0&&isRecord(leaf.input.duration)&&leaf.input.duration.unit==='round'&&Number.isSafeInteger(leaf.input.duration.value))continue;

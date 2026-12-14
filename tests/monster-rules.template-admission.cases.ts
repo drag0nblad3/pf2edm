@@ -39,3 +39,60 @@ const templateFixture=(root:string,template:'none'|'elite')=>{
  assert.deepEqual(abilityGreenlightIssues(scaled.actor,cry,scaled.enc),[]);
 }
 console.log('Elite published ranged Strike and mixed-type save ability retain native execution.');
+
+import {ignoresMonsterTerrain} from '../src/lib/rules/integration/monsterTerrain';
+import {hasReviewedRuggedTravel} from '../src/lib/rules/integration/ruggedTravel';
+import {computeReachableCells} from '../src/lib/rules/combat/reachability';
+import {planGroundMovement} from '../src/lib/rules/integration/groundMovement';
+
+for(const root of [
+ 'pathfinder-npc-core:XfK0MATlH2WDNhAA', // Tripkee Scout
+ 'pathfinder-npc-core:FYB0XBshilW7Bszx', // Tripkee Camoufleur
+ 'pathfinder-monster-core:aYDbWuOj66nve8r4', // Jungle Drake
+ 'pathfinder-npc-core:bQsdRYWGcUvXdp5G', // Tripkee Fiend-Keeper
+ 'pathfinder-monster-core:wdHIc6Tg1OBMGaK5',
+ 'pathfinder-monster-core:5lbXQ6MSn4AndglU',
+ 'pathfinder-monster-core:7jwIapHl80UbnIWr',
+ 'pathfinder-monster-core:ioi5L2CAM6q9aWKJ',
+ 'pathfinder-monster-core:6uiRT0sNk6TMQ309',
+ 'pathfinder-monster-core:DZoKH4IXR4zeNxoa',
+]){
+ const {actor}=templateFixture(root,'none');
+ assert.ok(actor.monsterSaveRoot,root);
+ const foliage={x:2,y:2,terrain:'difficult' as const,ancestryTerrainCause:'foliage' as const};
+ assert.equal(ignoresMonsterTerrain(actor,foliage),true,root);
+ assert.equal(ignoresMonsterTerrain(actor,{...foliage,ancestryTerrainCause:undefined}),false);
+ assert.equal(ignoresMonsterTerrain(actor,{...foliage,terrain:'greater_difficult'}),false);
+ assert.equal(ignoresMonsterTerrain({...actor,monsterSaveRoot:undefined},foliage),false);
+ assert.equal(ignoresMonsterTerrain({...actor,abilities:actor.abilities?.filter(a=>a.name!=='Forest Passage')},foliage),false);
+}
+for(const root of [
+ 'pathfinder-npc-core:AhyWwDKH1gIVSfys',
+ 'pathfinder-monster-core:qOAuCiPgsjpjDgA1',
+ 'pathfinder-monster-core:yogotW0edcHEPeuR',
+ 'pathfinder-monster-core:SipdgBCL7XuuEjn6',
+ 'pathfinder-npc-core:w7mf2yC3rE3CjGD5',
+]){
+ const {actor,enc}=templateFixture(root,'none');
+ const a={...actor,x:0,y:0,zFt:0,actionsRemaining:3};
+ const fight={...enc,gridWidth:6,gridHeight:1};
+ const tiles=buildTileMap([{x:1,y:0,terrain:'difficult'},{x:2,y:0,terrain:'difficult'}]);
+ assert.ok(hasReviewedRuggedTravel(a),root);
+ assert.equal(hasReviewedRuggedTravel({...a,monsterSaveRoot:undefined}),false);
+ const cells=computeReachableCells(a,fight,tiles,[a],'stride');
+ assert.equal(cells.get('1,0')?.cost,5,root);
+ assert.equal(cells.get('2,0')?.cost,15,root);
+ const step=planGroundMovement([a],a.id,'step',1,0,{encounter:fight,tileMap:tiles});
+ assert.equal(step.route,'resolver',root);
+ if(step.route==='resolver')assert.equal(step.cost,5);
+}
+{
+ const {actor,enc}=templateFixture('pathfinder-npc-core:XfK0MATlH2WDNhAA','none');
+ const a={...actor,x:0,y:0,zFt:0,actionsRemaining:3};
+ const fight={...enc,gridWidth:6,gridHeight:1};
+ const tiles=buildTileMap([{x:1,y:0,terrain:'difficult',ancestryTerrainCause:'foliage'},{x:2,y:0,terrain:'difficult'}]);
+ const cells=computeReachableCells(a,fight,tiles,[a],'stride');
+ assert.equal(cells.get('1,0')?.cost,5);
+ assert.equal(cells.get('2,0')?.cost,15);
+}
+console.log('Published Forest Passage and Rugged Travel cohorts: source ownership, ordinary foliage and native per-action terrain costs.');

@@ -1,3 +1,4 @@
+import {ownsFastRecovery} from '../exploration/generalFeatRecovery';
 import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
 import {reviewedRecoveryLock,isReviewedQuicksilverGrant} from './reviewedMutagenLifecycle';
 import {reviewedTimedDoseExpiresWithin} from './timedConsumableEffects';
@@ -14,7 +15,7 @@ import {applyRageFatigue} from '../../playerRules';
 import type {ConditionInstance,CharacterSheet,Combatant,DailyResources} from '../../../types/pf2e';
 import {effectiveMaxHp,finishRest,healHp,clearWounded,loseHp,resolveRecovery,stabilizeVitality,type Vitality} from '../effects/vitality';
 
-type Patient=Pick<CharacterSheet,'maxHp'|'level'>;
+type Patient=Pick<CharacterSheet,'maxHp'|'level'>&Partial<Pick<CharacterSheet,'feats'>>;
 export function sessionVitality(pc:Patient,hp:number,conditions:readonly ConditionInstance[]):Vitality{
  const value=(name:ConditionInstance['name'])=>Math.max(0,...conditions.filter(c=>c.name===name).map(c=>c.value??1));
  const drained=value('Drained'),maxHp=effectiveMaxHp(pc.maxHp,drained,pc.level);
@@ -31,7 +32,8 @@ export function settleNightlyVitality(pc:Patient,hp:number,conditions:readonly C
  // An uninterrupted night exceeds every reviewed Quicksilver duration.
  // The same elapsed interval also expires other validated short-duration doses.
  const floor=Math.max(0,...conditions.filter(c=>c.name==='Drained'&&isElapsedRecoveryLocked(c)).map(c=>c.value??0));
- const restedBase=finishRest({...before,unrecoverableHp:undefined},pc.level,4,reduction);
+ const drainedReduction=Math.max(reduction,ownsFastRecovery(pc)?2:1);
+ const restedBase=finishRest({...before,unrecoverableHp:undefined},pc.level,4,reduction,drainedReduction);
  // Lowering Drained restores maximum HP only. A locked floor is not a new
  // Drained application and must never inflict HP loss again during rest.
  const rested=floor>restedBase.drained?{...restedBase,drained:floor,maxHp:effectiveMaxHp(pc.maxHp,floor,pc.level),hp:Math.min(restedBase.hp,effectiveMaxHp(pc.maxHp,floor,pc.level))}:restedBase;
@@ -39,7 +41,7 @@ export function settleNightlyVitality(pc:Patient,hp:number,conditions:readonly C
  const next=conditions.flatMap(c=>{
   if(persistentAfflictionCondition(c)||isElapsedRecoveryLocked(c))return [c];
   if(reviewedTimedDoseExpiresWithin(c,480*60)||illuminationGrant(c)||c.name==='Fatigued'||c.name==='Wounded'&&after.wounded===0||c.name==='Unconscious'&&after.hp>0)return [];
-  if(c.name==='Doomed'||c.name==='Drained'){const value=Math.max(0,(c.value??1)-reduction);return value?[{...c,value}]:[];}
+  if(c.name==='Doomed'||c.name==='Drained'){const value=Math.max(0,(c.value??1)-(c.name==='Drained'?drainedReduction:reduction));return value?[{...c,value}]:[];}
   return [c];
  });
  if(armoredSleepFatigue&&!next.some(c=>c.name==='Fatigued'))next.push({name:'Fatigued',sourceId:'rest:armored-sleep'});

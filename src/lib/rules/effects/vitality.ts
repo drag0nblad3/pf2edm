@@ -86,10 +86,11 @@ export function clearWounded(v:Vitality, event:{kind:'treat-wounds';hpRestored:n
 }
 /** Full night's rest reduces drained and doomed. Normal rest healing and
  * wounded clearance depend on caller ordering and are not implied. */
-export function finishRest(v:Vitality,level:number,baseDeath=4,reduction=1):Vitality {
+export function finishRest(v:Vitality,level:number,baseDeath=4,reduction=1,drainedReduction=reduction):Vitality {
   amount(reduction);
+  amount(drainedReduction);
   if(v.dead)return v;
-  return setDoomed(setDrained(v,Math.max(0,v.drained-reduction),level),Math.max(0,v.doomed-reduction),baseDeath);
+  return setDoomed(setDrained(v,Math.max(0,v.drained-drainedReduction),level),Math.max(0,v.doomed-reduction),baseDeath);
 }
 
 /** Damage that reaches zero HP (or damages an already dying creature). */

@@ -1,3 +1,4 @@
+import {consumableLightProfile} from '../rules/integration/consumableLightDefinitions';
 import {combatConditionCandidates} from '../rules/integration/combatConditionModifiers';
 import {stackModifiers} from '../rules/resolution/modifiers';
 import type {CharacterSheet,ConditionInstance,ConsumableItem} from '../../types/pf2e';
@@ -47,4 +48,24 @@ export function sessionLightPlan(caster:CharacterSheet,bearer:CharacterSheet,par
 }
 export function applyIlluminationGrant(conditions:ConditionInstance[],grant:ConditionInstance){
  return [...conditions.filter(c=>c.applicationId!==grant.applicationId),grant];
+}
+
+/** Expedition activations share the torch hand/stock/clock ownership.
+ * Warmth is provided by the bearer's hand, and striking a glow rod uses
+ * an ordinary hard surface available in the preparation context. */
+export function sessionConsumableLightPlans(bearer:CharacterSheet,party:readonly CharacterSheet[],stock:readonly ConsumableItem[],nowSeconds:number|undefined){
+ if(nowSeconds===undefined||!Number.isSafeInteger(nowSeconds)||nowSeconds<0||!canManipulate(bearer)||
+    bearer.className.toLowerCase()==='thaumaturge'||!initialHeldEquipmentFromSheet(bearer,availableEncounterWeapons(bearer)).freeHands||
+    activeIllumination(bearer.persistentConditions??[],nowSeconds).some(c=>illuminationGrant(c)?.heldHands))return [];
+ return stock.flatMap(item=>{
+  const p=consumableLightProfile(item.equipmentSourceId);
+  if(!p||item.name!==p.name||item.category!=='other'||!item.equipmentSourceId||item.infused||item.quickAlchemyExpiry||
+     !Number.isSafeInteger(item.quantity)||!Number.isSafeInteger(item.usedThisSession)||item.usedThisSession<0||item.quantity<=item.usedThisSession||
+     stock.filter(i=>i.id===item.id).length!==1||!accessible(bearer,item.equipmentSourceId,item.id)||
+     p.ignition==='fire'&&!party.some(pc=>canManipulate(pc)&&accessible(pc,FLINT_SOURCE)))return [];
+  const end=nowSeconds+6+p.seconds;if(!Number.isSafeInteger(end))return [];
+  const grant=illuminationCondition({sourceId:item.equipmentSourceId,ownerId:bearer.id,brightRadiusFt:p.bright,dimRadiusFt:p.dim,magical:p.magical,heldHands:1},
+   JSON.stringify([bearer.id,item.id,item.usedThisSession]),end);
+  return [{item,grant,minutes:.1}];
+ });
 }

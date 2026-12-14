@@ -8,6 +8,8 @@ import {reviewedCastingDedication,castingDedicationOptions,acquireCastingDedicat
 import type {CharacterSheet,ImportedFeat} from '../types/pf2e';
 import {ALL_SKILLS} from './pf2eRules';
 import {additionalLoreChoice,builderAdditionalLores,loreAssuranceChoice,loreIdentity,skillTrainingChoice,automaticKnowledgeChoice,RECALL_KNOWLEDGE_SKILLS,specialtyCraftingChoice,CRAFT_SPECIALTIES,terrainExpertiseChoice,TERRAIN_SPECIALTIES} from './rules/exploration/skillTrainingFeats';
+import {knowTheBeatChoice,KNOW_THE_BEAT_LORES,projectKnowTheBeatLore} from './rules/exploration/skillTrainingFeats';
+import {performanceChoice,performanceSpecialties,ownsLowLevelSource,lowLevelSkillSources} from './rules/exploration/lowLevelSkillFeats';
 import {assuranceSkill,hasSkillAssurance} from './rules/exploration/medicineFeats';
 import type {CompendiumFeat} from './pf2eRulesCompendium';
 
@@ -26,7 +28,7 @@ function acquirePirateTraining(pc:CharacterSheet,feat:CompendiumFeat,record:Impo
  return feats?{...pc,feats}:undefined;
 }
 
-type ParameterKind='pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise';
+type ParameterKind='pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'virtuosic-performer'|'know-the-beat';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
@@ -36,6 +38,8 @@ const supported:Readonly<Record<string,ParameterKind>>={
  'feats:H3I2X0f7v4EzwxuN':'automatic-knowledge',
  'feats:QLeMH5mQgh28sa5o':'specialty-crafting',
  'feats:4tTkRyOQ0VuRBac3':'terrain-expertise',
+ [lowLevelSkillSources.virtuosicPerformer]:'virtuosic-performer',
+ [lowLevelSkillSources.knowBeat]:'know-the-beat',
 };
 export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|undefined{
  if(pirateTrainingChoice(feat))return 'pirate-training';
@@ -44,7 +48,7 @@ export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|unde
  if(isHybridFocusChoice(feat))return 'hybrid-focus';
  if(reviewedCastingDedication(feat))return 'casting-dedication';
  const kind=feat.sourceId&&Object.hasOwn(supported,feat.sourceId)?supported[feat.sourceId]:undefined;
- return feat.rm&&kind&&feat.n.toLowerCase()===kind.replace(/-/g,' ')?kind:undefined;
+ return (feat.rm||kind==='know-the-beat')&&kind&&feat.n.toLowerCase()===kind.replace(/-/g,' ')&&!isDniFeat(feat.n,feat.sourceId)?kind:undefined;
 }
 function chosenIdentity(kind:ParameterKind,name:string,extra?:string):string|undefined{
  if(kind==='assurance'){
@@ -55,6 +59,8 @@ function chosenIdentity(kind:ParameterKind,name:string,extra?:string):string|und
    const chosen=automaticKnowledgeChoice(name,extra);
    return chosen?('skill' in chosen?'skill:'+chosen.skill:'lore:'+chosen.lore):undefined;
  }
+ if(kind==='virtuosic-performer')return performanceChoice({name,extra});
+ if(kind==='know-the-beat')return knowTheBeatChoice(name,extra);
  if(kind==='specialty-crafting')return specialtyCraftingChoice(name,extra);
  if(kind==='terrain-expertise')return terrainExpertiseChoice(name,extra);
  if(kind==='skill-training')return skillTrainingChoice(name,extra);
@@ -68,6 +74,12 @@ export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFea
  if(kind==='spirit-companion')return {options:spiritCompanionOptions(pc,feat),allowNewLore:false};
  if(kind==='hybrid-focus')return {options:hybridFocusOptions(pc,feat),allowNewLore:false};
  if(kind==='casting-dedication')return {options:castingDedicationOptions(pc,feat),allowNewLore:false};
+ if(kind==='virtuosic-performer'||kind==='know-the-beat'){
+  const existing=pc.feats.some(f=>f.publishedFeatSourceId===feat.sourceId||f.sourceLink?.documentId===feat.sourceId||!!chosenIdentity(kind,f.name,f.extra));
+  if(existing)return {options:[],allowNewLore:false};
+  if(kind==='virtuosic-performer')return {options:pc.level>=1&&pc.skills.performance?.profRank>=2?[...performanceSpecialties]:[],allowNewLore:false};
+  return {options:pc.level>=3&&ownsLowLevelSource(pc,lowLevelSkillSources.zephyrGuard,2,'Archetype')?KNOW_THE_BEAT_LORES.map(l=>l[0].toUpperCase()+l.slice(1)+' Lore'):[],allowNewLore:false};
+ }
  const used=new Set(pc.feats.map(f=>chosenIdentity(kind,f.name,f.extra)).filter(Boolean));
  const options=kind==='terrain-expertise'?(pc.skills.survival?.profRank>=2?TERRAIN_SPECIALTIES.filter(t=>!used.has(t)):[]):kind==='specialty-crafting'?(pc.skills.crafting?.profRank>=2&&!pc.feats.some(f=>f.publishedFeatSourceId===feat.sourceId||f.sourceLink?.documentId===feat.sourceId||specialtyCraftingChoice(f.name,f.extra))?[...CRAFT_SPECIALTIES]:[]):kind==='assurance'?[...ALL_SKILLS.filter(s=>pc.skills[s.key]?.profRank>=2&&!used.has('skill:'+s.key)).map(s=>s.key),
   ...pc.lores.filter(l=>l.profRank>=2&&!used.has('lore:'+loreIdentity(l.name))&&pc.lores.filter(x=>loreIdentity(x.name)===loreIdentity(l.name)).length===1).map(l=>loreIdentity(l.name)+' Lore')]:
@@ -106,6 +118,16 @@ export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,
  if(kind==='spirit-companion')return applySpiritCompanionAcquisition(pc,feat,record);
  if(kind==='hybrid-focus')return pc; // The shared focus acquisition transaction settles the grant.
  if(kind==='casting-dedication')return acquireCastingDedication(pc,feat,record);
+ if(kind==='virtuosic-performer'||kind==='know-the-beat'){
+  if(record.publishedFeatSourceId!==feat.sourceId||!record.slot)return;
+  const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
+  const checked=validateAdvancementParameter(before,feat,record.extra);
+  if(!checked.ok)return;
+  if(kind==='virtuosic-performer')return pc;
+  const lores=projectKnowTheBeatLore(pc.lores,pc.feats,pc.level,pc.attributes.int);
+  if(!lores.some(l=>loreIdentity(l.name)===checked.identity&&l.profRank>=2))return;
+  return {...pc,lores};
+ }
  if(kind==='assurance'||kind==='automatic-knowledge'||kind==='specialty-crafting'||kind==='terrain-expertise')return pc;
  if(kind==='additional-lore'){
    const lores=builderAdditionalLores([record],pc.lores,pc.level,pc.attributes.int);

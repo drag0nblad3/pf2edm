@@ -5,6 +5,7 @@ import {effectiveExplorationSkillRank} from './rules/integration/temporaryMutage
  * daily preparations already done.
  */
 import type { CharacterSheet, ImportedFeat, RestAvailability, SessionNode } from '../types/pf2e';
+import { ownsFastRecovery } from './rules/exploration/generalFeatRecovery';
 import { ancestryIdentity } from './ancestryFeatSlots';
 import {canUseNaturalMedicine} from './rules/exploration/medicineFeats';
 import {canAttemptSkillAction} from './rules/exploration/skillActionAccess';
@@ -271,7 +272,7 @@ export function dreamMayRest(pc:Partial<Pick<CharacterSheet,'heritage'|'feats'>>
 }
 export function nightlyConditionReduction(pc:Partial<Pick<CharacterSheet,'heritage'|'feats'>>):number{return dreamMayRest(pc)?2:1;}
 export function nightlyRestHp(pc: Pick<CharacterSheet, 'level' | 'attributes'> & HillockPatient & Partial<Pick<CharacterSheet,'feats'>>): number {
-  return Math.max(1, pc.attributes?.con ?? 0) * Math.max(1, pc.level)*nightlyConditionReduction(pc)+hillockHealingBonus(pc);
+  return Math.max(1, pc.attributes?.con ?? 0) * Math.max(1, pc.level)*Math.max(nightlyConditionReduction(pc),ownsFastRecovery(pc)?2:1)+hillockHealingBonus(pc);
 }
 
 // ---------------------------------------------------------------------------

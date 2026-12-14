@@ -466,13 +466,19 @@ export function reconcileClassFamiliarGrant(pc:CharacterSheet):CharacterSheet{
 const eidolonEvolutionRows=[
  {name:'Alacritous Action',id:'feats:Veaf8vm2M9w8bcBI',level:2},
  {name:'Expanded Senses',id:'feats:rPzEnABFjkbOARiB',level:1},
+ {name:'Amphibious Form',id:'feats:U6lS758rtYGR6aw9',level:2},
+ {name:'Vibration Sense',id:'feats:TgYs2m9scSyEJwdr',level:4},
 ] as const;
-export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProfile):Pick<CompanionProfile,'speedFt'|'vision'>{
+export function nativeEidolonEvolutionStats(pc:CharacterSheet,comp:CompanionProfile):Pick<CompanionProfile,'speedFt'|'vision'>&Pick<Combatant,'senseRanges'|'alternateSpeeds'|'aquaticBreathing'|'traits'>{
  const base={speedFt:comp.speedFt,vision:comp.vision};
  if(pc.source!=='builder'||pc.className!=='Summoner'||comp.kind!=='eidolon'||comp.eidolonArmorBase?.version!=='native-eidolon-ac-v1'||pc.companions?.filter(c=>c.kind==='eidolon').length!==1)return base;
  const has=(row:typeof eidolonEvolutionRows[number])=>pc.level>=row.level&&!isDniFeat(row.name,row.id)&&pc.feats.some(f=>f.category==='Class'&&!!f.slot&&f.level>=row.level&&f.level<=pc.level&&
  f.name.trim().toLowerCase()===row.name.toLowerCase()&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===row.id)&&(!f.sourceLink||f.sourceLink.documentId===row.id));
- return {speedFt:base.speedFt+(has(eidolonEvolutionRows[0])?10:0),vision:has(eidolonEvolutionRows[1])?'darkvision':base.vision};
+ const speedFt=base.speedFt+(has(eidolonEvolutionRows[0])?10:0),expanded=has(eidolonEvolutionRows[1]),amphibious=has(eidolonEvolutionRows[2]),vibration=has(eidolonEvolutionRows[3]);
+ // The native land-based presets have no independent aquatic base form.
+ return {speedFt,vision:expanded?'darkvision':base.vision,
+  ...(expanded||vibration?{senseRanges:{...(expanded?{scent:30}:{}),...(vibration?{tremorsense:30,...(amphibious?{wavesense:30}:{})}:{})}}:{}),
+  ...(amphibious?{alternateSpeeds:{swim:Math.min(speedFt,25)},aquaticBreathing:'amphibious' as const,traits:['amphibious']}: {})};
 }
 
 export {sharedFamiliarSource};

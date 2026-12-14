@@ -1,3 +1,4 @@
+import {classFeatRangedStrikeTargetDC} from './classFeatPassives';
 import {nocturnalScentRange} from './levelSixClassFeats';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {detectionFor} from './stealthDetection';
@@ -99,7 +100,7 @@ export function computeSquareLightLevel(
     if (dist > src.dimRadiusFt) continue;
     const ray = checkLineAndCover(src.x, src.y, x, y, tileMap, true);
     if (ray.blocked && !(src.unoccludedBright && dist <= src.brightRadiusFt)) continue;
-    if (dist <= src.brightRadiusFt) {
+    if (src.brightRadiusFt > 0 && dist <= src.brightRadiusFt) {
       level = 'bright';
     } else if (level === 'dark') {
       level = 'dim';
@@ -223,4 +224,12 @@ export function checkCreatureLine(a:Footprint,b:Footprint,tileMap:Map<string,Gri
     if(!result.blocked){best=Math.min(best,result.coverBonus);if(best===0)return {blocked:false,coverBonus:0};}
   }
   return Number.isFinite(best)?{blocked:false,coverBonus:best}:{blocked:true,coverBonus:0};
+}
+
+/** Strike-only projection. Other targeting and stealth consumers keep the
+ * ordinary visibility contract, even for ranged spell attacks. */
+export function getStrikeVisibilityState(...args:Parameters<typeof getTargetVisibilityState>){
+ const visibility=getTargetVisibilityState(...args);
+ const dc=classFeatRangedStrikeTargetDC(args[0],visibility.flatCheckDC,args[6]===true,visibility.state==='hidden');
+ return dc===visibility.flatCheckDC?visibility:{...visibility,flatCheckDC:dc,reason:visibility.reason?.replace('DC '+visibility.flatCheckDC,'DC '+dc)};
 }

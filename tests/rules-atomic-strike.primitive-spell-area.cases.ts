@@ -1,3 +1,4 @@
+import {settlePersistentRecovery} from '../src/lib/rules/integration/persistentDamage';
 import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
@@ -256,4 +257,108 @@ for(const rank of [3,5]){
  assert.equal(after.currentHp,100-2*(4+2*(rank-3)));
  assert.ok(after.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType?.toLowerCase()==='bleed'));
  assert.equal(result.snapshot.receipts.at(-1)?.changes.filter(c=>c.type==='primitive.shared-amount-roll').length,1);
+}
+
+// A living-only area is not dependent on a persistent rider. Both damage
+// types must route through the native predicate, never the ungated fallback.
+for(const [name,rank,tradition,dice] of [['Noxious Metals',3,'arcane',4],['Sudden Blight',2,'primal',2]] as const){
+ const spell=resolvePrimitiveSpell(name,rank,tradition,2*rank-1);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:2*rank-1,heroPoints:0,currentHp:100,maxHp:100,spellcasters:[{...directCaster,tradition,spellDC:30,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const living={...saveEnemy,x:6,y:6,zFt:0,currentHp:100,maxHp:100,tempHp:0,traits:['humanoid'],conditions:[],immunities:[],resistances:[],weaknesses:[]};
+ const undead={...living,id:'living-area-undead',x:7,traits:['undead','mindless'],voidHealing:true};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:10,gridHeight:10,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,living,undead]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);
+ const profile=primitiveSpellRow(option.spell,caster,2);assert.ok(profile?.nativeOnly&&profile.shared&&profile.area?.type==='burst',name);
+ const request=compiledAreaSpellRequest('living-area:'+name,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},{x:living.x,y:living.y},initial.state,option.spell,geometry)!;
+ assert.deepEqual([...request.targetIds].sort(),[living.id,undead.id].sort(),name);
+ const availability=previewCompiledEffectSpell(initial,request,geometry);assert.ok(availability.allowed,name+': '+JSON.stringify(availability));
+ const result=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>.01});
+ assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
+ assert.equal(result.snapshot.state.find(c=>c.id===living.id)?.currentHp,100-2*dice,name);
+ assert.equal(result.snapshot.state.find(c=>c.id===undead.id)?.currentHp,100,name);
+ assert.deepEqual(result.snapshot.state.find(c=>c.id===undead.id)?.conditions,[],name);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1,name);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1,name);
+}
+
+// The area damage reaches all eligible recipients; only a matching trait
+// creates the persistent grant (and any condition dependent on that grant).
+for(const [name,rank,matchingTrait,damage,diceFormula] of [['Spray of Salt',2,'water',10,'4d4'],['Noxious Metals',3,'plant',8,'1d8']] as const){
+ const spell=resolvePrimitiveSpell(name,rank,'arcane',2*rank-1);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:2*rank-1,heroPoints:0,traits:['human'],saves:{fortitude:0,reflex:0,will:0},currentHp:100,maxHp:100,spellcasters:[{...directCaster,spellDC:30,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const matching={...saveEnemy,x:2,y:0,zFt:0,traits:[matchingTrait],currentHp:100,maxHp:100,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const ordinary={...matching,id:'trait-area-ordinary',x:1,traits:['humanoid']};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:10,gridHeight:10,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,matching,ordinary]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);
+ const profile=primitiveSpellRow(option.spell,caster,2);assert.ok(profile?.nativeOnly&&profile.shared,name);
+ assert.equal(option.spell.saveOutcomes?.criticalFailure.persistent,undefined,name);
+ const request=compiledAreaSpellRequest('trait-area:'+name,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},{x:matching.x,y:matching.y},initial.state,option.spell,geometry)!;
+ assert.deepEqual([...request.targetIds].sort(),(name==='Noxious Metals'?[caster.id,matching.id,ordinary.id]:[matching.id,ordinary.id]).sort(),name);
+ const unknown=initialCombatantSnapshot([caster,matching,{...ordinary,traits:undefined}]);
+ assert.equal(previewCompiledEffectSpell(unknown,request,geometry).allowed,false,name+' unknown recipient traits');
+ const availability=previewCompiledEffectSpell(initial,request,geometry);assert.ok(availability.allowed,name+': '+JSON.stringify(availability));
+ const result=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>.01});
+ assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Missing trait area receipt');
+ const hit=result.snapshot.state.find(c=>c.id===matching.id)!,other=result.snapshot.state.find(c=>c.id===ordinary.id)!;
+ assert.equal(hit.currentHp,100-damage,name);assert.equal(other.currentHp,100-damage,name);
+ assert.equal(result.snapshot.state.find(c=>c.id===caster.id)?.currentHp,name==='Noxious Metals'?100-damage:100,name+' caster inclusion');
+ const persistent=hit.conditions.find(c=>c.name==='Persistent Damage');
+ assert.ok(persistent,name);assert.equal(persistent.damageFormula,diceFormula,name);
+ assert.equal(other.conditions.some(c=>c.name==='Persistent Damage'||c.name==='Sickened'),false,name);
+ if(name==='Noxious Metals'){
+  const linked=hit.conditions.find(c=>c.name==='Sickened');assert.equal(linked?.value,3);
+  assert.equal(linked?.expiresWithCondition?.applicationId,persistent.applicationId);
+  assert.equal(settlePersistentRecovery(hit,[persistent],()=>20).actor.conditions.some(c=>c.name==='Sickened'),false);
+ }
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1,name);
+ assert.equal(result.snapshot.receipts.at(-1)?.changes.filter(c=>c.type==='primitive.shared-amount-roll').length,1,name);
+}
+
+// A physiology-gated area uses the authoritative breathing fact, not a
+// creature's name or the presence of a Swim Speed. No save for nonbreathers.
+{
+ const spell=resolvePrimitiveSpell('Fungal Exhalation',3,'focus',5,true);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:5,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'primal' as const,spellDC:30,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const breathing={...saveEnemy,x:2,y:0,zFt:0,aquaticBreathing:'water' as const,traits:['aquatic'],currentHp:100,maxHp:100,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const exempt={...breathing,id:'fungal-exempt',x:1,aquaticBreathing:'none' as const,traits:['construct']};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:10,gridHeight:10,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,breathing,exempt]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??3,actionCost:2 as const};
+ const request=compiledAreaSpellRequest('breathing-gate',selection,{x:2,y:0},initial.state,option.spell,geometry)!;
+ assert.deepEqual([...request.targetIds].sort(),[breathing.id,exempt.id].sort());
+ const availability=previewCompiledEffectSpell(initial,request,geometry);assert.ok(availability.allowed,JSON.stringify(availability));
+ let draws=0;const result=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>{draws++;return .01;}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Missing breathing area receipt');
+ assert.equal(draws,7);
+ const hit=result.snapshot.state.find(c=>c.id===breathing.id)!,spared=result.snapshot.state.find(c=>c.id===exempt.id)!;
+ assert.equal(hit.currentHp,88);assert.equal(hit.conditions.find(c=>c.name==='Sickened')?.value,2);
+ assert.equal(spared.currentHp,100);assert.deepEqual(spared.conditions,[]);
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+ const unknown=initialCombatantSnapshot([caster,{...breathing,aquaticBreathing:undefined,recallCreatureId:undefined,traits:['beast']},exempt]);
+ assert.equal(previewCompiledEffectSpell(unknown,request,geometry).allowed,false);
+}
+
+// Persistent bleed and a fixed ground zone share the same paid cast;
+// the zone still exists when the area contains no creatures.
+for(const occupied of [true,false]){
+ const rank=3,spell=resolvePrimitiveSpell('Iron Rain',rank,'arcane',5);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:5,heroPoints:0,spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,x:6,y:6,zFt:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot(occupied?[caster,foe]:[caster]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2)?.areaTerrain);
+ const request=compiledAreaSpellRequest('iron-rain:'+occupied,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},{x:6,y:6},initial.state,option.spell,geometry)!;
+ assert.deepEqual(request.targetIds,occupied?[foe.id]:[]);
+ const result=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>.01});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Missing Iron Rain receipt');
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[3],1);
+ const zones=combatTerrainRoster(result.snapshot.state,geometry.encounter);
+ assert.equal(zones.length,1);assert.equal(zones[0].difficult,true);assert.equal(zones[0].duration.remaining,10);
+ if(occupied){const hit=result.snapshot.state.find(c=>c.id===foe.id)!;assert.equal(hit.currentHp,88);assert.equal(hit.conditions.find(c=>c.name==='Persistent Damage'&&c.damageType==='bleed')?.damageFormula,'6');}
 }

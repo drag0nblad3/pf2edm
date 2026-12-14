@@ -201,3 +201,17 @@ assert.equal(checkFeatEligibility(lookupCompendiumFeat('Charming Liar')!,ctx).st
 const trainedLore={...deceptive,level:2,lores:[{name:'Warfare Lore',profRank:4 as const,modifier:8}],feats:[...deceptive.feats!,socialFeat('Confabulator','Skill',2)]};
 assert.equal(diversionAlertDC(diverted.snapshot.state[1],trainedLore.id,trainedLore),18);
 assert.equal(diversionAlertDC(diverted.snapshot.state[1],trainedLore.id,{...trainedLore,level:7,lores:[{name:'Warfare Lore',profRank:6,modifier:12}]}),18);
+
+import {bestBamboozlingSkill} from '../src/lib/rules/integration/bardFeatures';
+const bamboozlingBard:Combatant={...trickster,className:'Bard',playerSubclass:'Trickster Muse',level:1,skills:{deception:1,performance:10},skillRanks:{deception:0,performance:2},feats:[{...socialFeat('Bamboozling Performance','Class',1),publishedFeatSourceId:'feats:3z786H8IQzEqtSpq'}]};
+assert.equal(bestBamboozlingSkill(bamboozlingBard,'feint','deception'),'performance');
+assert.equal(tacticalSkillTrainingAllows(bamboozlingBard,'feint'),true);
+assert.equal(bestBamboozlingSkill(bamboozlingBard,'lie','deception'),'deception');
+assert.equal(bestBamboozlingSkill({...bamboozlingBard,feats:[]},'feint','deception'),'deception');
+const bamboozled=dispatchCombatAction(initialCombatantSnapshot([bamboozlingBard,bonTarget]),createDiversionRequest('bamboozle',bamboozlingBard.id,[bonTarget.id]),0,bonGeometry,{next:()=>.45}).snapshot;
+assert.equal(bamboozled.state[0].actionsRemaining,2);
+assert.equal(bamboozled.receipts[0].events.find(e=>e.type==='check.after')?.data.skill,'performance');
+assert.equal(bamboozled.state[1].conditions.find(c=>c.name==='Diversion Alert')?.applicationId,'bamboozling-performance');
+const bamboozledRetry=dispatchCombatAction(bamboozled,createDiversionRequest('bamboozle-retry',bamboozlingBard.id,[bonTarget.id]),bamboozled.revision,bonGeometry,{next:()=>.45}).snapshot;
+assert.equal(bamboozledRetry.receipts.at(-1)?.events.find(e=>e.type==='check.after')?.data.dc,18);
+assert.equal(bamboozledRetry.state[0].actionsRemaining,1);
