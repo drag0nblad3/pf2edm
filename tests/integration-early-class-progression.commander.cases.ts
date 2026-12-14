@@ -223,3 +223,18 @@ import {getRecallSkillOptions,resolveOrganizedPlayRecallKnowledge} from '../src/
  assert.equal(critical.entriesAdded.length,2);
  assert.ok(critical.entriesAdded.every(e=>option.allowedQuestions!.includes(e.question)));
 }
+
+import {warfareExpertiseInitiativeBase} from '../src/lib/rules/integration/commanderWarfareLore';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',3));
+ const actor:Combatant={...hero,className:'Commander',level:3,feats:sheet.feats,lores:[{name:'Warfare Lore',modifier:12,profRank:4}],conditions:[]};
+ const foe={...enemy,conditions:[]};
+ const base=(a:Combatant,targets:Combatant[])=>warfareExpertiseInitiativeBase(a,[a,...targets],geometry.encounter,geometry.tileMap,[]);
+ assert.equal(base(actor,[foe]),12);
+ assert.equal(base(actor,[]),undefined);
+ assert.equal(base({...actor,feats:[]},[foe]),undefined);
+ assert.equal(base({...actor,level:2},[foe]),undefined);
+ assert.equal(base({...actor,conditions:[{name:'Blinded'}]},[foe]),undefined);
+ assert.equal(base(actor,[{...foe,defeated:true}]),undefined);
+ assert.equal(base(actor,[{...foe,conditions:[{name:'Concealed'}]}]),12);
+}

@@ -73,7 +73,7 @@ export interface Combatant {
   perception: number;
   initiative: number;
   /** Actual initiative statistic and encounter-local first-round lifecycle. Missing on old snapshots means unknown. */
-  initiativeStatistic?: 'perception' | 'stealth' | 'deception' | 'performance' | 'other';
+  initiativeStatistic?: 'perception' | 'stealth' | 'deception' | 'performance' | 'warfare-lore' | 'other';
   firstRoundActive?: boolean;
   firstTurnStarted?: boolean;
   saves: Record<SaveKey, number>;

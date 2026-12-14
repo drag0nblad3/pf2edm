@@ -1,6 +1,7 @@
+import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {ownsDeceptiveTactics} from '../combat/classFeatPassives';
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
-import type {Combatant,RecallQuestionKey} from '../../../types/pf2e';
+import type {Combatant,RecallQuestionKey,CombatEncounterData,GridTile,MapLightSource} from '../../../types/pf2e';
 import {preparedCommanderLoreSource} from './commanderTacticAuthority';
 import {combatTemporaryLores} from './temporaryMutagenSkills';
 import {combatConditionCandidates} from './combatConditionModifiers';
@@ -47,4 +48,11 @@ export function warfareExpertiseRecallQuestions(actor:Combatant):readonly Recall
  if(!edge||!actor.feats?.some(f=>f.publishedFeatSourceId===sourceId&&f.level===3&&f.actions==='passive'&&
   (!f.sourceLink||f.sourceLink.documentId===sourceId&&f.sourceLink.revision===characterSourceRevision)))return;
  return ['lowest_save','special_abilities','attacks_tactics'];
+}
+
+/** Observed includes concealed foes; hidden, undetected and obstructed foes do not qualify. */
+export function warfareExpertiseInitiativeBase(actor:Combatant,state:readonly Combatant[],encounter:CombatEncounterData,tiles:Map<string,GridTile>,lights:MapLightSource[]):number|undefined{
+ if(actor.defeated||actor.currentHp<=0||!warfareExpertiseRecallQuestions(actor))return;
+ if(!state.some(foe=>foe.side==='enemy'&&!foe.defeated&&foe.currentHp>0&&!checkCreatureLine(actor,foe,tiles).blocked&&getTargetVisibilityState(actor,foe,encounter,tiles,lights,encounter.darknessZones??[]).state!=='hidden'))return;
+ return warfareStatistic(actor)?.modifier;
 }
