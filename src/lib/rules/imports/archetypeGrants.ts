@@ -78,6 +78,7 @@ const grants={
  orthographicMastery:{root:loremaster,feat:{id:'feats:5qXw5Gl9TxbPMZLB',name:'Orthographic Mastery',level:4}},
  magicalEdification:{root:loremaster,feat:{id:'feats:chmQgMamyaZX90Tc',name:'Magical Edification',level:4}},
  soloDancer:{root:fanDancer,feat:{id:'feats:0Rr1uS9pmYa5j9f9',name:'Solo Dancer',level:4}},
+ sweepingFanBlock:{root:fanDancer,feat:{id:'feats:dY8LGT6KDcGy93GY',name:'Sweeping Fan Block',level:6}},
  petalStep:{root:fanDancer,feat:{id:'feats:2cygD6uy4AxJ7XCj',name:'Petal Step',level:4}},
  viking:{feat:{id:'feats:JuEUNrvsxOYdXeYL',name:'Viking Dedication',level:2}},
  gladiator:{feat:{id:'feats:Dm0YMEvSY0qg0jA0',name:'Gladiator Dedication',level:2}},
