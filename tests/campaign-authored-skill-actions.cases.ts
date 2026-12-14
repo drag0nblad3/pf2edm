@@ -235,3 +235,15 @@ assert.equal(hotspotMinutes(wildlife,naturalist,'survival'),10);
 
 verifyNumericalWritingAndNegotiation(lockActor,decipher,impression);
 verifyFamiliarSupport({impression,rumor,lock,ancient,hobnobber,expertHobnobber,performer,investigator,lockActor,noKit});
+
+import {resolveForensicFollowUp} from '../src/lib/campaignExploration';
+{
+ const source={...body,forensicFollowUp:{skill:'medicine' as const,dc:15,outcomes:{success:'Further clue',failure:'Unclear'}}};
+ const check=resolveExplorationCheck(source,[examiner],examiner.id);
+ assert.ok(check);
+ const follow=resolveForensicFollowUp(source,check,'success',()=>10);
+ assert.ok(follow);
+ assert.equal(follow.check.modifier,check.modifier+2);
+ assert.equal(resolveForensicFollowUp(source,check,'failure',()=>10),undefined);
+ assert.equal(resolveForensicFollowUp(source,check&&{...check,actor:{...examiner,feats:[]}},'success',()=>10),undefined);
+}
