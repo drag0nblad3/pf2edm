@@ -102,9 +102,11 @@ export interface ImportedFeat {
     | 'reach_spell'
     | 'widen_spell'
     | 'conceal_spell'
+    | 'monk_strike'
+    | 'monk_defense'
     | 'class_stance'
     | 'fascinating_performance'
-    | 'bon_mot'
+    | 'bon_mot' | 'dirty_trick'
     | 'goblin_song'
     | 'catfolk_dance'
     | 'grasping_reach'
@@ -531,6 +533,8 @@ export interface CharacterSheet {
   downtimeUsage?: { sessionNumber: number; days: number };
   /** Published spell source → level at last failed Learn a Spell attempt. */
   failedSpellLearning?: Record<string,number>;
+  /** Game-time checkpoint of the last failed Magical Shorthand attempt. */
+  failedSpellLearningAtSeconds?: Record<string,number>;
   startingWealthStipendGp?: number;
   equipmentResetNote?: string;
   /** Set by the Pathbuilder importer: unsupported or skipped choices the GM should review. */

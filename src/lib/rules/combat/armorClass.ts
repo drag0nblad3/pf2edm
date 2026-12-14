@@ -14,7 +14,7 @@ import {scopedClassModifiers} from '../imports/scopedClassRules';
 import {weaponParryAC} from '../traits/weaponParry';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {isOffGuardAgainst,creatureCoverBonus} from './defensiveGeometry';
-import {stanceAcModifiers} from '../../earlyClassFeatures';
+import {stanceAcModifiers,stanceStatusAC} from '../../earlyClassFeatures';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
 import {duelingParryBonus,twinParryBonus,outwitAgainst,raisedShieldACBonus} from '../../playerRules';
@@ -68,6 +68,8 @@ export function getEffectiveAC(
     // Mountain Stance (+4 item, Dex cap +0) and Crane Stance (+1 circumstance).
     {source:'Stance (item AC, Dex cap)',type:'untyped',value:target.side==='pc'?stanceAcModifiers(target).item:0},
     {source:'Stance',type:'circumstance',value:target.side==='pc'?stanceAcModifiers(target).circumstance:0},
+    {source:'Mountain Stronghold',type:'circumstance',value:hasCondition(target,'Mountain Stronghold')?2:0},
+    {source:'Rain of Embers Stance',type:'status',value:target.side==='pc'?stanceStatusAC(target):0},
   ];
   const rider=allCombatants.find(c=>c.id===target.mountedRiderId&&c.mountedOnId===target.id);
   if(rider&&ridingFeat(rider,'Mounted Shield')&&rider.shield&&rider.shieldHeld!==false&&!isShieldBroken(rider.shield)&&hasCondition(rider,'Shield Raised'))

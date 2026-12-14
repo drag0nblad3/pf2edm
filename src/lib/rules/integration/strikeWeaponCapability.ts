@@ -1,3 +1,4 @@
+import {MONK_STANCES} from '../../earlyClassFeatures';
 import {publishedEnemyStrikeAttachment} from './lowLevelMonsterPassives';
 import {ownedStrikeSaveRider} from './strikeSaveRider';
 import {ordinaryStrikeAttachmentTraits} from './pairedHandOwnership';
@@ -57,6 +58,19 @@ function publishedInjuryPoisonTrait(a:Combatant,w:WeaponAttack,encounter:StrikeG
   samePublishedRangedWeapon(source[0],w)&&samePublishedRangedWeapon(source[0],owned[0])&&samePublishedRangedWeapon(source[0],authored[0]);
 }
 
+/** The Water descriptor is not a new damage packet. Admit it for the
+ * exact generated, acquired water-stance attacks only; preserve the trait
+ * on the weapon itself for contextual effects and aquatic rules. */
+function reviewedWaterStanceWeapon(a:Combatant,w:WeaponAttack):boolean{
+ const stance=w.requiresStance;
+ if(a.side!=='pc'||w.isRanged||(stance!=='Reflective Ripple Stance'&&stance!=='Flood Stance'))return false;
+ const def=MONK_STANCES[stance],norm=(s:string)=>s.trim().toLowerCase();
+ const id='stance-'+stance.toLowerCase().replace(/[^a-z]+/g,'-');
+ if(w.id!==id||w.group!=='brawling'||w.damageDie!==def.attack.die||w.damageType!==def.attack.damageType)return false;
+ const expected=def.attack.traits.map(norm).filter(t=>t!=='nonlethal').sort();
+ const actual=w.traits.map(norm).filter(t=>t!=='nonlethal').sort();
+ return JSON.stringify(actual)===JSON.stringify(expected)&&!!a.feats?.some(f=>norm(f.name)===norm(stance)&&f.level===1&&f.level<=a.level&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===def.sourceId)&&(!f.sourceLink||f.sourceLink.documentId===def.sourceId));
+}
 export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:StrikeGeometry['encounter'],finiteRuntime=false):string|undefined{
  if(hasStrikeSplash(w)){
   const splash=ownedStrikeSplash(a,w,encounter);
@@ -78,6 +92,7 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
    w.damageComponents[1].type==='acid'&&w.damageComponents[1].formula==='1d6'&&!w.damageComponents[1].category)
   admitted=admitted.filter(t=>t!=='acid');
  if(foxfire)admitted=admitted.filter(t=>t.toLowerCase()!=='magical');
+ if(reviewedWaterStanceWeapon(a,w))admitted=admitted.filter(t=>t.trim().toLowerCase()!=='water');
  if(publishedInjuryPoisonTrait(a,w,encounter))admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='poison'&&v.status==='recognized'));
  if(a.side==='enemy'&&w.isRanged&&normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='thrown')&&!isReviewedThrownWeaponId(w.id)){
   const stock=authoredNpcAttackStock(a,w,encounter);
