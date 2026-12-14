@@ -40,7 +40,9 @@ export function settlePublishedAreaEntry(snapshot:RuleSnapshot<HazardSettlementS
  if(!area||!area.recipients.some(r=>r.actorId===state.targetId))return;
  const request:ActionRequest={id:state.transactionId,actorId:placement.placementId,actionId:bound.triggerId,targetIds:[state.targetId,...area.recipients.filter(r=>r.actorId!==state.targetId).map(r=>r.actorId)],choices};
  const draws:number[]=[];
- const result=resolveHazardSaveEffect(bound.profile,actors,area,request.id,dieRollerFromRandom({next:()=>{const n=random.next();draws.push(n);return n;}}));
+ // The pending transition records a critical Thievery disable failure.
+ // Pass only that actor into the shared immediate hazard defense owner.
+ const result=resolveHazardSaveEffect(bound.profile,actors,area,request.id,dieRollerFromRandom({next:()=>{const n=random.next();draws.push(n);return n;}}),state.failedThieveryDisable===true?state.targetId:undefined);
  if(!result)return;
  const base={transactionId:request.id,actorId:request.actorId,actionId:request.actionId};
  const source:RuleSource={id:bound.triggerId,kind:'hazard',name:'Published area hazard',origin:placement.sourceId};
@@ -52,5 +54,5 @@ export function settlePublishedAreaEntry(snapshot:RuleSnapshot<HazardSettlementS
   changes.push({id:request.id+':settlement:'+row.actorId,type:'hazard.area-save.settlement',entityId:row.actorId,source,data:{degree:row.degree,amount:row.amount,hpLost:row.hpLost,rolled:result.base}});
  }
  events.push({...base,id:request.id+':spent',targetIds:request.targetIds,type:'action.completed',data:{placementId:placement.placementId,sourceId:placement.sourceId}});
- return commitResolution(snapshot,{hazard:{...state,phase:'spent'},combatants:result.state},request,{events,changes,trace:[]},'completed',[],draws);
+ return commitResolution(snapshot,{hazard:{placementId:state.placementId,sourceId:state.sourceId,targetId:state.targetId,transactionId:state.transactionId,phase:'spent'},combatants:result.state},request,{events,changes,trace:[]},'completed',[],draws);
 }
