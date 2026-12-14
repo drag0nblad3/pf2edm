@@ -1,3 +1,4 @@
+import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {MONSTER_SCAMPER,monsterScamperSource,ownsMonsterScamper} from './publishedScamper';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {runSequentialActivity} from './sequentialActivity';
@@ -17,7 +18,7 @@ import type { StrikeGeometry } from './atomicStrike';
 import {GOBLIN_SONG_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import { consumeGuidance } from '../../playerRules';
 import { defenseEffect, createSkillDefenseHandler as createBoundSkillDefenseHandler, type SkillDefensePolicy, type DefenseBinding } from './skillDefenseEffects';
-import {BON_MOT,bonMotBinding,FASCINATING_PERFORMANCE,fascinatingPerformanceBinding} from './socialSkillActions';
+import {BON_MOT,bonMotBinding,FASCINATING_PERFORMANCE,fascinatingPerformanceBinding,DIRTY_TRICK,dirtyTrickBinding,ownsDirtyTrick} from './socialSkillActions';
 import {CREATE_DIVERSION,createDiversionBinding,DISTRACTING_PERFORMANCE,distractingPerformanceBinding} from './createDiversion';
 import { ownsAncestryFeat } from '../../ancestryFeatEffects';
 import {GRASPING_REACH_MODE,equipmentModeAction} from './equipmentModeDefinitions';
@@ -159,6 +160,7 @@ function catfolkDanceIssues(state: readonly Combatant[], actorId: string, target
 
 const defenseBindings=new Map<string,DefenseBinding>([
   [BON_MOT,bonMotBinding],
+  [DIRTY_TRICK,dirtyTrickBinding],
   [CREATE_DIVERSION,createDiversionBinding],
   [DISTRACTING_PERFORMANCE,distractingPerformanceBinding],
   [FASCINATING_PERFORMANCE,fascinatingPerformanceBinding],
@@ -252,6 +254,13 @@ export function createScamperHandler(geometry:GroundGeometry|undefined,mutate:Mu
 
 export function applyAncestryActionChange(state: readonly Combatant[], change: StateChange): Combatant[] {
   const d = change.data;
+  if(change.type==='ancestry.skill-attack-map'){
+    const actor=state.find(c=>c.id===change.entityId);
+    if(!actor||!ownsDirtyTrick(actor)||change.source.id!==dirtyTrickBinding.definition.source.id||Object.keys(d).length)throw Error('Unbound skill attack MAP');
+    const debit=planCombatActionDebit(state,actor.id,0,1,DIRTY_TRICK);
+    if(!debit)throw Error('Invalid skill attack MAP owner');
+    return applyCombatActionDebit(state,debit);
+  }
   if (change.type === 'ancestry.consume-guidance') {
     return state.map((c) => (c.id === change.entityId ? { ...c, conditions: consumeGuidance(c.conditions) } : c));
   }
