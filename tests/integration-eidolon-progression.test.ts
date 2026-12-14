@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {loadArchive,resolveReference} from '../scripts/foundry-content-automation.mjs';
-import {EIDOLON_PRESETS,createEidolon,rescaleCompanionToLevel} from '../src/lib/pf2eCompanions';
+import {EIDOLON_PRESETS,NATIVE_EIDOLON_SOURCE_IDS,createEidolon,rescaleCompanionToLevel} from '../src/lib/pf2eCompanions';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {parsePathbuilderJson,sliceCharacterFromBlueprint} from '../src/lib/pathbuilderParser';
 import {initializeCombatants} from '../src/lib/combatEngine';
@@ -53,6 +53,12 @@ for(const preset of EIDOLON_PRESETS){
   const actor=initializeCombatants([JSON.parse(JSON.stringify(sheet)) as CharacterSheet],encounter,[]).find(c=>c.id==='comb-comp-'+eid.id)!;
   assert.equal(sheet.perception,sheet.attributes.wis+level+(level>=3?4:2));
   assert.equal(actor.perception,preset.wisMod+level+(level>=3?4:2));
+  if(preset.subtype==='Beast Eidolon'||preset.subtype==='Devotion Phantom'){
+   assert.equal(actor.eidolonFeatureSourceId,NATIVE_EIDOLON_SOURCE_IDS[preset.subtype]);
+   const proof=expectedEidolonArmor([sheet]);
+   assert.equal(proof.get(actor.id)?.featureSourceId,actor.eidolonFeatureSourceId);
+   assert.equal(expectedEidolonArmor([{...sheet,subclass:'Construct Eidolon'}]).get(actor.id)?.featureSourceId,undefined);
+  }
   // Encounter AC replaces the factory's estimated rune with actual owner potency.
   assert.equal(actor.ac,eid.ac-(level>=2?1:0));
  }
