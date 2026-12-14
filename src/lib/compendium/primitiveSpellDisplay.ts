@@ -96,6 +96,11 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  spell=primitiveGroupedAttackDisplay(spell,hit,rank);
  const direct=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&(r.target==='ally'||r.target==='self'));
  const directSteps=direct&&(direct.profiles as Record<string,unknown>)[String(rank)];
+ if(direct&&'selfHealing' in direct&&direct.selfHealing===true&&direct.target==='self'&&direct.focus===!!spell.isFocus&&!spell.isInnate&&spell.ruleStatus!=='custom'&&hit.rm===1&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&!hit.rng&&!hit.tg&&!hit.sv&&!hit.atk&&Array.isArray(directSteps)&&directSteps.length===1){
+  const leaf=directSteps[0],input=isRecord(leaf)&&isRecord(leaf.input)?leaf.input:undefined;
+  if(isRecord(leaf)&&leaf.primitive==='vitality.healing'&&input?.recipient==='recipient'&&typeof input.formula==='string')return {...spell,manualOnly:false,targetType:'self',rangeFt:0,healFormula:input.formula,...(direct.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+direct.manualFollowups.join(' ')}:{})};
+ }
+
  if(direct&&actionTargetsRow(spell)===direct&&hit.a==='1 to 3'&&hit.ar?.t==='emanation'&&hit.ar.v===direct.rangeFt&&hit.tg===direct.targetText&&!hit.sv&&!hit.atk&&Array.isArray(directSteps)&&directSteps.length===1){
   const leaf=directSteps[0],input=isRecord(leaf)&&isRecord(leaf.input)?leaf.input:undefined;
   if(isRecord(leaf)&&leaf.primitive==='vitality.healing'&&input?.recipient==='recipient'&&typeof input.formula==='string'&&input.recoveryPolicy==='preserve-wounded'){
@@ -125,7 +130,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:2,conditions:[]},failure:{damageMultiplier:1,conditions:[]},success:{damageMultiplier:.5,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};
   // A reviewed living-only wrapper holds the save and its outcome table.
   const wrapper=steps[1],living=steps.length===2&&isRecord(wrapper)&&wrapper.primitive==='composition.branch'&&isRecord(wrapper.input)&&isRecord(wrapper.input.when)&&
-   isRecord(wrapper.input.when.recipient)&&(wrapper.input.when.recipient.trait==='living'||row.areaUndeadOnly===true&&wrapper.input.when.recipient.trait==='undead-trait')&&Object.keys(wrapper.input.when.recipient).length===1&&Array.isArray(wrapper.input.then)&&wrapper.input.then.length===2&&wrapper.input.otherwise===undefined;
+   isRecord(wrapper.input.when.recipient)&&(wrapper.input.when.recipient.trait==='living'||row.areaBreathingOnly===true&&wrapper.input.when.recipient.trait==='breathes'||row.areaUndeadOnly===true&&wrapper.input.when.recipient.trait==='undead-trait')&&Object.keys(wrapper.input.when.recipient).length===1&&Array.isArray(wrapper.input.then)&&wrapper.input.then.length===2&&wrapper.input.otherwise===undefined;
   const branch=living?(wrapper.input as {then:unknown[]}).then[1]:steps[row.areaTerrain?3:2];
   if(!isRecord(branch)||branch.primitive!=='composition.branch'||!isRecord(branch.input)||branch.input.on!=='save-degree'||!isRecord(branch.input.branches))return spell;
   for(const degree of degrees){
@@ -137,10 +142,15 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
      const rider=leaf.input.persistent;
      if(rider!==undefined){
       if(!Array.isArray(rider)||!rider.length||!rider.every(p=>isRecord(p)&&typeof p.formula==='string'&&typeof p.type==='string'))return spell;
-      table[degree].persistent=rider.map(p=>({formula:String((p as {formula:string}).formula),type:String((p as {type:string}).type)}));
+      // Do not project a conditional rider as unconditional legacy damage.
+      if(rider.some(p=>isRecord(p)&&p.recipientAnyTraits!==undefined)){
+       if(row.areaTraitPersistent!==true)return spell;
+      }else table[degree].persistent=rider.map(p=>({formula:String((p as {formula:string}).formula),type:String((p as {type:string}).type)}));
      }
      continue;
     }
+    if(row.areaTraitPersistent===true&&isRecord(leaf)&&leaf.primitive==='condition.apply'&&isRecord(leaf.input)&&isRecord(leaf.input.lifetimeBinding)&&leaf.input.lifetimeBinding.kind==='prior-persistent')continue;
+    if('areaSaveWeakness' in row&&row.areaSaveWeakness===true&&isRecord(leaf)&&leaf.primitive==='effect.damage-defense')continue;
     const move=projectedMovement(leaf);if(move){table[degree].forcedMovement=move;continue;}
     // The full timed modifier is settled only by the native program, never by the display save table.
     if(row.areaTimedModifiers&&isRecord(leaf)&&leaf.primitive==='effect.check-modifier'&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&leaf.input.selector==='all Speeds'&&leaf.input.type==='status'&&typeof leaf.input.value==='number'&&leaf.input.value<0&&isRecord(leaf.input.duration)&&leaf.input.duration.unit==='round'&&Number.isSafeInteger(leaf.input.duration.value))continue;
@@ -185,6 +195,8 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   const conditionResults=new Map<string,{id:unknown;name:ConditionName}>();
   for(const leaf of input.then){
    const move=projectedMovement(leaf);if(move){outcome.forcedMovement=move;continue;}
+   // Native-only properties are not flattened into a legacy condition table.
+   if(row.sourceId==='spells:PVXqMko4yGgw90uo'&&isRecord(leaf)&&leaf.primitive==='effect.timed-property'&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&leaf.input.property==='reactions-prohibited'&&isRecord(leaf.input.duration)&&leaf.input.duration.unit==='round'&&leaf.input.duration.value===10)continue;
    // Native-only modifiers are not flattened into a legacy condition table.
    if(row.conditionTimedModifiers&&isRecord(leaf)&&leaf.primitive==='effect.check-modifier'&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&isRecord(leaf.input.duration)&&leaf.input.duration.unit==='round'&&((leaf.input.selector==='Speed'&&leaf.input.value===-10&&leaf.input.type==='status'&&[1,10].includes(Number(leaf.input.duration.value)))||(leaf.input.selector==='attack rolls'&&leaf.input.value===-2&&leaf.input.type==='circumstance'&&leaf.input.duration.value===1)))continue;
    if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;

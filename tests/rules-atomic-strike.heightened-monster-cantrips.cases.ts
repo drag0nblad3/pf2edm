@@ -63,3 +63,18 @@ import {hero,geometry} from './rules-atomic-strike.core-reactions-checkpoints.ca
  assert.ok(taken.offered&&taken.status==='disrupted'&&taken.hero.currentHp===pc.currentHp&&taken.mage.currentHp<actor.currentHp&&!taken.hero.reactionAvailable,JSON.stringify(taken).slice(0,300));
 }
 console.log('Published enemy save cantrips bind at heightened monster ranks.');
+
+{
+ const placement=instantiateCreature({compendiumId:'pathfinder-npc-core:SK7BA4K7ALWtfNBe',id:'tide-arcanist',spawnX:1,spawnY:1,template:'weak'});
+ const encounter={...geometry.encounter,id:'campaign-test',terrainTiles:[],pcSpawns:[],flagEffects:[],enemies:[placement]};
+ const actor=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!;
+ const g={...geometry.strike,encounter,turnOwnerId:actor.id};
+ const key=enemySaveCantripId(placement.id,'Frostbite');
+ const cast=bindPublishedMonsterSave(actor,key,g);
+ assert.equal(cast?.dc,18);
+ assert.deepEqual(cast?.damage,[{formula:'4d4-2',type:'cold'}]);
+ assert.equal(cast?.outcomes.criticalFailure.conditions[0]?.value,3);
+ const altered=structuredClone(actor);
+ altered.abilities!.find(a=>a.name==='Frostbite')!.dc=20;
+ assert.equal(bindPublishedMonsterSave(altered,key,g),undefined);
+}

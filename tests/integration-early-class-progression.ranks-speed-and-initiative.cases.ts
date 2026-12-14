@@ -216,3 +216,38 @@ console.log('Surprise Attack: initiative provenance, first-turn window and Deny 
  for(const candidate of [{...scout,level:5},{...scout,nativeArchetypeSpeedBaseline:undefined},{...scout,feats:[speed]},{...scout,feats:[root,speed,speed]},{...scout,feats:[root,{...speed,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]}])
   assert.equal(movementAllowanceFt(candidate,[candidate],'stride'),base);
 }
+
+import {encounterScoutFacts} from '../src/lib/rules/combat/encounterExplorationSetup';
+{
+ const guideFeat={...scoutFeat('Unwavering Guide','Ancestry',1),slot:'Ancestry Feat 1'};
+ const guide:CharacterSheet={...scoutSheet,ancestry:'Yaksha',heritage:'Respite of Loam and Leaf',explorationActivity:'Scout',feats:[guideFeat]};
+ const ally:CharacterSheet={...scoutSheet,id:'guide-ally'};
+ const logs:Parameters<typeof encounterScoutFacts>[1]=[];
+ const facts=encounterScoutFacts([guide,ally],logs);
+ assert.equal(guideFeat.publishedFeatSourceId,'feats:lroRguweCwS6hosD');
+ assert.equal(facts.partyScoutBonus(guide.id),2);
+ assert.equal(facts.partyScoutBonus(ally.id),2);
+ assert.ok(logs.some(l=>l.summary.includes('Unwavering Guide')));
+ assert.equal(encounterScoutFacts([{...guide,feats:[]}],[]).partyScoutBonus(guide.id),1);
+ assert.equal(encounterScoutFacts([{...guide,ancestry:'Human',heritage:'Versatile Human'}],[]).partyScoutBonus(guide.id),1);
+ assert.equal(encounterScoutFacts([{...guide,explorationActivity:'Avoid Notice'}],[]).partyScoutBonus(guide.id),0);
+ assert.equal(encounterScoutFacts([{...guide,feats:[{...guideFeat,slot:undefined}]}],[]).partyScoutBonus(guide.id),1);
+}
+
+import {applyAurochsOpeningInitiative} from '../src/lib/rules/combat/encounterExplorationSetup';
+import {crawlDistance} from '../src/lib/rules/combat/reachability';
+const crawlOwner:Combatant={...monk.actor,level:3,skillRanks:{acrobatics:4},feats:[{...scoutFeat('Nimble Crawl','Skill',2),publishedFeatSourceId:'feats:5I97q0FfAeXcUQhs'}]};
+assert.equal(crawlDistance(crawlOwner,30),15);
+assert.equal(crawlDistance({...crawlOwner,level:7,skillRanks:{acrobatics:6}},30),30);
+assert.equal(crawlDistance({...crawlOwner,feats:[]},30),5);
+const skitterOwner:Combatant={...crawlOwner,feats:[{...scoutFeat('Skitter','General',3),publishedFeatSourceId:'feats:wPHZhgKzNw4VcCFt'}]};
+assert.equal(crawlDistance(skitterOwner,25),10);
+const aurochsOwner:Combatant={...monk.actor,level:3,x:1,y:1,conditions:[],skillRanks:{diplomacy:2},feats:[{...scoutFeat('Aurochs-Headed','Skill',3),publishedFeatSourceId:'feats:nTHhkHfAItjrO9d9'}]};
+const orcObserver:Combatant={...monk.actor,id:'orc-observer',side:'enemy',traits:['orc'],x:2,y:1,conditions:[],initiative:15};
+const openingLogs:{actorName:string;summary:string;detail:string}[]=[];
+const opening=(owner:Combatant,observer:Combatant)=>applyAurochsOpeningInitiative([owner,observer],speedEncounter,speedTiles,[],openingLogs)[1].initiative;
+assert.equal(opening(aurochsOwner,orcObserver),14);
+assert.equal(opening({...aurochsOwner,conditions:[{name:'Undetected',vsId:orcObserver.id}]},orcObserver),15);
+assert.equal(opening(aurochsOwner,{...orcObserver,traits:['human']}),15);
+assert.equal(opening(aurochsOwner,{...orcObserver,conditions:[{name:'Blinded'}]}),15);
+assert.equal(opening({...aurochsOwner,feats:[]},orcObserver),15);

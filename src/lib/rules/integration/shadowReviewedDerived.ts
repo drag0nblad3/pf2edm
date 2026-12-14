@@ -1,3 +1,4 @@
+import {cannyRankFloor,type CannyStatistic} from '../../generalProficiencyFeats';
 import type { CharacterSheet, Combatant, SkillKey } from '../../../types/pf2e';
 import { freshBuilderRankBase, computeDraftAttributes, type CharacterBuilderDraft } from '../../pf2eBuilderData';
 import { playerRecoveryDC } from '../../playerRules';
@@ -43,12 +44,16 @@ function run(owner:Owner,base:FreshDerivedSnapshot,evidence:ReviewedDerivedEvide
 export function shadowFreshBuilderRanks(draft:CharacterBuilderDraft,sheet:CharacterSheet,evidence:ReviewedDerivedEvidence):DerivedProjection{
  const base:FreshDerivedSnapshot={ownerId:sheet.id,phase:'applyAEs',provenance:'fresh-native',values:rankSlots(freshBuilderRankBase(draft))};
  const attributes=computeDraftAttributes(draft),ranks=freshBuilderRankBase(draft);
+ // The class-only base remains the input to the shadow projection. Validate
+ // the actual fresh sheet against its native Canny Acumen rank floor, not a
+ // baked total used as a second projection input.
+ const liveRank=(key:CannyStatistic,rank:number)=>Math.max(rank,cannyRankFloor(sheet.feats,draft.level,key));
  const valid=Object.keys(ranks.skills).length===Object.keys(sheet.skills).length&&
    Object.entries(attributes).every(([k,v])=>sheet.attributes[k as keyof typeof attributes]===v)&&
-   sheet.perception===attributes.wis+draft.level+ranks.perception&&
-   sheet.saves.fortitude===attributes.con+draft.level+ranks.saves.fortitude&&
-   sheet.saves.reflex===attributes.dex+draft.level+ranks.saves.reflex&&
-   sheet.saves.will===attributes.wis+draft.level+ranks.saves.will&&
+   sheet.perception===attributes.wis+draft.level+liveRank('perception',ranks.perception)&&
+   sheet.saves.fortitude===attributes.con+draft.level+liveRank('fortitude',ranks.saves.fortitude)&&
+   sheet.saves.reflex===attributes.dex+draft.level+liveRank('reflex',ranks.saves.reflex)&&
+   sheet.saves.will===attributes.wis+draft.level+liveRank('will',ranks.saves.will)&&
    sheet.source==='builder'&&sheet.level===draft.level&&sheet.className===draft.className&&
    Object.entries(sheet.skills).every(([k,v])=>base.values[`rank:${k as SkillKey}`]===v.profRank);
  if(!valid)return {values:{},trace:[],nativeOwnedOccurrenceIds:[],issues:[issue(sheet.id,'Fresh native builder draft and matching rank snapshot required')]};

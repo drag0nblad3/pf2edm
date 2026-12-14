@@ -1,3 +1,5 @@
+import {areaApproachChoices,planAreaApproach} from '../../src/lib/campaigns/publishedAreaCampaign';
+import {STARSTONE_AREA_HAZARD_BINDINGS} from '../../src/data/campaigns/starstone/hazardPlacements';
 import type {CharacterSheet,ExplorationScene,SessionModule} from '../../src/types/pf2e';
 import type {SavedSessionProgress} from '../../src/lib/campaigns/sessionProgress';
 import {newRestClock} from '../../src/lib/restTracking';
@@ -58,6 +60,14 @@ export function simulateHazard(session:SessionModule,scene:ExplorationScene,plac
   if(search?.actors.length){
    const result=attemptHazardSearch(scene,{states:p.simpleHazardStates??{},flags:p.sessionFlags},searchers,p.partyConditions??{},search.actors[0].id,roll);
    if(result&&result.placementId===placementId){p.simpleHazardStates={...p.simpleHazardStates,[placementId]:result.state};p.sessionFlags.push(result.flag);actions.push(result.discovered?'Search: discovered':'Search: missed');}
+  }
+  const binding=STARSTONE_AREA_HAZARD_BINDINGS[placementId];
+  if(binding?.sceneId===scene.id){
+   const scout=areaApproachChoices(scene,p,party).find(c=>c.action.formation==='scout'&&!c.action.disable);
+   if(!scout)return report('blocked','No eligible scout for area hazard');
+   const entry=planAreaApproach(session,p,party,scout.action,tx(),rng);
+   if(!apply(entry?.progress,scout.label)||!done())return report('blocked','Area hazard entry did not settle');
+   return report(party.every(pc=>p.partyHp[pc.id]<=0)?'defeat':'resolved');
   }
   const area=campaignHazardArea(scene);
   if(area?.placementId===placementId){

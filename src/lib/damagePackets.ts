@@ -1,8 +1,10 @@
 import {hardenedChassisResistance} from './ancestryCombatPassives';
 import {projectDamageImmunities} from './rules/effects/damageImmunitySuppression';
 import {archetypeVoidResistance} from './rules/imports/archetypeGrants';
+import {wornEquipmentResistances} from './rules/integration/wornResistanceEquipment';
 import {timedConsumableResistances,timedConsumableWeaknesses} from './rules/integration/timedConsumableEffects';
 import {constructRevolutionActive} from './rules/integration/constructCompanion';
+import {compiledSpellEventValue,EMBRACE_PIT_SOURCE,NONSILVER_PHYSICAL_RESISTANCE} from './rules/effects/compiledEffects';
 import {compiledDamageDefenses} from './rules/effects/compiledDamageDefenses';
 import {kineticistJunctionResistances} from './rules/integration/kineticistJunctions';
 import {indexPacketResistanceIgnores} from './rules/resolution/damageResistance';
@@ -34,7 +36,7 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  return [...grouped.values()];
 }
 import {temporaryPsychicDefenses} from './rules/integration/psychicDefenses';
-type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'|'kineticAuraActive'|'wearingArmor'|'wornArmorCategory'|'compiledEffects'|'armorCheck'|'constructRevolutionary'|'constructRevolution'|'constructPrototype'|'familiarEarthResistance'|'familiarMetalResistance'|'companionKind'|'masterCombatantId'|'isSummoned'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'>>;
+type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'|'kineticAuraActive'|'wearingArmor'|'wornArmorCategory'|'compiledEffects'|'armorCheck'|'constructRevolutionary'|'constructRevolution'|'constructPrototype'|'familiarEarthResistance'|'familiarMetalResistance'|'companionKind'|'masterCombatantId'|'isSummoned'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'carriedItems'|'heldItemHands'>>;
 /** Shared damage-type matching for direct and persistent damage. */
 export function damageTypeMatches(defense:string,type:string):boolean{
  const d=canonicalDamageType(defense),t=canonicalDamageType(type);
@@ -66,7 +68,7 @@ export function projectPacketDefenses(target:Defenses){
  const weaknesses=strongest([...(target.weaknesses??[]),...owned.weaknesses,...timed.weaknesses,...timedConsumableWeaknesses(target.conditions??[]),...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
  const druidResistance=druidPoisonResistance(target),fireResistance=druidFireResistance(target);
  const voidResistance=archetypeVoidResistance(target);
- const resistances=strongest([...(target.resistances??[]),...ownedResistances,...(voidResistance&&!suppressed.includes('void')?[{type:'void',value:voidResistance}]:[]),...kineticistJunctionResistances(target),...timed.resistances.filter(r=>!suppressed.includes(r.type)),...timedConsumableResistances(target.conditions??[]).filter(r=>!suppressed.includes(r.type)),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
+ const resistances=strongest([...(target.resistances??[]),...ownedResistances,...wornEquipmentResistances(target).filter(r=>!suppressed.includes(r.type)),...(voidResistance&&!suppressed.includes('void')?[{type:'void',value:voidResistance}]:[]),...kineticistJunctionResistances(target),...timed.resistances.filter(r=>!suppressed.includes(r.type)),...timedConsumableResistances(target.conditions??[]).filter(r=>!suppressed.includes(r.type)),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
 
  return {immunities,weaknesses,resistances};
 }
@@ -93,6 +95,13 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  const weaknesses=valued('weakness',projectedDefenses.weaknesses);
  const resistances=valued('resistance',projectedDefenses.resistances);
  // Conditional defenses must remain distinct from ordinary all-damage resistance.
+ // Material exceptions are applied to the actual physical components; an
+ // independent physical resistance still works on a silver hit.
+ const pit=target.id?compiledSpellEventValue(target.compiledEffects,target.id,EMBRACE_PIT_SOURCE,NONSILVER_PHYSICAL_RESISTANCE):0;
+ if(pit&&context?.materials!==undefined&&context.materials.every(m=>materialTokens.has(m.trim().toLowerCase()))){
+  const id=EMBRACE_PIT_SOURCE+'/physical';labels.set(id,'physical (except silver)');
+  resistances.push({id,value:pit,require:['physical'],except:['material:silver']});
+ }
  if(target.companionKind==='familiar'){
   if(target.familiarEarthResistance){
    const id='familiar-abilities:ZV4J5YTZGrqh6cvY';

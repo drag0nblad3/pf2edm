@@ -1,3 +1,4 @@
+import {immediateNativeFollowupHit} from '../lib/rules/integration/basicCombatActions';
 import {cavalryMount} from '../lib/rules/combat/enemyCavalry';
 import {conditionInteractChoices,conditionInteractRequest} from '../lib/rules/integration/conditionInteractRecovery';
 import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
@@ -103,14 +104,15 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     const wipe=conditionInteractChoices(activeCombatant).find(c=>c.name==='Lodged Projectile'&&c.lodgedProjectile!.remainingInteracts<=activeCombatant.actionsRemaining)??conditionInteractChoices(activeCombatant).find(c=>c.name==='Blinded')??conditionInteractChoices(activeCombatant).find(c=>c.name!=='Lodged Projectile'&&(c.durationRounds===undefined||c.durationRounds>1));
     if(wipe&&dispatchBoardTransaction(conditionInteractRequest('board:enemy-wipe:'+(++pilotSequence.current),activeCombatant.id,wipe.applicationId!),freeGeometry))return;
     if(ports.tryNativeMonsterAbility())return;
-    const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,enemyPickupGeometry(combatantSnapshot,activeCombatant,boardStrikeGeometry()));
+    const enemyGeometry=enemyPickupGeometry(combatantSnapshot,activeCombatant,boardStrikeGeometry());
+    const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,{...enemyGeometry,strike:enemyGeometry.strike&&{...enemyGeometry.strike,immediateFollowupHit:immediateNativeFollowupHit(combatantSnapshot)}});
     const dispatchDecision=(label:string,geometry=boardStrikeGeometry())=>{
       const request=nativeEnemyDecisionRequest('board:'+label+':'+(++pilotSequence.current),activeCombatant,decision);
       return !!request&&dispatchBoardTransaction(request,geometry);
     };
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
-     if(decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='jet'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
-    if(strict&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','blood-drain','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
+     if(decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='jet'||decision.type==='steal-shadow'||decision.type==='wriggling-rush'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
+    if(strict&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','blood-drain','blood-nourishment','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','poison-tooth','swim-together','animal-shield','drench','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
     if(decision.type==='retch'||decision.type==='pickup'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if (decision.type === 'end') {
       handleEndTurn();
@@ -208,6 +210,9 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       });
       return;
     }
+    if(decision.type==='blood-nourishment'&&decision.targetId){
+      if(!dispatchDecision('blood-nourishment'))handleEndTurn();return;
+    }
     if(decision.type==='blood-drain'&&decision.targetId){
       if(!dispatchDecision('blood-drain'))handleEndTurn();return;
     }
@@ -256,6 +261,10 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if(decision.type==='feed'){
       if(!dispatchDecision('feed'))handleEndTurn();return;
     }
+    if(decision.type==='drench'){if(!dispatchDecision('drench'))handleEndTurn();return;}
+    if(decision.type==='animal-shield'){if(!dispatchDecision('animal-shield'))handleEndTurn();return;}
+    if(decision.type==='swim-together'){if(!dispatchDecision('swim-together'))handleEndTurn();return;}
+    if(decision.type==='poison-tooth'){if(!dispatchDecision('poison-tooth'))handleEndTurn();return;}
     if(decision.type==='clockwork-defense'){
        if(!dispatchDecision('clockwork-defense'))handleEndTurn();return;
      }
@@ -369,7 +378,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
             const save=spell.saveType??'will';
             const cover=!spell.isSpellAttack&&area&&save==='reflex'?getAreaCoverBonus(pc,area.origin.x,area.origin.y,tileMap):0;
             const spellDcTotal=resolveSpellDC(caster,ab.dc??0).total;
-            const saveOf=(n:number)=>betterCounterResult(resolveSpellSave(caster,pc,spell,save,n,spellDcTotal,[{source:'area:cover',type:'circumstance',value:cover},...commanderBannerFearModifiers(combatants,pc,save,spell.traits,{encounter,tileMap,lightSources,darknessZones})]),counterSpellResults.get(pc.id),(nat,total)=>applySpellIncapacitation(spell,caster.level,pc.level,'save',evaluateDegreeOfSuccess(nat,total,spellDcTotal)).degree);
+            const saveOf=(n:number)=>betterCounterResult(resolveSpellSave(caster,pc,spell,save,n,spellDcTotal,[{source:'area:cover',type:'circumstance',value:cover},...commanderBannerFearModifiers(combatants,pc,save,spell.traits,{encounter,tileMap,lightSources,darknessZones})],{effectClock:{encounterId:encounter.id,nowSeconds:freeGeometry.strike?.nowSeconds}}),counterSpellResults.get(pc.id),(nat,total)=>applySpellIncapacitation(spell,caster.level,pc.level,'save',evaluateDegreeOfSuccess(nat,total,spellDcTotal)).degree);
             const applyFor=(nat:number)=>{
               let deg:DegreeOfSuccess;
               let packets:DamagePacket[];

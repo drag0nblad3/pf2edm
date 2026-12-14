@@ -21,5 +21,27 @@ export function runAirborneDefenseCases(base:CharacterSheet,keys:readonly ('fort
   assert.equal(getEffectiveSave(resp.actor,save),getEffectiveSave(resp.plain,save));
  }
 }
-console.log('Basic Face Mask and Bootstrap Respirator: contextual exposure and scent defenses');
+// All higher Everair tiers share the same printed passive clause.
+for(const [id,tier] of [["equipment:DIBJnuEG85FYwqnM","Moderate"],["equipment:nZygpiYsx4AlQKle","Major"],["equipment:pVjtw5KSQF1YF4Jp","Greater"]]){
+ const sheet:CharacterSheet={...base,equipment:['Everair Mask ('+tier+')'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const active=setWornItemRule(sheet,id,true),actor=spawn(active),plain=spawn(sheet);
+ const roll=(a:Combatant,traits:string[])=>resolveRolledEffectSave(a,'fortitude',10,20,traits).total;
+ assert.equal(roll(actor,['inhaled','poison']),roll(plain,['inhaled','poison'])+1);
+ assert.equal(roll(actor,['inhaled','disease']),roll(plain,['inhaled','disease']));
+ assert.equal(roll(spawn(setWornItemRule(active,id,false)),['inhaled','poison']),roll(plain,['inhaled','poison']));
+}
+{
+ const sheet:CharacterSheet={...base,equipment:["Metuak's Pendant"],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const active=setWornItemRule(sheet,'equipment:SUnKoeqNBsGvUAGe',true),actor=spawn(active),plain=spawn(sheet);
+ const roll=(a:Combatant,traits:string[],conditions:string[],originTraits?:string[])=>resolveRolledEffectSave(a,'will',10,20,traits,[],originTraits,{movement:{inflictedConditions:conditions}}).total;
+ for(const condition of ['Confused','Controlled','Frightened','Stupefied']){
+  assert.equal(roll(actor,['mental'],[condition]),roll(plain,['mental'],[condition])+1);
+  assert.equal(roll(actor,['mental'],[condition],['fiend']),roll(plain,['mental'],[condition],['fiend'])+2);
+ }
+ assert.equal(roll(actor,['mental'],['Dazzled'],['fiend']),roll(plain,['mental'],['Dazzled'],['fiend']));
+ assert.equal(roll(actor,['fear'],['Frightened'],['fiend']),roll(plain,['fear'],['Frightened'],['fiend']));
+ assert.equal(roll(actor,['mental','fiend'],['Frightened']),roll(plain,['mental','fiend'],['Frightened'])+1);
+ assert.equal(roll(decode(actor,active),['mental'],['Confused'],['fiend']),roll(actor,['mental'],['Confused'],['fiend']));
+}
+console.log('Contextual airborne and mental defenses: existing and additional worn sources');
 }

@@ -169,7 +169,7 @@ export const nodes: Record<string, SessionNode> = {
         id: 'hs-s18-pendulum-brake',
         label: 'Jam the Upper Escapement Counterweight Cogs Leading Into the Pendulum Vault (Crafting)',
         description:
-          'Wedge an iron piton into the brass governor gears visible from Lyra Morn’s alcove to slow the Pendulum Vault’s defenses.',
+          'Wedge a piton from your Adventurer’s Kit (or a loose iron fragment from the maintenance alcove) into the brass governor gears visible from Lyra Morn’s alcove to slow the Pendulum Vault’s defenses.',
         skill: 'crafting',
         dc: 33,
         setFlagOnSuccess: 's18_pendulum_braked',
