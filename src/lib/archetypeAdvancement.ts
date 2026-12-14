@@ -59,13 +59,13 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
   'feats:MkLujXEplJUt6Arv':'slayerNecromantic',
   'feats:NZgjqVV2HYzLCvvA':'aldoriParry',
   'feats:gMPnLWLlHoNU9Lqv':'dragonArcana',
-   if(followup==='dragonArcana'&&!pc.spellcasters.some(dragonArcanaSlotCaster))return;
   'feats:uMjczqcXuteoP7lf':'claws',
   'feats:cJNRNyZbwVofYiUS':'wings',
   'feats:fT37dtsByEIc3glC':'scales',
  } as const;
  const followup=feat.sourceId&&sourceBoundFollowups[feat.sourceId as keyof typeof sourceBoundFollowups];
  if(followup){
+   if(followup==='dragonArcana'&&!pc.spellcasters.some(dragonArcanaSlotCaster))return;
    if(followup==='fastSwimmer'&&!permanentPcSwimSpeed({side:'pc',level:pc.level,feats:pc.feats,sourceCharacterId:pc.id,playerAncestry:pc.ancestry,playerHeritage:pc.heritage}))return;
    if(followup==='ropeRunner'&&((pc.skills.athletics?.profRank??0)<2||(pc.skills.acrobatics?.profRank??0)<2))return;
    if(followup==='clingingClimber'&&(pc.skills.athletics?.profRank??0)<2)return;
