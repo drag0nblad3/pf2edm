@@ -1,3 +1,8 @@
+import {POISON_TOOTH,POISON_TOOTH_EFFECT,applyPoisonToothChange} from './poisonTooth';
+import {ANIMAL_SHIELD,animalShieldRecipient} from './animalShield';
+import {AREA_FIRE_EXTINGUISH,applyAreaFireExtinguish} from './areaFireExtinguish';
+import {STEAL_SHADOW,applyStealShadowChange} from './stealShadow';
+import {MONK_POISON_RECOVERY,applyMonkPoisonRecovery} from './monkDefenseActions';
 import {BUCK,applyBuck} from './buck';
 import {placeSeparated} from './mountedCombat';
 import {MOUNT_EFFECT,applyMount} from './mountAction';
@@ -5,10 +10,13 @@ import {ENTREAT_EFFECT,applyEntreatChange} from './entreatSpirit';
 import {MASK_TRANSFORM_EFFECT,applyMaskTransformChange} from './maskFamiliarAction';
 import {familiarAid,spendFamiliarAid} from './familiarAid';
 import {FAMILIAR_UTILITY,applyUtility} from './minionCommand';
+import {reconcileWaterbound} from './monsterWaterbound';
 import {reconcileAquaticBreath} from './aquaticBreath';
 import {extinguishSubmergedFire} from './persistentDamage';
 import {waterSprintRank} from '../combat/waterSprint';
 import {REFILL_RESERVOIR,reservoirWeapon,reservoirRefillIssue} from './strikeAffliction';
+import {nativePrimitiveTimedModifier} from './nativePrimitiveTimedModifier';
+import {wornDailyDefinitions,wornDailyHealingEligible,wornDailyTimedEligible,applyWornDailySpend,WORN_DAILY_SPEND} from './wornDailyActivations';
 import {TUNNEL_WALL} from './fighterStances';
 import {tranceActions,bindTranceAction} from './spiritTrance';
 import {repelSource} from './armedDefense';
@@ -121,7 +129,7 @@ export {actorFor,payment,validateBasicAction,payBasicAction} from './basicCombat
 import {reconcileCombatMutation} from './combatMutationReconciliation';
 export {reconcileCombatMutation} from './combatMutationReconciliation';
 export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
-  const next=placeSeparated(state,reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board),geometry?.nowSeconds),board,tiles);
+  const next=placeSeparated(state,reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board),geometry?.nowSeconds),board,tiles).map(a=>reconcileWaterbound(a,tiles));
   assertRegenerationMutation(state,next,change,regeneration);
   return next;
 }
@@ -138,13 +146,23 @@ export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean
 }
 // Reuse the compiler's native healing port, not a second dice/HP implementation.
 export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(id),
- (state,origin,recipient,source)=>source.id===MEDIC?medicEligible(state,origin,recipient):source.id===RESTORATIVE_FAMILIAR?restorativeEligible(state,origin,recipient):origin===recipient&&state.some(a=>a.id===origin&&
+ (state,origin,recipient,source)=>wornDailyDefinitions.some(d=>d.source.id===source.id)?wornDailyHealingEligible(state,origin,recipient,source.id):source.id===MEDIC?medicEligible(state,origin,recipient):source.id===RESTORATIVE_FAMILIAR?restorativeEligible(state,origin,recipient):origin===recipient&&state.some(a=>a.id===origin&&
    (source.id===ADMINISTER_AMBIENT?ownsRecovery(a):source.id===WISP_FEED&&resourceSpendEligible(a,source))),
  undefined,undefined,(state,origin,_recipient,source,formula)=>source.id===MEDIC?state.find(a=>a.id===origin)!.medicRank+'d8':
  source.id===RESTORATIVE_FAMILIAR?state.find(a=>a.id===origin)!.restorativeFamiliarDice+'d8':source.id===ADMINISTER_AMBIENT?
    recoveryFormula(state.find(c=>c.id===origin)!):formula);
 import {applyScoutFeintChange,SCOUT_FEINT_CHANGE} from './scoutsCharge';
+export function reviewedWornTimedModifier(g:RetchGeometry){
+ return nativePrimitiveTimedModifier(id=>registry.action(id),(state,origin,recipient,source)=>wornDailyTimedEligible(state,origin,recipient,source.id,g),{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
+}
 function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
+  if(change.type===AREA_FIRE_EXTINGUISH)return applyAreaFireExtinguish(state,change,geometry);
+  if(change.type===WORN_DAILY_SPEND)return applyWornDailySpend(state,change,geometry);
+  if(change.type==='primitive.native-timed-modifier'){
+   if(!geometry)throw Error('Missing worn modifier clock');
+   return reviewedWornTimedModifier(geometry).mutate([...state],change);
+  }
+  if(change.type===MONK_POISON_RECOVERY)return applyMonkPoisonRecovery(state,change,geometry);
   if(change.type===SCOUT_FEINT_CHANGE)return applyScoutFeintChange(state,change,geometry);
   if(change.type===INTERCEPT_CHANGE||change.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(state,change,geometry);}
   if(isConstructFirstAidChange(change))return applyConstructFirstAidChange(state,change,geometry);
@@ -166,6 +184,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
   if(change.type===USE_INTERVAL||change.type===RECOVERY_CHECK)return applyRecoveryChange(state,change,id=>registry.action(id),geometry);
   if(change.type===reviewedOrdinaryHealing.contract.handler.type){
+    if(wornDailyDefinitions.some(d=>d.source.id===change.source.id)&&(!geometry||!wornDailyHealingEligible(state,String(change.data.originId),change.entityId,change.source.id,geometry)))throw Error('Worn healing target unavailable');
     const healed=reviewedOrdinaryHealing.mutate([...state],change);
     if(change.source.id===MEDIC){
       if(geometry?.turnOwnerId!==change.entityId)throw Error('Medic requires the master’s turn');
@@ -175,6 +194,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
     if(geometry?.turnOwnerId!==change.entityId)throw Error('Restorative Familiar requires the master’s turn');
     return healed.map(c=>c.id===change.entityId?{...c,daily:{...c.daily,restorativeFamiliarUsed:true}}:c);
   }
+  if(change.type===POISON_TOOTH_EFFECT)return applyPoisonToothChange(state,change,geometry);
   if(change.type===ABILITY_SPEND_EFFECT)return applyAbilitySpendChange(state,change,id=>registry.action(id),resourceSpendEligible);
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
   if(change.type===EQUIPMENT_MODE_EFFECT)return applyEquipmentModeChange(state,change,id=>registry.action(id));
@@ -185,7 +205,8 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='enemy.escape')return applyEnemyEscapeChange(state,change);
   if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change,geometry);
   if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change,regeneration);
-  if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change,regeneration);
+  if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change,regeneration,geometry);
+  if(change.type==='condition.cumulative-elapsed')return applyStealShadowChange(state,change,geometry);
   if(change.type===REVIVAL_TREATMENT)return applyResuscitateChange(state,change,geometry);
   if(change.type===POISON_TREATMENT)return applyPoisonTreatmentChange(state,change,geometry);
   if(change.type===FIRST_AID_TREATMENT)return applyFirstAidChange(state,change,geometry);
@@ -212,7 +233,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===CONDITION_TRANSITION&&change.data.targetId!==undefined)
     return applyTargetConditionTransition(state,change,id=>registry.action(id),
       (s,id,origin,target)=>id===GUARDIAN_TAUNT?guardianTauntReady(actorFor(s,origin),actorFor(s,target),geometry?.tileMap):id===DEVOTED_GUARDIAN?devotedGuardianReady(actorFor(s,origin),actorFor(s,target)):
-       id===ACTIVATE_DEFENSES&&clockworkDefenseRecipient(s,origin,target),
+       id===ANIMAL_SHIELD?animalShieldRecipient(s,origin,target,geometry):id===ACTIVATE_DEFENSES&&clockworkDefenseRecipient(s,origin,target),
       (actor,binding)=>binding==='held-shield-protection'&&actor.shield?actor.shield.name.trim().toLowerCase()==='tower shield'?2:1:undefined);
   if(change.type===OVERDRIVE_EFFECT)return applyOverdriveChange(state,change,geometry);
   if(change.type==='class.primary-apparition')return applyCircleChange(state,change);
@@ -261,7 +282,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
           if(!geometry)throw Error('Missing flight clock');
           c=spendRoundUse(c,burst.key,{encounterId:geometry.encounter.id,round:geometry.round});
         }
-        return { ...expireGunslingerOpeningMove(c), lastRaiseShieldAction:false,combatAssessmentOffer:undefined, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB&&!isRadialFollowup(change.source.id)?{lastStrikeHit:undefined}:{}) };
+        return { ...expireGunslingerOpeningMove(c), lastRaiseShieldAction:false,combatAssessmentOffer:undefined, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==POISON_TOOTH&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB&&change.source.id!==STEAL_SHADOW&&!isRadialFollowup(change.source.id)?{lastStrikeHit:undefined}:{}) };
       }
       case STANCE_ENTER_EFFECT: return applyStanceEnterChange(c,change);
       case CONDITION_TRANSITION: {

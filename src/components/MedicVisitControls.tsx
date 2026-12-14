@@ -13,7 +13,7 @@ import {doctorsVisitationRequest,doctorsConditionVisitRequest,doctorsFirstAidVis
 
 export function MedicVisitControls({context}:{context:TacticalBoardViewContext}){
  const [dc,setDc]=useState(15),[assured,setAssured]=useState(false);
- const [mode,setMode]=useState<'medicine'|'condition'|'first-aid'|'poison'>('medicine'),[conditionId,setConditionId]=useState(''),[aidMode,setAidMode]=useState<'stabilize'|'stop-bleeding'>('stabilize'),[poisonId,setPoisonId]=useState('');
+ const [mode,setMode]=useState<'medicine'|'condition'|'first-aid'|'poison'>('medicine'),[conditionId,setConditionId]=useState(''),[aidMode,setAidMode]=useState<'stabilize'|'stop-bleeding'|'remove-tooth'>('stabilize'),[poisonId,setPoisonId]=useState('');
  const {activeCombatant,selectedTarget,activeActionsRemaining,storedCombatants,boardStrikeGeometry,combatantSnapshot,dispatchBoardTransaction,pilotSequence}=context;
  if(!activeCombatant)return null;
  const actor=storedCombatants.find(c=>c.id===activeCombatant.id);
@@ -69,7 +69,7 @@ export function MedicVisitControls({context}:{context:TacticalBoardViewContext})
      {!!aid.length&&<button type="button" aria-pressed={firstAidMode} className="rounded bg-white/10 text-white p-2" onClick={()=>setMode('first-aid')}>First Aid</button>}
    </div>}
    {poisonMode?<div className="space-y-1"><label className="text-[#B4BAC6]">Poison <select aria-label="Poison source" value={poison!.id} onChange={e=>setPoisonId(e.target.value)} className="bg-[#1A1F2B] text-white rounded p-1">{poisons.map(c=><option key={c.id} value={c.id}>{c.source.replace(/^poison:/,'').replace(/-/g,' ')} · DC {c.dc}</option>)}</select></label>{canAssure&&<label className="text-white"><input type="checkbox" checked={useAssurance} onChange={e=>setAssured(e.target.checked)}/> Assurance</label>}{directButton}</div>:firstAidMode?<div className="space-y-1">
-     <label className="text-[#B4BAC6]">Aid <select aria-label="First Aid mode" className="bg-[#1A1F2B] text-white rounded p-1" value={aidSelected!.mode} onChange={e=>setAidMode(e.target.value as 'stabilize'|'stop-bleeding')}>{aid.map(a=><option key={a.mode} value={a.mode}>{a.mode==='stabilize'?'Stabilize':'Stop Bleeding'} · DC {a.dc}</option>)}</select></label>
+     <label className="text-[#B4BAC6]">Aid <select aria-label="First Aid mode" className="bg-[#1A1F2B] text-white rounded p-1" value={aidSelected!.mode} onChange={e=>setAidMode(e.target.value as 'stabilize'|'stop-bleeding'|'remove-tooth')}>{aid.map(a=><option key={a.mode} value={a.mode}>{a.mode==='stabilize'?'Stabilize':a.mode==='remove-tooth'?'Remove embedded tooth':'Stop Bleeding'} · DC {a.dc}</option>)}</select></label>
      {canAssure&&<label className="text-white"><input type="checkbox" checked={useAssurance} onChange={e=>setAssured(e.target.checked)}/> Assurance</label>}
      {directButton}
    </div>:conditionMode?<div className="space-y-1">

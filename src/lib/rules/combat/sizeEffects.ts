@@ -45,7 +45,17 @@ function resizeAnchor(actor:Combatant,size:Combatant['size'],spaceSquares:number
   return candidates.sort((a,b)=>Math.abs(a.x-actor.x)+Math.abs(a.y-actor.y)-Math.abs(b.x-actor.x)-Math.abs(b.y-actor.y)||a.y-b.y||a.x-b.x)[0];
 }
 export type SizePlan={ok:false;reason:string}|{ok:true;changes:ReadonlyMap<string,{x:number;y:number;zFt:number;size:SizeSpellMode;condition:ConditionInstance}>};
-export function planSizeSpell(state:readonly Combatant[],caster:Combatant,ids:readonly string[],mode:SizeSpellMode,geometry:SizeGeometry):SizePlan{
+const sizePolymorphSources={enlarge:'spells:wzctak6BxOW8xvFV',shrink:'spells:PjhUmyKnq6K5uDby'} as const;
+type SizeCastEvidence={spell:Pick<SpellEntry,'name'|'rank'|'publishedSpellSourceId'>;dc:number};
+function reviewedSizeCast(mode:SizeSpellMode,evidence?:SizeCastEvidence){
+ if(!evidence||!Number.isSafeInteger(evidence.dc)||evidence.dc<=0)return;
+ const {spell,dc}=evidence,key=spell.name.trim().toLowerCase();
+ if((key!=='enlarge'&&key!=='shrink')||spell.publishedSpellSourceId!==sizePolymorphSources[key]||
+  !Number.isSafeInteger(spell.rank)||spell.rank<2||spell.rank>10||sizeSpellMode(spell,mode==='Tiny'?undefined:mode)!==mode)return;
+ return {sourceId:sizePolymorphSources[key],target:{kind:'spell' as const,rank:spell.rank,dc}};
+}
+export function planSizeSpell(state:readonly Combatant[],caster:Combatant,ids:readonly string[],mode:SizeSpellMode,geometry:SizeGeometry,evidence?:SizeCastEvidence):SizePlan{
+  const cast=reviewedSizeCast(mode,evidence);
   const changes=new Map<string,{x:number;y:number;zFt:number;size:SizeSpellMode;condition:ConditionInstance}>();
   let projected=[...state];
   for(const id of ids){
@@ -58,7 +68,8 @@ export function planSizeSpell(state:readonly Combatant[],caster:Combatant,ids:re
     if(!pos)return {ok:false,reason:'Not enough legal space for '+target.name+' to become '+mode+'.'};
     const tiny=target.size==='Tiny';
     const condition:ConditionInstance={name:mode==='Tiny'?'Shrunken':'Enlarged',sourceId:caster.id,durationRounds:50,expiresOnId:caster.id,expiresAt:'start',
-      sizeChange:{originalSize:target.size,originalSpaceSquares:target.spaceSquares,reachBonusFt:mode==='Tiny'?0:mode==='Huge'?(tiny?15:10):(tiny?10:5),meleeDamageBonus:mode==='Huge'?4:mode==='Large'?2:0}};
+      ...(cast?{counteractTarget:cast.target}:{}),
+      sizeChange:{originalSize:target.size,originalSpaceSquares:target.spaceSquares,reachBonusFt:mode==='Tiny'?0:mode==='Huge'?(tiny?15:10):(tiny?10:5),meleeDamageBonus:mode==='Huge'?4:mode==='Large'?2:0,...(cast?{polymorphSpellSourceId:cast.sourceId}:{})}};
     const change={...pos,zFt:target.zFt+getTileElevationFt(pos.x,pos.y,geometry.tileMap)-getTileElevationFt(target.x,target.y,geometry.tileMap),size:mode,condition};
     changes.set(id,change);
     projected=applySizeSpellPlan(projected,{ok:true,changes:new Map([[id,change]])});

@@ -1,3 +1,4 @@
+import {escapeMapPenalty} from '../exploration/lowLevelSkillFeats';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
@@ -25,8 +26,10 @@ export function nativeEnemyEscapeChoice(state:readonly Combatant[],actorId:strin
 }
 function resultFor(a:Combatant,dc:number,natural:number){
  const athletics=resolveCombatSkillCheck(a,'athletics',[],'escape').total,acrobatics=resolveCombatSkillCheck(a,'acrobatics',[],'escape').total;
- const skill=athletics>=acrobatics?'athletics':'acrobatics';
- const modifier=Math.max(athletics,acrobatics)+computeMAP(a.attacksThisTurn,[]);
+ const ordinary=computeMAP(a.attacksThisTurn,[]);
+ const ath=athletics+escapeMapPenalty(a,'athletics',a.attacksThisTurn,ordinary),acr=acrobatics+escapeMapPenalty(a,'acrobatics',a.attacksThisTurn,ordinary);
+ const skill=ath>=acr?'athletics':'acrobatics';
+ const modifier=Math.max(ath,acr);
  const total=natural+modifier;
  return {total,degree:evaluateDegreeOfSuccess(natural,total,dc),skill};
 }

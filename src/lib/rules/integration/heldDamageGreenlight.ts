@@ -3,6 +3,8 @@ import type {ActionRequest,RandomSource} from '../core/contracts';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from './basicCombatActions';
 import {reviewedGrabWeapon,monsterGrabRequest} from './monsterGrab';
 import {wolfWorryRequest,mistConstrictRequest,chooseWolfWorry,chooseMistConstrict} from './monsterConstrict';
+import {publishedConstrictProfile} from './publishedConstrict';
+import {maneuverAthleticsActor} from './publishedManeuverSources';
 import {footprintWidth} from '../combat/gridGeometry';
 import {getEffectiveSkill} from '../combat/statistics';
 import type {GroundGeometry} from './groundMovement';
@@ -17,9 +19,11 @@ export function heldDamageGreenlightIssues(actor:Combatant,ability:EnemyAbility,
  const worry=ability.name==='Worry';
  if(ability.type!=='manual'||ability.actions!==1||(!worry&&ability.name!=='Constrict'))return ['Nonstandard held damage action'];
  if(actor.abilities?.filter(a=>a.name===ability.name&&a.description===ability.description&&a.actions===ability.actions&&a.type===ability.type).length!==1)return ['Held damage occurrence unavailable'];
- const w=actor.weapons.find(w=>w.id===(worry?'16mvgME2H3Zp8aMW':'XUM2GwLpvy7pxzQZ')&&reviewedGrabWeapon(actor,w));
- if(!w)return ['Exact holding weapon unavailable'];
- const delta=w.attackBonus-(worry?12:14),dc=(worry?20:21)+delta,base=(worry?6+2:5+4)+delta;
+ const constrict=worry?undefined:publishedConstrictProfile(actor);
+ const w=actor.weapons.find(w=>w.id===(worry?'16mvgME2H3Zp8aMW':constrict?.weaponId)&&reviewedGrabWeapon(actor,w));
+ if(!w||!worry&&!constrict)return ['Exact holding weapon unavailable'];
+ const delta=worry?w.attackBonus-12:constrict!.delta,dc=(worry?20:constrict!.dc)+delta;
+ const dice=constrict?.dice??1,secondary=constrict?.secondary,base=Math.max(0,dice*(Math.floor((worry?10:constrict!.die)/2)+1)+(worry?2:constrict!.bonus)+delta)+(secondary?secondary.dice*(Math.floor(secondary.die/2)+1)+secondary.bonus:0);
  const a={...actor,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,lastStrikeHit:undefined,conditions:[]} as Combatant;
  const t={id:'held-damage-probe',name:'Held damage probe',side:'pc',x:a.x+footprintWidth(a),y:a.y,zFt:0,size:'Small',level:a.level,
   actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
@@ -39,7 +43,7 @@ export function heldDamageGreenlightIssues(actor:Combatant,ability:EnemyAbility,
   if(choose(start)||completed(run(start,request('held-no-grip'),noDice)))issues.add('Held damage accepted without hold');
   const hit=run(start,strikeRequest('held-strike',a.id,t.id,w.id),high);
   if(!completed(hit))return [...issues,'Carrying Strike not native'];
-  const skill=getEffectiveSkill(a,'athletics'),successNatural=10+t.saves.fortitude-skill;
+  const skill=getEffectiveSkill(maneuverAthleticsActor(a),'athletics'),successNatural=10+t.saves.fortitude-skill;
   // Cover both kinds of source-owned hold. Use exact success where possible
   // and natural 20 for a separate critical-success attempt.
   for(const [holdName,grabRandom] of [['Grabbed',(successNatural-0.5)/20],['Restrained',0.999999]] as const){
@@ -51,7 +55,7 @@ export function heldDamageGreenlightIssues(actor:Combatant,ability:EnemyAbility,
    if(!hold){issues.add('Native Grab did not create '+holdName);continue;}
    if(choose(grabbed.snapshot)!==t.id){issues.add('Tactical chooser did not select held target');continue;}
    for(const [degree,natural,amount] of [['criticalFailure',1,base*2],['failure',10,base],['success',11,Math.floor(base/2)],['criticalSuccess',20,0]] as const){
-    const tape=[0.5,(natural-0.5)/20];
+    const tape=[...Array(dice+(secondary?.dice??0)).fill(0.5),(natural-0.5)/20];
     const result=run(grabbed.snapshot,request('held-'+holdName+'-'+degree),{next:()=>{const n=tape.shift();if(n===undefined)throw Error('Unexpected extra roll');return n;}});
     if(!completed(result)){issues.add('Held damage did not complete: '+degree);continue;}
     const after=result.snapshot.state.find(c=>c.id===t.id)!,attacker=result.snapshot.state.find(c=>c.id===a.id)!;

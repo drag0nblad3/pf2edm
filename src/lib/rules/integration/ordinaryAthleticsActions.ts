@@ -1,3 +1,4 @@
+import {monkManeuverWeapon} from '../combat/monkManeuverWeapon';
 import {projectTwistingTreeStaff} from './magusTwistingTree';
 import {staffAcrobatWaivesHand} from './staffAcrobat';
 import {isPrototypeConstruct,isOwnedConstructInnovation,reviewedConstructWeapon,actsOnOwnerTurn} from './constructCompanion';
@@ -65,7 +66,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  const ranged=weaponId!==undefined;
  // Non-thrown, reload-0 innovations only. Loaded ammunition/physical throw
  // settlement must be composed before admitting other ranged Trip profiles.
- const weapon=ranged?actor.weapons.find(w=>w.id===weaponId&&kind==='trip'&&ownedBluntShot(actor,w)&&weaponReady(actor,w)&&w.reload===0&&w.traits.some(t=>/^ranged[- ]trip$/i.test(t.trim()))):renewing?undefined:actor.weapons.map(w=>projectTwistingTreeStaff(actor,w)).find(w=>!w.isRanged&&(construct?reviewedConstructWeapon(actor,w):weaponReady(actor,w))&&w.traits.some(t=>t.trim().toLowerCase()===kind));
+ const weapon=ranged?actor.weapons.find(w=>w.id===weaponId&&kind==='trip'&&ownedBluntShot(actor,w)&&weaponReady(actor,w)&&w.reload===0&&w.traits.some(t=>/^ranged[- ]trip$/i.test(t.trim()))):renewing?undefined:actor.weapons.map(w=>monkManeuverWeapon(actor,projectTwistingTreeStaff(actor,w),target,state,kind)).find(w=>!w.isRanged&&(construct?reviewedConstructWeapon(actor,w):weaponReady(actor,w))&&w.traits.some(t=>t.trim().toLowerCase()===kind));
  if(ranged&&!weapon)return;
  const reach=ranged?weapon!.rangeIncrementFt!:meleeReachFt(actor,weapon);
  if(construct&&!weapon&&!renewing)return;

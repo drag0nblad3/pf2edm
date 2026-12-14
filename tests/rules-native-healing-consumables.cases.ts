@@ -9,6 +9,8 @@ const item:ConsumableItem={id:'healing-elixir',name:'Test elixir',category:'elix
 const actor:Combatant={...hero,currentHp:10,maxHp:30,tempHp:0,actionsRemaining:3,conditions:[],consumables:[item],heldWeaponHands:{},heldItemHands:{'owned-elixir':1},carriedItems:[{id:'owned-elixir',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1,attacksThisTurn:2};
 const geometry={...defensiveGeometry.strike!,turnOwnerId:actor.id};
 const run=(a:Combatant,id='healing')=>routeNativeHealingConsumable(initialCombatantSnapshot([a]),id,a.id,item.id,geometry,{next:()=>0.5});
+import {runFaunDrinkCases} from './ancestry-faun-drink.cases';
+runFaunDrinkCases(actor,item,geometry);
 const snapshot=initialCombatantSnapshot([actor]);
 const first=routeNativeHealingConsumable(snapshot,'heal-1',actor.id,item.id,geometry,{next:()=>0.5});
 assert.equal(first.kind,'native');

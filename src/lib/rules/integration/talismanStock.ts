@@ -12,7 +12,7 @@ export function potencyCrystalSource(source:EquipmentRecord|undefined):source is
 export function potencyCrystalStock(source:EquipmentRecord|undefined,id:string,quantity:number):ConsumableItem|undefined{
  if(!potencyCrystalSource(source)||!id||!Number.isSafeInteger(quantity)||quantity<1)return;
  return {id,name:source.n,equipmentSourceId:source.id,category:'talisman',quantity,usedThisSession:0,itemLevel:source.l,priceGp:source.priceGp,
-  traits:[...source.t],effectNote:'Affix to a weapon (10 minutes, repair toolkit). Optional free activation before its attack roll; +1 striking until end of turn. Activation not yet automated.'};
+  traits:[...source.t],effectNote:'Affix to a weapon (10 minutes, repair toolkit). Optional free activation before its attack roll; +1 striking until end of turn. Choose Activate Potency Crystal in the ordinary Strike prompt.'};
 }
 export function potencyCrystalRequiresTrigger(item:Pick<ConsumableItem,'equipmentSourceId'|'name'|'category'>):boolean{
  return item.equipmentSourceId===POTENCY_CRYSTAL_SOURCE||!item.equipmentSourceId&&item.category==='talisman'&&/^Potency Crystal(?: \(Talisman\))?$/i.test(item.name.trim());
