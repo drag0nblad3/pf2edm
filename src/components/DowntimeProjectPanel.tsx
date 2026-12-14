@@ -1,38 +1,40 @@
 import {ownedPrototype} from '../lib/rules/integration/constructCompanion';
 import {getLevelDC} from '../lib/pf2eRules';
 import {useMemo,useState} from 'react';
-import type {CharacterSheet} from '../types/pf2e';
+import type {CampaignState,CharacterSheet} from '../types/pf2e';
 import {DOWNTIME_PROJECTS,type DowntimeProject} from '../lib/campaignDowntime';
 import {craftingChoices,craftSetupDays,craftBatchLimit} from '../lib/campaigns/crafting';
-import {spellLearningChoices} from '../lib/campaigns/learnSpell';
+import {spellLearningChoices,shorthandDiscountTask,shorthandDiscountAffordable} from '../lib/campaigns/learnSpell';
 import {skillRetrainingChoices,RETRAIN_SKILL_FEAT_DAYS} from '../lib/campaigns/skillRetraining';
 import {formatGpAmount} from '../lib/campaigns/earnIncome';
-interface Props{pc?:CharacterSheet;days:number;treasuryGp:number;freeArchetype:boolean;onRecord:(pcId:string,kind:DowntimeProject,days:number,description:string)=>boolean}
-export function DowntimeProjectPanel({pc,days,treasuryGp,freeArchetype,onRecord}:Props){
- const [kind,setKind]=useState<DowntimeProject>('Research'),[choice,setChoice]=useState(''),[oldId,setOldId]=useState(''),[notice,setNotice]=useState(''),[quantity,setQuantity]=useState(1);
+interface Props{campaign?:CampaignState;pc?:CharacterSheet;days:number;treasuryGp:number;freeArchetype:boolean;onRecord:(pcId:string,kind:DowntimeProject,days:number,description:string)=>boolean}
+export function DowntimeProjectPanel({campaign,pc,days,treasuryGp,freeArchetype,onRecord}:Props){
+ const [kind,setKind]=useState<DowntimeProject>('Research'),[choice,setChoice]=useState(''),[oldId,setOldId]=useState(''),[notice,setNotice]=useState(''),[quantity,setQuantity]=useState(1),[discount,setDiscount]=useState(false);
  const crafts=useMemo(()=>pc&&kind==='Crafting'?craftingChoices(pc):[],[pc,kind]);
- const spells=useMemo(()=>pc&&kind==='Learn a Spell'?spellLearningChoices(pc):[],[pc,kind]);
+ const spells=useMemo(()=>pc&&kind==='Learn a Spell'?spellLearningChoices(pc,campaign):[],[pc,kind,campaign]);
  const retraining=useMemo(()=>pc&&kind==='Retraining'?skillRetrainingChoices(pc,freeArchetype):[],[pc,kind,freeArchetype]);
  const destroyed=pc?(pc.companions??[]).filter(c=>ownedPrototype(pc,c)&&c.constructDestroyed&&c.currentHp===0):[];
  const craft=crafts.find(e=>e.id===choice),spell=spells.find(s=>s.sourceId===choice),old=retraining.find(r=>r.oldId===oldId);
+ const shorthand=pc?shorthandDiscountTask(pc):undefined;
+ const useDiscount=discount&&!!shorthand;
  const blocked=!pc||days<1||(kind==='Crafting'?(!craft||days<craftSetupDays(pc,craft)||quantity>craftBatchLimit(craft)||treasuryGp<(craft?.priceGp??Infinity)*quantity):
  kind==='Reconstruct Construct'?!destroyed.some(c=>c.id===choice):
- kind==='Learn a Spell'?(!spell||treasuryGp<(spell?.priceCopper??Infinity)/100):
+ kind==='Learn a Spell'?(!spell||(useDiscount?!shorthandDiscountAffordable(pc,spell.priceCopper,days,Math.round(treasuryGp*100)):treasuryGp<spell.priceCopper/100)):
  kind==='Retraining'?(days<RETRAIN_SKILL_FEAT_DAYS||!old?.replacements.some(s=>s.sourceId===choice)):kind!=='Recovery'&&!choice.trim());
  const inputClass='w-full bg-[#1A1F2B] border border-white/15 rounded px-2 py-2 text-xs text-[#F3F4F6]';
  return <div className="rounded-lg bg-[#11141B] border border-white/10 p-3 space-y-2">
   <h4 className="text-sm font-semibold text-[#F3F4F6]">Allocate days to a personal project</h4>
   <p className="text-xs text-[#9CA3AF]">Craft equipment, learn common spells, retrain supported skill feats, or recover. Research, faction service and personal goals remain GM-adjudicated reservations.</p>
-  <select value={kind} onChange={e=>{setKind(e.target.value as DowntimeProject);setQuantity(1);setChoice('');setOldId('');setNotice('');}} className={inputClass}>{DOWNTIME_PROJECTS.filter(k=>k!=='Reconstruct Construct'||destroyed.length>0).map(k=><option key={k}>{k}</option>)}</select>
+  <select value={kind} onChange={e=>{setKind(e.target.value as DowntimeProject);setDiscount(false);setQuantity(1);setChoice('');setOldId('');setNotice('');}} className={inputClass}>{DOWNTIME_PROJECTS.filter(k=>k!=='Reconstruct Construct'||destroyed.length>0).map(k=><option key={k}>{k}</option>)}</select>
   {kind==='Reconstruct Construct'?<><select value={choice} onChange={e=>setChoice(e.target.value)} className={inputClass}><option value="">Choose destroyed construct</option>{destroyed.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><p className="text-xs text-[#9CA3AF]">One day; Crafting DC {getLevelDC(pc?.level??1)+2}. A successful check rebuilds the construct at full HP.</p></>:kind==='Crafting'?<><select value={choice} onChange={e=>{setChoice(e.target.value);setQuantity(1);}} className={inputClass}><option value="">Choose gear or eligible consumable</option>{crafts.map(e=><option key={e.id} value={e.id}>{e.n}{e.pricePer>1?' (lot of '+e.pricePer+')':''} · {formatGpAmount(e.priceGp!)}</option>)}</select>{craft&&craftBatchLimit(craft)>1&&<label className="block text-xs">Quantity<select className={inputClass} value={quantity} onChange={e=>setQuantity(Number(e.target.value))}>{[1,2,3,4].map(n=><option key={n} value={n}>{n} dose(s) · {formatGpAmount(craft.priceGp!*n)}</option>)}</select></label>}<p className="text-xs text-[#9CA3AF]">{pc&&craft?craftSetupDays(pc,craft):2} setup day(s) using the lodge workshop; a known formula (or Improvise Tool for its tool list) cuts setup to 1 day. Carried sterling artisan’s tools grant their item bonus to the Crafting check when the base is known. Extra selected days can reduce material costs to half price. Full price must be available before rolling. Finished gear goes to the assigned vault.</p></>:
-   kind==='Learn a Spell'?<><select value={choice} onChange={e=>setChoice(e.target.value)} className={inputClass}><option value="">Choose an available common spell</option>{spells.map(s=><option key={s.sourceId} value={s.sourceId}>{s.name} · {s.rank===0?'cantrip':'rank '+s.rank} · {formatGpAmount(s.priceCopper/100)} · DC {s.dc}</option>)}</select><p className="text-xs text-[#9CA3AF]">Wizard, Magus and Witch main-class prepared spellbooks or familiar lists only. One downtime day; failure locks another attempt until gaining a level.</p></>:
+   kind==='Learn a Spell'?<><select value={choice} onChange={e=>setChoice(e.target.value)} className={inputClass}><option value="">Choose an available common spell</option>{spells.map(s=><option key={s.sourceId} value={s.sourceId}>{s.name} · {s.rank===0?'cantrip':'rank '+s.rank} · {formatGpAmount(s.priceCopper/100)} · DC {s.dc}</option>)}</select>{shorthand&&<label className="block text-xs"><input type="checkbox" checked={useDiscount} onChange={e=>setDiscount(e.target.checked)}/> Magical Shorthand: spend up to {days} days to discount the learning cost ({shorthand.skill}, task level {shorthand.taskLevel}, DC {shorthand.dc}). If funds are insufficient after the roll, days are spent but no spell is learned. No excess gold is earned.</label>}<p className="text-xs text-[#9CA3AF]">Wizard, Magus and Witch main-class prepared spellbooks or familiar lists only. One downtime day; failure locks another attempt until gaining a level (or seven game days with Magical Shorthand and expert tradition proficiency).</p></>:
    kind==='Retraining'?<><select value={oldId} onChange={e=>{setOldId(e.target.value);setChoice('');}} className={inputClass}><option value="">Choose a skill feat to replace</option>{retraining.map(r=><option key={r.oldId} value={r.oldId}>{r.oldName}</option>)}</select>
     <select value={choice} onChange={e=>setChoice(e.target.value)} className={inputClass} disabled={!old}><option value="">Choose an eligible replacement</option>{old?.replacements.map(r=><option key={r.sourceId} value={r.sourceId}>{r.name}</option>)}</select>
     <p className="text-xs text-[#9CA3AF]">One week. Ordinary native skill feats without dependent acquisitions. Earlier slots require complete recorded proficiency history. The original slot is retained.</p></>:
    kind!=='Recovery'&&<input value={choice} onChange={e=>setChoice(e.target.value)} maxLength={240} placeholder="Describe this character’s project" className={inputClass}/>}
-  <button type="button" disabled={blocked} onClick={()=>{if(pc&&onRecord(pc.id,kind,days,kind==='Retraining'?JSON.stringify([oldId,choice]):kind==='Crafting'?JSON.stringify([choice,quantity]):choice)){
+  <button type="button" disabled={blocked} onClick={()=>{if(pc&&onRecord(pc.id,kind,days,kind==='Retraining'?JSON.stringify([oldId,choice]):kind==='Crafting'?JSON.stringify([choice,quantity]):kind==='Learn a Spell'&&useDiscount?JSON.stringify([choice,'shorthand']):choice)){
    setChoice('');setQuantity(1);setOldId('');setNotice('Project recorded; check the downtime ledger for the result.');
-  }else setNotice('Project could not be recorded.');}} className="px-3 py-2 rounded bg-[#D4A24C] disabled:opacity-40 text-[#11141B] text-xs font-semibold">{kind==='Reconstruct Construct'?'Reconstruct (1 day)':kind==='Crafting'?'Craft (up to '+days+' days)':kind==='Learn a Spell'?'Learn a Spell (1 day)':kind==='Retraining'?'Retrain (7 days)':'Reserve '+days+' day(s)'}</button>
+  }else setNotice('Project could not be recorded.');}} className="px-3 py-2 rounded bg-[#D4A24C] disabled:opacity-40 text-[#11141B] text-xs font-semibold">{kind==='Reconstruct Construct'?'Reconstruct (1 day)':kind==='Crafting'?'Craft (up to '+days+' days)':kind==='Learn a Spell'?(useDiscount?'Learn with discount (up to '+days+' days)':'Learn a Spell (1 day)'):kind==='Retraining'?'Retrain (7 days)':'Reserve '+days+' day(s)'}</button>
   {notice&&<p className="text-xs text-[#9CA3AF]">{notice}</p>}
  </div>;
 }

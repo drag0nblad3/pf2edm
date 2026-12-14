@@ -372,7 +372,7 @@ export const DowntimeVaultPanel: React.FC<DowntimeVaultPanelProps> = ({
           </div>
         )}
 
-        <DowntimeProjectPanel key={selectedDtPc?.id??"none"} pc={selectedDtPc} days={Math.min(dtDays,remainingDays)} treasuryGp={treasuryGp} freeArchetype={campaign.variantRules?.freeArchetype===true} onRecord={onRecordDowntimeProject}/>
+        <DowntimeProjectPanel campaign={campaign} key={selectedDtPc?.id??"none"} pc={selectedDtPc} days={Math.min(dtDays,remainingDays)} treasuryGp={treasuryGp} freeArchetype={campaign.variantRules?.freeArchetype===true} onRecord={onRecordDowntimeProject}/>
         {downtimeLog.length > 0 && (
           <div className="space-y-1 pt-1">
             <div className="text-[11px] uppercase tracking-wider text-[#9CA3AF] font-semibold">
