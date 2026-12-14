@@ -139,11 +139,14 @@ for(const [parent,weaponId] of [['pathfinder-monster-core:H7z7VHzlHlEFev1r','B9C
  assert.throws(()=>applyStrikeFollowup(hit.snapshot.state,{...followup,source:{...followup.source,id:'foreign'}}));
  assert.throws(()=>applyStrikeFollowup(grab.snapshot.state,followup));
  // Initial Grab attempts touch the Monk even on a failed Athletics check.
- if(weaponId==='B9C716BDIWeqDrLI'){
+ if(weaponId==='B9C716BDIWeqDrLI'||parent===giantMorayRootId){
+  // Brine Shark has published fire resistance 5; Giant Moray Eel has none.
+  // Both must settle contact, even when resistance absorbs all its damage.
   const beforeGrab=hit.snapshot.state.map(c=>c.id===prey.id?{...c,className:'Monk',level:6,feats:[{...classifyImportedFeat('Inner Fire (Monk)','Class',6),publishedFeatSourceId:'feats:PdQAAKtCW5dS9IYj'}],stanceState:classStanceState('Stoked Flame Stance'),playerAttributes:{str:2,dex:2,con:2,int:0,wis:3,cha:0}}:c);
   const innerGrab=dispatchCombatAction(initialCombatantSnapshot(beforeGrab),monsterGrabRequest('inner-fire-grab',actor.id,prey.id),0,g,{next:()=>0.99});
   assert.ok(innerGrab.route.route==='resolver'&&innerGrab.route.result.status==='completed',JSON.stringify(innerGrab.route));
-  assert.equal(innerGrab.snapshot.state.find(c=>c.id===actor.id)?.currentHp,after.currentHp-3);
+  const expectedFireDamage=parent===giantMorayRootId?3:0;
+  assert.equal(innerGrab.snapshot.state.find(c=>c.id===actor.id)?.currentHp,after.currentHp-expectedFireDamage);
   const paid=innerGrab.snapshot.receipts.at(-1)!.changes.find(c=>c.type===STRIKE_FOLLOWUP);
   assert.ok(Array.isArray(paid?.data.innerFireDice));
  }
