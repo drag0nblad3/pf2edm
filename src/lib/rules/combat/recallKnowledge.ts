@@ -36,6 +36,7 @@ export interface RecallSkillOption {
   dcAdjustment: 0 | -2 | -5;
   loreTier?: 'specific' | 'unspecific';
   notes?: string;
+  allowedQuestions?: readonly RecallQuestionKey[];
 }
 
 export function getRecallEscalationInfo(intel: EnemyKnowledge): {
@@ -68,6 +69,7 @@ export function keenRecollectionBonus(actor:Combatant,skill:SkillKey):number{
 }
 
 import {normalizeLoreSubject,recallLoreTier} from './recallLoreIdentity';
+import {warfareExpertiseRecallQuestions} from '../integration/commanderWarfareLore';
 export {normalizeLoreSubject,recallLoreTier} from './recallLoreIdentity';
 // A report is keyed to the published creature type, never a placement ID
 // or the visible name. Freeze eligibility at encounter initialization.
@@ -136,9 +138,10 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
     if(!subject||subject==='bardic')continue;
     const universal=subject==='loremaster'&&!!loremaster||subject==='esoteric'&&actor.className?.trim().toLowerCase()==='thaumaturge';
     const tier=recallLoreTier(target,lore.name)??(tacticalAcumenLore(actor,lore,target.traits)?'unspecific':undefined);
-    if(universal||tier){
+    const warfareQuestions=!tier&&!universal&&subject==='warfare'?warfareExpertiseRecallQuestions(actor):undefined;
+    if(universal||tier||warfareQuestions){
       const isSpecific=!universal&&tier==='specific';
-      const dcAdj: 0 | -5 | -2 = universal?0:isSpecific?-5:-2;
+      const dcAdj: 0 | -5 | -2 = universal||warfareQuestions?0:isSpecific?-5:-2;
       options.push({
         id: `lore:${lore.name}`,
         label: lore.name,
@@ -147,8 +150,9 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
           {source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},
           {source:'Lantern implement',type:'status',value:lanternBonus}]).total,
         dcAdjustment: dcAdj,
-        loreTier: universal?undefined:isSpecific?'specific':'unspecific',
-        notes: `${universal?lore.name+' (standard DC)':isSpecific ? 'Specific Lore (-5 DC)' : 'Unspecific Lore (-2 DC)'}${outwitBonus > 0 ? ' · +2 Outwit' : stratagemBonus ? ' · +1 Skill Stratagem' : ''}${assessmentBonus>0?' · +2 Combat Assessment (circumstance)':''}${tomeBonus>0?' · +1 Tome implement':''}${lanternBonus>0?' · +1 Lantern implement':''}`,
+        loreTier: universal||warfareQuestions?undefined:isSpecific?'specific':'unspecific',
+        allowedQuestions: warfareQuestions,
+        notes: `${warfareQuestions?'Warfare Expertise (offense and weakest save; standard DC)':universal?lore.name+' (standard DC)':isSpecific ? 'Specific Lore (-5 DC)' : 'Unspecific Lore (-2 DC)'}${outwitBonus > 0 ? ' · +2 Outwit' : stratagemBonus ? ' · +1 Skill Stratagem' : ''}${assessmentBonus>0?' · +2 Combat Assessment (circumstance)':''}${tomeBonus>0?' · +1 Tome implement':''}${lanternBonus>0?' · +1 Lantern implement':''}`,
       });
     }
   }
@@ -275,6 +279,7 @@ function resolveRecallKnowledgeInner(
   // fixed (Assurance) total; the caller's situational modifier is kept.
   const current=getRecallSkillOptions(actor,target).find(o=>o.id===skillOption.id);
   if(!current){gm.detail='No roll: invalid or stale Recall Knowledge selection.';return {logText:'No eligible Recall Knowledge skill selected.',entriesAdded:[],visiblyFailed:true,applyToIntel:intel=>intel};}
+  if(current.allowedQuestions&&!current.allowedQuestions.includes(primaryQuestion)){gm.detail='No roll: question is outside the selected Lore scope.';return {logText:'Select a question permitted by this Lore.',entriesAdded:[],visiblyFailed:true,applyToIntel:intel=>intel};}
   const effectiveDC = baseDC + esc.adjustment + current.dcAdjustment;
   const fixed=current.fixedTotal;
   const secretRoll=fixed===undefined?rollSecretCheck(skillOption.modifier,effectiveDC,fortune,random?.roll):undefined;
@@ -316,10 +321,10 @@ function resolveRecallKnowledgeInner(
     // source-owned outcome contributions can increase that information budget.
     const bonusKeys:RecallQuestionKey[]=[];
     const budget=(degree==='criticalSuccess'?1+contributions.extraCriticalFacts:0)+(report?1:0);
-    if(bonusSpec&&bonusSpec.key!==primaryQuestion&&!currentIntel.rkAskedQuestions.includes(bonusSpec.key))bonusKeys.push(bonusSpec.key);
+    if(bonusSpec&&(!current.allowedQuestions||current.allowedQuestions.includes(bonusSpec.key))&&bonusSpec.key!==primaryQuestion&&!currentIntel.rkAskedQuestions.includes(bonusSpec.key))bonusKeys.push(bonusSpec.key);
     for(const q of RECALL_QUESTIONS){
       if(bonusKeys.length>=budget)break;
-      if(q.key!==primaryQuestion&&!bonusKeys.includes(q.key)&&!currentIntel.rkAskedQuestions.includes(q.key))bonusKeys.push(q.key);
+      if((!current.allowedQuestions||current.allowedQuestions.includes(q.key))&&q.key!==primaryQuestion&&!bonusKeys.includes(q.key)&&!currentIntel.rkAskedQuestions.includes(q.key))bonusKeys.push(q.key);
     }
     const bonuses=bonusKeys.map(key=>({key,answer:buildTrueAnswer(target,key,false),label:RECALL_QUESTIONS.find(q=>q.key===key)!.label}));
     for(const bonus of bonuses)entries.push({id:nowId(),question:bonus.key,questionLabel:bonus.label,
