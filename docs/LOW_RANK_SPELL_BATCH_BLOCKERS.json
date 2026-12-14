@@ -502,7 +502,7 @@
       "sourceFingerprint": "8e4e0462e2be561baeb331bff551022214c770d4a7bebe9ccf5dae7e47c5cedc",
       "name": "Overstuff",
       "rank": 1,
-      "blockedBy": "Track the meal's nourishment, the -10-foot status penalty to Speed while this spell's Sickened remains, and automatic success on the recovery action after a successful save manually. Exact-head generator and acquired native cast verification pending.",
+      "blockedBy": "Exact Sickened grant now carries the -10 status land Speed penalty and, on success, automatic paid Retch removal. Meal nourishment remains unbound. Exact-head generator and acquired native cast verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
