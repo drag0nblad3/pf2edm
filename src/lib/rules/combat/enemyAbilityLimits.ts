@@ -7,6 +7,11 @@ import { hasCondition, unseenStateFor } from './conditionState';
 import type { CombatEncounterData, DarknessZone, MapLightSource } from '../../../types/pf2e';
 import type { GridTile } from '../../../types/pf2e';
 
+/** Target selection only, never a damage-recipient restriction: an area
+ * aimed at an active hostile may still affect unconscious creatures and allies. */
+export function ordinaryEnemyHostileTarget(target:Combatant):boolean{
+ return (target.side==='pc'||target.side==='ally')&&!target.mergedFamiliar&&!target.defeated&&target.currentHp>0&&!hasCondition(target,'Dying')&&!hasCondition(target,'Unconscious');
+}
 const targetPolicy: AbilityFrequency = { kind: 'scope', scope: 'encounter', limit: 1 };
 export const authoredEnemyAbilityResourceKey=(ab:EnemyAbility,index:number)=>JSON.stringify(['authored-enemy',index,ab.name]);
 function policies(ab: EnemyAbility, index: number, targetId?: string): {key:string;policy:AbilityFrequency}[] {

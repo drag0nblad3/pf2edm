@@ -265,6 +265,31 @@ import {publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publi
  assert.equal(enchanted.find(c=>c.id===actor.id)?.actionsRemaining,1);
  assert.ok(enchanted.find(c=>c.id===recipient.id)?.conditions.some(c=>c.name==='Runic Weapon'));
 }
+// The enemy native chooser uses active hostile creatures, not only PCs.
+// A merged familiar cannot be directly targeted even by a forged request.
+{
+ const placement=instantiateCreature({compendiumId:'pathfinder-monster-core:IxezJU9rIKKyd3LY',id:'wavecaller-hostiles',spawnX:1,spawnY:1});
+ const encounter={...geometry.encounter,id:'wavecaller-hostile-targets',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[],ambientLight:'bright' as const};
+ const actor={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
+ const ally={...hero,id:'active-allied-npc',side:'ally' as const,x:3,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false,conditions:[]};
+ const merged={...ally,id:'merged-familiar',side:'pc' as const,x:2,y:1,mergedFamiliar:true};
+ const down={...ally,id:'dying-pc',side:'pc' as const,x:2,y:2,currentHp:0,conditions:[{name:'Dying' as const,value:1}]};
+ const g={...geometry.strike,encounter,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true};
+ const initial=initialCombatantSnapshot([actor,merged,down,ally]);
+ for(const name of ['Frostbite','Electric Arc']){
+  const actionId=enemySaveCantripId(placement.id,name);
+  const request=[...publishedMonsterSaveCandidates(initial,actor.id,'hostile-'+name,g)].find(r=>r.actionId===actionId);
+  assert.ok(request,name+' active allied NPC candidate');
+  assert.deepEqual(request.targetIds,[ally.id]);
+  const routed=routeNativeDamageRequest(initial,request,g,{next:()=>.5});
+  assert.ok(routed?.route.kind==='native'&&routed.route.result.status==='completed',JSON.stringify(routed));
+  assert.ok(routed.route.result.snapshot.state.find(a=>a.id===ally.id)!.currentHp<100);
+  assert.equal(routed.route.result.snapshot.state.find(a=>a.id===merged.id)!.currentHp,100);
+  assert.equal(routed.route.result.snapshot.state.find(a=>a.id===down.id)!.currentHp,0);
+  const invalid=routeNativeDamageRequest(initial,{...request,id:'invalid-'+name,targetIds:[merged.id]},g,{next:()=>{throw Error('Merged familiar must not roll');}});
+  assert.equal(invalid?.route.kind,'unsupported');
+ }
+}
 console.log('Published enemy save cantrips reuse native single and multiple recipient settlement.');
 
 import {chooseAllyReactionStrike} from '../src/lib/rules/integration/allyReactionStrike';
@@ -276,6 +301,8 @@ import {chooseAllyReactionStrike} from '../src/lib/rules/integration/allyReactio
  const g={...geometry.strike,encounter,turnOwnerId:actor.id,tileMap:new Map()};
  const snapshot=initialCombatantSnapshot([actor,ally,prey]),request=chooseAllyReactionStrike(snapshot,actor.id,'ally-reaction',g);
  assert.ok(request,'Shared Feast native candidate');
+ const npcPrey={...prey,side:'ally' as const};
+ assert.ok(chooseAllyReactionStrike(initialCombatantSnapshot([actor,ally,npcPrey]),actor.id,'allied-npc-reaction',g));
  const hit=routeNativeDamageRequest(snapshot,request,g,{next:()=>0.99999});
  assert.ok(hit?.route.kind==='native'&&hit.route.result.status==='completed',JSON.stringify(hit));
  const after=hit.route.result.snapshot.state;
@@ -299,6 +326,7 @@ import {bindStrikeSave,chooseStrikeSave} from '../src/lib/rules/integration/stri
  const initial=initialCombatantSnapshot([actor,recipient]);
  const request=chooseStrikeSave(initial,actor.id,'strike-save-hit',g);
  assert.ok(request,'Published Concussive Shot candidate');
+ assert.ok(chooseStrikeSave(initialCombatantSnapshot([actor,{...recipient,side:'ally' as const}]),actor.id,'strike-save-npc',g));
  assert.equal(bindStrikeSave(actor,request.actionId,g)?.dc,21);
  const roll=(()=>{let i=0;return {next:()=>i++===0?.9999:0};})();
  const routed=routeNativeDamageRequest(initial,request,g,roll);
