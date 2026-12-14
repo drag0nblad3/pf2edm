@@ -1,7 +1,10 @@
+import {dragonArcanaSlotCaster} from './rules/spellcasting/dragonArcana';
 import {generalRankSources,ownsGeneralRankFeat} from './generalProficiencyFeats';
 import {sourceClassRankFloor} from './sourceClassProgression';
 import {findDedication} from '../data/archetypes/dedications';
-import {dragonArcanaSlotCaster} from './rules/spellcasting/dragonArcana';
+import {archetypeNaturalWeapons} from './archetypeNaturalWeapons';
+import {reprojectVerifiedDefensiveProfile} from './inventoryArmor';
+import {rogueRacketName} from './rules/integration/sneakAttack';
 import {permanentPcSwimSpeed} from './rules/combat/waterMovement';
 import {builderAdditionalLores,loreIdentity,additionalLoreRank} from './rules/exploration/skillTrainingFeats';
 import type {CharacterSheet,ProficiencyRank} from '../types/pf2e';
@@ -56,10 +59,13 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
   'feats:MkLujXEplJUt6Arv':'slayerNecromantic',
   'feats:NZgjqVV2HYzLCvvA':'aldoriParry',
   'feats:gMPnLWLlHoNU9Lqv':'dragonArcana',
+   if(followup==='dragonArcana'&&!pc.spellcasters.some(dragonArcanaSlotCaster))return;
+  'feats:uMjczqcXuteoP7lf':'claws',
+  'feats:cJNRNyZbwVofYiUS':'wings',
+  'feats:fT37dtsByEIc3glC':'scales',
  } as const;
  const followup=feat.sourceId&&sourceBoundFollowups[feat.sourceId as keyof typeof sourceBoundFollowups];
  if(followup){
-   if(followup==='dragonArcana'&&!pc.spellcasters.some(dragonArcanaSlotCaster))return;
    if(followup==='fastSwimmer'&&!permanentPcSwimSpeed({side:'pc',level:pc.level,feats:pc.feats,sourceCharacterId:pc.id,playerAncestry:pc.ancestry,playerHeritage:pc.heritage}))return;
    if(followup==='ropeRunner'&&((pc.skills.athletics?.profRank??0)<2||(pc.skills.acrobatics?.profRank??0)<2))return;
    if(followup==='clingingClimber'&&(pc.skills.athletics?.profRank??0)<2)return;
@@ -94,6 +100,11 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
  if(feat.sourceId==='feats:elbj75qsUerbM725'){
    const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
    if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'scoutSpeed'))return;
+ }
+ if(followup==='claws'||followup==='wings'||followup==='scales'){
+   const candidate={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:'Archetype preview'};
+   const projected={...pc,feats:[...pc.feats,candidate]};
+   if(followup==='scales'?!applyArchetypeArmorAcquisition(pc,projected,feat):!applyArchetypeWeaponAcquisition(pc,projected,feat))return;
  }
  if(reviewedLoreDedication(feat)&&!canAcquireLoreDedication(pc,feat))return;
  if(reviewedScoutDedication(feat)&&((pc.skills.stealth?.profRank??0)<2||(pc.skills.survival?.profRank??0)<2))return;
@@ -147,6 +158,14 @@ export function canAcquireGeneralMartialTraining(pc:CharacterSheet){
  return pc.source==='builder'&&rank===0&&!pc.feats.some(f=>ownsGeneralRankFeat(f,pc.level,generalRankSources.weapon))&&!pc.feats.some(f=>findDedication(f.name)?.martialWeapons);
 }
 export function applyArchetypeWeaponAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ const naturalKey=feat.sourceId==='feats:uMjczqcXuteoP7lf'?'claws':feat.sourceId==='feats:cJNRNyZbwVofYiUS'?'wings':undefined;
+ if(naturalKey){
+  if(before.source!=='builder'||!ownedArchetypeGrant({...after,side:'pc'},naturalKey))return;
+  const attacks=archetypeNaturalWeapons(after.feats,after.className,after.level,after.attributes,after.fighterWeaponGroup,after.subclass,after.className==='Rogue'&&rogueRacketName(after.subclass??'')==='thief');
+  const newAttack=attacks.find(w=>w.id==='wpn-b-'+feat.sourceId);
+  if(!newAttack||after.weapons.some(w=>w.id===newAttack.id))return;
+  return {...after,weapons:[...after.weapons,newAttack]};
+ }
  if(feat.sourceId===generalRankSources.weapon){
   if(!canAcquireGeneralMartialTraining(before))return;
   return {...after,weapons:after.weapons.map(w=>{
@@ -193,6 +212,10 @@ function sentinelPreview(pc:CharacterSheet,feat:CompendiumFeat){
  return ranks&&reprojectVerifiedArmorRanks(pc,ranks);
 }
 export function applyArchetypeArmorAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ if(feat.sourceId==='feats:fT37dtsByEIc3glC'){
+  if(before.source!=='builder'||!ownedArchetypeGrant({...after,side:'pc'},'scales'))return;
+  return reprojectVerifiedDefensiveProfile(before,after);
+ }
  if(feat.sourceId==='feats:6sbuDCFHt89Uqykn'){
   if(before.source!=='builder'||!ownedArchetypeGrant({...after,side:'pc'},'mountainSkin'))return;
   const grants=archetypeArmorRanks(after.className,after.subclass,after.level,after.feats);
