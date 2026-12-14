@@ -34,7 +34,7 @@ export function runMonkFollowupCases(f:{base:Combatant;target:Combatant;weapon:W
  const brawling:WeaponAttack={...weapon,id:'fist',group:'brawling',traits:['Unarmed','Agile'],damageType:'bludgeoning',isRanged:false};
  const a:Combatant={...base,className:'Monk',level:6,speedFt:25,heroPoints:0,wearingArmor:false,actionsRemaining:3,classDC:22,
   weapons:[brawling],feats:[],playerAttributes:{str:2,dex:3,con:1,int:0,wis:2,cha:0},saves:{fortitude:10,reflex:11,will:9},skills:{athletics:10},skillRanks:{athletics:2}};
- const enemy:Combatant={...target,x:1,y:0,saves:{fortitude:8,reflex:8,will:8},skills:{}};
+ const enemy:Combatant={...target,x:1,y:0,perception:8,saves:{fortitude:8,reflex:8,will:8},skills:{}};
  const mountain={...a,stanceState:classStanceState('Mountain Stance')};
  assert.equal(maneuverDefenseDC(mountain,'fortitude','shove'),maneuverDefenseDC(a,'fortitude','shove')+2);
  assert.equal(maneuverDefenseDC(mountain,'reflex','trip'),maneuverDefenseDC(a,'reflex','trip')+2);
@@ -130,7 +130,7 @@ export function runMonkFollowupCases(f:{base:Combatant;target:Combatant;weapon:W
  assert.ok(stumblingFeintAvailable(feinter));
  assert.ok(!stumblingFeintAvailable({...feinter,stanceState:undefined}));
  const feintResult=dispatchCombatAction(initialCombatantSnapshot([feinter,stunTarget]),pairedActivityRequest('stumbling-feint-flurry','flurry-of-blows',feinter.id,stunTarget.id,[swing.id,swing.id],false,true),0,g,{next:()=>0.5});
- assert.ok(feintResult.route.route==='resolver'&&feintResult.route.result.status==='completed','native Stumbling Feint Flurry');
+ assert.ok(feintResult.route.route==='resolver'&&feintResult.route.result.status==='completed','native Stumbling Feint Flurry: '+JSON.stringify(feintResult.route));
  assert.equal(feintResult.snapshot.state[0].actionsRemaining,2);
  assert.equal(feintResult.snapshot.state[0].attacksThisTurn,2);
  assert.ok(feintResult.snapshot.state[0].sourceScopedEffects?.some(e=>e.sourceId==='native:basic-feint'&&e.option==='criticalSuccess'));
@@ -140,7 +140,7 @@ export function runMonkFollowupCases(f:{base:Combatant;target:Combatant;weapon:W
  assert.ok(!monkStrikeAvailable({...pound,flourishUsed:true},gorillaSlam,GORILLA_POUND));
  assert.equal(monkPreludeCheck(pound,stunTarget,'demoralize',10).degree,'criticalSuccess');
  const poundResult=dispatchCombatAction(initialCombatantSnapshot([pound,stunTarget]),monkStrikeRequest('gorilla-pound',pound.id,stunTarget.id,gorillaSlam.id,GORILLA_POUND),0,g,{next:()=>0.5});
- assert.ok(poundResult.route.route==='resolver'&&poundResult.route.result.status==='completed','native Gorilla Pound');
+ assert.ok(poundResult.route.route==='resolver'&&poundResult.route.result.status==='completed','native Gorilla Pound: '+JSON.stringify(poundResult.route));
  assert.equal(poundResult.snapshot.state[0].actionsRemaining,2);
  assert.equal(poundResult.snapshot.state[0].attacksThisTurn,1);
  assert.equal(poundResult.snapshot.state[0].flourishUsed,true);
