@@ -2,10 +2,10 @@ import {planCombatLightActivation} from '../lib/rules/integration/combatLightAct
 import {consumableLightProfile} from '../lib/rules/integration/consumableLightDefinitions';
 import {accompanist} from '../lib/rules/integration/familiarSupport';
 import type {GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
-import { tryBoardObjectItem } from './boardObjectItems';
+import {tryBoardObjectItem} from './boardObjectItems';
 import {createNativeDamageRoutes,resumeNativeBoardDamage} from './createNativeDamageRoutes';
-import { hasLegacyDynamicEffects } from '../lib/rules/integration/combatReadProjection';
-import { useTacticalBoardPresentationState } from './useTacticalBoardPresentationState';
+import {hasLegacyDynamicEffects} from '../lib/rules/integration/combatReadProjection';
+import {useTacticalBoardPresentationState} from './useTacticalBoardPresentationState';
 import {reviewedHorizontalFlightCells} from '../lib/rules/combat/reachability';
 import {battleMapFocus,battleMapPresentation} from '../lib/rules/integration/battleMapPresentation';
 import {repositionOptions,repositionResult} from '../lib/rules/combat/reposition';
@@ -20,98 +20,98 @@ import {presentTacticalReceipts} from './presentTacticalReceipts';
 import {createTacticalVfxActions} from './createTacticalVfxActions';
 import {useTacticalEncounterState} from './useTacticalEncounterState';
 
-import { executeLegacyBoardStrike } from './executeLegacyBoardStrike';
-import { executeLegacyBoardSpell } from './executeLegacyBoardSpell';
-import { executeLegacyBoardSkill } from './executeLegacyBoardSkill';
-import { executeLegacyBoardReaction } from './executeLegacyBoardReaction';
-import { executeLegacyEnemyTurn } from './executeLegacyEnemyTurn';
+import {executeLegacyBoardStrike} from './executeLegacyBoardStrike';
+import {executeLegacyBoardSpell} from './executeLegacyBoardSpell';
+import {executeLegacyBoardSkill} from './executeLegacyBoardSkill';
+import {executeLegacyBoardReaction} from './executeLegacyBoardReaction';
+import {executeLegacyEnemyTurn} from './executeLegacyEnemyTurn';
 
-import { settleCombatConditionGrants } from '../lib/rules/integration/combatConditionGrants';
+import {settleCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 
 import {createBoardPlayerSaveActions} from '../lib/rules/integration/boardPlayerSaveActions';
-import { canDragonbloodBreath, planDragonbloodBreath } from '../lib/rules/integration/dragonbloodBreath';
+import {canDragonbloodBreath,planDragonbloodBreath} from '../lib/rules/integration/dragonbloodBreath';
 import {DRAGON_EIDOLON} from '../lib/rules/integration/eidolonBreathChoice';
 import {canEidolonDragonBreath,planEidolonDragonBreath} from '../lib/rules/integration/eidolonDragonBreath';
 
-import { evilEyeSickenedFloor } from '../lib/rules/integration/witchHexEffects';
-import { planRetch } from '../lib/rules/integration/conditionRecoveryActions';
+import {evilEyeSickenedFloor} from '../lib/rules/integration/witchHexEffects';
+import {planRetch} from '../lib/rules/integration/conditionRecoveryActions';
 
-import type { StealthShelter } from '../lib/rules/combat/stealthDetection';
+import type {StealthShelter} from '../lib/rules/combat/stealthDetection';
 
-import { createBoardClassActions } from '../lib/rules/integration/boardClassActions';
+import {createBoardClassActions} from '../lib/rules/integration/boardClassActions';
 import {preciseSightPossible} from '../lib/rules/combat/visibility';
-import { createBoardSecretChecks } from '../lib/rules/integration/boardSecretChecks';
-import { executeBoardConsumable, presentBombPlan, replayableRandom } from '../lib/rules/integration/boardConsumableActions';
-import { planQuickAlchemy, planQuickBomber, planVialHeal, planImproviseAdmixture, combatResearchField, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
-import { planNudgeTheScales, planWhispersOfWeakness } from '../lib/rules/integration/oracleActions';
+import {createBoardSecretChecks} from '../lib/rules/integration/boardSecretChecks';
+import {executeBoardConsumable,presentBombPlan,replayableRandom} from '../lib/rules/integration/boardConsumableActions';
+import {planQuickAlchemy,planQuickBomber,planVialHeal,planImproviseAdmixture,combatResearchField,type QuickAlchemyChoice} from '../lib/rules/integration/alchemistActions';
+import {planNudgeTheScales,planWhispersOfWeakness} from '../lib/rules/integration/oracleActions';
 
-import { encounterRoundSeconds } from '../lib/rules/integration/encounterTime';
+import {encounterRoundSeconds} from '../lib/rules/integration/encounterTime';
 import {useBoardReviewedAuras} from './useBoardReviewedAuras';
 import {END_TURN,endTurnRequest,previewEndTurn,executeEndTurn,resumeEndTurn} from '../lib/rules/integration/nativeTurnBoundary';
-import { executeBoardTurnTransition, executeBoardDyingRecovery } from '../lib/rules/integration/boardTurnLifecycle';
-import { createBoardEffectActions } from '../lib/rules/integration/boardEffectActions';
-import { initiateBoardSpellCast, createBoardAuraActions } from '../lib/rules/integration/boardSpellEntry';
+import {executeBoardTurnTransition,executeBoardDyingRecovery} from '../lib/rules/integration/boardTurnLifecycle';
+import {createBoardEffectActions} from '../lib/rules/integration/boardEffectActions';
+import {initiateBoardSpellCast,createBoardAuraActions} from '../lib/rules/integration/boardSpellEntry';
 
-import { executeBoardMovement } from '../lib/rules/integration/boardMovementActions';
-import { createBoardCompanionActions } from '../lib/rules/integration/boardCompanionActions';
-import { createBoardCheckActions, type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
-import { projectChargeFirstStride, buildSpellTargetingPreview, buildReachableMovementPreview, buildCombatLightGrid } from '../lib/rules/integration/combatTargetingPreview';
-import { isBoardWallTile, settleRadialForcedMovement } from '../lib/rules/combat/legacyBoardMovement';
-import { createEnemyDeductionActions } from '../lib/rules/combat/enemyDeductionUpdates';
-
-
-import type { TurnWeaponAttempt } from '../types/pf2e';
-
-import { equipmentRequest } from '../lib/rules/integration/basicCombatActions';
-import { planEquipmentAction, type EquipmentActionId, type EquipmentSelection } from '../lib/rules/integration/equipmentActions';
+import {executeBoardMovement} from '../lib/rules/integration/boardMovementActions';
+import {createBoardCompanionActions} from '../lib/rules/integration/boardCompanionActions';
+import {createBoardCheckActions,type HeroCheckTask} from '../lib/rules/integration/boardCheckActions';
+import {projectChargeFirstStride,buildSpellTargetingPreview,buildReachableMovementPreview,buildCombatLightGrid} from '../lib/rules/integration/combatTargetingPreview';
+import {isBoardWallTile,settleRadialForcedMovement} from '../lib/rules/combat/legacyBoardMovement';
+import {createEnemyDeductionActions} from '../lib/rules/combat/enemyDeductionUpdates';
 
 
-import { refreshEidolonWeaponLinks } from '../lib/rules/imports/eidolonWeaponLink';
+import type {TurnWeaponAttempt} from '../types/pf2e';
+
+import {equipmentRequest} from '../lib/rules/integration/basicCombatActions';
+import {planEquipmentAction,type EquipmentActionId,type EquipmentSelection} from '../lib/rules/integration/equipmentActions';
+
+
+import {refreshEidolonWeaponLinks} from '../lib/rules/imports/eidolonWeaponLink';
 
 import {useTacticalCheckpointPersistence} from './useTacticalCheckpointPersistence';
-import { dispatchCombatAction, resumeCombatAction } from '../lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,resumeCombatAction} from '../lib/rules/integration/basicCombatActions';
 
-import { combatPromptDecision } from '../lib/rules/integration/combatPrompt';
-import { SeededRandom } from '../lib/rules/core/transactionSupport';
+import {combatPromptDecision} from '../lib/rules/integration/combatPrompt';
+import {SeededRandom} from '../lib/rules/core/transactionSupport';
 
-import type { ActionRequest } from '../lib/rules/core/contracts';
-import type { GroundGeometry } from '../lib/rules/integration/groundMovement';
-import { planCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
+import type {ActionRequest} from '../lib/rules/core/contracts';
+import type {GroundGeometry} from '../lib/rules/integration/groundMovement';
+import {planCombatActionDebit} from '../lib/rules/integration/combatActionDebit';
 
-import { planGroundMovement, type BoardMoveMode as ResolverMoveMode } from '../lib/rules/integration/groundMovement';
-import { reactiveStrikeCandidates, type LegacyTriggerPhase } from '../lib/rules/integration/legacyReactiveStrike';
+import {planGroundMovement,type BoardMoveMode as ResolverMoveMode} from '../lib/rules/integration/groundMovement';
+import {reactiveStrikeCandidates,type LegacyTriggerPhase} from '../lib/rules/integration/legacyReactiveStrike';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {useBoardConditionActions} from './useBoardConditionActions';
-import { previewBasicAction, executeBasicAction, moveRequest } from '../lib/rules/integration/basicCombatActions';
-import { CharacterSheet, Combatant, CombatEncounterData, CombatLogEntry, SkillKey, SpellEntry, WeaponAttack } from '../types/pf2e';
-import { computeReachableCells, cannotAct, resolveCombatSkillCheck, computeSquareLightLevel, getEffectiveAC, getTargetVisibilityState, hasCondition, removeCondition, tileKey, creatureDistanceFt, checkCreatureLine, occupiesSquare } from '../lib/combatEngine';
+import {previewBasicAction,executeBasicAction,moveRequest} from '../lib/rules/integration/basicCombatActions';
+import {CharacterSheet,Combatant,CombatEncounterData,CombatLogEntry,SkillKey,SpellEntry,WeaponAttack} from '../types/pf2e';
+import {computeReachableCells,cannotAct,resolveCombatSkillCheck,computeSquareLightLevel,getEffectiveAC,getTargetVisibilityState,hasCondition,removeCondition,tileKey,creatureDistanceFt,checkCreatureLine,occupiesSquare} from '../lib/combatEngine';
 
-import { getLevelDC, rollD20 } from '../lib/pf2eRules';
+import {getLevelDC,rollD20} from '../lib/pf2eRules';
 
-import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
-import { planPsiBurst, type PsiBurstMode } from '../lib/rules/integration/psychicFeats';
-import { planPsycheAction, type PsycheAction } from '../lib/rules/integration/psychicActions';
-
-
-import { rollSpellDisruption } from '../lib/rules/integration/spellDisruption';
-import { counterPerformanceModes, planCounterPerformance, type CounterPerformanceResult } from '../lib/rules/integration/bardReactions';
-
-import { clearBardComposition } from '../lib/rules/integration/bardComposition';
-
-import type { PlayerActionKind } from '../lib/playerRules';
-
-import { equipWeapon, equipShield, weaponReady } from '../lib/playerRules';
-
-import { CastOption } from '../lib/spellcasting';
-
-import { planCastExecution, castResourceLabel } from '../lib/rules/integration/spellCastResources';
+import type {DamagePacket,DamageComponent,DefensiveReactionChoice} from '../types/pf2e';
+import {planPsiBurst,type PsiBurstMode} from '../lib/rules/integration/psychicFeats';
+import {planPsycheAction,type PsycheAction} from '../lib/rules/integration/psychicActions';
 
 
-import { useDmMode } from '../lib/dmMode';
-import { useInspect } from './InspectOverlay';
+import {rollSpellDisruption} from '../lib/rules/integration/spellDisruption';
+import {counterPerformanceModes,planCounterPerformance,type CounterPerformanceResult} from '../lib/rules/integration/bardReactions';
+
+import {clearBardComposition} from '../lib/rules/integration/bardComposition';
+
+import type {PlayerActionKind} from '../lib/playerRules';
+
+import {equipWeapon,equipShield,weaponReady} from '../lib/playerRules';
+
+import {CastOption} from '../lib/spellcasting';
+
+import {planCastExecution,castResourceLabel} from '../lib/rules/integration/spellCastResources';
+
+
+import {useDmMode} from '../lib/dmMode';
+import {useInspect} from './InspectOverlay';
 
 export type { CombatCompletionPayload } from '../lib/rules/integration/encounterSettlement';
-import { settleEncounter, type CombatCompletionPayload } from '../lib/rules/integration/encounterSettlement';
+import {settleEncounter,type CombatCompletionPayload} from '../lib/rules/integration/encounterSettlement';
 
 import type {ReviewedInitiativeAuthority} from '../lib/rules/integration/reviewedInitiativeReplacement';
 import type {RestrictedSpellAuthority} from '../lib/rules/integration/restrictedSpellAuthority';
@@ -571,7 +571,7 @@ function useTacticalBoardController({
   const initiateSpellCast = (spellOrOption: SpellEntry | CastOption, actionOverride?: 1 | 2 | 3, slotRank?: number, programChoice?:string) => {
     setBloodMagicSelection('');
     setOvertureSkill(undefined);
-    initiateBoardSpellCast({ activeCombatant, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }, spellOrOption, actionOverride, slotRank,programChoice);
+    initiateBoardSpellCast({ activeCombatant, selectedTarget, strikeGeometry:()=>boardStrikeGeometry().strike, tryNativeForceFling, tryNativeThunderousStrike, dispatchSpinningStaff:request=>dispatchBoardTransaction(request,boardStrikeGeometry()), nextSpinningStaffId:()=> 'board:spinning-staff:'+(++pilotSequence.current), tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }, spellOrOption, actionOverride, slotRank,programChoice);
   };
 
   /**
@@ -583,7 +583,7 @@ function useTacticalBoardController({
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean}
+    selection?: {deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number}}
   ): void => executeLegacyBoardSpell({ reviewedAuras, setReviewedAuras, setConsumablesUsedByPc, encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves },spell, cost, chosenTarget, chosenTile, selection);
 
   /**
@@ -609,7 +609,7 @@ function useTacticalBoardController({
     setCombatants(prev=>refreshEidolonWeaponLinks(prev.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&!draw?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c)));
     pushLog({actorName:actor.name,side:'pc',action:draw?'Draw (1◆)':'Stow (1◆)',detail:weapon?.name??actor.shield?.name??'Shield'});
   };
-  const {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeDamageItem,tryNativeHealingItem,tryNativeDamageFeat,tryNativeMonsterAbility}=createNativeDamageRoutes({activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked:()=>interactionBlocked()||!!pendingSpellCast,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc});
+  const {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeForceFling,tryNativeThunderousStrike,tryNativeForceFang,tryNativeDamageItem,tryNativeHealingItem,tryNativeDamageFeat,tryNativeMonsterAbility}=createNativeDamageRoutes({activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked:()=>interactionBlocked()||!!pendingSpellCast,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc});
   const {resolveDragonbloodBreath,resolvePsiBurst}=createBoardPlayerSaveActions({activeCombatant,turnOwner,combatants,round,encounter,tileMap,lightSources,darknessZones,blocked:()=>interactionBlocked()||!!pendingSpellCast,tryNativeAbility,setCombatants,setReachSpellActive,applyDamageToCombatant,pushLog});
   const selectAbilityAim=(x:number,y:number)=>{
     if(interactionBlocked()||!abilityAimDraft)return;
@@ -897,11 +897,11 @@ function useTacticalBoardController({
 }
 
 export type TacticalBoardViewContext = ReturnType<typeof useTacticalBoardController>;
-import { CombatBoardInitiative } from './CombatBoardInitiative';
-import { CombatBoardMapPane } from './CombatBoardMapPane';
-import { CombatBoardCommandDeck } from './CombatBoardCommandDeck';
-import { CombatBoardRecallDialog } from './CombatBoardRecallDialog';
-import { CombatBoardDialogs } from './CombatBoardDialogs';
+import {CombatBoardInitiative} from './CombatBoardInitiative';
+import {CombatBoardMapPane} from './CombatBoardMapPane';
+import {CombatBoardCommandDeck} from './CombatBoardCommandDeck';
+import {CombatBoardRecallDialog} from './CombatBoardRecallDialog';
+import {CombatBoardDialogs} from './CombatBoardDialogs';
 
 import {TacticalRegenerationAdmission} from './TacticalRegenerationAdmission';
 const TacticalCombatBoardSession: React.FC<TacticalCombatBoardProps> = (props) => {
