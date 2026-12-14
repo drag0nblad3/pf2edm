@@ -1,3 +1,4 @@
+import {applyArchetypeWeaponAcquisition,applyArchetypeArmorAcquisition} from '../src/lib/archetypeAdvancement';
 import {applyArchetypeFamiliarAcquisition} from '../src/lib/archetypeAdvancement';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {advancementFeatSlots,advancementFeatCandidates,acquireAdvancementFeat} from '../src/lib/advancementFeatChoices';
@@ -161,8 +162,35 @@ export function runExpandedDedicationCases(build:Build){
  assert.equal(temporary?.modifier,scholar.playerAttributes!.int+6);
  assert.equal(temporary?.dcAdjustment,-2);
  assert.ok(!getRecallSkillOptions(scholar,foe).some(o=>o.label==='Shapechanger Lore'));
+ // Staged acquisitions must match the direct construction profiles.
+ const dragonBase=pair('Dragon Disciple','Draconic Scent (Dragon Disciple)',{armorId:'unarmored',dedicationChoices:{'Dragon Disciple Dedication':{option:'Red'}}});
+ const scalesFeat=lookupCompendiumFeat('Scales of the Dragon')!;
+ const scalesRow=classifyImportedFeat(scalesFeat.n,'Archetype',4);
+ const stagedScales=applyArchetypeArmorAcquisition(dragonBase,{...dragonBase,feats:[...dragonBase.feats,scalesRow]},scalesFeat);
+ assert.ok(stagedScales);
+ assert.equal(stagedScales.ac,dragon.ac);
+ assert.equal(stagedScales.armorPotency,dragonBase.armorPotency);
+ assert.equal(applyArchetypeArmorAcquisition(dragonBase,{...dragonBase,feats:[scalesRow]},scalesFeat),undefined);
+ const clawsFeat=lookupCompendiumFeat('Claws of the Dragon')!;
+ const clawsRow=classifyImportedFeat(clawsFeat.n,'Archetype',4);
+ const stagedClaws=applyArchetypeWeaponAcquisition(dragonBase,{...dragonBase,feats:[...dragonBase.feats,clawsRow]},clawsFeat);
+ const directClaws=pair('Dragon Disciple','Claws of the Dragon',{armorId:'unarmored',dedicationChoices:{'Dragon Disciple Dedication':{option:'Red'}}});
+ assert.ok(stagedClaws);
+ assert.deepEqual(weapon(stagedClaws,'feats:uMjczqcXuteoP7lf'),weapon(directClaws,'feats:uMjczqcXuteoP7lf'));
+ assert.equal(stagedClaws.weapons.length,dragonBase.weapons.length+1);
+ assert.equal(applyArchetypeWeaponAcquisition(dragonBase,{...dragonBase,feats:[clawsRow]},clawsFeat),undefined);
  const winged=pair('Winged Warrior','Battering Wings');
  assert.ok(winged.weapons.some(w=>w.name==='Wing'&&w.damageDie===4));
+ const wingFeat=lookupCompendiumFeat('Battering Wings')!;
+ const wingRow=classifyImportedFeat(wingFeat.n,'Archetype',4);
+ const wingBase={...winged,feats:winged.feats.filter(f=>f.publishedFeatSourceId!==wingFeat.sourceId),weapons:winged.weapons.filter(w=>w.id!=='wpn-b-'+wingFeat.sourceId)};
+ const stagedWing=applyArchetypeWeaponAcquisition(wingBase,{...wingBase,feats:[...wingBase.feats,wingRow]},wingFeat);
+ assert.ok(stagedWing);
+ assert.deepEqual(weapon(stagedWing,'feats:cJNRNyZbwVofYiUS'),weapon(winged,'feats:cJNRNyZbwVofYiUS'));
+ assert.equal(stagedWing.weapons.length,wingBase.weapons.length+1);
+ assert.equal(applyArchetypeWeaponAcquisition(wingBase,{...wingBase,feats:[wingRow]},wingFeat),undefined);
+ assert.equal(applyArchetypeWeaponAcquisition(wingBase,{...stagedWing},wingFeat),undefined);
+
  assert.equal(horizontalLeapDistance({...winged,side:'pc',conditions:[],speedFt:15} as unknown as Combatant),15);
  const warrior=pair('Spirit Warrior','Sacred Wilds Oath');
  const scene={outcomes:{success:'Welcomed'},id:'court',label:'Court',description:'',checkAction:'make-impression' as const,targetTraits:['Fey']};

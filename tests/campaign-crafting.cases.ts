@@ -321,6 +321,79 @@ import {ownsRunicCrafter,runicCrafterAutomaticFormulas} from '../src/lib/campaig
  }
 }
 
+// Reconfigure uses one day even on a failed check, retains the armor item,
+// and replaces the actual owned modification only on success.
+import {innovationReconfigureChoices} from '../src/lib/campaigns/inventorReconfigure';
+import {planDowntimeProject} from '../src/lib/campaigns/downtimeProjects';
+import {ownedArmorInnovation} from '../src/lib/rules/integration/inventorArmorInnovation';
+{
+ const draft=createRecommendedDraft('Inventor',3);
+ const sheet=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:'Armor Innovation — Power Suit (Harmonic Oscillator; replaces starting armor)'}:c)});
+ const original=ownedArmorInnovation(sheet);assert.ok(original);
+ const choice=innovationReconfigureChoices(sheet).find(m=>m.name==='Speed Boosters');assert.ok(choice);
+ assert.ok(!innovationReconfigureChoices(sheet).some(m=>m.name==='Subtle Dampeners'));
+ const c={...craftCampaign,roster:[sheet],activePartyIds:[sheet.id]};
+ const apply=planDowntimeProject(c,sheet.id,'Reconfigure Innovation',1,choice.sourceId,()=>20,'2026-12-13');assert.ok(apply);
+ const next=apply(c);assert.notEqual(next,c);
+ assert.equal(getDowntimeBudget(next,next.roster[0]).remaining,11);
+ assert.equal(ownedArmorInnovation(next.roster[0])?.id,original.id);
+ assert.ok(next.roster[0].feats.some(f=>f.publishedFeatSourceId===choice.sourceId));
+ assert.ok(!next.roster[0].feats.some(f=>f.name==='Harmonic Oscillator'));
+ assert.equal(apply(next),next);
+ const fail=planDowntimeProject(c,sheet.id,'Reconfigure Innovation',1,choice.sourceId,()=>1,'2026-12-13');assert.ok(fail);
+ const failed=fail(c);assert.equal(getDowntimeBudget(failed,failed.roster[0]).remaining,11);
+ assert.deepEqual(failed.roster[0].feats,sheet.feats);
+ assert.equal(planDowntimeProject(c,sheet.id,'Reconfigure Innovation',1,'invalid',()=>{throw Error('illegal selection rolled');},'2026-12-13'),undefined);
+}
+
+// Weapon Reconfigure removes only the old projected traits and retains the
+// exact physical weapon, attack statistics, rune state and inventory.
+import {projectWeaponInnovation,DYNAMIC_WEIGHTING,ENTANGLING_FORM} from '../src/lib/rules/integration/inventorInnovation';
+{
+ const draft=createRecommendedDraft('Inventor',3);
+ const sheet=buildCharacterSheetFromDraft({...draft,primaryWeaponId:'longsword',secondaryWeaponId:'mace',taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:'Weapon Innovation — primary melee weapon (Entangling Form)'}:c)});
+ const binding=projectWeaponInnovation(sheet);assert.ok(binding);assert.equal(binding.modification,ENTANGLING_FORM);
+ const choice=innovationReconfigureChoices(sheet).find(m=>m.sourceId===JSON.stringify([DYNAMIC_WEIGHTING,'bludgeoning']));assert.ok(choice);
+ const c={...craftCampaign,roster:[sheet],activePartyIds:[sheet.id]};
+ const apply=planDowntimeProject(c,sheet.id,'Reconfigure Innovation',1,choice.sourceId,()=>20,'2026-12-13');assert.ok(apply);
+ const next=apply(c),reconfigured=next.roster[0],newBinding=projectWeaponInnovation(reconfigured);assert.ok(newBinding);
+ assert.equal(newBinding.itemId,binding.itemId);assert.equal(newBinding.weaponId,binding.weaponId);assert.equal(newBinding.modification,DYNAMIC_WEIGHTING);
+ const old=sheet.weapons.find(w=>w.id===binding.weaponId)!,weapon=reconfigured.weapons.find(w=>w.id===binding.weaponId)!;
+ assert.deepEqual(weapon.traits,['Versatile P','Versatile B','Two-Hand d10']);
+ assert.deepEqual({...weapon,traits:old.traits},old);
+ assert.deepEqual(reconfigured.inventory,sheet.inventory);
+ assert.equal(getDowntimeBudget(next,reconfigured).remaining,11);
+ assert.equal(apply(next),next);
+ const failure=planDowntimeProject(c,sheet.id,'Reconfigure Innovation',1,choice.sourceId,()=>1,'2026-12-13');assert.ok(failure);
+ const failed=failure(c);assert.deepEqual(failed.roster[0].weapons,sheet.weapons);assert.deepEqual(failed.roster[0].weaponInnovation,binding);
+ assert.equal(getDowntimeBudget(failed,failed.roster[0]).remaining,11);
+}
+
+// Construct Reconfigure retains independent vitality and owner identity while
+// rebuilding the modification-dependent profile from the same native factory.
+import {CONSTRUCT_INNOVATION,ownedPrototype,constructChoiceOptions} from '../src/lib/rules/integration/constructCompanion';
+{
+ const old=constructChoiceOptions.find(o=>o.extra==='Medium:piercing:accelerated-mobility')!;
+ const projectile=constructChoiceOptions.find(o=>o.extra==='Medium:piercing:projectile-launcher-b')!;
+ const draft=createRecommendedDraft('Inventor',3);
+ const built=buildCharacterSheetFromDraft({...draft,taggedClassChoices:draft.taggedClassChoices?.map(c=>c.flag==='innovation'?{...c,value:old.label}:c)});
+ const prototype=built.companions?.find(comp=>ownedPrototype(built,comp));assert.ok(prototype);
+ const damaged={...prototype,currentHp:prototype.maxHp-7,portraitUrl:'custom-construct-art',companionSpriteOverride:true,constructBreakage:{sparking:0,breakRounds:[4]},constructVitalityAtSeconds:0};
+ const sheet={...built,companions:built.companions?.map(comp=>comp.id===prototype.id?damaged:comp)};
+ const choices=innovationReconfigureChoices(sheet);assert.equal(choices.length,6);
+ const key=JSON.stringify([CONSTRUCT_INNOVATION,projectile.extra]);assert.ok(choices.some(o=>o.sourceId===key));
+ assert.ok(!choices.some(o=>o.sourceId===JSON.stringify([CONSTRUCT_INNOVATION,'Small:piercing:projectile-launcher-b'])));
+ const c={...craftCampaign,roster:[sheet],activePartyIds:[sheet.id]};
+ const apply=planDowntimeProject(c,sheet.id,'Reconfigure Innovation',1,key,()=>20,'2026-12-13');assert.ok(apply);
+ const next=apply(c),owner=next.roster[0],comp=owner.companions?.find(x=>x.id===prototype.id);assert.ok(comp);
+ assert.ok(ownedPrototype(owner,comp));assert.equal(comp.speedFt,25);assert.equal(comp.weapons.length,3);assert.equal(comp.weapons[2].damageType,'bludgeoning');
+ assert.equal(comp.maxHp,damaged.maxHp);assert.equal(comp.currentHp,damaged.currentHp);assert.equal(comp.portraitUrl,damaged.portraitUrl);assert.deepEqual(comp.constructBreakage,damaged.constructBreakage);assert.equal(comp.constructVitalityAtSeconds,0);
+ assert.equal(getDowntimeBudget(next,owner).remaining,11);assert.equal(apply(next),next);
+ const failed=planDowntimeProject(c,sheet.id,'Reconfigure Innovation',1,key,()=>1,'2026-12-13');assert.ok(failed);
+ const failure=failed(c);assert.deepEqual(failure.roster[0].companions,sheet.companions);assert.deepEqual(failure.roster[0].feats,sheet.feats);assert.equal(getDowntimeBudget(failure,failure.roster[0]).remaining,11);
+ const destroyed={...sheet,companions:sheet.companions?.map(x=>x.id===prototype.id?{...x,currentHp:0,constructDestroyed:true}:x)};assert.deepEqual(innovationReconfigureChoices(destroyed),[]);
+}
+
 
 // Inventor (skill feat) researches a formula through the native Craft task.
 import {inventionChoices,prepareInvention,settleInvention} from '../src/lib/campaigns/inventFormula';
