@@ -43,7 +43,7 @@ export function isCompiledBaseSpeedMember(m:CompiledMember):boolean{
  return m?.kind==='modifier'&&m.type==='untyped'&&Number.isSafeInteger(m.value)&&m.value>=5&&m.value<=120&&m.value%5===0&&Array.isArray(m.selectors)&&m.selectors.length===1&&m.selectors[0]==='base-fly-speed'&&m.requiresEffectTraits===false&&'all' in m.predicate&&m.predicate.all.length===0;
 }
 export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefined{
- if(!d||!validId(d.source?.id)||!validId(d.source?.name)||!['spell','creature'].includes(d.source.kind)||!validId(d.source.origin)||
+ if(!d||!validId(d.source?.id)||!validId(d.source?.name)||!['spell','creature','item'].includes(d.source.kind)||!validId(d.source.origin)||
    !d.duration||!['until-removed','encounter','origin-start-or-elapsed','sustained','next-turn-boundary','actor-boundary'].includes(d.duration.kind)||
    !Array.isArray(d.members)||!d.members.length||new Set(d.members.map(m=>m?.id)).size!==d.members.length)return 'Invalid effect definition';
  // Creature modifier groups use the same duration binder, with ordinary
@@ -52,6 +52,10 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
   const ordinary=d.duration.kind==='next-turn-boundary'&&d.duration.subject==='origin'&&d.duration.boundary==='end'&&d.members.every(m=>m.kind==='modifier'&&['status','circumstance'].includes(m.type));
   const penalty=d.duration.kind==='origin-start-or-elapsed'&&d.members.length===1&&isCompiledSpeedPenaltyMember(d.members[0]);
   if(!ordinary&&!penalty)return 'Unsupported creature effect definition';
+ }
+ if(d.source.kind==='item'){
+  const member=d.members[0];
+  if(d.source.id!=='equipment:BKdzb8hu3kZtKH3Z'||d.source.name!=='Bracelet of Dashing'||d.source.origin!=='reviewed-worn-daily:equipment:BKdzb8hu3kZtKH3Z'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10||d.duration.seconds!==d.duration.rounds*6||d.members.length!==1||member.kind!=='modifier'||member.id!==d.source.id+'/rule:'+d.source.id+':jangling-dash:speed'||member.type!=='status'||member.value!==10||member.selectors.length!==1||member.selectors[0]!=='land-speed'||member.requiresEffectTraits)return 'Unsupported item effect definition';
  }
  if(d.members.filter(m=>m.kind==='recurring-healing'&&m.temporaryHpOnSustain!==undefined).length>1)return 'Ambiguous Sustain temporary HP benefit';
  if(d.duration.kind==='actor-boundary'&&!(d.duration.subject==='origin'&&d.duration.boundary==='end'&&d.members.every(m=>m.kind==='recurring-healing'&&m.family==='regeneration')))return 'Unsupported fixed actor-boundary effect';

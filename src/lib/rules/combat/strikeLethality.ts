@@ -1,3 +1,4 @@
+import {timedConsumableStoneFist} from '../integration/timedConsumableEffects';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {hallowedStrike} from '../integration/eidolonFeatures';
@@ -8,8 +9,8 @@ import {hallowedStrike} from '../integration/eidolonFeatures';
 export function nativeNonlethal(weapon:Pick<WeaponAttack,'traits'>):boolean{
   return weapon.traits.some(t=>t.trim().toLowerCase()==='nonlethal');
 }
-export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>&Partial<Pick<WeaponAttack,'id'|'isRanged'>>,requested?:boolean,actor?:Pick<Combatant,'side'|'level'|'feats'>&Partial<Combatant>):{nonlethal:boolean;penalty:number}{
-  const natural=nativeNonlethal(weapon),nonlethal=requested??natural;
+export function strikeLethality(weapon:Pick<WeaponAttack,'traits'>&Partial<Pick<WeaponAttack,'id'|'isRanged'|'name'|'weaponCategory'|'group'|'damageType'|'requiresStance'>>,requested?:boolean,actor?:Pick<Combatant,'side'|'level'|'feats'>&Partial<Combatant>):{nonlethal:boolean;penalty:number}{
+  const natural=nativeNonlethal(weapon)&&!timedConsumableStoneFist(actor?.conditions??[],weapon),nonlethal=requested??natural;
   // Stage Fighting waives the penalty only for choosing nonlethal.
   const stageFighting=nonlethal&&!natural&&actor&&(ownedArchetypeGrant(actor,'stageFighting')||ownedArchetypeGrant(actor,'nonlethalTakedown')||ownedArchetypeGrant(actor,'toolsOfTheTrade'));
   const lethalUnarmed=natural&&!nonlethal&&weapon.traits.some(t=>t.trim().toLowerCase()==='unarmed')&&actor&&

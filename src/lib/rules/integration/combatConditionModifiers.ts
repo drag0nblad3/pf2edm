@@ -1,3 +1,4 @@
+import {wornIgnoresMinorSkillCondition} from './wornResistanceEquipment';
 import {isValidScopedEffect} from '../effects/sourceScopedEffects';
 import {PROUD,PROUD_EFFECT,ownedTranscendenceEpithet} from '../imports/exemplarEpithet';
 import {timedConsumableAttackRollModifiers} from './timedConsumableEffects';
@@ -37,7 +38,7 @@ export function skillPenaltyTag(skill: SkillKey): CombatPenaltyTag {
   if (['arcana', 'crafting', 'occultism', 'society', 'medicine', 'nature', 'religion', 'survival'].includes(skill)) return 'skill-mental';
   return 'skill';
 }
-type Owner=Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'compiledEffects'|'sourceScopedEffects'>>;
+type Owner=Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'compiledEffects'|'sourceScopedEffects'|'side'|'masterCombatantId'|'carriedItems'|'heldItemHands'>>;
 type TargetRoll='attack'|'damage'|'skill';
 const targetRollBindings:readonly {sourceId:string;option:string;selectors:readonly TargetRoll[];type:NumericModifier['type'];matching:number;other:number}[]=[
  {sourceId:PROUD_EFFECT,option:'target-relative-status',selectors:['attack','damage','skill'],type:'status',matching:1,other:-1},
@@ -81,7 +82,9 @@ export function applyTargetScopedDamageModifiers(packets:readonly DamagePacket[]
 export function combatConditionCandidates(actor:Owner,tag:CombatPenaltyTag,attribute?:ConditionCheck['attribute'],againstActorId?:string,effectTraits?:readonly string[]):NumericModifier[]{
  const effects=projectCombatConditions(actor);
  const profile:ConditionCheck={...profiles[tag],...(attribute?{attribute}:{}),againstActorId,effectTraits};
- const candidates:NumericModifier[]=conditionModifiers(effects,profile);
+ const ignoreMinor=profile.kind==='check'&&profile.selector==='skill'&&wornIgnoresMinorSkillCondition(actor);
+ const candidates:NumericModifier[]=conditionModifiers(effects,profile).filter(m=>!(ignoreMinor&&m.type==='status'&&m.value===-1&&
+  ['clumsy','enfeebled','frightened','sickened','stupefied'].includes(m.source)));
  // Existing spell/aura projection is separate from core conditions.
  if(tag.startsWith('attack-')){
    candidates.push(...timedConsumableAttackRollModifiers(actor.conditions),...targetScopedRollModifiers(actor,'attack',againstActorId));

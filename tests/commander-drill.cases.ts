@@ -36,7 +36,7 @@ const item=pc.inventory?.find(i=>i.id===COMMANDER_BANNER_ITEM);
 assert.ok(item);
 assert.equal(ensureCharacterInventory(pc).filter(i=>i.id===COMMANDER_BANNER_ITEM).length,1);
 const banner=projectCommanderBanner(pc)!;
-const actor={id:'comb-pc-'+pc.id,side:'pc',className:'Commander',level:1,feats:pc.feats,commanderBanner:banner} as Combatant;
+const actor={id:'comb-pc-'+pc.id,side:'pc',className:'Commander',level:1,feats:pc.feats,conditions:[],commanderBanner:banner} as unknown as Combatant;
 assert.equal(commanderBannerReady(actor),true);
 assert.equal(commanderBannerReady(actor,true),false);
 const held={...pc,inventory:pc.inventory?.map(i=>i.id===COMMANDER_BANNER_ITEM?{...i,carryState:'held' as const}:i)};

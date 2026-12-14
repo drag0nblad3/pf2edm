@@ -83,6 +83,7 @@ import { GUARD_RELOAD, guardReloadIssue,npcRangedThreat } from './guardWeapons';
 import {publishedReloadIssue} from './publishedReloadStock';
 import { DOCKHAND_DRAW_BOTTLE, bottleDrawIssue } from './dockhandBottle';
 import { DOCKHAND_SWIG, dockhandSwigIssue } from './dockhandSwig';
+import {wornDailyActionIds,wornDailyHealingEligible} from './wornDailyActivations';
 import {createManipulateSequenceHandler} from './manipulateSequence';
 import { WISP_FEED, wispFeedIssue, createWispGoDarkHandler } from './wispAbilities';
 import { WISP_DARK } from './wispVisibility';
@@ -105,7 +106,7 @@ import { DEVOTED_GUARDIAN, devotedGuardianReady, STEP, STRIDE, movementActionIds
 import { createAbilitySpendHandler } from './abilityResources';
 import {createConditionTransitionHandler} from './conditionTransitions';
 import {createWeaponReadyHandler} from './weaponReadiness';
-import { actorFor, actionIssues, validateBasicAction, payBasicAction, mutate as mutateCombatState, resourceSpendEligible, reviewedOrdinaryHealing, conditionTransitionWeapon, reviewedReadinessWeapon } from './basicCombatState';
+import { actorFor, actionIssues, validateBasicAction, payBasicAction, mutate as mutateCombatState, resourceSpendEligible, reviewedOrdinaryHealing, reviewedWornTimedModifier, conditionTransitionWeapon, reviewedReadinessWeapon } from './basicCombatState';
 
 export function createResolver(geometry?:GroundGeometry){
  const composedClass=classPrimitivePorts(id=>registry.action(id),geometry?.strike);
@@ -124,6 +125,7 @@ localEffects.register(createWeaponParryHandler(geometry?.strike&&{encounterId:ge
  localEffects.register(createEquipmentHandler(geometry,mutate));
 localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>registry.action(id),(state,i)=>{
  const actor=actorFor(state,i.action.context.actorId),g=geometry?.strike;
+ if(wornDailyActionIds.includes(i.action.definition.id))return !!g&&wornDailyHealingEligible(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.source.id,g);
  if(i.action.definition.id===RESUSCITATE)return nativeResuscitateEligible(state,i,g);
  if(i.action.definition.id===TREAT_POISON)return nativePoisonTreatmentEligible(state,i,g);
  if(i.action.definition.id===FIRST_AID)return nativeFirstAidEligible(state,i,g);
@@ -192,6 +194,7 @@ localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(
  },conditionTransitionWeapon));
 if(geometry?.strike){
  localEffects.register(reviewedOrdinaryHealing.contract.handler);
+ localEffects.register(reviewedWornTimedModifier(geometry.strike).contract.handler);
  localEffects.register(createAbilitySpendHandler(id=>registry.action(id),resourceSpendEligible,{encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createPackSeekHandler(geometry.strike));
  localEffects.register(createOrdinaryAthleticsHandler(geometry.strike));
