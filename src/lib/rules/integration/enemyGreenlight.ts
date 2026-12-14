@@ -106,7 +106,7 @@ export function enemyTurnIssues(actorIn:Combatant,encounter:CombatEncounterData,
    for(let step=0;step<MAX_DECISIONS_PER_TURN;step++){
     const actor=snapshot.state.find(c=>c.id===actorIn.id)!;
     if(actor.defeated)break;
-    const strike={encounter,tileMap,lightSources:encounter.lightSources??[],darknessZones:encounter.darknessZones??[],round,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true};
+    const strike={encounter,tileMap,lightSources:encounter.lightSources??[],darknessZones:encounter.darknessZones??[],round,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true,nowSeconds:(round-1)*6};
     const geometry=enemyPickupGeometry(snapshot,actor,{encounter,tileMap,strike});
     // The live enemy turn tries native save abilities before ordinary tactical
     // actions. Exercise the newly admitted authored family via the same route.
