@@ -1,6 +1,7 @@
 import {GORILLA_POUND,settleMonkPrelude} from './monkSkillPrelude';
 import {monkStrikeIds,monkStrikeAvailable,monkStrikeExtraDice,monkStrikeDamageWeapon,WOLF_DRAG,TIGER_SLASH_PUSH} from './monkStrikeActions';
 import {stumblingSwingOffGuard} from './stumblingStance';
+import {DUTIFUL_RETALIATION,dutifulRetaliationEligible} from './dutifulRetaliation';
 import {draftAssist} from '../combat/mountSupport';
 import {grindylowExtraReactionEligible,grindylowReactionDebit} from './grindylowReaction';
 import {submergedWaterFootprint,aquaticNonFireComponents} from '../combat/waterMovement';
@@ -48,7 +49,7 @@ import {isReviewedThrownWeaponId,reviewedCarriedThrow,carriedThrowStockIssue,car
 import {strikeDamageSource,shadowStrikeLight} from './strikeDamageSource';
 import {bindStrikePhysicalDefense,concussiveContextIssue} from './strikePhysicalDefense';
 import {combatLightsForState} from './wispAbilities';
-import {creatureSizeRank,withinCreatureReach} from '../combat/gridGeometry';
+import {creatureSizeRank,creatureDistanceFt,withinCreatureReach} from '../combat/gridGeometry';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import { weaponTurnId, countsAsWeaponStrike, strikeDamageType } from './weaponHistory';
 import { hasActionGrant } from '../imports/actionGrants';
@@ -148,7 +149,9 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(actionId===SUPLEX&&(mode!=='ordinary'||!suplexAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Suplex requires an owned feat, unarmed melee Strike and your held target'];
  if(actionId===COMBAT_GRAB&&(mode!=='ordinary'||!combatGrabAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Combat Grab requires acquired Press feat, prior attack, melee weapon, free hand, target in hand reach and no existing hold'];
  if(actionId===ASSISTING_SHOT&&(mode!=='ordinary'||!assistingShotAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Assisting Shot requires an acquired Press feat, prior attack and ranged weapon on own turn'];
- const legality=validateStrike(a,t,w,state,geometry.tileMap,cost,mode==='ordinary'&&actionId===STRIKE,actionId===LUNGE_STRIKE?5:0);
+ const retaliation=actionId===DUTIFUL_RETALIATION;
+ if(retaliation&&(mode!=='reaction'||!dutifulRetaliationEligible(state,a,t,w,reactionPaid)))return ['Dutiful Retaliation unavailable'];
+ const legality=validateStrike(a,t,w,state,geometry.tileMap,cost,mode==='ordinary'&&actionId===STRIKE,retaliation?Math.max(0,creatureDistanceFt(a,t)):actionId===LUNGE_STRIKE?5:0);
  if(!legality.allowed)return [legality.reason];
  if(mode!=='reaction'&&!actsOnOwnerTurn(a,geometry.turnOwnerId)){
   const owner=state.find(c=>c.id===geometry.turnOwnerId);
@@ -226,7 +229,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
    working=type===AUTHORED_NPC_STOCK?applyAuthoredNpcStockChange(working,change,geometry):applyStrikeChange(working,change,undefined,change.type==='strike.reaction'?geometry.encounter.id:undefined);changes.push(change);
  };
  if(mode==='reaction'&&!options.reactionPaid)append('strike.reaction',attacker.id,grindylowReactionDebit(attacker,weapon,geometry.encounter.id));
- if((mode!=='reaction'||geometry.turnOwnerId===attacker.id)&&!options.deferMap&&!exacting)append('strike.debit',attacker.id,{cost:0,map:vicious?2:1,kind:'strike'});
+ if((mode!=='reaction'||actsOnOwnerTurn(attacker,geometry.turnOwnerId))&&!options.deferMap&&!exacting)append('strike.debit',attacker.id,{cost:0,map:vicious?2:1,kind:'strike'});
  if(vicious||instance.actionId===UNITED_ASSAULT||instance.actionId===GORILLA_POUND)append('strike.flourish',attacker.id,{});
  if(weaponId===GUARD_CROSSBOW_ID)append('strike.guard-bolt',attacker.id,{encounterId:geometry.encounter.id,round:geometry.round});
  if(publishedReloadBinding(attacker,weaponId))append('strike.carried-ammo',attacker.id,{weaponId,encounterId:geometry.encounter.id,round:geometry.round});
@@ -272,7 +275,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
    append('strike.prepared-aid',aid.aider.id,{helpedId:attacker.id,...(target.side!==attacker.side&&ownedArchetypeGrant(aid.aider,'deftCooperation')?{targetId,natural:aid.natural}:{})});
    events.push({...event(instance,'check.after',attacker.id,{kind:'aid',degree:aid.degree,value:aid.value,natural:aid.natural,detail:aid.detail,label:aid.label}),id:instance.id+':prepared-aid',actorId:aid.aider.id,actionId:'basic:aid'});
  }
- const map=mode==='reaction'&&geometry.turnOwnerId!==attacker.id?0:options.mapOverride??attacker.attacksThisTurn;
+ const map=mode==='reaction'&&!actsOnOwnerTurn(attacker,geometry.turnOwnerId)?0:options.mapOverride??attacker.attacksThisTurn;
  const useInt=attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&devisedForStrike(attacker,targetId,weapon)!==undefined&&investigatorWeapon(weapon,attacker);
  const lizard=draftAssist(readState,attacker.id,target);
  const assistance=target.conditions.filter(c=>c.name==='Assisting Shot'&&!!c.sourceId&&c.sourceId!==attacker.id);

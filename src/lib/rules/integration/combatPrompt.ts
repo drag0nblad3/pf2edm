@@ -2,6 +2,7 @@ import type { Combatant } from '../../../types/pf2e';
 import type { RuleSnapshot } from '../core/transactions';
 import type { ReactionDecision } from '../core/contracts';
 const labels:Record<string,string>={
+ 'actions:KyKXp599tK9BgodC':'Dutiful Retaliation',
  'equipment:ZCsksGf6NPUKz2Uw':'Activate Potency Crystal — free, +1 striking until end of turn',
  'actions:9KkkDjNz5HMtutwA':'Inevitable Return — create a thrall in the fallen enemy’s space',
  'reaction:intercept-attack':'Intercept Attack — take damage for ally',
@@ -32,6 +33,9 @@ const labels:Record<string,string>={
  * authoritative reaction window still validates the opaque ID on resume. */
 function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state:readonly Combatant[]){
  const base=labels[choice.actionId]??choice.actionId;
+ if(choice.actionId==='actions:KyKXp599tK9BgodC'){
+  try{const parts=JSON.parse(choice.id);const w=state.find(a=>a.id===choice.reactorId)?.weapons.find(w=>w.id===parts[3]);if(w)return base+' — '+w.name;}catch{}
+ }
  if(choice.actionId==='reaction:reactive-strike'){
   try{
    const parts=JSON.parse(choice.id);
