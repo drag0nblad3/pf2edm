@@ -26,9 +26,10 @@ export function packSeekRequest(id:string,actorId:string):ActionRequest{return {
 export const hasReviewedEnemySeek=(a:Combatant)=>a.side==='enemy'&&Number.isFinite(a.perception);
 const familiarObserver=(actor:Combatant,state:readonly Combatant[])=>actor.side==='pc'&&actor.companionKind==='familiar'&&
  state.some(owner=>owner.id===actor.masterCombatantId&&owner.side===actor.side&&!owner.defeated&&owner.currentHp>0);
-const reviewedSeekActor=(actor:Combatant,state:readonly Combatant[])=>hasReviewedEnemySeek(actor)||Number.isFinite(actor.perception)&&(familiarObserver(actor,state)||constructTremorsenseRange(actor,state)!==undefined);
+export const eidolonSenseObserver=(actor:Combatant,state:readonly Combatant[])=>actor.side==='pc'&&actor.companionKind==='eidolon'&&!!(actor.senseRanges?.scent||actor.senseRanges?.tremorsense||actor.senseRanges?.wavesense)&&state.some(owner=>owner.id===actor.masterCombatantId&&owner.side==='pc'&&!owner.defeated&&owner.currentHp>0);
+const reviewedSeekActor=(actor:Combatant,state:readonly Combatant[])=>hasReviewedEnemySeek(actor)||Number.isFinite(actor.perception)&&(familiarObserver(actor,state)||eidolonSenseObserver(actor,state)||constructTremorsenseRange(actor,state)!==undefined);
 export function packSeekIssue(actor:Combatant,g:StrikeGeometry,state:readonly Combatant[]=[actor]):string|undefined{
- if(actor.mergedFamiliar||!reviewedSeekActor(actor,state)||!(familiarObserver(actor,state)?actor.masterCombatantId===g.turnOwnerId:actsOnOwnerTurn(actor,g.turnOwnerId))||actor.side==='pc'&&!actor.commandedThisTurn&&!independentActionActive(actor)||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Actor cannot Seek';
+ if(actor.mergedFamiliar||!reviewedSeekActor(actor,state)||!(familiarObserver(actor,state)?actor.masterCombatantId===g.turnOwnerId:actsOnOwnerTurn(actor,g.turnOwnerId))||actor.side==='pc'&&!eidolonSenseObserver(actor,state)&&!actor.commandedThisTurn&&!independentActionActive(actor)||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Actor cannot Seek';
 }
 type Detection='undetected'|'hidden';
 type Candidate={target:Combatant;previous:Detection;precise:boolean;nonvisual:boolean;hearingOnly:boolean};

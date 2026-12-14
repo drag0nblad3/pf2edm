@@ -133,3 +133,43 @@ assert.equal(feintAttackOffGuard(target,settleEscapeConditions({...acrobat,feats
  const denied=dispatchCombatAction(initialCombatantSnapshot([{...pc,feats:[]},enemy]),ordinaryAthleticsRequest('staff-trip-denied',pc.id,enemy.id,'trip'),0,geom,{next:()=>.45}).snapshot;
  assert.equal(denied.revision,0);
 }
+
+// Punishing Shove shares the existing paid board Shove and damage owner.
+import {classFeatPunishingShoveDamage} from '../src/lib/rules/combat/classFeatPassives';
+import {executeBoardShove} from '../src/components/executeBoardShove';
+{
+ const feat=classifyImportedFeat('Punishing Shove','Class',1);
+ const guardian:Combatant={...player,className:'Guardian',playerAttributes:{str:3,dex:0,con:0,int:0,wis:0,cha:0},skillRanks:{athletics:2},feats:[feat]};
+ assert.equal(classFeatPunishingShoveDamage(guardian,'success'),3);
+ assert.equal(classFeatPunishingShoveDamage(guardian,'criticalSuccess'),6);
+ assert.equal(classFeatPunishingShoveDamage({...guardian,skillRanks:{athletics:4}},'success'),5);
+ assert.equal(classFeatPunishingShoveDamage({...guardian,skillRanks:{athletics:6}},'success'),9);
+ assert.equal(classFeatPunishingShoveDamage({...guardian,skillRanks:{athletics:8}},'criticalSuccess'),30);
+ assert.equal(classFeatPunishingShoveDamage(guardian,'failure'),0);
+ assert.equal(classFeatPunishingShoveDamage({...guardian,feats:[]},'success'),0);
+ assert.equal(classFeatPunishingShoveDamage({...guardian,feats:[{...feat,publishedFeatSourceId:'feats:forged'}]},'success'),0);
+ assert.equal(classFeatPunishingShoveDamage({...guardian,skillRanks:{athletics:0}},'success'),0);
+ // A wall/map edge stops movement, not the successful check's damage rider.
+ const packets:unknown[][]=[];
+ const ports={combatants:[guardian,enemy],encounter:{...arena,gridWidth:3},tileMap,encounterLevel:1,
+  applyDamageToCombatant:(...args:unknown[])=>packets.push(args),setAdjNote:()=>{},setShowAdjudicate:()=>{},triggerUnitSlide:()=>{},setCombatants:()=>{},boardStrikeGeometry:()=>({})} as unknown as Parameters<typeof executeBoardShove>[0];
+ const result=executeBoardShove(ports,guardian,enemy,'success',20,10);
+ assert.match(result.extraNote,/Blocked from moving/);
+ assert.deepEqual(packets,[[enemy.id,3,'bludgeoning',false,'Punishing Shove',{attackerId:guardian.id}]]);
+}
+
+// Heavy armor changes only the effective size comparison for maneuvers.
+import {maneuverSizeRank} from '../src/lib/rules/combat/athleticsManeuvers';
+{
+ const feat={id:'feats:BrBDJxzIUFpmCG1V',name:'Larger Than Life (Guardian)',summary:'',ruleStatus:'custom' as const,category:'Class' as const,level:1,publishedFeatSourceId:'feats:BrBDJxzIUFpmCG1V'};
+ const guardian:Combatant={...player,className:'Guardian',wornArmorCategory:'heavy',feats:[feat]};
+ for(const action of ['trip','grapple','shove','disarm','reposition']){
+  assert.equal(athleticsTargetSizeAllowed(guardian,{size:'Huge'},action),true);
+  assert.equal(athleticsTargetSizeAllowed({...player,size:'Small'},guardian,action),false);
+  assert.equal(athleticsTargetSizeAllowed({...guardian,wornArmorCategory:'medium'},{size:'Huge'},action),false);
+ }
+ assert.equal(maneuverSizeRank(guardian,'escape'),2);
+ assert.equal(guardian.size,'Medium');
+ assert.equal(athleticsTargetSizeAllowed({...guardian,feats:[]},{size:'Huge'},'trip'),false);
+ assert.equal(athleticsTargetSizeAllowed({...guardian,feats:[{...feat,publishedFeatSourceId:'feats:wrong'}]},{size:'Huge'},'trip'),false);
+}

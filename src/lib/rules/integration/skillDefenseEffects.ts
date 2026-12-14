@@ -1,3 +1,4 @@
+import {bestBamboozlingSkill} from './bardFeatures';
 import {familiarAid} from './familiarAid';
 import {accompanist} from './familiarSupport';
 import {deceptiveTacticsFeatRank} from './commanderWarfareLore';
@@ -42,9 +43,11 @@ function historyBonus(actor:(Pick<Combatant,'level'|'feats'|'skillRanks'>&Partia
 }
 /** Both native opposed checks and existing composed activities use the same
  * condition ownership, clock and typed circumstance contribution. */
-export function interactionHistoryModifiers(target:Combatant,actorId:string,history:SkillInteractionHistory,source:string,actor?:Pick<Combatant,'id'|'level'|'feats'|'skillRanks'>&Partial<Combatant>):NumericModifier[]{
- const bonus=historyBonus(actor?.id===actorId?actor:undefined,history);
- return bonus>0&&target.conditions.some(k=>k.name===history.condition&&k.vsId===actorId&&(k.sourceId===undefined||k.sourceId===actorId))?[{source,type:'circumstance',value:bonus}]:[];
+export function interactionHistoryModifiers(target:Combatant,actorId:string,history:SkillInteractionHistory,source:string,actor?:Pick<Combatant,'id'|'level'|'feats'|'skillRanks'>&Partial<Combatant>,performanceDiversion=false):NumericModifier[]{
+ const matching=target.conditions.filter(k=>k.name===history.condition&&k.vsId===actorId&&(k.sourceId===undefined||k.sourceId===actorId));
+ const bonus=performanceDiversion&&history.condition==='Diversion Alert'?
+  (matching.some(k=>k.applicationId!=='bamboozling-performance')?history.dcBonus:2):historyBonus(actor?.id===actorId?actor:undefined,history);
+ return bonus>0&&matching.length?[{source,type:'circumstance',value:bonus}]:[];
 }
 export function interactionHistoryCondition(actorId:string,history:SkillInteractionHistory):ConditionInstance{
  return {name:history.condition,vsId:actorId,sourceId:actorId,durationRounds:history.rounds,expiresOnId:actorId,expiresAt:'start'};
@@ -105,7 +108,10 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       try{read(state,i);return [];}catch(e){return [{code:'skill-defense-unavailable',ruleId:i.effect.id,message:String(e),source:i.action.definition.source}];}
     },
     begin(state,i,random){
-      const {actor,c,binding,policy,recipient}=read(state,i),{definition}=binding,source=definition.source;
+      const {actor,c,binding,policy:basePolicy,recipient}=read(state,i),{definition}=binding,source=definition.source;
+      const skill=bestBamboozlingSkill(actor,definition.id,basePolicy.skill);
+      const policy={...basePolicy,skill};
+      const performanceDiversion=definition.id==='basic:create-a-diversion'&&basePolicy.skill==='deception'&&skill==='performance';
       const roll=dieRollerFromRandom(random);
       const disruption=actionDisruption(projectCombatConditions(actor),{id:definition.id,traits:definition.traits.action?.map(t=>t.id)??[]});
       if(disruption&&!resolveFlatCheck(disruption.dc,roll).success)
@@ -127,7 +133,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           explicitEffectTraitImmunities(target,['auditory']).length>0||
           target.immunities?.some(t=>t.trim().toLowerCase()==='auditory'));
         const history=policy.interactionHistory;
-        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor):[]).dc:10+resolveEffectiveSave(target,policy.defense,commanderBannerFearModifiers(state,target,policy.defense,definition.traits.action?.map(t=>t.id),geometry)).total;
+        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor,performanceDiversion):[]).dc:10+resolveEffectiveSave(target,policy.defense,commanderBannerFearModifiers(state,target,policy.defense,definition.traits.action?.map(t=>t.id),geometry)).total;
         const rolledDegree=evaluateCheckDegree(natural,total,dc);
         const initialDegree:DegreeOfSuccess=policy.totalThreshold?(total>=dc?(rolledDegree==='criticalSuccess'?'criticalSuccess':'success'):'failure'):rolledDegree;
         const traitDegree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;
@@ -143,7 +149,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
         const degreeChange=binding.onDegree?.(i.occurrenceId+':degree:'+tid,actor,target,degree);
         if(degreeChange)changes.push(degreeChange);
         if(history){
-          const condition=interactionHistoryCondition(actor.id,history);
+          const condition={...interactionHistoryCondition(actor.id,history),...(performanceDiversion?{applicationId:'bamboozling-performance'}:{})};
           changes.push({id:i.occurrenceId+':interaction-history:'+tid,type:'ancestry.condition',entityId:tid,source,data:{condition:json(condition)}});
           events.push(event('interaction-history:'+tid,'condition.apply',{condition:condition.name,durationRounds:history.rounds}));
         }

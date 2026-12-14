@@ -39,6 +39,7 @@ export function movementTurnAllowed(state:readonly Combatant[],actor:Combatant,g
     return actor.side==='pc' && (mode==='leap'||!!actor.alternateSpeeds?.[mode]) && (actor.commandedThisTurn===true||independentActionActive(actor)) &&
       actor.masterCombatantId===turn && state.some(c=>c.id===turn && c.side===actor.side && !c.defeated && c.currentHp>0);
   }
+  if(actor.companionKind==='eidolon'&&mode==='swim')return actor.side==='pc'&&!!actor.alternateSpeeds?.swim&&actor.masterCombatantId===turn&&state.some(owner=>owner.id===turn&&owner.side==='pc'&&!owner.defeated&&owner.currentHp>0);
   if(mode==='leap')return false;
   if(isPrototypeConstruct(actor))return mode==='fly'?ownedConstructFly(state,actor,turn):reviewedSwimTurn(state,actor,turn);
   if(mode==='fly')return turn===actor.id;
