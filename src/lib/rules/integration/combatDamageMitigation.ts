@@ -1,4 +1,6 @@
 import {ongoingSelfishnessResistance} from '../progression/champion';
+import {innerFireResistance} from '../combat/monkFeatRules';
+import {activeClassStance} from '../../earlyClassFeatures';
 import {levelSixResistances} from '../combat/levelSixClassFeats';
 import {timedPersistentDamageResistance} from './timedConsumableEffects';
 import {kineticistOriginResistances} from './kineticistJunctions';
@@ -11,7 +13,7 @@ import type {CombatDamageInput} from './combatDamage';
 import {oracleCurseDefenses} from '../../oracleClass';
 import {actorDraconicResistance} from '../../versatileHeritageChoices';
 import { strikeExploit } from './thaumaturge';
-import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance} from '../../earlyClassFeatures';
+import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance,stanceFireResistance} from '../../earlyClassFeatures';
 import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 /** Pure shared IWR projection, also used to authorize a damage response.
  * No HP, reaction, resource, or condition mutation occurs here. */
@@ -24,7 +26,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const ongoing=source&&!extra?.falling&&!extra?.persistentRecovery?.length&&!extra?.persistentOrigin?ongoingSelfishnessResistance(target,source.id):0;
   const reactionResistance=Math.max(extra?.reactionResistance??0,ongoing);
   // Cobra Stance: poison resistance equal to half level.
-  const poisonResistance=stancePoisonResistance(target);
+  const poisonResistance=stancePoisonResistance(target),inner=innerFireResistance(target,activeClassStance(target)),fireResistance=Math.max(inner,stanceFireResistance(target));
   const dragonResistance=source?.traits?.includes('dragon')?actorDraconicResistance(target,source):undefined;
   // Oracular curse: weaknesses while cursebound; matching resistances and immunities are suppressed.
   const curse=oracleCurseDefenses(target);
@@ -46,7 +48,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
     ...(skin?[skin]:[]),
     ...(dragonResistance?[dragonResistance]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
-    ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[])]};
+    ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[]),...kept(fireResistance>0?[{type:'fire',value:fireResistance}]:[]),...kept(inner>0?[{type:'cold',value:inner}]:[])]};
   // Phase Familiar: resistance to all damage and immunity to precision for this event.
   const phase=extra?.phaseFamiliarResistance??0;
   const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...(reacted.resistances??[]),{type:'all',value:phase}]}:reacted;

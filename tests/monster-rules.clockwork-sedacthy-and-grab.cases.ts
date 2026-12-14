@@ -1,3 +1,5 @@
+import {classStanceState} from '../src/lib/earlyClassFeatures';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {STRIKE_FOLLOWUP} from '../src/lib/rules/integration/strikeFollowupDefinitions';
 import {applyStrikeFollowup} from '../src/lib/rules/integration/strikeFollowup';
 import assert from 'node:assert/strict';
@@ -136,6 +138,18 @@ for(const [parent,weaponId] of [['pathfinder-monster-core:H7z7VHzlHlEFev1r','B9C
  assert.ok(followup);assert.equal(followup.data.weaponId,weaponId);
  assert.throws(()=>applyStrikeFollowup(hit.snapshot.state,{...followup,source:{...followup.source,id:'foreign'}}));
  assert.throws(()=>applyStrikeFollowup(grab.snapshot.state,followup));
+ // Initial Grab attempts touch the Monk even on a failed Athletics check.
+ if(weaponId==='B9C716BDIWeqDrLI'||parent===giantMorayRootId){
+  // Brine Shark has published fire resistance 5; Giant Moray Eel has none.
+  // Both must settle contact, even when resistance absorbs all its damage.
+  const beforeGrab=hit.snapshot.state.map(c=>c.id===prey.id?{...c,className:'Monk',level:6,feats:[{...classifyImportedFeat('Inner Fire (Monk)','Class',6),publishedFeatSourceId:'feats:PdQAAKtCW5dS9IYj'}],stanceState:classStanceState('Stoked Flame Stance'),playerAttributes:{str:2,dex:2,con:2,int:0,wis:3,cha:0}}:c);
+  const innerGrab=dispatchCombatAction(initialCombatantSnapshot(beforeGrab),monsterGrabRequest('inner-fire-grab',actor.id,prey.id),0,g,{next:()=>0.99});
+  assert.ok(innerGrab.route.route==='resolver'&&innerGrab.route.result.status==='completed',JSON.stringify(innerGrab.route));
+  const expectedFireDamage=parent===giantMorayRootId?3:0;
+  assert.equal(innerGrab.snapshot.state.find(c=>c.id===actor.id)?.currentHp,after.currentHp-expectedFireDamage);
+  const paid=innerGrab.snapshot.receipts.at(-1)!.changes.find(c=>c.type===STRIKE_FOLLOWUP);
+  assert.ok(Array.isArray(paid?.data.innerFireDice));
+ }
  const held=grab.snapshot.state.find(c=>c.id===prey.id)?.conditions.find(c=>c.name==='Restrained');assert.equal(held?.sourceId,actor.id);assert.equal(held?.durationRounds,2);
  assert.deepEqual(dispatchCombatAction(grab.snapshot,req,hit.snapshot.revision,g,{next:()=>0}).snapshot,grab.snapshot);
  const next=clockworkTick(grab.snapshot.state,[actor.id],'end').combatants.map(c=>c.id===actor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c);

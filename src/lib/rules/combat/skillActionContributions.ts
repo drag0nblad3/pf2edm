@@ -1,3 +1,4 @@
+import {stanceClimbDegree} from '../../earlyClassFeatures';
 import {classFeatSwimCheckDegree} from './classFeatPassives';
 import {effectiveCombatSkillRank} from '../integration/temporaryMutagenSkills';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -5,7 +6,7 @@ import type {Combatant,ConditionInstance,DegreeOfSuccess,SkillKey} from '../../.
 import type {NumericModifier} from '../resolution/modifiers';
 import links from '../../../data/compendium/feats-source-links.json';
 
-type Owner=Pick<Combatant,'feats'|'level'|'skillRanks'|'playerAttributes'>&Partial<Pick<Combatant,'side'|'id'|'sourceCharacterId'|'conditions'|'skills'|'className'|'masterCombatantId'>>;
+type Owner=Pick<Combatant,'feats'|'level'|'skillRanks'|'playerAttributes'>&Partial<Pick<Combatant,'side'|'id'|'sourceCharacterId'|'conditions'|'skills'|'className'|'masterCombatantId'|'stanceState'>>;
 type SkillContext={action:'demoralize'|'coerce';skill:SkillKey;physicalMenace:boolean;targetLevel:number;degree?:DegreeOfSuccess};
 type ActionRule={source:string;minimumLevel:number;minimumRank:number;minimumStrength?:number;actions:readonly SkillContext['action'][];
  physicalMenace?:true;circumstance?:number;increased?:{rank:number;strength:number;value:number};ignoreLanguagePenalty?:true;
@@ -73,6 +74,7 @@ export function skillOutcomeMovementAllowance(actor:Owner,action:string,speed:nu
 }
 export function climbMovementAllowance(actor:Owner,speed:number,degree:DegreeOfSuccess):number{
  if(speed<=0)return 0;
+ degree=stanceClimbDegree(actor,degree);
  const ordinary=5+5*Math.max(0,Math.floor(speed/20)-1)+(degree==='criticalSuccess'?5:0);
  return skillOutcomeMovementAllowance(actor,'climb',speed,ordinary,degree);
 }

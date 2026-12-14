@@ -1,3 +1,4 @@
+import {brawlingFocusCritical} from '../combat/monkFeatRules';
 import {ownsPeerless} from '../imports/exemplarEpithet';
 import { blessedArmamentCritical } from '../progression/champion';
 import {classCriticalEligibility} from './classCriticalPredicates';
@@ -12,7 +13,7 @@ import { evaluateCheckDegree,checkedDie,type DieRoller } from '../resolution/che
 
 export function criticalSpecializationActive(actor:Combatant,weapon:WeaponAttack,target?:Combatant,offGuard?:boolean){
  if(ancestryStrikeSuppressesSpecialization(actor,weapon))return false;
- if(blessedArmamentCritical(actor,weapon.id)||ownsPeerless(actor)||archetypeWeaponCritical(actor,weapon)||fixedAncestryWeaponCritical(actor,weapon))return true;
+ if(brawlingFocusCritical(actor,weapon)||blessedArmamentCritical(actor,weapon.id)||ownsPeerless(actor)||archetypeWeaponCritical(actor,weapon)||fixedAncestryWeaponCritical(actor,weapon))return true;
  if(actor.criticalSpecializationFromClass)return classCriticalEligibility(actor,weapon,target,offGuard)===true;
  // Old saves lack the acquisition projection; preserve their historical behavior.
  return !!actor.hasCritSpecialization&&(actor.className?.trim().toLowerCase()!=='barbarian'||(hasCondition(actor,'Raging')&&!weapon.isRanged));
@@ -22,7 +23,7 @@ export function criticalSpecializationActive(actor:Combatant,weapon:WeaponAttack
 export function criticalSpecializationSupported(actor:Combatant,weapon:WeaponAttack,target?:Combatant,offGuard?:boolean){
  if(ancestryStrikeSuppressesSpecialization(actor,weapon))return true;
  // Unknown context cannot certify an atomic Strike as fully automated.
- if(actor.criticalSpecializationFromClass&&!ownsPeerless(actor)&&!blessedArmamentCritical(actor,weapon.id)&&!archetypeWeaponCritical(actor,weapon)&&!fixedAncestryWeaponCritical(actor,weapon)&&classCriticalEligibility(actor,weapon,target,offGuard)===undefined)return false;
+ if(actor.criticalSpecializationFromClass&&!brawlingFocusCritical(actor,weapon)&&!ownsPeerless(actor)&&!blessedArmamentCritical(actor,weapon.id)&&!archetypeWeaponCritical(actor,weapon)&&!fixedAncestryWeaponCritical(actor,weapon)&&classCriticalEligibility(actor,weapon,target,offGuard)===undefined)return false;
  if(!criticalSpecializationActive(actor,weapon,target,offGuard))return true;
  const spec=getCritSpecDescription(weapon.group);
  return !!spec.label&&!spec.pushFt&&!spec.splashToAdjacent&&!spec.needsAdjacentSurface&&(!spec.saveType||Number.isSafeInteger(actor.classDC));

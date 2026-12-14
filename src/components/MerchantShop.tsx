@@ -1,7 +1,7 @@
 import {useMemo,useState} from 'react';
 import {defaultMerchantFilters,filterMerchantStock,merchantStock,merchantLevelCap,type MerchantOffer,type MerchantFilters} from '../lib/merchantStock';
 import {useInspect,buildConsumableInspect} from './InspectOverlay';
-export function MerchantShop({campaignId,sessionNumber,partyLevel,gold,recipient,onBuy,personal=false}:{campaignId:string;sessionNumber:number;partyLevel:number;gold:number;recipient:string;personal?:boolean;onBuy:(offer:MerchantOffer,recipient:string)=>void}){
+export function MerchantShop({campaignId,sessionNumber,partyLevel,gold,recipient,onBuy,onBargain,canBargain,personal=false}:{campaignId:string;sessionNumber:number;partyLevel:number;gold:number;recipient:string;personal?:boolean;onBuy:(offer:MerchantOffer,recipient:string)=>void;onBargain?:(offer:MerchantOffer)=>void;canBargain?:(offer:MerchantOffer)=>boolean}){
  const [filters,setFilters]=useState<MerchantFilters>(defaultMerchantFilters);
  const {inspect}=useInspect();
  const stock=useMemo(()=>merchantStock(campaignId,sessionNumber,partyLevel),[campaignId,sessionNumber,partyLevel]);
@@ -29,6 +29,6 @@ export function MerchantShop({campaignId,sessionNumber,partyLevel,gold,recipient
  <p className="text-[11px] text-[#B4BAC6] line-clamp-3">{item.description}</p>
  <p className="text-[10px] text-[#9CA3AF]">{item.kind==='supply'?'Combat-ready (existing effects)':personal?'Personal inventory · supported profiles or manual gear':'Vault purchase · manual equipment/effects'}</p></div>
  <div className="flex gap-2"><button type="button" className="px-2 py-2 text-[#E5B85C] border border-white/15 rounded" onClick={()=>inspect(item.kind==='supply'?buildConsumableInspect({id:item.id,quantity:1,usedThisSession:0,...item.supply.template}):{title:item.name,subtitle:'Compendium equipment',badge:item.priceGp+' gp',accent:'gold',traits:item.equipment.t,stats:[{label:'Level',value:String(item.level)},{label:'Rarity',value:item.rarity}],sections:[{heading:'Item rules',body:item.description},{heading:'Source',body:item.equipment.src},{heading:'Automation',body:'Vault purchase; equipping and effects require separate support.'}]})}>Details</button>
- <button type="button" disabled={!recipient||gold<item.priceGp} onClick={()=>onBuy(item,recipient)} className="flex-1 py-2 rounded bg-[#D4A24C]/20 text-[#E5B85C] hover:bg-[#D4A24C]/40 disabled:opacity-40">{gold<item.priceGp?'Need '+item.priceGp+' gp':item.kind==='supply'?'Buy supply':personal?'Buy to inventory':'Buy to vault'}</button></div></div>)}
+ <button type="button" disabled={!recipient||gold<item.priceGp} onClick={()=>onBuy(item,recipient)} className="flex-1 py-2 rounded bg-[#D4A24C]/20 text-[#E5B85C] hover:bg-[#D4A24C]/40 disabled:opacity-40">{gold<item.priceGp?'Need '+item.priceGp+' gp':item.kind==='supply'?'Buy supply':personal?'Buy to inventory':'Buy to vault'}</button>{onBargain&&<button type="button" disabled={!recipient||!canBargain?.(item)} onClick={()=>onBargain(item)} className="px-2 py-2 rounded border border-white/15 text-[#E5B85C] disabled:opacity-40">Bargain hunt</button>}</div></div>)}
  </div></div>;
 }

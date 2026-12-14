@@ -1,9 +1,13 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleEvent,ReactionChoice,StateChange} from '../core/contracts';
+import type {EffectInvocation} from '../core/effectRegistry';
+import type {MovementPath} from './movementWindows';
 import type {GroundGeometry} from './groundMovement';
 import {planGroundMovement,projectGroundMove} from './groundMovement';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
+import {ownsActionSource} from '../exploration/authoredSkillActions';
+import {creatureDistanceFt,footprintsOverlap} from '../combat/gridGeometry';
 import {lookupCreature} from '../../bestiary';
 import {templateForCreature} from '../../pf2eRules';
 
@@ -25,6 +29,10 @@ export const isScuttleCompletion=(e:RuleEvent)=>e.type==='movement.completed'&&e
 function options(state:readonly Combatant[],moverId:string,reactorId:string,g:GroundGeometry){
  const mover=state.find(a=>a.id===moverId),a=state.find(c=>c.id===reactorId);
  if(!mover||!a||mover.id===a.id||mover.side!==a.side||!ordinary(mover)||!goblin(mover)||!owns(a,g)||!combatReactionEligible(a,action)||mover.zFt!==a.zFt||creatureDistanceFt(a,mover)!==5)return [];
+ return reactionStepPlans(state,a,g);
+}
+/** Shared safe Step planner for triggered movement. */
+function reactionStepPlans(state:readonly Combatant[],a:Combatant,g:GroundGeometry){
  // Hazard, fall and special terrain entry require the general subordinate entry
  // transaction; do not offer those destinations through the safe Step subset.
  if(state.some(c=>c.temporaryTerrain?.length))return [];
@@ -34,19 +42,53 @@ function options(state:readonly Combatant[],moverId:string,reactorId:string,g:Gr
   return p.route==='resolver'&&p.suppressReactions&&p.path.length===2&&p.zFt===a.zFt&&p.cost<=5?[p]:[];
  }));
 }
+const teamworkSource='feats:5XwTj6DBX2a2q97E',teamworkAction='reaction:tumbling-teamwork';
+const ownsTeamwork=(a:Combatant)=>a.side==='pc'&&ordinary(a)&&(effectiveCombatSkillRank(a,'acrobatics')??0)>=4&&ownsActionSource(a,teamworkSource,2);
+function teamworkOptions(state:readonly Combatant[],moverId:string,enemyId:string,allyId:string,g:GroundGeometry){
+ const mover=state.find(a=>a.id===moverId),enemy=state.find(a=>a.id===enemyId),ally=state.find(a=>a.id===allyId);
+ if(!mover||!enemy||!ally||!ownsTeamwork(mover)||!ordinary(enemy)||!ordinary(ally)||ally.id===mover.id||ally.side!==mover.side||enemy.side===mover.side||
+  enemy.zFt!==ally.zFt||creatureDistanceFt(ally,enemy)!==5||!combatReactionEligible(ally,action))return [];
+ return reactionStepPlans(state,ally,g).filter(p=>creatureDistanceFt({...ally,x:p.x,y:p.y,zFt:p.zFt},enemy)===5);
+}
+/** Freeze one eligible ally in the existing completion event. No Step
+ * is granted on a failed or incomplete crossing. */
+export function teamworkCompletionFacts(state:readonly Combatant[],i:EffectInvocation,path:MovementPath,events:readonly RuleEvent[],g:GroundGeometry):Record<string,string>{
+ const mover=state.find(a=>a.id===i.action.context.actorId);
+ const enemyId=i.action.context.facts['movement.passedEnemyId'];
+ const enemy=typeof enemyId==='string'?state.find(a=>a.id===enemyId):undefined;
+ const end=path.points.at(-1);
+ if(!mover||!enemy||!end||!ownsTeamwork(mover)||i.action.definition.id!=='basic:tumble'||mover.x!==end.x||mover.y!==end.y||mover.zFt!==end.zFt||
+  footprintsOverlap(mover,enemy)||!events.some(e=>e.type==='check.degree'&&e.data.kind==='movement-skill'&&e.data.label==='Tumble Through'&&['success','criticalSuccess'].includes(String(e.data.degree)))||
+  !path.points.slice(1,-1).some(p=>footprintsOverlap({...mover,...p},enemy)))return {};
+ const ally=state.find(a=>teamworkOptions(state,mover.id,enemy.id,a.id,g).length>0);
+ return ally?{teamworkEnemyId:enemy.id,teamworkAllyId:ally.id}:{};
+}
+export function teamworkChoices(state:readonly Combatant[],event:RuleEvent,g:GroundGeometry):ReactionChoice[]{
+ const {teamworkEnemyId,teamworkAllyId}=event.data;
+ if(!isScuttleCompletion(event)||event.actionId!=='basic:tumble'||typeof teamworkEnemyId!=='string'||typeof teamworkAllyId!=='string')return [];
+ return teamworkOptions(state,event.actorId,teamworkEnemyId,teamworkAllyId,g).map(p=>({id:JSON.stringify([event.id,teamworkAllyId,p.x,p.y]),eventId:event.id,reactorId:teamworkAllyId,actionId:teamworkAction}));
+}
 export function scuttleChoices(state:readonly Combatant[],event:RuleEvent,g:GroundGeometry):ReactionChoice[]{
  if(!isScuttleCompletion(event)||!event.instance||event.instance.mode!=='ordinary'||!['basic:stride','basic:step','basic:crawl'].includes(event.actionId))return [];
  return state.flatMap(a=>options(state,event.actorId,a.id,g).map(p=>({id:JSON.stringify([event.id,a.id,p.x,p.y]),eventId:event.id,reactorId:a.id,actionId})));
 }
 export function scuttleChange(state:readonly Combatant[],choice:ReactionChoice,event:RuleEvent,g:GroundGeometry):StateChange{
+ if(choice.actionId===teamworkAction){
+  if(!teamworkChoices(state,event,g).some(c=>c.id===choice.id&&c.reactorId===choice.reactorId))throw Error('Unbound allied Step reaction');
+  const [,,x,y]=JSON.parse(choice.id);
+  return {id:choice.id+':step',type:SCUTTLE_STEP,entityId:choice.reactorId,source:{id:teamworkSource,kind:'feat',name:'Tumbling Teamwork'},data:{moverId:event.actorId,enemyId:event.data.teamworkEnemyId!,x,y}};
+ }
  if(!scuttleChoices(state,event,g).some(c=>c.id===choice.id&&c.reactorId===choice.reactorId&&c.actionId===choice.actionId))throw Error('Unbound Scuttle reaction');
  const [, ,x,y]=JSON.parse(choice.id);
  return {id:choice.id+':step',type:SCUTTLE_STEP,entityId:choice.reactorId,source:{id:sourceId,kind:'creature',name:'Goblin Scuttle'},data:{moverId:event.actorId,x,y}};
 }
 export function applyScuttleChange(state:readonly Combatant[],change:StateChange,g:GroundGeometry){
  const {moverId,x,y}=change.data;
- if(change.type!==SCUTTLE_STEP||change.source.id!==sourceId||change.source.kind!=='creature'||typeof moverId!=='string'||typeof x!=='number'||typeof y!=='number')throw Error('Invalid Scuttle step receipt');
- const p=options(state,moverId,change.entityId,g).find(p=>p.x===x&&p.y===y);
+ if(change.type!==SCUTTLE_STEP||typeof moverId!=='string'||typeof x!=='number'||typeof y!=='number')throw Error('Invalid reaction Step receipt');
+ const enemyId=change.data.enemyId;
+ const plans=change.source.id===teamworkSource&&change.source.kind==='feat'&&typeof enemyId==='string'?teamworkOptions(state,moverId,enemyId,change.entityId,g):
+  change.source.id===sourceId&&change.source.kind==='creature'?options(state,moverId,change.entityId,g):[];
+ const p=plans.find(p=>p.x===x&&p.y===y);
  if(!p)throw Error('Scuttle destination or reaction unavailable');
  const paid=state.map(a=>a.id===change.entityId?spendCombatReaction(a,action):a);
  return projectGroundMove(paid,change.entityId,p,g);

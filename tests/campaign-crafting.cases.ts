@@ -313,3 +313,30 @@ import {ownsRunicCrafter,runicCrafterAutomaticFormulas} from '../src/lib/campaig
   }
  }
 }
+
+
+// Inventor (skill feat) researches a formula through the native Craft task.
+import {inventionChoices,prepareInvention,settleInvention} from '../src/lib/campaigns/inventFormula';
+import {planDowntimeProject as planFormulaProject} from '../src/lib/campaigns/downtimeProjects';
+const inventorFeat={...classifyImportedFeat('Inventor','Skill',2),publishedFeatSourceId:'feats:XR95taODq1sq82Du'};
+const researcherInventor={...scholar,feats:[inventorFeat]};
+const researchCampaign={...craftCampaign,roster:[researcherInventor]};
+assert.ok(inventionChoices(researcherInventor).some(o=>o.sourceId===bedroll.id));
+assert.equal(inventionChoices({...researcherInventor,feats:[]}).length,0);
+assert.equal(inventionChoices({...researcherInventor,equipment:[],equipmentSourceIds:{}}).length,0);
+assert.equal(inventionChoices(researcherInventor).some(o=>o.sourceId===life.id||o.sourceId===potion.id),false);
+assert.ok(inventionChoices({...researcherInventor,feats:[inventorFeat,alchemical,magical]}).some(o=>o.sourceId===life.id));
+const inventionPlan=planFormulaProject(researchCampaign,researcherInventor.id,'Invent Formula',5,bedroll.id,()=>20,'2026-12-13')!;
+assert.ok(inventionPlan);
+const invented=inventionPlan(researchCampaign);
+assert.equal(invented.treasuryGp,999.75);
+assert.equal(getDowntimeBudget(invented,invented.roster[0]).used,3);
+assert.ok(knowsFormula(invented.roster[0],bedrollItem));
+assert.equal(craftSetupDays(invented.roster[0],bedrollItem),1);
+assert.equal(invented.vaultItems?.length,0);
+assert.equal(inventionPlan(invented),invented);
+const failedResearch=prepareInvention(researchCampaign,researcherInventor.id,bedroll.id,2,()=>1,'2026-12-13')!;
+const failedInvention=settleInvention(researchCampaign,failedResearch);
+assert.equal(knowsFormula(failedInvention.roster[0],bedrollItem),false);
+assert.equal(getDowntimeBudget(failedInvention,failedInvention.roster[0]).used,2);
+assert.equal(prepareInvention({...researchCampaign,treasuryGp:0},researcherInventor.id,bedroll.id,2,()=>{throw Error('unfunded');},'2026-12-13'),undefined);
