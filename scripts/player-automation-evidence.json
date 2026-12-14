@@ -1803,7 +1803,7 @@
     "name": "Fire Savvy",
     "source": "Pathfinder Guns & Gears",
     "status": "partial",
-    "path": "src/lib/ancestryHeritageRules.ts",
+    "path": "src/lib/ancestryCombatPassives.ts",
     "marker": "feats:W5hgaJvaCrTKfYbC",
     "note": "Ordinary persistent fire recovery DC 10 and shared validated appropriate-assistance DC 5; smoke/ash suffocation success upgrade and fire assistance callers not newly verified.",
     "test": "tests/ancestry-resistance-choices.cases.ts",
