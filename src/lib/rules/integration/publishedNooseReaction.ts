@@ -24,9 +24,11 @@ const fingerprint='50a492e63ef99b3bcfc427d5d768fa8bc94fc907b12507c33553e3e7b6804
 export function executePublishedNooseReaction(snapshot:RuleSnapshot<Combatant[]>,placementId:string,actorId:string,encounter:CombatEncounterData,tx:string,random:RandomSource){
  const record=(archive.records as Record<string,unknown>)[publishedNooseSourceId],candidate=compilePublishedNooseComposition(publishedNooseSourceId,record);
  const move=snapshot.receipts.at(-1),actor=snapshot.state.find(a=>a.id===actorId);
+ const stepped=move?.request.actionId==='basic:step'&&JSON.stringify(move.request.choices?.path)==='["2,3","3,3"]';
+ const failedDisable=move?.request.actionId==='hazard:disable'&&move.request.targetIds.length===1&&move.request.targetIds[0]===placementId&&move.request.choices?.sourceId===publishedNooseSourceId&&move.events.some(e=>e.type==='check.degree'&&e.data.degree==='criticalFailure');
  if(!candidate||!isJson(steps)||candidate.hold.triggerId!==publishedNooseTriggerId||!placementId||!tx||snapshot.pending||!actor||actor.currentHp<=0||actor.defeated||
- move?.status!=='completed'||move.request.actionId!=='basic:step'||move.request.actorId!==actorId||move.revision!==snapshot.revision||
- JSON.stringify(move.request.choices?.path)!=='["2,3","3,3"]'||actor.x!==3||actor.y!==3||actor.zFt!==0||
+ move?.status!=='completed'||(!stepped&&!failedDisable)||move.request.actorId!==actorId||move.revision!==snapshot.revision||
+ actor.x!==3||actor.y!==3||actor.zFt!==0||
  snapshot.receipts.some(r=>r.request.id===tx))return;
  const source:RuleSource={id:publishedNooseSourceId,kind:'hazard',name:'Web Lurker Noose'};
  const rules=new RuleRegistry(),lookup=(id:string)=>rules.action(id),tiles=buildTileMap(encounter.terrainTiles);
