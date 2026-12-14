@@ -2464,5 +2464,18 @@
       "src/lib/characterSync.ts: preserve known equipment HP across reimport"
     ],
     "testCandidate": "tests/character-inventory-state.test.ts"
+  },
+  {
+    "id": "detection.sneak-cover-suppression",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/wornItemModifiers.ts",
+      "symbol": "wornPerceptionDefense"
+    },
+    "testCandidate": "tests/rules-worn-save-ownership.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatHide.ts: observer-specific Perception defense candidates retain Hide cover",
+      "src/lib/rules/integration/specialMovementChecks.ts: observer-specific Sneak defense suppresses cover bonus without removing shelter eligibility"
+    ]
   }
 ]
