@@ -52,7 +52,7 @@ const loreRows:readonly {feat:string;name:string;skills:readonly SkillKey[]}[]=[
  * validated ancestry/heritage eligibility and assigned the ancestry slot.
  * Exact identity, rather than an arbitrary matching display name, owns the grant. */
 export function ownedFixedAncestrySource(feats:readonly ImportedFeat[],level:number,row:{feat:string;sourceId:string},revision:string){
- if(isDniFeat(row.feat,row.sourceId))return undefined;
+ if(!Array.isArray(feats)||!Number.isSafeInteger(level)||level<1||isDniFeat(row.feat,row.sourceId))return undefined;
  return feats.find(f=>f.category==='Ancestry'&&!!f.slot&&f.name===row.feat&&
    Number.isSafeInteger(f.level)&&f.level>=1&&f.level<=level&&
    (f.sourceLink?f.sourceLink.documentId===row.sourceId&&f.sourceLink.revision===revision&&
