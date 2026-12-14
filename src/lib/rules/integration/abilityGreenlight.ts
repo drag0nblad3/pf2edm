@@ -24,6 +24,7 @@ import {damageReactionGreenlightIssues} from './damageReactionGreenlight';
 import {enemyReactiveStrikeIssues} from './partyMovementReactionGreenlight';
 import {dockhandActionGreenlightIssues} from './dockhandActionGreenlight';
 import {enemyAbilityIssue} from '../combat/enemyAbilityLimits';
+import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 
 /** Automatic greenlight by execution for placed enemy abilities, grouped by
@@ -112,14 +113,16 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
  const d=bindPublishedMonsterSave(origin,id,g);
  if(!d)return ['Save ability not bound to the spawned actor'];
  const issues:string[]=[];
+ const exposure=d.occupiedAffliction&&publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
+ if(d.occupiedAffliction&&!exposure)return ['Occupied-space affliction source unavailable'];
  for(const degree of Object.keys(DEGREE_SHIFT) as DegreeOfSuccess[]){
   // A natural 11 (midRandom) plus this modifier lands exactly on the degree.
   const save=d.dc+DEGREE_SHIFT[degree];
   // Adjacent first, then one square out, level with the footprint's middle.
-  const fp=footprint(origin),spots=[[1+fp,6],[1+fp,6+Math.floor(fp/2)],[2+fp,6],[2+fp,6+Math.floor(fp/2)]];
+  const fp=footprint(origin),spots=d.occupiedAffliction?[[origin.x,origin.y],[origin.x+fp-1,origin.y+fp-1]]:[[1+fp,6],[1+fp,6+Math.floor(fp/2)],[2+fp,6],[2+fp,6+Math.floor(fp/2)]];
   let target:Combatant|undefined,snapshot,request;
   for(const [x,y] of spots){
-   target={...probeTarget(origin,x,false),y,saves:{fortitude:save,reflex:save,will:save},immunities:[],resistances:[],weaknesses:[]} as unknown as Combatant;
+   target={...probeTarget(origin,x,false),y,saves:{fortitude:exposure?exposure.dc+DEGREE_SHIFT.failure:save,reflex:save,will:save},immunities:[],resistances:[],weaknesses:[]} as unknown as Combatant;
    snapshot=initialCombatantSnapshot([origin,target]);
    request=[...publishedMonsterSaveCandidates(snapshot,origin.id,'ability-greenlight:'+degree,g)].find(candidate=>candidate.actionId===id);
    if(request?.actionId===id)break;
@@ -140,7 +143,18 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
    // HP-changing conditions may independently reduce HP. Damage receipt
    // must match the table exactly even in that case.
    const hpChanging=outcome.conditions.some(c=>c.name==='Drained');
-   if((damageEvent?.data.amount??0)!==expected||(!hpChanging&&lost!==expected))issues.push(degree+' HP loss '+lost+', damage receipt '+String(damageEvent?.data.amount??0)+', expected '+expected);
+   const exposureId=d.occupiedAffliction?.sourceItemId;
+   const secondary=exposureId?events.filter(e=>e.actionId===exposureId&&e.targetIds[0]===target.id):[];
+   const afflictionLost=secondary.filter(e=>e.type==='damage.after').reduce((sum,e)=>sum+Number(e.data.hpLost??0),0);
+   if((damageEvent?.data.amount??0)!==expected||(!hpChanging&&lost!==expected+afflictionLost))issues.push(degree+' HP loss '+lost+', damage receipt '+String(damageEvent?.data.amount??0)+', expected '+expected+' plus secondary HP loss '+afflictionLost);
+   if(exposureId){
+    const exposed=degree==='failure'||degree==='criticalFailure';
+    const checks=secondary.filter(e=>e.type==='check.degree');
+    const carrier=after.conditions.find(c=>c.name==='Affliction'&&c.affliction?.sourceItemId===exposureId);
+    if(exposed){
+     if(checks.length!==1||checks[0].data.degree!=='failure'||checks[0].data.saveType!=='fortitude'||carrier?.affliction?.occurrence.lifecycle.stage!==1)issues.push(degree+' missing exact secondary exposure and stage 1');
+    }else if(checks.length||carrier||secondary.length)issues.push(degree+' unexpected secondary exposure');
+   }
    const originAfter=routed.route.result.snapshot.state.find(c=>c.id===origin.id);
    if(originAfter?.actionsRemaining!==origin.actionsRemaining-d.actions)issues.push(degree+' action debit differs');
    if(d.authoredIndex!==undefined&&originAfter){
@@ -164,13 +178,27 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
 
 /** Verify the target-local contribution at the shared attack statistic
  * boundary, then exercise the ordinary native Strike with that contribution. */
-function ephemeralAttackIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
- const attacker={...actor,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]} as Combatant;
- const control={...attacker,abilities:attacker.abilities?.filter(a=>a!==ability)};
- const target={...probeTarget(attacker,2,false),saves:{fortitude:0,reflex:0,will:0},skills:{},conditions:[{name:'Frightened' as const,value:1}]};
+/** Exercise the full source predicate through attacker-relative AC and
+ * a paid native Strike. Opening-turn state is explicit, not inferred from
+ * initiative totals, and the independent control never owns the ability. */
+function ephemeralAttackIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData,family:'frightened'|'opening'|'bleeding'):string[]{
+ const attacker={...actor,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[],
+  firstRoundActive:family==='opening',firstTurnStarted:true} as Combatant;
+ const control={...attacker,abilities:attacker.abilities?.filter(a=>a.name!==ability.name||a.ruleSlug!==ability.ruleSlug)};
+ const base={...probeTarget(attacker,2,false),saves:{fortitude:0,reflex:0,will:0},skills:{},perception:0,size:'Medium' as const,
+  firstRoundActive:family==='opening',firstTurnStarted:false};
+ const target:Combatant={...base,conditions:family==='frightened'?[{name:'Frightened',value:1}]:
+  family==='bleeding'?[{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d4'}]:[]};
  const g=arena(encounter),ac=(a:Combatant,t:Combatant)=>getEffectiveAC(t,a,[a,t],g.tileMap,{ranged:false});
+ const inactive:Combatant=family==='opening'?{...target,firstTurnStarted:true}:{...target,conditions:[]};
  if(ac(attacker,target).ac!==ac(control,target).ac-2||!ac(attacker,target).isOffGuard||ac(control,target).isOffGuard||
-    ac(attacker,{...target,conditions:[]}).isOffGuard)return ['Conditional Off-Guard did not resolve in the shared attack statistic'];
+    ac(attacker,inactive).isOffGuard)return ['Conditional Off-Guard did not resolve in the shared attack statistic'];
+ if(family==='opening'&&(ac({...attacker,firstRoundActive:false},{...target,firstRoundActive:false}).isOffGuard||
+    ac(attacker,{...target,firstTurnStarted:undefined}).isOffGuard||
+    getEffectiveAC(target,attacker,[target,attacker],g.tileMap,{ranged:false}).isOffGuard))
+  return ['Opening Off-Guard survived the first-turn or initiative boundary'];
+ if(family==='bleeding'&&ac(attacker,{...target,conditions:[{name:'Persistent Damage',damageType:'fire',damageFormula:'1d4'}]}).isOffGuard)
+  return ['Bleeding predicate accepted other persistent damage'];
  const weapon=attacker.weapons.find(w=>!w.isRanged&&!strikeGreenlightIssues(actor,w.id,encounter).length);
  if(!weapon)return ['No ordinary native Strike to verify the contribution'];
  const calibrated={...target,ac:weapon.attackBonus+22};
@@ -183,7 +211,8 @@ function ephemeralAttackIssues(actor:Combatant,ability:EnemyAbility,encounter:Co
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  const modifier=enemyModifierGreenlightIssues(actor,ability,encounter);
  if(modifier!==undefined)return modifier;
- if(enemyEphemeralAbilityFamily(actor,ability)==='frightened')return ephemeralAttackIssues(actor,ability,encounter);
+ const ephemeral=enemyEphemeralAbilityFamily(actor,ability);
+ if(ephemeral)return ephemeralAttackIssues(actor,ability,encounter,ephemeral);
  const healing=authoredEnemyHealingIssues(actor,ability,encounter);
  if(healing!==undefined)return healing;
  const key=monsterAbilityRuleKey(ability);

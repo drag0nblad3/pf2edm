@@ -37,7 +37,7 @@ export function createBoardCompanionActions({ turnOwner, ownerActionsRemaining, 
     const geometry=boardStrikeGeometry();
     if(extended&&(comp.isSummoned||!geometry.strike))return;
     if(!comp.isSummoned&&geometry.strike){
-      if(!dispatchBoardTransaction(minionCommandRequest(nextCommandId(),turnOwner.id,comp.id,extended),geometry))return;
+      if(!dispatchBoardTransaction(minionCommandRequest(nextCommandId(),turnOwner.id,comp.id,extended,comp.companionKind==='animal_companion'),geometry))return;
     }else if(comp.isSummoned){
       if(!planSustainSummon(combatants,turnOwner.id,turnOwner.id,comp.id))return;
       setCombatants(prev=>planSustainSummon(prev,turnOwner.id,turnOwner.id,comp.id)??prev);

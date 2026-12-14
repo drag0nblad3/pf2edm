@@ -23,7 +23,7 @@ export const conditionInteractDefinition:ActionDefinition={
  effects:[manipulateSequenceEffect(RECOVER_CONDITION_INTERACT+':interact',['recover-penalty']),{id:RECOVER_CONDITION_INTERACT+':recover',type:CONDITION_INTERACT_EFFECT,data:{}}]
 };
 export function conditionInteractGrantValid(c:ConditionInstance):boolean{
- const unconditional=c.interactRecovery==='self'&&['Blinded','Dazzled'].includes(c.name);
+ const unconditional=c.interactRecovery==='self'&&(['Blinded','Dazzled'].includes(c.name)||c.name==='Clumsy'&&c.value===1&&!!c.sourceId&&c.applicationId==='dirty-trick:'+c.sourceId);
  const checked=c.interactRecovery==='self-athletics'&&c.name==='Clumsy'&&Number.isSafeInteger(c.value)&&c.value!>0&&
  Number.isSafeInteger(c.spellDC)&&c.spellDC!>0;
  return (unconditional||checked||lodgedProjectileGrantValid(c))&&
@@ -37,7 +37,7 @@ function athleticsRemoval(actor:Combatant,condition:ConditionInstance,natural:nu
  return {natural,total,dc,degree:evaluateDegreeOfSuccess(natural,total,dc)};
 }
 export function conditionInteractLabel(c:ConditionInstance):string{
- const action=c.name==='Lodged Projectile'?'Remove lodged bolt':c.interactRecovery==='self-athletics'?'Remove (Athletics)':'Wipe eyes';
+ const action=c.name==='Lodged Projectile'?'Remove lodged bolt':c.interactRecovery==='self-athletics'?'Remove (Athletics)':c.name==='Clumsy'?'Fix clothing':'Wipe eyes';
  return action+': '+c.name+(c.lodgedProjectile?' ('+c.lodgedProjectile.remainingInteracts+' left)':'');
 }
 export function conditionInteractChoices(actor:Combatant):ConditionInstance[]{

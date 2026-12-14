@@ -8,6 +8,7 @@ import './monster-rules.pack-animals-and-orc.cases';
 import './monster-rules.scavenger-and-dire-wolf.cases';
 import './monster-rules.clockwork-sedacthy-and-grab.cases';
 import './monster-rules.holds-constrict-and-moray.cases';
+import './monster-rules.published-constrict.cases';
 
 import assert from 'node:assert/strict';
 import type {Combatant,EnemyAbility} from '../src/types/pf2e';
@@ -138,3 +139,21 @@ import './monster-rules.grindylow-reaction.cases';
 import './monster-rules.grindylow-jet.cases';
 
 import './monster-rules.pyrophobia.cases';
+
+import './monster-rules.water-vortex.cases';
+
+import './monster-rules.steal-shadow.cases';
+
+import './monster-rules.visual-save-activities.cases';
+
+import './monster-rules.published-damage-passives.cases';
+
+import './monster-rules.drench.cases';
+
+import './monster-rules.wriggling-rush.cases';
+
+import './monster-rules.precise-surface-senses.cases';
+
+import './monster-rules.swim-together.cases';
+
+import './monster-rules.poison-tooth.cases';

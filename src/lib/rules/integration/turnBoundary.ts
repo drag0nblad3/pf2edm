@@ -1,3 +1,5 @@
+import {reconcileWaterbound} from './monsterWaterbound';
+import {courageAuraReaches,despairAuraReaches} from '../combat/classFeatPassives';
 import {applyPyrophobiaTurnStart} from './monsterPyrophobia';
 import {grantGrindylowTurnReaction} from './grindylowReaction';
 import {applyMonsterTurnStartTerrain} from './monsterTerrain';
@@ -101,7 +103,9 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
           updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,damageSourceIdsSinceTurnEnd:[],witchPatronTriggerRound:undefined,witchPuppetWindow:false};
           const fr = getConditionValue(updated, 'Frightened');
           if (fr > 0) {
-            const nextCond=reduceLiveCondition(updated.conditions,'Frightened',ancestryFrightenedReduction(updated));
+            const fearFloor=sizeGeometry&&prev.some(owner=>despairAuraReaches(owner,updated,(a,b)=>!checkCreatureLine(a,b,sizeGeometry.tileMap).blocked))?1:0;
+            const reduction=Math.min(ancestryFrightenedReduction(updated),Math.max(0,fr-fearFloor));
+            const nextCond=reduction>0?reduceLiveCondition(updated.conditions,'Frightened',reduction):updated.conditions;
             updated = { ...updated, conditions: updated.purchasedMount&&!nextCond.some(k=>k.name==='Frightened')?
              nextCond.filter(k=>k.sourceId!=='mount:panic'):nextCond };
           }
@@ -168,7 +172,8 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const bearer=mapped.find(c=>c.id===turnOwner.id);
       const auraMapped=bearer&&auraGeometry&&sizeGeometry&&heldImplementBonus(bearer,'regalia')&&!bearer.defeated?mapped.map(c=>c.id!==bearer.id&&c.side===bearer.side&&!c.defeated&&!endingUnitIds.has(c.id)&&creatureDistanceFt(c,bearer)<=15&&!checkCreatureLine(c,bearer,sizeGeometry.tileMap).blocked&&!hasCondition(c,'Blinded')&&getTargetVisibilityState(c,bearer,auraGeometry.encounter,sizeGeometry.tileMap,auraGeometry.lightSources,auraGeometry.darknessZones).state!=='hidden'&&!c.immunities?.some(i=>['mental','emotion','visual'].includes(i.toLowerCase()))?{...c,conditions:lowerFrightened(c.conditions)}:c):mapped;
       // Condition durations: count down those that end at the end of this turn, then those that end at the start of the next.
-      const endTick = tickConditionDurations(auraMapped, [...endingUnitIds], 'end',sizeGeometry);
+      const courageMapped=bearer&&sizeGeometry?auraMapped.map(c=>courageAuraReaches(bearer,c,(a,b)=>!checkCreatureLine(a,b,sizeGeometry.tileMap).blocked)?{...c,conditions:reduceLiveCondition(c.conditions,'Frightened',1)}:c):auraMapped;
+      const endTick = tickConditionDurations(courageMapped, [...endingUnitIds], 'end',sizeGeometry);
       const crossedState=skippedPrimaryIds.reduce((state,id)=>{
        const ids=[id,...state.filter(c=>c.masterCombatantId===id).map(c=>c.id)];
        return advanceLiveThralls(terrainBoundary(terrainBoundary(advanceInactiveTurnDurations(state,id,sizeGeometry),ids,'start'),ids,'end'),id,auraGeometry?.encounter.id??encounterId);
@@ -192,7 +197,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const afterGrants=selectRecurringHealingGrants(afterExpiry,startIds,projectConditionRecurringHealing(afterExpiry,startIds,'after-duration').map(g=>({...g,familyId:'fast-healing'})));
       const healedState=settleSelectedRecurringHealing(afterExpiry,afterGrants,beforeGrants);
       const contactState=startContacts?startContacts(healedState,nextActor.id,startIds):healedState;
-      const recoveredState=contactState.map(c=>c.id===nextActor.id||nextLinkedIds.includes(c.id)?grantRecurringConsumableTemporaryHp(c):c).map(c=>c.id===nextActor.id?(c.defeated?{...c,actionsRemaining:0,reactionAvailable:false}:grantGrindylowTurnReaction(grantGuardianTurnReaction(recoverLiveActorTurn(applyPyrophobiaTurnStart(applyMonsterTurnStartTerrain(c,auraGeometry?.darknessZones??[]),contactState,encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round))),auraGeometry?.encounter.id??encounterId),auraGeometry?.encounter.id??encounterId)):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:!cannotAct(c)&&recoverLiveReaction(c)}:c);
+      const recoveredState=contactState.map(c=>c.id===nextActor.id||nextLinkedIds.includes(c.id)?grantRecurringConsumableTemporaryHp(c):c).map(c=>c.id===nextActor.id?(c.defeated?{...c,actionsRemaining:0,reactionAvailable:false}:grantGrindylowTurnReaction(grantGuardianTurnReaction(recoverLiveActorTurn(applyPyrophobiaTurnStart(applyMonsterTurnStartTerrain(reconcileWaterbound(c,sizeGeometry?.tileMap),auraGeometry?.darknessZones??[]),contactState,encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round))),auraGeometry?.encounter.id??encounterId),auraGeometry?.encounter.id??encounterId)):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:!cannotAct(c)&&recoverLiveReaction(c)}:c);
       return expireRestoreMind(recoveredState.map(c=>{
         if(c.side!=='pc')return c.id===nextActor.id&&c.lastRideFt?{...c,lastRideFt:0}:c;
         if(endingUnitIds.has(c.id))c=closePsychicWindow({...c,chargeStrike:undefined,quickTemperAvailable:false});

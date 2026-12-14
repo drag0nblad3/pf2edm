@@ -278,3 +278,113 @@ const escapeDegree=evaluateDegreeOfSuccess(escapeNatural,escapeTotal,flexibleEsc
 const escaped=applyEnemyEscapeChange([restrainedInfiltrator],{id:'flexible-escape',type:'enemy.escape',entityId:restrainedInfiltrator.id,source:{id:ENEMY_ESCAPE,kind:'basic',name:'Escape'},data:{condition:JSON.stringify(flexibleEscape.choice.condition),dc:flexibleEscape.choice.dc,natural:escapeNatural,total:escapeTotal,degree:escapeDegree}});
 assert.equal(escaped[0].attacksThisTurn,1);
 assert.equal(escaped[0].conditions.some(c=>c.name==='Grabbed'),false);
+
+import {reconcileWaterbound,waterboundReactionBlocked} from '../src/lib/rules/integration/monsterWaterbound';
+import {recoverLiveActorTurn} from '../src/lib/rules/combat/conditionState';
+import {combatReactionEligible} from '../src/lib/rules/integration/combatReactionDebit';
+import {applyLegacyMovementPlacement as waterboundPlace,settleForcedMovementPath as waterboundForce} from '../src/lib/rules/combat/legacyBoardMovement';
+{
+ const dryEncounter=defenseEncounter('Living Waterfall');
+ const waterfall=initializeCombatants([],dryEncounter,[])[0];
+ assert.ok(waterboundReactionBlocked(waterfall));
+ assert.equal(waterfall.actionsRemaining,2);
+ assert.equal(combatReactionEligible(waterfall),false);
+ const a:Combatant={...waterfall,x:0,y:0,zFt:0,size:'Medium',spaceSquares:undefined,reactionAvailable:true,actionsRemaining:1};
+ const tiles=buildTileMap([{x:1,y:0,terrain:'water'}]);
+ const wet=reconcileWaterbound({...a,x:1},tiles);
+ assert.equal(waterboundReactionBlocked(wet),false);
+ assert.equal(combatReactionEligible(wet),true);
+ assert.equal(wet.actionsRemaining,1,'regaining contact does not grant mid-turn actions');
+ assert.equal(recoverLiveActorTurn(wet).actionsRemaining,3);
+ assert.equal(recoverLiveActorTurn(a).actionsRemaining,2);
+ const unrelated:Combatant={...a,conditions:[...a.conditions,{name:'Slowed',value:2,sourceId:'other'}]};
+ const restored=reconcileWaterbound({...unrelated,x:1},tiles);
+ assert.equal(restored.conditions.filter(c=>c.name==='Slowed').length,1);
+ assert.equal(recoverLiveActorTurn(restored).actionsRemaining,1);
+ const spent=reconcileWaterbound({...a,x:1,reactionAvailable:false},tiles);
+ assert.equal(combatReactionEligible(spent),false,'returning to water cannot refund spent reactions');
+ assert.equal(waterboundReactionBlocked({...a,monsterSaveRoot:undefined}),false);
+ const entered=waterboundPlace([a],a,1,0,0,undefined,{encounter:dryEncounter,tileMap:tiles})[0];
+ assert.equal(waterboundReactionBlocked(entered),false);
+ const left=waterboundForce([entered],entered.id,[{x:2,y:0,zFt:0,cost:5}],dryEncounter,tiles)[0];
+ assert.equal(waterboundReactionBlocked(left),true);
+ console.log('Living Waterfall Waterbound: contact, independent Slowed, turn recovery, reaction debit, voluntary and forced placement.');
+}
+
+// Exact published magical-save predicates share the ordinary rolled save path.
+import {monsterEffectSaveModifiers} from '../src/lib/rules/imports/monsterSaveModifiers';
+import {resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+for(const name of ['Axiomite','Dweomercat','Hryngar Bombardier']){
+ const actor=defenseActor(name);
+ const bonus=name==='Hryngar Bombardier'?2:1;
+ assert.ok(actor.monsterSaveRoot,name+' exact placement');
+ for(const save of ['fortitude','reflex','will'] as const){
+  const mundane=resolveRolledEffectSave(actor,save,10,20,[],[],undefined,{magical:false});
+  const magical=resolveRolledEffectSave(actor,save,10,20,[],[],undefined,{magical:true});
+  assert.equal(magical.total,mundane.total+bonus,name+' '+save+' magic bonus');
+  assert.equal(resolveRolledEffectSave(actor,save,10,20,[]).total,mundane.total,name+' unknown magic');
+  assert.equal(resolveRolledEffectSave(actor,save,10,20,['arcane']).total,
+   resolveRolledEffectSave(actor,save,10,20,['arcane'],[],undefined,{magical:false}).total,name+' no trait inference');
+  assert.equal(monsterEffectSaveModifiers({...actor,monsterSaveRoot:undefined},save,[],true).length,0);
+  const absent={...actor,abilities:actor.abilities?.filter(a=>!a.name.includes('Saves vs. Magic'))};
+  assert.equal(monsterEffectSaveModifiers(absent,save,[],true).some(m=>m.source===monsterEffectSaveModifiers(actor,save,[],true).find(v=>v.type==='status'&&v.value===bonus)?.source),false);
+  const stacked=resolveRolledEffectSave(actor,save,10,20,[],[{source:'test:larger-status',type:'status',value:3}],undefined,{magical:true});
+  const ordinaryStack=resolveRolledEffectSave(actor,save,10,20,[],[{source:'test:larger-status',type:'status',value:3}],undefined,{magical:false});
+  assert.equal(stacked.total,ordinaryStack.total,name+' no status double-counting');
+ }
+}
+console.log('Published magical-effect save bonuses: source ownership, all saves, unknown origin and typed stacking.');
+
+import {S5_GILDED_BARNACLE_ENCOUNTER} from '../src/data/sessionFive';
+import {publishedEnemyMagicalRangedStrike} from '../src/lib/rules/integration/lowLevelMonsterPassives';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+import {strikeGreenlightIssues} from '../src/lib/rules/integration/strikeGreenlight';
+import {strikeWeaponNativeIssues} from '../src/lib/rules/integration/strikeWeaponCapability';
+{
+ const placement=S5_GILDED_BARNACLE_ENCOUNTER.enemies.find(e=>e.id==='s5-boss-tide-arcanist')!;
+ assert.equal(placement.compendiumId,'pathfinder-npc-core:SK7BA4K7ALWtfNBe');
+ const encounter={...S5_GILDED_BARNACLE_ENCOUNTER,enemies:[placement]};
+ const watchmage=initializeCombatants([],encounter,[]).find(a=>a.side==='enemy')!;
+ const bow=watchmage.weapons.find(w=>w.id==='eG1I4q5ccO1NpjXb')!,fist=watchmage.weapons.find(w=>w.id==='ZP5SzIci8DlvSpg8')!;
+ const prey={...defenseActor('Guard'),side:'pc' as const,conditions:[],x:watchmage.x+1,y:watchmage.y,zFt:watchmage.zFt};
+ const tiles=buildTileMap([]);
+ const force=(a:Combatant,w:typeof bow,critical=false)=>planStrikeDamage(a,prey,w,[a,prey],1,critical,false,false,{tileMap:tiles},()=>1).extraPackets.filter(p=>p.type==='force');
+ assert.ok(publishedEnemyMagicalRangedStrike(watchmage,bow));
+ assert.equal(strikeDamageSource(watchmage,bow)?.magical,true);
+ assert.deepEqual(strikeWeaponNativeIssues(watchmage,bow,encounter),[]);
+ assert.deepEqual(force(watchmage,bow),[{amount:1,type:'force'}]);
+ assert.deepEqual(force(watchmage,bow,true),[{amount:2,type:'force'}]);
+ assert.deepEqual(force(watchmage,fist),[]);
+ const unowned={...watchmage,abilities:watchmage.abilities?.filter(a=>a.name!=='Eldritch Arms')};
+ assert.equal(publishedEnemyMagicalRangedStrike(unowned,bow),false);
+ assert.deepEqual(force(unowned,bow),[]);
+ assert.notEqual(strikeDamageSource(unowned,bow)?.magical,true);
+ assert.ok(strikeWeaponNativeIssues(unowned,bow,encounter).length);
+ assert.deepEqual(strikeGreenlightIssues(watchmage,bow.id,encounter),[]);
+ console.log('Campaign Watchmage Eldritch Arms: selected magical bow, force packet, source loss, native Strike.');
+}
+
+import {S5_WHARF_SHAKEDOWN_ENCOUNTER} from '../src/data/sessionFive';
+import {ownedNaturalMagicStrike} from '../src/lib/rules/integration/publishedNaturalMagic';
+import {fixedStrikeRange,rangedStrikeLimitFt} from '../src/lib/rules/combat/weaponRange';
+{
+ const placement=S5_WHARF_SHAKEDOWN_ENCOUNTER.enemies.find(e=>e.id==='s5-wharf-draxie-1')!;
+ assert.ok(placement);
+ const encounter={...S5_WHARF_SHAKEDOWN_ENCOUNTER,enemies:[placement]};
+ const draxie=initializeCombatants([],encounter,[]).find(a=>a.side==='enemy')!;
+ const spark=draxie.weapons.find(w=>w.id==='hfMabMzyolY9p2Gw')!;
+ assert.ok(ownedNaturalMagicStrike(draxie,spark));
+ assert.deepEqual(fixedStrikeRange(spark),{limitFt:20});
+ assert.equal(rangedStrikeLimitFt(spark,20,6),20);
+ assert.deepEqual(strikeDamageSource(draxie,spark),{magical:true,ghostTouch:false,materials:[]});
+ assert.deepEqual(strikeWeaponNativeIssues(draxie,spark,encounter),[]);
+ assert.deepEqual(strikeGreenlightIssues(draxie,spark.id,encounter),[]);
+ const noRoot={...draxie,monsterSaveRoot:undefined};
+ assert.equal(ownedNaturalMagicStrike(noRoot,spark),false);
+ assert.notEqual(strikeDamageSource(noRoot,spark)?.magical,true);
+ assert.ok(strikeWeaponNativeIssues(noRoot,spark,encounter).length);
+ assert.equal(ownedNaturalMagicStrike(draxie,{...spark,rangeIncrementFt:40}),false);
+ assert.equal(ownedNaturalMagicStrike(draxie,{...spark,damageBonus:99}),false);
+ assert.equal(ownedNaturalMagicStrike(draxie,draxie.weapons.find(w=>w.name==='Jaws')!),false);
+ console.log('Pearl-Lure Draxie: exact magical ranged source, native Strike and 20-foot maximum.');
+}

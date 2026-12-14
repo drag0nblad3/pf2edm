@@ -1,3 +1,4 @@
+import {mountainMovementDefense,mountainStrongholdDexCap} from './rules/combat/monkFeatRules';
 /**
  * Low-level (1st–5th) class features for Monk, Magus, Summoner and Kineticist.
  *
@@ -10,7 +11,9 @@
  * for the stances these classes enter live together so the rules for one
  * feature are read in one place. The board only dispatches to these helpers.
  */
-import type { Combatant, WeaponAttack } from '../types/pf2e';
+import type { Combatant, WeaponAttack, DegreeOfSuccess } from '../types/pf2e';
+import type {NumericModifier} from './rules/resolution/modifiers';
+import {leaveStance} from './rules/effects/stances';
 
 // ---------------------------------------------------------------- Monk
 
@@ -19,15 +22,16 @@ import type { Combatant, WeaponAttack } from '../types/pf2e';
 export const MONK_FIRST_LEVEL_FEATS = [
   'Mountain Stance', 'Tiger Stance', 'Crane Stance', 'Dragon Stance', 'Wolf Stance',
   'Stumbling Stance', 'Monastic Archer Stance', 'Monastic Weaponry', 'Qi Spells',
+  'Gorilla Stance', 'Reflective Ripple Stance', 'Flood Stance', 'Rain of Embers Stance', 'Rushing Goat Stance', 'Twisting Petal Stance', 'Stoked Flame Stance',
 ] as const;
 
-export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance' | 'Stoked Flame Stance';
+export type MonkStanceName = 'Mountain Stance' | 'Tiger Stance' | 'Crane Stance' | 'Dragon Stance' | 'Wolf Stance' | 'Cobra Stance' | 'Stoked Flame Stance' | 'Gorilla Stance' | 'Reflective Ripple Stance' | 'Flood Stance' | 'Stumbling Stance' | 'Rain of Embers Stance' | 'Rushing Goat Stance' | 'Twisting Petal Stance' | 'Jellyfish Stance';
 export type ClassStanceName = MonkStanceName | 'Arcane Cascade';
 
 export interface MonkStanceDefinition {
   /** feats:<id> in the pinned archive. */
   sourceId: string;
-  attack: { name: string; die: 4 | 6 | 8 | 10; damageType: 'bludgeoning' | 'slashing' | 'piercing'; traits: string[] };
+  attack: { name: string; die: 4 | 6 | 8 | 10; damageType: 'bludgeoning' | 'slashing' | 'piercing' | 'fire'; traits: string[] };
   /** "The only Strikes you can make are ..." */
   exclusiveAttack?: boolean;
   /** Mountain Stance: +4 item bonus to AC with a Dex cap of +0. */
@@ -68,6 +72,43 @@ export const MONK_STANCES: Record<MonkStanceName, MonkStanceDefinition> = {
   'Wolf Stance': {
     sourceId: 'feats:AN9jY1JVcU20Qdw6',
     attack: { name: 'Wolf Jaw', die: 8, damageType: 'piercing', traits: ['Agile', 'Backstabber', 'Finesse', 'Nonlethal', 'Unarmed'] },
+  },
+  'Gorilla Stance': {
+    sourceId: 'feats:DqD7htz8Sd1dh3BT',
+    attack: { name: 'Gorilla Slam', die: 8, damageType: 'bludgeoning', traits: ['Backswing', 'Forceful', 'Grapple', 'Nonlethal', 'Unarmed'] },
+    exclusiveAttack: true,
+  },
+  'Twisting Petal Stance': {
+    sourceId:'feats:VN6Cws7BBta81AQ9',
+    attack:{name:'Gale Blossom',die:6,damageType:'slashing',traits:['Agile','Finesse','Nonlethal','Shove','Unarmed']},
+  },
+  'Rushing Goat Stance': {
+    sourceId:'feats:BQWGOK0lVmljCunm',
+    attack:{name:'Ramming Horn',die:8,damageType:'bludgeoning',traits:['Forceful','Nonlethal','Shove','Unarmed']},
+    exclusiveAttack:true,
+  },
+  'Stumbling Stance': {
+    sourceId:'feats:7FRYyKXDKjGoANYj',
+    attack:{name:'Stumbling Swing',die:8,damageType:'bludgeoning',traits:['Agile','Backstabber','Finesse','Nonlethal','Unarmed']},
+    exclusiveAttack:true,
+  },
+  'Rain of Embers Stance': {
+    sourceId:'feats:rbiMK71SvGZGRLJ1',
+    attack:{name:'Fire Talon',die:4,damageType:'fire',traits:['Agile','Finesse','Fire','Nonlethal','Unarmed']},
+    exclusiveAttack:true,
+  },
+  'Flood Stance': {
+    sourceId:'feats:lqStZou2d2WMLJxz',
+    attack:{name:'Flooded River',die:8,damageType:'bludgeoning',traits:['Nonlethal','Trip','Unarmed','Water']},
+    exclusiveAttack:true,
+  },
+  'Reflective Ripple Stance': {
+    sourceId: 'feats:knZUN4sYExIyRC4F',
+    attack: { name: 'Flowing Wave', die: 6, damageType: 'bludgeoning', traits: ['Agile', 'Disarm', 'Finesse', 'Nonlethal', 'Trip', 'Unarmed', 'Water'] },
+  },
+  'Jellyfish Stance': {
+    sourceId:'feats:Jwq5o13uZF3ooln1',
+    attack:{name:'Stinging Lash',die:6,damageType:'slashing',traits:['Finesse','Nonlethal','Reach','Unarmed']},
   },
   'Stoked Flame Stance': {
     sourceId:'feats:GuEdTz1VMEptQnOd',
@@ -110,6 +151,7 @@ export function monkStanceAttack(stance: MonkStanceName, unarmed: WeaponAttack, 
     group: 'brawling',
     traits: def.attack.traits.filter(t => t !== 'Nonlethal'),
     requiresStance: stance,
+    ...(def.attack.traits.includes('Reach')?{reachFt:(unarmed.reachFt??5)+5}:{}),
     ...(def.critPersistentBleed ? { critPersistentDamage: { formula: def.critPersistentBleed, type: 'bleed' } } : {}),
   };
 }
@@ -164,7 +206,7 @@ export function kineticGateElements(subclass: string): string[] {
 
 // ---------------------------------------------------------------- Combat helpers
 
-type StanceActor = Pick<Combatant, 'conditions' | 'level' | 'playerSubclass' | 'className' | 'side'> & Partial<Pick<Combatant, 'feats' | 'playerAttributes' | 'heldWeaponHands' | 'heldItemHands' | 'combatGrabHands' | 'shieldHeld' | 'freeHands' | 'stanceState'>>;
+type StanceActor = Pick<Combatant, 'conditions' | 'level' | 'playerSubclass' | 'className' | 'side'> & Partial<Pick<Combatant, 'feats' | 'playerAttributes' | 'heldWeaponHands' | 'heldItemHands' | 'combatGrabHands' | 'shieldHeld' | 'freeHands' | 'stanceState' | 'skillRanks'>>;
 type HasStance = Partial<Pick<Combatant, 'stanceState'>>;
 
 /** Class stances share the engine's single stance slot (src/lib/rules/effects/stances.ts)
@@ -179,6 +221,44 @@ export function classStanceFromActionId(id: string | undefined): ClassStanceName
 export function activeClassStance(actor: HasStance): ClassStanceName | undefined {
   return classStanceFromActionId(actor.stanceState?.active?.id);
 }
+/** Flood Stance holds a single breath for ten minutes (100 encounter rounds).
+ * The stance clock is independent of water entry and exit. */
+type FloodOwner=HasStance&Partial<Pick<Combatant,'stanceTurnSequence'>>;
+export function floodStanceRemaining(actor:FloodOwner):number{
+  if(activeClassStance(actor)!=='Flood Stance')return 0;
+  const start=actor.stanceState?.lastEnteredTurn;
+  if(start===undefined)return 0;
+  return Math.max(0,100-Math.max(0,(actor.stanceTurnSequence??0)-start));
+}
+export function endFloodStance<T extends FloodOwner>(actor:T):T{
+  return activeClassStance(actor)==='Flood Stance'&&actor.stanceState
+    ?{...actor,stanceState:leaveStance(actor.stanceState).state}:actor;
+}
+export function expireFloodStance<T extends FloodOwner>(actor:T):T{
+  return floodStanceRemaining(actor)>0?actor:endFloodStance(actor);
+}
+export function floodedRiverAttack(actor:FloodOwner,weapon:Pick<WeaponAttack,'requiresStance'|'isRanged'>&Partial<Pick<WeaponAttack,'traits'>>):boolean{
+  return floodStanceRemaining(actor)>0&&!weapon.isRanged&&weapon.requiresStance==='Flood Stance'&&
+    weapon.traits?.some(t=>t.trim().toLowerCase()==='unarmed')===true;
+}
+/** Action-specific contributions share the existing skill and DC stacking path. */
+export function stanceAthleticsModifiers(actor:HasStance,action?:string):NumericModifier[]{
+  const stance=activeClassStance(actor),scope=action?.replace(/^basic:/,'');
+  if(stance==='Gorilla Stance'&&scope==='climb')return [{source:MONK_STANCES[stance].sourceId,type:'circumstance',value:2}];
+  if(stance==='Reflective Ripple Stance'&&['disarm','swim','trip'].includes(scope??''))return [{source:MONK_STANCES[stance].sourceId,type:'circumstance',value:1}];
+  if(stance==='Twisting Petal Stance'&&scope==='shove')return [{source:MONK_STANCES[stance].sourceId,type:'circumstance',value:1}];
+  return [];
+}
+export function stanceManeuverDefense(actor:HasStance,save:string,action:string):NumericModifier[]{
+  const stance=activeClassStance(actor);
+  const mountain=mountainMovementDefense(stance,(save==='fortitude'&&['shove','reposition'].includes(action))||(save==='reflex'&&action==='trip'));
+  if(mountain.length)return mountain;
+  if(stance==='Reflective Ripple Stance'&&save==='reflex'&&['trip','disarm'].includes(action)||stance==='Twisting Petal Stance'&&save==='fortitude'&&action==='shove')return [{source:MONK_STANCES[stance!].sourceId,type:'circumstance',value:2}];
+  return [];
+}
+export function stanceClimbDegree(actor:HasStance,degree:DegreeOfSuccess):DegreeOfSuccess{
+  return activeClassStance(actor)==='Gorilla Stance'&&degree==='success'?'criticalSuccess':degree;
+}
 /** Test/fixture helper: a stance state with this class stance active. */
 export function classStanceState(stance: ClassStanceName): NonNullable<Combatant['stanceState']> {
   const id = classStanceActionId(stance);
@@ -189,9 +269,11 @@ export function classStanceState(stance: ClassStanceName): NonNullable<Combatant
  * stances need the monk to be unarmored (and Mountain Stance on the ground). */
 export function stanceEntryProblem(actor: StanceActor & { armored?: boolean }, stance: ClassStanceName): string | undefined {
   const owned = !!actor.feats?.some(f => f.name.trim().toLowerCase() === stance.toLowerCase() && f.level <= actor.level);
-  if (actor.side !== 'pc' || !owned) return `${stance} is not one of your abilities.`;
+  if (actor.side !== 'pc' || !owned || stance==='Jellyfish Stance'&&actor.level<8) return `${stance} is not one of your abilities.`;
   if (actor.conditions.some(c => ['Dying', 'Unconscious', 'Paralyzed', 'Petrified'].includes(c.name))) return `You can't enter ${stance} now.`;
-  if (isMonkStance(stance) && actor.armored) return `${stance} requires you to be unarmored.`;
+  if(stance==='Flood Stance'&&activeClassStance(actor)==='Flood Stance')return 'Already holding your Flood Stance breath.';
+  if((stance==='Stumbling Stance'||stance==='Twisting Petal Stance')&&(actor.skillRanks?.deception??0)<2)return stance+' requires trained Deception.';
+  if (isMonkStance(stance) && stance !== 'Gorilla Stance' && stance !== 'Flood Stance' && stance !== 'Stumbling Stance' && actor.armored) return `${stance} requires you to be unarmored.`;
   if (isMonkStance(stance) && MONK_STANCES[stance].requiresGround && actor.conditions.some(c => c.name === 'Flying')) return `${stance} requires you to touch the ground.`;
   return undefined;
 }
@@ -200,6 +282,20 @@ export function stanceEntryProblem(actor: StanceActor & { armored?: boolean }, s
 export function stanceFortitudeBonus(actor: HasStance): number {
   const stance = activeClassStance(actor);
   return stance && isMonkStance(stance) ? MONK_STANCES[stance].fortitudeCircumstance ?? 0 : 0;
+}
+export function stanceStatusAC(actor:HasStance):number{
+  return activeClassStance(actor)==='Rain of Embers Stance'?1:0;
+}
+export function stanceFireResistance(actor:HasStance&Pick<Combatant,'level'>):number{
+  return activeClassStance(actor)==='Rain of Embers Stance'?Math.max(1,Math.floor(actor.level/2)):0;
+}
+export function stanceDeceptionModifiers(actor:HasStance,action?:string):NumericModifier[]{
+  const stance=activeClassStance(actor);
+  return (stance==='Stumbling Stance'||stance==='Twisting Petal Stance')&&action?.replace(/^basic:/,'')==='feint'
+    ?[{source:MONK_STANCES[stance].sourceId,type:'circumstance',value:1}]:[];
+}
+export function stanceFeintDefense(actor:HasStance):NumericModifier[]{
+  return activeClassStance(actor)==='Twisting Petal Stance'?[{source:MONK_STANCES['Twisting Petal Stance'].sourceId,type:'circumstance',value:2}]:[];
 }
 /** Cobra Stance: poison resistance equal to half level. */
 export function stancePoisonResistance(actor: HasStance & Pick<Combatant, 'level'>): number {
@@ -221,12 +317,13 @@ export function stanceStrikeProblem(actor: HasStance & Partial<Pick<Combatant, '
 /** AC adjustment from a stance, relative to the combatant's recorded AC.
  * Mountain Stance replaces the Dex contribution with a +4 item bonus (it stacks
  * with explorer's clothing potency, which the recorded AC already includes). */
-export function stanceAcModifiers(actor: HasStance & Partial<Pick<Combatant, 'playerAttributes'>>): { item: number; circumstance: number } {
+export function stanceAcModifiers(actor: HasStance & Partial<Pick<Combatant, 'playerAttributes'|'side'|'className'|'level'|'masterCombatantId'|'feats'>>): { item: number; circumstance: number } {
   const stance = activeClassStance(actor);
   if (!stance || !isMonkStance(stance)) return { item: 0, circumstance: 0 };
   const def = MONK_STANCES[stance];
   const dex = actor.playerAttributes?.dex ?? 0;
-  const dexLoss = def.dexCap !== undefined ? Math.max(0, dex - def.dexCap) : 0;
+  const cap=stance==='Mountain Stance'?mountainStrongholdDexCap(actor):def.dexCap;
+  const dexLoss = cap !== undefined ? Math.max(0, dex - cap) : 0;
   return { item: (def.acItemBonus ?? 0) - dexLoss, circumstance: def.acCircumstance ?? 0 };
 }
 

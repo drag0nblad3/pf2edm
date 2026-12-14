@@ -1,3 +1,5 @@
+import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
+import {activeClassStance} from '../../earlyClassFeatures';
 import {classFeatAthleteSpeedFraction,classFeatJumpDistanceBonus} from './classFeatPassives';
 import {staffAcrobatLeapBonus} from '../integration/staffAcrobat';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -24,18 +26,27 @@ export function powerfulLeapBonus(actor:Combatant):number{
 export function jumpLandSpeed(actor:Combatant):number{
  return movementAllowanceFt(actor,[actor],'stride');
 }
-export function longJumpDC(actor:Combatant):number{return classFeatAthleteSpeedFraction(actor)!==undefined?5:15;}
+export function longJumpDC(actor:Combatant):number{return (classFeatAthleteSpeedFraction(actor)!==undefined?5:15)-(activeClassStance(actor)==='Crane Stance'?5:0);}
 const ragingLongJumpBonus=(actor:Combatant)=>classFeatAthleteSpeedFraction(actor)===1?10:0;
+/** Source-owned horizontal Leap enhancement. High Jump/vertical Leap is not yet modeled. */
+export function fantasticLeapBonus(actor:Combatant):number{
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.playerAncestry?.trim().toLowerCase()==='tripkee'&&(ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Fantastic Leaps',sourceId:'feats:lbcsniPkdSKIOnU2'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5?10:0;
+}
+function winglets(actor:Combatant):boolean{
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.playerAncestry?.trim().toLowerCase()==='kobold'&&(ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Winglets',sourceId:'feats:juLtvliSzYPCmMa3'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
+}
 export function horizontalLeapDistance(actor:Combatant):number{
  if(actor.leapDistanceFt!==undefined)return actor.leapDistanceFt;
  const speed=jumpLandSpeed(actor);
  const magical=timedConsumableLeapDistance(actor.conditions);
  if(speed<15)return magical;
- const distance=(speed>=30?15:10)+(classFeatAthleteSpeedFraction(actor)!==undefined?5:0)+powerfulLeapBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor);
+ const distance=(speed>=30?15:10)+fantasticLeapBonus(actor)+(classFeatAthleteSpeedFraction(actor)!==undefined?5:0)+Math.max(powerfulLeapBonus(actor),winglets(actor)?5:0)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor)+(activeClassStance(actor)==='Crane Stance'?5:0);
  return Math.max(magical,ownedArchetypeGrant(actor,'wingedWarrior')?Math.min(speed,distance+10):distance);
 }
 export function longJumpDistance(actor:Combatant,total:number,degree:DegreeOfSuccess):number{
- return degree==='success'||degree==='criticalSuccess'?Math.max(0,Math.min(jumpLandSpeed(actor),Math.floor(total/5)*5)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor)):horizontalLeapDistance(actor);
+ if(degree!=='success'&&degree!=='criticalSuccess')return horizontalLeapDistance(actor);
+ const speed=jumpLandSpeed(actor),base=Math.max(0,Math.min(speed,Math.floor(total/5)*5)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor));
+ return winglets(actor)?Math.max(base,Math.min(speed,base+10)):base;
 }
 /** First horizontal slice: straight cardinal/diagonal trajectories, single
  * footprint, level ground, no crossing walls/creatures/water/unsupported

@@ -1,3 +1,4 @@
+import {waryDisarmamentModifiers} from './hazardDefenseFeats';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
 import {commitResolution,findReceipt,validateRevision,type RuleSnapshot} from '../core/transactions';
@@ -20,6 +21,8 @@ export interface HazardStrikeAuthority{
  /** Trusted native owner must project the exact target AC, including trap
   * modifiers, cover, and all applicable pre-check reaction choices. */
  targetId:string;effectiveAc:number;turnOwnerId:string;
+ /** Winning positive circumstance modifier in the authorized AC stack. */
+ circumstanceBonus?:number;
  /** Only an ordinary Strike with no outstanding response/observer may enter
   * this leaf. A full campaign owner must separately handle reaction windows,
   * linked pools, dynamic effects and clock/condition publication. */
@@ -57,10 +60,15 @@ export function settleReservedHazardStrike(snapshot:RuleSnapshot<HazardSettlemen
  if(!authority||authority.ordinarySettlementAuthorized!==true||authority.targetId!==target.id||
   !Number.isSafeInteger(authority.effectiveAc)||authority.effectiveAc<=0||
   !state.combatants.some(c=>c.id===authority.turnOwnerId))return;
+ const wary=waryDisarmamentModifiers(target,checkpoint.failedThieveryDisable===true?target.id:undefined)[0]?.value??0;
+ // The AC projection already contains its winning circumstance bonus. Only
+ // replace that winner if Wary Disarmament is stronger; never add twice.
+ if(wary&&(!Number.isSafeInteger(authority.circumstanceBonus)||authority.circumstanceBonus!<0))return;
+ const effectiveAc=authority.effectiveAc+(wary?Math.max(0,wary-authority.circumstanceBonus!):0);
  const randomDraws:number[]=[];
  const roll=dieRollerFromRandom({next:()=>{const n=random.next();randomDraws.push(n);return n;}});
  let chosenBlock:ReturnType<typeof hazardShieldBlockPlan>;
- const settled=settleEnvironmentalStrike(state.combatants,hazard.strike,authority,roll,(actor,mitigated)=>{
+ const settled=settleEnvironmentalStrike(state.combatants,hazard.strike,{...authority,effectiveAc},roll,(actor,mitigated)=>{
   const offered=authority.shieldBlock?.raised===true?hazardShieldBlockPlan(actor,mitigated):undefined;
   chosenBlock=offered&&authority.shieldBlock!.choose(mitigated,offered.hardness)?offered:undefined;
   return chosenBlock?{hardness:chosenBlock.hardness,shieldHP:chosenBlock.shieldHP!}:undefined;
@@ -77,6 +85,6 @@ export function settleReservedHazardStrike(snapshot:RuleSnapshot<HazardSettlemen
  if(result)events.push({...base,id:request.id+':damage',type:'damage.after',data:{amount:result.damage,hpLost,damageType:hazard.strike.damageType,raw:amount}});
  events.push({...base,id:request.id+':spent',type:'action.completed',data:{placementId:hazard.placementId,sourceId:hazard.sourceId}});
  const changes:StateChange[]=[{id:request.id+':settlement',type:'hazard.strike.settlement',entityId:target.id,source,data:{placementId:hazard.placementId,degree:check.degree,rolled,amount,damage:result?.damage??0,hpLost,phase:'spent'}}];
- const next:HazardSettlementState={hazard:{...checkpoint,phase:'spent'},combatants:result?.state??state.combatants};
+ const next:HazardSettlementState={hazard:{placementId:checkpoint.placementId,sourceId:checkpoint.sourceId,targetId:checkpoint.targetId,transactionId:checkpoint.transactionId,phase:'spent'},combatants:result?.state??state.combatants};
  return commitResolution(snapshot,next,request,{events,changes,trace:[]},'completed',[],randomDraws);
 }

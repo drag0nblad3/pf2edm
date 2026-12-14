@@ -72,6 +72,7 @@ export type ConditionName =
   | 'Deafened'
   | 'Doomed'
   | 'Drained'
+  | 'Embedded Tooth'
   | 'Fascinated'
   | 'Fatigued'
   | 'Fleeing'
@@ -101,6 +102,7 @@ export type ConditionName =
   | 'Runic Weapon'
   | 'Magic Shield'
   | 'Illumination'
+  | 'Brightsoul Suppressed'
   | 'Shield Spell Immunity'
   /** Recipient-owned Life Tap healing cooldown, not immunity to its save. */
   | 'Life Tap Immunity'
@@ -111,9 +113,13 @@ export type ConditionName =
   | 'Bosun Command Speed'
   | 'Krooth Pain Frenzy'
   | 'Clockwork Defenses'
+  | 'Animal Shield'
   | 'Dockhand Swig'
   | 'Wisp Go Dark'
   | 'Diversion Alert'
+  | 'Puzzle Solver'
+  | 'Kin Hunter'
+  | 'Avowed Insight'
   | 'Monster Hunter'
   | 'Monster Warden'
   | 'Gravity Weapon'
@@ -130,6 +136,8 @@ export type ConditionName =
   | 'Shrunken'
   | 'Arcane Cascade'
   | 'Mountain Stance'
+  | 'Mountain Stronghold'
+  | 'Tributary Circulation'
   | 'Tiger Stance'
   | 'Crane Stance'
   | 'Dragon Stance'
@@ -149,6 +157,7 @@ export type ConditionName =
   | 'Chronicle Boon'
   | 'Action Restriction'
   | 'Deferred Condition'
+  | 'Terrifying Resistance'
   | 'Consumable Effect';
 
 export interface ConditionInstance {
@@ -160,6 +169,10 @@ export interface ConditionInstance {
   afflictionGrant?: import('../../lib/rules/integration/afflictionConditions').AfflictionConditionGrant;
   /** Mechanical contributions authored by the applying effect, not inferred from its label. */
   checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
+  /** A reviewed status penalty to land Speed, owned by this exact condition grant. */
+  conditionSpeedPenaltyFt?: number;
+  /** This particular Sickened grant automatically ends on its paid Retch action. */
+  automaticRetch?: true;
   /** Source-owned allowlist; absence means no additional action restriction. */
   allowedActionIds?: readonly string[];
   /** An effect due on the recipient's next turn, lasting only its first paid action. */
@@ -288,6 +301,8 @@ export interface GridTile {
   naturalTerrain?: RangerTerrain;
   /** Authored cause of ordinary nonmagical difficult terrain, not map biome. */
   ancestryTerrainCause?: 'stone' | 'foliage';
+  /** Explicit ordinary difficult terrain cause, never inferred from labels. */
+  movementTerrainCause?: 'mud' | 'quicksand';
   /** Explicit single-square liftable battlefield object; never inferred from a label. */
   objectKind?: 'crate' | 'ladder';
   elevationFt?: number; // Multiples of 2.5 ft (e.g., -5, -2.5, 0, 2.5, 5, 7.5, 10)

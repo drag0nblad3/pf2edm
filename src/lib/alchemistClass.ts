@@ -13,6 +13,7 @@
  * Pure data and helpers only; combat actions that spend vials live in
  * rules/integration/alchemistActions.ts.
  */
+import {bombAreaSaveProfile} from './rules/integration/bombAreaSaveProfiles';
 import type { CompanionProfile, AttributeKey, ConsumableItem, DailyResources, ProficiencyRank } from '../types/pf2e';
 import { lookupEquipment, lookupEquipmentByName, searchEquipment, isPublishedBomb, equipmentUnitPrice, equipmentWeaponRange, type EquipmentRecord } from './equipmentCompendium';
 
@@ -126,6 +127,7 @@ function bombRider(fam: string, r: EquipmentRecord): Partial<AlchemicalItem> {
       return { appliesConditionToTarget: { name: 'Enfeebled', value: v, durationRounds: 1 }, riderUntilThrowerTurn: true, riderVitalityOnly: true };
     }
   }
+  if(bombAreaSaveProfile(r.id))return {};
   return /saving throw|@Check\[/i.test(text) ? { riderManual: 'Save effect after the hit is resolved by the GM.' } : {};
 }
 const family = (name: string) => name.replace(/\s*\((Minor|Lesser|Moderate|Greater|Major|True)\)\s*$/i, '').trim();
@@ -139,13 +141,14 @@ export function alchemicalItemFromRecord(r: EquipmentRecord): AlchemicalItem | u
   if (r.t.includes('bomb') && s.damage?.damageType) {
     const dmg = s.damage;
     const formula = dmg.die ? `${dmg.dice}${dmg.die}` : String(dmg.dice ?? 0);
-    if (formula === '0') return undefined; // Glue bombs etc. have no damage to automate.
+    if (formula === '0' && !publishedBombExtraMechanics(r.id)?.persistentOnly) return undefined; // No implicit admission for zero-damage bombs.
     const persistent = dmg.persistent ? { formula: dmg.persistent.faces ? `${dmg.persistent.number}d${dmg.persistent.faces}` : String(dmg.persistent.number), type: dmg.persistent.type } : undefined;
     return {
       equipmentSourceId:r.id, name: r.n, category: 'bomb', itemLevel: r.l, damageFormula: formula, damageType: dmg.damageType,
       splashDamage: s.splashDamage?.value ?? 0, ...(persistent ? { persistentDamage: persistent } : {}),
       attackItemBonus: itemAttackBonus(r), rangeIncrementFt: equipmentWeaponRange(r)??20, traits: r.t,
       ...bombRider(family(r.n), r),
+      ...(publishedBombExtraMechanics(r.id)?.persistentOnly?{appliesConditionToTarget:{name:'Enfeebled' as const,value:r.l>=11?2:1,durationRounds:1},riderUntilThrowerTurn:true}:{}),
       effectNote: `${formula} ${dmg.damageType}${persistent ? ` + ${persistent.formula} persistent ${persistent.type}` : ''}${s.splashDamage?.value ? ` + ${s.splashDamage.value} splash` : ''} (Strike).`,
     };
   }
@@ -155,6 +158,55 @@ export function alchemicalItemFromRecord(r: EquipmentRecord): AlchemicalItem | u
   return undefined;
 }
 
+// The pinned archive encodes the damage dice but not the material provenance
+// of these shrapnel bombs. Exact reviewed prose supplies that missing fact.
+const reviewedBombClauses:Readonly<Record<string,'fear'|'cold-iron'|'silver'|'vitality'|'void'>>={
+ 'equipment:LNd5u19GqC51ngby':'vitality',
+ 'equipment:Wf94e8YNhZdIvWc9':'vitality',
+ 'equipment:28osNZINXLWzqzUL':'vitality',
+ 'equipment:i7bJcib5TUJKOd4Z':'vitality',
+ 'equipment:Ey9g17eK5KxeuOIR':'void',
+ 'equipment:Jgi6iWyH9ihgXC7w':'void',
+ 'equipment:Nqy9whrqYrChgkHh':'void',
+ 'equipment:HuVDfEm6U7Quq9Y4':'void',
+ 'equipment:ds0OdA989ZZw9km1':'fear',
+ 'equipment:IvFEJqp2MUew65nQ':'fear',
+ 'equipment:kpJmjm843vaMZjIu':'fear',
+ 'equipment:MCHYtxP8E7njLC3s':'fear',
+ 'equipment:2zDOPJy5goJjRREN':'cold-iron',
+ 'equipment:19njoGhqVm3UYsn1':'cold-iron',
+ 'equipment:YZ8WY378H1WFaD6s':'cold-iron',
+ 'equipment:qmFVrqzvkGU9g5lt':'cold-iron',
+ 'equipment:QvfHp3lgIQqqiCQF':'silver',
+ 'equipment:WCA8vovbzZuoHzu9':'silver',
+ 'equipment:ECqOpC2J3dc6kNjM':'silver',
+};
+export function publishedBombExtraMechanics(sourceId:string|undefined):{material?:'cold-iron'|'silver';effectTraits?:readonly string[];recipient?:'vitality'|'void';damageRider?:true;persistentOnly?:true}|undefined{
+ if(!sourceId||!Object.hasOwn(reviewedBombClauses,sourceId))return;
+ const source=lookupEquipment(sourceId);
+ if(!source||!isPublishedBomb(source)||!['ORC','OGL'].includes(source.license))return;
+ const clause=reviewedBombClauses[sourceId];
+ if(clause==='fear'){
+  if(!source.d.includes('On a hit, the target becomes Frightened 1, or Frightened 2 on a critical hit.')||
+     !['mental','fear','emotion','poison'].every(t=>source.t.includes(t)))return;
+  return {effectTraits:source.t};
+ }
+ if(clause==='vitality'){
+  if(!source.t.includes('vitality')||!source.d.includes('this damage harms only undead and creatures with void healing')||
+     !source.d.includes('A primary target that takes damage from a ghost charge becomes Enfeebled'))return;
+  return {recipient:'vitality',damageRider:true};
+ }
+ if(clause==='void'){
+  const damage=(source.stats as Stats).damage;
+  if(!source.t.includes('void')||damage?.damageType!=='void'||damage.dice!==0||damage.persistent?.type!=='void'||
+     !source.d.includes("the target is Enfeebled")||!source.d.includes("sap a living creature's strength"))return;
+  return {recipient:'void',persistentOnly:true};
+ }
+ const evidence=clause==='cold-iron'?'from a cold iron source':'All damage from the bomb is treated as silver';
+ if(!source.d.includes(evidence)||source.stats.damage===undefined)return;
+ return {material:clause};
+}
+
 /** Purchased/imported source ownership is separate from temporary formula stock.
  * Reuse the existing alchemy projection; unknown riders remain unbound. */
 export function publishedBombItem(r:EquipmentRecord):AlchemicalItem|undefined{
@@ -162,7 +214,7 @@ export function publishedBombItem(r:EquipmentRecord):AlchemicalItem|undefined{
  const item=alchemicalItemFromRecord(r);
  if(!item||item.category!=='bomb')return;
  const reviewed=['Acid Flask',"Alchemist's Fire",'Blight Bomb','Bottled Lightning','Frost Vial'];
- const riderManual=item.riderManual??(!reviewed.includes(family(r.n))?'Published bomb effect not fully bound.':undefined);
+ const riderManual=item.riderManual??(!reviewed.includes(family(r.n))&&!publishedBombExtraMechanics(r.id)&&!bombAreaSaveProfile(r.id)?'Published bomb effect not fully bound.':undefined);
  return {...item,equipmentSourceId:r.id,priceGp:equipmentUnitPrice(r),...(riderManual?{riderManual}: {})};
 }
 export function alchemicalItemByName(name: string): AlchemicalItem | undefined {

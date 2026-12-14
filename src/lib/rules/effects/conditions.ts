@@ -6,6 +6,8 @@ import type { EffectDuration } from './durations';
 export interface ConditionEffect {
   /** A source-owned Grab may explicitly omit inherited Immobilized. */
   nonImmobilizingGrab?: true;
+  /** Prone still restricts movement and attacks, but does not itself impose Off-Guard. */
+  proneWithoutOffGuard?: true;
   id: string;
   name: string; // canonical lower-case hyphenated condition identifier
   sourceId: string;
@@ -85,7 +87,7 @@ export function effectiveConditions(effects: readonly ConditionEffect[], against
   if (names.has('encumbered')) names.add('clumsy');
   if (names.has('confused')) names.add('off-guard');
   if (names.has('unconscious')) { names.add('blinded'); names.add('off-guard'); }
-  if (names.has('prone') || names.has('paralyzed')) names.add('off-guard');
+  if (names.has('paralyzed') || effects.some(e=>e.name==='prone'&&!e.proneWithoutOffGuard&&(e.againstActorId===undefined||e.againstActorId===againstActorId))) names.add('off-guard');
   if (names.has('blinded')) names.delete('dazzled');
   if (names.has('unnoticed')) names.add('undetected');
   return names;
