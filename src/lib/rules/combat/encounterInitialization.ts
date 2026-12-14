@@ -1,3 +1,4 @@
+import {projectOwnedAncestrySize} from '../../ancestryMovement';
 import {bardedProfile} from "../../barding";
 import {deployCavalry} from './enemyCavalry';
 import {mountedDeployment} from './mountedPair';
@@ -92,7 +93,7 @@ export function initializeEncounterWithExploration(
 
   const { bonusInit, startBlessed, enemiesOffGuard, removeConstructRes } = encounterFlagEffects(encounter, flagSet);
 
-  const {mobileParty,dedicationScouts,hasPartyScout,improvedScoutIds,avoidNoticeExpert}=encounterScoutFacts(party,explorationLogs);
+  const {mobileParty,partyScoutBonus,avoidNoticeExpert}=encounterScoutFacts(party,explorationLogs);
 
   const avoidNoticeRolls: Array<{ combatantId: string; pcName: string; stealthTotal: number }> = [];
   const repeatSpellPartyBuffs: Array<{ name: 'Courageous' | 'Blessed'; casterName: string }> = [];
@@ -103,7 +104,7 @@ export function initializeEncounterWithExploration(
       y: encounter.gridHeight - 3,
     };
 
-    const size=pc.size??defaultAncestrySize(pc.ancestry);
+    const size=projectOwnedAncestrySize(pc.ancestry,pc.feats,pc.level,pc.size??defaultAncestrySize(pc.ancestry));
     const spawn=nearestLegalAnchor({...intended,size},encounter,tileMap,combatants);
     if(!spawn)throw new Error('No legal spawn space for '+pc.name);
     const downed=explicitlyDowned(pc),activity=downed?undefined:pc.explorationActivity;
@@ -120,7 +121,7 @@ export function initializeEncounterWithExploration(
     }
 
     // Scout, flag and Follow the Expert don't stack.
-    let initCircBonus = dedicationScouts.length||[...improvedScoutIds].some(id=>id!==pc.id) ? 2 : hasPartyScout ? 1 : 0;
+    let initCircBonus = partyScoutBonus(pc.id);
     if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
 
     const armorCheck=nativeArmorCheckProfile(pc);

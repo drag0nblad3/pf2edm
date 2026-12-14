@@ -1,3 +1,4 @@
+import {ARCHIVE_ANCESTRIES,ARCHIVE_HERITAGES} from '../src/data/characterBuilder/ancestryArchive';
 /** Implementation discovery is independent of whole-entry RAW review and test passes.
  * All route keys describe scoped production contributions, not reviewed clause counts.
  * Never use this diagnostic to authorize gameplay or promote campaign automation. */
@@ -121,6 +122,28 @@ export function registeredActionBindings(definitions:readonly ActionDefinition[]
  return deduplicateBindings(out);
 }
 
+
+/** Planning only: exact source IDs and distinct feat options at each printed
+ * feat tier, not acquisition count, catalog presence or character-specific
+ * legal eligibility. Whole review remains independent of scoped evidence. */
+export function summarizeAncestryChoiceDepth(rows:readonly Row[],bindings:readonly ImplementationBinding[],groups:readonly string[],levels:readonly number[]=[1,5]){
+ const key=(name:string)=>normalizeRulesName(name).replace(/[-_]+/g,' ');
+ const implemented=new Set(bindings.filter(b=>b.stage!=='catalogued').map(b=>b.sourceId));
+ const goal=3;
+ return [...new Set(groups)].flatMap(group=>levels.map(level=>{
+  const eligible=rows.filter(r=>r.kind==='feat'&&r.category==='ancestry'&&r.level===level&&r.groups.some(g=>key(g)===key(group)));
+  const exact=new Map(eligible.flatMap(r=>r.archiveSource?[[r.archiveSource.id,r] as const]:[]));
+  const options=[...exact.values()];
+  const whole=options.filter(r=>r.status==='engine'||r.status==='legacy');
+  const scoped=options.filter(r=>whole.includes(r)||r.status==='partial'||implemented.has(r.archiveSource!.id));
+  return {group,level,goal,total:options.length,unlinked:eligible.filter(r=>!r.archiveSource).length,
+   wholeReviewed:whole.length,scopedOptions:scoped.length,
+   sourceShortfall:Math.max(0,goal-options.length),
+   remainingWhole:Math.max(0,goal-whole.length),remainingScoped:Math.max(0,goal-scoped.length),
+   candidates:options.filter(r=>!whole.includes(r)).map(r=>({sourceId:r.archiveSource!.id,name:r.name,scoped:scoped.includes(r)})).sort((a,b)=>a.name.localeCompare(b.name,'en'))};
+ })).sort((a,b)=>a.level-b.level||b.remainingScoped-a.remainingScoped||a.group.localeCompare(b.group,'en'));
+}
+
 export function buildImplementationCoverage(rows:readonly Row[],read:(path:string)=>string){
  const names=new Map<string,Set<string>>();
  for(const r of rows)if(r.kind==='feat'&&r.archiveSource){
@@ -143,6 +166,7 @@ export function buildImplementationCoverage(rows:readonly Row[],read:(path:strin
  const eligibleRows=rows.filter(r=>!r.archiveSource||!isExcludedBinding(r.archiveSource.id,excluded));
  const eligibleBindings=bindings.filter(b=>!isExcludedBinding(b.sourceId,excluded));
  const dni={excludedSourceIds:excluded.size,excludedRows:rows.length-eligibleRows.length,excludedBindings:deduplicateBindings(bindings.filter(b=>isExcludedBinding(b.sourceId,excluded))).length};
- return {...summarizeImplementation(eligibleRows,eligibleBindings),runtimeCatalogs,primitiveStages,dni,
+ const ancestryChoiceDepth=summarizeAncestryChoiceDepth(eligibleRows,eligibleBindings,[...ARCHIVE_ANCESTRIES.map(a=>a.name),...ARCHIVE_HERITAGES.filter(h=>h.ancestry===null).map(h=>h.name)]);
+ return {...summarizeImplementation(eligibleRows,eligibleBindings),runtimeCatalogs,primitiveStages,dni,ancestryChoiceDepth,
   note:'Scoped source/route bindings, not complete mechanical clauses or verification. Catalog membership is not runtime execution. Undiscovered is not unimplemented.'};
 }

@@ -1,3 +1,4 @@
+import {ancestryFrightenedGrantReduction} from '../../ancestryCombatPassives';
 import {ownsAuraOfCourage} from '../combat/classFeatPassives';
 import {compiledSpellEventValue,VEIL_OF_CONFIDENCE_SOURCE,FRIGHTENED_ACQUISITION_REDUCTION} from '../effects/compiledEffects';
 import {guidedIntrospectionTreatment} from '../effects/guidedIntrospection';
@@ -26,7 +27,7 @@ export function applyCombatConditionGrants(actor:Combatant,grants:readonly Condi
  for(const grant of grants){
    if(explicitConditionImmunity(actor,grant))continue;
    const owned=origin?{...grant,sourceId:grant.sourceId??origin.sourceId,applicationId:grant.applicationId??origin.applicationId}:grant;
-   const reduction=owned.name==='Frightened'?compiledSpellEventValue(actor.compiledEffects,actor.id,VEIL_OF_CONFIDENCE_SOURCE,FRIGHTENED_ACQUISITION_REDUCTION):0;
+   const reduction=owned.name==='Frightened'?(compiledSpellEventValue(actor.compiledEffects,actor.id,VEIL_OF_CONFIDENCE_SOURCE,FRIGHTENED_ACQUISITION_REDUCTION)+ancestryFrightenedGrantReduction(actor)):0;
    const reduced=reduction?{...owned,value:Math.max(0,(owned.value??1)-reduction)}:owned;
    if(reduction&&reduced.value===0)continue;
    const treatment=applyPreparedConditionTreatment(conditions,reduced);

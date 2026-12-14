@@ -1,3 +1,5 @@
+import type {Combatant} from '../../../types/pf2e';
+import type {NumericModifier} from '../resolution/modifiers';
 import type {CharacterSheet,DegreeOfSuccess} from '../../../types/pf2e';
 import {assuranceResult} from './medicineFeats';
 import {rankedActivityTime} from './skillActivityTime';
@@ -49,3 +51,13 @@ export function repairHpDelta(rank:number,degree:DegreeOfSuccess,hardness:number
 }
 
 export {repairTime as repairTimeBinding};
+
+/** Handy with your Paws requires verified nonmagical target provenance.
+ * Spare-parts permission is separate and cannot be inferred from a missing kit. */
+export function handyPawsRepairModifiers(actor:Combatant,targetSource:{id:string;t:readonly string[]}|undefined,sourceId:string|undefined):NumericModifier[]{
+ const row={feat:'Handy with your Paws',sourceId:'feats:1newzNV5nkLvZ9KE'};
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.playerAncestry?.trim().toLowerCase()==='shoony'&&
+ !!targetSource&&!!sourceId&&targetSource.id===sourceId&&!targetSource.t.includes('magical')&&
+ !!ownedFixedAncestrySource(actor.feats??[],actor.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?
+ [{source:row.sourceId,type:'circumstance',value:1}]:[];
+}

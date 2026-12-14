@@ -11,7 +11,7 @@ import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import type {NumericModifier} from './rules/resolution/modifiers';
 export const ancestryReactionNames={halflingLuck:'Halfling Luck',catLuck:"Cat's Luck",ferocity:'Orc Ferocity',orcSuperstition:'Orc Superstition',leshySuperstition:'Leshy Superstition'} as const;
 export type AncestryLuckName='Halfling Luck'|"Cat's Luck";
-export type AncestryDailyUse=AncestryLuckName|'Orc Ferocity';
+export type AncestryDailyUse=AncestryLuckName|'Orc Ferocity'|'Resilient Chassis';
 export type AncestryMagicSaveReaction='Call on Ancient Blood'|'Orc Superstition'|'Leshy Superstition';
 export type LuckContext={kind:'skill';skill:SkillKey}|{kind:'save';save:SaveKey};
 const failed=(d:DegreeOfSuccess)=>d==='failure'||d==='criticalFailure';
@@ -19,6 +19,7 @@ const order:Record<DegreeOfSuccess,number>={criticalFailure:0,failure:1,success:
 const reactionBlockedConditions=new Set(['Unconscious','Dying','Paralyzed','Petrified','Confused','Stunned']);
 const canSpendAncestryReaction=combatReactionEligible;
 export function ownsAncestryAbility(actor:Combatant,name:AncestryDailyUse):boolean{
+ if(name==='Resilient Chassis')return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&hasActorHeritage(actor,'Automaton','Defensive Automaton')&&(ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:name,sourceId:'feats:0JIhsbC919xazONb'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
  const trait=name==='Halfling Luck'?'halfling':name==="Cat's Luck"?'catfolk':'orc';
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.id==='comb-pc-'+actor.sourceCharacterId&&
   !!actor.playerAncestry&&!!actor.playerHeritage&&matchesAncestryFeat([trait],actor.playerAncestry,actor.playerHeritage)&&hasNativeAncestryFeat(actor.feats??[],name);

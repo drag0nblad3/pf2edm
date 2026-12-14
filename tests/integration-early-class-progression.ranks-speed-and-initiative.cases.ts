@@ -217,6 +217,23 @@ console.log('Surprise Attack: initiative provenance, first-turn window and Deny 
   assert.equal(movementAllowanceFt(candidate,[candidate],'stride'),base);
 }
 
+import {encounterScoutFacts} from '../src/lib/rules/combat/encounterExplorationSetup';
+{
+ const guideFeat={...scoutFeat('Unwavering Guide','Ancestry',1),slot:'Ancestry Feat 1'};
+ const guide:CharacterSheet={...scoutSheet,ancestry:'Yaksha',heritage:'Respite of Loam and Leaf',explorationActivity:'Scout',feats:[guideFeat]};
+ const ally:CharacterSheet={...scoutSheet,id:'guide-ally'};
+ const logs:Parameters<typeof encounterScoutFacts>[1]=[];
+ const facts=encounterScoutFacts([guide,ally],logs);
+ assert.equal(guideFeat.publishedFeatSourceId,'feats:lroRguweCwS6hosD');
+ assert.equal(facts.partyScoutBonus(guide.id),2);
+ assert.equal(facts.partyScoutBonus(ally.id),2);
+ assert.ok(logs.some(l=>l.summary.includes('Unwavering Guide')));
+ assert.equal(encounterScoutFacts([{...guide,feats:[]}],[]).partyScoutBonus(guide.id),1);
+ assert.equal(encounterScoutFacts([{...guide,ancestry:'Human',heritage:'Versatile Human'}],[]).partyScoutBonus(guide.id),1);
+ assert.equal(encounterScoutFacts([{...guide,explorationActivity:'Avoid Notice'}],[]).partyScoutBonus(guide.id),0);
+ assert.equal(encounterScoutFacts([{...guide,feats:[{...guideFeat,slot:undefined}]}],[]).partyScoutBonus(guide.id),1);
+}
+
 import {applyAurochsOpeningInitiative} from '../src/lib/rules/combat/encounterExplorationSetup';
 import {crawlDistance} from '../src/lib/rules/combat/reachability';
 const crawlOwner:Combatant={...monk.actor,level:3,skillRanks:{acrobatics:4},feats:[{...scoutFeat('Nimble Crawl','Skill',2),publishedFeatSourceId:'feats:5I97q0FfAeXcUQhs'}]};

@@ -1,3 +1,4 @@
+import {ancestryScentRange} from '../../ancestryCombatPassives';
 import {classFeatRangedStrikeTargetDC} from './classFeatPassives';
 import {compiledSeeUnseen,hasCompiledTargetingConcealment} from '../effects/compiledEffects';
 import {nocturnalScentRange} from './levelSixClassFeats';
@@ -129,7 +130,10 @@ export function impreciseArchetypeSense(observer:Combatant,target:Combatant,tile
  if(ownedArchetypeGrant(observer,'tactileFeedback')&&
     (target.hasPublishedSpells||target.spellcasters?.some(c=>c.spells.length)||target.focusSpells?.length||
      target.abilities?.some(a=>a.type==='spell'&&a.spell))&&!checkCreatureLine(observer,target,tiles,60).blocked)return 'spellsense';
- const scent=nocturnalScentRange(observer,ownedArchetypeGrant(observer,'draconicScent')?30:undefined);
+ const native=ancestryScentRange(observer,target);
+ const draconic=ownedArchetypeGrant(observer,'draconicScent')?30:undefined;
+ const baseline=Math.max(native??0,draconic??0)||undefined;
+ const scent=nocturnalScentRange(observer,baseline);
  if(scent!==undefined&&
     !target.traits?.some(t=>['construct','undead','spirit','incorporeal','elemental'].includes(t.toLowerCase()))&&
     !checkCreatureLine(observer,target,tiles,scent).blocked)return 'scent';

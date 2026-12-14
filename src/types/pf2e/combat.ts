@@ -101,6 +101,7 @@ export type ConditionName =
   | 'Runic Weapon'
   | 'Magic Shield'
   | 'Illumination'
+  | 'Brightsoul Suppressed'
   | 'Shield Spell Immunity'
   /** Recipient-owned Life Tap healing cooldown, not immunity to its save. */
   | 'Life Tap Immunity'
@@ -114,6 +115,9 @@ export type ConditionName =
   | 'Dockhand Swig'
   | 'Wisp Go Dark'
   | 'Diversion Alert'
+  | 'Puzzle Solver'
+  | 'Kin Hunter'
+  | 'Avowed Insight'
   | 'Monster Hunter'
   | 'Monster Warden'
   | 'Gravity Weapon'
