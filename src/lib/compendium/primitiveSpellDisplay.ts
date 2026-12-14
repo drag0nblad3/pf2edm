@@ -96,6 +96,11 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  spell=primitiveGroupedAttackDisplay(spell,hit,rank);
  const direct=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&(r.target==='ally'||r.target==='self'));
  const directSteps=direct&&(direct.profiles as Record<string,unknown>)[String(rank)];
+ if(direct&&'selfHealing' in direct&&direct.selfHealing===true&&direct.target==='self'&&direct.focus===!!spell.isFocus&&!spell.isInnate&&spell.ruleStatus!=='custom'&&hit.rm===1&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&!hit.rng&&!hit.tg&&!hit.sv&&!hit.atk&&Array.isArray(directSteps)&&directSteps.length===1){
+  const leaf=directSteps[0],input=isRecord(leaf)&&isRecord(leaf.input)?leaf.input:undefined;
+  if(isRecord(leaf)&&leaf.primitive==='vitality.healing'&&input?.recipient==='recipient'&&typeof input.formula==='string')return {...spell,manualOnly:false,targetType:'self',rangeFt:0,healFormula:input.formula,...(direct.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+direct.manualFollowups.join(' ')}:{})};
+ }
+
  if(direct&&actionTargetsRow(spell)===direct&&hit.a==='1 to 3'&&hit.ar?.t==='emanation'&&hit.ar.v===direct.rangeFt&&hit.tg===direct.targetText&&!hit.sv&&!hit.atk&&Array.isArray(directSteps)&&directSteps.length===1){
   const leaf=directSteps[0],input=isRecord(leaf)&&isRecord(leaf.input)?leaf.input:undefined;
   if(isRecord(leaf)&&leaf.primitive==='vitality.healing'&&input?.recipient==='recipient'&&typeof input.formula==='string'&&input.recoveryPolicy==='preserve-wounded'){
@@ -145,6 +150,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
      continue;
     }
     if(row.areaTraitPersistent===true&&isRecord(leaf)&&leaf.primitive==='condition.apply'&&isRecord(leaf.input)&&isRecord(leaf.input.lifetimeBinding)&&leaf.input.lifetimeBinding.kind==='prior-persistent')continue;
+    if('areaSaveWeakness' in row&&row.areaSaveWeakness===true&&isRecord(leaf)&&leaf.primitive==='effect.damage-defense')continue;
     const move=projectedMovement(leaf);if(move){table[degree].forcedMovement=move;continue;}
     // The full timed modifier is settled only by the native program, never by the display save table.
     if(row.areaTimedModifiers&&isRecord(leaf)&&leaf.primitive==='effect.check-modifier'&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&leaf.input.selector==='all Speeds'&&leaf.input.type==='status'&&typeof leaf.input.value==='number'&&leaf.input.value<0&&isRecord(leaf.input.duration)&&leaf.input.duration.unit==='round'&&Number.isSafeInteger(leaf.input.duration.value))continue;
@@ -189,6 +195,8 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
   const conditionResults=new Map<string,{id:unknown;name:ConditionName}>();
   for(const leaf of input.then){
    const move=projectedMovement(leaf);if(move){outcome.forcedMovement=move;continue;}
+   // Native-only properties are not flattened into a legacy condition table.
+   if(row.sourceId==='spells:PVXqMko4yGgw90uo'&&isRecord(leaf)&&leaf.primitive==='effect.timed-property'&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&leaf.input.property==='reactions-prohibited'&&isRecord(leaf.input.duration)&&leaf.input.duration.unit==='round'&&leaf.input.duration.value===10)continue;
    // Native-only modifiers are not flattened into a legacy condition table.
    if(row.conditionTimedModifiers&&isRecord(leaf)&&leaf.primitive==='effect.check-modifier'&&isRecord(leaf.input)&&leaf.input.recipient==='recipient'&&isRecord(leaf.input.duration)&&leaf.input.duration.unit==='round'&&((leaf.input.selector==='Speed'&&leaf.input.value===-10&&leaf.input.type==='status'&&[1,10].includes(Number(leaf.input.duration.value)))||(leaf.input.selector==='attack rolls'&&leaf.input.value===-2&&leaf.input.type==='circumstance'&&leaf.input.duration.value===1)))continue;
    if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||!(leaf.input.value===null||typeof leaf.input.value==='number'&&Number.isSafeInteger(leaf.input.value)))return spell;

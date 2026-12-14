@@ -140,10 +140,10 @@ export const nodes: Record<string, SessionNode> = {
             },
             {
               id: 'app-s4-4c',
-              label: 'Jam a piton straight into its rear wind-up gear (Crafting DC 19)',
+              label: 'Jam a kit piton or iron wedge into its rear wind-up gear (Crafting DC 19)',
               skill: 'crafting',
               dc: 19,
-              flavor: 'Lock its escapement wheel dead with a perfectly placed iron wedge.',
+              flavor: 'Lock its escapement wheel dead with a piton from your Adventurer’s Kit or an improvised iron wedge from the debris.',
             },
           ],
         },

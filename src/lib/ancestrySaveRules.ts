@@ -1,4 +1,4 @@
-import type {Combatant,DegreeOfSuccess,SaveKey} from '../types/pf2e';
+import type {Combatant,DegreeOfSuccess,SaveKey,SkillKey} from '../types/pf2e';
 import type {NumericModifier} from './rules/resolution/modifiers';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
 import {ancestrySourceFacts} from './characterSourceFacts';
@@ -52,6 +52,7 @@ const grants:readonly ScopedSaveGrant[]=[
  {feat:'Everflowing Revelry',sourceId:'feats:GfxeOGzljLUZWOZh',trait:'faun',minimumLevel:1,traits:[],inflicts:['sickened'],bonus:2},
  {feat:'Elven Verve',sourceId:'feats:eD3KZJV8ACLt2xns',trait:'elf',minimumLevel:1,traits:[],inflicts:['immobilized','paralyzed','slowed'],bonus:1},
  {feat:'Proteankin',sourceId:'feats:gNFPwTHDygxdf9pw',trait:'nephilim',minimumLevel:1,traits:[],inflicts:['controlled'],bonus:1},
+ {feat:'Brightsoul',sourceId:'feats:ICLUKJc9P0LgwVyt',trait:'naari',minimumLevel:1,traits:['light'],inflicts:['blinded','dazzled'],bonus:1},
  {feat:'Dragonet Resistances',sourceId:'feats:isWArbW4C1Xbd5gR',trait:'dragonet',minimumLevel:1,traits:['sleep'],inflicts:['paralyzed'],bonus:2},
 ];
 function owned(actor:Combatant){
@@ -78,10 +79,11 @@ export function reviewedAncestrySaveModifiers(actor:Combatant,save:SaveKey,trait
    return [{source:row.sourceId,type:'circumstance' as const,value:effectMatch&&originMatch?(row.combinedBonus??row.bonus):row.bonus}];
  });
 }
-export function reviewedAncestrySaveDegree(actor:Combatant,save:SaveKey,degree:DegreeOfSuccess,traits:readonly string[]|undefined,otherSuccessUpgrade:(actor:Combatant)=>boolean,inflictedConditions?:readonly string[],originTraits?:readonly string[]):DegreeOfSuccess{
+export function reviewedAncestrySaveDegree(actor:Combatant,save:SaveKey,degree:DegreeOfSuccess,traits:readonly string[]|undefined,otherSuccessUpgrade:(actor:Combatant)=>boolean,inflictedConditions?:readonly string[],originTraits?:readonly string[],hostileEffect=false):DegreeOfSuccess{
  const options=observed(traits),conditions=observed(inflictedConditions),origins=observed(originTraits);
  if(!options.size&&!conditions.size)return degree;
  if(degree==='success'&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.playerAncestry&&ancestrySourceFacts(actor.playerAncestry)?.id==='ancestries:FUqZRllwn6kmFA8K'&&options.has('water'))return 'criticalSuccess';
+ if(degree==='success'&&hostileEffect&&(options.has('morph')||options.has('polymorph'))&&owned(actor).some(({row})=>row.sourceId==='feats:znX4u20IFE7TPi9Y'))return 'criticalSuccess';
  if(degree!=='success'&&degree!=='criticalFailure')return degree;
  const matches=owned(actor).filter(({row})=>row.upgrade&&(!row.upgradeSave||row.upgradeSave===save)&&requiredScope(row,options,conditions,origins,originTraits!==undefined)&&(!row.requireMental||options.has('mental'))&&((row.upgradeTraits??row.traits).some(t=>options.has(t))||row.upgradeInflicts?.some(t=>conditions.has(t))));
  if(degree==='success'&&matches.length)return 'criticalSuccess';
@@ -90,10 +92,28 @@ export function reviewedAncestrySaveDegree(actor:Combatant,save:SaveKey,degree:D
  if(degree==='criticalFailure'&&matches.some(({row})=>row.fallback&&otherSuccessUpgrade({...actor,feats:(actor.feats??[]).filter(f=>f.publishedFeatSourceId!==row.sourceId&&f.sourceLink?.documentId!==row.sourceId)})))return 'failure';
  return degree;
 }
+/** Opposed skill defenses are not rolled saves or unconditional DC bonuses.
+ * A trusted action's actual skill determines the scope, regardless of DC kind. */
+const opposedSkillDefenseGrants:Readonly<Record<string,readonly SkillKey[]>>={
+ 'feats:OuUQDwoQaubig5VL':['deception','diplomacy','intimidation','performance'],
+};
+export function ancestryOpposedSkillDefenseModifiers(actor:Combatant,skill:SkillKey):NumericModifier[]{
+ return owned(actor).flatMap(({row})=>opposedSkillDefenseGrants[row.sourceId]?.includes(skill)?
+ [{source:row.sourceId,type:'circumstance' as const,value:1}]:[]);
+}
 export function ancestryWillDefenseModifiers(actor:Combatant,action:string):NumericModifier[]{
- return owned(actor).flatMap(({row})=>{
-  const value=row.feat==='Ocean Wariness'&&['coerce','demoralize','make-an-impression','request'].includes(action)?1:
-    row.feat==='Stone Face'&&['coerce','demoralize'].includes(action)||row.feat==='Goloma Courage'&&action==='demoralize'?2:0;
+ const skill=action==='coerce'||action==='demoralize'?'intimidation':action==='make-an-impression'||action==='request'?'diplomacy':undefined;
+ return [...(skill?ancestryOpposedSkillDefenseModifiers(actor,skill):[]),...owned(actor).flatMap(({row})=>{
+  const value=row.feat==='Stone Face'&&['coerce','demoralize'].includes(action)||row.feat==='Goloma Courage'&&action==='demoralize'?2:0;
   return value?[{source:row.sourceId,type:'circumstance' as const,value}]:[];
- });
+ })];
+}
+
+/** Everflowing Revelry: a recipient-specific exception for potions and elixirs,
+ * not a general waiver of Sickened or an immunity to its check penalty. */
+export function everflowingRevelry(actor:Combatant):boolean{
+ return owned(actor).some(({row})=>row.sourceId==='feats:GfxeOGzljLUZWOZh');
+}
+export function ancestrySickenedRecoveryModifiers(actor:Combatant):NumericModifier[]{
+ return everflowingRevelry(actor)?[{source:'feats:GfxeOGzljLUZWOZh',type:'circumstance',value:2}]:[];
 }
