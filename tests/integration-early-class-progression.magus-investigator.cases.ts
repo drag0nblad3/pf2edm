@@ -181,7 +181,7 @@ import {timedConsumableGrant} from '../src/lib/rules/integration/timedConsumable
   assert.ok(made.ok,JSON.stringify(made));
   if(made.ok){assert.ok(isNativeDrinkConsumable(made.item));assert.ok(healingDoseReadiness(made.state[0],made.item).held);assert.equal(made.state[0].daily?.vials?.current,0);}
  }
- assert.equal(reviewedPreventiveTincture(lookupEquipment('equipment:ZGojRKG1yYiVWemR')),undefined);
+ assert.ok(reviewedPreventiveTincture(lookupEquipment('equipment:ZGojRKG1yYiVWemR')));
 }
 
 import {explorationInspectionAvailable,spendExplorationInspection} from '../src/lib/rules/integration/investigatorInspection';
@@ -199,4 +199,18 @@ import {explorationInspectionAvailable,spendExplorationInspection} from '../src/
  const combatSpent=spendInspection(actor,{encounterId:'after-dialogue',round:1,nowSeconds:700});
  assert.equal(explorationInspectionAvailable({...pc,daily:combatSpent.daily},'sense-motive',0.1,1299),false);
  assert.equal(explorationInspectionAvailable({...pc,daily:combatSpent.daily},'recall-knowledge-oddity',0.1,1300),true);
+}
+
+{
+ const source=lookupEquipment('equipment:mbrwudO35tItsldq')!;
+ const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Alchemical Sciences',level:1,formulaBook:[source.n],daily:{vials:{current:1,max:1}},heldWeaponHands:{},heldItemHands:{},shieldHeld:false,freeHands:2,carriedItems:[{id:'kit',name:"Alchemist's Toolkit",hands:1,drawAllowed:false,toolkit:{kind:'alchemy',sourceId:'fixture',bonus:0,worn:true,nativeBaseVerified:false}}]};
+ assert.equal(planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:source.n},1).ok,false);
+ assert.equal(planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:source.n,energy:'sonic'},1).ok,false);
+ const made=planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:source.n,energy:'fire'},1);
+ assert.ok(made.ok,JSON.stringify(made));
+ if(made.ok){
+  assert.equal(made.item.mutagenEnergyChoice?.energy,'fire');
+  assert.ok(isReviewedTemporaryTincture(made.item));
+  assert.equal(isReviewedTemporaryTincture({...made.item,mutagenEnergyChoice:undefined}),false);
+ }
 }
