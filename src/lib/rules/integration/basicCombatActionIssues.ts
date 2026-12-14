@@ -1,3 +1,4 @@
+import {monkDefenseActionIds,monkDefenseIssues} from './monkDefenseActions';
 import {TUNNEL_WALL,tunnelWallAvailable} from './fighterStances';
 import {tranceActions,tranceAvailable} from './spiritTrance';
 import {repelSource} from './armedDefense';
@@ -58,6 +59,7 @@ export function conditionTransitionWeapon(actor:Combatant,actionId:string){
 }
 export function actionIssues(state:readonly Combatant[],actionId:string,id:string):RuleIssue[]{
   if(actionId!=='basic:stride'&&(actorFor(state,id)?.galloping||actorFor(state,id)?.chargeStrides))return [{code:'gallop',ruleId:actionId,message:'This activity only grants Strides'}];
+  if(monkDefenseActionIds.includes(actionId))return monkDefenseIssues(state,actionId,id);
   if(actionId===TUNNEL_WALL){
     const actor=actorFor(state,id);
     if(!actor||!tunnelWallAvailable(actor))return [{code:'wall-unavailable',ruleId:actionId,message:'Requires Tunnel Wall, Tenacious Stance and Shield Block'}];

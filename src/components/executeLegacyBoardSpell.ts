@@ -214,7 +214,8 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(isSizeSpell(spell)&&!spell.manualOnly){
       const mode=sizeSpellMode(spell,selection?.sizeMode);
       if(!mode||!chosenTarget)return;
-      sizePlan=planSizeSpell(combatants,activeCombatant,(selectedTargets??[chosenTarget]).map(c=>c.id),mode,{encounter,tileMap});
+      sizePlan=planSizeSpell(combatants,activeCombatant,(selectedTargets??[chosenTarget]).map(c=>c.id),mode,{encounter,tileMap},
+        castPlan?.ok&&castPlan.option.casterIndex>=0&&sc?{spell,dc:spellDC}:undefined);
       if(!sizePlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:sizePlan.reason});return;}
     }
     // Delivery is exclusive. Never fall back to a remote ordinary cast.

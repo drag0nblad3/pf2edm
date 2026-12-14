@@ -1,3 +1,5 @@
+import {adoptedFeatAccess} from '../generalAncestryAccess';
+import type {ImportedFeat} from '../../types/pf2e';
 import {deceptiveTacticsPermanentRank,deceptiveTacticsPrerequisiteSources} from '../rules/combat/classFeatPassives';
 import {ADVANCED_CONSTRUCT_COMPANION,INCREDIBLE_CONSTRUCT_COMPANION,PARAGON_CONSTRUCT_COMPANION,selectedConstructChoice,acquiredConstructStage,type ConstructStage} from '../rules/integration/constructCompanion';
 import { matchesAncestryFeat } from '../ancestryFeatSlots';
@@ -49,6 +51,7 @@ export interface CharacterFilterContext {
   deceptiveTacticsRank?:ProficiencyRank;
   ancestry: string;
   heritage: string;
+  acquiredFeats?:readonly ImportedFeat[];
   /** Normalized names of feats, class features and specials the character has. */
   owned: Set<string>;
   skills: Partial<Record<SkillKey, ProficiencyRank>>;
@@ -76,6 +79,7 @@ export function contextFromCharacter(pc: CharacterSheet, extraOwned: string[] = 
     deceptiveTacticsRank:deceptiveTacticsPermanentRank({...pc,side:'pc'}),
     ancestry: pc.ancestry,
     heritage: pc.heritage,
+    acquiredFeats:pc.feats,
     owned,
     skills,
     lores: (pc.lores ?? []).map((l) => ({ name: l.name.toLowerCase(), rank: l.profRank })),
@@ -275,7 +279,7 @@ export function checkFeatEligibility(
     special = `Special feat (${f.t.filter((t) => !['magical', 'attack'].includes(t)).join(', ') || 'no class'}) — GM approval`;
   }
   if (kind === 'ancestry') {
-    const ok = matchesAncestryFeat(f.t,ctx.ancestry,ctx.heritage);
+    const ok = matchesAncestryFeat(f.t,ctx.ancestry,ctx.heritage)||adoptedFeatAccess(ctx.acquiredFeats??[],ctx.level,f.sourceId,f.t);
     if (!ok) reasons.push(`${titleCase(f.t.filter((t) => !['lineage', 'uncommon', 'rare'].includes(t))[0] ?? 'other')} ancestry`);
   }
   if (kind === 'archetype' && /dedication$/i.test(f.n)) {

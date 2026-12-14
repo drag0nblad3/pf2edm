@@ -1,3 +1,5 @@
+import {ancestryStealthActionModifiers} from '../../ancestryCombatPassives';
+import {wornPerceptionDefense} from '../imports/wornItemModifiers';
 import {bestCommanderWarfareCheck} from './commanderWarfareLore';
 import type {Combatant} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
@@ -27,9 +29,9 @@ export function resolveCombatHide(state:readonly Combatant[],actor:Combatant,she
  const observers=hideObservers(state,actor,shelterFrom),foeIds=state.filter(c=>c.side!==actor.side&&!c.defeated).map(c=>c.id);
  let conditions=actor.conditions;
  const checks=observers.map(observer=>{
-  const extra=[{source:'Cover',type:'circumstance' as const,value:coverStealthBonus(shelterFrom(observer))}];
-  const modifier=fixed===undefined?bestCommanderWarfareCheck(actor,'hide',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',extra,'rolled-skill').total},extra).total:0;
-  const total=fixed??natural+modifier,dc=resolveCombatPerceptionDC(observer,actor.id).dc;
+  const extra=[{source:'Cover',type:'circumstance' as const,value:coverStealthBonus(shelterFrom(observer))},...ancestryStealthActionModifiers(actor,'hide')];
+  const modifier=fixed===undefined?bestCommanderWarfareCheck(actor,'hide',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',extra,'rolled-skill','hide',{traits:observer.traits}).total},extra).total:0;
+  const total=fixed??natural+modifier,dc=resolveCombatPerceptionDC(observer,actor.id,wornPerceptionDefense(observer,'hide').candidates).dc;
   const degree=evaluateDegreeOfSuccess(natural,total,dc);
   conditions=setDetectionFor(conditions,observer.id,hideOutcome(detectionFor(conditions,observer.id),degree),foeIds);
   return {observer,natural,modifier,total,dc,degree};

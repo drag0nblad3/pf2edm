@@ -132,7 +132,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
     priceGp: 4,
     category: 'talisman',
     shortTag: 'Talisman · +1 striking',
-    description: 'Affix to a weapon. Free activation before its attack roll makes the weapon +1 striking until the end of the turn. Activation pending engine support.',
+    description: 'Affix to a weapon. Free activation before its attack roll makes the weapon +1 striking until the end of the turn. Choose the optional activation in the ordinary Strike prompt.',
     tacticalTip: 'Prepare an eligible weapon in exploration before combat.',
     template: {
       name: 'Potency Crystal',
@@ -140,7 +140,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
       equipmentSourceId:POTENCY_CRYSTAL_SOURCE,
       itemLevel:1,
       priceGp: 4,
-      effectNote: 'Affix to a weapon; free activation before its attack roll. +1 striking until end of turn. Activation not yet automated.',
+      effectNote: 'Affix to a weapon; free activation before its attack roll. +1 striking until end of turn. Choose Activate Potency Crystal in the ordinary Strike prompt.',
     },
   },
   {
