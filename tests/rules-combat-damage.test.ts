@@ -67,6 +67,26 @@ const pdImmune=[{...base,immunities:['fire','physical'],voidHealing:true}];
 assert.equal(applyCombatDamage(pdImmune,pdInput,'hero',noRoll).state[0].conditions.length,0);
 const pdApplied=applyCombatDamage([base],pdInput,'hero',noRoll).state[0];
 assert.deepEqual(pdApplied.conditions.map(c=>c.damageType),['fire','void','slashing']);
+// Typed damage-trigger evidence uses the settled packet, not the roll or
+// the HP loss. In particular, temporary HP still counts as taking damage.
+const typedTarget={...base,tempHp:10};
+const bleedHit=applyCombatDamage([typedTarget],{targetId:base.id,rawDamage:2,damageType:'bleed'},'owner',noRoll);
+assert.deepEqual(bleedHit.settledDamageTypes,['bleed']);
+assert.equal(bleedHit.hpDamage,0);
+assert.deepEqual(applyCombatDamage([{...typedTarget,immunities:['bleed']}],{targetId:base.id,rawDamage:2,damageType:'bleed'},'owner',noRoll).settledDamageTypes,[]);
+assert.deepEqual(applyCombatDamage([{...typedTarget,resistances:[{type:'bleed',value:2}]}],{targetId:base.id,rawDamage:2,damageType:'bleed'},'owner',noRoll).settledDamageTypes,[]);
+const mixedDamage={targetId:base.id,rawDamage:6,damageType:'fire',extra:{spell:true,packets:[{type:'bleed',amount:2},{type:'fire',amount:4}]}};
+const mixedHit=applyCombatDamage([typedTarget],mixedDamage,'owner',noRoll);
+assert.deepEqual([...(mixedHit.settledDamageTypes??[])].sort(),['bleed','fire']);
+const blockedMixed=applyCombatDamage([typedTarget],{...mixedDamage,extra:{...mixedDamage.extra,magicShieldHardness:3}},'owner',noRoll);
+assert.deepEqual(blockedMixed.settledDamageTypes,['fire']);
+const blockedAll=applyCombatDamage([typedTarget],{...mixedDamage,extra:{...mixedDamage.extra,magicShieldHardness:6}},'owner',noRoll);
+assert.deepEqual(blockedAll.settledDamageTypes,[]);
+const physicalMixed={targetId:base.id,rawDamage:6,damageType:'slashing',extra:{packets:[{type:'slashing',amount:4},{type:'bleed',amount:2}],blockHardness:4}};
+assert.deepEqual(applyCombatDamage([typedTarget],physicalMixed,'owner',noRoll).settledDamageTypes,['bleed']);
+const zeroTick=applyCombatDamage([typedTarget],{targetId:base.id,rawDamage:0,damageType:'bleed',extra:{persistent:[{type:'bleed',formula:'1d4'}]}},'owner',noRoll);
+assert.deepEqual(zeroTick.settledDamageTypes,[]);
+assert.ok(zeroTick.state[0].conditions.some(c=>c.name==='Persistent Damage'));
 console.log('Shared combat damage transition and persistence checks passed.');
 
 import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
@@ -175,6 +195,7 @@ assert.deepEqual(batch.map(t=>[t.type,t.rawDamage]),[['fire',2],['bleed',3]]);
 const recoveryRolls=[15,14];
 const ticked=applyCombatDamage([ticking],{targetId:base.id,rawDamage:5,damageType:'fire',extra:{packets:batch.map(t=>({type:t.type,amount:t.rawDamage})),persistentRecovery:batch.map(t=>t.condition)}},base.id,sides=>{assert.equal(sides,20);return recoveryRolls.shift()!;});
 assert.equal(ticked.state[0].conditions.find(c=>c.name==='Dying')?.value,2);
+assert.deepEqual([...(ticked.settledDamageTypes??[])].sort(),['bleed','fire']);
 assert.deepEqual(ticked.state[0].conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageType),['bleed']);
 assert.deepEqual(ticked.persistentRecovery?.map(r=>[r.type,r.recovery.success]),[['fire',true],['bleed',false]]);
 assert.equal(recoveryRolls.length,0);

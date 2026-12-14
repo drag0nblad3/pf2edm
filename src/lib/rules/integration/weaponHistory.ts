@@ -1,3 +1,4 @@
+import {twofoldTineEmpoweredWeapon} from './magusTwofoldTine';
 import {bestialBrutalityApplies} from '../../ancestryWeaponFamiliarity';
 import type { Combatant, WeaponAttack, TurnWeaponAttempt } from '../../../types/pf2e';
 import { weaponTraitProfile } from '../traits/weaponProfile';
@@ -10,9 +11,13 @@ export function weaponTurnId(actor:Combatant,ownerId:string|undefined,round:numb
 export function recordWeaponAttempt(actor:Combatant,attempt:TurnWeaponAttempt):TurnWeaponAttempt[]{
  const history=(actor.weaponAttemptsThisTurn??[]).filter(h=>h.turnId===attempt.turnId);
  const index=history.findIndex(h=>h.id===attempt.id);
- if(index<0)return [...history,attempt];
+ if(index<0){
+  const {twofoldTineWeaponId:_ignored,...receipt}=attempt;
+  const recipient=twofoldTineEmpoweredWeapon(actor,attempt.weaponId);
+  return [...history,{...receipt,...(recipient?{twofoldTineWeaponId:recipient}:{})}];
+ }
  // A fortune reroll replaces the outcome of the same attempt, never adds MAP or another attempt.
- return history.map((h,i)=>i===index?attempt:h);
+ return history.map((h,i)=>i===index?{...h,outcome:attempt.outcome}:h);
 }
 export function liveWeaponTraitProfile(actor:Combatant,weapon:WeaponAttack,targetId:string,turnId?:string){
  const history=(actor.weaponAttemptsThisTurn??[]).map(h=>({...h,actorId:actor.id,weaponTypeId:h.weaponId}));

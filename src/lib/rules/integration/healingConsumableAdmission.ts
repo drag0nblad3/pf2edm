@@ -1,6 +1,8 @@
+import {conditionCounteractDose,conditionCounteractDoseSource} from './conditionCounteractDose';
+import {externalRemedy,externalRemedySource} from './externalRemedyDefinitions';
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
 import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
-import {hasReviewedHealingDoseEffectSource,healingDoseEffect,preventiveDoseEffect,isPreventiveDoseSource} from './timedConsumableEffects';
+import {hasReviewedHealingDoseEffectSource,healingDoseEffect,preventiveDoseEffect,isPreventiveDoseSource,reviewedTimedFoodSource} from './timedConsumableEffects';
 import {lookupEquipment,type EquipmentRecord} from '../../equipmentCompendium';
 import {alchemistResearchField} from '../../alchemistClass';
 import {quickHealingDoseLink} from '../../combatCarriedItems';
@@ -27,7 +29,7 @@ export function isOrdinaryHealingConsumable(item:ConsumableItem|undefined):item 
 }
 /** The same owned drink transaction can apply an effect without healing HP. */
 export function isNativeDrinkConsumable(item:ConsumableItem|undefined):boolean{
- return isOrdinaryHealingConsumable(item)||!!item&&!!preventiveDoseEffect(item)&&
+ return isOrdinaryHealingConsumable(item)||!!item&&!!(preventiveDoseEffect(item)||externalRemedy(item)||conditionCounteractDose(item))&&
   !item.damageFormula&&!item.damageType&&!item.autoHit&&!item.splashDamage&&!item.persistentDamage&&!item.appliesConditionToTarget&&
   !item.appliesConditionToSelf&&!item.partyBuffCondition&&!item.removesConditions?.length&&!item.riderManual;
 }
@@ -99,12 +101,12 @@ export function itemFor(actor:Combatant,itemId:string){
  * Never infer a usable dose from a name or an unsupported printed payload. */
 export function reviewedOrdinaryDoseStock(source:EquipmentRecord|undefined,id:string,quantity:number):ConsumableItem|undefined{
  if(!source||lookupEquipment(source.id)!==source||source.type!=='consumable'||source.usage!=='held-in-one-hand'||!source.t.includes('consumable')||
-  (source.stats.uses as {max?:unknown}|undefined)?.max!==1||!Number.isSafeInteger(quantity)||quantity<1||!/^Activate (?:A|◆|1) \(manipulate\)\n/.test(source.d))return;
- const category=source.category==='potion'||source.category==='elixir'?source.category:source.category==='oil'?'other':undefined;
+  (source.stats.uses as {max?:unknown}|undefined)?.max!==1||!Number.isSafeInteger(quantity)||quantity<1||!/^Activate (?:A|◆|1) (?:\(manipulate\)|Interact)\n/.test(source.d))return;
+ const category=source.category==='potion'||source.category==='elixir'?source.category:source.category==='oil'||reviewedTimedFoodSource(source.id)||externalRemedySource(source.id)||conditionCounteractDoseSource(source.id)?'other':undefined;
  if(!category)return;
  const damage=source.stats.damage as {kind?:unknown;formula?:unknown}|undefined;
  const formula=damage?.kind==='healing'&&typeof damage.formula==='string'?damage.formula:!damage?reviewedProseHealing(source):undefined;
  const dose:ConsumableItem={id,name:source.n,equipmentSourceId:source.id,category,quantity,usedThisSession:0,itemLevel:source.l,traits:source.t,
   ...(formula?{healFormula:formula}:{})};
- if(dose.healFormula?publishedHealingActivationBound(dose):!damage&&!!preventiveDoseEffect(dose))return dose;
+ if(dose.healFormula?publishedHealingActivationBound(dose):!damage&&!!(preventiveDoseEffect(dose)||externalRemedy(dose)||conditionCounteractDose(dose)))return dose;
 }

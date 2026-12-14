@@ -1,4 +1,8 @@
+import {FAN_BLOCK_PAYMENT,sweepingFanBlockEligible} from './sweepingFanBlock';
+import {DUTIFUL_RETALIATION,dutifulRetaliationEligible} from './dutifulRetaliation';
+import {WORN_REACTION_SPEND} from './wornDailyActivations';
 import {grindylowReactionDebit} from './grindylowReaction';
+import {AFFIXED_WEAPON_WINDOW} from './affixedWeaponActivation';
 import {classFeatMovementReactionDefense} from '../combat/classFeatPassives';
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange,interceptRecipient,interceptClearChange,rawPhysicalInterceptPackets} from './guardianIntercept';
 import {planHostileConditionExpiry} from './hostileConditionExpiry';
@@ -24,9 +28,9 @@ import {resolveCombatDamageMitigation} from './combatDamage';
 import { dieRollerFromRandom } from '../resolution/checks';
 import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeRoll,finishStrikeCheck,finishStrikeDamage,applyStrikeChange,strikePilotIssues,type StrikeGeometry,type PendingStrikeDamage,type PendingStrikeCheck } from './atomicStrike';
 
-export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;nonlethal?:boolean;damageTypeChoice?:string;parentEventId?:string;movementReaction?:boolean;activity?:{combination?:boolean;map:number;deferMap:boolean;penalty:number;collectDamage:boolean;combinedDamageWindow?:boolean;offGuard?:boolean;damageContributions?:import('./strikeContributions').StrikeDamageContributions}};
+export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;nonlethal?:boolean;damageTypeChoice?:string;parentEventId?:string;movementReaction?:boolean;activity?:{combination?:boolean;map:number;deferMap:boolean;penalty:number;circumstanceAttackBonus?:number;collectDamage:boolean;combinedDamageWindow?:boolean;offGuard?:boolean;damageContributions?:import('./strikeContributions').StrikeDamageContributions}};
 type SplashPhase={input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string};
-type Phase={kind:'death-placement';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type Phase={kind:'affixed-weapon-activation';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean}|{kind:'death-placement';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 export type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 import {target,json,event} from './strikeWindowEvents';
 const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometry)=>{
@@ -38,8 +42,9 @@ const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometr
 const apply=(state:readonly Combatant[],changes:readonly StateChange[],geometry?:StrikeGeometry)=>applyChanges([...state],changes,(s,c)=>mutateStrike(s,c,geometry),new Set());
 const change=(id:string,type:string,entityId:string,data:StateChange['data']):StateChange=>({id,type,entityId,source:strikeSource,data});
 import {finishDamageAndSplash,settleDamageWindows} from './strikeDamageWindows';
-function rollPhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource,dodge:boolean,reactionPaid:boolean):PhaseResult{
- const result=resolvePilotStrike(state,input.instance,input.targetId,input.weaponId,geometry,random,{dodge,deferCheck:true,reactionPaid,movementReaction:input.movementReaction,nonlethal:input.nonlethal,damageTypeChoice:input.damageTypeChoice,individualDamageWindow:!!input.activity&&(!input.activity.collectDamage||input.activity.combinedDamageWindow===true),...(input.activity?{combination:input.activity.combination,mapOverride:input.activity.map,deferMap:input.activity.deferMap,attackBonusMod:input.activity.penalty,activityOffGuard:input.activity.offGuard===true,damageContributions:input.activity.damageContributions}:{})});
+function rollPhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource,dodge:boolean,reactionPaid:boolean,skipAffixed=false,fanBlock=false):PhaseResult{
+ if(!skipAffixed&&!input.activity){const trigger=event(input,'check.before',{window:AFFIXED_WEAPON_WINDOW,weaponId:input.weaponId});if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'affixed-weapon-activation',input,dodge,reactionPaid,fanBlock}),changes:[],events:[],trace:[]};}
+ const result=resolvePilotStrike(state,input.instance,input.targetId,input.weaponId,geometry,random,{dodge,fanBlock,deferCheck:true,reactionPaid,movementReaction:input.movementReaction,nonlethal:input.nonlethal,damageTypeChoice:input.damageTypeChoice,individualDamageWindow:!!input.activity&&(!input.activity.collectDamage||input.activity.combinedDamageWindow===true),...(input.activity?{combination:input.activity.combination,mapOverride:input.activity.map,deferMap:input.activity.deferMap,attackBonusMod:input.activity.penalty,...(input.activity.circumstanceAttackBonus?{checkContributions:{modifiers:[{source:'Beast’s Charge',type:'circumstance' as const,value:input.activity.circumstanceAttackBonus}]}}:{}),activityOffGuard:input.activity.offGuard===true,damageContributions:input.activity.damageContributions}:{})});
  const events=result.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e);
  if(!result.checkPlan)return {status:'finished',changes:result.changes,events,trace:[]};
  const next=outcomePhase(result.state,input,result.checkPlan,geometry,random,true);
@@ -53,7 +58,7 @@ function outcomePhase(state:readonly Combatant[],input:StrikeInput,plan:PendingS
  }
  if(degree==='success'||degree==='criticalSuccess'){
    const weapon=plan.attacker.weapons.find(w=>w.id===plan.weaponId)!;
-   const trigger=event(input,'check.degree',{window:'reactive-shield',degree:degree==='criticalSuccess'?'critical-success':degree,melee:!weapon.isRanged});
+   const trigger=event(input,'check.degree',{window:'reactive-shield',degree:degree==='criticalSuccess'?'critical-success':degree,melee:!weapon.isRanged,rangedWeapon:weapon.isRanged&&!weapon.traits.some(t=>t.toLowerCase()==='unarmed'),offGuard:plan.offGuard});
    if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'reactive-shield',input,plan}),changes:[],events:[],trace:[]};
  }
  return settleCheck(state,input,plan,geometry,random);
@@ -97,6 +102,23 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  if(!phase||!phase.input||trigger.instance?.id!==phase.input.instance.id||trigger.targetIds[0]!==((phase.kind==='splash-familiar'||phase.kind==='splash-ferocity')?phase.followup.recipientIds[0]:phase.input.targetId))throw Error('Invalid Strike continuation');
  const issue=nativeRegenerationIssue(state,geometry.encounter.id,geometry.regeneration);
  if(issue)throw Error(issue);
+ if(phase.kind==='affixed-weapon-activation'){
+  if(trigger.data.window!==AFFIXED_WEAPON_WINDOW||trigger.data.weaponId!==phase.input.weaponId||trigger.type!=='check.before')throw Error('Invalid affixed activation continuation');
+  return rollPhase(state,phase.input,geometry,random,phase.dodge,phase.reactionPaid,true,phase.fanBlock===true);
+ }
+ if(phase.kind==='dutiful-retaliation'){
+  if(trigger.type!=='damage.after'||trigger.data.window!=='dutiful-retaliation'||Number(trigger.data.amount)<=0)throw Error('Invalid Dutiful Retaliation window');
+  const paid=reactionChanges.filter(c=>c.type==='strike.reaction');
+  if(!paid.length)return {status:'finished',changes:[],events:[],trace:[]};
+  if(paid.length!==1)throw Error('Duplicate retaliation payment');
+  const reactor=target(state,paid[0].entityId),enemy=target(state,trigger.actorId);
+  const choiceId=paid[0].id.replace(/:spend$/,'');
+  const parts=JSON.parse(choiceId) as string[];
+  const weapon=reactor?.weapons.find(w=>w.id===parts[3]);
+  if(!reactor||!enemy||!weapon||reactor.masterCombatantId!==trigger.targetIds[0]||parts[0]!==trigger.id||parts[1]!==reactor.id||parts[2]!==DUTIFUL_RETALIATION||!dutifulRetaliationEligible(state,reactor,enemy,weapon,true))throw Error('Invalid retaliation receipt');
+  const parent=phase.input.instance;
+  return beginStrikePhase(state,{instance:{id:trigger.id+':retaliation',rootId:parent.rootId,parentId:parent.id,actorId:reactor.id,actionId:DUTIFUL_RETALIATION,mode:'reaction'},targetId:enemy.id,weaponId:weapon.id,parentEventId:trigger.id},geometry,random,true);
+ }
  if(phase.kind==='death-placement'){
   if(trigger.type!=='creature.defeated'||trigger.data.window!=='inevitable-return'||trigger.data.death!==true)throw Error('Invalid death placement continuation');
   return {status:'finished',changes:[],events:[],trace:[]};
@@ -123,7 +145,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
   const paid=reactionChanges.filter(c=>c.type==='strike.redirect-recipient');
   if(paid.length>1)throw Error('Multiple redirection recipients');
   const receipt=paid[0];
-  const plan=receipt?redirectDamageRecipient(state,phase.plan,receipt.entityId):phase.plan;
+  const plan=receipt?redirectDamageRecipient(state,phase.plan,receipt.entityId,true):phase.plan;
   if(!plan||receipt&&(receipt.data.eventId!==trigger.id||receipt.data.originalTargetId!==phase.plan.targetId||receipt.data.mode!==undefined&&receipt.data.attackerId!==trigger.actorId))throw Error('Invalid redirection response');
   return settleDamageWindows(state,{...phase.input,targetId:plan.targetId},plan,geometry,random,[],[],false,true);
  }
@@ -142,8 +164,15 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  }
  if(phase.kind==='reactive-shield'&&trigger.data.window==='reactive-shield'){
    const plan=phase.plan;
+   const deflection=reactionChanges.filter(c=>c.type===WORN_REACTION_SPEND);
+   if(deflection.length){
+     if(deflection.length!==1||deflection[0].entityId!==t.id||deflection[0].data.eventId!==trigger.id||trigger.data.degree!=='success'||trigger.data.rangedWeapon!==true||plan.offGuard||!Number.isFinite(plan.circumstanceAC))throw Error('Invalid missile deflection response');
+     // Use the original, fully projected AC stack, including cover and
+     // action-local candidates. No persistent AC modification or reroll.
+     return settleCheck(state,phase.input,{...plan,ac:plan.ac+Math.max(0,2-plan.circumstanceAC!)},geometry,random);
+   }
    const weapon=plan.attacker.weapons.find(w=>w.id===plan.weaponId)!;
-   const options={ranged:weapon.isRanged,activityOffGuard:phase.input.activity?.offGuard===true,ignoreLesserCover:phase.input.instance.actionId===HUNTERS_AIM,extraCircumstanceAC:plan.dodge?scopedModifierValue(plan.target,'nimble-dodge'):0,extraModifiers:classFeatMovementReactionDefense(plan.target,phase.input.instance.mode==='reaction'&&phase.input.movementReaction===true)};
+   const options={ranged:weapon.isRanged,activityOffGuard:phase.input.activity?.offGuard===true,ignoreLesserCover:phase.input.instance.actionId===HUNTERS_AIM,extraCircumstanceAC:plan.fanBlock?2:plan.dodge?scopedModifierValue(plan.target,'nimble-dodge'):0,extraModifiers:classFeatMovementReactionDefense(plan.target,phase.input.instance.mode==='reaction'&&phase.input.movementReaction===true)};
    const before=getEffectiveAC(plan.target,plan.attacker,[...state],geometry.tileMap,options).ac;
    const after=getEffectiveAC(t,plan.attacker,[...state],geometry.tileMap,options).ac;
    return settleCheck(state,phase.input,{...plan,ac:plan.ac+(accepted?after-before:0)},geometry,random);
@@ -152,7 +181,10 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    const rider=phase.defender?target(state,phase.defender):undefined;
    if(rider&&rider.mountedOnId===t.id&&t.mountedRiderId===rider.id&&!rider.reactionAvailable)
      return rollPhase(state,{...phase.input,targetId:rider.id},geometry,random,false,phase.reactionPaid);
-   return rollPhase(state,phase.input,geometry,random,!phase.defender&&accepted,phase.reactionPaid);
+   const fan=reactionChanges.filter(c=>c.type===FAN_BLOCK_PAYMENT);
+   const attacker=target(state,phase.input.instance.actorId);
+   if(fan.length>1||fan.length&&(!accepted||!attacker||fan[0].entityId!==t.id||fan[0].data.attackerId!==attacker.id||fan[0].data.weaponId!==phase.input.weaponId||fan[0].data.eventId!==trigger.id||!sweepingFanBlockEligible(t,attacker,phase.input.weaponId,true)))throw Error('Invalid Sweeping Fan Block receipt');
+   return rollPhase(state,phase.input,geometry,random,!phase.defender&&accepted&&!fan.length,phase.reactionPaid,false,fan.length===1);
  }
  if(phase.kind==='cringe'&&trigger.data.window==='cringe'){
    const penalty=t.cringePenaltyAmount??0;

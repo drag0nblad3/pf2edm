@@ -1,12 +1,12 @@
 import {independentActionActive} from './minionCommand';
 import {actsOnOwnerTurn} from './constructCompanion';
-import {publishedTremorsenseRange,groundSenseReaches,constructTremorsenseRange} from './impreciseGroundSense';
+import {publishedTremorsenseRange,groundSenseReaches,constructTremorsenseRange,preciseTremorsenseReaches} from './impreciseGroundSense';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleEvent} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
 import {hasReviewedPackScent,publishedScentRange} from './packAnimals';
-import {hasReviewedWavesense,publishedWavesenseRange,waterSenseReaches} from './impreciseWaterSense';
+import {hasReviewedWavesense,publishedWavesenseRange,waterSenseReaches,preciseWavesenseReaches} from './impreciseWaterSense';
 import {keenEyesSeekModifiers} from './keenEyes';
 import {publishedMotionSenseRange,publishedBloodScentRange,publishedBloodScentAcuity} from './publishedSenseSource';
 import {combatActionRestrictions} from './combatConditionProjection';
@@ -26,9 +26,10 @@ export function packSeekRequest(id:string,actorId:string):ActionRequest{return {
 export const hasReviewedEnemySeek=(a:Combatant)=>a.side==='enemy'&&Number.isFinite(a.perception);
 const familiarObserver=(actor:Combatant,state:readonly Combatant[])=>actor.side==='pc'&&actor.companionKind==='familiar'&&
  state.some(owner=>owner.id===actor.masterCombatantId&&owner.side===actor.side&&!owner.defeated&&owner.currentHp>0);
-const reviewedSeekActor=(actor:Combatant,state:readonly Combatant[])=>hasReviewedEnemySeek(actor)||Number.isFinite(actor.perception)&&(familiarObserver(actor,state)||constructTremorsenseRange(actor,state)!==undefined);
+export const eidolonSenseObserver=(actor:Combatant,state:readonly Combatant[])=>actor.side==='pc'&&actor.companionKind==='eidolon'&&!!(actor.senseRanges?.scent||actor.senseRanges?.tremorsense||actor.senseRanges?.wavesense)&&state.some(owner=>owner.id===actor.masterCombatantId&&owner.side==='pc'&&!owner.defeated&&owner.currentHp>0);
+const reviewedSeekActor=(actor:Combatant,state:readonly Combatant[])=>hasReviewedEnemySeek(actor)||Number.isFinite(actor.perception)&&(familiarObserver(actor,state)||eidolonSenseObserver(actor,state)||constructTremorsenseRange(actor,state)!==undefined);
 export function packSeekIssue(actor:Combatant,g:StrikeGeometry,state:readonly Combatant[]=[actor]):string|undefined{
- if(actor.mergedFamiliar||!reviewedSeekActor(actor,state)||!(familiarObserver(actor,state)?actor.masterCombatantId===g.turnOwnerId:actsOnOwnerTurn(actor,g.turnOwnerId))||actor.side==='pc'&&!actor.commandedThisTurn&&!independentActionActive(actor)||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Actor cannot Seek';
+ if(actor.mergedFamiliar||!reviewedSeekActor(actor,state)||!(familiarObserver(actor,state)?actor.masterCombatantId===g.turnOwnerId:actsOnOwnerTurn(actor,g.turnOwnerId))||actor.side==='pc'&&!eidolonSenseObserver(actor,state)&&!actor.commandedThisTurn&&!independentActionActive(actor)||cannotAct(actor)||combatActionRestrictions(actor,{id:PACK_SEEK,traits:['concentrate']}).length||actor.conditions.some(c=>['Raging','Confused','Fleeing','Controlled'].includes(c.name)))return 'Actor cannot Seek';
 }
 type Detection='undetected'|'hidden';
 type Candidate={target:Combatant;previous:Detection;precise:boolean;nonvisual:boolean;hearingOnly:boolean};
@@ -54,7 +55,8 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
   if(!paths.length)continue;
   const visualOrMotion=motion!==undefined?paths.some(({from,to})=>getPf2eDistanceFt3D(from.x,from.y,actor.zFt,to.x,to.y,t.zFt)<=motion):!hasCondition(actor,'Blinded')&&!t.conditions.some(c=>String(c.name)==='Invisible'||c.name==='Wisp Go Dark')&&paths.some(({from,to})=>!checkLineAndCover(from.x,from.y,to.x,to.y,g.tileMap,true).blocked&&(actor.vision==='darkvision'||computeSquareLightLevel(to.x,to.y,g.encounter,g.tileMap,lights,g.darknessZones)!=='dark'));
   const bloodAcuity=blood!==undefined&&creatureDistanceFt(actor,t)<=blood?publishedBloodScentAcuity(actor,t):undefined;
-  const precise=visualOrMotion||bloodAcuity==='precise'||(echo!==undefined&&creatureDistanceFt(actor,t)<=echo);
+  const preciseSurface=preciseWavesenseReaches(actor,t,g.tileMap)||preciseTremorsenseReaches(actor,t,g.tileMap);
+  const precise=visualOrMotion||preciseSurface||bloodAcuity==='precise'||(echo!==undefined&&creatureDistanceFt(actor,t)<=echo);
   const previous=rows[0].name==='Undetected'?'undetected':'hidden';
   // Scent is imprecise and ordinary living prey only; its source radius
   // does not restrict a different precise or water-based sense.
@@ -62,7 +64,7 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
   const life=senses?.lifesense!==undefined&&!t.traits?.includes('construct')&&creatureDistanceFt(actor,t)<=senses.lifesense;
   const imprecise=bloodAcuity==='imprecise'||life||scent!==undefined&&scentTarget&&creatureDistanceFt(actor,t)<=scent||wavesense!==undefined&&waterSenseReaches(actor,t,g.tileMap,wavesense)||tremor!==undefined&&groundSenseReaches(actor,t,g.tileMap,tremor);
   if(!precise&&(previous==='hidden'||!imprecise))continue;
-  out.push({target:t,previous,precise,nonvisual:imprecise||bloodAcuity==='precise'||!visualOrMotion,hearingOnly:precise&&!visualOrMotion&&!imprecise&&bloodAcuity!=='precise'});
+  out.push({target:t,previous,precise,nonvisual:imprecise||preciseSurface||bloodAcuity==='precise'||!visualOrMotion,hearingOnly:precise&&!visualOrMotion&&!preciseSurface&&!imprecise&&bloodAcuity!=='precise'});
  }
  return out;
 }

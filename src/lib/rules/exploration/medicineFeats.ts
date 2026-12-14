@@ -1,3 +1,4 @@
+import {freshIngredientsBonus,lowLevelSkillSources} from './lowLevelSkillFeats';
 import {projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {stackModifiers} from '../resolution/modifiers';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -47,9 +48,12 @@ export function canUseNaturalMedicine(owner:FeatOwner,rank:number):boolean{
 }
 /** Add the authored fresh ingredient bonus to the same typed stack as
  * conditions, never to ordinary Medicine or an Assurance result. */
-export function naturalMedicineIngredientDelta(pc:CharacterSheet,rank:number,mode:TreatWoundsMode,fresh:boolean,existing:readonly NumericModifier[]){
- if(mode!=='nature'||fresh!==true||rank<2||!ownsActionSource(pc,medicineSourceBindings.naturalIngredients))return 0;
- return stackModifiers([...existing,{source:medicineSourceBindings.naturalIngredients,type:'circumstance',value:2}]).total-stackModifiers(existing).total;
+export function naturalMedicineIngredientDelta(pc:CharacterSheet,rank:number,mode:TreatWoundsMode,fresh:boolean,existing:readonly NumericModifier[],wilderness=false){
+ if(mode!=='nature'||rank<2||!ownsActionSource(pc,medicineSourceBindings.naturalIngredients))return 0;
+ const improved=freshIngredientsBonus(pc,wilderness);
+ const value=Math.max(fresh?2:0,improved);
+ if(!value)return 0;
+ return stackModifiers([...existing,{source:improved?lowLevelSkillSources.fresh:medicineSourceBindings.naturalIngredients,type:'circumstance',value}]).total-stackModifiers(existing).total;
 }
 export type TreatWoundsMode='normal'|'assurance'|'risky-surgery'|'nature'|'nature-assurance';
 /** The current session HP state cannot represent a surgery-induced dying

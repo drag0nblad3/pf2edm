@@ -1,0 +1,210 @@
+import assert from 'node:assert/strict';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {addInventoryItem,ensureCharacterInventory,setInventoryItemInvested} from '../src/lib/inventoryState';
+import {ordinaryCombatItems,changeOrdinaryHeldItem} from '../src/lib/combatCarriedItems';
+import {lookupEquipment} from '../src/lib/equipmentCompendium';
+import {wornHealingAmplification,wornEquipmentResistances} from '../src/lib/rules/integration/wornResistanceEquipment';
+import {resolveDamagePackets} from '../src/lib/damagePackets';
+import type {Combatant} from '../src/types/pf2e';
+
+for(const [id,type] of [['equipment:99B5wzvBZ8jZ4Ie7','fire'],['equipment:azZNewz2sEWwZwtZ','mental'],['equipment:vQxQStEySU3IcjE7','fire']] as const){
+ const source=lookupEquipment(id)!;
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ const acquired=addInventoryItem(base,{name:source.n,equipmentSourceId:id,carryState:'worn'});
+ assert.ok(acquired.ok);
+ const item=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===id)!;
+ assert.equal(ordinaryCombatItems(acquired.sheet).some(i=>i.wornPassiveSourceId===id),false);
+ const invested=setInventoryItemInvested(acquired.sheet,item.id,true);
+ assert.ok(invested.ok);
+ const carriedItems=ordinaryCombatItems(invested.sheet),link=carriedItems.find(i=>i.wornPassiveSourceId===id)!;
+ assert.ok(link);
+ assert.equal(link.drawAllowed,false);
+ const actor={id:'worn-resistance-test',side:'pc',conditions:[],level:1,carriedItems,heldItemHands:{},heldWeaponHands:{},freeHands:2} as unknown as Combatant;
+ assert.deepEqual(wornEquipmentResistances(actor),[{type,value:5}]);
+ assert.equal(resolveDamagePackets(actor,[{type,amount:12}]).total,7);
+ assert.equal(resolveDamagePackets({...actor,resistances:[{type,value:3}]},[{type,amount:12}]).total,7);
+ assert.equal(resolveDamagePackets({...actor,resistances:[{type,value:8}]},[{type,amount:12}]).total,4);
+ assert.equal(resolveDamagePackets({...actor,carriedItems:[]},[{type,amount:12}]).total,12);
+ assert.equal(changeOrdinaryHeldItem(actor,link.id,true),null);
+ const removed=setInventoryItemInvested(invested.sheet,item.id,false);
+ assert.ok(removed.ok);
+ assert.equal(ordinaryCombatItems(removed.sheet).some(i=>i.wornPassiveSourceId===id),false);
+}
+console.log('Worn resistance equipment: source ownership, investment, damage mitigation and strongest stacking.');
+
+import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
+import {setAeonStoneSocket,setInventoryItemCarryState} from '../src/lib/inventoryState';
+{
+ const id='equipment:ZtiSyJMXellZRPRB',source=lookupEquipment(id)!;
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter'),level:7});
+ const acquired=addInventoryItem(base,{name:source.n,equipmentSourceId:id,carryState:'worn'});
+ assert.ok(acquired.ok);
+ const item=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===id)!;
+ const invested=setInventoryItemInvested(acquired.sheet,item.id,true);
+ assert.ok(invested.ok);
+ const carriedItems=ordinaryCombatItems(invested.sheet);
+ const actor={id:'vital-amplification',side:'pc',conditions:[],level:7,carriedItems,heldItemHands:{},heldWeaponHands:{},freeHands:2,currentHp:10,maxHp:100,tempHp:0,defeated:false} as unknown as Combatant;
+ assert.ok(carriedItems.some(i=>i.wornPassiveSourceId===id));
+ assert.equal(wornHealingAmplification(actor,0),0);
+ assert.equal(wornHealingAmplification(actor,5),1);
+ assert.equal(wornHealingAmplification(actor,25),2);
+ assert.equal(applyCombatHealing([actor],actor.id,25).restored,27);
+ assert.equal(applyCombatHealing([actor],actor.id,5).restored,6);
+ assert.equal(applyCombatHealing([{...actor,currentHp:99}],actor.id,25).restored,1);
+ assert.equal(applyCombatHealing([{...actor,currentHp:100}],actor.id,25).restored,0);
+ assert.equal(applyCombatHealing([{...actor,carriedItems:[]}],actor.id,25).restored,25);
+ assert.deepEqual(wornEquipmentResistances(actor),[]);
+ const wayfinder=lookupEquipment('equipment:gbwr57aT9ou8yKWT')!;
+ const host=addInventoryItem(acquired.sheet,{name:wayfinder.n,equipmentSourceId:wayfinder.id,carryState:'stowed'});
+ assert.ok(host.ok);
+ const hostItem=ensureCharacterInventory(host.sheet).find(i=>i.equipmentSourceId===wayfinder.id)!;
+ const socketed=setAeonStoneSocket(host.sheet,item.id,hostItem.id);
+ assert.ok(socketed.ok);
+ const pair=setInventoryItemInvested(socketed.sheet,item.id,true);
+ assert.ok(pair.ok);
+ const socketActor={...actor,carriedItems:ordinaryCombatItems(pair.sheet)};
+ assert.deepEqual(wornEquipmentResistances(socketActor),[{type:'void',value:5}]);
+ assert.equal(applyCombatHealing([socketActor],actor.id,25).restored,27);
+ const stowed=setInventoryItemCarryState(invested.sheet,item.id,'stowed');
+ assert.ok(stowed.ok);
+ assert.equal(ordinaryCombatItems(stowed.sheet).some(i=>i.wornPassiveSourceId===id),false);
+}
+console.log('Vital amplification: real invested stone, actual restored HP, capped bonus and stowed suppression.');
+
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {wornPersistentResistance} from '../src/lib/rules/integration/wornResistanceEquipment';
+import type {ConditionInstance} from '../src/types/pf2e';
+{
+ const id='equipment:xwX93cp1GiTwgtBj',source=lookupEquipment(id)!;
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter'),level:5});
+ const acquired=addInventoryItem(base,{name:source.n,equipmentSourceId:id,carryState:'worn'});
+ assert.ok(acquired.ok);
+ const item=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===id)!;
+ const invested=setInventoryItemInvested(acquired.sheet,item.id,true);
+ assert.ok(invested.ok);
+ const conditions:ConditionInstance[]=[{name:'Persistent Damage',damageType:'fire',damageFormula:'2'},{name:'Persistent Damage',damageType:'bleed',damageFormula:'6'}];
+ const actor={id:'preserving-stone',name:'Hero',side:'pc',level:5,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,reactionAvailable:true,initiative:15,defeated:false,conditions,carriedItems:ordinaryCombatItems(invested.sheet),heldItemHands:{},heldWeaponHands:{},freeHands:2} as unknown as Combatant;
+ assert.equal(wornPersistentResistance(actor),3);
+ assert.deepEqual(wornEquipmentResistances(actor),[]);
+ assert.equal(resolveDamagePackets(actor,[{type:'fire',amount:2}]).total,2);
+ let rolls=0;
+ const tick={targetId:actor.id,rawDamage:8,damageType:'fire',extra:{packets:[{type:'fire',amount:2},{type:'bleed',amount:6}],persistentRecovery:conditions}};
+ const settled=applyCombatDamage([actor],tick,actor.id,sides=>{assert.equal(sides,20);rolls++;return 1;});
+ assert.equal(settled.damage,3);
+ assert.equal(settled.state[0].currentHp,17);
+ assert.deepEqual(settled.state[0].conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageType),['bleed']);
+ assert.equal(rolls,1);
+ const stronger=applyCombatDamage([{...actor,resistances:[{type:'bleed',value:8}]}],tick,actor.id,()=>1);
+ assert.equal(stronger.damage,0);
+ assert.deepEqual(stronger.state[0].conditions.filter(c=>c.name==='Persistent Damage').map(c=>c.damageType),['bleed']);
+ const stowed=setInventoryItemCarryState(invested.sheet,item.id,'stowed');
+ assert.ok(stowed.ok);
+ const without={...actor,carriedItems:ordinaryCombatItems(stowed.sheet)};
+ assert.equal(wornPersistentResistance(without),0);
+ const plain=applyCombatDamage([without],tick,actor.id,()=>1);
+ assert.equal(plain.damage,8);
+ assert.equal(plain.state[0].conditions.filter(c=>c.name==='Persistent Damage').length,2);
+}
+console.log('Preserving stone: persistent-only resistance, automatic recovery and independent stronger defenses.');
+
+import {persistentRecoveryDC,settlePersistentRecovery} from '../src/lib/rules/integration/persistentDamage';
+import {combatConditionCandidates,combatStatusPenalty} from '../src/lib/rules/integration/combatConditionModifiers';
+{
+ const id='equipment:PdTOhCwNutBjmEkh',source=lookupEquipment(id)!;
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter'),level:4});
+ const acquired=addInventoryItem(base,{name:source.n,equipmentSourceId:id,carryState:'worn'});assert.ok(acquired.ok);
+ const item=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===id)!;
+ const invested=setInventoryItemInvested(acquired.sheet,item.id,true);assert.ok(invested.ok);
+ const bleed:ConditionInstance={name:'Persistent Damage',damageType:'bleed',damageFormula:'3'};
+ const actor={id:'waistcoat',side:'pc',level:4,conditions:[bleed],carriedItems:ordinaryCombatItems(invested.sheet),heldItemHands:{}} as unknown as Combatant;
+ assert.equal(persistentRecoveryDC(actor,'bleed'),10);
+ assert.equal(persistentRecoveryDC(actor,'bleed',true),5);
+ assert.equal(persistentRecoveryDC(actor,'fire'),15);
+ assert.equal(settlePersistentRecovery(actor,[bleed],()=>10).actor.conditions.length,0);
+ const stowed=setInventoryItemCarryState(invested.sheet,item.id,'stowed');assert.ok(stowed.ok);
+ const without={...actor,carriedItems:ordinaryCombatItems(stowed.sheet)};
+ assert.equal(persistentRecoveryDC(without,'bleed'),15);
+ assert.equal(persistentRecoveryDC(without,'bleed',true),10);
+ assert.equal(settlePersistentRecovery(without,[bleed],()=>10).actor.conditions.length,1);
+}
+{
+ const id='equipment:3obTVPkQ5mGwXJat',source=lookupEquipment(id)!;
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter'),level:7});
+ const acquired=addInventoryItem(base,{name:source.n,equipmentSourceId:id,carryState:'worn'});assert.ok(acquired.ok);
+ const item=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===id)!;
+ const invested=setInventoryItemInvested(acquired.sheet,item.id,true);assert.ok(invested.ok);
+ const conditions:ConditionInstance[]=[{name:'Frightened',value:1},{name:'Clumsy',value:1},{name:'Enfeebled',value:1},{name:'Sickened',value:1},{name:'Stupefied',value:1}];
+ const actor={id:'smoothing-stone',side:'pc',level:7,conditions,carriedItems:ordinaryCombatItems(invested.sheet),heldItemHands:{}} as unknown as Combatant;
+ for(const tag of ['skill-str','skill-dex','skill-mental','skill-cha'] as const)assert.equal(combatStatusPenalty(actor,tag),0);
+ assert.equal(combatStatusPenalty(actor,'reflex'),1);
+ assert.equal(combatStatusPenalty(actor,'attack-melee'),1);
+ assert.equal(combatStatusPenalty({...actor,conditions:[...conditions,{name:'Frightened',value:2}]},'skill-dex'),2);
+ assert.equal(combatConditionCandidates(actor,'skill-dex').some(m=>m.source==='clumsy'),false);
+ const stowed=setInventoryItemCarryState(invested.sheet,item.id,'stowed');assert.ok(stowed.ok);
+ assert.equal(combatStatusPenalty({...actor,carriedItems:ordinaryCombatItems(stowed.sheet)},'skill-dex'),1);
+}
+
+{
+ for(const [id,resistance,level] of [['equipment:Uc88bGfysDAeaAD8',3,3],['equipment:LD2cFdr3IntL71oP',10,8],['equipment:dPQhe0tAa5LkPFoW',10,8]] as const){
+  const source=lookupEquipment(id)!;
+  const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter'),level});
+  const acquired=addInventoryItem(base,{name:source.n,equipmentSourceId:id,carryState:'worn'});
+  assert.ok(acquired.ok);
+  const item=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===id)!;
+  const invested=setInventoryItemInvested(acquired.sheet,item.id,true);
+  assert.ok(invested.ok);
+  const actor={id:'worn-context-recipient',name:'Wearer',side:'pc',level,currentHp:50,maxHp:50,tempHp:0,conditions:[],carriedItems:ordinaryCombatItems(invested.sheet),heldItemHands:{},heldWeaponHands:{},freeHands:2,reactionAvailable:false,actionsRemaining:3,initiative:15,defeated:false} as unknown as Combatant;
+  assert.ok(actor.carriedItems?.some(i=>i.wornPassiveSourceId===id));
+  assert.deepEqual(wornEquipmentResistances(actor),[]);
+  const ally={...actor,id:'worn-context-ally',carriedItems:[],traits:['humanoid']};
+  const foe={...ally,id:'worn-context-foe',side:'enemy' as const,traits:['swarm']};
+  const noRoll=()=>{throw Error('Unexpected contextual damage roll');};
+  const damage=(wearer:Combatant,attacker:Combatant,type:string,splash?:true)=>applyCombatDamage([wearer,attacker],{targetId:wearer.id,rawDamage:12,damageType:type,extra:{attackerId:attacker.id,alchemicalSplash:splash}},attacker.id,noRoll).damage;
+  if(id==='equipment:dPQhe0tAa5LkPFoW'){
+   assert.equal(damage(actor,foe,'piercing'),2);
+   assert.equal(damage(actor,foe,'fire'),12);
+   assert.equal(damage(actor,{...foe,traits:[]},'piercing'),12);
+   assert.equal(damage({...actor,resistances:[{type:'piercing',value:11}]},foe,'piercing'),1);
+  }else{
+   assert.equal(damage(actor,ally,'fire',true),12-resistance);
+   assert.equal(damage(actor,ally,'fire'),12);
+   assert.equal(damage(actor,foe,'fire',true),12);
+   assert.equal(damage({...actor,resistances:[{type:'fire',value:11}]},ally,'fire',true),1);
+  }
+  const stowed=setInventoryItemCarryState(invested.sheet,item.id,'stowed');
+  assert.ok(stowed.ok);
+  const without={...actor,carriedItems:ordinaryCombatItems(stowed.sheet)};
+  assert.equal(damage(without,foe,'piercing'),12);
+  assert.equal(damage(without,ally,'fire',true),12);
+ }
+}
+console.log('Contextual worn resistance: both Backfire Mantles and Swarmeater clasp; real ownership, source scope and strongest stacking.');
+
+import {impulseAttackModifier} from '../src/lib/rules/integration/dedicationCombatEffects';
+import {wornImpulseAttackBonus} from '../src/lib/rules/integration/wornResistanceEquipment';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import type {CombatEncounterData} from '../src/types/pf2e';
+{
+ const encounter:CombatEncounterData={id:'gate-attenuator',title:'Equipment',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+ for(const [id,level,bonus] of [['equipment:ioiMUDqv85BI4shY',3,1],['equipment:RC3axCXEWwiSEEUl',11,2]] as const){
+  const source=lookupEquipment(id)!;
+  const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',level),subclassName:'Fire Gate'});
+  const acquired=addInventoryItem(base,{name:source.n,equipmentSourceId:id,carryState:'worn'});
+  assert.ok(acquired.ok);
+  const item=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===id)!;
+  const invested=setInventoryItemInvested(acquired.sheet,item.id,true);assert.ok(invested.ok);
+  const spawn=(sheet:typeof base)=>initializeCombatants([sheet],encounter,[]).find(c=>c.side==='pc')!;
+  const plain=spawn(acquired.sheet),actor=spawn(invested.sheet);
+  assert.ok(actor.classDC!==undefined);
+  assert.ok(actor.carriedItems?.some(i=>i.wornPassiveSourceId===id));
+  assert.equal(impulseAttackModifier(actor),actor.classDC!-10+bonus);
+  assert.equal(impulseAttackModifier(plain),actor.classDC!-10);
+  assert.equal(actor.classDC,plain.classDC);
+  assert.equal(wornImpulseAttackBonus(actor,[{source:'other',type:'item',value:3}]),3);
+  assert.equal(impulseAttackModifier({...actor,className:'Fighter',feats:[]}),undefined);
+  const removed=setInventoryItemInvested(invested.sheet,item.id,false);assert.ok(removed.ok);
+  assert.equal(impulseAttackModifier(spawn(removed.sheet)),actor.classDC!-10);
+  const stowed=setInventoryItemCarryState(invested.sheet,item.id,'stowed');assert.ok(stowed.ok);
+  assert.equal(impulseAttackModifier(spawn(stowed.sheet)),actor.classDC!-10);
+ }
+}

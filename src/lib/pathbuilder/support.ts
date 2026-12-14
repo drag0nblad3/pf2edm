@@ -1,3 +1,4 @@
+import {isReplacedAdventuringGear} from '../../data/campaigns/adventurersKit';
 import {publishedBombItem} from '../alchemistClass';
 import { readRecordedWallet } from '../characterWallet';
 import {ownedMaximumHpBonus} from '../rules/imports/ownedVitalityRuntime';
@@ -225,6 +226,7 @@ export function extractConsumables(rawEquipment: unknown): ConsumableItem[] {
     const record=entry&&typeof entry==='object'&&!Array.isArray(entry)?entry as Record<string,unknown>:undefined;
     const name=Array.isArray(entry)?String(entry[0]??''):String(record?record.name??'':entry??'');
     const qty=Array.isArray(entry)?entry[1]:record?.quantity;
+    if(isReplacedAdventuringGear(name))return [];
     const source=resolveConsumableReference(record?.equipmentSourceId,name);
     if(!source)return [];
     if(isPublishedBomb(source)){
