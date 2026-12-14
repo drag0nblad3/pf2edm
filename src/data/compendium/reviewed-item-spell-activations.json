@@ -28,6 +28,54 @@
       "invested": true,
       "mode": "innate-cantrip",
       "tradition": "occult"
+    },
+    {
+      "equipmentId": "equipment:1bvH8zFQvDYky9tr",
+      "activationName": "Guidance",
+      "cost": 1,
+      "traits": [
+        "concentrate"
+      ],
+      "spellSourceId": "spells:izcxFQFwf3woCnFs",
+      "spellName": "Guidance",
+      "rank": 1,
+      "recipient": "ally",
+      "invested": true,
+      "mode": "innate-cantrip",
+      "tradition": "occult"
+    },
+    {
+      "equipmentId": "equipment:3obTVPkQ5mGwXJat",
+      "activationName": "Guidance",
+      "cost": 1,
+      "traits": [
+        "concentrate"
+      ],
+      "spellSourceId": "spells:izcxFQFwf3woCnFs",
+      "spellName": "Guidance",
+      "rank": 1,
+      "recipient": "ally",
+      "invested": true,
+      "mode": "innate-cantrip",
+      "tradition": "occult",
+      "resonant": true
+    },
+    {
+      "equipmentId": "equipment:xwX93cp1GiTwgtBj",
+      "activationName": "Stabilize",
+      "cost": 2,
+      "traits": [
+        "concentrate",
+        "manipulate"
+      ],
+      "spellSourceId": "spells:SnjhtQYexDtNDdEg",
+      "spellName": "Stabilize",
+      "rank": 1,
+      "recipient": "ally",
+      "invested": true,
+      "mode": "innate-cantrip",
+      "tradition": "primal",
+      "resonant": true
     }
   ]
 }

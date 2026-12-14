@@ -10,13 +10,14 @@ import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRe
 import {jumpCells} from '../combat/jumping';
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleEvent,ReactionChoice} from '../core/contracts';
-import {scuttleChoices,scuttleChange,isScuttleCompletion} from './publishedScuttle';
+import {scuttleChoices,scuttleChange,isScuttleCompletion,teamworkChoices,teamworkCompletionFacts} from './publishedScuttle';
 import {createMovementWindowHandler,type MovementPoint} from './movementWindows';
 import {movementTurnAllowed,type GroundGeometry} from './groundMovement';
 import {actorFor,mutate} from './basicCombatState';
 import {movementMode,FLY,SWIM} from './basicCombatRegistry';
 import {movementTraversalProfile,movementTraversalStep} from '../combat/movementTraversal';
 import {diagonalSteps} from '../combat/gridGeometry';
+import {scamperUnderfoot} from '../../ancestryMovement';
 import {reviewedFlySpeed,movementAllowanceFt} from '../combat/reachability';
 import {getTileElevationFt,tileKey,checkCreatureLine,occupiedSquareKeys,canShareFootprint,footprintStepFits,cannotAct,hasCondition} from '../../combatEngine';
 import {combatActionRestrictions} from './combatConditionProjection';
@@ -47,6 +48,7 @@ const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=
 };
 return createMovementWindowHandler<Combatant[]>({
   completionWindow:!!geometry?.strike,
+  completionFacts:(state,i,path,events)=>geometry?teamworkCompletionFacts(state,i,path,events,geometry):{},
   authorityKey:staticRegenerationAuthorityKey(geometry?.strike?.regeneration),
   validateResume:state=>{const issue=nativeRegenerationIssue(state,geometry?.encounter.id,geometry?.strike?.regeneration);if(issue)throw Error(issue);},
   path:(_state,invocation)=>{
@@ -101,13 +103,13 @@ return createMovementWindowHandler<Combatant[]>({
     const foes=blockingMovementEnemies(actor,to,state).filter(c=>!followerIds.has(c.id));
     const normalAllowance=movementAllowanceFt(actor,state,mode,mode==='fly'?reviewedFlySpeed(actor):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance);
     const allowance=mode==='stride'&&invocation.action.context.instance?.mode==='subordinate'&&invocation.action.context.parentActionId==='activity:fan-dancer-feint'?Math.min(10,normalAllowance):normalAllowance;
-    const waived=mode==='tumble'&&!!ownedArchetypeGrant(actor,'acrobat')&&progress.tumbleTerrainWaived!==false;
+    const waived=mode==='tumble'&&(scamperUnderfoot(actor)||!!ownedArchetypeGrant(actor,'acrobat')&&progress.tumbleTerrainWaived!==false);
     const rawRoute=invocation.action.context.facts['movement.path'];
     const sprintSurface=mode==='stride'&&Array.isArray(rawRoute)&&rawRoute.every((k):k is string=>typeof k==='string')&&waterSprintLiveStep(actor,geometry.tileMap,rawRoute,tileKey(to.x,to.y),allowance,diagonalSteps(actor));
     const step=movementTraversalStep(actor,from,to,geometry.tileMap,sprintSurface?{...profile,waterSprintSurface:true}:profile,diagonalSteps(actor),progress.ruggedUsed,foes.length>0&&!waived);
     // A normal success on an optimistic route must afford the entire crossing
     // before entering the foe, including the first unoccupied square.
-    if(mode==='tumble'&&foes.length&&progress.tumbleTerrainWaived===false&&!blockingMovementEnemies(actor,from,state).length){
+    if(mode==='tumble'&&foes.length&&!scamperUnderfoot(actor)&&progress.tumbleTerrainWaived===false&&!blockingMovementEnemies(actor,from,state).length){
       const raw=invocation.action.context.facts['movement.path'];
       if(!Array.isArray(raw))return null;
       const index=raw.indexOf(tileKey(to.x,to.y));
@@ -140,7 +142,7 @@ return createMovementWindowHandler<Combatant[]>({
     return {...outcome,changes:[...outcome.changes,{id:invocation.occurrenceId+':extinguish-fire',type:'movement.reconcile-breath',entityId:actor.id,source:invocation.action.definition.source,data:{}}]};
   },
   enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random,geometry.strike?.regeneration,geometry.encounter):{status:'continue',changes:[],events:[],trace:[]},
-  candidates:(state,action,event)=>isScuttleCompletion(event)?geometry?scuttleChoices(state,event,geometry):[]:event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
+  candidates:(state,action,event)=>isScuttleCompletion(event)?geometry?[...scuttleChoices(state,event,geometry),...teamworkChoices(state,event,geometry)]:[]:event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
     geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
   beginReaction:(state,action,choice,event,random)=>{
     if(isScuttleCompletion(event)){

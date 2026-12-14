@@ -1,6 +1,8 @@
+import {advanceCumulativeDecay,shadowEnfeeblement,shadowEnfeeblementPolicy} from '../effects/cumulativeDecay';
+import {externalRecoveryGrant,externalRemedyImmunity} from './externalRemedyDefinitions';
 import {bloodInfusionCondition} from '../effects/damageImmunitySuppression';
 import {isElapsedRecoveryLocked,isRevivalImmunity} from '../effects/elapsedRecoveryLock';
-import {illuminationGrant} from './illumination';
+import {illuminationGrant,advanceIlluminationRadius} from './illumination';
 import {isPersistentTimedConsumable} from './timedConsumableEffects';
 import type {ConditionInstance} from '../../../types/pf2e';
 import {advanceDuration} from '../effects/durations';
@@ -22,7 +24,10 @@ export function lifeTapElapsedCondition(c:ConditionInstance):boolean{
 export function advanceElapsedConditions(conditions:ConditionInstance[],nowSeconds:number|undefined):ConditionInstance[]{
  if(nowSeconds===undefined)return conditions;
  if(!Number.isSafeInteger(nowSeconds)||nowSeconds<0)throw Error('Invalid elapsed condition clock');
- return conditions.flatMap(c=>recoverDailyPenalty(c,nowSeconds)??[]).filter(c=>{
+ return conditions.flatMap(c=>{
+  if(shadowEnfeeblement(c)){const next=advanceCumulativeDecay(c,shadowEnfeeblementPolicy,nowSeconds);return next?[next]:[];}
+  return recoverDailyPenalty(advanceIlluminationRadius(c,nowSeconds),nowSeconds)??[];
+ }).filter(c=>{
   if(c.expiresAtSeconds===undefined)return true;
   if(!Number.isSafeInteger(c.expiresAtSeconds)||c.expiresAtSeconds<0||c.durationRounds!==undefined||c.expiresAt!==undefined||c.expiresOnId!==undefined)return true;
   return advanceDuration({kind:'elapsed',expiresAtSeconds:c.expiresAtSeconds},{kind:'time',nowSeconds})!==null;
@@ -31,5 +36,5 @@ export function advanceElapsedConditions(conditions:ConditionInstance[],nowSecon
 /** Only the reviewed cooldown is currently authorized to survive an encounter
  * with an absolute clock. Do not persist arbitrary combat effects. */
 export function persistentElapsedCondition(c:ConditionInstance):boolean{
- return bloodInfusionCondition(c)||lifeTapElapsedCondition(c)||isElapsedRecoveryLocked(c)||isRevivalImmunity(c)||!!illuminationGrant(c)||isPersistentTimedConsumable(c)||c.name==='Shield Spell Immunity'&&typeof c.expiresAtSeconds==='number'&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
+ return !!externalRecoveryGrant(c)||!!externalRemedyImmunity(c)||shadowEnfeeblement(c)||bloodInfusionCondition(c)||lifeTapElapsedCondition(c)||isElapsedRecoveryLocked(c)||isRevivalImmunity(c)||!!illuminationGrant(c)||isPersistentTimedConsumable(c)||c.name==='Shield Spell Immunity'&&typeof c.expiresAtSeconds==='number'&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
 }
