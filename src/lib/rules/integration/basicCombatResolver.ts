@@ -103,7 +103,7 @@ import { DEVOTED_GUARDIAN, devotedGuardianReady, STEP, STRIDE, movementActionIds
 import { createAbilitySpendHandler } from './abilityResources';
 import {createConditionTransitionHandler} from './conditionTransitions';
 import {createWeaponReadyHandler} from './weaponReadiness';
-import { actorFor, actionIssues, validateBasicAction, payBasicAction, mutate as mutateCombatState, resourceSpendEligible, reviewedOrdinaryHealing, conditionTransitionWeapon, reviewedReadinessWeapon } from './basicCombatState';
+import { actorFor, actionIssues, validateBasicAction, payBasicAction, mutate as mutateCombatState, resourceSpendEligible, reviewedOrdinaryHealing, reviewedWornTimedModifier, conditionTransitionWeapon, reviewedReadinessWeapon } from './basicCombatState';
 
 export function createResolver(geometry?:GroundGeometry){
  const composedClass=classPrimitivePorts(id=>registry.action(id),geometry?.strike);
@@ -190,6 +190,7 @@ localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(
  },conditionTransitionWeapon));
 if(geometry?.strike){
  localEffects.register(reviewedOrdinaryHealing.contract.handler);
+ localEffects.register(reviewedWornTimedModifier(geometry.strike).contract.handler);
  localEffects.register(createAbilitySpendHandler(id=>registry.action(id),resourceSpendEligible,{encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createPackSeekHandler(geometry.strike));
  localEffects.register(createOrdinaryAthleticsHandler(geometry.strike));

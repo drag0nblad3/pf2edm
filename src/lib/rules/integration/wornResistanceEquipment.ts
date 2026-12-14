@@ -4,10 +4,13 @@ import {resonantStone} from '../../aeonStoneSockets';
 
 /** Worn passive equipment effects use the same physical link and source
  * validation. Triggered activations are intentionally separate. */
-const profiles:Readonly<Record<string,{type?:string;value?:number;healingAmplification?:true;evidence:string}>>={
+const profiles:Readonly<Record<string,{type?:string;value?:number;healingAmplification?:true;persistentResistance?:number;persistentRecovery?:{damageType:string;ordinary:number;assisted:number};ignoreSkillConditionOne?:true;evidence:string}>>={
+ 'equipment:PdTOhCwNutBjmEkh':{persistentRecovery:{damageType:'bleed',ordinary:10,assisted:5},evidence:'Your flat check to remove persistent bleed damage is DC 10 instead of DC 15, which is reduced to DC 5 if another creature uses a particularly appropriate action to help.'},
+ 'equipment:3obTVPkQ5mGwXJat':{ignoreSkillConditionOne:true,evidence:'You can ignore status penalties to skill checks from Clumsy 1, Enfeebled 1, Frightened 1, Sickened 1, and Stupefied 1 conditions as long as the value of that condition is 1.'},
  'equipment:99B5wzvBZ8jZ4Ie7':{type:'fire',value:5,evidence:'While wearing this cloak, you have resistance 5 to fire.'},
  'equipment:azZNewz2sEWwZwtZ':{type:'mental',value:5,evidence:'The resolute mind wrap grants you mental resistance 5.'},
  'equipment:vQxQStEySU3IcjE7':{type:'fire',value:5,evidence:'When wearing these gloves, you gain fire resistance 5.'},
+ 'equipment:xwX93cp1GiTwgtBj':{persistentResistance:3,evidence:'You gain resistance 3 to persistent damage. At the end of any turn where the persistent damage can\'t overcome this resistance, end that condition.'},
  'equipment:ZtiSyJMXellZRPRB':{healingAmplification:true,evidence:'Whenever you regain Hit Points, you regain an additional 1 Hit Point for each 10 Hit Points regained (minimum 1 additional Hit Point).'},
 };
 function profile(id:string|undefined){
@@ -42,4 +45,19 @@ export function wornEquipmentResistances(actor:Owner){
  * recipient's healing cap. Repeated copies do not multiply the same effect. */
 export function wornHealingAmplification(actor:Owner,restored:number):number{
  return Number.isSafeInteger(restored)&&restored>0&&activePassives(actor).some(p=>p.row.healingAmplification)?Math.max(1,Math.floor(restored/10)):0;
+}
+
+/** Applies to persistent ticks only; never project as ordinary damage resistance. */
+export function wornPersistentResistance(actor:Owner):number{
+ return Math.max(0,...activePassives(actor).map(p=>p.row.persistentResistance??0));
+}
+
+/** Published fixed DC replaces the usual flat-check DC modifiers, including
+ * on appropriate assistance. No impact on other damage types. */
+export function wornPersistentRecoveryDC(actor:Owner,type:string,assisted=false):number|undefined{
+ const rows=activePassives(actor).flatMap(p=>p.row.persistentRecovery?.damageType===type?[p.row.persistentRecovery]:[]);
+ return rows.length?Math.min(...rows.map(r=>assisted?r.assisted:r.ordinary)):undefined;
+}
+export function wornIgnoresMinorSkillCondition(actor:Owner):boolean{
+ return activePassives(actor).some(p=>p.row.ignoreSkillConditionOne);
 }

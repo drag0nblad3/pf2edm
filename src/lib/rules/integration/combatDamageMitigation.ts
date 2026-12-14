@@ -1,4 +1,5 @@
 import {levelSixResistances} from '../combat/levelSixClassFeats';
+import {wornPersistentResistance} from './wornResistanceEquipment';
 import {timedPersistentDamageResistance} from './timedConsumableEffects';
 import {kineticistOriginResistances} from './kineticistJunctions';
 import {energyDefenses} from './energyMutagenRules';
@@ -11,7 +12,7 @@ import {oracleCurseDefenses} from '../../oracleClass';
 import {actorDraconicResistance} from '../../versatileHeritageChoices';
 import { strikeExploit } from './thaumaturge';
 import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance} from '../../earlyClassFeatures';
-import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
+import { canonicalDamageType, damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 /** Pure shared IWR projection, also used to authorize a damage response.
  * No HP, reaction, resource, or condition mutation occurs here. */
 export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:Combatant,input:CombatDamageInput){
@@ -32,8 +33,8 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const criticalHit=extra?.criticalAttack===true||extra?.criticalAttack===undefined&&input.isCrit===true&&(extra?.strike===true||extra?.physicalAttack===true);
   const skin=scopedSkinResistance(target,criticalHit);
   const energy=energyDefenses(target);
-  const persistentTypes=new Set(extra?.persistentRecovery?.filter(c=>c.name==='Persistent Damage'&&target.conditions.some(k=>k.name===c.name&&k.sourceId===c.sourceId&&k.applicationId===c.applicationId&&k.damageType===c.damageType&&k.damageFormula===c.damageFormula)).map(c=>(c.damageType??'bleed').trim().toLowerCase())??[]);
-  const persistentResistances=[...persistentTypes].flatMap(type=>{const value=timedPersistentDamageResistance(target.conditions,type);return value?[{type,value}]:[];});
+  const persistentTypes=new Set(extra?.persistentRecovery?.filter(c=>c.name==='Persistent Damage'&&target.conditions.some(k=>k.name===c.name&&k.sourceId===c.sourceId&&k.applicationId===c.applicationId&&k.damageType===c.damageType&&k.damageFormula===c.damageFormula)).map(c=>canonicalDamageType(c.damageType??'bleed'))??[]);
+  const persistentResistances=[...persistentTypes].flatMap(type=>{const value=Math.max(timedPersistentDamageResistance(target.conditions,type),wornPersistentResistance(target));return value?[{type,value}]:[];});
   // A live originating creature is authoritative for direct damage only.
   const originResistances=source&&source.id!==target.id&&!extra?.falling&&!extra?.persistentRecovery?.length&&!extra?.persistentOrigin?
     kineticistOriginResistances(target,source.traits,extra?.packets?.map(p=>p.type)??[damageType]):[];
