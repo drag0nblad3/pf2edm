@@ -1,3 +1,4 @@
+import {consumableLightProfile} from './consumableLightDefinitions';
 import {reviewedMutagen} from './reviewedMutagenLifecycle';
 import {temporaryMutagenSkillRules,storedMutagenChoice,createdMutagenChoice} from './temporaryMutagenSkills';
 import {energyProfile,createdEnergyChoice,validEnergyChoice} from './energyMutagenProfiles';
@@ -34,8 +35,16 @@ export function reviewedPreventiveTincture(r:EquipmentRecord|undefined):Omit<Con
  if(!r||!reviewedTinctureSource(r)||lookupEquipment(r.id)!==r||!r.rm||r.ra!=='common'||!['ORC','OGL'].includes(r.license)||r.type!=='consumable'||r.category!=='elixir'||r.usage!=='held-in-one-hand'||!['alchemical','elixir','consumable'].every(t=>r.t.includes(t))||r.t.includes('infused')||r.stats.damage||(r.stats.uses as {max?:unknown}|undefined)?.max!==1||!/^Activate (?:A|◆|1) \(manipulate\)\n/.test(r.d))return;
  return {equipmentSourceId:r.id,name:r.n,category:'elixir',itemLevel:r.l,traits:r.t};
 }
+/** The compact archive represents alchemical tools as category other.
+ * Admit reviewed one-action light tools by actual activation authority, not
+ * every other consumable (which includes poisons, food and ammunition). */
+export function reviewedLightTincture(r:EquipmentRecord|undefined):Omit<ConsumableItem,'id'|'quantity'|'usedThisSession'>|undefined{
+ if(!r||lookupEquipment(r.id)!==r||!r.rm||r.ra!=='common'||!['ORC','OGL'].includes(r.license)||r.category!=='other'||!r.t.includes('alchemical')||!r.t.includes('consumable')||!r.t.includes('light')||r.t.includes('infused')||consumableLightProfile(r.id)?.ignition!=='strike'||!/^Activate (?:A|◆|1) \(manipulate\)\n/.test(r.d))return;
+ return {equipmentSourceId:r.id,name:r.n,category:'other',itemLevel:r.l,traits:r.t};
+}
 export function isReviewedTemporaryTincture(item:ConsumableItem):boolean{
- const source=reviewedPreventiveTincture(item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined);
+ const record=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined;
+ const source=reviewedPreventiveTincture(record)??reviewedLightTincture(record);
  return !!source&&item.id.startsWith('quick-tincture-')&&item.infused===true&&item.quickAlchemyExpiry==='end-turn'&&
   Number.isSafeInteger(item.quickAlchemyRound)&&item.quickAlchemyRound!>=1&&item.quantity===1&&Number.isSafeInteger(item.usedThisSession)&&item.usedThisSession>=0&&item.usedThisSession<=1&&
   item.name===source.name&&item.category===source.category&&item.itemLevel===source.itemLevel&&JSON.stringify(item.traits)===JSON.stringify(source.traits)&&
