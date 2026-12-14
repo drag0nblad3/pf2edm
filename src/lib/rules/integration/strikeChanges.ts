@@ -29,6 +29,7 @@ import {validateStrikePhysicalDefenseReceipt} from './strikePhysicalDefense';
 import type {BoneArmorPlan} from './ruggedTravel';
 import {spendGuardianRestrictedReaction} from './guardianReactionTime';
 import {hasActionGrant} from '../imports/actionGrants';
+import {WORN_REACTION_SPEND,applyWornReactionSpend} from './wornDailyActivations';
 import {spendCombatReaction} from './combatReactionDebit';
 import {ownedStrikeFocusReroll} from '../imports/archetypeGrants';
 import {consumeWhispersOfWeakness} from '../../oracleClass';
@@ -106,6 +107,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    return state.map(c=>c.id===a.id?spendGuardianRestrictedReaction(c,{id:'reaction:shield-block',traits:[]},encounterId):c);
  }
  if(change.type==='strike.lifelink')return payLifelink(state,String(d.targetId),Number(d.amount),change.entityId);
+ if(change.type===WORN_REACTION_SPEND)return applyWornReactionSpend(state,change);
  if(change.type==='strike.reaction'){
    const a=state.find(c=>c.id===change.entityId);
    if(!a)throw Error('Reaction unavailable');

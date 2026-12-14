@@ -1,3 +1,4 @@
+import {WORN_REACTION_SPEND} from './wornDailyActivations';
 import {grindylowReactionDebit} from './grindylowReaction';
 import {classFeatMovementReactionDefense} from '../combat/classFeatPassives';
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange,interceptRecipient,interceptClearChange,rawPhysicalInterceptPackets} from './guardianIntercept';
@@ -53,7 +54,7 @@ function outcomePhase(state:readonly Combatant[],input:StrikeInput,plan:PendingS
  }
  if(degree==='success'||degree==='criticalSuccess'){
    const weapon=plan.attacker.weapons.find(w=>w.id===plan.weaponId)!;
-   const trigger=event(input,'check.degree',{window:'reactive-shield',degree:degree==='criticalSuccess'?'critical-success':degree,melee:!weapon.isRanged});
+   const trigger=event(input,'check.degree',{window:'reactive-shield',degree:degree==='criticalSuccess'?'critical-success':degree,melee:!weapon.isRanged,rangedWeapon:weapon.isRanged&&!weapon.traits.some(t=>t.toLowerCase()==='unarmed'),offGuard:plan.offGuard});
    if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'reactive-shield',input,plan}),changes:[],events:[],trace:[]};
  }
  return settleCheck(state,input,plan,geometry,random);
@@ -142,6 +143,13 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  }
  if(phase.kind==='reactive-shield'&&trigger.data.window==='reactive-shield'){
    const plan=phase.plan;
+   const deflection=reactionChanges.filter(c=>c.type===WORN_REACTION_SPEND);
+   if(deflection.length){
+     if(deflection.length!==1||deflection[0].entityId!==t.id||deflection[0].data.eventId!==trigger.id||trigger.data.degree!=='success'||trigger.data.rangedWeapon!==true||plan.offGuard||!Number.isFinite(plan.circumstanceAC))throw Error('Invalid missile deflection response');
+     // Use the original, fully projected AC stack, including cover and
+     // action-local candidates. No persistent AC modification or reroll.
+     return settleCheck(state,phase.input,{...plan,ac:plan.ac+Math.max(0,2-plan.circumstanceAC!)},geometry,random);
+   }
    const weapon=plan.attacker.weapons.find(w=>w.id===plan.weaponId)!;
    const options={ranged:weapon.isRanged,activityOffGuard:phase.input.activity?.offGuard===true,ignoreLesserCover:phase.input.instance.actionId===HUNTERS_AIM,extraCircumstanceAC:plan.dodge?scopedModifierValue(plan.target,'nimble-dodge'):0,extraModifiers:classFeatMovementReactionDefense(plan.target,phase.input.instance.mode==='reaction'&&phase.input.movementReaction===true)};
    const before=getEffectiveAC(plan.target,plan.attacker,[...state],geometry.tileMap,options).ac;

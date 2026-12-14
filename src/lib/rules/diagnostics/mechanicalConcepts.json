@@ -137,7 +137,8 @@
     "integrationEvidence": [
       "src/lib/rules/integration/atomicStrike.ts: strike.reaction mutation",
       "src/lib/ancestryReactions.ts: magic save reactions",
-      "src/lib/rules/integration/combatDamage.ts: bone armor reaction"
+      "src/lib/rules/integration/combatDamage.ts: bone armor reaction",
+      "src/lib/rules/integration/wornDailyActivations.ts: physical worn daily reaction spends the common reaction and daily ledger"
     ]
   },
   {
@@ -1024,7 +1025,8 @@
       "src/lib/rules/integration/persistentDamage.ts: settlePersistentRecovery uses rollPersistentRecovery",
       "src/lib/rules/integration/combatDamage.ts: recovery after damage settlement",
       "src/lib/rules/integration/boardEffectActions.ts: deferred reaction transports selected effects",
-      "src/lib/rules/integration/persistentDamage.ts: Construct Heart lowers bleed recovery DC using source-bound eidolon identity"
+      "src/lib/rules/integration/persistentDamage.ts: Construct Heart lowers bleed recovery DC using source-bound eidolon identity",
+      "src/lib/rules/integration/persistentDamage.ts: source-owned worn equipment replaces ordinary or assisted persistent recovery DC"
     ]
   },
   {
@@ -1238,7 +1240,8 @@
       "src/lib/rules/exploration/untrainedImprovisation.ts: shared Keen Recollection check-only proficiency for actual Recall Knowledge",
       "src/lib/rules/integration/eidolonFeatures.ts: verified Construct Heart save bonus against explicit effect tags and inflicted conditions",
       "src/lib/rules/integration/kineticistJunctions.ts: Earth Gate paid impulse grants a source-bound circumstance AC modifier until next turn",
-      "src/lib/rules/integration/kineticistExtractElement.ts: acquired target-scoped Extract Element penalty consumed by Elemental Blast"
+      "src/lib/rules/integration/kineticistExtractElement.ts: acquired target-scoped Extract Element penalty consumed by Elemental Blast",
+      "src/lib/rules/integration/basicCombatState.ts: native timed modifier drives Bracelet of Dashing land Speed"
     ],
     "testCandidate": "tests/rules-effects.test.ts"
   },
@@ -1563,7 +1566,8 @@
     "testCandidate": "tests/rules-native-mutagen-drakeheart-staged.cases.ts",
     "integrationEvidence": [
       "src/lib/inventoryArmor.ts: knownArmorAC and verifiedWornArmorClassBasis",
-      "src/lib/rules/combat/statistics.ts: getEffectiveAC delegates typed armor composition"
+      "src/lib/rules/combat/statistics.ts: getEffectiveAC delegates typed armor composition",
+      "src/lib/rules/integration/strikeWindows.ts: Missile Deflection uses the frozen AC circumstance stack for the triggering attack only"
     ]
   },
   {
@@ -1700,7 +1704,8 @@
       "src/lib/rules/spellcasting/castOptions.ts: buildCastOptions offers kind 'item' options",
       "src/lib/rules/integration/primitiveSpellBinding.ts: primitiveSpellRow binds the activation cost, fixed rank and traits to the reviewed spell program",
       "src/lib/rules/spellcasting/itemSpellActivation.ts: worn source grants ordinary automatically heightened innate cantrips",
-      "src/lib/combatCarriedItems.ts: worn spell source links are read-only and excluded from hand settlement"
+      "src/lib/combatCarriedItems.ts: worn spell source links are read-only and excluded from hand settlement",
+      "src/lib/combatCarriedItems.ts: resonant innate cantrips require the sole invested Wayfinder socket pair"
     ]
   },
   {
@@ -1743,7 +1748,8 @@
       "src/lib/combatCarriedItems.ts: exact worn invested physical link",
       "src/lib/damagePackets.ts: ordinary IWR stacking, including suppression",
       "src/lib/rules/integration/combatHealing.ts: positive actual restored HP amplification through the ordinary HP cap",
-      "src/lib/aeonStoneSockets.ts: valid invested sole socket authorizes void resistance"
+      "src/lib/aeonStoneSockets.ts: valid invested sole socket authorizes void resistance",
+      "src/lib/rules/integration/combatConditionModifiers.ts: worn passive suppresses specified minor skill condition penalties without removing conditions"
     ]
   },
   {
@@ -2056,7 +2062,10 @@
       "path": "src/lib/rules/resolution/resources.ts",
       "symbol": "recordUse"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/wornDailyActivations.ts: physical instance daily use for Healer's Touch and Jangling Dash"
+    ]
   },
   {
     "id": "resource.recovery",
