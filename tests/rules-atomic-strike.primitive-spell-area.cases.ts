@@ -18,13 +18,19 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
  // Natural 1 on an otherwise critical success is success, exercising the
  // recipient-next-start clock without changing the shared damage roll.
  const recipientStart=name==='Incendiary Ashes'&&rank===4,saveBonus=recipientStart?39:0;
- const caster={...spellHero,level:2*rank-1,heroPoints:0,saves:{fortitude:saveBonus,reflex:0,will:0},currentHp:500,maxHp:500,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'primal' as const:tradition,spellDC:30,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
- const foe={...saveEnemy,saves:{...saveEnemy.saves,fortitude:saveBonus},currentHp:500,maxHp:500,tempHp:0,immunities:[],resistances:[],weaknesses:[]},ally={...foe,id:'area-ally',side:'pc' as const,x:1,y:1};
+ const caster={...spellHero,level:2*rank-1,heroPoints:0,traits:['humanoid'],saves:{fortitude:saveBonus,reflex:0,will:0},currentHp:500,maxHp:500,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'primal' as const:tradition,spellDC:30,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
+ const foe={...saveEnemy,traits:['humanoid'],saves:{...saveEnemy.saves,fortitude:saveBonus},currentHp:500,maxHp:500,tempHp:0,immunities:[],resistances:[],weaknesses:[]},ally={...foe,id:'area-ally',side:'pc' as const,x:1,y:1};
  const initial=initialCombatantSnapshot([caster,foe,ally]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
  const profile=primitiveSpellRow(option.spell,caster,2);assert.ok(profile?.area,name);
  const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const};
  const request=compiledAreaSpellRequest('shared-area:'+name,selection,profile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},initial.state,option.spell,spellGeometry)!;
  assert.ok(request?.targetIds.includes(foe.id),name);
+ // Trait-sensitive saves require actual recipient traits, not an assumption
+ // that missing traits imply a non-elemental creature.
+ if(name==='Powerful Inhalation'){
+  const missingTraits=initialCombatantSnapshot(initial.state.map(c=>c.id===foe.id?{...c,traits:undefined}:c));
+  assert.equal(previewCompiledEffectSpell(missingTraits,request,spellGeometry).allowed,false);
+ }
  const availability=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(availability.allowed,name+': '+JSON.stringify(availability));
  let rolls=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{rolls++;return .01;}});
  assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
