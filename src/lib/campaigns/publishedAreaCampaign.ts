@@ -43,7 +43,7 @@ function available(scene:ExplorationScene,p:SavedSessionProgress,party:readonly 
  Object.values(p.simpleHazardStates??{}).some(s=>s.phase==='trigger-pending')||Object.values(p.squeezeProgress??{}).some(s=>s.stuck)||p.simpleHazardReceipts?.[bound.placement.id])return;
  const raw=p.simpleHazardStates?.[bound.placement.id],state=raw===undefined?initialSimpleHazardState(bound.binding):restoreSimpleHazardState(bound.binding,raw);
  if(!state||state.phase!=='hidden'&&state.phase!=='discovered')return;
- if(!projectHazardCampaignActors(p,party,(_pc,i)=>({x:8,y:i+1,zFt:0})))return;
+ if(!projectHazardCampaignActors(p,party,(_pc,i)=>({x:8,y:i+1,zFt:0}),'wait-outside'))return;
  return {bound,state};
 }
 function prepareDisable(p:SavedSessionProgress,pc:CharacterSheet,sourceId:string,skill:AreaDisableSkill){
@@ -59,11 +59,13 @@ function prepareDisable(p:SavedSessionProgress,pc:CharacterSheet,sourceId:string
 export function areaApproachChoices(scene:ExplorationScene,p:SavedSessionProgress,party:readonly CharacterSheet[]):{action:AreaApproach;label:string}[]{
  const ready=available(scene,p,party);
  if(!ready)return [];
- return party.flatMap(pc=>[{action:{actorId:pc.id,formation:'scout' as const},label:pc.name+' · Approach alone'},
-  ...(party.length>1?[{action:{actorId:pc.id,formation:'close' as const},label:pc.name+' · Lead close formation'}]:[]),
+ const companionsWaiting=party.some(pc=>pc.companions?.length);
+ const waitingLabel=companionsWaiting?' (companions wait outside)':'';
+ return party.flatMap(pc=>[{action:{actorId:pc.id,formation:'scout' as const},label:pc.name+' · Approach alone'+waitingLabel},
+  ...(party.length>1&&!companionsWaiting?[{action:{actorId:pc.id,formation:'close' as const},label:pc.name+' · Lead close formation'}]:[]),
   ...(ready.state.phase==='discovered'?publishedAreaDisableChecks(ready.bound.binding.sourceId).flatMap(e=>{
    const skill=e.statistic as AreaDisableSkill;
-   return prepareDisable(p,pc,ready.bound.binding.sourceId,skill)?[{action:{actorId:pc.id,formation:'scout' as const,disable:skill},label:pc.name+' · Disable ('+skill+' DC '+e.dc+')'}]:[];
+   return prepareDisable(p,pc,ready.bound.binding.sourceId,skill)?[{action:{actorId:pc.id,formation:'scout' as const,disable:skill},label:pc.name+' · Disable ('+skill+' DC '+e.dc+')'+waitingLabel}]:[];
   }):[])]);
 }
 /** The outer ledge is always outside the widest published area. Close
@@ -76,7 +78,7 @@ function approachActors(p:SavedSessionProgress,party:readonly CharacterSheet[],c
   if(pc.id===choice.actorId)return {x:choice.disable?4:2,y:3,zFt:0};
   const i=other.indexOf(pc.id),position=choice.formation==='close'?near[i]:[8,i+1];
   return {x:position[0],y:position[1],zFt:0};
- });
+ },choice.formation==='scout'?'wait-outside':undefined);
 }
 export function planAreaApproach(session:SessionModule,progress:SavedSessionProgress,party:readonly CharacterSheet[],choice:AreaApproach,tx:string,random:RandomSource){
  const scene=session.nodes[progress.currentNodeId];
