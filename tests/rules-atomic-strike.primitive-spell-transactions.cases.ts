@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type {Combatant} from '../src/types/pf2e';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
