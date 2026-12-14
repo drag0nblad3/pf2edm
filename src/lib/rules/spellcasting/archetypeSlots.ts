@@ -1,4 +1,4 @@
-import {dragonArcanaAccess} from './dragonArcana';
+import {dragonArcanaAccess,resolveDragonArcanaSpell} from './dragonArcana';
 import {archetypeRankOneGrants} from './archetypeRankOneGrants';
 import type {CharacterSheet,ImportedFeat,SpellcasterProfile,ProficiencyRank,SkillKey} from '../../../types/pf2e';
 import featLinks from '../../../data/compendium/feats-source-links.json';
@@ -114,7 +114,7 @@ export function acquireArchetypeSpell(sc:SpellcasterProfile,feats:readonly Impor
  const spell=lookupCompendiumSpell(name);
  const granted=archetypeRankOneGrants({feats,level},sc).find(s=>s.name===spell?.n&&s.rank===rank);
  if(!spell?.sourceId||isDniCompendiumSpell(spell)||spell.r!==rank||spell.fo||(!granted&&((!spell.tr.includes(sc.tradition)&&!dragonArcanaAccess({feats,level},sc,spell))||spell.ra&&spell.ra!=='common'))||sc.spells.some(s=>normalizeRulesName(s.name)===normalizeRulesName(spell.n)))return sc;
- const entry=granted??resolveSpellEntry(spell.n,rank,sc.tradition,level);
+ const entry=granted??resolveDragonArcanaSpell({feats,level},sc,spell.n,rank)??resolveSpellEntry(spell.n,rank,sc.tradition,level);
  if(entry.publishedSpellSourceId!==spell.sourceId||entry.ruleStatus==='custom'||rank===0&&!entry.isCantrip)return sc;
  const prepared=sc.preparedCantrips??[];
  const entitlement=reviewedArchetypeSlots(sc,feats,level,skills);

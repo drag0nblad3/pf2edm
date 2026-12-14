@@ -113,7 +113,7 @@ assert.deepEqual(prepared.slotsMax,fullPool.slotsMax);
 import {filterDragonArcanaDraftChoices} from '../src/lib/rules/spellcasting/dragonArcana';
 import {buildNecromancerDirge} from '../src/lib/reducedPreparedCasting';
 import {buildAnimistPrepared} from '../src/lib/animistApparitions';
-import type {CharacterBuilderDraft} from '../src/lib/characterBuilderDraft';
+import {createRecommendedDraft} from '../src/lib/characterBuilderDefaults';
 const primalPool={...occultBook,tradition:'primal' as const};
 const sure=lookupCompendiumSpell('Sure Strike')!;
 assert.equal(sure.sourceId,'spells:Gb7SeieEvd0pL2Eh');
@@ -122,7 +122,7 @@ assert.ok(dragonArcanaChoices(dragonWitch,primalPool,1,true).some(s=>s.sourceId=
 assert.deepEqual(filterDragonArcanaDraftChoices(['Sure Strike'],1,dragonWitch,primalPool),['Sure Strike']);
 assert.deepEqual(filterDragonArcanaDraftChoices(['Sure Strike'],1,{...dragonWitch,feats:[disciple]},primalPool),[]);
 assert.deepEqual(filterDragonArcanaDraftChoices(['Sure Strike'],0,dragonWitch,primalPool),[]);
-const draft={selectedCantrips:[],selectedRank1Spells:['Sure Strike'],selectedRank2Spells:['Resist Energy'],selectedRank3Spells:[]} as CharacterBuilderDraft;
+const draft={...createRecommendedDraft('Animist',4),selectedCantrips:[],selectedRank1Spells:['Sure Strike'],selectedRank2Spells:['Resist Energy'],selectedRank3Spells:[]};
 const divine=buildAnimistPrepared(draft,4,3,2,[disciple,arcana]);
 assert.ok(divine.spells.some(s=>s.publishedSpellSourceId===sure.sourceId));
 assert.ok(!buildAnimistPrepared(draft,4,3,2,[]).spells.some(s=>s.publishedSpellSourceId===sure.sourceId));

@@ -1,4 +1,4 @@
-import {dragonArcanaAccess} from './rules/spellcasting/dragonArcana';
+import {dragonArcanaAccess,resolveDragonArcanaSpell} from './rules/spellcasting/dragonArcana';
 import type {CharacterBuilderDraft} from './characterBuilderDraft';
 import type {SpellcasterProfile,SpellEntry,ProficiencyRank,ImportedFeat} from '../types/pf2e';
 import {listCompendiumSpells,lookupCompendiumSpell,normalizeRulesName} from './pf2eRulesCompendium';
@@ -33,7 +33,7 @@ function dirgeChoices(names:readonly string[],rank:number,level:number,feats:rea
  const unique=new Map<string,SpellEntry>();
  for(const name of names){
   const hit=byName.get(norm(name));if(!hit||unique.has(hit.sourceId!))continue;
-  const entry=resolveSpellEntry(hit.n,rank,'occult',level);
+  const entry=resolveDragonArcanaSpell({level,feats},{castingType:'prepared',tradition:'occult',slotsMax:reducedPreparedCapacity(level)},hit.n,rank)??resolveSpellEntry(hit.n,rank,'occult',level);
   if(entry.publishedSpellSourceId===hit.sourceId)unique.set(hit.sourceId!,entry);
  }
  return [...unique.values()].slice(0,dirgePresetChoiceCount(level,rank));

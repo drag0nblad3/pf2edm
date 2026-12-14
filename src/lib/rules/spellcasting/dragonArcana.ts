@@ -1,4 +1,5 @@
-import type {ImportedFeat,SpellcasterProfile} from '../../../types/pf2e';
+import {resolveSpellEntry} from '../../pf2eCompendium';
+import type {ImportedFeat,SpellcasterProfile,SpellEntry} from '../../../types/pf2e';
 import {listCompendiumSpells,lookupCompendiumSpell,type CompendiumSpell} from '../../pf2eRulesCompendium';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {isDniSpell} from '../../compendium/contentDni';
@@ -44,4 +45,16 @@ export function filterDragonArcanaDraftChoices(names:readonly string[],rank:numb
   if(!s?.sourceId||s.tr.includes(pool.tradition)||!Object.prototype.hasOwnProperty.call(grants,s.sourceId))return true;
   return s.r<=rank&&(rank===0?s.r===0:s.r>0)&&(!s.ra||s.ra==='common')&&dragonArcanaAccess(owner,pool,s);
  });
+}
+
+/** Acquire an exact reviewed off-list spell in its published tradition first,
+ * then project the independently authorized caster tradition. */
+export function resolveDragonArcanaSpell(owner:{level:number;feats?:readonly ImportedFeat[]},pool:DragonArcanaPool,name:string,rank:number):SpellEntry|undefined{
+ const hit=lookupCompendiumSpell(name);
+ if(!hit||!dragonArcanaAccess(owner,pool,hit)||hit.tr.includes(pool.tradition)||hit.ra&&hit.ra!=='common'||!Number.isSafeInteger(rank)||rank<0||rank>10||(rank===0?hit.r!==0:hit.r===0||hit.r>rank))return;
+ const original=hit.tr.find(t=>['arcane','divine','occult','primal'].includes(t)) as SpellEntry['tradition']|undefined;
+ if(!original)return;
+ const entry=resolveSpellEntry(hit.n,rank,original,owner.level);
+ if(entry.publishedSpellSourceId!==hit.sourceId||entry.ruleStatus==='custom'||entry.isFocus||entry.isInnate)return;
+ return {...entry,tradition:pool.tradition,id:entry.id.replace(original+'-',pool.tradition+'-')};
 }

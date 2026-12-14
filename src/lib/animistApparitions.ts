@@ -1,4 +1,4 @@
-import {dragonArcanaAccess} from './rules/spellcasting/dragonArcana';
+import {dragonArcanaAccess,resolveDragonArcanaSpell} from './rules/spellcasting/dragonArcana';
 import catalog from '../data/compendium/animist-apparitions.json';
 import type {CharacterBuilderDraft} from './characterBuilderDraft';
 import type {CharacterSheet,ImportedFeat,ProficiencyRank,SpellEntry,SpellcasterProfile} from '../types/pf2e';
@@ -56,7 +56,7 @@ const fields=['selectedCantrips','selectedRank1Spells','selectedRank2Spells','se
 function divineChoices(names:readonly string[],rank:number,level:number,feats:readonly ImportedFeat[]=[]){
  const cap=rank===0?2:(reducedPreparedCapacity(level)[rank]??0);
  const eligible=new Map(listCompendiumSpells(s=>!!s.sourceId&&s.r===rank&&!s.fo&&(s.tr.includes('divine')||dragonArcanaAccess({level,feats},{castingType:'prepared',tradition:'divine',slotsMax:reducedPreparedCapacity(level)},s))&&!s.t.includes('ritual')&&(!s.ra||s.ra==='common')).map(s=>[normalizeRulesName(s.n),s]));
- const entries=names.flatMap(n=>{const h=eligible.get(normalizeRulesName(n));if(!h)return [];const e=resolveSpellEntry(h.n,rank,'divine',level);return e.publishedSpellSourceId===h.sourceId?[e]:[]});
+ const entries=names.flatMap(n=>{const h=eligible.get(normalizeRulesName(n));if(!h)return [];const e=resolveDragonArcanaSpell({level,feats},{castingType:'prepared',tradition:'divine',slotsMax:reducedPreparedCapacity(level)},h.n,rank)??resolveSpellEntry(h.n,rank,'divine',level);return e.publishedSpellSourceId===h.sourceId?[e]:[]});
  return [...new Map(entries.map(e=>[e.publishedSpellSourceId,e])).values()].slice(0,cap);
 }
 export function recommendedAnimist(level:number){
