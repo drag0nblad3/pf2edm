@@ -15,40 +15,40 @@ import {innovationWeaponDieStep} from './inventorInnovation';
 import {overdriveStrikeDamage} from './inventorOverdrive';
 import {collectClassStrikeFlats} from '../imports/weaponGroupPrecision';
 import {twofoldTineIntensified} from './magusTwofoldTine';
-import { arcaneCascadeStrikeDamage,floodedRiverAttack } from '../../earlyClassFeatures';
+import {arcaneCascadeStrikeDamage,floodedRiverAttack} from '../../earlyClassFeatures';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import {pointBlankDamage} from './fighterStances';
-import { championStrikeSpiritDamage } from '../progression/champion';
-import { implementsEmpowerment } from './thaumaturge';
+import {championStrikeSpiritDamage} from '../progression/champion';
+import {implementsEmpowerment} from './thaumaturge';
 import {sedacthyExploitWeakness} from './sedacthy';
-import { sizeMeleeDamageBonus } from '../combat/sizeEffects';
-import { creatureDistanceFt } from '../combat/gridGeometry';
-import { liveWeaponTraitProfile,gravityWeaponDamage } from './weaponHistory';
-import { burnItAlchemicalFireBonus, applyBurnItPersistentFire } from '../../ancestryFeatEffects';
+import {sizeMeleeDamageBonus} from '../combat/sizeEffects';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {liveWeaponTraitProfile,gravityWeaponDamage} from './weaponHistory';
+import {burnItAlchemicalFireBonus,applyBurnItPersistentFire} from '../../ancestryFeatEffects';
 import {collectOwnedWeaponSteps} from './weaponStepRules';
 import {ancestryCriticalPersistent} from '../../ancestryRangedStrikes';
 import {kinHunterDamageModifiers} from './ancestryRecallRewards';
 import {ancestryTargetDamage,ancestryMeleeCriticalPersistent} from '../../ancestryCombatPassives';
-import { collectStrikeDamageRiders,settleStrikeDamageRiders,ownedWeaponGroupPrecision } from '../imports/strikeDamageRiders';
-import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
-import { stackModifiers } from '../resolution/modifiers';
+import {collectStrikeDamageRiders,settleStrikeDamageRiders,ownedWeaponGroupPrecision} from '../imports/strikeDamageRiders';
+import {inheritedStrikeDamage} from '../imports/strikeFeatModifiers';
+import {stackModifiers} from '../resolution/modifiers';
 import {publishedKickbackModifiers} from '../imports/publishedKickback';
 import {dockhandSwigModifiers,targetScopedRollModifiers} from './combatConditionModifiers';
-import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionName, GridTile } from '../../../types/pf2e';
-import { hasCondition, statusBonus, statusPenalty } from '../../combatEngine';
-import { countAlliesWithMeleeReach } from './meleeReach';
-import { rogueSneakAttackWeaponEligible,sneakAttackProfile } from './sneakAttack';
+import type {Combatant,WeaponAttack,DamagePacket,DamageComponent,ConditionName,GridTile} from '../../../types/pf2e';
+import {hasCondition,statusBonus,statusPenalty} from '../../combatEngine';
+import {countAlliesWithMeleeReach} from './meleeReach';
+import {rogueSneakAttackWeaponEligible,sneakAttackProfile} from './sneakAttack';
 import {reviewedPackAttack,isPackAnimalRoot,DIRE_WOLF_JAWS_ID} from './packAnimals';
-import { monsterStrikeRiders, monsterStrikeRiderApplies } from '../../monsterRules';
-import { rollFormula } from '../../pf2eRules';
-import { hasCriticalHitImmunity,supportedAdditionalDamage } from '../../damagePackets';
-import { effectiveShieldWeapon, rageDamageProfile, strategicDice, swashbucklerPrecision, rangerPrecisionDice, rangerPreyActive, rageAppliesToWeapon, preciseStrikeWeaponEligible, furiousFinishBonus, titanMaulerWeapon, witnessedSpellcaster } from '../../playerRules';
-import { rageInstinctText } from './dedicationCombatEffects';
-import { doubledDamageFormula } from '../resolution/damageFormula';
+import {monsterStrikeRiders,monsterStrikeRiderApplies} from '../../monsterRules';
+import {rollFormula} from '../../pf2eRules';
+import {hasCriticalHitImmunity,supportedAdditionalDamage} from '../../damagePackets';
+import {effectiveShieldWeapon,rageDamageProfile,strategicDice,swashbucklerPrecision,rangerPrecisionDice,rangerPreyActive,rageAppliesToWeapon,preciseStrikeWeaponEligible,furiousFinishBonus,titanMaulerWeapon,witnessedSpellcaster} from '../../playerRules';
+import {rageInstinctText} from './dedicationCombatEffects';
+import {doubledDamageFormula} from '../resolution/damageFormula';
 import type {DamageDiceAlteration} from '../resolution/damageAlterations';
 import {resolveWeaponDice,type WeaponDiceOverride} from '../resolution/weaponDamage';
-import { checkedDie, type DieRoller } from '../resolution/checks';
-import { countFormulaDice } from '../combat/attackVfx';
+import {checkedDie,type DieRoller} from '../resolution/checks';
+import {countFormulaDice} from '../combat/attackVfx';
 
 function kaijuOathDamage(actor:Combatant,target:Combatant,weapon:WeaponAttack){
  if(!actor.size||!target.size||creatureSizeRank(target.size)-creatureSizeRank(actor.size)<2||
@@ -238,7 +238,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});
     const ordinaryCascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);
     const cascade=ordinaryCascade&&twofoldTineIntensified(attacker,weapon,options?.weaponHistoryTurnId)?{...ordinaryCascade,amount:ordinaryCascade.amount*2}:ordinaryCascade;
-    if(cascade)extraPackets.push({amount:cascade.amount*immediateMultiplier,type:cascade.type});
+    if(cascade){extraPackets.push({amount:cascade.amount*immediateMultiplier,type:cascade.type});weaponComponentPackets++;}
     const intrinsicPersistent=isCrit?ancestryCriticalPersistent(attacker,weapon,baseProfile.count)??weapon.critPersistentDamage:undefined;
     if(intrinsicPersistent)persistentOnHit.push({...intrinsicPersistent,category:'persistent'});
     if(isCrit)persistentOnHit.push(...ancestryMeleeCriticalPersistent(attacker,weapon,baseProfile.count,!(options?.nonlethal??traitsLower.includes('nonlethal'))));
@@ -338,10 +338,11 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
 
  // Only this same-Strike rider may share parent Strike sanctification and lethality.
  const hallowed=hallowedSpiritDamage(attacker,weapon,target)*immediateMultiplier;
+ const cascadeOnly=!!cascade&&extraPackets.length===1&&!runeBonus&&!persistentOnHit.length&&!supportConditionsToApply.length;
  const hallowedOnly=hallowed>0&&extraPackets.length===0&&!runeBonus&&!persistentOnHit.length&&!supportConditionsToApply.length;
  // A reviewed enemy rider's dice are part of the same Strike and share its damage source.
  const enemyRiderOnly=enemyRider?.category==='packet'&&!hallowed&&extraPackets.length===weaponComponentPackets+1&&!runeBonus&&!supportConditionsToApply.length;
  if(hallowed){extraPackets.push({type:'spirit',amount:hallowed});runeNotes.push('+'+hallowed+' spirit (Hallowed Strikes)');}
  const persistentWithAncestry=applyBurnItPersistentFire(attacker,persistentOnHit);
- return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,weaponComponentPackets,hallowedOnly,enemyRiderOnly,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
+ return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,weaponComponentPackets,cascadeOnly,hallowedOnly,enemyRiderOnly,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }

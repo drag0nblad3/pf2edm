@@ -4,27 +4,27 @@ import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion'
 import {guardianTauntContributions,settleTauntedHostileAction} from '../lib/rules/integration/guardianActions';
 import {scopedIncomingAttackModifiers} from '../lib/rules/imports/scopedClassRules';
 import {effectiveShieldHardness} from '../lib/playerRules';
-import { criticalSpecializationActive } from '../lib/rules/integration/criticalSpecialization';
-import { classCriticalEligibility } from '../lib/rules/integration/classCriticalPredicates';
+import {criticalSpecializationActive} from '../lib/rules/integration/criticalSpecialization';
+import {classCriticalEligibility} from '../lib/rules/integration/classCriticalPredicates';
 import {maneuverDefenseDC,strikeLethality} from '../lib/rules/combat/statistics';
 import {phaseFamiliarCandidate} from '../lib/rules/integration/witchHexEffects';
-import { meleeReachFt } from '../lib/rules/combat/sizeEffects';
-import { cellsForCombatant, resolveMainDamageType } from '../lib/rules/combat/attackVfx';
-import { spiritRageGhostTouch } from '../lib/playerRules';
+import {meleeReachFt} from '../lib/rules/combat/sizeEffects';
+import {cellsForCombatant,resolveMainDamageType} from '../lib/rules/combat/attackVfx';
+import {spiritRageGhostTouch} from '../lib/playerRules';
 import {consumeMonsterHunterReward} from '../lib/rules/integration/monsterHunter';
-import { recordWeaponAttempt, weaponTurnId, countsAsWeaponStrike } from '../lib/rules/integration/weaponHistory';
-import type { TurnWeaponAttempt } from '../types/pf2e';
+import {recordWeaponAttempt,weaponTurnId,countsAsWeaponStrike} from '../lib/rules/integration/weaponHistory';
+import type {TurnWeaponAttempt} from '../types/pf2e';
 import {GUARD_CROSSBOW_ID} from '../lib/rules/integration/guardWeapons';
 import {isPublishedReloadWeaponId} from '../lib/rules/integration/publishedReloadStock';
 import {isReviewedThrownWeaponId} from '../lib/rules/integration/dockhandBottle';
 import {isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
 import {revealWispShock} from '../lib/rules/integration/wispVisibility';
-import {strikeDamageSource, shadowStrikeLight} from '../lib/rules/integration/strikeDamageSource';
-import { strikeRequest } from '../lib/rules/integration/basicCombatActions';
-import { strikePilotIssues } from '../lib/rules/integration/atomicStrike';
-import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
+import {strikeDamageSource,shadowStrikeLight} from '../lib/rules/integration/strikeDamageSource';
+import {strikeRequest} from '../lib/rules/integration/basicCombatActions';
+import {strikePilotIssues} from '../lib/rules/integration/atomicStrike';
+import {validateStrike,rollStrikeCheck} from '../lib/rules/integration/strikeCheck';
 import {spiritCompanionBlessed} from '../lib/rules/integration/spiritCompanion';
-import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
+import {planStrikeDamage} from '../lib/rules/integration/strikeDamage';
 import {consumeSuccessfulStrikeRiders} from '../lib/rules/imports/strikeDamageRiders';
 import {consumeFeintAttackEffects,consumeOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
 import {
@@ -48,7 +48,7 @@ import {
 import {
   updateCombatantsWithEnemyIntel,
 } from '../lib/enemyIntel';
-import { getCritSpecDescription } from '../lib/pf2eCompendium';
+import {getCritSpecDescription} from '../lib/pf2eCompendium';
 import {
   computeMAP,
   degreeLabel,
@@ -58,7 +58,7 @@ import {
   rollDie,
   rollFormula,
 } from '../lib/pf2eRules';
-import { playSfx } from '../lib/sfx';
+import {playSfx} from '../lib/sfx';
 import {planDimensionalAssault} from '../lib/rules/integration/magusDimensionalAssault';
 import {applyNonTraversalPlacement} from '../lib/rules/combat/legacyBoardMovement';
 import {planShieldingStrike,settleShieldingStrikeDefense} from '../lib/rules/integration/magusShieldingStrike';
@@ -67,14 +67,14 @@ import {rollSpellDisruption} from '../lib/rules/integration/spellDisruption';
 import {shootingStarWeapon,shootingStarIgnoresConcealment,grantShootingStarTrail} from '../lib/rules/integration/magusShootingStar';
 import {volatileSparkSpellstrike,volatileSparkSpellDefense,volatileSparkLoadedFirearm,volatileSparkFirearmDefense,starlitSpanSpellstrike,starlitSpanWeaponDefense,concussiveWeaponDefense} from '../lib/rules/integration/magusVolatileSpark';
 import {ammunitionTracked,playerAmmunitionIssue,playerAmmunitionReceipt,applyPlayerAmmunitionChange,PLAYER_AMMUNITION_CHANGE} from '../lib/rules/integration/playerAmmunition';
-import { groupDamage, physicalDamage, resolveDamagePackets } from '../lib/damagePackets';
-import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
-import { CHAMPION_REACTIONS, championHitTargetEligible, ironCommandEligible } from '../lib/rules/progression/champion';
+import {groupDamage,physicalDamage,resolveDamagePackets} from '../lib/damagePackets';
+import type {DamagePacket,DamageComponent,DefensiveReactionChoice} from '../types/pf2e';
+import {CHAMPION_REACTIONS,championHitTargetEligible,ironCommandEligible} from '../lib/rules/progression/champion';
 import {devisedForStrike,consumeGuidance,investigatorWeapon,stratagemAttributeDelta,canOfferReaction,championReactionInRange} from '../lib/playerRules';
 import {
   vfxColorForDamageType,
 } from './CombatVfxLayer';
-import type { TacticalBoardViewContext } from './TacticalCombatBoard';
+import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 type Ports = Pick<TacticalBoardViewContext,"encounter"|"storedCombatants"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"pilotOwnerRef"|"resolverPending"|"combatants"|"round"|"lightSources"|"darknessZones"|"focusActionAndReturn"|"pendingReaction"|"setPendingReaction"|"pendingHeroReroll"|"setPendingHeroReroll"|"turnOwner"|"pushLog"|"boardStrikeGeometry"|"dispatchBoardTransaction"|"spawnFloat"|"spawnVfx"|"showResultBanner"|"recordEnemyAcDeduction"|"recordEnemySaveOrPercDeduction"|"isWallTile"|"forcedMoveAway"|"applyDamageToCombatant"|"spendActions"|"resolvePreparedAid"|"triggerReactiveStrikes"|"executeStrike">;
 export function executeLegacyBoardStrike(ports:Ports,
     attacker: Combatant,
@@ -524,7 +524,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     const damagePackets=groupDamage([{amount:primaryDamage,type:weapon.damageType,precision:Math.min(primaryDamage,precisionDmg),...(weaponAlternative?{defenseAlternative:{...weaponAlternative,includesImmunity:true as const}}:{})},...extraPackets]);
     const totalRawDmg=damagePackets.reduce((sum,p)=>sum+p.amount,0);
     const precisionPart=damagePackets.reduce((sum,p)=>sum+(p.precision??0),0);
-    const nonlethal=strikeLethality(weapon,options?.nonlethal,attacker).nonlethal&&(!extraPackets.length||damagePlan.hallowedOnly)&&!runeBonus&&!persistentOnHit.length&&!options?.extraSpellDamage;
+    const nonlethal=strikeLethality(weapon,options?.nonlethal,attacker).nonlethal&&(!extraPackets.length||damagePlan.hallowedOnly||damagePlan.cascadeOnly)&&!runeBonus&&!persistentOnHit.length&&!options?.extraSpellDamage;
     if(options?.nonlethal&&!nonlethal)pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:'Mixed or added damage cannot be made nonlethal here; this hit deals lethal damage.'});
     if(weapon.attackEffects?.length) pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:'Published on-hit effects: '+weapon.attackEffects.join(', ')+' (review unautomated effects).'});
     // Check PC Defensive Reactions (Shield Block / Nimble Dodge / Champion's Reaction) when an enemy hits a PC!
@@ -576,7 +576,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       strike:true,
       criticalAttack:isCrit,
       nonlethal,
-      damageSource:strikeDamageSource(attacker,weapon,{targetId:target.id,targetTraits:target.traits,mixed:(extraPackets.length>0&&!damagePlan.hallowedOnly&&!(extraPackets.length===1&&extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage),magicalLight:shadowStrikeLight(attacker,target,combatants,encounter,tileMap,lightSources,darknessZones)}),
+      damageSource:strikeDamageSource(attacker,weapon,{targetId:target.id,targetTraits:target.traits,mixed:(extraPackets.length>0&&!damagePlan.hallowedOnly&&!damagePlan.cascadeOnly&&!(extraPackets.length===1&&extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage),magicalLight:shadowStrikeLight(attacker,target,combatants,encounter,tileMap,lightSources,darknessZones)}),
     });
     // Extra feat & Companion Support follow-ups (Slam Down / Intimidating Strike / Wolf / Cat / Bird Support)
     let extraNote = '';

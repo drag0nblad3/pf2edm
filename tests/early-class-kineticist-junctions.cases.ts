@@ -87,6 +87,14 @@ import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combat
  assert.equal(resolveCombatDamageMitigation([actor,foe],{...actor,resistances:[{type:'slashing',value:7}]},damage).total,5);
  assert.equal(resolveCombatDamageMitigation([actor,foe],actor,{...damage,damageType:'poison'}).total,7);
  assert.equal(resolveCombatDamageMitigation([actor,foe],actor,{...damage,extra:{falling:true,attackerId:foe.id}}).total,12);
+ const effect={...damage,extra:{attackerId:ordinary.id,damageSource:{directEffectTraits:['earth']}}};
+ assert.equal(resolveCombatDamageMitigation([actor,ordinary],actor,effect).total,7);
+ assert.equal(resolveCombatDamageMitigation([actor,ordinary],actor,{...effect,extra:{...effect.extra,persistentOrigin:{sourceId:ordinary.id,applicationId:'direct-save'}}}).total,7);
+ assert.equal(resolveCombatDamageMitigation([actor,ordinary],actor,{...effect,extra:{...effect.extra,falling:true}}).total,12);
+ assert.equal(resolveCombatDamageMitigation([actor,ordinary],{...actor,kineticAuraActive:false},effect).total,12);
+ assert.equal(resolveCombatDamageMitigation([actor,ordinary],actor,{...effect,extra:{attackerId:ordinary.id,damageSource:{directEffectTraits:['fire']}}}).total,12);
+ assert.equal(resolveCombatDamageMitigation([actor,foe],actor,{...damage,extra:{attackerId:foe.id,persistentOrigin:{sourceId:foe.id,applicationId:'ongoing'}}}).total,12);
+
 }
 
 import {EXTRACT_ELEMENT,ownsExtractElement,canExtractElement,extractedElementActive,extractedImpulseDefense,extractedBlastDamageSource,reconcileExtractElement,extractElementCheckpointIssue} from '../src/lib/rules/integration/kineticistExtractElement';
@@ -120,9 +128,33 @@ import {resolveDamagePackets} from '../src/lib/damagePackets';
  assert.equal(scoped.some(e=>e.sourceId===EXTRACT_ELEMENT),false);
 }
 
+import {fireCriticalBlastPersistent} from '../src/lib/rules/integration/kineticistJunctions';
+import {routeNativeBlast} from '../src/lib/rules/integration/nativeElementalBlast';
+{
+ const before=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:'Fire Gate'});
+ const choice=kineticistThresholdOptions(before).find(x=>x.startsWith('Expand: Fire critical — '));assert.ok(choice);
+ const settled=settleKineticistFork(before,{...before,level:5},choice)!;assert.ok(settled);
+ const parent={...settled.children[0],id:'threshold-fire-critical',name:"Gate's Threshold",publishedFeatSourceId:THRESHOLD_PARENT,extra:choice};
+ const pc={...settled.character,feats:[...settled.character.feats,parent,...settled.children]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:1,y:1};
+ assert.deepEqual(fireCriticalBlastPersistent(actor,'fire','criticalSuccess'),{formula:'1d6',type:'fire'});
+ assert.equal(fireCriticalBlastPersistent(actor,'fire','success'),undefined);
+ assert.equal(fireCriticalBlastPersistent(actor,'earth','criticalSuccess'),undefined);
+ assert.equal(fireCriticalBlastPersistent({...actor,feats:actor.feats?.filter(f=>f.publishedFeatSourceId!==THRESHOLD_PARENT)},'fire','criticalSuccess'),undefined);
+ assert.equal(fireCriticalBlastPersistent({...actor,className:'Fighter'},'fire','criticalSuccess'),undefined);
+ const foe={...actor,id:'fire-critical-target',side:'enemy' as const,x:2,y:1,ac:5,currentHp:100,maxHp:100,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:false};
+ const result=routeNativeBlast(initialCombatantSnapshot([actor,foe]),'fire-crit-test',actor.id,foe.id,{element:'fire',damageType:'fire',mode:'melee',cost:1,channel:false},{encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id},{next:()=>0.99});
+ assert.equal(result.kind,'native');
+ if(result.kind==='native'){
+  assert.equal(result.result.status,'completed');
+  const victim=result.result.snapshot.state.find(c=>c.id===foe.id)!;
+  assert.ok(victim.conditions.some(k=>k.name==='Persistent Damage'&&k.damageType==='fire'&&k.damageFormula==='1d6'&&k.sourceId===actor.id));
+  assert.equal(result.result.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,2);
+ }
+}
+
 import {metalJunctionDamage,metalJunctionTypes,METAL_JUNCTION} from '../src/lib/rules/integration/kineticistJunctions';
 import {metalContactPlan} from '../src/lib/rules/integration/metalJunctionContact';
-import {routeNativeBlast} from '../src/lib/rules/integration/nativeElementalBlast';
 import {strikeRequest,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 {
