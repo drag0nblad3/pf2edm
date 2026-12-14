@@ -519,7 +519,7 @@ console.log('Projectile allocation: rank scaling, repeated target assignments, e
 
 import {planMonsterSpellTargets} from '../src/lib/rules/integration/monsterSpellTargeting';
 const monsterCaster={...pc,id:'monster-caster',side:'enemy' as const,x:2,y:2,zFt:0,conditions:[],defeated:false};
-const monsterVictims=countActors.filter(a=>a.id!=='caster').map(a=>({...pc,...a,side:a.side==='enemy'?'pc' as const:'enemy' as const,conditions:[]}));
+const monsterVictims=countActors.filter(a=>a.id!=='caster').map(a=>({...pc,...a,side:a.side==='enemy'?'pc' as const:'enemy' as const,currentHp:a.defeated?0:20,maxHp:20,conditions:[]}));
 const monsterBoardActors=[monsterCaster,...monsterVictims];
 const monsterSpell:SpellEntry={...countSpell,rank:1,rangeFt:30,manualOnly:false,saveType:'reflex',targetCount:{min:2,max:3,pairwiseWithinFt:10}};
 const monsterPlan=planMonsterSpellTargets(monsterCaster,monsterSpell,monsterBoardActors,geometryBoard,openGeometry);
