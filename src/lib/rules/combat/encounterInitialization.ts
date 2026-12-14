@@ -1,4 +1,5 @@
 import {projectOwnedAncestrySize} from '../../ancestryMovement';
+import {warfareExpertiseInitiativeBase} from '../integration/commanderWarfareLore';
 import {bardedProfile} from "../../barding";
 import {deployCavalry} from './enemyCavalry';
 import {mountedDeployment} from './mountedPair';
@@ -474,6 +475,28 @@ export function initializeEncounterWithExploration(
   spawnEncounterEnemies(combatants, encounter, worldFlags, flagSet, tileMap, subtierTemplate, enemiesOffGuard, removeConstructRes,d20);
   combatants = restoreMonsterHunterRewards(combatants).map(reconcileMutagenWeapons);
   combatants = applyPostSpawnExploration(combatants, mobileParty, encounter, avoidNoticeRolls, explorationLogs,random,tileMap,[...(encounter.lightSources??[]),...extraLightSources]);
+
+  // The enemy's detection state is known only after spawn and exploration.
+  // Substitute the better eligible statistic on the original d20, before turn ordering.
+  // Keep explicit alternate exploration initiative rolls and their detection outcomes.
+  for(const pc of mobileParty){
+    const i=initiativeObservations.findIndex(o=>o.characterId===pc.id);
+    const old=initiativeObservations[i];
+    if(!old||old.statistic!=='perception')continue;
+    const actor=combatants.find(c=>c.id===old.combatantId);
+    if(!actor)continue;
+    const base=warfareExpertiseInitiativeBase(actor,combatants,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources]);
+    if(base===undefined)continue;
+    const existing=old.result.trace.map(t=>t.modifier).filter(m=>m.source==='encounter:initiative');
+    const result=resolveInitiativeModifier(pc,base,existing,'warfare-lore');
+    if(result.total<=old.result.total)continue;
+    const observation:NativeInitiativeObservation={...old,statistic:'warfare-lore',result,total:old.die+result.total};
+    const selection=selectReviewedInitiative(pc,observation,reviewedInitiativeAuthority);
+    initiativeObservations[i]=observation;
+    initiativeSettlements[i]={characterId:pc.id,combatantId:actor.id,selection};
+    combatants=combatants.map(c=>c.id===actor.id?{...c,initiative:selection.total,initiativeStatistic:'warfare-lore' as const}:c.masterCombatantId===actor.id?{...c,initiative:selection.total}:c);
+    explorationLogs.push({actorName:pc.name,summary:'Initiative · Warfare Expertise',detail:'Observed opponent: Warfare Lore replaces Perception ('+selection.total+').'});
+  }
 
   combatants=applyEncounterOracularWarning(combatants,party,explorationLogs);
   combatants=applyAurochsOpeningInitiative(combatants,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],explorationLogs);

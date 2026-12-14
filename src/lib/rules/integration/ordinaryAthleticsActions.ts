@@ -1,5 +1,6 @@
-import {monkManeuverWeapon} from '../combat/monkManeuverWeapon';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {monkManeuverWeapon} from '../combat/monkManeuverWeapon';
+import {consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {staffAcrobatWaivesHand} from './staffAcrobat';
 import {isPrototypeConstruct,isOwnedConstructInnovation,reviewedConstructWeapon,actsOnOwnerTurn} from './constructCompanion';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
@@ -137,7 +138,7 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
   if(c.id!==actor.id)return c;
   const used=consumeFeintAttackEffects(c,target.id,false);
   let conditions=removeCondition(used.conditions,'Taking Cover');
-  if(!fixed&&!flatFailure)conditions=consumeMonsterHunterReward(consumeGuidance(conditions),'Monster Hunter',target.id);
+  if(!fixed&&!flatFailure)conditions=consumeMonsterHunterReward(consumeGuidance(consumeCriticalCooperation({...used,conditions},target.id,kind,'athletics')),'Monster Hunter',target.id);
   if(bravado&&validDegree(degree))conditions=panacheAfterBravado(conditions,degree,c.id);
   return {...used,conditions};
  });

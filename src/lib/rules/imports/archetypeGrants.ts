@@ -201,12 +201,22 @@ export function archetypeRecallDegreeAdjustments(owner:GrantOwner,traits:readonl
 export function archetypeVoidResistance(owner:GrantOwner):number{
  return ownedArchetypeGrant(owner,'lastwallNecromantic')||ownedArchetypeGrant(owner,'slayerNecromantic')?Math.floor(owner.level!/2):0;
 }
-export function cooperationModifiers(a:Combatant,targetId?:string,action?:string,skill?:SkillKey):NumericModifier[]{
- if(!targetId||!a.conditions.some(c=>c.name==='Deft Cooperation'&&c.vsId===targetId&&c.sourceId===a.id&&
+function matchingCooperation(a:Combatant,c:Combatant['conditions'][number],targetId?:string,action?:string,skill?:SkillKey){
+ return !!targetId&&c.name==='Deft Cooperation'&&c.vsId===targetId&&c.sourceId===a.id&&
    c.durationRounds===1&&c.expiresAt==='end'&&c.expiresOnId===a.id&&
-   (c.cooperationTask?!c.cooperationTask.waiting&&c.cooperationTask.action===action&&c.cooperationTask.skill===skill:!action&&!skill)))return [];
+   (c.cooperationTask?!c.cooperationTask.waiting&&c.cooperationTask.action===action&&c.cooperationTask.skill===skill:!action&&!skill);
+}
+export function cooperationModifiers(a:Combatant,targetId?:string,action?:string,skill?:SkillKey):NumericModifier[]{
+ const matches=a.conditions.filter(c=>matchingCooperation(a,c,targetId,action,skill));
  const source=ownedArchetypeGrant(a,'deftCooperation');
- return source?[{source:source.feat.name,type:'circumstance',value:1}]:[];
+ if(!source||!matches.length)return [];
+ return [{source:source.feat.name,type:'circumstance',value:matches.some(c=>c.cooperationCritical===true)&&ownedArchetypeGrant(a,'swordmaster')?2:1}];
+}
+/** Only a committed matching check spends the improved value. Preview, flat
+ * check failure, and other targets leave it intact. The ordinary +1 remains. */
+export function consumeCriticalCooperation(a:Combatant,targetId?:string,action?:string,skill?:SkillKey):Combatant['conditions']{
+ if(!ownedArchetypeGrant(a,'deftCooperation')||!ownedArchetypeGrant(a,'swordmaster'))return a.conditions;
+ return a.conditions.map(c=>matchingCooperation(a,c,targetId,action,skill)&&c.cooperationCritical===true?{...c,cooperationCritical:undefined}:c);
 }
 export {grants as archetypeGrantBindings,checkRules as archetypeCheckBindings};
 
