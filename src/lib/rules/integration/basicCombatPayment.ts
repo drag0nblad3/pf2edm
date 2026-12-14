@@ -1,4 +1,5 @@
 import {wornDailyActionIds,wornDailyIssue,wornDailyPayment} from './wornDailyActivations';
+import {monkDefenseActionIds} from './monkDefenseActions';
 import {VALET,SURGE,TAKE,ADMINISTER,familiarFree} from './familiarItemIds';
 import {familiarAidIds} from './familiarAidDefinitions';
 import {TUNNEL_WALL} from './fighterStances';
@@ -33,7 +34,7 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
     const id=action.definition.id;
     if(wornDailyActionIds.includes(id)){const issue=wornDailyIssue(state,action.context.actorId,action.context.targetIds[0],action.definition.source.id,geometry?.strike);if(issue)errors.push({code:'worn-daily-unavailable',ruleId:id,message:issue});}
-    if((id===TUNNEL_WALL||id===repelSource.id||tranceActions.some(d=>d.id===id))&&geometry?.strike?.turnOwnerId!==action.context.actorId)
+    if((id===TUNNEL_WALL||id===repelSource.id||monkDefenseActionIds.includes(id)||tranceActions.some(d=>d.id===id))&&geometry?.strike?.turnOwnerId!==action.context.actorId)
       errors.push({code:'wrong-turn',ruleId:id,message:'This action requires your turn'});
     // Only the linked owner can address a tucked-away minion for bookkeeping.
     if(actor?.mergedFamiliar&&(![...familiarAidIds,VALET,MEDIC,FAMILIAR_FOCUS,RESTORATIVE_FAMILIAR].includes(id)||

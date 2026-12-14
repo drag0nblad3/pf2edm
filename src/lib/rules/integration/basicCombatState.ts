@@ -1,4 +1,5 @@
 import {STEAL_SHADOW,applyStealShadowChange} from './stealShadow';
+import {MONK_POISON_RECOVERY,applyMonkPoisonRecovery} from './monkDefenseActions';
 import {BUCK,applyBuck} from './buck';
 import {placeSeparated} from './mountedCombat';
 import {MOUNT_EFFECT,applyMount} from './mountAction';
@@ -156,6 +157,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
    if(!geometry)throw Error('Missing worn modifier clock');
    return reviewedWornTimedModifier(geometry).mutate([...state],change);
   }
+  if(change.type===MONK_POISON_RECOVERY)return applyMonkPoisonRecovery(state,change,geometry);
   if(change.type===SCOUT_FEINT_CHANGE)return applyScoutFeintChange(state,change,geometry);
   if(change.type===INTERCEPT_CHANGE||change.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(state,change,geometry);}
   if(isConstructFirstAidChange(change))return applyConstructFirstAidChange(state,change,geometry);
@@ -197,7 +199,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='enemy.escape')return applyEnemyEscapeChange(state,change);
   if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change,geometry);
   if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change,regeneration);
-  if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change,regeneration);
+  if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change,regeneration,geometry);
   if(change.type==='condition.cumulative-elapsed')return applyStealShadowChange(state,change,geometry);
   if(change.type===REVIVAL_TREATMENT)return applyResuscitateChange(state,change,geometry);
   if(change.type===POISON_TREATMENT)return applyPoisonTreatmentChange(state,change,geometry);
