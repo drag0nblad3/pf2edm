@@ -46,10 +46,19 @@ export function bardSkillForAction(owner:BardOwner,action:string,ordinary:SkillK
 /** Authored campaign checks establish the actual social action before
  * offering Performance. Use source-aware ownership for this route, including
  * unambiguous old acquisitions, but never a conflicting published identity. */
+// Native muse grants are persisted as Feature acquisitions, while selected
+// Bard feats use Class. Both retain their published feat identity.
+function ownsBardMuseFeat(owner:BamboozlingOwner,binding:Parameters<typeof ownsReviewedClassFeat>[1]):boolean{
+ const feats=owner.feats?.map(f=>f.category==='Feature'&&f.name.trim().toLowerCase()===binding.name.toLowerCase()?{...f,category:'Class' as const}:f);
+ return ownsReviewedClassFeat({...owner,feats},binding,true);
+}
+export function ownsBardicLore(owner:BamboozlingOwner):boolean{
+ return ownsBardMuseFeat(owner,{source:'feats:uVXEZblPRuCyPRua',name:'Bardic Lore',className:'bard',level:1});
+}
 export function bardAuthoredPerformance(owner:BamboozlingOwner,action:string,ordinary:SkillKey):boolean{
  const versatile={source:'feats:jBp91q4uzwd4FeSX',name:'Versatile Performance',className:'bard',level:1};
  if(ordinary==='deception'&&['impersonate','lie'].includes(action)&&ownsBamboozlingPerformance(owner))return true;
- return ((action==='make-an-impression'&&ordinary==='diplomacy')||(action==='impersonate'&&ordinary==='deception'))&&ownsReviewedClassFeat(owner,versatile,true);
+ return ((action==='make-an-impression'&&ordinary==='diplomacy')||(action==='impersonate'&&ordinary==='deception'))&&ownsBardMuseFeat(owner,versatile);
 }
 export function bardicLoreModifier(actor:Combatant):number|undefined{
  if(!ownsBardFeat(actor,'Bardic Lore'))return;
