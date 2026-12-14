@@ -183,7 +183,7 @@ export function enemyEncounterTurnIssues(placed:readonly Combatant[],encounter:C
   const state=[...enemies],level=Math.max(...enemies.map(a=>a.level));
   for(const [i,p] of (encounter.pcSpawns??[]).slice(0,2).entries()){
    const pc=probePc('group-probe-pc-'+i,p.x,p.y,level),pos=nearestLegalAnchor(pc,encounter,tileMap,state);
-   if(pos)state.push({...pc,...pos,zFt:getTileElevationFt(tileMap,pos.x,pos.y)});
+   if(pos)state.push({...pc,...pos,zFt:getTileElevationFt(pos.x,pos.y,tileMap)});
   }
   if(state.length===enemies.length){for(const x of issues.values())x.ai.add('Group probe has no legal PC spawn');continue;}
   let snapshot=initialCombatantSnapshot(finalizeEncounterInitiative(state)),ownerId=snapshot.state.find(c=>!c.defeated&&!c.masterCombatantId)?.id,round=1,sequence=0;
