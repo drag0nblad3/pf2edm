@@ -4,6 +4,7 @@ import {archetypeVoidResistance} from './rules/imports/archetypeGrants';
 import {wornEquipmentResistances} from './rules/integration/wornResistanceEquipment';
 import {timedConsumableResistances,timedConsumableWeaknesses} from './rules/integration/timedConsumableEffects';
 import {constructRevolutionActive} from './rules/integration/constructCompanion';
+import {compiledSpellEventValue,EMBRACE_PIT_SOURCE,NONSILVER_PHYSICAL_RESISTANCE} from './rules/effects/compiledEffects';
 import {compiledDamageDefenses} from './rules/effects/compiledDamageDefenses';
 import {kineticistJunctionResistances} from './rules/integration/kineticistJunctions';
 import {indexPacketResistanceIgnores} from './rules/resolution/damageResistance';
@@ -94,6 +95,13 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  const weaknesses=valued('weakness',projectedDefenses.weaknesses);
  const resistances=valued('resistance',projectedDefenses.resistances);
  // Conditional defenses must remain distinct from ordinary all-damage resistance.
+ // Material exceptions are applied to the actual physical components; an
+ // independent physical resistance still works on a silver hit.
+ const pit=target.id?compiledSpellEventValue(target.compiledEffects,target.id,EMBRACE_PIT_SOURCE,NONSILVER_PHYSICAL_RESISTANCE):0;
+ if(pit&&context?.materials!==undefined&&context.materials.every(m=>materialTokens.has(m.trim().toLowerCase()))){
+  const id=EMBRACE_PIT_SOURCE+'/physical';labels.set(id,'physical (except silver)');
+  resistances.push({id,value:pit,require:['physical'],except:['material:silver']});
+ }
  if(target.companionKind==='familiar'){
   if(target.familiarEarthResistance){
    const id='familiar-abilities:ZV4J5YTZGrqh6cvY';

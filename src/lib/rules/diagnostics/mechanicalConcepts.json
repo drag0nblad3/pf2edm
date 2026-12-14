@@ -465,12 +465,15 @@
   },
   {
     "id": "condition.modifiers",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/conditions.ts",
       "symbol": "conditionModifiers"
     },
-    "testCandidate": "tests/rules-effects.test.ts"
+    "testCandidate": "tests/rules-effects.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/conditionDependencies.ts: exact condition-owned typed Speed riders; reachability.ts: actual movement allowance; conditionRecoveryActions.ts: exact automatic paid Retch recovery"
+    ]
   },
   {
     "id": "condition.refresh-policy",
@@ -818,7 +821,8 @@
       "src/lib/rules/integration/eidolonFeatures.ts: verified Construct Heart save bonus against explicit effect tags and inflicted conditions",
       "src/lib/rules/integration/kineticistJunctions.ts: Earth Gate paid impulse grants a source-bound circumstance AC modifier until next turn",
       "src/lib/rules/integration/kineticistExtractElement.ts: acquired target-scoped Extract Element penalty consumed by Elemental Blast",
-      "src/lib/rules/integration/basicCombatState.ts: native timed modifier drives Bracelet of Dashing land Speed"
+      "src/lib/rules/integration/basicCombatState.ts: native timed modifier drives Bracelet of Dashing land Speed",
+      "src/lib/rules/effects/compiledEffects.ts: independent source-relative attack modifiers; src/lib/rules/integration/combatConditionModifiers.ts: targetScopedRollModifiers feeds actual Strike and spell attack targets; nativePrimitiveTimedModifier.ts binds recipient-next-end clock"
     ],
     "testCandidate": "tests/rules-effects.test.ts"
   },
@@ -2491,6 +2495,47 @@
       "src/lib/pf2eBuilderData.ts: initial character Lore construction",
       "src/lib/advancementFeatChoices.ts: validated native class feat acquisition",
       "src/lib/rules/exploration/skillTrainingFeats.ts: native level advancement preserves or raises the unique Lore rank"
+    ]
+  },
+  {
+    "id": "effect.timed-property",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/liveCompiledEffects.ts",
+      "symbol": "hasLiveTimedProperty"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatConditionProjection.ts: common reaction gate rejects active source-owned prohibition without spending the reaction",
+      "src/lib/rules/integration/combatHealing.ts: explicit vitality healing is halved before HP settlement",
+      "src/lib/rules/integration/nativePrimitiveHealing.ts: native healing invocation and replay pass reviewed vitality provenance",
+      "src/lib/rules/integration/nativePrimitiveTimedModifier.ts: finite property grants share existing effect ownership and expiration"
+    ],
+    "testCandidate": "tests/rules-atomic-strike.primitive-spell-legacy.cases.ts"
+  },
+  {
+    "id": "damage.settled-type-evidence",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatDamage.ts",
+      "symbol": "definiteSettledDamageTypes"
+    },
+    "testCandidate": "tests/rules-combat-damage.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamage.ts: ordinary settlement exposes guaranteed positive damage types after IWR, blocking and transfers; Pyrophobia consumes the same evidence"
+    ]
+  },
+  {
+    "id": "effect.damage-triggered-healing",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/damageTriggeredHealing.ts",
+      "symbol": "settleDamageTriggeredHealing"
+    },
+    "testCandidate": "tests/rules-atomic-strike.primitive-spell-area.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: exact reviewed source and cast rank",
+      "src/lib/rules/integration/nativePrimitiveDamage.ts: successful hit branch grants timed mark",
+      "src/lib/rules/integration/combatDamage.ts: positive settled damage type triggers ordinary magical healing"
     ]
   }
 ]

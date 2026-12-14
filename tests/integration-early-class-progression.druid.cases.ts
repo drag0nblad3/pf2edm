@@ -57,7 +57,21 @@ for(const level of [1,2,3]){
  assert.equal(touch.spell.rangeFt,5);assert.equal(touch.spell.healFormula,rank+'d8');
  assert.equal(ranged.spell.rangeFt,30);assert.equal(ranged.spell.healFormula,rank+'d8+'+rank*8);
  assert.equal(resolveCastVariant(heal,3,level).ok,false);
- for(const n of ['Cornucopia','Untamed Shift','Untamed Form','Wildfire','Crushing Ground','Rising Surf']){
+ // Crushing Ground is now partially executable via its reviewed native program.
+ const crushing=resolveSpellEntry('Crushing Ground',1,'focus',level,true);
+ assert.equal(crushing.publishedSpellSourceId,'spells:AiWtiVmyasyL42J8');
+ assert.equal(crushing.manualOnly,false);
+ assert.equal(crushing.damageFormula,2*rank+'d6');
+ assert.equal(crushing.damageType,'bludgeoning');
+ assert.equal(crushing.saveType,'reflex');
+ assert.equal(validateSpellSaveOutcomes(crushing,level),undefined);
+ for(const [degree,multiplier,offGuard] of [['criticalSuccess',0,false],['success',.5,false],['failure',1,true],['criticalFailure',2,true]] as const){
+  const outcome=crushing.saveOutcomes?.[degree];
+  assert.equal(outcome?.damageMultiplier,multiplier);
+  assert.equal(outcome?.conditions.some(c=>c.name==='Off-Guard'&&c.durationRounds===1),offGuard);
+ }
+ assert.match(crushing.description,/Manual adjudication:.*Speed penalty.*Escape-capable immobilization.*additional rank-scaled damage/s);
+ for(const n of ['Cornucopia','Untamed Shift','Untamed Form','Wildfire','Rising Surf']){
    const manual=resolveSpellEntry(n,1,'focus',level,true);
    assert.equal(manual.manualOnly,true,n);
    assert.equal(manual.damageFormula,undefined,n);

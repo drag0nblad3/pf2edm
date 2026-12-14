@@ -163,6 +163,10 @@ export interface ConditionInstance {
   afflictionGrant?: import('../../lib/rules/integration/afflictionConditions').AfflictionConditionGrant;
   /** Mechanical contributions authored by the applying effect, not inferred from its label. */
   checkModifiers?: readonly import('../../lib/rules/effects/conditions').EffectCheckModifier[];
+  /** A reviewed status penalty to land Speed, owned by this exact condition grant. */
+  conditionSpeedPenaltyFt?: number;
+  /** This particular Sickened grant automatically ends on its paid Retch action. */
+  automaticRetch?: true;
   /** Source-owned allowlist; absence means no additional action restriction. */
   allowedActionIds?: readonly string[];
   /** An effect due on the recipient's next turn, lasting only its first paid action. */
