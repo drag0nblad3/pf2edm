@@ -31,7 +31,7 @@ import { rageInstinctText, hasDedicationBlast } from './dedicationCombatEffects'
 import {heldMeleePair,heldSlicePair} from './pairedHandOwnership';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
 import { pairedActivityRequest, duelingParryRequest, twinParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, unitedAssaultRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest, huntersAimRequest, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest } from './basicCombatActions';
-import {bonMotRequest,fascinatingPerformanceRequest} from './socialSkillActions';
+import {bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest} from './socialSkillActions';
 import { scamperReachableCells } from './ancestryActions';
 import { graspingReachWeaponEligible, graspingReachSelection } from '../../ancestryFeatEffects';
 import {consumeMonsterHunterReward} from './monsterHunter';
@@ -242,6 +242,11 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if(key==='fascinating_performance'){
       if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(fascinatingPerformanceRequest('board:fascinating-performance:'+(++pilotSequence.current),activeCombatant.id,[target.id]),boardStrikeGeometry());
       else pushLog({actorName:activeCombatant.name,side:'pc',action:'Fascinating Performance',detail:'Select an observing enemy.'});
+      return;
+    }
+    if(key==='dirty_trick'){
+      if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(dirtyTrickRequest('board:dirty-trick:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry());
+      else pushLog({actorName:activeCombatant.name,side:'pc',action:'Dirty Trick',detail:'Choose an opponent within hand reach.'});
       return;
     }
     if(key==='bon_mot'){

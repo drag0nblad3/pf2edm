@@ -15,7 +15,7 @@ export const monkStrikeIds:readonly string[]=[WOLF_DRAG,ONE_INCH_PUNCH,ONE_INCH_
 export const monkStrikeCost=(id:string)=>id===GORILLA_POUND?1:id===ONE_INCH_PUNCH_THREE?3:2;
 export const monkStrikeDefinitions:ActionDefinition[]=monkStrikeIds.map(id=>{
  const source={id:id===ONE_INCH_PUNCH_THREE?ONE_INCH_PUNCH:isTigerSlash(id)?TIGER_SLASH:id,kind:'feat' as const,name:id===GORILLA_POUND?'Gorilla Pound':id===WOLF_DRAG?'Wolf Drag':isTigerSlash(id)?'Tiger Slash':'One-Inch Punch'};
- return {id,source,automation:isTigerSlash(id)?'partial':id===GORILLA_POUND?'partial':'automated',traits:{action:id===GORILLA_POUND?[{id:'attack'},{id:'flourish'},{id:'emotion'},{id:'mental'}]:[{id:'attack'}]},
+ return {id,source,automation:'automated',traits:{action:id===GORILLA_POUND?[{id:'attack'},{id:'flourish'},{id:'emotion'},{id:'mental'}]:[{id:'attack'}]},
  costs:[{id:id+':action',resource:'actions',amount:monkStrikeCost(id)}],target:{min:1,max:1,kind:'creature'},effects:[{id:id+':resolve',type:'strike.resolve',data:{}}]};
 });
 export function monkStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string,actionId:string):ActionRequest{

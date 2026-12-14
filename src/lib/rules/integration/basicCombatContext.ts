@@ -1,4 +1,5 @@
 import {monkStrikeIds} from './monkStrikeActions';
+import {DIRTY_TRICK} from './socialSkillActions';
 import {MOUNT} from './mountAction';
 import {familiarItemIds} from './familiarItemIds';
 import {RECOVER_CONDITION_INTERACT} from './conditionInteractRecovery';
@@ -82,6 +83,11 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(r.choices?.path!==undefined)facts['activity.path']=r.choices.path;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
+    }
+    if(d.id===DIRTY_TRICK){
+      facts['trait.attackLocked']=!!actorFor(state,r.actorId)?.finisherUsed;
+      facts['trait.affectedByMAP']=true;
+      facts['trait.onOwnTurn']=state.some(c=>c.id===r.actorId&&c.id===geometry?.strike?.turnOwnerId);
     }
     if(ordinaryAthleticsIds.includes(d.id)){
       facts['athletics.assured']=r.choices?.assured===true;
