@@ -100,6 +100,7 @@ export type ConditionName =
   | 'Runic Weapon'
   | 'Magic Shield'
   | 'Illumination'
+  | 'Brightsoul Suppressed'
   | 'Shield Spell Immunity'
   /** Recipient-owned Life Tap healing cooldown, not immunity to its save. */
   | 'Life Tap Immunity'
