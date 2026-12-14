@@ -329,6 +329,7 @@ if(past.ok){
  assert.equal(past.character.lores.find(l=>l.name==='Sailing Lore')?.profRank,4);
  assert.equal(advanceAdditionalLores(past.character,7,0).find(l=>l.name==='Sailing Lore')?.profRank,6);
  assert.equal(acquireAdvancementFeat(past.character,{slotIndex:pastSlot,sourceId:pastSource,extra:untrainedSkill+' | Warfare Lore'}).ok,false);
+}
 
 import {ancestralParagonSource,adoptedAncestrySource,adoptedFeatAccess} from '../src/lib/generalAncestryAccess';
 import {paragonOptions} from '../src/lib/generalAncestryFeats';
@@ -345,6 +346,7 @@ if(paragon.ok){
  assert.equal(granted?.level,3);
  assert.equal(paragon.character.feats.filter(f=>f.slot===paragon.record.slot).length,1);
  assert.deepEqual(paragonOptions(paragon.character),[]);
+}
 assert.equal(acquireAdvancementFeat(goblinParagon,{slotIndex:generalSlot,sourceId:ancestralParagonSource,extra:'Catfolk Dance'}).ok,false);
 const humanAdopt={...staged,level:3};
 const adoption=acquireAdvancementFeat(humanAdopt,{slotIndex:generalSlot,sourceId:adoptedAncestrySource,extra:'Goblin'});
@@ -355,3 +357,4 @@ if(adoption.ok){
  const song=lookupCompendiumFeat('Goblin Song')!;
  assert.equal(checkFeatEligibility(song,contextFromCharacter(adoption.character),{slotLevel:1}).status,'ok');
  assert.equal(checkFeatEligibility(song,contextFromCharacter(humanAdopt),{slotLevel:1}).status,'blocked');
+}
