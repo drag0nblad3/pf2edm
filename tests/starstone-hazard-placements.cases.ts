@@ -199,7 +199,7 @@ const disableSuccess=attemptCampaignHazardDisable(searchScene,foundState,disable
 assert.equal(disableSuccess.state.phase,'disabled');assert.equal(disableSuccess.minutes,0.1);
 assert.equal(attemptCampaignHazardDisable(searchScene,foundState,disabler,{},ready,'check-2',()=>2)?.state.phase,'discovered');
 const criticalDisable=attemptCampaignHazardDisable(searchScene,foundState,disabler,{},ready,'check-3',()=>1)!;
-assert.deepEqual(criticalDisable.state,{placementId:spearPlacement.id,sourceId:spearId,phase:'trigger-pending',targetId:disabler.id,transactionId:'check-3'});
+assert.deepEqual(criticalDisable.state,{placementId:spearPlacement.id,sourceId:spearId,phase:'trigger-pending',targetId:disabler.id,transactionId:'check-3',failedThieveryDisable:true});
 console.log('Campaign Disable a Device preparation: exact tools, rank, access and critical-failure authority, no unsupported UI admission');
 
 import {projectHazardCheckpoint} from '../src/lib/campaigns/hazardCheckpoint';
