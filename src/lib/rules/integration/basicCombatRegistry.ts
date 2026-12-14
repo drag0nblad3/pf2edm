@@ -24,7 +24,7 @@ import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource
 import { exploitDefinition, flingMagicDefinition, drinkChaliceDefinition } from './thaumaturgeActions';
 import { classStanceDefinitions, STANCE_ENTER_EFFECT } from './classStanceActions';
 import {AGILE_SHIELD_MODE,TURRET_MODE,equipmentModeAction} from './equipmentModeDefinitions';
-import {bonMotDefinition,fascinatingPerformanceDefinition} from './socialSkillActions';
+import {bonMotDefinition,fascinatingPerformanceDefinition,dirtyTrickDefinition} from './socialSkillActions';
 import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition, monsterScamperDefinition } from './ancestryActions';
 import {finalSurgeDefinition} from './ownedDoseActivity';
@@ -263,6 +263,7 @@ registry.registerAction(wispFeedDefinition);
 registry.registerAction(wispGoDarkDefinition);
 registry.registerAction(goblinSongDefinition);
 registry.registerAction(bonMotDefinition);
+registry.registerAction(dirtyTrickDefinition);
 registry.registerAction(createDiversionDefinition);
  registry.registerAction(distractingPerformanceDefinition);
 registry.registerAction(fascinatingPerformanceDefinition);

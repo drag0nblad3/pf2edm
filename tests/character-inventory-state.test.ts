@@ -455,6 +455,19 @@ import {isNativeDrinkConsumable} from '../src/lib/rules/integration/healingConsu
 
 import './character-inventory-aeon-stone.cases';
 
+// Acquisition into a chosen container uses the same capacity and identity checks as repacking.
+{
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Rogue'));
+ const bag=addInventoryItem(pc,{name:'Backpack',equipmentSourceId:'equipment:3lgwjrFEsQVKzhh7',category:'container',carryState:'stowed',bulk:0.1});assert.ok(bag.ok);
+ const parent=bag.sheet.inventory!.findLast(i=>i.equipmentSourceId==='equipment:3lgwjrFEsQVKzhh7')!;
+ const packed=addInventoryItem(bag.sheet,{name:'Storage test cargo',category:'other',carryState:'stowed',bulk:4,containerId:parent.id});assert.ok(packed.ok);
+ assert.equal(ensureCharacterInventory(packed.sheet).find(i=>i.name==='Storage test cargo')?.containerId,parent.id);
+ assert.equal(addInventoryItem(packed.sheet,{name:'Extra cargo',category:'other',bulk:0.1,carryState:'stowed',containerId:parent.id}).ok,false);
+ assert.equal(addInventoryItem(bag.sheet,{name:'Invalid cargo',category:'other',bulk:1,carryState:'stowed',containerId:'missing'}).ok,false);
+ assert.equal(addInventoryItem(bag.sheet,{name:'Second bag',category:'container',bulk:0.1,carryState:'stowed',containerId:parent.id}).ok,false);
+ assert.ok(!ensureCharacterInventory(bag.sheet).some(i=>i.name==='Storage test cargo'));
+}
+
 // Non-invested worn equipment adjusts both real HP values exactly once.
 {
  const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',4));
