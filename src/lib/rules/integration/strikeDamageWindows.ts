@@ -31,6 +31,12 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
   if(defensiveCandidates(done.state,death,geometry).length)return {status:'window',event:death,continuation:json({kind:'death-placement',input}),changes,events,trace:[]};
   events.push(death);
  }
+ if(geometry.defensiveWindows&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.legacyDynamicStrike&&!geometry.regeneration?.grants.length&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.splashFollowup&&input.targetId===plan.targetId&&!plan.lifelinkOwnerId){
+  const receipt=done.events.find(e=>e.type==='damage.after'&&e.actionId===STRIKE&&e.actorId===input.instance.actorId&&e.targetIds[0]===plan.targetId&&Number(e.data.amount)>0);
+  if(receipt){const trigger=event(input,'damage.after',{window:'dutiful-retaliation',responsePolicy:'first-accepted',amount:receipt.data.amount});
+   if(defensiveCandidates(done.state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'dutiful-retaliation',input}),changes,events,trace:[]};
+  }
+ }
  return plan.splashFollowup?settleSplashQueue(done.state,input,plan.splashFollowup,geometry,random,changes,events):{status:'finished',changes,events,trace:[]};
 }
 export function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[],priorEvents:readonly RuleEvent[],skipFamiliar=false,skipIntercept=false):PhaseResult{
