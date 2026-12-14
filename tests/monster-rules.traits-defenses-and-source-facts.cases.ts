@@ -334,3 +334,32 @@ for(const name of ['Axiomite','Dweomercat','Hryngar Bombardier']){
  }
 }
 console.log('Published magical-effect save bonuses: source ownership, all saves, unknown origin and typed stacking.');
+
+import {S5_GILDED_BARNACLE_ENCOUNTER} from '../src/data/sessionFive';
+import {publishedEnemyMagicalRangedStrike} from '../src/lib/rules/integration/lowLevelMonsterPassives';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+import {strikeGreenlightIssues} from '../src/lib/rules/integration/strikeGreenlight';
+import {strikeWeaponNativeIssues} from '../src/lib/rules/integration/strikeWeaponCapability';
+{
+ const placement=S5_GILDED_BARNACLE_ENCOUNTER.enemies.find(e=>e.id==='s5-boss-tide-arcanist')!;
+ assert.equal(placement.compendiumId,'pathfinder-npc-core:SK7BA4K7ALWtfNBe');
+ const encounter={...S5_GILDED_BARNACLE_ENCOUNTER,enemies:[placement]};
+ const watchmage=initializeCombatants([],encounter,[]).find(a=>a.side==='enemy')!;
+ const bow=watchmage.weapons.find(w=>w.id==='eG1I4q5ccO1NpjXb')!,fist=watchmage.weapons.find(w=>w.id==='ZP5SzIci8DlvSpg8')!;
+ const prey={...defenseActor('Guard'),side:'pc' as const,conditions:[],x:watchmage.x+1,y:watchmage.y,zFt:watchmage.zFt};
+ const tiles=buildTileMap([]);
+ const force=(a:Combatant,w:typeof bow,critical=false)=>planStrikeDamage(a,prey,w,[a,prey],1,critical,false,false,{tileMap:tiles},()=>1).extraPackets.filter(p=>p.type==='force');
+ assert.ok(publishedEnemyMagicalRangedStrike(watchmage,bow));
+ assert.equal(strikeDamageSource(watchmage,bow)?.magical,true);
+ assert.deepEqual(strikeWeaponNativeIssues(watchmage,bow,encounter),[]);
+ assert.deepEqual(force(watchmage,bow),[{amount:1,type:'force'}]);
+ assert.deepEqual(force(watchmage,bow,true),[{amount:2,type:'force'}]);
+ assert.deepEqual(force(watchmage,fist),[]);
+ const unowned={...watchmage,abilities:watchmage.abilities?.filter(a=>a.name!=='Eldritch Arms')};
+ assert.equal(publishedEnemyMagicalRangedStrike(unowned,bow),false);
+ assert.deepEqual(force(unowned,bow),[]);
+ assert.notEqual(strikeDamageSource(unowned,bow)?.magical,true);
+ assert.ok(strikeWeaponNativeIssues(unowned,bow,encounter).length);
+ assert.deepEqual(strikeGreenlightIssues(watchmage,bow.id,encounter),[]);
+ console.log('Campaign Watchmage Eldritch Arms: selected magical bow, force packet, source loss, native Strike.');
+}
