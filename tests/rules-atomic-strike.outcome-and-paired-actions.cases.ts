@@ -124,6 +124,15 @@ assert.equal(doubleEvents.filter(e=>e.type==='damage.after').length,1);
 const raw=Number(doubleEvents.find(e=>e.type==='damage.before')?.data.amount);
 assert.equal(double.snapshot.state[1].currentHp,100-raw+5);
 assert.equal(dispatchCombatAction(initialCombatantSnapshot([dual,armoredEnemy]),pairedActivityRequest('same','double-slice','hero','enemy',['sword','sword']),0,outcomeGeometry,new SeededRandom(42)).snapshot.revision,0);
+// A class can grant specialization without granting it to the selected pair.
+// An inactive Barbarian specialization must not block ordinary Double Slice.
+const inactiveSpecialization={...dual,className:'Barbarian',hasCritSpecialization:true,criticalSpecializationFromClass:undefined};
+const ordinaryPair=dispatchCombatAction(initialCombatantSnapshot([inactiveSpecialization,armoredEnemy]),doubleRequest,0,outcomeGeometry,new SeededRandom(42));
+assert.ok(ordinaryPair.route.route==='resolver'&&ordinaryPair.route.result.status==='completed',JSON.stringify(ordinaryPair.route));
+assert.equal(ordinaryPair.snapshot.state[0].actionsRemaining,1);
+// Still reject effects whose paired timing is not yet supported.
+const activeSpecialization={...dual,className:'Fighter',hasCritSpecialization:true,criticalSpecializationFromClass:undefined};
+assert.equal(dispatchCombatAction(initialCombatantSnapshot([activeSpecialization,armoredEnemy]),doubleRequest,0,outcomeGeometry,new SeededRandom(42)).snapshot.revision,0);
 const twinRequest=pairedActivityRequest('twin','twin-takedown','hero','enemy',['sword','other']);
 export const twin=dispatchCombatAction(initialCombatantSnapshot([dual,armoredEnemy]),twinRequest,0,outcomeGeometry,new SeededRandom(42));
 assert.ok(twin.route.route==='resolver'&&twin.route.result.status==='completed',JSON.stringify(twin.route));

@@ -75,6 +75,34 @@ for(const [sceneId,placementId,skill,level,dc,rank] of [
 }
 console.log('Published area disabling: alternative skills, source rank/DC, ordinary disable reward and critical failure area settlement.');
 
+// Thievery is a separate published disable option on both area hazards.
+// A critical failure must produce a loadable spent checkpoint, not retain
+// the pending-only Wary Disarmament eligibility flag after settlement.
+for(const [sceneId,placementId,level] of [
+ ['node-s4-stake-study','hazard-s4-hollow-deadfall',3],
+ ['node-s5-customs-walkin','hazard-s5-customs-steam',4],
+] as const){
+ const session=campaign.sessions.find(s=>s.nodes[sceneId])!,scene=session.nodes[sceneId] as ExplorationScene;
+ const placement=scene.hazardPlacements!.find(h=>h.id===placementId)!;
+ const party=makeParty(level).map(pc=>({...pc,shield:undefined,weapons:[],consumables:[],equipment:["Thieves' Toolkit"],inventory:[],skills:{...pc.skills,thievery:{modifier:-20,profRank:4 as const}}}));
+ const base=progressFor(sceneId,party);
+ base.simpleHazardStates={[placementId]:{placementId,sourceId:placement.sourceId,phase:'discovered'}};
+ const choice={actorId:party[0].id,formation:'scout' as const,disable:'thievery' as const};
+ assert.ok(areaApproachChoices(scene,base,party).some(c=>c.action.disable==='thievery'&&c.action.actorId===choice.actorId));
+ const result=planAreaApproach(session,base,party,choice,'thievery-failure-'+placementId,{next:()=>0})!;
+ assert.ok(result);
+ assert.equal(result.receipts[0].events[0].data.degree,'criticalFailure');
+ assert.equal(result.progress.simpleHazardStates?.[placementId].phase,'spent');
+ assert.equal('failedThieveryDisable' in result.progress.simpleHazardStates![placementId],false);
+ assert.equal(result.progress.partyHp[party[0].id]<100,true);
+ assert.equal(result.progress.partyHp[party[1].id],100);
+ assert.equal(result.progress.xpLedger?.length,1);
+ const restored=JSON.parse(JSON.stringify(result.progress)) as SavedSessionProgress;
+ assert.equal(explorationCheckpointIssue(session,restored,party.map(pc=>pc.id)),undefined);
+ assert.equal(areaApproachChoices(scene,restored,party).length,0);
+}
+console.log('Critical Thievery failure settles both campaign area hazards and restores a valid spent checkpoint.');
+
 // The isolated approach explicitly leaves independent companions outside the
 // affected chamber. Neither their HP nor another owner's HP is rewritten.
 import {createAnimalCompanion,createFamiliar} from '../src/lib/pf2eCompanions';

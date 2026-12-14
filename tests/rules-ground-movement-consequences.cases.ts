@@ -336,3 +336,16 @@ import {movementTraversalProfile,movementTraversalStep} from '../src/lib/rules/c
  assert.ok(!run(actor,{...ally,reactionAvailable:false},.99).pending);
  assert.ok(!run({...actor,skills:{acrobatics:0}},ally,0).pending);
 }
+
+// The same damaging Reflex context used by spell saves must reach map traps.
+{
+ const armor={sourceId:'fixture:bulwark',strength:4,checkPenalty:-3,speedPenalty:-10,flexible:false,noisy:false,bulwark:true as const};
+ const walker:Combatant={...mover,level:2,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],saves:{fortitude:0,reflex:2,will:0},attacksThisTurn:0,defeated:false,armorCheck:armor,playerAttributes:{str:4,dex:0,con:2,int:0,wis:0,cha:0}};
+ const g={...geometry,tileMap:buildTileMap([{x:1,y:0,terrain:'hazard',hazardKind:'trap',hazardDC:15,hazardDamage:'4'}]),movementConsequences:{encounterLevel:2,hazardsDisabled:false,turnOwnerId:walker.id}};
+ const cross=(a:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([a]),moveRequest('bulwark-trap',a.id,'stride',1,0,['0,0','1,0']),0,g,{next:()=>.5}).snapshot;
+ const protectedRun=cross(walker),plainRun=cross({...walker,armorCheck:undefined});
+ assert.equal(protectedRun.receipts[0].events.find(e=>e.type==='check.degree')?.data.degree,'success');
+ assert.equal(plainRun.receipts[0].events.find(e=>e.type==='check.degree')?.data.degree,'failure');
+ assert.equal(protectedRun.state[0].currentHp,18);
+ assert.equal(plainRun.state[0].currentHp,16);
+}

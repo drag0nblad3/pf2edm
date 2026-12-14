@@ -56,3 +56,22 @@ const actor=initializeCombatants([expert],encounter,[]).find(c=>c.side==='pc'&&!
 assert.equal(actor.armorCheck?.armoredStealthRank,4);
 const plain={...actor,armorCheck:{...profile,armoredStealthRank:undefined}};
 assert.equal(resolveCombatSkillCheck(actor,'stealth',[],'rolled-skill').total-resolveCombatSkillCheck(plain,'stealth',[],'rolled-skill').total,1);
+
+import {ordinaryHazardActor} from '../src/lib/campaigns/sideOfficeHazard';
+import {resolveHazardSaveEffect} from '../src/lib/rules/exploration/hazardSaveEffects';
+import {newRestClock} from '../src/lib/restTracking';
+import type {SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
+const fullPlate=lookupEquipmentByName('Full Plate')!;
+assert.ok(fullPlate?.t.includes('bulwark'));
+const armored={...sheet(fullPlate),attributes:{...base.attributes,dex:0},saves:{fortitude:0,reflex:2,will:0},currentHp:20,maxHp:20,tempHp:0,companions:[],explorationActivity:'Search' as const};
+const progress={partyHp:{[armored.id]:20},partyConditions:{[armored.id]:[]},restClock:newRestClock()} as unknown as SavedSessionProgress;
+const projected=ordinaryHazardActor(progress,armored)?.actor;
+assert.ok(projected?.armorCheck?.bulwark);
+const ordinary=ordinaryHazardActor(progress,{...armored,inventory:ensureCharacterInventory(armored).map(i=>i.category==='armor'?{...i,carryState:'stowed' as const}:i)})?.actor;
+assert.ok(ordinary&&!ordinary.armorCheck);
+const hazard={sourceId:'hazards:0dg9YrjsDi6Ap3jF',save:'reflex' as const,dc:15,formula:'4',damageType:'bludgeoning',traits:[],magical:false,rows:{criticalSuccess:{multiplier:0 as const},success:{multiplier:.5 as const},failure:{multiplier:1 as const},criticalFailure:{multiplier:2 as const}}};
+const hazardRun=(a:typeof projected)=>resolveHazardSaveEffect(hazard,[a!],{recipients:[{actorId:a!.id,coverBonus:0}],allRecipientsAndResponsesAuthorized:true},'bulwark-hazard',()=>11);
+assert.equal(hazardRun(projected)?.outcomes[0].degree,'success');
+assert.equal(hazardRun(ordinary)?.outcomes[0].degree,'failure');
+assert.equal(hazardRun(projected)?.state[0].currentHp,18);
+assert.equal(hazardRun(ordinary)?.state[0].currentHp,16);

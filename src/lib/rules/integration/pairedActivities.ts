@@ -23,7 +23,8 @@ import {cannotAct,hasCondition} from '../../combatEngine';
 import {STRIKE,applyStrikeChange,strikePilotIssues,type PendingStrikeDamage,type StrikeGeometry} from './atomicStrike';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {createStrikeWindows,type StrikeWindowResult} from './strikeWindows';
-import {archetypeWeaponCritical} from '../imports/archetypeWeaponRules';
+import {criticalSpecializationActive} from './criticalSpecialization';
+import {getEffectiveAC} from '../../combatEngine';
 
 export const pairedActivityIds=['overwhelming-combination','double-slice','flurry-of-blows','hunted-shot','twin-takedown','twin-feint','pike-and-strike','published-strike-series','spinning-staff'] as const;
 export type PairedActivityId=typeof pairedActivityIds[number];
@@ -74,7 +75,8 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  // Some critical specializations have immediate or choice-dependent effects
  // whose timing relative to combined damage must be authored separately.
  const scopedBrawlingFlurry=id==='flurry-of-blows'&&[first,second].every(w=>w.group==='brawling'&&brawlingFocusCritical(a,w));
- if((a.hasCritSpecialization||archetypeWeaponCritical(a,first)||archetypeWeaponCritical(a,second)||brawlingFocusCritical(a,first)||brawlingFocusCritical(a,second))&&id!=='twin-feint'&&!scopedBrawlingFlurry)return ['Paired critical specialization timing not migrated'];
+ const activeSpecialization=[first,second].some(w=>criticalSpecializationActive(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard));
+ if(activeSpecialization&&id!=='twin-feint'&&!scopedBrawlingFlurry)return ['Paired critical specialization timing not migrated'];
  return [];
 }
 function spinningIssues(state:readonly Combatant[],s:{actorId:string;targetIds:string[];weapons:string[];optionKey?:string;rank?:number},g:StrikeGeometry):string[]{

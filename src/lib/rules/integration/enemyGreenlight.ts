@@ -1,15 +1,18 @@
 import type {Combatant,CombatEncounterData,EnemyStatblock,GridTile,MonsterSaveRoot} from '../../../types/pf2e';
 import {SeededRandom} from '../core/transactionSupport';
-import {buildTileMap} from '../combat/gridGeometry';
+import {buildTileMap,nearestLegalAnchor,getTileElevationFt} from '../combat/gridGeometry';
+import {finalizeEncounterInitiative} from '../combat/encounterEnemies';
+import {executeEndTurn,endTurnRequest} from './nativeTurnBoundary';
 import {decideEnemyAction} from '../combat/enemyAI';
-import {initialCombatantSnapshot,dispatchCombatAction,moveRequest} from './basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,immediateNativeFollowupHit} from './basicCombatActions';
 import {planGroundMovement} from './groundMovement';
 import {saveEncounterCheckpoint,loadEncounterCheckpoint,type EncounterCheckpoint} from './encounterCheckpoint';
 import type {CombatantSnapshot} from './basicCombatState';
 import type {ActionRequest} from '../core/contracts';
 import {nativeEnemyDecisionRequest} from './enemyDecisionRequest';
-import {ENEMY_SAVE_CANTRIP_PREFIX} from './publishedEnemySaveSpells';
-import {publishedMonsterSaveCandidates,AUTHORED_MONSTER_SAVE_PREFIX,routePublishedMonsterSave} from './publishedMonsterSaveAbilities';
+import {chooseNativeEnemyActivity,routeNativeDamageRequest} from './nativeDamageRequest';
+import {chooseImprovedGrab} from './monsterGrab';
+import {canNativeEnemyRetch} from './enemyRetch';
 import {enemyPickupGeometry} from './enemyPhysicalPickup';
 export {nativeEnemyDecisionRequest} from './enemyDecisionRequest';
 
@@ -103,24 +106,37 @@ export function enemyTurnIssues(actorIn:Combatant,encounter:CombatEncounterData,
    // Start of the enemy's turn: plain action refresh (turn-boundary effects are
    // exercised by their own owners; probe PCs never act or react).
    snapshot={...snapshot,state:snapshot.state.map(c=>c.id===actorIn.id?{...c,actionsRemaining:actorIn.actionsRemaining,attacksThisTurn:0,escapeLockedThisTurn:false}:c)};
+   const turn=probeEnemyTurn(snapshot,actorIn.id,encounter,tileMap,round,seed,sequence,rng,ai,persistence);
+   snapshot=turn.snapshot;sequence=turn.sequence;
+  }
+ }
+ return {ai:[...ai],persistence:[...persistence]};
+}
+
+/** Shared turn probe for isolated and real allied encounter contexts. */
+function probeEnemyTurn(snapshot:CombatantSnapshot,ownerId:string,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,round:number,seed:number,sequence:number,rng:SeededRandom,ai:Set<string>,persistence:Set<string>){
    for(let step=0;step<MAX_DECISIONS_PER_TURN;step++){
-    const actor=snapshot.state.find(c=>c.id===actorIn.id)!;
+    const actor=snapshot.state.find(c=>c.id===ownerId)!;
     if(actor.defeated)break;
-    const strike={encounter,tileMap,lightSources:encounter.lightSources??[],darknessZones:encounter.darknessZones??[],round,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true,nowSeconds:(round-1)*6};
+    const strike={encounter,tileMap,lightSources:encounter.lightSources??[],darknessZones:encounter.darknessZones??[],round,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true,nowSeconds:(round-1)*6,immediateFollowupHit:immediateNativeFollowupHit(snapshot)};
     const geometry=enemyPickupGeometry(snapshot,actor,{encounter,tileMap,strike});
-    // The live enemy turn tries native save abilities before ordinary tactical
-    // actions. Exercise the newly admitted authored family via the same route.
-    const authored=[...publishedMonsterSaveCandidates(snapshot,actor.id,'greenlight:'+seed+':'+(sequence+1),strike)].find(r=>r.actionId.startsWith(AUTHORED_MONSTER_SAVE_PREFIX)||r.actionId.startsWith(ENEMY_SAVE_CANTRIP_PREFIX));
+    // Match the board's pre-tactical selection, including free Grab and
+    // Retch priority. No unsupported or unexecuted native route earns credit.
+    const authored=chooseImprovedGrab(actor,snapshot.state,strike)||canNativeEnemyRetch(actor,strike,snapshot.state)?undefined:
+      chooseNativeEnemyActivity(snapshot,actor.id,'greenlight:'+seed+':'+(sequence+1),strike);
     if(authored){
      sequence++;
      try{
-      const route=routePublishedMonsterSave(snapshot,authored,strike,rng);
-      if(route.kind!=='native'||route.result.status!=='completed'){ai.add('Authored save ability '+(route.kind==='native'?route.result.status:route.reason));break;}
+      const route=routeNativeDamageRequest(snapshot,authored,strike,rng)?.route;
+      if(!route||route.kind!=='native'||route.result.status!=='completed'){ai.add('Native activity '+authored.actionId+': '+(!route?'unbound':route.kind==='native'?route.result.status:route.reason));break;}
+      const before=snapshot.revision;
       snapshot=route.result.snapshot;
-      const issue=checkpointIssue(snapshot,encounter,actorIn.id,round,sequence);
+      if(snapshot.revision<=before){ai.add('Native activity '+authored.actionId+' made no progress');break;}
+      if(step===MAX_DECISIONS_PER_TURN-1&&snapshot.state.find(c=>c.id===actor.id)!.actionsRemaining>0)ai.add('AI did not end its turn');
+      const issue=checkpointIssue(snapshot,encounter,ownerId,round,sequence);
       if(issue)persistence.add(issue);
       continue;
-     }catch(e){ai.add('Authored save ability threw: '+String(e).slice(0,100));break;}
+     }catch(e){ai.add('Native activity '+authored.actionId+' threw: '+String(e).slice(0,100));break;}
     }
     let decision;
     try{decision=decideEnemyAction(actor,snapshot.state,encounter,tileMap,round,strike.lightSources,strike.darknessZones,geometry as never,()=>rng.next());}
@@ -143,13 +159,60 @@ export function enemyTurnIssues(actorIn:Combatant,encounter:CombatEncounterData,
      if(status!=='completed'){ai.add(decision.type+' '+status+((route.result as {issues?:{message?:string}[]}).issues?.[0]?.message?': '+(route.result as {issues?:{message?:string}[]}).issues![0].message!.slice(0,80):''));break;}
      snapshot=next;
     }catch(e){ai.add(decision.type+' threw: '+(e instanceof Error?e.message:String(e)).slice(0,100));break;}
-    const after=snapshot.state.find(c=>c.id===actorIn.id)!;
+    const after=snapshot.state.find(c=>c.id===ownerId)!;
     if(snapshot.revision<=before){ai.add('AI decision '+decision.type+' made no progress');break;}
     if(step===MAX_DECISIONS_PER_TURN-1&&after.actionsRemaining>0&&!after.defeated)ai.add('AI did not end its turn');
-    const issue=checkpointIssue(snapshot,encounter,actorIn.id,round,sequence);
+    const issue=checkpointIssue(snapshot,encounter,ownerId,round,sequence);
     if(issue)persistence.add(issue);
    }
+ return {snapshot,sequence};
+}
+
+
+/** Real placement groups, with independent flags supplied by the campaign
+ * owner. PCs are stationary probes, not simulated player decisions. One
+ * seed deliberately starts a real ally injured to exercise healing routes. */
+export function enemyEncounterTurnIssues(placed:readonly Combatant[],encounter:CombatEncounterData,tileMap=buildTileMap(encounter.terrainTiles??[])):Map<string,Pick<EnemyGreenlightResult,'ai'|'persistence'>>{
+ const issues=new Map(placed.map(a=>[a.id,{ai:new Set<string>(),persistence:new Set<string>()}]));
+ const finish=()=>new Map([...issues].map(([id,x])=>[id,{ai:[...x.ai],persistence:[...x.persistence]}]));
+ if(new Set(placed.map(a=>a.id)).size!==placed.length){for(const x of issues.values())x.ai.add('Group spawn contains duplicate placement IDs');return finish();}
+ if(!placed.length)return finish();
+ for(const seed of ENEMY_GREENLIGHT_SEEDS){
+  const rng=new SeededRandom(seed),enemies=structuredClone([...placed]);
+  if(seed===7&&enemies.length>1){const wounded=enemies[1];wounded.currentHp=Math.max(1,Math.floor(wounded.maxHp/2));}
+  const state=[...enemies],level=Math.max(...enemies.map(a=>a.level));
+  for(const [i,p] of (encounter.pcSpawns??[]).slice(0,2).entries()){
+   const pc=probePc('group-probe-pc-'+i,p.x,p.y,level),pos=nearestLegalAnchor(pc,encounter,tileMap,state);
+   if(pos)state.push({...pc,...pos,zFt:getTileElevationFt(pos.x,pos.y,tileMap)});
   }
+  if(state.length===enemies.length){for(const x of issues.values())x.ai.add('Group probe has no legal PC spawn');continue;}
+  let snapshot=initialCombatantSnapshot(finalizeEncounterInitiative(state)),ownerId=snapshot.state.find(c=>!c.defeated&&!c.masterCombatantId)?.id,round=1,sequence=0;
+  const visited=new Set<string>();
+  // Bound by actual initiative slots; a stalled or unbound boundary is not
+  // equivalent to a completed turn. Do not synthesize a state after failure.
+  for(let turnIndex=0;ownerId&&round<=ENEMY_GREENLIGHT_TURNS&&turnIndex<state.length*ENEMY_GREENLIGHT_TURNS;turnIndex++){
+   const owner=snapshot.state.find(c=>c.id===ownerId);
+   if(!owner)break;
+   const own=issues.get(owner.id);
+   if(own){
+    visited.add(owner.id);
+    const turn=probeEnemyTurn(snapshot,owner.id,encounter,tileMap,round,seed,sequence,rng,own.ai,own.persistence);
+    snapshot=turn.snapshot;sequence=turn.sequence;
+   }
+   const fail=(why:string)=>{for(const x of issues.values())x.ai.add('Group turn boundary: '+why);};
+   try{
+    const request=endTurnRequest('greenlight:'+seed+':'+(++sequence),owner.id);
+    const result=executeEndTurn(snapshot,request,{turnOwnerId:owner.id,round,encounterId:encounter.id,encounterStartSeconds:0,sizeGeometry:{encounter,tileMap},auraGeometry:{encounter,lightSources:encounter.lightSources??[],darknessZones:encounter.darknessZones??[]}},snapshot.revision,rng);
+    if(result.status!=='completed'){fail(owner.name+' '+result.status);break;}
+    const next=result.snapshot.receipts.at(-1)?.events.find(event=>event.type==='turn.start');
+    const nextRound=next?.data.round;
+    if(!next||typeof nextRound!=='number'||nextRound<round||nextRound>round+1){fail('missing next initiative owner');break;}
+    snapshot=result.snapshot;ownerId=next.actorId;round=nextRound;
+    const issue=checkpointIssue(snapshot,encounter,ownerId,round,sequence);
+    if(issue){if(own)own.persistence.add(issue);else for(const x of issues.values())x.persistence.add(issue);}
+   }catch(error){fail(String(error).slice(0,100));break;}
+  }
+  for(const [id,x] of issues)if(!visited.has(id))x.ai.add('Group probe did not reach placement turn (seed '+seed+')');
  }
- return {ai:[...ai],persistence:[...persistence]};
+ return finish();
 }
