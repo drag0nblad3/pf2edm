@@ -147,7 +147,7 @@ const tracker={...elf,ancestry:'Minotaur',heritage:'Other',level:5,feats:[{...cl
 const track:ExplorationHotspot={...lock,skill:'survival',checkAction:'track',dc:17};
 for(const checkAction of ['track','track-settlement','sense-direction'] as const){
  const h={...track,checkAction};
- for(const [pc,expected] of [[tracker,'criticalSuccess'],[{...tracker,feats:[]},'success'],[{...tracker,ancestry:'Human'},'success'],[{...tracker,level:4},'success']] as const){
+ for(const [pc,expected] of [[tracker,'criticalSuccess'],[{...tracker,feats:[] as CharacterSheet['feats']},'success'],[{...tracker,ancestry:'Human'},'success'],[{...tracker,level:4},'success']] as const){
   const check=resolveExplorationCheck(h,[pc],'auto');assert.ok(check);
   assert.equal(resolveExplorationAttempt(h,check,()=>17-check.modifier)?.check?.degree,expected);
  }
@@ -183,7 +183,7 @@ assert.deepEqual(ancestrySocialModifiers(nocturnal,'deception','lie',['animal'])
 assert.deepEqual(ancestrySocialModifiers({...nocturnal,heritage:'Versatile Human'},'deception','lie',['humanoid']),[]);
 const woodcraft={...tracker,ancestry:'Elf',heritage:'Woodland Elf',feats:[{...classifyImportedFeat('Woodcraft','Ancestry',1),slot:'Ancestry Feat 1'}]};
 const direction:ExplorationHotspot={...track,checkAction:'sense-direction',terrain:'forest',dc:17};
-for(const [h,pc,expected] of [[direction,woodcraft,'criticalSuccess'],[{...direction,terrain:'plains'},woodcraft,'success'],[direction,{...woodcraft,feats:[]},'success']] as const){
+for(const [h,pc,expected] of [[direction,woodcraft,'criticalSuccess'],[{...direction,terrain:'plains'},woodcraft,'success'],[direction,{...woodcraft,feats:[] as CharacterSheet['feats']},'success']] as const){
  const check=resolveExplorationCheck(h,[pc],'auto');assert.ok(check);
  assert.equal(resolveExplorationAttempt(h,check,()=>17-check.modifier)?.check?.degree,expected);
 }
@@ -198,7 +198,7 @@ assert.equal(resolveExplorationAttempt(gathering,gatherCheck,()=>2)?.check?.degr
 
 const visitor={...animalSpeaker,ancestry:'Shoony',heritage:'Paddler Shoony',feats:[{...classifyImportedFeat('Esteemed Visitor','Ancestry',1),slot:'Ancestry Feat 1'}]};
 const settlement:ExplorationHotspot={...gathering,inSettlement:true};
-for(const [h,pc,degree] of [[settlement,visitor,'failure'],[gathering,visitor,'criticalFailure'],[settlement,{...visitor,feats:[]},'criticalFailure'],[{...settlement,checkAction:'request'},visitor,'criticalFailure']] as const){
+for(const [h,pc,degree] of [[settlement,visitor,'failure'],[gathering,visitor,'criticalFailure'],[settlement,{...visitor,feats:[] as CharacterSheet['feats']},'criticalFailure'],[{...settlement,checkAction:'request'},visitor,'criticalFailure']] as const){
  const check=resolveExplorationCheck(h,[pc],'auto');assert.ok(check);
  assert.equal(resolveExplorationAttempt(h,check,()=>2)?.check?.degree,degree);
 }
