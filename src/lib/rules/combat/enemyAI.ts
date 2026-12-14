@@ -260,10 +260,15 @@ export function decideEnemyAction(
     }
   }
 
-  const crateThrow=chooseHeftCrate(enemy,allCombatants,encounter,tileMap,nativeGeometry);
+  // A live board may supply movement geometry without native Strike geometry
+  // (legacy dynamic effects). These activities have no legacy executor. Do
+  // not choose them in that state; continue ordinary tactical selection.
+  // Geometry-free inspection callers retain their existing decision previews.
+  const nativeActivityAvailable=!nativeGeometry||!!nativeGeometry.strike;
+  const crateThrow=nativeActivityAvailable&&!nativeGeometry?.strike?.regeneration?.grants.length?chooseHeftCrate(enemy,allCombatants,encounter,tileMap,nativeGeometry):undefined;
   if(crateThrow)return {type:'heft-crate',crateThrow};
-  if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest>5&&!dockhandSwigIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap,nativeGeometry))return {type:'swig'};
-  const command=round===undefined?undefined:chooseBosunCommand(enemy,allCombatants,{encounterId:encounter.id,round},tileMap);
+  if(nativeActivityAvailable&&round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest>5&&!dockhandSwigIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap,nativeGeometry))return {type:'swig'};
+  const command=!nativeActivityAvailable||round===undefined?undefined:chooseBosunCommand(enemy,allCombatants,{encounterId:encounter.id,round},tileMap);
   if(command)return {type:'command',targetId:command.targetId,commandMode:command.mode};
   const pike=reviewedBosunPike(enemy);
   if(pike&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0){
@@ -339,7 +344,7 @@ export function decideEnemyAction(
         if(canonical&&nativeGeometry&&(enemy.heldWeaponHands?.[canonical.id]??0)===0&&planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'weapon',weaponId:canonical.id},nativeGeometry).route==='resolver')return {type:'draw',weapon:canonical};
       }else{
         if(bottle.loaded===true)return {type:'strike',targetId:target.id,weapon:bottle};
-        if(enemy.actionsRemaining>=2&&!bottleDrawIssue(enemy,allCombatants,clock,tileMap))return {type:'draw-bottle'};
+        if(nativeActivityAvailable&&enemy.actionsRemaining>=2&&!bottleDrawIssue(enemy,allCombatants,clock,tileMap))return {type:'draw-bottle'};
       }
     }
   }

@@ -95,20 +95,26 @@ try{
         });
       });
     }));
-    import {enemyTurnIssues,statblockIssues,archiveStatistics} from './src/lib/rules/integration/enemyGreenlight';
+    import {enemyTurnIssues,enemyEncounterTurnIssues,statblockIssues,archiveStatistics} from './src/lib/rules/integration/enemyGreenlight';
     import {buildTileMap} from './src/lib/rules/combat/gridGeometry';
     export {statblockIssues,archiveStatistics};
     // Whole-enemy greenlight: the production-spawned actor's statistics, its
     // tactical AI turns through the native resolver, and checkpoint restore.
     export const enemyTurns=sessions.flatMap(s=>Object.entries(s.nodes).filter(([,n])=>n.type==='combat').flatMap(([nodeId,n])=>{
-      const enc=n.encounter,flags=[...new Set(enc.enemies.map(e=>e.conditionalFlag).filter(Boolean))],spawned=[];
-      // The board spawns onto the real terrain (elevation), not an empty map.
+      const enc=n.encounter,flags=[...new Set(enc.enemies.map(e=>e.conditionalFlag).filter(Boolean))];
       const tiles=buildTileMap(enc.terrainTiles??[]);
-      for(const fs of [[],flags])spawnEncounterEnemies(spawned,enc,fs,new Set(fs),tiles,'none',undefined,undefined,()=>10);
+      // Never spawn mutually exclusive flag variants into the same roster.
+      const variants=(flags.length?[[],flags]:[[]]).map(fs=>{
+        const spawned=[];spawnEncounterEnemies(spawned,enc,fs,new Set(fs),tiles,'none',undefined,undefined,()=>10);
+        return {spawned,group:enemyEncounterTurnIssues(spawned,enc,tiles)};
+      });
       return enc.enemies.flatMap((e,idx)=>{
         if(enemyLevel!==undefined&&e.level!==enemyLevel)return [];
-        const actor=spawned.find(c=>c.id==='comb-en-'+e.id+'-'+idx);
-        const turn=actor?enemyTurnIssues(actor,enc,tiles):{ai:['Enemy not spawned'],persistence:[]};
+        const id='comb-en-'+e.id+'-'+idx,contexts=variants.filter(v=>v.spawned.some(c=>c.id===id));
+        const actor=contexts[0]?.spawned.find(c=>c.id===id);
+        const isolated=actor?enemyTurnIssues(actor,enc,tiles):{ai:['Enemy not spawned'],persistence:[]};
+        const turn={ai:[...new Set([...isolated.ai,...contexts.flatMap(v=>v.group.get(id)?.ai??['Missing group probe'])])],
+          persistence:[...new Set([...isolated.persistence,...contexts.flatMap(v=>v.group.get(id)?.persistence??[])])]};
         return [{session:s.sessionNumber,nodeId,enemyId:e.id,authored:e,actor,...turn}];
       });
     }));
