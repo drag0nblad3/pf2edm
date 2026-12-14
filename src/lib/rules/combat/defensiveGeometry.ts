@@ -8,6 +8,7 @@ import type {Combatant} from '../../../types/pf2e';
 import {meleeReachFt} from './sizeEffects';
 import {footprintCenter,footprintWidth,creatureSizeRank,withinCreatureReach,oppositeSides} from './gridGeometry';
 import {hasCondition,cannotAct,unseenStateFor,conditionWithinSourceReach} from './conditionState';
+import {soloDancerAvailable} from '../imports/archetypeGrants';
 import {hasSurpriseAttack} from '../integration/dedicationCombatEffects';
 import {ownsAncestryFeat} from '../../ancestryFeatEffects';
 import {ownsSureFeet} from '../../ancestryHeritageRules';
@@ -104,6 +105,18 @@ export function surpriseAttackApplies(attacker:Combatant,target:Combatant):boole
 export function callowMayOffGuard(attacker:Combatant,target:Combatant):boolean{
  return attacker.id!==target.id&&attacker.side!==target.side&&target.side==='enemy'&&attacker.initiativeStatistic==='deception'&&attacker.firstRoundActive===true&&target.firstRoundActive===true&&target.firstTurnStarted===false&&ownsAncestryFeat(attacker,'changeling','Callow May');
 }
+/** Solo Dancer is independent of the chosen initiative statistic. The
+ * encounter's settled order (including ties) identifies later actors; its
+ * first-round window lasts even after those actors have taken their turns. */
+export function soloDancerOffGuard(attacker:Combatant,target:Combatant,order:readonly Combatant[]):boolean{
+ if(attacker.id===target.id||attacker.masterCombatantId||attacker.firstRoundActive!==true||target.firstRoundActive!==true||
+    !soloDancerAvailable(attacker,attacker.skillRanks?.performance))return false;
+ const slot=target.masterCombatantId??target.id;
+ const owners=order.filter(c=>!c.masterCombatantId);
+ if(owners.filter(c=>c.id===attacker.id).length!==1||owners.filter(c=>c.id===slot).length!==1)return false;
+ const a=owners.findIndex(c=>c.id===attacker.id),b=owners.findIndex(c=>c.id===slot);
+ return a<b;
+}
 /** Is the target off-guard against this attacker? */
 export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null, allCombatants: Combatant[], meleeAttack=false): {
   offGuard: boolean;
@@ -118,7 +131,7 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   const hidden=!!attacker&&!denies&&unseenStateFor(attacker,target)!==null;
   const surprise=!!attacker&&!denies&&!hasLinkedSurpriseAttack(attacker)&&surpriseAttackApplies(attacker,target);
   const screech=allCombatants.some(c=>c.supportBenefitActive && c.screechTargetIds?.includes(target.id));
-  const offGuard=screech||clingingHolderOffGuard(target,allCombatants)||flanked||hidden||surprise||!!attacker&&meleeAttack&&pincerAttackOffGuard(target,attacker,allCombatants)||!!attacker&&publishedEnemyOffGuard(attacker,target,allCombatants,names,denies)||!!attacker&&callowMayOffGuard(attacker,target)||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&ownedAttackTargetOffGuard(attacker,target.id,names,undefined,{owner:attacker,target,initiativeOrder:allCombatants,deniesSurprise:denies})||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
+  const offGuard=screech||clingingHolderOffGuard(target,allCombatants)||flanked||hidden||surprise||!!attacker&&soloDancerOffGuard(attacker,target,allCombatants)||!!attacker&&meleeAttack&&pincerAttackOffGuard(target,attacker,allCombatants)||!!attacker&&publishedEnemyOffGuard(attacker,target,allCombatants,names,denies)||!!attacker&&callowMayOffGuard(attacker,target)||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&ownedAttackTargetOffGuard(attacker,target.id,names,undefined,{owner:attacker,target,initiativeOrder:allCombatants,deniesSurprise:denies})||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
   return { offGuard, flanked };
 }
 
