@@ -1,3 +1,4 @@
+import {shootingStarIgnoresConcealment} from './magusShootingStar';
 import {extractedImpulseDefense,extractedBlastDamageSource,reconcileExtractElement} from './kineticistExtractElement';
 import {availableBlastJunction,blastJunctionDie,settleBlastJunction,type MetalJunctionType} from './kineticistJunctions';
 import type {MovementJunctionChoice} from './kineticistMovementJunctions';
@@ -30,7 +31,7 @@ export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,can
     spendActions(a.id,cost,1);
     setCombatants(prev=>prev.map(c=>c.id===a.id?settleBlastJunction({...reconcileExtractElement(c),kineticAuraActive:true,conditions:consumeGuidance(c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock,metalType):c));setBlastChoice(null);
     const visibility=getTargetVisibilityState(a,target,encounter,tileMap,lightSources,darknessZones);
-    if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){pushLog({actorName:a.name,side:'pc',action:'Elemental Blast',detail:'Failed targeting flat check.'});return;}
+    if(visibility.flatCheckDC&&!shootingStarIgnoresConcealment(combatants,target.id,visibility)&&rollD20()<visibility.flatCheckDC){pushLog({actorName:a.name,side:'pc',action:'Elemental Blast',detail:'Failed targeting flat check.'});return;}
     const nat=rollD20(),mod=impulseMod+computeMAP(a.attacksThisTurn,[])-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'))+(monsterHunterCandidates(a,'Monster Hunter',target.id)[0]?.value??0);
     const ac=getEffectiveAC(target,a,combatants,tileMap,{ranged:mode==='ranged',extraModifiers:extractedImpulseDefense(a,target)}).ac,deg=evaluateDegreeOfSuccess(nat,nat+mod,ac);
     setCombatants(prev=>prev.map(c=>c.id===a.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Hunter',target.id)}:c.id===target.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',a.id)}:c));

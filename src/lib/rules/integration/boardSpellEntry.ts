@@ -1,5 +1,20 @@
-import type { Combatant, CombatLogEntry, ConditionName, DamageComponent, GridTile, SpellEntry, WeaponAttack } from '../../../types/pf2e';
+import {FORCE_FLING,isForceFling,forceFlingChoices} from './magusForceFling';
+import {THUNDEROUS_STRIKE,isThunderousStrike,thunderousStrikeChoices} from './magusThunderousStrike';
+import {isSpinningStaff,spinningStaffChoices,spinningStaffRequest} from './magusSpinningStaff';
+import type {ActionRequest} from '../core/contracts';
+import {isDimensionalAssault,planDimensionalAssault} from './magusDimensionalAssault';
+import type {StrikeGeometry} from './atomicStrike';
+import {isShieldingStrike,planShieldingStrike} from './magusShieldingStrike';
+import {isForceFang} from './magusForceFang';
+import {isShootingStar,shootingStarWeapon} from './magusShootingStar';
+import {validateStrike} from './strikeCheck';
+import {ammunitionTracked,playerAmmunitionIssue} from './playerAmmunition';
+import {spellCastingIssue} from './spellDisruption';
+import {isBoomingBlast,planBoomingBlast,boomingBlastSaves,applyBoomingBlastFear} from './magusBoomingBlast';
+import {rollSpellDisruption} from './spellDisruption';
+import type { CombatEncounterData, Combatant, CombatLogEntry, ConditionName, DamageComponent, GridTile, SpellEntry, WeaponAttack } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
+import {volatileSparkSpellstrike,rangedSpellstrikeEligible} from './magusVolatileSpark';
 import { eligibleSpellstrike, withinSpellAura, baneAffected } from '../../playerRules';
 import {spellEffectImmunity} from './spellDisruption';
 import {planSustainDebit,eligibleAuraSustain,planAuraSustain,expandedAuraRadius,auraSustainBenefitAvailable} from './combatSustain';
@@ -23,11 +38,21 @@ type SpellstrikeTarget = { actorId: string; targetId: string; weaponId: string }
 
 interface BoardSpellEntryContext {
   activeCombatant: Combatant | null | undefined;
+  selectedTarget: Combatant | null | undefined;
+  strikeGeometry?:()=>StrikeGeometry|undefined;
+  tryNativeForceFling?:(request:ActionRequest)=>boolean;
+  tryNativeThunderousStrike?:(request:ActionRequest)=>boolean;
+  dispatchSpinningStaff?:(request:ActionRequest)=>boolean;
+  nextSpinningStaffId?:()=>string;
+  tryNativeForceFang?: (selection:CastSelection,targetId:string)=>boolean;
+  encounter:CombatEncounterData;
+  tileMap:Map<string,GridTile>;
+  spendActions:SpendActions;
   combatants: Combatant[];
   spellstrikeTarget: SpellstrikeTarget | null;
   activeActionsRemaining: number;
   executeStrike: (attacker: Combatant, target: Combatant, weapon: WeaponAttack, options: {
-    actionCost: number; mapIncrement: number; extraSpellDamage?: { formula: string; type: string; persistent?: DamageComponent }; labelOverride: string;
+    actionCost: number; mapIncrement: number; firearmSpellstrike?:boolean; rangedSpellstrike?:boolean; boomingBlast?:boolean; shootingStar?:boolean; shieldingStrike?:CastSelection; dimensionalAssault?:CastSelection; extraSpellDamage?: { formula: string; type: string; persistent?: DamageComponent }; labelOverride: string;
   }) => boolean;
   setCombatants: CombatantUpdater;
   setSpellstrikeTarget: (target: SpellstrikeTarget | null) => void;
@@ -46,7 +71,7 @@ interface BoardSpellEntryContext {
 }
 
 /** Resolve the selected casting option before entering target selection or execution. */
-export function initiateBoardSpellCast({ activeCombatant, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }: BoardSpellEntryContext,
+export function initiateBoardSpellCast({ activeCombatant, selectedTarget, strikeGeometry, tryNativeForceFling, tryNativeThunderousStrike, dispatchSpinningStaff, nextSpinningStaffId, tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }: BoardSpellEntryContext,
     spellOrOption: SpellEntry | CastOption,
     actionOverride?: 1 | 2 | 3,
     slotRank?: number,
@@ -67,15 +92,85 @@ export function initiateBoardSpellCast({ activeCombatant, combatants, spellstrik
     if(activeCombatant.daily?.graveFocusRestricted&&!selection&&spell.isFocus&&!spell.isCantrip)return;
     // Thrall cantrips use dedicated native owned-token controls.
     if(spell.publishedSpellSourceId==='spells:1JaRoJvlf8EPvnnD'||spell.publishedSpellSourceId==='spells:NWDTNTpfPEc821pu'||spell.publishedSpellSourceId==='spells:4kQMFyRKj5Gv13zl'||spell.publishedSpellSourceId==='spells:cg1l2AxBenLU6JFE'||spell.publishedSpellSourceId==='spells:4JXxqBXigKECcpTm'||spell.publishedSpellSourceId==='spells:fgmxDC2PH2TEYGKG'||spell.publishedSpellSourceId==='spells:tFWa3ouvMC5Zz3P0')return;
+    if(isForceFling(spell)){
+      if(spellstrikeTarget||!selection||!selectedTarget||!tryNativeForceFling||!nextSpinningStaffId||actionOverride!==undefined&&actionOverride!==1||!canPay(activeCombatant,1))return;
+      const g=strikeGeometry?.(),choice=g&&forceFlingChoices(activeCombatant,selectedTarget,g).find(c=>c.key===selection.programChoice);
+      if(!choice){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose an eligible one-handed melee weapon and enemy within 15 feet.'});return;}
+      tryNativeForceFling({id:nextSpinningStaffId().replace('spinning-staff','force-fling'),actorId:activeCombatant.id,actionId:FORCE_FLING,targetIds:[selectedTarget.id],choices:{optionKey:selection.optionKey,rank:selection.rank,weaponId:choice.key}});
+      return;
+    }
+    if(isThunderousStrike(spell)){
+      if(spellstrikeTarget||!selection||!selectedTarget||!tryNativeThunderousStrike||!nextSpinningStaffId||actionOverride!==undefined&&actionOverride!==1||!canPay(activeCombatant,1))return;
+      const g=strikeGeometry?.(),choice=g&&thunderousStrikeChoices(activeCombatant,selectedTarget,combatants,g).find(c=>c.key===selection.programChoice);
+      if(!choice){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Choose a cone containing the selected melee target and wield a weapon in two hands.'});return;}
+      tryNativeThunderousStrike({id:nextSpinningStaffId().replace('spinning-staff','thunderous-strike'),actorId:activeCombatant.id,actionId:THUNDEROUS_STRIKE,targetIds:[selectedTarget.id],choices:{optionKey:selection.optionKey,rank:selection.rank,weaponId:choice.weaponId,aimX:choice.x,aimY:choice.y}});
+      return;
+    }
+    if(isSpinningStaff(spell)){
+      if(spellstrikeTarget||!selection||!selectedTarget||!dispatchSpinningStaff||!nextSpinningStaffId||actionOverride!==undefined&&actionOverride!==1||!canPay(activeCombatant,1))return;
+      const g=strikeGeometry?.(),choice=g&&spinningStaffChoices(activeCombatant,selectedTarget,combatants,g).find(c=>c.key===selection.programChoice);
+      if(!choice){pushLog({actorName:activeCombatant.name,side:'pc',action:'Spinning Staff',detail:'Select two distinct foes within reach of the same wielded staff.'});return;}
+      dispatchSpinningStaff(spinningStaffRequest(nextSpinningStaffId(),selection,selectedTarget.id,choice.key,choice.weaponId));
+      return;
+    }
+    if(isDimensionalAssault(spell)){
+      if(spellstrikeTarget||!selection||!selectedTarget||actionOverride!==undefined&&actionOverride!==1||!canPay(activeCombatant,1))return;
+      const g=strikeGeometry?.(),assault=g&&planDimensionalAssault(activeCombatant,selectedTarget,selection,combatants,g);
+      if(!assault){pushLog({actorName:activeCombatant.name,side:'pc',action:'Dimensional Assault',detail:'Choose a visible, legal arrival square within melee reach of your selected foe.'});return;}
+      executeStrike(activeCombatant,selectedTarget,assault.weapon,{actionCost:1,mapIncrement:1,dimensionalAssault:selection,labelOverride:'Dimensional Assault'});
+      return;
+    }
+    if(isShieldingStrike(spell)){
+      if(spellstrikeTarget||!selection||!selectedTarget||actionOverride!==undefined&&actionOverride!==1||!canPay(activeCombatant,1))return;
+      const shield=planShieldingStrike(activeCombatant,selectedTarget,selection,combatants,tileMap);
+      if(!shield){pushLog({actorName:activeCombatant.name,side:'pc',action:'Shielding Strike',detail:'Choose an available shield and a legal melee target.'});return;}
+      executeStrike(activeCombatant,selectedTarget,shield.weapon,{actionCost:1,mapIncrement:1,shieldingStrike:selection,labelOverride:'Shielding Strike'});
+      return;
+    }
+    if(isForceFang(spell)){
+      if(spellstrikeTarget||!selection||!selectedTarget||actionOverride!==undefined&&actionOverride!==1)return;
+      if(!tryNativeForceFang?.(selection,selectedTarget.id))pushLog({actorName:activeCombatant.name,side:'pc',action:'Force Fang',detail:'Requires an eligible target and native cast authority.'});
+      return;
+    }
+    if(isShootingStar(spell)){
+      if(spellstrikeTarget||!plan?.ok||plan.option.kind!=='focus'||!selectedTarget||selectedTarget.defeated||selectedTarget.mergedFamiliar||selectedTarget.side===activeCombatant.side||actionOverride!==undefined&&actionOverride!==1||!canPay(activeCombatant,1))return;
+      const cast={...spell,traits:['concentrate','focus','magus'],actions:1 as const};
+      if(spellCastingIssue(activeCombatant,cast,tileMap))return;
+      const weapon=activeCombatant.weapons.find(w=>shootingStarWeapon(activeCombatant,w)&&!playerAmmunitionIssue(activeCombatant,w,ammunitionTracked(encounter))&&validateStrike(activeCombatant,selectedTarget,w,combatants,tileMap,1,false).allowed);
+      if(!weapon){pushLog({actorName:activeCombatant.name,side:'pc',action:'Shooting Star',detail:'Requires a legal ranged Strike with a ready ranged or thrown weapon.'});return;}
+      if(!rollSpellDisruption(activeCombatant,cast,()=>rollD20()).success){
+        spendActions(activeCombatant.id,1);setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...plan.resources,spellstrikeSpent:activeCombatant.spellstrikeSpent}:c));
+        pushLog({actorName:activeCombatant.name,side:'pc',action:'Shooting Star',detail:'Cast disrupted.'});return;
+      }
+      if(executeStrike(activeCombatant,selectedTarget,weapon,{actionCost:1,mapIncrement:1,shootingStar:true,labelOverride:'Shooting Star'}))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...plan.resources}:c));
+      return;
+    }
+    if(isBoomingBlast(spell)){
+      if(spellstrikeTarget||!selection||!selectedTarget)return;
+      const blast=planBoomingBlast(activeCombatant,selectedTarget,selection,combatants,encounter,tileMap,actionOverride);
+      if(!blast){pushLog({actorName:activeCombatant.name,side:'pc',action:'Booming Blast',detail:'Requires a legal firearm target, loaded firearm and available focus and actions.'});return;}
+      const disruption=rollSpellDisruption(activeCombatant,blast.spell,()=>rollD20());
+      if(!disruption.success){
+        spendActions(activeCombatant.id,blast.cost);
+        setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...blast.resources,spellstrikeSpent:activeCombatant.spellstrikeSpent}:c));
+        pushLog({actorName:activeCombatant.name,side:'pc',action:'Booming Blast',detail:'Cast disrupted.'});return;
+      }
+      if(!executeStrike(activeCombatant,selectedTarget,blast.weapon,{actionCost:blast.cost,mapIncrement:1,boomingBlast:true,labelOverride:'Booming Blast'}))return;
+      const results=boomingBlastSaves(activeCombatant,blast.spell,blast.dc,combatants,encounter,tileMap,()=>rollD20());
+      setCombatants(prev=>applyBoomingBlastFear(prev.map(c=>c.id===activeCombatant.id?{...c,...blast.resources}:c),activeCombatant.id,results));
+      for(const result of results)pushLog({actorName:activeCombatant.name,side:'pc',action:'Booming Blast',detail:result.name+' — '+(result.degree?degreeLabel(result.degree):'Immune')+(result.value?' (Frightened '+result.value+')':''),degree:result.degree});
+      return;
+    }
     if(requiresPrimitiveCastChoice(spell)?!selection||!primitiveCastChoices(spell)?.some(c=>c.key===programChoice):requiresPrimitiveSecondaryRecipient(spell)?!selection||!programChoice:programChoice!==undefined)return;
     if(spellstrikeTarget?.actorId===activeCombatant.id){
       const target=combatants.find(c=>c.id===spellstrikeTarget.targetId&&!c.mergedFamiliar&&!c.defeated);
       const weapon=activeCombatant.weapons.find(w=>w.id===spellstrikeTarget.weaponId);
       if(!option||!eligibleSpellstrike(option)||!target||!weapon||activeCombatant.spellstrikeSpent||activeActionsRemaining<2)return;
+      if(weapon.isRanged&&!rangedSpellstrikeEligible(activeCombatant,target,weapon,tileMap))return;
       const rankUsed=rank??spell.rank;
       if(option.ranks.length&&!option.ranks.some(r=>r.rank===rankUsed&&r.free>0))return;
       const immune=spellEffectImmunity(target,spell).length>0;
-      if(!executeStrike(activeCombatant,target,weapon,{actionCost:2,mapIncrement:2,extraSpellDamage:immune?undefined:{formula:spell.name.toLowerCase()==='ignition'?spell.damageFormula!.replace(/d4/g,'d6'):spell.damageFormula!,type:spell.damageType??'force',persistent:spell.persistentDamage?{...spell.persistentDamage,formula:spell.name.toLowerCase()==='ignition'?spell.persistentDamage.formula.replace(/d4/g,'d6'):spell.persistentDamage.formula}:undefined},labelOverride:'Spellstrike ('+spell.name+')'}))return;
+      if(!executeStrike(activeCombatant,target,weapon,{actionCost:2,mapIncrement:2,...(weapon.isRanged?volatileSparkSpellstrike(activeCombatant,target,weapon,tileMap)?{firearmSpellstrike:true}:{rangedSpellstrike:true}:{}),extraSpellDamage:immune?undefined:{formula:!weapon.isRanged&&spell.name.toLowerCase()==='ignition'?spell.damageFormula!.replace(/d4/g,'d6'):spell.damageFormula!,type:spell.damageType??'force',persistent:spell.persistentDamage?{...spell.persistentDamage,formula:!weapon.isRanged&&spell.name.toLowerCase()==='ignition'?spell.persistentDamage.formula.replace(/d4/g,'d6'):spell.persistentDamage.formula}:undefined},labelOverride:'Spellstrike ('+spell.name+')'}))return;
       setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,...(plan?.ok?plan.resources:{}),spellstrikeSpent:true}:c));
       if(immune)pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:target.name+' is immune to the spell component; weapon Strike resolves normally.'});
       setSpellstrikeTarget(null);return;

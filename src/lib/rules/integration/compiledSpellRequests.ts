@@ -31,6 +31,6 @@ export function compiledAreaSpellRequest(id:string,selection:CastExecutionSelect
 }
 export function selectionFor(request:ActionRequest):CastExecutionSelection|undefined{
  const cost=costs.find(c=>actionId(c)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank,programChoice=request.choices?.programChoice;
- if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'&&k!=='areaAim'&&k!=='deliveryId'&&k!=='programChoice')||programChoice!==undefined&&typeof programChoice!=='string')return;
+ if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'&&k!=='areaAim'&&k!=='deliveryId'&&k!=='programChoice'&&k!=='gustingAfter')||programChoice!==undefined&&typeof programChoice!=='string')return;
  return {actorId:request.actorId,optionKey:key,rank,actionCost:cost,...(typeof programChoice==='string'?{programChoice}:{})};
 }

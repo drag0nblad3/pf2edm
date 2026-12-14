@@ -183,8 +183,8 @@ assert.equal(fly(landed,6,2).snapshot.state[0].x,6);
 import {fanFeintRequest,hasHeldDancerFan,planFanFeint} from '../src/lib/rules/integration/fanDancerFeint';
 {
  const fan:WeaponAttack={...sword,id:'fan',name:'Fighting Fan',equipmentSourceId:'equipment:76AqNZB5xuFWxgJI',handsRequired:1,attackHands:1};
- const dancer:Combatant={...actor,x:0,y:0,zFt:0,actionsRemaining:3,attacksThisTurn:0,feats:build('Fan Dancer Dedication','Solo Dancer').feats,weapons:[fan],heldWeaponHands:{fan:1},skillRanks:{deception:2},skills:{...actor.skills,deception:12}};
- const target:Combatant={...enemy,x:2,y:0,zFt:0,size:'Medium',reactionAvailable:false};
+ const dancer:Combatant={...actor,x:0,y:0,zFt:0,actionsRemaining:3,attacksThisTurn:0,feats:[classifyImportedFeat('Fan Dancer Dedication','Archetype',2)],weapons:[fan],heldWeaponHands:{fan:1},skillRanks:{deception:2},skills:{...actor.skills,deception:12}};
+ const target:Combatant={...enemy,x:2,y:0,zFt:0,size:'Medium',reactionAvailable:false,perception:5};
  const arena={...geometry.encounter,id:'fan-feint-test',gridWidth:6,gridHeight:3};
  const g={encounter:arena,tileMap:new Map(),strike:{...geometry.strike,encounter:arena,tileMap:new Map(),turnOwnerId:dancer.id}};
  const before={actorId:dancer.id,targetId:target.id,timing:'before' as const,x:1,y:0};
