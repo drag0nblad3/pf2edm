@@ -134,7 +134,10 @@ export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet
  const access=skill===h.skill&&requirement&&!requirement.requiresSource?trainedActionAccessModifiers(actor,effectiveExplorationSkillRank(actor,skill),requirement.minimumRank):[];
  const owner={side:'pc' as const,sourceCharacterId:actor.id,playerAncestry:actor.ancestry,playerHeritage:actor.heritage,level:actor.level,feats:actor.feats};
  const orcSocial=aurochsSocialModifiers(h,actor,skill);
- return [...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
+ const base=baseAuthoredSkillAction(h.checkAction);
+ const spellmaster=(base==='identify-magic'||base==='identify-magic-item')&&
+   (effectiveExplorationSkillRank(actor,skill)??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster');
+ return [...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
 }
 // Aurochs-Headed: source-owned, target-specific social clause only. The
 // combat-start initiative penalty needs separate observer/initiative authority.
@@ -148,8 +151,6 @@ function aurochsSocialModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:
  return [{source,type:'circumstance',value:1}];
 }
 function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
- if((h.checkAction==='identify-magic'||h.checkAction==='identify-magic-item')&&(actor.skills[skill]?.profRank??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster'))
-  return [{source:'feats:vuApM8xHOZs4o6oS',type:'circumstance',value:2}];
  const rank=effectiveExplorationSkillRank(actor,skill)??0;
  if(h.checkAction==='decipher-writing-numerical'&&h.isSecret===true&&(effectiveExplorationSkillRank(actor,'society')??0)>=2&&ownsActionSource(actor,authoredSkillSources.numericalWriting))
   return [{source:authoredSkillSources.numericalWriting,type:'circumstance',value:2}];

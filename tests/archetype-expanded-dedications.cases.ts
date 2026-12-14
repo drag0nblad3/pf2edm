@@ -175,6 +175,15 @@ export function runExpandedDedicationCases(build:Build){
  assert.deepEqual(authoredSkillModifiers(scene,winged,'diplomacy'),[]);
  assert.ok(weapon(warrior,'fist').traits.includes('Parry'));
  assert.equal(weapon(warrior,'fist').damageDie,6);
+ // Spellmaster applies to all authored Identify Magic contexts, not Recall Knowledge.
+ const spellmasterFeat=classifyImportedFeat('Spellmaster Dedication','Archetype',6);
+ const spellmaster={...agent,level:6,feats:[spellmasterFeat],skills:{...agent.skills,occultism:{...agent.skills.occultism,profRank:2 as const}}};
+ const identify={...scene,skill:'occultism' as const,isSecret:true};
+ for(const checkAction of ['identify-magic','identify-magic-item','identify-magic-oddity'] as const)
+   assert.ok(authoredSkillModifiers({...identify,checkAction},spellmaster,'occultism').some(m=>m.source==='feats:vuApM8xHOZs4o6oS'&&m.value===2));
+ assert.equal(authoredSkillModifiers({...identify,checkAction:'recall-knowledge-oddity'},spellmaster,'occultism').some(m=>m.source==='feats:vuApM8xHOZs4o6oS'),false);
+ assert.equal(authoredSkillModifiers({...identify,checkAction:'identify-magic'}, {...spellmaster,level:5},'occultism').some(m=>m.source==='feats:vuApM8xHOZs4o6oS'),false);
+ assert.equal(authoredSkillModifiers({...identify,checkAction:'identify-magic'}, {...spellmaster,skills:{...spellmaster.skills,occultism:{...spellmaster.skills.occultism,profRank:0 as const}}},'occultism').some(m=>m.source==='feats:vuApM8xHOZs4o6oS'),false);
  const blessed=pair('Blessed One','Blessed Sacrifice');
  assert.equal(blessed.focusPointsMax,2);
  assert.equal(blessed.spellcasters.find(sc=>sc.castingSource==='focus')?.archetypeDedicationSourceId,'feats:eBdajOzs8kiJDic2');
