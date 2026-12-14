@@ -185,7 +185,7 @@ export const nodes: Record<string, SessionNode> = {
                     success:
                       'You make out a hasty scribbled warning about the clockwork guardian’s long halberd reach and steam vents.',
                     failure:
-                      'Only singed supply counts for rope, crowbars, and lamp oil remain legible.',
+                      'Only singed supply counts for field kits and lamp oil remain legible.',
                     criticalFailure:
                       'The charred note appears to claim all ancient guardians inside Tower Seven have already been safely dismantled.',
                   },

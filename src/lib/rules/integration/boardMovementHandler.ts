@@ -17,6 +17,7 @@ import {actorFor,mutate} from './basicCombatState';
 import {movementMode,FLY,SWIM} from './basicCombatRegistry';
 import {movementTraversalProfile,movementTraversalStep} from '../combat/movementTraversal';
 import {diagonalSteps} from '../combat/gridGeometry';
+import {scamperUnderfoot} from '../../ancestryMovement';
 import {reviewedFlySpeed,movementAllowanceFt} from '../combat/reachability';
 import {getTileElevationFt,tileKey,checkCreatureLine,occupiedSquareKeys,canShareFootprint,footprintStepFits,cannotAct,hasCondition} from '../../combatEngine';
 import {combatActionRestrictions} from './combatConditionProjection';
@@ -101,13 +102,13 @@ return createMovementWindowHandler<Combatant[]>({
     const followerIds=new Set(clingingFollowers(actor,state).map(a=>a.id));
     const foes=blockingMovementEnemies(actor,to,state).filter(c=>!followerIds.has(c.id));
     const allowance=movementAllowanceFt(actor,state,mode,mode==='fly'?reviewedFlySpeed(actor):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance);
-    const waived=mode==='tumble'&&!!ownedArchetypeGrant(actor,'acrobat')&&progress.tumbleTerrainWaived!==false;
+    const waived=mode==='tumble'&&(scamperUnderfoot(actor)||!!ownedArchetypeGrant(actor,'acrobat')&&progress.tumbleTerrainWaived!==false);
     const rawRoute=invocation.action.context.facts['movement.path'];
     const sprintSurface=mode==='stride'&&Array.isArray(rawRoute)&&rawRoute.every((k):k is string=>typeof k==='string')&&waterSprintLiveStep(actor,geometry.tileMap,rawRoute,tileKey(to.x,to.y),allowance,diagonalSteps(actor));
     const step=movementTraversalStep(actor,from,to,geometry.tileMap,sprintSurface?{...profile,waterSprintSurface:true}:profile,diagonalSteps(actor),progress.ruggedUsed,foes.length>0&&!waived);
     // A normal success on an optimistic route must afford the entire crossing
     // before entering the foe, including the first unoccupied square.
-    if(mode==='tumble'&&foes.length&&progress.tumbleTerrainWaived===false&&!blockingMovementEnemies(actor,from,state).length){
+    if(mode==='tumble'&&foes.length&&!scamperUnderfoot(actor)&&progress.tumbleTerrainWaived===false&&!blockingMovementEnemies(actor,from,state).length){
       const raw=invocation.action.context.facts['movement.path'];
       if(!Array.isArray(raw))return null;
       const index=raw.indexOf(tileKey(to.x,to.y));

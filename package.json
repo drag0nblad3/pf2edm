@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "bestiary:generate": "node scripts/refresh-compendiums.mjs creatures",
     "bestiary:test": "node --test tests/bestiary-generator.test.mjs && bun tests/bestiary-runtime.test.ts",
     "equipment:generate": "node scripts/refresh-compendiums.mjs equipment",

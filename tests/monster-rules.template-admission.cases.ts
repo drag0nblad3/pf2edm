@@ -96,3 +96,37 @@ for(const root of [
  assert.equal(cells.get('2,0')?.cost,15);
 }
 console.log('Published Forest Passage and Rugged Travel cohorts: source ownership, ordinary foliage and native per-action terrain costs.');
+
+import {publishedTerrainAdvantageOffGuard} from '../src/lib/rules/integration/publishedTerrainAdvantage';
+import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
+
+for(const root of [
+ 'pathfinder-monster-core:V8w4iOwUMPqYnqVE',
+ 'pathfinder-monster-core:WZRHV2WU0SkpbtJI',
+ 'pathfinder-npc-core:3Hv0EXBkCOcSOTfp',
+]){
+ const {actor}=templateFixture(root,'none');
+ const a={...actor,x:1,y:1,zFt:0,conditions:[]};
+ const target={...templateFixture('pathfinder-npc-core:bMKM6SKTBN8M4I8K','none').actor,
+  id:'terrain-target',side:'pc' as const,traits:['humanoid','human'],x:2,y:1,zFt:0,conditions:[],monsterSaveRoot:undefined};
+ const difficult=buildTileMap([{x:2,y:1,terrain:'difficult'}]);
+ const plain=buildTileMap([]);
+ const shallow=buildTileMap([{x:2,y:1,terrain:'water',shallowWater:true}]);
+ assert.ok(a.monsterSaveRoot,root);
+ assert.equal(publishedTerrainAdvantageOffGuard(a,target,difficult),true,root);
+ assert.equal(publishedTerrainAdvantageOffGuard(a,target,plain),false,root);
+ assert.equal(publishedTerrainAdvantageOffGuard(a,target,shallow),true,root);
+ assert.equal(publishedTerrainAdvantageOffGuard(a,{...target,alternateSpeeds:{swim:15}},shallow),false);
+ assert.equal(publishedTerrainAdvantageOffGuard(a,{...target,traits:['humanoid','lizardfolk']},difficult),false);
+ assert.equal(publishedTerrainAdvantageOffGuard(a,{...target,playerAncestry:'Lizardfolk'},difficult),false);
+ const control={...a,abilities:a.abilities?.filter(v=>v.name!=='Terrain Advantage')};
+ assert.equal(publishedTerrainAdvantageOffGuard(control,target,difficult),false);
+ assert.equal(publishedTerrainAdvantageOffGuard({...a,monsterSaveRoot:undefined},target,difficult),false);
+ const ac=(attacker:typeof a,recipient:import('../src/types/pf2e').Combatant)=>getEffectiveAC(recipient,attacker,[attacker,recipient],difficult,{ranged:false});
+ assert.equal(ac(a,target).isOffGuard,true);
+ assert.equal(ac(control,target).isOffGuard,false);
+ assert.equal(ac(a,target).ac,ac(control,target).ac-2);
+ const already={...target,conditions:[{name:'Off-Guard' as const}]};
+ assert.equal(ac(a,already).ac,ac(a,target).ac);
+}
+console.log('Published Terrain Advantage: source ownership, attacker-local AC, terrain, water, Swim Speed and ancestry exclusion.');

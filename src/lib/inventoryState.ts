@@ -6,6 +6,7 @@ import {energyProfile,createdEnergyChoice} from './rules/integration/energyMutag
 import {createdMutagenChoice,temporaryMutagenSkillRules} from './rules/integration/temporaryMutagenSkills';
 import type {ConsumableItem} from '../types/pf2e';
 import {consumableLightStock,consumableLightProfile} from './rules/integration/consumableLightDefinitions';
+import {isReplacedAdventuringGear} from '../data/campaigns/adventurersKit';
 import {torchStock} from './torchStock';
 import {TORCH_SOURCE} from './rules/integration/illumination';
 import {mundaneArmorRecord} from './equipmentCompendium';
@@ -14,6 +15,7 @@ import { containerCapacityIssue, containerReservedCapacityIssue, containerRule, 
 import { equipmentUnitPrice, lookupEquipmentByName, resolveEquipmentReference } from './equipmentCompendium';
 import { acquiredMundaneWeapon, acquiredMundaneShield } from './inventoryWeapon';
 import { reconcileWornArmor } from './inventoryArmor';
+import {reconcileWornVitality} from './inventoryVitality';
 import { weaponHands, weaponGripTraits } from './playerEquipmentRules';
 import {
   ownedWornItemSources,
@@ -65,6 +67,11 @@ export {computeInventorySummary,type InventorySummary} from './inventorySummary'
 export type InventoryMutationResult =
   | { ok: true; sheet: CharacterSheet }
   | { ok: false; reason: string };
+
+function reconcileWornEquipment(previous:CharacterSheet,next:CharacterSheet):InventoryMutationResult{
+ const armor=reconcileWornArmor(previous,next);
+ return armor.ok?reconcileWornVitality(previous,armor.sheet):armor;
+}
 
 export function setInventoryItemCarryState(
   sheet: CharacterSheet,
@@ -137,7 +144,7 @@ export function setInventoryItemCarryState(
     if (nextState !== 'worn') nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, false, false);
     else if (!target.investable||keepInvested) nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, true, false);
   }
-  const armorResult = reconcileWornArmor(sheet,nextSheet);
+  const armorResult = reconcileWornEquipment(sheet,nextSheet);
   if (!armorResult.ok) return armorResult;
   return { ok: true, sheet: recordInvestmentSpend(sheet,armorResult.sheet,0,computeInventorySummary(sheet).investedCount) };
 }
@@ -210,7 +217,7 @@ export function setInventoryItemInvested(
     nextSheet = { ...synced, inventory: nextItems };
   }
   const spend = Number(invested && !target.invested);
-  const armorResult = reconcileWornArmor(sheet,nextSheet);
+  const armorResult = reconcileWornEquipment(sheet,nextSheet);
   if (!armorResult.ok) return armorResult;
   return { ok: true, sheet: recordInvestmentSpend(sheet,armorResult.sheet,spend,summary.investedCount) };
 }
@@ -260,6 +267,7 @@ export interface AddInventoryItemInput {
 export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemInput): InventoryMutationResult {
   const cleanName = input.name.trim();
   if (!cleanName) return { ok: false, reason: 'Item name is required.' };
+  if(isReplacedAdventuringGear(cleanName))return {ok:false,reason:"Ordinary adventuring supplies are represented by the Adventurer's Kit."};
   if(input.bulk!==undefined&&(!Number.isFinite(input.bulk)||input.bulk<0||!Number.isSafeInteger(input.bulk*10)))return {ok:false,reason:'Physical Bulk must be nonnegative and recorded in tenths.'};
   const quantity = input.quantity ?? 1;
   if (!Number.isSafeInteger(quantity) || quantity < 1) return { ok: false, reason: 'Quantity must be a positive integer.' };
@@ -341,7 +349,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
     if(used+(newEntry.hands??1)>MAX_HELD_HANDS)return {ok:false,reason:'Not enough hands for the selected weapon or shield.'};
   }
   if((category==='weapon'||category==='shield')&&!weapon&&!shield)newEntry.notes=[newEntry.notes,'Combat profile not verified; manual equipment only.'].filter(Boolean).join(' ');
-  const added = reconcileWornArmor(sheet,{
+  const added = reconcileWornEquipment(sheet,{
     ...sheet,
     weapons: weapon?[...sheet.weapons,weapon]:sheet.weapons,
     consumables:dose?[...sheet.consumables,dose]:fuel?[...sheet.consumables,fuel]:sheet.consumables,
@@ -370,7 +378,7 @@ export function removeInventoryItem(sheet: CharacterSheet, itemId: string): Char
   if (target.wornRuleSourceId && sheet.passiveItemBase === 'pathbuilder-skill-perception-v1') {
     nextSheet = setWornItemRule(nextSheet, target.wornRuleSourceId, false, false);
   }
-  const armorResult=reconcileWornArmor(sheet,nextSheet);
+  const armorResult=reconcileWornEquipment(sheet,nextSheet);
   return armorResult.ok?recordInvestmentSpend(sheet,armorResult.sheet,0,computeInventorySummary(sheet).investedCount):sheet;
 }
 
@@ -394,7 +402,7 @@ export function adjustInventoryQuantity(sheet: CharacterSheet, itemId: string, d
   if (nextQty === 0) return removeInventoryItem(sheet, itemId);
   const index = indices.get(itemId);
   const nextEquipment = sheet.equipment.map((raw, n) => n === index ? formatEquipmentString(target.name, nextQty) : raw);
-  const result=reconcileWornArmor(sheet,{ ...sheet, equipment: nextEquipment, inventory: items.map((i) => (i.id === itemId ? { ...i, quantity: nextQty } : i)) });
+  const result=reconcileWornEquipment(sheet,{ ...sheet, equipment: nextEquipment, inventory: items.map((i) => (i.id === itemId ? { ...i, quantity: nextQty } : i)) });
   return result.ok?result.sheet:sheet;
 }
 

@@ -64,8 +64,8 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
     RECALL_QUESTIONS.find((q) => q.key !== defaultPrimary)?.key ??
     null;
 
-  const [primaryQuestion, setPrimaryQuestion] = useState<RecallQuestionKey>(defaultPrimary);
-  const [bonusQuestion, setBonusQuestion] = useState<RecallQuestionKey | null>(defaultBonus);
+  const [requestedPrimary, setPrimaryQuestion] = useState<RecallQuestionKey>(defaultPrimary);
+  const [requestedBonus, setBonusQuestion] = useState<RecallQuestionKey | null>(defaultBonus);
   const [etudeCasterId,setEtudeCasterId]=useState('');
   const [clueHelperId,setClueHelperId]=useState('');
   const [selectedSkillId, setSelectedSkillId] = useState<string>(skillOptions[0]?.id ?? '');
@@ -73,12 +73,16 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
   const selectedSkill =
     skillOptions.find((s) => s.id === selectedSkillId) ?? skillOptions[0];
 
+  const eligibleQuestions = RECALL_QUESTIONS.filter(q=>!selectedSkill?.allowedQuestions||selectedSkill.allowedQuestions.includes(q.key));
+  const primaryQuestion = eligibleQuestions.some(q=>q.key===requestedPrimary)?requestedPrimary:(eligibleQuestions.find(q=>!intel.rkAskedQuestions.includes(q.key))??eligibleQuestions[0])?.key??'lowest_save';
+  const bonusQuestion = eligibleQuestions.some(q=>q.key===requestedBonus&&q.key!==primaryQuestion)?requestedBonus:(eligibleQuestions.find(q=>q.key!==primaryQuestion&&!intel.rkAskedQuestions.includes(q.key))??eligibleQuestions.find(q=>q.key!==primaryQuestion))?.key??null;
+
   const handleSelectPrimary = (key: RecallQuestionKey) => {
     setPrimaryQuestion(key);
     if (bonusQuestion === key) {
       const nextBonus =
-        RECALL_QUESTIONS.find((q) => q.key !== key && !intel.rkAskedQuestions.includes(q.key))?.key ??
-        RECALL_QUESTIONS.find((q) => q.key !== key)?.key ??
+        eligibleQuestions.find((q) => q.key !== key && !intel.rkAskedQuestions.includes(q.key))?.key ??
+        eligibleQuestions.find((q) => q.key !== key)?.key ??
         null;
       setBonusQuestion(nextBonus);
     }
@@ -202,7 +206,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
                   <span className="text-[11px] text-[#9CA3AF]">Success answers 1 · Crit answers 2</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  {RECALL_QUESTIONS.map((q) => {
+                  {eligibleQuestions.map((q) => {
                     const selected = primaryQuestion === q.key;
                     const alreadyAsked = intel.rkAskedQuestions.includes(q.key);
                     return (
@@ -249,7 +253,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
                   }
                   className="w-full px-3 py-2 min-h-[40px] rounded-lg bg-[#11141B] border border-white/15 text-xs text-[#F3F4F6] focus:outline-none focus:border-[#D4A24C]"
                 >
-                  {RECALL_QUESTIONS.filter((q) => q.key !== primaryQuestion).map((q) => (
+                  {eligibleQuestions.filter((q) => q.key !== primaryQuestion).map((q) => (
                     <option key={q.key} value={q.key}>
                       {q.label} — {q.shortPrompt}
                     </option>
