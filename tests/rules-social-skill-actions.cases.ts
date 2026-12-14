@@ -275,3 +275,40 @@ import {creatureContextFeatBindings as socialCreatureSources} from '../src/lib/r
  const trackResult=dispatchCombatAction(initialCombatantSnapshot([fey,tracker]),createDiversionRequest('fey-diversion',fey.id,[tracker.id]),0,bonGeometry,{next:()=>.45});
  assert.equal(trackResult.snapshot.receipts[0].events.find(e=>e.type==='check.after'&&e.data.kind==='skill')?.data.dc,18);
 }
+
+
+// A prepared ordinary skill Aid now enters the same paid Bon Mot check as
+// familiar Aid. Its existing exact-task reward is subsequently available to
+// the aider on their own turn, with Swordmaster's first-use improvement.
+import {cooperationModifiers as aidCooperationModifiers} from '../src/lib/rules/imports/archetypeGrants';
+{
+ const root=socialFeat('Pathfinder Agent Dedication','Archetype',2);
+ const deft=socialFeat('Deft Cooperation','Archetype',4);
+ const sword=socialFeat('Swordmaster Dedication','Archetype',6);
+ const aider={...bonActor,id:'cooperating-aider',level:6,skills:{diplomacy:14},skillRanks:{diplomacy:4 as const},
+  feats:[...bonActor.feats!,root,deft,sword],preparedAidForId:bonActor.id,reactionAvailable:true};
+ const start=initialCombatantSnapshot([bonActor,bonTarget,aider]);
+ let draws=0;
+ const helped=dispatchCombatAction(start,bonMotRequest('prepared-bon',bonActor.id,bonTarget.id),0,bonGeometry,{next:()=>{draws++;return .99;}});
+ assert.equal(helped.route.route,'resolver');
+ assert.equal(draws,2);
+ assert.equal(helped.snapshot.state[2].reactionAvailable,false);
+ assert.equal(helped.snapshot.state[2].preparedAidForId,undefined);
+ const reward=helped.snapshot.state[2].conditions.find(c=>c.name==='Deft Cooperation')!;
+ assert.equal(reward.vsId,bonTarget.id);
+ assert.deepEqual(reward.cooperationTask,{action:'feat:bon-mot',skill:'diplomacy',waiting:true});
+ assert.equal(reward.cooperationCritical,true);
+ assert.equal(aidCooperationModifiers(helped.snapshot.state[2],bonTarget.id,'feat:bon-mot','diplomacy').length,0);
+ // The existing start-turn boundary activates this task; isolate the check
+ // settlement here without reconstructing a full initiative round.
+ const ready={...helped.snapshot.state[2],conditions:helped.snapshot.state[2].conditions.map(c=>c===reward?{...c,cooperationTask:{...reward.cooperationTask!,waiting:false}}:c)};
+ const geometry={...bonGeometry,strike:{...bonGeometry.strike,turnOwnerId:ready.id}};
+ const attempt=(actor:Combatant,foe:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([actor,foe]),bonMotRequest('cooperation-bon',actor.id,foe.id),0,geometry,{next:()=>.45});
+ const total=(r:ReturnType<typeof attempt>)=>Number(r.snapshot.receipts[0].events.find(e=>e.type==='check.after'&&e.data.kind==='skill')?.data.total);
+ const ordinary=attempt({...ready,conditions:[]},bonTarget),matching=attempt(ready,bonTarget);
+ assert.equal(total(matching),total(ordinary)+2);
+ assert.equal(aidCooperationModifiers(matching.snapshot.state[0],bonTarget.id,'feat:bon-mot','diplomacy')[0]?.value,1);
+ const other={...bonTarget,id:'unrelated'};
+ assert.equal(total(attempt(ready,other)),total(attempt({...ready,conditions:[]},other)));
+ assert.equal(aidCooperationModifiers(attempt(ready,other).snapshot.state[0],bonTarget.id,'feat:bon-mot','diplomacy')[0]?.value,2);
+}
