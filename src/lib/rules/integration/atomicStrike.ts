@@ -94,7 +94,7 @@ export interface StrikeGeometry {
  regeneration?:RegenerationDamageAuthority;
  reviewedStrikeRiders?:ReviewedStrikeRiderAuthority;
  /** Reconstructed at dispatch from the immediately preceding completed native Strike. */
- immediateFollowupHit?:{actorId:string;targetId:string;weaponId:string;receiptId:string};
+ immediateFollowupHit?:{actorId:string;targetId:string;weaponId:string;receiptId:string;damageDealt?:boolean};
  /** Trusted last native action's attack history, never supplied by action choices. */
  previousAttackEvidence?:import('./gunslingerClearPath').PreviousAttackEvidence;
  /** Trusted subordinate projection only; never a board request option. */

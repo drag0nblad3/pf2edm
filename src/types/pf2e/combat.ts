@@ -72,6 +72,7 @@ export type ConditionName =
   | 'Deafened'
   | 'Doomed'
   | 'Drained'
+  | 'Embedded Tooth'
   | 'Fascinated'
   | 'Fatigued'
   | 'Fleeing'

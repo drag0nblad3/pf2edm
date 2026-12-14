@@ -1,3 +1,4 @@
+import {poisonToothDefinition} from './poisonTooth';
 import {swimTogetherDefinition} from './swimTogether';
 import {bloodNourishmentDefinition} from './bloodNourishment';
 import {wrigglingRushDefinition} from './wrigglingRush';
@@ -235,6 +236,7 @@ registry.registerAction(staggeringFireDefinition);
 registry.registerAction(finalSurgeDefinition);
 registry.registerAction(wrigglingRushDefinition);
 registry.registerAction(swimTogetherDefinition);
+registry.registerAction(poisonToothDefinition);
 registry.registerAction(longJumpDefinition);
 registry.registerAction(bosunCommandDefinition);
 registry.registerAction(clockworkDefenseDefinition);

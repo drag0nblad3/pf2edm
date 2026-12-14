@@ -1,3 +1,4 @@
+import {POISON_TOOTH,POISON_TOOTH_EFFECT,applyPoisonToothChange} from './poisonTooth';
 import {ANIMAL_SHIELD,animalShieldRecipient} from './animalShield';
 import {AREA_FIRE_EXTINGUISH,applyAreaFireExtinguish} from './areaFireExtinguish';
 import {STEAL_SHADOW,applyStealShadowChange} from './stealShadow';
@@ -179,6 +180,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
     if(geometry?.turnOwnerId!==change.entityId)throw Error('Restorative Familiar requires the master’s turn');
     return healed.map(c=>c.id===change.entityId?{...c,daily:{...c.daily,restorativeFamiliarUsed:true}}:c);
   }
+  if(change.type===POISON_TOOTH_EFFECT)return applyPoisonToothChange(state,change,geometry);
   if(change.type===ABILITY_SPEND_EFFECT)return applyAbilitySpendChange(state,change,id=>registry.action(id),resourceSpendEligible);
   if (!actorFor(state, change.entityId)) throw Error('Missing mutation entity');
   if(change.type===EQUIPMENT_MODE_EFFECT)return applyEquipmentModeChange(state,change,id=>registry.action(id));
@@ -266,7 +268,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
           if(!geometry)throw Error('Missing flight clock');
           c=spendRoundUse(c,burst.key,{encounterId:geometry.encounter.id,round:geometry.round});
         }
-        return { ...expireGunslingerOpeningMove(c), lastRaiseShieldAction:false,combatAssessmentOffer:undefined, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB&&change.source.id!==STEAL_SHADOW&&!isRadialFollowup(change.source.id)?{lastStrikeHit:undefined}:{}) };
+        return { ...expireGunslingerOpeningMove(c), lastRaiseShieldAction:false,combatAssessmentOffer:undefined, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==POISON_TOOTH&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB&&change.source.id!==STEAL_SHADOW&&!isRadialFollowup(change.source.id)?{lastStrikeHit:undefined}:{}) };
       }
       case STANCE_ENTER_EFFECT: return applyStanceEnterChange(c,change);
       case CONDITION_TRANSITION: {

@@ -155,3 +155,5 @@ import './monster-rules.wriggling-rush.cases';
 import './monster-rules.precise-surface-senses.cases';
 
 import './monster-rules.swim-together.cases';
+
+import './monster-rules.poison-tooth.cases';
