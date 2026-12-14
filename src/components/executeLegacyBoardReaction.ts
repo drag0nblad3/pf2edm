@@ -99,7 +99,7 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
         const res = cause==='desecration'?championSelfishResistance(reactor.level):championAllyResistance(reactor.level);
         const protectedUnit = combatants.find(c => c.id === targetId);
         const foe = combatants.find(c => c.id === pr.triggerActorId);
-        if (protectedUnit && foe && championHitTargetEligible(reactor,protectedUnit.id) && res>0 && resolveDamagePackets(protectedUnit,packets).total>0 &&
+        if (protectedUnit && foe && protectedUnit.side!=='enemy' && foe.side==='enemy' && championHitTargetEligible(reactor,protectedUnit.id) && res>0 && resolveDamagePackets(protectedUnit,packets).total>0 &&
             (cause!=='obedience'||ironCommandEligible(foe)) &&
             championReactionInRange(creatureDistanceFt(reactor,protectedUnit),creatureDistanceFt(reactor,foe),
               checkCreatureLine(reactor,protectedUnit,tileMap).blocked,checkCreatureLine(reactor,foe,tileMap).blocked)) {
@@ -231,7 +231,7 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
           pr.isCrit ? 860 : 760
         );
       }
-      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,persistentRecovery:pr.persistentRecovery,falling:pr.fallingDamage,attackerId:pr.persistentRecovery?.length||pr.fallingDamage?undefined:attacker?.id,physicalAttack:!!pr.attackSummary,strike:!!pr.attackSummary,criticalAttack:pr.criticalAttack===true,nonlethal:pr.nonlethalDamage===true,magical:pr.magicalDamage,reactionResistance,reactionDamageIncrease,phaseFamiliarResistance:phaseResistance,defensiveReactionResolved:true });
+      applyDamageToCombatant(targetId, dmg, pr.damageType ?? 'slashing', Boolean(pr.isCrit), attacker?.name ?? 'Enemy Strike', { packets, persistent:pr.persistentOnHit,persistentRecovery:pr.persistentRecovery,falling:pr.fallingDamage,attackerId:pr.persistentRecovery?.length||pr.fallingDamage?undefined:attacker?.id,physicalAttack:!!pr.attackSummary,strike:!!pr.attackSummary,...pr.originalDamageContext,criticalAttack:pr.criticalAttack===true,nonlethal:pr.nonlethalDamage===true,magical:pr.magicalDamage,reactionResistance,reactionDamageIncrease,phaseFamiliarResistance:phaseResistance,defensiveReactionResolved:true });
     } else if (accept) {
       playSfx('shieldBlock');
     }

@@ -60,6 +60,7 @@ export interface PendingReaction {
   magicalDamage?: boolean;
   /** Original damage source context, retained through a defensive prompt. */
   phaseFamiliarDamage?: boolean;
+  originalDamageContext?:{spell?:boolean;physicalAttack?:boolean;strike?:boolean;damageSource?:import('../../lib/rules/imports/monsterDamageDefenses').DamageSourceContext};
   nonlethalDamage?: boolean;
   /** Explicitly confirmed critical attack, not critical save failure. */
   criticalAttack?: boolean;

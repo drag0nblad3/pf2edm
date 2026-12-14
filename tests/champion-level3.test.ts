@@ -239,3 +239,15 @@ import {settleLiberatingFollowup} from '../src/lib/rules/integration/liberatingS
  assert.equal(result.attacksThisTurn,0);
  assert.equal(settleLiberatingFollowup(state,foe.id,ally.id,foe.id,20,encounter,new Map()),state);
 }
+
+import {championDamageChoices} from '../src/lib/rules/integration/championDamageChoices';
+{
+ const owner:Combatant={...champion,x:1,y:1,reactionAvailable:true,conditions:[]};
+ const ally:Combatant={...protectedActor,x:2,y:1,conditions:[]};
+ const foe:Combatant={...enemy,x:3,y:1};
+ const packets=[{type:'fire',amount:8}];
+ assert.equal(championDamageChoices([owner,ally,foe],ally,foe,packets,new Map())[0]?.reactorId,owner.id);
+ assert.deepEqual(championDamageChoices([{...owner,reactionAvailable:false},ally,foe],ally,foe,packets,new Map()),[]);
+ assert.deepEqual(championDamageChoices([owner,ally,foe],ally,{...foe,side:'pc'},packets,new Map()),[]);
+ assert.deepEqual(championDamageChoices([owner,ally,foe],ally,foe,[{type:'fire',amount:0}],new Map()),[]);
+}
