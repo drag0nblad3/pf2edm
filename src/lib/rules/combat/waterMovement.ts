@@ -1,3 +1,4 @@
+import {floodedRiverAttack} from '../../earlyClassFeatures';
 import {classFeatSwimSpeed,ownsStudentOfWater,classFeatSwimEqualsLand,classFeatAthleteSpeedFraction} from './classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {commanderTrainingSpeed,NAVAL_TRAINING} from '../integration/commanderTacticAuthority';
@@ -60,6 +61,7 @@ export function ancestrySwimSpeed(actor:SwimOwner):number|undefined{
  for(const row of swimFeatGrants){
   if(ancestryIdentity(actor.playerAncestry)!==row.ancestry||
     (ownedFixedAncestrySource(actor.feats??[],actor.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)<row.minimumLevel)continue;
+  if(row.feat==='Practiced Paddler'&&(!h||h.ancestry===null||ancestryIdentity(h.name)!=='paddler shoony'))continue;
   const speed=row.feat==='Swift Swimmer'&&heritage==='heritages:dJeiekfqGQ8dkwsO'?25:
     row.feat==='Waterweave Tripkee'&&heritage==='heritages:87Eej7uEvTxXeli7'?20:row.speed;
   speeds.push(speed);
@@ -152,9 +154,9 @@ export function aquaticOffGuard(actor:Combatant,tiles:Map<string,GridTile>):bool
 }
 /** Endpoint-backed horizontal-board aquatic context. No inferred water
  * volume for dry-to-dry rays, nor submerged state for fordable water. */
-export function aquaticAttackModifiers(attacker:Combatant,target:Combatant,weapon:Pick<WeaponAttack,'isRanged'|'damageType'>&Partial<Pick<WeaponAttack,'traits'>>,tiles:Map<string,GridTile>,damageType:string=weapon.damageType):NumericModifier[]{
+export function aquaticAttackModifiers(attacker:Combatant,target:Combatant,weapon:Pick<WeaponAttack,'isRanged'|'damageType'>&Partial<Pick<WeaponAttack,'requiresStance'|'traits'>>,tiles:Map<string,GridTile>,damageType:string=weapon.damageType):NumericModifier[]{
  const inWater=submergedWaterFootprint(attacker,tiles),throughWater=inWater||submergedWaterFootprint(target,tiles);
- if(!throughWater||!['bludgeoning','slashing'].includes(damageType)||inWater&&!weapon.isRanged&&(ownsUnderwaterMarauder(attacker)||attacker.companionKind==='eidolon'&&attacker.aquaticBreathing==='amphibious'&&weapon.traits?.some(t=>t.trim().toLowerCase()==='unarmed')))return [];
+ if(!throughWater||!['bludgeoning','slashing'].includes(damageType)||inWater&&!weapon.isRanged&&(ownsUnderwaterMarauder(attacker)||floodedRiverAttack(attacker,weapon)||attacker.companionKind==='eidolon'&&attacker.aquaticBreathing==='amphibious'&&weapon.traits?.some(t=>t.trim().toLowerCase()==='unarmed')))return [];
  return [{source:'Aquatic combat',type:'circumstance',value:-2}];
 }
 export function aquaticRangeIncrement(attacker:Combatant,target:Combatant,increment:number|undefined,tiles:Map<string,GridTile>):number|undefined{

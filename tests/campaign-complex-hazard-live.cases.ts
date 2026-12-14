@@ -82,3 +82,16 @@ assert.ok(complexHazardChoices(echoNode,ready,echoParty).some(c=>c.action.kind==
 const again=planComplexHazardAction(echoSession,ready,echoParty,{kind:'enter'},'echo-rearmed',{next:()=>.99})!;
 assert.ok(again);assert.equal(again.xpLedger?.length,1);
 console.log('Outcome selection and reset: permanent emitter exclusion, natural recharge and no duplicate XP.');
+
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+// The exact same paid Religion check falls just short without the feat.
+for(const owned of [false,true]){
+ const party=partyFor(12,50).map(pc=>({...pc,heritage:'Duskwalker',feats:owned?[{...classifyImportedFeat('Spirit Soother','Ancestry',5),slot:'Ancestry Feat 5'}]:[],skills:{...pc.skills,religion:{modifier:27,profRank:4 as const}}}));
+ const entered=planComplexHazardAction(bladesSession,stateFor(bladesScene,party),party,{kind:'enter'},'spirit-enter-'+owned,{next:()=>.5})!;
+ const disable=complexHazardChoices(bladesNode,entered,party).find(c=>c.action.kind==='disable'&&c.action.stat==='religion');
+ assert.ok(disable);
+ const disabled=planComplexHazardAction(bladesSession,entered,party,disable.action,'spirit-disable-'+owned,{next:()=>.45})!;
+ const routine=disabled.complexHazardEncounter?.snapshot.state.routine;
+ assert.ok(routine?.kind==='moving');
+ assert.equal(routine.value.successes,owned?1:0);
+}

@@ -1,3 +1,6 @@
+import {generalRankSources,ownsGeneralRankFeat} from './generalProficiencyFeats';
+import {sourceClassRankFloor} from './sourceClassProgression';
+import {findDedication} from '../data/archetypes/dedications';
 import {permanentPcSwimSpeed} from './rules/combat/waterMovement';
 import {builderAdditionalLores,loreIdentity,additionalLoreRank} from './rules/exploration/skillTrainingFeats';
 import type {CharacterSheet,ProficiencyRank} from '../types/pf2e';
@@ -134,7 +137,22 @@ function canAcquireArchetypeWeapon(pc:CharacterSheet,feat:CompendiumFeat){
 
 /** Apply the new proficiency baseline only; never rebuild owned equipment
  * or infer a different archetype's training. */
+/** First Weapon Proficiency grant: all martial weapons. The advanced-weapon
+ * elective branch requires a different explicit selection and is not offered. */
+export function canAcquireGeneralMartialTraining(pc:CharacterSheet){
+ const rank=sourceClassRankFloor(pc.className,pc.level,pc.subclass)?.martial;
+ return pc.source==='builder'&&rank===0&&!pc.feats.some(f=>ownsGeneralRankFeat(f,pc.level,generalRankSources.weapon))&&!pc.feats.some(f=>findDedication(f.name)?.martialWeapons);
+}
 export function applyArchetypeWeaponAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ if(feat.sourceId===generalRankSources.weapon){
+  if(!canAcquireGeneralMartialTraining(before))return;
+  return {...after,weapons:after.weapons.map(w=>{
+   const input=fighterWeaponRankInput(before,w);if(!input)return w;
+   const rank=(pc:CharacterSheet)=>nativeAncestryWeaponRank(pc.className,pc.level,input,pc.feats,pc.fighterWeaponGroup,pc.subclass);
+   const old=rank(before),next=rank(after);
+   return old===next?w:{...w,attackBonus:w.attackBonus+(next?after.level+next:0)-(old?before.level+old:0),damageBonus:w.damageBonus+getWeaponSpecializationBonus(after.className,after.level,next)-getWeaponSpecializationBonus(before.className,before.level,old)};
+  })};
+ }
  const dedication=weaponDedicationGrant(feat);
  if(feat.sourceId!=='feats:j9Rp4fOZIxizyvYy'&&!dedication)return after;
  const grant=dedication??'vikingWeapons';

@@ -1,4 +1,13 @@
+import {poisonToothDefinition} from './poisonTooth';
+import {swimTogetherDefinition} from './swimTogether';
+import {bloodNourishmentDefinition} from './bloodNourishment';
+import {wrigglingRushDefinition} from './wrigglingRush';
+import {animalShieldDefinition} from './animalShield';
+import {drenchDefinition} from './areaFireExtinguish';
 import {stealShadowDefinition} from './stealShadow';
+import {wornDailyDefinitions} from './wornDailyActivations';
+import {monkStrikeDefinitions} from './monkStrikeActions';
+import {monkDefenseDefinitions} from './monkDefenseActions';
 import {mountDefinition} from './mountAction';
 import {entreatDefinitions} from './entreatSpirit';
 import {utilityDefinitions} from './minionCommand';
@@ -24,7 +33,7 @@ import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource
 import { exploitDefinition, flingMagicDefinition, drinkChaliceDefinition } from './thaumaturgeActions';
 import { classStanceDefinitions, STANCE_ENTER_EFFECT } from './classStanceActions';
 import {AGILE_SHIELD_MODE,TURRET_MODE,equipmentModeAction} from './equipmentModeDefinitions';
-import {bonMotDefinition,fascinatingPerformanceDefinition} from './socialSkillActions';
+import {bonMotDefinition,fascinatingPerformanceDefinition,dirtyTrickDefinition} from './socialSkillActions';
 import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition, monsterScamperDefinition } from './ancestryActions';
 import {finalSurgeDefinition} from './ownedDoseActivity';
@@ -102,6 +111,7 @@ const definition: ActionDefinition = {
 };
 export const registry = new RuleRegistry();
 registry.registerAction(definition);
+for(const d of wornDailyDefinitions)registry.registerAction(d);
 registry.registerAction({...definition,id:TUNNEL_WALL,source:{kind:'feat',id:TUNNEL_WALL,name:'Tunnel Wall'},
  costs:[{id:TUNNEL_WALL+':cost',resource:'actions',amount:1}],
  effects:[conditionTransition(TUNNEL_WALL+':shield',{operation:'apply',name:'Shield Raised',rounds:1})]});
@@ -141,6 +151,7 @@ for(const action of tranceActions)registry.registerAction(action);
 registry.registerAction({id:repelSource.id,source:repelSource,automation:'automated',traits:{action:[{id:'concentrate'}]},
  costs:[{id:repelSource.id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
  effects:[conditionTransition(repelSource.id+':benefit',{operation:'apply',name:repelSource.name,rounds:1})]});
+for(const definition of [...monkDefenseDefinitions,...monkStrikeDefinitions])registry.registerAction(definition);
 export const DUELING_PARRY='feat:dueling-parry';
 export const parrySource={id:DUELING_PARRY,kind:'feat',name:'Dueling Parry'} as const;
 registry.registerAction({id:DUELING_PARRY,source:parrySource,automation:'automated',traits:{action:[]},
@@ -229,9 +240,13 @@ registry.registerAction(suplexDefinition);
 registry.registerAction(elbowBreakerDefinition);
 registry.registerAction(staggeringFireDefinition);
 registry.registerAction(finalSurgeDefinition);
+registry.registerAction(wrigglingRushDefinition);
+registry.registerAction(swimTogetherDefinition);
+registry.registerAction(poisonToothDefinition);
 registry.registerAction(longJumpDefinition);
 registry.registerAction(bosunCommandDefinition);
 registry.registerAction(clockworkDefenseDefinition);
+registry.registerAction(animalShieldDefinition);
 registry.registerAction(dockhandSwigDefinition);
 registry.registerAction(dockhandBottleDrawDefinition);
 registry.registerAction(guardReloadDefinition);
@@ -249,6 +264,7 @@ for(const d of radialFollowupDefinitions)registry.registerAction(d);
 registry.registerAction(improvedGrabDefinition);
 registry.registerAction(mistConstrictDefinition);
 registry.registerAction(bloodDrainDefinition);
+registry.registerAction(bloodNourishmentDefinition);
 registry.registerAction(wolfWorryDefinition);
 registry.registerAction(morayJawsDefinition);
 registry.registerAction(packSeekDefinition);
@@ -264,6 +280,7 @@ registry.registerAction(wispFeedDefinition);
 registry.registerAction(wispGoDarkDefinition);
 registry.registerAction(goblinSongDefinition);
 registry.registerAction(bonMotDefinition);
+registry.registerAction(dirtyTrickDefinition);
 registry.registerAction(createDiversionDefinition);
  registry.registerAction(distractingPerformanceDefinition);
 registry.registerAction(fascinatingPerformanceDefinition);
@@ -271,3 +288,5 @@ registry.registerAction(catfolkDanceDefinition);
 registry.registerAction(graspingReachDefinition);
 registry.registerAction(scamperDefinition);
 registry.registerAction(monsterScamperDefinition);
+
+registry.registerAction(drenchDefinition);

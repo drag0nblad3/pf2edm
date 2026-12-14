@@ -279,3 +279,30 @@ const rigger={...defenseActor('Rigger'),zFt:5},riggerTarget={...guardTarget,zFt:
 const riggerWeapon=rigger.weapons[0];
 assert.equal(planStrikeDamage(rigger,riggerTarget,riggerWeapon,[rigger,riggerTarget],1,false,false,false,{tileMap:packTiles},()=>1).precisionDmg,1);
 assert.equal(planStrikeDamage(rigger,{...riggerTarget,zFt:5},riggerWeapon,[rigger,riggerTarget],1,false,false,false,{tileMap:packTiles},()=>1).precisionDmg,0);
+
+import {publishedPreciseWavesenseRange,publishedWavesenseRange,preciseWaterSenseReaches} from '../src/lib/rules/integration/impreciseWaterSense';
+import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
+for(const [name,range] of [['Sargassum Heap',60],['Doldrums Heap',120]] as const){
+ const fight={...defenseEncounter(name),ambientLight:'dark' as const};
+ const actor:Combatant={...initializeCombatants([],fight,[])[0],x:1,y:1,zFt:0,size:'Medium',spaceSquares:undefined,vision:'normal',actionsRemaining:3,conditions:[{name:'Blinded'}]};
+ const target:Combatant={...guardTarget,id:'wave-target',x:3,y:1,zFt:0,size:'Medium',spaceSquares:undefined,conditions:[],skills:{...guardTarget.skills,stealth:0}};
+ const wet=buildTileMap([{x:1,y:1,terrain:'water'},{x:2,y:1,terrain:'water'},{x:3,y:1,terrain:'water'}]);
+ const dry=buildTileMap([{x:1,y:1,terrain:'water'},{x:3,y:1,terrain:'water'}]);
+ assert.equal(publishedPreciseWavesenseRange(actor),range,name);
+ assert.equal(publishedWavesenseRange(actor),undefined);
+ assert.equal(publishedPreciseWavesenseRange({...actor,monsterSaveRoot:undefined}),undefined);
+ assert.equal(publishedPreciseWavesenseRange({...actor,abilities:actor.abilities?.filter(a=>a.ruleSlug!=='wavesense')}),undefined);
+ assert.equal(preciseWaterSenseReaches(actor,target,wet),true);
+ assert.equal(preciseWaterSenseReaches(actor,target,dry),false);
+ assert.equal(getTargetVisibilityState(actor,target,fight,wet,[],[]).state,'observed');
+ assert.equal(getTargetVisibilityState(actor,target,fight,dry,[],[]).state,'hidden');
+ const hidden:Combatant={...target,conditions:[{name:'Hidden',vsId:actor.id}]};
+ assert.equal(getTargetVisibilityState(actor,hidden,fight,wet,[],[]).state,'hidden','Seek still required');
+ const g={encounter:fight,tileMap:wet,strike:{...pounceG.strike,encounter:fight,tileMap:wet,turnOwnerId:actor.id,lightSources:[],darknessZones:[]}};
+ assert.equal(packSeekCandidates(actor,[actor,hidden],g.strike)[0]?.precise,true);
+ const seek=dispatchCombatAction(initialCombatantSnapshot([actor,hidden]),packSeekRequest('precise-wave-'+name,actor.id),0,g,{next:()=>0.99});
+ assert.ok(seek.route.route==='resolver'&&seek.route.result.status==='completed',JSON.stringify(seek.route));
+ assert.equal(seek.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,2);
+ assert.ok(!seek.snapshot.state.find(c=>c.id===target.id)?.conditions.some(c=>c.name==='Hidden'&&c.vsId===actor.id));
+}
+console.log('Precise wavesense: Sargassum and Doldrums Heap, connected water, native Seek and targeting.');

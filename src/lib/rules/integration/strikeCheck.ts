@@ -1,3 +1,4 @@
+import {compiledSoundSuppressed} from '../effects/compiledEffects';
 import {aquaticRangeIncrement} from '../combat/waterMovement';
 import {planCombatActionDebit} from './combatActionDebit';
 import { stanceStrikeProblem } from '../../earlyClassFeatures';
@@ -20,6 +21,7 @@ export function validateStrike(attacker:Combatant,target:Combatant,weapon:Weapon
  if(!planCombatActionDebit(state,attacker.id,actionCost,0,basic?'strike':'ordinary'))return reject('no-actions');
  if(attacker.finisherUsed&&actionCost>0)return reject('finisher-lock');
  if(attacker.side==='pc'&&attacker.devisedTargetId===target.id&&(attacker.stratagemMode==='skill'||attacker.stratagemMode==='pending'))return reject('stratagem','Resolve your stratagem choice first; Skill Stratagem prohibits Strikes against this target.');
+ if(compiledSoundSuppressed(attacker)&&(weapon.damageType.toLowerCase()==='sonic'||weapon.traits.some(t=>['sonic','auditory'].includes(t.toLowerCase()))))return reject('silence','Silence prohibits this sonic or auditory Strike.');
  const restrictions=combatActionRestrictions(attacker,{id:'strike',traits:['attack']});
  if(restrictions.some(r=>r.condition!=='restrained'))return reject('cannot-act');
  if(restrictions.length)return reject('restrained','Restrained! Must Escape (1◆) before making Strikes.');

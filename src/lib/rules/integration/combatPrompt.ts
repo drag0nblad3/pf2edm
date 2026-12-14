@@ -3,6 +3,7 @@ import type { RuleSnapshot } from '../core/transactions';
 import type { ReactionDecision } from '../core/contracts';
 const labels:Record<string,string>={
  'actions:KyKXp599tK9BgodC':'Dutiful Retaliation',
+ 'equipment:ZCsksGf6NPUKz2Uw':'Activate Potency Crystal — free, +1 striking until end of turn',
  'actions:9KkkDjNz5HMtutwA':'Inevitable Return — create a thrall in the fallen enemy’s space',
  'reaction:intercept-attack':'Intercept Attack — take damage for ally',
  'reaction:defend-mount':'Defend Mount — take the attack instead',
@@ -12,11 +13,14 @@ const labels:Record<string,string>={
  'reaction:magic-shield-block':'Shield spell — Block',
  'reaction:lifelink':'Lifelink (take all damage)',
  'reaction:phase-familiar':'Phase Familiar',
+ 'reaction:resilient-chassis':'Resilient Chassis — temporary HP (once per day)',
  'spells:rQYob0QMJ0I1U2sU':"Protector's Sacrifice — spend 1 Focus Point and reaction",
  'actions:vhO1f7oTD2s3Ncg9':'Intercept Attack — take physical damage instead',
  'reaction:orc-ferocity':'Orc Ferocity (once per day)',
  'reaction:reactive-shield':'Reactive Shield',
+ 'reaction:missile-deflection':'Bracers of Missile Deflection — +2 circumstance AC (once per day)',
  'fortune:hero-point':'Spend Hero Point — reroll',
+ 'fortune:bit-of-luck':'Bit of Luck — roll twice, keep higher',
  'spells:GQopUYTuhmtb7WMG':'Perfect Strike — spend 1 Focus Point and reaction to reroll',
  'reaction:stalwart-song':'Stalwart Song',
  'reaction:ancestry-save:Call on Ancient Blood':'Call on Ancient Blood',
