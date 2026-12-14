@@ -1,4 +1,5 @@
 import {nimbleCrawlRank} from '../exploration/lowLevelSkillFeats';
+import {compiledSoundSuppressed} from '../effects/compiledEffects';
 import {activeDeadweight} from './deadweightMutagenRules';
 import {isPrototypeConstruct,turretActive,TURRET_ACTION,turretEligible} from './constructCompanion';
 import {timedConsumableCheckModifiers} from './timedConsumableEffects';
@@ -53,6 +54,7 @@ export function combatActionRestrictions(actor:ActingOwner,action:ConditionActio
  if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&hasLiveTimedProperty(actor,'reactions-prohibited'))return [{condition:'timed-reaction-prohibition',reason:'Cannot use reactions during this effect'}];
  if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&painFrenzyActive(actor))return [{condition:'krooth-pain-frenzy',reason:'Cannot use reactions during Pain Frenzy'}];
  if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&waterboundReactionBlocked(actor))return [{condition:'waterbound',reason:'Cannot use reactions while not touching water'}];
+ if(compiledSoundSuppressed(actor)&&action.traits.some(t=>['auditory','sonic'].includes(t.trim().toLowerCase())))return [{condition:'silence',reason:'Silence prohibits auditory actions and sonic attacks'}];
  return conditionRestrictions(projectCombatConditions(actor),action);
 }
 
