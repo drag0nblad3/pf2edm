@@ -307,3 +307,36 @@ import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiled
  }
 
 import './rules-atomic-strike.winter-bolt.cases';
+
+// Draw Ire: paid save spell grants a target-relative status penalty, not a global attack modifier.
+import {targetScopedRollModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
+import {validateLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
+import type {Combatant} from '../src/types/pf2e';
+for(const [random,penalty,short] of [[.01,-2,false],[.21,-1,false],[.71,-1,true],[.99,0,false]] as const){
+ const spell=resolvePrimitiveSpell('Draw Ire',1,'occult',1);
+ const caster:Combatant={...spellHero,level:1,heroPoints:0,spellcasters:[{...directCaster,tradition:'occult',spellDC:20,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const target:Combatant={...saveEnemy,saves:{...saveEnemy.saves,will:10},currentHp:300,maxHp:300,tempHp:0,conditions:[],traits:[],resistances:[],weaknesses:[],immunities:[]};
+ const ally:Combatant={...caster,id:'draw-ire-other',x:0,y:1};
+ const initial=initialCombatantSnapshot([caster,target,ally]),option=buildCastOptions(caster).find(o=>o.spell.name==='Draw Ire')!;
+ assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const req=compiledEffectSpellRequest('draw-ire:'+random,{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},target.id);
+ const result=executeCompiledEffectSpell(initial,req,0,{...spellGeometry,lightSources:[]},{next:()=>random});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const after:Combatant=result.snapshot.state.find((c:Combatant)=>c.id===target.id)!;
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+ const total=(a:Combatant,id?:string)=>stackModifiers(targetScopedRollModifiers(a,'attack',id)).total;
+ assert.equal(total(after,ally.id),penalty);
+ assert.equal(total(after,caster.id),0);
+ assert.equal(total(after),0);
+ assert.equal(readPrimitiveModifiers(after,'attack').length,0);
+ if(penalty){
+  assert.equal(validateLiveCompiledEffects(after.compiledEffects!,after.id,new Set([caster.id,target.id,ally.id])),undefined);
+  assert.equal(stackModifiers([...targetScopedRollModifiers(after,'attack',ally.id),{source:'existing',type:'status',value:-3}]).total,-3);
+  let expired:Combatant=after;
+  if(short){expired=tickLiveCompiledEffects(expired,[caster.id],'end');assert.equal(total(expired,ally.id),penalty);expired=tickLiveCompiledEffects(expired,[target.id],'end');}
+  else{for(let i=0;i<9;i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');assert.equal(total(expired,ally.id),penalty);expired=tickLiveCompiledEffects(expired,[caster.id],'start');}
+  assert.equal(total(expired,ally.id),0);
+ }
+}

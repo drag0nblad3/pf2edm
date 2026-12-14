@@ -107298,6 +107298,19 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -107314,6 +107327,19 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "success": [
@@ -107329,6 +107355,20 @@
                       ],
                       "multiplier": 0.5,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
                     }
                   }
                 ],
@@ -107367,6 +107407,19 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -107383,6 +107436,19 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "success": [
@@ -107398,6 +107464,20 @@
                       ],
                       "multiplier": 0.5,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
                     }
                   }
                 ],
@@ -107436,6 +107516,19 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -107452,6 +107545,19 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "success": [
@@ -107467,6 +107573,20 @@
                       ],
                       "multiplier": 0.5,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
                     }
                   }
                 ],
@@ -107505,6 +107625,19 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -107521,6 +107654,19 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "success": [
@@ -107536,6 +107682,20 @@
                       ],
                       "multiplier": 0.5,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
                     }
                   }
                 ],
@@ -107574,6 +107734,19 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -107590,6 +107763,19 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "success": [
@@ -107605,6 +107791,20 @@
                       ],
                       "multiplier": 0.5,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
                     }
                   }
                 ],
@@ -107643,6 +107843,19 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -107659,6 +107872,19 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "success": [
@@ -107674,6 +107900,20 @@
                       ],
                       "multiplier": 0.5,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
                     }
                   }
                 ],
@@ -107712,6 +107952,19 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -107728,6 +107981,19 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "success": [
@@ -107743,6 +108009,20 @@
                       ],
                       "multiplier": 0.5,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
                     }
                   }
                 ],
@@ -107781,6 +108061,19 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -107797,6 +108090,19 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "success": [
@@ -107812,6 +108118,20 @@
                       ],
                       "multiplier": 0.5,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
                     }
                   }
                 ],
@@ -107850,6 +108170,19 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -107866,6 +108199,19 @@
                       "multiplier": 1,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "success": [
@@ -107881,6 +108227,20 @@
                       ],
                       "multiplier": 0.5,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
                     }
                   }
                 ],
@@ -107919,6 +108279,19 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -2,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -107934,6 +108307,19 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
                     }
                   }
                 ],
@@ -107951,6 +108337,20 @@
                       "multiplier": 0.5,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "attack rolls against creatures other than origin",
+                      "type": "status",
+                      "value": -1,
+                      "duration": {
+                        "boundary": "end",
+                        "owner": "recipient",
+                        "turn": "next"
+                      }
+                    }
                   }
                 ],
                 "criticalSuccess": []
@@ -107959,8 +108359,9 @@
           }
         ]
       },
+      "groupedTimedModifiers": true,
       "manualFollowups": [
-        "Apply the source's -1 status penalty to attack rolls against creatures other than the caster (-2 on critical failure). It expires at the end of the target's next turn on success, or after 1 minute on failure or critical failure."
+        "Attack-trait skill checks and non-native attack routes are not independently verified."
       ],
       "legacy": true
     },

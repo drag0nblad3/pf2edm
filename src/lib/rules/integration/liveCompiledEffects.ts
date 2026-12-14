@@ -7,7 +7,7 @@ import {grantCompiledSustainTemporaryHp,reconcileCompiledSustainTemporaryHp} fro
 import {isBasicTimedBuffSource,THICKET_SOURCE} from '../../compendium/basicTimedBuffSpells';
 import {advanceElapsedConditions} from './elapsedConditions';
 import type {Combatant} from '../../../types/pf2e';
-import {removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,isCompiledBaseSpeedMember,isCompiledSpeedPenaltyMember,independentSpeedPenaltyGroup,independentWeaknessGroup,emptyCompiledEffects,validateCompiledEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext} from '../effects/compiledEffects';
+import {removeCompiledEffect,activateCompiledEffect,advanceCompiledEffects,compiledEffectModifiers,isCompiledBaseSpeedMember,isCompiledSpeedPenaltyMember,independentSpeedPenaltyGroup,independentWeaknessGroup,independentRelativeAttackGroup,isCompiledRelativeAttackMember,emptyCompiledEffects,validateCompiledEffect,settleCompiledEffectAction,type CompiledEffectDefinition,type CompiledEffectState,type CompiledEffectClockContext} from '../effects/compiledEffects';
 import {validCompiledRegenerationSuppression} from '../effects/compiledRecurringHealing';
 import {validateEffectGroups} from '../effects/effectGroups';
 import {advanceScopedEffects} from '../effects/sourceScopedEffects';
@@ -15,13 +15,13 @@ import {isValidDurationEvent,type DurationEvent} from '../effects/durations';
 import type {EffectActionBinding,EffectActionRequest} from '../effects/effectActions';
 import type {NumericModifier} from '../resolution/modifiers';
 
-const liveSelectors=new Set(['base-fly-speed','land-speed','all-speeds','ac','attack','damage','fortitude','reflex','will','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+const liveSelectors=new Set(['base-fly-speed','attack-other-than-origin','land-speed','all-speeds','ac','attack','damage','fortitude','reflex','will','perception','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 /** No item or proficiency changes until base provenance is known; bounded untyped Speed penalties are supported;
  * no conditions until legacy condition ownership is unified. */
 export function liveCompiledEffectIssue(def:CompiledEffectDefinition):string|undefined{
  const issue=validateCompiledEffect(def);
  if(issue)return issue;
- if(def.duration.kind!=='origin-start-or-elapsed'&&!(def.duration.kind==='next-turn-boundary'&&def.duration.subject==='origin'&&def.duration.boundary==='end')&&!(def.duration.kind==='next-turn-boundary'&&def.duration.subject==='recipient'&&def.duration.boundary==='start'&&def.members.every(m=>m.kind==='damage-defense'))&&!(def.duration.kind==='sustained'&&Number.isSafeInteger(def.duration.maximumSeconds/6))&&!(def.duration.kind==='actor-boundary'&&def.duration.subject==='origin'&&def.duration.boundary==='end'&&def.members.every(m=>m.kind==='recurring-healing'&&m.family==='regeneration')))return 'Only finite origin-start or encounter-round sustained durations are migrated';
+ if(def.duration.kind!=='origin-start-or-elapsed'&&!(def.duration.kind==='next-turn-boundary'&&def.duration.subject==='origin'&&def.duration.boundary==='end')&&!(def.duration.kind==='next-turn-boundary'&&def.duration.subject==='recipient'&&def.duration.boundary==='start'&&def.members.every(m=>m.kind==='damage-defense'))&&!(def.duration.kind==='next-turn-boundary'&&def.duration.subject==='recipient'&&def.duration.boundary==='end'&&def.members.length===1&&isCompiledRelativeAttackMember(def.members[0]))&&!(def.duration.kind==='sustained'&&Number.isSafeInteger(def.duration.maximumSeconds/6))&&!(def.duration.kind==='actor-boundary'&&def.duration.subject==='origin'&&def.duration.boundary==='end'&&def.members.every(m=>m.kind==='recurring-healing'&&m.family==='regeneration')))return 'Only finite origin-start or encounter-round sustained durations are migrated';
  if(def.members.some(m=>m.kind!=='damage-defense'&&m.kind!=='recurring-healing'&&(m.kind!=='modifier'||!['status','circumstance'].includes(m.type)&&!isCompiledSpeedPenaltyMember(m)&&!isCompiledBaseSpeedMember(m)||!m.selectors.every(s=>liveSelectors.has(s)))))return 'Unsupported live effect member';
 }
 /** Validate checkpoint state as a closed set of exact group/member bindings.
@@ -40,8 +40,8 @@ function validateCompiledModifierState(state:CompiledEffectState,recipientId:str
   if(issue)return issue;
   const seen=new Set<string>(),sources=new Map<string,boolean>();
   for(const g of state.groups){
-   if(g.auraParent||!actorIds.has(g.ownerId)||!(g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&(g.duration.boundary==='start'||g.duration.boundary==='end'&&(g.duration.remaining<=2||g.members.every(m=>m.kind==='recurring-healing')&&state.recurringHealing?.filter(r=>r.groupId===g.id).every(r=>r.member.family==='regeneration')))||g.duration.kind==='turns'&&g.duration.actorId===recipientId&&g.duration.boundary==='start'&&g.duration.remaining===1&&g.members.every(m=>m.kind==='damage-defense')||g.duration.kind==='sustained-turn'&&g.duration.ownerId===g.ownerId||allowSustained&&g.duration.kind==='sustained'&&g.duration.actorId===g.ownerId)||!g.members.length)return 'Invalid live group clock or source';
-   const independent=independentSpeedPenaltyGroup(state,g)||independentWeaknessGroup(state,g);
+   if(g.auraParent||!actorIds.has(g.ownerId)||!(g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&(g.duration.boundary==='start'||g.duration.boundary==='end'&&(g.duration.remaining<=2||g.members.every(m=>m.kind==='recurring-healing')&&state.recurringHealing?.filter(r=>r.groupId===g.id).every(r=>r.member.family==='regeneration')))||g.duration.kind==='turns'&&g.duration.actorId===recipientId&&g.duration.boundary==='start'&&g.duration.remaining===1&&g.members.every(m=>m.kind==='damage-defense')||independentRelativeAttackGroup(state,g)||g.duration.kind==='sustained-turn'&&g.duration.ownerId===g.ownerId||allowSustained&&g.duration.kind==='sustained'&&g.duration.actorId===g.ownerId)||!g.members.length)return 'Invalid live group clock or source';
+   const independent=independentSpeedPenaltyGroup(state,g)||independentWeaknessGroup(state,g)||independentRelativeAttackGroup(state,g);
    if(sources.has(g.sourceId)&&!(sources.get(g.sourceId)&&independent))return 'Invalid overlapping live source';
    sources.set(g.sourceId,independent);
    for(const link of g.members){
@@ -53,7 +53,7 @@ function validateCompiledModifierState(state:CompiledEffectState,recipientId:str
     const remaining=g.duration.kind==='turns'?g.duration.remaining:1;
     if(link.kind==='recurring-healing'&&!validCompiledRegenerationSuppression(m as import('../effects/compiledRecurringHealing').AppliedRecurringHealing))return 'Invalid regeneration suppression clock';
     if(m.member.kind==='recurring-healing'&&m.member.temporaryHpOnSustain!==undefined&&g.duration.kind!=='sustained-turn')return 'Invalid sustained temporary HP owner';
-    if(liveCompiledEffectIssue({source:m.source,duration:g.duration.kind==='turns'&&g.duration.actorId!==g.ownerId?{kind:'next-turn-boundary',subject:'recipient',boundary:'start'}:g.duration.kind==='sustained-turn'?{kind:'sustained',maximumSeconds:g.duration.maximumStartsRemaining*6}:g.duration.kind==='turns'&&g.duration.boundary==='end'&&m.member.kind==='recurring-healing'&&m.member.family==='regeneration'?{kind:'actor-boundary',subject:'origin',boundary:'end',occurrences:remaining}:g.duration.kind==='turns'&&g.duration.boundary==='end'?{kind:'next-turn-boundary',subject:'origin',boundary:'end'}:{kind:'origin-start-or-elapsed',rounds:remaining,seconds:remaining*6},members:[m.member]}))return 'Invalid live modifier';
+    if(liveCompiledEffectIssue({source:m.source,duration:g.duration.kind==='turns'&&g.duration.actorId!==g.ownerId?{kind:'next-turn-boundary',subject:'recipient',boundary:g.duration.boundary}:g.duration.kind==='sustained-turn'?{kind:'sustained',maximumSeconds:g.duration.maximumStartsRemaining*6}:g.duration.kind==='turns'&&g.duration.boundary==='end'&&m.member.kind==='recurring-healing'&&m.member.family==='regeneration'?{kind:'actor-boundary',subject:'origin',boundary:'end',occurrences:remaining}:g.duration.kind==='turns'&&g.duration.boundary==='end'?{kind:'next-turn-boundary',subject:'origin',boundary:'end'}:{kind:'origin-start-or-elapsed',rounds:remaining,seconds:remaining*6},members:[m.member]}))return 'Invalid live modifier';
     seen.add(m.id);
    }
   }
@@ -88,8 +88,8 @@ export function withoutAuraChildren(state:CompiledEffectState):CompiledEffectSta
  const aura=new Set(state.groups.filter(g=>g.auraParent).map(g=>g.id));
  return aura.size?{...state,groups:state.groups.filter(g=>!aura.has(g.id)),modifiers:state.modifiers.filter(m=>!aura.has(m.groupId)),damageDefenses:state.damageDefenses?.filter(d=>!aura.has(d.groupId)),recurringHealing:state.recurringHealing?.filter(d=>!aura.has(d.groupId))}:state;
 }
-export function liveCompiledModifiers(actor:Pick<Combatant,'id'|'compiledEffects'>,selector:string,traits?:readonly string[],clock?:CompiledEffectClockContext):NumericModifier[]{
- return actor.compiledEffects&&liveSelectors.has(selector)?compiledEffectModifiers(actor.compiledEffects,actor.id,selector,traits,clock):[];
+export function liveCompiledModifiers(actor:Pick<Combatant,'id'|'compiledEffects'>,selector:string,traits?:readonly string[],clock?:CompiledEffectClockContext,opposingId?:string):NumericModifier[]{
+ return actor.compiledEffects&&liveSelectors.has(selector)?compiledEffectModifiers(actor.compiledEffects,actor.id,selector,traits,clock,opposingId):[];
 }
 function advanceLiveCompiledEvent(actor:Combatant,event:DurationEvent):Combatant{
  if(!actor.compiledEffects)return actor;
