@@ -12,6 +12,7 @@ const duration=v=>v===null||exact(v,['value','unit'])&&pos(v.value)&&unit(v.unit
 const declaration=(kind,data,requires)=>({declaration:kind,data,requires});
 const incrementFormula=v=>typeof v==='string'&&/^(?:[1-9][0-9]{0,2}d(?:4|6|8|10|12|20)(?:\+[0-9]{1,4})?|[1-9][0-9]{0,3})$/.test(v);
 export const sourceContracts={
+ 'effect.timed-property':i=>exact(i,['recipient','property','duration'])&&i.recipient==='recipient'&&exact(i.duration,['value','unit'])&&i.duration.unit==='round'&&(i.property==='vitality-healing-half'&&[1,10].includes(i.duration.value)||i.property==='reactions-prohibited'&&i.duration.value===10)?{scope:'target',operation:'modifier.timed',data:{recipient:'recipient',selectors:[i.property],value:1,type:'untyped',rounds:i.duration.value,effectTrait:null},requires:['owning-application','duration-policy']}:issue('Expected reviewed finite recipient property'),
  'movement.base-speed':i=>exact(i,['recipient','mode','feet','duration'])&&i.recipient==='origin'&&i.mode==='fly'&&pos(i.feet)&&i.feet>=5&&i.feet<=120&&i.feet%5===0&&exact(i.duration,['boundary','owner','turn'])&&i.duration.boundary==='end'&&i.duration.owner==='origin'&&i.duration.turn==='next'?{scope:'action',operation:'modifier.timed',data:{recipient:'origin',selectors:['base-fly-speed'],value:i.feet,type:'untyped',nextOriginEnd:true,effectTrait:null},requires:['movement-speed-floor','duration-policy','owning-application']}:issue('Expected bounded origin fly Speed and finite next-turn clock'),
  'attack.environmental-strike':i=>{
   if(!exact(i,['recipient','strikeId','bonus','formula','damageType'],['deadlyDie'])||i.recipient!=='recipient'||!text(i.strikeId)||!Number.isSafeInteger(i.bonus)||typeof i.formula!=='string'||!/^([1-9][0-9]?)d(4|6|8|10|12|20)(\+[0-9]{1,4})?$/.test(i.formula)||!['bludgeoning','piercing','slashing'].includes(i.damageType)||i.deadlyDie!==undefined&&![4,6,8,10,12].includes(i.deadlyDie))return issue('Expected reviewed fixed environmental Strike');
@@ -76,9 +77,10 @@ export const sourceContracts={
  },
  'effect.damage-defense':i=>{
   const rounds=i.duration?.unit==='round'?i.duration.value:i.duration?.unit==='minute'?i.duration.value*10:0;
+  const nextRecipientStart=exact(i.duration,['boundary','owner','turn'])&&i.duration.boundary==='start'&&i.duration.owner==='recipient'&&i.duration.turn==='next';
   const types=['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];
-  if(!exact(i,['recipient','defenses','duration'])||i.recipient!=='recipient'||!exact(i.duration,['value','unit'])||!pos(rounds)||rounds>600||!Array.isArray(i.defenses)||!i.defenses.length||i.defenses.length>8||!i.defenses.every(d=>exact(d,['defense','damageType','value'])&&(d.defense==='immunity'?(types.includes(d.damageType)||['precision','fall-damage'].includes(d.damageType))&&d.value===1:['resistance','weakness'].includes(d.defense)&&types.includes(d.damageType)&&pos(d.value)))||new Set(i.defenses.map(d=>d.defense+':'+d.damageType)).size!==i.defenses.length)return issue('Expected fixed typed defense group and duration');
-  return {scope:'target',operation:'defense.timed',data:{recipient:i.recipient,defenses:i.defenses,rounds},requires:['damage-defense-policy','duration-policy','owning-application']};
+  if(!exact(i,['recipient','defenses','duration'])||i.recipient!=='recipient'||!nextRecipientStart&&(!exact(i.duration,['value','unit'])||!pos(rounds)||rounds>600)||!Array.isArray(i.defenses)||!i.defenses.length||i.defenses.length>8||!i.defenses.every(d=>exact(d,['defense','damageType','value'])&&(d.defense==='immunity'?(types.includes(d.damageType)||['precision','fall-damage'].includes(d.damageType))&&d.value===1:['resistance','weakness'].includes(d.defense)&&types.includes(d.damageType)&&pos(d.value)))||new Set(i.defenses.map(d=>d.defense+':'+d.damageType)).size!==i.defenses.length)return issue('Expected fixed typed defense group and duration');
+  return {scope:'target',operation:'defense.timed',data:{recipient:i.recipient,defenses:i.defenses,...(nextRecipientStart?{nextRecipientStart:true}:{rounds})},requires:['damage-defense-policy','duration-policy','owning-application']};
  },
  'composition.source-reference':i=>{
   if(!exact(i,['reference','targetId','name','type','referenceStatus','label','relationship'])||![i.reference,i.targetId,i.name].every(text)||
@@ -103,11 +105,12 @@ export const sourceContracts={
  'condition.lodged-projectile':i=>exact(i,['recipient','degree','trigger','removal'])&&i.recipient==='recipient'&&['success','criticalSuccess'].includes(i.degree)&&i.trigger==='recipient-next-turn-end'&&i.removal==='paid-interact'?{scope:'target',operation:'condition.lodged-projectile',data:i,requires:['owning-application','cast-rank','recipient-turn-boundary','interact-recovery','shared-area-damage'],requiresGate:true}:issue('Expected reviewed hit-gated lodged projectile'),
  'condition.impalement':i=>exact(i,['recipient','degree','grounding','duration'])&&i.recipient==='recipient'&&['success','criticalSuccess'].includes(i.degree)&&i.grounding==='board-at-hit'&&exact(i.duration,['value','unit'])&&i.duration.value===10&&i.duration.unit==='round'?{scope:'target',operation:'condition.impalement',data:i,requires:['owning-application','original-spell-dc','cast-rank','grounding-authority','escape-recovery'],requiresGate:true}:issue('Expected reviewed hit-gated impalement'),
  'condition.apply':i=>{
-  if(!exact(i,['recipient','conditionId','name','value'],['reference','referenceStatus','duration','durationBinding','lifetimeBinding','valueBinding','interactRecovery','conditionValueMode'])||!actor(i.recipient)||
+  if(!exact(i,['recipient','conditionId','name','value'],['reference','referenceStatus','duration','durationBinding','lifetimeBinding','valueBinding','interactRecovery','conditionValueMode','conditionSpeedPenaltyFt','automaticRetch'])||!actor(i.recipient)||
    ![i.conditionId,i.name].every(text)||!(i.value===null||pos(i.value))||
    (i.reference!==undefined&&!text(i.reference))||(i.referenceStatus!==undefined&&!['exact-source','name-review'].includes(i.referenceStatus))||
    Object.hasOwn(i,'reference')!==Object.hasOwn(i,'referenceStatus')||i.duration!==undefined&&!duration(i.duration)||i.durationBinding!==undefined&&(i.durationBinding!=='owning-effect'||i.duration!=null))
    return issue('Expected source-linked condition and reviewed duration');
+  if(i.conditionSpeedPenaltyFt!==undefined&&(i.name!=='Sickened'||i.recipient!=='recipient'||i.conditionSpeedPenaltyFt!==-10||!pos(i.value)||i.value>2||i.duration!==undefined||i.lifetimeBinding!==undefined)||i.automaticRetch!==undefined&&(i.automaticRetch!==true||i.conditionSpeedPenaltyFt!==-10||i.value!==1))return issue('Expected reviewed Sickened-owned Speed and recovery riders');
   const checkedRemoval=i.interactRecovery==='self-athletics'&&i.name==='Clumsy'&&i.value===1&&i.conditionValueMode==='additive'&&exact(i.duration,['value','unit'])&&i.duration.unit==='round'&&i.duration.value===10;
   if(i.conditionValueMode!==undefined&&!checkedRemoval)return issue('Expected source-reviewed additive condition increase');
   if(i.interactRecovery!==undefined&&(!(checkedRemoval||i.interactRecovery==='self'&&['Blinded','Dazzled'].includes(i.name)&&i.value===null)||i.recipient!=='recipient'||i.duration===undefined||i.durationBinding!==undefined||i.lifetimeBinding!==undefined||i.valueBinding!==undefined))return issue('Expected reviewed self Interact condition recovery');
@@ -140,7 +143,7 @@ export const sourceContracts={
 export function recipientPredicateShape(raw){
  if(exact(raw,['not']))raw=raw.not;
  return exact(raw,['recipient'],['negated'])&&exact(raw.recipient,['trait'],['willing'])&&
-  ['living','undead','construct','undead-trait'].includes(raw.recipient.trait)&&
+  ['living','undead','construct','undead-trait','breathes'].includes(raw.recipient.trait)&&
   (!Object.hasOwn(raw.recipient,'willing')||raw.recipient.willing===true)&&
   (!Object.hasOwn(raw,'negated')||raw.negated===true)&&!(raw.negated&&raw.recipient.willing);
 }

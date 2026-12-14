@@ -381,6 +381,35 @@
      "selector": "strike-damage"
     }
    ]
+  },
+  {
+   "root": "pathfinder-npc-core:SK7BA4K7ALWtfNBe",
+   "item": "pathfinder-npc-core:SK7BA4K7ALWtfNBe/item:7mleAGFfBWpFQl7d",
+   "name": "Eldritch Arms",
+   "text": "In a brief ritual that takes 10 minutes, the watchmage chooses a single weapon or unarmed attack through which they can focus their magic. Strikes the watchmage makes with that weapon are magical and deal 1d6 additional force damage.",
+   "traits": [
+    "concentrate"
+   ],
+   "slug": null,
+   "weaponIds": [
+    "eG1I4q5ccO1NpjXb"
+   ],
+   "attachment": null,
+   "type": "force",
+   "category": "packet",
+   "hit": "1d6",
+   "crit": null,
+   "predicate": "always",
+   "magicalRanged": true,
+   "rules": [
+    {
+     "damageType": "force",
+     "diceNumber": 1,
+     "dieSize": "d6",
+     "key": "DamageDice",
+     "selector": "shortbow-damage"
+    }
+   ]
   }
  ]
 }

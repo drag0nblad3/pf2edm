@@ -69,7 +69,7 @@ export const nodes: Record<string, SessionNode> = {
           responses: [
             {
               id: 'dt-s3-dalen-in',
-              label: '“Pack extra rations, Dalen—we ride north after three days’ preparations.”',
+              label: '“Check our Adventurer’s Kits, Dalen—we ride north after three days’ preparations.”',
               tone: 'Loyal',
               reply:
                 'Dalen’s tense shoulders drop into a grateful grin. “Knew I could count on you. Those hounds won’t know what hit ’em.”',

@@ -34,7 +34,11 @@ const reviewed=[
   "equipment:IGgK7NAdfyAPm8V0",
   "equipment:2APHVWkqnFvecrfx",
   "equipment:WrGXBxdGeLQlvE19",
-  "equipment:YBKhjWqFuvgkArba"
+  "equipment:YBKhjWqFuvgkArba",
+  "equipment:DIBJnuEG85FYwqnM",
+  "equipment:nZygpiYsx4AlQKle",
+  "equipment:pVjtw5KSQF1YF4Jp",
+  "equipment:SUnKoeqNBsGvUAGe"
 ];
 const domain=["unholy","fear","emotion","mental","light","visual","detection","revelation","scrying","illusion","auditory","olfactory","inhaled","disease","poison"];
 const contextualOptions=["forced-movement","inflicts:prone","item:magical","inflicts:dazzled","initial-disease-exposure"];
@@ -56,10 +60,16 @@ function projectSource(x){
  }
  // The pinned Everair rule omits its type and poison qualification; the
  // printed text explicitly supplies both. Never grant a bonus to all inhaled effects.
- if(x.id==='equipment:cw3onzGfq0Ori5Mn'){
+ if(["equipment:cw3onzGfq0Ori5Mn","equipment:DIBJnuEG85FYwqnM","equipment:nZygpiYsx4AlQKle","equipment:pVjtw5KSQF1YF4Jp"].includes(x.id)){
   const expected=[{"key":"FlatModifier","predicate":["inhaled"],"selector":"fortitude","value":1}];
   if(JSON.stringify(x.system.rules)!==JSON.stringify(expected)||!x.system.description?.value?.includes('+1 item bonus to Fortitude saving throws against inhaled poisons'))throw Error('Changed reviewed Everair mask source: '+x.id);
   return {id:x.id,name:x.name,usage:x.system.usage.value,invested:x.system.traits.value.includes('invested'),publication:x.publication.title,file:x.file,saveModifiers:[{index:0,selectors:['fortitude'],type:'item',value:1,predicate:['inhaled','item:trait:poison']}],unhandled:1};
+ }
+ // Explicit condition outcomes and actual source traits, not inferred effect tags.
+ if(x.id==='equipment:SUnKoeqNBsGvUAGe'){
+  const expected=[{"key":"FlatModifier","predicate":["mental",{"or":["inflicts:confused","inflicts:controlled","inflicts:frightened","inflicts:stupefied"]}],"selector":"saving-throw","slug":"metuaks-pendant-normal","type":"item","value":1},{"key":"FlatModifier","predicate":["mental","origin:trait:fiend",{"or":["inflicts:confused","inflicts:controlled","inflicts:frightened","inflicts:stupefied"]}],"selector":"saving-throw","slug":"metuaks-pendant-fiend","type":"item","value":2}];
+  if(JSON.stringify(x.system.rules)!==JSON.stringify(expected)||!x.system.description?.value?.includes('This bonus increases to +2 if the source of the effect is a fiend.'))throw Error('Changed reviewed mental defense: '+x.id);
+  return {id:x.id,name:x.name,usage:x.system.usage.value,invested:x.system.traits.value.includes('invested'),publication:x.publication.title,file:x.file,saveModifiers:[{"index":0,"selectors":["saving-throw"],"type":"item","value":1,"predicate":["mental",{"or":["inflicts:confused","inflicts:controlled","inflicts:frightened","inflicts:stupefied"]}]},{"index":1,"selectors":["saving-throw"],"type":"item","value":2,"predicate":["mental","origin:trait:fiend",{"or":["inflicts:confused","inflicts:controlled","inflicts:frightened","inflicts:stupefied"]}]}],unhandled:1};
  }
  // The helmet's printed defense covers unholy creatures and unholy effects.
  // Preserve the distinct source trait rather than treating it as an effect tag.

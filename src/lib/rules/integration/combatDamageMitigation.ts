@@ -1,4 +1,8 @@
+import {ongoingSelfishnessResistance} from '../progression/champion';
+import {innerFireResistance} from '../combat/monkFeatRules';
+import {activeClassStance} from '../../earlyClassFeatures';
 import {levelSixResistances} from '../combat/levelSixClassFeats';
+import {wornContextualResistances,wornPersistentResistance} from './wornResistanceEquipment';
 import {timedPersistentDamageResistance} from './timedConsumableEffects';
 import {kineticistOriginResistances} from './kineticistJunctions';
 import {energyDefenses} from './energyMutagenRules';
@@ -10,8 +14,8 @@ import type {CombatDamageInput} from './combatDamage';
 import {oracleCurseDefenses} from '../../oracleClass';
 import {actorDraconicResistance} from '../../versatileHeritageChoices';
 import { strikeExploit } from './thaumaturge';
-import {arcaneCascadeSpellResistance,stancePoisonResistance} from '../../earlyClassFeatures';
-import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
+import {arcaneCascadeSpellResistance,stancePoisonResistance,stanceFireResistance} from '../../earlyClassFeatures';
+import { canonicalDamageType, damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 /** Pure shared IWR projection, also used to authorize a damage response.
  * No HP, reaction, resource, or condition mutation occurs here. */
 export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:Combatant,input:CombatDamageInput){
@@ -20,9 +24,10 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const exploit=strikeExploit(source,target,extra?.physicalAttack===true);
   // A reaction grants resistance against this event only. Merge with ordinary
   // defenses before IWR rather than reducing raw damage and stacking twice.
-  const reactionResistance=extra?.reactionResistance;
+  const ongoing=source&&!extra?.falling&&!extra?.persistentRecovery?.length&&!extra?.persistentOrigin?ongoingSelfishnessResistance(target,source.id):0;
+  const reactionResistance=Math.max(extra?.reactionResistance??0,ongoing);
   // Cobra Stance: poison resistance equal to half level.
-  const poisonResistance=stancePoisonResistance(target);
+  const poisonResistance=stancePoisonResistance(target),inner=innerFireResistance(target,activeClassStance(target)),fireResistance=Math.max(inner,stanceFireResistance(target));
   const dragonResistance=source?.traits?.includes('dragon')?actorDraconicResistance(target,source):undefined;
   // Oracular curse: weaknesses while cursebound; matching resistances and immunities are suppressed.
   const curse=oracleCurseDefenses(target);
@@ -32,8 +37,8 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const criticalHit=extra?.criticalAttack===true||extra?.criticalAttack===undefined&&input.isCrit===true&&(extra?.strike===true||extra?.physicalAttack===true);
   const skin=scopedSkinResistance(target,criticalHit);
   const energy=energyDefenses(target);
-  const persistentTypes=new Set(extra?.persistentRecovery?.filter(c=>c.name==='Persistent Damage'&&target.conditions.some(k=>k.name===c.name&&k.sourceId===c.sourceId&&k.applicationId===c.applicationId&&k.damageType===c.damageType&&k.damageFormula===c.damageFormula)).map(c=>(c.damageType??'bleed').trim().toLowerCase())??[]);
-  const persistentResistances=[...persistentTypes].flatMap(type=>{const value=timedPersistentDamageResistance(target.conditions,type);return value?[{type,value}]:[];});
+  const persistentTypes=new Set(extra?.persistentRecovery?.filter(c=>c.name==='Persistent Damage'&&target.conditions.some(k=>k.name===c.name&&k.sourceId===c.sourceId&&k.applicationId===c.applicationId&&k.damageType===c.damageType&&k.damageFormula===c.damageFormula)).map(c=>canonicalDamageType(c.damageType??'bleed'))??[]);
+  const persistentResistances=[...persistentTypes].flatMap(type=>{const value=Math.max(timedPersistentDamageResistance(target.conditions,type),wornPersistentResistance(target));return value?[{type,value}]:[];});
   // A source-bound direct effect may also carry application identity for a persistent rider.
   // Do not treat that as a persistent tick when the action owner supplied direct traits.
   const effectTraits=extra?.damageSource?.directEffectTraits;
@@ -43,14 +48,15 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   // Spell resistance is an alternative to existing resistance, not a pre-IWR damage cut.
   const cascade=extra?.spell||direct&&effectTraits?.includes('impulse')?arcaneCascadeSpellResistance(target):0;
   const cascadeResistances=cascade>0?[...new Set((extra?.packets?.map(p=>p.type)??[damageType]).map(t=>t.trim().toLowerCase()))].map(type=>({type,value:cascade})):[];
+  const wornContext=wornContextualResistances(target,source,{alchemicalSplash:extra?.alchemicalSplash,direct:!extra?.falling&&!extra?.persistentRecovery?.length&&!extra?.persistentOrigin,damageType:firstType});
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
     weaknesses:[...(target.weaknesses??[]),...curseWeak,...energy.weaknesses],
-    resistances:[...kept(extra?.aquaticResistance===true?[{type:'acid',value:5},{type:'fire',value:5}]:[]),...kept(target.resistances),...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),...kept(cascadeResistances),
+    resistances:[...kept(extra?.aquaticResistance===true?[{type:'acid',value:5},{type:'fire',value:5}]:[]),...kept(target.resistances),...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),...kept(cascadeResistances),...kept(wornContext),
     ...(skin?[skin]:[]),
     ...(dragonResistance?[dragonResistance]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
-    ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[])]};
+    ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[]),...kept(fireResistance>0?[{type:'fire',value:fireResistance}]:[]),...kept(inner>0?[{type:'cold',value:inner}]:[])]};
   // Phase Familiar: resistance to all damage and immunity to precision for this event.
   const phase=extra?.phaseFamiliarResistance??0;
   const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...(reacted.resistances??[]),{type:'all',value:phase}]}:reacted;

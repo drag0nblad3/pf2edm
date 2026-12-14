@@ -68,3 +68,50 @@ import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
  assert.equal(result.snapshot.state.find(a=>a.id===lethalTarget.id)?.defeated,true);
  assert.ok(result.snapshot.state.find(a=>a.id===lethalTarget.id)?.conditions.some(k=>k.name==='Unconscious'));
 }
+
+import {recordWeaponAttempt,weaponTurnId} from '../src/lib/rules/integration/weaponHistory';
+import {twofoldTineIntensified} from '../src/lib/rules/integration/magusTwofoldTine';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+import {enemy,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+{
+ const left={...sword,id:'left',handsRequired:1 as const,attackHands:1 as const};
+ const right={...sword,id:'right',handsRequired:1 as const,attackHands:1 as const};
+ const spare={...sword,id:'spare',handsRequired:1 as const,attackHands:1 as const};
+ const magus:Combatant={...hero,className:'Magus',playerSubclass:'Twofold Tine',stanceState:classStanceState('Arcane Cascade'),
+  weapons:[left,right,spare],heldWeaponHands:{left:1,right:1},shieldHeld:false,freeHands:0};
+ const target={...enemy,maxHp:200,currentHp:200};
+ const turnId=weaponTurnId(magus,magus.id,1)!;
+ const attempt={id:'first',turnId,weaponId:left.id,targetId:enemy.id,outcome:'failure' as const};
+ const history=recordWeaponAttempt(magus,attempt);
+ assert.equal(history[0].twofoldTineWeaponId,right.id);
+ const after={...magus,weaponAttemptsThisTurn:history};
+ const damage=(actor:Combatant,w:typeof left,turn:string|undefined,crit=false)=>planStrikeDamage(actor,target,w,[actor,target],1,crit,false,false,{weaponHistoryTurnId:turn},()=>1).extraPackets.filter(p=>p.type==='force').reduce((n,p)=>n+p.amount,0);
+ assert.equal(damage(magus,right,turnId),1);
+ assert.equal(damage(after,left,turnId),1);
+ assert.equal(damage(after,right,turnId),2);
+ assert.equal(damage(after,right,turnId,true),4);
+ assert.equal(damage({...after,level:7},right,turnId),4);
+ assert.equal(damage({...after,level:15},right,turnId),6);
+ assert.equal(damage(after,right,weaponTurnId(magus,magus.id,2)),1);
+ assert.equal(damage(after,right,undefined),1);
+ assert.equal(damage({...after,stanceState:undefined},right,turnId),0);
+ assert.equal(damage({...after,playerSubclass:'Starlit Span'},right,turnId),1);
+ assert.equal(damage({...after,heldWeaponHands:{left:1,spare:1}},spare,turnId),1);
+ const replacement={...after,heldWeaponHands:{left:1,spare:1}};
+ assert.equal(recordWeaponAttempt(replacement,{...attempt,outcome:'success'})[0].twofoldTineWeaponId,right.id);
+ assert.equal(recordWeaponAttempt({...magus,stanceState:undefined},attempt)[0].twofoldTineWeaponId,undefined);
+ assert.equal(recordWeaponAttempt({...magus,heldWeaponHands:{left:2}},attempt)[0].twofoldTineWeaponId,undefined);
+ assert.equal(recordWeaponAttempt({...magus,weapons:[left,{...right,isRanged:true}]},attempt)[0].twofoldTineWeaponId,undefined);
+ assert.equal(recordWeaponAttempt({...magus,heldWeaponHands:{left:1}}, {...attempt,twofoldTineWeaponId:right.id})[0].twofoldTineWeaponId,undefined);
+ assert.equal(twofoldTineIntensified(JSON.parse(JSON.stringify(after)),right,turnId),true);
+ const first=dispatchCombatAction(initialCombatantSnapshot([magus,target]),strikeRequest('twofold:first',magus.id,target.id,left.id),0,geometry,new SeededRandom(42));
+ assert.ok(first.route.route==='resolver'&&first.route.result.status==='completed',JSON.stringify(first.route));
+ const owner=first.snapshot.state.find(a=>a.id===magus.id)!;
+ assert.equal(owner.weaponAttemptsThisTurn?.[0]?.twofoldTineWeaponId,right.id);
+ assert.equal(twofoldTineIntensified(owner,right,turnId),true);
+ const second=dispatchCombatAction(first.snapshot,strikeRequest('twofold:second',magus.id,target.id,right.id),first.snapshot.revision,geometry,new SeededRandom(42));
+ assert.ok(second.route.route==='resolver'&&second.route.result.status==='completed',JSON.stringify(second.route));
+ assert.equal(second.snapshot.state.find(a=>a.id===magus.id)?.weaponAttemptsThisTurn?.[1]?.twofoldTineWeaponId,left.id);
+}

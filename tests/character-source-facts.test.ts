@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {ancestrySourceFacts,classSourceFacts,heritageSourceFacts,classFeatureAcquisitionLevel} from '../src/lib/characterSourceFacts';
+import {ancestryIdentity,ancestrySourceFacts,classSourceFacts,heritageSourceFacts,classFeatureAcquisitionLevel} from '../src/lib/characterSourceFacts';
 import {defaultAncestrySize} from '../src/lib/rules/combat/gridGeometry';
 import {getClassHpPerLevel,getClassWeaponRank,getClassProgressionProfile,computeSneakAttack} from '../src/lib/pf2eClassProgression';
 import {mainClassPreparationAccess,legacyPreparationAccess} from '../src/lib/rules/spellcasting/preparationAccess';
@@ -16,6 +16,15 @@ assert.equal(defaultAncestrySize('Awakened Animal (Tiny)'),'Tiny');
 const dragonet=ancestrySourceFacts('Dragonet')!;
 assert.equal(ancestrySourceFacts('Renamed creature',dragonet.id)?.size,'tiny');
 assert.equal(ancestrySourceFacts('Dragonet','bad-id'),undefined);
+// Persisted and partial check actors may predate mandatory identity fields.
+for(const missing of [undefined,null,'','   ',42] as unknown as string[]){
+ assert.equal(ancestryIdentity(missing),'');
+ assert.equal(ancestrySourceFacts(missing),undefined);
+ assert.equal(classSourceFacts(missing),undefined);
+ assert.equal(heritageSourceFacts('Human',missing),undefined);
+ assert.equal(heritageSourceFacts(missing,'Cavern Elf'),undefined);
+ assert.equal(ancestrySourceFacts(missing,dragonet.id)?.size,'tiny');
+}
 
 assert.equal(getClassHpPerLevel('Guardian'),12);
 assert.equal(getClassHpPerLevel('Wizard'),6);
