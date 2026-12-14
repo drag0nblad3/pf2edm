@@ -318,7 +318,7 @@ import {initializeEncounterWithExploration} from '../src/lib/rules/combat/encoun
  const stowed=setInventoryItemCarryState(follower,item.id,'stowed');assert.ok(stowed.ok);
  assert.deepEqual(followExpertItemModifiers(stowed.sheet),[]);
  assert.deepEqual(followExpertItemModifiers({...follower,explorationActivity:'Scout'}),[]);
- assert.deepEqual(followExpertItemModifiers({...follower,passiveItemBase:undefined}),[]);
+ assert.deepEqual(followExpertItemModifiers({...follower,source:'pathbuilder',passiveItemBase:undefined}),[]);
  assert.deepEqual(followExpertItemModifiers({...follower,inventory:[...follower.inventory!,follower.inventory!.find(i=>i.id===item.id)!]}),[]);
  const expertBase=buildCharacterSheetFromDraft(createRecommendedDraft('Rogue',5));
  const expert={...expertBase,id:'lazybones-expert',explorationActivity:'Avoid Notice' as const,skills:{...expertBase.skills,stealth:{...expertBase.skills.stealth,modifier:12,profRank:4 as const}}};
