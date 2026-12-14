@@ -1,3 +1,4 @@
+import {embeddedTooth,embeddedBleedLocked,removeEmbeddedTooth} from './embeddedInjury';
 import {heritageAssistedPersistentRecoveryDC} from '../../ancestryHeritageRules';
 import type {Combatant,ConditionInstance} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
@@ -20,7 +21,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import type {GroundGeometry} from './groundMovement';
 
 export const FIRST_AID='basic:administer-first-aid',FIRST_AID_TREATMENT='medicine.first-aid';
-type AidMode='stabilize'|'stop-bleeding';
+export type AidMode='stabilize'|'stop-bleeding'|'remove-tooth';
 const source={id:'actions:MHLuKy4nQO2Z4Am1',kind:'skill' as const,name:'Administer First Aid'};
 const traits=['manipulate'];
 export const firstAidDefinition:ActionDefinition={
@@ -40,8 +41,9 @@ export function firstAidChoices(target:Combatant):Choice[]{
  const dying=getConditionValue(target,'Dying');
  if(target.currentHp===0&&dying>0)out.push({mode:'stabilize',dc:5+ownedRecoveryCheckDC(target,dying)});
  const bleed=strongestPersistentConditions(target.conditions).find(c=>persistentDamageType(c)==='bleed');
+ if(target.conditions.some(embeddedTooth))out.push({mode:'remove-tooth',dc:26});
  const dc=bleed?.counteractTarget?.dc??bleed?.spellDC;
- if(bleed&&!bleed.afflictionGrant&&typeof dc==='number'&&Number.isSafeInteger(dc)&&dc>0)out.push({mode:'stop-bleeding',dc,bleed});
+ if(bleed&&!embeddedBleedLocked(bleed)&&!bleed.afflictionGrant&&typeof dc==='number'&&Number.isSafeInteger(dc)&&dc>0)out.push({mode:'stop-bleeding',dc,bleed});
  return out;
 }
 function eligible(state:readonly Combatant[],actorId:string,targetId:string|undefined,mode:unknown,assured:unknown,g?:StrikeGeometry){
@@ -69,6 +71,9 @@ function resolve(state:readonly Combatant[],p:Plan,g:StrikeGeometry,roll:DieRoll
  if(p.choice.mode==='stabilize'){
    next=next.map(c=>c.id!==p.target.id?c:success?settleOrdinaryStabilization(c)??c:
      degree==='criticalFailure'?settleDyingRecovery(c,'failure').actor:c);
+ }else if(p.choice.mode==='remove-tooth'){
+   if(success)next=next.map(c=>c.id===p.target.id?settleCombatConditionList(c,removeEmbeddedTooth(c.conditions)):c);
+   recovery=success;
  }else if(success){
    const check=resolveFlatCheck(Math.min(heritageAssistedPersistentRecoveryDC(p.target,'bleed'),persistentRecoveryDC(p.target,'bleed',true)),roll);
    recovery=check.success;

@@ -1,3 +1,5 @@
+import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
+import {preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
 import {ancestryScentRange} from '../../ancestryCombatPassives';
 import {classFeatRangedStrikeTargetDC} from './classFeatPassives';
 import {compiledSeeUnseen,hasCompiledTargetingConcealment} from '../effects/compiledEffects';
@@ -172,7 +174,7 @@ export function getTargetVisibilityState(
   const motionReaches=motionRange!==undefined&&!checkCreatureLine(attacker,target,tileMap,motionRange).blocked;
   const bloodRange=publishedBloodScentRange(attacker);
   const preciseBlood=bloodRange!==undefined&&publishedBloodScentAcuity(attacker,target)==='precise'&&!checkCreatureLine(attacker,target,tileMap,bloodRange).blocked;
-  const nonvisualPrecise=motionReaches||preciseBlood;
+  const nonvisualPrecise=motionReaches||preciseBlood||preciseWavesenseReaches(attacker,target,tileMap)||preciseTremorsenseReaches(attacker,target,tileMap);
   // Piercing invisibility does not reveal independent Hide/Sneak state.
   // Use existing source-owned invisibility rather than treating every
   // hidden target as invisible.

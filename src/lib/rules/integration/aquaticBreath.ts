@@ -1,3 +1,4 @@
+import {publishedMonsterBreathCapacity} from './publishedMonsterBreath';
 import {timedConsumableWaterBreathing} from './timedConsumableEffects';
 import {floodStanceRemaining,endFloodStance} from '../../earlyClassFeatures';
 import type {Combatant,GridTile} from '../../../types/pf2e';
@@ -54,7 +55,7 @@ function reconcileBreathState(a:Combatant,submerged:boolean):Combatant{
   const restored=restoreBreathing(a.aquaticBreath,a.id,true);
   return restored?effects({...a,aquaticBreath:undefined},restored.effects):a;
  }
- const modifier=con(a)!,ordinary=ownedBreathCapacity(a,Math.max(0,5+modifier)),flood=floodStanceRemaining(a);
+ const modifier=con(a)!,ordinary=Math.max(ownedBreathCapacity(a,Math.max(0,5+modifier)),publishedMonsterBreathCapacity(a)??0),flood=floodStanceRemaining(a);
  if(a.aquaticBreath){
   const s=a.aquaticBreath;
   if(!s.remaining)return ensureAquaticUnconscious(a);

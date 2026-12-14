@@ -1,3 +1,4 @@
+import {aquaticPredatorDamage} from './publishedDamagePassives';
 import {rushingGoatDamage,type PreviousMovementEvidence} from './previousActionEvidence';
 import {hallowedSpiritDamage} from './eidolonFeatures';
 import {backstabberPrecision,bountyHunterPrecision} from './archetypePrecision';
@@ -196,6 +197,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       if(rider.category==='precision')precisionDmg+=amount;
       else baseDmg+=amount;
     }
+    const aquaticPredator=aquaticPredatorDamage(attacker,weapon,options?.tileMap);
+    if(aquaticPredator){baseDiceCount+=countFormulaDice(aquaticPredator);baseDmg+=formula(aquaticPredator).total;}
     if(sedacthyExploitWeakness(attacker,target)){baseDiceCount++;baseDmg+=roll(6);}
     baseDmg += precisionDmg;
     if (isCrit) {

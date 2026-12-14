@@ -1,3 +1,4 @@
+import {embeddedBleedLocked} from './embeddedInjury';
 import {wornPersistentRecoveryDC} from './wornResistanceEquipment';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import type {GridTile} from '../../../types/pf2e';
@@ -36,17 +37,20 @@ export function strongestPersistentConditions(conditions:readonly ConditionInsta
 }
 export function removePersistentDamageType(conditions:readonly ConditionInstance[],type:string):ConditionInstance[]{
  const canonical=canonicalDamageType(type);
- return reconcileConditionDependencies(conditions.filter(c=>c.name!=='Persistent Damage'||persistentDamageType(c)!==canonical));
+ return reconcileConditionDependencies(conditions.filter(c=>c.name!=='Persistent Damage'||persistentDamageType(c)!==canonical||embeddedBleedLocked(c)));
 }
 export function mergePersistentCondition(conditions:readonly ConditionInstance[],incoming:ConditionInstance):ConditionInstance[]{
  if(incoming.name!=='Persistent Damage')throw Error('Expected persistent damage condition');
  if(!incoming.damageFormula||nominalDamageMean(incoming.damageFormula)===undefined||multiplier(incoming)===undefined)return [...conditions];
  const type=persistentDamageType(incoming);
  const related=conditions.filter(c=>c.name==='Persistent Damage'&&persistentDamageType(c)===type);
- const [strongest]=strongestPersistentConditions([...related,{...incoming,damageType:type}]);
+ const candidates=[...related,{...incoming,damageType:type}];
+ const locked=candidates.filter(embeddedBleedLocked);
+ const ordinary=strongestPersistentConditions(candidates.filter(c=>!embeddedBleedLocked(c)));
+ const survivors=[...locked,...ordinary];
  // Reconcile only after selecting the winner; removing and re-adding the
  // same surviving occurrence must not prematurely expire its dependents.
- return reconcileConditionDependencies([...conditions.filter(c=>c.name!=='Persistent Damage'||persistentDamageType(c)!==type),strongest]);
+ return reconcileConditionDependencies([...conditions.filter(c=>c.name!=='Persistent Damage'||persistentDamageType(c)!==type),...survivors]);
 }
 
 import {rollPersistentDamage,rollPersistentRecovery} from '../effects/persistentDamage';
@@ -76,6 +80,7 @@ export function settlePersistentRecovery(actor:Combatant,selected:readonly Condi
   const type=persistentDamageType(c);
   const active=strongestPersistentConditions(conditions).find(k=>persistentDamageType(k)===type);
   if(!active||active.damageFormula!==c.damageFormula||active.persistentMultiplier!==c.persistentMultiplier||active.sourceId!==c.sourceId||active.applicationId!==c.applicationId)continue;
+  if(embeddedBleedLocked(active))continue;
   // A source-backed automatic recovery is not a rolled flat check.
   if(automaticRecovery.has(type)){conditions=removePersistentDamageType(conditions,type);continue;}
   const recovery=rollPersistentRecovery(persistentRecoveryDC(actor,type),roll);
