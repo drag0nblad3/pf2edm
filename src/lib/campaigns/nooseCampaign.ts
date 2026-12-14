@@ -12,7 +12,7 @@ import {executePublishedNooseReaction} from '../rules/integration/publishedNoose
 import {enemyEscapeRequest,nativeEnemyEscapeChoice} from '../rules/integration/enemyEscape';
 import {executeEndTurn,endTurnRequest} from '../rules/integration/nativeTurnBoundary';
 import {settledEncounterVitality} from '../rules/integration/sessionVitality';
-import {advanceMinutes} from '../restTracking';
+import {advanceMinutes,gameTimeTicks} from '../restTracking';
 import {hazardPartyLevel,awardHazardResolutionXp} from './hazardRewards';
 import {restoreSimpleHazardState} from '../rules/exploration/hazardState';
 import {loadSessionProgress,saveSessionProgress,type SavedSessionProgress} from './sessionProgress';
@@ -55,7 +55,7 @@ export function nooseCheckpointIssue(session:SessionModule,p:SavedSessionProgres
  if(!mechanism||scene?.type!=='exploration'||!bound(scene)||!p.restClock||!ids.includes(e.scoutId)||!Number.isSafeInteger(e.round)||e.round<1||!s||s.pending||
  !Array.isArray(s.receipts)||s.revision!==s.receipts.length||!Array.isArray(s.state)||s.state.length<1||s.state.length>ids.length||!actor||actor.id!=='comb-pc-'+e.scoutId||actor.sourceCharacterId!==e.scoutId||
  !Number.isSafeInteger(e.objectHp)||e.objectHp<=0||e.objectHp>mechanism.maxHp||!s.state.some(a=>a.id===e.turnOwnerId)||new Set(s.state.map(a=>a.id)).size!==s.state.length||
- s.state.some(a=>!a.sourceCharacterId||!ids.includes(a.sourceCharacterId)||a.id!=='comb-pc-'+a.sourceCharacterId||a.currentHp!==p.partyHp[a.sourceCharacterId]||!eq(a.conditions,p.partyConditions?.[a.sourceCharacterId]??[]))||!hold(actor)||h?.phase!=='spent'||h.targetId!==actor.id||!r||h.transactionId!==r.request.id||
+ s.state.some(a=>!a.sourceCharacterId||!ids.includes(a.sourceCharacterId)||a.id!=='comb-pc-'+a.sourceCharacterId||a.currentHp!==p.partyHp[a.sourceCharacterId]||!eq(a.conditions,p.partyConditions?.[a.sourceCharacterId]??[])||(p.partyDaily?.[a.sourceCharacterId]!==undefined&&!eq(a.daily,p.partyDaily[a.sourceCharacterId])))||!hold(actor)||h?.phase!=='spent'||h.targetId!==actor.id||!r||h.transactionId!==r.request.id||
  !s.receipts.some(x=>eq(x,r))||r.request.actionId!==placement.triggerId)return 'Invalid noose checkpoint';
  let hp=mechanism.maxHp;
  for(const receipt of s.receipts)for(const change of receipt.changes??[])if(change.type==='hazard.object-damage'){
@@ -99,7 +99,7 @@ export function planNooseAction(session:SessionModule,progress:SavedSessionProgr
    const next=commitResolution(e.snapshot,hit.state,req,{events:[{...scope,id:tx+':check',type:'check.degree',data:{degree:hit.check.degree,natural:hit.check.natural,total:hit.check.total,dc:mechanism.ac}},{...scope,id:tx+':damage',type:'damage.after',data:{amount:hit.amount,hpLost:hit.damage.hpLost,remainingHp:hit.damage.object.hp,destroyed:hit.damage.destroyed}}],changes:[{id:tx+':object',type:'hazard.object-damage',entityId:req.targetIds[0],source:{id:placement.sourceId,kind:'hazard',name:'Web Lurker Noose'},data:{oldHp:e.objectHp,newHp:hit.damage.object.hp,weaponId:action.weaponId,destroyed:hit.damage.destroyed}}],trace:[]},'completed',[],draws);
    e.snapshot=next.snapshot;e.objectHp=hit.damage.object.hp;
   }else{
-   const end=executeEndTurn(e.snapshot,endTurnRequest(tx,actor.id,actor.conditions.some(c=>c.name==='Dying')?'check':undefined),{turnOwnerId:actor.id,round:e.round,encounterId:board.id},e.snapshot.revision,random);
+   const end=executeEndTurn(e.snapshot,endTurnRequest(tx,actor.id,actor.conditions.some(c=>c.name==='Dying')?'check':undefined),{turnOwnerId:actor.id,round:e.round,encounterId:board.id,encounterStartSeconds:(gameTimeTicks(p.restClock!.totalMinutes)-(e.round-1))*6,sizeGeometry:{encounter:board,tileMap:tiles},auraGeometry:{encounter:board,lightSources:[],darknessZones:[]}},e.snapshot.revision,random);
    if(end.status!=='completed')return;
    const turn=end.snapshot.receipts.at(-1)?.changes.find(c=>c.type==='lifecycle.turn-boundary')?.data;
    if(typeof turn?.nextIndex!=='number'||typeof turn.nextRound!=='number'||!end.snapshot.state[turn.nextIndex])return;
@@ -118,6 +118,7 @@ export function planNooseAction(session:SessionModule,progress:SavedSessionProgr
   p.partyHp[id]=v.hp;
   p.partyConditions[id]=active||actor.currentHp>0&&!actor.defeated?actor.conditions:v.conditions;
   p.partyHeroPoints[id]=actor.heroPoints??p.partyHeroPoints[id]??0;
+  if(actor.daily)p.partyDaily={...p.partyDaily,[id]:structuredClone(actor.daily)};
  }
  if(active){p.nooseEncounter=e;return p;}
  p.nooseEncounter=undefined;

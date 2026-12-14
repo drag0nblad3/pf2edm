@@ -152,3 +152,22 @@ console.log('Shared environmental initiative, component action budgets and cappe
  const ended=planPitAction(pitSession,retry,pitParty,{kind:'end'},never)!;
  assert.equal(ended.pitEncounter!.attacksThisTurn,0);
 }
+
+
+// The ongoing suffocation statistic is still available when the scout
+// cannot act. That projection must not authorize another entry or Strike.
+import {ongoingPitSaveActor,ordinaryHazardActor as pitEntryActor} from '../src/lib/campaigns/sideOfficeHazard';
+import {resolveEffectSave as pitSaveStatistic} from '../src/lib/rules/combat/statistics';
+{
+ const entered=planPitAction(pitSession,base,pitParty,{kind:'enter',actorId:scoutPc.id,transactionId:'pit-save-live',grabEdge:false},()=>10)!;
+ const impaired={...entered,partyConditions:{...entered.partyConditions,[scoutPc.id]:[{name:'Unconscious' as const,sourceId:'hazard-s6-salvage-drowning-pit:breath'},{name:'Frightened' as const,value:1}]}};
+ assert.equal(pitEntryActor(impaired,scoutPc),undefined);
+ const actor=ongoingPitSaveActor(impaired,scoutPc)!;
+ assert.ok(actor);
+ assert.equal(actor.actionsRemaining,0);
+ assert.equal(actor.reactionAvailable,false);
+ const normal=ongoingPitSaveActor(entered,scoutPc)!;
+ assert.equal(pitSaveStatistic(actor,'fortitude').total,pitSaveStatistic(normal,'fortitude').total-1);
+ assert.equal(ongoingPitSaveActor(impaired,helperPc),undefined);
+ assert.equal(ongoingPitSaveActor({...impaired,partyHp:{...impaired.partyHp,[scoutPc.id]:0},partyConditions:{...impaired.partyConditions,[scoutPc.id]:[{name:'Dead' as const}]}},scoutPc),undefined);
+}

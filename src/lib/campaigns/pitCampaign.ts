@@ -12,11 +12,9 @@ import {applyCombatDamage} from '../rules/integration/combatDamage';
 import {sessionVitality,projectSessionVitality,sessionDeathMaximum,sessionRecoveryDc,settledEncounterVitality} from '../rules/integration/sessionVitality';
 import {loseHp,resolveRecovery} from '../rules/effects/vitality';
 import {resolveCheck,checkedDie,type DieRoller} from '../rules/resolution/checks';
-import {conditionModifiers} from '../rules/effects/conditions';
-import {projectCombatConditions} from '../rules/integration/combatConditionProjection';
 import {spendAction} from '../rules/resolution/resources';
 import {hazardPerceptionRank,type HazardCheckActor} from '../rules/exploration/hazardChecks';
-import {ordinaryHazardActor} from './sideOfficeHazard';
+import {ordinaryHazardActor,ongoingPitSaveActor} from './sideOfficeHazard';
 import {challengePerceptionModifier,sessionSkillModifiers,canParticipate} from './challengeChecks';
 import {explorationSkillModifier} from '../rules/exploration/untrainedImprovisation';
 import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutagenSkills';
@@ -185,6 +183,7 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
    const result=applyCombatDamage([native.actor],{targetId:native.actor.id,rawDamage:pitfallBaseDamage(pit),damageType:'bludgeoning',extra:{falling:true}},native.actor.id,roll);
    const after=result.state[0],settled=settledEncounterVitality(after);
    p.partyHp[pc.id]=settled.hp;
+   if(after.daily)p.partyDaily={...p.partyDaily,[pc.id]:after.daily};
    p.partyConditions={...p.partyConditions,[pc.id]:[...native.actor.conditions.filter(c=>!['Dying','Dead','Unconscious','Wounded'].includes(c.name)),...settled.conditions.filter(c=>['Dying','Dead','Unconscious','Wounded'].includes(c.name)),...after.conditions.filter(c=>c.name==='Prone')]};
   }
   const state=activatePitRoutine(pit,{actorId:pc.id,transactionId:action.transactionId,enteredTrapdoor:true,fallSettled:true,outcome:avoided?'avoided':'fell'},roll)!;
@@ -206,7 +205,10 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
     if(!e.swam&&e.heightFt<e.state.routine.meter)e.heightFt=Math.max(0,e.heightFt-10);
     syncAir(p,e,pc);
     if(e.breath&&!e.breath.dead&&!p.partyConditions?.[pc.id].some(c=>c.name==='Dead')){
-     const result=endBreathTurn(e.breath,{actorId:pc.id,turn:e.breath.lastTurn+1,attackedOrCast:(e.attacksThisTurn??0)>0,mustHoldBreath:true,fortitude:{baseModifier:pc.saves.fortitude,modifiers:conditionModifiers(projectCombatConditions({conditions:p.partyConditions?.[pc.id]??[]}),{kind:'check',selector:'save',attribute:'con'})}},roll);
+     const saveActor=ongoingPitSaveActor(p,pc);
+     if(!saveActor)return;
+     // Same Fortitude statistic owner as ordinary submerged combatants.
+     const result=endBreathTurn(e.breath,{actorId:pc.id,turn:e.breath.lastTurn+1,attackedOrCast:(e.attacksThisTurn??0)>0,mustHoldBreath:true,fortitude:{baseModifier:resolveEffectSave(saveActor,'fortitude').total}},roll);
      if(result){e.breath=result.state;applyBreathEffects(p,pc,result.effects);}
     }
    }

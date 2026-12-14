@@ -44,6 +44,19 @@ export function ordinaryHazardActor(progress:SavedSessionProgress,pc:CharacterSh
     conditions.some(c=>!basicConditions.has(c.name)||c.durationRounds!==undefined||c.expiresAtSeconds!==undefined))return;
  if(!canParticipate({...pc,currentHp:hp,persistentConditions:conditions})||
     conditionRestrictions(projectCombatConditions({conditions}),{id:'stride',traits:['move']}).length)return;
+ return projectHazardActor(progress,pc,hp,conditions);
+}
+/** Ongoing suffocation needs the real statistic even after the scout becomes
+ * unconscious or reaches zero HP. This is a save projection only; it never
+ * grants entry, movement, an action budget, or a new hazard response. */
+export function ongoingPitSaveActor(progress:SavedSessionProgress,pc:CharacterSheet){
+ const pit=progress.pitEncounter,conditions=progress.partyConditions?.[pc.id]??[],hp=progress.partyHp[pc.id];
+ if(!progress.restClock||progress.currentNodeId!=='node-s6-reef-cave-entry'||!pit||pit.resolved||pit.scoutId!==pc.id||
+    !pit.state.occupants.includes(pc.id)||!Number.isSafeInteger(hp)||hp<0||hp>pc.maxHp||conditions.some(c=>c.name==='Dead')||
+    pc.tempHp>0||progress.partyTemporaryHp?.[pc.id]||pc.companions?.some(c=>c.kind==='eidolon'))return;
+ return {...projectHazardActor(progress,pc,hp,conditions).actor,actionsRemaining:0,reactionAvailable:false};
+}
+function projectHazardActor(progress:SavedSessionProgress,pc:CharacterSheet,hp:number,conditions:Combatant['conditions']){
  const weapons=availableEncounterWeapons(pc),held=initialHeldEquipmentFromSheet(pc,weapons);
  const armor=wornArmorCategories(pc);
  const shield=availableEncounterShield(pc)&&pc.shield?{...pc.shield,currentHp:progress.partyShieldHp?.[pc.id]??pc.shield.currentHp}:undefined;
