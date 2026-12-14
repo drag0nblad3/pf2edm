@@ -4,27 +4,27 @@ import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion'
 import {guardianTauntContributions,settleTauntedHostileAction} from '../lib/rules/integration/guardianActions';
 import {scopedIncomingAttackModifiers} from '../lib/rules/imports/scopedClassRules';
 import {effectiveShieldHardness} from '../lib/playerRules';
-import { criticalSpecializationActive } from '../lib/rules/integration/criticalSpecialization';
-import { classCriticalEligibility } from '../lib/rules/integration/classCriticalPredicates';
+import {criticalSpecializationActive} from '../lib/rules/integration/criticalSpecialization';
+import {classCriticalEligibility} from '../lib/rules/integration/classCriticalPredicates';
 import {maneuverDefenseDC,strikeLethality} from '../lib/rules/combat/statistics';
 import {phaseFamiliarCandidate} from '../lib/rules/integration/witchHexEffects';
-import { meleeReachFt } from '../lib/rules/combat/sizeEffects';
-import { cellsForCombatant, resolveMainDamageType } from '../lib/rules/combat/attackVfx';
-import { spiritRageGhostTouch } from '../lib/playerRules';
+import {meleeReachFt} from '../lib/rules/combat/sizeEffects';
+import {cellsForCombatant,resolveMainDamageType} from '../lib/rules/combat/attackVfx';
+import {spiritRageGhostTouch} from '../lib/playerRules';
 import {consumeMonsterHunterReward} from '../lib/rules/integration/monsterHunter';
-import { recordWeaponAttempt, weaponTurnId, countsAsWeaponStrike } from '../lib/rules/integration/weaponHistory';
-import type { TurnWeaponAttempt } from '../types/pf2e';
+import {recordWeaponAttempt,weaponTurnId,countsAsWeaponStrike} from '../lib/rules/integration/weaponHistory';
+import type {TurnWeaponAttempt} from '../types/pf2e';
 import {GUARD_CROSSBOW_ID} from '../lib/rules/integration/guardWeapons';
 import {isPublishedReloadWeaponId} from '../lib/rules/integration/publishedReloadStock';
 import {isReviewedThrownWeaponId} from '../lib/rules/integration/dockhandBottle';
 import {isReviewedWispShock} from '../lib/rules/integration/wispAbilities';
 import {revealWispShock} from '../lib/rules/integration/wispVisibility';
-import {strikeDamageSource, shadowStrikeLight} from '../lib/rules/integration/strikeDamageSource';
-import { strikeRequest } from '../lib/rules/integration/basicCombatActions';
-import { strikePilotIssues } from '../lib/rules/integration/atomicStrike';
-import { validateStrike, rollStrikeCheck } from '../lib/rules/integration/strikeCheck';
+import {strikeDamageSource,shadowStrikeLight} from '../lib/rules/integration/strikeDamageSource';
+import {strikeRequest} from '../lib/rules/integration/basicCombatActions';
+import {strikePilotIssues} from '../lib/rules/integration/atomicStrike';
+import {validateStrike,rollStrikeCheck} from '../lib/rules/integration/strikeCheck';
 import {spiritCompanionBlessed} from '../lib/rules/integration/spiritCompanion';
-import { planStrikeDamage } from '../lib/rules/integration/strikeDamage';
+import {planStrikeDamage} from '../lib/rules/integration/strikeDamage';
 import {consumeSuccessfulStrikeRiders} from '../lib/rules/imports/strikeDamageRiders';
 import {consumeFeintAttackEffects,consumeOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
 import {
@@ -48,7 +48,7 @@ import {
 import {
   updateCombatantsWithEnemyIntel,
 } from '../lib/enemyIntel';
-import { getCritSpecDescription } from '../lib/pf2eCompendium';
+import {getCritSpecDescription} from '../lib/pf2eCompendium';
 import {
   computeMAP,
   degreeLabel,
@@ -58,15 +58,23 @@ import {
   rollDie,
   rollFormula,
 } from '../lib/pf2eRules';
-import { playSfx } from '../lib/sfx';
-import { groupDamage, physicalDamage, resolveDamagePackets } from '../lib/damagePackets';
-import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
-import { CHAMPION_REACTIONS, championHitTargetEligible, ironCommandEligible } from '../lib/rules/progression/champion';
+import {playSfx} from '../lib/sfx';
+import {planDimensionalAssault} from '../lib/rules/integration/magusDimensionalAssault';
+import {applyNonTraversalPlacement} from '../lib/rules/combat/legacyBoardMovement';
+import {planShieldingStrike,settleShieldingStrikeDefense} from '../lib/rules/integration/magusShieldingStrike';
+import type {CastSelection} from '../lib/rules/integration/spellCastResources';
+import {rollSpellDisruption} from '../lib/rules/integration/spellDisruption';
+import {shootingStarWeapon,shootingStarIgnoresConcealment,grantShootingStarTrail} from '../lib/rules/integration/magusShootingStar';
+import {volatileSparkSpellstrike,volatileSparkSpellDefense,volatileSparkLoadedFirearm,volatileSparkFirearmDefense,starlitSpanSpellstrike,starlitSpanWeaponDefense,concussiveWeaponDefense} from '../lib/rules/integration/magusVolatileSpark';
+import {ammunitionTracked,playerAmmunitionIssue,playerAmmunitionReceipt,applyPlayerAmmunitionChange,PLAYER_AMMUNITION_CHANGE} from '../lib/rules/integration/playerAmmunition';
+import {groupDamage,physicalDamage,resolveDamagePackets} from '../lib/damagePackets';
+import type {DamagePacket,DamageComponent,DefensiveReactionChoice} from '../types/pf2e';
+import {CHAMPION_REACTIONS,championHitTargetEligible,ironCommandEligible} from '../lib/rules/progression/champion';
 import {devisedForStrike,consumeGuidance,investigatorWeapon,stratagemAttributeDelta,canOfferReaction,championReactionInRange} from '../lib/playerRules';
 import {
   vfxColorForDamageType,
 } from './CombatVfxLayer';
-import type { TacticalBoardViewContext } from './TacticalCombatBoard';
+import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 type Ports = Pick<TacticalBoardViewContext,"encounter"|"storedCombatants"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"pilotOwnerRef"|"resolverPending"|"combatants"|"round"|"lightSources"|"darknessZones"|"focusActionAndReturn"|"pendingReaction"|"setPendingReaction"|"pendingHeroReroll"|"setPendingHeroReroll"|"turnOwner"|"pushLog"|"boardStrikeGeometry"|"dispatchBoardTransaction"|"spawnFloat"|"spawnVfx"|"showResultBanner"|"recordEnemyAcDeduction"|"recordEnemySaveOrPercDeduction"|"isWallTile"|"forcedMoveAway"|"applyDamageToCombatant"|"spendActions"|"resolvePreparedAid"|"triggerReactiveStrikes"|"executeStrike">;
 export function executeLegacyBoardStrike(ports:Ports,
     attacker: Combatant,
@@ -82,6 +90,12 @@ export function executeLegacyBoardStrike(ports:Ports,
       halfPrecisionOnFail?: boolean;
       autoTripOnHit?: boolean;
       frightenOnHit?: boolean;
+      firearmSpellstrike?:boolean;
+      rangedSpellstrike?:boolean;
+      boomingBlast?:boolean;
+      shootingStar?:boolean;
+      shieldingStrike?:CastSelection;
+      dimensionalAssault?:CastSelection;
       extraSpellDamage?: { formula: string; type: string; persistent?:DamageComponent };
       /** Flat modifier to this attack roll (e.g. Double Slice's -2 on a non-agile second weapon). */
       attackBonusMod?: number;
@@ -97,12 +111,32 @@ export function executeLegacyBoardStrike(ports:Ports,
       nonlethal?: boolean;
     }
   ): boolean {
-  const { encounter, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, resolverPending, combatants, round, lightSources, darknessZones, focusActionAndReturn, pendingReaction, setPendingReaction, pendingHeroReroll, setPendingHeroReroll, turnOwner, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, showResultBanner, recordEnemyAcDeduction, recordEnemySaveOrPercDeduction, isWallTile, forcedMoveAway, applyDamageToCombatant, spendActions, resolvePreparedAid, triggerReactiveStrikes, executeStrike } = ports;
+  const { encounter, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, resolverPending, combatants:initialCombatants, round, lightSources, darknessZones, focusActionAndReturn, pendingReaction, setPendingReaction, pendingHeroReroll, setPendingHeroReroll, turnOwner, pushLog, boardStrikeGeometry, dispatchBoardTransaction, spawnFloat, spawnVfx, showResultBanner, recordEnemyAcDeduction, recordEnemySaveOrPercDeduction, isWallTile, forcedMoveAway, applyDamageToCombatant, spendActions, resolvePreparedAid, triggerReactiveStrikes, executeStrike } = ports;
     if(resolverPending||pilotBusyRef.current)return false;
+    let combatants=initialCombatants;
     const actionCost = options?.actionCost ?? 1;
     const mapInc = options?.mapIncrement ?? 1;
     const lethalityOnly=!!options&&Object.keys(options).every(k=>k==='nonlethal');
     const basic=options?.basicStrike??(!options||lethalityOnly);
+    const firearmSpellstrike=options?.firearmSpellstrike===true;
+    if(firearmSpellstrike&&(!volatileSparkSpellstrike(attacker,target,weapon,tileMap)||actionCost!==2&&!(actionCost===0&&options?.historyAttemptId)))return false;
+    const rangedSpellstrike=options?.rangedSpellstrike===true;
+    if(rangedSpellstrike&&(firearmSpellstrike||!starlitSpanSpellstrike(attacker,target,weapon,tileMap)||actionCost!==2&&!(actionCost===0&&options?.historyAttemptId)))return false;
+    const boomingBlast=options?.boomingBlast===true;
+    if(boomingBlast&&(!volatileSparkLoadedFirearm(attacker,weapon)||firearmSpellstrike||rangedSpellstrike))return false;
+    const shootingStar=options?.shootingStar===true;
+    if(shootingStar&&(boomingBlast||firearmSpellstrike||rangedSpellstrike||!shootingStarWeapon(attacker,weapon)||actionCost!==1&&!(actionCost===0&&options?.historyAttemptId)))return false;
+    const shielding=options?.shieldingStrike;
+    const shieldPlan=shielding&&actionCost===1?planShieldingStrike(attacker,target,shielding,combatants,tileMap,weapon.id):undefined;
+    if(shielding&&(weapon.isRanged||firearmSpellstrike||rangedSpellstrike||boomingBlast||shootingStar||actionCost===1&&!shieldPlan||actionCost!==1&&!(actionCost===0&&options?.historyAttemptId)))return false;
+    const dimensional=options?.dimensionalAssault;
+    const origin=attacker;
+    const geometry=dimensional&&actionCost===1?boardStrikeGeometry().strike:undefined;
+    const assault=dimensional&&geometry?planDimensionalAssault(origin,target,dimensional,combatants,geometry,weapon.id):undefined;
+    if(dimensional&&(weapon.isRanged||shielding||firearmSpellstrike||rangedSpellstrike||boomingBlast||shootingStar||actionCost===1&&!assault||actionCost!==1&&!(actionCost===0&&options?.historyAttemptId)))return false;
+    if(assault){attacker=assault.actor;weapon=assault.weapon;combatants=assault.moved;}
+    const ammoTracking=ammunitionTracked(encounter);
+    if((firearmSpellstrike||boomingBlast||rangedSpellstrike||shootingStar)&&actionCost>0){const issue=playerAmmunitionIssue(attacker,weapon,ammoTracking);if(issue){pushLog({actorName:attacker.name,side:'pc',action:'Spellstrike',detail:issue});return false;}}
     const legality=validateStrike(attacker,target,weapon,combatants,tileMap,actionCost,basic);
     if(!legality.allowed){
       if(legality.message)pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:legality.message});
@@ -121,7 +155,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     if(boardStrikeGeometry(true).strike?.regeneration?.grants.length){pushLog({actorName:attacker.name,side:attacker.side,action:'Strike unavailable',detail:'Legacy Strike is disabled in a native regeneration encounter.'});return false;}
     if(isReviewedThrownWeaponId(weapon.id)||weapon.id===GUARD_CROSSBOW_ID||attacker.side==='enemy'&&isPublishedReloadWeaponId(weapon.id))return false;
     if(attacker.side==='enemy'&&target.side==='pc'&&actionCost>0&&options?.dodgeDecision===undefined&&target.hasNimbleDodge&&canOfferReaction(target)&&!cannotAct(target)&&!unseenStateFor(attacker,target)){
-      const currentAC=getEffectiveAC(target,attacker,combatants,tileMap,{ranged:weapon.isRanged});
+      const currentAC=getEffectiveAC(target,attacker,combatants,tileMap,{ranged:weapon.isRanged,shootingStar});
       if(currentAC.circumstanceBonus<2){
         setPendingReaction({type:'nimble_dodge',reactorId:target.id,triggerActorId:attacker.id,triggerActionLabel:attacker.name+' targets '+target.name+' with '+weapon.name+'. Use Nimble Dodge before the attack roll?',onDecision:accept=>{executeStrike(attacker,target,weapon,{...options,dodgeDecision:accept});}});
         return true;
@@ -134,8 +168,33 @@ export function executeLegacyBoardStrike(ports:Ports,
       options?.onWeaponAttempt?.(entry);
       setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,weaponAttemptsThisTurn:recordWeaponAttempt(c,entry)}:c));
     };
-    const taunt=guardianTauntContributions(storedCombatants,attacker.id,[target.id],true);
+    if(assault){
+      if(!rollSpellDisruption(origin,assault.spell,()=>rollD20()).success){
+        spendActions(origin.id,1,0,'ordinary');
+        setCombatants(prev=>prev.map(c=>c.id===origin.id?{...c,...assault.resources,spellstrikeSpent:origin.spellstrikeSpent}:c));
+        pushLog({actorName:origin.name,side:'pc',action:'Dimensional Assault',detail:'Cast disrupted.'});return true;
+      }
+      setCombatants(prev=>applyNonTraversalPlacement(prev,origin.id,assault.point).map(c=>c.id===origin.id?{...c,...assault.resources}:c));
+      pushLog({actorName:origin.name,side:'pc',action:'Dimensional Assault',detail:'Teleported to square '+assault.point.x+', '+assault.point.y+'.'});
+    }
+    if(shieldPlan){
+      const disruption=rollSpellDisruption(attacker,shieldPlan.spell,()=>rollD20());
+      if(!disruption.success){
+        spendActions(attacker.id,1,0,'ordinary');
+        setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,...shieldPlan.resources,spellstrikeSpent:attacker.spellstrikeSpent}:c));
+        pushLog({actorName:attacker.name,side:'pc',action:'Shielding Strike',detail:'Cast disrupted.'});return true;
+      }
+      const childSuccess=!shieldPlan.magic||rollSpellDisruption(attacker,shieldPlan.magic.spell,()=>rollD20()).success;
+      setCombatants(prev=>{
+        const paid=prev.map(c=>c.id===attacker.id?{...c,...shieldPlan.resources}:c);
+        return childSuccess?settleShieldingStrikeDefense(paid,attacker.id,shieldPlan,attemptId+':shield'):paid;
+      });
+      if(!childSuccess)pushLog({actorName:attacker.name,side:'pc',action:'Shielding Strike',detail:'Shield cantrip disrupted; melee Strike continues.'});
+    }
+    const taunt=guardianTauntContributions(assault?combatants:storedCombatants,attacker.id,[target.id],true);
+    const ammo=(firearmSpellstrike||boomingBlast||rangedSpellstrike||shootingStar)&&actionCost>0?playerAmmunitionReceipt(attacker,weapon,ammoTracking):undefined;
     spendActions(attacker.id, actionCost, mapInc,basic?'strike':'ordinary');
+    if(ammo)setCombatants(prev=>applyPlayerAmmunitionChange(prev,{id:attemptId+':ammunition',type:PLAYER_AMMUNITION_CHANGE,entityId:attacker.id,source:{id:'basic:strike',kind:'basic',name:'Strike'},data:ammo}));
     if(taunt.guardians.length)setCombatants(prev=>settleTauntedHostileAction(prev,attacker.id,[target.id],true,attemptId)??prev);
     setCombatants((prev) =>
       prev.map((c) => {
@@ -161,7 +220,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     const wpnVfxColors = vfxColorForDamageType(weapon.damageType);
     const hasSureStrike = hasCondition(attacker, 'Sure Strike');
     const vis = getStrikeVisibilityState(attacker, target, encounter, tileMap, lightSources, darknessZones,weapon.isRanged);
-    if (vis.flatCheckDC > 0 && !hasSureStrike) {
+    if (vis.flatCheckDC > 0 && !hasSureStrike&&!shootingStarIgnoresConcealment(combatants,target.id,vis,shootingStar)) {
       const flatRoll = rollD20();
       if (flatRoll < vis.flatCheckDC) {
         recordAttempt('failure');
@@ -226,12 +285,13 @@ export function executeLegacyBoardStrike(ports:Ports,
       setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,reactionAvailable:false}:c));
       extraAtkNotes.push(target.name+' Nimble Dodge (+2 circumstance AC)');
     }
-    const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged,extraCircumstanceAC:nimbleDodgeUsed?2:0 });
+    const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged,shootingStar,extraCircumstanceAC:nimbleDodgeUsed?2:0 });
     const isOffGuard = baseAcRes.isOffGuard;
     const ac = baseAcRes.ac;
     const devised=devisedForStrike(attacker,target.id,weapon);
     const {nat,rollNote,total,degree}=rollStrikeCheck(attacker,target.id,weapon,bonus,ac,rollDie);
     recordAttempt(degree);
+    if(shootingStar&&(degree==='success'||degree==='criticalSuccess'))setCombatants(prev=>grantShootingStarTrail(prev,attacker.id,target.id));
     options?.onAttackRoll?.();
     setCombatants((prev) =>
       prev.map((c) => {
@@ -460,7 +520,8 @@ export function executeLegacyBoardStrike(ports:Ports,
       }
     }
     const primaryDamage=Math.max(1,baseDmg+runeBonus);
-    const damagePackets=groupDamage([{amount:primaryDamage,type:weapon.damageType,precision:Math.min(primaryDamage,precisionDmg)},...extraPackets]);
+    const weaponAlternative=firearmSpellstrike?volatileSparkSpellDefense(attacker,target,weapon,tileMap):boomingBlast?volatileSparkFirearmDefense(attacker,weapon):rangedSpellstrike?starlitSpanWeaponDefense(attacker,target,weapon,tileMap):shootingStar?concussiveWeaponDefense(weapon):undefined;
+    const damagePackets=groupDamage([{amount:primaryDamage,type:weapon.damageType,precision:Math.min(primaryDamage,precisionDmg),...(weaponAlternative?{defenseAlternative:{...weaponAlternative,includesImmunity:true as const}}:{})},...extraPackets]);
     const totalRawDmg=damagePackets.reduce((sum,p)=>sum+p.amount,0);
     const precisionPart=damagePackets.reduce((sum,p)=>sum+(p.precision??0),0);
     const nonlethal=strikeLethality(weapon,options?.nonlethal,attacker).nonlethal&&(!extraPackets.length||damagePlan.hallowedOnly||damagePlan.cascadeOnly)&&!runeBonus&&!persistentOnHit.length&&!options?.extraSpellDamage;
