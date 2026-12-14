@@ -1,3 +1,4 @@
+import {filterDragonArcanaDraftChoices} from './rules/spellcasting/dragonArcana';
 import {fixedArchetypeFocusRootId} from './rules/spellcasting/archetypeFocusGrants';
 import {wizardSchoolSpells} from './rules/spellcasting/wizardSchoolFocus';
 import {appendClassFeatFocusGrants} from './rules/spellcasting/classFeatFocusGrants';
@@ -48,10 +49,10 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   const spellMod = mods[spellAbility];
 
   if(cls.name==='Necromancer'){
-    spellcasters.push(buildNecromancerDirge(draft,lvl,spellMod,spellProf,5+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)})));
+    spellcasters.push(buildNecromancerDirge(draft,lvl,spellMod,spellProf,5+cantripExpansionBonus({className:cls.name,level:lvl,feats:feats.filter(f=>f.slot!==undefined)}),feats));
     focusSpells.push(...necromancerGraveSpells(lvl,feats));
   }else if(cls.name==='Animist'){
-    spellcasters.push(buildAnimistPrepared(draft,lvl,spellMod,spellProf));
+    spellcasters.push(buildAnimistPrepared(draft,lvl,spellMod,spellProf,feats));
     const ids=draft.animistApparitions??[];
     const pool=apparitionSpellPool(ids,lvl,spellMod,spellProf),vessel=primaryVessel(ids,lvl);
     if(pool&&vessel){spellcasters.push(pool);focusSpells.push(vessel);}
@@ -73,6 +74,11 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       }
     }
 
+    // Validate explicitly selected Dragon Arcana spells before any class
+    // grant/repertoire budget is applied. Class gifts are added independently.
+    const owner={level:lvl,feats},pool={castingType:cls.castingType,tradition,slotsMax};
+    const pickFields=['selectedCantrips','selectedRank1Spells','selectedRank2Spells','selectedRank3Spells','selectedRank4Spells','selectedRank5Spells'] as const;
+    draft={...draft,...Object.fromEntries(pickFields.map((field,rank)=>[field,filterDragonArcanaDraftChoices(draft[field]??[],rank,owner,pool)]))};
     const mind=cls.name === 'Psychic' ? psychicMind(draft.subclassName) : undefined;
     const mindSchedule=mind?psychicAcquisitionSchedule(draft.subclassName):undefined;
     const psiNames=mind?psychicPsiNames(draft.subclassName,lvl):[];
