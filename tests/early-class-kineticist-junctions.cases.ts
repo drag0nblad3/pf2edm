@@ -155,7 +155,6 @@ import {routeNativeBlast} from '../src/lib/rules/integration/nativeElementalBlas
 
 import {metalJunctionDamage,metalJunctionTypes,METAL_JUNCTION} from '../src/lib/rules/integration/kineticistJunctions';
 import {metalContactPlan} from '../src/lib/rules/integration/metalJunctionContact';
-import {routeNativeBlast} from '../src/lib/rules/integration/nativeElementalBlast';
 import {strikeRequest,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 {
