@@ -166,10 +166,13 @@ export {titanSlingerApplies} from './rules/integration/weaponStepRules';
 export {GRASPING_REACH_SOURCE,ownsGraspingReach,graspingReachWeaponEligible,graspingReachSelection,graspingReachActive,selectGraspingReachWeapon,reconcileGraspingReach} from './rules/integration/ancestryEquipmentModes';
 export function verySneakyMaxDistance(actor:AncestryActor,speed:number):number{
  const base=Math.max(0,Math.floor(speed/10)*5);
- const refined=actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
-  actor.playerAncestry?.trim().toLowerCase()==='wayang'&&
-  !!ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat:'Refined Motion in Darkness',sourceId:'feats:yJhMyG1HHUZEX7SS'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
- return ownsAncestryFeat(actor,'goblin','Very Sneaky')||refined?Math.min(speed,base+5):base;
+ const extended=actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&[
+  {trait:'wayang',feat:'Refined Motion in Darkness',sourceId:'feats:yJhMyG1HHUZEX7SS'},
+  {trait:'goblin',feat:'Very Sneaky',sourceId:'feats:oeGowXO2P6rHbZfY'},
+  {trait:'fetchling',feat:'Slink',sourceId:'feats:LbyNDCxFEkjp0iG7'},
+  {trait:'hobgoblin',feat:'Sneaky',sourceId:'feats:augNhQ51eSlZyead'},
+ ].some(row=>ancestryIdentity(actor.playerAncestry??'')===row.trait&&!!ownedFixedAncestrySource(actor.feats??[],actor.level??0,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'));
+ return extended?Math.min(speed,base+5):base;
 }
 /** Only explicitly authored terrain causes qualify. A forest/mountain map
  * theme alone does not establish what made an individual square difficult.
