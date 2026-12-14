@@ -29,7 +29,14 @@ export function planDowntimeProject(campaign:CampaignState,pcId:string,kind:Down
  }
  if(kind==='Learn a Spell'){
   if(days<1)return;
-  const plan=prepareLearnSpell(campaign,pcId,description,roll,timestamp);
+  let sourceId=description,discountDays:number|undefined;
+  if(description.startsWith('[')){
+   try{const payload:unknown=JSON.parse(description);
+    if(!Array.isArray(payload)||payload.length!==2||typeof payload[0]!=='string'||payload[1]!=='shorthand')return;
+    sourceId=payload[0];discountDays=days;
+   }catch{return;}
+  }
+  const plan=prepareLearnSpell(campaign,pcId,sourceId,roll,timestamp,discountDays);
   return plan?current=>settleLearnSpell(current,plan):undefined;
  }
  if(kind==='Crafting'){
