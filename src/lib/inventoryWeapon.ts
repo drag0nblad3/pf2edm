@@ -92,7 +92,7 @@ export function acquiredMundaneShield(record:EquipmentRecord|undefined,name:stri
 export function acquiredSturdyShield(record:EquipmentRecord|undefined,name:string):ShieldProfile|undefined{
  if(!record||record.type!=='shield'||record.n!==name||!sturdyShieldTier({equipmentSourceId:record.id}))return;
  const tier=sturdyShieldTier({equipmentSourceId:record.id});
- const stats={1:[8,64],2:[10,80],3:[13,104],4:[15,120],5:[17,136],6:[20,160]} as Record<number,number[]>;
+ const stats={minor:[8,64],lesser:[10,80],moderate:[13,104],greater:[15,120],major:[17,136],supreme:[20,160]} as const;
  const values=tier?stats[tier]:undefined;
  if(!values)return;
  const [hardness,maxHp]=values;
