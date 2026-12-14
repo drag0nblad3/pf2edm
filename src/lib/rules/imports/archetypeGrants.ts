@@ -54,6 +54,7 @@ const grants={
  agent:{feat:pathfinderAgent},
  spellmaster:{feat:{id:'feats:vuApM8xHOZs4o6oS',name:'Spellmaster Dedication',level:6}},
  wingedWarrior:{feat:{id:'feats:c3JnbVKag8I19OA1',name:'Winged Warrior Dedication',level:2}},
+ gustingSpell:{root:{id:'feats:c3JnbVKag8I19OA1',name:'Winged Warrior Dedication',level:2},feat:{id:'feats:riQ8sn3Gpbr3LdtR',name:'Gusting Spell',level:4}},
  wingBounce:{root:{id:'feats:c3JnbVKag8I19OA1',name:'Winged Warrior Dedication',level:2},feat:{id:'feats:HXjDDIannDMNxMIz',name:'Wing Bounce',level:4}},
  dragonDisciple:{feat:{id:'feats:oo34CloLefFRi72w',name:'Dragon Disciple Dedication',level:2}},
  kaijuOath:{root:{id:'feats:lxfVXvlOK8id3MqA',name:'Spirit Warrior Dedication',level:2},feat:{id:'feats:9MbeKaIV8Xa7H4Of',name:'Kaiju Defense Oath',level:4}},
@@ -78,6 +79,8 @@ const grants={
  quickStudy:{root:loremaster,feat:{id:'feats:aLJsBBZzlUK3G8MW',name:'Quick Study',level:4}},
  orthographicMastery:{root:loremaster,feat:{id:'feats:5qXw5Gl9TxbPMZLB',name:'Orthographic Mastery',level:4}},
  magicalEdification:{root:loremaster,feat:{id:'feats:chmQgMamyaZX90Tc',name:'Magical Edification',level:4}},
+ fanDancer:{feat:fanDancer},
+ flutteringMisdirection:{root:fanDancer,feat:{id:'feats:Rgx0AJoX6k6HcC7Q',name:'Fluttering Misdirection',level:6}},
  soloDancer:{root:fanDancer,feat:{id:'feats:0Rr1uS9pmYa5j9f9',name:'Solo Dancer',level:4}},
  sweepingFanBlock:{root:fanDancer,feat:{id:'feats:dY8LGT6KDcGy93GY',name:'Sweeping Fan Block',level:6}},
  petalStep:{root:fanDancer,feat:{id:'feats:2cygD6uy4AxJ7XCj',name:'Petal Step',level:4}},
@@ -122,7 +125,7 @@ export function reviewedActionDedication(feat:{n:string;sourceId?:string}){
 export function ownedArchetypeGrant(owner:GrantOwner,key:keyof typeof grants){
  if(owner.side!=='pc'||!Number.isSafeInteger(owner.level))return;
  // These published archetype skill feats may occupy a normal skill slot.
- const skillSources=new Set(['feats:wpqKltAoJjRQgWow','feats:B2sX3irC8DEH7JyY','feats:5qXw5Gl9TxbPMZLB']);
+ const skillSources=new Set(['feats:wpqKltAoJjRQgWow','feats:B2sX3irC8DEH7JyY','feats:5qXw5Gl9TxbPMZLB','feats:Rgx0AJoX6k6HcC7Q']);
  const owned=(spec:Root)=>{
   const rows=(owner.feats??[]).filter(f=>f.name===spec.name&&(f.category==='Archetype'||f.category==='Skill'&&skillSources.has(spec.id))&&
    Number.isSafeInteger(f.level)&&f.level>=spec.level&&f.level<=owner.level!&&
