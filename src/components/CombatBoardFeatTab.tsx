@@ -41,7 +41,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                                 return <button key={mode} type="button" disabled={!request||!preview||preview.route!=='resolver'||!preview.result.allowed} className="rounded border border-white/20 px-2 py-2 text-xs capitalize disabled:opacity-40" onClick={()=>selectedTarget&&dispatchBoardTransaction(tauntRequest('board:taunt:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,mode),boardStrikeGeometry())}>{mode}</button>;
                               })}</div>
                             </div>}
-                            {activeCombatant.investigationTargetId&&<div className="text-xs text-[#E5B85C]">Investigating: {context.storedCombatants.find(c=>c.id===activeCombatant.investigationTargetId)?.name??'Encounter target'} · +1 investigation checks</div>}
+                            {activeCombatant.investigationTargetId&&<div className="text-xs text-[#E5B85C]">Investigating: {context.storedCombatants.find(c=>c.id===activeCombatant.investigationTargetId)?.name??'Encounter target'} · +{activeCombatant.level>=9?2:1} investigation checks</div>}
                             <AlchemistOracleActions
                               assistant={context.nativeRegeneration?undefined:context.linkedCompanions.find(c=>c.labAssistant)}
                               actor={activeCombatant}

@@ -598,7 +598,7 @@ function useSessionRunnerController({
     if(now===undefined)return 0;
     const plan=planAuthoredInvestigation(actor,context,now,minutes,interrogation);
     if(!plan)return 0;
-    setPartyDaily(prev=>({...prev,[actor.id]:{...(prev[actor.id]??actor.daily),investigationCases:plan.daily.investigationCases,actionReadyAt:{...(prev[actor.id]??actor.daily)?.actionReadyAt,...plan.daily.actionReadyAt}}}));
+    setPartyDaily(prev=>({...prev,[actor.id]:{...(prev[actor.id]??actor.daily),investigationCases:plan.daily.investigationCases,actionReadyAt:{...(prev[actor.id]??actor.daily)?.actionReadyAt,[plan.cooldownKey]:plan.readyAt}}}));
     setRecoveryLog(prev=>[actor.name+' · Pursue a Lead: '+context.investigationTopicId+(plan.replaced?' (replaced '+plan.replaced+')':''),...prev.slice(0,12)]);
     return plan.extraMinutes;
   };
