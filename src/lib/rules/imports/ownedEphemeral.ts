@@ -28,7 +28,7 @@ export function translateEphemeralOffGuard(raw:Record<string,unknown>,options:Re
  return {predicate:t.predicate} as const;
 }
 type Participant=Pick<Combatant,'id'|'initiativeStatistic'|'firstRoundActive'|'firstTurnStarted'>;
-export type AttackEphemeralContext={owner:Participant;target:Participant;initiativeOrder:readonly Pick<Combatant,'id'>[];deniesSurprise?:boolean};
+export type AttackEphemeralContext={owner:Participant;target:Participant;initiativeOrder:readonly Pick<Combatant,'id'>[];deniesSurprise?:boolean;nativeSoloDancerAuthority?:boolean};
 /** Use the native snapshot's initiative order, never sorted initiative
  * totals (ties and Dying can change the actual order). Unknown domains
  * are absent rather than false, including under a negated predicate. */
@@ -57,6 +57,8 @@ export function attackEphemeralScope(ownerId:string,targetId:string,conditions:{
 // admission; this set neither authorizes nor excludes other source roots.
 const surpriseIds=new Set(['class-features:w6rMqmGzhUahdnA7','feats:io6eJGrw701WbmYe']);
 export function suppressEphemeralSource(sourceId:string,context?:AttackEphemeralContext){
+ // The native Solo Dancer projection owns prerequisite and source validation.
+ if(sourceId==='feats:0Rr1uS9pmYa5j9f9'&&context?.nativeSoloDancerAuthority)return true;
  return surpriseIds.has(sourceId)&&!!context&&(context.deniesSurprise===true||context.target.firstTurnStarted!==false);
 }
 /** Compatibility only: old class sheets without a source-linked feature
