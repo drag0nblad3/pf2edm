@@ -8,7 +8,7 @@ export const costs=[1,2,3] as const;
 type Cost=typeof costs[number];
 export const actionId=(cost:Cost,area=false)=>'spell:direct-save:'+(area?'area:':'')+cost;
 export const gustingActionId=(cost:1|2)=>'spell:direct-save:gusting:'+cost;
-export function gustingChoiceFor(request:ActionRequest):import('./gustingSpell').GustingChoice|undefined{
+export function gustingChoiceFor(request:ActionRequest):import('./directGustingSpell').GustingChoice|undefined{
  const choices=request.choices;
  if(![gustingActionId(1),gustingActionId(2)].includes(request.actionId)||!choices||
   (choices.gustingOrder!=='before'&&choices.gustingOrder!=='after')||typeof choices.gustingX!=='number'||!Number.isSafeInteger(choices.gustingX)||typeof choices.gustingY!=='number'||!Number.isSafeInteger(choices.gustingY)||

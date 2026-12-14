@@ -1,3 +1,4 @@
+import {fanFeintDefinition} from './fanDancerFeint';
 import {poisonToothDefinition} from './poisonTooth';
 import {swimTogetherDefinition} from './swimTogether';
 import {bloodNourishmentDefinition} from './bloodNourishment';
@@ -237,6 +238,7 @@ registry.registerAction(runningReloadDefinition);
 registry.registerAction(suddenChargeDefinition);
 registry.registerAction(beastChargeDefinition);
 registry.registerAction(scoutsChargeDefinition);
+registry.registerAction(fanFeintDefinition);
 registry.registerAction(wingBounceDefinition);
 registry.registerAction(suplexDefinition);
 registry.registerAction(elbowBreakerDefinition);

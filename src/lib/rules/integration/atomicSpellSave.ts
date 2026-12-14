@@ -1,7 +1,7 @@
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
 import {checkCreatureLine as classFeatAuraLine} from '../combat/visibility';
 import {planCastExecution} from './spellCastResources';
-import {gustingSource,gustingEligible,gustingShapeIssue,planGustingFlight,gustingMoveChange,type GustingChoice} from './gustingSpell';
+import {gustingSource,gustingEligible,gustingShapeIssue,planGustingFlight,gustingMoveChange,type GustingChoice} from './directGustingSpell';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {avoidsSaveDamage} from '../resolution/damage';
 import {CONSUME_SPELL_DEFENSE,consumeSpellDefense,spellDefenseChanges,armedDefenseModifiers} from './armedDefense';

@@ -277,7 +277,7 @@ import {compiledSustainChoices,planLiveCompiledSustain} from '../src/lib/rules/i
 }
 
 import {gustingSaveSpellRequest} from '../src/lib/rules/integration/atomicSpellSave';
-import {gustingEligible} from '../src/lib/rules/integration/gustingSpell';
+import {gustingEligible} from '../src/lib/rules/integration/directGustingSpell';
 import {resolveSpellEntry as gustingResolveSpell} from '../src/lib/pf2eCompendium';
 import {classifyImportedFeat as gustingFeat} from '../src/lib/compendium/characterRules';
 {

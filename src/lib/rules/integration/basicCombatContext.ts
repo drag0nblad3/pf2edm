@@ -1,3 +1,4 @@
+import {FAN_FEINT} from './fanDancerFeint';
 import {SWIM_TOGETHER} from './swimTogether';
 import {WRIGGLING_RUSH} from './wrigglingRush';
 import {monkStrikeIds} from './monkStrikeActions';
@@ -164,6 +165,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     const paired=pairedActivityIds.find(id=>pairedActionId(id)===d.id);
     if(paired){
       if(Array.isArray(r.choices?.weaponIds))facts['activity.weapons']=r.choices.weaponIds;
+      if(paired==='spinning-staff'){if(typeof r.choices?.optionKey==='string')facts['activity.optionKey']=r.choices.optionKey;if(typeof r.choices?.rank==='number')facts['activity.rank']=r.choices.rank;}
       if(r.choices?.stunningBlows===true)facts['activity.stunningBlows']=true;
       if(r.choices?.stumblingFeint===true)facts['activity.stumblingFeint']=true;
       if(paired==='published-strike-series'&&r.choices?.stepTargetIds!==undefined)facts['activity.stepTargets']=r.choices.stepTargetIds;
@@ -179,6 +181,10 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===WING_BOUNCE){
       for(const key of ['firstX','firstY','secondX','secondY'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       for(const key of ['firstMode','secondMode'] as const){const v=r.choices?.[key];if(v==='leap'||v==='fly')facts['activity.'+key]=v;}
+    }
+    if(d.id===FAN_FEINT){
+      for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
+      if(r.choices?.timing==='before'||r.choices?.timing==='after'||r.choices?.timing==='none')facts['activity.timing']=r.choices.timing;
     }
     if(d.id===SCOUTS_CHARGE){
       for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}

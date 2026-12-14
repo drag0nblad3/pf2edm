@@ -1,5 +1,6 @@
 import {gustingSaveSpellRequest} from '../lib/rules/integration/atomicSpellSave';
-import type {GustingChoice} from '../lib/rules/integration/gustingSpell';
+import type {GustingChoice} from '../lib/rules/integration/directGustingSpell';
+import {shootingStarIgnoresConcealment} from '../lib/rules/integration/magusShootingStar';
 import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
 import {settleOrdinaryStabilization} from '../lib/rules/integration/dyingState';
 import {resolveLegacySpellBuff} from './resolveLegacySpellBuff';
@@ -14,6 +15,7 @@ import { buildAreaWaveCells, cellsForCombatant, countSpellDice, effectiveVfxDice
 import { consumeMonsterHunterReward } from '../lib/rules/integration/monsterHunter';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
 import {areaSaveSpellRequest,canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
+import {gustingSpellRequest} from '../lib/rules/integration/gustingSpell';
 import {requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice} from '../lib/compendium/primitiveSpellDisplay';
 import {primitiveSpellRow,primitiveEmanationTargets,primitiveLinkedRecipient} from '../lib/rules/integration/primitiveSpellBinding';
 import {compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
@@ -56,7 +58,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gusting?:GustingChoice}
+    selection?: {deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number};gusting?:GustingChoice}
   ): void {
   const { encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves, reviewedAuras, setReviewedAuras } = ports;
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
@@ -75,7 +77,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
     if(selection?.gusting){
       const geometry=boardStrikeGeometry().strike;
-      if(!castChoice||!castPlan?.ok||!chosenTarget||!geometry||spellshapeActive||bloodMagicSelection||castPlan.option.psiAmp||castPlan.option.bondedRecall||!canPay(activeCombatant,cost+1))return;
+      if(!castChoice||!castPlan?.ok||!chosenTarget||!geometry||spellshapeActive||reachSpellActive||widenSpellActive||bloodMagicSelection||castPlan.option.psiAmp||castPlan.option.bondedRecall||!canPay(activeCombatant,cost+1))return;
       const request=gustingSaveSpellRequest('board:spell:gusting:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},chosenTarget.id,selection.gusting);
       if(!request||!canRouteDirectSaveSpell(combatantSnapshot,request,geometry,spell)){pushLog({actorName:activeCombatant.name,side:'pc',action:'Gusting Spell',detail:'No supported combined flight and casting route for this selection.'});return;}
       ++pilotSequence.current;
@@ -86,6 +88,31 @@ export function executeLegacyBoardSpell(ports:Ports,
       pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');
       setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
       castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);
+      return;
+    }
+    const publishAtomic=(result:ReturnType<typeof executeDirectSaveSpell>,expected:number)=>{
+      if(result.status!=='completed'&&result.status!=='disrupted'&&result.status!=='pending'){
+        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='rejected'?result.issues.map(i=>i.message).join('; '):'Cast was not committed.'});return;
+      }
+      pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');
+      setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
+      castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);
+    };
+    const atomicRandom=()=>new SeededRandom(Math.floor(Math.random()*0x100000000));
+    // Exclusive native Gusting Spell composition. The shared request builders
+    // own target count and area recipients before the authoritative preview.
+    if(selection?.gustingAfter){
+      const geometry=boardStrikeGeometry().strike;
+      if(!castChoice||!castPlan?.ok||castPlan.option.psiAmp||!geometry||spellshapeActive||reachSpellActive||widenSpellActive||bloodMagicSelection||geometry.regeneration?.grants.length||selection.deliveryId||selection.weaponId||selection.lingering)return;
+      const cast={...castChoice,actionCost:cost},profile=primitiveSpellRow(spell,activeCombatant,cost,castChoice.programChoice);
+      if(!profile)return;
+      const id='board:gusting-spell:'+(++pilotSequence.current);
+      const state=combatantSnapshot.state;
+      const targets=profile.emanation?primitiveEmanationTargets(state,activeCombatant,profile,geometry):selection.targetIds??(chosenTarget?[chosenTarget.id]:[]);
+      const base=profile.area?compiledAreaSpellRequest(id,cast,profile.area.type==='emanation'?undefined:chosenTile??undefined,state,spell,geometry):targets?.length?compiledEffectSpellRequest(id,cast,targets):undefined;
+      if(!base)return;
+      const request=gustingSpellRequest(base,selection.gustingAfter),expected=combatantSnapshot.revision;
+      publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);
       return;
     }
     if(widenSpellActive)spell=applyWidenSpell(spell);
@@ -209,15 +236,6 @@ export function executeLegacyBoardSpell(ports:Ports,
         castPlan?.ok&&castPlan.option.casterIndex>=0&&sc?{spell,dc:spellDC}:undefined);
       if(!sizePlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:sizePlan.reason});return;}
     }
-    const publishAtomic=(result:ReturnType<typeof executeDirectSaveSpell>,expected:number)=>{
-      if(result.status!=='completed'&&result.status!=='disrupted'&&result.status!=='pending'){
-        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='rejected'?result.issues.map(i=>i.message).join('; '):'Cast was not committed.'});return;
-      }
-      pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');
-      setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
-      castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);
-    };
-    const atomicRandom=()=>new SeededRandom(Math.floor(Math.random()*0x100000000));
     // Delivery is exclusive. Never fall back to a remote ordinary cast.
     if(selection?.deliveryId){
       const geometry=boardStrikeGeometry().strike;
@@ -507,7 +525,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       const immunities=spellEffectImmunity(primaryTarget,spell);
       if(immunities.length){spawnImmunityOverlay(primaryTarget);spawnFloat(primaryTarget.x,primaryTarget.y,'IMMUNE','miss');playSfx('miss');pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:primaryTarget.name+' immune ('+immunities.join(', ')+').'});return;}
       const spellVis = getTargetVisibilityState(activeCombatant, primaryTarget, encounter, tileMap, lightSources, darknessZones);
-      if (spellVis.flatCheckDC > 0 && !sure) {
+      if (spellVis.flatCheckDC > 0 && !sure&&!shootingStarIgnoresConcealment(combatants,primaryTarget.id,spellVis)) {
         const flat = rollD20();
         if (flat < spellVis.flatCheckDC) {
           playSfx('miss');
