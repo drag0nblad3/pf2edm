@@ -14,11 +14,14 @@ import {loseHp,resolveRecovery} from '../rules/effects/vitality';
 import {resolveCheck,checkedDie,type DieRoller} from '../rules/resolution/checks';
 import {conditionModifiers} from '../rules/effects/conditions';
 import {projectCombatConditions} from '../rules/integration/combatConditionProjection';
-import {stackModifiers} from '../rules/resolution/modifiers';
 import {spendAction} from '../rules/resolution/resources';
 import {hazardPerceptionRank,type HazardCheckActor} from '../rules/exploration/hazardChecks';
 import {ordinaryHazardActor} from './sideOfficeHazard';
-import {challengeModifier,canParticipate} from './challengeChecks';
+import {challengePerceptionModifier,sessionSkillModifiers,canParticipate} from './challengeChecks';
+import {explorationSkillModifier} from '../rules/exploration/untrainedImprovisation';
+import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutagenSkills';
+import {resolveEffectSave} from '../rules/combat/statistics';
+import {computeMAP} from '../pf2eRules';
 import {ownedToolkit,toolkitCheckModifier} from '../equipmentToolkits';
 import {ensureCharacterInventory,initialHeldEquipmentFromSheet} from '../inventorySynthesis';
 import {availableEncounterWeapons} from '../combatCarriedItems';
@@ -76,6 +79,8 @@ export function pitCheckpointIssue(session:SessionModule,p:Pick<SavedSessionProg
 }
 const live=(p:SavedSessionProgress,pc:CharacterSheet)=>({...pc,currentHp:p.partyHp[pc.id],persistentConditions:p.partyConditions?.[pc.id]??[]});
 const current=(e:PitEncounter)=>e.order[e.cursor]?.id;
+const pitAthletics=(pc:CharacterSheet,action:string)=>explorationSkillModifier(pc,'athletics',action,{extra:sessionSkillModifiers(pc,'athletics')});
+const pitThieveryRank=(pc:CharacterSheet)=>effectiveExplorationSkillRank(pc,'thievery')??0;
 // Same authored approach/reach authority used for opening and sealing.
 function pitObjectAccess(e:PitEncounter,actorId:string,componentId:string){
  const inside=e.state.occupants.includes(actorId),nearRim=!inside||e.heightFt>=25;
@@ -145,7 +150,7 @@ export function pitTurnChoices(p:SavedSessionProgress,party:readonly CharacterSh
  if(prone){add({kind:'stand'},'Stand');return options;}
  if(e.state.door==='closed'&&(!inside||e.heightFt>=25)){
   add({kind:'force'},'Force Open (DC 22'+(e.jammedDoor?', jammed −2':'')+')');
-  if(kit&&(a.skills.thievery?.profRank??0)>=2)add({kind:'open'},'Disable a Device: open door (DC 22)',2);
+  if(kit&&pitThieveryRank(a)>=2)add({kind:'open'},'Disable a Device: open door (DC 22)',2);
  }
  const strikeActor=pitStrikeActor(p,pc,e);
  if(strikeActor)for(const componentId of ['door','spout-1','spout-2','spout-3','spout-4']){
@@ -161,7 +166,7 @@ export function pitTurnChoices(p:SavedSessionProgress,party:readonly CharacterSh
  } 
  if((!inside&&e.state.door!=='closed'||inside&&e.heightFt>=25)){
   if(!e.state.spoutsKnownBy.includes(pc.id)&&(hazardPerceptionRank(pc)??0)>=4)add({kind:'seek'},'Seek water spouts (DC 22)');
-  if(kit&&(a.skills.thievery?.profRank??0)>=2&&e.state.spoutsKnownBy.includes(pc.id))for(const componentId of ['spout-1','spout-2','spout-3','spout-4'].filter(id=>!e.state.routine.inactiveComponents.includes(id)))add({kind:'seal',componentId},'Seal '+componentId+' (DC 18)',2);
+  if(kit&&pitThieveryRank(a)>=2&&e.state.spoutsKnownBy.includes(pc.id))for(const componentId of ['spout-1','spout-2','spout-3','spout-4'].filter(id=>!e.state.routine.inactiveComponents.includes(id)))add({kind:'seal',componentId},'Seal '+componentId+' (DC 18)',2);
  }
  return options;
 }
@@ -173,7 +178,7 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
   const choice=pitEntryChoices(scene,p,party).find(c=>c.id===action.actorId);
   if(!choice||action.grabEdge&&!choice.grabEdge||!action.transactionId)return;
   const pc=party.find(c=>c.id===choice.id)!,native=ordinaryHazardActor(p,pc)!;
-  const reflex=native.actor.saves.reflex+stackModifiers(conditionModifiers(projectCombatConditions(native.actor),{kind:'check',selector:'reflex',attribute:'dex'})).total;
+  const reflex=resolveEffectSave(native.actor,'reflex').total;
   const edge=action.grabEdge?resolveCheck({baseModifier:reflex,dc:climbDc},roll):undefined;
   const avoided=edge?.degree==='success'||edge?.degree==='criticalSuccess';
   if(!avoided){
@@ -227,14 +232,14 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
    e.actions=debit.pool.regular;
    if(action.kind==='stand'){p.partyConditions={...p.partyConditions,[pc.id]:(p.partyConditions?.[pc.id]??[]).filter(c=>c.name!=='Prone')};}
    else if(action.kind==='haul'){
-    const check=resolveCheck({baseModifier:challengeModifier(a,'athletics'),dc:15},roll);
+    const check=resolveCheck({baseModifier:pitAthletics(a,'haul'),dc:15},roll);
     if(check.degree==='success'||check.degree==='criticalSuccess'){
      e.state=settlePitExit(pit,e.state,e.scoutId,true)!;e.heightFt=30;
      syncAir(p,e,party.find(a=>a.id===e.scoutId)!);
     }
     e.message='Rescue: '+check.degree;
    }else if(action.kind==='climb'||action.kind==='swim'){
-    const check=resolveCheck({baseModifier:challengeModifier(a,'athletics'),dc:action.kind==='climb'?climbDc:swimDc},roll);
+    const check=resolveCheck({baseModifier:pitAthletics(a,action.kind),dc:action.kind==='climb'?climbDc:swimDc},roll);
     if(check.degree==='success'||check.degree==='criticalSuccess'){
      const distance=5+5*Math.floor(pc.speedFt/20)+(check.degree==='criticalSuccess'?5:0);
      e.heightFt=Math.min(action.kind==='swim'?e.state.routine.meter:30,e.heightFt+distance);
@@ -251,9 +256,14 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
    }else{
     const stat=action.kind==='seek'?'perception':action.kind==='force'?'athletics':'thievery';
     const kit=stat==='thievery'?readyToolkit(a):undefined;
-    const actor:HazardCheckActor={id:pc.id,currentHp:a.currentHp,statistic:stat,rank:stat==='perception'?hazardPerceptionRank(pc)??0:a.skills[stat].profRank,
-     modifier:stat==='perception'?pc.perception+stackModifiers(conditionModifiers(projectCombatConditions({conditions:a.persistentConditions??[]}),{kind:'check',selector:'perception',attribute:'wis'})).total:kit?toolkitCheckModifier(a,stat,kit):challengeModifier(a,stat)};
-    if(action.kind==='force'&&e.jammedDoor)actor.modifier-=2;
+    const actor:HazardCheckActor={id:pc.id,currentHp:a.currentHp,statistic:stat,rank:stat==='perception'?hazardPerceptionRank(pc)??0:effectiveExplorationSkillRank(a,stat)??0,
+     modifier:stat==='perception'?challengePerceptionModifier(a,'seek',[],true):stat==='thievery'?toolkitCheckModifier(a,stat,kit,[],'disable-a-device'):pitAthletics(a,'force-open')};
+    if(action.kind==='force'){
+     actor.modifier+=computeMAP(e.attacksThisTurn??0,[])-(e.jammedDoor?2:0);
+     // Force Open has the attack trait: subsequent object Strikes and
+     // repeated Force Open checks share the same paid attack counter.
+     e.attacksThisTurn=(e.attacksThisTurn??0)+1;
+    }
     const request=action.kind==='seal'?action:{kind:action.kind as 'seek'|'open'|'force'};
     const check=attemptPitComponentCheck(pit,e.state,request,actor,{actorId:pc.id,transactionId:e.state.routine.transactionId,accessAndActionReady:true,consequencesReady:true},roll);
     if(!check)return;

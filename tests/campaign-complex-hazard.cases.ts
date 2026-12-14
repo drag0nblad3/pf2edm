@@ -134,3 +134,21 @@ assert.equal(isNextOwnedRound('machine',1,{turnOwnerId:'machine',round:2}),true)
 assert.equal(componentActionBudget([{id:'pump-a',actions:2},{id:'pump-b',actions:1}],['pump-b'])?.pool.regular,2);
 assert.deepEqual(increaseBoundedMeter({current:28,maximum:30},5),{pool:{current:30,maximum:30},applied:2,full:true});
 console.log('Shared environmental initiative, component action budgets and capped resource recovery.');
+
+
+// Force Open's attack trait is part of the same pit turn attack counter
+// as ordinary object Strikes, including a failed attempt against the door.
+{
+ const entered=planPitAction(pitSession,base,pitParty,{kind:'enter',actorId:scoutPc.id,transactionId:'pit-map-live',grabEdge:false},()=>10)!;
+ const failed=planPitAction(pitSession,entered,pitParty,{kind:'force'},()=>1)!;
+ assert.equal(failed.pitEncounter!.state.door,'closed');
+ assert.equal(failed.pitEncounter!.jammedDoor,true);
+ assert.equal(failed.pitEncounter!.attacksThisTurn,1);
+ const retry=planPitAction(pitSession,failed,pitParty,{kind:'force'},()=>6)!;
+ assert.equal(retry.pitEncounter!.state.door,'closed');
+ assert.equal(retry.pitEncounter!.attacksThisTurn,2);
+ assert.equal(retry.pitEncounter!.actions,1);
+ assert.equal(pitCheckpointIssue(pitSession,retry,pitParty.map(p=>p.id)),undefined);
+ const ended=planPitAction(pitSession,retry,pitParty,{kind:'end'},never)!;
+ assert.equal(ended.pitEncounter!.attacksThisTurn,0);
+}
