@@ -111625,6 +111625,11 @@
                         {
                           "formula": "1d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "1d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 1,
@@ -111645,10 +111650,28 @@
                         {
                           "formula": "1d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "1d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 2,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ]
@@ -111687,6 +111710,11 @@
                         {
                           "formula": "2d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "2d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 1,
@@ -111707,10 +111735,28 @@
                         {
                           "formula": "2d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "2d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 2,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ]
@@ -111749,6 +111795,11 @@
                         {
                           "formula": "3d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "3d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 1,
@@ -111769,10 +111820,28 @@
                         {
                           "formula": "3d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "3d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 2,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ]
@@ -111811,6 +111880,11 @@
                         {
                           "formula": "4d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "4d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 1,
@@ -111831,10 +111905,28 @@
                         {
                           "formula": "4d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "4d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 2,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ]
@@ -111873,6 +111965,11 @@
                         {
                           "formula": "5d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "5d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 1,
@@ -111893,10 +111990,28 @@
                         {
                           "formula": "5d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "5d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 2,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ]
@@ -111935,6 +112050,11 @@
                         {
                           "formula": "6d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "6d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 1,
@@ -111955,10 +112075,28 @@
                         {
                           "formula": "6d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "6d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 2,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ]
@@ -111997,6 +112135,11 @@
                         {
                           "formula": "7d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "7d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 1,
@@ -112017,10 +112160,28 @@
                         {
                           "formula": "7d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "7d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 2,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ]
@@ -112059,6 +112220,11 @@
                         {
                           "formula": "8d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "8d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 1,
@@ -112079,10 +112245,28 @@
                         {
                           "formula": "8d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "8d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 2,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ]
@@ -112121,6 +112305,11 @@
                         {
                           "formula": "9d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "9d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 1,
@@ -112141,10 +112330,28 @@
                         {
                           "formula": "9d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "9d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 2,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ]
@@ -112183,6 +112390,11 @@
                         {
                           "formula": "10d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "10d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 1,
@@ -112203,10 +112415,28 @@
                         {
                           "formula": "10d6",
                           "type": "cold"
+                        },
+                        {
+                          "formula": "10d4",
+                          "type": "vitality",
+                          "recipientTrait": "undead"
                         }
                       ],
                       "multiplier": 2,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.check-modifier",
+                    "input": {
+                      "recipient": "recipient",
+                      "selector": "all Speeds",
+                      "value": -10,
+                      "type": "circumstance",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ]
@@ -112215,9 +112445,8 @@
           }
         ]
       },
-      "manualFollowups": [
-        "The piercing and cold damage packets are bound. The rank-scaled additional vitality damage against undead and the one-round critical-hit circumstance penalty to all Speeds are not automated."
-      ],
+      "conditionalDice": true,
+      "groupedTimedModifiers": true,
       "legacy": true
     },
     {

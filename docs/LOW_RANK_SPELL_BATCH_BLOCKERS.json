@@ -610,7 +610,7 @@
       "sourceFingerprint": "933f994c8cceecd1b15e8364f69e5aacd7d12020688f8235e93b09a1c3180e18",
       "name": "Purifying Icicle",
       "rank": 1,
-      "blockedBy": "The piercing and cold damage packets are bound. The rank-scaled additional vitality damage against undead and the one-round critical-hit circumstance penalty to all Speeds are not automated. Exact-head generator and native runtime verification pending.",
+      "blockedBy": "The piercing, cold, undead-only rank-scaled vitality packets and critical-hit one-round circumstance Speed penalty are bound. Published text specifies undead; the pinned Foundry rule uses negative-healing, so this reviewed program uses explicit undead traits rather than broadening the rider to all void-healing creatures. Exact-head generator and native runtime verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },

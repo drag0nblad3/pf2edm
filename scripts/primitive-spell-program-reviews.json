@@ -6242,12 +6242,26 @@
             "0",
             "1"
           ],
-          "multiplier": 2
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "effect.check-modifier",
+              "input": {
+                "recipient": "recipient",
+                "selector": "all Speeds",
+                "value": -10,
+                "type": "circumstance",
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
         }
       },
-      "manualFollowups": [
-        "The piercing and cold damage packets are bound. The rank-scaled additional vitality damage against undead and the one-round critical-hit circumstance penalty to all Speeds are not automated."
-      ]
+      "conditionalDice": true,
+      "groupedTimedModifiers": true
     },
     {
       "sourceId": "spells:mtlyAyf30JnIvxVn",

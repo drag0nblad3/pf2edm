@@ -323,5 +323,23 @@ for(const [name,rank,tradition,dice] of [
   assert.equal(result.snapshot.state[0].actionsRemaining,1);
   assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
   assert.equal(result.snapshot.state[1].currentHp,100-(natural===.99?dice*2:0),name);
+  if(name==='Purifying Icicle'){
+   assert.equal(readPrimitiveModifiers(result.snapshot.state[1],'all-speeds',[]).some(m=>m.value===-10&&m.type==='circumstance'&&m.applicable!==false),natural===.99);
+   const expired=tickLiveCompiledEffects(result.snapshot.state[1],[caster.id],'start');
+   assert.equal(readPrimitiveModifiers(expired,'all-speeds',[]).some(m=>m.value===-10&&m.type==='circumstance'&&m.applicable!==false),false);
+  }
  }
+}
+
+// Purifying Icicle: the extra vitality packet is gated by the actual undead trait.
+for(const rank of [1,2]){
+ const spell=resolvePrimitiveSpell('Purifying Icicle',rank,'divine',rank*2-1);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:rank*2-1,heroPoints:0,spellcasters:[{...directCaster,tradition:'divine' as const,attackBonus:25,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,x:1,y:0,zFt:0,ac:20,currentHp:100,maxHp:100,tempHp:0,traits:['undead'],conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name==='Purifying Icicle')!;
+ const request=compiledEffectSpellRequest('icicle-undead:'+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},foe.id);
+ let first=true;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{if(first){first=false;return .99;}return .01;}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Icicle undead cast failed');
+ assert.equal(result.snapshot.state[1].currentHp,100-2*(2*rank+1+rank));
 }
