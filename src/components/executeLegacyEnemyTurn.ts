@@ -109,7 +109,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       return !!request&&dispatchBoardTransaction(request,geometry);
     };
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
-     if(decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='jet'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
+     if(decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='jet'||decision.type==='steal-shadow'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if(strict&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','blood-drain','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
     if(decision.type==='retch'||decision.type==='pickup'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if (decision.type === 'end') {
@@ -369,7 +369,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
             const save=spell.saveType??'will';
             const cover=!spell.isSpellAttack&&area&&save==='reflex'?getAreaCoverBonus(pc,area.origin.x,area.origin.y,tileMap):0;
             const spellDcTotal=resolveSpellDC(caster,ab.dc??0).total;
-            const saveOf=(n:number)=>betterCounterResult(resolveSpellSave(caster,pc,spell,save,n,spellDcTotal,[{source:'area:cover',type:'circumstance',value:cover},...commanderBannerFearModifiers(combatants,pc,save,spell.traits,{encounter,tileMap,lightSources,darknessZones})]),counterSpellResults.get(pc.id),(nat,total)=>applySpellIncapacitation(spell,caster.level,pc.level,'save',evaluateDegreeOfSuccess(nat,total,spellDcTotal)).degree);
+            const saveOf=(n:number)=>betterCounterResult(resolveSpellSave(caster,pc,spell,save,n,spellDcTotal,[{source:'area:cover',type:'circumstance',value:cover},...commanderBannerFearModifiers(combatants,pc,save,spell.traits,{encounter,tileMap,lightSources,darknessZones})],{effectClock:{encounterId:encounter.id,nowSeconds:freeGeometry.strike?.nowSeconds}}),counterSpellResults.get(pc.id),(nat,total)=>applySpellIncapacitation(spell,caster.level,pc.level,'save',evaluateDegreeOfSuccess(nat,total,spellDcTotal)).degree);
             const applyFor=(nat:number)=>{
               let deg:DegreeOfSuccess;
               let packets:DamagePacket[];

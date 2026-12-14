@@ -1,3 +1,4 @@
+import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {composeArmorClass,verifiedArmorClassBasis,type ArmorClassBasis} from './rules/resolution/armorClass';
 import { explicitRuneTier, importedArmorRunes, importedArmorRuneTiers } from './rules/imports/equipmentProvenance';
@@ -111,6 +112,17 @@ export function wornArmorCategories(pc:CharacterSheet):ArmorCategory[] {
   return categories;
 }
 
+const regimentTraining={source:'feats:sebJQz7jABxL0pQS',name:'Armored Regiment Training',className:'commander',level:1};
+export function ownsArmoredRegimentTraining(pc:Pick<CharacterSheet,'className'|'level'|'feats'>):boolean{
+ return ownsReviewedClassFeat({...pc,side:'pc'},regimentTraining,true);
+}
+/** Treat verified heavy armor as one Bulk lighter for this owner, without
+ * mutating the item or its physical source Bulk. */
+export function regimentArmorBulk(pc:Pick<CharacterSheet,'className'|'level'|'feats'>,item:InventoryItemEntry):number|undefined{
+ if(!ownsArmoredRegimentTraining(pc)||item.category!=='armor'||item.bulk===undefined||item.bulk<1)return;
+ const source=resolveEquipmentReference(item.equipmentSourceId,[stripItemRunes(item.name)],'armor');
+ if(source?.category==='heavy'&&normItemName(source.n)===normItemName(stripItemRunes(item.name)))return Math.max(0,item.bulk-1);
+}
 /** Sleeping in armor is an explicit rest choice, not inferred from the
  * normal daytime equipment loadout. Only one identifiable worn suit can
  * authorize it; Comfort and Steel Skin waive this cause of fatigue. */
@@ -121,7 +133,7 @@ export function nightlyArmorOption(pc:CharacterSheet):{name:string;causesFatigue
  const source=resolveEquipmentReference(item.equipmentSourceId,[name],'armor');
  if(!source||normItemName(source.n)!==normItemName(name)||!['light','medium','heavy'].includes(source.category??''))return;
  const steelSkin=(pc.skills.survival?.profRank??0)>=2&&!!ownedArchetypeGrant({...pc,side:'pc'},'steelSkin');
- return {name:item.name,causesFatigue:!source.t.includes('comfort')&&!steelSkin};
+ return {name:item.name,causesFatigue:!source.t.includes('comfort')&&!steelSkin&&!ownsArmoredRegimentTraining(pc)};
 }
 
 const categories:readonly ArmorCategory[]=['unarmored','light','medium','heavy'];
