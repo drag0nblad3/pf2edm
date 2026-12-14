@@ -216,9 +216,10 @@ export function decideEnemyAction(
     for (let i = 0; i < enemy.abilities.length; i++) {
       const ab = enemy.abilities[i];
       if (typeof ab.actions === 'number' && ab.actions <= enemy.actionsRemaining) {
-        if(ab.type==='spell'&&ab.spell&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,nearestPc.id)){
+        if(ab.type==='spell'&&ab.spell){
           const plan=planMonsterSpellTargets(enemy,ab.spell,allCombatants,encounter,tileMap);
-          if(plan)return {type:'ability',abilityIndex:i,targetId:plan.aimTargetId??plan.targets[0]?.id};
+          const targetId=plan?.aimTargetId??plan?.targets[0]?.id;
+          if(plan&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,targetId))return {type:'ability',abilityIndex:i,targetId};
         }
         if(ab.type==='aoe'&&areaAimAcceptable(enemy,ab,nearestPc,allCombatants)&&distToNearest<=(ab.rangeFt??25)&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,nearestPc.id))
           return {type:'ability',abilityIndex:i,targetId:nearestPc.id};
