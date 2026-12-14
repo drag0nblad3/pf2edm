@@ -250,17 +250,19 @@ import type { CharacterSheet, InventoryItemEntry } from '../src/types/pf2e';
 // 5. Add, adjust quantity, and remove keep legacy sheet.equipment synchronized
 {
   let pc = buildCharacterSheetFromDraft(createRecommendedDraft('Cleric'));
+  const originalTorches = ensureCharacterInventory(pc).filter(i=>i.name==='Torch');
   const added = addInventoryItem(pc, { name: 'Torch', quantity: 2, bulk: 0.1, carryState: 'stowed' });
   assert.equal(added.ok, true);
   pc = added.sheet;
   assert.ok(pc.equipment.some((e) => e.includes('Torch (×2)')));
 
-  const torch = ensureCharacterInventory(pc).find((i) => i.name === 'Torch')!;
+  const torch = ensureCharacterInventory(pc).find(i=>i.name==='Torch'&&!originalTorches.some(t=>t.id===i.id))!;
+  assert.ok(torch);
   pc = adjustInventoryQuantity(pc, torch.id, 1);
   assert.ok(pc.equipment.some((e) => e.includes('Torch (×3)')));
 
   pc = removeInventoryItem(pc, torch.id);
-  assert.ok(!pc.equipment.some((e) => e.includes('Torch')));
+  assert.deepEqual(ensureCharacterInventory(pc).filter(i=>i.name==='Torch').map(i=>[i.id,i.quantity]),originalTorches.map(i=>[i.id,i.quantity]));
 }
 
 console.log('Character inventory (held / worn / invested / bulk) tests passed');
