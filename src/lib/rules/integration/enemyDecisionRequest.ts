@@ -1,3 +1,4 @@
+import {animalShieldRequest} from './animalShield';
 import {stealShadowRequest} from './stealShadow';
 import {drenchRequest} from './areaFireExtinguish';
 import {monsterScamperRequest} from './ancestryActions';
@@ -47,6 +48,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'stow':case 'draw':return d.weapon||d.shield?equipmentRequest(id,actor.id,d.type==='stow'?'basic:stow':'basic:draw',d.shield?{kind:'shield'}:{kind:'weapon',weaponId:d.weapon!.id}):undefined;
   case 'reload':return d.weapon?enemyReloadRequest(id,actor,d.weapon):undefined;
   case 'drench':return drenchRequest(id,actor.id);
+  case 'animal-shield':return t?animalShieldRequest(id,actor.id,t):undefined;
   case 'clockwork-defense':return clockworkDefenseRequest(id,actor.id,t);
   case 'pack-seek':return packSeekRequest(id,actor.id);
   case 'heft-crate':return d.crateThrow?heftCrateRequest(id,actor.id,d.crateThrow):undefined;

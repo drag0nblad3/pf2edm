@@ -1,3 +1,4 @@
+import {animalShieldCover} from '../integration/animalShield';
 import {legchairCover} from './mountSupport';
 import {ridingFeat} from '../integration/mountedCombat';
 import {studentWaterCover,aquaticOffGuard} from './waterMovement';
@@ -82,10 +83,10 @@ export function getEffectiveAC(
   if(hasCondition(target,'Magic Shield'))candidates.push({source:'Magic Shield',type:'circumstance',value:1});
 
   // Cover: lesser (+1, a creature in the way), standard (+2, cover terrain), greater (+4, Take Cover behind standard)
-  let coverBonus = 0;
+  let coverBonus = animalShieldCover(target,allCombatants);
   if (attacker) {
     const los = checkCreatureLine(attacker,target,tileMap);
-    coverBonus = los.coverBonus;
+    coverBonus = Math.max(coverBonus,los.coverBonus);
     coverBonus=Math.max(coverBonus,creatureCoverBonus(attacker,target,allCombatants),studentWaterCover(target,attacker,tileMap));
   }
   if(attacker && !opts?.area && legchairCover(allCombatants,target.id)){
@@ -123,7 +124,7 @@ export function getAreaCoverBonus(
   oy: number,
   tileMap: Map<string, GridTile>
 ): number {
-  let cover = Math.max(checkCreatureLine({x:ox,y:oy},target,tileMap).coverBonus,studentWaterCover(target,{x:ox,y:oy},tileMap));
+  let cover = Math.max(animalShieldCover(target),checkCreatureLine({x:ox,y:oy},target,tileMap).coverBonus,studentWaterCover(target,{x:ox,y:oy},tileMap));
   if (hasCondition(target, 'Taking Cover')) cover = cover >= 2 ? 4 : Math.max(cover, 2);
   return cover;
 }

@@ -1,3 +1,4 @@
+import {animalShieldDefinition} from './animalShield';
 import {drenchDefinition} from './areaFireExtinguish';
 import {stealShadowDefinition} from './stealShadow';
 import {mountDefinition} from './mountAction';
@@ -232,6 +233,7 @@ registry.registerAction(finalSurgeDefinition);
 registry.registerAction(longJumpDefinition);
 registry.registerAction(bosunCommandDefinition);
 registry.registerAction(clockworkDefenseDefinition);
+registry.registerAction(animalShieldDefinition);
 registry.registerAction(dockhandSwigDefinition);
 registry.registerAction(dockhandBottleDrawDefinition);
 registry.registerAction(guardReloadDefinition);

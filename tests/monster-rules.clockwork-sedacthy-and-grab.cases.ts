@@ -171,3 +171,37 @@ const plateReceipt=allyPlate.snapshot.receipts[0].changes.filter(c=>c.type===CON
 assert.equal(plateReceipt.length,1);
 assert.equal(plateReceipt[0].data.targetId,clockAlly.id);
 assert.equal(plateReceipt[0].entityId,clockSoldier.id);
+
+import {animalShieldRequest,animalShieldCover,chooseAnimalShield} from '../src/lib/rules/integration/animalShield';
+import {getAreaCoverBonus} from '../src/lib/rules/combat/armorClass';
+{
+ const placement=instantiateCreature({compendiumId:sedacthySpeakerRoot,id:'shield-speaker',spawnX:1,spawnY:1});
+ const morayPlacement=instantiateCreature({compendiumId:'pathfinder-monster-core:WamGnH8v0QHz8NFr',id:'shield-moray',spawnX:2,spawnY:1});
+ const encounter={...soldierFight,enemies:[placement,morayPlacement],terrainTiles:[]};
+ const spawned=initializeCombatants([],encounter,[]);
+ const speaker={...spawned.find(c=>c.sourceEnemyId===placement.id)!,x:1,y:1,zFt:0,actionsRemaining:3,conditions:[]};
+ const moray={...spawned.find(c=>c.sourceEnemyId===morayPlacement.id)!,x:2,y:1,zFt:0,conditions:[]};
+ const foe={...clockTarget,x:1,y:4,zFt:0};
+ const tileMap=new Map();
+ const strike={...clockG.strike,encounter,tileMap,turnOwnerId:speaker.id};
+ const geometry={encounter,tileMap,strike};
+ assert.equal(chooseAnimalShield(speaker,[speaker,moray,foe],strike),moray.id);
+ assert.equal(chooseAnimalShield(speaker,[speaker,{...moray,size:'Medium',spaceSquares:undefined},foe],strike),undefined);
+ assert.equal(chooseAnimalShield(speaker,[speaker,{...moray,traits:['elemental']},foe],strike),undefined);
+ const req=animalShieldRequest('animal-shield',speaker.id,moray.id);
+ const before=initialCombatantSnapshot([speaker,moray,foe]);
+ const result=dispatchCombatAction(before,req,0,geometry,{next:()=>{throw Error('Animal Shield requires no roll');}});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ const after=result.snapshot.state,protectedSpeaker=after.find(c=>c.id===speaker.id)!;
+ assert.equal(protectedSpeaker.actionsRemaining,2);
+ assert.equal(animalShieldCover(protectedSpeaker,after),2);
+ assert.equal(animalShieldCover(after.find(c=>c.id===moray.id)!,after),0);
+ assert.equal(clockworkAC(protectedSpeaker,foe,after,tileMap).coverBonus,2);
+ assert.equal(getAreaCoverBonus(protectedSpeaker,foe.x,foe.y,tileMap),2);
+ assert.equal(animalShieldCover(clockworkTick(after,[speaker.id],'start').combatants.find(c=>c.id===speaker.id)!),0);
+ const separated=updateLegacyCombatants(result.snapshot,state=>state.map(c=>c.id===moray.id?{...c,x:6}:c));
+ assert.equal(animalShieldCover(separated.state.find(c=>c.id===speaker.id)!),0);
+ const returned=updateLegacyCombatants(separated,state=>state.map(c=>c.id===moray.id?{...c,x:2}:c));
+ assert.equal(animalShieldCover(returned.state.find(c=>c.id===speaker.id)!,returned.state),0);
+ console.log('Animal Shield: exact source, chosen animal, action cost, cover, turn expiry and permanent separation.');
+}
