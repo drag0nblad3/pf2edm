@@ -1,3 +1,7 @@
+import {GORILLA_POUND,WOLF_DRAG,TIGER_SLASH,TIGER_SLASH_PUSH,ONE_INCH_PUNCH,ONE_INCH_PUNCH_THREE,monkStrikeIds,monkStrikeRequest,monkStrikeAvailable} from './monkStrikeActions';
+import {weaponReady} from '../../playerEquipmentRules';
+import {MOUNTAIN_STRONGHOLD} from '../combat/monkFeatRules';
+import {TRIBUTARY_CIRCULATION,TRIBUTARY_RECOVERY,monkDefenseRequest,tributaryRecoveryAvailable} from './monkDefenseActions';
 import {EXPLODE} from './inventorInnovation';
 import {explodeRequest,explodeIssue} from './inventorExplode';
 import type {Combatant,ImportedFeat} from '../../../types/pf2e';
@@ -9,6 +13,29 @@ import {overdriveRequest} from './inventorOverdriveAction';
 type Ports=Pick<BoardClassContext,'boardStrikeGeometry'|'selectedTarget'|'encounter'|'tileMap'|'lightSources'|'darknessZones'|'storedCombatants'|'setCombatants'|'pushLog'|'round'|'dispatchBoardTransaction'|'pilotSequence'>;
 /** Keep the board adapter separate from class mechanics and the large action dispatcher. */
 export function handleAdditionalClassAction(feat:ImportedFeat,activeCombatant:Combatant,{boardStrikeGeometry,selectedTarget,encounter,tileMap,storedCombatants,pushLog,round,dispatchBoardTransaction,pilotSequence}:Ports):boolean {
+    if(feat.combatActionKey==='monk_strike'||monkStrikeIds.includes(feat.publishedFeatSourceId??'')){
+      if(!selectedTarget)return true;
+      const name=feat.name.trim().toLowerCase();
+      let id=name==='gorilla pound'?GORILLA_POUND:name==='wolf drag'?WOLF_DRAG:name==='tiger slash'?TIGER_SLASH:ONE_INCH_PUNCH;
+      if(id===ONE_INCH_PUNCH&&activeCombatant.actionsRemaining>=3&&window.confirm('Use three actions for twice the extra damage dice? Cancel to use two.'))id=ONE_INCH_PUNCH_THREE;
+      const eligible=activeCombatant.weapons.filter(w=>weaponReady(activeCombatant,w)&&monkStrikeAvailable(activeCombatant,w,id));
+      if(!eligible.length)return true;
+      let weapon=eligible[0];
+      if(eligible.length>1){
+        const choice=window.prompt('Choose attack: '+eligible.map((w,i)=>(i+1)+'. '+w.name).join(', '),'1');
+        const index=Number(choice)-1;if(choice===null||!Number.isInteger(index)||!eligible[index])return true;
+        weapon=eligible[index];
+      }
+      if(id===TIGER_SLASH&&window.confirm('Push the target 5 feet directly away on a hit, if the destination is legal?'))id=TIGER_SLASH_PUSH;
+      dispatchBoardTransaction(monkStrikeRequest('board:monk-strike:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,weapon.id,id),boardStrikeGeometry());
+      return true;
+    }
+    if(feat.combatActionKey==='monk_defense'||feat.publishedFeatSourceId===MOUNTAIN_STRONGHOLD||feat.publishedFeatSourceId===TRIBUTARY_CIRCULATION){
+      const geometry=boardStrikeGeometry(),mountain=feat.publishedFeatSourceId===MOUNTAIN_STRONGHOLD||feat.name.trim().toLowerCase()==='mountain stronghold';
+      const recovery=!mountain&&activeCombatant.actionsRemaining>=2&&tributaryRecoveryAvailable(activeCombatant,geometry.strike)&&window.confirm('Spend two actions to also attempt DC 10 persistent poison recovery? Cancel to use one action.');
+      dispatchBoardTransaction(monkDefenseRequest('board:monk-defense:'+(++pilotSequence.current),activeCombatant.id,mountain?MOUNTAIN_STRONGHOLD:recovery?TRIBUTARY_RECOVERY:TRIBUTARY_CIRCULATION),geometry);
+      return true;
+    }
     if(feat.publishedFeatSourceId===TAUNT){
       const geometry=boardStrikeGeometry(),g=geometry.strike,target=selectedTarget;
       if(!g||!target)return true;

@@ -3,6 +3,8 @@ import type {ActionDefinition,ActionRequest,Json,RandomSource,RuleEvent,RuleSour
 import {sameRequest,type RuleSnapshot} from '../core/transactions';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {RuleRegistry} from '../core/ruleRegistry';
+import {resolveRolledEffectSave} from '../combat/statistics';
+import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {applyCombatDamage,resolveCombatDamageMitigation} from './combatDamage';
 import {nativeRegenerationIssue,directRegenerationDamageAuthority,regenerationPhaseKind,assertRegenerationMutation,settleRegenerationConditionOutcome} from './nativeRegenerationAuthority';
@@ -17,13 +19,17 @@ import type {StrikeGeometry} from './atomicStrike';
 
 export const attackJson=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export interface PlannedAttackDamage {
- targetId:string;amount:number;type:string;isCrit:boolean;splash?:boolean;magical?:boolean;damageSource?:import('../imports/monsterDamageDefenses').DamageSourceContext;persistent?:{formula:string;type:string};
+ targetId:string;amount:number;type:string;isCrit:boolean;splash?:boolean;alchemicalSplash?:true;magical?:boolean;damageSource?:import('../imports/monsterDamageDefenses').DamageSourceContext;persistent?:{formula:string;type:string};
+}
+export interface PlannedAttackSaveRider {
+ targetId:string;save:'fortitude'|'reflex'|'will';dc:number;traits:readonly string[];
+ upgrade?:true;outcomes:Partial<Record<DegreeOfSuccess,readonly ConditionInstance[]>>;
 }
 export interface PlannedAttackOutcome {
  state:Combatant[];label:string;
  check?:{natural:number;total:number;ac:number;degree:DegreeOfSuccess};
- skipped?:string;damage:readonly PlannedAttackDamage[];
- condition?:{targetId:string;condition:ConditionInstance};
+ skipped?:string;damage:readonly PlannedAttackDamage[];saveRiders?:readonly PlannedAttackSaveRider[];
+ condition?:{targetId:string;condition:ConditionInstance;requiresDamage?:true};
 }
 /** A trusted internal binder derives the plan from authoritative owned state.
  * Not a caller-provided packet RPC. Existing check and cost planners remain
@@ -55,26 +61,42 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
      working=updateCombatantsWithEnemyIntel(working,target.id,intel=>({...intel,baseAc:mergeBound(intel.baseAc,incoming)}));
    }
  }else if(plan.skipped)event('check.after',{reason:plan.skipped,itemName:plan.label},target.id);
+ const damagedTargets=new Set<string>();
  for(const d of plan.damage){
    const victim=working.find(a=>a.id===d.targetId);
    if(!victim)throw Error('Missing attack recipient');
    if(!b.damageWindows&&damageReactionCandidate(working,victim.id,!!d.magical,d.amount))throw Error('Damage reaction became eligible');
-   const mitigated=victim.lifelink&&b.damageWindows?resolveCombatDamageMitigation(working,victim,{targetId:victim.id,rawDamage:d.amount,damageType:d.type,isCrit:d.isCrit,extra:{attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,damageSource:d.damageSource}}).total:undefined;
+   const mitigated=victim.lifelink&&b.damageWindows?resolveCombatDamageMitigation(working,victim,{targetId:victim.id,rawDamage:d.amount,damageType:d.type,isCrit:d.isCrit,extra:{attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,damageSource:d.damageSource,alchemicalSplash:d.alchemicalSplash}}).total:undefined;
    const protectedDamage=windows.protect(working,victim.id,!!d.magical,[{amount:d.amount,type:d.type}],plan.label,roll,mitigated);
    assertRegenerationMutation(working,protectedDamage.state,undefined,g.regeneration);
    working=protectedDamage.state;
    const amount=protectedDamage.packets.reduce((n,p)=>n+p.amount,0);
    const boneArmor=planDamageTriggeredRetaliation(working,d.targetId,[{type:d.type,amount}],g.tileMap);
-   const result=applyCombatDamage(working,{targetId:d.targetId,rawDamage:amount,damageType:d.type,isCrit:d.isCrit,extra:{lifelinkOwnerId:protectedDamage.lifelinkOwnerId,phaseFamiliarResistance:protectedDamage.phaseFamiliarResistance,attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,damageSource:d.damageSource,...(d.persistent?{persistent:[d.persistent],persistentOrigin:{sourceId:actor.id,applicationId:r.id}}:{}),boneArmor}},g.turnOwnerId,roll,directRegenerationDamageAuthority(g.regeneration,d.targetId,!!boneArmor));
+   const result=applyCombatDamage(working,{targetId:d.targetId,rawDamage:amount,damageType:d.type,isCrit:d.isCrit,extra:{lifelinkOwnerId:protectedDamage.lifelinkOwnerId,phaseFamiliarResistance:protectedDamage.phaseFamiliarResistance,attackerId:actor.id,criticalAttack:d.isCrit,magical:d.magical,damageSource:d.damageSource,alchemicalSplash:d.alchemicalSplash,...(d.persistent?{persistent:[d.persistent],persistentOrigin:{sourceId:actor.id,applicationId:r.id}}:{}),boneArmor}},g.turnOwnerId,roll,directRegenerationDamageAuthority(g.regeneration,d.targetId,!!boneArmor));
    working=result.state;
+   if(result.damage>0)damagedTargets.add(d.targetId);
    event('damage.after',{amount:result.damage,hpLost:result.hpDamage,damageType:d.type,splash:!!d.splash,itemName:plan.label},protectedDamage.lifelinkOwnerId??d.targetId);
    for(const hit of result.boneArmor?.hits??[])event('damage.after',{amount:hit.amount,hpLost:hit.hpLost,damageType:'piercing'},hit.targetId,d.targetId,'creature:bone-armor');
  }
- if(plan.condition){
+ if(plan.condition&&(!plan.condition.requiresDamage||damagedTargets.has(plan.condition.targetId))){
    const row=plan.condition;
    const next=settleRegenerationConditionOutcome(working,row.targetId,g.turnOwnerId,g.regeneration,protectedByRegeneration=>settleCombatConditionGrants(working,row.targetId,[row.condition],{sourceId:actor.id,applicationId:r.id},protectedByRegeneration));
    working=next;
    event('condition.apply',{condition:row.condition.name},row.targetId);
+ }
+ for(const rider of plan.saveRiders??[]){
+   const recipient=working.find(c=>c.id===rider.targetId);
+   if(!recipient||recipient.defeated||recipient.mergedFamiliar||explicitEffectTraitImmunities(recipient,rider.traits,'area').length||
+     rider.traits.includes('olfactory')&&recipient.immunities?.some(t=>t.trim().toLowerCase()==='olfactory'))continue;
+   const result=resolveRolledEffectSave(recipient,rider.save,roll(20),rider.dc,rider.traits,[],actor.traits,{magical:false});
+   const degrees:readonly DegreeOfSuccess[]=['criticalFailure','failure','success','criticalSuccess'];
+   const degree=rider.upgrade?degrees[Math.min(3,degrees.indexOf(result.degree)+1)]:result.degree;
+   event('check.degree',{degree,natural:result.natural,total:result.rollTotal,dc:rider.dc,save:rider.save,itemName:plan.label},recipient.id);
+   const grants=rider.outcomes[degree]??[];
+   if(grants.length){
+     working=settleRegenerationConditionOutcome(working,recipient.id,g.turnOwnerId,g.regeneration,protectedByRegeneration=>settleCombatConditionGrants(working,recipient.id,grants,{sourceId:actor.id,applicationId:r.id},protectedByRegeneration));
+     for(const grant of grants)event('condition.apply',{condition:grant.name},recipient.id);
+   }
  }
  if(b.afterEffects){const next=b.afterEffects(working,plan);assertRegenerationMutation(working,next,undefined,g.regeneration);working=next;}
  windows.finish();
