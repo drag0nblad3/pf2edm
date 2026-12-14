@@ -242,6 +242,8 @@ export interface ConditionInstance {
   /** The specific skill chosen for Uplifting Overture's prepared Aid. */
   aidSkill?: SkillKey;
   cooperationTask?: {action:string;skill:SkillKey;waiting:boolean};
+  /** First matching rolled check after Swordmaster's critical Aid. */
+  cooperationCritical?: true;
   hymnRoundsRemaining?:number;
   hymnSustainedThisTurn?:boolean;
   /** Source-owned statistic contributions that expire with this physical hold. */
