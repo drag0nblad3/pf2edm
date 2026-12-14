@@ -80,3 +80,16 @@ import {inspectionAvailable,spendInspection} from '../src/lib/rules/integration/
  assert.equal(inspectionAvailable({...actor,feats:[]},clock),false);
  assert.throws(()=>spendInspection(spent,clock));
 }
+
+// Campaign elapsed time survives new encounter initiative and round counters.
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',1),subclassName:'Empiricism'});
+ const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Empiricism',feats:sheet.feats};
+ const spent=spendInspection(actor,{encounterId:'first',round:1,nowSeconds:120});
+ const next={...actor,daily:spent.daily};
+ assert.equal(inspectionAvailable(next,{encounterId:'second',round:1,nowSeconds:719}),false);
+ assert.equal(inspectionAvailable(next,{encounterId:'second',round:1,nowSeconds:720}),true);
+ assert.equal(inspectionAvailable(next,{encounterId:'second',round:1}),false);
+ assert.equal(inspectionAvailable(next,{encounterId:'second',round:1,nowSeconds:NaN}),false);
+ assert.equal(inspectionAvailable(next,{encounterId:'second',round:1,nowSeconds:0}),false);
+}
