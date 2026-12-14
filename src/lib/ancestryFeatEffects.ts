@@ -1,3 +1,4 @@
+import {adoptedFeatAccess} from './generalAncestryAccess';
 import {generalRankSources,ownsGeneralRankFeat} from './generalProficiencyFeats';
 import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import { ALL_SKILLS } from './pf2eRules';
@@ -123,7 +124,7 @@ export function ancestrySpeedPenalties(actor:Combatant,penalties:readonly number
 type AncestryActor = Partial<Pick<Combatant,'id'|'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'feats'|'level'|'masterCombatantId'|'heldWeaponHands'|'sourceScopedEffects'>>;
 export function ownsAncestryFeat(actor:AncestryActor,trait:string,name:string):boolean{
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
-  !!actor.playerAncestry&&!!actor.playerHeritage&&matchesAncestryFeat([trait],actor.playerAncestry,actor.playerHeritage)&&
+  !!actor.playerAncestry&&!!actor.playerHeritage&&(matchesAncestryFeat([trait],actor.playerAncestry,actor.playerHeritage)||adoptedFeatAccess(actor.feats??[],actor.level??0,lookupCompendiumFeat(name)?.sourceId,[trait]))&&
   !!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.level<=(actor.level??0)&&normalizeRulesName(f.name)===normalizeRulesName(name));
 }
 type AncestryBonusGrant={name:string;category:'Skill'|'General';sourceFeat:string;extra?:string};
