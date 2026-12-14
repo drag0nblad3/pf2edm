@@ -59,7 +59,7 @@ type Authorize=(state:readonly Combatant[],origin:Combatant,recipient:Combatant,
 type AuthorizeEnvironment=(state:readonly Combatant[],originId:string,recipient:Combatant,source:RuleSource)=>NativeDamageAuthority|undefined;
 const validPacket=(v:unknown):v is {formula:string;type:string}=>exact(v,['formula','type'])&&literal(v.formula)&&damageTypes.includes(String(v.type));
 type ImmediatePacket={formula:string;type:string;recipientTrait?:string};
-const validImmediate=(v:unknown):v is ImmediatePacket=>validPacket(v)||exact(v,['formula','type','recipientTrait'])&&literal(v.formula)&&damageTypes.includes(String(v.type))&&['holy','unholy','plant','wood'].includes(String(v.recipientTrait));
+const validImmediate=(v:unknown):v is ImmediatePacket=>validPacket(v)||exact(v,['formula','type','recipientTrait'])&&literal(v.formula)&&damageTypes.includes(String(v.type))&&['holy','unholy','plant','wood','undead'].includes(String(v.recipientTrait));
 function activePackets(packets:readonly ImmediatePacket[],recipient:Combatant){
  if(packets.some(p=>p.recipientTrait!==undefined)&&(!Array.isArray(recipient.traits)||!recipient.traits.every(t=>typeof t==='string')))throw Error('Missing authoritative recipient traits for conditional damage');
  const traits=new Set((recipient.traits??[]).map(t=>t.toLowerCase()));
