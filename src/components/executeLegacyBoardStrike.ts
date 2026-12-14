@@ -1,3 +1,4 @@
+import {propertyRuneCriticalConditions} from '../lib/rules/integration/propertyRuneRiders';
 import {certainStratagemDice} from '../lib/rules/combat/classFeatPassives';
 import {getStrikeVisibilityState} from '../lib/rules/combat/visibility';
 import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
@@ -69,8 +70,9 @@ import {volatileSparkSpellstrike,volatileSparkSpellDefense,volatileSparkLoadedFi
 import {ammunitionTracked,playerAmmunitionIssue,playerAmmunitionReceipt,applyPlayerAmmunitionChange,PLAYER_AMMUNITION_CHANGE} from '../lib/rules/integration/playerAmmunition';
 import {groupDamage,physicalDamage,resolveDamagePackets} from '../lib/damagePackets';
 import type {DamagePacket,DamageComponent,DefensiveReactionChoice} from '../types/pf2e';
-import {CHAMPION_REACTIONS,championHitTargetEligible,ironCommandEligible} from '../lib/rules/progression/champion';
-import {devisedForStrike,consumeGuidance,investigatorWeapon,stratagemAttributeDelta,canOfferReaction,championReactionInRange} from '../lib/playerRules';
+import {championDamageChoices} from '../lib/rules/integration/championDamageChoices';
+import {blessedSwiftnessReactionDefense} from '../lib/rules/progression/champion';
+import {devisedForStrike,consumeGuidance,investigatorWeapon,stratagemAttributeDelta,canOfferReaction} from '../lib/playerRules';
 import {
   vfxColorForDamageType,
 } from './CombatVfxLayer';
@@ -104,6 +106,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       collectDamage?: (packets:DamagePacket[],persistent:DamageComponent[],crit:boolean)=>void;
       basicStrike?: boolean;
       dodgeDecision?:boolean;
+      movementReactionFrom?:{x:number;y:number;zFt:number};
       historyAttemptId?:string;
       onWeaponAttempt?:(attempt:TurnWeaponAttempt)=>void;
       onAttackRoll?:()=>void;
@@ -285,7 +288,8 @@ export function executeLegacyBoardStrike(ports:Ports,
       setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,reactionAvailable:false}:c));
       extraAtkNotes.push(target.name+' Nimble Dodge (+2 circumstance AC)');
     }
-    const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged,shootingStar,extraCircumstanceAC:nimbleDodgeUsed?2:0 });
+    const movementDefense=options?.movementReactionFrom?blessedSwiftnessReactionDefense({...target,...options.movementReactionFrom},attacker,combatants,true,encounter,tileMap):[];
+    const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged,shootingStar,extraCircumstanceAC:nimbleDodgeUsed?2:0,extraModifiers:movementDefense });
     const isOffGuard = baseAcRes.isOffGuard;
     const ac = baseAcRes.ac;
     const devised=devisedForStrike(attacker,target.id,weapon);
@@ -519,6 +523,8 @@ export function executeLegacyBoardStrike(ports:Ports,
         }
       }
     }
+    const runeConditions=propertyRuneCriticalConditions(attacker,weapon,target,isCrit,turnOwner?.id);
+    if(runeConditions.length)setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:runeConditions.reduce((conditions,condition)=>addOrUpdateCondition(conditions,condition,c.hasBravery),c.conditions)}:c));
     const primaryDamage=Math.max(1,baseDmg+runeBonus);
     const weaponAlternative=firearmSpellstrike?volatileSparkSpellDefense(attacker,target,weapon,tileMap):boomingBlast?volatileSparkFirearmDefense(attacker,weapon):rangedSpellstrike?starlitSpanWeaponDefense(attacker,target,weapon,tileMap):shootingStar?concussiveWeaponDefense(weapon):undefined;
     const damagePackets=groupDamage([{amount:primaryDamage,type:weapon.damageType,precision:Math.min(primaryDamage,precisionDmg),...(weaponAlternative?{defenseAlternative:{...weaponAlternative,includesImmunity:true as const}}:{})},...extraPackets]);
@@ -535,11 +541,7 @@ export function executeLegacyBoardStrike(ports:Ports,
         if(hasCondition(target,'Magic Shield'))choices.push({type:'magic_shield_block',reactorId:target.id,label:target.name+' — magic Shield ('+getConditionValue(target,'Magic Shield')+' Hardness)'});
         if(target.hasShieldBlock&&target.shield&&target.shieldHeld!==false&&hasCondition(target,'Shield Raised')&&!isShieldBroken(target.shield))choices.push({type:'shield_block',reactorId:target.id,label:target.name+' — Shield Block ('+effectiveShieldHardness(target)+' Hardness)'});
       }
-      for(const c of combatants){
-        if(c.side!=='pc'||!canOfferReaction(c)||cannotAct(c)||!championHitTargetEligible(c,target.id)||c.championCause==='obedience'&&!ironCommandEligible(attacker)||resolveDamagePackets(target,damagePackets).total<=0)continue;
-        if(!championReactionInRange(creatureDistanceFt(c,target),creatureDistanceFt(c,attacker),checkCreatureLine(c,target,tileMap).blocked,checkCreatureLine(c,attacker,tileMap).blocked))continue;
-        choices.push({type:'champions_reaction',reactorId:c.id,label:c.name+' — '+CHAMPION_REACTIONS[c.championCause as keyof typeof CHAMPION_REACTIONS]});
-      }
+      choices.push(...championDamageChoices(combatants,target,attacker,damagePackets,tileMap));
       const phase=phaseFamiliarCandidate(combatants,target.id);
       if(phase&&totalRawDmg>0)choices.push({type:'phase_familiar',reactorId:phase.caster.id,label:phase.caster.name+' — Phase Familiar ('+phase.resistance+' resistance)'});
       if(choices.length){

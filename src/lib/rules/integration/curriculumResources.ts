@@ -1,3 +1,5 @@
+import {dragonArcanaPreparation} from '../spellcasting/dragonArcana';
+import type {ImportedFeat} from '../../../types/pf2e';
 import type {PreparedSlot,SpellcasterProfile} from '../../../types/pf2e';
 import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
@@ -71,12 +73,12 @@ export function prepareCurriculumSpell(sc:SpellcasterProfile,rank:number,name:st
 
 /** Bulk prep controls must preserve spent slots and tags. A curriculum choice
  * never draws from the ordinary list and is never silently filled. */
-export function editPreparedSlot(sc:SpellcasterProfile,rank:number,index:number,name:string|null):SpellcasterProfile{
+export function editPreparedSlot(sc:SpellcasterProfile,rank:number,index:number,name:string|null,owner?:{level:number;feats?:readonly ImportedFeat[]}):SpellcasterProfile{
  if(!curriculumShapeValid(sc))return sc;
  const slot=sc.preparedSlots?.[rank]?.[index];
  if(!slot||slot.font||slot.expended)return sc;
  if(slot.curriculum)return prepareCurriculumSpell(sc,rank,name);
- if(sc.fontAcquisition&&name!==null&&!approvedClericPreparation(sc,name,rank))return sc;
+ if(sc.fontAcquisition&&name!==null&&!approvedClericPreparation(sc,name,rank)&&!(owner&&dragonArcanaPreparation(owner,sc,name,rank)))return sc;
  return {...sc,preparedSlots:{...sc.preparedSlots,[rank]:sc.preparedSlots![rank].map((s,i)=>i===index?{...s,spellName:name}:s)}};
 }
 export function clearUnspentPreparations(sc:SpellcasterProfile):SpellcasterProfile{

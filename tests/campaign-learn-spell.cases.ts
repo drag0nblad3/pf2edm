@@ -68,6 +68,70 @@ const protectedFailure=settleLearnSpell(prodigyCampaign,prodigyPlan);
 assert.equal(protectedFailure.treasuryGp,100);
 assert.match(protectedFailure.downtimeLog![0].summary,/\(failure\)/);
 
+import {dragonArcanaAccess} from '../src/lib/rules/spellcasting/dragonArcana';
+import {lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
+const disciple=classifyImportedFeat('Dragon Disciple Dedication','Archetype',2);
+const arcana=classifyImportedFeat('Dragon Arcana','Archetype',4);
+const occultBook={...wizard.spellcasters[0],name:'Witch',tradition:'occult' as const};
+const dragonWitch={...wizard,className:'Witch',level:4,skills:{...wizard.skills,occultism:{modifier:10,profRank:2 as const}},feats:[disciple,arcana],spellcasters:[occultBook]};
+const resist=lookupCompendiumSpell('Resist Energy')!;
+assert.equal(resist.sourceId,'spells:Fr58LDSrbndgld9n');
+assert.ok(dragonArcanaAccess(dragonWitch,occultBook,resist));
+assert.ok(!dragonArcanaAccess({...dragonWitch,feats:[arcana]},occultBook,resist));
+assert.ok(!dragonArcanaAccess({...dragonWitch,level:3},occultBook,resist));
+assert.ok(!dragonArcanaAccess({...dragonWitch,feats:[disciple,arcana,arcana]},occultBook,resist));
+assert.ok(!dragonArcanaAccess(dragonWitch,{...occultBook,slotsMax:{}},resist));
+assert.ok(!dragonArcanaAccess(dragonWitch,occultBook,{...resist,sourceId:'spells:forged'}));
+assert.ok(!dragonArcanaAccess(dragonWitch,occultBook,{...resist,r:3}));
+assert.ok(spellLearningChoices(dragonWitch).some(s=>s.sourceId===resist.sourceId));
+const dragonCampaign={...campaign,roster:[dragonWitch]};
+const dragonPlan=prepareLearnSpell(dragonCampaign,dragonWitch.id,resist.sourceId!,()=>20,'2026-12-13')!;
+assert.ok(dragonPlan);
+const dragonLearned=settleLearnSpell(dragonCampaign,dragonPlan);
+assert.equal(dragonLearned.roster[0].spellcasters[0].spells[0].publishedSpellSourceId,resist.sourceId);
+assert.deepEqual(dragonLearned.roster[0].spellcasters[0].slotsMax,occultBook.slotsMax);
+assert.deepEqual(dragonLearned.roster[0].spellcasters[0].preparedSlots,occultBook.preparedSlots);
+assert.equal(dragonLearned.treasuryGp,97);
+
+import {dragonArcanaChoices,dragonArcanaPreparation} from '../src/lib/rules/spellcasting/dragonArcana';
+import {editPreparedSlot} from '../src/lib/rules/integration/curriculumResources';
+import {buildCastOptions,expendSlot} from '../src/lib/rules/spellcasting/castOptions';
+const fullPool={...occultBook,preparationAccess:'tradition' as const,preparedCantrips:[],preparedSlots:{1:[{spellName:null,expended:false}],2:[{spellName:null,expended:false},{spellName:null,expended:true}]}};
+assert.ok(dragonArcanaPreparation(dragonWitch,fullPool,resist.n,2));
+assert.ok(!dragonArcanaPreparation(dragonWitch,occultBook,resist.n,2));
+assert.ok(!dragonArcanaPreparation(dragonWitch,fullPool,resist.n,1));
+assert.ok(!dragonArcanaPreparation({...dragonWitch,feats:[]},fullPool,resist.n,2));
+assert.ok(!dragonArcanaChoices(dragonWitch,fullPool,1).some(s=>s.sourceId===resist.sourceId));
+const prepared=editPreparedSlot(fullPool,2,0,resist.n,dragonWitch);
+assert.equal(prepared.preparedSlots?.[2][0].spellName,resist.n);
+assert.equal(editPreparedSlot(prepared,2,1,resist.n,dragonWitch),prepared);
+const cast=buildCastOptions({...dragonWitch,spellcasters:[prepared]}).find(o=>o.kind==='prepared'&&o.spell.publishedSpellSourceId===resist.sourceId);
+assert.ok(cast?.usable);
+assert.equal(expendSlot([prepared],cast,2)[0].preparedSlots?.[2][0].expended,true);
+assert.deepEqual(prepared.slotsMax,fullPool.slotsMax);
+
+import {filterDragonArcanaDraftChoices} from '../src/lib/rules/spellcasting/dragonArcana';
+import {buildNecromancerDirge} from '../src/lib/reducedPreparedCasting';
+import {buildAnimistPrepared} from '../src/lib/animistApparitions';
+import {createRecommendedDraft} from '../src/lib/characterBuilderDefaults';
+const primalPool={...occultBook,tradition:'primal' as const};
+const sure=lookupCompendiumSpell('Sure Strike')!;
+assert.equal(sure.sourceId,'spells:Gb7SeieEvd0pL2Eh');
+assert.ok(!sure.tr.includes('primal'));
+assert.ok(dragonArcanaChoices(dragonWitch,primalPool,1,true).some(s=>s.sourceId===sure.sourceId));
+assert.deepEqual(filterDragonArcanaDraftChoices(['Sure Strike'],1,dragonWitch,primalPool),['Sure Strike']);
+assert.deepEqual(filterDragonArcanaDraftChoices(['Sure Strike'],1,{...dragonWitch,feats:[disciple]},primalPool),[]);
+assert.deepEqual(filterDragonArcanaDraftChoices(['Sure Strike'],0,dragonWitch,primalPool),[]);
+const draft={...createRecommendedDraft('Animist',4),selectedCantrips:[],selectedRank1Spells:['Sure Strike'],selectedRank2Spells:['Resist Energy'],selectedRank3Spells:[]};
+const divine=buildAnimistPrepared(draft,4,3,2,[disciple,arcana]);
+assert.ok(divine.spells.some(s=>s.publishedSpellSourceId===sure.sourceId));
+assert.ok(!buildAnimistPrepared(draft,4,3,2,[]).spells.some(s=>s.publishedSpellSourceId===sure.sourceId));
+assert.deepEqual(divine.slotsMax,buildAnimistPrepared(draft,4,3,2,[]).slotsMax);
+// Necromancer shares ordinary learning limits and keeps its separate Harm grant.
+const dirge=buildNecromancerDirge(draft,4,3,2,5,[disciple,arcana]);
+assert.ok(dirge.spells.some(s=>s.publishedSpellSourceId===resist.sourceId));
+assert.ok(dirge.spells.some(s=>s.name==='Harm'));
+
 
 // Magical Shorthand retries use the learner's own committed game days.
 const clockedCampaign={...expertCampaign,sessions:[{...campaign.sessions[0],downtimeDays:14}],completedSessions:[{...campaign.completedSessions[0],sessionId:'learning-session',gameTime:{elapsedSeconds:60,downtimeDays:0}}]};

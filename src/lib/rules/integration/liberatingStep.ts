@@ -1,0 +1,46 @@
+import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
+import {cannotAct,computeReachableCells,resolveCombatSkillCheck,creatureDistanceFt} from '../../combatEngine';
+import {computeMAP,evaluateDegreeOfSuccess} from '../../pf2eRules';
+import {escapeChoices,settleEscapeConditions} from './conditionRecoveryActions';
+import {heldStatisticCandidates} from './monsterGrab';
+import {escapeMapPenalty} from '../exploration/lowLevelSkillFeats';
+import {combatActionRestrictions} from './combatConditionProjection';
+import {planGroundMovement,projectGroundMove} from './groundMovement';
+
+/** The accepting ally gets one free Escape and an optional safe Step.
+ * Ordinary skill recovery and movement remain the existing rule owners. */
+export function settleLiberatingFollowup(state:Combatant[],allyId:string,foeId:string,turnOwnerId:string|undefined,natural:number,
+ encounter:CombatEncounterData,tileMap:Map<string,GridTile>):Combatant[]{
+ const ally=state.find(c=>c.id===allyId),foe=state.find(c=>c.id===foeId);
+ if(!ally||!foe||ally.side==='enemy'||foe.side!=='enemy'||cannotAct(ally)||ally.defeated||
+   ally.conditions.some(c=>['Confused','Controlled','Fleeing'].includes(c.name)))return state;
+ let working=state;
+ if(!ally.escapeLockedThisTurn&&!ally.finisherUsed&&!combatActionRestrictions(ally,{id:'escape',traits:['attack']}).length&&Number.isInteger(natural)&&natural>=1&&natural<=20){
+  const options=escapeChoices(ally,state,source=>10+resolveCombatSkillCheck(source,'athletics',heldStatisticCandidates(source,ally,'escape-dc')).total);
+  const choice=options.find(o=>o.condition.sourceId===foeId)??options[0];
+  if(choice){
+   const onTurn=ally.id===turnOwnerId,attacks=onTurn?ally.attacksThisTurn:0,map=computeMAP(attacks,[]);
+   const athletics=resolveCombatSkillCheck(ally,'athletics',[],'escape').total+escapeMapPenalty(ally,'athletics',attacks,map);
+   const acrobatics=resolveCombatSkillCheck(ally,'acrobatics',[],'escape').total+escapeMapPenalty(ally,'acrobatics',attacks,map);
+   const skill=athletics>=acrobatics?'athletics':'acrobatics';
+   const degree=evaluateDegreeOfSuccess(natural,natural+Math.max(athletics,acrobatics),choice.dc);
+   const recovered=settleEscapeConditions(ally,choice.condition,degree,{skill,creatureId:state.find(c=>c.id===choice.condition.sourceId&&!c.defeated)?.id});
+   working=state.map(c=>c.id===ally.id?{...recovered,attacksThisTurn:ally.attacksThisTurn+(onTurn?1:0)}:c);
+  }
+ }
+ const actor=working.find(c=>c.id===allyId)!;
+ if(cannotAct(actor)||actor.defeated||actor.mountedOnId||actor.mountedRiderId||actor.conditions.some(c=>['Grabbed','Restrained','Immobilized','Paralyzed','Prone','Flying'].includes(c.name)))return working;
+ const geometry={encounter,tileMap};
+ const foes=working.filter(c=>c.side==='enemy'&&!c.defeated);
+ const before=creatureDistanceFt(actor,foe);
+ const steps=[...computeReachableCells(actor,encounter,tileMap,working,'step')].flatMap(([key,cell])=>{
+  const [x,y]=key.split(',').map(Number);
+  const plan=planGroundMovement(working,actor.id,'step',x,y,geometry,cell.path);
+  if(plan.route!=='resolver'||!plan.suppressReactions||plan.path.length<2)return [];
+  const point={...actor,x,y,zFt:plan.zFt};
+  // A deterministic safe retreat is the explicit opt-in policy. Do not
+  // move closer to another living enemy or enter a consequential path.
+  return creatureDistanceFt(point,foe)>before&&foes.every(enemy=>creatureDistanceFt(point,enemy)>=creatureDistanceFt(actor,enemy))?[plan]:[];
+ }).sort((a,b)=>creatureDistanceFt({...actor,x:b.x,y:b.y,zFt:b.zFt},foe)-creatureDistanceFt({...actor,x:a.x,y:a.y,zFt:a.zFt},foe)||a.y-b.y||a.x-b.x);
+ return steps[0]?projectGroundMove(working,actor.id,steps[0],geometry):working;
+}

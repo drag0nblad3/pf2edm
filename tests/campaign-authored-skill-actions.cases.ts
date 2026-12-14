@@ -234,6 +234,38 @@ assert.equal(hotspotMinutes(wildlife,naturalist,'survival'),10);
 verifyNumericalWritingAndNegotiation(lockActor,decipher,impression);
 verifyFamiliarSupport({impression,rumor,lock,ancient,hobnobber,expertHobnobber,performer,investigator,lockActor,noKit});
 
+import {resolveForensicFollowUp} from '../src/lib/campaignExploration';
+{
+ const source={...body,forensicFollowUp:{skill:'medicine' as const,dc:15,outcomes:{success:'Further clue',failure:'Unclear'}}};
+ const check=resolveExplorationCheck(source,[examiner],examiner.id);
+ assert.ok(check);
+ const follow=resolveForensicFollowUp(source,check,'success',()=>10);
+ assert.ok(follow);
+ assert.equal(follow.check.modifier,check.modifier+2);
+ assert.equal(resolveForensicFollowUp(source,check,'failure',()=>10),undefined);
+ assert.equal(resolveForensicFollowUp(source,check&&{...check,actor:{...examiner,feats:[]}},'success',()=>10),undefined);
+}
+
+import {planAuthoredInvestigation,authoredInvestigationModifiers} from '../src/lib/rules/exploration/investigationCases';
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',1),subclassName:'Interrogation'});
+ const question={investigationTopicId:'case:missing-ledger',opensInvestigation:true as const,checkAction:'make-impression' as const};
+ const lead=planAuthoredInvestigation(pc,question,0,1,true);
+ assert.ok(lead);
+ assert.equal(lead.extraMinutes,0);
+ const first={...pc,daily:lead.daily};
+ assert.equal(authoredInvestigationModifiers(first,question.investigationTopicId)[0]?.value,1);
+ assert.deepEqual(authoredInvestigationModifiers(first,'other'),[]);
+ assert.equal(planAuthoredInvestigation(first,{...question,investigationTopicId:'case:second'},599,1,true),undefined);
+ const second=planAuthoredInvestigation(first,{...question,investigationTopicId:'case:second'},600,1,true)!;
+ const third=planAuthoredInvestigation({...first,daily:second.daily},{...question,investigationTopicId:'case:third'},1200,1,true)!;
+ assert.equal(third.replaced,question.investigationTopicId);
+ assert.equal(planAuthoredInvestigation({...first,daily:third.daily},question,1800,1,true),undefined);
+ assert.equal(planAuthoredInvestigation({...pc,subclass:'Empiricism'},question,0,1,true)?.extraMinutes,1);
+ assert.equal(planAuthoredInvestigation(pc,{...question,opensInvestigation:undefined},0,1,true),undefined);
+}
+
 
 // Loremaster's permanent Lore is an alternative statistic, not a permission
 // to read hidden writing or an automatic success on every secret check.

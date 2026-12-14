@@ -57,6 +57,7 @@ const grants={
  gustingSpell:{root:{id:'feats:c3JnbVKag8I19OA1',name:'Winged Warrior Dedication',level:2},feat:{id:'feats:riQ8sn3Gpbr3LdtR',name:'Gusting Spell',level:4}},
  wingBounce:{root:{id:'feats:c3JnbVKag8I19OA1',name:'Winged Warrior Dedication',level:2},feat:{id:'feats:HXjDDIannDMNxMIz',name:'Wing Bounce',level:4}},
  dragonDisciple:{feat:{id:'feats:oo34CloLefFRi72w',name:'Dragon Disciple Dedication',level:2}},
+ dragonArcana:{root:{id:'feats:oo34CloLefFRi72w',name:'Dragon Disciple Dedication',level:2},feat:{id:'feats:gMPnLWLlHoNU9Lqv',name:'Dragon Arcana',level:4}},
  kaijuOath:{root:{id:'feats:lxfVXvlOK8id3MqA',name:'Spirit Warrior Dedication',level:2},feat:{id:'feats:9MbeKaIV8Xa7H4Of',name:'Kaiju Defense Oath',level:4}},
  dualThrower:{root:{id:'feats:YhnCjiHNlS3nCeoC',name:'Dual-Weapon Warrior Dedication',level:2},feat:{id:'feats:zfTmb78yGZzNpgU3',name:'Dual Thrower',level:4}},
  dualReload:{root:{id:'feats:YhnCjiHNlS3nCeoC',name:'Dual-Weapon Warrior Dedication',level:2},feat:{id:'feats:sjChYEuEWPqndCSK',name:'Dual-Weapon Reload',level:4}},

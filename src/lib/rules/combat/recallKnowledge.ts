@@ -1,4 +1,5 @@
 import {recallSubjectCheckModifiers} from '../integration/ancestryRecallRewards';
+import {investigationCheckModifier} from '../integration/investigatorLead';
 import {tacticalAcumenLore} from '../exploration/lowLevelSkillFeats';
 import {familiarAid} from '../integration/familiarAid';
 import {classFeatRecallModifiers} from './classFeatPassives';
@@ -90,20 +91,22 @@ export function applyRecallResult(state:Combatant[],actorId:string,target:Combat
    ?{...a,daily:{...a.daily,reportedCreatureIds:[...a.daily?.reportedCreatureIds??[],key]}}:a);
 }
 
-export function getRecallSkillOptions(actor: Combatant, target: Combatant, assessmentBonusOrState:number|readonly Combatant[]=0, state:readonly Combatant[]=[actor],tiles?:Map<string,import('../../../types/pf2e').GridTile>): RecallSkillOption[] {
+export function getRecallSkillOptions(actor: Combatant, target: Combatant, assessmentBonusOrState:number|readonly Combatant[]=0, state:readonly Combatant[]=[actor],tiles?:Map<string,import('../../../types/pf2e').GridTile>,clueBonus=0): RecallSkillOption[] {
   const assessmentBonus=typeof assessmentBonusOrState==='number'?assessmentBonusOrState:0;
   if(typeof assessmentBonusOrState!=='number')state=assessmentBonusOrState;
   const options: RecallSkillOption[] = [];
   const outwitBonus =
     outwitSkillBonus(actor,target.id,'recall-knowledge',true);
 
+  const investigation=investigationCheckModifier(actor,target.id);
   const stratagemBonus=activeSkillStratagem(actor,target.id)?1:0;
+  const investigationModifiers=[{source:investigation?'Pursue a Lead':'Skill Stratagem',type:'circumstance' as const,value:investigation+stratagemBonus}];
   const coreSkills: SkillKey[] =
     target.recallKnowledgeSkills && target.recallKnowledgeSkills.length > 0
       ? target.recallKnowledgeSkills
       : ['arcana', 'society'];
 
-  const subjectModifiers=[...recallSubjectCheckModifiers(actor,target.id),...archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits}),...classFeatRecallModifiers(actor,target.traits)];
+  const subjectModifiers=[...recallSubjectCheckModifiers(actor,target.id),...archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits}),...classFeatRecallModifiers(actor,target.traits),{source:'Clue In',type:'circumstance' as const,value:clueBonus}];
   if(tiles&&spellsenseDetects(actor,target,tiles))subjectModifiers.push({source:'Tactile Magic Feedback',type:'circumstance',value:2});
   const tomeBonus=heldImplementBonus(actor,'tome');
   const lanternBonus=state.some(c=>c.side===actor.side&&lanternActive(c)&&creatureDistanceFt(c,actor)<=20&&creatureDistanceFt(c,target)<=20)?1:0;
@@ -112,13 +115,13 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
     const temporary=projectCombatTemporarySkill(actor,sk);
     const improvised=actor.side==='pc'&&actor.skills[sk]!==undefined?untrainedCheckBonus(actor,sk,temporary?.rank??actor.skillRanks?.[sk],temporary?.base??actor.skills[sk],actor.playerAttributes):0;
     const aid=familiarAid(state,actor,sk,true);
-    const mod = resolveCombatSkillCheck(actor,sk,[...(aid?[aid.modifier]:[]),...subjectModifiers,...reportModifiers(actor,target,temporary?.rank??actor.skillRanks?.[sk]),{source:'Outwit',type:'circumstance',value:outwitBonus},{source:keen>=improvised?'Keen Recollection':'Untrained Improvisation',type:'untyped',value:Math.max(keen,improvised)},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},{source:'Lantern implement',type:'status',value:lanternBonus}],'recall-knowledge').total;
+    const mod = resolveCombatSkillCheck(actor,sk,[...(aid?[aid.modifier]:[]),...subjectModifiers,...reportModifiers(actor,target,temporary?.rank??actor.skillRanks?.[sk]),{source:'Outwit',type:'circumstance',value:outwitBonus},{source:keen>=improvised?'Keen Recollection':'Untrained Improvisation',type:'untyped',value:Math.max(keen,improvised)},...investigationModifiers,{source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},{source:'Lantern implement',type:'status',value:lanternBonus}],'recall-knowledge').total;
     options.push({
       id: `skill:${sk}`,
       label: sk.charAt(0).toUpperCase() + sk.slice(1),
       modifier: mod,
       dcAdjustment: 0,
-      notes: [outwitBonus>0?'+2 Outwit Prey':'',keen>0?'+'+keen+' Keen Recollection':'',stratagemBonus?'+1 Skill Stratagem':'',assessmentBonus>0?'+'+assessmentBonus+' Combat Assessment (circumstance)':'',tomeBonus>0?'+1 Tome implement':'',lanternBonus>0?'+1 Lantern implement':''].filter(Boolean).join(' · ')||undefined,
+      notes: [outwitBonus>0?'+2 Outwit Prey':'',keen>0?'+'+keen+' Keen Recollection':'',investigation?'+'+(investigation+stratagemBonus)+' Investigation'+(stratagemBonus?' (Skill Stratagem)':''):stratagemBonus?'+1 Skill Stratagem':'',assessmentBonus>0?'+'+assessmentBonus+' Combat Assessment (circumstance)':'',tomeBonus>0?'+1 Tome implement':'',lanternBonus>0?'+1 Lantern implement':''].filter(Boolean).join(' · ')||undefined,
     });
   }
 
@@ -126,7 +129,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   const bardic=bardicLoreModifier(actor);
   if(bardic!==undefined){
     const bardicRows=actor.lores?.filter(l=>l.name.trim().toLowerCase()==='bardic lore')??[];
-    const mods=stackModifiers([...subjectModifiers,...reportModifiers(actor,target,bardicRows.length===1?bardicRows[0].profRank:undefined),{source:'Loremaster',type:'circumstance',value:loremaster?1:0},...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore','recall-knowledge'),{source:'Outwit',type:'circumstance',value:outwitBonus}]);
+    const mods=stackModifiers([...subjectModifiers,...reportModifiers(actor,target,bardicRows.length===1?bardicRows[0].profRank:undefined),{source:'Loremaster',type:'circumstance',value:loremaster?1:0},...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore','recall-knowledge'),{source:'Outwit',type:'circumstance',value:outwitBonus},...investigationModifiers]);
     options.push({id:'lore:Bardic Lore',label:'Bardic Lore',modifier:bardic+mods.total,dcAdjustment:0,notes:'Any topic; standard DC'});
   }
 
@@ -146,7 +149,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
         id: `lore:${lore.name}`,
         label: lore.name,
         modifier: lore.modifier+stackModifiers([...subjectModifiers,...reportModifiers(actor,target,lore.profRank),...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore','recall-knowledge'),
-          {source:'Outwit',type:'circumstance',value:outwitBonus},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},
+          {source:'Outwit',type:'circumstance',value:outwitBonus},...investigationModifiers,
           {source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},
           {source:'Lantern implement',type:'status',value:lanternBonus}]).total,
         dcAdjustment: dcAdj,

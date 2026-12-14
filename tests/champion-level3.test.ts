@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { championCauseGrant, resolveChampionCause, supportedAllyChampionReaction } from '../src/lib/rules/progression/champion';
 import { createRecommendedDraft, buildCharacterSheetFromDraft } from '../src/lib/pf2eBuilderData';
 import { initializeCombatants } from '../src/lib/combatEngine';
-import type { CombatEncounterData } from '../src/types/pf2e';
+import type { Combatant, CombatEncounterData } from '../src/types/pf2e';
 
 const encounter: CombatEncounterData = {
   id:'champion-cause', title:'Champion cause', subtitle:'Fixture', description:'Cause acquisition',
@@ -203,3 +203,89 @@ import {despairAuraReaches,classFeatSpatialSaveModifiers} from '../src/lib/rules
  assert.equal(end(1,1,false),0);
 }
 
+// Blessed Swiftness is an ally-only status bonus against movement-triggered
+// enemy reactions at the live aura position, not a permanent defense boost.
+import {blessedSwiftnessReactionDefense} from '../src/lib/rules/progression/champion';
+import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
+{
+ const origin={...swift,x:1,y:1,conditions:[],reactionAvailable:false};
+ const ally={...protectedActor,x:4,y:1};
+ const foe={...enemy,x:4,y:2};
+ const bonus=(owner:Combatant=origin,recipient:Combatant=ally,attacker:Combatant=foe,movement=true)=>blessedSwiftnessReactionDefense(recipient,attacker,[owner,recipient,attacker],movement,encounter,new Map());
+ assert.equal(stackModifiers(bonus()).total,2);
+ assert.equal(stackModifiers([...bonus(),{source:'other status',type:'status',value:3}]).total,3);
+ assert.deepEqual(bonus(origin,ally,foe,false),[]);
+ assert.deepEqual(bonus({...origin,championAuraSuppressed:true}),[]);
+ assert.deepEqual(bonus({...origin,conditions:[{name:'Unconscious'}]}),[]);
+ assert.deepEqual(bonus({...origin,feats:[]}),[]);
+ const unstamped=origin.feats?.map(f=>f.name==='Blessed Swiftness'?{...f,publishedFeatSourceId:undefined}:f);
+ assert.equal(stackModifiers(bonus({...origin,feats:unstamped})).total,2);
+ const conflicting=origin.feats?.map(f=>f.name==='Blessed Swiftness'?{...f,publishedFeatSourceId:'class-features:wrong'}:f);
+ assert.deepEqual(bonus({...origin,feats:conflicting}),[]);
+ assert.deepEqual(bonus(origin,{...ally,x:5}),[]);
+ assert.deepEqual(bonus(origin,origin),[]);
+ assert.deepEqual(bonus(origin,ally,{...foe,side:'pc'}),[]);
+}
+
+import {settleLiberatingFollowup} from '../src/lib/rules/integration/liberatingStep';
+{
+ const ally:Combatant={...protectedActor,x:2,y:2,conditions:[{name:'Grabbed',sourceId:enemy.id,spellDC:1}],attacksThisTurn:0,reactionAvailable:false};
+ const foe:Combatant={...enemy,x:3,y:2};
+ const state=[ally,foe];
+ const result=settleLiberatingFollowup(state,ally.id,foe.id,foe.id,20,encounter,new Map()).find(c=>c.id===ally.id)!;
+ assert.equal(result.conditions.some(c=>c.name==='Grabbed'),false);
+ assert.equal(result.actionsRemaining,ally.actionsRemaining);
+ assert.equal(result.reactionAvailable,false);
+ assert.equal(result.attacksThisTurn,0);
+ assert.equal(settleLiberatingFollowup(state,foe.id,ally.id,foe.id,20,encounter,new Map()),state);
+}
+
+import {championDamageChoices} from '../src/lib/rules/integration/championDamageChoices';
+{
+ const owner:Combatant={...champion,x:1,y:1,reactionAvailable:true,conditions:[]};
+ const ally:Combatant={...protectedActor,x:2,y:1,conditions:[]};
+ const foe:Combatant={...enemy,x:3,y:1};
+ const packets=[{type:'fire',amount:8}];
+ assert.equal(championDamageChoices([owner,ally,foe],ally,foe,packets,new Map())[0]?.reactorId,owner.id);
+ assert.deepEqual(championDamageChoices([{...owner,reactionAvailable:false},ally,foe],ally,foe,packets,new Map()),[]);
+ assert.deepEqual(championDamageChoices([owner,ally,foe],ally,{...foe,side:'pc'},packets,new Map()),[]);
+ assert.deepEqual(championDamageChoices([owner,ally,foe],ally,foe,[{type:'fire',amount:0}],new Map()),[]);
+}
+
+import {championArmamentDailyOptions,settleChampionArmamentDaily} from '../src/lib/campaigns/championBlessingAdvancement';
+import {propertyRuneCriticalConditions,propertyRunePersistent} from '../src/lib/rules/integration/propertyRuneRiders';
+{
+ const blade=armament.weapons[0],old=armament.weapons[1];
+ const withPurchased={...armament,weapons:[{...blade,propertyRunes:[{name:'Ghost Touch'}]},old]};
+ const choice=JSON.stringify([blade.id,'Fearsome']);
+ assert(championArmamentDailyOptions(withPurchased).some(o=>o.value===choice));
+ const moved=settleChampionArmamentDaily(withPurchased,choice)!;
+ assert(moved.weapons[0].propertyRunes.some(r=>r.name==='Ghost Touch'&&!r.grantedBy));
+ assert(moved.weapons[0].propertyRunes.some(r=>r.name==='Fearsome'&&r.grantedBy==='champion-blessing'));
+ assert(!moved.weapons[1].propertyRunes.some(r=>r.grantedBy==='champion-blessing'));
+ const fear=propertyRuneCriticalConditions(armActor,moved.weapons[0],enemy,true);
+ assert.equal(fear[0]?.name,'Frightened');
+ assert.deepEqual(propertyRuneCriticalConditions(armActor,moved.weapons[0],{...enemy,immunities:['mental']},true),[]);
+ const vital=settleChampionArmamentDaily(moved,JSON.stringify([blade.id,'Vitalizing']))!;
+ const undead={...enemy,traits:['undead'],immunities:[]};
+ assert.equal(propertyRunePersistent(vital.weapons[0],undead,false)[0]?.formula,'1d6');
+ assert.equal(propertyRuneCriticalConditions(armActor,vital.weapons[0],undead,true,armActor.id)[0]?.durationRounds,2);
+ assert.deepEqual(propertyRunePersistent(vital.weapons[0],{...undead,traits:['beast']},true),[]);
+}
+
+import {projectBlessedShield,advanceBlessedShield} from '../src/lib/rules/progression/champion';
+{
+ const minor=projectBlessedShield(nativeShield,3);
+ assert.equal(minor.maxHp,64);
+ assert.equal(projectBlessedShield(minor,3).maxHp,64);
+ const damaged={...minor,currentHp:40};
+ const greater=projectBlessedShield(damaged,7);
+ assert.equal(greater.maxHp,72); // steel shield +52 HP, capped at 80
+ assert.equal(greater.currentHp,48);
+ assert.equal(projectBlessedShield({...minor,currentHp:0},7).currentHp,0);
+ const sturdy={name:'Sturdy Shield (Lesser)',acBonus:2,hardness:10,maxHp:80,currentHp:69,equipmentSourceId:'equipment:nDZX25OwoN0Imrq6'};
+ assert.equal(projectBlessedShield(sturdy,7).hardness,11);
+ assert.equal(projectBlessedShield(sturdy,3).hardness,10);
+ const leveled=advanceBlessedShield({...shieldBlessed,level:6},7)!;
+ assert.equal(leveled.maxHp,72);
+}

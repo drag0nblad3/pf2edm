@@ -1,3 +1,4 @@
+import {dragonArcanaAccess} from './dragonArcana';
 import {lookupCompendiumSpell,lookupStaff,normalizeRulesName} from '../../pf2eRulesCompendium';
 import {isDniCompendiumSpell} from '../../compendium/contentDni';
 import {findOrResolveSpell,heightenSpell,slotRanks} from './preparation';
@@ -38,7 +39,7 @@ export function staffCastOptions(pc:CasterLike):CastOption[]{
       let best = -1;
       casters.forEach((sc, i) => {
         if (sc.castingType === 'innate' || sc.tradition === 'innate' || sc.castingSource === 'focus' ||
-            !published.tr.includes(sc.tradition) ||
+            (!published.tr.includes(sc.tradition)&&!dragonArcanaAccess(pc,sc,published)) ||
             (entry.r > 0 && !slotRanks(sc).some(r => r >= entry.r))) return;
         if (best < 0 || sc.spellDC > casters[best].spellDC) best = i;
       });

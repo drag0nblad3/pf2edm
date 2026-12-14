@@ -1,5 +1,7 @@
 import {conditionCounteractDose,conditionCounteractDoseSource} from './conditionCounteractDose';
 import {externalRemedy,externalRemedySource} from './externalRemedyDefinitions';
+import {isReviewedTemporaryTincture} from './tinctureStock';
+import {hasAlchemicalSciences,formulaFamily} from '../../alchemistClass';
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
 import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
 import {hasReviewedHealingDoseEffectSource,healingDoseEffect,preventiveDoseEffect,isPreventiveDoseSource,reviewedTimedFoodSource} from './timedConsumableEffects';
@@ -93,6 +95,7 @@ export function publishedHealingActivationBound(item:ConsumableItem|undefined):b
 export function itemFor(actor:Combatant,itemId:string){
  const items=(actor.consumables??[]).filter(i=>i.id===itemId);
  const item=items.length===1?items[0]:undefined;
+ if(item?.id.startsWith('quick-tincture-')&&(!isReviewedTemporaryTincture(item)||!hasAlchemicalSciences(actor)||actor.masterCombatantId||item.itemLevel===undefined||item.itemLevel>actor.level||!actor.formulaBook?.some(f=>formulaFamily(f).toLowerCase()===formulaFamily(item.name).toLowerCase())||item.alchemicalCreatorId!==actor.sourceCharacterId))return;
  return item&&isNativeDrinkConsumable(item)&&!contradictsPublishedHealing(item)&&Number.isSafeInteger(item.quantity)&&Number.isSafeInteger(item.usedThisSession)&&
   item.usedThisSession>=0&&item.quantity>item.usedThisSession?item:undefined;
 }
