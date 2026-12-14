@@ -1,5 +1,5 @@
-import {WingBounceControls} from './WingBounceControls';
 import {FanDancerFeintControls} from './FanDancerFeintControls';
+import {WingBounceControls} from './WingBounceControls';
 import {EXTRACT_ELEMENT,ownsExtractElement,canExtractElement} from '../lib/rules/integration/kineticistExtractElement';
 import {DualThrowerControls} from './DualThrowerControls';
 import {BeastChargeControls} from './BeastChargeControls';
@@ -33,7 +33,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             <ExemplarSparkActions context={context}/>
                             <BeastChargeControls key={'beast:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <ScoutsChargeControls key={activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
-                            <FanDancerFeintControls key={'fan:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
+                            <FanDancerFeintControls key={'fan-feint:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <WingBounceControls key={'wing-bounce:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <DualThrowerControls context={context}/>
                             {ownsExtractElement(activeCombatant)&&<button type="button" className="w-full rounded border border-white/20 px-2 py-2 text-left text-xs disabled:opacity-40" disabled={!selectedTarget||activeActionsRemaining<1||!canExtractElement(activeCombatant,selectedTarget)} onClick={()=>{if(selectedTarget&&!context.tryNativeAbility({kind:'extract',targetId:selectedTarget.id}))pushLog({actorName:activeCombatant.name,side:'pc',action:'Extract Element',detail:'Unsupported target, range or reaction context; no actions spent.'});}}>Extract Element · 1 action</button>}
