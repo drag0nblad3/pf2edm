@@ -76,3 +76,39 @@ import type { CampaignState } from '../src/types/pf2e';
  assert.equal(sellCampaignVaultItem(duplicate,'vault'),duplicate);
  assert.equal(claimCampaignVaultItem(duplicate,'vault',pc.id).ok,false);
 }
+
+
+// Bargain Hunter: one actual merchant acquisition and no cash earnings.
+import {prepareBargainPurchase,settleBargainMerchantPurchase} from '../src/lib/campaignMerchantTransactions';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {getDowntimeBudget} from '../src/lib/campaignDowntime';
+import {planDowntimeProject} from '../src/lib/campaigns/downtimeProjects';
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ const pc={...base,level:1,skills:{...base.skills,diplomacy:{profRank:2 as const,modifier:7}},feats:[classifyImportedFeat('Bargain Hunter','Skill',1)]};
+ const c={id:'bargain-test',roster:[pc],activePartyIds:[pc.id],sessions:[{sessionNumber:1,downtimeDays:14}],completedSessions:[{sessionNumber:1,gameTime:{elapsedSeconds:0,downtimeDays:0}}],treasuryGp:100,vaultItems:[],downtimeLog:[]} as unknown as CampaignState;
+ const item=merchantStock(c.id,2,1).find(i=>i.kind==='equipment'&&i.priceGp>=.6)!;
+ assert.ok(item);
+ const plan=prepareBargainPurchase(c,pc.id,item.id,2,()=>20,'2026-12-13')!;
+ assert.ok(plan);
+ const bought=settleBargainMerchantPurchase(c,plan);
+ assert.equal(bought.treasuryGp,Math.round((100-item.priceGp+.6)*100)/100);
+ assert.equal(bought.vaultItems?.[0].gpValue,item.priceGp);
+ assert.equal(getDowntimeBudget(bought,bought.roster[0]).used,2);
+ assert.equal(settleBargainMerchantPurchase(bought,plan),bought);
+ assert.equal(prepareBargainPurchase({...c,roster:[{...pc,feats:[]}]},pc.id,item.id,2,()=>{throw Error('unowned');},'2026-12-13'),undefined);
+ const cheap=merchantStock(c.id,2,1).find(i=>i.kind==='equipment'&&i.priceGp<=.6)!;
+ assert.ok(cheap);
+ const broke={...c,treasuryGp:0};
+ const free=planDowntimeProject(broke,pc.id,'Bargain Hunt',10,cheap.id,()=>20,'2026-12-13')!;
+ assert.ok(free);
+ const freeBought=free(broke);
+ assert.equal(freeBought.treasuryGp,0);
+ assert.equal(freeBought.vaultItems?.[0].equipmentSourceId,cheap.id);
+ assert.equal(getDowntimeBudget(freeBought,freeBought.roster[0]).used,Math.ceil(Math.round(cheap.priceGp*100)/30));
+ const failed=prepareBargainPurchase(broke,pc.id,cheap.id,10,()=>1,'2026-12-13')!;
+ const poor=settleBargainMerchantPurchase(broke,failed);
+ assert.equal(poor.vaultItems?.length,0);
+ assert.equal(poor.treasuryGp,0);
+ assert.equal(getDowntimeBudget(poor,poor.roster[0]).used,1);
+}
