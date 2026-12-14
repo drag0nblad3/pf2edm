@@ -393,6 +393,7 @@ function useTacticalBoardController({
         mapOverride: 0,
         skipHeroPrompt: true,
         labelOverride: `Reactive Strike (${melee.name})`,
+        movementReactionFrom: phase==='departure'||phase==='stationary'?from:undefined,
       });
     }
   };
@@ -449,6 +450,7 @@ function useTacticalBoardController({
       collectDamage?: (packets:DamagePacket[],persistent:DamageComponent[],crit:boolean)=>void;
       basicStrike?: boolean;
       dodgeDecision?:boolean;
+      movementReactionFrom?:{x:number;y:number;zFt:number};
       historyAttemptId?:string;
       onWeaponAttempt?:(attempt:TurnWeaponAttempt)=>void;
       onAttackRoll?:()=>void;
