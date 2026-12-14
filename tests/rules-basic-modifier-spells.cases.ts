@@ -152,6 +152,36 @@ for(const [name,rank,focus,cost] of [['Guided Introspection',1,true,2],['Guided 
  assert.equal(liveCompiledModifiers(expired,'will',['fear']).length,0);
 }
 
+// Tempest Cloak reuses typed, trait-scoped saving throw modifiers.
+{
+ const spell=resolveSpellEntry('Tempest Cloak',3,'primal',5);
+ assert.ok(spell.compiledEffect);
+ const sc:SpellcasterProfile={name:'Tempest Cloak test',tradition:'primal',castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:{3:1},slotsUsed:{},spells:[spell]};
+ const caster:Combatant={...hero,level:5,actionsRemaining:3,spellcasters:[sc],conditions:[],reactionAvailable:false};
+ const ally:Combatant={...hero,id:'tempest-ally',x:1,conditions:[],compiledEffects:undefined,reactionAvailable:false};
+ const option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option?.usable);
+ const snap=initialCombatantSnapshot([caster,ally]);
+ const geom={encounter:{...encounter,id:'tempest-cloak'},tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id,defensiveWindows:true,outcomeWindows:true};
+ const request=compiledEffectSpellRequest('tempest-cloak',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},ally.id);
+ const result=executeCompiledEffectSpell(snap,request,snap.revision,geom,{next:()=>.9},option.spell);
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const after:Combatant=result.snapshot.state.find((c:Combatant)=>c.id===ally.id)!;
+ const paid:Combatant=result.snapshot.state.find((c:Combatant)=>c.id===caster.id)!;
+ assert.equal(paid.actionsRemaining,1);
+ assert.equal(paid.spellcasters?.[0].slotsUsed[3],1);
+ for(const save of ['fortitude','reflex','will']){
+  const candidates=liveCompiledModifiers(after,save,['auditory']);
+  assert.equal(stackModifiers(candidates).total,2);
+  assert.ok(candidates.some(m=>m.type==='circumstance'&&m.value===2&&m.applicable!==false));
+  assert.equal(stackModifiers(liveCompiledModifiers(after,save,['sonic'])).total,0);
+ }
+ assert.equal(liveCompiledModifiers(paid,'will',['auditory']).length,0);
+ let expired:Combatant=after;
+ for(let i=0;i<10;i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
+ assert.equal(liveCompiledModifiers(expired,'will',['auditory']).length,0);
+}
+
 for(const [name,rank,focus,cost] of [['Blur',2,false,2],['Athletic Rush',1,true,1]] as const){
  const tradition=focus?'divine':'occult',level=rank*2-1;
  const spell=resolveSpellEntry(name,rank,focus?'focus':tradition,level,focus);
