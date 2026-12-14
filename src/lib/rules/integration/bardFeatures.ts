@@ -1,3 +1,4 @@
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import type { Combatant, ImportedFeat, SkillKey } from '../../../types/pf2e';
 import type { NumericModifier } from '../resolution/modifiers';
@@ -21,8 +22,22 @@ export function wellVersedModifiers(owner:BardOwner,traits?:readonly string[]):N
 export function canPerformanceDemoralize(owner:BardOwner):boolean{
  return ownsBardFeat(owner,'Versatile Performance')||((owner.skillRanks?.performance??0)>=4&&!!ownedArchetypeGrant({...owner,feats:owner.feats as readonly ImportedFeat[]|undefined},'fancyMoves'));
 }
-/** Do not substitute Performance for Feint, Lie, Request or other actions. */
+const bamboozling={source:'feats:3z786H8IQzEqtSpq',name:'Bamboozling Performance',className:'bard',level:1};
+type BamboozlingOwner=Parameters<typeof ownsReviewedClassFeat>[0]&Partial<Pick<Combatant,'playerSubclass'|'playerSpecials'|'skills'|'skillRanks'>>;
+export function ownsBamboozlingPerformance(owner:BamboozlingOwner):boolean{
+ return ownsReviewedClassFeat(owner,bamboozling,true)&&[owner.playerSubclass,...(owner.playerSpecials??[])].some(s=>/\btrickster\b/i.test(s??''));
+}
+/** Existing automatic combat actions prefer the higher recorded statistic;
+ * do not substitute on Assurance or on unrelated Deception checks. */
+export function bestBamboozlingSkill(owner:BamboozlingOwner,action:string,ordinary:SkillKey):SkillKey{
+ if(ordinary!=='deception'||!['feint','basic:feint','create-a-diversion','basic:create-a-diversion'].includes(action)||!ownsBamboozlingPerformance(owner))return ordinary;
+ const p=owner.skills?.performance,d=owner.skills?.deception;
+ if(typeof p!=='number'||!Number.isFinite(p)||action.endsWith('feint')&&(owner.skillRanks?.performance??0)<2)return ordinary;
+ return typeof d!=='number'||p>d||action.endsWith('feint')&&(owner.skillRanks?.deception??0)<2?'performance':ordinary;
+}
+/** Only explicitly authorized substitutions. */
 export function bardSkillForAction(owner:BardOwner,action:string,ordinary:SkillKey,choosePerformance:boolean):SkillKey{
+ if(choosePerformance&&ordinary==='deception'&&['feint','create-a-diversion','impersonate','lie'].includes(action)&&ownsBamboozlingPerformance(owner as BamboozlingOwner))return 'performance';
  if(choosePerformance&&action==='demoralize'&&ordinary==='intimidation'&&canPerformanceDemoralize(owner))return 'performance';
  return choosePerformance&&ownsBardFeat(owner,'Versatile Performance')&&
  ((action==='make-an-impression'&&ordinary==='diplomacy')||(action==='impersonate'&&ordinary==='deception'))
