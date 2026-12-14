@@ -12,6 +12,8 @@ export interface TurnWeaponAttempt {
  weaponId:string;
  targetId:string;
  outcome:'criticalSuccess'|'success'|'failure'|'criticalFailure';
+ /** Exact other melee weapon intensified by Twofold Tine at this attempt. */
+ twofoldTineWeaponId?:string;
 }
 export interface WeaponAttack {
   /** Stable published equipment identity, independent of display name. */
