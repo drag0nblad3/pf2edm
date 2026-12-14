@@ -148,10 +148,10 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
 export function resolveForensicFollowUp(hotspot:ExplorationHotspot,check:ExplorationCheck|undefined,degree:import('../types/pf2e').DegreeOfSuccess|undefined,roll:DieRoller){
  const follow=hotspot.forensicFollowUp,actor=check?.actor;
  const source='feats:Ws9JlysHcFoz6WAQ';
- if(!follow||!actor||hotspot.checkAction!=='recall-knowledge-forensic'||check.actionSkill!=='medicine'||!['success','criticalSuccess'].includes(degree??'')||isDniFeat('Forensic Acumen',source)||!ownsActionSource(actor,source)||(effectiveExplorationSkillRank(actor,'medicine')??0)<2||!actor.skills?.[follow.skill]||!validDc(follow.dc))return;
+ if(!follow||!actor||hotspot.checkAction!=='recall-knowledge-forensic'||check?.actionSkill!=='medicine'||!['success','criticalSuccess'].includes(degree??'')||isDniFeat('Forensic Acumen',source)||!ownsActionSource(actor,source)||(effectiveExplorationSkillRank(actor,'medicine')??0)<2||!actor.skills?.[follow.skill]||!validDc(follow.dc))return;
  if(!['arcana','crafting','medicine','nature','occultism','religion','society'].includes(follow.skill))return;
  const base=explorationSkillModifier(actor,follow.skill,'recall-knowledge');
- const modifier=base+stackModifiers([...sessionSkillModifiers(actor,follow.skill),...familiarSkillSupport(actor,follow.skill,'recall-knowledge'),{source:'Forensic Acumen',type:'circumstance',value:2}]).total;
+ const modifier=base+stackModifiers([...sessionSkillModifiers(actor,follow.skill),...familiarSkillSupport(actor,follow.skill,undefined),{source:'Forensic Acumen',type:'circumstance',value:2}]).total;
  const clue:ExplorationHotspot={id:hotspot.id+':forensic-follow-up',label:'Forensic follow-up',description:'Immediate Recall Knowledge',skill:follow.skill,dc:follow.dc,isSecret:true,outcomes:follow.outcomes};
  const result=resolveExplorationAttempt(clue,{actor,label:follow.skill,modifier,dc:follow.dc},roll);
  return result?.check?{...result,check:result.check,skill:follow.skill,flag:follow.setFlagOnSuccess,seed:follow.noticesSeedId}:undefined;
