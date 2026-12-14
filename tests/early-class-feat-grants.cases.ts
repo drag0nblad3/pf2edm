@@ -1,5 +1,5 @@
 import {acquireAdvancementFeat,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
-import {projectClassFeatLores,advanceAdditionalLores} from '../src/lib/rules/exploration/skillTrainingFeats';
+import {projectNamedLoreRankFloor,projectClassFeatLores,advanceAdditionalLores} from '../src/lib/rules/exploration/skillTrainingFeats';
 import {classStanceState} from '../src/lib/earlyClassFeatures';
 import {courageAuraReaches,classFeatSpatialSaveModifiers,ownsAuraOfCourage} from '../src/lib/rules/combat/classFeatPassives';
 import {applyCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
@@ -325,6 +325,10 @@ if(laterUnderworld.ok){
  assert.equal(laterLore?.modifier,stagedUnderworld.attributes.int+4);
 }
 const expertUnderworld={name:'Underworld Lore',profRank:4 as const,modifier:7};
+const untrainedNamedLore={name:'underworld lore',profRank:0 as const,modifier:2};
+assert.deepEqual(projectNamedLoreRankFloor([untrainedNamedLore],'Underworld Lore',2,3,2),[{...untrainedNamedLore,profRank:2,modifier:7}]);
+assert.deepEqual(projectNamedLoreRankFloor([expertUnderworld],'Underworld Lore',2,3,0),[expertUnderworld]);
+assert.deepEqual(projectNamedLoreRankFloor([untrainedNamedLore,expertUnderworld],'Underworld Lore',2,3,2),[untrainedNamedLore,expertUnderworld]);
 assert.deepEqual(projectClassFeatLores([expertUnderworld],[underworldFeat],3,0,'Investigator'),[expertUnderworld]);
 assert.deepEqual(projectClassFeatLores([],[],1,0,'Investigator'),[]);
 assert.deepEqual(projectClassFeatLores([],[underworldFeat],1,0,'Fighter'),[]);
