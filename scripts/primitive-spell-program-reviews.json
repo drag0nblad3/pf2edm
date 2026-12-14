@@ -6176,6 +6176,122 @@
       "manualFollowups": [
         "Only initial basic Fortitude damage is automated. Failure and critical failure speech/breath restrictions and the one-degree-worse save adjustment for creatures made of air require shared trait-aware action restriction and save-degree support."
       ]
+    },
+    {
+      "sourceId": "spells:r3NeUnsgt9mS03Sn",
+      "sourceFingerprint": "38bce9858c8b45da8594df43dbf265e58ab5f7b293c36e819762ccd3de0aac52",
+      "target": "enemy",
+      "legacy": true,
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "melee"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2
+        }
+      },
+      "manualFollowups": [
+        "The ordinary melee hit and critical damage are bound. The +1 circumstance attack bonus and rank-scaled persistent electricity damage against metal armor or metal creatures require authoritative equipment/material predicates; these are not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:9Ga1AOQdHKYXUY4O",
+      "sourceFingerprint": "933f994c8cceecd1b15e8364f69e5aacd7d12020688f8235e93b09a1c3180e18",
+      "target": "enemy",
+      "legacy": true,
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0",
+            "1"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0",
+            "1"
+          ],
+          "multiplier": 2
+        }
+      },
+      "manualFollowups": [
+        "The piercing and cold damage packets are bound. The rank-scaled additional vitality damage against undead and the one-round critical-hit circumstance penalty to all Speeds are not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:mtlyAyf30JnIvxVn",
+      "sourceFingerprint": "b373c2c2a5d3ff7690d98a453c908583cf2988d639e636facd25e99a2097702c",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "z4vh7m14o6f2hazs"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "z4vh7m14o6f2hazs"
+          ],
+          "multiplier": 2
+        }
+      },
+      "materialDamage": "silver",
+      "manualFollowups": [
+        "The cold packet counts as silver damage. Additional spirit damage against unholy targets requires independent packet material provenance; magical darkness counteraction is also not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:1OiPVy1wuoXi6LR5",
+      "sourceFingerprint": "37f33e7b89e7d39e550d6abd7263d7375914863845ee22ce4005de3c0e80e81e",
+      "target": "area",
+      "legacy": true,
+      "manualFollowups": [
+        "The initial fire damage is bound. The secondary Fortitude save on failed Reflex saves, its critical-failure circumstance penalty, and the resulting Blinded, Deafened and Dazzled effects require a dependent save primitive and are not automated."
+      ]
     }
   ]
 }
