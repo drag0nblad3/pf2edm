@@ -1,3 +1,5 @@
+import {investigationCheckModifier} from './investigatorLead';
+import {getTargetVisibilityState} from '../combat/visibility';
 import {administerRequest} from './recoveryActions';
 import {repelRequest} from './armedDefense';
 import {handleAdditionalClassAction} from './boardAdditionalClassActions';
@@ -29,7 +31,7 @@ import { rageInstinctText, hasDedicationBlast } from './dedicationCombatEffects'
 import {heldMeleePair,heldSlicePair} from './pairedHandOwnership';
 import { pairedActivityIssues, type PairedActivityId } from './pairedActivities';
 import { pairedActivityRequest, duelingParryRequest, twinParryRequest, exactingStrikeRequest, fighterShieldGripRequest, devotedGuardianRequest, unitedAssaultRequest, combatAssessmentRequest, fighterManeuverStrikeRequest, combatGrabRequest, assistingShotRequest, viciousSwingRequest, intimidatingStrikeRequest, snaggingStrikeRequest, lungeStrikeRequest, pointBlankStanceRequest, huntersAimRequest, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest } from './basicCombatActions';
-import {bonMotRequest,fascinatingPerformanceRequest} from './socialSkillActions';
+import {bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest} from './socialSkillActions';
 import { scamperReachableCells } from './ancestryActions';
 import { graspingReachWeaponEligible, graspingReachSelection } from '../../ancestryFeatEffects';
 import {consumeMonsterHunterReward} from './monsterHunter';
@@ -240,6 +242,11 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if(key==='fascinating_performance'){
       if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(fascinatingPerformanceRequest('board:fascinating-performance:'+(++pilotSequence.current),activeCombatant.id,[target.id]),boardStrikeGeometry());
       else pushLog({actorName:activeCombatant.name,side:'pc',action:'Fascinating Performance',detail:'Select an observing enemy.'});
+      return;
+    }
+    if(key==='dirty_trick'){
+      if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(dirtyTrickRequest('board:dirty-trick:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry());
+      else pushLog({actorName:activeCombatant.name,side:'pc',action:'Dirty Trick',detail:'Choose an opponent within hand reach.'});
       return;
     }
     if(key==='bon_mot'){
@@ -481,13 +488,14 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       if(!withinCreatureReach(activeCombatant,target,meleeReachFt(activeCombatant,meleeWpn))||checkCreatureLine(activeCombatant,target,tileMap,meleeReachFt(activeCombatant,meleeWpn),true).blocked)return;
       setSpellstrikeTarget({actorId:activeCombatant.id,targetId:target.id,weaponId:meleeWpn.id});
       setActionQuery(DEFAULT_ACTION_LIST_QUERY);setActionTab('spells');
-    } else if (key === 'devise_stratagem' && activeActionsRemaining >= 1) {
-      if(activeCombatant.devisedRound===round||!canPay(activeCombatant,1))return;
-      if(checkLineAndCover(activeCombatant.x,activeCombatant.y,target.x,target.y,tileMap).blocked)return;
+    } else if (key === 'devise_stratagem') {
+      const cost=investigationCheckModifier(activeCombatant,target.id)>0?0:1;
+      if(activeCombatant.devisedRound===round||activeActionsRemaining<cost||!canPay(activeCombatant,cost)||combatActionRestrictions(activeCombatant,{id:'devise-stratagem',traits:['concentrate']}).length)return;
+      if(checkCreatureLine(activeCombatant,target,tileMap).blocked||getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones).state==='hidden')return;
       const preRoll = rollD20();
-      spendActions(activeCombatant.id, 1);
+      if(cost)spendActions(activeCombatant.id, cost);
       setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, devisedRoll: preRoll,devisedTargetId:target.id,devisedThisTurn:true,devisedRound:round,stratagemMode:activeCombatant.className?.toLowerCase()==='investigator'?'pending':'attack',stratagemUseInt:true } : c)));
-      pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Devise a Stratagem (1◆)', detail: `Pre-rolled d20 = ${preRoll} for your next Strike against ${target.name}!` });
+      pushLog({ actorName: activeCombatant.name, side: 'pc', action: cost?'Devise a Stratagem (1◆)':'Devise a Stratagem (Free · Investigation)', detail: `Pre-rolled d20 = ${preRoll} for your next Strike against ${target.name}!` });
     } else if (key === 'exploit_vulnerability' && activeActionsRemaining >= 1) {
       dispatchBoardTransaction(exploitRequest('board:exploit:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry());
     } else if (key === 'custom_active' && feat.customRule) {

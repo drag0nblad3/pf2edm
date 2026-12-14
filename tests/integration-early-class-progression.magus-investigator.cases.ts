@@ -93,3 +93,23 @@ import {inspectionAvailable,spendInspection} from '../src/lib/rules/integration/
  assert.equal(inspectionAvailable(next,{encounterId:'second',round:1,nowSeconds:NaN}),false);
  assert.equal(inspectionAvailable(next,{encounterId:'second',round:1,nowSeconds:0}),false);
 }
+
+import {assignDefaultInvestigation,investigationCheckModifier} from '../src/lib/rules/integration/investigatorLead';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Investigator',1));
+ const actor:Combatant={...hero,className:'Investigator',level:1,feats:sheet.feats};
+ const low:Combatant={...blocker,id:'low',side:'enemy',level:1,currentHp:10,defeated:false};
+ const high:Combatant={...low,id:'high',level:5};
+ const tie:Combatant={...high,id:'tie'};
+ const dead:Combatant={...high,id:'dead',level:9,currentHp:0,defeated:true};
+ const state=[actor,low,tie,high,dead];
+ const lead=assignDefaultInvestigation(state,false)[0];
+ assert.equal(lead.investigationTargetId,'high');
+ assert.equal(investigationCheckModifier(lead,'high'),1);
+ assert.equal(investigationCheckModifier(lead,'tie'),0);
+ assert.equal(assignDefaultInvestigation(state,true)[0].investigationTargetId,undefined);
+ assert.equal(assignDefaultInvestigation([actor],false)[0].investigationTargetId,undefined);
+ assert.equal(assignDefaultInvestigation([{...actor,feats:[]},high],false)[0].investigationTargetId,undefined);
+ assert.equal(assignDefaultInvestigation([{...actor,className:'Fighter'},high],false)[0].investigationTargetId,undefined);
+ assert.equal(assignDefaultInvestigation([{...actor,masterCombatantId:'owner'},high],false)[0].investigationTargetId,undefined);
+}

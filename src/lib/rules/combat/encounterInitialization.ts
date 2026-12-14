@@ -1,3 +1,4 @@
+import {assignDefaultInvestigation} from '../integration/investigatorLead';
 import {bardedProfile} from "../../barding";
 import {deployCavalry} from './enemyCavalry';
 import {mountedDeployment} from './mountedPair';
@@ -470,7 +471,7 @@ export function initializeEncounterWithExploration(
   combatants=applyRepeatSpellPartyBuffs(combatants,repeatSpellPartyBuffs);
 
   spawnEncounterEnemies(combatants, encounter, worldFlags, flagSet, tileMap, subtierTemplate, enemiesOffGuard, removeConstructRes,d20);
-  combatants = restoreMonsterHunterRewards(combatants).map(reconcileMutagenWeapons);
+  combatants = assignDefaultInvestigation(restoreMonsterHunterRewards(combatants).map(reconcileMutagenWeapons),encounter.isAmbush===true);
   combatants = applyPostSpawnExploration(combatants, mobileParty, encounter, avoidNoticeRolls, explorationLogs,random,tileMap,[...(encounter.lightSources??[]),...extraLightSources]);
 
   combatants=applyEncounterOracularWarning(combatants,party,explorationLogs);
