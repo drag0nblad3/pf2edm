@@ -327,5 +327,18 @@ import {initializeEncounterWithExploration} from '../src/lib/rules/combat/encoun
  const initiative=(pc:CharacterSheet,withExpert=true)=>initializeEncounterWithExploration(withExpert?[pc,expert]:[pc],arena,[],'none',[],{next:()=>.5}).combatants.find(c=>c.id==='comb-pc-'+pc.id)!.initiative;
  assert.equal(initiative(follower),initiative(stowed.sheet)+1);
  assert.equal(initiative(follower,false),initiative(stowed.sheet,false));
+ // Quiet Allies uses a separate detection roll; the same legitimate item
+ // contribution must reach the group check when the wearer is its lowest modifier.
+ const quiet=classifyImportedFeat('Quiet Allies','Skill',2);
+ const quietExpert={...expert,feats:[...expert.feats.filter(f=>f.name!=='Quiet Allies'),quiet],skills:{...expert.skills,stealth:{modifier:20,profRank:4 as const}}};
+ const group=(pc:CharacterSheet)=>initializeEncounterWithExploration([pc,quietExpert],arena,[],'none',[],{next:()=>.5});
+ const groupTotal=(pc:CharacterSheet)=>{
+  const log=group(pc).explorationLogs.find(l=>l.summary==='Exploration · Quiet Allies');
+  assert.ok(log,'owned Quiet Allies group check');
+  const match=/detection \((\d+)\)/.exec(log.detail);
+  assert.ok(match);
+  return Number(match[1]);
+ };
+ assert.equal(groupTotal(follower),groupTotal(stowed.sheet)+1);
  console.log('Lazybones Pendant: physical investment, scoped Follow the Expert initiative and no-expert fallback.');
 }
