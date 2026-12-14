@@ -1,6 +1,4 @@
 import {runBrightsoulCases} from './ancestry-brightsoul.cases';
-import {reviewedAncestrySaveModifiers} from '../src/lib/ancestrySaveRules';
-import {ancestryStealthActionModifiers} from '../src/lib/ancestryCombatPassives';
 import {finalizeEncounterInitiative} from '../src/lib/rules/combat/encounterEnemies';
 import {ambushAwarenessTiePriority} from '../src/lib/ancestryFeatEffects';
 import {ancestrySwimSpeed} from '../src/lib/rules/combat/waterMovement';
