@@ -1,3 +1,4 @@
+import {createStealShadowHandler} from './stealShadow';
 import {ANIMAL_SHIELD,animalShieldRecipient} from './animalShield';
 import {mountHandler} from './mountAction';
 import {createEntreatHandler} from './entreatSpirit';
@@ -195,6 +196,7 @@ if(geometry?.strike){
  localEffects.register(createOrdinaryAthleticsHandler(geometry.strike));
  localEffects.register(createEnemyRetchHandler(geometry.strike));
  localEffects.register(createStrikeFollowupHandler(geometry.strike));
+ localEffects.register(createStealShadowHandler(geometry.strike));
  localEffects.register(createRadialFollowupHandler(geometry.strike));
  localEffects.register(createHeldTargetDamageHandler(geometry.strike));
  localEffects.register(createPairedActivityHandler(geometry.strike));

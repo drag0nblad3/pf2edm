@@ -1,3 +1,4 @@
+import {stealShadowDefinition} from './stealShadow';
 import {animalShieldDefinition} from './animalShield';
 import {mountDefinition} from './mountAction';
 import {entreatDefinitions} from './entreatSpirit';
@@ -244,6 +245,7 @@ registry.registerAction(jetDefinition);
 registry.registerAction(astralPounceDefinition);
 registry.registerAction(wolfKnockdownDefinition);
 registry.registerAction(monsterGrabDefinition);
+registry.registerAction(stealShadowDefinition);
 for(const d of radialFollowupDefinitions)registry.registerAction(d);
 registry.registerAction(improvedGrabDefinition);
 registry.registerAction(mistConstrictDefinition);
