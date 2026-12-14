@@ -283,7 +283,7 @@ console.log('Healer’s Touch: both physical invested tiers, ordinary native hea
  assert.equal(wornDailyOptions(spent).find(o=>o.sourceId===source.id)?.ready,false);
  assert.equal(movementAllowanceFt(spent,[spent],'stride'),movementAllowanceFt(bearer,[bearer],'stride')+10);
  assert.equal(spent.speedFt,bearer.speedFt);
- const stacked=applyLiveCompiledEffect([spent],{source:{id:'test:competing-speed',kind:'spell',name:'Competing speed'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{id:'test:competing-speed:modifier',kind:'modifier',selectors:['land-speed'],value:5,type:'status',predicate:{all:[]},requiresEffectTraits:false}]},{id:'test:competing-speed:application',originId:spent.id,recipientId:spent.id,encounterId:g.strike.encounter.id,turnOwnerId:spent.id})[0];
+ const stacked=applyLiveCompiledEffect([spent],{source:{id:'test:competing-speed',kind:'spell',name:'Competing speed',origin:'test:fixture'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{id:'test:competing-speed/rule:0',kind:'modifier',selectors:['land-speed'],value:5,type:'status',predicate:{all:[]},requiresEffectTraits:false}]},{id:'test:competing-speed:application',originId:spent.id,recipientId:spent.id,encounterId:g.strike.encounter.id,turnOwnerId:spent.id})[0];
  assert.equal(movementAllowanceFt(stacked,[stacked],'stride'),movementAllowanceFt(bearer,[bearer],'stride')+10);
  let expired=spent;
  for(let i=0;i<9;i++)expired=advanceCombatOwnedEffects(expired,{kind:'turn',actorId:spent.id,boundary:'start'});

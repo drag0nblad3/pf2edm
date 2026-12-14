@@ -31,7 +31,7 @@ export const wornDailyDefinitions:ActionDefinition[]=healingRows.map(row=>{
    {id:id+':heal',type:'primitive.native-healing',scope:'target',data:{recipient:'recipient',formula:row.formula,magical:true,healingPolarity:'vitality'}}]};
 });
 const dashId=actionId(dashRow.sourceId);
-wornDailyDefinitions.push({id:dashId,source:{id:dashRow.sourceId,name:dashRow.name,kind:'item'},automation:'automated',
+wornDailyDefinitions.push({id:dashId,source:{id:dashRow.sourceId,name:dashRow.name,kind:'item',origin:'reviewed-worn-daily:'+dashRow.sourceId},automation:'automated',
  traits:{action:[{id:'concentrate'}]},costs:[{id:dashId+':action',resource:'actions',amount:1}],
  target:{kind:'creature',min:1,max:1},
  effects:[{id:dashId+':speed',type:'primitive.native-timed-modifier',scope:'target',data:{recipient:'recipient',selectors:['land-speed'],value:10,type:'status',rounds:10,effectTrait:null}}]});

@@ -76,7 +76,9 @@ for(const item of catalog.records){
   for(const m of rows){
    const id=item.id+'/rule:'+m.index,rule=raw.system.rules[m.index];
    assert.equal(rule.key,'FlatModifier',id);
-   assert.equal(rule.type,m.type??'item',id);
+   // The Token of Salt and Earth omits the Foundry modifier type; its published prose explicitly grants an item bonus.
+   if(id==='equipment:OXZHwDQVxDXxEYTv/rule:0'&&rule.type===undefined){assert.equal(m.type??'item','item',id);assert.match(raw.system.description.value,/item bonus/i);}
+   else assert.equal(rule.type,m.type??'item',id);
    assert.equal(rule.value,m.value,id);
    assert.notEqual(rule.ignored,true,id);
    assert.ok([rule.selector].flat().includes(m.defense?'perception-dc':selector),id);

@@ -451,9 +451,12 @@ import {isNativeDrinkConsumable} from '../src/lib/rules/integration/healingConsu
   assert.equal(ordinaryCombatItems(result.sheet).find(i=>i.consumableId===dose.id)?.drawAllowed,true);
   assert.equal(addInventoryItem(base,{name:source.n,equipmentSourceId:source.id,carryState:'worn'}).ok,false);
  }
- const unbound=lookupEquipment('equipment:1TWHN8RbimPVXM0U')!;
- const result=addInventoryItem(base,{name:unbound.n,equipmentSourceId:unbound.id});
- assert.ok(result.ok);assert.equal(result.sheet.consumables.length,base.consumables.length);
+ // Surging Serum now uses the reviewed counteract dose contract.
+ const serum=lookupEquipment('equipment:1TWHN8RbimPVXM0U')!;
+ const result=addInventoryItem(base,{name:serum.n,equipmentSourceId:serum.id});
+ assert.ok(result.ok);assert.equal(result.sheet.consumables.length,base.consumables.length+1);
+ const dose=result.sheet.consumables.find(d=>!base.consumables.some(old=>old.id===d.id))!;
+ assert.equal(dose.equipmentSourceId,serum.id);assert.ok(isNativeDrinkConsumable(dose));
 }
 
 import './character-inventory-aeon-stone.cases';
