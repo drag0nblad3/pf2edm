@@ -299,3 +299,29 @@ import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiled
  }
 
 import './rules-atomic-strike.winter-bolt.cases';
+
+
+// Ordinary hit damage for three low-rank source-reviewed attack spells.
+// Secondary material/target and speed clauses remain explicitly partial.
+for(const [name,rank,tradition,dice] of [
+ ['Shocking Grasp',1,'arcane',2],['Shocking Grasp',3,'arcane',4],
+ ['Purifying Icicle',1,'divine',3],['Purifying Icicle',2,'divine',5],
+ ['Moonlight Ray',3,'divine',5],['Moonlight Ray',4,'divine',7],
+] as const){
+ const spell=resolvePrimitiveSpell(name,rank,tradition,rank*2-1);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:rank*2-1,heroPoints:0,spellcasters:[{...directCaster,tradition,attackBonus:25,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,x:1,y:0,zFt:0,ac:20,currentHp:100,maxHp:100,tempHp:0,traits:['humanoid'],conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option?.usable,name);
+ assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly,name);
+ for(const natural of [.01,.99]){
+  const request=compiledEffectSpellRequest('ordinary-attack-breadth:'+name+':'+rank+':'+natural,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},foe.id);
+  assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,name);
+  let first=true;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{if(first){first=false;return natural;}return .01;}});
+  assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
+  if(result.status!=='completed')throw Error(name+' did not complete');
+  assert.equal(result.snapshot.state[0].actionsRemaining,1);
+  assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+  assert.equal(result.snapshot.state[1].currentHp,100-(natural===.99?dice*2:0),name);
+ }
+}
