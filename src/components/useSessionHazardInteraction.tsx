@@ -35,7 +35,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
     const progress=loadSessionProgress(campaignId,session);
     if(!progress||progress.currentNodeId!==currentNode?.id||JSON.stringify(progress.nooseEncounter)!==JSON.stringify(noose)||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions??{})||JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates??{})||JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags))throw Error('Noose checkpoint not current');
     const result=await commitNooseAction(campaignId,session,progress,party,action,crypto.randomUUID(),{next:Math.random});
-    adoptHazard(result);setHazardMessage(result.nooseEncounter?'The scout is caught in the web.':'The noose is spent.');
+    adoptHazard(result);const phase=result.simpleHazardStates?.['hazard-s2-culvert-noose']?.phase;setHazardMessage(result.nooseEncounter?'The scout is caught in the web.':phase==='disabled'?'The noose is disabled.':phase==='discovered'?'Disable attempt failed; the noose remains armed.':'The noose is spent.');
    }catch(error){setHazardMessage(String(error));}
    finally{hazardLock.current=false;setHazardBusy(false);}
   };
