@@ -1,6 +1,7 @@
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkills';
-import {conditionModifiers,conditionRestrictions} from '../effects/conditions';
+import {conditionRestrictions} from '../effects/conditions';
+import {sessionSkillModifiers} from '../../campaigns/challengeChecks';
 import {projectCombatConditions} from '../integration/combatConditionProjection';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {matchesAncestryFeat} from '../../ancestryFeatSlots';
@@ -44,7 +45,7 @@ export function squeezeEligibility(actor:CharacterSheet,passage:SqueezePassage):
   if(passage.fitsWithoutCheckAtOrBelow&&rank<=creatureSizeRank(passage.fitsWithoutCheckAtOrBelow))return {ok:true,requiresCheck:false,modifier:skill?.modifier??0};
   if(!canAttemptSkillAction(actor,projectExplorationTemporarySkill(actor,'acrobatics')?.rank??skill?.profRank,passage.minimumRank??2))return {ok:false,reason:passage.minimumRank===6?'Requires master Acrobatics':'Requires trained Acrobatics'};
   const access=trainedActionAccessModifiers(actor,projectExplorationTemporarySkill(actor,'acrobatics')?.rank??skill?.profRank,passage.minimumRank??2);
-  const extra=[...conditionModifiers(effects,{kind:'check',selector:'skill',attribute:'dex'}),...access,...(amorphousSqueeze(actor)?[{source:amorphousAspect.sourceId,type:'circumstance' as const,value:1}]:[])];
+  const extra=[...sessionSkillModifiers(actor,'acrobatics'),...access,...(amorphousSqueeze(actor)?[{source:amorphousAspect.sourceId,type:'circumstance' as const,value:1}]:[])];
   return {ok:true,requiresCheck:true,modifier:explorationSkillModifier(actor,'acrobatics','squeeze',{extra})};
 }
 export type SqueezeResolution={ok:false;reason:string}|{ok:true;crossed:boolean;stuck:boolean;minutes:number;degree?:DegreeOfSuccess;total?:number;rounds?:number};
