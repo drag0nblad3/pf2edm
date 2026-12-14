@@ -25,6 +25,7 @@ import {STAGGERING_FIRE,staggeringFireAvailable,staggeringFireCondition,staggeri
 import {ELBOW_BREAKER,elbowBreakerAvailable,elbowBreakerSettlement} from './wrestlerElbowBreaker';
 import {SUPLEX,suplexAvailable,suplexSettlement} from './wrestlerSuplex';
 import {missileDeflectionReady} from './wornDailyActivations';
+import {projectAffixedWeaponRunes} from './affixedWeaponActivation';
 import {applyStrikeChange} from './strikeChanges';
 export {applyStrikeChange} from './strikeChanges';
 import {snapshotStrikeDamageContributions,projectStrikeBeforeRoll,type StrikeDamageContributions,type StrikeBeforeRollInput} from './strikeContributions';
@@ -122,7 +123,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  // Reaction and outcome windows share validated aura timing.
  if(geometry.reviewedAuras&&(mode!=='ordinary'&&mode!=='reaction'||actionId!==STRIKE))return ['Aura Strike requires an ordinary or reaction Strike'];
  try{strikeEffectClock(state,geometry);}catch(e){return [e instanceof Error?e.message:String(e)];}
- if(geometry.legacyDynamicStrike)state=projectCombatReadState(state,geometry.tileMap);
+ state=geometry.legacyDynamicStrike?projectCombatReadState(state,geometry.tileMap):projectAffixedWeaponRunes(state);
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===weaponId);
  if(!a||!t||!w||a.mergedFamiliar||t.mergedFamiliar||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
  if(!verifiedMutagenWeapon(a,w))return ['Exact temporary mutagen Strike unavailable'];
@@ -196,7 +197,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  if(mode==='subordinate'&&(instance.parentId===undefined||options.mapOverride===undefined))throw Error('Subordinate Strike requires an authorized activity plan');
  const issues=strikePilotIssues(state,instance.actorId,targetId,weaponId,geometry,mode,0,!!options.reactionPaid,instance.actionId,options.individualDamageWindow===true);
  if(issues.length)throw Error(issues.join('; '));
- const readState=geometry.legacyDynamicStrike?projectCombatReadState(state,geometry.tileMap):state;
+ const readState=geometry.legacyDynamicStrike?projectCombatReadState(state,geometry.tileMap):projectAffixedWeaponRunes(state);
  const attacker=readState.find(c=>c.id===instance.actorId)!,target=readState.find(c=>c.id===targetId)!,weapon=attacker.weapons.find(w=>w.id===weaponId)!;
  if(options.damageTypeChoice!==undefined&&(mode!=='ordinary'||instance.actionId!==STRIKE||attacker.side!=='pc'||!versatileStrikeDamageType(weapon,options.damageTypeChoice)))throw Error('Invalid Strike damage type choice');
  const effectClock=strikeEffectClock(state,geometry);

@@ -1,6 +1,7 @@
 import {MISSILE_DEFLECTION_ACTION,missileDeflectionReady,missileDeflectionPayment} from './wornDailyActivations';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkCreatureLine} from '../combat/visibility';
+import {AFFIXED_WEAPON_WINDOW,affixedWeaponChoices,affixedWeaponActivationChange} from './affixedWeaponActivation';
 import {lifelinkOwner} from './damageReactionEligibility';
 import {INEVITABLE_RETURN,deathPlacementCandidates,deathPlacementChange} from './ownedDeathReaction';
 import {INTERCEPT_ATTACK as LEGACY_INTERCEPT_ATTACK,interceptCandidates,interceptChange} from './guardianIntercept';
@@ -34,6 +35,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  if(!geometry.defensiveWindows||trigger.actionId!==STRIKE)return [];
  const a=target(state,trigger.actorId),t=target(state,trigger.targetIds[0]);
  if(!a||!t)return [];
+ if(trigger.data.window===AFFIXED_WEAPON_WINDOW)return affixedWeaponChoices(state,trigger,geometry);
  if(trigger.data.window==='inevitable-return')return deathPlacementCandidates(state,trigger,geometry);
  if(trigger.data.window==='intercept')return interceptCandidates(state,trigger,geometry);
  if(trigger.data.window==='redirect')return guardianRedirectCandidates(state,trigger,geometry.encounter.id,geometry);
@@ -108,6 +110,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
 }
 export function applyDefensiveReaction(state:readonly Combatant[],choice:ReactionChoice,trigger:RuleEvent,geometry:StrikeGeometry,random?:RandomSource):{status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []}{
  if(!defensiveCandidates(state,trigger,geometry).some(c=>c.id===choice.id&&c.actionId===choice.actionId&&c.reactorId===choice.reactorId))throw Error('Defensive reaction no longer eligible');
+ if(trigger.data.window===AFFIXED_WEAPON_WINDOW)return {status:'finished',changes:[affixedWeaponActivationChange(state,choice,trigger,geometry)],events:[],trace:[]};
  const t=target(state,choice.reactorId)!;
  if(choice.actionId===MISSILE_DEFLECTION_ACTION)return {status:'finished',changes:[missileDeflectionPayment(t,trigger.id)],events:[],trace:[]};
  if(choice.actionId===INEVITABLE_RETURN)return {status:'finished',changes:[deathPlacementChange(choice,trigger)],events:[],trace:[]};

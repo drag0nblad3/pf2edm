@@ -2086,7 +2086,8 @@
       "src/lib/rules/integration/primitiveSpellBinding.ts: registered as effect.weapon-rune-upgrade; the chosen weapon id comes from the cast choice",
       "scripts/primitive-spell-grouped.mjs: weaponRuneProgramRow compiles Runic Weapon tiers from its published heightened text",
       "src/lib/rules/integration/combatReadProjection.ts: Strikes read the upgraded potency and damage dice (effectiveRunicWeapon)",
-      "src/components/executeLegacyBoardSpell.ts: the board's weapon pick is the native cast choice"
+      "src/components/executeLegacyBoardSpell.ts: the board's weapon pick is the native cast choice",
+      "src/lib/rules/integration/affixedWeaponActivation.ts: source-owned optional pre-roll item activation and end-of-turn rune projection"
     ]
   },
   {
@@ -2426,6 +2427,21 @@
     "integrationEvidence": [
       "src/lib/rules/integration/nativeHealingConsumable.ts: externally applied owned dose uses ordinary paid Manipulate and receipt replay; no ingestion requirement",
       "src/lib/rules/integration/externalConditionRemedy.ts: numeric reduction and recipient-owned all-caster temporary immunity"
+    ]
+  },
+  {
+    "id": "equipment.affixed-weapon-activation",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/affixedWeaponActivation.ts",
+      "symbol": "applyAffixedWeaponActivation"
+    },
+    "testCandidate": "tests/rules-affixed-weapon-activation.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeWindows.ts: ordinary Strike pauses before attack roll",
+      "src/lib/rules/integration/strikeDefensiveReactions.ts: player accepts or declines free activation without reaction expenditure",
+      "src/lib/combatCarriedItems.ts: encounter-start physical attachment authority",
+      "src/lib/rules/integration/atomicStrike.ts: native attack and damage read temporary rune upgrade"
     ]
   }
 ]

@@ -1,5 +1,6 @@
 // Ordered regression suite. Keep this entry point for existing workflows.
 import './rules-atomic-strike.core-reactions-checkpoints.cases';
+import './rules-affixed-weapon-activation.cases';
 import './rules-atomic-strike.outcome-and-paired-actions.cases';
 import './rules-atomic-strike.dual-thrower.cases';
 import './rules-atomic-strike.scouts-charge.cases';
