@@ -115,6 +115,32 @@ for(const [parentId,slug,type] of [
 }
 console.log('Published Earth and Water Scamp save abilities: exact placement/source, recharge, ordinary debit, independent replay and suppression passed.');
 
+// The existing Area Armor spatial feat contributes to the native monster
+// save, not just player spells. Use the actual Water Scamp cone.
+{
+ const placement=instantiateCreature({compendiumId:'pathfinder-monster-core:Fn5ZKPwiaXm242Np',id:'area-armor-scamp',spawnX:1,spawnY:1});
+ const encounter={...geometry.encounter,id:'area-armor-enemy-save',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+ const actor={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
+ const recipient={...hero,x:2,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false,conditions:[]};
+ const guardian={...recipient,id:'guardian-area-armor',x:2,y:2,className:'Guardian',level:4,wornArmorCategory:'medium' as const,feats:[{id:'feats:hzJl9iJzKvPcvZcI',name:'Area Armor',level:4,category:'Class' as const,actions:'passive' as const}]};
+ const g={...geometry.strike,encounter,turnOwnerId:actor.id};
+ const cast=(hasFeat:boolean)=>{
+  const start=initialCombatantSnapshot([actor,recipient,{...guardian,feats:hasFeat?guardian.feats:[]}]);
+  const request=choosePublishedMonsterSave(start,actor.id,'area-armor-save',g);
+  assert.ok(request);
+  const routed=routeNativeDamageRequest(start,request,g,{next:()=>.75});
+  assert.ok(routed?.route.kind==='native'&&routed.route.result.status==='completed',JSON.stringify(routed));
+  return routed.route.result;
+ };
+ const plain=cast(false),protectedResult=cast(true);
+ const degree=(result:typeof plain)=>result.receipt.events.find(e=>e.type==='check.degree'&&e.targetIds.includes(recipient.id))?.data.degree;
+ assert.equal(degree(plain),'failure');
+ assert.equal(degree(protectedResult),'success');
+ assert.ok(protectedResult.snapshot.state.find(c=>c.id===recipient.id)!.currentHp>plain.snapshot.state.find(c=>c.id===recipient.id)!.currentHp);
+ assert.equal(protectedResult.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,1);
+}
+
+
 import {rollFormula} from '../src/lib/pf2eRules';
 {
  const parentId='pathfinder-monster-core:4n0nhynklrs2iHUJ',id='monster-save:'+parentId+'/scree-breath';
