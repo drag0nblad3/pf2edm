@@ -33,9 +33,9 @@ export function canPryOpen(pc:CharacterSheet){
  return !conditions.some(c=>['Grabbed','Restrained','Immobilized','Paralyzed','Unconscious','Petrified','Dead'].includes(c.name))&&
  !conditionRestrictions(projectCombatConditions({conditions}),{id:'force-open',traits:['attack','manipulate']}).length;
 }
-export function pryingCheckModifier(pc:CharacterSheet,base=explorationSkillModifier(pc,'athletics')){
+export function pryingCheckModifier(pc:CharacterSheet,base=explorationSkillModifier(pc,'athletics'),extra:readonly NumericModifier[]=[]){
  const tool=ownedPryingTool(pc),value=tool?.bonus??-2;
- const candidates:NumericModifier[]=[...sessionSkillModifiers(pc,'athletics'),{source:tool?.sourceId??'force-open:no-prying-tool',type:'item',value}];
+ const candidates:NumericModifier[]=[...sessionSkillModifiers(pc,'athletics'),...extra,{source:tool?.sourceId??'force-open:no-prying-tool',type:'item',value}];
  if(pc.passiveItemBase==='pathbuilder-skill-perception-v1'){
   const resolved=resolveWornItemModifier(pc,'athletics',base,candidates);
   if(!resolved.issues.length)return resolved.total;
