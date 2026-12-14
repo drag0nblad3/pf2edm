@@ -1,5 +1,5 @@
 import {retaliationPotionSourceIds} from './retaliationPotions';
-import {reviewedMutagens} from './reviewedMutagenLifecycle';
+import {reviewedMutagens} from './reviewedMutagenProfiles';
 import {temporaryMutagenSkillRules} from './temporaryMutagenSkillRules';
 
 // Reviewed archive activation rows. The native healing primitive owns the
