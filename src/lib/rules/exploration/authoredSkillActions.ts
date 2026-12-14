@@ -171,8 +171,14 @@ export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSh
  // The religious subject is explicitly authored, never inferred from text or from a skill alone.
  if((h.checkAction==='decipher-writing-religious'||h.checkAction==='recall-knowledge-faith-tenets')&&skill==='religion'&&(rank??0)>=2&&ownsActionSource(actor,authoredSkillSources.faithTenets))
   return [...shared,{source:authoredSkillSources.faithTenets,from:'criticalFailure',to:'failure'}];
- return (baseAuthoredSkillAction(h.checkAction)==='identify-magic'||h.checkAction==='identify-magic-item')&&traditions.some(t=>t===skill)&&ownsActionSource(actor,authoredSkillSources.identifyDegree,2)
-  ?[...shared,{source:authoredSkillSources.identifyDegree,from:'criticalFailure',to:'failure'}]:shared;
+ const identification=(baseAuthoredSkillAction(h.checkAction)==='identify-magic'||h.checkAction==='identify-magic-item')&&traditions.some(t=>t===skill)&&ownsActionSource(actor,authoredSkillSources.identifyDegree,2);
+ if(!identification)return shared;
+ // Secret cursed-item checks with distinct authored critical-success
+ // information establish the ordinary-success misidentification outcome.
+ const cursedItem=h.checkAction==='identify-magic-item'&&h.isSecret===true&&h.targetTraits?.some(t=>t.trim().toLowerCase()==='curse')&&
+  !!h.outcomes.criticalSuccess&&h.outcomes.criticalSuccess!==h.outcomes.success;
+ return [...shared,...(cursedItem?[{source:authoredSkillSources.identifyDegree,from:'success' as const,to:'failure' as const}]:[]),
+  {source:authoredSkillSources.identifyDegree,from:'criticalFailure',to:'failure'}];
 }
 
 export const authoredExistingSkillSources={glean:gleanSource,oddity:odditySource,stifle:stifleSource,courtly:courtly.source} as const;
