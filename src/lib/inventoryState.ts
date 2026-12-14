@@ -5,6 +5,7 @@ import {reviewedOrdinaryDoseStock} from './rules/integration/healingConsumableAd
 import {energyProfile,createdEnergyChoice} from './rules/integration/energyMutagenProfiles';
 import {createdMutagenChoice,temporaryMutagenSkillRules} from './rules/integration/temporaryMutagenSkills';
 import type {ConsumableItem} from '../types/pf2e';
+import {consumableLightStock,consumableLightProfile} from './rules/integration/consumableLightDefinitions';
 import {torchStock} from './torchStock';
 import {TORCH_SOURCE} from './rules/integration/illumination';
 import {mundaneArmorRecord} from './equipmentCompendium';
@@ -252,6 +253,8 @@ export interface AddInventoryItemInput {
   bulk?: number;
   investable?: boolean;
   notes?: string;
+  /** Optional exact carried container destination; validated atomically with acquisition. */
+  containerId?: string;
 }
 
 export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemInput): InventoryMutationResult {
@@ -270,7 +273,8 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   const ordinaryDose=mutagenDose?undefined:reviewedOrdinaryDoseStock(exact,'dose-'+entryId,quantity);
   const crystal=potencyCrystalStock(exact,'talisman-'+entryId,quantity);
   if(crystal&&(input.category&&input.category!=='consumable'||input.carryState==='worn'||input.investable))return {ok:false,reason:'A talisman must be affixed to equipment, not worn or invested independently.'};
-  const nativeDose=mutagenDose||!!ordinaryDose||!!crystal;
+  const lightDose=consumableLightStock(exact,'light-'+entryId,quantity);
+  const nativeDose=mutagenDose||!!ordinaryDose||!!crystal||!!lightDose;
   if(nativeDose&&(input.category&&input.category!=='consumable'||input.carryState==='worn'||input.hands!==undefined&&input.hands!==1||input.investable))return {ok:false,reason:'Single-use doses require consumable stock and one hand, not investment.'};
   if(input.mutagenCreationSkill!==undefined&&choiceRule?.phase!=='creation')return {ok:false,reason:'Creation choice is not authorized for this exact item.'};
   if(choiceRule?.phase==='creation'&&!input.mutagenCreationSkill)return {ok:false,reason:'Choose the skill fixed when this Cognitive dose was created.'};
@@ -324,7 +328,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   const energyChoice=energy?createdEnergyChoice(exact!.id,'mutagen-'+newEntry.id,input.mutagenCreationEnergy):undefined;
   if(energy&&!energyChoice)return {ok:false,reason:'Invalid source-bound Energy creation choice.'};
   const mutagen:ConsumableItem|undefined=mutagenDose?{id:'mutagen-'+newEntry.id,name:exact!.n,equipmentSourceId:exact!.id,category:'elixir',quantity,usedThisSession:0,itemLevel:exact!.l,traits:exact!.t,...(creationChoice?{mutagenSkillChoice:creationChoice}:{}),...(energyChoice?{mutagenEnergyChoice:energyChoice}:{})}:undefined;
-  const dose=mutagen??ordinaryDose??crystal;
+  const dose=mutagen??ordinaryDose??crystal??lightDose;
   if(dose){newEntry.linkedConsumableId=dose.id;newEntry.category='consumable';newEntry.hands=1;}
   const fuel=exact?.id===TORCH_SOURCE&&carryState==='stowed'?torchStock('fuel-'+newEntry.id,quantity):undefined;
   if(fuel){newEntry.linkedConsumableId=fuel.id;newEntry.category='consumable';newEntry.hands=1;}
@@ -337,7 +341,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
     if(used+(newEntry.hands??1)>MAX_HELD_HANDS)return {ok:false,reason:'Not enough hands for the selected weapon or shield.'};
   }
   if((category==='weapon'||category==='shield')&&!weapon&&!shield)newEntry.notes=[newEntry.notes,'Combat profile not verified; manual equipment only.'].filter(Boolean).join(' ');
-  return reconcileWornArmor(sheet,{
+  const added = reconcileWornArmor(sheet,{
     ...sheet,
     weapons: weapon?[...sheet.weapons,weapon]:sheet.weapons,
     consumables:dose?[...sheet.consumables,dose]:fuel?[...sheet.consumables,fuel]:sheet.consumables,
@@ -345,6 +349,8 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
     equipment: [...sheet.equipment, formatEquipmentString(newEntry.name, quantity)],
     inventory: [...items, newEntry],
   });
+  if (!added.ok || input.containerId === undefined) return added;
+  return setInventoryContainer(added.sheet, newEntry.id, input.containerId);
 }
 
 export function removeInventoryItem(sheet: CharacterSheet, itemId: string): CharacterSheet {
@@ -355,7 +361,7 @@ export function removeInventoryItem(sheet: CharacterSheet, itemId: string): Char
   if (target.linkedConsumableId) {
     // Torch fuel uses the consumable ledger, but remains removable equipment.
     const fuel = sheet.consumables.find(c => c.id === target.linkedConsumableId);
-    if (fuel?.equipmentSourceId !== TORCH_SOURCE) return sheet;
+    if (!fuel||fuel.equipmentSourceId !== TORCH_SOURCE&&!consumableLightProfile(fuel.equipmentSourceId)) return sheet;
     return reconcileConsumableInventory(sheet, sheet.consumables.filter(c => c.id !== fuel.id));
   }
   const index = indices.get(itemId);
