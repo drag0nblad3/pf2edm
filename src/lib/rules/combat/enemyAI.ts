@@ -1,3 +1,4 @@
+import {chooseWrigglingRush,type RushSelection} from '../integration/wrigglingRush';
 import {chooseAnimalShield} from '../integration/animalShield';
 import {chooseDrench} from '../integration/areaFireExtinguish';
 import {chooseStealShadow} from '../integration/stealShadow';
@@ -61,7 +62,8 @@ import { isFlankedBy } from './statistics';
 import { enemyAIProfile, chooseEnemyOption, scoreEnemyTarget, chooseEnemyMovementDestination } from './enemyCognition';
 
 export interface EnemyDecision {
-  type: 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'steal-shadow' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'jet' | 'feed' | 'go-dark' | 'end';
+  rush?:RushSelection;
+  type: 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'steal-shadow' | 'wriggling-rush' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'jet' | 'feed' | 'go-dark' | 'end';
   strikeSeries?:StrikeSeriesSelection;
   followup?: 'grab'|'knockdown';
   radialDirection?:'away'|'toward';
@@ -340,6 +342,8 @@ export function decideEnemyAction(
   }
 
   const {flight,reachable,swimDestinations}=enemyMovementCells(cavalryMount(enemy,allCombatants)??enemy,encounter,tileMap,allCombatants);
+  const rush=nativeGeometry?.strike&&chooseWrigglingRush(enemy,allCombatants,nearestPc,nativeGeometry);
+  if(rush)return {type:'wriggling-rush',rush};
   const jet=nativeGeometry?.strike&&chooseJet(enemy,allCombatants,nativeGeometry.strike,nearestPc,reachable);
   if(jet)return {type:'jet',destX:jet.x,destY:jet.y};
   const blink=round===undefined?undefined:chooseAstralBlink(enemy,allCombatants,{encounter,tileMap,lightSources,darknessZones,round},nearestPc,reachable);

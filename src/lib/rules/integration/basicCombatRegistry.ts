@@ -1,3 +1,4 @@
+import {wrigglingRushDefinition} from './wrigglingRush';
 import {animalShieldDefinition} from './animalShield';
 import {drenchDefinition} from './areaFireExtinguish';
 import {stealShadowDefinition} from './stealShadow';
@@ -230,6 +231,7 @@ registry.registerAction(suplexDefinition);
 registry.registerAction(elbowBreakerDefinition);
 registry.registerAction(staggeringFireDefinition);
 registry.registerAction(finalSurgeDefinition);
+registry.registerAction(wrigglingRushDefinition);
 registry.registerAction(longJumpDefinition);
 registry.registerAction(bosunCommandDefinition);
 registry.registerAction(clockworkDefenseDefinition);

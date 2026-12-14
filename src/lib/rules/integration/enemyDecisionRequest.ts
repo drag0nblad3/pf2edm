@@ -1,3 +1,4 @@
+import {wrigglingRushRequest} from './wrigglingRush';
 import {animalShieldRequest} from './animalShield';
 import {stealShadowRequest} from './stealShadow';
 import {drenchRequest} from './areaFireExtinguish';
@@ -72,6 +73,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'feed':return wispFeedRequest(id,actor.id);
   case 'go-dark':return wispGoDarkRequest(id,actor.id);
   case 'astral-pounce':return d.pounce?astralPounceRequest(id,d.pounce):undefined;
+  case 'wriggling-rush':return d.rush?wrigglingRushRequest(id,actor.id,d.rush):undefined;
   case 'jet':return d.destX!==undefined&&d.destY!==undefined?jetRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'astral-blink':return d.destX!==undefined&&d.destY!==undefined?astralBlinkRequest(id,actor.id,d.destX,d.destY):undefined;
   default:return undefined;
