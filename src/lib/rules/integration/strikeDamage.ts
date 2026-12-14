@@ -1,5 +1,6 @@
 import {aquaticPredatorDamage} from './publishedDamagePassives';
 import {rushingGoatDamage,type PreviousMovementEvidence} from './previousActionEvidence';
+import {volatileSparkSpellDefense} from './magusVolatileSpark';
 import {hallowedSpiritDamage} from './eidolonFeatures';
 import {backstabberPrecision,bountyHunterPrecision} from './archetypePrecision';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -66,6 +67,7 @@ export interface StrikeDamageOptions {
  diceOverrides?:readonly WeaponDiceOverride[];
  furiousFinish?:boolean;
  extraDice?:number; gorillaPound?:boolean; statusDamageBonus?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
+ firearmSpellstrike?:boolean;
  extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent};
  /** Actual action-local lethality; default is the weapon's published trait. */
  nonlethal?:boolean;
@@ -326,7 +328,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if (options?.extraSpellDamage) {
       baseDiceCount += countFormulaDice(options.extraSpellDamage.formula);
       spellExtra = formula(sereneSpellDamageFormula(attacker.conditions,options.extraSpellDamage.formula)).total * immediateMultiplier;
-      extraPackets.push({amount:spellExtra,type:options.extraSpellDamage.type});
+      const alternative=options.firearmSpellstrike?volatileSparkSpellDefense(attacker,target,weapon,options.tileMap):undefined;
+      extraPackets.push({amount:spellExtra,type:options.extraSpellDamage.type,...(alternative?{defenseAlternative:alternative}:{})});
       if(isCrit&&options.extraSpellDamage.persistent)persistentOnHit.push({...options.extraSpellDamage.persistent,formula:sereneSpellDamageFormula(attacker.conditions,options.extraSpellDamage.persistent.formula)});
       runeNotes.push(`+${spellExtra} ${options.extraSpellDamage.type} (Spellstrike)`);
     }

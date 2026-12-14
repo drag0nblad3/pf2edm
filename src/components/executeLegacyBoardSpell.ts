@@ -1,3 +1,4 @@
+import {shootingStarIgnoresConcealment} from '../lib/rules/integration/magusShootingStar';
 import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
 import {settleOrdinaryStabilization} from '../lib/rules/integration/dyingState';
 import {resolveLegacySpellBuff} from './resolveLegacySpellBuff';
@@ -490,7 +491,7 @@ export function executeLegacyBoardSpell(ports:Ports,
       const immunities=spellEffectImmunity(primaryTarget,spell);
       if(immunities.length){spawnImmunityOverlay(primaryTarget);spawnFloat(primaryTarget.x,primaryTarget.y,'IMMUNE','miss');playSfx('miss');pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:primaryTarget.name+' immune ('+immunities.join(', ')+').'});return;}
       const spellVis = getTargetVisibilityState(activeCombatant, primaryTarget, encounter, tileMap, lightSources, darknessZones);
-      if (spellVis.flatCheckDC > 0 && !sure) {
+      if (spellVis.flatCheckDC > 0 && !sure&&!shootingStarIgnoresConcealment(combatants,primaryTarget.id,spellVis)) {
         const flat = rollD20();
         if (flat < spellVis.flatCheckDC) {
           playSfx('miss');
