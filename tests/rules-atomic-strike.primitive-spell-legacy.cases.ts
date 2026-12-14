@@ -372,3 +372,53 @@ for(const [random,value,automatic] of [[.01,2,false],[.21,1,false],[.71,1,true],
   assert.equal(stackModifiers(conditionOwnedSpeedModifiers(recovery.conditions)).total,0);
  }
 }
+
+ // Finite properties use the same source-owned application and clock as modifiers.
+import {hasLiveTimedProperty} from '../src/lib/rules/integration/liveCompiledEffects';
+import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
+import {combatReactionEligible} from '../src/lib/rules/integration/combatReactionDebit';
+for(const [random,rounds] of [[.01,10],[.21,1],[.71,0],[.99,0]] as const){
+ const spell=resolvePrimitiveSpell('Touch of Undeath',1,'focus',1,true);
+ const caster:Combatant={...spellHero,level:1,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'divine',spellDC:20,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const target:Combatant={...saveEnemy,x:caster.x+1,y:caster.y,saves:{...saveEnemy.saves,fortitude:10},currentHp:50,maxHp:100,tempHp:0,conditions:[],traits:['humanoid'],immunities:[],resistances:[],weaknesses:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ const request=compiledEffectSpellRequest('touch-undeath:'+random,{actorId:caster.id,optionKey:option.key,rank:1,actionCost:1},target.id);
+ const result=executeCompiledEffectSpell(initial,request,0,{...spellGeometry,lightSources:[]},{next:()=>random});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ let after:Combatant=result.snapshot.state.find((c:Combatant)=>c.id===target.id)!;
+ assert.equal(hasLiveTimedProperty(after,'vitality-healing-half'),rounds>0);
+ assert.equal(applyCombatHealing([caster,after],after.id,9,{healingPolarity:'vitality'}).restored,rounds?4:9);
+ assert.equal(applyCombatHealing([caster,after],after.id,9).restored,9);
+ if(rounds){
+  assert.equal(validateLiveCompiledEffects(after.compiledEffects!,after.id,new Set([caster.id,target.id])),undefined);
+  for(let i=0;i<rounds-1;i++)after=tickLiveCompiledEffects(after,[caster.id],'start');
+  assert.equal(hasLiveTimedProperty(after,'vitality-healing-half'),true);
+  after=tickLiveCompiledEffects(after,[caster.id],'start');
+  assert.equal(applyCombatHealing([caster,after],after.id,9,{healingPolarity:'vitality'}).restored,9);
+ }
+}
+for(const [random,blocked] of [[.01,true],[.21,true],[.71,false],[.99,false]] as const){
+ const spell=resolvePrimitiveSpell("Heart's Desire",3,'focus',5,true);
+ const caster:Combatant={...spellHero,level:5,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,spellDC:20,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const target:Combatant={...saveEnemy,saves:{...saveEnemy.saves,will:10},currentHp:100,maxHp:100,conditions:[],traits:['humanoid'],immunities:[],reactionAvailable:false};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ const request=compiledEffectSpellRequest('hearts-desire:'+random,{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},target.id);
+ const result=executeCompiledEffectSpell(initial,request,0,{...spellGeometry,lightSources:[]},{next:()=>random});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ let after:Combatant={...result.snapshot.state.find((c:Combatant)=>c.id===target.id)!,reactionAvailable:true};
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+ assert.equal(hasLiveTimedProperty(after,'reactions-prohibited'),blocked);
+ assert.equal(combatReactionEligible(after),!blocked);
+ if(blocked){
+  assert.equal(validateLiveCompiledEffects(after.compiledEffects!,after.id,new Set([caster.id,target.id])),undefined);
+  // Neither removing Stupefied nor having an extra reaction bypasses the effect.
+  after={...after,conditions:[]};
+  assert.equal(combatReactionEligible(after,undefined,true),false);
+  for(let i=0;i<9;i++)after=tickLiveCompiledEffects(after,[caster.id],'start');
+  assert.equal(combatReactionEligible(after),false);
+  after=tickLiveCompiledEffects(after,[caster.id],'start');
+  assert.equal(combatReactionEligible(after),true);
+ }
+}
