@@ -74,3 +74,13 @@ import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
  assert.ok(found,'Campaign Rat Swarm placement missing');
 }
 console.log('Session 3 Rat Swarm: native occupied-space save, secondary affliction and legal target geometry.');
+
+import {INITIAL_SESSION_FIVE} from '../src/data/sessionFive';
+import {enemyEphemeralAbilityFamily} from '../src/lib/rules/imports/enemyEphemeralOffGuard';
+// Actual Session 5 placement: verify the existing Surprise Attack source
+// with a native ordinary Strike and the explicit first-turn boundary.
+const cliffSniper=placed(INITIAL_SESSION_FIVE,'s5-picket-sniper-1','surprise-attack');
+assert.equal(enemyEphemeralAbilityFamily(cliffSniper.actor,cliffSniper.ability),'opening');
+assert.deepEqual(abilityGreenlightIssues(cliffSniper.actor,cliffSniper.ability,cliffSniper.encounter),[]);
+const withoutSurprise={...cliffSniper.actor,abilities:cliffSniper.actor.abilities?.filter(a=>a.ruleSlug!=='surprise-attack')};
+assert.equal(abilityGreenlightIssues(withoutSurprise,cliffSniper.ability,cliffSniper.encounter),undefined);
