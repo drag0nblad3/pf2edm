@@ -1,3 +1,4 @@
+import {championArmamentDailyOptions} from '../lib/campaigns/championBlessingAdvancement';
 import {commanderSquadLimit,commanderSquadmates as legacyCommanderSquadmates} from '../lib/commanderTactics';
 import {offensiveBoostDailyWeapons} from '../lib/rules/integration/inventorOffensiveBoost';
 import {ownsSkinIkon,skinAttunements} from '../lib/rules/imports/scopedClassRules';
@@ -30,12 +31,15 @@ interface DailyResourcePorts {
  mode:'daily'|'manage';alchemyUsed:number;alchemyLimit:number;alchemyPc:CharacterSheet;alchemyBatch:NonNullable<DailyResources['advancedAlchemy']>;
  setAlchemyCount:(formula:string,count:number)=>void;hasOracularWarning:boolean;updateDaily:(fn:(d:DailyResources)=>DailyResources)=>void;
  onAnimistPrimary:(id:string)=>void;
+ onChampionArmament:(value:string)=>void;
  commander:boolean;tacticSearch:string;setTacticSearch:(s:string)=>void;togglePrepared:(name:string,max:number)=>void;toggleFolio:(name:string,max:number)=>void;
 }
-export function DailyPreparationResources({opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate,onAnimistPrimary}:DailyResourcePorts) {
+export function DailyPreparationResources({opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate,onAnimistPrimary,onChampionArmament}:DailyResourcePorts) {
  const boostWeapons=offensiveBoostDailyWeapons(pc);
  const bonded=bondedApparition(pc);
+ const armament=mode==='daily'?championArmamentDailyOptions(pc):[];
  return <>
+      {armament.length>0&&pc.championBlessing?.kind==='armament'&&<label className="block rounded-lg border border-white/10 p-2.5 text-xs text-[#E5B85C]">Blessed Armament · daily choice<select className="block w-full mt-2 rounded bg-[#11141B] text-[#F3F4F6] p-2" value={draft.championArmamentChoice??JSON.stringify([pc.championBlessing.weaponId,pc.championBlessing.rune])} onChange={e=>onChampionArmament(e.target.value)}>{armament.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select></label>}
       {boostWeapons.length>0&&<label className="block rounded-lg border border-white/10 p-2.5 text-xs text-[#E5B85C]">Offensive Boost · armor innovation melee weapon
         <select className="block w-full mt-2 rounded bg-[#11141B] text-[#F3F4F6] p-2" disabled={mode!=='daily'} value={daily.inventorBoostWeaponId??''} onChange={e=>updateDaily(d=>({...d,inventorBoostWeaponId:boostWeapons.find(w=>w.id===e.target.value)?.id}))}>
           <option value="">Choose daily weapon</option>{boostWeapons.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}

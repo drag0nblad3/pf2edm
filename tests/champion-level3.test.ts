@@ -251,3 +251,24 @@ import {championDamageChoices} from '../src/lib/rules/integration/championDamage
  assert.deepEqual(championDamageChoices([owner,ally,foe],ally,{...foe,side:'pc'},packets,new Map()),[]);
  assert.deepEqual(championDamageChoices([owner,ally,foe],ally,foe,[{type:'fire',amount:0}],new Map()),[]);
 }
+
+import {championArmamentDailyOptions,settleChampionArmamentDaily} from '../src/lib/campaigns/championBlessingAdvancement';
+import {propertyRuneCriticalConditions,propertyRunePersistent} from '../src/lib/rules/integration/propertyRuneRiders';
+{
+ const blade=armament.weapons[0],old=armament.weapons[1];
+ const withPurchased={...armament,weapons:[{...blade,propertyRunes:[{name:'Ghost Touch'}]},old]};
+ const choice=JSON.stringify([blade.id,'Fearsome']);
+ assert(championArmamentDailyOptions(withPurchased).some(o=>o.value===choice));
+ const moved=settleChampionArmamentDaily(withPurchased,choice)!;
+ assert(moved.weapons[0].propertyRunes.some(r=>r.name==='Ghost Touch'&&!r.grantedBy));
+ assert(moved.weapons[0].propertyRunes.some(r=>r.name==='Fearsome'&&r.grantedBy==='champion-blessing'));
+ assert(!moved.weapons[1].propertyRunes.some(r=>r.grantedBy==='champion-blessing'));
+ const fear=propertyRuneCriticalConditions(armActor,moved.weapons[0],enemy,true);
+ assert.equal(fear[0]?.name,'Frightened');
+ assert.deepEqual(propertyRuneCriticalConditions(armActor,moved.weapons[0],{...enemy,immunities:['mental']},true),[]);
+ const vital=settleChampionArmamentDaily(moved,JSON.stringify([blade.id,'Vitalizing']))!;
+ const undead={...enemy,traits:['undead'],immunities:[]};
+ assert.equal(propertyRunePersistent(vital.weapons[0],undead,false)[0]?.formula,'1d6');
+ assert.equal(propertyRuneCriticalConditions(armActor,vital.weapons[0],undead,true,armActor.id)[0]?.durationRounds,2);
+ assert.deepEqual(propertyRunePersistent(vital.weapons[0],{...undead,traits:['beast']},true),[]);
+}

@@ -1,3 +1,4 @@
+import {propertyRuneCriticalConditions} from './propertyRuneRiders';
 import {GORILLA_POUND,settleMonkPrelude} from './monkSkillPrelude';
 import {monkStrikeIds,monkStrikeAvailable,monkStrikeExtraDice,monkStrikeDamageWeapon,WOLF_DRAG,TIGER_SLASH_PUSH} from './monkStrikeActions';
 import {stumblingSwingOffGuard} from './stumblingStance';
@@ -372,7 +373,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      const save=specialization.save;
      events.push({...event(instance,'check.after',attacker.id,{kind:'save',saveType:save.type,natural:save.natural,total:save.total,dc:save.dc,degree:save.degree}),id:instance.id+':crit-spec:save',actorId:target.id,actionId:'critical-specialization'});
    }
-   for(const [index,condition] of (specialization?.conditions??[]).entries()){
+   for(const [index,condition] of [...(specialization?.conditions??[]),...propertyRuneCriticalConditions(attacker,weapon,target,critical,geometry.turnOwnerId)].entries()){
      const delta:StateChange={id:instance.id+':crit-spec:condition:'+index,type:'strike.condition',entityId:targetId,source:strikeSource,data:{condition:json(condition)}};
      working=applyStrikeChange(working,delta);changes.push(delta);
      events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:instance.id+':crit-spec:condition:'+index,actionId:'critical-specialization'});

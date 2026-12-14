@@ -40,6 +40,7 @@ export interface DailyPrepPatch {
   companions?: CompanionProfile[];
   daily?: DailyResources;
   animistPrimaryId?: string;
+  championArmamentChoice?:string;
 }
 
 const FAMILIAR_ABILITIES = listFamiliarAbilities();
@@ -629,7 +630,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
         <input className="block w-full rounded bg-black/30 p-2" maxLength={70} placeholder="Subject, e.g. Sailing"
           value={daily.quickStudyLore??''} onChange={event=>{const subject=event.target.value; updateDaily(d=>({...d,quickStudyLore:subject}));}}/>
       </label>}
-      <DailyPreparationResources {...{opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate:(id:string)=>updateDaily(d=>toggleCommanderSquadmate(pc,characters,d,id))}} onAnimistPrimary={id=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],animistPrimaryId:id}}))}/>
+      <DailyPreparationResources {...{opts,draft,pc,characters,famSearch,setFamSearch,toggleFamiliarAbility,staffCharges,owned,daily,staffSearch,setStaffSearch,chooseStaff,mode,alchemyUsed,alchemyLimit,alchemyPc,alchemyBatch,setAlchemyCount,hasOracularWarning,updateDaily,commander,tacticSearch,setTacticSearch,togglePrepared,toggleFolio,toggleSquadmate:(id:string)=>updateDaily(d=>toggleCommanderSquadmate(pc,characters,d,id))}} onAnimistPrimary={id=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],animistPrimaryId:id}}))} onChampionArmament={value=>setDrafts(prev=>({...prev,[pc.id]:{...prev[pc.id],championArmamentChoice:value}}))}/>
 
       {/* Daily feat choices */}
       {opts.featChoices.map((choice) => {
