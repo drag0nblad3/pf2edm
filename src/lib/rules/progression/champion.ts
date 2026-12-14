@@ -1,6 +1,9 @@
+import {SHIELD_CATALOG} from '../../../data/characterBuilder/equipment';
 import {applyCombatConditionGrants} from '../integration/combatConditionGrants';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
-import type { Combatant, ShieldProfile, WeaponAttack } from '../../../types/pf2e';
+import {validateSpellPoint} from '../integration/spellTargeting';
+import type {NumericModifier} from '../resolution/modifiers';
+import type { Combatant, ShieldProfile, WeaponAttack, CombatEncounterData, GridTile, ChampionArmamentRune, CharacterSheet } from '../../../types/pf2e';
 import { hasScopedEffect,refreshScopedEffect } from '../effects/sourceScopedEffects';
 /** Native Champion cause selection. An explicit subclass wins over stale legacy
  * grants; imported labels must identify exactly one cause. No Justice default. */
@@ -124,10 +127,34 @@ export function ironCommandDecision(foe:Pick<Combatant,'conditions'|'currentHp'|
  return foe.conditions.some(c=>c.name==='Prone')||foe.currentHp+foe.tempHp<=dice*3.5?'kneel':'refuse';
 }
 
+const reinforcingTiers=['minor','lesser','moderate','greater','major','supreme'] as const;
+type ReinforcingTier=typeof reinforcingTiers[number];
+const sturdyTiers:Record<string,ReinforcingTier>={
+ 'equipment:f9ygr5Cjrmop8LWV':'minor','equipment:nDZX25OwoN0Imrq6':'lesser',
+ 'equipment:pNQJ9PTOEHxEZCgp':'moderate','equipment:rrnWORxT2Ch4pUFb':'greater',
+ 'equipment:BWQzaHbGVqlBuMww':'major','equipment:7Z8XXGiUiyyisKOD':'supreme',
+};
+export function sturdyShieldTier(shield:Pick<ShieldProfile,'equipmentSourceId'>):ReinforcingTier|undefined{return sturdyTiers[shield.equipmentSourceId??''];}
+const blessedShieldTier=(level:number):ReinforcingTier=>level>=19?'supreme':level>=16?'major':level>=13?'greater':level>=10?'moderate':level>=7?'lesser':'minor';
+
 /** class-features:QQP0mu0cyWIwNUh9; reinforcing rune values from pinned
  * equipment documents. Apply only to the native unmodified catalog shield. */
 export function blessedShieldFromNativeBase(shield:ShieldProfile,level:number):ShieldProfile {
  if(!Number.isSafeInteger(level)||level<3||level>20)return shield;
+ const tier=blessedShieldTier(level);
+ const permanent=shield.reinforcingRuneTier??sturdyShieldTier(shield);
+ if(permanent){
+  const index=reinforcingTiers.indexOf(permanent),wanted=reinforcingTiers.indexOf(tier);
+  if(index===wanted)return {...shield,hardness:shield.hardness+1};
+  if(index>wanted)return shield;
+  // A lower permanent rune needs its actual unreinforced base. A verified
+  // catalog shield can derive it without compounding two reinforcing runes.
+  const catalog=SHIELD_CATALOG.find(d=>d.name===shield.name&&d.acBonus===shield.acBonus);
+  if(!catalog)return shield;
+  const plain={...shield,hardness:catalog.hardness,maxHp:catalog.maxHp,currentHp:Math.max(0,catalog.maxHp-(shield.maxHp-shield.currentHp)),brokenThreshold:Math.floor(catalog.maxHp/2),reinforcingRuneTier:undefined};
+  const projected=blessedShieldFromNativeBase(plain,level);
+  return {...projected,reinforcingRuneTier:permanent,currentHp:shield.currentHp===0?0:Math.max(0,projected.maxHp-(shield.maxHp-shield.currentHp))};
+ }
  const [hard,hp,capHard,capHp]=level>=19?[7,108,20,160]:level>=16?[5,84,17,136]:
   level>=13?[5,80,15,120]:level>=10?[3,64,13,104]:level>=7?[3,52,10,80]:[3,44,8,64];
  const hardness=Math.max(shield.hardness,Math.min(capHard,shield.hardness+hard));
@@ -136,11 +163,39 @@ export function blessedShieldFromNativeBase(shield:ShieldProfile,level:number):S
  return {...shield,hardness,maxHp,currentHp:Math.min(maxHp,shield.currentHp+added),
   brokenThreshold:(shield.brokenThreshold??Math.floor(shield.maxHp/2))+Math.floor(added/2)};
 }
+/** Keep the physical shield basis independent from a level-dependent grant.
+ * Reprojection is idempotent and preserves damage, including destruction. */
+export function projectBlessedShield(shield:ShieldProfile,level:number):ShieldProfile{
+ if(level<3)return shield;
+ const tracked=shield.blessedShieldBase;
+ const base=tracked?{...shield,hardness:tracked.hardness,maxHp:tracked.maxHp,brokenThreshold:tracked.brokenThreshold,currentHp:tracked.maxHp,blessedShieldBase:undefined}:shield;
+ const result=blessedShieldFromNativeBase(base,level);
+ const currentHp=shield.currentHp===0?0:Math.max(0,Math.min(result.maxHp,result.maxHp-(shield.maxHp-shield.currentHp)));
+ return {...result,currentHp,blessedShieldBase:{hardness:base.hardness,maxHp:base.maxHp,brokenThreshold:base.brokenThreshold,level}};
+}
+export function ownsBlessedShield(pc:Pick<CharacterSheet,'className'|'level'|'championBlessing'|'feats'>):boolean{
+ return pc.className==='Champion'&&pc.level>=3&&pc.championBlessing?.kind==='shield'&&pc.feats.some(f=>f.category==='Feature'&&f.level===3&&normalize(f.name)==='blessed shield'&&(!f.publishedFeatSourceId||f.publishedFeatSourceId==='class-features:QQP0mu0cyWIwNUh9'));
+}
+/** Existing old native shields can be recognized from the exact old projected
+ * stats; opaque imported totals are not treated as unreinforced. */
+export function advanceBlessedShield(pc:CharacterSheet,nextLevel:number):ShieldProfile|undefined{
+ const s=pc.shield;
+ if(!s||!ownsBlessedShield(pc)||pc.level===nextLevel)return s;
+ if(s.blessedShieldBase)return projectBlessedShield(s,nextLevel);
+ if(pc.source!=='builder')return s;
+ const d=SHIELD_CATALOG.find(d=>d.name===s.name&&d.acBonus===s.acBonus);
+ if(!d)return s;
+ const base={...s,hardness:d.hardness,maxHp:d.maxHp,currentHp:d.maxHp,brokenThreshold:Math.floor(d.maxHp/2)};
+ const prior=blessedShieldFromNativeBase(base,pc.level);
+ if(s.hardness!==prior.hardness||s.maxHp!==prior.maxHp)return s;
+ return projectBlessedShield({...s,blessedShieldBase:{hardness:base.hardness,maxHp:base.maxHp,brokenThreshold:base.brokenThreshold,level:pc.level}},nextLevel);
+}
 /** class-features:EtltLdiy9kNfHU0c. The selected owned weapon receives
  * critical specialization and the reviewed Ghost Touch property rune. */
-export function blessedArmamentFromNativeBase(weapon:WeaponAttack):WeaponAttack {
- if(weapon.propertyRunes.some(r=>normalize(r.name)==='ghost touch'))return weapon;
- return {...weapon,propertyRunes:[...weapon.propertyRunes,{name:'Ghost Touch'}]};
+export const championArmamentRunes:readonly ChampionArmamentRune[]=['Ghost Touch','Fearsome','Vitalizing'];
+export function blessedArmamentFromNativeBase(weapon:WeaponAttack,rune:ChampionArmamentRune='Ghost Touch'):WeaponAttack {
+ if(!championArmamentRunes.includes(rune)||weapon.propertyRunes.some(r=>normalize(r.name)===normalize(rune)))return weapon;
+ return {...weapon,propertyRunes:[...weapon.propertyRunes,{name:rune,grantedBy:'champion-blessing'}]};
 }
 export function blessedArmamentCritical(actor:Combatant,weaponId:string):boolean{
  return actor.side==='pc'&&actor.className==='Champion'&&actor.level>=3&&
@@ -153,6 +208,19 @@ export function blessedSwiftnessSpeed(actor:Combatant,actors:readonly Combatant[
  if(eligible(actor)&&!actor.mountedOnId)return 5;
  if(actor.mountedRiderId&&actors.some(c=>c.id===actor.mountedRiderId&&c.mountedOnId===actor.id&&eligible(c)))return 5;
  return 0;
+}
+
+/** class-features:Z6E1O8X7CFcyczB1 — the default 15-foot aura grants
+ * a status bonus against enemy reactions triggered by an ally's movement.
+ * Evaluate at the actual trigger square; never persist a global AC bonus. */
+export function blessedSwiftnessReactionDefense(target:Combatant,enemy:Combatant,state:readonly Combatant[],movementReaction:boolean,encounter:CombatEncounterData,tileMap:Map<string,GridTile>):NumericModifier[]{
+ if(!movementReaction||enemy.side!=='enemy'||target.side==='enemy'||target.defeated)return [];
+ return state.flatMap(champion=>{
+  if(champion.id===target.id||champion.side!=='pc'||champion.className!=='Champion'||champion.level<3||champion.championBlessing?.kind!=='swiftness'||!championAuraActive(champion))return [];
+  if(!champion.feats?.some(f=>f.level===3&&f.category==='Feature'&&normalize(f.name)==='blessed swiftness'&&
+    (!f.publishedFeatSourceId||f.publishedFeatSourceId==='class-features:Z6E1O8X7CFcyczB1')))return [];
+  return validateSpellPoint(champion,target,15,encounter,tileMap).ok?[{source:'class-features:Z6E1O8X7CFcyczB1:'+champion.id,type:'status' as const,value:2}]:[];
+ });
 }
 
 /** actions:ITWUi1r8Z7EtChkB. Apply the revealing effect directly with

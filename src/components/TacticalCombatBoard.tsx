@@ -396,6 +396,7 @@ function useTacticalBoardController({
         mapOverride: 0,
         skipHeroPrompt: true,
         labelOverride: `Reactive Strike (${melee.name})`,
+        movementReactionFrom: phase==='departure'||phase==='stationary'?from:undefined,
       });
     }
   };
@@ -452,6 +453,7 @@ function useTacticalBoardController({
       collectDamage?: (packets:DamagePacket[],persistent:DamageComponent[],crit:boolean)=>void;
       basicStrike?: boolean;
       dodgeDecision?:boolean;
+      movementReactionFrom?:{x:number;y:number;zFt:number};
       historyAttemptId?:string;
       onWeaponAttempt?:(attempt:TurnWeaponAttempt)=>void;
       onAttackRoll?:()=>void;
@@ -794,7 +796,7 @@ function useTacticalBoardController({
   /**
    * Resolve Pending PC Reaction (Shield Block / Champion's Reaction)
    */
-  const handleResolveReaction = (accept: boolean,choice?:DefensiveReactionChoice): void => executeLegacyBoardReaction({ tileMap, setCombatants, combatants, pendingReaction, setPendingReaction, turnOwner, pushLog, spawnVfx, showResultBanner, applyDamageToCombatant, executeStrike },accept, choice);
+  const handleResolveReaction = (accept: boolean,choice?:DefensiveReactionChoice): void => executeLegacyBoardReaction({ encounter, tileMap, setCombatants, combatants, pendingReaction, setPendingReaction, turnOwner, pushLog, spawnVfx, showResultBanner, applyDamageToCombatant, executeStrike },accept, choice);
 
   /**
    * Safety auto-advance if the current turn owner becomes defeated mid-turn

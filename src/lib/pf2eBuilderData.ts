@@ -37,7 +37,7 @@ import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaum
 import { CharacterSheet, ChampionBlessing, ConsumableItem, ImportedFeat, ProficiencyRank, SaveKey, ShieldProfile, SkillKey, WeaponAttack } from '../types/pf2e';
 import { witchPatron, witchBasicLesson, witchFocusCapacity, witchArmamentAttack, WITCH_ARMAMENTS } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
-import { blessedShieldFromNativeBase, blessedArmamentFromNativeBase } from './rules/progression/champion';
+import { projectBlessedShield, blessedArmamentFromNativeBase, championArmamentRunes } from './rules/progression/champion';
 import { elementalEvolutionOptions, swashbucklerStyle } from './playerRules';
 import { classifyImportedFeat } from './pf2eCompendium';
 import { findClassFeatureEdge, linkAuthoredClassFeature } from './compendium/classFeatureIdentity';
@@ -421,11 +421,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if(cls.name==='Champion'&&lvl>=3){
     if(draft.championBlessingChoice==='shield'){
       championBlessing={kind:'shield'};
-      if(shield)shield=blessedShieldFromNativeBase(shield,lvl);
+      if(shield)shield=projectBlessedShield(shield,lvl);
       addFeat('Blessed Shield','Feature',3,'Blessing of the Devoted');
     }else if(draft.championBlessingChoice==='swiftness'){
       championBlessing={kind:'swiftness'};
       addFeat('Blessed Swiftness','Feature',3,'Blessing of the Devoted');
+      // The class-feature child is not an ordinary feat compendium entry.
+      // Stamp the same exact choice source as the advancement transaction.
+      const swiftGrant=feats.find(f=>f.name==='Blessed Swiftness'&&f.category==='Feature'&&f.level===3);
+      if(swiftGrant){swiftGrant.publishedFeatSourceId='class-features:Z6E1O8X7CFcyczB1';swiftGrant.actions='passive';}
     }
   }
 
@@ -482,8 +486,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const chosenId=draft.championArmamentSlot==='secondary'?draft.secondaryWeaponId:draft.primaryWeaponId;
     const idx=weapons.findIndex(w=>w.id==='wpn-b-'+chosenId);
     if(idx>=0){
-      weapons[idx]=blessedArmamentFromNativeBase(weapons[idx]);
-      championBlessing={kind:'armament',weaponId:weapons[idx].id,rune:'Ghost Touch'};
+      const rune=draft.championArmamentRune&&championArmamentRunes.includes(draft.championArmamentRune)?draft.championArmamentRune:'Ghost Touch';
+      weapons[idx]=blessedArmamentFromNativeBase(weapons[idx],rune);
+      championBlessing={kind:'armament',weaponId:weapons[idx].id,rune,grantTracked:true};
       addFeat('Blessed Armament','Feature',3,'Blessing of the Devoted');
     }
   }

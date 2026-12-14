@@ -1,3 +1,4 @@
+import {propertyRuneCriticalConditions} from './propertyRuneRiders';
 import {GORILLA_POUND,settleMonkPrelude} from './monkSkillPrelude';
 import {monkStrikeIds,monkStrikeAvailable,monkStrikeExtraDice,monkStrikeDamageWeapon,WOLF_DRAG,TIGER_SLASH_PUSH} from './monkStrikeActions';
 import {stumblingSwingOffGuard} from './stumblingStance';
@@ -42,7 +43,7 @@ import {strikeSplashContextIssue,strikeSplashProjection,settleStrikeSplash,type 
 import {publishedCarriedStrikeIssue,publishedReloadBinding} from './publishedReloadStock';
 import {combatReactionEligible} from './combatReactionDebit';
 import {kroothTailRestricted,reviewedKroothTail,painFrenzyActive} from './krooth';
-import {championHitTargetEligible} from '../progression/champion';
+import {championHitTargetEligible,blessedSwiftnessReactionDefense} from '../progression/champion';
 import {phaseFamiliarCandidate} from './witchHexEffects';
 import {isSedacthyJaws,reviewedSedacthyJaws} from './sedacthy';
 import {meleeReachFt} from '../combat/sizeEffects';
@@ -285,7 +286,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
   const bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{tileMap:geometry.tileMap,mapCandidates:instance.actionId===FORCE_FLING?forceFlingMapCandidate(attacker,target,weapon,geometry):undefined,damageTypeChoice:options.damageTypeChoice??strikeDamageType(attacker,weapon,target),effectClock,ignoreCircumstancePenalties:sure,includeGuidance:true,weaponHistoryTurnId:historyTurn,nonlethal:options.nonlethal,...(useInt?{baseStatistic:{sourceId:'devise-a-stratagem',total:weapon.attackBonus+stratagemAttributeDelta(attacker,weapon),attribute:'int' as const}}:{}),modifierAdjustments:options.checkContributions?.modifierAdjustments,extraModifiers:[...commonerMobModifiers(attacker,readState,'attack'),...elementalResonanceModifiers(attacker,readState,weapon.traits,geometry.tileMap),...scopedIncomingAttackModifiers(attacker,target,weapon.isRanged,vis.state!=='hidden'),...taunt.modifiers,...compiledCandidates,...projected.modifiers,...(options.checkContributions?.modifiers??[]),{source:'Prepared Aid',type:'circumstance',value:aid?.value??0},{source:'Activity attack modifier',type:'untyped',value:options.attackBonusMod??0},{source:"Hunter's Aim",type:'circumstance',value:aim?2:0},{source:'Draft Lizard Support',type:'circumstance',value:lizard?1:0},...assistance.map(c=>({source:'Assisting Shot',type:'circumstance' as const,value:c.value===2?2:1}))]}).bonus;
  const armedBonuses=armedDefenseModifiers(target,'magical-attack');
  const defended=armedBonuses.length>0&&strikeDamageSource(attacker,weapon)?.magical===true;
- const acInfo=getEffectiveAC(target,attacker,[...readState],geometry.tileMap,{effectClock,ranged:weapon.isRanged,ignoreLesserCover:aim,activityOffGuard:mode==='subordinate'&&options.activityOffGuard===true||stumblingSwingOffGuard(attacker,targetId,weapon),extraCircumstanceAC:options.fanBlock?2:options.dodge?scopedModifierValue(target,'nimble-dodge'):0,extraModifiers:[...defensiveProjected.modifiers,...(defended?armedBonuses:[]),...classFeatMovementReactionDefense(target,mode==='reaction'&&options.movementReaction===true)]});
+ const acInfo=getEffectiveAC(target,attacker,[...readState],geometry.tileMap,{effectClock,ranged:weapon.isRanged,ignoreLesserCover:aim,activityOffGuard:mode==='subordinate'&&options.activityOffGuard===true||stumblingSwingOffGuard(attacker,targetId,weapon),extraCircumstanceAC:options.fanBlock?2:options.dodge?scopedModifierValue(target,'nimble-dodge'):0,extraModifiers:[...defensiveProjected.modifiers,...(defended?armedBonuses:[]),...classFeatMovementReactionDefense(target,mode==='reaction'&&options.movementReaction===true),...blessedSwiftnessReactionDefense(target,attacker,readState,mode==='reaction'&&options.movementReaction===true,geometry.encounter,geometry.tileMap)]});
  const ac=acInfo.ac;
  events.push(event(instance,'check.before',targetId,{kind:'attack',weaponId,map,bonus,ac,ephemeralModifierIds:json(projected.appliedIds),defensiveEphemeralModifierIds:json(defensiveProjected.appliedIds)}));
  const {fortune,misfortune,substitution,degreeAdjustments}=options.checkContributions??{};
@@ -382,7 +383,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      const save=specialization.save;
      events.push({...event(instance,'check.after',attacker.id,{kind:'save',saveType:save.type,natural:save.natural,total:save.total,dc:save.dc,degree:save.degree}),id:instance.id+':crit-spec:save',actorId:target.id,actionId:'critical-specialization'});
    }
-   for(const [index,condition] of (specialization?.conditions??[]).entries()){
+   for(const [index,condition] of [...(specialization?.conditions??[]),...propertyRuneCriticalConditions(attacker,weapon,target,critical,geometry.turnOwnerId)].entries()){
      const delta:StateChange={id:instance.id+':crit-spec:condition:'+index,type:'strike.condition',entityId:targetId,source:strikeSource,data:{condition:json(condition)}};
      working=applyStrikeChange(working,delta);changes.push(delta);
      events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:instance.id+':crit-spec:condition:'+index,actionId:'critical-specialization'});

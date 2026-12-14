@@ -1,4 +1,5 @@
 import {aquaticPredatorDamage} from './publishedDamagePassives';
+import {propertyRunePersistent} from './propertyRuneRiders';
 import {rushingGoatDamage,type PreviousMovementEvidence} from './previousActionEvidence';
 import {volatileSparkSpellDefense} from './magusVolatileSpark';
 import {hallowedSpiritDamage} from './eidolonFeatures';
@@ -227,7 +228,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
      const energy=energyWeaponDamage(attacker,weapon);
      if(energy)extraPackets.push({amount:formula(energy.formula).total*immediateMultiplier,type:energy.type});
     if(overdrive.fire)extraPackets.push({amount:overdrive.fire*immediateMultiplier,type:'fire'});
-    const persistentOnHit: DamageComponent[] = [];
+    const persistentOnHit: DamageComponent[] = propertyRunePersistent(weapon,target,isCrit);
     if(attacker.mountedOnId && combatants.some(c=>c.id===attacker.mountedOnId &&
       c.mountedRiderId===attacker.id && c.supportBenefitActive && c.supportEffectKey==='antelope_bleed' &&
       !c.defeated && creatureDistanceFt(c,target)<=5)){
