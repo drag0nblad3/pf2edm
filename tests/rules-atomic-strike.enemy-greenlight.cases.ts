@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {INITIAL_SESSION_ONE} from '../src/data/initialCampaign';
 import {spawnEncounterEnemies} from '../src/lib/rules/combat/encounterEnemies';
-import {enemyTurnIssues,statblockIssues,archiveStatistics,nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyGreenlight';
+import {enemyTurnIssues,enemyEncounterTurnIssues,statblockIssues,archiveStatistics,nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyGreenlight';
 import type {Combatant,CombatEncounterData,EnemyStatblock} from '../src/types/pf2e';
 
 // Whole-enemy greenlight on real session-one placements, through the
@@ -17,6 +17,15 @@ const road=encounterOf('node-cairnlands-road-combat');
 const arbalest=spawn(road).find(c=>c.sourceEnemyId==='causeway-arbalest')!;
 assert.deepEqual(enemyTurnIssues(arbalest,road),{ai:[],persistence:[]});
 assert.equal(nativeEnemyDecisionRequest('x',arbalest,{type:'ability',abilityIndex:0}),undefined);
+
+// Exercise the real group probe as well as the isolated fixture. This
+// catches spawn geometry failures even if the full census is not run.
+const groupActors=spawn(vault),groupBefore=JSON.stringify(groupActors);
+const group=enemyEncounterTurnIssues(groupActors,vault);
+assert.deepEqual([...group.keys()].sort(),groupActors.map(a=>a.id).sort());
+assert.equal(JSON.stringify(groupActors),groupBefore);
+assert.ok(group.get(reinforcement.id));
+assert.deepEqual(enemyEncounterTurnIssues([reinforcement,reinforcement],vault).get(reinforcement.id)?.ai,['Group spawn contains duplicate placement IDs']);
 
 // Statblock: spawned numbers must equal the authored ones, which must equal
 // the pinned archive after any baked template.
