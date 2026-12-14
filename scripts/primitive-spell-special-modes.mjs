@@ -3,6 +3,17 @@ import {areaVitalSteps,vitalSteps} from './primitive-spell-vitality.mjs';
 /** Reviewed shared-target, vitality and allocated action spell modes. */
 export function specialSpellProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram,formulaParts,sharedSaveSteps){
  const sys=s.system;
+  if(review.selfHealing===true){
+   const [id,p]=Object.entries(sys.damage??{})[0]??[];
+   requireThat(review.target==='self'&&focus&&!cantrip&&!attack&&!sys.defense&&!sys.area&&!sys.range.value&&!sys.target.value&&!sys.duration.value&&!sys.requirements&&cost===1&&Object.keys(sys.damage??{}).length===1&&p.kinds.length===1&&p.kinds[0]==='healing'&&p.type==='vitality'&&!p.category&&!p.applyMod&&/^[1-9][0-9]*$/.test(p.formula)&&sys.heightening?.type==='interval'&&sys.heightening.interval===1&&/^[1-9][0-9]*$/.test(sys.heightening.damage[id])&&sys.counteraction===true&&sys.description.value.includes('one poison or disease')&&review.manualFollowups?.length&&!Object.keys(sys.overlays??{}).length,'Unsupported self-healing alternative');
+   const profiles={};
+   for(let rank=baseRank;rank<=10;rank++){
+    const steps=[{primitive:'vitality.healing',input:{recipient:'recipient',formula:String(Number(p.formula)+(rank-baseRank)*Number(sys.heightening.damage[id]))}}];
+    checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+   }
+   return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:0,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,rangeText:'',selfHealing:true,manualFollowups:review.manualFollowups};
+  }
+
   // Ordinary spell attacks can grant conditions without dealing damage.
   if(review.attackConditions){
    const b=review.attackConditions,ds=['criticalFailure','failure','success','criticalSuccess'];

@@ -4,7 +4,7 @@ import {affixableTalisman} from '../lib/rules/integration/talismanAffix';
 import {bulkForCarrier} from '../lib/inventoryBulkSize';
 import {normalizeCreatureSize,defaultAncestrySize} from '../lib/rules/combat/gridGeometry';
 import {recordedCompendiumBulk} from '../lib/inventorySynthesis';
-import { containerLoad,containerRule,ownedDrinkStack } from '../lib/inventoryContainers';
+import { containerLoad,containerRule,ownedDrinkStack,inventoryStorageOptions } from '../lib/inventoryContainers';
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Backpack, Hand, Plus, Sparkles, Trash2, Weight } from 'lucide-react';
 import type { CharacterSheet, InventoryItemEntry, ItemCarryState } from '../types/pf2e';
@@ -91,6 +91,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
   };
 
   const heldItems = summary.items.filter((i) => i.carryState === 'held');
+  const storageOptions=inventoryStorageOptions(summary.items);
 
   return (
     <div className="space-y-3.5">
@@ -300,7 +301,7 @@ export const RosterInventoryPanel: React.FC<RosterInventoryPanelProps> = ({
                   {talisman&&<RosterTalismanAffix selected={selected} item={item} items={summary.items} onUpdateCharacter={onUpdateCharacter} setNotice={setNotice}/>}
                   {item.armorRunes&&<div className="text-[11px] text-[#B4BAC6]">Armor runes: potency +{item.armorRunes.potency} · resilient {item.armorRunes.resilient}</div>}
                   {isAeonStone(item)&&item.quantity===1&&<label className="block text-[11px] text-[#9CA3AF]">Wayfinder socket <select disabled={!!item.invested} value={item.aeonSocketId??''} onChange={e=>{const result=setAeonStoneSocket(selected,item.id,e.target.value||undefined);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}} className="bg-[#11141B] border border-white/15 rounded"><option value="">None (orbit when worn)</option>{summary.items.filter(i=>isWayfinder(i)&&i.quantity===1&&(i.id===item.aeonSocketId||!i.invested&&i.carryState!=='dropped'&&!summary.items.some(s=>s.aeonSocketId===i.id))).map(i=><option key={i.id} value={i.id}>{i.name} ({i.id.slice(-6)})</option>)}</select></label>}
-                  {!item.affixedToWeaponId&&item.carryState==='stowed'&&item.category!=='container'&&summary.items.some(i=>i.category==='container'&&i.quantity===1&&i.carryState!=='dropped')&&<label className="block text-[11px] text-[#9CA3AF]">Stored in <select value={item.containerId??''} onChange={e=>{const result=setInventoryContainer(selected,item.id,e.target.value||undefined);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}} className="bg-[#11141B] border border-white/15 rounded"><option value="">Unpacked</option>{summary.items.filter(i=>i.category==='container'&&i.quantity===1&&i.carryState!=='dropped').map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label>}
+                  {!item.affixedToWeaponId&&item.carryState==='stowed'&&item.category!=='container'&&storageOptions.length>0&&<label className="block text-[11px] text-[#9CA3AF]">Stored in <select value={item.containerId??''} onChange={e=>{const result=setInventoryContainer(selected,item.id,e.target.value||undefined);if(result.ok){onUpdateCharacter(result.sheet);setNotice(null);}else setNotice(result.reason);}} className="bg-[#11141B] border border-white/15 rounded"><option value="">Unpacked</option>{storageOptions.map(option=><option key={option.id} value={option.id}>{option.label}</option>)}</select></label>}
                   {drink&&item.carryState==='held'&&item.quantity>1&&<div className="text-[11px] text-[#9CA3AF]">{item.quantity-1} remaining {item.containerId?'in '+(summary.items.find(i=>i.id===item.containerId)?.name??'container'):'stowed'}</div>}
                   {item.category==='container'&&<div className="text-[11px] text-[#9CA3AF]">{summary.items.filter(i=>i.containerId===item.id).length} packed entries · {containerLoad(summary.items,item.id).light/10} Bulk{containerRule(item)?' / '+containerRule(item)!.capacity/10:' (capacity not verified)'}</div>}
                   {item.notes && !wornRule && <div className="text-[11px] text-[#9CA3AF] line-clamp-1">{item.notes}</div>}

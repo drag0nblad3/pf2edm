@@ -1,3 +1,4 @@
+import {ADVENTURERS_KIT_NAME,consolidateStartingGear} from '../../../campaigns/adventurersKit';
 import {applyClassSpellRules,ensurePreparedSlots} from '../../../../lib/rules/spellcasting/preparation';
 import {selectArcaneBond} from '../../../../lib/rules/spellcasting/wizardArcaneBond';
 import {bindInitialIconicArmor} from '../../../../lib/inventoryArmor';
@@ -50,6 +51,11 @@ export function auditStarterRosterMigration():NativePresetResult[]{
 // Level-two legacy factory remains available for existing consumers. New
 // level-one characters use native construction wherever parity is established.
 export function createStarterRoster(level: 1 | 2 = 2): CharacterSheet[] {
- if(level===2)return authoredRoster().map(pc=>linkAuthoredEquipment(linkAuthoredClassFeatures(pc)));
+ if(level===2)return authoredRoster().map(pc=>{
+  const equipment=consolidateStartingGear(pc.equipment);
+  if(!equipment.includes(ADVENTURERS_KIT_NAME))equipment.push(ADVENTURERS_KIT_NAME);
+  if(!equipment.includes('Backpack'))equipment.push('Backpack');
+  return linkAuthoredEquipment(linkAuthoredClassFeatures({...pc,equipment}));
+ });
  return openingRoster().map(({reference,migration})=>migration.candidate&&!migration.issues.length?migration.candidate:reference);
 }

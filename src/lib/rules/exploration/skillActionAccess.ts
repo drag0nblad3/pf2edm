@@ -1,3 +1,5 @@
+import {isDniFeat} from '../../compendium/contentDni';
+import type {NumericModifier} from '../resolution/modifiers';
 import type {CharacterSheet,ImportedFeat,SkillKey} from '../../../types/pf2e';
 import {projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {explorationSkillModifier} from './untrainedImprovisation';
@@ -14,9 +16,20 @@ const trainedActionPermissionSources:ReadonlySet<string>=new Set([
  'feats:73JyUrJnH3nOQJM5', // Ceremony of Knowledge
 ]);
 export type SkillActionOwner={id?:string;level?:number;feats?:readonly ImportedFeat[];side?:string};
+const innateUnderstandingId='feats:GhBZU3qjq4JnVKjB';
+function ownsInnateUnderstanding(owner:SkillActionOwner):boolean{
+ return owner.side!=='enemy'&&!!owner.id&&Number.isSafeInteger(owner.level)&&owner.level!>=1&&owner.level!<=20&&
+ !isDniFeat('Innate Understanding',innateUnderstandingId)&&owner.feats?.some(f=>f.category==='Ancestry'&&f.level>=1&&f.level<=owner.level!&&
+ (f.sourceLink?f.sourceLink.documentId===innateUnderstandingId&&f.sourceLink.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===innateUnderstandingId):(f.publishedFeatSourceId??f.id)===innateUnderstandingId))===true;
+}
+/** Only a normally trained action attempted while untrained earns this bonus.
+ * The permission never changes actual proficiency or feat eligibility. */
+export function trainedActionAccessModifiers(owner:SkillActionOwner,actualRank:number|undefined,requiredRank:number):NumericModifier[]{
+ return actualRank===0&&requiredRank===2&&ownsInnateUnderstanding(owner)?[{source:innateUnderstandingId,type:'circumstance',value:2}]:[];
+}
 export function hasTrainedActionPermission(owner:SkillActionOwner):boolean{
  if(!owner.id||owner.side==='enemy'||!Number.isSafeInteger(owner.level)||owner.level!<1||owner.level!>20)return false;
- return ownedUntrainedProficiency({...owner,id:owner.id}).grants.some(g=>
+ return ownsInnateUnderstanding(owner)||ownedUntrainedProficiency({...owner,id:owner.id}).grants.some(g=>
   trainedActionPermissionSources.has(g.sourceId)&&g.rootIds.includes(g.sourceId));
 }
 /** Only use at an action's minimum-rank gate, not feat prerequisites,

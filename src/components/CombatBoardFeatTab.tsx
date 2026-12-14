@@ -1,5 +1,7 @@
+import {WingBounceControls} from './WingBounceControls';
 import {EXTRACT_ELEMENT,ownsExtractElement,canExtractElement} from '../lib/rules/integration/kineticistExtractElement';
 import {DualThrowerControls} from './DualThrowerControls';
+import {BeastChargeControls} from './BeastChargeControls';
 import {ScoutsChargeControls} from './ScoutsChargeControls';
 import {RevivalControls} from './RevivalControls';
 import {MedicVisitControls} from './MedicVisitControls';
@@ -28,7 +30,9 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             <MedicVisitControls key={activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <RevivalControls key={'revival:'+activeCombatant.id} context={context}/>
                             <ExemplarSparkActions context={context}/>
+                            <BeastChargeControls key={'beast:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <ScoutsChargeControls key={activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
+                            <WingBounceControls key={'wing-bounce:'+activeCombatant.id+':'+(selectedTarget?.id??'')} context={context}/>
                             <DualThrowerControls context={context}/>
                             {ownsExtractElement(activeCombatant)&&<button type="button" className="w-full rounded border border-white/20 px-2 py-2 text-left text-xs disabled:opacity-40" disabled={!selectedTarget||activeActionsRemaining<1||!canExtractElement(activeCombatant,selectedTarget)} onClick={()=>{if(selectedTarget&&!context.tryNativeAbility({kind:'extract',targetId:selectedTarget.id}))pushLog({actorName:activeCombatant.name,side:'pc',action:'Extract Element',detail:'Unsupported target, range or reaction context; no actions spent.'});}}>Extract Element · 1 action</button>}
                             {activeFeats.some(ft=>ft.publishedFeatSourceId===TAUNT)&&<div className="rounded border border-white/15 p-2 space-y-1">
@@ -111,7 +115,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                             ) : visibleFeats.length === 0 ? (
                               <p className="text-xs text-[#9CA3AF]">No feats match these filters.</p>
                             ) : (
-                              visibleFeats.filter(ft=>ft.publishedFeatSourceId!==EXTRACT_ELEMENT&&ft.publishedFeatSourceId!==TAUNT&&ft.publishedFeatSourceId!==SHIFT_IMMANENCE&&ft.publishedFeatSourceId!==NO_SCAR&&ft.publishedFeatSourceId!==MOMENT_UNENDING).map((ft) => (
+                              visibleFeats.filter(ft=>ft.publishedFeatSourceId!==EXTRACT_ELEMENT&&ft.publishedFeatSourceId!==TAUNT&&ft.publishedFeatSourceId!==SHIFT_IMMANENCE&&ft.publishedFeatSourceId!==NO_SCAR&&ft.publishedFeatSourceId!==MOMENT_UNENDING&&ft.publishedFeatSourceId!=='feats:HXjDDIannDMNxMIz').map((ft) => (
                                 <div key={ft.id} className="flex items-stretch gap-1">
                                   <button
                                     type="button"

@@ -24,7 +24,7 @@ function policyOf(effect:EffectDefinition){
   return {operation:'remove' as const,names:d.names as ConditionName[]};
  if(d.operation==='grant-target'&&Object.keys(d).length===7&&isNonemptyString(d.name)&&
   typeof d.rounds==='number'&&Number.isSafeInteger(d.rounds)&&d.rounds>0&&d.rounds<=100&&
-  (d.recipient==='selected'||d.recipient==='selected-or-origin')&&(d.sourceTag==='origin'||d.sourceTag==='definition')&&
+  (d.recipient==='selected'||d.recipient==='selected-or-origin'||d.recipient==='origin')&&(d.sourceTag==='origin'||d.sourceTag==='definition'||d.sourceTag==='selected')&&((d.recipient==='origin')===(d.sourceTag==='selected'))&&
   (d.exclusive==='replace'||d.exclusive==='reject')&&(d.value==='held-shield-protection'||typeof d.value==='number'&&Number.isSafeInteger(d.value)&&d.value>0))
   return {operation:'grant-target' as const,name:d.name as ConditionName,rounds:d.rounds,recipient:d.recipient,
    sourceTag:d.sourceTag,exclusive:d.exclusive,value:d.value};
@@ -35,7 +35,7 @@ function binding(lookup:Lookup,actionId:string,effectId:string){
  if(!action||!effect)throw Error('Unbound condition transition');
  const policy=policyOf(effect);
  if(policy.operation==='grant-target'?(action.target.kind!=='creature'||action.target.max!==1||
-  action.target.min!==(policy.recipient==='selected'?1:0)):
+  action.target.min!==(policy.recipient==='selected-or-origin'?0:1)):
   (action.target.min!==0||action.target.max!==0||action.target.kind!=='self'))throw Error('Mismatched condition target contract');
  return {action,effect,policy};
 }
@@ -93,14 +93,15 @@ export function applyTargetConditionTransition(state:readonly Combatant[],change
  const origin=state.find(c=>c.id===change.entityId),target=state.find(c=>c.id===d.targetId);
  if(p.operation!=='grant-target'||!jsonEqual(b.action.source,change.source)||!origin||origin.defeated||!target||target.defeated||
   !admitted(state,d.actionId,origin.id,target.id))throw Error('Unbound target condition transition');
- const sourceId=p.sourceTag==='origin'?origin.id:b.action.source.id;
+ const sourceId=p.sourceTag==='selected'?target.id:p.sourceTag==='origin'?origin.id:b.action.source.id;
+ const recipientId=p.recipient==='origin'?origin.id:target.id;
  const value=typeof p.value==='number'?p.value:valueFor(origin,p.value);
  if(typeof value!=='number'||!Number.isSafeInteger(value)||value<=0)throw Error('Invalid target condition value');
- const owned=(c:Combatant['conditions'][number])=>c.name===p.name&&c.sourceId===sourceId&&c.expiresOnId===origin.id;
+ const owned=(c:Combatant['conditions'][number])=>c.name===p.name&&(p.sourceTag==='selected'||c.sourceId===sourceId)&&c.expiresOnId===origin.id;
  if(p.exclusive==='reject'&&state.some(c=>c.conditions.some(owned)))throw Error('Source already grants an active condition');
  return state.map(c=>{
   const conditions=p.exclusive==='replace'?c.conditions.filter(k=>!owned(k)):c.conditions;
-  const next=c.id===target.id?[...conditions,{name:p.name,value,sourceId,durationRounds:p.rounds,expiresOnId:origin.id,expiresAt:'start' as const}]:conditions;
+  const next=c.id===recipientId?[...conditions,{name:p.name,value,sourceId,durationRounds:p.rounds,expiresOnId:origin.id,expiresAt:'start' as const}]:conditions;
   return next===c.conditions?c:settleCombatConditionList(c,next);
  });
 }

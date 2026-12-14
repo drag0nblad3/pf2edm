@@ -50,7 +50,7 @@ assert.equal(again.status,'completed');
 assert.equal(carriedIlluminationLights(again.snapshot.state).length,1);
 console.log('Wayfinder Light activation: investment required, bearer only, fixed rank, one action, replacement passed');
 
-import {addInventoryItem,setInventoryItemCarryState} from '../src/lib/inventoryState';
+import {addInventoryItem,setInventoryItemCarryState,setAeonStoneSocket} from '../src/lib/inventoryState';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {ordinaryCarrySettlement,applyOrdinaryCarrySettlement,carriedItemCheckpointIssue,expectedCarriedItems} from '../src/lib/combatCarriedItems';
 import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellProfile';
@@ -96,3 +96,40 @@ import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellProf
  assert.equal(settled,invested.sheet);
 }
 console.log('Pendant of the Occult: invested source grants heightened Guidance through the ordinary native cast, with ally eligibility and immunity');
+
+
+// Socket authority, not ordinary wear, admits a resonant spell.
+for(const [name,sourceId,spellName,cost] of [
+ ['Aeon Stone (Preserving)','equipment:xwX93cp1GiTwgtBj','Stabilize',2],
+ ['Aeon Stone (Smoothing)','equipment:3obTVPkQ5mGwXJat','Guidance',1],
+] as const){
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',7),name:'Resonant wearer'});
+ const stoneAdded=addInventoryItem(pc,{name,equipmentSourceId:sourceId,carryState:'worn'});assert.ok(stoneAdded.ok);
+ const hostAdded=addInventoryItem(stoneAdded.sheet,{name:'Wayfinder',equipmentSourceId:PUBLISHED_WAYFINDER_ID,carryState:'worn'});assert.ok(hostAdded.ok);
+ const inventory=computeInventorySummary(hostAdded.sheet).items;
+ const stone=inventory.find(i=>i.equipmentSourceId===sourceId)!;
+ const host=inventory.find(i=>i.equipmentSourceId===PUBLISHED_WAYFINDER_ID)!;
+ const findOption=(sheet:typeof pc)=>buildCastOptions(initializeCombatants([sheet],arena,[]).find(c=>c.side==='pc')!).find(o=>o.activationItemId===stone.id);
+ const ordinary=setInventoryItemInvested(hostAdded.sheet,stone.id,true);assert.ok(ordinary.ok);
+ assert.equal(findOption(ordinary.sheet),undefined);
+ const socketed=setAeonStoneSocket(hostAdded.sheet,stone.id,host.id);assert.ok(socketed.ok);
+ assert.equal(findOption(socketed.sheet),undefined);
+ const invested=setInventoryItemInvested(socketed.sheet,host.id,true);assert.ok(invested.ok);
+ const option=findOption(invested.sheet)!;
+ assert.equal(option.spell.name,spellName);assert.equal(option.spell.actions,cost);assert.equal(option.defaultRank,4);
+ const wearer=initializeCombatants([invested.sheet],arena,[]).find(c=>c.side==='pc')!;
+ assert.ok(primitiveSpellRow(option.spell,wearer,cost));
+ const uninvested=setInventoryItemInvested(invested.sheet,host.id,false);assert.ok(uninvested.ok);
+ assert.equal(findOption(uninvested.sheet),undefined);
+}
+
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',9),name:'Greater pendant wearer'});
+ const added=addInventoryItem(pc,{name:'Pendant of the Occult (Greater)',equipmentSourceId:'equipment:1bvH8zFQvDYky9tr',carryState:'worn'});assert.ok(added.ok);
+ const item=computeInventorySummary(added.sheet).items.find(i=>i.equipmentSourceId==='equipment:1bvH8zFQvDYky9tr')!;
+ const invested=setInventoryItemInvested(added.sheet,item.id,true);assert.ok(invested.ok);
+ const wearer=initializeCombatants([invested.sheet],arena,[]).find(c=>c.side==='pc')!;
+ const option=buildCastOptions(wearer).find(o=>o.activationItemId===item.id)!;
+ assert.equal(option.spell.name,'Guidance');assert.equal(option.defaultRank,5);
+ assert.ok(primitiveSpellRow(option.spell,wearer,1));
+}

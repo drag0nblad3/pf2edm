@@ -77,7 +77,8 @@ export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>bool
  // calculation including condition and owned trap-specific modifiers.
  const raised=pc.explorationActivity==='Defend'&&held.shieldHeld&&!!shield&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2));
  const defenseActor:Combatant=raised?{...actor,conditions:[...conditions,{name:'Shield Raised'}]}:actor;
- const effectiveAc=getEffectiveAC(defenseActor,null,[defenseActor],new Map(),{ranged:true,trapAttack:true}).ac;
+ const defense=getEffectiveAC(defenseActor,null,[defenseActor],new Map(),{ranged:true,trapAttack:true});
+ const effectiveAc=defense.ac;
  if(!Number.isSafeInteger(effectiveAc)||effectiveAc<=0)return;
  const basicSave=!('strike' in hazard);
  // A living scout enters alone, with the remaining party and independent
@@ -86,7 +87,7 @@ export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>bool
  if(basicSave&&hazard.triggerKind!=='touch-latch'&&(actor.traits?.some(t=>['undead','construct'].includes(t.toLowerCase()))||actor.voidHealing||pc.companions?.length))return;
  if(basicSave&&hazard.triggerKind==='touch-latch'&&pc.companions?.length)return;
  const blockReady=!basicSave&&raised&&!!choose&&progress.partyShieldHp?.[pc.id]===shield?.currentHp;
- return {actor:blockReady?{...actor,reactionAvailable:true}:actor,authority:{targetId:actor.id,turnOwnerId:actor.id,effectiveAc,ordinarySettlementAuthorized:true,
+ return {actor:blockReady?{...actor,reactionAvailable:true}:actor,authority:{targetId:actor.id,turnOwnerId:actor.id,effectiveAc,circumstanceBonus:defense.circumstanceBonus,ordinarySettlementAuthorized:true,
   ...(blockReady?{shieldBlock:{raised:true,choose}}:{})},...(basicSave?{basicArea:{recipients:[{actorId:actor.id,coverBonus:0 as const}],triggeringActorId:actor.id,allRecipientsAndResponsesAuthorized:true as const}}:{})};
 };
 export const ordinarySideOfficeProjection=sideOfficeProjection();

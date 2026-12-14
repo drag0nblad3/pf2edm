@@ -1,0 +1,167 @@
+import type {CharacterSheet,Combatant} from '../types/pf2e';
+import {ownedFixedAncestrySource} from './ancestryAcquisition';
+import {matchesAncestryFeat} from './ancestryFeatSlots';
+import {ancestryIdentity,ancestrySourceFacts} from './characterSourceFacts';
+import type {NumericModifier} from './rules/resolution/modifiers';
+const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+const bindings=[
+ {feat:'Aquatic Conversationalist',sourceId:'feats:ZOOP2RzRJnpVqnCr',trait:'azarketi',minimumLevel:5,skill:'diplomacy',actions:['make-impression','make-impression-noble'],targets:['aquatic','amphibious'],requireTargets:['animal'],value:1},
+ {feat:'Nocturnal Charm',sourceId:'feats:kJfLBPtiVi5LQu0v',trait:'dhampir',minimumLevel:1,skill:'deception',actions:['lie'],targets:['humanoid'],ownerHumanoid:true,value:1},
+ {feat:'Nocturnal Charm',sourceId:'feats:kJfLBPtiVi5LQu0v',trait:'dhampir',minimumLevel:1,skill:'diplomacy',actions:['gather-information','make-impression','make-impression-noble'],targets:['humanoid'],ownerHumanoid:true,value:1},
+ {feat:'Friend to All',sourceId:'feats:J3e8PbJOzb3K9Enj',trait:'faun',minimumLevel:1,skill:'diplomacy',actions:['make-impression','request','gather-information'],targets:['aberration','animal','beast','celestial','construct','dragon','elemental','fiend','fungus','monitor','ooze','plant','spirit','undead'],excludeTargets:['fey','humanoid'],value:2},
+ {feat:'Natural Ambassador',sourceId:'feats:SEvwIS22R92vDDMk',trait:'awakened-animal',minimumLevel:5,skill:'diplomacy',actions:['make-impression','request','gather-information','coerce'],targets:['animal'],value:1},
+ {"feat":"Voice of the Night","sourceId":"feats:5VkVWZq7ZqH6RaAW","trait":"dhampir","minimumLevel":1,"skill":"diplomacy","actions":["make-impression"],"targets":["bat","rat","wolf"],"requireTargets":["animal"],"value":1},
+ {"feat":"Speak with Bats","sourceId":"feats:AFXY5eM4IQuo5Ygj","trait":"sprite","minimumLevel":1,"skill":"diplomacy","actions":["make-impression","request"],"targets":["bat"],"requireTargets":["animal"],"value":2},
+ {"feat":"Monstrous Peacemaker","sourceId":"feats:ZZzgqFTOtUgnzSLZ","trait":"dromaar","minimumLevel":1,"skill":"diplomacy","actions":["make-impression","request","gather-information"],"targets":["giant","goblin","kobold","orc"],"value":1},
+ {"feat":"Monstrous Peacemaker","sourceId":"feats:ZZzgqFTOtUgnzSLZ","trait":"dromaar","minimumLevel":1,"skill":"perception","actions":["sense-motive"],"targets":["giant","goblin","kobold","orc"],"value":1},
+ {
+  "feat": "Voice of the Elements",
+  "sourceId": "feats:2m94GSxJIkQZ5Xnt",
+  "trait": "dragonblood",
+  "minimumLevel": 5,
+  "skill": "diplomacy",
+  "actions": [
+   "make-impression"
+  ],
+  "targets": [
+   "elemental"
+  ],
+  "value": 1
+ },
+ {
+  "feat": "Animal Elocutionist",
+  "sourceId": "feats:evwCimenReYvcruj",
+  "trait": "gnome",
+  "minimumLevel": 1,
+  "skill": "diplomacy",
+  "actions": [
+   "make-impression"
+  ],
+  "targets": [
+   "animal"
+  ],
+  "value": 1
+ },
+ {
+  "feat": "Animal Speaker",
+  "sourceId": "feats:z0Bwy7lxU3DIugpo",
+  "trait": "sprite",
+  "minimumLevel": 5,
+  "skill": "diplomacy",
+  "actions": [
+   "make-impression"
+  ],
+  "targets": [
+   "animal"
+  ],
+  "value": 1
+ },
+ {
+  "feat": "Animal Soul Siblings",
+  "sourceId": "feats:3omfgwa6waDNj0Eg",
+  "trait": "reincarnated",
+  "minimumLevel": 5,
+  "skill": "diplomacy",
+  "actions": [
+   "gather-information"
+  ],
+  "targets": [
+   "animal"
+  ],
+  "value": 1
+ },
+ {
+  "feat": "Creative Prodigy",
+  "sourceId": "feats:3J0NxeHcA1h9eToK",
+  "trait": "nephilim",
+  "minimumLevel": 1,
+  "skill": "performance",
+  "actions": [
+   "make-impression"
+  ],
+  "targets": [],
+  "value": 1
+ },
+ {
+  "feat": "You're So Cute!",
+  "sourceId": "feats:z5meCd4ZidBAPtUt",
+  "trait": "awakened-animal",
+  "minimumLevel": 1,
+  "skill": "performance",
+  "actions": [
+   "make-impression"
+  ],
+  "targets": [
+   "humanoid"
+  ],
+  "value": 1
+ },
+ {
+  "feat": "Political Acumen",
+  "sourceId": "feats:h3h6QWv1m3MOpx66",
+  "trait": "elf",
+  "minimumLevel": 1,
+  "skill": "perception",
+  "actions": [
+   "sense-motive"
+  ],
+  "targets": [
+   "elf"
+  ],
+  "value": 2
+ }
+] as const;
+type Owner=Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>;
+/** Context is provided by the actual check owner. Missing target identity
+ * cannot be replaced by a creature name or the check's narrative. */
+export function ancestrySocialModifiers(actor:Owner,skill:string,action:string|undefined,traits?:readonly string[]):NumericModifier[]{
+ if(!action)return [];
+ const target=new Set(traits?.map(t=>t.trim().toLowerCase())??[]);
+ return bindings.flatMap(row=>{
+  if(row.feat==='Speak with Bats'&&ancestryIdentity(actor.heritage)!=='nyktera sprite')return [];
+  if('ownerHumanoid' in row&&!ancestrySourceFacts(actor.ancestry)?.traits.includes('humanoid'))return [];
+  if('requireTargets' in row&&!row.requireTargets.every(t=>target.has(t)))return [];
+  if('excludeTargets' in row&&row.excludeTargets.some(t=>target.has(t)))return [];
+  if(row.skill!==skill||!(row.actions as readonly string[]).includes(action)||
+     row.targets.length&&!(row.targets as readonly string[]).some(t=>target.has(t))||
+     (row.trait!=='reincarnated'&&!matchesAncestryFeat([row.trait],actor.ancestry,actor.heritage))||
+     (ownedFixedAncestrySource(actor.feats,actor.level,row,revision)?.level??0)<row.minimumLevel)return [];
+  if(row.feat==='Creative Prodigy'&&!ownedFixedAncestrySource(actor.feats,actor.level,{feat:'Proteankin',sourceId:'feats:gNFPwTHDygxdf9pw'},revision))return [];
+  return [{source:row.sourceId,type:'circumstance' as const,value:row.value}];
+ });
+}
+export function combatAncestrySocialModifiers(actor:Combatant,skill:string,action:string|undefined,traits?:readonly string[]){
+ if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage)return [];
+ return ancestrySocialModifiers({ancestry:actor.playerAncestry,heritage:actor.playerHeritage,level:actor.level,feats:actor.feats??[]},skill,action,traits);
+}
+
+/** A DC change is not a typed roll bonus (including for Assurance). */
+const empathyIncarnate={feat:'Empathy Incarnate',sourceId:'feats:9USZSLGG4zmdZquw'};
+export function ownsEmpathyIncarnate(actor:Owner):boolean{
+ // Reincarnated is a story prerequisite, not a heritage. At runtime the
+ // exact acquired, slotted feat is the authority; acquisition of these rare
+ // feats still requires an independently established reincarnation history.
+ return (ownedFixedAncestrySource(actor.feats,actor.level,empathyIncarnate,revision)?.level??0)>=5;
+}
+export function ancestrySocialCheckDC(actor:Owner,skill:string,action:string|undefined,dc:number):number{
+ return skill==='diplomacy'&&['make-impression','make-impression-noble','request'].includes(action??'')&&ownsEmpathyIncarnate(actor)?Math.max(1,dc-2):dc;
+}
+
+/** Communication permission is separate from the typed social modifier.
+ * Only published animal identity and an assigned source grant can admit a
+ * creature conversation; no automatic pacification or requests in combat. */
+export function ancestryAnimalCommunication(actor:Owner,traits?:readonly string[]):boolean{
+ const target=new Set(traits?.map(t=>t.trim().toLowerCase())??[]);
+ if(!target.has('animal'))return false;
+ const owns=(feat:string,sourceId:string,trait:string,minimumLevel=1)=>
+  matchesAncestryFeat([trait],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,{feat,sourceId},revision)?.level??0)>=minimumLevel;
+ return owns('Natural Ambassador','feats:SEvwIS22R92vDDMk','awakened-animal',5)||
+  owns('Animal Elocutionist','feats:evwCimenReYvcruj','gnome')||
+  owns('Animal Speaker','feats:z0Bwy7lxU3DIugpo','sprite',5)||
+  (owns('Aquatic Conversationalist','feats:ZOOP2RzRJnpVqnCr','azarketi',5)&&(target.has('aquatic')||target.has('amphibious')))||
+  (owns('Voice of the Night','feats:5VkVWZq7ZqH6RaAW','dhampir')&&['bat','rat','wolf'].some(t=>target.has(t)))||
+  (owns('Speak with Bats','feats:AFXY5eM4IQuo5Ygj','sprite')&&ancestryIdentity(actor.heritage)==='nyktera sprite'&&target.has('bat'));
+}
+export function ancestryUndeadCommunication(actor:Owner):boolean{
+ return ancestryIdentity(actor.ancestry)==='skeleton'&&!!ownedFixedAncestrySource(actor.feats,actor.level,{feat:'Undead Empathy',sourceId:'feats:2abNd2shBjF2kz2S'},revision);
+}

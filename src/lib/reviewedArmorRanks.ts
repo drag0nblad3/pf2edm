@@ -1,3 +1,4 @@
+import {generalRankSources,ownsGeneralRankFeat} from './generalProficiencyFeats';
 import type {ImportedFeat,ProficiencyRank} from '../types/pf2e';
 import {classFeatureAcquisitionLevel} from './characterSourceFacts';
 import {sourceClassRankFloor,acquiredClassChoiceRanks} from './sourceClassProgression';
@@ -32,16 +33,22 @@ export function reviewedClassArmorRanks(className:string,subclass:string|undefin
   const rank:ProficiencyRank=level>=mastery?6:level>=expertise?4:2;
   const ruffian=(subclass??'').trim().toLowerCase().replace(/\s+racket$/,'')==='ruffian';
   ranks={unarmored:rank,light:rank,medium:ruffian?rank:0,heavy:0};
- }else return;
+ }else {
+  if(!feats.some(f=>ownsGeneralRankFeat(f,level,generalRankSources.armor)))return;
+  const floor=sourceClassRankFloor(className,level,subclass);if(!floor)return;
+  ranks={unarmored:floor.unarmored as ProficiencyRank,light:floor.light as ProficiencyRank,medium:floor.medium as ProficiencyRank,heavy:floor.heavy as ProficiencyRank};
+  if(Object.values(ranks).some(r=>![0,2,4,6,8].includes(r)))return;
+ }
  // Each independently selected feat trains the next previously untrained
  // category. Repeated records sharing one slot are ambiguous, not two grants.
- const armorFeats=feats.filter(f=>f.publishedFeatSourceId==='feats:BStw1cANwx5baL6d'&&f.name==='Armor Proficiency'&&f.category==='General'&&!!f.slot&&f.level>=1&&f.level<=level);
- const slots=new Set<string>();
+ const armorFeats=feats.filter(f=>ownsGeneralRankFeat(f,level,generalRankSources.armor));
+ const slots=new Set<string>(),trained=new Set<ReviewedArmorCategory>();
  for(const feat of [...armorFeats].sort((a,b)=>a.level-b.level)){
   if(slots.has(feat.slot!))continue;
   slots.add(feat.slot!);
-  const next=(['light','medium','heavy'] as const).find(cat=>ranks[cat]===0);
-  if(next)ranks[next]=level>=13?4:2;
+  const at=classFeatureArmorRanks(className,subclass,feat.level,[]);
+  const next=at&&(['light','medium','heavy'] as const).find(cat=>at[cat]===0&&!trained.has(cat));
+  if(next){trained.add(next);ranks[next]=Math.max(ranks[next],level>=13?4:2) as ProficiencyRank;}
  }
  return ranks;
 }

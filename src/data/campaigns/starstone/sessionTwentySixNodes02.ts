@@ -121,7 +121,7 @@ export const nodes: Record<string, SessionNode> = {
         responses: [
           {
             id: 'resp-s26-epilogue-open-road',
-            label: '“The Open Road never really ends—pack fresh rations, shine the wayfinder, and see what lies beyond the next horizon!”',
+            label: '“The Open Road never really ends—check your Adventurer’s Kit, shine the wayfinder, and see what lies beyond the next horizon!”',
             tone: 'Adventurous',
             reply: 'Marcos Farabellus cheers so loud the courtyard doves scatter, and Tessa writes with a wide grin: “Explore, Report, Cooperate—forever on the Open Road!”',
             choice: {

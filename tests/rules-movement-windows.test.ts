@@ -92,13 +92,28 @@ assert.deepEqual(afterSlow.snapshot.receipts[0].events.filter(e=>e.type==='movem
 
 // Published Goblin Warrior: trigger is completed move, not a departure or
 // intermediate entry, even when Step suppresses hostile movement reactions.
-import {instantiateCreature} from '../src/lib/bestiary';
+import {instantiateCreature,lookupCreature,publishedCreatureAbilities} from '../src/lib/bestiary';
 import {initializeCombatants,buildTileMap} from '../src/lib/combatEngine';
 import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,moveRequest} from '../src/lib/rules/integration/basicCombatActions';
 import type {CombatEncounterData} from '../src/types/pf2e';
 const root='pathfinder-monster-core:fLLKuOXwPq1Iq0U4';
 const moverPlacement=instantiateCreature({compendiumId:root,id:'scuttle-mover',spawnX:1,spawnY:1});
-const reactorPlacement=instantiateCreature({compendiumId:root,id:'scuttle-reactor',spawnX:3,spawnY:2});
+for(const [reactorRoot,item] of [
+ [root,'czwGWW73rkPW7vBg'],
+ ['pathfinder-monster-core:sA2dFdRUwiapo69Z','YdD2kpKW2TNfcupL'],
+ ['pathfinder-monster-core:Ky5eNRvN71O0tY9l','otqsXx9gjh7rnOpU'],
+ ['pathfinder-monster-core:wepiUEi2Lxl8j1BH','VcfZ8SToykQ7MnHU'],
+] as const){
+// The Pyro's spellcasting offense is still unsupported by the normal importer.
+ // Exercise the published reaction on an explicitly authored, source-linked
+ // test placement without admitting a nonfunctional enemy to the campaign.
+ const ref={compendiumId:reactorRoot,id:'scuttle-reactor',spawnX:3,spawnY:2};
+ const pyro=reactorRoot==='pathfinder-monster-core:Ky5eNRvN71O0tY9l';
+ const published=lookupCreature(reactorRoot)!;
+ if(pyro)assert.throws(()=>instantiateCreature(ref),/no supported combat action/);
+ const reactorPlacement=pyro?{...moverPlacement,...ref,name:published.name,level:published.level,
+  traits:[...published.traits],maxHp:published.hp,ac:published.ac,speedFt:published.speed,perception:published.perception,
+  saves:{...published.saves},skills:{...published.skills},weapons:[],abilities:publishedCreatureAbilities(reactorRoot)}:instantiateCreature(ref);
 const encounter={id:'scuttle-fixture',title:'Scuttle',subtitle:'Test',description:'Fixture',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,ambientLight:'bright',terrainTiles:[],pcSpawns:[],enemies:[moverPlacement,reactorPlacement]} satisfies CombatEncounterData;
 const actors=initializeCombatants([],encounter,[]);
 const mover={...actors.find(c=>c.sourceEnemyId==='scuttle-mover')!,actionsRemaining:3,reactionAvailable:false};
@@ -121,8 +136,13 @@ assert.equal(stepped.reactionAvailable,false);assert.equal(stepped.actionsRemain
 assert.ok(stepped.x!==reactor.x||stepped.y!==reactor.y);
 assert.equal(no.snapshot.state.find(c=>c.id===reactor.id)?.reactionAvailable,true);
 assert.equal(yes.snapshot.receipts.at(-1)?.events.filter(e=>e.type==='movement.completed').length,1);
-assert.equal(yes.snapshot.receipts.at(-1)?.changes.filter(c=>c.type==='movement.scuttle-step').length,1);
+const scuttleChanges=yes.snapshot.receipts.at(-1)?.changes.filter(c=>c.type==='movement.scuttle-step');
+assert.equal(scuttleChanges?.length,1);
+assert.equal(scuttleChanges?.[0].source.id,reactorRoot+'/item:'+item);
 const pass=runScuttle(5,1,['1,1','2,1','3,1','4,1','5,1'],'stride');
 assert.ok(!pass.snapshot.pending&&pass.route.route==='resolver'&&pass.route.result.status==='completed',JSON.stringify(pass.route));
 const spent=runScuttle(2,1,['1,1','2,1'],'step',false);
 assert.ok(!spent.snapshot.pending&&spent.route.route==='resolver'&&spent.route.result.status==='completed',JSON.stringify(spent.route));
+
+}
+console.log('All four published Goblin Scuttle reactions use the shared movement-completion window and their own occurrence receipt.');

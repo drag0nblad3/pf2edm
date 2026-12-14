@@ -7,7 +7,7 @@ const text=x=>typeof x==='string'&&x.trim().length>0;
 const problem=(code,message)=>({code,message});
 export const groupedDamage=i=>{
  const packet=p=>exact(p,['formula','type'])&&formula(p.formula)&&damageTypes.includes(p.type);
- const immediate=p=>packet(p)||exact(p,['formula','type','recipientTrait'])&&formula(p.formula)&&damageTypes.includes(p.type)&&['holy','unholy','plant','wood'].includes(p.recipientTrait);
+ const immediate=p=>packet(p)||exact(p,['formula','type','recipientTrait'])&&formula(p.formula)&&damageTypes.includes(p.type)&&['holy','unholy','plant','wood','undead'].includes(p.recipientTrait);
  const persistent=p=>packet(p)||exact(p,['formula','type','persistentMultiplier'])&&formula(p.formula)&&damageTypes.includes(p.type)&&p.persistentMultiplier===.5;
  if(!exact(i,['recipient','packets','multiplier','rounding'],['persistent','repeat','lifetimeBinding','materials'])||i.recipient!=='recipient'||!Array.isArray(i.packets)||(!i.packets.length&&(!Array.isArray(i.persistent)||!i.persistent.length||i.multiplier!==1))||i.packets.length>8||!i.packets.every(immediate)||i.packets.some(p=>p.recipientTrait!==undefined)&&(!i.packets.some(packet)||i.repeat!==undefined)||![0.5,1,2].includes(i.multiplier)||!['whole-roll','per-type'].includes(i.rounding)||
   i.repeat!==undefined&&(i.repeat!=='allocated-units'||i.packets.length!==1||i.multiplier!==1||i.persistent?.length)||
