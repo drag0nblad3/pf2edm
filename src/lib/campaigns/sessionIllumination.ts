@@ -1,3 +1,4 @@
+import {ownedAdventurersKit} from '../rules/exploration/adventurersKit';
 import {combatConditionCandidates} from '../rules/integration/combatConditionModifiers';
 import {stackModifiers} from '../rules/resolution/modifiers';
 import type {CharacterSheet,ConditionInstance,ConsumableItem} from '../../types/pf2e';
@@ -20,7 +21,7 @@ export function sessionTorchPlan(bearer:CharacterSheet,party:readonly CharacterS
  if(nowSeconds===undefined||!Number.isSafeInteger(nowSeconds)||nowSeconds<0||!canManipulate(bearer)||
     bearer.className.toLowerCase()==='thaumaturge'||!initialHeldEquipmentFromSheet(bearer,availableEncounterWeapons(bearer)).freeHands||
     activeIllumination(bearer.persistentConditions??[],nowSeconds).some(c=>illuminationGrant(c)?.heldHands)||
-    !party.some(pc=>canManipulate(pc)&&accessible(pc,FLINT_SOURCE)))return;
+    !party.some(pc=>canManipulate(pc)&&(accessible(pc,FLINT_SOURCE)||!!ownedAdventurersKit(pc))))return;
  const item=stock.find(i=>i.name==='Torch'&&i.equipmentSourceId===TORCH_SOURCE&&i.category==='other'&&i.quantity>i.usedThisSession&&
   Number.isSafeInteger(i.quantity)&&Number.isSafeInteger(i.usedThisSession)&&i.usedThisSession>=0&&accessible(bearer,TORCH_SOURCE,i.id));
  if(!item)return;
