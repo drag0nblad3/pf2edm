@@ -1,4 +1,5 @@
 import {activeClassStance,isClassStance} from './earlyClassFeatures';
+import {projectTwistingTreeStaff} from './rules/integration/magusTwistingTree';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {mutagenWeaponAvailable} from './rules/integration/mutagenWeapons';
 import {lightHandCount} from './rules/integration/illumination';
@@ -26,7 +27,7 @@ export function effectiveShieldHardness(actor:Pick<Combatant,'stanceState'|'shie
  return (actor.shield?.hardness??0)+(actor.shield&&everstandGrip(actor)?2:0);
 }
 export function effectiveShieldWeapon(actor:Pick<Combatant,'stanceState'|'shieldHeld'>&Partial<Combatant>,w:WeaponAttack):WeaponAttack{
- return projectWeaponBase(w,collectShieldWeaponAdjustments(actor,w));
+ return projectTwistingTreeStaff(actor,projectWeaponBase(w,collectShieldWeaponAdjustments(actor,w)));
 }
 export function initialHeldEquipment(weapons:readonly WeaponAttack[],hasShield:boolean){
  const heldWeaponHands:Record<string,number>={};let used=0;
