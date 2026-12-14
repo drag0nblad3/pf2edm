@@ -1,3 +1,10 @@
+import {poisonToothCandidate} from '../integration/poisonTooth';
+import {chooseSwimTogether,type SwimTogetherSelection} from '../integration/swimTogether';
+import {chooseBloodNourishment} from '../integration/bloodNourishment';
+import {chooseWrigglingRush,type RushSelection} from '../integration/wrigglingRush';
+import {chooseAnimalShield} from '../integration/animalShield';
+import {chooseDrench} from '../integration/areaFireExtinguish';
+import {chooseStealShadow} from '../integration/stealShadow';
 import {chooseRefill} from '../integration/enemyEquipmentRecovery';
 import {elbowGripCondition,enemyRegripWeapon} from '../integration/enemyEquipmentRecovery';
 import {scamperReachableCells,planScamperMove} from '../integration/ancestryActions';
@@ -58,7 +65,9 @@ import { isFlankedBy } from './statistics';
 import { enemyAIProfile, chooseEnemyOption, scoreEnemyTarget, chooseEnemyMovementDestination } from './enemyCognition';
 
 export interface EnemyDecision {
-  type: 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'jet' | 'feed' | 'go-dark' | 'end';
+  swimTogether?:SwimTogetherSelection;
+  rush?:RushSelection;
+  type: 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'steal-shadow' | 'wriggling-rush' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'jet' | 'feed' | 'go-dark' | 'end';
   strikeSeries?:StrikeSeriesSelection;
   followup?: 'grab'|'knockdown';
   radialDirection?:'away'|'toward';
@@ -115,6 +124,9 @@ export function decideEnemyAction(
   }
 
   const pickup=chooseEnemyPickup(enemy,allCombatants,nativeGeometry)??chooseEnemyPickupApproach(enemy,allCombatants,nativeGeometry);if(pickup)return pickup;
+
+  const nourish=chooseBloodNourishment(enemy,allCombatants,nativeGeometry?.strike);
+  if(nourish)return {type:'blood-nourishment',targetId:nourish};
 
   const liveParty = allCombatants.filter(
     c=>c.side==='pc' && !c.mergedFamiliar && !c.defeated && !hasCondition(c, 'Dying') && !(c.currentHp===0&&hasCondition(c,'Unconscious'))
@@ -174,6 +186,8 @@ export function decideEnemyAction(
   };
 
   if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest<=5&&!wispDarkState(enemy)&&!wispGoDarkIssue(enemy))return {type:'go-dark'};
+  const steal=nativeGeometry?.strike&&chooseStealShadow(enemy,allCombatants,nativeGeometry.strike);
+  if(steal)return {type:'steal-shadow',targetId:steal};
   const radial=nativeGeometry?.strike&&chooseRadialFollowup(enemy,allCombatants,nativeGeometry.strike);
   if(radial)return {type:'radial-followup',targetId:enemy.lastStrikeHit!.targetId,radialDirection:radial};
   const series=nativeGeometry?.strike&&choosePublishedStrikeSeries(enemy,allCombatants,nativeGeometry.strike);
@@ -181,6 +195,7 @@ export function decideEnemyAction(
   const renewal=nativeGeometry?.strike&&chooseGrabRenewal(enemy,allCombatants,nativeGeometry.strike);
   if(renewal)return {type:'monster-grab',targetId:renewal};
   const lastTarget=livePcs.find(c=>c.id===enemy.lastStrikeHit?.targetId);
+  if(lastTarget&&nativeGeometry?.strike?.immediateFollowupHit?.damageDealt===true&&poisonToothCandidate(enemy,lastTarget))return {type:'poison-tooth',targetId:lastTarget.id};
   const lastWeapon=enemy.weapons.find(w=>w.id===enemy.lastStrikeHit?.weaponId);
   if(lastTarget&&lastWeapon&&withinCreatureReach(enemy,lastTarget,meleeReachFt(enemy,lastWeapon))&&!checkCreatureLine(enemy,lastTarget,tileMap).blocked){
     const followup=followupAbility(enemy,lastTarget,lastWeapon);
@@ -263,6 +278,9 @@ export function decideEnemyAction(
   }
 
   if(nativeGeometry?.strike&&(!canAttack||enemy.actionsRemaining===1&&distToNearest<=20)){
+    if(chooseDrench(enemy,allCombatants,nativeGeometry.strike))return {type:'drench'};
+    const animal=chooseAnimalShield(enemy,allCombatants,nativeGeometry.strike);
+    if(animal)return {type:'animal-shield',targetId:animal};
     const recipient=chooseClockworkDefense(enemy,allCombatants,nativeGeometry.strike);
     if(recipient)return {type:'clockwork-defense',targetId:recipient};
   }
@@ -332,6 +350,10 @@ export function decideEnemyAction(
   }
 
   const {flight,reachable,swimDestinations}=enemyMovementCells(cavalryMount(enemy,allCombatants)??enemy,encounter,tileMap,allCombatants);
+  const rush=nativeGeometry?.strike&&chooseWrigglingRush(enemy,allCombatants,nearestPc,nativeGeometry);
+  if(rush)return {type:'wriggling-rush',rush};
+  const together=nativeGeometry&&chooseSwimTogether(enemy,allCombatants,nearestPc,nativeGeometry);
+  if(together)return {type:'swim-together',swimTogether:together};
   const jet=nativeGeometry?.strike&&chooseJet(enemy,allCombatants,nativeGeometry.strike,nearestPc,reachable);
   if(jet)return {type:'jet',destX:jet.x,destY:jet.y};
   const blink=round===undefined?undefined:chooseAstralBlink(enemy,allCombatants,{encounter,tileMap,lightSources,darknessZones,round},nearestPc,reachable);

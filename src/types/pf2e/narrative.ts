@@ -263,6 +263,11 @@ export interface DialogueOption extends FlagGate {
   crimeInvestigation?:true;
   /** Explicit authored target facts for contextual social checks. */
   targetTraits?:string[];
+  /** Explicit scene facts; omission never implies a settlement or target level. */
+  inSettlement?:true;
+  targetLevel?:number;
+  /** Authored permission: the mindless undead will hear this attempt. A request must be simple. */
+  undeadEmpathy?:{willingToListen:true;simpleRequest?:true;controllerLevel?:number};
   claimedTerritoryOwnerIds?:string[];
   timeMinutes?:number;
   checkAction?: ExplorationHotspot['checkAction'];
@@ -333,11 +338,16 @@ export interface ExplorationHotspot {
   claimedTerritoryOwnerIds?:string[];
   /** Published traits of the specific creature receiving this check. */
   targetTraits?:string[];
+  /** Explicit scene facts; omission never implies a settlement or target level. */
+  inSettlement?:true;
+  targetLevel?:number;
+  /** Authored permission: the mindless undead will hear this attempt. A request must be simple. */
+  undeadEmpathy?:{willingToListen:true;simpleRequest?:true;controllerLevel?:number};
   /** Explicit environment for terrain-specific Survival contributions. */
   terrain?:'aquatic'|'arctic'|'desert'|'forest'|'mountain'|'plains'|'sky'|'swamp'|'underground';
   timeMinutes?:number;
   /** Explicit native action context for a scene-specific check. Never inferred from prose. */
-  checkAction?: 'climb' | 'force-open-pry' | 'disable-a-device' | 'pick-a-lock' | 'make-impression' | 'make-impression-noble' | 'impersonate-simple' | 'impersonate-noble-simple' | 'gather-information' | 'request' | 'coerce' | 'lie' | 'sense-motive' | 'perform' | 'identify-magic' | 'identify-magic-item' | 'decipher-writing' | 'track' | 'track-settlement' | 'recall-knowledge-ancient-history' | 'impersonate-faith' | 'lie-faith-membership' | 'impersonate-secret-society' | 'gather-information-secret-society' | 'decipher-writing-religious' | 'recall-knowledge-faith-tenets' | 'extinguish-nonmagical-fire' | 'identify-magic-oddity' | 'decipher-writing-glimpsed' | 'recall-knowledge-forensic' | 'recall-knowledge-oddity' | 'recall-knowledge-local-rumor' | 'track-full-speed' | 'decipher-writing-sealed' | 'survey-wildlife' | 'decipher-writing-numerical' | 'make-impression-negotiation' | 'request-negotiation';
+  checkAction?: 'sense-direction' | 'reorient' | 'climb' | 'force-open-pry' | 'disable-a-device' | 'pick-a-lock' | 'make-impression' | 'make-impression-noble' | 'impersonate-simple' | 'impersonate-noble-simple' | 'gather-information' | 'request' | 'coerce' | 'lie' | 'sense-motive' | 'detect-shapechanged-disguise' | 'perform' | 'identify-magic' | 'identify-magic-item' | 'decipher-writing' | 'track' | 'track-settlement' | 'recall-knowledge-ancient-history' | 'impersonate-faith' | 'lie-faith-membership' | 'impersonate-secret-society' | 'gather-information-secret-society' | 'decipher-writing-religious' | 'recall-knowledge-faith-tenets' | 'extinguish-nonmagical-fire' | 'identify-magic-oddity' | 'decipher-writing-glimpsed' | 'recall-knowledge-forensic' | 'recall-knowledge-oddity' | 'recall-knowledge-local-rumor' | 'track-full-speed' | 'decipher-writing-sealed' | 'survey-wildlife' | 'decipher-writing-numerical' | 'make-impression-negotiation' | 'request-negotiation';
   /** A deliberately authored Animal Empathy opportunity. Requests must be
    * very simple and the scene must establish that the animal will hear it. */
   animalEmpathy?: {action:'make-impression'|'simple-request';minutes:number};

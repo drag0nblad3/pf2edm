@@ -14,7 +14,7 @@ import {recordChapterDowntimeRecovery} from './campaigns/chapterRecovery';
 import {recordDowntimeGameTime} from './campaigns/campaignElapsedTime';
 import type { CampaignState, CharacterSheet, DowntimeActivityRecord } from '../types/pf2e';
 
-export const DOWNTIME_PROJECTS = ['Research', 'Crafting', 'Retraining', 'Learn a Spell', 'Faction service', 'Personal goal', 'Recovery', 'Reconstruct Construct', 'Reconfigure Innovation'] as const;
+export const DOWNTIME_PROJECTS = ['Research', 'Crafting', 'Retraining', 'Learn a Spell', 'Faction service', 'Personal goal', 'Recovery', 'Reconstruct Construct', 'Bargain Hunt', 'Invent Formula', 'Reconfigure Innovation'] as const;
 export type DowntimeProject = typeof DOWNTIME_PROJECTS[number];
 
 export function getDowntimeBudget(campaign: CampaignState, pc?: CharacterSheet) {
@@ -76,7 +76,7 @@ export function settleDowntimeActivity(campaign:CampaignState,record:DowntimeAct
  * captured budget guards the commit against stale UI events. */
 export function prepareDowntimeProject(campaign:CampaignState,pcId:string,kind:DowntimeProject,days:number,description:string){
  const pc=campaign.roster.find(c=>c.id===pcId);
- if(!pc||campaign.activeSessionId||(kind==='Reconstruct Construct'||kind==='Reconfigure Innovation')||!DOWNTIME_PROJECTS.includes(kind)||!Number.isSafeInteger(days)||days<1)return;
+ if(!pc||campaign.activeSessionId||(kind==='Reconstruct Construct'||kind==='Bargain Hunt'||kind==='Invent Formula'||kind==='Reconfigure Innovation')||!DOWNTIME_PROJECTS.includes(kind)||!Number.isSafeInteger(days)||days<1)return;
  const budget=getDowntimeBudget(campaign,pc);
  if(!budget.sessionNumber||days>budget.remaining||(kind==='Recovery'?recoverDuringDowntime(pc,days)===pc:!description.trim()))return;
  const entry:DowntimeActivityRecord={

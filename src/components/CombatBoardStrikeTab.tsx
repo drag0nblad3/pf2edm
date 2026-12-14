@@ -11,7 +11,7 @@ import {effectiveShieldHardness,effectiveShieldWeapon,isShieldAttachment,strikeR
 import {weaponRangeLabel} from '../lib/rules/combat/weaponRange';
 import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
 import { implementHeld, isThaumaturge } from '../lib/rules/integration/thaumaturge';
-import {nativeNonlethal} from '../lib/rules/combat/statistics';
+import {strikeLethality} from '../lib/rules/combat/statistics';
 import { weaponGripTraits } from '../lib/playerRules';
 import { weaponTurnId } from '../lib/rules/integration/weaponHistory';
 import { RUNNING_RELOAD } from '../lib/rules/integration/runningReload';
@@ -58,7 +58,7 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                             )}
                             <StrikeEquipmentControls context={context}/>
                             {activeCombatant.weapons.filter(w=>!w.requiresBeastkinHybrid||activeCombatant.beastkinForm==='hybrid').filter(w=>!w.bestialRageAttack||hasCondition(activeCombatant,'Raging')).filter(w=>!w.requiresStance||activeClassStance(activeCombatant)===w.requiresStance).map((w) => {
-                              const lethality = nonlethalStrikes!==nativeNonlethal(w)?{nonlethal:nonlethalStrikes}:undefined;
+                              const lethality = nonlethalStrikes!==strikeLethality(w,undefined,activeCombatant).nonlethal?{nonlethal:nonlethalStrikes}:undefined;
                               const atkInfo = getEffectiveAttackBonus(activeCombatant, w, selectedTarget,undefined,{weaponHistoryTurnId:weaponTurnId(activeCombatant,turnOwner?.id,round),nonlethal:lethality?.nonlethal});
                               const needsReload = w.reload > 0 && w.loaded === false;
                               const held=weaponHeld(activeCombatant,w);const ready=weaponReady(activeCombatant,w);
