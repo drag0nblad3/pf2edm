@@ -169,8 +169,13 @@ export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSh
  const rank=effectiveExplorationSkillRank(actor,skill);
  const shared=skillOutcomeContributions(actor,baseAuthoredSkillAction(h.checkAction)!,skill,rank).degreeAdjustments;
  // The religious subject is explicitly authored, never inferred from text or from a skill alone.
- if((h.checkAction==='decipher-writing-religious'||h.checkAction==='recall-knowledge-faith-tenets')&&skill==='religion'&&(rank??0)>=2&&ownsActionSource(actor,authoredSkillSources.faithTenets))
-  return [...shared,{source:authoredSkillSources.faithTenets,from:'criticalFailure',to:'failure'}];
+ if((h.checkAction==='decipher-writing-religious'||h.checkAction==='recall-knowledge-faith-tenets')&&skill==='religion'&&(rank??0)>=2&&ownsActionSource(actor,authoredSkillSources.faithTenets)){
+  const source=authoredSkillSources.faithTenets;
+  // For an authored faith-tenets check, the shared-faith actor list identifies
+  // whose own faith is the subject. Descending order prevents a double upgrade.
+  const ownFaith=h.checkAction==='recall-knowledge-faith-tenets'&&h.sameFaithActorIds?.includes(actor.id);
+  return [...shared,...(ownFaith?[{source,from:'success',to:'criticalSuccess'},{source,from:'failure',to:'success'}] as const:[]),{source,from:'criticalFailure',to:'failure'}];
+ }
  const identification=(baseAuthoredSkillAction(h.checkAction)==='identify-magic'||h.checkAction==='identify-magic-item')&&traditions.some(t=>t===skill)&&ownsActionSource(actor,authoredSkillSources.identifyDegree,2);
  if(!identification)return shared;
  // Secret cursed-item checks with distinct authored critical-success
