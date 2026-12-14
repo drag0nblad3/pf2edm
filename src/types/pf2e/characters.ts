@@ -104,7 +104,7 @@ export interface ImportedFeat {
     | 'conceal_spell'
     | 'class_stance'
     | 'fascinating_performance'
-    | 'bon_mot'
+    | 'bon_mot' | 'dirty_trick'
     | 'goblin_song'
     | 'catfolk_dance'
     | 'grasping_reach'
