@@ -210,3 +210,4 @@ for(const template of ['none','elite','weak'] as const){
 }
 console.log('Giant Moray Eel Pharyngeal Jaws: exact source, damage/templates, no MAP, AI, Escape bonus, renewal, release and replay passed.');
 
+
