@@ -2283,7 +2283,9 @@
     },
     "integrationEvidence": [
       "src/lib/rules/integration/strikeDamageCompletion.ts: finishStrikeDamage rolls the reviewed save after a hit and settles its four-degree outcome table",
-      "src/lib/rules/integration/strikeChanges.ts: applyStrikeChange replays the save receipt against the live check"
+      "src/lib/rules/integration/strikeChanges.ts: applyStrikeChange replays the save receipt against the live check",
+      "src/lib/rules/integration/nativePlannedAttack.ts: settles source-bound secondary save outcomes for each affected bomb recipient after damage, with the existing check, condition grant and random tape owners",
+      "tests/rules-native-bomb-cover.cases.ts: Blasting Stone and Skunk Bomb area save and replay candidates"
     ],
     "testCandidate": "tests/monster-rules.enemy-strike-riders.cases.ts"
   },
