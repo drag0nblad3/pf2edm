@@ -1,5 +1,6 @@
 import {extractedImpulseDefense,extractedBlastDamageSource,reconcileExtractElement} from './kineticistExtractElement';
-import {availableBlastJunction,blastJunctionDie,settleBlastJunction,fireCriticalBlastPersistent} from './kineticistJunctions';
+import {availableBlastJunction,blastJunctionDie,settleBlastJunction,fireCriticalBlastPersistent,type MetalJunctionType} from './kineticistJunctions';
+import type {MovementJunctionChoice} from './kineticistMovementJunctions';
 import type {BlastElement} from '../../playerRules';
 import {knownKineticElements,blastElements,blastDamageDice,consumeGuidance,guidanceBonus} from '../../playerRules';
 import {cannotAct,hasCondition,getPf2eDistanceFt3D,checkLineAndCover,getTargetVisibilityState,statusPenalty,statusBonus,getEffectiveAC} from '../../combatEngine';
@@ -11,18 +12,23 @@ import {cellsForCombatant,effectiveVfxDiceCount} from '../combat/attackVfx';
 import type {BoardClassContext} from './boardClassActions';
 /** Compatibility only for a native preflight rejection. */
 export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round}:Pick<BoardClassContext,'activeCombatant'|'blastChoice'|'tryNativeBlast'|'canPay'|'combatants'|'tileMap'|'setAdjNote'|'setShowAdjudicate'|'spendActions'|'setCombatants'|'setBlastChoice'|'encounter'|'lightSources'|'darknessZones'|'applyDamageToCombatant'|'pushLog'|'spawnVfx'|'round'>){
-  const castElementalBlast=(element:BlastElement,type:string,mode:'melee'|'ranged',cost:1|2)=>{
+  const castElementalBlast=(element:BlastElement,type:string,mode:'melee'|'ranged',cost:1|2,metalType?:MetalJunctionType,movementJunction?:MovementJunctionChoice)=>{
     if(!activeCombatant||blastChoice?.actorId!==activeCombatant.id||activeCombatant.finisherUsed||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')||activeCombatant.freeHands===0||!canPay(activeCombatant,cost))return;
     const a=activeCombatant,target=combatants.find(c=>c.id===blastChoice.targetId&&!c.defeated),profile=blastElements[element];
     if(!target||!(profile.types as readonly string[]).includes(type)||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes(element)||blastChoice.channel&&cost!==1||!blastChoice.channel&&!a.kineticAuraActive)return;
+    if(movementJunction){
+      if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel,movementJunction},target.id)){setBlastChoice(null);return;}
+      setAdjNote('This movement junction needs a supported native movement path and legal Blast target. Choose another destination or use the ordinary Blast.');setShowAdjudicate(true);return;
+    }
     const range=mode==='melee'?5:profile.range;
     if(getPf2eDistanceFt3D(a.x,a.y,a.zFt,target.x,target.y,target.zFt)>range||checkLineAndCover(a.x,a.y,target.x,target.y,tileMap).blocked)return;
     const impulseMod=impulseAttackModifier(a);
     if(impulseMod===undefined){setAdjNote('Kineticist class DC is missing. Check the imported build.');setShowAdjudicate(true);return;}
-    if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel},target.id)){setBlastChoice(null);return;}
-    const clock={encounterId:encounter.id,round},junction=availableBlastJunction(a,element,type,cost,clock);
+    const clock={encounterId:encounter.id,round},junction=availableBlastJunction(a,element,type,cost,clock,metalType);
+    if(metalType!==undefined&&junction!=='metal')return;
+    if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel,...(metalType?{metalType}:{})},target.id)){setBlastChoice(null);return;}
     spendActions(a.id,cost,1);
-    setCombatants(prev=>prev.map(c=>c.id===a.id?settleBlastJunction({...reconcileExtractElement(c),kineticAuraActive:true,conditions:consumeGuidance(c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock):c));setBlastChoice(null);
+    setCombatants(prev=>prev.map(c=>c.id===a.id?settleBlastJunction({...reconcileExtractElement(c),kineticAuraActive:true,conditions:consumeGuidance(c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock,metalType):c));setBlastChoice(null);
     const visibility=getTargetVisibilityState(a,target,encounter,tileMap,lightSources,darknessZones);
     if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){pushLog({actorName:a.name,side:'pc',action:'Elemental Blast',detail:'Failed targeting flat check.'});return;}
     const nat=rollD20(),mod=impulseMod+computeMAP(a.attacksThisTurn,[])-statusPenalty(a,'attack-spell')+statusBonus(a,'attack')+guidanceBonus(a.conditions,statusBonus(a,'attack'))+(monsterHunterCandidates(a,'Monster Hunter',target.id)[0]?.value??0);

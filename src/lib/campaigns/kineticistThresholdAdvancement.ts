@@ -64,7 +64,7 @@ function expandChoices(pc:CharacterSheet):ForkChoice[]{
   const junctions:('resistance'|'impulse'|'critical')[]=['resistance'];
   if(element==='fire')junctions.push('critical');
   // Single Gate already owns its initial junction; Dual Gate has none.
-  if(['fire','earth','wood'].includes(element)&&pc.subclass!==title(element)+' Gate')junctions.push('impulse');
+  if(['fire','earth','wood','metal','air','water'].includes(element)&&pc.subclass!==title(element)+' Gate')junctions.push('impulse');
   return junctions.filter(junction=>!pc.feats.some(f=>f.publishedFeatSourceId===JUNCTION_ID&&f.extra===junction+':'+element))
    .flatMap(junction=>eligible.sort((a,b)=>b.l-a.l||a.n.localeCompare(b.n)).map(feat=>({
     element,feat,junction,value:'Expand: '+title(element)+' '+junction+' — '+feat.n+' ('+feat.sourceId+')'
