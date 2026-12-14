@@ -980,7 +980,15 @@
   },
   {
     "id": "equipment.bulk",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/inventorySynthesis.ts",
+      "symbol": "computeBulkTotals"
+    },
+    "integrationEvidence": [
+      "src/lib/inventoryEncumbrance.ts: characterBulkProjection / liveCombatBulk"
+    ],
+    "testCandidate": "tests/character-inventory-rage.cases.ts"
   },
   {
     "id": "equipment.draw-stow",
@@ -2443,5 +2451,18 @@
       "src/lib/combatCarriedItems.ts: encounter-start physical attachment authority",
       "src/lib/rules/integration/atomicStrike.ts: native attack and damage read temporary rune upgrade"
     ]
+  },
+  {
+    "id": "equipment.worn-hp",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/inventoryVitality.ts",
+      "symbol": "reconcileWornVitality"
+    },
+    "integrationEvidence": [
+      "src/lib/inventoryState.ts: actual add, carry, removal and quantity mutation",
+      "src/lib/characterSync.ts: preserve known equipment HP across reimport"
+    ],
+    "testCandidate": "tests/character-inventory-state.test.ts"
   }
 ]
