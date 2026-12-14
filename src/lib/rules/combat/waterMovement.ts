@@ -152,9 +152,9 @@ export function aquaticOffGuard(actor:Combatant,tiles:Map<string,GridTile>):bool
 }
 /** Endpoint-backed horizontal-board aquatic context. No inferred water
  * volume for dry-to-dry rays, nor submerged state for fordable water. */
-export function aquaticAttackModifiers(attacker:Combatant,target:Combatant,weapon:Pick<WeaponAttack,'isRanged'|'damageType'>,tiles:Map<string,GridTile>,damageType:string=weapon.damageType):NumericModifier[]{
+export function aquaticAttackModifiers(attacker:Combatant,target:Combatant,weapon:Pick<WeaponAttack,'isRanged'|'damageType'>&Partial<Pick<WeaponAttack,'traits'>>,tiles:Map<string,GridTile>,damageType:string=weapon.damageType):NumericModifier[]{
  const inWater=submergedWaterFootprint(attacker,tiles),throughWater=inWater||submergedWaterFootprint(target,tiles);
- if(!throughWater||!['bludgeoning','slashing'].includes(damageType)||inWater&&!weapon.isRanged&&ownsUnderwaterMarauder(attacker))return [];
+ if(!throughWater||!['bludgeoning','slashing'].includes(damageType)||inWater&&!weapon.isRanged&&(ownsUnderwaterMarauder(attacker)||attacker.companionKind==='eidolon'&&attacker.aquaticBreathing==='amphibious'&&weapon.traits?.some(t=>t.trim().toLowerCase()==='unarmed')))return [];
  return [{source:'Aquatic combat',type:'circumstance',value:-2}];
 }
 export function aquaticRangeIncrement(attacker:Combatant,target:Combatant,increment:number|undefined,tiles:Map<string,GridTile>):number|undefined{
