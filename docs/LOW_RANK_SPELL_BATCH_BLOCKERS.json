@@ -133,8 +133,8 @@
       "sourceFingerprint": "aaa5ddd3b55ec884eb055a7566825e2d94d5fa23e187da882e640033d011f171",
       "name": "Coral Scourge",
       "rank": 3,
-      "blockedBy": "Growing clumsy, Interact removal, paralysis threshold.",
-      "status": "deferred",
+      "blockedBy": "Initial Clumsy is bound for the one-minute cap. Manually handle Interact scraping, escalating Clumsy at turn start, Paralyzed at Clumsy 4, and early termination or recovery differences between save degrees. Native verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
     {
@@ -187,8 +187,8 @@
       "sourceFingerprint": "b373c2c2a5d3ff7690d98a453c908583cf2988d639e636facd25e99a2097702c",
       "name": "Moonlight Ray",
       "rank": 3,
-      "blockedBy": "Silver cold damage, conditional spirit damage, counteraction.",
-      "status": "deferred",
+      "blockedBy": "The cold packet counts as silver damage. Additional spirit damage against unholy targets requires independent packet material provenance; magical darkness counteraction is also not automated. Exact-head generator and native runtime verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
     {
@@ -304,8 +304,8 @@
       "sourceFingerprint": "21902e1b6bb00d1d74e3f2ba2bb4d08b68e849469a81a0992615defe9773a609",
       "name": "Blistering Invective",
       "rank": 2,
-      "blockedBy": "Language-dependent save modifier, persistent damage scaling and additional heightened recipients.",
-      "status": "deferred",
+      "blockedBy": "Apply the +4 circumstance bonus to the Will save when the target cannot understand the caster's language or the caster uses no language. Rank 4+ multi-target heightening is unbound; only ranks 2 and 3 are admitted. Native verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
     {
@@ -484,7 +484,7 @@
       "sourceFingerprint": "b1eda175cee738937343e1593bef67d4c49ec633921ab8519f6c2653fbe70124",
       "name": "Draw Blood",
       "rank": 2,
-      "blockedBy": "The initial attack and persistent bleed are automated. For one minute after a hit, manually heal the caster for the greater of 2 or cast rank each time the recipient takes bleed damage. Exact-head compiler and native transaction verification pending.",
+      "blockedBy": "Native hit branches grant caster-owned ten-round marks; actual settled bleed damage heals the original caster by max(2, rank). Ambiguous mixed prevention, elapsed-time/cross-encounter expiry and exact-head cast/replay verification remain pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
@@ -539,6 +539,114 @@
       "name": "Incendiary Ashes",
       "rank": 3,
       "blockedBy": "On failure or critical failure, a creature killed by fire while affected is reduced to ashes, leaving its gear; resolve that manually. Exact-head compiler, native cast and expiry verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:1INVZLR5tMzSPZVZ",
+      "sourceFingerprint": "4df52b751a1ac12f1879799ef88c35acb8e2504af93e41fe2064dce1e3648446",
+      "name": "Begone",
+      "rank": 3,
+      "blockedBy": "Touch Fortitude save and 5/15/30-foot forced displacement bound through existing primitive. Collision-dependent bludgeoning and Grab an Edge remain manual; native verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:qJZZdYBdNaWRJFER",
+      "sourceFingerprint": "64ffa8a1d9b77ddba0a5695775d6353b5a822b0012604e391571953362fc66b3",
+      "name": "Harmonize Self",
+      "rank": 2,
+      "blockedBy": "Fixed self-healing alternative compiled; poison/disease counteraction alternative requires explicit affliction selection and counteraction authority. Native verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:AiWtiVmyasyL42J8",
+      "sourceFingerprint": "fe592a9cf3d17162da7055aeb4aa13fc51089182fb914f59568507cabf4e6416",
+      "name": "Crushing Ground",
+      "rank": 1,
+      "blockedBy": "Failure: apply the -10-foot circumstance Speed penalty for 1 round. Critical failure: apply Escape-capable immobilization against the spell DC, ending the restraint on successful Escape, and deal additional rank-scaled damage at expiry only if the target did not Escape. These linked riders are not automated. Native verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:g90j3T60ScfWQZaf",
+      "sourceFingerprint": "a1dc621a497ca5441456e60d4861db775ade276510f5dcba3ecf514faf9d31a9",
+      "name": "Frozen Lungs",
+      "rank": 2,
+      "blockedBy": "Manually apply the degree- and rank-dependent cold damage each time the living target uses an auditory action or Casts a Spell during the one-minute effect; early Dismiss is also not bound. Native verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:wJi0lq4yA5Mlj0MY",
+      "sourceFingerprint": "7f4f81f059a9629579595737636c12584fc0e8e58069542230948dd37c98d397",
+      "name": "All-Encompassing Hunger",
+      "rank": 1,
+      "blockedBy": "If this spell reduces its living target to 0 HP, resolve the published death effect and grant the caster one minute of temporary HP equal to damage dealt; this lethal-receipt trigger is not automated. Native verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:cnRltZAjU9aCklqz",
+      "sourceFingerprint": "6c4836a8147d28db2a6ee74724580cc2159b7a1d920360e22fefb0ad7c8520f2",
+      "name": "Frog Tongue",
+      "rank": 2,
+      "blockedBy": "Only the initial basic Reflex bludgeoning damage is automated. The tongue tether, Off-Guard while tethered, range constraint, Escape, severing Strike, caster auditory penalty and early termination require a source-owned linked tether. Exact-head CI and runtime verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:v4QHuVOhFD1JMAqu",
+      "sourceFingerprint": "5502052ae5fe0d945d2b1f7e49db9cebb5a4d2ee549a504715d2a7e9e14411d1",
+      "name": "Powerful Inhalation",
+      "rank": 3,
+      "blockedBy": "Air elementals now receive the worse save degree. Other creatures made of air without matching traits, and failure/critical-failure speech and breathing restrictions, remain manual. Exact-head runtime verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:r3NeUnsgt9mS03Sn",
+      "sourceFingerprint": "38bce9858c8b45da8594df43dbf265e58ab5f7b293c36e819762ccd3de0aac52",
+      "name": "Shocking Grasp",
+      "rank": 1,
+      "blockedBy": "The ordinary melee hit and critical damage are bound. The +1 circumstance attack bonus and rank-scaled persistent electricity damage against metal armor or metal creatures require authoritative equipment/material predicates; these are not automated. Exact-head generator and native runtime verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:9Ga1AOQdHKYXUY4O",
+      "sourceFingerprint": "933f994c8cceecd1b15e8364f69e5aacd7d12020688f8235e93b09a1c3180e18",
+      "name": "Purifying Icicle",
+      "rank": 1,
+      "blockedBy": "The piercing, cold, undead-only rank-scaled vitality packets and critical-hit one-round circumstance Speed penalty are bound. Published text specifies undead; the pinned Foundry rule uses negative-healing, so this reviewed program uses explicit undead traits rather than broadening the rider to all void-healing creatures. Exact-head generator and native runtime verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:1OiPVy1wuoXi6LR5",
+      "sourceFingerprint": "37f33e7b89e7d39e550d6abd7263d7375914863845ee22ce4005de3c0e80e81e",
+      "name": "Firework Blast",
+      "rank": 3,
+      "blockedBy": "The initial fire damage is bound. The secondary Fortitude save on failed Reflex saves, its critical-failure circumstance penalty, and the resulting Blinded, Deafened and Dazzled effects require a dependent save primitive and are not automated. Exact-head generator and native runtime verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:s8gTmnNMg4H4bHEF",
+      "sourceFingerprint": "941c1400ae03626385afcec1d1c9ecacc602df719de32a31764d07b3728ccde8",
+      "name": "Gritty Wheeze",
+      "rank": 1,
+      "blockedBy": "Damage, Dazzled durations and water/plant save degree adjustment bound; exact-head generator and runtime verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:KR8WgdazifDBjDkW",
+      "sourceFingerprint": "1975978cc396d5086b573da61a12e4d056053ae191c2228f265d7f1dc3ea4725",
+      "name": "Unexpected Windfall",
+      "rank": 1,
+      "blockedBy": "The initial sustained Encumbered window is bound. Extending it with Sustain, up to the one-minute cap, remains manual. Exact-head runtime verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     }
