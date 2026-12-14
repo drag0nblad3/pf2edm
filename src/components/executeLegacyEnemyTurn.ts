@@ -284,18 +284,18 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       if(!dispatchDecision('draw-bottle'))handleEndTurn();return;
     }
     if(decision.type==='swig'){
-      if(!dispatchDecision('swig')&&strict)handleEndTurn();return;
+      if(!dispatchDecision('swig'))handleEndTurn();return;
     }
     if(decision.type==='command'&&decision.targetId&&decision.commandMode){
       const geometry=boardStrikeGeometry();
-      if(!dispatchDecision('command',geometry)&&strict)handleEndTurn();return;
+      if(!dispatchDecision('command',geometry))handleEndTurn();return;
     }
     if(decision.type==='pike'&&decision.targetId&&decision.weapon){
       const geometry=boardStrikeGeometry();
       const target=combatants.find(c=>c.id===decision.targetId);
       const weapons=[decision.weapon.id,...(decision.followupWeaponId?[decision.followupWeaponId]:[])];
       if(geometry.strike&&!pairedActivityIssues(storedCombatants,'pike-and-strike',activeCombatant.id,decision.targetId,weapons,geometry.strike).length){
-        if(!dispatchDecision('pike',geometry)&&strict)handleEndTurn();return;
+        if(!dispatchDecision('pike',geometry))handleEndTurn();return;
       }
       if(strict){handleEndTurn();return;}
       if(target)executeStrike(activeCombatant,target,decision.weapon);

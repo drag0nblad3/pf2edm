@@ -156,6 +156,15 @@ assert.equal(debris.get('1,2')?.objectKind,undefined);
 for(const k of cratePlan.cells)assert.equal(debris.get(k)?.terrain,'difficult');
 assert.equal(crateTiles.get('1,2')?.objectKind,'crate','base map unchanged');
 assert.equal(chooseHeftCrate(crateActor,[crateActor,crateTarget],crateEncounter,debris),undefined);
+// A board with legacy dynamic effects can provide movement geometry without
+// a native activity route. Do not repeatedly select an unexecutable action.
+const movementOnly={encounter:crateEncounter,tileMap:crateTiles};
+const crateAiState=[crateActor,crateTarget];
+assert.ok(chooseHeftCrate(crateActor,crateAiState,crateEncounter,crateTiles,crateGeometry));
+const unavailable=decideEnemyAction(crateActor,crateAiState,crateEncounter,crateTiles,1,[],[],movementOnly);
+assert.ok(!['heft-crate','swig','draw-bottle'].includes(unavailable.type),JSON.stringify(unavailable));
+const bottleUnavailable=decideEnemyAction(aiBottleActor,[aiBottleActor,bottleTarget],bottleEncounter,bottleGeometry.tileMap,1,[],[],{encounter:bottleEncounter,tileMap:bottleGeometry.tileMap});
+assert.notEqual(bottleUnavailable.type,'draw-bottle');
 const repaid={...crateRestored,state:crateRestored.state.map(c=>c.id===crateActor.id?{...c,actionsRemaining:3}:c)};
 assert.equal(dispatchCombatAction(repaid,heftCrateRequest('heft-reuse',crateActor.id,crateChoice),repaid.revision,crateGeometry,{next:()=>0.5}).snapshot.revision,repaid.revision,'stale geometry cannot resurrect crate');
 assert.deepEqual(dispatchCombatAction(hefted.snapshot,crateReq,0,crateGeometry,{next:()=>0}).snapshot,hefted.snapshot);
