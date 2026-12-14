@@ -1,3 +1,4 @@
+import {acquireAdvancementFeat,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
 import {projectClassFeatLores,advanceAdditionalLores} from '../src/lib/rules/exploration/skillTrainingFeats';
 import {classStanceState} from '../src/lib/earlyClassFeatures';
 import {courageAuraReaches,classFeatSpatialSaveModifiers,ownsAuraOfCourage} from '../src/lib/rules/combat/classFeatPassives';
@@ -313,6 +314,16 @@ const trainedUnderworld=advanceAdditionalLores(underworldSheet,3,0).find(l=>l.na
 assert.equal(trainedUnderworld?.profRank,2);
 assert.equal(trainedUnderworld?.modifier,underworldSheet.attributes.int+5);
 const underworldFeat={...classifyImportedFeat('Underworld Investigator','Class',1),slot:'Class Feat 1'};
+const stagedUnderworld=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',2),selectedFeats:[]});
+const classSlot=advancementFeatSlots('Investigator',2)!.findIndex(s=>s.kind==='class');
+assert.ok(classSlot>=0);
+const laterUnderworld=acquireAdvancementFeat({...stagedUnderworld,feats:stagedUnderworld.feats.filter(f=>f.publishedFeatSourceId!==underworldFeat.publishedFeatSourceId),lores:stagedUnderworld.lores.filter(l=>l.name.toLowerCase()!=='underworld lore')},{slotIndex:classSlot,sourceId:'feats:pgIrr8xrlCXbRAeo'});
+assert.ok(laterUnderworld.ok);
+if(laterUnderworld.ok){
+ const laterLore=laterUnderworld.character.lores.find(l=>l.name==='Underworld Lore');
+ assert.equal(laterLore?.profRank,2);
+ assert.equal(laterLore?.modifier,stagedUnderworld.attributes.int+4);
+}
 const expertUnderworld={name:'Underworld Lore',profRank:4 as const,modifier:7};
 assert.deepEqual(projectClassFeatLores([expertUnderworld],[underworldFeat],3,0,'Investigator'),[expertUnderworld]);
 assert.deepEqual(projectClassFeatLores([],[],1,0,'Investigator'),[]);
