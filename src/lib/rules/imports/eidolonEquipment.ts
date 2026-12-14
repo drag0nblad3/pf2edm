@@ -1,6 +1,6 @@
 import {DRAGON_EIDOLON,DRAGON_BREATH,validDragonBreathChoice,EIDOLON_BREATH_FREQUENCY,type DragonBreathChoice} from '../integration/eidolonBreathChoice';
 import type {CharacterSheet,CompanionProfile,Combatant} from '../../../types/pf2e';
-import {EIDOLON_PRESETS,resolveNativeEidolonSubtype} from '../../pf2eCompanions';
+import {EIDOLON_PRESETS,NATIVE_EIDOLON_SOURCE_IDS,resolveNativeEidolonSubtype} from '../../pf2eCompanions';
 import {CONSTRUCT_HEART,HALLOWED_STRIKES} from '../integration/eidolonFeatures';
 import {explicitRuneTier,replaceIncludedItemBonus} from './equipmentProvenance';
 
@@ -27,7 +27,9 @@ function deriveEidolonArmor(owner:CharacterSheet,comp:CompanionProfile):EidolonA
  const expectedPotency=owner.level>=10?2:owner.level>=2?1:0;
  const expectedBase=preset?preset.acBase+owner.level+(owner.level>=11?4:2)+expectedPotency:undefined;
  if(included!==expectedPotency||comp.ac!==expectedBase)return undefined;
- const featureSourceId=owner.source==='builder'&&resolveNativeEidolonSubtype(owner.subclass??'')===comp.subtype?(comp.subtype==='Construct Eidolon'?CONSTRUCT_HEART:comp.subtype==='Angel Eidolon'?HALLOWED_STRIKES:comp.subtype==='Dragon Eidolon'&&validDragonBreathChoice(comp.dragonBreathChoice)?DRAGON_EIDOLON:undefined):undefined;
+ // Native Beast and Devotion Phantom use the same trusted subtype projection.
+ // Dragon still requires its explicit breath choice before granting authority.
+ const featureSourceId=owner.source==='builder'&&resolveNativeEidolonSubtype(owner.subclass??'')===comp.subtype?(comp.subtype==='Construct Eidolon'?CONSTRUCT_HEART:comp.subtype==='Angel Eidolon'?HALLOWED_STRIKES:comp.subtype==='Dragon Eidolon'?(validDragonBreathChoice(comp.dragonBreathChoice)?DRAGON_EIDOLON:undefined):NATIVE_EIDOLON_SOURCE_IDS[comp.subtype]):undefined;
  return {characterId:owner.id,companionId:comp.id,baseAc:comp.ac,includedPotency:included,ownedPotency:owned,ac:replaceIncludedItemBonus(comp.ac,included,owned),...(featureSourceId?{featureSourceId}:{}),...(featureSourceId===DRAGON_EIDOLON?{dragonBreathChoice:{...comp.dragonBreathChoice!}}:{})};
 }
 
