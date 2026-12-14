@@ -1,3 +1,4 @@
+import {isDniFeat} from './compendium/contentDni';
 /**
  * Alchemist (Player Core 2, classes:alchemist) levels 1–4: research fields,
  * versatile vials, alchemical bomb proficiency, the formula book, Advanced
@@ -61,6 +62,25 @@ export function alchemistResearchField(...labels: Array<string | undefined>): Re
     if (hit) return hit;
   }
   return undefined;
+}
+
+export const ALCHEMICAL_SCIENCES='class-features:ln2Y1a4SxlU9sizX';
+export const QUICK_TINCTURE='actions:QHFMeJGzFWj2QczA';
+/** Native methodology choice grants the action, not Alchemist class abilities. */
+export function hasAlchemicalSciences(a:{className?:string;subclass?:string;playerSubclass?:string;level?:number}):boolean{
+ return norm(a.className)==='investigator'&&norm(a.playerSubclass??a.subclass)==='alchemical sciences'&&
+  (a.level===undefined||Number.isSafeInteger(a.level)&&a.level>=1&&a.level<=20)&&
+  !isDniFeat('Alchemical Sciences Methodology',ALCHEMICAL_SCIENCES)&&!isDniFeat('Quick Tincture',QUICK_TINCTURE);
+}
+export function tinctureFormulaEligible(r:EquipmentRecord,maxLevel:number):boolean{
+ return r.rm&&r.ra==='common'&&['ORC','OGL'].includes(r.license)&&r.l<=maxLevel&&r.t.includes('alchemical')&&
+  !r.t.includes('infused')&&(r.t.includes('elixir')||r.category==='tool'||r.t.includes('tool'));
+}
+/** Use the existing item projection, not a parallel consumable implementation. */
+export function bestTinctureForFormula(formula:string,level:number):AlchemicalItem|undefined{
+ const fam=norm(family(formula));
+ return searchEquipment({maxLevel:level,commonOnly:true}).filter(r=>tinctureFormulaEligible(r,level)&&norm(family(r.n))===fam)
+  .sort((a,b)=>b.l-a.l).map(alchemicalItemFromRecord).find((i):i is AlchemicalItem=>!!i&&i.category==='elixir'&&!!i.healFormula);
 }
 
 // ---------------------------------------------------------------- Versatile vials

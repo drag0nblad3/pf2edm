@@ -59,7 +59,7 @@ import {validRangerTerrain} from './rules/integration/rangerTerrain';
 import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationResult } from './archetypeDedications';
 import { findDedication, GRANTED_ABILITY_NOTES } from '../data/archetypes/dedications';
 import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
-import { alchemistResearchField } from './alchemistClass';
+import { alchemistResearchField,hasAlchemicalSciences } from './alchemistClass';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
 import { BUILDER_CLASSES, psychicSubconscious, PSYCHIC_SUBCONSCIOUS } from '../data/characterBuilder/classes';
@@ -561,7 +561,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     'Wayfinder',
     "Adventurer's Pack",
     // Alchemist: toolkit (Quick Alchemy requirement) and the free standard formula book.
-    ...(cls.name === 'Alchemist' ? ["Alchemist's Toolkit", 'Formula Book'] : []),
+    ...(cls.name === 'Alchemist'||hasAlchemicalSciences({className:cls.name,subclass:draft.subclassName,level:lvl}) ? ["Alchemist's Toolkit", 'Formula Book'] : []),
     ...(featLower.has('battle medicine') ? ["Healer's Toolkit"] : []),
   ];
 
@@ -641,7 +641,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     rituals: [],
     feats,
     specials,
-    ...(cls.name === 'Alchemist' || featLower.has('alchemist dedication') ? { formulaBook: alchemistFormulaBook(draft, cls.name !== 'Alchemist') } : {}),
+    ...(cls.name === 'Alchemist' || featLower.has('alchemist dedication') ? { formulaBook: alchemistFormulaBook(draft, cls.name !== 'Alchemist') } : hasAlchemicalSciences({className:cls.name,subclass:draft.subclassName,level:lvl}) ? {formulaBook:[]} : {}),
     languages: ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages,{access:draft.languageAccess,multilingual:multilingualAllowance(feats,skills.society.profRank,lvl),granted:[...versatileFeatLanguages(feats,heritage.name),...(order?['Wildsong']:[]),...dedications.languages]}).languages,
     equipment: draft.startingKit?[...draft.startingKit.equipment]:equipment,
     consumables: draft.startingKit?draft.startingKit.consumables.map(i=>({...i})):consumables,

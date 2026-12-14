@@ -36,3 +36,31 @@ import type {Combatant} from '../src/types/pf2e';
  const actor:Combatant={...hero,className:'Investigator',level:3,playerAttributes:pc.attributes,skillRanks:{arcana:0},skills:{...hero.skills,arcana:pc.attributes.int}};
  assert.equal(keenRecollectionBonus(actor,'arcana'),3);
 }
+
+import {hasAlchemicalSciences,ALCHEMICAL_SCIENCES,bestTinctureForFormula} from '../src/lib/alchemistClass';
+import {vialMax} from '../src/lib/dailyResources';
+import {formulaGrantPools} from '../src/lib/campaigns/formulas';
+import {planQuickAlchemy,expireQuickAlchemy} from '../src/lib/rules/integration/alchemistActions';
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',3),subclassName:'Alchemical Sciences'});
+ assert.ok(hasAlchemicalSciences(sheet));
+ assert.equal(vialMax(sheet),Math.max(0,sheet.attributes.int));
+ const pools=formulaGrantPools(sheet).filter(p=>p.key.startsWith(ALCHEMICAL_SCIENCES+'#'));
+ assert.deepEqual(pools.map(p=>p.count),[2,1,1]);
+ assert.ok(sheet.formulaBook);
+ const item=bestTinctureForFormula('Elixir of Life',3);
+ assert.ok(item?.healFormula);
+ const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Alchemical Sciences',level:3,formulaBook:['Elixir of Life'],daily:{vials:{current:2,max:2}},heldWeaponHands:{},heldItemHands:{},freeHands:2,carriedItems:[{id:'kit',name:"Alchemist's Toolkit",hands:1,drawAllowed:false,toolkit:{kind:'alchemy',sourceId:'fixture',bonus:0,worn:true,nativeBaseVerified:false}}]};
+ const made=planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:'Elixir of Life'},1);
+ assert.ok(made.ok,JSON.stringify(made));
+ if(made.ok){
+  assert.equal(made.state[0].daily?.vials?.current,1);
+  assert.equal(made.state[0].actionsRemaining,2);
+  assert.equal(made.item.quickAlchemyExpiry,'end-turn');
+  assert.ok(made.state[0].heldItemHands?.['quick-dose:'+made.item.id]);
+  assert.equal(expireQuickAlchemy(made.state[0],'end',1).consumables?.length,0);
+ }
+ assert.equal(planQuickAlchemy([actor],actor.id,actor.id,{mode:'quick-vial'},1).ok,false);
+ assert.equal(planQuickAlchemy([{...actor,carriedItems:[]}],actor.id,actor.id,{mode:'tincture',formula:'Elixir of Life'},1).ok,false);
+ assert.equal(planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:'Frost Vial'},1).ok,false);
+}
