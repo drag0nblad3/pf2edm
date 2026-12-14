@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import type {ExplorationHotspot,DialogueOption} from '../src/types/pf2e';
 import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt,resolveDialogueCheck,resolveDialogueAttempt} from '../src/lib/campaignExploration';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {verifyAncestrySkillAccess} from './campaign-ancestry-skill-access.cases';
 
 // Authored lock and alternate Lore routes.
 import {createStarterRoster as lockRoster} from '../src/data/characterBuilder/iconics/roster/starter';
@@ -21,10 +22,7 @@ assert.equal(resolveExplorationCheck(lock,[noKit],'auto'),undefined);
 assert.equal(resolveExplorationAssurance(lock,[noKit],'auto'),undefined);
 assert.equal(resolveExplorationAssurance(lock,[lockActor],'auto')?.fixedTotal,13);
 const noviceLock={...lockActor,skills:{...lockActor.skills,thievery:{profRank:0 as const,modifier:2}}};
-assert.equal(resolveExplorationCheck(lock,[noviceLock],'auto'),undefined);
-const cleverLock={...noviceLock,level:5,attributes:{...noviceLock.attributes,dex:2},feats:[classifyImportedFeat('Clever Improviser','Ancestry',5)]};
-assert.ok(resolveExplorationCheck(lock,[cleverLock],'auto'));
-assert.equal(resolveExplorationAssurance(lock,[cleverLock],'auto'),undefined);
+verifyAncestrySkillAccess(lock,lockActor,noviceLock);
 const loreLock={...noKit,lores:[{name:'Underworld Lore',profRank:2 as const,modifier:7}]};
 assert.equal(resolveExplorationCheck({...lock,alternateLore:{names:['Underworld'],dc:13}},[loreLock],'auto')?.label,'Underworld Lore');
 assert.equal(resolveExplorationCheck({...lock,skill:'arcana'},[lockActor],'auto'),undefined);
@@ -235,3 +233,82 @@ assert.equal(hotspotMinutes(wildlife,naturalist,'survival'),10);
 
 verifyNumericalWritingAndNegotiation(lockActor,decipher,impression);
 verifyFamiliarSupport({impression,rumor,lock,ancient,hobnobber,expertHobnobber,performer,investigator,lockActor,noKit});
+
+
+// Loremaster's permanent Lore is an alternative statistic, not a permission
+// to read hidden writing or an automatic success on every secret check.
+{
+ const root=classifyImportedFeat('Loremaster Dedication','Archetype',2);
+ const mastery=classifyImportedFeat('Orthographic Mastery','Skill',4);
+ const lore={name:'Loremaster Lore',profRank:2 as const,modifier:14};
+ const reader={...lockActor,level:4,lores:[lore],feats:[root,mastery],skills:{...lockActor.skills,religion:{profRank:0 as const,modifier:0},society:{profRank:0 as const,modifier:0},arcana:{profRank:0 as const,modifier:0}}};
+ const numerical={...scripture,skill:'society' as const,checkAction:'decipher-writing-numerical' as const};
+ for(const h of [scripture,secularWriting,numerical]){
+   assert.equal(resolveExplorationCheck(h,[reader],'auto')?.label,lore.name);
+   assert.equal(resolveExplorationAttempt(h,resolveExplorationCheck(h,[reader],'auto'),()=>10)?.succeeded,true);
+   assert.equal(resolveExplorationAssurance(h,[reader],'auto'),undefined);
+   const assured={...reader,feats:[root,mastery,{...classifyImportedFeat('Assurance','Skill',1),name:'Assurance (Loremaster Lore)'}]};
+   assert.equal(resolveExplorationAssurance(h,[assured],'auto')?.fixedTotal,16);
+   assert.notEqual(resolveExplorationCheck(h,[{...reader,feats:[mastery]}],'auto')?.label,lore.name);
+   assert.notEqual(resolveExplorationCheck(h,[{...reader,level:3}],'auto')?.label,lore.name);
+   assert.notEqual(resolveExplorationCheck(h,[{...reader,lores:[lore,lore]}],'auto')?.label,lore.name);
+   assert.notEqual(resolveExplorationCheck(h,[{...reader,feats:[root,{...mastery,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]}],'auto')?.label,lore.name);
+ }
+ assert.equal(resolveExplorationCheck(glimpsed,[reader],'auto'),undefined);
+ assert.equal(resolveExplorationCheck(sealed,[reader],'auto'),undefined);
+ assert.equal(resolveExplorationCheck({...numerical,isSecret:false},[reader],'auto'),undefined);
+ assert.notEqual(resolveExplorationCheck({...scripture,checkAction:undefined},[reader],'auto')?.label,lore.name);
+}
+
+ // Tricksterbane: secret detection of an explicitly authored shapechanged
+ // disguise, not ordinary Sense Motive, Stealth or an arbitrary skill check.
+ {
+  const root=classifyImportedFeat('Spirit Warrior Dedication','Archetype',2);
+  const oath=classifyImportedFeat('Tricksterbane Oath','Archetype',4);
+  const warrior={...lockActor,level:4,perception:8,feats:[root,oath]};
+  const plain={...warrior,feats:[]};
+  const disguise={id:'unknown-traveler',label:'Examine the traveler',description:'Look more closely',
+    checkAction:'detect-shapechanged-disguise' as const,isSecret:true,dc:20,
+    outcomes:{success:'Something is different.',failure:'Nothing unusual.'}};
+  const modifier=(pc:typeof warrior)=>resolveExplorationCheck(disguise,[pc],pc.id)?.modifier;
+  assert.equal(modifier(warrior),modifier(plain)!+4);
+  assert.equal(modifier({...warrior,feats:[oath]}),modifier(plain));
+  assert.equal(modifier({...warrior,feats:[root,oath,oath]}),modifier(plain));
+  assert.equal(modifier({...warrior,level:3}),modifier(plain));
+  assert.equal(resolveExplorationCheck(disguise,[warrior],'auto')?.label,'Perception · Seek');
+  assert.equal(resolveExplorationCheck({...disguise,isSecret:false},[warrior],'auto'),undefined);
+  assert.equal(resolveExplorationCheck({...disguise,skill:'deception'},[warrior],'auto'),undefined);
+  assert.equal(resolveExplorationAssurance(disguise,[warrior],'auto'),undefined);
+  assert.equal(resolveExplorationCheck({...disguise,checkAction:'sense-motive'},[warrior],'auto')?.modifier,8);
+  const dialog=resolveDialogueNarration(disguise,warrior,[warrior],warrior.id,()=>10)!;
+  assert.equal(dialog.succeeded,true);
+  assert.equal(dialog.secret,true);
+  assert.equal(dialog.text,disguise.outcomes.success);
+  assert.ok(dialog.gmDetail?.includes('Perception · Seek'));
+  assert.equal(resolveDialogueAttempt(disguise,[plain],plain.id,()=>10)?.succeeded,false);
+ }
+
+// Assured Identification prevents false ordinary-success results on a
+// source-authored cursed item, while critical success still reveals it.
+const cursedIdentification:ExplorationHotspot={...identify,checkAction:'identify-magic-item',targetTraits:['curse'],outcomes:{success:'An apparently harmless charm.',criticalSuccess:'The charm carries a curse.',failure:'You cannot identify the item.',criticalFailure:'Misidentified'}};
+const cursedCheck=resolveExplorationCheck(cursedIdentification,[identifier],'auto')!;
+assert.ok(cursedCheck);
+const plainIdentifier={...identifier,feats:[]};
+const plainCursedCheck=resolveExplorationCheck(cursedIdentification,[plainIdentifier],'auto')!;
+assert.equal(resolveExplorationAttempt(cursedIdentification,cursedCheck,()=>10)?.narrative,'You cannot identify the item.');
+assert.equal(resolveExplorationAttempt(cursedIdentification,plainCursedCheck,()=>10)?.narrative,'An apparently harmless charm.');
+assert.equal(resolveExplorationAttempt(cursedIdentification,cursedCheck,()=>20)?.narrative,'The charm carries a curse.');
+assert.equal(resolveExplorationAttempt(cursedIdentification,cursedCheck,()=>1)?.narrative,'You cannot identify the item.');
+for(const ordinary of [{...cursedIdentification,targetTraits:[]},{...cursedIdentification,checkAction:'identify-magic' as const},{...cursedIdentification,outcomes:{success:'Identified',failure:'Unclear'}}]){
+ const check=resolveExplorationCheck(ordinary,[identifier],'auto')!;
+ assert.equal(resolveExplorationAttempt(ordinary,check,()=>10)?.succeeded,true);
+}
+// Glean Contents: ordinary failure remains unnoticed; a missing authored
+// critical-failure narrative must not silently erase the discovery clause.
+for(const context of ['decipher-writing-glimpsed','decipher-writing-sealed'] as const){
+ const letter={...glimpsed,checkAction:context,dc:20,outcomes:{success:'Read',failure:'Unclear'}};
+ const check=resolveExplorationCheck(letter,[glanceReader],'auto')!;
+ assert.match(resolveExplorationAttempt(letter,check,()=>1)!.narrative,/owner notices/);
+ assert.equal(resolveExplorationAttempt(letter,check,()=>8)?.narrative,'Unclear');
+ assert.equal(resolveExplorationAttempt(letter,check,()=>20)?.narrative,'Read');
+}

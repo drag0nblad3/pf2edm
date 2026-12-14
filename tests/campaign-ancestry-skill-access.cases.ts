@@ -1,0 +1,257 @@
+import {authoredSkillModifiers,authoredSkillChoices} from '../src/lib/rules/exploration/authoredSkillActions';
+import assert from 'node:assert/strict';
+import type {CharacterSheet,ExplorationHotspot} from '../src/types/pf2e';
+import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt,resolveDialogueAttempt} from '../src/lib/campaignExploration';
+import {ancestrySocialModifiers} from '../src/lib/ancestrySocialPassives';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {ancestralLongevity,agelessSpirit,ancestryPreparedSkillOptions,validAncestryPreparationChoices,preparedAncestryResistances} from '../src/lib/ancestryPreparedChoices';
+import {effectiveExplorationSkillRank,projectExplorationTemporarySkill} from '../src/lib/rules/integration/temporaryMutagenSkills';
+import {resolveSqueeze,squeezeEligibility} from '../src/lib/rules/exploration/squeeze';
+export function verifyAncestrySkillAccess(lock:ExplorationHotspot,lockActor:CharacterSheet,noviceLock:CharacterSheet){
+assert.equal(resolveExplorationCheck(lock,[noviceLock],'auto'),undefined);
+const trailFeat={...classifyImportedFeat('Chemical Trail','Ancestry',5),slot:'Ancestry Feat 5'};
+const surki:CharacterSheet={...lockActor,ancestry:'Surki',level:5,feats:[trailFeat],skills:{...lockActor.skills,survival:{modifier:7,profRank:2}}};
+for(const checkAction of ['sense-direction','reorient'] as const){
+ const navigation:ExplorationHotspot={...lock,checkAction,skill:'survival'};
+ assert.ok(authoredSkillChoices(navigation,surki,undefined).includes('survival'));
+ assert.equal(authoredSkillModifiers(navigation,surki,'survival').find(m=>m.source==='feats:QHmODlkNgCvcXqPz')?.value,1);
+ for(const other of [{...surki,ancestry:'Human'},{...surki,feats:[]},{...surki,feats:[{...trailFeat,level:1}]}])assert.ok(!authoredSkillModifiers(navigation,other,'survival').some(m=>m.source==='feats:QHmODlkNgCvcXqPz'));
+ assert.ok(!authoredSkillModifiers({...navigation,checkAction:'track'},surki,'survival').some(m=>m.source==='feats:QHmODlkNgCvcXqPz'));
+}
+const brawn={...lockActor,ancestry:'Centaur',feats:[{...classifyImportedFeat('Practiced Brawn','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const pry={...lock,skill:'athletics' as const,checkAction:'force-open-pry' as const};
+assert.equal(resolveExplorationCheck(pry,[brawn],'auto')!.modifier,resolveExplorationCheck(pry,[{...brawn,feats:[]}],'auto')!.modifier+1);
+assert.equal(authoredSkillModifiers({...pry,checkAction:'climb'},brawn,'athletics').some(m=>m.source==='feats:jABl7ROkV1tsX87g'),false);
+const cleverLock={...noviceLock,level:5,attributes:{...noviceLock.attributes,dex:2},feats:[classifyImportedFeat('Clever Improviser','Ancestry',5)]};
+assert.ok(resolveExplorationCheck(lock,[cleverLock],'auto'));
+assert.equal(resolveExplorationAssurance(lock,[cleverLock],'auto'),undefined);
+const innateFeat=classifyImportedFeat('Innate Understanding','Ancestry',1);
+const innateLock={...noviceLock,ancestry:'Samsaran',feats:[innateFeat]};
+assert.equal(innateFeat.publishedFeatSourceId,'feats:GhBZU3qjq4JnVKjB');
+assert.equal(resolveExplorationAttempt(lock,resolveExplorationCheck(lock,[innateLock],'auto'),()=>11)?.succeeded,true);
+assert.equal(resolveExplorationAssurance(lock,[innateLock],'auto'),undefined);
+assert.equal(resolveExplorationCheck(lock,[{...innateLock,feats:[]}],'auto'),undefined);
+assert.equal(resolveExplorationCheck(lock,[{...innateLock,feats:[{...innateFeat,publishedFeatSourceId:'feats:wrong',sourceLink:undefined,id:'wrong'}]}],'auto'),undefined);
+// Squeeze uses the same access permission and typed candidates. Amorphous
+// Aspect independently prevents a critical failure from trapping its owner.
+const passage={distanceFt:10,dc:20,minimumRank:2 as const};
+const squeezeBase={...lockActor,ancestry:'Human',heritage:'Nephilim',level:5,skills:{...lockActor.skills,acrobatics:{profRank:2 as const,modifier:5}},feats:[]};
+const amorphousFeat={...classifyImportedFeat('Amorphous Aspect','Ancestry',5),slot:'Ancestry Feat 5'};
+const flexible={...squeezeBase,feats:[amorphousFeat]};
+assert.equal(squeezeEligibility(flexible,passage).ok,true);
+const before=resolveSqueeze(squeezeBase,passage,undefined,1),after=resolveSqueeze(flexible,passage,undefined,1);
+assert.ok(before.ok&&before.stuck&&before.degree==='criticalFailure');
+assert.ok(after.ok&&!after.stuck&&after.degree==='failure');
+assert.equal(after.total,before.total!+1);
+for(const [name,ancestry,heritage,level,improves,protects] of [
+ ['Lightless Litheness','Fetchling','Other',5,false,true],
+ ['Flexible Form','Ghoran','Other',1,true,false],
+ ['Extra Squishy','Goblin','Other',1,true,false],
+ ['Slither','Kobold','Other',1,true,false],
+ ['Fluid Contortionist','Human','Undine',5,true,true],
+] as const){
+ const feat={...classifyImportedFeat(name,'Ancestry',level),slot:'Ancestry Feat '+level};
+ const pc={...squeezeBase,ancestry,heritage,level,feats:[feat]};
+ const normal=resolveSqueeze(pc,passage,undefined,15);
+ assert.ok(normal.ok&&normal.degree===(improves?'criticalSuccess':'success')&&normal.crossed,name);
+ assert.equal(normal.minutes,name==='Slither'?0.1:improves?1:2,name);
+ const bad=resolveSqueeze(pc,passage,undefined,1);
+ assert.ok(bad.ok&&bad.degree===(protects?'failure':'criticalFailure')&&bad.stuck===!protects,name);
+ for(const other of [{...pc,feats:[]},{...pc,ancestry:'Human',heritage:'Versatile Human'},{...pc,feats:[{...feat,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}]}]){
+  const result=resolveSqueeze(other,passage,undefined,15);
+  assert.ok(result.ok&&result.degree==='success',name);
+ }
+}
+const innateSqueeze={...innateLock,skills:{...innateLock.skills,acrobatics:{profRank:0 as const,modifier:2}}};
+const permitted=squeezeEligibility(innateSqueeze,passage);
+assert.ok(permitted.ok&&permitted.requiresCheck&&permitted.modifier>=4);
+assert.equal(squeezeEligibility(innateSqueeze,{...passage,minimumRank:6}).ok,false);
+const longevityFeat={...classifyImportedFeat('Ancestral Longevity','Ancestry',1),slot:'Ancestry 1'};
+const elf={...noviceLock,ancestry:'Elf',heritage:'Woodland Elf',level:1,attributes:{...noviceLock.attributes,dex:2},feats:[longevityFeat],daily:undefined};
+const key=ancestralLongevity.sourceId;
+assert.ok(ancestryPreparedSkillOptions(elf).some(s=>s.key==='thievery'));
+const prepared={...elf,daily:{ancestryPreparationChoices:{[key]:'thievery'}}};
+assert.equal(projectExplorationTemporarySkill(prepared,'thievery')?.base,5);
+assert.equal(effectiveExplorationSkillRank(prepared,'thievery'),2);
+assert.equal(prepared.skills.thievery.profRank,0);
+assert.equal(resolveExplorationAttempt(lock,resolveExplorationCheck(lock,[prepared],'auto'),()=>10)?.succeeded,true);
+assert.equal(resolveExplorationCheck(lock,[elf],'auto'),undefined);
+assert.equal(resolveExplorationCheck(lock,[{...prepared,feats:[]}],'auto'),undefined);
+assert.deepEqual(preparedAncestryResistances(prepared),[]);
+assert.deepEqual(validAncestryPreparationChoices({...prepared,skills:{...prepared.skills,thievery:{profRank:2 as const,modifier:5}}},prepared.daily.ancestryPreparationChoices),{});
+assert.equal(projectExplorationTemporarySkill({...prepared,skills:{...prepared.skills,thievery:{profRank:0 as const,modifier:99}}},'thievery'),undefined);
+// Ageless Spirit uses the same daily choice, rank and real authored check route.
+const leshy={...elf,ancestry:'Leshy',heritage:'Other',feats:[{...classifyImportedFeat('Ageless Spirit','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const spiritKey=agelessSpirit.sourceId;
+const spirit={...leshy,daily:{ancestryPreparationChoices:{[spiritKey]:'thievery'}}};
+assert.ok(ancestryPreparedSkillOptions(leshy).some(s=>s.key==='thievery'));
+assert.deepEqual(validAncestryPreparationChoices(spirit,spirit.daily.ancestryPreparationChoices),{[spiritKey]:'thievery'});
+assert.equal(projectExplorationTemporarySkill(spirit,'thievery')?.sourceId,spiritKey);
+assert.equal(resolveExplorationAttempt(lock,resolveExplorationCheck(lock,[spirit],'auto'),()=>10)?.succeeded,true);
+assert.equal(spirit.skills.thievery.profRank,0);
+assert.equal(resolveExplorationCheck(lock,[{...spirit,feats:[]}],'auto'),undefined);
+assert.deepEqual(validAncestryPreparationChoices({...spirit,ancestry:'Elf'},spirit.daily.ancestryPreparationChoices),{});
+assert.deepEqual(validAncestryPreparationChoices(spirit,{[key]:'thievery'}),{});
+const socialRows=[
+ ['Voice of the Elements','Human','Dragonblood',5,'diplomacy','make-impression','elemental',1],
+ ['Animal Elocutionist','Gnome','Other',1,'diplomacy','make-impression','animal',1],
+ ['Animal Speaker','Sprite','Other',5,'diplomacy','make-impression','animal',1],
+ ['Animal Soul Siblings','Human','Versatile Human',5,'diplomacy','gather-information','animal',1],
+ ["You're So Cute!",'Awakened Animal','Other',1,'performance','make-impression','humanoid',1],
+ ['Political Acumen','Elf','Woodland Elf',1,'perception','sense-motive','elf',2]
+] as const;
+for(const [name,ancestry,heritage,level,skill,action,target,value] of socialRows){
+ const feat={...classifyImportedFeat(name,'Ancestry',level),slot:'Ancestry Feat '+level};
+ const actor={...elf,ancestry,heritage,level,feats:[feat]};
+ assert.equal(ancestrySocialModifiers(actor,skill,action,[target])[0]?.value,value,name);
+ assert.deepEqual(ancestrySocialModifiers(actor,skill,action,['construct']),[],name);
+ assert.deepEqual(ancestrySocialModifiers(actor,skill,'climb',[target]),[],name);
+ assert.deepEqual(ancestrySocialModifiers({...actor,feats:[]},skill,action,[target]),[],name);
+}
+const creative={...elf,ancestry:'Human',heritage:'Nephilim',feats:[{...classifyImportedFeat('Creative Prodigy','Ancestry',1),slot:'Ancestry Feat 1'}]};
+assert.deepEqual(ancestrySocialModifiers(creative,'performance','make-impression'),[]);
+assert.equal(ancestrySocialModifiers({...creative,feats:[...creative.feats,{...classifyImportedFeat('Proteankin','Ancestry',1),slot:'Ancestry Feat 1'}]},'performance','make-impression')[0]?.value,1);
+const animalSpeaker={...elf,ancestry:'Gnome',heritage:'Other',skills:{...elf.skills,diplomacy:{profRank:2 as const,modifier:4}},feats:[{...classifyImportedFeat('Animal Elocutionist','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const impression:ExplorationHotspot={...lock,skill:'diplomacy',checkAction:'make-impression',targetTraits:['animal'],dc:15};
+assert.equal(resolveExplorationCheck(impression,[animalSpeaker],'auto')?.modifier,(resolveExplorationCheck(impression,[{...animalSpeaker,feats:[]}],'auto')?.modifier??0)+1);
+
+
+const nightVoice={...elf,ancestry:'Human',heritage:'Dhampir',feats:[{...classifyImportedFeat('Voice of the Night','Ancestry',1),slot:'Ancestry Feat 1'}]};
+assert.equal(ancestrySocialModifiers(nightVoice,'diplomacy','make-impression',['animal','wolf'])[0]?.value,1);
+assert.deepEqual(ancestrySocialModifiers(nightVoice,'diplomacy','make-impression',['animal']),[]);
+assert.deepEqual(ancestrySocialModifiers(nightVoice,'diplomacy','make-impression',['wolf']),[]);
+assert.deepEqual(ancestrySocialModifiers(nightVoice,'diplomacy','request',['animal','wolf']),[]);
+const bats={...elf,ancestry:'Sprite',heritage:'Nyktera Sprite',feats:[{...classifyImportedFeat('Speak with Bats','Ancestry',1),slot:'Ancestry Feat 1'}]};
+for(const action of ['make-impression','request']){
+ assert.equal(ancestrySocialModifiers(bats,'diplomacy',action,['animal','bat'])[0]?.value,2);
+ assert.deepEqual(ancestrySocialModifiers(bats,'diplomacy',action,['animal','rat']),[]);
+}
+assert.deepEqual(ancestrySocialModifiers({...bats,heritage:'Draxie Sprite'},'diplomacy','request',['animal','bat']),[]);
+const peace={...elf,ancestry:'Human',heritage:'Dromaar',skills:{...elf.skills,diplomacy:{profRank:2 as const,modifier:4}},feats:[{...classifyImportedFeat('Monstrous Peacemaker','Ancestry',1),slot:'Ancestry Feat 1'}]};
+for(const target of ['giant','goblin','kobold','orc']){
+ assert.equal(ancestrySocialModifiers(peace,'diplomacy','request',[target])[0]?.value,1);
+ assert.equal(ancestrySocialModifiers(peace,'perception','sense-motive',[target])[0]?.value,1);
+}
+assert.deepEqual(ancestrySocialModifiers(peace,'diplomacy','request',['humanoid']),[]);
+assert.deepEqual(ancestrySocialModifiers({...peace,feats:[]},'diplomacy','request',['orc']),[]);
+const orcImpression={...impression,targetTraits:['orc']};
+assert.equal(resolveExplorationCheck(orcImpression,[peace],'auto')?.modifier,(resolveExplorationCheck(orcImpression,[{...peace,feats:[]}],'auto')?.modifier??0)+1);
+
+
+const trickster={...elf,ancestry:'Human',heritage:'Fadrim',feats:[{...classifyImportedFeat('Trickster Fadrim','Ancestry',1),slot:'Ancestry Feat 1'}],skills:{...elf.skills,diplomacy:{profRank:0 as const,modifier:0},deception:{profRank:2 as const,modifier:7}}};
+const request:ExplorationHotspot={...impression,checkAction:'request',targetTraits:['humanoid']};
+assert.equal(resolveExplorationCheck(request,[trickster],'auto')?.actionSkill,'deception');
+assert.equal(resolveExplorationCheck(request,[{...trickster,feats:[]}],'auto')?.actionSkill,'diplomacy');
+assert.equal(resolveExplorationCheck(request,[{...trickster,heritage:'Versatile Human'}],'auto')?.actionSkill,'diplomacy');
+assert.equal(resolveExplorationCheck(impression,[trickster],'auto')?.actionSkill,'diplomacy');
+const tracker={...elf,ancestry:'Minotaur',heritage:'Other',level:5,feats:[{...classifyImportedFeat('Natural Orienteering','Ancestry',5),slot:'Ancestry Feat 5'}],skills:{...elf.skills,survival:{profRank:2 as const,modifier:7}}};
+const track:ExplorationHotspot={...lock,skill:'survival',checkAction:'track',dc:17};
+for(const checkAction of ['track','track-settlement','sense-direction'] as const){
+ const h={...track,checkAction};
+ for(const [pc,expected] of [[tracker,'criticalSuccess'],[{...tracker,feats:[] as CharacterSheet['feats']},'success'],[{...tracker,ancestry:'Human'},'success'],[{...tracker,level:4},'success']] as const){
+  const check=resolveExplorationCheck(h,[pc],'auto');assert.ok(check);
+  assert.equal(resolveExplorationAttempt(h,check,()=>17-check.modifier)?.check?.degree,expected);
+ }
+}
+const ambassador={...animalSpeaker,ancestry:'Awakened Animal',level:5,feats:[{...classifyImportedFeat('Natural Ambassador','Ancestry',5),slot:'Ancestry Feat 5'}]};
+assert.equal(ancestrySocialModifiers(ambassador,'diplomacy','request',['animal'])[0]?.value,1);
+assert.deepEqual(ancestrySocialModifiers(ambassador,'diplomacy','request',['humanoid']),[]);
+assert.deepEqual(ancestrySocialModifiers({...ambassador,feats:[]},'diplomacy','request',['animal']),[]);
+
+
+const friend={...animalSpeaker,ancestry:'Faun',feats:[{...classifyImportedFeat('Friend to All','Ancestry',1),slot:'Ancestry Feat 1'}]};
+for(const traits of [['animal'],['beast'],['dragon']]){
+ assert.equal(ancestrySocialModifiers(friend,'diplomacy','request',traits)[0]?.value,2);
+}
+for(const traits of [[],['fey'],['humanoid'],['humanoid','beast'],['unknown']])assert.deepEqual(ancestrySocialModifiers(friend,'diplomacy','request',traits),[]);
+assert.equal(resolveExplorationCheck(impression,[friend],'auto')?.modifier,(resolveExplorationCheck(impression,[{...friend,feats:[]}],'auto')?.modifier??0)+2);
+assert.deepEqual(ancestrySocialModifiers({...friend,feats:[]},'diplomacy','request',['animal']),[]);
+
+const waterTalk={...animalSpeaker,ancestry:'Azarketi',level:5,feats:[{...classifyImportedFeat('Aquatic Conversationalist','Ancestry',5),slot:'Ancestry Feat 5'}]};
+for(const tag of ['aquatic','amphibious']){
+ assert.equal(ancestrySocialModifiers(waterTalk,'diplomacy','make-impression',['animal',tag])[0]?.value,1);
+ assert.deepEqual(ancestrySocialModifiers(waterTalk,'diplomacy','make-impression',[tag]),[]);
+}
+assert.deepEqual(ancestrySocialModifiers(waterTalk,'diplomacy','make-impression',['animal']),[]);
+assert.deepEqual(ancestrySocialModifiers({...waterTalk,feats:[]},'diplomacy','make-impression',['animal','aquatic']),[]);
+const waterImpression={...impression,targetTraits:['animal','aquatic']};
+assert.equal(resolveExplorationCheck(waterImpression,[waterTalk],'auto')?.modifier,(resolveExplorationCheck(waterImpression,[{...waterTalk,feats:[]}],'auto')?.modifier??0)+1);
+const nocturnal={...animalSpeaker,ancestry:'Human',heritage:'Dhampir',feats:[{...classifyImportedFeat('Nocturnal Charm','Ancestry',1),slot:'Ancestry Feat 1'}]};
+assert.equal(ancestrySocialModifiers(nocturnal,'deception','lie',['humanoid'])[0]?.value,1);
+assert.equal(ancestrySocialModifiers(nocturnal,'diplomacy','gather-information',['humanoid'])[0]?.value,1);
+assert.deepEqual(ancestrySocialModifiers(nocturnal,'diplomacy','request',['humanoid']),[]);
+assert.deepEqual(ancestrySocialModifiers(nocturnal,'deception','lie',['animal']),[]);
+assert.deepEqual(ancestrySocialModifiers({...nocturnal,heritage:'Versatile Human'},'deception','lie',['humanoid']),[]);
+const woodcraft={...tracker,ancestry:'Elf',heritage:'Woodland Elf',feats:[{...classifyImportedFeat('Woodcraft','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const direction:ExplorationHotspot={...track,checkAction:'sense-direction',terrain:'forest',dc:17};
+for(const [h,pc,expected] of [[direction,woodcraft,'criticalSuccess'],[{...direction,terrain:'plains'},woodcraft,'success'],[direction,{...woodcraft,feats:[] as CharacterSheet['feats']},'success']] as const){
+ const check=resolveExplorationCheck(h,[pc],'auto');assert.ok(check);
+ assert.equal(resolveExplorationAttempt(h,check,()=>17-check.modifier)?.check?.degree,expected);
+}
+const empath={...animalSpeaker,ancestry:'Human',heritage:'Versatile Human',level:5,feats:[{...classifyImportedFeat('Empathy Incarnate','Ancestry',5),slot:'Ancestry Feat 5'}]};
+assert.equal(resolveExplorationCheck(impression,[empath],'auto')?.dc,13);
+assert.equal(resolveExplorationCheck(request,[empath],'auto')?.dc,13);
+assert.equal(resolveExplorationCheck(impression,[{...empath,feats:[]}],'auto')?.dc,15);
+const gathering:ExplorationHotspot={...impression,checkAction:'gather-information',dc:30};
+const gatherCheck=resolveExplorationCheck(gathering,[empath],'auto');
+assert.ok(gatherCheck);assert.equal(gatherCheck.dc,30);
+assert.equal(resolveExplorationAttempt(gathering,gatherCheck,()=>2)?.check?.degree,'failure');
+
+const visitor={...animalSpeaker,ancestry:'Shoony',heritage:'Paddler Shoony',feats:[{...classifyImportedFeat('Esteemed Visitor','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const settlement:ExplorationHotspot={...gathering,inSettlement:true};
+for(const [h,pc,degree] of [[settlement,visitor,'failure'],[gathering,visitor,'criticalFailure'],[settlement,{...visitor,feats:[] as CharacterSheet['feats']},'criticalFailure'],[{...settlement,checkAction:'request'},visitor,'criticalFailure']] as const){
+ const check=resolveExplorationCheck(h,[pc],'auto');assert.ok(check);
+ assert.equal(resolveExplorationAttempt(h,check,()=>2)?.check?.degree,degree);
+}
+const visitorDialogue={id:'visitor-dialogue',label:'Gather Information',skill:'diplomacy' as const,checkAction:'gather-information' as const,inSettlement:true as const,dc:30,outcomes:settlement.outcomes};
+assert.equal(resolveDialogueAttempt(visitorDialogue,[visitor],'auto',()=>2)?.check.degree,'failure');
+for(const [targetLevel,degree] of [[3,'criticalSuccess'],[5,'success'],[6,'success'],[undefined,'success']] as const){
+ const h={...impression,targetLevel};
+ const check=resolveExplorationCheck(h,[empath],'auto');assert.ok(check);
+ assert.equal(resolveExplorationAttempt(h,check,()=>check.dc-check.modifier)?.check?.degree,degree);
+}
+const lowerRequest={...request,targetLevel:4};
+const lowerCheck=resolveExplorationCheck(lowerRequest,[empath],'auto');assert.ok(lowerCheck);
+assert.equal(resolveExplorationAttempt(lowerRequest,lowerCheck,()=>lowerCheck.dc-lowerCheck.modifier)?.check?.degree,'criticalSuccess');
+
+const animalScene:ExplorationHotspot={id:'animal-talk',label:'Animal conversation',description:'A willing animal',skill:'diplomacy',targetTraits:['animal'],animalEmpathy:{action:'make-impression',minutes:1},dc:15,outcomes:{success:'Understands',failure:'Refuses'}};
+assert.equal(resolveExplorationCheck(animalScene,[animalSpeaker],'auto')?.modifier,5);
+const ambassadorCheck=resolveExplorationCheck(animalScene,[ambassador],'auto');assert.ok(ambassadorCheck);
+assert.equal(ambassadorCheck.modifier,5);
+assert.equal(resolveExplorationAttempt(animalScene,ambassadorCheck,()=>15-ambassadorCheck.modifier)?.succeeded,true);
+assert.equal(resolveExplorationCheck({...animalScene,animalEmpathy:{action:'simple-request',minutes:1}},[ambassador],'auto')?.modifier,5);
+assert.equal(resolveExplorationCheck(animalScene,[{...ambassador,feats:[]}],'auto'),undefined);
+assert.equal(resolveExplorationCheck(animalScene,[{...ambassador,level:4}],'auto'),undefined);
+assert.equal(resolveExplorationCheck({...animalScene,targetTraits:['beast']},[ambassador],'auto'),undefined);
+assert.equal(resolveExplorationCheck(animalScene,[{...animalSpeaker,feats:[]}],'auto'),undefined);
+assert.equal(resolveExplorationCheck(animalScene,[waterTalk],'auto'),undefined);
+assert.equal(resolveExplorationCheck({...animalScene,targetTraits:['animal','aquatic']},[waterTalk],'auto')?.modifier,5);
+const batSpeaker={...animalSpeaker,ancestry:'Sprite',heritage:'Nyktera Sprite',feats:[{...classifyImportedFeat('Speak with Bats','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const nightSpeaker={...nocturnal,feats:[{...classifyImportedFeat('Voice of the Night','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const batScene={...animalScene,targetTraits:['animal','bat']};
+assert.equal(resolveExplorationCheck(batScene,[batSpeaker],'auto')?.modifier,6);
+assert.equal(resolveExplorationCheck(batScene,[nightSpeaker],'auto')?.modifier,5);
+assert.equal(resolveExplorationCheck({...batScene,targetTraits:['bat']},[batSpeaker],'auto'),undefined);
+assert.equal(resolveExplorationCheck(batScene,[{...batSpeaker,heritage:'Draxie Sprite'}],'auto'),undefined);
+const allSpeaker={...batSpeaker,level:5,feats:[...batSpeaker.feats,{...classifyImportedFeat('Animal Speaker','Ancestry',5),slot:'Ancestry Feat 5'}]};
+assert.equal(resolveExplorationCheck(animalScene,[allSpeaker],'auto')?.modifier,5);
+assert.equal(resolveExplorationCheck(batScene,[allSpeaker],'auto')?.modifier,6);
+const skeleton={...animalSpeaker,ancestry:'Skeleton',heritage:'Sturdy Skeleton',feats:[{...classifyImportedFeat('Undead Empathy','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const undead:ExplorationHotspot={id:'undead-talk',label:'Undead conversation',description:'A willing mindless undead',skill:'diplomacy',checkAction:'request',targetTraits:['undead','mindless'],undeadEmpathy:{willingToListen:true,simpleRequest:true,controllerLevel:3},dc:15,outcomes:{success:'Agrees',failure:'Refuses'}};
+const undeadCheck=resolveExplorationCheck(undead,[skeleton],'auto');assert.ok(undeadCheck);
+const ordinary=resolveExplorationAttempt(undead,undeadCheck,()=>15-undeadCheck.modifier);
+assert.equal(ordinary?.check?.degree,'success');assert.equal(ordinary?.succeeded,false);assert.equal(ordinary?.narrative,'Refuses');
+assert.equal(resolveExplorationAttempt(undead,undeadCheck,()=>20)?.succeeded,true);
+assert.equal(resolveExplorationAttempt({...undead,undeadEmpathy:{willingToListen:true,simpleRequest:true,controllerLevel:1}},undeadCheck,()=>15-undeadCheck.modifier)?.succeeded,true);
+assert.equal(resolveExplorationCheck(undead,[animalSpeaker],'auto'),undefined);
+assert.equal(resolveExplorationCheck({...undead,undeadEmpathy:undefined},[skeleton],'auto'),undefined);
+assert.equal(resolveExplorationCheck({...undead,undeadEmpathy:{willingToListen:true}},[skeleton],'auto'),undefined);
+assert.equal(resolveExplorationCheck({...undead,targetTraits:['undead']},[skeleton],'auto'),undefined);
+assert.equal(resolveExplorationAttempt(undead,{...undeadCheck,actor:animalSpeaker},()=>20),undefined);
+const assuranceFeat={...classifyImportedFeat('Assurance','Skill',1,'diplomacy'),slot:'Skill Feat 1'};
+const assuredSkeleton={...skeleton,feats:[...skeleton.feats,assuranceFeat]};
+const assuredUndead=resolveExplorationAssurance(undead,[assuredSkeleton],'auto');assert.ok(assuredUndead);
+assert.equal(resolveExplorationAssurance(undead,[{...assuredSkeleton,feats:[assuranceFeat]}],'auto'),undefined);
+assert.equal(resolveExplorationAttempt(undead,assuredUndead,()=>{throw Error('Assurance must not roll')},assuredUndead.fixedTotal)?.succeeded,false);
+
+}

@@ -1,3 +1,11 @@
+import {SPEAKERS_PRIVILEGE,speakerPrivilegeCandidates,speakerPrivilegeChange} from './speakerPrivilege';
+import {MISSILE_DEFLECTION_ACTION,missileDeflectionReady,missileDeflectionPayment} from './wornDailyActivations';
+import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {checkCreatureLine} from '../combat/visibility';
+import {AFFIXED_WEAPON_WINDOW,affixedWeaponChoices,affixedWeaponActivationChange} from './affixedWeaponActivation';
+import {DUTIFUL_RETALIATION,dutifulRetaliationEligible} from './dutifulRetaliation';
+import {strikePilotIssues} from './atomicStrike';
+import {SWEEPING_FAN_BLOCK,sweepingFanBlockEligible,sweepingFanBlockPayment} from './sweepingFanBlock';
 import {lifelinkOwner} from './damageReactionEligibility';
 import {INEVITABLE_RETURN,deathPlacementCandidates,deathPlacementChange} from './ownedDeathReaction';
 import {INTERCEPT_ATTACK as LEGACY_INTERCEPT_ATTACK,interceptCandidates,interceptChange} from './guardianIntercept';
@@ -31,9 +39,14 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  if(!geometry.defensiveWindows||trigger.actionId!==STRIKE)return [];
  const a=target(state,trigger.actorId),t=target(state,trigger.targetIds[0]);
  if(!a||!t)return [];
+ if(trigger.data.window===AFFIXED_WEAPON_WINDOW)return affixedWeaponChoices(state,trigger,geometry);
+ if(trigger.data.window==='dutiful-retaliation'){
+  if(trigger.type!=='damage.after'||trigger.instance?.mode!=='ordinary'||trigger.instance.actionId!==STRIKE||Number(trigger.data.amount)<=0)return [];
+  return state.filter(p=>p.masterCombatantId===t.id).flatMap(p=>p.weapons.filter(w=>dutifulRetaliationEligible(state,p,a,w)&&!strikePilotIssues(state,p.id,a.id,w.id,geometry,'reaction',0,false,DUTIFUL_RETALIATION).length).map(w=>({id:JSON.stringify([trigger.id,p.id,DUTIFUL_RETALIATION,w.id]),eventId:trigger.id,reactorId:p.id,actionId:DUTIFUL_RETALIATION})));
+ }
  if(trigger.data.window==='inevitable-return')return deathPlacementCandidates(state,trigger,geometry);
  if(trigger.data.window==='intercept')return interceptCandidates(state,trigger,geometry);
- if(trigger.data.window==='redirect')return guardianRedirectCandidates(state,trigger,geometry.encounter.id,geometry);
+ if(trigger.data.window==='redirect')return [...guardianRedirectCandidates(state,trigger,geometry.encounter.id,geometry),...speakerPrivilegeCandidates(state,trigger)];
  if(trigger.data.window==='protectors-sacrifice')return sacrificeCandidates(state,trigger);
  // A Hero Point is a fortune decision, not a reaction expenditure.
  if(trigger.data.window==='hero'){
@@ -72,9 +85,18 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
    if(matchReactionTrigger(ruleId,trigger,t.id,{targetId:t.id,...facts}).eligible)
      choices.push({id:JSON.stringify([trigger.id,t.id,ruleId]),eventId:trigger.id,reactorId:t.id,actionId:'reaction:'+ruleId});
  };
+ if(regular&&trigger.data.window==='targeting'&&!geometry.regeneration?.grants.length&&typeof trigger.data.weaponId==='string'&&sweepingFanBlockEligible(t,a,trigger.data.weaponId))
+   choices.push({id:JSON.stringify([trigger.id,t.id,'sweeping-fan-block']),eventId:trigger.id,reactorId:t.id,actionId:SWEEPING_FAN_BLOCK});
  if(trigger.data.window==='targeting'&&hasActionGrant(t,'reaction:nimble-dodge')){
    const vis=getTargetVisibilityState(t,a,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones);
    add('nimble-dodge',{checkKind:'attack',targetedByAttack:true,canSeeAttacker:vis.state!=='hidden',encumbered:hasCondition(t,'Encumbered'),checkId:trigger.id});
+ }
+ if(regular&&trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&trigger.data.degree==='success'&&trigger.data.rangedWeapon===true&&trigger.data.offGuard===false&&missileDeflectionReady(t)){
+   const vis=getTargetVisibilityState(t,a,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones);
+   // Until nested Manipulate reactions are supported here, admit only contexts
+   // without a live interruptor. Never silently bypass an eligible interrupt.
+   if(['observed','concealed'].includes(vis.state)&&!reactiveStrikeCandidates(t,t,state,'manipulate',(reactor,point)=>!checkCreatureLine(reactor,{...t,...point},geometry.tileMap).blocked,{turnOwnerId:geometry.turnOwnerId,round:geometry.round,encounter:geometry.encounter}).length)
+     choices.push({id:JSON.stringify([trigger.id,t.id,MISSILE_DEFLECTION_ACTION]),eventId:trigger.id,reactorId:t.id,actionId:MISSILE_DEFLECTION_ACTION});
  }
  if(trigger.data.window==='reactive-shield'&&geometry.outcomeWindows&&hasReactiveShield(t)&&t.shield&&!hasCondition(t,'Shield Raised')){
    add('reactive-shield',{checkKind:'attack',meleeStrike:trigger.data.melee===true,attackerEnemy:a.side==='enemy',degree:trigger.data.degree,shieldWielded:t.shieldHeld!==false,shieldUsable:!isShieldBroken(t.shield),shieldId:t.id+':shield',checkId:trigger.id});
@@ -98,9 +120,13 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
 }
 export function applyDefensiveReaction(state:readonly Combatant[],choice:ReactionChoice,trigger:RuleEvent,geometry:StrikeGeometry,random?:RandomSource):{status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []}{
  if(!defensiveCandidates(state,trigger,geometry).some(c=>c.id===choice.id&&c.actionId===choice.actionId&&c.reactorId===choice.reactorId))throw Error('Defensive reaction no longer eligible');
+ if(trigger.data.window===AFFIXED_WEAPON_WINDOW)return {status:'finished',changes:[affixedWeaponActivationChange(state,choice,trigger,geometry)],events:[],trace:[]};
  const t=target(state,choice.reactorId)!;
+ if(choice.actionId===MISSILE_DEFLECTION_ACTION)return {status:'finished',changes:[missileDeflectionPayment(t,trigger.id)],events:[],trace:[]};
+ if(choice.actionId===DUTIFUL_RETALIATION)return {status:'finished',changes:[change(choice.id+':spend','strike.reaction',t.id,{})],events:[],trace:[]};
  if(choice.actionId===INEVITABLE_RETURN)return {status:'finished',changes:[deathPlacementChange(choice,trigger)],events:[],trace:[]};
  if(choice.actionId===LEGACY_INTERCEPT_ATTACK)return {status:'finished',changes:[interceptChange(choice,trigger)],events:[],trace:[]};
+ if(choice.actionId===SPEAKERS_PRIVILEGE)return {status:'finished',changes:[speakerPrivilegeChange(state,choice,trigger)],events:[],trace:[]};
  if(choice.actionId===INTERCEPT_ATTACK)return {status:'finished',changes:[guardianRedirectChange(state,choice,trigger,geometry.encounter.id,geometry)],events:[],trace:[]};
  if(choice.actionId==='reaction:lifelink')return {status:'finished',changes:[change(choice.id+':link','strike.lifelink',t.id,{targetId:trigger.targetIds[0],amount:trigger.data.amount})],events:[],trace:[]};
  if(choice.actionId===PROTECTORS_SACRIFICE){
@@ -116,6 +142,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
    return {status:'finished',changes:[change(choice.id+':spend','strike.focus-reroll',t.id,{spellId:choice.actionId,weaponId:trigger.data.weaponId,eventId:trigger.id})],events:[],trace:[]};
  }
  if(choice.actionId==='fortune:hero-point')return {status:'finished',changes:[change(choice.id+':spend','strike.hero',t.id,{})],events:[],trace:[]};
+ if(choice.actionId===SWEEPING_FAN_BLOCK)return {status:'finished',changes:[sweepingFanBlockPayment(choice.id+':spend',t.id,trigger.actorId,String(trigger.data.weaponId),trigger.id)],events:[],trace:[]};
  if(choice.actionId==='reaction:magic-shield-block')return {status:'finished',changes:[change(choice.id+':block','strike.magic-shield',t.id,{hardness:magicShieldHardnessFor(t)!,...(geometry.nowSeconds===undefined?{}:{nowSeconds:geometry.nowSeconds})})],events:[],trace:[]};
  const restricted=choice.actionId==='reaction:shield-block'&&guardianRestrictedReactionEligible(t,{id:choice.actionId,traits:[]},geometry.encounter.id);
  const changes=[restricted?change(choice.id+':spend','strike.restricted-reaction',t.id,{actionId:choice.actionId,encounterId:geometry.encounter.id}):change(choice.id+':spend','strike.reaction',t.id,{})];

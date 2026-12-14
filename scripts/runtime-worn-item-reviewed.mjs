@@ -342,4 +342,5 @@ export const scopedReviewed={
   "equipment:NiO3YZ6e9RmajCS7": [{"index":1,"actions":["seek"],"source":{"key":"FlatModifier","predicate":["action:seek"],"selector":"perception","type":"item","value":1}}],
   "equipment:O6deRhRldwTqMP97": [{"index":0,"actions":["seek","sense-motive"],"source":{"key":"FlatModifier","predicate":[{"or":["action:seek","action:sense-motive"]}],"selector":"perception","type":"item","value":1}}],
   "equipment:hAPCk1A2a4kJDzhV": [{"index":0,"actions":["seek"],"target":{"traits":["incorporeal"],"states":["hidden","undetected"],"maxDistanceFt":30},"source":{"key":"FlatModifier","predicate":["action:seek","target:trait:incorporeal",{"or":["target:condition:hidden","target:condition:undetected"]}],"selector":"perception","type":"item","value":2}}],
+  "equipment:RSxLBjGTCADULQV3": [{"index":0,"selectors":["perception"],"actions":["hide","sneak"],"defense":true,"suppressSneakCover":true,"source":{"key":"FlatModifier","predicate":[{"or":["action:hide","action:sneak"]}],"selector":"perception-dc","type":"item","value":1}}],
 };

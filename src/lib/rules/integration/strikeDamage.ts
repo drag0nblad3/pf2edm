@@ -1,3 +1,4 @@
+import {aquaticPredatorDamage} from './publishedDamagePassives';
 import {propertyRunePersistent} from './propertyRuneRiders';
 import {rushingGoatDamage,type PreviousMovementEvidence} from './previousActionEvidence';
 import {hallowedSpiritDamage} from './eidolonFeatures';
@@ -9,10 +10,11 @@ import {commonerMobModifiers,elementalResonanceModifiers,maulerDamageModifiers,p
 import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
 import {sereneSpellDamageFormula} from './sereneMutagenRules';
 import {energyWeaponDamage} from './energyMutagenRules';
-import {timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
+import {timedConsumableStoneFist,timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
 import {innovationWeaponDieStep} from './inventorInnovation';
 import {overdriveStrikeDamage} from './inventorOverdrive';
 import {collectClassStrikeFlats} from '../imports/weaponGroupPrecision';
+import {twofoldTineIntensified} from './magusTwofoldTine';
 import { arcaneCascadeStrikeDamage,floodedRiverAttack } from '../../earlyClassFeatures';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import {pointBlankDamage} from './fighterStances';
@@ -25,6 +27,7 @@ import { liveWeaponTraitProfile,gravityWeaponDamage } from './weaponHistory';
 import { burnItAlchemicalFireBonus, applyBurnItPersistentFire } from '../../ancestryFeatEffects';
 import {collectOwnedWeaponSteps} from './weaponStepRules';
 import {ancestryCriticalPersistent} from '../../ancestryRangedStrikes';
+import {kinHunterDamageModifiers} from './ancestryRecallRewards';
 import {ancestryTargetDamage,ancestryMeleeCriticalPersistent} from '../../ancestryCombatPassives';
 import { collectStrikeDamageRiders,settleStrikeDamageRiders,ownedWeaponGroupPrecision } from '../imports/strikeDamageRiders';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
@@ -95,7 +98,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const fatalDie=isCrit?profile.fatalDie:undefined;
     const deadlyDie=isCrit?profile.deadly?.sides:undefined;
     const diceOverrides:WeaponDiceOverride[]=[...(options?.diceOverrides??[]),...collectOwnedWeaponSteps(attacker,target,weapon),...innovationWeaponDieStep(attacker,weapon)];
-    const baseProfile=resolveWeaponDice({count:weapon.damageDice,faces:profile.normalDie},isCrit,diceOverrides);
+    const baseProfile=resolveWeaponDice({count:weapon.damageDice,faces:timedConsumableStoneFist(attacker.conditions,weapon)?Math.max(6,profile.normalDie):profile.normalDie},isCrit,diceOverrides);
     const dieSides=fatalDie??baseProfile.faces;
     const totalDice = baseProfile.count + (options?.extraDice ?? 0);
     let baseDiceCount = totalDice;
@@ -142,7 +145,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'feat:point-blank-stance',type:'circumstance',value:pointBlankDamage(attacker,target,weapon)},
       {source:'feat:united-assault',type:'circumstance',value:options?.unitedAssault?unitedAssaultBonus(attacker,target):0},
       ...inherited.candidates,
-      ...ancestryTargetDamage(attacker,target,baseProfile.count),
+      ...ancestryTargetDamage(attacker,target,baseProfile.count),...kinHunterDamageModifiers(attacker,target,baseProfile.count),
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
     ]);
     baseDmg += damageModifiers.total;
@@ -196,6 +199,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       if(rider.category==='precision')precisionDmg+=amount;
       else baseDmg+=amount;
     }
+    const aquaticPredator=aquaticPredatorDamage(attacker,weapon,options?.tileMap);
+    if(aquaticPredator){baseDiceCount+=countFormulaDice(aquaticPredator);baseDmg+=formula(aquaticPredator).total;}
     if(sedacthyExploitWeakness(attacker,target)){baseDiceCount++;baseDmg+=roll(6);}
     baseDmg += precisionDmg;
     if (isCrit) {
@@ -230,7 +235,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if(enemyRider?.category==='persistent')persistentOnHit.push({formula:enemyRider.formula,type:enemyRider.type,category:'persistent'});
     if(enemyRider?.category==='packet'){baseDiceCount+=countFormulaDice(enemyRider.formula);extraPackets.push({amount:formula(enemyRider.formula).total*immediateMultiplier,type:enemyRider.type});}
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});
-    const cascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);
+    const ordinaryCascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);
+    const cascade=ordinaryCascade&&twofoldTineIntensified(attacker,weapon,options?.weaponHistoryTurnId)?{...ordinaryCascade,amount:ordinaryCascade.amount*2}:ordinaryCascade;
     if(cascade)extraPackets.push({amount:cascade.amount*immediateMultiplier,type:cascade.type});
     const intrinsicPersistent=isCrit?ancestryCriticalPersistent(attacker,weapon,baseProfile.count)??weapon.critPersistentDamage:undefined;
     if(intrinsicPersistent)persistentOnHit.push({...intrinsicPersistent,category:'persistent'});

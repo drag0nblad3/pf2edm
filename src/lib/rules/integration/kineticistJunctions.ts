@@ -1,6 +1,7 @@
+import {isDniFeat} from '../../compendium/contentDni';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
-import {exclusiveScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
+import {scopedInventoryIssue,exclusiveScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {Combatant} from '../../../types/pf2e';
 import {knownKineticElements,type BlastElement} from '../../playerRules';
@@ -44,10 +45,15 @@ export function kineticistOriginResistances(actor:Owner,originTraits:readonly st
 export const IMPULSE_JUNCTION='class-features:IDBB44egwiQ4qZNh:impulse-junction';
 const EARTH_JUNCTION=IMPULSE_JUNCTION+':earth';
 const WOOD_JUNCTION=IMPULSE_JUNCTION+':wood';
-type SupportedJunction='earth'|'fire'|'wood';
+export const METAL_JUNCTION=IMPULSE_JUNCTION+':metal';
+export type MetalJunctionType='acid'|'electricity'|'piercing';
+export const metalJunctionTypes:readonly MetalJunctionType[]=['acid','electricity','piercing'];
+type SupportedJunction='earth'|'fire'|'wood'|'metal'|'air'|'water';
 function ownsImpulseJunction(actor:Combatant,element:SupportedJunction){
  if(actor.side!=='pc'||actor.masterCombatantId||actor.className!=='Kineticist'||
  !Number.isSafeInteger(actor.level)||actor.level<1||actor.level>20)return false;
+ if(element==='air'&&isDniFeat('Air Gate','class-features:X11Y3T1IzmtNqGMV')||element==='water'&&isDniFeat('Water Gate','class-features:MvunDFH8Karxee0t'))return false;
+ if(element==='metal'&&isDniFeat('Metal Gate','class-features:21JjdNW0RQ2LfaH3'))return false;
  const label=element[0].toUpperCase()+element.slice(1);
  if(actor.playerSubclass===label+' Gate')return true;
  if(actor.level<5||!knownKineticElements([actor.playerSubclass??'',...(actor.playerSpecials??[])]).includes(element))return false;
@@ -56,8 +62,8 @@ function ownsImpulseJunction(actor:Combatant,element:SupportedJunction){
  return parents.length===1&&children.length===1&&children[0].extra==='impulse:'+element&&
  !!parents[0].extra?.startsWith('Expand: '+label+' impulse — ');
 }
-export function availableBlastJunction(actor:Combatant,element:BlastElement,damageType:string,cost:1|2,clock:AbilityClock):SupportedJunction|undefined{
- if(cost!==2||!actor.kineticAuraActive||!['earth','fire','wood'].includes(element)||element==='fire'&&damageType!=='fire')return;
+export function availableBlastJunction(actor:Combatant,element:BlastElement,damageType:string,cost:1|2,clock:AbilityClock,metalType?:MetalJunctionType,movementKind?:'air'|'water'):SupportedJunction|undefined{
+ if(cost!==2||!actor.kineticAuraActive||!['earth','fire','wood','metal','air','water'].includes(element)||((element==='air'||element==='water')&&movementKind!==element)||element==='metal'&&!metalJunctionTypes.includes(metalType as MetalJunctionType)||element==='fire'&&damageType!=='fire')return;
  const junction=element as SupportedJunction;
  if(ownsImpulseJunction(actor,junction)&&!roundUseIssue(actor,IMPULSE_JUNCTION,clock))return junction;
 }
@@ -67,10 +73,12 @@ export function blastJunctionDie(faces:number,junction:SupportedJunction|undefin
 }
 /** This is applied after ordinary action debit and before any attack outcome.
  * The once-per-round clock is shared by all supported impulse junctions. */
-export function settleBlastJunction(actor:Combatant,junction:SupportedJunction|undefined,clock:AbilityClock):Combatant{
+export function settleBlastJunction(actor:Combatant,junction:SupportedJunction|undefined,clock:AbilityClock,metalType?:MetalJunctionType):Combatant{
  if(!junction)return actor;
  if(!ownsImpulseJunction(actor,junction)||!actor.kineticAuraActive||roundUseIssue(actor,IMPULSE_JUNCTION,clock))throw Error('Unavailable impulse junction');
+ if(junction==='metal'&&!metalJunctionTypes.includes(metalType as MetalJunctionType))throw Error('Choose Metal junction damage type');
  const next=spendRoundUse(actor,IMPULSE_JUNCTION,clock);
+ if(junction==='metal')return {...next,sourceScopedEffects:replaceExclusiveScopedEffect(next.sourceScopedEffects??[],next.id,METAL_JUNCTION,{targetId:next.id,option:metalType!,duration:{kind:'turns',actorId:next.id,boundary:'start',remaining:1}})};
  if(junction==='wood')return grantCombatTemporaryHp(next,next.level,WOOD_JUNCTION,next.level>next.tempHp,undefined,next.id);
  if(junction==='earth')return {...next,sourceScopedEffects:replaceExclusiveScopedEffect(next.sourceScopedEffects??[],next.id,EARTH_JUNCTION,{targetId:next.id,option:'ac',duration:{kind:'turns',actorId:next.id,boundary:'start',remaining:1}})};
  return next;
@@ -81,7 +89,17 @@ export function earthJunctionAC(actor:Combatant):NumericModifier[]{
  return mark?.targetId===actor.id&&mark.option==='ac'&&mark.duration.kind==='turns'&&mark.duration.actorId===actor.id&&mark.duration.boundary==='start'&&mark.duration.remaining===1?
  [{source:EARTH_JUNCTION,type:'circumstance',value:1}]:[];
 }
+export function metalJunctionDamage(actor:Combatant):{type:MetalJunctionType;amount:number}|undefined{
+ if(!ownsImpulseJunction(actor,'metal'))return;
+ const mark=exclusiveScopedEffect(actor.sourceScopedEffects??[],actor.id,METAL_JUNCTION);
+ if(!mark||mark.targetId!==actor.id||!metalJunctionTypes.includes(mark.option as MetalJunctionType)||mark.duration.kind!=='turns'||mark.duration.actorId!==actor.id||mark.duration.boundary!=='start'||mark.duration.remaining!==1)return;
+ return {type:mark.option as MetalJunctionType,amount:Math.max(1,Math.floor(actor.level/2))};
+}
 export function junctionCheckpointIssue(actor:Combatant):string|undefined{
+ const inventoryIssue=scopedInventoryIssue(actor.sourceScopedEffects??[],actor.id);
+ if(inventoryIssue)return inventoryIssue;
+ const metal=(actor.sourceScopedEffects??[]).filter(e=>e.sourceId===METAL_JUNCTION);
+ if(metal.length&&(metal.length!==1||!metalJunctionDamage(actor)))return 'Invalid Metal Gate junction';
  const marks=(actor.sourceScopedEffects??[]).filter(e=>e.sourceId===EARTH_JUNCTION);
  if(marks.length&&(marks.length!==1||!earthJunctionAC(actor).length))return 'Invalid Earth Gate junction';
  if(actor.temporaryHpSource===WOOD_JUNCTION&&(!ownsImpulseJunction(actor,'wood')||actor.tempHp>actor.level||

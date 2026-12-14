@@ -1,3 +1,4 @@
+import {recallSubjectCheckModifiers} from '../integration/ancestryRecallRewards';
 import {tacticalAcumenLore} from '../exploration/lowLevelSkillFeats';
 import {familiarAid} from '../integration/familiarAid';
 import {classFeatRecallModifiers} from './classFeatPassives';
@@ -35,6 +36,7 @@ export interface RecallSkillOption {
   dcAdjustment: 0 | -2 | -5;
   loreTier?: 'specific' | 'unspecific';
   notes?: string;
+  allowedQuestions?: readonly RecallQuestionKey[];
 }
 
 export function getRecallEscalationInfo(intel: EnemyKnowledge): {
@@ -67,12 +69,18 @@ export function keenRecollectionBonus(actor:Combatant,skill:SkillKey):number{
 }
 
 import {normalizeLoreSubject,recallLoreTier} from './recallLoreIdentity';
+import {warfareExpertiseRecallQuestions} from '../integration/commanderWarfareLore';
 export {normalizeLoreSubject,recallLoreTier} from './recallLoreIdentity';
 // A report is keyed to the published creature type, never a placement ID
 // or the visible name. Freeze eligibility at encounter initialization.
 function priorReport(actor:Combatant,target:Combatant){
  return !!target.recallCreatureId&&!!actor.priorCreatureReports?.includes(target.recallCreatureId)&&
   !!ownedArchetypeGrant(actor,'reports');
+}
+/** Scrollmaster improves the existing report candidate, not a second bonus.
+ * Unknown proficiency cannot authorize the higher value. */
+function reportModifiers(actor:Combatant,target:Combatant,rank:number|undefined){
+ return priorReport(actor,target)?[{source:'Thorough Reports',type:'circumstance' as const,value:rank!==undefined&&rank>=4&&ownedArchetypeGrant(actor,'scrollmaster')?4:2}]:[];
 }
 export function applyRecallResult(state:Combatant[],actorId:string,target:Combatant,result:RecallResolutionResult){
  const next=updateCombatantsWithEnemyIntel(state,target.id,result.applyToIntel);
@@ -95,9 +103,8 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       ? target.recallKnowledgeSkills
       : ['arcana', 'society'];
 
-  const subjectModifiers=[...archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits}),...classFeatRecallModifiers(actor,target.traits)];
+  const subjectModifiers=[...recallSubjectCheckModifiers(actor,target.id),...archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits}),...classFeatRecallModifiers(actor,target.traits)];
   if(tiles&&spellsenseDetects(actor,target,tiles))subjectModifiers.push({source:'Tactile Magic Feedback',type:'circumstance',value:2});
-  if(priorReport(actor,target))subjectModifiers.push({source:'Thorough Reports',type:'circumstance',value:2});
   const tomeBonus=heldImplementBonus(actor,'tome');
   const lanternBonus=state.some(c=>c.side===actor.side&&lanternActive(c)&&creatureDistanceFt(c,actor)<=20&&creatureDistanceFt(c,target)<=20)?1:0;
   for (const sk of coreSkills) {
@@ -105,7 +112,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
     const temporary=projectCombatTemporarySkill(actor,sk);
     const improvised=actor.side==='pc'&&actor.skills[sk]!==undefined?untrainedCheckBonus(actor,sk,temporary?.rank??actor.skillRanks?.[sk],temporary?.base??actor.skills[sk],actor.playerAttributes):0;
     const aid=familiarAid(state,actor,sk,true);
-    const mod = resolveCombatSkillCheck(actor,sk,[...(aid?[aid.modifier]:[]),...subjectModifiers,{source:'Outwit',type:'circumstance',value:outwitBonus},{source:keen>=improvised?'Keen Recollection':'Untrained Improvisation',type:'untyped',value:Math.max(keen,improvised)},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},{source:'Lantern implement',type:'status',value:lanternBonus}],'recall-knowledge').total;
+    const mod = resolveCombatSkillCheck(actor,sk,[...(aid?[aid.modifier]:[]),...subjectModifiers,...reportModifiers(actor,target,temporary?.rank??actor.skillRanks?.[sk]),{source:'Outwit',type:'circumstance',value:outwitBonus},{source:keen>=improvised?'Keen Recollection':'Untrained Improvisation',type:'untyped',value:Math.max(keen,improvised)},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},{source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},{source:'Lantern implement',type:'status',value:lanternBonus}],'recall-knowledge').total;
     options.push({
       id: `skill:${sk}`,
       label: sk.charAt(0).toUpperCase() + sk.slice(1),
@@ -118,7 +125,8 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   const loremaster=ownedArchetypeGrant(actor,'loremaster');
   const bardic=bardicLoreModifier(actor);
   if(bardic!==undefined){
-    const mods=stackModifiers([...subjectModifiers,{source:'Loremaster',type:'circumstance',value:loremaster?1:0},...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore','recall-knowledge'),{source:'Outwit',type:'circumstance',value:outwitBonus}]);
+    const bardicRows=actor.lores?.filter(l=>l.name.trim().toLowerCase()==='bardic lore')??[];
+    const mods=stackModifiers([...subjectModifiers,...reportModifiers(actor,target,bardicRows.length===1?bardicRows[0].profRank:undefined),{source:'Loremaster',type:'circumstance',value:loremaster?1:0},...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore','recall-knowledge'),{source:'Outwit',type:'circumstance',value:outwitBonus}]);
     options.push({id:'lore:Bardic Lore',label:'Bardic Lore',modifier:bardic+mods.total,dcAdjustment:0,notes:'Any topic; standard DC'});
   }
 
@@ -130,19 +138,21 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
     if(!subject||subject==='bardic')continue;
     const universal=subject==='loremaster'&&!!loremaster||subject==='esoteric'&&actor.className?.trim().toLowerCase()==='thaumaturge';
     const tier=recallLoreTier(target,lore.name)??(tacticalAcumenLore(actor,lore,target.traits)?'unspecific':undefined);
-    if(universal||tier){
+    const warfareQuestions=!tier&&!universal&&subject==='warfare'?warfareExpertiseRecallQuestions(actor):undefined;
+    if(universal||tier||warfareQuestions){
       const isSpecific=!universal&&tier==='specific';
-      const dcAdj: 0 | -5 | -2 = universal?0:isSpecific?-5:-2;
+      const dcAdj: 0 | -5 | -2 = universal||warfareQuestions?0:isSpecific?-5:-2;
       options.push({
         id: `lore:${lore.name}`,
         label: lore.name,
-        modifier: lore.modifier+stackModifiers([...subjectModifiers,...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore','recall-knowledge'),
+        modifier: lore.modifier+stackModifiers([...subjectModifiers,...reportModifiers(actor,target,lore.profRank),...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore','recall-knowledge'),
           {source:'Outwit',type:'circumstance',value:outwitBonus},{source:'Skill Stratagem',type:'circumstance',value:stratagemBonus},
           {source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},
           {source:'Lantern implement',type:'status',value:lanternBonus}]).total,
         dcAdjustment: dcAdj,
-        loreTier: universal?undefined:isSpecific?'specific':'unspecific',
-        notes: `${universal?lore.name+' (standard DC)':isSpecific ? 'Specific Lore (-5 DC)' : 'Unspecific Lore (-2 DC)'}${outwitBonus > 0 ? ' · +2 Outwit' : stratagemBonus ? ' · +1 Skill Stratagem' : ''}${assessmentBonus>0?' · +2 Combat Assessment (circumstance)':''}${tomeBonus>0?' · +1 Tome implement':''}${lanternBonus>0?' · +1 Lantern implement':''}`,
+        loreTier: universal||warfareQuestions?undefined:isSpecific?'specific':'unspecific',
+        allowedQuestions: warfareQuestions,
+        notes: `${warfareQuestions?'Warfare Expertise (offense and weakest save; standard DC)':universal?lore.name+' (standard DC)':isSpecific ? 'Specific Lore (-5 DC)' : 'Unspecific Lore (-2 DC)'}${outwitBonus > 0 ? ' · +2 Outwit' : stratagemBonus ? ' · +1 Skill Stratagem' : ''}${assessmentBonus>0?' · +2 Combat Assessment (circumstance)':''}${tomeBonus>0?' · +1 Tome implement':''}${lanternBonus>0?' · +1 Lantern implement':''}`,
       });
     }
   }
@@ -269,6 +279,7 @@ function resolveRecallKnowledgeInner(
   // fixed (Assurance) total; the caller's situational modifier is kept.
   const current=getRecallSkillOptions(actor,target).find(o=>o.id===skillOption.id);
   if(!current){gm.detail='No roll: invalid or stale Recall Knowledge selection.';return {logText:'No eligible Recall Knowledge skill selected.',entriesAdded:[],visiblyFailed:true,applyToIntel:intel=>intel};}
+  if(current.allowedQuestions&&!current.allowedQuestions.includes(primaryQuestion)){gm.detail='No roll: question is outside the selected Lore scope.';return {logText:'Select a question permitted by this Lore.',entriesAdded:[],visiblyFailed:true,applyToIntel:intel=>intel};}
   const effectiveDC = baseDC + esc.adjustment + current.dcAdjustment;
   const fixed=current.fixedTotal;
   const secretRoll=fixed===undefined?rollSecretCheck(skillOption.modifier,effectiveDC,fortune,random?.roll):undefined;
@@ -310,10 +321,10 @@ function resolveRecallKnowledgeInner(
     // source-owned outcome contributions can increase that information budget.
     const bonusKeys:RecallQuestionKey[]=[];
     const budget=(degree==='criticalSuccess'?1+contributions.extraCriticalFacts:0)+(report?1:0);
-    if(bonusSpec&&bonusSpec.key!==primaryQuestion&&!currentIntel.rkAskedQuestions.includes(bonusSpec.key))bonusKeys.push(bonusSpec.key);
+    if(bonusSpec&&(!current.allowedQuestions||current.allowedQuestions.includes(bonusSpec.key))&&bonusSpec.key!==primaryQuestion&&!currentIntel.rkAskedQuestions.includes(bonusSpec.key))bonusKeys.push(bonusSpec.key);
     for(const q of RECALL_QUESTIONS){
       if(bonusKeys.length>=budget)break;
-      if(q.key!==primaryQuestion&&!bonusKeys.includes(q.key)&&!currentIntel.rkAskedQuestions.includes(q.key))bonusKeys.push(q.key);
+      if((!current.allowedQuestions||current.allowedQuestions.includes(q.key))&&q.key!==primaryQuestion&&!bonusKeys.includes(q.key)&&!currentIntel.rkAskedQuestions.includes(q.key))bonusKeys.push(q.key);
     }
     const bonuses=bonusKeys.map(key=>({key,answer:buildTrueAnswer(target,key,false),label:RECALL_QUESTIONS.find(q=>q.key===key)!.label}));
     for(const bonus of bonuses)entries.push({id:nowId(),question:bonus.key,questionLabel:bonus.label,
