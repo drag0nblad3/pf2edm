@@ -46,7 +46,7 @@ export const INVISIBILITY_SIGHT='invisibility-sight';
 export const NONSILVER_PHYSICAL_RESISTANCE='nonsilver-physical-resistance';
 const concrete=new Set([...timedPropertySelectors,'attack-other-than-origin',INVISIBILITY_SIGHT,NONSILVER_PHYSICAL_RESISTANCE,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,'base-fly-speed','ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','all-speeds','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 const simpleConditions=new Set(['dazzled','blinded','deafened','fatigued','immobilized','fleeing']);
-const effectTraits=new Set(['emotion','fear','mental','poison','plant','wood','air','electricity','inhaled','light','visual','detection','revelation','scrying','illusion']);
+const effectTraits=new Set(['emotion','fear','mental','poison','plant','wood','air','electricity','inhaled','light','visual','auditory','detection','revelation','scrying','illusion']);
 function boundPredicate(p:Predicate):boolean{
  if('all' in p)return p.all.every(boundPredicate);
  if('any' in p)return p.any.length>0&&p.any.every(boundPredicate);
