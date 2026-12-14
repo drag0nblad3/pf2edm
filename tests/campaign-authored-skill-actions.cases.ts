@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import type {ExplorationHotspot,DialogueOption} from '../src/types/pf2e';
 import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt,resolveDialogueCheck,resolveDialogueAttempt} from '../src/lib/campaignExploration';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {verifyAncestrySkillAccess} from './campaign-ancestry-skill-access.cases';
 
 // Authored lock and alternate Lore routes.
 import {createStarterRoster as lockRoster} from '../src/data/characterBuilder/iconics/roster/starter';
@@ -21,10 +22,7 @@ assert.equal(resolveExplorationCheck(lock,[noKit],'auto'),undefined);
 assert.equal(resolveExplorationAssurance(lock,[noKit],'auto'),undefined);
 assert.equal(resolveExplorationAssurance(lock,[lockActor],'auto')?.fixedTotal,13);
 const noviceLock={...lockActor,skills:{...lockActor.skills,thievery:{profRank:0 as const,modifier:2}}};
-assert.equal(resolveExplorationCheck(lock,[noviceLock],'auto'),undefined);
-const cleverLock={...noviceLock,level:5,attributes:{...noviceLock.attributes,dex:2},feats:[classifyImportedFeat('Clever Improviser','Ancestry',5)]};
-assert.ok(resolveExplorationCheck(lock,[cleverLock],'auto'));
-assert.equal(resolveExplorationAssurance(lock,[cleverLock],'auto'),undefined);
+verifyAncestrySkillAccess(lock,lockActor,noviceLock);
 const loreLock={...noKit,lores:[{name:'Underworld Lore',profRank:2 as const,modifier:7}]};
 assert.equal(resolveExplorationCheck({...lock,alternateLore:{names:['Underworld'],dc:13}},[loreLock],'auto')?.label,'Underworld Lore');
 assert.equal(resolveExplorationCheck({...lock,skill:'arcana'},[lockActor],'auto'),undefined);
@@ -160,6 +158,15 @@ assert.equal(resolveExplorationAttempt(secularWriting,resolveExplorationCheck(se
 const tenets={...scripture,checkAction:'recall-knowledge-faith-tenets' as const};
 assert.equal(resolveExplorationAttempt(tenets,resolveExplorationCheck(tenets,[canonStudent],'auto'),()=>1)?.check?.degree,'failure');
 assert.equal(resolveExplorationCheck({...tenets,isSecret:false},[canonStudent],'auto'),undefined);
+const ownTenets={...tenets,sameFaithActorIds:[canonStudent.id]};
+const canonDegree=(h:ExplorationHotspot,actor:typeof canonStudent,natural:number)=>resolveExplorationAttempt(h,resolveExplorationCheck(h,[actor],'auto'),()=>natural)?.check?.degree;
+assert.equal(canonDegree(ownTenets,canonStudent,1),'failure'); // One upgrade only.
+assert.equal(canonDegree(ownTenets,canonStudent,12),'success');
+assert.equal(canonDegree(ownTenets,canonStudent,15),'criticalSuccess');
+assert.equal(canonDegree({...ownTenets,sameFaithActorIds:['different-actor']},canonStudent,12),'failure');
+assert.equal(canonDegree({...scripture,sameFaithActorIds:[canonStudent.id]},canonStudent,12),'failure');
+assert.equal(canonDegree(ownTenets,{...canonStudent,feats:[]},12),'failure');
+
 
 // Explicitly authored contexts for four more level-one skill feats.
 const fireFighter={...lockActor,skills:{...lockActor.skills,nature:{profRank:2 as const,modifier:7},survival:{profRank:2 as const,modifier:7}},feats:[classifyImportedFeat('Stifle Flames','Skill',1)]};
@@ -254,3 +261,28 @@ verifyFamiliarSupport({impression,rumor,lock,ancient,hobnobber,expertHobnobber,p
   assert.ok(dialog.gmDetail?.includes('Perception · Seek'));
   assert.equal(resolveDialogueAttempt(disguise,[plain],plain.id,()=>10)?.succeeded,false);
  }
+
+// Assured Identification prevents false ordinary-success results on a
+// source-authored cursed item, while critical success still reveals it.
+const cursedIdentification:ExplorationHotspot={...identify,checkAction:'identify-magic-item',targetTraits:['curse'],outcomes:{success:'An apparently harmless charm.',criticalSuccess:'The charm carries a curse.',failure:'You cannot identify the item.',criticalFailure:'Misidentified'}};
+const cursedCheck=resolveExplorationCheck(cursedIdentification,[identifier],'auto')!;
+assert.ok(cursedCheck);
+const plainIdentifier={...identifier,feats:[]};
+const plainCursedCheck=resolveExplorationCheck(cursedIdentification,[plainIdentifier],'auto')!;
+assert.equal(resolveExplorationAttempt(cursedIdentification,cursedCheck,()=>10)?.narrative,'You cannot identify the item.');
+assert.equal(resolveExplorationAttempt(cursedIdentification,plainCursedCheck,()=>10)?.narrative,'An apparently harmless charm.');
+assert.equal(resolveExplorationAttempt(cursedIdentification,cursedCheck,()=>20)?.narrative,'The charm carries a curse.');
+assert.equal(resolveExplorationAttempt(cursedIdentification,cursedCheck,()=>1)?.narrative,'You cannot identify the item.');
+for(const ordinary of [{...cursedIdentification,targetTraits:[]},{...cursedIdentification,checkAction:'identify-magic' as const},{...cursedIdentification,outcomes:{success:'Identified',failure:'Unclear'}}]){
+ const check=resolveExplorationCheck(ordinary,[identifier],'auto')!;
+ assert.equal(resolveExplorationAttempt(ordinary,check,()=>10)?.succeeded,true);
+}
+// Glean Contents: ordinary failure remains unnoticed; a missing authored
+// critical-failure narrative must not silently erase the discovery clause.
+for(const context of ['decipher-writing-glimpsed','decipher-writing-sealed'] as const){
+ const letter={...glimpsed,checkAction:context,dc:20,outcomes:{success:'Read',failure:'Unclear'}};
+ const check=resolveExplorationCheck(letter,[glanceReader],'auto')!;
+ assert.match(resolveExplorationAttempt(letter,check,()=>1)!.narrative,/owner notices/);
+ assert.equal(resolveExplorationAttempt(letter,check,()=>8)?.narrative,'Unclear');
+ assert.equal(resolveExplorationAttempt(letter,check,()=>20)?.narrative,'Read');
+}

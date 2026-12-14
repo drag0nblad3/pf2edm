@@ -59,7 +59,7 @@ export interface BasicHazardAreaAuthority{
 }
 /** Shared damage roll, independent native basic saves, native damage.
  * Campaign ownership must reserve the trigger and commit ALL outcomes. */
-export function resolveBasicSaveHazard(hazard:BoundBasicSaveHazard,state:readonly Combatant[],authority:BasicHazardAreaAuthority,roll:DieRoller){
+export function resolveBasicSaveHazard(hazard:BoundBasicSaveHazard,state:readonly Combatant[],authority:BasicHazardAreaAuthority,roll:DieRoller,failedDisableActorId?:string){
  if(authority.allRecipientsAndResponsesAuthorized!==true||!authority.recipients.length||
     new Set(authority.recipients.map(r=>r.actorId)).size!==authority.recipients.length||
     new Set(state.map(c=>c.id)).size!==state.length||!authority.recipients.some(r=>r.actorId===authority.triggeringActorId)||
@@ -70,7 +70,7 @@ export function resolveBasicSaveHazard(hazard:BoundBasicSaveHazard,state:readonl
    state.some(c=>c.masterCombatantId===actor.id&&c.companionKind==='eidolon')||![0,2,4].includes(r.coverBonus);
  }))return;
  return resolveHazardSaveEffect({sourceId:hazard.sourceId,spellSourceId:hazard.spellSourceId,save:hazard.save,dc:hazard.dc,formula:hazard.formula,damageType:hazard.damageType,traits:hazard.traits,magical:true,
-  rows:{criticalSuccess:{multiplier:0},success:{multiplier:.5},failure:{multiplier:1},criticalFailure:{multiplier:2}}},state,authority,hazard.placementId+':basic-save',roll);
+  rows:{criticalSuccess:{multiplier:0},success:{multiplier:.5},failure:{multiplier:1},criticalFailure:{multiplier:2}}},state,authority,hazard.placementId+':basic-save',roll,failedDisableActorId===authority.triggeringActorId?failedDisableActorId:undefined);
 }
 
 /** Shared receipt kernel for a reserved basic-save hazard. The primary roster
@@ -91,7 +91,7 @@ export function settleReservedBasicSaveHazard(snapshot:RuleSnapshot<HazardSettle
  if(prior)return state.phase==='spent'&&prior.status==='completed'?{snapshot,receipt:prior}:undefined;
  if(state.phase!=='trigger-pending'||snapshot.revision!==expectedRevision||snapshot.pending)return;
  const draws:number[]=[];
- const result=resolveBasicSaveHazard(hazard,actors,authority,dieRollerFromRandom({next:()=>{const n=random.next();draws.push(n);return n;}}));
+ const result=resolveBasicSaveHazard(hazard,actors,authority,dieRollerFromRandom({next:()=>{const n=random.next();draws.push(n);return n;}}),state.failedThieveryDisable===true?primary.id:undefined);
  if(!result)return;
  const base={transactionId:request.id,actorId:request.actorId,actionId:request.actionId};
  const source:RuleSource={id:hazard.triggerId,kind:'hazard',name:'Published hazard effect',origin:hazard.sourceId};
@@ -105,5 +105,5 @@ export function settleReservedBasicSaveHazard(snapshot:RuleSnapshot<HazardSettle
   changes.push({id:request.id+':settlement:'+id,type:'hazard.basic-save.settlement',entityId:row.actorId,source,data:{degree:row.degree,amount:row.amount,hpLost:row.hpLost,rolled:result.base}});
  }
  events.push({...base,targetIds,id:request.id+':spent',type:'action.completed',data:{placementId:hazard.placementId,sourceId:hazard.sourceId}});
- return commitResolution(snapshot,{hazard:{...state,phase:'spent'},combatants:result.state},request,{events,changes,trace:[]},'completed',[],draws);
+ return commitResolution(snapshot,{hazard:{placementId:state.placementId,sourceId:state.sourceId,targetId:state.targetId,transactionId:state.transactionId,phase:'spent'},combatants:result.state},request,{events,changes,trace:[]},'completed',[],draws);
 }

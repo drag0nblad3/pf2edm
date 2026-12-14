@@ -5373,6 +5373,1263 @@
       "manualFollowups": [
         "Native encounter clock handles the one-minute duration; cross-encounter expiration and player Escape control remain unverified."
       ]
+    },
+    {
+      "sourceId": "spells:3A3ueS9Q0s3U8KXE",
+      "sourceFingerprint": "af634604238675880e427baf11788e901a8626c128dc9c9ba70e101dc8dc7b84",
+      "target": "area",
+      "areaLivingOnly": true,
+      "manualFollowups": [
+        "Metal anathema without a plant or wood trait is not represented in authoritative actor facts. The trait-based poison and persistent-linked Sickened are implemented; reduction/recovery interaction still requires verification."
+      ],
+      "areaTraitPersistent": {
+        "traits": [
+          "plant",
+          "wood"
+        ],
+        "type": "poison",
+        "branches": {
+          "success": {
+            "formula": "1",
+            "condition": {
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1
+            }
+          },
+          "failure": {
+            "formula": "1d4",
+            "condition": {
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 2
+            }
+          },
+          "criticalFailure": {
+            "formula": "1d8",
+            "condition": {
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 3
+            }
+          }
+        }
+      }
+    },
+    {
+      "sourceId": "spells:nb7qD4UXemhQJrSd",
+      "sourceFingerprint": "b1a2634cb53b66506db62a59396c52efc2b856ac6e01b4a0aad88633183aece1",
+      "target": "area",
+      "explicitDamageDegrees": true,
+      "areaTraitPersistent": {
+        "traits": [
+          "ooze",
+          "unholy",
+          "water"
+        ],
+        "type": "spirit",
+        "branches": {
+          "failure": {
+            "rankDie": 4,
+            "multiplier": 1
+          },
+          "criticalFailure": {
+            "rankDie": 4,
+            "multiplier": 2
+          }
+        }
+      }
+    },
+    {
+      "sourceId": "spells:s0i3S4fg2XDQX4a7",
+      "sourceFingerprint": "37e9bbafbb64caed82ed223c8037ef63dffcbf5ea99d37fde545a1c5c0a49377",
+      "target": "area",
+      "areaConditionOnly": true,
+      "areaRecipients": "enemies",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 3
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 2
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TBSHQspnbcqxsmjL",
+              "name": "Frightened",
+              "value": 1
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Frightened does not yet preserve its value when the affected creature damages the caster during its turn."
+      ]
+    },
+    {
+      "sourceId": "spells:XFtO4BBI22Uox2QP",
+      "sourceFingerprint": "59c9017c4f29804b3fc6bfd49091f09cafdf951c85510f4eb1cc6bca5291f89f",
+      "target": "area",
+      "areaLivingOnly": true,
+      "manualFollowups": [
+        "Disease-related save penalty, optional plant destruction, terrain changes and plant counteract are not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:0qaqksrGGDj74HXE",
+      "sourceFingerprint": "4540429cf4bbd7a904b7657a14dd864649458f5e0cc198c9162948c3885d5879",
+      "target": "area",
+      "areaConditionOnly": true,
+      "variableAreaDuration": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 100,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 2,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Apply the source's visibility override manually: invisible targets become concealed instead; other concealment is suppressed for the same duration. The native grant only handles Dazzled."
+      ]
+    },
+    {
+      "sourceId": "spells:1meVElIu1CEVYWkv",
+      "sourceFingerprint": "14046d0be1982c6494a2817f88e82f93001046bccfcab8933919c7fdb5f89c89",
+      "target": "area",
+      "immediateAreaOnly": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1
+            }
+          }
+        ],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Manually maintain the one-round smoke volume, directional concealment across its boundary and dispersal by strong wind. The initial emanation damage excludes the caster."
+      ]
+    },
+    {
+      "sourceId": "spells:NIXXJoGuzvctynBt",
+      "sourceFingerprint": "ece5ed65b7cede3ffa1f532890b995cb79fe49c3a3060dc7d418a54c0256df6b",
+      "target": "area",
+      "areaFlatPersistent": "7iOenKFOx2yZyMO1",
+      "areaTerrain": {
+        "difficult": true,
+        "initialDamage": true,
+        "dismissible": false
+      },
+      "manualFollowups": [
+        "Creatures may Interact to pick up mundane daggers from the terrain; that item grant remains manual."
+      ]
+    },
+    {
+      "sourceId": "spells:NIAHICPpNILGzTd0",
+      "sourceFingerprint": "3bd9b23bc435142ebeba91dc4bf0f9467420d5bbdbe0276c1847cbca49f82c2e",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "The normal one-action cast is automated; reaction casting when a creature attempts Hide remains manual."
+      ]
+    },
+    {
+      "sourceId": "spells:3cq9RTbyIFJaVLNa",
+      "sourceFingerprint": "6ec39f77870248749f2c40e3024c0dcc381baa02cce546ad513590193b0b36a0",
+      "target": "enemy",
+      "creatureOnly": true,
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "qxUkvJx9OIBCE7zz"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "qxUkvJx9OIBCE7zz"
+          ],
+          "multiplier": 2
+        }
+      },
+      "manualFollowups": [
+        "Creature-target damage is automated. Manually account for Hardness bypass up to twice the cast rank; unattended object targeting remains manual."
+      ]
+    },
+    {
+      "sourceId": "spells:NVeN6RrFu12HnTne",
+      "sourceFingerprint": "b1eda175cee738937343e1593bef67d4c49ec633921ab8519f6c2653fbe70124",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "melee"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "RboI4C1ypWp5LNoj"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "T7E6tu5BZxKb26m8",
+              "multiplier": 1
+            }
+          ]
+        },
+        "criticalSuccess": {
+          "packets": [
+            "RboI4C1ypWp5LNoj"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "sourceId": "T7E6tu5BZxKb26m8",
+              "multiplier": 2
+            }
+          ]
+        }
+      },
+      "manualFollowups": [
+        "Damage-triggered healing uses the caster-owned ten-round mark. Adjudicate healing manually only if mixed-type damage prevention leaves actual bleed damage ambiguous; elapsed-time and cross-encounter mark behavior remain unverified."
+      ]
+    },
+    {
+      "sourceId": "spells:g1eY1vN44mgluE33",
+      "sourceFingerprint": "928b5ee381942045d369d57b5f0c97cdcdd477836c2904b723826439b88ce966",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "1",
+              "multiplier": 1
+            }
+          ]
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "sourceId": "1",
+              "multiplier": 2
+            }
+          ]
+        }
+      },
+      "manualFollowups": [
+        "While the recipient takes this spell's persistent electricity damage, manually apply the +1 status attack bonus with metal weapons or electricity effects against it and the –1 status penalty to its saves against electricity effects."
+      ]
+    },
+    {
+      "sourceId": "spells:H481wmQUtEUhxHzi",
+      "sourceFingerprint": "26d9e8e2427f7b26ceeab3830290093566adcba857a399c926d6630ce0150790",
+      "target": "area",
+      "areaBreathingOnly": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 2
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:JhRuR7Jj3ViShpq7",
+      "sourceFingerprint": "2b568399d3ba3575b98616731129d8bf420fa31db042e37c5303f237732797dc",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 2
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 2
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "On failure, Sickened from this spell cannot be reduced below 1 until the target eats raw meat; on critical failure the minimum is 2. Track this floor and the Interact action to bite a corpse manually."
+      ]
+    },
+    {
+      "sourceId": "spells:mFHQ2u4LWiejqKQG",
+      "sourceFingerprint": "8e4e0462e2be561baeb331bff551022214c770d4a7bebe9ccf5dae7e47c5cedc",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 2,
+              "conditionSpeedPenaltyFt": -10
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1,
+              "conditionSpeedPenaltyFt": -10
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1,
+              "conditionSpeedPenaltyFt": -10,
+              "automaticRetch": true
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Track the meal's nourishment in the campaign food system."
+      ]
+    },
+    {
+      "sourceId": "spells:PVXqMko4yGgw90uo",
+      "sourceFingerprint": "7567bfc77966ab0a2c7c9580f6b1d1c65986bfdd5f37f0abaa204efff453f73b",
+      "target": "enemy",
+      "legacy": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 2,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "effect.timed-property",
+            "input": {
+              "recipient": "recipient",
+              "property": "reactions-prohibited",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 2,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "effect.timed-property",
+            "input": {
+              "recipient": "recipient",
+              "property": "reactions-prohibited",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:e1XGnhKNSQIm5IXg",
+              "name": "Stupefied",
+              "value": 2,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "On success apply the -2 status penalty to checks determining reaction effects; on critical failure treat every space as difficult terrain. Reaction routes bypassing the common reaction gate require review."
+      ],
+      "targetIncrement": {
+        "interval": 2,
+        "increment": 1
+      }
+    },
+    {
+      "sourceId": "spells:jsWthW1Qy6tg3SwD",
+      "sourceFingerprint": "67086253a268144c59fcf3c3bdd314a2a07d2069d0ce186bcba3f48ec677d14e",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "effect.check-modifier",
+              "input": {
+                "recipient": "recipient",
+                "selector": "attack rolls against creatures other than origin",
+                "type": "status",
+                "value": -2,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "effect.check-modifier",
+              "input": {
+                "recipient": "recipient",
+                "selector": "attack rolls against creatures other than origin",
+                "type": "status",
+                "value": -1,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 0.5,
+          "after": [
+            {
+              "primitive": "effect.check-modifier",
+              "input": {
+                "recipient": "recipient",
+                "selector": "attack rolls against creatures other than origin",
+                "type": "status",
+                "value": -1,
+                "duration": {
+                  "boundary": "end",
+                  "owner": "recipient",
+                  "turn": "next"
+                }
+              }
+            }
+          ]
+        },
+        "criticalSuccess": null
+      },
+      "legacy": true,
+      "groupedTimedModifiers": true,
+      "manualFollowups": [
+        "Attack-trait skill checks and non-native attack routes are not independently verified."
+      ]
+    },
+    {
+      "sourceId": "spells:GYI4xloAgkm6tTrT",
+      "sourceFingerprint": "a3866442e74ffae7ad5122e21a1e2866d870e5b664569a137ef79d4352e0c21b",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "effect.timed-property",
+              "input": {
+                "recipient": "recipient",
+                "property": "vitality-healing-half",
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "effect.timed-property",
+              "input": {
+                "recipient": "recipient",
+                "property": "vitality-healing-half",
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "Vitality healing outside the native healing transaction, including recurring healing, requires review."
+      ],
+      "groupedTimedModifiers": true
+    },
+    {
+      "sourceId": "spells:OTd17oXwJH9qb1cS",
+      "sourceFingerprint": "3a303b82ba38e056f01499e609a9a3784e3e4bcd169c77991a8a6f43666d6677",
+      "target": "area",
+      "explicitDamageDegrees": true,
+      "manualFollowups": [
+        "On failure or critical failure, a creature killed by fire while affected is reduced to ashes, leaving its gear; resolve that manually."
+      ],
+      "areaSaveWeakness": {
+        "type": "fire",
+        "base": 3
+      }
+    },
+    {
+      "sourceId": "spells:1INVZLR5tMzSPZVZ",
+      "sourceFingerprint": "4df52b751a1ac12f1879799ef88c35acb8e2504af93e41fe2064dce1e3648446",
+      "target": "enemy",
+      "touchForcedMovement": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 30
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 15
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "movement.forced",
+            "input": {
+              "recipient": "recipient",
+              "direction": "away",
+              "feet": 5
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Adjudicate impact with a firm surface: 5 × ceil((cast rank − 2) / 2) bludgeoning damage, and Grab an Edge when applicable. Forced movement itself is automated."
+      ]
+    },
+    {
+      "sourceId": "spells:qJZZdYBdNaWRJFER",
+      "sourceFingerprint": "64ffa8a1d9b77ddba0a5695775d6353b5a822b0012604e391571953362fc66b3",
+      "target": "self",
+      "selfHealing": true,
+      "manualFollowups": [
+        "This cast executes the Hit Point healing alternative only. To choose poison or disease counteraction instead, resolve that alternative manually without executing the healing cast."
+      ]
+    },
+    {
+      "sourceId": "spells:AiWtiVmyasyL42J8",
+      "sourceFingerprint": "fe592a9cf3d17162da7055aeb4aa13fc51089182fb914f59568507cabf4e6416",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:AJh5ex99aV6VTggg",
+                "name": "Off-Guard",
+                "value": null,
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:AJh5ex99aV6VTggg",
+                "name": "Off-Guard",
+                "value": null,
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "Failure: apply the -10-foot circumstance Speed penalty for 1 round. Critical failure: apply Escape-capable immobilization against the spell DC, ending the restraint on successful Escape, and deal additional rank-scaled damage at expiry only if the target did not Escape. These linked riders are not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:g90j3T60ScfWQZaf",
+      "sourceFingerprint": "a1dc621a497ca5441456e60d4861db775ade276510f5dcba3ecf514faf9d31a9",
+      "target": "enemy",
+      "manualFollowups": [
+        "Manually apply the degree- and rank-dependent cold damage each time the living target uses an auditory action or Casts a Spell during the one-minute effect; early Dismiss is also not bound."
+      ],
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "dDUIlJLv7lX3DIdA"
+          ],
+          "multiplier": 2
+        },
+        "failure": {
+          "packets": [
+            "dDUIlJLv7lX3DIdA"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "dDUIlJLv7lX3DIdA"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:wJi0lq4yA5Mlj0MY",
+      "sourceFingerprint": "7f4f81f059a9629579595737636c12584fc0e8e58069542230948dd37c98d397",
+      "target": "enemy",
+      "manualFollowups": [
+        "If this spell reduces its living target to 0 HP, resolve the published death effect and grant the caster one minute of temporary HP equal to damage dealt; this lethal-receipt trigger is not automated."
+      ],
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:hoR6w8BqX2F35Tdx",
+      "sourceFingerprint": "21902e1b6bb00d1d74e3f2ba2bb4d08b68e849469a81a0992615defe9773a609",
+      "target": "enemy",
+      "lastRank": 3,
+      "manualFollowups": [
+        "Apply the +4 circumstance bonus to the Will save when the target cannot understand the caster's language or the caster uses no language. Rank 4+ multi-target heightening is unbound; only ranks 2 and 3 are admitted."
+      ],
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "0",
+              "multiplier": 2
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 2
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "0",
+              "multiplier": 1
+            }
+          ],
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:TBSHQspnbcqxsmjL",
+                "name": "Frightened",
+                "value": 1
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "0",
+              "multiplier": 0.5
+            }
+          ]
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:ZIk1EYbG6l4JuUkO",
+      "sourceFingerprint": "aaa5ddd3b55ec884eb055a7566825e2d94d5fa23e187da882e640033d011f171",
+      "target": "enemy",
+      "manualFollowups": [
+        "Initial Clumsy is bound for the one-minute cap. Manually handle Interact scraping, escalating Clumsy at turn start, Paralyzed at Clumsy 4, and early termination or recovery differences between save degrees."
+      ],
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:i3OJZU2nk64Df3xm",
+              "name": "Clumsy",
+              "value": 2,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:i3OJZU2nk64Df3xm",
+              "name": "Clumsy",
+              "value": 2,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:i3OJZU2nk64Df3xm",
+              "name": "Clumsy",
+              "value": 1,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      }
+    },
+    {
+      "sourceId": "spells:cnRltZAjU9aCklqz",
+      "sourceFingerprint": "6c4836a8147d28db2a6ee74724580cc2159b7a1d920360e22fefb0ad7c8520f2",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Only the initial basic Reflex bludgeoning damage is automated. The tongue tether, Off-Guard while tethered, range constraint, Escape, severing Strike, caster auditory penalty and early termination require a source-owned linked tether."
+      ]
+    },
+    {
+      "sourceId": "spells:v4QHuVOhFD1JMAqu",
+      "sourceFingerprint": "5502052ae5fe0d945d2b1f7e49db9cebb5a4d2ee549a504715d2a7e9e14411d1",
+      "target": "area",
+      "manualFollowups": [
+        "Air elementals now receive the worse save degree. Other creatures made of air without matching traits, and failure/critical-failure speech and breathing restrictions, remain manual."
+      ],
+      "areaWorseSaveTraits": {
+        "all": [
+          "air",
+          "elemental"
+        ]
+      }
+    },
+    {
+      "sourceId": "spells:r3NeUnsgt9mS03Sn",
+      "sourceFingerprint": "38bce9858c8b45da8594df43dbf265e58ab5f7b293c36e819762ccd3de0aac52",
+      "target": "enemy",
+      "legacy": true,
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "melee"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2
+        }
+      },
+      "manualFollowups": [
+        "The ordinary melee hit and critical damage are bound. The +1 circumstance attack bonus and rank-scaled persistent electricity damage against metal armor or metal creatures require authoritative equipment/material predicates; these are not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:9Ga1AOQdHKYXUY4O",
+      "sourceFingerprint": "933f994c8cceecd1b15e8364f69e5aacd7d12020688f8235e93b09a1c3180e18",
+      "target": "enemy",
+      "legacy": true,
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0",
+            "1"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0",
+            "1"
+          ],
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "effect.check-modifier",
+              "input": {
+                "recipient": "recipient",
+                "selector": "all Speeds",
+                "value": -10,
+                "type": "circumstance",
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "conditionalDice": true,
+      "groupedTimedModifiers": true
+    },
+    {
+      "sourceId": "spells:mtlyAyf30JnIvxVn",
+      "sourceFingerprint": "b373c2c2a5d3ff7690d98a453c908583cf2988d639e636facd25e99a2097702c",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "z4vh7m14o6f2hazs"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "z4vh7m14o6f2hazs"
+          ],
+          "multiplier": 2
+        }
+      },
+      "materialDamage": "silver",
+      "manualFollowups": [
+        "The cold packet counts as silver damage. Additional spirit damage against unholy targets requires independent packet material provenance; magical darkness counteraction is also not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:1OiPVy1wuoXi6LR5",
+      "sourceFingerprint": "37f33e7b89e7d39e550d6abd7263d7375914863845ee22ce4005de3c0e80e81e",
+      "target": "area",
+      "legacy": true,
+      "manualFollowups": [
+        "The initial fire damage is bound. The secondary Fortitude save on failed Reflex saves, its critical-failure circumstance penalty, and the resulting Blinded, Deafened and Dazzled effects require a dependent save primitive and are not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:s8gTmnNMg4H4bHEF",
+      "sourceFingerprint": "941c1400ae03626385afcec1d1c9ecacc602df719de32a31764d07b3728ccde8",
+      "target": "area",
+      "legacy": true,
+      "explicitDamageDegrees": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "areaWorseSaveTraits": {
+        "any": [
+          "water",
+          "plant"
+        ]
+      }
+    },
+    {
+      "sourceId": "spells:KR8WgdazifDBjDkW",
+      "sourceFingerprint": "1975978cc396d5086b573da61a12e4d056053ae191c2228f265d7f1dc3ea4725",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:D5mg6Tc7Jzrj6ro7",
+              "name": "Encumbered",
+              "value": null,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:j91X7x0XSomq8d60",
+              "name": "Prone",
+              "value": null
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:D5mg6Tc7Jzrj6ro7",
+              "name": "Encumbered",
+              "value": null,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:D5mg6Tc7Jzrj6ro7",
+              "name": "Encumbered",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "The initial sustained Encumbered window is bound. Extending it with Sustain, up to the one-minute cap, remains manual."
+      ]
     }
   ]
 }

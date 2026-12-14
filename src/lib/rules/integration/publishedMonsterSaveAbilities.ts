@@ -13,6 +13,8 @@ import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
 import {bindEnemySaveCantrip,enemySaveCantripId,ENEMY_SAVE_CANTRIP_PREFIX} from './publishedEnemySaveSpells';
 import {validAbilityFrequency} from './abilityResources';
 import {freshlyRechargedBreath} from './publishedCriticalRecharge';
+import {visualSaveProfiles} from './publishedVisualSaveProfiles';
+import dni from '../../../data/compendium/content-dni.json';
 import catalog from '../../../data/compendium/runtime-monster-save-abilities.json';
 
 const same=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a)) as Json,JSON.parse(JSON.stringify(b)) as Json);
@@ -23,7 +25,7 @@ type CatalogRecord={id:string;parentId:string;name:string;slug:string|null;level
 // Source-reviewed supplemental profile; the generated catalog remains untouched.
 const shriekRoot='pathfinder-monster-core-2:V96EY8vLy7alnun9';
 const shriekRow:CatalogRecord={id:shriekRoot+'/item:w0XMZ6GmkzJcCRyO',parentId:shriekRoot,name:'Piercing Shriek',slug:null,level:4,mechanics:{actions:1,traits:['auditory','mental','primal'],save:'will',dc:23,magical:true,target:{kind:'area',shape:'emanation',rangeFt:30,sizeFt:30,includeOrigin:false},excludeSourceRoot:shriekRoot,damage:[],frequency:{kind:'scope',scope:'day',limit:1},outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[{name:'Sickened',value:1}]},failure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2}]},criticalFailure:{damageMultiplier:0,conditions:[{name:'Sickened',value:2},{name:'Slowed',value:1,expiresWhileCondition:'Sickened',conditionFloor:true}]}}}};
-const records=[...(catalog.records as unknown as CatalogRecord[]),shriekRow];
+const records=[...(catalog.records as unknown as CatalogRecord[]),shriekRow,...visualSaveProfiles];
 const actionId=(r:CatalogRecord)=>PUBLISHED_MONSTER_SAVE_PREFIX+r.parentId+'/'+slug(r);
 const byAction=new Map(records.map(r=>[actionId(r),r]));
 const swarmRows=[{root:'pathfinder-monster-core:NcYbJS5PWBGdNDqh',level:0,dc:14,formula:'1d4'},{root:'pathfinder-monster-core:6wPW2dvpt86Ou6bL',level:1,dc:17,formula:'1d6'}] as const;
@@ -77,6 +79,12 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  const authored=named(effective.abilities),owned=named(actor.abilities);
  if(authored.length!==1||owned.length!==1||!same(authored[0],owned[0]))return;
  const a=owned[0];
+ if(m.requiresVisualOrigin||m.excludeRecipientTrait){
+  const expected=root.abilities.filter(v=>v.name===row.name&&slug(v)===key&&v.action==='action'&&v.actions===m.actions);
+  if(dni.archiveRevision!==catalog.revision||dni.entries.some(e=>e.status==='DNI'&&(e.id===root.id||('root' in e&&e.root===root.id&&'ability' in e&&e.ability===row.name)))||
+     expected.length!==1||a.description!=='Published rule (manual unless separately automated): '+expected[0].text||
+     (m.excludeRecipientTrait&&!root.traits.includes(m.excludeRecipientTrait)))return;
+ }
  if(a.actions!==m.actions||a.type!=='manual'||a.spell!==undefined||!same([...(a.traits??[])].sort(),[...m.traits].sort()))return;
  // JSON numbers widen at import; use the shared four-degree validator before
  // narrowing, rather than accepting an unchecked multiplier or effect table.
@@ -94,7 +102,7 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  const dc=m.dc+delta;
  return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:catalog.revision,fingerprint:JSON.stringify(delta?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
   actions:m.actions,traits:[...m.traits],save:m.save,dc,magical:m.magical,
-  target:structuredClone(m.target),damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{})};
+  target:structuredClone(m.target),damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{})};
 }
 
 /** Lower structured campaign ability data to the shared native save profile.
