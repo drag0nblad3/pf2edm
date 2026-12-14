@@ -1,3 +1,4 @@
+import {MONK_STANCES} from '../earlyClassFeatures';
 import type { ConditionName, ImportedFeat, WeaponGroup } from '../../types/pf2e';
 import { featFromCompendium, lookupCompendiumFeat } from '../pf2eRulesCompendium';
 import { loadResolvedRulesCache } from './resolvedCache';
@@ -100,9 +101,11 @@ function classifyFeatDisplay(
     return {id,name,category,level,extra,actions:2,summary:'Ranged Strike against hunted prey; +2 circumstance to hit; ignores concealment and lesser cover.',
       combatActionKey:'hunters_aim',ruleStatus:'automated',rulesText:hit?.d,traits:hit?.t,prerequisites:hit?.pre,sourceBook:hit?.src};
   }
-  if(category==='Class'&&norm==='jellyfish stance'){
-    const source=lookupCompendiumFeat(name);
-    return {id,name,category,level,extra,actions:1,summary:'Stinging lash unarmed attack with reach; +2 circumstance Reflex saves, Escape and Squeeze.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'class_stance',ruleStatus:'resolved'};
+  // Bind the newer native stance definitions before stale generated metadata.
+  const stance=category==='Class'?Object.entries(MONK_STANCES).find(([label])=>label.toLowerCase()===norm&&['gorilla stance','reflective ripple stance','flood stance','rain of embers stance','stumbling stance','rushing goat stance','twisting petal stance','stoked flame stance','jellyfish stance'].includes(norm)):undefined;
+  if(stance){
+    const source=lookupCompendiumFeat(name),attack=stance[1].attack;
+    return {id,name,category,level,extra,actions:1,summary:`Enter stance to use ${attack.name} (1d${attack.die} ${attack.damageType}); see stance rules for additional benefits.`,rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'class_stance',ruleStatus:'resolved'};
   }
   if(category==='Class'&&['wolf drag','one-inch punch','tiger slash','gorilla pound'].includes(norm)){
     const source=lookupCompendiumFeat(name);
