@@ -135,3 +135,29 @@ import {clueInBonus,spendClueIn} from '../src/lib/rules/integration/investigator
  assert.equal(clueInBonus(reset,ally,target,{encounterId:'next',round:1,nowSeconds:699},tiles),0);
  assert.equal(clueInBonus(reset,ally,target,{encounterId:'next',round:1,nowSeconds:700},tiles),1);
 }
+
+import {lookupEquipment} from '../src/lib/equipmentCompendium';
+import {reviewedPreventiveTincture,isReviewedTemporaryTincture} from '../src/lib/rules/integration/tinctureStock';
+import {itemFor,isNativeDrinkConsumable,healingDoseReadiness} from '../src/lib/rules/integration/healingConsumableAdmission';
+import {timedConsumableGrant} from '../src/lib/rules/integration/timedConsumableEffects';
+{
+ const source=lookupEquipment('equipment:ktjFOp3U0wQD9t0Z')!;
+ const base=reviewedPreventiveTincture(source);
+ assert.ok(base,'reviewed lesser antidote');
+ const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Alchemical Sciences',level:3,formulaBook:[source.n],daily:{vials:{current:2,max:2}},heldWeaponHands:{},heldItemHands:{},shieldHeld:false,freeHands:2,carriedItems:[{id:'kit',name:"Alchemist's Toolkit",hands:1,drawAllowed:false,toolkit:{kind:'alchemy',sourceId:'fixture',bonus:0,worn:true,nativeBaseVerified:false}}]};
+ const made=planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:source.n},1);
+ assert.ok(made.ok,JSON.stringify(made));
+ if(made.ok){
+  const owner=made.state[0],item=made.item;
+  assert.ok(isReviewedTemporaryTincture(item));
+  assert.ok(isNativeDrinkConsumable(item));
+  assert.equal(itemFor(owner,item.id),item);
+  assert.ok(healingDoseReadiness(owner,item).held);
+  assert.equal(timedConsumableGrant(item,120,actor.id)?.expiresAtSeconds,21720);
+  assert.equal(owner.daily?.vials?.current,1);
+  assert.equal(isReviewedTemporaryTincture({...item,name:'Counterfeit'}),false);
+  assert.equal(isReviewedTemporaryTincture({...item,quickAlchemyExpiry:'start-next-turn'}),false);
+  assert.equal(itemFor({...owner,className:'Fighter'},item.id),undefined);
+  assert.equal(expireQuickAlchemy(owner,'end',1).carriedItems?.some(i=>i.consumableId===item.id),false);
+ }
+}
