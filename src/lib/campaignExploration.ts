@@ -1,3 +1,4 @@
+import {authoredInvestigationModifiers} from './rules/exploration/investigationCases';
 import {isDniFeat} from './compendium/contentDni';
 import {familiarSkillSupport} from './rules/exploration/familiarSkillSupport';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
@@ -42,8 +43,9 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
   const kit=actionToolkit(hotspot,party);
   for (const actor of actors) {
     if(actor.currentHp<=0||hasIncapacitatingCondition(actor)||hotspot.checkAction==='force-open-pry'&&!canPryOpen(actor))continue;
+    const investigation=authoredInvestigationModifiers(actor,hotspot.investigationTopicId);
     if(hotspot.checkAction==='sense-motive'){
-      const modifier=challengePerceptionModifier(actor,'sense-motive');
+      const modifier=challengePerceptionModifier(actor,'sense-motive',investigation);
       if(validDc(hotspot.dc)&&Number.isSafeInteger(modifier))checks.push({actor,label:'Perception · Sense Motive',modifier,dc:hotspot.dc});
       continue;
     }
@@ -59,10 +61,10 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       if(!Number.isSafeInteger(base))continue;
       const action=baseAuthoredSkillAction(hotspot.checkAction);
       const support=familiarSkillSupport(actor,skill,action);
-      const modifiers=[...sessionSkillModifiers(actor,skill),...authoredSkillModifiers(hotspot,actor,skill),...support];
+      const modifiers=[...sessionSkillModifiers(actor,skill),...authoredSkillModifiers(hotspot,actor,skill),...support,...investigation];
       const modifier=action==='force-open-pry'?pryingCheckModifier(actor,base):action==='climb'||action==='gather-information'||action==='decipher-writing'||action==='perform'
         ?resolveContextualFeatCheck(actor,action,skill,base,modifiers).total
-        :kit?toolkitCheckModifier(actor,skill,kit,support):base+stackModifiers(modifiers).total;
+        :kit?toolkitCheckModifier(actor,skill,kit,[...support,...investigation]):base+stackModifiers(modifiers).total;
       const tool=action==='force-open-pry'?ownedPryingTool(actor):undefined;
       const label=authoredSkillLabel(hotspot,skill)+(action==='force-open-pry'?(tool?(tool.bonus?' · Levered crowbar':' · Crowbar'):' · No crowbar'):'');
       checks.push({actor,label,modifier,dc:hotspot.dc,...(hotspot.checkAction?{actionSkill:skill}:{})});
@@ -71,7 +73,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       const grant=hotspot.checkAction==='decipher-writing'?'orthographicMastery':'loremaster';
       const lore=actor.lores?.find(l=>normalizeLore(l.name)==='loremaster'&&l.profRank>=2);
       if(lore&&ownedArchetypeGrant({...actor,side:'pc'},grant)){
-        const bonus=stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',hotspot.checkAction)]).total;
+        const bonus=stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',hotspot.checkAction),...investigation]).total;
         checks.push({actor,label:lore.name,modifier:lore.modifier+bonus,dc:hotspot.dc});
       }
     }
@@ -80,12 +82,12 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       const lores=explorationTemporaryLores(actor).filter(l=>normalizeLore(l.name)===substitution.name);
       if(lores.length===1&&[2,4,6,8].includes(lores[0].profRank??0)&&Number.isSafeInteger(lores[0].modifier)){
         const lore=lores[0];
-        const modifier=lore.modifier+stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',baseAuthoredSkillAction(hotspot.checkAction)),...substitution.modifiers]).total;
+        const modifier=lore.modifier+stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',baseAuthoredSkillAction(hotspot.checkAction)),...substitution.modifiers,...investigation]).total;
         checks.push({actor,label:lore.name,modifier,dc:hotspot.dc});
       }
     }
     if (hotspot.alternateLore&&validDc(hotspot.alternateLore.dc)) for (const lore of explorationTemporaryLores(actor)) {
-      if ((lore.profRank??0) > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: lore.modifier+stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',hotspot.checkAction)]).total, dc: hotspot.alternateLore.dc });
+      if ((lore.profRank??0) > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: lore.modifier+stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',hotspot.checkAction),...investigation]).total, dc: hotspot.alternateLore.dc });
     }
   }
   return checks.sort((a,b) => hotspot.isSecret?b.modifier-a.modifier:(b.modifier-b.dc)-(a.modifier-a.dc))[0];
@@ -195,7 +197,7 @@ export function resolvePuzzleBypass(puzzle:OptionalPuzzle,party:CharacterSheet[]
 /** Dialogue skill checks use the same owned proficiency and check degree
  * logic as exploration. Background ties remain narrative, not a bonus. */
 export function dialogueCheckHotspot(opt:DialogueOption):ExplorationHotspot{
- return {id:opt.id,label:opt.label,description:opt.label,skill:opt.skill,checkAction:opt.checkAction,targetTraits:opt.targetTraits,claimedTerritoryOwnerIds:opt.claimedTerritoryOwnerIds,sameFaithActorIds:opt.sameFaithActorIds,physicallyMenacingActorIds:opt.physicallyMenacingActorIds,performanceSpecialty:opt.performanceSpecialty,crimeInvestigation:opt.crimeInvestigation,timeMinutes:opt.timeMinutes,dc:opt.dc,isSecret:opt.isSecret,outcomes:opt.outcomes};
+ return {id:opt.id,label:opt.label,description:opt.label,skill:opt.skill,checkAction:opt.checkAction,targetTraits:opt.targetTraits,claimedTerritoryOwnerIds:opt.claimedTerritoryOwnerIds,sameFaithActorIds:opt.sameFaithActorIds,physicallyMenacingActorIds:opt.physicallyMenacingActorIds,performanceSpecialty:opt.performanceSpecialty,crimeInvestigation:opt.crimeInvestigation,investigationTopicId:opt.investigationTopicId,opensInvestigation:opt.opensInvestigation,timeMinutes:opt.timeMinutes,dc:opt.dc,isSecret:opt.isSecret,outcomes:opt.outcomes};
 }
 export function resolveDialogueCheck(opt:DialogueOption,party:CharacterSheet[],selectedPcId:string){
  return resolveExplorationCheck(dialogueCheckHotspot(opt),party,selectedPcId);

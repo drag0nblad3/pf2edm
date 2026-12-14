@@ -1,3 +1,4 @@
+import type {NumericModifier} from '../rules/resolution/modifiers';
 import {lowHpSkillModifiers} from '../rules/exploration/lowLevelSkillFeats';
 import {senseMotiveClassFeatModifiers} from '../rules/exploration/classFeatSocialChecks';
 import {nativeArmorCheckProfile,armorSkillCandidates} from '../armorCheckRules';
@@ -27,8 +28,8 @@ export function canParticipate(pc:CharacterSheet):boolean {
  return pc.currentHp>0 && !hasIncapacitatingCondition(pc);
 }
 /** Perception is a separate statistic, not a trained skill or Lore. */
-export function challengePerceptionModifier(pc:CharacterSheet,action?:'sense-motive'):number{
- const candidates=[...conditionModifiers(effects(pc),{kind:'check',selector:'perception',attribute:'wis'}),...senseMotiveClassFeatModifiers(pc,action)];
+export function challengePerceptionModifier(pc:CharacterSheet,action?:'sense-motive',extra:readonly NumericModifier[]=[]):number{
+ const candidates=[...conditionModifiers(effects(pc),{kind:'check',selector:'perception',attribute:'wis'}),...senseMotiveClassFeatModifiers(pc,action),...extra];
  return pc.passiveItemBase==='pathbuilder-skill-perception-v1'&&pc.wornItemRules?.length
   ?resolveWornItemModifier(pc,'perception',pc.perception,candidates).total
   :pc.perception+stackModifiers(candidates).total;

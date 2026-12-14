@@ -1,3 +1,4 @@
+import {planAuthoredInvestigation} from '../lib/rules/exploration/investigationCases';
 import {explorationInspectionAvailable,spendExplorationInspection} from '../lib/rules/integration/investigatorInspection';
 import {createSessionSpiritActions} from './sessionSpiritActions';
 import {campaignElapsedSeconds} from '../lib/campaigns/campaignElapsedTime';
@@ -592,6 +593,15 @@ function useSessionRunnerController({
     setPartyDaily(prev=>({...prev,[actor.id]:{...(prev[actor.id]??actor.daily),actionReadyAt:{...(prev[actor.id]??actor.daily)?.actionReadyAt,...daily.actionReadyAt}}}));
     return true;
   };
+  const settleAuthoredLead=(actor:CharacterSheet,context:Pick<ExplorationScene['hotspots'][number],'investigationTopicId'|'opensInvestigation'|'checkAction'>,minutes:number,interrogation=false)=>{
+    const now=inspectionNow();
+    if(now===undefined)return 0;
+    const plan=planAuthoredInvestigation(actor,context,now,minutes,interrogation);
+    if(!plan)return 0;
+    setPartyDaily(prev=>({...prev,[actor.id]:{...(prev[actor.id]??actor.daily),investigationCases:plan.daily.investigationCases,actionReadyAt:{...(prev[actor.id]??actor.daily)?.actionReadyAt,...plan.daily.actionReadyAt}}}));
+    setRecoveryLog(prev=>[actor.name+' · Pursue a Lead: '+context.investigationTopicId+(plan.replaced?' (replaced '+plan.replaced+')':''),...prev.slice(0,12)]);
+    return plan.extraMinutes;
+  };
   const advanceExplorationTime=(minutes:number,label:string)=>{
     if(minutes>0)advanceClockWithFatigue(minutes,`${label} (+${formatDuration(minutes)}).`);
   };
@@ -659,7 +669,10 @@ function useSessionRunnerController({
     }
 
     const minutes=hotspotMinutes(hs,check?.actor,check?.actionSkill);
-    if(!check||!result.check||useAssurance||!settleExplorationInspection(actor,hs.checkAction,minutes))advanceExplorationTime(minutes+(follow?.check?.degree?0.1:0),`Investigate: ${hs.label}`);
+    const paid=(!check||!result.check||useAssurance||!settleExplorationInspection(actor,hs.checkAction,minutes))?minutes:0;
+    const duration=paid+(follow?.check?.degree?0.1:0);
+    const extra=succeeded&&check&&result.check?settleAuthoredLead(actor,hs,duration):0;
+    advanceExplorationTime(duration+extra,`Investigate: ${hs.label}`);
 
   };
 
@@ -762,7 +775,9 @@ function useSessionRunnerController({
     }
 
     const minutes=dialogueMinutes(opt,actor,outcome.actionSkill);
-    if(!settleExplorationInspection(actor,opt.checkAction,minutes))advanceExplorationTime(minutes,`Conversation: ${turn.speakerName}`);
+    const paid=settleExplorationInspection(actor,opt.checkAction,minutes)?0:minutes;
+    const extra=settleAuthoredLead(actor,opt,paid,true);
+    advanceExplorationTime(paid+extra,`Conversation: ${turn.speakerName}`);
     const attempt=dialogueAttemptKey(opt,actor.id);
     setAskedOptionIds(prev=>prev.includes(attempt)?prev:[...prev,attempt]);
 
