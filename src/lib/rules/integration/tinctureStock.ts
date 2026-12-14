@@ -22,7 +22,7 @@ const sources=new Set([
  'equipment:uG3xtNrs26scOVgW',
 ]);
 export function reviewedPreventiveTincture(r:EquipmentRecord|undefined):Omit<ConsumableItem,'id'|'quantity'|'usedThisSession'>|undefined{
- if(!r||!sources.has(r.id)||lookupEquipment(r.id)!==r||!r.rm||r.ra!=='common'||!['ORC','OGL'].includes(r.license)||r.type!=='consumable'||r.category!=='elixir'||r.usage!=='held-in-one-hand'||!['alchemical','elixir','consumable'].every(t=>r.t.includes(t))||r.t.includes('infused')||r.stats.damage||(r.stats.uses as {max?:unknown}|undefined)?.max!==1||!/^Activate (?:A|◆|1) \\(manipulate\\)\\n/.test(r.d))return;
+ if(!r||!sources.has(r.id)||lookupEquipment(r.id)!==r||!r.rm||r.ra!=='common'||!['ORC','OGL'].includes(r.license)||r.type!=='consumable'||r.category!=='elixir'||r.usage!=='held-in-one-hand'||!['alchemical','elixir','consumable'].every(t=>r.t.includes(t))||r.t.includes('infused')||r.stats.damage||(r.stats.uses as {max?:unknown}|undefined)?.max!==1||!/^Activate (?:A|◆|1) \(manipulate\)\n/.test(r.d))return;
  return {equipmentSourceId:r.id,name:r.n,category:'elixir',itemLevel:r.l,traits:r.t};
 }
 export function isReviewedTemporaryTincture(item:ConsumableItem):boolean{
