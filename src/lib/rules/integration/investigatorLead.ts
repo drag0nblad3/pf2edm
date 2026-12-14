@@ -20,7 +20,7 @@ function ownsInvestigation(actor:Combatant):boolean{
 export function assignDefaultInvestigation(state:Combatant[],ambush:boolean):Combatant[]{
  const target=ambush?undefined:state.filter(c=>c.side==='enemy'&&!c.defeated&&c.currentHp>0&&Number.isFinite(c.level))
   .sort((a,b)=>b.level-a.level||(a.id<b.id?-1:a.id>b.id?1:0))[0];
- return state.map(c=>ownsInvestigation(c)?{...c,investigationTargetId:target?.id}:c);
+ return state.map(c=>ownsInvestigation(c)?{...c,investigationTargetId:target?.id}:c.investigationTargetId?{...c,investigationTargetId:undefined}:c);
 }
 /** Only callers that establish a relevant investigative check use this bonus. */
 export function investigationCheckModifier(actor:Combatant,targetId:string):number{

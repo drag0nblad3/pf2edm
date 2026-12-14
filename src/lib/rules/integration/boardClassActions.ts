@@ -19,7 +19,7 @@ import { checkCreatureLine } from '../combat/visibility';
 import type { Combatant, CombatEncounterData, CombatLogEntry, DamagePacket, DamageComponent, DarknessZone, GridTile, ImportedFeat, MapLightSource, PendingHeroReroll, SpellEntry, TurnWeaponAttempt, WeaponAttack } from '../../../types/pf2e';
 import type { PlayerActionKind } from '../../playerRules';
 import { devisedForStrike, forensicMedicine, knownKineticElements, consumeGuidance, weaponReady, combineStrikePackets, swashbucklerPrecision, eligibleSpellstrike, monkFlurryWeaponEligible, preciseStrikeWeaponEligible, strikeRangeIncrement, designateRangerPrey, hasRangerMonsterHunter } from '../../playerRules';
-import { cannotAct, hasCondition, checkLineAndCover, addOrUpdateCondition, removeCondition, resolveRolledEffectSave, unseenStateFor } from '../../combatEngine';
+import { cannotAct, hasCondition, addOrUpdateCondition, removeCondition, resolveRolledEffectSave, unseenStateFor } from '../../combatEngine';
 import { rollD20, rollFormula, degreeLabel } from '../../pf2eRules';
 import { buildCastOptions, type CastOption } from '../../spellcasting';
 import { hasActionGrant } from '../imports/actionGrants';

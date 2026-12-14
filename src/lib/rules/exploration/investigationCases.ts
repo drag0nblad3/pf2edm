@@ -27,5 +27,5 @@ export function planAuthoredInvestigation(actor:CharacterSheet,context:TopicCont
  if(!absoluteActionReady(actor.daily,PURSUE,start,600))return;
  const replaced=prior.active.length===2?prior.active[0]:undefined;
  const daily:DailyResources={...spendAbsoluteAction(actor.daily,PURSUE,start,600),investigationCases:{active:[...prior.active.filter(id=>id!==replaced),topic],dismissedToday:[...prior.dismissedToday,...(replaced?[replaced]:[])]}};
- return {daily,extraMinutes:combined?0:1,replaced};
+ return {daily,extraMinutes:combined?0:1,replaced,cooldownKey:PURSUE,readyAt:start+600};
 }
