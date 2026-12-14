@@ -102,6 +102,8 @@ export interface ImportedFeat {
     | 'reach_spell'
     | 'widen_spell'
     | 'conceal_spell'
+    | 'monk_strike'
+    | 'monk_defense'
     | 'class_stance'
     | 'fascinating_performance'
     | 'bon_mot' | 'dirty_trick'
@@ -479,6 +481,8 @@ export interface CharacterSheet {
   equipmentSourceIds?: Readonly<Record<string, string>>;
   /** Structured PF2e inventory tracking held, worn, stowed, dropped, bulk, and daily invested (attuned) state. */
   inventory?: InventoryItemEntry[];
+  /** Already included in max/current HP by a verified worn equipment transaction. */
+  wornEquipmentHpBonus?: number;
   /** Exact inventor innovation item; never derived from name or another copy. */
   weaponInnovation?:import('../../lib/rules/integration/inventorInnovation').WeaponInnovation;
   /** Exact granted armor instance; not an inferred equipment label. */

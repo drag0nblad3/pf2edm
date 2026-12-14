@@ -1,3 +1,5 @@
+import {floodStanceRemaining} from '../../earlyClassFeatures';
+import {applySubmergedAirLoss} from './aquaticBreath';
 import {isBardComposition} from './bardComposition';
 import {recordPsychicCast} from './psychicPsyche';
 import type {CastKind} from '../../spellcasting';
@@ -30,6 +32,13 @@ export function planSpellCastDebit(state:readonly Combatant[],selection:CastExec
  if(!debit)return {ok:false,reason:'Action resources unavailable'};
  // Apply both changes to a new state, without mutating the source. MAP is
  // charged at the spell attack attempt, not merely starting a spell.
- const next=applyCombatActionDebit(state,debit).map(c=>c.id===actor.id?recordPsychicCast({...c,...plan.resources,...(composition?{compositionUsedThisTurn:true}:{})}):c);
+ const next=applyCombatActionDebit(state,debit).map(c=>{
+   if(c.id!==actor.id)return c;
+   const cast=recordPsychicCast({...c,...plan.resources,...(composition?{compositionUsedThisTurn:true}:{})});
+   // Subtle spells explicitly require no speech. Ordinary verbal casting
+   // ends Flood Stance even on dry ground, and spends submerged air.
+   return floodStanceRemaining(cast)>0&&!spell.traits?.some(t=>t.trim().toLowerCase()==='subtle')
+     ?applySubmergedAirLoss(cast,!!cast.aquaticBreath,'flood-cast:'+cast.id+':'+(cast.stanceTurnSequence??0),'speech'):cast;
+ });
  return {ok:true,spell,state:next,casterIndex:plan.option.casterIndex,castKind:plan.option.kind};
 }

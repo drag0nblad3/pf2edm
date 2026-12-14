@@ -13,6 +13,8 @@ export interface Combatant {
   /** Encounter-only shared stance state, with actor-local turn sequence. */
   stanceState?: import('../../lib/rules/effects/stances').StanceState;
   stanceTurnSequence?: number;
+  /** Enemy-specific, one-Swing openings from a landed melee Strike. */
+  stumblingOpenings?: readonly {targetId:string;throughTurn:number}[];
   /** Encounter-local rule effects, persisted with the combatant snapshot. */
   sourceScopedEffects?: SourceScopedEffect[];
   /** Recipient-owned, exact compiled effect occurrences in encounter state. */
@@ -73,7 +75,7 @@ export interface Combatant {
   perception: number;
   initiative: number;
   /** Actual initiative statistic and encounter-local first-round lifecycle. Missing on old snapshots means unknown. */
-  initiativeStatistic?: 'perception' | 'stealth' | 'deception' | 'performance' | 'other';
+  initiativeStatistic?: 'perception' | 'stealth' | 'deception' | 'performance' | 'warfare-lore' | 'other';
   firstRoundActive?: boolean;
   firstTurnStarted?: boolean;
   saves: Record<SaveKey, number>;

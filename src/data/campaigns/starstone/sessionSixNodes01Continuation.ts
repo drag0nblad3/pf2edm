@@ -57,7 +57,7 @@ export const nodes: Record<string, SessionNode> = {
           id: 'hs-s6-wreck-rig',
           exclusiveGroup: 's6-wreck-salvage',
           label: 'Swing Across the Surge Pool to Rig the Broken Boom (Acrobatics)',
-          description: 'Tightrope a wet spar across the razor-coral channel to secure a rescue pulley-line from the wreck to the high ledge.',
+          description: 'Tightrope a wet spar across the razor-coral channel to secure a rescue pulley-line from the wreck to the high ledge, using rope from your Adventurer’s Kit or the wreck’s rigging.',
           skill: 'acrobatics',
           dc: 22,
           setFlagOnSuccess: 's6_wreck_rigged',

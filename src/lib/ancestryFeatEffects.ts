@@ -1,3 +1,5 @@
+import {adoptedFeatAccess} from './generalAncestryAccess';
+import {generalRankSources,ownsGeneralRankFeat} from './generalProficiencyFeats';
 import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import { ALL_SKILLS } from './pf2eRules';
 import {acquiredClassChoiceRanks} from './sourceClassProgression';
@@ -75,8 +77,7 @@ export function nativeAncestryWeaponRank(className:string,level:number,weapon:Fa
  const archetype=archetypeWeaponCategory({level,feats},weapon);
  const archetypeRank=archetype?getClassWeaponRank(className,level,archetype,weapon.group,selectedGroup,subclass):0;
  const choice=acquiredClassChoiceRanks(className,level,feats);
- const proficiency=lookupCompendiumFeat('Weapon Proficiency');
- const martial=weapon.category==='martial'&&proficiency?.sourceId&&feats.some(f=>f.category==='General'&&!!f.slot&&f.level<=level&&f.publishedFeatSourceId===proficiency.sourceId)?(level>=11?4:2):0;
+ const martial=weapon.category==='martial'&&feats.some(f=>ownsGeneralRankFeat(f,level,generalRankSources.weapon))?(level>=11?4:2):0;
  return Math.max(base,familiar,rankFloor,archetypeRank,martial,choice[weapon.category]??0,choice[category]??0) as ProficiencyRank;
 }
 
@@ -123,7 +124,7 @@ export function ancestrySpeedPenalties(actor:Combatant,penalties:readonly number
 type AncestryActor = Partial<Pick<Combatant,'id'|'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'feats'|'level'|'masterCombatantId'|'heldWeaponHands'|'sourceScopedEffects'>>;
 export function ownsAncestryFeat(actor:AncestryActor,trait:string,name:string):boolean{
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
-  !!actor.playerAncestry&&!!actor.playerHeritage&&matchesAncestryFeat([trait],actor.playerAncestry,actor.playerHeritage)&&
+  !!actor.playerAncestry&&!!actor.playerHeritage&&(matchesAncestryFeat([trait],actor.playerAncestry,actor.playerHeritage)||adoptedFeatAccess(actor.feats??[],actor.level??0,lookupCompendiumFeat(name)?.sourceId,[trait]))&&
   !!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.level<=(actor.level??0)&&normalizeRulesName(f.name)===normalizeRulesName(name));
 }
 type AncestryBonusGrant={name:string;category:'Skill'|'General';sourceFeat:string;extra?:string};
@@ -133,7 +134,6 @@ const ancestryFixedBonusGrants:readonly AncestryBonusGrant[]=[
  {name:'Shameless Request',category:'Skill',sourceFeat:'Harmlessly Cute'},
  {name:'Ride',category:'General',sourceFeat:'Rough Rider'},
  {name:"Crafter's Appraisal",category:'Skill',sourceFeat:'Eye for Treasure'},
- {name:'Quick Squeeze',category:'Skill',sourceFeat:'Slither'},
  {name:'Impressive Performance',category:'Skill',sourceFeat:'Earned Glory'},
  {name:'Hobnobber',category:'Skill',sourceFeat:'Sociable'},
  {name:'Charming Liar',category:'Skill',sourceFeat:'Callow May'},
@@ -167,7 +167,13 @@ export {titanSlingerApplies} from './rules/integration/weaponStepRules';
 export {GRASPING_REACH_SOURCE,ownsGraspingReach,graspingReachWeaponEligible,graspingReachSelection,graspingReachActive,selectGraspingReachWeapon,reconcileGraspingReach} from './rules/integration/ancestryEquipmentModes';
 export function verySneakyMaxDistance(actor:AncestryActor,speed:number):number{
  const base=Math.max(0,Math.floor(speed/10)*5);
- return ownsAncestryFeat(actor,'goblin','Very Sneaky')?Math.min(speed,base+5):base;
+ const extended=actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&[
+  {trait:'wayang',feat:'Refined Motion in Darkness',sourceId:'feats:yJhMyG1HHUZEX7SS'},
+  {trait:'goblin',feat:'Very Sneaky',sourceId:'feats:oeGowXO2P6rHbZfY'},
+  {trait:'fetchling',feat:'Slink',sourceId:'feats:LbyNDCxFEkjp0iG7'},
+  {trait:'hobgoblin',feat:'Sneaky',sourceId:'feats:augNhQ51eSlZyead'},
+ ].some(row=>ancestryIdentity(actor.playerAncestry??'')===row.trait&&!!ownedFixedAncestrySource(actor.feats??[],actor.level??0,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'));
+ return extended?Math.min(speed,base+5):base;
 }
 /** Only explicitly authored terrain causes qualify. A forest/mountain map
  * theme alone does not establish what made an individual square difficult.
@@ -242,6 +248,13 @@ export function dragonsPresenceDemoralizeModifier(actor:AncestryActor,target:Pic
 }
 export function harmlesslyCuteInitiativeModifier(actor:AncestryActor,skill:string):NumericModifier|undefined{
  return ownsAncestryFeat(actor,'leshy','Harmlessly Cute')&&normalizeRulesName(skill)==='deception'?{source:'Harmlessly Cute',type:'circumstance',value:1}:undefined;
+}
+
+/** Ambush Awareness owns the encounter tie priority independently of the
+ * compiled Perception initiative bonus. It never changes a rolled total. */
+export function ambushAwarenessTiePriority(actor:AncestryActor):boolean{
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&ancestryIdentity(actor.playerAncestry??'')==='goloma'&&
+ (ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat:'Ambush Awareness',sourceId:'feats:7w8O3g3KM1HCDBSL'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
 }
 
 /** Scoped versatile feat save candidates; caller provides actual save/effect traits. */

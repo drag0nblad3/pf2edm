@@ -3,7 +3,16 @@ import raw from '../../../data/compendium/creatures.json';
 import dni from '../../../data/compendium/content-dni.json';
 import {publishedSenseSource,ownedSenseSource} from './publishedSenseSource';
 
-type TravelName='Forest Passage'|'Rugged Travel';
+type TravelName='Forest Passage'|'Rugged Travel'|'Terrain Advantage';
+// Pinned Terrain Advantage occurrences: Scout 55Hvc61MUgVoahwb,
+// Defender 8wxpM0AIu2KtOOy1, Tidewater Guard EvFyDhY5fz8MJPWT.
+const terrainAdvantageSources:Readonly<Record<string,string>>={
+ 'pathfinder-monster-core:V8w4iOwUMPqYnqVE':'lizardfolk defender',
+ 'pathfinder-monster-core:WZRHV2WU0SkpbtJI':'lizardfolk defender',
+ 'pathfinder-npc-core:3Hv0EXBkCOcSOTfp':'tidewater guard',
+};
+const terrainAdvantageText=(id:string)=>terrainAdvantageSources[id]===undefined?undefined:
+ 'Non-lizardfolk creatures that are in difficult terrain or are in water and lack a swim Speed are @UUID[Compendium.pf2e.conditionitems.Item.Off-Guard] to the '+terrainAdvantageSources[id]+'.';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const ruggedText='A kholo ignores the first square of difficult terrain they move into each time they Step or Stride.';
 const forestText=/^The [a-z -]+ ignores (?:any )?difficult terrain caused by plants, such as bushes, vines, and undergrowth\.(?: Even plants manipulated by magic don't impede their progress\.)?$/;
@@ -18,10 +27,10 @@ function travelSource(id:string,name:TravelName){
  if(rows.length!==1)return;
  const a=rows[0];
  return a.action==='passive'&&a.actions===null&&!a.traits.length&&
-   (name==='Rugged Travel'?a.text===ruggedText:forestText.test(a.text))?a:undefined;
+   (name==='Rugged Travel'?a.text===ruggedText:name==='Terrain Advantage'?a.text===terrainAdvantageText(id):forestText.test(a.text))?a:undefined;
 }
 export function isPublishedTerrainTravelRoot(id:string):boolean{
- return !!(travelSource(id,'Forest Passage')||travelSource(id,'Rugged Travel'));
+ return !!(travelSource(id,'Forest Passage')||travelSource(id,'Rugged Travel')||travelSource(id,'Terrain Advantage'));
 }
 export function ownsPublishedTerrainTravel(actor:Combatant,name:TravelName):boolean{
  const root=ownedSenseSource(actor);

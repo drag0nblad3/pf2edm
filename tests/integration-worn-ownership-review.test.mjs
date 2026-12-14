@@ -18,8 +18,8 @@ const spawn=sheet=>initializeCombatants([sheet],encounter,[]).find(c=>c.side==='
 const keys=['fortitude','reflex','will'];
 const positiveTags=p=>typeof p==='string'?[p.replace(/^item:trait:/,'')]:p.and?p.and.flatMap(positiveTags):positiveTags(p.or[0]);
 const tags=p=>p.flatMap(positiveTags);
-const contextual=['item:magical','forced-movement','inflicts:prone','inflicts:dazzled','origin:trait:unholy','initial-disease-exposure'];
-const facts=options=>({magical:options.includes('item:magical'),forcedMovement:options.includes('forced-movement'),inflictsProne:options.includes('inflicts:prone'),inflictedConditions:options.includes('inflicts:dazzled')?['Dazzled']:[]});
+const contextual=['item:magical','forced-movement','inflicts:prone','inflicts:dazzled','origin:trait:unholy','origin:trait:fiend','initial-disease-exposure','inflicts:confused','inflicts:controlled','inflicts:frightened','inflicts:stupefied'];
+const facts=options=>({magical:options.includes('item:magical'),forcedMovement:options.includes('forced-movement'),inflictsProne:options.includes('inflicts:prone'),inflictedConditions:['Dazzled','Confused','Controlled','Frightened','Stupefied'].filter(c=>options.includes('inflicts:'+c.toLowerCase()))});
 // The separate rules-worn-save-ownership suite covers per-item rune mechanics.
 // Check every source here and exercise tier authentication on a general save bonus.
 const tierExample=catalog.records.find(item=>item.saveModifiers[0].selectors.includes('saving-throw') &&
@@ -44,7 +44,7 @@ for(const item of catalog.records){
   const checkpoint=a=>({version:1,identity,snapshot:initialCombatantSnapshot([a]),ownerId:a.id,round:1,sequence:0,presentedReceipts:0,lightSources:[],darknessZones:[],logs:[],consumablesUsedByPc:{},adjudicationNotes:[],outcome:'active'});
   const decode=(a,authority,owner=sheet)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(a)),identity,new Map(),authority,expectedEncounterWornSkills([owner])).snapshot.state[0];
   const original=item.saveModifiers[0],selector=original.selectors.includes('saving-throw')?'fortitude':original.selectors[0],defenseDC=selector.endsWith('-dc'),save=selector.replace(/-dc$/,''),options=tags(original.predicate),traits=options.filter(t=>!contextual.includes(t)),context=facts(options),id=item.id+'/rule:'+original.index;
-  const roll=a=>defenseDC?resolveEffectiveSave(a,save,[],traits,undefined,undefined,{...context,defenseDC:true}):resolveRolledEffectSave(a,save,10,20,traits,[],options.includes('origin:trait:unholy')?['unholy']:[],{magical:context.magical,movement:context,affliction:options.includes('initial-disease-exposure')?{kind:'exposure'}:undefined});
+  const roll=a=>defenseDC?resolveEffectiveSave(a,save,[],traits,undefined,undefined,{...context,defenseDC:true}):resolveRolledEffectSave(a,save,10,20,traits,[],['unholy','fiend'].filter(t=>options.includes('origin:trait:'+t)),{magical:context.magical,movement:context,affliction:options.includes('initial-disease-exposure')?{kind:'exposure'}:undefined});
   const active=a=>roll(a).trace.some(t=>t.modifier.source===id||t.modifier.source.startsWith(id+'/'));
   const baseline=plain.saves[save];
   assert.equal(active(actor),true,item.id+' equipped trace');positive++;

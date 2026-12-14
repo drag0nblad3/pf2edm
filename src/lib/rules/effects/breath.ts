@@ -14,6 +14,8 @@ export interface BreathState {
  readonly checks:number;
  readonly lastTurn:number;
  readonly airLossEvents:readonly string[];
+ /** Source grants are usable once per uninterrupted breath. */
+ readonly capacitySources?:readonly string[];
  readonly dead:boolean;
 }
 export type BreathEffect=
@@ -25,7 +27,8 @@ const integer=(n:number)=>Number.isSafeInteger(n);
 function valid(s:BreathState){
  return !!s.actorId&&!!s.sourceId&&integer(s.remaining)&&s.remaining>=0&&integer(s.checks)&&s.checks>=0&&
   integer(s.lastTurn)&&s.lastTurn>=0&&(!s.checks||s.remaining===0)&&(!s.dead||s.remaining===0)&&
-  new Set(s.airLossEvents).size===s.airLossEvents.length&&s.airLossEvents.every(Boolean);
+  new Set(s.airLossEvents).size===s.airLossEvents.length&&s.airLossEvents.every(Boolean)&&
+  (!s.capacitySources||new Set(s.capacitySources).size===s.capacitySources.length&&s.capacitySources.every(Boolean));
 }
 export function startHoldingBreath(actorId:string,sourceId:string,constitutionModifier:number,lastCompletedTurn:number,mustHoldBreath:boolean,capacity?:number){
  if(!actorId||!sourceId||!integer(constitutionModifier)||!integer(lastCompletedTurn)||lastCompletedTurn<0||!mustHoldBreath)return;
@@ -35,6 +38,13 @@ export function startHoldingBreath(actorId:string,sourceId:string,constitutionMo
  const state:BreathState={actorId,sourceId,remaining,checks:0,lastTurn:lastCompletedTurn,airLossEvents:[],dead:false};
  const effects:BreathEffect[]=remaining===0?[{kind:'suffocation-unconscious',sourceId}]:[];
  return {state,effects};
+}
+/** Extend one live breath once per source. Switching an effect off and on
+ * cannot refill air or recover a suffocating creature. */
+export function extendBreathCapacity(s:BreathState,actorId:string,sourceId:string,capacity:number):BreathState{
+ if(!valid(s)||s.dead||s.remaining===0||s.actorId!==actorId||!sourceId||
+    !integer(capacity)||capacity<0||capacity>3000||s.capacitySources?.includes(sourceId))return s;
+ return {...s,remaining:Math.max(s.remaining,capacity),capacitySources:[...(s.capacitySources??[]),sourceId]};
 }
 function loseAir(s:BreathState,amount:number){
  const remaining=Math.max(0,s.remaining-amount);

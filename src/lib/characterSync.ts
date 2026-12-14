@@ -1,5 +1,6 @@
 import {rescaledCompanionHp} from './campaigns/companionVitality';
 import { projectReimportWornArmor } from './inventoryArmor';
+import {preservedWornHpBonus,syncSharedEquipmentHp} from './inventoryVitality';
 import { applyFamiliarStats } from './characterCompanionStats';
 import { preserveArmorRuneStatistics, preserveOwnedWeapon, baseWeaponName, explicitRuneTier } from './rules/imports/equipmentProvenance';
 import { carryFeatSourceHints } from './rules/integration/persistedFeatSources';
@@ -184,10 +185,15 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
   for (const f of old.feats.filter(f => f.dailyChoice)) if (!feats.some(n => norm(n.name) === norm(f.name))) feats.push(f);
   const armorProjection=projectReimportWornArmor(old,next);
   if(armorProjection?.ok===false)return old;
-  return {
+  const hpDelta=preservedWornHpBonus(old,next);
+  if(hpDelta===undefined)return old;
+  const maxHp=next.maxHp+hpDelta;
+  const merged:CharacterSheet={
     ...next,
     xp: old.xp, pendingLevelUp: old.pendingLevelUp,
-    currentHp: preserveHitPointDeficit(old.currentHp, old.maxHp, next.maxHp),
+    maxHp,
+    wornEquipmentHpBonus:old.wornEquipmentHpBonus,
+    currentHp: preserveHitPointDeficit(old.currentHp, old.maxHp, maxHp),
     tempHp: old.tempHp,
     heroPoints: old.heroPoints,
     focusPointsCurrent: Math.max(0, Math.min(next.focusPointsMax, next.focusPointsMax - Math.max(0, old.focusPointsMax - old.focusPointsCurrent))),
@@ -227,4 +233,5 @@ export function preserveCampaignCharacterState(old: CharacterSheet, next: Charac
     ...mergePreservedBuildRecords(old, next),
     companions: mergedCompanions ?? old.companions,
   };
+  return old.wornEquipmentHpBonus||hpDelta?syncSharedEquipmentHp(merged):merged;
 }

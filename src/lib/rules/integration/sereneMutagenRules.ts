@@ -1,5 +1,6 @@
 import type {ConditionInstance,DegreeOfSuccess,SaveKey} from '../../../types/pf2e';
-import {reviewedMutagens,activeReviewedMutagens} from './reviewedMutagenLifecycle';
+import {reviewedMutagens} from './reviewedMutagenProfiles';
+import {activeReviewedMutagens} from './reviewedMutagenLifecycle';
 import type {NumericModifier} from '../resolution/modifiers';
 import {perDieDamageModifier,damageFormulaDice,damageFormulaWithPerDiePenalty,adjustRolledDamagePerDie} from '../resolution/damagePerDie';
 

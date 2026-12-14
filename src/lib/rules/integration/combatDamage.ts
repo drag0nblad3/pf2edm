@@ -11,7 +11,8 @@ import {regenerationPreventsDeath,suppressRegenerationFromDamage,regenerationAct
 import type {DurationClockContext} from '../effects/durations';
 import {fallRequiresProne} from '../effects/movement';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
-import {settlePersistentRecovery} from './persistentDamage';
+import {persistentDamageType,settlePersistentRecovery} from './persistentDamage';
+import {wornPersistentResistance} from './wornResistanceEquipment';
 import {oracleCurseDefenses} from '../../oracleClass';
 import {actorDraconicResistance} from '../../versatileHeritageChoices';
 import {settleCombatTemporaryHp,reconcileCombatTemporaryHp,reconcileFullHealthTemporaryHp} from './combatTemporaryHp';
@@ -37,13 +38,14 @@ import {orcFerocityEligible,spendAncestryDailyUse} from '../../ancestryReactions
 import {dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp,shiftKnockedOutInitiative} from './dyingState';
 import type { Combatant, DamagePacket, ConditionInstance } from '../../../types/pf2e';
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition } from '../../combatEngine';
-import { damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
+import { canonicalDamageType, damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { extendMartialPerformance } from './bardComposition';
 import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
 import { absorbTemporaryHP, resolveShieldBlock } from '../resolution/damage';
 import { type DieRoller } from '../resolution/checks';
 
+import {settleDamageTriggeredHealing} from './damageTriggeredHealing';
 import type {CombatDamageInput} from './combatDamageInput';
 export type {CombatDamageInput} from './combatDamageInput';
 /** Supplied by the trusted action owner, never by a user damage request. */
@@ -56,10 +58,25 @@ export interface RegenerationDamageAuthority {
 export interface DamageTransition {
  regenerationSuppressions?:readonly RegenerationSuppression[];
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
+ /** Types proven to have reached the original recipient after IWR, blocking and transfers. */
+ settledDamageTypes?:readonly string[];
  mitigation?:ReturnType<typeof resolveDamagePackets>;
  initiativeShift?:{ownerIndex:number;actorId:string;actorName:string;detail:string};
  persistentRecovery?:ReturnType<typeof settlePersistentRecovery>['checks'];
  boneArmor?:{actorId:string;hits:{targetId:string;degree:string;amount:number;hpLost:number}[]};
+}
+/** A lower bound, not an arbitrary allocation of mixed-packet prevention.
+ * A damage-type trigger is safe only if that type remains positive under
+ * every legal allocation of eligible prevention. Temporary HP is not
+ * prevention of taking damage. No attribution of an untyped reaction bonus. */
+export function definiteSettledDamageTypes(packets:readonly DamagePacket[],physicalPrevention:number,anyPrevention:number):string[]{
+ if(![physicalPrevention,anyPrevention].every(n=>Number.isSafeInteger(n)&&n>=0)||packets.some(p=>!Number.isSafeInteger(p.amount)||p.amount<0||typeof p.type!=='string'||!p.type.trim()))return [];
+ const amounts=new Map<string,number>();
+ for(const p of packets){
+  const type=canonicalDamageType(p.type);
+  amounts.set(type,(amounts.get(type)??0)+p.amount);
+ }
+ return [...amounts].filter(([type,amount])=>Number.isSafeInteger(amount)&&amount>anyPrevention+(physicalDamage(type)?physicalPrevention:0)).map(([type])=>type);
 }
 /** Post-reaction damage: caller supplies turn owner and dice; retain packet IWR and linked HP. */
 export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,unmitigatedTransfer=false):DamageTransition{
@@ -290,10 +307,11 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
    updatedList=updatedList.map(c=>c.id===targetId?recordMountainRetaliation(c,source,dmg,true):c);
  }
  if(isCrit&&extra?.criticalAttack===true&&dmg>0)updatedList=updatedList.map(c=>c.id===targetId?triggerPainFrenzy(c,turnOwnerId):c);
- // A positive fire packet must survive actual defenses and damage transfers.
- const fireDamage=result.mitigatedPackets.filter(p=>p.type.toLowerCase()==='fire').reduce((n,p)=>n+p.amount,0);
- const firePrevention=(magicHardness!==undefined?(blocked?.prevented??0):0)+(sacrifice?.amount??0);
- if(dmg>0&&!link&&!transferred&&fireDamage>firePrevention)updatedList=updatedList.map(c=>c.id===targetId?triggerPyrophobia(c):c);
+ // Source-relative triggers consume settled types, not rolled packets.
+ // Transferred damage does not establish a typed hit on the original recipient.
+ const settledDamageTypes=settledDamage>0&&!link&&!transferred&&!unmitigatedTransfer
+  ?definiteSettledDamageTypes(result.mitigatedPackets,magicHardness===undefined?(blocked?.prevented??0):0,(magicHardness!==undefined?(blocked?.prevented??0):0)+(sacrifice?.amount??0)):[];
+ if(settledDamageTypes.includes('fire'))updatedList=updatedList.map(c=>c.id===targetId?triggerPyrophobia(c):c);
  if(source&&isCrit&&extra?.strike===true&&extra.criticalAttack===true&&dmg>0){
    updatedList=updatedList.map(c=>c.id===source.id?recordUnbalancingBlow(c,targetId):c);
  }
@@ -325,7 +343,19 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
  if(dmg>0&&source)updatedList=updatedList.map(c=>c.id===targetId?recordEncounterDamageSource({...c,damageSourceIdsSinceTurnEnd:[...new Set([...(c.damageSourceIdsSinceTurnEnd??[]),source.id])]},source.id,dmg):c);
  let persistentRecovery:DamageTransition['persistentRecovery'];
  if(extra?.persistentRecovery?.length){
-   updatedList=updatedList.map(c=>{if(c.id!==targetId||c.defeated)return c;const settled=settlePersistentRecovery(c,extra.persistentRecovery!,roll);persistentRecovery=settled.checks;return settled.actor;});
+   // Only the settled, source-matched tick can end a condition. A higher
+   // unrelated resistance or later HP prevention does not trigger this grant.
+   const threshold=wornPersistentResistance(target);
+   const automaticRecovery=new Set<string>();
+   if(threshold>0&&!result.weaknesses.length){
+     const packets=extra.packets??[{type:damageType,amount:rawDamage}];
+     const suppressed=oracleCurseDefenses(target).suppressed;
+     for(const condition of extra.persistentRecovery){
+       const type=persistentDamageType(condition),incoming=packets.filter(p=>canonicalDamageType(p.type)===type);
+       if(incoming.length&&incoming.every(p=>Number.isFinite(p.amount)&&p.amount>=0)&&incoming.reduce((n,p)=>n+p.amount,0)<=threshold&&!suppressed.includes(type)&&!result.mitigatedPackets.some(p=>canonicalDamageType(p.type)===type&&p.amount>0))automaticRecovery.add(type);
+     }
+   }
+   updatedList=updatedList.map(c=>{if(c.id!==targetId||c.defeated)return c;const settled=settlePersistentRecovery(c,extra.persistentRecovery!,roll,automaticRecovery);persistentRecovery=settled.checks;return settled.actor;});
  }
  if(link){
    const paid=settleDamage(updatedList,{targetId:link.id,rawDamage:dmg,damageType,isCrit,
@@ -339,5 +369,6 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
    updatedList=transfer.state;
    if(transfer.initiativeShift)initiativeShift=transfer.initiativeShift;
  }
- return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileFullHealthTemporaryHp(reconcileCombatTemporaryHp(reconcileTrance(c,reconcilePsychicUnconscious(c))))))),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor,persistentRecovery,...(regenerationSuppressions?{regenerationSuppressions}:{})};
+ updatedList=settleDamageTriggeredHealing(updatedList,targetId,settledDamageTypes);
+ return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileFullHealthTemporaryHp(reconcileCombatTemporaryHp(reconcileTrance(c,reconcilePsychicUnconscious(c))))))),damage:dmg,hpDamage:remDmg,target,mitigation:result,settledDamageTypes,initiativeShift,boneArmor,persistentRecovery,...(regenerationSuppressions?{regenerationSuppressions}:{})};
 }

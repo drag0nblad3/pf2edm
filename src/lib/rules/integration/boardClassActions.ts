@@ -1,3 +1,5 @@
+import {stumblingFeintAvailable} from './monkSkillPrelude';
+import {stunningBlowsAvailable} from './stunningBlows';
 import {investigationCheckModifier} from './investigatorLead';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {administerRequest} from './recoveryActions';
@@ -415,7 +417,9 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       const activity=label.toLowerCase().replace(/ /g,'-') as PairedActivityId;
       const geometry=boardStrikeGeometry();
       if(geometry.strike&&!pairedActivityIssues(storedCombatants,activity,activeCombatant.id,target.id,weapons.map(w=>w.id),geometry.strike).length){
-        return dispatchBoardTransaction(pairedActivityRequest('board:activity:'+(++pilotSequence.current),activity,activeCombatant.id,target.id,weapons.map(w=>w.id)),geometry);
+        const stun=activity==='flurry-of-blows'&&stunningBlowsAvailable(activeCombatant)&&window.confirm('Attempt Stunning Blows if either Strike deals damage?');
+        const feint=activity==='flurry-of-blows'&&stumblingFeintAvailable(activeCombatant)&&window.confirm('Use Stumbling Feint before the first Strike?');
+        return dispatchBoardTransaction(pairedActivityRequest('board:activity:'+(++pilotSequence.current),activity,activeCombatant.id,target.id,weapons.map(w=>w.id),stun,feint),geometry);
       }
       const dist=creatureDistanceFt(activeCombatant,target);
       if(weapons.some(w=>!weaponReady(activeCombatant,w)||(w.isRanged?dist>(strikeRangeIncrement(activeCombatant,w)??60)*6:!withinCreatureReach(activeCombatant,target,meleeReachFt(activeCombatant,w)))||w.reload>0&&w.loaded===false))return false;

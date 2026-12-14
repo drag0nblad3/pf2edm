@@ -7,7 +7,7 @@ import {stagedEquipmentModifiers} from './stagedEquipmentModifiers';
 import {storedMutagenChoice,temporaryMutagenSkillRules,validTemporaryMutagenGrant,type TemporaryMutagenSkillGrant} from './temporaryMutagenSkills';
 import {stagedChoiceSkillModifiers,stagedChoiceWeaponAttackDrawbacks} from './temporaryMutagenSkills';
 import {sereneAttackModifiers,sereneSkillModifiers,sereneStrikeDamageModifiers} from './sereneMutagenRules';
-import type {ConditionInstance,ConsumableItem} from '../../../types/pf2e';
+import type {ConditionInstance,ConsumableItem,WeaponAttack} from '../../../types/pf2e';
 import type {EffectCheckModifier} from '../effects/conditions';
 import type {NumericModifier} from '../resolution/modifiers';
 import {perDieDamageModifier} from '../resolution/damagePerDie';
@@ -20,10 +20,16 @@ export function healingDoseEffect(item:ConsumableItem){
  const def=source&&Object.hasOwn(definitions,source)?definitions[source]:undefined;
  return def?.formula&&item.category===(def.category??'elixir')&&item.healFormula?.replace(/\s/g,'')===def.formula?def:undefined;
 }
+export function reviewedTimedFoodSource(id:string|undefined){
+ if(!id||!Object.hasOwn(definitions,id))return false;
+ const def=definitions[id],source=lookupEquipment(id);
+ return !!def.foodEvidence&&def.category==='other'&&source?.type==='consumable'&&source.category==='other'&&source.license==='ORC'&&source.usage==='held-in-one-hand'&&source.t.includes('consumable')&&
+  (source.stats.uses as {max?:number}|undefined)?.max===1&&source.d.startsWith('Activate 1 (manipulate)\n')&&source.d.includes(def.foodEvidence);
+}
 export function preventiveDoseEffect(item:ConsumableItem){
  const id=item.equipmentSourceId,def=id&&Object.hasOwn(definitions,id)?definitions[id]:undefined;
  // A preventive source must be available in the admitted equipment catalog.
- return def&&id&&lookupEquipment(id)&&(!def.retaliation||!!reviewedRetaliationPotion(id))&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.category??(def.resistanceType||def.swimEqualsLand||def.gecko||def.antivenom?'potion':'elixir'))&&item.healFormula===undefined&&(!item.infused&&!item.quickAlchemyExpiry||isReviewedTemporaryTincture(item))?def:undefined;
+ return def&&id&&lookupEquipment(id)&&(!def.foodEvidence||reviewedTimedFoodSource(id)&&lookupEquipment(id)?.n===item.name)&&(!def.retaliation||!!reviewedRetaliationPotion(id))&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.category??(def.resistanceType||def.swimEqualsLand||def.gecko||def.antivenom?'potion':'elixir'))&&item.healFormula===undefined&&(!item.infused&&!item.quickAlchemyExpiry||isReviewedTemporaryTincture(item))?def:undefined;
 }
 export function isPreventiveDoseSource(item:ConsumableItem){
  const id=item.equipmentSourceId;
@@ -38,7 +44,7 @@ export function timedConsumableGrant(item:ConsumableItem,nowSeconds:number|undef
  const def=healingDoseEffect(item)??preventiveDoseEffect(item);
  if(!def)return;
  const clock=typeof nowSeconds==='number'&&Number.isSafeInteger(nowSeconds)&&nowSeconds>=0&&Number.isSafeInteger(nowSeconds+def.seconds);
- if((def.drakeheart||def.deadweight||def.energy||def.retaliation)&&!clock)return;
+ if((def.drakeheart||def.deadweight||def.energy||def.retaliation||def.waterBreathing||def.flySpeed||def.stoneFist)&&!clock)return;
  if(def.choice&&(!clock||!choice||choice.sourceId!==item.equipmentSourceId||choice.itemId!==item.id)||!def.choice&&choice)return;
  const energy=def.energy?bindEnergyGrant(item,recipientId):undefined;
  if(def.energy&&!energy)return;
@@ -50,13 +56,13 @@ function reviewedGrant(c:ConditionInstance){
  if(!c.sourceId||!Object.hasOwn(definitions,c.sourceId))return;
  const def=definitions[c.sourceId];
  if(c.name!==(def.quickenedActions?'Quickened':'Consumable Effect')||def.quickenedActions&&JSON.stringify(c.extraActions)!==JSON.stringify(def.quickenedActions))return;
- if(!def.formula&&!lookupEquipment(c.sourceId))return;
+ if(!def.formula&&!lookupEquipment(c.sourceId)||def.foodEvidence&&!reviewedTimedFoodSource(c.sourceId))return;
  if(def.retaliation&&!reviewedRetaliationPotion(c.sourceId))return;
  if(def.choice&&!validTemporaryMutagenGrant(c)||def.energy&&!validEnergyGrant(c))return;
  if(c.value!==def.bonus||c.applicationId!==(def.formula?'activation:healing-dose':'activation:preventive-dose'))return;
  const absolute=Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
  const rounds=c.expiresAtSeconds===undefined&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=def.seconds/6&&c.expiresAt==='start'&&!!c.expiresOnId;
- if(absolute||rounds&&!def.drakeheart&&!def.deadweight&&!def.energy&&!def.retaliation)return def;
+ if(absolute||rounds&&!def.drakeheart&&!def.deadweight&&!def.energy&&!def.retaliation&&!def.waterBreathing&&!def.flySpeed&&!def.stoneFist)return def;
 }
 /** An independently proven elapsed interval can exhaust a reviewed dose
  * even when the absolute campaign clock is unavailable. For long absolute
@@ -266,4 +272,18 @@ export function timedPersistentPoisonSaveModifiers(conditions:readonly Condition
 }
 export function outcomeInflictsPersistentPoison(outcomes:Readonly<Record<string,{persistent?:readonly {type:string}[]}>>|undefined):boolean{
  return Object.values(outcomes??{}).some(o=>o.persistent?.some(p=>p.type.trim().toLowerCase()==='poison'));
+}
+
+/** Source-owned elapsed grants; use the existing breath, movement and weapon
+ * resolution owners, never bake a potion into permanent actor statistics. */
+export function timedConsumableWaterBreathing(conditions:readonly ConditionInstance[]):boolean{
+ return conditions.some(c=>reviewedGrant(c)?.waterBreathing===true);
+}
+export function timedConsumableFlySpeed(conditions:readonly ConditionInstance[],landSpeed?:number):number|undefined{
+ const speeds=conditions.flatMap(c=>{const def=reviewedGrant(c),speed=def?.flySpeed;return speed===undefined?[]:def?.flySpeedCappedByLand?typeof landSpeed==='number'&&Number.isFinite(landSpeed)&&landSpeed>=0?[Math.min(speed,landSpeed)]:[]:[speed];});
+ return speeds.length?Math.max(...speeds):undefined;
+}
+export function timedConsumableStoneFist(conditions:readonly ConditionInstance[],weapon:Pick<WeaponAttack,'traits'>&Partial<Pick<WeaponAttack,'name'|'id'|'weaponCategory'|'group'|'damageType'|'isRanged'|'requiresStance'>>):boolean{
+ return weapon.name?.trim().toLowerCase()==='fist'&&weapon.weaponCategory==='unarmed'&&weapon.group==='brawling'&&weapon.damageType==='bludgeoning'&&!weapon.isRanged&&!weapon.requiresStance&&
+  weapon.traits.some(t=>t.toLowerCase()==='unarmed')&&conditions.some(c=>reviewedGrant(c)?.stoneFist===true);
 }

@@ -1,4 +1,10 @@
+import {poisonToothRequest} from './poisonTooth';
+import {swimTogetherRequest} from './swimTogether';
+import {bloodNourishmentRequest} from './bloodNourishment';
+import {wrigglingRushRequest} from './wrigglingRush';
+import {animalShieldRequest} from './animalShield';
 import {stealShadowRequest} from './stealShadow';
+import {drenchRequest} from './areaFireExtinguish';
 import {monsterScamperRequest} from './ancestryActions';
 import {publishedStrikeSeriesRequest} from './publishedStrikeSeries';
 import {radialFollowupRequest} from './radialStrikeFollowup';
@@ -45,6 +51,10 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'regrip':{const w=enemyRegripWeapon(actor);return w?equipmentRequest(id,actor.id,ENEMY_REGRIP,{kind:'weapon',weaponId:w.id}):undefined;}
   case 'stow':case 'draw':return d.weapon||d.shield?equipmentRequest(id,actor.id,d.type==='stow'?'basic:stow':'basic:draw',d.shield?{kind:'shield'}:{kind:'weapon',weaponId:d.weapon!.id}):undefined;
   case 'reload':return d.weapon?enemyReloadRequest(id,actor,d.weapon):undefined;
+  case 'drench':return drenchRequest(id,actor.id);
+  case 'animal-shield':return t?animalShieldRequest(id,actor.id,t):undefined;
+  case 'swim-together':return d.swimTogether?swimTogetherRequest(id,actor.id,d.swimTogether):undefined;
+  case 'poison-tooth':return t?poisonToothRequest(id,actor.id,t):undefined;
   case 'clockwork-defense':return clockworkDefenseRequest(id,actor.id,t);
   case 'pack-seek':return packSeekRequest(id,actor.id);
   case 'heft-crate':return d.crateThrow?heftCrateRequest(id,actor.id,d.crateThrow):undefined;
@@ -62,12 +72,14 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'monster-grab':return t?monsterGrabRequest(id,actor.id,t):undefined;
   case 'improved-grab':return t?improvedGrabRequest(id,actor.id,t):undefined;
   case 'blood-drain':return t?bloodDrainRequest(id,actor.id,t):undefined;
+  case 'blood-nourishment':return t?bloodNourishmentRequest(id,actor.id,t):undefined;
   case 'mist-constrict':return t?mistConstrictRequest(id,actor.id,t):undefined;
   case 'wolf-worry':return t?wolfWorryRequest(id,actor.id,t):undefined;
   case 'moray-jaws':return t?morayJawsRequest(id,actor.id,t):undefined;
   case 'feed':return wispFeedRequest(id,actor.id);
   case 'go-dark':return wispGoDarkRequest(id,actor.id);
   case 'astral-pounce':return d.pounce?astralPounceRequest(id,d.pounce):undefined;
+  case 'wriggling-rush':return d.rush?wrigglingRushRequest(id,actor.id,d.rush):undefined;
   case 'jet':return d.destX!==undefined&&d.destY!==undefined?jetRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'astral-blink':return d.destX!==undefined&&d.destY!==undefined?astralBlinkRequest(id,actor.id,d.destX,d.destY):undefined;
   default:return undefined;

@@ -26,9 +26,27 @@ export interface CompiledEffectClockContext extends DurationClockContext {auraGr
 export interface CompiledEffectState {groups:CompiledEffectGroup[];modifiers:AppliedModifier[];conditions:AppliedCondition[];damageDefenses?:AppliedDefense[];recurringHealing?:AppliedRecurringHealing[]}
 export const emptyCompiledEffects=():CompiledEffectState=>({groups:[],modifiers:[],conditions:[]});
 const validId=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
-const concrete=new Set(['base-fly-speed','ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','all-speeds','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+export const timedPropertySelectors=['vitality-healing-half','reactions-prohibited'] as const;
+export type TimedProperty=typeof timedPropertySelectors[number];
+const timedProperty=(s:string)=>timedPropertySelectors.some(p=>p===s);
+export const BLUR_SOURCE='spells:3JG1t3T4mWn6vTke';
+export const TARGETING_CONCEALMENT_DC='targeting-concealment-dc';
+export const HEALERS_BLESSING_SOURCE='spells:rhJyqB9g3ziImQgM';
+export const VEIL_OF_CONFIDENCE_SOURCE='spells:Q25JQAgnJSGgFDKZ';
+export const VITALITY_HEALING_INCREMENT='vitality-healing-increment';
+export const FRIGHTENED_ACQUISITION_REDUCTION='frightened-acquisition-reduction';
+export const SILENCE_SOURCE='spells:gIdDLrbswTV3OBJy';
+export const SOUND_SUPPRESSION='sound-suppression';
+export const BIT_OF_LUCK_SOURCE='spells:Fr2CGvWcgSyLcUi7';
+export const SAVE_FORTUNE_GRANT='save-fortune-grant';
+export const SEE_UNSEEN_SOURCE='spells:jwK43yKsHTkJQvQ9';
+export const EMBRACE_PIT_SOURCE='spells:ilGsyGLGjjIPHbyP';
+export const MAGIC_HIDE_SOURCE='spells:u2uSeH6YSbK1ajTy';
+export const INVISIBILITY_SIGHT='invisibility-sight';
+export const NONSILVER_PHYSICAL_RESISTANCE='nonsilver-physical-resistance';
+const concrete=new Set([...timedPropertySelectors,'attack-other-than-origin',INVISIBILITY_SIGHT,NONSILVER_PHYSICAL_RESISTANCE,SAVE_FORTUNE_GRANT,SOUND_SUPPRESSION,VITALITY_HEALING_INCREMENT,FRIGHTENED_ACQUISITION_REDUCTION,TARGETING_CONCEALMENT_DC,'base-fly-speed','ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','all-speeds','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 const simpleConditions=new Set(['dazzled','blinded','deafened','fatigued','immobilized','fleeing']);
-const effectTraits=new Set(['emotion','fear','mental','poison','plant','wood','air','electricity','inhaled','light','visual','detection','revelation','scrying','illusion']);
+const effectTraits=new Set(['emotion','fear','mental','poison','plant','wood','air','electricity','inhaled','light','visual','auditory','detection','revelation','scrying','illusion']);
 function boundPredicate(p:Predicate):boolean{
  if('all' in p)return p.all.every(boundPredicate);
  if('any' in p)return p.any.length>0&&p.any.every(boundPredicate);
@@ -42,8 +60,29 @@ export function isCompiledSpeedPenaltyMember(m:CompiledMember):boolean{
 export function isCompiledBaseSpeedMember(m:CompiledMember):boolean{
  return m?.kind==='modifier'&&m.type==='untyped'&&Number.isSafeInteger(m.value)&&m.value>=5&&m.value<=120&&m.value%5===0&&Array.isArray(m.selectors)&&m.selectors.length===1&&m.selectors[0]==='base-fly-speed'&&m.requiresEffectTraits===false&&'all' in m.predicate&&m.predicate.all.length===0;
 }
+/** Typed penalty applies only when the actual opposing actor is not the grant's origin. */
+export function isCompiledRelativeAttackMember(m:CompiledMember):boolean{
+ return m.kind==='modifier'&&m.type==='status'&&Number.isSafeInteger(m.value)&&m.value<0&&m.value>=-20&&m.selectors.length===1&&m.selectors[0]==='attack-other-than-origin'&&!m.requiresEffectTraits&&'all' in m.predicate&&m.predicate.all.length===0;
+}
+export function isCompiledTimedPropertyMember(m:CompiledMember):boolean{
+ return m?.kind==='modifier'&&m.type==='untyped'&&m.value===1&&Array.isArray(m.selectors)&&m.selectors.length===1&&timedProperty(m.selectors[0])&&m.requiresEffectTraits===false&&'all' in m.predicate&&m.predicate.all.length===0;
+}
+/** A concealment DC floor is a targeting fact, never an additive check bonus. */
+export function isCompiledTargetingConcealmentMember(m:CompiledMember):boolean{
+ return m?.kind==='modifier'&&m.id===BLUR_SOURCE+'/rule:targeting-concealment'&&m.type==='untyped'&&m.value===5&&Array.isArray(m.selectors)&&m.selectors.length===1&&m.selectors[0]===TARGETING_CONCEALMENT_DC&&!m.requiresEffectTraits&&'all' in m.predicate&&m.predicate.all.length===0;
+}
+/** Event-owned numeric payloads are not bonuses to any check statistic. */
+export function isCompiledSpellEventValueMember(m:CompiledMember):boolean{
+ if(m?.kind!=='modifier'||m.type!=='untyped'||m.requiresEffectTraits!==false||!('all' in m.predicate)||m.predicate.all.length||m.selectors.length!==1)return false;
+ return m.id===SEE_UNSEEN_SOURCE+'/rule:invisibility-sight'&&m.selectors[0]===INVISIBILITY_SIGHT&&m.value===1||
+  m.id===EMBRACE_PIT_SOURCE+'/rule:nonsilver-physical-resistance'&&m.selectors[0]===NONSILVER_PHYSICAL_RESISTANCE&&Number.isSafeInteger(m.value)&&m.value>=1&&m.value<=7&&m.value%2===1||
+  m.id===BIT_OF_LUCK_SOURCE+'/rule:save-fortune'&&m.selectors[0]===SAVE_FORTUNE_GRANT&&m.value===1||
+  m.id===SILENCE_SOURCE+'/rule:sound-suppression'&&m.selectors[0]===SOUND_SUPPRESSION&&m.value===1||
+  m.id===HEALERS_BLESSING_SOURCE+'/rule:vitality-healing'&&m.selectors[0]===VITALITY_HEALING_INCREMENT&&Number.isSafeInteger(m.value)&&m.value>=2&&m.value<=20&&m.value%2===0||
+  m.id===VEIL_OF_CONFIDENCE_SOURCE+'/rule:frightened-reduction'&&m.selectors[0]===FRIGHTENED_ACQUISITION_REDUCTION&&m.value===1;
+}
 export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefined{
- if(!d||!validId(d.source?.id)||!validId(d.source?.name)||!['spell','creature'].includes(d.source.kind)||!validId(d.source.origin)||
+ if(!d||!validId(d.source?.id)||!validId(d.source?.name)||!['spell','creature','item'].includes(d.source.kind)||!validId(d.source.origin)||
    !d.duration||!['until-removed','encounter','origin-start-or-elapsed','sustained','next-turn-boundary','actor-boundary'].includes(d.duration.kind)||
    !Array.isArray(d.members)||!d.members.length||new Set(d.members.map(m=>m?.id)).size!==d.members.length)return 'Invalid effect definition';
  // Creature modifier groups use the same duration binder, with ordinary
@@ -52,6 +91,10 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
   const ordinary=d.duration.kind==='next-turn-boundary'&&d.duration.subject==='origin'&&d.duration.boundary==='end'&&d.members.every(m=>m.kind==='modifier'&&['status','circumstance'].includes(m.type));
   const penalty=d.duration.kind==='origin-start-or-elapsed'&&d.members.length===1&&isCompiledSpeedPenaltyMember(d.members[0]);
   if(!ordinary&&!penalty)return 'Unsupported creature effect definition';
+ }
+ if(d.source.kind==='item'){
+  const member=d.members[0];
+  if(d.source.id!=='equipment:BKdzb8hu3kZtKH3Z'||d.source.name!=='Bracelet of Dashing'||d.source.origin!=='reviewed-worn-daily:equipment:BKdzb8hu3kZtKH3Z'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10||d.duration.seconds!==d.duration.rounds*6||d.members.length!==1||member.kind!=='modifier'||member.id!==d.source.id+'/rule:'+d.source.id+':jangling-dash:speed'||member.type!=='status'||member.value!==10||member.selectors.length!==1||member.selectors[0]!=='land-speed'||member.requiresEffectTraits)return 'Unsupported item effect definition';
  }
  if(d.members.filter(m=>m.kind==='recurring-healing'&&m.temporaryHpOnSustain!==undefined).length>1)return 'Ambiguous Sustain temporary HP benefit';
  if(d.duration.kind==='actor-boundary'&&!(d.duration.subject==='origin'&&d.duration.boundary==='end'&&d.members.every(m=>m.kind==='recurring-healing'&&m.family==='regeneration')))return 'Unsupported fixed actor-boundary effect';
@@ -63,6 +106,10 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
    if(!Array.isArray(m.selectors)||!m.selectors.length||new Set(m.selectors).size!==m.selectors.length||!m.selectors.every((s:unknown)=>typeof s==='string'&&concrete.has(s))||
     !['status','circumstance','item','untyped'].includes(m.type)||!Number.isSafeInteger(m.value)||!m.value||
     !isPredicate(m.predicate)||!boundPredicate(m.predicate)||typeof m.requiresEffectTraits!=='boolean')return 'Invalid modifier member';
+   if(m.selectors.includes('attack-other-than-origin')&&(!isCompiledRelativeAttackMember(m)||d.source.kind!=='spell'||d.members.length!==1||!(d.duration.kind==='origin-start-or-elapsed'||d.duration.kind==='next-turn-boundary'&&d.duration.subject==='recipient'&&d.duration.boundary==='end')))return 'Invalid source-relative attack penalty';
+   if(m.selectors.some(timedProperty)&&(!isCompiledTimedPropertyMember(m)||d.source.kind!=='spell'||d.members.length!==1||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10))return 'Invalid finite property grant';
+   if(m.selectors.some((s:unknown)=>s===INVISIBILITY_SIGHT||s===NONSILVER_PHYSICAL_RESISTANCE||s===SAVE_FORTUNE_GRANT||s===SOUND_SUPPRESSION||s===VITALITY_HEALING_INCREMENT||s===FRIGHTENED_ACQUISITION_REDUCTION)&&(!isCompiledSpellEventValueMember(m)||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>(m.selectors.includes(INVISIBILITY_SIGHT)?4800:10)||d.duration.seconds!==d.duration.rounds*6))return 'Invalid spell event value';
+   if(m.selectors.includes(TARGETING_CONCEALMENT_DC)&&(!isCompiledTargetingConcealmentMember(m)||d.source.id!==BLUR_SOURCE||d.source.kind!=='spell'||d.duration.kind!=='origin-start-or-elapsed'||d.duration.rounds>10||d.duration.seconds!==d.duration.rounds*6))return 'Invalid targeting concealment grant';
    if(m.selectors.includes('base-fly-speed')&&(!isCompiledBaseSpeedMember(m)||d.source.kind!=='spell'||d.duration.kind!=='next-turn-boundary'||d.duration.subject!=='origin'||d.duration.boundary!=='end'))return 'Invalid base Speed grant';
    if(m.requiresEffectTraits?!m.selectors.every((s:unknown)=>typeof s==='string'&&['fortitude','reflex','will'].includes(s)):!('all' in m.predicate&&m.predicate.all.length===0))return 'Unbound effect predicate';
   }else if(m.kind==='damage-defense'){
@@ -94,6 +141,20 @@ export function independentSpeedPenaltyGroup(state:CompiledEffectState,g:Compile
  const rows=state.modifiers.filter(m=>m.groupId===g.id);
  return !g.auraParent&&g.duration.kind==='turns'&&(g.duration.boundary==='start'||g.duration.boundary==='end'&&g.duration.remaining<=2)&&g.duration.actorId===g.ownerId&&g.members.length===1&&g.members[0].kind==='modifier'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===g.members[0].occurrenceId&&rows[0].recipientId===g.members[0].entityId&&independentSpeedPenalty(rows[0].member);
 }
+/** Independently expiring spell weaknesses stack by maximum in compiledDamageDefenses. */
+export function independentWeaknessGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
+ const rows=(state.damageDefenses??[]).filter(m=>m.groupId===g.id),link=g.members[0];
+ return !g.auraParent&&g.duration.kind==='turns'&&g.duration.boundary==='start'&&g.members.length===1&&link.kind==='damage-defense'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&rows[0].member.defense==='weakness'&&(g.duration.actorId===g.ownerId||g.duration.actorId===link.entityId&&g.duration.remaining===1);
+}
+/** Multiple origins retain independent clocks; normal status stacking selects the strongest applicable penalty. */
+export function independentRelativeAttackGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
+ const rows=state.modifiers.filter(m=>m.groupId===g.id),link=g.members[0];
+ return !g.auraParent&&g.members.length===1&&link.kind==='modifier'&&g.ownerId!==link.entityId&&g.duration.kind==='turns'&&(g.duration.actorId===g.ownerId&&g.duration.boundary==='start'||g.duration.actorId===link.entityId&&g.duration.boundary==='end'&&g.duration.remaining===1)&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&isCompiledRelativeAttackMember(rows[0].member);
+}
+export function independentTimedPropertyGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
+ const rows=state.modifiers.filter(m=>m.groupId===g.id),link=g.members[0];
+ return !g.auraParent&&g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&g.duration.boundary==='start'&&g.duration.remaining<=10&&g.members.length===1&&link.kind==='modifier'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&isCompiledTimedPropertyMember(rows[0].member);
+}
 export function activateCompiledEffect(state:CompiledEffectState,definition:CompiledEffectDefinition,a:EffectActivation,appendApplication=false,independentPenalty=false):CompiledEffectState{
  const issue=validateCompiledEffect(definition)??validateEffectGroups(state.groups);
  if(issue)throw Error(issue);
@@ -105,7 +166,10 @@ export function activateCompiledEffect(state:CompiledEffectState,definition:Comp
   return installCompiledMembers(state,definition,a,duration,undefined,true);
  }
  const allowOverlap=independentPenalty&&definition.source.kind==='spell'&&(definition.duration.kind==='origin-start-or-elapsed'&&duration.kind==='turns'&&duration.boundary==='start'||definition.duration.kind==='next-turn-boundary'&&definition.duration.subject==='origin'&&definition.duration.boundary==='end'&&duration.kind==='turns'&&duration.boundary==='end'&&duration.remaining<=2)&&definition.members.length===1&&independentSpeedPenalty(definition.members[0]);
- if(state.groups.some(g=>g.id===a.id||g.sourceId===definition.source.id&&g.members.some(m=>m.entityId===a.recipientId)&&!(allowOverlap&&independentSpeedPenaltyGroup(state,g))))throw Error('Duplicate or overlapping effect application');
+ const allowWeaknessOverlap=independentPenalty&&definition.source.kind==='spell'&&duration.kind==='turns'&&duration.boundary==='start'&&definition.members.length===1&&definition.members[0].kind==='damage-defense'&&definition.members[0].defense==='weakness';
+ const allowPropertyOverlap=definition.source.kind==='spell'&&definition.members.length===1&&isCompiledTimedPropertyMember(definition.members[0]);
+ const allowRelativeOverlap=definition.source.kind==='spell'&&a.originId!==a.recipientId&&definition.members.length===1&&isCompiledRelativeAttackMember(definition.members[0]);
+ if(state.groups.some(g=>g.id===a.id||g.sourceId===definition.source.id&&g.members.some(m=>m.entityId===a.recipientId)&&!(allowOverlap&&independentSpeedPenaltyGroup(state,g))&&!(allowWeaknessOverlap&&independentWeaknessGroup(state,g))&&!(allowRelativeOverlap&&independentRelativeAttackGroup(state,g))&&!(allowPropertyOverlap&&independentTimedPropertyGroup(state,g))))throw Error('Duplicate or overlapping effect application');
  return installCompiledMembers(state,definition,a,duration);
 }
 /** Parent-managed aura children have no independent expiry clock. The
@@ -181,8 +245,8 @@ export function recoverCompiledCondition(state:CompiledEffectState,recipientId:s
 }
 /** Only a trusted check adapter can supply subject and actual effect traits.
  * Unknown traits must not be interpreted as absence for a predicate. */
-export function compiledEffectModifiers(state:CompiledEffectState,recipientId:string,selector:string,traits?:readonly string[],clock?:CompiledEffectClockContext):NumericModifier[]{
- if(!concrete.has(selector)||validateEffectGroups(state.groups))return [];
+export function compiledEffectModifiers(state:CompiledEffectState,recipientId:string,selector:string,traits?:readonly string[],clock?:CompiledEffectClockContext,opposingId?:string):NumericModifier[]{
+ if(!concrete.has(selector)||validateEffectGroups(state.groups)||selector==='attack-other-than-origin'&&!validId(opposingId))return [];
  const options=(traits??[]).filter(t=>effectTraits.has(t)).map(t=>'effect:trait:'+t);
  // A persisted member cannot confer a modifier independently of its exact
  // parent application and a proven active duration.
@@ -200,13 +264,45 @@ export function compiledEffectModifiers(state:CompiledEffectState,recipientId:st
  for(const m of state.modifiers)counts.set(m.id,(counts.get(m.id)??0)+1);
  return state.modifiers.filter(m=>{
   const group=groups.get(m.groupId);
-  return m.recipientId===recipientId&&counts.get(m.id)===1&&m.member.selectors.includes(selector)&&
+  return (!timedProperty(selector)||!!group&&independentTimedPropertyGroup(state,group))&&(selector!=='attack-other-than-origin'||group?.ownerId!==opposingId&&!!group&&independentRelativeAttackGroup(state,group))&&m.recipientId===recipientId&&counts.get(m.id)===1&&m.member.selectors.includes(selector)&&
    group?.sourceId===m.source.id&&m.id===JSON.stringify([group.id,recipientId,m.member.id])&&
    group.members.some(link=>link.kind==='modifier'&&link.entityId===recipientId&&link.occurrenceId===m.id);
  }).map(m=>{
   const context:RuleContext={actorId:recipientId,targetIds:[],actionId:'check:'+selector,source:m.source,traits:{},options,facts:{}};
   return {source:m.id,type:m.member.type,value:m.member.value,applicable:(!m.member.requiresEffectTraits||traits!==undefined)&&matchesPredicate(m.member.predicate,context)};
  });
+}
+/** Only a live, validated source-owned targeting concealment floor can affect visibility. */
+export function hasCompiledTargetingConcealment(state:CompiledEffectState|undefined,recipientId:string):boolean{
+ if(!state)return false;
+ const active=compiledEffectModifiers(state,recipientId,TARGETING_CONCEALMENT_DC).filter(m=>m.applicable!==false&&m.value===5);
+ return state.modifiers.some(m=>m.source.id===BLUR_SOURCE&&m.source.kind==='spell'&&isCompiledTargetingConcealmentMember(m.member)&&active.some(a=>a.source===m.id));
+}
+/** The event owner supplies the source and selector; only a live exact member
+ * of that source can contribute. No new lifetime or additive check bonus. */
+export function compiledSpellEventValue(state:CompiledEffectState|undefined,recipientId:string,sourceId:string,selector:string):number{
+ if(!state)return 0;
+ const active=compiledEffectModifiers(state,recipientId,selector).filter(m=>m.applicable!==false);
+ return Math.max(0,...state.modifiers.filter(m=>m.source.id===sourceId&&m.source.kind==='spell'&&isCompiledSpellEventValueMember(m.member)&&m.member.selectors[0]===selector&&active.some(a=>a.source===m.id)).map(m=>m.member.value));
+}
+export function compiledSeeUnseen(actor:{id?:string;compiledEffects?:CompiledEffectState}):boolean{
+ return !!actor.id&&compiledSpellEventValue(actor.compiledEffects,actor.id,SEE_UNSEEN_SOURCE,INVISIBILITY_SIGHT)===1;
+}
+/** Remove the exact ordinary spell group, preserving unrelated sources. */
+export function consumeOwnedCompiledSpell<T extends {id:string;compiledEffects?:CompiledEffectState}>(actor:T,sourceId:string):T{
+ const state=actor.compiledEffects;
+ if(!state)return actor;
+ const groups=state.groups.filter(g=>g.sourceId===sourceId&&!g.auraParent);
+ if(!groups.length)return actor;
+ let next=state;
+ for(const group of groups)next=removeCompiledEffect(next,group.id,group.ownerId).state;
+ return {...actor,compiledEffects:next.groups.length?next:undefined};
+}
+export function compiledBitOfLuckAvailable(actor:{id?:string;compiledEffects?:CompiledEffectState}):boolean{
+ return !!actor.id&&compiledSpellEventValue(actor.compiledEffects,actor.id,BIT_OF_LUCK_SOURCE,SAVE_FORTUNE_GRANT)===1;
+}
+export function compiledSoundSuppressed(actor:{id?:string;compiledEffects?:CompiledEffectState}):boolean{
+ return !!actor.id&&compiledSpellEventValue(actor.compiledEffects,actor.id,SILENCE_SOURCE,SOUND_SUPPRESSION)===1;
 }
 export function resolveCompiledEffectModifier(state:CompiledEffectState,recipientId:string,selector:string,existing:readonly NumericModifier[]=[],traits?:readonly string[],clock?:CompiledEffectClockContext){
  return stackModifiers([...existing,...compiledEffectModifiers(state,recipientId,selector,traits,clock)]);

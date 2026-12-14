@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type {GridTile} from '../src/types/pf2e';
 import {defenseActor,defenseEncounter} from './monster-rules.traits-defenses-and-source-facts.cases';
 import {applyStrikeFollowup} from '../src/lib/rules/integration/strikeFollowup';
 import {monsterGrabDefinition,reconcileReviewedMonsterHolds,holdModifiersCheckpointIssue} from '../src/lib/rules/integration/monsterGrab';
@@ -35,4 +36,26 @@ assert.equal(clingingSpeedModifiers(escaped[1],escaped).length,0);
 const sameSize=applyStrikeFollowup([{...a,lastStrikeHit:{targetId:target.id,weaponId:weapon.id}},{...target,size:'Small'}],receipt);
 assert.equal(sameSize[1].conditions.find(c=>c.name==='Grabbed')?.attachment,undefined);
 assert.ok(combatActionRestrictions(sameSize[1],{id:'stride',traits:['move']}).length);
+
+ // The follower occupies (2,1) after this step, while the carrier enters
+ // an ordinary square (3,1). A carried token spends no movement budget.
+ for(const terrain of ['difficult','greater_difficult'] as const){
+  const rough=new Map<string,GridTile>([['2,1',{x:2,y:1,terrain,elevationFt:0}]]);
+  assert.ok(clingingStepFits(t,t,{x:3,y:1,zFt:0},grabbed,map,rough),terrain);
+  assert.equal(computeReachableCells(t,map,rough,grabbed).get('3,1')?.cost,5,terrain+' must not charge the carrier for the follower');
+  const translated=reconcileReviewedMonsterHolds(grabbed,applyLegacyMovementPlacement(grabbed,t,3,1,0,undefined,{encounter:map,tileMap:rough}));
+  assert.equal(translated[0].x,2);
+  assert.equal(translated[0].actionsRemaining,holder.actionsRemaining);
+  assert.equal(translated[1].x,3);
+  assert.equal(clingingFollowers(translated[1],translated).length,1);
+ }
+ for(const terrain of ['wall','hazard','water'] as const){
+  const blocked=new Map<string,GridTile>([['2,1',{x:2,y:1,terrain,elevationFt:0}]]);
+  assert.equal(clingingStepFits(t,t,{x:3,y:1,zFt:0},grabbed,map,blocked),false,terrain);
+ }
+ const raised=new Map<string,GridTile>([['2,1',{x:2,y:1,terrain:'difficult',elevationFt:5}]]);
+ assert.equal(clingingStepFits(t,t,{x:3,y:1,zFt:0},grabbed,map,raised),false);
+ const occupied={...target,id:'attachment-blocker',x:2,y:1};
+ assert.equal(clingingStepFits(t,t,{x:3,y:1,zFt:0},[...grabbed,occupied],map,tiles),false);
+
 console.log('Grindylow clinging attachment: acquired hold, movement, speed and off-guard passed.');

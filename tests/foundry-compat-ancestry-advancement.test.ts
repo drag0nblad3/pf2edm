@@ -302,3 +302,59 @@ const dragonAspectSlot=advancementFeatSlots(dragonAspectSheet.className,5)!.find
 const deadlyAcquisition=acquireAdvancementFeat(dragonAspectSheet,{slotIndex:dragonAspectSlot,sourceId:'feats:7EbfPEq1Hd2s2wAh'});
 assert.ok(deadlyAcquisition.ok,deadlyAcquisition.ok?'':deadlyAcquisition.reason);
 if(deadlyAcquisition.ok)assert.ok(deadlyAcquisition.character.weapons.find(w=>w.id==='ancestry-feat-draconic-aspect-jaws')?.traits.includes('deadly d8'));
+const merfolk={...buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Merfolk',heritageName:'Reef Merfolk',attachCompanion:false}),level:5};
+const tailSlot=advancementFeatSlots(merfolk.className,5)!.findIndex(s=>s.kind==='ancestry');
+const tail=acquireAdvancementFeat(merfolk,{slotIndex:tailSlot,sourceId:'feats:aSS0d0elPm9hDP7d'});
+assert.ok(tail.ok,tail.ok?'':tail.reason);
+if(tail.ok)assert.equal(tail.character.speedFt,merfolk.speedFt+10);
+
+import {advanceAdditionalLores} from '../src/lib/rules/exploration/skillTrainingFeats';
+const skeletonPast={...buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Skeleton',heritageName:'Sturdy Skeleton',attachCompanion:false}),level:5};
+const pastSlot=advancementFeatSlots(skeletonPast.className,5)!.findIndex(s=>s.kind==='ancestry');
+const pastSource='feats:Z30nSkai5UmZCyKu';
+const untrainedSkill=(Object.keys(skeletonPast.skills) as (keyof typeof skeletonPast.skills)[]).find(s=>skeletonPast.skills[s].profRank===0)!;
+assert.ok(untrainedSkill);
+const pastCandidate=advancementFeatCandidates(skeletonPast,pastSlot).find(c=>c.feat.sourceId===pastSource);
+assert.equal(pastCandidate?.status,'choice-required');
+assert.equal(pastCandidate?.parameterChoices?.allowNewLore,true);
+for(const extra of [undefined,'sailing',untrainedSkill+' | lore',untrainedSkill+' | acrobatics']){
+ assert.equal(acquireAdvancementFeat(skeletonPast,{slotIndex:pastSlot,sourceId:pastSource,extra}).ok,false);
+}
+const past=acquireAdvancementFeat(skeletonPast,{slotIndex:pastSlot,sourceId:pastSource,extra:untrainedSkill+' | Sailing Lore'});
+assert.ok(past.ok,past.ok?'':past.reason);
+if(past.ok){
+ assert.equal(past.character.skills[untrainedSkill].profRank,2);
+ assert.equal(past.character.skills[untrainedSkill].modifier,skeletonPast.skills[untrainedSkill].modifier+7);
+ assert.equal(past.character.feats.filter(f=>f.slot==='Past Life grant'&&f.publishedFeatSourceId==='feats:BocFD2KV0qgUC76x').length,1);
+ assert.equal(past.character.lores.find(l=>l.name==='Sailing Lore')?.profRank,4);
+ assert.equal(advanceAdditionalLores(past.character,7,0).find(l=>l.name==='Sailing Lore')?.profRank,6);
+ assert.equal(acquireAdvancementFeat(past.character,{slotIndex:pastSlot,sourceId:pastSource,extra:untrainedSkill+' | Warfare Lore'}).ok,false);
+}
+
+import {ancestralParagonSource,adoptedAncestrySource,adoptedFeatAccess} from '../src/lib/generalAncestryAccess';
+import {paragonOptions} from '../src/lib/generalAncestryFeats';
+import {checkFeatEligibility,contextFromCharacter} from '../src/lib/rulesFilter';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
+const goblinParagon={...buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Goblin',heritageName:'Razortooth Goblin',selectedFeats:[],attachCompanion:false}),level:3};
+const generalSlot=advancementFeatSlots('Fighter',3)!.findIndex(s=>s.kind==='general');
+assert.ok(paragonOptions(goblinParagon).includes('Goblin Song'));
+const paragon=acquireAdvancementFeat(goblinParagon,{slotIndex:generalSlot,sourceId:ancestralParagonSource,extra:'Goblin Song'});
+assert.ok(paragon.ok,paragon.ok?'':paragon.reason);
+if(paragon.ok){
+ const granted=paragon.character.feats.find(f=>f.publishedFeatSourceId==='feats:QZb0Utg0WFPf2Qg0');
+ assert.equal(granted?.slot,'Ancestral Paragon grant');
+ assert.equal(granted?.level,3);
+ assert.equal(paragon.character.feats.filter(f=>f.slot===paragon.record.slot).length,1);
+ assert.deepEqual(paragonOptions(paragon.character),[]);
+}
+assert.equal(acquireAdvancementFeat(goblinParagon,{slotIndex:generalSlot,sourceId:ancestralParagonSource,extra:'Catfolk Dance'}).ok,false);
+const humanAdopt={...staged,level:3};
+const adoption=acquireAdvancementFeat(humanAdopt,{slotIndex:generalSlot,sourceId:adoptedAncestrySource,extra:'Goblin'});
+assert.ok(adoption.ok,adoption.ok?'':adoption.reason);
+if(adoption.ok){
+ assert.equal(adoptedFeatAccess(adoption.character.feats,3,'feats:QZb0Utg0WFPf2Qg0',['goblin']),true);
+ assert.equal(adoptedFeatAccess(adoption.character.feats,3,'feats:UwH0sGIthv8kiPUt',['goblin']),false);
+ const song=lookupCompendiumFeat('Goblin Song')!;
+ assert.equal(checkFeatEligibility(song,contextFromCharacter(adoption.character),{slotLevel:1}).status,'ok');
+ assert.equal(checkFeatEligibility(song,contextFromCharacter(humanAdopt),{slotLevel:1}).status,'blocked');
+}

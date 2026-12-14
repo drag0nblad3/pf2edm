@@ -119,6 +119,29 @@ import {applyRecallResult} from '../src/lib/rules/combat/recallKnowledge';
  assert.equal(identify(later,20).entriesAdded.length,3);
 }
 
+// Scrollmaster improves the same report bonus for expert or better
+// proficiency in the selected statistic, never simply because another skill is expert.
+{
+ const root=acquireSkillFeat('Pathfinder Agent Dedication','Archetype',2);
+ const reports=acquireSkillFeat('Thorough Reports','Archetype',4);
+ const scroll=acquireSkillFeat('Scrollmaster Dedication','Archetype',6);
+ assert.equal(scroll.publishedFeatSourceId,'feats:uhfZtjbfJ8pZIWrF');
+ const foe={...target,recallCreatureId:'creature:bandit'};
+ const base:Combatant={...actor,level:6,rangerEdge:undefined,huntedPreyId:undefined,
+  feats:[root,reports],priorCreatureReports:['creature:bandit'],skillRanks:{arcana:4,society:2}};
+ const improved={...base,feats:[root,reports,scroll]};
+ const mod=(a:Combatant,id:string,t=foe)=>getRecallSkillOptions(a,t).find(o=>o.id===id)!.modifier;
+ assert.equal(mod(improved,'skill:arcana'),mod(base,'skill:arcana')+2);
+ assert.equal(mod(improved,'skill:society'),mod(base,'skill:society'));
+ assert.equal(mod(improved,'lore:Warfare Lore'),mod(base,'lore:Warfare Lore')+2);
+ assert.equal(mod({...improved,skillRanks:{society:2}},'skill:arcana'),mod({...base,skillRanks:{society:2}},'skill:arcana'));
+ assert.equal(mod({...improved,lores:[{name:'Warfare Lore',modifier:55,profRank:2}]},'lore:Warfare Lore'),mod({...base,lores:[{name:'Warfare Lore',modifier:55,profRank:2}]},'lore:Warfare Lore'));
+ assert.equal(mod({...improved,level:5},'skill:arcana'),mod({...base,level:5},'skill:arcana'));
+ assert.equal(mod(improved,'skill:arcana',{...foe,recallCreatureId:'other'}),mod(base,'skill:arcana',{...foe,recallCreatureId:'other'}));
+ assert.equal(mod({...improved,feats:[root,scroll]},'skill:arcana'),mod({...base,feats:[root]},'skill:arcana'));
+ assert.equal(mod({...improved,feats:[root,reports,scroll,scroll]},'skill:arcana'),mod(base,'skill:arcana'));
+}
+
 // Familiar Foe's bonus and degree upgrade apply only to an actual undead target.
 {
  const root=classifyImportedFeat('Lastwall Sentry Dedication','Archetype',2);

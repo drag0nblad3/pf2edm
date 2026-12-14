@@ -178,7 +178,7 @@ export const nodes: Record<string, SessionNode> = {
         id: 'hs-s7-harmonic-hush',
         exclusiveGroup: 's7-outer-entry',
         label: 'Trace Kreighton’s Sleep-Cycle Rubric on the Outer Keystone (Arcana)',
-        description: 'Chalk First Age maintenance sigils onto the wet basalt keystone to convince the outer beacon wards you are Azlanti tenders.',
+        description: 'Trace First Age maintenance sigils onto the wet basalt keystone with chalk from your Adventurer’s Kit or a loose stone to convince the outer beacon wards you are Azlanti tenders.',
         skill: 'arcana',
         dc: 22,
         alternateLore: { names: ['Azlanti', 'Engineering'], dc: 20 },

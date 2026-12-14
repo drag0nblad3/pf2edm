@@ -11,6 +11,8 @@ export interface CombatDamageInput {
   /** Trusted recipient-specific aquatic context from encounter geometry. */
   aquaticResistance?:boolean;
   /** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;
+  /** Trusted native bomb planner: this entire packet is alchemical splash, not a combined direct hit. */
+  alchemicalSplash?:true;
   precision?:number;
   attackerId?:string;
   physicalAttack?:boolean;

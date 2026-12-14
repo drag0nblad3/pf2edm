@@ -1,3 +1,5 @@
+import {compiledDamageDefenses} from '../src/lib/rules/effects/compiledDamageDefenses';
+import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {settlePersistentRecovery} from '../src/lib/rules/integration/persistentDamage';
 import {tickConditionDurations} from '../src/lib/rules/combat/conditionState';
 import assert from 'node:assert/strict';
@@ -11,22 +13,41 @@ import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBind
 import {combatTerrainRoster,temporaryTerrainMovementKeys,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import {compiledAreaSpellRequest,compiledEffectSpellRequest} from '../src/lib/rules/integration/atomicSpellEffect';
 // Shared area programs derive all recipients, including allies, from geometry.
-for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false,3],['Acidic Burst',1,'arcane',false,2],['Lightning Bolt',3,'arcane',false,4],['Pulverizing Cascade',3,'focus',true,5],['Breathe Fire',1,'arcane',false,2],['Fireball',3,'arcane',false,6],['Vomit Swarm',2,'arcane',false,2],['Vomit Swarm',3,'arcane',false,3],["Eagle's Cry",3,'arcane',false,4],["Eagle's Cry",5,'arcane',false,7],['Arrow Salvo',6,'arcane',false,8]] as const){
+for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false,3],['Powerful Inhalation',3,'focus',true,5],['Powerful Inhalation',4,'focus',true,7],['Acidic Burst',1,'arcane',false,2],['Lightning Bolt',3,'arcane',false,4],['Pulverizing Cascade',3,'focus',true,5],['Incendiary Ashes',3,'focus',true,4],['Incendiary Ashes',4,'focus',true,6],['Breathe Fire',1,'arcane',false,2],['Fireball',3,'arcane',false,6],['Firework Blast',3,'arcane',false,4],['Firework Blast',4,'arcane',false,6],['Vomit Swarm',2,'arcane',false,2],['Vomit Swarm',3,'arcane',false,3],["Eagle's Cry",3,'arcane',false,4],["Eagle's Cry",5,'arcane',false,7],['Arrow Salvo',6,'arcane',false,8]] as const){
  const spell=resolvePrimitiveSpell(name,rank,tradition,2*rank-1,focus);
- const caster={...spellHero,level:2*rank-1,heroPoints:0,saves:{fortitude:0,reflex:0,will:0},currentHp:500,maxHp:500,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'primal' as const:tradition,spellDC:30,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
- const foe={...saveEnemy,currentHp:500,maxHp:500,tempHp:0,immunities:[],resistances:[],weaknesses:[]},ally={...foe,id:'area-ally',side:'pc' as const,x:1,y:1};
+ // Natural 1 on an otherwise critical success is success, exercising the
+ // recipient-next-start clock without changing the shared damage roll.
+ const recipientStart=name==='Incendiary Ashes'&&rank===4,saveBonus=recipientStart?39:0;
+ const caster={...spellHero,level:2*rank-1,heroPoints:0,traits:['humanoid'],saves:{fortitude:saveBonus,reflex:0,will:0},currentHp:500,maxHp:500,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'primal' as const:tradition,spellDC:30,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
+ const foe={...saveEnemy,traits:['humanoid'],saves:{...saveEnemy.saves,fortitude:saveBonus},currentHp:500,maxHp:500,tempHp:0,immunities:[],resistances:[],weaknesses:[]},ally={...foe,id:'area-ally',side:'pc' as const,x:1,y:1};
  const initial=initialCombatantSnapshot([caster,foe,ally]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
  const profile=primitiveSpellRow(option.spell,caster,2);assert.ok(profile?.area,name);
  const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const};
  const request=compiledAreaSpellRequest('shared-area:'+name,selection,profile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},initial.state,option.spell,spellGeometry)!;
  assert.ok(request?.targetIds.includes(foe.id),name);
+ // Trait-sensitive saves require actual recipient traits, not an assumption
+ // that missing traits imply a non-elemental creature.
+ if(name==='Powerful Inhalation'){
+  const missingTraits=initialCombatantSnapshot(initial.state.map(c=>c.id===foe.id?{...c,traits:undefined}:c));
+  assert.equal(previewCompiledEffectSpell(missingTraits,request,spellGeometry).allowed,false);
+ }
  const availability=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(availability.allowed,name+': '+JSON.stringify(availability));
  let rolls=0;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{rolls++;return .01;}});
  assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
  assert.equal(rolls,dice+request.targetIds.length,name);
- for(const before of initial.state)assert.equal(result.snapshot.state.find(c=>c.id===before.id)?.currentHp,before.currentHp-(request.targetIds.includes(before.id)?2*dice:0),name);
+ for(const before of initial.state)assert.equal(result.snapshot.state.find(c=>c.id===before.id)?.currentHp,before.currentHp-(request.targetIds.includes(before.id)?recipientStart?Math.floor(dice/2):2*dice:0),name);
  assert.equal(result.snapshot.state[0].actionsRemaining,1);
  assert.equal(result.snapshot.receipts.at(-1)?.changes.filter(c=>c.type==='primitive.shared-amount-roll').length,1);
+ if(name==='Incendiary Ashes')for(const id of request.targetIds){
+  const target:Combatant=result.snapshot.state.find((c:Combatant)=>c.id===id)!;
+  assert.deepEqual(compiledDamageDefenses(target.compiledEffects,id).weaknesses,[{type:'fire',value:rank}]);
+  let expired:Combatant=target;
+  if(recipientStart){
+   if(id!==caster.id){expired=tickLiveCompiledEffects(expired,[caster.id],'start');assert.deepEqual(compiledDamageDefenses(expired.compiledEffects,id).weaknesses,[{type:'fire',value:rank}]);}
+   expired=tickLiveCompiledEffects(expired,[id],'start');
+  }else for(let turn=0;turn<10;turn++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');
+  assert.deepEqual(compiledDamageDefenses(expired.compiledEffects,id).weaknesses,[]);
+ }
  if(name==='Vomit Swarm'){
   assert.equal(option.spell.saveOutcomes?.failure.conditions[0]?.name,'Sickened');
   assert.deepEqual(option.spell.saveOutcomes?.success.conditions,[]);
@@ -361,4 +382,163 @@ for(const occupied of [true,false]){
  const zones=combatTerrainRoster(result.snapshot.state,geometry.encounter);
  assert.equal(zones.length,1);assert.equal(zones[0].difficult,true);assert.equal(zones[0].duration.remaining,10);
  if(occupied){const hit=result.snapshot.state.find(c=>c.id===foe.id)!;assert.equal(hit.currentHp,88);assert.equal(hit.conditions.find(c=>c.name==='Persistent Damage'&&c.damageType==='bleed')?.damageFormula,'6');}
+}
+
+import {applyCombatDamage as settleMarkedDamage} from '../src/lib/rules/integration/combatDamage';
+import {advanceScopedEffects as advanceHealingMarks} from '../src/lib/rules/effects/sourceScopedEffects';
+// Draw Blood installs its mark only after a hit, then heals its original
+// caster when a different source deals bleed damage to the marked target.
+for(const [rank,natural] of [[2,.99],[3,.99],[3,.01]] as const){
+ const spell=resolvePrimitiveSpell('Draw Blood',rank,'primal',rank*2-1);
+ const caster={...spellHero,level:rank*2-1,currentHp:10,maxHp:50,heroPoints:0,spellcasters:[{...directCaster,tradition:'primal' as const,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,x:1,y:0,currentHp:100,maxHp:100,traits:['humanoid'],conditions:[],resistances:[],immunities:[],weaknesses:[]};
+ const other={...foe,id:'other-bleeding-target',x:2};
+ const initial=initialCombatantSnapshot([caster,foe,other]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);
+ const request=compiledEffectSpellRequest('draw-blood:'+rank+':'+natural,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},foe.id);
+ const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,JSON.stringify(preview));
+ let first=true;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{if(first){first=false;return natural;}return .01;}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Draw Blood cast not completed');
+ const state=result.snapshot.state,owner=state.find(c=>c.id===caster.id)!;
+ assert.equal(owner.currentHp,10);
+ assert.equal(owner.spellcasters?.[0].slotsUsed[rank],1);
+ if(natural===.01){assert.equal(owner.sourceScopedEffects?.length??0,0);continue;}
+ assert.equal(owner.sourceScopedEffects?.length,1);
+ const damage=(s:Combatant[],targetId:string,type:string)=>settleMarkedDamage(s,{targetId,rawDamage:1,damageType:type,extra:{attackerId:other.id}},foe.id,()=>{throw Error('Unexpected die');}).state;
+ assert.equal(damage([...state],other.id,'bleed').find(c=>c.id===caster.id)?.currentHp,10);
+ assert.equal(damage([...state],foe.id,'piercing').find(c=>c.id===caster.id)?.currentHp,10);
+ const healed=damage([...state],foe.id,'bleed');
+ assert.equal(healed.find(c=>c.id===caster.id)?.currentHp,10+rank);
+ const immune=state.map(c=>c.id===foe.id?{...c,immunities:['bleed']}:c);
+ assert.equal(damage(immune,foe.id,'bleed').find(c=>c.id===caster.id)?.currentHp,10);
+ let marks=owner.sourceScopedEffects!;
+ for(let i=0;i<10;i++)marks=advanceHealingMarks(marks,{kind:'turn',actorId:owner.id,boundary:'start'}).active;
+ assert.equal(marks.length,0);
+ const expired=state.map(c=>c.id===owner.id?{...c,sourceScopedEffects:marks}:c);
+ assert.equal(damage(expired,foe.id,'bleed').find(c=>c.id===caster.id)?.currentHp,10);
+}
+
+// Low-coverage divine/occult touch displacement, with an open straight lane.
+for(const [natural,feet] of [[.01,30],[.51,15],[.76,5],[.99,0]] as const){
+ const spell=resolvePrimitiveSpell('Begone',3,'divine',5);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:5,heroPoints:0,spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:15,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,x:1,y:0,zFt:0,saves:{fortitude:0,reflex:0,will:0},currentHp:100,maxHp:100,tempHp:0,conditions:[],immunities:[]};
+ const g={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,1)?.nativeOnly);
+ const request=compiledEffectSpellRequest('begone:'+natural,{actorId:caster.id,optionKey:option.key,rank:3,actionCost:1},foe.id);
+ const result=executeCompiledEffectSpell(initial,request,0,g,{next:()=>natural});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Begone did not complete');
+ assert.equal(result.snapshot.state.find(c=>c.id===foe.id)?.x,1+feet/5);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[3],1);
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+}
+// Monk's fixed self-healing alternative consumes its normal focus/action
+// debit, not a free healing shortcut. The affliction alternative is manual.
+for(const rank of [2,3]){
+ const spell=resolvePrimitiveSpell('Harmonize Self',rank,'focus',rank*2-1,true);
+ const caster={...spellHero,level:rank*2-1,traits:['humanoid'],currentHp:10,maxHp:50,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const initial=initialCombatantSnapshot([caster]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);assert.equal(option.spell.targetType,'self');assert.ok(primitiveSpellRow(option.spell,caster,1)?.nativeOnly);
+ const request=compiledEffectSpellRequest('harmonize:'+rank,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??rank,actionCost:1},caster.id);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error('Unexpected healing die');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Harmonize Self did not complete');
+ assert.equal(result.snapshot.state[0].currentHp,10+8*(rank-1));
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+}
+
+// Two rank-one focus roots: explicit damage degrees and paid focus casts.
+// Unimplemented healing/escape riders remain recorded in manualFollowups.
+for(const [name,rank,cost,dice,natural,mult] of [
+ ['Touch of Undeath',1,1,1,.01,2],['Touch of Undeath',2,1,2,.76,.5],
+ ['Crushing Ground',1,2,2,.51,1],['Crushing Ground',2,2,4,.01,2],
+ ['Crushing Ground',1,2,2,.99,0],
+] as const){
+ const spell=resolvePrimitiveSpell(name,rank,'focus',rank*2-1,true);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:rank*2-1,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'primal' as const,spellDC:15,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const foe={...saveEnemy,x:1,y:0,zFt:0,traits:['humanoid'],saves:{fortitude:0,reflex:0,will:0},currentHp:100,maxHp:100,tempHp:0,conditions:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,cost)?.nativeOnly);
+ const request=compiledEffectSpellRequest(name+':'+rank+':'+natural,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??rank,actionCost:cost},foe.id);
+ let first=true;
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{if(first){first=false;return natural;}return .01;}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error(name+' did not complete');
+ const paid=result.snapshot.state[0],target=result.snapshot.state.find(c=>c.id===foe.id)!;
+ assert.equal(target.currentHp,100-Math.floor(dice*mult));
+ assert.equal(paid.focusPointsCurrent,0);assert.equal(paid.actionsRemaining,3-cost);
+ if(name==='Crushing Ground')assert.equal(target.conditions.some(c=>c.name==='Off-Guard'),mult>=1);
+}
+
+// Low-rank direct-save breadth. Exercise actual resource debit, initial
+// effects, critical success and heightening, not merely catalog presence.
+// Source review records explicitly retain all unbound secondary clauses.
+for(const [name,rank,tradition,focus,cost,dice,die] of [
+ ['Frog Tongue',2,'primal',false,2,2,8],
+ ['Frog Tongue',3,'primal',false,2,4,8],
+ ['Draw Ire',1,'occult',false,2,1,10],
+ ['Draw Ire',3,'occult',false,2,3,10],
+ ['Frozen Lungs',2,'arcane',false,2,2,8],
+ ['Frozen Lungs',4,'arcane',false,2,4,8],
+ ['All-Encompassing Hunger',1,'focus',true,1,1,6],
+ ['All-Encompassing Hunger',3,'focus',true,1,3,6],
+ ["Heart's Desire",3,'focus',true,2,0,0],
+ ['Coral Scourge',3,'primal',false,2,0,0],
+ ['Blistering Invective',2,'occult',false,2,0,0],
+] as const){
+ const spell=resolvePrimitiveSpell(name,rank,tradition,rank*2-1,focus);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:rank*2-1,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:tradition==='focus'?'occult' as const:tradition,spellDC:15,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
+ const foe={...saveEnemy,x:1,y:0,zFt:0,level:1,traits:['humanoid'],currentHp:100,maxHp:100,tempHp:0,conditions:[],immunities:[],resistances:[],weaknesses:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);assert.ok(primitiveSpellRow(option.spell,caster,cost),name);
+ for(const natural of [.01,.99]){
+  const request=compiledEffectSpellRequest('direct-breadth:'+name+':'+rank+':'+natural,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??rank,actionCost:cost},foe.id);
+  const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,name+': '+JSON.stringify(preview));
+  let first=true;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{if(first){first=false;return natural;}return .01;}});
+  assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
+  if(result.status!=='completed')throw Error(name+' did not complete');
+  const paid=result.snapshot.state[0],target=result.snapshot.state.find(c=>c.id===foe.id)!;
+  assert.equal(paid.actionsRemaining,3-cost,name);
+  if(focus)assert.equal(paid.focusPointsCurrent,0,name);else assert.equal(paid.spellcasters?.[0].slotsUsed[rank],1,name);
+  assert.equal(target.currentHp,100-(natural===.01?2*dice:0),name+' d'+die);
+  if(natural===.99){assert.deepEqual(target.conditions,[],name);continue;}
+  if(name==="Heart's Desire")assert.equal(target.conditions.find(c=>c.name==='Stupefied')?.value,2);
+  if(name==='Coral Scourge')assert.equal(target.conditions.find(c=>c.name==='Clumsy')?.value,2);
+  if(name==='Blistering Invective'){
+   assert.equal(target.conditions.find(c=>c.name==='Frightened')?.value,2);
+   assert.equal(target.conditions.find(c=>c.name==='Persistent Damage'&&c.damageType==='fire')?.damageFormula,'4d6');
+  }
+ }
+}
+
+// Low-rank focus condition grant; sustain renewal remains an explicit blocker.
+for(const [natural,encumbered,prone] of [[.01,true,true],[.51,true,false],[.76,true,false],[.99,false,false]] as const){
+ const spell=resolvePrimitiveSpell('Unexpected Windfall',1,'focus',1,true);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:1,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'arcane' as const,spellDC:15,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const foe={...saveEnemy,x:1,y:0,zFt:0,traits:['humanoid'],saves:{fortitude:0,reflex:0,will:0},conditions:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ const request=compiledEffectSpellRequest('windfall:'+natural,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??1,actionCost:2},foe.id);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>natural});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Windfall cast failed');
+ const target=result.snapshot.state.find(c=>c.id===foe.id)!;
+ assert.equal(target.conditions.some(c=>c.name==='Encumbered'),encumbered);assert.equal(target.conditions.some(c=>c.name==='Prone'),prone);
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);assert.equal(result.snapshot.state[0].actionsRemaining,1);
+}
+// A normal success becomes a failure for reviewed recipient traits; two matching traits still shift only once.
+for(const [name,rank,focus,traits,dice,worse] of [['Gritty Wheeze',1,false,['water','plant'],2,true],['Gritty Wheeze',2,false,['humanoid'],4,false],['Powerful Inhalation',3,true,['air','elemental'],5,true],['Powerful Inhalation',3,true,['air','humanoid'],5,false]] as const){
+ const spell=resolvePrimitiveSpell(name,rank,focus?'focus':'arcane',rank*2-1,focus);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:rank*2-1,heroPoints:0,traits:['humanoid'],focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:'arcane' as const,spellDC:15,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
+ const foe={...saveEnemy,x:1,y:0,zFt:0,traits:[...traits],saves:{fortitude:0,reflex:0,will:0},currentHp:100,maxHp:100,tempHp:0,conditions:[],immunities:[],resistances:[],weaknesses:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ const request=compiledAreaSpellRequest('trait-save:'+name+':'+traits.join('-'),{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??rank,actionCost:2},focus?undefined:{x:1,y:0},initial.state,option.spell,spellGeometry)!;
+ assert.ok(request.targetIds.includes(foe.id));let rolls=0;
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>++rolls<=dice ? .01 : .76});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Trait save cast failed');
+ const target=result.snapshot.state.find(c=>c.id===foe.id)!;assert.equal(target.currentHp,100-Math.floor(dice*(worse?1:.5)));
+ if(!focus)assert.equal(target.conditions.some(c=>c.name==='Dazzled'),worse);
 }
