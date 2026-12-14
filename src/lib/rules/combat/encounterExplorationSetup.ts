@@ -7,6 +7,8 @@ import {hasImprovedScout} from '../imports/runtimeModifiers';
 import {explicitlyDowned} from './encounterPartyFacts';
 import {addOrUpdateCondition} from './conditionState';
 import {applyOracularWarning} from '../integration/oracleActions';
+import {lookupEquipment} from '../../equipmentCompendium';
+import type {NumericModifier} from '../resolution/modifiers';
 type ExplorationLog={actorName:string;summary:string;detail:string};
 
 export function encounterScoutFacts(party:CharacterSheet[],explorationLogs:ExplorationLog[]){
@@ -58,6 +60,18 @@ export function applyEncounterOracularWarning(combatants:Combatant[],party:Chara
   }
 
   return combatants;
+}
+
+/** The pendant only contributes during a real Follow the Expert check.
+ * Physical inventory and an unprojected item-bonus basis are required; the
+ * initiative owner stacks the contribution with existing worn item bonuses. */
+export function followExpertItemModifiers(pc:CharacterSheet):NumericModifier[]{
+ if(pc.explorationActivity!=='Follow the Expert'||pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return [];
+ const id='equipment:eRDtYkNm8lQHwo4g',source=lookupEquipment(id),items=pc.inventory??[];
+ if(source?.type!=='equipment'||source.license!=='ORC'||source.usage!=='worn'||!source.t.includes('invested')||
+    !source.d.includes('you gain a +1 item bonus to checks when you Follow the Expert.'))return [];
+ return items.some(i=>i.equipmentSourceId===id&&i.name===source.n&&i.quantity===1&&i.carryState==='worn'&&i.invested&&!i.containerId&&
+    !i.linkedConsumableId&&!i.linkedWeaponId&&!i.linkedShield&&items.filter(x=>x.id===i.id).length===1)?[{source:id+':follow-the-expert',type:'item',value:1}]:[];
 }
 
 export function followExpertStealth(pc:CharacterSheet,avoidNoticeExpert:CharacterSheet,initCircBonus:number){
