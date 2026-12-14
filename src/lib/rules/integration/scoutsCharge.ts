@@ -39,7 +39,7 @@ function feintIssue(state:readonly Combatant[],actorId:string,targetId:string,sk
 }
 function feintBinding(skill:Skill):DefenseBinding{
  const id=SCOUTS_CHARGE+':feint:'+skill;
- return {definition:{id,source,automation:'automated',traits:{action:[{id:'mental'}]},costs:[],target:{kind:'creature',min:1,max:1},effects:[defenseEffect(id,{skill,defense:'perception',shared:false,auditory:false,grants:[],criticalFailureImmunity:false})]},
+ return {definition:{id,source,automation:'automated',traits:{action:[{id:'mental'}]},costs:[],target:{kind:'creature',min:1,max:1},effects:[defenseEffect(id,{skill,defense:'perception',shared:false,...(skill==='deception'?{actionScope:'basic:feint' as const}:{}),auditory:false,grants:[],criticalFailureImmunity:false})]},
  admit:(state,c,g)=>c.instance?.mode==='subordinate'&&c.parentActionId===SCOUTS_CHARGE?feintIssue(state,c.actorId,c.targetIds[0],skill,g):'Scout Feint is subordinate only',
  onDegree:(id,a,t,degree)=>({id,type:SCOUT_FEINT_CHANGE,entityId:a.id,source,data:{targetId:t.id,skill,degree}})};
 }

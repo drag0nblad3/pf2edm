@@ -4,10 +4,11 @@ import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {cannotAct} from '../combat/conditionState';
 
-/** Explicit held published weapon, never an inferred fan from display text.
- * Other fan-shaped equipment requires a reviewed held-item binding. */
+/** Only published weapons and source-reviewed carried fan bindings qualify. */
 export function hasHeldDancerFan(a:Combatant):boolean{
- return a.weapons.some(w=>w.equipmentSourceId==='equipment:76AqNZB5xuFWxgJI'&&a.weapons.filter(v=>v.id===w.id).length===1&&(a.heldWeaponHands?.[w.id]??0)===1);
+ return a.weapons.some(w=>['equipment:76AqNZB5xuFWxgJI','equipment:SNF8g7u8JYzqvsU1'].includes(w.equipmentSourceId??'')&&a.weapons.filter(v=>v.id===w.id).length===1&&(a.heldWeaponHands?.[w.id]??0)===1)||
+  !!a.carriedItems?.some(i=>!i.borrowed&&!i.affixedToWeaponId&&i.hands===1&&a.heldItemHands?.[i.id]===1&&(!i.initialContainerId||a.unpackedItemIds?.includes(i.id))&&
+   a.carriedItems?.filter(j=>j.id===i.id).length===1&&['equipment:Rn0Mk8dB3AjdK1Lt','equipment:KekfZ6eRzoZVRemw','equipment:MoXTxoH7IHgDGtXM'].includes(i.fanSourceId??''));
 }
 
 /** Explicit action and live roster only. Multiple dancers contribute one

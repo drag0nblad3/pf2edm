@@ -180,6 +180,45 @@ assert.equal(landed.actionsRemaining,2);
 assert.equal(fly(landed,6,1).snapshot.revision,0);
 assert.equal(fly(landed,6,2).snapshot.state[0].x,6);
 
+import {fanFeintRequest,hasHeldDancerFan,planFanFeint} from '../src/lib/rules/integration/fanDancerFeint';
+{
+ const fan:WeaponAttack={...sword,id:'fan',name:'Fighting Fan',equipmentSourceId:'equipment:76AqNZB5xuFWxgJI',handsRequired:1,attackHands:1};
+ const dancer:Combatant={...actor,x:0,y:0,zFt:0,actionsRemaining:3,attacksThisTurn:0,feats:[classifyImportedFeat('Fan Dancer Dedication','Archetype',2)],weapons:[fan],heldWeaponHands:{fan:1},skillRanks:{deception:2},skills:{...actor.skills,deception:12}};
+ const target:Combatant={...enemy,x:2,y:0,zFt:0,size:'Medium',reactionAvailable:false,perception:5};
+ const arena={...geometry.encounter,id:'fan-feint-test',gridWidth:6,gridHeight:3};
+ const g={encounter:arena,tileMap:new Map(),strike:{...geometry.strike,encounter:arena,tileMap:new Map(),turnOwnerId:dancer.id}};
+ const before={actorId:dancer.id,targetId:target.id,timing:'before' as const,x:1,y:0};
+ assert.ok(hasHeldDancerFan(dancer));
+ assert.ok(planFanFeint([dancer,target],before,g).ok);
+ assert.ok(!planFanFeint([{...dancer,heldWeaponHands:{}},target],before,g).ok);
+ assert.ok(!planFanFeint([{...dancer,feats:[]},target],before,g).ok);
+ assert.ok(!planFanFeint([dancer,target],{...before,timing:'after'},g).ok);
+ const resolved=dispatchCombatAction(initialCombatantSnapshot([dancer,target]),fanFeintRequest('fan-before',before),0,g,{next:()=>0.5});
+ assert.equal(resolved.snapshot.state[0].x,1);
+ assert.equal(resolved.snapshot.state[0].actionsRemaining,2);
+ assert.equal(resolved.snapshot.state[0].attacksThisTurn,0);
+ const adjacent={...dancer,x:1};
+ const after={...before,timing:'after' as const,x:0};
+ assert.ok(planFanFeint([adjacent,target],after,g).ok);
+ const result=dispatchCombatAction(initialCombatantSnapshot([adjacent,target]),fanFeintRequest('fan-after',after),0,g,{next:()=>0.5});
+ assert.equal(result.snapshot.state[0].x,0);
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ assert.ok(!planFanFeint([adjacent,target],{...after,x:4,y:2},g).ok);
+ const stationary={...after,timing:'none' as const,x:adjacent.x,y:adjacent.y};
+ const stationaryResult=dispatchCombatAction(initialCombatantSnapshot([adjacent,target]),fanFeintRequest('fan-stationary',stationary),0,g,{next:()=>0.5});
+ assert.equal(stationaryResult.snapshot.state[0].x,adjacent.x);
+ assert.equal(stationaryResult.snapshot.state[0].actionsRemaining,2);
+ assert.equal(stationaryResult.snapshot.state[0].attacksThisTurn,0);
+ assert.ok(stationaryResult.snapshot.receipts[0]?.events.some(e=>e.type==='check.after'&&e.data.kind==='skill'&&e.data.skill==='deception'));
+ const magicFan:Combatant={...adjacent,weapons:[],heldWeaponHands:{},carriedItems:[{id:'held-fan',name:'Tengu Feather Fan',hands:1,drawAllowed:true,fanSourceId:'equipment:KekfZ6eRzoZVRemw'}],heldItemHands:{'held-fan':1}};
+ assert.ok(hasHeldDancerFan(magicFan));
+ assert.ok(!hasHeldDancerFan({...magicFan,heldItemHands:{}}));
+ assert.ok(!hasHeldDancerFan({...magicFan,carriedItems:magicFan.carriedItems!.map(i=>({...i,initialContainerId:'pack'}))}));
+ assert.ok(!hasHeldDancerFan({...magicFan,carriedItems:magicFan.carriedItems!.map(i=>({...i,fanSourceId:undefined}))}));
+ assert.ok(planFanFeint([magicFan,target],stationary,g).ok);
+
+}
+
 import {planWingBounce,wingBounceRequest,wingBounceLandings} from '../src/lib/rules/integration/wingBounce';
 import {ordinaryAthleticsAvailable} from '../src/lib/rules/integration/ordinaryAthleticsActions';
 {
