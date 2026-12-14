@@ -1,3 +1,4 @@
+import {hasAlchemicalSciences} from '../../alchemistClass';
 import {projectWeaponInnovation} from '../integration/inventorInnovation';
 import {apparitionAuthority} from '../integration/animistAttunementAuthority';
 import {projectArcaneBondItem} from '../spellcasting/wizardArcaneBond';
@@ -39,7 +40,7 @@ export function hasCritSpecializationFor(pc: Pick<CharacterSheet, 'id' | 'classN
 
 /** Initialize alchemy resources only when daily preparations are absent. */
 export function initializeDailyAlchemy(pc:CharacterSheet):CharacterSheet{
- return pc.daily||!(pc.className==='Alchemist'||pc.feats.some(f=>f.name==='Alchemist Dedication'))?pc:{...pc,daily:ensureDailyResources(pc)};
+ return (pc.daily&&!hasAlchemicalSciences(pc)||pc.daily?.vials||!(pc.className==='Alchemist'||hasAlchemicalSciences(pc)||pc.feats.some(f=>f.name==='Alchemist Dedication')))?pc:{...pc,daily:ensureDailyResources(pc)};
 }
 
 import {wornArmorCategories,verifiedWornArmorClassBasis} from '../../inventoryArmor';

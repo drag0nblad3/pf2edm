@@ -261,6 +261,10 @@ export interface DialogueOption extends FlagGate {
   physicallyMenacingActorIds?:string[];
   performanceSpecialty?:'acting'|'comedy'|'dance'|'keyboards'|'oratory'|'percussion'|'singing'|'strings'|'winds';
   crimeInvestigation?:true;
+  /** Explicit authored question or clue: identical ID establishes relevance across scenes. */
+  investigationTopicId?:string;
+  /** This interaction reveals a lead or poses a related question. */
+  opensInvestigation?:true;
   /** Explicit authored target facts for contextual social checks. */
   targetTraits?:string[];
   /** Explicit scene facts; omission never implies a settlement or target level. */
@@ -334,6 +338,10 @@ export interface ExplorationHotspot {
   physicallyMenacingActorIds?:string[];
   performanceSpecialty?:'acting'|'comedy'|'dance'|'keyboards'|'oratory'|'percussion'|'singing'|'strings'|'winds';
   crimeInvestigation?:true;
+  /** Explicit authored question or clue: identical ID establishes relevance across scenes. */
+  investigationTopicId?:string;
+  /** This interaction reveals a lead or poses a related question. */
+  opensInvestigation?:true;
   /** Exact actor IDs whose claimed territory contains this interaction. */
   claimedTerritoryOwnerIds?:string[];
   /** Published traits of the specific creature receiving this check. */
@@ -348,6 +356,8 @@ export interface ExplorationHotspot {
   timeMinutes?:number;
   /** Explicit native action context for a scene-specific check. Never inferred from prose. */
   checkAction?: 'sense-direction' | 'reorient' | 'climb' | 'force-open-pry' | 'disable-a-device' | 'pick-a-lock' | 'make-impression' | 'make-impression-noble' | 'impersonate-simple' | 'impersonate-noble-simple' | 'gather-information' | 'request' | 'coerce' | 'lie' | 'sense-motive' | 'detect-shapechanged-disguise' | 'perform' | 'identify-magic' | 'identify-magic-item' | 'decipher-writing' | 'track' | 'track-settlement' | 'recall-knowledge-ancient-history' | 'impersonate-faith' | 'lie-faith-membership' | 'impersonate-secret-society' | 'gather-information-secret-society' | 'decipher-writing-religious' | 'recall-knowledge-faith-tenets' | 'extinguish-nonmagical-fire' | 'identify-magic-oddity' | 'decipher-writing-glimpsed' | 'recall-knowledge-forensic' | 'recall-knowledge-oddity' | 'recall-knowledge-local-rumor' | 'track-full-speed' | 'decipher-writing-sealed' | 'survey-wildlife' | 'decipher-writing-numerical' | 'make-impression-negotiation' | 'request-negotiation';
+  /** Optional immediate Recall Knowledge follow-up on a successful forensic examination. */
+  forensicFollowUp?: {skill:SkillKey;dc:number;outcomes:ExplorationHotspot['outcomes'];setFlagOnSuccess?:string;noticesSeedId?:string};
   /** A deliberately authored Animal Empathy opportunity. Requests must be
    * very simple and the scene must establish that the animal will hear it. */
   animalEmpathy?: {action:'make-impression'|'simple-request';minutes:number};

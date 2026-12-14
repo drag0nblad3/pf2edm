@@ -8,7 +8,7 @@ import { describeFlagGate } from '../lib/storyChoices';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionConversationView({context}: {context:SessionRunnerViewContext}) {
-  const { session, party, longPressProps, dmMode, setSelectedPcId, convTurnId, convTranscript, convCompleted, askedOptionIds, convLogEndRef, currentNode, isAutoBest, activePc, dialogueCheck, dialogueActor, dialogueSpeakers, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, previewTravel, optionAvailability, handleDialogueOption } = context;
+  const { session, party, longPressProps, dmMode, setSelectedPcId, convTurnId, convTranscript, convCompleted, askedOptionIds, convLogEndRef, currentNode, isAutoBest, activePc, dialogueCheck, dialogueActor, dialogueSpeakers, freeExplorationInspection, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, previewTravel, optionAvailability, handleDialogueOption } = context;
   return (<>
       {/* ==================== NODE TYPE: MULTI-TURN CONVERSATION (VIEWPORT-FITTED CHAT) ==================== */}
       {currentNode.type === 'conversation' && (
@@ -229,7 +229,7 @@ export function SessionConversationView({context}: {context:SessionRunnerViewCon
                                   {opt.topicTag} ·
                                 </span>
                               )}
-                              <span>{opt.label}</span><span className="text-[10px] font-normal text-[#E5B85C]">· {formatDuration(dialogueMinutes(opt,actor,check?.actionSkill))}</span>
+                              <span>{opt.label}</span><span className="text-[10px] font-normal text-[#E5B85C]">· {check&&freeExplorationInspection(actor,opt.checkAction,dialogueMinutes(opt,actor,check.actionSkill))?'Expeditious Inspection · Free':formatDuration(dialogueMinutes(opt,actor,check?.actionSkill))}</span>
                               {opt.choice && (
                                 <span
                                   className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#62C38E]/15 text-[#8FD9AE] text-[10px] font-bold uppercase tracking-wider"

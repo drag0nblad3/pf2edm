@@ -1,3 +1,5 @@
+import {clueInBonus} from '../lib/rules/integration/investigatorLead';
+import {inspectionAvailable} from '../lib/rules/integration/investigatorInspection';
 import {classFeatCrushingGrabDamage} from '../lib/rules/combat/classFeatPassives';
 import {combinationWeapons} from '../lib/rules/integration/pairedHandOwnership';
 import {pairedActivityRequest} from '../lib/rules/integration/basicCombatActions';
@@ -163,7 +165,7 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                                       sections: [{ heading: 'PF2e Tactical Action', body: info.body }],
                                     }))}
                                     disabled={
-                                      (activeActionsRemaining < 1 && !(act.key==='recall'&&turnOwner?.id===activeCombatant.id&&selectedTarget?.side==='enemy'&&automaticRecallOptions(activeCombatant,selectedTarget,{encounterId:encounter.id,round}).length)) ||
+                                      (activeActionsRemaining < 1 && !(act.key==='recall'&&turnOwner?.id===activeCombatant.id&&selectedTarget?.side==='enemy'&&(inspectionAvailable(activeCombatant,{encounterId:encounter.id,round,nowSeconds:context.inspectionNowSeconds})||automaticRecallOptions(activeCombatant,selectedTarget,{encounterId:encounter.id,round}).length))) ||
                                       recallBlocked ||
                                       demoralizeImmune ||
                                       (act.needsEnemy && (!selectedTarget || selectedTarget.side !== 'enemy'))
@@ -193,6 +195,12 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                             {wornDailyOptions(activeCombatant).map(option=><button key={option.itemId+option.id} type="button" disabled={!option.ready||!canPay(activeCombatant,1)||!!wornDailyIssue(storedCombatants,activeCombatant.id,option.selfOnly?activeCombatant.id:selectedTarget?.id??activeCombatant.id,option.sourceId,boardStrikeGeometry().strike)} onClick={()=>dispatchBoardTransaction(wornDailyRequest('board:item-daily:'+(++pilotSequence.current),activeCombatant.id,option.selfOnly?activeCombatant.id:selectedTarget?.id??activeCombatant.id,option.id),boardStrikeGeometry())} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">{option.name} · {option.activationName} ({option.ready?'1◆':'used today'})</button>)}
                             {conditionInteractChoices(activeCombatant).map(c=><button key={'wipe:'+c.applicationId} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(conditionInteractRequest('board:wipe:'+(++pilotSequence.current),activeCombatant.id,c.applicationId!),boardStrikeGeometry())} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">{conditionInteractLabel(c)} ({storedCombatants.find(a=>a.id===c.sourceId)?.name??'spell'}) (1◆)</button>)}
                             {cleanTargets.map(t=><button key={'clean:'+t.id} type="button" disabled={!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(cleanPenaltyRequest('board:clean:'+(++pilotSequence.current),activeCombatant.id,t.id),boardStrikeGeometry())} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-white/15 text-xs disabled:opacity-40">Clean off {t.id===activeCombatant.id?'self':t.name} (1◆)</button>)}
+                            {turnOwner?.id===activeCombatant.id&&inspectionAvailable(activeCombatant,{encounterId:encounter.id,round,nowSeconds:context.inspectionNowSeconds})&&<button type="button" onClick={()=>handleSecretCombatCheck('seek',false,true)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-[#E5B85C]/40 text-xs text-[#E5B85C]">Expeditious Inspection · Seek (Free)</button>}
+                            {actionTab==='tactics'&&turnOwner?.id===activeCombatant.id&&storedCombatants.flatMap(helper=>{
+                              const lead=storedCombatants.find(c=>c.id===helper.investigationTargetId);
+                              const bonus=lead&&clueInBonus(helper,activeCombatant,lead,{encounterId:encounter.id,round,nowSeconds:context.inspectionNowSeconds},context.tileMap);
+                              return bonus?[<button key={'clue-seek:'+helper.id} type="button" disabled={activeActionsRemaining<1} onClick={()=>handleSecretCombatCheck('seek',false,false,helper.id)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-[#E5B85C]/40 text-xs disabled:opacity-40">Seek with {helper.name} · Clue In (1◆)</button>]:[];
+                            })}
                             {assuranceResult(activeCombatant,'stealth',activeCombatant.level,activeCombatant.skillRanks?.stealth??0)!==undefined&&<button type="button" disabled={activeActionsRemaining<1} onClick={()=>handleSecretCombatCheck('hide',true)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-[#E5B85C]/40 text-xs text-[#E5B85C] disabled:opacity-40">Hide with Assurance (1◆)</button>}
                             {canPerformanceDemoralize(activeCombatant)&&<button type="button" disabled={activeActionsRemaining<1||selectedTarget?.side!=='enemy'||Boolean(selectedTarget&&activeCombatant.demoralizedTargetIds?.includes(selectedTarget.id))} onClick={()=>handleTacticalSkill('demoralize',undefined,false,true)} className="w-full px-2 py-1.5 min-h-[38px] rounded-lg border border-[#E5B85C]/40 text-xs text-[#E5B85C] disabled:opacity-40">Demoralize with Performance (1◆)</button>}
 
