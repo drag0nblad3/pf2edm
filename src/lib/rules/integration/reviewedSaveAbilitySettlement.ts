@@ -20,7 +20,7 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:Sa
  if(hasFloor)outcome.conditions=outcome.conditions.map(c=>({...c,sourceId:r.actorId,applicationId:r.id,...(c.name==='Sickened'?{spellDC:d.dc}:{})}));
  if(avoidsSaveDamage(state.find(c=>c.id===targetId),d.save,degree))outcome.packets=[];
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',r.actorId)}:c);
- const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',nonlethal:d.traits.includes('nonlethal'),magical:d.magical,spell:isEnemySaveSpell(d),regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die,mitigated)}:{}),damageSource:{magical:d.magical,ghostTouch:false},tileMap:g.tileMap},roll);
+ const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',nonlethal:d.traits.includes('nonlethal'),magical:d.magical,spell:isEnemySaveSpell(d),regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die,mitigated)}:{}),damageSource:{magical:d.magical,ghostTouch:false,directEffectTraits:d.traits},tileMap:g.tileMap},roll);
  const p=d.timedPenalty;
  const recipient=transition.state.find(a=>a.id===targetId);
  let next=p&&p.degrees.includes(degree)&&recipient&&!recipient.defeated?applyLiveCompiledEffect(transition.state,p.definition,{
