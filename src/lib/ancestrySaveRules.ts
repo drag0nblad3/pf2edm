@@ -52,6 +52,7 @@ const grants:readonly ScopedSaveGrant[]=[
  {feat:'Everflowing Revelry',sourceId:'feats:GfxeOGzljLUZWOZh',trait:'faun',minimumLevel:1,traits:[],inflicts:['sickened'],bonus:2},
  {feat:'Elven Verve',sourceId:'feats:eD3KZJV8ACLt2xns',trait:'elf',minimumLevel:1,traits:[],inflicts:['immobilized','paralyzed','slowed'],bonus:1},
  {feat:'Proteankin',sourceId:'feats:gNFPwTHDygxdf9pw',trait:'nephilim',minimumLevel:1,traits:[],inflicts:['controlled'],bonus:1},
+ {feat:'Brightsoul',sourceId:'feats:ICLUKJc9P0LgwVyt',trait:'naari',minimumLevel:1,traits:['light'],inflicts:['blinded','dazzled'],bonus:1},
  {feat:'Dragonet Resistances',sourceId:'feats:isWArbW4C1Xbd5gR',trait:'dragonet',minimumLevel:1,traits:['sleep'],inflicts:['paralyzed'],bonus:2},
 ];
 function owned(actor:Combatant){
