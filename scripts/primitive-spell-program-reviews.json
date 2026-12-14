@@ -5918,30 +5918,77 @@
       "sourceId": "spells:jsWthW1Qy6tg3SwD",
       "sourceFingerprint": "67086253a268144c59fcf3c3bdd314a2a07d2069d0ce186bcba3f48ec677d14e",
       "target": "enemy",
-      "legacy": true,
       "damageBranches": {
         "criticalFailure": {
           "packets": [
             "0"
           ],
-          "multiplier": 2
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "effect.check-modifier",
+              "input": {
+                "recipient": "recipient",
+                "selector": "attack rolls against creatures other than origin",
+                "type": "status",
+                "value": -2,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
         },
         "failure": {
           "packets": [
             "0"
           ],
-          "multiplier": 1
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "effect.check-modifier",
+              "input": {
+                "recipient": "recipient",
+                "selector": "attack rolls against creatures other than origin",
+                "type": "status",
+                "value": -1,
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
         },
         "success": {
           "packets": [
             "0"
           ],
-          "multiplier": 0.5
+          "multiplier": 0.5,
+          "after": [
+            {
+              "primitive": "effect.check-modifier",
+              "input": {
+                "recipient": "recipient",
+                "selector": "attack rolls against creatures other than origin",
+                "type": "status",
+                "value": -1,
+                "duration": {
+                  "boundary": "end",
+                  "owner": "recipient",
+                  "turn": "next"
+                }
+              }
+            }
+          ]
         },
         "criticalSuccess": null
       },
+      "legacy": true,
+      "groupedTimedModifiers": true,
       "manualFollowups": [
-        "Apply the source's -1 status penalty to attack rolls against creatures other than the caster (-2 on critical failure). It expires at the end of the target's next turn on success, or after 1 minute on failure or critical failure."
+        "Attack-trait skill checks and non-native attack routes are not independently verified."
       ]
     },
     {

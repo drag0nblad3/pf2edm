@@ -26,7 +26,7 @@ export interface CompiledEffectClockContext extends DurationClockContext {auraGr
 export interface CompiledEffectState {groups:CompiledEffectGroup[];modifiers:AppliedModifier[];conditions:AppliedCondition[];damageDefenses?:AppliedDefense[];recurringHealing?:AppliedRecurringHealing[]}
 export const emptyCompiledEffects=():CompiledEffectState=>({groups:[],modifiers:[],conditions:[]});
 const validId=(x:unknown):x is string=>typeof x==='string'&&x.trim().length>0;
-const concrete=new Set(['base-fly-speed','ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','all-speeds','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
+const concrete=new Set(['base-fly-speed','attack-other-than-origin','ac','perception','initiative','fortitude','reflex','will','attack','damage','land-speed','all-speeds','acrobatics','arcana','athletics','crafting','deception','diplomacy','intimidation','medicine','nature','occultism','performance','religion','society','stealth','survival','thievery']);
 const simpleConditions=new Set(['dazzled','blinded','deafened','fatigued','immobilized','fleeing']);
 const effectTraits=new Set(['emotion','fear','mental','poison','plant','wood','air','electricity','inhaled','light','visual','detection','revelation','scrying','illusion']);
 function boundPredicate(p:Predicate):boolean{
@@ -41,6 +41,10 @@ export function isCompiledSpeedPenaltyMember(m:CompiledMember):boolean{
 /** A base Speed is a floor, not an additive bonus. Only the movement owner reads this selector. */
 export function isCompiledBaseSpeedMember(m:CompiledMember):boolean{
  return m?.kind==='modifier'&&m.type==='untyped'&&Number.isSafeInteger(m.value)&&m.value>=5&&m.value<=120&&m.value%5===0&&Array.isArray(m.selectors)&&m.selectors.length===1&&m.selectors[0]==='base-fly-speed'&&m.requiresEffectTraits===false&&'all' in m.predicate&&m.predicate.all.length===0;
+}
+/** Typed penalty applies only when the actual opposing actor is not the grant's origin. */
+export function isCompiledRelativeAttackMember(m:CompiledMember):boolean{
+ return m.kind==='modifier'&&m.type==='status'&&Number.isSafeInteger(m.value)&&m.value<0&&m.value>=-20&&m.selectors.length===1&&m.selectors[0]==='attack-other-than-origin'&&!m.requiresEffectTraits&&'all' in m.predicate&&m.predicate.all.length===0;
 }
 export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefined{
  if(!d||!validId(d.source?.id)||!validId(d.source?.name)||!['spell','creature'].includes(d.source.kind)||!validId(d.source.origin)||
@@ -63,6 +67,7 @@ export function validateCompiledEffect(d:CompiledEffectDefinition):string|undefi
    if(!Array.isArray(m.selectors)||!m.selectors.length||new Set(m.selectors).size!==m.selectors.length||!m.selectors.every((s:unknown)=>typeof s==='string'&&concrete.has(s))||
     !['status','circumstance','item','untyped'].includes(m.type)||!Number.isSafeInteger(m.value)||!m.value||
     !isPredicate(m.predicate)||!boundPredicate(m.predicate)||typeof m.requiresEffectTraits!=='boolean')return 'Invalid modifier member';
+   if(m.selectors.includes('attack-other-than-origin')&&(!isCompiledRelativeAttackMember(m)||d.source.kind!=='spell'||d.members.length!==1||!(d.duration.kind==='origin-start-or-elapsed'||d.duration.kind==='next-turn-boundary'&&d.duration.subject==='recipient'&&d.duration.boundary==='end')))return 'Invalid source-relative attack penalty';
    if(m.selectors.includes('base-fly-speed')&&(!isCompiledBaseSpeedMember(m)||d.source.kind!=='spell'||d.duration.kind!=='next-turn-boundary'||d.duration.subject!=='origin'||d.duration.boundary!=='end'))return 'Invalid base Speed grant';
    if(m.requiresEffectTraits?!m.selectors.every((s:unknown)=>typeof s==='string'&&['fortitude','reflex','will'].includes(s)):!('all' in m.predicate&&m.predicate.all.length===0))return 'Unbound effect predicate';
   }else if(m.kind==='damage-defense'){
@@ -99,6 +104,11 @@ export function independentWeaknessGroup(state:CompiledEffectState,g:CompiledEff
  const rows=(state.damageDefenses??[]).filter(m=>m.groupId===g.id),link=g.members[0];
  return !g.auraParent&&g.duration.kind==='turns'&&g.duration.boundary==='start'&&g.members.length===1&&link.kind==='damage-defense'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&rows[0].member.defense==='weakness'&&(g.duration.actorId===g.ownerId||g.duration.actorId===link.entityId&&g.duration.remaining===1);
 }
+/** Multiple origins retain independent clocks; normal status stacking selects the strongest applicable penalty. */
+export function independentRelativeAttackGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
+ const rows=state.modifiers.filter(m=>m.groupId===g.id),link=g.members[0];
+ return !g.auraParent&&g.members.length===1&&link.kind==='modifier'&&g.ownerId!==link.entityId&&g.duration.kind==='turns'&&(g.duration.actorId===g.ownerId&&g.duration.boundary==='start'||g.duration.actorId===link.entityId&&g.duration.boundary==='end'&&g.duration.remaining===1)&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&isCompiledRelativeAttackMember(rows[0].member);
+}
 export function activateCompiledEffect(state:CompiledEffectState,definition:CompiledEffectDefinition,a:EffectActivation,appendApplication=false,independentPenalty=false):CompiledEffectState{
  const issue=validateCompiledEffect(definition)??validateEffectGroups(state.groups);
  if(issue)throw Error(issue);
@@ -111,7 +121,8 @@ export function activateCompiledEffect(state:CompiledEffectState,definition:Comp
  }
  const allowOverlap=independentPenalty&&definition.source.kind==='spell'&&(definition.duration.kind==='origin-start-or-elapsed'&&duration.kind==='turns'&&duration.boundary==='start'||definition.duration.kind==='next-turn-boundary'&&definition.duration.subject==='origin'&&definition.duration.boundary==='end'&&duration.kind==='turns'&&duration.boundary==='end'&&duration.remaining<=2)&&definition.members.length===1&&independentSpeedPenalty(definition.members[0]);
  const allowWeaknessOverlap=independentPenalty&&definition.source.kind==='spell'&&duration.kind==='turns'&&duration.boundary==='start'&&definition.members.length===1&&definition.members[0].kind==='damage-defense'&&definition.members[0].defense==='weakness';
- if(state.groups.some(g=>g.id===a.id||g.sourceId===definition.source.id&&g.members.some(m=>m.entityId===a.recipientId)&&!(allowOverlap&&independentSpeedPenaltyGroup(state,g))&&!(allowWeaknessOverlap&&independentWeaknessGroup(state,g))))throw Error('Duplicate or overlapping effect application');
+ const allowRelativeOverlap=definition.source.kind==='spell'&&a.originId!==a.recipientId&&definition.members.length===1&&isCompiledRelativeAttackMember(definition.members[0]);
+ if(state.groups.some(g=>g.id===a.id||g.sourceId===definition.source.id&&g.members.some(m=>m.entityId===a.recipientId)&&!(allowOverlap&&independentSpeedPenaltyGroup(state,g))&&!(allowWeaknessOverlap&&independentWeaknessGroup(state,g))&&!(allowRelativeOverlap&&independentRelativeAttackGroup(state,g))))throw Error('Duplicate or overlapping effect application');
  return installCompiledMembers(state,definition,a,duration);
 }
 /** Parent-managed aura children have no independent expiry clock. The
@@ -187,8 +198,8 @@ export function recoverCompiledCondition(state:CompiledEffectState,recipientId:s
 }
 /** Only a trusted check adapter can supply subject and actual effect traits.
  * Unknown traits must not be interpreted as absence for a predicate. */
-export function compiledEffectModifiers(state:CompiledEffectState,recipientId:string,selector:string,traits?:readonly string[],clock?:CompiledEffectClockContext):NumericModifier[]{
- if(!concrete.has(selector)||validateEffectGroups(state.groups))return [];
+export function compiledEffectModifiers(state:CompiledEffectState,recipientId:string,selector:string,traits?:readonly string[],clock?:CompiledEffectClockContext,opposingId?:string):NumericModifier[]{
+ if(!concrete.has(selector)||validateEffectGroups(state.groups)||selector==='attack-other-than-origin'&&!validId(opposingId))return [];
  const options=(traits??[]).filter(t=>effectTraits.has(t)).map(t=>'effect:trait:'+t);
  // A persisted member cannot confer a modifier independently of its exact
  // parent application and a proven active duration.
@@ -206,7 +217,7 @@ export function compiledEffectModifiers(state:CompiledEffectState,recipientId:st
  for(const m of state.modifiers)counts.set(m.id,(counts.get(m.id)??0)+1);
  return state.modifiers.filter(m=>{
   const group=groups.get(m.groupId);
-  return m.recipientId===recipientId&&counts.get(m.id)===1&&m.member.selectors.includes(selector)&&
+  return (selector!=='attack-other-than-origin'||group?.ownerId!==opposingId&&!!group&&independentRelativeAttackGroup(state,group))&&m.recipientId===recipientId&&counts.get(m.id)===1&&m.member.selectors.includes(selector)&&
    group?.sourceId===m.source.id&&m.id===JSON.stringify([group.id,recipientId,m.member.id])&&
    group.members.some(link=>link.kind==='modifier'&&link.entityId===recipientId&&link.occurrenceId===m.id);
  }).map(m=>{

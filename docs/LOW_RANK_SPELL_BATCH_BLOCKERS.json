@@ -520,7 +520,7 @@
       "sourceFingerprint": "67086253a268144c59fcf3c3bdd314a2a07d2069d0ce186bcba3f48ec677d14e",
       "name": "Draw Ire",
       "rank": 1,
-      "blockedBy": "Apply the source's -1 status penalty to attack rolls against creatures other than the caster (-2 on critical failure). It expires at the end of the target's next turn on success, or after 1 minute on failure or critical failure. Exact-head generator and acquired native cast verification pending.",
+      "blockedBy": "Native Strike and spell attack penalty bound with caster-relative target and source-owned expiry. Attack-trait skill checks and non-native attack routes remain unverified; exact-head generator and acquired native cast verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
