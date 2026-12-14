@@ -50,7 +50,7 @@ import {planQuickAlchemy,expireQuickAlchemy} from '../src/lib/rules/integration/
  assert.ok(sheet.formulaBook);
  const item=bestTinctureForFormula('Elixir of Life',3);
  assert.ok(item?.healFormula);
- const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Alchemical Sciences',level:3,formulaBook:['Elixir of Life'],daily:{vials:{current:2,max:2}},heldWeaponHands:{},heldItemHands:{},freeHands:2,carriedItems:[{id:'kit',name:"Alchemist's Toolkit",hands:1,drawAllowed:false,toolkit:{kind:'alchemy',sourceId:'fixture',bonus:0,worn:true,nativeBaseVerified:false}}]};
+ const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Alchemical Sciences',level:3,shieldHeld:false,formulaBook:['Elixir of Life'],daily:{vials:{current:2,max:2}},heldWeaponHands:{},heldItemHands:{},freeHands:2,carriedItems:[{id:'kit',name:"Alchemist's Toolkit",hands:1,drawAllowed:false,toolkit:{kind:'alchemy',sourceId:'fixture',bonus:0,worn:true,nativeBaseVerified:false}}]};
  const made=planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:'Elixir of Life'},1);
  assert.ok(made.ok,JSON.stringify(made));
  if(made.ok){
@@ -160,4 +160,26 @@ import {timedConsumableGrant} from '../src/lib/rules/integration/timedConsumable
   assert.equal(itemFor({...owner,className:'Fighter'},item.id),undefined);
   assert.equal(expireQuickAlchemy(owner,'end',1).carriedItems?.some(i=>i.consumableId===item.id),false);
  }
+}
+
+// Methodology grants use the pinned feature/action identities rather than a feat-name match.
+{
+ const empiric=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',1),subclassName:'Empiricism'});
+ assert.ok(empiric.feats.some(f=>f.publishedFeatSourceId==='class-features:g3mNzNphtVxyR9Xr'));
+ assert.ok(empiric.feats.some(f=>f.publishedFeatSourceId==='actions:jftNJjBNxp2cleoi'));
+ const alchemical=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',1),subclassName:'Alchemical Sciences'});
+ assert.ok(alchemical.feats.some(f=>f.publishedFeatSourceId===ALCHEMICAL_SCIENCES));
+ assert.ok(alchemical.feats.some(f=>f.publishedFeatSourceId==='actions:QHFMeJGzFWj2QczA'));
+}
+// Fixed and activation-choice mutagens reuse reviewed native drink mechanics.
+{
+ for(const id of ['equipment:xE0EdDrf734l2fQH','equipment:5MKBwpE401uz4kNN','equipment:YwRAHWW8yUI07sy9']){
+  const source=lookupEquipment(id)!;
+  assert.ok(reviewedPreventiveTincture(source),source.n);
+  const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Alchemical Sciences',level:1,formulaBook:[source.n],daily:{vials:{current:1,max:1}},heldWeaponHands:{},heldItemHands:{},shieldHeld:false,freeHands:2,carriedItems:[{id:'kit',name:"Alchemist's Toolkit",hands:1,drawAllowed:false,toolkit:{kind:'alchemy',sourceId:'fixture',bonus:0,worn:true,nativeBaseVerified:false}}]};
+  const made=planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:source.n},1);
+  assert.ok(made.ok,JSON.stringify(made));
+  if(made.ok){assert.ok(isNativeDrinkConsumable(made.item));assert.ok(healingDoseReadiness(made.state[0],made.item).held);assert.equal(made.state[0].daily?.vials?.current,0);}
+ }
+ assert.equal(reviewedPreventiveTincture(lookupEquipment('equipment:ZGojRKG1yYiVWemR')),undefined);
 }

@@ -1,3 +1,5 @@
+import {reviewedMutagen} from './reviewedMutagenLifecycle';
+import {temporaryMutagenSkillRules} from './temporaryMutagenSkills';
 import type {ConsumableItem} from '../../../types/pf2e';
 import {lookupEquipment,type EquipmentRecord} from '../../equipmentCompendium';
 // Existing reviewed timed drink sources with no new creation choice or
@@ -21,8 +23,14 @@ const sources=new Set([
  'equipment:8g2U2PMC0lkPZEvq','equipment:LNzJ2WwTg58g7vam','equipment:3UXsXwUbvOdpPg6b',
  'equipment:uG3xtNrs26scOVgW',
 ]);
+/** Reuse the mutagen registry; creation-bound choices need a separate creation UI. */
+function reviewedTinctureSource(r:EquipmentRecord):boolean{
+ if(sources.has(r.id))return true;
+ const mutagen=reviewedMutagen(r.id);
+ return !!mutagen&&mutagen.level===r.l&&r.t.includes('mutagen')&&mutagen.family!=='energy'&&temporaryMutagenSkillRules[r.id]?.phase!=='creation';
+}
 export function reviewedPreventiveTincture(r:EquipmentRecord|undefined):Omit<ConsumableItem,'id'|'quantity'|'usedThisSession'>|undefined{
- if(!r||!sources.has(r.id)||lookupEquipment(r.id)!==r||!r.rm||r.ra!=='common'||!['ORC','OGL'].includes(r.license)||r.type!=='consumable'||r.category!=='elixir'||r.usage!=='held-in-one-hand'||!['alchemical','elixir','consumable'].every(t=>r.t.includes(t))||r.t.includes('infused')||r.stats.damage||(r.stats.uses as {max?:unknown}|undefined)?.max!==1||!/^Activate (?:A|◆|1) \(manipulate\)\n/.test(r.d))return;
+ if(!r||!reviewedTinctureSource(r)||lookupEquipment(r.id)!==r||!r.rm||r.ra!=='common'||!['ORC','OGL'].includes(r.license)||r.type!=='consumable'||r.category!=='elixir'||r.usage!=='held-in-one-hand'||!['alchemical','elixir','consumable'].every(t=>r.t.includes(t))||r.t.includes('infused')||r.stats.damage||(r.stats.uses as {max?:unknown}|undefined)?.max!==1||!/^Activate (?:A|◆|1) \(manipulate\)\n/.test(r.d))return;
  return {equipmentSourceId:r.id,name:r.n,category:'elixir',itemLevel:r.l,traits:r.t};
 }
 export function isReviewedTemporaryTincture(item:ConsumableItem):boolean{
@@ -30,5 +38,5 @@ export function isReviewedTemporaryTincture(item:ConsumableItem):boolean{
  return !!source&&item.id.startsWith('quick-tincture-')&&item.infused===true&&item.quickAlchemyExpiry==='end-turn'&&
   Number.isSafeInteger(item.quickAlchemyRound)&&item.quickAlchemyRound!>=1&&item.quantity===1&&Number.isSafeInteger(item.usedThisSession)&&item.usedThisSession>=0&&item.usedThisSession<=1&&
   item.name===source.name&&item.category===source.category&&item.itemLevel===source.itemLevel&&JSON.stringify(item.traits)===JSON.stringify(source.traits)&&
-  !item.healFormula&&!item.damageFormula&&!item.damageType&&!item.riderManual&&!item.mutagenSkillChoice;
+  !item.healFormula&&!item.damageFormula&&!item.damageType&&!item.riderManual&&!item.mutagenSkillChoice&&!item.mutagenEnergyChoice;
 }

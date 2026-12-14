@@ -1,3 +1,4 @@
+import {linkInvestigatorMethodologyGrant} from './compendium/investigatorMethodologyGrants';
 import {projectPirateTrainingChoice} from './pirateTraining';
 import {shamanEnhancedFamiliar} from './animistShaman';
 import {classFeatSkillGrantRecords} from './classFeatSkillGrants';
@@ -124,7 +125,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const evolution=key==='elemental evolution'&&draft.className==='Barbarian'&&elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')?draft.elementalEvolutionDamage:undefined;
     const display=classifyImportedFeat(name, category, level);
     const edge=category==='Feature'&&!slot?findClassFeatureEdge(cls.name,name):undefined;
-    const classified=edge?.level===level?linkAuthoredClassFeature(cls.name,display):display;
+    const linked=edge?.level===level?linkAuthoredClassFeature(cls.name,display):display;
+    const classified=cls.name==='Investigator'&&slot==='Subclass grant'?linkInvestigatorMethodologyGrant(draft.subclassName,linked):linked;
     feats.push({...classified, ...(key!==canonical ? {id: `${classified.id}:${slot}`} : {}), ...(slot ? {slot} : {}), ...(evolution?{extra:evolution}:{})});
   };
   const additionalFeatures=isAdditionalClass(cls.name)?directClassFeatureRecords(cls.name,lvl,draft.taggedClassChoices):undefined;
