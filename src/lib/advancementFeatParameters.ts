@@ -143,6 +143,7 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  if(kind==='ancestral-paragon'||kind==='adopted-ancestry'){
   const option=advancementParameterOptions(pc,feat)?.options.find(o=>o.toLowerCase()===extra.toLowerCase());
   return option?{ok:true,extra:option,identity:feat.sourceId!}:{ok:false,reason:'Choose an eligible ancestry or ancestry feat'};
+ }
  if(kind==='pirate-training')return pirateTrainingOptions(pc,feat).includes(extra)?{ok:true,extra,identity:pirateTrainingId}:{ok:false,reason:'Choose Combat Climber or Underwater Marauder'};
  if(kind==='ancestry-resistance')return ancestryResistanceOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose an available ancestry resistance'};
  if(kind==='spirit-companion')return spiritCompanionOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose an available animal companion'};
@@ -172,6 +173,7 @@ export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,
  if(kind==='adopted-ancestry'){
   const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
   return record.publishedFeatSourceId===adoptedAncestrySource&&!!record.slot&&adoptedChoice(record.name,record.extra)&&validateAdvancementParameter(before,feat,record.extra).ok?pc:undefined;
+ }
  if(kind==='pirate-training')return acquirePirateTraining(pc,feat,record);
  if(kind==='ancestry-resistance')return pc; // The source-owned feat record supplies the live resistance.
  if(kind==='spirit-companion')return applySpiritCompanionAcquisition(pc,feat,record);
