@@ -68,7 +68,7 @@ import {publishedAreaDisableChecks} from '../src/lib/rules/exploration/published
 // not an adjacent ally or a normal tripwire entry.
 const waryFeat=classifyImportedFeat('Wary Disarmament','Skill',2);
 const saveDc=bindPublishedAreaHazard(deadfall,board())!.profile.dc;
-const waryActor={...actor('wary',3,3),feats:[waryFeat],skillRanks:{thievery:4},saves:{fortitude:0,reflex:saveDc-12,will:0}};
+const waryActor:Combatant={...actor('wary',3,3),feats:[waryFeat],skillRanks:{thievery:4},saves:{fortitude:0,reflex:saveDc-12,will:0}};
 const waryAlly={...waryActor,id:'wary-ally',x:4,y:4};
 const waryDiscovered={...initialSimpleHazardState(deadfall),phase:'discovered' as const};
 const disableEvidence=publishedAreaDisableChecks(deadfall.sourceId).find(e=>e.statistic==='thievery')!;
