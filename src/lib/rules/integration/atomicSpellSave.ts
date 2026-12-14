@@ -1,3 +1,5 @@
+import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
+import {checkCreatureLine as classFeatAuraLine} from '../combat/visibility';
 import {planCastExecution} from './spellCastResources';
 import {gustingSource,gustingEligible,gustingShapeIssue,planGustingFlight,gustingMoveChange,type GustingChoice} from './gustingSpell';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
@@ -36,6 +38,7 @@ import {dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution
 import {nativeRegenerationIssue,regenerationPhaseKind} from './nativeRegenerationAuthority';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
 import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
+import {consumeOwnedCompiledSpell,VEIL_OF_CONFIDENCE_SOURCE} from '../effects/compiledEffects';
 import {resolveNativeSaveResponses,applyNativeSaveResponses,saveResponseData,type SaveResponseReceipt} from './nativeSaveResponses';
 import {recipientCapabilityIssue} from './atomicSpellSaveRecipients';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
@@ -106,7 +109,13 @@ function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targ
  if(avoidsSaveDamage(state.find(c=>c.id===targetId),spell.saveType,degree))outcome.packets=[];
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',casterId)}:c);
  const result=settleSaveOutcome(consumed,outcome,{spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false},tileMap:g.tileMap,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
- const after=result.state.map(c=>c.id===targetId?applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id,{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',nowSeconds:g.nowSeconds}):c);
+ const after=result.state.map(c=>{
+  if(c.id!==targetId)return c;
+  const immune=applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id,{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',nowSeconds:g.nowSeconds});
+  // The native fear outcome grants its reduced Frightened first. Only the
+  // actual final critical failure then ends Veil of Confidence.
+  return degree==='criticalFailure'&&spell.traits?.some(t=>t.toLowerCase()==='fear')?consumeOwnedCompiledSpell(immune,VEIL_OF_CONFIDENCE_SOURCE):immune;
+ });
  const final=windows&&g.defensiveWindows&&result.hpDamage>0&&!spell.traits?.some(t=>t.toLowerCase()==='nonlethal')?windows.afterDeath(state,after,targetId,g):after;
  return {...result,outcome,state:final};
 }
@@ -174,7 +183,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
            events.push(perTarget(recipient.id,'target-flat','check.after',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success}));
            if(!flat.success)return {kind:'skipped',detail:'visibility'};
          }
-         return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:spell.traits??[],magical:true},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(area?[]:armedDefenseModifiers(subject,'targeted-spell')),...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra,...commanderBannerFearModifiers(preEffect,subject,save,spell.traits,g)],{effectClock}),die,windows,fortuneEnabled)};
+         return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:spell.traits??[],magical:true},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(area?[]:armedDefenseModifiers(subject,'targeted-spell')),...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra,...commanderBannerFearModifiers(preEffect,subject,save,spell.traits,g),...classFeatSpatialSaveModifiers(preEffect,subject,save,spell.traits,area,(a,b)=>!classFeatAuraLine(a,b,g.tileMap).blocked)],{effectClock}),die,windows,fortuneEnabled)};
        },
        rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total,caster),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc)),caster,spell.rank),
        settle:(working,recipient,result,base,die)=>{

@@ -1,3 +1,4 @@
+import {isAffixedRuneMarker,activeAffixedRuneMarker} from './affixedWeaponActivation';
 import type { Combatant, GridTile } from '../../../types/pf2e';
 import { hasCondition, creatureDistanceFt, checkCreatureLine } from '../../combatEngine';
 import { effectiveRunicWeapon, withinSpellAura } from '../../playerRules';
@@ -9,7 +10,7 @@ import {explicitEffectTraitImmunities} from './creatureImmunity';
  * Paths that never read weapons pass weapons=false: Runic Weapon changes
  * only the projected weapon of a Strike. */
 export function hasLegacyDynamicEffects(state:readonly Combatant[],weapons=true):boolean {
-  return state.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura',...(weapons?['Runic Weapon']:[])].includes(k.name)));
+  return state.some(c=>c.conditions.some(k=>['Bless Aura','Bane Aura',...(weapons?['Runic Weapon']:[])].includes(k.name)&&!isAffixedRuneMarker(k)));
 }
 
 /** Shared read-only selection for the existing fixed-duration moving spell
@@ -40,7 +41,7 @@ export function projectCombatReadState(storedCombatants:readonly Combatant[],til
     if(c.side!=='pc')return bane?{...c,conditions:[...c.conditions,{name:'Baned' as const,value:1,sourceId:bane.id}]}:c;
     const marshal=(x:Combatant)=>withMarshalAura(x,storedCombatants,inAura);
     const aura=!hasCondition(c,'Blessed')&&projectedSpellAura(storedCombatants,c,'Bless Aura',inAura);
-    const runic=c.conditions.filter(k=>k.name==='Runic Weapon');
+    const runic=c.conditions.filter(k=>k.name==='Runic Weapon'&&(!isAffixedRuneMarker(k)||activeAffixedRuneMarker(c,k)));
     const weapons=runic.length?c.weapons.map(w=>{const effects=runic.filter(k=>k.weaponId===w.id);return effects.length?effectiveRunicWeapon(w,Math.max(...effects.map(k=>k.value??1))):w;}):c.weapons;
     return marshal(aura||runic.length?{...c,weapons,conditions:aura?[...c.conditions,{name:'Blessed' as const,sourceId:aura.id}]:c.conditions}:c);
   });

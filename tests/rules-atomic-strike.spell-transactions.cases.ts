@@ -309,3 +309,37 @@ import {classifyImportedFeat as gustingFeat} from '../src/lib/compendium/charact
  const insufficient=initialCombatantSnapshot([{...caster,actionsRemaining:2},target]);
  assert.equal(previewDirectSaveSpell(insufficient,gustingSaveSpellRequest('gusting-cost',selection,target.id,{order:'before',x:1,y:0})!,spellGeometry).allowed,false);
 }
+
+
+// Terrifying Resistance is a real, caster-scoped circumstance candidate on
+// the same spell-save owner used by enemy casting and fortune rerolls.
+import {recordTerrifyingResistance,terrifyingResistanceModifiers} from '../src/lib/rules/integration/terrifyingResistance';
+import {resolveSpellSave as terrifyingSpellSave} from '../src/lib/rules/integration/spellChecks';
+import {classifyImportedFeat as terrifyingFeat} from '../src/lib/pf2eCompendium';
+{
+ const feat=terrifyingFeat('Terrifying Resistance','Skill',2);
+ const defender:Combatant={...spellHero,level:2,saves:{fortitude:5,reflex:5,will:5},feats:[feat],skillRanks:{...spellHero.skillRanks,intimidation:4},conditions:[]};
+ const caster={...saveEnemy,id:'demoralized-caster'};
+ const other={...caster,id:'other-caster'};
+ const clock={effectClock:{encounterId:'spell-test',nowSeconds:100}};
+ const rolled=(a:Combatant,o:Combatant,now=100,extra:Parameters<typeof terrifyingSpellSave>[6]=[])=>terrifyingSpellSave(o,a,directSpell,'reflex',10,17,extra,{effectClock:{...clock.effectClock,nowSeconds:now}});
+ assert.equal(recordTerrifyingResistance(defender,caster,'failure',100),defender);
+ assert.equal(recordTerrifyingResistance(defender,caster,'criticalFailure',100),defender);
+ assert.equal(recordTerrifyingResistance(defender,caster,'success',undefined),defender);
+ assert.equal(recordTerrifyingResistance({...defender,feats:[]},caster,'success',100).conditions.length,0);
+ const warded=recordTerrifyingResistance(defender,caster,'success',100);
+ assert.equal(warded.conditions[0].expiresAtSeconds,86500);
+ assert.equal(rolled(warded,caster).rollTotal,rolled(defender,caster).rollTotal+1);
+ assert.equal(rolled(warded,other).rollTotal,rolled(defender,other).rollTotal);
+ assert.equal(rolled(warded,caster,86499).rollTotal,rolled(defender,caster).rollTotal+1);
+ assert.equal(rolled(warded,caster,86500).rollTotal,rolled(defender,caster).rollTotal);
+ assert.equal(terrifyingResistanceModifiers(warded,caster.id,undefined).length,0);
+ assert.equal(resolveEffectSave(warded,'reflex',['fire']).total,resolveEffectSave(defender,'reflex',['fire']).total);
+ const higher=[{source:'other-circumstance',type:'circumstance' as const,value:2}];
+ assert.equal(rolled(warded,caster,100,higher).rollTotal,rolled(defender,caster,100,higher).rollTotal);
+ const restored=JSON.parse(JSON.stringify(warded)) as Combatant;
+ assert.equal(rolled(restored,caster).rollTotal,rolled(warded,caster).rollTotal);
+ const renewed=recordTerrifyingResistance(warded,caster,'criticalSuccess',200);
+ assert.equal(renewed.conditions.length,1);
+ assert.equal(renewed.conditions[0].expiresAtSeconds,86600);
+}

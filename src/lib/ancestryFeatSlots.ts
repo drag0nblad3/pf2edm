@@ -11,8 +11,9 @@ const key = (value:string) => value.trim().toLowerCase().replace(/[-_]+/g,' ').r
 /** Resolve the heritage owner and unconditional ancestry access from published records.
  * General actor traits (e.g. amphibious) do not themselves grant another ancestry's feats. */
 export function matchesAncestryFeat(traits:readonly string[], ancestry:string, heritage:string):boolean {
+  if(typeof ancestry!=='string'||!ancestry.trim())return false;
   const a=ancestryIdentity(ancestry);
-  const source=heritageSourceFacts(ancestry,heritage);
+  const source=typeof heritage==='string'&&heritage.trim()?heritageSourceFacts(ancestry,heritage):undefined;
   const access=new Set([a]);
   if(source){
     if(source.ancestry===null&&versatileHeritageAllowed(ancestry,heritage)){

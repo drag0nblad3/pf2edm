@@ -1,5 +1,6 @@
 import type {SceneHazardPlacement} from '../../../types/pf2e';
 import {readHazardCheckEvidence,resolveHazardCheck,type HazardCheckActor} from './hazardChecks';
+import type {DegreeAdjustment} from '../resolution/checks';
 import type {DieRoller} from '../resolution/checks';
 import {validRearmCooldown,type RearmCooldown} from '../effects/rearmLifecycle';
 
@@ -44,7 +45,7 @@ type Identity={placementId:string;sourceId:string};
 export type SimpleHazardState=Identity&(
  {phase:'hidden'|'discovered'|'disabled'}|
  ({phase:'cooldown'}&RearmCooldown)|
- {phase:'trigger-pending';targetId:string;transactionId:string}|
+ {phase:'trigger-pending';targetId:string;transactionId:string;failedThieveryDisable?:true}|
  {phase:'spent';targetId:string;transactionId:string}
 );
 export type HazardTransition={state:SimpleHazardState;check?:NonNullable<ReturnType<typeof resolveHazardCheck>>};
@@ -52,16 +53,16 @@ const matches=(state:SimpleHazardState,hazard:Identity)=>state.placementId===haz
 export function initialSimpleHazardState(hazard:Identity):SimpleHazardState{
  return {placementId:hazard.placementId,sourceId:hazard.sourceId,phase:'hidden'};
 }
-export function detectSimpleHazard(hazard:Pick<BoundSimpleHazard,'placementId'|'sourceId'|'detection'>,state:SimpleHazardState,actor:HazardCheckActor,eligible:boolean,roll:DieRoller):HazardTransition|undefined{
+export function detectSimpleHazard(hazard:Pick<BoundSimpleHazard,'placementId'|'sourceId'|'detection'>,state:SimpleHazardState,actor:HazardCheckActor,eligible:boolean,roll:DieRoller,degreeAdjustments:readonly DegreeAdjustment[]=[]):HazardTransition|undefined{
  if(!matches(state,hazard)||state.phase!=='hidden')return;
- const check=resolveHazardCheck(hazard.detection,actor,eligible,roll);if(!check)return;
+ const check=resolveHazardCheck(hazard.detection,actor,eligible,roll,degreeAdjustments);if(!check)return;
  return {state:check.degree==='success'||check.degree==='criticalSuccess'?{...state,phase:'discovered'}:state,check};
 }
 /** The native owner must establish tile entry or a critical disable failure.
  * This reserves the one-use trigger BEFORE any effect roll. The pending
  * transaction identity is retained across serialization; only the effect
  * owner can settle it, never a fresh click or a second check. */
-export function reserveSimpleHazardTrigger(hazard:Identity,state:SimpleHazardState,targetId:string,transactionId:string,eligible:boolean):SimpleHazardState|undefined{
+export function reserveSimpleHazardTrigger(hazard:Identity,state:SimpleHazardState,targetId:string,transactionId:string,eligible:boolean):Extract<SimpleHazardState,{phase:'trigger-pending'}>|undefined{
  if(!matches(state,hazard)||!['hidden','discovered'].includes(state.phase)||!eligible||!isId(targetId)||!isId(transactionId))return;
  return {placementId:hazard.placementId,sourceId:hazard.sourceId,phase:'trigger-pending',targetId,transactionId};
 }
@@ -69,7 +70,7 @@ export function disableSimpleHazard(hazard:Pick<BoundSimpleHazard,'placementId'|
  if(!matches(state,hazard)||state.phase!=='discovered'||!isId(transactionId))return;
  const check=resolveHazardCheck(hazard.disable,actor,eligible,roll);if(!check)return;
  const next=check.degree==='success'||check.degree==='criticalSuccess'?{...state,phase:'disabled' as const}:
-  check.degree==='criticalFailure'?reserveSimpleHazardTrigger(hazard,state,actor.id,transactionId,true)!:state;
+  check.degree==='criticalFailure'?{...reserveSimpleHazardTrigger(hazard,state,actor.id,transactionId,true)!,...(actor.statistic==='thievery'?{failedThieveryDisable:true as const}:{})}:state;
  return {state:next,check};
 }
 /** DTO validation for a future session checkpoint owner; old saves have
@@ -82,6 +83,8 @@ export function restoreSimpleHazardState(hazard:Identity,value:unknown):SimpleHa
  if(v.phase==='hidden'||v.phase==='discovered'||v.phase==='disabled')return {...identity,phase:v.phase};
  if(v.phase==='cooldown'&&typeof v.endedAtSeconds==='number'&&typeof v.readyAtSeconds==='number'&&validRearmCooldown({endedAtSeconds:v.endedAtSeconds,readyAtSeconds:v.readyAtSeconds}))
   return {...identity,phase:'cooldown',endedAtSeconds:v.endedAtSeconds,readyAtSeconds:v.readyAtSeconds};
- if((v.phase==='trigger-pending'||v.phase==='spent')&&isId(v.targetId)&&isId(v.transactionId))
-  return {...identity,phase:v.phase,targetId:v.targetId,transactionId:v.transactionId};
+ if((v.phase==='trigger-pending'||v.phase==='spent')&&isId(v.targetId)&&isId(v.transactionId)){
+  if(v.failedThieveryDisable!==undefined&&(v.phase!=='trigger-pending'||v.failedThieveryDisable!==true))return;
+  return v.phase==='trigger-pending'?{...identity,phase:v.phase,targetId:v.targetId,transactionId:v.transactionId,...(v.failedThieveryDisable===true?{failedThieveryDisable:true as const}:{})}:{...identity,phase:v.phase,targetId:v.targetId,transactionId:v.transactionId};
+ }
 }

@@ -3,6 +3,7 @@ import {familiarAid} from './familiarAid';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {checkCreatureLine} from '../combat/visibility';
 import {resolveCombatPerceptionDC,resolveCombatSkillCheck} from '../combat/statistics';
+import {ancestryOpposedSkillDefenseModifiers} from '../../ancestrySaveRules';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {actionDisruption} from '../effects/conditionChecks';
@@ -25,7 +26,7 @@ export function spokenDiversionEligible(actor:Combatant,target:Combatant|undefin
    Number.isFinite(target.perception)&&!checkCreatureLine(actor,target,tileMap).blocked;
 }
 export function diversionAlertDC(target:Combatant,actorId:string,actor?:Combatant):number{
- return resolveCombatPerceptionDC(target,actorId,[...interactionHistoryModifiers(target,actorId,diversionHistory,'create-a-diversion:alert',actor),...feyTrackerModifiers(target,actor?.id===actorId?actor.traits:undefined,'diversion')]).dc;
+ return resolveCombatPerceptionDC(target,actorId,[...ancestryOpposedSkillDefenseModifiers(target,'deception'),...interactionHistoryModifiers(target,actorId,diversionHistory,'create-a-diversion:alert',actor),...feyTrackerModifiers(target,actor?.id===actorId?actor.traits:undefined,'diversion')]).dc;
 }
 export function rollSpokenDiversion(actor:Combatant,target:Combatant,die:DieRoller,state:readonly Combatant[]=[]){
  const requirement=actionDisruption(projectCombatConditions(actor),{id:'create-a-diversion',traits:spokenTraits});

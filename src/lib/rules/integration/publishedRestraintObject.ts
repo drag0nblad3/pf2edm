@@ -5,6 +5,7 @@ import {isRecord} from '../core/predicates';
 import {buildTileMap,creatureDistanceFt} from '../combat/gridGeometry';
 import {checkLineAndCover} from '../combat/visibility';
 import {objectStrikeWeapon,resolveObjectStrike} from './objectStrike';
+import {ancestryObjectHardnessReduction} from '../../ancestryCombatPassives';
 import {resolveObjectDamage} from '../resolution/objectDurability';
 import {releaseDestroyedEnvironmentalHold} from './environmentalSuspension';
 import type {DieRoller} from '../resolution/checks';
@@ -46,7 +47,7 @@ export function strikePublishedRestraintObject(state:readonly Combatant[],actorI
  if(!releaseDestroyedEnvironmentalHold(state,victimId,placementId,p.hold.applicationId!,releaseBoard))return;
  const strike=resolveObjectStrike(p.actor,weaponId,p.target,roll);
  if(!strike)return;
- const damage=resolveObjectDamage({hp,maxHp:source.maxHp,hardness:source.hardness,brokenThreshold:source.brokenThreshold},strike.amount);
+ const damage=resolveObjectDamage({hp,maxHp:source.maxHp,hardness:source.hardness,brokenThreshold:source.brokenThreshold},strike.amount,{hardnessReduction:ancestryObjectHardnessReduction(p.actor)});
  let next=state.map(a=>a.id===actorId?strike.actor:a);
  if(damage.destroyed){
   const released=releaseDestroyedEnvironmentalHold(next,victimId,placementId,p.hold.applicationId!,releaseBoard);
