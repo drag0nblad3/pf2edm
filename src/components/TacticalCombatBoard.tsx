@@ -1,3 +1,4 @@
+import type {GustingChoice} from '../lib/rules/integration/directGustingSpell';
 import {accompanist} from '../lib/rules/integration/familiarSupport';
 import type {GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
 import { tryBoardObjectItem } from './boardObjectItems';
@@ -581,7 +582,7 @@ function useTacticalBoardController({
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number}}
+    selection?: {deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number};gusting?:GustingChoice}
   ): void => executeLegacyBoardSpell({ reviewedAuras, setReviewedAuras, setConsumablesUsedByPc, encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves },spell, cost, chosenTarget, chosenTile, selection);
 
   /**

@@ -276,6 +276,40 @@ import {compiledSustainChoices,planLiveCompiledSustain} from '../src/lib/rules/i
  const disrupted=planLiveCompiledSustain(state,caster.id,caster.id,choice,'disrupted');assert.ok(disrupted);assert.equal(disrupted[1].tempHp,0);assert.equal(disrupted[1].compiledEffects,undefined);
 }
 
+import {gustingSaveSpellRequest} from '../src/lib/rules/integration/atomicSpellSave';
+import {gustingEligible} from '../src/lib/rules/integration/directGustingSpell';
+import {resolveSpellEntry as gustingResolveSpell} from '../src/lib/pf2eCompendium';
+import {classifyImportedFeat as gustingFeat} from '../src/lib/compendium/characterRules';
+{
+ const arc=gustingResolveSpell('Electric Arc',0,'arcane',4);
+ const feats=[gustingFeat('Winged Warrior Dedication','Archetype',2),gustingFeat('Gusting Spell','Archetype',4)];
+ const caster:Combatant={...spellHero,level:4,feats,spellcasters:[{...directCaster,spells:[arc]}]};
+ const target={...saveEnemy,x:3,y:0};
+ const initial=initialCombatantSnapshot([caster,target]);
+ const option=buildCastOptions(caster).find(o=>o.spell.publishedSpellSourceId===arc.publishedSpellSourceId)!;
+ assert.ok(option);
+ assert.ok(gustingEligible(caster,option.spell));
+ assert.ok(!gustingEligible({...caster,feats:[]},option.spell));
+ assert.ok(!gustingEligible(caster,{...option.spell,publishedSpellSourceId:'spells:forged'}));
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.spell.rank,actionCost:2 as const};
+ for(const order of ['before','after'] as const){
+  const request=gustingSaveSpellRequest('gusting-'+order,selection,target.id,{order,x:1,y:0})!;
+  assert.ok(previewDirectSaveSpell(initial,request,spellGeometry).allowed,JSON.stringify(previewDirectSaveSpell(initial,request,spellGeometry)));
+  const outcome=executeDirectSaveSpell(initial,request,0,spellGeometry,{next:()=>0.1});
+  assert.equal(outcome.status,'completed',JSON.stringify(outcome).slice(-800));
+  assert.equal(outcome.snapshot.state[0].actionsRemaining,0);
+  assert.equal(outcome.snapshot.state[0].x,1);
+  assert.equal(outcome.snapshot.state[0].attacksThisTurn,0);
+  assert.deepEqual(outcome.snapshot.state[0].alternateSpeeds,caster.alternateSpeeds);
+  assert.ok(outcome.snapshot.state[1].currentHp<target.currentHp);
+  assert.equal(executeDirectSaveSpell(outcome.snapshot,request,0,spellGeometry,{next:()=>{throw Error('Replay must not roll');}}).status,'replayed');
+ }
+ const tooFar=gustingSaveSpellRequest('gusting-too-far',selection,target.id,{order:'before',x:4,y:0})!;
+ assert.equal(previewDirectSaveSpell(initial,tooFar,spellGeometry).allowed,false);
+ const insufficient=initialCombatantSnapshot([{...caster,actionsRemaining:2},target]);
+ assert.equal(previewDirectSaveSpell(insufficient,gustingSaveSpellRequest('gusting-cost',selection,target.id,{order:'before',x:1,y:0})!,spellGeometry).allowed,false);
+}
+
 
 // Terrifying Resistance is a real, caster-scoped circumstance candidate on
 // the same spell-save owner used by enemy casting and fortune rerolls.

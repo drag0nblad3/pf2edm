@@ -37,6 +37,36 @@ import type {Combatant} from '../src/types/pf2e';
  assert.equal(keenRecollectionBonus(actor,'arcana'),3);
 }
 
+import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamageMitigation';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
+import {strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+{
+ const magus={...hero,className:'Magus',level:1,playerSubclass:'Inexorable Iron',stanceState:classStanceState('Arcane Cascade'),resistances:[],weaknesses:[],immunities:[]};
+ const spell={targetId:magus.id,rawDamage:10,damageType:'fire',extra:{spell:true,attackerId:enemy.id}};
+ assert.equal(resolveCombatDamageMitigation([magus,enemy],magus,spell).total,9);
+ assert.equal(resolveCombatDamageMitigation([magus,enemy],{...magus,resistances:[{type:'fire',value:3}]},spell).total,7);
+ assert.equal(resolveCombatDamageMitigation([magus,enemy],{...magus,resistances:[{type:'all',value:3}]},spell).total,7);
+ assert.equal(resolveCombatDamageMitigation([magus,enemy],magus,{...spell,extra:{attackerId:enemy.id}}).total,10);
+ assert.equal(resolveCombatDamageMitigation([magus,enemy],magus,{...spell,extra:{attackerId:enemy.id,damageSource:{directEffectTraits:['fire','impulse']}}}).total,9);
+ assert.equal(resolveCombatDamageMitigation([magus,enemy],magus,{...spell,extra:{...spell.extra,packets:[{amount:5,type:'fire'},{amount:5,type:'fire'}]}}).total,9);
+ const mixed={...spell,extra:{...spell.extra,packets:[{amount:5,type:'fire'},{amount:5,type:'cold'}]}};
+ assert.equal(resolveCombatDamageMitigation([magus,enemy],{...magus,resistances:[{type:'fire',value:3}]},mixed).total,6);
+ const target={...enemy,currentHp:40,maxHp:40};
+ const damage=planStrikeDamage(magus,target,sword,[magus,target],1,false,false,false,undefined,()=>4);
+ assert.equal(damage.cascadeOnly,true);
+ assert.equal(damage.weaponComponentPackets,1);
+ assert.deepEqual(damage.extraPackets,[{amount:1,type:'force'}]);
+ assert.equal(strikeDamageSource(magus,sword,{mixed:damage.extraPackets.length>damage.weaponComponentPackets})?.magical,true);
+ const lethalTarget={...enemy,ac:5,currentHp:1,maxHp:20};
+ const weapon={...sword,traits:['Nonlethal']};
+ const nonlethalMagus={...magus,weapons:[weapon]};
+ const result=dispatchCombatAction(initialCombatantSnapshot([nonlethalMagus,lethalTarget]),strikeRequest('cascade-nonlethal',magus.id,lethalTarget.id,weapon.id),0,geometry,new SeededRandom(42));
+ assert.equal(result.route.route,'resolver');
+ assert.equal(result.snapshot.state.find(a=>a.id===lethalTarget.id)?.defeated,true);
+ assert.ok(result.snapshot.state.find(a=>a.id===lethalTarget.id)?.conditions.some(k=>k.name==='Unconscious'));
+}
+
 import {searchEquipment} from '../src/lib/equipmentCompendium';
 import {activeClassStance} from '../src/lib/earlyClassFeatures';
 import {RELOADING_CASCADE,volatileSparkFirearm} from '../src/lib/rules/integration/magusVolatileSpark';
@@ -70,7 +100,6 @@ import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 }
 
 import {volatileSparkSpellstrike,volatileSparkSpellDefense} from '../src/lib/rules/integration/magusVolatileSpark';
-import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 import {groupDamage,resolveDamagePackets} from '../src/lib/damagePackets';
 import {mitigateDamage} from '../src/lib/rules/resolution/damage';
 {
@@ -195,7 +224,6 @@ import {getEffectiveAC} from '../src/lib/rules/combat/statistics';
 import {SHOOTING_STAR,isShootingStar,shootingStarWeapon,grantShootingStarTrail,shootingStarTrailActive,shootingStarIgnoresConcealment,shootingStarCover,shootingStarCheckpointIssue} from '../src/lib/rules/integration/magusShootingStar';
 import {advanceScopedEffects} from '../src/lib/rules/effects/sourceScopedEffects';
 import {planCastResources} from '../src/lib/rules/integration/spellCastResources';
-import {strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 {
  const source=searchEquipment({type:'weapon',query:'shortbow'}).find(e=>e.n.toLowerCase()==='shortbow');
  assert.ok(source);
