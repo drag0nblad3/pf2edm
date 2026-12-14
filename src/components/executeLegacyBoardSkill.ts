@@ -1,3 +1,5 @@
+import {monkManeuverWeapon} from '../lib/rules/combat/monkManeuverWeapon';
+import {stanceFeintDefense} from '../lib/earlyClassFeatures';
 import {recordTerrifyingResistance} from '../lib/rules/integration/terrifyingResistance';
 import {accompanist,threatDisplay} from '../lib/rules/integration/familiarSupport';
 import {classFeatCrushingGrabDamage,type GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
@@ -306,7 +308,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     const ownGrip=heldByGrappler(target,activeCombatant.id);
     const renewingHandGrip=kind==='grapple'&&ownGrip.some(c=>c.combatGrabHold);
     const traitWeapon = maneuverTraitName&&!renewingHandGrip
-      ? activeCombatant.weapons.find(
+      ? activeCombatant.weapons.map(w=>monkManeuverWeapon(activeCombatant,w,target,storedCombatants,kind)).find(
           (w) => !w.isRanged && weaponReady(activeCombatant,w)&&w.traits.some((t) => t.trim().toLowerCase()===maneuverTraitName)
         )
       : undefined;
@@ -390,7 +392,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       reposition:{dc:maneuverDefenseDC(target,'fortitude','reposition'),stat:'fortitude' as const,label:'Reposition'},
       grapple: { dc: resolveAthleticsDefenseDC(target,'fortitude','grapple'), stat: 'fortitude' as const, label: 'Grapple' },
       disarm: { dc: maneuverDefenseDC(target,'reflex','disarm'), stat: 'reflex' as const, label: 'Disarm' },
-      feint: { dc: resolveCombatPerceptionDC(target,activeCombatant.id).dc, stat: 'perception' as const, label: overextend?'Overextending Feint':maneuverSkill==='performance'?'Feint (Performance)':'Feint' },
+      feint: { dc: resolveCombatPerceptionDC(target,activeCombatant.id,stanceFeintDefense(target)).dc, stat: 'perception' as const, label: overextend?'Overextending Feint':maneuverSkill==='performance'?'Feint (Performance)':'Feint' },
     }[kind];
 
     const bravado=swashbucklerBravado(activeCombatant,kind);
