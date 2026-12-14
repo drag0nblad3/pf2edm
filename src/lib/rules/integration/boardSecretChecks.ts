@@ -1,3 +1,4 @@
+import {inspectionAvailable,spendInspection} from './investigatorInspection';
 import {settleRecallAid} from './familiarAid';
 import {impreciseArchetypeSense,checkCreatureLine} from '../combat/visibility';
 import {applyRecallResult,trainingAvailable,spendTraining} from '../combat/recallKnowledge';
@@ -49,7 +50,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
     skillOption: RecallSkillOption,
     toldIds:readonly string[]=[],
     etudeCasterId?:string,
-    automatic=false,training=false
+    automatic=false,training=false,inspection=false
   ) => {
     const offer=activeCombatant?.combatAssessmentOffer;
     if (!activeCombatant || activeCombatant.side !== 'pc' || cannotAct(activeCombatant)||pendingHeroReroll) {
@@ -67,13 +68,14 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
     const currentSkill=getRecallSkillOptions(activeCombatant,target,offer?.bonus??0,combatants,tileMap).find(option=>option.id===skillOption.id);
     if(!currentSkill)return;
     if(automatic&&(!encounterClock||turnOwnerId!==activeCombatant.id||offer||free||!automaticRecallOption(activeCombatant,currentSkill,encounterClock)))return;
-    if(!offer&&!free&&!automatic&&activeActionsRemaining<1)return;
+    if(inspection&&(!encounterClock||turnOwnerId!==activeCombatant.id||offer||free||automatic||training||!inspectionAvailable(activeCombatant,encounterClock)))return;
+    if(!offer&&!free&&!automatic&&!inspection&&activeActionsRemaining<1)return;
     if(training&&(automatic||offer||free||currentSkill.fixedTotal!==undefined||turnOwnerId!==activeCombatant.id||
        !trainingAvailable(activeCombatant)||!canSeeTarget?.(activeCombatant,target)))return;
 
     const intel=getEnemyKnowledge(target);
     const willRoll=!intel.rkSecretFailedPcIds.includes(activeCombatant.id)&&!getRecallEscalationInfo(intel).exhausted;
-    if((automatic||training)&&!willRoll)return;
+    if((automatic||training||inspection)&&!willRoll)return;
     let fortune=false;
     if(etudeCasterId&&willRoll&&currentSkill.fixedTotal===undefined){
       const caster=combatants.find(c=>c.id===etudeCasterId);
@@ -87,7 +89,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
       });
       pushLog({actorName:caster.name,side:'pc',action:"Loremaster's Etude",detail:fortune?'Triggered free action and 1 Focus Point spent; the secret Recall Knowledge check uses fortune.':'Focus Point spent; the composition was disrupted.'});
     }
-    if(!offer&&!free&&!automatic)spendActions(activeCombatant.id,1);
+    if(!offer&&!free&&!automatic&&!inspection)spendActions(activeCombatant.id,1);
     playSfx('click');
 
     const res = resolveOrganizedPlayRecallKnowledge(
@@ -100,7 +102,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
     );
 
     setCombatants((prev) =>
-      offer&&!prev.some(c=>c.id===activeCombatant.id&&c.combatAssessmentOffer?.id===offer.id)?prev:grantMonsterHunterRewards(applyRecallResult(settleRecallAid(prev,activeCombatant.id,currentSkill.id,!!res.settledDegree),activeCombatant.id,target,res).map(c=>c.id===activeCombatant.id?recordMastermindIdentification((()=>{const next=res.settledDegree?consumeSkillStratagem(c,target.id):c;const spent=training?spendTraining(next):automatic?spendAutomaticRecall(next,currentSkill,encounterClock!):next;return offer?{...spent,combatAssessmentOffer:undefined}:spent})(),target.id,res.settledDegree):c),activeCombatant.id,target.id,res.settledDegree,toldIds)
+      offer&&!prev.some(c=>c.id===activeCombatant.id&&c.combatAssessmentOffer?.id===offer.id)?prev:grantMonsterHunterRewards(applyRecallResult(settleRecallAid(prev,activeCombatant.id,currentSkill.id,!!res.settledDegree),activeCombatant.id,target,res).map(c=>c.id===activeCombatant.id?recordMastermindIdentification((()=>{const next=res.settledDegree?consumeSkillStratagem(c,target.id):c;const spent=training?spendTraining(next):automatic?spendAutomaticRecall(next,currentSkill,encounterClock!):inspection?spendInspection(next,encounterClock!):next;return offer?{...spent,combatAssessmentOffer:undefined}:spent})(),target.id,res.settledDegree):c),activeCombatant.id,target.id,res.settledDegree,toldIds)
     );
 
     const eligible=res.settledDegree==='criticalSuccess'&&hasRangerMonsterHunter(activeCombatant)&&rangerPreyActive(activeCombatant,target.id)&&!alreadyGrantedMonsterHunter(activeCombatant,target);
@@ -109,7 +111,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
        (hasRangerMonsterWarden(activeCombatant)?' Monster Warden: +2 to their next AC or save against it.':''):'';
     showResultBanner({
       actorName: activeCombatant.name,
-      actionName: `Recall Knowledge (${currentSkill.label}${training?' · Remember Your Training':automatic?' · Automatic Knowledge':free?' · Hunt Prey':''})`,
+      actionName: `Recall Knowledge (${currentSkill.label}${inspection?' · Expeditious Inspection':training?' · Remember Your Training':automatic?' · Automatic Knowledge':free?' · Hunt Prey':''})`,
       headline: res.visiblyFailed
         ? `No New Insight on ${target.name}`
         : `Recalled Lore on ${target.name}`,
@@ -119,7 +121,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
     pushLog({
       actorName: activeCombatant.name,
       side: 'pc',
-      action: `Recall Knowledge (${currentSkill.label} · Secret${training?' · Remember Your Training':automatic?' · Automatic Knowledge':free?' · Hunt Prey':''})`,
+      action: `Recall Knowledge (${currentSkill.label} · Secret${inspection?' · Expeditious Inspection':training?' · Remember Your Training':automatic?' · Automatic Knowledge':free?' · Hunt Prey':''})`,
       detail: res.logText+reward,
       isSecret: true,
       gmDetail: res.gmDetail,
@@ -130,10 +132,12 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
    * Behind-the-DM-Screen Secret Checks in Combat (Recall Knowledge, Hide, Seek)
    * NEVER leaks raw d20, modifier, or DC!
    */
-  const handleSecretCombatCheck = (kind: 'recall' | 'hide' | 'seek',useAssurance=false) => {
+  const handleSecretCombatCheck = (kind: 'recall' | 'hide' | 'seek',useAssurance=false,inspection=false) => {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc'||cannotAct(activeCombatant)) return;
-    if(activeActionsRemaining<1&&(kind!=='recall'||!encounterClock||turnOwnerId!==activeCombatant.id||!selectedTarget||!automaticRecallOptions(activeCombatant,selectedTarget,encounterClock).length))return;
+    const inspectReady=!!encounterClock&&turnOwnerId===activeCombatant.id&&inspectionAvailable(activeCombatant,encounterClock);
+    if(inspection&&(kind!=='seek'||useAssurance||!inspectReady||!canConcentrateWhileRaging(activeCombatant,['concentrate'],'seek')))return;
+    if(activeActionsRemaining<1&&!inspection&&(kind!=='recall'||!encounterClock||turnOwnerId!==activeCombatant.id||!selectedTarget||!(inspectReady||automaticRecallOptions(activeCombatant,selectedTarget,encounterClock).length)))return;
     const recallTarget =
       kind === 'recall' && selectedTarget && selectedTarget.side === 'enemy' && !selectedTarget.defeated
         ? selectedTarget
@@ -175,7 +179,8 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
       return;
     }
 
-    spendActions(activeCombatant.id, 1);
+    if(inspection)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?spendInspection(c,encounterClock!):c));
+    else spendActions(activeCombatant.id, 1);
     playSfx('click');
 
     if (kind === 'seek') {
@@ -224,7 +229,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
       pushLog({
         actorName: activeCombatant.name,
         side: 'pc',
-        action: 'Seek (Secret)',
+        action: inspection?'Expeditious Inspection · Seek (Secret)':'Seek (Secret)',
         detail: revealed > 0 ? `Pinpointed ${revealed} foe(s) for yourself; allies still need to find them.` : 'You scan the chamber carefully; nothing new reveals itself.',
         isSecret: true,
         gmDetail: seekRolls.length > 0 ? seekRolls.join(' · ') : 'No hidden foes on the map; nothing to find.',
