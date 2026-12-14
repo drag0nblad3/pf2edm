@@ -173,6 +173,30 @@ import {publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publi
   assert.equal(bindPublishedMonsterSave({...actor,abilities:actor.abilities?.map(a=>a.name===name?{...a,dc:99}:a)},id,g),undefined);
  }
 }
+// Independent companion ownership must not suppress the existing enemy save route.
+{
+ const placement=instantiateCreature({compendiumId:'pathfinder-monster-core:IxezJU9rIKKyd3LY',id:'wavecaller-companion',spawnX:1,spawnY:1});
+ const encounter={...geometry.encounter,id:'wavecaller-companion-saves',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[],ambientLight:'bright' as const};
+ const actor={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
+ const owner={...hero,x:3,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false,conditions:[]};
+ const animal={...owner,id:'independent-animal',x:3,y:2,masterCombatantId:owner.id,companionKind:'animal_companion' as const};
+ const g={...geometry.strike,encounter,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true};
+ const initial=initialCombatantSnapshot([actor,owner,animal]);
+ const cast=(name:string)=>[...publishedMonsterSaveCandidates(initial,actor.id,'companion-'+name,g)].find(r=>r.actionId===enemySaveCantripId(placement.id,name));
+ const frostbite=cast('Frostbite');
+ assert.ok(frostbite);assert.deepEqual(frostbite.targetIds,[owner.id]);
+ const result=routeNativeDamageRequest(initial,frostbite,g,{next:()=>.5});
+ assert.ok(result?.route.kind==='native'&&result.route.result.status==='completed',JSON.stringify(result));
+ assert.ok(result.route.result.snapshot.state.find(a=>a.id===owner.id)!.currentHp<100);
+ assert.equal(result.route.result.snapshot.state.find(a=>a.id===animal.id)!.currentHp,100);
+ const arc=cast('Electric Arc');assert.ok(arc);assert.equal(arc.targetIds.length,2);
+ const both=routeNativeDamageRequest(initial,arc,g,{next:()=>.5});
+ assert.ok(both?.route.kind==='native'&&both.route.result.status==='completed',JSON.stringify(both));
+ for(const id of [owner.id,animal.id])assert.ok(both.route.result.snapshot.state.find(a=>a.id===id)!.currentHp<100);
+ assert.equal(both.route.result.snapshot.state.find(a=>a.id===actor.id)?.actionsRemaining,1);
+ const linked=initialCombatantSnapshot([actor,owner,{...animal,companionKind:'eidolon' as const}]);
+ assert.equal([...publishedMonsterSaveCandidates(linked,actor.id,'shared-pool',g)].some(r=>r.actionId===enemySaveCantripId(placement.id,'Frostbite')),false);
+}
 console.log('Published enemy save cantrips reuse native single and multiple recipient settlement.');
 
 import {chooseAllyReactionStrike} from '../src/lib/rules/integration/allyReactionStrike';
