@@ -782,7 +782,7 @@ function useTacticalBoardController({
   /**
    * Resolve Pending PC Reaction (Shield Block / Champion's Reaction)
    */
-  const handleResolveReaction = (accept: boolean,choice?:DefensiveReactionChoice): void => executeLegacyBoardReaction({ tileMap, setCombatants, combatants, pendingReaction, setPendingReaction, turnOwner, pushLog, spawnVfx, showResultBanner, applyDamageToCombatant, executeStrike },accept, choice);
+  const handleResolveReaction = (accept: boolean,choice?:DefensiveReactionChoice): void => executeLegacyBoardReaction({ encounter, tileMap, setCombatants, combatants, pendingReaction, setPendingReaction, turnOwner, pushLog, spawnVfx, showResultBanner, applyDamageToCombatant, executeStrike },accept, choice);
 
   /**
    * Safety auto-advance if the current turn owner becomes defeated mid-turn

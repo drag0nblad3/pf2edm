@@ -226,3 +226,16 @@ import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
  assert.deepEqual(bonus(origin,origin),[]);
  assert.deepEqual(bonus(origin,ally,{...foe,side:'pc'}),[]);
 }
+
+import {settleLiberatingFollowup} from '../src/lib/rules/integration/liberatingStep';
+{
+ const ally:Combatant={...protectedActor,x:2,y:2,conditions:[{name:'Grabbed',sourceId:enemy.id,spellDC:1}],attacksThisTurn:0,reactionAvailable:false};
+ const foe:Combatant={...enemy,x:3,y:2};
+ const state=[ally,foe];
+ const result=settleLiberatingFollowup(state,ally.id,foe.id,foe.id,20,encounter,new Map()).find(c=>c.id===ally.id)!;
+ assert.equal(result.conditions.some(c=>c.name==='Grabbed'),false);
+ assert.equal(result.actionsRemaining,ally.actionsRemaining);
+ assert.equal(result.reactionAvailable,false);
+ assert.equal(result.attacksThisTurn,0);
+ assert.equal(settleLiberatingFollowup(state,foe.id,ally.id,foe.id,20,encounter,new Map()),state);
+}

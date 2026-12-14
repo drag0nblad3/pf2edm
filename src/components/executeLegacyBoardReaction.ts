@@ -1,3 +1,4 @@
+import {settleLiberatingFollowup} from '../lib/rules/integration/liberatingStep';
 import {consumeMagicShieldBlock} from '../lib/rules/integration/magicShieldBlock';
 import {effectiveShieldHardness} from '../lib/playerRules';
 import {planPhaseFamiliar} from '../lib/rules/integration/witchHexEffects';
@@ -25,20 +26,21 @@ import {
 } from './CombatVfxLayer';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
-type Ports = Pick<TacticalBoardViewContext,"tileMap"|"setCombatants"|"combatants"|"pendingReaction"|"setPendingReaction"|"turnOwner"|"pushLog"|"spawnVfx"|"showResultBanner"|"applyDamageToCombatant"|"executeStrike">;
+type Ports = Pick<TacticalBoardViewContext,"encounter"|"tileMap"|"setCombatants"|"combatants"|"pendingReaction"|"setPendingReaction"|"turnOwner"|"pushLog"|"spawnVfx"|"showResultBanner"|"applyDamageToCombatant"|"executeStrike">;
 export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:DefensiveReactionChoice): void {
-  const { tileMap, setCombatants, combatants, pendingReaction, setPendingReaction, turnOwner, pushLog, spawnVfx, showResultBanner, applyDamageToCombatant, executeStrike } = ports;
+  const { encounter, tileMap, setCombatants, combatants, pendingReaction, setPendingReaction, turnOwner, pushLog, spawnVfx, showResultBanner, applyDamageToCombatant, executeStrike } = ports;
     if (!pendingReaction) return;
     const pr = choice?{...pendingReaction,type:choice.type,reactorId:choice.reactorId}:pendingReaction;
     setPendingReaction(null);
     const reactor = combatants.find((c) => c.id === pr.reactorId);
-    if(pr.onDecision){pr.onDecision(accept&&!!reactor&&canOfferReaction(reactor)&&!cannotAct(reactor));return;}
+    if(pr.onDecision){pr.onDecision(accept&&!!reactor&&(pr.freeFollowup||canOfferReaction(reactor))&&!cannotAct(reactor));return;}
     const targetId = pr.allyProtectedId ?? pr.reactorId;
     let dmg = pr.incomingDamage ?? 0;
     let reactionResistance:number|undefined;
     let reactionDamageIncrease:number|undefined;
     let counterDamage:{amount:number;type:string;targetId:string;name:string;sourceId:string}|undefined;
     let preventTrigger=false;
+    let liberationFollowup:{allyId:string;foeId:string}|undefined;
     let packets=pr.damagePackets??[{amount:dmg,type:pr.damageType??'slashing',precision:pr.precisionDamage}];
 
     let phaseResistance=0;
@@ -131,7 +133,8 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
           } else if(cause==='grandeur'){
             detail='Flash of Grandeur: resistance '+res+'; revealing light surrounds '+foe.name+' through the end of your next turn.';
           } else if(cause==='liberation'){
-            detail='Liberating Step: resistance '+res+'. The ally may attempt a free Escape or new save, then Step for free (manual).';
+            detail='Liberating Step: resistance '+res+'. The ally can accept a free Escape and safe retreat after the damage settles.';
+            liberationFollowup={allyId:protectedUnit.id,foeId:foe.id};
           } else {
             detail='Retributive Strike: '+protectedUnit.name+' gains resistance '+res+' against the triggering damage.';
           }
@@ -233,4 +236,13 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
       playSfx('shieldBlock');
     }
     if(counterDamage)applyDamageToCombatant(counterDamage.targetId,counterDamage.amount,counterDamage.type,false,counterDamage.name,{attackerId:counterDamage.sourceId});
+    if(liberationFollowup){
+      const {allyId,foeId}=liberationFollowup;
+      let decided=false;
+      setPendingReaction({type:'champions_reaction',reactorId:allyId,triggerActorId:foeId,freeFollowup:true,triggerActionLabel:'Liberating Step — attempt one free Escape if restrained, then take a safe Step away if available? No action or reaction cost.',onDecision:accepted=>{
+        if(decided)return;decided=true;if(!accepted)return;
+        const natural=rollD20();
+        setCombatants(prev=>settleLiberatingFollowup(prev,allyId,foeId,turnOwner?.id,natural,encounter,tileMap));
+      }});
+    }
 }
