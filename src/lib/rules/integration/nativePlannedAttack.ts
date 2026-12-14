@@ -38,6 +38,8 @@ export interface NativeAttackBinding {
  source:RuleSource;cost:1|2|3;traits:readonly string[];damageWindows?:boolean;
  issue(state:readonly Combatant[]):string|undefined;
  plan(state:readonly Combatant[],random:RandomSource):PlannedAttackOutcome;
+ /** Trusted source-owned post-effect action, replayed after damage settlement. */
+ afterEffects?(state:readonly Combatant[],plan:PlannedAttackOutcome):Combatant[];
 }
 export function attackDamageReactionIssue(state:readonly Combatant[],target:Combatant,magical:boolean){
  return damageReactionCandidate(state,target.id,magical)?'Damage reaction not migrated':undefined;
@@ -96,6 +98,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
      for(const grant of grants)event('condition.apply',{condition:grant.name},recipient.id);
    }
  }
+ if(b.afterEffects){const next=b.afterEffects(working,plan);assertRegenerationMutation(working,next,undefined,g.regeneration);working=next;}
  windows.finish();
  const final=reconcileCombatMutation(state,working);
  assertRegenerationMutation(working,final,undefined,g.regeneration);
