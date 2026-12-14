@@ -1,3 +1,5 @@
+import {planSizeSpell,applySizeSpellPlan,sizeEffect} from '../src/lib/rules/combat/sizeEffects';
+import {tricksterbanePlan,tricksterbaneOutcome} from '../src/lib/rules/integration/tricksterbaneCounteract';
 import {consumeCriticalCooperation} from '../src/lib/rules/imports/archetypeGrants';
 import {classifyImportedFeat} from '../src/lib/compendium/characterRules';
 import {reviewedFlySpeed} from '../src/lib/rules/combat/reachability';
@@ -32,6 +34,41 @@ assert.equal(paid.attacksThisTurn,2);
 assert.ok(paid.flourishUsed);
 assert.ok(pair(actor,{...foe,size:'Large'},ids).snapshot.state[1].currentHp>hurt.currentHp);
 assert.equal(pair(actor,foe,[fist.id,'sword']).snapshot.state[0].attacksThisTurn,2);
+// One counteract per completed activity, independent of Strike hits/order.
+{
+ const feats=build('Spirit Warrior Dedication','Tricksterbane Oath').feats;
+ const wielder:Combatant={...actor,feats,weapons:[{...sword,weaponCategory:'martial',attackAttribute:'str',potency:0,attackBonus:actor.playerAttributes!.str+6},fist]};
+ const normal:Combatant={...foe,size:'Medium',ac:100,conditions:[{name:'Frightened',value:1}]};
+ const evidence={spell:{name:'Enlarge',rank:2,publishedSpellSourceId:'spells:wzctak6BxOW8xvFV'},dc:10};
+ const initial=[wielder,normal];
+ const sizePlan=planSizeSpell(initial,normal,[normal.id],'Large',board.strike,evidence);
+ assert.ok(sizePlan.ok);
+ const enlarged=applySizeSpellPlan(initial,sizePlan)[1];
+ assert.equal(enlarged.size,'Large');
+ assert.deepEqual(sizeEffect(enlarged)?.counteractTarget,{kind:'spell',rank:2,dc:10});
+ const source=tricksterbanePlan([wielder,enlarged],wielder.id,enlarged.id,ids)!;
+ assert.ok(source);
+ assert.equal(source.rank,2);
+ assert.equal(source.modifier,wielder.playerAttributes!.cha+6);
+ assert.equal(tricksterbaneOutcome(source,20).counteracted,true);
+ assert.equal(tricksterbaneOutcome(source,1).counteracted,false);
+ for(const order of [ids,[fist.id,'sword']]){
+   const result=pair(wielder,enlarged,order);
+   assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route).slice(-500));
+   const receipts=result.snapshot.receipts[0].events.filter(e=>e.type==='check.after'&&e.data.kind==='counteract');
+   assert.equal(receipts.length,1);
+   assert.equal(result.snapshot.state[1].size,'Medium');
+   assert.equal(sizeEffect(result.snapshot.state[1]),undefined);
+   assert.ok(result.snapshot.state[1].conditions.some(c=>c.name==='Frightened'));
+ }
+ const ordinary=pair({...wielder,feats:warrior.feats},enlarged,ids);
+ assert.equal(ordinary.snapshot.state[1].size,'Large');
+ const stale={...enlarged,conditions:enlarged.conditions.map(c=>c.name==='Enlarged'?{...c,counteractTarget:undefined}:c)};
+ assert.equal(tricksterbanePlan([wielder,stale],wielder.id,stale.id,ids),undefined);
+ const wrongSource=planSizeSpell(initial,normal,[normal.id],'Large',board.strike,{...evidence,spell:{...evidence.spell,publishedSpellSourceId:'spells:other'}});
+ assert.ok(wrongSource.ok);
+ assert.equal(sizeEffect(applySizeSpellPlan(initial,wrongSource)[1])?.counteractTarget,undefined);
+}
 import {lookupEquipmentByName,equipmentWeaponRange,equipmentWeaponReload} from '../src/lib/equipmentCompendium';
 const source=lookupEquipmentByName('Hand Crossbow')!;
 const gun:WeaponAttack={...sword,id:'gun',name:source.n,equipmentSourceId:source.id,isRanged:true,rangeIncrementFt:equipmentWeaponRange(source),reload:equipmentWeaponReload(source)!,loaded:false,handsRequired:1,attackHands:1,traits:[],damageType:'piercing'};
