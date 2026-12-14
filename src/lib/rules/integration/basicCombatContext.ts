@@ -1,3 +1,4 @@
+import {FAN_FEINT} from './fanDancerFeint';
 import {SWIM_TOGETHER} from './swimTogether';
 import {WRIGGLING_RUSH} from './wrigglingRush';
 import {monkStrikeIds} from './monkStrikeActions';
@@ -179,6 +180,10 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===WING_BOUNCE){
       for(const key of ['firstX','firstY','secondX','secondY'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       for(const key of ['firstMode','secondMode'] as const){const v=r.choices?.[key];if(v==='leap'||v==='fly')facts['activity.'+key]=v;}
+    }
+    if(d.id===FAN_FEINT){
+      for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
+      if(r.choices?.timing==='before'||r.choices?.timing==='after'||r.choices?.timing==='none')facts['activity.timing']=r.choices.timing;
     }
     if(d.id===SCOUTS_CHARGE){
       for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
