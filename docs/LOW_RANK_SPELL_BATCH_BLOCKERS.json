@@ -592,7 +592,7 @@
       "sourceFingerprint": "5502052ae5fe0d945d2b1f7e49db9cebb5a4d2ee549a504715d2a7e9e14411d1",
       "name": "Powerful Inhalation",
       "rank": 3,
-      "blockedBy": "Only initial basic Fortitude damage is automated. Failure and critical failure speech/breath restrictions and the one-degree-worse save adjustment for creatures made of air require shared trait-aware action restriction and save-degree support. Exact-head CI and runtime verification pending.",
+      "blockedBy": "Air elementals now receive the worse save degree. Other creatures made of air without matching traits, and failure/critical-failure speech and breathing restrictions, remain manual. Exact-head runtime verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     },
@@ -620,6 +620,24 @@
       "name": "Firework Blast",
       "rank": 3,
       "blockedBy": "The initial fire damage is bound. The secondary Fortitude save on failed Reflex saves, its critical-failure circumstance penalty, and the resulting Blinded, Deafened and Dazzled effects require a dependent save primitive and are not automated. Exact-head generator and native runtime verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:s8gTmnNMg4H4bHEF",
+      "sourceFingerprint": "941c1400ae03626385afcec1d1c9ecacc602df719de32a31764d07b3728ccde8",
+      "name": "Gritty Wheeze",
+      "rank": 1,
+      "blockedBy": "Damage, Dazzled durations and water/plant save degree adjustment bound; exact-head generator and runtime verification pending.",
+      "status": "compiled-runtime-binding-pending-verification",
+      "dni": false
+    },
+    {
+      "sourceId": "spells:KR8WgdazifDBjDkW",
+      "sourceFingerprint": "1975978cc396d5086b573da61a12e4d056053ae191c2228f265d7f1dc3ea4725",
+      "name": "Unexpected Windfall",
+      "rank": 1,
+      "blockedBy": "The initial sustained Encumbered window is bound. Extending it with Sustain, up to the one-minute cap, remains manual. Exact-head runtime verification pending.",
       "status": "compiled-runtime-binding-pending-verification",
       "dni": false
     }

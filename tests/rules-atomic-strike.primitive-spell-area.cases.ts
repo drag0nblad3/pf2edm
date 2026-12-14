@@ -493,3 +493,31 @@ for(const [name,rank,tradition,focus,cost,dice,die] of [
   }
  }
 }
+
+// Low-rank focus condition grant; sustain renewal remains an explicit blocker.
+for(const [natural,encumbered,prone] of [[.01,true,true],[.51,true,false],[.76,true,false],[.99,false,false]] as const){
+ const spell=resolvePrimitiveSpell('Unexpected Windfall',1,'focus',1,true);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:1,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'arcane' as const,spellDC:15,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const foe={...saveEnemy,x:1,y:0,zFt:0,traits:['humanoid'],saves:{fortitude:0,reflex:0,will:0},conditions:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ const request=compiledEffectSpellRequest('windfall:'+natural,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??1,actionCost:2},foe.id);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>natural});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Windfall cast failed');
+ const target=result.snapshot.state.find(c=>c.id===foe.id)!;
+ assert.equal(target.conditions.some(c=>c.name==='Encumbered'),encumbered);assert.equal(target.conditions.some(c=>c.name==='Prone'),prone);
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);assert.equal(result.snapshot.state[0].actionsRemaining,1);
+}
+// A normal success becomes a failure for reviewed recipient traits; two matching traits still shift only once.
+for(const [name,rank,focus,traits,dice,worse] of [['Gritty Wheeze',1,false,['water','plant'],2,true],['Gritty Wheeze',2,false,['humanoid'],4,false],['Powerful Inhalation',3,true,['air','elemental'],5,true],['Powerful Inhalation',3,true,['air','humanoid'],5,false]] as const){
+ const spell=resolvePrimitiveSpell(name,rank,focus?'focus':'arcane',rank*2-1,focus);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:rank*2-1,heroPoints:0,traits:['humanoid'],focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:'arcane' as const,spellDC:15,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
+ const foe={...saveEnemy,x:1,y:0,zFt:0,traits:[...traits],saves:{fortitude:0,reflex:0,will:0},currentHp:100,maxHp:100,tempHp:0,conditions:[],immunities:[],resistances:[],weaknesses:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ const request=compiledAreaSpellRequest('trait-save:'+name+':'+traits.join('-'),{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??rank,actionCost:2},focus?undefined:{x:1,y:0},initial.state,option.spell,spellGeometry)!;
+ assert.ok(request.targetIds.includes(foe.id));let rolls=0;
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>++rolls<=dice ? .01 : .76});
+ assert.equal(result.status,'completed',JSON.stringify(result));if(result.status!=='completed')throw Error('Trait save cast failed');
+ const target=result.snapshot.state.find(c=>c.id===foe.id)!;assert.equal(target.currentHp,100-Math.floor(dice*(worse?1:.5)));
+ if(!focus)assert.equal(target.conditions.some(c=>c.name==='Dazzled'),worse);
+}
