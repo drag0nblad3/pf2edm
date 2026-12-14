@@ -1,3 +1,4 @@
+import {cannyAcumenChoice,cannyRankFloor,type CannyStatistic} from './generalProficiencyFeats';
 import {projectPirateTrainingChoice} from './pirateTraining';
 import {shamanEnhancedFamiliar} from './animistShaman';
 import {classFeatSkillGrantRecords} from './classFeatSkillGrants';
@@ -8,6 +9,9 @@ import {initialArmorInnovation,innovationArmorCatalog} from './rules/integration
 import {initialWeaponInnovation,innovationWeaponTraits} from './rules/integration/inventorInnovation';
 import {classSkillRankFloors} from './classSkillFloors';
 import {classLoreFloors} from './animistApparitions';
+import {authoredTorchStock} from './torchStock';
+import {TORCH_SOURCE} from './rules/integration/illumination';
+import {ADVENTURERS_KIT_NAME,consolidateStartingGear} from '../data/campaigns/adventurersKit';
 import { withStartingGearWallet } from './startingGearBudget';
 import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
 import {buildNativeSpellcasting} from './buildNativeSpellcasting';
@@ -15,6 +19,7 @@ import {buildNativeCompanions} from './buildNativeCompanions';
 import {ownsClassFamiliarGrant} from './pf2eCompanions';
 import {beastkinJaws} from './rules/integration/beastkinShape';
 import {iruxiClawUpgrade} from './ancestryAcquisition';
+import {projectOwnedAncestrySize} from './ancestryMovement';
 import { resolveVersatileChoices } from './versatileHeritageChoices';
 import {versatileActorTraits} from '../data/characterBuilder/versatileHeritages';
 import { archiveHeritageSize, archiveHeritageLandSpeed } from '../data/characterBuilder/ancestryArchive';
@@ -118,11 +123,12 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     if (!name) return;
     // Assurance, Additional Lore and Skill Training are distinct per chosen skill.
     const canonical = generalSkillFeatIdentity(name);
-    const key = cls.name==='Ranger' && canonical==='initiate warden' && slot ? `${canonical}:${slot}` : canonical;
+    const key = slot&&(cls.name==='Ranger'&&canonical==='initiate warden'||canonical==='armor proficiency') ? `${canonical}:${slot}` : canonical;
     if (seen.has(key)) return;
     seen.add(key);
     const evolution=key==='elemental evolution'&&draft.className==='Barbarian'&&elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')?draft.elementalEvolutionDamage:undefined;
-    const display=classifyImportedFeat(name, category, level);
+    const canny=cannyAcumenChoice(name);
+    const display=canny?classifyImportedFeat('Canny Acumen',category,level,canny):classifyImportedFeat(name, category, level);
     const edge=category==='Feature'&&!slot?findClassFeatureEdge(cls.name,name):undefined;
     const classified=edge?.level===level?linkAuthoredClassFeature(cls.name,display):display;
     feats.push({...classified, ...(key!==canonical ? {id: `${classified.id}:${slot}`} : {}), ...(slot ? {slot} : {}), ...(evolution?{extra:evolution}:{})});
@@ -366,13 +372,14 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const fighterWeaponGroup = cls.name === 'Fighter' && isFighterWeaponGroup(draft.fighterWeaponGroup)
     ? draft.fighterWeaponGroup : undefined;
   const doctrineRanks = getReviewedEarlyClericRanks(draft.className,lvl,draft.subclassName);
-  const percProf = sourceRank('perception',rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels));
+  const defensiveRank=(key:CannyStatistic,base:ProficiencyRank)=>Math.max(sourceRank(key,base),cannyRankFloor(feats,lvl,key)) as ProficiencyRank;
+  const percProf = defensiveRank('perception',rankAt(cls.perceptionRank as ProficiencyRank, prog.perceptionBumpLevels));
   const perception = mods.wis + lvl + percProf;
 
   const saves: Record<SaveKey, number> = {
-    fortitude: mods.con + lvl + sourceRank('fortitude',doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)),
-    reflex: mods.dex + lvl + sourceRank('reflex',rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels)),
-    will: mods.wis + lvl + sourceRank('will',rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels)),
+    fortitude: mods.con + lvl + defensiveRank('fortitude',doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)),
+    reflex: mods.dex + lvl + defensiveRank('reflex',rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels)),
+    will: mods.wis + lvl + defensiveRank('will',rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels)),
   };
 
   // Armor & AC
@@ -384,7 +391,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const archetypeRanks=archetypeArmorRanks(cls.name,draft.subclassName,lvl,feats);
   const armorRankFor = (category: typeof armor.category): ProficiencyRank => {
     const dedicationRank=Math.max(dedications.armor[category as 'light'|'medium'|'heavy']??0,archetypeRanks?.[category]??0) as ProficiencyRank;
-    if(additionalRanks)return Math.max(sourceRank(category,0),dedicationRank,acquiredClassChoiceRanks(cls.name,lvl,feats)[category]??0) as ProficiencyRank;
+    if(additionalRanks)return Math.max(sourceRank(category,0),dedicationRank,reviewedArmor?.[category]??0,acquiredClassChoiceRanks(cls.name,lvl,feats)[category]??0) as ProficiencyRank;
     if(reviewedArmor)return Math.max(reviewedArmor[category],dedicationRank) as ProficiencyRank;
     const classTrainsArmor=category==='unarmored'||!classArmorCats||classArmorCats.includes(category);
     return classTrainsArmor?rankAt(cls.armorProfLvl1 as ProficiencyRank,prog.armorBumpLevels):dedicationRank;
@@ -560,7 +567,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     ...(armor && armor.name !== 'Unarmored' ? [armor.name] : []),
     ...(shield ? [shield.name] : []),
     'Wayfinder',
-    "Adventurer's Pack",
+    'Backpack', ADVENTURERS_KIT_NAME, 'Torch (×5)',
     // Alchemist: toolkit (Quick Alchemy requirement) and the free standard formula book.
     ...(cls.name === 'Alchemist' ? ["Alchemist's Toolkit", 'Formula Book'] : []),
     ...(featLower.has('battle medicine') ? ["Healer's Toolkit"] : []),
@@ -596,7 +603,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     versatileChoices: versatile.choices,
     ancestryTraits: versatileActorTraits(anc.name,heritage.name,ancestrySourceFacts(anc.name)?.traits??[]),
     ancestryManualReview: [...(versatile.choices.elfAtavism==='manual'?['Elf Atavism: GM-adjudicated heritage']:[]),...(anc.manualReview??[]),...(heritage.manualReview?['Review heritage: '+heritage.name]:[])],
-    size: archiveHeritageSize(anc.name,heritage.name)??defaultAncestrySize(anc.name),
+    size: projectOwnedAncestrySize(anc.name,feats,lvl,archiveHeritageSize(anc.name,heritage.name)??defaultAncestrySize(anc.name)),
     heritage: heritage.name,
     background: bg.name,
     className: cls.name,
@@ -625,7 +632,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     saves,
     sheetDetails: { proficiencies: {
       perception: percProf, classDC: classDCProf,
-      saves: { fortitude: sourceRank('fortitude',doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)), reflex: sourceRank('reflex',rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels)), will: sourceRank('will',rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels)) },
+      saves: { fortitude: defensiveRank('fortitude',doctrineRanks?.fortitude ?? rankAt(cls.saves.fortitude as ProficiencyRank, prog.fortBumpLevels)), reflex: defensiveRank('reflex',rankAt(cls.saves.reflex as ProficiencyRank, prog.refBumpLevels)), will: defensiveRank('will',rankAt(cls.saves.will as ProficiencyRank, prog.willBumpLevels)) },
       armor: armorRanks,
     } },
     skills,
@@ -644,7 +651,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     specials,
     ...(cls.name === 'Alchemist' || featLower.has('alchemist dedication') ? { formulaBook: alchemistFormulaBook(draft, cls.name !== 'Alchemist') } : {}),
     languages: ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages,{access:draft.languageAccess,multilingual:multilingualAllowance(feats,skills.society.profRank,lvl),granted:[...versatileFeatLanguages(feats,heritage.name),...(order?['Wildsong']:[]),...dedications.languages]}).languages,
-    equipment: draft.startingKit?[...draft.startingKit.equipment]:equipment,
+    equipment: draft.startingKit?consolidateStartingGear(draft.startingKit.equipment):equipment,
     consumables: draft.startingKit?draft.startingKit.consumables.map(i=>({...i})):consumables,
     ...(innovationArmor?{equipmentSourceIds:{[innovationArmor.name]:innovationArmor.id}}:{}),
     companions,
@@ -675,6 +682,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   });
   sheet=applyNativeChampionDeity(sheet,draft.championDeity);
   if(draft.startingKit)sheet=linkNewAuthoredEquipment(sheet);
+  else sheet=authoredTorchStock({...sheet,equipmentSourceIds:{...sheet.equipmentSourceIds,Torch:TORCH_SOURCE}});
   if(draft.bondedItemName)sheet={...sheet,daily:selectArcaneBond(sheet,sheet.daily??{},draft.bondedItemName)};
   onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt),feats,sheet.speedFt));
   sheet.lores=classLoreFloors(sheet);

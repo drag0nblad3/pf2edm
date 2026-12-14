@@ -9,7 +9,7 @@ import {commonerMobModifiers,elementalResonanceModifiers,maulerDamageModifiers,p
 import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
 import {sereneSpellDamageFormula} from './sereneMutagenRules';
 import {energyWeaponDamage} from './energyMutagenRules';
-import {timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
+import {timedConsumableStoneFist,timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
 import {innovationWeaponDieStep} from './inventorInnovation';
 import {overdriveStrikeDamage} from './inventorOverdrive';
 import {collectClassStrikeFlats} from '../imports/weaponGroupPrecision';
@@ -25,6 +25,7 @@ import { liveWeaponTraitProfile,gravityWeaponDamage } from './weaponHistory';
 import { burnItAlchemicalFireBonus, applyBurnItPersistentFire } from '../../ancestryFeatEffects';
 import {collectOwnedWeaponSteps} from './weaponStepRules';
 import {ancestryCriticalPersistent} from '../../ancestryRangedStrikes';
+import {kinHunterDamageModifiers} from './ancestryRecallRewards';
 import {ancestryTargetDamage,ancestryMeleeCriticalPersistent} from '../../ancestryCombatPassives';
 import { collectStrikeDamageRiders,settleStrikeDamageRiders,ownedWeaponGroupPrecision } from '../imports/strikeDamageRiders';
 import { inheritedStrikeDamage } from '../imports/strikeFeatModifiers';
@@ -95,7 +96,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const fatalDie=isCrit?profile.fatalDie:undefined;
     const deadlyDie=isCrit?profile.deadly?.sides:undefined;
     const diceOverrides:WeaponDiceOverride[]=[...(options?.diceOverrides??[]),...collectOwnedWeaponSteps(attacker,target,weapon),...innovationWeaponDieStep(attacker,weapon)];
-    const baseProfile=resolveWeaponDice({count:weapon.damageDice,faces:profile.normalDie},isCrit,diceOverrides);
+    const baseProfile=resolveWeaponDice({count:weapon.damageDice,faces:timedConsumableStoneFist(attacker.conditions,weapon)?Math.max(6,profile.normalDie):profile.normalDie},isCrit,diceOverrides);
     const dieSides=fatalDie??baseProfile.faces;
     const totalDice = baseProfile.count + (options?.extraDice ?? 0);
     let baseDiceCount = totalDice;
@@ -142,7 +143,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'feat:point-blank-stance',type:'circumstance',value:pointBlankDamage(attacker,target,weapon)},
       {source:'feat:united-assault',type:'circumstance',value:options?.unitedAssault?unitedAssaultBonus(attacker,target):0},
       ...inherited.candidates,
-      ...ancestryTargetDamage(attacker,target,baseProfile.count),
+      ...ancestryTargetDamage(attacker,target,baseProfile.count),...kinHunterDamageModifiers(attacker,target,baseProfile.count),
       ...(!weapon.isRanged?dockhandSwigModifiers(attacker,'melee-damage'):[]),
     ]);
     baseDmg += damageModifiers.total;

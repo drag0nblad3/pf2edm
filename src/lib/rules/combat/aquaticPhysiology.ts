@@ -1,4 +1,6 @@
 import type {CharacterSheet,Combatant,GridTile} from '../../../types/pf2e';
+import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
+import {ancestryIdentity} from '../../characterSourceFacts';
 import {ancestrySourceFacts,heritageSourceFacts} from '../../characterSourceFacts';
 import {lookupCreature} from '../../bestiary';
 import {reconcileAquaticBreath} from '../integration/aquaticBreath';
@@ -16,10 +18,16 @@ export function traitBreathing(traits:readonly string[]):Physiology{
 /** Reviewed ordinary mortal ancestry roots. This is a narrow lethal-rule
  * admission cohort, not a general assumption about all humanoids. */
 const mortalRoots=new Set(['ancestries:BYj5ZvlXZdpaEgA6','ancestries:CYlfsYLJcBOgqKtD','ancestries:GgZAHbrjnzWOZy2v','ancestries:IiG7DgeLWYrSNXuX','ancestries:lSGWXjcbOa6O5fTx','ancestries:PgKmsA2aKdbLU6O0','ancestries:sQfjTMDaZbT9DThq']);
-export function characterAquaticPhysiology(pc:Pick<CharacterSheet,'ancestry'|'heritage'>,liveTraits:readonly string[]=[]):Physiology{
+type AquaticOwner=Pick<CharacterSheet,'ancestry'|'heritage'>&Partial<Pick<CharacterSheet,'feats'|'level'>>;
+function waterweave(pc:AquaticOwner):boolean{
+ return ancestryIdentity(pc.ancestry)==='tripkee'&&!!ownedFixedAncestrySource(pc.feats??[],pc.level??0,{feat:'Waterweave Tripkee',sourceId:'feats:aaXHUQxSHgnkBZvS'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
+}
+export function characterAquaticPhysiology(pc:AquaticOwner,liveTraits:readonly string[]=[]):Physiology{
  const ancestry=ancestrySourceFacts(pc.ancestry),heritage=pc.heritage?heritageSourceFacts(pc.ancestry,pc.heritage):undefined;
  if(!ancestry)return traitBreathing(liveTraits);
  const explicit=traitBreathing([...ancestry.traits,...(heritage?.traits??[]),...liveTraits]);
+ if(explicit==='none')return explicit;
+ if(waterweave(pc))return 'amphibious';
  if(explicit)return explicit;
  // Seaweed Leshy has a literal breathing grant, not an amphibious trait.
  if(ancestry.id==='ancestries:cdhgByGG1WtuaK73'&&heritage?.id==='heritages:hTl3uc6y1kTuo9ac')return 'amphibious';
@@ -47,6 +55,7 @@ export function projectEncounterAquaticPhysiology(state:Combatant[],party:readon
   if(actor.masterCombatantId||actor.companionKind||actor.isSummoned)return actor;
   const sheet=actor.sourceCharacterId?party.find(p=>p.id===actor.sourceCharacterId):undefined;
   const physiology=sheet?characterAquaticPhysiology(sheet,actor.traits):actor.side==='enemy'?creatureAquaticPhysiology(actor):undefined;
-  return physiology?reconcileAquaticBreath({...actor,aquaticBreathing:physiology},tiles):actor;
+  const traits=sheet&&physiology==='amphibious'&&waterweave(sheet)?[...new Set([...(actor.traits??[]),'amphibious'])]:actor.traits;
+  return physiology?reconcileAquaticBreath({...actor,traits,aquaticBreathing:physiology},tiles):actor;
  });
 }

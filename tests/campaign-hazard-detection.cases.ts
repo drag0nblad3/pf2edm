@@ -49,6 +49,19 @@ assert.ok(hazardSearchChoices(pitScene,empty,[trapFinder],{})?.actors.some(a=>a.
 const spotted=attemptHazardSearch(pitScene,empty,[trapFinder],{},trapFinder.id,()=>12)!;
 assert.equal(spotted.gmCheck?.total,21);
 assert.equal(spotted.minutes,0);
+ 
+// The same source-owned detection permission applies to a real authored
+// haunt without bypassing its rank requirement or admitting normal traps.
+const hauntScene=createCampaignState().sessions.flatMap(s=>Object.values(s.nodes)).find((n):n is ExplorationScene=>n.type==='exploration'&&!!n.hazardPlacements?.some(h=>h.sourceId==='hazards:g9HovYB4pfHgIML9'))!;
+const soother={...searcher,className:'Fighter',level:15,ancestry:'Human',heritage:'Duskwalker',perception:60,explorationActivity:'Scout',feats:[{...classifyImportedFeat('Spirit Soother','Ancestry',5),slot:'Ancestry Feat 5'}]} as CharacterSheet;
+assert.ok(hazardSearchChoices(hauntScene,empty,[soother],{})?.actors.some(a=>a.id===soother.id));
+const foundHaunt=attemptHazardSearch(hauntScene,empty,[soother],{},soother.id,()=>10)!;
+assert.equal(foundHaunt.discovered,true);
+assert.equal(foundHaunt.minutes,0);
+assert.equal(foundHaunt.gmCheck?.total,70);
+assert.equal(hazardSearchChoices(pitScene,empty,[soother],{})?.actors.length,0);
+assert.equal(hazardSearchChoices(hauntScene,empty,[{...soother,feats:[]}],{})?.actors.length,0);
+assert.equal(hazardSearchChoices(hauntScene,empty,[{...soother,heritage:'Versatile Human'}],{})?.actors.length,0);
 
 // General feats use the actual secret detection route and game clock.
 const thoroughFeat=classifyImportedFeat('Thorough Search','General',3);

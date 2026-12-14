@@ -1,6 +1,8 @@
 import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
 import {preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
+import {ancestryScentRange} from '../../ancestryCombatPassives';
 import {classFeatRangedStrikeTargetDC} from './classFeatPassives';
+import {compiledSeeUnseen,hasCompiledTargetingConcealment} from '../effects/compiledEffects';
 import {nocturnalScentRange} from './levelSixClassFeats';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {detectionFor} from './stealthDetection';
@@ -130,7 +132,10 @@ export function impreciseArchetypeSense(observer:Combatant,target:Combatant,tile
  if(ownedArchetypeGrant(observer,'tactileFeedback')&&
     (target.hasPublishedSpells||target.spellcasters?.some(c=>c.spells.length)||target.focusSpells?.length||
      target.abilities?.some(a=>a.type==='spell'&&a.spell))&&!checkCreatureLine(observer,target,tiles,60).blocked)return 'spellsense';
- const scent=nocturnalScentRange(observer,ownedArchetypeGrant(observer,'draconicScent')?30:undefined);
+ const native=ancestryScentRange(observer,target);
+ const draconic=ownedArchetypeGrant(observer,'draconicScent')?30:undefined;
+ const baseline=Math.max(native??0,draconic??0)||undefined;
+ const scent=nocturnalScentRange(observer,baseline);
  if(scent!==undefined&&
     !target.traits?.some(t=>['construct','undead','spirit','incorporeal','elemental'].includes(t.toLowerCase()))&&
     !checkCreatureLine(observer,target,tiles,scent).blocked)return 'scent';
@@ -170,7 +175,12 @@ export function getTargetVisibilityState(
   const bloodRange=publishedBloodScentRange(attacker);
   const preciseBlood=bloodRange!==undefined&&publishedBloodScentAcuity(attacker,target)==='precise'&&!checkCreatureLine(attacker,target,tileMap,bloodRange).blocked;
   const nonvisualPrecise=motionReaches||preciseBlood||preciseWavesenseReaches(attacker,target,tileMap)||preciseTremorsenseReaches(attacker,target,tileMap);
-  const unseen = unseenStateFor(target, attacker);
+  // Piercing invisibility does not reveal independent Hide/Sneak state.
+  // Use existing source-owned invisibility rather than treating every
+  // hidden target as invisible.
+  const seeWisp=compiledSeeUnseen(attacker)&&!!wispDarkState(target)&&!hasCondition(attacker,'Blinded')&&!checkCreatureLine(attacker,target,tileMap).blocked;
+  const independent=detectionFor(target.conditions,attacker.id);
+  const unseen=seeWisp?(independent==='observed'?null:independent):unseenStateFor(target,attacker);
   if (unseen === 'undetected') {
     return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Undetected (guess its square; DC ${hiddenDC} flat check)` };
   }
@@ -187,7 +197,7 @@ export function getTargetVisibilityState(
   const sqLight=lights.includes('bright')?'bright':lights.includes('dim')?'dim':lights.length?'dark':computeSquareLightLevel(target.x,target.y,encounter,tileMap,lightSources,darknessZones);
 
   const revealed=hasCondition(target,'Champion Revealing Light');
-  if(revealed&&wispDarkState(target))return {state:'concealed',flatCheckDC:concealedDC,reason:'Revealing light makes the invisible creature concealed.'};
+  if(revealed&&wispDarkState(target)&&!seeWisp)return {state:'concealed',flatCheckDC:concealedDC,reason:'Revealing light makes the invisible creature concealed.'};
   if (!nonvisualPrecise&&sqLight === 'dark' && vision !== 'darkvision') {
     return {
       state: 'hidden',
@@ -195,6 +205,7 @@ export function getTargetVisibilityState(
       reason: `Target is in Darkness (${vision} vision → Hidden, DC ${hiddenDC} flat check)`,
     };
   }
+  if(seeWisp)return {state:'concealed',flatCheckDC:concealedDC,reason:'See the Unseen reveals invisible creature as concealed'};
   if ((!revealed&&(hasCondition(target, 'Concealed')||hasCondition(target,'Fade Into Daydreams')))||rangedAttack&&elementalRageConceals(target)) {
     return { state: 'concealed', flatCheckDC: concealedDC, reason: `Target is Concealed (DC ${concealedDC} flat check)` };
   }
@@ -211,7 +222,7 @@ export function getTargetVisibilityState(
 
   // Evaluate independent concealment (lighting, conditions, observer senses)
   // first; restricted concealment never removes a valid stealth shelter.
-  if(!forStealthShelter&&timedConsumableTargetingConcealment(target.conditions)){
+  if(!forStealthShelter&&(timedConsumableTargetingConcealment(target.conditions)||hasCompiledTargetingConcealment(target.compiledEffects,target.id))){
     return {state:'concealed',flatCheckDC:concealedDC,reason:'Targeting-only concealment'};
   }
   return { state: 'observed', flatCheckDC: 0 };

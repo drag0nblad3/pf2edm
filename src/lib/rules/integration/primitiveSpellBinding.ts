@@ -1,4 +1,6 @@
+import {reviewedDamageHealingMark} from './damageTriggeredHealing';
 import {creatureAquaticPhysiology} from '../combat/aquaticPhysiology';
+import {compiledSpellEventValue,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT} from '../effects/compiledEffects';
 import {spellConditionIdentities} from './spellConditionIdentities';
 import {nativePrimitiveImpalement,NATIVE_IMPALEMENT_CHANGE,type NativeImpalementReview} from './nativePrimitiveImpalement';
 import {nativePrimitiveLodgedProjectile,NATIVE_LODGED_PROJECTILE_CHANGE,type NativeLodgedProjectileReview} from './nativePrimitiveLodgedProjectile';
@@ -69,7 +71,7 @@ export function recipientBreathing(actor:Combatant):boolean|undefined{
 }
 export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry,deliveryId?:string){
  if(profile.row.areaBreathingOnly===true&&recipientBreathing(target)===undefined)return 'Unknown recipient respiration';
- if(('conditionalDice' in profile.row||profile.row.areaTraitPersistent===true)&&(!Array.isArray(target.traits)||!target.traits.every(t=>typeof t==='string')))return 'Unknown recipient traits';
+ if(('conditionalDice' in profile.row||profile.row.areaTraitPersistent===true||!!profile.row.areaWorseSaveTraits)&&(!Array.isArray(target.traits)||!target.traits.every(t=>typeof t==='string')))return 'Unknown recipient traits';
  if(profile.row.lightCounteraction==='ray'){try{planRayLightCounteract(state,caster,target,g.lightSources,g.tileMap);}catch(e){return e instanceof Error?e.message:String(e);}}
  if(profile.secondaryRecipientId){
   const ally=state.find(a=>a.id===profile.secondaryRecipientId);
@@ -123,9 +125,16 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>{
   if(!eligible(state,origin.id,target.id))return;
   const amount=Math.max(sorcerousPotency(origin,plan.castKind,rank),witchConditionValue(origin,'Stoke the Heart'),psycheDamageBonus(origin,spell,plan.castKind,origin.spellcasters?.[plan.casterIndex]));
-  return {ordinarySettlementAuthorized:true,saveType:profile.vitality?'fortitude':spell.saveType,turnOwnerId:g.turnOwnerId,spellDamageBonus:{amount,rank},...(castDC!==undefined?{persistentSource:{kind:'spell' as const,rank,dc:castDC}}:{}),...(sharedFormula?{sharedFormula:profile.vitality&&sharedFormula===rank+'d8'?vitalSpellDice(origin,row.name,rank):sharedFormula}:{}),...(profile.emanation||profile.area?{finishSharedArea:true as const}:{}),...(profile.vitality?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
+  const damageHealingMark=reviewedDamageHealingMark(row.sourceId,row.sourceFingerprint,rank);
+  return {ordinarySettlementAuthorized:true,...(damageHealingMark?{damageHealingMark}:{}),saveType:profile.vitality?'fortitude':spell.saveType,turnOwnerId:g.turnOwnerId,spellDamageBonus:{amount,rank},...(castDC!==undefined?{persistentSource:{kind:'spell' as const,rank,dc:castDC}}:{}),...(sharedFormula?{sharedFormula:profile.vitality&&sharedFormula===rank+'d8'?vitalSpellDice(origin,row.name,rank):sharedFormula}:{}),...(profile.emanation||profile.area?{finishSharedArea:true as const}:{}),...(profile.vitality?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
  },undefined,g.defensiveWindows?g:undefined);
- const healing=nativePrimitiveHealing(lookup,eligible,undefined,(state,originId)=>sorcerousPotency(state.find(a=>a.id===originId)!,plan.castKind,rank),(state,originId,_recipient,_source,formula)=>{
+ const healing=nativePrimitiveHealing(lookup,eligible,undefined,(state,originId,recipientId,source)=>{
+  const target=state.find(a=>a.id===recipientId);
+  // Heal's reviewed native program settles one instantaneous healing leaf per
+  // recipient; repeated/recurring spells need cast-instance evidence first.
+  const blessed=source.id==='spells:rfZpqmj0AIIdkVIs'&&profile.vitality&&target&&isLiving(target)?compiledSpellEventValue(target.compiledEffects,target.id,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT):0;
+  return sorcerousPotency(state.find(a=>a.id===originId)!,plan.castKind,rank)+blessed;
+ },(state,originId,_recipient,_source,formula)=>{
   if(!profile.vitality)return formula;
   const base=rank+'d8',actor=state.find(a=>a.id===originId);
   if(!actor||!formula.startsWith(base))throw Error('Unbound vitality healing formula');
@@ -149,7 +158,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const immunity=nativePrimitiveSpellImmunity(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
  const modifier=nativePrimitiveTimedModifier(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId},!!profile.area||row.groupedTimedModifiers===true);
  const recurring=nativePrimitiveRecurringHealing(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
- const defense=nativePrimitiveTimedDefense(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
+ const defense=nativePrimitiveTimedDefense(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId},!!profile.area);
  const impalement=nativePrimitiveImpalement(lookup,eligible,g);
  const lodgedProjectile=nativePrimitiveLodgedProjectile(lookup,eligible);
  const condition=nativePrimitiveCondition(lookup,eligible,()=>({kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}),!!profile.area||isPrimitiveGroupedAttack(steps));
@@ -157,7 +166,11 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   if(!eligible(state,origin.id,target.id))return;
   if(castDC===undefined)return;
   const dc=profile.vitality&&statistic?resolveSpellDC(origin,statistic.spellDC,statistic.ability,[],vitalityRecipientMode(profile.vitality.energy,target,target.side===origin.side,profile.emanation)==='damage').total:castDC;
-  return {ordinaryRollAuthorized:true,dc,extra:areaCover?[{source:'area:cover',type:'circumstance' as const,value:areaCover.get(target.id)??0}]:profile.area||profile.emanation?[]:armedDefenseModifiers(target,'targeted-spell')};
+  const worseTraits=row.areaWorseSaveTraits;
+  if(worseTraits&&(!Array.isArray(target.traits)||!target.traits.every(t=>typeof t==='string')))return;
+  const recipientTraits=new Set((target.traits??[]).map(t=>t.toLowerCase()));
+  const worse=!!worseTraits&&(worseTraits.any?.some(t=>recipientTraits.has(t))||worseTraits.all?.every(t=>recipientTraits.has(t)));
+  return {ordinaryRollAuthorized:true,dc,...(worse?{adjustments:{degreeAdjustments:[{source:row.sourceId,shift:-1 as const}]}}:{}),extra:areaCover?[{source:'area:cover',type:'circumstance' as const,value:areaCover.get(target.id)??0}]:profile.area||profile.emanation?[]:armedDefenseModifiers(target,'targeted-spell')};
  },g);
  const sharedRoll=nativePrimitiveSharedRoll(lookup,(state,origin,_source,formula)=>{if(!profile.shared)return;const actor=state.find(c=>c.id===origin);return profile.vitality&&actor&&formula===rank+'d8'?vitalSpellDice(actor,row.name,rank):formula;});
  const native=new PrimitiveNativeRegistry<Combatant[],Review>();

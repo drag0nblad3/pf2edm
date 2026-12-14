@@ -1,3 +1,4 @@
+import {projectOwnedAncestrySize} from '../../ancestryMovement';
 import {bardedProfile} from "../../barding";
 import {deployCavalry} from './enemyCavalry';
 import {mountedDeployment} from './mountedPair';
@@ -7,7 +8,7 @@ import {highestSlotRank} from '../../dailyResources';
 import {encounterFamiliarFacts} from './encounterFamiliarFacts';
 import { encounterFlagEffects } from './encounterFlagEffects';
 import {nativeEidolonEvolutionStats} from '../../pf2eCompanions';
-import {applyAurochsOpeningInitiative,followExpertStealth,encounterScoutFacts,applyRepeatSpellPartyBuffs,applyEncounterOracularWarning} from './encounterExplorationSetup';
+import {applyAurochsOpeningInitiative,followExpertItemModifiers,followExpertStealth,encounterScoutFacts,applyRepeatSpellPartyBuffs,applyEncounterOracularWarning} from './encounterExplorationSetup';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {grantCombatTemporaryHp} from '../integration/combatTemporaryHp';
 import {stagedEquipmentModifiers} from '../integration/stagedEquipmentModifiers';
@@ -48,6 +49,7 @@ import { CharacterSheet, Combatant, CombatEncounterData, ConditionInstance, MapL
 import { rollD20 } from '../../pf2eRules';
 import {dieRollerFromRandom} from '../resolution/checks';
 import type {RandomSource} from '../core/contracts';
+import type {NumericModifier} from '../resolution/modifiers';
 import type { ProficiencyRank, SkillKey } from '../../../types/pf2e';
 
 import { isLegacyCodeArtUrl, resolveGeneratedTokenUrl } from '../../../data/tokenAssets';
@@ -91,7 +93,7 @@ export function initializeEncounterWithExploration(
 
   const { bonusInit, startBlessed, enemiesOffGuard, removeConstructRes } = encounterFlagEffects(encounter, flagSet);
 
-  const {mobileParty,dedicationScouts,hasPartyScout,improvedScoutIds,avoidNoticeExpert}=encounterScoutFacts(party,explorationLogs);
+  const {mobileParty,partyScoutBonus,avoidNoticeExpert}=encounterScoutFacts(party,explorationLogs);
 
   const avoidNoticeRolls: Array<{ combatantId: string; pcName: string; stealthTotal: number }> = [];
   const repeatSpellPartyBuffs: Array<{ name: 'Courageous' | 'Blessed'; casterName: string }> = [];
@@ -102,7 +104,7 @@ export function initializeEncounterWithExploration(
       y: encounter.gridHeight - 3,
     };
 
-    const size=pc.size??defaultAncestrySize(pc.ancestry);
+    const size=projectOwnedAncestrySize(pc.ancestry,pc.feats,pc.level,pc.size??defaultAncestrySize(pc.ancestry));
     const spawn=nearestLegalAnchor({...intended,size},encounter,tileMap,combatants);
     if(!spawn)throw new Error('No legal spawn space for '+pc.name);
     const downed=explicitlyDowned(pc),activity=downed?undefined:pc.explorationActivity;
@@ -119,18 +121,18 @@ export function initializeEncounterWithExploration(
     }
 
     // Scout, flag and Follow the Expert don't stack.
-    let initCircBonus = dedicationScouts.length||[...improvedScoutIds].some(id=>id!==pc.id) ? 2 : hasPartyScout ? 1 : 0;
+    let initCircBonus = partyScoutBonus(pc.id);
     if (bonusInit) initCircBonus = Math.max(initCircBonus, 2);
 
     const armorCheck=nativeArmorCheckProfile(pc);
     let initiativeStatistic:Combatant['initiativeStatistic']='perception';
-    const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception')=>{
+    const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception',contextualItems:readonly NumericModifier[]=[])=>{
       initiativeStatistic=statistic;
       const die=d20();
       const cute=harmlesslyCuteInitiativeModifier({id:`comb-pc-${pc.id}`,sourceCharacterId:pc.id,side:'pc',playerAncestry:pc.ancestry,playerHeritage:pc.heritage,level:pc.level,feats:pc.feats},statistic);
       const dose=statistic==='perception'?stagedEquipmentModifiers(conditions,'perception'):[];
-      const included=dose.length?(wornSkillStates.get(pc.id)?.included.perception??0):0;
-      const result=resolveInitiativeModifier(pc,base-included,[...dose,...(included?[{source:'worn:perception',type:'item' as const,value:included}]:[]),{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
+      const included=statistic==='perception'&&dose.length?(wornSkillStates.get(pc.id)?.included.perception??0):statistic==='stealth'&&contextualItems.length?(wornSkillStates.get(pc.id)?.included.stealth??0):0;
+      const result=resolveInitiativeModifier(pc,base-included,[...dose,...contextualItems,...(included?[{source:'worn:'+statistic,type:'item' as const,value:included}]:[]),{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
       const total=die+result.total;
       const observation={characterId:pc.id,combatantId:`comb-pc-${pc.id}`,statistic,die,total,result};
       initiativeObservations.push(observation);
@@ -160,7 +162,7 @@ export function initializeEncounterWithExploration(
     } else if (activity === 'Follow the Expert') {
       if (avoidNoticeExpert && avoidNoticeExpert.id !== pc.id) {
         const {effectiveStealth,totalCirc}=followExpertStealth(pc,avoidNoticeExpert,initCircBonus);
-        rolledInitTotal = initiative(effectiveStealth,totalCirc,'stealth');
+        rolledInitTotal = initiative(effectiveStealth,totalCirc,'stealth',followExpertItemModifiers(pc));
         avoidNoticeRolls.push({
           combatantId: `comb-pc-${pc.id}`,
           pcName: pc.name,

@@ -1,4 +1,5 @@
 import {embeddedBleedLocked} from './embeddedInjury';
+import {wornPersistentRecoveryDC} from './wornResistanceEquipment';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import type {GridTile} from '../../../types/pf2e';
 import {constructHeartRecoveryDC} from './eidolonFeatures';
@@ -63,13 +64,16 @@ export function planPersistentDamageBatch(conditions:readonly ConditionInstance[
  const ticks=rollPersistentDamage(effects,f=>Math.max(0,rollFormula(f,sides=>checkedDie(roll,sides)).total));
  return ticks.map(t=>({type:t.damageType,rawDamage:scaled(selected[Number(t.effectId)],t.amount),condition:selected[Number(t.effectId)],formula:selected[Number(t.effectId)].damageFormula!}));
 }
-export function persistentRecoveryDC(actor:Combatant|undefined,type:string){
+export function persistentRecoveryDC(actor:Combatant|undefined,type:string,assisted=false){
+ const worn=actor&&wornPersistentRecoveryDC(actor,type,assisted);
+ if(worn!==undefined)return worn;
  const stifle=actor&&actor.side==='pc'&&type==='fire'&&ownsActionSource(actor,'feats:TZDQM59QbGDLheEM')&&(['nature','survival'] as const).some(k=>(effectiveCombatSkillRank(actor,k)??0)>=2);
- return Math.max(1,Math.min(constructHeartRecoveryDC(actor,type),druidPersistentRecoveryDC(actor,type),actor?heritagePersistentRecoveryDC(actor,type):15,actor&&timedPersistentDamageResistance(actor.conditions,type)>0?10:15,stifle?10:15)-classFeatPersistentRecoveryBonus(actor,type));
+ const ordinary=Math.max(1,Math.min(constructHeartRecoveryDC(actor,type),druidPersistentRecoveryDC(actor,type),actor?heritagePersistentRecoveryDC(actor,type):15,actor&&timedPersistentDamageResistance(actor.conditions,type)>0?10:15,stifle?10:15)-classFeatPersistentRecoveryBonus(actor,type));
+ return assisted?Math.min(10,ordinary):ordinary;
 }
 /** Recovery belongs to the actual damage settlement, not its preview. Do not
  * remove an unrelated replacement applied while a damage window was pending. */
-export function settlePersistentRecovery(actor:Combatant,selected:readonly ConditionInstance[],roll:DieRoller){
+export function settlePersistentRecovery(actor:Combatant,selected:readonly ConditionInstance[],roll:DieRoller,automaticRecovery:ReadonlySet<string>=new Set()){
  const checks: {type:string;recovery:ReturnType<typeof rollPersistentRecovery>}[]=[];
  let conditions=actor.conditions;
  for(const c of selected){
@@ -77,6 +81,8 @@ export function settlePersistentRecovery(actor:Combatant,selected:readonly Condi
   const active=strongestPersistentConditions(conditions).find(k=>persistentDamageType(k)===type);
   if(!active||active.damageFormula!==c.damageFormula||active.persistentMultiplier!==c.persistentMultiplier||active.sourceId!==c.sourceId||active.applicationId!==c.applicationId)continue;
   if(embeddedBleedLocked(active))continue;
+  // A source-backed automatic recovery is not a rolled flat check.
+  if(automaticRecovery.has(type)){conditions=removePersistentDamageType(conditions,type);continue;}
   const recovery=rollPersistentRecovery(persistentRecoveryDC(actor,type),roll);
   checks.push({type,recovery});
   if(recovery.success)conditions=removePersistentDamageType(conditions,type);

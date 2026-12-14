@@ -12,6 +12,7 @@ import type { NumericModifier } from './rules/resolution/modifiers';
 import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import {ownsAncestryFeat} from './ancestryFeatEffects';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
+import {preparedAncestryResistances} from './ancestryPreparedChoices';
 import {fireSavvyRecovery,practicedBrawn,practicedBrawnShove,blastResistance,ancestryClimbSwimUpgrade} from './ancestryCombatPassives';
 import { heritageSourceFacts } from './characterSourceFacts';
 import type { CharacterSheet, Combatant, SkillKey, ProficiencyRank, SpellcasterProfile, DegreeOfSuccess } from '../types/pf2e';
@@ -152,18 +153,24 @@ export function heritageSaveDegree(actor:HeritageActor,degree:DegreeOfSuccess,tr
  return degree;
 }
 
-function ownsOrcRecoveryFeat(actor:HeritageActor,feat:string,sourceId:string):boolean{
- return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.playerAncestry?.trim().toLowerCase()==='orc'&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat,sourceId},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
+function ownsRecoveryFeat(actor:HeritageActor,ancestry:string,feat:string,sourceId:string,minimumLevel=5):boolean{
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.playerAncestry?.trim().toLowerCase()===ancestry&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat,sourceId},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=minimumLevel;
 }
 /** Charhide changes only persistent fire recovery, not ordinary saves or
  * recovery checks of other damage types. */
 export function heritagePersistentRecoveryDC(actor:HeritageActor,type:string):number{
- return (type==='fire'&&(hasActorHeritage(actor,'Goblin','Charhide Goblin')||fireSavvyRecovery(actor,type)))||(type==='bleed'&&ownsOrcRecoveryFeat(actor,'Scar-Thick Skin','feats:z2z3UTayfUhcGazv'))?10:15;
+ return (type==='fire'&&(hasActorHeritage(actor,'Goblin','Charhide Goblin')||fireSavvyRecovery(actor,type)))||(type==='bleed'&&(ownsRecoveryFeat(actor,'orc','Scar-Thick Skin','feats:z2z3UTayfUhcGazv')||ownsRecoveryFeat(actor,'samsaran','Blood Like Water','feats:UzYLSiDBFCGewhFi')))?10:15;
+}
+/** Only the particularly appropriate, already validated assistance route uses this DC. */
+export function heritageAssistedPersistentRecoveryDC(actor:HeritageActor,type:string):number{
+ return (type==='bleed'&&(ownsRecoveryFeat(actor,'samsaran','Blood Like Water','feats:UzYLSiDBFCGewhFi')||
+  ownsRecoveryFeat(actor,'orc','Scar-Thick Skin','feats:z2z3UTayfUhcGazv')))||
+  (type==='fire'&&fireSavvyRecovery(actor,type))?5:10;
 }
 /** Nine Lives removes the dying-value addend, while the existing Toughness
  * adjustment is preserved. Death-threshold authorization is independent. */
 export function heritageRecoveryCheckDC(actor:HeritageActor,dying:number,toughness:boolean):number{
- return 10+(hasActorHeritage(actor,'Catfolk','Nine Lives Catfolk')?0:dying)-Number(toughness)-Number(ownsOrcRecoveryFeat(actor,'Defy Death','feats:OXhrwQgnZdOi81Yi'));
+ return 10+(hasActorHeritage(actor,'Catfolk','Nine Lives Catfolk')?0:dying)-Number(toughness)-Number(ownsRecoveryFeat(actor,'orc','Defy Death','feats:OXhrwQgnZdOi81Yi'));
 }
 
 /** Exact heritage fall effects. Cat Fall and distance reduction both apply
@@ -251,13 +258,13 @@ export function heritageSeekModifiers(actor:HeritageActor&Partial<Pick<Combatant
 }
 
 /** Source-owned ancestry and heritage resistances, shared by roster and encounter. */
-export function characterAncestryResistances(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'|'versatileChoices'>):NonNullable<Combatant['resistances']>{
+export function characterAncestryResistances(pc:Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'|'versatileChoices'|'daily'>):NonNullable<Combatant['resistances']>{
  const dragon=draconicResistance(pc.heritage,pc.feats,pc.versatileChoices,pc.level);
  const owner={...pc,side:'pc'};
  const choice=ownedArchetypeGrant(owner,'dragonDisciple')?.feat.extra?.match(/^Dragon: ([A-Za-z]+)$/)?.[1];
  const type=choice&&Object.hasOwn(DRAGON_RESISTANCES,choice)?DRAGON_RESISTANCES[choice]:undefined;
  const value=Math.floor(pc.level/2)+(ownedArchetypeGrant(owner,'scales')?3:0);
- return [...ancestryHeritageResistances(pc),...blastResistance(pc),...(dragon?[dragon]:[]),...(type?[{type,value}]:[])];
+ return [...ancestryHeritageResistances(pc),...blastResistance(pc),...preparedAncestryResistances(pc),...(dragon?[dragon]:[]),...(type?[{type,value}]:[])];
 }
 
 export {heritageNaturalStrikeBindings} from './ancestryNaturalWeapons';

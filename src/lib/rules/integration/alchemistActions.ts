@@ -17,6 +17,8 @@
  */
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
+import {bombAreaSaveProfile} from './bombAreaSaveProfiles';
+import {damageTypeImmunity} from '../../damagePackets';
 import {timedConsumableStrikeDamageModifiers} from './timedConsumableEffects';
 import {alchemistGogglesBombBonus} from './alchemistGoggles';
 import {stackModifiers} from '../resolution/modifiers';
@@ -144,7 +146,7 @@ export function expireQuickAlchemy(c: Combatant, phase: 'start' | 'end', round: 
 export interface BombDamage { targetId: string; amount: number; type: string; isCrit: boolean; splash: boolean; damageSource?:DamageSourceContext; persistent?: { formula: string; type: string } }
 export interface BombStrikePlan {
   natural: number; total: number; ac: number; degree: DegreeOfSuccess; targetName: string;
-  damage: BombDamage[]; condition?: { targetId: string; condition: ConditionInstance };
+  damage: BombDamage[]; condition?: { targetId: string; condition: ConditionInstance; requiresDamage?:true };
 }
 
 const doubleFormula = (f: string) => /^\d+$/.test(f) ? String(Number(f) * 2) : f.replace(/^(\d+)d/, (_, n) => `${Number(n) * 2}d`);
@@ -189,12 +191,13 @@ export function bombStrikeEquipmentSource(actor:Combatant,item:ConsumableItem):s
  * target and creatures within 5 feet on a hit or a failure; selective splash (Bomber)
  * keeps it to the target. Pass `skipCost` only for Quick Bomber's combined action. */
 export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId: string, targetId: string, itemId: string, random: RandomSource,
-  tiles: Map<string, GridTile>, opts: { damageType?: string; selectiveSplash?: boolean; skipCost?: boolean; extraDamageBonus?: number } = {}): AlchemyResult<{ plan: BombStrikePlan }> {
+  tiles: Map<string, GridTile>, opts: { damageType?: string; selectiveSplash?: boolean; skipCost?: boolean; extraDamageBonus?: number; nativeSaveRiders?:true } = {}): AlchemyResult<{ plan: BombStrikePlan }> {
   const a = state.find(c => c.id === actorId), t = state.find(c => c.id === targetId);
   if (!a || a.id !== turnOwnerId || cannotAct(a)) return { ok: false, reason: 'Not your turn' };
   if (!t || t.defeated) return { ok: false, reason: 'Choose a target' };
   const item = a.consumables?.find(i => i.id === itemId && i.quantity > i.usedThisSession);
   if (!item?.damageFormula || item.category !== 'bomb') return { ok: false, reason: 'No bomb in hand' };
+  if(bombAreaSaveProfile(item.equipmentSourceId)&&!opts.nativeSaveRiders)return {ok:false,reason:'Bomb save rider requires the native attack route.'};
   const owned=!!item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry;
   if(owned&&(item.riderManual||!heldConsumableLink(a,item)))return {ok:false,reason:item.riderManual??'Draw the owned bomb before throwing it.'};
   if (combatActionRestrictions(a, { id: 'strike', traits: ['attack', 'manipulate'] }).length) return { ok: false, reason: "You can't Strike now" };
@@ -225,10 +228,10 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
   const splash = alchemistBombSplash(a,item);
   const damage: BombDamage[] = [];
   if (hit) {
-    const rolled=rollFormula(item.damageFormula,roll).total+(opts.extraDamageBonus??0);
+    const rolled=reviewed?.persistentOnly?0:rollFormula(item.damageFormula,roll).total+(opts.extraDamageBonus??0);
     const count=parseDamageFormula(item.damageFormula)?.reduce((n,t)=>n+(t.kind==='dice'?t.count:0),0)??0;
     const penalty=stackModifiers(timedConsumableStrikeDamageModifiers(attacker.conditions,count)).total;
-    const base=penalty?Math.max(1,rolled+penalty):rolled;
+    const base=reviewed?.persistentOnly?0:penalty?Math.max(1,rolled+penalty):rolled;
     damage.push({ targetId, amount: (crit ? base * 2 : base) + splash, type: typeFor(t), isCrit: crit, splash: false,
       ...(item.persistentDamage ? { persistent: { formula: crit ? doubleFormula(item.persistentDamage.formula) : item.persistentDamage.formula, type: item.persistentDamage.type } } : {}) });
   } else if (degree === 'failure' && splash > 0) {
@@ -243,26 +246,32 @@ export function planBombStrike(state: Combatant[], actorId: string, turnOwnerId:
     }
   next = next.map(c => c.id !== actorId ? c : { ...c, conditions: consumeWhispersOfWeakness(c.conditions, targetId), consumables: c.consumables?.map(i => i.id === itemId ? { ...i, usedThisSession: i.usedThisSession + 1 } : i) });
   if(owned)next=next.map(c=>c.id===actorId?releaseHeldConsumable(c,item):c);
-  const harmed = !item.riderVitalityOnly || Boolean(t.voidHealing || t.traits?.some(x => norm(x) === 'undead'));
+  const eligibleRecipient=(c:Combatant)=>{
+    const undead=!!c.traits?.some(x=>norm(x)==='undead');
+    if(reviewed?.recipient==='vitality')return (undead||c.voidHealing===true)&&!damageTypeImmunity(c,'vitality');
+    if(reviewed?.recipient==='void')return !undead&&!c.voidHealing&&!c.traits?.some(x=>norm(x)==='construct')&&!damageTypeImmunity(c,'void');
+    return true;
+  };
+  const harmed = eligibleRecipient(t)&&(!item.riderVitalityOnly || Boolean(t.voidHealing || t.traits?.some(x => norm(x) === 'undead')));
   const rider = item.appliesConditionToTarget;
-  const condition = hit && rider && harmed && !explicitEffectTraitImmunities(t,reviewed?.effectTraits,'limited').length ? { targetId, condition: {
+  const condition = (hit||reviewed?.damageRider&&degree==='failure'&&splash>0) && rider && harmed && !explicitEffectTraitImmunities(t,reviewed?.effectTraits,'limited').length ? { targetId, condition: {
     ...rider,
     ...(crit && item.criticalConditionValue ? { value: item.criticalConditionValue } : {}),
     ...(item.riderUntilThrowerTurn || rider?.name === 'Off-Guard' ? { expiresAt: 'start' as const, expiresOnId: actorId } : {}),
-  } as ConditionInstance } : undefined;
+  } as ConditionInstance,...(reviewed?.damageRider?{requiresDamage:true as const}:{}) } : undefined;
   // Material equivalence applies to every packet, including failure splash.
   // Whole-effect immunities apply per recipient, not to the throw or its cost.
   const settledDamage=damage.filter(d=>{
     const recipient=state.find(c=>c.id===d.targetId);
-    return !recipient||!explicitEffectTraitImmunities(recipient,reviewed?.effectTraits,'area').length;
-  }).map(d=>reviewed?.material?{...d,damageSource:{magical:false,ghostTouch:false,materials:[reviewed.material]}}:d);
+    return !recipient||eligibleRecipient(recipient)&&!explicitEffectTraitImmunities(recipient,reviewed?.effectTraits,'area').length;
+  }).map(d=>reviewed?.material?{...d,damageSource:{magical:false,ghostTouch:false,materials:[reviewed.material]}}:reviewed?.recipient?{...d,damageSource:{magical:false,ghostTouch:false}}:d);
   return { ok: true, state: next, plan: { natural, total, ac, degree, targetName: t.name, damage:settledDamage, condition },
     detail: `${item.name} vs ${t.name}: ${natural}+${atk.bonus}=${total} vs AC ${ac} (${degree}).` };
 }
 
 /** Quick Bomber: Quick Vial (or a bomb from Quick Alchemy) and Strike with it, 1 action total. */
 export function planQuickBomber(state: Combatant[], actorId: string, turnOwnerId: string, targetId: string, choice: QuickAlchemyChoice, round: number,
-  random: RandomSource, tiles: Map<string, GridTile>, opts: { damageType?: string; selectiveSplash?: boolean; stableItemId?:string } = {}): AlchemyResult<{ plan: BombStrikePlan; item: ConsumableItem }> {
+  random: RandomSource, tiles: Map<string, GridTile>, opts: { damageType?: string; selectiveSplash?: boolean; stableItemId?:string; nativeSaveRiders?:true } = {}): AlchemyResult<{ plan: BombStrikePlan; item: ConsumableItem }> {
   const a = state.find(c => c.id === actorId);
   if (!a || !hasFeat(a, 'Quick Bomber')) return { ok: false, reason: 'Quick Bomber unavailable' };
   const problem = quickAlchemyProblem(a, turnOwnerId);

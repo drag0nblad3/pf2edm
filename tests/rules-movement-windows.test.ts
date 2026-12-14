@@ -92,7 +92,7 @@ assert.deepEqual(afterSlow.snapshot.receipts[0].events.filter(e=>e.type==='movem
 
 // Published Goblin Warrior: trigger is completed move, not a departure or
 // intermediate entry, even when Step suppresses hostile movement reactions.
-import {instantiateCreature} from '../src/lib/bestiary';
+import {instantiateCreature,lookupCreature,publishedCreatureAbilities} from '../src/lib/bestiary';
 import {initializeCombatants,buildTileMap} from '../src/lib/combatEngine';
 import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,moveRequest} from '../src/lib/rules/integration/basicCombatActions';
 import type {CombatEncounterData} from '../src/types/pf2e';
@@ -104,7 +104,16 @@ for(const [reactorRoot,item] of [
  ['pathfinder-monster-core:Ky5eNRvN71O0tY9l','otqsXx9gjh7rnOpU'],
  ['pathfinder-monster-core:wepiUEi2Lxl8j1BH','VcfZ8SToykQ7MnHU'],
 ] as const){
-const reactorPlacement=instantiateCreature({compendiumId:reactorRoot,id:'scuttle-reactor',spawnX:3,spawnY:2});
+// The Pyro's spellcasting offense is still unsupported by the normal importer.
+ // Exercise the published reaction on an explicitly authored, source-linked
+ // test placement without admitting a nonfunctional enemy to the campaign.
+ const ref={compendiumId:reactorRoot,id:'scuttle-reactor',spawnX:3,spawnY:2};
+ const pyro=reactorRoot==='pathfinder-monster-core:Ky5eNRvN71O0tY9l';
+ const published=lookupCreature(reactorRoot)!;
+ if(pyro)assert.throws(()=>instantiateCreature(ref),/no supported combat action/);
+ const reactorPlacement=pyro?{...moverPlacement,...ref,name:published.name,level:published.level,
+  traits:[...published.traits],maxHp:published.hp,ac:published.ac,speedFt:published.speed,perception:published.perception,
+  saves:{...published.saves},skills:{...published.skills},weapons:[],abilities:publishedCreatureAbilities(reactorRoot)}:instantiateCreature(ref);
 const encounter={id:'scuttle-fixture',title:'Scuttle',subtitle:'Test',description:'Fixture',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,ambientLight:'bright',terrainTiles:[],pcSpawns:[],enemies:[moverPlacement,reactorPlacement]} satisfies CombatEncounterData;
 const actors=initializeCombatants([],encounter,[]);
 const mover={...actors.find(c=>c.sourceEnemyId==='scuttle-mover')!,actionsRemaining:3,reactionAvailable:false};

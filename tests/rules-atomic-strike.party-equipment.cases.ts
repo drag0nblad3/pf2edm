@@ -1,3 +1,4 @@
+import {ADVENTURERS_KIT_ID} from '../src/data/campaigns/adventurersKit';
 import {ensureCharacterInventory} from '../src/lib/inventorySynthesis';
 import {FLINT_SOURCE} from '../src/lib/rules/integration/illumination';
 import {probeTorchIllumination} from '../src/lib/rules/integration/partyTorchGreenlight';
@@ -48,7 +49,7 @@ console.log('Campaign Shortbow: Stow held items, Draw and Strike on a fresh turn
   const pc=sheets.find(p=>p.id===actor.sourceCharacterId)!;
   const torch=probeTorchIllumination(pc,sheets,actor);
   assert.deepEqual(torch&&{verified:torch.activationVerified,issues:torch.issues},{verified:true,issues:[]},actor.name);
-  const noFlint=sheets.map(p=>({...p,inventory:ensureCharacterInventory(p).map(i=>i.equipmentSourceId===FLINT_SOURCE?{...i,carryState:'dropped' as const}:i)}));
+  const noFlint=sheets.map(p=>({...p,inventory:ensureCharacterInventory(p).map(i=>(i.equipmentSourceId===FLINT_SOURCE||i.equipmentSourceId===ADVENTURERS_KIT_ID)?{...i,carryState:'dropped' as const}:i)}));
   assert.deepEqual(probeTorchIllumination(noFlint.find(p=>p.id===pc.id)!,noFlint,actor)?.issues,['probe:torch-ignition-unavailable']);
  }
 }

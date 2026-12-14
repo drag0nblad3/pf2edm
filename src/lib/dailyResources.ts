@@ -1,3 +1,4 @@
+import {validAncestryPreparationChoices,refreshAncestryPreparationChoices} from './ancestryPreparedChoices';
 import {versatileHeritage,versatileHeritageAllowed} from '../data/characterBuilder/versatileHeritages';
 import {restorativeDiceAtLevel} from './characterCompanionStats';
 import {offensiveBoostDailyWeapons} from './rules/integration/inventorOffensiveBoost';
@@ -272,6 +273,8 @@ export const ALL_TACTICS = listTactics();
 /** Fills in daily resources a character should have but doesn't yet (older saves, imports). */
 export function ensureDailyResources(pc: CharacterSheet): DailyResources {
   const d: DailyResources = ensureFamiliarArcaneBond(pc,{ ...(pc.daily ?? {}) });
+  const ancestryChoices=validAncestryPreparationChoices(pc,d.ancestryPreparationChoices);
+  if(Object.keys(ancestryChoices).length)d.ancestryPreparationChoices=ancestryChoices;else delete d.ancestryPreparationChoices;
   if(d.inventorBoostWeaponId&&!offensiveBoostDailyWeapons(pc).some(w=>w.id===d.inventorBoostWeaponId))delete d.inventorBoostWeaponId;
   if(!ownsSkinIkon({...pc,side:'pc'})||!d.exemplarSkinDamageType||!skinAttunements.includes(d.exemplarSkinDamageType))delete d.exemplarSkinDamageType;
   const vmax = vialMax(pc);
@@ -302,6 +305,8 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
 /** After a night's rest: vials and staff charges come back. */
 export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources | undefined): DailyResources {
   const d = retuneInnovation(pc,ensureDailyResources({ ...pc, daily }))!;
+  const choices=refreshAncestryPreparationChoices(pc,d.ancestryPreparationChoices);
+  if(Object.keys(choices).length)d.ancestryPreparationChoices=choices;else delete d.ancestryPreparationChoices;
   // Continuing to wear an invested item consumes a slot in the new day.
   d.investmentsUsed = activeInvestmentCount(pc);
   if (d.vials) d.vials = { ...d.vials, current: d.vials.max };

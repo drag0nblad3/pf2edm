@@ -1,4 +1,5 @@
 import {embeddedTooth,embeddedBleedLocked,removeEmbeddedTooth} from './embeddedInjury';
+import {heritageAssistedPersistentRecoveryDC} from '../../ancestryHeritageRules';
 import type {Combatant,ConditionInstance} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -74,7 +75,7 @@ function resolve(state:readonly Combatant[],p:Plan,g:StrikeGeometry,roll:DieRoll
    if(success)next=next.map(c=>c.id===p.target.id?settleCombatConditionList(c,removeEmbeddedTooth(c.conditions)):c);
    recovery=success;
  }else if(success){
-   const check=resolveFlatCheck(Math.min(10,persistentRecoveryDC(p.target,'bleed')),roll);
+   const check=resolveFlatCheck(Math.min(heritageAssistedPersistentRecoveryDC(p.target,'bleed'),persistentRecoveryDC(p.target,'bleed',true)),roll);
    recovery=check.success;
    if(recovery)next=next.map(c=>c.id===p.target.id?settleCombatConditionList(c,removePersistentDamageType(c.conditions,'bleed')):c);
  }else if(degree==='criticalFailure'){

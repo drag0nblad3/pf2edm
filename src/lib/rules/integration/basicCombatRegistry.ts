@@ -5,6 +5,7 @@ import {wrigglingRushDefinition} from './wrigglingRush';
 import {animalShieldDefinition} from './animalShield';
 import {drenchDefinition} from './areaFireExtinguish';
 import {stealShadowDefinition} from './stealShadow';
+import {wornDailyDefinitions} from './wornDailyActivations';
 import {monkStrikeDefinitions} from './monkStrikeActions';
 import {monkDefenseDefinitions} from './monkDefenseActions';
 import {mountDefinition} from './mountAction';
@@ -110,6 +111,7 @@ const definition: ActionDefinition = {
 };
 export const registry = new RuleRegistry();
 registry.registerAction(definition);
+for(const d of wornDailyDefinitions)registry.registerAction(d);
 registry.registerAction({...definition,id:TUNNEL_WALL,source:{kind:'feat',id:TUNNEL_WALL,name:'Tunnel Wall'},
  costs:[{id:TUNNEL_WALL+':cost',resource:'actions',amount:1}],
  effects:[conditionTransition(TUNNEL_WALL+':shield',{operation:'apply',name:'Shield Raised',rounds:1})]});

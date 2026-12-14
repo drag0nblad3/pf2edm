@@ -1,4 +1,5 @@
 import {publishedMonsterBreathCapacity} from './publishedMonsterBreath';
+import {timedConsumableWaterBreathing} from './timedConsumableEffects';
 import {floodStanceRemaining,endFloodStance} from '../../earlyClassFeatures';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {startHoldingBreath,endBreathTurn,restoreBreathing,settleBreathLoss,extendBreathCapacity,type BreathEffect} from '../effects/breath';
@@ -15,7 +16,7 @@ function con(a:Combatant){return recordedActorAttribute(a,'con');}
  * Unreviewed, linked-HP, summoned and regeneration lifecycles stay outside
  * this first native admission cohort until they have explicit source facts. */
 function admittedAirBreather(a:Combatant):boolean{
- return a.aquaticBreathing==='air'&&!a.defeated&&!a.masterCombatantId&&!a.companionKind&&!a.isSummoned&&
+ return !timedConsumableWaterBreathing(a.conditions)&&a.aquaticBreathing==='air'&&!a.defeated&&!a.masterCombatantId&&!a.companionKind&&!a.isSummoned&&
  !a.regenerationState&&!a.traits?.some(t=>['construct','undead','incorporeal','amphibious','aquatic'].includes(t.toLowerCase()))&&
  Number.isSafeInteger(con(a));
 }
