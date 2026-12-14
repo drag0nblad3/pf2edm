@@ -205,3 +205,27 @@ import {settleAncestryRecallRewards,recallSubjectCheckModifiers} from '../src/li
  const unowned=run({...rewarded,feats:[]},enemy,'grapple');
  assert.equal(total(unowned),total(run(owner,enemy,'grapple')));
 }
+
+
+import {escapeRolledStatistic,settleEscapeRollRewards} from '../src/lib/rules/integration/conditionRecoveryActions';
+{
+ const restraint={name:'Grabbed' as const,sourceId:enemy.id};
+ const other={...enemy,id:'other-holder'};
+ const puzzle={...classifyImportedFeat('Puzzle Solver','Ancestry',5),slot:'Ancestry Feat 5'};
+ const owner={...player,playerAncestry:'Minotaur',playerHeritage:'Other',sourceCharacterId:'minotaur-escape',feats:[puzzle],
+  skills:{athletics:12,acrobatics:12},skillRanks:{athletics:4 as const,acrobatics:4 as const,society:4 as const},conditions:[restraint]};
+ const reward=settleAncestryRecallRewards(owner,enemy,'skill:society','failure',{encounterId:arena.id,round:1,nowSeconds:60});
+ const guided={...reward,conditions:[...reward.conditions,{name:'Guidance' as const},{name:'Guidance Armed' as const}]};
+ const roster=[guided,enemy,other];
+ for(const skill of ['athletics','acrobatics'] as const){
+  const ordinary=escapeRolledStatistic(owner,restraint,roster,skill);
+  assert.equal(escapeRolledStatistic(guided,restraint,roster,skill).total,ordinary.total+2);
+  assert.equal(escapeRolledStatistic(guided,{...restraint,sourceId:other.id},roster,skill).total,ordinary.total+1);
+  assert.equal(escapeRolledStatistic(guided,{...restraint,spellDC:15},roster,skill).total,ordinary.total+1);
+  const after=settleEscapeRollRewards(guided,restraint,roster,skill,false);
+  assert.equal(after.conditions.some(c=>c.name==='Guidance'),false);
+  assert.equal(recallSubjectCheckModifiers(after,enemy.id).length,0);
+  assert.equal(recallSubjectCheckModifiers(settleEscapeRollRewards(guided,{...restraint,sourceId:other.id},roster,skill,false),enemy.id).length,1);
+  assert.equal(settleEscapeRollRewards(guided,restraint,roster,skill,true),guided);
+ }
+}

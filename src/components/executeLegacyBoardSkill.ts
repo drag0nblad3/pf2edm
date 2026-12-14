@@ -6,7 +6,6 @@ import {stanceFeintDefense} from '../lib/earlyClassFeatures';
 import {recordTerrifyingResistance} from '../lib/rules/integration/terrifyingResistance';
 import {accompanist,threatDisplay} from '../lib/rules/integration/familiarSupport';
 import {classFeatCrushingGrabDamage,type GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
-import {escapeMapPenalty} from '../lib/rules/exploration/lowLevelSkillFeats';
 import {heritageAthleticsDegree} from '../lib/ancestryHeritageRules';
 import {ancestryEscapeDegree} from '../lib/ancestryCombatPassives';
 import {staffAcrobatWaivesHand} from '../lib/rules/integration/staffAcrobat';
@@ -23,7 +22,7 @@ import {tacticalSkillAction,combatActionRestrictions as tacticalRestrictions} fr
 import {settleCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
 import {maneuverDefenseDC,resolveTargetedCombatSkillCheck,resolveWillDefenseDC} from '../lib/rules/combat/statistics';
-import {escapeChoices,settleEscapeConditions} from '../lib/rules/integration/conditionRecoveryActions';
+import {escapeChoices,settleEscapeConditions,escapeRolledStatistic,settleEscapeRollRewards} from '../lib/rules/integration/conditionRecoveryActions';
 import { repositionOptions, repositionResult, settleRepositionPath } from '../lib/rules/combat/reposition';
 import { tacticalSkillTrainingAllows } from '../lib/rules/exploration/skillTrainingFeats';
 import { meleeReachFt } from '../lib/rules/combat/sizeEffects';
@@ -183,18 +182,16 @@ export function executeLegacyBoardSkill(ports:Ports,
       if(!choice){pushLog({actorName:activeCombatant.name,side:'pc',action:'Escape',detail:'No source-backed Escape DC; adjudication required.'});return;}
       const escapeDc=choice.dc;
 
-      const ath = resolveCombatSkillCheck(activeCombatant,'athletics',[],'escape').total;
-      const acr = resolveCombatSkillCheck(activeCombatant,'acrobatics',[],'escape').total;
-      const ordinaryMap=computeMAP(activeCombatant.attacksThisTurn, []);
-      const athMap=escapeMapPenalty(activeCombatant,'athletics',activeCombatant.attacksThisTurn,ordinaryMap);
-      const acrMap=escapeMapPenalty(activeCombatant,'acrobatics',activeCombatant.attacksThisTurn,ordinaryMap);
-      const escapeSkill=assuranceSkill??(ath+athMap>=acr+acrMap?'athletics':'acrobatics');
+      const ath=escapeRolledStatistic(activeCombatant,choice.condition,combatants,'athletics');
+      const acr=escapeRolledStatistic(activeCombatant,choice.condition,combatants,'acrobatics');
+      const escapeSkill:'athletics'|'acrobatics'=assuranceSkill==='athletics'||assuranceSkill==='acrobatics'?assuranceSkill:ath.total>=acr.total?'athletics':'acrobatics';
       const skillName = escapeSkill==='athletics' ? 'Athletics' : 'Acrobatics';
       const fixed=assuranceSkill?resolveSkillAssurance(activeCombatant,assuranceSkill,escapeDc):undefined;
       if(assuranceSkill&&!fixed)return;
       // Escape remains an attack, including when Slippery Prey changes its own MAP.
-      const mapPen=escapeSkill==='athletics'?athMap:acrMap;
-      const mod = (escapeSkill==='athletics'?ath:acr)+mapPen;
+      const selected=escapeSkill==='athletics'?ath:acr;
+      const mapPen=selected.map;
+      const mod=selected.total;
 
       spendActions(activeCombatant.id, 1, 1);
       const escapee = activeCombatant;
@@ -213,7 +210,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       const succeeded = deg === 'success' || deg === 'criticalSuccess';
       playSfx(succeeded ? 'heal' : 'miss');
 
-      setCombatants(prev=>reconcileReachBoundConditions(prev.map(c=>c.id===activeCombatant.id?settleEscapeConditions(c,choice.condition,deg,{skill:escapeSkill,creatureId:prev.find(t=>t.id===choice.condition.sourceId&&!t.defeated)?.id}):c)));
+      setCombatants(prev=>reconcileReachBoundConditions(prev.map(c=>c.id===activeCombatant.id?settleEscapeRollRewards(settleEscapeConditions(c,choice.condition,deg,{skill:escapeSkill,creatureId:prev.find(t=>t.id===choice.condition.sourceId&&!t.defeated)?.id}),choice.condition,prev,escapeSkill,!!fixed):c)));
       spawnFloat(activeCombatant.x,activeCombatant.y,succeeded?(deg==='criticalSuccess'?'ESCAPED!':'BROKE FREE'):deg==='criticalFailure'?'PINNED!':'STILL HELD',succeeded?'heal':'miss');
 
       showResultBanner({
