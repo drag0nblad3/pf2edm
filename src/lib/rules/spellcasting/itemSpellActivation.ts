@@ -9,7 +9,7 @@ import type {CastOption,CasterLike} from './castOptions';
 /** The physical worn item can authorize a fixed-rank activation or a
  * check-free innate cantrip. Both reuse the published spell program; the
  * latter keeps normal casting traits, targeting and automatic heightening. */
-export interface ItemSpellActivation {equipmentId:string;activationName:string;cost:1|2|3;traits:string[];spellSourceId:string;spellName:string;rank:number;recipient:'bearer'|'ally';invested:boolean;mode?:'innate-cantrip';tradition?:'arcane'|'divine'|'occult'|'primal'}
+export interface ItemSpellActivation {equipmentId:string;activationName:string;cost:1|2|3;traits:string[];spellSourceId:string;spellName:string;rank:number;recipient:'bearer'|'ally';invested:boolean;mode?:'innate-cantrip';tradition?:'arcane'|'divine'|'occult'|'primal';resonant?:true}
 const glyph:Record<number,string>={1:'A',2:'D',3:'T'};
 const ordinal=(n:number)=>n+(n===1?'st':n===2?'nd':n===3?'rd':'th');
 /** The reviewed row must restate its exact published source text; a changed
@@ -24,9 +24,11 @@ function verified(r:ItemSpellActivation):boolean{
   // has the reviewed cost/traits and needs no caster attack or save statistic.
   return r.recipient==='ally'&&r.rank===1&&r.tradition!==undefined&&spell.r===0&&String(r.cost)===spell.a&&spell.t.includes('cantrip')&&
    !spell.sv&& !spell.t.includes('attack')&&JSON.stringify(r.traits)===JSON.stringify(spell.t.filter(t=>t==='concentrate'||t==='manipulate'))&&
-   item.d.includes('cast the @UUID[Compendium.pf2e.spells-srd.Item.'+r.spellName+'] cantrip as an '+r.tradition+' innate spell');
+   (r.resonant===true
+    ? item.n.startsWith('Aeon Stone (')&&item.d.split('\n').some(line=>/^((Its|The) resonant power )/.test(line)&&line.includes('cast @UUID[Compendium.pf2e.spells-srd.Item.'+r.spellName+'] as '+(r.tradition==='occult'||r.tradition==='arcane'?'an ':'a ')+r.tradition+' innate cantrip.')) 
+    : item.d.includes('cast the @UUID[Compendium.pf2e.spells-srd.Item.'+r.spellName+'] cantrip as an '+r.tradition+' innate spell'));
  }
- if(r.recipient!=='bearer'||r.tradition!==undefined)return false;
+ if(r.recipient!=='bearer'||r.tradition!==undefined||r.resonant)return false;
  return item.d.includes('Activate—'+r.activationName+' '+glyph[r.cost]+' ('+r.traits.join(', ')+')')&&
   item.d.includes('targeted by a '+ordinal(r.rank)+'-rank @UUID[Compendium.pf2e.spells-srd.Item.'+r.spellName+'] spell');
 }

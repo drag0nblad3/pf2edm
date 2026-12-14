@@ -52,7 +52,7 @@ const loreRows:readonly {feat:string;name:string;skills:readonly SkillKey[]}[]=[
  * validated ancestry/heritage eligibility and assigned the ancestry slot.
  * Exact identity, rather than an arbitrary matching display name, owns the grant. */
 export function ownedFixedAncestrySource(feats:readonly ImportedFeat[],level:number,row:{feat:string;sourceId:string},revision:string){
- if(isDniFeat(row.feat,row.sourceId))return undefined;
+ if(!Array.isArray(feats)||!Number.isSafeInteger(level)||level<1||isDniFeat(row.feat,row.sourceId))return undefined;
  return feats.find(f=>f.category==='Ancestry'&&!!f.slot&&f.name===row.feat&&
    Number.isSafeInteger(f.level)&&f.level>=1&&f.level<=level&&
    (f.sourceLink?f.sourceLink.documentId===row.sourceId&&f.sourceLink.revision===revision&&
@@ -130,6 +130,11 @@ export const fixedAncestryBonusGrants:readonly {feat:string;sourceId:string;gran
  {"feat":"Eidetic Ear","sourceId":"feats:5lZBacKOZOgIx4Pi","grant":"Assurance","category":"Skill","extra":"Performance"},
  {feat:"Web Weaver",sourceId:"feats:CUrxG9CzT1hSfuhP",grant:"Specialty Crafting",category:"Skill",extra:"Weaving"},
  {feat:'Wind Pillow',sourceId:'feats:0198lXWmDdrVWolN',grant:'Powerful Leap',category:'Skill'},
+ {feat:'Slither',sourceId:'feats:TW5TY7kSf50uaX71',grant:'Quick Squeeze',category:'Skill'},
+ {feat:"Gecko's Grip",sourceId:'feats:kGed3uQbZ7x5SBB8',grant:'Combat Climber',category:'Skill',minimumLevel:5},
+ {feat:'Anchoring Roots',sourceId:'feats:1miLVRtvsnZU6TTk',grant:'Steady Balance',category:'Skill',minimumLevel:5},
+ {feat:'Healing Flame',sourceId:'feats:L5CFLpFYR5DfaZFG',grant:'Natural Medicine',category:'Skill',minimumLevel:5},
+ {feat:'Plan the Hunt',sourceId:'feats:YLSkjQB0o4o3Gs1N',grant:'Prescient Planner',category:'General',minimumLevel:5},
  {feat:'Shiny Button Eyes',sourceId:'feats:eZsMl6rx8Bv6Ccnp',grant:'Canny Acumen',category:'General',extra:'Perception'},
 ];
 export function ownedFixedAncestryBonusGrants(feats:readonly ImportedFeat[]){
@@ -212,7 +217,7 @@ export const ancestryTrainingRows:readonly {feat:string;skill:SkillKey;sourceId?
  {feat:'Childlike Plant',skill:'deception'},
  {feat:'Prairie Rider',skill:'nature'},
  {feat:'Bouncy Goblin',skill:'acrobatics'},
- {feat:'Extra Squishy',skill:'acrobatics'},
+ {feat:'Extra Squishy',sourceId:'feats:2bNd89jYmEO8wSay',skill:'acrobatics'},
  {feat:'Eye for Treasure',skill:'crafting'},
  {feat:'Earned Glory',skill:'performance'},
  {feat:'Round Ears',skill:'deception'},

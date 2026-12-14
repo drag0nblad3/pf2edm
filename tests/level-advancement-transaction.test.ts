@@ -209,3 +209,32 @@ for(const [className,level,parent,child] of [
  if(again.ok)assert.equal(again.character.feats.length,staged.character.feats.length);
  assert.equal(actor.feats.length,0);
 }
+
+import {advancementParameterOptions,validateAdvancementParameter,applyAdvancementParameter} from '../src/lib/advancementFeatParameters';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+const virtuoso=lookupCompendiumFeat('Virtuosic Performer')!;
+const performanceOwner={...target,skills:{...target.skills,performance:{profRank:2 as const,modifier:6}}};
+assert.ok(advancementParameterOptions(performanceOwner,virtuoso)?.options.includes('singing'));
+assert.equal(advancementParameterOptions({...performanceOwner,skills:{...performanceOwner.skills,performance:{profRank:0,modifier:1}}},virtuoso)?.options.length,0);
+assert.equal(validateAdvancementParameter(performanceOwner,virtuoso,'singing').ok,true);
+assert.equal(validateAdvancementParameter(performanceOwner,virtuoso,'acrobatics').ok,false);
+assert.equal(validateAdvancementParameter(performanceOwner,virtuoso,undefined).ok,false);
+const performerGrant=settleAdvancementFeatChoices(performanceOwner,[{slotIndex:0,sourceId:virtuoso.sourceId!,extra:'singing'}]);
+assert.equal(performerGrant.ok,true);
+if(performerGrant.ok){
+ assert.equal(performerGrant.acquired[0].extra,'singing');
+ assert.deepEqual(advancementParameterOptions(performerGrant.character,virtuoso)?.options,[]);
+}
+// Legacy published archetype skill content may not be offered by the
+// campaign's selection filter. Exercise the exact parameter contract directly.
+const beat=lookupCompendiumFeat('Know the Beat');
+if(beat){
+ const guardFeat={...classifyImportedFeat('Zephyr Guard Dedication','Archetype',2),publishedFeatSourceId:'feats:UyyrFtPWOo0qvXOv',sourceLink:undefined};
+ const guardOwner={...target,feats:[guardFeat]};
+ assert.equal(advancementParameterOptions(guardOwner,beat)?.options.length,4);
+ assert.deepEqual(advancementParameterOptions(target,beat)?.options,[]);
+ assert.equal(validateAdvancementParameter(guardOwner,beat,'Dragon Lore').ok,false);
+ const chosen={...classifyImportedFeat(beat.n,'Archetype',3,'Legal Lore'),id:'beat-choice-fixture',slot:'Advancement 3 skill',publishedFeatSourceId:beat.sourceId,sourceLink:undefined};
+ const acquired=applyAdvancementParameter({...guardOwner,feats:[guardFeat,chosen]},beat,chosen);
+ assert.deepEqual(acquired?.lores,[{name:'Legal Lore',profRank:2,modifier:6}]);
+}
