@@ -1,7 +1,7 @@
 import {isDniFeat} from '../../compendium/contentDni';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
-import {exclusiveScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
+import {scopedInventoryIssue,exclusiveScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {Combatant} from '../../../types/pf2e';
 import {knownKineticElements,type BlastElement} from '../../playerRules';
@@ -96,6 +96,8 @@ export function metalJunctionDamage(actor:Combatant):{type:MetalJunctionType;amo
  return {type:mark.option as MetalJunctionType,amount:Math.max(1,Math.floor(actor.level/2))};
 }
 export function junctionCheckpointIssue(actor:Combatant):string|undefined{
+ const inventoryIssue=scopedInventoryIssue(actor.sourceScopedEffects??[],actor.id);
+ if(inventoryIssue)return inventoryIssue;
  const metal=(actor.sourceScopedEffects??[]).filter(e=>e.sourceId===METAL_JUNCTION);
  if(metal.length&&(metal.length!==1||!metalJunctionDamage(actor)))return 'Invalid Metal Gate junction';
  const marks=(actor.sourceScopedEffects??[]).filter(e=>e.sourceId===EARTH_JUNCTION);
