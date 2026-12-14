@@ -1,3 +1,4 @@
+import {projectClassFeatLores,advanceAdditionalLores} from '../src/lib/rules/exploration/skillTrainingFeats';
 import {classStanceState} from '../src/lib/earlyClassFeatures';
 import {courageAuraReaches,classFeatSpatialSaveModifiers,ownsAuraOfCourage} from '../src/lib/rules/combat/classFeatPassives';
 import {applyCombatConditionGrants} from '../src/lib/rules/integration/combatConditionGrants';
@@ -300,6 +301,23 @@ for(const [cls,name,level,expected] of [
  assert.deepEqual(classFeatSkillGrantRecords('Fighter',level,owned,grantSkills),[]);
  assert.deepEqual(classFeatSkillGrantRecords(cls,level,[{...owned[0],publishedFeatSourceId:'feats:forged'}],grantSkills),[]);
 }
+// Underworld Investigator is a trained Lore grant, not Additional Lore.
+const underworldDraft=createRecommendedDraft('Investigator',1);
+const underworldSheet=buildCharacterSheetFromDraft({...underworldDraft,selectedFeats:['Underworld Investigator']});
+assert.ok(underworldSheet.feats.some(f=>f.publishedFeatSourceId==='feats:pgIrr8xrlCXbRAeo'&&f.slot));
+const underworldRows=underworldSheet.lores.filter(l=>l.name.toLowerCase()==='underworld lore');
+assert.equal(underworldRows.length,1);
+assert.equal(underworldRows[0].profRank,2);
+assert.equal(underworldRows[0].modifier,underworldSheet.attributes.int+3);
+const trainedUnderworld=advanceAdditionalLores(underworldSheet,3,0).find(l=>l.name==='Underworld Lore');
+assert.equal(trainedUnderworld?.profRank,2);
+assert.equal(trainedUnderworld?.modifier,underworldSheet.attributes.int+5);
+const underworldFeat={...classifyImportedFeat('Underworld Investigator','Class',1),slot:'Class Feat 1'};
+const expertUnderworld={name:'Underworld Lore',profRank:4 as const,modifier:7};
+assert.deepEqual(projectClassFeatLores([expertUnderworld],[underworldFeat],3,0,'Investigator'),[expertUnderworld]);
+assert.deepEqual(projectClassFeatLores([],[],1,0,'Investigator'),[]);
+assert.deepEqual(projectClassFeatLores([],[underworldFeat],1,0,'Fighter'),[]);
+assert.deepEqual(projectClassFeatLores([],[{...underworldFeat,publishedFeatSourceId:'feats:forged'}],1,0,'Investigator'),[]);
 const waterStudent=[{...classifyImportedFeat('Student of Water','Class',2),slot:'Class Feat 2'}];
 assert.deepEqual(classFeatSkillGrantRecords('Monk',2,waterStudent,{}),[]);
 assert.deepEqual(classFeatSkillGrantRecords('Monk',7,waterStudent,{athletics:{profRank:6}}).map(f=>f.name),['Underwater Marauder','Water Sprint']);
