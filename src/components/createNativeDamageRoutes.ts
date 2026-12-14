@@ -1,3 +1,4 @@
+import {resumeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
 import {routeForceFling} from '../lib/rules/integration/nativeForceFling';
 import {routeThunderousStrike} from '../lib/rules/integration/magusThunderousStrike';
 import type {ActionRequest} from '../lib/rules/core/contracts';
@@ -142,6 +143,13 @@ export function resumeNativeAttackRoute(snapshot:RuleSnapshot<Combatant[]>,decis
  * responses. Only the committed item debit affects campaign use tracking. */
 export function resumeNativeBoardDamage(snapshot:RuleSnapshot<Combatant[]>,decision:ReactionDecision,g:StrikeGeometry,ports:Pick<Ports,'pilotBusyRef'|'setPilotError'|'setCombatantSnapshot'|'setConsumablesUsedByPc'>){
  try{
+  if(snapshot.pending?.request.actionId.startsWith('spell:direct-save:gusting:')){
+   const cast=resumeDirectSaveSpell(snapshot,snapshot.pending.request,decision,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+   if(cast.status==='rejected'){ports.setPilotError(cast.issues.map(i=>i.message).join('; '));return true;}
+   ports.pilotBusyRef.current=true;ports.setPilotError('');
+   ports.setCombatantSnapshot(previous=>previous.revision===snapshot.revision?cast.snapshot:previous);
+   return true;
+  }
   if(snapshot.pending&&isCompiledEffectSpellAction(snapshot.pending.request.actionId)){
    // Native spell attack Hero Point window on a compiled cast.
    const cast=resumeCompiledEffectSpell(snapshot,decision,snapshot.revision,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));

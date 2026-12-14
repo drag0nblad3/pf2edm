@@ -1,4 +1,5 @@
 import {GustingSpellControls} from './GustingSpellControls';
+import {DirectGustingSpellControls} from './DirectGustingSpellControls';
 import {NecromancerThrallActions} from './NecromancerThrallActions';
 import {useState} from 'react';
 import {isForceFling,forceFlingChoices} from '../lib/rules/integration/magusForceFling';
@@ -27,6 +28,7 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                           <div className="space-y-1.5">
                             <NecromancerThrallActions context={context}/>
                             <GustingSpellControls key={activeCombatant.id} context={context}/>
+                            <DirectGustingSpellControls key={'direct:'+activeCombatant.id} context={context}/>
                             {spellstrikeTarget?.actorId===activeCombatant.id&&<div className="flex justify-between items-center bg-[#243024] rounded p-2 text-xs text-[#86EFAC]">Choose a spell attack for Spellstrike (2◆)<button type="button" className="px-2 py-1 bg-white/10 rounded" onClick={()=>setSpellstrikeTarget(null)}>Cancel</button></div>}
                             {castOptions.length > 5 && (
                               <CombatActionFilter
