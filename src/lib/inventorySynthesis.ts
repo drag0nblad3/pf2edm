@@ -1,4 +1,4 @@
-import {ADVENTURERS_KIT_ID,isReplacedAdventuringGear} from '../data/campaigns/adventurersKit';
+import {ADVENTURERS_KIT_ID} from '../data/campaigns/adventurersKit';
 import {isAeonStone} from './aeonStoneSockets';
 import {potencyCrystalRequiresTrigger} from './rules/integration/talismanStock';
 import {TORCH_SOURCE} from './rules/integration/illumination';
@@ -226,7 +226,6 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
     const raw = sheet.equipment[idx];
     if (!raw?.trim()) continue;
     const parsed = parseEquipmentString(raw);
-    if(isReplacedAdventuringGear(parsed.name))continue;
     const key = normItemName(parsed.name);
     const linkedIndex = linkedAliases.findIndex((aliases, i) => !consumedLinked.has(i) && aliases.names.includes(key));
     if (linkedIndex >= 0) { consumedLinked.add(linkedIndex); legacyIndices?.set(linkedAliases[linkedIndex].id,idx); continue; }
@@ -297,7 +296,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
   }
 
   for (const extra of existingUnlinked) {
-    if (usedUnlinkedIds.has(extra.id) || byId.get(extra.id) !== extra || isReplacedAdventuringGear(extra.name)) continue;
+    if (usedUnlinkedIds.has(extra.id) || byId.get(extra.id) !== extra) continue;
     // Standalone structured items need not have a legacy label.
     result.push(extra);
   }
