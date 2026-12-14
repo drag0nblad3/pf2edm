@@ -2,6 +2,7 @@ import type { Combatant, DailyResources } from '../../../types/pf2e';
 import type { NumericModifier } from '../resolution/modifiers';
 import { hasCondition } from '../combat/conditionState';
 import {ownsMedicDedication} from '../imports/archetypeRecovery';
+import {wornImpulseAttackBonus} from './wornResistanceEquipment';
 
 /**
  * Combat and recovery effects of archetype dedications that need live state:
@@ -102,7 +103,7 @@ export function elementalBlastDice(c: FeatureOwner & { level: number }, classDic
   return Math.min(4, 1 + improved);
 }
 /** Dedication impulse attack: trained (level + 2) plus Constitution. The class uses its class DC. */
-export function impulseAttackModifier(c: FeatureOwner & { level: number; classDC?: number; conMod?: number }): number | undefined {
-  if (isClass(c, 'kineticist')) return c.classDC === undefined ? undefined : c.classDC - 10;
-  return hasDedicationBlast(c) ? c.level + 2 + (c.conMod ?? 0) : undefined;
+export function impulseAttackModifier(c: FeatureOwner & { level: number; classDC?: number; conMod?: number } & Partial<Pick<Combatant,'side'|'masterCombatantId'|'carriedItems'|'heldItemHands'>>): number | undefined {
+  const base=isClass(c,'kineticist')?(c.classDC===undefined?undefined:c.classDC-10):hasDedicationBlast(c)?c.level+2+(c.conMod??0):undefined;
+  return base===undefined?undefined:base+wornImpulseAttackBonus(c);
 }

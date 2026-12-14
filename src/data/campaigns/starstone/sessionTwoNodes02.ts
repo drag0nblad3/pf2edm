@@ -262,7 +262,7 @@ export const nodes: Record<string, SessionNode> = {
               points: 4,
               rewardTitle: 'Horizon Hunters Dockside Backing',
               rewardDescription:
-                'Impressed by your Confirmation grit, Calisro marks your field map with safe Precipice rooftops and hands you an oilcloth bundle of tactical chalk and dry flares (+2 Initiative synergy if paired with scouting).',
+                'Impressed by your Confirmation grit, Calisro marks your field map with safe Precipice rooftops and shows you tactical markings to make with the chalk in your Adventurer’s Kit and supplies dry signal flares (+2 Initiative synergy if paired with scouting).',
               setsFlag: 's2_calisro_ally',
             },
           ],

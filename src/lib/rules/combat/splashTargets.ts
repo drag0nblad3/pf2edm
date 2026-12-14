@@ -9,15 +9,15 @@ type SplashActor=Footprint&{id:string;defeated?:boolean};
  * still splashes; a critical failure does not. The thrower is not immune.
  * The primary target receives its splash with the direct damage event. */
 export function splashRecipients<T extends SplashActor>(
- actors:readonly T[], target:T, degree:DegreeOfSuccess, primaryOnly:boolean, tiles?:Map<string,GridTile>
+ actors:readonly T[], target:T, degree:DegreeOfSuccess, primaryOnly:boolean, tiles?:Map<string,GridTile>, radiusFt=5
 ):T[]{
  if(degree==='criticalFailure'||target.defeated)return [];
  const seen=new Set([target.id]),result=[target];
  if(primaryOnly)return result;
  for(const actor of actors){
-  if(actor.defeated||seen.has(actor.id)||creatureDistanceFt(actor,target)>5)continue;
+  if(actor.defeated||seen.has(actor.id)||creatureDistanceFt(actor,target)>radiusFt)continue;
   if(tiles&&!footprintCells(target).some(from=>!isWall(from.x,from.y,tiles)&&footprintCells(actor).some(to=>
-    getPf2eDistanceFt3D(from.x,from.y,target.zFt??0,to.x,to.y,actor.zFt??0)<=5&&
+    getPf2eDistanceFt3D(from.x,from.y,target.zFt??0,to.x,to.y,actor.zFt??0)<=radiusFt&&
     !isWall(to.x,to.y,tiles)&&!checkLineAndCover(from.x,from.y,to.x,to.y,tiles).blocked)))continue;
   seen.add(actor.id);
   result.push(actor);

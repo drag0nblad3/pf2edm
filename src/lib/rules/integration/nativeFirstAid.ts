@@ -70,7 +70,7 @@ function resolve(state:readonly Combatant[],p:Plan,g:StrikeGeometry,roll:DieRoll
    next=next.map(c=>c.id!==p.target.id?c:success?settleOrdinaryStabilization(c)??c:
      degree==='criticalFailure'?settleDyingRecovery(c,'failure').actor:c);
  }else if(success){
-   const check=resolveFlatCheck(Math.min(heritageAssistedPersistentRecoveryDC(p.target,'bleed'),persistentRecoveryDC(p.target,'bleed')),roll);
+   const check=resolveFlatCheck(Math.min(heritageAssistedPersistentRecoveryDC(p.target,'bleed'),persistentRecoveryDC(p.target,'bleed',true)),roll);
    recovery=check.success;
    if(recovery)next=next.map(c=>c.id===p.target.id?settleCombatConditionList(c,removePersistentDamageType(c.conditions,'bleed')):c);
  }else if(degree==='criticalFailure'){

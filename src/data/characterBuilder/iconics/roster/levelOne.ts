@@ -1,3 +1,4 @@
+import {ADVENTURERS_KIT_NAME,isKitComponentLabel} from '../../../campaigns/adventurersKit';
 import type { AttributeKey, CharacterSheet, ImportedFeat, WeaponAttack } from '../../../../types/pf2e';
 import {lookupCompendiumSpell} from '../../../../lib/pf2eRulesCompendium';
 import { ALL_SKILLS } from '../../../../lib/pf2eRules';
@@ -24,7 +25,7 @@ const crossbow = (atk:number):Strike => ['Crossbow','crossbow',atk,8,0,'piercing
 const staff:Strike = ['Staff','club',3,4,0,'bludgeoning',['Two-Hand d8']];
 const dagger = (atk:number,damage=0):Strike => ['Dagger','knife',atk,4,damage,'piercing',['Agile','Finesse','Versatile S']];
 const shield = (name:string,acBonus:number,hardness:number,maxHp:number) => ({name,acBonus,hardness,maxHp,currentHp:maxHp});
-const commonGear = ['Backpack','Bedroll','Chalk (×10)','Flint and Steel','Rations (×2)','Rope','Soap','Torch (×5)','Waterskin'];
+const commonGear = ['Backpack',ADVENTURERS_KIT_NAME,'Torch (×5)'];
 const profiles: Record<string,Profile> = {
   valeros: {
     attr:[4,2,2,1,0,0], defenses:[20,18,5,7,7,3], heritage:'Skilled Human',background:'Farmhand',
@@ -194,7 +195,7 @@ export function levelOneIconic(original:CharacterSheet):CharacterSheet {
     if(inscription&&scrollAcquisition(inscription[1],Number(inscription[2])))return [bindAuthoredScroll({id:original.id+'-l1-'+i,name,category:'scroll',quantity,usedThisSession:0,effectNote:''},inscription[1],Number(inscription[2]))];
     return [];
   });
-  const equipment=[...commonGear,...p.gear,...(p.supplies??[]).map(([name,qty])=>qty===1?name:name+' (×'+qty+')')];
+  const equipment=[...commonGear,...p.gear.filter(g=>!isKitComponentLabel(g)),...(p.supplies??[]).map(([name,qty])=>qty===1?name:name+' (×'+qty+')')];
   const has=(name:string)=>p.feats.some(([,n])=>n===name);
   return {...original,level:1,xp:0,pendingLevelUp:false,attributes,maxHp,currentHp:maxHp,ac,perception,classDC:17,
     saves:{fortitude,reflex,will},skills,lores:p.lores.map(name=>({name,modifier:int+3,profRank:2})),heritage:p.heritage,background:p.background,

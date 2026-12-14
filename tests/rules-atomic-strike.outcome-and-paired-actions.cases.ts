@@ -239,3 +239,46 @@ assert.equal(shieldDraw.state[0].reactionAvailable,false);
 assert.equal(shieldDraw.state[1].reactionAvailable,false);
 assert.ok(shieldDraw.state[0].currentHp>0);
 console.log('Nested Shield Block preserves critical Manipulate disruption and prompt identity.');
+
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {addInventoryItem,ensureCharacterInventory,setInventoryItemInvested} from '../src/lib/inventoryState';
+import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
+import {MISSILE_DEFLECTION,MISSILE_DEFLECTION_ACTION,missileDeflectionReady} from '../src/lib/rules/integration/wornDailyActivations';
+import {lookupEquipment} from '../src/lib/equipmentCompendium';
+import {refreshDailyResources} from '../src/lib/dailyResources';
+{
+ const source=lookupEquipment(MISSILE_DEFLECTION)!;
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ const owned=addInventoryItem(pc,{name:source.n,equipmentSourceId:source.id,carryState:'worn'});assert.ok(owned.ok);
+ const item=ensureCharacterInventory(owned.sheet).find(i=>i.equipmentSourceId===source.id)!;
+ const invested=setInventoryItemInvested(owned.sheet,item.id,true);assert.ok(invested.ok);
+ const target={...hero,ac:15,currentHp:100,maxHp:100,carriedItems:ordinaryCombatItems(invested.sheet),heldItemHands:{},daily:invested.sheet.daily};
+ const bow={...sword,isRanged:true,rangeIncrementFt:30,attackBonus:4,traits:[],reload:0};
+ const shooter={...enemy,x:3,weapons:[bow]};
+ const g={...outcomeGeometry,strike:{...outcomeGeometry.strike,turnOwnerId:shooter.id}};
+ const random={next:()=>0.5}; // natural 11; total 15 vs AC 15
+ const req=strikeRequest('missile-deflection',shooter.id,target.id,bow.id);
+ const start=initialCombatantSnapshot([shooter,target]);
+ const pending=dispatchCombatAction(start,req,start.revision,g,random);
+ assert.ok(pending.snapshot.pending,JSON.stringify(pending.route));
+ const prompt=pendingCombatPrompt(pending.snapshot)!;
+ const choice=prompt.choices.find(c=>c.actionId===MISSILE_DEFLECTION_ACTION);assert.ok(choice);
+ const accepted=resumeCombatAction(JSON.parse(JSON.stringify(pending.snapshot)),combatPromptDecision(prompt,choice.id),pending.snapshot.revision,g,random);
+ assert.equal(accepted.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(accepted.route));
+ const after=accepted.snapshot.state.find(a=>a.id===target.id)!;
+ assert.equal(after.currentHp,100);
+ assert.equal(after.ac,15);
+ assert.equal(after.reactionAvailable,false);
+ assert.equal(missileDeflectionReady({...after,reactionAvailable:true}),false);
+ assert.equal(missileDeflectionReady({...after,reactionAvailable:true,daily:refreshDailyResources(invested.sheet,after.daily)}),true);
+ const declined=resumeCombatAction(pending.snapshot,combatPromptDecision(prompt,null),pending.snapshot.revision,g,random);
+ assert.ok(declined.snapshot.state.find(a=>a.id===target.id)!.currentHp<100);
+ assert.equal(missileDeflectionReady(declined.snapshot.state.find(a=>a.id===target.id)!),true);
+ for(const noItem of [{...target,carriedItems:ordinaryCombatItems(owned.sheet)},{...target,reactionAvailable:false},{...target,conditions:[{name:'Off-Guard' as const}]}]){
+  const run=dispatchCombatAction(initialCombatantSnapshot([shooter,noItem]),req,0,g,random);
+  assert.ok(!run.snapshot.pending?.choices.some(c=>c.actionId===MISSILE_DEFLECTION_ACTION));
+ }
+ const critical=dispatchCombatAction(initialCombatantSnapshot([{...shooter,weapons:[{...bow,attackBonus:20}]},target]),req,0,g,random);
+ assert.ok(!critical.snapshot.pending?.choices.some(c=>c.actionId===MISSILE_DEFLECTION_ACTION));
+}
+console.log('Missile deflection: exact physical daily reaction, attack-local AC, checkpoint resume, decline and invalid trigger.');

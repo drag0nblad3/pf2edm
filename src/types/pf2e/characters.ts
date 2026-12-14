@@ -481,6 +481,8 @@ export interface CharacterSheet {
   equipmentSourceIds?: Readonly<Record<string, string>>;
   /** Structured PF2e inventory tracking held, worn, stowed, dropped, bulk, and daily invested (attuned) state. */
   inventory?: InventoryItemEntry[];
+  /** Already included in max/current HP by a verified worn equipment transaction. */
+  wornEquipmentHpBonus?: number;
   /** Exact inventor innovation item; never derived from name or another copy. */
   weaponInnovation?:import('../../lib/rules/integration/inventorInnovation').WeaponInnovation;
   /** Exact granted armor instance; not an inferred equipment label. */
