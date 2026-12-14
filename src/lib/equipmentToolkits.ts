@@ -1,7 +1,7 @@
 import type {CharacterSheet,InventoryItemEntry,SkillKey} from '../types/pf2e';
 import {ensureCharacterInventory,normItemName} from './inventorySynthesis';
 import {lookupEquipment} from './equipmentCompendium';
-import {type NumericModifier} from './rules/resolution/modifiers';
+import type {NumericModifier} from './rules/resolution/modifiers';
 import {sessionSkillModifiers} from './campaigns/challengeChecks';
 import {explorationSkillModifier,type ExplorationSkillContext} from './rules/exploration/untrainedImprovisation';
 import {ALL_SKILLS} from './pf2eRules';
@@ -66,5 +66,5 @@ export function toolkitCheckModifier(pc:CharacterSheet,skill:SkillKey,kit:OwnedT
  if(pc.source!=='builder'&&pc.source!=='iconic')return fallback;
  const stat=pc.skills?.[skill],attribute=ALL_SKILLS.find(s=>s.key===skill)?.ability;
  if(!stat||!attribute||stat.modifier!==pc.attributes[attribute]+(stat.profRank>0?pc.level+stat.profRank:0))return fallback;
- return fallback+kit.bonus;
+ return explorationSkillModifier(pc,skill,action,{...context,extra:[...modifiers,bonus]});
 }
