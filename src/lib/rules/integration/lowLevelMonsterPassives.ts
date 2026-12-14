@@ -7,7 +7,7 @@ import catalog from '../../../data/compendium/runtime-creature-action-rules.json
 import riderData from '../../../data/compendium/reviewed-enemy-strike-riders.json';
 import {isLiving,receivesVoidHealing} from '../../spellEffects';
 
-type PublishedPassiveSource={id:string;strikes?:readonly Pick<WeaponAttack,'id'|'name'|'isRanged'|'damageType'|'attackEffects'>[];abilities:readonly {name:string;action:string;actions:number|null;traits:readonly string[];text:string;slug?:string|null}[]};
+type PublishedPassiveSource={id:string;strikes?:readonly Pick<WeaponAttack,'id'|'name'|'isRanged'|'damageType'|'attackEffects'|'traits'|'rangeIncrementFt'|'reload'>[];abilities:readonly {name:string;action:string;actions:number|null;traits:readonly string[];text:string;slug?:string|null}[]};
 const rawCreatures=rawCreatureData as unknown as readonly PublishedPassiveSource[];
 const prefix='Published rule (manual unless separately automated): ';
 const beetle='pathfinder-monster-core:E2XL2egIA3QaSDBM';
@@ -192,7 +192,7 @@ type EnemyStrikeRiderProfile={
  hit:string|null;crit:string|null;predicate:'always'|'frightened'|'holy'|'lower'|'living-undead';rules:unknown;
  /** Foundry AdjustStrike ghost-touch: the item is outside the default-on
   * catalog only because of that rule, so its raw text is the binding. */
- ghostTouch?:true;catalogued?:false;
+ ghostTouch?:true;catalogued?:false;magicalRanged?:true;
 };
 const enemyStrikeRiderProfiles=riderData.records as unknown as readonly EnemyStrikeRiderProfile[];
 const activeEnemyStrikeRiders=new Map(enemyStrikeRiderProfiles.filter(row=>{
@@ -231,3 +231,15 @@ export function publishedEnemyStrikeDamage(a:Combatant,w:WeaponAttack,t:Combatan
 }
 /** Shepherd's Touch: Strikes affect incorporeal creatures as a ghost touch rune. */
 export const publishedEnemyGhostTouch=(a:Combatant,w:WeaponAttack)=>ownedEnemyStrikeRider(a,w)?.ghostTouch===true;
+
+/** A source-owned ranged damage rider whose published selected Strike is
+ * explicitly magical. Preserve unknown ammunition/material facts, and do
+ * not infer an active ritual from a generic magical trait. */
+export function publishedEnemyMagicalRangedStrike(a:Combatant,w:WeaponAttack):boolean{
+ const row=ownedEnemyStrikeRider(a,w);
+ if(!row?.magicalRanged||!w.isRanged||w.propertyRunes.length||w.attackEffects?.length)return false;
+ const source=rawCreatures.find(c=>c.id===row.root)?.strikes?.find(s=>s.id===w.id);
+ return !!source&&source.isRanged&&source.traits.includes('magical')&&w.traits.includes('magical')&&
+  JSON.stringify([...source.traits].sort())===JSON.stringify([...w.traits].sort())&&
+  w.rangeIncrementFt===source.rangeIncrementFt&&w.reload===source.reload;
+}
