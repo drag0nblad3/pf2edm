@@ -37,6 +37,14 @@ for(const [name,base,tradition] of [['Agonizing Despair',3,'occult'],['Acid Arro
 
 // Exact legacy creature-only basic save, and independent condition fanout.
 import boltGravityCatalog from '../src/data/compendium/primitive-spell-actions.json';
+import {primitiveRankTargetMaximum} from '../src/lib/rules/core/primitiveSpellProgramChoice.mjs';
+{
+ const row=boltGravityCatalog.records.find(r=>r.sourceId==='spells:PVXqMko4yGgw90uo')!;
+ assert.deepEqual([3,4,5,6,7,8,9,10].map(rank=>primitiveRankTargetMaximum(row,rank)),[1,1,2,2,3,3,4,4]);
+ const spell=resolvePrimitiveSpell("Heart's Desire",5,'focus',9,true);
+ assert.deepEqual(spell.targetCount,{min:1,max:2});
+}
+
 {
  const rows=boltGravityCatalog.records as unknown as {sourceId:string;profiles:Record<string,any[]>;targetHeightening?:{rank:number;max:number};manualFollowups?:string[]}[];
  const bolt=rows.find(r=>r.sourceId==='spells:zK0e9d9DSnxC4eAD')!;
@@ -299,3 +307,162 @@ import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiled
  }
 
 import './rules-atomic-strike.winter-bolt.cases';
+
+// Draw Ire: paid save spell grants a target-relative status penalty, not a global attack modifier.
+import {targetScopedRollModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
+import {validateLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {stackModifiers} from '../src/lib/rules/resolution/modifiers';
+import type {Combatant} from '../src/types/pf2e';
+for(const [random,penalty,short] of [[.01,-2,false],[.21,-1,false],[.71,-1,true],[.99,0,false]] as const){
+ const spell=resolvePrimitiveSpell('Draw Ire',1,'occult',1);
+ const caster:Combatant={...spellHero,level:1,heroPoints:0,spellcasters:[{...directCaster,tradition:'occult',spellDC:20,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const target:Combatant={...saveEnemy,saves:{...saveEnemy.saves,will:10},currentHp:300,maxHp:300,tempHp:0,conditions:[],traits:[],resistances:[],weaknesses:[],immunities:[]};
+ const ally:Combatant={...caster,id:'draw-ire-other',x:0,y:1};
+ const initial=initialCombatantSnapshot([caster,target,ally]),option=buildCastOptions(caster).find(o=>o.spell.name==='Draw Ire')!;
+ assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const req=compiledEffectSpellRequest('draw-ire:'+random,{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},target.id);
+ const result=executeCompiledEffectSpell(initial,req,0,{...spellGeometry,lightSources:[]},{next:()=>random});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const after:Combatant=result.snapshot.state.find((c:Combatant)=>c.id===target.id)!;
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[1],1);
+ const total=(a:Combatant,id?:string)=>stackModifiers(targetScopedRollModifiers(a,'attack',id)).total;
+ assert.equal(total(after,ally.id),penalty);
+ assert.equal(total(after,caster.id),0);
+ assert.equal(total(after),0);
+ assert.equal(readPrimitiveModifiers(after,'attack').length,0);
+ if(penalty){
+  assert.equal(validateLiveCompiledEffects(after.compiledEffects!,after.id,new Set([caster.id,target.id,ally.id])),undefined);
+  assert.equal(stackModifiers([...targetScopedRollModifiers(after,'attack',ally.id),{source:'existing',type:'status',value:-3}]).total,-3);
+  let expired:Combatant=after;
+  if(short){expired=tickLiveCompiledEffects(expired,[caster.id],'end');assert.equal(total(expired,ally.id),penalty);expired=tickLiveCompiledEffects(expired,[target.id],'end');}
+  else{for(let i=0;i<9;i++)expired=tickLiveCompiledEffects(expired,[caster.id],'start');assert.equal(total(expired,ally.id),penalty);expired=tickLiveCompiledEffects(expired,[caster.id],'start');}
+  assert.equal(total(expired,ally.id),0);
+ }
+}
+
+// Overstuff: exact Sickened-owned land Speed penalty and successful-save automatic Retch.
+import {conditionOwnedSpeedModifiers,validConditionRecoveryRiders} from '../src/lib/rules/integration/conditionDependencies';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {settleRetch} from '../src/lib/rules/integration/conditionRecoveryActions';
+for(const [random,value,automatic] of [[.01,2,false],[.21,1,false],[.71,1,true],[.99,0,false]] as const){
+ const spell=resolvePrimitiveSpell('Overstuff',1,'focus',1,true);
+ const caster:Combatant={...spellHero,level:1,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'divine',spellDC:20,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const target:Combatant={...saveEnemy,saves:{...saveEnemy.saves,fortitude:10},speedFt:25,currentHp:100,maxHp:100,conditions:[],traits:['humanoid'],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name==='Overstuff')!;
+ assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const request=compiledEffectSpellRequest('overstuff:'+random,{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},target.id);
+ const result=executeCompiledEffectSpell(initial,request,0,{...spellGeometry,lightSources:[]},{next:()=>random});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ const after:Combatant=result.snapshot.state.find((c:Combatant)=>c.id===target.id)!;
+ const sick=after.conditions.find(c=>c.name==='Sickened');
+ assert.equal(sick?.value??0,value);
+ assert.equal(stackModifiers(conditionOwnedSpeedModifiers(after.conditions)).total,value?-10:0);
+ if(sick){
+  assert.equal(validConditionRecoveryRiders(sick),true);
+  assert.equal(sick.automaticRetch===true,automatic);
+  const clean={...after,conditions:after.conditions.filter(c=>c!==sick)};
+  assert.equal(movementAllowanceFt(after,[caster,after],'stride'),movementAllowanceFt(clean,[caster,clean],'stride')-10);
+  assert.equal(stackModifiers([...conditionOwnedSpeedModifiers(after.conditions),{source:'other',type:'status',value:-15}]).total,-15);
+  const recovery=settleRetch(after,automatic?1:20)!;
+  assert.ok(recovery);
+  assert.equal(recovery.remaining,0);
+  assert.equal(stackModifiers(conditionOwnedSpeedModifiers(recovery.conditions)).total,0);
+ }
+}
+
+ // Finite properties use the same source-owned application and clock as modifiers.
+import {hasLiveTimedProperty} from '../src/lib/rules/integration/liveCompiledEffects';
+import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
+import {combatReactionEligible} from '../src/lib/rules/integration/combatReactionDebit';
+for(const [random,rounds] of [[.01,10],[.21,1],[.71,0],[.99,0]] as const){
+ const spell=resolvePrimitiveSpell('Touch of Undeath',1,'focus',1,true);
+ const caster:Combatant={...spellHero,level:1,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'divine',spellDC:20,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const target:Combatant={...saveEnemy,x:caster.x+1,y:caster.y,saves:{...saveEnemy.saves,fortitude:10},currentHp:50,maxHp:100,tempHp:0,conditions:[],traits:['humanoid'],immunities:[],resistances:[],weaknesses:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ const request=compiledEffectSpellRequest('touch-undeath:'+random,{actorId:caster.id,optionKey:option.key,rank:1,actionCost:1},target.id);
+ const result=executeCompiledEffectSpell(initial,request,0,{...spellGeometry,lightSources:[]},{next:()=>random});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ let after:Combatant=result.snapshot.state.find((c:Combatant)=>c.id===target.id)!;
+ assert.equal(hasLiveTimedProperty(after,'vitality-healing-half'),rounds>0);
+ assert.equal(applyCombatHealing([caster,after],after.id,9,{healingPolarity:'vitality'}).restored,rounds?4:9);
+ assert.equal(applyCombatHealing([caster,after],after.id,9).restored,9);
+ if(rounds){
+  assert.equal(validateLiveCompiledEffects(after.compiledEffects!,after.id,new Set([caster.id,target.id])),undefined);
+  for(let i=0;i<rounds-1;i++)after=tickLiveCompiledEffects(after,[caster.id],'start');
+  assert.equal(hasLiveTimedProperty(after,'vitality-healing-half'),true);
+  after=tickLiveCompiledEffects(after,[caster.id],'start');
+  assert.equal(applyCombatHealing([caster,after],after.id,9,{healingPolarity:'vitality'}).restored,9);
+ }
+}
+for(const [random,blocked] of [[.01,true],[.21,true],[.71,false],[.99,false]] as const){
+ const spell=resolvePrimitiveSpell("Heart's Desire",3,'focus',5,true);
+ const caster:Combatant={...spellHero,level:5,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,spellDC:20,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const target:Combatant={...saveEnemy,saves:{...saveEnemy.saves,will:10},currentHp:100,maxHp:100,conditions:[],traits:['humanoid'],immunities:[],reactionAvailable:false};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ const request=compiledEffectSpellRequest('hearts-desire:'+random,{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},target.id);
+ const result=executeCompiledEffectSpell(initial,request,0,{...spellGeometry,lightSources:[]},{next:()=>random});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ let after:Combatant={...result.snapshot.state.find((c:Combatant)=>c.id===target.id)!,reactionAvailable:true};
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+ assert.equal(hasLiveTimedProperty(after,'reactions-prohibited'),blocked);
+ assert.equal(combatReactionEligible(after),!blocked);
+ if(blocked){
+  assert.equal(validateLiveCompiledEffects(after.compiledEffects!,after.id,new Set([caster.id,target.id])),undefined);
+  // Neither removing Stupefied nor having an extra reaction bypasses the effect.
+  after={...after,conditions:[]};
+  assert.equal(combatReactionEligible(after,undefined,true),false);
+  for(let i=0;i<9;i++)after=tickLiveCompiledEffects(after,[caster.id],'start');
+  assert.equal(combatReactionEligible(after),false);
+  after=tickLiveCompiledEffects(after,[caster.id],'start');
+  assert.equal(combatReactionEligible(after),true);
+ }
+}
+
+
+// Ordinary hit damage for three low-rank source-reviewed attack spells.
+// Secondary material/target and speed clauses remain explicitly partial.
+for(const [name,rank,tradition,dice] of [
+ ['Shocking Grasp',1,'arcane',2],['Shocking Grasp',3,'arcane',4],
+ ['Purifying Icicle',1,'divine',3],['Purifying Icicle',2,'divine',5],
+ ['Moonlight Ray',3,'divine',5],['Moonlight Ray',4,'divine',7],
+] as const){
+ const spell=resolvePrimitiveSpell(name,rank,tradition,rank*2-1);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:rank*2-1,heroPoints:0,spellcasters:[{...directCaster,tradition,attackBonus:25,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,x:1,y:0,zFt:0,ac:20,currentHp:100,maxHp:100,tempHp:0,traits:['humanoid'],conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option?.usable,name);
+ assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly,name);
+ for(const natural of [.01,.99]){
+  const request=compiledEffectSpellRequest('ordinary-attack-breadth:'+name+':'+rank+':'+natural,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},foe.id);
+  assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,name);
+  let first=true;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{if(first){first=false;return natural;}return .01;}});
+  assert.equal(result.status,'completed',name+': '+JSON.stringify(result));
+  if(result.status!=='completed')throw Error(name+' did not complete');
+  assert.equal(result.snapshot.state[0].actionsRemaining,1);
+  assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+  assert.equal(result.snapshot.state[1].currentHp,100-(natural===.99?dice*2:0),name);
+  if(name==='Purifying Icicle'){
+   assert.equal(readPrimitiveModifiers(result.snapshot.state[1],'all-speeds',[]).some(m=>m.value===-10&&m.type==='circumstance'&&m.applicable!==false),natural===.99);
+   const expired=tickLiveCompiledEffects(result.snapshot.state[1],[caster.id],'start');
+   assert.equal(readPrimitiveModifiers(expired,'all-speeds',[]).some(m=>m.value===-10&&m.type==='circumstance'&&m.applicable!==false),false);
+  }
+ }
+}
+
+// Purifying Icicle: the extra vitality packet is gated by the actual undead trait.
+for(const rank of [1,2]){
+ const spell=resolvePrimitiveSpell('Purifying Icicle',rank,'divine',rank*2-1);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:rank*2-1,heroPoints:0,spellcasters:[{...directCaster,tradition:'divine' as const,attackBonus:25,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,x:1,y:0,zFt:0,ac:20,currentHp:100,maxHp:100,tempHp:0,traits:['undead'],conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name==='Purifying Icicle')!;
+ const request=compiledEffectSpellRequest('icicle-undead:'+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},foe.id);
+ let first=true;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{if(first){first=false;return .99;}return .01;}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ if(result.status!=='completed')throw Error('Icicle undead cast failed');
+ assert.equal(result.snapshot.state[1].currentHp,100-2*(2*rank+1+rank));
+}
