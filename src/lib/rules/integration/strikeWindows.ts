@@ -1,5 +1,6 @@
 import {grindylowReactionDebit} from './grindylowReaction';
 import {classFeatMovementReactionDefense} from '../combat/classFeatPassives';
+import {blessedSwiftnessReactionDefense} from '../progression/champion';
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange,interceptRecipient,interceptClearChange,rawPhysicalInterceptPackets} from './guardianIntercept';
 import {planHostileConditionExpiry} from './hostileConditionExpiry';
 import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
@@ -143,7 +144,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  if(phase.kind==='reactive-shield'&&trigger.data.window==='reactive-shield'){
    const plan=phase.plan;
    const weapon=plan.attacker.weapons.find(w=>w.id===plan.weaponId)!;
-   const options={ranged:weapon.isRanged,activityOffGuard:phase.input.activity?.offGuard===true,ignoreLesserCover:phase.input.instance.actionId===HUNTERS_AIM,extraCircumstanceAC:plan.dodge?scopedModifierValue(plan.target,'nimble-dodge'):0,extraModifiers:classFeatMovementReactionDefense(plan.target,phase.input.instance.mode==='reaction'&&phase.input.movementReaction===true)};
+   const options={ranged:weapon.isRanged,activityOffGuard:phase.input.activity?.offGuard===true,ignoreLesserCover:phase.input.instance.actionId===HUNTERS_AIM,extraCircumstanceAC:plan.dodge?scopedModifierValue(plan.target,'nimble-dodge'):0,extraModifiers:[...classFeatMovementReactionDefense(plan.target,phase.input.instance.mode==='reaction'&&phase.input.movementReaction===true),...blessedSwiftnessReactionDefense(plan.target,plan.attacker,state,phase.input.instance.mode==='reaction'&&phase.input.movementReaction===true,geometry.encounter,geometry.tileMap)]};
    const before=getEffectiveAC(plan.target,plan.attacker,[...state],geometry.tileMap,options).ac;
    const after=getEffectiveAC(t,plan.attacker,[...state],geometry.tileMap,options).ac;
    return settleCheck(state,phase.input,{...plan,ac:plan.ac+(accepted?after-before:0)},geometry,random);

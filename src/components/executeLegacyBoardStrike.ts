@@ -61,7 +61,7 @@ import {
 import { playSfx } from '../lib/sfx';
 import { groupDamage, physicalDamage, resolveDamagePackets } from '../lib/damagePackets';
 import type { DamagePacket, DamageComponent, DefensiveReactionChoice } from '../types/pf2e';
-import { CHAMPION_REACTIONS, championHitTargetEligible, ironCommandEligible } from '../lib/rules/progression/champion';
+import { CHAMPION_REACTIONS, championHitTargetEligible, ironCommandEligible, blessedSwiftnessReactionDefense } from '../lib/rules/progression/champion';
 import {devisedForStrike,consumeGuidance,investigatorWeapon,stratagemAttributeDelta,canOfferReaction,championReactionInRange} from '../lib/playerRules';
 import {
   vfxColorForDamageType,
@@ -90,6 +90,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       collectDamage?: (packets:DamagePacket[],persistent:DamageComponent[],crit:boolean)=>void;
       basicStrike?: boolean;
       dodgeDecision?:boolean;
+      movementReactionFrom?:{x:number;y:number;zFt:number};
       historyAttemptId?:string;
       onWeaponAttempt?:(attempt:TurnWeaponAttempt)=>void;
       onAttackRoll?:()=>void;
@@ -226,7 +227,8 @@ export function executeLegacyBoardStrike(ports:Ports,
       setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,reactionAvailable:false}:c));
       extraAtkNotes.push(target.name+' Nimble Dodge (+2 circumstance AC)');
     }
-    const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged,extraCircumstanceAC:nimbleDodgeUsed?2:0 });
+    const movementDefense=options?.movementReactionFrom?blessedSwiftnessReactionDefense({...target,...options.movementReactionFrom},attacker,combatants,true,encounter,tileMap):[];
+    const baseAcRes = getEffectiveAC(target, attacker, combatants, tileMap, { ranged: weapon.isRanged,extraCircumstanceAC:nimbleDodgeUsed?2:0,extraModifiers:movementDefense });
     const isOffGuard = baseAcRes.isOffGuard;
     const ac = baseAcRes.ac;
     const devised=devisedForStrike(attacker,target.id,weapon);
