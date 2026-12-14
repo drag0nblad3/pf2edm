@@ -1,6 +1,9 @@
 import {timedConsumableWaterBreathing,timedConsumableFlySpeed,timedConsumableStoneFist} from '../src/lib/rules/integration/timedConsumableEffects';
 import {reviewedFlySpeed} from '../src/lib/rules/combat/reachability';
 import {strikeLethality} from '../src/lib/rules/combat/strikeLethality';
+import {externalRemedy,externalRecoveryGrant,recoveryTreatmentModifiers} from '../src/lib/rules/integration/externalRemedyDefinitions';
+import {externalRemedyIssue,settleExternalRemedy} from '../src/lib/rules/integration/externalConditionRemedy';
+import {settleRetch} from '../src/lib/rules/integration/conditionRecoveryActions';
 import assert from 'node:assert/strict';
 import type {Combatant,ConsumableItem} from '../src/types/pf2e';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
@@ -346,3 +349,87 @@ for(const [suffix,seconds,kind] of [
  assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
 }
 console.log('Timed food: exact source acquisition, ingestion, IWR, capped fly speed, outcome-scoped defense and replay');
+
+
+// The same native transaction administers an external treatment rather than
+// ingesting a drink. Condition recovery is an independent reusable leaf.
+for(const [suffix,kind,bonus] of [
+ ['TaC5Eln00j3PMyiu','salts',0],
+ ['KlI5oBAsPCL5OyH5','poultice',0],
+ ['cHKqK8g9dS3GJ58F','paste',2],
+ ['HNacrCOSJKJ6zn5t','paste',3],
+ ['Qcla3yTa1MzcpMjb','paste',4],
+] as const){
+ const source=lookupEquipment('equipment:'+suffix)!;
+ const dose=reviewedOrdinaryDoseStock(source,'external:'+suffix,2);
+ assert.ok(dose,source.n);
+ assert.ok(externalRemedy(dose));
+ const condition=kind==='salts'?'Frightened':'Sickened';
+ const owner:Combatant={...actor,sourceScopedEffects:[],conditions:[{name:condition,value:2,sourceId:'test-condition',spellDC:20}],consumables:[dose],heldItemHands:{'external-dose':1},heldWeaponHands:{},carriedItems:[{id:'external-dose',name:dose.name,hands:1,drawAllowed:true,consumableId:dose.id}],freeHands:1};
+ const start=initialCombatantSnapshot([owner]);
+ const rng={next:()=>{if(kind!=='paste')throw Error('Direct reduction must not roll');return .95;}};
+ const result=routeNativeHealingConsumable(start,'external-use:'+suffix,owner.id,dose.id,{...geometry,nowSeconds:60},rng);
+ if(result.kind!=='native'||result.result.status!=='completed')throw Error('External remedy failed: '+suffix);
+ const after=result.result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,owner.actionsRemaining-1);
+ assert.equal(after.consumables![0].usedThisSession,1);
+ assert.equal(after.heldItemHands?.['external-dose'],undefined);
+ assert.equal(after.currentHp,owner.currentHp);
+ if(kind==='paste'){
+  const grant=after.conditions.find(c=>!!externalRecoveryGrant(c))!;
+  assert.ok(grant);
+  assert.equal(grant.expiresAtSeconds,3660);
+  assert.ok(persistentElapsedCondition(grant));
+  assert.deepEqual(recoveryTreatmentModifiers(after,'Sickened').map(m=>m.value),[bonus]);
+  const expired={...after,conditions:advanceElapsedConditions(after.conditions,3660)};
+  assert.deepEqual(recoveryTreatmentModifiers(expired,'Sickened'),[]);
+  const retry={...owner,conditions:[...owner.conditions,grant]};
+  const threshold=Array.from({length:18},(_,i)=>i+2).find(n=>settleRetch(retry,n)?.degree==='success'&&settleRetch(owner,n)?.degree==='failure');
+  assert.ok(threshold!==undefined,'Scoped recovery bonus must improve at least one outcome');
+ }else{
+  assert.equal(after.conditions.find(c=>c.name===condition)?.value,1);
+  if(kind==='salts'){
+   assert.ok(after.conditions.some(c=>c.sourceId===source.id&&persistentElapsedCondition(c)));
+   assert.match(externalRemedyIssue(dose,{...owner,id:'other-origin'},{...after,id:'new-encounter-recipient'},3659)??'',/immune/);
+   assert.equal(externalRemedyIssue(dose,owner,after,3660),undefined);
+   const reapplied=settleExternalRemedy(dose,owner,after,3660);
+   assert.equal(reapplied.conditions.some(c=>c.name==='Frightened'),false);
+  }else{
+   assert.match(externalRemedyIssue(dose,owner,{...owner,id:'other'},60)??'',/self-only/);
+  }
+ }
+ const replay=routeNativeHealingConsumable(result.result.snapshot,'external-use:'+suffix,owner.id,dose.id,{...geometry,nowSeconds:60},{next:()=>{throw Error('Replay must not roll');}});
+ assert.equal(replay.kind==='native'&&replay.result.status,'replayed');
+}
+console.log('External remedies: direct recovery, global temporary immunity, granted Retch and later scoped recovery-save bonuses.');
+
+import {conditionCounteractDose} from '../src/lib/rules/integration/conditionCounteractDose';
+for(const [suffix,rank,modifier] of [
+ ['yE7PPagK0wsHMA8l',1,6],['1TWHN8RbimPVXM0U',2,8],['tslVf3qtQE7V1YvG',4,14],
+ ['62HxCEDwhlZaeR0Q',6,19],['YIgIF1845n5UBFnE',9,28],
+] as const){
+ const source=lookupEquipment('equipment:'+suffix)!;
+ const dose=reviewedOrdinaryDoseStock(source,'serum:'+suffix,1);
+ assert.ok(dose,source.n);assert.equal(conditionCounteractDose(dose)?.rank,rank);assert.equal(conditionCounteractDose(dose)?.modifier,modifier);
+ const low={kind:'spell' as const,rank:1,dc:15},high={kind:'spell' as const,rank:10,dc:40};
+ const owner:Combatant={...actor,compiledEffects:undefined,conditions:[
+  {name:'Clumsy',value:1,sourceId:'caster-a',applicationId:'cast-a',counteractTarget:low},
+  {name:'Enfeebled',value:1,sourceId:'caster-a',applicationId:'cast-a',counteractTarget:low},
+  {name:'Clumsy',value:2,sourceId:'caster-b',applicationId:'cast-b',counteractTarget:high},
+  {name:'Frightened',value:1,sourceId:'caster-c',applicationId:'cast-c'}
+ ],consumables:[dose],carriedItems:actor.carriedItems!.map(i=>({...i,consumableId:dose.id,name:dose.name}))};
+ const values=[.9999,0];let rolls=0;
+ const use=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'serum:'+suffix,owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>{rolls++;return values.shift()!;}});
+ assert.ok(use.kind==='native'&&use.result.status==='completed',source.n);
+ const after=use.result.snapshot.state[0];
+ assert.equal(rolls,2,'one check per effect group, not per condition');
+ assert.equal(after.actionsRemaining,2);assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.ok(!after.conditions.some(c=>c.applicationId==='cast-a'));
+ assert.ok(after.conditions.some(c=>c.applicationId==='cast-b'));
+ assert.ok(after.conditions.some(c=>c.applicationId==='cast-c'));
+ const invalid={...owner,conditions:[{name:'Clumsy' as const,value:1}]};
+ assert.equal(routeNativeHealingConsumable(initialCombatantSnapshot([invalid]),'unbound-serum:'+suffix,owner.id,dose.id,geometry,{next:()=>{throw Error('Unbound effect must not roll');}}).kind,'unsupported');
+ const replay=routeNativeHealingConsumable(use.result.snapshot,'serum:'+suffix,owner.id,dose.id,{...geometry,nowSeconds:120},{next:()=>{throw Error('Replay must not roll');}});
+ assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
+}
+console.log('Surging Serum: published tiers, effect-group counteract, payment and replay');

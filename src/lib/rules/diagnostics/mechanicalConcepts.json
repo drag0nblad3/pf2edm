@@ -2398,5 +2398,32 @@
       "src/lib/aeonStoneSockets.ts: valid invested sole socket authorizes void resistance",
       "src/lib/rules/integration/combatConditionModifiers.ts: worn passive suppresses specified minor skill condition penalties without removing conditions"
     ]
+  },
+  {
+    "id": "check.granted-condition-recovery-save",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/conditionRecoveryActions.ts",
+      "symbol": "settleRetch"
+    },
+    "testCandidate": "tests/rules-native-ordinary-doses.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/externalConditionRemedy.ts: one recovery save during the item activation without an extra action; original Sickened DC required",
+      "src/lib/rules/integration/externalRemedyDefinitions.ts: typed item modifier only on condition-recovery saves",
+      "src/lib/rules/integration/elapsedConditions.ts: source-bound recovery grant persists and expires"
+    ]
+  },
+  {
+    "id": "effect.external-condition-remedy",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/externalConditionRemedy.ts",
+      "symbol": "settleExternalRemedy"
+    },
+    "testCandidate": "tests/rules-native-ordinary-doses.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativeHealingConsumable.ts: externally applied owned dose uses ordinary paid Manipulate and receipt replay; no ingestion requirement",
+      "src/lib/rules/integration/externalConditionRemedy.ts: numeric reduction and recipient-owned all-caster temporary immunity"
+    ]
   }
 ]
