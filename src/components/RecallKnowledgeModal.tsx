@@ -25,6 +25,7 @@ interface RecallKnowledgeModalProps {
   ordinaryAvailable?:boolean;
   tellableAllies?: readonly Combatant[];
   etudeOptions?:readonly {id:string;name:string}[];
+  clueOptions?:readonly {id:string;name:string;bonus:number}[];
   onCancel: () => void;
   onConfirm: (
     primaryQuestion: RecallQuestionKey,
@@ -32,7 +33,7 @@ interface RecallKnowledgeModalProps {
     skillOption: RecallSkillOption,
     toldIds?: readonly string[],
     etudeCasterId?:string,
-    automatic?:boolean,training?:boolean,inspection?:boolean
+    automatic?:boolean,training?:boolean,inspection?:boolean,clueHelperId?:string
   ) => void;
 }
 
@@ -46,7 +47,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
   tellableAllies=[],
   onCancel,
   onConfirm,
-  etudeOptions=[],
+  etudeOptions=[],clueOptions=[],
 }) => {
   const intel = getEnemyKnowledge(target);
   const esc = getRecallEscalationInfo(intel);
@@ -66,6 +67,7 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
   const [primaryQuestion, setPrimaryQuestion] = useState<RecallQuestionKey>(defaultPrimary);
   const [bonusQuestion, setBonusQuestion] = useState<RecallQuestionKey | null>(defaultBonus);
   const [etudeCasterId,setEtudeCasterId]=useState('');
+  const [clueHelperId,setClueHelperId]=useState('');
   const [selectedSkillId, setSelectedSkillId] = useState<string>(skillOptions[0]?.id ?? '');
 
   const selectedSkill =
@@ -257,6 +259,11 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
             </>
           )}
 
+          {!blocked&&selectedSkill?.fixedTotal===undefined&&clueOptions.length>0&&<label className="block text-xs text-[#D1D5DB]">Clue In (ally reaction)
+            <select className="block w-full bg-[#11141B] border border-white/15 rounded px-3 py-2 mt-1" value={clueHelperId} onChange={e=>setClueHelperId(e.target.value)}>
+              <option value="">No assistance</option>{clueOptions.map(c=><option key={c.id} value={c.id}>{c.name} · +{c.bonus} circumstance</option>)}
+            </select>
+          </label>}
           {!blocked&&tellableAllies.length>0&&<div className="space-y-1 pt-2 border-t border-white/10">
             <div className="text-xs font-semibold">Monster Hunter — tell allies if critically successful</div>
             {tellableAllies.map(ally=><label key={ally.id} className="flex items-center gap-2 text-xs min-h-[32px]"><input type="checkbox" checked={toldIds.includes(ally.id)} onChange={e=>setToldIds(prev=>e.target.checked?[...prev,ally.id]:prev.filter(id=>id!==ally.id))}/>{ally.name}</label>)}
@@ -288,15 +295,15 @@ export const RecallKnowledgeModal: React.FC<RecallKnowledgeModalProps> = ({
             Cancel
           </button>
           {!blocked&&allowTraining&&selectedSkill&&selectedSkill.fixedTotal===undefined&&
-            <button type="button" className="px-3 py-2 rounded-md border text-xs" onClick={()=>onConfirm(primaryQuestion,bonusQuestion,selectedSkill,toldIds,etudeCasterId||undefined,false,true)}>
+            <button type="button" className="px-3 py-2 rounded-md border text-xs" onClick={()=>onConfirm(primaryQuestion,bonusQuestion,selectedSkill,toldIds,etudeCasterId||undefined,false,true,false,clueHelperId||undefined)}>
               Remember Your Training (1◆ · daily)
             </button>}
           {!blocked&&selectedSkill&&automaticOptionIds.includes(selectedSkill.id)&&<button type="button" onClick={()=>onConfirm(primaryQuestion,bonusQuestion,selectedSkill,toldIds,undefined,true)} className="px-3 py-2 min-h-[40px] rounded-md border border-[#D4A24C] text-[#E5B85C] text-xs font-semibold">Automatic Knowledge (Free)</button>}
-          {!blocked&&allowInspection&&selectedSkill&&<button type="button" onClick={()=>onConfirm(primaryQuestion,bonusQuestion,selectedSkill,toldIds,etudeCasterId||undefined,false,false,true)} className="px-3 py-2 min-h-[40px] rounded-md border border-[#D4A24C] text-[#E5B85C] text-xs font-semibold">Expeditious Inspection (Free)</button>}
+          {!blocked&&allowInspection&&selectedSkill&&<button type="button" onClick={()=>onConfirm(primaryQuestion,bonusQuestion,selectedSkill,toldIds,etudeCasterId||undefined,false,false,true,selectedSkill.fixedTotal===undefined?clueHelperId||undefined:undefined)} className="px-3 py-2 min-h-[40px] rounded-md border border-[#D4A24C] text-[#E5B85C] text-xs font-semibold">Expeditious Inspection (Free)</button>}
           {!blocked && selectedSkill && ordinaryAvailable && (
             <button
               type="button"
-              onClick={() => onConfirm(primaryQuestion, bonusQuestion, selectedSkill,toldIds,etudeCasterId||undefined)}
+              onClick={() => onConfirm(primaryQuestion, bonusQuestion, selectedSkill,toldIds,etudeCasterId||undefined,false,false,false,selectedSkill.fixedTotal===undefined?clueHelperId||undefined:undefined)}
               className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-md bg-[#D4A24C] hover:bg-[#E5B85C] text-[#11141B] text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5 shrink-0" />

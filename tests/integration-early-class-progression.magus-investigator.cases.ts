@@ -113,3 +113,25 @@ import {assignDefaultInvestigation,investigationCheckModifier} from '../src/lib/
  assert.equal(assignDefaultInvestigation([{...actor,className:'Fighter'},high],false)[0].investigationTargetId,undefined);
  assert.equal(assignDefaultInvestigation([{...actor,masterCombatantId:'owner'},high],false)[0].investigationTargetId,undefined);
 }
+
+import {clueInBonus,spendClueIn} from '../src/lib/rules/integration/investigatorLead';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Investigator',1));
+ const inv:Combatant={...hero,id:'investigator',className:'Investigator',level:1,feats:sheet.feats,reactionAvailable:true,conditions:[],languages:['Common']};
+ const ally:Combatant={...hero,id:'ally',className:'Fighter',conditions:[],languages:['Common']};
+ const target:Combatant={...blocker,id:'case',side:'enemy',level:3,defeated:false,currentHp:10};
+ const investigator=assignDefaultInvestigation([inv,ally,target],false)[0];
+ const clock={encounterId:'clue',round:1,nowSeconds:100};
+ const tiles=new Map();
+ assert.equal(clueInBonus(investigator,ally,target,clock,tiles),1);
+ assert.equal(clueInBonus(investigator,investigator,target,clock,tiles),0);
+ assert.equal(clueInBonus(investigator,ally,{...target,id:'other'},clock,tiles),0);
+ assert.equal(clueInBonus(investigator,{...ally,languages:['Elven']},target,clock,tiles),0);
+ assert.equal(clueInBonus({...investigator,reactionAvailable:false},ally,target,clock,tiles),0);
+ const spent=spendClueIn(investigator,ally,target,clock,tiles);
+ assert.equal(spent.reactionAvailable,false);
+ assert.equal(spent.actionsRemaining,investigator.actionsRemaining);
+ const reset={...investigator,daily:spent.daily};
+ assert.equal(clueInBonus(reset,ally,target,{encounterId:'next',round:1,nowSeconds:699},tiles),0);
+ assert.equal(clueInBonus(reset,ally,target,{encounterId:'next',round:1,nowSeconds:700},tiles),1);
+}
