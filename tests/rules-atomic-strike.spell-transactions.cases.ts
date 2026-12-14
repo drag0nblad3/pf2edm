@@ -284,7 +284,7 @@ import {resolveSpellSave as terrifyingSpellSave} from '../src/lib/rules/integrat
 import {classifyImportedFeat as terrifyingFeat} from '../src/lib/pf2eCompendium';
 {
  const feat=terrifyingFeat('Terrifying Resistance','Skill',2);
- const defender:Combatant={...spellHero,level:2,feats:[feat],skillRanks:{...spellHero.skillRanks,intimidation:4},conditions:[]};
+ const defender:Combatant={...spellHero,level:2,saves:{fortitude:5,reflex:5,will:5},feats:[feat],skillRanks:{...spellHero.skillRanks,intimidation:4},conditions:[]};
  const caster={...saveEnemy,id:'demoralized-caster'};
  const other={...caster,id:'other-caster'};
  const clock={effectClock:{encounterId:'spell-test',nowSeconds:100}};
