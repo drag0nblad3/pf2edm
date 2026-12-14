@@ -103,3 +103,16 @@ import type {CharacterSheet} from '../src/types/pf2e';
   {sessionId:'test',clock:{totalMinutes:1442}},0,[{id:'pc'} as CharacterSheet],{pc:300},{pc:rows},()=>{throw Error('No daily roll');});
  assert.equal(result?.conditions.pc.find(c=>c.name==='Loathsome Bite')?.value,2);
 }
+
+import {strikeGreenlightIssues} from '../src/lib/rules/integration/strikeGreenlight';
+import {enemyTurnIssues} from '../src/lib/rules/integration/enemyGreenlight';
+{
+ const actor={...defenseActor('Abrikandilu'),x:0,y:0,zFt:0};
+ const encounter={...defenseEncounter('Abrikandilu'),ambientLight:'bright' as const,pcSpawns:[{x:1,y:0}],terrainTiles:[]};
+ const jaws=actor.weapons.find(w=>w.name==='Jaws')!;
+ assert.ok(ownedStrikeSaveRider(actor,jaws)?.failurePenalty);
+ assert.deepEqual(strikeGreenlightIssues(actor,jaws.id,encounter),[],'Daily curse uses authoritative probe clock');
+ const result=enemyTurnIssues(actor,encounter);
+ assert.ok(!result.ai.some(i=>i.includes('Missing published penalty placement or clock')),JSON.stringify(result));
+}
+console.log('Abrikandilu clock-dependent Jaws greenlight and tactical turn regression.');
