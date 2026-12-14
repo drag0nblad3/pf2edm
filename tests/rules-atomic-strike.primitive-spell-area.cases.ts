@@ -33,9 +33,9 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
  assert.equal(result.snapshot.state[0].actionsRemaining,1);
  assert.equal(result.snapshot.receipts.at(-1)?.changes.filter(c=>c.type==='primitive.shared-amount-roll').length,1);
  if(name==='Incendiary Ashes')for(const id of request.targetIds){
-  const target=result.snapshot.state.find(c=>c.id===id)!;
+  const target:Combatant=result.snapshot.state.find((c:Combatant)=>c.id===id)!;
   assert.deepEqual(compiledDamageDefenses(target.compiledEffects,id).weaknesses,[{type:'fire',value:rank}]);
-  let expired=target;
+  let expired:Combatant=target;
   if(recipientStart){
    if(id!==caster.id){expired=tickLiveCompiledEffects(expired,[caster.id],'start');assert.deepEqual(compiledDamageDefenses(expired.compiledEffects,id).weaknesses,[{type:'fire',value:rank}]);}
    expired=tickLiveCompiledEffects(expired,[id],'start');
