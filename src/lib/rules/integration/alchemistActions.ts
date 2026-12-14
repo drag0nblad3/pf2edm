@@ -1,3 +1,4 @@
+import {bindTinctureChoices} from './tinctureStock';
 import {readyAlchemistToolkit} from './combatToolkits';
 /**
  * Alchemist combat actions as pure state transitions (same pattern as
@@ -79,7 +80,7 @@ export function quickAlchemyProblem(a: Combatant | undefined, turnOwnerId: strin
   return undefined;
 }
 
-export type QuickAlchemyChoice = { mode: 'quick-vial'; damageType?: string } | { mode: 'consumable' | 'tincture'; formula: string };
+export type QuickAlchemyChoice = { mode: 'quick-vial'; damageType?: string } | { mode: 'consumable'; formula: string } | {mode:'tincture';formula:string;mutagenSkill?:string;energy?:string};
 
 /** The item Quick Alchemy would make, or why it can't. */
 export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round: number, stableId?:string): { item: ConsumableItem; spendsVial: boolean } | { reason: string } {
@@ -96,7 +97,13 @@ export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round
   const made = tincture?bestTinctureForFormula(choice.formula,a.level):bestItemForFormula(choice.formula, a.level);
   if (!made) return { reason: `${choice.formula} isn't automated yet` };
   const lasting = hasFeat(a, 'Enduring Alchemy') && made.category !== 'bomb';
-  return { item: { ...made, id: stableId??newId(tincture&&!made.healFormula?'quick-tincture':'quick-alchemy'), quantity: 1, usedThisSession: 0, infused: true, ...(a.sourceCharacterId?{alchemicalCreatorId:a.sourceCharacterId}:{}), quickAlchemyExpiry: tincture?'end-turn':lasting ? 'end-next-turn' : 'start-next-turn', quickAlchemyRound: round }, spendsVial: true };
+  const item:ConsumableItem={ ...made, id: stableId??newId(tincture&&!made.healFormula?'quick-tincture':'quick-alchemy'), quantity: 1, usedThisSession: 0, infused: true, ...(a.sourceCharacterId?{alchemicalCreatorId:a.sourceCharacterId}:{}), quickAlchemyExpiry: tincture?'end-turn':lasting ? 'end-next-turn' : 'start-next-turn', quickAlchemyRound: round };
+  if(choice.mode==='tincture'){
+    const bound=bindTinctureChoices(item,choice.mutagenSkill,choice.energy);
+    if(!bound)return {reason:'Choose a valid creation skill or energy type for this formula'};
+    return {item:bound,spendsVial:true};
+  }
+  return {item,spendsVial:true};
 }
 
 function addItem(state: Combatant[], actorId: string, item: ConsumableItem, spendsVial: boolean): Combatant[] {

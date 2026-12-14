@@ -1,3 +1,5 @@
+import {creationMutagenSkillChoices} from '../lib/rules/integration/temporaryMutagenSkills';
+import {energyProfile,ENERGY_TYPES} from '../lib/rules/integration/energyMutagenProfiles';
 import React, { useState } from 'react';
 import type { Combatant } from '../types/pf2e';
 import { ALCHEMIST_RESEARCH_FIELDS, bestItemForFormula,bestTinctureForFormula,hasAlchemicalSciences } from '../lib/alchemistClass';
@@ -33,6 +35,7 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
   const quick = hasQuickAlchemy(actor);
   const tincture=hasAlchemicalSciences(actor);
   const tinctures=(actor.formulaBook??[]).filter(f=>bestTinctureForFormula(f,actor.level));
+  const [tinctureChoices,setTinctureChoices]=useState<Record<string,string>>({});
   const healVials = field === 'Chirurgeon' ? (actor.consumables ?? []).filter(i => i.versatileVial && i.quantity > i.usedThisSession) : [];
   const mystery = oracleCurseMystery(actor);
   const cb = curseboundValue(actor);
@@ -81,7 +84,18 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
       )}
       {tincture&&<div className="px-2.5 py-2 rounded-lg bg-[#11141B] border border-[#62C38E]/30 text-xs space-y-1.5">
         <div>Quick Tincture (1◆) · vials {vials?.current??0}/{vials?.max??0}</div>
-        {tinctures.map(f=><button key={f} type="button" className={btn} disabled={none||!vials?.current} onClick={()=>onQuickAlchemy({mode:'tincture',formula:f})}>{f} (1 vial)</button>)}
+        {tinctures.map(f=>{
+          const item=bestTinctureForFormula(f,actor.level);
+          const skills=creationMutagenSkillChoices(item?.equipmentSourceId);
+          const energy=!!energyProfile(item?.equipmentSourceId);
+          const choiceKey=actor.id+':'+item?.equipmentSourceId;
+          const selected=tinctureChoices[choiceKey]??'';
+          return <div key={f} className="flex flex-wrap gap-1">
+            {skills&&<select aria-label={f+' skill'} className={sel} value={selected} onChange={e=>setTinctureChoices(p=>({...p,[choiceKey]:e.target.value}))}><option value="">Select skill</option>{skills.map(s=><option key={s.key} value={s.key}>{s.key}</option>)}</select>}
+            {energy&&<select aria-label={f+' energy'} className={sel} value={selected} onChange={e=>setTinctureChoices(p=>({...p,[choiceKey]:e.target.value}))}><option value="">Select energy</option>{ENERGY_TYPES.map(t=><option key={t} value={t}>{t}</option>)}</select>}
+            <button type="button" className={btn} disabled={none||!vials?.current||!!(skills||energy)&&!selected} onClick={()=>onQuickAlchemy({mode:'tincture',formula:f,...(skills?{mutagenSkill:selected}:{}),...(energy?{energy:selected}:{})})}>{f} (1 vial)</button>
+          </div>;
+        })}
         {!tinctures.length&&<div>Choose an implemented elixir formula in the formula book.</div>}
         <div className="text-[10px] text-[#9CA3AF]">Tinctures expire at the end of this turn.</div>
       </div>}
