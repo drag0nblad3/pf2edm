@@ -1,3 +1,4 @@
+import {isDniFeat} from './compendium/contentDni';
 import {familiarSkillSupport} from './rules/exploration/familiarSkillSupport';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {effectiveExplorationSkillRank,explorationTemporaryLores} from './rules/integration/temporaryMutagenSkills';
@@ -9,7 +10,7 @@ import {assuranceResult} from './rules/exploration/medicineFeats';
 import {explorationSkillModifier} from './rules/exploration/untrainedImprovisation';
 import {resolveContextualFeatCheck} from './rules/imports/runtimeModifiers';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
-import {actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredDegreeAdjustments,authoredSkillModifiers,authoredLoreSubstitution,baseAuthoredSkillAction} from './rules/exploration/authoredSkillActions';
+import {ownsActionSource,actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredDegreeAdjustments,authoredSkillModifiers,authoredLoreSubstitution,baseAuthoredSkillAction} from './rules/exploration/authoredSkillActions';
 import {ownedToolkit,toolkitCheckModifier} from './equipmentToolkits';
 import {canPryOpen,ownedPryingTool,pryingCheckModifier} from './rules/exploration/pryingTools';
 import type { SqueezeProgress } from './rules/exploration/squeeze';
@@ -140,6 +141,20 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
  const outcome=baseAuthoredSkillAction(hotspot.checkAction)==='lie'&&check.actionSkill==='diplomacy'&&!succeeded
   ?`${narrative} The listener realizes you were twisting words rather than outright lying.`:narrative;
  return {succeeded,narrative:outcome,check:{natural:result.natural,total:result.total,degree,modifier:check.modifier,dc:check.dc}};
+}
+/** A successful authored body examination can immediately reveal a second
+ * authored clue. No fabricated subject or result; use the same secret roll
+ * and typed modifier stack as the original check. */
+export function resolveForensicFollowUp(hotspot:ExplorationHotspot,check:ExplorationCheck|undefined,degree:import('../types/pf2e').DegreeOfSuccess|undefined,roll:DieRoller){
+ const follow=hotspot.forensicFollowUp,actor=check?.actor;
+ const source='feats:Ws9JlysHcFoz6WAQ';
+ if(!follow||!actor||hotspot.checkAction!=='recall-knowledge-forensic'||check.actionSkill!=='medicine'||!['success','criticalSuccess'].includes(degree??'')||isDniFeat('Forensic Acumen',source)||!ownsActionSource(actor,source)||(effectiveExplorationSkillRank(actor,'medicine')??0)<2||!actor.skills?.[follow.skill]||!validDc(follow.dc))return;
+ if(!['arcana','crafting','medicine','nature','occultism','religion','society'].includes(follow.skill))return;
+ const base=explorationSkillModifier(actor,follow.skill,'recall-knowledge');
+ const modifier=base+stackModifiers([...sessionSkillModifiers(actor,follow.skill),...familiarSkillSupport(actor,follow.skill,'recall-knowledge'),{source:'Forensic Acumen',type:'circumstance',value:2}]).total;
+ const clue:ExplorationHotspot={id:hotspot.id+':forensic-follow-up',label:'Forensic follow-up',description:'Immediate Recall Knowledge',skill:follow.skill,dc:follow.dc,isSecret:true,outcomes:follow.outcomes};
+ const result=resolveExplorationAttempt(clue,{actor,label:follow.skill,modifier,dc:follow.dc},roll);
+ return result?.check?{...result,check:result.check,skill:follow.skill,flag:follow.setFlagOnSuccess,seed:follow.noticesSeedId}:undefined;
 }
 export const APPROACH_UNAVAILABLE = 'Unavailable: the party already committed to another approach.';
 export function hotspotAttempted(results: Record<string,string>, id: string) { return Boolean(results[id] && results[id] !== APPROACH_UNAVAILABLE); }

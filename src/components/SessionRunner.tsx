@@ -56,7 +56,7 @@ import { buildCastOptions } from '../lib/spellcasting';
 import { planCastResources } from '../lib/rules/integration/spellCastResources';
 import { resolveSqueeze, squeezeEligibility } from '../lib/rules/exploration/squeeze';
 import {createHazardSearchActions,useSessionHazardProgress} from '../lib/campaigns/hazardSearch';
-import { resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
+import { resolveExplorationCheck, resolveExplorationAssurance, resolveExplorationAttempt, resolveForensicFollowUp, resolveDialogueCheck, resolveDialogueNarration } from '../lib/campaignExploration';
 import {sessionEntryResources,reconcileSessionCasters} from '../lib/campaigns/sessionEntryResources';
 import { DailyPreparationsPanel } from './DailyPreparationsPanel';
 import {
@@ -640,7 +640,13 @@ function useSessionRunnerController({
       }else resultText=`${actor.name} ${assurance?'uses Assurance for':'rolled'} ${resolved.total} (${check.label} vs DC ${check.dc}, ${degreeLabel(resolved.degree)}): ${result.narrative}`;
     }
 
+    const follow=resolveForensicFollowUp(hs,check,result.check?.degree,rollD20);
+    if(follow)resultText+=' '+follow.narrative;
     if(!claimHotspot(scene,hsId,resultText))return;
+    if(follow){
+      setHotspotGmDetails(prev=>({...prev,[hsId]:(prev[hsId]??'')+' · Forensic Acumen ('+follow.skill+'): '+formatSecretRollText(follow.check)}));
+      if(follow.succeeded)addFlagsAndSeeds(follow.flag?[follow.flag]:[],follow.seed?[follow.seed]:[]);
+    }
     if (succeeded) {
       if(!hs.isSecret)playSfx('hit');
       addFlagsAndSeeds(
@@ -653,7 +659,7 @@ function useSessionRunnerController({
     }
 
     const minutes=hotspotMinutes(hs,check?.actor,check?.actionSkill);
-    if(!check||!result.check||useAssurance||!settleExplorationInspection(actor,hs.checkAction,minutes))advanceExplorationTime(minutes,`Investigate: ${hs.label}`);
+    if(!check||!result.check||useAssurance||!settleExplorationInspection(actor,hs.checkAction,minutes))advanceExplorationTime(minutes+(follow?.check?.degree?0.1:0),`Investigate: ${hs.label}`);
 
   };
 
