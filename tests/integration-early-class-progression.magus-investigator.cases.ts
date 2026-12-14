@@ -40,9 +40,7 @@ import type {Combatant} from '../src/types/pf2e';
 import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamageMitigation';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
 import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
-import {enemy,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
-import {dispatchCombatAction,initialCombatantSnapshot,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
-import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 {
  const magus={...hero,className:'Magus',level:1,playerSubclass:'Inexorable Iron',stanceState:classStanceState('Arcane Cascade'),resistances:[],weaknesses:[],immunities:[]};
  const spell={targetId:magus.id,rawDamage:10,damageType:'fire',extra:{spell:true,attackerId:enemy.id}};
@@ -67,6 +65,70 @@ import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
  assert.equal(result.route.route,'resolver');
  assert.equal(result.snapshot.state.find(a=>a.id===lethalTarget.id)?.defeated,true);
  assert.ok(result.snapshot.state.find(a=>a.id===lethalTarget.id)?.conditions.some(k=>k.name==='Unconscious'));
+}
+
+import {searchEquipment} from '../src/lib/equipmentCompendium';
+import {TWISTING_TREE_REGRIP,TWISTING_TREE,projectTwistingTreeStaff} from '../src/lib/rules/integration/magusTwistingTree';
+import {liveWeaponTraitProfile} from '../src/lib/rules/integration/weaponHistory';
+import {getEffectiveAttackBonus} from '../src/lib/rules/combat/statistics';
+import {meleeReachFt} from '../src/lib/rules/combat/sizeEffects';
+import {wieldedParryWeapon,settleWeaponParry,weaponParryAC,reconcileWeaponParry} from '../src/lib/rules/traits/weaponParry';
+import {ordinaryAthleticsAvailable} from '../src/lib/rules/integration/ordinaryAthleticsActions';
+import {equipmentRequest,dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {roundUseIssue} from '../src/lib/rules/integration/abilityResources';
+import {enemy,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+{
+ const source=searchEquipment({type:'weapon',query:'staff'}).find(e=>e.rm&&e.baseItem==='staff'&&e.n==='Staff'&&e.category==='simple'&&e.usage==='held-in-one-hand');
+ assert.ok(source);
+ const staff={...sword,id:'staff',name:'Staff',equipmentSourceId:source.id,group:'club' as const,weaponCategory:'simple' as const,damageDie:4,damageType:'bludgeoning',traits:['Two-Hand d8'],reachFt:5,handsRequired:1 as const,attackHands:1 as const};
+ const magus:Combatant={...hero,className:'Magus',playerSubclass:'Twisting Tree',weapons:[staff],heldWeaponHands:{staff:1},shieldHeld:false,freeHands:1,skills:{athletics:8} as Combatant['skills']};
+ const two={...magus,heldWeaponHands:{staff:2},freeHands:0};
+ const target={...enemy,x:2,y:0,saves:{fortitude:5,reflex:5,will:5},reactionAvailable:false};
+ assert.equal(liveWeaponTraitProfile(magus,staff,target.id).normalDie,6);
+ assert.equal(liveWeaponTraitProfile(magus,staff,target.id).agile,true);
+ assert.equal(liveWeaponTraitProfile(two,staff,target.id).normalDie,8);
+ assert.equal(liveWeaponTraitProfile(two,staff,target.id).agile,false);
+ assert.equal(getEffectiveAttackBonus(magus,staff,null,1).bonus,getEffectiveAttackBonus(two,staff,null,1).bonus+1);
+ assert.equal(meleeReachFt(magus,staff),5);
+ assert.equal(meleeReachFt(two,staff),10);
+ assert.equal(wieldedParryWeapon(magus,staff.id),undefined);
+ assert.ok(wieldedParryWeapon(two,staff.id));
+ const parried=settleWeaponParry(two,staff.id,{encounterId:'staff-test',turnOwnerId:two.id});
+ assert.equal(weaponParryAC(parried)[0]?.value,1);
+ const released=reconcileWeaponParry({...parried,heldWeaponHands:{staff:1},freeHands:1});
+ assert.equal(weaponParryAC(released).length,0);
+ assert.equal(ordinaryAthleticsAvailable([two,target],two.id,target.id,'trip',false,geometry.strike),true);
+ assert.equal(ordinaryAthleticsAvailable([magus,target],magus.id,target.id,'trip',false,geometry.strike),false);
+ for(const other of [{...magus,className:'Fighter'},{...magus,playerSubclass:'Laughing Shadow'},{...magus,heldWeaponHands:{staff:0}},{...magus,masterCombatantId:'other'}]){
+  assert.equal(projectTwistingTreeStaff(other,staff),staff);
+ }
+ const forged={...staff,equipmentSourceId:undefined};
+ assert.equal(projectTwistingTreeStaff(magus,forged),forged);
+ const g={...geometry,encounter:{...geometry.encounter,id:'staff-test'},strike:{...geometry.strike,encounter:{...geometry.strike.encounter,id:'staff-test'}}};
+ const inCascade={...magus,stanceState:classStanceState('Arcane Cascade'),actionsRemaining:0};
+ const req=equipmentRequest('free-grip-1',magus.id,TWISTING_TREE_REGRIP,{kind:'weapon',weaponId:staff.id});
+ const snapshot=initialCombatantSnapshot([inCascade,target]);
+ const available=previewBasicAction(snapshot,req,g);
+ assert.ok(available.route==='resolver'&&available.result.allowed);
+ const paid=dispatchCombatAction(snapshot,req,0,g,new SeededRandom(42));
+ assert.ok(paid.route.route==='resolver'&&paid.route.result.status==='completed',JSON.stringify(paid.route));
+ const regripped=paid.snapshot.state.find(a=>a.id===magus.id)!;
+ assert.equal(regripped.heldWeaponHands?.staff,2);
+ assert.equal(regripped.actionsRemaining,0);
+ assert.ok(roundUseIssue(regripped,TWISTING_TREE+':regrip',{encounterId:'staff-test',round:1}));
+ const release=equipmentRequest('release-grip',magus.id,'basic:release-grip',{kind:'weapon',weaponId:staff.id});
+ const releasedAgain=dispatchCombatAction(paid.snapshot,release,paid.snapshot.revision,g,new SeededRandom(42));
+ assert.equal(releasedAgain.snapshot.state.find(a=>a.id===magus.id)?.heldWeaponHands?.staff,1);
+ const second=equipmentRequest('free-grip-2',magus.id,TWISTING_TREE_REGRIP,{kind:'weapon',weaponId:staff.id});
+ const denied=previewBasicAction(releasedAgain.snapshot,second,g);
+ assert.ok(denied.route==='resolver'&&!denied.result.allowed);
+ const next=previewBasicAction(releasedAgain.snapshot,second,{...g,strike:{...g.strike,round:2}});
+ assert.ok(next.route==='resolver'&&next.result.allowed);
+ const noStance=previewBasicAction(initialCombatantSnapshot([magus,target]),req,g);
+ assert.ok(noStance.route==='resolver'&&!noStance.result.allowed);
+ assert.equal(staff.damageDie,4);
+ assert.deepEqual(staff.traits,['Two-Hand d8']);
 }
 
 import {recordWeaponAttempt,weaponTurnId} from '../src/lib/rules/integration/weaponHistory';
