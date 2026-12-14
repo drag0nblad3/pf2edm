@@ -164,7 +164,8 @@ export function blessedSwiftnessReactionDefense(target:Combatant,enemy:Combatant
  if(!movementReaction||enemy.side!=='enemy'||target.side==='enemy'||target.defeated)return [];
  return state.flatMap(champion=>{
   if(champion.id===target.id||champion.side!=='pc'||champion.className!=='Champion'||champion.level<3||champion.championBlessing?.kind!=='swiftness'||!championAuraActive(champion))return [];
-  if(!champion.feats?.some(f=>f.publishedFeatSourceId==='class-features:Z6E1O8X7CFcyczB1'&&f.level===3&&f.actions==='passive'))return [];
+  if(!champion.feats?.some(f=>f.level===3&&f.category==='Feature'&&normalize(f.name)==='blessed swiftness'&&
+    (!f.publishedFeatSourceId||f.publishedFeatSourceId==='class-features:Z6E1O8X7CFcyczB1')))return [];
   return validateSpellPoint(champion,target,15,encounter,tileMap).ok?[{source:'class-features:Z6E1O8X7CFcyczB1:'+champion.id,type:'status' as const,value:2}]:[];
  });
 }
