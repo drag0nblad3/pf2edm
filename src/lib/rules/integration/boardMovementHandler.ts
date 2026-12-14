@@ -1,3 +1,4 @@
+import {gustingFlightChild} from './gustingSpell';
 import {clingingFollowers,clingingStepFits} from './clingingAttachment';
 import {reconcileAquaticBreath} from './aquaticBreath';
 import {extinguishSubmergedFire} from './persistentDamage';
@@ -67,7 +68,7 @@ return createMovementWindowHandler<Combatant[]>({
   canContinue:(state,invocation,next)=>{
     const actor=actorFor(state,invocation.action.context.actorId);
     if(!actor||!geometry||combatActionRestrictions(actor,{id:movementMode(invocation.action.definition.id),traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
-    if(invocation.action.definition.id===FLY&&(reviewedFlySpeed(actor)===undefined||!movementTurnAllowed(state,actor,geometry,'fly')||
+    if(invocation.action.definition.id===FLY&&((reviewedFlySpeed(actor)===undefined&&!gustingFlightChild(actor,invocation))||!movementTurnAllowed(state,actor,geometry,'fly')||
       actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
     if(invocation.action.definition.id===SWIM&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||hasCondition(actor,'Flying')))return false;
@@ -101,8 +102,9 @@ return createMovementWindowHandler<Combatant[]>({
     const profile=movementTraversalProfile(actor,mode,state,geometry.encounter,geometry.tileMap);
     const followerIds=new Set(clingingFollowers(actor,state).map(a=>a.id));
     const foes=blockingMovementEnemies(actor,to,state).filter(c=>!followerIds.has(c.id));
-    const normalAllowance=movementAllowanceFt(actor,state,mode,mode==='fly'?reviewedFlySpeed(actor):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance);
-    const allowance=mode==='stride'&&invocation.action.context.instance?.mode==='subordinate'&&invocation.action.context.parentActionId==='activity:fan-dancer-feint'?Math.min(10,normalAllowance):normalAllowance;
+    const gusting=mode==='fly'&&gustingFlightChild(actor,invocation);
+    const ordinaryAllowance=movementAllowanceFt(actor,state,mode,mode==='fly'?(gusting?10:reviewedFlySpeed(actor)):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance);
+    const allowance=gusting||mode==='stride'&&invocation.action.context.instance?.mode==='subordinate'&&invocation.action.context.parentActionId==='activity:fan-dancer-feint'?Math.min(10,ordinaryAllowance):ordinaryAllowance;
     const waived=mode==='tumble'&&(scamperUnderfoot(actor)||!!ownedArchetypeGrant(actor,'acrobat')&&progress.tumbleTerrainWaived!==false);
     const rawRoute=invocation.action.context.facts['movement.path'];
     const sprintSurface=mode==='stride'&&Array.isArray(rawRoute)&&rawRoute.every((k):k is string=>typeof k==='string')&&waterSprintLiveStep(actor,geometry.tileMap,rawRoute,tileKey(to.x,to.y),allowance,diagonalSteps(actor));

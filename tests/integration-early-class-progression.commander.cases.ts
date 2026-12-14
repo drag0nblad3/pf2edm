@@ -206,7 +206,7 @@ import {getRecallSkillOptions,resolveOrganizedPlayRecallKnowledge} from '../src/
  const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',3));
  const source='class-features:WXATTZWhe3QpyrYR';
  assert.ok(sheet.feats.some(f=>f.publishedFeatSourceId===source));
- const actor:Combatant={...hero,className:'Commander',level:3,feats:sheet.feats,lores:[{name:'Warfare Lore',modifier:12,profRank:4}],conditions:[]};
+ const actor:Combatant={...hero,className:'Commander',level:3,feats:sheet.feats,lores:[{name:'Warfare Lore',modifier:12,profRank:4}],conditions:[],skills:Object.fromEntries(Object.entries(sheet.skills).map(([skill,row])=>[skill,row.modifier])),skillRanks:Object.fromEntries(Object.entries(sheet.skills).map(([skill,row])=>[skill,row.profRank]))};
  const target:Combatant={...enemy,traits:['animal'],recallLoreSubjects:undefined,recallKnowledgeDC:16};
  const option=getRecallSkillOptions(actor,target).find(o=>o.id==='lore:Warfare Lore');
  assert.ok(option);

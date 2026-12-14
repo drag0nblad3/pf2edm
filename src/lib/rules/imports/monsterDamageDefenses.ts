@@ -71,8 +71,8 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
  const components:DamageComponent[]=normalized.flatMap((p,i)=>{
   const precision=p.precision??0;
   const partTags=isPhysical(p.type)||context?.explicitMaterialDamage===true?(materials??[]).map(sourceTag):[];
-  return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision,tags:partTags,resistanceIgnores:p.resistanceIgnores}]:[]),
-   ...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const,tags:partTags,resistanceIgnores:p.resistanceIgnores}]:[])];
+  return [...(p.amount>precision?[{source:'packet:'+i,type:p.type,amount:p.amount-precision,tags:partTags,resistanceIgnores:p.resistanceIgnores,defenseAlternative:p.defenseAlternative}]:[]),
+   ...(precision?[{source:'packet:'+i+':precision',type:p.type,amount:precision,category:'precision' as const,tags:partTags,resistanceIgnores:p.resistanceIgnores,defenseAlternative:p.defenseAlternative}]:[])];
  });
  const labels=new Map<string,string>();
  const valued=(kind:string,defs:readonly {type:string;value:number}[]):ValuedDefense[]=>defs.map((d,i)=>{
