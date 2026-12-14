@@ -1,3 +1,4 @@
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {bullyingStaffSizeLimit} from '../integration/staffAcrobat';
 import {deadweightSizeLimit} from '../integration/deadweightMutagenRules';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -17,8 +18,15 @@ export function athleticsTargetSizeLimit(actor:Pick<Combatant,'level'|'feats'|'s
    (f.publishedFeatSourceId??f.id)===titanSource)));
  return titan?(rank>=8?3:2):1;
 }
-export function athleticsTargetSizeAllowed(actor:Pick<Combatant,'level'|'feats'|'skillRanks'|'size'>&Partial<Combatant>,target:Pick<Combatant,'size'>,action?:string){
- return creatureSizeRank(target.size)-creatureSizeRank(actor.size)<=Math.max(athleticsTargetSizeLimit(actor),deadweightSizeLimit(actor.conditions??[],action),bullyingStaffSizeLimit(actor,action));
+/** Only the maneuver's size comparison changes, never actual footprint/reach. */
+export function maneuverSizeRank(actor:Partial<Combatant>,action?:string):number{
+ const rank=creatureSizeRank(actor.size);
+ const larger=(action===undefined||['disarm','grapple','reposition','shove','trip'].includes(action))&&actor.wornArmorCategory==='heavy'&&
+  ownsReviewedClassFeat(actor,{source:'feats:BrBDJxzIUFpmCG1V',name:'Larger Than Life (Guardian)',className:'guardian',level:1},true);
+ return larger?Math.min(5,rank+1):rank;
+}
+export function athleticsTargetSizeAllowed(actor:Pick<Combatant,'level'|'feats'|'skillRanks'|'size'>&Partial<Combatant>,target:Pick<Combatant,'size'>&Partial<Combatant>,action?:string){
+ return maneuverSizeRank(target,action)-maneuverSizeRank(actor,action)<=Math.max(athleticsTargetSizeLimit(actor),deadweightSizeLimit(actor.conditions??[],action),bullyingStaffSizeLimit(actor,action));
 }
 export function heldByGrappler(target:Pick<Combatant,'conditions'>,actorId:string){
  return target.conditions.filter(c=>(c.name==='Grabbed'||c.name==='Restrained')&&c.sourceId===actorId);

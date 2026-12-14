@@ -1,3 +1,4 @@
+import {ADVENTURERS_KIT_ID,isKitComponentRecord} from '../data/campaigns/adventurersKit';
 import { ABSALOM_OUTFITTER_CATALOG, type OutfitterSupplyItem } from '../data/outfitterCatalog';
 import { lookupEquipmentByName, searchEquipment, equipmentMerchantType, type EquipmentRecord } from './equipmentCompendium';
 import type { CampaignState } from '../types/pf2e';
@@ -26,7 +27,7 @@ export function merchantCatalog():readonly MerchantOffer[]{
   const priceGp=source?.pricePer===1&&source.priceGp!==undefined&&source.priceGp>0?source.priceGp:supply.priceGp;
   result.push({kind:'supply',id:supply.catalogId,name:supply.name,level:source?.l??fallback,priceGp,pricePer:1,type:supply.category,rarity:source?.ra==='uncommon'?'uncommon':'common',description:supply.description,tags:[supply.shortTag,supply.tacticalTip,...(source?.t??[])],supply:{...supply,priceGp,template:{...supply.template,priceGp}}});
  }
- const records=searchEquipment().filter(e=>allowed.has(e.type)&&Number.isInteger(e.l)&&e.l>=0&&e.l<=20&&Number.isFinite(e.priceGp)&&e.priceGp!>0&&Number.isInteger(e.pricePer)&&e.pricePer>=1)
+ const records=searchEquipment().filter(e=>!isKitComponentRecord(e)&&allowed.has(e.type)&&Number.isInteger(e.l)&&e.l>=0&&e.l<=20&&Number.isFinite(e.priceGp)&&e.priceGp!>0&&Number.isInteger(e.pricePer)&&e.pricePer>=1)
   .sort((a,b)=>Number(b.rm)-Number(a.rm)||a.id.localeCompare(b.id));
  for(const e of records){
   if(seen.has(key(e.n)))continue;seen.add(key(e.n));
@@ -56,6 +57,8 @@ export function selectMerchantStock(pool:readonly MerchantOffer[],campaignId:str
  }
  const staple=pool.find(i=>i.id==='shop-minor-healing-potion'&&i.rarity==='common'&&i.level<=cap);
  if(staple&&!selected.some(i=>i.id===staple.id))selected.push(staple);
+ const kit=pool.find(i=>i.id===ADVENTURERS_KIT_ID&&i.kind==='equipment'&&i.rarity==='common'&&i.level<=cap);
+ if(kit&&!selected.some(i=>i.id===kit.id))selected.push(kit);
  // Basic ammunition is always on the shelf so a ranged character can restock mid-expedition.
  for(const name of BASIC_AMMUNITION){const ammo=pool.find(i=>i.kind==='equipment'&&i.name===name&&i.equipment.type==='ammo'&&i.rarity==='common'&&i.level<=cap);if(ammo&&!selected.some(i=>i.id===ammo.id))selected.push(ammo);}
  // Formula books are always on the shelf so any character can record formulas.

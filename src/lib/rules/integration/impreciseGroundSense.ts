@@ -4,15 +4,16 @@ import {hasModification} from './constructModificationChoices';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {footprintCells,creatureDistanceFt,tileKey,getTileElevationFt} from '../combat/gridGeometry';
 import {isAirborne} from '../combat/groundContact';
-import {impreciseRange,ownedSenseSource,publishedSenseSource} from './publishedSenseSource';
+import {publishedSenseRange,ownedSenseSource,publishedSenseSource} from './publishedSenseSource';
 
 /** The structured source sense is the grant. A companion glossary item, if
  * present, must be the actual ordinary owned projection, never custom prose. */
-export const isPublishedTremorsenseRoot=(id:string)=>impreciseRange(publishedSenseSource(id),'tremorsense')!==undefined;
+export const isPublishedTremorsenseRoot=(id:string)=>publishedSenseRange(publishedSenseSource(id),'tremorsense','imprecise')!==undefined;
+export const isPublishedPreciseTremorsenseRoot=(id:string)=>publishedSenseRange(publishedSenseSource(id),'tremorsense','precise')!==undefined;
 const slug=(a:{name:string;slug?:string})=>a.slug??a.name.trim().toLowerCase().replace(/[\s_]+/g,'-');
 const ordinary=(s:string)=>['[Reference: Tremorsense]','@Localize[PF2E.NPC.Abilities.Glossary.Tremorsense]'].includes(s);
-export function publishedTremorsenseRange(actor:Combatant):number|undefined{
- const src=ownedSenseSource(actor),range=impreciseRange(src,'tremorsense');
+function boundTremorsense(actor:Combatant,acuity:'imprecise'|'precise'):number|undefined{
+ const src=ownedSenseSource(actor),range=publishedSenseRange(src,'tremorsense',acuity);
  if(!src||range===undefined)return;
  const rows=(src.abilities??[]).filter(a=>slug(a).startsWith('tremorsense'));
  const owned=(actor.abilities??[]).filter(a=>a.ruleSlug?.startsWith('tremorsense'));
@@ -24,6 +25,13 @@ export function publishedTremorsenseRange(actor:Combatant):number|undefined{
   a.description==='Published rule (manual unless separately automated): '+row.text?range:undefined;
 }
 
+export const publishedTremorsenseRange=(actor:Combatant)=>boundTremorsense(actor,'imprecise');
+export const publishedPreciseTremorsenseRange=(actor:Combatant)=>boundTremorsense(actor,'precise');
+export function preciseTremorsenseReaches(observer:Combatant,target:Combatant,tiles:Map<string,GridTile>):boolean{
+ const range=publishedPreciseTremorsenseRange(observer);
+ return range!==undefined&&groundSenseReaches(observer,target,tiles,range);
+}
+
 /** The source-owned modification provides imprecise tremorsense at 30 ft. */
 export function constructTremorsenseRange(actor:Combatant,state:readonly Combatant[]):number|undefined{
  const owner=state.find(c=>c.id===actor.masterCombatantId);
@@ -33,8 +41,8 @@ export function constructTremorsenseRange(actor:Combatant,state:readonly Combata
 /** Ordinary same-surface vibration detection. Sparse tiles are ground;
  * water, walls and elevation breaks are not part of that surface. Flying
  * and incorporeal creatures do not transmit ordinary ground vibration.
- * Seek owns the check and observer-relative Hidden outcome; the sense
- * never makes a creature observed. Vertical and burrowing cases are deferred. */
+ * Acuity is determined by the source and consumed by visibility and Seek.
+ * Vertical and burrowing cases are deferred. */
 export function groundSenseReaches(observer:Combatant,target:Combatant,tiles:Map<string,GridTile>,range:number):boolean{
  if(ownedArchetypeGrant(target,'petalStep'))return false;
  if(!Number.isSafeInteger(range)||range<=0||observer.zFt!==target.zFt||creatureDistanceFt(observer,target)>range||

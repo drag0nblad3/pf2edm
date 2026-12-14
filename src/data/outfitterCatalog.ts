@@ -2,6 +2,7 @@ import {publishedBombItem} from '../lib/alchemistClass';
 import {resolveConsumableReference} from '../lib/equipmentCompendium';
 import {bindAuthoredScroll,scrollAcquisition} from '../lib/rules/spellcasting/scrollCasting';
 import {POTENCY_CRYSTAL_SOURCE,potencyCrystalStock} from '../lib/rules/integration/talismanStock';
+import {consumableLightStock} from '../lib/rules/integration/consumableLightDefinitions';
 import {reviewedOrdinaryDoseStock} from '../lib/rules/integration/healingConsumableAdmission';
 import {lookupEquipment} from '../lib/equipmentCompendium';
 import { ConsumableItem } from '../types/pf2e';
@@ -131,7 +132,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
     priceGp: 4,
     category: 'talisman',
     shortTag: 'Talisman · +1 striking',
-    description: 'Affix to a weapon. Free activation before its attack roll makes the weapon +1 striking until the end of the turn. Activation pending engine support.',
+    description: 'Affix to a weapon. Free activation before its attack roll makes the weapon +1 striking until the end of the turn. Choose the optional activation in the ordinary Strike prompt.',
     tacticalTip: 'Prepare an eligible weapon in exploration before combat.',
     template: {
       name: 'Potency Crystal',
@@ -139,7 +140,7 @@ export const ABSALOM_OUTFITTER_CATALOG: OutfitterSupplyItem[] = [
       equipmentSourceId:POTENCY_CRYSTAL_SOURCE,
       itemLevel:1,
       priceGp: 4,
-      effectNote: 'Affix to a weapon; free activation before its attack roll. +1 striking until end of turn. Activation not yet automated.',
+      effectNote: 'Affix to a weapon; free activation before its attack roll. +1 striking until end of turn. Choose Activate Potency Crystal in the ordinary Strike prompt.',
     },
   },
   {
@@ -369,7 +370,7 @@ export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCata
     }
     // Reuse native single-use stock authority for rewards beyond the starter catalog.
     const source=resolveConsumableReference(undefined,rawLabel);
-    const dose=reviewedOrdinaryDoseStock(source,idPrefix+'-published-dose',quantity);
+    const dose=reviewedOrdinaryDoseStock(source,idPrefix+'-published-dose',quantity)??consumableLightStock(source,idPrefix+'-published-light',quantity);
     return dose?{...dose,priceGp:source?.priceGp}:null;
   }
   const entry=matches[0];
@@ -378,7 +379,7 @@ export function matchLootToConsumable(lootName:string,idPrefix:string,supplyCata
   const inscription=entry.name.match(/^Scroll of (.+) \(Rank ([1-3])\)$/i);
   if(inscription)return bindAuthoredScroll(item,inscription[1],Number(inscription[2]));
   const source=resolveConsumableReference(item.equipmentSourceId,entry.name);
-  const dose=reviewedOrdinaryDoseStock(source,item.id,quantity);
+  const dose=reviewedOrdinaryDoseStock(source,item.id,quantity)??consumableLightStock(source,item.id,quantity);
   if(dose&&dose.category===item.category)return {...dose,name:item.name,priceGp:item.priceGp};
   const bomb=entry.category==='bomb'&&source?publishedBombItem(source):undefined;
   return bomb&&!bomb.riderManual?{...item,...bomb,name:item.name}:item;

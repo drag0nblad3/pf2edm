@@ -1,3 +1,4 @@
+import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {composeArmorClass,verifiedArmorClassBasis,type ArmorClassBasis} from './rules/resolution/armorClass';
 import { explicitRuneTier, importedArmorRunes, importedArmorRuneTiers } from './rules/imports/equipmentProvenance';
@@ -31,6 +32,16 @@ function knownArmorAC(pc:CharacterSheet, item:InventoryItemEntry|undefined):numb
   const rank=pc.sheetDetails?.proficiencies?.armor?.[armor.category];
   if (rank===undefined || ![0,2,4,6,8].includes(rank)) return;
   return composeArmorClass({ownerId:pc.id,level:pc.level,rank,dexterity:pc.attributes.dex,armorSource:item?.equipmentSourceId??'armor:ordinary',armorItemBonus:armor.acBonus,potency:0,dexterityCap:armor.dexCap})?.ac;
+}
+
+/** Source-owned defensive profile change without changing the worn item or runes. */
+export function reprojectVerifiedDefensiveProfile(before:CharacterSheet,after:CharacterSheet):CharacterSheet|undefined{
+ const oldItems=worn(ensureCharacterInventory(before)),newItems=worn(ensureCharacterInventory(after));
+ if(oldItems.length>1||newItems.length!==oldItems.length||oldItems.some((item,i)=>item.id!==newItems[i].id))return;
+ const runes=itemRunes(oldItems[0]),oldAC=knownArmorAC(before,oldItems[0]),nextAC=knownArmorAC(after,newItems[0]);
+ if(!runes||runes.potency!==before.armorPotency||runes.resilient!==before.armorResilient||
+    oldAC===undefined||nextAC===undefined||before.ac!==oldAC+runes.potency)return;
+ return {...after,ac:nextAC+runes.potency};
 }
 
 /** Recalculate the same worn item's AC after a source-owned proficiency
@@ -111,6 +122,17 @@ export function wornArmorCategories(pc:CharacterSheet):ArmorCategory[] {
   return categories;
 }
 
+const regimentTraining={source:'feats:sebJQz7jABxL0pQS',name:'Armored Regiment Training',className:'commander',level:1};
+export function ownsArmoredRegimentTraining(pc:Pick<CharacterSheet,'className'|'level'|'feats'>):boolean{
+ return ownsReviewedClassFeat({...pc,side:'pc'},regimentTraining,true);
+}
+/** Treat verified heavy armor as one Bulk lighter for this owner, without
+ * mutating the item or its physical source Bulk. */
+export function regimentArmorBulk(pc:Pick<CharacterSheet,'className'|'level'|'feats'>,item:InventoryItemEntry):number|undefined{
+ if(!ownsArmoredRegimentTraining(pc)||item.category!=='armor'||item.bulk===undefined||item.bulk<1)return;
+ const source=resolveEquipmentReference(item.equipmentSourceId,[stripItemRunes(item.name)],'armor');
+ if(source?.category==='heavy'&&normItemName(source.n)===normItemName(stripItemRunes(item.name)))return Math.max(0,item.bulk-1);
+}
 /** Sleeping in armor is an explicit rest choice, not inferred from the
  * normal daytime equipment loadout. Only one identifiable worn suit can
  * authorize it; Comfort and Steel Skin waive this cause of fatigue. */
@@ -121,7 +143,7 @@ export function nightlyArmorOption(pc:CharacterSheet):{name:string;causesFatigue
  const source=resolveEquipmentReference(item.equipmentSourceId,[name],'armor');
  if(!source||normItemName(source.n)!==normItemName(name)||!['light','medium','heavy'].includes(source.category??''))return;
  const steelSkin=(pc.skills.survival?.profRank??0)>=2&&!!ownedArchetypeGrant({...pc,side:'pc'},'steelSkin');
- return {name:item.name,causesFatigue:!source.t.includes('comfort')&&!steelSkin};
+ return {name:item.name,causesFatigue:!source.t.includes('comfort')&&!steelSkin&&!ownsArmoredRegimentTraining(pc)};
 }
 
 const categories:readonly ArmorCategory[]=['unarmored','light','medium','heavy'];

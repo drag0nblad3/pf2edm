@@ -16,11 +16,13 @@ export const morayHoldModifiers:readonly HoldModifierGrant[]=[
 ];
 export interface HeldDamagePolicy {
  save:'fortitude'|null;
- die:6|8|10;
+ die:4|6|8|10|12;
  dice?:number;
  bonus:number;
  dc:number;
  damageType:'piercing'|'bludgeoning';
+ /** Additional typed component of the same damage roll, never a separate save. */
+ secondary?:{type:'acid';dice:number;die:4|6|8|10|12;bonus:number};
  attack:boolean;
  require:'grabbed'|'hold';
  holdModifiers:readonly HoldModifierGrant[];

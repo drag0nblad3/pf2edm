@@ -182,7 +182,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const assured=mode==='assurance'||mode==='nature-assurance';
     if(!canTreatWoundsTargets(restClock,practitioner,targets.map(p=>p.id),skill))return;
     const rank = effectiveExplorationSkillRank(practitioner,skill)??0;
-    const mod=recoveryMedicineModifier(practitioner,toolkit,mode,rank,'freshMedicineIngredients' in currentNode&&currentNode.freshMedicineIngredients===true);
+    const mod=recoveryMedicineModifier(practitioner,toolkit,mode,rank,'freshMedicineIngredients' in currentNode&&currentNode.freshMedicineIngredients===true,'wildernessMedicine' in currentNode&&currentNode.wildernessMedicine===true);
     const fixed=assuranceResult(practitioner,skill,practitioner.level,rank);
     if(assured&&fixed===undefined)return;
     if(mode==='risky-surgery'&&(targets.length!==1||!canUseRiskySurgery(practitioner,rank,partyHp[targets[0].id]??targets[0].maxHp)))return;

@@ -1,3 +1,5 @@
+import {hazardSearchPlans} from '../lib/campaigns/hazardSearch';
+import {formatDuration} from '../lib/restTracking';
 import {ChevronDown,ChevronRight,Moon} from 'lucide-react';
 import type {ExplorationScene} from '../types/pf2e';
 import type {SessionRunnerViewContext} from './SessionRunner';
@@ -46,7 +48,7 @@ export function ExplorationSceneIntro({node:currentNode,context}:{node:Explorati
               {'discoveredName' in context.hazardSearch && context.hazardSearch.discoveredName ? (
                 <p className="text-[#E5B85C]">Discovered: {context.hazardSearch.discoveredName}. {context.hazardSearch.phase==='disabled'?'Disabled.':context.hazardSearch.phase==='spent'?'Spent.':(context.hazardChoices.length||context.frozenActions.length||context.pitEntries.length||context.complexActions.length||context.areaChoices.length||context.nooseActions.length)?'Choose an agent to approach the mechanism or enter the optional area.':'Avoid this threshold; full hazard interaction is not yet available.'}</p>
               ) : context.hazardSearch.actors.length ? (
-                <div className="flex flex-wrap gap-2">{context.hazardSearch.actors.map(pc=><button key={pc.id} type="button" disabled={currentNode.hotspots.some(h=>context.squeezeProgress[h.id]?.stuck)} onClick={()=>context.handleHazardSearch(pc.id)} className="px-3 py-2 rounded border border-[#D4A24C]/45 text-[#E5B85C]">{pc.name} · Search (10 min)</button>)}</div>
+                <div className="flex flex-wrap gap-2">{context.hazardSearch.actors.flatMap(pc=>hazardSearchPlans(pc).map(plan=><button key={pc.id+':'+plan.thorough} type="button" disabled={currentNode.hotspots.some(h=>context.squeezeProgress[h.id]?.stuck)} onClick={()=>context.handleHazardSearch(pc.id,plan.thorough)} className="px-3 py-2 rounded border border-[#D4A24C]/45 text-[#E5B85C]">{pc.name} · {plan.thorough?'Thorough Search':plan.minutes?'Search':'Notice'} ({formatDuration(plan.minutes)})</button>))}</div>
               ) : <p className="text-[#9CA3AF]">No further eligible search available. The main route remains open.</p>}
               {context.hazardChoices.length>0&&<div className="space-y-2">
                 <p>{currentNode.id==='node-s8-corin-cliff-run'?'Optional supply tunnel — one agent approaches alone; the rest wait outside the burst area.':currentNode.id==='node-s3-heist-staging'?'Optional wharf lockup — one agent grasps or examines the latch while the rest wait clear.':'Optional side office — one agent approaches while the rest remain in the foyer.'} The main route stays open.</p>

@@ -192,3 +192,134 @@ assert.deepEqual(socialClassFeatModifiers(lord,{...territorial,checkAction:'requ
 assert.equal(resolveDialogueCheck(territorial,[lord],'auto')?.modifier,(resolveDialogueCheck({...territorial,claimedTerritoryOwnerIds:[]},[lord],'auto')?.modifier??NaN)+1);
 
 import './creature-context-class-feats.cases';
+
+// Exact Aurochs-Headed ownership applies only to the appropriate authored action/target.
+const aurochs={...speaker,level:3,feats:[{...classifyImportedFeat('Aurochs-Headed','Skill',3),publishedFeatSourceId:'feats:nTHhkHfAItjrO9d9'}]};
+const orcImpression:DialogueOption={...request,checkAction:'make-impression',targetTraits:['orc']};
+assert.equal(resolveDialogueCheck(orcImpression,[aurochs],'auto')?.modifier,8);
+assert.equal(resolveDialogueCheck({...orcImpression,targetTraits:['human']},[aurochs],'auto')?.modifier,7);
+assert.equal(resolveDialogueCheck(orcImpression,[{...aurochs,feats:[]}],'auto')?.modifier,7);
+assert.equal(resolveDialogueCheck({...orcImpression,checkAction:'request'},[aurochs],'auto')?.modifier,7);
+
+import {lowHpSkillModifiers,lowLevelSkillSources,contextualLowLevelSkillModifiers} from '../src/lib/rules/exploration/lowLevelSkillFeats';
+import {followExpertStealth} from '../src/lib/rules/combat/encounterExplorationSetup';
+import {naturalMedicineIngredientDelta} from '../src/lib/rules/exploration/medicineFeats';
+import {sessionSkillModifiers} from '../src/lib/campaigns/challengeChecks';
+const skillSource=(name:string,source:string,level:number,category:'Skill'|'General'|'Archetype'='Skill')=>({...classifyImportedFeat(name,category,level),publishedFeatSourceId:source});
+const woundedRaven={...base,level:3,currentHp:4,maxHp:20,lores:[{name:'Zevgavizeb Lore',modifier:5,profRank:2 as const}],feats:[skillSource("Ravening's Desperation",lowLevelSkillSources.ravening,1)]};
+assert.equal(lowHpSkillModifiers(woundedRaven,'survival')[0]?.value,2);
+assert.equal(sessionSkillModifiers(woundedRaven,'stealth').find(m=>m.source===lowLevelSkillSources.ravening)?.value,2);
+assert.equal(lowHpSkillModifiers({...woundedRaven,currentHp:5},'stealth')[0]?.value,1);
+assert.deepEqual(lowHpSkillModifiers({...woundedRaven,currentHp:10},'stealth'),[]);
+assert.deepEqual(lowHpSkillModifiers(woundedRaven,'athletics'),[]);
+const herbal={...base,level:2,feats:[skillSource('Natural Medicine','feats:WC4xLBGmBsdOdHWu',1),skillSource('Herbalist Dedication',lowLevelSkillSources.herbalist,2,'Archetype'),skillSource('Fresh Ingredients',lowLevelSkillSources.fresh,2)]};
+assert.equal(naturalMedicineIngredientDelta(herbal,2,'nature',false,[]),2);
+assert.equal(naturalMedicineIngredientDelta(herbal,2,'nature',true,[],true),4);
+assert.equal(naturalMedicineIngredientDelta(herbal,2,'nature-assurance',true,[],true),0);
+const keen={...base,level:3,feats:[skillSource('Keen Follower',lowLevelSkillSources.keenFollower,3,'General')]};
+const lead={...base,skills:{...base.skills,stealth:{profRank:4 as const,modifier:10}}};
+assert.equal(followExpertStealth(keen,lead,1).totalCirc,3);
+assert.equal(followExpertStealth({...keen,feats:[]},lead,1).totalCirc,2);
+const guard={...base,level:3,feats:[skillSource('Zephyr Guard Dedication',lowLevelSkillSources.zephyrGuard,2,'Archetype'),skillSource('Know the Beat',lowLevelSkillSources.knowBeat,3)]};
+const gather:DialogueOption={...request,checkAction:'gather-information'};
+assert.equal(resolveDialogueCheck(gather,[guard],'auto')?.modifier,(resolveDialogueCheck(gather,[{...guard,feats:[]}],'auto')?.modifier??NaN)+1);
+const curseReader={...base,level:2,skills:{...base.skills,occultism:{profRank:2 as const,modifier:8}},feats:[skillSource('Curse Maelstrom Dedication',lowLevelSkillSources.curseMaelstrom,2,'Archetype'),skillSource('Familiar Oddities',lowLevelSkillSources.familiarOddities,2)]};
+const cursedItem:ExplorationHotspot={id:'curse-id',label:'Identify curse',description:'Identify cursed item',checkAction:'identify-magic-item',skill:'occultism',targetTraits:['curse'],dc:20,outcomes:{success:'Identified'}};
+assert.equal(contextualLowLevelSkillModifiers(curseReader,cursedItem,'occultism')[0]?.value,2);
+assert.equal(resolveExplorationCheck(cursedItem,[curseReader],'auto')?.modifier,(resolveExplorationCheck({...cursedItem,targetTraits:[]},[curseReader],'auto')?.modifier??NaN)+2);
+assert.deepEqual(contextualLowLevelSkillModifiers(curseReader,{...cursedItem,targetTraits:[]},'occultism'),[]);
+
+import {escapeMapPenalty,nimbleCrawlRank} from '../src/lib/rules/exploration/lowLevelSkillFeats';
+import {effectiveConditions} from '../src/lib/rules/effects/conditions';
+import {projectCombatConditions} from '../src/lib/rules/integration/combatConditionProjection';
+const slippery={level:2,side:'pc' as const,skillRanks:{athletics:2 as const,acrobatics:4 as const},feats:[skillSource('Slippery Prey',lowLevelSkillSources.slipperyPrey,2)]};
+assert.equal(escapeMapPenalty(slippery,'athletics',1,-5),-4);
+assert.equal(escapeMapPenalty(slippery,'acrobatics',2,-10),-8);
+assert.equal(escapeMapPenalty({...slippery,level:7,skillRanks:{athletics:6}},'athletics',2,-10),-6);
+assert.equal(escapeMapPenalty({...slippery,level:15,skillRanks:{athletics:8}},'athletics',2,-10),0);
+assert.equal(escapeMapPenalty({...slippery,feats:[]},'athletics',2,-10),-10);
+const nimble={level:15,side:'pc' as const,skillRanks:{acrobatics:8 as const},feats:[skillSource('Nimble Crawl',lowLevelSkillSources.nimbleCrawl,2)],conditions:[{name:'Prone' as const}]};
+assert.equal(nimbleCrawlRank(nimble),8);
+assert.equal(effectiveConditions(projectCombatConditions(nimble)).has('prone'),true);
+assert.equal(effectiveConditions(projectCombatConditions(nimble)).has('off-guard'),false);
+assert.equal(effectiveConditions(projectCombatConditions({...nimble,conditions:[...nimble.conditions,{name:'Grabbed' as const}]})).has('off-guard'),true);
+assert.equal(effectiveConditions(projectCombatConditions({...nimble,feats:[]})).has('off-guard'),true);
+
+import {quietAlliesGroupModifier,tacticalAcumenLore} from '../src/lib/rules/exploration/lowLevelSkillFeats';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {getRecallSkillOptions} from '../src/lib/rules/combat/recallKnowledge';
+import {applyPostSpawnExploration} from '../src/lib/rules/combat/encounterEnemies';
+const quietLeader={level:3,side:'pc' as const,skillRanks:{stealth:4 as const},feats:[skillSource('Quiet Allies',lowLevelSkillSources.quietAllies,2)]};
+const ordinaryFollower={level:3,side:'pc' as const,feats:[]};
+const keenFollower={...ordinaryFollower,feats:[skillSource('Keen Follower',lowLevelSkillSources.keenFollower,3,'General')]};
+const group=[{owner:quietLeader,modifier:10},{owner:ordinaryFollower,modifier:3},{owner:keenFollower,modifier:7}];
+assert.equal(quietAlliesGroupModifier(quietLeader,group),7);
+assert.equal(quietAlliesGroupModifier(quietLeader,group.slice(0,2)),3);
+assert.equal(quietAlliesGroupModifier({...quietLeader,feats:[]},group),undefined);
+assert.equal(quietAlliesGroupModifier(quietLeader,group.slice(0,1)),undefined);
+const quietScene={id:'quiet-allies-fixture',title:'Fixture',subtitle:'Fixture',description:'Fixture',severity:'Low' as const,xpReward:0,gridWidth:8,gridHeight:8,ambientLight:'bright' as const,terrainTiles:[],pcSpawns:[{x:1,y:1},{x:2,y:1}],enemies:[]};
+const quietSheet={...base,id:'quiet-leader',level:3,explorationActivity:'Avoid Notice' as const,feats:quietLeader.feats,skills:{...base.skills,stealth:{profRank:4 as const,modifier:10}}};
+const followerSheet={...base,id:'quiet-follower',level:3,explorationActivity:'Follow the Expert' as const,feats:keenFollower.feats,skills:{...base.skills,stealth:{profRank:0 as const,modifier:1}}};
+const quietActors=initializeCombatants([quietSheet,followerSheet],quietScene,[]).filter(c=>!c.masterCombatantId).map(c=>({...c,conditions:[],initiative:1}));
+const quietEnemy={...quietActors[0],id:'quiet-foe',side:'enemy' as const,traits:['humanoid'],perception:0,conditions:[]};
+const quietEntries=quietActors.map(c=>({combatantId:c.id,pcName:c.name,stealthTotal:1}));
+let groupRolls=0;
+const quietResult=applyPostSpawnExploration([...quietActors,quietEnemy],[quietSheet,followerSheet],quietScene,quietEntries,[],{next:()=>{groupRolls++;return 0.99;}});
+assert.equal(groupRolls,1);
+for(const c of quietResult.filter(c=>c.side==='pc')){
+ assert.equal(c.initiative,1);
+ assert.ok(c.conditions.some(k=>k.name==='Undetected'&&k.vsId===quietEnemy.id));
+}
+const tactician={...quietActors[0],feats:[skillSource('Tactical Acumen',lowLevelSkillSources.tacticalAcumen,2)],lores:[{name:'Warfare Lore',modifier:10,profRank:4 as const}]};
+const troop={...quietEnemy,traits:['humanoid','troop'],recallLoreSubjects:undefined};
+assert.equal(tacticalAcumenLore(tactician,tactician.lores[0],troop.traits),true);
+assert.equal(getRecallSkillOptions(tactician,troop).find(o=>o.id==='lore:Warfare Lore')?.dcAdjustment,-2);
+assert.equal(getRecallSkillOptions({...tactician,feats:[]},troop).some(o=>o.id==='lore:Warfare Lore'),false);
+assert.equal(getRecallSkillOptions(tactician,{...troop,traits:['humanoid']}).some(o=>o.id==='lore:Warfare Lore'),false);
+assert.equal(getRecallSkillOptions({...tactician,lores:[{...tactician.lores[0],profRank:2}]},troop).some(o=>o.id==='lore:Warfare Lore'),false);
+
+ // Explicit authored context is carried through the real dialogue/exploration check routes.
+ const faithful={...base,level:2,skills:{...base.skills,religion:{profRank:4 as const,modifier:10},diplomacy:{profRank:2 as const,modifier:5},intimidation:{profRank:2 as const,modifier:5}},feats:[skillSource('Exhort the Faithful',lowLevelSkillSources.exhortFaithful,2)]};
+ const faithfulRequest:DialogueOption={...request,sameFaithActorIds:[faithful.id]};
+ assert.equal(resolveDialogueCheck(faithfulRequest,[faithful],'auto')?.label,'Religion · Request');
+ assert.equal(resolveDialogueCheck(faithfulRequest,[faithful],'auto')?.modifier,12);
+ assert.equal(resolveDialogueCheck({...faithfulRequest,sameFaithActorIds:[]},[faithful],'auto')?.modifier,5);
+ assert.equal(resolveDialogueCheck(faithfulRequest,[{...faithful,feats:[]}],'auto')?.modifier,5);
+ assert.equal(resolveDialogueCheck({...faithfulRequest,checkAction:'coerce',skill:'intimidation'},[faithful],'auto')?.modifier,12);
+ const stagePerformer={...base,level:3,skills:{...base.skills,performance:{profRank:4 as const,modifier:8}},feats:[{...skillSource('Virtuosic Performer',lowLevelSkillSources.virtuosicPerformer,1),extra:'Singing'}]};
+ const concert:ExplorationHotspot={...show,performanceSpecialty:'singing'};
+ assert.equal(resolveExplorationCheck(concert,[stagePerformer],'auto')?.modifier,9);
+ assert.equal(resolveExplorationCheck({...concert,performanceSpecialty:'dance'},[stagePerformer],'auto')?.modifier,8);
+ assert.equal(resolveExplorationCheck(concert,[{...stagePerformer,level:7,skills:{...stagePerformer.skills,performance:{profRank:6,modifier:13}}}],'auto')?.modifier,15);
+ const strongCoercer={...base,level:3,attributes:{...base.attributes,str:3},skills:{...base.skills,intimidation:{profRank:4 as const,modifier:9}},feats:[skillSource('Intimidating Prowess',lowLevelSkillSources.intimidatingProwess,2)]};
+ const menace:DialogueOption={...request,checkAction:'coerce',skill:'intimidation',physicallyMenacingActorIds:[strongCoercer.id]};
+ assert.equal(resolveDialogueCheck(menace,[strongCoercer],'auto')?.modifier,10);
+ assert.equal(resolveDialogueCheck({...menace,physicallyMenacingActorIds:[]},[strongCoercer],'auto')?.modifier,9);
+ assert.equal(resolveDialogueCheck(menace,[{...strongCoercer,level:10,attributes:{...strongCoercer.attributes,str:5},skills:{...strongCoercer.skills,intimidation:{profRank:6,modifier:14}}}],'auto')?.modifier,16);
+ const crimeScene:ExplorationHotspot={...show,skill:'society',checkAction:undefined,crimeInvestigation:true};
+ assert.equal(resolveExplorationCheck(crimeScene,[guard],'auto')?.modifier,(resolveExplorationCheck({...crimeScene,crimeInvestigation:undefined},[guard],'auto')?.modifier??NaN)+1);
+ assert.equal(resolveDialogueCheck({...gather,crimeInvestigation:true},[guard],'auto')?.modifier,resolveDialogueCheck(gather,[guard],'auto')?.modifier);
+
+import {projectKnowTheBeatLore,builderAdditionalLores} from '../src/lib/rules/exploration/skillTrainingFeats';
+const chosenBeat={...guard.feats[1],extra:'Legal Lore',slot:'skill-3' as NonNullable<typeof guard.feats[1]['slot']>};
+const beatFeats=[guard.feats[0],chosenBeat];
+assert.deepEqual(builderAdditionalLores(beatFeats,[],3,2),[{name:'Legal Lore',profRank:2,modifier:7}]);
+assert.deepEqual(projectKnowTheBeatLore([],beatFeats,7,2),[{name:'Legal Lore',profRank:2,modifier:11}]);
+assert.deepEqual(projectKnowTheBeatLore([], [chosenBeat],3,2),[]);
+assert.deepEqual(projectKnowTheBeatLore([], [guard.feats[0],{...chosenBeat,extra:'Dragon Lore'}],3,2),[]);
+assert.deepEqual(projectKnowTheBeatLore([], [guard.feats[0],{...chosenBeat,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}],3,2),[]);
+const existingLegal=[{name:'Legal Lore',profRank:4 as const,modifier:9}];
+assert.deepEqual(projectKnowTheBeatLore(existingLegal,beatFeats,3,2),existingLegal);
+assert.deepEqual(projectKnowTheBeatLore([{name:'Legal Lore',profRank:0,modifier:2}],beatFeats,3,2),[{name:'Legal Lore',profRank:2,modifier:7}]);
+assert.equal(contextualLowLevelSkillModifiers(curseReader,{...cursedItem,checkAction:'identify-magic-oddity'},'occultism')[0]?.value,2);
+assert.deepEqual(contextualLowLevelSkillModifiers(curseReader,{...cursedItem,checkAction:'identify-magic-oddity',targetTraits:[]},'occultism'),[]);
+assert.equal(resolveExplorationCheck({...concert,checkAction:undefined},[stagePerformer],'auto')?.modifier,9);
+assert.equal(resolveExplorationCheck({...concert,checkAction:undefined,performanceSpecialty:undefined},[stagePerformer],'auto')?.modifier,8);
+
+const nativeGuard={...guard,feats:[guard.feats[0],{...guard.feats[1],category:'Archetype' as const}]};
+assert.equal(resolveDialogueCheck(gather,[nativeGuard],'auto')?.modifier,resolveDialogueCheck(gather,[guard],'auto')?.modifier);
+assert.deepEqual(projectKnowTheBeatLore([], [guard.feats[0],{...chosenBeat,category:'Archetype'}],3,2),[{name:'Legal Lore',profRank:2,modifier:7}]);
+const nativeHerbal={...herbal,feats:herbal.feats.map(f=>f.publishedFeatSourceId===lowLevelSkillSources.fresh?{...f,category:'Archetype' as const}:f)};
+assert.equal(naturalMedicineIngredientDelta(nativeHerbal,2,'nature',false,[]),2);
+const nativeCurse={...curseReader,feats:curseReader.feats.map(f=>f.publishedFeatSourceId===lowLevelSkillSources.familiarOddities?{...f,category:'Archetype' as const}:f)};
+assert.equal(contextualLowLevelSkillModifiers(nativeCurse,cursedItem,'occultism')[0]?.value,2);

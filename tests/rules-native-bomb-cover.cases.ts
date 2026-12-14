@@ -156,3 +156,174 @@ import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
  assert.equal(native.result.snapshot.state.find(c=>c.id===b.id)?.currentHp,b.currentHp); // Bomber selects primary only
 }
 console.log('Alchemist Goggles: native generated Quick Vial source, ordinary throw and Quick Bomber');
+
+// Published shrapnel material and Dread Ampoule rider, through owned native throws.
+import {publishedBombItem,publishedBombExtraMechanics} from '../src/lib/alchemistClass';
+const extraBombRows=[
+ ['equipment:ds0OdA989ZZw9km1','fear',1],['equipment:IvFEJqp2MUew65nQ','fear',3],
+ ['equipment:kpJmjm843vaMZjIu','fear',11],['equipment:MCHYtxP8E7njLC3s','fear',17],
+ ['equipment:2zDOPJy5goJjRREN','cold-iron',2],['equipment:19njoGhqVm3UYsn1','cold-iron',4],
+ ['equipment:YZ8WY378H1WFaD6s','cold-iron',12],['equipment:qmFVrqzvkGU9g5lt','cold-iron',18],
+ ['equipment:QvfHp3lgIQqqiCQF','silver',3],['equipment:WCA8vovbzZuoHzu9','silver',11],['equipment:ECqOpC2J3dc6kNjM','silver',17],
+] as const;
+for(const [id,kind,level] of extraBombRows){
+ const source=lookupEquipment(id)!;
+ const bound=publishedBombItem(source);
+ assert.ok(bound&&!bound.riderManual,source.n);
+ assert.equal(bound.itemLevel,level);
+ const mechanic=publishedBombExtraMechanics(id);
+ if(kind==='fear')assert.ok(mechanic?.effectTraits?.includes('mental'));
+ else assert.equal(mechanic?.material,kind);
+ if(level>4)continue; // Higher tiers share the same published contract.
+ const item:ConsumableItem={...bound,id:'new-bomb',quantity:1,usedThisSession:0};
+ const owner:Combatant={...hero,x:0,y:0,size:'Medium',level:4,playerAttributes:{str:0,dex:2,con:0,int:0,wis:0,cha:0},className:undefined,conditions:[],feats:[],consumables:[item],heldWeaponHands:{},heldItemHands:{'held-bomb':1},carriedItems:[{id:'held-bomb',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
+ const target:Combatant={...enemy,x:2,y:0,size:'Medium',conditions:[],feats:[],shield:undefined,reactionAvailable:false,currentHp:100,maxHp:100,immunities:[],resistances:[],weaknesses:kind==='fear'?[]:[{type:kind,value:5}]};
+ const near:Combatant={...target,id:'near-bomb',x:2,y:1,weaknesses:kind==='fear'?[]:[{type:kind,value:5}]};
+ const attack=getEffectiveAttackBonus(owner,bombWeaponProfile(owner,item),target).bonus;
+ target.ac=attack+5;
+ const tiles=new Map(),g={...defensiveGeometry.strike!,turnOwnerId:owner.id,tileMap:tiles};
+ const use=(t:Combatant,b:Combatant,die=0.45)=>routeNativeBomb(initialCombatantSnapshot([owner,t,b]),'extra-bomb:'+id,owner.id,t.id,{kind:'held',itemId:item.id},g,{next:()=>die});
+ const planned=planBombStrike([owner,target,near],owner.id,owner.id,target.id,item.id,{next:()=>0.45},tiles);
+ assert.ok(planned.ok&&planned.plan.degree==='success',JSON.stringify(planned));
+ const used=use(target,near);
+ assert.ok(used.kind==='native'&&used.result.status==='completed',JSON.stringify(used));
+ const after=used.result.snapshot.state;
+ const a=after.find(c=>c.id===owner.id)!,t=after.find(c=>c.id===target.id)!,b=after.find(c=>c.id===near.id)!;
+ assert.equal(a.actionsRemaining,2);assert.equal(a.attacksThisTurn,1);
+ assert.equal(a.consumables?.[0].usedThisSession,1);assert.equal(a.heldItemHands?.['held-bomb'],undefined);
+ if(kind==='fear'){
+  assert.equal(t.conditions.find(c=>c.name==='Frightened')?.value,1);
+  assert.ok(!b.conditions.some(c=>c.name==='Frightened'));
+  const crit=use({...target,ac:attack-3},near);
+  assert.ok(crit.kind==='native'&&crit.result.status==='completed');
+  assert.equal(crit.result.snapshot.state.find(c=>c.id===target.id)?.conditions.find(c=>c.name==='Frightened')?.value,2);
+  const immune=use({...target,immunities:['mental']},{...near,immunities:['fear']});
+  assert.ok(immune.kind==='native'&&immune.result.status==='completed');
+  assert.equal(immune.result.snapshot.state.find(c=>c.id===target.id)?.currentHp,100);
+  assert.equal(immune.result.snapshot.state.find(c=>c.id===near.id)?.currentHp,100);
+  assert.ok(!immune.result.snapshot.state.find(c=>c.id===target.id)?.conditions.some(c=>c.name==='Frightened'));
+ }else{
+  assert.equal(t.currentHp,100-planned.plan.damage.find(d=>d.targetId===target.id)!.amount-5);
+  assert.equal(b.currentHp,100-item.splashDamage!-5);
+  const miss=use({...target,ac:attack+15},near);
+  assert.ok(miss.kind==='native'&&miss.result.status==='completed');
+  assert.equal(miss.result.snapshot.state.find(c=>c.id===target.id)?.currentHp,100-item.splashDamage!-5);
+ }
+ const replay=routeNativeBomb(used.result.snapshot,'extra-bomb:'+id,owner.id,target.id,{kind:'held',itemId:item.id},g,{next:()=>{throw Error('replay rolled');}});
+ assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
+ assert.deepEqual(replay.result.snapshot.state,after);
+}
+assert.equal(publishedBombExtraMechanics('equipment:forged'),undefined);
+console.log('Dread Ampoule, Nail Bomb and Silverscrap Bomb: source tiers, native stock, rider immunity, material weakness and splash');
+
+import {addInventoryItem,ensureCharacterInventory,setInventoryItemInvested} from '../src/lib/inventoryState';
+import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
+{
+ const source=lookupEquipment('equipment:Uc88bGfysDAeaAD8')!;
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',3));
+ const acquired=addInventoryItem(sheet,{name:source.n,equipmentSourceId:source.id,carryState:'worn'});
+ assert.ok(acquired.ok);
+ const entry=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===source.id)!;
+ const invested=setInventoryItemInvested(acquired.sheet,entry.id,true);
+ assert.ok(invested.ok);
+ const owner:Combatant={...hero,x:0,y:0,size:'Medium',level:3,playerAttributes:{str:0,dex:2,con:0,int:0,wis:0,cha:0},className:undefined,conditions:[],feats:[],consumables:[fire],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:fire.name,hands:1,drawAllowed:true,consumableId:fire.id}],freeHands:1};
+ const target:Combatant={...enemy,x:2,y:0,size:'Medium',conditions:[],feats:[],shield:undefined,reactionAvailable:false,currentHp:100,maxHp:100,immunities:[],resistances:[],weaknesses:[]};
+ target.ac=getEffectiveAttackBonus(owner,bombWeaponProfile(owner,fire),target).bonus+5;
+ const bystander:Combatant={...owner,id:'backfire-ally',x:2,y:1,currentHp:100,maxHp:100,tempHp:0,reactionAvailable:false,consumables:[],heldItemHands:{},freeHands:2,carriedItems:ordinaryCombatItems(invested.sheet)};
+ const g={...defensiveGeometry.strike!,turnOwnerId:owner.id,tileMap:new Map()};
+ const use=(b:Combatant)=>routeNativeBomb(initialCombatantSnapshot([owner,target,b]),'backfire-mantle',owner.id,target.id,{kind:'held',itemId:fire.id},g,{next:()=>0.45});
+ const protectedResult=use(bystander),plainResult=use({...bystander,carriedItems:[]});
+ assert.ok(protectedResult.kind==='native'&&protectedResult.result.status==='completed',JSON.stringify(protectedResult));
+ assert.ok(plainResult.kind==='native'&&plainResult.result.status==='completed',JSON.stringify(plainResult));
+ assert.equal(protectedResult.result.snapshot.state.find(c=>c.id===bystander.id)?.currentHp,100);
+ assert.equal(plainResult.result.snapshot.state.find(c=>c.id===bystander.id)?.currentHp,99);
+}
+console.log('Backfire Mantle: real allied native bomb splash is resisted.');
+// Vitality/void bomb tiers: actual eligible recipients and damage-dependent riders.
+for(const [id,kind,level,riderValue] of [
+ ['equipment:LNd5u19GqC51ngby','vitality',1,1],['equipment:Wf94e8YNhZdIvWc9','vitality',3,1],
+ ['equipment:28osNZINXLWzqzUL','vitality',11,2],['equipment:i7bJcib5TUJKOd4Z','vitality',17,2],
+ ['equipment:Ey9g17eK5KxeuOIR','void',1,1],['equipment:Jgi6iWyH9ihgXC7w','void',3,1],
+ ['equipment:Nqy9whrqYrChgkHh','void',11,2],['equipment:HuVDfEm6U7Quq9Y4','void',17,2],
+] as const){
+ const bound=publishedBombItem(lookupEquipment(id)!);
+ assert.ok(bound&&!bound.riderManual,id);assert.equal(bound.itemLevel,level);
+ assert.equal(bound.appliesConditionToTarget?.value,riderValue);
+ assert.equal(publishedBombExtraMechanics(id)?.recipient,kind);
+ if(level>3)continue;
+ const item:ConsumableItem={...bound,id:'energy-bomb',quantity:1,usedThisSession:0};
+ const owner:Combatant={...hero,x:0,y:0,size:'Medium',level:3,playerAttributes:{str:0,dex:2,con:0,int:0,wis:0,cha:0},className:undefined,conditions:[],feats:[],consumables:[item],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
+ const target:Combatant={...enemy,x:2,y:0,size:'Medium',conditions:[],feats:[],shield:undefined,reactionAvailable:false,currentHp:100,maxHp:100,immunities:[],resistances:[],weaknesses:[],traits:kind==='vitality'?['undead']:['humanoid'],voidHealing:kind==='vitality'};
+ const near:Combatant={...target,id:'energy-near',x:2,y:1,traits:kind==='vitality'?['humanoid']:['undead'],voidHealing:kind==='void'};
+ const attack=getEffectiveAttackBonus(owner,bombWeaponProfile(owner,item),target).bonus;
+ const tiles=new Map(),g={...defensiveGeometry.strike!,turnOwnerId:owner.id,tileMap:tiles};
+ const use=(t:Combatant,b:Combatant,die=0.45)=>routeNativeBomb(initialCombatantSnapshot([owner,t,b]),'energy-bomb:'+id,owner.id,t.id,{kind:'held',itemId:item.id},g,{next:()=>die});
+ const t={...target,ac:attack+5};
+ const hit=use(t,near);assert.ok(hit.kind==='native'&&hit.result.status==='completed',JSON.stringify(hit));
+ const after=hit.result.snapshot.state;
+ const recipient=after.find(c=>c.id===t.id)!;
+ assert.equal(recipient.conditions.find(c=>c.name==='Enfeebled')?.value,1);
+ assert.equal(recipient.conditions.find(c=>c.name==='Enfeebled')?.expiresOnId,owner.id);
+ assert.equal(after.find(c=>c.id===near.id)?.currentHp,100);
+ assert.equal(after.find(c=>c.id===owner.id)?.consumables?.[0].usedThisSession,1);
+ assert.equal(after.find(c=>c.id===owner.id)?.actionsRemaining,2);
+ if(kind==='void'){
+  assert.equal(recipient.currentHp,100-item.splashDamage!);
+  assert.equal(recipient.conditions.find(c=>c.name==='Persistent Damage')?.damageFormula,item.persistentDamage?.formula);
+ }else assert.ok(recipient.currentHp<100-item.splashDamage!);
+ const miss=use({...t,ac:attack+15},near);assert.ok(miss.kind==='native'&&miss.result.status==='completed');
+ const missed=miss.result.snapshot.state.find(c=>c.id===t.id)!;
+ assert.equal(missed.currentHp,100-item.splashDamage!);
+ assert.equal(missed.conditions.some(c=>c.name==='Enfeebled'),kind==='vitality');
+ assert.ok(!missed.conditions.some(c=>c.name==='Persistent Damage'));
+ const immune=use({...t,immunities:[kind]},near);assert.ok(immune.kind==='native'&&immune.result.status==='completed');
+ assert.equal(immune.result.snapshot.state.find(c=>c.id===t.id)?.currentHp,100);
+ assert.ok(!immune.result.snapshot.state.find(c=>c.id===t.id)?.conditions.some(c=>c.name==='Enfeebled'));
+ if(kind==='vitality'){
+  const blocked=use({...t,resistances:[{type:'vitality',value:99}]},near);assert.ok(blocked.kind==='native'&&blocked.result.status==='completed');
+  assert.ok(!blocked.result.snapshot.state.find(c=>c.id===t.id)?.conditions.some(c=>c.name==='Enfeebled'));
+ }
+}
+console.log('Ghost Charge and Atrophy Bomb: source tiers, eligible vitality/void recipients, damage-gated rider and persistent-only hit');
+
+// Secondary save riders reuse the native attack transaction and source-owned
+// recovery. Only the low-level tiers need an end-to-end fixture.
+import {bombAreaSaveProfile} from '../src/lib/rules/integration/bombAreaSaveProfiles';
+for(const [id,kind,level,dc] of [
+ ['equipment:Xnqglykl3Cif8rN9','deafening',1,17],['equipment:JOaELkzLWTywhn5Z','deafening',3,20],
+ ['equipment:dsMkvuLgpOOGLWDy','deafening',11,28],['equipment:IuGydh0En8LbfnWo','deafening',17,36],
+ ['equipment:3Sij5RwC6Z1ZVuFp','nauseating',1,15],['equipment:m091zbWD9EoH6kWC','nauseating',3,17],
+ ['equipment:7WwKI53IcXVIHbkh','nauseating',11,28],['equipment:Dv1bozSbR39McpWd','nauseating',17,37],
+] as const){
+ const bound=publishedBombItem(lookupEquipment(id)!);
+ assert.ok(bound&&!bound.riderManual,id);
+ assert.equal(bombAreaSaveProfile(id)?.dc,dc);
+ if(level>3)continue;
+ const item:ConsumableItem={...bound,id:'save-bomb',quantity:1,usedThisSession:0};
+ const owner:Combatant={...hero,x:0,y:0,size:'Medium',level:3,playerAttributes:{str:0,dex:2,con:0,int:0,wis:0,cha:0},className:undefined,conditions:[],feats:[],consumables:[item],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
+ const t:Combatant={...enemy,x:3,y:0,size:'Medium',conditions:[],feats:[],shield:undefined,reactionAvailable:false,currentHp:100,maxHp:100,immunities:[],resistances:[],weaknesses:[],traits:['humanoid'],saves:{fortitude:-20,reflex:0,will:0}};
+ const target={...t,ac:getEffectiveAttackBonus(owner,bombWeaponProfile(owner,item),t).bonus+5};
+ const near={...target,id:'save-near',x:3,y:1},far={...target,id:'save-far',x:3,y:2};
+ const tiles=new Map(),g={...defensiveGeometry.strike!,turnOwnerId:owner.id,tileMap:tiles};
+ const used=routeNativeBomb(initialCombatantSnapshot([owner,target,near,far]),'save-bomb:'+id,owner.id,target.id,{kind:'held',itemId:item.id},g,{next:()=>0.45});
+ assert.ok(used.kind==='native'&&used.result.status==='completed',JSON.stringify(used));
+ const state=used.result.snapshot.state,get=(id:string)=>state.find(c=>c.id===id)!;
+ assert.equal(get(owner.id).consumables?.[0].usedThisSession,1);
+ assert.equal(get(owner.id).actionsRemaining,2);
+ if(kind==='deafening'){
+   assert.ok(get(target.id).conditions.some(c=>c.name==='Deafened'));
+   assert.ok(get(far.id).conditions.some(c=>c.name==='Deafened'));
+   assert.equal(get(far.id).currentHp,100);
+ }else{
+   assert.equal(get(target.id).conditions.find(c=>c.name==='Sickened')?.value,2);
+   assert.equal(get(target.id).conditions.find(c=>c.name==='Sickened')?.spellDC,dc);
+   assert.ok(get(target.id).conditions.some(c=>c.name==='Slowed'&&c.expiresWhileCondition==='Sickened'));
+   assert.equal(get(near.id).conditions.find(c=>c.name==='Sickened')?.value,1);
+   assert.ok(!get(near.id).conditions.some(c=>c.name==='Blinded'));
+   assert.ok(!get(far.id).conditions.some(c=>c.name==='Sickened'));
+ }
+ const replay=routeNativeBomb(used.result.snapshot,'save-bomb:'+id,owner.id,target.id,{kind:'held',itemId:item.id},g,{next:()=>{throw Error('replay rolled');}});
+ assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
+ assert.deepEqual(replay.result.snapshot.state,state);
+}
+console.log('Blasting Stone and Skunk Bomb: source tiers, area saves, recovery DC and replay');

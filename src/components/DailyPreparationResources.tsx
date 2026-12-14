@@ -1,3 +1,4 @@
+import {AncestryPreparationChoices} from './AncestryPreparationChoices';
 import {commanderSquadLimit,commanderSquadmates as legacyCommanderSquadmates} from '../lib/commanderTactics';
 import {offensiveBoostDailyWeapons} from '../lib/rules/integration/inventorOffensiveBoost';
 import {ownsSkinIkon,skinAttunements} from '../lib/rules/imports/scopedClassRules';
@@ -36,6 +37,7 @@ export function DailyPreparationResources({opts,draft,pc,characters,famSearch,se
  const boostWeapons=offensiveBoostDailyWeapons(pc);
  const bonded=bondedApparition(pc);
  return <>
+      <AncestryPreparationChoices pc={pc} daily={daily} mode={mode} updateDaily={updateDaily}/>
       {boostWeapons.length>0&&<label className="block rounded-lg border border-white/10 p-2.5 text-xs text-[#E5B85C]">Offensive Boost · armor innovation melee weapon
         <select className="block w-full mt-2 rounded bg-[#11141B] text-[#F3F4F6] p-2" disabled={mode!=='daily'} value={daily.inventorBoostWeaponId??''} onChange={e=>updateDaily(d=>({...d,inventorBoostWeaponId:boostWeapons.find(w=>w.id===e.target.value)?.id}))}>
           <option value="">Choose daily weapon</option>{boostWeapons.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}

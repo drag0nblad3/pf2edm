@@ -93,7 +93,8 @@ assert.equal(expireQuickAlchemy(qaActor, 'end', 1).consumables!.some(i => i.id =
 const made = planQuickAlchemy(state, fum.id, fum.id, { mode: 'consumable', formula: 'Frost Vial' }, 1);
 assert.ok(made.ok, !made.ok ? made.reason : '');
 assert.equal(made.state.find(c => c.id === fum.id)!.daily?.vials?.current, fum.daily!.vials!.current - 1);
-assert.equal(planQuickAlchemy(state, fum.id, fum.id, { mode: 'consumable', formula: 'Skunk Bomb' }, 1).ok, false, 'formula must be in the book');
+const withoutSkunk=state.map(c=>c.id===fum.id?{...c,formulaBook:(c.formulaBook??[]).filter(f=>!/^Skunk Bomb(?:\s|$)/i.test(f))}:c);
+assert.equal(planQuickAlchemy(withoutSkunk, fum.id, fum.id, { mode: 'consumable', formula: 'Skunk Bomb' }, 1).ok, false, 'formula must be in the book');
 
 // Infused bombs; purchased stock has separate held-item tests.
 const infusedSource={infused:true,alchemicalCreatorId:bomberPc.id};

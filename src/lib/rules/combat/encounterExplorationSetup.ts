@@ -1,23 +1,31 @@
-import type {CharacterSheet,Combatant} from '../../../types/pf2e';
+import {checkCreatureLine,getTargetVisibilityState} from './visibility';
+import {hasCondition} from './conditionState';
+import {ownsLowLevelSource,lowLevelSkillSources,followerCircumstance} from '../exploration/lowLevelSkillFeats';
+import type {CharacterSheet,Combatant,CombatEncounterData,GridTile,MapLightSource} from '../../../types/pf2e';
+import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
+import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {ownsScoutDedication} from '../imports/archetypeGrants';
 import {hasImprovedScout} from '../imports/runtimeModifiers';
 import {explicitlyDowned} from './encounterPartyFacts';
 import {addOrUpdateCondition} from './conditionState';
 import {applyOracularWarning} from '../integration/oracleActions';
+import {lookupEquipment} from '../../equipmentCompendium';
+import type {NumericModifier} from '../resolution/modifiers';
 type ExplorationLog={actorName:string;summary:string;detail:string};
 
 export function encounterScoutFacts(party:CharacterSheet[],explorationLogs:ExplorationLog[]){
   // Scout grants the party a +1 circumstance initiative bonus.
   const mobileParty=party.filter(p=>!explicitlyDowned(p));
   const dedicationScouts=mobileParty.filter(p=>ownsScoutDedication(p)&&(p.explorationActivity==='Scout'||p.explorationActivity==='Avoid Notice'));
-  const scoutPc = dedicationScouts[0]??mobileParty.find((p) => p.explorationActivity === 'Scout');
+  const guides=mobileParty.filter(p=>p.explorationActivity==='Scout'&&matchesAncestryFeat(['yaksha'],p.ancestry,p.heritage)&&ownedFixedAncestrySource(p.feats,p.level,{feat:'Unwavering Guide',sourceId:'feats:lroRguweCwS6hosD'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'));
+  const scoutPc = dedicationScouts[0]??guides[0]??mobileParty.find((p) => p.explorationActivity === 'Scout');
   const hasPartyScout = Boolean(scoutPc);
   const improvedScoutIds = new Set(mobileParty.filter(p=>p.explorationActivity==='Scout'&&hasImprovedScout(p)).map(p=>p.id));
   if (scoutPc) {
     explorationLogs.push({
       actorName: scoutPc.name,
-      summary: dedicationScouts.length?'Exploration · Scout Dedication (+2 Party Initiative)':improvedScoutIds.size ? 'Exploration · Scout (Eye of Ozem)' : 'Exploration · Scout (+1 Party Initiative)',
-      detail: dedicationScouts.length?'Scout Dedication grants a +2 circumstance bonus to party initiative; Avoid Notice may continue alongside scouting.':improvedScoutIds.size ? 'Scouting grants +1 circumstance to initiative, or +2 to allies of an Eye of Ozem scout.' : `${scoutPc.name} scouts ahead, granting every Pathfinder ally a +1 circumstance bonus to Initiative.`,
+      summary: dedicationScouts.length?'Exploration · Scout Dedication (+2 Party Initiative)':guides.length?'Exploration · Unwavering Guide (+2 Party Initiative)':improvedScoutIds.size ? 'Exploration · Scout (Eye of Ozem)' : 'Exploration · Scout (+1 Party Initiative)',
+      detail: dedicationScouts.length?'Scout Dedication grants a +2 circumstance bonus to party initiative; Avoid Notice may continue alongside scouting.':guides.length?'Unwavering Guide grants the entire party a +2 circumstance bonus to initiative.':improvedScoutIds.size ? 'Scouting grants +1 circumstance to initiative, or +2 to allies of an Eye of Ozem scout.' : `${scoutPc.name} scouts ahead, granting every Pathfinder ally a +1 circumstance bonus to Initiative.`,
     });
   }
 
@@ -26,7 +34,7 @@ export function encounterScoutFacts(party:CharacterSheet[],explorationLogs:Explo
     .filter((p) => p.explorationActivity === 'Avoid Notice' && (p.skills?.stealth?.profRank ?? 0) >= 4)
     .sort((a, b) => (b.skills?.stealth?.modifier ?? 0) - (a.skills?.stealth?.modifier ?? 0))[0];
 
-  return {mobileParty,dedicationScouts,hasPartyScout,improvedScoutIds,avoidNoticeExpert};
+  return {mobileParty,dedicationScouts,hasPartyScout,improvedScoutIds,avoidNoticeExpert,partyScoutBonus:(id:string)=>dedicationScouts.length||guides.length||[...improvedScoutIds].some(s=>s!==id)?2:hasPartyScout?1:0};
 }
 
 export function applyRepeatSpellPartyBuffs(combatants:Combatant[],repeatSpellPartyBuffs:readonly {name:'Courageous'|'Blessed';casterName:string}[]){
@@ -57,10 +65,25 @@ export function applyEncounterOracularWarning(combatants:Combatant[],party:Chara
   return combatants;
 }
 
+/** The pendant only contributes during a real Follow the Expert check.
+ * Physical inventory and an unprojected item-bonus basis are required; the
+ * initiative owner stacks the contribution with existing worn item bonuses. */
+export function followExpertItemModifiers(pc:CharacterSheet):NumericModifier[]{
+ if(pc.explorationActivity!=='Follow the Expert')return [];
+ const skill=pc.skills?.stealth,rank=skill?.profRank,dex=pc.attributes?.dex;
+ const nativeBase=pc.source==='builder'&&Number.isSafeInteger(pc.level)&&pc.level>=1&&pc.level<=20&&Number.isSafeInteger(dex)&&rank!==undefined&&[0,2,4,6,8].includes(rank)&&skill?.modifier===dex!+(rank?pc.level+rank:0);
+ if(pc.passiveItemBase!=='pathbuilder-skill-perception-v1'&&!nativeBase)return [];
+ const id='equipment:eRDtYkNm8lQHwo4g',source=lookupEquipment(id),items=pc.inventory??[];
+ if(source?.type!=='equipment'||source.license!=='ORC'||source.usage!=='worn'||!source.t.includes('invested')||
+    !source.d.includes('you gain a +1 item bonus to checks when you Follow the Expert.'))return [];
+ return items.some(i=>i.equipmentSourceId===id&&i.name===source.n&&i.quantity===1&&i.carryState==='worn'&&i.invested&&!i.containerId&&
+    !i.linkedConsumableId&&!i.linkedWeaponId&&!i.linkedShield&&items.filter(x=>x.id===i.id).length===1)?[{source:id+':follow-the-expert',type:'item',value:1}]:[];
+}
+
 export function followExpertStealth(pc:CharacterSheet,avoidNoticeExpert:CharacterSheet,initCircBonus:number){
   // Follow the Expert grants level if untrained and a rank bonus.
   const expertRank = avoidNoticeExpert.skills?.stealth?.profRank ?? 4;
-  const followCirc = expertRank >= 8 ? 4 : expertRank >= 6 ? 3 : 2;
+  const followCirc = followerCircumstance(pc,expertRank);
   const ownStealth = pc.skills?.stealth;
   const effectiveStealth =
     ownStealth && ownStealth.profRank > 0
@@ -68,4 +91,18 @@ export function followExpertStealth(pc:CharacterSheet,avoidNoticeExpert:Characte
       : (ownStealth?.modifier ?? 0) + pc.level;
   const totalCirc = Math.max(initCircBonus, followCirc);
   return {effectiveStealth,totalCirc};
+}
+
+/** Resolve once after opening detection is known and before initiative slots are sorted. */
+export function applyAurochsOpeningInitiative(combatants:Combatant[],encounter:CombatEncounterData,tiles:Map<string,GridTile>,lights:MapLightSource[],logs:ExplorationLog[]){
+ const owners=combatants.filter(c=>c.side==='pc'&&!c.defeated&&!c.masterCombatantId&&
+ ((c.skillRanks?.diplomacy??0)>=2||(c.skillRanks?.intimidation??0)>=2)&&ownsLowLevelSource(c,lowLevelSkillSources.aurochs,3,'Skill'));
+ if(!owners.length)return combatants;
+ return combatants.map(enemy=>{
+  if(enemy.side!=='enemy'||enemy.defeated||!enemy.traits?.some(t=>t.toLowerCase()==='orc')||hasCondition(enemy,'Blinded'))return enemy;
+  const visible=owners.find(owner=>!checkCreatureLine(enemy,owner,tiles).blocked&&getTargetVisibilityState(enemy,owner,encounter,tiles,lights,encounter.darknessZones??[]).state!=='hidden');
+  if(!visible)return enemy;
+  logs.push({actorName:visible.name,summary:'Aurochs-Headed',detail:enemy.name+' takes a –1 initiative penalty.'});
+  return {...enemy,initiative:enemy.initiative-1};
+ });
 }

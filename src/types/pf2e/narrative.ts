@@ -224,6 +224,8 @@ export type RestAvailability = 'full' | 'short_only' | 'none';
 export interface NodeRestRules {
   /** Authored availability of fresh wilderness remedies for Natural Medicine. */
   freshMedicineIngredients?: true;
+  /** Explicit wilderness location for Fresh Ingredients; not inferred from scene prose. */
+  wildernessMedicine?: true;
   /** Whether an 8-hour Long Rest ('full'), only 10-minute short rests ('short_only'), or no rest ('none') is permitted here. */
   restAvailability?: RestAvailability;
   /** Optional cap on 10-minute short-rest windows at this scene when time pressure is ticking (e.g. 2 = 20 minutes). */
@@ -254,8 +256,18 @@ export interface HubScene extends NodeRestRules {
 }
 
 export interface DialogueOption extends FlagGate {
+  /** Explicit scene facts for source-owned skill feat contributions. */
+  sameFaithActorIds?:string[];
+  physicallyMenacingActorIds?:string[];
+  performanceSpecialty?:'acting'|'comedy'|'dance'|'keyboards'|'oratory'|'percussion'|'singing'|'strings'|'winds';
+  crimeInvestigation?:true;
   /** Explicit authored target facts for contextual social checks. */
   targetTraits?:string[];
+  /** Explicit scene facts; omission never implies a settlement or target level. */
+  inSettlement?:true;
+  targetLevel?:number;
+  /** Authored permission: the mindless undead will hear this attempt. A request must be simple. */
+  undeadEmpathy?:{willingToListen:true;simpleRequest?:true;controllerLevel?:number};
   claimedTerritoryOwnerIds?:string[];
   timeMinutes?:number;
   checkAction?: ExplorationHotspot['checkAction'];
@@ -317,15 +329,25 @@ export interface SqueezePassage {
   largestSqueezableSize?:'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
 }
 export interface ExplorationHotspot {
+  /** Explicit scene facts for source-owned skill feat contributions. */
+  sameFaithActorIds?:string[];
+  physicallyMenacingActorIds?:string[];
+  performanceSpecialty?:'acting'|'comedy'|'dance'|'keyboards'|'oratory'|'percussion'|'singing'|'strings'|'winds';
+  crimeInvestigation?:true;
   /** Exact actor IDs whose claimed territory contains this interaction. */
   claimedTerritoryOwnerIds?:string[];
   /** Published traits of the specific creature receiving this check. */
   targetTraits?:string[];
+  /** Explicit scene facts; omission never implies a settlement or target level. */
+  inSettlement?:true;
+  targetLevel?:number;
+  /** Authored permission: the mindless undead will hear this attempt. A request must be simple. */
+  undeadEmpathy?:{willingToListen:true;simpleRequest?:true;controllerLevel?:number};
   /** Explicit environment for terrain-specific Survival contributions. */
   terrain?:'aquatic'|'arctic'|'desert'|'forest'|'mountain'|'plains'|'sky'|'swamp'|'underground';
   timeMinutes?:number;
   /** Explicit native action context for a scene-specific check. Never inferred from prose. */
-  checkAction?: 'climb' | 'force-open-pry' | 'disable-a-device' | 'pick-a-lock' | 'make-impression' | 'make-impression-noble' | 'impersonate-simple' | 'impersonate-noble-simple' | 'gather-information' | 'request' | 'coerce' | 'lie' | 'sense-motive' | 'perform' | 'identify-magic' | 'identify-magic-item' | 'decipher-writing' | 'track' | 'track-settlement' | 'recall-knowledge-ancient-history' | 'impersonate-faith' | 'lie-faith-membership' | 'impersonate-secret-society' | 'gather-information-secret-society' | 'decipher-writing-religious' | 'recall-knowledge-faith-tenets' | 'extinguish-nonmagical-fire' | 'identify-magic-oddity' | 'decipher-writing-glimpsed' | 'recall-knowledge-forensic' | 'recall-knowledge-oddity' | 'recall-knowledge-local-rumor' | 'track-full-speed' | 'decipher-writing-sealed' | 'survey-wildlife' | 'decipher-writing-numerical' | 'make-impression-negotiation' | 'request-negotiation';
+  checkAction?: 'sense-direction' | 'reorient' | 'climb' | 'force-open-pry' | 'disable-a-device' | 'pick-a-lock' | 'make-impression' | 'make-impression-noble' | 'impersonate-simple' | 'impersonate-noble-simple' | 'gather-information' | 'request' | 'coerce' | 'lie' | 'sense-motive' | 'detect-shapechanged-disguise' | 'perform' | 'identify-magic' | 'identify-magic-item' | 'decipher-writing' | 'track' | 'track-settlement' | 'recall-knowledge-ancient-history' | 'impersonate-faith' | 'lie-faith-membership' | 'impersonate-secret-society' | 'gather-information-secret-society' | 'decipher-writing-religious' | 'recall-knowledge-faith-tenets' | 'extinguish-nonmagical-fire' | 'identify-magic-oddity' | 'decipher-writing-glimpsed' | 'recall-knowledge-forensic' | 'recall-knowledge-oddity' | 'recall-knowledge-local-rumor' | 'track-full-speed' | 'decipher-writing-sealed' | 'survey-wildlife' | 'decipher-writing-numerical' | 'make-impression-negotiation' | 'request-negotiation';
   /** A deliberately authored Animal Empathy opportunity. Requests must be
    * very simple and the scene must establish that the animal will hear it. */
   animalEmpathy?: {action:'make-impression'|'simple-request';minutes:number};

@@ -1,4 +1,6 @@
-import {publishedEnemyStrikeAttachment} from './lowLevelMonsterPassives';
+import {MONK_STANCES} from '../../earlyClassFeatures';
+import {ownedNaturalMagicStrike} from './publishedNaturalMagic';
+import {publishedEnemyStrikeAttachment,publishedEnemyMagicalRangedStrike} from './lowLevelMonsterPassives';
 import {ownedStrikeSaveRider} from './strikeSaveRider';
 import {ordinaryStrikeAttachmentTraits} from './pairedHandOwnership';
 import {reviewedRadialFollowupWeapon} from './radialStrikeFollowup';
@@ -57,6 +59,19 @@ function publishedInjuryPoisonTrait(a:Combatant,w:WeaponAttack,encounter:StrikeG
   samePublishedRangedWeapon(source[0],w)&&samePublishedRangedWeapon(source[0],owned[0])&&samePublishedRangedWeapon(source[0],authored[0]);
 }
 
+/** The Water descriptor is not a new damage packet. Admit it for the
+ * exact generated, acquired water-stance attacks only; preserve the trait
+ * on the weapon itself for contextual effects and aquatic rules. */
+function reviewedWaterStanceWeapon(a:Combatant,w:WeaponAttack):boolean{
+ const stance=w.requiresStance;
+ if(a.side!=='pc'||w.isRanged||(stance!=='Reflective Ripple Stance'&&stance!=='Flood Stance'))return false;
+ const def=MONK_STANCES[stance],norm=(s:string)=>s.trim().toLowerCase();
+ const id='stance-'+stance.toLowerCase().replace(/[^a-z]+/g,'-');
+ if(w.id!==id||w.group!=='brawling'||w.damageDie!==def.attack.die||w.damageType!==def.attack.damageType)return false;
+ const expected=def.attack.traits.map(norm).filter(t=>t!=='nonlethal').sort();
+ const actual=w.traits.map(norm).filter(t=>t!=='nonlethal').sort();
+ return JSON.stringify(actual)===JSON.stringify(expected)&&!!a.feats?.some(f=>norm(f.name)===norm(stance)&&f.level===1&&f.level<=a.level&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===def.sourceId)&&(!f.sourceLink||f.sourceLink.documentId===def.sourceId));
+}
 export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:StrikeGeometry['encounter'],finiteRuntime=false):string|undefined{
  if(hasStrikeSplash(w)){
   const splash=ownedStrikeSplash(a,w,encounter);
@@ -67,7 +82,7 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  const concussive=concussiveAdmissionTraits(a,w);
  const parry=wieldedParryWeapon(a,w.id);
  let admitted=ordinaryStrikeAttachmentTraits(a,w,kickback.filter(t=>concussive.includes(t)&&!(ownedBluntShot(a,w)&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='ranged-trip'&&v.status==='recognized'))&&!(parry&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='parry'&&v.status==='recognized'))));
- const foxfire=reviewedFoxfire(a,w);
+ const foxfire=reviewedFoxfire(a,w),magicalRanged=publishedEnemyMagicalRangedStrike(a,w),naturalMagic=ownedNaturalMagicStrike(a,w);
  // The graveknight's acid descriptor belongs to its separate damage
  // packet. Keep ordinary mixed-type attacks subject to strict admission.
  if(a.side==='enemy'&&!w.isRanged&&w.traits.includes('acid')&&
@@ -77,7 +92,8 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
    w.damageComponents?.length===2&&w.damageComponents[0].type==='bludgeoning'&&
    w.damageComponents[1].type==='acid'&&w.damageComponents[1].formula==='1d6'&&!w.damageComponents[1].category)
   admitted=admitted.filter(t=>t!=='acid');
- if(foxfire)admitted=admitted.filter(t=>t.toLowerCase()!=='magical');
+ if(foxfire||magicalRanged||naturalMagic)admitted=admitted.filter(t=>t.toLowerCase()!=='magical');
+ if(reviewedWaterStanceWeapon(a,w))admitted=admitted.filter(t=>t.trim().toLowerCase()!=='water');
  if(publishedInjuryPoisonTrait(a,w,encounter))admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='poison'&&v.status==='recognized'));
  if(a.side==='enemy'&&w.isRanged&&normalizeTraits(w.traits,'weapon').inputs.some(t=>t.id==='thrown')&&!isReviewedThrownWeaponId(w.id)){
   const stock=authoredNpcAttackStock(a,w,encounter);
@@ -92,7 +108,7 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  const fixed=fixedStrikeRange(w);
  if(fixed&&'issue' in fixed)return fixed.issue;
  if(!reviewedSedacthyTrident(a,w)&&!reviewedClockworkHalberd(a,w)&&!isReviewedWispShock(a,w)&&!(w.id===GUARD_CROSSBOW_ID&&reviewedGuardCrossbow(a))&&!publishedReloadBinding(a,w.id)&&!isPublishedPhysicalThrowId(w.id)&&!supportedStrikeTraits(admitted,meleeDamageContextSupported(w),publishedRangedTraitAuthority(a,w,encounter)||ownedPublishedRangedAuthority(a,w),strikeDamageTypes(w),w.reload))return 'Unsupported weapon trait';
- if(hasMeleeDamageContextTrait(w.traits)&&!meleeDamageContextSupported(w)&&!foxfire)return 'Mixed or conflicting melee damage source traits require packet ownership';
+ if(hasMeleeDamageContextTrait(w.traits)&&!meleeDamageContextSupported(w)&&!foxfire&&!magicalRanged&&!naturalMagic)return 'Mixed or conflicting melee damage source traits require packet ownership';
  return undefined;
 }
 /** Static native capability of one placed Strike in an ordinary context.

@@ -3,6 +3,10 @@
 Independent workstream on integration/session-enemy-completion. No campaign balance edits, new ability activation or parallel rules engine.
 
 
+## Immediate enemy completion gate — sessions 1–5 (user-directed 2026-12-13)
+
+Finish actual enemies in sessions 1–5 before starting further session 6–9 enemy implementation. This is an ordering change, not a reduction of the six-session census or later campaign scope. Use the live campaign placements; do not change encounters, XP, or DNI policy to inflate completion. The main audit at a08b127d (run 49164395349) reports 0 verified-complete roots across sessions 1–6, with 53 unresolved worklist roots first appearing in sessions 1–5. Unresolved counts include verification-only gaps and overlapping evidence; distinguish those from genuinely missing mechanics. Prioritize ordinary action admission, legal AI, source-owned defenses, and actual named ability execution; finish pending Shadow (#849) and Living Waterfall (#878) slices, then work session order and group shared primitives. Do not count a partially implemented ability as complete. Existing later-session PRs may finish integration without expanding that workstream.
+
 ## Active enemy priority — sessions 1–9 (user-directed 2026-12-10)
 
 This supersedes the six-session *enemy implementation* priority below, not the established six-session player/campaign census or its regression comparison. Keep earlier ordinary-play blockers in scope; defer sessions 10+ and tutorial-only work. No encounter balance changes.

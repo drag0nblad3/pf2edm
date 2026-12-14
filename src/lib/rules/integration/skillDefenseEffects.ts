@@ -1,4 +1,10 @@
+import {strixDefenderCheckModifiers} from '../../ancestryCombatPassives';
+import {recallSubjectCheckModifiers} from './ancestryRecallRewards';
+import {computeMAP} from '../../pf2eRules';
+import {getTargetVisibilityState} from '../combat/visibility';
+import {bestBamboozlingSkill} from './bardFeatures';
 import {familiarAid} from './familiarAid';
+import {ancestryOpposedSkillDefenseModifiers} from '../../ancestrySaveRules';
 import {accompanist} from './familiarSupport';
 import {deceptiveTacticsFeatRank} from './commanderWarfareLore';
 import {targetScopedRollModifiers} from './combatConditionModifiers';
@@ -25,7 +31,7 @@ export const SKILL_DEFENSE_EFFECT='check.skill-vs-defense';
 type DefenseGrant={
   condition:Omit<ConditionInstance,'sourceId'|'expiresOnId'|'expiresAt'|'durationRounds'>;
   criticalCondition?:Omit<ConditionInstance,'sourceId'|'expiresOnId'|'expiresAt'|'durationRounds'>;
-  successRounds?:number; criticalSuccessRounds:number;
+  successRounds?:number; criticalSuccessRounds:number|null;
   changeSuffix:string; eventSuffix:string; reportDuration?:boolean;
 };
 export type RankedHistoryAdjustment={sourceId:string;skill:SkillKey;minimumLevel:number;rankValues:readonly {rank:number;bonus:number}[]};
@@ -42,9 +48,11 @@ function historyBonus(actor:(Pick<Combatant,'level'|'feats'|'skillRanks'>&Partia
 }
 /** Both native opposed checks and existing composed activities use the same
  * condition ownership, clock and typed circumstance contribution. */
-export function interactionHistoryModifiers(target:Combatant,actorId:string,history:SkillInteractionHistory,source:string,actor?:Pick<Combatant,'id'|'level'|'feats'|'skillRanks'>&Partial<Combatant>):NumericModifier[]{
- const bonus=historyBonus(actor?.id===actorId?actor:undefined,history);
- return bonus>0&&target.conditions.some(k=>k.name===history.condition&&k.vsId===actorId&&(k.sourceId===undefined||k.sourceId===actorId))?[{source,type:'circumstance',value:bonus}]:[];
+export function interactionHistoryModifiers(target:Combatant,actorId:string,history:SkillInteractionHistory,source:string,actor?:Pick<Combatant,'id'|'level'|'feats'|'skillRanks'>&Partial<Combatant>,performanceDiversion=false):NumericModifier[]{
+ const matching=target.conditions.filter(k=>k.name===history.condition&&k.vsId===actorId&&(k.sourceId===undefined||k.sourceId===actorId));
+ const bonus=performanceDiversion&&history.condition==='Diversion Alert'?
+  (matching.some(k=>k.applicationId!=='bamboozling-performance')?history.dcBonus:2):historyBonus(actor?.id===actorId?actor:undefined,history);
+ return bonus>0&&matching.length?[{source,type:'circumstance',value:bonus}]:[];
 }
 export function interactionHistoryCondition(actorId:string,history:SkillInteractionHistory):ConditionInstance{
  return {name:history.condition,vsId:actorId,sourceId:actorId,durationRounds:history.rounds,expiresOnId:actorId,expiresAt:'start'};
@@ -54,11 +62,13 @@ export type SkillDefensePolicy={
   interactionHistory?:SkillInteractionHistory;
   observerGrant?:{state:'hidden';rounds:number;recipient?:'chosen-ally';criticalExtension?:{sourceId:string;minimumLevel:number;skill:SkillKey;minimumRank:number;extraRounds:number}};
   totalThreshold?:boolean;
+  /** Attack skill checks share the ordinary non-agile MAP and visibility gate. */
+  attackCheck?:true;
   auditory:boolean; grants:readonly DefenseGrant[]; criticalFailureImmunity:boolean;
   /** Canonical skill action for source-reviewed subordinate Feints. */
   actionScope?:'basic:feint';
   incapacitation?:boolean;singleTargetSuccessSource?:string;
-  actorCriticalFailure?:{condition:DefenseGrant['condition'];rounds:number;clearOnSuccess:boolean};
+  actorCriticalFailure?:{condition:DefenseGrant['condition'];rounds:number|null;clearOnSuccess:boolean};
 };
 export const defenseEffect=(id:string,policy:SkillDefensePolicy)=>({id:id+':effect',type:SKILL_DEFENSE_EFFECT,
   data:JSON.parse(JSON.stringify(policy)) as Record<string,Json>});
@@ -107,29 +117,42 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       try{read(state,i);return [];}catch(e){return [{code:'skill-defense-unavailable',ruleId:i.effect.id,message:String(e),source:i.action.definition.source}];}
     },
     begin(state,i,random){
-      const {actor,c,binding,policy,recipient}=read(state,i),{definition}=binding,source=definition.source;
+      const {actor,c,binding,policy:basePolicy,recipient}=read(state,i),{definition}=binding,source=definition.source;
+      const skill=bestBamboozlingSkill(actor,definition.id,basePolicy.skill);
+      const policy={...basePolicy,skill};
+      const performanceDiversion=definition.id==='basic:create-a-diversion'&&basePolicy.skill==='deception'&&skill==='performance';
       const roll=dieRollerFromRandom(random);
       const disruption=actionDisruption(projectCombatConditions(actor),{id:definition.id,traits:definition.traits.action?.map(t=>t.id)??[]});
       if(disruption&&!resolveFlatCheck(disruption.dc,roll).success)
         return {status:'disrupted',changes:[],events:[],trace:[{phase:'effect',ruleId:definition.id,outcome:'suppressed',detail:'Disrupted by Deafened flat check',source}]};
+      const attackChanges:StateChange[]=policy.attackCheck?[{id:i.occurrenceId+':map',type:'ancestry.skill-attack-map',entityId:actor.id,source,data:{}}]:[];
+      if(policy.attackCheck){
+        const target=find(state,c.targetIds[0])!;
+        const visibility=getTargetVisibilityState(actor,target,geometry.encounter,geometry.tileMap,geometry.lightSources,geometry.darknessZones);
+        if(visibility.flatCheckDC){const flat=resolveFlatCheck(visibility.flatCheckDC,roll);
+          if(!flat.success)return {status:'continue',changes:attackChanges,events:[{id:i.occurrenceId+':visibility',type:'check.after',transactionId:c.instance!.rootId,actorId:actor.id,actionId:definition.id,targetIds:[target.id],instance:c.instance,data:{kind:'flat',natural:flat.natural,dc:flat.dc,success:false}}],trace:[{phase:'effect',ruleId:definition.id,outcome:'suppressed',detail:'Failed target visibility check',source}]};
+        }
+      }
       const gBonus=guidanceBonus(actor.conditions);
       const natural=roll(20),totals:number[]=[];
-      const changes:StateChange[]=[],events:RuleEvent[]=[],immunities:StateChange[]=[];
+      const changes:StateChange[]=[...attackChanges],events:RuleEvent[]=[],immunities:StateChange[]=[];
       const support=familiarAid(state,actor,policy.skill);
       if(support)changes.push({id:i.occurrenceId+':familiar-aid',type:'familiar.spend-aid',entityId:actor.id,source,
         data:{skill:policy.skill,aider:support.aider.id,ability:support.ability.id}});
       if(gBonus>0)changes.push({id:i.occurrenceId+':guidance',type:'ancestry.consume-guidance',entityId:actor.id,source,data:{}});
+      if(c.targetIds.some(tid=>recallSubjectCheckModifiers(actor,tid).length))changes.push({id:i.occurrenceId+':recall-reward',type:'ancestry.remove-self-condition',entityId:actor.id,source,data:{name:'Puzzle Solver'}});
       let lastDc=0,lastDegree:DegreeOfSuccess='failure';
       for(const tid of c.targetIds){
         const target=find(state,tid)!;
-        const check=resolveCombatSkillCheck(actor,policy.skill,[...(support?[support.modifier]:[]),...accompanist(state,actor,policy.skill),...(gBonus?[{source:'guidance',type:'status' as const,value:gBonus}]:[]),...targetScopedRollModifiers(actor,'skill',tid)],'rolled-skill',policy.actionScope??(definition.id==='basic:feint'||definition.id==='basic:create-a-diversion'?definition.id:undefined));
+        const check=resolveCombatSkillCheck(actor,policy.skill,[...(support?[support.modifier]:[]),...accompanist(state,actor,policy.skill),...(gBonus?[{source:'guidance',type:'status' as const,value:gBonus}]:[]),...targetScopedRollModifiers(actor,'skill',tid),...recallSubjectCheckModifiers(actor,tid),...strixDefenderCheckModifiers(actor,policy.skill,target.traits),...(policy.attackCheck?[{source:'multiple-attack-penalty',type:'untyped' as const,value:computeMAP(actor.attacksThisTurn,[],actor.rangerEdge==='flurry'&&actor.huntedPreyId===tid)}]:[])],'rolled-skill',policy.actionScope??(definition.id==='basic:feint'||definition.id==='basic:create-a-diversion'?definition.id:undefined));
         const total=natural+check.total;totals.push(total);
         const auditoryBlocked=policy.auditory&&(
           sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:['auditory']}).auditoryImmune||
           explicitEffectTraitImmunities(target,['auditory']).length>0||
           target.immunities?.some(t=>t.trim().toLowerCase()==='auditory'));
         const history=policy.interactionHistory;
-        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor):[]).dc:10+resolveEffectiveSave(target,policy.defense,commanderBannerFearModifiers(state,target,policy.defense,definition.traits.action?.map(t=>t.id),geometry)).total;
+        const skillDefense=ancestryOpposedSkillDefenseModifiers(target,policy.skill);
+        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,[...skillDefense,...(history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor,performanceDiversion):[])]).dc:10+resolveEffectiveSave(target,policy.defense,[...skillDefense,...commanderBannerFearModifiers(state,target,policy.defense,definition.traits.action?.map(t=>t.id),geometry)]).total;
         const rolledDegree=evaluateCheckDegree(natural,total,dc);
         const initialDegree:DegreeOfSuccess=policy.totalThreshold?(total>=dc?(rolledDegree==='criticalSuccess'?'criticalSuccess':'success'):'failure'):rolledDegree;
         const traitDegree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;
@@ -145,7 +168,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
         const degreeChange=binding.onDegree?.(i.occurrenceId+':degree:'+tid,actor,target,degree);
         if(degreeChange)changes.push(degreeChange);
         if(history){
-          const condition=interactionHistoryCondition(actor.id,history);
+          const condition={...interactionHistoryCondition(actor.id,history),...(performanceDiversion?{applicationId:'bamboozling-performance'}:{})};
           changes.push({id:i.occurrenceId+':interaction-history:'+tid,type:'ancestry.condition',entityId:tid,source,data:{condition:json(condition)}});
           events.push(event('interaction-history:'+tid,'condition.apply',{condition:condition.name,durationRounds:history.rounds}));
         }
@@ -159,18 +182,22 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
         for(const grant of policy.grants){
           const durationRounds=degree==='criticalSuccess'?grant.criticalSuccessRounds:degree==='success'?(grant.successRounds??(singleSuccess?grant.criticalSuccessRounds:undefined)):undefined;
           if(durationRounds===undefined)continue;
-          const condition:ConditionInstance={...structuredClone(degree==='criticalSuccess'&&grant.criticalCondition?grant.criticalCondition:grant.condition),sourceId:actor.id,durationRounds,expiresOnId:actor.id,expiresAt:'start'};
+          const condition:ConditionInstance={...structuredClone(degree==='criticalSuccess'&&grant.criticalCondition?grant.criticalCondition:grant.condition),sourceId:actor.id,...(durationRounds===null?{}:{durationRounds,expiresOnId:actor.id,expiresAt:'start' as const})};
+          if(condition.interactRecovery==='self'&&condition.name==='Clumsy'){
+            condition.applicationId='dirty-trick:'+actor.id;
+            if(durationRounds!==null&&target.conditions.some(k=>k.name==='Clumsy'&&k.sourceId===actor.id&&k.applicationId===condition.applicationId&&k.durationRounds===undefined))continue;
+          }
           if(explicitConditionImmunity(target,condition))continue;
           const suffix=(s:string)=>policy.shared?s+':'+tid:s;
           changes.push({id:i.occurrenceId+':'+suffix(grant.changeSuffix),type:'ancestry.condition',entityId:tid,source,data:{condition:json(condition)}});
-          events.push(event(suffix(grant.eventSuffix),'condition.apply',{condition:condition.name,...(grant.reportDuration?{durationRounds}:{})}));
+          events.push(event(suffix(grant.eventSuffix),'condition.apply',{condition:condition.name,...(grant.reportDuration&&durationRounds!==null?{durationRounds}:{})}));
         }
         const self=policy.actorCriticalFailure;
         if(self&&degree==='criticalFailure'){
-          const condition:ConditionInstance={...structuredClone(self.condition),sourceId:actor.id,durationRounds:self.rounds,expiresOnId:actor.id,expiresAt:'start'};
+          const condition:ConditionInstance={...structuredClone(self.condition),sourceId:actor.id,...(self.rounds===null?{}:{durationRounds:self.rounds,expiresOnId:actor.id,expiresAt:'start' as const})};
           if(!explicitConditionImmunity(actor,condition)){
             changes.push({id:i.occurrenceId+':self-failure',type:'ancestry.condition',entityId:actor.id,source,data:{condition:json(condition)}});
-            events.push({...event('self-failure','condition.apply',{condition:condition.name,durationRounds:self.rounds}),targetIds:[actor.id]});
+            events.push({...event('self-failure','condition.apply',{condition:condition.name,...(self.rounds===null?{}:{durationRounds:self.rounds})}),targetIds:[actor.id]});
           }
         }
         if(self?.clearOnSuccess&&(degree==='success'||degree==='criticalSuccess')&&actor.conditions.some(k=>k.name===self.condition.name&&k.sourceId===actor.id))

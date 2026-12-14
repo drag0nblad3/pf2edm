@@ -95,7 +95,7 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
    if(data.formula===null&&(typeof prior!=='number'||!Number.isSafeInteger(prior)||prior<0))throw Error('Missing native healing input');
    const rolled=data.formula===null?{total:prior!,dice:[]}:amount(formulaTransform?.(state,v.action.context.actorId,recipientId,v.action.definition.source,data.formula)??data.formula,dieRollerFromRandom(random));
    if(data.formula!==null||data.shared)rolled.total+=bonus(state,v.action.context.actorId,recipientId,v.action.definition.source);
-   const result=applyCombatHealing([...state],recipientId,rolled.total,{magical:data.magical,preserveWoundedOnRecovery:data.preserveWoundedOnRecovery});
+   const result=applyCombatHealing([...state],recipientId,rolled.total,{magical:data.magical,preserveWoundedOnRecovery:data.preserveWoundedOnRecovery,healingPolarity:data.healingPolarity??(v.action.definition.traits.spell?.some(t=>t.id==='vitality')?'vitality':undefined)});
    return {status:'continue',events:[],trace:[],changes:[{id:v.occurrenceId+':heal',type,entityId:recipientId,source:v.action.definition.source,
     data:{actionId:v.action.definition.id,effectId:v.effect.id,transactionId:instance.rootId,originId:v.action.context.actorId,amount:rolled.total,...(data.shared?{sharedBase:prior!}:{}),dice:json(rolled.dice),restored:result.restored,recoveredFromDying:result.recoveredFromDying}}]};
   }
@@ -142,7 +142,7 @@ export function nativePrimitiveHealing(lookup:(actionId:string)=>ActionDefinitio
   });
   if(data.formula!==null||data.shared)rolled.total+=bonus(state,d.originId as string,change.entityId,change.source);
   if(index!==dice.length||rolled.total!==d.amount)throw Error('Healing roll evidence mismatch');
-  const result=applyCombatHealing([...state],change.entityId,rolled.total,{magical:data.magical,preserveWoundedOnRecovery:data.preserveWoundedOnRecovery});
+  const result=applyCombatHealing([...state],change.entityId,rolled.total,{magical:data.magical,preserveWoundedOnRecovery:data.preserveWoundedOnRecovery,healingPolarity:data.healingPolarity??(action.traits.spell?.some(t=>t.id==='vitality')?'vitality':undefined)});
   if(result.restored!==d.restored||result.recoveredFromDying!==d.recoveredFromDying)throw Error('Healing settlement evidence mismatch');
   return result.state;
  }};

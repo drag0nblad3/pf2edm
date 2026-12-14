@@ -22,6 +22,7 @@ const grants={
  toolsOfTheTrade:{root:bountyHunter,feat:{id:'feats:mRHkGMLecd5aaj2R',name:'Tools of the Trade',level:4}},
  pirateWeapons:{root:pirate,feat:{id:'feats:i86JRWsFRpfEJnZP',name:'Pirate Combat Training',level:4}},
  ropeRunner:{root:pirate,feat:{id:'feats:wpqKltAoJjRQgWow',name:'Rope Runner',level:4}},
+ twirlThrough:{root:fanDancer,feat:{id:'feats:B2sX3irC8DEH7JyY',name:'Twirl Through',level:4}},
  trainedSwimmer:{root:privateer,feat:{id:'feats:w7qyBwVzAAL1ORDd',name:'Trained Swimmer',level:4}},
  fastSwimmer:{root:privateer,feat:{id:'feats:JyXNe9gV7LVHIjxz',name:'Fast Swimmer',level:4}},
  clingingClimber:{root:{id:'feats:I5hzE0XT2BsjatS3',name:'Vampire Dedication',level:2},feat:{id:'feats:RL4GrJ2vTrdJuzW1',name:'Clinging Climber',level:4}},
@@ -40,6 +41,7 @@ const grants={
  ostilli:{feat:{id:'feats:RxDq7SB7a97EMJbW',name:'Ostilli Host Dedication',level:2}},
  tricksterbane:{root:{id:'feats:lxfVXvlOK8id3MqA',name:'Spirit Warrior Dedication',level:2},feat:{id:'feats:VT94b8incDrn91ga',name:'Tricksterbane Oath',level:4}},
  swordmaster:{feat:{id:'feats:SHpVHkPxtQggD9Cf',name:'Swordmaster Dedication',level:6}},
+ scrollmaster:{feat:{id:'feats:uhfZtjbfJ8pZIWrF',name:'Scrollmaster Dedication',level:6}},
  carefulExplorer:{root:pathfinderAgent,feat:{id:'feats:qQh8wnslOagixxD1',name:'Careful Explorer',level:4}},
  environmentalExplorer:{root:pathfinderAgent,feat:{id:'feats:vbHF6HEC9jQorFGl',name:'Environmental Explorer',level:4}},
  spiritualExplorer:{root:pathfinderAgent,feat:{id:'feats:pfBVx5xBfwKd1iVL',name:'Spiritual Explorer',level:4}},
@@ -52,6 +54,7 @@ const grants={
  agent:{feat:pathfinderAgent},
  spellmaster:{feat:{id:'feats:vuApM8xHOZs4o6oS',name:'Spellmaster Dedication',level:6}},
  wingedWarrior:{feat:{id:'feats:c3JnbVKag8I19OA1',name:'Winged Warrior Dedication',level:2}},
+ wingBounce:{root:{id:'feats:c3JnbVKag8I19OA1',name:'Winged Warrior Dedication',level:2},feat:{id:'feats:HXjDDIannDMNxMIz',name:'Wing Bounce',level:4}},
  dragonDisciple:{feat:{id:'feats:oo34CloLefFRi72w',name:'Dragon Disciple Dedication',level:2}},
  kaijuOath:{root:{id:'feats:lxfVXvlOK8id3MqA',name:'Spirit Warrior Dedication',level:2},feat:{id:'feats:9MbeKaIV8Xa7H4Of',name:'Kaiju Defense Oath',level:4}},
  dualThrower:{root:{id:'feats:YhnCjiHNlS3nCeoC',name:'Dual-Weapon Warrior Dedication',level:2},feat:{id:'feats:zfTmb78yGZzNpgU3',name:'Dual Thrower',level:4}},
@@ -77,6 +80,7 @@ const grants={
  magicalEdification:{root:loremaster,feat:{id:'feats:chmQgMamyaZX90Tc',name:'Magical Edification',level:4}},
  fanDancer:{feat:fanDancer},
  soloDancer:{root:fanDancer,feat:{id:'feats:0Rr1uS9pmYa5j9f9',name:'Solo Dancer',level:4}},
+ sweepingFanBlock:{root:fanDancer,feat:{id:'feats:dY8LGT6KDcGy93GY',name:'Sweeping Fan Block',level:6}},
  petalStep:{root:fanDancer,feat:{id:'feats:2cygD6uy4AxJ7XCj',name:'Petal Step',level:4}},
  viking:{feat:{id:'feats:JuEUNrvsxOYdXeYL',name:'Viking Dedication',level:2}},
  gladiator:{feat:{id:'feats:Dm0YMEvSY0qg0jA0',name:'Gladiator Dedication',level:2}},
@@ -118,8 +122,10 @@ export function reviewedActionDedication(feat:{n:string;sourceId?:string}){
 }
 export function ownedArchetypeGrant(owner:GrantOwner,key:keyof typeof grants){
  if(owner.side!=='pc'||!Number.isSafeInteger(owner.level))return;
+ // These published archetype skill feats may occupy a normal skill slot.
+ const skillSources=new Set(['feats:wpqKltAoJjRQgWow','feats:B2sX3irC8DEH7JyY','feats:5qXw5Gl9TxbPMZLB']);
  const owned=(spec:Root)=>{
-  const rows=(owner.feats??[]).filter(f=>f.name===spec.name&&f.category==='Archetype'&&
+  const rows=(owner.feats??[]).filter(f=>f.name===spec.name&&(f.category==='Archetype'||f.category==='Skill'&&skillSources.has(spec.id))&&
    Number.isSafeInteger(f.level)&&f.level>=spec.level&&f.level<=owner.level!&&
    (f.sourceLink?f.sourceLink.documentId===spec.id&&f.sourceLink.revision===links.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===spec.id):f.publishedFeatSourceId===spec.id)&&
    !isDniFeat(f.name,spec.id));
@@ -197,12 +203,22 @@ export function archetypeRecallDegreeAdjustments(owner:GrantOwner,traits:readonl
 export function archetypeVoidResistance(owner:GrantOwner):number{
  return ownedArchetypeGrant(owner,'lastwallNecromantic')||ownedArchetypeGrant(owner,'slayerNecromantic')?Math.floor(owner.level!/2):0;
 }
-export function cooperationModifiers(a:Combatant,targetId?:string,action?:string,skill?:SkillKey):NumericModifier[]{
- if(!targetId||!a.conditions.some(c=>c.name==='Deft Cooperation'&&c.vsId===targetId&&c.sourceId===a.id&&
+function matchingCooperation(a:Combatant,c:Combatant['conditions'][number],targetId?:string,action?:string,skill?:SkillKey){
+ return !!targetId&&c.name==='Deft Cooperation'&&c.vsId===targetId&&c.sourceId===a.id&&
    c.durationRounds===1&&c.expiresAt==='end'&&c.expiresOnId===a.id&&
-   (c.cooperationTask?!c.cooperationTask.waiting&&c.cooperationTask.action===action&&c.cooperationTask.skill===skill:!action&&!skill)))return [];
+   (c.cooperationTask?!c.cooperationTask.waiting&&c.cooperationTask.action===action&&c.cooperationTask.skill===skill:!action&&!skill);
+}
+export function cooperationModifiers(a:Combatant,targetId?:string,action?:string,skill?:SkillKey):NumericModifier[]{
+ const matches=a.conditions.filter(c=>matchingCooperation(a,c,targetId,action,skill));
  const source=ownedArchetypeGrant(a,'deftCooperation');
- return source?[{source:source.feat.name,type:'circumstance',value:1}]:[];
+ if(!source||!matches.length)return [];
+ return [{source:source.feat.name,type:'circumstance',value:matches.some(c=>c.cooperationCritical===true)&&ownedArchetypeGrant(a,'swordmaster')?2:1}];
+}
+/** Only a committed matching check spends the improved value. Preview, flat
+ * check failure, and other targets leave it intact. The ordinary +1 remains. */
+export function consumeCriticalCooperation(a:Combatant,targetId?:string,action?:string,skill?:SkillKey):Combatant['conditions']{
+ if(!ownedArchetypeGrant(a,'deftCooperation')||!ownedArchetypeGrant(a,'swordmaster'))return a.conditions;
+ return a.conditions.map(c=>matchingCooperation(a,c,targetId,action,skill)&&c.cooperationCritical===true?{...c,cooperationCritical:undefined}:c);
 }
 export {grants as archetypeGrantBindings,checkRules as archetypeCheckBindings};
 
@@ -220,4 +236,14 @@ export function ownedStrikeFocusReroll(actor:Combatant,weaponId:string,sourceId?
    const spells=(actor.focusSpells??[]).filter(s=>s.name===binding.spell&&s.publishedSpellSourceId===binding.spellId&&s.isFocus&&!s.isCantrip&&s.actions==='reaction');
    if(spells.length===1)return {sourceId:binding.spellId,spell:spells[0]};
  }
+}
+
+
+/** Solo Dancer is a published archetype skill feat; either acquisition slot
+ * representation must preserve the same exact source and duplicate checks. */
+export function soloDancerAvailable(owner:GrantOwner,performanceRank:number|undefined):boolean{
+ if(![4,6,8].includes(performanceRank??0))return false;
+ const feats=owner.feats?.map(f=>f.category==='Skill'&&f.name===grants.soloDancer.feat.name
+  ?{...f,category:'Archetype' as const}:f);
+ return !!ownedArchetypeGrant({...owner,feats},'soloDancer');
 }

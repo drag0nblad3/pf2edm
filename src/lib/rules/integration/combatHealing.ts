@@ -1,3 +1,5 @@
+import {hasLiveTimedProperty} from './liveCompiledEffects';
+import {wornHealingAmplification} from './wornResistanceEquipment';
 import {BLOOD_DRAIN_APPLICATION} from './heldDamageDefinitions';
 import {ensureAquaticUnconscious} from './aquaticBreath';
 import {reviewedRecoveryLock} from './reviewedMutagenLifecycle';
@@ -19,11 +21,12 @@ export interface CombatHealingTransition {
  * (including vitality/void traits), checked costs and settled any reactions.
  * No spell names, target selection, dice, or UI. Preserve the legacy board's
  * Drained cap and shared eidolon HP policy for positive healing. */
-export function applyCombatHealing(state:Combatant[],targetId:string,amount:number,opts:{magical?:boolean;regeneration?:boolean;preserveWoundedOnRecovery?:boolean}={}):CombatHealingTransition{
+export function applyCombatHealing(state:Combatant[],targetId:string,amount:number,opts:{magical?:boolean;regeneration?:boolean;preserveWoundedOnRecovery?:boolean;healingPolarity?:'vitality'|'void'}={}):CombatHealingTransition{
  if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid healing amount');
  let target=state.find(c=>c.id===targetId);
  // Curse of Outpouring Life: magical healing to the oracle is reduced (status penalty).
  if(target&&opts.magical)amount=Math.max(0,amount-oracleCurseHealingPenalty(target));
+ if(target&&opts.healingPolarity==='vitality'&&hasLiveTimedProperty(target,'vitality-healing-half'))amount=Math.floor(amount/2);
  if(!target||target.mergedFamiliar||target.defeated||target.immunities?.includes('healing')||isPrototypeConstruct(target)||amount===0)return {state,restored:0,recoveredFromDying:false};
  // Positive healing releases only the blood-drain application, before calculating the restored HP cap.
  if(target.conditions.some(c=>c.name==='Drained'&&c.applicationId===BLOOD_DRAIN_APPLICATION)){
@@ -37,7 +40,9 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
  const next=state.map(c=>{
    if((c.id!==targetId&&c.id!==sharedPartnerId)||c.defeated)return c;
    const before={...combatVitality(c),maxHp:cap,hp:poolHp,unrecoverableHp:Math.max(reviewedRecoveryLock(target.conditions),peer&&!peer.defeated?reviewedRecoveryLock(peer.conditions):0)};
-   const healed=healHp(before,amount,opts.preserveWoundedOnRecovery);
+   const ordinary=healHp(before,amount,opts.preserveWoundedOnRecovery);
+   const bonus=wornHealingAmplification(target,ordinary.hp-before.hp);
+   const healed=bonus?healHp(before,amount+bonus,opts.preserveWoundedOnRecovery):ordinary;
    const hp=healed.hp;
    let conditions=c.conditions;
    if(hp>0){
