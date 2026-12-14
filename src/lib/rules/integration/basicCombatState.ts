@@ -139,8 +139,9 @@ export function reviewedReadinessWeapon(actor:Combatant,id:string){
  if(id===DOCKHAND_DRAW_BOTTLE){const w=reviewedCarriedThrow(actor);return w&&!isPublishedPhysicalThrowId(w.id)?w:undefined;}
  return id===GUARD_RELOAD?reviewedGuardCrossbow(actor):publishedReloadWeapon(actor,id);
 }
+import {TWISTING_TREE_REGRIP,twistingTreeRegripOwner} from './magusTwistingTree';
 export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean{
- return source.id===DOCKHAND_SWIG?ownsSwig(actor):
+ return source.id===TWISTING_TREE_REGRIP?twistingTreeRegripOwner(actor):source.id===DOCKHAND_SWIG?ownsSwig(actor):
    source.id===WISP_FEED&&ownsFeed(actor)&&hasReviewedWispGlow(actor);
 }
 // Reuse the compiler's native healing port, not a second dice/HP implementation.
@@ -150,6 +151,7 @@ export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(
  undefined,undefined,(state,origin,_recipient,source,formula)=>source.id===MEDIC?state.find(a=>a.id===origin)!.medicRank+'d8':
  source.id===RESTORATIVE_FAMILIAR?state.find(a=>a.id===origin)!.restorativeFamiliarDice+'d8':source.id===ADMINISTER_AMBIENT?
    recoveryFormula(state.find(c=>c.id===origin)!):formula);
+import {applyFanFeintChange,FAN_FEINT_CHANGE} from './fanDancerFeint';
 import {applyScoutFeintChange,SCOUT_FEINT_CHANGE} from './scoutsCharge';
 export function reviewedWornTimedModifier(g:RetchGeometry){
  return nativePrimitiveTimedModifier(id=>registry.action(id),(state,origin,recipient,source)=>wornDailyTimedEligible(state,origin,recipient,source.id,g),{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
@@ -162,6 +164,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
    return reviewedWornTimedModifier(geometry).mutate([...state],change);
   }
   if(change.type===MONK_POISON_RECOVERY)return applyMonkPoisonRecovery(state,change,geometry);
+  if(change.type===FAN_FEINT_CHANGE)return applyFanFeintChange(state,change,geometry);
   if(change.type===SCOUT_FEINT_CHANGE)return applyScoutFeintChange(state,change,geometry);
   if(change.type===INTERCEPT_CHANGE||change.type===INTERCEPT_CLEAR){if(!geometry)throw Error('Missing intercept geometry');return applyInterceptChange(state,change,geometry);}
   if(isConstructFirstAidChange(change))return applyConstructFirstAidChange(state,change,geometry);

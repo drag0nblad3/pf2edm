@@ -14,6 +14,7 @@ import { classStanceRequest } from './classStanceActions';
 import {consumeFeintAttackEffects} from './feintAttackEffects';
 import { combatActionRestrictions } from './combatConditionProjection';
 import { meleeReachFt } from '../combat/sizeEffects';
+import {rangedSpellstrikeEligible} from './magusVolatileSpark';
 import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry';
 import { checkCreatureLine } from '../combat/visibility';
 import type { Combatant, CombatEncounterData, CombatLogEntry, DamagePacket, DamageComponent, DarknessZone, GridTile, ImportedFeat, MapLightSource, PendingHeroReroll, SpellEntry, TurnWeaponAttempt, WeaponAttack } from '../../../types/pf2e';
@@ -485,10 +486,12 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       const finisherWeapon=activeCombatant.weapons.find(w=>preciseStrikeWeaponEligible(activeCombatant,w,distance)&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
       if(!hasCondition(activeCombatant,'Panache')||!finisherWeapon){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires Panache and a ready agile or finesse melee attack, or eligible Flying Blade attack within its first increment.'});return;}
       if(executeStrike(activeCombatant,target,finisherWeapon,{actionCost:1,bonusPrecisionDice:swashbucklerPrecision(activeCombatant.level,true),halfPrecisionOnFail:true,labelOverride:'Confident Finisher'}))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,finisherUsed:true,conditions:removeCondition(c.conditions,'Panache')}:c));
-    } else if (key === 'spellstrike' && activeActionsRemaining >= 2 && meleeWpn) {
+    } else if (key === 'spellstrike' && activeActionsRemaining >= 2) {
       if(!buildCastOptions(activeCombatant).some(eligibleSpellstrike)){pushLog({actorName:activeCombatant.name,side:'pc',action:'Spellstrike',detail:'No eligible spell attack available.'});return;}
-      if(!withinCreatureReach(activeCombatant,target,meleeReachFt(activeCombatant,meleeWpn))||checkCreatureLine(activeCombatant,target,tileMap,meleeReachFt(activeCombatant,meleeWpn),true).blocked)return;
-      setSpellstrikeTarget({actorId:activeCombatant.id,targetId:target.id,weaponId:meleeWpn.id});
+      const eligible=(w:WeaponAttack)=>validateStrike(activeCombatant,target,w,combatants,tileMap,2,false).allowed;
+      const weapon=activeCombatant.weapons.find(w=>rangedSpellstrikeEligible(activeCombatant,target,w,tileMap)&&eligible(w))??activeCombatant.weapons.find(w=>!w.isRanged&&eligible(w));
+      if(!weapon)return;
+      setSpellstrikeTarget({actorId:activeCombatant.id,targetId:target.id,weaponId:weapon.id});
       setActionQuery(DEFAULT_ACTION_LIST_QUERY);setActionTab('spells');
     } else if (key === 'devise_stratagem' && activeActionsRemaining >= 1) {
       if(activeCombatant.devisedRound===round||!canPay(activeCombatant,1))return;
