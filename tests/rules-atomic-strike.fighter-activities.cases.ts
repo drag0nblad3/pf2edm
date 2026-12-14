@@ -220,6 +220,15 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
  assert.deepEqual(effectiveShieldWeapon(agileActor,{...shieldBoss,traits:['Agile']}).traits,['Agile']);
  assert.deepEqual(shieldBoss.traits,[]);
  assert.equal(shieldBoss.damageDie,6);
+ const warfareFeat={...exactFeat,name:'Shield Warfare',publishedFeatSourceId:'feats:ixB3oIqCxKwW0VzG',sourceLink:undefined};
+ const guardian={...fighterShieldHero,className:'Guardian',feats:[warfareFeat]};
+ assert.equal(effectiveShieldWeapon(guardian,shieldBoss).damageDie,8);
+ assert.equal(effectiveShieldWeapon({...guardian,shieldHeld:false},shieldBoss).damageDie,6);
+ assert.equal(effectiveShieldWeapon({...guardian,feats:[]},shieldBoss).damageDie,6);
+ assert.equal(effectiveShieldWeapon({...guardian,feats:[{...warfareFeat,publishedFeatSourceId:'feats:wrong'}]},shieldBoss).damageDie,6);
+ assert.equal(effectiveShieldWeapon(guardian,sword).damageDie,sword.damageDie);
+ assert.equal(effectiveShieldWeapon({...guardian,stanceState:stanceGrip.snapshot.state[0].stanceState},shieldBoss).damageDie,8);
+ assert.equal(shieldBoss.damageDie,6);
  const normalGrip=dispatchCombatAction(agileGrip.snapshot,fighterShieldGripRequest('normal','hero',false),agileGrip.snapshot.revision,geometry,{next:()=>0.5});
  assert.ok(normalGrip.route.route==='resolver'&&normalGrip.route.result.status==='completed');
  assert.equal(effectiveShieldWeapon(normalGrip.snapshot.state[0],shieldBoss).damageDie,6);
