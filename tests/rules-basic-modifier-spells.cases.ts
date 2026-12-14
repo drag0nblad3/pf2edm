@@ -231,7 +231,7 @@ for(const [name,rank] of [["Healer's Blessing",1],["Healer's Blessing",3],['Veil
  const heal=resolveSpellEntry('Heal',1,'divine',level);
  const sc:SpellcasterProfile={name:'Test',tradition:'divine',castingType:'spontaneous',ability:'wis',attackBonus:10,spellDC:20,slotsMax:{1:2},slotsUsed:{},spells:[heal]};
  const caster:Combatant={...hero,level,spellcasters:[sc],focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],conditions:veil?[{name:'Frightened',value:2}]:[],reactionAvailable:false};
- const ally:Combatant={...hero,id:'blessing-ally',x:1,currentHp:10,maxHp:100,traits:['human'],conditions:[],reactionAvailable:false};
+ const ally:Combatant={...hero,id:'blessing-ally',x:1,currentHp:10,maxHp:100,traits:['human'],saves:{fortitude:5,reflex:5,will:5},conditions:[],reactionAvailable:false};
  const target=veil?caster:ally;
  const geom={encounter:{...encounter,id:'focus-event-buff'},tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id,defensiveWindows:true,outcomeWindows:true};
  const option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
@@ -263,8 +263,13 @@ for(const [name,rank] of [["Healer's Blessing",1],["Healer's Blessing",3],['Veil
   assert.ok(healOption);
   const healSnap=initialCombatantSnapshot([paid,after]);
   const healReq=compiledEffectSpellRequest('blessed-heal:'+rank,{actorId:paid.id,optionKey:healOption.key,rank:1,actionCost:1},after.id);
-  const actual=executeCompiledEffectSpell(healSnap,healReq,0,geom,{next:()=>0.01},healOption.spell);
+  // Heal preflights both physiology branches; a complete creature has saves.
+  // The living recipient must select healing without rolling the dormant save.
+  let healRolls=0;
+  const actual=executeCompiledEffectSpell(healSnap,healReq,0,geom,{next:()=>{healRolls++;return 0.01;}},healOption.spell);
   assert.equal(actual.status,'completed',JSON.stringify(actual));
+  assert.equal(healRolls,1,'Only the healing die is consumed');
+  assert.equal(actual.snapshot.state.find(c=>c.id===paid.id)?.actionsRemaining,1);
   assert.equal(actual.snapshot.state.find(c=>c.id===after.id)?.currentHp,11+2*rank);
   assert.equal(actual.snapshot.state.find(c=>c.id===paid.id)?.spellcasters?.[0].slotsUsed[1],1);
  }
