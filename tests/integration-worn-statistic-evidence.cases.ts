@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type {CharacterSheet,SkillKey,Combatant} from '../src/types/pf2e';
 import {resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveCombatPerceptionDC} from '../src/lib/combatEngine';
 import {resolveSeekPerception,resolveTargetedCombatSkillCheck} from '../src/lib/rules/combat/statistics';
-import {setWornItemRule,activeWornItems,resolveWornItemModifier,type WornCheckTarget} from '../src/lib/rules/imports/wornItemModifiers';
+import {setWornItemRule,activeWornItems,resolveWornItemModifier,wornPerceptionDefense,type WornCheckTarget} from '../src/lib/rules/imports/wornItemModifiers';
 import catalog from '../src/data/compendium/runtime-worn-item-rules.json';
 type Evidence={id:string;compiled:string[];runtimeBound:string[];executable:string[]};
 type Scope={id:string;scope:string;test:string;sourceFile:string;ruleIds?:string[];variants?:number[]};
@@ -29,7 +29,7 @@ for(const item of catalog.records){
  for(const selector of new Set(item.modifiers.map(m=>m.selector))){
   selectors++;
   const mods=item.modifiers.filter(m=>m.selector===selector);
-  const rows=mods as {index:number;selector:string;value:number;type?:'item'|'status'|'circumstance';actions?:string[];auditory?:boolean;visual?:boolean;target?:{traits:string[];states:string[];maxDistanceFt:number};targetTraitsAny?:string[];itemTraits?:string[]}[];
+  const rows=mods as {defense?:boolean;suppressSneakCover?:boolean;index:number;selector:string;value:number;type?:'item'|'status'|'circumstance';actions?:string[];auditory?:boolean;visual?:boolean;target?:{traits:string[];states:string[];maxDistanceFt:number};targetTraitsAny?:string[];itemTraits?:string[]}[];
   const stat=selector==='perception'?base.perception:base.skills[selector as SkillKey]?.modifier;
   assert.equal(typeof stat,'number',item.id+' '+selector);
   const traitScope=rows.find(m=>m.targetTraitsAny)?.targetTraitsAny;
@@ -40,7 +40,7 @@ for(const item of catalog.records){
   const scope=rows.find(m=>m.target)?.target;
   const target:WornCheckTarget|undefined=scope?{traits:scope.traits,state:scope.states[0],distanceFt:scope.maxDistanceFt}:traitScope?{traits:[traitScope[0]]}:undefined;
   for(const action of actions)for(const auditory of auditoryModes)for(const visual of visualModes){
-   const matching=rows.filter(m=>!m.itemTraits&&(!m.actions||!!action&&m.actions.includes(action))&&(!m.auditory||auditory)&&(!m.visual||visual)&&(!m.targetTraitsAny||!!action&&!!target?.traits?.some(v=>m.targetTraitsAny!.includes(v))));
+   const matching=rows.filter(m=>!m.defense&&!m.itemTraits&&(!m.actions||!!action&&m.actions.includes(action))&&(!m.auditory||auditory)&&(!m.visual||visual)&&(!m.targetTraitsAny||!!action&&!!target?.traits?.some(v=>m.targetTraitsAny!.includes(v))));
    const candidates=matching.map(m=>({type:m.type??'item',value:m.value}));
    const result=check(actor,selector,[],action,auditory,visual,target);
    assert.equal(result.total,stat!+subtotal(candidates),item.id+' '+selector+' '+action+' '+auditory);
@@ -79,9 +79,19 @@ for(const item of catalog.records){
    assert.equal(rule.type,m.type??'item',id);
    assert.equal(rule.value,m.value,id);
    assert.notEqual(rule.ignored,true,id);
-   assert.ok([rule.selector].flat().includes(selector),id);
+   assert.ok([rule.selector].flat().includes(m.defense?'perception-dc':selector),id);
    const published=rule.predicate??[];
-   if(m.itemTraits){
+   if(m.defense){
+    assert.equal(selector,'perception',id);
+    assert.deepEqual(published,[{or:['action:hide','action:sneak']}],id);
+    assert.deepEqual(m.actions,['hide','sneak'],id);
+    for(const action of ['hide','sneak'] as const){
+     const scoped=wornPerceptionDefense(actor,action);
+     assert.deepEqual(scoped.candidates.filter(c=>c.source===id),[{source:id,type:m.type??'item',value:m.value}],id);
+     assert.equal(scoped.suppressSneakCover,action==='sneak'&&m.suppressSneakCover===true,id);
+     for(const other of [unowned,inactive,unknown,...(uninvested?[uninvested]:[])])assert.deepEqual(wornPerceptionDefense(other,action),{candidates:[],suppressSneakCover:false},id);
+    }
+   }else if(m.itemTraits){
     assert.deepEqual(published,[...m.itemTraits.map(t=>'item:trait:'+t),...(m.actions??[]).map(a=>'action:'+a)],id);
     assert.deepEqual(raw.system.rules[1],{key:'EphemeralEffect',predicate:['target:cover-level:lesser'],selectors:'alchemical-bomb-base-attack-roll',uuid:'Compendium.pf2e.equipment-effects.Item.Effect: Alchemist Goggles'},id);
     assert.deepEqual(raw.system.rules[3],{damageCategory:'splash',key:'FlatModifier',predicate:['alchemist-goggles-failure'],selector:'alchemical-bomb-base-damage',type:'item',value:m.value},id);
@@ -141,15 +151,15 @@ for(const item of catalog.records){
    else assert.deepEqual(published,[],id);
    ruleIds.add(id);
    const previous=evidence.get(id)??{id,compiled:['src/data/compendium/runtime-worn-item-rules.json#'+id],runtimeBound:[],executable:[]};
-   previous.runtimeBound.push(m.itemTraits?'native ownedWornItemSources/setWornItemRule -> craftProjectModifier -> '+selector:'native ownedWornItemSources/setWornItemRule -> initializeCombatants -> '+selector);
-   previous.executable.push(m.itemTraits?'tests/campaign-crafting.cases.ts#'+id+' scoped project modifier':'tests/integration-source-evidence.test.ts#'+id+' '+selector+' positive/negative native check trace');
+   previous.runtimeBound.push(m.defense?'native wornPerceptionDefense -> observer-specific Hide/Sneak defense':m.itemTraits?'native ownedWornItemSources/setWornItemRule -> craftProjectModifier -> '+selector:'native ownedWornItemSources/setWornItemRule -> initializeCombatants -> '+selector);
+   previous.executable.push(m.defense?'tests/integration-source-evidence.test.ts#'+id+' scoped observer defense and ordinary check exclusion':m.itemTraits?'tests/campaign-crafting.cases.ts#'+id+' scoped project modifier':'tests/integration-source-evidence.test.ts#'+id+' '+selector+' positive/negative native check trace');
    evidence.set(id,previous);
   }
  }
  // Make sure an array selector was not silently narrowed by the catalog.
  for(const id of ruleIds){
   const index=Number(id.split('/rule:')[1]);
-  const rawSelectors=[raw.system.rules[index].selector].flat().sort();
+  const rawSelectors=[raw.system.rules[index].selector].flat().map((selector:string)=>item.modifiers.some(m=>m.index===index&&(m as {defense?:boolean}).defense)&&selector==='perception-dc'?'perception':selector).sort();
   // Save selectors are verified by the separate native worn save evidence.
   if(['equipment:YafmTpwzMsKiAg5b/rule:0','equipment:KFWi1lxXJi46VDmz/rule:0','equipment:uT8HoQ3BKI5La8Fu/rule:0'].includes(id)){
    assert.deepEqual(rawSelectors,['perception','saving-throw'],id);
