@@ -181,7 +181,8 @@ export interface ConsumableItem {
 }
 
 /** Explicit native Blessing of the Devoted choice. */
-export type ChampionBlessing = {kind:'shield'|'swiftness'} | {kind:'armament';weaponId:string;rune:'Ghost Touch'};
+export type ChampionArmamentRune='Ghost Touch'|'Fearsome'|'Vitalizing';
+export type ChampionBlessing = {kind:'shield'|'swiftness'} | {kind:'armament';weaponId:string;rune:ChampionArmamentRune;grantTracked?:true};
 
 /** Second implement choices with connected initiate activities. */
 export type SecondImplementSelection={kind:'chalice'}|{kind:'wand';wandType:'cold'|'electricity'|'fire'};
@@ -196,6 +197,10 @@ export interface ShieldProfile {
   currentHp: number;
   /** Broken Threshold (defaults to half max HP). A broken shield gives no AC bonus. */
   brokenThreshold?: number;
+  /** Explicit permanent reinforcing rune, when its physical tier is known. */
+  reinforcingRuneTier?: 'minor'|'lesser'|'moderate'|'greater'|'major'|'supreme';
+  /** Projection basis for the temporary Champion blessing; never an owned rune. */
+  blessedShieldBase?: {hardness:number;maxHp:number;brokenThreshold?:number;level:number};
 }
 
 export type CompanionKind = 'animal_companion' | 'eidolon' | 'minion' | 'familiar';

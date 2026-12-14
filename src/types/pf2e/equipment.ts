@@ -1,5 +1,5 @@
-import type { AttributeKey, WeaponGroup } from './core';
-import type { ConditionInstance, ConditionName } from './combat';
+import type {AttributeKey,WeaponGroup} from './core';
+import type {ConditionInstance,ConditionName} from './combat';
 
 export interface DamageComponent { formula: string; type: string; category?: string }
 export interface PersistentDamageComponent extends DamageComponent { persistentMultiplier?: 0.5; expiresWithCondition?:ConditionInstance['expiresWithCondition']; counteractTarget?:ConditionInstance['counteractTarget'] }
@@ -47,7 +47,7 @@ export interface WeaponAttack {
   damageDie: number;
   damageBonus: number;
   damageType: string;
-  propertyRunes: Array<{ name: string; damageFormula?: string; damageType?: string; onCritCondition?: ConditionName }>;
+  propertyRunes: Array<{ name: string; damageFormula?: string; damageType?: string; onCritCondition?: ConditionName; grantedBy?:'champion-blessing' }>;
   isRanged: boolean;
   rangeIncrementFt?: number;
   reachFt: number;
