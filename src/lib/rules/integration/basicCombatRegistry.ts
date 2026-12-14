@@ -1,3 +1,4 @@
+import {fanFeintDefinition} from './fanDancerFeint';
 import {poisonToothDefinition} from './poisonTooth';
 import {swimTogetherDefinition} from './swimTogether';
 import {bloodNourishmentDefinition} from './bloodNourishment';
@@ -9,7 +10,6 @@ import {wornDailyDefinitions} from './wornDailyActivations';
 import {monkStrikeDefinitions} from './monkStrikeActions';
 import {monkDefenseDefinitions} from './monkDefenseActions';
 import {wingBounceDefinition} from './wingBounce';
-import {fanFeintDefinition} from './fanDancerFeint';
 import {mountDefinition} from './mountAction';
 import {entreatDefinitions} from './entreatSpirit';
 import {utilityDefinitions} from './minionCommand';

@@ -7,7 +7,6 @@ import {createStealShadowHandler} from './stealShadow';
 import {monkStrikeIds,monkStrikeCost} from './monkStrikeActions';
 import {createMonkPoisonRecoveryHandler} from './monkDefenseActions';
 import {createWingBounceHandler} from './wingBounce';
-import {createFanFeintHandler} from './fanDancerFeint';
 import {mountHandler} from './mountAction';
 import {createEntreatHandler} from './entreatSpirit';
 import {familiarInteract} from './familiarItemIds';
@@ -62,6 +61,7 @@ import { createStanceEnterHandler, combatStanceActionIds, combatStancePlan } fro
 import {BON_MOT,FASCINATING_PERFORMANCE} from './socialSkillActions';
 import {CREATE_DIVERSION,DISTRACTING_PERFORMANCE} from './createDiversion';
 import { GOBLIN_SONG, SCAMPER, createSkillDefenseHandler, createScamperHandler } from './ancestryActions';
+import {createFanFeintHandler} from './fanDancerFeint';
 import {createScoutsChargeHandler} from './scoutsCharge';
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
