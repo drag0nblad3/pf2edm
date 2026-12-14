@@ -212,10 +212,12 @@ for(const [ancestry,name,level,type] of [['Orc','Scar-Thick Skin',5,'bleed'],['D
  assert.equal(heritageAssistedPersistentRecoveryDC(recovery,'acid'),10);
  assert.equal(heritageAssistedPersistentRecoveryDC({...recovery,feats:[]},type),10);
 }
-const refined={...owner('Wayang','Other','Refined Motion in Darkness'),speedFt:25,conditions:[]};
+for(const [ancestry,feat] of [['Wayang','Refined Motion in Darkness'],['Fetchling','Slink'],['Hobgoblin','Sneaky'],['Goblin','Very Sneaky']]){
+const refined={...owner(ancestry,'Other',feat),speedFt:25,conditions:[]};
 assert.equal(movementAllowanceFt(refined,[refined],'sneak'),movementAllowanceFt({...refined,feats:[]},[refined],'sneak')+5);
 assert.equal(movementAllowanceFt(refined,[refined],'stride'),movementAllowanceFt({...refined,feats:[]},[refined],'stride'));
 assert.equal(movementAllowanceFt({...refined,playerAncestry:'Human'},[refined],'sneak'),movementAllowanceFt({...refined,feats:[]},[refined],'sneak'));
+}
 for(const [ancestry,name] of [['Samsaran','Elucidating Vision'],['Tripkee','Nocturnal Tripkee'],['Jotunborn',"Jotun's Eyes"]] as const){
  const dark={...owner(ancestry,'Other',name),vision:'normal' as const,conditions:[]};
  assert.equal(effectiveRageVision(dark),'darkvision');
