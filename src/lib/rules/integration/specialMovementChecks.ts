@@ -1,3 +1,4 @@
+import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryRecallRewards';
 import {ancestryStealthActionModifiers} from '../../ancestryCombatPassives';
 import {scamperUnderfoot,scamperUnderfootBonus} from '../../ancestryMovement';
 import {wornPerceptionDefense} from '../imports/wornItemModifiers';
@@ -68,7 +69,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  if(assured&&!fixed)return result([],[],true);
  const swash=!!tumble&&actor.side==='pc'&&hasPanache(actor);
  const action=tumble?'tumble-through':'climb';
- const extras=[{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},{source:'stylish',type:'circumstance' as const,value:swash?stylishCombatantBonus(actor,stylishBonus):0}];
+ const extras=[...(tumble?recallSubjectCheckModifiers(actor,foe!.id):[]),{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},{source:'stylish',type:'circumstance' as const,value:swash?stylishCombatantBonus(actor,stylishBonus):0}];
  const normal=fixed?{skill,total:0}:bestCombatSkillStatistic(actor,action,skill,s=>resolveCombatSkillCheck(actor,s,tumble&&s==='acrobatics'?[...extras,{source:'feats:viFTJfZusRPx0G2q',type:'circumstance',value:scamperUnderfootBonus(actor,foe!)}]:extras,action).total);
  const selected=climb&&!fixed?bestCommanderWarfareCheck(actor,'climb',normal,extras):normal;
  const natural=fixed?10:dieRollerFromRandom(random)(20);
@@ -140,7 +141,10 @@ export function applySpecialMovementChange(state:readonly Combatant[],change:Sta
      const degree=d.degree as DegreeOfSuccess;
      let next={...c,conditions:d.assured===true?c.conditions:consumeGuidance(c.conditions)};
      if(d.swash===true)next={...next,conditions:panacheAfterBravado(next.conditions,degree,next.id)};
-     if(typeof d.targetId==='string')next=recordTumbleBehind(next,d.targetId,degree);
+     if(typeof d.targetId==='string'){
+       if(d.assured!==true)next={...next,conditions:consumeRecallSubjectCheck(next,d.targetId)};
+       next=recordTumbleBehind(next,d.targetId,degree);
+     }
      return next;
    }
    if(change.type==='movement.sneak'){

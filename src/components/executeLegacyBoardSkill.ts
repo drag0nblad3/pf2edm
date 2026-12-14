@@ -1,3 +1,4 @@
+import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from '../lib/rules/integration/ancestryRecallRewards';
 import {consumeCriticalCooperation} from '../lib/rules/imports/archetypeGrants';
 import {projectTwistingTreeStaff} from '../lib/rules/integration/magusTwistingTree';
 import {monkManeuverWeapon} from '../lib/rules/combat/monkManeuverWeapon';
@@ -402,6 +403,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     const weaponItem= maneuverWeaponItemModifier(traitWeapon,kind);
     const fixed=assuranceSkill?resolveSkillAssurance(activeCombatant,maneuverSkill,skillMap.dc):undefined;
     const effectiveMod = fixed?0:resolveTargetedCombatSkillCheck(activeCombatant,maneuverSkill,target,kind,[
+      ...recallSubjectCheckModifiers(activeCombatant,target.id),
       ...(weaponItem?[weaponItem]:[]),
       ...accompanist(combatants,activeCombatant,maneuverSkill),
       ...(intimidation?.modifiers??[]),
@@ -415,7 +417,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       {source:'disarm-grip',type:'circumstance',value:disarmBonus},
       {source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},
     ]).total;
-    if(!fixed)setCombatants(prev=>prev.map(c=>{if(c.id!==activeCombatant.id)return c;const conditions=consumeGuidance(consumeCriticalCooperation(c,target.id,kind,maneuverSkill));return {...c,conditions:isAttackManeuver?consumeMonsterHunterReward(conditions,'Monster Hunter',target.id):conditions};}));
+    if(!fixed)setCombatants(prev=>prev.map(c=>{if(c.id!==activeCombatant.id)return c;const conditions=consumeGuidance(consumeCriticalCooperation({...c,conditions:consumeRecallSubjectCheck(c,target.id)},target.id,kind,maneuverSkill));return {...c,conditions:isAttackManeuver?consumeMonsterHunterReward(conditions,'Monster Hunter',target.id):conditions};}));
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
     const rolledDegreeOf=(n:number)=>{

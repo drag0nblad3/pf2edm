@@ -173,3 +173,35 @@ import {maneuverSizeRank} from '../src/lib/rules/combat/athleticsManeuvers';
  assert.equal(athleticsTargetSizeAllowed({...guardian,feats:[]},{size:'Huge'},'trip'),false);
  assert.equal(athleticsTargetSizeAllowed({...guardian,feats:[{...feat,publishedFeatSourceId:'feats:wrong'}]},{size:'Huge'},'trip'),false);
 }
+
+
+// A real Recall Knowledge reward follows the exact subject through an
+// ordinary paid Athletics check, including a failed check, not a preview.
+import {settleAncestryRecallRewards,recallSubjectCheckModifiers} from '../src/lib/rules/integration/ancestryRecallRewards';
+{
+ const puzzle={...classifyImportedFeat('Puzzle Solver','Ancestry',5),slot:'Ancestry Feat 5'};
+ assert.equal(puzzle.publishedFeatSourceId,'feats:0Cc2oFLuwQ6DCQCu');
+ const owner={...player,playerAncestry:'Minotaur',playerHeritage:'Other',sourceCharacterId:'minotaur',feats:[puzzle],
+  skillRanks:{...player.skillRanks,society:4 as const}};
+ const rewarded=settleAncestryRecallRewards(owner,enemy,'skill:society','failure',{encounterId:arena.id,round:1,nowSeconds:60});
+ assert.equal(recallSubjectCheckModifiers(rewarded,enemy.id)[0]?.value,1);
+ const run=(actor:Combatant,foe:Combatant,kind:'trip'|'grapple',assured=false,die=.45)=>dispatchCombatAction(initialCombatantSnapshot([actor,foe]),ordinaryAthleticsRequest('puzzle:'+kind,actor.id,foe.id,kind,assured),0,geom,{next:()=>die});
+ const total=(r:ReturnType<typeof run>)=>r.snapshot.receipts[0].events.find(e=>e.type==='check.after'&&e.data.kind==='skill')?.data.total;
+ for(const kind of ['trip','grapple'] as const){
+  const ordinary=run(owner,enemy,kind),improved=run(rewarded,enemy,kind);
+  assert.equal(total(improved),Number(total(ordinary))+1);
+  assert.equal(recallSubjectCheckModifiers(improved.snapshot.state[0],enemy.id).length,0);
+  assert.equal(recallSubjectCheckModifiers(rewarded,enemy.id).length,1);
+ }
+ const failure=run(rewarded,enemy,'grapple',false,0);
+ assert.equal(recallSubjectCheckModifiers(failure.snapshot.state[0],enemy.id).length,0);
+ const other={...enemy,id:'other-subject'};
+ const unrelated=run(rewarded,other,'grapple');
+ assert.equal(total(unrelated),total(run(owner,other,'grapple')));
+ assert.equal(recallSubjectCheckModifiers(unrelated.snapshot.state[0],enemy.id).length,1);
+ const assured=run({...rewarded,feats:[puzzle,classifyImportedFeat('Assurance','Skill',1,'Athletics')]},enemy,'grapple',true);
+ assert.equal(assured.snapshot.state[0].actionsRemaining,2);
+ assert.equal(recallSubjectCheckModifiers(assured.snapshot.state[0],enemy.id).length,1);
+ const unowned=run({...rewarded,feats:[]},enemy,'grapple');
+ assert.equal(total(unowned),total(run(owner,enemy,'grapple')));
+}
