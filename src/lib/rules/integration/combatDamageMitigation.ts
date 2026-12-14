@@ -14,7 +14,7 @@ import type {CombatDamageInput} from './combatDamage';
 import {oracleCurseDefenses} from '../../oracleClass';
 import {actorDraconicResistance} from '../../versatileHeritageChoices';
 import { strikeExploit } from './thaumaturge';
-import {arcaneCascadeSpellResistance,withSpellResistance,stancePoisonResistance,stanceFireResistance} from '../../earlyClassFeatures';
+import {arcaneCascadeSpellResistance,stancePoisonResistance,stanceFireResistance} from '../../earlyClassFeatures';
 import { canonicalDamageType, damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 /** Pure shared IWR projection, also used to authorize a damage response.
  * No HP, reaction, resource, or condition mutation occurs here. */
@@ -39,14 +39,20 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const energy=energyDefenses(target);
   const persistentTypes=new Set(extra?.persistentRecovery?.filter(c=>c.name==='Persistent Damage'&&target.conditions.some(k=>k.name===c.name&&k.sourceId===c.sourceId&&k.applicationId===c.applicationId&&k.damageType===c.damageType&&k.damageFormula===c.damageFormula)).map(c=>canonicalDamageType(c.damageType??'bleed'))??[]);
   const persistentResistances=[...persistentTypes].flatMap(type=>{const value=Math.max(timedPersistentDamageResistance(target.conditions,type),wornPersistentResistance(target));return value?[{type,value}]:[];});
-  // A live originating creature is authoritative for direct damage only.
-  const originResistances=source&&source.id!==target.id&&!extra?.falling&&!extra?.persistentRecovery?.length&&!extra?.persistentOrigin?
-    kineticistOriginResistances(target,source.traits,extra?.packets?.map(p=>p.type)??[damageType]):[];
+  // A source-bound direct effect may also carry application identity for a persistent rider.
+  // Do not treat that as a persistent tick when the action owner supplied direct traits.
+  const effectTraits=extra?.damageSource?.directEffectTraits;
+  const direct=!extra?.falling&&!extra?.persistentRecovery?.length&&(!extra?.persistentOrigin||effectTraits!==undefined);
+  const originTraits=direct?[...(source&&source.id!==target.id?source.traits??[]:[]),...(effectTraits??[])]:[];
+  const originResistances=kineticistOriginResistances(target,originTraits,extra?.packets?.map(p=>p.type)??[damageType]);
+  // Spell resistance is an alternative to existing resistance, not a pre-IWR damage cut.
+  const cascade=extra?.spell||direct&&effectTraits?.includes('impulse')?arcaneCascadeSpellResistance(target):0;
+  const cascadeResistances=cascade>0?[...new Set((extra?.packets?.map(p=>p.type)??[damageType]).map(t=>t.trim().toLowerCase()))].map(type=>({type,value:cascade})):[];
   const wornContext=wornContextualResistances(target,source,{alchemicalSplash:extra?.alchemicalSplash,direct:!extra?.falling&&!extra?.persistentRecovery?.length&&!extra?.persistentOrigin,damageType:firstType});
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
     weaknesses:[...(target.weaknesses??[]),...curseWeak,...energy.weaknesses],
-    resistances:[...kept(extra?.aquaticResistance===true?[{type:'acid',value:5},{type:'fire',value:5}]:[]),...kept(target.resistances),...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),...kept(wornContext),
+    resistances:[...kept(extra?.aquaticResistance===true?[{type:'acid',value:5},{type:'fire',value:5}]:[]),...kept(target.resistances),...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),...kept(cascadeResistances),...kept(wornContext),
     ...(skin?[skin]:[]),
     ...(dragonResistance?[dragonResistance]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
@@ -56,7 +62,6 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...(reacted.resistances??[]),{type:'all',value:phase}]}:reacted;
   const packets=extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
   const incoming=extra?.falling&&damageTypeImmunity(target,'fall-damage')?packets.map(p=>({...p,amount:0,precision:0})):packets;
-  // Arcane Cascade: resistance to damage from spells, applied per damage type.
-  const result = resolveDamagePackets(defenseTarget, extra?.spell?withSpellResistance(incoming,arcaneCascadeSpellResistance(target)):incoming,exploit,extra?.damageSource);
+  const result = resolveDamagePackets(defenseTarget,incoming,exploit,extra?.damageSource);
  return result;
 }

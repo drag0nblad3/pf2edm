@@ -239,7 +239,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if(rageProfile?.damageType&&rageProfile.damage)extraPackets.push({amount:rageProfile.damage*immediateMultiplier,type:rageProfile.damageType});
     const ordinaryCascade=arcaneCascadeStrikeDamage(attacker,weapon,isOffGuard);
     const cascade=ordinaryCascade&&twofoldTineIntensified(attacker,weapon,options?.weaponHistoryTurnId)?{...ordinaryCascade,amount:ordinaryCascade.amount*2}:ordinaryCascade;
-    if(cascade)extraPackets.push({amount:cascade.amount*immediateMultiplier,type:cascade.type});
+    if(cascade){extraPackets.push({amount:cascade.amount*immediateMultiplier,type:cascade.type});weaponComponentPackets++;}
     const intrinsicPersistent=isCrit?ancestryCriticalPersistent(attacker,weapon,baseProfile.count)??weapon.critPersistentDamage:undefined;
     if(intrinsicPersistent)persistentOnHit.push({...intrinsicPersistent,category:'persistent'});
     if(isCrit)persistentOnHit.push(...ancestryMeleeCriticalPersistent(attacker,weapon,baseProfile.count,!(options?.nonlethal??traitsLower.includes('nonlethal'))));
@@ -339,10 +339,11 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
 
  // Only this same-Strike rider may share parent Strike sanctification and lethality.
  const hallowed=hallowedSpiritDamage(attacker,weapon,target)*immediateMultiplier;
+ const cascadeOnly=!!cascade&&extraPackets.length===1&&!runeBonus&&!persistentOnHit.length&&!supportConditionsToApply.length;
  const hallowedOnly=hallowed>0&&extraPackets.length===0&&!runeBonus&&!persistentOnHit.length&&!supportConditionsToApply.length;
  // A reviewed enemy rider's dice are part of the same Strike and share its damage source.
  const enemyRiderOnly=enemyRider?.category==='packet'&&!hallowed&&extraPackets.length===weaponComponentPackets+1&&!runeBonus&&!supportConditionsToApply.length;
  if(hallowed){extraPackets.push({type:'spirit',amount:hallowed});runeNotes.push('+'+hallowed+' spirit (Hallowed Strikes)');}
  const persistentWithAncestry=applyBurnItPersistentFire(attacker,persistentOnHit);
- return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,weaponComponentPackets,hallowedOnly,enemyRiderOnly,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
+ return {baseDmg,precisionDmg,diceRolled,rolledDiceCount,criticalImmune,runeBonus,extraPackets,weaponComponentPackets,cascadeOnly,hallowedOnly,enemyRiderOnly,persistentOnHit:persistentWithAncestry,runeNotes,supportConditionsToApply,hunterUpdate,modifierTrace:damageModifiers.trace,weaponDiceOverrideIds:baseProfile.appliedIds,damageAlterationTrace:riders.alterationTrace,modifierIssues:[...inherited.issues,...inheritedRiders.issues]};
 }
