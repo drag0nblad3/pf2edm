@@ -1,3 +1,4 @@
+import {combatWornLoreModifiers} from '../imports/wornLoreModifiers';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {ownsDeceptiveTactics} from '../combat/classFeatPassives';
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
@@ -25,7 +26,7 @@ function warfareStatistic(actor:Combatant){
 function warfareCheck(actor:Combatant,action:string,extra:readonly NumericModifier[]){
  const lore=warfareStatistic(actor);
  if(!lore)return;
- const result=stackModifiers([...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore',action),...extra]);
+ const result=stackModifiers([...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore',action),...combatWornLoreModifiers(actor,'warfare',lore),...extra]);
  return {base:lore.modifier,total:lore.modifier+result.total,trace:result.trace,issues:[]};
 }
 const deceptiveAction=(action:string|undefined)=>action==='feint'||action==='basic:feint'?'feint':action==='create-a-diversion'||action==='basic:create-a-diversion'?'create-a-diversion':undefined;

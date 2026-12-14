@@ -156,3 +156,33 @@ import {applyRecallResult} from '../src/lib/rules/combat/recallKnowledge';
  assert.equal(attempt({...pc,feats:[feat]},undead,'skill:arcana',1).settledDegree,'criticalFailure');
  assert.equal(attempt(pc,{...undead,traits:['humanoid']},'skill:arcana',1).settledDegree,'criticalFailure');
 }
+
+
+// The same invested physical Lore source works after ordinary encounter
+// initialization, without changing the stored Lore or its Assurance total.
+import {ordinaryCombatItems,expectedCarriedItems,carriedItemCheckpointIssue,changeOrdinaryHeldItem,ordinaryCarrySettlement} from '../src/lib/combatCarriedItems';
+import {createStarterRoster as loreRoster} from '../src/data/characterBuilder/iconics/roster/starter';
+import {lookupEquipment as loreEquipment} from '../src/lib/equipmentCompendium';
+import {initializeCombatants as loreInitialize} from '../src/lib/combatEngine';
+import type {CharacterSheet,InventoryItemEntry,CombatEncounterData} from '../src/types/pf2e';
+{
+ const sheet=loreRoster(1)[0],source=loreEquipment('equipment:SoafdwQVWhs26qsk')!;
+ assert.ok(source);
+ const item:InventoryItemEntry={id:'warfare-worn-fixture',name:source.n,category:'worn',quantity:1,carryState:'worn',invested:true,equipmentSourceId:source.id};
+ const lore={name:'Warfare Lore',modifier:sheet.attributes.int+sheet.level+2,profRank:2 as const};
+ const pc:CharacterSheet={...sheet,lores:[lore],equipment:[],weapons:[],shield:undefined,consumables:[],inventory:[item],wornItemRules:[],feats:[]};
+ const encounter:CombatEncounterData={id:'lore-worn-fixture',title:'Fixture',subtitle:'Fixture',description:'Fixture',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+ const spawn=(s:CharacterSheet)=>loreInitialize([s],encounter,[]).find(c=>c.sourceCharacterId===s.id)!;
+ const worn=spawn(pc),plain=spawn({...pc,inventory:[]});
+ const modifier=(a:Combatant)=>getRecallSkillOptions(a,target).find(o=>o.id==='lore:Warfare Lore')!.modifier;
+ assert.equal(worn.lores?.[0].modifier,lore.modifier);
+ assert.equal(modifier(worn),modifier(plain)+1);
+ assert.equal(carriedItemCheckpointIssue([worn],expectedCarriedItems([pc])),undefined);
+ assert.equal(changeOrdinaryHeldItem(worn,item.id,true),null);
+ assert.equal(ordinaryCarrySettlement(worn)?.some(i=>i.itemId===item.id),false);
+ for(const invalid of [{...item,invested:false},{...item,carryState:'stowed' as const},{...item,carryState:'dropped' as const}])assert.equal(modifier(spawn({...pc,inventory:[invalid]})),modifier(plain));
+ assert.equal(modifier({...worn,lores:[{...lore,modifier:lore.modifier+5}]}),modifier(plain)+5);
+ assert.equal(modifier({...worn,masterCombatantId:'other-owner'}),modifier({...plain,masterCombatantId:'other-owner'}));
+ const forged={...plain,carriedItems:ordinaryCombatItems(pc)};
+ assert.ok(carriedItemCheckpointIssue([forged],expectedCarriedItems([{...pc,inventory:[]}])));
+}

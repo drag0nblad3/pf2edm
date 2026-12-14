@@ -1,3 +1,4 @@
+import {combatWornLoreModifiers} from '../imports/wornLoreModifiers';
 import {recallSubjectCheckModifiers} from '../integration/ancestryRecallRewards';
 import {investigationCheckModifier} from '../integration/investigatorLead';
 import {tacticalAcumenLore} from '../exploration/lowLevelSkillFeats';
@@ -148,7 +149,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       options.push({
         id: `lore:${lore.name}`,
         label: lore.name,
-        modifier: lore.modifier+stackModifiers([...subjectModifiers,...reportModifiers(actor,target,lore.profRank),...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore','recall-knowledge'),
+        modifier: lore.modifier+stackModifiers([...combatWornLoreModifiers(actor,subject,lore),...subjectModifiers,...reportModifiers(actor,target,lore.profRank),...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore','recall-knowledge'),
           {source:'Outwit',type:'circumstance',value:outwitBonus},...investigationModifiers,
           {source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},
           {source:'Lantern implement',type:'status',value:lanternBonus}]).total,
