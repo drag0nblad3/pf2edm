@@ -1,3 +1,4 @@
+import {swimTogetherRequest} from './swimTogether';
 import {bloodNourishmentRequest} from './bloodNourishment';
 import {wrigglingRushRequest} from './wrigglingRush';
 import {animalShieldRequest} from './animalShield';
@@ -51,6 +52,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'reload':return d.weapon?enemyReloadRequest(id,actor,d.weapon):undefined;
   case 'drench':return drenchRequest(id,actor.id);
   case 'animal-shield':return t?animalShieldRequest(id,actor.id,t):undefined;
+  case 'swim-together':return d.swimTogether?swimTogetherRequest(id,actor.id,d.swimTogether):undefined;
   case 'clockwork-defense':return clockworkDefenseRequest(id,actor.id,t);
   case 'pack-seek':return packSeekRequest(id,actor.id);
   case 'heft-crate':return d.crateThrow?heftCrateRequest(id,actor.id,d.crateThrow):undefined;

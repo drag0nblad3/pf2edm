@@ -1,3 +1,4 @@
+import {createSwimTogetherHandler} from './swimTogether';
 import {rushGeometry,wrigglingRushBinding,RUSH_USE,applyWrigglingRushUse} from './wrigglingRush';
 import {ANIMAL_SHIELD,animalShieldRecipient} from './animalShield';
 import {createAreaFireExtinguishHandler} from './areaFireExtinguish';
@@ -265,6 +266,7 @@ localEffects.register({
 const movementHandler=createBoardMovementHandler(geometry);
 localEffects.register(createStanceEnterHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(movementHandler);
+localEffects.register(createSwimTogetherHandler(geometry,mutate,registry.action('basic:swim')!,createBoardMovementHandler));
 if(geometry?.strike)localEffects.register(createEnemyEscapeActivity(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler,{step:registry.action(STEP)!,stride:registry.action(STRIDE)!}));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));

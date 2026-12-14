@@ -1,3 +1,4 @@
+import {swimTogetherDefinition} from './swimTogether';
 import {bloodNourishmentDefinition} from './bloodNourishment';
 import {wrigglingRushDefinition} from './wrigglingRush';
 import {animalShieldDefinition} from './animalShield';
@@ -233,6 +234,7 @@ registry.registerAction(elbowBreakerDefinition);
 registry.registerAction(staggeringFireDefinition);
 registry.registerAction(finalSurgeDefinition);
 registry.registerAction(wrigglingRushDefinition);
+registry.registerAction(swimTogetherDefinition);
 registry.registerAction(longJumpDefinition);
 registry.registerAction(bosunCommandDefinition);
 registry.registerAction(clockworkDefenseDefinition);

@@ -110,7 +110,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     };
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
      if(decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='jet'||decision.type==='steal-shadow'||decision.type==='wriggling-rush'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
-    if(strict&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','blood-drain','blood-nourishment','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','animal-shield','drench','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
+    if(strict&&!['end','stand','move','fly','strike','moray-jaws','wolf-worry','blood-drain','blood-nourishment','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','swim-together','animal-shield','drench','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
     if(decision.type==='retch'||decision.type==='pickup'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if (decision.type === 'end') {
       handleEndTurn();
@@ -261,6 +261,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     }
     if(decision.type==='drench'){if(!dispatchDecision('drench'))handleEndTurn();return;}
     if(decision.type==='animal-shield'){if(!dispatchDecision('animal-shield'))handleEndTurn();return;}
+    if(decision.type==='swim-together'){if(!dispatchDecision('swim-together'))handleEndTurn();return;}
     if(decision.type==='clockwork-defense'){
        if(!dispatchDecision('clockwork-defense'))handleEndTurn();return;
      }
