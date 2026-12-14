@@ -1,5 +1,7 @@
+import {embeddedInjuryGrant} from './embeddedInjury';
 import type {ConditionInstance} from '../../../types/pf2e';
 import {canonicalDamageType} from '../../damagePackets';
+import type {NumericModifier} from '../resolution/modifiers';
 
 /** Resolve exact and effective condition lifetimes together. Starting with
  * independent grants and growing a least fixed point prevents a cycle from
@@ -31,10 +33,19 @@ export function reconcileConditionDependencies(conditions:ConditionInstance[]):C
  return next.length===conditions.length?conditions:next;
 }
 
+/** Rider data must belong to an actual positive, source-owned Sickened grant. */
+export function validConditionRecoveryRiders(c:ConditionInstance):boolean{
+ if(c.conditionSpeedPenaltyFt===undefined&&c.automaticRetch===undefined)return true;
+ return c.name==='Sickened'&&!!c.sourceId&&!!c.applicationId&&(c.value===1||c.value===2)&&c.conditionSpeedPenaltyFt===-10&&c.durationRounds===undefined&&c.expiresAtSeconds===undefined&&(c.automaticRetch===undefined||c.automaticRetch===true&&c.value===1);
+}
+export function conditionOwnedSpeedModifiers(conditions:readonly ConditionInstance[]):NumericModifier[]{
+ return conditions.flatMap(c=>validConditionRecoveryRiders(c)&&c.conditionSpeedPenaltyFt!==undefined?[{source:JSON.stringify([c.sourceId,c.applicationId,'condition-speed']),type:'status' as const,value:c.conditionSpeedPenaltyFt}]:[]);
+}
+
 /** A floor is an independent valued grant which remains irreducible while its
  * effective parent exists. Other contributions can still be reduced normally. */
 export function isConditionFloor(c:ConditionInstance):boolean{
- return c.name==='Slowed'&&c.conditionFloor===true&&!!c.expiresWhileCondition&&c.expiresWhileCondition!==c.name&&Number.isSafeInteger(c.value)&&c.value!>0&&!!c.sourceId&&!!c.applicationId;
+ return (c.name==='Drained'&&embeddedInjuryGrant(c))||c.name==='Slowed'&&c.conditionFloor===true&&!!c.expiresWhileCondition&&c.expiresWhileCondition!==c.name&&Number.isSafeInteger(c.value)&&c.value!>0&&!!c.sourceId&&!!c.applicationId;
 }
 export function preserveConditionFloors(previous:readonly ConditionInstance[],next:ConditionInstance[]):ConditionInstance[]{
  const floors=previous.filter(isConditionFloor);

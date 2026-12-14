@@ -1,4 +1,6 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {monkManeuverWeapon} from '../combat/monkManeuverWeapon';
+import {consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {staffAcrobatWaivesHand} from './staffAcrobat';
 import {isPrototypeConstruct,isOwnedConstructInnovation,reviewedConstructWeapon,actsOnOwnerTurn} from './constructCompanion';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
@@ -44,7 +46,7 @@ export const ordinaryAthleticsIds=ordinaryAthleticsDefinitions.map(d=>d.id);
 export function ordinaryAthleticsRequest(id:string,actorId:string,targetId:string,kind:Maneuver,assured=false,weaponId?:string,crush?:GrappleDamageChoice):ActionRequest{
  return {id,actorId,actionId:'basic:'+kind,targetIds:[targetId],...((assured||weaponId!==undefined||crush!==undefined)?{choices:{...(assured?{assured:true}:{}),...(weaponId!==undefined?{weaponId}:{}),...(crush!==undefined?{crush}:{})}}:{})};
 }
-function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry,weaponId?:string,crush?:unknown){
+function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry,weaponId?:string,crush?:unknown,wingBounce=false){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  const construct=!!actor&&isPrototypeConstruct(actor);
  const owner=construct&&state.find(c=>c.id===actor!.masterCombatantId&&!c.defeated);
@@ -61,6 +63,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  if(crush!==undefined&&(kind!=='grapple'||(crush!=='lethal'&&crush!=='nonlethal')||!classFeatCrushingGrabDamage(actor,'success',crush)))return;
  if((kind==='trip'||crush!==undefined)&&((canOfferReaction(target)&&(hasActionGrant(target,'reaction:shield-block')||hasCondition(target,'Magic Shield')))||
  state.some(c=>c.hasChampionsReaction&&canOfferReaction(c))))return;
+ if(wingBounce&&(kind!=='trip'||assured||weaponId!==undefined||!ownedArchetypeGrant(actor,'wingBounce')))return;
  const renewing=kind==='grapple'&&heldByGrappler(target,actor.id).some(c=>c.combatGrabHold);
  const ranged=weaponId!==undefined;
  // Non-thrown, reload-0 innovations only. Loaded ammunition/physical throw
@@ -69,7 +72,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  if(ranged&&!weapon)return;
  const reach=ranged?weapon!.rangeIncrementFt!:meleeReachFt(actor,weapon);
  if(construct&&!weapon&&!renewing)return;
- if(!weapon&&!renewing&&availableHands(actor)<1&&!staffAcrobatWaivesHand(actor,kind)||(ranged?creatureDistanceFt(actor,target)>reach:!withinCreatureReach(actor,target,reach))||checkCreatureLine(actor,target,g.tileMap,reach,!ranged).blocked)return;
+ if(!weapon&&!renewing&&availableHands(actor)<1&&!wingBounce&&!staffAcrobatWaivesHand(actor,kind)||(ranged?creatureDistanceFt(actor,target)>reach:!withinCreatureReach(actor,target,reach))||checkCreatureLine(actor,target,g.tileMap,reach,!ranged).blocked)return;
  const dc=kind==='trip'?maneuverDefenseDC(target,'reflex','trip'):resolveAthleticsDefenseDC(target,'fortitude','grapple');
  const fixed=assured?resolveSkillAssurance(actor,'athletics',dc):undefined;
  if(assured&&!fixed||!Number.isFinite(actor.skills?.athletics)||!Number.isSafeInteger(dc))return;
@@ -86,6 +89,9 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  if(!Number.isSafeInteger(modifier))return;
  const harderFall=kind==='trip'&&!ranged&&classFeatHarderFall(actor,isOffGuardAgainst(target,actor,[...state],true).offGuard);
  return {actor,target,reach,freeHand:!weapon,dc,fixed,modifier,bravado,map,ranged,harderFall};
+}
+export function wingBounceTripAvailable(state:readonly Combatant[],actorId:string,targetId:string,g?:StrikeGeometry){
+ return !!readManeuver(state,actorId,targetId,'trip',false,g,undefined,undefined,true);
 }
 export function ordinaryAthleticsAvailable(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry,weaponId?:string,crush?:GrappleDamageChoice){
  return !!readManeuver(state,actorId,targetId,kind,assured,g,weaponId,crush);
@@ -109,7 +115,7 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
  const definition=ordinaryAthleticsDefinitions.find(d=>d.id==='basic:'+kind)!;
  if(!isJson(change.source)||!isJson(definition.source)||!equalJson(change.source,definition.source))throw Error('Invalid Athletics source');
  if(data.weaponId!==undefined&&typeof data.weaponId!=='string')throw Error('Invalid ranged Trip weapon');
- const plan=readManeuver(state,change.entityId,data.targetId,kind,data.assured,g,data.weaponId as string|undefined,data.crush);
+ const plan=readManeuver(state,change.entityId,data.targetId,kind,data.assured,g,data.weaponId as string|undefined,data.crush,data.wingBounce===true);
  if(!plan)throw Error('Athletics eligibility changed');
  const {actor,target,reach,freeHand,dc,fixed,modifier,bravado,ranged,harderFall}=plan;
  const natural=data.natural;
@@ -132,7 +138,7 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
   if(c.id!==actor.id)return c;
   const used=consumeFeintAttackEffects(c,target.id,false);
   let conditions=removeCondition(used.conditions,'Taking Cover');
-  if(!fixed&&!flatFailure)conditions=consumeMonsterHunterReward(consumeGuidance(conditions),'Monster Hunter',target.id);
+  if(!fixed&&!flatFailure)conditions=consumeMonsterHunterReward(consumeGuidance(consumeCriticalCooperation({...used,conditions},target.id,kind,'athletics')),'Monster Hunter',target.id);
   if(bravado&&validDegree(degree))conditions=panacheAfterBravado(conditions,degree,c.id);
   return {...used,conditions};
  });
@@ -146,17 +152,18 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
 export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  function read(state:readonly Combatant[],i:EffectInvocation){
   const c=i.action.context,d=ordinaryAthleticsDefinitions.find(d=>d.id===c.actionId);
-  if(!d||!isJson(d)||!isJson(i.action.definition)||!equalJson(d,i.action.definition)||!isJson(i.effect)||!isJson(d.effects[0])||!equalJson(i.effect,d.effects[0])||c.targetIds.length!==1||!c.instance||c.instance.mode!=='ordinary')return;
+  if(!d||!isJson(d)||!isJson(i.action.definition)||!equalJson(d,i.action.definition)||!isJson(i.effect)||!isJson(d.effects[0])||!equalJson(i.effect,d.effects[0])||c.targetIds.length!==1||!c.instance||(c.instance.mode!=='ordinary'&&!(c.instance.mode==='subordinate'&&c.parentActionId==='activity:wing-bounce'&&c.actionId==='basic:trip')))return;
   const kind=c.actionId==='basic:trip'?'trip':'grapple',assured=c.facts['athletics.assured']===true;
   const selected=c.facts['athletics.weaponId'];if(selected!==undefined&&typeof selected!=='string')return;
   const crush=c.facts['athletics.crush'];
-  const plan=readManeuver(state,c.actorId,c.targetIds[0],kind,assured,g,selected,crush);
-  return plan&&{...plan,c,d,kind,assured,selected,crush:crush as GrappleDamageChoice|undefined};
+  const wingBounce=c.instance.mode==='subordinate'&&c.parentActionId==='activity:wing-bounce';
+  const plan=readManeuver(state,c.actorId,c.targetIds[0],kind,assured,g,selected,crush,wingBounce);
+  return plan&&{...plan,c,d,kind,assured,selected,wingBounce,crush:crush as GrappleDamageChoice|undefined};
  }
  return {type:ORDINARY_ATHLETICS,validate(state,i){return read(state,i)?[]:[{code:'ordinary-athletics-unavailable',ruleId:i.effect.id,message:'Ordinary native Athletics check or target unavailable'}];},
  begin(state,i,random){
   const plan=read(state,i);if(!plan)throw Error('Unavailable Athletics action');
-  const {actor,target,c,d,kind,assured,dc,fixed,modifier,ranged,selected,harderFall,crush}=plan,roll=dieRollerFromRandom(random),source=d.source;
+  const {actor,target,c,d,kind,assured,dc,fixed,modifier,ranged,selected,harderFall,crush,wingBounce}=plan,roll=dieRollerFromRandom(random),source=d.source;
   const visibility=getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
   const flat=visibility.flatCheckDC?resolveFlatCheck(visibility.flatCheckDC,roll):undefined;
   const blocked=flat&&!flat.success,natural=blocked||fixed?null:roll(20);
@@ -169,7 +176,7 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
   if(amount)damage(state,actor.id,target.id,amount,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},g!.turnOwnerId,precision,crush==='nonlethal');
   const event:RuleEvent={id:i.occurrenceId+':check',transactionId:c.instance!.rootId,actorId:actor.id,actionId:d.id,targetIds:[target.id],instance:c.instance,type:'check.after',
    data:blocked?{kind:'flat',natural:flat!.natural,dc:flat!.dc,success:false}:{kind:'skill',skill:'athletics',natural,total,dc,degree,assured}};
-  return {status:'continue',changes:[{id:i.occurrenceId+':settle',type:ORDINARY_ATHLETICS,entityId:actor.id,source,data:{kind,targetId:target.id,assured,natural,total,dc,degree,amount,...(precision?{precision}:{}),recoveryDice,...(selected===undefined?{}:{weaponId:selected}),...(crush===undefined?{}:{crush})}}],events:[event],
+  return {status:'continue',changes:[{id:i.occurrenceId+':settle',type:ORDINARY_ATHLETICS,entityId:actor.id,source,data:{kind,targetId:target.id,assured,natural,total,dc,degree,amount,...(precision?{precision}:{}),recoveryDice,...(wingBounce?{wingBounce:true}:{}),...(selected===undefined?{}:{weaponId:selected}),...(crush===undefined?{}:{crush})}}],events:[event],
    trace:[{phase:'effect',ruleId:d.id,outcome:'applied',detail:d.source.name+' '+(total??'flat check')+' vs DC '+dc+' ('+degree+')',source}]};
  }};
 }

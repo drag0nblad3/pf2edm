@@ -1,5 +1,8 @@
+import {SWIM_TOGETHER} from './swimTogether';
+import {WRIGGLING_RUSH} from './wrigglingRush';
 import {monkStrikeIds} from './monkStrikeActions';
 import {DIRTY_TRICK} from './socialSkillActions';
+import {WING_BOUNCE} from './wingBounce';
 import {MOUNT} from './mountAction';
 import {familiarItemIds} from './familiarItemIds';
 import {RECOVER_CONDITION_INTERACT} from './conditionInteractRecovery';
@@ -33,7 +36,7 @@ import {STAGGERING_FIRE} from './staggeringFire';
 import {ELBOW_BREAKER} from './wrestlerElbowBreaker';
 import {SUPLEX} from './wrestlerSuplex';
 import {SCOUTS_CHARGE} from './scoutsCharge';
-import {SUDDEN_CHARGE} from './suddenCharge';
+import {SUDDEN_CHARGE,BEAST_CHARGE} from './suddenCharge';
 import {RUNNING_RELOAD} from './runningReload';
 import {QUICK_DRAW,QUICK_SHOT} from './quickDraw';
 import {RELOADING_STRIKE} from './reloadingStrike';
@@ -73,7 +76,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(combatRepairIds.includes(d.id))facts['repair.assured']=r.choices?.assured===true;
     if((d.id===BATTLE_MEDICINE||d.id===DOCTORS_VISITATION)&&typeof r.choices?.dc==='number'&&(r.choices?.assured===undefined||typeof r.choices.assured==='boolean')){facts['medicine.dc']=r.choices.dc;facts['medicine.assured']=r.choices?.assured===true;}
     if((d.id===TREAT_CONDITION||d.id===DOCTORS_CONDITION_VISIT||d.id===PREPARE_CONDITION)&&typeof r.choices?.conditionId==='string')facts['medicine.conditionId']=r.choices.conditionId;
-    if((d.id===FIRST_AID||d.id===DOCTORS_FIRST_AID_VISIT)&&(r.choices?.mode==='stabilize'||r.choices?.mode==='stop-bleeding')&&(r.choices.assured===undefined||typeof r.choices.assured==='boolean')){
+    if((d.id===FIRST_AID||d.id===DOCTORS_FIRST_AID_VISIT)&&(r.choices?.mode==='stabilize'||r.choices?.mode==='stop-bleeding'||r.choices?.mode==='remove-tooth')&&(r.choices.assured===undefined||typeof r.choices.assured==='boolean')){
       facts['medicine.firstAidMode']=r.choices.mode;facts['medicine.assured']=r.choices.assured===true;
     }
     if((d.id===TREAT_POISON||d.id===DOCTORS_POISON_VISIT)&&typeof r.choices?.instanceId==='string'&&(r.choices.assured===undefined||typeof r.choices.assured==='boolean')){facts['medicine.poisonInstance']=r.choices.instanceId;facts['medicine.assured']=r.choices.assured===true;}
@@ -173,6 +176,10 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
     }
     if(d.id===LONG_JUMP){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['jump.'+key]=v;}}
+    if(d.id===WING_BOUNCE){
+      for(const key of ['firstX','firstY','secondX','secondY'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
+      for(const key of ['firstMode','secondMode'] as const){const v=r.choices?.[key];if(v==='leap'||v==='fly')facts['activity.'+key]=v;}
+    }
     if(d.id===SCOUTS_CHARGE){
       for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
@@ -180,7 +187,8 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;
       facts['trait.inEncounter']=true;
     }
-    if(d.id===SUDDEN_CHARGE||d.id===FINAL_SURGE){
+    if(d.id===WRIGGLING_RUSH){if(r.choices?.firstMode==='stride'||r.choices?.firstMode==='swim')facts['activity.firstMode']=r.choices.firstMode;}
+    if(d.id===SUDDEN_CHARGE||d.id===BEAST_CHARGE||d.id===FINAL_SURGE||d.id===WRIGGLING_RUSH||d.id===SWIM_TOGETHER){
       for(const key of ['firstX','firstY','secondX','secondY'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;

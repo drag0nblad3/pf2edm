@@ -4,7 +4,7 @@ import {forcedMovementGate} from '../effects/movement';
 import {getEffectiveSave} from './statistics';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
 import { tileKey, getTileElevationFt, canPlaceFootprint, footprintCenter, footprintStepFits, countPathDiagonals, diagonalSteps, occupiedSquareKeys, footprintsOverlap, getPf2eDistanceFt3D } from './gridGeometry';
-import { removeCondition,reconcileReachBoundConditions } from './conditionState';
+import { removeCondition,reconcileReachBoundConditions,conditionWithinSourceReach } from './conditionState';
 import { heritageForcedMovementDistance } from '../../ancestryHeritageRules';
 import type { SpellForcedMovement } from '../../../types/pf2e';
 
@@ -33,7 +33,7 @@ export function applyLegacyMovementPlacement(combatants: Combatant[], activeComb
           };
         }
         return c;
-  }).map(c=>reconcileWaterbound(c,attachmentGeometry?.tileMap));
+  }).map(c=>reconcileWaterbound(c,attachmentGeometry?.tileMap)).map((c,_,state)=>{const conditions=c.conditions.filter(k=>k.name!=='Animal Shield'||conditionWithinSourceReach(c,k,state));return conditions.length===c.conditions.length?c:{...c,conditions};});
 }
 
 /** Shared reviewed displacement on level ground. Geometry/occupancy uses the
@@ -85,7 +85,7 @@ export const applyForcedMovementPlacement=applyNonTraversalPlacement;
  * automatic restraint checks, hazardous entry or elevation change. Other
  * direction/selection policies use the same footprint and placement kernel. */
 export function levelForcedStepOptions(state:readonly Combatant[],target:Combatant,
- encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>,tiles:Map<string,GridTile>):ForcedMovementPoint[]{
+ encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>,tiles:Map<string,GridTile>,allowWater=false):ForcedMovementPoint[]{
  if(target.defeated||forcedMovementPermission(state,target).status!=='allowed'||
     target.conditions.some(c=>c.name==='Petrified')||
     state.some(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon'||
@@ -96,7 +96,7 @@ export function levelForcedStepOptions(state:readonly Combatant[],target:Combata
   const x=target.x+dx,y=target.y+dy,zFt=getTileElevationFt(x,y,tiles),next={...target,x,y,zFt};
   if(zFt!==target.zFt||getPf2eDistanceFt3D(target.x,target.y,target.zFt,x,y,zFt)!==5||
      !footprintStepFits(target,next,encounter,tiles)||state.some(c=>c.id!==target.id&&c.id!==target.mountedRiderId&&!c.defeated&&footprintsOverlap(c,next))||
-     occupiedSquareKeys(next).some(k=>{const tile=tiles.get(k);return (tile?.elevationFt??0)!==target.zFt||!!tile&&tile.terrain!=='open';}))continue;
+     occupiedSquareKeys(next).some(k=>{const tile=tiles.get(k);return (tile?.elevationFt??0)!==target.zFt||!!tile&&tile.terrain!=='open'&&!(allowWater&&tile.terrain==='water');}))continue;
   options.push({x,y,zFt,cost:5});
  }
  return options;

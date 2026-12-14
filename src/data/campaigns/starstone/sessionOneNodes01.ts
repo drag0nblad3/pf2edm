@@ -75,18 +75,18 @@ export const nodes: Record<string, SessionNode> = {
           },
           outcomes: {
             criticalSuccess:
-              'A grinning Halfling quartermaster named Bramble recognizes your squad’s faction pins, shares lively gossip on the Six Factions’ friendly rivalries, and slips a Minor Healing Potion plus fresh mapping chalk into your pack with a wink.',
+              'A grinning Halfling quartermaster named Bramble recognizes your squad’s faction pins, shares lively gossip on the Six Factions’ friendly rivalries, and slips a Minor Healing Potion into your pack with a wink and reminds you to check the mapping chalk in your Adventurer’s Kit.',
             success:
               'You chat warmly with the quartermaster about your faction’s goals and walk away with a complimentary Minor Healing Potion.',
             failure:
-              'The quartermaster is buried in Osirion shipping manifests and waves you along with standard rope, rations, and a brisk “Don’t break anything expensive out there!”',
+              'The quartermaster is buried in Osirion shipping manifests and waves you along with a reminder to check your Adventurer’s Kit and a brisk “Don’t break anything expensive out there!”',
           },
         },
         {
           id: 'hs-wall-dead-drop',
           label: 'Pry Open the Hollowed Marble Urn',
           description:
-            'A weathered memorial urn tucked into the ivy-shadowed alcove behind the far western edge of the Wall of Names. Its small lid has no easy grip; pry at the weakened mortar seam.',
+            'A weathered memorial urn tucked into the ivy-shadowed alcove behind the far western edge of the Wall of Names. Its small lid has no easy grip; use the crowbar in your Adventurer’s Kit to pry at the weakened mortar seam.',
           checkAction: 'force-open-pry',
           skill: 'athletics',
           dc: 14,
@@ -183,7 +183,7 @@ export const nodes: Record<string, SessionNode> = {
             npcRole: 'Grand Lodge Supply Master',
             inlineDialogue: {
               greeting:
-                'A brisk halfling adjusts his brass monocle beneath the six snapping faction banners and hops onto the cart tailgate. “Fresh Confirmation squad, eh? Check your straps! Need faction gossip or a spare field draught before Valsin works you ragged?”',
+                'A brisk halfling adjusts his brass monocle beneath the six snapping faction banners and hops onto the cart tailgate. “Fresh Confirmation squad, eh? Check your straps and Adventurer’s Kit! Need faction gossip or a spare field draught before Valsin works you ragged?”',
               options: [
                 {
                   id: 'bramble-factions',
@@ -211,11 +211,11 @@ export const nodes: Record<string, SessionNode> = {
                   },
                   outcomes: {
                     criticalSuccess:
-                      'Bramble beams, recognizing your squad’s faction pins, and tucks a crimson Minor Healing Potion plus fresh mapping chalk straight into your pack with a wink. “Bring back a good story for the Chronicles!”',
+                      'Bramble beams, recognizing your squad’s faction pins, and tucks a crimson Minor Healing Potion straight into your pack with a wink and checks your Adventurer’s Kit. “Bring back a good story for the Chronicles!”',
                     success:
                       'Bramble nods approvingly and hands across a complimentary Minor Healing Potion from his reserve crate.',
                     failure:
-                      'Bramble laughs and taps a towering Osirion manifest. “Wish I could spare the good vials, kids, but my ledger’s audited by the Grand Archive! Stick to rope, chalk, and quick wits.”',
+                      'Bramble laughs and taps a towering Osirion manifest. “Wish I could spare the good vials, kids, but my ledger’s audited by the Grand Archive! Trust your Adventurer’s Kit and quick wits.”',
                   },
                 },
               ],

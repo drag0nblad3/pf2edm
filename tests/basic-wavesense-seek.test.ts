@@ -295,6 +295,17 @@ import {familiarFocusAvailable,refreshDailyResources,restorativeFamiliarDice} fr
 import {checkFamiliarUtilities} from './basic-familiar-utility.cases';
 checkFamiliarUtilities(encounter,sightGeometry);
 
+
+import {classifyImportedFeat as fanFeat} from '../src/lib/pf2eCompendium';
+{
+ const root=fanFeat('Fan Dancer Dedication','Archetype',2),petal=fanFeat('Petal Step','Archetype',4);
+ const dancer={...t,level:4,conditions:[],feats:[root,petal]};
+ assert.equal(groundSenseReaches(a,dancer,new Map(),30),false);
+ assert.equal(groundSenseReaches(a,{...dancer,feats:[petal]},new Map(),30),true);
+ assert.equal(groundSenseReaches(a,{...dancer,level:3},new Map(),30),true);
+ assert.equal(groundSenseReaches(a,{...dancer,feats:[root,petal,petal]},new Map(),30),true);
+}
+
 // Eidolon Seek uses the summoner's shared action pool and does not turn
 // an imprecise sense into precise detection.
 {

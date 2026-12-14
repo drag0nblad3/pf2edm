@@ -1,8 +1,14 @@
+import {SPEAKERS_PRIVILEGE,applySpeakerPrivilegeChange} from './speakerPrivilege';
+import {AFFIXED_WEAPON_ACTIVATION,applyAffixedWeaponActivation} from './affixedWeaponActivation';
 import {INNER_FIRE_CONTACT,applyInnerFireStrike} from './innerFireContact';
 import {TIGER_PUSH,applyTigerPush} from './tigerSlashPush';
 import {MONK_SKILL_PRELUDE,applyMonkPrelude} from './monkSkillPrelude';
 import {grantStumblingOpening,consumeStumblingOpening} from './stumblingStance';
+import {TRICKSTERBANE_COUNTERACT,applyTricksterbaneChange} from './tricksterbaneCounteract';
+import {FAN_BLOCK_PAYMENT,applySweepingFanBlockPayment} from './sweepingFanBlock';
+import {consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {spendGrindylowExtraReaction} from './grindylowReaction';
+import {settleMetalContact} from './metalJunctionContact';
 import {STRIKE_CONTACT_RETALIATION,applyStrikeContactRetaliation} from './strikeContactRetaliation';
 import {applySubmergedAirLoss} from './aquaticBreath';
 import {payLifelink} from './damageReactionEligibility';
@@ -33,6 +39,7 @@ import {validateStrikePhysicalDefenseReceipt} from './strikePhysicalDefense';
 import type {BoneArmorPlan} from './ruggedTravel';
 import {spendGuardianRestrictedReaction} from './guardianReactionTime';
 import {hasActionGrant} from '../imports/actionGrants';
+import {WORN_REACTION_SPEND,applyWornReactionSpend} from './wornDailyActivations';
 import {spendCombatReaction} from './combatReactionDebit';
 import {ownedStrikeFocusReroll} from '../imports/archetypeGrants';
 import {consumeWhispersOfWeakness} from '../../oracleClass';
@@ -65,6 +72,8 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange,
  return next;
 }
 function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,encounterId?:string,geometry?:StrikeGeometry):Combatant[]{
+ if(change.type===FAN_BLOCK_PAYMENT)return applySweepingFanBlockPayment(state,change);
+ if(change.type===AFFIXED_WEAPON_ACTIVATION){if(!geometry)throw Error('Missing affixed activation geometry');return applyAffixedWeaponActivation(state,change,geometry);}
  if(change.type===TIGER_PUSH){if(!geometry)throw Error('Missing Tiger Slash geometry');return applyTigerPush(state,change,geometry);}
  if(change.type===MONK_SKILL_PRELUDE)return applyMonkPrelude(state,change);
  if(change.type===INNER_FIRE_CONTACT){if(!geometry)throw Error('Missing Inner Fire geometry');return applyInnerFireStrike(state,change,geometry);}
@@ -76,10 +85,11 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===PAIRED_RECHARGE)return applyPairedRecharge(state,change);
  if(change.type===STRIKE_CRITICAL_RECHARGE)return applyPublishedCriticalRecharge(state,change);
  const d=change.data;
+ if(change.type===TRICKSTERBANE_COUNTERACT)return applyTricksterbaneChange(state,change,geometry);
  if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
  if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
  if(change.type===SACRIFICE_PAYMENT)return applySacrificePayment(state,change);
- if(change.type==='strike.redirect-recipient')return applyGuardianRedirectChange(state,change,encounterId,geometry);
+ if(change.type==='strike.redirect-recipient')return change.source.id===SPEAKERS_PRIVILEGE?applySpeakerPrivilegeChange(state,change):applyGuardianRedirectChange(state,change,encounterId,geometry);
  if(change.type==='strike.taunt'){
    if(typeof d.targetId!=='string')throw Error('Missing Taunt hostile target');
    const next=settleTauntedHostileAction(state,change.entityId,[d.targetId],true,change.id);
@@ -113,6 +123,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    return state.map(c=>c.id===a.id?spendGuardianRestrictedReaction(c,{id:'reaction:shield-block',traits:[]},encounterId):c);
  }
  if(change.type==='strike.lifelink')return payLifelink(state,String(d.targetId),Number(d.amount),change.entityId);
+ if(change.type===WORN_REACTION_SPEND)return applyWornReactionSpend(state,change);
  if(change.type==='strike.reaction'){
    const a=state.find(c=>c.id===change.entityId);
    if(!a)throw Error('Reaction unavailable');
@@ -202,7 +213,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const hitTarget=d.hit===true?state.find(c=>c.id===d.targetId):undefined;
    let next=state.map(original=>{
      const c=original.id===change.entityId&&hitTarget?consumeSuccessfulStrikeRiders(original,hitTarget,original.weapons.find(w=>w.id===d.weaponId)):original;
-     if(c.id===change.entityId)return {...c,conditions:consumeMonsterHunterReward(removeCondition(c.side==='pc'?consumeGuidance(c.conditions):c.conditions,'Taking Cover'),'Monster Hunter',String(d.targetId)),
+     if(c.id===change.entityId)return {...c,conditions:consumeMonsterHunterReward(removeCondition(c.side==='pc'?consumeGuidance(consumeCriticalCooperation(c,String(d.targetId))):c.conditions,'Taking Cover'),'Monster Hunter',String(d.targetId)),
        targetsAttackedThisTurn:d.ordinary===true?[...new Set([...(c.targetsAttackedThisTurn??[]),String(d.targetId)])]:c.targetsAttackedThisTurn,
        ...(c.side==='enemy'&&d.ordinary===true?{lastStrikeHit:d.hit===true?{targetId:String(d.targetId),weaponId:String(d.weaponId)}:undefined}:{})};
      if(c.id===d.targetId){const next=consumeOverextendingFeint(c,change.entityId);const conditions=d.ranged===true?next.conditions:next.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===change.entityId));return {...next,conditions:consumeMonsterHunterReward(conditions,'Monster Warden',change.entityId)};}
@@ -271,7 +282,15 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      extra:{aquaticResistance:d.aquaticResistance===true,lifelinkOwnerId:typeof d.lifelinkOwnerId==='string'?d.lifelinkOwnerId:undefined,packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),physicalAttack:true,strike:true,criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,...(d.boneArmor===undefined?{}:{boneArmor:d.boneArmor as unknown as BoneArmorPlan}),...(d.damageSource===undefined?{}:{damageSource:d.damageSource as unknown as DamageSourceContext}),...(typeof d.blockHardness==='number'?{blockHardness:d.blockHardness}:{}),...(typeof d.magicShieldHardness==='number'?{magicShieldHardness:d.magicShieldHardness}:{}),...(typeof d.phaseFamiliarResistance==='number'?{phaseFamiliarResistance:d.phaseFamiliarResistance}:{}),...(d.sacrifice===undefined?{}:{sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}})}},
      String(d.turnOwnerId),sides=>{const n=tape.shift();if(n===undefined||n<1||n>sides)throw Error('Invalid recovery die');return n;},authority);
    if(tape.length)throw Error('Unused recovery die');
-   return d.criticalAttack===true&&d.aquaticResistance===true?result.state.map(a=>a.id===change.entityId?applySubmergedAirLoss(a,true,change.id,'critical-hit'):a):result.state;
+   let settled=result.state;
+   if(d.metalContactWeaponId!==undefined){
+    if(!geometry||typeof d.metalContactWeaponId!=='string'||!change.id.endsWith(':strike.damage')||!Array.isArray(d.metalDice)||d.lifelinkOwnerId||d.sacrifice)throw Error('Invalid Metal contact receipt');
+    const dice=[...d.metalDice] as number[];
+    const metal=settleMetalContact(state,result,change.id.slice(0,-':strike.damage'.length),String(d.attackerId),change.entityId,d.metalContactWeaponId,geometry,sides=>{const n=dice.shift();if(n===undefined||!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid Metal contact recovery die');return n;});
+    if(!metal||dice.length)throw Error('Unbound Metal contact receipt');
+    settled=metal.result.state;
+   }
+   return d.criticalAttack===true&&d.aquaticResistance===true?settled.map(a=>a.id===change.entityId?applySubmergedAirLoss(a,true,change.id,'critical-hit'):a):settled;
  }
  throw Error('Unknown Strike change '+change.type);
 }

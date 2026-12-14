@@ -1,3 +1,6 @@
+import {cannyRankDelta,type CannyStatistic} from '../generalProficiencyFeats';
+import {sourceClassRankFloor} from '../sourceClassProgression';
+import {archetypeNaturalWeaponId} from '../archetypeNaturalWeapons';
 import {advanceBlessedShield} from '../rules/progression/champion';
 import {reconcileClassFeatSkillGrants} from '../classFeatSkillGrants';
 import {reconcileClassFeatFocusGrants} from '../rules/spellcasting/classFeatFocusGrants';
@@ -149,10 +152,12 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
   const sourceRanks=draft?sourceClassRankDeltas(pc.className,fromLevel,toLevel,pc.subclass):undefined;
   const oldDoctrine=pc.source==='builder'?getReviewedEarlyClericRanks(pc.className,fromLevel,pc.subclass):undefined;
   const newDoctrine=oldDoctrine?getReviewedEarlyClericRanks(pc.className,toLevel,pc.subclass):undefined;
-  const fortProfBump = sourceRanks?.fortitude??(oldDoctrine&&newDoctrine&&toLevel<=3?newDoctrine.fortitude-oldDoctrine.fortitude:profile.fortBumpLevels.includes(toLevel) ? 2 : 0);
-  const refProfBump = sourceRanks?.reflex??(profile.refBumpLevels.includes(toLevel) ? 2 : 0);
-  const willProfBump = sourceRanks?.will??(profile.willBumpLevels.includes(toLevel) ? 2 : 0);
-  const percProfBump = sourceRanks?.perception??(profile.perceptionBumpLevels.includes(toLevel) ? 2 : 0);
+  const beforeRank=sourceClassRankFloor(pc.className,fromLevel,pc.subclass),afterRank=sourceClassRankFloor(pc.className,toLevel,pc.subclass);
+  const rankDelta=(key:CannyStatistic,base:number)=>pc.source==='builder'?cannyRankDelta(pc.feats,fromLevel,toLevel,key,beforeRank?.[key],afterRank?.[key],base):base;
+  const fortProfBump = rankDelta('fortitude', sourceRanks?.fortitude??(oldDoctrine&&newDoctrine&&toLevel<=3?newDoctrine.fortitude-oldDoctrine.fortitude:profile.fortBumpLevels.includes(toLevel) ? 2 : 0));
+  const refProfBump = rankDelta('reflex',sourceRanks?.reflex??(profile.refBumpLevels.includes(toLevel) ? 2 : 0));
+  const willProfBump = rankDelta('will',sourceRanks?.will??(profile.willBumpLevels.includes(toLevel) ? 2 : 0));
+  const percProfBump = rankDelta('perception',sourceRanks?.perception??(profile.perceptionBumpLevels.includes(toLevel) ? 2 : 0));
   const weaponSpecDmgBump = profile.weaponSpecLevels.includes(toLevel) ? 2 : 0;
 
   if (weaponProfBump > 0) highlights.push(`Weapon Proficiency +${weaponProfBump}`);
@@ -216,6 +221,14 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     return blocked('Resolve automatic ancestry Lore progression before spending this choice');
 
   const updatedWeapons = pc.weapons.map((w) => {
+    if(pc.source==='builder'&&archetypeNaturalWeaponId(w.id)){
+      const oldRank=getClassWeaponRank(pc.className,fromLevel,'unarmed',w.group,pc.fighterWeaponGroup,pc.subclass);
+      const nextRank=getClassWeaponRank(pc.className,toLevel,'unarmed',w.group,selectedGroup,pc.subclass);
+      const attribute=weaponAttributeAdvancement(pc,w,baseAttrs);
+      return {...w,attackAttribute:attribute.attackAttribute,
+        attackBonus:w.attackBonus+(nextRank?toLevel+nextRank:0)-(oldRank?fromLevel+oldRank:0)+attribute.attack,
+        damageBonus:w.damageBonus+attribute.damage+getWeaponSpecializationBonus(pc.className,toLevel,nextRank)-getWeaponSpecializationBonus(pc.className,fromLevel,oldRank)};
+    }
     if(pc.source==='builder'&&(w.id.startsWith('ancestry-heritage-')||w.id.startsWith('ancestry-feat-'))){
       const finesse=w.traits.includes('finesse'),oldRank=getClassWeaponRank(pc.className,fromLevel,'unarmed',w.group,pc.fighterWeaponGroup,pc.subclass),nextRank=getClassWeaponRank(pc.className,toLevel,'unarmed',w.group,selectedGroup,pc.subclass);
       const nextAttribute:AttributeKey=w.isRanged||finesse&&baseAttrs.dex>baseAttrs.str?'dex':'str';

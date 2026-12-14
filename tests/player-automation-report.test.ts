@@ -85,7 +85,7 @@ assert.deepEqual(summarizeOwnedRuleReadiness([...roots].reverse()),readiness);
 assert.throws(()=>summarizeOwnedRuleReadiness([...roots,roots[0]]),/Duplicate/);
 console.log('Catalog registry readiness uses actual whole-root preflight, deterministic counts and distinct sole blockers');
 
-import {deduplicateBindings,summarizeImplementation,directSkillBindings,skillTableBindings} from '../scripts/implementation-coverage';
+import {summarizeAncestryChoiceDepth,deduplicateBindings,summarizeImplementation,directSkillBindings,skillTableBindings} from '../scripts/implementation-coverage';
 const boundRow:Row={...base,category:'skill',archiveSource:{id:'feats:a',revision:'rev',digest:'hash'}};
 const bind={sourceId:'feats:a',route:'skill:test',stage:'integrated' as const};
 const coverage=summarizeImplementation([boundRow,{...boundRow,id:'b',archiveSource:{id:'feats:b',revision:'rev',digest:'hash'}}],[bind,bind,{...bind,stage:'catalogued'},{sourceId:'feats:other',route:'not-a-player-row',stage:'integrated'}]);
@@ -146,3 +146,11 @@ assert.ok(combatBindings.some(b=>b.sourceId==='class-features:qbTwR81TKsv4fOHk')
 assert.ok(combatBindings.some(b=>b.sourceId==='familiar:tough'&&b.route==='companion:stat:hp'));
 assert.equal(summarizeImplementation([familiarRow],combatBindings).groups.find(g=>g.group==='Playable / familiar')?.integrated,1);
 assert.ok(!combatImplementationBindings([]).some(b=>b.sourceId.startsWith('familiar:')));
+
+const depthRow:Row={...boundRow,category:'ancestry',level:1,groups:['samsaran']};
+const depth=summarizeAncestryChoiceDepth([depthRow,{...depthRow,id:'duplicate'},{...depthRow,id:'partial',status:'partial',archiveSource:{id:'feats:b',revision:'rev',digest:'hash'}},{...depthRow,id:'reviewed',status:'engine',level:5,archiveSource:{id:'feats:c',revision:'rev',digest:'hash'}}],[bind,bind],['Samsaran','Merfolk']);
+const first=depth.find(r=>r.group==='Samsaran'&&r.level===1)!;
+assert.equal(first.total,2);assert.equal(first.scopedOptions,2);assert.equal(first.wholeReviewed,0);
+assert.equal(first.sourceShortfall,1);assert.equal(first.remainingWhole,3);assert.equal(first.remainingScoped,1);
+assert.equal(depth.find(r=>r.group==='Samsaran'&&r.level===5)?.wholeReviewed,1);
+assert.equal(depth.find(r=>r.group==='Merfolk'&&r.level===1)?.sourceShortfall,3);

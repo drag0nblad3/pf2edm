@@ -179,6 +179,29 @@
       "unhandled": 1
     },
     {
+      "id": "equipment:DIBJnuEG85FYwqnM",
+      "name": "Everair Mask (Moderate)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Highhelm",
+      "file": "equipment/everair-mask-moderate.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "fortitude"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "inhaled",
+            "item:trait:poison"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
       "id": "equipment:Difes7udDkLfkzvb",
       "name": "Bracers of Pain",
       "usage": "wornbracers",
@@ -316,6 +339,56 @@
           "value": 3,
           "predicate": [
             "item:trait:fear"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:SUnKoeqNBsGvUAGe",
+      "name": "Metuak's Pendant",
+      "usage": "worn",
+      "invested": true,
+      "publication": "Pathfinder #176: Lost Mammoth Valley",
+      "file": "equipment/metuaks-pendant.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "mental",
+            {
+              "or": [
+                "inflicts:confused",
+                "inflicts:controlled",
+                "inflicts:frightened",
+                "inflicts:stupefied"
+              ]
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "selectors": [
+            "saving-throw"
+          ],
+          "type": "item",
+          "value": 2,
+          "predicate": [
+            "mental",
+            "origin:trait:fiend",
+            {
+              "or": [
+                "inflicts:confused",
+                "inflicts:controlled",
+                "inflicts:frightened",
+                "inflicts:stupefied"
+              ]
+            }
           ]
         }
       ],
@@ -687,6 +760,52 @@
           "value": 2,
           "predicate": [
             "auditory"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:nZygpiYsx4AlQKle",
+      "name": "Everair Mask (Major)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Highhelm",
+      "file": "equipment/everair-mask-major.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "fortitude"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "inhaled",
+            "item:trait:poison"
+          ]
+        }
+      ],
+      "unhandled": 1
+    },
+    {
+      "id": "equipment:pVjtw5KSQF1YF4Jp",
+      "name": "Everair Mask (Greater)",
+      "usage": "wornmask",
+      "invested": true,
+      "publication": "Pathfinder Lost Omens Highhelm",
+      "file": "equipment/everair-mask-greater.json",
+      "saveModifiers": [
+        {
+          "index": 0,
+          "selectors": [
+            "fortitude"
+          ],
+          "type": "item",
+          "value": 1,
+          "predicate": [
+            "inhaled",
+            "item:trait:poison"
           ]
         }
       ],

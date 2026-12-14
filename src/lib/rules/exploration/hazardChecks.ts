@@ -1,3 +1,4 @@
+import {cannyRankFloor} from '../../generalProficiencyFeats';
 import {resolveCheck,type DieRoller,type DegreeAdjustment} from '../resolution/checks';
 import type {CharacterSheet} from '../../../types/pf2e';
 import {classSourceFacts} from '../../characterSourceFacts';
@@ -74,7 +75,7 @@ export function resolveHazardCheck(evidence:CheckEvidence,actor:HazardCheckActor
  * A sliced import uses the existing progression/cap contract. Native sheets
  * use the known class minimum; additional feat-based rank increases are not
  * inferred from a total modifier. Unknown/ambiguous sources fail closed. */
-export function hazardPerceptionRank(pc:Pick<CharacterSheet,'source'|'className'|'level'|'pathbuilderBlueprint'>):Rank|undefined{
+export function hazardPerceptionRank(pc:Pick<CharacterSheet,'source'|'className'|'level'|'pathbuilderBlueprint'>&Partial<Pick<CharacterSheet,'feats'>>):Rank|undefined{
  if(!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)return;
  const source=classSourceFacts(pc.className);
  if(!source)return;
@@ -93,5 +94,5 @@ export function hazardPerceptionRank(pc:Pick<CharacterSheet,'source'|'className'
   return computeProfAtLevel(profile.startProf.perception,profile.perceptionBumpLevels,pc.level,rank as Rank);
  }
  if(!['builder','iconic'].includes(pc.source)||profile.startProf.perception!==start)return;
- return computeProfAtLevel(profile.startProf.perception,profile.perceptionBumpLevels,pc.level);
+ return Math.max(computeProfAtLevel(profile.startProf.perception,profile.perceptionBumpLevels,pc.level),cannyRankFloor(pc.feats??[],pc.level,'perception')) as Rank;
 }

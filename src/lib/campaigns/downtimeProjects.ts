@@ -1,5 +1,6 @@
 import {prepareInvention,settleInvention} from './inventFormula';
 import {prepareBargainPurchase,settleBargainMerchantPurchase} from '../campaignMerchantTransactions';
+import {planInnovationReconfigure} from './inventorReconfigure';
 import {ownedPrototype} from '../rules/integration/constructCompanion';
 import {canParticipate} from './challengeChecks';
 import {getDowntimeBudget} from '../campaignDowntime';
@@ -15,6 +16,7 @@ import type {DieRoller} from '../rules/resolution/checks';
 /** Capture choice and RNG once; recheck the current campaign budget and ownership
  * on settlement. The generic reservation path cannot silently bypass a native project. */
 export function planDowntimeProject(campaign:CampaignState,pcId:string,kind:DowntimeProject,days:number,description:string,roll:DieRoller,timestamp:string):((current:CampaignState)=>CampaignState)|undefined{
+ if(kind==='Reconfigure Innovation')return planInnovationReconfigure(campaign,pcId,description,days,roll,timestamp);
  if(kind==='Reconstruct Construct'){
   const pc=campaign.roster.find(p=>p.id===pcId),comp=pc?.companions?.find(c=>c.id===description);
   if(!pc||!comp||campaign.activeSessionId||!canParticipate(pc)||!ownedPrototype(pc,comp)||!comp.constructDestroyed||comp.currentHp!==0||days<1)return;

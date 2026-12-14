@@ -40,6 +40,7 @@ import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
 import { effectiveShieldWeapon, activeSkillStratagem, strikeRangeIncrement, barbarianEffectSaveBonus, adrenalineRushBonus, rangerPreyActive } from '../../playerRules';
 import { oracleCurseSaveModifiers, oracleCursePerceptionModifiers, oracleCurseAttackModifiers } from '../../oracleClass';
+import {combatAncestrySocialModifiers} from '../../ancestrySocialPassives';
 import {projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {untrainedCheckBonus} from '../exploration/untrainedImprovisation';
 import { creatureDistanceFt } from './gridGeometry';
@@ -50,7 +51,7 @@ import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, her
 import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers, dragonsPresenceDemoralizeModifier, versatileFeatSaveModifiers } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import {reviewedAncestrySaveModifiers,reviewedAncestrySaveDegree,ancestryWillDefenseModifiers} from '../../ancestrySaveRules';
-import {earthbondSaveModifiers,ancestryEscapeModifiers,strixDefenderCheckModifiers} from '../../ancestryCombatPassives';
+import {earthbondSaveModifiers,ancestryEscapeModifiers,strixDefenderCheckModifiers,ancestrySenseMotiveModifiers} from '../../ancestryCombatPassives';
 import { monsterEffectSaveModifiers, monsterWillDefenseModifiers, type MonsterWillDefenseAction } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers,type WornDefenseContext } from '../imports/wornSaveModifiers';
 import {wornSkillModifiers,type WornCheckContext} from '../imports/wornItemModifiers';
@@ -148,7 +149,7 @@ export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheck
  const conditions=conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis',
    initiative:context.initiative,hearingBased:context.hearingBased,visionOnlyPrecise:context.visionOnlyPrecise,againstActorId:context.againstActorId});
  const timed=timedConsumablePerceptionModifiers(c.conditions,!context.initiative&&(context.findingTrap===true||context.findingSecretDoor===true),context.requiresVision===true);
- const {base,candidates}=combatStatisticCandidates(c,'perception',[...conditions,...timed],[...extra,...forebearModifiers(c,context.initiative?undefined:context.seekTarget?.traits??context.targetTraits),...feyTrackerModifiers(c,context.seekTarget?.traits,context.action==='seek'?'seek':undefined,context.seekTarget?.state),...mediumAwareness(c,context.initiative===true||context.action==='seek'),...liveCompiledModifiers(c,'perception'),...trapFinderModifiers(c,context.findingTrap&&!context.initiative),...(context.initiative?monsterContextCheckModifiers(c,'initiative'):context.findingTrap?monsterContextCheckModifiers(c,'trap'):[]),...ancestrySourceCheckModifiers(c,context.targetTraits),...(!context.initiative?strixDefenderCheckModifiers(c,'perception',context.targetTraits):[]),...ancestryIllusionModifiers(c,'perception',context.effectTraits)],{action:context.initiative?undefined:context.action,target:!context.initiative&&context.action==='seek'?context.seekTarget:undefined,auditory:context.hearingBased===true||context.requiresHearing===true,visual:!context.initiative&&context.requiresVision===true});
+ const {base,candidates}=combatStatisticCandidates(c,'perception',[...conditions,...timed],[...extra,...forebearModifiers(c,context.initiative?undefined:context.seekTarget?.traits??context.targetTraits),...feyTrackerModifiers(c,context.seekTarget?.traits,context.action==='seek'?'seek':undefined,context.seekTarget?.state),...mediumAwareness(c,context.initiative===true||context.action==='seek'),...liveCompiledModifiers(c,'perception'),...trapFinderModifiers(c,context.findingTrap&&!context.initiative),...(context.initiative?monsterContextCheckModifiers(c,'initiative'):context.findingTrap?monsterContextCheckModifiers(c,'trap'):[]),...ancestrySourceCheckModifiers(c,context.targetTraits),...(!context.initiative?strixDefenderCheckModifiers(c,'perception',context.targetTraits):[]),...ancestryIllusionModifiers(c,'perception',context.effectTraits),...ancestrySenseMotiveModifiers(c,context.initiative?undefined:context.action),...combatAncestrySocialModifiers(c,'perception',context.initiative?undefined:context.action,context.targetTraits)],{action:context.initiative?undefined:context.action,target:!context.initiative&&context.action==='seek'?context.seekTarget:undefined,auditory:context.hearingBased===true||context.requiresHearing===true,visual:!context.initiative&&context.requiresVision===true});
  const result=stackModifiers(candidates);
  const sensory=sensoryConsequences(effects.filter(e=>e.againstActorId===undefined||e.againstActorId===context.againstActorId),{
    visionOnlyPrecise:context.visionOnlyPrecise===true,requiresHearing:context.requiresHearing,requiresVision:context.requiresVision});
@@ -186,7 +187,7 @@ export function applySaveFeatures(
   c: Combatant,
   save: 'fortitude' | 'reflex' | 'will',
   degree: DegreeOfSuccess,
-  opts?: { fear?: boolean; traits?: readonly string[]; originTraits?:readonly string[]; inflictedConditions?:readonly string[] }
+  opts?: { fear?: boolean; traits?: readonly string[]; originTraits?:readonly string[]; inflictedConditions?:readonly string[]; hostileEffect?:boolean }
 ): DegreeOfSuccess {
   const serene=sereneSaveDegree(c.conditions,save,degree,opts?.traits);if(serene!==degree)return serene;
   if(save==='fortitude'){const upgraded=timedConsumableFortitudeDegree(c.conditions,degree);if(upgraded!==degree)return upgraded;}
@@ -201,7 +202,7 @@ export function applySaveFeatures(
   if(heritage!==degree)return heritage;
   const ancestry=ancestryFeatSaveDegree(c,degree,opts?.traits);
   if(ancestry!==degree)return ancestry;
-  return reviewedAncestrySaveDegree(c,save,degree,opts?.traits,other=>applySaveFeatures(other,save,'success',opts)==='criticalSuccess',opts?.inflictedConditions,opts?.originTraits);
+  return reviewedAncestrySaveDegree(c,save,degree,opts?.traits,other=>applySaveFeatures(other,save,'success',opts)==='criticalSuccess',opts?.inflictedConditions,opts?.originTraits,opts?.hostileEffect===true);
 }
 
 
@@ -332,13 +333,13 @@ export function resolveEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',t
  const result=resolveEffectiveSave(c,save,[...extra,{source:'Jellyfish Stance',type:'circumstance',value:save==='reflex'&&activeClassStance(c)==='Jellyfish Stance'?2:0},{source:'Tributary Circulation',type:'circumstance',value:hasCondition(c,'Tributary Circulation')&&(save==='will'||traits?.some(t=>t.trim().toLowerCase()==='poison'))?2:0},...entreatSaveModifiers(c,traits),...levelSixSaveModifiers(c,save,wornContext?.inflictedConditions),
    ...(save!=='reflex'&&inSpiritTrance(c)?[{source:'Spirit Trance',type:'status' as const,value:1}]:[]),
    ...archetypeCheckModifiers(c,'effect-save',{effect:traits,inflicts:wornContext?.inflictedConditions}),
-   ...timedConsumableScopedSaveModifiers(c.conditions,originTraits,affliction,effectClock?.nowSeconds),...timedConsumableOutcomeSaveModifiers(c.conditions,wornContext?.inflictedConditions),...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...reviewedAncestrySaveModifiers(c,save,traits,originTraits,wornContext?.inflictedConditions),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits),...monsterOriginDefenseModifiers(c,save,traits?.includes('trap')?[...(originTraits??[]),'trap']:originTraits,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits,adjustments,originTraits,affliction?.kind==='exposure'?{...wornContext,initialDiseaseExposure:true}:wornContext);
+   ...timedConsumableScopedSaveModifiers(c.conditions,originTraits,affliction,effectClock?.nowSeconds),...timedConsumableOutcomeSaveModifiers(c.conditions,wornContext?.inflictedConditions),...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...reviewedAncestrySaveModifiers(c,save,traits,originTraits,wornContext?.inflictedConditions),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits,wornContext?.magical),...monsterOriginDefenseModifiers(c,save,traits?.includes('trap')?[...(originTraits??[]),'trap']:originTraits,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits,adjustments,originTraits,affliction?.kind==='exposure'?{...wornContext,initialDiseaseExposure:true}:wornContext);
  return {...result,issues:[...result.featIssues,...result.wornIssues]};
 }
 
 
 /** Apply degree features once using explicit traits and the original roll degree. */
-export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',natural:number,dc:number,traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext;damaging?:boolean;affliction?:AfflictionSaveContext;movement?:MovementSaveContext;inflictsPersistentPoison?:boolean;magical?:boolean}={}){
+export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'will',natural:number,dc:number,traits?:readonly string[],extra:readonly NumericModifier[]=[],originTraits?:readonly string[],contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext;damaging?:boolean;affliction?:AfflictionSaveContext;movement?:MovementSaveContext;inflictsPersistentPoison?:boolean;magical?:boolean;hostileEffect?:boolean}={}){
  const normalized=traits?.map(t=>t.trim().toLowerCase());
  const fear=normalized?.includes('fear')??false;
  const mental=normalized?.includes('mental')??false;
@@ -348,7 +349,7 @@ export function resolveRolledEffectSave(c:Combatant,save:'fortitude'|'reflex'|'w
  ],originTraits,contributions.modifierAdjustments,contributions.effectClock,contributions.affliction,{...contributions.movement,magical:contributions.magical});
  const rollTotal=natural+result.total;
  const rawDegree=evaluateDegreeOfSuccess(natural,rollTotal,dc);
- const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized,originTraits,inflictedConditions:contributions.movement?.inflictedConditions});
+ const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized,originTraits,inflictedConditions:contributions.movement?.inflictedConditions,hostileEffect:contributions.hostileEffect});
  return {...result,natural,rollTotal,dc,rawDegree,preAdjustmentDegree:degree,...applyDegreeAdjustments(degree,contributions.degreeAdjustments)};
 }
 

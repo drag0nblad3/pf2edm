@@ -1,3 +1,4 @@
+import './character-inventory-worn-resistance.cases';
 import './character-inventory-talisman.cases';
 import './character-inventory-rune.cases';
 import './character-inventory-combat.cases';
@@ -250,17 +251,19 @@ import type { CharacterSheet, InventoryItemEntry } from '../src/types/pf2e';
 // 5. Add, adjust quantity, and remove keep legacy sheet.equipment synchronized
 {
   let pc = buildCharacterSheetFromDraft(createRecommendedDraft('Cleric'));
+  const originalTorches = ensureCharacterInventory(pc).filter(i=>i.name==='Torch');
   const added = addInventoryItem(pc, { name: 'Torch', quantity: 2, bulk: 0.1, carryState: 'stowed' });
   assert.equal(added.ok, true);
   pc = added.sheet;
   assert.ok(pc.equipment.some((e) => e.includes('Torch (×2)')));
 
-  const torch = ensureCharacterInventory(pc).find((i) => i.name === 'Torch')!;
+  const torch = ensureCharacterInventory(pc).find(i=>i.name==='Torch'&&!originalTorches.some(t=>t.id===i.id))!;
+  assert.ok(torch);
   pc = adjustInventoryQuantity(pc, torch.id, 1);
   assert.ok(pc.equipment.some((e) => e.includes('Torch (×3)')));
 
   pc = removeInventoryItem(pc, torch.id);
-  assert.ok(!pc.equipment.some((e) => e.includes('Torch')));
+  assert.deepEqual(ensureCharacterInventory(pc).filter(i=>i.name==='Torch').map(i=>[i.id,i.quantity]),originalTorches.map(i=>[i.id,i.quantity]));
 }
 
 console.log('Character inventory (held / worn / invested / bulk) tests passed');
@@ -448,9 +451,12 @@ import {isNativeDrinkConsumable} from '../src/lib/rules/integration/healingConsu
   assert.equal(ordinaryCombatItems(result.sheet).find(i=>i.consumableId===dose.id)?.drawAllowed,true);
   assert.equal(addInventoryItem(base,{name:source.n,equipmentSourceId:source.id,carryState:'worn'}).ok,false);
  }
- const unbound=lookupEquipment('equipment:1TWHN8RbimPVXM0U')!;
- const result=addInventoryItem(base,{name:unbound.n,equipmentSourceId:unbound.id});
- assert.ok(result.ok);assert.equal(result.sheet.consumables.length,base.consumables.length);
+ // Surging Serum now uses the reviewed counteract dose contract.
+ const serum=lookupEquipment('equipment:1TWHN8RbimPVXM0U')!;
+ const result=addInventoryItem(base,{name:serum.n,equipmentSourceId:serum.id});
+ assert.ok(result.ok);assert.equal(result.sheet.consumables.length,base.consumables.length+1);
+ const dose=result.sheet.consumables.find(d=>!base.consumables.some(old=>old.id===d.id))!;
+ assert.equal(dose.equipmentSourceId,serum.id);assert.ok(isNativeDrinkConsumable(dose));
 }
 
 import './character-inventory-aeon-stone.cases';
@@ -467,3 +473,33 @@ import './character-inventory-aeon-stone.cases';
  assert.equal(addInventoryItem(bag.sheet,{name:'Second bag',category:'container',bulk:0.1,carryState:'stowed',containerId:parent.id}).ok,false);
  assert.ok(!ensureCharacterInventory(bag.sheet).some(i=>i.name==='Storage test cargo'));
 }
+
+// Non-invested worn equipment adjusts both real HP values exactly once.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',4));
+ const wounded={...base,currentHp:base.maxHp-6,tempHp:3};
+ const id='equipment:AhvjU4QbinWPM9t3';
+ const acquired=addInventoryItem(wounded,{name:'Belt of Good Health',equipmentSourceId:id,carryState:'stowed'});
+ assert.ok(acquired.ok);
+ const belt=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===id)!;
+ assert.equal(belt.investable,false);
+ const worn=setInventoryItemCarryState(acquired.sheet,belt.id,'worn');assert.ok(worn.ok);
+ assert.equal(worn.sheet.maxHp,base.maxHp+4);
+ assert.equal(worn.sheet.currentHp,wounded.currentHp+4);
+ assert.equal(worn.sheet.tempHp,3);
+ const repeated=setInventoryItemCarryState(worn.sheet,belt.id,'worn');assert.ok(repeated.ok);
+ assert.equal(repeated.sheet.maxHp,worn.sheet.maxHp);
+ assert.equal(repeated.sheet.currentHp,worn.sheet.currentHp);
+ const stowed=setInventoryItemCarryState(worn.sheet,belt.id,'stowed');assert.ok(stowed.ok);
+ assert.equal(stowed.sheet.maxHp,base.maxHp);assert.equal(stowed.sheet.currentHp,wounded.currentHp);
+ const removed=removeInventoryItem(worn.sheet,belt.id);assert.equal(removed.maxHp,base.maxHp);assert.equal(removed.currentHp,wounded.currentHp);
+ const wornAtPurchase=addInventoryItem(wounded,{name:'Belt of Good Health',equipmentSourceId:id,carryState:'worn'});assert.ok(wornAtPurchase.ok);
+ assert.equal(wornAtPurchase.sheet.maxHp,base.maxHp+4);
+ assert.equal(clearDailyInvestments(worn.sheet).maxHp,worn.sheet.maxHp);
+ const rebuilt=preserveCampaignCharacterState(worn.sheet,base);
+ assert.equal(rebuilt.maxHp,base.maxHp+4);assert.equal(rebuilt.currentHp,wounded.currentHp+4);
+ assert.equal(rebuilt.wornEquipmentHpBonus,4);
+ assert.equal(setInventoryItemCarryState({...worn.sheet,currentHp:3},belt.id,'stowed').ok,false);
+}
+
+import {preserveCampaignCharacterState} from '../src/lib/characterSync';

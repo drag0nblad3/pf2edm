@@ -77,6 +77,33 @@ import type { CampaignState } from '../src/types/pf2e';
  assert.equal(claimCampaignVaultItem(duplicate,'vault',pc.id).ok,false);
 }
 
+// The campaign kit is a staple and a real priced acquisition, not free virtual tools.
+import {ADVENTURERS_KIT_ID,isKitComponentRecord} from '../src/data/campaigns/adventurersKit';
+import {ownedAdventurersKit} from '../src/lib/rules/exploration/adventurersKit';
+{
+ assert.ok(!merchantCatalog().some(o=>o.kind==='equipment'&&isKitComponentRecord(o.equipment)));
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ assert.ok(ownedAdventurersKit(base));
+ const pc={...base,equipment:[],inventory:[],sheetDetails:{...base.sheetDetails,currency:copperToWallet(1000)}};
+ const campaign={id:'kit-market',roster:[pc],activePartyIds:[pc.id],sessions:[],completedSessions:[],treasuryGp:10,vaultItems:[],downtimeLog:[]} as unknown as CampaignState;
+ assert.ok(merchantStock(campaign.id,1,1).some(i=>i.id===ADVENTURERS_KIT_ID));
+ const purchased=buyCampaignMerchantItem(campaign,ADVENTURERS_KIT_ID,pc.id,'personal','kit-buy','2026-01-01');assert.ok(purchased.ok);
+ assert.equal(walletCopper(readRecordedWallet(purchased.campaign.roster[0].sheetDetails?.currency)!),800);
+ assert.ok(ownedAdventurersKit(purchased.campaign.roster[0]));
+}
+
+import {consolidateStartingGear,ADVENTURERS_KIT_NAME,isReplacedAdventuringGear} from '../src/data/campaigns/adventurersKit';
+import {searchEquipment} from '../src/lib/equipmentCompendium';
+import {addInventoryItem} from '../src/lib/inventoryState';
+{
+ assert.deepEqual(consolidateStartingGear(["Adventurer's Pack",'Chalk (×10)','Rope','Healer’s Toolkit','Torch (×5)']),['Healer’s Toolkit','Torch (×5)',ADVENTURERS_KIT_NAME,'Backpack']);
+ assert.deepEqual(consolidateStartingGear(['Backpack',ADVENTURERS_KIT_NAME,'Rope']),['Backpack',ADVENTURERS_KIT_NAME]);
+ assert.deepEqual(consolidateStartingGear(['Backpack','Crowbar (Levered)']),['Backpack','Crowbar (Levered)']);
+ assert.ok(!searchEquipment().some(e=>isReplacedAdventuringGear(e.n)));
+ const pc=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter'));
+ for(const name of ['Rope','Grappling Hook','Crowbar','Chalk',"Adventurer's Pack"])assert.equal(addInventoryItem(pc,{name}).ok,false);
+}
+
 
 // Bargain Hunter: one actual merchant acquisition and no cash earnings.
 import {prepareBargainPurchase,settleBargainMerchantPurchase} from '../src/lib/campaignMerchantTransactions';
