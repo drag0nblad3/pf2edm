@@ -1,4 +1,5 @@
 import type {Combatant,ConditionInstance,MapLightSource} from '../../../types/pf2e';
+import {brightsoulRank} from '../../ancestryCombatPassives';
 
 export const TORCH_SOURCE='equipment:8Jdw4yAzWYylGePS';
 export const FLINT_SOURCE='equipment:UlIxxLm71UdRgCFE';
@@ -37,14 +38,35 @@ export function lightHandCount(conditions:readonly ConditionInstance[]|undefined
 export function activeIllumination(conditions:readonly ConditionInstance[],nowSeconds:number|undefined){
  return conditions.filter(c=>!!illuminationGrant(c)&&(c.expiresAtSeconds===undefined||nowSeconds!==undefined&&c.expiresAtSeconds>nowSeconds));
 }
+export const BRIGHTSOUL_SOURCE='feats:ICLUKJc9P0LgwVyt';
+export const brightsoulApplicationId=(actor:Pick<Combatant,'id'>)=>'brightsoul:'+actor.id;
+export function brightsoulSuppressed(actor:Combatant):boolean{
+ return actor.conditions.some(c=>c.name==='Brightsoul Suppressed'&&c.sourceId===BRIGHTSOUL_SOURCE&&c.applicationId===brightsoulApplicationId(actor)&&c.expiresOnId===actor.id&&c.expiresAt==='start'&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>=1&&c.durationRounds!<=4);
+}
+export function brightsoulCounteractProof(actor:Combatant):{rank:number;dc:number}|undefined{
+ const rank=brightsoulRank(actor),cha=actor.playerAttributes?.cha;
+ if(!rank||brightsoulSuppressed(actor)||!Number.isSafeInteger(cha))return;
+ const ranks=(actor.spellcasters??[]).map(s=>s.proficiencyRank);
+ if(ranks.some(r=>r===undefined))return;
+ const dc=10+actor.level+Math.max(2,...ranks.map(r=>r??0))+cha!;
+ if(dc>0)return {rank,dc};
+}
+function brightsoulLights(state:readonly Combatant[]):MapLightSource[]{
+ return state.flatMap(actor=>{
+  const rank=brightsoulRank(actor);
+  if(!rank||brightsoulSuppressed(actor)||actor.conditions.some(c=>c.name==='Dead'))return [];
+  const brightRadiusFt=rank>=4?60:20;
+  return [{id:'owned-light:'+brightsoulApplicationId(actor),label:'Brightsoul',x:actor.x,y:actor.y,brightRadiusFt,dimRadiusFt:2*brightRadiusFt,attachedToCombatantId:actor.id,magical:true as const}];
+ });
+}
 /** Project attached emitters from authoritative live positions. Static terrain
  * lights remain static. No separate position or duration state is created. */
 export function carriedIlluminationLights(state:readonly Combatant[]):MapLightSource[]{
- return state.flatMap(actor=>actor.conditions.flatMap(c=>{
+ return [...brightsoulLights(state),...state.flatMap(actor=>actor.conditions.flatMap(c=>{
   const g=illuminationGrant(c);
   if(!g||!c.applicationId||g.heldHands&&(actor.defeated||actor.currentHp<=0||actor.conditions.some(k=>k.name==='Unconscious')))return [];
   return [{id:'owned-light:'+c.applicationId,label:g.magical?'Light':'Torch',x:actor.x,y:actor.y,brightRadiusFt:g.brightRadiusFt,dimRadiusFt:g.dimRadiusFt,attachedToCombatantId:actor.id,...(g.magical?{magical:true as const}:{})}];
- }));
+ }))];
 }
 export function projectAttachedLights(lights:readonly MapLightSource[],state:readonly Combatant[]):MapLightSource[]{
  return lights.flatMap(l=>{
