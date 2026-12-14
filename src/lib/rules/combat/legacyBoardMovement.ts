@@ -46,6 +46,8 @@ export interface ForceCheck {total:number;natural?:number}
 export interface ForcedMovementOptions {
  /** Caller settles the first entered hazard or drop before any further displacement. */
  stopAtGroundConsequence?:boolean;
+ /** Trusted encounter owner has disabled authored tile hazards. Drops still apply. */
+ hazardsDisabled?:boolean;
  /** Explicit check evidence supplied by an action that applies the force. */
  forceCheck?:ForceCheck;
 }
@@ -147,7 +149,7 @@ export function settleRadialForcedMovement(
   if(!footprintStepFits(current,next,encounter,tiles)||!canPlaceFootprint(next,encounter,tiles,state))break;
   const previous=new Set(occupiedSquareKeys(current));
   const entered=occupiedSquareKeys(next).filter(k=>!previous.has(k));
-  const hazard=entered.some(k=>tiles.get(k)?.terrain==='hazard');
+  const hazard=!options.hazardsDisabled&&entered.some(k=>tiles.get(k)?.terrain==='hazard');
   const nextGround=getTileElevationFt(x,y,tiles);
   const changesElevation=occupiedSquareKeys(next).some(k=>(tiles.get(k)?.elevationFt??0)!==ground);
   if(hazard||changesElevation){
