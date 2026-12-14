@@ -1,4 +1,5 @@
-import type {Combatant} from '../types/pf2e';
+import {archiveAncestry,archiveHeritageLandSpeed} from '../data/characterBuilder/ancestryArchive';
+import type {CharacterSheet,Combatant,ImportedFeat} from '../types/pf2e';
 import {ancestryIdentity,ancestrySourceFacts,heritageSourceFacts} from './characterSourceFacts';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
@@ -36,4 +37,37 @@ export function ancestryClimbSpeed(actor:Combatant):number|undefined{
   speeds.push(10);
  const speed=Math.max(...speeds);
  return speed>0?speed:undefined;
+}
+
+/** Native sheets retain their existing Fleet, class and armor contributions.
+ * Only the reviewed ancestry base increases; do not reinterpret imported totals. */
+export function applyStrongTailAcquisition(pc:CharacterSheet,record:ImportedFeat):CharacterSheet{
+ if(pc.source!=='builder'||ancestryIdentity(pc.ancestry)!=='merfolk'||record.level<5||
+  !ownedFixedAncestrySource([record],pc.level,{feat:'Strong Tail',sourceId:'feats:aSS0d0elPm9hDP7d'},revision)||
+  pc.feats.filter(f=>f.publishedFeatSourceId==='feats:aSS0d0elPm9hDP7d'||f.sourceLink?.documentId==='feats:aSS0d0elPm9hDP7d').length!==1)return pc;
+ const base=archiveAncestry(pc.ancestry);
+ if(!base)return pc;
+ const old=archiveHeritageLandSpeed(pc.ancestry,pc.heritage,base.speedFt);
+ return {...pc,speedFt:pc.speedFt+Math.max(0,15-old)};
+}
+
+// Fixed movement feats are source-bound, not inferred from ancestry or feat name.
+function ownsMovementFeat(actor:Combatant,ancestry:string,feat:string,sourceId:string,minimumLevel:number):boolean{
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&ancestryIdentity(actor.playerAncestry??'')===ancestry&&actor.level>=minimumLevel&&!!ownedFixedAncestrySource(actor.feats??[],actor.level,{feat,sourceId},revision);
+}
+export function smokeThroughBamboo(actor:Combatant):boolean{
+ return ancestryIdentity(actor.playerHeritage??'')==='new moon sarangay'&&ownsMovementFeat(actor,'sarangay','Smoke Through Bamboo','feats:tBfrd9zThNw9lkTI',5)&&
+ (ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Smoke Through Bamboo',sourceId:'feats:tBfrd9zThNw9lkTI'},revision)?.level??0)>=5;
+}
+export function scamperUnderfoot(actor:Combatant):boolean{
+ return ownsMovementFeat(actor,'shoony','Scamper Underfoot','feats:viFTJfZusRPx0G2q',1);
+}
+export function scamperUnderfootBonus(actor:Combatant,target:Combatant):number{
+ return scamperUnderfoot(actor)&&['Medium','Large','Huge','Gargantuan'].includes(target.size??'')?1:0;
+}
+
+/** Source-owned permanent size upgrade. Preserve explicit larger bases; this
+ * does not change temporary combat size effects or invent a new token size. */
+export function projectOwnedAncestrySize<T extends CharacterSheet['size']>(ancestry:string,feats:readonly ImportedFeat[],level:number,baseline:T):T|'Small'{
+ return baseline==='Tiny'&&ancestryIdentity(ancestry)==='dragonet'&&ownedFixedAncestrySource(feats,level,{feat:'Mighty Dragonet',sourceId:'feats:txVv3rZuYyp0miFz'},revision)?'Small':baseline;
 }

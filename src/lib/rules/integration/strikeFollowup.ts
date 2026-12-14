@@ -1,3 +1,4 @@
+import {INNER_FIRE,planInnerFireContact,recordInnerFireContact,replayInnerFireContact} from './innerFireContact';
 import {clingingHoldEligible} from './clingingAttachment';
 import type {Combatant,WeaponAttack,ConditionInstance} from '../../../types/pf2e';
 import type {ActionDefinition,RuleEvent,StateChange} from '../core/contracts';
@@ -7,7 +8,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {MONSTER_GRAB,monsterGrabDefinition,improvedGrabDefinition,readGrab,reviewedGrabWeapon,validatedHoldModifiers,reviewedHoldWeapon,canAllocateReviewedHold,hasReviewedMultipleGrabLimbs} from './monsterGrab';
 import {WOLF_KNOCKDOWN,wolfKnockdownDefinition,wolfKnockdownIssue,reviewedWolfJaws} from './packAnimals';
 import {STRIKE_FOLLOWUP,IMPROVED_GRAB,holdPolicy,pronePolicy,type FollowupPolicy} from './strikeFollowupDefinitions';
-import {publishedManeuverWeapon} from './publishedManeuverSources';
+import {publishedManeuverWeapon,maneuverAthleticsActor} from './publishedManeuverSources';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {getEffectiveSkill,getEffectiveSave,resolveAthleticsDefenseDC} from '../combat/statistics';
 import {addOrUpdateCondition} from '../combat/conditionState';
@@ -39,10 +40,10 @@ function deal(state:readonly Combatant[],a:Combatant,t:Combatant,amount:number,r
 /** One shared settlement for registered subordinate maneuvers. Admission still
  * checks the exact source and weapon occurrence; replay consumes that hit once.
  * Holds retain their existing origin-owned clock and reach reconciliation. */
-export function applyStrikeFollowup(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority):Combatant[]{
+export function applyStrikeFollowup(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,g?:StrikeGeometry):Combatant[]{
  const d=change.data,b=binding.get(change.source.id),a=state.find(c=>c.id===change.entityId),t=state.find(c=>c.id===d.targetId),w=a?.weapons.find(v=>v.id===d.weaponId);
  if(change.type!==STRIKE_FOLLOWUP||!b||!equal(change.source,b.definition.source)||!a||!t||!w||!b.weapon(a,w)||
-    Object.keys(d).length!==(d.regenerationBound===true?7:6)||!degrees.has(String(d.degree))||typeof d.renew!=='boolean'||
+    Object.keys(d).length!==(d.regenerationBound===true?7:6)+(d.innerFireDice===undefined?0:1)||!degrees.has(String(d.degree))||typeof d.renew!=='boolean'||
     typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||!Array.isArray(d.recoveryDice)||
     a.defeated||a.currentHp<=0||t.defeated||t.currentHp<=0||t.side==='enemy'||a.zFt!==t.zFt||
     a.mountedOnId||a.mountedRiderId||t.mountedOnId||t.mountedRiderId||t.companionKind==='eidolon'||
@@ -74,10 +75,12 @@ export function applyStrikeFollowup(state:readonly Combatant[],change:StateChang
  const authority=d.amount?directRegenerationDamageAuthority(regeneration,t.id,false):undefined;
  if((d.regenerationBound===true)!==!!authority)throw Error('Followup regeneration authority mismatch');
  const tape=[...d.recoveryDice];
- if(!d.amount){if(tape.length)throw Error('Unexpected followup recovery dice');return next;}
+ const contact=g&&p.renewHold&&!d.renew&&d.degree!=='flatFailure'?planInnerFireContact(next,a.id,t.id,g):undefined;
+ if(!!contact!==(d.innerFireDice!==undefined))throw Error('Inner Fire Grab contact differs from live state');
+ if(!d.amount){if(tape.length)throw Error('Unexpected followup recovery dice');return contact?replayInnerFireContact(next,contact,g!,d.innerFireDice):next;}
  const result=deal(next,a,t,d.amount,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid followup recovery die');return n;},authority);
  if(tape.length)throw Error('Unused followup recovery dice');
- return result.state;
+ return contact?replayInnerFireContact(result.state,contact,g!,d.innerFireDice):result.state;
 }
 export function createStrikeFollowupHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  function read(state:readonly Combatant[],i:EffectInvocation){
@@ -102,7 +105,7 @@ export function createStrikeFollowupHandler(g:StrikeGeometry):EffectHandler<Comb
   if(!existing){
    const visibility=getTargetVisibilityState(a,t,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
    const flat=visibility.flatCheckDC?resolveFlatCheck(visibility.flatCheckDC,roll):undefined;
-   const natural=flat&&!flat.success?0:roll(20),dc=p.renewHold?resolveAthleticsDefenseDC(t,'fortitude'):10+getEffectiveSave(t,p.save),total=natural+getEffectiveSkill(a,'athletics');
+   const natural=flat&&!flat.success?0:roll(20),dc=p.renewHold?resolveAthleticsDefenseDC(t,'fortitude'):10+getEffectiveSave(t,p.save),total=natural+getEffectiveSkill(p.renewHold?maneuverAthleticsActor(a):a,'athletics');
    degree=natural?evaluateCheckDegree(natural,total,dc):'flatFailure';
    events.push(natural?event('check','check.degree',{degree,natural,total,dc}):event('flat','check.after',{kind:'flat',natural:flat!.natural,dc:flat!.dc,success:false}));
   }
@@ -112,7 +115,10 @@ export function createStrikeFollowupHandler(g:StrikeGeometry):EffectHandler<Comb
    const result=deal(state,a,t,amount,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},authority);
    events.push(event('damage','damage.after',{amount:result.damage,hpLost:result.hpDamage}));
   }
-  return {status:'continue',changes:[{id:i.occurrenceId+':result',type:STRIKE_FOLLOWUP,entityId:a.id,source,data:{targetId:t.id,weaponId:w.id,degree,renew:!!existing,amount,recoveryDice,...(authority?{regenerationBound:true}:{})}}],events,
+  const contact=p.renewHold&&!existing&&degree!=='flatFailure'?planInnerFireContact(state,a.id,t.id,g):undefined;
+  const inner=contact?recordInnerFireContact(state,contact,g,roll):undefined;
+  if(inner)events.push({...event('inner-fire','damage.after',{amount:inner.result.damage,hpLost:inner.result.hpDamage,damageType:'fire'}),actorId:t.id,actionId:INNER_FIRE,targetIds:[a.id]});
+  return {status:'continue',changes:[{id:i.occurrenceId+':result',type:STRIKE_FOLLOWUP,entityId:a.id,source,data:{targetId:t.id,weaponId:w.id,degree,renew:!!existing,amount,recoveryDice,...(authority?{regenerationBound:true}:{}),...(inner?{innerFireDice:inner.dice}:{})}}],events,
    trace:[{phase:'effect',ruleId:source.id,outcome:'applied',detail:existing?'Renewed existing hold without a check':source.name+' '+degree+'; no MAP applied or increased',source}]};
  }};
 }

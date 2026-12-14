@@ -143,3 +143,63 @@ import {viciousVengeanceBonus} from '../src/lib/rules/progression/champion';
  assert.equal(viciousVengeanceBonus({...champion,side:'enemy'}),0);
  assert.equal(championStrikeSpiritDamage(recordChampionSelfReaction(champion,'foe',false),'foe'),2);
 }
+
+// Brilliant Flash is an additional independent one-round condition.
+{
+ const feat={id:'feats:BA7fzRbqpmeWrgqg',name:'Brilliant Flash',summary:'',ruleStatus:'custom' as const,category:'Class' as const,level:1,publishedFeatSourceId:'feats:BA7fzRbqpmeWrgqg'};
+ const brilliant={...grand,className:'Champion',feats:[feat]};
+ const revealed=grandeurReveal(enemy,brilliant,false);
+ assert.equal(hasCondition(revealed,'Off-Guard'),true);
+ assert.equal(hasCondition(grandeurReveal(enemy,{...brilliant,feats:[]},false),'Off-Guard'),false);
+ assert.equal(hasCondition(grandeurReveal(enemy,{...brilliant,feats:[{...feat,publishedFeatSourceId:'feats:wrong'}]},false),'Off-Guard'),false);
+ const expired=tickConditionDurations([revealed],[brilliant.id],'start').combatants[0];
+ assert.equal(hasCondition(expired,'Off-Guard'),false);
+ assert.equal(hasCondition(expired,'Champion Revealing Light'),true);
+}
+
+import {recordOngoingSelfishness,ongoingSelfishnessResistance} from '../src/lib/rules/progression/champion';
+import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamageMitigation';
+{
+ const feat={id:'feats:MRMW0EiuOO20pzG2',name:'Ongoing Selfishness',summary:'',ruleStatus:'custom' as const,category:'Class' as const,level:1,publishedFeatSourceId:'feats:MRMW0EiuOO20pzG2'};
+ const self={...champion,className:'Champion',level:8,feats:[feat],resistances:[]};
+ const attacker={...enemy,id:'selfish-foe'};
+ const unrelated={...enemy,id:'other-foe'};
+ const marked=recordOngoingSelfishness(self,attacker.id,unrelated.id);
+ assert.equal(ongoingSelfishnessResistance(marked,attacker.id),3);
+ assert.equal(ongoingSelfishnessResistance(marked,unrelated.id),0);
+ const incoming={targetId:self.id,rawDamage:10,damageType:'fire',extra:{attackerId:attacker.id}};
+ assert.equal(resolveCombatDamageMitigation([marked,attacker,unrelated],marked,incoming).total,7);
+ assert.equal(resolveCombatDamageMitigation([marked,attacker,unrelated],marked,{...incoming,extra:{attackerId:unrelated.id}}).total,10);
+ assert.equal(resolveCombatDamageMitigation([marked,attacker],marked,{...incoming,extra:{...incoming.extra,reactionResistance:6}}).total,4);
+ const wrongEnd=advanceScopedEffects(marked.sourceScopedEffects??[],{kind:'turn',actorId:attacker.id,boundary:'end'}).active;
+ assert.equal(ongoingSelfishnessResistance({...marked,sourceScopedEffects:wrongEnd},attacker.id),3);
+ const ended=advanceScopedEffects(wrongEnd,{kind:'turn',actorId:unrelated.id,boundary:'end'}).active;
+ assert.equal(ongoingSelfishnessResistance({...marked,sourceScopedEffects:ended},attacker.id),0);
+ assert.equal(ongoingSelfishnessResistance({...marked,feats:[]},attacker.id),0);
+}
+
+import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
+import {despairAuraReaches,classFeatSpatialSaveModifiers} from '../src/lib/rules/combat/classFeatPassives';
+{
+ const feat={id:'feats:wjnfdh6WzN7HbmeE',name:'Aura of Despair',publishedFeatSourceId:'feats:wjnfdh6WzN7HbmeE',category:'Class' as const,level:4,summary:'',ruleStatus:'custom' as const};
+ const owner={...champion,className:'Champion',level:4,feats:[feat],x:0,y:0};
+ const foe={...enemy,x:1,y:0,conditions:[]};
+ assert.equal(despairAuraReaches(owner,foe,()=>true),true);
+ assert.equal(despairAuraReaches(owner,{...foe,x:4},()=>true),false);
+ assert.equal(despairAuraReaches({...owner,championAuraSuppressed:true},foe,()=>true),false);
+ assert.equal(despairAuraReaches(owner,foe,()=>false),false);
+ assert.equal(despairAuraReaches({...owner,feats:[]},foe,()=>true),false);
+ assert.equal(classFeatSpatialSaveModifiers([owner],foe,'will',['fear'],false,()=>true)[0]?.value,-1);
+ assert.deepEqual(classFeatSpatialSaveModifiers([owner],foe,'will',['mental'],false,()=>true),[]);
+ const end=(value:number,x:number,enabled=true)=>{
+  const ending={...foe,x,conditions:value?[{name:'Frightened' as const,value}]:[]};
+  const result=settleTurnBoundary([{...owner,championAuraSuppressed:!enabled},ending],ending.id,1,new Set([ending.id]),{sizeGeometry:{encounter,tileMap:new Map()}});
+  return result.state.find(a=>a.id===ending.id)!.conditions.find(k=>k.name==='Frightened')?.value??0;
+ };
+ assert.equal(end(1,1),1);
+ assert.equal(end(2,1),1);
+ assert.equal(end(0,1),0);
+ assert.equal(end(1,4),0);
+ assert.equal(end(1,1,false),0);
+}
+
