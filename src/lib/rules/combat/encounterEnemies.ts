@@ -1,3 +1,5 @@
+import {stackModifiers} from '../resolution/modifiers';
+import {followExpertItemModifiers} from './encounterExplorationSetup';
 import {ambushAwarenessTiePriority} from '../../ancestryFeatEffects';
 import {reconcileWaterbound,waterboundReactionBlocked} from '../integration/monsterWaterbound';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -193,10 +195,23 @@ export function applyPostSpawnExploration(
       const actor=combatants.find(c=>c.id==='comb-pc-'+p.id&&!c.defeated);
       return actor&&avoidNoticeRolls.some(r=>r.combatantId===actor.id)?[actor]:[];
     });
-    const members=[leaderActor,...followers].map((owner,index)=>({owner,modifier:resolveCombatSkillCheck(owner,'stealth',index===0?[]:[
-      {source:'exploration:follow-the-expert',type:'circumstance',value:followerCircumstance(owner,leaderActor.skillRanks?.stealth??0)},
-      ...((owner.skillRanks?.stealth??0)===0?[{source:'exploration:follow-the-expert',type:'proficiency' as const,value:owner.level}]:[])
-    ],'rolled-skill','avoid-notice').total}));
+    const members=[leaderActor,...followers].map((owner,index)=>{
+      const check=resolveCombatSkillCheck(owner,'stealth',index===0?[]:[
+        {source:'exploration:follow-the-expert',type:'circumstance',value:followerCircumstance(owner,leaderActor.skillRanks?.stealth??0)},
+      ],'rolled-skill','avoid-notice');
+      if(index===0)return {owner,modifier:check.total};
+      // These contributions come from the actual participant's sheet, not an
+      // opaque combat statistic. Preserve every existing exclusion and stack
+      // them with the ordinary candidates, rather than adding a flat bonus.
+      const sheets=party.filter(pc=>pc.id===owner.sourceCharacterId);
+      const sheet=sheets.length===1?sheets[0]:undefined;
+      const items=sheet?followExpertItemModifiers(sheet):[];
+      const proficiency=sheet&&sheet.skills.stealth.profRank===0&&owner.skillRanks?.stealth===0&&
+        check.base===sheet.attributes.dex&&owner.level===sheet.level
+        ?[{source:'exploration:follow-the-expert',type:'proficiency' as const,value:owner.level}]:[];
+      const modifiers=stackModifiers([...check.trace.map(t=>t.modifier),...items,...proficiency]);
+      return {owner,modifier:check.base+modifiers.total};
+    });
     const modifier=quietAlliesGroupModifier(leaderActor,members);
     if(modifier!==undefined){
       const total=(d20??rollD20)()+modifier;
