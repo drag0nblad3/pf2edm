@@ -1024,7 +1024,8 @@
       "src/lib/rules/integration/persistentDamage.ts: settlePersistentRecovery uses rollPersistentRecovery",
       "src/lib/rules/integration/combatDamage.ts: recovery after damage settlement",
       "src/lib/rules/integration/boardEffectActions.ts: deferred reaction transports selected effects",
-      "src/lib/rules/integration/persistentDamage.ts: Construct Heart lowers bleed recovery DC using source-bound eidolon identity"
+      "src/lib/rules/integration/persistentDamage.ts: Construct Heart lowers bleed recovery DC using source-bound eidolon identity",
+      "src/lib/rules/integration/persistentDamage.ts: source-owned worn equipment replaces ordinary or assisted persistent recovery DC"
     ]
   },
   {
@@ -1238,7 +1239,8 @@
       "src/lib/rules/exploration/untrainedImprovisation.ts: shared Keen Recollection check-only proficiency for actual Recall Knowledge",
       "src/lib/rules/integration/eidolonFeatures.ts: verified Construct Heart save bonus against explicit effect tags and inflicted conditions",
       "src/lib/rules/integration/kineticistJunctions.ts: Earth Gate paid impulse grants a source-bound circumstance AC modifier until next turn",
-      "src/lib/rules/integration/kineticistExtractElement.ts: acquired target-scoped Extract Element penalty consumed by Elemental Blast"
+      "src/lib/rules/integration/kineticistExtractElement.ts: acquired target-scoped Extract Element penalty consumed by Elemental Blast",
+      "src/lib/rules/integration/basicCombatState.ts: native timed modifier drives Bracelet of Dashing land Speed"
     ],
     "testCandidate": "tests/rules-effects.test.ts"
   },
@@ -1742,7 +1744,8 @@
       "src/lib/combatCarriedItems.ts: exact worn invested physical link",
       "src/lib/damagePackets.ts: ordinary IWR stacking, including suppression",
       "src/lib/rules/integration/combatHealing.ts: positive actual restored HP amplification through the ordinary HP cap",
-      "src/lib/aeonStoneSockets.ts: valid invested sole socket authorizes void resistance"
+      "src/lib/aeonStoneSockets.ts: valid invested sole socket authorizes void resistance",
+      "src/lib/rules/integration/combatConditionModifiers.ts: worn passive suppresses specified minor skill condition penalties without removing conditions"
     ]
   },
   {
@@ -2055,7 +2058,10 @@
       "path": "src/lib/rules/resolution/resources.ts",
       "symbol": "recordUse"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/wornDailyActivations.ts: physical instance daily use for Healer's Touch and Jangling Dash"
+    ]
   },
   {
     "id": "resource.recovery",
