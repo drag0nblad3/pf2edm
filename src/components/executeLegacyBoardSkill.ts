@@ -1,4 +1,5 @@
 import {consumeCriticalCooperation} from '../lib/rules/imports/archetypeGrants';
+import {projectTwistingTreeStaff} from '../lib/rules/integration/magusTwistingTree';
 import {monkManeuverWeapon} from '../lib/rules/combat/monkManeuverWeapon';
 import {stanceFeintDefense} from '../lib/earlyClassFeatures';
 import {recordTerrifyingResistance} from '../lib/rules/integration/terrifyingResistance';
@@ -309,7 +310,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     const ownGrip=heldByGrappler(target,activeCombatant.id);
     const renewingHandGrip=kind==='grapple'&&ownGrip.some(c=>c.combatGrabHold);
     const traitWeapon = maneuverTraitName&&!renewingHandGrip
-      ? activeCombatant.weapons.map(w=>monkManeuverWeapon(activeCombatant,w,target,storedCombatants,kind)).find(
+      ? activeCombatant.weapons.map(w=>monkManeuverWeapon(activeCombatant,projectTwistingTreeStaff(activeCombatant,w),target,storedCombatants,kind)).find(
           (w) => !w.isRanged && weaponReady(activeCombatant,w)&&w.traits.some((t) => t.trim().toLowerCase()===maneuverTraitName)
         )
       : undefined;

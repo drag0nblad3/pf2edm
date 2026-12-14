@@ -3,6 +3,7 @@ import {StrikeEquipmentControls,StrikeShieldControls} from './StrikeEquipmentCon
 import {ThoughtfulReloadActions} from './ThoughtfulReloadActions';
 import {innovationWeaponDieStep} from '../lib/rules/integration/inventorInnovation';
 import {resolveWeaponDice} from '../lib/rules/resolution/weaponDamage';
+import {TWISTING_TREE_REGRIP,twistingTreeRegripOwner,twistingTreeGrip} from '../lib/rules/integration/magusTwistingTree';
 import {RELOADING_CASCADE,volatileSparkFirearm} from '../lib/rules/integration/magusVolatileSpark';
 import {liveWeaponTraitProfile} from '../lib/rules/integration/weaponHistory';
 import {wieldedParryWeapon,weaponParryAC,weaponParryBonus} from '../lib/rules/traits/weaponParry';
@@ -64,7 +65,9 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                               const needsReload = w.reload > 0 && w.loaded === false;
                               const held=weaponHeld(activeCombatant,w);const ready=weaponReady(activeCombatant,w);
                               const grip=activeCombatant.heldWeaponHands?.[w.id],gripTraits=weaponGripTraits(w);
-                              const gripAction=grip===1?'basic:grip-two':gripTraits.fatalAim?'basic:grip-one':'basic:release-grip';
+                              const freeGripPreview=grip===1&&twistingTreeRegripOwner(activeCombatant)&&twistingTreeGrip(activeCombatant,w)===1?previewBasicAction(combatantSnapshot,equipmentRequest('preview:free-grip:'+w.id,activeCombatant.id,TWISTING_TREE_REGRIP,{kind:'weapon',weaponId:w.id}),boardStrikeGeometry()):undefined;
+                              const freeGrip=freeGripPreview?.route==='resolver'&&freeGripPreview.result.allowed;
+                              const gripAction=freeGrip?TWISTING_TREE_REGRIP:grip===1?'basic:grip-two':gripTraits.fatalAim?'basic:grip-one':'basic:release-grip';
                               const shownWeapon=effectiveShieldWeapon(activeCombatant,w);
                               const displayedDice=resolveWeaponDice({count:shownWeapon.damageDice,faces:liveWeaponTraitProfile(activeCombatant,shownWeapon,selectedTarget?.id??'preview').normalDie},false,innovationWeaponDieStep(activeCombatant,shownWeapon));
                               const diversionSelection={kind:'weapon' as const,weaponId:w.id,diversionMode:'diversion' as const,diversionTargetIds:hasRaconteurReload(activeCombatant)&&needsReload?storedCombatants.filter(c=>spokenDiversionEligible(activeCombatant,c,boardStrikeGeometry().tileMap)).map(c=>c.id):[]};
@@ -99,9 +102,9 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                   {parryWeapon&&<button type="button" title={"+"+weaponParryBonus(activeCombatant,w.id)+" circumstance AC until the start of your next turn"} className="px-2 min-h-[44px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40"
                                     disabled={!parryReady||!canPay(activeCombatant,1)} onClick={()=>dispatchBoardTransaction(weaponParryRequest('board:parry:'+(++pilotSequence.current),activeCombatant.id,w.id),boardStrikeGeometry())}>Parry (1◆)</button>}
                                   {activeCombatant.heldWeaponHands&&weaponHands(w)>0&&!isShieldAttachment(w)&&<button type="button" disabled={!canPay(activeCombatant,1)||!held&&availableHands(activeCombatant)<weaponHands(w)} onClick={()=>changeHeldEquipment(w,!held)} className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40">{held?'Stow':'Draw'} (1◆)</button>}
-                                  {held&&(grip===1||grip===2)&&weaponHands(w)===1&&(gripTraits.twoHand||gripTraits.fatalAim)&&<button type="button" disabled={gripAction!=='basic:release-grip'&&!canPay(activeCombatant,1)||grip===1&&availableHands(activeCombatant)<1||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')} onClick={()=>{
+                                  {held&&(grip===1||grip===2)&&weaponHands(w)===1&&(gripTraits.twoHand||gripTraits.fatalAim)&&<button type="button" disabled={!freeGrip&&gripAction!=='basic:release-grip'&&!canPay(activeCombatant,1)||grip===1&&availableHands(activeCombatant)<1||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')} onClick={()=>{
                                     if(!dispatchEquipment(activeCombatant,gripAction,{kind:'weapon',weaponId:w.id}))pushLog({actorName:activeCombatant.name,side:'pc',action:'Grip unavailable',detail:'Unsupported reaction window; no action spent.'});
-                                  }} className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40">{grip===1?'1H → 2H (1◆)':gripTraits.fatalAim?'2H → 1H (1◆)':'2H → 1H (free)'}</button>}
+                                  }} className="px-2 min-h-[44px] rounded border border-white/20 text-xs disabled:opacity-40">{freeGrip?'1H → 2H (free)':grip===1?'1H → 2H (1◆)':gripTraits.fatalAim?'2H → 1H (1◆)':'2H → 1H (free)'}</button>}
                                   <ArchetypeStrikeControls context={context} w={w}/>
                                   {!held&&hasActionGrant(activeCombatant,QUICK_DRAW)&&(
                                     <button type="button" className="px-2 min-h-[44px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40"
