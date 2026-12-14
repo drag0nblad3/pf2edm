@@ -136,6 +136,8 @@ export interface Combatant {
   huntedPreyId?: string;
   /** Individual creature IDs already assessed for Monster Hunter in this encounter. */
   monsterHunterGrantedIds?: string[];
+  /** Provisional campaign policy: one pre-investigated enemy per non-ambush encounter. */
+  investigationTargetId?: string;
   devisedRoll?: number | null;
   devisedTargetId?: string;
   devisedThisTurn?: boolean;

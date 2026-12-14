@@ -15,7 +15,7 @@ import { DM_DIM_TEXT_CLASS, DmTag } from '../lib/dmMode';
 import type { SessionRunnerViewContext } from './SessionRunner';
 
 export function SessionExplorationView({context}: {context:SessionRunnerViewContext}) {
-  const { session, party, liveParty, inlineDialogueResults,setInlineDialogueResults, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, setShowRecoveryBar, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, setShowOutfitter, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showSceneProse, setShowSceneProse, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, handleInspectHotspot, handleSqueeze, utilityChoices, handleUtilitySpell, advanceExplorationTime, previewTravel, canAccessOutfitter } = context;
+  const { session, party, liveParty, inlineDialogueResults,setInlineDialogueResults, onUpdateExplorationActivity, EXPLORATION_ACTIVITIES, EXPLORATION_ACTIVITY_HINTS, longPressProps, dmMode, sessionFlags, setLootFound, partyHp, setShowRecoveryBar, selectedPcId, setSelectedPcId, hotspotResults, squeezeProgress, hotspotGmDetails, discoveredMarkerIds, goldPurseGp, setGoldPurseGp, setShowOutfitter, awardXp, handleDiscoverMarker, storyChoices, showSquadDossier, setShowSquadDossier, showExplorationBar, setShowExplorationBar, showSceneProse, setShowSceneProse, currentNode, isAutoBest, activePc, renderAvatar, resolveNpcPortrait, routeFor, navigateToNode, addFlagsAndSeeds, allKnownChoices, recordStoryChoice, handleGrantExplorationExtras, currentRestRules, freeExplorationInspection, handleInspectHotspot, handleSqueeze, utilityChoices, handleUtilitySpell, advanceExplorationTime, previewTravel, canAccessOutfitter } = context;
   return (<>
       {/* ==================== NODE TYPE: EXPLORATION ==================== */}
       {currentNode.type === 'exploration' && (
@@ -219,6 +219,8 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                   const assurance=resolveExplorationAssurance(hs,liveParty,selectedPcId);
                   const actor = check?.actor ?? activePc;
                   const mod = check?.modifier ?? 0;
+                  const minutes=hotspotMinutes(hs,check?.actor,check?.actionSkill);
+                  const freeInspection=!!check&&freeExplorationInspection(check.actor,hs.checkAction,minutes);
                   return (
                     <div
                       key={hs.id}
@@ -237,7 +239,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div>
-                          <div className="text-sm font-semibold text-[#F3F4F6]">{hs.label} <span className="text-[10px] font-normal text-[#E5B85C]">· {formatDuration(hotspotMinutes(hs,check?.actor,check?.actionSkill))}</span></div>
+                          <div className="text-sm font-semibold text-[#F3F4F6]">{hs.label} <span className="text-[10px] font-normal text-[#E5B85C]">· {freeInspection?'Expeditious Inspection · Free':formatDuration(minutes)}</span></div>
                           <p className="text-xs text-[#9CA3AF] mt-0.5">{hs.description}</p>
                         </div>
                         {!res && (

@@ -1,5 +1,6 @@
 import {FanDancerFeintControls} from './FanDancerFeintControls';
 import {WingBounceControls} from './WingBounceControls';
+import {investigationCheckModifier} from '../lib/rules/integration/investigatorLead';
 import {EXTRACT_ELEMENT,ownsExtractElement,canExtractElement} from '../lib/rules/integration/kineticistExtractElement';
 import {DualThrowerControls} from './DualThrowerControls';
 import {BeastChargeControls} from './BeastChargeControls';
@@ -46,6 +47,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                                 return <button key={mode} type="button" disabled={!request||!preview||preview.route!=='resolver'||!preview.result.allowed} className="rounded border border-white/20 px-2 py-2 text-xs capitalize disabled:opacity-40" onClick={()=>selectedTarget&&dispatchBoardTransaction(tauntRequest('board:taunt:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,mode),boardStrikeGeometry())}>{mode}</button>;
                               })}</div>
                             </div>}
+                            {activeCombatant.investigationTargetId&&<div className="text-xs text-[#E5B85C]">Investigating: {context.storedCombatants.find(c=>c.id===activeCombatant.investigationTargetId)?.name??'Encounter target'} · +{activeCombatant.level>=9?2:1} investigation checks</div>}
                             <AlchemistOracleActions
                               assistant={context.nativeRegeneration?undefined:context.linkedCompanions.find(c=>c.labAssistant)}
                               actor={activeCombatant}
@@ -127,7 +129,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                                   >
                                     <div className="flex items-center justify-between gap-2">
                                       <span className="font-semibold text-[#F3F4F6] truncate">{ft.name}</span>
-                                      <span className="font-mono text-[#E5B85C] shrink-0">{ft.actions}</span>
+                                      <span className="font-mono text-[#E5B85C] shrink-0">{ft.combatActionKey==='devise_stratagem'&&selectedTarget&&investigationCheckModifier(activeCombatant,selectedTarget.id)?'Free':ft.actions}</span>
                                     </div>
                                     <div className="text-[10px] text-[#9CA3AF] truncate mt-0.5">{ft.summary}</div>
                                   </button>
