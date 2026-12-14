@@ -59,7 +59,7 @@ export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:
  if(d.target.kind==='single-hostile'){
    if(r.targetIds.length!==1||Object.keys(r.choices??{}).length&&!(isOwnedSaveAbility(d)&&Object.keys(r.choices??{}).length===1&&d.damage.length===1&&r.choices?.damageMode===d.damage[0].type))return;
    const target=state.find(a=>a.id===r.targetIds[0]);
-   if(!target||target.defeated||(isOwnedSaveAbility(d)?target.side===actor.side:target.side==='enemy')||!validateSpellPoint(actor,target,d.target.rangeFt,g.encounter,g.tileMap).ok)return;
+   if(!target||target.defeated||target.mergedFamiliar||(isOwnedSaveAbility(d)?target.side===actor.side:target.side==='enemy')||!validateSpellPoint(actor,target,d.target.rangeFt,g.encounter,g.tileMap).ok)return;
    return [{id:target.id,coverBonus:0}];
  }
  if(r.targetIds.length)return;

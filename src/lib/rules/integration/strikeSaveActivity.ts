@@ -1,3 +1,4 @@
+import {ordinaryEnemyHostileTarget} from '../combat/enemyAbilityLimits';
 import type {Combatant,EnemyAbility,DegreeOfSuccess,SaveKey,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,EventResolution,Json,RandomSource,ReactionDecision,RuleSource,StateChange} from '../core/contracts';
 import {ActionResolver} from '../core/actionResolver';
@@ -147,7 +148,7 @@ export function chooseStrikeSave(snapshot:RuleSnapshot<Combatant[]>,actorId:stri
  for(const a of actor.abilities??[]){
   const action=actionId(placed.compendiumId,a.ruleSlug??key(a));
   if(!bindStrikeSave(actor,action,g))continue;
-  for(const t of snapshot.state.filter(c=>c.side==='pc'&&!c.defeated).sort((x,y)=>creatureDistanceFt(actor,x)-creatureDistanceFt(actor,y))){
+  for(const t of snapshot.state.filter(ordinaryEnemyHostileTarget).sort((x,y)=>creatureDistanceFt(actor,x)-creatureDistanceFt(actor,y))){
    const request={id,actorId,actionId:action,targetIds:[t.id]};
    if(resolverFor(actor,request,g)?.availability(snapshot,request).allowed)return request;
   }
