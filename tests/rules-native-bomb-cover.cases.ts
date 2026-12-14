@@ -156,3 +156,27 @@ import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
  assert.equal(native.result.snapshot.state.find(c=>c.id===b.id)?.currentHp,b.currentHp); // Bomber selects primary only
 }
 console.log('Alchemist Goggles: native generated Quick Vial source, ordinary throw and Quick Bomber');
+
+import {addInventoryItem,ensureCharacterInventory,setInventoryItemInvested} from '../src/lib/inventoryState';
+import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
+{
+ const source=lookupEquipment('equipment:Uc88bGfysDAeaAD8')!;
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',3));
+ const acquired=addInventoryItem(sheet,{name:source.n,equipmentSourceId:source.id,carryState:'worn'});
+ assert.ok(acquired.ok);
+ const entry=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===source.id)!;
+ const invested=setInventoryItemInvested(acquired.sheet,entry.id,true);
+ assert.ok(invested.ok);
+ const owner:Combatant={...hero,x:0,y:0,size:'Medium',level:3,playerAttributes:{str:0,dex:2,con:0,int:0,wis:0,cha:0},className:undefined,conditions:[],feats:[],consumables:[fire],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:fire.name,hands:1,drawAllowed:true,consumableId:fire.id}],freeHands:1};
+ const target:Combatant={...enemy,x:2,y:0,size:'Medium',conditions:[],feats:[],shield:undefined,reactionAvailable:false,currentHp:100,maxHp:100,immunities:[],resistances:[],weaknesses:[]};
+ target.ac=getEffectiveAttackBonus(owner,bombWeaponProfile(owner,fire),target).bonus+5;
+ const bystander:Combatant={...owner,id:'backfire-ally',x:2,y:1,currentHp:100,maxHp:100,tempHp:0,reactionAvailable:false,consumables:[],heldItemHands:{},freeHands:2,carriedItems:ordinaryCombatItems(invested.sheet)};
+ const g={...defensiveGeometry.strike!,turnOwnerId:owner.id,tileMap:new Map()};
+ const use=(b:Combatant)=>routeNativeBomb(initialCombatantSnapshot([owner,target,b]),'backfire-mantle',owner.id,target.id,{kind:'held',itemId:fire.id},g,{next:()=>0.45});
+ const protectedResult=use(bystander),plainResult=use({...bystander,carriedItems:[]});
+ assert.ok(protectedResult.kind==='native'&&protectedResult.result.status==='completed',JSON.stringify(protectedResult));
+ assert.ok(plainResult.kind==='native'&&plainResult.result.status==='completed',JSON.stringify(plainResult));
+ assert.equal(protectedResult.result.snapshot.state.find(c=>c.id===bystander.id)?.currentHp,100);
+ assert.equal(plainResult.result.snapshot.state.find(c=>c.id===bystander.id)?.currentHp,99);
+}
+console.log('Backfire Mantle: real allied native bomb splash is resisted.');

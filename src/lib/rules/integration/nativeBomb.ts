@@ -1,3 +1,4 @@
+import {lookupEquipment,isPublishedBomb} from '../../equipmentCompendium';
 import {heldConsumableLink} from '../../combatCarriedItems';
 import {routeNativePlannedAttack,attackJson} from './nativePlannedAttack';
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
@@ -49,7 +50,11 @@ function run(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeGeo
  const p=c.kind==='held'?planBombStrike([...state],actor.id,g.turnOwnerId,target.id,item.id,random,g.tileMap,{selectiveSplash,extraDamageBonus:burnItSpellBonus(actor,(item.itemLevel??0)/2,[{type:item.damageType??'acid',amount:1}])}):
   planQuickBomber([...state],actor.id,g.turnOwnerId,target.id,c.choice,g.round,random,g.tileMap,{selectiveSplash,damageType:c.choice.mode==='quick-vial'?c.choice.damageType:undefined,stableItemId:createdId(r)});
  if(!p.ok)throw Error((p as {reason:string}).reason);
- return {state:p.state,label:item.name,check:p.plan,damage:p.plan.damage,condition:p.plan.condition};
+ const source=item.equipmentSourceId?lookupEquipment(item.equipmentSourceId):undefined;
+ // Only pure splash from a published alchemical bomb carries this fact.
+ // A primary hit combines direct and splash and needs component-level IWR.
+ const alchemical=isPublishedBomb(source)&&source.t.includes('alchemical');
+ return {state:p.state,label:item.name,check:p.plan,damage:p.plan.damage.map(d=>alchemical&&d.splash?{...d,alchemicalSplash:true as const}:d),condition:p.plan.condition};
 }
 export function routeNativeBomb(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BombChoice,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:sourceFor(c).id,choices:{bomb:attackJson(c)}};
