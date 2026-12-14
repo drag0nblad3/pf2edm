@@ -340,3 +340,35 @@ for(const [random,penalty,short] of [[.01,-2,false],[.21,-1,false],[.71,-1,true]
   assert.equal(total(expired,ally.id),0);
  }
 }
+
+// Overstuff: exact Sickened-owned land Speed penalty and successful-save automatic Retch.
+import {conditionOwnedSpeedModifiers,validConditionRecoveryRiders} from '../src/lib/rules/integration/conditionDependencies';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {settleRetch} from '../src/lib/rules/integration/conditionRecoveryActions';
+for(const [random,value,automatic] of [[.01,2,false],[.21,1,false],[.71,1,true],[.99,0,false]] as const){
+ const spell=resolvePrimitiveSpell('Overstuff',1,'focus',1,true);
+ const caster:Combatant={...spellHero,level:1,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'divine',spellDC:20,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const target:Combatant={...saveEnemy,saves:{...saveEnemy.saves,fortitude:10},speedFt:25,currentHp:100,maxHp:100,conditions:[],traits:['humanoid'],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name==='Overstuff')!;
+ assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const request=compiledEffectSpellRequest('overstuff:'+random,{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},target.id);
+ const result=executeCompiledEffectSpell(initial,request,0,{...spellGeometry,lightSources:[]},{next:()=>random});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ const after:Combatant=result.snapshot.state.find((c:Combatant)=>c.id===target.id)!;
+ const sick=after.conditions.find(c=>c.name==='Sickened');
+ assert.equal(sick?.value??0,value);
+ assert.equal(stackModifiers(conditionOwnedSpeedModifiers(after.conditions)).total,value?-10:0);
+ if(sick){
+  assert.equal(validConditionRecoveryRiders(sick),true);
+  assert.equal(sick.automaticRetch===true,automatic);
+  const clean={...after,conditions:after.conditions.filter(c=>c!==sick)};
+  assert.equal(movementAllowanceFt(after,[caster,after],'stride'),movementAllowanceFt(clean,[caster,clean],'stride')-10);
+  assert.equal(stackModifiers([...conditionOwnedSpeedModifiers(after.conditions),{source:'other',type:'status',value:-15}]).total,-15);
+  const recovery=settleRetch(after,automatic?1:20)!;
+  assert.ok(recovery);
+  assert.equal(recovery.remaining,0);
+  assert.equal(stackModifiers(conditionOwnedSpeedModifiers(recovery.conditions)).total,0);
+ }
+}

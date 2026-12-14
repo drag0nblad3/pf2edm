@@ -464,12 +464,15 @@
   },
   {
     "id": "condition.modifiers",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/conditions.ts",
       "symbol": "conditionModifiers"
     },
-    "testCandidate": "tests/rules-effects.test.ts"
+    "testCandidate": "tests/rules-effects.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/conditionDependencies.ts: exact condition-owned typed Speed riders; reachability.ts: actual movement allowance; conditionRecoveryActions.ts: exact automatic paid Retch recovery"
+    ]
   },
   {
     "id": "condition.refresh-policy",

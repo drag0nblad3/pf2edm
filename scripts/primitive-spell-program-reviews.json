@@ -5821,7 +5821,8 @@
               "recipient": "recipient",
               "conditionId": "conditions:fesd1n5eVhpCSS18",
               "name": "Sickened",
-              "value": 2
+              "value": 2,
+              "conditionSpeedPenaltyFt": -10
             }
           }
         ],
@@ -5832,7 +5833,8 @@
               "recipient": "recipient",
               "conditionId": "conditions:fesd1n5eVhpCSS18",
               "name": "Sickened",
-              "value": 1
+              "value": 1,
+              "conditionSpeedPenaltyFt": -10
             }
           }
         ],
@@ -5843,14 +5845,16 @@
               "recipient": "recipient",
               "conditionId": "conditions:fesd1n5eVhpCSS18",
               "name": "Sickened",
-              "value": 1
+              "value": 1,
+              "conditionSpeedPenaltyFt": -10,
+              "automaticRetch": true
             }
           }
         ],
         "criticalSuccess": []
       },
       "manualFollowups": [
-        "Track the meal's nourishment, the -10-foot status penalty to Speed while this spell's Sickened remains, and automatic success on the recovery action after a successful save manually."
+        "Track the meal's nourishment in the campaign food system."
       ]
     },
     {
