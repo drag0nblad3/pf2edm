@@ -28,7 +28,8 @@ const validUndeadContext=(h:ExplorationHotspot)=>{
   (context.controllerLevel===undefined||Number.isSafeInteger(context.controllerLevel)&&context.controllerLevel>=-1)&&
   !h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell;
 };
-const validActionContext=(h:ExplorationHotspot)=>validUndeadContext(h)&&(h.checkAction==='sense-motive'
+const perceptionAction=(action:ExplorationHotspot['checkAction'])=>action==='sense-motive'||action==='detect-shapechanged-disguise';
+const validActionContext=(h:ExplorationHotspot)=>validUndeadContext(h)&&(perceptionAction(h.checkAction)
  ? h.skill===undefined&&h.isSecret===true&&!h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell
  : h.checkAction===undefined||
  (Object.hasOwn(actionRequirements,h.checkAction)&&h.skill!==undefined&&actionRequirements[h.checkAction].skills.includes(h.skill)&&
@@ -52,9 +53,9 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
   for (const actor of actors) {
     if(actor.currentHp<=0||hasIncapacitatingCondition(actor)||hotspot.checkAction==='force-open-pry'&&!canPryOpen(actor))continue;
     if(hotspot.undeadEmpathy&&!ancestryUndeadCommunication(actor))continue;
-    if(hotspot.checkAction==='sense-motive'){
-      const modifier=challengePerceptionModifier(actor,'sense-motive');
-      if(validDc(hotspot.dc)&&Number.isSafeInteger(modifier))checks.push({actor,label:'Perception · Sense Motive',modifier,dc:hotspot.dc});
+    if(hotspot.checkAction==='sense-motive'||hotspot.checkAction==='detect-shapechanged-disguise'){
+      const modifier=challengePerceptionModifier(actor,hotspot.checkAction);
+      if(validDc(hotspot.dc)&&Number.isSafeInteger(modifier))checks.push({actor,label:hotspot.checkAction==='sense-motive'?'Perception · Sense Motive':'Perception · Seek',modifier,dc:hotspot.dc});
       continue;
     }
     if(hotspot.animalEmpathy){
@@ -208,7 +209,7 @@ export function resolveDialogueCheck(opt:DialogueOption,party:CharacterSheet[],s
 }
 export function resolveDialogueAttempt(opt:DialogueOption,party:CharacterSheet[],selectedPcId:string,roll:DieRoller){
  const hotspot=dialogueCheckHotspot(opt);
- if((!opt.skill&&opt.checkAction!=='sense-motive')||!validDc(opt.dc))return undefined;
+ if((!opt.skill&&!perceptionAction(opt.checkAction))||!validDc(opt.dc))return undefined;
  const check=resolveExplorationCheck(hotspot,party,selectedPcId);
  if(!check)return undefined;
  const attempt=resolveExplorationAttempt(hotspot,check,roll);

@@ -234,6 +234,34 @@ assert.equal(hotspotMinutes(wildlife,naturalist,'survival'),10);
 verifyNumericalWritingAndNegotiation(lockActor,decipher,impression);
 verifyFamiliarSupport({impression,rumor,lock,ancient,hobnobber,expertHobnobber,performer,investigator,lockActor,noKit});
 
+ // Tricksterbane: secret detection of an explicitly authored shapechanged
+ // disguise, not ordinary Sense Motive, Stealth or an arbitrary skill check.
+ {
+  const root=classifyImportedFeat('Spirit Warrior Dedication','Archetype',2);
+  const oath=classifyImportedFeat('Tricksterbane Oath','Archetype',4);
+  const warrior={...lockActor,level:4,perception:8,feats:[root,oath]};
+  const plain={...warrior,feats:[]};
+  const disguise={id:'unknown-traveler',label:'Examine the traveler',description:'Look more closely',
+    checkAction:'detect-shapechanged-disguise' as const,isSecret:true,dc:20,
+    outcomes:{success:'Something is different.',failure:'Nothing unusual.'}};
+  const modifier=(pc:typeof warrior)=>resolveExplorationCheck(disguise,[pc],pc.id)?.modifier;
+  assert.equal(modifier(warrior),modifier(plain)!+4);
+  assert.equal(modifier({...warrior,feats:[oath]}),modifier(plain));
+  assert.equal(modifier({...warrior,feats:[root,oath,oath]}),modifier(plain));
+  assert.equal(modifier({...warrior,level:3}),modifier(plain));
+  assert.equal(resolveExplorationCheck(disguise,[warrior],'auto')?.label,'Perception · Seek');
+  assert.equal(resolveExplorationCheck({...disguise,isSecret:false},[warrior],'auto'),undefined);
+  assert.equal(resolveExplorationCheck({...disguise,skill:'deception'},[warrior],'auto'),undefined);
+  assert.equal(resolveExplorationAssurance(disguise,[warrior],'auto'),undefined);
+  assert.equal(resolveExplorationCheck({...disguise,checkAction:'sense-motive'},[warrior],'auto')?.modifier,8);
+  const dialog=resolveDialogueNarration(disguise,warrior,[warrior],warrior.id,()=>10)!;
+  assert.equal(dialog.succeeded,true);
+  assert.equal(dialog.secret,true);
+  assert.equal(dialog.text,disguise.outcomes.success);
+  assert.ok(dialog.gmDetail?.includes('Perception · Seek'));
+  assert.equal(resolveDialogueAttempt(disguise,[plain],plain.id,()=>10)?.succeeded,false);
+ }
+
 // Assured Identification prevents false ordinary-success results on a
 // source-authored cursed item, while critical success still reveals it.
 const cursedIdentification:ExplorationHotspot={...identify,checkAction:'identify-magic-item',targetTraits:['curse'],outcomes:{success:'An apparently harmless charm.',criticalSuccess:'The charm carries a curse.',failure:'You cannot identify the item.',criticalFailure:'Misidentified'}};
