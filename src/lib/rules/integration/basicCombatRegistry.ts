@@ -1,3 +1,4 @@
+import {bloodNourishmentDefinition} from './bloodNourishment';
 import {wrigglingRushDefinition} from './wrigglingRush';
 import {animalShieldDefinition} from './animalShield';
 import {drenchDefinition} from './areaFireExtinguish';
@@ -253,6 +254,7 @@ for(const d of radialFollowupDefinitions)registry.registerAction(d);
 registry.registerAction(improvedGrabDefinition);
 registry.registerAction(mistConstrictDefinition);
 registry.registerAction(bloodDrainDefinition);
+registry.registerAction(bloodNourishmentDefinition);
 registry.registerAction(wolfWorryDefinition);
 registry.registerAction(morayJawsDefinition);
 registry.registerAction(packSeekDefinition);

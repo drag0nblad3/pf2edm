@@ -1,3 +1,4 @@
+import {bloodNourishmentRequest} from './bloodNourishment';
 import {wrigglingRushRequest} from './wrigglingRush';
 import {animalShieldRequest} from './animalShield';
 import {stealShadowRequest} from './stealShadow';
@@ -67,6 +68,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'monster-grab':return t?monsterGrabRequest(id,actor.id,t):undefined;
   case 'improved-grab':return t?improvedGrabRequest(id,actor.id,t):undefined;
   case 'blood-drain':return t?bloodDrainRequest(id,actor.id,t):undefined;
+  case 'blood-nourishment':return t?bloodNourishmentRequest(id,actor.id,t):undefined;
   case 'mist-constrict':return t?mistConstrictRequest(id,actor.id,t):undefined;
   case 'wolf-worry':return t?wolfWorryRequest(id,actor.id,t):undefined;
   case 'moray-jaws':return t?morayJawsRequest(id,actor.id,t):undefined;
