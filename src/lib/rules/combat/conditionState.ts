@@ -1,5 +1,7 @@
 import {embeddedTooth,embeddedBleedLocked} from '../integration/embeddedInjury';
 import {animalShieldReach} from '../integration/animalShield';
+import {expireStumblingOpenings} from '../integration/stumblingStance';
+import {expireFloodStance} from '../../earlyClassFeatures';
 import {reconcileTrance} from '../integration/spiritTrance';
 import {activeDeadweight} from '../integration/deadweightMutagenRules';
 import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
@@ -191,7 +193,8 @@ export function tickConditionDurations(
     for(const removed of conds.filter(k=>!retained.includes(k)))expired.push({combatantId:c.id,name:removed.name});
     const updated=changed||suppressAura||retained.length!==conds.length ? { ...c, conditions: retained, ...(suppressAura?{championAuraSuppressed:true}:{}) } : c;
     const nextActor=phase==='start'&&owners.has(c.id)&&updated.stanceState?{...updated,stanceTurnSequence:(updated.stanceTurnSequence??0)+1}:updated;
-    const ticked=tickCombatOwnedEffects(nextActor,turnOwnerIds,phase);
+    const stanceTick=phase==='end'&&owners.has(c.id)?expireStumblingOpenings(nextActor):nextActor;
+    const ticked=tickCombatOwnedEffects(expireFloodStance(stanceTick),turnOwnerIds,phase);
     return reconcileTrance(c,reconcileCombatTemporaryHp(advanceCombatTemporaryHp(ticked,owners,phase)));
   });
   const restored=[...next];

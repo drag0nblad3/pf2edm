@@ -4,6 +4,8 @@ import {rushGeometry,wrigglingRushBinding,RUSH_USE,applyWrigglingRushUse} from '
 import {ANIMAL_SHIELD,animalShieldRecipient} from './animalShield';
 import {createAreaFireExtinguishHandler} from './areaFireExtinguish';
 import {createStealShadowHandler} from './stealShadow';
+import {monkStrikeIds,monkStrikeCost} from './monkStrikeActions';
+import {createMonkPoisonRecoveryHandler} from './monkDefenseActions';
 import {mountHandler} from './mountAction';
 import {createEntreatHandler} from './entreatSpirit';
 import {familiarInteract} from './familiarItemIds';
@@ -153,6 +155,7 @@ localEffects.register(createFirstAidHandler(geometry));
 localEffects.register(createPoisonTreatmentHandler(geometry));
 localEffects.register(createResuscitateHandler(geometry));
 localEffects.register(createPenaltyRecoveryHandler(geometry));
+ localEffects.register(createMonkPoisonRecoveryHandler(geometry?.strike));
 localEffects.register(createConditionInteractHandler(geometry));
 localEffects.register(createExploitHandler(geometry,mutate));
 localEffects.register(createWandHandler(geometry,mutate));
@@ -226,7 +229,7 @@ localEffects.register({
    const a=invocation.action.context;
    const weaponId=a.facts['strike.weaponId'];
    const issues=!geometry?.strike||typeof weaponId!=='string'||a.targetIds.length!==1?['Strike geometry or weapon unavailable']:
-     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,rangedStart.strikeGeometry!,'ordinary',(a.actionId===VICIOUS_SWING||a.actionId===INTIMIDATING_STRIKE)?2:1,false,a.actionId);
+     strikePilotIssues(state,a.actorId,a.targetIds[0],weaponId,rangedStart.strikeGeometry!,'ordinary',monkStrikeIds.includes(a.actionId)?monkStrikeCost(a.actionId):(a.actionId===VICIOUS_SWING||a.actionId===INTIMIDATING_STRIKE)?2:1,false,a.actionId);
    if(a.actionId===STRIKE&&typeof weaponId==='string')issues.push(...rangedStart.issues(state,a.actorId,weaponId));
    if(a.facts['strike.invalidChoice']===true)issues.push('Invalid Strike choice');
    if(a.actionId===EXACTING_STRIKE){
