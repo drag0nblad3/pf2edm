@@ -1,3 +1,4 @@
+import {dragonArcanaAccess} from '../rules/spellcasting/dragonArcana';
 import type {CharacterSheet,SpellEntry,SpellcasterProfile,PreparedSlot} from '../../types/pf2e';
 import {listCompendiumSpells,lookupCompendiumSpell,normalizeRulesName} from '../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../pf2eCompendium';
@@ -47,7 +48,7 @@ export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):R
  for(const entry of sc.spells){
   const hit=lookupCompendiumSpell(entry.name),name=norm(entry.name);
   if(!hit?.sourceId||hit.sourceId!==entry.publishedSpellSourceId||entry.isFocus||entry.isInnate||entry.rank!==hit.r||
-   (!hit.tr.includes(sc.tradition)&&!(necromancer&&name==='harm'&&necromancerHarm(pc.level)?.publishedSpellSourceId===entry.publishedSpellSourceId))||known.has(name)||entry.rank>Math.ceil(pc.level/2))return;
+   (!hit.tr.includes(sc.tradition)&&!dragonArcanaAccess(pc,sc,hit)&&!(necromancer&&name==='harm'&&necromancerHarm(pc.level)?.publishedSpellSourceId===entry.publishedSpellSourceId))||known.has(name)||entry.rank>Math.ceil(pc.level/2))return;
   known.add(name);
  }
  if(sc.spells.filter(s=>s.rank===0).length<(magus||necromancer?8:10)||sc.spells.filter(s=>s.rank>0).length<(magus||necromancer?5:6)+2*(pc.level-1))return;
@@ -65,7 +66,7 @@ export function preparedBookRequirements(pc:CharacterSheet,toLevel=pc.level+1):R
  const maxRank=Math.min(magus?9:10,Math.ceil(toLevel/2)),needsCurriculum=!!sc.curriculum&&toLevel%2===1;
  const school=sc.curriculum&&catalog.schools.find(s=>s.id===sc.curriculum!.schoolId);
  const curriculumNames=((school?.curriculum as Record<string,readonly (readonly string[])[]>|null|undefined)?.[String(maxRank)]??[]).map(x=>norm(x[0]));
- const rows=listCompendiumSpells(s=>!!s.sourceId&&s.r>0&&s.r<=maxRank&&!s.fo&&!s.t.includes('ritual')&&s.tr.includes(sc.tradition)&&!known.has(norm(s.n))&&!fixedGrants.some(g=>norm(g.name)===norm(s.n)))
+ const rows=listCompendiumSpells(s=>!!s.sourceId&&s.r>0&&s.r<=maxRank&&!s.fo&&!s.t.includes('ritual')&&(s.tr.includes(sc.tradition)||dragonArcanaAccess(pc,sc,s))&&!known.has(norm(s.n))&&!fixedGrants.some(g=>norm(g.name)===norm(s.n)))
  const choice=(s:typeof rows[number]):Choice=>({sourceId:s.sourceId!,name:s.n,rank:s.r});
  const order=(a:Choice,b:Choice)=>b.rank-a.rank||a.name.localeCompare(b.name)||a.sourceId.localeCompare(b.sourceId);
  const ordinary=rows.filter(s=>!s.ra||s.ra==='common').map(choice).sort(order);

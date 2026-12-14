@@ -3,6 +3,7 @@ import {earnIncomeDailyGp,resolveEarnIncomeTask} from '../rules/exploration/earn
 import {checkedDie} from '../rules/resolution/checks';
 import {campaignElapsedSeconds} from './campaignElapsedTime';
 import {ownsLowLevelSource} from '../rules/exploration/lowLevelSkillFeats';
+import {dragonArcanaAccess,resolveDragonArcanaSpell} from '../rules/spellcasting/dragonArcana';
 import type {CampaignState,CharacterSheet,DowntimeActivityRecord,SkillKey,SpellcasterProfile} from '../../types/pf2e';
 import {listCompendiumSpells,normalizeRulesName} from '../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../pf2eCompendium';
@@ -68,7 +69,7 @@ function mayRetry(pc:CharacterSheet,sourceId:string,skill:SkillKey,c?:CampaignSt
 }
 function choicesFor(pc:CharacterSheet,b:NonNullable<ReturnType<typeof book>>,c?:CampaignState):LearningOption[]{
  const known=new Set(b.caster.spells.map(s=>normalizeRulesName(s.name)));
- return listCompendiumSpells(s=>s.rm===1&&!!s.sourceId?.startsWith('spells:')&&s.tr.includes(b.caster.tradition)&&!s.fo&&!s.t.includes('focus')&&(!s.ra||s.ra==='common')&&s.r>=0&&s.r<=Math.min(b.highest,4)&&!known.has(normalizeRulesName(s.n))&&mayRetry(pc,s.sourceId!,b.skill,c))
+ return listCompendiumSpells(s=>s.rm===1&&!!s.sourceId?.startsWith('spells:')&&(s.tr.includes(b.caster.tradition)||dragonArcanaAccess(pc,b.caster,s))&&!s.fo&&!s.t.includes('focus')&&(!s.ra||s.ra==='common')&&s.r>=0&&s.r<=Math.min(b.highest,4)&&!known.has(normalizeRulesName(s.n))&&mayRetry(pc,s.sourceId!,b.skill,c))
  .flatMap(s=>{const material=learnSpellMaterials(s.r);return material?[{sourceId:s.sourceId!,name:s.n,rank:s.r,...material}]:[];})
  .sort((a,b)=>a.rank-b.rank||a.name.localeCompare(b.name));
 }
@@ -90,7 +91,7 @@ function context(c:CampaignState,pcId:string,sourceId:string,discountDays?:numbe
  if(!budget.sessionNumber||budget.remaining<1||balance===undefined)return;
  if(discountDays===undefined?balance<option.priceCopper:discountDays>budget.remaining||!shorthandDiscountAffordable(pc,option.priceCopper,discountDays,balance))return;
  const modifier=challengeModifier(pc,b.skill);if(!Number.isSafeInteger(modifier))return;
- const spell=resolveSpellEntry(option.name,option.rank,b.caster.tradition,pc.level);
+ const spell=resolveDragonArcanaSpell(pc,b.caster,option.name,option.rank)??resolveSpellEntry(option.name,option.rank,b.caster.tradition,pc.level);
  if(spell.publishedSpellSourceId!==sourceId)return;
  return {pc,b,option,budget,balance,modifier,spell};
 }

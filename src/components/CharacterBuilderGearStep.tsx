@@ -1,3 +1,4 @@
+import {dragonArcanaChoices} from '../lib/rules/spellcasting/dragonArcana';
 import {dirgePresetChoiceCount} from '../lib/reducedPreparedCasting';
 import {FighterWeaponMasteryField} from './FighterWeaponMasteryField';
 import {WITCH_BASIC_LESSONS,WITCH_ARMAMENTS,type WitchArmament} from '../lib/rules/integration/witchPatrons';
@@ -225,7 +226,9 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                       lowWizard&&row.rank===1?Math.max(0,bookBudget-(draft.level>=3?draft.selectedRank2Spells.length:0)):
                       lowWizard&&row.rank===2?Math.max(0,Math.min(2,bookBudget-draft.selectedRank1Spells.length)):
                       row.rank===0?row.max+bonus:bardLimited?bardRankChoiceLimit(draft.level,row.rank):row.max;
-                    const pool = Array.from(new Set([...(row.pool ? SPELL_POOL_BY_TRADITION[tradition][row.pool] : []), ...selected])).filter(sp => (draft.className!=='Necromancer'||normalizeRulesName(sp)!=='harm')&& (!gift || normalizeRulesName(sp) !== normalizeRulesName(gift))&&(!museSpell||normalizeRulesName(sp)!==normalizeRulesName(museSpell))&&!granted(sp));
+                    const caster=livePreview.spellcasters.find(sc=>sc.castingSource==='class'&&sc.tradition===tradition&&sc.castingType===selectedClass.castingType);
+                    const extra=caster?dragonArcanaChoices(livePreview,caster,row.rank,true):[];
+                    const pool = Array.from(new Set([...(row.pool ? SPELL_POOL_BY_TRADITION[tradition][row.pool] : []), ...extra.map(s=>s.n), ...selected])).filter(sp => (draft.className!=='Necromancer'||normalizeRulesName(sp)!=='harm')&& (!gift || normalizeRulesName(sp) !== normalizeRulesName(gift))&&(!museSpell||normalizeRulesName(sp)!==normalizeRulesName(museSpell))&&!granted(sp));
                     const pick=(name:string)=>setDraft(prev=>({...prev,[row.field]:toggleInList(bardLimited?bardRepertoireChoices(prev[row.field]??[],prev.level,row.rank,museSpell):selected,name,pickMax)}));
                     const signatureChoices=psychic&&draft.level>=3&&row.rank>0?(livePreview.spellcasters[0]?.spells??[]).filter(s=>s.rank===row.rank):[];
                     const currentSignature=signatureChoices.find(s=>livePreview.spellcasters[0]?.signatureSpells?.includes(s.name))?.name??'';

@@ -1,3 +1,4 @@
+import {dragonArcanaChoices,dragonArcanaPreparation} from '../lib/rules/spellcasting/dragonArcana';
 import {archetypeRankOneGrants} from '../lib/rules/spellcasting/archetypeRankOneGrants';
 import {ownedArchetypeGrant} from '../lib/rules/imports/archetypeGrants';
 import {commanderSquadmates as legacyCommanderSquadmates,toggleCommanderSquadmate} from '../lib/commanderTactics';
@@ -110,7 +111,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
     }));
 
   const setSlot = (ref: SlotRef, spellName: string | null) =>
-    updateCaster(ref.casterIndex, sc => editPreparedSlot(sc,ref.rank,ref.slot,spellName));
+    updateCaster(ref.casterIndex, sc => editPreparedSlot(sc,ref.rank,ref.slot,spellName,{...pc,feats:draft.feats}));
 
   const autoFill = (casterIndex: number) =>
     updateCaster(casterIndex, fillUnspentOrdinaryPreparations);
@@ -133,7 +134,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
       const list = sc.preparedCantrips ?? [];
       const has = list.some((n) => normalizeRulesName(n) === normalizeRulesName(name));
       if (has) return { ...sc, preparedCantrips: list.filter((n) => normalizeRulesName(n) !== normalizeRulesName(name)) };
-      if(sc.fontAcquisition&&!approvedClericPreparation(sc,name,0))return sc;
+      if(sc.fontAcquisition&&!approvedClericPreparation(sc,name,0)&&!dragonArcanaPreparation({...pc,feats:draft.feats},sc,name,0))return sc;
       return { ...sc, preparedCantrips: list.length >= limit ? [...list.slice(1), name] : [...list, name] };
     });
 
@@ -371,7 +372,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
               </div>
               <div className="flex flex-wrap gap-1">
                 {Array.from(
-                  new Set([...listCantrips(sc).map((c) => c.name), ...(sc.preparedCantrips ?? [])])
+                  new Set([...listCantrips(sc).map((c) => c.name), ...(sc.preparedCantrips ?? []), ...(fullList?dragonArcanaChoices({...pc,feats:draft.feats},sc,0).map(s=>s.n):[])])
                 ).map((name) => {
                   const on = (sc.preparedCantrips ?? []).some((n) => normalizeRulesName(n) === normalizeRulesName(name));
                   return (
@@ -489,6 +490,7 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                 {editingSlot && editingSlot.pcId === pc.id && editingSlot.casterIndex === ci && editingSlot.rank === rank && (
                   fullList ? (
                     <div className="space-y-2">
+                      {dragonArcanaChoices({...pc,feats:draft.feats},sc,rank).filter(g=>dragonArcanaPreparation({...pc,feats:draft.feats},sc,g.n,rank)).map(g=><button type="button" key={g.sourceId} className="rounded border border-[#D4A24C]/40 px-2 py-1 text-xs text-[#E5B85C]" onClick={()=>{setSlot(editingSlot,g.n);setEditingSlot(null);}}>Dragon Arcana · {g.n} (rank {g.r})</button>)}
                       {archetypeRankOneGrants({...pc,feats:draft.feats},sc).filter(g=>g.rank<=rank).map(g=>
                         <button type="button" key={g.id} className="rounded border border-[#D4A24C]/40 px-2 py-1 text-xs text-[#E5B85C]"
                           onClick={()=>{setSlot(editingSlot,g.name);setEditingSlot(null);}}>Deity · {g.name} (rank {g.rank})</button>)}

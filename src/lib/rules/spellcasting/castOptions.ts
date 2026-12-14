@@ -1,3 +1,4 @@
+import {dragonArcanaAccess} from './dragonArcana';
 import {archetypeGraveCasterIndex,refreshOwnedArchetypeGraveSpell} from './archetypeGraveGrants';
 import {archetypeRankOneGrants} from './archetypeRankOneGrants';
 import {apparitionAccessSpells,bondedApparition} from './archetypeAnimist';
@@ -106,11 +107,11 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
     const rankedAccess=(name:string,rank:number)=>{
       const hit=lookupCompendiumSpell(name);
       return !reviewedRankedPool||!!hit&&hit.r>0&&hit.r<=rank&&!hit.fo&&
-        (hit.tr.includes(rawSc.tradition)||rankedGrants.some(g=>g.name===hit.n&&g.publishedSpellSourceId===hit.sourceId&&g.rank<=rank));
+        (hit.tr.includes(rawSc.tradition)||dragonArcanaAccess(pc,rawSc,hit)||rankedGrants.some(g=>g.name===hit.n&&g.publishedSpellSourceId===hit.sourceId&&g.rank<=rank));
     };
     const animistArchetype=rawSc.archetypeDedicationSourceId==='feats:5hFFM5TmhKYSQwtG'&&!!bondedApparition(pc);
     const apparitionSpell=(name:string)=>apparitionGrants.find(s=>normalizeRulesName(s.name)===normalizeRulesName(name));
-    const allowedAnimist=(name:string,rank:number)=>{const s=lookupCompendiumSpell(name),g=apparitionSpell(name);return !!(g&&g.rank<=rank||s&&s.sourceId&&!s.fo&&s.tr.includes('divine')&&(!s.ra||s.ra==='common')&&(rank===0?s.r===0:s.r>0&&s.r<=rank));};
+    const allowedAnimist=(name:string,rank:number)=>{const s=lookupCompendiumSpell(name),g=apparitionSpell(name);return !!(g&&g.rank<=rank||s&&s.sourceId&&!s.fo&&(s.tr.includes('divine')||dragonArcanaAccess(pc,rawSc,s))&&(!s.ra||s.ra==='common')&&(rank===0?s.r===0:s.r>0&&s.r<=rank));};
     const seenCantrips = new Set<string>();
     const sc = projectPolymathSpell(pc,ensurePreparedSlots(rawSc));
     const castableCantrips =
