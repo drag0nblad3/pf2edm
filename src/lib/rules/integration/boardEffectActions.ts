@@ -39,7 +39,7 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
     damageType: string,
     isCrit = false,
     sourceName = 'Attack',
-    extra?: { spell?: boolean; precision?: number; attackerId?: string; physicalAttack?: boolean; strike?:boolean; packets?: DamagePacket[]; persistent?: DamageComponent[]; persistentRecovery?:readonly ConditionInstance[]; falling?:boolean; magical?:boolean; criticalAttack?:boolean; nonlethal?:boolean; damageSource?:DamageSourceContext;reactionResistance?:number;reactionDamageIncrease?:number; phaseFamiliarResistance?:number; defensiveReactionResolved?:boolean }
+    extra?: { spell?: boolean; precision?: number; attackerId?: string; physicalAttack?: boolean; strike?:boolean; packets?: DamagePacket[]; persistent?: DamageComponent[]; persistentRecovery?:readonly ConditionInstance[]; falling?:boolean; magical?:boolean; criticalAttack?:boolean; nonlethal?:boolean; damageSource?:DamageSourceContext;reactionResistance?:number;reactionDamageIncrease?:number; phaseFamiliarResistance?:number; defensiveReactionResolved?:boolean; singleHostileDamage?:boolean }
   ): number => {
     const receiver=combatants.find(c=>c.id===targetId);
     const reaction=!extra?.defensiveReactionResolved?damageReactionCandidate(combatants,targetId,!!extra?.magical,rawDamage):undefined;
@@ -52,7 +52,8 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
     // Only explicit immediate hostile source attribution is eligible; never
     // infer the enemy from initiative for falling or persistent recovery.
     const hostile=extra?.attackerId&&!extra.persistentRecovery?.length&&!extra.falling?combatants.find(c=>c.id===extra.attackerId&&c.side==='enemy'):undefined;
-    if(!extra?.defensiveReactionResolved&&receiver&&hostile&&rawDamage>0){
+    // Multi-target legacy actions have no reaction queue: never suspend several damage settlements into one prompt.
+    if(extra?.singleHostileDamage&&!extra.defensiveReactionResolved&&receiver&&hostile&&rawDamage>0){
       const packets=extra?.packets??[{amount:rawDamage,type:damageType,precision:extra?.precision}];
       const choices=championDamageChoices(combatants,receiver,hostile,packets,tileMap);
       if(choices.length){

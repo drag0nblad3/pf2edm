@@ -393,7 +393,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
                 const mainCol = vfxColorForDamageType(mainType);
                 spawnVfx({kind:'damage_icons',fromX:caster.x,fromY:caster.y,toX:pc.x,toY:pc.y,color:mainCol.primary,secondaryColor:mainCol.secondary,damageType:mainType,affectedCells:cellsForCombatant(pc),isCrit:isSpellCrit,diceCount:effectiveVfxDiceCount(enemySpellBaseDice,isSpellCrit)},isSpellCrit?860:760);
               }
-              if(damage>0||persistent.length)applyDamageToCombatant(pc.id,damage,spell.damageType??'force',isSpellCrit,spell.name,{spell:true,packets,persistent,magical:true,attackerId:caster.id,criticalAttack:spell.isSpellAttack===true&&deg==='criticalSuccess'});
+              if(damage>0||persistent.length)applyDamageToCombatant(pc.id,damage,spell.damageType??'force',isSpellCrit,spell.name,{spell:true,packets,persistent,magical:true,attackerId:caster.id,singleHostileDamage:candidates.length===1,criticalAttack:spell.isSpellAttack===true&&deg==='criticalSuccess'});
               if(saveOutcome&&(saveOutcome.conditions.length||spell.saveImmunity)){
                 const conditions=saveOutcome.conditions;
                 if(conditions.some(condition=>Boolean(explicitConditionImmunity(pc,condition))))spawnImmunityOverlay(pc);
@@ -532,7 +532,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
           for (const res of poolResults.values()) {
             if (res.dmg > 0) {
               maxDmg = Math.max(maxDmg, res.dmg);
-              applyDamageToCombatant(res.targetId, res.dmg, ab.damageType ?? 'fire', res.isCritFail, ab.name);
+              applyDamageToCombatant(res.targetId, res.dmg, ab.damageType ?? 'fire', res.isCritFail, ab.name,{attackerId:activeCombatant.id,singleHostileDamage:poolResults.size===1});
             }
             parts.push(res.notes.join(' / '));
           }
