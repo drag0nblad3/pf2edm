@@ -22,6 +22,7 @@ const grants={
  toolsOfTheTrade:{root:bountyHunter,feat:{id:'feats:mRHkGMLecd5aaj2R',name:'Tools of the Trade',level:4}},
  pirateWeapons:{root:pirate,feat:{id:'feats:i86JRWsFRpfEJnZP',name:'Pirate Combat Training',level:4}},
  ropeRunner:{root:pirate,feat:{id:'feats:wpqKltAoJjRQgWow',name:'Rope Runner',level:4}},
+ twirlThrough:{root:fanDancer,feat:{id:'feats:B2sX3irC8DEH7JyY',name:'Twirl Through',level:4}},
  trainedSwimmer:{root:privateer,feat:{id:'feats:w7qyBwVzAAL1ORDd',name:'Trained Swimmer',level:4}},
  fastSwimmer:{root:privateer,feat:{id:'feats:JyXNe9gV7LVHIjxz',name:'Fast Swimmer',level:4}},
  clingingClimber:{root:{id:'feats:I5hzE0XT2BsjatS3',name:'Vampire Dedication',level:2},feat:{id:'feats:RL4GrJ2vTrdJuzW1',name:'Clinging Climber',level:4}},
@@ -40,6 +41,7 @@ const grants={
  ostilli:{feat:{id:'feats:RxDq7SB7a97EMJbW',name:'Ostilli Host Dedication',level:2}},
  tricksterbane:{root:{id:'feats:lxfVXvlOK8id3MqA',name:'Spirit Warrior Dedication',level:2},feat:{id:'feats:VT94b8incDrn91ga',name:'Tricksterbane Oath',level:4}},
  swordmaster:{feat:{id:'feats:SHpVHkPxtQggD9Cf',name:'Swordmaster Dedication',level:6}},
+ scrollmaster:{feat:{id:'feats:uhfZtjbfJ8pZIWrF',name:'Scrollmaster Dedication',level:6}},
  carefulExplorer:{root:pathfinderAgent,feat:{id:'feats:qQh8wnslOagixxD1',name:'Careful Explorer',level:4}},
  environmentalExplorer:{root:pathfinderAgent,feat:{id:'feats:vbHF6HEC9jQorFGl',name:'Environmental Explorer',level:4}},
  spiritualExplorer:{root:pathfinderAgent,feat:{id:'feats:pfBVx5xBfwKd1iVL',name:'Spiritual Explorer',level:4}},
@@ -118,8 +120,10 @@ export function reviewedActionDedication(feat:{n:string;sourceId?:string}){
 }
 export function ownedArchetypeGrant(owner:GrantOwner,key:keyof typeof grants){
  if(owner.side!=='pc'||!Number.isSafeInteger(owner.level))return;
+ // These published archetype skill feats may occupy a normal skill slot.
+ const skillSources=new Set(['feats:wpqKltAoJjRQgWow','feats:B2sX3irC8DEH7JyY','feats:5qXw5Gl9TxbPMZLB']);
  const owned=(spec:Root)=>{
-  const rows=(owner.feats??[]).filter(f=>f.name===spec.name&&f.category==='Archetype'&&
+  const rows=(owner.feats??[]).filter(f=>f.name===spec.name&&(f.category==='Archetype'||f.category==='Skill'&&skillSources.has(spec.id))&&
    Number.isSafeInteger(f.level)&&f.level>=spec.level&&f.level<=owner.level!&&
    (f.sourceLink?f.sourceLink.documentId===spec.id&&f.sourceLink.revision===links.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===spec.id):f.publishedFeatSourceId===spec.id)&&
    !isDniFeat(f.name,spec.id));
@@ -220,4 +224,14 @@ export function ownedStrikeFocusReroll(actor:Combatant,weaponId:string,sourceId?
    const spells=(actor.focusSpells??[]).filter(s=>s.name===binding.spell&&s.publishedSpellSourceId===binding.spellId&&s.isFocus&&!s.isCantrip&&s.actions==='reaction');
    if(spells.length===1)return {sourceId:binding.spellId,spell:spells[0]};
  }
+}
+
+
+/** Solo Dancer is a published archetype skill feat; either acquisition slot
+ * representation must preserve the same exact source and duplicate checks. */
+export function soloDancerAvailable(owner:GrantOwner,performanceRank:number|undefined):boolean{
+ if(![4,6,8].includes(performanceRank??0))return false;
+ const feats=owner.feats?.map(f=>f.category==='Skill'&&f.name===grants.soloDancer.feat.name
+  ?{...f,category:'Archetype' as const}:f);
+ return !!ownedArchetypeGrant({...owner,feats},'soloDancer');
 }

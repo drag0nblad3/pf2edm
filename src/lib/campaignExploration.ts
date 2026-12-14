@@ -45,6 +45,16 @@ export function hasRangerAnimalEmpathy(actor:CharacterSheet):boolean{
  return !!ownedArchetypeGrant({...actor,side:'pc'},'sacredWilds')||actor.className?.trim().toLowerCase()==='ranger'&&actor.level>=2&&
   actor.feats?.some(f=>f.category==='Class'&&f.level<=actor.level&&/^animal empathy(?: \(ranger\))?$/i.test(f.name.trim()))===true;
 }
+/** Use only the actual permanent Loremaster Lore, not temporary study or
+ * a second imported row. Special access activities (e.g. Glean Contents)
+ * retain their own permission and statistic requirements. */
+function loremasterCheckLore(h:ExplorationHotspot,actor:CharacterSheet){
+ const grant=h.checkAction==='recall-knowledge-ancient-history'?'loremaster':
+   baseAuthoredSkillAction(h.checkAction)==='decipher-writing'&&h.checkAction&&!actionRequirements[h.checkAction].requiresSource?'orthographicMastery':undefined;
+ if(!grant||!ownedArchetypeGrant({...actor,side:'pc'},grant))return;
+ const rows=actor.lores?.filter(l=>normalizeLore(l.name)==='loremaster')??[];
+ return rows.length===1&&[2,4,6,8].includes(rows[0].profRank??0)&&Number.isSafeInteger(rows[0].modifier)?rows[0]:undefined;
+}
 export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: CharacterSheet[], selectedPcId: string): ExplorationCheck | undefined {
   if(!validActionContext(hotspot))return undefined;
   const actors = selectedPcId === 'auto' ? party : party.filter(pc => pc.id === selectedPcId);
@@ -81,13 +91,10 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       const label=authoredSkillLabel(hotspot,skill)+(action==='force-open-pry'?(tool?(tool.bonus?' · Levered crowbar':' · '+ADVENTURERS_KIT_NAME):' · No kit or levered crowbar'):'');
       checks.push({actor,label,modifier,dc:ancestrySocialCheckDC(actor,skill,action,hotspot.dc),...(hotspot.checkAction?{actionSkill:skill}:{})});
     }
-    if(validDc(hotspot.dc)&&(hotspot.checkAction==='recall-knowledge-ancient-history'||hotspot.checkAction==='decipher-writing')){
-      const grant=hotspot.checkAction==='decipher-writing'?'orthographicMastery':'loremaster';
-      const lore=actor.lores?.find(l=>normalizeLore(l.name)==='loremaster'&&l.profRank>=2);
-      if(lore&&ownedArchetypeGrant({...actor,side:'pc'},grant)){
-        const bonus=stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',hotspot.checkAction)]).total;
-        checks.push({actor,label:lore.name,modifier:lore.modifier+bonus,dc:hotspot.dc});
-      }
+    const loremaster=loremasterCheckLore(hotspot,actor);
+    if(loremaster&&validDc(hotspot.dc)){
+      const bonus=stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',baseAuthoredSkillAction(hotspot.checkAction))]).total;
+      checks.push({actor,label:loremaster.name,modifier:loremaster.modifier+bonus,dc:hotspot.dc});
     }
     const substitution=authoredLoreSubstitution(hotspot,actor);
     if(substitution&&validDc(hotspot.dc)){
@@ -118,6 +125,11 @@ export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:Cha
      if(hotspot.undeadEmpathy&&skill!=='diplomacy')continue;
      const fixedTotal=assuranceResult(actor,skill,actor.level,effectiveExplorationSkillRank(actor,skill)??0);
      if(fixedTotal!==undefined)checks.push({actor,label:authoredSkillLabel(hotspot,skill),modifier:0,dc:ancestrySocialCheckDC(actor,skill,baseAuthoredSkillAction(hotspot.checkAction),hotspot.dc),fixedTotal,...(hotspot.checkAction?{actionSkill:skill}:{})});
+   }
+   const loremaster=loremasterCheckLore(hotspot,actor);
+   if(loremaster&&validDc(hotspot.dc)){
+     const fixedTotal=loreAssuranceResult(actor,loremaster.name);
+     if(fixedTotal!==undefined)checks.push({actor,label:loremaster.name,modifier:0,dc:hotspot.dc,fixedTotal});
    }
    const substitution=authoredLoreSubstitution(hotspot,actor);
    if(substitution&&validDc(hotspot.dc)){
