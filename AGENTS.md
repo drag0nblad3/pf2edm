@@ -68,6 +68,13 @@ Aggressively consolidate bloated test and regression work under the [Stage 1 reg
 
 **CI anti-bloat policy (user-directed, 2026-12-13):** [VERIFICATION.md — CI growth control](VERIFICATION.md#ci-growth-control-user-directed-2026-12-13) is mandatory for every agent and reviewer. Prefer adding cases to an existing reusable regression; never introduce a new workflow, duplicate command, broader trigger, additional install, whole-archive sweep or merge-blocking report merely because a new content family was implemented. Every increase in automatic work requires a distinct failure mode, a narrow trigger, an existing-check overlap review and measured or estimated runtime cost in the PR description. Keep full verification on appropriate source/compiler changes and scheduled/manual runs; ordinary runtime PRs use targeted checks. Do not remove genuine regression protection to satisfy a time target.
 
+## Source size and modular growth (user-directed, 2026-12-13)
+
+- File size is an advisory maintenance signal, not a merge blocker. Follow [source-size policy](VERIFICATION.md#source-size-policy-user-directed-2026-12-13); existing files may grow when necessary for ordinary functionality. Do not change the historical baseline to clear warnings.
+- Feature PRs must not split or relocate unrelated code, churn shared imports/exports, or restructure working modules merely to satisfy size targets. If a new implementation naturally fits a separate module, create that module; do not move unrelated existing implementation as part of the feature.
+- Use the [module conventions](ARCHITECTURE.md#extensible-module-conventions-user-directed-2026-12-13): content modules by natural family/owner, reusable primitives by mechanical responsibility, stable integration contracts. Prefer declarative composition, not content-specific executors or duplicate mechanics.
+- Coordinate genuine structural changes in a dedicated maintenance PR with affected workstreams; prioritize conflict hotspots, coupling, complexity and change frequency alongside size. Keep public contracts stable where practical. No wholesale migration is required for this policy. Required behavioral, source integrity, build and persistence gates remain unchanged.
+
 ## Recoverable development
 - Start from actual main HEAD and inspect open PRs touching your paths. A chat summary or old checkpoint is not proof of current state.
 - Work one bounded vertical slice at a time (scope, implementation, focused tests, commit, handoff). Aim for 2–5 coherent files per slice where sensible, without splitting an atomic contract. Large requests authorize multiple slices, not one huge uncommitted change.
@@ -90,7 +97,8 @@ Aggressively consolidate bloated test and regression work under the [Stage 1 reg
 ## Merging and CI (user-approved 2026-12-12)
 - `main` is protected: it requires the `ci-passed` check, which waits for every other check on the PR head. The user merges; use auto-merge so a PR lands when green. Nothing pushes to `main` directly, bots included.
 - Add a necessary regression to its existing suite and shared CI owner; create a new step group in `.github/workflows/ci.yml` only when no existing group fits. Never add a separate workflow for ordinary mechanic/content work (see [VERIFICATION.md](VERIFICATION.md#ci-growth-control-user-directed-2026-12-13)).
-- Drafts get quick checks (typecheck, source-size, content fidelity; documented worker exceptions). Mark ready when the slice works to run all applicable checks, not every expensive audit regardless of scope.
+- Run `bun run lint` (typecheck) before every push. `bun install` sets `core.hooksPath` to `.githooks`, whose pre-push hook does this automatically; in a clone without it, run `git config core.hooksPath .githooks`. Type errors in the PR's own files were about half of failed PR CI runs on 2026-12-13/14. Skip only with `git push --no-verify` when deliberately pushing a broken draft.
+- Drafts get quick checks (typecheck, advisory source-size report, content fidelity; documented worker exceptions). Mark ready when the slice works to run all applicable checks, not every expensive audit regardless of scope.
 - Don't commit generated reports or indexes. The master primitive inventory is generated locally, and reports publish to the `automation-reports` branch. Before a PR is ready, reconcile with current `main` as needed and rerun focused tests. Group workstreams touching the same integration files; repair overlapping PRs sequentially, and avoid restarting CI on waiting branches. Independent PRs can proceed in parallel.
 
 ## Project invariants

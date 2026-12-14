@@ -1,3 +1,5 @@
+import {recallSubjectCheckModifiers} from '../integration/ancestryRecallRewards';
+import {tacticalAcumenLore} from '../exploration/lowLevelSkillFeats';
 import {familiarAid} from '../integration/familiarAid';
 import {classFeatRecallModifiers} from './classFeatPassives';
 import {archetypeRecallDegreeAdjustments,archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -99,7 +101,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       ? target.recallKnowledgeSkills
       : ['arcana', 'society'];
 
-  const subjectModifiers=[...archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits}),...classFeatRecallModifiers(actor,target.traits)];
+  const subjectModifiers=[...recallSubjectCheckModifiers(actor,target.id),...archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits}),...classFeatRecallModifiers(actor,target.traits)];
   if(tiles&&spellsenseDetects(actor,target,tiles))subjectModifiers.push({source:'Tactile Magic Feedback',type:'circumstance',value:2});
   const tomeBonus=heldImplementBonus(actor,'tome');
   const lanternBonus=state.some(c=>c.side===actor.side&&lanternActive(c)&&creatureDistanceFt(c,actor)<=20&&creatureDistanceFt(c,target)<=20)?1:0;
@@ -133,7 +135,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
     const subject=normalizeLoreSubject(lore.name);
     if(!subject||subject==='bardic')continue;
     const universal=subject==='loremaster'&&!!loremaster||subject==='esoteric'&&actor.className?.trim().toLowerCase()==='thaumaturge';
-    const tier=recallLoreTier(target,lore.name);
+    const tier=recallLoreTier(target,lore.name)??(tacticalAcumenLore(actor,lore,target.traits)?'unspecific':undefined);
     if(universal||tier){
       const isSpecific=!universal&&tier==='specific';
       const dcAdj: 0 | -5 | -2 = universal?0:isSpecific?-5:-2;

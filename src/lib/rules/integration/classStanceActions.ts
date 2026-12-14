@@ -1,3 +1,4 @@
+import {extendBreathCapacity} from '../effects/breath';
 import {TENACIOUS,tenaciousSource,tenaciousRequirements,exitTenacious} from './fighterStances';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {clearAgileShieldMode} from './equipmentModeState';
@@ -16,7 +17,7 @@ import { enterStance } from '../effects/stances';
 import {EVERSTAND_STANCE,everstandSource,everstandPlan,POINT_BLANK_STANCE,pointBlankSource,pointBlankPlan} from './fighterStances';
 import { combatActionRestrictions } from './combatConditionProjection';
 import {
-  CLASS_STANCES, MONK_STANCES, classStanceActionId, isMonkStance, stanceEntryProblem, inexorableIronTempHp,
+  CLASS_STANCES, MONK_STANCES, classStanceActionId, isMonkStance, stanceEntryProblem, inexorableIronTempHp, floodStanceRemaining,
   type ClassStanceName,
 } from '../../earlyClassFeatures';
 
@@ -107,6 +108,8 @@ export function applyStanceEnterChange(actor:Combatant,change:StateChange):Comba
  if(!plan.ok)throw Error(plan.reason);
  const base=plan.removeEffectIds.includes(TENACIOUS)?exitTenacious(actor):actor;
  const entered={...base,stanceState:plan.state};
+ // Never restart a spent breath or erase an existing suffocation lifecycle.
+ if(floodStanceRemaining(entered)>0&&entered.aquaticBreath)entered.aquaticBreath=extendBreathCapacity(entered.aquaticBreath,entered.id,MONK_STANCES['Flood Stance'].sourceId,floodStanceRemaining(entered));
  const entry=binding.entry;
  if(entry&&'grip'in entry)return clearAgileShieldMode({...entered,freeHands:0});
  if(entry&&'temporaryHp'in entry&&entry.temporaryHp==='tenacious'){

@@ -1,3 +1,5 @@
+import {activeClassStance} from '../../earlyClassFeatures';
+import {gorillaPoundClimbSpeed} from './monkFeatRules';
 import {ignoresClassFeatTerrain,classFeatAthleteSpeedFraction} from './classFeatPassives';
 import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from '../integration/commanderTacticAuthority';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -5,8 +7,8 @@ import {temporaryTerrainMovementKeys} from '../integration/temporaryBattlefieldT
 import {waterFootprint,canUseSwim} from './waterMovement';
 import {constructClimbSpeed} from '../integration/constructCompanion';
 import {timedConsumableClimbSpeed,timedConsumableStepIntoDifficult} from '../integration/timedConsumableEffects';
-import {ancestryClimbSpeed} from '../../ancestryMovement';
-import {ignoresMonsterTerrain} from '../integration/monsterTerrain';
+import {ancestryClimbSpeed,smokeThroughBamboo} from '../../ancestryMovement';
+import {ignoresMonsterTerrain,waterAuraDifficultKeys} from '../integration/monsterTerrain';
 import type {Combatant,GridTile,CombatEncounterData} from '../../../types/pf2e';
 import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
 import {hasCondition} from './conditionState';
@@ -19,7 +21,7 @@ import type {ReachableMovementMode} from './reachability';
 
 /** Shared fixed Climb Speed alternatives used by preview, execution and descent. */
 export function reviewedClimbSpeed(actor:Combatant):number|undefined{
- const speeds=[actor.alternateSpeeds?.climb,constructClimbSpeed(actor),commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING),timedConsumableClimbSpeed(actor.conditions),ancestryClimbSpeed(actor),ownedArchetypeGrant(actor,'clingingClimber')?15:undefined].filter((n):n is number=>n!==undefined);
+ const speeds=[gorillaPoundClimbSpeed(actor,activeClassStance(actor)),actor.alternateSpeeds?.climb,constructClimbSpeed(actor),commanderTrainingSpeed(actor,MOUNTAINEERING_TRAINING),timedConsumableClimbSpeed(actor.conditions),ancestryClimbSpeed(actor),ownedArchetypeGrant(actor,'clingingClimber')?15:undefined].filter((n):n is number=>n!==undefined);
  return speeds.length?Math.max(...speeds):undefined;
 }
 export interface MovementTraversalProfile {
@@ -33,8 +35,8 @@ export interface MovementTraversalProfile {
 export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementMode,state?:readonly Combatant[],encounter?:CombatEncounterData,tiles?:Map<string,GridTile>):MovementTraversalProfile{
  const flying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
  const blind=conditionTerrain(projectCombatConditions(actor),true)==='difficult';
- const temporaryDifficult=!flying&&mode!=='swim'&&state&&encounter&&tiles?temporaryTerrainMovementKeys(state,encounter,tiles):undefined;
- return {mode,flying,blind,temporaryDifficult,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&occupiedSquareKeys(actor).length===1&&hasReviewedRuggedTravel(actor)};
+ const temporaryDifficult=!flying&&state&&encounter&&tiles?(mode==='swim'?waterAuraDifficultKeys(actor,state,tiles):temporaryTerrainMovementKeys(state,encounter,tiles)):undefined;
+ return {mode,flying,blind,temporaryDifficult,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&occupiedSquareKeys(actor).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
 }
 type Point={x:number;y:number};
 /** Single terrain-cost primitive shared by search and live square traversal.
@@ -53,6 +55,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  // Permission to Step into difficult ground does not lift blindness, elevation,
  // occupancy, water traversal or action restrictions.
  const difficultStep=mode==='step'&&!blind&&timedConsumableStepIntoDifficult(actor.conditions)&&!tiles.some(t=>t?.terrain==='water');
+ const paidDifficultStep=mode==='step'&&!blind&&smokeThroughBamboo(actor)&&!tiles.some(t=>t?.terrain==='water');
  const wades=!!ownedArchetypeGrant(actor,'viking')&&['stride','step','sneak','tumble','crawl'].includes(mode);
  if(mode==='swim'&&(!canUseSwim(actor)||flying||up!==0||down!==0||!waterFootprint({...actor,...from},tileMap)||!waterFootprint({...actor,...to},tileMap)))return;
  const nativeClimb=mode==='climb'&&(reviewedClimbSpeed(actor)!==undefined||classFeatAthleteSpeedFraction(actor)!==undefined);
@@ -64,12 +67,12 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  let cost=isDiag&&nextDiagCount%2===0?10:5;
  if(!flying){
    if(tiles.some(t=>t?.terrain==='greater_difficult')){
-     if(mode==='step'){if(!difficultStep)return;}
-     else cost+=10;
+     if(mode==='step'&&!difficultStep&&!paidDifficultStep)return;
+     if(!difficultStep)cost+=10;
    }else if(entered.some(k=>profile.temporaryDifficult?.has(k))||tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t)&&!ignoresMonsterTerrain(actor,t)&&!ignoresClassFeatTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim'&&!profile.waterSprintSurface&&!(wades&&t.shallowWater===true)&&!ignoresClassFeatTerrain(actor,t))||blind){
      if(rugged&&!ruggedUsed&&!entered.some(k=>profile.temporaryDifficult?.has(k))&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
-     else if(mode==='step'){if(!difficultStep)return;}
-     else cost+=5;
+     else if(mode==='step'&&!difficultStep&&!paidDifficultStep)return;
+     else if(!difficultStep)cost+=5;
    }else if(enemyAtNext&&mode==='tumble')cost+=5;
    if(nativeClimb)cost=Math.max(cost,Math.ceil(Math.max(up,-down)/5)*5);
    else if(up>2.5&&up<=5)cost+=10;
