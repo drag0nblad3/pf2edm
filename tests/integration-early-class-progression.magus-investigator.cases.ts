@@ -64,3 +64,19 @@ import {planQuickAlchemy,expireQuickAlchemy} from '../src/lib/rules/integration/
  assert.equal(planQuickAlchemy([{...actor,carriedItems:[]}],actor.id,actor.id,{mode:'tincture',formula:'Elixir of Life'},1).ok,false);
  assert.equal(planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:'Frost Vial'},1).ok,false);
 }
+
+import {inspectionAvailable,spendInspection} from '../src/lib/rules/integration/investigatorInspection';
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',1),subclassName:'Empiricism'});
+ const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Empiricism',feats:sheet.feats};
+ const clock={encounterId:'inspection',round:1};
+ assert.equal(inspectionAvailable(actor,clock),true);
+ const spent=spendInspection(actor,clock);
+ assert.equal(spent.actionsRemaining,actor.actionsRemaining);
+ assert.equal(inspectionAvailable(spent,clock),false);
+ assert.equal(inspectionAvailable(spent,{...clock,round:100}),false);
+ assert.equal(inspectionAvailable(spent,{...clock,round:101}),true);
+ assert.equal(inspectionAvailable({...actor,playerSubclass:'Forensic Medicine'},clock),false);
+ assert.equal(inspectionAvailable({...actor,feats:[]},clock),false);
+ assert.throws(()=>spendInspection(spent,clock));
+}
