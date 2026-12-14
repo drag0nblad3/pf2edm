@@ -1,3 +1,4 @@
+import {hasLegacyDynamicEffects} from './combatReadProjection';
 import {ownedSenseSource} from './publishedSenseSource';
 import {visualOriginVisible} from './visualAreaRecipients';
 import {DRAGON_BREATH} from './eidolonBreathChoice';
@@ -107,7 +108,8 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    const issue=enemyAbilityIssue(actor,d.nativeAbility,d.authoredIndex,g.encounter.id,g.round,r.targetIds[0]);
    if(issue)return issue;
  }
- if(state.some(a=>a.conditions.some(c=>['Bless Aura','Bane Aura','Runic Weapon'].includes(c.name))))return 'Dynamic combat projection not migrated';
+ // A save-only activity never reads projected weapon attacks or damage.
+ if(hasLegacyDynamicEffects(state,false))return 'Dynamic combat projection not migrated';
  if(saveAbilityReactionIssue(state,actor,d,g))return 'Unresolved reaction window';
  const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
  if(!targets||d.occupiedAffliction&&!targets.length)return 'Illegal target plan';
