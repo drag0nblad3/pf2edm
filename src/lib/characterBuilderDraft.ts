@@ -93,6 +93,7 @@ export interface CharacterBuilderDraft {
   fighterWeaponGroup?: WeaponGroup;
   championBlessingChoice?: 'shield'|'armament'|'swiftness';
   championArmamentSlot?: 'primary'|'secondary';
+  championArmamentRune?: import('../types/pf2e').ChampionArmamentRune;
   /** Voice of Nature grant, outside class feat slots. Animal/Plant Empathy are
    * DNI, so this is one of druidVoiceOfNatureOptions(); older drafts may hold either. */
   druidVoiceOfNature?: string;

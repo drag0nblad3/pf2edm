@@ -181,7 +181,8 @@ export interface ConsumableItem {
 }
 
 /** Explicit native Blessing of the Devoted choice. */
-export type ChampionBlessing = {kind:'shield'|'swiftness'} | {kind:'armament';weaponId:string;rune:'Ghost Touch'};
+export type ChampionArmamentRune='Ghost Touch'|'Fearsome'|'Vitalizing';
+export type ChampionBlessing = {kind:'shield'|'swiftness'} | {kind:'armament';weaponId:string;rune:ChampionArmamentRune;grantTracked?:true};
 
 /** Second implement choices with connected initiate activities. */
 export type SecondImplementSelection={kind:'chalice'}|{kind:'wand';wandType:'cold'|'electricity'|'fire'};
