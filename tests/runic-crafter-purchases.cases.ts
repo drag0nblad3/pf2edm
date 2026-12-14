@@ -9,14 +9,15 @@ const built=buildCharacterSheetFromDraft(createRecommendedDraft('Runesmith',4));
 const pc={...built,equipment:[],equipmentSourceIds:{},inventory:[],weapons:[],consumables:[],formulaBook:undefined,knownFormulas:[],grantedFormulas:{}};
 const ghost=lookupEquipment('equipment:JQdwHECogcTzdd8R')!;
 const potency=lookupEquipment('equipment:DKWuJb2rSgiotOG7')!;
-const bedroll=lookupEquipment('equipment:fagzYdmfYyMQ6J77')!;
+// Bedrolls are bundled into the campaign Adventurer's Kit; use independently sold mundane gear.
+const ordinaryGear=lookupEquipment('equipment:3lgwjrFEsQVKzhh7')!;
 const campaign={roster:[pc],activePartyIds:[pc.id],activeSessionId:null,completedSessions:[],treasuryGp:1000,downtimeLog:[]} as unknown as CampaignState;
 assert.equal(formulaBookCapacity(pc),0);
 const offer=formulaChoices(pc,4).find(o=>o.sourceId===ghost.id);
 assert.ok(offer?.memorized);
 assert.equal(formulaChoices(pc,4).some(o=>o.sourceId===potency.id),false);
-assert.equal(formulaChoices(pc,4).find(o=>o.sourceId===bedroll.id)?.memorized,false);
-assert.equal(buyFormula(campaign,pc.id,bedroll.id,4,'ordinary').ok,false);
+assert.equal(formulaChoices(pc,4).find(o=>o.sourceId===ordinaryGear.id)?.memorized,false);
+assert.equal(buyFormula(campaign,pc.id,ordinaryGear.id,4,'ordinary').ok,false);
 assert.equal(buyFormula({...campaign,treasuryGp:0},pc.id,ghost.id,4,'poor').ok,false);
 assert.equal(buyFormula({...campaign,activePartyIds:[]},pc.id,ghost.id,4,'inactive').ok,false);
 const purchased=buyFormula(campaign,pc.id,ghost.id,4,'purchase');
@@ -26,7 +27,7 @@ if(purchased.ok){
  assert.equal(next.treasuryGp,1000-offer.priceCopper/100);
  assert.equal(knowsFormula(owner,ghost),true);
  assert.equal(formulaBookUsed(owner),0);
- assert.equal(formulaBookUsed({...owner,knownFormulas:[ghost.id,bedroll.id]}),1);
+ assert.equal(formulaBookUsed({...owner,knownFormulas:[ghost.id,ordinaryGear.id]}),1);
  assert.equal(formulaBookUsed({...owner,feats:[]}),1);
  assert.match(next.downtimeLog![0].summary,/memorized/);
  assert.equal(buyFormula(next,pc.id,ghost.id,4,'repeat').ok,false);
