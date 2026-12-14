@@ -323,7 +323,7 @@ import {compiledAreaSpellRequest as gustingAreaRequest} from '../src/lib/rules/i
 for(const [name,rank,level] of [['Electric Arc',0,4],['Lightning Bolt',3,6]] as const){
  const root=wingFeat('Winged Warrior Dedication','Archetype',2),feat=wingFeat('Gusting Spell','Archetype',4);
  const spell=resolvePrimitiveSpell(name,rank,'arcane',level);
- const caster={...spellHero,level,feats:[root,feat],heroPoints:0,spellcasters:[{...directCaster,spellDC:19,slotsMax:rank?{[rank]:1}:{},slotsUsed:{},spells:[spell]}]};
+ const caster:Combatant={...spellHero,level,feats:[root,feat],heroPoints:0,spellcasters:[{...directCaster,spellDC:19,slotsMax:rank?{[rank]:1} as Record<number,number>:{},slotsUsed:{},spells:[spell]}]};
  const first={...saveEnemy,id:'gusting-first',x:2,y:0,currentHp:100,maxHp:100,tempHp:0,resistances:[],weaknesses:[],immunities:[]};
  const second={...first,id:'gusting-second',x:3};
  const initial=initialCombatantSnapshot([caster,first,second]);
