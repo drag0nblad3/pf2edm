@@ -261,6 +261,10 @@ export interface DialogueOption extends FlagGate {
   physicallyMenacingActorIds?:string[];
   performanceSpecialty?:'acting'|'comedy'|'dance'|'keyboards'|'oratory'|'percussion'|'singing'|'strings'|'winds';
   crimeInvestigation?:true;
+  /** Explicit authored question or clue: identical ID establishes relevance across scenes. */
+  investigationTopicId?:string;
+  /** This interaction reveals a lead or poses a related question. */
+  opensInvestigation?:true;
   /** Explicit authored target facts for contextual social checks. */
   targetTraits?:string[];
   claimedTerritoryOwnerIds?:string[];
@@ -329,6 +333,10 @@ export interface ExplorationHotspot {
   physicallyMenacingActorIds?:string[];
   performanceSpecialty?:'acting'|'comedy'|'dance'|'keyboards'|'oratory'|'percussion'|'singing'|'strings'|'winds';
   crimeInvestigation?:true;
+  /** Explicit authored question or clue: identical ID establishes relevance across scenes. */
+  investigationTopicId?:string;
+  /** This interaction reveals a lead or poses a related question. */
+  opensInvestigation?:true;
   /** Exact actor IDs whose claimed territory contains this interaction. */
   claimedTerritoryOwnerIds?:string[];
   /** Published traits of the specific creature receiving this check. */

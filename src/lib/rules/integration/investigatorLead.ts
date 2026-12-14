@@ -24,7 +24,7 @@ export function assignDefaultInvestigation(state:Combatant[],ambush:boolean):Com
 }
 /** Only callers that establish a relevant investigative check use this bonus. */
 export function investigationCheckModifier(actor:Combatant,targetId:string):number{
- return ownsInvestigation(actor)&&actor.investigationTargetId===targetId&&!!targetId?1:0;
+ return ownsInvestigation(actor)&&actor.investigationTargetId===targetId&&!!targetId?(actor.level>=9?2:1):0;
 }
 
 const CLUE_IN='actions:25WDi1cVUrW92sUj';
