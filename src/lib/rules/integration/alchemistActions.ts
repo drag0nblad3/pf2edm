@@ -1,3 +1,5 @@
+import {bindTinctureChoices} from './tinctureStock';
+import {readyAlchemistToolkit} from './combatToolkits';
 /**
  * Alchemist combat actions as pure state transitions (same pattern as
  * psychicActions.ts): the plan owns action cost, vial spending and the item it
@@ -40,7 +42,7 @@ import { evaluateDegreeOfSuccess, rollFormula } from '../../pf2eRules';
 import { levelDc } from '../../campaigns/generatedEncounter';
 import { consumeWhispersOfWeakness } from '../../oracleClass';
 import {
-  ALCHEMIST_RESEARCH_FIELDS, alchemicalBombAttackBonus, alchemistResearchField, bestItemForFormula, bombRangeIncrementFt,
+  ALCHEMIST_RESEARCH_FIELDS, alchemicalBombAttackBonus, alchemistResearchField, bestItemForFormula, bestTinctureForFormula, hasAlchemicalSciences, bombRangeIncrementFt,
   formulaFamily, publishedBombExtraMechanics, versatileVialItem, versatileVialTier, type ResearchFieldName,
 } from '../../alchemistClass';
 
@@ -71,19 +73,22 @@ export type AlchemyResult<T = object> = ({ ok: false; reason: string }) | ({ ok:
 let seq = 0;
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(seq++).toString(36)}`;
 
-export function quickAlchemyProblem(a: Combatant | undefined, turnOwnerId: string): string | undefined {
+export function quickAlchemyProblem(a: Combatant | undefined, turnOwnerId: string,tincture=false): string | undefined {
   if (!a || a.id !== turnOwnerId) return 'Not your turn';
-  if (!hasQuickAlchemy(a)) return 'Quick Alchemy unavailable';
+  if(tincture){if(!hasAlchemicalSciences(a)||!readyAlchemistToolkit(a))return 'Quick Tincture requires Alchemical Sciences, a worn or held alchemist toolkit and a free hand';}
+  else if (!hasQuickAlchemy(a)) return 'Quick Alchemy unavailable';
   if (cannotAct(a) || combatActionRestrictions(a, { id: 'quick-alchemy', traits: ['manipulate', 'alchemist'] }).length) return "You can't use manipulate actions now";
   if (availableHands(a) < 1) return 'Quick Alchemy needs a free hand';
   return undefined;
 }
 
-export type QuickAlchemyChoice = { mode: 'quick-vial'; damageType?: string } | { mode: 'consumable'; formula: string };
+export type QuickAlchemyChoice = { mode: 'quick-vial'; damageType?: string } | { mode: 'consumable'; formula: string } | {mode:'tincture';formula:string;mutagenSkill?:string;energy?:string};
 
 /** The item Quick Alchemy would make, or why it can't. */
 export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round: number, stableId?:string): { item: ConsumableItem; spendsVial: boolean } | { reason: string } {
   const field = combatResearchField(a);
+  const tincture=choice.mode==='tincture';
+  if(tincture?!hasAlchemicalSciences(a):!hasQuickAlchemy(a))return {reason:'Alchemy action unavailable'};
   if (choice.mode === 'quick-vial') {
     const vial = versatileVialItem(a.level, field, choice.damageType, true);
     return { item: { ...vial, id: stableId??newId('quick-vial'), quantity: 1, usedThisSession: 0, quickAlchemyExpiry: 'end-turn', quickAlchemyRound: round }, spendsVial: false };
@@ -91,10 +96,16 @@ export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round
   const book = (a.formulaBook ?? []).map(f => norm(formulaFamily(f)));
   if (!book.includes(norm(formulaFamily(choice.formula)))) return { reason: `${choice.formula} isn't in your formula book` };
   if ((a.daily?.vials?.current ?? 0) < 1) return { reason: 'No versatile vials left' };
-  const made = bestItemForFormula(choice.formula, a.level);
+  const made = tincture?bestTinctureForFormula(choice.formula,a.level):bestItemForFormula(choice.formula, a.level);
   if (!made) return { reason: `${choice.formula} isn't automated yet` };
   const lasting = hasFeat(a, 'Enduring Alchemy') && made.category !== 'bomb';
-  return { item: { ...made, id: stableId??newId('quick-alchemy'), quantity: 1, usedThisSession: 0, infused: true, ...(a.sourceCharacterId?{alchemicalCreatorId:a.sourceCharacterId}:{}), quickAlchemyExpiry: lasting ? 'end-next-turn' : 'start-next-turn', quickAlchemyRound: round }, spendsVial: true };
+  const item:ConsumableItem={ ...made, id: stableId??newId(tincture&&!made.healFormula?'quick-tincture':'quick-alchemy'), quantity: 1, usedThisSession: 0, infused: true, ...(a.sourceCharacterId?{alchemicalCreatorId:a.sourceCharacterId}:{}), quickAlchemyExpiry: tincture?'end-turn':lasting ? 'end-next-turn' : 'start-next-turn', quickAlchemyRound: round };
+  if(choice.mode==='tincture'){
+    const bound=bindTinctureChoices(item,choice.mutagenSkill,choice.energy);
+    if(!bound)return {reason:'Choose a valid creation skill or energy type for this formula'};
+    return {item:bound,spendsVial:true};
+  }
+  return {item,spendsVial:true};
 }
 
 function addItem(state: Combatant[], actorId: string, item: ConsumableItem, spendsVial: boolean): Combatant[] {
@@ -115,8 +126,9 @@ export function canAssistAlchemy(owner:Combatant,fam:Combatant){
 /** Quick Alchemy (1 action, manipulate). */
 export function planQuickAlchemy(state: Combatant[], actorId: string, turnOwnerId: string, choice: QuickAlchemyChoice, round: number, assistantId?:string): AlchemyResult<{ item: ConsumableItem }> {
   const a = state.find(c => c.id === actorId);
-  const problem = quickAlchemyProblem(a, turnOwnerId);
+  const problem = quickAlchemyProblem(a, turnOwnerId,choice.mode==='tincture');
   if (problem) return { ok: false, reason: problem };
+  if(choice.mode==='tincture'&&assistantId!==undefined)return {ok:false,reason:'Quick Tincture requires the investigator to act'};
   if(assistantId!==undefined&&!state.some(f=>f.id===assistantId&&canAssistAlchemy(a!,f)))
     return {ok:false,reason:'Lab Assistant requires an acting familiar in your space with a free hand'};
   const made = quickAlchemyItem(a!, choice, round);

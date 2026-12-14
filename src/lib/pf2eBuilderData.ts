@@ -1,5 +1,6 @@
 import {cannyAcumenChoice,cannyRankFloor,type CannyStatistic} from './generalProficiencyFeats';
 import {archetypeNaturalWeapons} from './archetypeNaturalWeapons';
+import {linkInvestigatorMethodologyGrant} from './compendium/investigatorMethodologyGrants';
 import {projectPirateTrainingChoice} from './pirateTraining';
 import {shamanEnhancedFamiliar} from './animistShaman';
 import {classFeatSkillGrantRecords} from './classFeatSkillGrants';
@@ -36,7 +37,7 @@ import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaum
 import { CharacterSheet, ChampionBlessing, ConsumableItem, ImportedFeat, ProficiencyRank, SaveKey, ShieldProfile, SkillKey, WeaponAttack } from '../types/pf2e';
 import { witchPatron, witchBasicLesson, witchFocusCapacity, witchArmamentAttack, WITCH_ARMAMENTS } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
-import { blessedShieldFromNativeBase, blessedArmamentFromNativeBase } from './rules/progression/champion';
+import { projectBlessedShield, blessedArmamentFromNativeBase, championArmamentRunes } from './rules/progression/champion';
 import { elementalEvolutionOptions, swashbucklerStyle } from './playerRules';
 import { classifyImportedFeat } from './pf2eCompendium';
 import { findClassFeatureEdge, linkAuthoredClassFeature } from './compendium/classFeatureIdentity';
@@ -65,7 +66,7 @@ import {validRangerTerrain} from './rules/integration/rangerTerrain';
 import { classArmorCategories, dedicationExtra, familiarCategory, resolveDedications, type DedicationResult } from './archetypeDedications';
 import { findDedication, GRANTED_ABILITY_NOTES } from '../data/archetypes/dedications';
 import { ORACLE_MYSTERIES, oracleMysteryName } from './oracleClass';
-import { alchemistResearchField } from './alchemistClass';
+import { alchemistResearchField,hasAlchemicalSciences } from './alchemistClass';
 import { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/characterBuilder/backgrounds';
 import { BUILDER_CLASSES, psychicSubconscious, PSYCHIC_SUBCONSCIOUS } from '../data/characterBuilder/classes';
@@ -131,7 +132,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const canny=cannyAcumenChoice(name);
     const display=canny?classifyImportedFeat('Canny Acumen',category,level,canny):classifyImportedFeat(name, category, level);
     const edge=category==='Feature'&&!slot?findClassFeatureEdge(cls.name,name):undefined;
-    const classified=edge?.level===level?linkAuthoredClassFeature(cls.name,display):display;
+    const linked=edge?.level===level?linkAuthoredClassFeature(cls.name,display):display;
+    const classified=cls.name==='Investigator'&&slot==='Subclass grant'?linkInvestigatorMethodologyGrant(draft.subclassName,linked):linked;
     feats.push({...classified, ...(key!==canonical ? {id: `${classified.id}:${slot}`} : {}), ...(slot ? {slot} : {}), ...(evolution?{extra:evolution}:{})});
   };
   const additionalFeatures=isAdditionalClass(cls.name)?directClassFeatureRecords(cls.name,lvl,draft.taggedClassChoices):undefined;
@@ -419,11 +421,15 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if(cls.name==='Champion'&&lvl>=3){
     if(draft.championBlessingChoice==='shield'){
       championBlessing={kind:'shield'};
-      if(shield)shield=blessedShieldFromNativeBase(shield,lvl);
+      if(shield)shield=projectBlessedShield(shield,lvl);
       addFeat('Blessed Shield','Feature',3,'Blessing of the Devoted');
     }else if(draft.championBlessingChoice==='swiftness'){
       championBlessing={kind:'swiftness'};
       addFeat('Blessed Swiftness','Feature',3,'Blessing of the Devoted');
+      // The class-feature child is not an ordinary feat compendium entry.
+      // Stamp the same exact choice source as the advancement transaction.
+      const swiftGrant=feats.find(f=>f.name==='Blessed Swiftness'&&f.category==='Feature'&&f.level===3);
+      if(swiftGrant){swiftGrant.publishedFeatSourceId='class-features:Z6E1O8X7CFcyczB1';swiftGrant.actions='passive';}
     }
   }
 
@@ -480,8 +486,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const chosenId=draft.championArmamentSlot==='secondary'?draft.secondaryWeaponId:draft.primaryWeaponId;
     const idx=weapons.findIndex(w=>w.id==='wpn-b-'+chosenId);
     if(idx>=0){
-      weapons[idx]=blessedArmamentFromNativeBase(weapons[idx]);
-      championBlessing={kind:'armament',weaponId:weapons[idx].id,rune:'Ghost Touch'};
+      const rune=draft.championArmamentRune&&championArmamentRunes.includes(draft.championArmamentRune)?draft.championArmamentRune:'Ghost Touch';
+      weapons[idx]=blessedArmamentFromNativeBase(weapons[idx],rune);
+      championBlessing={kind:'armament',weaponId:weapons[idx].id,rune,grantTracked:true};
       addFeat('Blessed Armament','Feature',3,'Blessing of the Devoted');
     }
   }
@@ -565,7 +572,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     'Wayfinder',
     'Backpack', ADVENTURERS_KIT_NAME, 'Torch (×5)',
     // Alchemist: toolkit (Quick Alchemy requirement) and the free standard formula book.
-    ...(cls.name === 'Alchemist' ? ["Alchemist's Toolkit", 'Formula Book'] : []),
+    ...(cls.name === 'Alchemist'||hasAlchemicalSciences({className:cls.name,subclass:draft.subclassName,level:lvl}) ? ["Alchemist's Toolkit", 'Formula Book'] : []),
     ...(featLower.has('battle medicine') ? ["Healer's Toolkit"] : []),
   ];
 
@@ -645,7 +652,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     rituals: [],
     feats,
     specials,
-    ...(cls.name === 'Alchemist' || featLower.has('alchemist dedication') ? { formulaBook: alchemistFormulaBook(draft, cls.name !== 'Alchemist') } : {}),
+    ...(cls.name === 'Alchemist' || featLower.has('alchemist dedication') ? { formulaBook: alchemistFormulaBook(draft, cls.name !== 'Alchemist') } : hasAlchemicalSciences({className:cls.name,subclass:draft.subclassName,level:lvl}) ? {formulaBook:[]} : {}),
     languages: ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages,{access:draft.languageAccess,multilingual:multilingualAllowance(feats,skills.society.profRank,lvl),granted:[...versatileFeatLanguages(feats,heritage.name),...(order?['Wildsong']:[]),...dedications.languages]}).languages,
     equipment: draft.startingKit?consolidateStartingGear(draft.startingKit.equipment):equipment,
     consumables: draft.startingKit?draft.startingKit.consumables.map(i=>({...i})):consumables,

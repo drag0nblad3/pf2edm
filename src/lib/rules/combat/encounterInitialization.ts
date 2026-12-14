@@ -1,5 +1,6 @@
 import {projectOwnedAncestrySize} from '../../ancestryMovement';
 import {warfareExpertiseInitiativeBase} from '../integration/commanderWarfareLore';
+import {assignDefaultInvestigation} from '../integration/investigatorLead';
 import {bardedProfile} from "../../barding";
 import {deployCavalry} from './enemyCavalry';
 import {mountedDeployment} from './mountedPair';
@@ -58,7 +59,7 @@ import { resolveCompanionSpriteUri } from '../../../data/companionSpriteMetadata
 import { buildTileMap, getTileElevationFt, nearestLegalAnchor, defaultAncestrySize } from './gridGeometry';
 import { addOrUpdateCondition } from './conditionState';
 import { findOpenTileNear } from './areaGeometry';
-import { advancedAlchemyConsumables, knownAlchemicalFormulas } from '../../alchemistClass';
+import { advancedAlchemyConsumables, knownAlchemicalFormulas, hasAlchemicalSciences } from '../../alchemistClass';
 import { buildChronicleBoonCondition } from '../../../data/campaigns/starstone/chronicleBoon';
 
 import type {EncounterInitResult} from './encounterInitResult';
@@ -336,7 +337,7 @@ export function initializeEncounterWithExploration(
       ...classEquipmentFacts(pc),
       feats: [...pc.feats,...playerClassFeatures(pc.className).filter(name=>!pc.feats.some(f=>f.name.toLowerCase()===name.toLowerCase())).map(name=>classifyNativeClassFeature(pc.className,pc.level,name))],
       consumables: [...pc.consumables.map((c) => ({ ...c })), ...advancedAlchemyConsumables(pc)],
-      formulaBook: pc.formulaBook ? knownAlchemicalFormulas(pc) : undefined,
+      formulaBook: pc.formulaBook||hasAlchemicalSciences(pc) ? knownAlchemicalFormulas(pc) : undefined,
       hasReactiveStrike: pc.hasReactiveStrike,
       hasShieldBlock: pc.hasShieldBlock,
       hasNimbleDodge: pc.hasNimbleDodge,
@@ -473,7 +474,7 @@ export function initializeEncounterWithExploration(
   combatants=applyRepeatSpellPartyBuffs(combatants,repeatSpellPartyBuffs);
 
   spawnEncounterEnemies(combatants, encounter, worldFlags, flagSet, tileMap, subtierTemplate, enemiesOffGuard, removeConstructRes,d20);
-  combatants = restoreMonsterHunterRewards(combatants).map(reconcileMutagenWeapons);
+  combatants = assignDefaultInvestigation(restoreMonsterHunterRewards(combatants).map(reconcileMutagenWeapons),encounter.isAmbush===true);
   combatants = applyPostSpawnExploration(combatants, mobileParty, encounter, avoidNoticeRolls, explorationLogs,random,tileMap,[...(encounter.lightSources??[]),...extraLightSources]);
 
   // The enemy's detection state is known only after spawn and exploration.

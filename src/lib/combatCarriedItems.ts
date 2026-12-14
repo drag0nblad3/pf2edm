@@ -3,6 +3,7 @@ import {wornPassiveSource} from './rules/integration/wornResistanceEquipment';
 import {activeAffixedRuneMarker,isAffixedRuneMarker} from './rules/integration/affixedWeaponActivation';
 import {affixedTalismanForWeapon} from './rules/integration/talismanAffix';
 import {lookupEquipment} from './equipmentCompendium';
+import {isReviewedTemporaryTincture} from './rules/integration/tinctureStock';
 import {projectFamiliarGear,deliveryIssue,loanLinks} from './familiarGear';
 import {resonantStone,wayfinderInterference} from './aeonStoneSockets';
 import {lightHandCount} from './rules/integration/illumination';
@@ -29,7 +30,7 @@ export interface CombatCarriedItem {affixedToWeaponId?:string;affixedSourceId?:s
 /** Temporary healing doses are created in combat, never acquired from inventory.
  * Their links are derived from the live transient stock and removed on expiry. */
 export function quickHealingDoseLink(item:ConsumableItem):CombatCarriedItem|undefined{
- if(!item.infused||!item.quickAlchemyExpiry||!['start-next-turn','end-next-turn'].includes(item.quickAlchemyExpiry)||item.category!=='elixir'||!item.healFormula||item.quantity!==1||!Number.isSafeInteger(item.usedThisSession)||item.usedThisSession<0||item.usedThisSession>1||!Number.isSafeInteger(item.quickAlchemyRound)||!item.id.startsWith('quick-alchemy-'))return;
+ if(!item.infused||!item.quickAlchemyExpiry||!['start-next-turn','end-next-turn','end-turn'].includes(item.quickAlchemyExpiry)||!(item.category==='elixir'&&item.healFormula&&item.id.startsWith('quick-alchemy-')||isReviewedTemporaryTincture(item))||item.quantity!==1||!Number.isSafeInteger(item.usedThisSession)||item.usedThisSession<0||item.usedThisSession>1||!Number.isSafeInteger(item.quickAlchemyRound) )return;
  return {id:'quick-dose:'+item.id,name:item.name,hands:1,drawAllowed:true,consumableId:item.id,quickHealingDose:true};
 }
 export function attachQuickHealingDose(actor:Combatant,item:ConsumableItem):Combatant{

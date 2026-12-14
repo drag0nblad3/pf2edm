@@ -1,3 +1,4 @@
+import {dragonArcanaAccess} from './dragonArcana';
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
 import type {CasterLike,CastOption} from './castOptions';
 import {lookupEquipment} from '../../equipmentCompendium';
@@ -38,7 +39,7 @@ export function scrollCastOptions(pc:CasterLike):CastOption[]{
   if(!source||source.equipmentSourceId!==item.equipmentSourceId||source.scrollSpell.sourceId!==inscription.sourceId)continue;
   const published=lookupCompendiumSpell(inscription.name)!;
   (pc.spellcasters??[]).forEach((caster,ci)=>{
-   if(caster.castingType==='innate'||caster.tradition==='innate'||caster.castingSource==='focus'||!published.tr.includes(caster.tradition))return;
+   if(caster.castingType==='innate'||caster.tradition==='innate'||caster.castingSource==='focus'||(!published.tr.includes(caster.tradition)&&!dragonArcanaAccess(pc,caster,published)))return;
    const spell=resolveSpellEntry(published.n,inscription.rank,caster.tradition,pc.level);
    if(spell.publishedSpellSourceId!==inscription.sourceId||spell.rank!==inscription.rank)return;
    out.push({key:`scroll:${ci}:${item.id}`,kind:'scroll',casterIndex:ci,spell,ranks:[],defaultRank:inscription.rank,remaining:item.quantity-item.usedThisSession,usable:!!heldLink(pc,item),scrollItemId:item.id});

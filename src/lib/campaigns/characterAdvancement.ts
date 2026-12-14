@@ -1,6 +1,7 @@
 import {cannyRankDelta,type CannyStatistic} from '../generalProficiencyFeats';
 import {sourceClassRankFloor} from '../sourceClassProgression';
 import {archetypeNaturalWeaponId} from '../archetypeNaturalWeapons';
+import {advanceBlessedShield} from '../rules/progression/champion';
 import {reconcileClassFeatSkillGrants} from '../classFeatSkillGrants';
 import {reconcileClassFeatFocusGrants} from '../rules/spellcasting/classFeatFocusGrants';
 import {refreshCantrip} from '../rules/spellcasting/preparation';
@@ -336,6 +337,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     languages,
     ...(draft?{levelAdvancementDraft:undefined}:{}),
     weapons: updatedWeapons,
+    shield:advanceBlessedShield(pc,toLevel),
     ...(hasFighterChoice?{fighterWeaponGroup:selectedGroup}:{}),
     sneakAttackDice: nextSneakAttackDice,
     sneakAttackDie: nextSneakAttackDie,

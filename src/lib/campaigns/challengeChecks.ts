@@ -1,3 +1,4 @@
+import type {NumericModifier} from '../rules/resolution/modifiers';
 import {lowHpSkillModifiers} from '../rules/exploration/lowLevelSkillFeats';
 import {senseMotiveClassFeatModifiers} from '../rules/exploration/classFeatSocialChecks';
 import {nativeArmorCheckProfile,armorSkillCandidates} from '../armorCheckRules';
@@ -28,9 +29,9 @@ export function canParticipate(pc:CharacterSheet):boolean {
  return pc.currentHp>0 && !hasIncapacitatingCondition(pc);
 }
 /** Perception is a separate statistic, not a trained skill or Lore. */
-export function challengePerceptionModifier(pc:CharacterSheet,action?:'sense-motive'|'detect-shapechanged-disguise'):number{
+export function challengePerceptionModifier(pc:CharacterSheet,action?:'sense-motive'|'detect-shapechanged-disguise',extra:readonly NumericModifier[]=[]):number{
  const oath=action==='detect-shapechanged-disguise'&&ownedArchetypeGrant({...pc,side:'pc'},'tricksterbane');
- const candidates=[...conditionModifiers(effects(pc),{kind:'check',selector:'perception',attribute:'wis'}),...senseMotiveClassFeatModifiers(pc,action==='sense-motive'?action:undefined),...(oath?[{source:oath.sourceId,type:'circumstance' as const,value:4}]:[])];
+ const candidates=[...conditionModifiers(effects(pc),{kind:'check',selector:'perception',attribute:'wis'}),...senseMotiveClassFeatModifiers(pc,action==='sense-motive'?action:undefined),...(oath?[{source:oath.sourceId,type:'circumstance' as const,value:4}]:[]),...extra];
  return pc.passiveItemBase==='pathbuilder-skill-perception-v1'&&pc.wornItemRules?.length
   ?resolveWornItemModifier(pc,'perception',pc.perception,candidates).total
   :pc.perception+stackModifiers(candidates).total;

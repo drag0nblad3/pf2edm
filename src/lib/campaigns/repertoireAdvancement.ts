@@ -1,3 +1,4 @@
+import {dragonArcanaAccess} from '../rules/spellcasting/dragonArcana';
 import type {CharacterSheet,SpellcasterProfile,SpellEntry} from '../../types/pf2e';
 import {listCompendiumSpells,lookupCompendiumSpell,normalizeRulesName} from '../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../pf2eCompendium';
@@ -117,7 +118,7 @@ export function repertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1,acce
    if(!resolved||spell.ruleStatus==='custom'||spell.sourceBook!==resolved.sourceBook||spell.publishedSpellSourceId&&spell.publishedSpellSourceId!==resolved.publishedSpellSourceId)return;
    owned.push({...spell,publishedSpellSourceId:resolved.publishedSpellSourceId,...(oscillating?{manualOnly:true}:{})});
   }else{
-   if(hit.sourceId!==spell.publishedSpellSourceId||!hit.tr.includes(tradition)||spell.rank===10&&hit.r!==10)return;
+   if(hit.sourceId!==spell.publishedSpellSourceId||(!hit.tr.includes(tradition)&&!dragonArcanaAccess(pc,sc,hit))||spell.rank===10&&hit.r!==10)return;
    owned.push(spell);
   }
  }
@@ -144,7 +145,7 @@ export function repertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1,acce
  }
  const learnCount=rank===10?(toLevel===19?2:0):after[rank]-(before[rank]??0)-Number(included&&granted.length>0);
  const giftNames=[...Object.values(gifts).map(n=>norm(n!)),...accessGrants.map(g=>norm(g.name))];
- const candidates=listCompendiumSpells(s=>!!s.sourceId&&s.r>0&&(rank===10?s.r===10:s.r<=rank)&&!s.fo&&!s.t.includes('ritual')&&s.tr.includes(tradition)&&(!s.ra||s.ra==='common')&&!names.includes(norm(s.n))&&!giftNames.includes(norm(s.n)))
+ const candidates=listCompendiumSpells(s=>!!s.sourceId&&s.r>0&&(rank===10?s.r===10:s.r<=rank)&&!s.fo&&!s.t.includes('ritual')&&(s.tr.includes(tradition)||dragonArcanaAccess(pc,sc,s))&&(!s.ra||s.ra==='common')&&!names.includes(norm(s.n))&&!giftNames.includes(norm(s.n)))
  .map(s=>({sourceId:s.sourceId!,name:s.n,baseRank:s.r})).sort((a,b)=>b.baseRank-a.baseRank||a.name.localeCompare(b.name)||a.sourceId.localeCompare(b.sourceId));
  return {rank,learnCount,signatureRanks:toLevel===3?[1,2]:toLevel%2===1&&rank<10?[rank]:[],candidates,pool:{...sc,spells:[...sc.spells.filter(s=>s.rank===0||s.isCantrip),...owned]},capacity:after,granted,psiGranted,oracleAccess:access?.record};
 }
@@ -226,13 +227,13 @@ function boundedRepertoireRequirements(pc:CharacterSheet,level:number):Requireme
  if(slotRanks(sc).join(',')!==ranks.join(',')||ranks.some(r=>sc.slotsMax[Number(r)]!==prior[Number(r)])||Object.entries(sc.slotsUsed).some(([r,n])=>!Number.isSafeInteger(n)||n<0||n>(prior[Number(r)]??0)))return;
  if(known.length!==Object.values(prior).reduce((a,b)=>a+b,0)+1||new Set(known.map(s=>norm(s.name))).size!==known.length||sc.spells.some(s=>s.isFocus||s.isInnate))return;
  const minimum=Math.min(...ranks.map(Number)),top=Math.max(...ranks.map(Number));
- for(const s of known){const hit=lookupCompendiumSpell(s.name);if(!hit?.sourceId||hit.sourceId!==s.publishedSpellSourceId||hit.r<1||hit.r>s.rank||s.rank>top||!hit.tr.includes(sc.tradition))return;}
+ for(const s of known){const hit=lookupCompendiumSpell(s.name);if(!hit?.sourceId||hit.sourceId!==s.publishedSpellSourceId||hit.r<1||hit.r>s.rank||s.rank>top||(!hit.tr.includes(sc.tradition)&&!dragonArcanaAccess(pc,sc,hit)))return;}
  if(!known.some(s=>lookupCompendiumSpell(s.name)!.r<=minimum))return;
  const signatures=sc.signatureSpells??[];
  if(pc.level>=3?(signatures.length!==known.length||known.some(s=>!signatures.some(n=>norm(n)===norm(s.name)))):signatures.length!==0)return;
  const rank=Math.max(...Object.keys(capacity).map(Number)),forgetCount=ranks.some(r=>!capacity[Number(r)])?2:0,learnCount=level<=4?1:forgetCount;
  const names=new Set(known.map(s=>norm(s.name)));
- const candidates=listCompendiumSpells(s=>!!s.sourceId&&s.r>0&&s.r<=rank&&!s.fo&&!s.t.includes('ritual')&&s.tr.includes(sc.tradition)&&(!s.ra||s.ra==='common')&&!names.has(norm(s.n))).map(s=>({sourceId:s.sourceId!,name:s.n,baseRank:s.r})).sort((a,b)=>b.baseRank-a.baseRank||a.name.localeCompare(b.name));
+ const candidates=listCompendiumSpells(s=>!!s.sourceId&&s.r>0&&s.r<=rank&&!s.fo&&!s.t.includes('ritual')&&(s.tr.includes(sc.tradition)||dragonArcanaAccess(pc,sc,s))&&(!s.ra||s.ra==='common')&&!names.has(norm(s.n))).map(s=>({sourceId:s.sourceId!,name:s.n,baseRank:s.r})).sort((a,b)=>b.baseRank-a.baseRank||a.name.localeCompare(b.name));
  return {rank,learnCount,forgetCount,bounded:true,signatureRanks:[],candidates,pool:sc,capacity,granted:[],psiGranted:[]};
 }
 function settleBoundedRepertoire(req:Requirement,projected:SpellcasterProfile,level:number,choices:RepertoireAdvanceChoices,added:SpellEntry[]){

@@ -1,4 +1,5 @@
 import {generalRankSources,ownsGeneralRankFeat} from './generalProficiencyFeats';
+import {sturdyShieldTier} from './rules/progression/champion';
 import type { AttributeKey, CharacterSheet, ProficiencyRank, WeaponAttack, ShieldProfile, WeaponGroup } from '../types/pf2e';
 import type { WeaponCatalogItem } from '../data/characterBuilder/types';
 import { WEAPON_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
@@ -87,6 +88,16 @@ export function acquiredMundaneShield(record:EquipmentRecord|undefined,name:stri
   const item=SHIELD_CATALOG.find(s=>s.name.toLowerCase()===name.toLowerCase()&&s.acBonus>0);
   if(!item||!record||record.type!=='shield'||record.l>0||record.n.toLowerCase()!==name.toLowerCase())return;
   return {name:item.name,acBonus:item.acBonus,hardness:item.hardness,maxHp:item.maxHp,currentHp:item.maxHp,equipmentSourceId:record.id};
+}
+/** Pinned Sturdy Shields are ordinary physical stock, not a name heuristic. */
+export function acquiredSturdyShield(record:EquipmentRecord|undefined,name:string):ShieldProfile|undefined{
+ if(!record||record.type!=='shield'||record.n!==name||!sturdyShieldTier({equipmentSourceId:record.id}))return;
+ const tier=sturdyShieldTier({equipmentSourceId:record.id});
+ const stats={minor:[8,64],lesser:[10,80],moderate:[13,104],greater:[15,120],major:[17,136],supreme:[20,160]} as const;
+ const values=tier?stats[tier]:undefined;
+ if(!values)return;
+ const [hardness,maxHp]=values;
+ return {name,acBonus:2,hardness,maxHp,currentHp:maxHp,equipmentSourceId:record.id};
 }
 export function acquiredCatalogWeapon(pc:CharacterSheet,w:WeaponAttack):WeaponCatalogItem|undefined {
   if(!w.id.startsWith('wpn-inv-')||pc.source!=='builder')return;

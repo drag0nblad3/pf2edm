@@ -67,6 +67,207 @@ import {strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
  assert.ok(result.snapshot.state.find(a=>a.id===lethalTarget.id)?.conditions.some(k=>k.name==='Unconscious'));
 }
 
+import {hasAlchemicalSciences,ALCHEMICAL_SCIENCES,bestTinctureForFormula} from '../src/lib/alchemistClass';
+import {vialMax} from '../src/lib/dailyResources';
+import {formulaGrantPools} from '../src/lib/campaigns/formulas';
+import {planQuickAlchemy,expireQuickAlchemy} from '../src/lib/rules/integration/alchemistActions';
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',3),subclassName:'Alchemical Sciences'});
+ assert.ok(hasAlchemicalSciences(sheet));
+ assert.equal(vialMax(sheet),Math.max(0,sheet.attributes.int));
+ const pools=formulaGrantPools(sheet).filter(p=>p.key.startsWith(ALCHEMICAL_SCIENCES+'#'));
+ assert.deepEqual(pools.map(p=>p.count),[2,1,1]);
+ assert.ok(sheet.formulaBook);
+ const item=bestTinctureForFormula('Elixir of Life',3);
+ assert.ok(item?.healFormula);
+ const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Alchemical Sciences',level:3,shieldHeld:false,formulaBook:['Elixir of Life'],daily:{vials:{current:2,max:2}},heldWeaponHands:{},heldItemHands:{},freeHands:2,carriedItems:[{id:'kit',name:"Alchemist's Toolkit",hands:1,drawAllowed:false,toolkit:{kind:'alchemy',sourceId:'fixture',bonus:0,worn:true,nativeBaseVerified:false}}]};
+ const made=planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:'Elixir of Life'},1);
+ assert.ok(made.ok,JSON.stringify(made));
+ if(made.ok){
+  assert.equal(made.state[0].daily?.vials?.current,1);
+  assert.equal(made.state[0].actionsRemaining,2);
+  assert.equal(made.item.quickAlchemyExpiry,'end-turn');
+  assert.ok(made.state[0].heldItemHands?.['quick-dose:'+made.item.id]);
+  assert.equal(expireQuickAlchemy(made.state[0],'end',1).consumables?.length,0);
+ }
+ assert.equal(planQuickAlchemy([actor],actor.id,actor.id,{mode:'quick-vial'},1).ok,false);
+ assert.equal(planQuickAlchemy([{...actor,carriedItems:[]}],actor.id,actor.id,{mode:'tincture',formula:'Elixir of Life'},1).ok,false);
+ assert.equal(planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:'Frost Vial'},1).ok,false);
+}
+
+import {inspectionAvailable,spendInspection} from '../src/lib/rules/integration/investigatorInspection';
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',1),subclassName:'Empiricism'});
+ const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Empiricism',feats:sheet.feats};
+ const clock={encounterId:'inspection',round:1};
+ assert.equal(inspectionAvailable(actor,clock),true);
+ const spent=spendInspection(actor,clock);
+ assert.equal(spent.actionsRemaining,actor.actionsRemaining);
+ assert.equal(inspectionAvailable(spent,clock),false);
+ assert.equal(inspectionAvailable(spent,{...clock,round:100}),false);
+ assert.equal(inspectionAvailable(spent,{...clock,round:101}),true);
+ assert.equal(inspectionAvailable({...actor,playerSubclass:'Forensic Medicine'},clock),false);
+ assert.equal(inspectionAvailable({...actor,feats:[]},clock),false);
+ assert.throws(()=>spendInspection(spent,clock));
+}
+
+// Campaign elapsed time survives new encounter initiative and round counters.
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',1),subclassName:'Empiricism'});
+ const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Empiricism',feats:sheet.feats};
+ const spent=spendInspection(actor,{encounterId:'first',round:1,nowSeconds:120});
+ const next={...actor,daily:spent.daily};
+ assert.equal(inspectionAvailable(next,{encounterId:'second',round:1,nowSeconds:719}),false);
+ assert.equal(inspectionAvailable(next,{encounterId:'second',round:1,nowSeconds:720}),true);
+ assert.equal(inspectionAvailable(next,{encounterId:'second',round:1}),false);
+ assert.equal(inspectionAvailable(next,{encounterId:'second',round:1,nowSeconds:NaN}),false);
+ assert.equal(inspectionAvailable(next,{encounterId:'second',round:1,nowSeconds:0}),false);
+}
+
+import {assignDefaultInvestigation,investigationCheckModifier} from '../src/lib/rules/integration/investigatorLead';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Investigator',1));
+ const actor:Combatant={...hero,className:'Investigator',level:1,feats:sheet.feats};
+ const low:Combatant={...blocker,id:'low',side:'enemy',level:1,currentHp:10,defeated:false};
+ const high:Combatant={...low,id:'high',level:5};
+ const tie:Combatant={...high,id:'tie'};
+ const dead:Combatant={...high,id:'dead',level:9,currentHp:0,defeated:true};
+ const state=[actor,low,tie,high,dead];
+ const lead=assignDefaultInvestigation(state,false)[0];
+ assert.equal(lead.investigationTargetId,'high');
+ assert.equal(investigationCheckModifier(lead,'high'),1);
+ assert.equal(investigationCheckModifier(lead,'tie'),0);
+ assert.equal(assignDefaultInvestigation(state,true)[0].investigationTargetId,undefined);
+ assert.equal(assignDefaultInvestigation([actor],false)[0].investigationTargetId,undefined);
+ assert.equal(assignDefaultInvestigation([{...actor,feats:[]},high],false)[0].investigationTargetId,undefined);
+ assert.equal(assignDefaultInvestigation([{...actor,className:'Fighter'},high],false)[0].investigationTargetId,undefined);
+ assert.equal(assignDefaultInvestigation([{...actor,masterCombatantId:'owner'},high],false)[0].investigationTargetId,undefined);
+}
+
+import {clueInBonus,spendClueIn} from '../src/lib/rules/integration/investigatorLead';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Investigator',1));
+ const inv:Combatant={...hero,id:'investigator',className:'Investigator',level:1,feats:sheet.feats,reactionAvailable:true,conditions:[],languages:['Common']};
+ const ally:Combatant={...hero,id:'ally',className:'Fighter',conditions:[],languages:['Common']};
+ const target:Combatant={...blocker,id:'case',side:'enemy',level:3,defeated:false,currentHp:10};
+ const investigator=assignDefaultInvestigation([inv,ally,target],false)[0];
+ const clock={encounterId:'clue',round:1,nowSeconds:100};
+ const tiles=new Map();
+ assert.equal(clueInBonus(investigator,ally,target,clock,tiles),1);
+ assert.equal(clueInBonus(investigator,investigator,target,clock,tiles),0);
+ assert.equal(clueInBonus(investigator,ally,{...target,id:'other'},clock,tiles),0);
+ assert.equal(clueInBonus(investigator,{...ally,languages:['Elven']},target,clock,tiles),0);
+ assert.equal(clueInBonus({...investigator,reactionAvailable:false},ally,target,clock,tiles),0);
+ const spent=spendClueIn(investigator,ally,target,clock,tiles);
+ assert.equal(spent.reactionAvailable,false);
+ assert.equal(spent.actionsRemaining,investigator.actionsRemaining);
+ const reset={...investigator,daily:spent.daily};
+ assert.equal(clueInBonus(reset,ally,target,{encounterId:'next',round:1,nowSeconds:699},tiles),0);
+ assert.equal(clueInBonus(reset,ally,target,{encounterId:'next',round:1,nowSeconds:700},tiles),1);
+}
+
+import {lookupEquipment} from '../src/lib/equipmentCompendium';
+import {reviewedPreventiveTincture,isReviewedTemporaryTincture} from '../src/lib/rules/integration/tinctureStock';
+import {itemFor,isNativeDrinkConsumable,healingDoseReadiness} from '../src/lib/rules/integration/healingConsumableAdmission';
+import {timedConsumableGrant} from '../src/lib/rules/integration/timedConsumableEffects';
+{
+ const source=lookupEquipment('equipment:ktjFOp3U0wQD9t0Z')!;
+ const base=reviewedPreventiveTincture(source);
+ assert.ok(base,'reviewed lesser antidote');
+ const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Alchemical Sciences',level:3,formulaBook:[source.n],daily:{vials:{current:2,max:2}},heldWeaponHands:{},heldItemHands:{},shieldHeld:false,freeHands:2,carriedItems:[{id:'kit',name:"Alchemist's Toolkit",hands:1,drawAllowed:false,toolkit:{kind:'alchemy',sourceId:'fixture',bonus:0,worn:true,nativeBaseVerified:false}}]};
+ const made=planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:source.n},1);
+ assert.ok(made.ok,JSON.stringify(made));
+ if(made.ok){
+  const owner=made.state[0],item=made.item;
+  assert.ok(isReviewedTemporaryTincture(item));
+  assert.ok(isNativeDrinkConsumable(item));
+  assert.equal(itemFor(owner,item.id),item);
+  assert.ok(healingDoseReadiness(owner,item).held);
+  assert.equal(timedConsumableGrant(item,120,actor.id)?.expiresAtSeconds,21720);
+  assert.equal(owner.daily?.vials?.current,1);
+  assert.equal(isReviewedTemporaryTincture({...item,name:'Counterfeit'}),false);
+  assert.equal(isReviewedTemporaryTincture({...item,quickAlchemyExpiry:'start-next-turn'}),false);
+  assert.equal(itemFor({...owner,className:'Fighter'},item.id),undefined);
+  assert.equal(expireQuickAlchemy(owner,'end',1).carriedItems?.some(i=>i.consumableId===item.id),false);
+ }
+}
+
+// Methodology grants use the pinned feature/action identities rather than a feat-name match.
+{
+ const empiric=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',1),subclassName:'Empiricism'});
+ assert.ok(empiric.feats.some(f=>f.publishedFeatSourceId==='class-features:g3mNzNphtVxyR9Xr'));
+ assert.ok(empiric.feats.some(f=>f.publishedFeatSourceId==='actions:jftNJjBNxp2cleoi'));
+ const alchemical=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',1),subclassName:'Alchemical Sciences'});
+ assert.ok(alchemical.feats.some(f=>f.publishedFeatSourceId===ALCHEMICAL_SCIENCES));
+ assert.ok(alchemical.feats.some(f=>f.publishedFeatSourceId==='actions:QHFMeJGzFWj2QczA'));
+}
+// Fixed and activation-choice mutagens reuse reviewed native drink mechanics.
+{
+ for(const id of ['equipment:xE0EdDrf734l2fQH','equipment:5MKBwpE401uz4kNN','equipment:YwRAHWW8yUI07sy9']){
+  const source=lookupEquipment(id)!;
+  assert.ok(reviewedPreventiveTincture(source),source.n);
+  const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Alchemical Sciences',level:1,formulaBook:[source.n],daily:{vials:{current:1,max:1}},heldWeaponHands:{},heldItemHands:{},shieldHeld:false,freeHands:2,carriedItems:[{id:'kit',name:"Alchemist's Toolkit",hands:1,drawAllowed:false,toolkit:{kind:'alchemy',sourceId:'fixture',bonus:0,worn:true,nativeBaseVerified:false}}]};
+  const made=planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:source.n},1);
+  assert.ok(made.ok,JSON.stringify(made));
+  if(made.ok){assert.ok(isNativeDrinkConsumable(made.item));assert.ok(healingDoseReadiness(made.state[0],made.item).held);assert.equal(made.state[0].daily?.vials?.current,0);}
+ }
+ assert.ok(reviewedPreventiveTincture(lookupEquipment('equipment:ZGojRKG1yYiVWemR')));
+}
+
+import {explorationInspectionAvailable,spendExplorationInspection} from '../src/lib/rules/integration/investigatorInspection';
+{
+ const pc={...buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',1),subclassName:'Empiricism'}),daily:{}};
+ assert.ok(explorationInspectionAvailable(pc,'sense-motive',0.1,100));
+ assert.equal(explorationInspectionAvailable(pc,'sense-motive',1,100),false);
+ assert.equal(explorationInspectionAvailable(pc,'recall-knowledge-forensic',10,100),false);
+ assert.equal(explorationInspectionAvailable(pc,'sense-motive',0.1,undefined),false);
+ assert.equal(explorationInspectionAvailable({...pc,subclass:'Interrogation'},'sense-motive',0.1,100),false);
+ const daily=spendExplorationInspection(pc,'sense-motive',0.1,100);
+ const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Empiricism',feats:pc.feats,daily};
+ assert.equal(inspectionAvailable(actor,{encounterId:'after-dialogue',round:1,nowSeconds:699}),false);
+ assert.equal(inspectionAvailable(actor,{encounterId:'after-dialogue',round:1,nowSeconds:700}),true);
+ const combatSpent=spendInspection(actor,{encounterId:'after-dialogue',round:1,nowSeconds:700});
+ assert.equal(explorationInspectionAvailable({...pc,daily:combatSpent.daily},'sense-motive',0.1,1299),false);
+ assert.equal(explorationInspectionAvailable({...pc,daily:combatSpent.daily},'recall-knowledge-oddity',0.1,1300),true);
+}
+
+{
+ const source=lookupEquipment('equipment:mbrwudO35tItsldq')!;
+ const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Alchemical Sciences',level:1,formulaBook:[source.n],daily:{vials:{current:1,max:1}},heldWeaponHands:{},heldItemHands:{},shieldHeld:false,freeHands:2,carriedItems:[{id:'kit',name:"Alchemist's Toolkit",hands:1,drawAllowed:false,toolkit:{kind:'alchemy',sourceId:'fixture',bonus:0,worn:true,nativeBaseVerified:false}}]};
+ assert.equal(planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:source.n},1).ok,false);
+ assert.equal(planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:source.n,energy:'sonic'},1).ok,false);
+ const made=planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:source.n,energy:'fire'},1);
+ assert.ok(made.ok,JSON.stringify(made));
+ if(made.ok){
+  assert.equal(made.item.mutagenEnergyChoice?.energy,'fire');
+  assert.ok(isReviewedTemporaryTincture(made.item));
+  assert.equal(isReviewedTemporaryTincture({...made.item,mutagenEnergyChoice:undefined}),false);
+ }
+}
+
+import {planCombatLightActivation} from '../src/lib/rules/integration/combatLightActivation';
+import {illuminationGrant} from '../src/lib/rules/integration/illumination';
+{
+ const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Alchemical Sciences',level:1,formulaBook:['Glow Rod'],daily:{vials:{current:1,max:1}},heldWeaponHands:{},heldItemHands:{},shieldHeld:false,freeHands:2,carriedItems:[{id:'kit',name:"Alchemist's Toolkit",hands:1,drawAllowed:false,toolkit:{kind:'alchemy',sourceId:'fixture',bonus:0,worn:true,nativeBaseVerified:false}}]};
+ const made=planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:'Glow Rod'},1);
+ assert.ok(made.ok,JSON.stringify(made));
+ if(made.ok){
+  assert.equal(made.item.category,'other');
+  assert.equal(made.state[0].heldItemHands?.['quick-dose:'+made.item.id],1);
+  assert.equal(planCombatLightActivation(made.state,actor.id,actor.id,made.item.id,1,undefined).ok,false);
+  const activated=planCombatLightActivation(made.state,actor.id,actor.id,made.item.id,1,120);
+  assert.ok(activated.ok,JSON.stringify(activated));
+  if(activated.ok){
+   const lit=activated.state[0],condition=lit.conditions.find(c=>illuminationGrant(c));
+   assert.equal(lit.actionsRemaining,1);
+   assert.equal(lit.consumables?.find(i=>i.id===made.item.id)?.usedThisSession,1);
+   assert.equal(condition?.expiresAtSeconds,21720);
+   assert.equal(illuminationGrant(condition!)?.brightRadiusFt,20);
+   assert.equal(expireQuickAlchemy(lit,'end',1).conditions.some(c=>illuminationGrant(c)),true);
+  }
+ }
+}
+
 import {searchEquipment} from '../src/lib/equipmentCompendium';
 import {activeClassStance} from '../src/lib/earlyClassFeatures';
 import {RELOADING_CASCADE,volatileSparkFirearm} from '../src/lib/rules/integration/magusVolatileSpark';

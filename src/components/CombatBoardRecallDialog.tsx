@@ -1,3 +1,5 @@
+import {clueInOptions} from '../lib/rules/integration/investigatorLead';
+import {inspectionAvailable} from '../lib/rules/integration/investigatorInspection';
 import {trainingAvailable} from '../lib/rules/combat/recallKnowledge';
 import {canTellMonsterHunter,alreadyGrantedMonsterHunter} from '../lib/rules/integration/monsterHunter';
 import { loremasterEtudeOptions } from '../lib/rules/integration/bardReactions';
@@ -23,8 +25,10 @@ export function CombatBoardRecallDialog({context}: {context:TacticalBoardViewCon
             freeCheck={recallSelection?.hunterId===activeCombatant.id}
             ordinaryAvailable={activeActionsRemaining>0||!!activeCombatant.combatAssessmentOffer||recallSelection?.hunterId===activeCombatant.id}
             allowTraining={!activeCombatant.combatAssessmentOffer&&!recallSelection?.hunterId&&activeActionsRemaining>0&&turnOwner?.id===activeCombatant.id&&trainingAvailable(activeCombatant)&&context.canSeeTarget(activeCombatant,rkTarget)}
+            allowInspection={!activeCombatant.combatAssessmentOffer&&!recallSelection&&turnOwner?.id===activeCombatant.id&&inspectionAvailable(activeCombatant,{encounterId:encounter.id,round,nowSeconds:context.inspectionNowSeconds})}
             automaticOptionIds={!activeCombatant.combatAssessmentOffer&&!recallSelection&&turnOwner?.id===activeCombatant.id?automaticRecallOptions(activeCombatant,rkTarget,{encounterId:encounter.id,round}).map(o=>o.id):[]}
             tellableAllies={activeCombatant.className?.toLowerCase()==='ranger'&&activeCombatant.huntedPreyId===rkTarget.id&&activeCombatant.feats?.some(f=>f.name.toLowerCase()==='monster hunter')?combatants.filter(c=>c.id!==activeCombatant.id&&canTellMonsterHunter(activeCombatant,c)&&!alreadyGrantedMonsterHunter(activeCombatant,rkTarget)):[]}
+            clueOptions={clueInOptions(combatants,activeCombatant,rkTarget,{encounterId:encounter.id,round,nowSeconds:context.inspectionNowSeconds},tileMap)}
             etudeOptions={loremasterEtudeOptions(activeCombatant,combatants,tileMap)}
             onCancel={() => {setRecallModalTargetId(null);if(activeCombatant.combatAssessmentOffer)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,combatAssessmentOffer:undefined}:c));}}
             onConfirm={handleConfirmRecallKnowledge}
