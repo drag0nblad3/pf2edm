@@ -1,4 +1,5 @@
 import {cannyAcumenChoice,cannyRankFloor,type CannyStatistic} from './generalProficiencyFeats';
+import {archetypeNaturalWeapons} from './archetypeNaturalWeapons';
 import {projectPirateTrainingChoice} from './pirateTraining';
 import {shamanEnhancedFamiliar} from './animistShaman';
 import {classFeatSkillGrantRecords} from './classFeatSkillGrants';
@@ -492,12 +493,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     attack.traits=[...new Set([...attack.traits,'Parry'])];
     if(!existing)weapons.push(attack);
   }
-  const unarmed=WEAPON_CATALOG.find(w=>w.id==='fist');
-  if(unarmed)for(const [key,name,die,damageType] of [['claws','Claws',6,'slashing'],['wings','Wing',4,'bludgeoning']] as const){
-    const source=follow(key);
-    if(source)weapons.push(mundaneWeaponProfile({...unarmed,id:key,name,die,damageType,traits:['Agile','Finesse','Unarmed']},
-      'wpn-b-'+source.sourceId,cls.name,lvl,mods,naturalRank,isThief));
-  }
+  weapons.push(...archetypeNaturalWeapons(feats,cls.name,lvl,mods,fighterWeaponGroup,draft.subclassName,isThief));
   weapons.push(...heritageNaturalWeapons(anc.name,heritage.name,lvl,mods,naturalRank,getWeaponSpecializationBonus(cls.name,lvl,naturalRank),isThief,feats));
 
   const versatile=resolveVersatileChoices(heritage.name,feats,draft.versatileChoices);

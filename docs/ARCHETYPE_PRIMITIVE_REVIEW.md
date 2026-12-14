@@ -16,6 +16,8 @@ Ostilli Host now uses native combat actions for Spit Ambient Magic (including ph
 
 Mountain Skin now follows class armor proficiency through construction, feat acquisition and advancement. Unarmored defense increases do not transfer.
 
+Claws of the Dragon and Battering Wings now share native natural-attack construction and staged acquisition, with ordinary unarmed rank, attribute and specialization progression and no duplicate attack. Scales of the Dragon uses the same verified unarmored AC profile during staged acquisition as direct creation and equipment reconciliation; the existing resistance projection remains separate. Claws' Draconic sorcerer spell upgrade, Dragon Arcana, and permanent wing flight remain open. Battering Wings itself grants a wing attack, not a flight Speed.
+
 Enter Spirit Trance, Dismiss and Invoke Offense are on the tactics tab. Shared conditions own the pool and temporary attack. Recovery uses ten owner turns in combat. Cross-encounter recovery is unverified.
 
 Tenacious Stance uses the shared stance slot, armor penalties and typed maneuver DCs. Losing armor or switching stance removes its pool and starts ten turns of immunity to that grant alone. Entry requires verified armor data.
