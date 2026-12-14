@@ -183,3 +183,20 @@ import {timedConsumableGrant} from '../src/lib/rules/integration/timedConsumable
  }
  assert.equal(reviewedPreventiveTincture(lookupEquipment('equipment:ZGojRKG1yYiVWemR')),undefined);
 }
+
+import {explorationInspectionAvailable,spendExplorationInspection} from '../src/lib/rules/integration/investigatorInspection';
+{
+ const pc={...buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',1),subclassName:'Empiricism'}),daily:{}};
+ assert.ok(explorationInspectionAvailable(pc,'sense-motive',0.1,100));
+ assert.equal(explorationInspectionAvailable(pc,'sense-motive',1,100),false);
+ assert.equal(explorationInspectionAvailable(pc,'recall-knowledge-forensic',10,100),false);
+ assert.equal(explorationInspectionAvailable(pc,'sense-motive',0.1,undefined),false);
+ assert.equal(explorationInspectionAvailable({...pc,subclass:'Interrogation'},'sense-motive',0.1,100),false);
+ const daily=spendExplorationInspection(pc,'sense-motive',0.1,100);
+ const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Empiricism',feats:pc.feats,daily};
+ assert.equal(inspectionAvailable(actor,{encounterId:'after-dialogue',round:1,nowSeconds:699}),false);
+ assert.equal(inspectionAvailable(actor,{encounterId:'after-dialogue',round:1,nowSeconds:700}),true);
+ const combatSpent=spendInspection(actor,{encounterId:'after-dialogue',round:1,nowSeconds:700});
+ assert.equal(explorationInspectionAvailable({...pc,daily:combatSpent.daily},'sense-motive',0.1,1299),false);
+ assert.equal(explorationInspectionAvailable({...pc,daily:combatSpent.daily},'recall-knowledge-oddity',0.1,1300),true);
+}
