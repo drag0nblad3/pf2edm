@@ -1,3 +1,4 @@
+import {followExpertItemModifiers} from './encounterExplorationSetup';
 import {ambushAwarenessTiePriority} from '../../ancestryFeatEffects';
 import {reconcileWaterbound,waterboundReactionBlocked} from '../integration/monsterWaterbound';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -195,7 +196,8 @@ export function applyPostSpawnExploration(
     });
     const members=[leaderActor,...followers].map((owner,index)=>({owner,modifier:resolveCombatSkillCheck(owner,'stealth',index===0?[]:[
       {source:'exploration:follow-the-expert',type:'circumstance',value:followerCircumstance(owner,leaderActor.skillRanks?.stealth??0)},
-      ...((owner.skillRanks?.stealth??0)===0?[{source:'exploration:follow-the-expert',type:'proficiency' as const,value:owner.level}]:[])
+      ...((owner.skillRanks?.stealth??0)===0?[{source:'exploration:follow-the-expert',type:'proficiency' as const,value:owner.level}]:[]),
+      ...party.filter(pc=>pc.id===owner.sourceCharacterId).flatMap(followExpertItemModifiers)
     ],'rolled-skill','avoid-notice').total}));
     const modifier=quietAlliesGroupModifier(leaderActor,members);
     if(modifier!==undefined){
