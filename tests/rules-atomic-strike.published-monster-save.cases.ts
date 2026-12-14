@@ -197,6 +197,29 @@ import {publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publi
  const linked=initialCombatantSnapshot([actor,owner,{...animal,companionKind:'eidolon' as const}]);
  assert.equal([...publishedMonsterSaveCandidates(linked,actor.id,'shared-pool',g)].some(r=>r.actionId===enemySaveCantripId(placement.id,'Frostbite')),false);
 }
+// A party's Runic Weapon changes its weapon projection, not an enemy's
+// save DC, damage roll, targeting or the defender's save.
+{
+ const placement=instantiateCreature({compendiumId:'pathfinder-monster-core:IxezJU9rIKKyd3LY',id:'wavecaller-runic',spawnX:1,spawnY:1});
+ const encounter={...geometry.encounter,id:'wavecaller-runic-save',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[],ambientLight:'bright' as const};
+ const actor={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
+ const recipient={...hero,x:3,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false,conditions:[]};
+ const runic={...recipient,conditions:[{name:'Runic Weapon' as const,value:1,weaponId:recipient.weapons[0]?.id,durationRounds:5}]};
+ const g={...geometry.strike,encounter,turnOwnerId:actor.id};
+ const cast=(target:typeof runic)=>{
+  const initial=initialCombatantSnapshot([actor,target]);
+  const request=[...publishedMonsterSaveCandidates(initial,actor.id,'runic-save',g)].find(r=>r.actionId===enemySaveCantripId(placement.id,'Frostbite'));
+  assert.ok(request);
+  const result=routeNativeDamageRequest(initial,request,g,{next:()=>.5});
+  assert.ok(result?.route.kind==='native'&&result.route.result.status==='completed',JSON.stringify(result));
+  return result.route.result.snapshot.state;
+ };
+ const ordinary=cast({...runic,conditions:[]});
+ const enchanted=cast(runic);
+ assert.equal(enchanted.find(c=>c.id===recipient.id)?.currentHp,ordinary.find(c=>c.id===recipient.id)?.currentHp);
+ assert.equal(enchanted.find(c=>c.id===actor.id)?.actionsRemaining,1);
+ assert.ok(enchanted.find(c=>c.id===recipient.id)?.conditions.some(c=>c.name==='Runic Weapon'));
+}
 console.log('Published enemy save cantrips reuse native single and multiple recipient settlement.');
 
 import {chooseAllyReactionStrike} from '../src/lib/rules/integration/allyReactionStrike';
