@@ -84,7 +84,7 @@ assert.equal(reserveSimpleHazardTrigger(bound,disabled,scout.id,'entry-1',true),
 assert.equal(disableSimpleHazard(bound,discovered,thief,true,'disable-2',()=>2)?.state.phase,'discovered');
 const pending=disableSimpleHazard(bound,discovered,thief,true,'disable-3',()=>1)!.state;
 assert.equal(pending.phase,'trigger-pending');
-assert.deepEqual(pending,{...hidden,phase:'trigger-pending',targetId:thief.id,transactionId:'disable-3'});
+assert.deepEqual(pending,{...hidden,phase:'trigger-pending',targetId:thief.id,transactionId:'disable-3',failedThieveryDisable:true});
 const restored=restoreSimpleHazardState(bound,JSON.parse(JSON.stringify(pending)))!;
 assert.deepEqual(restored,pending);
 assert.equal(reserveSimpleHazardTrigger(bound,restored,scout.id,'entry-2',true),undefined);
@@ -199,7 +199,7 @@ const disableSuccess=attemptCampaignHazardDisable(searchScene,foundState,disable
 assert.equal(disableSuccess.state.phase,'disabled');assert.equal(disableSuccess.minutes,0.1);
 assert.equal(attemptCampaignHazardDisable(searchScene,foundState,disabler,{},ready,'check-2',()=>2)?.state.phase,'discovered');
 const criticalDisable=attemptCampaignHazardDisable(searchScene,foundState,disabler,{},ready,'check-3',()=>1)!;
-assert.deepEqual(criticalDisable.state,{placementId:spearPlacement.id,sourceId:spearId,phase:'trigger-pending',targetId:disabler.id,transactionId:'check-3'});
+assert.deepEqual(criticalDisable.state,{placementId:spearPlacement.id,sourceId:spearId,phase:'trigger-pending',targetId:disabler.id,transactionId:'check-3',failedThieveryDisable:true});
 console.log('Campaign Disable a Device preparation: exact tools, rank, access and critical-failure authority, no unsupported UI admission');
 
 import {projectHazardCheckpoint} from '../src/lib/campaigns/hazardCheckpoint';
