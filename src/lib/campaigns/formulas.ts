@@ -48,6 +48,14 @@ export function ownsRunicCrafter(pc:CharacterSheet){
 }
 const admittedRune=(item:EquipmentRecord)=>item.type==='equipment'&&item.rm&&['ORC','OGL'].includes(item.license)&&item.t.includes('magical')&&!!item.usage?.startsWith('etched-onto-');
 const propertyRune=(item:EquipmentRecord)=>admittedRune(item)&&!fundamentalRunes.has(item.id)&&/(armor|weapon)$|weapon-/.test(item.usage??'');
+/** Runic Crafter memorizes equipment rune formulas, not its separate runic repertoire. */
+export function memorizesRuneFormula(pc:CharacterSheet,item:EquipmentRecord):boolean{
+ return ownsRunicCrafter(pc)&&admittedRune(item)&&(fundamentalRunes.has(item.id)||propertyRune(item));
+}
+/** Only recorded formulas which still require a book consume its capacity. */
+export function formulaBookUsed(pc:CharacterSheet):number{
+ return (pc.knownFormulas??[]).filter(id=>{const item=lookupEquipment(id);return !item||!memorizesRuneFormula(pc,item);}).length;
+}
 export function runicCrafterAutomaticFormulas(pc:CharacterSheet):string[]{
  if(!ownsRunicCrafter(pc))return [];
  return [...fundamentalRunes].filter(id=>{const item=lookupEquipment(id);return !!item&&admittedRune(item)&&item.l<=pc.level;});
@@ -116,29 +124,29 @@ function sellable(item:EquipmentRecord){
  return item.rm&&['ORC','OGL'].includes(item.license)&&item.ra==='common'&&formulaPriceCopper(item.l)!==undefined&&
   (mundane.has(item.type)&&item.t.every(t=>!nonMundane.has(t))||!!reviewedCraftConsumable(item,'craft-preview'));
 }
-export type FormulaOffer={sourceId:string;name:string;level:number;priceCopper:number};
+export type FormulaOffer={sourceId:string;name:string;level:number;priceCopper:number;memorized:boolean};
 export function formulaChoices(pc:CharacterSheet,partyLevel:number):FormulaOffer[]{
  const seen=new Set<string>();
  return searchEquipment({commonOnly:true,maxLevel:merchantLevelCap(partyLevel)})
-  .filter(item=>sellable(item)&&!knowsFormula(pc,item)&&!seen.has(item.n)&&!!seen.add(item.n))
-  .map(item=>({sourceId:item.id,name:item.n,level:item.l,priceCopper:formulaPriceCopper(item.l)!}))
+  .filter(item=>(sellable(item)||memorizesRuneFormula(pc,item)&&formulaPriceCopper(item.l)!==undefined)&&!knowsFormula(pc,item)&&!seen.has(item.n)&&!!seen.add(item.n))
+  .map(item=>({sourceId:item.id,name:item.n,level:item.l,priceCopper:formulaPriceCopper(item.l)!,memorized:memorizesRuneFormula(pc,item)}))
   .sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name));
 }
 export type FormulaPurchase={ok:true;campaign:CampaignState}|{ok:false;reason:string};
-/** Buy a common formula from the treasury and copy it into an owned formula book (1 hour). */
+/** Buy a common formula from the treasury; Runic Crafter memorizes eligible rune formulas. */
 export function buyFormula(c:CampaignState,pcId:string,sourceId:string,partyLevel:number,timestamp:string):FormulaPurchase{
  const pc=c.roster.find(p=>p.id===pcId);
  if(c.activeSessionId)return {ok:false,reason:'Formulas are bought between sessions.'};
  if(!pc||!c.activePartyIds.includes(pcId))return {ok:false,reason:'Choose an active party member.'};
  const offer=formulaChoices(pc,partyLevel).find(o=>o.sourceId===sourceId);
  if(!offer)return {ok:false,reason:'That formula is not for sale or is already known.'};
- if((pc.knownFormulas?.length??0)>=formulaBookCapacity(pc))return {ok:false,reason:pc.name+' needs a formula book with room for another formula.'};
+ if(!offer.memorized&&formulaBookUsed(pc)>=formulaBookCapacity(pc))return {ok:false,reason:pc.name+' needs a formula book with room for another formula.'};
  const balance=merchantCopper(c.treasuryGp??24);
  if(balance===undefined||balance<offer.priceCopper)return {ok:false,reason:'Insufficient treasury funds.'};
  const id='formula-'+pc.id+'-'+sourceId+'-'+timestamp;
  if(c.downtimeLog?.some(l=>l.id===id))return {ok:false,reason:'Purchase already recorded.'};
  const entry:DowntimeActivityRecord={id,timestamp,afterSessionNumber:c.completedSessions.length,characterId:pc.id,characterName:pc.name,activityType:'lodge_purchase',
-  summary:pc.name+' bought the formula for '+offer.name+' and copied it into a formula book (1 hour).',goldDeltaGp:-offer.priceCopper/100};
+  summary:pc.name+' bought the formula for '+offer.name+(offer.memorized?' and memorized it.':' and copied it into a formula book (1 hour).'),goldDeltaGp:-offer.priceCopper/100};
  return {ok:true,campaign:{...c,treasuryGp:(balance-offer.priceCopper)/100,downtimeLog:[...(c.downtimeLog??[]),entry],
   roster:c.roster.map(p=>p.id===pc.id?{...p,knownFormulas:[...(p.knownFormulas??[]),sourceId]}:p)}};
 }

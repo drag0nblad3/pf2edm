@@ -347,3 +347,5 @@ const failedInvention=settleInvention(researchCampaign,failedResearch);
 assert.equal(knowsFormula(failedInvention.roster[0],bedrollItem),false);
 assert.equal(getDowntimeBudget(failedInvention,failedInvention.roster[0]).used,2);
 assert.equal(prepareInvention({...researchCampaign,treasuryGp:0},researcherInventor.id,bedroll.id,2,()=>{throw Error('unfunded');},'2026-12-13'),undefined);
+
+import './runic-crafter-purchases.cases';
