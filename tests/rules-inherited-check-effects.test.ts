@@ -542,6 +542,20 @@ const emanationPlan=planMonsterSpellTargets(monsterCaster,areaMonsterEmanation,c
 assert.ok(emanationPlan);
 assert.deepEqual(emanationPlan.targets.map(t=>t.id),['a']);
 assert.equal(planMonsterSpellTargets(monsterCaster,areaMonsterSpell,coneActors,geometryBoard,walls),undefined);
+// Known aim targets and actual area recipients are deliberately distinct.
+const concealedVictims=monsterBoardActors.map(a=>a.id==='a'?{...a,conditions:[{name:'Undetected' as const,vsId:monsterCaster.id}]}:a);
+const knownDirect={...monsterSpell,targetType:'singleEnemy' as const,targetCount:undefined};
+assert.equal(planMonsterSpellTargets(monsterCaster,knownDirect,concealedVictims,geometryBoard,openGeometry)?.aimTargetId,'b');
+const observerOther=concealedVictims.map(a=>a.id==='a'?{...a,conditions:[{name:'Undetected' as const,vsId:'another-enemy'}]}:a);
+assert.equal(planMonsterSpellTargets(monsterCaster,knownDirect,observerOther,geometryBoard,openGeometry)?.aimTargetId,'a');
+const knownCone=planMonsterSpellTargets(monsterCaster,areaMonsterSpell,concealedVictims.filter(a=>a.id!=='friend'),geometryBoard,openGeometry);
+assert.ok(knownCone?.targets.some(a=>a.id==='a'),'incidental area recipient must not disappear');
+assert.notEqual(knownCone?.aimTargetId,'a');
+const fullyUndetected=monsterBoardActors.map(a=>a.side==='pc'?{...a,conditions:[{name:'Undetected' as const,vsId:monsterCaster.id}]}:a);
+assert.equal(planMonsterSpellTargets(monsterCaster,knownDirect,fullyUndetected,geometryBoard,openGeometry),undefined);
+assert.equal(planMonsterSpellTargets(monsterCaster,areaMonsterSpell,fullyUndetected,geometryBoard,openGeometry),undefined);
+const boundCaster={...monsterCaster,conditions:[{name:'Restrained' as const}]};
+assert.equal(planMonsterSpellTargets(boundCaster,{...knownDirect,traits:['manipulate']},monsterBoardActors,geometryBoard,openGeometry),undefined);
 console.log('Monster spell targeting: explicit counts, geometry, friendly fire, actual area extent, blocked paths and immune targets passed.');
 
 
