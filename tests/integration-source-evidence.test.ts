@@ -186,7 +186,7 @@ for(const item of wornSaves.records){
   assert.equal(rule.key,'FlatModifier',id);assert.notEqual(rule.ignored,true,id);
   // Ordinary save projections intentionally exclude unbound DC modifiers.
   // Explicit prose-reviewed exceptions have separate source contracts.
-  const greaves=item.id==='equipment:jroRwrcUuYg9m1YU',everair=item.id==='equipment:cw3onzGfq0Ori5Mn',helmet=item.id==='equipment:YBKhjWqFuvgkArba',faceMask=item.id==='equipment:IGgK7NAdfyAPm8V0';
+  const greaves=item.id==='equipment:jroRwrcUuYg9m1YU',everair=['equipment:cw3onzGfq0Ori5Mn','equipment:DIBJnuEG85FYwqnM','equipment:nZygpiYsx4AlQKle','equipment:pVjtw5KSQF1YF4Jp'].includes(item.id),helmet=item.id==='equipment:YBKhjWqFuvgkArba',faceMask=item.id==='equipment:IGgK7NAdfyAPm8V0';
   assert.equal(m.type,everair?'item':rule.type,id);
   assert.deepEqual(m.selectors,[rule.selector].flat().filter(s=>['saving-throw',...saveKeys,...(greaves?['fortitude-dc','reflex-dc']:[])].includes(s)),id);
   if('variant' in m&&m.variant){
@@ -228,9 +228,9 @@ for(const item of wornSaves.records){
    for(const defenseDC of item.saveModifiers.some(m=>m.selectors.includes(save+'-dc'))?[false,true]:[false])for(const traits of traitSets){
     wornSaveContexts++;
     const expected=item.saveModifiers.filter(m=>(m.selectors.includes(save)||m.selectors.includes('saving-throw')||defenseDC&&m.selectors.includes(save+'-dc'))&&matchesAll(m.predicate as Positive[],traits));
-    const context={magical:traits.includes('item:magical'),forcedMovement:traits.includes('forced-movement'),inflictsProne:traits.includes('inflicts:prone'),inflictedConditions:traits.includes('inflicts:dazzled')?['Dazzled']:[]};
-    const effectTraits=traits.filter(t=>!['item:magical','forced-movement','inflicts:prone','inflicts:dazzled','origin:trait:unholy','initial-disease-exposure'].includes(t));
-    const resolve=(subject:Combatant,extra:Parameters<typeof resolveRolledEffectSave>[5]=[])=>defenseDC?resolveEffectiveSave(subject,save,extra,effectTraits,undefined,undefined,{...context,defenseDC:true}):resolveRolledEffectSave(subject,save,10,baseStat+10,effectTraits,extra,traits.includes('origin:trait:unholy')?['unholy']:[],{magical:context.magical,movement:context,affliction:traits.includes('initial-disease-exposure')?{kind:'exposure'}:undefined});
+    const context={magical:traits.includes('item:magical'),forcedMovement:traits.includes('forced-movement'),inflictsProne:traits.includes('inflicts:prone'),inflictedConditions:['Dazzled','Confused','Controlled','Frightened','Stupefied'].filter(condition=>traits.includes('inflicts:'+condition.toLowerCase()))};
+    const effectTraits=traits.filter(t=>!['item:magical','forced-movement','inflicts:prone','inflicts:dazzled','inflicts:confused','inflicts:controlled','inflicts:frightened','inflicts:stupefied','origin:trait:unholy','origin:trait:fiend','initial-disease-exposure'].includes(t));
+    const resolve=(subject:Combatant,extra:Parameters<typeof resolveRolledEffectSave>[5]=[])=>defenseDC?resolveEffectiveSave(subject,save,extra,effectTraits,undefined,undefined,{...context,defenseDC:true}):resolveRolledEffectSave(subject,save,10,baseStat+10,effectTraits,extra,['unholy','fiend'].filter(trait=>traits.includes('origin:trait:'+trait)),{magical:context.magical,movement:context,affliction:traits.includes('initial-disease-exposure')?{kind:'exposure'}:undefined});
     const roll=resolve(actor);
     assert.equal(roll.total,baseStat+typedSubtotal([rune,...expected]),item.id+' '+save+' '+tier+' '+traits);
     for(const m of item.saveModifiers){
