@@ -122,7 +122,7 @@ console.log('Published Earth and Water Scamp save abilities: exact placement/sou
  const encounter={...geometry.encounter,id:'area-armor-enemy-save',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[]};
  const actor={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
  const recipient={...hero,x:2,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false,conditions:[]};
- const guardian={...recipient,id:'guardian-area-armor',x:2,y:2,className:'Guardian',level:4,wornArmorCategory:'medium' as const,feats:[{id:'feats:hzJl9iJzKvPcvZcI',name:'Area Armor',level:4,category:'Class' as const,actions:'passive' as const}]};
+ const guardian={...recipient,id:'guardian-area-armor',x:2,y:2,className:'Guardian',level:4,wornArmorCategory:'medium' as const,feats:[{id:'feats:hzJl9iJzKvPcvZcI',name:'Area Armor',level:4,category:'Class' as const,actions:'passive' as const,summary:'Area Armor',ruleStatus:'automated' as const}]};
  const g={...geometry.strike,encounter,turnOwnerId:actor.id};
  const cast=(hasFeat:boolean)=>{
   const start=initialCombatantSnapshot([actor,recipient,{...guardian,feats:hasFeat?guardian.feats:[]}]);
