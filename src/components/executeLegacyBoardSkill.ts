@@ -1,3 +1,4 @@
+import {consumeCriticalCooperation} from '../lib/rules/imports/archetypeGrants';
 import {projectTwistingTreeStaff} from '../lib/rules/integration/magusTwistingTree';
 import {monkManeuverWeapon} from '../lib/rules/combat/monkManeuverWeapon';
 import {stanceFeintDefense} from '../lib/earlyClassFeatures';
@@ -414,7 +415,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       {source:'disarm-grip',type:'circumstance',value:disarmBonus},
       {source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},
     ]).total;
-    if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:isAttackManeuver?consumeMonsterHunterReward(consumeGuidance(c.conditions),'Monster Hunter',target.id):consumeGuidance(c.conditions)}:c));
+    if(!fixed)setCombatants(prev=>prev.map(c=>{if(c.id!==activeCombatant.id)return c;const conditions=consumeGuidance(consumeCriticalCooperation(c,target.id,kind,maneuverSkill));return {...c,conditions:isAttackManeuver?consumeMonsterHunterReward(conditions,'Monster Hunter',target.id):conditions};}));
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
     const rolledDegreeOf=(n:number)=>{

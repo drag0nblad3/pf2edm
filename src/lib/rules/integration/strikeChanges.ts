@@ -5,6 +5,7 @@ import {TIGER_PUSH,applyTigerPush} from './tigerSlashPush';
 import {MONK_SKILL_PRELUDE,applyMonkPrelude} from './monkSkillPrelude';
 import {grantStumblingOpening,consumeStumblingOpening} from './stumblingStance';
 import {TRICKSTERBANE_COUNTERACT,applyTricksterbaneChange} from './tricksterbaneCounteract';
+import {consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {spendGrindylowExtraReaction} from './grindylowReaction';
 import {STRIKE_CONTACT_RETALIATION,applyStrikeContactRetaliation} from './strikeContactRetaliation';
 import {applySubmergedAirLoss} from './aquaticBreath';
@@ -209,7 +210,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const hitTarget=d.hit===true?state.find(c=>c.id===d.targetId):undefined;
    let next=state.map(original=>{
      const c=original.id===change.entityId&&hitTarget?consumeSuccessfulStrikeRiders(original,hitTarget,original.weapons.find(w=>w.id===d.weaponId)):original;
-     if(c.id===change.entityId)return {...c,conditions:consumeMonsterHunterReward(removeCondition(c.side==='pc'?consumeGuidance(c.conditions):c.conditions,'Taking Cover'),'Monster Hunter',String(d.targetId)),
+     if(c.id===change.entityId)return {...c,conditions:consumeMonsterHunterReward(removeCondition(c.side==='pc'?consumeGuidance(consumeCriticalCooperation(c,String(d.targetId))):c.conditions,'Taking Cover'),'Monster Hunter',String(d.targetId)),
        targetsAttackedThisTurn:d.ordinary===true?[...new Set([...(c.targetsAttackedThisTurn??[]),String(d.targetId)])]:c.targetsAttackedThisTurn,
        ...(c.side==='enemy'&&d.ordinary===true?{lastStrikeHit:d.hit===true?{targetId:String(d.targetId),weaponId:String(d.weaponId)}:undefined}:{})};
      if(c.id===d.targetId){const next=consumeOverextendingFeint(c,change.entityId);const conditions=d.ranged===true?next.conditions:next.conditions.filter(k=>!(k.consumeOnAttack&&k.vsId===change.entityId));return {...next,conditions:consumeMonsterHunterReward(conditions,'Monster Warden',change.entityId)};}
