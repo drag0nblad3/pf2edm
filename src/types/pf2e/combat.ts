@@ -72,6 +72,7 @@ export type ConditionName =
   | 'Deafened'
   | 'Doomed'
   | 'Drained'
+  | 'Embedded Tooth'
   | 'Fascinated'
   | 'Fatigued'
   | 'Fleeing'
@@ -112,6 +113,7 @@ export type ConditionName =
   | 'Bosun Command Speed'
   | 'Krooth Pain Frenzy'
   | 'Clockwork Defenses'
+  | 'Animal Shield'
   | 'Dockhand Swig'
   | 'Wisp Go Dark'
   | 'Diversion Alert'
@@ -299,6 +301,8 @@ export interface GridTile {
   naturalTerrain?: RangerTerrain;
   /** Authored cause of ordinary nonmagical difficult terrain, not map biome. */
   ancestryTerrainCause?: 'stone' | 'foliage';
+  /** Explicit ordinary difficult terrain cause, never inferred from labels. */
+  movementTerrainCause?: 'mud' | 'quicksand';
   /** Explicit single-square liftable battlefield object; never inferred from a label. */
   objectKind?: 'crate' | 'ladder';
   elevationFt?: number; // Multiples of 2.5 ft (e.g., -5, -2.5, 0, 2.5, 5, 7.5, 10)

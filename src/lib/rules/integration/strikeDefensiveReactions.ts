@@ -1,3 +1,4 @@
+import {SPEAKERS_PRIVILEGE,speakerPrivilegeCandidates,speakerPrivilegeChange} from './speakerPrivilege';
 import {MISSILE_DEFLECTION_ACTION,missileDeflectionReady,missileDeflectionPayment} from './wornDailyActivations';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkCreatureLine} from '../combat/visibility';
@@ -38,7 +39,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  if(trigger.data.window===AFFIXED_WEAPON_WINDOW)return affixedWeaponChoices(state,trigger,geometry);
  if(trigger.data.window==='inevitable-return')return deathPlacementCandidates(state,trigger,geometry);
  if(trigger.data.window==='intercept')return interceptCandidates(state,trigger,geometry);
- if(trigger.data.window==='redirect')return guardianRedirectCandidates(state,trigger,geometry.encounter.id,geometry);
+ if(trigger.data.window==='redirect')return [...guardianRedirectCandidates(state,trigger,geometry.encounter.id,geometry),...speakerPrivilegeCandidates(state,trigger)];
  if(trigger.data.window==='protectors-sacrifice')return sacrificeCandidates(state,trigger);
  // A Hero Point is a fortune decision, not a reaction expenditure.
  if(trigger.data.window==='hero'){
@@ -115,6 +116,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  if(choice.actionId===MISSILE_DEFLECTION_ACTION)return {status:'finished',changes:[missileDeflectionPayment(t,trigger.id)],events:[],trace:[]};
  if(choice.actionId===INEVITABLE_RETURN)return {status:'finished',changes:[deathPlacementChange(choice,trigger)],events:[],trace:[]};
  if(choice.actionId===LEGACY_INTERCEPT_ATTACK)return {status:'finished',changes:[interceptChange(choice,trigger)],events:[],trace:[]};
+ if(choice.actionId===SPEAKERS_PRIVILEGE)return {status:'finished',changes:[speakerPrivilegeChange(state,choice,trigger)],events:[],trace:[]};
  if(choice.actionId===INTERCEPT_ATTACK)return {status:'finished',changes:[guardianRedirectChange(state,choice,trigger,geometry.encounter.id,geometry)],events:[],trace:[]};
  if(choice.actionId==='reaction:lifelink')return {status:'finished',changes:[change(choice.id+':link','strike.lifelink',t.id,{targetId:trigger.targetIds[0],amount:trigger.data.amount})],events:[],trace:[]};
  if(choice.actionId===PROTECTORS_SACRIFICE){

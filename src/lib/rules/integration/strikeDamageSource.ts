@@ -1,3 +1,4 @@
+import {ownedNaturalMagicStrike} from './publishedNaturalMagic';
 import {hallowedStrike} from './eidolonFeatures';
 import {innovationWeaponMaterialGrants} from './inventorInnovation';
 import {reviewedFoxfire} from '../../ancestryRangedStrikes';
@@ -13,7 +14,7 @@ import {isReviewedWispShock} from './wispAbilities';
 import {monsterDamageRevision} from '../imports/monsterDamageDefenses';
 import {spiritRageGhostTouch} from '../../playerRules';
 import {activeClassStance} from '../../earlyClassFeatures';
-import {publishedEnemyGhostTouch} from './lowLevelMonsterPassives';
+import {publishedEnemyGhostTouch,publishedEnemyMagicalRangedStrike} from './lowLevelMonsterPassives';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 
 const runeKey=(name:string)=>name.trim().toLowerCase().replace(/\s+/g,'-');
@@ -53,7 +54,7 @@ export function alchemicalBombDamageSource(attacker:Pick<Combatant,'conditions'>
 /** Closed source facts belong to the actual weapon, not to an actor's other
  * inventory, display label, or the damage type. Ranged ammunition, mixed
  * damage riders and magical-light exposure require separate projections. */
-export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'masterCombatantId'|'name'|'constructPrototype'|'constructAdvanced'|'constructStage'|'constructBreakthrough'|'constructRevolutionary'|'constructRevolution'|'sourceScopedEffects'|'weaponInnovation'|'heldWeaponHands'|'defeated'|'companionKind'|'isSummoned'|'versatileChoices'|'eidolonFeatureSourceId'>>,weapon:WeaponAttack,options:{mixed?:boolean;requireCompleteContext?:boolean;magicalLight?:boolean;targetId?:string;targetTraits?:readonly string[]}={}):DamageSourceContext|undefined{
+export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'abilities'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'masterCombatantId'|'name'|'constructPrototype'|'constructAdvanced'|'constructStage'|'constructBreakthrough'|'constructRevolutionary'|'constructRevolution'|'sourceScopedEffects'|'weaponInnovation'|'heldWeaponHands'|'defeated'|'companionKind'|'isSummoned'|'versatileChoices'|'eidolonFeatureSourceId'>>,weapon:WeaponAttack,options:{mixed?:boolean;requireCompleteContext?:boolean;magicalLight?:boolean;targetId?:string;targetTraits?:readonly string[]}={}):DamageSourceContext|undefined{
  const hasContext=hasMeleeDamageContextTrait(weapon.traits);
  if(hasContext&&!weapon.isRanged&&(options.mixed||!meleeDamageContextSupported(weapon))){
   if(options.requireCompleteContext)throw Error('Mixed or conflicting melee damage source traits require packet ownership');
@@ -65,8 +66,9 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  const grantedMaterials=attacker.weaponInnovation&&attacker.weapons&&attacker.feats&&attacker.id&&attacker.level!==undefined?innovationWeaponMaterialGrants(attacker as Combatant,weapon):[];
  if(constructStrikeIsMagical(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  if(weapon.isRanged){
+  if(ownedNaturalMagicStrike(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
   if(reviewedFoxfire(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
-  const exploit=exploitMakesStrikeMagical(attacker,options.targetId);
+  const exploit=exploitMakesStrikeMagical(attacker,options.targetId)||attacker.side==='enemy'&&!!attacker.weapons&&publishedEnemyMagicalRangedStrike(attacker as Combatant,weapon);
   if(options.targetTraits?.includes('incorporeal')&&ownsAncestryFeat(attacker,'duskwalker','Ghost Hunter')){
    // Positive facts only: unknown ammunition materials and runes are not closed.
    const magical=exploit||(weapon.potency??0)>0||(weapon.striking??0)>0||weapon.propertyRunes.length>0||attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);

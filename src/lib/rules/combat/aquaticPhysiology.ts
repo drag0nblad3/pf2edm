@@ -4,6 +4,7 @@ import {ancestryIdentity} from '../../characterSourceFacts';
 import {ancestrySourceFacts,heritageSourceFacts} from '../../characterSourceFacts';
 import {lookupCreature} from '../../bestiary';
 import {reconcileAquaticBreath} from '../integration/aquaticBreath';
+import {publishedMonsterBreathCapacity} from '../integration/publishedMonsterBreath';
 
 type Physiology=Combatant['aquaticBreathing'];
 /** Trait rules authorize these exemptions without inferring respiration
@@ -41,6 +42,7 @@ export function creatureAquaticPhysiology(actor:Combatant):Physiology{
  if(!published)return;
  const sourceExplicit=traitBreathing(published.traits);
  if(sourceExplicit)return sourceExplicit;
+ if(publishedMonsterBreathCapacity(actor)!==undefined)return 'air';
  // An unreviewed special breathing clause is a blocker, never an inferred
  // grant. Only ordinary published mortal humanoid profiles enter this cohort.
  if(published.traits.includes('humanoid')&&published.traits.length>1&&published.traits.every(t=>ordinaryNpcTraits.has(t))&&

@@ -238,3 +238,43 @@ for(const preset of mountPresets){
  assert.equal(moved.snapshot.state[0].x,3);
 }
 import './animal-companion-roster.cases';
+
+import {instantiateCreature} from '../src/lib/bestiary';
+import {publishedMonsterBreathCapacity} from '../src/lib/rules/integration/publishedMonsterBreath';
+import {reconcileAquaticBreath,settleAquaticBreathTurn,applyAquaticAirLoss} from '../src/lib/rules/integration/aquaticBreath';
+import {creatureAquaticPhysiology} from '../src/lib/rules/combat/aquaticPhysiology';
+const deepBreathTerrain:GridTile[]=Array.from({length:144},(_,i)=>({x:i%12,y:Math.floor(i/12),terrain:'water'}));
+const deepBreathTiles=new Map(deepBreathTerrain.map(t=>[t.x+','+t.y,t]));
+for(const [root,rounds] of [
+ ["pathfinder-monster-core:YZ4G7eRQ49dTVtjb",1200], // Bottlenose Dolphin
+ ["pathfinder-monster-core-2:rVzdgqUn7slx2WSS",600], // Sea Snake
+ ["pathfinder-monster-core:WZRHV2WU0SkpbtJI",150], // Lizardfolk Defender
+ ["pathfinder-monster-core:V8w4iOwUMPqYnqVE",150], // Lizardfolk Scout
+ ["pathfinder-monster-core:2rMLYkUR47ZCQMUg",1200], // Crocodile
+ ["pathfinder-monster-core:gGdIV6uUHzX23vz6",200], // Lizardfolk Stargazer
+ ["pathfinder-monster-core-2:BiIAxNkNqSlDf8Mp",1200], // Platecarpus
+ ["pathfinder-npc-core:3Hv0EXBkCOcSOTfp",200], // Tidewater Guard
+ ["pathfinder-monster-core-2:k6Qen3uOfNSh4FH9",50], // Hippopotamus
+ ["pathfinder-monster-core:uco1YijAEotYjdnF",1200], // Orca
+ ["pathfinder-monster-core-2:s6A2tdZ3r3uOLca1",1200], // Tylosaurus
+] as const){
+ const enemy=instantiateCreature({compendiumId:root,id:'deep-breath-test',spawnX:1,spawnY:1});
+ const [swimmer]=initializeCombatants([],{...encounter,gridWidth:12,gridHeight:12,pcSpawns:[],terrainTiles:deepBreathTerrain,enemies:[enemy]},[]);
+ assert.ok(swimmer.monsterSaveRoot,root);
+ assert.equal(swimmer.aquaticBreathing,'air',root);
+ assert.equal(publishedMonsterBreathCapacity(swimmer),rounds,root);
+ assert.equal(swimmer.aquaticBreath?.remaining,rounds,root);
+ const noSource={...swimmer,monsterSaveRoot:undefined,aquaticBreath:undefined};
+ assert.equal(publishedMonsterBreathCapacity(noSource),undefined);
+ const noAbility={...swimmer,abilities:swimmer.abilities?.filter(a=>a.name!=='Deep Breath')};
+ assert.equal(publishedMonsterBreathCapacity(noAbility),undefined);
+ assert.equal(creatureAquaticPhysiology(noAbility),undefined);
+ const next=settleAquaticBreathTurn({...swimmer,attacksThisTurn:1},deepBreathTiles,()=>{throw Error('Unexpected suffocation roll');}).actor;
+ assert.equal(next.aquaticBreath?.remaining,rounds-2);
+ const hit=applyAquaticAirLoss(next,deepBreathTiles,'deep-breath-hit','critical-hit');
+ assert.equal(hit.aquaticBreath?.remaining,rounds-3);
+ const dry=reconcileAquaticBreath(hit,new Map());
+ assert.equal(dry.aquaticBreath,undefined);
+ assert.equal(reconcileAquaticBreath(dry,deepBreathTiles).aquaticBreath?.remaining,rounds);
+}
+console.log('Published Deep Breath: native encounter admission, source capacity, turn/critical expenditure and restored air.');

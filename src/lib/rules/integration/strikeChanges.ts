@@ -1,3 +1,4 @@
+import {SPEAKERS_PRIVILEGE,applySpeakerPrivilegeChange} from './speakerPrivilege';
 import {AFFIXED_WEAPON_ACTIVATION,applyAffixedWeaponActivation} from './affixedWeaponActivation';
 import {INNER_FIRE_CONTACT,applyInnerFireStrike} from './innerFireContact';
 import {TIGER_PUSH,applyTigerPush} from './tigerSlashPush';
@@ -82,7 +83,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
  if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
  if(change.type===SACRIFICE_PAYMENT)return applySacrificePayment(state,change);
- if(change.type==='strike.redirect-recipient')return applyGuardianRedirectChange(state,change,encounterId,geometry);
+ if(change.type==='strike.redirect-recipient')return change.source.id===SPEAKERS_PRIVILEGE?applySpeakerPrivilegeChange(state,change):applyGuardianRedirectChange(state,change,encounterId,geometry);
  if(change.type==='strike.taunt'){
    if(typeof d.targetId!=='string')throw Error('Missing Taunt hostile target');
    const next=settleTauntedHostileAction(state,change.entityId,[d.targetId],true,change.id);
