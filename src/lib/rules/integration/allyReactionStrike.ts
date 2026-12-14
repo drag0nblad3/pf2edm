@@ -1,3 +1,4 @@
+import {ordinaryEnemyHostileTarget} from '../combat/enemyAbilityLimits';
 import type {Combatant,EnemyAbility,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionInstance,ActionRequest,EventResolution,Json,RandomSource,ReactionDecision,RuleSource,StateChange} from '../core/contracts';
 import {ActionResolver} from '../core/actionResolver';
@@ -120,7 +121,7 @@ export function chooseAllyReactionStrike(snapshot:RuleSnapshot<Combatant[]>,acto
  for(const ab of a.abilities??[]){
   const actionId=idFor(placed.compendiumId,ab.ruleSlug??ab.name.toLowerCase().replace(/\s+/g,'-'));
   if(!bindAllyReactionStrike(a,actionId,g))continue;
-  for(const w of a.weapons.filter(jaws))for(const target of snapshot.state.filter(t=>t.side==='pc'&&!t.defeated))for(const ally of snapshot.state.filter(t=>t.id!==a.id&&t.side===a.side&&t.reactionAvailable))for(const follow of ally.weapons.filter(followupWeapon)){
+  for(const w of a.weapons.filter(jaws))for(const target of snapshot.state.filter(ordinaryEnemyHostileTarget))for(const ally of snapshot.state.filter(t=>t.id!==a.id&&t.side===a.side&&t.reactionAvailable))for(const follow of ally.weapons.filter(followupWeapon)){
    const request={id,actorId,actionId,targetIds:[target.id],choices:{weaponId:w.id,allyId:ally.id,allyWeaponId:follow.id}};
    if(resolverFor(a,request,g)?.availability(snapshot,request).allowed)return request;
   }
