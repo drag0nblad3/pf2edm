@@ -72,7 +72,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       const support=familiarSkillSupport(actor,skill,action);
       const authored=authoredSkillModifiers(hotspot,actor,skill);
       const modifiers=[...sessionSkillModifiers(actor,skill),...authored,...support];
-      const modifier=action==='force-open-pry'?pryingCheckModifier(actor,base):action==='climb'||action==='gather-information'||action==='decipher-writing'||action==='perform'
+      const modifier=action==='force-open-pry'?pryingCheckModifier(actor,base,[...authored,...support]):action==='climb'||action==='gather-information'||action==='decipher-writing'||action==='perform'
         ?resolveContextualFeatCheck(actor,action,skill,base,modifiers).total
         :kit?toolkitCheckModifier(actor,skill,kit,[...support,...authored]):base+stackModifiers(modifiers).total;
       const tool=action==='force-open-pry'?ownedPryingTool(actor):undefined;
