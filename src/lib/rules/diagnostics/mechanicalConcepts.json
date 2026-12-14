@@ -124,7 +124,8 @@
     "integrationEvidence": [
       "src/lib/rules/integration/atomicStrike.ts: strike.reaction mutation",
       "src/lib/ancestryReactions.ts: magic save reactions",
-      "src/lib/rules/integration/combatDamage.ts: bone armor reaction"
+      "src/lib/rules/integration/combatDamage.ts: bone armor reaction",
+      "src/lib/rules/integration/wornDailyActivations.ts: physical worn daily reaction spends the common reaction and daily ledger"
     ]
   },
   {
@@ -669,7 +670,8 @@
       "src/lib/rules/integration/persistentDamage.ts: settlePersistentRecovery uses rollPersistentRecovery",
       "src/lib/rules/integration/combatDamage.ts: recovery after damage settlement",
       "src/lib/rules/integration/boardEffectActions.ts: deferred reaction transports selected effects",
-      "src/lib/rules/integration/persistentDamage.ts: Construct Heart lowers bleed recovery DC using source-bound eidolon identity"
+      "src/lib/rules/integration/persistentDamage.ts: Construct Heart lowers bleed recovery DC using source-bound eidolon identity",
+      "src/lib/rules/integration/persistentDamage.ts: source-owned worn equipment replaces ordinary or assisted persistent recovery DC"
     ]
   },
   {
@@ -819,6 +821,7 @@
       "src/lib/rules/integration/eidolonFeatures.ts: verified Construct Heart save bonus against explicit effect tags and inflicted conditions",
       "src/lib/rules/integration/kineticistJunctions.ts: Earth Gate paid impulse grants a source-bound circumstance AC modifier until next turn",
       "src/lib/rules/integration/kineticistExtractElement.ts: acquired target-scoped Extract Element penalty consumed by Elemental Blast",
+      "src/lib/rules/integration/basicCombatState.ts: native timed modifier drives Bracelet of Dashing land Speed",
       "src/lib/rules/effects/compiledEffects.ts: independent source-relative attack modifiers; src/lib/rules/integration/combatConditionModifiers.ts: targetScopedRollModifiers feeds actual Strike and spell attack targets; nativePrimitiveTimedModifier.ts binds recipient-next-end clock"
     ],
     "testCandidate": "tests/rules-effects.test.ts"
@@ -981,7 +984,15 @@
   },
   {
     "id": "equipment.bulk",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/inventorySynthesis.ts",
+      "symbol": "computeBulkTotals"
+    },
+    "integrationEvidence": [
+      "src/lib/inventoryEncumbrance.ts: characterBulkProjection / liveCombatBulk"
+    ],
+    "testCandidate": "tests/character-inventory-rage.cases.ts"
   },
   {
     "id": "equipment.draw-stow",
@@ -1051,7 +1062,8 @@
       "src/lib/rules/spellcasting/castOptions.ts: buildCastOptions offers kind 'item' options",
       "src/lib/rules/integration/primitiveSpellBinding.ts: primitiveSpellRow binds the activation cost, fixed rank and traits to the reviewed spell program",
       "src/lib/rules/spellcasting/itemSpellActivation.ts: worn source grants ordinary automatically heightened innate cantrips",
-      "src/lib/combatCarriedItems.ts: worn spell source links are read-only and excluded from hand settlement"
+      "src/lib/combatCarriedItems.ts: worn spell source links are read-only and excluded from hand settlement",
+      "src/lib/combatCarriedItems.ts: resonant innate cantrips require the sole invested Wayfinder socket pair"
     ]
   },
   {
@@ -1272,7 +1284,10 @@
       "path": "src/lib/rules/resolution/resources.ts",
       "symbol": "recordUse"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-effects-lifecycle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/wornDailyActivations.ts: physical instance daily use for Healer's Touch and Jangling Dash"
+    ]
   },
   {
     "id": "resource.recovery",
@@ -1908,7 +1923,8 @@
     "testCandidate": "tests/rules-native-mutagen-drakeheart-staged.cases.ts",
     "integrationEvidence": [
       "src/lib/inventoryArmor.ts: knownArmorAC and verifiedWornArmorClassBasis",
-      "src/lib/rules/combat/statistics.ts: getEffectiveAC delegates typed armor composition"
+      "src/lib/rules/combat/statistics.ts: getEffectiveAC delegates typed armor composition",
+      "src/lib/rules/integration/strikeWindows.ts: Missile Deflection uses the frozen AC circumstance stack for the triggering attack only"
     ]
   },
   {
@@ -1997,7 +2013,8 @@
       "src/lib/rules/combat/statistics.ts: real maneuver defense and rolled effect save context",
       "src/lib/rules/integration/spellChecks.ts: actual spell magical provenance",
       "src/lib/rules/integration/reviewedSaveAbility.ts: reviewed effect magical provenance",
-      "src/lib/rules/imports/wornSaveModifiers.ts: condition-outcome scope for Sun Goggles"
+      "src/lib/rules/imports/wornSaveModifiers.ts: condition-outcome scope for Sun Goggles",
+      "src/lib/rules/integration/dedicationCombatEffects.ts: impulseAttackModifier consumes strongest invested worn item bonus, not class DC"
     ]
   },
   {
@@ -2081,7 +2098,8 @@
       "src/lib/rules/integration/primitiveSpellBinding.ts: registered as effect.weapon-rune-upgrade; the chosen weapon id comes from the cast choice",
       "scripts/primitive-spell-grouped.mjs: weaponRuneProgramRow compiles Runic Weapon tiers from its published heightened text",
       "src/lib/rules/integration/combatReadProjection.ts: Strikes read the upgraded potency and damage dice (effectiveRunicWeapon)",
-      "src/components/executeLegacyBoardSpell.ts: the board's weapon pick is the native cast choice"
+      "src/components/executeLegacyBoardSpell.ts: the board's weapon pick is the native cast choice",
+      "src/lib/rules/integration/affixedWeaponActivation.ts: source-owned optional pre-roll item activation and end-of-turn rune projection"
     ]
   },
   {
@@ -2278,7 +2296,9 @@
     },
     "integrationEvidence": [
       "src/lib/rules/integration/strikeDamageCompletion.ts: finishStrikeDamage rolls the reviewed save after a hit and settles its four-degree outcome table",
-      "src/lib/rules/integration/strikeChanges.ts: applyStrikeChange replays the save receipt against the live check"
+      "src/lib/rules/integration/strikeChanges.ts: applyStrikeChange replays the save receipt against the live check",
+      "src/lib/rules/integration/nativePlannedAttack.ts: settles source-bound secondary save outcomes for each affected bomb recipient after damage, with the existing check, condition grant and random tape owners",
+      "tests/rules-native-bomb-cover.cases.ts: Blasting Stone and Skunk Bomb area save and replay candidates"
     ],
     "testCandidate": "tests/monster-rules.enemy-strike-riders.cases.ts"
   },
@@ -2337,6 +2357,144 @@
       "src/components/RosterInventoryPanel.tsx: records player-confirmed completed exploration Affix/removal; elapsed time remains manual",
       "src/lib/inventoryState.ts: protects attached stock from independent carry and packing changes",
       "src/lib/inventorySynthesis.ts: preserves physical single-dose attachment across saved sheet reconstruction"
+    ]
+  },
+  {
+    "id": "effect.consumable-fist-alteration",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/timedConsumableEffects.ts",
+      "symbol": "timedConsumableStoneFist"
+    },
+    "testCandidate": "tests/rules-native-ordinary-doses.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamage.ts: fist base die floor",
+      "src/lib/rules/combat/strikeLethality.ts: removes natural nonlethal while active"
+    ]
+  },
+  {
+    "id": "effect.consumable-fly-speed",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/timedConsumableEffects.ts",
+      "symbol": "timedConsumableFlySpeed"
+    },
+    "testCandidate": "tests/rules-native-ordinary-doses.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/reachability.ts: temporary alternate speed enters existing horizontal flight planner",
+      "src/lib/rules/integration/timedConsumableEffects.ts: Cloud Buns food activation supplies source-bound flight capped by land speed; greater tier scopes its Acrobatics bonus to Maneuver in Flight"
+    ]
+  },
+  {
+    "id": "effect.consumable-water-breathing",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/timedConsumableEffects.ts",
+      "symbol": "timedConsumableWaterBreathing"
+    },
+    "testCandidate": "tests/rules-native-ordinary-doses.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/aquaticBreath.ts: water breathing suppresses ordinary underwater suffocation",
+      "src/lib/rules/integration/nativeHealingConsumable.ts: native dose activation reconciles breath"
+    ]
+  },
+  {
+    "id": "equipment.worn-resistance",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/wornResistanceEquipment.ts",
+      "symbol": "wornEquipmentResistances"
+    },
+    "testCandidate": "tests/character-inventory-worn-resistance.cases.ts",
+    "integrationEvidence": [
+      "src/lib/combatCarriedItems.ts: exact worn invested physical link",
+      "src/lib/damagePackets.ts: ordinary IWR stacking, including suppression",
+      "src/lib/rules/integration/combatHealing.ts: positive actual restored HP amplification through the ordinary HP cap",
+      "src/lib/aeonStoneSockets.ts: valid invested sole socket authorizes void resistance",
+      "src/lib/rules/integration/combatConditionModifiers.ts: worn passive suppresses specified minor skill condition penalties without removing conditions"
+    ]
+  },
+  {
+    "id": "check.granted-condition-recovery-save",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/conditionRecoveryActions.ts",
+      "symbol": "settleRetch"
+    },
+    "testCandidate": "tests/rules-native-ordinary-doses.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/externalConditionRemedy.ts: one recovery save during the item activation without an extra action; original Sickened DC required",
+      "src/lib/rules/integration/externalRemedyDefinitions.ts: typed item modifier only on condition-recovery saves",
+      "src/lib/rules/integration/elapsedConditions.ts: source-bound recovery grant persists and expires"
+    ]
+  },
+  {
+    "id": "effect.external-condition-remedy",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/externalConditionRemedy.ts",
+      "symbol": "settleExternalRemedy"
+    },
+    "testCandidate": "tests/rules-native-ordinary-doses.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativeHealingConsumable.ts: externally applied owned dose uses ordinary paid Manipulate and receipt replay; no ingestion requirement",
+      "src/lib/rules/integration/externalConditionRemedy.ts: numeric reduction and recipient-owned all-caster temporary immunity"
+    ]
+  },
+  {
+    "id": "equipment.affixed-weapon-activation",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/affixedWeaponActivation.ts",
+      "symbol": "applyAffixedWeaponActivation"
+    },
+    "testCandidate": "tests/rules-affixed-weapon-activation.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeWindows.ts: ordinary Strike pauses before attack roll",
+      "src/lib/rules/integration/strikeDefensiveReactions.ts: player accepts or declines free activation without reaction expenditure",
+      "src/lib/combatCarriedItems.ts: encounter-start physical attachment authority",
+      "src/lib/rules/integration/atomicStrike.ts: native attack and damage read temporary rune upgrade"
+    ]
+  },
+  {
+    "id": "equipment.worn-hp",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/inventoryVitality.ts",
+      "symbol": "reconcileWornVitality"
+    },
+    "integrationEvidence": [
+      "src/lib/inventoryState.ts: actual add, carry, removal and quantity mutation",
+      "src/lib/characterSync.ts: preserve known equipment HP across reimport"
+    ],
+    "testCandidate": "tests/character-inventory-state.test.ts"
+  },
+  {
+    "id": "detection.sneak-cover-suppression",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/imports/wornItemModifiers.ts",
+      "symbol": "wornPerceptionDefense"
+    },
+    "testCandidate": "tests/rules-worn-save-ownership.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatHide.ts: observer-specific Perception defense candidates retain Hide cover",
+      "src/lib/rules/integration/specialMovementChecks.ts: observer-specific Sneak defense suppresses cover bonus without removing shelter eligibility"
+    ]
+  },
+  {
+    "id": "proficiency.named-lore-floor",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/exploration/skillTrainingFeats.ts",
+      "symbol": "projectNamedLoreRankFloor"
+    },
+    "testCandidate": "tests/early-class-feat-grants.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/exploration/skillTrainingFeats.ts: source-authorized Underworld Investigator, Know the Beat and fixed Additional Lore grants reuse named statistic projection",
+      "src/lib/pf2eBuilderData.ts: initial character Lore construction",
+      "src/lib/advancementFeatChoices.ts: validated native class feat acquisition",
+      "src/lib/rules/exploration/skillTrainingFeats.ts: native level advancement preserves or raises the unique Lore rank"
     ]
   },
   {

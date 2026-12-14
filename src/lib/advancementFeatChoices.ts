@@ -1,3 +1,4 @@
+import {projectClassFeatLores} from './rules/exploration/skillTrainingFeats';
 import {reconcileClassFeatSkillGrants} from './classFeatSkillGrants';
 import {projectClassSkillFloors} from './classSkillFloors';
 import {applyOwnedDedicationSkillFloors} from './ownedDedicationSkillFloors';
@@ -246,6 +247,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     }
     acquiredCharacter=applyHigherAncestryBonusAcquisition(acquiredCharacter,record);
     acquiredCharacter=reconcileClassFeatSkillGrants(projectClassSkillFloors(acquiredCharacter,character.level));
+    if(acquiredCharacter.source==='builder')acquiredCharacter={...acquiredCharacter,lores:projectClassFeatLores(acquiredCharacter.lores,acquiredCharacter.feats,acquiredCharacter.level,acquiredCharacter.attributes.int,acquiredCharacter.className)};
     const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
     const weaponProjected=initial&&applyArchetypeWeaponAcquisition(character,initial,feat);
     const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);

@@ -338,7 +338,7 @@ export const nodes: Record<string, SessionNode> = {
           setup:
             'Bramble is lashing a tarp over his cart by lamplight, humming something off-key. He brightens when he sees you.',
           prompt:
-            '“Every new agent gets one thing from my cart, free, to mark their Confirmation. Not a potion, something to remember the day by. Rope, chalk, a blank journal, a tin whistle. What’ll it be, and why?”',
+            '“Every new agent gets one thing from my cart, free, to mark their Confirmation. Not a potion, something to remember the day by. Your Adventurer’s Kit covers the field supplies already. A blank journal or a tin whistle, perhaps. What’ll it be, and why?”',
           responses: [
             {
               id: 'dt-bramble-journal',

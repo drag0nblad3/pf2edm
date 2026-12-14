@@ -1,4 +1,7 @@
 import {stealShadowDefinition} from './stealShadow';
+import {wornDailyDefinitions} from './wornDailyActivations';
+import {monkStrikeDefinitions} from './monkStrikeActions';
+import {monkDefenseDefinitions} from './monkDefenseActions';
 import {mountDefinition} from './mountAction';
 import {entreatDefinitions} from './entreatSpirit';
 import {utilityDefinitions} from './minionCommand';
@@ -24,7 +27,7 @@ import { POINT_BLANK_STANCE, pointBlankSource, EVERSTAND_STANCE, everstandSource
 import { exploitDefinition, flingMagicDefinition, drinkChaliceDefinition } from './thaumaturgeActions';
 import { classStanceDefinitions, STANCE_ENTER_EFFECT } from './classStanceActions';
 import {AGILE_SHIELD_MODE,TURRET_MODE,equipmentModeAction} from './equipmentModeDefinitions';
-import {bonMotDefinition,fascinatingPerformanceDefinition} from './socialSkillActions';
+import {bonMotDefinition,fascinatingPerformanceDefinition,dirtyTrickDefinition} from './socialSkillActions';
 import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition, monsterScamperDefinition } from './ancestryActions';
 import {finalSurgeDefinition} from './ownedDoseActivity';
@@ -102,6 +105,7 @@ const definition: ActionDefinition = {
 };
 export const registry = new RuleRegistry();
 registry.registerAction(definition);
+for(const d of wornDailyDefinitions)registry.registerAction(d);
 registry.registerAction({...definition,id:TUNNEL_WALL,source:{kind:'feat',id:TUNNEL_WALL,name:'Tunnel Wall'},
  costs:[{id:TUNNEL_WALL+':cost',resource:'actions',amount:1}],
  effects:[conditionTransition(TUNNEL_WALL+':shield',{operation:'apply',name:'Shield Raised',rounds:1})]});
@@ -141,6 +145,7 @@ for(const action of tranceActions)registry.registerAction(action);
 registry.registerAction({id:repelSource.id,source:repelSource,automation:'automated',traits:{action:[{id:'concentrate'}]},
  costs:[{id:repelSource.id+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
  effects:[conditionTransition(repelSource.id+':benefit',{operation:'apply',name:repelSource.name,rounds:1})]});
+for(const definition of [...monkDefenseDefinitions,...monkStrikeDefinitions])registry.registerAction(definition);
 export const DUELING_PARRY='feat:dueling-parry';
 export const parrySource={id:DUELING_PARRY,kind:'feat',name:'Dueling Parry'} as const;
 registry.registerAction({id:DUELING_PARRY,source:parrySource,automation:'automated',traits:{action:[]},
@@ -263,6 +268,7 @@ registry.registerAction(wispFeedDefinition);
 registry.registerAction(wispGoDarkDefinition);
 registry.registerAction(goblinSongDefinition);
 registry.registerAction(bonMotDefinition);
+registry.registerAction(dirtyTrickDefinition);
 registry.registerAction(createDiversionDefinition);
  registry.registerAction(distractingPerformanceDefinition);
 registry.registerAction(fascinatingPerformanceDefinition);

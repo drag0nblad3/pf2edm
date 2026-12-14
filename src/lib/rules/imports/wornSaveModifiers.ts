@@ -55,14 +55,21 @@ export function wornSaveModifiers(actor:WornSaveOwner,save:SaveKey,traits?:reado
  const scope=effectTraitScope(context||originTraits!==undefined?traits??[]:traits,domain);
  // The source trait is independent of the effect's traits. Missing source
  // context never enables an origin predicate.
- const unholyOrigin='defense:origin:unholy';
- scope.options.set('origin:trait:unholy',unholyOrigin);
- if(originTraits?.some(t=>t.trim().toLowerCase()==='unholy'))scope.activeOptions.push(unholyOrigin);
+ for(const trait of ['unholy','fiend']){
+  const option='defense:origin:'+trait;
+  scope.options.set('origin:trait:'+trait,option);
+  if(originTraits?.some(t=>t.trim().toLowerCase()===trait))scope.activeOptions.push(option);
+ }
  // Outcome and origin facts are separate from effect traits. Never authorize
  // these predicates from a user-supplied trait label or a damage type.
  for(const [key,present] of [['forced-movement',context?.forcedMovement],['inflicts:prone',context?.inflictsProne],['item:magical',context?.magical],['inflicts:dazzled',context?.inflictedConditions?.includes('Dazzled')],['initial-disease-exposure',context?.initialDiseaseExposure]] as const){
   const option='defense:context:'+key;scope.options.set(key,option);
   if(present===true)scope.activeOptions.push(option);
+ }
+ for(const condition of ['Confused','Controlled','Frightened','Stupefied']){
+  const key='inflicts:'+condition.toLowerCase(),option='defense:context:'+key;
+  scope.options.set(key,option);
+  if(context?.inflictedConditions?.includes(condition))scope.activeOptions.push(option);
  }
  for(const id of new Set(state.sourceIds)){
   const record=byId.get(id);

@@ -49,3 +49,21 @@ for(const invalid of [{...guardian,feats:[]},{...guardian,feats:[...sheet.feats,
  assert.equal(dispatchCombatAction(start,tauntRequest('taunt-invalid',guardian.id,mindless.id,'auditory'),0,g,{next:()=>.5}).snapshot.revision,0);
 }
 console.log('Native level-one Taunt: sensory selection, source ownership, payment, disruption, scope and expiration.');
+
+// The existing native Taunt request and UI use one source-owned range.
+import {guardianTauntRange} from '../src/lib/rules/integration/guardianActions';
+{
+ const feat={id:'feats:BcrBeAtl1sVyGmy1',publishedFeatSourceId:'feats:BcrBeAtl1sVyGmy1',name:'Long-Distance Taunt',summary:'',ruleStatus:'custom' as const,level:1,category:'Class' as const};
+ const distant={...guardian,feats:[...(guardian.feats??[]),feat]};
+ const wide={...encounter,gridWidth:40,gridHeight:40};
+ const wideGeometry={...g,encounter:wide,tileMap:new Map(),strike:{...g.strike,encounter:wide,tileMap:new Map()}};
+ const far={...mindless,x:distant.x+10,y:distant.y};
+ assert.equal(guardianTauntRange(distant),120);
+ assert.equal(guardianTauntRange(guardian),30);
+ assert.ok(tauntIssue([guardian,far],guardian.id,far.id,guardian.id,wideGeometry.strike,'auditory'));
+ const done=dispatchCombatAction(initialCombatantSnapshot([distant,far]),tauntRequest('long-taunt',distant.id,far.id,'auditory'),0,wideGeometry,{next:()=>.5});
+ assert.equal(done.snapshot.state[0].actionsRemaining,2);
+ assert.equal(tauntedEnemy(done.snapshot.state[0]),far.id);
+ assert.ok(tauntIssue([distant,{...far,x:distant.x+25}],distant.id,far.id,distant.id,wideGeometry.strike,'auditory'));
+ assert.equal(guardianTauntRange({...distant,feats:[...(guardian.feats??[]),{...feat,publishedFeatSourceId:'feats:wrong'}]}),30);
+}
