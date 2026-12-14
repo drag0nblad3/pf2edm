@@ -1,3 +1,4 @@
+import {ancestryAidCheckModifiers} from '../../ancestryCombatPassives';
 import {elementalWispAidDegree} from './lowLevelMonsterPassives';
 import {familiarAid,spendFamiliarAid} from './familiarAid';
 import {accompanist} from './familiarSupport';
@@ -44,7 +45,7 @@ export function planPreparedAid(state:readonly Combatant[],helped:Combatant,roll
  if(!aider)return;
  const overture=overtureForSkill(aider,helped.id,skill);
  const aidSkill=overture?'performance':recallsTeachings(aider,helped)?'occultism':skill;
- const cooperation=[...accompanist(state,aider,aidSkill),{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)},...classFeatAidModifiers(aider)];
+ const cooperation=[...accompanist(state,aider,aidSkill),{source:'recipient:cooperation',type:'circumstance' as const,value:receivedAidBonus(helped)},...classFeatAidModifiers(aider),...ancestryAidCheckModifiers(aider,helped)];
  const fixed=aidSkill===skill?preparedAidAssurance(aider,skill):undefined;
  const mod=fixed?0:aidSkill?resolveCombatSkillCheck(aider,aidSkill,cooperation,'aid').total:
    resolveContextualFeatCheck(aider,'aid','attack',Math.max(0,...aider.weapons.map(w=>w.attackBonus))-statusPenalty(aider,'attack-melee'),cooperation).total;
@@ -69,7 +70,8 @@ function reward(a:Combatant,skill?:SkillKey,outcome?:AidOutcome):Combatant{
  const applicationId=JSON.stringify(['deft',targetId,action,skill]);
  const conditions=a.conditions.filter(c=>c.name!=='Deft Cooperation'||c.applicationId!==applicationId);
  conditions.push({name:'Deft Cooperation',vsId:targetId,sourceId:a.id,applicationId,expiresOnId:a.id,expiresAt:'end',durationRounds:1,
-   ...(skill?{cooperationTask:{action,skill,waiting:true}}:{})});
+   ...(skill?{cooperationTask:{action,skill,waiting:true}}:{}),
+   ...(outcome.degree==='criticalSuccess'&&ownedArchetypeGrant(a,'swordmaster')?{cooperationCritical:true as const}:{})});
  return {...a,conditions};
 }
 /** One reaction payment and preparation consumption, independent of UI or RNG. */

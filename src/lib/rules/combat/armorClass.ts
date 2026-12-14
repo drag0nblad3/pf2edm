@@ -1,3 +1,4 @@
+import {animalShieldCover} from '../integration/animalShield';
 import {legchairCover} from './mountSupport';
 import {ridingFeat} from '../integration/mountedCombat';
 import {studentWaterCover,aquaticOffGuard} from './waterMovement';
@@ -16,8 +17,9 @@ import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {isOffGuardAgainst,creatureCoverBonus} from './defensiveGeometry';
 import {shootingStarTrailActive,shootingStarCover} from '../integration/magusShootingStar';
 import {ownsStarlitSpan} from '../integration/magusVolatileSpark';
-import {activeClassStance,stanceAcModifiers} from '../../earlyClassFeatures';
+import {activeClassStance,stanceAcModifiers,stanceStatusAC} from '../../earlyClassFeatures';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
+import {avowedInsightDefenseModifiers} from '../integration/ancestryRecallRewards';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
 import {duelingParryBonus,twinParryBonus,outwitAgainst,raisedShieldACBonus} from '../../playerRules';
 import {checkCreatureLine} from './visibility';
@@ -28,6 +30,7 @@ import {ownedCombatFlatModifiers} from '../imports/runtimeModifiers';
 import {hasCondition,getConditionValue,conditionWithinSourceReach} from './conditionState';
 import {monsterOriginDefenseModifiers} from '../integration/lowLevelMonsterPassives';
 import {trapFinderModifiers} from './trapFinderModifiers';
+import {publishedTerrainAdvantageOffGuard} from '../integration/publishedTerrainAdvantage';
 
 export function getEffectiveAC(
   target: Combatant,
@@ -37,7 +40,8 @@ export function getEffectiveAC(
   opts?: { spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; shootingStar?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
-  const isOffGuard=offGuard||opts?.activityOffGuard===true||aquaticOffGuard(target,tileMap);
+  const isOffGuard=offGuard||opts?.activityOffGuard===true||aquaticOffGuard(target,tileMap)||
+    (!!attacker&&!opts?.area&&!opts?.trapAttack&&publishedTerrainAdvantageOffGuard(attacker,target,tileMap));
   const owned=ownedCombatFlatModifiers(target,'ac',{raging:hasCondition(target,'Raging')});
   // Geometry and legacy effect adapters contribute candidates; C owns the
   // sign-specific typed stacking. Do not count inherited Off-Guard twice.
@@ -50,6 +54,7 @@ export function getEffectiveAC(
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock),
     ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),
+    ...(!opts?.area&&attacker?avowedInsightDefenseModifiers(target,attacker):[]),
     ...trapFinderModifiers(target,opts?.trapAttack&&!opts?.area),
     {source:'Lay on Hands penalty',type:'status',value:-getConditionValue(target,'Lay on Hands Penalty')},
     {source:'Lay on Hands AC',type:'status',value:getConditionValue(target,'Lay on Hands AC')},
@@ -70,6 +75,8 @@ export function getEffectiveAC(
     // Mountain Stance (+4 item, Dex cap +0) and Crane Stance (+1 circumstance).
     {source:'Stance (item AC, Dex cap)',type:'untyped',value:target.side==='pc'?stanceAcModifiers(target).item:0},
     {source:'Stance',type:'circumstance',value:target.side==='pc'?stanceAcModifiers(target).circumstance:0},
+    {source:'Mountain Stronghold',type:'circumstance',value:hasCondition(target,'Mountain Stronghold')?2:0},
+    {source:'Rain of Embers Stance',type:'status',value:target.side==='pc'?stanceStatusAC(target):0},
   ];
   const rider=allCombatants.find(c=>c.id===target.mountedRiderId&&c.mountedOnId===target.id);
   if(rider&&ridingFeat(rider,'Mounted Shield')&&rider.shield&&rider.shieldHeld!==false&&!isShieldBroken(rider.shield)&&hasCondition(rider,'Shield Raised'))
@@ -82,10 +89,10 @@ export function getEffectiveAC(
   if(hasCondition(target,'Magic Shield'))candidates.push({source:'Magic Shield',type:'circumstance',value:1});
 
   // Cover: lesser (+1, a creature in the way), standard (+2, cover terrain), greater (+4, Take Cover behind standard)
-  let coverBonus = 0;
+  let coverBonus = animalShieldCover(target,allCombatants);
   if (attacker) {
     const los = checkCreatureLine(attacker,target,tileMap);
-    coverBonus = los.coverBonus;
+    coverBonus = Math.max(coverBonus,los.coverBonus);
     coverBonus=Math.max(coverBonus,creatureCoverBonus(attacker,target,allCombatants,opts?.ranged===true&&ownsStarlitSpan(attacker)&&activeClassStance(attacker)==='Arcane Cascade'),studentWaterCover(target,attacker,tileMap));
   }
   if(attacker && !opts?.area && legchairCover(allCombatants,target.id)){
@@ -124,7 +131,7 @@ export function getAreaCoverBonus(
   oy: number,
   tileMap: Map<string, GridTile>
 ): number {
-  let cover = Math.max(checkCreatureLine({x:ox,y:oy},target,tileMap).coverBonus,studentWaterCover(target,{x:ox,y:oy},tileMap));
+  let cover = Math.max(animalShieldCover(target),checkCreatureLine({x:ox,y:oy},target,tileMap).coverBonus,studentWaterCover(target,{x:ox,y:oy},tileMap));
   if (hasCondition(target, 'Taking Cover')) cover = cover >= 2 ? 4 : Math.max(cover, 2);
   return cover;
 }

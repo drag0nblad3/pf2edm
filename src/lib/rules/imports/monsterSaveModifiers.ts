@@ -1,3 +1,6 @@
+import {isPublishedPreciseTremorsenseRoot} from '../integration/impreciseGroundSense';
+import {isPublishedNaturalMagicRoot} from '../integration/publishedNaturalMagic';
+import {isPublishedFerocityRoot,isPublishedAquaticPredatorRoot,publishedFerocity} from '../integration/publishedDamagePassives';
 import {isPublishedMonsterSwimRoot} from '../integration/publishedMonsterSpeeds';
 import {isPublishedAllAroundVisionRoot} from '../integration/monsterAllAroundVision';
 import {isPublishedContextCheckRoot} from '../integration/monsterContextChecks';
@@ -51,7 +54,7 @@ if(actionCatalog.revision===catalog.revision)for(const r of actionCatalog.record
   actionByParent.set(r.parentId,list);
  });
 }
-const savedParent=(id:string)=>isPublishedMonsterSwimRoot(id)||isPublishedAllAroundVisionRoot(id)||isPublishedEnemyStrikeRiderRoot(id)||isPublishedStrikeSaveRiderRoot(id)||isPublishedOriginDefenseRoot(id)||isPublishedMaulerRoot(id)||isElementalResonanceRoot(id)||isLowVenomRoot(id)||isCommonerMobRoot(id)||isFlashBeetleRoot(id)||isLowLevelPrecisionRoot(id)||byParent.has(id)||actionByParent.has(id)||isPublishedRadialFollowupRoot(id)||isPublishedMonsterTerrainRoot(id)||isPublishedContextCheckRoot(id);
+const savedParent=(id:string)=>isPublishedPreciseTremorsenseRoot(id)||isPublishedNaturalMagicRoot(id)||isPublishedMonsterSwimRoot(id)||isPublishedAllAroundVisionRoot(id)||isPublishedEnemyStrikeRiderRoot(id)||isPublishedStrikeSaveRiderRoot(id)||isPublishedOriginDefenseRoot(id)||isPublishedMaulerRoot(id)||isElementalResonanceRoot(id)||isLowVenomRoot(id)||isCommonerMobRoot(id)||isFlashBeetleRoot(id)||isLowLevelPrecisionRoot(id)||byParent.has(id)||actionByParent.has(id)||isPublishedRadialFollowupRoot(id)||isPublishedMonsterTerrainRoot(id)||isPublishedContextCheckRoot(id);
 
 export const orcScrapperRootId='pathfinder-monster-core:YReM6QbqwUz3UTP7';
 const byId=new Map(catalog.records.map(r=>[r.id,r]));
@@ -67,7 +70,7 @@ export function expectedMonsterSaveRoots(enemies:readonly EnemyStatblock[],world
  const flags=new Set(worldFlags);
  enemies.forEach((enemy,index)=>{
   if(enemy.conditionalFlag&&Boolean(enemy.spawnOnlyIfFlag)!==flags.has(enemy.conditionalFlag))return;
-  if(!enemy.compendiumId||(!savedParent(enemy.compendiumId)&&!hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.compendiumId!==bosunRootId&&enemy.compendiumId!==dockhandRootId&&enemy.compendiumId!==guardRootId&&!isPublishedKeenEyesRoot(enemy.compendiumId)&&enemy.compendiumId!==wispRootId&&enemy.compendiumId!==boneScavengerRootId&&enemy.compendiumId!==orcScrapperRootId&&!isReviewedScentRoot(enemy.compendiumId)&&!isReviewedGrabRoot(enemy.compendiumId)&&!isPublishedManeuverRoot(enemy.compendiumId)&&!isPublishedReloadRoot(enemy.compendiumId)&&!isPublishedKickbackRoot(enemy.compendiumId)&&enemy.compendiumId!==kroothRoot&&!isSedacthyRoot(enemy.compendiumId)&&!isPublishedWaterSenseRoot(enemy.compendiumId)&&!isPublishedRangedPrecisionRoot(enemy.compendiumId)&&!isPublishedEnemyEphemeralRoot(enemy.compendiumId))||!enemy.id)return;
+  if(!enemy.compendiumId||(!savedParent(enemy.compendiumId)&&!hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.compendiumId!==bosunRootId&&enemy.compendiumId!==dockhandRootId&&enemy.compendiumId!==guardRootId&&!isPublishedKeenEyesRoot(enemy.compendiumId)&&enemy.compendiumId!==wispRootId&&enemy.compendiumId!==boneScavengerRootId&&!isPublishedFerocityRoot(enemy.compendiumId)&&!isPublishedAquaticPredatorRoot(enemy.compendiumId)&&!isReviewedScentRoot(enemy.compendiumId)&&!isReviewedGrabRoot(enemy.compendiumId)&&!isPublishedManeuverRoot(enemy.compendiumId)&&!isPublishedReloadRoot(enemy.compendiumId)&&!isPublishedKickbackRoot(enemy.compendiumId)&&enemy.compendiumId!==kroothRoot&&!isSedacthyRoot(enemy.compendiumId)&&!isPublishedWaterSenseRoot(enemy.compendiumId)&&!isPublishedRangedPrecisionRoot(enemy.compendiumId)&&!isPublishedEnemyEphemeralRoot(enemy.compendiumId))||!enemy.id)return;
   const actorId=`comb-en-${enemy.id}-${index}`;
   const suppressed=hasReviewedMonsterDamageDefense(enemy.compendiumId)&&enemy.traits.some(t=>t.toLowerCase()==='construct')&&flagEffects?.some(f=>f.effectType==='remove_construct_resistance'&&flags.has(f.flag));
   roots.set(actorId,{parentId:enemy.compendiumId,revision:catalog.revision,placementId:enemy.id,actorId,...(suppressed?{resistanceSuppressed:true as const}:{})});
@@ -78,7 +81,7 @@ type MonsterOwner=Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'
 function currentRoot(actor:MonsterOwner):MonsterSaveRoot|undefined{
  const root=actor.monsterSaveRoot;
  if(actor.side!=='enemy'||!root||root.revision!==catalog.revision||root.actorId!==actor.id||
-   root.placementId!==actor.sourceEnemyId||!root.placementId||(!savedParent(root.parentId)&&!hasReviewedMonsterDamageDefense(root.parentId)&&root.parentId!==bosunRootId&&root.parentId!==dockhandRootId&&root.parentId!==guardRootId&&!isPublishedKeenEyesRoot(root.parentId)&&root.parentId!==wispRootId&&root.parentId!==boneScavengerRootId&&root.parentId!==orcScrapperRootId&&!isReviewedScentRoot(root.parentId)&&!isReviewedGrabRoot(root.parentId)&&!isPublishedManeuverRoot(root.parentId)&&!isPublishedReloadRoot(root.parentId)&&!isPublishedKickbackRoot(root.parentId)&&root.parentId!==kroothRoot&&!isSedacthyRoot(root.parentId)&&!isPublishedWaterSenseRoot(root.parentId)&&!isPublishedRangedPrecisionRoot(root.parentId)&&!isPublishedEnemyEphemeralRoot(root.parentId))||
+   root.placementId!==actor.sourceEnemyId||!root.placementId||(!savedParent(root.parentId)&&!hasReviewedMonsterDamageDefense(root.parentId)&&root.parentId!==bosunRootId&&root.parentId!==dockhandRootId&&root.parentId!==guardRootId&&!isPublishedKeenEyesRoot(root.parentId)&&root.parentId!==wispRootId&&root.parentId!==boneScavengerRootId&&!isPublishedFerocityRoot(root.parentId)&&!isPublishedAquaticPredatorRoot(root.parentId)&&!isReviewedScentRoot(root.parentId)&&!isReviewedGrabRoot(root.parentId)&&!isPublishedManeuverRoot(root.parentId)&&!isPublishedReloadRoot(root.parentId)&&!isPublishedKickbackRoot(root.parentId)&&root.parentId!==kroothRoot&&!isSedacthyRoot(root.parentId)&&!isPublishedWaterSenseRoot(root.parentId)&&!isPublishedRangedPrecisionRoot(root.parentId)&&!isPublishedEnemyEphemeralRoot(root.parentId))||
    (root.resistanceSuppressed!==undefined&&(root.resistanceSuppressed!==true||!hasReviewedMonsterDamageDefense(root.parentId))))return;
  return root;
 }
@@ -115,10 +118,17 @@ export function publishedMonsterSaveSource(parentId:string,ability:{name:string;
 /** Content binding to the existing effect-trait and typed modifier stages.
  * An old save or a custom monster with no archived occurrence is unchanged.
  * Never infer magical/tradition/origin context from a creature or damage type. */
-export function monsterEffectSaveModifiers(actor:MonsterOwner,save:SaveKey,traits?:readonly string[]):NumericModifier[]{
+export function monsterEffectSaveModifiers(actor:MonsterOwner,save:SaveKey,traits?:readonly string[],magical?:boolean):NumericModifier[]{
  const root=currentRoot(actor);
- if(!root||traits===undefined||monsterSaveOwnershipIssue(actor))return [];
+ if(!root||(traits===undefined&&magical===undefined)||monsterSaveOwnershipIssue(actor))return [];
  const scope=effectTraitScope(traits,catalog.domain);
+ // Foundry item:magical is a source fact, not an effect trait. Unknown
+ // origin must remain unmapped; a mundane effect must not receive the bonus.
+ if(magical!==undefined){
+  const option='effect:source:magical';
+  scope.options.set('item:magical',option);
+  if(magical===true)scope.activeOptions.push(option);
+ }
  const candidates:NumericModifier[]=[];
  for(const ability of actor.abilities??[]){
   const id=ability.publishedSaveSourceId;
@@ -142,6 +152,12 @@ export function monsterEffectSaveModifiers(actor:MonsterOwner,save:SaveKey,trait
   if(byId.has(itemId))continue;
   const rule=g.rule;
   if(rule.selector!=='saving-throw'&&rule.selector!==save)continue;
+  if(JSON.stringify(rule.predicate)==='["item:magical"]'){
+   // The exact root and pinned rule are authoritative; also require the
+   // published passive to be present, not copied or removed from inventory.
+   const owned=actor.abilities?.filter(a=>a.name===g.name)??[];
+   if(owned.length!==1||owned[0].type!=='passive'||owned[0].actions!=='free'||owned[0].description!=='Published rule (manual unless separately automated): '+g.name)continue;
+  }
   const translated=translatePredicate(rule.predicate,scope.options);
   if(translated.status!=='candidate'||!isPredicate(translated.predicate))continue;
   const source:RuleSource={id:itemId,kind:'creature',name:g.name,edition:g.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+actionCatalog.revision+':'+g.file};
@@ -152,14 +168,8 @@ export function monsterEffectSaveModifiers(actor:MonsterOwner,save:SaveKey,trait
  return candidates;
 }
 
-/** Pinned Monster Core Orc Scrapper, occurrence CellesdPVQW5Dk8g.
- * The compact importer retains the glossary reference, not the occurrence ID.
- * Only the reviewed parent and unique complete reference bind this reaction. */
 export function hasReviewedOrcFerocity(actor:MonsterOwner):boolean{
- const root=currentRoot(actor);
- if(root?.parentId!==orcScrapperRootId||monsterSaveOwnershipIssue(actor))return false;
- const rows=actor.abilities?.filter(a=>a.name==='Ferocity')??[];
- return rows.length===1&&rows[0].actions==='reaction'&&rows[0].type==='manual'&&rows[0].traits?.length===0&&rows[0].description==='Published rule (manual unless separately automated): [Reference: Ferocity]';
+ return !monsterSaveOwnershipIssue(actor)&&publishedFerocity(actor);
 }
 
 /** A source-reviewed action predicate modifies the defensive DC, not a

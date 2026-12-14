@@ -1,3 +1,7 @@
+import {consumeCriticalCooperation} from '../lib/rules/imports/archetypeGrants';
+import {monkManeuverWeapon} from '../lib/rules/combat/monkManeuverWeapon';
+import {stanceFeintDefense} from '../lib/earlyClassFeatures';
+import {recordTerrifyingResistance} from '../lib/rules/integration/terrifyingResistance';
 import {accompanist,threatDisplay} from '../lib/rules/integration/familiarSupport';
 import {classFeatCrushingGrabDamage,type GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
 import {escapeMapPenalty} from '../lib/rules/exploration/lowLevelSkillFeats';
@@ -305,7 +309,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     const ownGrip=heldByGrappler(target,activeCombatant.id);
     const renewingHandGrip=kind==='grapple'&&ownGrip.some(c=>c.combatGrabHold);
     const traitWeapon = maneuverTraitName&&!renewingHandGrip
-      ? activeCombatant.weapons.find(
+      ? activeCombatant.weapons.map(w=>monkManeuverWeapon(activeCombatant,w,target,storedCombatants,kind)).find(
           (w) => !w.isRanged && weaponReady(activeCombatant,w)&&w.traits.some((t) => t.trim().toLowerCase()===maneuverTraitName)
         )
       : undefined;
@@ -389,7 +393,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       reposition:{dc:maneuverDefenseDC(target,'fortitude','reposition'),stat:'fortitude' as const,label:'Reposition'},
       grapple: { dc: resolveAthleticsDefenseDC(target,'fortitude','grapple'), stat: 'fortitude' as const, label: 'Grapple' },
       disarm: { dc: maneuverDefenseDC(target,'reflex','disarm'), stat: 'reflex' as const, label: 'Disarm' },
-      feint: { dc: resolveCombatPerceptionDC(target,activeCombatant.id).dc, stat: 'perception' as const, label: overextend?'Overextending Feint':maneuverSkill==='performance'?'Feint (Performance)':'Feint' },
+      feint: { dc: resolveCombatPerceptionDC(target,activeCombatant.id,stanceFeintDefense(target)).dc, stat: 'perception' as const, label: overextend?'Overextending Feint':maneuverSkill==='performance'?'Feint (Performance)':'Feint' },
     }[kind];
 
     const bravado=swashbucklerBravado(activeCombatant,kind);
@@ -410,7 +414,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       {source:'disarm-grip',type:'circumstance',value:disarmBonus},
       {source:'guidance',type:'status',value:guidanceBonus(activeCombatant.conditions)},
     ]).total;
-    if(!fixed)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:isAttackManeuver?consumeMonsterHunterReward(consumeGuidance(c.conditions),'Monster Hunter',target.id):consumeGuidance(c.conditions)}:c));
+    if(!fixed)setCombatants(prev=>prev.map(c=>{if(c.id!==activeCombatant.id)return c;const conditions=consumeGuidance(consumeCriticalCooperation(c,target.id,kind,maneuverSkill));return {...c,conditions:isAttackManeuver?consumeMonsterHunterReward(conditions,'Monster Hunter',target.id):conditions};}));
     // Hero Point: a failed maneuver can be rerolled before its outcome is applied.
     const maneuverActor = activeCombatant;
     const rolledDegreeOf=(n:number)=>{
@@ -462,7 +466,7 @@ export function executeLegacyBoardSkill(ports:Ports,
         const grants=skillActionContributions(activeCombatant,{...intimidationContext,degree:deg}).grants.map(g=>({...g,expiresOnId:target.id}));
         const immune=explicitEffectTraitImmunities(target,['mental','emotion','fear']).length>0;
         if(immune){appliedLabel='IMMUNE';extraNote=' Target is immune to the effect.';}
-        else {setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Frightened',value:val},...grants],origin));if(grants.length)extraNote=' Terrified Retreat: Fleeing for 1 round.';}
+        else {setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Frightened',value:val},...grants],origin).map(c=>c.id===activeCombatant.id?recordTerrifyingResistance(c,target,deg,strikeGeometry?.nowSeconds):c));if(grants.length)extraNote=' Terrified Retreat: Fleeing for 1 round.';}
       } else if (kind === 'trip') {
         appliedLabel = 'PRONE';
         const origin={sourceId:activeCombatant.id,applicationId:'legacy:maneuver:'+(++pilotSequence.current)};

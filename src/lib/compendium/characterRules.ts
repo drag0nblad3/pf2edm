@@ -1,3 +1,4 @@
+import {MONK_STANCES} from '../earlyClassFeatures';
 import type { ConditionName, ImportedFeat, WeaponGroup } from '../../types/pf2e';
 import { featFromCompendium, lookupCompendiumFeat } from '../pf2eRulesCompendium';
 import { loadResolvedRulesCache } from './resolvedCache';
@@ -100,6 +101,20 @@ function classifyFeatDisplay(
     return {id,name,category,level,extra,actions:2,summary:'Ranged Strike against hunted prey; +2 circumstance to hit; ignores concealment and lesser cover.',
       combatActionKey:'hunters_aim',ruleStatus:'automated',rulesText:hit?.d,traits:hit?.t,prerequisites:hit?.pre,sourceBook:hit?.src};
   }
+  // Bind the newer native stance definitions before stale generated metadata.
+  const stance=category==='Class'?Object.entries(MONK_STANCES).find(([label])=>label.toLowerCase()===norm&&['gorilla stance','reflective ripple stance','flood stance','rain of embers stance','stumbling stance','rushing goat stance','twisting petal stance','stoked flame stance','jellyfish stance'].includes(norm)):undefined;
+  if(stance){
+    const source=lookupCompendiumFeat(name),attack=stance[1].attack;
+    return {id,name,category,level,extra,actions:1,summary:`Enter stance to use ${attack.name} (1d${attack.die} ${attack.damageType}); see stance rules for additional benefits.`,rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'class_stance',ruleStatus:'resolved'};
+  }
+  if(category==='Class'&&['wolf drag','one-inch punch','tiger slash','gorilla pound'].includes(norm)){
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:norm==='gorilla pound'?1:2,summary:norm==='gorilla pound'?'Demoralize, then gorilla slam Strike with circumstance damage equal to triple the target’s Frightened value.':norm==='wolf drag'?'Wolf jaw Strike gains fatal d12 and knocks target prone on hit.':norm==='one-inch punch'?'Two or three actions for a single Strike with scaling extra weapon damage dice.':'Tiger claw Strike gains extra weapon dice and adds Strength to critical bleed. Optional push requires manual adjudication.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'monk_strike',ruleStatus:'resolved'};
+  }
+  if(category==='Class'&&(norm==='mountain stronghold'||norm==='tributary circulation')){
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:norm==='mountain stronghold'?'+2 circumstance AC until your next turn; Mountain Stance Dex cap becomes +1.':'Spend 1 action for +2 circumstance to Will and poison saves; 2 actions also attempt DC 10 persistent poison recovery.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'monk_defense',ruleStatus:'resolved'};
+  }
   const cache = loadResolvedRulesCache();
   const cached = cache.feats[norm];
 
@@ -119,6 +134,10 @@ function classifyFeatDisplay(
   if(norm==='fascinating performance'&&(category==='Skill'||category==='General')){
     const source=lookupCompendiumFeat(name);
     return {id,name,category,level,extra,actions:1,summary:'Perform against Will DC; critical success fascinates for 1 round in combat, with incapacitation. Focused Fascination permits single-target success. Board selects one observer.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'fascinating_performance',ruleStatus:'resolved'};
+  }
+  if(norm==='dirty trick'&&category==='Skill'){
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:1,summary:'Free hand: Thievery vs Reflex DC; Clumsy 1 for one round (critical success until Interact), critical failure Prone. Manipulate reaction windows not yet integrated.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'dirty_trick',ruleStatus:'resolved'};
   }
   if(norm==='bon mot'&&(category==='Skill'||category==='General')){
     const source=lookupCompendiumFeat(name);

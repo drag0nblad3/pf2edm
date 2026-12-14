@@ -1,3 +1,6 @@
+import {settleInnerFireStrike} from './innerFireContact';
+import {settleTigerPush} from './tigerSlashPush';
+import {settleMetalContact} from './metalJunctionContact';
 import {applySubmergedAirLoss} from './aquaticBreath';
 import type {Combatant,DamagePacket,DamageComponent,ConditionInstance} from '../../../types/pf2e';
 import type {ActionInstance,RandomSource,Json,StateChange,RuleEvent} from '../core/contracts';
@@ -21,18 +24,23 @@ const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,data:RuleEvent['data']):RuleEvent{
  return {id:instance.id+':'+phase,type:phase,transactionId:instance.rootId,actorId:instance.actorId,actionId:STRIKE,targetIds:[targetId],instance,data};
 }
-export interface PendingStrikeDamage { aquaticResistance?:boolean; lifelinkOwnerId?:string; saveRider?:StrikeSaveRiderPlan; crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
+export interface PendingStrikeDamage { tigerPushWeaponId?:string; aquaticResistance?:boolean; lifelinkOwnerId?:string; saveRider?:StrikeSaveRiderPlan; crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
 export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority,geometry?:StrikeGeometry){
  const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
  const roll=dieRollerFromRandom(random);
  const input={targetId:plan.targetId,rawDamage:amount,damageType:plan.damageType,isCrit:plan.critical,extra:{aquaticResistance:plan.aquaticResistance,lifelinkOwnerId:plan.lifelinkOwnerId,packets:plan.packets,persistent:plan.persistent,attackerId:plan.attackerId,physicalAttack:true,strike:true,criticalAttack:plan.criticalAttack??plan.critical,blockHardness:plan.blockHardness,magicShieldHardness:plan.magicShieldHardness,phaseFamiliarResistance:plan.phaseFamiliarResistance,nonlethal:plan.nonlethal,orcFerocity:plan.orcFerocity,damageSource:plan.damageSource,boneArmor:plan.boneArmor,sacrifice:plan.sacrifice}};
  const authority=directRegenerationDamageAuthority(regeneration,plan.targetId,!!plan.boneArmor);
  const settledDamage=applyCombatDamage([...state],input,plan.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},authority);
- const preview={...settledDamage,state:(plan.criticalAttack??plan.critical)&&plan.aquaticResistance===true?settledDamage.state.map(a=>a.id===plan.targetId?applySubmergedAirLoss(a,true,instance.id+':strike.damage','critical-hit'):a):settledDamage.state};
- const change:StateChange={id:instance.id+':strike.damage',type:'strike.damage',entityId:plan.targetId,source:strikeSource,data:{...(plan.lifelinkOwnerId?{lifelinkOwnerId:plan.lifelinkOwnerId}:{}),amount,damageType:plan.damageType,critical:plan.critical,criticalAttack:plan.criticalAttack??plan.critical,packets:json(plan.packets),persistent:json(plan.persistent),attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice,...(plan.aquaticResistance===true?{aquaticResistance:true}:{}),...(authority?{regenerationBound:true}:{}),...(plan.boneArmor===undefined?{}:{boneArmor:json(plan.boneArmor)}),...(plan.nonlethal===true?{nonlethal:true}:{}),...(plan.orcFerocity===true?{orcFerocity:true}:{}),...(plan.damageSource===undefined?{}:{damageSource:json(plan.damageSource)}),...(plan.blockHardness===undefined?{}:{blockHardness:plan.blockHardness}),...(plan.magicShieldHardness===undefined?{}:{magicShieldHardness:plan.magicShieldHardness}),...(plan.phaseFamiliarResistance===undefined?{}:{phaseFamiliarResistance:plan.phaseFamiliarResistance}),...(plan.sacrifice?{sacrifice:json(plan.sacrifice)}:{})}};
+ const metalWeapon=geometry&&instance.mode==='ordinary'&&instance.actionId===STRIKE&&!plan.lifelinkOwnerId&&!plan.sacrifice&&!plan.splashFollowup&&plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined;
+ const metalDice:number[]=[];
+ const metal=metalWeapon&&geometry?settleMetalContact(state,settledDamage,instance.id,plan.attackerId,plan.targetId,metalWeapon,geometry,sides=>{const n=roll(sides);metalDice.push(n);return n;}):undefined;
+ const afterContact=metal?.result.state??settledDamage.state;
+ const preview={...settledDamage,state:(plan.criticalAttack??plan.critical)&&plan.aquaticResistance===true?afterContact.map(a=>a.id===plan.targetId?applySubmergedAirLoss(a,true,instance.id+':strike.damage','critical-hit'):a):afterContact};
+ const change:StateChange={id:instance.id+':strike.damage',type:'strike.damage',entityId:plan.targetId,source:strikeSource,data:{...(plan.lifelinkOwnerId?{lifelinkOwnerId:plan.lifelinkOwnerId}:{}),amount,damageType:plan.damageType,critical:plan.critical,criticalAttack:plan.criticalAttack??plan.critical,packets:json(plan.packets),persistent:json(plan.persistent),attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice,...(metal?{metalContactWeaponId:metalWeapon!,metalDice}:{}),...(plan.aquaticResistance===true?{aquaticResistance:true}:{}),...(authority?{regenerationBound:true}:{}),...(plan.boneArmor===undefined?{}:{boneArmor:json(plan.boneArmor)}),...(plan.nonlethal===true?{nonlethal:true}:{}),...(plan.orcFerocity===true?{orcFerocity:true}:{}),...(plan.damageSource===undefined?{}:{damageSource:json(plan.damageSource)}),...(plan.blockHardness===undefined?{}:{blockHardness:plan.blockHardness}),...(plan.magicShieldHardness===undefined?{}:{magicShieldHardness:plan.magicShieldHardness}),...(plan.phaseFamiliarResistance===undefined?{}:{phaseFamiliarResistance:plan.phaseFamiliarResistance}),...(plan.sacrifice?{sacrifice:json(plan.sacrifice)}:{})}};
  const recipient=plan.lifelinkOwnerId??plan.targetId;
  const before=state.find(c=>c.id===recipient)?.currentHp??0,after=preview.state.find(c=>c.id===recipient)?.currentHp??0;
  const events=[event(instance,'damage.after',recipient,{amount:preview.damage,hpLost:Math.max(0,before-after),...mitigationEventFields(preview.mitigation)})];
+ if(metal)events.push({...event(instance,'damage.after',plan.attackerId,{amount:metal.result.damage,hpLost:metal.result.hpDamage,damageType:metal.effect.type}),id:instance.id+':metal-junction:damage.after',actorId:plan.targetId,actionId:'class-features:21JjdNW0RQ2LfaH3'});
  if(plan.sacrifice){
    const casterId=plan.sacrifice.casterId;
    events.push({...event(instance,'damage.after',casterId,{amount:plan.sacrifice.amount,hpLost:Math.max(0,(state.find(c=>c.id===casterId)?.currentHp??0)-(preview.state.find(c=>c.id===casterId)?.currentHp??0))}),id:instance.id+':sacrifice:damage.after',actorId:casterId,actionId:'spells:rQYob0QMJ0I1U2sU'});
@@ -43,6 +51,11 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  }
  // Only a direct, ordinary Strike carries the hit-history authority used by this port.
  const complete=(changes:StateChange[],events:RuleEvent[],settled:Combatant[])=>{
+   if(plan.tigerPushWeaponId&&geometry){const pushed=settleTigerPush(settled,instance,plan.targetId,plan.tigerPushWeaponId,geometry);changes=[...changes,...pushed.changes];events=[...events,...pushed.events];settled=pushed.state;}
+   if(instance.mode==='ordinary'&&instance.actionId===STRIKE&&plan.crashStrike?.targetId===plan.targetId&&geometry){
+     const inner=settleInnerFireStrike(settled,instance,plan.targetId,plan.crashStrike.weaponId,geometry,random);
+     changes=[...changes,...inner.changes];events=[...events,...inner.events];settled=inner.state;
+   }
    const contact=instance.mode==='ordinary'&&instance.actionId===STRIKE&&plan.crashStrike?.targetId===plan.targetId&&geometry?
       settleStrikeContactRetaliation(settled,instance,plan.targetId,plan.crashStrike.weaponId,geometry,random):undefined;
    return contact?{changes:[...changes,...contact.changes],events:[...events,...contact.events],state:contact.state,trace:[]}:{changes,events,state:settled,trace:[]};

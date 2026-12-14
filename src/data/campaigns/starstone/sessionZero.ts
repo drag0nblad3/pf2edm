@@ -69,7 +69,7 @@ export const INITIAL_SESSION_ZERO: SessionModule = {
       title: 'The City at the Center of the World',
       location: 'Absalom · Grand Lodge gates',
       backdropUrl: grandLodgeHero,
-      narration: 'Your ship reaches Absalom, a great port on the Isle of Kortos. Merchants, pilgrims and adventurers crowd its streets beneath the distant Starstone Cathedral. You have come to the Grand Lodge in the Foreign Quarter to join the Pathfinder Society, an organization that explores ruins, records discoveries and shares knowledge. Open your character sheet to see your skills, equipment, Hit Points and defenses. Choose an exploration activity, then try one skill check before entering the Lodge.',
+      narration: 'Your ship reaches Absalom, a great port on the Isle of Kortos. Merchants, pilgrims and adventurers crowd its streets beneath the distant Starstone Cathedral. You have come to the Grand Lodge in the Foreign Quarter to join the Pathfinder Society, an organization that explores ruins, records discoveries and shares knowledge. Open your character sheet to see your skills, equipment, Hit Points and defenses. Your Adventurer’s Kit bundles ordinary rope, hooks, crowbars, chalk, pitons and travel sundries into one item; keep it accessible. Buy a replacement from the Lodge merchant if needed. Backpacks, light sources and specialist toolkits are separate. Choose an exploration activity, then try one skill check before entering the Lodge.',
       allowExplorationActivityPick: true,
       hotspots: [
         {
