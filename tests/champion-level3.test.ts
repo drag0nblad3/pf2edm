@@ -272,3 +272,20 @@ import {propertyRuneCriticalConditions,propertyRunePersistent} from '../src/lib/
  assert.equal(propertyRuneCriticalConditions(armActor,vital.weapons[0],undead,true,armActor.id)[0]?.durationRounds,2);
  assert.deepEqual(propertyRunePersistent(vital.weapons[0],{...undead,traits:['beast']},true),[]);
 }
+
+import {projectBlessedShield,advanceBlessedShield} from '../src/lib/rules/progression/champion';
+{
+ const minor=projectBlessedShield(nativeShield,3);
+ assert.equal(minor.maxHp,64);
+ assert.equal(projectBlessedShield(minor,3).maxHp,64);
+ const damaged={...minor,currentHp:40};
+ const greater=projectBlessedShield(damaged,7);
+ assert.equal(greater.maxHp,72); // steel shield +52 HP, capped at 80
+ assert.equal(greater.currentHp,48);
+ assert.equal(projectBlessedShield({...minor,currentHp:0},7).currentHp,0);
+ const sturdy={name:'Sturdy Shield (Lesser)',acBonus:2,hardness:10,maxHp:80,currentHp:69,equipmentSourceId:'equipment:nDZX25OwoN0Imrq6'};
+ assert.equal(projectBlessedShield(sturdy,7).hardness,11);
+ assert.equal(projectBlessedShield(sturdy,3).hardness,10);
+ const leveled=advanceBlessedShield({...shieldBlessed,level:6},7)!;
+ assert.equal(leveled.maxHp,72);
+}
