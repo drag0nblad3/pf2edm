@@ -1,3 +1,5 @@
+import {gustingSaveSpellRequest} from '../lib/rules/integration/atomicSpellSave';
+import type {GustingChoice} from '../lib/rules/integration/directGustingSpell';
 import {shootingStarIgnoresConcealment} from '../lib/rules/integration/magusShootingStar';
 import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
 import {settleOrdinaryStabilization} from '../lib/rules/integration/dyingState';
@@ -56,7 +58,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number}}
+    selection?: {deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number};gusting?:GustingChoice}
   ): void {
   const { encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves, reviewedAuras, setReviewedAuras } = ports;
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
@@ -73,6 +75,21 @@ export function executeLegacyBoardSpell(ports:Ports,
       spell=castPlan.spell;
     }
     if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
+    if(selection?.gusting){
+      const geometry=boardStrikeGeometry().strike;
+      if(!castChoice||!castPlan?.ok||!chosenTarget||!geometry||spellshapeActive||reachSpellActive||widenSpellActive||bloodMagicSelection||castPlan.option.psiAmp||castPlan.option.bondedRecall||!canPay(activeCombatant,cost+1))return;
+      const request=gustingSaveSpellRequest('board:spell:gusting:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},chosenTarget.id,selection.gusting);
+      if(!request||!canRouteDirectSaveSpell(combatantSnapshot,request,geometry,spell)){pushLog({actorName:activeCombatant.name,side:'pc',action:'Gusting Spell',detail:'No supported combined flight and casting route for this selection.'});return;}
+      ++pilotSequence.current;
+      const expected=combatantSnapshot.revision,result=executeDirectSaveSpell(combatantSnapshot,request,expected,geometry,new SeededRandom(Math.floor(Math.random()*0x100000000)));
+      if(result.status!=='completed'&&result.status!=='disrupted'&&result.status!=='pending'){
+       pushLog({actorName:activeCombatant.name,side:'pc',action:'Gusting Spell',detail:result.status==='rejected'?result.issues.map(i=>i.message).join('; '):'Cast was not committed.'});return;
+      }
+      pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');
+      setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
+      castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);
+      return;
+    }
     const publishAtomic=(result:ReturnType<typeof executeDirectSaveSpell>,expected:number)=>{
       if(result.status!=='completed'&&result.status!=='disrupted'&&result.status!=='pending'){
         pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='rejected'?result.issues.map(i=>i.message).join('; '):'Cast was not committed.'});return;
