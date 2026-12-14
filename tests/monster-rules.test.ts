@@ -151,3 +151,5 @@ import './monster-rules.published-damage-passives.cases';
 import './monster-rules.drench.cases';
 
 import './monster-rules.wriggling-rush.cases';
+
+import './monster-rules.precise-surface-senses.cases';

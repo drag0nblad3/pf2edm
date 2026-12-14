@@ -1294,7 +1294,16 @@
   },
   {
     "id": "sense.precise-imprecise",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/impreciseWaterSense.ts",
+      "symbol": "preciseWavesenseReaches"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/combat/visibility.ts: precise nonvisual surface targeting",
+      "src/lib/rules/integration/packAnimalSeek.ts: precise water and ground detection through Seek"
+    ],
+    "testCandidate": "tests/monster-rules.precise-surface-senses.cases.ts"
   },
   {
     "id": "spell.cast",

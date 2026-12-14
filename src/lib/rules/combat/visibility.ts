@@ -1,3 +1,5 @@
+import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
+import {preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
 import {classFeatRangedStrikeTargetDC} from './classFeatPassives';
 import {nocturnalScentRange} from './levelSixClassFeats';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -167,7 +169,7 @@ export function getTargetVisibilityState(
   const motionReaches=motionRange!==undefined&&!checkCreatureLine(attacker,target,tileMap,motionRange).blocked;
   const bloodRange=publishedBloodScentRange(attacker);
   const preciseBlood=bloodRange!==undefined&&publishedBloodScentAcuity(attacker,target)==='precise'&&!checkCreatureLine(attacker,target,tileMap,bloodRange).blocked;
-  const nonvisualPrecise=motionReaches||preciseBlood;
+  const nonvisualPrecise=motionReaches||preciseBlood||preciseWavesenseReaches(attacker,target,tileMap)||preciseTremorsenseReaches(attacker,target,tileMap);
   const unseen = unseenStateFor(target, attacker);
   if (unseen === 'undetected') {
     return { state: 'hidden', flatCheckDC: hiddenDC, reason: `Target is Undetected (guess its square; DC ${hiddenDC} flat check)` };
