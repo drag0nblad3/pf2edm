@@ -32,7 +32,7 @@ export function runExpandedDedicationCases(build:Build){
 {
  const dancer=build('Fighter',4,{trainedSkills:['performance'],freeArchetypeFeats:['Fan Dancer Dedication','Petal Step'],selectedFeats:['Solo Dancer']});
  assert.equal(dancer.skills.performance.profRank,4);
- const actor={...dancer,side:'pc',firstRoundActive:true,conditions:[],x:0,y:0,skills:{performance:10}} as unknown as Combatant;
+ const actor={...dancer,side:'pc',firstRoundActive:true,conditions:[],x:0,y:0,skills:{performance:10},skillRanks:{performance:dancer.skills.performance.profRank}} as unknown as Combatant;
  const foe={...actor,side:'enemy' as const,id:'foe',currentHp:25,feats:[],x:1,firstTurnStarted:false};
  assert.equal(groundSenseReaches(foe,actor,new Map(),30),false);
  assert.equal(groundSenseReaches(foe,{...actor,feats:[]},new Map(),30),true);
