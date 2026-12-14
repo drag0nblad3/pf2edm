@@ -369,7 +369,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
             const save=spell.saveType??'will';
             const cover=!spell.isSpellAttack&&area&&save==='reflex'?getAreaCoverBonus(pc,area.origin.x,area.origin.y,tileMap):0;
             const spellDcTotal=resolveSpellDC(caster,ab.dc??0).total;
-            const saveOf=(n:number)=>betterCounterResult(resolveSpellSave(caster,pc,spell,save,n,spellDcTotal,[{source:'area:cover',type:'circumstance',value:cover},...commanderBannerFearModifiers(combatants,pc,save,spell.traits,{encounter,tileMap,lightSources,darknessZones})]),counterSpellResults.get(pc.id),(nat,total)=>applySpellIncapacitation(spell,caster.level,pc.level,'save',evaluateDegreeOfSuccess(nat,total,spellDcTotal)).degree);
+            const saveOf=(n:number)=>betterCounterResult(resolveSpellSave(caster,pc,spell,save,n,spellDcTotal,[{source:'area:cover',type:'circumstance',value:cover},...commanderBannerFearModifiers(combatants,pc,save,spell.traits,{encounter,tileMap,lightSources,darknessZones})],{effectClock:{encounterId:encounter.id,nowSeconds:freeGeometry.strike?.nowSeconds}}),counterSpellResults.get(pc.id),(nat,total)=>applySpellIncapacitation(spell,caster.level,pc.level,'save',evaluateDegreeOfSuccess(nat,total,spellDcTotal)).degree);
             const applyFor=(nat:number)=>{
               let deg:DegreeOfSuccess;
               let packets:DamagePacket[];

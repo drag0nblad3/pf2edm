@@ -1,3 +1,4 @@
+import {recordTerrifyingResistance} from '../lib/rules/integration/terrifyingResistance';
 import {accompanist,threatDisplay} from '../lib/rules/integration/familiarSupport';
 import {classFeatCrushingGrabDamage,type GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
 import {escapeMapPenalty} from '../lib/rules/exploration/lowLevelSkillFeats';
@@ -462,7 +463,7 @@ export function executeLegacyBoardSkill(ports:Ports,
         const grants=skillActionContributions(activeCombatant,{...intimidationContext,degree:deg}).grants.map(g=>({...g,expiresOnId:target.id}));
         const immune=explicitEffectTraitImmunities(target,['mental','emotion','fear']).length>0;
         if(immune){appliedLabel='IMMUNE';extraNote=' Target is immune to the effect.';}
-        else {setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Frightened',value:val},...grants],origin));if(grants.length)extraNote=' Terrified Retreat: Fleeing for 1 round.';}
+        else {setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Frightened',value:val},...grants],origin).map(c=>c.id===activeCombatant.id?recordTerrifyingResistance(c,target,deg,strikeGeometry?.nowSeconds):c));if(grants.length)extraNote=' Terrified Retreat: Fleeing for 1 round.';}
       } else if (kind === 'trip') {
         appliedLabel = 'PRONE';
         const origin={sourceId:activeCombatant.id,applicationId:'legacy:maneuver:'+(++pilotSequence.current)};
