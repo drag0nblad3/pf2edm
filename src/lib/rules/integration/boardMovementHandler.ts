@@ -10,7 +10,7 @@ import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRe
 import {jumpCells} from '../combat/jumping';
 import type {Combatant} from '../../../types/pf2e';
 import type {RuleEvent,ReactionChoice} from '../core/contracts';
-import {scuttleChoices,scuttleChange,isScuttleCompletion} from './publishedScuttle';
+import {scuttleChoices,scuttleChange,isScuttleCompletion,teamworkChoices,teamworkCompletionFacts} from './publishedScuttle';
 import {createMovementWindowHandler,type MovementPoint} from './movementWindows';
 import {movementTurnAllowed,type GroundGeometry} from './groundMovement';
 import {actorFor,mutate} from './basicCombatState';
@@ -47,6 +47,7 @@ const candidatesFor=(state:readonly Combatant[],actorId:string,event:RuleEvent)=
 };
 return createMovementWindowHandler<Combatant[]>({
   completionWindow:!!geometry?.strike,
+  completionFacts:(state,i,path,events)=>geometry?teamworkCompletionFacts(state,i,path,events,geometry):{},
   authorityKey:staticRegenerationAuthorityKey(geometry?.strike?.regeneration),
   validateResume:state=>{const issue=nativeRegenerationIssue(state,geometry?.encounter.id,geometry?.strike?.regeneration);if(issue)throw Error(issue);},
   path:(_state,invocation)=>{
@@ -139,7 +140,7 @@ return createMovementWindowHandler<Combatant[]>({
     return {...outcome,changes:[...outcome.changes,{id:invocation.occurrenceId+':extinguish-fire',type:'movement.reconcile-breath',entityId:actor.id,source:invocation.action.definition.source,data:{}}]};
   },
   enter:(state,invocation,from,to,index,_path,random)=>geometry?.movementConsequences&&invocation.action.definition.id!==FLY?resolveMovementEntry(state,invocation,from,to,index,geometry.tileMap,geometry.movementConsequences,random,geometry.strike?.regeneration,geometry.encounter):{status:'continue',changes:[],events:[],trace:[]},
-  candidates:(state,action,event)=>isScuttleCompletion(event)?geometry?scuttleChoices(state,event,geometry):[]:event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
+  candidates:(state,action,event)=>isScuttleCompletion(event)?geometry?[...scuttleChoices(state,event,geometry),...teamworkChoices(state,event,geometry)]:[]:event.type==='movement.leave'?candidatesFor(state,action.context.actorId,event).map(x=>x.choice):
     geometry?.strike?defensiveCandidates(state,event,geometry.strike):[],
   beginReaction:(state,action,choice,event,random)=>{
     if(isScuttleCompletion(event)){

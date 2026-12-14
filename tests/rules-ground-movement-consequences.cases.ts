@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import type {Combatant,CombatEncounterData} from '../src/types/pf2e';
 import {buildTileMap} from '../src/lib/combatEngine';
-import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,previewBasicAction,standRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,previewBasicAction,standRequest,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 const mover={id:'hero',name:'Hero',side:'pc',x:0,y:0,zFt:0,speedFt:25,reactionAvailable:true,conditions:[]} as unknown as Combatant;
 const geometry={encounter:{gridWidth:8,gridHeight:8} as CombatEncounterData,tileMap:buildTileMap([])};
 
@@ -283,4 +283,28 @@ import {movementTraversalProfile,movementTraversalStep} from '../src/lib/rules/c
  const blind={...actor,conditions:[{name:'Blinded' as const}]};
  const profile=movementTraversalProfile(blind,'stride');
  assert.equal(movementTraversalStep(blind,{x:0,y:0},{x:1,y:0},tiles,profile,0,false)?.cost,10);
+}
+
+// Tumbling Teamwork reuses the native completion reaction and Step.
+{
+ const actor:Combatant={...mover,level:2,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],skills:{acrobatics:10},skillRanks:{acrobatics:4},saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false,feats:[classifyImportedFeat('Tumbling Teamwork','Skill',2)]};
+ const foe:Combatant={...actor,id:'teamwork-foe',side:'enemy',x:2,saves:{fortitude:0,reflex:5,will:0},feats:[]};
+ const ally:Combatant={...actor,id:'teamwork-ally',x:2,y:1,feats:[]};
+ const g={...geometry,movementConsequences:{encounterLevel:2,hazardsDisabled:false,turnOwnerId:actor.id},strike:{...geometry,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true}};
+ const req=moveRequest('teamwork',actor.id,'tumble',3,0,['0,0','1,0','2,0','3,0']);
+ const run=(a:Combatant,b:Combatant,n:number)=>dispatchCombatAction(initialCombatantSnapshot([a,foe,b]),req,0,g,{next:()=>n}).snapshot;
+ const pending=run(actor,ally,.99);
+ const choice=pending.pending?.choices.find(c=>c.actionId==='reaction:tumbling-teamwork'&&c.reactorId===ally.id);
+ assert.ok(choice&&pending.pending);
+ if(choice&&pending.pending){
+  const done=resumeCombatAction(pending,{id:'teamwork-accept',transactionId:req.id,windowId:pending.pending.windowId,choiceId:choice.id},pending.revision,g,{next:()=>.99}).snapshot;
+  const helper=done.state.find(a=>a.id===ally.id)!;
+  assert.equal(helper.reactionAvailable,false);assert.equal(helper.actionsRemaining,3);
+  assert.notDeepEqual([helper.x,helper.y],[ally.x,ally.y]);
+  assert.equal(done.state[0].x,3);assert.equal(done.state[0].actionsRemaining,2);
+  assert.ok(!done.pending);
+ }
+ assert.ok(!run({...actor,feats:[]},ally,.99).pending);
+ assert.ok(!run(actor,{...ally,reactionAvailable:false},.99).pending);
+ assert.ok(!run({...actor,skills:{acrobatics:0}},ally,0).pending);
 }
