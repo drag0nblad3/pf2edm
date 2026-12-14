@@ -18,6 +18,7 @@ const pirate={id:'feats:l1eCHNahsBb7rUkT',name:'Pirate Dedication',level:2};
 const assassin={id:'feats:iBmqKjsq4iTtoqvl',name:'Assassin Dedication',level:2};
 const bountyHunter={id:'feats:tKaesXO5nlZ2sspx',name:'Bounty Hunter Dedication',level:2};
 const grants={
+ investigator:{feat:{id:'feats:CZXhJS55rG5H6PpB',name:'Investigator Dedication',level:2}},
  keenRecollection:{root:{id:'feats:CZXhJS55rG5H6PpB',name:'Investigator Dedication',level:2},feat:{id:'feats:Ig431EeRy3FKMmMq',name:'Keen Recollection',level:6}},
  expertBackstabber:{root:assassin,feat:{id:'feats:OQAo3Us0ODGYdNNn',name:'Expert Backstabber',level:4}},
  toolsOfTheTrade:{root:bountyHunter,feat:{id:'feats:mRHkGMLecd5aaj2R',name:'Tools of the Trade',level:4}},
