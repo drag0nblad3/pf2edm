@@ -45,7 +45,7 @@ export interface WeaponAttack {
   damageDie: number;
   damageBonus: number;
   damageType: string;
-  propertyRunes: Array<{ name: string; damageFormula?: string; damageType?: string; onCritCondition?: ConditionName }>;
+  propertyRunes: Array<{ name: string; damageFormula?: string; damageType?: string; onCritCondition?: ConditionName; grantedBy?:'champion-blessing' }>;
   isRanged: boolean;
   rangeIncrementFt?: number;
   reachFt: number;

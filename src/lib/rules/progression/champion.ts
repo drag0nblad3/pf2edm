@@ -2,7 +2,7 @@ import {applyCombatConditionGrants} from '../integration/combatConditionGrants';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {validateSpellPoint} from '../integration/spellTargeting';
 import type {NumericModifier} from '../resolution/modifiers';
-import type { Combatant, ShieldProfile, WeaponAttack, CombatEncounterData, GridTile } from '../../../types/pf2e';
+import type { Combatant, ShieldProfile, WeaponAttack, CombatEncounterData, GridTile, ChampionArmamentRune } from '../../../types/pf2e';
 import { hasScopedEffect,refreshScopedEffect } from '../effects/sourceScopedEffects';
 /** Native Champion cause selection. An explicit subclass wins over stale legacy
  * grants; imported labels must identify exactly one cause. No Justice default. */
@@ -140,9 +140,10 @@ export function blessedShieldFromNativeBase(shield:ShieldProfile,level:number):S
 }
 /** class-features:EtltLdiy9kNfHU0c. The selected owned weapon receives
  * critical specialization and the reviewed Ghost Touch property rune. */
-export function blessedArmamentFromNativeBase(weapon:WeaponAttack):WeaponAttack {
- if(weapon.propertyRunes.some(r=>normalize(r.name)==='ghost touch'))return weapon;
- return {...weapon,propertyRunes:[...weapon.propertyRunes,{name:'Ghost Touch'}]};
+export const championArmamentRunes:readonly ChampionArmamentRune[]=['Ghost Touch','Fearsome','Vitalizing'];
+export function blessedArmamentFromNativeBase(weapon:WeaponAttack,rune:ChampionArmamentRune='Ghost Touch'):WeaponAttack {
+ if(!championArmamentRunes.includes(rune)||weapon.propertyRunes.some(r=>normalize(r.name)===normalize(rune)))return weapon;
+ return {...weapon,propertyRunes:[...weapon.propertyRunes,{name:rune,grantedBy:'champion-blessing'}]};
 }
 export function blessedArmamentCritical(actor:Combatant,weaponId:string):boolean{
  return actor.side==='pc'&&actor.className==='Champion'&&actor.level>=3&&

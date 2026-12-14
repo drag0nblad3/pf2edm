@@ -30,7 +30,7 @@ import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaum
 import { CharacterSheet, ChampionBlessing, ConsumableItem, ImportedFeat, ProficiencyRank, SaveKey, ShieldProfile, SkillKey, WeaponAttack } from '../types/pf2e';
 import { witchPatron, witchBasicLesson, witchFocusCapacity, witchArmamentAttack, WITCH_ARMAMENTS } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
-import { blessedShieldFromNativeBase, blessedArmamentFromNativeBase } from './rules/progression/champion';
+import { blessedShieldFromNativeBase, blessedArmamentFromNativeBase, championArmamentRunes } from './rules/progression/champion';
 import { elementalEvolutionOptions, swashbucklerStyle } from './playerRules';
 import { classifyImportedFeat } from './pf2eCompendium';
 import { findClassFeatureEdge, linkAuthoredClassFeature } from './compendium/classFeatureIdentity';
@@ -476,8 +476,9 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     const chosenId=draft.championArmamentSlot==='secondary'?draft.secondaryWeaponId:draft.primaryWeaponId;
     const idx=weapons.findIndex(w=>w.id==='wpn-b-'+chosenId);
     if(idx>=0){
-      weapons[idx]=blessedArmamentFromNativeBase(weapons[idx]);
-      championBlessing={kind:'armament',weaponId:weapons[idx].id,rune:'Ghost Touch'};
+      const rune=draft.championArmamentRune&&championArmamentRunes.includes(draft.championArmamentRune)?draft.championArmamentRune:'Ghost Touch';
+      weapons[idx]=blessedArmamentFromNativeBase(weapons[idx],rune);
+      championBlessing={kind:'armament',weaponId:weapons[idx].id,rune,grantTracked:true};
       addFeat('Blessed Armament','Feature',3,'Blessing of the Devoted');
     }
   }
