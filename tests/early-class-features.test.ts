@@ -142,10 +142,10 @@ const outOfTurn = previewBasicAction(initialCombatantSnapshot([engineMonk, targe
 assert.ok(outOfTurn.route === 'resolver' && !outOfTurn.result.allowed, 'stances need your encounter turn');
 
 // New stance attacks are built from normal feat ownership and use the shared entry action.
-for(const name of ['Gorilla Stance','Reflective Ripple Stance','Flood Stance','Rain of Embers Stance','Stumbling Stance','Rushing Goat Stance','Twisting Petal Stance'] as const){
+for(const name of ['Gorilla Stance','Reflective Ripple Stance','Flood Stance','Rain of Embers Stance','Stumbling Stance','Rushing Goat Stance','Twisting Petal Stance','Stoked Flame Stance'] as const){
   const sheet=build('Monk',1,{subclassName:name});
   assert.ok(sheet.weapons.some(w=>w.requiresStance===name),name+' attack acquisition');
-  assert.ok(sheet.feats.some(f=>f.name===name&&f.combatActionKey==='class_stance'),name+' action acquisition');
+  assert.ok(sheet.feats.some(f=>f.name===name&&f.category==='Class'&&f.combatActionKey==='class_stance'),name+' action acquisition');
   const feat=classifyImportedFeat(name,'Class',1);
   const actor:Combatant={...engineMonk,feats:[feat],skillRanks:{deception:2}};
   const entered=dispatchCombatAction(initialCombatantSnapshot([actor,target]),classStanceRequest('new-stance-'+name,'hero',name),0,engineGeometry,{next:()=>0.5});
