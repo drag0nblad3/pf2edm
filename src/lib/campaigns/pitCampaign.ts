@@ -14,7 +14,8 @@ import {loseHp,resolveRecovery} from '../rules/effects/vitality';
 import {resolveCheck,checkedDie,type DieRoller} from '../rules/resolution/checks';
 import {spendAction} from '../rules/resolution/resources';
 import {hazardPerceptionRank,type HazardCheckActor} from '../rules/exploration/hazardChecks';
-import {ordinaryHazardActor,ongoingPitSaveActor} from './sideOfficeHazard';
+import {ordinaryHazardActor,ongoingPitSaveActor,isPitWaterBreathingGrant} from './sideOfficeHazard';
+import {timedConsumableWaterBreathing} from '../rules/integration/timedConsumableEffects';
 import {challengePerceptionModifier,sessionSkillModifiers,canParticipate} from './challengeChecks';
 import {explorationSkillModifier} from '../rules/exploration/untrainedImprovisation';
 import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutagenSkills';
@@ -23,7 +24,7 @@ import {computeMAP} from '../pf2eRules';
 import {ownedToolkit,toolkitCheckModifier} from '../equipmentToolkits';
 import {ensureCharacterInventory,initialHeldEquipmentFromSheet} from '../inventorySynthesis';
 import {availableEncounterWeapons} from '../combatCarriedItems';
-import {advanceMinutes} from '../restTracking';
+import {advanceMinutes,gameTimeTicks} from '../restTracking';
 import {creatureXp} from '../pf2eRules';
 import {hazardPartyLevel} from './hazardRewards';
 import {loadSessionProgress,saveSessionProgress,type SavedSessionProgress} from './sessionProgress';
@@ -111,8 +112,18 @@ function applyBreathEffects(p:SavedSessionProgress,pc:CharacterSheet,effects:rea
   }
  }
 }
+function expirePitWaterBreathing(p:SavedSessionProgress){
+ const now=gameTimeTicks(p.restClock!.totalMinutes)*6;
+ for(const [id,conditions] of Object.entries(p.partyConditions??{})){
+  const active=conditions.filter(c=>!isPitWaterBreathingGrant(c)||c.expiresAtSeconds!>now);
+  if(active.length!==conditions.length)p.partyConditions={...p.partyConditions,[id]:active};
+ }
+}
 function syncAir(p:SavedSessionProgress,e:PitEncounter,pc:CharacterSheet){
- const must=e.state.occupants.includes(pc.id)&&(e.state.routine.meter-e.heightFt>=5||e.state.routine.meter===30&&e.state.door==='closed');
+ expirePitWaterBreathing(p);
+ const conditions=p.partyConditions?.[pc.id]??[];
+ if(conditions.some(c=>c.name==='Dead'))return;
+ const must=!timedConsumableWaterBreathing(conditions)&&e.state.occupants.includes(pc.id)&&(e.state.routine.meter-e.heightFt>=5||e.state.routine.meter===30&&e.state.door==='closed');
  if(must&&!e.breath){
   const capacity=ownedBreathCapacity(pc,Math.max(0,5+pc.attributes.con));
   const start=startHoldingBreath(pc.id,pitId+':breath',pc.attributes.con,0,true,capacity)!;
@@ -172,6 +183,7 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
  const scene=session.nodes[progress.currentNodeId],area=scene?.type==='exploration'?pitArea(scene):undefined;
  if(!area||scene?.type!=='exploration'||!progress.restClock||hazardPartyLevel(progress,party)===undefined)return;
  const {pit,placement}=area,p=structuredClone(progress);
+ expirePitWaterBreathing(p);
  if(action.kind==='enter'){
   const choice=pitEntryChoices(scene,p,party).find(c=>c.id===action.actorId);
   if(!choice||action.grabEdge&&!choice.grabEdge||!action.transactionId)return;
@@ -287,6 +299,10 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
    if(nextTurn.roundEnded)p.restClock=advanceMinutes(p.restClock!,.1,'Drowning Pit round');
   e.actions=3;e.attacksThisTurn=0;
  }
+ // The round can wrap after either the scout or the hazard acts. Expiry
+ // must reconcile at the new clock before the next actor receives choices.
+ expirePitWaterBreathing(p);
+ if(!e.resolved&&e.state.occupants.includes(e.scoutId))syncAir(p,e,party.find(a=>a.id===e.scoutId)!);
  if(!e.resolved&&!e.state.occupants.length){
   e.resolved=true;e.message='The scout escapes the pit.';
   const level=hazardPartyLevel(p,party)!;

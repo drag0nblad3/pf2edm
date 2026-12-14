@@ -18,6 +18,7 @@ import {wornArmorCategories} from '../inventoryArmor';
 import {canParticipate} from './challengeChecks';
 import {conditionRestrictions} from '../rules/effects/conditions';
 import {projectCombatConditions} from '../rules/integration/combatConditionProjection';
+import {timedConsumableWaterBreathing} from '../rules/integration/timedConsumableEffects';
 
 /** The optional side office is a separate authored exploration location,
  * reached by a single selected agent. The socket can be reached from the
@@ -32,6 +33,11 @@ const latchPlacementId='hazard-s3-wharf-latch';
 export function supportedSoloHazardScene(id:string){return id===sideOfficeSceneId||id===supplyTunnelSceneId||id===latchSceneId;}
 export const soloHazardPlacement=(id:string)=>id===sideOfficeSceneId?placementId:id===supplyTunnelSceneId?runePlacementId:id===latchSceneId?latchPlacementId:undefined;
 const basicConditions=new Set(['Wounded','Doomed','Drained','Fatigued','Frightened','Clumsy','Enfeebled','Sickened','Stupefied','Off-Guard','Encumbered']);
+/** Only the pit owns the breathing clock for this explicitly reviewed dose.
+ * Other timed effects still require their own hazard lifecycle admission. */
+export function isPitWaterBreathingGrant(condition:Combatant['conditions'][number]):boolean{
+ return condition.expiresAtSeconds!==undefined&&timedConsumableWaterBreathing([condition]);
+}
 /** Bounded ordinary projection. The player must explicitly decline optional
  * defensive responses for this single approach. Unsupported shared pools,
  * life-cycle effects are not approximated. Native acquisition IDs preserve Diehard. */
@@ -41,7 +47,7 @@ export function ordinaryHazardActor(progress:SavedSessionProgress,pc:CharacterSh
  if(!Number.isSafeInteger(hp)||hp<=0||hp>pc.maxHp||pc.tempHp>0||progress.partyTemporaryHp?.[pc.id]||
     pc.companions?.some(c=>c.kind==='eidolon')||
     pc.explorationActivity==='Repeat a Spell'||
-    conditions.some(c=>!basicConditions.has(c.name)||c.durationRounds!==undefined||c.expiresAtSeconds!==undefined))return;
+    conditions.some(c=>!(progress.currentNodeId==='node-s6-reef-cave-entry'&&isPitWaterBreathingGrant(c))&&(!basicConditions.has(c.name)||c.durationRounds!==undefined||c.expiresAtSeconds!==undefined)))return;
  if(!canParticipate({...pc,currentHp:hp,persistentConditions:conditions})||
     conditionRestrictions(projectCombatConditions({conditions}),{id:'stride',traits:['move']}).length)return;
  return projectHazardActor(progress,pc,hp,conditions);

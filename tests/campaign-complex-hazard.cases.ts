@@ -171,3 +171,32 @@ import {resolveEffectSave as pitSaveStatistic} from '../src/lib/rules/combat/sta
  assert.equal(ongoingPitSaveActor(impaired,helperPc),undefined);
  assert.equal(ongoingPitSaveActor({...impaired,partyHp:{...impaired.partyHp,[scoutPc.id]:0},partyConditions:{...impaired.partyConditions,[scoutPc.id]:[{name:'Dead' as const}]}},scoutPc),undefined);
 }
+
+
+// Potion of Water Breathing uses the existing validated timed dose and
+// session clock. Expiration while submerged begins one ordinary breath;
+// it does not refill air on each hazard turn.
+{
+ const dose={name:'Consumable Effect' as const,sourceId:'equipment:WQhnfj1LbrEzvh8z',applicationId:'activation:preventive-dose',value:1,expiresAtSeconds:3600};
+ const withDose=(expiresAtSeconds:number)=>({...base,partyConditions:{...base.partyConditions,[scoutPc.id]:[{...dose,expiresAtSeconds}]}});
+ const enter=(progress:SavedSessionProgress)=>planPitAction(pitSession,progress,pitParty,{kind:'enter',actorId:scoutPc.id,transactionId:'pit-water-breathing',grabEdge:false},()=>10)!;
+ const long=enter(withDose(3600)),short=enter(withDose(6));
+ assert.ok(long?.pitEncounter&&short?.pitEncounter);
+ assert.equal(long.pitEncounter.breath,undefined);
+ assert.equal(short.pitEncounter.breath,undefined);
+ const round=(progress:SavedSessionProgress)=>{
+  let current=progress;
+  for(let step=0;step<3&&current.pitEncounter!.round===1;step++)current=planPitAction(pitSession,current,pitParty,{kind:'end'},never)!;
+  assert.equal(current.pitEncounter!.round,2);
+  return current;
+ };
+ const sustained=round(long),expired=round(short);
+ assert.equal(sustained.pitEncounter!.breath,undefined);
+ assert.ok(expired.pitEncounter!.breath);
+ assert.equal(expired.pitEncounter!.breath!.lastTurn,0);
+ assert.equal(expired.partyConditions?.[scoutPc.id]?.some(c=>c.sourceId===dose.sourceId),false);
+ const forged={...base,partyConditions:{...base.partyConditions,[scoutPc.id]:[{...dose,sourceId:'equipment:unknown'}]}};
+ assert.equal(enter(forged),undefined);
+ assert.equal(pitCheckpointIssue(pitSession,expired,pitParty.map(p=>p.id)),undefined);
+ assert.equal(base.partyConditions?.[scoutPc.id]?.length,0);
+}
