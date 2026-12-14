@@ -20,7 +20,7 @@ import {movementTraversalProfile,movementTraversalStep,reviewedClimbSpeed} from 
 import {skillMovementAllowance,climbMovementAllowance,swimMovementAllowance,skillMovementHasFullSpeed} from './skillActionContributions';
 import { blessedSwiftnessSpeed } from '../progression/champion';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
-import { stanceSpeedModifierFt } from '../../earlyClassFeatures';
+import { stanceSpeedModifierFt,activeClassStance } from '../../earlyClassFeatures';
 import { combatActionRestrictions,projectCombatConditions } from '../integration/combatConditionProjection';
 import { ancestrySpeedPenalties, verySneakyMaxDistance } from '../../ancestryFeatEffects';
 import { adjustedSpeed,conditionSpeedModifiers } from '../effects/movement';
@@ -122,12 +122,12 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const speedBonuses=stacked.trace.filter(t=>t.applied&&t.modifier.value>0).reduce((n,t)=>n+t.modifier.value,0);
   const speedPenalties=stacked.trace.filter(t=>t.applied&&t.modifier.value<0).map(t=>-t.modifier.value);
   const speed=adjustedSpeed(baseSpeed,speedBonuses
-    +(alternate===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
+    +(activeClassStance(actor)==='Mountain Stance'||alternate===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
     -ancestrySpeedPenalties(actor,[...conditionPenalties,...speedPenalties,Math.max(getConditionValue(actor,'Fling Magic (Cold)'),getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
   if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return derivedSpeed??0;
   const maxCost =
     mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'
-      ? stepDistanceFt
+      ? Math.max(stepDistanceFt,activeClassStance(actor)==='Tiger Stance'&&speed>=20?10:5)
       : mode === 'sneak'
       ? skillMovementAllowance(actor,mode,speed,verySneakyMaxDistance(actor,speed))
       : mode === 'climb'

@@ -2334,5 +2334,20 @@
       "src/lib/inventoryState.ts: protects attached stock from independent carry and packing changes",
       "src/lib/inventorySynthesis.ts: preserves physical single-dose attachment across saved sheet reconstruction"
     ]
+  },
+  {
+    "id": "proficiency.named-lore-floor",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/exploration/skillTrainingFeats.ts",
+      "symbol": "projectNamedLoreRankFloor"
+    },
+    "testCandidate": "tests/early-class-feat-grants.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/exploration/skillTrainingFeats.ts: source-authorized Underworld Investigator, Know the Beat and fixed Additional Lore grants reuse named statistic projection",
+      "src/lib/pf2eBuilderData.ts: initial character Lore construction",
+      "src/lib/advancementFeatChoices.ts: validated native class feat acquisition",
+      "src/lib/rules/exploration/skillTrainingFeats.ts: native level advancement preserves or raises the unique Lore rank"
+    ]
   }
 ]
