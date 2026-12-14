@@ -145,6 +145,9 @@ export function ancestryMeleeCriticalPersistent(actor:Owner,weapon:WeaponAttack,
 }
 
 /** Only rolled Hide and Sneak; neither Stealth initiative nor a fixed check. */
+export function brightsoulRank(actor:Owner):number|undefined{
+ return owns(actor,roots.brightsoul)&&Number.isSafeInteger(actor.level)&&actor.level!>=1&&actor.level!<=20?Math.ceil(actor.level!/2):undefined;
+}
 export function ancestryStealthActionModifiers(actor:Owner,action:string):NumericModifier[]{
  return (action==='hide'||action==='sneak')&&owns(actor,roots.brightsoul)?[modifier(roots.brightsoul,-2)]:[];
 }
