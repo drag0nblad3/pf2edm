@@ -96,7 +96,7 @@ const socialRows=[
  ['Voice of the Elements','Human','Dragonblood',5,'diplomacy','make-impression','elemental',1],
  ['Animal Elocutionist','Gnome','Other',1,'diplomacy','make-impression','animal',1],
  ['Animal Speaker','Sprite','Other',5,'diplomacy','make-impression','animal',1],
- ['Animal Soul Siblings','Human','Reincarnated',5,'diplomacy','gather-information','animal',1],
+ ['Animal Soul Siblings','Human','Versatile Human',5,'diplomacy','gather-information','animal',1],
  ["You're So Cute!",'Awakened Animal','Other',1,'performance','make-impression','humanoid',1],
  ['Political Acumen','Elf','Woodland Elf',1,'perception','sense-motive','elf',2]
 ] as const;
@@ -121,11 +121,12 @@ assert.equal(ancestrySocialModifiers(nightVoice,'diplomacy','make-impression',['
 assert.deepEqual(ancestrySocialModifiers(nightVoice,'diplomacy','make-impression',['animal']),[]);
 assert.deepEqual(ancestrySocialModifiers(nightVoice,'diplomacy','make-impression',['wolf']),[]);
 assert.deepEqual(ancestrySocialModifiers(nightVoice,'diplomacy','request',['animal','wolf']),[]);
-const bats={...elf,ancestry:'Sprite',heritage:'Other',feats:[{...classifyImportedFeat('Speak with Bats','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const bats={...elf,ancestry:'Sprite',heritage:'Nyktera Sprite',feats:[{...classifyImportedFeat('Speak with Bats','Ancestry',1),slot:'Ancestry Feat 1'}]};
 for(const action of ['make-impression','request']){
  assert.equal(ancestrySocialModifiers(bats,'diplomacy',action,['animal','bat'])[0]?.value,2);
  assert.deepEqual(ancestrySocialModifiers(bats,'diplomacy',action,['animal','rat']),[]);
 }
+assert.deepEqual(ancestrySocialModifiers({...bats,heritage:'Draxie Sprite'},'diplomacy','request',['animal','bat']),[]);
 const peace={...elf,ancestry:'Human',heritage:'Dromaar',skills:{...elf.skills,diplomacy:{profRank:2 as const,modifier:4}},feats:[{...classifyImportedFeat('Monstrous Peacemaker','Ancestry',1),slot:'Ancestry Feat 1'}]};
 for(const target of ['giant','goblin','kobold','orc']){
  assert.equal(ancestrySocialModifiers(peace,'diplomacy','request',[target])[0]?.value,1);
@@ -187,7 +188,7 @@ for(const [h,pc,expected] of [[direction,woodcraft,'criticalSuccess'],[{...direc
  const check=resolveExplorationCheck(h,[pc],'auto');assert.ok(check);
  assert.equal(resolveExplorationAttempt(h,check,()=>17-check.modifier)?.check?.degree,expected);
 }
-const empath={...animalSpeaker,ancestry:'Human',heritage:'Reincarnated',level:5,feats:[{...classifyImportedFeat('Empathy Incarnate','Ancestry',5),slot:'Ancestry Feat 5'}]};
+const empath={...animalSpeaker,ancestry:'Human',heritage:'Versatile Human',level:5,feats:[{...classifyImportedFeat('Empathy Incarnate','Ancestry',5),slot:'Ancestry Feat 5'}]};
 assert.equal(resolveExplorationCheck(impression,[empath],'auto')?.dc,13);
 assert.equal(resolveExplorationCheck(request,[empath],'auto')?.dc,13);
 assert.equal(resolveExplorationCheck(impression,[{...empath,feats:[]}],'auto')?.dc,15);
