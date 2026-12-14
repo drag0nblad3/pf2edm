@@ -2,14 +2,15 @@ import type {Combatant,CombatEncounterData,EnemyStatblock,GridTile,MonsterSaveRo
 import {SeededRandom} from '../core/transactionSupport';
 import {buildTileMap} from '../combat/gridGeometry';
 import {decideEnemyAction} from '../combat/enemyAI';
-import {initialCombatantSnapshot,dispatchCombatAction,moveRequest} from './basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,moveRequest,immediateNativeFollowupHit} from './basicCombatActions';
 import {planGroundMovement} from './groundMovement';
 import {saveEncounterCheckpoint,loadEncounterCheckpoint,type EncounterCheckpoint} from './encounterCheckpoint';
 import type {CombatantSnapshot} from './basicCombatState';
 import type {ActionRequest} from '../core/contracts';
 import {nativeEnemyDecisionRequest} from './enemyDecisionRequest';
-import {ENEMY_SAVE_CANTRIP_PREFIX} from './publishedEnemySaveSpells';
-import {publishedMonsterSaveCandidates,AUTHORED_MONSTER_SAVE_PREFIX,routePublishedMonsterSave} from './publishedMonsterSaveAbilities';
+import {chooseNativeEnemyActivity,routeNativeDamageRequest} from './nativeDamageRequest';
+import {chooseImprovedGrab} from './monsterGrab';
+import {canNativeEnemyRetch} from './enemyRetch';
 import {enemyPickupGeometry} from './enemyPhysicalPickup';
 export {nativeEnemyDecisionRequest} from './enemyDecisionRequest';
 
@@ -106,21 +107,25 @@ export function enemyTurnIssues(actorIn:Combatant,encounter:CombatEncounterData,
    for(let step=0;step<MAX_DECISIONS_PER_TURN;step++){
     const actor=snapshot.state.find(c=>c.id===actorIn.id)!;
     if(actor.defeated)break;
-    const strike={encounter,tileMap,lightSources:encounter.lightSources??[],darknessZones:encounter.darknessZones??[],round,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true,nowSeconds:(round-1)*6};
+    const strike={encounter,tileMap,lightSources:encounter.lightSources??[],darknessZones:encounter.darknessZones??[],round,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true,nowSeconds:(round-1)*6,immediateFollowupHit:immediateNativeFollowupHit(snapshot)};
     const geometry=enemyPickupGeometry(snapshot,actor,{encounter,tileMap,strike});
-    // The live enemy turn tries native save abilities before ordinary tactical
-    // actions. Exercise the newly admitted authored family via the same route.
-    const authored=[...publishedMonsterSaveCandidates(snapshot,actor.id,'greenlight:'+seed+':'+(sequence+1),strike)].find(r=>r.actionId.startsWith(AUTHORED_MONSTER_SAVE_PREFIX)||r.actionId.startsWith(ENEMY_SAVE_CANTRIP_PREFIX));
+    // Match the board's pre-tactical selection, including free Grab and
+    // Retch priority. No unsupported or unexecuted native route earns credit.
+    const authored=chooseImprovedGrab(actor,snapshot.state,strike)||canNativeEnemyRetch(actor,strike,snapshot.state)?undefined:
+      chooseNativeEnemyActivity(snapshot,actor.id,'greenlight:'+seed+':'+(sequence+1),strike);
     if(authored){
      sequence++;
      try{
-      const route=routePublishedMonsterSave(snapshot,authored,strike,rng);
-      if(route.kind!=='native'||route.result.status!=='completed'){ai.add('Authored save ability '+(route.kind==='native'?route.result.status:route.reason));break;}
+      const route=routeNativeDamageRequest(snapshot,authored,strike,rng)?.route;
+      if(!route||route.kind!=='native'||route.result.status!=='completed'){ai.add('Native activity '+authored.actionId+': '+(!route?'unbound':route.kind==='native'?route.result.status:route.reason));break;}
+      const before=snapshot.revision;
       snapshot=route.result.snapshot;
+      if(snapshot.revision<=before){ai.add('Native activity '+authored.actionId+' made no progress');break;}
+      if(step===MAX_DECISIONS_PER_TURN-1&&snapshot.state.find(c=>c.id===actor.id)!.actionsRemaining>0)ai.add('AI did not end its turn');
       const issue=checkpointIssue(snapshot,encounter,actorIn.id,round,sequence);
       if(issue)persistence.add(issue);
       continue;
-     }catch(e){ai.add('Authored save ability threw: '+String(e).slice(0,100));break;}
+     }catch(e){ai.add('Native activity '+authored.actionId+' threw: '+String(e).slice(0,100));break;}
     }
     let decision;
     try{decision=decideEnemyAction(actor,snapshot.state,encounter,tileMap,round,strike.lightSources,strike.darknessZones,geometry as never,()=>rng.next());}
