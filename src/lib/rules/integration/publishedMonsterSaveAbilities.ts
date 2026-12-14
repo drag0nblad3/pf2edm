@@ -1,4 +1,4 @@
-import {areaAllyRiskAcceptable} from '../combat/enemyAbilityLimits';
+import {areaAllyRiskAcceptable,ordinaryEnemyHostileTarget} from '../combat/enemyAbilityLimits';
 import {publishedAffliction} from '../imports/publishedAfflictions';
 import {bindPublishedPenaltySave,FILTH_WAVE_ACTION} from './publishedPenaltySave';
 import type {Combatant,EnemyAbility} from '../../../types/pf2e';
@@ -178,7 +178,7 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
  if(!actor)return;
  const recharged=actor.attacksThisTurn!==0?freshlyRechargedBreath(actor,g):undefined;
  if(actor.attacksThisTurn!==0&&!recharged)return;
- const targets=snapshot.state.filter(a=>a.side==='pc'&&!a.defeated&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
+ const targets=snapshot.state.filter(a=>ordinaryEnemyHostileTarget(a)&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
  const placed=g.encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  const authored=placed&&!placed.compendiumId?placed.abilities.map((_,i)=>authoredMonsterSaveId(placed.id,i)):[];
  const cantrips=placed?.compendiumId?placed.abilities.filter(a=>a.type==='spell'&&a.spell?.isCantrip).map(a=>enemySaveCantripId(placed.id,a.name)):[];
