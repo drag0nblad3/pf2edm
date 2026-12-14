@@ -114,6 +114,25 @@ for(const [parentId,slug,type] of [
  assert.equal(routeNativeDamageRequest(initial,badRequest,g,{next:()=>{throw Error('Forged input must not roll');}})?.route.kind,'unsupported');
 }
 console.log('Published Earth and Water Scamp save abilities: exact placement/source, recharge, ordinary debit, independent replay and suppression passed.');
+ // The ordinary native save receipt also owns underwater breath loss.
+ {
+  const placement=instantiateCreature({compendiumId:'pathfinder-monster-core:Fn5ZKPwiaXm242Np',id:'submerged-save-scamp',spawnX:1,spawnY:1});
+  const encounter={...geometry.encounter,id:'submerged-enemy-save',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+  const actor={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
+  const recipient={...hero,x:2,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false,conditions:[],aquaticBreathing:'air' as const,playerAttributes:{str:0,dex:0,con:2,int:0,wis:0,cha:0}};
+  const g={...geometry.strike,encounter,turnOwnerId:actor.id,tileMap:new Map([['2,1',{x:2,y:1,terrain:'water' as const}]])};
+  const start=initialCombatantSnapshot([actor,recipient]),request=choosePublishedMonsterSave(start,actor.id,'submerged-critical-save',g);
+  assert.ok(request);
+  const hit=routeNativeDamageRequest(start,request,g,{next:()=>0});
+  assert.ok(hit?.route.kind==='native'&&hit.route.result.status==='completed',JSON.stringify(hit));
+  assert.equal(hit.route.result.receipt.events.find(e=>e.type==='check.degree')?.data.degree,'criticalFailure');
+  assert.equal(hit.route.result.snapshot.state.find(c=>c.id===recipient.id)?.aquaticBreath?.remaining,6);
+  const dry={...g,tileMap:new Map()};
+  const dryHit=routeNativeDamageRequest(start,request,dry,{next:()=>0});
+  assert.ok(dryHit?.route.kind==='native'&&dryHit.route.result.status==='completed');
+  assert.equal(dryHit.route.result.snapshot.state.find(c=>c.id===recipient.id)?.aquaticBreath,undefined);
+ }
+
 
 // The existing Area Armor spatial feat contributes to the native monster
 // save, not just player spells. Use the actual Water Scamp cone.
