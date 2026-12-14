@@ -84,7 +84,7 @@ assert.equal(reserveSimpleHazardTrigger(bound,disabled,scout.id,'entry-1',true),
 assert.equal(disableSimpleHazard(bound,discovered,thief,true,'disable-2',()=>2)?.state.phase,'discovered');
 const pending=disableSimpleHazard(bound,discovered,thief,true,'disable-3',()=>1)!.state;
 assert.equal(pending.phase,'trigger-pending');
-assert.deepEqual(pending,{...hidden,phase:'trigger-pending',targetId:thief.id,transactionId:'disable-3'});
+assert.deepEqual(pending,{...hidden,phase:'trigger-pending',targetId:thief.id,transactionId:'disable-3',failedThieveryDisable:true});
 const restored=restoreSimpleHazardState(bound,JSON.parse(JSON.stringify(pending)))!;
 assert.deepEqual(restored,pending);
 assert.equal(reserveSimpleHazardTrigger(bound,restored,scout.id,'entry-2',true),undefined);
