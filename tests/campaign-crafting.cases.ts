@@ -26,7 +26,7 @@ assert.equal(prepareCraftingProject({...craftCampaign,treasuryGp:0},crafter.id,m
 import {ownedToolkit,toolkitCheckModifier} from '../src/lib/equipmentToolkits';
 import {ensureCharacterInventory} from '../src/lib/inventorySynthesis';
 const gearChoices=craftingChoices(crafter);
-for(const id of ['equipment:3lgwjrFEsQVKzhh7','equipment:fagzYdmfYyMQ6J77','equipment:fyYnQf1NAx9fWFaS','equipment:UlIxxLm71UdRgCFE']){
+for(const id of ['equipment:3lgwjrFEsQVKzhh7','equipment:4tIVTg9wj56RrveA','equipment:MPcM4Wt6KmWE2kGL']){
  const gear=gearChoices.find(g=>g.id===id)!;assert.ok(gear,id);
  const plan=prepareCraftingProject(craftCampaign,crafter.id,id,2,()=>20,'2026-12-10')!;
  assert.ok(plan);
@@ -46,8 +46,15 @@ assert.equal(toolkitCheckModifier(lost,'crafting',ownedToolkit([lost],'craft')),
 
 // Formula-equivalent tool crafting uses the same time/cost/ownership transaction.
 const improvised={...crafter,feats:[{id:'feats:3HChkcD1IRqv4DbA',name:'Improvise Tool',level:1,publishedFeatSourceId:'feats:3HChkcD1IRqv4DbA'}]} as CharacterSheet;
-const rope=gearChoices.find(g=>g.id==='equipment:fyYnQf1NAx9fWFaS')!;
-const bedroll=gearChoices.find(g=>g.id==='equipment:fagzYdmfYyMQ6J77')!;
+// Incidental rope and bedroll are now represented by the campaign kit. Exercise the same formula paths with separately supported gear.
+for(const id of ['equipment:fyYnQf1NAx9fWFaS','equipment:fagzYdmfYyMQ6J77']){
+ assert.equal(gearChoices.some(g=>g.id===id),false);
+ assert.equal(prepareCraftingProject(craftCampaign,crafter.id,id,2,()=>{throw Error('retired component rolled');},'2026-12-10'),undefined);
+}
+const improvisedIds=['equipment:7fSnvJ2xoSfa6JXD','equipment:Ti4gWILk69LPxKuU','equipment:wob6DB1FFdWs0mbp','equipment:44F1mfJei4GY8f2X','equipment:3tOyV4VZEZhwnAMO','equipment:UlIxxLm71UdRgCFE','equipment:ML0GR2cIEdMn2hoD','equipment:5j5KyZsGOfbrJNUZ','equipment:oX39xqMLVB8kNrY0','equipment:ccsgob2TZ7WqTrp7','equipment:Sw7MBLASN3xK4Y44','equipment:wrpI5z7iWB8XvflQ','equipment:Zr4PwTEuBLE30kkn','equipment:8Jdw4yAzWYylGePS'];
+const rope=gearChoices.find(g=>improvisedIds.includes(g.id)&&g.type==='equipment')!;
+const bedroll=gearChoices.find(g=>g.id==='equipment:3lgwjrFEsQVKzhh7')!;
+assert.ok(rope&&bedroll);
 assert.equal(craftSetupDays(improvised,rope),1);
 assert.equal(craftSetupDays(improvised,bedroll),2);
 assert.equal(craftSetupDays(crafter,rope),2);

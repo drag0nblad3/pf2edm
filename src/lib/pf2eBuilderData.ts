@@ -8,6 +8,9 @@ import {initialArmorInnovation,innovationArmorCatalog} from './rules/integration
 import {initialWeaponInnovation,innovationWeaponTraits} from './rules/integration/inventorInnovation';
 import {classSkillRankFloors} from './classSkillFloors';
 import {classLoreFloors} from './animistApparitions';
+import {authoredTorchStock} from './torchStock';
+import {TORCH_SOURCE} from './rules/integration/illumination';
+import {ADVENTURERS_KIT_NAME,consolidateStartingGear} from '../data/campaigns/adventurersKit';
 import { withStartingGearWallet } from './startingGearBudget';
 import {ownedMaximumHpBonus} from './rules/imports/ownedVitalityRuntime';
 import {buildNativeSpellcasting} from './buildNativeSpellcasting';
@@ -560,7 +563,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     ...(armor && armor.name !== 'Unarmored' ? [armor.name] : []),
     ...(shield ? [shield.name] : []),
     'Wayfinder',
-    "Adventurer's Pack",
+    'Backpack', ADVENTURERS_KIT_NAME, 'Torch (×5)',
     // Alchemist: toolkit (Quick Alchemy requirement) and the free standard formula book.
     ...(cls.name === 'Alchemist' ? ["Alchemist's Toolkit", 'Formula Book'] : []),
     ...(featLower.has('battle medicine') ? ["Healer's Toolkit"] : []),
@@ -644,7 +647,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     specials,
     ...(cls.name === 'Alchemist' || featLower.has('alchemist dedication') ? { formulaBook: alchemistFormulaBook(draft, cls.name !== 'Alchemist') } : {}),
     languages: ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages,{access:draft.languageAccess,multilingual:multilingualAllowance(feats,skills.society.profRank,lvl),granted:[...versatileFeatLanguages(feats,heritage.name),...(order?['Wildsong']:[]),...dedications.languages]}).languages,
-    equipment: draft.startingKit?[...draft.startingKit.equipment]:equipment,
+    equipment: draft.startingKit?consolidateStartingGear(draft.startingKit.equipment):equipment,
     consumables: draft.startingKit?draft.startingKit.consumables.map(i=>({...i})):consumables,
     ...(innovationArmor?{equipmentSourceIds:{[innovationArmor.name]:innovationArmor.id}}:{}),
     companions,
@@ -675,6 +678,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   });
   sheet=applyNativeChampionDeity(sheet,draft.championDeity);
   if(draft.startingKit)sheet=linkNewAuthoredEquipment(sheet);
+  else sheet=authoredTorchStock({...sheet,equipmentSourceIds:{...sheet.equipmentSourceIds,Torch:TORCH_SOURCE}});
   if(draft.bondedItemName)sheet={...sheet,daily:selectArcaneBond(sheet,sheet.daily??{},draft.bondedItemName)};
   onLandSpeed?.(observeBuilderLandSpeed(sheet.id,anc.name,archiveHeritageLandSpeed(anc.name,heritage.name,anc.speedFt),feats,sheet.speedFt));
   sheet.lores=classLoreFloors(sheet);
