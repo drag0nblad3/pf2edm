@@ -71,10 +71,6 @@ import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 
 import {recordWeaponAttempt,weaponTurnId} from '../src/lib/rules/integration/weaponHistory';
 import {twofoldTineIntensified} from '../src/lib/rules/integration/magusTwofoldTine';
-import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
-import {enemy,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
-import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
-import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 {
  const left={...sword,id:'left',handsRequired:1 as const,attackHands:1 as const};
  const right={...sword,id:'right',handsRequired:1 as const,attackHands:1 as const};
