@@ -1,3 +1,4 @@
+import {contextualLowLevelSkillModifiers,exhortFaithfulEligible} from './lowLevelSkillFeats';
 import {authoredCreatureModifiers} from '../combat/creatureContextClassFeats';
 import {socialClassFeatModifiers} from './classFeatSocialChecks';
 import {isDniFeat} from '../../compendium/contentDni';
@@ -101,7 +102,7 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  if(!h.checkAction)return actor.skills?.[h.skill]?[h.skill]:[];
  const rule=actionRequirements[h.checkAction];
  if(!rule||rule.toolkit&&!kit||rule.requiresSource&&(!ownsActionSource(actor,rule.requiresSource)||(h.checkAction!=='track-full-speed'&&!h.isSecret)||(effectiveExplorationSkillRank(actor,h.skill)??0)<rule.minimumRank))return [];
- const choices:Choice[]=[{skill:h.skill,minimumRank:rule.minimumRank},...(rule.substitutions??[])];
+ const choices:Choice[]=[{skill:h.skill,minimumRank:rule.minimumRank},...(rule.substitutions??[]),...(exhortFaithfulEligible(actor,h)?[{skill:'religion',minimumRank:4} as const]:[])];
  return [...new Set(choices.filter(c=>actor.skills?.[c.skill]&&classChoiceAllowed(actor,c)&&
   (c.requiresRanks??[]).every(r=>(effectiveExplorationSkillRank(actor,r.skill)??0)>=r.rank)&&
   (c.source?((effectiveExplorationSkillRank(actor,c.skill)??0)>=c.minimumRank&&ownsActionSource(actor,c.source,c.minimumLevel)):!c.minimumRank||canAttemptSkillAction(actor,effectiveExplorationSkillRank(actor,c.skill),c.minimumRank))).map(c=>c.skill))];
@@ -120,7 +121,19 @@ export function authoredLoreSubstitution(h:ExplorationHotspot,actor:CharacterShe
 /** Explicit noble context, never inferred from narrative. Normal skill bonuses
  * participate in the same typed stack as other circumstance modifiers. */
 export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
- return [...baseAuthoredSkillModifiers(h,actor,skill),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits)];
+ const orcSocial=aurochsSocialModifiers(h,actor,skill);
+ return [...baseAuthoredSkillModifiers(h,actor,skill),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
+}
+// Aurochs-Headed: source-owned, target-specific social clause only. The
+// combat-start initiative penalty needs separate observer/initiative authority.
+function aurochsSocialModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
+ const source='feats:nTHhkHfAItjrO9d9';
+ const impression=['make-impression','make-impression-noble','make-impression-negotiation'].includes(h.checkAction??'');
+ if(!(impression&&skill==='diplomacy'||h.checkAction==='coerce'&&skill==='intimidation')||
+  !h.targetTraits?.some(t=>t.trim().toLowerCase()==='orc')||
+  !(['diplomacy','intimidation'] as const).some(k=>(effectiveExplorationSkillRank(actor,k)??0)>=2)||
+  isDniFeat('Aurochs-Headed',source)||!actor.feats.some(f=>f.category==='Skill'&&ownsActionSource({...actor,feats:[f]},source,3)))return [];
+ return [{source,type:'circumstance',value:1}];
 }
 function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  if((h.checkAction==='identify-magic'||h.checkAction==='identify-magic-item')&&(actor.skills[skill]?.profRank??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster'))
@@ -156,8 +169,13 @@ export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSh
  const rank=effectiveExplorationSkillRank(actor,skill);
  const shared=skillOutcomeContributions(actor,baseAuthoredSkillAction(h.checkAction)!,skill,rank).degreeAdjustments;
  // The religious subject is explicitly authored, never inferred from text or from a skill alone.
- if((h.checkAction==='decipher-writing-religious'||h.checkAction==='recall-knowledge-faith-tenets')&&skill==='religion'&&(rank??0)>=2&&ownsActionSource(actor,authoredSkillSources.faithTenets))
-  return [...shared,{source:authoredSkillSources.faithTenets,from:'criticalFailure',to:'failure'}];
+ if((h.checkAction==='decipher-writing-religious'||h.checkAction==='recall-knowledge-faith-tenets')&&skill==='religion'&&(rank??0)>=2&&ownsActionSource(actor,authoredSkillSources.faithTenets)){
+  const source=authoredSkillSources.faithTenets;
+  // For an authored faith-tenets check, the shared-faith actor list identifies
+  // whose own faith is the subject. Descending order prevents a double upgrade.
+  const ownFaith=h.checkAction==='recall-knowledge-faith-tenets'&&h.sameFaithActorIds?.includes(actor.id);
+  return [...shared,...(ownFaith?[{source,from:'success',to:'criticalSuccess'},{source,from:'failure',to:'success'}] as const:[]),{source,from:'criticalFailure',to:'failure'}];
+ }
  return (baseAuthoredSkillAction(h.checkAction)==='identify-magic'||h.checkAction==='identify-magic-item')&&traditions.some(t=>t===skill)&&ownsActionSource(actor,authoredSkillSources.identifyDegree,2)
   ?[...shared,{source:authoredSkillSources.identifyDegree,from:'criticalFailure',to:'failure'}]:shared;
 }

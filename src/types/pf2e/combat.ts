@@ -149,6 +149,7 @@ export type ConditionName =
   | 'Chronicle Boon'
   | 'Action Restriction'
   | 'Deferred Condition'
+  | 'Terrifying Resistance'
   | 'Consumable Effect';
 
 export interface ConditionInstance {
