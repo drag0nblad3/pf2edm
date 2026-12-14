@@ -138,7 +138,9 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
   (hotspot.outcomes.failure??'The investigation reveals nothing conclusive.');
  // Half-Truths changes what the listener notices when the attempt fails.
  const outcome=baseAuthoredSkillAction(hotspot.checkAction)==='lie'&&check.actionSkill==='diplomacy'&&!succeeded
-  ?`${narrative} The listener realizes you were twisting words rather than outright lying.`:narrative;
+  ?`${narrative} The listener realizes you were twisting words rather than outright lying.`:
+  degree==='criticalFailure'&&check.actionSkill==='society'&&['decipher-writing-glimpsed','decipher-writing-sealed'].includes(hotspot.checkAction??'')&&!hotspot.outcomes.criticalFailure
+    ?`${narrative} The owner notices your attempt to read the message.`:narrative;
  return {succeeded,narrative:outcome,check:{natural:result.natural,total:result.total,degree,modifier:check.modifier,dc:check.dc}};
 }
 export const APPROACH_UNAVAILABLE = 'Unavailable: the party already committed to another approach.';
