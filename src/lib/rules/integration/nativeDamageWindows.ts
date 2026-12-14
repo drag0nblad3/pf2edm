@@ -46,6 +46,10 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    if(actionIds.some(a=>!a.startsWith('reaction:')))throw Error('Invalid pre-save reaction alternatives');
    return offerMany('save',target.id,actionIds,target.id,'check.before',{window:'ancestry-save',kind:'save'});
   },
+  chooseSaveFortuneBeforeRoll(target:Combatant,actionId:string){
+   if(target.side!=='pc'||target.defeated||actionId!=='fortune:bit-of-luck')return false;
+   return offer('save',target.id,actionId,target.id,'check.before',{window:'ancestry-save',kind:'save'});
+  },
   chooseSaveAfterRoll:postCheck,
   chooseSaveHeroPoint(target:Combatant,check:{natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess},fortuneAvailable:boolean){
    if(!fortuneAvailable||target.side!=='pc'||target.defeated||!Number.isSafeInteger(target.heroPoints)||target.heroPoints<1)return false;

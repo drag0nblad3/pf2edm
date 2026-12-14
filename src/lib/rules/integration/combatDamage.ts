@@ -45,6 +45,7 @@ import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
 import { absorbTemporaryHP, resolveShieldBlock } from '../resolution/damage';
 import { type DieRoller } from '../resolution/checks';
 
+import {settleDamageTriggeredHealing} from './damageTriggeredHealing';
 import type {CombatDamageInput} from './combatDamageInput';
 export type {CombatDamageInput} from './combatDamageInput';
 /** Supplied by the trusted action owner, never by a user damage request. */
@@ -57,10 +58,25 @@ export interface RegenerationDamageAuthority {
 export interface DamageTransition {
  regenerationSuppressions?:readonly RegenerationSuppression[];
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
+ /** Types proven to have reached the original recipient after IWR, blocking and transfers. */
+ settledDamageTypes?:readonly string[];
  mitigation?:ReturnType<typeof resolveDamagePackets>;
  initiativeShift?:{ownerIndex:number;actorId:string;actorName:string;detail:string};
  persistentRecovery?:ReturnType<typeof settlePersistentRecovery>['checks'];
  boneArmor?:{actorId:string;hits:{targetId:string;degree:string;amount:number;hpLost:number}[]};
+}
+/** A lower bound, not an arbitrary allocation of mixed-packet prevention.
+ * A damage-type trigger is safe only if that type remains positive under
+ * every legal allocation of eligible prevention. Temporary HP is not
+ * prevention of taking damage. No attribution of an untyped reaction bonus. */
+export function definiteSettledDamageTypes(packets:readonly DamagePacket[],physicalPrevention:number,anyPrevention:number):string[]{
+ if(![physicalPrevention,anyPrevention].every(n=>Number.isSafeInteger(n)&&n>=0)||packets.some(p=>!Number.isSafeInteger(p.amount)||p.amount<0||typeof p.type!=='string'||!p.type.trim()))return [];
+ const amounts=new Map<string,number>();
+ for(const p of packets){
+  const type=canonicalDamageType(p.type);
+  amounts.set(type,(amounts.get(type)??0)+p.amount);
+ }
+ return [...amounts].filter(([type,amount])=>Number.isSafeInteger(amount)&&amount>anyPrevention+(physicalDamage(type)?physicalPrevention:0)).map(([type])=>type);
 }
 /** Post-reaction damage: caller supplies turn owner and dice; retain packet IWR and linked HP. */
 export function applyCombatDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:string|undefined,roll:DieRoller,regeneration?:RegenerationDamageAuthority,unmitigatedTransfer=false):DamageTransition{
@@ -291,10 +307,11 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
    updatedList=updatedList.map(c=>c.id===targetId?recordMountainRetaliation(c,source,dmg,true):c);
  }
  if(isCrit&&extra?.criticalAttack===true&&dmg>0)updatedList=updatedList.map(c=>c.id===targetId?triggerPainFrenzy(c,turnOwnerId):c);
- // A positive fire packet must survive actual defenses and damage transfers.
- const fireDamage=result.mitigatedPackets.filter(p=>p.type.toLowerCase()==='fire').reduce((n,p)=>n+p.amount,0);
- const firePrevention=(magicHardness!==undefined?(blocked?.prevented??0):0)+(sacrifice?.amount??0);
- if(dmg>0&&!link&&!transferred&&fireDamage>firePrevention)updatedList=updatedList.map(c=>c.id===targetId?triggerPyrophobia(c):c);
+ // Source-relative triggers consume settled types, not rolled packets.
+ // Transferred damage does not establish a typed hit on the original recipient.
+ const settledDamageTypes=settledDamage>0&&!link&&!transferred&&!unmitigatedTransfer
+  ?definiteSettledDamageTypes(result.mitigatedPackets,magicHardness===undefined?(blocked?.prevented??0):0,(magicHardness!==undefined?(blocked?.prevented??0):0)+(sacrifice?.amount??0)):[];
+ if(settledDamageTypes.includes('fire'))updatedList=updatedList.map(c=>c.id===targetId?triggerPyrophobia(c):c);
  if(source&&isCrit&&extra?.strike===true&&extra.criticalAttack===true&&dmg>0){
    updatedList=updatedList.map(c=>c.id===source.id?recordUnbalancingBlow(c,targetId):c);
  }
@@ -352,5 +369,6 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
    updatedList=transfer.state;
    if(transfer.initiativeShift)initiativeShift=transfer.initiativeShift;
  }
- return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileFullHealthTemporaryHp(reconcileCombatTemporaryHp(reconcileTrance(c,reconcilePsychicUnconscious(c))))))),damage:dmg,hpDamage:remDmg,target,mitigation:result,initiativeShift,boneArmor,persistentRecovery,...(regenerationSuppressions?{regenerationSuppressions}:{})};
+ updatedList=settleDamageTriggeredHealing(updatedList,targetId,settledDamageTypes);
+ return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileFullHealthTemporaryHp(reconcileCombatTemporaryHp(reconcileTrance(c,reconcilePsychicUnconscious(c))))))),damage:dmg,hpDamage:remDmg,target,mitigation:result,settledDamageTypes,initiativeShift,boneArmor,persistentRecovery,...(regenerationSuppressions?{regenerationSuppressions}:{})};
 }

@@ -1,3 +1,4 @@
+import {grantDamageHealingMark,type DamageHealingMarkReview} from './damageTriggeredHealing';
 import {avoidsSaveDamage} from '../resolution/damage';
 import {withPrimitiveDeathResponse} from './primitiveDeathResponse';
 import type {DeathPlacementGeometry} from './ownedDeathReaction';
@@ -39,6 +40,8 @@ export interface NativeDamageAuthority {
  /** Native action provider has checked targeting, immunity, all before-damage
   * reaction windows, shared pools and event observers. */
  readonly ordinarySettlementAuthorized:true;
+ /** Independently reviewed hit-branch grant supplied by the spell owner. */
+ readonly damageHealingMark?:DamageHealingMarkReview;
  readonly turnOwnerId:string;
  readonly spellDamageBonus?:{amount:number;rank:number};
  /** Original cast statistic captured by the authoritative spell owner. */
@@ -56,7 +59,7 @@ type Authorize=(state:readonly Combatant[],origin:Combatant,recipient:Combatant,
 type AuthorizeEnvironment=(state:readonly Combatant[],originId:string,recipient:Combatant,source:RuleSource)=>NativeDamageAuthority|undefined;
 const validPacket=(v:unknown):v is {formula:string;type:string}=>exact(v,['formula','type'])&&literal(v.formula)&&damageTypes.includes(String(v.type));
 type ImmediatePacket={formula:string;type:string;recipientTrait?:string};
-const validImmediate=(v:unknown):v is ImmediatePacket=>validPacket(v)||exact(v,['formula','type','recipientTrait'])&&literal(v.formula)&&damageTypes.includes(String(v.type))&&['holy','unholy','plant','wood'].includes(String(v.recipientTrait));
+const validImmediate=(v:unknown):v is ImmediatePacket=>validPacket(v)||exact(v,['formula','type','recipientTrait'])&&literal(v.formula)&&damageTypes.includes(String(v.type))&&['holy','unholy','plant','wood','undead'].includes(String(v.recipientTrait));
 function activePackets(packets:readonly ImmediatePacket[],recipient:Combatant){
  if(packets.some(p=>p.recipientTrait!==undefined)&&(!Array.isArray(recipient.traits)||!recipient.traits.every(t=>typeof t==='string')))throw Error('Missing authoritative recipient traits for conditional damage');
  const traits=new Set((recipient.traits??[]).map(t=>t.toLowerCase()));
@@ -165,7 +168,8 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   if(!after)throw Error('Missing native damage recipient after settlement');
   const hpLost=Math.max(0,recipient.currentHp-after.currentHp);
   const cappedDamage=Math.min(result.damage,recipient.currentHp);
-  return {...result,raw,scaled,hpLost,cappedDamage,dice,damageTypes};
+  const marked=authority.damageHealingMark?grantDamageHealingMark(result.state,originId,recipientId,authority.damageHealingMark,authority.turnOwnerId):result.state;
+  return {...result,state:marked,raw,scaled,hpLost,cappedDamage,dice,damageTypes};
  }
  const binding:{contract:PrimitiveNativeContract<Combatant[],NativeDamageReview>;mutate:MutationPort<Combatant[]>}={contract:{
   maxPlanOccurrences:1,fanout:'independent',lifetimeInput:{producerType:'condition.apply'},degreeInput:{producerType:'check.save',outcomes:degrees},

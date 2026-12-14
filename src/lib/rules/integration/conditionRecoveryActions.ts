@@ -6,7 +6,7 @@ import {cannotAct,hasCondition,resolveRolledEffectSave} from '../../combatEngine
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {reconcileCombatTemporaryHp} from './combatTemporaryHp';
-import {reconcileConditionDependencies} from './conditionDependencies';
+import {reconcileConditionDependencies,validConditionRecoveryRiders} from './conditionDependencies';
 import {impalementGrantValid,linkedImpalementParent,releaseImpalement} from './impalement';
 import {sickenedRecovery,resolveRetch,resolveStand,resolveEscape} from '../effects/recovery';
 import type {ConditionEffect} from '../effects/conditions';
@@ -44,7 +44,13 @@ export function settleRetch(actor:Combatant,natural:number,floor=0){
  const plan=sickenedRecovery(effects);
  if(plan.kind!=='save')return null;
  const value=Math.max(0,...effects.map(e=>e.value??0));
- if(!Number.isSafeInteger(floor)||floor<0||value<=floor)return null;
+ if(!Number.isSafeInteger(floor)||floor<0)return null;
+ const selected=actor.conditions[Number(plan.sourceId)];
+ if(selected?.automaticRetch===true&&validConditionRecoveryRiders(selected)){
+  const conditions=reconcileConditionDependencies(actor.conditions.filter((_,index)=>String(index)!==plan.sourceId));
+  return {conditions,degree:'success' as const,remaining:Math.max(0,...conditions.filter(c=>c.name==='Sickened').map(c=>c.value??1)),dc:plan.dc};
+ }
+ if(value<=floor)return null;
  const check=resolveRolledEffectSave(actor,'fortitude',natural,plan.dc,undefined,[...recoveryTreatmentModifiers(actor,'Sickened'),...ancestrySickenedRecoveryModifiers(actor)]);
  const recovered=resolveRetch(effects,plan.sourceId,check.degree,floor);
  const byIndex=new Map(recovered.map(e=>[e.id,e.value]));

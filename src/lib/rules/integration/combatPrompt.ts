@@ -19,6 +19,7 @@ const labels:Record<string,string>={
  'reaction:reactive-shield':'Reactive Shield',
  'reaction:missile-deflection':'Bracers of Missile Deflection — +2 circumstance AC (once per day)',
  'fortune:hero-point':'Spend Hero Point — reroll',
+ 'fortune:bit-of-luck':'Bit of Luck — roll twice, keep higher',
  'spells:GQopUYTuhmtb7WMG':'Perfect Strike — spend 1 Focus Point and reaction to reroll',
  'reaction:stalwart-song':'Stalwart Song',
  'reaction:ancestry-save:Call on Ancient Blood':'Call on Ancient Blood',

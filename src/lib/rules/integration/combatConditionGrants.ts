@@ -1,5 +1,7 @@
 import {ancestryFrightenedGrantReduction} from '../../ancestryCombatPassives';
 import {ownsAuraOfCourage} from '../combat/classFeatPassives';
+import {compiledSpellEventValue,VEIL_OF_CONFIDENCE_SOURCE,FRIGHTENED_ACQUISITION_REDUCTION} from '../effects/compiledEffects';
+import {guidedIntrospectionTreatment} from '../effects/guidedIntrospection';
 import {reconcileTrance} from './spiritTrance';
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
 import {addOrUpdateCondition,removeCondition} from '../combat/conditionState';
@@ -25,11 +27,13 @@ export function applyCombatConditionGrants(actor:Combatant,grants:readonly Condi
  for(const grant of grants){
    if(explicitConditionImmunity(actor,grant))continue;
    const owned=origin?{...grant,sourceId:grant.sourceId??origin.sourceId,applicationId:grant.applicationId??origin.applicationId}:grant;
-   const reduction=owned.name==='Frightened'?ancestryFrightenedGrantReduction(actor):0;
-   const reduced=reduction>0?Math.max(0,(owned.value??1)-reduction):undefined;
-   if(reduced===0)continue;
-   const treatment=applyPreparedConditionTreatment(conditions,reduced===undefined?owned:{...owned,value:reduced});
-   conditions=addOrUpdateCondition(treatment.conditions,treatment.incoming,actor.hasBravery||ownsAuraOfCourage(actor));
+   const reduction=owned.name==='Frightened'?(compiledSpellEventValue(actor.compiledEffects,actor.id,VEIL_OF_CONFIDENCE_SOURCE,FRIGHTENED_ACQUISITION_REDUCTION)+ancestryFrightenedGrantReduction(actor)):0;
+   const reduced=reduction?{...owned,value:Math.max(0,(owned.value??1)-reduction)}:owned;
+   if(reduction&&reduced.value===0)continue;
+   const treatment=applyPreparedConditionTreatment(conditions,reduced);
+   const introspection=guidedIntrospectionTreatment(actor,treatment.conditions,treatment.incoming);
+   actor=introspection.actor;
+   conditions=addOrUpdateCondition(treatment.conditions,introspection.incoming,actor.hasBravery||ownsAuraOfCourage(actor));
  }
  return conditions===actor.conditions?actor:settleCombatConditionList(actor,conditions,peer,regenerating);
 }
