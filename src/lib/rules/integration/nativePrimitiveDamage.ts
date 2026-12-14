@@ -1,3 +1,4 @@
+import {grantDamageHealingMark,type DamageHealingMarkReview} from './damageTriggeredHealing';
 import {avoidsSaveDamage} from '../resolution/damage';
 import {withPrimitiveDeathResponse} from './primitiveDeathResponse';
 import type {DeathPlacementGeometry} from './ownedDeathReaction';
@@ -39,6 +40,8 @@ export interface NativeDamageAuthority {
  /** Native action provider has checked targeting, immunity, all before-damage
   * reaction windows, shared pools and event observers. */
  readonly ordinarySettlementAuthorized:true;
+ /** Independently reviewed hit-branch grant supplied by the spell owner. */
+ readonly damageHealingMark?:DamageHealingMarkReview;
  readonly turnOwnerId:string;
  readonly spellDamageBonus?:{amount:number;rank:number};
  /** Original cast statistic captured by the authoritative spell owner. */
@@ -56,7 +59,7 @@ type Authorize=(state:readonly Combatant[],origin:Combatant,recipient:Combatant,
 type AuthorizeEnvironment=(state:readonly Combatant[],originId:string,recipient:Combatant,source:RuleSource)=>NativeDamageAuthority|undefined;
 const validPacket=(v:unknown):v is {formula:string;type:string}=>exact(v,['formula','type'])&&literal(v.formula)&&damageTypes.includes(String(v.type));
 type ImmediatePacket={formula:string;type:string;recipientTrait?:string};
-const validImmediate=(v:unknown):v is ImmediatePacket=>validPacket(v)||exact(v,['formula','type','recipientTrait'])&&literal(v.formula)&&damageTypes.includes(String(v.type))&&['holy','unholy','plant','wood'].includes(String(v.recipientTrait));
+const validImmediate=(v:unknown):v is ImmediatePacket=>validPacket(v)||exact(v,['formula','type','recipientTrait'])&&literal(v.formula)&&damageTypes.includes(String(v.type))&&['holy','unholy','plant','wood','undead'].includes(String(v.recipientTrait));
 function activePackets(packets:readonly ImmediatePacket[],recipient:Combatant){
  if(packets.some(p=>p.recipientTrait!==undefined)&&(!Array.isArray(recipient.traits)||!recipient.traits.every(t=>typeof t==='string')))throw Error('Missing authoritative recipient traits for conditional damage');
  const traits=new Set((recipient.traits??[]).map(t=>t.toLowerCase()));
@@ -72,9 +75,18 @@ function groupedPolicy(v:unknown){
   v.materials!==undefined&&(!Array.isArray(v.materials)||v.materials.length!==1||v.materials[0]!=='silver'||v.packets.length!==1||!validPacket(v.packets[0])||v.persistent.length||v.repeat!==undefined)||new Set(v.persistent.map(p=>p.type)).size!==v.persistent.length||v.lifetime!==undefined&&(!conditionLifetime(v.lifetime)||!v.persistent.length||v.repeat!==undefined)||!([.5,1,2] as unknown[]).includes(v.multiplier)||!['whole-roll','per-type'].includes(String(v.rounding))||typeof v.magical!=='boolean'||v.repeat!==undefined&&(v.repeat!=='allocated-units'||v.packets.length!==1||v.multiplier!==1||v.persistent.length))return;
  return {packets:v.packets,persistent:v.persistent,damageType:(v.packets[0]??v.persistent[0]).type,magical:v.magical,degree:null,multiplier:v.multiplier as .5|1|2,rounding:v.rounding as 'whole-roll'|'per-type',allocated:v.repeat==='allocated-units',shared:false,materials:v.materials as readonly string[]|undefined,lifetime:conditionLifetime(v.lifetime)?v.lifetime:undefined};
 }
-const sharedPersistent=(v:unknown):v is PersistentDamageComponent[]=>Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(persistentPacket)&&new Set(v.map(p=>p.type)).size===v.length;
+type SharedPersistentPacket=PersistentDamageComponent&{recipientAnyTraits?:string[]};
+const traitSet=(v:unknown):v is string[]=>Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(t=>typeof t==='string'&&/^[a-z][a-z0-9-]*$/.test(t))&&new Set(v).size===v.length;
+const sharedPersistentPacket=(v:unknown):v is SharedPersistentPacket=>persistentPacket(v)||exact(v,['formula','type','recipientAnyTraits'])&&literal(v.formula)&&persistentTypes.includes(String(v.type))&&traitSet(v.recipientAnyTraits);
+const sharedPersistent=(v:unknown):v is SharedPersistentPacket[]=>Array.isArray(v)&&v.length>=1&&v.length<=8&&v.every(sharedPersistentPacket)&&new Set(v.map(p=>p.type)).size===v.length;
+/** Match reviewed traits before settlement and strip predicate metadata. */
+export function activePersistent(packets:readonly SharedPersistentPacket[],recipient:Combatant):PersistentDamageComponent[]{
+ if(packets.some(p=>p.recipientAnyTraits!==undefined)&&(!Array.isArray(recipient.traits)||!recipient.traits.every(t=>typeof t==='string')))throw Error('Missing authoritative recipient traits for persistent damage');
+ const traits=new Set((recipient.traits??[]).map(t=>t.toLowerCase()));
+ return packets.filter(p=>!p.recipientAnyTraits||p.recipientAnyTraits.some(t=>traits.has(t))).map(({recipientAnyTraits,...packet})=>packet);
+}
 function policy(v:unknown){
- if(exact(v,['recipient','damageType','magical','multiplier','shared',...(isRecord(v)&&Object.hasOwn(v,'persistent')?['persistent']:[])])&&v.recipient==='recipient'&&v.shared===true&&damageTypes.includes(String(v.damageType))&&typeof v.magical==='boolean'&&[.5,1,2].includes(Number(v.multiplier))&&typeof v.multiplier==='number'&&(v.persistent===undefined||sharedPersistent(v.persistent)))return {packets:[{formula:'0',type:v.damageType as string}],persistent:(v.persistent??[]) as PersistentDamageComponent[],damageType:v.damageType as string,magical:v.magical,degree:null,multiplier:v.multiplier as .5|1|2,rounding:undefined,allocated:false,shared:true,materials:undefined,lifetime:undefined};
+ if(exact(v,['recipient','damageType','magical','multiplier','shared',...(isRecord(v)&&Object.hasOwn(v,'persistent')?['persistent']:[])])&&v.recipient==='recipient'&&v.shared===true&&damageTypes.includes(String(v.damageType))&&typeof v.magical==='boolean'&&[.5,1,2].includes(Number(v.multiplier))&&typeof v.multiplier==='number'&&(v.persistent===undefined||sharedPersistent(v.persistent)))return {packets:[{formula:'0',type:v.damageType as string}],persistent:(v.persistent??[]) as SharedPersistentPacket[],damageType:v.damageType as string,magical:v.magical,degree:null,multiplier:v.multiplier as .5|1|2,rounding:undefined,allocated:false,shared:true,materials:undefined,lifetime:undefined};
  if(isRecord(v)&&Object.hasOwn(v,'packets'))return groupedPolicy(v);
  if(!exact(v,['recipient','formula','damageType','magical','degree',...(isRecord(v)&&Object.hasOwn(v,'multiplier')?['multiplier']:[])])||v.recipient!=='recipient'||!literal(v.formula)||
   !damageTypes.includes(String(v.damageType))||typeof v.magical!=='boolean'||
@@ -112,7 +124,9 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
    throw Error('Invalid native damage invocation');
   const authority=target(state,context.actorId,v.targetId,context.source,data.shared);
   repetition(data,authority);
-  const packets=activePackets(data.packets,state.find(a=>a.id===v.targetId)!);
+  const recipient=state.find(a=>a.id===v.targetId)!;
+  const packets=activePackets(data.packets,recipient);
+  activePersistent(data.persistent,recipient);
   if(new Set(packets.map(p=>p.type)).size>1&&(authority.spellDamageBonus?.amount??0)>0)throw Error('Mixed damage requires a selected status bonus type');
   return {data,recipientId:v.targetId,instance};
  }
@@ -120,10 +134,10 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const authority=target(state,originId,recipientId,action.source,data.shared);
   const traits=[...(action.traits.action??[]),...(action.traits.spell??[]),...(action.traits.effect??[])].map(t=>t.id);
   const recipient=state.find(a=>a.id===recipientId)!;
-  const selected=activePackets(data.packets,recipient);
+  const selected=activePackets(data.packets,recipient),selectedPersistent=activePersistent(data.persistent,recipient);
   const damageTypes=[...new Set(selected.map(p=>p.type))];
-  if([...selected,...data.persistent].some(p=>p.type==='vitality')&&!receivesVoidHealing(recipient))throw Error('Native vitality damage requires an undead or void-healing recipient');
-  if([...selected,...data.persistent].some(p=>p.type==='void')&&!isLiving(recipient))throw Error('Native void damage requires a living recipient');
+  if([...selected,...selectedPersistent].some(p=>p.type==='vitality')&&!receivesVoidHealing(recipient))throw Error('Native vitality damage requires an undead or void-healing recipient');
+  if([...selected,...selectedPersistent].some(p=>p.type==='void')&&!isLiving(recipient))throw Error('Native void damage requires a living recipient');
   const dice:{sides:number;value:number}[]=[];
   const recorded:DieRoller=sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;};
   if(data.degree==='criticalSuccess'||(data.degree!==null&&avoidsSaveDamage(recipient,authority.saveType,data.degree))||explicitEffectTraitImmunities(recipient,traits).length)return {state:[...state],raw:0,scaled:0,damage:0,hpDamage:0,hpLost:0,cappedDamage:0,dice,damageTypes};
@@ -144,7 +158,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const scaled=packets.reduce((sum,p)=>sum+p.amount,0);
   const lifetime=data.lifetime;
   const parentId=lifetime?JSON.stringify([transactionId,lifetime.effectId,recipientId]):undefined;
-  const persistentBase=lifetime?recipient.conditions.some(c=>c.name===lifetime.name&&c.sourceId===originId&&c.applicationId===parentId)?data.persistent.map(p=>({...p,expiresWithCondition:{name:lifetime.name,sourceId:originId,applicationId:parentId!}})):[]:data.persistent;
+  const persistentBase=lifetime?recipient.conditions.some(c=>c.name===lifetime.name&&c.sourceId===originId&&c.applicationId===parentId)?selectedPersistent.map(p=>({...p,expiresWithCondition:{name:lifetime.name,sourceId:originId,applicationId:parentId!}})):[]:selectedPersistent;
   const persistent=persistentBase.map(p=>({...p,formula:formula(p.formula),...(p.type==='bleed'&&authority.persistentSource?{counteractTarget:structuredClone(authority.persistentSource)}:{})}));
   const result=settleSaveOutcome(state,{packets,conditions:[],persistent},{
    originId,originKind:action.source.kind==='hazard'?'environment':'actor',applicationId,targetId:recipientId,turnOwnerId:authority.turnOwnerId,fallbackDamageType:data.damageType,
@@ -154,7 +168,8 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   if(!after)throw Error('Missing native damage recipient after settlement');
   const hpLost=Math.max(0,recipient.currentHp-after.currentHp);
   const cappedDamage=Math.min(result.damage,recipient.currentHp);
-  return {...result,raw,scaled,hpLost,cappedDamage,dice,damageTypes};
+  const marked=authority.damageHealingMark?grantDamageHealingMark(result.state,originId,recipientId,authority.damageHealingMark,authority.turnOwnerId):result.state;
+  return {...result,state:marked,raw,scaled,hpLost,cappedDamage,dice,damageTypes};
  }
  const binding:{contract:PrimitiveNativeContract<Combatant[],NativeDamageReview>;mutate:MutationPort<Combatant[]>}={contract:{
   maxPlanOccurrences:1,fanout:'independent',lifetimeInput:{producerType:'condition.apply'},degreeInput:{producerType:'check.save',outcomes:degrees},

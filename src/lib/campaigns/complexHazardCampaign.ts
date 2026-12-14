@@ -1,3 +1,5 @@
+import {ancestryHauntBenefit} from '../ancestryCombatPassives';
+import {resolveCombatSkillCheck} from '../rules/combat/statistics';
 import {ownedToolkit,toolkitCheckModifier} from '../equipmentToolkits';
 import {executeBasicAction,standRequest,moveRequest} from '../rules/integration/basicCombatActions';
 import {buildTileMap} from '../rules/combat/gridGeometry';
@@ -126,7 +128,9 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
   disableAccess:(actor,stat)=>readyDisable(bound,{...p,complexHazardEncounter:snapshot.state.routine?{...e,snapshot}:undefined},party,actor,stat,!!snapshot.state.routine),
   disableModifier:(actor,stat,base)=>{
    const pc=party.find(pc=>pc.id===rosterId(actor)),kit=pc&&stat==='thievery'?ownedToolkit([pc],'thievery'):undefined;
-   return pc&&kit?toolkitCheckModifier({...pc,currentHp:actor.currentHp,persistentConditions:actor.conditions},'thievery',kit):base;
+   const traits=archive.records[bound.placement.sourceId as keyof typeof archive.records]?.system.traits.value as readonly string[]|undefined;
+   const support=pc?ancestryHauntBenefit(pc,traits).disableModifiers:[];
+   return pc&&kit?toolkitCheckModifier({...pc,currentHp:actor.currentHp,persistentConditions:actor.conditions},'thievery',kit,support):support.length?resolveCombatSkillCheck(actor,stat,support,'rolled-skill').total:base;
   },
   counteractAccess:(actor,target)=>target===id&&creatureDistanceFt(actor,hazardCenter)<=120});
  const request=(actionId:string,actorId:string,targets:string[]=[],choices:ActionRequest['choices']={}):ActionRequest=>({id:tx+':'+(++serial),actionId,actorId,targetIds:targets,choices:{placementId:id,...choices}});

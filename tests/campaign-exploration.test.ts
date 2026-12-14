@@ -1,3 +1,4 @@
+import './campaign-armored-stealth.cases';
 import './campaign-combat-objectives.cases';
 import './campaign-crafting.cases';
 import {explorationPartyTravelSpeed,mapTravelMinutes as scoutMapTravelMinutes} from '../src/lib/campaigns/explorationTime';
@@ -253,4 +254,78 @@ assert.equal(resolveSqueeze({...contortMaster,speedFt:0},narrow,undefined,10).ok
  assert.equal(explorationPartyTravelSpeed([{...scout,feats:[speed]}]),25);
  assert.equal(explorationPartyTravelSpeed([{...scout,source:'pathbuilder'}]),25);
  assert.equal(scoutMapTravelMinutes({x:0,y:0},{x:100,y:0},{widthFt:450},explorationPartyTravelSpeed([scout])),2);
+}
+
+import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
+import {lookupEquipment} from '../src/lib/equipmentCompendium';
+import {addInventoryItem,setInventoryItemInvested,setInventoryItemCarryState} from '../src/lib/inventoryState';
+import {explorationLoreModifier} from '../src/lib/rules/exploration/untrainedImprovisation';
+
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',5));
+ const lore=(name:string)=>({name,profRank:2 as const,modifier:base.attributes.int+7});
+ const warfare=lore('Warfare Lore'),sailing=lore('Sailing Lore');
+ const original={...base,lores:[warfare,sailing]};
+ const equip=(pc:CharacterSheet,id:string)=>{
+  const source=lookupEquipment(id)!;
+  const acquired=addInventoryItem(pc,{name:source.n,equipmentSourceId:id,quantity:1,carryState:'stowed'});
+  assert.ok(acquired.ok);
+  const item=acquired.sheet.inventory!.find(i=>i.equipmentSourceId===id)!;
+  assert.ok(item);
+  const invested=setInventoryItemInvested(acquired.sheet,item.id,true);
+  assert.ok(invested.ok);
+  return {pc:invested.sheet,itemId:item.id};
+ };
+ for(const [id,subject,other,bonus] of [
+  ['equipment:SoafdwQVWhs26qsk',warfare,sailing,1],
+  ['equipment:q6Wdgi5fE1zovsYh',warfare,sailing,1],
+  ['equipment:KpXVjLp5JroHDz4v',sailing,warfare,1],
+  ['equipment:Hrz5Uv7wG4UZCR4F',sailing,warfare,2],
+ ] as const){
+  const {pc,itemId}=equip(original,id);
+  assert.equal(explorationLoreModifier(pc,subject),subject.modifier+bonus);
+  assert.equal(explorationLoreModifier(pc,other),other.modifier);
+  const stowed=setInventoryItemCarryState(pc,itemId,'stowed');
+  assert.ok(stowed.ok);
+  assert.equal(explorationLoreModifier(stowed.sheet,subject),subject.modifier);
+  const alreadyIncluded={...subject,modifier:subject.modifier+bonus};
+  assert.equal(explorationLoreModifier({...pc,lores:[alreadyIncluded,other]},alreadyIncluded),alreadyIncluded.modifier);
+ }
+ const epaulets=equip(original,'equipment:SoafdwQVWhs26qsk');
+ const both=equip(epaulets.pc,'equipment:q6Wdgi5fE1zovsYh').pc;
+ assert.equal(explorationLoreModifier(both,warfare),warfare.modifier+1);
+ const loreHotspot={...h,alternateLore:{names:['Warfare'],dc:15}};
+ const result=resolveExplorationCheck(loreHotspot,[both],both.id);
+ assert.ok(result);
+ // Direct production Lore modifier above covers the named alternative even
+ // when the actor's normal skill is the better approach.
+ console.log('Invested named Lore equipment: acquisition, scope, stacking, stowing and unknown base rejection.');
+}
+
+import {followExpertItemModifiers} from '../src/lib/rules/combat/encounterExplorationSetup';
+import {initializeEncounterWithExploration} from '../src/lib/rules/combat/encounterInitialization';
+{
+ const id='equipment:eRDtYkNm8lQHwo4g';
+ const base={...buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',5)),id:'lazybones-follower',explorationActivity:'Follow the Expert' as const};
+ const acquired=addInventoryItem(base,{name:'Lazybones Pendant',equipmentSourceId:id,quantity:1,carryState:'stowed'});
+ assert.ok(acquired.ok);
+ const item=acquired.sheet.inventory!.find(i=>i.equipmentSourceId===id)!;
+ assert.ok(item);
+ assert.deepEqual(followExpertItemModifiers(acquired.sheet),[]);
+ const invested=setInventoryItemInvested(acquired.sheet,item.id,true);
+ assert.ok(invested.ok);
+ const follower=invested.sheet;
+ assert.deepEqual(followExpertItemModifiers(follower),[{source:id+':follow-the-expert',type:'item',value:1}]);
+ const stowed=setInventoryItemCarryState(follower,item.id,'stowed');assert.ok(stowed.ok);
+ assert.deepEqual(followExpertItemModifiers(stowed.sheet),[]);
+ assert.deepEqual(followExpertItemModifiers({...follower,explorationActivity:'Scout'}),[]);
+ assert.deepEqual(followExpertItemModifiers({...follower,source:'pathbuilder',passiveItemBase:undefined}),[]);
+ assert.deepEqual(followExpertItemModifiers({...follower,inventory:[...follower.inventory!,follower.inventory!.find(i=>i.id===item.id)!]}),[]);
+ const expertBase=buildCharacterSheetFromDraft(createRecommendedDraft('Rogue',5));
+ const expert={...expertBase,id:'lazybones-expert',explorationActivity:'Avoid Notice' as const,skills:{...expertBase.skills,stealth:{...expertBase.skills.stealth,modifier:12,profRank:4 as const}}};
+ const arena={id:'lazybones-arena',gridWidth:12,gridHeight:12,enemies:[],terrainTiles:[],ambientLight:'bright',pcSpawns:[{x:0,y:0},{x:1,y:0}]} as never;
+ const initiative=(pc:CharacterSheet,withExpert=true)=>initializeEncounterWithExploration(withExpert?[pc,expert]:[pc],arena,[],'none',[],{next:()=>.5}).combatants.find(c=>c.id==='comb-pc-'+pc.id)!.initiative;
+ assert.equal(initiative(follower),initiative(stowed.sheet)+1);
+ assert.equal(initiative(follower,false),initiative(stowed.sheet,false));
+ console.log('Lazybones Pendant: physical investment, scoped Follow the Expert initiative and no-expert fallback.');
 }

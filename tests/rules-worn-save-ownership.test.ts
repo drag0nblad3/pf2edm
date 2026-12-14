@@ -19,7 +19,7 @@ function checkpoint(actor:Combatant):EncounterCheckpoint{
 const decode=(actor:Combatant,sheet:CharacterSheet)=>decodeEncounterCheckpoint(JSON.stringify(checkpoint(actor)),identity,new Map(),expectedWornSaveAcquisitions([sheet]),expectedEncounterWornSkills([sheet])).snapshot.state[0];
 type Term=string|{or:Term[]}|{and:Term[]};
 const tags=(p:Term):string[]=>typeof p==='string'?[p.replace(/^item:trait:/,'')]:('or'in p?p.or:p.and).flatMap(tags);
-const outcomeOptions=new Set(["forced-movement","inflicts:prone","item:magical","inflicts:dazzled","origin:trait:unholy","initial-disease-exposure"]);
+const outcomeOptions=new Set(["forced-movement","inflicts:prone","item:magical","inflicts:dazzled","origin:trait:unholy","initial-disease-exposure","origin:trait:fiend","inflicts:confused","inflicts:controlled","inflicts:frightened","inflicts:stupefied"]);
 const match=(p:Term,traits:readonly string[]):boolean=>typeof p==='string'?!outcomeOptions.has(p)&&traits.includes(tags(p)[0]):'or'in p?p.or.some(t=>match(t,traits)):p.and.every(t=>match(t,traits));
 let contexts=0,foreign=0;
 for(const item of catalog.records){
@@ -84,6 +84,7 @@ const scoped=[
  ['equipment:R1NuaPMcEP4rHBhU','Bracelet of Buoyancy','athletics','swim'],
  ['equipment:UaOrOGrjcXgSeBvr','Razmiri Mask','deception','feint'],
  ['equipment:UaOrOGrjcXgSeBvr','Razmiri Mask','deception','lie'],
+ ['equipment:Oudcra1CGDmUq0BH','Unmemorable Mantle','deception','impersonate'],
  ['equipment:ZEqAx8jEc6zhX3V1',"Tracker's Goggles",'survival','track'],
  ["equipment:CFIAFefybUC27v9I","Grippy Gloves","athletics","climb"],
  ["equipment:CFIAFefybUC27v9I","Grippy Gloves","athletics","grapple"],
@@ -240,3 +241,54 @@ console.log('Sun Goggles and Everair Mask: explicit condition-outcome and inhale
  }
 
 runAirborneDefenseCases(base,keys,spawn,decode);
+
+import {wornPerceptionDefense} from '../src/lib/rules/imports/wornItemModifiers';
+import {resolveCombatHide} from '../src/lib/rules/integration/combatHide';
+{
+ const id='equipment:RSxLBjGTCADULQV3';
+ const sheet:CharacterSheet={...base,equipment:['Motion-Seeking Lenses'],passiveItemBase:'pathbuilder-skill-perception-v1',wornItemRules:[]};
+ const equipped=setWornItemRule(sheet,id,true),plain=spawn(sheet),wearer=spawn(equipped);
+ assert.equal(resolveCombatPerceptionDC(wearer).dc,resolveCombatPerceptionDC(plain).dc);
+ assert.equal(resolveCombatPerceptionCheck(wearer).total,resolveCombatPerceptionCheck(plain).total);
+ for(const action of ['hide','sneak'] as const){
+  const defense=wornPerceptionDefense(wearer,action);
+  assert.equal(defense.candidates.find(m=>m.source===id+'/rule:0')?.value,1);
+  assert.equal(defense.suppressSneakCover,action==='sneak');
+  assert.equal(wornPerceptionDefense(plain,action).candidates.length,0);
+  assert.equal(wornPerceptionDefense(plain,action).suppressSneakCover,false);
+  assert.equal(resolveCombatPerceptionDC(wearer,undefined,defense.candidates).dc,resolveCombatPerceptionDC(plain).dc+1);
+ }
+ const hider={...plain,id:'lens-hider',side:'enemy' as const};
+ const hide=(observer:Combatant)=>resolveCombatHide([hider,observer],hider,()=>({cover:2,concealed:false}),10).checks[0];
+ assert.equal(hide(wearer).dc,hide(plain).dc+1);
+ assert.equal(hide(wearer).modifier,hide(plain).modifier);
+ assert.equal(wornPerceptionDefense(decode(wearer,equipped),'sneak').suppressSneakCover,true);
+ assert.equal(wornPerceptionDefense(spawn(setWornItemRule(equipped,id,false)),'sneak').suppressSneakCover,false);
+}
+
+// Target-scoped Stealth bonuses must use the actual observer rather than a global flag.
+{
+ const id='equipment:OXZHwDQVxDXxEYTv';
+ const sheet:CharacterSheet={...base,equipment:['Token of Salt and Earth'],passiveItemBase:'pathbuilder-skill-perception-v1',passiveSaveBase:'pathbuilder-resilient-v1',armorResilient:0,wornItemRules:[]};
+ const equipped=setWornItemRule(sheet,id,true),wearer=spawn(equipped),plain=spawn(sheet);
+ const unholy={...plain,id:'token-unholy',side:'enemy' as const,traits:['unholy']};
+ const holy={...unholy,id:'token-holy',traits:['holy']};
+ const unknown={...unholy,id:'token-unknown',traits:[]};
+ const check=(a:Combatant,o:Combatant)=>resolveCombatHide([a,o],a,()=>({cover:2,concealed:false}),10).checks[0].modifier;
+ assert.equal(check(wearer,unholy),check(plain,unholy)+1);
+ assert.equal(check(wearer,holy),check(plain,holy));
+ assert.equal(check(wearer,unknown),check(plain,unknown));
+ assert.equal(check(decode(wearer,equipped),unholy),check(wearer,unholy));
+ assert.equal(check(spawn(setWornItemRule(equipped,id,false)),unholy),check(plain,unholy));
+ const sneak=(a:Combatant,traits:string[])=>resolveCombatSkillCheck(a,'stealth',[],'rolled-skill','sneak',{traits}).total;
+ assert.equal(sneak(wearer,['unholy']),sneak(plain,['unholy'])+1);
+ assert.equal(sneak(wearer,['holy']),sneak(plain,['holy']));
+ assert.equal(resolveCombatSkillCheck(wearer,'stealth').total,resolveCombatSkillCheck(plain,'stealth').total);
+ assert.equal(resolveCombatSkillCheck(wearer,'stealth',[],'rolled-skill','hide').total,resolveCombatSkillCheck(plain,'stealth',[],'rolled-skill','hide').total);
+}
+{
+ const sheet:CharacterSheet={...base,equipment:['Unmemorable Mantle'],passiveItemBase:'pathbuilder-skill-perception-v1',wornItemRules:[]};
+ const wearer=spawn(setWornItemRule(sheet,'equipment:Oudcra1CGDmUq0BH',true)),plain=spawn(sheet);
+ // No assertion of being in character exists for ordinary Lie; leave it unchanged.
+ assert.equal(resolveCombatSkillCheck(wearer,'deception',[],'rolled-skill','lie').total,resolveCombatSkillCheck(plain,'deception',[],'rolled-skill','lie').total);
+}

@@ -131,3 +131,54 @@ assert.deepEqual(divine.slotsMax,buildAnimistPrepared(draft,4,3,2,[]).slotsMax);
 const dirge=buildNecromancerDirge(draft,4,3,2,5,[disciple,arcana]);
 assert.ok(dirge.spells.some(s=>s.publishedSpellSourceId===resist.sourceId));
 assert.ok(dirge.spells.some(s=>s.name==='Harm'));
+
+
+// Magical Shorthand retries use the learner's own committed game days.
+const clockedCampaign={...expertCampaign,sessions:[{...campaign.sessions[0],downtimeDays:14}],completedSessions:[{...campaign.completedSessions[0],sessionId:'learning-session',gameTime:{elapsedSeconds:60,downtimeDays:0}}]};
+const shorthandFailedPlan=prepareLearnSpell(clockedCampaign,expert.id,option.sourceId,()=>1,'2026-12-13')!;
+const shorthandFailed=settleLearnSpell(clockedCampaign,shorthandFailedPlan);
+assert.equal(shorthandFailed.roster[0].failedSpellLearningAtSeconds?.[option.sourceId],86460);
+assert.equal(spellLearningChoices(shorthandFailed.roster[0],shorthandFailed).some(s=>s.sourceId===option.sourceId),false);
+const waitDays=(days:number,personalDays=days)=>({...shorthandFailed,completedSessions:shorthandFailed.completedSessions.map(r=>({...r,gameTime:{elapsedSeconds:60,downtimeDays:days}})),roster:shorthandFailed.roster.map(p=>({...p,downtimeUsage:{sessionNumber:1,days:personalDays}}))});
+const sixDays=waitDays(7);
+assert.equal(prepareLearnSpell(sixDays,expert.id,option.sourceId,()=>{throw Error('too early');},'2026-12-13'),undefined);
+const parallel=waitDays(8,1);
+assert.equal(spellLearningChoices(parallel.roster[0],parallel).some(s=>s.sourceId===option.sourceId),false);
+const week=waitDays(8);
+assert.ok(spellLearningChoices(week.roster[0],week).some(s=>s.sourceId===option.sourceId));
+assert.equal(spellLearningChoices(week.roster[0]).some(s=>s.sourceId===option.sourceId),false);
+assert.equal(spellLearningChoices({...week.roster[0],feats:[]},week).some(s=>s.sourceId===option.sourceId),false);
+assert.equal(spellLearningChoices(week.roster[0],{...week,completedSessions:week.completedSessions.map(r=>({...r,gameTime:undefined}))}).some(s=>s.sourceId===option.sourceId),false);
+const retry=prepareLearnSpell(week,expert.id,option.sourceId,()=>20,'2026-12-13')!;
+assert.ok(retry);
+const retryLearned=settleLearnSpell(week,retry);
+assert.ok(retryLearned.roster[0].spellcasters[0].spells.some(s=>s.publishedSpellSourceId===option.sourceId));
+assert.equal(retryLearned.roster[0].failedSpellLearningAtSeconds?.[option.sourceId],undefined);
+assert.equal(settleLearnSpell(retryLearned,retry),retryLearned);
+
+
+// Magical Shorthand discount uses Earn Income at the learner's level, not the
+// spell DC or normal critical-success half-price rule.
+import {planDowntimeProject} from '../src/lib/campaigns/downtimeProjects';
+const discountPlan=planDowntimeProject(clockedCampaign,expert.id,'Learn a Spell',2,JSON.stringify([option.sourceId,'shorthand']),()=>20,'2026-12-13')!;
+assert.ok(discountPlan);
+const discounted=discountPlan(clockedCampaign);
+assert.equal(discounted.treasuryGp,99);
+assert.equal(getDowntimeBudget(discounted,discounted.roster[0]).used,2);
+assert.ok(discounted.roster[0].spellcasters[0].spells.some(s=>s.publishedSpellSourceId===option.sourceId));
+assert.equal(discountPlan(discounted),discounted);
+const broke={...clockedCampaign,treasuryGp:0};
+const freePlan=prepareLearnSpell(broke,expert.id,option.sourceId,()=>20,'2026-12-13',10)!;
+assert.ok(freePlan);
+const free=settleLearnSpell(broke,freePlan);
+assert.equal(free.treasuryGp,0);
+assert.equal(getDowntimeBudget(free,free.roster[0]).used,4);
+assert.ok(free.roster[0].spellcasters[0].spells.some(s=>s.publishedSpellSourceId===option.sourceId));
+const poorPlan=prepareLearnSpell(broke,expert.id,option.sourceId,()=>1,'2026-12-13',10)!;
+const poor=settleLearnSpell(broke,poorPlan);
+assert.equal(getDowntimeBudget(poor,poor.roster[0]).used,1);
+assert.equal(poor.treasuryGp,0);
+assert.equal(poor.roster[0].spellcasters[0].spells.length,0);
+assert.equal(prepareLearnSpell(broke,expert.id,option.sourceId,()=>{throw Error('unaffordable');},'2026-12-13',1),undefined);
+assert.equal(prepareLearnSpell({...clockedCampaign,roster:[{...expert,feats:[]}]},expert.id,option.sourceId,()=>{throw Error('unowned');},'2026-12-13',2),undefined);
+assert.equal(prepareLearnSpell(clockedCampaign,expert.id,option.sourceId,()=>{throw Error('over budget');},'2026-12-13',15),undefined);

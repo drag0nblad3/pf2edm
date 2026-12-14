@@ -1,3 +1,5 @@
+import {classStanceState} from '../src/lib/earlyClassFeatures';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {STRIKE_FOLLOWUP} from '../src/lib/rules/integration/strikeFollowupDefinitions';
 import {applyStrikeFollowup} from '../src/lib/rules/integration/strikeFollowup';
 import assert from 'node:assert/strict';
@@ -136,6 +138,18 @@ for(const [parent,weaponId] of [['pathfinder-monster-core:H7z7VHzlHlEFev1r','B9C
  assert.ok(followup);assert.equal(followup.data.weaponId,weaponId);
  assert.throws(()=>applyStrikeFollowup(hit.snapshot.state,{...followup,source:{...followup.source,id:'foreign'}}));
  assert.throws(()=>applyStrikeFollowup(grab.snapshot.state,followup));
+ // Initial Grab attempts touch the Monk even on a failed Athletics check.
+ if(weaponId==='B9C716BDIWeqDrLI'||parent===giantMorayRootId){
+  // Brine Shark has published fire resistance 5; Giant Moray Eel has none.
+  // Both must settle contact, even when resistance absorbs all its damage.
+  const beforeGrab=hit.snapshot.state.map(c=>c.id===prey.id?{...c,className:'Monk',level:6,feats:[{...classifyImportedFeat('Inner Fire (Monk)','Class',6),publishedFeatSourceId:'feats:PdQAAKtCW5dS9IYj'}],stanceState:classStanceState('Stoked Flame Stance'),playerAttributes:{str:2,dex:2,con:2,int:0,wis:3,cha:0}}:c);
+  const innerGrab=dispatchCombatAction(initialCombatantSnapshot(beforeGrab),monsterGrabRequest('inner-fire-grab',actor.id,prey.id),0,g,{next:()=>0.99});
+  assert.ok(innerGrab.route.route==='resolver'&&innerGrab.route.result.status==='completed',JSON.stringify(innerGrab.route));
+  const expectedFireDamage=parent===giantMorayRootId?3:0;
+  assert.equal(innerGrab.snapshot.state.find(c=>c.id===actor.id)?.currentHp,after.currentHp-expectedFireDamage);
+  const paid=innerGrab.snapshot.receipts.at(-1)!.changes.find(c=>c.type===STRIKE_FOLLOWUP);
+  assert.ok(Array.isArray(paid?.data.innerFireDice));
+ }
  const held=grab.snapshot.state.find(c=>c.id===prey.id)?.conditions.find(c=>c.name==='Restrained');assert.equal(held?.sourceId,actor.id);assert.equal(held?.durationRounds,2);
  assert.deepEqual(dispatchCombatAction(grab.snapshot,req,hit.snapshot.revision,g,{next:()=>0}).snapshot,grab.snapshot);
  const next=clockworkTick(grab.snapshot.state,[actor.id],'end').combatants.map(c=>c.id===actor.id?{...c,actionsRemaining:3,attacksThisTurn:0}:c);
@@ -171,3 +185,56 @@ const plateReceipt=allyPlate.snapshot.receipts[0].changes.filter(c=>c.type===CON
 assert.equal(plateReceipt.length,1);
 assert.equal(plateReceipt[0].data.targetId,clockAlly.id);
 assert.equal(plateReceipt[0].entityId,clockSoldier.id);
+
+import {speakerPrivilegeCandidates,speakerPrivilegeChange,applySpeakerPrivilegeChange,SPEAKERS_PRIVILEGE} from '../src/lib/rules/integration/speakerPrivilege';
+import {redirectDamageRecipient} from '../src/lib/rules/integration/damageRedirection';
+import type {RuleEvent} from '../src/lib/rules/core/contracts';
+import {animalShieldRequest,animalShieldCover,chooseAnimalShield} from '../src/lib/rules/integration/animalShield';
+import {getAreaCoverBonus} from '../src/lib/rules/combat/armorClass';
+{
+ const placement=instantiateCreature({compendiumId:sedacthySpeakerRoot,id:'shield-speaker',spawnX:1,spawnY:1});
+ const morayPlacement=instantiateCreature({compendiumId:'pathfinder-monster-core:WamGnH8v0QHz8NFr',id:'shield-moray',spawnX:2,spawnY:1});
+ const encounter={...soldierFight,enemies:[placement,morayPlacement],terrainTiles:[]};
+ const spawned=initializeCombatants([],encounter,[]);
+ const speaker={...spawned.find(c=>c.sourceEnemyId===placement.id)!,x:1,y:1,zFt:0,actionsRemaining:3,conditions:[]};
+ const moray={...spawned.find(c=>c.sourceEnemyId===morayPlacement.id)!,x:2,y:1,zFt:0,conditions:[]};
+ const foe={...clockTarget,x:1,y:4,zFt:0};
+ const tileMap=new Map();
+ const strike={...clockG.strike,encounter,tileMap,turnOwnerId:speaker.id};
+ const geometry={encounter,tileMap,strike};
+ assert.equal(chooseAnimalShield(speaker,[speaker,moray,foe],strike),moray.id);
+ assert.equal(chooseAnimalShield(speaker,[speaker,{...moray,size:'Medium',spaceSquares:undefined},foe],strike),undefined);
+ assert.equal(chooseAnimalShield(speaker,[speaker,{...moray,traits:['elemental']},foe],strike),undefined);
+ const req=animalShieldRequest('animal-shield',speaker.id,moray.id);
+ const before=initialCombatantSnapshot([speaker,moray,foe]);
+ const result=dispatchCombatAction(before,req,0,geometry,{next:()=>{throw Error('Animal Shield requires no roll');}});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ const after=result.snapshot.state,protectedSpeaker=after.find(c=>c.id===speaker.id)!;
+ assert.equal(protectedSpeaker.actionsRemaining,2);
+ assert.equal(animalShieldCover(protectedSpeaker,after),2);
+ assert.equal(animalShieldCover(after.find(c=>c.id===moray.id)!,after),0);
+ assert.equal(clockworkAC(protectedSpeaker,foe,after,tileMap).coverBonus,2);
+ assert.equal(getAreaCoverBonus(protectedSpeaker,foe.x,foe.y,tileMap),2);
+ assert.equal(animalShieldCover(clockworkTick(after,[speaker.id],'start').combatants.find(c=>c.id===speaker.id)!),0);
+ const ready=after.map(c=>c.id===speaker.id?{...c,reactionAvailable:true}:c);
+ const packets=[{type:'slashing',amount:9}];
+ const trigger:RuleEvent={id:'privilege-window',type:'damage.before',transactionId:'privilege-test',actorId:foe.id,actionId:'basic:strike',targetIds:[speaker.id],data:{window:'redirect',speakerPrivilegeEligible:true,packets,amount:9}};
+ const choices=speakerPrivilegeCandidates(ready,trigger);
+ assert.equal(choices.length,1);assert.equal(choices[0].reactorId,speaker.id);assert.equal(choices[0].actionId,SPEAKERS_PRIVILEGE);
+ const receipt=speakerPrivilegeChange(ready,choices[0],trigger);
+ assert.equal(receipt.entityId,moray.id);
+ const paid=applySpeakerPrivilegeChange(ready,receipt);
+ assert.equal(paid.find(c=>c.id===speaker.id)?.reactionAvailable,false);
+ assert.equal(paid.find(c=>c.id===moray.id)?.reactionAvailable,ready.find(c=>c.id===moray.id)?.reactionAvailable);
+ assert.equal(redirectDamageRecipient(paid,{targetId:speaker.id,packets},receipt.entityId)?.targetId,moray.id);
+ assert.equal(speakerPrivilegeCandidates(paid,trigger).length,0);
+ assert.throws(()=>applySpeakerPrivilegeChange(paid,receipt));
+ assert.equal(speakerPrivilegeCandidates(ready,{...trigger,data:{...trigger.data,speakerPrivilegeEligible:false}}).length,0);
+ assert.equal(speakerPrivilegeCandidates(ready.map(c=>c.id===moray.id?{...c,x:7}:c),trigger).length,0);
+ assert.equal(speakerPrivilegeCandidates(ready.map(c=>c.id===speaker.id?{...c,monsterSaveRoot:undefined}:c),trigger).length,0);
+ const separated=updateLegacyCombatants(result.snapshot,state=>state.map(c=>c.id===moray.id?{...c,x:6}:c));
+ assert.equal(animalShieldCover(separated.state.find(c=>c.id===speaker.id)!),0);
+ const returned=updateLegacyCombatants(separated,state=>state.map(c=>c.id===moray.id?{...c,x:2}:c));
+ assert.equal(animalShieldCover(returned.state.find(c=>c.id===speaker.id)!,returned.state),0);
+ console.log('Animal Shield: exact source, chosen animal, action cost, cover, turn expiry and permanent separation.');
+}

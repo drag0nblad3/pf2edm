@@ -1,3 +1,5 @@
+import {monkManeuverWeapon} from '../combat/monkManeuverWeapon';
+import {consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {staffAcrobatWaivesHand} from './staffAcrobat';
 import {isPrototypeConstruct,isOwnedConstructInnovation,reviewedConstructWeapon,actsOnOwnerTurn} from './constructCompanion';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
@@ -64,7 +66,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  const ranged=weaponId!==undefined;
  // Non-thrown, reload-0 innovations only. Loaded ammunition/physical throw
  // settlement must be composed before admitting other ranged Trip profiles.
- const weapon=ranged?actor.weapons.find(w=>w.id===weaponId&&kind==='trip'&&ownedBluntShot(actor,w)&&weaponReady(actor,w)&&w.reload===0&&w.traits.some(t=>/^ranged[- ]trip$/i.test(t.trim()))):renewing?undefined:actor.weapons.find(w=>!w.isRanged&&(construct?reviewedConstructWeapon(actor,w):weaponReady(actor,w))&&w.traits.some(t=>t.trim().toLowerCase()===kind));
+ const weapon=ranged?actor.weapons.find(w=>w.id===weaponId&&kind==='trip'&&ownedBluntShot(actor,w)&&weaponReady(actor,w)&&w.reload===0&&w.traits.some(t=>/^ranged[- ]trip$/i.test(t.trim()))):renewing?undefined:actor.weapons.map(w=>monkManeuverWeapon(actor,w,target,state,kind)).find(w=>!w.isRanged&&(construct?reviewedConstructWeapon(actor,w):weaponReady(actor,w))&&w.traits.some(t=>t.trim().toLowerCase()===kind));
  if(ranged&&!weapon)return;
  const reach=ranged?weapon!.rangeIncrementFt!:meleeReachFt(actor,weapon);
  if(construct&&!weapon&&!renewing)return;
@@ -131,7 +133,7 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
   if(c.id!==actor.id)return c;
   const used=consumeFeintAttackEffects(c,target.id,false);
   let conditions=removeCondition(used.conditions,'Taking Cover');
-  if(!fixed&&!flatFailure)conditions=consumeMonsterHunterReward(consumeGuidance(conditions),'Monster Hunter',target.id);
+  if(!fixed&&!flatFailure)conditions=consumeMonsterHunterReward(consumeGuidance(consumeCriticalCooperation({...used,conditions},target.id,kind,'athletics')),'Monster Hunter',target.id);
   if(bravado&&validDegree(degree))conditions=panacheAfterBravado(conditions,degree,c.id);
   return {...used,conditions};
  });
