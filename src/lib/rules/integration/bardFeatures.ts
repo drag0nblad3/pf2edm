@@ -43,6 +43,14 @@ export function bardSkillForAction(owner:BardOwner,action:string,ordinary:SkillK
  ((action==='make-an-impression'&&ordinary==='diplomacy')||(action==='impersonate'&&ordinary==='deception'))
  ?'performance':ordinary;
 }
+/** Authored campaign checks establish the actual social action before
+ * offering Performance. Use source-aware ownership for this route, including
+ * unambiguous old acquisitions, but never a conflicting published identity. */
+export function bardAuthoredPerformance(owner:BamboozlingOwner,action:string,ordinary:SkillKey):boolean{
+ const versatile={source:'feats:jBp91q4uzwd4FeSX',name:'Versatile Performance',className:'bard',level:1};
+ if(ordinary==='deception'&&['impersonate','lie'].includes(action)&&ownsBamboozlingPerformance(owner))return true;
+ return ((action==='make-an-impression'&&ordinary==='diplomacy')||(action==='impersonate'&&ordinary==='deception'))&&ownsReviewedClassFeat(owner,versatile,true);
+}
 export function bardicLoreModifier(actor:Combatant):number|undefined{
  if(!ownsBardFeat(actor,'Bardic Lore'))return;
  const lore=actor.lores?.find(l=>l.name.trim().toLowerCase()==='bardic lore');

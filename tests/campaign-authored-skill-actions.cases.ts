@@ -344,3 +344,27 @@ for(const context of ['decipher-writing-glimpsed','decipher-writing-sealed'] as 
  assert.equal(resolveExplorationAttempt(letter,check,()=>8)?.narrative,'Unclear');
  assert.equal(resolveExplorationAttempt(letter,check,()=>20)?.narrative,'Read');
 }
+
+// Source-owned Bard social substitutions now reach the real campaign check
+// selection and outcome path, not only the combat Demoralize/Feint helpers.
+{
+ const versatile=classifyImportedFeat('Versatile Performance','Class',1);
+ assert.equal(versatile.publishedFeatSourceId,'feats:jBp91q4uzwd4FeSX');
+ const bard={...lockActor,className:'Bard',level:1,subclass:'Polymath',feats:[versatile],skills:{...lockActor.skills,diplomacy:{profRank:0 as const,modifier:1},deception:{profRank:0 as const,modifier:1},performance:{profRank:2 as const,modifier:8}}};
+ const disguise:DialogueOption={id:'bard-disguise',label:'Disguise as a guard',skill:'deception',checkAction:'impersonate-simple',dc:15,isSecret:true,outcomes:{success:'Accepted',failure:'Rejected'}};
+ assert.equal(resolveDialogueCheck(impression,[bard],'auto')?.actionSkill,'performance');
+ assert.equal(resolveDialogueAttempt(impression,[bard],'auto',()=>10)?.succeeded,true);
+ assert.equal(resolveDialogueCheck(disguise,[bard],'auto')?.actionSkill,'performance');
+ assert.equal(resolveDialogueCheck({...impression,checkAction:'request'},[bard],'auto')?.actionSkill,'diplomacy');
+ assert.equal(resolveDialogueCheck(lieOption,[bard],'auto')?.actionSkill,'deception');
+ const legacy={...versatile,id:'legacy-versatile-performance',publishedFeatSourceId:undefined,sourceLink:undefined};
+ assert.equal(resolveDialogueCheck(impression,[{...bard,feats:[legacy]}],'auto')?.actionSkill,'performance');
+ for(const denied of [{...bard,feats:[]},{...bard,className:'Fighter' as const},{...bard,feats:[{...versatile,publishedFeatSourceId:'feats:wrong'}]}])assert.equal(resolveDialogueCheck(impression,[denied],'auto')?.actionSkill,'diplomacy');
+ const bamboozling=classifyImportedFeat('Bamboozling Performance','Class',1);
+ assert.equal(bamboozling.publishedFeatSourceId,'feats:3z786H8IQzEqtSpq');
+ const trickster={...bard,subclass:'Trickster',specials:[],feats:[bamboozling]};
+ assert.equal(resolveDialogueCheck(lieOption,[trickster],'auto')?.actionSkill,'performance');
+ assert.equal(resolveDialogueCheck(disguise,[trickster],'auto')?.actionSkill,'performance');
+ assert.equal(resolveDialogueCheck(impression,[trickster],'auto')?.actionSkill,'diplomacy');
+ assert.equal(resolveDialogueCheck(lieOption,[{...trickster,subclass:'Polymath'}],'auto')?.actionSkill,'deception');
+}
