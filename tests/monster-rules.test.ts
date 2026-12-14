@@ -143,3 +143,5 @@ import './monster-rules.pyrophobia.cases';
 import './monster-rules.water-vortex.cases';
 
 import './monster-rules.steal-shadow.cases';
+
+import './monster-rules.visual-save-activities.cases';

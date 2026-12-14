@@ -310,3 +310,27 @@ import {applyLegacyMovementPlacement as waterboundPlace,settleForcedMovementPath
  assert.equal(waterboundReactionBlocked(left),true);
  console.log('Living Waterfall Waterbound: contact, independent Slowed, turn recovery, reaction debit, voluntary and forced placement.');
 }
+
+// Exact published magical-save predicates share the ordinary rolled save path.
+import {monsterEffectSaveModifiers} from '../src/lib/rules/imports/monsterSaveModifiers';
+import {resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+for(const name of ['Axiomite','Dweomercat','Hryngar Bombardier']){
+ const actor=defenseActor(name);
+ const bonus=name==='Hryngar Bombardier'?2:1;
+ assert.ok(actor.monsterSaveRoot,name+' exact placement');
+ for(const save of ['fortitude','reflex','will'] as const){
+  const mundane=resolveRolledEffectSave(actor,save,10,20,[],[],undefined,{magical:false});
+  const magical=resolveRolledEffectSave(actor,save,10,20,[],[],undefined,{magical:true});
+  assert.equal(magical.total,mundane.total+bonus,name+' '+save+' magic bonus');
+  assert.equal(resolveRolledEffectSave(actor,save,10,20,[]).total,mundane.total,name+' unknown magic');
+  assert.equal(resolveRolledEffectSave(actor,save,10,20,['arcane']).total,
+   resolveRolledEffectSave(actor,save,10,20,['arcane'],[],undefined,{magical:false}).total,name+' no trait inference');
+  assert.equal(monsterEffectSaveModifiers({...actor,monsterSaveRoot:undefined},save,[],true).length,0);
+  const absent={...actor,abilities:actor.abilities?.filter(a=>!a.name.includes('Saves vs. Magic'))};
+  assert.equal(monsterEffectSaveModifiers(absent,save,[],true).some(m=>m.source===monsterEffectSaveModifiers(actor,save,[],true).find(v=>v.type==='status'&&v.value===bonus)?.source),false);
+  const stacked=resolveRolledEffectSave(actor,save,10,20,[],[{source:'test:larger-status',type:'status',value:3}],undefined,{magical:true});
+  const ordinaryStack=resolveRolledEffectSave(actor,save,10,20,[],[{source:'test:larger-status',type:'status',value:3}],undefined,{magical:false});
+  assert.equal(stacked.total,ordinaryStack.total,name+' no status double-counting');
+ }
+}
+console.log('Published magical-effect save bonuses: source ownership, all saves, unknown origin and typed stacking.');

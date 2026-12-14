@@ -115,10 +115,17 @@ export function publishedMonsterSaveSource(parentId:string,ability:{name:string;
 /** Content binding to the existing effect-trait and typed modifier stages.
  * An old save or a custom monster with no archived occurrence is unchanged.
  * Never infer magical/tradition/origin context from a creature or damage type. */
-export function monsterEffectSaveModifiers(actor:MonsterOwner,save:SaveKey,traits?:readonly string[]):NumericModifier[]{
+export function monsterEffectSaveModifiers(actor:MonsterOwner,save:SaveKey,traits?:readonly string[],magical?:boolean):NumericModifier[]{
  const root=currentRoot(actor);
- if(!root||traits===undefined||monsterSaveOwnershipIssue(actor))return [];
+ if(!root||(traits===undefined&&magical===undefined)||monsterSaveOwnershipIssue(actor))return [];
  const scope=effectTraitScope(traits,catalog.domain);
+ // Foundry item:magical is a source fact, not an effect trait. Unknown
+ // origin must remain unmapped; a mundane effect must not receive the bonus.
+ if(magical!==undefined){
+  const option='effect:source:magical';
+  scope.options.set('item:magical',option);
+  if(magical===true)scope.activeOptions.push(option);
+ }
  const candidates:NumericModifier[]=[];
  for(const ability of actor.abilities??[]){
   const id=ability.publishedSaveSourceId;
@@ -142,6 +149,12 @@ export function monsterEffectSaveModifiers(actor:MonsterOwner,save:SaveKey,trait
   if(byId.has(itemId))continue;
   const rule=g.rule;
   if(rule.selector!=='saving-throw'&&rule.selector!==save)continue;
+  if(JSON.stringify(rule.predicate)==='["item:magical"]'){
+   // The exact root and pinned rule are authoritative; also require the
+   // published passive to be present, not copied or removed from inventory.
+   const owned=actor.abilities?.filter(a=>a.name===g.name)??[];
+   if(owned.length!==1||owned[0].type!=='passive'||owned[0].actions!=='free'||owned[0].description!=='Published rule (manual unless separately automated): '+g.name)continue;
+  }
   const translated=translatePredicate(rule.predicate,scope.options);
   if(translated.status!=='candidate'||!isPredicate(translated.predicate))continue;
   const source:RuleSource={id:itemId,kind:'creature',name:g.name,edition:g.publication.remaster?'remaster':'legacy',origin:'foundryvtt/pf2e@'+actionCatalog.revision+':'+g.file};
