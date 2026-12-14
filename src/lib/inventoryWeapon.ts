@@ -91,9 +91,12 @@ export function acquiredMundaneShield(record:EquipmentRecord|undefined,name:stri
 /** Pinned Sturdy Shields are ordinary physical stock, not a name heuristic. */
 export function acquiredSturdyShield(record:EquipmentRecord|undefined,name:string):ShieldProfile|undefined{
  if(!record||record.type!=='shield'||record.n!==name||!sturdyShieldTier({equipmentSourceId:record.id}))return;
- const stats=record.stats,hardness=stats.hardness,hp=stats.hp as {max?:number}|undefined;
- if(typeof hardness!=='number'||!Number.isSafeInteger(hardness)||hardness<1||!hp||typeof hp.max!=='number'||!Number.isSafeInteger(hp.max)||hp.max<1)return;
- return {name,acBonus:2,hardness,maxHp:hp.max,currentHp:hp.max,equipmentSourceId:record.id};
+ const tier=sturdyShieldTier({equipmentSourceId:record.id});
+ const stats={1:[8,64],2:[10,80],3:[13,104],4:[15,120],5:[17,136],6:[20,160]} as Record<number,number[]>;
+ const values=tier?stats[tier]:undefined;
+ if(!values)return;
+ const [hardness,maxHp]=values;
+ return {name,acBonus:2,hardness,maxHp,currentHp:maxHp,equipmentSourceId:record.id};
 }
 export function acquiredCatalogWeapon(pc:CharacterSheet,w:WeaponAttack):WeaponCatalogItem|undefined {
   if(!w.id.startsWith('wpn-inv-')||pc.source!=='builder')return;
