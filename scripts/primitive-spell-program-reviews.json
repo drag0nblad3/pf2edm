@@ -6174,8 +6174,14 @@
       "sourceFingerprint": "5502052ae5fe0d945d2b1f7e49db9cebb5a4d2ee549a504715d2a7e9e14411d1",
       "target": "area",
       "manualFollowups": [
-        "Only initial basic Fortitude damage is automated. Failure and critical failure speech/breath restrictions and the one-degree-worse save adjustment for creatures made of air require shared trait-aware action restriction and save-degree support."
-      ]
+        "Air elementals now receive the worse save degree. Other creatures made of air without matching traits, and failure/critical-failure speech and breathing restrictions, remain manual."
+      ],
+      "areaWorseSaveTraits": {
+        "all": [
+          "air",
+          "elemental"
+        ]
+      }
     },
     {
       "sourceId": "spells:r3NeUnsgt9mS03Sn",
@@ -6305,6 +6311,120 @@
       "legacy": true,
       "manualFollowups": [
         "The initial fire damage is bound. The secondary Fortitude save on failed Reflex saves, its critical-failure circumstance penalty, and the resulting Blinded, Deafened and Dazzled effects require a dependent save primitive and are not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:s8gTmnNMg4H4bHEF",
+      "sourceFingerprint": "941c1400ae03626385afcec1d1c9ecacc602df719de32a31764d07b3728ccde8",
+      "target": "area",
+      "legacy": true,
+      "explicitDamageDegrees": true,
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "areaWorseSaveTraits": {
+        "any": [
+          "water",
+          "plant"
+        ]
+      }
+    },
+    {
+      "sourceId": "spells:KR8WgdazifDBjDkW",
+      "sourceFingerprint": "1975978cc396d5086b573da61a12e4d056053ae191c2228f265d7f1dc3ea4725",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:D5mg6Tc7Jzrj6ro7",
+              "name": "Encumbered",
+              "value": null,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:j91X7x0XSomq8d60",
+              "name": "Prone",
+              "value": null
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:D5mg6Tc7Jzrj6ro7",
+              "name": "Encumbered",
+              "value": null,
+              "duration": {
+                "boundary": "end",
+                "owner": "origin",
+                "turn": "next"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:D5mg6Tc7Jzrj6ro7",
+              "name": "Encumbered",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "The initial sustained Encumbered window is bound. Extending it with Sustain, up to the one-minute cap, remains manual."
       ]
     }
   ]
