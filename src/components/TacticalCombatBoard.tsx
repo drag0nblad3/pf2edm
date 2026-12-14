@@ -1,4 +1,4 @@
-import type {GustingChoice} from '../lib/rules/integration/gustingSpell';
+import type {GustingChoice} from '../lib/rules/integration/directGustingSpell';
 import {accompanist} from '../lib/rules/integration/familiarSupport';
 import type {GrappleDamageChoice} from '../lib/rules/combat/classFeatPassives';
 import { tryBoardObjectItem } from './boardObjectItems';
@@ -570,7 +570,7 @@ function useTacticalBoardController({
   const initiateSpellCast = (spellOrOption: SpellEntry | CastOption, actionOverride?: 1 | 2 | 3, slotRank?: number, programChoice?:string) => {
     setBloodMagicSelection('');
     setOvertureSkill(undefined);
-    initiateBoardSpellCast({ activeCombatant, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }, spellOrOption, actionOverride, slotRank,programChoice);
+    initiateBoardSpellCast({ activeCombatant, selectedTarget, strikeGeometry:()=>boardStrikeGeometry().strike, tryNativeForceFling, tryNativeThunderousStrike, dispatchSpinningStaff:request=>dispatchBoardTransaction(request,boardStrikeGeometry()), nextSpinningStaffId:()=> 'board:spinning-staff:'+(++pilotSequence.current), tryNativeForceFang, encounter, tileMap, spendActions, combatants, spellstrikeTarget, activeActionsRemaining, executeStrike, setCombatants, setSpellstrikeTarget, pushLog, canPay, castChoiceRef, executeSpellCast, setAdjNote, setShowAdjudicate, setPendingSpellCast, setSpellHoverTile, setMoveMode, setRunicTargetId, setMultiSpellTargetIds, focusActionAndReturn }, spellOrOption, actionOverride, slotRank,programChoice);
   };
 
   /**
@@ -582,7 +582,7 @@ function useTacticalBoardController({
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gusting?:GustingChoice}
+    selection?: {deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number};gusting?:GustingChoice}
   ): void => executeLegacyBoardSpell({ reviewedAuras, setReviewedAuras, setConsumablesUsedByPc, encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves },spell, cost, chosenTarget, chosenTile, selection);
 
   /**
@@ -608,7 +608,7 @@ function useTacticalBoardController({
     setCombatants(prev=>refreshEidolonWeaponLinks(prev.map(c=>c.id===actor.id?{...c,...next,conditions:!weapon&&!draw?removeCondition(c.conditions,'Shield Raised'):c.conditions}:c)));
     pushLog({actorName:actor.name,side:'pc',action:draw?'Draw (1◆)':'Stow (1◆)',detail:weapon?.name??actor.shield?.name??'Shield'});
   };
-  const {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeDamageItem,tryNativeHealingItem,tryNativeDamageFeat,tryNativeMonsterAbility}=createNativeDamageRoutes({activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked:()=>interactionBlocked()||!!pendingSpellCast,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc});
+  const {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeForceFling,tryNativeThunderousStrike,tryNativeForceFang,tryNativeDamageItem,tryNativeHealingItem,tryNativeDamageFeat,tryNativeMonsterAbility}=createNativeDamageRoutes({activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked:()=>interactionBlocked()||!!pendingSpellCast,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc});
   const {resolveDragonbloodBreath,resolvePsiBurst}=createBoardPlayerSaveActions({activeCombatant,turnOwner,combatants,round,encounter,tileMap,lightSources,darknessZones,blocked:()=>interactionBlocked()||!!pendingSpellCast,tryNativeAbility,setCombatants,setReachSpellActive,applyDamageToCombatant,pushLog});
   const selectAbilityAim=(x:number,y:number)=>{
     if(interactionBlocked()||!abilityAimDraft)return;

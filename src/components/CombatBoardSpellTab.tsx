@@ -1,6 +1,12 @@
 import {GustingSpellControls} from './GustingSpellControls';
+import {DirectGustingSpellControls} from './DirectGustingSpellControls';
 import {NecromancerThrallActions} from './NecromancerThrallActions';
 import {useState} from 'react';
+import {isForceFling,forceFlingChoices} from '../lib/rules/integration/magusForceFling';
+import {isThunderousStrike,thunderousStrikeChoices} from '../lib/rules/integration/magusThunderousStrike';
+import {isSpinningStaff,spinningStaffChoices} from '../lib/rules/integration/magusSpinningStaff';
+import {isDimensionalAssault,dimensionalAssaultDestinations} from '../lib/rules/integration/magusDimensionalAssault';
+import {isShieldingStrike,shieldingStrikeChoices} from '../lib/rules/integration/magusShieldingStrike';
 import {primitiveCastChoices,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient} from '../lib/compendium/primitiveSpellDisplay';
 import { supportsLingeringComposition } from '../lib/rules/integration/bardComposition';
 import {eligibleSpellstrike} from '../lib/playerRules';
@@ -21,7 +27,8 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                         {actionTab === 'spells' && (
                           <div className="space-y-1.5">
                             <NecromancerThrallActions context={context}/>
-                            <GustingSpellControls key={activeCombatant.id+':'+(context.selectedTarget?.id??'')} context={context}/>
+                            <GustingSpellControls key={activeCombatant.id} context={context}/>
+                            <DirectGustingSpellControls key={'direct:'+activeCombatant.id} context={context}/>
                             {spellstrikeTarget?.actorId===activeCombatant.id&&<div className="flex justify-between items-center bg-[#243024] rounded p-2 text-xs text-[#86EFAC]">Choose a spell attack for Spellstrike (2◆)<button type="button" className="px-2 py-1 bg-white/10 rounded" onClick={()=>setSpellstrikeTarget(null)}>Cancel</button></div>}
                             {castOptions.length > 5 && (
                               <CombatActionFilter
@@ -67,9 +74,11 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                 const chosenRank = castRankChoice[opt.key] ?? opt.defaultRank ?? undefined;
                                 const sp=chosenRank!==undefined&&chosenRank!==opt.spell.rank?heightenSpell(opt.spell,chosenRank):opt.spell;
                                 const secondary=requiresPrimitiveSecondaryRecipient(sp);
-                                const choiceOptions=secondary?combatants.filter(c=>c.side===activeCombatant.side&&!c.defeated&&!c.masterCombatantId).map(c=>({key:c.id,sourceLabel:c.name})):primitiveCastChoices(sp),choiceKey=JSON.stringify([activeCombatant.id,opt.key,sp.rank]);
+                                const shielding=isShieldingStrike(sp),dimensional=isDimensionalAssault(sp),spinning=isSpinningStaff(sp),thunderous=isThunderousStrike(sp),fling=isForceFling(sp);
+                                const g=dimensional||spinning||thunderous||fling?context.boardStrikeGeometry().strike:undefined;
+                                const choiceOptions=fling?(g&&context.selectedTarget?forceFlingChoices(activeCombatant,context.selectedTarget,g):[]):thunderous?(g&&context.selectedTarget?thunderousStrikeChoices(activeCombatant,context.selectedTarget,combatants,g):[]):spinning?(g&&context.selectedTarget?spinningStaffChoices(activeCombatant,context.selectedTarget,combatants,g):[]):dimensional?(g&&context.selectedTarget?dimensionalAssaultDestinations(activeCombatant,context.selectedTarget,sp,combatants,g):[]):shielding?shieldingStrikeChoices(activeCombatant,combatants):secondary?combatants.filter(c=>c.side===activeCombatant.side&&!c.defeated&&!c.masterCombatantId).map(c=>({key:c.id,sourceLabel:c.name})):primitiveCastChoices(sp),choiceKey=JSON.stringify([activeCombatant.id,opt.key,sp.rank]);
                                 const programChoice=programChoices[choiceKey];
-                                const choiceReady=(!requiresPrimitiveCastChoice(sp)&&!secondary)||!!choiceOptions?.some(c=>c.key===programChoice);
+                                const choiceReady=(!fling&&!thunderous&&!spinning&&!dimensional&&!shielding&&!requiresPrimitiveCastChoice(sp)&&!secondary)||!!choiceOptions?.some(c=>c.key===programChoice);
                                 const isVar=sp.actions==='variable';
                                 const castCosts=availableCastCosts(sp,activeCombatant.level);
                                 const spLp = longPressProps(() => buildSpellInspect(sp));
@@ -130,7 +139,7 @@ export function CombatBoardSpellTab({context}: {context:TacticalBoardViewContext
                                       <button type="button" disabled={!canCast||!canPay(activeCombatant,1)||activeCombatant.compositionUsedThisTurn||reachSpellActive} className="px-2 py-1 text-[10px] rounded border border-[#E5B85C] text-[#E5B85C] disabled:opacity-35" onClick={()=>{castChoiceRef.current={actorId:activeCombatant.id,optionKey:opt.key,rank:opt.spell.rank};executeSpellCast(opt.spell,1,null,null,{lingering:true});}}>Lingering + Cast</button>
                                     )}
                                     {choiceOptions&&<select aria-label={secondary?"Healing recipient":"Spell effect choice"} value={programChoice??''} onChange={e=>setProgramChoices(prev=>({...prev,[choiceKey]:e.target.value}))} className="min-h-[34px] rounded bg-[#1A1F2B] border border-white/15 text-[11px] text-[#F3F4F6]">
-                                      <option value="">{secondary?"Choose healing recipient":"Choose type"}</option>{choiceOptions.map(c=><option key={c.key} value={c.key}>{secondary?c.sourceLabel:c.key[0].toUpperCase()+c.key.slice(1)}</option>)}
+                                      <option value="">{fling?"Choose melee weapon":thunderous?"Choose cone direction":spinning?"Choose second foe":dimensional?"Choose arrival square":shielding?"Choose shield":secondary?"Choose healing recipient":"Choose type"}</option>{choiceOptions.map(c=><option key={c.key} value={c.key}>{fling||thunderous||spinning||dimensional||shielding||secondary?c.sourceLabel:c.key[0].toUpperCase()+c.key.slice(1)}</option>)}
                                     </select>}
                                     {isVar ? (
                                       <div className="flex items-center gap-1 shrink-0">

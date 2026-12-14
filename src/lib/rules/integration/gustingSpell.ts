@@ -1,65 +1,103 @@
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
-import type {ActionInstance,ActionRequest,EventResolution,RandomSource,StateChange} from '../core/contracts';
-import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
-import {isDniCompendiumSpell} from '../../compendium/contentDni';
+import type {ActionRequest,EffectDefinition,EventResolution,Json} from '../core/contracts';
+import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
 import {actionDisruption} from '../effects/conditionChecks';
-import {reactiveStrikeCandidates} from './legacyReactiveStrike';
-import {checkCreatureLine} from '../combat/visibility';
-import {planGroundMovement,type GroundGeometry} from './groundMovement';
-import {createBoardMovementHandler} from './boardMovementHandler';
+import {planGroundMovement,type GroundGeometry,type GroundPlan} from './groundMovement';
 import {activityChildInvocation,movementChildFacts} from './activityChild';
+import {createBoardMovementHandler} from './boardMovementHandler';
 import {registry,FLY} from './basicCombatRegistry';
-import {mutate} from './basicCombatState';
-import {applyChanges} from '../core/transactions';
-import type {StrikeGeometry} from './atomicStrike';
-import {reviewedFlySpeed,reviewedHorizontalFlightCells} from '../combat/reachability';
+import {manipulateThreats} from './manipulateReactionDriver';
+import {getTileElevationFt,occupiedSquareKeys} from '../combat/gridGeometry';
+import {isRecord} from '../core/predicates';
+import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
+import {planSpellCastDebit} from './spellCastDebit';
+import {planCastExecution,type CastExecutionSelection} from './spellCastResources';
 
-export const gustingSource={id:'feats:riQ8sn3Gpbr3LdtR',kind:'feat' as const,name:'Gusting Spell',edition:'remaster' as const};
-export type GustingChoice={order:'before'|'after';x:number;y:number};
-export function gustingEligible(actor:Combatant,spell:SpellEntry){
- const hit=lookupCompendiumSpell(spell.name);
- return !!ownedArchetypeGrant(actor,'gustingSpell')&&!!hit?.sourceId&&spell.publishedSpellSourceId===hit.sourceId&&
-  !isDniCompendiumSpell(hit)&&!spell.manualOnly&&spell.ruleStatus!=='custom'&&
-  hit.t.some(t=>['air','electricity'].includes(t))&&spell.traits?.some(t=>hit.t.includes(t)&&['air','electricity'].includes(t))===true;
+export const GUSTING_SPELL='feats:riQ8sn3Gpbr3LdtR';
+export const GUSTING_EFFECT='spell.gusting-flight';
+export const GUSTING_PAYMENT='spell.gusting-debit';
+export const gustingFlightEffect:EffectDefinition={id:'gusting-flight',type:GUSTING_EFFECT,data:{}};
+export const gustingSource={id:GUSTING_SPELL,kind:'feat' as const,name:'Gusting Spell'};
+const shapeAction={id:GUSTING_SPELL,traits:['air','manipulate','spellshape']};
+export type GustingPoint={x:number;y:number};
+type Move=Extract<GroundPlan,{route:'resolver'}>;
+const json=(x:unknown)=>JSON.stringify(x);
+export function gustingPoint(value:unknown):GustingPoint|undefined{
+ if(!isRecord(value)||Object.keys(value).length!==2||!Number.isSafeInteger(value.x)||!Number.isSafeInteger(value.y))return;
+ return {x:Number(value.x),y:Number(value.y)};
 }
-export function gustingShapeIssue(actor:Combatant,state:readonly Combatant[],g:StrikeGeometry){
- if(!ownedArchetypeGrant(actor,'gustingSpell')||g.turnOwnerId!==actor.id||actor.defeated||actor.masterCombatantId||actor.mountedOnId||actor.mountedRiderId)return 'Gusting Spell requires its owner on their own turn';
- const action={id:gustingSource.id,traits:['air','manipulate','spellshape']};
- if(combatActionRestrictions(actor,action).length||actionDisruption(projectCombatConditions(actor),action))return 'Spellshape restrictions or disruption require separate settlement';
- if(reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...actor,...p},g.tileMap).blocked,g).length)return 'Spellshape manipulate reaction window is not supported by this combined route';
+/** One Cast a Spell immediately following a paid spellshape. The published
+ * compiled spell traits, not damage type or editable display text, authorize it. */
+export function gustingSpellRequest(request:ActionRequest,point:GustingPoint):ActionRequest{
+ return {...request,choices:{...request.choices,gustingAfter:{x:point.x,y:point.y}}};
 }
-function flightState(state:readonly Combatant[],actorId:string){
- // Grant only this occurrence's glide. Never persist a fly Speed or change
- // the ancestry's ordinary flight frequency or future movement options.
- return state.map(a=>a.id===actorId?{...a,alternateSpeeds:{...a.alternateSpeeds,fly:Math.max(10,reviewedFlySpeed(a)??0)}}:a);
+export function gustingShapeIssue(state:readonly Combatant[],actor:Combatant,g:GroundGeometry):string|undefined{
+ if(!ownedArchetypeGrant(actor,'gustingSpell')||actor.masterCombatantId||actor.mountedOnId||actor.mountedRiderId||
+ actor.defeated||actor.currentHp<=0||g.strike?.turnOwnerId!==actor.id||combatActionRestrictions(actor,shapeAction).length)return 'Owned Winged Warrior Gusting Spell and an acting caster required';
+ // Do not silently suppress the distinct spellshape Manipulate trigger or flat check.
+ if(manipulateThreats(state,actor,g).length||actionDisruption(projectCombatConditions(actor),shapeAction))return 'Gusting Spell activation reaction or flat check requires a separate window';
 }
-export function gustingDestinations(state:readonly Combatant[],actorId:string,g:StrikeGeometry){
- const projected=flightState(state,actorId),actor=projected.find(a=>a.id===actorId);
- if(!actor||!ownedArchetypeGrant(actor,'gustingSpell'))return [];
- return [...reviewedHorizontalFlightCells(actor,g.encounter,g.tileMap,projected)].filter(([,c])=>c.cost<=10&&c.path.length>1).map(([key])=>key);
+export function gustingCastDebit(state:readonly Combatant[],selection:CastExecutionSelection,spell:SpellEntry,g:GroundGeometry){
+ const actor=state.find(c=>c.id===selection.actorId);
+ if(!actor||gustingShapeIssue(state,actor,g)||selection.actionCost>2||g.strike?.regeneration?.grants.length)return;
+ const option=planCastExecution(actor,selection);
+ if(!option.ok||option.option.psiAmp)return;
+ const shape=planCombatActionDebit(state,actor.id,1,0,'ordinary');
+ if(!shape)return;
+ const shaped=applyCombatActionDebit(state,shape);
+ const cast=planSpellCastDebit(shaped,selection,spell);
+ if(!cast.ok||!['cantrip','focus','prepared','spontaneous','innate'].includes(cast.castKind))return;
+ return {shape,cast};
 }
-export function gustingMoveChange(state:readonly Combatant[],change:StateChange,g:StrikeGeometry){
- return mutate([...state],change,g.regeneration,g,g.tileMap,g.encounter);
+/** The spell itself supplies this short Fly, not a lasting fly Speed or
+ * an activation of an ancestry feat. Projection exists only for path search.
+ * Level, solid landings are the currently reviewed flight representation. */
+export function planGustingFlight(state:readonly Combatant[],actorId:string,point:GustingPoint,g:GroundGeometry):Move|undefined{
+ const actor=state.find(c=>c.id===actorId);
+ if(!actor||!ownedArchetypeGrant(actor,'gustingSpell')||actor.defeated||actor.currentHp<=0||actor.masterCombatantId||
+ actor.mountedOnId||actor.mountedRiderId||g.strike?.turnOwnerId!==actor.id)return;
+ const projected={...actor,alternateSpeeds:{...actor.alternateSpeeds,fly:10}};
+ const move=planGroundMovement(state.map(c=>c.id===actorId?projected:c),actorId,'fly',point.x,point.y,g,undefined,false,true);
+ if(move.route!=='resolver'||move.path.length<2||move.cost>10)return;
+ if(move.path.some(key=>{const [x,y]=key.split(',').map(Number);return occupiedSquareKeys({...actor,x,y}).some(k=>{
+  const [tx,ty]=k.split(',').map(Number),terrain=g.tileMap.get(k)?.terrain;
+  return getTileElevationFt(tx,ty,g.tileMap)!==actor.zFt||terrain==='water'||terrain==='hazard'||terrain==='wall';
+ });}))return;
+ return move;
 }
-/** A bounded native Fly child. First slice deliberately refuses movement
- * reaction windows; a preview never rolls or silently waives a reaction. */
-export function planGustingFlight(state:readonly Combatant[],request:ActionRequest,choice:GustingChoice,g:StrikeGeometry,random?:RandomSource):{outcome:EventResolution;state:Combatant[]}|undefined{
- const actor=state.find(a=>a.id===request.actorId);
- if(!actor||!ownedArchetypeGrant(actor,'gustingSpell')||actor.defeated||actor.mountedOnId||actor.mountedRiderId||g.turnOwnerId!==actor.id)return;
- const projected=flightState(state,actor.id),geometry:GroundGeometry={encounter:g.encounter,tileMap:g.tileMap,strike:g};
- const move=planGroundMovement(projected,actor.id,'fly',choice.x,choice.y,geometry,undefined,false,true);
- if(move.route!=='resolver'||move.cost>10||move.path.length<2)return;
- const parent:ActionInstance={id:request.id,rootId:request.id,actorId:actor.id,actionId:request.actionId,mode:'ordinary'};
- const child=activityChildInvocation(parent,request.id+':gusting-fly',registry.action(FLY)!,movementChildFacts(move));
- try{
-  const result=createBoardMovementHandler(geometry).begin(projected,child,random??{next:()=>{throw Error('Gusting preview cannot roll');}});
-  if(result.status!=='continue'||result.changes.some(c=>c.entityId!==actor.id||!['ground.move','movement.reconcile-breath','movement.extinguish-fire'].includes(c.type)))return;
-  // Reapply only native movement deltas to original state; the temporary
-  // speed projection never enters receipts or the saved character.
-  const moved=applyChanges([...state],result.changes,(s,c)=>gustingMoveChange(s,c,g),new Set<string>());
-  if(!moved.some(a=>a.id===actor.id&&a.x===choice.x&&a.y===choice.y))return;
-  return {outcome:result,state:moved};
- }catch{return;}
+/** Only the internally bound spell tail creates these child facts. Ordinary
+ * Fly requests cannot acquire this exception from a client choice. */
+export function gustingFlightChild(actor:Combatant,i:EffectInvocation):boolean{
+ return i.action.context.instance?.mode==='subordinate'&&i.action.definition.id==='basic:fly'&&
+ /^spell:compiled-effect:[12]$/.test(i.action.context.parentActionId??'')&&
+ i.action.context.facts['movement.gustingSpell']===true&&!!ownedArchetypeGrant(actor,'gustingSpell');
+}
+type Saved={kind:'gusting-flight-v1';move:Move;inner:Json;parentId:string};
+export function createGustingFlightHandler(g:GroundGeometry,request:ActionRequest,point:GustingPoint):EffectHandler<Combatant[]>{
+ const movement=createBoardMovementHandler(g),fly=registry.action(FLY)!;
+ const child=(i:EffectInvocation,move:Move)=>activityChildInvocation(i.action.context.instance!,i.occurrenceId+':fly',fly,{...movementChildFacts(move),'movement.gustingSpell':true});
+ const canonical=(i:EffectInvocation)=>i.action.context.instance?.id===request.id&&i.action.context.instance.mode==='ordinary'&&
+ i.action.context.actorId===request.actorId&&i.targetId===undefined&&json(i.effect)===json(gustingFlightEffect);
+ // If the already-cast spell or a reaction prevents the optional movement,
+ // retain the spell's settled effects rather than labeling the cast disrupted.
+ const settle=(i:EffectInvocation,move:Move,r:EventResolution):EventResolution=>r.status==='pending'?
+ {...r,continuation:{kind:'gusting-flight-v1',move,inner:r.continuation,parentId:i.action.context.instance!.id} as unknown as Json}:
+ r.status==='disrupted'?{...r,status:'continue'}:r;
+ return {type:GUSTING_EFFECT,
+ validate(state,i){return canonical(i)&&planGustingFlight(state,request.actorId,point,g)?[]:[{code:'gusting-flight-unavailable',ruleId:i.effect.id,message:'Choose a legal 10-foot Gusting Spell landing'}];},
+ begin(state,i,random){
+  if(!canonical(i))throw Error('Invalid Gusting Spell effect');
+  const move=planGustingFlight(state,request.actorId,point,g);
+  if(!move)return {status:'continue',changes:[],events:[],trace:[]};
+  const invocation=child(i,move);
+  if(movement.validate(state,invocation).length)throw Error('Invalid Gusting Spell movement');
+  return settle(i,move,movement.begin(state,invocation,random));
+ },
+ resume(state,i,value,decision,random){
+  const saved=value as unknown as Saved;
+  if(!movement.resume||!canonical(i)||saved?.kind!=='gusting-flight-v1'||saved.parentId!==request.id||saved.move.x!==point.x||saved.move.y!==point.y||saved.move.cost>10)throw Error('Invalid Gusting Spell continuation');
+  return settle(i,saved.move,movement.resume(state,child(i,saved.move),saved.inner,decision,random));
+ }};
 }
