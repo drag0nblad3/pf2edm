@@ -1,3 +1,4 @@
+import {adoptedFeatAccess} from '../../generalAncestryAccess';
 import type {Combatant} from '../../../types/pf2e';
 import type {StateChange,RuleSource} from '../core/contracts';
 import {temporaryImmunityActivity,grantTemporaryImmunity,type ImmunityBinding} from '../effects/temporaryImmunity';
@@ -15,7 +16,7 @@ const policies:ReadonlyMap<string,{seconds:number;ancestry:string;name:string}>=
 export function ownsSourceImmunity(actor:Combatant,sourceId:string):boolean{
  const policy=policies.get(sourceId);
  return !!policy&&actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
-  !!actor.playerAncestry&&!!actor.playerHeritage&&matchesAncestryFeat([policy.ancestry],actor.playerAncestry,actor.playerHeritage)&&
+  !!actor.playerAncestry&&!!actor.playerHeritage&&(matchesAncestryFeat([policy.ancestry],actor.playerAncestry,actor.playerHeritage)||adoptedFeatAccess(actor.feats??[],actor.level,sourceId,[policy.ancestry]))&&
   !!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.level<=actor.level&&
    (f.sourceLink?f.sourceLink.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&
      f.sourceLink.documentId===sourceId&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===sourceId):

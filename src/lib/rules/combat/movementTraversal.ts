@@ -6,7 +6,7 @@ import {waterFootprint,canUseSwim} from './waterMovement';
 import {constructClimbSpeed} from '../integration/constructCompanion';
 import {timedConsumableClimbSpeed,timedConsumableStepIntoDifficult} from '../integration/timedConsumableEffects';
 import {ancestryClimbSpeed,smokeThroughBamboo} from '../../ancestryMovement';
-import {ignoresMonsterTerrain} from '../integration/monsterTerrain';
+import {ignoresMonsterTerrain,waterAuraDifficultKeys} from '../integration/monsterTerrain';
 import type {Combatant,GridTile,CombatEncounterData} from '../../../types/pf2e';
 import {occupiedSquareKeys,getTileElevationFt} from './gridGeometry';
 import {hasCondition} from './conditionState';
@@ -33,7 +33,7 @@ export interface MovementTraversalProfile {
 export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementMode,state?:readonly Combatant[],encounter?:CombatEncounterData,tiles?:Map<string,GridTile>):MovementTraversalProfile{
  const flying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
  const blind=conditionTerrain(projectCombatConditions(actor),true)==='difficult';
- const temporaryDifficult=!flying&&mode!=='swim'&&state&&encounter&&tiles?temporaryTerrainMovementKeys(state,encounter,tiles):undefined;
+ const temporaryDifficult=!flying&&state&&encounter&&tiles?(mode==='swim'?waterAuraDifficultKeys(actor,state,tiles):temporaryTerrainMovementKeys(state,encounter,tiles)):undefined;
  return {mode,flying,blind,temporaryDifficult,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&occupiedSquareKeys(actor).length===1&&hasReviewedRuggedTravel(actor)};
 }
 type Point={x:number;y:number};

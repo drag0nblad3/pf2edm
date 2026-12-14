@@ -158,6 +158,15 @@ assert.equal(resolveExplorationAttempt(secularWriting,resolveExplorationCheck(se
 const tenets={...scripture,checkAction:'recall-knowledge-faith-tenets' as const};
 assert.equal(resolveExplorationAttempt(tenets,resolveExplorationCheck(tenets,[canonStudent],'auto'),()=>1)?.check?.degree,'failure');
 assert.equal(resolveExplorationCheck({...tenets,isSecret:false},[canonStudent],'auto'),undefined);
+const ownTenets={...tenets,sameFaithActorIds:[canonStudent.id]};
+const canonDegree=(h:ExplorationHotspot,actor:typeof canonStudent,natural:number)=>resolveExplorationAttempt(h,resolveExplorationCheck(h,[actor],'auto'),()=>natural)?.check?.degree;
+assert.equal(canonDegree(ownTenets,canonStudent,1),'failure'); // One upgrade only.
+assert.equal(canonDegree(ownTenets,canonStudent,12),'success');
+assert.equal(canonDegree(ownTenets,canonStudent,15),'criticalSuccess');
+assert.equal(canonDegree({...ownTenets,sameFaithActorIds:['different-actor']},canonStudent,12),'failure');
+assert.equal(canonDegree({...scripture,sameFaithActorIds:[canonStudent.id]},canonStudent,12),'failure');
+assert.equal(canonDegree(ownTenets,{...canonStudent,feats:[]},12),'failure');
+
 
 // Explicitly authored contexts for four more level-one skill feats.
 const fireFighter={...lockActor,skills:{...lockActor.skills,nature:{profRank:2 as const,modifier:7},survival:{profRank:2 as const,modifier:7}},feats:[classifyImportedFeat('Stifle Flames','Skill',1)]};

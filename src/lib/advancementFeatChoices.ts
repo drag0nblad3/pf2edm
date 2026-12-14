@@ -1,4 +1,7 @@
 import {applyStrongTailAcquisition,projectOwnedAncestrySize} from './ancestryMovement';
+import {generalRankSources} from './generalProficiencyFeats';
+import {canAcquireGeneralMartialTraining} from './archetypeAdvancement';
+import {reprojectVerifiedArmorRanks} from './inventoryArmor';
 import {reconcileClassFeatSkillGrants} from './classFeatSkillGrants';
 import {projectClassSkillFloors} from './classSkillFloors';
 import {applyOwnedDedicationSkillFloors} from './ownedDedicationSkillFloors';
@@ -108,7 +111,9 @@ export function advancementFeatCandidates(
     const parameter=offered?{options:offered.options.filter(extra=>fitsSlot(pc,slot,feat,extra)),
       allowNewLore:offered.allowNewLore&&fitsSlot(pc,slot,feat,'Specific Lore')}:undefined;
     const fits=parameter?parameter.options.length>0||parameter.allowNewLore:fitsSlot(pc,slot,feat);
-    if(!fits||feat.l>pc.level||!parameter&&ownedNames.has(canonicalFeatName(feat.n)))return [];
+    if(!fits||feat.l>pc.level||!parameter&&ownedNames.has(canonicalFeatName(feat.n))&&feat.sourceId!==generalRankSources.armor)return [];
+    if(feat.sourceId===generalRankSources.armor&&(pc.source!=='builder'||!(['light','medium','heavy'] as const).some(k=>pc.sheetDetails?.proficiencies?.armor?.[k]===0)))return [];
+    if(feat.sourceId===generalRankSources.weapon&&!canAcquireGeneralMartialTraining(pc))return [];
     // The exact published Automatic Knowledge prerequisite is resolved by the
     // parameter options above (actual expert rank plus the same Assurance).
     const parameterPre=advancementParameterKind(feat)==='automatic-knowledge'&&parameter?.options.length&&feat.pre?.toLowerCase()==='expert in a skill with the recall knowledge action; assurance in that skill';
@@ -232,7 +237,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const classified=classifyImportedFeat(feat.n,category,character.level,extra);
     if(classified.publishedFeatSourceId!==pick.sourceId)
       return {ok:false,reason:'Feat source identity changed during acquisition'};
-    const record={...classified,...(choiceIdentity?{id:classified.id+':'+encodeURIComponent(choiceIdentity)}:{}),slot:advancementSlotLabel(character.level,pick.slotIndex,slot),...(slot.kind==='free-archetype'?{isFreeArchetype:true}:{})};
+    const record={...classified,...(choiceIdentity?{id:classified.id+':'+encodeURIComponent(choiceIdentity)}:feat.sourceId===generalRankSources.armor?{id:classified.id+':'+character.level+':'+pick.slotIndex}:{}),slot:advancementSlotLabel(character.level,pick.slotIndex,slot),...(slot.kind==='free-archetype'?{isFreeArchetype:true}:{})};
     if(character.feats.some(f=>f.id===record.id))return {ok:false,reason:'Duplicate feat acquisition'};
     let acquiredCharacter={...character,feats:[...character.feats,record]};
     // A fixed child grant is not a purchased slot. Preserve an existing
@@ -250,7 +255,8 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
     const weaponProjected=initial&&applyArchetypeWeaponAcquisition(character,initial,feat);
     const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);
-    const armorProjected=fistProjected&&applyArchetypeArmorAcquisition(character,fistProjected,feat);
+    const nextArmor=feat.sourceId===generalRankSources.armor?(['light','medium','heavy'] as const).find(k=>character.sheetDetails?.proficiencies?.armor?.[k]===0):undefined;
+    const armorProjected=fistProjected&&(feat.sourceId===generalRankSources.armor?(nextArmor?reprojectVerifiedArmorRanks(fistProjected,{[nextArmor]:character.level>=13?4:2}):undefined):applyArchetypeArmorAcquisition(character,fistProjected,feat));
     const loreProjected=armorProjected&&applyArchetypeLoreAcquisition(character,armorProjected,feat);
     const familiarProjected=loreProjected&&applyArchetypeFamiliarAcquisition(character,loreProjected,feat);
     const castingProjected=familiarProjected&&applyBasicLevelFourSpellcasting(character,familiarProjected,feat);

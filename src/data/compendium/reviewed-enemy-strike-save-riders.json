@@ -36,6 +36,28 @@
     "failure": {"damageMultiplier": 0, "conditions": [{"name": "Drained", "value": 2}, {"name": "Doomed", "value": 1}]},
     "criticalFailure": {"damageMultiplier": 0, "conditions": [{"name": "Drained", "value": 2}, {"name": "Doomed", "value": 1}]}
    }
+  },
+  {
+   "root": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI",
+   "item": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI/item:3wLOdV2RXEY5pnF5",
+   "name": "Loathsome Bite",
+   "level": 4,
+   "text": "When an abrikandilu hits a creature with their jaws Strike, the creature becomes infected with the demon's self-loathing. The creature must succeed at a @Check[will|dc:21] save to avoid gaining a –1 status penalty to Charisma-based checks. This penalty is cumulative up to –3, and remains even if the wounds are healed. The penalty is reduced by 1 every 24 hours until it reaches 0.\n\n@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Loathsome Bite]",
+   "traits": [
+    "curse",
+    "divine",
+    "mental"
+   ],
+   "slug": "mutilating-bite",
+   "weaponIds": [
+    "QwKsTc2ps0cjzmnW"
+   ],
+   "save": "will",
+   "dc": 21,
+   "failurePenalty": {
+    "condition": "Loathsome Bite",
+    "maximum": 3
+   }
   }
  ]
 }

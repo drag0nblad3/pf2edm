@@ -1,7 +1,7 @@
 import {draftAssist} from '../combat/mountSupport';
 import {grindylowExtraReactionEligible,grindylowReactionDebit} from './grindylowReaction';
 import {submergedWaterFootprint,aquaticNonFireComponents} from '../combat/waterMovement';
-import {classFeatMovementReactionDefense} from '../combat/classFeatPassives';
+import {classFeatMovementReactionDefense,certainStratagemDice} from '../combat/classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {spiritCompanionBlessed} from './spiritCompanion';
 import {armedDefenseModifiers} from './armedDefense';
@@ -16,7 +16,7 @@ import {versatileStrikeDamageType} from '../traits/weaponProfile';
 import {guardianTauntContributions} from './guardianActions';
 import {scopedIncomingAttackModifiers} from '../imports/scopedClassRules';
 import {planStrikeAffliction} from './strikeAffliction';
-import {planStrikeSaveRider} from './strikeSaveRider';
+import {planStrikeSaveRider,ownedStrikeSaveRider} from './strikeSaveRider';
 import {magicShieldHardnessFor} from './magicShieldBlock';
 import { hasLegacyDynamicEffects, projectCombatReadState } from './combatReadProjection';
 import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
@@ -51,6 +51,7 @@ import { scopedModifierValue } from '../imports/scopedModifiers';
 import { criticalSpecializationSupported, planCriticalSpecialization } from './criticalSpecialization';
 import type { Combatant, WeaponAttack, DamagePacket, DamageComponent, ConditionInstance } from '../../../types/pf2e';
 import type { ActionInstance, RuleContext, Json, RuleEvent, RuleSource, StateChange, RandomSource } from '../core/contracts';
+import {getStrikeVisibilityState} from '../combat/visibility';
 import { getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition } from '../../combatEngine';
 import { availableHands,canOfferReaction,devisedForStrike,investigatorWeapon,stratagemAttributeDelta,spiritRageGhostTouch,rangerPreyActive } from '../../playerRules';
 import {strikeLethality} from '../combat/statistics';
@@ -147,6 +148,8 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  }
  if(mode==='reaction'&&(painFrenzyActive(a)||kroothTailRestricted(a)&&!reviewedKroothTail(a,w)))return ['Krooth reaction unavailable or not its exact Tail'];
  if(mode==='reaction'&&!combatReactionEligible(a,{id:'strike',traits:['attack']},reactionPaid)&&!grindylowExtraReactionEligible(a,w,geometry.encounter.id))return ['Reaction unavailable'];
+ if(w.attackEffects?.length&&ownedStrikeSaveRider(a,w)?.failurePenalty&&
+   (!Number.isSafeInteger(geometry.nowSeconds)||geometry.nowSeconds!<0||!planStrikeSaveRider(a,w,geometry)))return ['Missing published penalty placement or clock'];
  const riderCovered=!!geometry.reviewedStrikeRiders&&mode==='ordinary'&&actionId===STRIKE&&!geometry.legacyDynamicStrike&&!geometry.reviewedAuras&&!geometry.defensiveWindows&&!geometry.outcomeWindows&&geometry.reviewedStrikeRiders.supports(state,a,w,t);
  if(strikeWeaponEffectIssue(a,w,riderCovered||!!planStrikeAffliction(a,w,t,geometry,mode,actionId))||!criticalSpecializationSupported(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard))return ['On-hit or critical specialization not migrated'];
  if(w.isRanged&&!springTrapActive(a,geometry.turnOwnerId,geometry.round)&&(mode==='reaction'||!((geometry.nativeRangedReactionWindow&&mode==='ordinary'||geometry.nativeSubordinateRangedReactionWindow&&mode==='subordinate')&&actionId===STRIKE)&&((w.id===GUARD_CROSSBOW_ID||isReviewedThrownWeaponId(w.id)||!!reloadBinding)?npcRangedThreat(a,state,geometry.tileMap):state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c)))))return ['Ranged reaction trigger not migrated'];
@@ -239,7 +242,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
   !dc.targetIds.includes(targetId)))throw Error('Ephemeral AC context does not match current Strike');
  const defensiveProjected=defense?projectEphemeralModifiers(defense.context,defense.occurrences):{modifiers:[],appliedIds:[]};
  const sure=hasCondition(attacker,'Sure Strike');
- const vis=getTargetVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,weapon.isRanged);
+ const vis=getStrikeVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,weapon.isRanged);
  if(vis.flatCheckDC>0&&!sure&&!(aim&&vis.state==='concealed')){
    const flat=resolveFlatCheck(vis.flatCheckDC,roll);
    if(!flat.success){
@@ -395,6 +398,18 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};
    const finished=finishStrikeDamage(working,instance,damagePlan,random,geometry.regeneration,geometry);
    changes.push(...finished.changes);events.push(...finished.events);working=finished.state;
+ }
+ const missDice=certainStratagemDice(attacker,useInt,check.degree);
+ if(missDice&&!splash){
+   const amount=Math.floor(Array.from({length:missDice},()=>roll(6)).reduce((n,v)=>n+v,0)/2);
+   if(amount>0){
+     const packets:DamagePacket[]=[{type:weapon.damageType,amount,precision:amount}];
+     const damagePlan:PendingStrikeDamage={targetId,damageType:weapon.damageType,packets,persistent:[],critical:false,attackerId:attacker.id,turnOwnerId:geometry.turnOwnerId,nonlethal:strikeLethality(weapon,plan.nonlethal,attacker).nonlethal,damageSource:strikeDamageSource(attacker,weapon,{targetId,requireCompleteContext:true})};
+     events.push(event(instance,'damage.before',targetId,{amount,packets:json(packets),critical:false}));
+     if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};
+     const finished=finishStrikeDamage(working,instance,damagePlan,random,geometry.regeneration,geometry);
+     changes.push(...finished.changes);events.push(...finished.events);working=finished.state;
+   }
  }
  if(deferDamage&&splashFollowup)return {status:'continue' as const,changes,events,trace:[],state:working,splashFollowup};
  if(splash?.recipients.length){

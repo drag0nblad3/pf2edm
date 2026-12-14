@@ -1,3 +1,5 @@
+import {adoptedFeatAccess} from './generalAncestryAccess';
+import {generalRankSources,ownsGeneralRankFeat} from './generalProficiencyFeats';
 import { ancestryIdentity, matchesAncestryFeat } from './ancestryFeatSlots';
 import { ALL_SKILLS } from './pf2eRules';
 import {acquiredClassChoiceRanks} from './sourceClassProgression';
@@ -75,8 +77,7 @@ export function nativeAncestryWeaponRank(className:string,level:number,weapon:Fa
  const archetype=archetypeWeaponCategory({level,feats},weapon);
  const archetypeRank=archetype?getClassWeaponRank(className,level,archetype,weapon.group,selectedGroup,subclass):0;
  const choice=acquiredClassChoiceRanks(className,level,feats);
- const proficiency=lookupCompendiumFeat('Weapon Proficiency');
- const martial=weapon.category==='martial'&&proficiency?.sourceId&&feats.some(f=>f.category==='General'&&!!f.slot&&f.level<=level&&f.publishedFeatSourceId===proficiency.sourceId)?(level>=11?4:2):0;
+ const martial=weapon.category==='martial'&&feats.some(f=>ownsGeneralRankFeat(f,level,generalRankSources.weapon))?(level>=11?4:2):0;
  return Math.max(base,familiar,rankFloor,archetypeRank,martial,choice[weapon.category]??0,choice[category]??0) as ProficiencyRank;
 }
 
@@ -123,7 +124,7 @@ export function ancestrySpeedPenalties(actor:Combatant,penalties:readonly number
 type AncestryActor = Partial<Pick<Combatant,'id'|'side'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'feats'|'level'|'masterCombatantId'|'heldWeaponHands'|'sourceScopedEffects'>>;
 export function ownsAncestryFeat(actor:AncestryActor,trait:string,name:string):boolean{
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
-  !!actor.playerAncestry&&!!actor.playerHeritage&&matchesAncestryFeat([trait],actor.playerAncestry,actor.playerHeritage)&&
+  !!actor.playerAncestry&&!!actor.playerHeritage&&(matchesAncestryFeat([trait],actor.playerAncestry,actor.playerHeritage)||adoptedFeatAccess(actor.feats??[],actor.level??0,lookupCompendiumFeat(name)?.sourceId,[trait]))&&
   !!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.level<=(actor.level??0)&&normalizeRulesName(f.name)===normalizeRulesName(name));
 }
 type AncestryBonusGrant={name:string;category:'Skill'|'General';sourceFeat:string;extra?:string};

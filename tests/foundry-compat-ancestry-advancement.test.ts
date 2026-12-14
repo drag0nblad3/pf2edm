@@ -329,4 +329,29 @@ if(past.ok){
  assert.equal(past.character.lores.find(l=>l.name==='Sailing Lore')?.profRank,4);
  assert.equal(advanceAdditionalLores(past.character,7,0).find(l=>l.name==='Sailing Lore')?.profRank,6);
  assert.equal(acquireAdvancementFeat(past.character,{slotIndex:pastSlot,sourceId:pastSource,extra:untrainedSkill+' | Warfare Lore'}).ok,false);
-}
+
+import {ancestralParagonSource,adoptedAncestrySource,adoptedFeatAccess} from '../src/lib/generalAncestryAccess';
+import {paragonOptions} from '../src/lib/generalAncestryFeats';
+import {checkFeatEligibility,contextFromCharacter} from '../src/lib/rulesFilter';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
+const goblinParagon={...buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),ancestryName:'Goblin',heritageName:'Razortooth Goblin',selectedFeats:[],attachCompanion:false}),level:3};
+const generalSlot=advancementFeatSlots('Fighter',3)!.findIndex(s=>s.kind==='general');
+assert.ok(paragonOptions(goblinParagon).includes('Goblin Song'));
+const paragon=acquireAdvancementFeat(goblinParagon,{slotIndex:generalSlot,sourceId:ancestralParagonSource,extra:'Goblin Song'});
+assert.ok(paragon.ok,paragon.ok?'':paragon.reason);
+if(paragon.ok){
+ const granted=paragon.character.feats.find(f=>f.publishedFeatSourceId==='feats:QZb0Utg0WFPf2Qg0');
+ assert.equal(granted?.slot,'Ancestral Paragon grant');
+ assert.equal(granted?.level,3);
+ assert.equal(paragon.character.feats.filter(f=>f.slot===paragon.record.slot).length,1);
+ assert.deepEqual(paragonOptions(paragon.character),[]);
+assert.equal(acquireAdvancementFeat(goblinParagon,{slotIndex:generalSlot,sourceId:ancestralParagonSource,extra:'Catfolk Dance'}).ok,false);
+const humanAdopt={...staged,level:3};
+const adoption=acquireAdvancementFeat(humanAdopt,{slotIndex:generalSlot,sourceId:adoptedAncestrySource,extra:'Goblin'});
+assert.ok(adoption.ok,adoption.ok?'':adoption.reason);
+if(adoption.ok){
+ assert.equal(adoptedFeatAccess(adoption.character.feats,3,'feats:QZb0Utg0WFPf2Qg0',['goblin']),true);
+ assert.equal(adoptedFeatAccess(adoption.character.feats,3,'feats:UwH0sGIthv8kiPUt',['goblin']),false);
+ const song=lookupCompendiumFeat('Goblin Song')!;
+ assert.equal(checkFeatEligibility(song,contextFromCharacter(adoption.character),{slotLevel:1}).status,'ok');
+ assert.equal(checkFeatEligibility(song,contextFromCharacter(humanAdopt),{slotLevel:1}).status,'blocked');

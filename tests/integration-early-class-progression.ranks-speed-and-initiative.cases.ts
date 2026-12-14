@@ -233,3 +233,21 @@ import {encounterScoutFacts} from '../src/lib/rules/combat/encounterExplorationS
  assert.equal(encounterScoutFacts([{...guide,explorationActivity:'Avoid Notice'}],[]).partyScoutBonus(guide.id),0);
  assert.equal(encounterScoutFacts([{...guide,feats:[{...guideFeat,slot:undefined}]}],[]).partyScoutBonus(guide.id),1);
 }
+
+import {applyAurochsOpeningInitiative} from '../src/lib/rules/combat/encounterExplorationSetup';
+import {crawlDistance} from '../src/lib/rules/combat/reachability';
+const crawlOwner:Combatant={...monk.actor,level:3,skillRanks:{acrobatics:4},feats:[{...scoutFeat('Nimble Crawl','Skill',2),publishedFeatSourceId:'feats:5I97q0FfAeXcUQhs'}]};
+assert.equal(crawlDistance(crawlOwner,30),15);
+assert.equal(crawlDistance({...crawlOwner,level:7,skillRanks:{acrobatics:6}},30),30);
+assert.equal(crawlDistance({...crawlOwner,feats:[]},30),5);
+const skitterOwner:Combatant={...crawlOwner,feats:[{...scoutFeat('Skitter','General',3),publishedFeatSourceId:'feats:wPHZhgKzNw4VcCFt'}]};
+assert.equal(crawlDistance(skitterOwner,25),10);
+const aurochsOwner:Combatant={...monk.actor,level:3,x:1,y:1,conditions:[],skillRanks:{diplomacy:2},feats:[{...scoutFeat('Aurochs-Headed','Skill',3),publishedFeatSourceId:'feats:nTHhkHfAItjrO9d9'}]};
+const orcObserver:Combatant={...monk.actor,id:'orc-observer',side:'enemy',traits:['orc'],x:2,y:1,conditions:[],initiative:15};
+const openingLogs:{actorName:string;summary:string;detail:string}[]=[];
+const opening=(owner:Combatant,observer:Combatant)=>applyAurochsOpeningInitiative([owner,observer],speedEncounter,speedTiles,[],openingLogs)[1].initiative;
+assert.equal(opening(aurochsOwner,orcObserver),14);
+assert.equal(opening({...aurochsOwner,conditions:[{name:'Undetected',vsId:orcObserver.id}]},orcObserver),15);
+assert.equal(opening(aurochsOwner,{...orcObserver,traits:['human']}),15);
+assert.equal(opening(aurochsOwner,{...orcObserver,conditions:[{name:'Blinded'}]}),15);
+assert.equal(opening({...aurochsOwner,feats:[]},orcObserver),15);

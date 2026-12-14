@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {createCampaignState} from '../src/data/campaigns/factory';
-import {hazardSearchChoices,attemptHazardSearch,prepareHazardDisable} from '../src/lib/campaigns/hazardSearch';
+import {hazardSearchChoices,attemptHazardSearch,prepareHazardDisable,hazardSearchPlans} from '../src/lib/campaigns/hazardSearch';
 import type {CharacterSheet,ExplorationScene} from '../src/types/pf2e';
 
 const pitScene=createCampaignState().sessions.flatMap(s=>Object.values(s.nodes)).find((n):n is ExplorationScene=>n.type==='exploration'&&!!n.hazardPlacements?.some(h=>h.sourceId==='hazards:OekigjNLNp9XENjx'))!;
@@ -62,3 +62,22 @@ assert.equal(foundHaunt.gmCheck?.total,70);
 assert.equal(hazardSearchChoices(pitScene,empty,[soother],{})?.actors.length,0);
 assert.equal(hazardSearchChoices(hauntScene,empty,[{...soother,feats:[]}],{})?.actors.length,0);
 assert.equal(hazardSearchChoices(hauntScene,empty,[{...soother,heritage:'Versatile Human'}],{})?.actors.length,0);
+
+// General feats use the actual secret detection route and game clock.
+const thoroughFeat=classifyImportedFeat('Thorough Search','General',3);
+const thoroughSearcher:CharacterSheet={...searcher,className:'Fighter',level:3,feats:[thoroughFeat]};
+assert.deepEqual(hazardSearchPlans(thoroughSearcher).map(p=>[p.thorough,p.minutes]),[[false,10],[true,20]]);
+const thoroughRoll=Math.max(2,found.gmCheck!.dc-thoroughSearcher.perception-2);
+assert.ok(thoroughRoll<=19);
+const careful=attemptHazardSearch(pitScene,empty,[thoroughSearcher],{},thoroughSearcher.id,()=>thoroughRoll,true)!;
+assert.equal(careful.minutes,20);
+assert.equal(careful.gmCheck?.total,thoroughRoll+thoroughSearcher.perception+2);
+assert.equal(careful.gmCheck?.degree,'criticalSuccess');
+assert.equal(careful.discovered,true);
+assert.equal(attemptHazardSearch(pitScene,empty,[searcher],{},searcher.id,()=>{throw Error('unowned slow search rolled');},true),undefined);
+const fastFeat=classifyImportedFeat('Expeditious Search','General',7);
+const fastSearcher:CharacterSheet={...thoroughSearcher,level:8,feats:[fastFeat]};
+assert.equal(hazardSearchPlans(fastSearcher)[0].minutes,5);
+assert.equal(attemptHazardSearch(pitScene,empty,[fastSearcher],{},fastSearcher.id,()=>12)?.minutes,5);
+assert.deepEqual(hazardSearchPlans({...fastSearcher,feats:[fastFeat,thoroughFeat]}).map(p=>p.minutes),[5,10]);
+assert.equal(hazardSearchPlans({...fastSearcher,explorationActivity:'Scout'})[0].minutes,0);

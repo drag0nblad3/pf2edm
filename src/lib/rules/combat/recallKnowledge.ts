@@ -1,4 +1,5 @@
 import {recallSubjectCheckModifiers} from '../integration/ancestryRecallRewards';
+import {tacticalAcumenLore} from '../exploration/lowLevelSkillFeats';
 import {familiarAid} from '../integration/familiarAid';
 import {classFeatRecallModifiers} from './classFeatPassives';
 import {archetypeRecallDegreeAdjustments,archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -129,7 +130,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
     const subject=normalizeLoreSubject(lore.name);
     if(!subject||subject==='bardic')continue;
     const universal=subject==='loremaster'&&!!loremaster||subject==='esoteric'&&actor.className?.trim().toLowerCase()==='thaumaturge';
-    const tier=recallLoreTier(target,lore.name);
+    const tier=recallLoreTier(target,lore.name)??(tacticalAcumenLore(actor,lore,target.traits)?'unspecific':undefined);
     if(universal||tier){
       const isSpecific=!universal&&tier==='specific';
       const dcAdj: 0 | -5 | -2 = universal?0:isSpecific?-5:-2;

@@ -1,4 +1,5 @@
 import {ancestryFrightenedGrantReduction} from '../../ancestryCombatPassives';
+import {ownsAuraOfCourage} from '../combat/classFeatPassives';
 import {reconcileTrance} from './spiritTrance';
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
 import {addOrUpdateCondition,removeCondition} from '../combat/conditionState';
@@ -28,7 +29,7 @@ export function applyCombatConditionGrants(actor:Combatant,grants:readonly Condi
    const reduced=reduction>0?Math.max(0,(owned.value??1)-reduction):undefined;
    if(reduced===0)continue;
    const treatment=applyPreparedConditionTreatment(conditions,reduced===undefined?owned:{...owned,value:reduced});
-   conditions=addOrUpdateCondition(treatment.conditions,treatment.incoming,actor.hasBravery);
+   conditions=addOrUpdateCondition(treatment.conditions,treatment.incoming,actor.hasBravery||ownsAuraOfCourage(actor));
  }
  return conditions===actor.conditions?actor:settleCombatConditionList(actor,conditions,peer,regenerating);
 }

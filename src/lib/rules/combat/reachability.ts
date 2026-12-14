@@ -1,5 +1,6 @@
 import {scamperUnderfoot,smokeThroughBamboo} from '../../ancestryMovement';
 import {ancestryAllSpeedModifiers} from '../../ancestryCombatPassives';
+import {nimbleCrawlRank,ownsLowLevelSource,lowLevelSkillSources} from '../exploration/lowLevelSkillFeats';
 import {clingingFollowers,clingingStepFits,clingingSpeedModifiers} from '../integration/clingingAttachment';
 import {waterSprintRank,waterSprintSurfaceStep} from './waterSprint';
 import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from './classFeatPassives';
@@ -60,10 +61,9 @@ export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEn
  * speed for preview and transaction planning. Rank-based improvements do not stack. */
 export function crawlDistance(actor:Combatant,speed:number):number{
  if(speed<10)return 0;
- const rank=actor.skillRanks?.acrobatics??0;
- const owns=(name:string)=>actor.feats?.some(f=>f.name.trim().toLowerCase()===name);
- if(actor.level>=2&&rank>=4&&owns('nimble crawl'))return Math.floor(speed*(rank>=6?1:0.5)/5)*5;
- if(actor.level>=3&&owns('skitter'))return Math.floor(speed/10)*5;
+ const rank=nimbleCrawlRank(actor);
+ if(rank>=4)return Math.floor(speed*(rank>=6?1:0.5)/5)*5;
+ if(ownsLowLevelSource(actor,lowLevelSkillSources.skitter,3,'General'))return Math.floor(speed/10)*5;
  return 5;
 }
 

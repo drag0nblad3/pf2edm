@@ -86,6 +86,7 @@ export type ConditionName =
   | 'Lay on Hands AC'
   | 'Lay on Hands Penalty'
   | 'Soothe'
+  | 'Loathsome Bite'
   | 'Frostbite Weakness'
   | 'Fling Magic (Cold)'
   | 'Chilling Spray'
@@ -152,6 +153,7 @@ export type ConditionName =
   | 'Chronicle Boon'
   | 'Action Restriction'
   | 'Deferred Condition'
+  | 'Terrifying Resistance'
   | 'Consumable Effect';
 
 export interface ConditionInstance {

@@ -10,7 +10,10 @@ import {STARSTONE_SIMPLE_HAZARD_BINDINGS,STARSTONE_BASIC_SAVE_HAZARD_BINDINGS,le
 import {bindSimpleStrikeHazard,detectSimpleHazard,disableSimpleHazard,initialSimpleHazardState,restoreSimpleHazardState,type SimpleHazardState} from '../rules/exploration/hazardState';
 import {bindBasicSaveHazard} from '../rules/exploration/hazardBasicSave';
 import {hazardPerceptionRank,readHazardCheckEvidence} from '../rules/exploration/hazardChecks';
-import type {DieRoller} from '../rules/resolution/checks';
+import type {DieRoller,DegreeAdjustment} from '../rules/resolution/checks';
+import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
+import {isDniFeat} from '../compendium/contentDni';
+import type {NumericModifier} from '../rules/resolution/modifiers';
 import {EXPLORATION_TIME} from './explorationTime';
 
 type SearchState={states:Readonly<Record<string,SimpleHazardState>>;flags:readonly string[]};
@@ -20,11 +23,25 @@ function hazardEffects(pc:SearchActor,conditions:Readonly<Record<string,readonly
 }
 /** The search area has no authored sensory modality. Reject checks needing
  * sensory/fascination adjudication rather than silently ignoring penalties. */
-function searchModifier(pc:SearchActor,conditions:Readonly<Record<string,readonly ConditionInstance[]>>,traits?:readonly string[]){
+function searchModifier(pc:SearchActor,conditions:Readonly<Record<string,readonly ConditionInstance[]>>,traits?:readonly string[],extra:readonly NumericModifier[]=[]){
  const effects=hazardEffects(pc,conditions),names=effectiveConditions(effects);
  if(['blinded','deafened','fascinated','confused','fleeing','controlled','grabbed','immobilized','restrained'].some(name=>names.has(name))||
  conditionRestrictions(effects,{id:'search',traits:['concentrate','move']}).length)return;
- return pc.perception+stackModifiers([...conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis'}),...classFeatHazardSearch({...pc,side:'pc'},traits,pc.skills?.thievery?.profRank).modifiers]).total;
+ return pc.perception+stackModifiers([...conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis'}),...classFeatHazardSearch({...pc,side:'pc'},traits,pc.skills?.thievery?.profRank).modifiers,...extra]).total;
+}
+const searchFeats={thorough:'feats:9QQnv7nFpsNCGE89',expeditious:'feats:GdZLxDtFXaQI3Fop'} as const;
+type SearchPlan={thorough:boolean;minutes:number;modifiers:NumericModifier[];degreeAdjustments:DegreeAdjustment[]};
+/** Explicit Search activity choices; passive trap detection does not spend time
+ * or receive the benefits of an elective slow search. */
+export function hazardSearchPlans(pc:SearchActor):SearchPlan[]{
+ const rank=hazardPerceptionRank(pc)??0,active=pc.explorationActivity==='Search';
+ const owns=(source:string,level:number)=>!isDniFeat(undefined,source)&&ownsActionSource(pc,source,level);
+ const fast=active&&rank>=6&&owns(searchFeats.expeditious,7);
+ const minutes=active?EXPLORATION_TIME.search/(fast?(rank>=8?4:2):1):0;
+ const ordinary:SearchPlan={thorough:false,minutes,modifiers:[],degreeAdjustments:[]};
+ if(!active||rank<4||!owns(searchFeats.thorough,3))return [ordinary];
+ return [ordinary,{thorough:true,minutes:minutes*2,modifiers:[{source:searchFeats.thorough,type:'circumstance',value:2}],
+  degreeAdjustments:[{source:searchFeats.thorough,from:'success',to:'criticalSuccess'}]}];
 }
 const searchArea=(scene:ExplorationScene,placement:NonNullable<ExplorationScene['hazardPlacements']>[number])=>placement.searchArea??legacyHazardSearchArea(scene.id,placement);
 export function hazardSearchArea(scene:ExplorationScene){
@@ -81,16 +98,18 @@ export function hazardSearchChoices(scene:ExplorationScene,state:SearchState,par
   !state.flags.includes(attemptFlag(area.placementId,pc.id))&&(hazardPerceptionRank(pc)??-1)>=area.hazard.detection.minimumRank);
  return {label:area.label,phase:current.phase,actors};
 }
-export function attemptHazardSearch(scene:ExplorationScene,state:SearchState,party:readonly SearchActor[],conditions:Readonly<Record<string,readonly ConditionInstance[]>>,actorId:string,roll:DieRoller){
+export function attemptHazardSearch(scene:ExplorationScene,state:SearchState,party:readonly SearchActor[],conditions:Readonly<Record<string,readonly ConditionInstance[]>>,actorId:string,roll:DieRoller,thorough=false){
  const area=hazardDetectionArea(scene),choices=hazardSearchChoices(scene,state,party,conditions);
  const pc=choices?.actors.find(a=>a.id===actorId);
  if(!area||!pc)return;
+ const plan=hazardSearchPlans(pc).find(p=>p.thorough===thorough);
+ if(!plan)return;
  const traits=archive.records[area.placement.sourceId as keyof typeof archive.records]?.system.traits.value as readonly string[];
- const current=stateFor(area,state),rank=hazardPerceptionRank(pc),modifier=searchModifier(pc,conditions,traits);
+ const current=stateFor(area,state),rank=hazardPerceptionRank(pc),modifier=searchModifier(pc,conditions,traits,plan.modifiers);
  if(!current||rank===undefined||modifier===undefined)return;
- const outcome=detectSimpleHazard(area.hazard,current,{id:pc.id,currentHp:pc.currentHp,statistic:'perception',modifier,rank},true,roll);
+ const outcome=detectSimpleHazard(area.hazard,current,{id:pc.id,currentHp:pc.currentHp,statistic:'perception',modifier,rank},true,roll,plan.degreeAdjustments);
  if(!outcome)return;
- return {placementId:area.placementId,state:outcome.state,flag:attemptFlag(area.placementId,pc.id),minutes:pc.explorationActivity==='Search'?EXPLORATION_TIME.search:0,
+ return {placementId:area.placementId,state:outcome.state,flag:attemptFlag(area.placementId,pc.id),minutes:plan.minutes,
   gmCheck:outcome.check,discovered:outcome.state.phase==='discovered'};
 }
 
@@ -107,11 +126,11 @@ export function createHazardSearchActions(i:SearchActionsInput){
  const {currentNode,party,partyHp,partyConditions,squeezeProgress,simpleHazardStates,setSimpleHazardStates,sessionFlags,hazardSearchRef,addFlagsAndSeeds,advanceExplorationTime,roll}=i;
  const searchParty=party.map(pc=>({...pc,currentHp:partyHp[pc.id]??pc.currentHp}));
  const hazardSearch=currentNode?.type==='exploration'?hazardSearchChoices(currentNode,{states:simpleHazardStates,flags:sessionFlags},searchParty,partyConditions):undefined;
- const handleHazardSearch=(actorId:string)=>{
+ const handleHazardSearch=(actorId:string,thorough=false)=>{
   if(currentNode?.type!=='exploration'||currentNode.hotspots.some(h=>squeezeProgress[h.id]?.stuck))return;
   const key=currentNode.id+':'+actorId;
   if(hazardSearchRef.current.has(key)||hazardSearchRef.current.has(currentNode.id+':found'))return;
-  const attempt=attemptHazardSearch(currentNode,{states:simpleHazardStates,flags:sessionFlags},searchParty,partyConditions,actorId,roll);
+  const attempt=attemptHazardSearch(currentNode,{states:simpleHazardStates,flags:sessionFlags},searchParty,partyConditions,actorId,roll,thorough);
   if(!attempt)return;
   hazardSearchRef.current.add(key);
   if(attempt.discovered)hazardSearchRef.current.add(currentNode.id+':found');
