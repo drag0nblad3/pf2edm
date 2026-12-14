@@ -88,3 +88,12 @@ assert.equal(horizontalLeapDistance({...tripkee,level:4}),10);
 assert.equal(horizontalLeapDistance({...tripkee,playerAncestry:'Human'}),10);
 assert.equal(horizontalLeapDistance({...tripkee,feats:[]}),10);
 assert.equal(jumpCells(tripkee,'leap',enc,tiles,[tripkee]).get('5,1')?.cost,20);
+
+const wingedKobold={...tripkee,playerAncestry:'Kobold',playerHeritage:'Other',feats:[{...classifyImportedFeat('Winglets','Ancestry',5),slot:'Ancestry Feat 5'}]};
+assert.equal(horizontalLeapDistance(wingedKobold),15);
+assert.equal(longJumpDistance(wingedKobold,15,'success'),25);
+assert.equal(longJumpDistance(wingedKobold,20,'success'),25);
+assert.equal(longJumpDistance(wingedKobold,9,'failure'),15);
+assert.equal(horizontalLeapDistance({...wingedKobold,feats:[...wingedKobold.feats,{name:'Powerful Leap'} as NonNullable<Combatant['feats']>[number]]}),15);
+assert.equal(horizontalLeapDistance({...wingedKobold,level:4}),10);
+assert.equal(longJumpDistance({...wingedKobold,playerAncestry:'Human'},15,'success'),15);
