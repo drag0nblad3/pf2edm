@@ -2511,5 +2511,31 @@
       "src/lib/rules/integration/nativePrimitiveTimedModifier.ts: finite property grants share existing effect ownership and expiration"
     ],
     "testCandidate": "tests/rules-atomic-strike.primitive-spell-legacy.cases.ts"
+  },
+  {
+    "id": "damage.settled-type-evidence",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatDamage.ts",
+      "symbol": "definiteSettledDamageTypes"
+    },
+    "testCandidate": "tests/rules-combat-damage.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamage.ts: ordinary settlement exposes guaranteed positive damage types after IWR, blocking and transfers; Pyrophobia consumes the same evidence"
+    ]
+  },
+  {
+    "id": "effect.damage-triggered-healing",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/damageTriggeredHealing.ts",
+      "symbol": "settleDamageTriggeredHealing"
+    },
+    "testCandidate": "tests/rules-atomic-strike.primitive-spell-area.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: exact reviewed source and cast rank",
+      "src/lib/rules/integration/nativePrimitiveDamage.ts: successful hit branch grants timed mark",
+      "src/lib/rules/integration/combatDamage.ts: positive settled damage type triggers ordinary magical healing"
+    ]
   }
 ]
