@@ -1,3 +1,4 @@
+import {clueInBonus,spendClueIn} from './investigatorLead';
 import {inspectionAvailable,spendInspection} from './investigatorInspection';
 import {settleRecallAid} from './familiarAid';
 import {impreciseArchetypeSense,checkCreatureLine} from '../combat/visibility';
@@ -50,7 +51,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
     skillOption: RecallSkillOption,
     toldIds:readonly string[]=[],
     etudeCasterId?:string,
-    automatic=false,training=false,inspection=false
+    automatic=false,training=false,inspection=false,clueHelperId?:string
   ) => {
     const offer=activeCombatant?.combatAssessmentOffer;
     if (!activeCombatant || activeCombatant.side !== 'pc' || cannotAct(activeCombatant)||pendingHeroReroll) {
@@ -65,7 +66,11 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
     // Only the one modal opened by a paid Hunt Prey (or a Combat Assessment offer) can waive the check cost.
     const free=!offer&&huntRecallActorId!==undefined;
     if(free&&(huntRecallActorId!==activeCombatant.id||!hasRangerMonsterHunter(activeCombatant)||!rangerPreyActive(activeCombatant,target.id)))return;
-    const currentSkill=getRecallSkillOptions(activeCombatant,target,offer?.bonus??0,combatants,tileMap).find(option=>option.id===skillOption.id);
+    const clueHelper=clueHelperId&&combatants.find(c=>c.id===clueHelperId);
+    const clueBonus=clueHelper&&encounterClock?clueInBonus(clueHelper,activeCombatant,target,encounterClock,tileMap):0;
+    if(clueHelperId&&(!clueBonus||automatic))return;
+    const currentSkill=getRecallSkillOptions(activeCombatant,target,offer?.bonus??0,combatants,tileMap,clueBonus).find(option=>option.id===skillOption.id);
+    if(clueHelperId&&currentSkill?.fixedTotal!==undefined)return;
     if(!currentSkill)return;
     if(automatic&&(!encounterClock||turnOwnerId!==activeCombatant.id||offer||free||!automaticRecallOption(activeCombatant,currentSkill,encounterClock)))return;
     if(inspection&&(!encounterClock||turnOwnerId!==activeCombatant.id||offer||free||automatic||training||!inspectionAvailable(activeCombatant,encounterClock)))return;
@@ -75,7 +80,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
 
     const intel=getEnemyKnowledge(target);
     const willRoll=!intel.rkSecretFailedPcIds.includes(activeCombatant.id)&&!getRecallEscalationInfo(intel).exhausted;
-    if((automatic||training||inspection)&&!willRoll)return;
+    if((automatic||training||inspection||clueHelperId)&&!willRoll)return;
     let fortune=false;
     if(etudeCasterId&&willRoll&&currentSkill.fixedTotal===undefined){
       const caster=combatants.find(c=>c.id===etudeCasterId);
@@ -88,6 +93,10 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
         return fortune?clearBardComposition(next,caster.id):next;
       });
       pushLog({actorName:caster.name,side:'pc',action:"Loremaster's Etude",detail:fortune?'Triggered free action and 1 Focus Point spent; the secret Recall Knowledge check uses fortune.':'Focus Point spent; the composition was disrupted.'});
+    }
+    if(clueHelper&&clueBonus&&encounterClock){
+      setCombatants(prev=>prev.map(c=>c.id===clueHelper.id?spendClueIn(c,activeCombatant,target,encounterClock,tileMap):c));
+      pushLog({actorName:clueHelper.name,side:'pc',action:'Clue In (Reaction)',detail:activeCombatant.name+' gains a +'+clueBonus+' circumstance bonus to this investigation check.'});
     }
     if(!offer&&!free&&!automatic&&!inspection)spendActions(activeCombatant.id,1);
     playSfx('click');
@@ -132,10 +141,15 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
    * Behind-the-DM-Screen Secret Checks in Combat (Recall Knowledge, Hide, Seek)
    * NEVER leaks raw d20, modifier, or DC!
    */
-  const handleSecretCombatCheck = (kind: 'recall' | 'hide' | 'seek',useAssurance=false,inspection=false) => {
+  const handleSecretCombatCheck = (kind: 'recall' | 'hide' | 'seek',useAssurance=false,inspection=false,clueHelperId?:string) => {
     if(pendingHeroReroll)return;
     if (!activeCombatant || activeCombatant.side !== 'pc'||cannotAct(activeCombatant)) return;
     const inspectReady=!!encounterClock&&turnOwnerId===activeCombatant.id&&inspectionAvailable(activeCombatant,encounterClock);
+    if(clueHelperId&&kind!=='seek')return;
+    const seekHelper=clueHelperId&&combatants.find(c=>c.id===clueHelperId);
+    const seekLead=seekHelper&&combatants.find(c=>c.id===seekHelper.investigationTargetId);
+    const seekClue=seekHelper&&seekLead&&encounterClock?clueInBonus(seekHelper,activeCombatant,seekLead,encounterClock,tileMap):0;
+    if(clueHelperId&&!seekClue)return;
     if(inspection&&(kind!=='seek'||useAssurance||!inspectReady||!canConcentrateWhileRaging(activeCombatant,['concentrate'],'seek')))return;
     if(activeActionsRemaining<1&&!inspection&&(kind!=='recall'||!encounterClock||turnOwnerId!==activeCombatant.id||!selectedTarget||!(inspectReady||automaticRecallOptions(activeCombatant,selectedTarget,encounterClock).length)))return;
     const recallTarget =
@@ -203,7 +217,12 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
         const imprecise=impreciseArchetypeSense(activeCombatant,foe,tileMap);
         const onlyImprecise=preciseSight?.(activeCombatant,foe)===false;
         if(onlyImprecise&&!imprecise&&(activeCombatant.conditions.some(c=>c.name==='Deafened')||checkCreatureLine(activeCombatant,foe,tileMap,15).blocked))continue;
-        const modifier=resolveSeekPerception(activeCombatant,foe.id,sought,!!imprecise).total,total=natural+modifier;
+        const clue=seekLead&&foe.id===seekLead.id?seekClue:0;
+        if(clue&&seekHelper&&encounterClock){
+          setCombatants(prev=>prev.map(c=>c.id===seekHelper.id?spendClueIn(c,activeCombatant,foe,encounterClock,tileMap):c));
+          pushLog({actorName:seekHelper.name,side:'pc',action:'Clue In (Reaction)',detail:activeCombatant.name+' receives investigation assistance on Seek.'});
+        }
+        const modifier=resolveSeekPerception(activeCombatant,foe.id,sought,!!imprecise,clue).total,total=natural+modifier;
         const dark=!!wispDarkState(foe);
         const dc=10+(Number.isFinite(foe.skills.stealth)?getEffectiveSkill(foe,'stealth'):5);
         const degree=evaluateDegreeOfSuccess(natural,total,dc);

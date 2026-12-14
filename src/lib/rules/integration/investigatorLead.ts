@@ -1,3 +1,10 @@
+import type {GridTile} from '../../../types/pf2e';
+import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
+import {timedActionReady,spendTimedAction} from './timedActionCooldown';
+import type {AbilityClock} from './abilityResources';
+import {cannotAct} from '../combat/conditionState';
+import {checkCreatureLine} from '../combat/visibility';
+import {canTellMonsterHunter} from './monsterHunter';
 import type {Combatant} from '../../../types/pf2e';
 import {isDniFeat} from '../../compendium/contentDni';
 import {ownsActionSource} from '../exploration/authoredSkillActions';
@@ -18,4 +25,23 @@ export function assignDefaultInvestigation(state:Combatant[],ambush:boolean):Com
 /** Only callers that establish a relevant investigative check use this bonus. */
 export function investigationCheckModifier(actor:Combatant,targetId:string):number{
  return ownsInvestigation(actor)&&actor.investigationTargetId===targetId&&!!targetId?1:0;
+}
+
+const CLUE_IN='actions:25WDi1cVUrW92sUj';
+const clueReaction={id:CLUE_IN,traits:['auditory','linguistic'],reaction:true} as const;
+/** Only an actual relevant rolled check may request help. Speech is the
+ * supported communication mode; no arbitrary attack/save bonus or global aura. */
+export function clueInBonus(investigator:Combatant,recipient:Combatant,target:Combatant,clock:AbilityClock,tiles:Map<string,GridTile>):number{
+ if(investigator.id===recipient.id||recipient.side!=='pc'||recipient.defeated||target.side!=='enemy'||target.defeated||
+    cannotAct(investigator)||isDniFeat('Clue In',CLUE_IN)||!canTellMonsterHunter(investigator,recipient)||
+    checkCreatureLine(investigator,recipient,tiles).blocked||
+    !combatReactionEligible(investigator,{...clueReaction,traits:[...clueReaction.traits]})||!timedActionReady(investigator,CLUE_IN,clock,600))return 0;
+ return investigationCheckModifier(investigator,target.id);
+}
+export function spendClueIn(investigator:Combatant,recipient:Combatant,target:Combatant,clock:AbilityClock,tiles:Map<string,GridTile>):Combatant{
+ if(!clueInBonus(investigator,recipient,target,clock,tiles))throw Error('Clue In unavailable');
+ return spendTimedAction(spendCombatReaction(investigator,{...clueReaction,traits:[...clueReaction.traits]}),CLUE_IN,clock,600);
+}
+export function clueInOptions(state:readonly Combatant[],recipient:Combatant,target:Combatant,clock:AbilityClock,tiles:Map<string,GridTile>){
+ return state.flatMap(c=>{const bonus=clueInBonus(c,recipient,target,clock,tiles);return bonus?[{id:c.id,name:c.name,bonus}]:[];});
 }
