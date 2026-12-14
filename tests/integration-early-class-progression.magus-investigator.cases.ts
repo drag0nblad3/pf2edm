@@ -214,3 +214,26 @@ import {explorationInspectionAvailable,spendExplorationInspection} from '../src/
   assert.equal(isReviewedTemporaryTincture({...made.item,mutagenEnergyChoice:undefined}),false);
  }
 }
+
+import {planCombatLightActivation} from '../src/lib/rules/integration/combatLightActivation';
+import {illuminationGrant} from '../src/lib/rules/integration/illumination';
+{
+ const actor:Combatant={...hero,className:'Investigator',playerSubclass:'Alchemical Sciences',level:1,formulaBook:['Glow Rod'],daily:{vials:{current:1,max:1}},heldWeaponHands:{},heldItemHands:{},shieldHeld:false,freeHands:2,carriedItems:[{id:'kit',name:"Alchemist's Toolkit",hands:1,drawAllowed:false,toolkit:{kind:'alchemy',sourceId:'fixture',bonus:0,worn:true,nativeBaseVerified:false}}]};
+ const made=planQuickAlchemy([actor],actor.id,actor.id,{mode:'tincture',formula:'Glow Rod'},1);
+ assert.ok(made.ok,JSON.stringify(made));
+ if(made.ok){
+  assert.equal(made.item.category,'other');
+  assert.equal(made.state[0].heldItemHands?.['quick-dose:'+made.item.id],1);
+  assert.equal(planCombatLightActivation(made.state,actor.id,actor.id,made.item.id,1,undefined).ok,false);
+  const activated=planCombatLightActivation(made.state,actor.id,actor.id,made.item.id,1,120);
+  assert.ok(activated.ok,JSON.stringify(activated));
+  if(activated.ok){
+   const lit=activated.state[0],condition=lit.conditions.find(c=>illuminationGrant(c));
+   assert.equal(lit.actionsRemaining,1);
+   assert.equal(lit.consumables?.find(i=>i.id===made.item.id)?.usedThisSession,1);
+   assert.equal(condition?.expiresAtSeconds,21720);
+   assert.equal(illuminationGrant(condition!)?.brightRadiusFt,20);
+   assert.equal(expireQuickAlchemy(lit,'end',1).conditions.some(c=>illuminationGrant(c)),true);
+  }
+ }
+}

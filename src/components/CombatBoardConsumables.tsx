@@ -1,3 +1,5 @@
+import {consumableLightProfile} from '../lib/rules/integration/consumableLightDefinitions';
+import {heldConsumableLink} from '../lib/combatCarriedItems';
 import type {Dispatch,SetStateAction} from 'react';
 import {Heart} from 'lucide-react';
 import {requiresPotencyCrystalTrigger} from '../lib/equipmentCompendium';
@@ -38,7 +40,7 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
                                   .filter(usable)
                                   .map((item) => {
                                     const pendingAffix=requiresPotencyCrystalTrigger(item);
-                                    const healing=isNativeDrinkConsumable(item),objectItem=!!objectItemReview(item.equipmentSourceId),ready=healing?healingDoseReadiness(activeCombatant,item):objectItem?{held:!!heldObjectItem(activeCombatant,item.id),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:undefined;
+                                    const healing=isNativeDrinkConsumable(item),objectItem=!!objectItemReview(item.equipmentSourceId),lightTool=!!item.quickAlchemyExpiry&&!!consumableLightProfile(item.equipmentSourceId),ready=healing?healingDoseReadiness(activeCombatant,item):lightTool?{held:!!heldConsumableLink(activeCombatant,item),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:objectItem?{held:!!heldObjectItem(activeCombatant,item.id),link:activeCombatant.carriedItems?.find(i=>i.consumableId===item.id)}:undefined;
                                     const link=ready?.link,selection=link?{kind:'item' as const,itemId:link.id}:undefined;
                                     const drawAllowed=!!selection&&canPay(activeCombatant,1)&&planEquipmentAction(storedCombatants,activeCombatant.id,'basic:draw',selection,boardStrikeGeometry()).route==='resolver';
                                     const recipient=selectedTarget&&selectedTarget.side!=='enemy'?selectedTarget:activeCombatant;
@@ -56,13 +58,13 @@ export function CombatBoardConsumables({context,mutagenSelections,setMutagenSele
                                       key={item.id}
                                       type="button"
                                       {...longPressProps(() => buildConsumableInspect(item))}
-                                      disabled={pendingAffix||!!energyProfile(item.equipmentSourceId)&&!healing||!!choiceRule&&(!healing||!prepareTemporaryMutagenGrant(item,recipient,choiceRule.phase==='activation'?selectedSkill||undefined:undefined))||activeActionsRemaining < 1||!!healing&&(!ready?.held||!availableRecipient)||objectItem&&!ready?.held}
+                                      disabled={pendingAffix||!!energyProfile(item.equipmentSourceId)&&!healing||!!choiceRule&&(!healing||!prepareTemporaryMutagenGrant(item,recipient,choiceRule.phase==='activation'?selectedSkill||undefined:undefined))||activeActionsRemaining < 1||!!healing&&(!ready?.held||!availableRecipient)||(objectItem||lightTool)&&!ready?.held}
                                       onClick={() => handleUseConsumable(item.id,choiceRule?.phase==='activation'?selectedSkill:undefined)}
                                       className="w-full px-2.5 py-1.5 min-h-[38px] rounded-lg bg-[#62C38E]/15 border border-[#62C38E]/35 text-xs text-[#62C38E] flex items-center justify-between gap-2 disabled:opacity-40 cursor-pointer"
                                     >
                                       <span className="inline-flex items-center gap-1.5 truncate">
                                         <Heart className="w-3.5 h-3.5 shrink-0" />
-                                        <span className="truncate">{healing?(recipient.id===activeCombatant.id?'Drink ':'Administer ')+item.name:objectItem?'Activate '+item.name:item.name}</span>
+                                        <span className="truncate">{healing?(recipient.id===activeCombatant.id?'Drink ':'Administer ')+item.name:objectItem||lightTool?'Activate '+item.name:item.name}</span>
                                       </span>
                                       <span className="font-mono shrink-0">×{item.quantity - item.usedThisSession}</span>
                                     </button>

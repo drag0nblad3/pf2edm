@@ -25,7 +25,7 @@ export interface CombatCarriedItem {borrowed?:true;deliveryGear?:true;valetEligi
 /** Temporary healing doses are created in combat, never acquired from inventory.
  * Their links are derived from the live transient stock and removed on expiry. */
 export function quickHealingDoseLink(item:ConsumableItem):CombatCarriedItem|undefined{
- if(!item.infused||!item.quickAlchemyExpiry||!['start-next-turn','end-next-turn','end-turn'].includes(item.quickAlchemyExpiry)||item.category!=='elixir'||!(item.healFormula&&item.id.startsWith('quick-alchemy-')||isReviewedTemporaryTincture(item))||item.quantity!==1||!Number.isSafeInteger(item.usedThisSession)||item.usedThisSession<0||item.usedThisSession>1||!Number.isSafeInteger(item.quickAlchemyRound) )return;
+ if(!item.infused||!item.quickAlchemyExpiry||!['start-next-turn','end-next-turn','end-turn'].includes(item.quickAlchemyExpiry)||!(item.category==='elixir'&&item.healFormula&&item.id.startsWith('quick-alchemy-')||isReviewedTemporaryTincture(item))||item.quantity!==1||!Number.isSafeInteger(item.usedThisSession)||item.usedThisSession<0||item.usedThisSession>1||!Number.isSafeInteger(item.quickAlchemyRound) )return;
  return {id:'quick-dose:'+item.id,name:item.name,hands:1,drawAllowed:true,consumableId:item.id,quickHealingDose:true};
 }
 export function attachQuickHealingDose(actor:Combatant,item:ConsumableItem):Combatant{
