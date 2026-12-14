@@ -134,6 +134,8 @@ export type ConditionName =
   | 'Shrunken'
   | 'Arcane Cascade'
   | 'Mountain Stance'
+  | 'Mountain Stronghold'
+  | 'Tributary Circulation'
   | 'Tiger Stance'
   | 'Crane Stance'
   | 'Dragon Stance'

@@ -2,6 +2,7 @@ import {applyStrongTailAcquisition,projectOwnedAncestrySize} from './ancestryMov
 import {generalRankSources} from './generalProficiencyFeats';
 import {canAcquireGeneralMartialTraining} from './archetypeAdvancement';
 import {reprojectVerifiedArmorRanks} from './inventoryArmor';
+import {projectClassFeatLores} from './rules/exploration/skillTrainingFeats';
 import {reconcileClassFeatSkillGrants} from './classFeatSkillGrants';
 import {projectClassSkillFloors} from './classSkillFloors';
 import {applyOwnedDedicationSkillFloors} from './ownedDedicationSkillFloors';
@@ -252,6 +253,7 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     }
     acquiredCharacter=applyStrongTailAcquisition(applyHigherAncestryBonusAcquisition(acquiredCharacter,record),record);
     acquiredCharacter=reconcileClassFeatSkillGrants(projectClassSkillFloors(acquiredCharacter,character.level));
+    if(acquiredCharacter.source==='builder')acquiredCharacter={...acquiredCharacter,lores:projectClassFeatLores(acquiredCharacter.lores,acquiredCharacter.feats,acquiredCharacter.level,acquiredCharacter.attributes.int,acquiredCharacter.className)};
     const initial=parameter?applyAdvancementParameter(acquiredCharacter,feat,record):applyOwnedDedicationSkillFloors(acquiredCharacter);
     const weaponProjected=initial&&applyArchetypeWeaponAcquisition(character,initial,feat);
     const fistProjected=weaponProjected&&applyMartialArtistAcquisition(character,weaponProjected,feat);
