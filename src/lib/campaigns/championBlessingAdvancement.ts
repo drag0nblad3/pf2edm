@@ -1,6 +1,6 @@
 import type {CharacterSheet,ImportedFeat,ChampionArmamentRune} from '../../types/pf2e';
 import {SHIELD_CATALOG,WEAPON_CATALOG} from '../../data/characterBuilder/equipment';
-import {blessedShieldFromNativeBase,blessedArmamentFromNativeBase,championArmamentRunes} from '../rules/progression/champion';
+import {projectBlessedShield,blessedArmamentFromNativeBase,championArmamentRunes} from '../rules/progression/champion';
 import {classLevelFeatureRequirements} from '../characterSourceFacts';
 
 export const BLESSING_PARENT='class-features:ERwuazupczhUSZ73';
@@ -40,7 +40,7 @@ export function settleChampionBlessing(before:CharacterSheet,staged:CharacterShe
  let kind:keyof typeof children;
  if(value==='shield'){
   if(!nativeBaseShield(staged)||!staged.shield)return;
-  kind='shield';character={...staged,shield:blessedShieldFromNativeBase(staged.shield,3),championBlessing:{kind:'shield'}};
+  kind='shield';character={...staged,shield:projectBlessedShield(staged.shield,3),championBlessing:{kind:'shield'}};
  }else if(value==='swiftness'){
   kind='swiftness';character={...staged,championBlessing:{kind:'swiftness'}};
  }else{

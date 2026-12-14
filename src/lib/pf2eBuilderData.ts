@@ -30,7 +30,7 @@ import { esotericLore, eligibleImplementWeapon } from './rules/integration/thaum
 import { CharacterSheet, ChampionBlessing, ConsumableItem, ImportedFeat, ProficiencyRank, SaveKey, ShieldProfile, SkillKey, WeaponAttack } from '../types/pf2e';
 import { witchPatron, witchBasicLesson, witchFocusCapacity, witchArmamentAttack, WITCH_ARMAMENTS } from './rules/integration/witchPatrons';
 import { ALL_SKILLS } from './pf2eRules';
-import { blessedShieldFromNativeBase, blessedArmamentFromNativeBase, championArmamentRunes } from './rules/progression/champion';
+import { projectBlessedShield, blessedArmamentFromNativeBase, championArmamentRunes } from './rules/progression/champion';
 import { elementalEvolutionOptions, swashbucklerStyle } from './playerRules';
 import { classifyImportedFeat } from './pf2eCompendium';
 import { findClassFeatureEdge, linkAuthoredClassFeature } from './compendium/classFeatureIdentity';
@@ -411,7 +411,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   if(cls.name==='Champion'&&lvl>=3){
     if(draft.championBlessingChoice==='shield'){
       championBlessing={kind:'shield'};
-      if(shield)shield=blessedShieldFromNativeBase(shield,lvl);
+      if(shield)shield=projectBlessedShield(shield,lvl);
       addFeat('Blessed Shield','Feature',3,'Blessing of the Devoted');
     }else if(draft.championBlessingChoice==='swiftness'){
       championBlessing={kind:'swiftness'};
