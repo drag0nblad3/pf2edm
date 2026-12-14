@@ -19,10 +19,16 @@ export function healingDoseEffect(item:ConsumableItem){
  const def=source&&Object.hasOwn(definitions,source)?definitions[source]:undefined;
  return def?.formula&&item.category===(def.category??'elixir')&&item.healFormula?.replace(/\s/g,'')===def.formula?def:undefined;
 }
+export function reviewedTimedFoodSource(id:string|undefined){
+ if(!id||!Object.hasOwn(definitions,id))return false;
+ const def=definitions[id],source=lookupEquipment(id);
+ return !!def.foodEvidence&&def.category==='other'&&source?.type==='consumable'&&source.category==='other'&&source.license==='ORC'&&source.usage==='held-in-one-hand'&&source.t.includes('consumable')&&
+  (source.stats.uses as {max?:number}|undefined)?.max===1&&source.d.startsWith('Activate 1 (manipulate)\n')&&source.d.includes(def.foodEvidence);
+}
 export function preventiveDoseEffect(item:ConsumableItem){
  const id=item.equipmentSourceId,def=id&&Object.hasOwn(definitions,id)?definitions[id]:undefined;
  // A preventive source must be available in the admitted equipment catalog.
- return def&&id&&lookupEquipment(id)&&(!def.retaliation||!!reviewedRetaliationPotion(id))&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.category??(def.resistanceType||def.swimEqualsLand||def.gecko||def.antivenom?'potion':'elixir'))&&item.healFormula===undefined&&!item.infused&&!item.quickAlchemyExpiry?def:undefined;
+ return def&&id&&lookupEquipment(id)&&(!def.foodEvidence||reviewedTimedFoodSource(id)&&lookupEquipment(id)?.n===item.name)&&(!def.retaliation||!!reviewedRetaliationPotion(id))&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.category??(def.resistanceType||def.swimEqualsLand||def.gecko||def.antivenom?'potion':'elixir'))&&item.healFormula===undefined&&!item.infused&&!item.quickAlchemyExpiry?def:undefined;
 }
 export function isPreventiveDoseSource(item:ConsumableItem){
  const id=item.equipmentSourceId;
@@ -49,7 +55,7 @@ function reviewedGrant(c:ConditionInstance){
  if(!c.sourceId||!Object.hasOwn(definitions,c.sourceId))return;
  const def=definitions[c.sourceId];
  if(c.name!==(def.quickenedActions?'Quickened':'Consumable Effect')||def.quickenedActions&&JSON.stringify(c.extraActions)!==JSON.stringify(def.quickenedActions))return;
- if(!def.formula&&!lookupEquipment(c.sourceId))return;
+ if(!def.formula&&!lookupEquipment(c.sourceId)||def.foodEvidence&&!reviewedTimedFoodSource(c.sourceId))return;
  if(def.retaliation&&!reviewedRetaliationPotion(c.sourceId))return;
  if(def.choice&&!validTemporaryMutagenGrant(c)||def.energy&&!validEnergyGrant(c))return;
  if(c.value!==def.bonus||c.applicationId!==(def.formula?'activation:healing-dose':'activation:preventive-dose'))return;
@@ -272,8 +278,8 @@ export function outcomeInflictsPersistentPoison(outcomes:Readonly<Record<string,
 export function timedConsumableWaterBreathing(conditions:readonly ConditionInstance[]):boolean{
  return conditions.some(c=>reviewedGrant(c)?.waterBreathing===true);
 }
-export function timedConsumableFlySpeed(conditions:readonly ConditionInstance[]):number|undefined{
- const speeds=conditions.flatMap(c=>{const speed=reviewedGrant(c)?.flySpeed;return speed===undefined?[]:[speed];});
+export function timedConsumableFlySpeed(conditions:readonly ConditionInstance[],landSpeed?:number):number|undefined{
+ const speeds=conditions.flatMap(c=>{const def=reviewedGrant(c),speed=def?.flySpeed;return speed===undefined?[]:def?.flySpeedCappedByLand?typeof landSpeed==='number'&&Number.isFinite(landSpeed)&&landSpeed>=0?[Math.min(speed,landSpeed)]:[]:[speed];});
  return speeds.length?Math.max(...speeds):undefined;
 }
 export function timedConsumableStoneFist(conditions:readonly ConditionInstance[],weapon:Pick<WeaponAttack,'traits'>&Partial<Pick<WeaponAttack,'name'|'id'|'weaponCategory'|'group'|'damageType'|'isRanged'|'requiresStance'>>):boolean{

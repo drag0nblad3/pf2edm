@@ -300,3 +300,49 @@ console.log('Healer’s Touch: both physical invested tiers, ordinary native hea
  assert.equal(wornDailyOptions({...bearer,carriedItems:ordinaryCombatItems(acquired.sheet)}).some(o=>o.sourceId===source.id),false);
 }
 console.log('Bracelet of Dashing: one paid native timed land-Speed grant, physical daily use and self-only target.');
+
+// Source-bound foods share the existing timed drink transaction; the other
+// category does not grant permission to apply arbitrary consumables.
+import {timedConsumableOutcomeSaveModifiers,timedConsumableSkillModifiers} from '../src/lib/rules/integration/timedConsumableEffects';
+for(const [suffix,seconds,kind] of [
+ ['myLNiXRscRFPriDu',60,'mud'],['NZDZzVgW2Pu8blar',6,'cloud'],
+ ['TioBntQv3VAnS7Wb',60,'greater-cloud'],['Vemy5QGbLRdPedcP',3600,'porridge']
+] as const){
+ const source=lookupEquipment('equipment:'+suffix)!;
+ const dose=reviewedOrdinaryDoseStock(source,'food:'+suffix,1);
+ assert.ok(dose,source.n);assert.equal(dose.category,'other');
+ assert.equal(isNativeDrinkConsumable({...dose,name:'Forged food'}),false);
+ const owner:Combatant={...actor,conditions:[],speedFt:25,alternateSpeeds:undefined,resistances:[],weaknesses:[],consumables:[dose],carriedItems:[{id:'food',name:dose.name,hands:1,drawAllowed:true,consumableId:dose.id}],heldItemHands:{food:1},heldWeaponHands:{},freeHands:1};
+ const g={...geometry,nowSeconds:120};
+ const use=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'eat:'+suffix,owner.id,dose.id,g,{next:()=>{throw Error('Food unexpectedly rolled');}});
+ assert.ok(use.kind==='native'&&use.result.status==='completed',source.n);
+ const after=use.result.snapshot.state[0],expired=advanceElapsedConditions(after.conditions,120+seconds);
+ assert.equal(after.actionsRemaining,2);assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(after.heldItemHands?.food,undefined);
+ assert.equal(after.conditions.find(c=>c.sourceId===source.id)?.expiresAtSeconds,120+seconds);
+ const defenses=projectPacketDefenses(after);
+ if(kind==='mud'){
+  for(const [type,value] of [['slashing',2],['piercing',2],['fire',4]] as const)assert.ok(defenses.resistances.some(r=>r.type===type&&r.value===value));
+  assert.ok(defenses.weaknesses.some(r=>r.type==='water'&&r.value===3));
+  assert.ok(!defenses.resistances.some(r=>r.type==='bludgeoning'));
+ }else if(kind==='porridge'){
+  assert.ok(defenses.resistances.some(r=>r.type==='physical'&&r.value===3));
+  assert.equal(timedConsumableOutcomeSaveModifiers(after.conditions,['Petrified'])[0]?.value,2);
+  assert.deepEqual(timedConsumableOutcomeSaveModifiers(after.conditions,['Slowed']),[]);
+ }else{
+  assert.equal(timedConsumableFlySpeed(after.conditions,25),25);
+  assert.equal(timedConsumableFlySpeed(after.conditions,40),30);
+  assert.equal(timedConsumableFlySpeed(after.conditions),undefined);
+  assert.equal(reviewedFlySpeed(after),25);
+  assert.equal(timedConsumableFlySpeed(expired,25),undefined);
+  assert.equal(timedConsumableSkillModifiers(after.conditions,'acrobatics','maneuver-in-flight').find(m=>m.source===source.id)?.value,kind==='greater-cloud'?2:undefined);
+  assert.ok(!timedConsumableSkillModifiers(after.conditions,'acrobatics','balance').some(m=>m.source===source.id));
+ }
+ const end=projectPacketDefenses({...after,conditions:expired});
+ assert.equal(end.resistances.length,0);assert.equal(end.weaknesses.length,0);
+ const sickened:Combatant={...owner,conditions:[{name:'Sickened',value:1}]};
+ assert.equal(routeNativeHealingConsumable(initialCombatantSnapshot([sickened]),'sick-food:'+suffix,owner.id,dose.id,g,{next:()=>0}).kind,'unsupported');
+ const replay=routeNativeHealingConsumable(use.result.snapshot,'eat:'+suffix,owner.id,dose.id,g,{next:()=>{throw Error('Food replay rolled');}});
+ assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
+}
+console.log('Timed food: exact source acquisition, ingestion, IWR, capped fly speed, outcome-scoped defense and replay');
