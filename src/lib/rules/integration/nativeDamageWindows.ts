@@ -3,6 +3,7 @@ import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionRequest,ReactionChoice,ReactionDecision,RuleEvent,Json,RandomSource,ResolutionOutput,EventResolution} from '../core/contracts';
 import type {DieRoller} from '../resolution/checks';
 import {lifelinkOwner,payLifelink,damageReactionCandidate} from './damageReactionEligibility';
+import {RESILIENT_CHASSIS,resilientChassisEligible,payResilientChassis} from './ancestryDamageReactions';
 import {phaseFamiliarReactionChange,applyPhaseFamiliarReactionChange} from './witchHexEffects';
 import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
 import {reduceDamagePackets} from '../../damagePackets';
@@ -57,8 +58,10 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
   protect(state:readonly Combatant[],targetId:string,magical:boolean,packets:DamagePacket[],label:string,roll:DieRoller,mitigatedAmount?:number){
    const amount=mitigatedAmount??packets.reduce((n,p)=>n+p.amount,0);
    if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid damage response amount');
-   const candidate=damageReactionCandidate(state,targetId,magical,amount);
    let working=[...state],phaseFamiliarResistance:number|undefined,magicShieldHardness:number|undefined;
+   const target=working.find(c=>c.id===targetId);
+   if(mitigatedAmount!==undefined&&target&&resilientChassisEligible(target,amount)&&offer('damage',target.id,RESILIENT_CHASSIS,targetId,'damage.before',{window:'resilient-chassis',amount,label}))working=working.map(c=>c.id===targetId?payResilientChassis(c,amount):c);
+   const candidate=damageReactionCandidate(working,targetId,magical,amount);
    const owner=mitigatedAmount===undefined?undefined:lifelinkOwner(state,targetId,amount);
    if(owner){
     const phase=candidate?.kind==='phase-familiar'&&candidate.reactorId===owner.id;

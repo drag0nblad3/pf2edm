@@ -1,3 +1,4 @@
+import {recallSubjectCheckModifiers} from '../integration/ancestryRecallRewards';
 import {tacticalAcumenLore} from '../exploration/lowLevelSkillFeats';
 import {familiarAid} from '../integration/familiarAid';
 import {classFeatRecallModifiers} from './classFeatPassives';
@@ -95,7 +96,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       ? target.recallKnowledgeSkills
       : ['arcana', 'society'];
 
-  const subjectModifiers=[...archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits}),...classFeatRecallModifiers(actor,target.traits)];
+  const subjectModifiers=[...recallSubjectCheckModifiers(actor,target.id),...archetypeCheckModifiers(actor,'recall-knowledge',{target:target.traits}),...classFeatRecallModifiers(actor,target.traits)];
   if(tiles&&spellsenseDetects(actor,target,tiles))subjectModifiers.push({source:'Tactile Magic Feedback',type:'circumstance',value:2});
   if(priorReport(actor,target))subjectModifiers.push({source:'Thorough Reports',type:'circumstance',value:2});
   const tomeBonus=heldImplementBonus(actor,'tome');

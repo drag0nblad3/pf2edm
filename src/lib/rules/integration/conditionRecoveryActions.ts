@@ -1,3 +1,4 @@
+import {ancestrySickenedRecoveryModifiers} from '../../ancestrySaveRules';
 import {recoveryTreatmentModifiers} from './externalRemedyDefinitions';
 import {recordContortionistEscape} from './feintAttackEffects';
 import type {Combatant,ConditionInstance} from '../../../types/pf2e';
@@ -50,7 +51,7 @@ export function settleRetch(actor:Combatant,natural:number,floor=0){
   return {conditions,degree:'success' as const,remaining:Math.max(0,...conditions.filter(c=>c.name==='Sickened').map(c=>c.value??1)),dc:plan.dc};
  }
  if(value<=floor)return null;
- const check=resolveRolledEffectSave(actor,'fortitude',natural,plan.dc,undefined,recoveryTreatmentModifiers(actor,'Sickened'));
+ const check=resolveRolledEffectSave(actor,'fortitude',natural,plan.dc,undefined,[...recoveryTreatmentModifiers(actor,'Sickened'),...ancestrySickenedRecoveryModifiers(actor)]);
  const recovered=resolveRetch(effects,plan.sourceId,check.degree,floor);
  const byIndex=new Map(recovered.map(e=>[e.id,e.value]));
  const remaining=Math.max(0,...recovered.map(e=>e.value??0),...actor.conditions.filter(c=>c.name==='Sickened'&&c.afflictionGrant?.recoveryLocked).map(c=>c.value??1));

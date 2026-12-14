@@ -97,7 +97,8 @@ if(dir){
  }
  let rankCases=0;
  for(const level of [3,5,16,17,20])for(const className of ['Wizard','Fighter','Cleric'])for(const choice of alternatives){
-  const draft={...createRecommendedDraft(className,level),selectedFeats:['Canny Acumen']};
+  const statistic=choice==='system.perception.rank'?'perception':choice.split('.')[2];
+  const draft={...createRecommendedDraft(className,level),selectedFeats:['Canny Acumen ('+statistic+')']};
   const original=buildCharacterSheetFromDraft(draft);
   const {feat,approval}=approve(original,canny);
   const decision:ReviewedChoiceDecision={...approval,occurrenceId:canny.id+'/rule:0',rawFingerprint:hash(canny.system.rules[0]),value:choice};
@@ -120,7 +121,10 @@ if(dir){
   assert.equal(bindReviewedDerivedRoots(sheet.id,stamp.sources,choices.choices,[{...cannyRoot,rows:cannyRoot.rows.slice(1)}]).issues[0].code,'incomplete-derived-root');
   assert.equal(bindReviewedDerivedRoots(sheet.id,stamp.sources,choices.choices,[{...cannyRoot,fingerprint:'b'.repeat(64)}]).issues[0].code,'incomplete-derived-root');
   assert.ok(bindReviewedDerivedRoots(sheet.id,[...stamp.sources,{...stamp.sources[0],acquisition:{...stamp.sources[0].acquisition,instanceId:'duplicate'}}],choices.choices,[cannyRoot]).issues.some(i=>i.code==='duplicate-derived-document'));
-  assert.equal(shadowFreshBuilderRanks(draft,{...sheet,feats:sheet.feats.filter(f=>f.id!==feat.id)},evidence).values[slot],before);
+  const baseline=buildCharacterSheetFromDraft({...draft,selectedFeats:[]});
+  const withoutCanny={...sheet,feats:sheet.feats.filter(f=>f.id!==feat.id),perception:baseline.perception,saves:baseline.saves};
+  assert.equal(shadowFreshBuilderRanks({...draft,selectedFeats:[]},withoutCanny,evidence).values[slot],before);
+  assert.equal(shadowFreshBuilderRanks(draft,{...sheet,perception:sheet.perception+1},evidence).issues[0].code,'unknown-derived-base');
   rankCases++;
  }
  let dyingCases=0;

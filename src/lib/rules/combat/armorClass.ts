@@ -16,6 +16,7 @@ import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {isOffGuardAgainst,creatureCoverBonus} from './defensiveGeometry';
 import {stanceAcModifiers,stanceStatusAC} from '../../earlyClassFeatures';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
+import {avowedInsightDefenseModifiers} from '../integration/ancestryRecallRewards';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
 import {duelingParryBonus,twinParryBonus,outwitAgainst,raisedShieldACBonus} from '../../playerRules';
 import {checkCreatureLine} from './visibility';
@@ -48,6 +49,7 @@ export function getEffectiveAC(
     ...combatConditionCandidates(target,'ac',undefined,attacker?.id).filter(m=>m.source!=='off-guard'),
     ...liveCompiledModifiers(target,'ac',undefined,opts?.effectClock),
     ...(!opts?.area?monsterHunterCandidates(target,'Monster Warden',attacker?.id):[]),
+    ...(!opts?.area&&attacker?avowedInsightDefenseModifiers(target,attacker):[]),
     ...trapFinderModifiers(target,opts?.trapAttack&&!opts?.area),
     {source:'Lay on Hands penalty',type:'status',value:-getConditionValue(target,'Lay on Hands Penalty')},
     {source:'Lay on Hands AC',type:'status',value:getConditionValue(target,'Lay on Hands AC')},
