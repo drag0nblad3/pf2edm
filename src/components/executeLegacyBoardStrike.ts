@@ -1,3 +1,4 @@
+import {propertyRuneCriticalConditions} from '../lib/rules/integration/propertyRuneRiders';
 import {certainStratagemDice} from '../lib/rules/combat/classFeatPassives';
 import {getStrikeVisibilityState} from '../lib/rules/combat/visibility';
 import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion';
@@ -462,6 +463,8 @@ export function executeLegacyBoardStrike(ports:Ports,
         }
       }
     }
+    const runeConditions=propertyRuneCriticalConditions(attacker,weapon,target,isCrit,turnOwner?.id);
+    if(runeConditions.length)setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:runeConditions.reduce((conditions,condition)=>addOrUpdateCondition(conditions,condition,c.hasBravery),c.conditions)}:c));
     const primaryDamage=Math.max(1,baseDmg+runeBonus);
     const damagePackets=groupDamage([{amount:primaryDamage,type:weapon.damageType,precision:Math.min(primaryDamage,precisionDmg)},...extraPackets]);
     const totalRawDmg=damagePackets.reduce((sum,p)=>sum+p.amount,0);

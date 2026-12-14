@@ -1,3 +1,4 @@
+import {settleChampionArmamentDaily} from './championBlessingAdvancement';
 import type {CharacterSheet} from '../../types/pf2e';
 import type {DailyPrepPatch} from '../../components/DailyPreparationsPanel';
 import type {SessionRecoveryContext} from './sessionRecovery';
@@ -54,6 +55,11 @@ export function createDailyRecoveryActions({party,partyHp,partyConditions,partyC
     if(!validCommanderDailyPrep(party,patches))return;
     const primaries=collectPrimaryApparitionChanges(party,patches);
     if(!primaries)return;
+    const armaments=new Map<string,CharacterSheet>();
+    for(const [id,patch] of Object.entries(patches))if(patch.championArmamentChoice!==undefined){
+      const pc=party.find(p=>p.id===id),next=pc&&settleChampionArmamentDaily(pc,patch.championArmamentChoice);
+      if(!next)return;armaments.set(id,next);
+    }
     setPartyCasters((prev) => {
       const next = { ...prev };
       for (const [id, patch] of Object.entries(patches)) next[id] = patch.spellcasters;
@@ -71,7 +77,7 @@ export function createDailyRecoveryActions({party,partyHp,partyConditions,partyC
       // expedition damage early when only daily preparation choices changed.
       const companions=patch.companions??pc.companions;
       if(companions&&setPartyCompanionHp)setPartyCompanionHp(prev=>({...prev,[id]:resizeCompanionVitality(pc,companions,prev[id]??{})}));
-      const prepared={...pc,companions};
+      const prepared={...(armaments.get(id)??pc),companions};
       const persistent=companions?projectCompanionVitality(prepared,resizeCompanionVitality(pc,companions,{})):prepared;
       // Save the preparations (not today's spent slots) so they carry into future days and sessions.
       onUpdateCharacter({
