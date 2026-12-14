@@ -1,3 +1,4 @@
+import {isReviewedTemporaryTincture} from './tinctureStock';
 import {reviewedRetaliationPotion} from './retaliationPotions';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {bindEnergyGrant,storedEnergyChoice,validEnergyGrant} from './energyMutagenRules';
@@ -22,7 +23,7 @@ export function healingDoseEffect(item:ConsumableItem){
 export function preventiveDoseEffect(item:ConsumableItem){
  const id=item.equipmentSourceId,def=id&&Object.hasOwn(definitions,id)?definitions[id]:undefined;
  // A preventive source must be available in the admitted equipment catalog.
- return def&&id&&lookupEquipment(id)&&(!def.retaliation||!!reviewedRetaliationPotion(id))&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.category??(def.resistanceType||def.swimEqualsLand||def.gecko||def.antivenom?'potion':'elixir'))&&item.healFormula===undefined&&!item.infused&&!item.quickAlchemyExpiry?def:undefined;
+ return def&&id&&lookupEquipment(id)&&(!def.retaliation||!!reviewedRetaliationPotion(id))&&(!def.energy||!!storedEnergyChoice(item))&&(!def.choice||(id&&temporaryMutagenSkillRules[id]?.phase==='creation'?!!storedMutagenChoice(item):item.mutagenSkillChoice===undefined))&&!def.formula&&item.category===(def.category??(def.resistanceType||def.swimEqualsLand||def.gecko||def.antivenom?'potion':'elixir'))&&item.healFormula===undefined&&(!item.infused&&!item.quickAlchemyExpiry||isReviewedTemporaryTincture(item))?def:undefined;
 }
 export function isPreventiveDoseSource(item:ConsumableItem){
  const id=item.equipmentSourceId;

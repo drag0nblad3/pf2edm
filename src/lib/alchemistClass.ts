@@ -1,3 +1,4 @@
+import {reviewedPreventiveTincture} from './rules/integration/tinctureStock';
 import {isDniFeat} from './compendium/contentDni';
 /**
  * Alchemist (Player Core 2, classes:alchemist) levels 1–4: research fields,
@@ -80,7 +81,7 @@ export function tinctureFormulaEligible(r:EquipmentRecord,maxLevel:number):boole
 export function bestTinctureForFormula(formula:string,level:number):AlchemicalItem|undefined{
  const fam=norm(family(formula));
  return searchEquipment({maxLevel:level,commonOnly:true}).filter(r=>tinctureFormulaEligible(r,level)&&norm(family(r.n))===fam)
-  .sort((a,b)=>b.l-a.l).map(alchemicalItemFromRecord).find((i):i is AlchemicalItem=>!!i&&i.category==='elixir'&&!!i.healFormula);
+  .sort((a,b)=>b.l-a.l).map(r=>reviewedPreventiveTincture(r)??alchemicalItemFromRecord(r)).find((i):i is AlchemicalItem=>!!i&&i.category==='elixir');
 }
 
 // ---------------------------------------------------------------- Versatile vials
