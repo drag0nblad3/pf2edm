@@ -1,7 +1,7 @@
 import {wornDailySource} from './rules/integration/wornDailyActivations';
 import {wornPassiveSource} from './rules/integration/wornResistanceEquipment';
 import {projectFamiliarGear,deliveryIssue,loanLinks} from './familiarGear';
-import {wayfinderInterference} from './aeonStoneSockets';
+import {resonantStone,wayfinderInterference} from './aeonStoneSockets';
 import {lightHandCount} from './rules/integration/illumination';
 import {ownedArmorInnovation} from './rules/integration/inventorArmorInnovation';
 import {projectWeaponInnovation,type WeaponInnovation} from './rules/integration/inventorInnovation';
@@ -72,7 +72,7 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
  // the encounter, but only while invested when its source requires it.
  for(const item of inventory){
   const review=reviewedItemSpellActivation(item.equipmentSourceId);
-  if(!review||wayfinderInterference(inventory,item.id)||item.quantity!==1||item.carryState!=='worn'||review.invested&&!item.invested||item.linkedWeaponId||item.linkedShield)continue;
+  if(!review||review.resonant&&resonantStone(inventory)?.id!==item.id||wayfinderInterference(inventory,item.id)||item.quantity!==1||item.carryState!=='worn'||review.invested&&!item.invested||item.linkedWeaponId||item.linkedShield)continue;
   const existing=physical.find(i=>i.id===item.id);
   if(existing)existing.spellActivation={equipmentId:review.equipmentId};
   else physical.push({id:item.id,name:item.name,hands:1,drawAllowed:false,spellActivation:{equipmentId:review.equipmentId}});
