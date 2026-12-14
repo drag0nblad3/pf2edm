@@ -4,11 +4,11 @@ import {THUNDEROUS_STRIKE,routeThunderousStrike} from './magusThunderousStrike';
 import {FORCE_FANG,routeForceFang} from './magusForceFang';
 import {EXTRACT_ELEMENT} from './kineticistExtractElement';
 import {DRAGON_BREATH,DRAGON_EIDOLON} from './eidolonBreathChoice';
-import {ENEMY_MODIFIER_PREFIX,routeEnemyModifier} from './enemyModifierActivity';
-import {STRIKE_SAVE_PREFIX,routeStrikeSave} from './strikeSaveActivity';
-import {PUBLISHED_MONSTER_SAVE_PREFIX,routePublishedMonsterSave} from './publishedMonsterSaveAbilities';
-import {ALLY_REACTION_STRIKE_PREFIX,routeAllyReactionStrike} from './allyReactionStrike';
-import {AUTHORED_ENEMY_HEAL_PREFIX,routeAuthoredEnemyHealing} from './authoredEnemyHealing';
+import {ENEMY_MODIFIER_PREFIX,routeEnemyModifier,chooseEnemyModifier} from './enemyModifierActivity';
+import {STRIKE_SAVE_PREFIX,routeStrikeSave,chooseStrikeSave} from './strikeSaveActivity';
+import {PUBLISHED_MONSTER_SAVE_PREFIX,routePublishedMonsterSave,choosePublishedMonsterSave} from './publishedMonsterSaveAbilities';
+import {ALLY_REACTION_STRIKE_PREFIX,routeAllyReactionStrike,chooseAllyReactionStrike} from './allyReactionStrike';
+import {AUTHORED_ENEMY_HEAL_PREFIX,routeAuthoredEnemyHealing,chooseAuthoredEnemyHealing} from './authoredEnemyHealing';
 import {routeNativeHealingConsumable,USE_HEALING_CONSUMABLE} from './nativeHealingConsumable';
 import {routeNativeAuthoredDamageFeat} from './nativeAuthoredDamageFeat';
 import {executeDirectSaveSpell,resumeDirectSaveSpell} from './atomicSpellSave';
@@ -21,6 +21,13 @@ import type {ActionRequest,ReactionDecision,RandomSource} from '../core/contract
 import type {RuleSnapshot} from '../core/transactions';
 import type {Combatant} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
+
+/** The live enemy turn and its execution probe use one ordered selection
+ * policy; individual source-owned binders still establish legal recipients,
+ * action economy and recharge. No generic ability is admitted by name. */
+export function chooseNativeEnemyActivity(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:StrikeGeometry):ActionRequest|undefined{
+ return chooseAuthoredEnemyHealing(snapshot,actorId,id,g)??chooseEnemyModifier(snapshot,actorId,id,g)??choosePublishedMonsterSave(snapshot,actorId,id,g)??chooseAllyReactionStrike(snapshot,actorId,id,g)??chooseStrikeSave(snapshot,actorId,id,g);
+}
 
 /** Rebind an existing native action from authoritative owned state.
  * Used by board response and independent checkpoint replay, not by a
