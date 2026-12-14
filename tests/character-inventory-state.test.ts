@@ -454,3 +454,33 @@ import {isNativeDrinkConsumable} from '../src/lib/rules/integration/healingConsu
 }
 
 import './character-inventory-aeon-stone.cases';
+
+// Non-invested worn equipment adjusts both real HP values exactly once.
+{
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',4));
+ const wounded={...base,currentHp:base.maxHp-6,tempHp:3};
+ const id='equipment:AhvjU4QbinWPM9t3';
+ const acquired=addInventoryItem(wounded,{name:'Belt of Good Health',equipmentSourceId:id,carryState:'stowed'});
+ assert.ok(acquired.ok);
+ const belt=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===id)!;
+ assert.equal(belt.investable,false);
+ const worn=setInventoryItemCarryState(acquired.sheet,belt.id,'worn');assert.ok(worn.ok);
+ assert.equal(worn.sheet.maxHp,base.maxHp+4);
+ assert.equal(worn.sheet.currentHp,wounded.currentHp+4);
+ assert.equal(worn.sheet.tempHp,3);
+ const repeated=setInventoryItemCarryState(worn.sheet,belt.id,'worn');assert.ok(repeated.ok);
+ assert.equal(repeated.sheet.maxHp,worn.sheet.maxHp);
+ assert.equal(repeated.sheet.currentHp,worn.sheet.currentHp);
+ const stowed=setInventoryItemCarryState(worn.sheet,belt.id,'stowed');assert.ok(stowed.ok);
+ assert.equal(stowed.sheet.maxHp,base.maxHp);assert.equal(stowed.sheet.currentHp,wounded.currentHp);
+ const removed=removeInventoryItem(worn.sheet,belt.id);assert.equal(removed.maxHp,base.maxHp);assert.equal(removed.currentHp,wounded.currentHp);
+ const wornAtPurchase=addInventoryItem(wounded,{name:'Belt of Good Health',equipmentSourceId:id,carryState:'worn'});assert.ok(wornAtPurchase.ok);
+ assert.equal(wornAtPurchase.sheet.maxHp,base.maxHp+4);
+ assert.equal(clearDailyInvestments(worn.sheet).maxHp,worn.sheet.maxHp);
+ const rebuilt=preserveCampaignCharacterState(worn.sheet,base);
+ assert.equal(rebuilt.maxHp,base.maxHp+4);assert.equal(rebuilt.currentHp,wounded.currentHp+4);
+ assert.equal(rebuilt.wornEquipmentHpBonus,4);
+ assert.equal(setInventoryItemCarryState({...worn.sheet,currentHp:3},belt.id,'stowed').ok,false);
+}
+
+import {preserveCampaignCharacterState} from '../src/lib/characterSync';
