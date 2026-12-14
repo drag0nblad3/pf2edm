@@ -1,3 +1,4 @@
+import {ADVENTURERS_KIT_ID} from '../data/campaigns/adventurersKit';
 import {isAeonStone} from './aeonStoneSockets';
 import {potencyCrystalRequiresTrigger} from './rules/integration/talismanStock';
 import {TORCH_SOURCE} from './rules/integration/illumination';
@@ -79,6 +80,7 @@ export function isSpecificWornSlot(slot: string | undefined): boolean {
 export function inferCategoryFromRecord(name: string, rec?: EquipmentRecord): InventoryItemCategory {
   const lower = normItemName(name);
   if (rec) {
+    if (rec.id===ADVENTURERS_KIT_ID) return 'adventuring';
     if (rec.type === 'weapon') return 'weapon';
     if (rec.type === 'armor') return 'armor';
     if (rec.type === 'shield') return 'shield';
@@ -253,7 +255,7 @@ export function ensureCharacterInventory(sheet: CharacterSheet, legacyIndices?: 
         (category === 'armor' && Boolean(armorRunes?.potency || armorRunes?.resilient)) ||
         /handwraps of mighty blows/i.test(parsed.name)
     );
-    const defaultCarryState: ItemCarryState = activeRule
+    const defaultCarryState: ItemCarryState = rec?.id===ADVENTURERS_KIT_ID ? 'stowed' : activeRule
       ? 'worn'
       : category === 'armor' || category === 'container' || /wayfinder|toolkit|kit/i.test(parsed.name)
       ? 'worn'
