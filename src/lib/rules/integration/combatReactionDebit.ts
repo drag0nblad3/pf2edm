@@ -6,7 +6,7 @@ import {spendAction} from '../resolution/resources';
 import {scopedEffectId,refreshScopedEffect,scopedInventoryIssue,scopedEffectActivity,type ScopedEffectIdentity} from '../effects/sourceScopedEffects';
 import type {EffectDuration} from '../effects/durations';
 
-type Reactor=Pick<Combatant,'reactionAvailable'|'defeated'|'conditions'>;
+type Reactor=Pick<Combatant,'reactionAvailable'|'defeated'|'conditions'>&Partial<Pick<Combatant,'id'|'compiledEffects'>>;
 const defaultReaction:ConditionAction={id:'reaction',traits:[],reaction:true};
 /** The trigger owner still proves the actual trigger and source-specific
  * eligibility. This function owns common permission and resource checks. */

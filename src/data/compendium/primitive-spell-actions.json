@@ -106628,6 +106628,17 @@
                       "unit": "round"
                     }
                   }
+                },
+                {
+                  "primitive": "effect.timed-property",
+                  "input": {
+                    "recipient": "recipient",
+                    "property": "reactions-prohibited",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
                 }
               ]
             }
@@ -106647,6 +106658,17 @@
                     "conditionId": "conditions:e1XGnhKNSQIm5IXg",
                     "name": "Stupefied",
                     "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.timed-property",
+                  "input": {
+                    "recipient": "recipient",
+                    "property": "reactions-prohibited",
                     "duration": {
                       "value": 10,
                       "unit": "round"
@@ -106712,6 +106734,17 @@
                       "unit": "round"
                     }
                   }
+                },
+                {
+                  "primitive": "effect.timed-property",
+                  "input": {
+                    "recipient": "recipient",
+                    "property": "reactions-prohibited",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
                 }
               ]
             }
@@ -106731,6 +106764,17 @@
                     "conditionId": "conditions:e1XGnhKNSQIm5IXg",
                     "name": "Stupefied",
                     "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.timed-property",
+                  "input": {
+                    "recipient": "recipient",
+                    "property": "reactions-prohibited",
                     "duration": {
                       "value": 10,
                       "unit": "round"
@@ -106796,6 +106840,17 @@
                       "unit": "round"
                     }
                   }
+                },
+                {
+                  "primitive": "effect.timed-property",
+                  "input": {
+                    "recipient": "recipient",
+                    "property": "reactions-prohibited",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
                 }
               ]
             }
@@ -106815,6 +106870,17 @@
                     "conditionId": "conditions:e1XGnhKNSQIm5IXg",
                     "name": "Stupefied",
                     "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.timed-property",
+                  "input": {
+                    "recipient": "recipient",
+                    "property": "reactions-prohibited",
                     "duration": {
                       "value": 10,
                       "unit": "round"
@@ -106880,6 +106946,17 @@
                       "unit": "round"
                     }
                   }
+                },
+                {
+                  "primitive": "effect.timed-property",
+                  "input": {
+                    "recipient": "recipient",
+                    "property": "reactions-prohibited",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
                 }
               ]
             }
@@ -106899,6 +106976,17 @@
                     "conditionId": "conditions:e1XGnhKNSQIm5IXg",
                     "name": "Stupefied",
                     "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.timed-property",
+                  "input": {
+                    "recipient": "recipient",
+                    "property": "reactions-prohibited",
                     "duration": {
                       "value": 10,
                       "unit": "round"
@@ -106964,6 +107052,17 @@
                       "unit": "round"
                     }
                   }
+                },
+                {
+                  "primitive": "effect.timed-property",
+                  "input": {
+                    "recipient": "recipient",
+                    "property": "reactions-prohibited",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
                 }
               ]
             }
@@ -106983,6 +107082,17 @@
                     "conditionId": "conditions:e1XGnhKNSQIm5IXg",
                     "name": "Stupefied",
                     "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.timed-property",
+                  "input": {
+                    "recipient": "recipient",
+                    "property": "reactions-prohibited",
                     "duration": {
                       "value": 10,
                       "unit": "round"
@@ -107048,6 +107158,17 @@
                       "unit": "round"
                     }
                   }
+                },
+                {
+                  "primitive": "effect.timed-property",
+                  "input": {
+                    "recipient": "recipient",
+                    "property": "reactions-prohibited",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
                 }
               ]
             }
@@ -107067,6 +107188,17 @@
                     "conditionId": "conditions:e1XGnhKNSQIm5IXg",
                     "name": "Stupefied",
                     "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.timed-property",
+                  "input": {
+                    "recipient": "recipient",
+                    "property": "reactions-prohibited",
                     "duration": {
                       "value": 10,
                       "unit": "round"
@@ -107132,6 +107264,17 @@
                       "unit": "round"
                     }
                   }
+                },
+                {
+                  "primitive": "effect.timed-property",
+                  "input": {
+                    "recipient": "recipient",
+                    "property": "reactions-prohibited",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
                 }
               ]
             }
@@ -107151,6 +107294,17 @@
                     "conditionId": "conditions:e1XGnhKNSQIm5IXg",
                     "name": "Stupefied",
                     "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.timed-property",
+                  "input": {
+                    "recipient": "recipient",
+                    "property": "reactions-prohibited",
                     "duration": {
                       "value": 10,
                       "unit": "round"
@@ -107216,6 +107370,17 @@
                       "unit": "round"
                     }
                   }
+                },
+                {
+                  "primitive": "effect.timed-property",
+                  "input": {
+                    "recipient": "recipient",
+                    "property": "reactions-prohibited",
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
                 }
               ]
             }
@@ -107235,6 +107400,17 @@
                     "conditionId": "conditions:e1XGnhKNSQIm5IXg",
                     "name": "Stupefied",
                     "value": 2,
+                    "duration": {
+                      "value": 10,
+                      "unit": "round"
+                    }
+                  }
+                },
+                {
+                  "primitive": "effect.timed-property",
+                  "input": {
+                    "recipient": "recipient",
+                    "property": "reactions-prohibited",
                     "duration": {
                       "value": 10,
                       "unit": "round"
@@ -107281,7 +107457,7 @@
         "10": 4
       },
       "manualFollowups": [
-        "On success apply the -2 status penalty to checks determining reaction effects; on failure or critical failure prohibit reactions for 1 minute; on critical failure treat every space as difficult terrain."
+        "On success apply the -2 status penalty to checks determining reaction effects; on critical failure treat every space as difficult terrain. Reaction routes bypassing the common reaction gate require review."
       ],
       "legacy": true
     },
@@ -108455,6 +108631,17 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -108470,6 +108657,17 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ],
@@ -108524,6 +108722,17 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -108539,6 +108748,17 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ],
@@ -108593,6 +108813,17 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -108608,6 +108839,17 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ],
@@ -108662,6 +108904,17 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -108677,6 +108930,17 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ],
@@ -108731,6 +108995,17 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -108746,6 +109021,17 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ],
@@ -108800,6 +109086,17 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -108815,6 +109112,17 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ],
@@ -108869,6 +109177,17 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -108884,6 +109203,17 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ],
@@ -108938,6 +109268,17 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -108953,6 +109294,17 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ],
@@ -109007,6 +109359,17 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -109022,6 +109385,17 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ],
@@ -109076,6 +109450,17 @@
                       "multiplier": 2,
                       "rounding": "whole-roll"
                     }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 10,
+                        "unit": "round"
+                      }
+                    }
                   }
                 ],
                 "failure": [
@@ -109091,6 +109476,17 @@
                       ],
                       "multiplier": 1,
                       "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "effect.timed-property",
+                    "input": {
+                      "recipient": "recipient",
+                      "property": "vitality-healing-half",
+                      "duration": {
+                        "value": 1,
+                        "unit": "round"
+                      }
                     }
                   }
                 ],
@@ -109117,8 +109513,9 @@
         ]
       },
       "rangeText": "touch",
+      "groupedTimedModifiers": true,
       "manualFollowups": [
-        "On failure, vitality effects heal the living target only half as much for 1 round; on critical failure, for 1 minute. Apply that healing restriction manually."
+        "Vitality healing outside the native healing transaction, including recurring healing, requires review."
       ]
     },
     {

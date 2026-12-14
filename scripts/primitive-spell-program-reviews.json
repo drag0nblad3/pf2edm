@@ -5876,6 +5876,17 @@
                 "unit": "round"
               }
             }
+          },
+          {
+            "primitive": "effect.timed-property",
+            "input": {
+              "recipient": "recipient",
+              "property": "reactions-prohibited",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
           }
         ],
         "failure": [
@@ -5886,6 +5897,17 @@
               "conditionId": "conditions:e1XGnhKNSQIm5IXg",
               "name": "Stupefied",
               "value": 2,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "effect.timed-property",
+            "input": {
+              "recipient": "recipient",
+              "property": "reactions-prohibited",
               "duration": {
                 "value": 10,
                 "unit": "round"
@@ -5911,7 +5933,7 @@
         "criticalSuccess": []
       },
       "manualFollowups": [
-        "On success apply the -2 status penalty to checks determining reaction effects; on failure or critical failure prohibit reactions for 1 minute; on critical failure treat every space as difficult terrain."
+        "On success apply the -2 status penalty to checks determining reaction effects; on critical failure treat every space as difficult terrain. Reaction routes bypassing the common reaction gate require review."
       ],
       "targetIncrement": {
         "interval": 2,
@@ -6004,13 +6026,39 @@
           "packets": [
             "0"
           ],
-          "multiplier": 2
+          "multiplier": 2,
+          "after": [
+            {
+              "primitive": "effect.timed-property",
+              "input": {
+                "recipient": "recipient",
+                "property": "vitality-healing-half",
+                "duration": {
+                  "value": 10,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
         },
         "failure": {
           "packets": [
             "0"
           ],
-          "multiplier": 1
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "effect.timed-property",
+              "input": {
+                "recipient": "recipient",
+                "property": "vitality-healing-half",
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
         },
         "success": {
           "packets": [
@@ -6021,8 +6069,9 @@
         "criticalSuccess": null
       },
       "manualFollowups": [
-        "On failure, vitality effects heal the living target only half as much for 1 round; on critical failure, for 1 minute. Apply that healing restriction manually."
-      ]
+        "Vitality healing outside the native healing transaction, including recurring healing, requires review."
+      ],
+      "groupedTimedModifiers": true
     },
     {
       "sourceId": "spells:OTd17oXwJH9qb1cS",

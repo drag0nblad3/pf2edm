@@ -2338,5 +2338,20 @@
       "src/lib/inventoryState.ts: protects attached stock from independent carry and packing changes",
       "src/lib/inventorySynthesis.ts: preserves physical single-dose attachment across saved sheet reconstruction"
     ]
+  },
+  {
+    "id": "effect.timed-property",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/liveCompiledEffects.ts",
+      "symbol": "hasLiveTimedProperty"
+    },
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatConditionProjection.ts: common reaction gate rejects active source-owned prohibition without spending the reaction",
+      "src/lib/rules/integration/combatHealing.ts: explicit vitality healing is halved before HP settlement",
+      "src/lib/rules/integration/nativePrimitiveHealing.ts: native healing invocation and replay pass reviewed vitality provenance",
+      "src/lib/rules/integration/nativePrimitiveTimedModifier.ts: finite property grants share existing effect ownership and expiration"
+    ],
+    "testCandidate": "tests/rules-atomic-strike.primitive-spell-legacy.cases.ts"
   }
 ]
