@@ -1,3 +1,8 @@
+import {availableHands} from '../../playerRules';
+import {meleeReachFt} from '../combat/sizeEffects';
+import {withinCreatureReach} from '../combat/gridGeometry';
+import {cannotAct} from '../combat/conditionState';
+import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RuleSource} from '../core/contracts';
 import {creatureDistanceFt} from '../combat/gridGeometry';
@@ -64,5 +69,24 @@ export const fascinatingPerformanceBinding:DefenseBinding={definition:fascinatin
   (hasCondition(actor,'Raging')&&!hasCondition(actor,'Moment of Clarity')))return 'Cannot Perform right now';
  if(ctx.targetIds.length>fascinatingPerformanceLimit(actor))return 'Too many observers for Performance proficiency';
  for(const id of ctx.targetIds){const target=state.find(c=>c.id===id);if(!target||target.defeated||target.id===actor.id||checkCreatureLine(actor,target,geometry.tileMap).blocked)return 'Choose observers able to hear the performance';}
+ return undefined;
+}};
+
+export const DIRTY_TRICK='feat:dirty-trick';
+const dirtySource:RuleSource={id:'feats:5eNKs6738aykAhK2',kind:'feat',name:'Dirty Trick'};
+const dirtyTraits=['attack','manipulate'];
+const dirtyPolicy:SkillDefensePolicy={skill:'thievery',defense:'reflex',shared:false,auditory:false,attackCheck:true,criticalFailureImmunity:false,
+ grants:[{condition:{name:'Clumsy',value:1,interactRecovery:'self'},successRounds:1,criticalSuccessRounds:null,changeSuffix:'dirty-trick',eventSuffix:'cond:clumsy',reportDuration:true}],
+ actorCriticalFailure:{condition:{name:'Prone'},rounds:null,clearOnSuccess:false}};
+export const dirtyTrickDefinition:ActionDefinition={id:DIRTY_TRICK,source:dirtySource,automation:'automated',traits:{action:dirtyTraits.map(id=>({id}))},
+ costs:[{id:DIRTY_TRICK+':action',resource:'actions',amount:1}],target:{kind:'creature',min:1,max:1},effects:[defenseEffect(DIRTY_TRICK,dirtyPolicy)]};
+export const ownsDirtyTrick=(actor:Combatant)=>actor.side==='pc'&&ownsLowLevelSource(actor,dirtySource.id,1,'Skill')&&(effectiveCombatSkillRank(actor,'thievery')??0)>=2;
+export function dirtyTrickRequest(id:string,actorId:string,targetId:string):ActionRequest{return {id,actorId,actionId:DIRTY_TRICK,targetIds:[targetId]};}
+export const dirtyTrickBinding:DefenseBinding={definition:dirtyTrickDefinition,admit:(state,ctx,geometry)=>{
+ const actor=state.find(c=>c.id===ctx.actorId),target=state.find(c=>c.id===ctx.targetIds[0]);
+ if(!actor||!ownsDirtyTrick(actor)||geometry.turnOwnerId!==actor.id||cannotAct(actor)||actor.finisherUsed||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||
+ combatActionRestrictions(actor,{id:DIRTY_TRICK,traits:dirtyTraits}).length||availableHands(actor)<1)return 'Dirty Trick requires a free hand, trained Thievery and your turn';
+ const reach=meleeReachFt(actor);
+ if(!target||target.side!=='enemy'||target.defeated||!withinCreatureReach(actor,target,reach)||checkCreatureLine(actor,target,geometry.tileMap,reach,true).blocked)return 'Choose an opponent within hand reach and line of effect';
  return undefined;
 }};

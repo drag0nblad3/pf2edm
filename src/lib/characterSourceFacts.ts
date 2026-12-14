@@ -1,6 +1,8 @@
 import raw from '../data/compendium/character-source-facts.json';
 
-const key=(value:string)=>value.trim().toLowerCase().replace(/[-_]+/g,' ').replace(/\s+/g,' ');
+// Older saves and partial check actors can lack identity labels. A missing
+// label never resolves to a source; explicit valid source IDs still work.
+const key=(value:string)=>typeof value==='string'?value.trim().toLowerCase().replace(/[-_]+/g,' ').replace(/\s+/g,' '):'';
 const ancestryAliases:Readonly<Record<string,string>>={
  gnoll:'kholo',grippli:'tripkee',ysoki:'ratfolk',popppet:'poppet',
  'half elf':'aiuvarin','half orc':'dromaar',
@@ -13,7 +15,9 @@ export function ancestryIdentity(value:string):string{
 type Identity={id:string;name:string};
 function exactSource<T extends Identity>(rows:readonly T[],label:string,sourceId:string|undefined,normalize:(v:string)=>string):T|undefined{
  if(sourceId)return rows.find(r=>r.id===sourceId);
- const matches=rows.filter(r=>normalize(r.name)===normalize(label));
+ const normalized=normalize(label);
+ if(!normalized)return undefined;
+ const matches=rows.filter(r=>normalize(r.name)===normalized);
  return matches.length===1?matches[0]:undefined;
 }
 export function ancestrySourceFacts(label:string,sourceId?:string){

@@ -203,6 +203,34 @@ assert.equal(scout.firstRoundActive,true);
 assert.equal(scout.firstTurnStarted,true);
 assert.equal(JSON.parse(JSON.stringify(scout)).initiativeStatistic,'stealth');
 console.log('Surprise Attack: initiative provenance, first-turn window and Deny Advantage interaction regressions passed.');
+
+// Solo Dancer does not depend on Performance being chosen for initiative,
+// and its round-one benefit survives the later creature's first turn.
+{
+ const {sheet,actor}=speedActor('Fighter',4);
+ const root=scoutFeat('Fan Dancer Dedication','Archetype',2);
+ const solo={...scoutFeat('Solo Dancer','Skill',4),category:'Skill' as const,slot:'Skill Feat 4'};
+ const dancer:Combatant={...actor,id:'dancer',x:1,y:1,level:4,initiative:18,initiativeStatistic:'perception',firstRoundActive:true,firstTurnStarted:true,conditions:[],feats:[root,solo],skillRanks:{performance:4}};
+ const later:Combatant={...left,id:'later',x:5,y:1,initiative:17,firstRoundActive:true,firstTurnStarted:false,conditions:[]};
+ const offGuard=(a:Combatant,t:Combatant,order:Combatant[]=[a,t])=>isOffGuardAgainst(t,a,order).offGuard;
+ assert.equal(offGuard(dancer,later),true);
+ assert.equal(offGuard(dancer,{...later,firstTurnStarted:true}),true);
+ assert.equal(offGuard({...dancer,initiativeStatistic:'performance'},later),true);
+ assert.equal(offGuard(dancer,{...later,initiative:19},[{...later,initiative:19},dancer]),false);
+ assert.equal(offGuard(dancer,{...later,initiative:18},[{...later,initiative:18},dancer]),false);
+ assert.equal(offGuard(dancer,{...later,initiative:18}),true);
+ assert.equal(offGuard({...dancer,firstRoundActive:false},later),false);
+ assert.equal(offGuard(dancer,{...later,firstRoundActive:false}),false);
+ assert.equal(offGuard(dancer,later,[dancer]),false);
+ for(const invalid of [{...dancer,level:3},{...dancer,skillRanks:{performance:2 as const}},{...dancer,feats:[solo]},{...dancer,feats:[root,solo,solo]},{...dancer,feats:[root,{...solo,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]}])
+  assert.equal(offGuard(invalid,later),false);
+ const sheetWithSolo:CharacterSheet={...sheet,feats:[root,solo],skills:{...sheet.skills,performance:{...sheet.skills.performance,modifier:12,profRank:4}},explorationActivity:'Solo Dancer Initiative'};
+ const roll=(pc:CharacterSheet)=>initializeCombatants([pc],speedEncounter,[]).find(c=>c.side==='pc')?.initiativeStatistic;
+ assert.equal(roll(sheetWithSolo),'performance');
+ assert.equal(roll({...sheetWithSolo,feats:[solo]}),'perception');
+ assert.equal(roll({...sheetWithSolo,skills:{...sheetWithSolo.skills,performance:{...sheetWithSolo.skills.performance,profRank:2}}}),'perception');
+}
+
 {
  const {actor}=speedActor('Fighter',6);
  const root=scoutFeat('Scout Dedication','Archetype',2),speed=scoutFeat("Scout's Speed",'Archetype',6);
@@ -216,3 +244,38 @@ console.log('Surprise Attack: initiative provenance, first-turn window and Deny 
  for(const candidate of [{...scout,level:5},{...scout,nativeArchetypeSpeedBaseline:undefined},{...scout,feats:[speed]},{...scout,feats:[root,speed,speed]},{...scout,feats:[root,{...speed,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]}])
   assert.equal(movementAllowanceFt(candidate,[candidate],'stride'),base);
 }
+
+import {encounterScoutFacts} from '../src/lib/rules/combat/encounterExplorationSetup';
+{
+ const guideFeat={...scoutFeat('Unwavering Guide','Ancestry',1),slot:'Ancestry Feat 1'};
+ const guide:CharacterSheet={...scoutSheet,ancestry:'Yaksha',heritage:'Respite of Loam and Leaf',explorationActivity:'Scout',feats:[guideFeat]};
+ const ally:CharacterSheet={...scoutSheet,id:'guide-ally'};
+ const logs:Parameters<typeof encounterScoutFacts>[1]=[];
+ const facts=encounterScoutFacts([guide,ally],logs);
+ assert.equal(guideFeat.publishedFeatSourceId,'feats:lroRguweCwS6hosD');
+ assert.equal(facts.partyScoutBonus(guide.id),2);
+ assert.equal(facts.partyScoutBonus(ally.id),2);
+ assert.ok(logs.some(l=>l.summary.includes('Unwavering Guide')));
+ assert.equal(encounterScoutFacts([{...guide,feats:[]}],[]).partyScoutBonus(guide.id),1);
+ assert.equal(encounterScoutFacts([{...guide,ancestry:'Human',heritage:'Versatile Human'}],[]).partyScoutBonus(guide.id),1);
+ assert.equal(encounterScoutFacts([{...guide,explorationActivity:'Avoid Notice'}],[]).partyScoutBonus(guide.id),0);
+ assert.equal(encounterScoutFacts([{...guide,feats:[{...guideFeat,slot:undefined}]}],[]).partyScoutBonus(guide.id),1);
+}
+
+import {applyAurochsOpeningInitiative} from '../src/lib/rules/combat/encounterExplorationSetup';
+import {crawlDistance} from '../src/lib/rules/combat/reachability';
+const crawlOwner:Combatant={...monk.actor,level:3,skillRanks:{acrobatics:4},feats:[{...scoutFeat('Nimble Crawl','Skill',2),publishedFeatSourceId:'feats:5I97q0FfAeXcUQhs'}]};
+assert.equal(crawlDistance(crawlOwner,30),15);
+assert.equal(crawlDistance({...crawlOwner,level:7,skillRanks:{acrobatics:6}},30),30);
+assert.equal(crawlDistance({...crawlOwner,feats:[]},30),5);
+const skitterOwner:Combatant={...crawlOwner,feats:[{...scoutFeat('Skitter','General',3),publishedFeatSourceId:'feats:wPHZhgKzNw4VcCFt'}]};
+assert.equal(crawlDistance(skitterOwner,25),10);
+const aurochsOwner:Combatant={...monk.actor,level:3,x:1,y:1,conditions:[],skillRanks:{diplomacy:2},feats:[{...scoutFeat('Aurochs-Headed','Skill',3),publishedFeatSourceId:'feats:nTHhkHfAItjrO9d9'}]};
+const orcObserver:Combatant={...monk.actor,id:'orc-observer',side:'enemy',traits:['orc'],x:2,y:1,conditions:[],initiative:15};
+const openingLogs:{actorName:string;summary:string;detail:string}[]=[];
+const opening=(owner:Combatant,observer:Combatant)=>applyAurochsOpeningInitiative([owner,observer],speedEncounter,speedTiles,[],openingLogs)[1].initiative;
+assert.equal(opening(aurochsOwner,orcObserver),14);
+assert.equal(opening({...aurochsOwner,conditions:[{name:'Undetected',vsId:orcObserver.id}]},orcObserver),15);
+assert.equal(opening(aurochsOwner,{...orcObserver,traits:['human']}),15);
+assert.equal(opening(aurochsOwner,{...orcObserver,conditions:[{name:'Blinded'}]}),15);
+assert.equal(opening({...aurochsOwner,feats:[]},orcObserver),15);

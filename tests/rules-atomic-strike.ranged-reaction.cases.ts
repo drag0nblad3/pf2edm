@@ -58,3 +58,33 @@ const rangedWeapon={...sword,isRanged:true,rangeIncrementFt:30,reload:1,loaded:t
  assert.equal(stop.snapshot.state[0].weapons[0].loaded,true);
 }
 console.log('Native ranged Strike reaction window: payment, decline, critical continuation, range, exhausted reaction, and incapacitation');
+
+
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {sweepingFanBlockEligible,SWEEPING_FAN_BLOCK,FAN_BLOCK_PAYMENT} from '../src/lib/rules/integration/sweepingFanBlock';
+import {defensiveCandidates,applyDefensiveReaction} from '../src/lib/rules/integration/strikeDefensiveReactions';
+import {applyStrikeChange} from '../src/lib/rules/integration/atomicStrike';
+import type {RuleEvent} from '../src/lib/rules/core/contracts';
+{
+ const root=classifyImportedFeat('Fan Dancer Dedication','Archetype',2);
+ const block=classifyImportedFeat('Sweeping Fan Block','Archetype',6);
+ const fan={...sword,equipmentSourceId:'equipment:76AqNZB5xuFWxgJI'};
+ const defender={...hero,level:6,feats:[root,block],weapons:[{...fan,id:'fan1'},{...fan,id:'fan2'}],heldWeaponHands:{fan1:1 as const,fan2:1 as const},heldItemHands:{},shieldHeld:false,freeHands:0};
+ const bow={...rangedWeapon,equipmentSourceId:'equipment:hIgqLgH3YcLZBeoT',reload:0};
+ const attacker={...enemy,x:3,weapons:[bow]};
+ const g={...geometry.strike,turnOwnerId:attacker.id,defensiveWindows:true,outcomeWindows:true};
+ const trigger={id:'fan-block-test',type:'check.before',transactionId:'fan-block',actorId:attacker.id,actionId:'basic:strike',targetIds:[defender.id],data:{window:'targeting',weaponId:bow.id}} as RuleEvent;
+ assert.equal(sweepingFanBlockEligible(defender,attacker,bow.id),true);
+ for(const denied of [{...defender,feats:[block]},{...defender,level:5},{...defender,heldWeaponHands:{fan1:1 as const}},{...defender,reactionAvailable:false},{...defender,feats:[root,block,block]}])
+  assert.equal(sweepingFanBlockEligible(denied,attacker,bow.id),false);
+ assert.equal(sweepingFanBlockEligible(defender,{...attacker,weapons:[{...bow,equipmentSourceId:undefined}]},bow.id),false);
+ assert.equal(sweepingFanBlockEligible(defender,{...attacker,weapons:[{...bow,isRanged:false}]},bow.id),false);
+ const choice=defensiveCandidates([defender,attacker],trigger,g).find(c=>c.actionId===SWEEPING_FAN_BLOCK);
+ assert.ok(choice);
+ const receipt=applyDefensiveReaction([defender,attacker],choice,trigger,g);
+ assert.equal(receipt.changes[0].type,FAN_BLOCK_PAYMENT);
+ const paid=applyStrikeChange([defender,attacker],receipt.changes[0]);
+ assert.equal(paid[0].reactionAvailable,false);
+ assert.equal(defensiveCandidates(paid,trigger,g).some(c=>c.actionId===SWEEPING_FAN_BLOCK),false);
+ assert.throws(()=>applyStrikeChange(paid,receipt.changes[0]));
+}

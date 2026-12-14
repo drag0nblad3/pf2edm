@@ -1,3 +1,5 @@
+import {wornDailyActionIds,wornDailyIssue,wornDailyPayment} from './wornDailyActivations';
+import {monkDefenseActionIds} from './monkDefenseActions';
 import {VALET,SURGE,TAKE,ADMINISTER,familiarFree} from './familiarItemIds';
 import {familiarAidIds} from './familiarAidDefinitions';
 import {TUNNEL_WALL} from './fighterStances';
@@ -31,7 +33,8 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     const actor = actorFor(state, action.context.actorId);
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
     const id=action.definition.id;
-    if((id===TUNNEL_WALL||id===repelSource.id||tranceActions.some(d=>d.id===id))&&geometry?.strike?.turnOwnerId!==action.context.actorId)
+    if(wornDailyActionIds.includes(id)){const issue=wornDailyIssue(state,action.context.actorId,action.context.targetIds[0],action.definition.source.id,geometry?.strike);if(issue)errors.push({code:'worn-daily-unavailable',ruleId:id,message:issue});}
+    if((id===TUNNEL_WALL||id===repelSource.id||monkDefenseActionIds.includes(id)||tranceActions.some(d=>d.id===id))&&geometry?.strike?.turnOwnerId!==action.context.actorId)
       errors.push({code:'wrong-turn',ruleId:id,message:'This action requires your turn'});
     // Only the linked owner can address a tucked-away minion for bookkeeping.
     if(actor?.mergedFamiliar&&(![...familiarAidIds,VALET,MEDIC,FAMILIAR_FOCUS,RESTORATIVE_FAMILIAR].includes(id)||
@@ -76,6 +79,7 @@ export function payBasicAction(state:Readonly<Combatant[]>,action:PreparedAction
     return [
       { id: id + ':pool', type: 'actions.set', entityId: paid.ownerId, source, data: { remaining: paid.regular } },
       { id: id + ':spent', type: 'action.spent', entityId: actor.id, source, data: { tandem: paid.tandem,quickened:paid.quickened } },
+      ...(wornDailyActionIds.includes(action.definition.id)?[wornDailyPayment(actor,action.definition,id)]:[]),
       ...(actionBreaksBoundDetection(action.definition.id,action.definition.effects.some(e=>e.type==='strike.resolve'))&&actor.conditions.some(c=>isActionBoundDetection(c,actor.id))?[{id:id+':detection-break',type:'detection.break-action',entityId:actor.id,source,data:{}}]:[]),
     ];
 }

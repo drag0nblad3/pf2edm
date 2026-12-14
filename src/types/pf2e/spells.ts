@@ -219,6 +219,7 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  ancestryPreparationChoices?: Record<string,string>;
   /** Exact bonded Animist archetype apparition attuned during daily preparation. */
   archetypeApparitionAttunedId?:string;
   /** Permanent field notes. Refreshing daily resources preserves this list. */

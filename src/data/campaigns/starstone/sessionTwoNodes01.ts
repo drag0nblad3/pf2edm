@@ -76,9 +76,9 @@ export const nodes: Record<string, SessionNode> = {
             criticalSuccess:
               'Bramble grins beneath his oversized rain-hat: “Confirmed agents already! If Tessa’s sending you into the Precipice, take a dry-wick lantern oil flask and a fresh healing draught on the house—and watch the cellar joists.”',
             success:
-              'Bramble hands over dry chalk, extra lantern oil, and a Minor Healing Potion with a cheerful salute.',
+              'Bramble reminds you to keep your Adventurer’s Kit dry and hands over extra lantern oil and a Minor Healing Potion with a cheerful salute.',
             failure:
-              'Bramble is elbow-deep in wet rope coils and waves you onward with spare dry tinder and a “Keep your powder dry!”',
+              'Bramble is elbow-deep in wet field kits and waves you onward with a “Keep your powder dry!”',
           },
         },
       ],

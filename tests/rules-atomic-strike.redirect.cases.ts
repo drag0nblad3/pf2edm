@@ -213,3 +213,24 @@ import {commanderTacticRequest,STRIKE_HARD,RELOAD_TACTIC} from '../src/lib/rules
 }
 
 import './rules-atomic-strike.class-transactions.cases';
+
+import {redirectDamageRecipient,rawGuardianRedirectPackets} from '../src/lib/rules/integration/damageRedirection';
+{
+ const feat={id:'feats:YezCCZgVOmgQPHhW',publishedFeatSourceId:'feats:YezCCZgVOmgQPHhW',name:'Energy Interceptor',category:'Class' as const,level:4,summary:'',ruleStatus:'custom' as const};
+ const protector={...guardian,level:4,feats:[...(guardian.feats??[]),feat],resistances:[{type:'fire',value:3}]};
+ const fireSword={...sword,damageType:'fire',damageComponents:undefined};
+ const foe={...enemy,weapons:[fireSword]};
+ const plan={targetId:defender.id,packets:[{type:'fire',amount:20}]};
+ assert.equal(redirectDamageRecipient([defender,guardian],plan,guardian.id,true),undefined);
+ assert.equal(redirectDamageRecipient([defender,protector],plan,guardian.id),undefined);
+ assert.equal(redirectDamageRecipient([defender,protector],plan,guardian.id,true)?.targetId,guardian.id);
+ assert.equal(rawGuardianRedirectPackets([{type:'mental',amount:20}],true),false);
+ const start=initialCombatantSnapshot([foe,defender,protector]);
+ const pending=dispatchCombatAction(start,strikeRequest('energy-intercept',foe.id,defender.id,fireSword.id),0,defensiveGeometry,rng);
+ const prompt=pendingCombatPrompt(pending.snapshot)!;
+ assert.ok(prompt?.choices.some(c=>c.actionId===INTERCEPT_ATTACK));
+ const done=resumeCombatAction(pending.snapshot,combatPromptDecision(prompt,prompt.choices.find(c=>c.actionId===INTERCEPT_ATTACK)!.id),pending.snapshot.revision,defensiveGeometry,rng);
+ assert.equal(done.snapshot.state.find(c=>c.id===defender.id)?.currentHp,100);
+ assert.equal(done.snapshot.state.find(c=>c.id===protector.id)?.reactionAvailable,false);
+ assert.equal(done.snapshot.receipts[0]?.changes.find(c=>c.type==='strike.damage')?.entityId,protector.id);
+}

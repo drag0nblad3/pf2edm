@@ -3,6 +3,7 @@ import {backstabberPrecision,bountyHunterPrecision} from '../src/lib/rules/integ
 import {strikeLethality} from '../src/lib/rules/combat/statistics';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {archetypeWeaponCategory,archetypeWeaponCritical} from '../src/lib/rules/imports/archetypeWeaponRules';
+import {bestCombatSkillStatistic} from '../src/lib/rules/combat/skillActionContributions';
 import {skillOutcomeContributions} from '../src/lib/rules/exploration/skillOutcomeRules';
 import {applyDegreeAdjustments} from '../src/lib/rules/resolution/checks';
 import assert from 'node:assert/strict';
@@ -16,6 +17,31 @@ import {acquireAdvancementFeat,advancementFeatSlots,advancementFeatCandidates,su
 
 type Build=(cls:string,level:number,patch:Partial<CharacterBuilderDraft>)=>ReturnType<typeof buildCharacterSheetFromDraft>;
 export function runArchetypeWeaponLoreCases(build:Build){
+ // Published archetype skill feats work from normal skill slots, but cannot
+ // authorize a follow-up without their exact dedication and acquisition order.
+ {
+   const fan=classifyImportedFeat('Fan Dancer Dedication','Archetype',2);
+   const twirl=classifyImportedFeat('Twirl Through','Archetype',4);
+   const skillTwirl={...twirl,category:'Skill' as const,slot:'Skill Feat 4'};
+   const actor={side:'pc',level:4,feats:[fan,skillTwirl],skills:{acrobatics:5,performance:9}} as unknown as Combatant;
+   const roll=(a:Combatant,action='tumble-through')=>bestCombatSkillStatistic(a,action,'acrobatics',s=>s==='performance'?9:5);
+   assert.deepEqual(roll(actor),{skill:'performance',total:9});
+   assert.deepEqual(roll({...actor,feats:[fan,twirl]}),{skill:'performance',total:9});
+   for(const a of [{...actor,feats:[skillTwirl]},{...actor,level:3},{...actor,side:'enemy' as const},
+     {...actor,feats:[fan,skillTwirl,skillTwirl]},
+     {...actor,feats:[fan,{...skillTwirl,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]}]){
+     assert.deepEqual(roll(a),{skill:'acrobatics',total:5});
+   }
+   assert.deepEqual(roll(actor,'balance'),{skill:'acrobatics',total:5});
+   const pirate=classifyImportedFeat('Pirate Dedication','Archetype',2);
+   const runner={...classifyImportedFeat('Rope Runner','Archetype',4),category:'Skill' as const,slot:'Skill Feat 4'};
+   const owner={side:'pc',level:4,feats:[pirate,runner]};
+   assert.equal(applyDegreeAdjustments('success',skillOutcomeContributions(owner,'climb','athletics',2).degreeAdjustments).degree,'criticalSuccess');
+   assert.equal(applyDegreeAdjustments('success',skillOutcomeContributions(owner,'balance','acrobatics',2).degreeAdjustments).degree,'criticalSuccess');
+   assert.equal(skillOutcomeContributions({...owner,feats:[runner]},'climb','athletics',2).degreeAdjustments.length,0);
+   assert.equal(skillOutcomeContributions(owner,'swim','athletics',2).degreeAdjustments.length,0);
+ }
+
  {
    const root=classifyImportedFeat('Assassin Dedication','Archetype',2),expert=classifyImportedFeat('Expert Backstabber','Archetype',4);
    const sheet=build('Fighter',4,{primaryWeaponId:'rapier'});

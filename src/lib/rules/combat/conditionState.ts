@@ -1,3 +1,7 @@
+import {embeddedTooth,embeddedBleedLocked} from '../integration/embeddedInjury';
+import {animalShieldReach} from '../integration/animalShield';
+import {expireStumblingOpenings} from '../integration/stumblingStance';
+import {expireFloodStance} from '../../earlyClassFeatures';
 import {reconcileTrance} from '../integration/spiritTrance';
 import {activeDeadweight} from '../integration/deadweightMutagenRules';
 import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
@@ -85,6 +89,7 @@ export function addOrUpdateCondition(
 /** Source-bound conditions expire permanently at the first movement that
  * breaks reach; keep unrelated applications of the same condition intact. */
 export function conditionWithinSourceReach(owner:Combatant,condition:ConditionInstance,state:readonly Combatant[]):boolean{
+ if(condition.name==='Animal Shield')return animalShieldReach(owner,condition,state);
  if(condition.name==='Devoted Guardian'){
    const source=state.find(c=>c.id===condition.sourceId),shield=source?.shield;
    return !!source&&!cannotAct(source)&&!owner.defeated&&source.shieldHeld===true&&!!shield&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2))&&hasCondition(source,'Shield Raised')&&creatureDistanceFt(source,owner)<=5;
@@ -119,12 +124,12 @@ export function reconcileReachBoundConditions(state:Combatant[]):Combatant[]{
 }
 export function removeCondition(conditions: ConditionInstance[], name: ConditionName): ConditionInstance[] {
   // Affliction-owned conditions end at their source lifecycle boundary.
-  return reconcileConditionDependencies(conditions.filter((c) => c.name !== name || !!c.afflictionGrant || !!c.affliction || isElapsedRecoveryLocked(c)||isConditionFloor(c)));
+  return reconcileConditionDependencies(conditions.filter((c) => c.name !== name || !!c.afflictionGrant || !!c.affliction || isElapsedRecoveryLocked(c)||isConditionFloor(c)||embeddedTooth(c)||embeddedBleedLocked(c)));
 }
 
 /** Remove a single declared grant without deleting another actor's contribution. */
 export function removeLiveConditionSource(conditions:readonly ConditionInstance[], name:ConditionName, sourceId:string, applicationId?:string):ConditionInstance[]{
- return reconcileConditionDependencies(conditions.filter(c=>isElapsedRecoveryLocked(c)||isConditionFloor(c)||!(c.name===name&&c.sourceId===sourceId&&(applicationId===undefined||c.applicationId===applicationId))));
+ return reconcileConditionDependencies(conditions.filter(c=>isElapsedRecoveryLocked(c)||isConditionFloor(c)||embeddedTooth(c)||embeddedBleedLocked(c)||!(c.name===name&&c.sourceId===sourceId&&(applicationId===undefined||c.applicationId===applicationId))));
 }
 
 /**
@@ -188,7 +193,8 @@ export function tickConditionDurations(
     for(const removed of conds.filter(k=>!retained.includes(k)))expired.push({combatantId:c.id,name:removed.name});
     const updated=changed||suppressAura||retained.length!==conds.length ? { ...c, conditions: retained, ...(suppressAura?{championAuraSuppressed:true}:{}) } : c;
     const nextActor=phase==='start'&&owners.has(c.id)&&updated.stanceState?{...updated,stanceTurnSequence:(updated.stanceTurnSequence??0)+1}:updated;
-    const ticked=tickCombatOwnedEffects(nextActor,turnOwnerIds,phase);
+    const stanceTick=phase==='end'&&owners.has(c.id)?expireStumblingOpenings(nextActor):nextActor;
+    const ticked=tickCombatOwnedEffects(expireFloodStance(stanceTick),turnOwnerIds,phase);
     return reconcileTrance(c,reconcileCombatTemporaryHp(advanceCombatTemporaryHp(ticked,owners,phase)));
   });
   const restored=[...next];

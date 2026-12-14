@@ -119,3 +119,96 @@ import {resolveDamagePackets} from '../src/lib/damagePackets';
  for(let i=0;i<50;i++)scoped=advanceScopedEffects(scoped,{kind:'turn',actorId:actor.id,boundary:'start'}).active;
  assert.equal(scoped.some(e=>e.sourceId===EXTRACT_ELEMENT),false);
 }
+
+import {metalJunctionDamage,metalJunctionTypes,METAL_JUNCTION} from '../src/lib/rules/integration/kineticistJunctions';
+import {metalContactPlan} from '../src/lib/rules/integration/metalJunctionContact';
+import {routeNativeBlast} from '../src/lib/rules/integration/nativeElementalBlast';
+import {strikeRequest,dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:'Metal Gate'});
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,x:1,y:1,actionsRemaining:3,heroPoints:0,ac:10,currentHp:50,maxHp:50};
+ for(const type of metalJunctionTypes){
+  assert.equal(availableBlastJunction(actor,'metal','piercing',1,clock,type),undefined);
+  assert.equal(availableBlastJunction(actor,'metal','piercing',2,clock,type),'metal');
+  const active=settleBlastJunction(actor,'metal',clock,type);
+  assert.deepEqual(metalJunctionDamage(active),{type,amount:1});
+  assert.deepEqual(metalJunctionDamage({...active,level:8}),{type,amount:4});
+  assert.equal(junctionCheckpointIssue(active),undefined);
+  assert.equal(availableBlastJunction(active,'metal','piercing',2,clock,type),undefined);
+  const expired={...active,sourceScopedEffects:advanceScopedEffects(active.sourceScopedEffects??[],{kind:'turn',actorId:active.id,boundary:'start'}).active};
+  assert.equal(metalJunctionDamage(expired),undefined);
+  assert.equal(metalJunctionDamage({...active,className:'Fighter'}),undefined);
+  assert.ok(junctionCheckpointIssue({...active,sourceScopedEffects:active.sourceScopedEffects?.map(e=>e.sourceId===METAL_JUNCTION?{...e,option:'fire'}:e)}));
+ }
+ assert.equal(availableBlastJunction(actor,'metal','piercing',2,clock),undefined);
+ assert.equal(availableBlastJunction({...actor,playerSubclass:'Dual Gate (Metal, Fire)'},'metal','piercing',2,clock,'acid'),undefined);
+ const w={...actor.weapons[0],id:'contact',name:'Claw',attackBonus:30,damageDice:1,damageDie:4,damageBonus:0,damageType:'slashing',traits:['Unarmed'],isRanged:false,reachFt:5,reload:0,loaded:true,propertyRunes:[]};
+ const foe={...actor,id:'metal-foe',side:'enemy' as const,x:2,y:1,actionsRemaining:3,conditions:[],weapons:[w],currentHp:50,maxHp:50,reactionAvailable:false,immunities:[],weaknesses:[],resistances:[]};
+ const tileMap=new Map(),blastG={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const blast=routeNativeBlast(initialCombatantSnapshot([actor,foe]),'metal-blast',actor.id,foe.id,{element:'metal',damageType:'piercing',mode:'melee',cost:2,channel:false,metalType:'acid'},blastG,{next:()=>0.5});
+ assert.equal(blast.kind,'native');
+ if(blast.kind==='native'){
+  assert.equal(blast.result.status,'completed');
+  assert.deepEqual(metalJunctionDamage(blast.result.snapshot.state.find(c=>c.id===actor.id)!),{type:'acid',amount:1});
+ }
+ const active=settleBlastJunction(actor,'metal',clock,'acid');
+ const g={encounter,tileMap,strike:{...blastG,turnOwnerId:foe.id}};
+ const h={...foe,weaponAttemptsThisTurn:[{id:'contact-test:strike.attempt',turnId:JSON.stringify([1,foe.id]),weaponId:w.id,targetId:actor.id,outcome:'success' as const}]};
+ assert.deepEqual(metalContactPlan([active,h],'contact-test',h.id,active.id,w.id,0,g.strike),{type:'acid',amount:1});
+ const reach={...h,weapons:[{...w,traits:['Reach'],reachFt:10}]};
+ assert.equal(metalContactPlan([active,reach],'contact-test',h.id,active.id,w.id,5,g.strike),undefined);
+ const ordinary={...h,weapons:[{...w,traits:[],group:'sword' as const}]};
+ assert.equal(metalContactPlan([active,ordinary],'contact-test',h.id,active.id,w.id,0,g.strike),undefined);
+ assert.deepEqual(metalContactPlan([active,ordinary],'contact-test',h.id,active.id,w.id,3,g.strike),{type:'acid',amount:1});
+ const attack=dispatchCombatAction(initialCombatantSnapshot([active,foe]),strikeRequest('metal-retaliation',foe.id,active.id,w.id),0,g,new SeededRandom(42));
+ assert.ok(attack.route.route==='resolver'&&attack.route.result.status==='completed',JSON.stringify(attack.route));
+ assert.equal(attack.snapshot.state.find(c=>c.id===foe.id)?.currentHp,49);
+}
+
+import {airJunctionPlan,waterJunctionPaths} from '../src/lib/rules/integration/kineticistMovementJunctions';
+import {blastElements} from '../src/lib/playerRules';
+import type {GridTile} from '../src/types/pf2e';
+for(const element of ['air','water'] as const){
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:element==='air'?'Air Gate':'Water Gate'});
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,x:1,y:1,zFt:0,actionsRemaining:3,heroPoints:0,speedFt:25};
+ const target={...actor,id:'junction-foe',side:'enemy' as const,x:3,y:1,ac:5,currentHp:100,maxHp:100,conditions:[],reactionAvailable:false,immunities:[],weaknesses:[],resistances:[]};
+ const state=[actor,target],tileMap=new Map<string,GridTile>();
+ const g={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const type=blastElements[element].types[0];
+ assert.equal(availableBlastJunction(actor,element,type,2,clock,undefined,element),element);
+ assert.equal(availableBlastJunction(actor,element,type,1,clock,undefined,element),undefined);
+ assert.equal(availableBlastJunction(actor,element,type,2,clock),undefined);
+ if(element==='air'){
+  const before={kind:'air' as const,timing:'before' as const,mode:'step' as const,destination:{x:2,y:1}};
+  const after={kind:'air' as const,timing:'after' as const,mode:'stride' as const,destination:{x:1,y:3}};
+  assert.ok(airJunctionPlan(state,actor,before,g));
+  assert.equal(airJunctionPlan(state,actor,{...after,destination:{x:1,y:4}},g),undefined);
+  for(const choice of [before,after]){
+   const result=routeNativeBlast(initialCombatantSnapshot(state),'air-'+choice.timing,actor.id,target.id,{element,damageType:type,mode:choice.timing==='before'?'melee':'ranged',cost:2,channel:false,movementJunction:choice},g,{next:()=>0.5});
+   if(result.kind!=='native')throw Error(result.reason);
+   assert.equal(result.result.status,'completed');
+   const moved=result.result.snapshot.state.find(x=>x.id===actor.id)!;
+   assert.equal(moved.x,choice.destination.x);assert.equal(moved.y,choice.destination.y);
+   assert.equal(moved.actionsRemaining,1);assert.equal(moved.attacksThisTurn,1);
+   assert.ok(roundUseIssue(moved,IMPULSE_JUNCTION,clock));
+  }
+ }else{
+  assert.ok(waterJunctionPaths(state,target,g).has('4,1'));
+  assert.equal(waterJunctionPaths(state,target,g).has('5,1'),false);
+  const wet=new Map<string,GridTile>([['3,1',{x:3,y:1,terrain:'water',elevationFt:0} as GridTile],['4,1',{x:4,y:1,terrain:'water',elevationFt:0} as GridTile],['5,1',{x:5,y:1,terrain:'water',elevationFt:0} as GridTile]]);
+  assert.ok(waterJunctionPaths(state,target,{...g,tileMap:wet}).has('5,1'));
+  const wall=new Map<string,GridTile>([['4,1',{x:4,y:1,terrain:'wall',elevationFt:0} as GridTile]]);
+  assert.equal(waterJunctionPaths(state,target,{...g,tileMap:wall}).has('4,1'),false);
+  for(const hit of [true,false]){
+   const foe={...target,ac:hit?5:100};
+   const result=routeNativeBlast(initialCombatantSnapshot([actor,foe]),'water-'+hit,actor.id,foe.id,{element,damageType:type,mode:'ranged',cost:2,channel:false,movementJunction:{kind:'water',destination:{x:4,y:1}}},g,{next:()=>0.5});
+   if(result.kind!=='native')throw Error(result.reason);
+   assert.equal(result.result.status,'completed');
+   const moved=result.result.snapshot.state.find(x=>x.id===foe.id)!;
+   const owner=result.result.snapshot.state.find(x=>x.id===actor.id)!;
+   assert.equal(moved.x,hit?4:3);assert.equal(owner.actionsRemaining,1);
+   assert.equal(!!roundUseIssue(owner,IMPULSE_JUNCTION,clock),hit);
+  }
+ }
+}

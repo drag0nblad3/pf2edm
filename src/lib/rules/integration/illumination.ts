@@ -1,4 +1,6 @@
+import {consumableLightProfile} from './consumableLightDefinitions';
 import type {Combatant,ConditionInstance,MapLightSource} from '../../../types/pf2e';
+import {brightsoulRank} from '../../ancestryCombatPassives';
 
 export const TORCH_SOURCE='equipment:8Jdw4yAzWYylGePS';
 export const FLINT_SOURCE='equipment:UlIxxLm71UdRgCFE';
@@ -22,6 +24,9 @@ export function illuminationGrant(c:ConditionInstance):IlluminationGrant|undefin
     c.durationRounds!==undefined||c.expiresOnId!==undefined||c.expiresAt!==undefined)return;
  if(g.sourceId===TORCH_SOURCE&&g.brightRadiusFt===20&&g.dimRadiusFt===40&&!g.magical&&g.heldHands===1&&
     !g.untilDailyPreparations&&g.counteract===undefined&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0)return g;
+ const p=consumableLightProfile(g.sourceId);
+ if(p&&c.sourceId===g.sourceId&&g.heldHands===1&&g.magical===p.magical&&!g.untilDailyPreparations&&!g.counteract&&Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&
+    (p.fadeInterval?[10,20,30].includes(g.brightRadiusFt)&&g.dimRadiusFt===g.brightRadiusFt:g.brightRadiusFt===p.bright&&g.dimRadiusFt===p.dim))return g;
  if(g.sourceId===LIGHT_SOURCE&&[20,60].includes(g.brightRadiusFt)&&g.dimRadiusFt===2*g.brightRadiusFt&&g.magical&&
     !g.heldHands&&g.untilDailyPreparations===true&&c.expiresAtSeconds===undefined&&
     (g.counteract===undefined||Number.isSafeInteger(g.counteract.rank)&&g.counteract.rank>=1&&g.counteract.rank<=10&&Number.isSafeInteger(g.counteract.dc)&&g.counteract.dc>0&&g.brightRadiusFt===(g.counteract.rank>=4?60:20)))return g;
@@ -37,14 +42,35 @@ export function lightHandCount(conditions:readonly ConditionInstance[]|undefined
 export function activeIllumination(conditions:readonly ConditionInstance[],nowSeconds:number|undefined){
  return conditions.filter(c=>!!illuminationGrant(c)&&(c.expiresAtSeconds===undefined||nowSeconds!==undefined&&c.expiresAtSeconds>nowSeconds));
 }
+export const BRIGHTSOUL_SOURCE='feats:ICLUKJc9P0LgwVyt';
+export const brightsoulApplicationId=(actor:Pick<Combatant,'id'>)=>'brightsoul:'+actor.id;
+export function brightsoulSuppressed(actor:Combatant):boolean{
+ return actor.conditions.some(c=>c.name==='Brightsoul Suppressed'&&c.sourceId===BRIGHTSOUL_SOURCE&&c.applicationId===brightsoulApplicationId(actor)&&c.expiresOnId===actor.id&&c.expiresAt==='start'&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>=1&&c.durationRounds!<=4);
+}
+export function brightsoulCounteractProof(actor:Combatant):{rank:number;dc:number}|undefined{
+ const rank=brightsoulRank(actor),cha=actor.playerAttributes?.cha;
+ if(!rank||brightsoulSuppressed(actor)||!Number.isSafeInteger(cha))return;
+ const ranks=(actor.spellcasters??[]).map(s=>s.proficiencyRank);
+ if(ranks.some(r=>r===undefined))return;
+ const dc=10+actor.level+Math.max(2,...ranks.map(r=>r??0))+cha!;
+ if(dc>0)return {rank,dc};
+}
+function brightsoulLights(state:readonly Combatant[]):MapLightSource[]{
+ return state.flatMap(actor=>{
+  const rank=brightsoulRank(actor);
+  if(!rank||brightsoulSuppressed(actor)||actor.conditions.some(c=>c.name==='Dead'))return [];
+  const brightRadiusFt=rank>=4?60:20;
+  return [{id:'owned-light:'+brightsoulApplicationId(actor),label:'Brightsoul',x:actor.x,y:actor.y,brightRadiusFt,dimRadiusFt:2*brightRadiusFt,attachedToCombatantId:actor.id,magical:true as const}];
+ });
+}
 /** Project attached emitters from authoritative live positions. Static terrain
  * lights remain static. No separate position or duration state is created. */
 export function carriedIlluminationLights(state:readonly Combatant[]):MapLightSource[]{
- return state.flatMap(actor=>actor.conditions.flatMap(c=>{
+ return [...brightsoulLights(state),...state.flatMap(actor=>actor.conditions.flatMap(c=>{
   const g=illuminationGrant(c);
   if(!g||!c.applicationId||g.heldHands&&(actor.defeated||actor.currentHp<=0||actor.conditions.some(k=>k.name==='Unconscious')))return [];
-  return [{id:'owned-light:'+c.applicationId,label:g.magical?'Light':'Torch',x:actor.x,y:actor.y,brightRadiusFt:g.brightRadiusFt,dimRadiusFt:g.dimRadiusFt,attachedToCombatantId:actor.id,...(g.magical?{magical:true as const}:{})}];
- }));
+  return [{id:'owned-light:'+c.applicationId,label:illuminationLabel(g),x:actor.x,y:actor.y,brightRadiusFt:g.brightRadiusFt,dimRadiusFt:g.dimRadiusFt,attachedToCombatantId:actor.id,...(g.magical?{magical:true as const}:{})}];
+ }))];
 }
 export function projectAttachedLights(lights:readonly MapLightSource[],state:readonly Combatant[]):MapLightSource[]{
  return lights.flatMap(l=>{
@@ -53,4 +79,18 @@ export function projectAttachedLights(lights:readonly MapLightSource[],state:rea
   const bearer=state.find(a=>a.id===l.attachedToCombatantId);
   return bearer?[{...l,x:bearer.x,y:bearer.y}]:[];
  });
+}
+
+export function illuminationLabel(g:IlluminationGrant|undefined):string{
+ return consumableLightProfile(g?.sourceId)?.name??(g?.sourceId===TORCH_SOURCE?'Torch':'Light');
+}
+/** Recompute the declining radius from the existing absolute expiry,
+ * never from a second independent countdown. */
+export function advanceIlluminationRadius(c:ConditionInstance,now:number):ConditionInstance{
+ const g=illuminationGrant(c),p=g&&consumableLightProfile(g.sourceId);
+ if(!g||!p?.fadeInterval||!p.fadeStep||c.expiresAtSeconds===undefined)return c;
+ const remaining=c.expiresAtSeconds-now;
+ if(remaining<=0)return c;
+ const radius=Math.min(p.bright,p.fadeStep*Math.ceil(remaining/p.fadeInterval));
+ return radius===g.brightRadiusFt?c:{...c,illumination:{...g,brightRadiusFt:radius,dimRadiusFt:radius}};
 }

@@ -131,3 +131,34 @@ assert.equal(validateAdvancementParameter(unownedCrafter,specialtyFeat,'tailorin
 assert.equal(validateAdvancementParameter(craftSheet,specialtyFeat,'leatherworking').ok,false);
 assert.equal(validateAdvancementParameter(craftSheet,specialtyFeat,'unknown').ok,false);
 assert.equal(validateAdvancementParameter({...unownedCrafter,skills:{...craftSheet.skills,crafting:{profRank:0,modifier:0}}},specialtyFeat,'tailoring').ok,false);
+
+import {cannyAcumenChoice,cannyRankFloor,cannyRankDelta,applyCannyAcumen,generalRankSources} from '../src/lib/generalProficiencyFeats';
+assert.equal(cannyAcumenChoice('Canny Acumen (Will)'), 'will');
+assert.equal(cannyAcumenChoice('Canny Acumen (Will)','reflex'),undefined);
+const rankDraft={...createRecommendedDraft('Wizard',3),ancestryName:'Human',heritageName:'Versatile Human',selectedFeats:['Canny Acumen (Reflex)'],reviewedGeneralChoices:[]};
+const rankSheet=buildCharacterSheetFromDraft(rankDraft);
+const baseRankSheet=buildCharacterSheetFromDraft({...rankDraft,selectedFeats:[]});
+assert.equal(rankSheet.sheetDetails?.proficiencies?.saves?.reflex,4);
+assert.equal(rankSheet.saves.reflex-baseRankSheet.saves.reflex,2);
+assert.equal(cannyRankFloor(rankSheet.feats,17,'reflex'),6);
+assert.equal(cannyRankDelta(rankSheet.feats,4,5,'reflex',2,4,2),0);
+const choiceRecord=rankSheet.feats.find(f=>f.publishedFeatSourceId===generalRankSources.canny)!;
+assert.ok(choiceRecord.slot);
+assert.equal(applyCannyAcumen({...baseRankSheet,feats:[...baseRankSheet.feats,choiceRecord]},'reflex')?.saves.reflex,rankSheet.saves.reflex);
+
+import {reviewedClassArmorRanks} from '../src/lib/reviewedArmorRanks';
+const repeated=buildCharacterSheetFromDraft({...rankDraft,ancestryName:'Human',selectedFeats:['Armor Proficiency','Armor Proficiency']});
+assert.equal(repeated.feats.filter(f=>f.publishedFeatSourceId===generalRankSources.armor).length,2);
+assert.equal(reviewedClassArmorRanks('Wizard',undefined,3,repeated.feats)?.medium,2);
+assert.equal(repeated.sheetDetails?.proficiencies?.armor?.light,2);
+assert.equal(repeated.sheetDetails?.proficiencies?.armor?.medium,2);
+assert.equal(reviewedClassArmorRanks('Wizard',undefined,13,repeated.feats)?.medium,4);
+
+import {canAcquireGeneralMartialTraining,applyArchetypeWeaponAcquisition} from '../src/lib/archetypeAdvancement';
+import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
+import {classifyImportedFeat as generalRankFeat} from '../src/lib/pf2eCompendium';
+const weaponFeat=lookupCompendiumFeat('Weapon Proficiency')!;
+const weaponGrant={...generalRankFeat('Weapon Proficiency','General',3),slot:'General Feat 3'};
+assert.equal(canAcquireGeneralMartialTraining(baseRankSheet),true);
+assert.equal(canAcquireGeneralMartialTraining({...baseRankSheet,feats:[...baseRankSheet.feats,weaponGrant]}),false);
+assert.ok(applyArchetypeWeaponAcquisition(baseRankSheet,{...baseRankSheet,feats:[...baseRankSheet.feats,weaponGrant]},weaponFeat));

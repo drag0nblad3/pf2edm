@@ -32,7 +32,17 @@ function traitPersistentRiders(review,sys,rank,requireThat,steps){
  return [amount,save,{...table,input:{...table.input,branches}}];
 }
 
+/** Source-reviewed, rank-scaled weakness after a shared save damage packet. */
+function areaWeaknessRiders(review,sys,rank,requireThat,steps){
+ const w=review.areaSaveWeakness;if(!w)return steps;
+ const prose=String(sys.description.value);
+ requireThat(Object.keys(w).length===2&&w.type==='fire'&&w.base===3&&sys.level.value===w.base&&sys.defense?.save?.basic===false&&prose.includes('weakness to fire 3 until the start of its next turn')&&prose.includes('weakness to fire 3 for 1 minute')&&prose.includes('weakness to fire increases by 1')&&sys.heightening?.interval===1,'Unsupported reviewed area weakness');
+ const [roll,save,table]=steps,branches={...table.input.branches};
+ for(const d of ['success','failure','criticalFailure'])branches[d]=[...branches[d],{primitive:'effect.damage-defense',input:{recipient:'recipient',defenses:[{defense:'weakness',damageType:w.type,value:w.base+rank-sys.level.value}],duration:d==='success'?{boundary:'start',owner:'recipient',turn:'next'}:{value:1,unit:'minute'}}}];
+ return [roll,save,{...table,input:{...table.input,branches}}];
+}
 export function areaRiders(review,sys,rank,requireThat,steps){
+ steps=areaWeaknessRiders(review,sys,rank,requireThat,steps);
  steps=traitPersistentRiders(review,sys,rank,requireThat,steps);
  if(review.areaBreathingOnly){
   requireThat(review.areaBreathingOnly===true&&!review.areaLivingOnly&&!review.areaUndeadOnly&&!review.areaTraitPersistent&&!review.persistentRider&&!review.areaFlatPersistent&&!review.fixedAreaPersistent&&sys.defense?.save?.basic===true&&sys.description.value.includes("A creature that doesn't breathe is immune to this effect."),'Unsupported breathing-only area review');

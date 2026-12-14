@@ -1,10 +1,23 @@
 import raw from '../data/compendium/equipment.json';
+import {ADVENTURERS_KIT,isReplacedAdventuringGear} from '../data/campaigns/adventurersKit';
 export interface EquipmentRecord {
  id:string;n:string;type:string;l:number;t:string[];ra:string;src:string;rm:boolean;license:string;
  price:Record<string,number>;priceGp?:number;pricePer:number;bulk?:number|string;usage?:string;category?:string;group?:string;baseItem?:string;
  d:string;stats:Record<string,unknown>;manual:boolean;
 }
-const all=raw as unknown as EquipmentRecord[];
+/** Narrow, hand-authored compatibility facts for the published kineticist
+ * progression items absent from the ORC-only generated snapshot. No legacy
+ * source prose is imported and the generated snapshot remains unchanged.
+ * The source identity and OGL provenance are preserved, not relabeled ORC.
+ * Only the passive attack bonus is supported; activations remain manual.
+ */
+const gateAttenuatorFacts:EquipmentRecord[] = [
+ {id:'equipment:ioiMUDqv85BI4shY',n:'Gate Attenuator',type:'equipment',l:3,t:['invested','magical'],ra:'common',src:'Pathfinder Rage of Elements',rm:true,license:'OGL',price:{gp:60},pricePer:1,priceGp:60,bulk:0,usage:'worn',d:'While invested, grants +1 item bonus to your impulse attack modifier (but not to your impulse DC). Elemental attunement and spell activation are not automated.',stats:{},manual:true},
+ {id:'equipment:RC3axCXEWwiSEEUl',n:'Gate Attenuator (Greater)',type:'equipment',l:11,t:['invested','magical'],ra:'common',src:'Pathfinder Rage of Elements',rm:true,license:'OGL',price:{gp:1400},pricePer:1,priceGp:1400,bulk:0,usage:'worn',d:'While invested, grants +2 item bonus to your impulse attack modifier (but not to your impulse DC). Elemental attunement and spell activation are not automated.',stats:{},manual:true},
+];
+const published=raw as unknown as EquipmentRecord[];
+const publishedIds=new Set(published.map(e=>e.id));
+const all=[...published,...gateAttenuatorFacts.filter(e=>!publishedIds.has(e.id)),ADVENTURERS_KIT];
 const byId=new Map(all.map(e=>[e.id,e]));
 const normalize=(s:string)=>s.toLowerCase().trim().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
 export function lookupEquipment(id:string){return byId.get(id);}
@@ -14,7 +27,7 @@ export function lookupEquipmentByName(name:string){
 }
 export function searchEquipment(opts:{query?:string;type?:string;maxLevel?:number;minLevel?:number;commonOnly?:boolean}={}){
  const q=normalize(opts.query??'');
- return all.filter(e=>(!opts.type||e.type===opts.type)
+ return all.filter(e=>!isReplacedAdventuringGear(e.n)&&(!opts.type||e.type===opts.type)
   &&(opts.maxLevel===undefined||e.l<=opts.maxLevel)&&(opts.minLevel===undefined||e.l>=opts.minLevel)
   &&(!opts.commonOnly||e.ra==='common')
   &&(!q||[e.n,e.src,e.category??'',...e.t].some(v=>normalize(v).includes(q))));

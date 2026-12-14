@@ -199,3 +199,42 @@ import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
  const assured={...actor,feats:[...(actor.feats??[]),classifyImportedFeat('Assurance (Medicine)','Skill',1)]};
  assert.equal(assuranceResult(assured,'medicine',1,2),13);
 }
+
+// Warfare Expertise extends actual acquired Lore, not the creature taxonomy.
+import {getRecallSkillOptions,resolveOrganizedPlayRecallKnowledge} from '../src/lib/rules/combat/recallKnowledge';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',3));
+ const source='class-features:WXATTZWhe3QpyrYR';
+ assert.ok(sheet.feats.some(f=>f.publishedFeatSourceId===source));
+ const actor:Combatant={...hero,className:'Commander',level:3,feats:sheet.feats,lores:[{name:'Warfare Lore',modifier:12,profRank:4}],conditions:[]};
+ const target:Combatant={...enemy,traits:['animal'],recallLoreSubjects:undefined,recallKnowledgeDC:16};
+ const option=getRecallSkillOptions(actor,target).find(o=>o.id==='lore:Warfare Lore');
+ assert.ok(option);
+ assert.equal(option.dcAdjustment,0);
+ assert.deepEqual(option.allowedQuestions,['lowest_save','special_abilities','attacks_tactics']);
+ assert.ok(!getRecallSkillOptions({...actor,level:2},target).some(o=>o.id===option.id));
+ assert.ok(!getRecallSkillOptions({...actor,feats:[]},target).some(o=>o.id===option.id));
+ const random={roll:()=>{throw Error('Invalid scoped question must not roll');},next:()=>0.5,factId:(i:number)=>'warfare-'+i};
+ const rejected=resolveOrganizedPlayRecallKnowledge(actor,target,'weaknesses',null,option,false,random);
+ assert.equal(rejected.entriesAdded.length,0);
+ assert.equal(rejected.settledDegree,undefined);
+ const critical=resolveOrganizedPlayRecallKnowledge(actor,target,'lowest_save','weaknesses',option,false,{...random,roll:()=>20});
+ assert.equal(critical.settledDegree,'criticalSuccess');
+ assert.equal(critical.entriesAdded.length,2);
+ assert.ok(critical.entriesAdded.every(e=>option.allowedQuestions!.includes(e.question)));
+}
+
+import {warfareExpertiseInitiativeBase} from '../src/lib/rules/integration/commanderWarfareLore';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',3));
+ const actor:Combatant={...hero,className:'Commander',level:3,feats:sheet.feats,lores:[{name:'Warfare Lore',modifier:12,profRank:4}],conditions:[]};
+ const foe={...enemy,conditions:[]};
+ const base=(a:Combatant,targets:Combatant[])=>warfareExpertiseInitiativeBase(a,[a,...targets],geometry.encounter,geometry.tileMap,[]);
+ assert.equal(base(actor,[foe]),12);
+ assert.equal(base(actor,[]),undefined);
+ assert.equal(base({...actor,feats:[]},[foe]),undefined);
+ assert.equal(base({...actor,level:2},[foe]),undefined);
+ assert.equal(base({...actor,conditions:[{name:'Blinded'}]},[foe]),undefined);
+ assert.equal(base(actor,[{...foe,defeated:true}]),undefined);
+ assert.equal(base(actor,[{...foe,conditions:[{name:'Concealed'}]}]),12);
+}

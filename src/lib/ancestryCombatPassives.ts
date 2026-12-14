@@ -6,6 +6,18 @@ import {matchesAncestryFeat} from './ancestryFeatSlots';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type Root={feat:string;sourceId:string;trait:string;minimumLevel:number};
 const roots={
+ brightsoul:{feat:'Brightsoul',sourceId:'feats:ICLUKJc9P0LgwVyt',trait:'naari',minimumLevel:1},
+ fearsense:{feat:'Fearsense',sourceId:'feats:m4m5udXiXFS2pCPG',trait:'bugbear',minimumLevel:1},
+ fearFriend:{feat:'Friend of Fear',sourceId:'feats:FK9BiN067ornWyLR',trait:'bugbear',minimumLevel:5},
+ breakThings:{feat:'Break Things!',sourceId:'feats:XB15h2pxopjfjkmq',trait:'gremlin',minimumLevel:5},
+ vandal:{feat:'Vandal',sourceId:'feats:7ZwXUlnqjj9zEYbO',trait:'goblin',minimumLevel:5},
+ bloodsoaked:{feat:'Bloodsoaked Dash',sourceId:'feats:EW6uZKpD0axk3VTg',trait:'hungerseed',minimumLevel:5},
+ undeadSlayer:{feat:'Undead Slayer',sourceId:'feats:ZOJsLNziWQ7Ri3x9',trait:'dhampir',minimumLevel:5},
+ amorphous:{feat:'Amorphous Aspect',sourceId:'feats:aZIdjtIYlLtJJP3g',trait:'nephilim',minimumLevel:5},
+ village:{feat:'It Takes a Village',sourceId:'feats:Hf57bgbPJMkPqsfq',trait:'nagaji',minimumLevel:1},
+ packHunter:{feat:'Pack Hunter',sourceId:'feats:aGpH394T1xr2ey88',trait:'kholo',minimumLevel:1},
+ straveika:{feat:'Straveika',sourceId:'feats:PVkAEBlRSJHe3JCz',trait:'dhampir',minimumLevel:1},
+ community:{feat:'Community-Minded',sourceId:'feats:a4iFLiSDBO4fzCvu',trait:'athamaru',minimumLevel:1},
  earthbond:{feat:'Earthbond',sourceId:'feats:ED4CiawXGklyubnk',trait:'dragonblood',minimumLevel:5},
  strix:{feat:'Strix Defender',sourceId:'feats:L7fhh2RTCq4FlVSN',trait:'strix',minimumLevel:1},
  retribution:{feat:'Striking Retribution',sourceId:'feats:TGlb3gmSKkJBZt5q',trait:'azarketi',minimumLevel:1},
@@ -31,6 +43,16 @@ function owns(actor:Owner,root:Root){
  matchesAncestryFeat([root.trait],actor.playerAncestry,actor.playerHeritage)&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,root,revision)?.level??0)>=root.minimumLevel;
 }
 const modifier=(root:Root,value:number):NumericModifier=>({source:root.sourceId,type:'circumstance',value});
+/** Scent is imprecise, and the increased range depends on the live target. */
+export function ancestryScentRange(actor:Owner,target:Pick<Combatant,'conditions'>):number|undefined{
+ return owns(actor,roots.fearsense)?(target.conditions.some(c=>c.name==='Frightened'&&(c.value??1)>0)?60:30):undefined;
+}
+/** Apply only to a newly granted Frightened value, never turn-end decay. */
+export function ancestryFrightenedGrantReduction(actor:Owner):number{return owns(actor,roots.fearFriend)?1:0;}
+/** This adapter is for melee Strikes against published restraint traps. The object resolver owns target and weapon admission. */
+export function ancestryObjectHardnessReduction(actor:Owner):number{
+ return Math.max(owns(actor,roots.breakThings)?actor.level!>=17?12:actor.level!>=13?8:actor.level!>=9?6:4:0,owns(actor,roots.vandal)?5:0);
+}
 export function earthbondSaveModifiers(actor:Owner,forcedMovement?:boolean):NumericModifier[]{
  return forcedMovement===true&&owns(actor,roots.earthbond)?[modifier(roots.earthbond,2)]:[];
 }
@@ -109,6 +131,7 @@ export function ancestryTargetDamage(actor:Owner,target:Pick<Combatant,'traits'>
  ...(owns(actor,roots.mountain)&&['giant','goblin','hryngar','orc'].some(t=>tags.includes(t))?[modifier(roots.mountain,weaponDice)]:[]),
  ...(owns(actor,roots.demon)&&tags.includes('demon')?[modifier(roots.demon,weaponDice)]:[]),
  ...(owns(actor,roots.retribution)&&tags.includes('alghollthu')?[modifier(roots.retribution,2)]:[]),
+ ...(owns(actor,roots.undeadSlayer)&&tags.includes('undead')?[modifier(roots.undeadSlayer,weaponDice*(tags.includes('vampire')?2:1))]:[]),
  ];
 }
 export function ancestryMeleeCriticalPersistent(actor:Owner,weapon:WeaponAttack,weaponDice:number,lethal:boolean):DamageComponent[]{
@@ -121,12 +144,43 @@ export function ancestryMeleeCriticalPersistent(actor:Owner,weapon:WeaponAttack,
  return results;
 }
 
+/** Only rolled Hide and Sneak; neither Stealth initiative nor a fixed check. */
+export function brightsoulRank(actor:Owner):number|undefined{
+ return owns(actor,roots.brightsoul)&&Number.isSafeInteger(actor.level)&&actor.level!>=1&&actor.level!<=20?Math.ceil(actor.level!/2):undefined;
+}
+export function ancestryStealthActionModifiers(actor:Owner,action:string):NumericModifier[]{
+ return (action==='hide'||action==='sneak')&&owns(actor,roots.brightsoul)?[modifier(roots.brightsoul,-2)]:[];
+}
 export function ancestryEscapeModifiers(actor:Owner,action?:string):NumericModifier[]{
- return action==='escape'?[...(owns(actor,roots.muse)?[modifier(roots.muse,1)]:[]),...(owns(actor,roots.scales)?[modifier(roots.scales,1)]:[])]:[];
+ return action==='escape'?[...(owns(actor,roots.muse)?[modifier(roots.muse,1)]:[]),...(owns(actor,roots.scales)?[modifier(roots.scales,1)]:[]),...(owns(actor,roots.amorphous)?[modifier(roots.amorphous,1)]:[])]:[];
 }
 /** One degree change on the original rolled Escape result, not a cascade. */
 export function ancestryEscapeDegree(actor:Owner,degree:DegreeOfSuccess):DegreeOfSuccess{
  if(degree==='criticalFailure'&&owns(actor,roots.muse))return 'failure';
  if(degree==='success'&&(owns(actor,roots.muse)||owns(actor,roots.unfettered)||owns(actor,roots.lightless)))return 'criticalSuccess';
  return degree;
+}
+
+/** Aid check candidates belong to the acting aider or the actual recipient, not the aided roll. */
+export function ancestryAidCheckModifiers(aider:Owner,recipient:Owner):NumericModifier[]{
+ return [...(owns(aider,roots.village)?[modifier(roots.village,4)]:[]),...(owns(aider,roots.packHunter)?[modifier(roots.packHunter,2)]:[]),...(owns(recipient,roots.packHunter)?[modifier(roots.packHunter,2)]:[])];
+}
+/** Explicit rolled Sense Motive only; no blanket Perception or initiative bonus. */
+export function ancestrySenseMotiveModifiers(actor:Owner,action?:string):NumericModifier[]{
+ return action==='sense-motive'?[roots.straveika,roots.community].filter(row=>owns(actor,row)).map(row=>modifier(row,1)):[];
+}
+
+/** A published haunt's own trait, not its damage/effect traits, establishes
+ * Spirit Soother's permission. The ordinary detection rank still applies. */
+const spiritSoother={feat:'Spirit Soother',sourceId:'feats:2RmsQrLySNYQ4uIn',trait:'duskwalker',minimumLevel:5} as const;
+export function ancestryHauntBenefit(pc:Partial<Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>>,traits?:readonly string[]){
+ const active=!!pc.ancestry&&!!pc.heritage&&matchesAncestryFeat([spiritSoother.trait],pc.ancestry,pc.heritage)&&
+  traits?.some(t=>t.trim().toLowerCase()==='haunt')===true&&
+  (ownedFixedAncestrySource(pc.feats??[],pc.level??0,spiritSoother,revision)?.level??0)>=spiritSoother.minimumLevel;
+ return {automatic:active,disableModifiers:active?[modifier(spiritSoother,1)]:[]};
+}
+
+/** Live HP, not a permanently raised ancestry Speed. */
+export function ancestryAllSpeedModifiers(actor:Combatant):NumericModifier[]{
+ return owns(actor,roots.bloodsoaked)&&actor.maxHp>0&&actor.currentHp>0&&actor.currentHp*2<=actor.maxHp?[{source:roots.bloodsoaked.sourceId,type:'status',value:10}]:[];
 }

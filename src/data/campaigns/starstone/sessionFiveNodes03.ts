@@ -193,7 +193,7 @@ export const nodes: Record<string, SessionNode> = {
         {
           id: 'hs-s5-bypass-net',
           label: 'Lift the Hanging Officer’s Gear-Satchel & Set Grappling Hooks',
-          description: 'Quietly secure your grappling lines and claim the spare signal-gear left on the boarding ladder.',
+          description: 'Quietly secure grappling lines from your Adventurer’s Kit or the skiff’s boarding rig, then claim the spare signal-gear left on the boarding ladder.',
           setFlagOnSuccess: 's5_picket_cleared',
           lootFound: { name: 'Signal-Officer’s Brass Spyglass', gpValue: 0, description: 'Etched brass spyglass bearing the officer’s signal marks.' },
           additionalLootFound: [{ name: 'Moderate Ghost Charge & Alchemical Oil Set', gpValue: 35, description: 'Recovered from the officer’s waterproof satchel.' }],
