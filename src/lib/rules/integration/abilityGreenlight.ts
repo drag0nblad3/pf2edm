@@ -24,6 +24,7 @@ import {damageReactionGreenlightIssues} from './damageReactionGreenlight';
 import {enemyReactiveStrikeIssues} from './partyMovementReactionGreenlight';
 import {dockhandActionGreenlightIssues} from './dockhandActionGreenlight';
 import {enemyAbilityIssue} from '../combat/enemyAbilityLimits';
+import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 
 /** Automatic greenlight by execution for placed enemy abilities, grouped by
@@ -112,14 +113,16 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
  const d=bindPublishedMonsterSave(origin,id,g);
  if(!d)return ['Save ability not bound to the spawned actor'];
  const issues:string[]=[];
+ const exposure=d.occupiedAffliction&&publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
+ if(d.occupiedAffliction&&!exposure)return ['Occupied-space affliction source unavailable'];
  for(const degree of Object.keys(DEGREE_SHIFT) as DegreeOfSuccess[]){
   // A natural 11 (midRandom) plus this modifier lands exactly on the degree.
   const save=d.dc+DEGREE_SHIFT[degree];
   // Adjacent first, then one square out, level with the footprint's middle.
-  const fp=footprint(origin),spots=[[1+fp,6],[1+fp,6+Math.floor(fp/2)],[2+fp,6],[2+fp,6+Math.floor(fp/2)]];
+  const fp=footprint(origin),spots=d.occupiedAffliction?[[origin.x,origin.y],[origin.x+fp-1,origin.y+fp-1]]:[[1+fp,6],[1+fp,6+Math.floor(fp/2)],[2+fp,6],[2+fp,6+Math.floor(fp/2)]];
   let target:Combatant|undefined,snapshot,request;
   for(const [x,y] of spots){
-   target={...probeTarget(origin,x,false),y,saves:{fortitude:save,reflex:save,will:save},immunities:[],resistances:[],weaknesses:[]} as unknown as Combatant;
+   target={...probeTarget(origin,x,false),y,saves:{fortitude:exposure?exposure.dc+DEGREE_SHIFT.failure:save,reflex:save,will:save},immunities:[],resistances:[],weaknesses:[]} as unknown as Combatant;
    snapshot=initialCombatantSnapshot([origin,target]);
    request=[...publishedMonsterSaveCandidates(snapshot,origin.id,'ability-greenlight:'+degree,g)].find(candidate=>candidate.actionId===id);
    if(request?.actionId===id)break;
@@ -140,7 +143,18 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
    // HP-changing conditions may independently reduce HP. Damage receipt
    // must match the table exactly even in that case.
    const hpChanging=outcome.conditions.some(c=>c.name==='Drained');
-   if((damageEvent?.data.amount??0)!==expected||(!hpChanging&&lost!==expected))issues.push(degree+' HP loss '+lost+', damage receipt '+String(damageEvent?.data.amount??0)+', expected '+expected);
+   const exposureId=d.occupiedAffliction?.sourceItemId;
+   const secondary=exposureId?events.filter(e=>e.actionId===exposureId&&e.targetIds[0]===target.id):[];
+   const afflictionLost=secondary.filter(e=>e.type==='damage.after').reduce((sum,e)=>sum+Number(e.data.hpLost??0),0);
+   if((damageEvent?.data.amount??0)!==expected||(!hpChanging&&lost!==expected+afflictionLost))issues.push(degree+' HP loss '+lost+', damage receipt '+String(damageEvent?.data.amount??0)+', expected '+expected+' plus secondary HP loss '+afflictionLost);
+   if(exposureId){
+    const exposed=degree==='failure'||degree==='criticalFailure';
+    const checks=secondary.filter(e=>e.type==='check.degree');
+    const carrier=after.conditions.find(c=>c.name==='Affliction'&&c.affliction?.sourceItemId===exposureId);
+    if(exposed){
+     if(checks.length!==1||checks[0].data.degree!=='failure'||checks[0].data.saveType!=='fortitude'||carrier?.affliction?.occurrence.lifecycle.stage!==1)issues.push(degree+' missing exact secondary exposure and stage 1');
+    }else if(checks.length||carrier||secondary.length)issues.push(degree+' unexpected secondary exposure');
+   }
    const originAfter=routed.route.result.snapshot.state.find(c=>c.id===origin.id);
    if(originAfter?.actionsRemaining!==origin.actionsRemaining-d.actions)issues.push(degree+' action debit differs');
    if(d.authoredIndex!==undefined&&originAfter){

@@ -41,3 +41,36 @@ assert.ok(issues?.length&&issues.every(i=>/rider delta 0, expected 12/.test(i)),
 // Abilities outside every primitive family keep their prior census disposition.
 const other:EnemyAbility={...dog.ability,name:'Scent',ruleSlug:'scent'};
 assert.equal(abilityGreenlightIssues(dog.actor,other,dog.encounter),undefined);
+
+// Session 3 Rat Swarm: the target must be inside its footprint; the probe
+// must execute all four Reflex degrees and the separate disease exposure.
+import {bindPublishedMonsterSave,publishedMonsterSaveCandidates,PUBLISHED_MONSTER_SAVE_PREFIX} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
+{
+ const root='pathfinder-monster-core:6wPW2dvpt86Ou6bL';
+ let found=false;
+ for(const n of Object.values(INITIAL_SESSION_THREE.nodes)){
+  if(n.type!=='combat'||!n.encounter.enemies.some(e=>e.compendiumId===root))continue;
+  const actors:Combatant[]=[];
+  spawnEncounterEnemies(actors,n.encounter,[],new Set(),new Map(),'none',undefined,undefined,()=>10);
+  const placement=n.encounter.enemies.find(e=>e.compendiumId===root)!;
+  const actor=actors.find(a=>a.sourceEnemyId===placement.id)!;
+  const ability=actor.abilities!.find(a=>monsterAbilityRuleKey(a)==='swarming-bites')!;
+  assert.ok(ability);
+  assert.deepEqual(abilityGreenlightIssues(actor,ability,n.encounter),[]);
+  const origin={...actor,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+  const encounter={...n.encounter,ambientLight:'bright' as const};
+  const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:origin.id,nowSeconds:0,defensiveWindows:true,outcomeWindows:true};
+  const id=PUBLISHED_MONSTER_SAVE_PREFIX+root+'/swarming-bites';
+  assert.ok(bindPublishedMonsterSave(origin,id,g));
+  const pc={...origin,id:'swarm-probe',side:'pc' as const,size:'Medium' as const,spaceSquares:undefined,monsterSaveRoot:undefined,abilities:[],weapons:[],conditions:[],saves:{fortitude:0,reflex:0,will:0},reactionAvailable:false};
+  const candidates=(t:Combatant)=>[...publishedMonsterSaveCandidates(initialCombatantSnapshot([origin,t]),origin.id,'swarm-position',g)].filter(r=>r.actionId===id);
+  assert.equal(candidates(pc).length,1);
+  assert.equal(candidates({...pc,x:origin.x+footprintWidth(origin)}).length,0);
+  assert.equal(candidates({...pc,zFt:10}).length,0);
+  found=true;
+ }
+ assert.ok(found,'Campaign Rat Swarm placement missing');
+}
+console.log('Session 3 Rat Swarm: native occupied-space save, secondary affliction and legal target geometry.');

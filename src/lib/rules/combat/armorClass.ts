@@ -26,6 +26,7 @@ import {ownedCombatFlatModifiers} from '../imports/runtimeModifiers';
 import {hasCondition,getConditionValue,conditionWithinSourceReach} from './conditionState';
 import {monsterOriginDefenseModifiers} from '../integration/lowLevelMonsterPassives';
 import {trapFinderModifiers} from './trapFinderModifiers';
+import {publishedTerrainAdvantageOffGuard} from '../integration/publishedTerrainAdvantage';
 
 export function getEffectiveAC(
   target: Combatant,
@@ -35,7 +36,8 @@ export function getEffectiveAC(
   opts?: { spell?:boolean; ranged?: boolean; area?: boolean; extraCircumstanceAC?:number; activityOffGuard?:boolean; trapAttack?:boolean; ignoreLesserCover?:boolean; bombSourceId?:string; effectClock?:CompiledEffectClockContext; extraModifiers?:readonly NumericModifier[]; modifierAdjustments?:readonly NumericModifierAdjustment[] }
 ) {
   const {offGuard,flanked}=isOffGuardAgainst(target,attacker,allCombatants,opts?.ranged===false&&!opts?.area);
-  const isOffGuard=offGuard||opts?.activityOffGuard===true||aquaticOffGuard(target,tileMap);
+  const isOffGuard=offGuard||opts?.activityOffGuard===true||aquaticOffGuard(target,tileMap)||
+    (!!attacker&&!opts?.area&&!opts?.trapAttack&&publishedTerrainAdvantageOffGuard(attacker,target,tileMap));
   const owned=ownedCombatFlatModifiers(target,'ac',{raging:hasCondition(target,'Raging')});
   // Geometry and legacy effect adapters contribute candidates; C owns the
   // sign-specific typed stacking. Do not count inherited Off-Guard twice.
