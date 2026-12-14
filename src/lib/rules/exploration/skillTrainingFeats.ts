@@ -1,5 +1,6 @@
 import {ownsBamboozlingPerformance} from '../integration/bardFeatures';
 import {deceptiveTacticsPermanentRank} from '../combat/classFeatPassives';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {effectiveCombatSkillRank} from '../integration/temporaryMutagenSkills';
 import {thicketUntrainedDeception} from '../integration/liveCompiledEffects';
 import type {CompiledEffectState} from '../effects/compiledEffects';
@@ -121,8 +122,19 @@ export function projectKnowTheBeatLore(lores:readonly Lore[],feats:readonly Impo
  }
  return result;
 }
+/** Fixed trained Lore, rather than the scaling Additional Lore feat. */
+export function projectClassFeatLores(lores:readonly Lore[],feats:readonly ImportedFeat[],level:number,intelligence:number,className?:string):Lore[]{
+ const result=[...lores];
+ if(!ownsReviewedClassFeat({side:'pc',className,level,feats},{source:'feats:pgIrr8xrlCXbRAeo',name:'Underworld Investigator',className:'investigator',level:1},true))return result;
+ const indices=result.flatMap((l,i)=>loreIdentity(l.name)==='underworld'?[i]:[]);
+ if(!indices.length)result.push({name:'Underworld Lore',profRank:2,modifier:intelligence+level+2});
+ else if(indices.length===1&&result[indices[0]].profRank===0){
+  const i=indices[0];result[i]={...result[i],profRank:2,modifier:result[i].modifier+level+2};
+ }
+ return result;
+}
 /** Build a new specific Lore from an assigned skill/general feat. */
-export function builderAdditionalLores(feats:readonly ImportedFeat[],base:readonly Lore[],level:number,intelligence:number):Lore[]{
+export function builderAdditionalLores(feats:readonly ImportedFeat[],base:readonly Lore[],level:number,intelligence:number,className?:string):Lore[]{
  const lores=[...base],seen=new Set(base.map(l=>loreIdentity(l.name)));
  for(const feat of feats){
    const id=additionalLoreChoice(feat.name,feat.extra);
@@ -134,7 +146,7 @@ export function builderAdditionalLores(feats:readonly ImportedFeat[],base:readon
    const name=id.replace(/(^|[ -])\p{L}/gu,s=>s.toUpperCase())+' Lore';
    lores.push({name,profRank:rank,modifier:intelligence+level+rank});
  }
- return projectKnowTheBeatLore(projectFixedAdditionalLores(lores,feats,level,intelligence),feats,level,intelligence);
+ return projectClassFeatLores(projectKnowTheBeatLore(projectFixedAdditionalLores(lores,feats,level,intelligence),feats,level,intelligence),feats,level,intelligence,className);
 }
 /** Only native builder-derived Lore increases are applied here. Imported
  * blueprints have their own advancement path; do not double-count them. */
@@ -150,7 +162,7 @@ export function advanceAdditionalLores(pc:CharacterSheet,toLevel:number,intellig
  // Older native sheets can have an unparameterized grant or missing row.
  // Reconcile the exact granted identities at the new level, not imported
  // sheets and not unrelated Lore choices.
- return pc.source==='builder'?projectKnowTheBeatLore(projectFixedAdditionalLores(advanced,pc.feats.filter(f=>f.level<=pc.level),toLevel,pc.attributes.int+intelligenceDelta),pc.feats.filter(f=>f.level<=pc.level),toLevel,pc.attributes.int+intelligenceDelta):advanced;
+ return pc.source==='builder'?projectClassFeatLores(projectKnowTheBeatLore(projectFixedAdditionalLores(advanced,pc.feats.filter(f=>f.level<=pc.level),toLevel,pc.attributes.int+intelligenceDelta),pc.feats.filter(f=>f.level<=pc.level),toLevel,pc.attributes.int+intelligenceDelta),pc.feats.filter(f=>f.level<=pc.level),toLevel,pc.attributes.int+intelligenceDelta,pc.className):advanced;
 }
 
 /** Lore-specific Assurance never applies to a different Lore or a normal skill. */
