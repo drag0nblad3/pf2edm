@@ -81,15 +81,19 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
     }
     if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
       if(hotspot.undeadEmpathy&&skill!=='diplomacy')continue;
-      const base=explorationSkillModifier(actor,skill,baseAuthoredSkillAction(hotspot.checkAction));
-      if(!Number.isSafeInteger(base))continue;
       const action=baseAuthoredSkillAction(hotspot.checkAction);
+      const context={targetTraits:hotspot.targetTraits,performanceSpecialty:hotspot.performanceSpecialty};
+      const base=explorationSkillModifier(actor,skill,action,context);
+      if(!Number.isSafeInteger(base))continue;
       const support=familiarSkillSupport(actor,skill,action);
       const authored=authoredSkillModifiers(hotspot,actor,skill);
-      const modifiers=[...sessionSkillModifiers(actor,skill),...authored,...support,...investigation];
-      const modifier=action==='force-open-pry'?pryingCheckModifier(actor,base,[...authored,...support]):action==='climb'||action==='gather-information'||action==='decipher-writing'||action==='perform'
-        ?resolveContextualFeatCheck(actor,action,skill,base,modifiers).total
-        :kit?toolkitCheckModifier(actor,skill,kit,[...support,...authored,...investigation]):base+stackModifiers(modifiers).total;
+      const contextual=action==='climb'||action==='gather-information'||action==='decipher-writing'||action==='perform'
+        ?resolveContextualFeatCheck(actor,action,skill,0).trace.map(t=>t.modifier):[];
+      const extra=[...authored,...support,...investigation,...contextual];
+      const modifiers=[...sessionSkillModifiers(actor,skill),...extra];
+      const modifier=action==='force-open-pry'?pryingCheckModifier(actor,undefined,extra):kit
+        ?toolkitCheckModifier(actor,skill,kit,extra,action,context)
+        :explorationSkillModifier(actor,skill,action,{...context,extra:modifiers});
       const tool=action==='force-open-pry'?ownedPryingTool(actor):undefined;
       const label=authoredSkillLabel(hotspot,skill)+(action==='force-open-pry'?(tool?(tool.bonus?' · Levered crowbar':' · '+ADVENTURERS_KIT_NAME):' · No kit or levered crowbar'):'');
       checks.push({actor,label,modifier,dc:ancestrySocialCheckDC(actor,skill,action,hotspot.dc),...(hotspot.checkAction?{actionSkill:skill}:{})});
