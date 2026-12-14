@@ -363,3 +363,28 @@ import {strikeWeaponNativeIssues} from '../src/lib/rules/integration/strikeWeapo
  assert.deepEqual(strikeGreenlightIssues(watchmage,bow.id,encounter),[]);
  console.log('Campaign Watchmage Eldritch Arms: selected magical bow, force packet, source loss, native Strike.');
 }
+
+import {S5_WHARF_SHAKEDOWN_ENCOUNTER} from '../src/data/sessionFive';
+import {ownedNaturalMagicStrike} from '../src/lib/rules/integration/publishedNaturalMagic';
+import {fixedStrikeRange,rangedStrikeLimitFt} from '../src/lib/rules/combat/weaponRange';
+{
+ const placement=S5_WHARF_SHAKEDOWN_ENCOUNTER.enemies.find(e=>e.id==='s5-wharf-draxie-1')!;
+ assert.ok(placement);
+ const encounter={...S5_WHARF_SHAKEDOWN_ENCOUNTER,enemies:[placement]};
+ const draxie=initializeCombatants([],encounter,[]).find(a=>a.side==='enemy')!;
+ const spark=draxie.weapons.find(w=>w.id==='hfMabMzyolY9p2Gw')!;
+ assert.ok(ownedNaturalMagicStrike(draxie,spark));
+ assert.deepEqual(fixedStrikeRange(spark),{limitFt:20});
+ assert.equal(rangedStrikeLimitFt(spark,20,6),20);
+ assert.deepEqual(strikeDamageSource(draxie,spark),{magical:true,ghostTouch:false,materials:[]});
+ assert.deepEqual(strikeWeaponNativeIssues(draxie,spark,encounter),[]);
+ assert.deepEqual(strikeGreenlightIssues(draxie,spark.id,encounter),[]);
+ const noRoot={...draxie,monsterSaveRoot:undefined};
+ assert.equal(ownedNaturalMagicStrike(noRoot,spark),false);
+ assert.notEqual(strikeDamageSource(noRoot,spark)?.magical,true);
+ assert.ok(strikeWeaponNativeIssues(noRoot,spark,encounter).length);
+ assert.equal(ownedNaturalMagicStrike(draxie,{...spark,rangeIncrementFt:40}),false);
+ assert.equal(ownedNaturalMagicStrike(draxie,{...spark,damageBonus:99}),false);
+ assert.equal(ownedNaturalMagicStrike(draxie,draxie.weapons.find(w=>w.name==='Jaws')!),false);
+ console.log('Pearl-Lure Draxie: exact magical ranged source, native Strike and 20-foot maximum.');
+}
