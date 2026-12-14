@@ -4,12 +4,11 @@ import {isDniFeat} from './compendium/contentDni';
 import {familiarSkillSupport} from './rules/exploration/familiarSkillSupport';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {effectiveExplorationSkillRank,explorationTemporaryLores} from './rules/integration/temporaryMutagenSkills';
-import {timedConsumableSkillModifiers} from './rules/integration/timedConsumableEffects';
 import {hasIncapacitatingCondition,sessionSkillModifiers,challengePerceptionModifier} from './campaigns/challengeChecks';
 import {stackModifiers} from './rules/resolution/modifiers';
 import {resolveCheck,evaluateCheckDegree,applyDegreeAdjustments,type DieRoller} from './rules/resolution/checks';
 import {assuranceResult} from './rules/exploration/medicineFeats';
-import {explorationSkillModifier} from './rules/exploration/untrainedImprovisation';
+import {explorationSkillModifier,selectedExplorationLoreModifier} from './rules/exploration/untrainedImprovisation';
 import {resolveContextualFeatCheck} from './rules/imports/runtimeModifiers';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
 import {ownsActionSource,actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredDegreeAdjustments,authoredSkillModifiers,authoredLoreSubstitution,baseAuthoredSkillAction} from './rules/exploration/authoredSkillActions';
@@ -96,20 +95,20 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
     }
     const loremaster=loremasterCheckLore(hotspot,actor);
     if(loremaster&&validDc(hotspot.dc)){
-      const bonus=stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',baseAuthoredSkillAction(hotspot.checkAction)),...investigation]).total;
-      checks.push({actor,label:loremaster.name,modifier:loremaster.modifier+bonus,dc:hotspot.dc});
+      const modifier=selectedExplorationLoreModifier(actor,loremaster,baseAuthoredSkillAction(hotspot.checkAction),[...sessionSkillModifiers(actor,'lore'),...investigation]);
+      checks.push({actor,label:loremaster.name,modifier,dc:hotspot.dc});
     }
     const substitution=authoredLoreSubstitution(hotspot,actor);
     if(substitution&&validDc(hotspot.dc)){
       const lores=explorationTemporaryLores(actor).filter(l=>normalizeLore(l.name)===substitution.name);
       if(lores.length===1&&[2,4,6,8].includes(lores[0].profRank??0)&&Number.isSafeInteger(lores[0].modifier)){
         const lore=lores[0];
-        const modifier=lore.modifier+stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',baseAuthoredSkillAction(hotspot.checkAction)),...substitution.modifiers,...investigation]).total;
+        const modifier=selectedExplorationLoreModifier(actor,lore,baseAuthoredSkillAction(hotspot.checkAction),[...sessionSkillModifiers(actor,'lore'),...substitution.modifiers,...investigation]);
         checks.push({actor,label:lore.name,modifier,dc:hotspot.dc});
       }
     }
     if (hotspot.alternateLore&&validDc(hotspot.alternateLore.dc)) for (const lore of explorationTemporaryLores(actor)) {
-      if ((lore.profRank??0) > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: lore.modifier+stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',hotspot.checkAction),...investigation]).total, dc: hotspot.alternateLore.dc });
+      if ((lore.profRank??0) > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: selectedExplorationLoreModifier(actor,lore,hotspot.checkAction,[...sessionSkillModifiers(actor,'lore'),...investigation]), dc: hotspot.alternateLore.dc });
     }
   }
   return checks.sort((a,b) => hotspot.isSecret?b.modifier-a.modifier:(b.modifier-b.dc)-(a.modifier-a.dc))[0];

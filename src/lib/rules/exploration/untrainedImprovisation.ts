@@ -56,5 +56,11 @@ export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,act
 export function explorationLoreModifier(actor:CharacterSheet,lore:CharacterSheet['lores'][number]):number{
  const subject=mutagenLoreSubject(lore.name),matches=subject?explorationTemporaryLores(actor).filter(l=>mutagenLoreSubject(l.name)===subject):[];
  const effective=matches.length===1?matches[0]:lore;
- return effective.modifier+untrainedAttributeBonus(actor,effective.profRank,effective.modifier,actor.attributes?.int)+stackModifiers([...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore','recall-knowledge'),...wornLoreModifiers(actor,subject,effective)]).total;
+ return selectedExplorationLoreModifier(actor,effective,'recall-knowledge');
+}
+/** The caller has already selected a legal Lore row (permanent or temporary).
+ * Do not replace that row, invent a subject or apply the item bonus twice. */
+export function selectedExplorationLoreModifier(actor:CharacterSheet,lore:CharacterSheet['lores'][number],action?:string,extra:readonly NumericModifier[]=[]):number{
+ const subject=mutagenLoreSubject(lore.name);
+ return lore.modifier+untrainedAttributeBonus(actor,lore.profRank,lore.modifier,actor.attributes?.int)+stackModifiers([...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',action),...wornLoreModifiers(actor,subject,lore),...extra]).total;
 }

@@ -323,3 +323,28 @@ const nativeHerbal={...herbal,feats:herbal.feats.map(f=>f.publishedFeatSourceId=
 assert.equal(naturalMedicineIngredientDelta(nativeHerbal,2,'nature',false,[]),2);
 const nativeCurse={...curseReader,feats:curseReader.feats.map(f=>f.publishedFeatSourceId===lowLevelSkillSources.familiarOddities?{...f,category:'Archetype' as const}:f)};
 assert.equal(contextualLowLevelSkillModifiers(nativeCurse,cursedItem,'occultism')[0]?.value,2);
+
+
+// Named Lore gear is already implemented in the worn Lore owner; authored
+// alternate Lore and owned Lore substitutions must use that same stack.
+import {lookupEquipment as lookupLoreGear} from '../src/lib/equipmentCompendium';
+{
+ const level=5,int=2,rank=2 as const,modifier=level+int+rank;
+ for(const [id,subject,value] of [
+  ['equipment:SoafdwQVWhs26qsk','Warfare',1],['equipment:q6Wdgi5fE1zovsYh','Warfare',1],
+  ['equipment:KpXVjLp5JroHDz4v','Sailing',1],['equipment:Hrz5Uv7wG4UZCR4F','Sailing',2]
+ ] as const){
+  const source=lookupLoreGear(id);
+  assert.ok(source?.type==='equipment',id);
+  const plain={...base,level,attributes:{...base.attributes,int},feats:[],equipment:[source.n],equipmentSourceIds:{[source.n]:id},inventory:undefined,
+   lores:[{name:subject+' Lore',profRank:rank,modifier}],persistentConditions:[]};
+  const inventory=ensureCharacterInventory(plain);
+  assert.ok(inventory.some(i=>i.equipmentSourceId===id),id);
+  const actor={...plain,inventory:inventory.map(i=>i.equipmentSourceId===id?{...i,carryState:'worn' as const,invested:true,containerId:undefined}:i)};
+  const h:ExplorationHotspot={id:'named-lore-item',label:'Use local knowledge',description:'Authored Lore alternative',alternateLore:{names:[subject],dc:20},outcomes:{success:'Found'}};
+  assert.equal(resolveExplorationCheck(h,[actor],'auto')?.modifier,modifier+value,id);
+  assert.equal(resolveExplorationCheck(h,[{...actor,inventory:actor.inventory.map(i=>({...i,invested:false}))}],'auto')?.modifier,modifier,id);
+  assert.equal(resolveExplorationCheck(h,[{...actor,inventory:actor.inventory.map(i=>({...i,carryState:'stowed' as const}))}],'auto')?.modifier,modifier,id);
+  assert.equal(resolveExplorationCheck(h,[{...actor,lores:[{...actor.lores[0],modifier:modifier+3}]}],'auto')?.modifier,modifier+3,id);
+ }
+}
