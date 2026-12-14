@@ -74,3 +74,11 @@ export function ownedDrinkStack(pc:Pick<CharacterSheet,'consumables'>,i:Inventor
  return matches.length===1&&(c.category==='potion'||c.category==='elixir'||c.category==='scroll'&&!!c.scrollSpell||c.category==='bomb'&&!!c.equipmentSourceId&&!c.riderManual&&!!c.damageFormula||c.category==='other'&&(!!objectItemReview(c.equipmentSourceId)||!!preventiveDoseEffect(c)||isVoidHealingOilSource(c)&&publishedHealingActivationBound(c)))&&!c.infused&&!c.quickAlchemyExpiry&&
   Number.isSafeInteger(c.quantity)&&Number.isSafeInteger(c.usedThisSession)&&c.usedThisSession>=0&&c.quantity-c.usedThisSession===i.quantity;
 }
+
+/** Shared destinations for the roster's acquisition and repacking controls. */
+export function inventoryStorageOptions(items:readonly InventoryItemEntry[]){
+ return items.filter(i=>i.category==='container'&&i.quantity===1&&i.carryState!=='dropped'&&!i.containerId)
+  .map(i=>{const load=containerLoad(items,i.id),rule=containerRule(i),duplicate=items.filter(x=>x.category==='container'&&x.name===i.name).length>1;
+   const capacity=rule&&i.equipmentSourceId==='equipment:DujblC14ytJEZMaz'&&i.carryState==='worn'?20:rule?.capacity;
+   return {id:i.id,label:i.name+(duplicate?' ('+i.id.slice(-6)+')':'')+' · '+(load.unknown?'unknown':String(load.light/10))+(capacity===undefined?' Bulk (capacity unverified)':' / '+capacity/10+' Bulk')};});
+}

@@ -1,3 +1,4 @@
+import {ongoingSelfishnessResistance} from '../progression/champion';
 import {levelSixResistances} from '../combat/levelSixClassFeats';
 import {wornContextualResistances,wornPersistentResistance} from './wornResistanceEquipment';
 import {timedPersistentDamageResistance} from './timedConsumableEffects';
@@ -21,7 +22,8 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const exploit=strikeExploit(source,target,extra?.physicalAttack===true);
   // A reaction grants resistance against this event only. Merge with ordinary
   // defenses before IWR rather than reducing raw damage and stacking twice.
-  const reactionResistance=extra?.reactionResistance;
+  const ongoing=source&&!extra?.falling&&!extra?.persistentRecovery?.length&&!extra?.persistentOrigin?ongoingSelfishnessResistance(target,source.id):0;
+  const reactionResistance=Math.max(extra?.reactionResistance??0,ongoing);
   // Cobra Stance: poison resistance equal to half level.
   const poisonResistance=stancePoisonResistance(target);
   const dragonResistance=source?.traits?.includes('dragon')?actorDraconicResistance(target,source):undefined;

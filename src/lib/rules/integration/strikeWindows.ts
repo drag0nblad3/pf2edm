@@ -124,7 +124,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
   const paid=reactionChanges.filter(c=>c.type==='strike.redirect-recipient');
   if(paid.length>1)throw Error('Multiple redirection recipients');
   const receipt=paid[0];
-  const plan=receipt?redirectDamageRecipient(state,phase.plan,receipt.entityId):phase.plan;
+  const plan=receipt?redirectDamageRecipient(state,phase.plan,receipt.entityId,true):phase.plan;
   if(!plan||receipt&&(receipt.data.eventId!==trigger.id||receipt.data.originalTargetId!==phase.plan.targetId||receipt.data.mode!==undefined&&receipt.data.attackerId!==trigger.actorId))throw Error('Invalid redirection response');
   return settleDamageWindows(state,{...phase.input,targetId:plan.targetId},plan,geometry,random,[],[],false,true);
  }

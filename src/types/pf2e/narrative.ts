@@ -224,6 +224,8 @@ export type RestAvailability = 'full' | 'short_only' | 'none';
 export interface NodeRestRules {
   /** Authored availability of fresh wilderness remedies for Natural Medicine. */
   freshMedicineIngredients?: true;
+  /** Explicit wilderness location for Fresh Ingredients; not inferred from scene prose. */
+  wildernessMedicine?: true;
   /** Whether an 8-hour Long Rest ('full'), only 10-minute short rests ('short_only'), or no rest ('none') is permitted here. */
   restAvailability?: RestAvailability;
   /** Optional cap on 10-minute short-rest windows at this scene when time pressure is ticking (e.g. 2 = 20 minutes). */
@@ -254,6 +256,11 @@ export interface HubScene extends NodeRestRules {
 }
 
 export interface DialogueOption extends FlagGate {
+  /** Explicit scene facts for source-owned skill feat contributions. */
+  sameFaithActorIds?:string[];
+  physicallyMenacingActorIds?:string[];
+  performanceSpecialty?:'acting'|'comedy'|'dance'|'keyboards'|'oratory'|'percussion'|'singing'|'strings'|'winds';
+  crimeInvestigation?:true;
   /** Explicit authored target facts for contextual social checks. */
   targetTraits?:string[];
   claimedTerritoryOwnerIds?:string[];
@@ -317,6 +324,11 @@ export interface SqueezePassage {
   largestSqueezableSize?:'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
 }
 export interface ExplorationHotspot {
+  /** Explicit scene facts for source-owned skill feat contributions. */
+  sameFaithActorIds?:string[];
+  physicallyMenacingActorIds?:string[];
+  performanceSpecialty?:'acting'|'comedy'|'dance'|'keyboards'|'oratory'|'percussion'|'singing'|'strings'|'winds';
+  crimeInvestigation?:true;
   /** Exact actor IDs whose claimed territory contains this interaction. */
   claimedTerritoryOwnerIds?:string[];
   /** Published traits of the specific creature receiving this check. */

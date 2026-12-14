@@ -1,3 +1,4 @@
+import {STEAL_SHADOW,applyStealShadowChange} from './stealShadow';
 import {BUCK,applyBuck} from './buck';
 import {placeSeparated} from './mountedCombat';
 import {MOUNT_EFFECT,applyMount} from './mountAction';
@@ -5,6 +6,7 @@ import {ENTREAT_EFFECT,applyEntreatChange} from './entreatSpirit';
 import {MASK_TRANSFORM_EFFECT,applyMaskTransformChange} from './maskFamiliarAction';
 import {familiarAid,spendFamiliarAid} from './familiarAid';
 import {FAMILIAR_UTILITY,applyUtility} from './minionCommand';
+import {reconcileWaterbound} from './monsterWaterbound';
 import {reconcileAquaticBreath} from './aquaticBreath';
 import {extinguishSubmergedFire} from './persistentDamage';
 import {waterSprintRank} from '../combat/waterSprint';
@@ -123,7 +125,7 @@ export {actorFor,payment,validateBasicAction,payBasicAction} from './basicCombat
 import {reconcileCombatMutation} from './combatMutationReconciliation';
 export {reconcileCombatMutation} from './combatMutationReconciliation';
 export function mutate(state: Readonly<Combatant[]>, change: StateChange,regeneration?:RegenerationDamageAuthority,geometry?:RetchGeometry,tiles:Map<string,GridTile>|undefined=geometry?.tileMap,board:import('../../../types/pf2e').CombatEncounterData|undefined=geometry?.encounter): Combatant[] {
-  const next=placeSeparated(state,reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board),geometry?.nowSeconds),board,tiles);
+  const next=placeSeparated(state,reconcileCombatMutation(state,mutateRaw(state,change,regeneration,geometry,tiles,board),geometry?.nowSeconds),board,tiles).map(a=>reconcileWaterbound(a,tiles));
   assertRegenerationMutation(state,next,change,regeneration);
   return next;
 }
@@ -196,6 +198,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change,geometry);
   if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change,regeneration);
   if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change,regeneration);
+  if(change.type==='condition.cumulative-elapsed')return applyStealShadowChange(state,change,geometry);
   if(change.type===REVIVAL_TREATMENT)return applyResuscitateChange(state,change,geometry);
   if(change.type===POISON_TREATMENT)return applyPoisonTreatmentChange(state,change,geometry);
   if(change.type===FIRST_AID_TREATMENT)return applyFirstAidChange(state,change,geometry);
@@ -271,7 +274,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
           if(!geometry)throw Error('Missing flight clock');
           c=spendRoundUse(c,burst.key,{encounterId:geometry.encounter.id,round:geometry.round});
         }
-        return { ...expireGunslingerOpeningMove(c), lastRaiseShieldAction:false,combatAssessmentOffer:undefined, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB&&!isRadialFollowup(change.source.id)?{lastStrikeHit:undefined}:{}) };
+        return { ...expireGunslingerOpeningMove(c), lastRaiseShieldAction:false,combatAssessmentOffer:undefined, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB&&change.source.id!==STEAL_SHADOW&&!isRadialFollowup(change.source.id)?{lastStrikeHit:undefined}:{}) };
       }
       case STANCE_ENTER_EFFECT: return applyStanceEnterChange(c,change);
       case CONDITION_TRANSITION: {

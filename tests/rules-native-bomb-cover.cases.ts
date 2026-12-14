@@ -157,6 +157,65 @@ import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 }
 console.log('Alchemist Goggles: native generated Quick Vial source, ordinary throw and Quick Bomber');
 
+// Published shrapnel material and Dread Ampoule rider, through owned native throws.
+import {publishedBombItem,publishedBombExtraMechanics} from '../src/lib/alchemistClass';
+const extraBombRows=[
+ ['equipment:ds0OdA989ZZw9km1','fear',1],['equipment:IvFEJqp2MUew65nQ','fear',3],
+ ['equipment:kpJmjm843vaMZjIu','fear',11],['equipment:MCHYtxP8E7njLC3s','fear',17],
+ ['equipment:2zDOPJy5goJjRREN','cold-iron',2],['equipment:19njoGhqVm3UYsn1','cold-iron',4],
+ ['equipment:YZ8WY378H1WFaD6s','cold-iron',12],['equipment:qmFVrqzvkGU9g5lt','cold-iron',18],
+ ['equipment:QvfHp3lgIQqqiCQF','silver',3],['equipment:WCA8vovbzZuoHzu9','silver',11],['equipment:ECqOpC2J3dc6kNjM','silver',17],
+] as const;
+for(const [id,kind,level] of extraBombRows){
+ const source=lookupEquipment(id)!;
+ const bound=publishedBombItem(source);
+ assert.ok(bound&&!bound.riderManual,source.n);
+ assert.equal(bound.itemLevel,level);
+ const mechanic=publishedBombExtraMechanics(id);
+ if(kind==='fear')assert.ok(mechanic?.effectTraits?.includes('mental'));
+ else assert.equal(mechanic?.material,kind);
+ if(level>4)continue; // Higher tiers share the same published contract.
+ const item:ConsumableItem={...bound,id:'new-bomb',quantity:1,usedThisSession:0};
+ const owner:Combatant={...hero,x:0,y:0,size:'Medium',level:4,playerAttributes:{str:0,dex:2,con:0,int:0,wis:0,cha:0},className:undefined,conditions:[],feats:[],consumables:[item],heldWeaponHands:{},heldItemHands:{'held-bomb':1},carriedItems:[{id:'held-bomb',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
+ const target:Combatant={...enemy,x:2,y:0,size:'Medium',conditions:[],feats:[],shield:undefined,reactionAvailable:false,currentHp:100,maxHp:100,immunities:[],resistances:[],weaknesses:kind==='fear'?[]:[{type:kind,value:5}]};
+ const near:Combatant={...target,id:'near-bomb',x:2,y:1,weaknesses:kind==='fear'?[]:[{type:kind,value:5}]};
+ const attack=getEffectiveAttackBonus(owner,bombWeaponProfile(owner,item),target).bonus;
+ target.ac=attack+5;
+ const tiles=new Map(),g={...defensiveGeometry.strike!,turnOwnerId:owner.id,tileMap:tiles};
+ const use=(t:Combatant,b:Combatant,die=0.45)=>routeNativeBomb(initialCombatantSnapshot([owner,t,b]),'extra-bomb:'+id,owner.id,t.id,{kind:'held',itemId:item.id},g,{next:()=>die});
+ const planned=planBombStrike([owner,target,near],owner.id,owner.id,target.id,item.id,{next:()=>0.45},tiles);
+ assert.ok(planned.ok&&planned.plan.degree==='success',JSON.stringify(planned));
+ const used=use(target,near);
+ assert.ok(used.kind==='native'&&used.result.status==='completed',JSON.stringify(used));
+ const after=used.result.snapshot.state;
+ const a=after.find(c=>c.id===owner.id)!,t=after.find(c=>c.id===target.id)!,b=after.find(c=>c.id===near.id)!;
+ assert.equal(a.actionsRemaining,2);assert.equal(a.attacksThisTurn,1);
+ assert.equal(a.consumables?.[0].usedThisSession,1);assert.equal(a.heldItemHands?.['held-bomb'],undefined);
+ if(kind==='fear'){
+  assert.equal(t.conditions.find(c=>c.name==='Frightened')?.value,1);
+  assert.ok(!b.conditions.some(c=>c.name==='Frightened'));
+  const crit=use({...target,ac:attack-3},near);
+  assert.ok(crit.kind==='native'&&crit.result.status==='completed');
+  assert.equal(crit.result.snapshot.state.find(c=>c.id===target.id)?.conditions.find(c=>c.name==='Frightened')?.value,2);
+  const immune=use({...target,immunities:['mental']},{...near,immunities:['fear']});
+  assert.ok(immune.kind==='native'&&immune.result.status==='completed');
+  assert.equal(immune.result.snapshot.state.find(c=>c.id===target.id)?.currentHp,100);
+  assert.equal(immune.result.snapshot.state.find(c=>c.id===near.id)?.currentHp,100);
+  assert.ok(!immune.result.snapshot.state.find(c=>c.id===target.id)?.conditions.some(c=>c.name==='Frightened'));
+ }else{
+  assert.equal(t.currentHp,100-planned.plan.damage.find(d=>d.targetId===target.id)!.amount-5);
+  assert.equal(b.currentHp,100-item.splashDamage!-5);
+  const miss=use({...target,ac:attack+15},near);
+  assert.ok(miss.kind==='native'&&miss.result.status==='completed');
+  assert.equal(miss.result.snapshot.state.find(c=>c.id===target.id)?.currentHp,100-item.splashDamage!-5);
+ }
+ const replay=routeNativeBomb(used.result.snapshot,'extra-bomb:'+id,owner.id,target.id,{kind:'held',itemId:item.id},g,{next:()=>{throw Error('replay rolled');}});
+ assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
+ assert.deepEqual(replay.result.snapshot.state,after);
+}
+assert.equal(publishedBombExtraMechanics('equipment:forged'),undefined);
+console.log('Dread Ampoule, Nail Bomb and Silverscrap Bomb: source tiers, native stock, rider immunity, material weakness and splash');
+
 import {addInventoryItem,ensureCharacterInventory,setInventoryItemInvested} from '../src/lib/inventoryState';
 import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
 {
