@@ -60,3 +60,31 @@ const back=moveThroughPublishedAreaHazard(leave.snapshot,deadfall,board(),leave.
 assert.ok(back&&!back.triggered);
 assert.equal(back.snapshot.state.combatants[0].currentHp,96);
 console.log('Published area hazard uses a paid native Step, atomic returned hazard envelope, exact restored receipt and no retrigger.');
+
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {disableSimpleHazard,restoreSimpleHazardState} from '../src/lib/rules/exploration/hazardState';
+import {publishedAreaDisableChecks} from '../src/lib/rules/exploration/publishedAreaDisable';
+// Existing Wary Disarmament defense applies to the actual disabler only,
+// not an adjacent ally or a normal tripwire entry.
+const waryFeat=classifyImportedFeat('Wary Disarmament','Skill',2);
+const saveDc=bindPublishedAreaHazard(deadfall,board())!.profile.dc;
+const waryActor={...actor('wary',3,3),feats:[waryFeat],skillRanks:{thievery:4},saves:{fortitude:0,reflex:saveDc-12,will:0}};
+const waryAlly={...waryActor,id:'wary-ally',x:4,y:4};
+const waryDiscovered={...initialSimpleHazardState(deadfall),phase:'discovered' as const};
+const disableEvidence=publishedAreaDisableChecks(deadfall.sourceId).find(e=>e.statistic==='thievery')!;
+const failed=disableSimpleHazard({...deadfall,disable:disableEvidence},waryDiscovered,{id:waryActor.id,currentHp:100,statistic:'thievery',modifier:0,rank:4},true,'wary-area-disable',()=>1)!;
+assert.equal(failed.check?.degree,'criticalFailure');
+const warySnapshot:RuleSnapshot<HazardSettlementState>={revision:0,receipts:[],state:{hazard:failed.state,combatants:[waryActor,waryAlly]}};
+const defended=settlePublishedAreaEntry(warySnapshot,deadfall,board(),0,{next:()=>.51})!;
+assert.ok(defended);
+const degree=(id:string)=>defended.receipt.events.find(e=>e.type==='check.degree'&&e.targetIds[0]===id)?.data.degree;
+assert.equal(degree(waryActor.id),'success');
+assert.equal(degree(waryAlly.id),'failure');
+const spent=defended.snapshot.state.hazard;
+assert.equal('failedThieveryDisable' in spent,false);
+assert.deepEqual(restoreSimpleHazardState(deadfall,JSON.parse(JSON.stringify(spent))),spent);
+assert.deepEqual(settlePublishedAreaEntry(defended.snapshot,deadfall,board(),defended.snapshot.revision,{next:()=>{throw Error('Spent hazard replay rolled');}})?.receipt,defended.receipt);
+const normal=reservePublishedAreaEntry({...warySnapshot,state:{...warySnapshot.state,hazard:waryDiscovered}},deadfall,board(),0,{actorId:waryActor.id,from:{x:2,y:3,zFt:0},transactionId:'wary-ordinary-entry',stepAuthorized:true})!;
+const ordinary=settlePublishedAreaEntry(normal,deadfall,board(),normal.revision,{next:()=>.51})!;
+assert.equal(ordinary.receipt.events.find(e=>e.type==='check.degree'&&e.targetIds[0]===waryActor.id)?.data.degree,'failure');
+console.log('Area hazard Wary Disarmament: immediate failed disabler only, valid spent state and exact receipt replay.');
