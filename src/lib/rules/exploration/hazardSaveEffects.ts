@@ -54,6 +54,7 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
     Object.values(d.rows).some(r=>![0,.5,1,2].includes(r.multiplier)||r.persistent&&!isReviewedAmountFormula(r.persistent.formula)||r.increase&&(typeof r.increase.amount==='string'?!isReviewedAmountFormula(r.increase.amount):!Number.isSafeInteger(r.increase.amount)||r.increase.amount<=0)))return;
  const timed=Object.values(d.rows).flatMap(row=>row.conditions??[]).filter(g=>g.name==='Fleeing');
  if(timed.length&&(typeof area.nowSeconds!=='number'||!Number.isSafeInteger(area.nowSeconds)||area.nowSeconds<0||timed.some(g=>!Number.isSafeInteger(area.nowSeconds!+g.durationRounds*6))))return;
+ const damaging=Object.values(d.rows).some(row=>row.multiplier>0||!!row.persistent);
  const originTraits=archive.records[d.sourceId as keyof typeof archive.records]?.system.traits.value as readonly string[]|undefined;
  const rolled=[{formula:d.formula,type:d.damageType},...(d.extraPackets??[])].map(p=>({type:p.type,amount:area.recipients.length?rollReviewedFormula(p.formula,roll):0}));
  const base=rolled.reduce((sum,p)=>sum+p.amount,0);
@@ -66,7 +67,7 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
   // Wary Disarmament: only the actual failed disabler, on this immediate
   // hazard response. Ordinary entry and later routine effects omit the ID.
   modifiers.push(...waryDisarmamentModifiers(target,failedDisableActorId));
-  const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...new Set([...d.traits,...(originTraits?.includes('trap')?['trap']:[])])],modifiers,originTraits);
+  const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...new Set([...d.traits,...(originTraits?.includes('trap')?['trap']:[])])],modifiers,originTraits,{damaging,magical:d.magical});
   const rule=d.rows[check.degree],packets=rolled.map(p=>({...p,amount:scaleDamage(p.amount,rule.multiplier)})).filter(p=>p.amount>0);
   const conditions:ConditionInstance[]=rule.persistent?[{name:'Persistent Damage',damageFormula:rule.persistent.formula,damageType:rule.persistent.type}]:[];
   if(rule.prone)conditions.push({name:'Prone'});
