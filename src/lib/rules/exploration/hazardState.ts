@@ -1,5 +1,6 @@
 import type {SceneHazardPlacement} from '../../../types/pf2e';
 import {readHazardCheckEvidence,resolveHazardCheck,type HazardCheckActor} from './hazardChecks';
+import type {DegreeAdjustment} from '../resolution/checks';
 import type {DieRoller} from '../resolution/checks';
 import {validRearmCooldown,type RearmCooldown} from '../effects/rearmLifecycle';
 
@@ -52,9 +53,9 @@ const matches=(state:SimpleHazardState,hazard:Identity)=>state.placementId===haz
 export function initialSimpleHazardState(hazard:Identity):SimpleHazardState{
  return {placementId:hazard.placementId,sourceId:hazard.sourceId,phase:'hidden'};
 }
-export function detectSimpleHazard(hazard:Pick<BoundSimpleHazard,'placementId'|'sourceId'|'detection'>,state:SimpleHazardState,actor:HazardCheckActor,eligible:boolean,roll:DieRoller):HazardTransition|undefined{
+export function detectSimpleHazard(hazard:Pick<BoundSimpleHazard,'placementId'|'sourceId'|'detection'>,state:SimpleHazardState,actor:HazardCheckActor,eligible:boolean,roll:DieRoller,degreeAdjustments:readonly DegreeAdjustment[]=[]):HazardTransition|undefined{
  if(!matches(state,hazard)||state.phase!=='hidden')return;
- const check=resolveHazardCheck(hazard.detection,actor,eligible,roll);if(!check)return;
+ const check=resolveHazardCheck(hazard.detection,actor,eligible,roll,degreeAdjustments);if(!check)return;
  return {state:check.degree==='success'||check.degree==='criticalSuccess'?{...state,phase:'discovered'}:state,check};
 }
 /** The native owner must establish tile entry or a critical disable failure.
