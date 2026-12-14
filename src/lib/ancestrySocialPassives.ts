@@ -124,7 +124,7 @@ export function ancestrySocialModifiers(actor:Owner,skill:string,action:string|u
   if('excludeTargets' in row&&row.excludeTargets.some(t=>target.has(t)))return [];
   if(row.skill!==skill||!(row.actions as readonly string[]).includes(action)||
      row.targets.length&&!(row.targets as readonly string[]).some(t=>target.has(t))||
-     !matchesAncestryFeat([row.trait],actor.ancestry,actor.heritage)||
+     (row.trait!=='reincarnated'&&!matchesAncestryFeat([row.trait],actor.ancestry,actor.heritage))||
      (ownedFixedAncestrySource(actor.feats,actor.level,row,revision)?.level??0)<row.minimumLevel)return [];
   if(row.feat==='Creative Prodigy'&&!ownedFixedAncestrySource(actor.feats,actor.level,{feat:'Proteankin',sourceId:'feats:gNFPwTHDygxdf9pw'},revision))return [];
   return [{source:row.sourceId,type:'circumstance' as const,value:row.value}];
@@ -138,8 +138,10 @@ export function combatAncestrySocialModifiers(actor:Combatant,skill:string,actio
 /** A DC change is not a typed roll bonus (including for Assurance). */
 const empathyIncarnate={feat:'Empathy Incarnate',sourceId:'feats:9USZSLGG4zmdZquw'};
 export function ownsEmpathyIncarnate(actor:Owner):boolean{
- return matchesAncestryFeat(['reincarnated'],actor.ancestry,actor.heritage)&&
- (ownedFixedAncestrySource(actor.feats,actor.level,empathyIncarnate,revision)?.level??0)>=5;
+ // Reincarnated is a story prerequisite, not a heritage. At runtime the
+ // exact acquired, slotted feat is the authority; acquisition of these rare
+ // feats still requires an independently established reincarnation history.
+ return (ownedFixedAncestrySource(actor.feats,actor.level,empathyIncarnate,revision)?.level??0)>=5;
 }
 export function ancestrySocialCheckDC(actor:Owner,skill:string,action:string|undefined,dc:number):number{
  return skill==='diplomacy'&&['make-impression','make-impression-noble','request'].includes(action??'')&&ownsEmpathyIncarnate(actor)?Math.max(1,dc-2):dc;
