@@ -300,3 +300,31 @@ import {explorationLoreModifier} from '../src/lib/rules/exploration/untrainedImp
  // when the actor's normal skill is the better approach.
  console.log('Invested named Lore equipment: acquisition, scope, stacking, stowing and unknown base rejection.');
 }
+
+import {followExpertItemModifiers} from '../src/lib/rules/combat/encounterExplorationSetup';
+import {initializeEncounterWithExploration} from '../src/lib/rules/combat/encounterInitialization';
+{
+ const id='equipment:eRDtYkNm8lQHwo4g';
+ const base={...buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',5)),id:'lazybones-follower',explorationActivity:'Follow the Expert' as const};
+ const acquired=addInventoryItem(base,{name:'Lazybones Pendant',equipmentSourceId:id,quantity:1,carryState:'stowed'});
+ assert.ok(acquired.ok);
+ const item=acquired.sheet.inventory!.find(i=>i.equipmentSourceId===id)!;
+ assert.ok(item);
+ assert.deepEqual(followExpertItemModifiers(acquired.sheet),[]);
+ const invested=setInventoryItemInvested(acquired.sheet,item.id,true);
+ assert.ok(invested.ok);
+ const follower=invested.sheet;
+ assert.deepEqual(followExpertItemModifiers(follower),[{source:id+':follow-the-expert',type:'item',value:1}]);
+ const stowed=setInventoryItemCarryState(follower,item.id,'stowed');assert.ok(stowed.ok);
+ assert.deepEqual(followExpertItemModifiers(stowed.sheet),[]);
+ assert.deepEqual(followExpertItemModifiers({...follower,explorationActivity:'Scout'}),[]);
+ assert.deepEqual(followExpertItemModifiers({...follower,passiveItemBase:undefined}),[]);
+ assert.deepEqual(followExpertItemModifiers({...follower,inventory:[...follower.inventory!,follower.inventory!.find(i=>i.id===item.id)!]}),[]);
+ const expertBase=buildCharacterSheetFromDraft(createRecommendedDraft('Rogue',5));
+ const expert={...expertBase,id:'lazybones-expert',explorationActivity:'Avoid Notice' as const,skills:{...expertBase.skills,stealth:{...expertBase.skills.stealth,modifier:12,profRank:4 as const}}};
+ const arena={id:'lazybones-arena',gridWidth:12,gridHeight:12,enemies:[],terrainTiles:[],ambientLight:'bright',pcSpawns:[{x:0,y:0},{x:1,y:0}]} as never;
+ const initiative=(pc:CharacterSheet,withExpert=true)=>initializeEncounterWithExploration(withExpert?[pc,expert]:[pc],arena,[],'none',[],{next:()=>.5}).combatants.find(c=>c.id==='comb-pc-'+pc.id)!.initiative;
+ assert.equal(initiative(follower),initiative(stowed.sheet)+1);
+ assert.equal(initiative(follower,false),initiative(stowed.sheet,false));
+ console.log('Lazybones Pendant: physical investment, scoped Follow the Expert initiative and no-expert fallback.');
+}
