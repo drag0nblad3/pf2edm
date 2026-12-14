@@ -6,6 +6,7 @@ import {matchesAncestryFeat} from './ancestryFeatSlots';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type Root={feat:string;sourceId:string;trait:string;minimumLevel:number};
 const roots={
+ brightsoul:{feat:'Brightsoul',sourceId:'feats:ICLUKJc9P0LgwVyt',trait:'naari',minimumLevel:1},
  fearsense:{feat:'Fearsense',sourceId:'feats:m4m5udXiXFS2pCPG',trait:'bugbear',minimumLevel:1},
  fearFriend:{feat:'Friend of Fear',sourceId:'feats:FK9BiN067ornWyLR',trait:'bugbear',minimumLevel:5},
  breakThings:{feat:'Break Things!',sourceId:'feats:XB15h2pxopjfjkmq',trait:'gremlin',minimumLevel:5},
@@ -143,6 +144,10 @@ export function ancestryMeleeCriticalPersistent(actor:Owner,weapon:WeaponAttack,
  return results;
 }
 
+/** Only rolled Hide and Sneak; neither Stealth initiative nor a fixed check. */
+export function ancestryStealthActionModifiers(actor:Owner,action:string):NumericModifier[]{
+ return (action==='hide'||action==='sneak')&&owns(actor,roots.brightsoul)?[modifier(roots.brightsoul,-2)]:[];
+}
 export function ancestryEscapeModifiers(actor:Owner,action?:string):NumericModifier[]{
  return action==='escape'?[...(owns(actor,roots.muse)?[modifier(roots.muse,1)]:[]),...(owns(actor,roots.scales)?[modifier(roots.scales,1)]:[]),...(owns(actor,roots.amorphous)?[modifier(roots.amorphous,1)]:[])]:[];
 }
