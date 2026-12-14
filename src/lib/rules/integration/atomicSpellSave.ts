@@ -213,7 +213,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
    context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,source:d.source,actionId:d.id,traits:spell?{action:spellActionTraits(spell).map(id=>({id}))}:{},options:[],facts:{}}),
    validate:(state)=>validate(state),
    effectSupport:(state)=>validate(state),
-   pay:(_state,action)=>{
+   pay:(_state,action):readonly StateChange[]=>{
      if(!selection||!spell||action.costs.length!==1||action.costs[0].amount!==selection.actionCost+(gusting?1:0))throw Error('Invalid cast payment');
      return [...(gusting?[{id:request.id+':gusting-debit',entityId:request.actorId,type:'spell.gusting-debit',source:gustingSource,data:{}}]:[]),{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost}}];
    },
