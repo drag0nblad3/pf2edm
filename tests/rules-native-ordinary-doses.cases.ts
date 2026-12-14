@@ -272,7 +272,8 @@ console.log('Healer’s Touch: both physical invested tiers, ordinary native hea
  const equipped=setInventoryItemInvested(acquired.sheet,entry.id,true);assert.ok(equipped.ok);
  const bearer={...hero,speedFt:25,conditions:[],carriedItems:ordinaryCombatItems(equipped.sheet),heldWeaponHands:{},heldItemHands:{},actionsRemaining:3,daily:equipped.sheet.daily};
  const option=wornDailyOptions(bearer).find(o=>o.sourceId===source.id)!;assert.ok(option?.ready&&option.selfOnly);
- const g={...defensiveGeometry,strike:{...defensiveGeometry.strike!,turnOwnerId:bearer.id}};
+ const dashEncounter={...defensiveGeometry.strike!.encounter,id:'bracelet-dash-fixture'};
+ const g={...defensiveGeometry,encounter:dashEncounter,strike:{...defensiveGeometry.strike!,encounter:dashEncounter,turnOwnerId:bearer.id}};
  const snapshot=initialCombatantSnapshot([bearer]);
  const request=wornDailyRequest('bracelet-dash',bearer.id,bearer.id,option.id);
  const random={next:()=>{throw Error('Jangling Dash unexpectedly rolled');}};

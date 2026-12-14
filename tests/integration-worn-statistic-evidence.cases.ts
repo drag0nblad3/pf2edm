@@ -136,6 +136,11 @@ for(const item of catalog.records){
      assert.deepEqual(sourceActions,['perform:acting','perform:oratory','perform:singing'],id);
      assert.ok(raw.system.description.value.includes('acting, orating, or singing'),id);
      expected=['perform:acting','perform:orating','perform:singing'];
+    }else if(id==='equipment:Oudcra1CGDmUq0BH/rule:0'){
+     assert.deepEqual(sourceActions,['impersonate','lie'],id);
+     assert.match(rule.label,/Lie in character/i,id);
+     // Unqualified Lie cannot establish that the wearer remains in character.
+     expected=['impersonate'];
     }else if(id==='equipment:XlmoKh60WMF9ou3J/rule:0'){
      assert.deepEqual(sourceActions,['lie','sense-motive'],id);
      // Sense Motive is an opponent check against the wearer's Deception DC,
