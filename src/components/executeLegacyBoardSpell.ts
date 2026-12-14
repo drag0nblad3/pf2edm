@@ -13,6 +13,7 @@ import { buildAreaWaveCells, cellsForCombatant, countSpellDice, effectiveVfxDice
 import { consumeMonsterHunterReward } from '../lib/rules/integration/monsterHunter';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
 import {areaSaveSpellRequest,canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
+import {gustingSpellRequest} from '../lib/rules/integration/gustingSpell';
 import {requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice} from '../lib/compendium/primitiveSpellDisplay';
 import {primitiveSpellRow,primitiveEmanationTargets,primitiveLinkedRecipient} from '../lib/rules/integration/primitiveSpellBinding';
 import {compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
@@ -55,7 +56,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean}
+    selection?: {deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number}}
   ): void {
   const { encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves, reviewedAuras, setReviewedAuras } = ports;
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
@@ -72,6 +73,31 @@ export function executeLegacyBoardSpell(ports:Ports,
       spell=castPlan.spell;
     }
     if(!availableCastCosts(spell,activeCombatant.level).includes(cost))return;
+    const publishAtomic=(result:ReturnType<typeof executeDirectSaveSpell>,expected:number)=>{
+      if(result.status!=='completed'&&result.status!=='disrupted'&&result.status!=='pending'){
+        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='rejected'?result.issues.map(i=>i.message).join('; '):'Cast was not committed.'});return;
+      }
+      pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');
+      setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
+      castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);
+    };
+    const atomicRandom=()=>new SeededRandom(Math.floor(Math.random()*0x100000000));
+    // Exclusive native Gusting Spell composition. The shared request builders
+    // own target count and area recipients before the authoritative preview.
+    if(selection?.gustingAfter){
+      const geometry=boardStrikeGeometry().strike;
+      if(!castChoice||!castPlan?.ok||castPlan.option.psiAmp||!geometry||spellshapeActive||reachSpellActive||widenSpellActive||bloodMagicSelection||geometry.regeneration?.grants.length||selection.deliveryId||selection.weaponId||selection.lingering)return;
+      const cast={...castChoice,actionCost:cost},profile=primitiveSpellRow(spell,activeCombatant,cost,castChoice.programChoice);
+      if(!profile)return;
+      const id='board:gusting-spell:'+(++pilotSequence.current);
+      const state=combatantSnapshot.state;
+      const targets=profile.emanation?primitiveEmanationTargets(state,activeCombatant,profile,geometry):selection.targetIds??(chosenTarget?[chosenTarget.id]:[]);
+      const base=profile.area?compiledAreaSpellRequest(id,cast,profile.area.type==='emanation'?undefined:chosenTile??undefined,state,spell,geometry):targets?.length?compiledEffectSpellRequest(id,cast,targets):undefined;
+      if(!base)return;
+      const request=gustingSpellRequest(base,selection.gustingAfter),expected=combatantSnapshot.revision;
+      publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);
+      return;
+    }
     if(widenSpellActive)spell=applyWidenSpell(spell);
     if(spellshapeActive==='conceal'){
       spell=applyConcealSpell(spell);
@@ -193,15 +219,6 @@ export function executeLegacyBoardSpell(ports:Ports,
         castPlan?.ok&&castPlan.option.casterIndex>=0&&sc?{spell,dc:spellDC}:undefined);
       if(!sizePlan.ok){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:sizePlan.reason});return;}
     }
-    const publishAtomic=(result:ReturnType<typeof executeDirectSaveSpell>,expected:number)=>{
-      if(result.status!=='completed'&&result.status!=='disrupted'&&result.status!=='pending'){
-        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:result.status==='rejected'?result.issues.map(i=>i.message).join('; '):'Cast was not committed.'});return;
-      }
-      pilotBusyRef.current=true;pilotOwnerRef.current=turnOwner?.id;setPilotError('');
-      setCombatantSnapshot(previous=>previous.revision===expected?result.snapshot:previous);
-      castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);
-    };
-    const atomicRandom=()=>new SeededRandom(Math.floor(Math.random()*0x100000000));
     // Delivery is exclusive. Never fall back to a remote ordinary cast.
     if(selection?.deliveryId){
       const geometry=boardStrikeGeometry().strike;

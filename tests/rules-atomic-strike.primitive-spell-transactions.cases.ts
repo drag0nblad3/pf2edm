@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type {Combatant} from '../src/types/pf2e';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
@@ -275,3 +276,79 @@ for(const rank of [3,4])for(const holy of [false,true])for(const critical of [fa
 
 import './rules-atomic-strike.spell-delivery.cases';
 import './rules-atomic-strike.primitive-spell-legacy.cases';
+
+
+import {classifyImportedFeat as wingFeat} from '../src/lib/pf2eCompendium';
+import {gustingSpellRequest,planGustingFlight,GUSTING_PAYMENT} from '../src/lib/rules/integration/gustingSpell';
+{
+ const root=wingFeat('Winged Warrior Dedication','Archetype',2),feat=wingFeat('Gusting Spell','Archetype',4);
+ const spell=resolvePrimitiveSpell('Tempest Surge',1,'focus',4,true);
+ const caster={...spellHero,level:4,feats:[root,feat],heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],
+  spellcasters:[{...directCaster,tradition:'primal' as const,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const foe={...saveEnemy,x:3,currentHp:100,maxHp:100};
+ const option=buildCastOptions(caster).find(o=>o.spell.name==='Tempest Surge')!;
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const};
+ const base=compiledEffectSpellRequest('gusting:tempest',selection,foe.id);
+ const request=gustingSpellRequest(base,{x:0,y:2});
+ const g={...spellGeometry,defensiveWindows:true,outcomeWindows:true};
+ const ground={encounter:g.encounter,tileMap:g.tileMap,strike:g};
+ const initial=initialCombatantSnapshot([caster,foe]);
+ assert.ok(planGustingFlight(initial.state,caster.id,{x:0,y:2},ground));
+ assert.equal(planGustingFlight(initial.state,caster.id,{x:0,y:3},ground),undefined);
+ const preview=previewCompiledEffectSpell(initial,request,g);
+ assert.ok(preview.allowed,JSON.stringify(preview.issues));
+ const done=executeCompiledEffectSpell(initial,request,0,g,{next:()=>.05});
+ assert.equal(done.status,'completed',JSON.stringify(done).slice(0,2500));
+ assert.equal(done.snapshot.state[0].actionsRemaining,0);
+ assert.equal(done.snapshot.state[0].focusPointsCurrent,0);
+ assert.equal(done.snapshot.state[0].y,2);
+ assert.equal(done.snapshot.state[0].alternateSpeeds?.fly,caster.alternateSpeeds?.fly);
+ assert.ok(done.snapshot.state[1].currentHp<100);
+ const changes=done.snapshot.receipts.at(-1)!.changes;
+ assert.equal(changes.filter(c=>c.type===GUSTING_PAYMENT).length,1);
+ assert.equal(changes.filter(c=>c.type==='spell.debit').length,1);
+ assert.ok(changes.findIndex(c=>c.type==='primitive.native-damage')<changes.findIndex(c=>c.type==='ground.move'));
+ for(const denied of [{...caster,actionsRemaining:2},{...caster,feats:[feat]},{...caster,level:3},{...caster,feats:[root,feat,feat]}]){
+  const s=initialCombatantSnapshot([denied,foe]);
+  assert.equal(previewCompiledEffectSpell(s,request,g).allowed,false);
+ }
+ assert.equal(previewCompiledEffectSpell(initial,gustingSpellRequest(base,{x:0,y:3}),g).allowed,false);
+ const ordinary=executeCompiledEffectSpell(initial,base,0,g,{next:()=>.05});
+ assert.equal(ordinary.status,'completed');
+ assert.equal(ordinary.snapshot.state[0].actionsRemaining,1);
+ assert.equal(ordinary.snapshot.state[0].y,0);
+}
+
+
+import {compiledAreaSpellRequest as gustingAreaRequest} from '../src/lib/rules/integration/atomicSpellEffect';
+for(const [name,rank,level] of [['Electric Arc',0,4],['Lightning Bolt',3,6]] as const){
+ const root=wingFeat('Winged Warrior Dedication','Archetype',2),feat=wingFeat('Gusting Spell','Archetype',4);
+ const spell=resolvePrimitiveSpell(name,rank,'arcane',level);
+ const caster:Combatant={...spellHero,level,feats:[root,feat],heroPoints:0,spellcasters:[{...directCaster,spellDC:19,slotsMax:rank?{[rank]:1} as Record<number,number>:{},slotsUsed:{},spells:[spell]}]};
+ const first={...saveEnemy,id:'gusting-first',x:2,y:0,currentHp:100,maxHp:100,tempHp:0,resistances:[],weaknesses:[],immunities:[]};
+ const second={...first,id:'gusting-second',x:3};
+ const initial=initialCombatantSnapshot([caster,first,second]);
+ const option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const};
+ const g={...spellGeometry,defensiveWindows:true,outcomeWindows:true};
+ const base=name==='Lightning Bolt'?gustingAreaRequest('gusting:line',selection,{x:4,y:0},initial.state,option.spell,g):compiledEffectSpellRequest('gusting:arc',selection,[first.id,second.id]);
+ assert.ok(base,name);assert.equal(base.targetIds.length,2,name);
+ const request=gustingSpellRequest(base,{x:0,y:2});
+ const preview=previewCompiledEffectSpell(initial,request,g);
+ assert.ok(preview.allowed,name+': '+JSON.stringify(preview.issues));
+ const result=executeCompiledEffectSpell(initial,request,0,g,{next:()=>.05});
+ assert.equal(result.status,'completed',name+': '+JSON.stringify(result).slice(0,2500));
+ assert.equal(result.snapshot.state[0].actionsRemaining,0);
+ assert.equal(result.snapshot.state[0].y,2);
+ assert.ok(result.snapshot.state.slice(1).every(a=>a.currentHp<100),name);
+ if(rank)assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+ const receipt=result.snapshot.receipts.at(-1)!;
+ assert.equal(receipt.changes.filter(c=>c.type===GUSTING_PAYMENT).length,1);
+ assert.equal(receipt.changes.filter(c=>c.type==='spell.debit').length,1);
+ assert.equal(receipt.changes.filter(c=>c.type==='ground.move').length,2);
+ const firstMove=receipt.changes.findIndex(c=>c.type==='ground.move');
+ assert.ok(receipt.changes.every((c,i)=>c.type!=='primitive.native-damage'||i<firstMove),name);
+ if(name==='Lightning Bolt')assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:[first.id]},g).allowed,false);
+ else assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:[first.id,first.id]},g).allowed,false);
+}
