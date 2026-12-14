@@ -9,7 +9,7 @@ import dni from '../../../data/compendium/content-dni.json';
 
 const root='pathfinder-monster-core:fRjJkktWp7s8NBN7';
 export const BLOOD_NOURISHMENT=root+'/item:PHSSOZNHO0AKJt1q';
-const text='The ugothol uses its three-pronged tongue to drink the blood of an adjacent @UUID[Compendium.pf2e.conditionitems.Item.Restrained] or @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] creature. The creature gains @UUID[Compendium.pf2e.conditionitems.Item.Drained]{Drained 1}';
+const text='The ugothol uses its three-pronged tongue to drink the blood of an adjacent @UUID[Compendium.pf2e.conditionitems.Item.Restrained] or @UUID[Compendium.pf2e.conditionitems.Item.Unconscious] creature. The creature gains Drained 1';
 const normalize=(s:string)=>s.replace(/\s+/g,' ').trim();
 const prefix='Published rule (manual unless separately automated): ';
 const source={id:BLOOD_NOURISHMENT,kind:'creature' as const,name:'Blood Nourishment'};

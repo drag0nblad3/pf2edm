@@ -28,7 +28,8 @@ const action={id:'step',traits:['move']};
 const goblin=(a:Combatant)=>a.traits?.some(t=>t.toLowerCase()==='goblin');
 const ordinary=(a:Combatant)=>!a.defeated&&a.currentHp>0&&!a.mountedOnId&&!a.mountedRiderId&&!a.masterCombatantId&&!a.companionKind;
 function ownedSource(a:Combatant,g:GroundGeometry):string|undefined{
- const placed=g.encounter.enemies.filter(e=>e.id===a.sourceEnemyId);
+ if(a.side!=='enemy')return;
+ const placed=(g.encounter.enemies??[]).filter(e=>e.id===a.sourceEnemyId);
  const rootId=placed.length===1?placed[0].compendiumId:undefined;
  if(!rootId||dni.archiveRevision!==revision||dni.entries.some(e=>e.status==='DNI'&&(e.id===rootId||('root' in e&&e.root===rootId&&'ability' in e&&e.ability==='Goblin Scuttle'))))return;
  const p=profiles[rootId];
