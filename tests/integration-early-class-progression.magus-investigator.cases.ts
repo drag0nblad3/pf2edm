@@ -515,17 +515,13 @@ import {computeMAP} from '../src/lib/pf2eRules';
  assert.equal(routeForceFling(initialCombatantSnapshot([a,{...t,x:4}]),req,g,new SeededRandom(42)).kind,'unsupported');
 }
 
-import {searchEquipment} from '../src/lib/equipmentCompendium';
 import {TWISTING_TREE_REGRIP,TWISTING_TREE,projectTwistingTreeStaff} from '../src/lib/rules/integration/magusTwistingTree';
 import {liveWeaponTraitProfile} from '../src/lib/rules/integration/weaponHistory';
 import {getEffectiveAttackBonus} from '../src/lib/rules/combat/statistics';
 import {meleeReachFt} from '../src/lib/rules/combat/sizeEffects';
 import {wieldedParryWeapon,settleWeaponParry,weaponParryAC,reconcileWeaponParry} from '../src/lib/rules/traits/weaponParry';
 import {ordinaryAthleticsAvailable} from '../src/lib/rules/integration/ordinaryAthleticsActions';
-import {equipmentRequest,dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
-import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
 import {roundUseIssue} from '../src/lib/rules/integration/abilityResources';
-import {enemy,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 {
  const source=searchEquipment({type:'weapon',query:'staff'}).find(e=>e.rm&&e.baseItem==='staff'&&e.n==='Staff'&&e.category==='simple'&&e.usage==='held-in-one-hand');
  assert.ok(source);
@@ -581,8 +577,6 @@ import {enemy,geometry} from './rules-atomic-strike.core-reactions-checkpoints.c
 
 import {recordWeaponAttempt,weaponTurnId} from '../src/lib/rules/integration/weaponHistory';
 import {twofoldTineIntensified} from '../src/lib/rules/integration/magusTwofoldTine';
-import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
-import {strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 {
  const left={...sword,id:'left',handsRequired:1 as const,attackHands:1 as const};
  const right={...sword,id:'right',handsRequired:1 as const,attackHands:1 as const};
