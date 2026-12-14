@@ -1,3 +1,4 @@
+import {ownedNaturalMagicStrike} from './publishedNaturalMagic';
 import {hallowedStrike} from './eidolonFeatures';
 import {innovationWeaponMaterialGrants} from './inventorInnovation';
 import {reviewedFoxfire} from '../../ancestryRangedStrikes';
@@ -65,6 +66,7 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  const grantedMaterials=attacker.weaponInnovation&&attacker.weapons&&attacker.feats&&attacker.id&&attacker.level!==undefined?innovationWeaponMaterialGrants(attacker as Combatant,weapon):[];
  if(constructStrikeIsMagical(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  if(weapon.isRanged){
+  if(ownedNaturalMagicStrike(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
   if(reviewedFoxfire(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
   const exploit=exploitMakesStrikeMagical(attacker,options.targetId);
   if(options.targetTraits?.includes('incorporeal')&&ownsAncestryFeat(attacker,'duskwalker','Ghost Hunter')){
