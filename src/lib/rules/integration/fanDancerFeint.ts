@@ -39,7 +39,7 @@ function actorEligible(a:Combatant|undefined,g:Pick<StrikeGeometry,'turnOwnerId'
 }
 function feintIssue(state:readonly Combatant[],actorId:string,targetId:string,g:Pick<StrikeGeometry,'turnOwnerId'|'tileMap'>):string|undefined{
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId);
- if(!actorEligible(a,g)||!canAttemptSkillAction(a,effectiveCombatSkillRank(a,'deception'),2))return 'Requires Fan Dancer, a held Fighting Fan and trained Deception';
+ if(!actorEligible(a,g)||!canAttemptSkillAction(a,effectiveCombatSkillRank(a,'deception'),2))return 'Requires Fan Dancer, a held reviewed fan and trained Deception';
  if(!t||t.side!=='enemy'||t.defeated||!withinCreatureReach(a,t,meleeReachFt(a))||checkCreatureLine(a,t,g.tileMap).blocked)return 'Choose an enemy in melee reach at the Feint step';
 }
 const feintBinding:DefenseBinding={
@@ -62,7 +62,7 @@ function shortStride(state:readonly Combatant[],s:FanFeintSelection,g:GroundGeom
  return move.route==='resolver'&&move.path.length>=2&&move.cost<=10?move:undefined;
 }
 export function planFanFeint(state:readonly Combatant[],s:FanFeintSelection,g?:GroundGeometry):Plan{
- if(!g?.strike||!actorEligible(state.find(c=>c.id===s.actorId),g.strike)||!['before','after','none'].includes(s.timing))return {ok:false,reason:'Owned Fan Dancer and held Fighting Fan required'};
+ if(!g?.strike||!actorEligible(state.find(c=>c.id===s.actorId),g.strike)||!['before','after','none'].includes(s.timing))return {ok:false,reason:'Owned Fan Dancer and held reviewed fan required'};
  if(s.timing==='none'){
   const actor=state.find(c=>c.id===s.actorId)!;
   const issue=feintIssue(state,s.actorId,s.targetId,g.strike);

@@ -65,6 +65,8 @@ export type SkillDefensePolicy={
   /** Attack skill checks share the ordinary non-agile MAP and visibility gate. */
   attackCheck?:true;
   auditory:boolean; grants:readonly DefenseGrant[]; criticalFailureImmunity:boolean;
+  /** Canonical skill action for source-reviewed subordinate Feints. */
+  actionScope?:'basic:feint';
   incapacitation?:boolean;singleTargetSuccessSource?:string;
   actorCriticalFailure?:{condition:DefenseGrant['condition'];rounds:number|null;clearOnSuccess:boolean};
 };
@@ -142,7 +144,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
       let lastDc=0,lastDegree:DegreeOfSuccess='failure';
       for(const tid of c.targetIds){
         const target=find(state,tid)!;
-        const check=resolveCombatSkillCheck(actor,policy.skill,[...(support?[support.modifier]:[]),...accompanist(state,actor,policy.skill),...(gBonus?[{source:'guidance',type:'status' as const,value:gBonus}]:[]),...targetScopedRollModifiers(actor,'skill',tid),...recallSubjectCheckModifiers(actor,tid),...strixDefenderCheckModifiers(actor,policy.skill,target.traits),...(policy.attackCheck?[{source:'multiple-attack-penalty',type:'untyped' as const,value:computeMAP(actor.attacksThisTurn,[],actor.rangerEdge==='flurry'&&actor.huntedPreyId===tid)}]:[])],'rolled-skill',definition.id==='basic:feint'||definition.id==='basic:create-a-diversion'?definition.id:undefined);
+        const check=resolveCombatSkillCheck(actor,policy.skill,[...(support?[support.modifier]:[]),...accompanist(state,actor,policy.skill),...(gBonus?[{source:'guidance',type:'status' as const,value:gBonus}]:[]),...targetScopedRollModifiers(actor,'skill',tid),...recallSubjectCheckModifiers(actor,tid),...strixDefenderCheckModifiers(actor,policy.skill,target.traits),...(policy.attackCheck?[{source:'multiple-attack-penalty',type:'untyped' as const,value:computeMAP(actor.attacksThisTurn,[],actor.rangerEdge==='flurry'&&actor.huntedPreyId===tid)}]:[])],'rolled-skill',policy.actionScope??(definition.id==='basic:feint'||definition.id==='basic:create-a-diversion'?definition.id:undefined));
         const total=natural+check.total;totals.push(total);
         const auditoryBlocked=policy.auditory&&(
           sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:['auditory']}).auditoryImmune||
