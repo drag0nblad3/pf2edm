@@ -41,3 +41,13 @@ assert.ok(issues?.length&&issues.every(i=>/rider delta 0, expected 12/.test(i)),
 // Abilities outside every primitive family keep their prior census disposition.
 const other:EnemyAbility={...dog.ability,name:'Scent',ruleSlug:'scent'};
 assert.equal(abilityGreenlightIssues(dog.actor,other,dog.encounter),undefined);
+
+import {INITIAL_SESSION_FIVE} from '../src/data/sessionFive';
+import {enemyEphemeralAbilityFamily} from '../src/lib/rules/imports/enemyEphemeralOffGuard';
+// Actual Session 5 placement: verify the existing Surprise Attack source
+// with a native ordinary Strike and the explicit first-turn boundary.
+const cliffSniper=placed(INITIAL_SESSION_FIVE,'s5-picket-sniper-1','surprise-attack');
+assert.equal(enemyEphemeralAbilityFamily(cliffSniper.actor,cliffSniper.ability),'opening');
+assert.deepEqual(abilityGreenlightIssues(cliffSniper.actor,cliffSniper.ability,cliffSniper.encounter),[]);
+const withoutSurprise={...cliffSniper.actor,abilities:cliffSniper.actor.abilities?.filter(a=>a.ruleSlug!=='surprise-attack')};
+assert.equal(abilityGreenlightIssues(withoutSurprise,cliffSniper.ability,cliffSniper.encounter),undefined);
