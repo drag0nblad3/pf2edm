@@ -24,8 +24,8 @@ const leafContracts={
   return {scope:'action',operation:'target.select',data:{min:i.min,max:i.max,...(i.chainWithinFt===undefined?{}:{chainWithinFt:i.chainWithinFt})},requires:['decision-continuation','recipient-selection-authority',...(i.chainWithinFt===undefined?[]:['chain-distance-authority'])],output:{kind:'recipients',aliases:[]}};
  },
  'choice.select':i=>{
-  if(!exact(i,['options'])||!Array.isArray(i.options)||i.options.length<2||i.options.length>16||!i.options.every((o,n)=>exact(o,['key','label'])&&o.key==='option-'+(n+1)&&text(o.label)&&o.label.length<=160))return problem('unsupported-input','Expected two to sixteen reviewed numbered choice options');
-  return {scope:'action',operation:'choice.select',data:{options:i.options},requires:['decision-continuation','source-choice-authority'],output:{kind:'choice',values:i.options.map(o=>o.key),aliases:[]}};
+  if(!exact(i,['options'],['recipient'])||i.recipient!==undefined&&i.recipient!=='recipient'||!Array.isArray(i.options)||i.options.length<2||i.options.length>16||!i.options.every((o,n)=>exact(o,['key','label'])&&o.key==='option-'+(n+1)&&text(o.label)&&o.label.length<=160))return problem('unsupported-input','Expected two to sixteen reviewed numbered choice options');
+  return {scope:i.recipient==='recipient'?'target':'action',operation:'choice.select',data:{options:i.options},requires:['decision-continuation','source-choice-authority'],output:{kind:'choice',values:i.options.map(o=>o.key),aliases:[]}};
  },
  'check.roll':(i)=>{
   if(i.kind==='amount'){

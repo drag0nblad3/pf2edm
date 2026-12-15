@@ -10,7 +10,7 @@ import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange,interceptRecipient
 import {planHostileConditionExpiry} from './hostileConditionExpiry';
 import {openActionDecision,resolveActionDecision,type ActionOption} from '../core/actionDecision';
 import {criticalSpecializationActive} from './criticalSpecialization';
-import {axeSplashCandidates,criticalChoice as criticalChoiceValue} from './criticalSpecializationFollowups';
+import {axeSplashCandidates,criticalDisplacementOptions,criticalChoice as criticalChoiceValue} from './criticalSpecializationFollowups';
 import {applyAttackWardSave,attackWardTurnId,planAttackWardSave} from './attackWard';
 import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
 import {SACRIFICE_PAYMENT} from './protectorsSacrifice';
@@ -75,8 +75,7 @@ function criticalOptions(state:readonly Combatant[],input:StrikeInput,check:Pend
  if(!input.decisionWindows||input.activity||input.instance.mode!=='ordinary'||input.criticalChoice!==undefined||check.criticalChoice!==undefined||settlePendingStrikeRoll(check).degree!=='criticalSuccess')return [];
  const actor=target(state,input.instance.actorId),recipient=target(state,input.targetId),weapon=actor?.weapons.find(w=>w.id===input.weaponId);
  if(!actor||actor.side!=='pc'||!recipient||!weapon||!criticalSpecializationActive(check.attacker,weapon,check.target,check.offGuard))return [];
- if(weapon.group==='club')return [0,5,10].map(feet=>({key:String(feet),label:feet===0?'Do not push':'Push '+feet+' feet',value:{pushFt:feet}}));
- if(weapon.group==='polearm')return [[0,-1,'North'],[1,-1,'Northeast'],[1,0,'East'],[1,1,'Southeast'],[0,1,'South'],[-1,1,'Southwest'],[-1,0,'West'],[-1,-1,'Northwest']].map(([x,y,label])=>({key:String(x)+','+String(y),label:'Move 5 feet '+label,value:{direction:[x,y]}}));
+ if(weapon.group==='club'||weapon.group==='polearm')return criticalDisplacementOptions(weapon.group);
  if(weapon.group==='axe')return axeSplashCandidates(state,actor,recipient,weapon).filter(c=>getEffectiveAC(c,actor,[...state],geometry.tileMap,{ranged:false}).ac<check.natural+check.bonus).map(c=>({key:c.id,label:'Secondary target: '+c.name,value:{splashTargetId:c.id},targetId:c.id}));
  return [];
 }
