@@ -4,7 +4,7 @@ import {reconcileTrance} from './spiritTrance';
 import {isPrototypeConstruct} from './constructCompanion';
 import {settleConstructZeroHp} from './constructVitality';
 import {recordEncounterDamageSource} from './monsterDamageHistory';
-import {resolveCombatDamageMitigation} from './combatDamageMitigation';
+import {resolveCombatDamageMitigation,resolveTransferredDamageAmount} from './combatDamageMitigation';
 import {projectCombatConditionGrants} from './combatConditionGrants';
 export {resolveCombatDamageMitigation} from './combatDamageMitigation';
 import {compiledRegenerationGrants,compiledRegenerationPreventsDeath,suppressCompiledRegeneration} from './compiledRegeneration';
@@ -39,7 +39,7 @@ import {orcFerocityEligible,spendAncestryDailyUse} from '../../ancestryReactions
 import {damageKnockoutConditions,nonlethalKnockoutConditions,vitalityWoundedConditions,dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp,shiftKnockedOutInitiative} from './dyingState';
 import type { Combatant, DamagePacket, ConditionInstance } from '../../../types/pf2e';
 import { removeCondition, getConditionValue, hasCondition } from '../../combatEngine';
-import { canonicalDamageType, physicalDamage, resolveDamagePackets } from '../../damagePackets';
+import { canonicalDamageType, physicalDamage } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { extendMartialPerformance } from './bardComposition';
 import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
@@ -61,7 +61,7 @@ export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
  /** Types proven to have reached the original recipient after IWR, blocking and transfers. */
  settledDamageTypes?:readonly string[];
- mitigation?:ReturnType<typeof resolveDamagePackets>;
+ mitigation?:ReturnType<typeof resolveCombatDamageMitigation>;
  initiativeShift?:{ownerIndex:number;actorId:string;actorName:string;detail:string};
  persistentRecovery?:ReturnType<typeof settlePersistentRecovery>['checks'];
  boneArmor?:{actorId:string;hits:{targetId:string;degree:string;amount:number;hpLost:number}[]};
@@ -103,7 +103,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
  const nonlethal=extra?.nonlethal===true;
  if(!transferred&&nonlethal&&target.immunities?.some(i=>i.toLowerCase()==='nonlethal'||i.toLowerCase()==='nonlethal-attacks'))return {state:prev,damage:0,hpDamage:0,target};
   if(unmitigatedTransfer&&(extra||regeneration||!Number.isSafeInteger(rawDamage)||rawDamage<1||damageType!=='untyped'||isCrit))throw Error('Invalid unmitigated transfer');
-  const result=transferred??(unmitigatedTransfer?resolveDamagePackets({},[{amount:rawDamage,type:damageType}]):resolveCombatDamageMitigation(prev,target,input));
+  const result=transferred??(unmitigatedTransfer?resolveTransferredDamageAmount(rawDamage):resolveCombatDamageMitigation(prev,target,input));
   // Trusted Strike Shield Block: IWR once, then eligible Hardness.
   const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
   const magicHardness=extra?.magicShieldHardness;
