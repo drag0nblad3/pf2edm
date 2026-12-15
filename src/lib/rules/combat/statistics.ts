@@ -170,6 +170,7 @@ function combatStatisticCandidates(c:Combatant,selector:SkillKey|'perception',co
 import {monsterOriginDefenseModifiers} from '../integration/lowLevelMonsterPassives';
 import {monsterContextCheckModifiers} from '../integration/monsterContextChecks';
 import {trapFinderModifiers} from './trapFinderModifiers';
+import {keenEyesSeekModifiers} from '../integration/keenEyes';
 export interface PerceptionCheckContext {
  /** Actual rolled action, never a passive DC or initiative. */
  action?:'seek'|'sense-motive';
@@ -187,23 +188,29 @@ export interface PerceptionCheckContext {
  effectTraits?:readonly string[];
 }
 export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheckContext={},extra:readonly NumericModifier[]=[]){
+ const seek=!context.initiative&&context.action==='seek'?context.seekTarget:undefined;
+ const targetTraits=context.initiative?undefined:seek?.traits??context.targetTraits;
+ const state=seek?.state,distance=seek?.distanceFt;
+ const seekModifiers=typeof distance==='number'&&(state==='hidden'||state==='undetected')
+   ?[...heritageSeekModifiers(c,distance,state),...keenEyesSeekModifiers(c,distance,state)]:[];
  const effects=projectCombatConditions(c);
  const conditions=conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis',
    initiative:context.initiative,hearingBased:context.hearingBased,visionOnlyPrecise:context.visionOnlyPrecise,againstActorId:context.againstActorId});
  const timed=timedConsumablePerceptionModifiers(c.conditions,!context.initiative&&(context.findingTrap===true||context.findingSecretDoor===true),context.requiresVision===true);
  const {base,candidates}=combatStatisticCandidates(c,'perception',[...conditions,...timed],[
    ...extra,
-   ...forebearModifiers(c,context.initiative?undefined:context.seekTarget?.traits??context.targetTraits),
-   ...feyTrackerModifiers(c,context.seekTarget?.traits,context.action==='seek'?'seek':undefined,context.seekTarget?.state),
+   ...seekModifiers,
+   ...forebearModifiers(c,targetTraits),
+   ...feyTrackerModifiers(c,seek?.traits,seek?'seek':undefined,seek?.state),
    ...mediumAwareness(c,context.initiative===true||context.action==='seek'),
    ...liveCompiledModifiers(c,'perception'),
    ...trapFinderModifiers(c,context.findingTrap&&!context.initiative),
    ...(context.initiative?monsterContextCheckModifiers(c,'initiative'):context.findingTrap?monsterContextCheckModifiers(c,'trap'):[]),
-   ...ancestrySourceCheckModifiers(c,context.targetTraits),
-   ...(!context.initiative?strixDefenderCheckModifiers(c,'perception',context.targetTraits):[]),
+   ...ancestrySourceCheckModifiers(c,targetTraits),
+   ...(!context.initiative?strixDefenderCheckModifiers(c,'perception',targetTraits):[]),
    ...ancestryIllusionModifiers(c,'perception',context.effectTraits),
    ...ancestrySenseMotiveModifiers(c,context.initiative?undefined:context.action),
-   ...combatAncestrySocialModifiers(c,'perception',context.initiative?undefined:context.action,context.targetTraits)
+   ...combatAncestrySocialModifiers(c,'perception',context.initiative?undefined:context.action,targetTraits)
  ],{action:context.initiative?undefined:context.action,target:!context.initiative&&context.action==='seek'?context.seekTarget:undefined,auditory:context.hearingBased===true||context.requiresHearing===true,visual:!context.initiative&&context.requiresVision===true});
  const result=stackModifiers(candidates);
  const sensory=sensoryConsequences(effects.filter(e=>e.againstActorId===undefined||e.againstActorId===context.againstActorId),{
@@ -225,7 +232,6 @@ export function resolveSeekPerception(c:Combatant,targetId:string,sought?:{dista
   {source:'Hunt Prey',type:'circumstance',value:hunting?2:0},
   {source:'Clue In',type:'circumstance',value:clueBonus},
   {source:investigation?'Pursue a Lead':'Skill Stratagem',type:'circumstance',value:investigation+(activeSkillStratagem(c,targetId)?1:0)},
-  ...(sought?heritageSeekModifiers(c,sought.distanceFt,sought.state):[]),
  ]);
 }
 /** Check-only conditions do not reduce passive Perception DC. */
