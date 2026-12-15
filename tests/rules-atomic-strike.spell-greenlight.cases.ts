@@ -238,12 +238,14 @@ assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
   if(result.status!=='pending')throw Error('Expected critical specialization decision');
   const prompt=pendingCombatPrompt(result.snapshot)!;
   const choice=prompt.choices.find(c=>c.label===label);assert.ok(choice);
-  return resumeCompiledEffectSpell(JSON.parse(JSON.stringify(result.snapshot)),combatPromptDecision(prompt,choice.id),result.snapshot.revision,{...geometry},{next:()=>{throw Error('A displacement choice must not repeat the attack or damage roll');}});
+  const resumedRandom=new SeededRandom(0);
+  resumedRandom.next=()=>{throw Error('A displacement choice must not repeat the attack or damage roll');};
+  return resumeCompiledEffectSpell(JSON.parse(JSON.stringify(result.snapshot)),combatPromptDecision(prompt,choice.id),result.snapshot.revision,{...geometry},resumedRandom);
  };
  const request=compiledEffectSpellRequest('hota-test',selection,foe.id);
  const pending=executeCompiledEffectSpell(snapshot,request,snapshot.revision,geometry,new SeededRandom(1));
  const r=resumeChoice(pending,'Push 10 feet');
- assert.equal(r.status,'completed',JSON.stringify(r).slice(0,400));
+ assert.equal(r.status,'completed',r.status==='rejected'?JSON.stringify(r.issues):r.status);
  const after=r.snapshot.state.find(c=>c.id===foe.id)!,me=r.snapshot.state.find(c=>c.id===caster.id)!;
  // Seed 1 is a critical hit: doubled 1d4+4 and a 10-foot push.
  assert.ok(after.currentHp<=99-2*(1+int)&&after.currentHp>=99-2*(staffDie+int),String(after.currentHp));
@@ -267,8 +269,8 @@ assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
   const struck=hit.snapshot.state.find(c=>c.id===foe.id)!;
   assert.ok(struck.currentHp<99&&check(struck),id+' '+JSON.stringify(struck.conditions));
  }
- // Polearm: moved 5 feet (directly away, a legal choice). Axe: the leaf reads
- // the attack total and damages an adjacent creature in reach with lower AC.
+ // Polearm: choose a direction. Axe: choose a secondary creature adjacent
+ // to the primary and in reach with lower AC than the settled attack total.
  const pole={...caster,weapons:[...caster.weapons,{...staffWeapon,id:'hota-glaive',name:'hota-glaive',group:'polearm',traits:[]}],heldWeaponHands:{'hota-glaive':2}} as typeof caster;
  const poleSnap=initialCombatantSnapshot([pole,foe]);
  const poled=resumeChoice(executeCompiledEffectSpell(poleSnap,compiledEffectSpellRequest('hota-pole',{...selection,programChoice:'hota-glaive'},foe.id),poleSnap.revision,geometry,new SeededRandom(1)),'Move 5 feet South');
@@ -281,12 +283,24 @@ assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
  const axeSteps=primitiveSpellRow(spell,axeman,1,'hota-axe')!.steps as {input:{branches:Record<string,{using?:string;input:Record<string,unknown>}[]>}}[];
  assert.equal(axeSteps[1].input.branches.criticalSuccess[0].using,'attack-degree');
  const neighbor={...foe,id:'hota-neighbor',name:'hota-neighbor',x:6,y:1};
- const axeSnap=initialCombatantSnapshot([axeman,foe,neighbor]);
- const chopped=executeCompiledEffectSpell(axeSnap,compiledEffectSpellRequest('hota-axe',{...selection,programChoice:'hota-axe'},foe.id),axeSnap.revision,geometry,new SeededRandom(1));
+ const other={...foe,id:'hota-other',name:'hota-other',x:5,y:1};
+ const distant={...foe,id:'hota-distant',name:'hota-distant',x:9,y:9};
+ const axeSnap=initialCombatantSnapshot([axeman,foe,neighbor,other,distant]);
+ const axePending=executeCompiledEffectSpell(axeSnap,compiledEffectSpellRequest('hota-axe',{...selection,programChoice:'hota-axe'},foe.id),axeSnap.revision,geometry,new SeededRandom(1));
+ assert.equal(axePending.status,'pending',axePending.status==='rejected'?JSON.stringify(axePending.issues):axePending.status);
+ if(axePending.status!=='pending')throw Error('Expected secondary-target choice');
+ const axePrompt=pendingCombatPrompt(axePending.snapshot)!;
+ assert.deepEqual(axePrompt.choices.map(c=>c.targetId).sort(),[neighbor.id,other.id].sort());
+ assert.equal(axePending.pending.random.draws.length,1,'attack is settled; damage has not rolled');
+ const axeChoice=axePrompt.choices.find(c=>c.targetId===neighbor.id)!;
+ const chopped=resumeCompiledEffectSpell(JSON.parse(JSON.stringify(axePending.snapshot)),combatPromptDecision(axePrompt,axeChoice.id),axePending.snapshot.revision,geometry,new SeededRandom(0));
  assert.equal(chopped.status,'completed',JSON.stringify(chopped).slice(0,600));
  const axeReceipt=chopped.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='strike.critical-axe');
  assert.equal(axeReceipt?.entityId,neighbor.id);
  assert.equal(chopped.snapshot.state.find(c=>c.id===neighbor.id)!.currentHp,99-Number(axeReceipt?.data.amount));
+ assert.equal(chopped.snapshot.state.find(c=>c.id===other.id)!.currentHp,99);
+ assert.equal(chopped.snapshot.state.find(c=>c.id===axeman.id)!.attacksThisTurn,1);
+ assert.equal(chopped.snapshot.state.find(c=>c.id===axeman.id)!.focusPointsCurrent,(axeman.focusPointsCurrent??0)-1);
  console.log('Hand of the Apprentice: native hurled-weapon spell attack with Strike damage and critical specialization.');
 }
 // Sanctuary: attackers save against the caster's spell DC before attacking
