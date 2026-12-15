@@ -6,7 +6,6 @@ import {publishedStrikeSaveRiderRow,type StrikeSaveRiderRow} from './strikeSaveR
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
-import {monsterHunterCandidates,consumeMonsterHunterReward} from './monsterHunter';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {applyIncapacitation,dieRollerFromRandom} from '../resolution/checks';
 import {resolveExplicitSaveOutcome} from './spellSaveOutcomes';
@@ -42,7 +41,7 @@ const magicalRider=(row:StrikeSaveRiderRow)=>row.traits.some(t=>['magical','arca
 function saveFor(t:Combatant,a:Combatant,row:StrikeSaveRiderRow,dc:number,natural:number){
  // The complete reviewed branches describe the possible conditions before
  // the roll, so condition-scoped native defenses apply to this rider too.
- const result=resolveRolledEffectSave(t,row.save,natural,dc,row.traits,[...ancestryRecallSaveModifiers(t,a),...monsterHunterCandidates(t,'Monster Warden',a.id)],a.traits,{magical:magicalRider(row),movement:movementSaveContext(row.outcomes)});
+ const result=resolveRolledEffectSave(t,row.save,natural,dc,row.traits,ancestryRecallSaveModifiers(t,a),a.traits,{magical:magicalRider(row),movement:movementSaveContext(row.outcomes)});
  const degree=row.traits.includes('incapacitation')?applyIncapacitation({source:{kind:'non-spell',generatingLevel:a.level},targetLevel:t.level,checkRole:'target-resisting',traits:row.traits},result.degree).degree:result.degree;
  return {total:result.rollTotal,degree};
 }
@@ -68,11 +67,9 @@ export function applyStrikeSaveRiderChange(state:readonly Combatant[],change:Sta
     typeof d.dc!=='number'||Math.abs(d.dc-row.dc)>2||typeof d.natural!=='number'||!Number.isSafeInteger(d.natural)||d.natural<1||d.natural>20)throw Error('Invalid Strike save rider receipt');
  const check=saveFor(t,a,row,d.dc,d.natural);
  if(check.degree!==d.degree||check.total!==d.total)throw Error('Strike save rider differs from live check');
- // Consume the one-save reward even on success, but never on a skipped
- // immune effect. Replay owns the debit, just like ordinary save abilities.
- const recipient={...t,conditions:consumeMonsterHunterReward(t.conditions,'Monster Warden',a.id)};
- const consumed=state.map(c=>c.id===recipient.id?recipient:c);
- return outcomeState(consumed,a,recipient,row,check.degree,change.id,typeof d.turnOwnerId==='string'?d.turnOwnerId:undefined,d.nowSeconds);
+ // Monster Warden is already spent on the preceding Strike check, not
+ // a second time on a subsequent rider save.
+ return outcomeState(state,a,t,row,check.degree,change.id,typeof d.turnOwnerId==='string'?d.turnOwnerId:undefined,d.nowSeconds);
 }
 export function settleStrikeSaveRider(state:readonly Combatant[],instance:ActionInstance,targetId:string,plan:StrikeSaveRiderPlan,random:RandomSource,turnOwnerId:string){
  const a=state.find(c=>c.id===instance.actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(v=>v.id===plan.weaponId),row=a&&w&&ownedStrikeSaveRider(a,w);
