@@ -4,7 +4,10 @@ import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 /** The class and archetype grant one shared precision damage profile, never
  * two stacked copies. Imported class/monster dice retain their old authority. */
 export function sneakAttackProfile(actor:Pick<Combatant,'side'|'className'|'level'|'feats'|'sneakAttackDice'|'sneakAttackDie'>){
- if(actor.className?.trim().toLowerCase()!=='rogue'&&ownedArchetypeGrant(actor,'sneakAttack'))return {count:1,sides:actor.level>=6?6:4};
+ if(actor.className?.trim().toLowerCase()!=='rogue'){
+  if(ownedArchetypeGrant(actor,'butterflySting'))return {count:1,sides:6};
+  if(ownedArchetypeGrant(actor,'sneakAttack'))return {count:1,sides:actor.level>=6?6:4};
+ }
  return {count:actor.sneakAttackDice,sides:actor.sneakAttackDie??6};
 }
 

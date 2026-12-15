@@ -1,3 +1,8 @@
+import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
+import {checkCreatureLine} from '../combat/visibility';
+import {commanderBannerFearModifiers} from './commanderBannerAura';
+import {combatEffectClock} from './reviewedAuraBoundary';
+import {hasLegacyDynamicEffects} from './combatReadProjection';
 import {ownedSenseSource} from './publishedSenseSource';
 import {visualOriginVisible} from './visualAreaRecipients';
 import {DRAGON_BREATH} from './eidolonBreathChoice';
@@ -17,7 +22,7 @@ import {settleReviewedSaveAbilityOutcome as settle} from './reviewedSaveAbilityS
 import {footprintsOverlap} from '../combat/gridGeometry';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
 import {persistentAfflictionIssue} from './afflictionConditions';
-import {composeSaveBatch,type SaveBatchRecipient,type SaveBatchCheck} from './saveOutcomeBatch';
+import {composeSaveBatch,replaySaveBatchRecipient,type SaveBatchRecipient,type SaveBatchCheck} from './saveOutcomeBatch';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {applyDegreeAdjustments,dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
@@ -25,10 +30,11 @@ import {spellEffectImmunity,spellCastingIssue} from './spellDisruption';
 import {resolveNativeSaveResponses,saveResponsePossible,saveResponseData,applyNativeSaveResponses,type SaveResponseReceipt} from './nativeSaveResponses';
 import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
 import {monsterHunterCandidates} from './monsterHunter';
+import {resolveSpellSave} from './spellChecks';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
-import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
+import {createDamageWindows,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
-import {resolveSpellTargetSelection} from './spellTargetSelection';
+import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {outcomeInflictsPersistentPoison} from './timedConsumableEffects';
 import {movementSaveContext} from './deadweightMutagenRules';
@@ -51,15 +57,17 @@ export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:str
  return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y}}:choice.kind==='direct'&&choice.damageMode?{choices:{damageMode:choice.damageMode}}:{})};
 }
 export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:Combatant,d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):SaveBatchRecipient[]|undefined{
- if(d.target.kind==='multi-hostile'){
-   if(!isEnemySaveSpell(d)||Object.keys(r.choices??{}).length)return;
-   const result=resolveSpellTargetSelection(actor,d.nativeAbility.spell!,r.targetIds,state,d.target.rangeFt,g.encounter,g.tileMap);
-   return result.ok?result.targets.map(t=>({id:t.id,coverBonus:0})):undefined;
+ // Imported save spells use the same target planner as player save spells.
+ if(isEnemySaveSpell(d)){
+   if(Object.keys(r.choices??{}).length)return;
+   const result=planAtomicSaveTargets(state,actor.id,d.nativeAbility.spell!,{kind:'direct',targetIds:r.targetIds},g.encounter,g.tileMap);
+   return result.ok?result.plan.targets:undefined;
  }
+ if(d.target.kind==='multi-hostile')return;
  if(d.target.kind==='single-hostile'){
    if(r.targetIds.length!==1||Object.keys(r.choices??{}).length&&!(isOwnedSaveAbility(d)&&Object.keys(r.choices??{}).length===1&&d.damage.length===1&&r.choices?.damageMode===d.damage[0].type))return;
    const target=state.find(a=>a.id===r.targetIds[0]);
-   if(!target||target.defeated||(isOwnedSaveAbility(d)?target.side===actor.side:target.side==='enemy')||!validateSpellPoint(actor,target,d.target.rangeFt,g.encounter,g.tileMap).ok)return;
+   if(!target||target.defeated||target.mergedFamiliar||(isOwnedSaveAbility(d)?target.side===actor.side:target.side==='enemy')||!validateSpellPoint(actor,target,d.target.rangeFt,g.encounter,g.tileMap).ok)return;
    return [{id:target.id,coverBonus:0}];
  }
  if(r.targetIds.length)return;
@@ -75,6 +83,19 @@ export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:
  return spellAreaTargets(area,state,actor.id,d.target.includeOrigin).filter(t=>d.target.kind==='area'&&(d.target.includeOrigin||t.id!==actor.id)&&(!d.excludeSourceRoot||ownedSenseSource(t)?.id!==d.excludeSourceRoot)&&(!d.excludeRecipientTrait||!t.traits?.includes(d.excludeRecipientTrait))&&(!d.requiresVisualOrigin||visualOriginVisible(t,actor,state,g))).map(t=>({id:t.id,coverBonus:d.save==='reflex'?getAreaCoverBonus(t,area.origin.x,area.origin.y,g.tileMap):0}));
 }
 const linked=(state:readonly Combatant[],a:Combatant)=>!!(a.masterCombatantId||a.companionKind||a.mountedOnId||a.mountedRiderId||state.some(x=>x.masterCombatantId===a.id));
+/** Independent animal companions and familiars do not share their master's
+ * vitality. Enemy saves can use the existing damage/condition owner for
+ * these PCs; mounted actors, eidolons and unknown linked actors stay gated. */
+function independentEnemySaveRecipient(state:readonly Combatant[],target:Combatant,defensiveWindows:boolean){
+ if(target.side!=='pc'||target.mountedOnId||target.mountedRiderId||target.mergedFamiliar)return false;
+ const independent=(a:Combatant)=>a.companionKind==='animal_companion'||a.companionKind==='familiar';
+ const owner=target.masterCombatantId?state.find(a=>a.id===target.masterCombatantId):target;
+ if(!owner||owner.side!=='pc'||owner.masterCombatantId||owner.companionKind||owner.mountedOnId||owner.mountedRiderId)return false;
+ const dependents=state.filter(a=>a.masterCombatantId===owner.id);
+ if(!dependents.length||dependents.some(a=>!independent(a)||a.side!==owner.side||a.mountedOnId||a.mountedRiderId||state.some(b=>b.masterCombatantId===a.id)))return false;
+ if(target.id===owner.id)return true;
+ return defensiveWindows&&independent(target)&&dependents.some(a=>a.id===target.id);
+}
 function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry,binder?:PlayerAbilityBinder):string|undefined{
  const issue=nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??reviewedSaveAbilityIssue(d);
  if(issue)return issue;
@@ -85,8 +106,8 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  else if(actor.side!=='enemy'||actor.sourceEnemyId!==d.creatureId||actor.abilities?.filter(a=>equalJson(json(a),json(d.nativeAbility))).length!==1)return 'Ability not uniquely owned by acting creature';
  const linkedBreath=isOwnedSaveAbility(d)&&d.id===DRAGON_BREATH&&dragonBreathMaster(state,actor)?.id===g.turnOwnerId;
  if(!linkedBreath&&(g.turnOwnerId!==actor.id||linked(state,actor))||combatActionRestrictions(actor,{id:d.id,traits:d.traits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return 'Unsupported actor state or turn';
- if(isEnemySaveSpell(d)&&spellCastingIssue(actor,d.nativeAbility.spell!))return 'Enemy spell casting restricted';
- if(!planCombatActionDebit(state,actor.id,d.actions))return 'Insufficient action resources';
+ if(isEnemySaveSpell(d)&&spellCastingIssue(actor,d.nativeAbility.spell!,g.tileMap))return 'Enemy spell casting restricted';
+ if(!planCombatActionDebit(state,actor.id,d.actions,0,isEnemySaveSpell(d)?'cast-a-spell':'ordinary'))return 'Insufficient action resources';
  const resourceIssue=d.frequency==='unlimited'&&!actor.abilityResources?undefined:abilityResourceIssue(actor.abilityResources,actor.id,d.id,d.frequency,clockFor(g));
  if(resourceIssue)return resourceIssue;
  if(!isOwnedSaveAbility(d)&&d.authoredIndex!==undefined){
@@ -94,7 +115,12 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    const issue=enemyAbilityIssue(actor,d.nativeAbility,d.authoredIndex,g.encounter.id,g.round,r.targetIds[0]);
    if(issue)return issue;
  }
- if(state.some(a=>a.conditions.some(c=>['Bless Aura','Bane Aura','Runic Weapon'].includes(c.name))))return 'Dynamic combat projection not migrated';
+ // Attack-only auras do not modify an enemy save DC or damage. Manipulate
+ // admission below still requires every actual Reactive Strike threat to
+ // pass the native Strike capability gate (including dynamic projection).
+ // Player abilities keep their existing conservative boundary.
+ if(hasLegacyDynamicEffects(state,false)&&isOwnedSaveAbility(d))return 'Dynamic combat projection not migrated';
+ try{combatEffectClock(state,g);}catch(e){return e instanceof Error?e.message:String(e);}
  if(saveAbilityReactionIssue(state,actor,d,g))return 'Unresolved reaction window';
  const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
  if(!targets||d.occupiedAffliction&&!targets.length)return 'Illegal target plan';
@@ -103,7 +129,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    const target=state.find(a=>a.id===id)!;
    if(saveResponsePossible(target,{save:d.save,traits:d.traits,magical:d.magical})&&!g.outcomeWindows)return 'Save response window not migrated';
    const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);
-   if(linked(state,target)&&!familiar||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&unresolvedDamageReaction(state,target.id,d.magical,g.defensiveWindows===true))return 'Unsupported recipient or reaction window';
+   if(linked(state,target)&&!familiar&&!(!isOwnedSaveAbility(d)&&independentEnemySaveRecipient(state,target,g.defensiveWindows===true))||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&unresolvedDamageReaction(state,target.id,d.magical,g.defensiveWindows===true))return 'Unsupported recipient or reaction window';
    if(d.occupiedAffliction){
     const b=publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
     if(!b||!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||persistentAfflictionIssue(target.conditions,target.id)||!Number.isFinite(target.saves?.[b.save])||
@@ -128,6 +154,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
  const issues=(state:readonly Combatant[])=>{const reason=capabilityIssue(state,d,r,g,binder);return reason?[{code:'save-ability-unavailable',ruleId:d.id,message:reason,source:d.source}]:[];};
  const run=(state:readonly Combatant[],random:RandomSource,decisions:readonly DamageDecision[]=[])=>{
     const actor=state.find(a=>a.id===r.actorId)!;
+    const effectClock=combatEffectClock(state,g);
     const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
     if(!targets)throw Error('Ability target plan unavailable');
     const events:RuleEvent[]=[],changes:StateChange[]=[];
@@ -142,13 +169,14 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
         }
         if(isOwnedSaveAbility(d)&&d.traits.includes('mental')&&target.immunities?.some(i=>i.toLowerCase()==='mental'))return {kind:'skipped',detail:'immune'};
         return {kind:'resolved',check:resolveNativeSaveResponses(target,{save:d.save,traits:d.traits,magical:d.magical},(subject,natural,extra)=>{
-          const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...monsterHunterCandidates(subject,'Monster Warden',origin.id),...ancestryRecallSaveModifiers(subject,origin),...extra],origin.traits,{damaging:d.damage.length>0||Object.values(d.outcomes).some(o=>!!o.persistent?.length),magical:d.magical,movement:movementSaveContext(d.outcomes),inflictsPersistentPoison:outcomeInflictsPersistentPoison(d.outcomes)});
+          if(isEnemySaveSpell(d))return resolveSpellSave(origin,subject,d.nativeAbility.spell,d.save,natural,d.dc,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,false,(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],{effectClock});
+          const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...monsterHunterCandidates(subject,'Monster Warden',origin.id),...ancestryRecallSaveModifiers(subject,origin),...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,d.target.kind==='area',(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],origin.traits,{effectClock,damaging:d.damage.length>0||Object.values(d.outcomes).some(o=>!!o.persistent?.length),magical:d.magical,movement:movementSaveContext(d.outcomes),inflictsPersistentPoison:outcomeInflictsPersistentPoison(d.outcomes)});
           return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&subject.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[])};
         },roll,windows,fortuneEnabled)};
       },
       rollDamage:roll=>{
         const packets=d.damage.map(p=>({type:p.type,amount:rollFormula(p.formula,roll).total}));
-        const bonus=stackModifiers([...(actor.side==='enemy'?liveCompiledModifiers(actor,'damage'):[]),...elementalResonanceModifiers(actor,state,d.traits,g.tileMap)]).total;
+        const bonus=stackModifiers([...(actor.side==='enemy'?liveCompiledModifiers(actor,'damage',d.traits,effectClock):[]),...elementalResonanceModifiers(actor,state,d.traits,g.tileMap)]).total;
         if(packets.length&&bonus)packets[0].amount=Math.max(0,packets[0].amount+bonus);
         return packets;
       },
@@ -188,7 +216,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
   },
   mutate:(state,change)=>{
     if(change.type==='ability.debit'){
-      const debit=planCombatActionDebit(state,r.actorId,d.actions);
+      const debit=planCombatActionDebit(state,r.actorId,d.actions,0,isEnemySaveSpell(d)?'cast-a-spell':'ordinary');
       if(!debit)throw Error('Ability debit unavailable');
       return applyCombatActionDebit(state,debit);
     }
@@ -219,15 +247,8 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     // Reactive Strike changes from the casting window use the shared combat mutation.
     if(!change.type.startsWith('ability.'))return combatMutate(state,change,g.regeneration,g);
     if(change.type!=='ability.save-outcome')throw Error('Unknown ability state change');
-    const tape=[...(change.data.recoveryDice as readonly number[])];
-    const windows=damageWindowsForReceipt(r,change.data,g.nowSeconds);
-    const paid=applyNativeSaveResponses(state,change.entityId,{save:d.save,traits:d.traits,magical:d.magical},change.data,g.outcomeWindows===true);
-    const result=settle(paid,d,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
-      const n=tape.shift();if(n===undefined||!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid recovery tape');return n;
-    },windows);
-    windows?.finish();
-    if(tape.length)throw Error('Unused recovery dice');
-    return result.state;
+    return replaySaveBatchRecipient(state,r,change,{save:d.save,traits:d.traits,magical:d.magical},g.outcomeWindows===true,g.nowSeconds,(paid,roll,windows)=>
+      settle(paid,d,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,roll,windows)).state;
   },
   finalize:(_initial,state,_request,_action,status)=>{
     if(status!=='completed'||!isOwnedSaveAbility(d)||!d.consumeDose)return [];

@@ -154,3 +154,38 @@ assert.equal(pointDropped.state[0].stanceState?.active,undefined);
 const pointReheld=updateSnaggingFixture(pointDropped,s=>s.map(c=>c.id==='hero'?{...c,heldWeaponHands:{bow:1}}:c));
 assert.equal(pointBlankActive(pointReheld.state[0],pointBow),false);
 console.log('Point Blank Stance: action, shared lock, ranged benefits and loss of requirements passed.');
+
+// Martial archetype precision grants share the actual normal Strike damage
+// packet. Neither the native class nor multiple Sneak Attack sources stack.
+import {classifyImportedFeat as martialAcquisition} from '../src/lib/pf2eCompendium';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+{
+ const blade=martialAcquisition('Butterfly Blade Dedication','Archetype',4);
+ const sting=martialAcquisition("Butterfly's Sting",'Archetype',6);
+ const rogue=martialAcquisition('Rogue Dedication','Archetype',2);
+ const sneak=martialAcquisition('Sneak Attacker','Archetype',4);
+ const style=martialAcquisition('Swashbuckler Dedication','Archetype',2);
+ const finish=martialAcquisition('Finishing Precision','Archetype',4);
+ assert.equal(sting.publishedFeatSourceId,'feats:i5LtFOpsUR5S74pC');
+ assert.equal(finish.publishedFeatSourceId,'feats:X5gNhaYNx1xu6NoH');
+ const base:Combatant={...hero,level:6,className:'Fighter',feats:[],weapons:[sword]};
+ const target={...exactEnemy,currentHp:100,maxHp:100};
+ const calc=(a:Combatant,offGuard=true,weapon=sword,critical=false)=>planStrikeDamage(a,target,weapon,[a,target],1,critical,offGuard,false,undefined,()=>3).precisionDmg;
+ const butterfly={...base,feats:[blade,sting]};
+ assert.equal(calc(butterfly),3);
+ assert.equal(calc(butterfly,false),0);
+ assert.equal(calc(butterfly,true,sword,true),6);
+ assert.equal(calc({...butterfly,feats:[blade,sting,rogue,sneak]}),3);
+ assert.equal(calc({...butterfly,className:'Rogue',sneakAttackDice:2}),6);
+ assert.equal(calc({...butterfly,feats:[sting]}),0);
+ assert.equal(calc({...butterfly,level:5}),0);
+ assert.equal(calc({...butterfly,feats:[blade,{...sting,publishedFeatSourceId:'feats:wrong'}]}),0);
+ const swash={...base,feats:[style,finish]};
+ assert.equal(calc(swash,false),1);
+ assert.equal(calc({...swash,level:8},false),1);
+ assert.equal(calc(swash,false,sword,true),2);
+ assert.equal(calc(swash,false,{...sword,traits:[]}),0);
+ assert.equal(calc(swash,false,{...sword,isRanged:true}),0);
+ assert.equal(calc({...swash,feats:[finish]},false),0);
+ assert.equal(calc({...swash,level:3},false),0);
+}

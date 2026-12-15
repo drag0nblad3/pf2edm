@@ -12,7 +12,7 @@ import {ownsMonsterScamper} from '../integration/publishedScamper';
 import {choosePublishedStrikeSeries,type StrikeSeriesSelection} from '../integration/publishedStrikeSeries';
 import {chooseRadialFollowup} from '../integration/radialStrikeFollowup';
 import {chooseEnemyWeaponParry} from '../integration/weaponParryAction';
-import {enemyAbilityIssue,enemyMendingTargets,areaAimAcceptable,debuffTarget} from './enemyAbilityLimits';
+import {enemyAbilityIssue,enemyMendingTargets,areaAimAcceptable,debuffTarget,ordinaryEnemyHostileTarget} from './enemyAbilityLimits';
 import {canNativeEnemyRetch} from '../integration/enemyRetch';
 import {chooseEnemyPickup,chooseEnemyPickupApproach,enemyPhysicalLanding} from '../integration/enemyPhysicalPickup';
 import type {PhysicalGroundCell} from '../integration/physicalGroundInventory';
@@ -128,9 +128,9 @@ export function decideEnemyAction(
   const nourish=chooseBloodNourishment(enemy,allCombatants,nativeGeometry?.strike);
   if(nourish)return {type:'blood-nourishment',targetId:nourish};
 
-  const liveParty = allCombatants.filter(
-    c=>c.side==='pc' && !c.mergedFamiliar && !c.defeated && !hasCondition(c, 'Dying') && !(c.currentHp===0&&hasCondition(c,'Unconscious'))
-  );
+  // Ordinary tactical choices use the same hostile roster as native enemy
+  // abilities, including allied NPCs but excluding incapacitated recipients.
+  const liveParty = allCombatants.filter(ordinaryEnemyHostileTarget);
   const livePcs=liveParty.filter(c=>packTargetKnown(enemy,c));
   if(livePcs.length===0&&liveParty.length&&nativeGeometry?.strike&&!packSeekIssue(enemy,nativeGeometry.strike))return {type:'pack-seek'};
   if (livePcs.length === 0) return { type: 'end' };
@@ -216,9 +216,10 @@ export function decideEnemyAction(
     for (let i = 0; i < enemy.abilities.length; i++) {
       const ab = enemy.abilities[i];
       if (typeof ab.actions === 'number' && ab.actions <= enemy.actionsRemaining) {
-        if(ab.type==='spell'&&ab.spell&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,nearestPc.id)){
+        if(ab.type==='spell'&&ab.spell){
           const plan=planMonsterSpellTargets(enemy,ab.spell,allCombatants,encounter,tileMap);
-          if(plan)return {type:'ability',abilityIndex:i,targetId:plan.aimTargetId??plan.targets[0]?.id};
+          const targetId=plan?.aimTargetId??plan?.targets[0]?.id;
+          if(plan&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,targetId))return {type:'ability',abilityIndex:i,targetId};
         }
         if(ab.type==='aoe'&&areaAimAcceptable(enemy,ab,nearestPc,allCombatants)&&distToNearest<=(ab.rangeFt??25)&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,nearestPc.id))
           return {type:'ability',abilityIndex:i,targetId:nearestPc.id};
@@ -260,10 +261,15 @@ export function decideEnemyAction(
     }
   }
 
-  const crateThrow=chooseHeftCrate(enemy,allCombatants,encounter,tileMap,nativeGeometry);
+  // A live board may supply movement geometry without native Strike geometry
+  // (legacy dynamic effects). These activities have no legacy executor. Do
+  // not choose them in that state; continue ordinary tactical selection.
+  // Geometry-free inspection callers retain their existing decision previews.
+  const nativeActivityAvailable=!nativeGeometry||!!nativeGeometry.strike;
+  const crateThrow=nativeActivityAvailable&&!nativeGeometry?.strike?.regeneration?.grants.length?chooseHeftCrate(enemy,allCombatants,encounter,tileMap,nativeGeometry):undefined;
   if(crateThrow)return {type:'heft-crate',crateThrow};
-  if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest>5&&!dockhandSwigIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap,nativeGeometry))return {type:'swig'};
-  const command=round===undefined?undefined:chooseBosunCommand(enemy,allCombatants,{encounterId:encounter.id,round},tileMap);
+  if(nativeActivityAvailable&&round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest>5&&!dockhandSwigIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap,nativeGeometry))return {type:'swig'};
+  const command=!nativeActivityAvailable||round===undefined?undefined:chooseBosunCommand(enemy,allCombatants,{encounterId:encounter.id,round},tileMap);
   if(command)return {type:'command',targetId:command.targetId,commandMode:command.mode};
   const pike=reviewedBosunPike(enemy);
   if(pike&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0){
@@ -339,7 +345,7 @@ export function decideEnemyAction(
         if(canonical&&nativeGeometry&&(enemy.heldWeaponHands?.[canonical.id]??0)===0&&planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'weapon',weaponId:canonical.id},nativeGeometry).route==='resolver')return {type:'draw',weapon:canonical};
       }else{
         if(bottle.loaded===true)return {type:'strike',targetId:target.id,weapon:bottle};
-        if(enemy.actionsRemaining>=2&&!bottleDrawIssue(enemy,allCombatants,clock,tileMap))return {type:'draw-bottle'};
+        if(nativeActivityAvailable&&enemy.actionsRemaining>=2&&!bottleDrawIssue(enemy,allCombatants,clock,tileMap))return {type:'draw-bottle'};
       }
     }
   }

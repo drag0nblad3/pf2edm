@@ -1,5 +1,5 @@
 import type {Combatant,EnemyAbility} from '../../../types/pf2e';
-import {lookupCreature} from '../../bestiary';
+import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {publishedEnemyCantrip} from '../../monsterSpells';
 import {lookupCompendiumSpell,reviewedAtomicDirectSaveSource} from '../../pf2eRulesCompendium';
 import {applySubtierTemplate,templateForCreature} from '../../pf2eRules';
@@ -18,11 +18,9 @@ const same=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a)) as Jso
  * The spell profile is independently rematerialized, not inferred from the
  * ability label or its legacy text. No new save/damage executor. */
 export function bindEnemySaveCantrip(actor:Combatant,id:string,g:StrikeGeometry):ReviewedSaveAbility|undefined{
- if(actor.side!=='enemy'||!actor.sourceEnemyId)return;
- const rows=g.encounter.enemies.filter(e=>e.id===actor.sourceEnemyId),placed=rows[0];
+ const placed=ownedEnemyPlacement(actor,g.encounter);
  const root=placed?.compendiumId?lookupCreature(placed.compendiumId):undefined;
- if(rows.length!==1||!root||actor.id!=='comb-en-'+placed.id+'-'+g.encounter.enemies.indexOf(placed)||
-   (placed.appliedTemplate!==undefined&&!['weak','elite'].includes(placed.appliedTemplate)))return;
+ if(!placed||!root||(placed.appliedTemplate!==undefined&&!['weak','elite'].includes(placed.appliedTemplate)))return;
  const effective=applySubtierTemplate(placed,templateForCreature(placed,g.encounter.creatureTemplates,'none'));
  const spellRows=root.spells.filter(s=>enemySaveCantripId(placed.id,s.name)===id);
  if(spellRows.length!==1)return;

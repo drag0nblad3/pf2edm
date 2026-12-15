@@ -29,7 +29,7 @@ import { STANDALONE_ENCOUNTERS } from '../src/data/campaigns/starstone/standalon
 import { createStarterRoster } from '../src/lib/pathbuilderParser';
 import { initializeCombatants } from '../src/lib/rules/combat/encounterInitialization';
 import { getTileElevationFt, buildTileMap, canShareFootprint, footprintFits, footprintWidth, footprintCells, normalizeCreatureSize } from '../src/lib/rules/combat/gridGeometry';
-import { enemyCreatureSize, lookupCreature } from '../src/lib/bestiary';
+import { enemyCreatureSize, lookupCreature, ownedEnemyPlacement } from '../src/lib/bestiary';
 import type { CombatEncounterData } from '../src/types/pf2e';
 const encounters=new Map<string,CombatEncounterData>();
 for(const session of [s1,s2,s3,s4,s5,s6,s7,s8,s9,s10,s11,s12,s13,s14,s15,s16,s17,s18,s19,s20,s21,s22,s23,s24,s25,s26])for(const node of Object.values(session.nodes))if(node.type==='combat')encounters.set(node.encounter.id,node.encounter);
@@ -152,3 +152,14 @@ for(const encounter of encounters.values()){
     assert.equal(enemy.spawnElevationFt,getTileElevationFt(enemy.spawnX,enemy.spawnY,tiles),encounter.id+" "+enemy.id+" spawn elevation");
 }
 console.log('All authored and standalone encounter spawn footprints are legal across conditional enemy rosters and two party sizes.');
+
+// Shared placement authority protects every action binder from forged or ambiguous acquisition.
+{
+ const encounter=encounters.get('enc-s2-precipice-fountain')!;
+ const placed=encounter.enemies[0];
+ const actor={id:'comb-en-'+placed.id+'-0',side:'enemy' as const,sourceEnemyId:placed.id};
+ assert.equal(ownedEnemyPlacement(actor,encounter),placed);
+ assert.equal(ownedEnemyPlacement({...actor,id:actor.id+'-forged'},encounter),undefined);
+ assert.equal(ownedEnemyPlacement({...actor,side:'pc'},encounter),undefined);
+ assert.equal(ownedEnemyPlacement(actor,{enemies:[...encounter.enemies,placed]}),undefined);
+}

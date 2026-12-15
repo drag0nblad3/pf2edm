@@ -1,3 +1,4 @@
+import {ordinaryEnemyHostileTarget} from '../combat/enemyAbilityLimits';
 import type {Combatant,EnemyAbility,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionInstance,ActionRequest,EventResolution,Json,RandomSource,ReactionDecision,RuleSource,StateChange} from '../core/contracts';
 import {ActionResolver} from '../core/actionResolver';
@@ -5,7 +6,7 @@ import {RuleRegistry} from '../core/ruleRegistry';
 import {EffectRegistry,type EffectHandler,type EffectInvocation} from '../core/effectRegistry';
 import {equalJson} from '../core/predicates';
 import type {RuleSnapshot} from '../core/transactions';
-import {lookupCreature} from '../../bestiary';
+import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {createActivity} from '../resolution/activities.mjs';
 import {runSequentialActivity} from './sequentialActivity';
 import {STRIKE,strikePilotIssues,type StrikeGeometry} from './atomicStrike';
@@ -29,8 +30,8 @@ type Binding={source:RuleSource;ability:EnemyAbility;actions:2};
  * The acquired placement and its published item must both own this text.
  * Similar-attack interpretation beyond explicit jaws/beaks stays manual. */
 export function bindAllyReactionStrike(actor:Combatant,id:string,g:StrikeGeometry):Binding|undefined{
- const placed=g.encounter.enemies.find(e=>e.id===actor.sourceEnemyId),root=placed?.compendiumId&&lookupCreature(placed.compendiumId);
- if(actor.side!=='enemy'||!placed||!root||actor.id!=='comb-en-'+placed.id+'-'+g.encounter.enemies.indexOf(placed)||placed.level!==actor.level||placed.appliedTemplate)return;
+ const placed=ownedEnemyPlacement(actor,g.encounter),root=placed?.compendiumId&&lookupCreature(placed.compendiumId);
+ if(!placed||!root||placed.level!==actor.level||placed.appliedTemplate)return;
  const rows=root.abilities.filter(a=>a.actions===2&&a.action==='action'&&!a.traits.length&&
   /^The [\w -]+ makes a jaws Strike\. If it hits, an ally of their choice can spend a reaction to make a jaws Strike against the same target\. Allies with beaks or similar attacks can use those instead of jaws\.$/.test(a.text));
  for(const row of rows){
@@ -120,7 +121,7 @@ export function chooseAllyReactionStrike(snapshot:RuleSnapshot<Combatant[]>,acto
  for(const ab of a.abilities??[]){
   const actionId=idFor(placed.compendiumId,ab.ruleSlug??ab.name.toLowerCase().replace(/\s+/g,'-'));
   if(!bindAllyReactionStrike(a,actionId,g))continue;
-  for(const w of a.weapons.filter(jaws))for(const target of snapshot.state.filter(t=>t.side==='pc'&&!t.defeated))for(const ally of snapshot.state.filter(t=>t.id!==a.id&&t.side===a.side&&t.reactionAvailable))for(const follow of ally.weapons.filter(followupWeapon)){
+  for(const w of a.weapons.filter(jaws))for(const target of snapshot.state.filter(ordinaryEnemyHostileTarget))for(const ally of snapshot.state.filter(t=>t.id!==a.id&&t.side===a.side&&t.reactionAvailable))for(const follow of ally.weapons.filter(followupWeapon)){
    const request={id,actorId,actionId,targetIds:[target.id],choices:{weaponId:w.id,allyId:ally.id,allyWeaponId:follow.id}};
    if(resolverFor(a,request,g)?.availability(snapshot,request).allowed)return request;
   }

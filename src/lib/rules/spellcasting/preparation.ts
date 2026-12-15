@@ -6,7 +6,7 @@ import { lookupCompendiumSpell, normalizeRulesName, spellFromCompendium } from '
 import { resolveSpellEntry } from '../../pf2eCompendium';
 import {materializeSpellRankProfile} from '../integration/spellRankProfiles';
 import {effectiveSpellRank} from '../integration/spellChecks';
-import {projectPrimitiveSaveSpell,requiresPrimitiveCastChoice,requiresPrimitiveActionTargets} from '../../compendium/primitiveSpellDisplay';
+import {projectPrimitiveSaveSpell,requiresPrimitiveCastChoice,requiresPrimitiveActionTargets,isPrimitiveInnateSaveSource} from '../../compendium/primitiveSpellDisplay';
 import {legacyPreparationAccess} from './preparationAccess';
 
 export function isPreparedCaster(sc: SpellcasterProfile): boolean {
@@ -249,7 +249,7 @@ export function refreshCantrip(spell: SpellEntry, level: number): SpellEntry {
   if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,effectiveSpellRank(spell,level));
   if (spell.ruleStatus === 'custom' || (spell.ruleStatus === 'resolved'&&!lookupCompendiumSpell(spell.name))) return spell;
   const refreshed = resolveSpellEntry(spell.name, 0, spell.tradition, level, Boolean(spell.isFocus), spell.isInnate);
-  return { ...preserveAcquiredSpellIdentity(spell,refreshed), id: spell.id, isFocus: spell.isFocus, isCantrip: true,innateUsesPerDay:spell.innateUsesPerDay, ...(spell.manualOnly&&!((refreshed.publishedSpellSourceId==='spells:SnjhtQYexDtNDdEg'||isBasicTimedBuffSource(refreshed.publishedSpellSourceId))&&refreshed.manualOnly===false&&(!spell.publishedSpellSourceId||spell.publishedSpellSourceId===refreshed.publishedSpellSourceId))?{manualOnly:true}: {}) };
+  return { ...preserveAcquiredSpellIdentity(spell,refreshed), id: spell.id, isFocus: spell.isFocus, isCantrip: true,innateUsesPerDay:spell.innateUsesPerDay, ...(spell.manualOnly&&!((refreshed.publishedSpellSourceId==='spells:SnjhtQYexDtNDdEg'||isBasicTimedBuffSource(refreshed.publishedSpellSourceId)||isPrimitiveInnateSaveSource(refreshed)&&!!refreshed.saveOutcomes)&&refreshed.manualOnly===false&&(!spell.publishedSpellSourceId||spell.publishedSpellSourceId===refreshed.publishedSpellSourceId))?{manualOnly:true}: {}) };
 }
 
 export function refreshPublishedRanked(spell:SpellEntry,level:number):SpellEntry{
@@ -264,7 +264,7 @@ export function refreshPublishedRanked(spell:SpellEntry,level:number):SpellEntry
   if(spell.rankProfiles!==undefined)return materializeSpellRankProfile(spell,effectiveSpellRank(spell,level));
   if(spell.ruleStatus==='custom'||!lookupCompendiumSpell(spell.name))return spell;
   const refreshed=resolveSpellEntry(spell.name,spell.rank,spell.tradition,level,spell.isFocus,spell.isInnate);
-  return {...preserveAcquiredSpellIdentity(spell,refreshed),id:spell.id,innateUsesPerDay:spell.innateUsesPerDay,...(spell.manualOnly&&!(isBasicTimedBuffSource(refreshed.publishedSpellSourceId)&&refreshed.manualOnly===false&&(!spell.publishedSpellSourceId||spell.publishedSpellSourceId===refreshed.publishedSpellSourceId))?{manualOnly:true}: {})};
+  return {...preserveAcquiredSpellIdentity(spell,refreshed),id:spell.id,innateUsesPerDay:spell.innateUsesPerDay,...(spell.manualOnly&&!((isBasicTimedBuffSource(refreshed.publishedSpellSourceId)||isPrimitiveInnateSaveSource(refreshed)&&!!refreshed.saveOutcomes)&&refreshed.manualOnly===false&&(!spell.publishedSpellSourceId||spell.publishedSpellSourceId===refreshed.publishedSpellSourceId))?{manualOnly:true}: {})};
 }
 
 /** Finds a spell by name in the caster's list, or resolves it from the rules compendium. */

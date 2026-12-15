@@ -24,7 +24,7 @@ import {guidanceBonus,consumeGuidance,stylishBonus,panacheAfterBravado} from '..
 import {hasPanache,stylishCombatantBonus} from './dedicationCombatEffects';
 import {recordTumbleBehind} from './feintAttackEffects';
 import {heritageAthleticsDegree} from '../../ancestryHeritageRules';
-import {resolveSkillAssurance,assuranceResult} from '../exploration/medicineFeats';
+import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {detectionFor,setDetectionFor,sheltered,coverStealthBonus,sneakOutcome} from '../combat/stealthDetection';
 import {bestCombatSkillStatistic,climbMovementAllowance,skillMovementHasFullSpeed} from '../combat/skillActionContributions';
 import {movementAllowanceFt} from '../combat/reachability';
@@ -113,20 +113,20 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
  const unseen=foes.filter(c=>detectionFor(actor.conditions,c.id)!=='observed');
  if(!unseen.length)return result();
  const assured=i.action.context.facts['movement.assured']===true;
- const fixed=assured?assuranceResult(actor,'stealth',actor.level,actor.skillRanks?.stealth??0):undefined;
+ const fixed=assured?resolveSkillAssurance(actor,'stealth',10)?.total:undefined;
  if(assured&&fixed===undefined)return result([],[],true);
  const natural=fixed===undefined?dieRollerFromRandom(random)(20):10,seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
  const rows=unseen.map(foe=>{
    const shelter={cover:getEffectiveAC(seen,foe,[...state],geometry.tileMap,{ranged:true}).coverBonus,concealed:getTargetVisibilityState(foe,seen,geometry.encounter,geometry.tileMap,geometry.strike!.lightSources,geometry.strike!.darknessZones,false,true).state!=='observed'};
    const defense=wornPerceptionDefense(foe,'sneak'),dc=resolveCombatPerceptionDC(foe,actor.id,defense.candidates).dc;
-   const extra=[{source:'Cover',type:'circumstance' as const,value:defense.suppressSneakCover?0:coverStealthBonus(shelter)},...ancestryStealthActionModifiers(actor,'sneak')];
+   const extra=[{source:'Cover',type:'circumstance' as const,value:defense.suppressSneakCover?0:coverStealthBonus(shelter)},...ancestryStealthActionModifiers(actor,'sneak'),{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)}];
    const stealthExtra=[...extra,...(ownedArchetypeGrant(actor,'petalStep')?[{source:'Petal Step',type:'circumstance' as const,value:1}]:[])];
    const selected=fixed===undefined?bestCommanderWarfareCheck(actor,'sneak',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',stealthExtra,'rolled-skill','sneak',{traits:foe.traits}).total},extra):{skill:'stealth',total:0};
    const total=fixed??natural+selected.total;
    const degree=evaluateCheckDegree(natural,total,dc);
    return {observerId:foe.id,next:sneakOutcome(detectionFor(actor.conditions,foe.id),degree,sheltered(shelter)),total,dc,degree};
  });
- return result([mutation(i,'sneak','movement.sneak',{rows,observerIds:foes.map(c=>c.id)})],[checkEvent(i,'sneak:event',{kind:'movement-secret',label:'Sneak',rows,...(assured?{assured:true}:{natural})})]);
+ return result([mutation(i,'sneak','movement.sneak',{rows,observerIds:foes.map(c=>c.id),assured})],[checkEvent(i,'sneak:event',{kind:'movement-secret',label:'Sneak',rows,...(assured?{assured:true}:{natural})})]);
 }
 /** Replay only typed outcomes, never a second check or a whole actor patch. */
 export function applySpecialMovementChange(state:readonly Combatant[],change:StateChange):Combatant[]{
@@ -150,7 +150,7 @@ export function applySpecialMovementChange(state:readonly Combatant[],change:Sta
        if(!row||Array.isArray(row)||typeof row!=='object'||typeof row.observerId!=='string'||!d.observerIds.includes(row.observerId)||!['observed','hidden','undetected'].includes(String(row.next)))throw Error('Invalid observer outcome');
        conditions=setDetectionFor(conditions,row.observerId,row.next as 'observed'|'hidden'|'undetected',d.observerIds as string[]);
      }
-     return {...c,conditions};
+     return {...c,conditions:d.assured===false&&d.rows.length?consumeGuidance(conditions):conditions};
    }
    throw Error('Unknown movement check mutation');
  });
