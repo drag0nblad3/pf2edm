@@ -1,5 +1,5 @@
 import {commanderBannerFearModifiers,type BannerGeometry} from './commanderBannerAura';
-import type {Combatant,SaveKey} from '../../../types/pf2e';
+import type {Combatant,SaveKey,SpellEntry} from '../../../types/pf2e';
 import type {ActionDefinition,Json,RuleSource} from '../core/contracts';
 import type {EffectInvocation} from '../core/effectRegistry';
 import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
@@ -30,6 +30,9 @@ export interface NativeSaveAuthority{
  /** When a delegated actor uses its controller's class statistic, the
   * source owner must be explicitly authorized by the action-specific port. */
  readonly classDcOwnerId?:string;
+ /** Reviewed cast profile, supplied by the spell action owner after source/rank validation.
+  * The compiled check's bound rank and traits remain authoritative. */
+ readonly spellProfile?:Pick<SpellEntry,'publishedSpellSourceId'|'saveModifiers'|'damageFormula'|'damageComponents'|'persistentDamage'|'saveOutcomes'>;
  readonly adjustments?:ScopedSpellCheckAdjustments;
  readonly extra?:readonly NumericModifier[];
 }
@@ -96,7 +99,11 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
    const result=data.kind==='environment'?resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,extra,undefined,{damaging:data.damaging,effectClock:'effectClock' in authority?authority.effectClock:undefined,magical:data.traits.includes('magical')}):(()=>{
     if(!origin)throw Error('Missing native save origin');
     const adjustments='adjustments' in authority?authority.adjustments:undefined;
-    if(data.kind==='spell')return resolveSpellSave(origin,recipient,data.spell,data.statistic,natural,authority.dc,extra,adjustments);
+    if(data.kind==='spell'){
+     const profile='spellProfile' in authority?authority.spellProfile:undefined;
+     if(profile&&profile.publishedSpellSourceId!==v.action.definition.source.id)throw Error('Unbound spell save profile');
+     return resolveSpellSave(origin,recipient,{...profile,...data.spell},data.statistic,natural,authority.dc,extra,adjustments);
+    }
     const check=resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,[...extra,...monsterHunterCandidates(recipient,'Monster Warden',origin.id)],origin.traits,{...adjustments,damaging:data.damaging,magical:data.traits.includes('magical')});
     // Nonspell incapacitation uses the generating creature's level, not a
     // synthetic spell rank. Only the explicit trait governs this step.
