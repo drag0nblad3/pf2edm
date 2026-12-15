@@ -67,6 +67,6 @@ export function publishedAreaRecipients(board:HazardBoard,actors:readonly Combat
   if(cover!==0&&cover!==2&&cover!==4)return;
   recipients.push({actorId:actor.id,coverBonus:cover});
  }
- const area={recipients,allRecipientsAndResponsesAuthorized:true as const};
+ const area={recipients,allRecipientsAndResponsesAuthorized:true as const,...(board.nowSeconds===undefined?{}:{nowSeconds:board.nowSeconds})};
  return validHazardArea(actors,area)?area:undefined;
 }
