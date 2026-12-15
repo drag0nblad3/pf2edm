@@ -21,14 +21,14 @@ export function saveAbilityReactionIssue(state:readonly Combatant[],actor:Combat
 
 /** Start phase: record authored use and frequency, open the Reactive Strike
  * window for a Manipulate ability, then roll the owner's disruption check. */
-export function createSaveAbilityStart(d:SaveAbility,r:ActionRequest,g:StrikeGeometry,mutate:MutationPort<Combatant[]>){
+export function createSaveAbilityStart(d:SaveAbility,r:ActionRequest,g:StrikeGeometry,mutate:MutationPort<Combatant[]>,hostileExpiry?:(state:readonly Combatant[])=>StateChange[]){
  const event=(data:RuleEvent['data']):RuleEvent=>({id:r.id+':disruption',type:'check.after',transactionId:r.id,actorId:r.actorId,actionId:r.actionId,targetIds:r.targetIds,data});
  const disruption=(state:readonly Combatant[],random:RandomSource):EventResolution=>{
   const actor=state.find(a=>a.id===r.actorId)!;
   const requirement=actionDisruption(projectCombatConditions(actor),{id:d.id,traits:d.traits,castsSpell:isEnemySaveSpell(d)});
-  if(!requirement)return {status:'continue',changes:[],events:[],trace:[]};
+  if(!requirement)return {status:'continue',changes:hostileExpiry?.(state)??[],events:[],trace:[]};
   const flat=resolveFlatCheck(requirement.dc,dieRollerFromRandom(random));
-  return {status:flat.success?'continue':'disrupted',changes:[],events:[event({success:flat.success})],trace:[]};
+  return {status:flat.success?'continue':'disrupted',changes:flat.success?hostileExpiry?.(state)??[]:[],events:[event({success:flat.success})],trace:[]};
  };
  const cast=d.traits.includes('manipulate')?createCastReactionStart(ground(g),r,true,false,mutate,disruption):undefined;
  return {

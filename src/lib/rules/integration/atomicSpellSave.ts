@@ -1,4 +1,5 @@
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
+import {planHostileSaveActionExpiry,applyHostileConditionExpiry,HOSTILE_CONDITION_EXPIRY} from './hostileConditionExpiry';
 import {checkCreatureLine as classFeatAuraLine} from '../combat/visibility';
 import {planCastExecution} from './spellCastResources';
 import {gustingSource,gustingEligible,gustingShapeIssue,planGustingFlight,gustingMoveChange,type GustingChoice} from './directGustingSpell';
@@ -192,6 +193,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      ...(status==='completed'&&!area?spellDefenseChanges(state,request,actualSource):[]),
    ],
    mutate:(state,change)=>{
+     if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
      if(gusting&&change.type==='spell.gusting-debit'){
        const debit=planCombatActionDebit(state,request.actorId,1);
        if(!debit||change.entityId!==request.actorId||change.source.id!==gustingSource.id)throw Error('Invalid Gusting Spell debit');
@@ -225,7 +227,9 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      const flight=gusting?.order==='before'?planGustingFlight(state,request,gusting,g,random):undefined;
      if(gusting?.order==='before'&&!flight)throw Error('Gusting Spell flight is no longer available');
      const interruption=rollSpellDisruption(actorFor(flight?.state??state,request.actorId)!,spell,dieRollerFromRandom(random));
-     return {status:interruption.success?'continue':'disrupted',changes:flight?.outcome.changes??[],events:[...(flight?.outcome.events??[]),...(interruption.dc===null?[]:[event('casting-flat','check.after',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})])],trace:flight?.outcome.trace??[]};
+     const working=flight?.state??state;
+     const expiry=interruption.success?planHostileSaveActionExpiry(working,request.id,request.actorId,request.targetIds,actualSource):[];
+     return {status:interruption.success?'continue':'disrupted',changes:[...(flight?.outcome.changes??[]),...expiry],events:[...(flight?.outcome.events??[]),...(interruption.dc===null?[]:[event('casting-flat','check.after',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})])],trace:flight?.outcome.trace??[]};
    },
    settleLifecycle:(state,_request,_output,context)=>{
      const flight=gusting?.order==='after'&&context.status==='completed'?planGustingFlight(state,request,gusting,g,context.random):undefined;
