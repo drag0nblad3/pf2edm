@@ -1,6 +1,6 @@
 import {ancestryFrightenedGrantReduction} from '../../ancestryCombatPassives';
 import {ownsAuraOfCourage} from '../combat/classFeatPassives';
-import {compiledSpellEventValue,VEIL_OF_CONFIDENCE_SOURCE,FRIGHTENED_ACQUISITION_REDUCTION} from '../effects/compiledEffects';
+import {compiledSpellEventValue,FRIGHTENED_ACQUISITION_REDUCTION} from '../effects/compiledEffects';
 import {guidedIntrospectionTreatment} from '../effects/guidedIntrospection';
 import {reconcileTrance} from './spiritTrance';
 import type {Combatant,ConditionInstance,ConditionName} from '../../../types/pf2e';
@@ -26,7 +26,7 @@ export function projectCombatConditionGrants(actor:Combatant,grants:readonly Con
  for(const grant of grants){
    if(explicitConditionImmunity(actor,grant,{nowSeconds}))continue;
    const owned=origin?{...grant,sourceId:grant.sourceId??origin.sourceId,applicationId:grant.applicationId??origin.applicationId}:grant;
-   const reduction=owned.name==='Frightened'?(compiledSpellEventValue(actor.compiledEffects,actor.id,VEIL_OF_CONFIDENCE_SOURCE,FRIGHTENED_ACQUISITION_REDUCTION,{nowSeconds})+ancestryFrightenedGrantReduction(actor)):0;
+   const reduction=owned.name==='Frightened'?(compiledSpellEventValue(actor.compiledEffects,actor.id,undefined,FRIGHTENED_ACQUISITION_REDUCTION,{nowSeconds})+ancestryFrightenedGrantReduction(actor)):0;
    const reduced=reduction?{...owned,value:Math.max(0,(owned.value??1)-reduction)}:owned;
    if(reduction&&reduced.value===0)continue;
    const treatment=applyPreparedConditionTreatment(conditions,reduced);
@@ -36,7 +36,7 @@ export function projectCombatConditionGrants(actor:Combatant,grants:readonly Con
  }
  return {actor,conditions};
 }
-/** All acquisition goes through this projection. Transactions which already own
+/** Shared acquisition goes through this projection. Transactions which already own
  * vitality use the projection directly and commit their own state once. */
 export function applyCombatConditionGrants(actor:Combatant,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin,peer?:Combatant,regenerating=false,nowSeconds?:number):Combatant{
  const projected=projectCombatConditionGrants(actor,grants,origin,actor.conditions,nowSeconds);
