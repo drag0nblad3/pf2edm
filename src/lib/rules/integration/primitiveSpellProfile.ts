@@ -1,3 +1,4 @@
+import {lowerChosenDirection} from '../../compendium/primitiveDirectionChoice';
 import {hasPrimitiveOwnedConditionTiming} from '../../compendium/primitiveConditionTiming';
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import {selectPrimitiveSpellProgram,primitiveRankTargetMaximum} from '../core/primitiveSpellProgramChoice.mjs';
@@ -41,8 +42,11 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  // A hurled-weapon attack lowers the caster's chosen held weapon into the program.
  const strikeWeaponId='weaponChoice' in row&&row.weaponChoice==='origin-held-weapon'?programChoice:undefined;
  if('weaponChoice' in row&&row.weaponChoice&&!chosenWeaponId&&!strikeWeaponId)return;
- const template=selected?selectPrimitiveSpellProgram(row,rank,programChoice):(programChoice===undefined||secondaryRecipientId||chosenWeaponId||strikeWeaponId)?((vital&&cost===3&&'areaProfiles' in row?row.areaProfiles:vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)]:undefined;
- const steps='weaponStrike' in row&&row.weaponStrike==='spellcasting'?Array.isArray(template)?lowerWeaponStrikeSteps(template,caster,strikeWeaponId,caster.spellcasters?.find(sc=>sc.castingType!=='innate')?.ability):undefined:template;
+ // A caster-declared push direction is lowered into the program before binding.
+ const directionKey='directionChoice' in row&&row.directionChoice==='forced-movement'?programChoice:undefined;
+ if('directionChoice' in row&&row.directionChoice&&!directionKey)return;
+ const template=selected?selectPrimitiveSpellProgram(row,rank,programChoice):(programChoice===undefined||secondaryRecipientId||chosenWeaponId||strikeWeaponId||directionKey)?((vital&&cost===3&&'areaProfiles' in row?row.areaProfiles:vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)]:undefined;
+ const steps='weaponStrike' in row&&row.weaponStrike==='spellcasting'?Array.isArray(template)?lowerWeaponStrikeSteps(template,caster,strikeWeaponId,caster.spellcasters?.find(sc=>sc.castingType!=='innate')?.ability):undefined:directionKey?lowerChosenDirection(template,directionKey):template;
  // A hostile attack variant (Ignition melee/ranged) is chosen per cast and
  // carries its own range; it has no ally target maximum.
  const variantRange=selected&&row.target==='enemy'&&'variantRanges' in row?(row.variantRanges as unknown as Record<string,number|undefined>)[programChoice??'']:undefined;

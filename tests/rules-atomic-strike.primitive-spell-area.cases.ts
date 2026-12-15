@@ -1,3 +1,4 @@
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {compiledDamageDefenses} from '../src/lib/rules/effects/compiledDamageDefenses';
 import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {settlePersistentRecovery} from '../src/lib/rules/integration/persistentDamage';
@@ -612,4 +613,32 @@ import {activateCompiledEffect as activateAreaDefense,emptyCompiledEffects as em
   if(result.status!=='completed')throw Error('Expected compiled area save');
   assert.equal(result.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.degree'&&e.targetIds.includes(target.id))?.data.degree,degree);
  }
+}
+// Acid Grip: basic Reflex with degree riders. A critical failure doubles the
+// initial damage, adds persistent acid carrying a -10 status penalty to every
+// Speed for as long as it lasts, and pushes 20 feet in the declared direction.
+{
+ const spell=resolvePrimitiveSpell('Acid Grip',2,'arcane',3);
+ const caster={...spellHero,level:3,heroPoints:0,traits:['humanoid'],currentHp:500,maxHp:500,spellcasters:[{...directCaster,slotsMax:{2:1},spells:[spell]}]} as Combatant;
+ const foe={...saveEnemy,x:3,y:3,traits:['humanoid'],currentHp:500,maxHp:500,tempHp:0,immunities:[],resistances:[],weaknesses:[],speedFt:25} as Combatant;
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name==='Acid Grip')!;
+ assert.ok(option,'Acid Grip cast option');
+ const base={actorId:caster.id,optionKey:option.key,rank:2,actionCost:2 as const};
+ // The direction is a required cast choice; an unlowered program never binds.
+ assert.equal(primitiveSpellRow(option.spell,caster,2),undefined);
+ assert.ok(primitiveSpellRow(option.spell,caster,2,'push-e'));
+ const request=compiledEffectSpellRequest('acid-grip',{...base,programChoice:'push-e'},foe.id);
+ const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,JSON.stringify(preview));
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const after=result.snapshot.state.find(c=>c.id===foe.id)!;
+ assert.equal(after.currentHp,500-2*2,'2d8 doubled at minimum rolls');
+ assert.deepEqual([after.x,after.y],[7,3],'pushed 20 feet east');
+ const acid=after.conditions.find(c=>c.name==='Persistent Damage'&&c.damageType==='acid');
+ assert.ok(acid,'persistent acid');assert.equal(acid.damageFormula,'1d6');assert.equal(acid.conditionSpeedPenaltyFt,-10);
+ assert.equal(movementAllowanceFt(after,result.snapshot.state,'stride'),15);
+ assert.equal(movementAllowanceFt({...after,conditions:after.conditions.filter(c=>c!==acid)},result.snapshot.state,'stride'),25);
+ // "No push" removes the movement leaf; the damage and persistent rider remain.
+ const still=executeCompiledEffectSpell(initial,compiledEffectSpellRequest('acid-grip-still',{...base,programChoice:'no-push'},foe.id),0,spellGeometry,{next:()=>.01});
+ assert.equal(still.status,'completed');assert.deepEqual([still.snapshot.state[1].x,still.snapshot.state[1].y],[3,3]);
 }

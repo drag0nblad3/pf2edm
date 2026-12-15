@@ -120250,6 +120250,997 @@
       "manualFollowups": [
         "Target a single object instead of an area."
       ]
+    },
+    {
+      "sourceId": "spells:9h9YCncqah6VNsKf",
+      "sourceFingerprint": "0134fbffdde591f8d16ce894580211ddac43d6bf7a542cde63198a3db496d84b",
+      "name": "Acid Grip",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 2,
+      "cost": 2,
+      "rangeFt": 120,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "acid",
+        "concentrate",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "target": "enemy",
+      "targetText": "1 creature",
+      "profiles": {
+        "2": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "1d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 20
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "1d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 10
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "1d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 20
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "1d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 10
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "2d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 20
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 10
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 20
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "2d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 10
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "4d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 20
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 10
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 20
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "3d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 10
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "6d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 20
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 10
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 20
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "4d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 10
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "8d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "basic": true
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 2,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "5d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 20
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 1,
+                      "rounding": "whole-roll",
+                      "persistent": [
+                        {
+                          "formula": "5d6",
+                          "type": "acid",
+                          "speedPenaltyFt": -10
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 10
+                    }
+                  }
+                ],
+                "success": [
+                  {
+                    "primitive": "damage.combat-application",
+                    "input": {
+                      "recipient": "recipient",
+                      "packets": [
+                        {
+                          "formula": "10d8",
+                          "type": "acid"
+                        }
+                      ],
+                      "multiplier": 0.5,
+                      "rounding": "whole-roll"
+                    }
+                  },
+                  {
+                    "primitive": "movement.forced",
+                    "input": {
+                      "recipient": "recipient",
+                      "direction": "chosen",
+                      "feet": 5
+                    }
+                  }
+                ],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ]
+      },
+      "directionChoice": "forced-movement",
+      "manualFollowups": [
+        "The caster declares the push direction (or no push) when casting and the creature moves the full distance; choosing a shorter push is not offered."
+      ]
     }
   ]
 }
