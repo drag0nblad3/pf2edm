@@ -1,6 +1,6 @@
 import {prototypeProjectile} from './constructCompanion';
 import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
-import {lookupCreature} from '../../bestiary';
+import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {applySubtierTemplate,templateForCreature} from '../../pf2eRules';
 import {normalizeTraits} from '../traits/traitRegistry';
 import {lookupEquipment} from '../../equipmentCompendium';
@@ -44,10 +44,10 @@ export function supportedStrikeTraits(raw:readonly string[],allowMeleeDamageCont
  * mechanical ownership and effects. */
 export function exactPublishedRangedPlacement(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
  if(a.side!=='enemy'||!a.sourceEnemyId||!w.isRanged||w.propertyRunes.length||w.attackEffects?.length)return false;
- const placements=encounter.enemies.filter(e=>e.id===a.sourceEnemyId);
- if(placements.length!==1||!placements[0].compendiumId||!Array.isArray(placements[0].weapons))return false;
- const placement=placements[0],root=lookupCreature(placement.compendiumId!);
- if(!root||a.id!=='comb-en-'+placement.id+'-'+encounter.enemies.indexOf(placement))return false;
+ const placement=ownedEnemyPlacement(a,encounter);
+ if(!placement?.compendiumId||!Array.isArray(placement.weapons))return false;
+ const root=lookupCreature(placement.compendiumId);
+ if(!root)return false;
  const rows=root.strikes.filter(s=>s.id===w.id),owned=a.weapons.filter(s=>s.id===w.id),placed=placement.weapons.filter(s=>s.id===w.id);
  if(rows.length!==1||owned.length!==1||placed.length!==1)return false;
  const source=rows[0];

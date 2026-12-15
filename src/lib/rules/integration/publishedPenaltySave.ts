@@ -1,7 +1,7 @@
 import type {Combatant,EnemyAbility} from '../../../types/pf2e';
 import type {CompiledEffectDefinition} from '../effects/compiledEffects';
 import type {ReviewedSaveAbility,SaveAbilityGeometry} from './reviewedSaveAbility';
-import {lookupCreature} from '../../bestiary';
+import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {templateForCreature} from '../../pf2eRules';
 
 const rootId='pathfinder-monster-core:9InGpxq5xbbHaL9f';
@@ -18,10 +18,9 @@ export const filthWavePenalty:CompiledEffectDefinition={
 /** Reviewed exact linked-effect row. Not registered for ordinary AI/board
  * selection until its recovery action has a live route. No name-only match. */
 export function bindPublishedPenaltySave(actor:Combatant,id:string,g:SaveAbilityGeometry):ReviewedSaveAbility|undefined{
- if(id!==FILTH_WAVE_ACTION||actor.side!=='enemy'||!actor.sourceEnemyId)return;
- const placements=g.encounter.enemies.filter(e=>e.id===actor.sourceEnemyId),placed=placements[0];
- const root=lookupCreature(rootId);
- if(placements.length!==1||!root||placed.compendiumId!==rootId||placed.appliedTemplate||templateForCreature(placed,g.encounter.creatureTemplates,'none')!=='none'||root.level!==placed.level||actor.level!==root.level||actor.id!=='comb-en-'+placed.id+'-'+g.encounter.enemies.indexOf(placed))return;
+ if(id!==FILTH_WAVE_ACTION)return;
+ const placed=ownedEnemyPlacement(actor,g.encounter),root=lookupCreature(rootId);
+ if(!placed||!root||placed.compendiumId!==rootId||placed.appliedTemplate||templateForCreature(placed,g.encounter.creatureTemplates,'none')!=='none'||root.level!==placed.level||actor.level!==root.level)return;
  const rows=root.abilities.filter(a=>a.name==='Filth Wave'&&a.action==='action'&&a.actions===1&&!a.traits.length&&normalize(a.text)===normalize(text));
  if(rows.length!==1)return;
  const owned=(a:EnemyAbility[]|undefined)=>a?.filter(x=>x.name==='Filth Wave'&&x.ruleSlug==='filth-wave'&&x.type==='manual'&&x.actions===1&&!x.traits?.length&&normalize(x.description)===normalize('Published rule (manual unless separately automated): '+text))??[];

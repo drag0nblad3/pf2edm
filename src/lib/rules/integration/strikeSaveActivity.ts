@@ -6,7 +6,7 @@ import {EffectRegistry,type EffectInvocation,type RegisteredEffectResolution} fr
 import {RuleRegistry} from '../core/ruleRegistry';
 import {applyChanges,type RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
-import {lookupCreature} from '../../bestiary';
+import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {dieRollerFromRandom} from '../resolution/checks';
@@ -37,9 +37,9 @@ type Binding={source:RuleSource;weapon:WeaponAttack;save:SaveKey;dc:number;outco
  * rolls, payment, MAP, damage and conditions remain native primitives.
  * No dispatch by creature name, action name or request-supplied DC. */
 export function bindStrikeSave(actor:Combatant,id:string,g:StrikeGeometry):Binding|undefined{
- const rows=g.encounter.enemies.filter(e=>e.id===actor.sourceEnemyId),placed=rows[0];
+ const placed=ownedEnemyPlacement(actor,g.encounter);
  const root=placed?.compendiumId&&lookupCreature(placed.compendiumId);
- if(actor.side!=='enemy'||rows.length!==1||!root||actor.id!=='comb-en-'+placed.id+'-'+g.encounter.enemies.indexOf(placed)||actor.level!==root.level||placed.level!==root.level||placed.appliedTemplate)return;
+ if(!placed||!root||actor.level!==root.level||placed.level!==root.level||placed.appliedTemplate)return;
  for(const row of root.abilities){
   if(row.action!=='action'||row.actions!==2||row.traits.length||id!==actionId(root.id,key(row)))continue;
   const clause=/^The [\w '’-]+ makes (?:a|an) ([\w -]+) Strike against a creature within the weapon's first range increment\. On a success, the creature must succeed at a @Check\[(fortitude|reflex|will)\|dc:(\d+)\] save or be Stunned ([1-9]) \(Stunned ([1-9]) on a critical failure\)\.$/i.exec(row.text);
