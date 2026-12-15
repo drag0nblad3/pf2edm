@@ -32,7 +32,7 @@ import {activateCompiledEffect,emptyCompiledEffects,type CompiledEffectDefinitio
  const protectedActor={...initial[0],compiledEffects:activateCompiledEffect(emptyCompiledEffects(),def,{id:'environmental-strike-clock',originId:'a',recipientId:'a',clock:{kind:'elapsed',nowSeconds:100}})};
  for(const [nowSeconds,damage] of [[159,11],[160,16],[undefined,16]] as const){
   let preview=-1;
-  const r=settleEnvironmentalStrike([protectedActor,initial[1]],blades.components[0].profile,{...authority,nowSeconds},sides=>sides===20?10:6,(_target,mitigated)=>{preview=mitigated;return undefined;})!;
+  const r:NonNullable<ReturnType<typeof settleEnvironmentalStrike>>=settleEnvironmentalStrike([protectedActor,initial[1]],blades.components[0].profile,{...authority,nowSeconds},sides=>sides===20?10:6,(_target,mitigated)=>{preview=mitigated;return undefined;})!;
   assert.equal(preview,damage);
   assert.equal(r.state[0].currentHp,100-damage);
  }
@@ -49,7 +49,7 @@ import {hazardEffectClock,projectHazardDefenses} from '../src/lib/campaigns/haza
  for(const [minutes,damage] of [[2.6,11],[2.7,16]] as const){
   const nowSeconds=hazardEffectClock(pc,{totalMinutes:minutes});
   const compiledEffects=projectHazardDefenses(pc,nowSeconds);
-  const result=settleEnvironmentalStrike([{...target,compiledEffects}],blades.components[0].profile,{...authority,targetId:recipient,turnOwnerId:recipient,nowSeconds},sides=>sides===20?10:6)!;
+  const result:NonNullable<ReturnType<typeof settleEnvironmentalStrike>>=settleEnvironmentalStrike([{...target,compiledEffects}],blades.components[0].profile,{...authority,targetId:recipient,turnOwnerId:recipient,nowSeconds},sides=>sides===20?10:6)!;
   assert.equal(result.state[0].currentHp,100-damage);
  }
  assert.equal(hazardEffectClock({sessionEffectClock:{}},{totalMinutes:2.6}),undefined);
