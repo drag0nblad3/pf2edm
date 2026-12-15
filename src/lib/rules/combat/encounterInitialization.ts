@@ -280,6 +280,7 @@ export function initializeEncounterWithExploration(
     combatants.push({
       id: `comb-pc-${pc.id}`,
       sourceCharacterId: pc.id,
+      ...(pc.encounterCompiledEffects?{compiledEffects:structuredClone(pc.encounterCompiledEffects)}:{}),
       playerAncestry: pc.ancestry,
       playerHeritage: pc.heritage,
       traits:versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),
