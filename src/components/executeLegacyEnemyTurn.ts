@@ -28,6 +28,7 @@ import {reviewedWolfJaws} from '../lib/rules/integration/packAnimals';
 import { enemyAbilityIssue, spendEnemyAbility, enemyMendingTargets } from '../lib/rules/combat/enemyAbilityLimits';
 import { followupAbility } from '../lib/monsterRules';
 import { planCombatActionDebit, applyCombatActionDebit } from '../lib/rules/integration/combatActionDebit';
+import {recordAquaticCastAttempt} from '../lib/rules/integration/aquaticBreath';
 import {consumeOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
 import {
   DegreeOfSuccess,
@@ -329,11 +330,16 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
         const abilityOrigin={sourceId:activeCombatant.id,applicationId:'legacy:ability:'+(++pilotSequence.current)};
         const spent=spendEnemyAbility(activeCombatant,ab,index,encounter.id,round,decision.targetId,sides=>rollDie(sides));
         enemyStepDelayRef.current = 940;
-        if(spent!==activeCombatant){
+        const isSpellCast=ab.type==='spell'&&!!ab.spell;
+        if(spent!==activeCombatant||isSpellCast){
           setCombatants(prev=>{
             const debit=planCombatActionDebit(prev,activeCombatant.id,cost,0);
             if(!debit)return prev;
-            return applyCombatActionDebit(prev,debit).map(c=>c.id===activeCombatant.id?{...c,abilityResources:spent.abilityResources}:c);
+            return applyCombatActionDebit(prev,debit).map(c=>{
+              if(c.id!==activeCombatant.id)return c;
+              const paid={...c,abilityResources:spent.abilityResources};
+              return isSpellCast?recordAquaticCastAttempt(paid):paid;
+            });
           });
         }else spendActions(activeCombatant.id,cost);
         setCombatants((prev) =>
