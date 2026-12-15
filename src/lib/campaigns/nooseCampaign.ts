@@ -1,3 +1,4 @@
+import {hazardCompanionRosterAllowed} from './hazardCampaignActors';
 import type {CharacterSheet,Combatant,CombatEncounterData,ExplorationScene,SessionModule} from '../../types/pf2e';
 import type {RandomSource,Json} from '../rules/core/contracts';
 import {commitResolution,type RuleSnapshot} from '../rules/core/transactions';
@@ -30,12 +31,12 @@ const bound=(scene:ExplorationScene)=>scene.id===placement.sceneId?scene.hazardP
 const hold=(actor:Combatant)=>actor.conditions.find(c=>c.name==='Grabbed'&&c.sourceId===placement.placementId&&c.environmentalRestraint?.sourceId===placement.sourceId&&c.environmentalRestraint.suspension);
 function project(p:SavedSessionProgress,pc:CharacterSheet){
  const a=ordinaryHazardActor(p,pc),size=defaultAncestrySize(pc.ancestry);
- if(!a||pc.companions?.length||!['Tiny','Small','Medium'].includes(size))return;
+ if(!a||!['Tiny','Small','Medium'].includes(size))return;
  return {...a.actor,size,x:2,y:3,zFt:0,diagonalStepsThisTurn:0,skillRanks:Object.fromEntries(Object.entries(pc.skills).map(([id,s])=>[id,s.profRank]))};
 }
 export function nooseChoices(scene:ExplorationScene,p:SavedSessionProgress,party:readonly CharacterSheet[]){
  const choices:{action:NooseAction;label:string}[]=[];
- if(!mechanism||!bound(scene)||scene.id!==p.currentNodeId||!p.restClock||hazardPartyLevel(p,party)===undefined||p.frozenEncounter||p.complexHazardEncounter||p.pitEncounter&&!p.pitEncounter.resolved||
+ if(!mechanism||!hazardCompanionRosterAllowed(party,'wait-outside')||!bound(scene)||scene.id!==p.currentNodeId||!p.restClock||hazardPartyLevel(p,party)===undefined||p.frozenEncounter||p.complexHazardEncounter||p.pitEncounter&&!p.pitEncounter.resolved||
  Object.values(p.simpleHazardStates??{}).some(s=>s.phase==='trigger-pending')||Object.values(p.squeezeProgress??{}).some(s=>s.stuck))return choices;
  if(p.nooseEncounter){
   const e=p.nooseEncounter,actors=e.snapshot.state,scout=actors.find(a=>a.sourceCharacterId===e.scoutId),actor=actors.find(a=>a.id===e.turnOwnerId);
@@ -48,11 +49,12 @@ export function nooseChoices(scene:ExplorationScene,p:SavedSessionProgress,party
  }
  const raw=p.simpleHazardStates?.[placement.placementId],state=raw&&restoreSimpleHazardState(placement,raw);
  if(raw&&(!state||state.phase!=='hidden'&&state.phase!=='discovered')||p.simpleHazardReceipts?.[placement.placementId])return choices;
+ const waitingLabel=party.some(pc=>pc.companions?.length)?' (companions wait outside)':'';
  for(const pc of party)if(project(p,pc)){
-  choices.push({action:{kind:'enter',actorId:pc.id},label:pc.name+' · Enter culvert alcove'});
+  choices.push({action:{kind:'enter',actorId:pc.id},label:pc.name+' · Enter culvert alcove'+waitingLabel});
   if(state?.phase==='discovered')for(const evidence of publishedAreaDisableChecks(placement.sourceId)){
    const skill=evidence.statistic as AreaDisableSkill;
-   if(preparePublishedHazardDisable(p,pc,placement.sourceId,skill))choices.push({action:{kind:'disable',actorId:pc.id,skill},label:pc.name+' · Disable ('+skill+' DC '+evidence.dc+')'});
+   if(preparePublishedHazardDisable(p,pc,placement.sourceId,skill))choices.push({action:{kind:'disable',actorId:pc.id,skill},label:pc.name+' · Disable ('+skill+' DC '+evidence.dc+')'+waitingLabel});
   }
  }
  return choices;
