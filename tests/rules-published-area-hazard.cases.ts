@@ -136,3 +136,28 @@ import {activateCompiledEffect as activateHazardDefense,emptyCompiledEffects as 
  assert.equal(run(160),'failure');
  assert.equal(run(),'failure');
 }
+
+// Hazard damage must use the same elapsed clock as its saving throw.
+// The normal reserved entry settles existing compiled damage defenses;
+// neither expiry nor an unknown clock can grant permanent immunity.
+{
+ const target=actor('scout',3,3);
+ const damageType=bindPublishedAreaHazard(deadfall,board())!.profile.damageType;
+ const def:HazardDefenseDefinition={
+  source:{id:'spell-effects:hazard-damage-clock-fixture',kind:'spell',name:'Timed damage defense',origin:'fixture:clock'},
+  duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},
+  members:[{kind:'damage-defense',id:'spell-effects:hazard-damage-clock-fixture/rule:0',defense:'immunity',damageType,value:1}]
+ };
+ const protectedTarget={...target,compiledEffects:activateHazardDefense(emptyHazardEffects(),def,{id:'hazard-damage-clock-defense',originId:target.id,recipientId:target.id,clock:{kind:'elapsed',nowSeconds:100}})};
+ const start:RuleSnapshot<HazardSettlementState>={revision:0,receipts:[],state:{hazard:initialSimpleHazardState(deadfall),combatants:[protectedTarget]}};
+ const run=(nowSeconds?:number)=>{
+  const g={...board(),...(nowSeconds===undefined?{}:{nowSeconds})};
+  const pending=reservePublishedAreaEntry(start,deadfall,g,0,{...entry,transactionId:'timed-damage-defense-entry'})!;
+  const result=settlePublishedAreaEntry(pending,deadfall,g,1,{next:()=>0})!;
+  assert.ok(result);
+  return result.snapshot.state.combatants[0].currentHp;
+ };
+ assert.equal(run(159),100);
+ assert.equal(run(160),96);
+ assert.equal(run(),96);
+}
