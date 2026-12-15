@@ -29,7 +29,7 @@ import {spellCastingIssue,spellActionTraits,spellEffectImmunity,rollSpellDisrupt
 import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
 import {resolveSpellDC,resolveSpellSave} from './spellChecks';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
-import {checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
+import {getTargetVisibilityState} from '../../combatEngine';
 import {rollFormula} from '../../pf2eRules';
 import {rollSpellDamagePackets,addSpellStatusDamage,sorcerousPotency} from '../../spellEffects';
 import {applyBurnItPersistentFire} from '../../ancestryFeatEffects';
@@ -100,7 +100,7 @@ function castCapabilityIssue(state:readonly Combatant[],selection:CastExecutionS
  if(spell.damageFormula&&(!spell.damageType||!parseDamageFormula(spell.damageFormula))||spell.damageComponents?.some(c=>!parseDamageFormula(c.formula)||!c.type||c.category&&c.category!=='normal'&&c.category!=='precision'))return 'Unsupported damage formula or component';
  if(hasLegacyDynamicEffects(state,false))return 'Dynamic combat projections not migrated';
  if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Sure Strike','Guidance'].includes(c.name)))return 'Caster action or check effects not migrated';
- if(spellActionTraits(spell).includes('manipulate')&&reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,g.tileMap).blocked).length)return 'Casting reaction window not migrated';
+ if(spellActionTraits(spell).includes('manipulate')&&reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!classFeatAuraLine(a,{...caster,...p},g.tileMap).blocked).length)return 'Casting reaction window not migrated';
  }
 function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller,spellDC:number,applicationId:string,windows?:ReturnType<typeof createDamageWindows>){
  const caster=actorFor(state,casterId)!;

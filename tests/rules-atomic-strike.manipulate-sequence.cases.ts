@@ -81,3 +81,22 @@ import type {Combatant} from '../src/types/pf2e';
   assert.equal(denied.snapshot.revision,0);
  }
 }
+
+// A corner blocks the anchor ray but not the closest occupied square of
+// a Large acting creature. Manipulate and ranged triggers share geometry.
+import {manipulateThreats,rangedAttackThreats} from '../src/lib/rules/integration/manipulateReactionDriver';
+import {checkLineAndCover,checkCreatureLine} from '../src/lib/rules/combat/visibility';
+import type {GridTile} from '../src/types/pf2e';
+{
+ const large={...dock,x:2,y:2,size:'Large' as const};
+ const guard={...reactor,x:4,y:1,size:'Medium' as const};
+ const tiles=new Map<string,GridTile>([['3,1',{x:3,y:1,terrain:'wall'}]]);
+ const ground={...g,tileMap:tiles,strike:{...g.strike,tileMap:tiles}};
+ assert.equal(checkLineAndCover(guard.x,guard.y,large.x,large.y,tiles).blocked,true);
+ assert.equal(checkCreatureLine(guard,large,tiles,5,true).blocked,false);
+ assert.deepEqual(manipulateThreats([large,guard],large,ground).map(c=>c.reactor.id),[guard.id]);
+ assert.deepEqual(rangedAttackThreats([large,guard],large,ground).map(c=>c.reactor.id),[guard.id]);
+ assert.equal(manipulateThreats([large,{...guard,reactionAvailable:false}],large,ground).length,0);
+ const far={...guard,x:6,y:1};
+ assert.equal(manipulateThreats([large,far],large,ground).length,0);
+}
