@@ -208,6 +208,7 @@ export class RuleRegistry {
     return action && structuredClone(action);
   }
   /** Diagnostic snapshot: callers cannot mutate registered definitions. */
+  actionIds(): readonly string[] { return [...this.actions.keys()]; }
   actionDefinitions(): readonly ActionDefinition[] { return [...this.actions.values()].map(action=>structuredClone(action)); }
   hasElementHandler(type: string): boolean { return this.handlers.has(type); }
   registerElement(handler: RuleElementHandler): void {
