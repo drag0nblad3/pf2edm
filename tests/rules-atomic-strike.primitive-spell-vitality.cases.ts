@@ -182,3 +182,35 @@ for(const rank of [2,4]){
  assert.equal(resolveDamagePackets(expired,[{type:'fire',amount:10}]).total,10);
  assert.equal(resolveDamagePackets(expired,[{type:'bludgeoning',amount:10}]).total,10);
 }
+
+// Selective Energy changes only the authoritative area roster, never vitality
+// damage/healing or the paid cast. Both published spell sources use it.
+import {compiledEmanationSpellRequest} from '../src/lib/rules/integration/compiledSpellRequests';
+import {SELECTIVE_ENERGY,emanationExclusionLimit,primitiveEmanationTargets} from '../src/lib/rules/integration/primitiveSpellRecipients';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+for(const name of ['Heal','Harm']){
+ const spell=resolvePrimitiveSpell(name,1,'divine',6);
+ const feat={...classifyImportedFeat('Selective Energy','Class',6),publishedFeatSourceId:SELECTIVE_ENERGY};
+ const caster={...spellHero,level:6,heroPoints:0,actionsRemaining:3,feats:[feat],conditions:[],currentHp:5,maxHp:40,voidHealing:false,spellcasters:[{...directCaster,tradition:'divine' as const,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const ally={...saveEnemy,id:'selective-ally',side:'pc' as const,x:caster.x+1,y:caster.y,currentHp:5,maxHp:40,voidHealing:false,conditions:[],traits:[],resistances:[],weaknesses:[],immunities:[]};
+ const enemy={...ally,id:'selective-enemy',side:'enemy' as const,x:caster.x,y:caster.y+1,voidHealing:true};
+ const state=[caster,ally,enemy],option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ const selection={actorId:caster.id,optionKey:option.key,rank:1,actionCost:3 as const};
+ const profile=primitiveSpellRow(option.spell,caster,3)!;
+ assert.equal(emanationExclusionLimit(caster,profile),5);
+ assert.equal(emanationExclusionLimit({...caster,feats:[]},profile),0);
+ assert.equal(primitiveEmanationTargets(state,caster,profile,spellGeometry,[ally.id,ally.id]),undefined);
+ assert.equal(primitiveEmanationTargets(state,caster,profile,spellGeometry,['outside']),undefined);
+ const request=compiledEmanationSpellRequest('selective-'+name,selection,state,option.spell,spellGeometry,[ally.id])!;
+ assert.ok(request);assert.ok(!request.targetIds.includes(ally.id));
+ const initial=initialCombatantSnapshot(state);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ assert.equal(previewCompiledEffectSpell(initialCombatantSnapshot([{...caster,feats:[]},ally,enemy]),request,spellGeometry).allowed,false);
+ const forged={...request,targetIds:[...request.targetIds,ally.id]};
+ assert.equal(previewCompiledEffectSpell(initial,forged,spellGeometry).allowed,false);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.5});
+ assert.equal(result.status,'completed',result.status==='rejected'?JSON.stringify(result.issues):result.status);
+ assert.equal(result.snapshot.state.find(c=>c.id===ally.id)!.currentHp,5);
+ assert.equal(result.snapshot.state.find(c=>c.id===caster.id)!.actionsRemaining,0);
+ assert.equal(result.snapshot.state.find(c=>c.id===caster.id)!.spellcasters?.[0].slotsUsed[1],1);
+}
