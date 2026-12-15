@@ -16,12 +16,12 @@ import {fixedStrikeRange,rangedStrikeLimit} from '../combat/weaponRange';
 import { resolveCheck, type CheckInput, type DieRoller } from '../resolution/checks';
 export type StrikePreflight={allowed:false;reason:string;message?:string}|{allowed:true;distance:number};
 export function validateStrike(attacker:Combatant,target:Combatant,weapon:WeaponAttack,state:readonly Combatant[],
- tileMap:Map<string,GridTile>,actionCost:number,basic:boolean,meleeReachBonusFt=0,fixedMeleeRangeFt?:number):StrikePreflight{
+ tileMap:Map<string,GridTile>,actionCost:number,basic:boolean,meleeReachBonusFt=0,fixedMeleeRangeFt?:number,nowSeconds?:number):StrikePreflight{
  const reject=(reason:string,message?:string):StrikePreflight=>({allowed:false,reason,message});
  if(!planCombatActionDebit(state,attacker.id,actionCost,0,basic?'strike':'ordinary'))return reject('no-actions');
  if(attacker.finisherUsed&&actionCost>0)return reject('finisher-lock');
  if(attacker.side==='pc'&&attacker.devisedTargetId===target.id&&(attacker.stratagemMode==='skill'||attacker.stratagemMode==='pending'))return reject('stratagem','Resolve your stratagem choice first; Skill Stratagem prohibits Strikes against this target.');
- if(compiledSoundSuppressed(attacker)&&(weapon.damageType.toLowerCase()==='sonic'||weapon.traits.some(t=>['sonic','auditory'].includes(t.toLowerCase()))))return reject('silence','Silence prohibits this sonic or auditory Strike.');
+ if(compiledSoundSuppressed(attacker,{nowSeconds})&&(weapon.damageType.toLowerCase()==='sonic'||weapon.traits.some(t=>['sonic','auditory'].includes(t.toLowerCase()))))return reject('silence','Silence prohibits this sonic or auditory Strike.');
  const restrictions=combatActionRestrictions(attacker,{id:'strike',traits:['attack']});
  if(restrictions.some(r=>r.condition!=='restrained'))return reject('cannot-act');
  if(restrictions.length)return reject('restrained','Restrained! Must Escape (1◆) before making Strikes.');
