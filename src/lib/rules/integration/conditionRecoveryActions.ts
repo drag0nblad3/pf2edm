@@ -1,3 +1,10 @@
+import {resolveCombatSkillCheck} from '../combat/statistics';
+import {targetScopedRollModifiers} from './combatConditionModifiers';
+import {cooperationModifiers,consumeCriticalCooperation} from '../imports/archetypeGrants';
+import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryRecallRewards';
+import {guidanceBonus,consumeGuidance} from '../../playerRules';
+import {computeMAP} from '../../pf2eRules';
+import {escapeMapPenalty} from '../exploration/lowLevelSkillFeats';
 import {ancestrySickenedRecoveryModifiers} from '../../ancestrySaveRules';
 import {recoveryTreatmentModifiers} from './externalRemedyDefinitions';
 import {recordContortionistEscape} from './feintAttackEffects';
@@ -75,6 +82,27 @@ export function escapeChoices(actor:Pick<Combatant,'conditions'>,state:readonly 
    if(dc===undefined||!Number.isSafeInteger(dc)||dc<=0)return [];
    return [{condition:c,index,dc}];
  });
+}
+/** Only a live creature's actual hold establishes a creature-specific Escape
+ * task. Environmental restraints and unrelated spell DCs remain independent. */
+function escapeCreature(condition:ConditionInstance,state:readonly Combatant[]){
+ if(condition.environmentalRestraint||condition.name==='Impaled'||condition.spellDC&&!condition.combatGrabHold&&!condition.holdingReachFt)return;
+ return state.find(c=>c.id===condition.sourceId&&!c.defeated);
+}
+export function escapeRolledStatistic(actor:Combatant,condition:ConditionInstance,state:readonly Combatant[],skill:'athletics'|'acrobatics'){
+ const target=escapeCreature(condition,state);
+ const extra=[{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},
+  ...(target?[...cooperationModifiers(actor,target.id,'escape',skill),...recallSubjectCheckModifiers(actor,target.id),...targetScopedRollModifiers(actor,'skill',target.id)]:[])];
+ const map=escapeMapPenalty(actor,skill,actor.attacksThisTurn,computeMAP(actor.attacksThisTurn,[]));
+ return {skill,map,total:resolveCombatSkillCheck(actor,skill,extra,'escape','escape',target?{traits:target.traits}:undefined).total+map};
+}
+/** Settle roll-owned effects after the selected restraint's outcome. Fixed
+ * proficiency checks never spend Guidance or a modifier-only task reward. */
+export function settleEscapeRollRewards(actor:Combatant,condition:ConditionInstance,state:readonly Combatant[],skill:'athletics'|'acrobatics',assured:boolean):Combatant{
+ if(assured)return actor;
+ const target=escapeCreature(condition,state);
+ const conditions=target?consumeCriticalCooperation({...actor,conditions:consumeRecallSubjectCheck(actor,target.id)},target.id,'escape',skill):actor.conditions;
+ return {...actor,conditions:consumeGuidance(conditions)};
 }
 export function settleEscapeConditions(actor:Combatant,selected:ConditionInstance,degree:import('../effects/afflictions').SaveDegree,context?:{skill:string;creatureId?:string}):Combatant{
  const index=actor.conditions.indexOf(selected);

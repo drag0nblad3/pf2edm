@@ -173,3 +173,83 @@ import {maneuverSizeRank} from '../src/lib/rules/combat/athleticsManeuvers';
  assert.equal(athleticsTargetSizeAllowed({...guardian,feats:[]},{size:'Huge'},'trip'),false);
  assert.equal(athleticsTargetSizeAllowed({...guardian,feats:[{...feat,publishedFeatSourceId:'feats:wrong'}]},{size:'Huge'},'trip'),false);
 }
+
+
+// A real Recall Knowledge reward follows the exact subject through an
+// ordinary paid Athletics check, including a failed check, not a preview.
+import {settleAncestryRecallRewards,recallSubjectCheckModifiers} from '../src/lib/rules/integration/ancestryRecallRewards';
+{
+ const puzzle={...classifyImportedFeat('Puzzle Solver','Ancestry',5),slot:'Ancestry Feat 5'};
+ assert.equal(puzzle.publishedFeatSourceId,'feats:0Cc2oFLuwQ6DCQCu');
+ const owner={...player,playerAncestry:'Minotaur',playerHeritage:'Other',sourceCharacterId:'minotaur',feats:[puzzle],
+  skillRanks:{...player.skillRanks,society:4 as const}};
+ const rewarded=settleAncestryRecallRewards(owner,enemy,'skill:society','failure',{encounterId:arena.id,round:1,nowSeconds:60});
+ assert.equal(recallSubjectCheckModifiers(rewarded,enemy.id)[0]?.value,1);
+ const run=(actor:Combatant,foe:Combatant,kind:'trip'|'grapple',assured=false,die=.45)=>dispatchCombatAction(initialCombatantSnapshot([actor,foe]),ordinaryAthleticsRequest('puzzle:'+kind,actor.id,foe.id,kind,assured),0,geom,{next:()=>die});
+ const total=(r:ReturnType<typeof run>)=>r.snapshot.receipts[0].events.find(e=>e.type==='check.after'&&e.data.kind==='skill')?.data.total;
+ for(const kind of ['trip','grapple'] as const){
+  const ordinary=run(owner,enemy,kind),improved=run(rewarded,enemy,kind);
+  assert.equal(total(improved),Number(total(ordinary))+1);
+  assert.equal(recallSubjectCheckModifiers(improved.snapshot.state[0],enemy.id).length,0);
+  assert.equal(recallSubjectCheckModifiers(rewarded,enemy.id).length,1);
+ }
+ const failure=run(rewarded,enemy,'grapple',false,0);
+ assert.equal(recallSubjectCheckModifiers(failure.snapshot.state[0],enemy.id).length,0);
+ const other={...enemy,id:'other-subject'};
+ const unrelated=run(rewarded,other,'grapple');
+ assert.equal(total(unrelated),total(run(owner,other,'grapple')));
+ assert.equal(recallSubjectCheckModifiers(unrelated.snapshot.state[0],enemy.id).length,1);
+ const assured=run({...rewarded,feats:[puzzle,classifyImportedFeat('Assurance','Skill',1,'Athletics')]},enemy,'grapple',true);
+ assert.equal(assured.snapshot.state[0].actionsRemaining,2);
+ assert.equal(recallSubjectCheckModifiers(assured.snapshot.state[0],enemy.id).length,1);
+ const unowned=run({...rewarded,feats:[]},enemy,'grapple');
+ assert.equal(total(unowned),total(run(owner,enemy,'grapple')));
+}
+
+
+import {escapeRolledStatistic,settleEscapeRollRewards} from '../src/lib/rules/integration/conditionRecoveryActions';
+{
+ const restraint={name:'Grabbed' as const,sourceId:enemy.id};
+ const other={...enemy,id:'other-holder'};
+ const puzzle={...classifyImportedFeat('Puzzle Solver','Ancestry',5),slot:'Ancestry Feat 5'};
+ const owner={...player,playerAncestry:'Minotaur',playerHeritage:'Other',sourceCharacterId:'minotaur-escape',feats:[puzzle],
+  skills:{athletics:12,acrobatics:12},skillRanks:{athletics:4 as const,acrobatics:4 as const,society:4 as const},conditions:[restraint]};
+ const reward=settleAncestryRecallRewards(owner,enemy,'skill:society','failure',{encounterId:arena.id,round:1,nowSeconds:60});
+ const guided={...reward,conditions:[...reward.conditions,{name:'Guidance' as const},{name:'Guidance Armed' as const}]};
+ const roster=[guided,enemy,other];
+ for(const skill of ['athletics','acrobatics'] as const){
+  const ordinary=escapeRolledStatistic(owner,restraint,roster,skill);
+  assert.equal(escapeRolledStatistic(guided,restraint,roster,skill).total,ordinary.total+2);
+  assert.equal(escapeRolledStatistic(guided,{...restraint,sourceId:other.id},roster,skill).total,ordinary.total+1);
+  assert.equal(escapeRolledStatistic(guided,{...restraint,spellDC:15},roster,skill).total,ordinary.total+1);
+  const after=settleEscapeRollRewards(guided,restraint,roster,skill,false);
+  assert.equal(after.conditions.some(c=>c.name==='Guidance'),false);
+  assert.equal(recallSubjectCheckModifiers(after,enemy.id).length,0);
+  assert.equal(recallSubjectCheckModifiers(settleEscapeRollRewards(guided,{...restraint,sourceId:other.id},roster,skill,false),enemy.id).length,1);
+  assert.equal(settleEscapeRollRewards(guided,restraint,roster,skill,true),guided);
+ }
+}
+
+// A paid Shove shares the authored tile profile with normal movement.
+{
+ const victim:Combatant={...enemy,size:'Medium',x:2,y:1,saves:{fortitude:10,reflex:0,will:0}};
+ const fireTile:import('../src/types/pf2e').GridTile={x:3,y:1,terrain:'hazard',hazardKind:'environmental',hazardSaveType:'fortitude',hazardDC:15,hazardDamage:'4 fire',label:'Hot pipe'};
+ const run=(tile=fireTile,disabled=false,degree:'success'|'criticalSuccess'='criticalSuccess')=>{
+  let state:Combatant[]=[player,victim],adjudications=0,rolls=0;
+  const packets:unknown[][]=[];
+  const ports={combatants:state,encounter:arena,tileMap:new Map([['3,1',tile]]),encounterLevel:1,
+   applyDamageToCombatant:(...args:unknown[])=>packets.push(args),setAdjNote:()=>{},setShowAdjudicate:()=>{adjudications++;},triggerUnitSlide:()=>{},
+   setCombatants:(update:(s:Combatant[])=>Combatant[])=>{state=update(state);},boardStrikeGeometry:()=>({movementConsequences:{hazardsDisabled:disabled}})} as unknown as Parameters<typeof executeBoardShove>[0];
+  executeBoardShove(ports,player,victim,degree,30,15,sides=>{rolls++;assert.equal(sides,20);return 10;});
+  return {state,packets,adjudications,rolls};
+ };
+ const hit=run();
+ assert.equal(hit.state[1].x,3);assert.equal(hit.state[1].actionsRemaining,victim.actionsRemaining);
+ assert.deepEqual(hit.packets,[[victim.id,2,'fire',false,'Hot pipe']]);assert.equal(hit.rolls,1);
+ const reflex=run({...fireTile,hazardSaveType:'reflex'});
+ assert.deepEqual(reflex.packets,[[victim.id,4,'fire',false,'Hot pipe']]);
+ const disabled=run(fireTile,true);
+ assert.equal(disabled.state[1].x,4);assert.equal(disabled.rolls,0);assert.deepEqual(disabled.packets,[]);
+ const invalid=run({...fireTile,hazardDamage:'not a formula'});
+ assert.equal(invalid.state[1].x,2);assert.equal(invalid.adjudications,1);assert.equal(invalid.rolls,0);assert.deepEqual(invalid.packets,[]);
+}

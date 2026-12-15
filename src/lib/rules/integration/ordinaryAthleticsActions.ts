@@ -1,3 +1,4 @@
+import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryRecallRewards';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {projectTwistingTreeStaff} from './magusTwistingTree';
 import {monkManeuverWeapon} from '../combat/monkManeuverWeapon';
@@ -81,7 +82,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  const map=computeMAP(actor.attacksThisTurn,weapon?.traits??[],actor.rangerEdge==='flurry'&&actor.huntedPreyId===target.id);
  const item=maneuverWeaponItemModifier(weapon,kind);
  const modifier=resolveTargetedCombatSkillCheck(actor,'athletics',target,kind,[
-  ...(item?[item]:[]),...(ranged?[{source:'ranged-trip',type:'circumstance' as const,value:-2}]:[]),{source:'multiple-attack-penalty',type:'untyped',value:map},
+  ...recallSubjectCheckModifiers(actor,target.id),...(item?[item]:[]),...(ranged?[{source:'ranged-trip',type:'circumstance' as const,value:-2}]:[]),{source:'multiple-attack-penalty',type:'untyped',value:map},
   {source:'stylish',type:'circumstance',value:bravado?stylishCombatantBonus(actor,stylishBonus):0},
   {source:'Outwit',type:'circumstance',value:outwitSkillBonus(actor,target.id,'athletics')},
   ...monsterHunterCandidates(actor,'Monster Hunter',target.id),
@@ -139,7 +140,10 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
   if(c.id!==actor.id)return c;
   const used=consumeFeintAttackEffects(c,target.id,false);
   let conditions=removeCondition(used.conditions,'Taking Cover');
-  if(!fixed&&!flatFailure)conditions=consumeMonsterHunterReward(consumeGuidance(consumeCriticalCooperation({...used,conditions},target.id,kind,'athletics')),'Monster Hunter',target.id);
+  if(!fixed&&!flatFailure){
+   conditions=consumeRecallSubjectCheck({...used,conditions},target.id);
+   conditions=consumeMonsterHunterReward(consumeGuidance(consumeCriticalCooperation({...used,conditions},target.id,kind,'athletics')),'Monster Hunter',target.id);
+  }
   if(bravado&&validDegree(degree))conditions=panacheAfterBravado(conditions,degree,c.id);
   return {...used,conditions};
  });

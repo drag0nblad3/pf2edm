@@ -32,7 +32,7 @@ export function rollSpokenDiversion(actor:Combatant,target:Combatant,die:DieRoll
  const requirement=actionDisruption(projectCombatConditions(actor),{id:'create-a-diversion',traits:spokenTraits});
  if(requirement&&!resolveFlatCheck(requirement.dc,die).success)return {disrupted:true as const};
  const aid=familiarAid(state,actor,'deception');
- const natural=die(20),total=natural+resolveCombatSkillCheck(actor,'deception',aid?[aid.modifier]:[],'rolled-skill','create-a-diversion').total,dc=diversionAlertDC(target,actor.id,actor);
+ const natural=die(20),total=natural+resolveCombatSkillCheck(actor,'deception',aid?[aid.modifier]:[],'rolled-skill','create-a-diversion',{traits:target.traits}).total,dc=diversionAlertDC(target,actor.id,actor);
  return {disrupted:false as const,natural,total,dc,success:total>=dc};
 }
 

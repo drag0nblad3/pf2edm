@@ -116,3 +116,23 @@ import {enemyTurnIssues} from '../src/lib/rules/integration/enemyGreenlight';
  assert.ok(!result.ai.some(i=>i.includes('Missing published penalty placement or clock')),JSON.stringify(result));
 }
 console.log('Abrikandilu clock-dependent Jaws greenlight and tactical turn regression.');
+
+// Condition-specific defenses must consume the reviewed rider branches in
+// the actual Strike, not merely work in a standalone save check.
+import {resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+import type {ImportedFeat} from '../src/types/pf2e';
+{
+ const origin=defenseActor('Skulltaker');
+ const w=origin.weapons.find(v=>v.name==='Claw')!;
+ const row=ownedStrikeSaveRider(origin,w)!;
+ const feat={id:'feats:FqrfyUtoBWJNnSi6',name:'Pain Tolerance',category:'Class',level:6,publishedFeatSourceId:'feats:FqrfyUtoBWJNnSi6'} as ImportedFeat;
+ const plain:Combatant={...victim,className:'Fighter',level:18,feats:[],saves:{...victim.saves,fortitude:28}};
+ const baseline=resolveRolledEffectSave(plain,row.save,11,row.dc,row.traits,[],origin.traits).rollTotal;
+ const borderline={...plain,saves:{...plain.saves,fortitude:plain.saves.fortitude+row.dc-1-baseline}};
+ const failed=strikeWith('Skulltaker','Claw',borderline,.51);
+ assert.ok(failed.conditions.some(c=>c.name==='Drained'),'unprotected target fails by one');
+ const protectedTarget=strikeWith('Skulltaker','Claw',{...borderline,feats:[feat]},.51);
+ assert.equal(protectedTarget.conditions.some(c=>c.name==='Drained'||c.name==='Doomed'),false,'owned condition defense changes the rider outcome');
+ const wrongSource=strikeWith('Skulltaker','Claw',{...borderline,feats:[{...feat,id:'fixture:wrong',publishedFeatSourceId:'feats:wrong'}]},.51);
+ assert.ok(wrongSource.conditions.some(c=>c.name==='Drained'),'unowned defense must not apply');
+}

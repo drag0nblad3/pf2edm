@@ -42,6 +42,11 @@ export function recallSubjectCheckModifiers(actor:Combatant,targetId:string):Num
  const grant=actor.conditions.find(c=>c.name==='Puzzle Solver'&&c.sourceId===actor.id&&c.vsId===targetId&&[1,2].includes(c.value??0));
  return grant?[{source:puzzle.sourceId,type:'circumstance',value:grant.value!}]:[];
 }
+/** Spend only the subject-matched reward after an actual rolled skill check. */
+export function consumeRecallSubjectCheck(actor:Combatant,targetId:string):Combatant['conditions']{
+ if(!recallSubjectCheckModifiers(actor,targetId).length)return actor.conditions;
+ return actor.conditions.filter(c=>!(c.name==='Puzzle Solver'&&c.sourceId===actor.id&&c.vsId===targetId));
+}
 function rankFor(actor:Combatant,id:string){
  const key=id.replace(/^assurance:/,'');
  if(key.startsWith('skill:'))return effectiveCombatSkillRank(actor,key.slice(6) as SkillKey);
@@ -53,8 +58,7 @@ function rankFor(actor:Combatant,id:string){
  * Hourly use requires the authoritative game-time clock, not wall time. */
 export function settleAncestryRecallRewards(actor:Combatant,target:Combatant,optionId:string,degree:DegreeOfSuccess|undefined,clock:AbilityClock|undefined):Combatant{
  if(!degree||!target.id||!optionId)return actor;
- let conditions=actor.conditions;
- if(recallSubjectCheckModifiers(actor,target.id).length)conditions=conditions.filter(c=>!(c.name==='Puzzle Solver'&&c.sourceId===actor.id&&c.vsId===target.id));
+ let conditions=consumeRecallSubjectCheck(actor,target.id);
  let daily=actor.daily;
  const now=clock?.nowSeconds,ready=daily?.actionReadyAt?.[puzzle.sourceId]??0;
  if(owns(actor,puzzle)&&Number.isSafeInteger(now)&&now!>=0&&Number.isSafeInteger(ready)&&ready>=0&&now!>=ready){

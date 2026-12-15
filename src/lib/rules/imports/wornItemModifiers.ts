@@ -100,7 +100,11 @@ export function setEidolonInvestment(pc:CharacterSheet,kind:'weapon'|'handwraps'
  return recordInvestmentSpend(pc,next,Number(changed));
 }
 function wornCandidates(items:readonly WornCatalogItem[],selector:Selector,context:WornCheckContext={}):NumericModifier[]{
- return items.flatMap(item=>item.modifiers.filter(m=>m.selector===selector&&(!m.defense||context.defense===true)&&(!context.defense||m.defense===true||!m.actions&&!m.auditory&&!m.visual&&!m.target&&!m.targetTraitsAny&&!m.itemTraits)&&(!m.actions||!!context.action&&m.actions.includes(context.action))&&(!m.auditory||context.auditory===true)&&(!m.visual||context.visual===true)&&matchesWornTarget(m.target,context.target)&&(!m.targetTraitsAny||m.targetTraitsAny.some(t=>context.target?.traits?.some(v=>v.trim().toLowerCase()===t)))&&(!m.itemTraits||m.itemTraits.every(t=>context.itemTraits?.includes(t)))).map(m=>({source:item.id+'/rule:'+m.index,type:m.type??'item',value:m.value})));
+ // Registered combat actions use namespaced IDs; the published item predicates
+ // name the ordinary action. Translate only the known equivalent check scopes.
+ const aliases:Readonly<Record<string,string>>={'basic:feint':'feint','basic:create-a-diversion':'create-a-diversion','feat:bon-mot':'bon-mot'};
+ const action=context.action?(aliases[context.action]??context.action):undefined;
+ return items.flatMap(item=>item.modifiers.filter(m=>m.selector===selector&&(!m.defense||context.defense===true)&&(!context.defense||m.defense===true||!m.actions&&!m.auditory&&!m.visual&&!m.target&&!m.targetTraitsAny&&!m.itemTraits)&&(!m.actions||!!action&&m.actions.includes(action))&&(!m.auditory||context.auditory===true)&&(!m.visual||context.visual===true)&&matchesWornTarget(m.target,context.target)&&(!m.targetTraitsAny||m.targetTraitsAny.some(t=>context.target?.traits?.some(v=>v.trim().toLowerCase()===t)))&&(!m.itemTraits||m.itemTraits.every(t=>context.itemTraits?.includes(t)))).map(m=>({source:item.id+'/rule:'+m.index,type:m.type??'item',value:m.value})));
 }
 export function resolveWornItemModifier(pc:WornOwner,selector:Selector,base:number,existing:readonly NumericModifier[]=[],context:WornCheckContext={}){
  if(pc.passiveItemBase!=='pathbuilder-skill-perception-v1')return {total:base,trace:[],issues:['Unknown item bonus provenance']};

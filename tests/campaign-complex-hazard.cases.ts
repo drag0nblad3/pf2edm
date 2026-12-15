@@ -47,7 +47,7 @@ assert.equal(pitRoutineStatus(pit,settlePitExit(pit,open.state,'scout',true)!)?.
 assert.equal(start.routine.meter,5);
 console.log('Drowning Pit: source-bound initiative, four component turns, flood capacity, independent door/spout checks and exit ownership.');
 
-import {planPitAction,pitCheckpointIssue,pitTurnChoices} from '../src/lib/campaigns/pitCampaign';
+import {planPitAction,pitCheckpointIssue,pitTurnChoices,pitEntryChoices} from '../src/lib/campaigns/pitCampaign';
 import {newRestClock} from '../src/lib/restTracking';
 import type {SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
 import type {CharacterSheet} from '../src/types/pf2e';
@@ -134,3 +134,138 @@ assert.equal(isNextOwnedRound('machine',1,{turnOwnerId:'machine',round:2}),true)
 assert.equal(componentActionBudget([{id:'pump-a',actions:2},{id:'pump-b',actions:1}],['pump-b'])?.pool.regular,2);
 assert.deepEqual(increaseBoundedMeter({current:28,maximum:30},5),{pool:{current:30,maximum:30},applied:2,full:true});
 console.log('Shared environmental initiative, component action budgets and capped resource recovery.');
+
+
+// Force Open's attack trait is part of the same pit turn attack counter
+// as ordinary object Strikes, including a failed attempt against the door.
+{
+ const entered=planPitAction(pitSession,base,pitParty,{kind:'enter',actorId:scoutPc.id,transactionId:'pit-map-live',grabEdge:false},()=>10)!;
+ const failed=planPitAction(pitSession,entered,pitParty,{kind:'force'},()=>1)!;
+ assert.equal(failed.pitEncounter!.state.door,'closed');
+ assert.equal(failed.pitEncounter!.jammedDoor,true);
+ assert.equal(failed.pitEncounter!.attacksThisTurn,1);
+ const retry=planPitAction(pitSession,failed,pitParty,{kind:'force'},()=>6)!;
+ assert.equal(retry.pitEncounter!.state.door,'closed');
+ assert.equal(retry.pitEncounter!.attacksThisTurn,2);
+ assert.equal(retry.pitEncounter!.actions,1);
+ assert.equal(pitCheckpointIssue(pitSession,retry,pitParty.map(p=>p.id)),undefined);
+ const ended=planPitAction(pitSession,retry,pitParty,{kind:'end'},never)!;
+ assert.equal(ended.pitEncounter!.attacksThisTurn,0);
+}
+
+
+// The ongoing suffocation statistic is still available when the scout
+// cannot act. That projection must not authorize another entry or Strike.
+import {ongoingPitSaveActor,ordinaryHazardActor as pitEntryActor} from '../src/lib/campaigns/sideOfficeHazard';
+import {resolveEffectSave as pitSaveStatistic} from '../src/lib/rules/combat/statistics';
+{
+ const entered=planPitAction(pitSession,base,pitParty,{kind:'enter',actorId:scoutPc.id,transactionId:'pit-save-live',grabEdge:false},()=>10)!;
+ const impaired={...entered,partyConditions:{...entered.partyConditions,[scoutPc.id]:[{name:'Unconscious' as const,sourceId:'hazard-s6-salvage-drowning-pit:breath'},{name:'Frightened' as const,value:1}]}};
+ assert.equal(pitEntryActor(impaired,scoutPc),undefined);
+ const actor=ongoingPitSaveActor(impaired,scoutPc)!;
+ assert.ok(actor);
+ assert.equal(actor.actionsRemaining,0);
+ assert.equal(actor.reactionAvailable,false);
+ const normal=ongoingPitSaveActor(entered,scoutPc)!;
+ assert.equal(pitSaveStatistic(actor,'fortitude').total,pitSaveStatistic(normal,'fortitude').total-1);
+ assert.equal(ongoingPitSaveActor(impaired,helperPc),undefined);
+ assert.equal(ongoingPitSaveActor({...impaired,partyHp:{...impaired.partyHp,[scoutPc.id]:0},partyConditions:{...impaired.partyConditions,[scoutPc.id]:[{name:'Dead' as const}]}},scoutPc),undefined);
+}
+
+
+// Potion of Water Breathing uses the existing validated timed dose and
+// session clock. Expiration while submerged begins one ordinary breath;
+// it does not refill air on each hazard turn.
+{
+ const dose={name:'Consumable Effect' as const,sourceId:'equipment:WQhnfj1LbrEzvh8z',applicationId:'activation:preventive-dose',value:1,expiresAtSeconds:3600};
+ const withDose=(expiresAtSeconds:number)=>({...base,partyConditions:{...base.partyConditions,[scoutPc.id]:[{...dose,expiresAtSeconds}]}});
+ const enter=(progress:SavedSessionProgress)=>planPitAction(pitSession,progress,pitParty,{kind:'enter',actorId:scoutPc.id,transactionId:'pit-water-breathing',grabEdge:false},()=>10)!;
+ const long=enter(withDose(3600)),short=enter(withDose(6));
+ assert.ok(long?.pitEncounter&&short?.pitEncounter);
+ assert.equal(long.pitEncounter.breath,undefined);
+ assert.equal(short.pitEncounter.breath,undefined);
+ const round=(progress:SavedSessionProgress)=>{
+  let current=progress;
+  for(let step=0;step<3&&current.pitEncounter!.round===1;step++)current=planPitAction(pitSession,current,pitParty,{kind:'end'},never)!;
+  assert.equal(current.pitEncounter!.round,2);
+  return current;
+ };
+ const sustained=round(long),expired=round(short);
+ assert.equal(sustained.pitEncounter!.breath,undefined);
+ assert.ok(expired.pitEncounter!.breath);
+ assert.equal(expired.pitEncounter!.breath!.lastTurn,0);
+ assert.equal(expired.partyConditions?.[scoutPc.id]?.some(c=>c.sourceId===dose.sourceId),false);
+ const forged={...base,partyConditions:{...base.partyConditions,[scoutPc.id]:[{...dose,sourceId:'equipment:unknown'}]}};
+ assert.equal(enter(forged),undefined);
+ assert.equal(pitCheckpointIssue(pitSession,expired,pitParty.map(p=>p.id)),undefined);
+ assert.equal(base.partyConditions?.[scoutPc.id]?.length,0);
+}
+
+// Existing Natural Swimmer acquisition is honored by the live pit's paid
+// vertical Swim action, with no Athletics roll and no extra action cost.
+{
+ const swimmer={...scoutPc,className:'Druid',feats:[{id:'feats:epBOnfEDOd4V9mQ0',publishedFeatSourceId:'feats:epBOnfEDOd4V9mQ0',name:'Natural Swimmer',category:'Class' as const,level:4,actions:'passive' as const,summary:'Swim Speed',ruleStatus:'automated' as const}]};
+ const swimmers=[swimmer,helperPc];
+ let wet=planPitAction(pitSession,base,swimmers,{kind:'enter',actorId:swimmer.id,transactionId:'pit-owned-swim',grabEdge:false},()=>10)!;
+ wet=planPitAction(pitSession,wet,swimmers,{kind:'force'},()=>20)!;
+ wet=planPitAction(pitSession,wet,swimmers,{kind:'end'},never)!;
+ if(pitTurnChoices(wet,swimmers).some(c=>c.action.kind==='stand'))wet=planPitAction(pitSession,wet,swimmers,{kind:'stand'},never)!;
+ // Advance actual initiative until the native hazard has flooded the shaft.
+ wet=planPitAction(pitSession,wet,swimmers,{kind:'end'},never)!;
+ assert.ok(wet.pitEncounter!.state.routine.meter>0);
+ wet=planPitAction(pitSession,wet,swimmers,{kind:'end'},never)!;
+ assert.equal(wet.pitEncounter!.order[wet.pitEncounter!.cursor].id,swimmer.id);
+ const swim=pitTurnChoices(wet,swimmers).find(c=>c.action.kind==='swim');
+ assert.ok(swim?.label.includes('15 ft, no check'),swim?.label);
+ const before=wet.pitEncounter!.actions;
+ const moved=planPitAction(pitSession,wet,swimmers,swim!.action,never)!;
+ assert.equal(moved.pitEncounter!.actions,before-1);
+ assert.equal(moved.pitEncounter!.heightFt,Math.min(15,wet.pitEncounter!.state.routine.meter));
+ assert.equal(pitCheckpointIssue(pitSession,moved,swimmers.map(p=>p.id)),undefined);
+ assert.ok(pitTurnChoices(wet,[{...swimmer,feats:[]},helperPc]).some(c=>c.action.kind==='swim'&&c.label==='Swim (DC 10)'));
+}
+
+// The actual campaign pit keeps independent companions off initiative and
+// preserves their vitality through flooding, rescue actions and extraction.
+import {createAnimalCompanion,createFamiliar} from '../src/lib/pf2eCompanions';
+import {companionVitality} from '../src/lib/campaigns/companionVitality';
+import {characterAquaticPhysiology} from '../src/lib/rules/combat/aquaticPhysiology';
+import type {CompanionProfile,ExplorationScene} from '../src/types/pf2e';
+{
+ const wolf={...createAnimalCompanion('Wolf',6),id:'pit-wolf',currentHp:2};
+ const familiar={...createFamiliar(6,helperPc.ac,'Pip'),id:'pit-familiar',currentHp:1};
+ const owners=[{...scoutPc,companions:[wolf]},{...helperPc,companions:[familiar]}];
+ const p={...base,partyCompanionHp:companionVitality(owners)};
+ const saved=structuredClone(p.partyCompanionHp);
+ const scene=pitSession.nodes[p.currentNodeId] as ExplorationScene;
+ assert.equal(pitEntryChoices(scene,p,owners).length,2);
+ let live=planPitAction(pitSession,p,owners,{kind:'enter',actorId:scoutPc.id,transactionId:'pit-companion-entry',grabEdge:false},()=>10)!;
+ assert.ok(live?.pitEncounter);
+ assert.equal(live.pitEncounter.order.length,3);
+ assert.ok(live.pitEncounter.order.every(x=>x.id===placement.id||owners.some(pc=>pc.id===x.id)));
+ assert.deepEqual(live.partyCompanionHp,saved);
+ live=planPitAction(pitSession,live,owners,{kind:'force'},()=>20)!;
+ live=planPitAction(pitSession,live,owners,{kind:'end'},never)!;
+ if(pitTurnChoices(live,owners).some(c=>c.action.kind==='stand'))live=planPitAction(pitSession,live,owners,{kind:'stand'},never)!;
+ live=planPitAction(pitSession,live,owners,{kind:'climb'},()=>20)!;
+ live=planPitAction(pitSession,live,owners,{kind:'climb'},()=>20)!;
+ assert.equal(live.pitEncounter?.resolved,true);
+ assert.deepEqual(live.partyCompanionHp,saved);
+ assert.equal(pitCheckpointIssue(pitSession,live,owners.map(pc=>pc.id)),undefined);
+ const linked=[owners[0],{...owners[1],companions:[{...wolf,kind:'eidolon',id:'pit-linked'} as CompanionProfile]}];
+ assert.equal(pitEntryChoices(scene,p,linked).length,0);
+ assert.equal(planPitAction(pitSession,p,linked,{kind:'enter',actorId:scoutPc.id,transactionId:'pit-linked-entry',grabEdge:false},never),undefined);
+}
+{
+ // Use a published ancestry/heritage combination, not a synthetic Swim
+ // Speed or name-based exemption. The human control still holds breath.
+ const aquatic={...scoutPc,ancestry:'Elf',heritage:'Aquatic Elf'};
+ assert.equal(characterAquaticPhysiology(aquatic),'amphibious');
+ const enter=(pc:CharacterSheet,tx:string)=>planPitAction(pitSession,base,[pc,helperPc],{kind:'enter',actorId:pc.id,transactionId:tx,grabEdge:false},()=>10)!;
+ const air=enter(scoutPc,'pit-air-physiology'),water=enter(aquatic,'pit-water-physiology');
+ assert.ok(air.pitEncounter?.breath);
+ assert.ok(water.pitEncounter);
+ assert.equal(water.pitEncounter.breath,undefined);
+ assert.equal(water.partyHp[aquatic.id],air.partyHp[scoutPc.id]);
+ assert.deepEqual(water.pitEncounter.state.occupants,[aquatic.id]);
+}

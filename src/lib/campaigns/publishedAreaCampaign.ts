@@ -1,3 +1,8 @@
+import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutagenSkills';
+import {classFeatTrapDisableRank} from '../rules/combat/classFeatPassives';
+import {sessionSkillModifiers} from './challengeChecks';
+import {explorationSkillModifier} from '../rules/exploration/untrainedImprovisation';
+import archive from '../../data/compendium/source-databases/hazards-001.json';
 import type {CharacterSheet,Combatant,CombatEncounterData,ExplorationScene,SessionModule} from '../../types/pf2e';
 import {STARSTONE_AREA_HAZARD_BINDINGS} from '../../data/campaigns/starstone/hazardPlacements';
 import {projectHazardCampaignActors} from './hazardCampaignActors';
@@ -10,7 +15,6 @@ import {commitResolution,type RuleSnapshot} from '../rules/core/transactions';
 import {publishedAreaDisableChecks,type AreaDisableSkill} from '../rules/exploration/publishedAreaDisable';
 import {settlePublishedAreaEntry} from '../rules/exploration/publishedAreaHazardTransactions';
 import {dieRollerFromRandom} from '../rules/resolution/checks';
-import {challengeModifier} from './challengeChecks';
 import {canUseHazardToolkit} from './hazardCampaignActors';
 import {ownedToolkit,toolkitCheckModifier} from '../equipmentToolkits';
 import {ordinaryHazardActor} from './sideOfficeHazard';
@@ -43,27 +47,33 @@ function available(scene:ExplorationScene,p:SavedSessionProgress,party:readonly 
  Object.values(p.simpleHazardStates??{}).some(s=>s.phase==='trigger-pending')||Object.values(p.squeezeProgress??{}).some(s=>s.stuck)||p.simpleHazardReceipts?.[bound.placement.id])return;
  const raw=p.simpleHazardStates?.[bound.placement.id],state=raw===undefined?initialSimpleHazardState(bound.binding):restoreSimpleHazardState(bound.binding,raw);
  if(!state||state.phase!=='hidden'&&state.phase!=='discovered')return;
- if(!projectHazardCampaignActors(p,party,(_pc,i)=>({x:8,y:i+1,zFt:0})))return;
+ if(!projectHazardCampaignActors(p,party,(_pc,i)=>({x:8,y:i+1,zFt:0}),'wait-outside'))return;
  return {bound,state};
 }
-function prepareDisable(p:SavedSessionProgress,pc:CharacterSheet,sourceId:string,skill:AreaDisableSkill){
+export function preparePublishedHazardDisable(p:SavedSessionProgress,pc:CharacterSheet,sourceId:string,skill:AreaDisableSkill){
  const evidence=publishedAreaDisableChecks(sourceId).find(e=>e.statistic===skill),projection=ordinaryHazardActor(p,pc),stat=pc.skills?.[skill];
- if(!evidence||!projection||!stat||![0,2,4,6,8].includes(stat.profRank)||stat.profRank<evidence.minimumRank||
+ if(!evidence||!projection||!stat||![0,2,4,6,8].includes(stat.profRank)||
   combatActionRestrictions(projection.actor,{id:'disable-a-device',traits:['manipulate']}).length)return;
  if(skill==='thievery'&&!canUseHazardToolkit(pc,p)||skill!=='thievery'&&projection.held.freeHands<1)return;
  const live={...pc,currentHp:p.partyHp[pc.id],persistentConditions:p.partyConditions?.[pc.id]??[]};
- const modifier=skill==='thievery'?toolkitCheckModifier(live,skill,ownedToolkit([pc],'thievery')):challengeModifier(live,skill);
+ const traits=archive.records[sourceId as keyof typeof archive.records]?.system.traits.value as readonly string[]|undefined;
+ const effective=effectiveExplorationSkillRank(live,skill)??stat.profRank;
+ const rank=skill==='thievery'?classFeatTrapDisableRank({...live,side:'pc'},traits,effective):effective;
+ if(rank<evidence.minimumRank)return;
+ const modifier=skill==='thievery'?toolkitCheckModifier(live,skill,ownedToolkit([pc],'thievery'),[],'disable-a-device'):explorationSkillModifier(live,skill,'disable-a-device',{extra:sessionSkillModifiers(live,skill)});
  if(!Number.isSafeInteger(modifier))return;
- return {evidence,actor:{id:projection.actor.id,currentHp:live.currentHp,statistic:skill,modifier,rank:stat.profRank}};
+ return {evidence,actor:{id:projection.actor.id,currentHp:live.currentHp,statistic:skill,modifier,rank}};
 }
 export function areaApproachChoices(scene:ExplorationScene,p:SavedSessionProgress,party:readonly CharacterSheet[]):{action:AreaApproach;label:string}[]{
  const ready=available(scene,p,party);
  if(!ready)return [];
- return party.flatMap(pc=>[{action:{actorId:pc.id,formation:'scout' as const},label:pc.name+' · Approach alone'},
-  ...(party.length>1?[{action:{actorId:pc.id,formation:'close' as const},label:pc.name+' · Lead close formation'}]:[]),
+ const companionsWaiting=party.some(pc=>pc.companions?.length);
+ const waitingLabel=companionsWaiting?' (companions wait outside)':'';
+ return party.flatMap(pc=>[{action:{actorId:pc.id,formation:'scout' as const},label:pc.name+' · Approach alone'+waitingLabel},
+  ...(party.length>1&&!companionsWaiting?[{action:{actorId:pc.id,formation:'close' as const},label:pc.name+' · Lead close formation'}]:[]),
   ...(ready.state.phase==='discovered'?publishedAreaDisableChecks(ready.bound.binding.sourceId).flatMap(e=>{
    const skill=e.statistic as AreaDisableSkill;
-   return prepareDisable(p,pc,ready.bound.binding.sourceId,skill)?[{action:{actorId:pc.id,formation:'scout' as const,disable:skill},label:pc.name+' · Disable ('+skill+' DC '+e.dc+')'}]:[];
+   return preparePublishedHazardDisable(p,pc,ready.bound.binding.sourceId,skill)?[{action:{actorId:pc.id,formation:'scout' as const,disable:skill},label:pc.name+' · Disable ('+skill+' DC '+e.dc+')'+waitingLabel}]:[];
   }):[])]);
 }
 /** The outer ledge is always outside the widest published area. Close
@@ -76,7 +86,7 @@ function approachActors(p:SavedSessionProgress,party:readonly CharacterSheet[],c
   if(pc.id===choice.actorId)return {x:choice.disable?4:2,y:3,zFt:0};
   const i=other.indexOf(pc.id),position=choice.formation==='close'?near[i]:[8,i+1];
   return {x:position[0],y:position[1],zFt:0};
- });
+ },choice.formation==='scout'?'wait-outside':undefined);
 }
 export function planAreaApproach(session:SessionModule,progress:SavedSessionProgress,party:readonly CharacterSheet[],choice:AreaApproach,tx:string,random:RandomSource){
  const scene=session.nodes[progress.currentNodeId];
@@ -91,7 +101,7 @@ export function planAreaApproach(session:SessionModule,progress:SavedSessionProg
  if(progress.sessionFlags.includes(attemptFlag))return;
  let result:ReturnType<typeof settlePublishedAreaEntry>;
  if(choice.disable){
-  const pc=party.find(p=>p.id===choice.actorId)!,prepared=prepareDisable(progress,pc,bound.binding.sourceId,choice.disable);
+  const pc=party.find(p=>p.id===choice.actorId)!,prepared=preparePublishedHazardDisable(progress,pc,bound.binding.sourceId,choice.disable);
   const targets=publishedAreaRecipients(bound.board,actors,bound.binding);
   if(!prepared||!targets||targets.recipients.length!==1||targets.recipients[0].actorId!==targetId)return;
   const draws:number[]=[];

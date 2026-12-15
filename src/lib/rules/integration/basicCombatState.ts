@@ -146,7 +146,12 @@ export function resourceSpendEligible(actor:Combatant,source:RuleSource):boolean
 }
 // Reuse the compiler's native healing port, not a second dice/HP implementation.
 export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(id),
- (state,origin,recipient,source)=>wornDailyDefinitions.some(d=>d.source.id===source.id)?wornDailyHealingEligible(state,origin,recipient,source.id):source.id===MEDIC?medicEligible(state,origin,recipient):source.id===RESTORATIVE_FAMILIAR?restorativeEligible(state,origin,recipient):origin===recipient&&state.some(a=>a.id===origin&&
+ (
+   state,
+   origin,
+   recipient,
+   source
+ )=>wornDailyDefinitions.some(d=>d.source.id===source.id)?wornDailyHealingEligible(state,origin,recipient,source.id):source.id===MEDIC?medicEligible(state,origin,recipient):source.id===RESTORATIVE_FAMILIAR?restorativeEligible(state,origin,recipient):origin===recipient&&state.some(a=>a.id===origin&&
    (source.id===ADMINISTER_AMBIENT?ownsRecovery(a):source.id===WISP_FEED&&resourceSpendEligible(a,source))),
  undefined,undefined,(state,origin,_recipient,source,formula)=>source.id===MEDIC?state.find(a=>a.id===origin)!.medicRank+'d8':
  source.id===RESTORATIVE_FAMILIAR?state.find(a=>a.id===origin)!.restorativeFamiliarDice+'d8':source.id===ADMINISTER_AMBIENT?
@@ -263,7 +268,15 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
     const {x,y,zFt}=change.data;
     if(typeof x!=='number'||typeof y!=='number'||typeof zFt!=='number')throw Error('Invalid movement delta');
     const jumpDiagonals=change.data.diagonalTranslations;
-    const moved=applyLegacyMovementPlacement([...state],actor,x,y,zFt,typeof jumpDiagonals==='number'?undefined:[actor.x+','+actor.y,x+','+y],board&&tiles?{encounter:board,tileMap:tiles}:undefined).map(c=>c.id===actor.id?{...c,...(typeof jumpDiagonals==='number'?{diagonalStepsThisTurn:diagonalSteps(actor)+jumpDiagonals}:{}),conditions:afterWispMove(c,c.conditions)}:c).map(c=>c.id===actor.id&&!(change.data.mode==='stride'&&waterSprintRank(actor))?reconcileAquaticBreath(extinguishSubmergedFire(c,tiles),tiles):c);
+    const moved=applyLegacyMovementPlacement(
+      [...state],
+      actor,
+      x,
+      y,
+      zFt,
+      typeof jumpDiagonals==='number'?undefined:[actor.x+','+actor.y,x+','+y],
+      board&&tiles?{encounter:board,tileMap:tiles}:undefined
+    ).map(c=>c.id===actor.id?{...c,...(typeof jumpDiagonals==='number'?{diagonalStepsThisTurn:diagonalSteps(actor)+jumpDiagonals}:{}),conditions:afterWispMove(c,c.conditions)}:c).map(c=>c.id===actor.id&&!(change.data.mode==='stride'&&waterSprintRank(actor))?reconcileAquaticBreath(extinguishSubmergedFire(c,tiles),tiles):c);
     if(actor.side!=='enemy')return moved;
     const distance=getPf2eDistanceFt3D(Number(change.data.originX??actor.x),Number(change.data.originY??actor.y),Number(change.data.originZ??actor.zFt),x,y,zFt);
     return updateCombatantsWithEnemyIntel(moved,actor.id,intel=>({...intel,observedSpeedFt:Math.max(intel.observedSpeedFt??0,distance)}));
@@ -284,7 +297,15 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
           if(!geometry)throw Error('Missing flight clock');
           c=spendRoundUse(c,burst.key,{encounterId:geometry.encounter.id,round:geometry.round});
         }
-        return { ...expireGunslingerOpeningMove(c), lastRaiseShieldAction:false,combatAssessmentOffer:undefined, tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction, quickenedAction:change.data.quickened===true?false:c.quickenedAction, quickTemperAvailable: false, ...(c.side==='enemy'&&change.source.id!==POISON_TOOTH&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB&&change.source.id!==STEAL_SHADOW&&!isRadialFollowup(change.source.id)?{lastStrikeHit:undefined}:{}) };
+        return {
+          ...expireGunslingerOpeningMove(c),
+          lastRaiseShieldAction:false,
+          combatAssessmentOffer:undefined,
+          tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction,
+          quickenedAction:change.data.quickened===true?false:c.quickenedAction,
+          quickTemperAvailable: false,
+          ...(c.side==='enemy'&&change.source.id!==POISON_TOOTH&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB&&change.source.id!==STEAL_SHADOW&&!isRadialFollowup(change.source.id)?{lastStrikeHit:undefined}:{})
+        };
       }
       case STANCE_ENTER_EFFECT: return applyStanceEnterChange(c,change);
       case CONDITION_TRANSITION: {

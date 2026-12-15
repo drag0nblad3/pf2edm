@@ -324,7 +324,6 @@ assert.equal(naturalMedicineIngredientDelta(nativeHerbal,2,'nature',false,[]),2)
 const nativeCurse={...curseReader,feats:curseReader.feats.map(f=>f.publishedFeatSourceId===lowLevelSkillSources.familiarOddities?{...f,category:'Archetype' as const}:f)};
 assert.equal(contextualLowLevelSkillModifiers(nativeCurse,cursedItem,'occultism')[0]?.value,2);
 
-
 // Named Lore gear is already implemented in the worn Lore owner; authored
 // alternate Lore and owned Lore substitutions must use that same stack.
 import {lookupEquipment as lookupLoreGear} from '../src/lib/equipmentCompendium';

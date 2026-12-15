@@ -1,3 +1,4 @@
+import {combatWornLoreModifiers} from '../imports/wornLoreModifiers';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {ownsDeceptiveTactics} from '../combat/classFeatPassives';
 import {characterSourceRevision,classLevelFeatureRequirements} from '../../characterSourceFacts';
@@ -25,7 +26,7 @@ function warfareStatistic(actor:Combatant){
 function warfareCheck(actor:Combatant,action:string,extra:readonly NumericModifier[]){
  const lore=warfareStatistic(actor);
  if(!lore)return;
- const result=stackModifiers([...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore',action),...extra]);
+ const result=stackModifiers([...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore',action),...combatWornLoreModifiers(actor,'warfare',lore),...extra]);
  return {base:lore.modifier,total:lore.modifier+result.total,trace:result.trace,issues:[]};
 }
 const deceptiveAction=(action:string|undefined)=>action==='feint'||action==='basic:feint'?'feint':action==='create-a-diversion'||action==='basic:create-a-diversion'?'create-a-diversion':undefined;
@@ -51,8 +52,15 @@ export function warfareExpertiseRecallQuestions(actor:Combatant):readonly Recall
 }
 
 /** Observed includes concealed foes; hidden, undetected and obstructed foes do not qualify. */
-export function warfareExpertiseInitiativeBase(actor:Combatant,state:readonly Combatant[],encounter:CombatEncounterData,tiles:Map<string,GridTile>,lights:MapLightSource[]):number|undefined{
+export function warfareExpertiseInitiativeStatistic(actor:Combatant,state:readonly Combatant[],encounter:CombatEncounterData,tiles:Map<string,GridTile>,lights:MapLightSource[]){
  if(actor.defeated||actor.currentHp<=0||!warfareExpertiseRecallQuestions(actor))return;
  if(!state.some(foe=>foe.side==='enemy'&&!foe.defeated&&foe.currentHp>0&&!checkCreatureLine(actor,foe,tiles).blocked&&getTargetVisibilityState(actor,foe,encounter,tiles,lights,encounter.darknessZones??[]).state!=='hidden'))return;
- return warfareStatistic(actor)?.modifier;
+ const lore=warfareStatistic(actor);
+ if(!lore)return;
+ // Keep the original statistic base intact. Item bonuses compete with
+ // other initiative candidates in the encounter owner's typed stack.
+ return {base:lore.modifier,modifiers:[...combatWornLoreModifiers(actor,'warfare',lore),...timedConsumableSkillModifiers(actor.conditions,'lore','initiative')]};
+}
+export function warfareExpertiseInitiativeBase(actor:Combatant,state:readonly Combatant[],encounter:CombatEncounterData,tiles:Map<string,GridTile>,lights:MapLightSource[]):number|undefined{
+ return warfareExpertiseInitiativeStatistic(actor,state,encounter,tiles,lights)?.base;
 }

@@ -156,3 +156,72 @@ import {applyRecallResult} from '../src/lib/rules/combat/recallKnowledge';
  assert.equal(attempt({...pc,feats:[feat]},undead,'skill:arcana',1).settledDegree,'criticalFailure');
  assert.equal(attempt(pc,{...undead,traits:['humanoid']},'skill:arcana',1).settledDegree,'criticalFailure');
 }
+
+// The archetype grant uses the same check-only Keen Recollection mechanic as
+// the native Investigator. It neither trains the skill nor changes Assurance.
+import {keenRecollectionProficiency,explorationSkillModifier} from '../src/lib/rules/exploration/untrainedImprovisation';
+import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
+{
+ const root=acquireSkillFeat('Investigator Dedication','Archetype',2);
+ const feat=acquireSkillFeat('Keen Recollection','Archetype',6);
+ assert.equal(root.publishedFeatSourceId,'feats:CZXhJS55rG5H6PpB');
+ assert.equal(feat.publishedFeatSourceId,'feats:Ig431EeRy3FKMmMq');
+ const pc:Combatant={...actor,className:'Wizard',level:6,rangerEdge:undefined,huntedPreyId:undefined,playerAttributes:{str:0,dex:0,con:0,int:4,wis:0,cha:0},feats:[root,feat],skillRanks:{arcana:0,society:2},skills:{arcana:4,society:12}};
+ const mod=(a:Combatant,skill:string)=>getRecallSkillOptions(a,target).find(o=>o.id==='skill:'+skill)!.modifier;
+ assert.equal(mod(pc,'arcana'),10);
+ assert.equal(mod({...pc,className:'Investigator',feats:[]},'arcana'),10);
+ assert.equal(mod(pc,'society'),12);
+ for(const denied of [{...pc,feats:[root]},{...pc,feats:[feat]},{...pc,level:5},{...pc,feats:[root,{...feat,publishedFeatSourceId:'feats:wrong'}]}])assert.equal(mod(denied,'arcana'),4);
+ assert.equal(keenRecollectionProficiency(pc,'arcana',0,5,pc.playerAttributes),0);
+ assert.equal(getRecallSkillOptions(pc,target).some(o=>o.id==='assurance:skill:arcana'),false);
+ const template=createStarterRoster(1)[0];
+ const sheet={...template,className:'Wizard',level:6,attributes:{...template.attributes,int:4},skills:{...template.skills,arcana:{profRank:0 as const,modifier:4}},feats:[root,feat],persistentConditions:[],wornItemRules:[]};
+ assert.equal(explorationSkillModifier(sheet,'arcana','recall-knowledge-ancient-history'),10);
+ assert.equal(explorationSkillModifier(sheet,'arcana','identify-magic'),4);
+ assert.equal(explorationSkillModifier({...sheet,feats:[root]},'arcana','recall-knowledge-ancient-history'),4);
+}
+
+
+// The same invested physical Lore source works after ordinary encounter
+// initialization, without changing the stored Lore or its Assurance total.
+import {ordinaryCombatItems,expectedCarriedItems,carriedItemCheckpointIssue,changeOrdinaryHeldItem,ordinaryCarrySettlement} from '../src/lib/combatCarriedItems';
+import {createStarterRoster as loreRoster} from '../src/data/characterBuilder/iconics/roster/starter';
+import {lookupEquipment as loreEquipment} from '../src/lib/equipmentCompendium';
+import {initializeCombatants as loreInitialize} from '../src/lib/combatEngine';
+import type {CharacterSheet,InventoryItemEntry,CombatEncounterData} from '../src/types/pf2e';
+{
+ const sheet=loreRoster(1)[0],source=loreEquipment('equipment:SoafdwQVWhs26qsk')!;
+ assert.ok(source);
+ const item:InventoryItemEntry={id:'warfare-worn-fixture',name:source.n,category:'worn',quantity:1,carryState:'worn',invested:true,equipmentSourceId:source.id};
+ const lore={name:'Warfare Lore',modifier:sheet.attributes.int+sheet.level+2,profRank:2 as const};
+ const pc:CharacterSheet={...sheet,lores:[lore],equipment:[],weapons:[],shield:undefined,consumables:[],inventory:[item],wornItemRules:[],feats:[]};
+ const encounter:CombatEncounterData={id:'lore-worn-fixture',ambientLight:'bright',title:'Fixture',subtitle:'Fixture',description:'Fixture',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+ const spawn=(s:CharacterSheet)=>loreInitialize([s],encounter,[]).find(c=>c.sourceCharacterId===s.id)!;
+ const worn=spawn(pc),plain=spawn({...pc,inventory:[]});
+ const modifier=(a:Combatant)=>getRecallSkillOptions(a,target).find(o=>o.id==='lore:Warfare Lore')!.modifier;
+ assert.equal(worn.lores?.[0].modifier,lore.modifier);
+ assert.equal(modifier(worn),modifier(plain)+1);
+ assert.equal(carriedItemCheckpointIssue([worn],expectedCarriedItems([pc])),undefined);
+ assert.equal(changeOrdinaryHeldItem(worn,item.id,true),null);
+ assert.equal(ordinaryCarrySettlement(worn)?.some(i=>i.itemId===item.id),false);
+ for(const invalid of [{...item,invested:false},{...item,carryState:'stowed' as const},{...item,carryState:'dropped' as const}])assert.equal(modifier(spawn({...pc,inventory:[invalid]})),modifier(plain));
+ assert.equal(modifier({...worn,lores:[{...lore,modifier:lore.modifier+5}]}),modifier(plain)+5);
+ assert.equal(modifier({...worn,masterCombatantId:'other-owner'}),modifier({...plain,masterCombatantId:'other-owner'}));
+ const forged={...plain,carriedItems:ordinaryCombatItems(pc)};
+ assert.ok(carriedItemCheckpointIssue([forged],expectedCarriedItems([{...pc,inventory:[]}])));
+}
+
+
+// Secret rolled Recall consumes the existing armed Guidance once. Fixed
+// Assurance or an invalid selection must leave the effect available.
+{
+ const guided={...actor,conditions:[{name:'Guidance' as const},{name:'Guidance Armed' as const}]};
+ const option=(a:Combatant,id:string)=>getRecallSkillOptions(a,target).find(o=>o.id===id)!;
+ for(const id of ['skill:society','lore:Warfare Lore'])assert.equal(option(guided,id).modifier,option(actor,id).modifier+1);
+ const check=(id:string)=>resolveOrganizedPlayRecallKnowledge(guided,target,'lowest_save',null,option(guided,id),false,{roll:()=>10,next:()=>.5,factId:i=>'guidance-'+i});
+ const rolled=check('skill:society'),fixed=check('assurance:skill:society');
+ assert.equal(rolled.guidanceUsed,true);
+ assert.equal(fixed.guidanceUsed,undefined);
+ assert.equal(applyRecallResult([guided,target],guided.id,target,rolled)[0].conditions.some(c=>c.name==='Guidance'),false);
+ assert.ok(applyRecallResult([guided,target],guided.id,target,fixed)[0].conditions.some(c=>c.name==='Guidance Armed'));
+}

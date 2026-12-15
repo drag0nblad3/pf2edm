@@ -1,4 +1,6 @@
-import {strixDefenderCheckModifiers} from '../../ancestryCombatPassives';
+import {cooperationModifiers} from '../imports/archetypeGrants';
+import {planPreparedAid} from './preparedAid';
+import {feyTrackerModifiers} from '../combat/creatureContextClassFeats';
 import {recallSubjectCheckModifiers} from './ancestryRecallRewards';
 import {computeMAP} from '../../pf2eRules';
 import {getTargetVisibilityState} from '../combat/visibility';
@@ -134,17 +136,26 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
         }
       }
       const gBonus=guidanceBonus(actor.conditions);
-      const natural=roll(20),totals:number[]=[];
+      const totals:number[]=[];
       const changes:StateChange[]=[...attackChanges],events:RuleEvent[]=[],immunities:StateChange[]=[];
       const support=familiarAid(state,actor,policy.skill);
+      // Only a single exact subject establishes the same task for a later Aid reward.
+      const task=(policy.actionScope??definition.id)==='basic:feint'?'feint':(policy.actionScope??definition.id);
+      const aid=!support&&c.targetIds.length===1?planPreparedAid(state,actor,()=>roll(20),policy.skill):undefined;
+      if(aid)changes.push({id:i.occurrenceId+':prepared-aid',type:'ancestry.prepared-skill-aid',entityId:aid.aider.id,source,
+        data:{helpedId:actor.id,targetId:c.targetIds[0],action:task,skill:policy.skill,natural:aid.natural,degree:aid.degree}});
+      const natural=roll(20);
       if(support)changes.push({id:i.occurrenceId+':familiar-aid',type:'familiar.spend-aid',entityId:actor.id,source,
         data:{skill:policy.skill,aider:support.aider.id,ability:support.ability.id}});
       if(gBonus>0)changes.push({id:i.occurrenceId+':guidance',type:'ancestry.consume-guidance',entityId:actor.id,source,data:{}});
-      if(c.targetIds.some(tid=>recallSubjectCheckModifiers(actor,tid).length))changes.push({id:i.occurrenceId+':recall-reward',type:'ancestry.remove-self-condition',entityId:actor.id,source,data:{name:'Puzzle Solver'}});
+      for(const tid of c.targetIds){
+        if(recallSubjectCheckModifiers(actor,tid).length)changes.push({id:i.occurrenceId+':recall-reward:'+tid,type:'ancestry.remove-self-condition',entityId:actor.id,source,data:{name:'Puzzle Solver',targetId:tid}});
+        if(cooperationModifiers(actor,tid,task,policy.skill).some(mod=>mod.value===2))changes.push({id:i.occurrenceId+':cooperation:'+tid,type:'ancestry.consume-cooperation',entityId:actor.id,source,data:{targetId:tid,action:task,skill:policy.skill}});
+      }
       let lastDc=0,lastDegree:DegreeOfSuccess='failure';
       for(const tid of c.targetIds){
         const target=find(state,tid)!;
-        const check=resolveCombatSkillCheck(actor,policy.skill,[...(support?[support.modifier]:[]),...accompanist(state,actor,policy.skill),...(gBonus?[{source:'guidance',type:'status' as const,value:gBonus}]:[]),...targetScopedRollModifiers(actor,'skill',tid),...recallSubjectCheckModifiers(actor,tid),...strixDefenderCheckModifiers(actor,policy.skill,target.traits),...(policy.attackCheck?[{source:'multiple-attack-penalty',type:'untyped' as const,value:computeMAP(actor.attacksThisTurn,[],actor.rangerEdge==='flurry'&&actor.huntedPreyId===tid)}]:[])],'rolled-skill',policy.actionScope??(definition.id==='basic:feint'||definition.id==='basic:create-a-diversion'?definition.id:undefined));
+        const check=resolveCombatSkillCheck(actor,policy.skill,[...(support?[support.modifier]:[]),...(aid?[{source:'prepared-aid',type:'circumstance' as const,value:aid.value}]:[]),...cooperationModifiers(actor,tid,task,policy.skill),...accompanist(state,actor,policy.skill),...(gBonus?[{source:'guidance',type:'status' as const,value:gBonus}]:[]),...targetScopedRollModifiers(actor,'skill',tid),...recallSubjectCheckModifiers(actor,tid),...(policy.attackCheck?[{source:'multiple-attack-penalty',type:'untyped' as const,value:computeMAP(actor.attacksThisTurn,[],actor.rangerEdge==='flurry'&&actor.huntedPreyId===tid)}]:[])],'rolled-skill',policy.actionScope??definition.id,{traits:target.traits});
         const total=natural+check.total;totals.push(total);
         const auditoryBlocked=policy.auditory&&(
           sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:['auditory']}).auditoryImmune||
@@ -152,7 +163,7 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
           target.immunities?.some(t=>t.trim().toLowerCase()==='auditory'));
         const history=policy.interactionHistory;
         const skillDefense=ancestryOpposedSkillDefenseModifiers(target,policy.skill);
-        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,[...skillDefense,...(history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor,performanceDiversion):[])]).dc:10+resolveEffectiveSave(target,policy.defense,[...skillDefense,...commanderBannerFearModifiers(state,target,policy.defense,definition.traits.action?.map(t=>t.id),geometry)]).total;
+        const dc=policy.defense==='perception'?resolveCombatPerceptionDC(target,actor.id,[...skillDefense,...(history?interactionHistoryModifiers(target,actor.id,history,definition.source.id+':interaction-history',actor,performanceDiversion):[]),...feyTrackerModifiers(target,actor.traits,history?.condition==='Diversion Alert'?'diversion':undefined)]).dc:10+resolveEffectiveSave(target,policy.defense,[...skillDefense,...commanderBannerFearModifiers(state,target,policy.defense,definition.traits.action?.map(t=>t.id),geometry)]).total;
         const rolledDegree=evaluateCheckDegree(natural,total,dc);
         const initialDegree:DegreeOfSuccess=policy.totalThreshold?(total>=dc?(rolledDegree==='criticalSuccess'?'criticalSuccess':'success'):'failure'):rolledDegree;
         const traitDegree=policy.incapacitation&&target.level>actor.level?applyDegreeAdjustments(initialDegree,[{source:'trait:incapacitation',shift:-1}]).degree:initialDegree;

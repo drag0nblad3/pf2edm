@@ -56,3 +56,56 @@ const actor=initializeCombatants([expert],encounter,[]).find(c=>c.side==='pc'&&!
 assert.equal(actor.armorCheck?.armoredStealthRank,4);
 const plain={...actor,armorCheck:{...profile,armoredStealthRank:undefined}};
 assert.equal(resolveCombatSkillCheck(actor,'stealth',[],'rolled-skill').total-resolveCombatSkillCheck(plain,'stealth',[],'rolled-skill').total,1);
+
+
+// The same armor contribution reaches an authored Squeeze, not just an
+// ordinary combat or exploration Acrobatics check.
+import {squeezeEligibility} from '../src/lib/rules/exploration/squeeze';
+import {challengeModifier,challengePerceptionModifier} from '../src/lib/campaigns/challengeChecks';
+import {explorationSkillModifier} from '../src/lib/rules/exploration/untrainedImprovisation';
+{
+ const actor={...expert,size:'Medium' as const,currentHp:20,skills:{...expert.skills,acrobatics:{profRank:2 as const,modifier:10}}};
+ const passage={distanceFt:15,dc:20,minimumRank:2 as const,largestSqueezableSize:'Medium' as const};
+ const result=squeezeEligibility(actor,passage);
+ assert.ok(result.ok&&result.requiresCheck);
+ assert.equal(result.modifier,challengeModifier(actor,'acrobatics'));
+ assert.equal(result.modifier,10+armorSkillCandidates(profile,actor.attributes.str,'acrobatics').reduce((sum,m)=>sum+m.value,0));
+ const noArmor={...actor,inventory:ensureCharacterInventory(actor).map(i=>i.category==='armor'?{...i,carryState:'stowed' as const}:i)};
+ const unarmored=squeezeEligibility(noArmor,passage);
+ assert.ok(unarmored.ok&&unarmored.requiresCheck);
+ assert.equal(unarmored.modifier,10);
+}
+{
+ const actor={...base,persistentConditions:[],feats:[],equipment:[],inventory:[],wornItemRules:[],passiveItemBase:'pathbuilder-skill-perception-v1' as const};
+ const dose={name:'Consumable Effect' as const,sourceId:'equipment:7Y2yOr4ltpP2tyuL',applicationId:'activation:preventive-dose',value:1,expiresAtSeconds:3600};
+ const enhanced={...actor,persistentConditions:[dose]};
+ // Sense Motive is not trap or secret-door discovery.
+ assert.equal(challengePerceptionModifier(enhanced,'sense-motive'),challengePerceptionModifier(actor,'sense-motive')+1);
+ const forged={...enhanced,persistentConditions:[{...dose,sourceId:'equipment:unknown'}]};
+ assert.equal(challengePerceptionModifier(forged,'sense-motive'),challengePerceptionModifier(actor,'sense-motive'));
+ // Synthetic typed grant exercises the generic stack, without claiming this
+ // test-only item modifier belongs to any published condition.
+ const candidate={name:'Guidance' as const,sourceId:'fixture:typed-skill',checkModifiers:[{kind:'check' as const,selector:'skill' as const,attribute:'cha' as const,type:'item' as const,value:1}]};
+ const diplomacyDose={...dose,sourceId:'equipment:ByaYlK0QmnqEbCE2',expiresAtSeconds:600};
+ const stacked={...actor,persistentConditions:[candidate,diplomacyDose]};
+ assert.equal(challengeModifier(stacked,'diplomacy'),explorationSkillModifier(actor,'diplomacy')+1);
+}
+
+import {ordinaryHazardActor} from '../src/lib/campaigns/sideOfficeHazard';
+import {resolveHazardSaveEffect} from '../src/lib/rules/exploration/hazardSaveEffects';
+import {newRestClock} from '../src/lib/restTracking';
+import type {SavedSessionProgress} from '../src/lib/campaigns/sessionProgress';
+const fullPlate=lookupEquipmentByName('Full Plate')!;
+assert.ok(fullPlate?.t.includes('bulwark'));
+const armored={...sheet(fullPlate),attributes:{...base.attributes,dex:0},saves:{fortitude:0,reflex:2,will:0},currentHp:20,maxHp:20,tempHp:0,companions:[],explorationActivity:'Search' as const};
+const progress={partyHp:{[armored.id]:20},partyConditions:{[armored.id]:[]},restClock:newRestClock()} as unknown as SavedSessionProgress;
+const projected=ordinaryHazardActor(progress,armored)?.actor;
+assert.ok(projected?.armorCheck?.bulwark);
+const ordinary=ordinaryHazardActor(progress,{...armored,inventory:ensureCharacterInventory(armored).map(i=>i.category==='armor'?{...i,carryState:'stowed' as const}:i)})?.actor;
+assert.ok(ordinary&&!ordinary.armorCheck);
+const hazard={sourceId:'hazards:0dg9YrjsDi6Ap3jF',save:'reflex' as const,dc:15,formula:'4',damageType:'bludgeoning',traits:[],magical:false,rows:{criticalSuccess:{multiplier:0 as const},success:{multiplier:.5 as const},failure:{multiplier:1 as const},criticalFailure:{multiplier:2 as const}}};
+const hazardRun=(a:typeof projected)=>resolveHazardSaveEffect(hazard,[a!],{recipients:[{actorId:a!.id,coverBonus:0}],allRecipientsAndResponsesAuthorized:true},'bulwark-hazard',()=>11);
+assert.equal(hazardRun(projected)?.outcomes[0].degree,'success');
+assert.equal(hazardRun(ordinary)?.outcomes[0].degree,'failure');
+assert.equal(hazardRun(projected)?.state[0].currentHp,18);
+assert.equal(hazardRun(ordinary)?.state[0].currentHp,16);

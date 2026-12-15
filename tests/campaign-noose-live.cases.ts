@@ -61,3 +61,67 @@ assert.ok(rescued);assert.equal(rescued.nooseEncounter,undefined);assert.equal(r
 assert.ok(!rescued.partyConditions?.[pc.id]?.some(c=>c.name==='Grabbed'));
 assert.equal(rescued.xpLedger?.length,1);
 console.log('Live ally rescue: native turn handoff, paid object Strike with MAP, source HP, saved damage receipts and destruction releases the hold.');
+
+
+// An active saved noose cannot silently replace a daily pool from the
+// session owner. Existing spent daily state is written back on each turn.
+{
+ const daily=actor.daily;
+ if(daily){
+  const withDaily={...base,partyDaily:{[pc.id]:daily}};
+  const snared=planNooseAction(session,withDaily,party,enter,'daily-noose',{next:()=>.5})!;
+  assert.ok(snared.nooseEncounter);
+  assert.deepEqual(snared.partyDaily?.[pc.id],snared.nooseEncounter.snapshot.state[0].daily);
+  const mismatch={...snared,partyDaily:{[pc.id]:{...daily,ownedPools:[]}}};
+  if(JSON.stringify(mismatch.partyDaily[pc.id])!==JSON.stringify(snared.partyDaily?.[pc.id]))assert.ok(nooseCheckpointIssue(session,mismatch,[pc.id]));
+ }
+}
+
+// Discovered noose: ordinary Survival, failed attempt, and native critical-failure reaction.
+const discovered={...base,simpleHazardStates:{'hazard-s2-culvert-noose':{placementId:'hazard-s2-culvert-noose',sourceId:'hazards:Or0jjL8xS3GyiMq0',phase:'discovered' as const}}};
+const trained={...pc,weapons:[],shield:undefined,inventory:[],skills:{...pc.skills,survival:{modifier:8,profRank:2}}} as CharacterSheet;
+const disable={kind:'disable' as const,actorId:pc.id,skill:'survival' as const};
+assert.ok(!nooseChoices(scene,base,[trained]).some(c=>c.action.kind==='disable'));
+assert.ok(nooseChoices(scene,discovered,[trained]).some(c=>c.action.kind==='disable'&&c.action.skill==='survival'));
+const disabled=planNooseAction(session,discovered,[trained],disable,'disable-noose',{next:()=>.99})!;
+assert.equal(disabled.simpleHazardStates?.['hazard-s2-culvert-noose'].phase,'disabled');
+assert.equal(disabled.partyHp[pc.id],100);assert.equal(disabled.xpLedger?.length,1);
+assert.equal(nooseChoices(scene,disabled,[trained]).length,0);
+const fail=planNooseAction(session,discovered,[trained],disable,'fail-noose',{next:()=>.25})!;
+assert.equal(fail.simpleHazardStates?.['hazard-s2-culvert-noose'].phase,'discovered');
+assert.equal(fail.partyHp[pc.id],100);assert.equal(fail.xpLedger?.length,0);
+let first=true;
+const triggered=planNooseAction(session,discovered,[trained],disable,'crit-fail-noose',{next:()=>{if(first){first=false;return 0;}return .5;}})!;
+assert.ok(triggered.nooseEncounter);assert.equal(triggered.nooseEncounter.snapshot.state[0].actionsRemaining,1);
+assert.equal(nooseCheckpointIssue(session,triggered,[pc.id]),undefined);
+assert.equal(explorationCheckpointIssue(session,triggered,[pc.id]),undefined);
+
+// Isolated Noose approach shares the independent-companion waiting policy
+// with the Deadfall and Steam Vents. Companion vitality remains untouched.
+import {createAnimalCompanion,createFamiliar} from '../src/lib/pf2eCompanions';
+import {companionVitality} from '../src/lib/campaigns/companionVitality';
+import type {CompanionProfile} from '../src/types/pf2e';
+{
+ const animal={...createAnimalCompanion('Wolf',2),id:'noose-wolf',currentHp:2};
+ const familiar={...createFamiliar(2,ally.ac,'Pip'),id:'noose-familiar',currentHp:1};
+ const owners=[{...trained,companions:[animal]},{...ally,companions:[familiar]}];
+ const p={...duoBase,partyCompanionHp:companionVitality(owners),simpleHazardStates:discovered.simpleHazardStates};
+ const saved=structuredClone(p.partyCompanionHp);
+ assert.ok(nooseChoices(scene,p,owners).some(c=>c.action.kind==='disable'&&c.action.actorId===pc.id&&c.label.includes('companions wait outside')));
+ const disarmed=planNooseAction(session,p,owners,disable,'companion-noose-disable',{next:()=>.99})!;
+ assert.equal(disarmed.simpleHazardStates?.['hazard-s2-culvert-noose'].phase,'disabled');
+ assert.deepEqual(disarmed.partyCompanionHp,saved);
+ const hit=planNooseAction(session,p,owners,enter,'companion-noose-enter',{next:()=>.5})!;
+ assert.ok(hit.nooseEncounter);
+ assert.deepEqual(hit.nooseEncounter.snapshot.state.map(a=>a.sourceCharacterId),owners.map(a=>a.id));
+ assert.deepEqual(hit.partyCompanionHp,saved);
+ const end=planNooseAction(session,hit,owners,{kind:'end'},'companion-noose-end',{next:()=>0})!;
+ assert.equal(end.nooseEncounter?.turnOwnerId,'comb-pc-'+ally.id);
+ const strike=nooseChoices(scene,end,owners).find(c=>c.action.kind==='strike-object')!.action;
+ const rescue=planNooseAction(session,end,owners,strike,'companion-noose-rescue',{next:()=>.99})!;
+ assert.equal(rescue.nooseEncounter,undefined);
+ assert.deepEqual(rescue.partyCompanionHp,saved);
+ const linked=[owners[0],{...owners[1],companions:[{...animal,kind:'eidolon',id:'linked-noose'} as CompanionProfile]}];
+ assert.equal(nooseChoices(scene,p,linked).length,0);
+ assert.equal(planNooseAction(session,p,linked,enter,'linked-noose',{next:()=>{throw Error('Shared pool must remain unsupported');}}),undefined);
+}

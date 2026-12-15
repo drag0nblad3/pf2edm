@@ -1,3 +1,5 @@
+import {guidanceBonus} from '../../playerRules';
+import {combatToolkitCheck} from '../integration/combatToolkits';
 import type {Combatant} from '../../../types/pf2e';
 import type {AfflictionDefinition,AfflictionState,SaveDegree} from './afflictions';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -51,18 +53,27 @@ export function resolveAfflictionTreatment(target:Target,practitioner:Combatant,
   work.activityAuthorized!==true||work.practitionerId!==practitioner.id||practitioner.side!=='pc'||cannotAct(practitioner)||
   hasCondition(practitioner,'Confused')||hasCondition(practitioner,'Fleeing')||
   combatActionRestrictions(practitioner,{id:policy.actionId,traits:['manipulate']}).length||
-  !canAttemptSkillAction(practitioner,practitioner.skillRanks?.medicine,2)||
+  !canAttemptSkillAction(practitioner,effectiveCombatSkillRank(practitioner,'medicine'),2)||
   !work.toolkit.itemId||work.toolkit.ownerId!==practitioner.sourceCharacterId||
   toolkitSources.get(work.toolkit.sourceId)!==work.toolkit.bonus||
   previous.some(t=>matchesTreatmentBoundary(t,target)))return;
  const assured=work.assuranceTotal!==undefined;
  if(assured?work.natural!==undefined:!Number.isSafeInteger(work.natural)||work.natural!<1||work.natural!>20)return;
- const mod=resolveCombatSkillCheck(practitioner,'medicine',work.toolkit.bonus?[{source:work.toolkit.sourceId,type:'item',value:work.toolkit.bonus}]:[],'rolled-skill');
+ const scope=kind==='poison'?'treat-poison':'treat-disease';
+ // The hour-long Guidance immunity is not an authorization to retain a
+ // one-round status bonus through eight hours of disease treatment.
+ const extras:NumericModifier[]=kind==='poison'?[{source:'guidance',type:'status',value:guidanceBonus(practitioner.conditions)}]:[];
+ const mod=resolveCombatSkillCheck(practitioner,'medicine',[...extras,...(work.toolkit.bonus?[{source:work.toolkit.sourceId,type:'item' as const,value:work.toolkit.bonus}]:[])],'rolled-skill',scope);
+ // Only the existing carried toolkit authority can establish a verified
+ // native unmodified base. External/opaque work keeps the normal gate.
+ const carried=practitioner.carriedItems?.find(i=>i.id===work.toolkit.itemId)?.toolkit;
+ const rolledModifier=carried?.kind==='healing'&&carried.sourceId===work.toolkit.sourceId&&carried.bonus===work.toolkit.bonus?
+   combatToolkitCheck(practitioner,'medicine',carried,extras,scope):mod.total;
  // Fixed Assurance is independently validated by the activity owner and must
  // equal the actual selected Medicine Assurance result, not a supplied bonus.
- const fixed=assured?medicineAssurance(practitioner,'medicine',practitioner.level,practitioner.skillRanks?.medicine??0):undefined;
+ const fixed=assured?resolveSkillAssurance(practitioner,'medicine',target.dc)?.total:undefined;
  if(assured&&(fixed===undefined||fixed!==work.assuranceTotal))return;
- const total=assured?fixed!:work.natural!+mod.total;
+ const total=assured?fixed!:work.natural!+rolledModifier;
  if(!Number.isSafeInteger(total)||mod.issues.length)return;
  const degree=evaluateCheckDegree(assured?10:work.natural!,total,target.dc);
  const robustRecoveryOwner=successfulTreatment(degree)?robustOwner(practitioner)?practitioner.id:recipient?.id===target.recipientId&&robustOwner(recipient)?recipient.id:undefined:undefined;
@@ -70,7 +81,7 @@ export function resolveAfflictionTreatment(target:Target,practitioner:Combatant,
  nextSaveAt:state.nextSaveAt,practitionerId:practitioner.id,startedAt:work.startedAt,completedAt:work.completedAt,
  degree,total,...(assured?{}:{natural:work.natural}),...(robustRecoveryOwner?{robustRecoveryOwner}:{}),value:treatmentValue(degree,!!robustRecoveryOwner)};
 }
-import {assuranceResult as medicineAssurance} from '../exploration/medicineFeats';
+import {resolveSkillAssurance} from '../exploration/medicineFeats';
 /** Only the identified scheduled save consumes this contribution. It is never
  * a general Fortitude buff or an exposure modifier. The subsequent boundary
  * has a new nextSaveAt, so the same treatment cannot carry forward. */

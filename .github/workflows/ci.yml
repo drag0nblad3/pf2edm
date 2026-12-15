@@ -1453,7 +1453,7 @@ jobs:
     - name: 'compiler-runtime-baseline: Check CI tier routing policy'
       id: compiler_runtime_baseline_5
       if: ${{ steps.ci_deps.outcome == 'success' && !cancelled() && needs.changes.outputs.run_compiler_runtime_baseline == 'true' && steps.compiler_runtime_baseline_1.outcome != 'failure' && steps.compiler_runtime_baseline_2.outcome != 'failure' && steps.compiler_runtime_baseline_3.outcome != 'failure' && steps.compiler_runtime_baseline_4.outcome != 'failure' }}
-      run: node --test tests/foundry-ci-policy.test.mjs
+      run: node --test tests/foundry-ci-policy.test.mjs tests/merge-driver-imports.test.mjs
       env:
         GROUP_TEMP: ${{ runner.temp }}/compiler-runtime-baseline
         NODE_OPTIONS: --max-old-space-size=6144

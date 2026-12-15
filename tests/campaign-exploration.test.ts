@@ -327,5 +327,48 @@ import {initializeEncounterWithExploration} from '../src/lib/rules/combat/encoun
  const initiative=(pc:CharacterSheet,withExpert=true)=>initializeEncounterWithExploration(withExpert?[pc,expert]:[pc],arena,[],'none',[],{next:()=>.5}).combatants.find(c=>c.id==='comb-pc-'+pc.id)!.initiative;
  assert.equal(initiative(follower),initiative(stowed.sheet)+1);
  assert.equal(initiative(follower,false),initiative(stowed.sheet,false));
+ // Quiet Allies uses a separate detection roll; the same legitimate item
+ // contribution must reach the group check when the wearer is its lowest modifier.
+ const quiet=classifyImportedFeat('Quiet Allies','Skill',2);
+ const quietExpert={...expert,feats:[...expert.feats.filter(f=>f.name!=='Quiet Allies'),quiet],skills:{...expert.skills,stealth:{modifier:20,profRank:4 as const}}};
+ const group=(pc:CharacterSheet)=>initializeEncounterWithExploration([pc,quietExpert],arena,[],'none',[],{next:()=>.5});
+ const groupTotal=(pc:CharacterSheet)=>{
+  const log=group(pc).explorationLogs.find(l=>l.summary==='Exploration · Quiet Allies');
+  assert.ok(log,'owned Quiet Allies group check');
+  const match=/detection \((\d+)\)/.exec(log.detail);
+  assert.ok(match);
+  return Number(match[1]);
+ };
+ assert.equal(groupTotal(follower),groupTotal(stowed.sheet)+1);
  console.log('Lazybones Pendant: physical investment, scoped Follow the Expert initiative and no-expert fallback.');
+}
+
+ 
+// Action-scoped worn Perception bonuses must reach the actual secret
+// campaign checks, not passive Perception or a different authored action.
+import {challengePerceptionModifier as wornCampaignPerception} from '../src/lib/campaigns/challengeChecks';
+{
+ const plain={...a,level:5,currentHp:20,perception:8,equipment:[],feats:[],passiveItemBase:'pathbuilder-skill-perception-v1',wornItemRules:[]} as CharacterSheet;
+ const chain={sourceId:'equipment:O6deRhRldwTqMP97',invested:false};
+ const wings={sourceId:'equipment:NiO3YZ6e9RmajCS7',invested:true};
+ const ring={sourceId:'equipment:hAPCk1A2a4kJDzhV',invested:true};
+ const equipped=(name:string,rule:typeof chain)=>({...plain,equipment:[name],wornItemRules:[rule]});
+ const chainOwner=equipped("Diviner's Nose Chain",chain);
+ const wingOwner=equipped('Umbral Wings',wings);
+ const ringOwner=equipped('Spiritsight Ring',ring);
+ const seek:ExplorationHotspot={id:'worn-perception',label:'Inspect disguise',description:'Observe the traveler',checkAction:'detect-shapechanged-disguise',isSecret:true,dc:18,outcomes:{success:'Notice the disguise',failure:'No clue'}};
+ const motive:ExplorationHotspot={...seek,checkAction:'sense-motive'};
+ const check=(pc:CharacterSheet,hotspot:ExplorationHotspot)=>resolveExplorationCheck(hotspot,[pc],pc.id)?.modifier;
+ assert.equal(check(chainOwner,seek),9);
+ assert.equal(check(chainOwner,motive),9);
+ assert.equal(check(wingOwner,seek),9);
+ assert.equal(check(wingOwner,motive),8);
+ assert.equal(check({...wingOwner,wornItemRules:[{...wings,invested:false}]},seek),8);
+ assert.equal(check({...chainOwner,equipment:[]},motive),8);
+ assert.equal(check({...chainOwner,wornItemRules:[]},seek),8);
+ // Target-specific conditions cannot be invented from a generic Seek.
+ assert.equal(check(ringOwner,seek),8);
+ assert.equal(wornCampaignPerception(chainOwner),8);
+ assert.equal(wornCampaignPerception(wingOwner),8);
+ assert.equal(check({...plain,equipment:["Diviner's Nose Chain",'Umbral Wings'],wornItemRules:[chain,wings]},seek),9);
 }

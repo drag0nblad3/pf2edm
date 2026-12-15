@@ -1,3 +1,5 @@
+import {timedConsumablePerceptionModifiers} from '../rules/integration/timedConsumableEffects';
+import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutagenSkills';
 import {ancestryHauntBenefit} from '../ancestryCombatPassives';
 import {classFeatHazardSearch,classFeatTrapDisableRank} from '../rules/combat/classFeatPassives';
 import {ownedArchetypeGrant} from '../rules/imports/archetypeGrants';
@@ -15,9 +17,10 @@ import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
 import {isDniFeat} from '../compendium/contentDni';
 import type {NumericModifier} from '../rules/resolution/modifiers';
 import {EXPLORATION_TIME} from './explorationTime';
+import {resolveWornItemModifier} from '../rules/imports/wornItemModifiers';
 
 type SearchState={states:Readonly<Record<string,SimpleHazardState>>;flags:readonly string[]};
-type SearchActor=Pick<CharacterSheet,'id'|'name'|'source'|'className'|'level'|'pathbuilderBlueprint'|'currentHp'|'perception'|'explorationActivity'>&Partial<Pick<CharacterSheet,'persistentConditions'|'subclass'|'specials'|'feats'|'skills'|'ancestry'|'heritage'>>;
+type SearchActor=Pick<CharacterSheet,'id'|'name'|'source'|'className'|'level'|'pathbuilderBlueprint'|'currentHp'|'perception'|'explorationActivity'>&Partial<Pick<CharacterSheet,'persistentConditions'|'subclass'|'specials'|'feats'|'skills'|'ancestry'|'heritage'|'equipment'|'inventory'|'passiveItemBase'|'wornItemRules'>>;
 function hazardEffects(pc:SearchActor,conditions:Readonly<Record<string,readonly ConditionInstance[]>>){
  return projectCombatConditions({conditions:[...(conditions[pc.id]??pc.persistentConditions??[])],side:'pc',className:pc.className,playerSubclass:pc.subclass,playerSpecials:pc.specials});
 }
@@ -27,7 +30,13 @@ function searchModifier(pc:SearchActor,conditions:Readonly<Record<string,readonl
  const effects=hazardEffects(pc,conditions),names=effectiveConditions(effects);
  if(['blinded','deafened','fascinated','confused','fleeing','controlled','grabbed','immobilized','restrained'].some(name=>names.has(name))||
  conditionRestrictions(effects,{id:'search',traits:['concentrate','move']}).length)return;
- return pc.perception+stackModifiers([...conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis'}),...classFeatHazardSearch({...pc,side:'pc'},traits,pc.skills?.thievery?.profRank).modifiers,...extra]).total;
+ const candidates=[...conditionModifiers(effects,{kind:'check',selector:'perception',attribute:'wis'}),...classFeatHazardSearch({...pc,side:'pc'},traits,pc.skills?.thievery?.profRank).modifiers,...timedConsumablePerceptionModifiers(conditions[pc.id]??pc.persistentConditions??[],traits?.includes('trap')===true),...extra];
+ // Search uses Seek checks; automatic detection from a feat does not by
+ // itself establish a Seek action or a sensory/target-distance predicate.
+ if(pc.passiveItemBase==='pathbuilder-skill-perception-v1'&&pc.equipment&&pc.wornItemRules?.length){
+  return resolveWornItemModifier({...pc,equipment:pc.equipment},'perception',pc.perception,candidates,{action:pc.explorationActivity==='Search'?'seek':undefined}).total;
+ }
+ return pc.perception+stackModifiers(candidates).total;
 }
 const searchFeats={thorough:'feats:9QQnv7nFpsNCGE89',expeditious:'feats:GdZLxDtFXaQI3Fop'} as const;
 type SearchPlan={thorough:boolean;minutes:number;modifiers:NumericModifier[];degreeAdjustments:DegreeAdjustment[]};
@@ -169,10 +178,11 @@ export function prepareHazardDisable(scene:ExplorationScene,state:SearchState,pc
  if(current?.phase!=='discovered'||!stat||![0,2,4,6,8].includes(stat.profRank)||
   area.hazard.disable.statistic!=='thievery')return;
  const traits=archive.records[area.placement.sourceId as keyof typeof archive.records]?.system.traits.value as readonly string[];
- const rank=classFeatTrapDisableRank({...pc,side:'pc'},traits,stat.profRank);
+ const live={...pc,persistentConditions:[...(conditions[pc.id]??pc.persistentConditions??[])]};
+ const rank=classFeatTrapDisableRank({...live,side:'pc'},traits,effectiveExplorationSkillRank(live,'thievery')??stat.profRank);
  if(rank<area.hazard.disable.minimumRank)return;
  const toolkit=ownedToolkit([pc],'thievery');if(!toolkit)return;
- const modifier=toolkitCheckModifier({...pc,persistentConditions:[...(conditions[pc.id]??pc.persistentConditions??[])]},'thievery',toolkit,ancestryHauntBenefit(pc,traits).disableModifiers);
+ const modifier=toolkitCheckModifier(live,'thievery',toolkit,ancestryHauntBenefit(pc,traits).disableModifiers,'disable-a-device');
  if(!Number.isSafeInteger(modifier))return;
  return {area,current,actor:{id:pc.id,currentHp:pc.currentHp,statistic:'thievery' as const,rank,modifier}};
 }

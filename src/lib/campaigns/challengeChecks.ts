@@ -1,3 +1,4 @@
+import {timedConsumablePerceptionModifiers} from '../rules/integration/timedConsumableEffects';
 import type {NumericModifier} from '../rules/resolution/modifiers';
 import {lowHpSkillModifiers} from '../rules/exploration/lowLevelSkillFeats';
 import {senseMotiveClassFeatModifiers} from '../rules/exploration/classFeatSocialChecks';
@@ -29,15 +30,15 @@ export function canParticipate(pc:CharacterSheet):boolean {
  return pc.currentHp>0 && !hasIncapacitatingCondition(pc);
 }
 /** Perception is a separate statistic, not a trained skill or Lore. */
-export function challengePerceptionModifier(pc:CharacterSheet,action?:'sense-motive'|'detect-shapechanged-disguise',extra:readonly NumericModifier[]=[]):number{
+export function challengePerceptionModifier(pc:CharacterSheet,action?:'sense-motive'|'detect-shapechanged-disguise'|'seek',extra:readonly NumericModifier[]=[],discovery=false):number{
  const oath=action==='detect-shapechanged-disguise'&&ownedArchetypeGrant({...pc,side:'pc'},'tricksterbane');
- const candidates=[...conditionModifiers(effects(pc),{kind:'check',selector:'perception',attribute:'wis'}),...senseMotiveClassFeatModifiers(pc,action==='sense-motive'?action:undefined),...(oath?[{source:oath.sourceId,type:'circumstance' as const,value:4}]:[]),...extra];
+ const candidates=[...conditionModifiers(effects(pc),{kind:'check',selector:'perception',attribute:'wis'}),...senseMotiveClassFeatModifiers(pc,action==='sense-motive'?action:undefined),...timedConsumablePerceptionModifiers(pc.persistentConditions??[],discovery),...(oath?[{source:oath.sourceId,type:'circumstance' as const,value:4}]:[]),...extra];
  return pc.passiveItemBase==='pathbuilder-skill-perception-v1'&&pc.wornItemRules?.length
-  ?resolveWornItemModifier(pc,'perception',pc.perception,candidates).total
+  ?resolveWornItemModifier(pc,'perception',pc.perception,candidates,{action:action==='detect-shapechanged-disguise'?'seek':action}).total
   :pc.perception+stackModifiers(candidates).total;
 }
 export function challengeModifier(pc:CharacterSheet,skill:SkillKey):number {
- return explorationSkillModifier(pc,skill)+stackModifiers(sessionSkillModifiers(pc,skill)).total;
+ return explorationSkillModifier(pc,skill,undefined,{extra:sessionSkillModifiers(pc,skill)});
 }
 export function bestChallengeActor(party:readonly CharacterSheet[],skill:SkillKey):CharacterSheet|undefined {
  return party.filter(pc=>canParticipate(pc)&&pc.skills?.[skill]).sort((a,b)=>challengeModifier(b,skill)-challengeModifier(a,skill))[0];
