@@ -3,6 +3,9 @@ import {authoredInvestigationModifiers} from './rules/exploration/investigationC
 import {isDniFeat} from './compendium/contentDni';
 import {familiarSkillSupport} from './rules/exploration/familiarSkillSupport';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
+import {ownsBardicLore} from './rules/integration/bardFeatures';
+import type {NumericModifier} from './rules/resolution/modifiers';
 import {effectiveExplorationSkillRank,explorationTemporaryLores} from './rules/integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers} from './rules/integration/timedConsumableEffects';
 import {hasIncapacitatingCondition,sessionSkillModifiers,challengePerceptionModifier} from './campaigns/challengeChecks';
@@ -50,12 +53,35 @@ export function hasRangerAnimalEmpathy(actor:CharacterSheet):boolean{
 /** Use only the actual permanent Loremaster Lore, not temporary study or
  * a second imported row. Special access activities (e.g. Glean Contents)
  * retain their own permission and statistic requirements. */
+const ordinaryRecall=(h:ExplorationHotspot)=>h.checkAction==='recall-knowledge-ancient-history'||h.checkAction==='recall-knowledge-faith-tenets'||h.checkAction==='recall-knowledge-oddity';
 function loremasterCheckLore(h:ExplorationHotspot,actor:CharacterSheet){
- const grant=h.checkAction==='recall-knowledge-ancient-history'?'loremaster':
+ const grant=ordinaryRecall(h)?'loremaster':
    baseAuthoredSkillAction(h.checkAction)==='decipher-writing'&&h.checkAction&&!actionRequirements[h.checkAction].requiresSource?'orthographicMastery':undefined;
  if(!grant||!ownedArchetypeGrant({...actor,side:'pc'},grant))return;
  const rows=actor.lores?.filter(l=>normalizeLore(l.name)==='loremaster')??[];
  return rows.length===1&&[2,4,6,8].includes(rows[0].profRank??0)&&Number.isSafeInteger(rows[0].modifier)?rows[0]:undefined;
+}
+/** Generic knowledge Lore uses the authored ordinary DC, not a discounted
+ * specific-Lore DC or the special access to a restricted examination. */
+function campaignKnowledgeLores(h:ExplorationHotspot,actor:CharacterSheet){
+ const choices:{lore:CharacterSheet['lores'][number];modifiers:NumericModifier[]}[]=[];
+ const loremaster=loremasterCheckLore(h,actor);
+ if(loremaster)choices.push({lore:loremaster,modifiers:[]});
+ if(!ordinaryRecall(h))return choices;
+ const owner={...actor,side:'pc' as const};
+ const add=(name:string,modifiers:NumericModifier[],ranks:readonly number[])=>{
+  const rows=actor.lores?.filter(l=>normalizeLore(l.name)===name)??[];
+  if(rows.length===1&&ranks.includes(rows[0].profRank??0)&&Number.isSafeInteger(rows[0].modifier))choices.push({lore:rows[0],modifiers});
+ };
+ if(ownsBardicLore({side:owner.side,className:owner.className,level:owner.level,feats:owner.feats})){
+  add('bardic',ownedArchetypeGrant(owner,'loremaster')?[{source:'feats:lyD6eXl4wc7Pq61q',type:'circumstance',value:1}]:[],[2,4]);
+ }
+ if(ownsReviewedClassFeat(owner,{source:'feats:KlqKpeq5OmTRxVHb',name:'Diverse Lore',className:'thaumaturge',level:1},true)){
+  // These general authored topics do not establish a creature, curse or
+  // haunt target. Use the printed expanded-topic penalty.
+  add('esoteric',[{source:'feats:KlqKpeq5OmTRxVHb',type:'untyped',value:-2}],[2,4,6,8]);
+ }
+ return choices;
 }
 export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: CharacterSheet[], selectedPcId: string): ExplorationCheck | undefined {
   if(!validActionContext(hotspot))return undefined;
@@ -95,10 +121,9 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       const label=authoredSkillLabel(hotspot,skill)+(action==='force-open-pry'?(tool?(tool.bonus?' · Levered crowbar':' · '+ADVENTURERS_KIT_NAME):' · No kit or levered crowbar'):'');
       checks.push({actor,label,modifier,dc:ancestrySocialCheckDC(actor,skill,action,hotspot.dc),...(hotspot.checkAction?{actionSkill:skill}:{})});
     }
-    const loremaster=loremasterCheckLore(hotspot,actor);
-    if(loremaster&&validDc(hotspot.dc)){
-      const bonus=stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',baseAuthoredSkillAction(hotspot.checkAction)),...investigation]).total;
-      checks.push({actor,label:loremaster.name,modifier:loremaster.modifier+bonus,dc:hotspot.dc});
+    if(validDc(hotspot.dc))for(const {lore,modifiers} of campaignKnowledgeLores(hotspot,actor)){
+      const bonus=stackModifiers([...sessionSkillModifiers(actor,'lore'),...timedConsumableSkillModifiers(actor.persistentConditions??[],'lore',baseAuthoredSkillAction(hotspot.checkAction)),...investigation,...modifiers]).total;
+      checks.push({actor,label:lore.name,modifier:lore.modifier+bonus,dc:hotspot.dc});
     }
     const substitution=authoredLoreSubstitution(hotspot,actor);
     if(substitution&&validDc(hotspot.dc)){
@@ -130,10 +155,9 @@ export function resolveExplorationAssurance(hotspot:ExplorationHotspot,party:Cha
      const fixedTotal=assuranceResult(actor,skill,actor.level,effectiveExplorationSkillRank(actor,skill)??0);
      if(fixedTotal!==undefined)checks.push({actor,label:authoredSkillLabel(hotspot,skill),modifier:0,dc:ancestrySocialCheckDC(actor,skill,baseAuthoredSkillAction(hotspot.checkAction),hotspot.dc),fixedTotal,...(hotspot.checkAction?{actionSkill:skill}:{})});
    }
-   const loremaster=loremasterCheckLore(hotspot,actor);
-   if(loremaster&&validDc(hotspot.dc)){
-     const fixedTotal=loreAssuranceResult(actor,loremaster.name);
-     if(fixedTotal!==undefined)checks.push({actor,label:loremaster.name,modifier:0,dc:hotspot.dc,fixedTotal});
+   if(validDc(hotspot.dc))for(const {lore} of campaignKnowledgeLores(hotspot,actor)){
+     const fixedTotal=loreAssuranceResult(actor,lore.name);
+     if(fixedTotal!==undefined)checks.push({actor,label:lore.name,modifier:0,dc:hotspot.dc,fixedTotal});
    }
    const substitution=authoredLoreSubstitution(hotspot,actor);
    if(substitution&&validDc(hotspot.dc)){
