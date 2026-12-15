@@ -80,3 +80,33 @@ const triggered=planNooseAction(session,discovered,[trained],disable,'crit-fail-
 assert.ok(triggered.nooseEncounter);assert.equal(triggered.nooseEncounter.snapshot.state[0].actionsRemaining,1);
 assert.equal(nooseCheckpointIssue(session,triggered,[pc.id]),undefined);
 assert.equal(explorationCheckpointIssue(session,triggered,[pc.id]),undefined);
+
+// Isolated Noose approach shares the independent-companion waiting policy
+// with the Deadfall and Steam Vents. Companion vitality remains untouched.
+import {createAnimalCompanion,createFamiliar} from '../src/lib/pf2eCompanions';
+import {companionVitality} from '../src/lib/campaigns/companionVitality';
+import type {CompanionProfile} from '../src/types/pf2e';
+{
+ const animal={...createAnimalCompanion('Wolf',2),id:'noose-wolf',currentHp:2};
+ const familiar={...createFamiliar(2,ally.ac,'Pip'),id:'noose-familiar',currentHp:1};
+ const owners=[{...trained,companions:[animal]},{...ally,companions:[familiar]}];
+ const p={...duoBase,partyCompanionHp:companionVitality(owners),simpleHazardStates:discovered.simpleHazardStates};
+ const saved=structuredClone(p.partyCompanionHp);
+ assert.ok(nooseChoices(scene,p,owners).some(c=>c.action.kind==='disable'&&c.action.actorId===pc.id&&c.label.includes('companions wait outside')));
+ const disarmed=planNooseAction(session,p,owners,disable,'companion-noose-disable',{next:()=>.99})!;
+ assert.equal(disarmed.simpleHazardStates?.['hazard-s2-culvert-noose'].phase,'disabled');
+ assert.deepEqual(disarmed.partyCompanionHp,saved);
+ const hit=planNooseAction(session,p,owners,enter,'companion-noose-enter',{next:()=>.5})!;
+ assert.ok(hit.nooseEncounter);
+ assert.deepEqual(hit.nooseEncounter.snapshot.state.map(a=>a.sourceCharacterId),owners.map(a=>a.id));
+ assert.deepEqual(hit.partyCompanionHp,saved);
+ const end=planNooseAction(session,hit,owners,{kind:'end'},'companion-noose-end',{next:()=>0})!;
+ assert.equal(end.nooseEncounter?.turnOwnerId,'comb-pc-'+ally.id);
+ const strike=nooseChoices(scene,end,owners).find(c=>c.action.kind==='strike-object')!.action;
+ const rescue=planNooseAction(session,end,owners,strike,'companion-noose-rescue',{next:()=>.99})!;
+ assert.equal(rescue.nooseEncounter,undefined);
+ assert.deepEqual(rescue.partyCompanionHp,saved);
+ const linked=[owners[0],{...owners[1],companions:[{...animal,kind:'eidolon',id:'linked-noose'} as CompanionProfile]}];
+ assert.equal(nooseChoices(scene,p,linked).length,0);
+ assert.equal(planNooseAction(session,p,linked,enter,'linked-noose',{next:()=>{throw Error('Shared pool must remain unsupported');}}),undefined);
+}
