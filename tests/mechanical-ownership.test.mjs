@@ -16,6 +16,11 @@ test('aliases and new direct mitigation paths are covered',()=>{
 });
 
 test('fully migrated boundaries have a zero-call policy even for preexisting debt',()=>{
+ const grant='addOrUpdateCondition(conditions,grant)';
+ assert.equal(ownershipViolations('src/lib/rules/integration/newAction.ts',grant,grant).length,1);
+ assert.equal(ownershipViolations('src/lib/rules/integration/dyingState.ts','',grant).length,0);
+ assert.equal(ownershipViolations('src/lib/rules/combat/encounterInitialization.ts',grant,grant).length,0);
+ assert.equal(ownershipViolations('src/lib/rules/combat/encounterInitialization.ts',grant.repeat(4),grant.repeat(4)).length,1);
  const raw='addOrUpdateCondition(conditions, grant)';
  assert.equal(ownershipViolations('src/components/Board.tsx',raw,raw).length,1);
  assert.equal(ownershipViolations('src/components/Board.tsx',raw,'applyCombatConditionGrants(actor,[grant])').length,0);
