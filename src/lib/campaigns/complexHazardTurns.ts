@@ -23,12 +23,12 @@ export function startHazardPcTurn(actors:Combatant[],id:string,roll:DieRoller,he
   return {...recoverLiveActorTurn(actor),reactionAvailable:false,attacksThisTurn:0,diagonalStepsThisTurn:0};
  });
 }
-export function endHazardPcTurn(actors:Combatant[],id:string,roll:DieRoller){
+export function endHazardPcTurn(actors:Combatant[],id:string,roll:DieRoller,nowSeconds?:number){
  const actor=actors.find(a=>a.id===id);
  if(!actor)return actors;
  const ticks=actor.defeated?[]:planPersistentDamageBatch(actor.conditions,roll);
  let next=ticks.length?applyCombatDamage(actors,{targetId:id,rawDamage:ticks.reduce((sum,t)=>sum+t.rawDamage,0),damageType:ticks[0].type,
-  extra:{packets:ticks.map(t=>({type:t.type,amount:t.rawDamage})),persistentRecovery:ticks.map(t=>t.condition)}},id,roll).state:actors;
+  extra:{nowSeconds,packets:ticks.map(t=>({type:t.type,amount:t.rawDamage})),persistentRecovery:ticks.map(t=>t.condition)}},id,roll).state:actors;
  next=next.map(a=>a.id===id?{...a,actionsRemaining:0,quickenedAction:false,reactionAvailable:false,
   conditions:reduceLiveCondition(a.conditions,'Frightened',ancestryFrightenedReduction(a))}:a);
  return tickConditionDurations(next,[id],'end').combatants;

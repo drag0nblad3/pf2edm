@@ -43,7 +43,7 @@ export function isPitWaterBreathingGrant(condition:Combatant['conditions'][numbe
 /** Bounded ordinary projection. The player must explicitly decline optional
  * defensive responses for this single approach. Unsupported shared pools,
  * life-cycle effects are not approximated. Native acquisition IDs preserve Diehard. */
-export function ordinaryHazardActor(progress:SavedSessionProgress,pc:CharacterSheet,nowSeconds?:number){
+export function ordinaryHazardActor(progress:SavedSessionProgress,pc:CharacterSheet,nowSeconds?:number,scope:'defense'|'routine'='defense'){
  if(!progress.restClock)return;
  const conditions=progress.partyConditions?.[pc.id]??[],hp=progress.partyHp[pc.id];
  if(!Number.isSafeInteger(hp)||hp<=0||hp>pc.maxHp||pc.tempHp>0||progress.partyTemporaryHp?.[pc.id]||
@@ -53,7 +53,7 @@ export function ordinaryHazardActor(progress:SavedSessionProgress,pc:CharacterSh
  if(!canParticipate({...pc,currentHp:hp,persistentConditions:conditions})||
     conditionRestrictions(projectCombatConditions({conditions}),{id:'stride',traits:['move']}).length)return;
  const projection=projectHazardActor(progress,pc,hp,conditions);
- const compiledEffects=projectHazardDefenses(pc,nowSeconds);
+ const compiledEffects=projectHazardDefenses(pc,nowSeconds,scope);
  return compiledEffects?{...projection,actor:{...projection.actor,compiledEffects}}:projection;
 }
 /** Ongoing suffocation needs the real statistic even after the scout becomes
