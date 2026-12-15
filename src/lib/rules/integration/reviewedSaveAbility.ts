@@ -33,7 +33,7 @@ import {monsterHunterCandidates} from './monsterHunter';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
-import {resolveSpellTargetSelection} from './spellTargetSelection';
+import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {outcomeInflictsPersistentPoison} from './timedConsumableEffects';
 import {movementSaveContext} from './deadweightMutagenRules';
@@ -64,11 +64,13 @@ export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:str
  return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y}}:choice.kind==='direct'&&choice.damageMode?{choices:{damageMode:choice.damageMode}}:{})};
 }
 export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:Combatant,d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):SaveBatchRecipient[]|undefined{
- if(d.target.kind==='multi-hostile'){
-   if(!isEnemySaveSpell(d)||Object.keys(r.choices??{}).length)return;
-   const result=resolveSpellTargetSelection(actor,d.nativeAbility.spell!,r.targetIds,state,d.target.rangeFt,g.encounter,g.tileMap);
-   return result.ok?result.targets.map(t=>({id:t.id,coverBonus:0})):undefined;
+ // Imported save spells use the same target planner as player save spells.
+ if(isEnemySaveSpell(d)){
+   if(Object.keys(r.choices??{}).length)return;
+   const result=planAtomicSaveTargets(state,actor.id,d.nativeAbility.spell!,{kind:'direct',targetIds:r.targetIds},g.encounter,g.tileMap);
+   return result.ok?result.plan.targets:undefined;
  }
+ if(d.target.kind==='multi-hostile')return;
  if(d.target.kind==='single-hostile'){
    if(r.targetIds.length!==1||Object.keys(r.choices??{}).length&&!(isOwnedSaveAbility(d)&&Object.keys(r.choices??{}).length===1&&d.damage.length===1&&r.choices?.damageMode===d.damage[0].type))return;
    const target=state.find(a=>a.id===r.targetIds[0]);
@@ -112,7 +114,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  const linkedBreath=isOwnedSaveAbility(d)&&d.id===DRAGON_BREATH&&dragonBreathMaster(state,actor)?.id===g.turnOwnerId;
  if(!linkedBreath&&(g.turnOwnerId!==actor.id||linked(state,actor))||combatActionRestrictions(actor,{id:d.id,traits:d.traits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return 'Unsupported actor state or turn';
  if(isEnemySaveSpell(d)&&spellCastingIssue(actor,d.nativeAbility.spell!,g.tileMap))return 'Enemy spell casting restricted';
- if(!planCombatActionDebit(state,actor.id,d.actions))return 'Insufficient action resources';
+ if(!planCombatActionDebit(state,actor.id,d.actions,0,isEnemySaveSpell(d)?'cast-a-spell':'ordinary'))return 'Insufficient action resources';
  const resourceIssue=d.frequency==='unlimited'&&!actor.abilityResources?undefined:abilityResourceIssue(actor.abilityResources,actor.id,d.id,d.frequency,clockFor(g));
  if(resourceIssue)return resourceIssue;
  if(!isOwnedSaveAbility(d)&&d.authoredIndex!==undefined){
@@ -220,7 +222,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
   },
   mutate:(state,change)=>{
     if(change.type==='ability.debit'){
-      const debit=planCombatActionDebit(state,r.actorId,d.actions);
+      const debit=planCombatActionDebit(state,r.actorId,d.actions,0,isEnemySaveSpell(d)?'cast-a-spell':'ordinary');
       if(!debit)throw Error('Ability debit unavailable');
       return applyCombatActionDebit(state,debit);
     }
