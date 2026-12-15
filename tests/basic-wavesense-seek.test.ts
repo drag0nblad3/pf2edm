@@ -318,3 +318,28 @@ import {classifyImportedFeat as fanFeat} from '../src/lib/pf2eCompendium';
  assert.equal(result.snapshot.state[1].actionsRemaining,0);
  assert.equal(unseenStateFor(result.snapshot.state[2],eidolon),'hidden');
 }
+
+// Shared Perception owns Seek's exact state/distance bonuses. Neither an
+// initiative check nor a passive DC should acquire them, and the older
+// player-facing adapter should not add a second copy.
+import {resolveCombatPerceptionCheck,resolveCombatPerceptionDC,resolveSeekPerception} from '../src/lib/rules/combat/statistics';
+import {streetWatcherRootId,hasReviewedKeenEyes} from '../src/lib/rules/integration/keenEyes';
+{
+ const placed=instantiateCreature({compendiumId:streetWatcherRootId,id:'keen-eyes-source',spawnX:0,spawnY:0});
+ const id='comb-en-keen-eyes-source-0',root=expectedMonsterSaveRoots([placed]).get(id);
+ assert.ok(root);
+ const owner:Combatant={...ordinary,id,sourceEnemyId:placed.id,monsterSaveRoot:root,abilities:placed.abilities};
+ assert.ok(hasReviewedKeenEyes(owner));
+ const plain={...owner,abilities:[]};
+ const context={action:'seek' as const,seekTarget:{distanceFt:10,state:'undetected',traits:['humanoid']}};
+ assert.equal(resolveCombatPerceptionCheck(owner,context).total-resolveCombatPerceptionCheck(plain,context).total,2);
+ assert.equal(resolveCombatPerceptionCheck(owner,{...context,seekTarget:{...context.seekTarget,distanceFt:35}}).total,resolveCombatPerceptionCheck(plain,context).total);
+ assert.equal(resolveCombatPerceptionCheck(owner,{...context,initiative:true}).total,resolveCombatPerceptionCheck(plain,{...context,initiative:true}).total);
+ assert.equal(resolveCombatPerceptionDC(owner).dc,resolveCombatPerceptionDC(plain).dc);
+ const seeker:Combatant={...ordinary,side:'pc',sourceCharacterId:'elf',playerAncestry:'Elf',playerHeritage:'Whisper Elf'};
+ const comparison={...seeker,playerHeritage:undefined};
+ assert.equal(resolveCombatPerceptionCheck(seeker,context).total-resolveCombatPerceptionCheck(comparison,context).total,2);
+ assert.equal(resolveSeekPerception(seeker,'target',{distanceFt:10,state:'undetected'}).total-resolveSeekPerception(comparison,'target',{distanceFt:10,state:'undetected'}).total,2);
+ assert.equal(resolveCombatPerceptionCheck(seeker,{...context,action:undefined}).total,resolveCombatPerceptionCheck(comparison,{...context,action:undefined}).total);
+ assert.equal(resolveCombatPerceptionCheck({...seeker,conditions:[{name:'Deafened'}]},context).total,resolveCombatPerceptionCheck({...comparison,conditions:[{name:'Deafened'}]},context).total);
+}
