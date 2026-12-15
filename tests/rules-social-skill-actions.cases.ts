@@ -241,3 +241,74 @@ assert.equal(check?.data.total,15);
 assert.equal(repeatTrick.snapshot.state[0].attacksThisTurn,2);
 const noTrick=trick(.99,initialCombatantSnapshot([{...trickActor,feats:[]},trickTarget]));
 assert.equal(noTrick.snapshot.state[0].actionsRemaining,3);
+
+
+// Native paid opposed checks carry the registered action and actual target
+// traits into the existing worn-item and creature-context modifier stack.
+import {projectWornSkillState as socialWornState} from '../src/lib/rules/imports/wornItemModifiers';
+import {createStarterRoster as socialRoster} from '../src/data/characterBuilder/iconics/roster/starter';
+import {creatureContextFeatBindings as socialCreatureSources} from '../src/lib/rules/combat/creatureContextClassFeats';
+{
+ const sheet=socialRoster(1)[0];
+ const wear=(name:string,id:string)=>socialWornState({...sheet,equipment:[name],wornItemRules:[{sourceId:'equipment:'+id,invested:true}],passiveItemBase:'pathbuilder-skill-perception-v1'})!;
+ const equippedBon={...bonActor,wornSkillState:wear('Silverspine Stud','l3oTBn5sVpkVhrWB')};
+ const checkTotal=(state:Combatant[],request:ReturnType<typeof bonMotRequest>)=>{
+  const result=dispatchCombatAction(initialCombatantSnapshot(state),request,0,bonGeometry,{next:()=>.45});
+  assert.equal(result.snapshot.state[0].actionsRemaining,2);
+  return result.snapshot.receipts[0].events.find(e=>e.type==='check.after'&&e.data.kind==='skill')?.data.total;
+ };
+ assert.equal(checkTotal([equippedBon,bonTarget],bonMotRequest('worn-bon',bonActor.id,bonTarget.id)),22);
+ assert.equal(checkTotal([bonActor,bonTarget],bonMotRequest('plain-worn-bon',bonActor.id,bonTarget.id)),20);
+ const hat={...trickster,wornSkillState:wear("Illusionist's Hat",'27huDHK9waL4V3jA')};
+ assert.equal(checkTotal([hat,bonTarget],createDiversionRequest('worn-diversion',hat.id,[bonTarget.id])),21);
+ const garland={...trickster,wornSkillState:wear('Graverose Garland','FeTIulA91s33rExI')};
+ const undead={...bonTarget,id:'undead-observer',traits:['undead']};
+ const human={...sharp,traits:['human']};
+ const result=dispatchCombatAction(initialCombatantSnapshot([garland,undead,human]),createDiversionRequest('target-scoped-diversion',garland.id,[undead.id,human.id]),0,bonGeometry,{next:()=>.45});
+ assert.deepEqual(result.snapshot.receipts[0].events.filter(e=>e.type==='check.after'&&e.data.kind==='skill').map(e=>e.data.total),[21,20]);
+ const sorc={...bonActor,className:'Sorcerer',playerSubclass:'Aberrant Bloodline',feats:[...bonActor.feats!,socialFeat('Entreat with Forebears','Class',2)]};
+ assert.equal(checkTotal([sorc,{...bonTarget,traits:['aberration']}],bonMotRequest('forebear-bon',sorc.id,bonTarget.id)),21);
+ assert.equal(checkTotal([sorc,{...bonTarget,traits:['human']}],bonMotRequest('ordinary-bon',sorc.id,bonTarget.id)),20);
+ const feat=(row:{id:string;name:string;level:number})=>({...socialFeat(row.name,'Class',row.level),id:row.id,publishedFeatSourceId:row.id});
+ const tracker={...bonTarget,side:'pc' as const,className:'Ranger',level:6,feats:[feat(socialCreatureSources.tracker),feat(socialCreatureSources.greenwatch)]};
+ const fey={...trickster,traits:['fey'],side:'enemy' as const};
+ const trackResult=dispatchCombatAction(initialCombatantSnapshot([fey,tracker]),createDiversionRequest('fey-diversion',fey.id,[tracker.id]),0,bonGeometry,{next:()=>.45});
+ assert.equal(trackResult.snapshot.receipts[0].events.find(e=>e.type==='check.after'&&e.data.kind==='skill')?.data.dc,18);
+}
+
+
+// A prepared ordinary skill Aid now enters the same paid Bon Mot check as
+// familiar Aid. Its existing exact-task reward is subsequently available to
+// the aider on their own turn, with Swordmaster's first-use improvement.
+import {cooperationModifiers as aidCooperationModifiers} from '../src/lib/rules/imports/archetypeGrants';
+{
+ const root=socialFeat('Pathfinder Agent Dedication','Archetype',2);
+ const deft=socialFeat('Deft Cooperation','Archetype',4);
+ const sword=socialFeat('Swordmaster Dedication','Archetype',6);
+ const aider={...bonActor,id:'cooperating-aider',level:6,skills:{diplomacy:14},skillRanks:{diplomacy:4 as const},
+  feats:[...bonActor.feats!,root,deft,sword],preparedAidForId:bonActor.id,reactionAvailable:true};
+ const start=initialCombatantSnapshot([bonActor,bonTarget,aider]);
+ let draws=0;
+ const helped=dispatchCombatAction(start,bonMotRequest('prepared-bon',bonActor.id,bonTarget.id),0,bonGeometry,{next:()=>{draws++;return .99;}});
+ assert.equal(helped.route.route,'resolver');
+ assert.equal(draws,2);
+ assert.equal(helped.snapshot.state[2].reactionAvailable,false);
+ assert.equal(helped.snapshot.state[2].preparedAidForId,undefined);
+ const reward=helped.snapshot.state[2].conditions.find(c=>c.name==='Deft Cooperation')!;
+ assert.equal(reward.vsId,bonTarget.id);
+ assert.deepEqual(reward.cooperationTask,{action:'feat:bon-mot',skill:'diplomacy',waiting:true});
+ assert.equal(reward.cooperationCritical,true);
+ assert.equal(aidCooperationModifiers(helped.snapshot.state[2],bonTarget.id,'feat:bon-mot','diplomacy').length,0);
+ // The existing start-turn boundary activates this task; isolate the check
+ // settlement here without reconstructing a full initiative round.
+ const ready={...helped.snapshot.state[2],conditions:helped.snapshot.state[2].conditions.map(c=>c===reward?{...c,cooperationTask:{...reward.cooperationTask!,waiting:false}}:c)};
+ const geometry={...bonGeometry,strike:{...bonGeometry.strike,turnOwnerId:ready.id}};
+ const attempt=(actor:Combatant,foe:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([actor,foe]),bonMotRequest('cooperation-bon',actor.id,foe.id),0,geometry,{next:()=>.45});
+ const total=(r:ReturnType<typeof attempt>)=>Number(r.snapshot.receipts[0].events.find(e=>e.type==='check.after'&&e.data.kind==='skill')?.data.total);
+ const ordinary=attempt({...ready,conditions:[]},bonTarget),matching=attempt(ready,bonTarget);
+ assert.equal(total(matching),total(ordinary)+2);
+ assert.equal(aidCooperationModifiers(matching.snapshot.state[0],bonTarget.id,'feat:bon-mot','diplomacy')[0]?.value,1);
+ const other={...bonTarget,id:'unrelated'};
+ assert.equal(total(attempt(ready,other)),total(attempt({...ready,conditions:[]},other)));
+ assert.equal(aidCooperationModifiers(attempt(ready,other).snapshot.state[0],bonTarget.id,'feat:bon-mot','diplomacy')[0]?.value,2);
+}
