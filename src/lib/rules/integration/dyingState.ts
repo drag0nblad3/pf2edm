@@ -94,6 +94,22 @@ export function dyingAfterDamage(actor:Combatant,critical:boolean,regenerating=f
  const {vitality,daily}=preventDyingIncrease(actor,before,settled);
  return {value:Math.min(deathThreshold(actor),vitality.dying),dead:vitality.dead,wasDying,...(daily?{daily}:{})};
 }
+/** Authoritative damage knockout condition projection. Used by damage and
+ * checkpoint receipt validation; no second vitality transition or dice roll.
+ * Keep the established storage order for deterministic receipt comparison. */
+export function damageKnockoutConditions(conditions:Combatant['conditions'],dying:number):Combatant['conditions']{
+ const withDying=addOrUpdateCondition(removeCondition(conditions,'Dying'),{name:'Dying',value:dying});
+ const prone=addOrUpdateCondition(withDying,{name:'Prone'});
+ return addOrUpdateCondition(removeCondition(prone,'Raging'),{name:'Unconscious'});
+}
+/** Nonlethal knockout uses the same vitality-owned storage semantics. */
+export function nonlethalKnockoutConditions(conditions:Combatant['conditions']):Combatant['conditions']{
+ return addOrUpdateCondition(addOrUpdateCondition(removeCondition(conditions,'Raging'),{name:'Unconscious'}),{name:'Prone'});
+}
+/** Wounded increments are vitality transitions, not incoming effects. */
+export function vitalityWoundedConditions(conditions:Combatant['conditions'],value:number):Combatant['conditions']{
+ return addOrUpdateCondition(conditions,{name:'Wounded',value});
+}
 /** Replace rather than max-stack Dying: a successful recovery must actually
  * decrease the condition. Wounded increases only when Dying is removed. */
 export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess,regenerating=false):{actor:Combatant;value:number} {
