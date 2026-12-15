@@ -107,7 +107,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
      const save=resolveSpellSave(origin,recipient,{...profile,...data.spell},data.statistic,natural,authority.dc,extra,adjustments);
      if(!('alternativeSkill' in data)||!data.alternativeSkill)return save;
      // "A Reflex save or an Acrobatics check": the creature uses the better statistic.
-     const skill=getEffectiveSkill(recipient,data.alternativeSkill,adjustments.effectClock),total=natural+skill;
+     const skill=getEffectiveSkill(recipient,data.alternativeSkill,adjustments?.effectClock),total=natural+skill;
      return total>save.rollTotal?{...save,rollTotal:total,degree:evaluateCheckDegree(natural,total,authority.dc),statistic:data.alternativeSkill}:save;
     }
     const check=resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,[...extra,...monsterHunterCandidates(recipient,'Monster Warden',origin.id)],origin.traits,{...adjustments,damaging:data.damaging,magical:data.traits.includes('magical')});
