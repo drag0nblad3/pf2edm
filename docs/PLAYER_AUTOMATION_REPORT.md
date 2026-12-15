@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`73d0f3ca2f`](https://github.com/drag0nblad3/pf2edm/commit/73d0f3ca2fc38834c2062867670505dc8617cbbb). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`121af7b5ef`](https://github.com/drag0nblad3/pf2edm/commit/121af7b5ef8593cac8e6a59f6e903b492da9ce6b). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -9,17 +9,17 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 ## Playable catalog by category
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All playable | 3548 | 3 | 0 | 227 | 3 | 3 | 3312 |
+| All playable | 3548 | 3 | 0 | 295 | 3 | 3 | 3244 |
 | familiar/familiar | 78 | 0 | 0 | 0 | 0 | 0 | 78 |
 | familiar/master | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
-| feat/ancestry | 964 | 0 | 0 | 62 | 0 | 0 | 902 |
+| feat/ancestry | 964 | 0 | 0 | 99 | 0 | 0 | 865 |
 | feat/archetype | 664 | 0 | 0 | 75 | 0 | 0 | 589 |
-| feat/class | 667 | 3 | 0 | 11 | 0 | 3 | 650 |
+| feat/class | 667 | 3 | 0 | 18 | 0 | 3 | 643 |
 | feat/general | 27 | 0 | 0 | 1 | 0 | 0 | 26 |
 | feat/skill | 156 | 0 | 0 | 0 | 0 | 0 | 156 |
 | spell/cantrip | 117 | 0 | 0 | 10 | 0 | 0 | 107 |
-| spell/focus | 292 | 0 | 0 | 26 | 3 | 0 | 263 |
-| spell/ranked | 577 | 0 | 0 | 42 | 0 | 0 | 535 |
+| spell/focus | 292 | 0 | 0 | 36 | 3 | 0 | 253 |
+| spell/ranked | 577 | 0 | 0 | 56 | 0 | 0 | 521 |
 
 ## Production implementation discovery (independent of verification)
 
@@ -220,8 +220,8 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Archive / heritages / group Yaksha | 6 | 2 | 1 | 0 | 3 | 0 | 0 | 3 | 3 | 4 |
 | Archive / heritages / group Yaoguai | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / level unlevelled | 357 | 122 | 24 | 0 | 211 | 0 | 0 | 146 | 146 | 175 |
-| Playable / All | 3548 | 180 | 307 | 223 | 2838 | 3 | 230 | 740 | 510 | 2271 |
-| Playable / ancestry | 964 | 105 | 90 | 84 | 685 | 0 | 62 | 299 | 237 | 368 |
+| Playable / All | 3548 | 186 | 322 | 256 | 2784 | 3 | 298 | 830 | 532 | 2637 |
+| Playable / ancestry | 964 | 111 | 89 | 84 | 680 | 0 | 99 | 340 | 241 | 374 |
 | Playable / ancestry / group aiuvarin | 6 | 1 | 3 | 0 | 2 | 0 | 0 | 4 | 4 | 6 |
 | Playable / ancestry / group anadi | 8 | 2 | 0 | 1 | 5 | 0 | 0 | 3 | 3 | 3 |
 | Playable / ancestry / group android | 12 | 1 | 0 | 3 | 8 | 0 | 0 | 4 | 4 | 4 |
@@ -229,77 +229,77 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Playable / ancestry / group athamaru | 16 | 1 | 0 | 2 | 13 | 0 | 0 | 3 | 3 | 4 |
 | Playable / ancestry / group automaton | 17 | 4 | 0 | 2 | 11 | 0 | 0 | 6 | 6 | 7 |
 | Playable / ancestry / group awakened-animal | 17 | 2 | 1 | 1 | 13 | 0 | 0 | 4 | 4 | 5 |
-| Playable / ancestry / group azarketi | 15 | 2 | 1 | 1 | 11 | 0 | 0 | 4 | 4 | 4 |
+| Playable / ancestry / group azarketi | 15 | 2 | 1 | 1 | 11 | 0 | 1 | 5 | 4 | 4 |
 | Playable / ancestry / group beastkin | 5 | 0 | 0 | 1 | 4 | 0 | 0 | 1 | 1 | 1 |
-| Playable / ancestry / group bugbear | 14 | 4 | 0 | 1 | 9 | 0 | 0 | 5 | 5 | 6 |
+| Playable / ancestry / group bugbear | 14 | 5 | 0 | 1 | 8 | 0 | 2 | 8 | 6 | 7 |
 | Playable / ancestry / group catfolk | 16 | 1 | 5 | 0 | 10 | 0 | 6 | 6 | 0 | 11 |
 | Playable / ancestry / group centaur | 9 | 1 | 0 | 2 | 6 | 0 | 0 | 3 | 3 | 4 |
 | Playable / ancestry / group changeling | 16 | 0 | 5 | 0 | 11 | 0 | 0 | 5 | 5 | 7 |
 | Playable / ancestry / group conrasu | 7 | 2 | 0 | 1 | 4 | 0 | 0 | 3 | 3 | 3 |
-| Playable / ancestry / group dhampir | 18 | 0 | 4 | 2 | 12 | 0 | 0 | 6 | 6 | 9 |
+| Playable / ancestry / group dhampir | 18 | 0 | 4 | 2 | 12 | 0 | 2 | 8 | 6 | 9 |
 | Playable / ancestry / group dragonblood | 21 | 0 | 6 | 0 | 15 | 0 | 0 | 6 | 6 | 11 |
-| Playable / ancestry / group dragonet | 11 | 1 | 0 | 1 | 9 | 0 | 0 | 2 | 2 | 2 |
+| Playable / ancestry / group dragonet | 11 | 1 | 0 | 1 | 9 | 0 | 1 | 3 | 2 | 2 |
 | Playable / ancestry / group dromaar | 4 | 0 | 2 | 0 | 2 | 0 | 1 | 3 | 2 | 2 |
 | Playable / ancestry / group duskwalker | 12 | 2 | 2 | 0 | 8 | 0 | 0 | 4 | 4 | 8 |
-| Playable / ancestry / group dwarf | 28 | 1 | 4 | 1 | 22 | 0 | 8 | 9 | 1 | 10 |
-| Playable / ancestry / group elf | 31 | 4 | 1 | 3 | 23 | 0 | 6 | 10 | 4 | 11 |
-| Playable / ancestry / group fadrim | 7 | 2 | 1 | 0 | 4 | 0 | 0 | 3 | 3 | 4 |
-| Playable / ancestry / group faun | 10 | 1 | 0 | 1 | 8 | 0 | 0 | 2 | 2 | 2 |
+| Playable / ancestry / group dwarf | 28 | 1 | 4 | 1 | 22 | 0 | 9 | 10 | 1 | 10 |
+| Playable / ancestry / group elf | 31 | 4 | 1 | 3 | 23 | 0 | 7 | 11 | 4 | 11 |
+| Playable / ancestry / group fadrim | 7 | 3 | 1 | 0 | 3 | 0 | 0 | 4 | 4 | 6 |
+| Playable / ancestry / group faun | 10 | 1 | 0 | 1 | 8 | 0 | 2 | 4 | 2 | 2 |
 | Playable / ancestry / group fetchling | 10 | 3 | 0 | 1 | 6 | 0 | 0 | 4 | 4 | 5 |
 | Playable / ancestry / group fleshwarp | 12 | 2 | 0 | 1 | 9 | 0 | 0 | 3 | 3 | 4 |
 | Playable / ancestry / group ghoran | 9 | 2 | 1 | 2 | 4 | 0 | 0 | 5 | 5 | 5 |
-| Playable / ancestry / group gnome | 24 | 1 | 1 | 1 | 21 | 0 | 5 | 7 | 2 | 4 |
-| Playable / ancestry / group goblin | 27 | 2 | 5 | 1 | 19 | 0 | 8 | 10 | 2 | 14 |
-| Playable / ancestry / group goloma | 7 | 1 | 0 | 2 | 4 | 0 | 0 | 3 | 3 | 4 |
-| Playable / ancestry / group gremlin | 12 | 1 | 0 | 1 | 10 | 0 | 0 | 2 | 2 | 2 |
+| Playable / ancestry / group gnome | 24 | 1 | 1 | 1 | 21 | 0 | 6 | 8 | 2 | 4 |
+| Playable / ancestry / group goblin | 27 | 2 | 5 | 1 | 19 | 0 | 9 | 11 | 2 | 14 |
+| Playable / ancestry / group goloma | 7 | 1 | 0 | 2 | 4 | 0 | 1 | 3 | 2 | 4 |
+| Playable / ancestry / group gremlin | 12 | 1 | 0 | 1 | 10 | 0 | 1 | 3 | 2 | 2 |
 | Playable / ancestry / group halfling | 19 | 0 | 6 | 2 | 11 | 0 | 6 | 10 | 4 | 10 |
 | Playable / ancestry / group hobgoblin | 14 | 1 | 0 | 2 | 11 | 0 | 0 | 3 | 3 | 4 |
 | Playable / ancestry / group human | 25 | 2 | 0 | 1 | 22 | 0 | 3 | 5 | 2 | 3 |
 | Playable / ancestry / group hungerseed | 6 | 2 | 0 | 0 | 4 | 0 | 0 | 2 | 2 | 3 |
-| Playable / ancestry / group jotunborn | 12 | 2 | 1 | 1 | 8 | 0 | 0 | 4 | 4 | 5 |
+| Playable / ancestry / group jotunborn | 12 | 2 | 1 | 1 | 8 | 0 | 1 | 5 | 4 | 5 |
 | Playable / ancestry / group kashrishi | 13 | 1 | 0 | 2 | 10 | 0 | 0 | 3 | 3 | 3 |
 | Playable / ancestry / group kholo | 14 | 2 | 0 | 1 | 11 | 0 | 0 | 3 | 3 | 4 |
 | Playable / ancestry / group kitsune | 13 | 1 | 0 | 2 | 10 | 0 | 0 | 3 | 3 | 3 |
-| Playable / ancestry / group kobold | 22 | 1 | 4 | 1 | 16 | 0 | 8 | 9 | 1 | 11 |
-| Playable / ancestry / group leshy | 18 | 0 | 6 | 1 | 11 | 0 | 6 | 7 | 1 | 10 |
-| Playable / ancestry / group lizardfolk | 18 | 3 | 1 | 0 | 14 | 0 | 0 | 4 | 4 | 4 |
-| Playable / ancestry / group merfolk | 12 | 3 | 0 | 2 | 7 | 0 | 0 | 5 | 5 | 8 |
+| Playable / ancestry / group kobold | 22 | 2 | 3 | 1 | 16 | 0 | 8 | 9 | 1 | 11 |
+| Playable / ancestry / group leshy | 18 | 1 | 6 | 1 | 10 | 0 | 7 | 9 | 2 | 11 |
+| Playable / ancestry / group lizardfolk | 18 | 4 | 1 | 0 | 13 | 0 | 0 | 5 | 5 | 5 |
+| Playable / ancestry / group merfolk | 12 | 3 | 0 | 2 | 7 | 0 | 1 | 6 | 5 | 8 |
 | Playable / ancestry / group minotaur | 13 | 3 | 1 | 1 | 8 | 0 | 0 | 5 | 5 | 6 |
 | Playable / ancestry / group naari | 15 | 3 | 0 | 1 | 11 | 0 | 0 | 4 | 4 | 5 |
 | Playable / ancestry / group nagaji | 14 | 1 | 1 | 2 | 10 | 0 | 0 | 4 | 4 | 5 |
 | Playable / ancestry / group nephilim | 47 | 4 | 12 | 6 | 25 | 0 | 0 | 22 | 22 | 30 |
-| Playable / ancestry / group nymph | 11 | 1 | 0 | 1 | 9 | 0 | 0 | 2 | 2 | 2 |
-| Playable / ancestry / group orc | 18 | 1 | 6 | 1 | 10 | 0 | 5 | 9 | 4 | 10 |
+| Playable / ancestry / group nymph | 11 | 2 | 0 | 1 | 8 | 0 | 0 | 3 | 3 | 3 |
+| Playable / ancestry / group orc | 18 | 1 | 6 | 1 | 10 | 0 | 6 | 10 | 4 | 10 |
 | Playable / ancestry / group oread | 14 | 4 | 2 | 1 | 7 | 0 | 0 | 7 | 7 | 10 |
 | Playable / ancestry / group poppet | 16 | 4 | 1 | 1 | 10 | 0 | 0 | 6 | 6 | 6 |
 | Playable / ancestry / group ratfolk | 16 | 1 | 2 | 1 | 12 | 0 | 0 | 4 | 4 | 5 |
-| Playable / ancestry / group reflection | 9 | 0 | 1 | 0 | 8 | 0 | 0 | 1 | 1 | 2 |
-| Playable / ancestry / group samsaran | 10 | 0 | 0 | 1 | 9 | 0 | 0 | 1 | 1 | 1 |
-| Playable / ancestry / group sarangay | 10 | 0 | 2 | 1 | 7 | 0 | 0 | 3 | 3 | 4 |
+| Playable / ancestry / group reflection | 9 | 0 | 1 | 0 | 8 | 0 | 1 | 2 | 1 | 2 |
+| Playable / ancestry / group samsaran | 10 | 0 | 0 | 1 | 9 | 0 | 2 | 3 | 1 | 1 |
+| Playable / ancestry / group sarangay | 10 | 0 | 2 | 1 | 7 | 0 | 1 | 4 | 3 | 4 |
 | Playable / ancestry / group shisk | 7 | 1 | 0 | 2 | 4 | 0 | 0 | 3 | 3 | 3 |
-| Playable / ancestry / group shoony | 9 | 0 | 0 | 1 | 8 | 0 | 0 | 1 | 1 | 1 |
-| Playable / ancestry / group skeleton | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
-| Playable / ancestry / group sprite | 15 | 1 | 0 | 1 | 13 | 0 | 0 | 2 | 2 | 2 |
+| Playable / ancestry / group shoony | 9 | 0 | 0 | 1 | 8 | 0 | 4 | 5 | 1 | 1 |
+| Playable / ancestry / group skeleton | 6 | 0 | 0 | 0 | 6 | 0 | 2 | 2 | 0 | 0 |
+| Playable / ancestry / group sprite | 15 | 1 | 0 | 1 | 13 | 0 | 2 | 4 | 2 | 2 |
 | Playable / ancestry / group strix | 8 | 2 | 0 | 2 | 4 | 0 | 0 | 4 | 4 | 5 |
 | Playable / ancestry / group suli | 12 | 3 | 1 | 1 | 7 | 0 | 0 | 5 | 5 | 7 |
-| Playable / ancestry / group surki | 7 | 1 | 0 | 1 | 5 | 0 | 0 | 2 | 2 | 3 |
+| Playable / ancestry / group surki | 7 | 1 | 0 | 1 | 5 | 0 | 1 | 3 | 2 | 3 |
 | Playable / ancestry / group sylph | 14 | 2 | 0 | 2 | 10 | 0 | 0 | 4 | 4 | 4 |
 | Playable / ancestry / group talos | 12 | 1 | 1 | 1 | 9 | 0 | 0 | 3 | 3 | 3 |
 | Playable / ancestry / group tanuki | 10 | 0 | 0 | 2 | 8 | 0 | 0 | 2 | 2 | 2 |
 | Playable / ancestry / group tengu | 15 | 4 | 0 | 2 | 9 | 0 | 0 | 6 | 6 | 7 |
-| Playable / ancestry / group tripkee | 15 | 1 | 0 | 1 | 13 | 0 | 0 | 2 | 2 | 3 |
+| Playable / ancestry / group tripkee | 15 | 1 | 0 | 1 | 13 | 0 | 3 | 5 | 2 | 3 |
 | Playable / ancestry / group undine | 14 | 1 | 0 | 1 | 12 | 0 | 0 | 2 | 2 | 2 |
 | Playable / ancestry / group vanara | 12 | 3 | 0 | 1 | 8 | 0 | 0 | 4 | 4 | 5 |
 | Playable / ancestry / group vishkanya | 7 | 1 | 0 | 1 | 5 | 0 | 0 | 2 | 2 | 2 |
-| Playable / ancestry / group wayang | 8 | 1 | 0 | 2 | 5 | 0 | 0 | 3 | 3 | 4 |
-| Playable / ancestry / group yaksha | 12 | 2 | 0 | 2 | 8 | 0 | 0 | 4 | 4 | 4 |
+| Playable / ancestry / group wayang | 8 | 1 | 0 | 2 | 5 | 0 | 1 | 4 | 3 | 4 |
+| Playable / ancestry / group yaksha | 12 | 2 | 0 | 2 | 8 | 0 | 1 | 5 | 4 | 4 |
 | Playable / ancestry / group yaoguai | 12 | 0 | 0 | 1 | 11 | 0 | 0 | 1 | 1 | 1 |
-| Playable / ancestry / level 1 | 590 | 85 | 90 | 76 | 339 | 0 | 62 | 271 | 209 | 340 |
-| Playable / ancestry / level 5 | 374 | 20 | 0 | 8 | 346 | 0 | 0 | 28 | 28 | 28 |
-| Playable / archetype | 664 | 24 | 132 | 0 | 508 | 0 | 75 | 159 | 84 | 308 |
-| Playable / archetype / level 2 | 212 | 5 | 67 | 0 | 140 | 0 | 73 | 75 | 2 | 177 |
+| Playable / ancestry / level 1 | 590 | 87 | 89 | 76 | 338 | 0 | 84 | 294 | 210 | 342 |
+| Playable / ancestry / level 5 | 374 | 24 | 0 | 8 | 342 | 0 | 15 | 46 | 31 | 32 |
+| Playable / archetype | 664 | 24 | 136 | 0 | 504 | 0 | 75 | 163 | 88 | 318 |
+| Playable / archetype / level 2 | 212 | 5 | 67 | 0 | 140 | 0 | 73 | 75 | 2 | 180 |
 | Playable / archetype / level 3 | 3 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
-| Playable / archetype / level 4 | 448 | 19 | 65 | 0 | 364 | 0 | 2 | 84 | 82 | 131 |
+| Playable / archetype / level 4 | 448 | 19 | 69 | 0 | 360 | 0 | 2 | 88 | 86 | 138 |
 | Playable / archetype / level 5 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | Playable / cantrip | 117 | 0 | 2 | 24 | 91 | 0 | 10 | 26 | 16 | 273 |
 | Playable / cantrip / group arcane | 55 | 0 | 0 | 15 | 40 | 0 | 8 | 15 | 7 | 171 |
@@ -307,7 +307,7 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Playable / cantrip / group occult | 37 | 0 | 0 | 8 | 29 | 0 | 3 | 8 | 5 | 90 |
 | Playable / cantrip / group primal | 43 | 0 | 0 | 14 | 29 | 0 | 7 | 14 | 7 | 159 |
 | Playable / cantrip / level 0 | 117 | 0 | 2 | 24 | 91 | 0 | 10 | 26 | 16 | 273 |
-| Playable / class | 667 | 27 | 56 | 7 | 577 | 3 | 14 | 91 | 77 | 135 |
+| Playable / class | 667 | 27 | 66 | 7 | 567 | 3 | 21 | 101 | 80 | 157 |
 | Playable / class / group alchemist | 25 | 0 | 1 | 0 | 24 | 0 | 0 | 1 | 1 | 3 |
 | Playable / class / group animist | 13 | 0 | 1 | 0 | 12 | 0 | 0 | 1 | 1 | 2 |
 | Playable / class / group barbarian | 29 | 1 | 3 | 0 | 25 | 0 | 0 | 4 | 4 | 5 |
@@ -324,55 +324,55 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Playable / class / group investigator | 22 | 1 | 2 | 1 | 18 | 0 | 0 | 4 | 4 | 6 |
 | Playable / class / group kineticist | 48 | 0 | 0 | 0 | 48 | 0 | 0 | 0 | 0 | 0 |
 | Playable / class / group magus | 25 | 2 | 1 | 0 | 22 | 0 | 0 | 3 | 3 | 3 |
-| Playable / class / group monk | 35 | 2 | 10 | 0 | 23 | 0 | 7 | 12 | 5 | 21 |
+| Playable / class / group monk | 35 | 2 | 18 | 0 | 15 | 0 | 14 | 20 | 6 | 40 |
 | Playable / class / group necromancer | 23 | 0 | 0 | 0 | 23 | 0 | 0 | 0 | 0 | 0 |
 | Playable / class / group oracle | 17 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 0 | 0 |
 | Playable / class / group psychic | 13 | 0 | 0 | 1 | 12 | 0 | 0 | 1 | 1 | 1 |
-| Playable / class / group ranger | 32 | 3 | 3 | 2 | 24 | 2 | 2 | 9 | 7 | 13 |
+| Playable / class / group ranger | 32 | 3 | 4 | 2 | 23 | 2 | 2 | 10 | 8 | 15 |
 | Playable / class / group rogue | 33 | 0 | 2 | 2 | 29 | 1 | 1 | 4 | 3 | 4 |
 | Playable / class / group runesmith | 19 | 0 | 1 | 0 | 18 | 0 | 0 | 1 | 1 | 1 |
 | Playable / class / group sorcerer | 21 | 1 | 0 | 0 | 20 | 0 | 0 | 1 | 1 | 1 |
 | Playable / class / group summoner | 23 | 4 | 0 | 0 | 19 | 0 | 0 | 4 | 4 | 4 |
 | Playable / class / group swashbuckler | 31 | 1 | 1 | 0 | 29 | 0 | 0 | 2 | 2 | 2 |
-| Playable / class / group thaumaturge | 16 | 1 | 0 | 0 | 15 | 0 | 0 | 1 | 1 | 1 |
+| Playable / class / group thaumaturge | 16 | 1 | 1 | 0 | 14 | 0 | 0 | 2 | 2 | 2 |
 | Playable / class / group witch | 18 | 0 | 0 | 0 | 18 | 0 | 0 | 0 | 0 | 0 |
 | Playable / class / group wizard | 17 | 2 | 0 | 0 | 15 | 0 | 0 | 2 | 2 | 3 |
-| Playable / class / level 1 | 221 | 12 | 21 | 5 | 183 | 0 | 6 | 38 | 32 | 58 |
+| Playable / class / level 1 | 221 | 12 | 29 | 5 | 175 | 0 | 13 | 46 | 33 | 73 |
 | Playable / class / level 2 | 193 | 8 | 22 | 0 | 163 | 0 | 4 | 30 | 26 | 48 |
-| Playable / class / level 4 | 253 | 7 | 13 | 2 | 231 | 3 | 4 | 23 | 19 | 29 |
+| Playable / class / level 4 | 253 | 7 | 15 | 2 | 229 | 3 | 4 | 25 | 21 | 36 |
 | Playable / familiar | 78 | 3 | 0 | 0 | 75 | 0 | 0 | 3 | 3 | 3 |
 | Playable / familiar / level unlevelled | 78 | 3 | 0 | 0 | 75 | 0 | 0 | 3 | 3 | 3 |
-| Playable / focus | 292 | 0 | 6 | 38 | 248 | 0 | 26 | 46 | 20 | 442 |
-| Playable / focus / level 1 | 205 | 0 | 6 | 29 | 170 | 0 | 21 | 37 | 16 | 359 |
-| Playable / focus / level 2 | 21 | 0 | 0 | 1 | 20 | 0 | 0 | 1 | 1 | 10 |
-| Playable / focus / level 3 | 66 | 0 | 0 | 8 | 58 | 0 | 5 | 8 | 3 | 73 |
+| Playable / focus | 292 | 0 | 7 | 51 | 234 | 0 | 36 | 60 | 24 | 576 |
+| Playable / focus / level 1 | 205 | 0 | 7 | 36 | 162 | 0 | 26 | 45 | 19 | 438 |
+| Playable / focus / level 2 | 21 | 0 | 0 | 2 | 19 | 0 | 0 | 2 | 2 | 20 |
+| Playable / focus / level 3 | 66 | 0 | 0 | 13 | 53 | 0 | 10 | 13 | 3 | 118 |
 | Playable / general | 27 | 0 | 1 | 4 | 22 | 0 | 1 | 6 | 5 | 6 |
 | Playable / general / level 1 | 15 | 0 | 0 | 4 | 11 | 0 | 1 | 5 | 4 | 5 |
 | Playable / general / level 3 | 12 | 0 | 1 | 0 | 11 | 0 | 0 | 1 | 1 | 1 |
 | Playable / master | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | Playable / master / level unlevelled | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
-| Playable / ranked | 577 | 0 | 0 | 66 | 511 | 0 | 42 | 69 | 27 | 661 |
-| Playable / ranked / group arcane | 402 | 0 | 0 | 51 | 351 | 0 | 35 | 53 | 18 | 514 |
-| Playable / ranked / group divine | 215 | 0 | 0 | 18 | 197 | 0 | 11 | 19 | 8 | 186 |
-| Playable / ranked / group occult | 329 | 0 | 0 | 35 | 294 | 0 | 28 | 38 | 10 | 348 |
-| Playable / ranked / group primal | 340 | 0 | 0 | 37 | 303 | 0 | 21 | 37 | 16 | 361 |
-| Playable / ranked / level 1 | 185 | 0 | 0 | 27 | 158 | 0 | 14 | 30 | 16 | 304 |
-| Playable / ranked / level 2 | 212 | 0 | 0 | 19 | 193 | 0 | 12 | 19 | 7 | 176 |
-| Playable / ranked / level 3 | 180 | 0 | 0 | 20 | 160 | 0 | 16 | 20 | 4 | 181 |
-| Playable / skill | 156 | 21 | 20 | 0 | 115 | 0 | 0 | 41 | 41 | 75 |
-| Playable / skill / level 1 | 87 | 16 | 15 | 0 | 56 | 0 | 0 | 31 | 31 | 56 |
+| Playable / ranked | 577 | 0 | 0 | 86 | 491 | 0 | 56 | 89 | 33 | 853 |
+| Playable / ranked / group arcane | 402 | 0 | 0 | 63 | 339 | 0 | 44 | 65 | 21 | 634 |
+| Playable / ranked / group divine | 215 | 0 | 0 | 25 | 190 | 0 | 16 | 26 | 10 | 255 |
+| Playable / ranked / group occult | 329 | 0 | 0 | 41 | 288 | 0 | 32 | 44 | 12 | 401 |
+| Playable / ranked / group primal | 340 | 0 | 0 | 51 | 289 | 0 | 30 | 51 | 21 | 502 |
+| Playable / ranked / level 1 | 185 | 0 | 0 | 32 | 153 | 0 | 16 | 35 | 19 | 359 |
+| Playable / ranked / level 2 | 212 | 0 | 0 | 28 | 184 | 0 | 19 | 28 | 9 | 259 |
+| Playable / ranked / level 3 | 180 | 0 | 0 | 26 | 154 | 0 | 21 | 26 | 5 | 235 |
+| Playable / skill | 156 | 21 | 21 | 0 | 114 | 0 | 0 | 42 | 42 | 77 |
+| Playable / skill / level 1 | 87 | 16 | 16 | 0 | 55 | 0 | 0 | 32 | 32 | 58 |
 | Playable / skill / level 2 | 62 | 5 | 5 | 0 | 52 | 0 | 0 | 10 | 10 | 19 |
 | Playable / skill / level 3 | 2 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Playable / skill / level 4 | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 
-Mechanical concept ledger (exclusive stages; not content counts): defined 65, implemented 79, integrated 94, exclusive 0, verified 0.
+Mechanical concept ledger (exclusive stages; not content counts): defined 63, implemented 78, integrated 113, exclusive 0, verified 0.
 
 ### Generated runtime catalogs (overlapping; do not sum)
 | Catalog | Records | Exact source IDs | Parent sources | Rank profiles |
 |---|---:|---:|---:|---:|
-| primitive-spell-actions | 139 | 139 | 0 | 1255 |
-| runtime-worn-item-rules | 277 | 277 | 0 | 0 |
-| runtime-worn-save-rules | 31 | 31 | 0 | 0 |
+| primitive-spell-actions | 172 | 172 | 0 | 1546 |
+| runtime-worn-item-rules | 280 | 280 | 0 | 0 |
+| runtime-worn-save-rules | 35 | 35 | 0 | 0 |
 | runtime-creature-action-rules | 835 | 835 | 608 | 0 |
 | runtime-monster-save-abilities | 53 | 53 | 53 | 0 |
 | runtime-monster-save-rules | 83 | 83 | 83 | 0 |
@@ -402,70 +402,70 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 65, im
 | ancestry/athamaru | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
 | ancestry/automaton | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
 | ancestry/awakened-animal | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
-| ancestry/azarketi | 15 | 0 | 0 | 0 | 0 | 0 | 15 |
+| ancestry/azarketi | 15 | 0 | 0 | 1 | 0 | 0 | 14 |
 | ancestry/beastkin | 5 | 0 | 0 | 0 | 0 | 0 | 5 |
-| ancestry/bugbear | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
+| ancestry/bugbear | 14 | 0 | 0 | 2 | 0 | 0 | 12 |
 | ancestry/catfolk | 16 | 0 | 0 | 6 | 0 | 0 | 10 |
 | ancestry/centaur | 9 | 0 | 0 | 0 | 0 | 0 | 9 |
 | ancestry/changeling | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
 | ancestry/conrasu | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
-| ancestry/dhampir | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
+| ancestry/dhampir | 18 | 0 | 0 | 2 | 0 | 0 | 16 |
 | ancestry/dragonblood | 21 | 0 | 0 | 0 | 0 | 0 | 21 |
-| ancestry/dragonet | 11 | 0 | 0 | 0 | 0 | 0 | 11 |
+| ancestry/dragonet | 11 | 0 | 0 | 1 | 0 | 0 | 10 |
 | ancestry/dromaar | 4 | 0 | 0 | 1 | 0 | 0 | 3 |
 | ancestry/duskwalker | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| ancestry/dwarf | 28 | 0 | 0 | 8 | 0 | 0 | 20 |
-| ancestry/elf | 31 | 0 | 0 | 6 | 0 | 0 | 25 |
+| ancestry/dwarf | 28 | 0 | 0 | 9 | 0 | 0 | 19 |
+| ancestry/elf | 31 | 0 | 0 | 7 | 0 | 0 | 24 |
 | ancestry/fadrim | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
-| ancestry/faun | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
+| ancestry/faun | 10 | 0 | 0 | 2 | 0 | 0 | 8 |
 | ancestry/fetchling | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
 | ancestry/fleshwarp | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | ancestry/ghoran | 9 | 0 | 0 | 0 | 0 | 0 | 9 |
-| ancestry/gnome | 24 | 0 | 0 | 5 | 0 | 0 | 19 |
-| ancestry/goblin | 27 | 0 | 0 | 8 | 0 | 0 | 19 |
-| ancestry/goloma | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
-| ancestry/gremlin | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
+| ancestry/gnome | 24 | 0 | 0 | 6 | 0 | 0 | 18 |
+| ancestry/goblin | 27 | 0 | 0 | 9 | 0 | 0 | 18 |
+| ancestry/goloma | 7 | 0 | 0 | 1 | 0 | 0 | 6 |
+| ancestry/gremlin | 12 | 0 | 0 | 1 | 0 | 0 | 11 |
 | ancestry/halfling | 19 | 0 | 0 | 6 | 0 | 0 | 13 |
 | ancestry/hobgoblin | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | ancestry/human | 25 | 0 | 0 | 3 | 0 | 0 | 22 |
 | ancestry/hungerseed | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
-| ancestry/jotunborn | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
+| ancestry/jotunborn | 12 | 0 | 0 | 1 | 0 | 0 | 11 |
 | ancestry/kashrishi | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | ancestry/kholo | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | ancestry/kitsune | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | ancestry/kobold | 22 | 0 | 0 | 8 | 0 | 0 | 14 |
-| ancestry/leshy | 18 | 0 | 0 | 6 | 0 | 0 | 12 |
+| ancestry/leshy | 18 | 0 | 0 | 7 | 0 | 0 | 11 |
 | ancestry/lizardfolk | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
-| ancestry/merfolk | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
+| ancestry/merfolk | 12 | 0 | 0 | 1 | 0 | 0 | 11 |
 | ancestry/minotaur | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
 | ancestry/naari | 15 | 0 | 0 | 0 | 0 | 0 | 15 |
 | ancestry/nagaji | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | ancestry/nephilim | 47 | 0 | 0 | 0 | 0 | 0 | 47 |
 | ancestry/nymph | 11 | 0 | 0 | 0 | 0 | 0 | 11 |
-| ancestry/orc | 18 | 0 | 0 | 5 | 0 | 0 | 13 |
+| ancestry/orc | 18 | 0 | 0 | 6 | 0 | 0 | 12 |
 | ancestry/oread | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | ancestry/poppet | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
 | ancestry/ratfolk | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
-| ancestry/reflection | 9 | 0 | 0 | 0 | 0 | 0 | 9 |
-| ancestry/samsaran | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
-| ancestry/sarangay | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
+| ancestry/reflection | 9 | 0 | 0 | 1 | 0 | 0 | 8 |
+| ancestry/samsaran | 10 | 0 | 0 | 2 | 0 | 0 | 8 |
+| ancestry/sarangay | 10 | 0 | 0 | 1 | 0 | 0 | 9 |
 | ancestry/shisk | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
-| ancestry/shoony | 9 | 0 | 0 | 0 | 0 | 0 | 9 |
-| ancestry/skeleton | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
-| ancestry/sprite | 15 | 0 | 0 | 0 | 0 | 0 | 15 |
+| ancestry/shoony | 9 | 0 | 0 | 4 | 0 | 0 | 5 |
+| ancestry/skeleton | 6 | 0 | 0 | 2 | 0 | 0 | 4 |
+| ancestry/sprite | 15 | 0 | 0 | 2 | 0 | 0 | 13 |
 | ancestry/strix | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | ancestry/suli | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| ancestry/surki | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
+| ancestry/surki | 7 | 0 | 0 | 1 | 0 | 0 | 6 |
 | ancestry/sylph | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | ancestry/talos | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | ancestry/tanuki | 10 | 0 | 0 | 0 | 0 | 0 | 10 |
 | ancestry/tengu | 15 | 0 | 0 | 0 | 0 | 0 | 15 |
-| ancestry/tripkee | 15 | 0 | 0 | 0 | 0 | 0 | 15 |
+| ancestry/tripkee | 15 | 0 | 0 | 3 | 0 | 0 | 12 |
 | ancestry/undine | 14 | 0 | 0 | 0 | 0 | 0 | 14 |
 | ancestry/vanara | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | ancestry/vishkanya | 7 | 0 | 0 | 0 | 0 | 0 | 7 |
-| ancestry/wayang | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
-| ancestry/yaksha | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
+| ancestry/wayang | 8 | 0 | 0 | 1 | 0 | 0 | 7 |
+| ancestry/yaksha | 12 | 0 | 0 | 1 | 0 | 0 | 11 |
 | ancestry/yaoguai | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | cantrip/arcane | 55 | 0 | 0 | 8 | 0 | 0 | 47 |
 | cantrip/divine | 31 | 0 | 0 | 4 | 0 | 0 | 27 |
@@ -487,7 +487,7 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 65, im
 | class/investigator | 22 | 0 | 0 | 0 | 0 | 0 | 22 |
 | class/kineticist | 48 | 0 | 0 | 0 | 0 | 0 | 48 |
 | class/magus | 25 | 0 | 0 | 0 | 0 | 0 | 25 |
-| class/monk | 35 | 0 | 0 | 7 | 0 | 0 | 28 |
+| class/monk | 35 | 0 | 0 | 14 | 0 | 0 | 21 |
 | class/necromancer | 23 | 0 | 0 | 0 | 0 | 0 | 23 |
 | class/oracle | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
 | class/psychic | 13 | 0 | 0 | 0 | 0 | 0 | 13 |
@@ -500,10 +500,163 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 65, im
 | class/thaumaturge | 16 | 0 | 0 | 0 | 0 | 0 | 16 |
 | class/witch | 18 | 0 | 0 | 0 | 0 | 0 | 18 |
 | class/wizard | 17 | 0 | 0 | 0 | 0 | 0 | 17 |
-| ranked/arcane | 402 | 0 | 0 | 35 | 0 | 0 | 367 |
-| ranked/divine | 215 | 0 | 0 | 11 | 0 | 0 | 204 |
-| ranked/occult | 329 | 0 | 0 | 28 | 0 | 0 | 301 |
-| ranked/primal | 340 | 0 | 0 | 21 | 0 | 0 | 319 |
+| ranked/arcane | 402 | 0 | 0 | 44 | 0 | 0 | 358 |
+| ranked/divine | 215 | 0 | 0 | 16 | 0 | 0 | 199 |
+| ranked/occult | 329 | 0 | 0 | 32 | 0 | 0 | 297 |
+| ranked/primal | 340 | 0 | 0 | 30 | 0 | 0 | 310 |
+
+## Ancestry choice depth — goal: three distinct options at each printed feat tier
+
+Levels 1 and 5 first. Exact eligible source IDs only; whole reviewed is the strict target, scoped implementation is a planning signal, not proof of full playability. Prerequisites, prior picks and heritage-specific restrictions still require character-level validation. Lower-level options are intentionally not counted as new tier options. Source shortages are separate from implementation gaps.
+
+| Ancestry / versatile heritage | Feat level | Eligible sources | Whole reviewed | Scoped options | Missing whole | Missing scoped | Source shortfall |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Android | 1 | 8 | 0 | 0 | 3 | 3 | 0 |
+| Beastkin | 1 | 3 | 0 | 0 | 3 | 3 | 0 |
+| Tanuki | 1 | 5 | 0 | 0 | 3 | 3 | 0 |
+| Yaoguai | 1 | 6 | 0 | 0 | 3 | 3 | 0 |
+| Athamaru | 1 | 10 | 0 | 1 | 3 | 2 | 0 |
+| Centaur | 1 | 5 | 0 | 1 | 3 | 2 | 0 |
+| Conrasu | 1 | 4 | 0 | 1 | 3 | 2 | 0 |
+| Goloma | 1 | 5 | 0 | 1 | 3 | 2 | 0 |
+| Gremlin | 1 | 5 | 0 | 1 | 3 | 2 | 0 |
+| Hobgoblin | 1 | 9 | 0 | 1 | 3 | 2 | 0 |
+| Hungerseed | 1 | 3 | 0 | 1 | 3 | 2 | 0 |
+| Kashrishi | 1 | 8 | 0 | 1 | 3 | 2 | 0 |
+| Kholo | 1 | 7 | 0 | 1 | 3 | 2 | 0 |
+| Kitsune | 1 | 7 | 0 | 1 | 3 | 2 | 0 |
+| Nymph | 1 | 5 | 0 | 1 | 3 | 2 | 0 |
+| Samsaran | 1 | 6 | 0 | 1 | 3 | 2 | 0 |
+| Shisk | 1 | 4 | 0 | 1 | 3 | 2 | 0 |
+| Skeleton | 1 | 4 | 0 | 1 | 3 | 2 | 0 |
+| Sprite | 1 | 8 | 0 | 1 | 3 | 2 | 0 |
+| Strix | 1 | 4 | 0 | 1 | 3 | 2 | 0 |
+| Surki | 1 | 4 | 0 | 1 | 3 | 2 | 0 |
+| Undine | 1 | 9 | 0 | 1 | 3 | 2 | 0 |
+| Vishkanya | 1 | 4 | 0 | 1 | 3 | 2 | 0 |
+| Anadi | 1 | 5 | 0 | 2 | 3 | 1 | 0 |
+| Azarketi | 1 | 10 | 0 | 2 | 3 | 1 | 0 |
+| Dragonet | 1 | 7 | 0 | 2 | 3 | 1 | 0 |
+| Fetchling | 1 | 6 | 0 | 2 | 3 | 1 | 0 |
+| Fleshwarp | 1 | 5 | 0 | 2 | 3 | 1 | 0 |
+| Ghoran | 1 | 5 | 0 | 2 | 3 | 1 | 0 |
+| Nagaji | 1 | 8 | 0 | 2 | 3 | 1 | 0 |
+| Reflection | 1 | 5 | 0 | 2 | 3 | 1 | 0 |
+| Sarangay | 1 | 5 | 0 | 2 | 3 | 1 | 0 |
+| Sylph | 1 | 9 | 0 | 2 | 3 | 1 | 0 |
+| Talos | 1 | 7 | 0 | 2 | 3 | 1 | 0 |
+| Wayang | 1 | 6 | 0 | 2 | 3 | 1 | 0 |
+| Yaksha | 1 | 8 | 0 | 2 | 3 | 1 | 0 |
+| Aiuvarin | 1 | 4 | 0 | 3 | 3 | 0 | 0 |
+| Ardande | 1 | 10 | 0 | 3 | 3 | 0 | 0 |
+| Automaton | 1 | 10 | 0 | 4 | 3 | 0 | 0 |
+| Awakened Animal | 1 | 10 | 0 | 3 | 3 | 0 | 0 |
+| Bugbear | 1 | 8 | 0 | 4 | 3 | 0 | 0 |
+| Catfolk | 1 | 8 | 0 | 6 | 3 | 0 | 0 |
+| Changeling | 1 | 12 | 0 | 5 | 3 | 0 | 0 |
+| Dhampir | 1 | 11 | 0 | 6 | 3 | 0 | 0 |
+| Dragonblood | 1 | 13 | 0 | 6 | 3 | 0 | 0 |
+| Dromaar | 1 | 4 | 0 | 3 | 3 | 0 | 0 |
+| Duskwalker | 1 | 8 | 0 | 3 | 3 | 0 | 0 |
+| Dwarf | 1 | 19 | 0 | 10 | 3 | 0 | 0 |
+| Elf | 1 | 21 | 0 | 10 | 3 | 0 | 0 |
+| Fadrim | 1 | 5 | 0 | 4 | 3 | 0 | 0 |
+| Faun | 1 | 7 | 0 | 3 | 3 | 0 | 0 |
+| Gnome | 1 | 18 | 0 | 7 | 3 | 0 | 0 |
+| Goblin | 1 | 17 | 0 | 9 | 3 | 0 | 0 |
+| Halfling | 1 | 14 | 0 | 8 | 3 | 0 | 0 |
+| Human | 1 | 19 | 0 | 4 | 3 | 0 | 0 |
+| Jotunborn | 1 | 7 | 0 | 4 | 3 | 0 | 0 |
+| Kobold | 1 | 13 | 0 | 8 | 3 | 0 | 0 |
+| Leshy | 1 | 10 | 0 | 8 | 3 | 0 | 0 |
+| Lizardfolk | 1 | 10 | 0 | 4 | 3 | 0 | 0 |
+| Merfolk | 1 | 7 | 0 | 3 | 3 | 0 | 0 |
+| Minotaur | 1 | 7 | 0 | 3 | 3 | 0 | 0 |
+| Naari | 1 | 10 | 0 | 3 | 3 | 0 | 0 |
+| Nephilim | 1 | 29 | 0 | 13 | 3 | 0 | 0 |
+| Orc | 1 | 9 | 0 | 8 | 3 | 0 | 0 |
+| Oread | 1 | 9 | 0 | 6 | 3 | 0 | 0 |
+| Poppet | 1 | 8 | 0 | 3 | 3 | 0 | 0 |
+| Ratfolk | 1 | 9 | 0 | 3 | 3 | 0 | 0 |
+| Shoony | 1 | 6 | 0 | 3 | 3 | 0 | 0 |
+| Suli | 1 | 8 | 0 | 4 | 3 | 0 | 0 |
+| Tengu | 1 | 9 | 0 | 4 | 3 | 0 | 0 |
+| Tripkee | 1 | 8 | 0 | 3 | 3 | 0 | 0 |
+| Vanara | 1 | 6 | 0 | 3 | 3 | 0 | 0 |
+| Anadi | 5 | 3 | 0 | 0 | 3 | 3 | 0 |
+| Ardande | 5 | 3 | 0 | 0 | 3 | 3 | 0 |
+| Athamaru | 5 | 6 | 0 | 0 | 3 | 3 | 0 |
+| Automaton | 5 | 7 | 0 | 0 | 3 | 3 | 0 |
+| Awakened Animal | 5 | 7 | 0 | 0 | 3 | 3 | 0 |
+| Beastkin | 5 | 2 | 0 | 0 | 3 | 3 | 1 |
+| Catfolk | 5 | 8 | 0 | 0 | 3 | 3 | 0 |
+| Centaur | 5 | 4 | 0 | 0 | 3 | 3 | 0 |
+| Changeling | 5 | 4 | 0 | 0 | 3 | 3 | 0 |
+| Dhampir | 5 | 7 | 0 | 0 | 3 | 3 | 0 |
+| Dragonblood | 5 | 8 | 0 | 0 | 3 | 3 | 0 |
+| Dragonet | 5 | 4 | 0 | 0 | 3 | 3 | 0 |
+| Dromaar | 5 | 0 | 0 | 0 | 3 | 3 | 3 |
+| Dwarf | 5 | 9 | 0 | 0 | 3 | 3 | 0 |
+| Elf | 5 | 10 | 0 | 0 | 3 | 3 | 0 |
+| Fadrim | 5 | 2 | 0 | 0 | 3 | 3 | 1 |
+| Faun | 5 | 3 | 0 | 0 | 3 | 3 | 0 |
+| Fleshwarp | 5 | 7 | 0 | 0 | 3 | 3 | 0 |
+| Gnome | 5 | 6 | 0 | 0 | 3 | 3 | 0 |
+| Halfling | 5 | 5 | 0 | 0 | 3 | 3 | 0 |
+| Hobgoblin | 5 | 5 | 0 | 0 | 3 | 3 | 0 |
+| Jotunborn | 5 | 5 | 0 | 0 | 3 | 3 | 0 |
+| Kashrishi | 5 | 5 | 0 | 0 | 3 | 3 | 0 |
+| Kitsune | 5 | 6 | 0 | 0 | 3 | 3 | 0 |
+| Kobold | 5 | 9 | 0 | 0 | 3 | 3 | 0 |
+| Naari | 5 | 5 | 0 | 0 | 3 | 3 | 0 |
+| Nagaji | 5 | 6 | 0 | 0 | 3 | 3 | 0 |
+| Oread | 5 | 5 | 0 | 0 | 3 | 3 | 0 |
+| Ratfolk | 5 | 7 | 0 | 0 | 3 | 3 | 0 |
+| Reflection | 5 | 4 | 0 | 0 | 3 | 3 | 0 |
+| Shisk | 5 | 3 | 0 | 0 | 3 | 3 | 0 |
+| Suli | 5 | 4 | 0 | 0 | 3 | 3 | 0 |
+| Sylph | 5 | 5 | 0 | 0 | 3 | 3 | 0 |
+| Talos | 5 | 5 | 0 | 0 | 3 | 3 | 0 |
+| Tanuki | 5 | 5 | 0 | 0 | 3 | 3 | 0 |
+| Tengu | 5 | 6 | 0 | 0 | 3 | 3 | 0 |
+| Undine | 5 | 5 | 0 | 0 | 3 | 3 | 0 |
+| Vanara | 5 | 6 | 0 | 0 | 3 | 3 | 0 |
+| Vishkanya | 5 | 3 | 0 | 0 | 3 | 3 | 0 |
+| Wayang | 5 | 2 | 0 | 0 | 3 | 3 | 1 |
+| Yaoguai | 5 | 6 | 0 | 0 | 3 | 3 | 0 |
+| Aiuvarin | 5 | 2 | 0 | 1 | 3 | 2 | 1 |
+| Android | 5 | 4 | 0 | 1 | 3 | 2 | 0 |
+| Conrasu | 5 | 3 | 0 | 1 | 3 | 2 | 0 |
+| Duskwalker | 5 | 4 | 0 | 1 | 3 | 2 | 0 |
+| Fetchling | 5 | 4 | 0 | 1 | 3 | 2 | 0 |
+| Ghoran | 5 | 4 | 0 | 1 | 3 | 2 | 0 |
+| Goblin | 5 | 10 | 0 | 1 | 3 | 2 | 0 |
+| Goloma | 5 | 2 | 0 | 1 | 3 | 2 | 1 |
+| Gremlin | 5 | 7 | 0 | 1 | 3 | 2 | 0 |
+| Human | 5 | 6 | 0 | 1 | 3 | 2 | 0 |
+| Hungerseed | 5 | 3 | 0 | 1 | 3 | 2 | 0 |
+| Kholo | 5 | 7 | 0 | 1 | 3 | 2 | 0 |
+| Leshy | 5 | 8 | 0 | 1 | 3 | 2 | 0 |
+| Lizardfolk | 5 | 8 | 0 | 1 | 3 | 2 | 0 |
+| Merfolk | 5 | 5 | 0 | 1 | 3 | 2 | 0 |
+| Minotaur | 5 | 6 | 0 | 1 | 3 | 2 | 0 |
+| Nymph | 5 | 6 | 0 | 1 | 3 | 2 | 0 |
+| Orc | 5 | 9 | 0 | 1 | 3 | 2 | 0 |
+| Samsaran | 5 | 4 | 0 | 1 | 3 | 2 | 0 |
+| Sarangay | 5 | 5 | 0 | 1 | 3 | 2 | 0 |
+| Shoony | 5 | 3 | 0 | 1 | 3 | 2 | 0 |
+| Skeleton | 5 | 2 | 0 | 1 | 3 | 2 | 1 |
+| Strix | 5 | 4 | 0 | 1 | 3 | 2 | 0 |
+| Surki | 5 | 3 | 0 | 1 | 3 | 2 | 0 |
+| Tripkee | 5 | 7 | 0 | 1 | 3 | 2 | 0 |
+| Yaksha | 5 | 4 | 0 | 1 | 3 | 2 | 0 |
+| Azarketi | 5 | 5 | 0 | 2 | 3 | 1 | 0 |
+| Poppet | 5 | 8 | 0 | 2 | 3 | 1 | 0 |
+| Sprite | 5 | 7 | 0 | 2 | 3 | 1 | 0 |
+| Bugbear | 5 | 6 | 0 | 3 | 3 | 0 | 0 |
+| Nephilim | 5 | 18 | 0 | 3 | 3 | 0 | 0 |
+
+The JSON includes candidate source IDs for each tier; start with low scoped depth and finish partial choices before expanding groups with adequate depth.
 
 ## Archive roots (separate denominator, not playable coverage)
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
@@ -521,12 +674,13 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 65, im
 - action:bon_mot: 1
 - action:brutish_shove: 1
 - action:catfolk_dance: 1
-- action:class_stance: 6
+- action:class_stance: 14
 - action:combat_assessment: 1
 - action:combat_grab: 1
 - action:conceal_spell: 1
-- action:custom_active: 635
+- action:custom_active: 625
 - action:devoted_guardian: 1
+- action:dirty_trick: 1
 - action:double_slice: 1
 - action:dragging_strike: 1
 - action:dueling_parry: 1
@@ -542,6 +696,7 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 65, im
 - action:lightning_swap: 1
 - action:lunge_strike: 1
 - action:moment_of_clarity: 1
+- action:monk_defense: 1
 - action:nimble_dodge: 1
 - action:point_blank_stance: 1
 - action:reach_spell: 1
@@ -559,24 +714,24 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 65, im
 - dedication-reminder: 28
 - import:automated: 46
 - import:resolved: 2432
-- manual-fallback: 1355
-- rank-1:automated: 43
-- rank-1:manual-fallback: 353
-- rank-1:resolved: 464
+- manual-fallback: 1314
+- rank-1:automated: 49
+- rank-1:manual-fallback: 341
+- rank-1:resolved: 458
 - rank-1:reviewed-atomic-direct-save: 4
-- rank-1:save-outcomes: 43
-- rank-2:automated: 47
-- rank-2:manual-fallback: 540
-- rank-2:resolved: 693
+- rank-1:save-outcomes: 50
+- rank-2:automated: 57
+- rank-2:manual-fallback: 518
+- rank-2:resolved: 683
 - rank-2:reviewed-atomic-direct-save: 10
-- rank-2:save-outcomes: 55
-- rank-3:automated: 49
-- rank-3:manual-fallback: 720
-- rank-3:resolved: 937
+- rank-2:save-outcomes: 69
+- rank-3:automated: 62
+- rank-3:manual-fallback: 689
+- rank-3:resolved: 924
 - rank-3:reviewed-atomic-direct-save: 16
-- rank-3:save-outcomes: 76
-- registered-stance: 7
-- scoped-spell-evidence: 76
+- rank-3:save-outcomes: 100
+- registered-stance: 14
+- scoped-spell-evidence: 100
 - structured-dedication: 75
 
 ## Catalog-wide rule registry structural readiness (not coverage)
@@ -654,7 +809,7 @@ Explicit requirements: 67 / 4546 source rows. Requirements not declared are revi
 | downtime.crafting | defined | 0 | 2 | 2 |
 | movement.forced | integrated | 0 | 2 | 2 |
 | movement.squeeze | defined | 0 | 2 | 2 |
-| sense.precise-imprecise | defined | 0 | 2 | 2 |
+| sense.precise-imprecise | integrated | 0 | 2 | 2 |
 | spell.cast | defined | 0 | 2 | 2 |
 | vitality.healing | integrated | 0 | 2 | 2 |
 | action.aid | defined | 0 | 1 | 1 |
@@ -669,7 +824,7 @@ Explicit requirements: 67 / 4546 source rows. Requirements not declared are revi
 | check.secret | integrated | 0 | 1 | 1 |
 | condition.escape | integrated | 0 | 1 | 1 |
 | condition.frightened-decay | integrated | 0 | 1 | 1 |
-| condition.modifiers | implemented | 0 | 1 | 1 |
+| condition.modifiers | integrated | 0 | 1 | 1 |
 | condition.value | implemented | 0 | 1 | 1 |
 | damage.basic-save | implemented | 0 | 1 | 1 |
 | damage.combat-application | implemented | 0 | 1 | 1 |
@@ -687,16 +842,24 @@ The JSON report includes every declared dependency and source identity. No mecha
 |---|---|---|---|---|
 | Acute Scent | class | unimplemented | Imprecise scent detection not implemented in reviewed handoff. ([code](../docs/LOW_LEVEL_BARBARIAN_HANDOFF.md)) | Unverified |
 | Adopted Ancestry | general | partial | Feat access implemented; physiological requirements need judgment. ([code](../src/lib/ancestryFeatSlots.ts)) | Unverified |
+| Ageless Spirit | ancestry | partial | Owned daily untrained ordinary skill choice uses shared temporary trained proficiency and actual authored check settlement; permanent rank unchanged. Exact-head verification and fixed-check coverage pending. ([code](../src/lib/ancestryPreparedChoices.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
+| Ambush Awareness | ancestry | partial | Actual equal-initiative encounter tie priority over opponents regardless of initiative statistic; existing imported FlatModifier handles Perception initiative. Exact-head verification pending. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
+| Animal Elocutionist | ancestry | partial | Source-owned animal communication in authored animal opportunities plus existing impression modifier. Campaign authoring and CI pending. ([code](../src/lib/ancestrySocialPassives.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
+| Animal Speaker | ancestry | partial | Owned level-five feat permits authored animal conversation; typed impression bonus stacks normally with existing specializations. Acquisition prerequisite and campaign adoption unverified. ([code](../src/lib/ancestrySocialPassives.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
+| Aquatic Conversationalist | ancestry | partial | Source-owned communication and typed +1 impression on explicitly aquatic/amphibious animals using existing authored animal opportunity. Campaign authoring and CI pending. ([code](../src/lib/ancestrySocialPassives.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
 | Assisting Shot | class | partial | Native Strike follow-up modifier; other attack routes not fully migrated. ([code](../src/lib/compendium/characterRules.ts)) | Unverified |
 | Barbarian Dedication | archetype | partial | Rage base damage and AC penalty integrated; instinct anathema contextual. ([code](../src/lib/rules/integration/dedicationCombatEffects.ts)) | [test reference](../tests/archetype-dedications.test.ts) |
 | Bashing Charge | class | unimplemented | Destructible obstacles and composite movement require new mechanics. ([code](../docs/LOW_LEVEL_BARBARIAN_HANDOFF.md)) | Unverified |
+| Blood Like Water | ancestry | partial | Owned Samsaran level-five feat sets ordinary persistent bleed recovery DC to 10 and reduces the successful native Stop Bleeding First Aid recovery check to DC 5. Other assisted-recovery adapters remain unverified. ([code](../src/lib/ancestryHeritageRules.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Bouncy Goblin | ancestry | partial | Native Acrobatics grant and duplicate replacement; reviewed contextual Tumble Through bonus. Exact heritage acquisition now tested. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Break Things! | ancestry | partial | Level-scaled hardness bypass for admitted melee Strikes against published restraint objects, through shared object durability arithmetic. Other object strike routes not newly verified. ([code](../src/lib/ancestryCombatPassives.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Brutish Shove | class | partial | Strike and off-guard implemented; optional forced displacement manual. ([code](../src/lib/compendium/characterRules.ts)) | Unverified |
 | Burn It! | ancestry | partial | Fire spell, persistent fire and alchemical Strike slice; live Strike scaling consumes explicit source item level, with minimum fallback for unknown levels. Equipment-catalog projection, import format parity and all persistent/status stacking remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Cat's Luck | ancestry | partial | Daily fortune choice; alternate check routes and day settlement need verification. ([code](../src/lib/ancestryReactions.ts)) | Unverified |
 | Catfolk Dance | ancestry | partial | Adjacent target check, typed Reflex penalty and critical off-guard; persistence and overlapping effects need review. ([code](../src/lib/rules/integration/ancestryActions.ts)) | [test reference](../tests/player-verification/catfolk-dance.test.ts) |
 | Catfolk Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Catfolk Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Chemical Trail | ancestry | partial | Explicit authored Survival Sense Direction and Reorient checks receive typed +1 circumstance. Navigation saves and campaign hotspot adoption remain unverified. ([code](../src/lib/rules/exploration/authoredSkillActions.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
 | Childlike Plant | ancestry | partial | Deception grant; heritage prerequisite and Impersonate mechanics need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Cobra Stance | class | partial | Native stance, attack, Fortitude bonus and poison resistance; imported attack and venomous trait coverage not established. ([code](../src/lib/rules/integration/classStanceActions.ts)) | [test reference](../tests/level4-class-feats.test.ts) |
 | Combat Grab | class | partial | Native hold; overlapping holds and broader Escape integration remain partial. ([code](../src/lib/compendium/characterRules.ts)) | Unverified |
@@ -709,14 +872,23 @@ The JSON report includes every declared dependency and source identity. No mecha
 | Dwarven Doughtiness | ancestry | partial | Frightened decay helper; encounter variants need testing. ([code](../src/lib/ancestryFeatEffects.ts)) | Unverified |
 | Dwarven Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Dwarven Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Elucidating Vision | ancestry | partial | Exact owned level-one Samsaran feat supplies darkvision to the live vision resolver independently of Rage. Character sheet presentation and other sight adapters not newly verified. ([code](../src/lib/playerBarbarianRules.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Elven Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Elven Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Empathy Incarnate | ancestry | partial | Actual DC reduction on authored Diplomacy impression/request including Assurance; rolled Gather Information critical failure upgrade and rolled success upgrade against explicit lower-level target. Fixed-result degree handling and campaign context adoption remain pending. ([code](../src/lib/ancestrySocialPassives.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
+| Esteemed Visitor | ancestry | partial | Critical failure to failure on rolled Diplomacy Gather Information and Make an Impression in explicitly authored settlement context. Dialogue shares context. Existing hotspot adoption and CI pending. ([code](../src/lib/rules/exploration/authoredSkillActions.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
+| Everflowing Revelry | ancestry | partial | Existing inflicted-Sickened save modifier plus native potion/elixir exception and Retch recovery modifier. Other consumption routes and exact-head CI unverified. ([code](../src/lib/ancestrySaveRules.ts)) | [test reference](../tests/ancestry-faun-drink.cases.ts) |
 | Extra Squishy | ancestry | partial | Native Acrobatics grant and duplicate replacement; Squeeze outcome and forced movement DC still manual. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Eye for Treasure | ancestry | partial | Native Crafting grant and Crafter's Appraisal grant; Recall Knowledge and Identify Magic routes require review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Fantastic Leaps | ancestry | partial | Horizontal Leap distance and legal landing preview use owned source bonus. Vertical Leap clause not implemented. ([code](../src/lib/rules/combat/jumping.ts)) | [test reference](../tests/rules-jumping.test.ts) |
 | Far Shot | class | engine | Shared range increment affects range penalties and maximum range. ([code](../src/lib/playerRules.ts)) | [test reference](../tests/level4-class-feats.test.ts) |
+| Fearsense | ancestry | partial | Live imprecise scent route supports 30 feet normally and 60 against Frightened targets; uses existing scent geometry, no automatic observed state. ([code](../src/lib/ancestryCombatPassives.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Fey Fellowship | ancestry | partial | Perception and saves against explicitly identified fey; social action remains manual. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Fire Savvy | ancestry | partial | Ordinary persistent fire recovery DC 10 and shared validated appropriate-assistance DC 5; smoke/ash suffocation success upgrade and fire assistance callers not newly verified. ([code](../src/lib/ancestryCombatPassives.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | First World Magic | ancestry | partial | Native cantrip choice and tradition; spell effects and heritage variants unverified. ([code](../src/lib/ancestryFeatEffects.ts)) | Unverified |
 | Forlorn | ancestry | partial | Existing compiled emotion save bonus and degree adjustment; regression added against live save path. ([code](../src/lib/rules/imports/inheritedCheckEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Friend of Fear | ancestry | partial | New Frightened applications through shared recipient condition grants reduce value by one, independent of turn-end reduction; bypassing legacy grant paths not newly verified. ([code](../src/lib/ancestryCombatPassives.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
+| Friend to All | ancestry | partial | Typed +2 circumstance modifier to modeled target-scoped Diplomacy activities with explicit non-fey/non-humanoid creature type. Unknown type and contradictory excluded traits receive no bonus. ([code](../src/lib/ancestrySocialPassives.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
 | General Training | ancestry | partial | Prerequisite-free common general feat choices; other prerequisites remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
 | Gnome Obsession | ancestry | partial | Lore choice, rank and Assurance helper; live Lore integration unverified. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
 | Gnome Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
@@ -727,41 +899,61 @@ The JSON report includes every declared dependency and source identity. No mecha
 | Halfling Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Halfling Luck | ancestry | partial | Daily fortune choice; alternate check routes and day settlement need verification. ([code](../src/lib/ancestryReactions.ts)) | Unverified |
 | Halfling Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
+| Handy with your Paws | ancestry | partial | Typed +1 Crafting for exact source-owned nonmagical shield on native Quick Repair path. Junk-backed kit exemption and ordinary recovery repair pending. ([code](../src/lib/rules/exploration/repairFeats.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Harmlessly Cute | ancestry | partial | Shameless Request grant; Deception initiative helper and social skill feat need verification. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Illusion Sense | ancestry | partial | Explicit illusion Perception/Will check adapter; automatic secret disbelief trigger and all callers not verified. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Iron Fists | ancestry | partial | Native fist trait mutation; imported and alternate unarmed attacks need review. ([code](../src/lib/pf2eBuilderData.ts)) | Unverified |
+| Jotun's Eyes | ancestry | partial | Source-owned Jotunborn feat projects darkvision in existing visibility resolver; sheet display and other sight routes not newly verified. ([code](../src/lib/playerBarbarianRules.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Kobold Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Kobold Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Leshy Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Lunge | class | partial | Native extended-reach Strike; maneuver alternatives manual. ([code](../src/lib/compendium/characterRules.ts)) | [test reference](../tests/rules-atomic-strike.fighter-strikes.cases.ts) |
 | Marshal Dedication | archetype | partial | Position-derived fear save aura; whole entry not exhaustively verified. ([code](../src/lib/rules/integration/dedicationCombatEffects.ts)) | Unverified |
 | Medic Dedication | archetype | partial | Healing and immunity override implemented; hourly master cooldown approximated by encounter. ([code](../src/lib/rules/integration/dedicationCombatEffects.ts)) | [test reference](../tests/archetype-dedications.test.ts) |
+| Mighty Dragonet | ancestry | partial | Permanent Tiny-to-Small upgrade through native sheet creation, ancestry advancement and initial tactical placement. No retraining implementation; exact-head verification pending. ([code](../src/lib/ancestryMovement.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
+| Morph-Risen | ancestry | partial | Existing +1 circumstance against morph/polymorph plus success upgrade on explicitly enemy-origin spell saves. Other hostile effect routes and ambiguous allegiance not inferred. ([code](../src/lib/ancestrySaveRules.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Mountain Strategy | ancestry | partial | Existing trait-scoped Strike damage and retaliation mark; live damage regression added; complete triggering paths need review. ([code](../src/lib/rules/imports/strikeFeatModifiers.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Natural Skill | ancestry | partial | Distinct skill choices; imported advancement parity unverified. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
 | No Escape | class | unimplemented | Reactive pursuit requires a movement trigger and legal reaction path. ([code](../docs/LOW_LEVEL_BARBARIAN_HANDOFF.md)) | Unverified |
+| Nocturnal Charm | ancestry | partial | Typed Lie, Gather Information and Make an Impression modifiers for source-verified humanoid owner and humanoid target; alternate owner creature type not implemented. ([code](../src/lib/ancestrySocialPassives.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
+| Nocturnal Tripkee | ancestry | partial | Exact level-one Tripkee acquisition supplies darkvision to the live vision resolver. First-level-only acquisition and retraining prohibition not newly verified. ([code](../src/lib/playerBarbarianRules.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Orc Ferocity | ancestry | partial | Transactional damage survival and daily use; alternate damage routes unverified. ([code](../src/lib/ancestryReactions.ts)) | [test reference](../tests/rules-atomic-strike.monster-and-press-actions.cases.ts) |
 | Orc Lore | ancestry | partial | Native Lore rank progression, two skills and duplicate replacement budget; imported parity and granted feat inventory need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Orc Sight | ancestry | partial | Vision projection; full source eligibility and import parity need review. ([code](../src/lib/ancestryFeatSlots.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Orc Weapon Familiarity | ancestry | partial | Native weapon category and rank projection; access and imported totals remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Otherworldly Magic | ancestry | partial | Native cantrip selection and spell profile; spell effects not certified. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/class-feats.test.ts) |
+| Past Life | ancestry | partial | Manual native advancement requires explicit untrained skill and new specific Lore in existing custom choice field. Grants trained proficiency and actual Additional Lore child with progression. Initial high-level builder choice and UI discoverability pending. ([code](../src/lib/advancementFeatParameters.ts)) | [test reference](../tests/foundry-compat-ancestry-advancement.test.ts) |
+| Practiced Paddler | ancestry | partial | Existing 15-foot Swim Speed now requires Paddler Shoony heritage and exact level-five feat ownership. CI pending. ([code](../src/lib/rules/combat/waterMovement.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Prairie Rider | ancestry | partial | Nature grant; traditional mount check remains open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Refined Motion in Darkness | ancestry | partial | Owned Wayang Sneak movement allowance increases by five feet, capped at Speed, through native reachability. Chained Sneak visibility exception pending. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Rock Runner | ancestry | partial | Explicit stone terrain and Balance slice; map authoring and off-guard exception need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Rough Rider | ancestry | partial | Ride grant; mount targeting and wolf companion remain open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
 | Saber Teeth | ancestry | partial | Native unarmed attack generation; source-specific traits and import parity require review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Scamper | ancestry | partial | Composed Stride, adjacency, Speed and Reactive Strike modifier; all movement variants need review. ([code](../src/lib/rules/integration/ancestryActions.ts)) | [test reference](../tests/player-verification/scamper.test.ts) |
+| Scamper Underfoot | ancestry | partial | Scoped Acrobatics bonus and enemy-space surcharge relief in native Tumble Through; exact-head CI pending. ([code](../src/lib/ancestryMovement.ts)) | [test reference](../tests/rules-ground-movement-consequences.cases.ts) |
+| Scar-Thick Skin | ancestry | partial | Ordinary persistent bleed recovery DC 10 and existing validated native Stop Bleeding assistance DC 5; other assistance adapters unverified. ([code](../src/lib/ancestryHeritageRules.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Seedpod | ancestry | partial | Native unarmed attack generation; source-specific traits and import parity require review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Slither | ancestry | partial | Grants Quick Squeeze without requiring Acrobatics training; Squeeze resolution remains manual. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Smoke Through Bamboo | ancestry | partial | Native Step allowance and difficult-ground cost gated by New Moon Sarangay heritage and exact level-five acquisition. Exact-head CI pending. ([code](../src/lib/ancestryMovement.ts)) | [test reference](../tests/rules-ground-movement-consequences.cases.ts) |
 | Snare Setter | ancestry | partial | Crafting training and Snare Crafting grant; uncommon formula access and acquisition prerequisite unresolved. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Speak with Bats | ancestry | partial | Authored bat conversation, +2 typed impression/request gated by Nyktera heritage. CI pending. ([code](../src/lib/ancestrySocialPassives.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
 | Stonemason's Eye | ancestry | partial | Crafting training and Specialty Crafting fallback; unusual stonework detection remains open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Strong Tail | ancestry | partial | Native builder advancement raises Merfolk ancestry land Speed base to 15 while preserving existing modifiers; imported and independently staged character routes not newly verified. ([code](../src/lib/ancestryMovement.ts)) | [test reference](../tests/foundry-compat-ancestry-advancement.test.ts) |
 | Sure Feet | ancestry | partial | Climb and Balance degree/off-guard helpers; live contexts need review. ([code](../src/lib/ancestryHeritageRules.ts)) | Unverified |
 | Titan Slinger | ancestry | partial | Sling-group damage die against Large+ targets; critical and imported weapon variants need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/player-verification/titan-slinger.test.ts) |
 | Tusks (Orc) | ancestry | partial | Native unarmed attack generation; source-specific traits and import parity require review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/ancestry-passive-batch.test.ts) |
 | Twin Parry | class | engine | Native action and typed AC; expires and invalidates on loss of equipment. ([code](../src/lib/playerRules.ts)) | [test reference](../tests/level4-class-feats.test.ts) |
 | Unburdened Iron | ancestry | partial | Nonarmor speed penalty reduction; armor and selection not complete. ([code](../src/lib/ancestryFeatEffects.ts)) | Unverified |
 | Undaunted | ancestry | partial | Existing compiled emotion save bonus and degree adjustment; regression added against live save path. ([code](../src/lib/rules/imports/inheritedCheckEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Undead Empathy | ancestry | partial | Explicit willing mindless undead context, simple request gate, higher-level controller requires critical success on actual outcome. Campaign authoring and CI pending. ([code](../src/lib/ancestrySocialPassives.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
+| Unwavering Guide | ancestry | partial | Owned Yaksha Scout grants every party member +2 circumstance initiative, nonstacking with other scouting; group Hustle clause not modeled. ([code](../src/lib/rules/combat/encounterExplorationSetup.ts)) | [test reference](../tests/integration-early-class-progression.ranks-speed-and-initiative.cases.ts) |
 | Unwavering Mien | ancestry | partial | Sleep degree and mental-duration helper; live duration choice and all saves need review. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Vandal | ancestry | partial | Ignore first five Hardness for existing published restraint trap melee strike adapter; training and other unattended-object/Strike routes not yet wired. ([code](../src/lib/ancestryCombatPassives.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Very Sneaky | ancestry | partial | Sneak distance increase; chained Sneak visibility exception remains open. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Voice of the Night | ancestry | partial | Authored animal conversation permission for explicitly identified bats, rats and wolves, plus existing impression bonus. CI pending. ([code](../src/lib/ancestrySocialPassives.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
+| Waterweave Tripkee | ancestry | partial | Source-owned amphibious breathing and trait projected at encounter setup, in addition to the existing Riverside swim speed. Sheet display and retraining not verified. ([code](../src/lib/rules/combat/aquaticPhysiology.ts)) | [test reference](../tests/ancestry-resistance-choices.cases.ts) |
 | Well-Met Traveler | ancestry | partial | Diplomacy training and Hobnobber grant; granted social feat not certified. ([code](../src/lib/ancestryFeatEffects.ts)) | [test reference](../tests/level1-ancestry-rules.test.ts) |
+| Woodcraft | ancestry | partial | Rolled forest Sense Direction degree adjustments; Subsist, Cover Tracks and separately tagged jungle context pending. ([code](../src/lib/rules/exploration/authoredSkillActions.ts)) | [test reference](../tests/campaign-ancestry-skill-access.cases.ts) |
 | Cornucopia | focus | manual | Explicit manual druid order spell path; resource acquisition alone is not effect automation. ([code](../src/lib/compendium/basicDruidOrderSpell.ts)) | Unverified |
 | Gravity Weapon | focus | partial | First weapon Strike ledger and spell effect; full cast routes not established. ([code](../src/lib/compendium/spellRules.ts)) | [test reference](../tests/rules-atomic-strike.ranger-and-sustain.cases.ts) |
 | Heal Animal | focus | partial | One/two-action heal variants; complete targeting/cast paths not established. ([code](../src/lib/compendium/basicDruidOrderSpell.ts)) | Unverified |
