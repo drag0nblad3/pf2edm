@@ -265,3 +265,33 @@ const latchResult=settleReservedBasicSaveHazard(latchReady.snapshot,latch,0,latc
 assert.ok(projectHazardCheckpoint(contact.progress,latch,latchReady.snapshot,latchResult));
 assert.equal(latchResult.receipt.request.choices?.spellSourceId,undefined);
 console.log('Compiled Electric Latch Rune: live campaign reservation, contact-only trigger and native checkpoint settlement.');
+
+// The isolated rune approaches leave independent companions out of the
+// recipient roster and preserve their exact persistent vitality records.
+import {createAnimalCompanion,createFamiliar} from '../src/lib/pf2eCompanions';
+import {companionVitality} from '../src/lib/campaigns/companionVitality';
+import type {CompanionProfile} from '../src/types/pf2e';
+for(const [session,scene,hazard,scout,start] of [
+ [latchSession,latchScene,latch,latchScout,latchProgress],
+ [runeSession,runeScene,rune,runeScout,runeScoutProgress],
+] as const){
+ const animal={...createAnimalCompanion('Wolf',scout.level),id:'solo-hazard-wolf',currentHp:2};
+ const familiar={...createFamiliar(scout.level,scout.ac,'Pip'),id:'solo-hazard-familiar',currentHp:1};
+ const owner={...scout,companions:[animal,familiar]};
+ const p={...start,partyCompanionHp:companionVitality([owner])};
+ const saved=structuredClone(p.partyCompanionHp);
+ assert.ok(sideOfficeChoices(scene,p,[owner]).some(c=>c.id===owner.id));
+ const isLatch=hazard.triggerKind==='touch-latch';
+ const attempt=planHazardAttempt(session,p,{kind:'entry',actor:owner,transactionId:'companion-solo-'+hazard.placementId,pressureConfirmed:!isLatch,latchContactConfirmed:isLatch,triggerSettlementReady:true},never)!;
+ assert.ok(attempt);
+ const ready=pendingHazardStrike(session,attempt.progress,[owner],ordinarySideOfficeProjection)!;
+ assert.deepEqual(ready.native.basicArea?.recipients,[{actorId:'comb-pc-'+owner.id,coverBonus:0}]);
+ assert.equal(ready.snapshot.state.combatants.length,1);
+ const result=settleReservedBasicSaveHazard(ready.snapshot,hazard,0,ready.native.basicArea!,{next:()=>.1})!;
+ const projected=projectHazardCheckpoint(attempt.progress,hazard,ready.snapshot,result)!;
+ assert.ok(projected);
+ assert.deepEqual(projected.progress.partyCompanionHp,saved);
+ const linked={...owner,companions:[{...animal,kind:'eidolon',id:'solo-hazard-eidolon'} as CompanionProfile]};
+ assert.equal(sideOfficeChoices(scene,p,[linked]).length,0);
+ assert.equal(pendingHazardStrike(session,attempt.progress,[linked],ordinarySideOfficeProjection),undefined);
+}
