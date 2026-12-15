@@ -107,6 +107,13 @@ for(const name of ['Grabbed','Restrained','Immobilized','Stunned','Unconscious']
  assert.ok(p.route==='resolver'&&!p.result.allowed,name);
  assert.equal(executeBasicAction(blocked,stand,0),blocked);
 }
+// Fleeing and Confused creatures may still Stand (Player Core conditions).
+for(const name of ['Fleeing','Confused'] as const){
+ const compelled=initialCombatantSnapshot([{...base,conditions:[{name:'Prone'},{name}]}]);
+ const after=executeBasicAction(compelled,stand,0);
+ assert.equal(after.revision,1,name);
+ assert.deepEqual(after.state[0].conditions.map(c=>c.name),[name]);
+}
 const enemyProne=initialCombatantSnapshot([{...prone.state[0],side:'enemy'}]);
 assert.equal(executeBasicAction(enemyProne,stand,0).state[0].conditions.length,0);
 
