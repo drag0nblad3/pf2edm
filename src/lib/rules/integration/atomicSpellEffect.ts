@@ -15,6 +15,7 @@ import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {rangedAttackThreats,rootManipulateReactionIssue,rootReactionWindowsEnabled} from './manipulateReactionDriver';
 import {createCastReactionStart} from './spellCastReaction';
 import {mutate as combatMutate} from './basicCombatState';
+import {planHostileConditionExpiry} from './hostileConditionExpiry';
 import {RuleRegistry} from '../core/ruleRegistry';
 import {EffectRegistry,type EffectInvocation} from '../core/effectRegistry';
 import {buildRecipientEffectPlan} from './recipientEffectPlan.mjs';
@@ -194,6 +195,10 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   },
   finalize:(initial,state,request,action,status)=>{
    const changes=planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source);
+   // A spell aimed at a foe is a hostile action; it ends the caster's own spell ward.
+   const caster=initial.find(a=>a.id===request.actorId);
+   if(primitive&&status==='completed'&&caster&&request.targetIds.some(id=>{const t=initial.find(a=>a.id===id);return !!t&&t.side!==caster.side;}))
+    changes.push(...planHostileConditionExpiry(state,request.id,request.actorId,request.targetIds.filter(id=>state.some(a=>a.id===id)),actualSource));
    if(status==='completed'&&profile&&!profile.area&&!profile.emanation&&!profile.areaTerrain)
     changes.push(...spellDefenseChanges(state,request,actualSource));
    if(status==='completed'&&primitive&&spell&&witchHex(spell)&&openWitchPatronTrigger([...state],request.actorId,g.round).some((actor,i)=>actor!==state[i]))

@@ -71,6 +71,7 @@ import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage
 import {directRegenerationDamageAuthority,nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {mitigationEventFields} from '../combat/attackVfx';
 import {groupDamage} from '../../damagePackets';
+import {attackWardIssue,attackWardTurnId} from './attackWard';
 import {dieRollerFromRandom,resolveFlatCheck,evaluateCheckDegree,applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
 import {findPreparedAider,planPreparedAid} from './preparedAid';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
@@ -177,6 +178,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  state=geometry.legacyDynamicStrike?projectCombatReadState(state,geometry.tileMap):projectAffixedWeaponRunes(state);
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===weaponId);
  if(!a||!t||!w||a.mergedFamiliar||t.mergedFamiliar||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
+ {const ward=attackWardIssue(state,a.id,t.id,attackWardTurnId(geometry.round,geometry.turnOwnerId),true);if(ward)return [ward];}
  if(!verifiedMutagenWeapon(a,w))return ['Exact temporary mutagen Strike unavailable'];
  if(isReviewedThrownWeaponId(w.id)&&(mode!=='ordinary'||reviewedCarriedThrow(a)?.id!==w.id||reviewedCarriedThrow(a)?.loaded!==true||carriedThrowStockIssue(a,{encounterId:geometry.encounter.id,round:geometry.round},w.id)))return ['Held thrown weapon or carried stock unavailable'];
  if(w.id===GUARD_CROSSBOW_ID&&(mode!=='ordinary'||reviewedGuardCrossbow(a)?.loaded!==true||guardBoltIssue(a,{encounterId:geometry.encounter.id,round:geometry.round})))return ['Loaded Crossbow or carried bolt unavailable'];

@@ -2140,6 +2140,37 @@
     ]
   },
   {
+    "id": "movement.terrain-balance",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/terrainBalance.ts",
+      "symbol": "beforeTerrainBalance"
+    },
+    "testCandidate": "tests/rules-atomic-strike.primitive-spell-area.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardMovementHandler.ts: beforeStep rolls Balance (better of Reflex or Acrobatics) when a Stride, Sneak or Tumble moves onto a balance surface; success makes the surface difficult for the rest of the move",
+      "src/lib/rules/integration/basicCombatContext.ts: the move request declares the failure choice (stop or fall); critical failure always falls (Prone, turn ends)",
+      "src/lib/rules/integration/temporaryBattlefieldTerrain.ts: terrain grants carry the balance policy and spell DC (Grease via effect.terrain-zone)",
+      "src/lib/rules/integration/groundMovement.ts: routes onto a balance surface settle only through the native resolver; jump landings on one are refused"
+    ]
+  },
+  {
+    "id": "effect.attack-ward",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/attackWard.ts",
+      "symbol": "planAttackWardSave"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativePrimitiveAttackWard.ts: effect.attack-ward leaf grants the ward with the caster's spell DC (Sanctuary)",
+      "src/lib/rules/integration/strikeWindows.ts: beginStrikePhase rolls the attacker's save before every Strike against a ward; failure wastes the Strike",
+      "src/lib/rules/integration/atomicStrike.ts: strikePilotIssues refuses attackers barred for the turn or the duration",
+      "src/lib/rules/integration/primitiveSpellBinding.ts: spell attacks against a warded target are refused until they get a ward save step",
+      "src/lib/rules/integration/hostileConditionExpiry.ts: the holder's hostile Strike or foe-targeted spell ends the ward"
+    ]
+  },
+  {
     "id": "strike.published-ranged-admission",
     "stage": "integrated",
     "implementation": {

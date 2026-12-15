@@ -5,7 +5,7 @@ import {projectCombatReadState} from './combatReadProjection';
 export const probe=(id:string,side:'pc'|'enemy',x:number,level:number):Combatant=>({
  id,name:id,side,x,y:0,zFt:0,level,actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],
  attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:10+level*2,
- saves:{fortitude:level+4,reflex:level+4,will:level+4},speedFt:25,vision:'normal',initiative:1,
+ saves:{fortitude:level+4,reflex:level+4,will:level+4},skills:{},speedFt:25,vision:'normal',initiative:1,
 } as unknown as Combatant);
 
 export function arena(encounter?:Partial<CombatEncounterData>):CombatEncounterData{

@@ -24,6 +24,8 @@ export const sourceContracts={
  // A source-owned light emitter attached to the recipient; radii, lifetime and cap are reviewed source data.
  'effect.illumination':i=>exact(i,['recipient','brightRadiusFt','dimRadiusFt','magical','lifetime','maxActivePerOrigin'])&&i.recipient==='recipient'&&pos(i.brightRadiusFt)&&pos(i.dimRadiusFt)&&i.magical===true&&i.lifetime==='until-daily-preparations'&&pos(i.maxActivePerOrigin)?{scope:'target',operation:'effect.illumination',data:i,requires:['illumination-policy','owning-application']}:issue('Expected a reviewed attached light emitter'),
  'effect.armed-check-bonus':i=>exact(i,['recipient','grant','value','bonusType','expires','immunityRounds'])&&i.recipient==='recipient'&&text(i.grant)&&pos(i.value)&&i.bonusType==='status'&&i.expires==='origin-next-turn-start'&&pos(i.immunityRounds)?{scope:'target',operation:'effect.armed-check-bonus',data:i,requires:['armed-bonus-consumption','owning-application']}:issue('Expected a one-use armed check bonus with temporary immunity'),
+ // A spell ward on one creature: attackers save against the caster's spell DC first (attackWard.ts).
+ 'effect.attack-ward':i=>exact(i,['recipient','save','durationRounds'])&&i.recipient==='recipient'&&i.save==='will'&&pos(i.durationRounds)?{scope:'target',operation:'effect.attack-ward',data:i,requires:['spell-dc','attack-ward-gate']}:issue('Expected a reviewed attack ward'),
  // Self-only fortune on the caster's next attack roll this turn, with temporary immunity.
  'effect.next-attack-fortune':i=>exact(i,['recipient','grant','expires','immunityRounds'])&&i.recipient==='self'&&text(i.grant)&&i.expires==='origin-turn-end'&&pos(i.immunityRounds)?{scope:'target',operation:'effect.next-attack-fortune',data:i,requires:['fortune-consumption','owning-application']}:issue('Expected a self-only next-attack fortune with temporary immunity'),
  // Temporary fundamental runes on one weapon the recipient wields; the weapon is the caster's cast-time choice.
@@ -32,10 +34,12 @@ export const sourceContracts={
   const d=i.damage,clock=i.duration;
   const next=exact(clock,['boundary','owner','turn'])&&['start','end'].includes(clock.boundary)&&['origin','recipient'].includes(clock.owner)&&clock.turn==='next'&&(i.anchor==='target-space'||clock.owner==='origin');
   const rounds=exact(clock,['value','unit'])&&clock.unit==='round'&&pos(clock.value)&&clock.value<=600;
-  if(!exact(i,['anchor','difficult','duration'],['damage'])||!['target-space','target-and-adjacent','cast-area'].includes(i.anchor)||typeof i.difficult!=='boolean'||!i.difficult&&!d||!(next||rounds)||
+  const b=i.balance;
+  if(!exact(i,['anchor','difficult','duration'],['damage','balance'])||!['target-space','target-and-adjacent','cast-area'].includes(i.anchor)||typeof i.difficult!=='boolean'||!i.difficult&&!d&&!b||!(next||rounds)||
+    b!==undefined&&(!exact(b,['statistic','alternativeSkill'])||b.statistic!=='reflex'||b.alternativeSkill!=='acrobatics'||i.anchor!=='cast-area')||
     d!==undefined&&(!exact(d,['formula','type','trigger'],['save'])||!incrementFormula(d.formula)||!['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'].includes(d.type)||!['enter-square','enter-area','start-turn','end-turn','enter-area-or-start-turn'].includes(d.trigger)||
     d.save!==undefined&&(!exact(d.save,['statistic','basic'])||!['fortitude','reflex','will'].includes(d.save.statistic)||d.save.basic!==true)))return issue('Expected bounded ground terrain, explicit trigger and finite turn duration');
-  return {scope:i.anchor==='cast-area'?'action':'target',operation:'terrain.zone',data:i,requires:['owning-application','authoritative-area-cells','duration-policy','terrain-contact-authority',...(d?.save?['original-save-dc']:[])]};
+  return {scope:i.anchor==='cast-area'?'action':'target',operation:'terrain.zone',data:i,requires:['owning-application','authoritative-area-cells','duration-policy','terrain-contact-authority',...(d?.save||b?['original-save-dc']:[])]};
  },
  'effect.recurring-healing':i=>{
   const rounds=i.duration?.value;

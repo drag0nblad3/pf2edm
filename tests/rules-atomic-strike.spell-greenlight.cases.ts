@@ -46,7 +46,8 @@ assert.deepEqual(guidanceProbe?.issues,[],JSON.stringify(guidanceProbe));
 const blessProbe=levelOneKyra.flatMap(c=>probeCasterSpells(c)).find(p=>p.name==='Bless');
 assert.equal(blessProbe?.route,'compiled-effect',JSON.stringify(blessProbe));
 assert.deepEqual(blessProbe?.issues,[],JSON.stringify(blessProbe));
-assert.deepEqual(byName('Grease')?.issues,['bind:manual-only-spell']);
+// Grease's area runs natively; the single-object target choice is still a recorded follow-up.
+assert.deepEqual(byName('Grease')?.issues,['bind:terrain-manual-followup']);
 assert.equal(missingRoute({summonSubtype:'construct'} as SpellEntry),'summon');
 console.log('Spell greenlight: real level-5 campaign casters execute native compiled and direct/area save routes; unrouted spells name their missing route family passed');
 
@@ -243,4 +244,43 @@ assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
  assert.equal(lethal.status,'completed',JSON.stringify(lethal).slice(0,400));
  assert.equal(lethal.snapshot.state.find(c=>c.id===foe.id)!.x,6);
  console.log('Hand of the Apprentice: native hurled-weapon spell attack with Strike damage and critical specialization.');
+}
+// Sanctuary: attackers save against the caster's spell DC before attacking
+// the ward; failure wastes the Strike without MAP; the holder's own hostile
+// action ends it; warded targets refuse spell attacks (no ward step yet).
+{
+ const {buildCastOptions}=await import('../src/lib/rules/spellcasting/castOptions');
+ const {initialCombatantSnapshot,dispatchCombatAction}=await import('../src/lib/rules/integration/basicCombatActions');
+ const {compiledEffectSpellRequest,executeCompiledEffectSpell}=await import('../src/lib/rules/integration/atomicSpellEffect');
+ const {SeededRandom}=await import('../src/lib/rules/core/transactionSupport');
+ const {attackWardCondition}=await import('../src/lib/rules/integration/attackWard');
+ const kyra=initializeCombatants(createStarterRoster(1).filter(pc=>pc.id==='iconic-kyra'),arena,[]).filter(c=>c.side==='pc')[0];
+ const option=buildCastOptions(kyra).find(o=>o.usable&&(o.spell as SpellEntry).name==='Sanctuary')!;
+ assert.ok(option,'Kyra can cast Sanctuary');
+ const caster={...kyra,x:0,y:0,zFt:0,heroPoints:0,actionsRemaining:3};
+ const foe={...kyra,id:'ward-foe',name:'ward-foe',side:'enemy',x:1,y:0,zFt:0,heroPoints:0,currentHp:99,maxHp:99,conditions:[],feats:[],spellcasters:[],focusSpells:[],actionsRemaining:3,attacksThisTurn:0,saves:{...kyra.saves,will:0}} as typeof kyra;
+ const spellG={encounter:{...arena,enemies:[]},tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id} as unknown as Parameters<typeof executeCompiledEffectSpell>[3];
+ const selection={actorId:caster.id,optionKey:option.key,rank:1,actionCost:2 as const};
+ const snap=initialCombatantSnapshot([caster,foe]);
+ const cast=executeCompiledEffectSpell(snap,compiledEffectSpellRequest('ward-cast',selection,caster.id),snap.revision,spellG,new SeededRandom(1));
+ assert.equal(cast.status,'completed',JSON.stringify(cast).slice(0,400));
+ const ward=attackWardCondition(cast.snapshot.state.find(c=>c.id===caster.id)!);
+ assert.ok(ward?.attackWard&&ward.attackWard.dc>10&&ward.durationRounds===10,JSON.stringify(ward));
+ // The foe's turn: a natural 1 Will save critically fails and wastes the Strike.
+ const strikeG={encounter:spellG.encounter,tileMap:new Map(),strike:{...spellG,turnOwnerId:foe.id}} as never;
+ const weaponId=foe.weapons.find(w=>!w.isRanged)!.id;
+ const struck=dispatchCombatAction(cast.snapshot,{id:'ward-strike',actorId:foe.id,actionId:'basic:strike',targetIds:[caster.id],choices:{weaponId}},cast.snapshot.revision,strikeG,{next:()=>0});
+ assert.ok(struck.route.route==="resolver"&&struck.route.result.status==="completed",JSON.stringify((struck.route as {result?:{issues?:unknown}}).result?.issues));
+ const after=struck.snapshot.state.find(c=>c.id===foe.id)!,warded=struck.snapshot.state.find(c=>c.id===caster.id)!;
+ assert.equal(warded.currentHp,caster.currentHp,'the wasted Strike deals no damage');
+ assert.equal(after.attacksThisTurn,0,'a wasted attack adds no multiple attack penalty');
+ assert.deepEqual(attackWardCondition(warded)?.attackWard?.barred,[foe.id]);
+ const again=dispatchCombatAction(struck.snapshot,{id:'ward-strike-2',actorId:foe.id,actionId:'basic:strike',targetIds:[caster.id],choices:{weaponId}},struck.snapshot.revision,strikeG,{next:()=>0.99});
+ assert.notEqual(again.route.route==='resolver'&&again.route.result.status,'completed','a barred creature cannot attack the ward');
+ // The holder's own Strike is hostile and ends the ward.
+ const ownG={encounter:spellG.encounter,tileMap:new Map(),strike:{...spellG,round:2,turnOwnerId:caster.id}} as never;
+ const own=dispatchCombatAction(struck.snapshot,{id:'ward-own',actorId:caster.id,actionId:'basic:strike',targetIds:[foe.id],choices:{weaponId:caster.weapons.find(w=>!w.isRanged)!.id}},struck.snapshot.revision,ownG,{next:()=>0.5});
+ assert.ok(own.route.route==='resolver'&&own.route.result.status==='completed',JSON.stringify(own.route).slice(0,600));
+ assert.equal(attackWardCondition(own.snapshot.state.find(c=>c.id===caster.id)!),undefined,'hostile action ends Sanctuary');
+ console.log('Sanctuary: native attack ward with Will save gate, wasted Strike and hostile-action ending.');
 }

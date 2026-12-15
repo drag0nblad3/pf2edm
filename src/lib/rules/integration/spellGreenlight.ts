@@ -197,7 +197,7 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string):Spel
          else if(!harmed||harmed.currentHp>opposite.currentHp||harm.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:vitality-opposite-physiology-settlement');
          else if(!harm.receipt.events.some(e=>e.type==='check.degree'&&(e.data as {subjectId?:unknown;statistic?:unknown}).subjectId===opposite.id&&(e.data as {statistic?:unknown}).statistic==='fortitude'))modeIssues.add('probe:vitality-opposite-physiology-no-save');
         }
-        if(primitiveProfile?.areaTerrain&&result.status==='completed'&&!combatTerrainRoster(result.snapshot.state,geometry.encounter).some(z=>z.difficult))modeIssues.add('probe:terrain-not-settled');
+        if(primitiveProfile?.areaTerrain&&result.status==='completed'&&!combatTerrainRoster(result.snapshot.state,geometry.encounter).some(z=>z.difficult||!!z.balance))modeIssues.add('probe:terrain-not-settled');
         if(primitiveProfile?.row.manualFollowups?.length)modeIssues.add(primitiveProfile.areaTerrain?'bind:terrain-manual-followup':'bind:manual-followup');
         if(primitiveProfile&&'lightCounteraction' in primitiveProfile.row)modeIssues.add('bind:light-counteraction-legacy-or-unowned-emitter-unmigrated');
         if(resolved.traits?.includes('attack')&&result.status==='completed'){

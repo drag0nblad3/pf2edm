@@ -7,6 +7,7 @@ import {classFeatMovementReactionDefense} from '../combat/classFeatPassives';
 import {blessedSwiftnessReactionDefense} from '../progression/champion';
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange,interceptRecipient,interceptClearChange,rawPhysicalInterceptPackets} from './guardianIntercept';
 import {planHostileConditionExpiry} from './hostileConditionExpiry';
+import {applyAttackWardSave,attackWardTurnId,planAttackWardSave} from './attackWard';
 import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
 import {SACRIFICE_PAYMENT} from './protectorsSacrifice';
 import {defensiveCandidates,applyDefensiveReaction,applyCringePenalty} from './strikeDefensiveReactions';
@@ -87,7 +88,18 @@ export function beginStrikePhase(state:readonly Combatant[],input:StrikeInput,ge
  if(issues.length)throw Error(issues.join('; '));
  // Every admitted Strike is a hostile action, even when its check misses.
  const expiry=planHostileConditionExpiry(state,input.instance.id,input.instance.actorId,[input.targetId],strikeSource);
- const working=expiry.length?apply(state,expiry,geometry):state;
+ let working=expiry.length?apply(state,expiry,geometry):state;
+ // A spell ward makes the attacker save before attacking; failure wastes the Strike.
+ const ward=planAttackWardSave(working,input.instance.id,input.instance.actorId,input.targetId,attackWardTurnId(geometry.round,geometry.turnOwnerId),dieRollerFromRandom(random),strikeSource);
+ if(ward){
+   working=applyAttackWardSave(working,ward.change);
+   const wardEvent=event(input,'check.after',{kind:'save',save:'will',natural:ward.natural,total:ward.total,dc:ward.dc,degree:ward.degree,window:'attack-ward'});
+   if(!ward.proceeds){
+     const reactionDebit=reaction&&!alreadyPaidReaction?[change(input.instance.id+':strike.reaction','strike.reaction',input.instance.actorId,grindylowReactionDebit(working.find(a=>a.id===input.instance.actorId)!,working.find(a=>a.id===input.instance.actorId)!.weapons.find(w=>w.id===input.weaponId)!,geometry.encounter.id))]:[];
+     return {status:'finished',changes:[...expiry,ward.change,...reactionDebit],events:[wardEvent],trace:[]};
+   }
+   expiry.push(ward.change);
+ }
  const trigger=event(input,'check.before',{window:'targeting',weaponId:input.weaponId});
  const options=defensiveCandidates(working,trigger,geometry);
  if(options.length){
