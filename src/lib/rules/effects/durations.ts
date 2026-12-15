@@ -4,7 +4,7 @@
 export type Boundary = 'start' | 'end';
 export type EffectDuration =
   | { kind: 'until-removed' }
-  | { kind: 'turns'; actorId: string; boundary: Boundary; remaining: number }
+  | { kind: 'turns'; actorId: string; boundary: Boundary; remaining: number; elapsedExpiresAtSeconds?:number }
   | { kind: 'elapsed'; expiresAtSeconds: number }
   | { kind: 'encounter'; encounterId: string }
   | { kind: 'daily-preparations'; actorId: string }
@@ -23,7 +23,7 @@ export interface TurnSustainedDuration extends TurnSustainClock { kind:'sustaine
 export type DurationEvent =
   | { kind: 'turn'; actorId: string; boundary: Boundary }
   | { kind: 'time'; nowSeconds: number }
-  | { kind: 'encounter-end'; encounterId: string }
+  | { kind: 'encounter-end'; encounterId: string; nowSeconds?:number }
   | { kind: 'daily-preparations'; actorId: string };
 
 /** Reject malformed runtime boundary events rather than ticking a clock
@@ -35,7 +35,7 @@ export function isValidDurationEvent(event:unknown):event is DurationEvent{
  switch(e.kind){
   case 'turn':return validId(e.actorId)&&(e.boundary==='start'||e.boundary==='end');
   case 'time':return validTime(e.nowSeconds);
-  case 'encounter-end':return validId(e.encounterId);
+  case 'encounter-end':return validId(e.encounterId)&&(e.nowSeconds===undefined||Number.isSafeInteger(e.nowSeconds)&&validTime(e.nowSeconds));
   case 'daily-preparations':return validId(e.actorId);
   default:return false;
  }
@@ -45,6 +45,12 @@ export function advanceDuration(duration: EffectDuration, event: DurationEvent):
   switch (duration.kind) {
     case 'turns':
       if (duration.remaining <= 0) return null;
+      // Only a finite origin-start application with an independently bound
+      // absolute deadline can switch clocks. Never infer it from turns left.
+      if(event.kind==='encounter-end'&&duration.elapsedExpiresAtSeconds!==undefined){
+        if(event.nowSeconds===undefined)return duration;
+        return event.nowSeconds>=duration.elapsedExpiresAtSeconds?null:{kind:'elapsed',expiresAtSeconds:duration.elapsedExpiresAtSeconds};
+      }
       if (event.kind !== 'turn' || event.actorId !== duration.actorId || event.boundary !== duration.boundary) return duration;
       return duration.remaining === 1 ? null : { ...duration, remaining: duration.remaining - 1 };
     case 'sustained':
@@ -96,7 +102,7 @@ export function isValidEffectDuration(duration:unknown):duration is EffectDurati
  const d=duration as Record<string,unknown>;
  switch(d.kind){
   case 'until-removed':return true;
-  case 'turns':return validId(d.actorId)&&(d.boundary==='start'||d.boundary==='end')&&typeof d.remaining==='number'&&Number.isSafeInteger(d.remaining)&&d.remaining>0;
+  case 'turns':return validId(d.actorId)&&(d.boundary==='start'||d.boundary==='end')&&typeof d.remaining==='number'&&Number.isSafeInteger(d.remaining)&&d.remaining>0&&(d.elapsedExpiresAtSeconds===undefined||d.boundary==='start'&&Number.isSafeInteger(d.elapsedExpiresAtSeconds)&&validTime(d.elapsedExpiresAtSeconds));
   case 'elapsed':return validTime(d.expiresAtSeconds);
   case 'encounter':return validId(d.encounterId);
   case 'daily-preparations':return validId(d.actorId);

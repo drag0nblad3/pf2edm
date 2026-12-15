@@ -37,6 +37,15 @@ assert.deepEqual(advanceCompiledEffects(state,{kind:'turn',actorId:'caster',boun
 const elapsed=activateCompiledEffect(emptyCompiledEffects(),flames,{...activation,clock:{kind:'elapsed',nowSeconds:100}});
 assert.equal(advanceCompiledEffects(elapsed,{kind:'time',nowSeconds:159}).state.groups.length,1);
 assert.deepEqual(advanceCompiledEffects(elapsed,{kind:'time',nowSeconds:160}).state,emptyCompiledEffects());
+const clocked=activateCompiledEffect(emptyCompiledEffects(),flames,{...activation,clock:{kind:'combat',encounterId:'encounter',turnOwnerId:'caster',phase:'during-turn',nowSeconds:100}});
+const afterTurn=advanceCompiledEffects(clocked,{kind:'turn',actorId:'caster',boundary:'start'}).state;
+const between=advanceCompiledEffects(afterTurn,{kind:'encounter-end',encounterId:'encounter',nowSeconds:130}).state;
+assert.deepEqual(between.groups[0].duration,{kind:'elapsed',expiresAtSeconds:160});
+assert.equal(between.groups[0].id,clocked.groups[0].id);
+assert.deepEqual(between.modifiers,clocked.modifiers);
+assert.equal(resolveCompiledEffectModifier(between,'target','fortitude',[],undefined,{nowSeconds:159}).total,1);
+assert.equal(resolveCompiledEffectModifier(between,'target','fortitude',[],undefined,{nowSeconds:160}).total,0);
+assert.deepEqual(advanceCompiledEffects(between,{kind:'time',nowSeconds:160}).state,emptyCompiledEffects());
 const mixed:CompiledEffectDefinition={...flames,source:{...flames.source,id:'spell-effects:fixture'},members:[
  {kind:'modifier',id:'spell-effects:fixture/rule:0',selectors:['will'],type:'status',value:2,predicate:{all:[{option:'effect:trait:fear'}]},requiresEffectTraits:true},
  {kind:'condition',id:'spell-effects:fixture/rule:1',name:'dazzled',conditionSourceId:'conditions:fixture',reference:'fixture',match:'exact-source'}
