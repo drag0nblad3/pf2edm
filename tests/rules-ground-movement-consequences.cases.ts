@@ -383,6 +383,7 @@ import {movementTraversalProfile,movementTraversalStep} from '../src/lib/rules/c
  // independently of whether the source is a tile or spell-created terrain.
 import {activateCompiledEffect as activateContactDefense,emptyCompiledEffects as emptyContactEffects,type CompiledEffectDefinition as ContactDefenseDefinition} from '../src/lib/rules/effects/compiledEffects';
 import {resolveTerrainContact as resolveTimedTerrainContact} from '../src/lib/rules/integration/terrainContactResolution';
+import {settleForcedTerrainContacts as settleTimedForcedTerrain} from '../src/lib/rules/integration/forcedTerrainContacts';
 import {planTemporaryTerrainDamage as planTimedTerrainDamage} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 {
  const target:Combatant={...mover,level:2,initiative:15,currentHp:40,maxHp:40,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false};
@@ -406,5 +407,10 @@ import {planTemporaryTerrainDamage as planTimedTerrainDamage} from '../src/lib/r
  for(const [now,expected] of [[159,'success'],[160,'failure'],[undefined,'failure']] as const){
   const resolved=resolveTimedTerrainContact([protectedTarget],hit,()=>11,undefined,now);
   assert.equal(resolved.check?.degree,expected);
+  const forced=settleTimedForcedTerrain(start.state,target.id,[{x:1,y:0,zFt:0,cost:5}],{encounter,tileMap,turnOwnerId:target.id,nowSeconds:now},sides=>sides===20?11:1);
+  assert.equal(forced.hits[0]?.check?.degree,expected);
+  assert.equal(forced.state[0].x,1);
+  assert.equal(forced.state[0].actionsRemaining,target.actionsRemaining);
+  assert.equal(forced.state[0].currentHp,expected==='success'?38:36);
  }
 }
