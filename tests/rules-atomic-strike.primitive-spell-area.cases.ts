@@ -659,6 +659,7 @@ console.log('Acid Grip: native persistent acid Speed penalty and caster-chosen p
 import {sustainTerrainRequest,sustainableTerrain} from '../src/lib/rules/integration/terrainSustain';
 import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {sharedCurrentHp} from '../src/lib/rules/integration/dyingState';
 {
  const spell=resolvePrimitiveSpell('Animated Assault',2,'arcane',3);
  const caster={...spellHero,x:0,y:0,zFt:0,level:3,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,spellDC:30,slotsMax:{2:1},slotsUsed:{},spells:[spell]}]};
@@ -709,6 +710,15 @@ import {resumeCombatAction} from '../src/lib/rules/integration/basicCombatAction
  assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
  assert.ok(done.snapshot.state.find(c=>c.id===hero.id)!.currentHp<hero.currentHp&&done.snapshot.state.find(c=>c.id===foe.id)!.currentHp<hp);
  assert.deepEqual(Object.keys(done.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='terrain.sustain')!.data).sort(),['decisions','grantId','tape']);
+ // A summoner and eidolon in the area share Hit Points: the repeat damages the pool once.
+ const summoner={...foe,id:'assault-summoner',name:'Summoner',side:'pc' as const,heroPoints:0,x:5,y:5};
+ const eidolon={...summoner,id:'assault-eidolon',name:'Eidolon',companionKind:'eidolon' as const,masterCombatantId:summoner.id,x:5,y:6};
+ const pairSnap=initialCombatantSnapshot([...next.state,summoner,eidolon]);
+ const pair=dispatchCombatAction(pairSnap,sustainTerrainRequest('sustain-pair',caster.id,zone.id),pairSnap.revision,ground,{next:()=>.01});
+ assert.ok(pair.route.route==='resolver'&&pair.route.result.status==='completed',JSON.stringify(pair.route));
+ const pool=(st:readonly Combatant[])=>sharedCurrentHp(st.find(c=>c.id===summoner.id)!,st.find(c=>c.id===eidolon.id));
+ assert.equal(pool(pairSnap.state)-pool(pair.snapshot.state),2,'shared pool takes the greater result once, not twice');
+ assert.equal(pair.snapshot.receipts.at(-1)!.events.filter(e=>e.type==='damage.after'&&[summoner.id,eidolon.id].includes(e.targetIds[0])).length,1);
  // Without a Sustain this turn, the zone ends at the end of the caster's turn.
  const lapsed=turn(next,caster.id,2,'end-3');
  assert.equal(sustainableTerrain(lapsed.state,geometry.encounter,caster.id).length,0);
