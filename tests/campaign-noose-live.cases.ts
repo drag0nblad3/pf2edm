@@ -125,3 +125,21 @@ import type {CompanionProfile} from '../src/types/pf2e';
  assert.equal(nooseChoices(scene,p,linked).length,0);
  assert.equal(planNooseAction(session,p,linked,enter,'linked-noose',{next:()=>{throw Error('Shared pool must remain unsupported');}}),undefined);
 }
+
+import {activateCompiledEffect,emptyCompiledEffects,type CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEffects';
+{
+ const owner={...pc,sessionEffectClock:{sessionStartSeconds:3600}},id='comb-pc-'+pc.id;
+ const source={id:'spell:carried-noose-defense',kind:'spell' as const,name:'Carried resistance',origin:'test'};
+ const definition:CompiledEffectDefinition={source,duration:{kind:'origin-start-or-elapsed',rounds:1,seconds:6},members:[{kind:'damage-defense',id:source.id+'/rule:0',defense:'resistance',damageType:'bludgeoning',value:5}]};
+ const effects=activateCompiledEffect(emptyCompiledEffects(),definition,{id:'noose-resistance',originId:id,recipientId:id,clock:{kind:'elapsed',nowSeconds:3600}});
+ const saved={...base,partyCompiledEffects:{[pc.id]:{settledAtSeconds:3600,state:effects}}};
+ const protectedEntry=planNooseAction(session,saved,[owner],enter,'protected-entry',{next:()=>.5})!;
+ assert.ok(protectedEntry?.nooseEncounter);
+ assert.equal(protectedEntry.partyHp[pc.id],93);
+ assert.equal(nooseCheckpointIssue(session,JSON.parse(JSON.stringify(protectedEntry)),[pc.id]),undefined);
+ const next=planNooseAction(session,JSON.parse(JSON.stringify(protectedEntry)),[owner],{kind:'end'},'protected-end',{next:()=>0})!;
+ assert.ok(next?.nooseEncounter);
+ assert.equal(next.nooseEncounter.effectNowSeconds,3606);
+ assert.equal(next.nooseEncounter.snapshot.state[0].compiledEffects,undefined);
+ assert.equal(nooseCheckpointIssue(session,next,[pc.id]),undefined);
+}
