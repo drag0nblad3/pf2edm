@@ -79,8 +79,8 @@ export function spawnEncounterEnemies(
       ac: enemy.ac,
       speedFt: enemy.speedFt,
       perception: enemy.perception,
-      // Ambushers use Stealth for initiative (RAW: the activity you were doing sets the initiative skill).
-      initiative: d20() + (encounter.isAmbush && typeof enemy.skills?.stealth === 'number' ? enemy.skills.stealth : enemy.perception),
+      // Resolve the one initiative die against the live actor statistics below.
+      initiative: d20(),
       saves: { ...enemy.saves },
       skills: { ...enemy.skills },
       weapons: enemy.weapons.map((w) => ({ ...w, loaded: w.id===thrown?.weaponId?thrown.initiallyReady:w.id!==DOCKHAND_BOTTLE_ID })),
@@ -126,11 +126,11 @@ export function spawnEncounterEnemies(
       subtitle: `Lvl ${enemy.level} ${enemy.traits.slice(0, 2).join(' ')}`,
       defeated: false,
     };
-    // The printed Perception is the base, not an initiative-specific total.
-    // Preserve the existing Stealth ambush route and its single d20 roll.
-    if (!(encounter.isAmbush && typeof enemy.skills?.stealth === 'number')) {
-      actor.initiative += resolveCombatPerceptionCheck(actor,{initiative:true}).total - actor.perception;
-    }
+    // Both initiative statistics use the shared modifier owners. Perception
+    // initiative-only bonuses must not spill over to Stealth initiative.
+    actor.initiative += encounter.isAmbush&&typeof enemy.skills?.stealth==='number'
+      ?resolveCombatSkillCheck(actor,'stealth',[],'rolled-skill','initiative').total
+      :resolveCombatPerceptionCheck(actor,{initiative:true}).total;
     const grip=projectPublishedReloadGrip(actor,encounter);
     const placed=reconcileWaterbound(grip?{...actor,...grip}:actor,tileMap);
     combatants.push(waterboundReactionBlocked(placed)?{...placed,actionsRemaining:Math.min(2,placed.actionsRemaining)}:placed);
@@ -171,7 +171,7 @@ export function applyPostSpawnExploration(
         const precise=preciseSightPossible(a,t,encounter,tiles,lights,encounter.darknessZones??[]);
         if(!precise&&!impreciseArchetypeSense(a,t,tiles))return t;
         natural??=(d20??rollD20)();
-        const check=resolveRolledPerceptionCheck(a,natural,10+getEffectiveSkill(t,'stealth'),{againstActorId:t.id,hearingBased:false,visionOnlyPrecise:precise});
+        const check=resolveRolledPerceptionCheck(a,natural,10+getEffectiveSkill(t,'stealth'),{againstActorId:t.id,targetTraits:t.traits,hearingBased:false,visionOnlyPrecise:precise});
         const next=seekOutcome('undetected',check.degree);
         if(next==='undetected')return t;
         return {...t,conditions:setDetectionFor(t.conditions,a.id,precise?next:'hidden',observers.map(o=>o.id))};
