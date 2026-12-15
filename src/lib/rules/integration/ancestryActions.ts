@@ -1,3 +1,6 @@
+import {planPreparedAid,settlePreparedAid} from './preparedAid';
+import {consumeCriticalCooperation} from '../imports/archetypeGrants';
+import {ALL_SKILLS} from '../../pf2eRules';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {MONSTER_SCAMPER,monsterScamperSource,ownsMonsterScamper} from './publishedScamper';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
@@ -264,9 +267,23 @@ export function applyAncestryActionChange(state: readonly Combatant[], change: S
   if (change.type === 'ancestry.consume-guidance') {
     return state.map((c) => (c.id === change.entityId ? { ...c, conditions: consumeGuidance(c.conditions) } : c));
   }
+  if(change.type==='ancestry.prepared-skill-aid'||change.type==='ancestry.consume-cooperation'){
+    const actor=state.find(c=>c.id===change.entityId),target=state.find(c=>c.id===d.targetId&&!c.defeated);
+    const skill=ALL_SKILLS.find(s=>s.key===d.skill)?.key;
+    if(!actor||!target||!skill||typeof d.action!=='string'||!d.action)throw Error('Invalid skill cooperation receipt');
+    if(change.type==='ancestry.consume-cooperation')return state.map(c=>c.id===actor.id?{...c,conditions:consumeCriticalCooperation(c,target.id,d.action as string,skill)}:c);
+    const helped=state.find(c=>c.id===d.helpedId);
+    const natural=d.natural;
+    if(!helped||target.id===helped.id||natural!==null&&(typeof natural!=='number'||!Number.isSafeInteger(natural)||natural<1||natural>20))throw Error('Invalid prepared skill Aid evidence');
+    const plan=planPreparedAid(state,helped,()=>{if(typeof natural!=='number')throw Error('Missing Aid die');return natural;},skill);
+    if(!plan||plan.aider.id!==actor.id||plan.natural!==natural||plan.degree!==d.degree)throw Error('Invalid prepared skill Aid source');
+    const next=settlePreparedAid(state,helped.id,actor.id,skill,{task:{targetId:target.id,action:d.action},degree:plan.degree});
+    if(!next)throw Error('Prepared skill Aid unavailable');
+    return next;
+  }
   if(change.type==='ancestry.remove-self-condition'){
-    if(typeof d.name!=='string')throw Error('Missing self condition identity');
-    return state.map(c=>c.id===change.entityId?{...c,conditions:c.conditions.filter(k=>!(k.name===d.name&&k.sourceId===c.id))}:c);
+    if(typeof d.name!=='string'||d.targetId!==undefined&&typeof d.targetId!=='string')throw Error('Missing self condition identity');
+    return state.map(c=>c.id===change.entityId?{...c,conditions:c.conditions.filter(k=>!(k.name===d.name&&k.sourceId===c.id&&(d.targetId===undefined||k.vsId===d.targetId)))}:c);
   }
   if (change.type === 'ancestry.condition') {
     const condition = d.condition as unknown as ConditionInstance;
