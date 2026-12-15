@@ -154,3 +154,22 @@ assert.equal(first.total,2);assert.equal(first.scopedOptions,2);assert.equal(fir
 assert.equal(first.sourceShortfall,1);assert.equal(first.remainingWhole,3);assert.equal(first.remainingScoped,1);
 assert.equal(depth.find(r=>r.group==='Samsaran'&&r.level===5)?.wholeReviewed,1);
 assert.equal(depth.find(r=>r.group==='Merfolk'&&r.level===1)?.sourceShortfall,3);
+
+// Discovery of existing reviewed production catalogs is scoped data evidence,
+// including exact embedded creature IDs, not whole-creature automation.
+const reviewedCatalogs=readRuntimeCatalogBindings((path:string)=>{
+ if(path.endsWith('/reviewed-direct-save-admission.json'))return JSON.stringify({records:[{id:'spells:save',ranks:[1,2]}]});
+ if(path.endsWith('/reviewed-enemy-strike-riders.json'))return JSON.stringify({records:[{root:'npc:root',item:'npc:root/item:damage'}]});
+ if(path.endsWith('/reviewed-enemy-strike-save-riders.json'))return JSON.stringify({records:[{root:'npc:root',item:'npc:root/item:save'}]});
+ if(path.endsWith('/reviewed-formula-grants.json'))return JSON.stringify({grants:[{feat:'feats:formula',pools:[{id:'base'}]}]});
+ if(path.endsWith('/reviewed-item-spell-activations.json'))return JSON.stringify({records:[{equipmentId:'equipment:activation',spellSourceId:'spells:cast'}]});
+ return JSON.stringify({records:[]});
+});
+assert.equal(reviewedCatalogs.bindings.length,7);
+assert.ok(reviewedCatalogs.bindings.every(b=>b.stage==='catalogued'));
+assert.ok(!reviewedCatalogs.bindings.some(b=>b.sourceId==='npc:root'||b.sourceId==='spells:cast'));
+assert.ok(reviewedCatalogs.bindings.some(b=>b.sourceId==='npc:root/item:damage'));
+assert.ok(reviewedCatalogs.bindings.some(b=>b.sourceId==='npc:root/item:save'));
+assert.ok(reviewedCatalogs.bindings.some(b=>b.sourceId==='feats:formula'));
+assert.ok(reviewedCatalogs.bindings.some(b=>b.sourceId==='equipment:activation'));
+assert.ok(reviewedCatalogs.bindings.some(b=>b.sourceId==='spells:save'&&b.route.endsWith(':rank:2')));
