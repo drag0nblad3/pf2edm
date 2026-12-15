@@ -3,7 +3,7 @@ import type {DieRoller} from '../resolution/checks';
 import {applyNonTraversalPlacement,type ForcedMovementPoint} from '../combat/legacyBoardMovement';
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
-import {resolveTerrainContact} from './terrainContactResolution';
+import {resolveTerrainContact,terrainContactDamageContext} from './terrainContactResolution';
 import {saveResponsePossible} from './nativeSaveResponses';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {applyCombatDamage} from './combatDamage';
@@ -30,7 +30,7 @@ export function settleForcedTerrainContacts(state:readonly Combatant[],targetId:
    const actor=working.find(a=>a.id===targetId)!;if(actor.defeated)break;
    const contact=resolveTerrainContact(working,hit,roll);working=[...contact.state];
    const packets=[{type:hit.damageType,amount:contact.amount}];
-   const result=contact.amount?applyCombatDamage(working,{targetId,rawDamage:contact.amount,damageType:hit.damageType,isCrit:contact.critical,extra:{spell:true,magical:true,attackerId:hit.originId,boneArmor:planDamageTriggeredRetaliation(working,targetId,packets,g.tileMap)}},g.turnOwnerId,roll):{state:working,damage:0,hpDamage:0};
+   const result=contact.amount?applyCombatDamage(working,{targetId,rawDamage:contact.amount,damageType:hit.damageType,isCrit:contact.critical,extra:{...terrainContactDamageContext(hit),boneArmor:planDamageTriggeredRetaliation(working,targetId,packets,g.tileMap)}},g.turnOwnerId,roll):{state:working,damage:0,hpDamage:0};
    working=result.state;
    hits.push({grantId:hit.grantId,sourceId:hit.sourceId,amount:result.damage,hpLost:result.hpDamage,cells:hit.cells,damageType:hit.damageType,...(contact.check?{check:contact.check}:{})});
   }
