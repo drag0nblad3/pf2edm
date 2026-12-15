@@ -5,6 +5,7 @@ import type {CharacterSheet} from '../../../types/pf2e';
 import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
 import {validSpellOutcomeCondition} from './spellSaveOutcomes';
 import type {DieRoller} from '../resolution/checks';
+import type {MovementSaveContext} from './deadweightMutagenRules';
 import {heritageSourceFacts,ancestryIdentity} from '../../characterSourceFacts';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 
@@ -169,6 +170,12 @@ export type AfflictionStageOperation=
  | {effectId:string;kind:'death'};
 export interface ReviewedAfflictionOperations extends ReviewedAffliction {
  readonly operations:readonly AfflictionStageOperation[];
+}
+/** The affliction, rather than its current stage, is the effect being resisted.
+ * Only the reviewed stage operations establish which conditions it can inflict. */
+export function afflictionSaveContext(review:ReviewedAfflictionOperations):MovementSaveContext{
+ const operations=bindAfflictionStageOperations(review);
+ return {inflictedConditions:[...new Set([...operations.values()].flatMap(o=>o.kind==='condition'?[o.name]:[]))].sort()};
 }
 export function bindAfflictionStageOperations(review:ReviewedAfflictionOperations){
  validateDefinition(review);

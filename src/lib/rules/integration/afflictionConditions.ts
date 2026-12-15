@@ -2,7 +2,7 @@ import {resolveAfflictionTreatment,afflictionTreatmentModifiers,afflictionTreatm
 import type {NumericModifier} from '../resolution/modifiers';
 import type {ConditionInstance,Combatant} from '../../../types/pf2e';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
-import {afflictionBoundaryRequiresSave,planAfflictionStageOperations,rollAfflictionStageDamage,type AfflictionOccurrence,type AfflictionBoundary,type AfflictionPartyMember} from './afflictionComposition';
+import {afflictionSaveContext,afflictionBoundaryRequiresSave,planAfflictionStageOperations,rollAfflictionStageDamage,type AfflictionOccurrence,type AfflictionBoundary,type AfflictionPartyMember} from './afflictionComposition';
 import type {EffectGroup} from '../effects/effectGroups';
 import type {SaveDegree} from '../effects/afflictions';
 import type {DieRoller} from '../resolution/checks';
@@ -170,7 +170,7 @@ export function persistentPoisonChoices(conditions:readonly ConditionInstance[],
  });
 }
 const dueAt=(c:Carrier)=>{const b=bind(c,c.affliction.occurrence.recipientId),s=c.affliction.occurrence.lifecycle,d=b.review.definition;return Math.min(s.nextSaveAt,d.maximumSeconds===undefined?Infinity:s.startedAt+(d.onsetSeconds??0)+d.maximumSeconds);};
-type SaveAtBoundary=(input:{sourceLevel:number;conditions:readonly ConditionInstance[];save:'fortitude';dc:number;traits:readonly string[];nowSeconds:number;modifiers:readonly NumericModifier[];affliction:import('./timedConsumableEffects').AfflictionSaveContext})=>SaveDegree;
+type SaveAtBoundary=(input:{sourceLevel:number;conditions:readonly ConditionInstance[];save:'fortitude';dc:number;traits:readonly string[];nowSeconds:number;modifiers:readonly NumericModifier[];affliction:import('./timedConsumableEffects').AfflictionSaveContext;movement:ReturnType<typeof afflictionSaveContext>})=>SaveDegree;
 /** Settle each due boundary against the CURRENT conditions, in chronological
  * order. The enclosing campaign or encounter transaction commits the result
  * atomically, including the returned terminal vitality intent. */
@@ -188,7 +188,7 @@ export function advancePersistentAfflictions(conditions:readonly ConditionInstan
   const groups=groupsFor(next,carrier,b),needsSave=afflictionBoundaryRequiresSave(b.review,command,groups);
   const modifiers=afflictionTreatmentModifiers(treatmentTarget(b,occurrence),carrier.affliction.treatment);
   const stage=b.review.definition.stages[occurrence.lifecycle.stage-1];
-  const degree=needsSave?save({conditions:next,save:b.save,dc:b.dc,traits:b.traits,sourceLevel:b.sourceLevel,nowSeconds:command.nowSeconds,modifiers,affliction:{kind:'stage',intervalSeconds:stage.intervalSeconds*(stage.intervalDie??1)}}):undefined;
+  const degree=needsSave?save({conditions:next,save:b.save,dc:b.dc,traits:b.traits,sourceLevel:b.sourceLevel,nowSeconds:command.nowSeconds,modifiers,movement:afflictionSaveContext(b.review),affliction:{kind:'stage',intervalSeconds:stage.intervalSeconds*(stage.intervalDie??1)}}):undefined;
   const plan=planAfflictionStageOperations(b.review,command,groups,afflictionTreatmentDegree(treatmentTarget(b,occurrence),carrier.affliction.treatment,degree),authoritativeParty,roll);
   const result=settle(next,carrier.affliction.sourceItemId,b,command,plan,roll,damagePort);
   next=result.conditions;dead=result.dead;settled++;

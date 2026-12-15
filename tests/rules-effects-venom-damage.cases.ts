@@ -11,7 +11,7 @@ import {instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants,buildTileMap} from '../src/lib/combatEngine';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
-import {STRIKE_AFFLICTION,RESERVOIR_SPEND,reservoirWeapon,reservoirRefillRequest} from '../src/lib/rules/integration/strikeAffliction';
+import {exposureCheck,STRIKE_AFFLICTION,RESERVOIR_SPEND,reservoirWeapon,reservoirRefillRequest} from '../src/lib/rules/integration/strikeAffliction';
 import {monsterGrabRequest,reviewedGrabWeapon} from '../src/lib/rules/integration/monsterGrab';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {planCampaignAfflictionAdvance} from '../src/lib/campaigns/campaignAfflictions';
@@ -126,6 +126,23 @@ for(const [root,first,second,max] of fixtures){
  assert.equal(advanced.status,'completed',JSON.stringify(advanced));
  assert.ok(advanced.snapshot.state.find(c=>c.id===victim.id)!.currentHp<bittenTarget.currentHp);
  assert.ok(advanced.snapshot.receipts.at(-1)?.events.some(e=>e.type==='damage.after'&&e.data.damageType==='poison'));
+ // Same owned condition-scoped feat, actual exposure and subsequent native
+ // turn save. The damage-only viper must not acquire this bonus.
+ if(root.includes('uzH')||root.includes('1uVwk')){
+  const feat={id:'feats:FqrfyUtoBWJNnSi6',publishedFeatSourceId:'feats:FqrfyUtoBWJNnSi6',name:'Pain Tolerance',category:'Class' as const,level:6} as NonNullable<Combatant['feats']>[number];
+  const plain={...victim,className:'Fighter',level:6,feats:[]};
+  const defended={...plain,feats:[feat]};
+  const expected=root.includes('uzH')?1:0;
+  assert.equal(exposureCheck(defended,attacker,b,11,600).rollTotal-exposureCheck(plain,attacker,b,11,600).rollTotal,expected);
+  const stageTotal=(owner:Combatant)=>{
+   const snapshot=initialCombatantSnapshot([attacker,{...bittenTarget,className:owner.className,level:owner.level,feats:owner.feats}]);
+   const advanced=executeEndTurn(snapshot,turn,{turnOwnerId:victim.id,round:1,encounterStartSeconds:600,encounterId:encounter.id},0,{next:()=>0.1});
+   assert.equal(advanced.status,'completed');
+   const event=advanced.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.degree'&&e.data.label==='Poison save');
+   assert.equal(typeof event?.data.total,'number');return Number(event?.data.total);
+  };
+  assert.equal(stageTotal(defended)-stageTotal(plain),expected);
+ }
 }
 // Poison survives encounter settlement, and the elapsed campaign owner settles
 // every due packet separately rather than summing damage before mitigation.
