@@ -320,3 +320,29 @@ const expiring={...linkedSick,durationRounds:1,expiresOnId:base.id,expiresAt:'en
 assert.equal(tickConditionDurations([{...base,conditions:[expiring,linkedPain]}],[base.id],'end').combatants[0].conditions.length,0);
 assert.deepEqual(reconcileConditionDependencies([linkedWeak,unrelatedWeak]),[unrelatedWeak]);
 console.log('Exact condition lifetimes survive partial recovery and expire with the owning persistent or Sickened application');
+
+import {recordOngoingSelfishness,ongoingSelfishnessResistance} from '../src/lib/rules/progression/champion';
+import {resolveCombatDamageMitigation as sharedMitigation} from '../src/lib/rules/integration/combatDamage';
+import {strikeDamageInput} from '../src/lib/rules/integration/strikeDamageInput';
+{
+ const foe={...owner,side:'enemy' as const};
+ const champion=recordOngoingSelfishness({...base,level:4,className:'Champion',championCause:'desecration',hasChampionsReaction:true,feats:[{id:'feats:MRMW0EiuOO20pzG2',name:'Ongoing Selfishness',category:'Class',level:1} as NonNullable<Combatant['feats']>[number]]},foe.id,foe.id);
+ const resistance=ongoingSelfishnessResistance(champion,foe.id);
+ assert.ok(resistance>0);
+ const damage={targetId:champion.id,rawDamage:10,damageType:'fire'};
+ const origin={sourceId:'fixture',applicationId:'fixture:application'};
+ const source={attackerId:foe.id,damageSource:{magical:true,directEffectTraits:['fire']}};
+ // One direct event classification is shared by all source-scoped defenses.
+ assert.equal(sharedMitigation([champion,foe],champion,{...damage,extra:source}).total,10-resistance);
+ assert.equal(sharedMitigation([champion,foe],champion,{...damage,extra:{...source,persistentOrigin:origin}}).total,10-resistance);
+ assert.equal(sharedMitigation([champion,foe],champion,{...damage,extra:{...source,persistentRecovery:[{name:'Persistent Damage',damageType:'fire',damageFormula:'10'}]}}).total,10);
+ assert.equal(sharedMitigation([champion,foe],champion,{...damage,extra:{attackerId:foe.id,persistentOrigin:origin}}).total,10);
+ const plan={targetId:champion.id,damageType:'fire',packets:[{type:'fire',amount:10}],persistent:[],critical:false,attackerId:foe.id,turnOwnerId:foe.id,damageSource:source.damageSource,aquaticResistance:true};
+ const event=strikeDamageInput(plan,123);
+ assert.equal(event.rawDamage,10);
+ assert.equal(event.extra?.nowSeconds,123);
+ assert.equal(event.extra?.aquaticResistance,true);
+ assert.equal(event.extra?.damageSource,source.damageSource);
+ const predicted=sharedMitigation([champion,foe],champion,event);
+ assert.equal(applyCombatDamage([champion,foe],event,foe.id,noRoll).damage,predicted.total);
+}
