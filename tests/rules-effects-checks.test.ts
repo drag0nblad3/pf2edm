@@ -234,3 +234,20 @@ assert.equal(resolveCombatPerceptionCheck(timedCheckActor,{action:'seek',effectC
 const ordinaryTrip=resolveTargetedCombatSkillCheck(checkActor,'athletics',scopedTarget,'trip').total;
 assert.equal(resolveTargetedCombatSkillCheck(timedCheckActor,'athletics',scopedTarget,'trip',[],checkClock).total,ordinaryTrip+2);
 assert.equal(resolveTargetedCombatSkillCheck(timedCheckActor,'athletics',scopedTarget,'trip',[],expiredCheckClock).total,ordinaryTrip);
+
+
+import {settleActionStart,planCombatActionDebit,applyCombatActionDebit} from '../src/lib/rules/integration/combatActionDebit';
+const windowActor={...scopedCaster,actionsRemaining:3,lastRaiseShieldAction:true,quickTemperAvailable:true,witchPatronTriggerRound:1,witchPuppetWindow:true};
+const actualDebit=planCombatActionDebit([windowActor],windowActor.id,1);
+assert.ok(actualDebit);
+const legacyActionStart=applyCombatActionDebit([windowActor],actualDebit)[0];
+const nativeActionStart=settleActionStart(windowActor,true);
+for(const key of ['lastRaiseShieldAction','quickTemperAvailable','witchPatronTriggerRound','witchPuppetWindow'] as const)
+ assert.equal(nativeActionStart[key],legacyActionStart[key],key);
+assert.equal(legacyActionStart.actionsRemaining,2);
+assert.equal(nativeActionStart.actionsRemaining,3);
+assert.equal(nativeActionStart.witchPatronTriggerRound,undefined);
+assert.equal(nativeActionStart.witchPuppetWindow,false);
+assert.equal(settleActionStart(windowActor,false).witchPatronTriggerRound,1);
+assert.equal(settleActionStart(windowActor,false).witchPuppetWindow,true);
+assert.equal(windowActor.witchPuppetWindow,true);
