@@ -1,3 +1,4 @@
+import {defaultHeadlessDecision} from '../../src/lib/rules/core/actionDecision';
 import {applyObjectiveAttempt,applyObjectiveReward,objectiveAttemptIssue,objectiveRequiredSuccesses,rollObjective} from '../../src/lib/combatObjectives';
 import {dieRollerFromRandom} from '../../src/lib/rules/resolution/checks';
 import {updateLegacyCombatants} from '../../src/lib/rules/integration/basicCombatSnapshots';
@@ -33,7 +34,7 @@ import {routeNativeDamageRequest} from '../../src/lib/rules/integration/nativeDa
 export type EncounterRun={status:'victory'|'defeat'|'blocked'|'limit';seed:number;round:number;actions:number;spellCasts:Record<string,number>;itemUses:Record<string,string[]>;settlement?:CombatCompletionPayload;completedObjectiveIds?:string[];reason?:string;actor?:string;hp:Record<string,number>;enemyHp:Record<string,number>};
 const live=(a:Combatant)=>!a.defeated&&a.currentHp>0;
 const player=(a:Combatant)=>a.side==='pc'&&!a.masterCombatantId;
-const decision=(s:CombatantSnapshot,n:number):ReactionDecision=>({id:s.pending!.request.id+':decline:'+n,transactionId:s.pending!.request.id,windowId:s.pending!.windowId,choiceId:null});
+const decision=(s:CombatantSnapshot,n:number):ReactionDecision=>defaultHeadlessDecision(s.pending!,n);
 const distance=(a:Pick<Combatant,'x'|'y'>,b:Pick<Combatant,'x'|'y'>)=>getPf2eDistanceFt(a.x,a.y,b.x,b.y);
 /** Deliberately modest ordinary PC policy, not an optimized PF2e player.
  * No tactical reaction acceptance, equipment swapping or

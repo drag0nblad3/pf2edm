@@ -264,3 +264,11 @@ test('source reviewed mid-action option branches compile to a prior action-wide 
  assert.deepEqual(plan.operations[2].when,{effectId:plan.operations[0].id,outcomes:['option-2']});
  assert.equal(compilePrimitiveSteps([{...steps[0],input:{options:[{key:'forged',label:'Fire'},{key:'option-2',label:'Cold'}]}}]).status,'blocked');
 });
+test('named recipient groups lower only on target leaves',()=>{
+ const leaf={...op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire'}),recipientGroup:'secondary'};
+ const plan=compilePrimitiveSteps([leaf]);
+ assert.equal(plan.status,'compiled-unbound');
+ assert.equal(plan.operations[0].recipientGroup,'secondary');
+ assert.ok(plan.requirements.includes('recipient-group-authority'));
+ assert.equal(compilePrimitiveSteps([{...leaf,recipientGroup:'Invalid Group'}]).status,'blocked');
+});

@@ -1611,7 +1611,17 @@
   },
   {
     "id": "composition.choice",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/core/nativeActionChoice.ts",
+      "symbol": "nativeActionChoice"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: native choice registration",
+      "src/lib/rules/integration/strikeWindows.ts: mid-action critical specialization choices",
+      "scripts/campaign-sim/encounter.ts: headless required choice policy"
+    ]
   },
   {
     "id": "composition.predicate",
@@ -2621,5 +2631,14 @@
       "src/lib/rules/integration/nativePrimitiveDamage.ts: successful hit branch grants timed mark",
       "src/lib/rules/integration/combatDamage.ts: positive settled damage type triggers ordinary magical healing"
     ]
+  },
+  {
+    "id": "composition.recipient-groups",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/effectRegistry.ts",
+      "symbol": "EffectRegistry"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts"
   }
 ]
