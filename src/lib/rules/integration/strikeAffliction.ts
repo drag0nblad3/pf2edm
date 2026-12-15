@@ -8,6 +8,7 @@ import {publishedManeuverWeapon} from './publishedManeuverSources';
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {resolveRolledEffectSave} from '../combat/statistics';
+import {afflictionSaveContext} from './afflictionComposition';
 import {applyIncapacitation,dieRollerFromRandom} from '../resolution/checks';
 import {applyCombatDamage} from './combatDamage';
 import {persistentAfflictionIssue,settlePersistentAfflictionExposure,type AfflictionDamagePort} from './afflictionConditions';
@@ -65,7 +66,7 @@ function eligible(t:Combatant,b:NonNullable<ReturnType<typeof sourceFor>>){
  (b.review.definition.kind==='poison'||!t.conditions.some(c=>c.affliction?.occurrence.lifecycle.definitionId===b.review.definition.id));
 }
 export function exposureCheck(t:Combatant,a:Combatant,b:NonNullable<ReturnType<typeof publishedAffliction>>,natural:number,nowSeconds:number){
- const result=resolveRolledEffectSave(t,b.save,natural,b.dc,b.traits,[],a.traits,{effectClock:{nowSeconds},affliction:{kind:'exposure'}});
+ const result=resolveRolledEffectSave(t,b.save,natural,b.dc,b.traits,[],a.traits,{effectClock:{nowSeconds},affliction:{kind:'exposure'},movement:afflictionSaveContext(b.review)});
  return {...result,degree:applyIncapacitation({source:{kind:'non-spell',generatingLevel:b.sourceLevel},targetLevel:t.level,checkRole:'target-resisting',traits:b.traits},result.degree).degree};
 }
 export function settleExposure(state:readonly Combatant[],a:Combatant,t:Combatant,sourceItemId:string,instanceId:string,nowSeconds:number,degree:ReturnType<typeof exposureCheck>['degree'],roll:ReturnType<typeof dieRollerFromRandom>){
