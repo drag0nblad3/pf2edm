@@ -30,7 +30,7 @@ import {
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports = Pick<TacticalBoardViewContext,"encounter"|"tileMap"|"setCombatants"|"combatants"|"pendingReaction"|"setPendingReaction"|"turnOwner"|"pushLog"|"spawnVfx"|"showResultBanner"|"applyDamageToCombatant"|"executeStrike">;
-export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:DefensiveReactionChoice): void {
+export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:DefensiveReactionChoice,nowSeconds?:number): void {
   const { encounter, tileMap, setCombatants, combatants, pendingReaction, setPendingReaction, turnOwner, pushLog, spawnVfx, showResultBanner, applyDamageToCombatant, executeStrike } = ports;
     if (!pendingReaction) return;
     const pr = choice?{...pendingReaction,type:choice.type,reactorId:choice.reactorId}:pendingReaction;
@@ -102,7 +102,7 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
         const res = cause==='desecration'?championSelfishResistance(reactor.level):championAllyResistance(reactor.level);
         const protectedUnit = combatants.find(c => c.id === targetId);
         const foe = combatants.find(c => c.id === pr.triggerActorId);
-        const preview=(target:Combatant,reactionResistance?:number)=>resolveCombatDamageMitigation(combatants,target,{targetId:target.id,rawDamage:dmg,damageType:pr.damageType??'slashing',isCrit:pr.isCrit,extra:{packets,attackerId:foe?.id,physicalAttack:!!pr.attackSummary,strike:!!pr.attackSummary,...pr.originalDamageContext,criticalAttack:pr.criticalAttack===true,magical:pr.magicalDamage,reactionResistance,aquaticResistance:submergedWaterFootprint(target,tileMap)}}).total;
+        const preview=(target:Combatant,reactionResistance?:number)=>resolveCombatDamageMitigation(combatants,target,{targetId:target.id,rawDamage:dmg,damageType:pr.damageType??'slashing',isCrit:pr.isCrit,extra:{nowSeconds,packets,attackerId:foe?.id,physicalAttack:!!pr.attackSummary,strike:!!pr.attackSummary,...pr.originalDamageContext,criticalAttack:pr.criticalAttack===true,magical:pr.magicalDamage,reactionResistance,aquaticResistance:submergedWaterFootprint(target,tileMap)}}).total;
         if (protectedUnit && foe && protectedUnit.side!=='enemy' && foe.side==='enemy' && championHitTargetEligible(reactor,protectedUnit.id) && res>0 && preview(protectedUnit)>0 &&
             (cause!=='obedience'||ironCommandEligible(foe)) &&
             championReactionInRange(creatureDistanceFt(reactor,protectedUnit),creatureDistanceFt(reactor,foe),
