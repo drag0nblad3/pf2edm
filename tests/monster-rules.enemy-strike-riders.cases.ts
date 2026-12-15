@@ -159,3 +159,19 @@ import {classStanceState} from '../src/lib/earlyClassFeatures';
  assert.ok(!afterAttack.conditions.some(c=>c.name==='Monster Warden'&&c.vsId===origin.id));
  assert.ok(afterAttack.conditions.some(c=>c.name==='Monster Warden'&&c.vsId===other.vsId));
 }
+
+// The actual hit and its replay must both use the authoritative elapsed
+// clock, even when the rider itself does not apply a daily penalty.
+import {activateCompiledEffect,emptyCompiledEffects,type CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEffects';
+{
+ const origin=defenseActor('Skulltaker');
+ const row=ownedStrikeSaveRider(origin,origin.weapons.find(w=>w.name==='Claw')!)!;
+ const plain:Combatant={...victim,level:18,saves:{...victim.saves,fortitude:28}};
+ const baseline=resolveRolledEffectSave(plain,row.save,11,row.dc,row.traits,[],origin.traits,{magical:true}).rollTotal;
+ const target={...plain,saves:{...plain.saves,fortitude:plain.saves.fortitude+row.dc-1-baseline}};
+ const def:CompiledEffectDefinition={source:{id:'spell-effects:stride-save-clock-fixture',kind:'spell',name:'Timed save defense',origin:'fixture:clock'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{kind:'modifier',id:'spell-effects:stride-save-clock-fixture/rule:0',selectors:['fortitude'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}]};
+ const defend=(start:number):Combatant=>({...target,compiledEffects:activateCompiledEffect(emptyCompiledEffects(),def,{id:'rider-clock-defense',originId:target.id,recipientId:target.id,clock:{kind:'elapsed',nowSeconds:start}})});
+ assert.ok(strikeWith('Skulltaker','Claw',target,.51).conditions.some(c=>c.name==='Drained'));
+ assert.ok(!strikeWith('Skulltaker','Claw',defend(61),.51).conditions.some(c=>c.name==='Drained'));
+ assert.ok(strikeWith('Skulltaker','Claw',defend(60),.51).conditions.some(c=>c.name==='Drained'));
+}
