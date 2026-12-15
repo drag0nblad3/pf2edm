@@ -7,11 +7,16 @@ import {ownedToolkit} from '../equipmentToolkits';
 import {ensureCharacterInventory} from '../inventorySynthesis';
 import {defaultAncestrySize} from '../rules/combat/gridGeometry';
 import {hazardPartyLevel} from './hazardRewards';
+/** An explicitly isolated approach can leave independent companions safe.
+ * A linked vitality pool may not be separated by a hazard projection. */
+export function hazardCompanionRosterAllowed(party:readonly CharacterSheet[],policy?:'wait-outside'){
+ return !party.some(pc=>pc.companions?.some(c=>policy!=='wait-outside'||c.kind==='eidolon'));
+}
 export function projectHazardCampaignActors(p:SavedSessionProgress,party:readonly CharacterSheet[],position:(pc:CharacterSheet,i:number)=>{x:number;y:number;zFt:number},companionPolicy?:'wait-outside'){
  // Only a caller with an explicit isolated approach may leave independent
  // companions off the encounter board. Other hazard owners retain the full
  // roster guard. Eidolons require shared-pool settlement even in this mode.
- if(!p.restClock||party.length>8||hazardPartyLevel(p,party)===undefined||party.some(pc=>pc.companions?.some(c=>companionPolicy!=='wait-outside'||c.kind==='eidolon')))return;
+ if(!p.restClock||party.length>8||hazardPartyLevel(p,party)===undefined||!hazardCompanionRosterAllowed(party,companionPolicy))return;
  const actors:Combatant[]=[];
  for(const [i,pc] of party.entries()){
   const a=ordinaryHazardActor(p,pc);
