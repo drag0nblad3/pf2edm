@@ -7,7 +7,6 @@ import type {EffectHandler} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
 import {hasReviewedPackScent,publishedScentRange} from './packAnimals';
 import {hasReviewedWavesense,publishedWavesenseRange,waterSenseReaches,preciseWavesenseReaches} from './impreciseWaterSense';
-import {keenEyesSeekModifiers} from './keenEyes';
 import {publishedMotionSenseRange,publishedBloodScentRange,publishedBloodScentAcuity} from './publishedSenseSource';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {cannotAct,hasCondition,unseenStateFor} from '../combat/conditionState';
@@ -85,7 +84,7 @@ export function createPackSeekHandler(g:StrikeGeometry):EffectHandler<Combatant[
   const roll=dieRollerFromRandom(random),natural=roll(20),changes:StateChange[]=[],events:RuleEvent[]=[];
   for(const c of packSeekCandidates(a,state,g)){
    const dc=10+getEffectiveSkill(c.target,'stealth');
-   const check=resolveRolledPerceptionCheck(a,natural,dc,{action:'seek',seekTarget:{traits:c.target.traits,state:c.previous,distanceFt:creatureDistanceFt(a,c.target)},targetTraits:c.target.traits,againstActorId:c.target.id,hearingBased:c.hearingOnly,visionOnlyPrecise:!c.nonvisual&&publishedMotionSenseRange(a)===undefined&&!hasReviewedPackScent(a)&&!hasReviewedWavesense(a)&&publishedTremorsenseRange(a)===undefined&&constructTremorsenseRange(a,state)===undefined},keenEyesSeekModifiers(a,creatureDistanceFt(a,c.target),c.previous));
+   const check=resolveRolledPerceptionCheck(a,natural,dc,{action:'seek',seekTarget:{traits:c.target.traits,state:c.previous,distanceFt:creatureDistanceFt(a,c.target)},againstActorId:c.target.id,hearingBased:c.hearingOnly,visionOnlyPrecise:!c.nonvisual&&publishedMotionSenseRange(a)===undefined&&!hasReviewedPackScent(a)&&!hasReviewedWavesense(a)&&publishedTremorsenseRange(a)===undefined&&constructTremorsenseRange(a,state)===undefined});
    const next=check.degree==='criticalSuccess'&&c.precise||check.degree==='success'&&c.previous==='hidden'&&c.precise?'observed':(check.degree==='criticalSuccess'||check.degree==='success')&&c.previous==='undetected'?'hidden':undefined;
    if(next)changes.push({id:i.occurrenceId+':detect:'+c.target.id,type:'pack.seek',entityId:c.target.id,source,data:{observerId:a.id,previous:c.previous,next}});
    events.push({id:i.occurrenceId+':check:'+c.target.id,type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:PACK_SEEK,targetIds:[c.target.id],data:{degree:check.degree,secret:true}});
