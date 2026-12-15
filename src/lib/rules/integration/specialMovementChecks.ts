@@ -1,3 +1,4 @@
+import {applyCombatConditionGrants} from './combatConditionGrants';
 import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryRecallRewards';
 import {ancestryStealthActionModifiers} from '../../ancestryCombatPassives';
 import {scamperUnderfoot,scamperUnderfootBonus} from '../../ancestryMovement';
@@ -10,7 +11,6 @@ import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {constructClimbSpeed} from './constructCompanion';
 import {jumpCells,chooseJumpLanding,longJumpDistance,quickJumpAssurance,longJumpDC} from '../combat/jumping';
 import {getTileElevationFt,tileKey} from '../combat/gridGeometry';
-import {addOrUpdateCondition} from '../combat/conditionState';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import type {RuleEvent,StateChange,RandomSource} from '../core/contracts';
 import type {EffectInvocation} from '../core/effectRegistry';
@@ -134,7 +134,7 @@ export function applySpecialMovementChange(state:readonly Combatant[],change:Sta
  const d=change.data;
  return state.map(c=>{
    if(c.id!==change.entityId)return c;
-   if(change.type==='movement.landing-prone')return {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})};
+   if(change.type==='movement.landing-prone')return applyCombatConditionGrants(c,[{name:'Prone'}]);
    if(change.type==='movement.reveal')return {...c,conditions:c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')};
    if(change.type==='movement.skill-result'){
      if(!['success','criticalSuccess','failure','criticalFailure'].includes(String(d.degree)))throw Error('Invalid movement degree');
