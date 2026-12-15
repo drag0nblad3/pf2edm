@@ -134,7 +134,7 @@ export function settleReviewedAfflictionStage(
   next=settleLinkedVitality(next,recipientId,(actor,peer)=>settleCombatConditionList(actor,actor.conditions.filter(c=>!owns(c)),peer));
  if(transition.applyStage!==undefined){
   const conditions=profile.grants[transition.applyStage-1].map(g=>({name:g.name,value:g.value}));
-  next=settleCombatConditionGrants(next,recipientId,conditions,{sourceId:originId,applicationId});
+  next=settleCombatConditionGrants(next,recipientId,conditions,{sourceId:originId,applicationId},false,request.nowSeconds);
  }
  return {combatants:next,application:transition.state?{originId,recipientId,sourceFingerprint:profile.sourceFingerprint,state:transition.state,...(onsetRoll!==undefined?{onsetRoll}:{})}:null,reason:transition.reason};
 }

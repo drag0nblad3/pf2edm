@@ -127,7 +127,7 @@ export function executeHazardRoutine(snapshot:RuleSnapshot<RoutineEncounterState
   if(!debit)return;
   const rank=actor.skillRanks?.[stat];
   if(rank!==0&&rank!==2&&rank!==4&&rank!==6&&rank!==8)return;
-  const base=resolveCombatSkillCheck(actor,stat,[],'rolled-skill').total;
+  const base=resolveCombatSkillCheck(actor,stat,[],'rolled-skill',stat==='thievery'?'disable-a-device':'weaken-haunt',undefined,{nowSeconds:authority.nowSeconds}).total;
   const checkActor:HazardCheckActor={id:actor.id,currentHp:actor.currentHp,statistic:stat,rank,modifier:authority.disableModifier?.(actor,stat,base)??base};
   if(d.kind==='moving'&&routine?.kind==='moving'){
    const result=disableMovingHazard(d.value,routine.value,checkActor,true,roll);
