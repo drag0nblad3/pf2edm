@@ -1,14 +1,14 @@
 import riderData from '../../../data/compendium/reviewed-enemy-strike-save-riders.json';
 import {lookupCreature} from '../../bestiary';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
-import type {SaveKey} from '../../../types/pf2e';
+import type {DegreeOfSuccess,SaveKey,SpellSaveOutcome} from '../../../types/pf2e';
 
 /** Reviewed published passives of the form "a creature hit by this Strike
  * must attempt a save or gain these conditions". Rows bind the exact source text to a
  * four-degree outcome table or a cumulative penalty on failed saves. */
 export interface StrikeSaveRiderRow {
  root:string;item:string;name:string;level:number;text:string;traits:readonly string[];slug:string;
- weaponIds:readonly string[];save:SaveKey;dc:number;outcomes?:unknown;
+ weaponIds:readonly string[];save:SaveKey;dc:number;outcomes?:Readonly<Record<DegreeOfSuccess,SpellSaveOutcome>>;
  failurePenalty?:{condition:'Loathsome Bite';maximum:number};
 }
 const rows=riderData.records as unknown as readonly StrikeSaveRiderRow[];
