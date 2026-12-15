@@ -221,8 +221,8 @@ assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
  const steps=primitiveSpellRow(spell,ezren,1,staff)!.steps as {input:{branches:Record<string,{primitive:string;input:Record<string,unknown>}[]>}}[];
  const {success,criticalSuccess}=steps[1].input.branches;
  const int=ezren.playerAttributes!.int,staffDie=ezren.weapons.find(w=>w.id===staff)!.damageDie;
- assert.deepEqual(success[0].input,{recipient:'recipient',formula:'1d'+staffDie+'+'+int,type:'bludgeoning'});
- assert.equal(criticalSuccess[0].input.multiplier,2);
+ assert.deepEqual(success[0],{primitive:'damage.weapon-strike',input:{recipient:'recipient',weaponId:staff,critical:false}});
+ assert.deepEqual(criticalSuccess[0].input,{recipient:'recipient',weaponId:staff,critical:true});
  assert.deepEqual(criticalSuccess[1],{primitive:'movement.forced',input:{recipient:'recipient',direction:'away',feet:10}});
  const foe={...ezren,id:'hota-foe',name:'hota-foe',side:'enemy',x:6,y:0,zFt:0,heroPoints:0,currentHp:99,maxHp:99,conditions:[],feats:[],spellcasters:[],focusSpells:[],weapons:[],ac:10} as typeof ezren;
  const caster={...ezren,x:0,y:0,zFt:0,heroPoints:0,actionsRemaining:3};
@@ -243,6 +243,35 @@ assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
  const lethal=executeCompiledEffectSpell(frail,compiledEffectSpellRequest('hota-lethal',selection,foe.id),frail.revision,geometry,new SeededRandom(1));
  assert.equal(lethal.status,'completed',JSON.stringify(lethal).slice(0,400));
  assert.equal(lethal.snapshot.state.find(c=>c.id===foe.id)!.x,6);
+ // Any held trained melee weapon: a deadly sword adds its deadly die on a
+ // critical and makes the target Off-Guard; a knife adds persistent bleed.
+ const staffWeapon=ezren.weapons.find(w=>w.id===staff)!;
+ for(const [id,group,traits,check] of [['hota-rapier','sword',['deadly d8','finesse'],(c:typeof foe)=>c.conditions.some(k=>k.name==='Off-Guard')],['hota-knife','knife',['agile','finesse'],(c:typeof foe)=>c.conditions.some(k=>k.name==='Persistent Damage'&&k.damageType==='bleed')]] as const){
+  const armed={...caster,weapons:[...caster.weapons,{...staffWeapon,id,name:id,group,traits:[...traits]}],heldWeaponHands:{[id]:1}} as typeof caster;
+  assert.deepEqual(weaponStrikeChoices(armed).map(c=>c.key),[id]);
+  const snap2=initialCombatantSnapshot([armed,foe]);
+  const hit=executeCompiledEffectSpell(snap2,compiledEffectSpellRequest('hota-'+id,{...selection,programChoice:id},foe.id),snap2.revision,geometry,new SeededRandom(1));
+  assert.equal(hit.status,'completed',JSON.stringify(hit).slice(0,400));
+  const struck=hit.snapshot.state.find(c=>c.id===foe.id)!;
+  assert.ok(struck.currentHp<99&&check(struck),id+' '+JSON.stringify(struck.conditions));
+ }
+ // Polearm: moved 5 feet (directly away, a legal choice). Axe: the leaf reads
+ // the attack total and damages an adjacent creature in reach with lower AC.
+ const pole={...caster,weapons:[...caster.weapons,{...staffWeapon,id:'hota-glaive',name:'hota-glaive',group:'polearm',traits:[]}],heldWeaponHands:{'hota-glaive':2}} as typeof caster;
+ const poleSnap=initialCombatantSnapshot([pole,foe]);
+ const poled=executeCompiledEffectSpell(poleSnap,compiledEffectSpellRequest('hota-pole',{...selection,programChoice:'hota-glaive'},foe.id),poleSnap.revision,geometry,new SeededRandom(1));
+ assert.equal(poled.status,'completed',JSON.stringify(poled).slice(0,400));
+ assert.equal(poled.snapshot.state.find(c=>c.id===foe.id)!.x,7);
+ const axeman={...caster,x:5,weapons:[...caster.weapons,{...staffWeapon,id:'hota-axe',name:'hota-axe',group:'axe',traits:[]}],heldWeaponHands:{'hota-axe':1}} as typeof caster;
+ const axeSteps=primitiveSpellRow(spell,axeman,1,'hota-axe')!.steps as {input:{branches:Record<string,{using?:string;input:Record<string,unknown>}[]>}}[];
+ assert.equal(axeSteps[1].input.branches.criticalSuccess[0].using,'attack-degree');
+ const neighbor={...foe,id:'hota-neighbor',name:'hota-neighbor',x:6,y:1};
+ const axeSnap=initialCombatantSnapshot([axeman,foe,neighbor]);
+ const chopped=executeCompiledEffectSpell(axeSnap,compiledEffectSpellRequest('hota-axe',{...selection,programChoice:'hota-axe'},foe.id),axeSnap.revision,geometry,new SeededRandom(1));
+ assert.equal(chopped.status,'completed',JSON.stringify(chopped).slice(0,600));
+ const axeReceipt=chopped.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='strike.critical-axe');
+ assert.equal(axeReceipt?.entityId,neighbor.id);
+ assert.equal(chopped.snapshot.state.find(c=>c.id===neighbor.id)!.currentHp,99-Number(axeReceipt?.data.amount));
  console.log('Hand of the Apprentice: native hurled-weapon spell attack with Strike damage and critical specialization.');
 }
 // Sanctuary: attackers save against the caster's spell DC before attacking

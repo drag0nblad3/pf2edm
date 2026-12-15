@@ -46,6 +46,8 @@ export interface ForceCheck {total:number;natural?:number}
 export interface ForcedMovementOptions {
  /** Caller settles the first entered hazard or drop before any further displacement. */
  stopAtGroundConsequence?:boolean;
+ /** A chosen grid direction (one of the eight unit steps) instead of the origin-to-target ray (polearm critical specialization). */
+ vector?:readonly [number,number];
  /** Trusted encounter owner has disabled authored tile hazards. Drops still apply. */
  hazardsDisabled?:boolean;
  /** Explicit check evidence supplied by an action that applies the force. */
@@ -127,7 +129,9 @@ export function settleRadialForcedMovement(
  const permission=forcedMovementPermission(state,target,options.forceCheck);
  if(permission.status!=='allowed')return unchanged(permission.status,permission.reason);
  const start=footprintCenter(target),from=footprintCenter(origin);
- const dx=start.x-from.x,dy=start.y-from.y,dominant=Math.max(Math.abs(dx),Math.abs(dy));
+ const v=options.vector;
+ if(v&&(movement.direction!=='away'||![-1,0,1].includes(v[0])||![-1,0,1].includes(v[1])||!v[0]&&!v[1]))return unchanged('manual','Unsupported displacement direction');
+ const dx=v?v[0]:start.x-from.x,dy=v?v[1]:start.y-from.y,dominant=Math.max(Math.abs(dx),Math.abs(dy));
  if(!dominant)return unchanged('manual','Overlapping origin requires a direction ruling');
  const budget=heritageForcedMovementDistance(target,movement.feet),sign=movement.direction==='away'?1:-1;
  let current=target,cost=0,diagonals=0;

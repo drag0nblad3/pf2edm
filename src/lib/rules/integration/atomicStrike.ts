@@ -57,7 +57,8 @@ import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import {weaponTurnId,countsAsWeaponStrike,strikeDamageType} from './weaponHistory';
 import {hasActionGrant} from '../imports/actionGrants';
 import {scopedModifierValue} from '../imports/scopedModifiers';
-import {criticalSpecializationSupported,planCriticalSpecialization} from './criticalSpecialization';
+import {criticalSpecializationActive,criticalSpecializationSupported,planCriticalSpecialization} from './criticalSpecialization';
+import {criticalChoice,criticalFollowupIssue,planCriticalFollowup,type CriticalSpecializationChoice} from './criticalSpecializationFollowups';
 import type {Combatant,WeaponAttack,DamagePacket,DamageComponent,ConditionInstance} from '../../../types/pf2e';
 import type {ActionInstance,RuleContext,Json,RuleEvent,RuleSource,StateChange,RandomSource} from '../core/contracts';
 import {getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition} from '../../combatEngine';
@@ -214,7 +215,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(w.attackEffects?.length&&ownedStrikeSaveRider(a,w)?.failurePenalty&&
    (!Number.isSafeInteger(geometry.nowSeconds)||geometry.nowSeconds!<0||!planStrikeSaveRider(a,w,geometry)))return ['Missing published penalty placement or clock'];
  const riderCovered=!!geometry.reviewedStrikeRiders&&mode==='ordinary'&&actionId===STRIKE&&!geometry.legacyDynamicStrike&&!geometry.reviewedAuras&&!geometry.defensiveWindows&&!geometry.outcomeWindows&&geometry.reviewedStrikeRiders.supports(state,a,w,t);
- if(strikeWeaponEffectIssue(a,w,riderCovered||!!planStrikeAffliction(a,w,t,geometry,mode,actionId))||!criticalSpecializationSupported(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard))return ['On-hit or critical specialization not migrated'];
+ if(strikeWeaponEffectIssue(a,w,riderCovered||!!planStrikeAffliction(a,w,t,geometry,mode,actionId))||!criticalSpecializationSupported(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard)||criticalFollowupIssue(state,w))return ['On-hit or critical specialization not migrated'];
  if(w.isRanged&&!springTrapActive(
    a,
    geometry.turnOwnerId,
@@ -269,6 +270,8 @@ export interface PendingStrikeCheck {
  previousMovementEvidence?:import('./previousActionEvidence').PreviousMovementEvidence;
  nonlethal?:boolean;
  damageTypeChoice?:string;
+ /** Declared push distance/direction or axe recipient for a critical specialization. */
+ criticalChoice?:CriticalSpecializationChoice;
 }
 export function resolvePilotStrike(
   state:readonly Combatant[],
@@ -277,7 +280,7 @@ export function resolvePilotStrike(
   weaponId:string,
   geometry:StrikeGeometry,
   random:RandomSource,
-  options:{combination?:boolean;dodge?:boolean;fanBlock?:boolean;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
+  options:{combination?:boolean;dodge?:boolean;fanBlock?:boolean;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
 ){
 
  const mode=instance.mode;
@@ -291,6 +294,8 @@ export function resolvePilotStrike(
  const readState=geometry.legacyDynamicStrike?projectCombatReadState(state,geometry.tileMap):projectAffixedWeaponRunes(state);
  const attacker=readState.find(c=>c.id===instance.actorId)!,target=readState.find(c=>c.id===targetId)!,weapon=attacker.weapons.find(w=>w.id===weaponId)!;
  if(options.damageTypeChoice!==undefined&&(mode!=='ordinary'||instance.actionId!==STRIKE||attacker.side!=='pc'||!versatileStrikeDamageType(weapon,options.damageTypeChoice)))throw Error('Invalid Strike damage type choice');
+ const chosenCritical=options.criticalChoice===undefined?undefined:criticalChoice(options.criticalChoice);
+ if(options.criticalChoice!==undefined&&!chosenCritical)throw Error('Invalid critical specialization choice');
  const effectClock=combatEffectClock(state,geometry);
  const compiledCandidates=options.beforeRoll?projectStrikeBeforeRoll(readState,instance,targetId,weaponId,geometry,options.beforeRoll):[];
  const exacting=instance.actionId===EXACTING_STRIKE,aim=instance.actionId===HUNTERS_AIM;
@@ -419,6 +424,7 @@ export function resolvePilotStrike(
    heroPoints:attacker.heroPoints,
    ...(options.nonlethal===undefined?{}:{nonlethal:options.nonlethal}),
    ...(options.damageTypeChoice===undefined?{}:{damageTypeChoice:options.damageTypeChoice}),
+   ...(chosenCritical?{criticalChoice:chosenCritical}:{}),
    degreeAdjustments:degreeAdjustments?.map(d=>({...d})),
    damageContributions,
    ...(mode==='ordinary'&&instance.actionId===STRIKE&&geometry.turnOwnerId===attacker.id&&geometry.previousMovementEvidence?.actorId===attacker.id?{previousMovementEvidence:{...geometry.previousMovementEvidence}}:{})
@@ -529,6 +535,8 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    }
    if(damage.hunterUpdate)append('strike.hunter',attacker.id,{round:damage.hunterUpdate.hunterHitRound,hits:damage.hunterUpdate.hunterHits});
    const specialization=critical?planCriticalSpecialization(attacker,target,weapon,roll,plan.offGuard):undefined;
+   const liveAttacker=working.find(c=>c.id===attacker.id)??attacker,liveTarget=working.find(c=>c.id===targetId)??target;
+   const criticalFollowup=critical&&criticalSpecializationActive(attacker,weapon,target,plan.offGuard)?planCriticalFollowup(working,liveAttacker,liveTarget,weapon,plan.natural+plan.bonus,damage.diceRolled,plan.criticalChoice,geometry):undefined;
    if(specialization?.save){
      const save=specialization.save;
      events.push({...event(instance,'check.after',attacker.id,{kind:'save',saveType:save.type,natural:save.natural,total:save.total,dc:save.dc,degree:save.degree}),id:instance.id+':crit-spec:save',actorId:target.id,actionId:'critical-specialization'});
@@ -587,6 +595,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      attackerId:attacker.id,
      turnOwnerId:geometry.turnOwnerId,
      ...(splashFollowup?{splashFollowup}:{}),
+     ...(criticalFollowup?{criticalFollowup}:{}),
      boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,
      nonlethal:strikeLethality(weapon,plan.nonlethal,attacker).nonlethal&&(!damage.extraPackets.length||damage.hallowedOnly||damage.cascadeOnly)&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),
      damageSource:instance.actionId===FORCE_FLING?{magical:true}:bindStrikePhysicalDefense(attacker,weapon,packets,strikeDamageSource(attacker,weapon,{requireCompleteContext:true,targetId:target.id,mixed:(suplexExtra.length>0&&primaryType!=='bludgeoning')||(damage.extraPackets.length>damage.weaponComponentPackets&&!damage.hallowedOnly&&!damage.enemyRiderOnly&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(

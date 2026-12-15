@@ -32,8 +32,8 @@ function settle(origin:Combatant,target:Combatant,authority:NativeSpellAttackAut
  const event:RuleEvent={id:v.occurrenceId+':check'+suffix,type:'check.after',transactionId:instance.rootId,actorId:origin.id,actionId:instance.actionId,instance,targetIds:[target.id],data:{kind:'attack',natural,total:result.rollTotal,dc:ac,degree:result.degree,...(window?{window}:{})}};
  return {result,event};
 }
-function attemptChange(v:EffectInvocation,instance:NonNullable<EffectInvocation['action']['context']['instance']>,originId:string,targetId:string,heroPoint:boolean):StateChange{
- return {id:v.occurrenceId+':attack',type,entityId:originId,source:v.action.definition.source,data:{actionId:instance.actionId,effectId:v.effect.id,transactionId:instance.rootId,targetId,...(heroPoint?{heroPoint:true}:{})}};
+function attemptChange(v:EffectInvocation,instance:NonNullable<EffectInvocation['action']['context']['instance']>,originId:string,targetId:string,heroPoint:boolean,total:number):StateChange{
+ return {id:v.occurrenceId+':attack',type,entityId:originId,source:v.action.definition.source,data:{actionId:instance.actionId,effectId:v.effect.id,transactionId:instance.rootId,targetId,total,...(heroPoint?{heroPoint:true}:{})}};
 }
 /** Native check leaf: no spell identities, damage, conditions, or branch
  * execution. EffectRegistry owns outcomes and all dependent leaves. */
@@ -51,6 +51,13 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   return {...scope(state,action,v.action.context.actorId,v.targetId,data.rangeMode),data,instance};
  }
  return {contract:{maxPlanOccurrences:1,handler:{type,targetScoped:true,outcomes:degrees,
+  // The final attack roll total, for a consumer comparing it with another AC (axe critical specialization).
+  numericOutputs:['attack-total'],
+  readNumericOutputs(v,changes){
+   const d=changes.find(c=>c.id===v.occurrenceId+':attack'&&c.type===type)?.data;
+   if(typeof d?.total!=='number')throw Error('Missing attack total receipt');
+   return {'attack-total':Math.max(0,d.total)};
+  },
   validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-attack-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v,random){
    const {origin,target,authority,data,instance}=invoke(state,v);
@@ -66,7 +73,7 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
     return {status:'pending',windowId:v.occurrenceId+':hero',choices:[choice],continuation:{natural},changes:[],events:[event],trace:[]};
    }
    const {result,event}=settle(origin,target,authority,data,instance,v,natural);
-   return {status:'continue',outcome:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,false)],trace:[],events:[event]};
+   return {status:'continue',outcome:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,false,result.rollTotal)],trace:[],events:[event]};
   },
   resume(state,v,continuation,decision,random){
    const {origin,target,authority,data,instance}=invoke(state,v);
@@ -76,12 +83,12 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
    if(decision.choiceId===null){
     // The window's check event already records the kept roll.
     const {result}=settle(origin,target,authority,data,instance,v,continuation.natural);
-    return {status:'continue',outcome:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,false)],trace:[],events:[]};
+    return {status:'continue',outcome:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,false,result.rollTotal)],trace:[],events:[]};
    }
    // Reroll and take the second result.
    const natural=checkedDie(dieRollerFromRandom(random),20);
    const {result,event}=settle(origin,target,authority,data,instance,v,natural,undefined,':reroll');
-   return {status:'continue',outcome:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,true)],trace:[],events:[event]};
+   return {status:'continue',outcome:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,true,result.rollTotal)],trace:[],events:[event]};
   }
  },bind(op,review,authority){
   if(!authority.ordinarySpellAttack||review.action.source.kind!=='spell'||!exact(op.data,['rangeMode','reduceCircumstanceAC']))return {ok:false,reason:'Ordinary spell attack authority required'};
@@ -89,8 +96,8 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
   return policy(data)?{ok:true,data}:{ok:false,reason:'Invalid attack parameters'};
  }},mutate(state,change){
   const d=change.data;
-  const heroPoint=isRecord(d)&&Object.hasOwn(d,'heroPoint');
-  if(change.type!==type||!exact(d,heroPoint?['actionId','effectId','transactionId','targetId','heroPoint']:['actionId','effectId','transactionId','targetId'])||heroPoint&&d.heroPoint!==true||![d.actionId,d.effectId,d.transactionId,d.targetId].every(x=>typeof x==='string'&&x.length))throw Error('Invalid attack attempt receipt');
+  const heroPoint=isRecord(d)&&Object.hasOwn(d,'heroPoint'),total=isRecord(d)&&Object.hasOwn(d,'total');
+  if(change.type!==type||!exact(d,['actionId','effectId','transactionId','targetId',...(heroPoint?['heroPoint']:[]),...(total?['total']:[])])||heroPoint&&d.heroPoint!==true||total&&!Number.isSafeInteger(d.total)||![d.actionId,d.effectId,d.transactionId,d.targetId].every(x=>typeof x==='string'&&x.length))throw Error('Invalid attack attempt receipt');
   const action=lookup(String(d.actionId)),effect=action?.effects.find(e=>e.id===d.effectId&&e.type===type);
   const data=effect&&policy(effect.data);
   if(!action||!effect||!data||!equalJson(json(action.source),json(change.source))||change.id!==JSON.stringify([d.transactionId,d.effectId,d.targetId])+':attack')throw Error('Unbound attack receipt');

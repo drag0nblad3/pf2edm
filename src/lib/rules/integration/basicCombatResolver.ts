@@ -316,7 +316,8 @@ localEffects.register({
      targetId:a.targetIds[0],
      weaponId:String(a.facts['strike.weaponId']),
      ...(typeof a.facts['strike.nonlethal']==='boolean'?{nonlethal:a.facts['strike.nonlethal']}:{}) ,
-     ...(typeof a.facts['strike.damageTypeChoice']==='string'?{damageTypeChoice:a.facts['strike.damageTypeChoice']}:{})
+     ...(typeof a.facts['strike.damageTypeChoice']==='string'?{damageTypeChoice:a.facts['strike.damageTypeChoice']}:{}),
+     ...(a.facts['strike.criticalChoice']!==undefined?{criticalChoice:a.facts['strike.criticalChoice']}:{})
    },random);
  },
  resume:(state,invocation,continuation,decision,random)=>{
