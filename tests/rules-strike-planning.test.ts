@@ -1,3 +1,4 @@
+import {applyStrikeChange as applyStrikeConditionFixture} from '../src/lib/rules/integration/strikeChanges';
 import { changeWeaponGrip, weaponReady, devisedForStrike, investigatorWeapon, activeSkillStratagem, consumeSkillStratagem, forensicMedicineHealing, stratagemAttributeDelta } from '../src/lib/playerRules';
 import { weaponTurnId, recordWeaponAttempt } from '../src/lib/rules/integration/weaponHistory';
 import { getEffectiveAttackBonus, getEffectiveAC, resolveEffectiveSave } from '../src/lib/combatEngine';
@@ -249,6 +250,12 @@ assert.equal(forensicMedicineHealing({className:'Investigator',playerSubclass:'E
  assert.equal(frightened(hit(rogue,champion)),0);
  assert.equal(frightened(hit(rogue,{...champion,feats:[]})),1);
  assert.equal(frightened(hit(rogue,{...champion,level:3})),1);
+ const change={id:'fixture:condition',type:'strike.condition',entityId:champion.id,source:{id:'fixture:grant',kind:'basic' as const,name:'Fixture'},data:{condition:{name:'Frightened',value:1}}};
+ const settled=applyStrikeConditionFixture([rogue,champion],change);
+ assert.ok(!settled.find(c=>c.id===champion.id)!.conditions.some(k=>k.name==='Frightened'));
+ const unowned=applyStrikeConditionFixture([rogue,{...champion,feats:[]}],change);
+ assert.equal(unowned.find(c=>c.id===champion.id)!.conditions.find(k=>k.name==='Frightened')?.value,1);
+
 
  console.log('Brutal Beating: settled Strike damage, temp HP, immunity, resistance, Hardness, stacking, ownership and non-Strike exclusion.');
  }
