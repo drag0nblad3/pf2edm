@@ -16,3 +16,12 @@ export function bountyHunterPrecision(actor:Combatant,target:Combatant,weapon:We
  return offGuard&&target.side!==actor.side&&rangerPreyActive(actor,target.id)&&
   (nonlethal??weapon.traits.some(t=>t.trim().toLowerCase()==='nonlethal'))&&bountyHunterWeapon(actor,weapon)?1:0;
 }
+
+/** Finishing Precision grants the shared ordinary Precise Strike rider,
+ * at its own flat value rather than full Swashbuckler progression.
+ * Basic Finisher admission and its 1d6 profile are a separate action route. */
+export function archetypePreciseStrike(actor:Combatant,weapon:WeaponAttack){
+ return actor.className?.trim().toLowerCase()!=='swashbuckler'&&
+  !!ownedArchetypeGrant(actor,'finishingPrecision')&&!weapon.isRanged&&
+  weapon.traits.some(t=>/^(agile|finesse)$/i.test(t.trim()))?1:0;
+}
