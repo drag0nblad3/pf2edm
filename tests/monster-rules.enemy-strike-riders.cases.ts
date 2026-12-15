@@ -136,3 +136,25 @@ import type {ImportedFeat} from '../src/types/pf2e';
  const wrongSource=strikeWith('Skulltaker','Claw',{...borderline,feats:[{...feat,id:'fixture:wrong',publishedFeatSourceId:'feats:wrong'}]},.51);
  assert.ok(wrongSource.conditions.some(c=>c.name==='Drained'),'unowned defense must not apply');
 }
+
+// A published early-game curse is an actual save against its creature.
+// Monster Warden is one use, scoped to the creature that granted the reward.
+{
+ const origin=defenseActor('Abrikandilu');
+ const row=ownedStrikeSaveRider(origin,origin.weapons.find(w=>w.name==='Jaws')!)!;
+ const plain={...victim,saves:{...victim.saves,will:9}};
+ const baseline=resolveRolledEffectSave(plain,row.save,11,row.dc,row.traits,[],origin.traits,{magical:true}).rollTotal;
+ const target={...plain,saves:{...plain.saves,will:plain.saves.will+row.dc-1-baseline}};
+ const reward={name:'Monster Warden' as const,vsId:origin.id};
+ const other={...reward,vsId:'different-creature'};
+ const failed=strikeWith('Abrikandilu','Jaws',target,.51);
+ assert.ok(failed.conditions.some(c=>c.name==='Loathsome Bite'));
+ const protectedTarget=strikeWith('Abrikandilu','Jaws',{...target,conditions:[reward,other]},.51);
+ assert.ok(!protectedTarget.conditions.some(c=>c.name==='Loathsome Bite'));
+ assert.ok(!protectedTarget.conditions.some(c=>c.name==='Monster Warden'&&c.vsId===origin.id));
+ assert.ok(protectedTarget.conditions.some(c=>c.name==='Monster Warden'&&c.vsId===other.vsId));
+ const mismatched=strikeWith('Abrikandilu','Jaws',{...target,conditions:[other]},.51);
+ assert.ok(mismatched.conditions.some(c=>c.name==='Loathsome Bite'));
+ const immune=strikeWith('Abrikandilu','Jaws',{...target,conditions:[reward],immunities:['mental']},.51);
+ assert.ok(immune.conditions.some(c=>c.name==='Monster Warden'&&c.vsId===origin.id));
+}
