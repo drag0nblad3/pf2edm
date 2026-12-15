@@ -16,6 +16,12 @@ import {actorDraconicResistance} from '../../versatileHeritageChoices';
 import { strikeExploit } from './thaumaturge';
 import {arcaneCascadeSpellResistance,stancePoisonResistance,stanceFireResistance} from '../../earlyClassFeatures';
 import { canonicalDamageType, damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
+/** A validated transfer carries an already-resolved amount, not a new hit.
+ * Keep the packet result shape without admitting the receiver's defenses. */
+export function resolveTransferredDamageAmount(amount:number){
+ if(!Number.isSafeInteger(amount)||amount<1)throw Error('Invalid transferred damage amount');
+ return resolveDamagePackets({},[{amount,type:'untyped'}]);
+}
 /** Pure shared IWR projection, also used to authorize a damage response.
  * No HP, reaction, resource, or condition mutation occurs here. */
 export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:Combatant,input:CombatDamageInput){
