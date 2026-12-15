@@ -33,7 +33,7 @@ const bound=(scene:ExplorationScene)=>scene.id===placement.sceneId?scene.hazardP
 const hold=(actor:Combatant)=>actor.conditions.find(c=>c.name==='Grabbed'&&c.sourceId===placement.placementId&&c.environmentalRestraint?.sourceId===placement.sourceId&&c.environmentalRestraint.suspension);
 function projectedDefenses(p:SavedSessionProgress,party:readonly Pick<CharacterSheet,'id'>[],nowSeconds:number|undefined){
  const projections=projectPortableExplorationEffects(primaryCompiledInventory(p.partyCompiledEffects??{}),party,nowSeconds);
- return Object.fromEntries(party.map(pc=>[pc.id,projectHazardDefenses({...pc,explorationCompiledEffects:projections[pc.id]},nowSeconds)]));
+ return Object.fromEntries(party.map(pc=>[pc.id,projectHazardDefenses({...pc,explorationCompiledEffects:projections[pc.id]},nowSeconds,'routine')]));
 }
 function project(p:SavedSessionProgress,pc:CharacterSheet){
  const a=ordinaryHazardActor(p,pc),size=defaultAncestrySize(pc.ancestry);

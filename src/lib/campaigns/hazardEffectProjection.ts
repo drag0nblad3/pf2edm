@@ -19,7 +19,7 @@ export function projectHazardDefenses(pc:Pick<CharacterSheet,'id'|'explorationCo
  const p=pc.explorationCompiledEffects;
  if(!p||nowSeconds===undefined||!Number.isSafeInteger(nowSeconds)||nowSeconds<p.nowSeconds)return;
  let state=advanceCompiledEffects(p.state,{kind:'time',nowSeconds}).state;
- const selectors=new Set(['ac','fortitude','reflex','will',...(scope==='routine'?['perception',...ALL_SKILLS.map(s=>s.key)]:[])]);
+ const selectors=new Set(['ac','fortitude','reflex','will',...(scope==='routine'?['perception','land-speed','all-speeds','base-fly-speed',...ALL_SKILLS.map(s=>s.key)]:[])]);
  for(const g of state.groups){
   if(g.duration.kind!=='elapsed'||g.auraParent||g.members.some(m=>m.entityId!=='comb-pc-'+pc.id||m.kind!=='damage-defense'&&m.kind!=='modifier')||
     state.modifiers.some(m=>m.groupId===g.id&&m.member.selectors.some(s=>!selectors.has(s))))

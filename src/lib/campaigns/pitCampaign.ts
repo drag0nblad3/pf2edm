@@ -97,7 +97,7 @@ function pitObjectAccess(e:PitEncounter,actorId:string,componentId:string){
  return (inside||e.state.door!=='closed')&&e.state.spoutsKnownBy.includes(actorId)&&e.state.routine.inactiveComponents.indexOf(componentId)<0&&['spout-1','spout-2','spout-3','spout-4'].includes(componentId);
 }
 function pitStrikeActor(p:SavedSessionProgress,pc:CharacterSheet,e:PitEncounter){
- const native=ordinaryHazardActor(p,pc);
+ const native=ordinaryHazardActor(p,pc,hazardEffectClock(pc,p.restClock),'routine');
  return native?{...native.actor,size:defaultAncestrySize(pc.ancestry),actionsRemaining:e.actions,attacksThisTurn:e.attacksThisTurn??0}:undefined;
 }
 /** Only an actual owned alternate Speed bypasses the ordinary pit check.
