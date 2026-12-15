@@ -35,7 +35,7 @@ export function CombatBoardTokensLayer({context,visualLights}: {context:Tactical
                 .filter((c) => !c.defeated)
                 .map((c) => {
                   const isActive = activeCombatant?.id === c.id;
-                  const isTarget = context.resolverPending?.targetSelection ? context.resolverPending.selectedTargetIds.includes(c.id) : context.mapFocus==='spell' && pendingSpellCast ? multiSpellTargetIds.includes(c.id)||context.spellAimTargetId===c.id||spellTargetingInfo.mode==='tile'&&!!boardAim&&occupiesSquare(c,boardAim.x,boardAim.y) : selectedTargetId === c.id;
+                  const isTarget = context.resolverPending?.targetSelection ? context.resolverPending.selectedTargetIds.includes(c.id) : context.mapFocus==='spell'&&context.areaExclusionLimit>0?context.areaExcludedIds.includes(c.id): context.mapFocus==='spell' && pendingSpellCast ? multiSpellTargetIds.includes(c.id)||context.spellAimTargetId===c.id||spellTargetingInfo.mode==='tile'&&!!boardAim&&occupiesSquare(c,boardAim.x,boardAim.y) : selectedTargetId === c.id;
                   const flanked = Boolean(
                     activeCombatant &&
                       c.side !== activeCombatant.side &&
@@ -43,7 +43,7 @@ export function CombatBoardTokensLayer({context,visualLights}: {context:Tactical
                   );
                   const isSpellTargetable = context.resolverPending?.targetSelection&&context.resolverPending.reactorSide!=='enemy' ? context.resolverPending.choices.some(o=>o.targetId===c.id) :
                     context.mapFocus==='spell' && Boolean(pendingSpellCast) &&
-                    spellTargetingInfo.validTargets.some((t) => t.id === c.id);
+                    (context.areaExclusionLimit>0?context.areaExclusionCandidates.some(t=>t.id===c.id):spellTargetingInfo.validTargets.some((t) => t.id === c.id));
                   return (
                     <CombatantStandeeToken
                       key={c.id}
@@ -60,6 +60,7 @@ export function CombatBoardTokensLayer({context,visualLights}: {context:Tactical
                       spellTargetTone={spellTargetingInfo.mode === 'ally' ? 'ally' : 'enemy'}
                       onSelect={() => {
                         if(context.resolverPending?.targetSelection){context.selectPendingTarget(c.id);return;}
+                        if(context.mapFocus==='spell'&&context.areaExclusionLimit>0){context.toggleAreaExclusion(c.id);return;}
                         if(context.mapFocus==='spell'&&context.spellTargetingInfo.mode!=='tile'&&context.spellTargetingInfo.mode!=='fixed'){context.selectSpellTargetId(c.id);return;}
                         handleTileClick(c.x,c.y);
                       }}

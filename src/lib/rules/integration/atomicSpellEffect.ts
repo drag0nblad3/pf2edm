@@ -38,7 +38,7 @@ import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {selfConditionSpellBinding,registerSelfConditionSpellGrant,applySelfConditionSpellGrant,SELF_CONDITION_CHANGE,SELF_CONDITION_GRANT} from './selfConditionSpell';
 
 import {costs,actionId,selectionFor} from './compiledSpellRequests';
-export {compiledEffectSpellRequest,compiledAllocatedSpellRequest,compiledAreaSpellRequest,compiledMultiAreaSpellRequest} from './compiledSpellRequests';
+export {compiledEffectSpellRequest,compiledAllocatedSpellRequest,compiledAreaSpellRequest,compiledMultiAreaSpellRequest,compiledEmanationSpellRequest} from './compiledSpellRequests';
 const source:RuleSource={id:'spell:compiled-effect',kind:'spell',name:'Cast a reviewed effect'};
 const compiledRegistry=new RuleRegistry();
 const conditionRegistry=new RuleRegistry();
@@ -69,7 +69,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   return new Map(allocation.allocations.map(a=>[a.target.id,a.count]));
  };
  const allocatedCounts=allocationFor(snapshot.state);
- const aim=request.choices?.areaAim,aims=request.choices?.areaAims;
+ const aim=request.choices?.areaAim,aims=request.choices?.areaAims,excluded=request.choices?.areaExcludedIds;
  const multiAreaPlanFor=(state:readonly Combatant[])=>{
   if(!profile?.multiArea||!spell||aim!==undefined||!Array.isArray(aims)||!aims.every(a=>isRecord(a)&&Object.keys(a).length===2&&Number.isSafeInteger(a.x)&&Number.isSafeInteger(a.y)))return;
   const result=planReviewedMultiAreaCast(state,request.actorId,spell,profile.multiArea,aims.map(a=>({x:Number((a as {x:number}).x),y:Number((a as {y:number}).y)})),g.encounter,g.tileMap);
@@ -105,6 +105,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(!selection||!plan?.ok||!spell||(!definition&&!marker&&!primitive))return 'Invalid or unavailable reviewed effect cast';
   if(gustingRequested&&(!gusting||!primitive||!profile||!owner||deliveryId!==undefined||spell.itemActivation||!profile.row.traits.some(t=>t==='air'||t==='electricity')||!gustingCastDebit(state,selection,spell,ground)||!planGustingFlight(state,request.actorId,gusting,ground)))return 'Gusting Spell requires an eligible native air or electricity cast and legal short flight';
   if(projectileTargets!==undefined&&!profile?.allocation)return 'Unexpected projectile allocation';
+  if(excluded!==undefined&&(!profile?.emanation||!Array.isArray(excluded)||!excluded.every(id=>typeof id==='string')||gustingRequested||deliveryId!==undefined))return 'Invalid area exclusions';
   if(aim!==undefined&&(!profile?.area||profile.multiArea)||aims!==undefined&&!profile?.multiArea)return 'Unexpected area aim';
   if(profile?.multiArea&&(gustingRequested||deliveryId!==undefined||!multiAreaPlanFor(state)))return 'Invalid reviewed multiple area placements';
   if(request.targetIds.length<(primitive&&profile?.areaTerrain?0:1)||request.targetIds.length>(primitive&&profile?profile.maxTargets:1)||new Set(request.targetIds).size!==request.targetIds.length||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid target identity';
@@ -119,7 +120,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    if(profile.allocation?!allocationFor(state):projectileTargets!==undefined)return 'Invalid projectile allocation';
    if(profile.area){if(profile.multiArea?!multiAreaPlanFor(state):!areaPlanFor(state))return 'Invalid area recipients or geometry';}
    else if(profile.emanation){
-    const ids=primitiveEmanationTargets(state,caster,profile,g);
+    const ids=primitiveEmanationTargets(state,caster,profile,g,excluded as readonly string[]|undefined);
     if(!ids||JSON.stringify(ids)!==JSON.stringify(request.targetIds))return 'Invalid emanation recipients';
    }else if(!profile.allocation&&profile.maxTargets>1){
     const targets=resolveSpellTargetSelection(caster,spell,request.targetIds,state,profile.row.rangeFt,g.encounter,g.tileMap);

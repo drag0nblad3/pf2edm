@@ -72,14 +72,15 @@ export interface SaveAreaGroupChoice {
 }
 export function planAtomicSaveAreaGroups(state:readonly Combatant[],casterId:string,groups:readonly ReviewedSaveAreaGroup[],choices:readonly SaveAreaGroupChoice[],overlap:'allow'|'disjoint',encounter:CombatEncounterData,tileMap:Map<string,GridTile>){
  if(!groups.length||groups.length>32||groups.length!==choices.length||!['allow','disjoint'].includes(overlap)||new Set(groups.map(g=>g.key)).size!==groups.length||groups.some(g=>!/^[a-z][a-z0-9-]{0,63}$/.test(g.key))||new Set(choices.map(c=>c.key)).size!==choices.length)return {ok:false as const,reason:'Invalid area group declarations or choices'};
- const seen=new Set<string>(),plans:{key:string;area:SpellArea;targets:SaveTargetPlan['targets']}[]=[];
+ const seen=new Set<string>(),seenCells=new Set<string>(),plans:{key:string;area:SpellArea;targets:SaveTargetPlan['targets']}[]=[];
  for(const group of groups){
   const choice=choices.find(c=>c.key===group.key);
   if(!choice)return {ok:false as const,reason:'Missing area group choice'};
   const result=planAtomicSaveTargets(state,casterId,group.spell,{kind:'area',aim:choice.aim,selectedIds:choice.selectedIds},encounter,tileMap,group.selection);
   if(!result.ok)return result;
   if(!result.plan.area)return {ok:false as const,reason:'Missing area geometry'};
-  if(overlap==='disjoint'&&result.plan.targets.some(t=>seen.has(t.id)))return {ok:false as const,reason:'Area recipients overlap'};
+  if(overlap==='disjoint'&&([...result.plan.area.cells].some(cell=>seenCells.has(cell))||result.plan.targets.some(t=>seen.has(t.id))))return {ok:false as const,reason:'Area placements or recipients overlap'};
+  result.plan.area.cells.forEach(cell=>seenCells.add(cell));
   result.plan.targets.forEach(t=>seen.add(t.id));
   plans.push({key:group.key,area:result.plan.area,targets:result.plan.targets});
  }
