@@ -706,11 +706,11 @@ function useTacticalBoardController({
   const stealthShelterFrom=(actor:Combatant,observer:Combatant):StealthShelter=>{
     const seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
     return {cover:getEffectiveAC(seen,observer,combatants,tileMap,{ranged:true}).coverBonus,
-      concealed:getTargetVisibilityState(observer,seen,encounter,tileMap,lightSources,darknessZones,false,true).state!=='observed'};
+      concealed:getTargetVisibilityState(observer,seen,encounter,tileMap,lightSources,darknessZones,false,true,encounterRoundSeconds(trustedStartSeconds,round)).state!=='observed'};
   };
-  const retchSight=(source:Combatant,target:Combatant)=>!checkCreatureLine(source,target,tileMap).blocked&&['observed','concealed'].includes(getTargetVisibilityState(source,target,encounter,tileMap,lightSources,darknessZones).state);
+  const retchSight=(source:Combatant,target:Combatant)=>!checkCreatureLine(source,target,tileMap).blocked&&['observed','concealed'].includes(getTargetVisibilityState(source,target,encounter,tileMap,lightSources,darknessZones,false,false,encounterRoundSeconds(trustedStartSeconds,round)).state);
   const inspectionNowSeconds=encounterRoundSeconds(trustedStartSeconds,round);
-  const { handleConfirmRecallKnowledge, handleSecretCombatCheck } = createBoardSecretChecks({ preciseSight:(a,t)=>preciseSightPossible(a,t,encounter,tileMap,lightSources,darknessZones),canSeeTarget:retchSight,activeCombatant, activeActionsRemaining, encounterClock:{encounterId:encounter.id,round,nowSeconds:inspectionNowSeconds},turnOwnerId:turnOwner?.id,recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget,
+  const { handleConfirmRecallKnowledge, handleSecretCombatCheck } = createBoardSecretChecks({ preciseSight:(a,t)=>preciseSightPossible(a,t,encounter,tileMap,lightSources,darknessZones,inspectionNowSeconds),canSeeTarget:retchSight,activeCombatant, activeActionsRemaining, encounterClock:{encounterId:encounter.id,round,nowSeconds:inspectionNowSeconds},turnOwnerId:turnOwner?.id,recallModalTargetId, huntRecallActorId:recallSelection?.hunterId, combatants, tileMap, setRecallModalTargetId, spendActions, setCombatants, showResultBanner, pushLog, pendingHeroReroll, selectedTarget,
     stealthShelterFrom });
 
   /**

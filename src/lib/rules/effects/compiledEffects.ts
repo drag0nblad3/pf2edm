@@ -273,9 +273,9 @@ export function compiledEffectModifiers(state:CompiledEffectState,recipientId:st
  });
 }
 /** Only a live, validated source-owned targeting concealment floor can affect visibility. */
-export function hasCompiledTargetingConcealment(state:CompiledEffectState|undefined,recipientId:string):boolean{
+export function hasCompiledTargetingConcealment(state:CompiledEffectState|undefined,recipientId:string,clock?:CompiledEffectClockContext):boolean{
  if(!state)return false;
- const active=compiledEffectModifiers(state,recipientId,TARGETING_CONCEALMENT_DC).filter(m=>m.applicable!==false&&m.value===5);
+ const active=compiledEffectModifiers(state,recipientId,TARGETING_CONCEALMENT_DC,undefined,clock).filter(m=>m.applicable!==false&&m.value===5);
  return state.modifiers.some(m=>m.source.id===BLUR_SOURCE&&m.source.kind==='spell'&&isCompiledTargetingConcealmentMember(m.member)&&active.some(a=>a.source===m.id));
 }
 /** The event owner supplies the source and selector; only a live exact member
@@ -285,8 +285,8 @@ export function compiledSpellEventValue(state:CompiledEffectState|undefined,reci
  const active=compiledEffectModifiers(state,recipientId,selector,undefined,clock).filter(m=>m.applicable!==false);
  return Math.max(0,...state.modifiers.filter(m=>(sourceId===undefined||m.source.id===sourceId)&&m.source.kind==='spell'&&isCompiledSpellEventValueMember(m.member)&&m.member.selectors[0]===selector&&active.some(a=>a.source===m.id)).map(m=>m.member.value));
 }
-export function compiledSeeUnseen(actor:{id?:string;compiledEffects?:CompiledEffectState}):boolean{
- return !!actor.id&&compiledSpellEventValue(actor.compiledEffects,actor.id,SEE_UNSEEN_SOURCE,INVISIBILITY_SIGHT)===1;
+export function compiledSeeUnseen(actor:{id?:string;compiledEffects?:CompiledEffectState},clock?:CompiledEffectClockContext):boolean{
+ return !!actor.id&&compiledSpellEventValue(actor.compiledEffects,actor.id,SEE_UNSEEN_SOURCE,INVISIBILITY_SIGHT,clock)===1;
 }
 /** Remove the exact ordinary spell group, preserving unrelated sources. */
 export function consumeOwnedCompiledSpell<T extends {id:string;compiledEffects?:CompiledEffectState}>(actor:T,sourceId:string):T{
@@ -301,8 +301,8 @@ export function consumeOwnedCompiledSpell<T extends {id:string;compiledEffects?:
 export function compiledBitOfLuckAvailable(actor:{id?:string;compiledEffects?:CompiledEffectState}):boolean{
  return !!actor.id&&compiledSpellEventValue(actor.compiledEffects,actor.id,BIT_OF_LUCK_SOURCE,SAVE_FORTUNE_GRANT)===1;
 }
-export function compiledSoundSuppressed(actor:{id?:string;compiledEffects?:CompiledEffectState}):boolean{
- return !!actor.id&&compiledSpellEventValue(actor.compiledEffects,actor.id,SILENCE_SOURCE,SOUND_SUPPRESSION)===1;
+export function compiledSoundSuppressed(actor:{id?:string;compiledEffects?:CompiledEffectState},clock?:CompiledEffectClockContext):boolean{
+ return !!actor.id&&compiledSpellEventValue(actor.compiledEffects,actor.id,SILENCE_SOURCE,SOUND_SUPPRESSION,clock)===1;
 }
 export function resolveCompiledEffectModifier(state:CompiledEffectState,recipientId:string,selector:string,existing:readonly NumericModifier[]=[],traits?:readonly string[],clock?:CompiledEffectClockContext){
  return stackModifiers([...existing,...compiledEffectModifiers(state,recipientId,selector,traits,clock)]);
