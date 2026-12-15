@@ -468,8 +468,8 @@ export function resolveRolledEffectSave(
 /** Rolled targeted checks; Assurance is separate. */
 export function resolveTargetedCombatSkillCheck(
  actor:Combatant,skill:SkillKey,target:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'|'traits'>>,kind:string,
- extra:readonly NumericModifier[]=[]
+ extra:readonly NumericModifier[]=[],effectClock?:CompiledEffectClockContext
 ){
  const bonus=kind==='demoralize'&&skill==='intimidation'?dragonsPresenceDemoralizeModifier(actor,target):undefined;
- return resolveCombatSkillCheck(actor,skill,[...extra,...cooperationModifiers(actor,target.id,kind,skill),...(bonus?[bonus]:[]),...targetScopedRollModifiers(actor,'skill',target.id)],'rolled-skill',kind,{traits:target.traits});
+ return resolveCombatSkillCheck(actor,skill,[...extra,...cooperationModifiers(actor,target.id,kind,skill),...(bonus?[bonus]:[]),...targetScopedRollModifiers(actor,'skill',target.id)],'rolled-skill',kind,{traits:target.traits},effectClock);
 }
