@@ -26,7 +26,10 @@ export function ownershipViolations(path,before,after){
  return rules.flatMap(rule=>{
   if([rule.owner,rule.storage,rule.transfer].includes(path))return [];
   const previous=rawCalls(before,rule.symbol),current=rawCalls(after,rule.symbol);
-  return current>previous?[{path,symbol:rule.symbol,previous,current,owner:rule.owner}]:[];
+  // These routes are fully migrated: no grandfathered raw calls even on
+  // a stale branch. Other engine internals retain the per-file ratchet.
+  const limit=rule.symbol==='resolveDamagePackets'||path.startsWith('src/components/')?0:previous;
+  return current>limit?[{path,symbol:rule.symbol,previous,current,limit,owner:rule.owner}]:[];
  });
 }
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:32*1024*1024});
@@ -57,6 +60,6 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).hr
  const {violations,debt,sites}=checkMechanicalOwnership(process.argv[index+1]);
  console.log('Remaining low-level call sites outside storage/settlement owners:',JSON.stringify(debt));
  for(const site of sites)console.log(site.symbol+' '+site.count+' '+site.path);
- for(const v of violations)console.error(v.path+': '+v.symbol+' increased '+v.previous+' -> '+v.current+'; use '+v.owner);
+ for(const v of violations)console.error(v.path+': '+v.symbol+' '+v.previous+' -> '+v.current+' (maximum '+v.limit+'); use '+v.owner);
  if(violations.length)process.exitCode=1;
 }
