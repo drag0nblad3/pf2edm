@@ -138,7 +138,7 @@ export function armedCheckBonusProgramRow(s,review,{cantrip,focus,traits,cost,ra
  return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
 }
 
-export {areaRiders,fixedGroundAreaRow,nextAttackFortuneProgramRow} from './primitive-spell-area-programs.mjs';
+export {areaRiders,fixedGroundAreaRow,nextAttackFortuneProgramRow,balanceSurfaceAreaRow} from './primitive-spell-area-programs.mjs';
 export { weaponRuneProgramRow } from './primitive-spell-weapon-runes.mjs';
 
 /** Source-owned independent riders, outside attack degree gates. */
@@ -148,4 +148,21 @@ export function appendGroupedRiders(steps,review,sys,effects,requireThat){
  const effect=effects.get(review.dependencies?.[0]?.id),rule=effect?.system.rules?.[0],d=effect?.system.duration;
  requireThat(review.linkedBaseSpeed===true&&review.check?.input.kind==='attack'&&review.dependencies.length===1&&effect.system.rules.length===1&&rule.key==='BaseSpeed'&&Object.keys(rule).length===3&&rule.selector==='fly'&&Number.isSafeInteger(rule.value)&&rule.value>=5&&rule.value<=120&&rule.value%5===0&&d?.expiry==='turn-end'&&d.unit==='rounds'&&d.value===1&&!d.sustained&&sys.duration.value==='until the end of your next turn'&&sys.description.value.includes('Regardless of whether you hit')&&sys.description.value.includes('fly Speed of '+rule.value+' feet'),'Unsupported linked base Speed review');
  steps.push({primitive:'movement.base-speed',input:{recipient:'origin',mode:'fly',feet:rule.value,duration:{boundary:'end',owner:'origin',turn:'next'}}});
+}
+/** A spell ward on one creature (Sanctuary): attackers save against the
+ * caster's spell DC before attacking it; the published degrees, per-turn
+ * scope and hostile-action ending are the shared attackWard.ts contract. */
+export function attackWardProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram){
+ const sys=s.system,text=(sys.description?.value??'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+ const minutes=/^(\d+) minutes?$/.exec(sys.duration?.value??'');
+ requireThat(review.target==='ally'&&review.attackWard==='will'&&!cantrip&&!focus&&!attack&&sys.target.value==='1 creature'&&rangeFt>0&&sys.defense?.save?.statistic==='will'&&!sys.defense.save.basic&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&
+  minutes&&!sys.duration.sustained&&/Creatures attempting to attack the target must attempt a Will save each time/.test(text)&&/If the target uses a hostile action, the spell ends/.test(text)&&
+  /Critical Success Sanctuary ends/.test(text)&&/can attempt its attack and any other attacks against the target this turn/.test(text)&&/can't attack the target and wastes the action\. It can't attempt further attacks against the target this turn/.test(text)&&
+  /wastes the action and can't attempt to attack the target for the rest of/.test(text)&&!Object.keys(sys.overlays??{}).length&&!sys.heightening&&!review.dependencies?.length,'Unsupported attack ward source');
+ const profiles={};
+ for(let rank=baseRank;rank<=10;rank++){
+  const steps=[{primitive:'effect.attack-ward',input:{recipient:'recipient',save:'will',durationRounds:Number(minutes[1])*10}}];
+  checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;
+ }
+ return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,...(sys.range.value==='touch'?{rangeText:'touch'}:{}),cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
 }

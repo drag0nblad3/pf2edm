@@ -5,6 +5,7 @@ import {timedConsumableSwimEqualsLand} from './timedConsumableEffects';
 import {ancestryFlight} from '../combat/ancestryFlight';
 import {roundUseIssue} from './abilityResources';
 import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
+import {routeMeetsBalanceSurface} from './terrainBalance';
 import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn,constructClimbSpeed,ownedConstructClimb,ownedConstructFly} from './constructCompanion';
 import {reviewedSwimTurn,reviewedSwimSpeed} from '../combat/waterMovement';
 import {reviewedClimbSpeed} from '../combat/movementTraversal';
@@ -92,8 +93,11 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   const zones=state.some(a=>a.temporaryTerrain?.length)?combatTerrainRoster(state,encounter):[];
   const terrainContact=contactsGroundDuringMove(actor,mode)&&zones.length>0&&points.slice(1).some((to,i)=>planTemporaryTerrainDamage(zones,encounter,tileMap,{kind:'movement-entry',previous:{...actor,...points[i]},actor:{...actor,...to}}).length>0);
   const terrainCost=contactsGroundDuringMove(actor,mode)&&zones.some(z=>z.difficult);
+  // Balance surfaces (Grease) are settled only by the native square-by-square resolver; a jump landing is not modeled yet.
+  const balanceSurface=zones.length>0&&routeMeetsBalanceSurface(state,actor,mode,points,geometry);
+  if(balanceSurface&&jumping)return {route:'rejected',reason:'Landing on a Balance surface is not supported'};
   // The mount enters ground hazards. Its rider is carried by the same placement.
-  const groundConsequences=terrainContact||contactsGroundDuringMove(actor,mode)&&(!!cell.dropFt||points.slice(1).some((to,i)=>!nativeClimb&&points[i].zFt-to.zFt>=5||!geometry.movementConsequences?.hazardsDisabled&&enteredHazardTiles(actor,points[i],to,tileMap).length>0));
+  const groundConsequences=terrainContact||balanceSurface||contactsGroundDuringMove(actor,mode)&&(!!cell.dropFt||points.slice(1).some((to,i)=>!nativeClimb&&points[i].zFt-to.zFt>=5||!geometry.movementConsequences?.hazardsDisabled&&enteredHazardTiles(actor,points[i],to,tileMap).length>0));
   if(attached&&groundConsequences)return {route:'rejected',reason:'Attachment terrain consequences require joint settlement'};
   const fallback=(reason:string):GroundPlan=>({route:attached||groundConsequences||terrainCost||!allowsLegacyGroundMovement(mode)?'rejected':'legacy',reason});
   // Step preserves observer state and provokes no movement reactions; other

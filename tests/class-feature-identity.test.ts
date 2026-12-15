@@ -36,7 +36,8 @@ const grease=resolveSpellEntry('Grease',1,'arcane',2);
 assert.equal(arc.publishedSpellSourceId,'spells:kBhaPuzLUSwS6vVf');
 assert.equal(light.publishedSpellSourceId,'spells:WBmvzNDfpwka3qT4');
 assert.equal(grease.publishedSpellSourceId,'spells:Wu0xFpewMKRK3HG8');
-assert.equal(grease.manualOnly,true);
+// Grease now has a reviewed native terrain/Balance program. Its source identity is unchanged.
+assert.equal(grease.manualOnly,false);
 const arcHit=lookupCompendiumSpell('Electric Arc')!;
 const unlinked={...arc,publishedSpellSourceId:undefined};
 for(const patch of [{name:'Different Spell'},{ruleStatus:'custom' as const},{sourceBook:'Different Book'},{isCantrip:false},{rank:1},{tradition:'divine' as const}]){

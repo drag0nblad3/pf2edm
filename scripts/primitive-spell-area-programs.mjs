@@ -113,3 +113,22 @@ export function nextAttackFortuneProgramRow(s,review,{cantrip,focus,traits,cost,
  }
  return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:0,rangeText:'',cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
 }
+/** A slippery surface over 4 contiguous squares (cast as a 5-foot burst at a
+ * grid corner): creatures on it save or fall prone, and moving onto it with a
+ * move action needs Balance (temporaryBattlefieldTerrain balance policy).
+ * Only the area choice is compiled; the object target choice is a follow-up. */
+export function balanceSurfaceAreaRow(s,review,checkProgram,requireThat){
+ const sys=s.system,traits=sys.traits.value,baseRank=sys.level.value,cost=Number(sys.time.value),rangeFt=Number.parseInt(sys.range.value);
+ const text=(sys.description?.value??'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' '),minutes=/^([1-9][0-9]*) minutes?$/.exec(sys.duration?.value??'');
+ requireThat(review.target==='area'&&review.balanceSurface===true&&!sys.area&&sys.range.value===rangeFt+' feet'&&rangeFt>0&&[1,2,3].includes(cost)&&!traits.includes('attack')&&!traits.includes('cantrip')&&minutes&&!sys.duration.sustained&&
+  sys.defense?.save?.statistic==='reflex'&&sys.defense.save.basic===false&&/\[4 contiguous @Template\[square\|distance:5\]\{5-foot squares\}\]/.test(sys.description.value)&&
+  /Each creature standing on the greasy surface must succeed at a Reflex save or an Acrobatics check against your spell DC or fall Prone/.test(text.replace(/@UUID\[[^\]]+\]/g,'Prone').replace(/Prone\s+Prone/,'Prone'))&&
+  /Creatures using an action to move onto the greasy surface during the spell's duration must attempt either a Reflex save or an Acrobatics check to/.test(text)&&/A creature that Steps or Crawls doesn't have to attempt a check or save/.test(text)&&
+  !sys.heightening&&!Object.keys(sys.damage??{}).length&&!sys.requirements&&review.manualFollowups?.length,'Unsupported balance surface source');
+ const prone={primitive:'condition.apply',input:{recipient:'recipient',conditionId:'conditions:j91X7x0XSomq8d60',name:'Prone',value:null}};
+ const steps=[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:false,duration:{value:Number(minutes[1])*10,unit:'round'},balance:{statistic:'reflex',alternativeSkill:'acrobatics'}}},
+  {primitive:'check.roll',result:'save-degree',input:{kind:'save',statistic:'reflex',actor:'recipient',alternativeSkill:'acrobatics'}},
+  {primitive:'composition.branch',input:{on:'save-degree',branches:{criticalFailure:[prone],failure:[prone],success:[],criticalSuccess:[]}}}],profiles={};
+ for(let rank=baseRank;rank<=10;rank++){checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
+ return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt,cantrip:false,focus:false,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target?.value??'',profiles,area:{type:'burst',value:5},contiguousSquares:4,areaTerrain:true,areaTerrainDamage:true,manualFollowups:review.manualFollowups};
+}

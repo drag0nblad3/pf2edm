@@ -18,8 +18,9 @@ const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&
  * turn-boundary owners. A cast-area policy additionally requires independently
  * resolved battlefield cells and the original spell statistic if it has a save. */
 function policy(d:unknown):TemporaryTerrainPolicy|undefined{
- if(!isRecord(d)||!exact(d,['anchor','difficult','duration',...(d.damage!==undefined?['damage']:[])])||
-  !['target-space','target-and-adjacent','cast-area'].includes(String(d.anchor))||typeof d.difficult!=='boolean'||!d.difficult&&!d.damage||
+ if(!isRecord(d)||!exact(d,['anchor','difficult','duration',...(d.damage!==undefined?['damage']:[]),...(d.balance!==undefined?['balance']:[])])||
+  !['target-space','target-and-adjacent','cast-area'].includes(String(d.anchor))||typeof d.difficult!=='boolean'||!d.difficult&&!d.damage&&!d.balance||
+  d.balance!==undefined&&(!exact(d.balance,['statistic','alternativeSkill'])||d.balance.statistic!=='reflex'||d.balance.alternativeSkill!=='acrobatics'||d.anchor!=='cast-area')||
   !(exact(d.duration,['boundary','owner','turn'])&&['start','end'].includes(String(d.duration.boundary))&&['origin','recipient'].includes(String(d.duration.owner))&&d.duration.turn==='next'||
     exact(d.duration,['value','unit'])&&d.duration.unit==='round'&&typeof d.duration.value==='number'&&Number.isSafeInteger(d.duration.value)&&d.duration.value>=1&&d.duration.value<=600))return;
  if(d.damage!==undefined&&(!isRecord(d.damage)||!exact(d.damage,['formula','type','trigger',...(d.damage.save!==undefined?['save']:[])])||
@@ -36,7 +37,7 @@ export function nativePrimitiveTerrain(lookup:(id:string)=>ActionDefinition|unde
   if(!reviewed||!target||!state.some(a=>a.id===originId&&!a.defeated)|| (area?effect.scope!=='action'||recipientId!==originId:effect.scope!=='target'||!eligible(state,originId,recipientId,action.source)))throw Error('Unbound terrain placement');
   const cells=area?areaCells?.(state):reviewed.anchor==='target-and-adjacent'?adjacentTerrainCells(target,g.encounter,g.tileMap):footprintCells(target);
   if(!cells)throw Error('Missing authoritative terrain area');
-  return bindTemporaryTerrain(reviewed,{id:applicationId,sourceId:action.source.id,...(reviewed.damage?.save?{saveDC:castDC,sourceTraits:[...new Set((action.traits.spell??[]).map(t=>t.id))]}:{})},g.encounter,g.tileMap,cells,
+  return bindTemporaryTerrain(reviewed,{id:applicationId,sourceId:action.source.id,...(reviewed.damage?.save||reviewed.balance?{saveDC:castDC,sourceTraits:[...new Set((action.traits.spell??[]).map(t=>t.id))]}:{})},g.encounter,g.tileMap,cells,
    {originId,recipientId,clock:{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}});
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
@@ -57,7 +58,7 @@ export function nativePrimitiveTerrain(lookup:(id:string)=>ActionDefinition|unde
   }
  },bind(op,_review,authority){
   const p=policy(op.data);
-  return p&&(p.anchor!=='cast-area'?authority.ordinaryTargetTerrain&&op.scope==='target':authority.ordinaryAreaTerrain&&op.scope==='action'&&!!areaCells&&(!p.damage?.save||Number.isSafeInteger(castDC)&&castDC!>0))?{ok:true,data:op.data}:{ok:false,reason:'Reviewed terrain policy and authoritative placement required'};
+  return p&&(p.anchor!=='cast-area'?authority.ordinaryTargetTerrain&&op.scope==='target':authority.ordinaryAreaTerrain&&op.scope==='action'&&!!areaCells&&(!p.damage?.save&&!p.balance||Number.isSafeInteger(castDC)&&castDC!>0))?{ok:true,data:op.data}:{ok:false,reason:'Reviewed terrain policy and authoritative placement required'};
  }},mutate(state,change){
   const d=change.data;
   const area=d.anchor==='cast-area';

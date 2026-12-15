@@ -158,10 +158,13 @@ export type ConditionName =
   | 'Action Restriction'
   | 'Deferred Condition'
   | 'Terrifying Resistance'
-  | 'Consumable Effect';
+  | 'Consumable Effect'
+  | 'Sanctuary';
 
 export interface ConditionInstance {
   name: ConditionName;
+  /** Spell ward that makes attackers attempt a save before attacking its holder (Sanctuary). */
+  attackWard?: import('../../lib/rules/integration/attackWard').AttackWard;
   illumination?: import('../../lib/rules/integration/illumination').IlluminationGrant;
   /** Persistent affliction occurrence; only the carrier owns the lifecycle. */
   affliction?: import('../../lib/rules/integration/afflictionConditions').PersistentAffliction;

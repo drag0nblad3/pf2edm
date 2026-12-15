@@ -90,7 +90,30 @@ assert.equal(planCriticalSpecialization(swordExpert,largeEnemy,{...criticalSword
 assert.equal(planCriticalSpecialization(swordExpert,largeEnemy,{...criticalSword,group:'knife',potency:2},()=>{throw Error('no save')}).persistent[0].formula,'1d6+2');
 assert.equal(planCriticalSpecialization({...swordExpert,className:'Barbarian'},largeEnemy,hammer,()=>{throw Error('no save')}).conditions.length,0);
 const clubExpert={...swordExpert,weapons:[{...criticalSword,group:'club' as const}]};
-assert.equal(dispatchCombatAction(initialCombatantSnapshot([clubExpert,largeEnemy]),request,0,geometry,new SeededRandom(42)).snapshot.revision,0);
+// Club, polearm and axe critical specializations settle after the hit as
+// declared follow-ups through the shared forced-movement and damage owners.
+const critStrike=(actor:Combatant,others:Combatant[],criticalChoice?:{pushFt?:number;direction?:number[];splashTargetId?:string})=>{
+ const r=strikeRequest('crit-follow','hero','enemy','sword'),out=dispatchCombatAction(initialCombatantSnapshot([actor,largeEnemy,...others]),criticalChoice?{...r,choices:{...r.choices,criticalChoice}}:r,0,geometry,new SeededRandom(42));
+ assert.ok(out.route.route==='resolver'&&out.route.result.status==='completed',JSON.stringify(out.route));
+ return out.snapshot;
+};
+assert.equal(critStrike(clubExpert,[]).state[1].x,3);// knocked the full 10 feet away by default
+assert.equal(critStrike(clubExpert,[],{pushFt:5}).state[1].x,2);
+const clubbed=critStrike(clubExpert,[],{pushFt:0});assert.equal(clubbed.state[1].x,1);
+const polearmExpert={...swordExpert,weapons:[{...criticalSword,group:'polearm' as const,reachFt:10}]};
+const poled=critStrike(polearmExpert,[],{direction:[0,1]});assert.deepEqual([poled.state[1].x,poled.state[1].y],[1,1]);
+assert.equal(critStrike(polearmExpert,[]).state[1].x,2);// default: directly away
+const axeExpert={...swordExpert,weapons:[{...criticalSword,group:'axe' as const}]};
+const bystander={...largeEnemy,id:'bystander',x:1,y:1,initiative:5},farFoe={...largeEnemy,id:'far',x:3,y:3,initiative:4};
+const chopped=critStrike(axeExpert,[bystander,farFoe]);
+const axeChange=chopped.receipts.at(-1)!.changes.find(c=>c.type==='strike.critical-axe');
+assert.equal(axeChange?.entityId,'bystander');
+const dice=Number(axeChange?.data.amount);assert.ok(dice>=1&&dice<=8);
+assert.equal(chopped.state.find(c=>c.id==='bystander')?.currentHp,100-dice);
+assert.equal(chopped.state.find(c=>c.id==='far')?.currentHp,100);
+// An undeclared or out-of-reach choice is refused before the Strike.
+assert.equal(dispatchCombatAction(initialCombatantSnapshot([axeExpert,largeEnemy]),{...request,choices:{...request.choices,criticalChoice:{pushFt:15}}},0,geometry,new SeededRandom(42)).snapshot.revision,0);
+assert.equal(critStrike(axeExpert,[bystander,farFoe],{splashTargetId:'far'}).state.find(c=>c.id==='bystander')?.currentHp,100);
 
 export const grant=(name:string)=>name==='Double Slice'?classifyImportedFeat(name,'Class',1):({name}) as NonNullable<Combatant['feats']>[number];
 export const firstWeapon={...sword,group:'sword' as const,hands:1,traits:['agile'],damageBonus:10};

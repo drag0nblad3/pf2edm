@@ -1,5 +1,21 @@
 [
   {
+    "id": "strike.critical-specialization-followup",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/criticalSpecializationFollowups.ts",
+      "symbol": "settleCriticalFollowup"
+    },
+    "testCandidate": "tests/rules-atomic-strike.outcome-and-paired-actions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicStrike.ts: a critical Strike with an active club, shield, polearm or axe specialization plans the follow-up from the declared criticalChoice (push distance, polearm direction, axe recipient)",
+      "src/lib/rules/integration/strikeDamageCompletion.ts: the follow-up settles after primary damage; pushes use settleRadialForcedMovement (chosen vector for polearm), axe damage uses applyCombatDamage",
+      "src/lib/rules/integration/strikeChanges.ts: strike.critical-push and strike.critical-axe receipts replay against the recorded critical weapon attempt",
+      "src/lib/rules/integration/basicCombatContext.ts: Strike requests carry an optional validated criticalChoice",
+      "src/lib/rules/integration/nativePrimitiveWeaponStrikeDamage.ts: Hand of the Apprentice settles the axe follow-up from the spell attack total (nativePrimitiveSpellAttack numeric output attack-total); its pushes are movement.forced leaves"
+    ]
+  },
+  {
     "id": "action.administer-first-aid",
     "stage": "defined"
   },
@@ -2122,6 +2138,53 @@
     "integrationEvidence": [
       "src/lib/rules/integration/primitiveSpellProfile.ts: chosenWeaponId from programChoice; no choice, no program",
       "src/lib/rules/integration/spellCastResources.ts: planCastExecution requires the weapon choice"
+    ]
+  },
+  {
+    "id": "spell.weapon-strike-damage",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativePrimitiveWeaponStrikeDamage.ts",
+      "symbol": "nativePrimitiveWeaponStrikeDamage"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/weaponStrikeProgram.ts: lowerWeaponStrikeSteps lowers an origin-held-weapon row into damage.weapon-strike leaves plus away-only push leaves",
+      "src/lib/rules/integration/nativePrimitiveWeaponStrikeDamage.ts: settles through planStrikeDamage, planCriticalSpecialization (granted) and finishStrikeDamage",
+      "scripts/primitive-spell-weapon-runes.mjs: weaponStrikeProgramRow publishes Hand of the Apprentice as a spell attack with an empty degree table",
+      "src/components/CombatBoardSpellTab.tsx: the caster's eligible held weapons are the board cast choice",
+      "scripts/campaign-sim/spells.ts: the playthrough casts it with the first eligible held weapon"
+    ]
+  },
+  {
+    "id": "movement.terrain-balance",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/terrainBalance.ts",
+      "symbol": "beforeTerrainBalance"
+    },
+    "testCandidate": "tests/rules-atomic-strike.primitive-spell-area.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardMovementHandler.ts: beforeStep rolls Balance (better of Reflex or Acrobatics) when a Stride, Sneak or Tumble moves onto a balance surface; success makes the surface difficult for the rest of the move",
+      "src/lib/rules/integration/basicCombatContext.ts: the move request declares the failure choice (stop or fall); critical failure always falls (Prone, turn ends)",
+      "src/lib/rules/integration/temporaryBattlefieldTerrain.ts: terrain grants carry the balance policy and spell DC (Grease via effect.terrain-zone)",
+      "src/lib/rules/integration/groundMovement.ts: routes onto a balance surface settle only through the native resolver; jump landings on one are refused"
+    ]
+  },
+  {
+    "id": "effect.attack-ward",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/attackWard.ts",
+      "symbol": "planAttackWardSave"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativePrimitiveAttackWard.ts: effect.attack-ward leaf grants the ward with the caster's spell DC (Sanctuary)",
+      "src/lib/rules/integration/strikeWindows.ts: beginStrikePhase rolls the attacker's save before every Strike against a ward; failure wastes the Strike",
+      "src/lib/rules/integration/atomicStrike.ts: strikePilotIssues refuses attackers barred for the turn or the duration",
+      "src/lib/rules/integration/primitiveSpellBinding.ts: spell attacks against a warded target are refused until they get a ward save step",
+      "src/lib/rules/integration/hostileConditionExpiry.ts: the holder's hostile Strike or foe-targeted spell ends the ward"
     ]
   },
   {

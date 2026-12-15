@@ -1,3 +1,5 @@
+import {isBalanceFailureChoice} from './terrainBalance';
+import {criticalChoice} from './criticalSpecializationFollowups';
 import {FAN_FEINT} from './fanDancerFeint';
 import {SWIM_TOGETHER} from './swimTogether';
 import {WRIGGLING_RUSH} from './wrigglingRush';
@@ -236,6 +238,10 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
         if(type)facts['strike.damageTypeChoice']=type;
         else facts['strike.invalidChoice']=true;
       }
+      if(r.choices?.criticalChoice!==undefined){
+        if(d.id===STRIKE&&criticalChoice(r.choices.criticalChoice))facts['strike.criticalChoice']=r.choices.criticalChoice;
+        else facts['strike.invalidChoice']=true;
+      }
       if(r.choices?.nonlethal!==undefined){
         if(d.id===STRIKE&&typeof r.choices.nonlethal==='boolean')facts['strike.nonlethal']=r.choices.nonlethal;
         else facts['strike.invalidChoice']=true;
@@ -256,7 +262,8 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
         if(opener&&(!mover||!geometry.strike||plan.route!=='resolver'||!openingMoveDestination(state,mover,d.id,geometry.strike,x,y,plan.zFt))){facts['movement.route']='rejected';}else {
         facts['movement.route']=plan.route;
         if(plan.route==='resolver')Object.assign(facts,{'movement.x':plan.x,'movement.y':plan.y,'movement.z':plan.zFt,
-          'movement.fromX':plan.fromX,'movement.fromY':plan.fromY,'movement.cost':plan.cost,'movement.path':plan.path,'movement.suppressReactions':plan.suppressReactions,...(plan.passedEnemyId?{'movement.passedEnemyId':plan.passedEnemyId}:{}),...(plan.assured?{'movement.assured':true}:{})});
+          'movement.fromX':plan.fromX,'movement.fromY':plan.fromY,'movement.cost':plan.cost,'movement.path':plan.path,'movement.suppressReactions':plan.suppressReactions,...(plan.passedEnemyId?{'movement.passedEnemyId':plan.passedEnemyId}:{}),...(plan.assured?{'movement.assured':true}:{}),...(r.choices?.balanceFailure==='fall'?{'movement.balanceFailure':'fall'}:{})});
+        if(r.choices?.balanceFailure!==undefined&&!isBalanceFailureChoice(r.choices.balanceFailure))facts['movement.route']='rejected';
         }
       }
     }

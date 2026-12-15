@@ -31,8 +31,11 @@ export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefiniti
   const authored='pathBinding' in movement;
   if(!recipient||originId===recipientId||new Set(state.map(a=>a.id)).size!==state.length||
      (authored?!!origin||action.source.kind!=='hazard'||!routeFor:!origin)||
-     (!settling||!finishPaidArea)&&(origin?.defeated||recipient.defeated)||!eligible(state,originId,recipientId,action.source))throw Error('Invalid forced movement recipient');
+     (!settling||!finishPaidArea)&&origin?.defeated||!settling&&recipient.defeated)throw Error('Invalid forced movement recipient');
+  // An earlier leaf of the same settled transaction (such as critical damage)
+  // may have defeated the recipient; there is then nothing left to displace.
   if(recipient.defeated)return {state:[...state],distanceFt:0,path:[],hits:[]};
+  if(!eligible(state,originId,recipientId,action.source))throw Error('Invalid forced movement recipient');
   const route=authored?routeFor!(state,originId,recipientId,action.source,movement.endpoint):undefined;
   if(authored&&!route)throw Error('Source-owned route unavailable');
   const result=authored?settleAuthoredForcedMovement(state,recipientId,route!,g.encounter,g.tileMap):settleRadialForcedMovement(state,originId,recipientId,movement,g.encounter,g.tileMap);

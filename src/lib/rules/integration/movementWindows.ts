@@ -7,7 +7,7 @@ import { createReactionDriver } from '../resolution/reactions.mjs';
 
 export interface MovementPoint { x:number; y:number; zFt:number }
 export interface MovementPath { points:readonly MovementPoint[]; cost:number; suppressReactions:boolean; kind?:'jump' }
-export interface MovementProgress {spentFt:number;ruggedUsed:boolean;budgetFt?:number;tumbleTerrainWaived?:boolean}
+export interface MovementProgress {spentFt:number;ruggedUsed:boolean;budgetFt?:number;tumbleTerrainWaived?:boolean;balanceDegree?:'success'|'criticalSuccess'}
 type ReactionResult={status:'finished';disruptsTrigger?:boolean;changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly RuleTrace[]}
  |{status:'window';event:RuleEvent;moveInstanceId?:string;continuation:Json;changes?:readonly StateChange[];events?:readonly RuleEvent[];trace?:readonly RuleTrace[]};
 export interface MovementWindowPorts<S>{
@@ -21,7 +21,7 @@ export interface MovementWindowPorts<S>{
   step?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,progress:MovementProgress):MovementProgress|null;
   /** Start and pre-entry checks are transaction-owned; resume never repeats them. */
   start?(state:Readonly<S>,invocation:EffectInvocation,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
-  beforeStep?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>&{destination?:MovementPoint;afterPlacement?:readonly StateChange[];budgetFt?:number;tumbleTerrainWaived?:boolean};
+  beforeStep?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource,progress?:MovementProgress):Extract<EventResolution,{status:'continue'|'disrupted'}>&{destination?:MovementPoint;afterPlacement?:readonly StateChange[];budgetFt?:number;tumbleTerrainWaived?:boolean;balanceDegree?:'success'|'criticalSuccess'};
   finish?(state:Readonly<S>,invocation:EffectInvocation,path:MovementPath,status:'continue'|'disrupted',random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
   enter?(state:Readonly<S>,invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,path:MovementPath,random:RandomSource):Extract<EventResolution,{status:'continue'|'disrupted'}>;
   /** Optional arrival window, after a completed voluntary move, independent of departure suppression. */
@@ -41,7 +41,7 @@ function validPath(path:MovementPath|null):path is MovementPath{
 type Saved={kind:'movement-windows-v1';occurrenceId:string;index:number;path:MovementPath;reaction:Json;progress?:MovementProgress;authorityKey?:string;phase?:'completion'};
 function readSaved(value:Json,invocation:EffectInvocation):Saved{
  const c=value as unknown as Saved;
- if(!c||c.kind!=='movement-windows-v1'||c.occurrenceId!==invocation.occurrenceId||!validPath(c.path)||!Number.isSafeInteger(c.index)||c.index<1||c.index>=c.path.points.length||!c.reaction||c.phase!==undefined&&c.phase!=='completion'||(c.progress!==undefined&&(!Number.isFinite(c.progress.spentFt)||c.progress.spentFt<0||typeof c.progress.ruggedUsed!=='boolean'||c.progress.tumbleTerrainWaived!==undefined&&typeof c.progress.tumbleTerrainWaived!=='boolean'||c.progress.budgetFt!==undefined&&(!Number.isFinite(c.progress.budgetFt)||c.progress.budgetFt<0||c.progress.spentFt>c.progress.budgetFt))))throw Error('Invalid movement continuation');
+ if(!c||c.kind!=='movement-windows-v1'||c.occurrenceId!==invocation.occurrenceId||!validPath(c.path)||!Number.isSafeInteger(c.index)||c.index<1||c.index>=c.path.points.length||!c.reaction||c.phase!==undefined&&c.phase!=='completion'||(c.progress!==undefined&&(!Number.isFinite(c.progress.spentFt)||c.progress.spentFt<0||typeof c.progress.ruggedUsed!=='boolean'||c.progress.tumbleTerrainWaived!==undefined&&typeof c.progress.tumbleTerrainWaived!=='boolean'||c.progress.balanceDegree!==undefined&&c.progress.balanceDegree!=='success'&&c.progress.balanceDegree!=='criticalSuccess'||c.progress.budgetFt!==undefined&&(!Number.isFinite(c.progress.budgetFt)||c.progress.budgetFt<0||c.progress.spentFt>c.progress.budgetFt))))throw Error('Invalid movement continuation');
  return c;
 }
 /** Phase runner: one departure window, then one square mutation and enter
@@ -117,10 +117,11 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
      // A reaction can incapacitate, immobilize, or move the actor. Never
      // teleport to the destination or debit the action again on resume.
      if(!same(ports.position(working,instance.actorId),from)||!ports.canContinue(working,invocation,to))return finish('disrupted');
-     const before=ports.beforeStep?.(working,invocation,from,to,index,path,random);
+     const before=ports.beforeStep?.(working,invocation,from,to,index,path,random,progress);
      if(before){
        append(before);if(before.status==='disrupted')return finish('disrupted');
        if(before.tumbleTerrainWaived!==undefined&&progress)progress={...progress,tumbleTerrainWaived:before.tumbleTerrainWaived};
+       if(before.balanceDegree!==undefined&&progress)progress={...progress,balanceDegree:before.balanceDegree};
        if(before.budgetFt!==undefined){
          if(!progress||!Number.isFinite(before.budgetFt)||before.budgetFt<progress.spentFt)throw Error('Invalid resolved movement budget');
          progress={...progress,budgetFt:Math.min(progress.budgetFt??Infinity,before.budgetFt)};
@@ -131,7 +132,7 @@ export function createMovementWindowHandler<S>(ports:MovementWindowPorts<S>):Eff
      if(progress&&ports.step){
        const next=ports.step(working,invocation,from,to,progress);if(!next)return finish('disrupted');
        if(progress.budgetFt!==undefined&&next.spentFt>progress.budgetFt)return finish('continue');
-       progress={...next,...(progress.tumbleTerrainWaived!==undefined?{tumbleTerrainWaived:progress.tumbleTerrainWaived}:{}),...(progress.budgetFt!==undefined?{budgetFt:progress.budgetFt}:{})};
+       progress={...next,...(progress.tumbleTerrainWaived!==undefined?{tumbleTerrainWaived:progress.tumbleTerrainWaived}:{}),...(progress.balanceDegree!==undefined?{balanceDegree:progress.balanceDegree}:{}),...(progress.budgetFt!==undefined?{budgetFt:progress.budgetFt}:{})};
      }
      append({changes:ports.move(working,invocation,from,to,index,path)});
      if(!same(ports.position(working,instance.actorId),to))throw Error('Movement port did not reach requested square');

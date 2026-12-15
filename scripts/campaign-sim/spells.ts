@@ -6,6 +6,8 @@ import {buildCastOptions} from '../../src/lib/spellcasting';
 import {planCastExecution} from '../../src/lib/rules/integration/spellCastResources';
 import {availableCastCosts} from '../../src/lib/rules/integration/spellCastVariants';
 import {compiledEffectSpellRequest,compiledAllocatedSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell,resumeCompiledEffectSpell,isCompiledEffectSpellAction} from '../../src/lib/rules/integration/atomicSpellEffect';
+import {requiresPrimitiveCasterWeaponChoice} from '../../src/lib/compendium/primitiveSpellDisplay';
+import {weaponStrikeChoices} from '../../src/lib/rules/integration/weaponStrikeProgram';
 import {forceBarrageProjectiles} from '../../src/lib/rules/integration/spellAllocation';
 import {areaSaveSpellRequest,directSaveSpellRequest,previewDirectSaveSpell,executeDirectSaveSpell,resumeDirectSaveSpell} from '../../src/lib/rules/integration/atomicSpellSave';
 
@@ -26,7 +28,9 @@ export function chooseOffensiveSpell(s:CombatantSnapshot,a:Combatant,g:StrikeGeo
   if(!ranks.length)ranks.push(o.defaultRank??o.spell.rank);
   for(const rank of ranks){
    for(const cost of availableCastCosts(o.spell,a.level).filter(c=>c<=a.actionsRemaining).sort((x,y)=>y-x)){
-    const selection={actorId:a.id,optionKey:o.key,rank,actionCost:cost};
+    // A hurled-weapon spell's cast choice is the caster's first eligible held weapon.
+    const hurled=requiresPrimitiveCasterWeaponChoice(o.spell)?weaponStrikeChoices(a)[0]?.key:undefined;
+    const selection={actorId:a.id,optionKey:o.key,rank,actionCost:cost,...(hurled?{programChoice:hurled}:{})};
     const plan=planCastExecution(a,selection);
     if(!plan.ok)continue;
     const spell=plan.spell;
