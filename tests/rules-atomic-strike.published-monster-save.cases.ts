@@ -29,6 +29,16 @@ for(const [parentId,slug,type] of [
  assert.ok(request,slug+' legal AI aim');
  assert.equal(request.actionId,id);
  assert.deepEqual(request.targetIds,[]);
+ // Area abilities carry no explicit target IDs in the request; the native
+ // resolved area roster is the authority for hostile-action expiry.
+ const wardedActor:typeof actor={...actor,conditions:[...actor.conditions,{name:'Sanctuary',sourceId:actor.id,applicationId:'monster-save-ward:'+slug,durationRounds:10,expiresOnId:actor.id,expiresAt:'start',attackWard:{save:'will',dc:17,rank:1,traits:[],casterId:actor.id,casterLevel:actor.level,barred:[]}}]};
+ const warded=initialCombatantSnapshot([wardedActor,recipient]);
+ const wardRequest=choosePublishedMonsterSave(warded,actor.id,'warded-breath:'+slug,g);
+ assert.ok(wardRequest);
+ const wardResult=routeNativeDamageRequest(warded,wardRequest,g,{next:()=>.2});
+ assert.ok(wardResult?.route.kind==='native'&&wardResult.route.result.status==='completed',JSON.stringify(wardResult));
+ assert.ok(!wardResult.route.result.snapshot.state[0].conditions.some(c=>c.attackWard));
+ assert.ok(wardResult.route.result.snapshot.receipts.at(-1)?.changes.some(c=>c.type==='strike.hostile-condition-expiry'));
  const routed=routeNativeDamageRequest(initial,request,g,{next:()=>.2});
  assert.ok(routed?.route.kind==='native'&&routed.route.result.status==='completed',JSON.stringify(routed));
  const result=routed.route.result;

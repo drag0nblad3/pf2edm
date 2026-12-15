@@ -1,4 +1,5 @@
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
+import {planHostileSaveActionExpiry} from './hostileConditionExpiry';
 import {checkCreatureLine} from '../combat/visibility';
 import {commanderBannerFearModifiers} from './commanderBannerAura';
 import {combatEffectClock} from './reviewedAuraBoundary';
@@ -206,7 +207,11 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     }
     return {changes,events,trace:[]};
  };
- const start=createSaveAbilityStart(d,r,g,(state,change)=>ports.mutate(state,change));
+ const start=createSaveAbilityStart(d,r,g,(state,change)=>ports.mutate(state,change),state=>{
+  const actor=state.find(a=>a.id===r.actorId);
+  const targets=actor&&planReviewedSaveAbilityTargets(state,actor,d,r,g);
+  return targets?planHostileSaveActionExpiry(state,r.id,r.actorId,targets.map(t=>t.id),d.source):[];
+ });
  const ports:ResolverPorts<Combatant[]>={
   context:(_state,def,request)=>({actorId:request.actorId,targetIds:request.targetIds,source:def.source,actionId:def.id,traits:def.traits,options:[],facts:{}}),
   validate:state=>issues(state),effectSupport:state=>issues(state),
