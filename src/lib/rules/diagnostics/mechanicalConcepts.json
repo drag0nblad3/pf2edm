@@ -2658,12 +2658,19 @@
   },
   {
     "id": "composition.independent-area-groups",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/atomicSpellTargetPlan.ts",
       "symbol": "planAtomicSaveAreaGroups"
     },
-    "testCandidate": "tests/rules-atomic-strike.primitive-spell-area.cases.ts"
+    "testCandidate": "tests/rules-atomic-strike.primitive-spell-area.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/compiledSpellRequests.ts: reviewed coordinate-only requests",
+      "src/lib/rules/integration/atomicSpellEffect.ts: authoritative geometry, group roster and per-group cover",
+      "src/lib/rules/integration/primitiveSpellBinding.ts: native save/damage binding",
+      "src/components/TacticalCombatBoard.tsx: sequential confirmation and undo",
+      "src/components/executeLegacyBoardSpell.ts: exclusive native dispatch; no published profile yet"
+    ]
   },
   {
     "id": "composition.repeated-target-occurrences",

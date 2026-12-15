@@ -19,7 +19,7 @@ import {areaSaveSpellRequest,canRouteDirectSaveSpell,directSaveSpellRequest,exec
 import {gustingSpellRequest} from '../lib/rules/integration/gustingSpell';
 import {requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice} from '../lib/compendium/primitiveSpellDisplay';
 import {primitiveSpellRow,primitiveEmanationTargets,primitiveLinkedRecipient} from '../lib/rules/integration/primitiveSpellBinding';
-import {compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
+import {compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpellRequest,executeCompiledEffectSpell,previewCompiledEffectSpell} from '../lib/rules/integration/atomicSpellEffect';
 import {hasSelfConditionSpellSource} from '../lib/rules/integration/selfConditionSpell';
 import { consumeFeintAttackEffects, consumeOverextendingFeint } from '../lib/rules/integration/feintAttackEffects';
 import { Combatant, ConditionInstance, SpellEntry } from '../types/pf2e';
@@ -59,7 +59,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     cost: 1 | 2 | 3,
     chosenTarget?: Combatant | null,
     chosenTile?: { x: number; y: number } | null,
-    selection?: {deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number};gusting?:GustingChoice}
+    selection?: {areaAims?:readonly {x:number;y:number}[];deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number};gusting?:GustingChoice}
   ): void {
   const { encounter, restored, combatantSnapshot, setCombatantSnapshot, tileMap, setCombatants, pilotSequence, pilotBusyRef, pilotOwnerRef, setPilotError, resolverPending, combatants, round, spellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, setLightSources, lightSources, darknessZones, setDarknessZones, focusActionAndReturn, overtureSkill, setPendingSpellCast, bloodMagicSelection, castChoiceRef, setSpellHoverTile, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, setControlledUnitId, battleOutcome, turnOwner, checkpointBlocked, activeCombatant, canPay, pushLog, boardStrikeGeometry, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, recordEnemyAcDeduction, forcedMoveAway, applyDamageToCombatant, healCombatant, spendActions, runChecksWithHeroPoints, triggerReactiveStrikes, rollBaneSaves, reviewedAuras, setReviewedAuras } = ports;
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
@@ -100,6 +100,19 @@ export function executeLegacyBoardSpell(ports:Ports,
       castChoiceRef.current=null;setPendingSpellCast(null);setSpellHoverTile(null);setRunicTargetId(null);setMultiSpellTargetIds([]);setReachSpellActive(false);
     };
     const atomicRandom=()=>new SeededRandom(Math.floor(Math.random()*0x100000000));
+    // Reviewed multi-area casts are exclusive native requests; never fall through.
+    const multiAreaProfile=castChoice&&castPlan?.ok?primitiveSpellRow(spell,activeCombatant,cost,castChoice.programChoice):undefined;
+    if(selection?.areaAims!==undefined||multiAreaProfile?.multiArea){
+      const geometry=boardStrikeGeometry().strike;
+      if(!castChoice||!castPlan?.ok||!geometry||!multiAreaProfile?.multiArea||!selection?.areaAims||spellshapeActive||reachSpellActive||widenSpellActive||bloodMagicSelection||castPlan.option.psiAmp||selection.deliveryId||selection.weaponId||selection.targetIds||selection.gusting||selection.gustingAfter){
+        pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Requires a supported reviewed multi-area selection.'});return;
+      }
+      const request=compiledMultiAreaSpellRequest('board:multi-area:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},selection.areaAims,combatantSnapshot.state,spell,geometry);
+      if(!request){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'Invalid or incomplete area placements.'});return;}
+      ++pilotSequence.current;
+      const expected=combatantSnapshot.revision;
+      publishAtomic(executeCompiledEffectSpell(combatantSnapshot,request,expected,geometry,atomicRandom(),spell),expected);return;
+    }
     // Exclusive native Gusting Spell composition. The shared request builders
     // own target count and area recipients before the authoritative preview.
     if(selection?.gustingAfter){
