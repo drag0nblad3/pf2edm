@@ -1,6 +1,7 @@
+import {settleCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import { buildAreaWaveCells, cellsForCombatant, countSpellDice, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter } from '../lib/rules/combat/attackVfx';
 import { Combatant, SpellEntry } from '../types/pf2e';
-import { addOrUpdateCondition, getEmanationCells, getTargetVisibilityState, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
+import { getEmanationCells, getTargetVisibilityState, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
 import { degreeLabel, rollD20, rollFormula } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import {sereneSpellDamageFormula,sereneSharedSpellDamage,sereneOffensiveSpellDCModifiers} from '../lib/rules/integration/sereneMutagenRules';
@@ -36,7 +37,7 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
         if(mode==='heal'){
           const amount=lay?rank*6:base+(cost===2?rank*8:0);
           healCombatant(target.id,amount);notes.push(target.name+' healed '+amount);
-          if(lay&&target.id!==activeCombatant.id)setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands AC',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
+          if(lay&&target.id!==activeCombatant.id)setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Lay on Hands AC',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'}]));
         }else if(mode==='damage'){
           const dc=spellDC+stackModifiers(sereneOffensiveSpellDCModifiers(activeCombatant.conditions,true)).total;
           const nat=rollD20(),{degree:deg}=resolveSpellSave(activeCombatant,target,spell,'fortitude',nat,dc);
@@ -47,7 +48,7 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
             else spawnVfx({kind:'damage_icons',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:target.x,toY:target.y,color:vitalCols.primary,secondaryColor:vitalCols.secondary,damageType:vitalDmgType,affectedCells:cellsForCombatant(target),isCrit:deg==='criticalFailure',diceCount:effectiveVfxDiceCount(rank,deg==='criticalFailure')},deg==='criticalFailure'?860:760);
             applyDamageToCombatant(target.id,amount,vitalDmgType,deg==='criticalFailure',spell.name,{spell:true,magical:true,attackerId:activeCombatant.id});
           }
-          if(lay&&['failure','criticalFailure'].includes(deg))setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands Penalty',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
+          if(lay&&['failure','criticalFailure'].includes(deg))setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Lay on Hands Penalty',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'}]));
           const panic=panicTheDeadConditions(activeCombatant,target,lowerSpellName,deg);
           const appliedPanic=panic.filter(c=>!explicitConditionImmunity(target,c));
           if(appliedPanic.length){
@@ -141,7 +142,7 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
       const amt = rollFormula(lowerSpellName==='heal animal'&&cost===1?`${effectiveSpellRank(spell,activeCombatant.level)}d8`:spell.healFormula).total+potency;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
       healCombatant(target.id, amt);
-      if(lowerSpellName==='soothe')setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Soothe',value:2,durationRounds:10})}:c));
+      if(lowerSpellName==='soothe')setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Soothe',value:2,durationRounds:10}]));
       showResultBanner({
         actorName: activeCombatant.name,
         actionName: spell.name,
