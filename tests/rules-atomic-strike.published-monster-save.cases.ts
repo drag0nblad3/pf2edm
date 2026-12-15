@@ -114,6 +114,51 @@ for(const [parentId,slug,type] of [
  assert.equal(routeNativeDamageRequest(initial,badRequest,g,{next:()=>{throw Error('Forged input must not roll');}})?.route.kind,'unsupported');
 }
 console.log('Published Earth and Water Scamp save abilities: exact placement/source, recharge, ordinary debit, independent replay and suppression passed.');
+ // The ordinary native save receipt also owns underwater breath loss.
+ {
+  const placement=instantiateCreature({compendiumId:'pathfinder-monster-core:Fn5ZKPwiaXm242Np',id:'submerged-save-scamp',spawnX:1,spawnY:1});
+  const encounter={...geometry.encounter,id:'submerged-enemy-save',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+  const actor={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
+  const recipient={...hero,x:2,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false,conditions:[],aquaticBreathing:'air' as const,playerAttributes:{str:0,dex:0,con:2,int:0,wis:0,cha:0}};
+  const g={...geometry.strike,encounter,turnOwnerId:actor.id,tileMap:new Map([['2,1',{x:2,y:1,terrain:'water' as const}]])};
+  const start=initialCombatantSnapshot([actor,recipient]),request=choosePublishedMonsterSave(start,actor.id,'submerged-critical-save',g);
+  assert.ok(request);
+  const hit=routeNativeDamageRequest(start,request,g,{next:()=>0});
+  assert.ok(hit?.route.kind==='native'&&hit.route.result.status==='completed',JSON.stringify(hit));
+  assert.equal(hit.route.result.receipt.events.find(e=>e.type==='check.degree')?.data.degree,'criticalFailure');
+  assert.equal(hit.route.result.snapshot.state.find(c=>c.id===recipient.id)?.aquaticBreath?.remaining,6);
+  const dry={...g,tileMap:new Map()};
+  const dryHit=routeNativeDamageRequest(start,request,dry,{next:()=>0});
+  assert.ok(dryHit?.route.kind==='native'&&dryHit.route.result.status==='completed');
+  assert.equal(dryHit.route.result.snapshot.state.find(c=>c.id===recipient.id)?.aquaticBreath,undefined);
+ }
+
+
+// The existing Area Armor spatial feat contributes to the native monster
+// save, not just player spells. Use the actual Water Scamp cone.
+{
+ const placement=instantiateCreature({compendiumId:'pathfinder-monster-core:Fn5ZKPwiaXm242Np',id:'area-armor-scamp',spawnX:1,spawnY:1});
+ const encounter={...geometry.encounter,id:'area-armor-enemy-save',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+ const actor={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
+ const recipient={...hero,x:2,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false,conditions:[]};
+ const guardian={...recipient,id:'guardian-area-armor',x:2,y:2,className:'Guardian',level:4,wornArmorCategory:'medium' as const,feats:[{id:'feats:hzJl9iJzKvPcvZcI',name:'Area Armor',level:4,category:'Class' as const,actions:'passive' as const,summary:'Area Armor',ruleStatus:'automated' as const}]};
+ const g={...geometry.strike,encounter,turnOwnerId:actor.id};
+ const cast=(hasFeat:boolean)=>{
+  const start=initialCombatantSnapshot([actor,recipient,{...guardian,feats:hasFeat?guardian.feats:[]}]);
+  const request=choosePublishedMonsterSave(start,actor.id,'area-armor-save',g);
+  assert.ok(request);
+  const routed=routeNativeDamageRequest(start,request,g,{next:()=>.75});
+  assert.ok(routed?.route.kind==='native'&&routed.route.result.status==='completed',JSON.stringify(routed));
+  return routed.route.result;
+ };
+ const plain=cast(false),protectedResult=cast(true);
+ const degree=(result:typeof plain)=>result.receipt.events.find(e=>e.type==='check.degree'&&e.targetIds.includes(recipient.id))?.data.degree;
+ assert.equal(degree(plain),'failure');
+ assert.equal(degree(protectedResult),'success');
+ assert.ok(protectedResult.snapshot.state.find(c=>c.id===recipient.id)!.currentHp>plain.snapshot.state.find(c=>c.id===recipient.id)!.currentHp);
+ assert.equal(protectedResult.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,1);
+}
+
 
 import {rollFormula} from '../src/lib/pf2eRules';
 {
@@ -196,6 +241,29 @@ import {publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publi
  assert.equal(both.route.result.snapshot.state.find(a=>a.id===actor.id)?.actionsRemaining,1);
  const linked=initialCombatantSnapshot([actor,owner,{...animal,companionKind:'eidolon' as const}]);
  assert.equal([...publishedMonsterSaveCandidates(linked,actor.id,'shared-pool',g)].some(r=>r.actionId===enemySaveCantripId(placement.id,'Frostbite')),false);
+}
+// A party's Runic Weapon changes its weapon projection, not an enemy's
+// save DC, damage roll, targeting or the defender's save.
+{
+ const placement=instantiateCreature({compendiumId:'pathfinder-monster-core:IxezJU9rIKKyd3LY',id:'wavecaller-runic',spawnX:1,spawnY:1});
+ const encounter={...geometry.encounter,id:'wavecaller-runic-save',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[],ambientLight:'bright' as const};
+ const actor={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
+ const recipient={...hero,x:3,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false,conditions:[]};
+ const runic={...recipient,conditions:[{name:'Runic Weapon' as const,value:1,weaponId:recipient.weapons[0]?.id,durationRounds:5}]};
+ const g={...geometry.strike,encounter,turnOwnerId:actor.id};
+ const cast=(target:typeof runic)=>{
+  const initial=initialCombatantSnapshot([actor,target]);
+  const request=[...publishedMonsterSaveCandidates(initial,actor.id,'runic-save',g)].find(r=>r.actionId===enemySaveCantripId(placement.id,'Frostbite'));
+  assert.ok(request);
+  const result=routeNativeDamageRequest(initial,request,g,{next:()=>.5});
+  assert.ok(result?.route.kind==='native'&&result.route.result.status==='completed',JSON.stringify(result));
+  return result.route.result.snapshot.state;
+ };
+ const ordinary=cast({...runic,conditions:[]});
+ const enchanted=cast(runic);
+ assert.equal(enchanted.find(c=>c.id===recipient.id)?.currentHp,ordinary.find(c=>c.id===recipient.id)?.currentHp);
+ assert.equal(enchanted.find(c=>c.id===actor.id)?.actionsRemaining,1);
+ assert.ok(enchanted.find(c=>c.id===recipient.id)?.conditions.some(c=>c.name==='Runic Weapon'));
 }
 // The enemy native chooser uses active hostile creatures, not only PCs.
 // A merged familiar cannot be directly targeted even by a forged request.
