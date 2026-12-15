@@ -75,3 +75,24 @@ for(const entry of report.effects){
 }
 assert.ok(rankCount>0);
 console.log('Foundry ranked effect runtime materialization: '+rankCount+' literal rank definitions validated.');
+
+import {collectPortableCompiledEffects,restorePortableCompiledEffects,portableCompiledIssue} from '../src/lib/rules/integration/portableCompiledEffects';
+import {hero} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+{
+ const party=[{id:'a'},{id:'b'}],origin={...hero,id:'comb-pc-a',sourceCharacterId:'a',side:'pc' as const,masterCombatantId:undefined},target={...hero,id:'comb-pc-b',sourceCharacterId:'b',side:'pc' as const,masterCombatantId:undefined};
+ const def:CompiledEffectDefinition={source:{id:'spell:portable-fixture',name:'Portable fixture',kind:'spell',origin:'test'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{id:'spell:portable-fixture/rule:0',kind:'modifier',selectors:['fortitude'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}]};
+ const state=activateCompiledEffect(emptyCompiledEffects(),def,{id:'portable',originId:origin.id,recipientId:target.id,clock:{kind:'combat',encounterId:'first',turnOwnerId:origin.id,phase:'during-turn',nowSeconds:100}});
+ const exported=collectPortableCompiledEffects(party,[origin,{...target,compiledEffects:state}],'first',118);
+ const saved=JSON.parse(JSON.stringify(exported));
+ assert.equal(portableCompiledIssue(saved,party),undefined);
+ assert.deepEqual(saved.b.state.groups[0].duration,{kind:'elapsed',expiresAtSeconds:160});
+ const restored=restorePortableCompiledEffects(saved,party,'b',136)!;
+ assert.equal(restored.groups[0].id,'portable');
+ assert.deepEqual(restored.groups[0].duration,{kind:'turns',actorId:origin.id,boundary:'start',remaining:4,elapsedExpiresAtSeconds:160});
+ assert.equal(resolveCompiledEffectModifier(restored,target.id,'fortitude').total,1);
+ assert.equal(restorePortableCompiledEffects(saved,party,'b',160),undefined);
+ assert.equal(restorePortableCompiledEffects(saved,party,'b',117),undefined);
+ assert.equal(restorePortableCompiledEffects(saved,party,'b',undefined),undefined);
+ assert.ok(portableCompiledIssue(saved,[{id:'b'}]));
+ assert.deepEqual(collectPortableCompiledEffects(party,[origin,{...target,compiledEffects:state}],'first',160),{});
+}

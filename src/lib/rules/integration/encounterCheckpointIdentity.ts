@@ -4,6 +4,6 @@ export function checkMedicineExpiry(actor:Combatant,round:number){
  if(Object.values(actor.battleMedicineUntilRound??{}).some(expiry=>expiry>round+GODLESS_BATTLE_MEDICINE_ROUNDS))throw Error('Battle Medicine immunity exceeds one hour');
 }
 
-export function encounterCheckpointIdentity(scope:string,encounterId:string,subtier:string,party:readonly {id:string;level:number}[],flags:readonly string[]){
- return JSON.stringify([scope,encounterId,subtier,party.map(c=>[c.id,c.level]),[...flags].sort()]);
+export function encounterCheckpointIdentity(scope:string,encounterId:string,subtier:string,party:readonly {id:string;level:number;encounterCompiledEffects?:import('../effects/compiledEffects').CompiledEffectState}[],flags:readonly string[]){
+ return JSON.stringify([scope,encounterId,subtier,party.map(c=>c.encounterCompiledEffects?[c.id,c.level,c.encounterCompiledEffects]:[c.id,c.level]),[...flags].sort()]);
 }

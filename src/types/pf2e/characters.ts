@@ -548,6 +548,8 @@ export interface CharacterSheet {
   importReport?: CharacterImportReport;
   /** Conditions that outlast an encounter (Wounded, Doomed, Drained, Fatigued...), carried by the session. */
   persistentConditions?: ConditionInstance[];
+  /** Native encounter-entry projection, not a permanent character acquisition. */
+  encounterCompiledEffects?:import('../../lib/rules/effects/compiledEffects').CompiledEffectState;
   /** Medics (character ids) whose Battle Medicine this character is immune to until the next daily preparations. */
   battleMedicineImmuneFrom?: string[];
   /** Encounter-local expiry rounds by medic character id, projected from the session clock. */

@@ -1,3 +1,4 @@
+import {collectPortableCompiledEffects,type PartyCompiledEffects} from './portableCompiledEffects';
 import {encounterRoundSeconds} from './encounterTime';
 import {apparitionAuthority,apparitionStateIssue} from './animistAttunementAuthority';
 import {persistentAfflictionIssue} from './afflictionConditions';
@@ -31,6 +32,7 @@ export interface CombatCompletionPayload {
   heroPointsByPc?: Record<string, number>;
   /** Lasting conditions (Wounded, Doomed, Drained, Fatigued) that outlive the encounter. */
   conditionsByPc?: Record<string, ConditionInstance[]>;
+  compiledEffectsByPc?:PartyCompiledEffects;
   /** For each PC, the PCs they are now immune to Battle Medicine from (until daily rest). */
   battleMedicineImmunity?: Record<string, string[]>;
   /** Patient sheet id → medic sheet id → local encounter expiry round. */
@@ -80,6 +82,8 @@ export function encounterConsumableInstances(initial:readonly ConsumableItem[],f
 /** Validate restricted resources before producing any encounter completion payload. */
 export function settleEncounter({ party, combatants, initialRestrictedAuthority, encounter, completedObjectiveIds, battleOutcome, round, encounterStartSeconds, consumablesUsedByPc, adjudicationNotes }: EncounterSettlementContext):
   { ok: true; payload: CombatCompletionPayload } | { ok: false; reason: string } {
+    let compiledEffectsByPc:PartyCompiledEffects;
+    try{compiledEffectsByPc=collectPortableCompiledEffects(party,combatants,encounter.id,encounterRoundSeconds(encounterStartSeconds,round+1));}catch(e){return {ok:false,reason:String(e)};}
     const companion=collectCompanionVitality(party,combatants,encounterRoundSeconds(encounterStartSeconds,round+1));if(!companion.ok)return companion;
     const carryByPc:Record<string,CombatCarrySettlement>={},animistPrimaryByPc:Record<string,string>={};
     if(combatants.some(c=>c.carriedItems!==undefined)){const issue=carriedItemCheckpointIssue(combatants,expectedCarriedItems(party));if(issue)return {ok:false,reason:issue};}
@@ -142,7 +146,7 @@ export function settleEncounter({ party, combatants, initialRestrictedAuthority,
       carryByPc,animistPrimaryByPc,
       companionHpByPc:companion.value,
       heroPointsByPc,
-      conditionsByPc,
+      conditionsByPc,compiledEffectsByPc,
       battleMedicineImmunity,
       battleMedicineTimedExpiryRounds,
       shieldHpByPc,
