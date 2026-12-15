@@ -372,3 +372,18 @@ import {challengePerceptionModifier as wornCampaignPerception} from '../src/lib/
  assert.equal(wornCampaignPerception(wingOwner),8);
  assert.equal(check({...plain,equipment:["Diviner's Nose Chain",'Umbral Wings'],wornItemRules:[chain,wings]},seek),9);
 }
+
+import {activateCompiledEffect,emptyCompiledEffects,type CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEffects';
+import {projectPortableExplorationEffects} from '../src/lib/rules/integration/portableCompiledEffects';
+{
+ const def:CompiledEffectDefinition={source:{id:'spell:campaign-skill-fixture',name:'Campaign skill fixture',kind:'spell',origin:'test'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{kind:'modifier',id:'spell:campaign-skill-fixture/rule:0',selectors:['arcana'],type:'status',value:2,predicate:{all:[]},requiresEffectTraits:false}]};
+ const owner={...improviser,currentHp:12};
+ const state=activateCompiledEffect(emptyCompiledEffects(),def,{id:'campaign-skill',originId:'comb-pc-'+owner.id,recipientId:'comb-pc-'+owner.id,clock:{kind:'elapsed',nowSeconds:100}});
+ const inventory={[owner.id]:{settledAtSeconds:118,state}};
+ const project=(now:number)=>projectPortableExplorationEffects(inventory,[owner],now)[owner.id];
+ const live={...owner,explorationCompiledEffects:project(159)};
+ assert.equal(explorationSkillModifier(live,'arcana'),explorationSkillModifier(owner,'arcana')+2);
+ assert.equal(resolveExplorationCheck(h,[live],owner.id)?.modifier,resolveExplorationCheck(h,[owner],owner.id)!.modifier+2);
+ assert.equal(explorationSkillModifier({...live,explorationCompiledEffects:project(160)},'arcana'),explorationSkillModifier(owner,'arcana'));
+ assert.equal(resolveExplorationAssurance(h,[{...assured,explorationCompiledEffects:project(159)}],assured.id)?.fixedTotal,15);
+}
