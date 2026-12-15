@@ -1,3 +1,4 @@
+import {projectPortableExplorationEffects} from '../lib/rules/integration/portableCompiledEffects';
 import {planAuthoredInvestigation} from '../lib/rules/exploration/investigationCases';
 import {explorationInspectionAvailable,spendExplorationInspection} from '../lib/rules/integration/investigatorInspection';
 import {createSessionSpiritActions} from './sessionSpiritActions';
@@ -372,7 +373,9 @@ function useSessionRunnerController({
         reflectionAnswers,
         downtimeProgress,
       };
-  const hazard=useSessionHazardInteraction(campaign.id,session,party,session.nodes[currentNodeId],autosavePayload,progress=>{
+  const explorationEffects=projectPortableExplorationEffects(partyCompiledEffects,party,campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock}));
+  const effectParty=party.map(pc=>({...pc,explorationCompiledEffects:explorationEffects[pc.id]}));
+  const hazard=useSessionHazardInteraction(campaign.id,session,effectParty,session.nodes[currentNodeId],autosavePayload,progress=>{
     setPartyHp(progress.partyHp);setPartyConditions(progress.partyConditions??{});setPartyCompiledEffects(progress.partyCompiledEffects??{});
     adoptEncounters(progress);setSimpleHazardStates(progress.simpleHazardStates??{});setSimpleHazardReceipts(progress.simpleHazardReceipts??{});
     flagsNow.current=progress.sessionFlags;setSessionFlags(progress.sessionFlags);
@@ -432,7 +435,7 @@ function useSessionRunnerController({
   };
 
   const currentNode = session.nodes[currentNodeId];
-  const liveParty=projectSessionParty(party,partyHp,partyConditions).map(pc=>({...pc,daily:partyDaily[pc.id]??pc.daily}));
+  const liveParty=projectSessionParty(effectParty,partyHp,partyConditions).map(pc=>({...pc,daily:partyDaily[pc.id]??pc.daily}));
   const isAutoBest = selectedPcId === 'auto';
   const activePc = party.find((p) => p.id === selectedPcId) ?? party[0];
 
@@ -582,7 +585,7 @@ function useSessionRunnerController({
     }
   };
 
-  const {shortRestsHere,clockNow,...recovery}=createSessionRecoveryActions({ party, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, partyCompanionHp, campaignNowSeconds:campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock}), setRestClock, setPartyHp, setPartyCompanionHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter });
+  const {shortRestsHere,clockNow,...recovery}=createSessionRecoveryActions({ party:effectParty, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, partyCompanionHp, campaignNowSeconds:campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock}), setRestClock, setPartyHp, setPartyCompanionHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter });
   const {currentRestRules,advanceClockWithFatigue}=recovery;
 
   const inspectionNow=()=>campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock});
@@ -617,7 +620,7 @@ function useSessionRunnerController({
     advanceExplorationTime(minutes,'Wait');
   };
 
-  const {hazardSearch,handleHazardSearch}=createHazardSearchActions({currentNode,party,partyHp,partyConditions,squeezeProgress,simpleHazardStates,setSimpleHazardStates,sessionFlags,hazardSearchRef,addFlagsAndSeeds,advanceExplorationTime,roll:rollD20});
+  const {hazardSearch,handleHazardSearch}=createHazardSearchActions({currentNode,party:effectParty,partyHp,partyConditions,squeezeProgress,simpleHazardStates,setSimpleHazardStates,sessionFlags,hazardSearchRef,addFlagsAndSeeds,advanceExplorationTime,roll:rollD20});
 
   const grantHotspotLoot = (hs: ExplorationScene['hotspots'][number], pcId: string) => {
     const drops = [...(hs.lootFound ? [hs.lootFound] : []), ...(hs.additionalLootFound ?? [])];
