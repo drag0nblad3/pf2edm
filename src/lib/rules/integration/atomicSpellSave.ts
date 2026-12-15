@@ -6,7 +6,7 @@ import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit'
 import {CONSUME_SPELL_DEFENSE,consumeSpellDefense,spellDefenseChanges,armedDefenseModifiers} from './armedDefense';
 import {commanderBannerFearModifiers} from './commanderBannerAura';
 import { hasLegacyDynamicEffects } from './combatReadProjection';
-import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
+import {combatEffectClock} from './reviewedAuraBoundary';
 import {boneArmorTemplate} from './ruggedTravel';
 import {planMidTurnStunSettlement,applyMidTurnStunSettlement} from './combatTurnSettlement';
 import {witchConditionValue} from './witchHexEffects';
@@ -68,19 +68,11 @@ export function areaSaveSpellRequest(id:string,selection:CastExecutionSelection,
  return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost,true),targetIds:planned.plan.targets.map(t=>t.id),choices:{optionKey:selection.optionKey,rank:selection.rank,...(aim?{aimX:aim.x,aimY:aim.y}:{})}};
 }
 const actorFor=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
-function saveEffectClock(state:readonly Combatant[],g:StrikeGeometry){
- if(g.reviewedAuras){
-  if(g.nowSeconds!==g.reviewedAuras.nowSeconds)throw Error('Aura clock differs from encounter clock');
-  return reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras);
- }
- if(state.some(a=>a.compiledEffects?.groups.some(k=>k.auraParent)))throw Error('Missing reviewed aura authority');
- return {encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
-}
 function castCapabilityIssue(state:readonly Combatant[],selection:CastExecutionSelection,spell:SpellEntry,casterIndex:number,g:StrikeGeometry,area:boolean):string|undefined{
  const caster=actorFor(state,selection.actorId);
  if(!caster||caster.side!=='pc'||caster.defeated)return 'Invalid caster';
  const castingIssue=spellCastingIssue(caster,spell,g.tileMap);if(castingIssue)return castingIssue;
- try{saveEffectClock(state,g);}catch(e){return e instanceof Error?e.message:String(e);}
+ try{combatEffectClock(state,g);}catch(e){return e instanceof Error?e.message:String(e);}
  if(g.reviewedAuras&&state.some(c=>boneArmorTemplate(c)!==undefined)&&(spell.damageType==='bludgeoning'||spell.damageComponents?.some(c=>c.type==='bludgeoning')))return 'Aura-aware nested damage retaliation not migrated';
  if(g.turnOwnerId!==caster.id||caster.masterCombatantId||caster.companionKind)return 'Linked or off-turn casting not migrated';
  if(spell.manualOnly||(spell.ruleStatus==='resolved'&&!reviewedAtomicDirectSaveSource(spell,caster.level))||(area?!['aoeCone','aoeBurst','aoeLine','emanation'].includes(spell.targetType)||!reviewedAtomicDirectSaveSource(spell,caster.level):!['singleEnemy','multiEnemy'].includes(spell.targetType))||(spell.targetType==='multiEnemy'&&(!spell.targetCount||!reviewedAtomicDirectSaveSource(spell,caster.level)))||!spell.saveType||!spell.saveOutcomes||spell.isSpellAttack||spell.lightEffect||spell.summonSubtype||spell.healFormula||!Array.isArray(spell.traits))return 'Unsupported direct save spell definition';
@@ -134,7 +126,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
  };
  const run=(state:readonly Combatant[],random:RandomSource,decisions:readonly DamageDecision[]=[])=>{
      if(!spell||!plan?.ok||!spell.saveType)throw Error('Spell unavailable');
-     const caster=actorFor(state,request.actorId)!,roll=dieRollerFromRandom(random),effectClock=saveEffectClock(state,g);
+     const caster=actorFor(state,request.actorId)!,roll=dieRollerFromRandom(random),effectClock=combatEffectClock(state,g);
      const bloodChange=(degree?:DegreeOfSuccess):StateChange[]=>bloodMagic?[{id:request.id+':blood-magic',entityId:caster.id,type:'spell.blood-magic',source:actualSource,data:{...(degree?{degree}:{})}}]:[];
      const planned=targetPlan(state,request,spell,g);
      if(!planned.ok)throw Error(planned.reason);

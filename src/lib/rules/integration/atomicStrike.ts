@@ -26,7 +26,7 @@ import {planStrikeAffliction} from './strikeAffliction';
 import {planStrikeSaveRider,ownedStrikeSaveRider} from './strikeSaveRider';
 import {magicShieldHardnessFor} from './magicShieldBlock';
 import {hasLegacyDynamicEffects,projectCombatReadState} from './combatReadProjection';
-import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
+import {combatEffectClock} from './reviewedAuraBoundary';
 import type {ReviewedAuraAuthority} from './reviewedAuraEffects';
 import {STAGGERING_FIRE,staggeringFireAvailable,staggeringFireCondition,staggeringFireSource} from './staggeringFire';
 import {ELBOW_BREAKER,elbowBreakerAvailable,elbowBreakerSettlement} from './wrestlerElbowBreaker';
@@ -113,14 +113,6 @@ export interface StrikeGeometry {
 }
 export {supportedStrikeTraits} from './strikeTraitAdmission';
 export type StrikeMode='ordinary'|'reaction'|'subordinate';
-function strikeEffectClock(state:readonly Combatant[],g:StrikeGeometry){
- if(g.reviewedAuras){
-  if(g.nowSeconds!==g.reviewedAuras.nowSeconds)throw Error('Aura clock differs from encounter clock');
-  return reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras);
- }
- if(state.some(a=>a.compiledEffects?.groups.some(k=>k.auraParent)))throw Error('Missing reviewed aura authority');
- return {encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
-}
 export const hasReactiveShield=(actor:Combatant)=>hasActionGrant(actor,'reaction:reactive-shield');
 /** Fail closed on unsupported Strike mechanics. */
 export function strikePilotIssues(state:readonly Combatant[],actorId:string,targetId:string,weaponId:string,geometry:StrikeGeometry,mode:StrikeMode,cost:number,reactionPaid=false,actionId=STRIKE,individualDamageWindow=false):string[]{
@@ -131,7 +123,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(hasLegacyDynamicEffects(state)&&!geometry.legacyDynamicStrike)return ['Legacy dynamic combat projection requires explicit Strike authority'];
  // Reaction and outcome windows share validated aura timing.
  if(geometry.reviewedAuras&&(mode!=='ordinary'&&mode!=='reaction'||actionId!==STRIKE))return ['Aura Strike requires an ordinary or reaction Strike'];
- try{strikeEffectClock(state,geometry);}catch(e){return [e instanceof Error?e.message:String(e)];}
+ try{combatEffectClock(state,geometry);}catch(e){return [e instanceof Error?e.message:String(e)];}
  state=geometry.legacyDynamicStrike?projectCombatReadState(state,geometry.tileMap):projectAffixedWeaponRunes(state);
  const a=state.find(c=>c.id===actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(w=>w.id===weaponId);
  if(!a||!t||!w||a.mergedFamiliar||t.mergedFamiliar||a.id===t.id||t.defeated||(a.side==='enemy')===(t.side==='enemy'))return ['Invalid hostile target or weapon'];
@@ -216,7 +208,7 @@ export function resolvePilotStrike(state:readonly Combatant[],instance:ActionIns
  const readState=geometry.legacyDynamicStrike?projectCombatReadState(state,geometry.tileMap):projectAffixedWeaponRunes(state);
  const attacker=readState.find(c=>c.id===instance.actorId)!,target=readState.find(c=>c.id===targetId)!,weapon=attacker.weapons.find(w=>w.id===weaponId)!;
  if(options.damageTypeChoice!==undefined&&(mode!=='ordinary'||instance.actionId!==STRIKE||attacker.side!=='pc'||!versatileStrikeDamageType(weapon,options.damageTypeChoice)))throw Error('Invalid Strike damage type choice');
- const effectClock=strikeEffectClock(state,geometry);
+ const effectClock=combatEffectClock(state,geometry);
  const compiledCandidates=options.beforeRoll?projectStrikeBeforeRoll(readState,instance,targetId,weaponId,geometry,options.beforeRoll):[];
  const exacting=instance.actionId===EXACTING_STRIKE,aim=instance.actionId===HUNTERS_AIM;
  if(aim&&(mode!=='ordinary'||!huntersAimAvailable(attacker,targetId,weapon)))throw Error('Hunter\'s Aim requires the feat, current prey and a ranged weapon');
