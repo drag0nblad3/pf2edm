@@ -195,3 +195,25 @@ import {getRecallSkillOptions} from '../src/lib/rules/combat/recallKnowledge';
  const blind={...scout,conditions:[{name:'Blinded' as const}],feats:[...scout.feats!,...dragon.feats!]};
  assert.equal(detectionFor(ambush(blind,2,0.95).conditions,blind.id),'hidden');
 }
+
+
+// One armed Guidance bonus is shared across the actual observer checks and
+// consumed once after a rolled Hide/Sneak; Assurance preserves it.
+{
+ const guidance=[{name:'Guidance' as const},{name:'Guidance Armed' as const}];
+ const guided={...sneaker,conditions:[...sneaker.conditions,...guidance]};
+ const result=move('sneak',guided,[watcher,exposed]);
+ assert.equal(result.draws,1);
+ const totals=(m:ReturnType<typeof move>)=>(m.events.find(e=>e.data.kind==='movement-secret')!.data.rows as unknown as {total:number}[]).map(row=>row.total);
+ assert.deepEqual(totals(result),totals(snuck).map(n=>n+1));
+ assert.equal(result.actor.conditions.some(c=>c.name==='Guidance'),false);
+ const fixed=move('sneak',{...fixedSneaker,conditions:[...fixedSneaker.conditions,...guidance]},[watcher],true);
+ assert.equal(fixed.draws,0);
+ assert.ok(fixed.actor.conditions.some(c=>c.name==='Guidance Armed'));
+ const hide=run('hide',[{...rogue,conditions:guidance},covered,open],{...rogue,conditions:guidance},()=>true);
+ assert.equal(hide.combatants[0].conditions.some(c=>c.name==='Guidance'),false);
+ const blocked=run('hide',[{...rogue,conditions:guidance},covered],{...rogue,conditions:guidance},()=>false);
+ assert.ok(blocked.combatants[0].conditions.some(c=>c.name==='Guidance Armed'));
+ const assured=run('hide',[{...assuredRogue,conditions:guidance},covered],{...assuredRogue,conditions:guidance},()=>true,true);
+ assert.ok(assured.combatants[0].conditions.some(c=>c.name==='Guidance Armed'));
+}

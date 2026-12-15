@@ -10,9 +10,9 @@ import { getEnemyKnowledge, getRecallEscalationInfo, getRecallSkillOptions, reso
 import { cannotAct, getEffectiveSkill, getPf2eDistanceFt3D, checkLineAndCover } from '../../combatEngine';
 import { formatSecretRollText, rollD20, evaluateDegreeOfSuccess } from '../../pf2eRules';
 import {wispDarkState,wispUnseenFor,settleWispSeek} from './wispVisibility';
-import {canConcentrateWhileRaging} from '../../playerRules';
+import {canConcentrateWhileRaging,consumeGuidance} from '../../playerRules';
 import {resolveSeekPerception,resolveCombatSkillCheck,resolveCombatPerceptionDC} from '../combat/statistics';
-import {assuranceResult} from '../exploration/medicineFeats';
+import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {detectionFor,seekOutcome,setDetectionFor,type StealthShelter} from '../combat/stealthDetection';
 import {recordMastermindIdentification,consumeSkillStratagem,activeSkillStratagem,hasRangerMonsterHunter,hasRangerMonsterWarden,rangerPreyActive} from '../../playerRules';
 import {grantMonsterHunterRewards,alreadyGrantedMonsterHunter,canTellMonsterHunter} from './monsterHunter';
@@ -166,7 +166,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
 
     if(useAssurance&&kind!=='hide')return;
     if (kind === 'hide') {
-      const fixed=useAssurance?assuranceResult(activeCombatant,'stealth',activeCombatant.level,activeCombatant.skillRanks?.stealth??0):undefined;
+      const fixed=useAssurance?resolveSkillAssurance(activeCombatant,'stealth',10)?.total:undefined;
       if(useAssurance&&fixed===undefined)return;
       // Player Core Hide: roll Stealth once against the Perception DC of each
       // creature that observes you and that you have cover or concealment from.
@@ -244,6 +244,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
           setCombatants(prev=>prev.map(c=>c.id===foe.id?{...c,conditions:setDetectionFor(c.conditions,activeCombatant.id,next,observerIds)}:c));
         }
       }
+      if(seekRolls.length)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:consumeGuidance(c.conditions)}:c));
       const stratagemTarget=hiddenFoes.find(foe=>activeSkillStratagem(activeCombatant,foe.id));
       if(stratagemTarget)setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?consumeSkillStratagem(c,stratagemTarget.id):c));
       pushLog({
