@@ -280,10 +280,10 @@ export function hasCompiledTargetingConcealment(state:CompiledEffectState|undefi
 }
 /** The event owner supplies the source and selector; only a live exact member
  * of that source can contribute. No new lifetime or additive check bonus. */
-export function compiledSpellEventValue(state:CompiledEffectState|undefined,recipientId:string,sourceId:string,selector:string):number{
+export function compiledSpellEventValue(state:CompiledEffectState|undefined,recipientId:string,sourceId:string|undefined,selector:string,clock?:CompiledEffectClockContext):number{
  if(!state)return 0;
- const active=compiledEffectModifiers(state,recipientId,selector).filter(m=>m.applicable!==false);
- return Math.max(0,...state.modifiers.filter(m=>m.source.id===sourceId&&m.source.kind==='spell'&&isCompiledSpellEventValueMember(m.member)&&m.member.selectors[0]===selector&&active.some(a=>a.source===m.id)).map(m=>m.member.value));
+ const active=compiledEffectModifiers(state,recipientId,selector,undefined,clock).filter(m=>m.applicable!==false);
+ return Math.max(0,...state.modifiers.filter(m=>(sourceId===undefined||m.source.id===sourceId)&&m.source.kind==='spell'&&isCompiledSpellEventValueMember(m.member)&&m.member.selectors[0]===selector&&active.some(a=>a.source===m.id)).map(m=>m.member.value));
 }
 export function compiledSeeUnseen(actor:{id?:string;compiledEffects?:CompiledEffectState}):boolean{
  return !!actor.id&&compiledSpellEventValue(actor.compiledEffects,actor.id,SEE_UNSEEN_SOURCE,INVISIBILITY_SIGHT)===1;
