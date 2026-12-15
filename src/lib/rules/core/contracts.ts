@@ -159,7 +159,7 @@ export interface StateChange {
 }
 export type RuleEventType =
   | 'encounter.start' | 'encounter.end' | 'turn.start' | 'turn.end' | 'turn.recover'
-  | 'action.declared' | 'action.started' | 'action.completed' | 'action.disrupted'
+  | 'action.declared' | 'action.started' | 'action.choice' | 'action.completed' | 'action.disrupted'
   | 'movement.leave' | 'movement.enter' | 'movement.crossReach' | 'movement.completed'
   | 'check.before' | 'check.after' | 'check.degree'
   | 'effect.outcome'

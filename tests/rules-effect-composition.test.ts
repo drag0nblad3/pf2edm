@@ -168,3 +168,36 @@ for(const badRead of [{effectId:'missing',output:'amount'},{effectId:'value',out
  const bad=register({...areaBase,id:'fixture:bad-numeric:'+badRead.effectId+badRead.output,effects:[numericProducer,{...numericConsumer,read:badRead}]});
  assert.equal(resolver.execute(initial,{...request(bad),targetIds:['a','b']},0,noRoll).status,'rejected');
 }
+
+import {nativeActionChoice} from '../src/lib/rules/core/nativeActionChoice';
+import {selectRecipientGroup,selectRecipientGroups} from '../src/lib/rules/core/recipientGroups';
+{
+ effects.register(nativeActionChoice<State,unknown>().handler);
+ const action=register({...base('fixture:ordinary-choice'),effects:[check,{id:'choice',type:'primitive.action-choice',scope:'action',data:{options:[{key:'option-1',label:'Apply penalty'},{key:'option-2',label:'Deal damage'}]}},{...damage,when:{effectId:'choice',outcomes:['option-2']}},{...penalty,when:{effectId:'choice',outcomes:['option-1']}}]});
+ const pending=execute(action,5);
+ assert.equal(pending.status,'pending');
+ if(pending.status!=='pending')throw Error('Missing action choice');
+ assert.equal(pending.snapshot.state.actions,3);
+ const offered=pending.pending.choices[1];
+ assert.equal(offered.decisionLabel,'Deal damage');
+ const response={id:'ordinary-choice-response',transactionId:action.id,windowId:pending.pending.windowId,choiceId:offered.id};
+ assert.equal(resolver.resume(pending.snapshot,{...response,choiceId:null},pending.snapshot.revision,noRoll).status,'rejected');
+ const completed=resolver.resume(pending.snapshot,response,pending.snapshot.revision,noRoll);
+ assert.equal(completed.status,'completed');
+ assert.equal(completed.snapshot.state.actions,1);
+ assert.equal(completed.snapshot.state.hp,16);
+ assert.equal(completed.snapshot.state.penalty,0);
+}
+{
+ const actors=[{id:'a',x:0},{id:'b',x:1},{id:'c',x:2}];
+ assert.deepEqual(selectRecipientGroup(actors,['a','b','c'],{min:1,max:3,next:(a,b)=>Math.abs(a.x-b.x)<=1}),{ok:true,targets:actors});
+ assert.equal(selectRecipientGroup(actors,['a','c'],{min:1,max:3,next:(a,b)=>Math.abs(a.x-b.x)<=1}).ok,false);
+ assert.equal(selectRecipientGroup(actors.slice(0,2),['c'],{min:1,max:2}).ok,false);
+ assert.equal(selectRecipientGroup(actors,['a','a'],{min:1,max:2}).ok,false);
+ assert.equal(selectRecipientGroup(actors,['a','a'],{min:1,max:2,repeat:true}).ok,true);
+ const groups=[{key:'primary',candidates:actors,ids:['a'],policy:{min:1,max:1}},{key:'secondary',candidates:actors.slice(0,2),ids:['a','b'],policy:{min:1,max:2}}];
+ assert.equal(selectRecipientGroups(groups,'disjoint').ok,false);
+ const allowed=selectRecipientGroups(groups,'allow');
+ assert.ok(allowed.ok);
+ assert.deepEqual(allowed.groups.map(g=>g.targets.map(t=>t.id)),[['a'],['a','b']]);
+}
