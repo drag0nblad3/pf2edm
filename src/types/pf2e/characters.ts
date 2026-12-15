@@ -552,6 +552,9 @@ export interface CharacterSheet {
   encounterCompiledEffects?:import('../../lib/rules/effects/compiledEffects').CompiledEffectState;
   /** Transient encounter projections keyed by physical companion identity. */
   encounterCompanionCompiledEffects?:Record<string,import('../../lib/rules/effects/compiledEffects').CompiledEffectState>;
+  /** Transient scoped-effect projections from the same recipient inventory. */
+  encounterScopedEffects?:import('../../lib/rules/effects/sourceScopedEffects').SourceScopedEffect[];
+  encounterCompanionScopedEffects?:Record<string,import('../../lib/rules/effects/sourceScopedEffects').SourceScopedEffect[]>;
   /** Read-only session projection, not a permanent character acquisition. */
   explorationCompiledEffects?:import('../../lib/rules/integration/portableCompiledEffects').ExplorationCompiledProjection;
   /** Transient campaign clock anchor for native exploration boundaries. */

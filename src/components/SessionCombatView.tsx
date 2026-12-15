@@ -1,5 +1,5 @@
 import {encounterRoundSeconds} from '../lib/rules/integration/encounterTime';
-import {restorePortableCompiledEffects,companionEffectKey,mergeEncounterPortableInventory} from '../lib/rules/integration/portableCompiledEffects';
+import {restorePortableCompiledEffects,restorePortableScopedEffects,companionEffectKey,mergeEncounterPortableInventory} from '../lib/rules/integration/portableCompiledEffects';
 import {sparkingConstructs} from '../lib/campaigns/constructEmergencyRecovery';
 import {selectPrimaryApparition} from '../lib/animistApparitions';
 import {projectCompanionVitality} from '../lib/campaigns/companionVitality';
@@ -95,6 +95,11 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
                 consumables: combinedConsumables,
                 heroPoints: partyHeroPoints[p.id] ?? 1,
                 encounterCompiledEffects:restorePortableCompiledEffects(partyCompiledEffects,party,p.id,campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock})),
+                encounterScopedEffects:restorePortableScopedEffects(partyCompiledEffects,party,p.id,campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock})),
+                encounterCompanionScopedEffects:Object.fromEntries((p.companions??[]).flatMap(c=>{
+                  const effects=restorePortableScopedEffects(partyCompiledEffects,party,companionEffectKey(c.id),campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock}));
+                  return effects?[[c.id,effects] as const]:[];
+                })),
                 encounterCompanionCompiledEffects:Object.fromEntries((p.companions??[]).flatMap(c=>{
                   const state=restorePortableCompiledEffects(partyCompiledEffects,party,companionEffectKey(c.id),campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock}));
                   return state?[[c.id,state] as const]:[];
