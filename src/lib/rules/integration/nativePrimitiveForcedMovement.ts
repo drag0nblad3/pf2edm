@@ -25,7 +25,7 @@ function policy(v:unknown):SpellForcedMovement|PathPolicy|undefined{
 /** A single source-reviewed radial displacement. Existing movement geometry,
  * restraint and placement owners settle the path, without spending actions,
  * advancing voluntary movement counters or synthesizing triggers. */
-export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,g:Pick<StrikeGeometry,'encounter'|'tileMap'>&Partial<Pick<StrikeGeometry,'turnOwnerId'>>,finishPaidArea=false,routeFor?:RouteProvider):{contract:PrimitiveNativeContract<Combatant[],NativeForcedMovementReview>;mutate:MutationPort<Combatant[]>}{
+export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,g:Pick<StrikeGeometry,'encounter'|'tileMap'>&Partial<Pick<StrikeGeometry,'turnOwnerId'|'nowSeconds'>>,finishPaidArea=false,routeFor?:RouteProvider):{contract:PrimitiveNativeContract<Combatant[],NativeForcedMovementReview>;mutate:MutationPort<Combatant[]>}{
  function transition(state:readonly Combatant[],action:ActionDefinition,originId:string,recipientId:string,movement:SpellForcedMovement|PathPolicy,settling=false,roll?:DieRoller){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
   const authored='pathBinding' in movement;

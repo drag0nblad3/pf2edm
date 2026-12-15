@@ -101,13 +101,13 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
    event('damage.after',targetId,{amount:hit.amount,hpLost:hit.hpLost,damageType:'piercing'},hit.targetId,'creature:bone-armor');
   }
  };
- const terrain=(actorId:string,kind:'turn-start'|'turn-end',turnOwnerId:string)=>{
+ const terrain=(actorId:string,kind:'turn-start'|'turn-end',turnOwnerId:string,nowSeconds?:number)=>{
   const current=working.find(c=>c.id===actorId);
   if(!current||current.defeated||isAirborne(current)||!g.auraGeometry||!g.sizeGeometry||!working.some(a=>a.temporaryTerrain?.length))return;
   const zones=combatTerrainRoster(working,g.auraGeometry.encounter);
   for(const hit of planTemporaryTerrainDamage(zones,g.auraGeometry.encounter,g.sizeGeometry.tileMap,{kind,actor:current})){
    if(working.find(a=>a.id===actorId)?.defeated)break;
-   const contact=resolveTerrainContact(working,hit,roll,windows),label='Temporary terrain: '+hit.sourceId;
+   const contact=resolveTerrainContact(working,hit,roll,windows,nowSeconds),label='Temporary terrain: '+hit.sourceId;
    working=[...contact.state];
    if(contact.check)event('check.degree',actorId,{...contact.check,label,grantId:hit.grantId});
    if(contact.amount>0)damage(actorId,{targetId:actorId,rawDamage:contact.amount,damageType:hit.damageType,isCrit:contact.critical,extra:terrainContactDamageContext(hit)},label,turnOwnerId);
@@ -116,7 +116,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  for(const unit of units){
    const current=working.find(c=>c.id===unit.id);
    if(!current||current.defeated)continue;
-   terrain(current.id,'turn-end',r.actorId);
+   terrain(current.id,'turn-end',r.actorId,encounterRoundSeconds(g.encounterStartSeconds,g.round));
    const survivor=working.find(a=>a.id===current.id);
    if(!survivor||survivor.defeated)continue;
    const immersed=extinguishSubmergedFire(survivor,g.sizeGeometry?.tileMap);
@@ -132,7 +132,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  for(const unit of units){
    const current=working.find(c=>c.id===unit.id);
    if(!current||current.defeated)continue;
-   const breath=settleAquaticBreathTurn(current,g.sizeGeometry?.tileMap,roll);
+   const breath=settleAquaticBreathTurn(current,g.sizeGeometry?.tileMap,roll,encounterRoundSeconds(g.encounterStartSeconds,g.round));
    if(breath.actor!==current)working=working.map(c=>c.id===current.id?breath.actor:c);
    if(breath.check)event('check.degree',current.id,{label:'Suffocation',dc:breath.check.dc,natural:breath.check.natural,degree:breath.check.degree,saveType:'fortitude'});
    if(breath.damage)damage(current.id,{targetId:current.id,rawDamage:breath.damage,damageType:'untyped'},'Suffocation');
@@ -180,9 +180,9 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
    if(settled.settled)working=working.map(c=>c.id===actor.id?{...c,conditions:settled.conditions}:c);
   }
   return working;
- }, (state,nextId,startIds)=>{
+ }, (state,nextId,startIds,nowSeconds)=>{
   working=state;
-  for(const id of startIds)terrain(id,'turn-start',nextId);
+  for(const id of startIds)terrain(id,'turn-start',nextId,nowSeconds);
   return working;
  });
  windows.finish();

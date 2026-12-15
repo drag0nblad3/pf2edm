@@ -278,3 +278,23 @@ for(const [root,rounds] of [
  assert.equal(reconcileAquaticBreath(dry,deepBreathTiles).aquaticBreath?.remaining,rounds);
 }
 console.log('Published Deep Breath: native encounter admission, source capacity, turn/critical expenditure and restored air.');
+
+
+import {activateCompiledEffect as activateBreathDefense,emptyCompiledEffects as emptyBreathEffects,type CompiledEffectDefinition as BreathDefenseDefinition} from '../src/lib/rules/effects/compiledEffects';
+{
+ const enemy=instantiateCreature({compendiumId:'pathfinder-monster-core:YZ4G7eRQ49dTVtjb',id:'timed-breath-defense',spawnX:1,spawnY:1});
+ const [swimmer]=initializeCombatants([],{...encounter,gridWidth:12,gridHeight:12,pcSpawns:[],terrainTiles:deepBreathTerrain,enemies:[enemy]},[]);
+ assert.ok(swimmer.aquaticBreath);
+ const target={...swimmer,saves:{...swimmer.saves,fortitude:8},aquaticBreath:{...swimmer.aquaticBreath,remaining:0}};
+ const def:BreathDefenseDefinition={source:{id:'spell-effects:breath-save-clock-fixture',kind:'spell',name:'Timed Fortitude defense',origin:'fixture:clock'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{kind:'modifier',id:'spell-effects:breath-save-clock-fixture/rule:0',selectors:['fortitude'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}]};
+ const protectedTarget={...target,compiledEffects:activateBreathDefense(emptyBreathEffects(),def,{id:'breath-save-clock-defense',originId:target.id,recipientId:target.id,clock:{kind:'elapsed',nowSeconds:100}})};
+ const ordinary=settleAquaticBreathTurn(target,deepBreathTiles,sides=>sides===20?11:1,159);
+ const active=settleAquaticBreathTurn(protectedTarget,deepBreathTiles,sides=>sides===20?11:1,159);
+ const expired=settleAquaticBreathTurn(protectedTarget,deepBreathTiles,sides=>sides===20?11:1,160);
+ const unknown=settleAquaticBreathTurn(protectedTarget,deepBreathTiles,sides=>sides===20?11:1);
+ assert.ok(ordinary.check&&active.check&&expired.check&&unknown.check);
+ assert.equal(ordinary.check.degree,'failure');
+ assert.equal(active.check.degree,'success');
+ assert.equal(expired.check.degree,'failure');
+ assert.equal(unknown.check.degree,'failure');
+}

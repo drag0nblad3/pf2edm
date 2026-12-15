@@ -84,10 +84,10 @@ export function applySubmergedAirLoss(a:Combatant,submerged:boolean,eventId:stri
  const result=settleBreathLoss(current.aquaticBreath,current.id,eventId,event);
  return result?effects({...current,aquaticBreath:result.state},result.effects):current;
 }
-export function settleAquaticBreathTurn(a:Combatant,tiles:Map<string,GridTile>|undefined,roll:DieRoller){
+export function settleAquaticBreathTurn(a:Combatant,tiles:Map<string,GridTile>|undefined,roll:DieRoller,nowSeconds?:number){
  const current=reconcileAquaticBreath(a,tiles),s=current.aquaticBreath;
  if(!tiles||!s||s.dead||!aquaticBreathRequired(current,tiles))return {actor:current,damage:0,check:undefined};
- const fortitude=resolveEffectSave(current,'fortitude');
+ const fortitude=resolveEffectSave(current,'fortitude',undefined,[],undefined,undefined,{nowSeconds});
  const result=endBreathTurn(s,{actorId:a.id,turn:s.lastTurn+1,attackedOrCast:floodStanceRemaining(current)===0&&(current.attacksThisTurn>0||current.aquaticCastThisTurn===true),mustHoldBreath:true,fortitude:{baseModifier:fortitude.total}},roll);
  if(!result)return {actor:current,damage:0,check:undefined};
  const actor=effects({...current,aquaticBreath:result.state},result.effects);
