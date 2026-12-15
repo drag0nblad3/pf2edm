@@ -418,7 +418,7 @@ export function executeLegacyBoardSpell(ports:Ports,
 
     if(resolveLegacySpellEnvironment(ports,activeCombatant,spell,cost,chosenTarget,chosenTile))return;
 
-    if(resolveLegacySpellDamageAndHealing(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,potency,damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations}))return;
+    if(resolveLegacySpellDamageAndHealing(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,potency,damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations,nowSeconds:boardStrikeGeometry().strike?.nowSeconds}))return;
 
     if(resolveLegacySpellBuff(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,effectiveRange,composition,lingeringReady}))return;
 
@@ -673,7 +673,7 @@ export function executeLegacyBoardSpell(ports:Ports,
         if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){summaryParts.push(foe.name+': missed (targeting flat check)');continue;}
       }
       const nat = rollD20();
-      const {total:saveMod,rawDegree,degree:deg}=resolveSpellSave(activeCombatant,foe,spell,saveKey,nat,spellDC,[{source:'area:cover',type:'circumstance',value:coverBonus},...commanderBannerFearModifiers(combatants,foe,saveKey,spell.traits,{encounter,tileMap,lightSources,darknessZones})]);
+      const {total:saveMod,rawDegree,degree:deg}=resolveSpellSave(activeCombatant,foe,spell,saveKey,nat,spellDC,[{source:'area:cover',type:'circumstance',value:coverBonus},...commanderBannerFearModifiers(combatants,foe,saveKey,spell.traits,{encounter,tileMap,lightSources,darknessZones})],{effectClock:{encounterId:encounter.id,nowSeconds:boardStrikeGeometry().strike?.nowSeconds}});
       spawnSaveOverlay(foe,deg,saveKey);
       if (deg === 'criticalFailure') hadCritFail = true;
       if (foe.side === 'enemy') {
