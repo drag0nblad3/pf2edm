@@ -195,3 +195,21 @@ import {getRecallSkillOptions} from '../src/lib/rules/combat/recallKnowledge';
  const blind={...scout,conditions:[{name:'Blinded' as const}],feats:[...scout.feats!,...dragon.feats!]};
  assert.equal(detectionFor(ambush(blind,2,0.95).conditions,blind.id),'hidden');
 }
+
+// Startup detection must use the same passive DC as native Hide/Sneak.
+// Frightened reduces DCs; a check-only sensory penalty does not.
+{
+ const encounter={...mistEncounter,terrainTiles:[],isAmbush:false};
+ const scout={...rogue,conditions:[]};
+ const enemy={...open,perception:5,conditions:[]};
+ const frightened={...enemy,id:'frightened-watcher',conditions:[{name:'Frightened' as const,value:1}]};
+ const result=applyPostSpawnExploration([scout,enemy,frightened],[],encounter,[{combatantId:scout.id,pcName:scout.name,stealthTotal:14}],[]);
+ assert.equal(detectionFor(result[0].conditions,enemy.id),'observed');
+ assert.equal(detectionFor(result[0].conditions,frightened.id),'undetected');
+ const ambusher={...enemy,initiative:14};
+ const plain={...scout,perception:5};
+ const afraid={...plain,id:'afraid-pc',conditions:[{name:'Frightened' as const,value:1}]};
+ const ambush=applyPostSpawnExploration([plain,afraid,ambusher],[],{...encounter,isAmbush:true},[],[]);
+ assert.equal(detectionFor(ambush[2].conditions,plain.id),'observed');
+ assert.equal(detectionFor(ambush[2].conditions,afraid.id),'undetected');
+}

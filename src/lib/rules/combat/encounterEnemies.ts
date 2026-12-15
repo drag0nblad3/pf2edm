@@ -25,7 +25,7 @@ import { hasCondition } from './conditionState';
 import type {RandomSource} from '../core/contracts';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {projectEnemyAttributes} from './actorAttributes';
-import {resolveCombatPerceptionCheck} from './statistics';
+import {resolveCombatPerceptionCheck,resolveCombatPerceptionDC} from './statistics';
 
 export function spawnEncounterEnemies(
   combatants: Combatant[], encounter: CombatEncounterData, worldFlags: string[],
@@ -146,17 +146,13 @@ export function applyPostSpawnExploration(
   const d20=random?()=>dieRollerFromRandom(random)(20):undefined;
   // Post-spawn Exploration Activity triggers against live enemies!
   const spawnedEnemies = combatants.filter((c) => c.side === 'enemy');
-  const highestEnemyPerceptionDc = spawnedEnemies.reduce(
-    (max, e) => Math.max(max, 10 + e.perception),
-    14
-  );
 
   // 0. Ambush: each ambusher starts undetected by PCs whose Perception DC its Stealth initiative meets.
   if (encounter.isAmbush) {
     const pcs = combatants.filter((c) => c.side === 'pc' && !c.masterCombatantId);
     combatants = combatants.map((c) => {
       if (c.side !== 'enemy' || typeof c.skills?.stealth !== 'number') return c;
-      const unaware = pcs.filter((p) => c.initiative >= 10 + p.perception);
+      const unaware = pcs.filter((p) => c.initiative >= resolveCombatPerceptionDC(p,c.id).dc);
       if (unaware.length === 0) return c;
       return { ...c, conditions: [...c.conditions, ...unaware.map((p) => ({ name: 'Undetected' as ConditionName, vsId: p.id }))] };
     });
@@ -224,7 +220,7 @@ export function applyPostSpawnExploration(
   // Enemies it meets or beats start with the PC undetected; it lasts until the PC does something that reveals it.
   for (const entry of avoidNoticeRolls) {
     const stealthTotal=groupTotals.get(entry.combatantId)??entry.stealthTotal;
-    const unaware = spawnedEnemies.filter((e) => stealthTotal >= 10 + e.perception);
+    const unaware = spawnedEnemies.filter((e) => stealthTotal >= resolveCombatPerceptionDC(e,entry.combatantId).dc);
     if (unaware.length > 0) {
       combatants = combatants.map((c) =>
         c.id === entry.combatantId
@@ -247,7 +243,6 @@ export function applyPostSpawnExploration(
           : `${entry.pcName} rolled Stealth ${stealthTotal}, which didn't beat any foe's Perception DC.`,
     });
   }
-  void highestEnemyPerceptionDc;
 
   // 2. Investigate: Free Round-0 Organized Play Recall Knowledge check against highest-level enemy!
   const leadEnemy = [...spawnedEnemies].sort((a, b) => b.level - a.level)[0];
