@@ -6,7 +6,7 @@ export function campaignProbeCoverage(entries){
  const classify=e=>{
   if(e.suitability?.status==='DNI')return 'replacement-required';
   if(e.status==='automated')return 'automated';
-  if(e.actionProbe||e.abilityProbe||e.equipmentProbe||e.spellModes?.length||
+  if(e.actionProbe||e.abilityProbe||e.equipmentProbe||e.hazardProbe||e.spellModes?.length||
      e.blockers.some(b=>b.startsWith('probe:')||b.startsWith('enemy-greenlight:')||b.startsWith('strike:')))return 'probe-with-blockers';
   if(!e.sourceId&&e.blockers.includes('missing-exact-source-identity'))return 'identity-required';
   return 'no-execution-evidence';

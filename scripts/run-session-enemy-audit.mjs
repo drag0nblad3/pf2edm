@@ -137,6 +137,21 @@ try{
         catch(error){partyProjectionFailures.push({session:s.sessionNumber,level,ownerId:start.id,ownerName:start.name,error:String(error)});return [];}
       });
     }).flat());
+    // Reuse the campaign simulator's existing native hazard lifecycle
+    // probes. One deterministic default-party run per authored placement
+    // at the opening level is scoped evidence, not full automation.
+    import {simulateHazard} from './scripts/campaign-sim/hazards';
+    export const hazardProbes=${censusMode}?sessions.flatMap(s=>{
+      const level=s.levelRange.min;
+      const roster=parties.filter(p=>p.session===s.sessionNumber&&p.level===level).flatMap(p=>p.characters);
+      const party=defaultParty.map(p=>roster.find(c=>c.id===p.id)).filter(Boolean);
+      return Object.entries(s.nodes).flatMap(([nodeId,node])=>node.type==='exploration'?(node.hazardPlacements??[]).map(h=>{
+        const result=party.length===defaultParty.length&&party.length
+          ?simulateHazard(s,node,h.id,party,137,40)
+          :{placementId:h.id,status:'blocked',actions:[],reason:'Incomplete default party projection'};
+        return {session:s.sessionNumber,nodeId,sourceId:h.sourceId,level,...result};
+      }):[]);
+    }):undefined;
     export const openingSceneProbes=${openingMode}?sessions.flatMap(s=>{
       const levels=[...new Set(parties.filter(p=>p.session===s.sessionNumber).map(p=>p.level))];
       return levels.flatMap(level=>{
@@ -156,7 +171,7 @@ try{
  });
  const output=join(temp,'audit.mjs');
  writeFileSync(output,outputFiles[0].text);
-const {sessions,allSessionNumbers,creatures,saves,parties,partyProjectionFailures,openingSceneProbes,enemyStrikes,enemyAbilities,enemyTurns:rawEnemyTurns,statblockIssues,archiveStatistics}=await import(pathToFileURL(output).href);
+const {sessions,allSessionNumbers,creatures,saves,parties,partyProjectionFailures,openingSceneProbes,hazardProbes,enemyStrikes,enemyAbilities,enemyTurns:rawEnemyTurns,statblockIssues,archiveStatistics}=await import(pathToFileURL(output).href);
  const used=new Set(sessions.flatMap(s=>Object.values(s.nodes).filter(n=>n.type==='combat').flatMap(n=>n.encounter.enemies.map(e=>e.compendiumId).filter(Boolean))));
  const archiveDir=join(root,'data/pf2e-source'),packs=new Set([...used].map(id=>id.split(':')[0])),archiveRoots=[];
  for(const file of readdirSync(archiveDir).sort()){
@@ -193,9 +208,9 @@ const {sessions,allSessionNumbers,creatures,saves,parties,partyProjectionFailure
   const enemyTurns=rawEnemyTurns.map(({authored,actor,...r})=>({...r,statblock:statblockIssues(authored,actor,authored.compendiumId?(archiveById.has(authored.compendiumId)?archiveStatistics(archiveById.get(authored.compendiumId)):undefined):undefined)}));
   const contentDni=JSON.parse(readFileSync(join(root,'src/data/compendium/content-dni.json'),'utf8'));
   if(contentDni.archiveRevision!==manifest.revision)throw Error('DNI catalog archive revision mismatch; review identities before refreshing');
-  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,enemyAbilities,enemyTurns,enemyArchive:archiveById,integrability,contentDni});
+  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,enemyAbilities,enemyTurns,enemyArchive:archiveById,integrability,contentDni,hazardProbes});
   if(openingMode){
-    census.scope='Sessions 0–6; every authored iconic independently projected at each session level; campaign enemy placements counted once.';
+    census.scope='Sessions 0–6; every authored iconic independently projected at each session level; campaign enemy and hazard placements counted once.';
     census.partyProjectionFailures=partyProjectionFailures;
     census.scopeComplete=partyProjectionFailures.length===0;
     census.openingSceneProbes=openingSceneProbes;
