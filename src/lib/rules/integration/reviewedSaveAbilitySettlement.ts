@@ -6,7 +6,7 @@ import type {DieRoller} from '../resolution/checks';
 import type {SaveAbilityGeometry} from './reviewedSaveAbility';
 import {isEnemySaveSpell,type SaveAbility} from './reviewedSaveAbilityDefinition';
 import {resolveExplicitSaveOutcome} from './spellSaveOutcomes';
-import {settleSaveOutcome} from './saveOutcomeSettlement';
+import {settleSaveOutcome,settleSpellSaveOutcome} from './saveOutcomeSettlement';
 import {applyLiveCompiledEffect} from './liveCompiledEffects';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
@@ -15,12 +15,13 @@ import {consumeMonsterHunterReward} from './monsterHunter';
 import type {createDamageWindows} from './nativeDamageWindows';
 
 export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
+ if(isEnemySaveSpell(d))return {...settleSpellSaveOutcome(state,d.nativeAbility.spell,r.actorId,targetId,degree,base,g,roll,d.dc,r.id,windows),affliction:undefined};
  const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId});
  const hasFloor=Object.values(d.outcomes).some(o=>o.conditions.some(c=>c.conditionFloor));
  if(hasFloor)outcome.conditions=outcome.conditions.map(c=>({...c,sourceId:r.actorId,applicationId:r.id,...(c.name==='Sickened'?{spellDC:d.dc}:{})}));
  if(avoidsSaveDamage(state.find(c=>c.id===targetId),d.save,degree))outcome.packets=[];
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',r.actorId)}:c);
- const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',damagingSaveEventId:r.id,nonlethal:d.traits.includes('nonlethal'),magical:d.magical,spell:isEnemySaveSpell(d),regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die,mitigated)}:{}),damageSource:{magical:d.magical,ghostTouch:false,directEffectTraits:d.traits},tileMap:g.tileMap},roll);
+ const transition=settleSaveOutcome(consumed,outcome,{originId:r.actorId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:d.damage[0]?.type??'untyped',criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',damagingSaveEventId:r.id,nonlethal:d.traits.includes('nonlethal'),magical:d.magical,spell:false,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,d.magical,packets,d.source.name,die,mitigated)}:{}),damageSource:{magical:d.magical,ghostTouch:false,directEffectTraits:d.traits},tileMap:g.tileMap},roll);
  const p=d.timedPenalty;
  const recipient=transition.state.find(a=>a.id===targetId);
  let next=p&&p.degrees.includes(degree)&&recipient&&!recipient.defeated?applyLiveCompiledEffect(transition.state,p.definition,{
