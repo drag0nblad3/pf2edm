@@ -397,7 +397,7 @@ import {activateCompiledEffect as activatePacketDefense,emptyCompiledEffects as 
  // conditional resistance is selected, including its material exceptions.
  const grant=(actor:Combatant,defense:'immunity'|'resistance'|'weakness',damageType:string,value:number)=>{
   const sourceId='spell-effects:shared-packet-defense-'+defense;
-  const definition:PacketDefenseDefinition={source:{id:sourceId,kind:'spell',name:'Packet defense fixture'},duration:{kind:'until-removed'},members:[{id:sourceId+'/rule:0',kind:'damage-defense',defense,damageType,value}]};
+  const definition:PacketDefenseDefinition={source:{id:sourceId,kind:'spell',name:'Packet defense fixture',origin:'fixture:packet-defense'},duration:{kind:'until-removed'},members:[{id:sourceId+'/rule:0',kind:'damage-defense',defense,damageType,value}]};
   return {...actor,compiledEffects:activatePacketDefense(emptyPacketDefense(),definition,{id:sourceId+':application',originId:actor.id,recipientId:actor.id,clock:{kind:'elapsed',nowSeconds:100}})};
  };
  const immune=grant(shadow,'immunity','fire',1);
