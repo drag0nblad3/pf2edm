@@ -186,3 +186,18 @@ import type {CharacterSheet,InventoryItemEntry,CombatEncounterData} from '../src
  const forged={...plain,carriedItems:ordinaryCombatItems(pc)};
  assert.ok(carriedItemCheckpointIssue([forged],expectedCarriedItems([{...pc,inventory:[]}])));
 }
+
+
+// Secret rolled Recall consumes the existing armed Guidance once. Fixed
+// Assurance or an invalid selection must leave the effect available.
+{
+ const guided={...actor,conditions:[{name:'Guidance' as const},{name:'Guidance Armed' as const}]};
+ const option=(a:Combatant,id:string)=>getRecallSkillOptions(a,target).find(o=>o.id===id)!;
+ for(const id of ['skill:society','lore:Warfare Lore'])assert.equal(option(guided,id).modifier,option(actor,id).modifier+1);
+ const check=(id:string)=>resolveOrganizedPlayRecallKnowledge(guided,target,'lowest_save',null,option(guided,id),false,{roll:()=>10,next:()=>.5,factId:i=>'guidance-'+i});
+ const rolled=check('skill:society'),fixed=check('assurance:skill:society');
+ assert.equal(rolled.guidanceUsed,true);
+ assert.equal(fixed.guidanceUsed,undefined);
+ assert.equal(applyRecallResult([guided,target],guided.id,target,rolled)[0].conditions.some(c=>c.name==='Guidance'),false);
+ assert.ok(applyRecallResult([guided,target],guided.id,target,fixed)[0].conditions.some(c=>c.name==='Guidance Armed'));
+}

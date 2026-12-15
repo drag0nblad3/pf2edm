@@ -1,3 +1,4 @@
+import {hazardCompanionRosterAllowed} from './hazardCampaignActors';
 import type {CharacterSheet,Combatant,CombatEncounterData,ExplorationScene,SessionModule} from '../../types/pf2e';
 import type {RandomSource,Json} from '../rules/core/contracts';
 import {commitResolution,type RuleSnapshot} from '../rules/core/transactions';
@@ -14,12 +15,14 @@ import {executeEndTurn,endTurnRequest} from '../rules/integration/nativeTurnBoun
 import {settledEncounterVitality} from '../rules/integration/sessionVitality';
 import {advanceMinutes} from '../restTracking';
 import {hazardPartyLevel,awardHazardResolutionXp} from './hazardRewards';
-import {restoreSimpleHazardState} from '../rules/exploration/hazardState';
+import {publishedAreaDisableChecks,type AreaDisableSkill} from '../rules/exploration/publishedAreaDisable';
+import {preparePublishedHazardDisable} from './publishedAreaCampaign';
+import {restoreSimpleHazardState,disableSimpleHazard} from '../rules/exploration/hazardState';
 import {loadSessionProgress,saveSessionProgress,type SavedSessionProgress} from './sessionProgress';
 import {replaceCampaignStorage} from './indexedSaveStorage';
 
 export interface NooseEncounter{scoutId:string;round:number;turnOwnerId:string;objectHp:number;snapshot:RuleSnapshot<Combatant[]>}
-export type NooseAction={kind:'enter';actorId:string}|{kind:'escape'|'end'}|{kind:'strike-object';weaponId:string};
+export type NooseAction={kind:'enter';actorId:string}|{kind:'disable';actorId:string;skill:AreaDisableSkill}|{kind:'escape'|'end'}|{kind:'strike-object';weaponId:string};
 const board={id:'culvert-noose-alcove',gridWidth:8,gridHeight:6,terrainTiles:[]} as unknown as CombatEncounterData;
 const tiles=buildTileMap(board.terrainTiles);
 const mechanism=bindPublishedRestraintObject(placement.sourceId);
@@ -28,12 +31,12 @@ const bound=(scene:ExplorationScene)=>scene.id===placement.sceneId?scene.hazardP
 const hold=(actor:Combatant)=>actor.conditions.find(c=>c.name==='Grabbed'&&c.sourceId===placement.placementId&&c.environmentalRestraint?.sourceId===placement.sourceId&&c.environmentalRestraint.suspension);
 function project(p:SavedSessionProgress,pc:CharacterSheet){
  const a=ordinaryHazardActor(p,pc),size=defaultAncestrySize(pc.ancestry);
- if(!a||pc.companions?.length||!['Tiny','Small','Medium'].includes(size))return;
+ if(!a||!['Tiny','Small','Medium'].includes(size))return;
  return {...a.actor,size,x:2,y:3,zFt:0,diagonalStepsThisTurn:0,skillRanks:Object.fromEntries(Object.entries(pc.skills).map(([id,s])=>[id,s.profRank]))};
 }
 export function nooseChoices(scene:ExplorationScene,p:SavedSessionProgress,party:readonly CharacterSheet[]){
  const choices:{action:NooseAction;label:string}[]=[];
- if(!mechanism||!bound(scene)||scene.id!==p.currentNodeId||!p.restClock||hazardPartyLevel(p,party)===undefined||p.frozenEncounter||p.complexHazardEncounter||p.pitEncounter&&!p.pitEncounter.resolved||
+ if(!mechanism||!hazardCompanionRosterAllowed(party,'wait-outside')||!bound(scene)||scene.id!==p.currentNodeId||!p.restClock||hazardPartyLevel(p,party)===undefined||p.frozenEncounter||p.complexHazardEncounter||p.pitEncounter&&!p.pitEncounter.resolved||
  Object.values(p.simpleHazardStates??{}).some(s=>s.phase==='trigger-pending')||Object.values(p.squeezeProgress??{}).some(s=>s.stuck))return choices;
  if(p.nooseEncounter){
   const e=p.nooseEncounter,actors=e.snapshot.state,scout=actors.find(a=>a.sourceCharacterId===e.scoutId),actor=actors.find(a=>a.id===e.turnOwnerId);
@@ -46,7 +49,14 @@ export function nooseChoices(scene:ExplorationScene,p:SavedSessionProgress,party
  }
  const raw=p.simpleHazardStates?.[placement.placementId],state=raw&&restoreSimpleHazardState(placement,raw);
  if(raw&&(!state||state.phase!=='hidden'&&state.phase!=='discovered')||p.simpleHazardReceipts?.[placement.placementId])return choices;
- for(const pc of party)if(project(p,pc))choices.push({action:{kind:'enter',actorId:pc.id},label:pc.name+' · Enter culvert alcove'});
+ const waitingLabel=party.some(pc=>pc.companions?.length)?' (companions wait outside)':'';
+ for(const pc of party)if(project(p,pc)){
+  choices.push({action:{kind:'enter',actorId:pc.id},label:pc.name+' · Enter culvert alcove'+waitingLabel});
+  if(state?.phase==='discovered')for(const evidence of publishedAreaDisableChecks(placement.sourceId)){
+   const skill=evidence.statistic as AreaDisableSkill;
+   if(preparePublishedHazardDisable(p,pc,placement.sourceId,skill))choices.push({action:{kind:'disable',actorId:pc.id,skill},label:pc.name+' · Disable ('+skill+' DC '+evidence.dc+')'+waitingLabel});
+  }
+ }
  return choices;
 }
 export function nooseCheckpointIssue(session:SessionModule,p:SavedSessionProgress,ids:readonly string[]){
@@ -69,16 +79,34 @@ export function planNooseAction(session:SessionModule,progress:SavedSessionProgr
  if(!mechanism||scene?.type!=='exploration'||!definition||!tx||tx.length>200||nooseCheckpointIssue(session,progress,party.map(p=>p.id))||!nooseChoices(scene,progress,party).some(c=>eq(c.action,action)))return;
  const p=structuredClone(progress);
  let e=p.nooseEncounter;
- if(action.kind==='enter'){
+ if(action.kind==='enter'||action.kind==='disable'){
   const pc=party.find(c=>c.id===action.actorId)!,actor=project(p,pc);if(!actor)return;
   // Allies wait on the adjacent dry ledge, never on the tripwire.
   // Every rescuer has an actual actor, turn, action pool and MAP.
   const cells=[[3,2],[4,3],[3,4],[2,4],[4,2],[4,4],[2,2]];
   const allies=party.filter(a=>a.id!==pc.id).flatMap(a=>{const ready=project(p,a);return ready?[ready]:[];}).slice(0,cells.length).map((a,i)=>({...a,x:cells[i][0],y:cells[i][1]}));
   const initial:RuleSnapshot<Combatant[]>={revision:0,receipts:[],state:[actor,...allies]};
-  const native=dispatchCombatAction(initial,moveRequest(tx,actor.id,'step',3,3,['2,3','3,3']),0,{encounter:board,tileMap:tiles},random);
-  if(native.route.route!=='resolver'||native.route.result.status!=='completed'||native.snapshot.pending)return;
-  const hit=executePublishedNooseReaction(native.snapshot,placement.placementId,actor.id,board,tx+':hazard',random);if(!hit)return;
+  let triggerSnapshot:RuleSnapshot<Combatant[]>;
+  if(action.kind==='disable'){
+   const state=restoreSimpleHazardState(placement,p.simpleHazardStates?.[placement.placementId]),prepared=preparePublishedHazardDisable(p,pc,placement.sourceId,action.skill);
+   const flag='hazard-attempt:'+encodeURIComponent(tx);
+   if(!state||!prepared||p.sessionFlags.includes(flag))return;
+   const draws:number[]=[];
+   const transition=disableSimpleHazard({...placement,disable:prepared.evidence},state,prepared.actor,true,tx+':hazard',dieRollerFromRandom({next:()=>{const n=random.next();draws.push(n);return n;}}));
+   if(!transition?.check)return;
+   p.sessionFlags=[...p.sessionFlags,flag];p.restClock=advanceMinutes(p.restClock!,.1,'Disable a Device');
+   p.simpleHazardStates={...p.simpleHazardStates,[placement.placementId]:transition.state};
+   if(transition.state.phase!=='trigger-pending')return transition.state.phase==='disabled'?awardHazardResolutionXp(p,definition,party):p;
+   const req={id:tx,actorId:actor.id,actionId:'hazard:disable',targetIds:[placement.placementId],choices:{statistic:action.skill,sourceId:placement.sourceId}};
+   const event={id:tx+':check',transactionId:tx,actorId:actor.id,actionId:req.actionId,targetIds:req.targetIds,type:'check.degree' as const,data:{degree:transition.check.degree,dc:prepared.evidence.dc,statistic:action.skill}};
+   // Critical failure occurs at the reachable tripwire, not a fabricated Step.
+   triggerSnapshot=commitResolution(initial,[{...actor,x:3,y:3,actionsRemaining:1},...allies],req,{events:[event],changes:[],trace:[]},'completed',[],draws).snapshot;
+  }else{
+   const native=dispatchCombatAction(initial,moveRequest(tx,actor.id,'step',3,3,['2,3','3,3']),0,{encounter:board,tileMap:tiles},random);
+   if(native.route.route!=='resolver'||native.route.result.status!=='completed'||native.snapshot.pending)return;
+   triggerSnapshot=native.snapshot;
+  }
+  const hit=executePublishedNooseReaction(triggerSnapshot,placement.placementId,actor.id,board,tx+':hazard',random);if(!hit)return;
   e={scoutId:pc.id,round:1,turnOwnerId:actor.id,objectHp:mechanism.maxHp,snapshot:hit.snapshot};
   p.simpleHazardStates={...p.simpleHazardStates,[placement.placementId]:{placementId:placement.placementId,sourceId:placement.sourceId,phase:'spent',targetId:actor.id,transactionId:hit.receipt.request.id}};
   p.simpleHazardReceipts={...p.simpleHazardReceipts,[placement.placementId]:hit.receipt};

@@ -12,7 +12,7 @@ import {makeDockhandBottle,DOCKHAND_BOTTLE_ID,makeOrcJavelin,ORC_JAVELIN_ID,make
 import {dockhandRootId} from './rules/integration/dockhandSwig';
 import {publishedEnemyCantrip} from './monsterSpells';
 import {publishedMonsterSaveSource,orcScrapperRootId} from './rules/imports/monsterSaveModifiers';
-import type {EnemyStatblock,SkillKey,WeaponAttack,SessionNode} from '../types/pf2e';
+import type {EnemyStatblock,SkillKey,WeaponAttack,SessionNode,Combatant,CombatEncounterData} from '../types/pf2e';
 import {applySubtierTemplate,creatureXp,getLevelDC} from './pf2eRules';
 interface Strike extends Omit<WeaponAttack,'group'|'propertyRunes'> {damageComponents:{formula:string;type:string;category?:string}[];attackEffects:string[]}
 export interface CreatureRecord extends Partial<CreatureSourceFacts> {
@@ -31,6 +31,15 @@ const creatures=(raw as unknown as CreatureRecord[]).map(c=>{
 });
 const byId=new Map(creatures.map(c=>[c.id,c]));
 export function lookupCreature(id:string){return byId.get(id);}
+/** Resolve a creature's authored acquisition from encounter identity once.
+ * Content binders still validate the specific owned action and template. */
+export function ownedEnemyPlacement(actor:Pick<Combatant,'id'|'side'|'sourceEnemyId'>,encounter:Pick<CombatEncounterData,'enemies'>):EnemyStatblock|undefined{
+ if(actor.side!=='enemy'||!actor.sourceEnemyId)return;
+ const matches=encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
+ if(matches.length!==1)return;
+ const placed=matches[0];
+ return actor.id==='comb-en-'+placed.id+'-'+encounter.enemies.indexOf(placed)?placed:undefined;
+}
 /** Authored overrides win; older linked statblocks can recover published size by source ID. */
 export function enemyCreatureSize(enemy:Pick<EnemyStatblock,'size'|'compendiumId'|'traits'>){
  return normalizeCreatureSize(enemy.size)??(enemy.compendiumId?normalizeCreatureSize(lookupCreature(enemy.compendiumId)?.size):undefined)??normalizeCreatureSize(enemy.traits.find(t=>normalizeCreatureSize(t)!==undefined))??'Medium';
