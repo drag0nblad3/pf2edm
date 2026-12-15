@@ -238,3 +238,34 @@ import {warfareExpertiseInitiativeBase} from '../src/lib/rules/integration/comma
  assert.equal(base(actor,[{...foe,defeated:true}]),undefined);
  assert.equal(base(actor,[{...foe,conditions:[{name:'Concealed'}]}]),12);
 }
+
+
+// Warfare initiative keeps the original die and base; acquired Lore gear
+// enters the initiative stack as an item candidate rather than a second base.
+import {warfareExpertiseInitiativeStatistic} from '../src/lib/rules/integration/commanderWarfareLore';
+import {resolveInitiativeModifier} from '../src/lib/rules/imports/runtimeModifiers';
+import {lookupEquipment as initiativeLoreEquipment} from '../src/lib/equipmentCompendium';
+import type {InventoryItemEntry} from '../src/types/pf2e';
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Commander',3));
+ const source=initiativeLoreEquipment('equipment:SoafdwQVWhs26qsk')!;
+ assert.ok(source);
+ const row:InventoryItemEntry={id:'initiative-lore-item',name:source.n,category:'worn',quantity:1,carryState:'worn',invested:true,equipmentSourceId:source.id};
+ const pc={...sheet,inventory:[...(sheet.inventory??[]),row]};
+ const lore={name:'Warfare Lore',modifier:sheet.attributes.int+3+4,profRank:4 as const};
+ const actor:Combatant={...hero,sourceCharacterId:pc.id,className:'Commander',level:3,feats:sheet.feats,playerAttributes:sheet.attributes,lores:[lore],conditions:[],carriedItems:ordinaryCombatItems(pc)};
+ const foe={...enemy,conditions:[]};
+ const stat=(a:Combatant,targets:Combatant[]=[foe])=>warfareExpertiseInitiativeStatistic(a,[a,...targets],geometry.encounter,geometry.tileMap,[]);
+ const result=stat(actor)!;
+ assert.equal(result.base,lore.modifier);
+ assert.equal(result.modifiers.find(m=>m.source===source.id+':lore')?.value,1);
+ const plain=stat({...actor,carriedItems:ordinaryCombatItems({...pc,inventory:(pc.inventory??[]).filter(i=>i.id!==row.id)})})!;
+ const roll=(base:number,modifiers:typeof result.modifiers)=>resolveInitiativeModifier(pc,base,modifiers,'warfare-lore').total;
+ assert.equal(roll(result.base,result.modifiers),roll(plain.base,plain.modifiers)+1);
+ const greater={source:'fixture:item',type:'item' as const,value:2};
+ assert.equal(roll(result.base,[...result.modifiers,greater]),roll(plain.base,[...plain.modifiers,greater]));
+ assert.equal(stat(actor,[]),undefined);
+ assert.equal(stat({...actor,feats:[]}),undefined);
+ assert.equal(stat({...actor,conditions:[{name:'Blinded'}]}),undefined);
+ assert.equal(stat({...actor,carriedItems:ordinaryCombatItems({...pc,inventory:(pc.inventory??[]).map(i=>i.id===row.id?{...i,invested:false}:i)})})?.modifiers.some(m=>m.source===source.id+':lore'),false);
+}

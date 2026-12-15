@@ -1,5 +1,5 @@
 import {projectOwnedAncestrySize} from '../../ancestryMovement';
-import {warfareExpertiseInitiativeBase} from '../integration/commanderWarfareLore';
+import {warfareExpertiseInitiativeStatistic} from '../integration/commanderWarfareLore';
 import {assignDefaultInvestigation} from '../integration/investigatorLead';
 import {bardedProfile} from "../../barding";
 import {deployCavalry} from './enemyCavalry';
@@ -486,10 +486,10 @@ export function initializeEncounterWithExploration(
     if(!old||old.statistic!=='perception')continue;
     const actor=combatants.find(c=>c.id===old.combatantId);
     if(!actor)continue;
-    const base=warfareExpertiseInitiativeBase(actor,combatants,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources]);
-    if(base===undefined)continue;
+    const warfare=warfareExpertiseInitiativeStatistic(actor,combatants,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources]);
+    if(!warfare)continue;
     const existing=old.result.trace.map(t=>t.modifier).filter(m=>m.source==='encounter:initiative');
-    const result=resolveInitiativeModifier(pc,base,existing,'warfare-lore');
+    const result=resolveInitiativeModifier(pc,warfare.base,[...existing,...warfare.modifiers],'warfare-lore');
     if(result.total<=old.result.total)continue;
     const observation:NativeInitiativeObservation={...old,statistic:'warfare-lore',result,total:old.die+result.total};
     const selection=selectReviewedInitiative(pc,observation,reviewedInitiativeAuthority);
