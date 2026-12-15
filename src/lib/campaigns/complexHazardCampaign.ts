@@ -266,7 +266,7 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
    const actionId=tx+':'+(++serial);
    const req=plan?moveRequest(actionId,actor.id,'stride',plan.x,plan.y,plan.path):standRequest(actionId,actor.id);
    const native=executeBasicAction({revision:snapshot.revision,receipts:snapshot.receipts,state:snapshot.state.combatants},req,snapshot.revision,
-    {encounter:bound.board,tileMap:buildTileMap(bound.board.terrainTiles),nowSeconds:now()});
+    {encounter:bound.board,tileMap:buildTileMap(bound.board.terrainTiles)});
    if(native.revision!==snapshot.revision+1||native.pending)return;
    snapshot={revision:native.revision,receipts:native.receipts,state:{...snapshot.state,combatants:native.state}};
    e.snapshot=snapshot;
