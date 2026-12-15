@@ -54,11 +54,11 @@ export function planCampaignAfflictionAdvance(campaign:CampaignClock,active:Acti
   if(rows.some(c=>c.affliction&&c.affliction.occurrence.lifecycle.startedAt>nowSeconds))throw Error('Reversed campaign affliction clock');
   const result=advancePersistentAfflictions(rows,id,nowSeconds,input=>{
    const owner=campaignSaveOwner(pc,input.conditions,nextHp[pc.id]??pc.currentHp);
-   return resolveRolledEffectSave(owner,input.save,roll(20),input.dc,input.traits,input.modifiers,undefined,{effectClock:{nowSeconds:input.nowSeconds},affliction:input.affliction,movement:input.movement}).degree;
+   return resolveRolledEffectSave(owner,input.save,roll(20),input.dc,input.traits,input.modifiers,input.originTraits,{effectClock:{nowSeconds:input.nowSeconds},affliction:input.affliction,movement:input.movement}).degree;
   },roll,undefined,(stage,rows)=>{
    const owner=campaignSaveOwner(pc,rows,nextHp[pc.id]??pc.currentHp);
    const before=sessionVitality(pc,owner.currentHp,rows);
-   const amount=resolveCombatDamageMitigation([owner],owner,{targetId:id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:'poison',extra:{packets:stage.packets,criticalAttack:false}}).total;
+   const amount=resolveCombatDamageMitigation([owner],owner,{targetId:id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:'poison',extra:{packets:stage.packets,criticalAttack:false,damageSource:{directEffectTraits:stage.traits}}}).total;
    const damaged=isMassiveDamage(amount,before.maxHp)?{...before,hp:0,dying:0,dead:true}:loseHp(before,amount,false,true,sessionDeathMaximum(pc));
    nextHp[pc.id]=damaged.dead?0:damaged.hp;
    return {conditions:projectSessionVitality(rows,damaged),dead:damaged.dead};
