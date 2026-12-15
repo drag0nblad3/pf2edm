@@ -6734,10 +6734,7 @@
           ]
         },
         "criticalSuccess": null
-      },
-      "manualFollowups": [
-        "The caster declares the push direction (or no push) when casting and the creature moves the full distance; choosing a shorter push is not offered."
-      ]
+      }
     }
   ]
 }
