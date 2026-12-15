@@ -183,19 +183,20 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       // A recipient's start occurs after the previous owner's end and any
       // crossed inactive slots. Regeneration therefore sees the HP cap after
       // those expirations, but before its own start-duration expiration.
-      const startInput=beforeStart?beforeStart(timedState,nextActor.id,skippedPrimaryIds,now):timedState;
+      const startClock={nowSeconds:encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round),encounterId:auraGeometry?.encounter.id??encounterId};
+      const startInput=beforeStart?beforeStart(timedState,nextActor.id,skippedPrimaryIds,startClock.nowSeconds):timedState;
       // Legacy fast-healing conditions and compiled members are different
       // ownership stores for the same non-stacking mechanic.
       const beforeGrants=selectRecurringHealingGrants(startInput,startIds,[
-        ...projectCompiledRecurringHealing(startInput,startIds),
+        ...projectCompiledRecurringHealing(startInput,startIds,startClock),
         ...projectConditionRecurringHealing(startInput,startIds,'before-duration').map(g=>({...g,familyId:'fast-healing'})),
-      ]);
-      const startHealed=settleSelectedRecurringHealing(startInput,beforeGrants);
+      ],startClock);
+      const startHealed=settleSelectedRecurringHealing(startInput,beforeGrants,undefined,startClock);
       const startTick = tickConditionDurations(startHealed, [nextActor.id, ...nextLinkedIds], 'start',sizeGeometry);
       const startState=terrainBoundary(startTick.combatants,[nextActor.id,...nextLinkedIds],'start').map(c=>advanceSummonSustain(c,nextActor.id,'start'));
       const afterExpiry=expireHymnTurnGrants(advanceLiveThralls(startState,nextActor.id,auraGeometry?.encounter.id??encounterId),startIds);
-      const afterGrants=selectRecurringHealingGrants(afterExpiry,startIds,projectConditionRecurringHealing(afterExpiry,startIds,'after-duration').map(g=>({...g,familyId:'fast-healing'})));
-      const healedState=settleSelectedRecurringHealing(afterExpiry,afterGrants,beforeGrants);
+      const afterGrants=selectRecurringHealingGrants(afterExpiry,startIds,projectConditionRecurringHealing(afterExpiry,startIds,'after-duration').map(g=>({...g,familyId:'fast-healing'})),startClock);
+      const healedState=settleSelectedRecurringHealing(afterExpiry,afterGrants,beforeGrants,startClock);
       const contactState=startContacts?startContacts(healedState,nextActor.id,startIds,encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round)):healedState;
       const recoveredState=contactState.map(c=>c.id===nextActor.id||nextLinkedIds.includes(c.id)?grantRecurringConsumableTemporaryHp(c):c).map(c=>c.id===nextActor.id?(c.defeated?{...c,actionsRemaining:0,reactionAvailable:false}:grantGrindylowTurnReaction(grantGuardianTurnReaction(recoverLiveActorTurn(applyPyrophobiaTurnStart(applyMonsterTurnStartTerrain(reconcileWaterbound(c,sizeGeometry?.tileMap),auraGeometry?.darknessZones??[]),contactState,encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round))),auraGeometry?.encounter.id??encounterId),auraGeometry?.encounter.id??encounterId)):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:!cannotAct(c)&&recoverLiveReaction(c)}:c);
       return expireRestoreMind(recoveredState.map(c=>{
