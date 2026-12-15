@@ -17,7 +17,8 @@ export {manipulateThreats,createManipulateReactionDriver} from './manipulateReac
 import {isPublishedReloadWeaponId,publishedReloadEquipmentOwner,publishedPhysicalWeaponHands,publishedPhysicalShield} from './publishedReloadStock';
 import {setCombatWeaponLoaded} from './weaponReadiness';
 import {GUARD_CROSSBOW_ID} from './guardWeapons';
-import {PICKUP_PHYSICAL,planPhysicalPickup,applyPhysicalPickup,type PickupEvidence} from './physicalGroundInventory';
+import {PICKUP_PHYSICAL} from './physicalGroundIdentity';
+import {planPhysicalPickup,applyPhysicalPickup,type PickupEvidence} from './physicalGroundInventory';
 import { equipImplement } from './thaumaturge';
 import {refreshEidolonWeaponLinks} from '../imports/eidolonWeaponLink';
 import { strikePilotIssues } from './atomicStrike';
