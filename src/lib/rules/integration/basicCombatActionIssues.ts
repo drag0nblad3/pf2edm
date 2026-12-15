@@ -28,8 +28,9 @@ export function standIssues(state: readonly Combatant[], id: string): RuleIssue[
   const actor = actorFor(state,id);
   const reject=(code:string,message:string):RuleIssue=>({code,ruleId:STAND,message,source:standSource});
   if(!actor)return [reject('missing-actor','Actor no longer exists')];
-  if(hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))
-    return [reject('cannot-act','Actor cannot voluntarily Stand')];
+  // Player Core: Fleeing spends its actions escaping (a prone creature Stands
+  // to run, as ordinary Stride already allows) and Confused may use actions
+  // that facilitate attacking. Neither condition forbids the Stand move action.
   const issues=combatActionRestrictions(actor,{id:'stand',traits:['move']})
     .map(r=>reject('condition:'+r.condition,r.reason));
   if(!hasCondition(actor,'Prone'))issues.push(reject('not-prone','Stand requires Prone'));
