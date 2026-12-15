@@ -19,7 +19,7 @@ import {athleticsTargetSizeAllowed,heldByGrappler,tripOutcome,settleOrdinaryGrap
 import {skillActionContributions} from '../lib/rules/combat/skillActionContributions';
 import {explicitEffectTraitImmunities} from '../lib/rules/integration/creatureImmunity';
 import {tacticalSkillAction,combatActionRestrictions as tacticalRestrictions} from '../lib/rules/integration/combatConditionProjection';
-import {settleCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
+import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
 import {maneuverDefenseDC,resolveTargetedCombatSkillCheck,resolveWillDefenseDC} from '../lib/rules/combat/statistics';
 import {escapeChoices,settleEscapeConditions,escapeRolledStatistic,settleEscapeRollRewards} from '../lib/rules/integration/conditionRecoveryActions';
@@ -39,7 +39,6 @@ import {
   ConditionName,
 } from '../types/pf2e';
 import {
-  addOrUpdateCondition,
   cannotAct,
   resolveCombatPerceptionDC,
   resolveCombatSkillCheck,
@@ -129,7 +128,7 @@ export function executeLegacyBoardSkill(ports:Ports,
       setCombatants((prev) =>
         prev.map((c) =>
           c.id === activeCombatant.id
-            ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Taking Cover' }) }
+            ? applyCombatConditionGrants(c,[{name:'Taking Cover'}])
             : c
         )
       );
@@ -500,15 +499,7 @@ export function executeLegacyBoardSkill(ports:Ports,
             if (c.id !== target.id) return c;
             if(deg==='success'&&c.conditions.some(elbowGripCondition))return c;
             const withoutOld = removeCondition(c.conditions, 'Disarmed');
-            return {
-              ...c,
-              conditions: addOrUpdateCondition(
-                withoutOld,
-                deg === 'criticalSuccess'
-                  ? { name: 'Disarmed', value: 2 }
-                  : { name: 'Disarmed', value: 1, durationRounds: 1, expiresOnId: target.id, expiresAt: 'start' }
-              ),
-            };
+            return applyCombatConditionGrants({...c,conditions:withoutOld},[deg==='criticalSuccess'?{name:'Disarmed',value:2}:{name:'Disarmed',value:1,durationRounds:1,expiresOnId:target.id,expiresAt:'start'}]);
           })
         );
         extraNote =
@@ -553,7 +544,7 @@ export function executeLegacyBoardSkill(ports:Ports,
         setCombatants((prev) =>
           prev.map((c) =>
             c.id === activeCombatant.id
-              ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Off-Guard', durationRounds: 1, expiresAt: 'start' }) }
+              ? applyCombatConditionGrants(c,[{name:'Off-Guard',durationRounds:1,expiresAt:'start'}])
               : c
           )
         );
