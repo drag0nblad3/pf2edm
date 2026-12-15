@@ -4,7 +4,8 @@ import type {ActionDefinition,Json,RuleSource} from '../core/contracts';
 import type {EffectInvocation} from '../core/effectRegistry';
 import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
-import {applyIncapacitation,checkedDie,dieRollerFromRandom} from '../resolution/checks';
+import {applyIncapacitation,checkedDie,dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
+import {getEffectiveSkill} from '../combat/statistics';
 import {resolveSpellSave,type ScopedSpellCheckAdjustments} from './spellChecks';
 import type {NumericModifier} from '../resolution/modifiers';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
@@ -47,9 +48,10 @@ function policy(v:unknown,environment=false){
  if(environment)return exact(v,['statistic','dc','traits','damaging'])&&validDC(v.dc)&&typeof v.damaging==='boolean'?{kind:'environment' as const,statistic,traits,dc:v.dc,damaging:v.damaging}:undefined;
  if(exact(v,['statistic','dc','traits','damaging'])&&v.dc==='class-dc'&&typeof v.damaging==='boolean')
   return {kind:'class' as const,statistic,traits,damaging:v.damaging};
- if(!exact(v,['statistic','dc','rank','traits'])||!(v.dc===null||validDC(v.dc))||
-  typeof v.rank!=='number'||!Number.isSafeInteger(v.rank)||v.rank<1||v.rank>10)return;
- return {kind:'spell' as const,statistic,traits,dc:v.dc,spell:{rank:v.rank,traits}};
+ const alt=isRecord(v)&&Object.hasOwn(v,'alternativeSkill');
+ if(!exact(v,['statistic','dc','rank','traits',...(alt?['alternativeSkill']:[])])||!(v.dc===null||validDC(v.dc))||
+  typeof v.rank!=='number'||!Number.isSafeInteger(v.rank)||v.rank<1||v.rank>10||alt&&(v.alternativeSkill!=='acrobatics'||statistic!=='reflex'))return;
+ return {kind:'spell' as const,statistic,traits,dc:v.dc,spell:{rank:v.rank,traits},...(alt?{alternativeSkill:'acrobatics' as const}:{})};
 }
 /** Produces native defender-oriented outcome events. The existing registry
  * owns dependent effect selection, target occurrence identity and replay.
@@ -96,7 +98,13 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
    const result=data.kind==='environment'?resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,extra,undefined,{damaging:data.damaging,effectClock:'effectClock' in authority?authority.effectClock:undefined,magical:data.traits.includes('magical')}):(()=>{
     if(!origin)throw Error('Missing native save origin');
     const adjustments='adjustments' in authority?authority.adjustments:undefined;
-    if(data.kind==='spell')return resolveSpellSave(origin,recipient,data.spell,data.statistic,natural,authority.dc,extra,adjustments);
+    if(data.kind==='spell'){
+     const save=resolveSpellSave(origin,recipient,data.spell,data.statistic,natural,authority.dc,extra,adjustments);
+     if(!('alternativeSkill' in data)||!data.alternativeSkill)return save;
+     // "A Reflex save or an Acrobatics check": the creature uses the better statistic.
+     const skill=getEffectiveSkill(recipient,data.alternativeSkill),total=natural+skill;
+     return total>save.rollTotal?{...save,rollTotal:total,degree:evaluateCheckDegree(natural,total,authority.dc),statistic:data.alternativeSkill}:save;
+    }
     const check=resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,[...extra,...monsterHunterCandidates(recipient,'Monster Warden',origin.id)],origin.traits,{...adjustments,damaging:data.damaging,magical:data.traits.includes('magical')});
     // Nonspell incapacitation uses the generating creature's level, not a
     // synthetic spell rank. Only the explicit trait governs this step.
@@ -107,12 +115,13 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
    if(!Number.isSafeInteger(result.rollTotal)||!degrees.includes(result.degree))throw Error('Unresolved native save');
    return {status:'continue',outcome:result.degree,changes:[],trace:[],events:[{
     id:v.occurrenceId+':check',type:'check.degree',transactionId:instance.rootId,actorId:originId,actionId:instance.actionId,instance,targetIds:[recipient.id],
-    data:{subjectId:recipient.id,statistic:data.statistic,natural,dc:authority.dc,total:result.rollTotal,degree:result.degree}
+    data:{subjectId:recipient.id,statistic:'statistic' in result&&typeof result.statistic==='string'?result.statistic:data.statistic,natural,dc:authority.dc,total:result.rollTotal,degree:result.degree}
    }]};
   }
  },bind(op,review,authority){
   const d=op.data;
-  if(!authority||!exact(d,['actor','statistic','basic','dc'])||d.actor!=='recipient'||typeof d.basic!=='boolean'||!stats.includes(String(d.statistic))||!isRecord(d.dc))
+  const altSkill=isRecord(d)&&Object.hasOwn(d,'alternativeSkill');
+  if(!authority||!exact(d,['actor','statistic','basic','dc',...(altSkill?['alternativeSkill']:[])])||altSkill&&(d.alternativeSkill!=='acrobatics'||environmental||'normalClassSave' in authority&&authority.normalClassSave===true)||d.actor!=='recipient'||typeof d.basic!=='boolean'||!stats.includes(String(d.statistic))||!isRecord(d.dc))
    return {ok:false,reason:'Only independently reviewed ordinary saves supported'};
   if(environmental){
    const traits=[...(review.action.traits.action??[]),...(review.action.traits.effect??[])];
@@ -135,7 +144,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
    return {ok:false,reason:'Spell save requires spell rank and reviewed spell DC'};
   const traits=review.action.traits.spell??[];
   if(traits.some(t=>t.parameter!==undefined))return {ok:false,reason:'Parameterized spell traits require native binding'};
-  const data={statistic:d.statistic,dc:d.dc.kind==='literal'?d.dc.value as number:null,rank:authority.castRank,traits:traits.map(t=>t.id)};
+  const data={statistic:d.statistic,dc:d.dc.kind==='literal'?d.dc.value as number:null,rank:authority.castRank,traits:traits.map(t=>t.id),...(altSkill?{alternativeSkill:d.alternativeSkill}:{})};
   if(!policy(data))return {ok:false,reason:'Invalid spell save profile'};
   return {ok:true,data};
  }};

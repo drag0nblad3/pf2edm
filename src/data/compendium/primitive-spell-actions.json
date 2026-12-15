@@ -119627,6 +119627,629 @@
           }
         ]
       }
+    },
+    {
+      "sourceId": "spells:Wu0xFpewMKRK3HG8",
+      "sourceFingerprint": "b1f92ef56eb412c50a3af9fda52d56c5756f5c46e951f9ec56ceb1405f3910ca",
+      "name": "Grease",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 30,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "manipulate"
+      ],
+      "traditions": [
+        "arcane",
+        "primal"
+      ],
+      "target": "area",
+      "targetText": "1 object of Bulk 1 or less",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              },
+              "balance": {
+                "statistic": "reflex",
+                "alternativeSkill": "acrobatics"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "alternativeSkill": "acrobatics"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "success": [],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              },
+              "balance": {
+                "statistic": "reflex",
+                "alternativeSkill": "acrobatics"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "alternativeSkill": "acrobatics"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "success": [],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              },
+              "balance": {
+                "statistic": "reflex",
+                "alternativeSkill": "acrobatics"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "alternativeSkill": "acrobatics"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "success": [],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              },
+              "balance": {
+                "statistic": "reflex",
+                "alternativeSkill": "acrobatics"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "alternativeSkill": "acrobatics"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "success": [],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              },
+              "balance": {
+                "statistic": "reflex",
+                "alternativeSkill": "acrobatics"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "alternativeSkill": "acrobatics"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "success": [],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              },
+              "balance": {
+                "statistic": "reflex",
+                "alternativeSkill": "acrobatics"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "alternativeSkill": "acrobatics"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "success": [],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              },
+              "balance": {
+                "statistic": "reflex",
+                "alternativeSkill": "acrobatics"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "alternativeSkill": "acrobatics"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "success": [],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              },
+              "balance": {
+                "statistic": "reflex",
+                "alternativeSkill": "acrobatics"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "alternativeSkill": "acrobatics"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "success": [],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              },
+              "balance": {
+                "statistic": "reflex",
+                "alternativeSkill": "acrobatics"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "alternativeSkill": "acrobatics"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "success": [],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              },
+              "balance": {
+                "statistic": "reflex",
+                "alternativeSkill": "acrobatics"
+              }
+            }
+          },
+          {
+            "primitive": "check.roll",
+            "result": "save-degree",
+            "input": {
+              "kind": "save",
+              "statistic": "reflex",
+              "actor": "recipient",
+              "alternativeSkill": "acrobatics"
+            }
+          },
+          {
+            "primitive": "composition.branch",
+            "input": {
+              "on": "save-degree",
+              "branches": {
+                "criticalFailure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "failure": [
+                  {
+                    "primitive": "condition.apply",
+                    "input": {
+                      "recipient": "recipient",
+                      "conditionId": "conditions:j91X7x0XSomq8d60",
+                      "name": "Prone",
+                      "value": null
+                    }
+                  }
+                ],
+                "success": [],
+                "criticalSuccess": []
+              }
+            }
+          }
+        ]
+      },
+      "area": {
+        "type": "burst",
+        "value": 5
+      },
+      "contiguousSquares": 4,
+      "areaTerrain": true,
+      "areaTerrainDamage": true,
+      "manualFollowups": [
+        "Target a single object instead of an area."
+      ]
     }
   ]
 }
