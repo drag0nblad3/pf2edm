@@ -88,3 +88,30 @@ const normal=reservePublishedAreaEntry({...warySnapshot,state:{...warySnapshot.s
 const ordinary=settlePublishedAreaEntry(normal,deadfall,board(),normal.revision,{next:()=>.51})!;
 assert.equal(ordinary.receipt.events.find(e=>e.type==='check.degree'&&e.targetIds[0]===waryActor.id)?.data.degree,'failure');
 console.log('Area hazard Wary Disarmament: immediate failed disabler only, valid spent state and exact receipt replay.');
+
+// The published steam hazard can knock victims Prone. Existing grounded
+// defenses must affect its save, without changing a different hazard.
+{
+ const steamDc=bindPublishedAreaHazard(steam,board())!.profile.dc;
+ const stoneFeat=classifyImportedFeat('Steadying Stone','Class',1);
+ const grounded:Combatant={...actor('scout',3,3),className:'Druid',playerSubclass:'Stone Order',feats:[stoneFeat],saves:{fortitude:0,reflex:steamDc-12,will:0}};
+ const peer:Combatant={...grounded,id:'peer',x:4,feats:[]};
+ const start:RuleSnapshot<HazardSettlementState>={revision:0,receipts:[],state:{hazard:initialSimpleHazardState(steam),combatants:[grounded,peer]}};
+ const run=(snapshot:RuleSnapshot<HazardSettlementState>,placement:typeof steam=steam)=>{
+  const pending=reservePublishedAreaEntry(snapshot,placement,board(),0,{...entry,transactionId:'grounded-defense'})!;
+  assert.ok(pending);
+  return settlePublishedAreaEntry(pending,placement,board(),1,{next:()=>.51})!;
+ };
+ const saved=run(start);
+ const resultDegree=(result:ReturnType<typeof run>,id:string)=>result.receipt.events.find(e=>e.type==='check.degree'&&e.targetIds[0]===id)?.data.degree;
+ assert.equal(resultDegree(saved,grounded.id),'success');
+ assert.equal(resultDegree(saved,peer.id),'failure');
+ assert.ok(saved.snapshot.state.combatants[0].currentHp>saved.snapshot.state.combatants[1].currentHp);
+ const avoid=run({...start,state:{...start.state,combatants:[{...grounded,damageAvoidance:'reflex'},peer]}});
+ assert.equal(resultDegree(avoid,grounded.id),'success');
+ assert.equal(avoid.snapshot.state.combatants[0].currentHp,100);
+ assert.equal(avoid.snapshot.state.combatants[1].currentHp,saved.snapshot.state.combatants[1].currentHp);
+ const deadfallDc=bindPublishedAreaHazard(deadfall,board())!.profile.dc;
+ const notProne=run({...start,state:{hazard:initialSimpleHazardState(deadfall),combatants:[{...grounded,saves:{...grounded.saves,reflex:deadfallDc-12}}, {...peer,saves:{...peer.saves,reflex:deadfallDc-12}}]}},deadfall);
+ assert.equal(resultDegree(notProne,grounded.id),'failure');
+}

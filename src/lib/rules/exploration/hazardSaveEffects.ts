@@ -5,7 +5,8 @@ import type {Combatant,ConditionInstance,DegreeOfSuccess,SaveKey,SceneHazardPlac
 import {readHazardCheckEvidence} from './hazardChecks';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {checkedDie,type DieRoller} from '../resolution/checks';
-import {scaleDamage} from '../resolution/damage';
+import {avoidsSaveDamage,scaleDamage} from '../resolution/damage';
+import {movementSaveContext} from '../integration/deadweightMutagenRules';
 import {rollReviewedFormula,isReviewedAmountFormula} from '../integration/reviewedPrimitiveValues';
 import {settleSaveOutcome} from '../integration/saveOutcomeSettlement';
 import {spellEffectImmunity} from '../integration/spellDisruption';
@@ -55,6 +56,11 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
  const timed=Object.values(d.rows).flatMap(row=>row.conditions??[]).filter(g=>g.name==='Fleeing');
  if(timed.length&&(typeof area.nowSeconds!=='number'||!Number.isSafeInteger(area.nowSeconds)||area.nowSeconds<0||timed.some(g=>!Number.isSafeInteger(area.nowSeconds!+g.durationRounds*6))))return;
  const damaging=Object.values(d.rows).some(row=>row.multiplier>0||!!row.persistent);
+ // The bound outcome rows are the pre-roll authority for condition-specific
+ // defenses. Supply the same context as spell and creature ability saves.
+ const movement=movementSaveContext(Object.fromEntries(Object.entries(d.rows).map(([degree,row])=>[degree,{conditions:[
+  ...(row.prone?[{name:'Prone'}]:[]),...(row.conditions??[]),...(row.increase?[{name:row.increase.name}]:[]),...(row.persistent?[{name:'Persistent Damage'}]:[])
+ ]}])));
  const originTraits=archive.records[d.sourceId as keyof typeof archive.records]?.system.traits.value as readonly string[]|undefined;
  const rolled=[{formula:d.formula,type:d.damageType},...(d.extraPackets??[])].map(p=>({type:p.type,amount:area.recipients.length?rollReviewedFormula(p.formula,roll):0}));
  const base=rolled.reduce((sum,p)=>sum+p.amount,0);
@@ -67,8 +73,8 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
   // Wary Disarmament: only the actual failed disabler, on this immediate
   // hazard response. Ordinary entry and later routine effects omit the ID.
   modifiers.push(...waryDisarmamentModifiers(target,failedDisableActorId));
-  const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...new Set([...d.traits,...(originTraits?.includes('trap')?['trap']:[])])],modifiers,originTraits,{damaging,magical:d.magical});
-  const rule=d.rows[check.degree],packets=rolled.map(p=>({...p,amount:scaleDamage(p.amount,rule.multiplier)})).filter(p=>p.amount>0);
+  const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...new Set([...d.traits,...(originTraits?.includes('trap')?['trap']:[])])],modifiers,originTraits,{damaging,magical:d.magical,movement});
+  const rule=d.rows[check.degree],packets=avoidsSaveDamage(target,d.save,check.degree)?[]:rolled.map(p=>({...p,amount:scaleDamage(p.amount,rule.multiplier)})).filter(p=>p.amount>0);
   const conditions:ConditionInstance[]=rule.persistent?[{name:'Persistent Damage',damageFormula:rule.persistent.formula,damageType:rule.persistent.type}]:[];
   if(rule.prone)conditions.push({name:'Prone'});
   for(const grant of rule.conditions??[]){
@@ -83,7 +89,7 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
   const result=settleSaveOutcome(actors,{packets,conditions,persistent:[],conditionIncreases},{
     originKind:'environment',originId:d.sourceId,applicationId,targetId:target.id,turnOwnerId:target.id,
     fallbackDamageType:d.damageType,criticalDamage:check.degree==='criticalFailure',magical:d.magical,spell:!!d.spellSourceId,
-    damageSource:{magical:d.magical,ghostTouch:false}},roll);
+    damageSource:{magical:d.magical,ghostTouch:false,directEffectTraits:d.traits}},roll);
   actors=result.state;
   outcomes.push({actorId:target.id,degree:check.degree,amount:result.damage,hpLost:Math.max(0,target.currentHp-actors.find(a=>a.id===target.id)!.currentHp)});
  }
