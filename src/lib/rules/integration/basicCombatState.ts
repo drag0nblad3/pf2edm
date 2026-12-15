@@ -34,7 +34,8 @@ import {explodeIssue} from './inventorExplode';
 import {applyOverdriveChange,OVERDRIVE_EFFECT} from './inventorOverdriveAction';
 import {applyCircleChange} from './animistCircle';
 import {RADIAL_FOLLOWUP,isRadialFollowup,applyRadialFollowup} from './radialStrikeFollowup';
-import {expireGunslingerOpeningMove,openingMoveProfile,openingMoveReady} from './gunslingerOpeningMove';
+import {settleActionStart} from './combatActionDebit';
+import {openingMoveProfile,openingMoveReady} from './gunslingerOpeningMove';
 import {FIRST_ACTION_EXPIRY,applyFirstActionExpiry} from '../effects/firstActionCondition';
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange} from './guardianIntercept';
 import {GUARDIAN_TAUNT,guardianTauntReady} from './guardianTaunt';
@@ -298,13 +299,10 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
           c=spendRoundUse(c,burst.key,{encounterId:geometry.encounter.id,round:geometry.round});
         }
         return {
-          ...expireGunslingerOpeningMove(c),
-          lastRaiseShieldAction:false,
-          combatAssessmentOffer:undefined,
+          ...settleActionStart(c,typeof change.data.tandem==='boolean'&&typeof change.data.quickened==='boolean',
+            change.source.id===POISON_TOOTH||change.source.id===WOLF_KNOCKDOWN||change.source.id===MONSTER_GRAB||change.source.id===STEAL_SHADOW||isRadialFollowup(change.source.id)),
           tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction,
-          quickenedAction:change.data.quickened===true?false:c.quickenedAction,
-          quickTemperAvailable: false,
-          ...(c.side==='enemy'&&change.source.id!==POISON_TOOTH&&change.source.id!==WOLF_KNOCKDOWN&&change.source.id!==MONSTER_GRAB&&change.source.id!==STEAL_SHADOW&&!isRadialFollowup(change.source.id)?{lastStrikeHit:undefined}:{})
+          quickenedAction:change.data.quickened===true?false:c.quickenedAction
         };
       }
       case STANCE_ENTER_EFFECT: return applyStanceEnterChange(c,change);
