@@ -18,22 +18,22 @@ export function criticalSpecializationActive(actor:Combatant,weapon:WeaponAttack
  // Old saves lack the acquisition projection; preserve their historical behavior.
  return !!actor.hasCritSpecialization&&(actor.className?.trim().toLowerCase()!=='barbarian'||(hasCondition(actor,'Raging')&&!weapon.isRanged));
 }
-/** Choice-dependent displacement, secondary targets and pinning are not
- * automated here. Unknown group is not a grant of a made-up effect. */
+/** Push and axe effects settle as Strike follow-ups (criticalSpecializationFollowups.ts);
+ * pinning to a surface is not automated. Unknown group is not a grant of a made-up effect. */
 export function criticalSpecializationSupported(actor:Combatant,weapon:WeaponAttack,target?:Combatant,offGuard?:boolean){
  if(ancestryStrikeSuppressesSpecialization(actor,weapon))return true;
  // Unknown context cannot certify an atomic Strike as fully automated.
  if(actor.criticalSpecializationFromClass&&!brawlingFocusCritical(actor,weapon)&&!ownsPeerless(actor)&&!blessedArmamentCritical(actor,weapon.id)&&!archetypeWeaponCritical(actor,weapon)&&!fixedAncestryWeaponCritical(actor,weapon)&&classCriticalEligibility(actor,weapon,target,offGuard)===undefined)return false;
  if(!criticalSpecializationActive(actor,weapon,target,offGuard))return true;
  const spec=getCritSpecDescription(weapon.group);
- return !!spec.label&&!spec.pushFt&&!spec.splashToAdjacent&&!spec.needsAdjacentSurface&&(!spec.saveType||Number.isSafeInteger(actor.classDC));
+ return !!spec.label&&!spec.needsAdjacentSurface&&(!spec.saveType||Number.isSafeInteger(actor.classDC));
 }
 /** A source that adds the weapon's critical specialization regardless of the
  * actor's own access (Hand of the Apprentice) still needs a supported effect. */
 export function grantedCriticalSpecializationSupported(actor:Pick<Combatant,'classDC'>,weapon:Pick<WeaponAttack,'group'>){
  const spec=getCritSpecDescription(weapon.group);
- // A push is never planned here; the granting source settles it as its own movement.
- return !!spec.label&&!spec.splashToAdjacent&&!spec.needsAdjacentSurface&&(!spec.saveType||Number.isSafeInteger(actor.classDC));
+ // Pushes and the axe splash are settled by the granting source's own leaves.
+ return !!spec.label&&!spec.needsAdjacentSurface&&(!spec.saveType||Number.isSafeInteger(actor.classDC));
 }
 export function planCriticalSpecialization(actor:Combatant,target:Combatant,weapon:WeaponAttack,roll:DieRoller,offGuard?:boolean,granted=false){
  const conditions:ConditionInstance[]=[],persistent:DamageComponent[]=[];
