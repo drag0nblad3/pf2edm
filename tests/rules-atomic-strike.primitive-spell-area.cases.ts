@@ -613,3 +613,23 @@ import {activateCompiledEffect as activateAreaDefense,emptyCompiledEffects as em
   assert.equal(result.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.degree'&&e.targetIds.includes(target.id))?.data.degree,degree);
  }
 }
+
+// Independently aimed bursts use the same source-owned geometry and retain
+// each group's own cover/area; overlap requires explicit authority.
+import {planAtomicSaveAreaGroups} from '../src/lib/rules/integration/atomicSpellTargetPlan';
+{
+ const spell={...resolvePrimitiveSpell('Fireball',3,'arcane',5),areaRadiusFt:5};
+ const actor={...spellHero,x:0,y:0},a={...saveEnemy,x:2,y:2},b={...saveEnemy,id:'second-burst',x:6,y:6};
+ const state=[actor,a,b],groups=[{key:'first',spell},{key:'second',spell}];
+ const encounter={...spellGeometry.encounter,gridWidth:10,gridHeight:10};
+ const choices=[{key:'first',aim:{x:2,y:2}},{key:'second',aim:{x:6,y:6}}];
+ const result=planAtomicSaveAreaGroups(state,actor.id,groups,choices,'disjoint',encounter,spellGeometry.tileMap);
+ assert.ok(result.ok,JSON.stringify(result));
+ assert.deepEqual(result.recipientGroups,{first:[a.id],second:[b.id]});
+ assert.deepEqual(result.targetIds,[a.id,b.id]);
+ const overlapping=[choices[0],{key:'second',aim:{x:2,y:2}}];
+ assert.equal(planAtomicSaveAreaGroups(state,actor.id,groups,overlapping,'disjoint',encounter,spellGeometry.tileMap).ok,false);
+ const allowed=planAtomicSaveAreaGroups(state,actor.id,groups,overlapping,'allow',encounter,spellGeometry.tileMap);
+ assert.ok(allowed.ok);assert.deepEqual(allowed.recipientGroups,{first:[a.id],second:[a.id]});assert.deepEqual(allowed.targetIds,[a.id]);
+ assert.equal(planAtomicSaveAreaGroups(state,actor.id,groups,[choices[0],{key:'second',aim:{x:99,y:99}}],'allow',encounter,spellGeometry.tileMap).ok,false);
+}

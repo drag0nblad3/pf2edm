@@ -2653,5 +2653,14 @@
       "src/lib/rules/integration/primitiveSpellBinding.ts: registers native target selection with authoritative live candidate eligibility",
       "src/lib/rules/core/effectRegistry.ts: filters downstream target occurrences by selected recipient receipt"
     ]
+  },
+  {
+    "id": "composition.independent-area-groups",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/atomicSpellTargetPlan.ts",
+      "symbol": "planAtomicSaveAreaGroups"
+    },
+    "testCandidate": "tests/rules-atomic-strike.primitive-spell-area.cases.ts"
   }
 ]

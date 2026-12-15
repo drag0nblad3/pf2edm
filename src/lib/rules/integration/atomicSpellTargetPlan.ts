@@ -55,3 +55,34 @@ export function planAtomicSaveTargets(state:readonly Combatant[],casterId:string
  const result=validateSpellPoint(caster,target,spell.rangeFt,encounter,tileMap);
  return result.ok?{ok:true,plan:{targets:[{id:target.id,coverBonus:0}]}}:fail(result.reason);
 }
+
+/** Source-owned independently aimed groups. Each area's shape, range,
+ * eligible recipients and subset policy are resolved by the ordinary area
+ * planner. Overlap is explicitly allowed or rejected, never silently merged.
+ * The root roster is unique; each group retains its own cover and cells. */
+export interface ReviewedSaveAreaGroup {
+ readonly key:string;
+ readonly spell:SpellEntry;
+ readonly selection?:ReviewedAreaRecipientSelection;
+}
+export interface SaveAreaGroupChoice {
+ readonly key:string;
+ readonly aim?:{x:number;y:number};
+ readonly selectedIds?:readonly string[];
+}
+export function planAtomicSaveAreaGroups(state:readonly Combatant[],casterId:string,groups:readonly ReviewedSaveAreaGroup[],choices:readonly SaveAreaGroupChoice[],overlap:'allow'|'disjoint',encounter:CombatEncounterData,tileMap:Map<string,GridTile>){
+ if(!groups.length||groups.length>32||groups.length!==choices.length||!['allow','disjoint'].includes(overlap)||new Set(groups.map(g=>g.key)).size!==groups.length||groups.some(g=>!/^[a-z][a-z0-9-]{0,63}$/.test(g.key))||new Set(choices.map(c=>c.key)).size!==choices.length)return {ok:false as const,reason:'Invalid area group declarations or choices'};
+ const seen=new Set<string>(),plans:{key:string;area:SpellArea;targets:SaveTargetPlan['targets']}[]=[];
+ for(const group of groups){
+  const choice=choices.find(c=>c.key===group.key);
+  if(!choice)return {ok:false as const,reason:'Missing area group choice'};
+  const result=planAtomicSaveTargets(state,casterId,group.spell,{kind:'area',aim:choice.aim,selectedIds:choice.selectedIds},encounter,tileMap,group.selection);
+  if(!result.ok)return result;
+  if(!result.plan.area)return {ok:false as const,reason:'Missing area geometry'};
+  if(overlap==='disjoint'&&result.plan.targets.some(t=>seen.has(t.id)))return {ok:false as const,reason:'Area recipients overlap'};
+  result.plan.targets.forEach(t=>seen.add(t.id));
+  plans.push({key:group.key,area:result.plan.area,targets:result.plan.targets});
+ }
+ if(seen.size>128)return {ok:false as const,reason:'Too many root recipients'};
+ return {ok:true as const,targetIds:[...seen],recipientGroups:Object.fromEntries(plans.map(p=>[p.key,p.targets.map(t=>t.id)])),plans};
+}
