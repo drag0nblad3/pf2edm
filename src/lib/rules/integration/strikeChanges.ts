@@ -59,6 +59,7 @@ import {recordWeaponAttempt} from './weaponHistory';
 import {hasCondition,isShieldBroken,addOrUpdateCondition,removeCondition} from '../../combatEngine';
 import {consumeGuidance} from '../../playerRules';
 import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {directRegenerationDamageAuthority,assertRegenerationMutation} from './nativeRegenerationAuthority';
 import {mergeBound,deduceBaseTargetFromRoll,updateCombatantsWithEnemyIntel} from '../../enemyIntel';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
@@ -278,7 +279,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
   if(change.type==='strike.condition'){
    const condition=d.condition as unknown as ConditionInstance;
    if(!condition?.name)throw Error('Missing critical condition');
-   return state.map(c=>c.id===change.entityId?{...c,conditions:addOrUpdateCondition(c.conditions,condition,c.hasBravery)}:c);
+   return settleCombatConditionGrants(state,change.entityId,[condition],undefined,false,geometry?.nowSeconds);
  }
  if(change.type===FORCED_STEP_EFFECT)return applyPikeForcedStep(state,change);
  if(change.type==='strike.hunter')return state.map(c=>c.id===change.entityId?{...c,hunterHitRound:Number(d.round),hunterHits:Number(d.hits)}:c);
