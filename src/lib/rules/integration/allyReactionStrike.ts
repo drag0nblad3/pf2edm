@@ -6,7 +6,7 @@ import {RuleRegistry} from '../core/ruleRegistry';
 import {EffectRegistry,type EffectHandler,type EffectInvocation} from '../core/effectRegistry';
 import {equalJson} from '../core/predicates';
 import type {RuleSnapshot} from '../core/transactions';
-import {lookupCreature} from '../../bestiary';
+import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {createActivity} from '../resolution/activities.mjs';
 import {runSequentialActivity} from './sequentialActivity';
 import {STRIKE,strikePilotIssues,type StrikeGeometry} from './atomicStrike';
@@ -30,8 +30,8 @@ type Binding={source:RuleSource;ability:EnemyAbility;actions:2};
  * The acquired placement and its published item must both own this text.
  * Similar-attack interpretation beyond explicit jaws/beaks stays manual. */
 export function bindAllyReactionStrike(actor:Combatant,id:string,g:StrikeGeometry):Binding|undefined{
- const placed=g.encounter.enemies.find(e=>e.id===actor.sourceEnemyId),root=placed?.compendiumId&&lookupCreature(placed.compendiumId);
- if(actor.side!=='enemy'||!placed||!root||actor.id!=='comb-en-'+placed.id+'-'+g.encounter.enemies.indexOf(placed)||placed.level!==actor.level||placed.appliedTemplate)return;
+ const placed=ownedEnemyPlacement(actor,g.encounter),root=placed?.compendiumId&&lookupCreature(placed.compendiumId);
+ if(!placed||!root||placed.level!==actor.level||placed.appliedTemplate)return;
  const rows=root.abilities.filter(a=>a.actions===2&&a.action==='action'&&!a.traits.length&&
   /^The [\w -]+ makes a jaws Strike\. If it hits, an ally of their choice can spend a reaction to make a jaws Strike against the same target\. Allies with beaks or similar attacks can use those instead of jaws\.$/.test(a.text));
  for(const row of rows){
