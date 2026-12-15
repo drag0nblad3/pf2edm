@@ -47,7 +47,7 @@ import {resolveTerrainContact} from '../src/lib/rules/integration/terrainContact
 {
  const published=searchCreatures({query:'Hryngar Bombardier'}).find(c=>c.name==='Hryngar Bombardier')!;
  assert.ok(published);
- const board={...encounter,enemies:[instantiateCreature({compendiumId:published.id,id:'magic-defense',spawnX:1,spawnY:0})],pcSpawns:[],flagEffects:[]};
+ const board={...encounter,terrainTiles:[],enemies:[instantiateCreature({compendiumId:published.id,id:'magic-defense',spawnX:1,spawnY:0})],pcSpawns:[],flagEffects:[]};
  const defender=initializeCombatants([],board,[]).find(a=>a.side==='enemy')!;
  assert.ok(defender.monsterSaveRoot);
  const dc=18,natural=10,traits=['fire'];
