@@ -7,6 +7,7 @@ import {dieRollerFromRandom} from '../resolution/checks';
 import {groupDamage} from '../../damagePackets';
 import {planStrikeDamage} from './strikeDamage';
 import {planCriticalSpecialization} from './criticalSpecialization';
+import {planCriticalFollowup,settleCriticalFollowup} from './criticalSpecializationFollowups';
 import {finishStrikeDamage,type PendingStrikeDamage} from './strikeDamageCompletion';
 import {strikeDamageSource} from './strikeDamageSource';
 import {heldTrainedMeleeWeapon,weaponWithAttribute} from './weaponStrikeProgram';
@@ -18,8 +19,9 @@ const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid weapon damage e
 export interface NativeWeaponStrikeDamageReview {readonly ordinaryWeaponStrikeDamage:true}
 type Eligible=(state:readonly Combatant[],originId:string,targetId:string,source:RuleSource)=>boolean;
 function input(d:unknown){
- if(!exact(d,['recipient','weaponId','critical'])||d.recipient!=='recipient'||!isNonemptyString(d.weaponId)||typeof d.critical!=='boolean')return;
- return {weaponId:d.weaponId,critical:d.critical};
+ const axe=isRecord(d)&&Object.hasOwn(d,'axe');
+ if(!exact(d,['recipient','weaponId','critical',...(axe?['axe']:[])])||d.recipient!=='recipient'||!isNonemptyString(d.weaponId)||typeof d.critical!=='boolean'||axe&&(d.axe!==true||d.critical!==true))return;
+ return {weaponId:d.weaponId,critical:d.critical,axe};
 }
 /** "Deal the weapon's damage as if you had hit with a melee Strike", using the
  * shared Strike damage planner and settlement: runes, deadly/fatal, property
@@ -37,7 +39,7 @@ export function nativePrimitiveWeaponStrikeDamage(lookup:(id:string)=>ActionDefi
   if(!origin||!target||!weapon||origin.defeated||!eligible(state,origin.id,target.id,action.source))throw Error('Invalid weapon damage recipient');
   return {i,origin,target,weapon,instance};
  }
- return {maxPlanOccurrences:1,handler:{type,targetScoped:true,
+ return {maxPlanOccurrences:1,handler:{type,targetScoped:true,numericInput:true,
   validate(state,v){try{scope(state,v);return [];}catch(e){return [{code:'primitive-weapon-damage-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v,random){
    const {i,origin,target,weapon,instance}=scope(state,v);
@@ -54,7 +56,15 @@ export function nativePrimitiveWeaponStrikeDamage(lookup:(id:string)=>ActionDefi
    const finished=finishStrikeDamage(state,{...instance,id:v.occurrenceId},plan,random,g.regeneration,g);
    const changes:StateChange[]=[...finished.changes],events:RuleEvent[]=[...finished.events];
    if(spec?.save)events.push({id:v.occurrenceId+':crit-spec:save',type:'check.after',transactionId:instance.rootId,actorId:target.id,actionId:'critical-specialization',instance,targetIds:[origin.id],data:{kind:'save',saveType:spec.save.type,natural:spec.save.natural,total:spec.save.total,dc:spec.save.dc,degree:spec.save.degree}});
-   const after=finished.state.find(c=>c.id===target.id);
+   let settled=finished.state;
+   // Axe: the leaf reads the final attack total and settles the adjacent creature's damage.
+   if(i.axe){
+    if(typeof v.inputValue!=='number')throw Error('Missing attack total for axe critical specialization');
+    const live=settled.find(c=>c.id===origin.id),primary=settled.find(c=>c.id===target.id);
+    const follow=live&&primary?planCriticalFollowup(settled,live,{...primary,defeated:false},weapon,v.inputValue,damage.diceRolled,undefined,g):undefined;
+    if(follow?.axe){const r=settleCriticalFollowup(settled,{...instance,id:v.occurrenceId},target.id,follow,g,random,v.action.definition.source);changes.push(...r.changes);events.push(...r.events);settled=r.state;}
+   }
+   const after=settled.find(c=>c.id===target.id);
    if(after&&!after.defeated)for(const [n,condition] of (spec?.conditions??[]).entries()){
     changes.push({id:v.occurrenceId+':crit-spec:condition:'+n,type:'strike.condition',entityId:target.id,source:strikeSource,data:{condition:json(condition)}});
     events.push({id:v.occurrenceId+':crit-spec:condition:'+n,type:'condition.apply',transactionId:instance.rootId,actorId:origin.id,actionId:'critical-specialization',instance,targetIds:[target.id],data:{condition:condition.name}});
@@ -62,6 +72,13 @@ export function nativePrimitiveWeaponStrikeDamage(lookup:(id:string)=>ActionDefi
    return {status:'continue',changes,events,trace:[]};
   }
  },bind(op,_review,authority){
-  return authority?.ordinaryWeaponStrikeDamage&&op.scope==='target'&&input(op.data)?{ok:true,data:op.data}:{ok:false,reason:'Weapon damage requires a held weapon choice'};
+  const d=op.data;
+  if(isRecord(d)&&Object.hasOwn(d,'valueBinding')){
+   const {valueBinding,valueOutput,producerId,...rest}=d;
+   if(valueBinding!=='prior-attack-total'||valueOutput!=='attack-total'||!isNonemptyString(producerId))return {ok:false,reason:'Invalid attack total binding'};
+   const data={...rest,axe:true};
+   return authority?.ordinaryWeaponStrikeDamage&&op.scope==='target'&&input(data)?{ok:true,data}:{ok:false,reason:'Weapon damage requires a held weapon choice'};
+  }
+  return authority?.ordinaryWeaponStrikeDamage&&op.scope==='target'&&input(d)?{ok:true,data:d}:{ok:false,reason:'Weapon damage requires a held weapon choice'};
  }};
 }

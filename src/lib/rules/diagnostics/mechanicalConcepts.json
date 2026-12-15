@@ -11,7 +11,8 @@
       "src/lib/rules/integration/atomicStrike.ts: a critical Strike with an active club, shield, polearm or axe specialization plans the follow-up from the declared criticalChoice (push distance, polearm direction, axe recipient)",
       "src/lib/rules/integration/strikeDamageCompletion.ts: the follow-up settles after primary damage; pushes use settleRadialForcedMovement (chosen vector for polearm), axe damage uses applyCombatDamage",
       "src/lib/rules/integration/strikeChanges.ts: strike.critical-push and strike.critical-axe receipts replay against the recorded critical weapon attempt",
-      "src/lib/rules/integration/basicCombatContext.ts: Strike requests carry an optional validated criticalChoice"
+      "src/lib/rules/integration/basicCombatContext.ts: Strike requests carry an optional validated criticalChoice",
+      "src/lib/rules/integration/nativePrimitiveWeaponStrikeDamage.ts: Hand of the Apprentice settles the axe follow-up from the spell attack total (nativePrimitiveSpellAttack numeric output attack-total); its pushes are movement.forced leaves"
     ]
   },
   {
