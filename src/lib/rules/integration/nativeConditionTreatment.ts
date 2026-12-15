@@ -5,6 +5,7 @@ import {conditionTreatmentOutcome,treatableCondition,treatmentNames,holisticTrea
 import {checkedDie,dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {actionDisruption} from '../effects/conditionChecks';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
+import {combatEffectClock} from './reviewedAuraBoundary';
 import {battleMedicineToolkit,combatToolkitCheck} from './combatToolkits';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
@@ -70,14 +71,14 @@ function eligible(state:readonly Combatant[],actorId:string,targetId:string|unde
  const kit=battleMedicineToolkit(actor),selected=conditionTreatmentChoices(actor,target).find(c=>c.id===conditionId);
  if(prepare){
    if(!kit||!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||!preventativeTreatmentChoices(actor,target).some(n=>n===conditionId))return;
-   return {actor,target,kit,selected,preparedName:conditionId as ConditionInstance['name']};
+   return {actor,target,kit,selected,preparedName:conditionId as ConditionInstance['name'],effectClock:combatEffectClock(state,g)};
  }
  if(!kit||!selected)return;
- return {actor,target,kit,selected,preparedName:undefined};
+ return {actor,target,kit,selected,preparedName:undefined,effectClock:combatEffectClock(state,g)};
 }
 type Eligible=NonNullable<ReturnType<typeof eligible>>;
 function outcome(p:Eligible,natural:number){
- const total=checkedDie(()=>natural,20)+combatToolkitCheck(p.actor,'medicine',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)}],'treat-condition');
+ const total=checkedDie(()=>natural,20)+combatToolkitCheck(p.actor,'medicine',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)}],'treat-condition',p.effectClock);
  return conditionTreatmentOutcome(p.selected!.condition,natural,total,Math.ceil(p.actor.level/2));
 }
 function fromInvocation(state:readonly Combatant[],i:EffectInvocation,g?:StrikeGeometry){
@@ -97,7 +98,7 @@ export function createConditionTreatmentHandler(geometry?:GroundGeometry):Effect
   if(flat&&!resolveFlatCheck(flat.dc,roll).success)return {status:'disrupted',changes:[],events:[],trace:[]};
   const natural=checkedDie(roll,20);
   if(p.preparedName){
-   const total=natural+combatToolkitCheck(p.actor,'medicine',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)}],'preventative-treatment');
+   const total=natural+combatToolkitCheck(p.actor,'medicine',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)}],'preventative-treatment',p.effectClock);
    return {status:'continue',trace:[],events:[],changes:[{id:i.occurrenceId,type:CONDITION_TREATMENT,entityId:p.target.id,source:preventativeSource,data:{actorId:p.actor.id,conditionId:p.preparedName,natural,total,rank:Math.ceil(p.actor.level/2),expiresAtSeconds:g!.nowSeconds!+60}}]};
   }
   const result=outcome(p,natural);
@@ -111,7 +112,7 @@ export function applyConditionTreatmentChange(state:readonly Combatant[],change:
  const d=change.data,prepare=JSON.stringify(change.source)===JSON.stringify(preventativeSource),p=typeof d.actorId==='string'?eligible(state,d.actorId,change.entityId,d.conditionId,g,prepare):undefined;
  if(prepare){
   if(!p?.preparedName||!g||typeof d.natural!=='number'||change.type!==CONDITION_TREATMENT)throw Error('Unbound preventative treatment');
-  const natural=checkedDie(()=>d.natural as number,20),total=natural+combatToolkitCheck(p.actor,'medicine',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)}],'preventative-treatment'),rank=Math.ceil(p.actor.level/2);
+  const natural=checkedDie(()=>d.natural as number,20),total=natural+combatToolkitCheck(p.actor,'medicine',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)}],'preventative-treatment',p.effectClock),rank=Math.ceil(p.actor.level/2);
   if(d.total!==total||d.rank!==rank||d.expiresAtSeconds!==g.nowSeconds!+60)throw Error('Preventative treatment replay mismatch');
   return state.map(c=>{let conditions=c.id===p.actor.id?consumeGuidance(c.conditions):c.conditions;
    if(c.id===p.target.id)conditions=[...conditions.filter(k=>k.name!=='Preventative Treatment'),{name:'Preventative Treatment',sourceId:p.actor.id,applicationId:change.id,expiresAtSeconds:g.nowSeconds!+60,preparedConditionTreatment:{condition:p.preparedName!,natural,total,rank}}];

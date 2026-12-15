@@ -16,6 +16,12 @@ import {actorDraconicResistance} from '../../versatileHeritageChoices';
 import { strikeExploit } from './thaumaturge';
 import {arcaneCascadeSpellResistance,stancePoisonResistance,stanceFireResistance} from '../../earlyClassFeatures';
 import { canonicalDamageType, damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
+/** A validated transfer carries an already-resolved amount, not a new hit.
+ * Keep the packet result shape without admitting the receiver's defenses. */
+export function resolveTransferredDamageAmount(amount:number){
+ if(!Number.isSafeInteger(amount)||amount<1)throw Error('Invalid transferred damage amount');
+ return resolveDamagePackets({},[{amount,type:'untyped'}]);
+}
 /** Pure shared IWR projection, also used to authorize a damage response.
  * No HP, reaction, resource, or condition mutation occurs here. */
 export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:Combatant,input:CombatDamageInput){
@@ -24,7 +30,9 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const exploit=strikeExploit(source,target,extra?.physicalAttack===true);
   // A reaction grants resistance against this event only. Merge with ordinary
   // defenses before IWR rather than reducing raw damage and stacking twice.
-  const ongoing=source&&!extra?.falling&&!extra?.persistentRecovery?.length&&!extra?.persistentOrigin?ongoingSelfishnessResistance(target,source.id):0;
+  const effectTraits=extra?.damageSource?.directEffectTraits;
+  const direct=!extra?.falling&&!extra?.persistentRecovery?.length&&(!extra?.persistentOrigin||effectTraits!==undefined);
+  const ongoing=source&&direct?ongoingSelfishnessResistance(target,source.id):0;
   const reactionResistance=Math.max(extra?.reactionResistance??0,ongoing);
   // Cobra Stance: poison resistance equal to half level.
   const poisonResistance=stancePoisonResistance(target),inner=innerFireResistance(target,activeClassStance(target)),fireResistance=Math.max(inner,stanceFireResistance(target));
@@ -39,16 +47,12 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const energy=energyDefenses(target);
   const persistentTypes=new Set(extra?.persistentRecovery?.filter(c=>c.name==='Persistent Damage'&&target.conditions.some(k=>k.name===c.name&&k.sourceId===c.sourceId&&k.applicationId===c.applicationId&&k.damageType===c.damageType&&k.damageFormula===c.damageFormula)).map(c=>canonicalDamageType(c.damageType??'bleed'))??[]);
   const persistentResistances=[...persistentTypes].flatMap(type=>{const value=Math.max(timedPersistentDamageResistance(target.conditions,type),wornPersistentResistance(target));return value?[{type,value}]:[];});
-  // A source-bound direct effect may also carry application identity for a persistent rider.
-  // Do not treat that as a persistent tick when the action owner supplied direct traits.
-  const effectTraits=extra?.damageSource?.directEffectTraits;
-  const direct=!extra?.falling&&!extra?.persistentRecovery?.length&&(!extra?.persistentOrigin||effectTraits!==undefined);
   const originTraits=direct?[...(source&&source.id!==target.id?source.traits??[]:[]),...(effectTraits??[])]:[];
   const originResistances=kineticistOriginResistances(target,originTraits,extra?.packets?.map(p=>p.type)??[damageType]);
   // Spell resistance is an alternative to existing resistance, not a pre-IWR damage cut.
   const cascade=extra?.spell||direct&&effectTraits?.includes('impulse')?arcaneCascadeSpellResistance(target):0;
   const cascadeResistances=cascade>0?[...new Set((extra?.packets?.map(p=>p.type)??[damageType]).map(t=>t.trim().toLowerCase()))].map(type=>({type,value:cascade})):[];
-  const wornContext=wornContextualResistances(target,source,{alchemicalSplash:extra?.alchemicalSplash,direct:!extra?.falling&&!extra?.persistentRecovery?.length&&!extra?.persistentOrigin,damageType:firstType});
+  const wornContext=wornContextualResistances(target,source,{alchemicalSplash:extra?.alchemicalSplash,direct,damageType:firstType});
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
     weaknesses:[...(target.weaknesses??[]),...curseWeak,...energy.weaknesses],

@@ -2,7 +2,7 @@ import type {Combatant,DegreeOfSuccess,ConditionInstance} from '../../../types/p
 import type {NumericModifier} from '../resolution/modifiers';
 import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
-import {addOrUpdateCondition} from '../combat/conditionState';
+import {applyCombatConditionGrants} from './combatConditionGrants';
 
 const source='feats:iDimfGmQHacwxeh2';
 const duration=24*60*60;
@@ -16,7 +16,7 @@ function grant(c:ConditionInstance){
 export function recordTerrifyingResistance(actor:Combatant,target:Combatant,degree:DegreeOfSuccess,nowSeconds:number|undefined):Combatant{
  if(!owns(actor)||target.side!=='enemy'||target.defeated||target.id===actor.id||!target.id||!['success','criticalSuccess'].includes(degree)||!validTime(nowSeconds)||!validTime(nowSeconds+duration))return actor;
  const c:ConditionInstance={name:'Terrifying Resistance',sourceId:source,vsId:target.id,applicationId:source+':'+target.id,value:1,expiresAtSeconds:nowSeconds+duration};
- return {...actor,conditions:addOrUpdateCondition(actor.conditions.filter(k=>!grant(k)||k.expiresAtSeconds!>nowSeconds),c)};
+ return applyCombatConditionGrants({...actor,conditions:actor.conditions.filter(k=>!grant(k)||k.expiresAtSeconds!>nowSeconds)},[c],undefined,undefined,false,nowSeconds);
 }
 /** Actual spell saves only. No contribution to AC, nonspell ability saves,
  * ordinary save DCs or saves against a different source. */

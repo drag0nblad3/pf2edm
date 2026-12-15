@@ -31,6 +31,20 @@ export function planCombatActionDebit(state:readonly Combatant[],actorId:string,
  if(mounted)mapIds.add(mounted);
  return {actorId,ownerId:owner.id,...paid,mapIds:[...mapIds],cost,addAttacks,kind};
 }
+/** Shared action-start invalidation. Payment, detection and root
+ * completion remain owned by their existing settlement boundaries. */
+export function settleActionStart(actor:Combatant,paid:boolean,preserveStrikeHit=false):Combatant{
+ let next=expireGunslingerOpeningMove(actor);
+ if(next.lastRaiseShieldAction||next.combatAssessmentOffer)next={...next,lastRaiseShieldAction:false,combatAssessmentOffer:undefined};
+ if(next.quickTemperAvailable)next={...next,quickTemperAvailable:false};
+ if(paid){
+  next=closePsychicWindow(next);
+  if(next.witchPatronTriggerRound!==undefined)next={...next,witchPatronTriggerRound:undefined};
+  if(next.witchPuppetWindow)next={...next,witchPuppetWindow:false};
+ }
+ if(next.side==='enemy'&&!preserveStrikeHit&&next.lastStrikeHit)next={...next,lastStrikeHit:undefined};
+ return next;
+}
 export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatActionDebit):Combatant[]{
  const actor=state.find(c=>c.id===debit.actorId);
  const owner=state.find(c=>c.id===debit.ownerId);
@@ -45,18 +59,12 @@ export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatAc
    // Casting is an action consequence regardless of who submitted the request.
    // Actual breath expenditure remains owned by the turn boundary.
    if(debit.kind==='cast-a-spell'&&c.aquaticBreathing==='air')next={...next,aquaticCastThisTurn:true};
-   if(debit.cost>0&&(c.lastRaiseShieldAction||c.combatAssessmentOffer))next={...next,lastRaiseShieldAction:false,combatAssessmentOffer:undefined};
-   if(debit.cost>0&&c.witchPatronTriggerRound!==undefined)next={...next,witchPatronTriggerRound:undefined};
-   if(debit.cost>0&&c.witchPuppetWindow)next={...next,witchPuppetWindow:false};
-   if(debit.cost>0)next=expireGunslingerOpeningMove(closePsychicWindow(next));
+   if(debit.cost>0)next=settleActionStart(next,true);
    if(debit.cost>0&&actionBreaksBoundDetection(debit.kind)){
     const conditions=breakBoundDetection(next.conditions,c.id);
     if(conditions!==next.conditions)next={...next,conditions};
    }
-    if(debit.cost>0&&c.quickTemperAvailable)next={...next,quickTemperAvailable:false};
-   // Grab/Knockdown require the immediately preceding successful Strike.
-   // A new action invalidates it before that action's outcome is known.
-   if(debit.cost>0&&c.side==='enemy'&&c.lastStrikeHit)next={...next,lastStrikeHit:undefined};
+
   }
   if(c.id===debit.ownerId&&debit.regularCost>0)next={...next,actionsRemaining:next.actionsRemaining-debit.regularCost};
   if(debit.addAttacks>0&&debit.mapIds.includes(c.id))next={...next,attacksThisTurn:next.attacksThisTurn+debit.addAttacks};

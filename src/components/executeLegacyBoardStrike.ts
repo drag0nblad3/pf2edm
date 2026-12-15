@@ -1,3 +1,4 @@
+import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {propertyRuneCriticalConditions} from '../lib/rules/integration/propertyRuneRiders';
 import {certainStratagemDice} from '../lib/rules/combat/classFeatPassives';
 import {getStrikeVisibilityState} from '../lib/rules/combat/visibility';
@@ -33,7 +34,6 @@ import {
   WeaponAttack,
 } from '../types/pf2e';
 import {
-  addOrUpdateCondition,
   cannotAct,
   getEffectiveSkill,
   isShieldBroken,
@@ -472,14 +472,7 @@ export function executeLegacyBoardStrike(ports:Ports,
         setCombatants((prev) =>
           prev.map((c) =>
             c.id === target.id
-              ? {
-                  ...c,
-                  conditions: addOrUpdateCondition(
-                    c.conditions,
-                    { name: spec.condition!, value: spec.conditionValue, sourceId: spec.needsAdjacentSurface ? 'pinned-missile' : attacker.id, ...timing },
-                    c.hasBravery
-                  ),
-                }
+              ? applyCombatConditionGrants(c,[{name:spec.condition!,value:spec.conditionValue,sourceId:spec.needsAdjacentSurface?'pinned-missile':attacker.id,...timing}])
               : c
           )
         );
@@ -490,14 +483,7 @@ export function executeLegacyBoardStrike(ports:Ports,
         setCombatants((prev) =>
           prev.map((c) =>
             c.id === target.id
-              ? {
-                  ...c,
-                  conditions: addOrUpdateCondition(c.conditions, {
-                    name: 'Persistent Damage',
-                    damageFormula: spec.bleedDice,
-                    damageType: 'bleed',
-                  }),
-                }
+              ? applyCombatConditionGrants(c,[{name:'Persistent Damage',damageFormula:spec.bleedDice,damageType:'bleed'}])
               : c
           )
         );
@@ -524,7 +510,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       }
     }
     const runeConditions=propertyRuneCriticalConditions(attacker,weapon,target,isCrit,turnOwner?.id);
-    if(runeConditions.length)setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:runeConditions.reduce((conditions,condition)=>addOrUpdateCondition(conditions,condition,c.hasBravery),c.conditions)}:c));
+    if(runeConditions.length)setCombatants(prev=>prev.map(c=>c.id===target.id?applyCombatConditionGrants(c,runeConditions):c));
     const primaryDamage=Math.max(1,baseDmg+runeBonus);
     const weaponAlternative=firearmSpellstrike?volatileSparkSpellDefense(attacker,target,weapon,tileMap):boomingBlast?volatileSparkFirearmDefense(attacker,weapon):rangedSpellstrike?starlitSpanWeaponDefense(attacker,target,weapon,tileMap):shootingStar?concussiveWeaponDefense(weapon):undefined;
     const damagePackets=groupDamage([{amount:primaryDamage,type:weapon.damageType,precision:Math.min(primaryDamage,precisionDmg),...(weaponAlternative?{defenseAlternative:{...weaponAlternative,includesImmunity:true as const}}:{})},...extraPackets]);
@@ -533,6 +519,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     const nonlethal=strikeLethality(weapon,options?.nonlethal,attacker).nonlethal&&(!extraPackets.length||damagePlan.hallowedOnly||damagePlan.cascadeOnly)&&!runeBonus&&!persistentOnHit.length&&!options?.extraSpellDamage;
     if(options?.nonlethal&&!nonlethal)pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:'Mixed or added damage cannot be made nonlethal here; this hit deals lethal damage.'});
     if(weapon.attackEffects?.length) pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:'Published on-hit effects: '+weapon.attackEffects.join(', ')+' (review unautomated effects).'});
+    const damageSource=strikeDamageSource(attacker,weapon,{targetId:target.id,targetTraits:target.traits,mixed:(extraPackets.length>0&&!damagePlan.hallowedOnly&&!damagePlan.cascadeOnly&&!(extraPackets.length===1&&extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage),magicalLight:shadowStrikeLight(attacker,target,combatants,encounter,tileMap,lightSources,darknessZones)});
     // Check PC Defensive Reactions (Shield Block / Nimble Dodge / Champion's Reaction) when an enemy hits a PC!
     if (attacker.side === 'enemy' && target.side === 'pc') {
       const attackSummary = `${attacker.name}’s ${weapon.name} rolled ${total} vs AC ${ac}${isOffGuard ? ' (Off-Guard)' : ''} → ${degreeLabel(degree)} for ${totalRawDmg} ${weapon.damageType}!`;
@@ -541,11 +528,11 @@ export function executeLegacyBoardStrike(ports:Ports,
         if(hasCondition(target,'Magic Shield'))choices.push({type:'magic_shield_block',reactorId:target.id,label:target.name+' — magic Shield ('+getConditionValue(target,'Magic Shield')+' Hardness)'});
         if(target.hasShieldBlock&&target.shield&&target.shieldHeld!==false&&hasCondition(target,'Shield Raised')&&!isShieldBroken(target.shield))choices.push({type:'shield_block',reactorId:target.id,label:target.name+' — Shield Block ('+effectiveShieldHardness(target)+' Hardness)'});
       }
-      choices.push(...championDamageChoices(combatants,target,attacker,damagePackets,tileMap));
+      choices.push(...championDamageChoices(combatants,target,attacker,damagePackets,tileMap,{nowSeconds:boardStrikeGeometry(true).strike?.nowSeconds,physicalAttack:true,strike:true,criticalAttack:isCrit,damageSource},isCrit));
       const phase=phaseFamiliarCandidate(combatants,target.id);
       if(phase&&totalRawDmg>0)choices.push({type:'phase_familiar',reactorId:phase.caster.id,label:phase.caster.name+' — Phase Familiar ('+phase.resistance+' resistance)'});
       if(choices.length){
-        setPendingReaction({type:choices[0].type,reactorId:choices[0].reactorId,allyProtectedId:target.id,triggerActorId:attacker.id,triggerActionLabel:attackSummary,incomingDamage:totalRawDmg,damagePackets,persistentOnHit,precisionDamage:precisionPart,damageType:weapon.damageType,isCrit,diceCount:rolledDiceCount,degree,attackSummary,choices,criticalAttack:isCrit,nonlethalDamage:nonlethal});
+        setPendingReaction({type:choices[0].type,reactorId:choices[0].reactorId,allyProtectedId:target.id,triggerActorId:attacker.id,triggerActionLabel:attackSummary,incomingDamage:totalRawDmg,damagePackets,persistentOnHit,precisionDamage:precisionPart,damageType:weapon.damageType,isCrit,diceCount:rolledDiceCount,degree,attackSummary,choices,criticalAttack:isCrit,nonlethalDamage:nonlethal,originalDamageContext:{physicalAttack:true,strike:true,damageSource}});
         return true;
       }
     }
@@ -578,7 +565,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       strike:true,
       criticalAttack:isCrit,
       nonlethal,
-      damageSource:strikeDamageSource(attacker,weapon,{targetId:target.id,targetTraits:target.traits,mixed:(extraPackets.length>0&&!damagePlan.hallowedOnly&&!damagePlan.cascadeOnly&&!(extraPackets.length===1&&extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||runeBonus>0||supportConditionsToApply.length>0||Boolean(options?.extraSpellDamage),magicalLight:shadowStrikeLight(attacker,target,combatants,encounter,tileMap,lightSources,darknessZones)}),
+      damageSource,
     });
     // Extra feat & Companion Support follow-ups (Slam Down / Intimidating Strike / Wolf / Cat / Bird Support)
     let extraNote = '';
@@ -586,16 +573,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       setCombatants((prev) =>
         prev.map((c) => {
           if (c.id !== target.id) return c;
-          let conds = c.conditions;
-          for (const sc of supportConditionsToApply) {
-            conds = addOrUpdateCondition(conds, {
-              name: sc.name,
-              durationRounds: sc.durationRounds,
-              damageFormula: sc.damageFormula,
-              damageType: sc.damageType,
-            });
-          }
-          return { ...c, conditions: conds };
+          return applyCombatConditionGrants(c,supportConditionsToApply.map(sc=>({name:sc.name,durationRounds:sc.durationRounds,damageFormula:sc.damageFormula,damageType:sc.damageType})));
         })
       );
       extraNote += ` (${supportConditionsToApply.map((s) => s.label).join(', ')})!`;
@@ -605,7 +583,7 @@ export function executeLegacyBoardStrike(ports:Ports,
       setCombatants((prev) =>
         prev.map((c) =>
           c.id === target.id
-            ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Frightened', value: fVal }, c.hasBravery) }
+            ? applyCombatConditionGrants(c,[{name:'Frightened',value:fVal}])
             : c
         )
       );
@@ -622,11 +600,11 @@ export function executeLegacyBoardStrike(ports:Ports,
         recordEnemySaveOrPercDeduction(target, 'reflex', tripNat, tripTotal, tripDeg, refDC);
       }
       if(tripDeg==='criticalSuccess')applyDamageToCombatant(target.id,rollDie(6),'bludgeoning',false,'Slam Down Trip');
-      if(tripDeg==='criticalFailure')setCombatants(prev=>prev.map(c=>c.id===attacker.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}:c));
+      if(tripDeg==='criticalFailure')setCombatants(prev=>prev.map(c=>c.id===attacker.id?applyCombatConditionGrants(c,[{name:'Prone'}]):c));
       if (tripDeg === 'success' || tripDeg === 'criticalSuccess') {
         setCombatants((prev) =>
           prev.map((c) =>
-            c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Prone' }) } : c
+            c.id === target.id ? applyCombatConditionGrants(c,[{name:'Prone'}]) : c
           )
         );
         extraNote += ` Slam Down Trips ${target.name} Prone!`;

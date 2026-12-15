@@ -8,7 +8,8 @@ import {publishedPhysicalRecords as pairs,type PublishedPair,publishedPhysicalTh
 import {spendAbilityResource,abilityResourceIssue} from './abilityResources';
 import type {GroundGeometry} from './groundMovement';
 
-export const PICKUP_PHYSICAL='basic:pickup' as const;
+import {PICKUP_PHYSICAL} from './physicalGroundIdentity';
+export {PICKUP_PHYSICAL} from './physicalGroundIdentity';
 export type PhysicalGroundCell={x:number;y:number;zFt:number};
 export interface ExpendedPhysicalCopy {id:string;dropId:string;ownerId:string;sourceItemId:string;weaponId:string;ordinal:number;landing:PhysicalGroundCell|null}
 export type PickupEvidence={dropId:string;encounterId:string;round:number;originX:number;originY:number;originZFt:number};

@@ -3,6 +3,7 @@ import type {ActionDefinition,ActionRequest,StateChange,RuleEvent} from '../core
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {quickRepairActionCost,repairHpDelta,handyPawsRepairModifiers,repairFailureDegree,combatTinkeringRepairModifiers} from '../exploration/repairFeats';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
+import {combatEffectClock} from './reviewedAuraBoundary';
 import {combatRepairToolkit,combatToolkitCheck} from './combatToolkits';
 import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
 import {resolveEquipmentReference} from '../../equipmentCompendium';
@@ -45,7 +46,7 @@ function plan(state:readonly Combatant[],actorId:string,targetId:string|undefine
  const dc=getLevelDC(item.l??0),rank=actor.skillRanks?.crafting??0;
  const fixed=assured?resolveSkillAssurance(actor,'crafting',dc):undefined;
  if(assured&&!fixed)return;
- return {actor,target,shield,kit,dc,rank,fixed,itemSource:shield.equipmentSourceId??shield.name,ancestryModifiers:[...handyPawsRepairModifiers(actor,item,shield.equipmentSourceId),...combatTinkeringRepairModifiers(actor,kit.sourceId)]};
+ return {actor,target,shield,kit,dc,rank,fixed,effectClock:combatEffectClock(state,g),itemSource:shield.equipmentSourceId??shield.name,ancestryModifiers:[...handyPawsRepairModifiers(actor,item,shield.equipmentSourceId),...combatTinkeringRepairModifiers(actor,kit.sourceId)]};
 }
 export function combatRepairEligible(state:readonly Combatant[],actorId:string,targetId:string|undefined,id:string,assured:boolean,g:StrikeGeometry|undefined){
  return !!plan(state,actorId,targetId,id,assured,g);
@@ -54,7 +55,7 @@ function fromInvocation(state:readonly Combatant[],i:EffectInvocation,g:StrikeGe
  return i.action.context.targetIds.length===1&&i.targetId===undefined?plan(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.id,i.action.context.facts['repair.assured']===true,g):undefined;
 }
 function outcome(p:NonNullable<ReturnType<typeof plan>>,natural:number){
- const total=p.fixed?.total??natural+combatToolkitCheck(p.actor,'crafting',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)},...p.ancestryModifiers],'repair');
+ const total=p.fixed?.total??natural+combatToolkitCheck(p.actor,'crafting',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)},...p.ancestryModifiers],'repair',p.effectClock);
  const degree=repairFailureDegree(p.actor,p.fixed?.degree??evaluateCheckDegree(natural,total,p.dc));
  return {total,degree};
 }

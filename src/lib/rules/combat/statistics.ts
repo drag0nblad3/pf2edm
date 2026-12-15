@@ -104,7 +104,7 @@ export {skillPenaltyTag} from '../integration/combatConditionModifiers';
 export function resolveCombatSkillCheck(
   c: Combatant, skill: SkillKey,
   extra: readonly NumericModifier[] = [], action?: ContextualFeatAction|'rolled-skill'|'identify-magic'|'decipher-writing'|'recall-knowledge',
-  actionScope?:string,target?:WornCheckContext['target'],
+  actionScope?:string,target?:WornCheckContext['target'],effectClock?:CompiledEffectClockContext,
 ) {
   const {base:rawBase,candidates}=combatStatisticCandidates(c,skill,[
     ...combatConditionCandidates(c,skillPenaltyTag(skill)),
@@ -125,7 +125,7 @@ export function resolveCombatSkillCheck(
       'basic:squeeze'
     ].includes(actionScope??action??'')||skill==='athletics'&&['escape','basic:escape'].includes(actionScope??action??''))?[{source:'feats:Jwq5o13uZF3ooln1',type:'circumstance' as const,value:2}]:[]),
     ...(['arcana','nature','occultism','religion'].includes(skill)?heritageMagicSkillModifiers(c,action):[]),
-    ...liveCompiledModifiers(c,skill),
+    ...liveCompiledModifiers(c,skill,undefined,effectClock),
     ...(skill==='deception'?stanceDeceptionModifiers(c,actionScope??action):[]),
     ...entreatSkillModifiers(c,skill),
     ...(skill==='athletics'?songOfStrengthModifiers(c):[]),
@@ -137,7 +137,7 @@ export function resolveCombatSkillCheck(
   // Rolled checks only.
   const proficiency=action&&action!=='recall-knowledge'&&c.side==='pc'&&c.skills[skill]!==undefined?
     untrainedCheckBonus(c,skill,rank,base,c.playerAttributes):0;
-  const thicket=action&&skill==='deception'&&c.side==='pc'&&rank===0&&base===c.playerAttributes?.cha&&thicketUntrainedDeception(c)?c.level:0;
+  const thicket=action&&skill==='deception'&&c.side==='pc'&&rank===0&&base===c.playerAttributes?.cha&&thicketUntrainedDeception(c,effectClock)?c.level:0;
   const untrained=Math.max(proficiency,thicket);
   const applicable:NumericModifier[]=untrained?[...candidates,{source:thicket>=untrained?'Thicket of Knives':'Untrained Improvisation',type:'proficiency',value:untrained}]:candidates;
   if(action&&action!=='rolled-skill'&&action!=='identify-magic'&&action!=='decipher-writing'&&action!=='recall-knowledge')return resolveContextualFeatCheck(c,action,skill,base,applicable);
@@ -147,8 +147,8 @@ export function resolveCombatSkillCheck(
   return alternative&&(alternative.total>normal.total||(actionScope==='feint'||actionScope==='basic:feint')&&rank===0)?alternative:normal;
 }
 
-export function getEffectiveSkill(c: Combatant, skill: SkillKey): number {
-  return resolveCombatSkillCheck(c, skill).total;
+export function getEffectiveSkill(c: Combatant, skill: SkillKey,effectClock?:CompiledEffectClockContext): number {
+  return resolveCombatSkillCheck(c,skill,[],undefined,undefined,undefined,effectClock).total;
 }
 
 /** Shared check and DC decomposition. */
@@ -186,6 +186,7 @@ export interface PerceptionCheckContext {
  targetTraits?:readonly string[];
  /** Explicit traits of the effect being examined, not of its creator. */
  effectTraits?:readonly string[];
+ effectClock?:CompiledEffectClockContext;
 }
 export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheckContext={},extra:readonly NumericModifier[]=[]){
  const seek=!context.initiative&&context.action==='seek'?context.seekTarget:undefined;
@@ -203,7 +204,7 @@ export function resolveCombatPerceptionCheck(c:Combatant,context:PerceptionCheck
    ...forebearModifiers(c,targetTraits),
    ...feyTrackerModifiers(c,seek?.traits,seek?'seek':undefined,seek?.state),
    ...mediumAwareness(c,context.initiative===true||context.action==='seek'),
-   ...liveCompiledModifiers(c,'perception'),
+   ...liveCompiledModifiers(c,'perception',context.effectTraits,context.effectClock),
    ...trapFinderModifiers(c,context.findingTrap&&!context.initiative),
    ...(context.initiative?monsterContextCheckModifiers(c,'initiative'):context.findingTrap?monsterContextCheckModifiers(c,'trap'):[]),
    ...ancestrySourceCheckModifiers(c,targetTraits),
@@ -224,10 +225,10 @@ export function resolveRolledPerceptionCheck(c:Combatant,natural:number,dc:numbe
  return {...result,natural,rollTotal,dc,degree};
 }
 /** Hunt Prey: Seek only. */
-export function resolveSeekPerception(c:Combatant,targetId:string,sought?:{distanceFt:number;state:'observed'|'hidden'|'undetected';traits?:readonly string[]},nonAuditory=false,clueBonus=0){
+export function resolveSeekPerception(c:Combatant,targetId:string,sought?:{distanceFt:number;state:'observed'|'hidden'|'undetected';traits?:readonly string[]},nonAuditory=false,clueBonus=0,effectClock?:CompiledEffectClockContext){
  const hunting=rangerPreyActive(c,targetId);
  const investigation=investigationCheckModifier(c,targetId);
- return resolveCombatPerceptionCheck(c,{action:'seek',seekTarget:sought,hearingBased:!nonAuditory,againstActorId:targetId},[
+ return resolveCombatPerceptionCheck(c,{action:'seek',seekTarget:sought,hearingBased:!nonAuditory,againstActorId:targetId,effectClock},[
   {source:'guidance',type:'status',value:guidanceBonus(c.conditions)},
   {source:'Hunt Prey',type:'circumstance',value:hunting?2:0},
   {source:'Clue In',type:'circumstance',value:clueBonus},
@@ -467,8 +468,8 @@ export function resolveRolledEffectSave(
 /** Rolled targeted checks; Assurance is separate. */
 export function resolveTargetedCombatSkillCheck(
  actor:Combatant,skill:SkillKey,target:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'|'traits'>>,kind:string,
- extra:readonly NumericModifier[]=[]
+ extra:readonly NumericModifier[]=[],effectClock?:CompiledEffectClockContext
 ){
  const bonus=kind==='demoralize'&&skill==='intimidation'?dragonsPresenceDemoralizeModifier(actor,target):undefined;
- return resolveCombatSkillCheck(actor,skill,[...extra,...cooperationModifiers(actor,target.id,kind,skill),...(bonus?[bonus]:[]),...targetScopedRollModifiers(actor,'skill',target.id)],'rolled-skill',kind,{traits:target.traits});
+ return resolveCombatSkillCheck(actor,skill,[...extra,...cooperationModifiers(actor,target.id,kind,skill),...(bonus?[bonus]:[]),...targetScopedRollModifiers(actor,'skill',target.id)],'rolled-skill',kind,{traits:target.traits},effectClock);
 }

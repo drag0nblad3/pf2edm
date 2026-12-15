@@ -110,8 +110,8 @@ export function withoutAuraChildren(state:CompiledEffectState):CompiledEffectSta
 export function liveCompiledModifiers(actor:Pick<Combatant,'id'|'compiledEffects'>,selector:string,traits?:readonly string[],clock?:CompiledEffectClockContext,opposingId?:string):NumericModifier[]{
  return actor.compiledEffects&&liveSelectors.has(selector)?compiledEffectModifiers(actor.compiledEffects,actor.id,selector,traits,clock,opposingId):[];
 }
-export function hasLiveTimedProperty(actor:{id?:string;compiledEffects?:CompiledEffectState},property:TimedProperty):boolean{
- return !!actor.id&&liveCompiledModifiers({id:actor.id,compiledEffects:actor.compiledEffects},property).some(m=>m.applicable!==false&&m.value===1);
+export function hasLiveTimedProperty(actor:{id?:string;compiledEffects?:CompiledEffectState},property:TimedProperty,clock?:CompiledEffectClockContext):boolean{
+ return !!actor.id&&liveCompiledModifiers({id:actor.id,compiledEffects:actor.compiledEffects},property,undefined,clock).some(m=>m.applicable!==false&&m.value===1);
 }
 function advanceLiveCompiledEvent(actor:Combatant,event:DurationEvent):Combatant{
  if(!actor.compiledEffects)return actor;
@@ -159,11 +159,11 @@ export function settleLiveCompiledLifecycle(state:readonly Combatant[],recipient
 }
 
 /** Source-owned active compiled marker, not a feat-name or stale group test. */
-export function hasActiveCompiledSource(actor:{id?:string;compiledEffects?:CompiledEffectState},sourceId:string,selector:string):boolean{
+export function hasActiveCompiledSource(actor:{id?:string;compiledEffects?:CompiledEffectState},sourceId:string,selector:string,clock?:CompiledEffectClockContext):boolean{
  if(!actor.id||!actor.compiledEffects)return false;
- const active=compiledEffectModifiers(actor.compiledEffects,actor.id,selector).filter(m=>m.applicable!==false&&m.value>0);
+ const active=compiledEffectModifiers(actor.compiledEffects,actor.id,selector,undefined,clock).filter(m=>m.applicable!==false&&m.value>0);
  return actor.compiledEffects.modifiers.some(m=>m.source.id===sourceId&&active.some(a=>a.source===m.id));
 }
-export function thicketUntrainedDeception(actor:{id?:string;compiledEffects?:CompiledEffectState;skillRanks?:Partial<Record<string,number>>}):boolean{
- return actor.skillRanks?.deception===0&&hasActiveCompiledSource(actor,THICKET_SOURCE,'deception');
+export function thicketUntrainedDeception(actor:{id?:string;compiledEffects?:CompiledEffectState;skillRanks?:Partial<Record<string,number>>},clock?:CompiledEffectClockContext):boolean{
+ return actor.skillRanks?.deception===0&&hasActiveCompiledSource(actor,THICKET_SOURCE,'deception',clock);
 }

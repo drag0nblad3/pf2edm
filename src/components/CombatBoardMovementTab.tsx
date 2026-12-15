@@ -1,3 +1,4 @@
+import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {commanderTrainingSpeed,MOUNTAINEERING_TRAINING} from '../lib/rules/integration/commanderTacticAuthority';
 import {GunslingerOpeningMovement} from './GunslingerOpeningMovement';
 import {waterFootprint} from '../lib/rules/combat/waterMovement';
@@ -11,7 +12,6 @@ import {reviewedFlySpeed} from '../lib/rules/combat/reachability';
 import {timedConsumableJumpActivity} from '../lib/rules/integration/timedConsumableEffects';
 import {quickJumpAvailable,horizontalLeapDistance} from '../lib/rules/combat/jumping';
 import {
-  addOrUpdateCondition,
   hasCondition,
 } from '../lib/combatEngine';
 import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
@@ -91,7 +91,7 @@ export function CombatBoardMovementTab({context}: {context:TacticalBoardViewCont
                                   setCombatants((prev) =>
                                     prev.map((c) =>
                                       c.id === activeCombatant.id
-                                        ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Taking Cover' }) }
+                                        ? applyCombatConditionGrants(c,[{name:'Taking Cover'}])
                                         : c
                                     )
                                   );

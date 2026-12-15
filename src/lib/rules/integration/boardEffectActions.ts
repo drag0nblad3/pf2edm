@@ -25,6 +25,7 @@ interface BoardEffectContext {
   setTurnIndex: (index: number) => void;
   setLogs: (update: (prev: CombatLogEntry[]) => CombatLogEntry[]) => void;
   round: number;
+  nowSeconds?:number;
   tileMap: Map<string,GridTile>;
   spawnFloat: (x: number, y: number, text: string, tone: FloatingText['tone']) => void;
   spawnVfx: (fx: Omit<CombatVfxEvent, 'id'>, durationMs?: number) => void;
@@ -32,7 +33,7 @@ interface BoardEffectContext {
 }
 
 /** Legacy UI adapter over the existing damage, healing and action-debit resolvers. */
-export function createBoardEffectActions({ combatants, activeCombatant, setCombatants, setPendingReaction, turnIndexRef, setTurnIndex, setLogs, round, tileMap, spawnFloat, spawnVfx, setReachSpellActive }: BoardEffectContext) {
+export function createBoardEffectActions({ combatants, activeCombatant, setCombatants, setPendingReaction, turnIndexRef, setTurnIndex, setLogs, round, nowSeconds, tileMap, spawnFloat, spawnVfx, setReachSpellActive }: BoardEffectContext) {
   const applyDamageToCombatant = (
     targetId: string,
     rawDamage: number,
@@ -55,7 +56,7 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
     // Multi-target legacy actions have no reaction queue: never suspend several damage settlements into one prompt.
     if(extra?.singleHostileDamage&&!extra.defensiveReactionResolved&&receiver&&hostile&&rawDamage>0){
       const packets=extra?.packets??[{amount:rawDamage,type:damageType,precision:extra?.precision}];
-      const choices=championDamageChoices(combatants,receiver,hostile,packets,tileMap);
+      const choices=championDamageChoices(combatants,receiver,hostile,packets,tileMap,{...extra,nowSeconds},isCrit);
       if(choices.length){
         setPendingReaction({type:choices[0].type,reactorId:choices[0].reactorId,allyProtectedId:targetId,triggerActorId:hostile.id,triggerActionLabel:sourceName+' would damage '+receiver.name,incomingDamage:rawDamage,damagePackets:packets,persistentOnHit:extra?.persistent,damageType,isCrit,magicalDamage:extra?.magical,criticalAttack:extra?.criticalAttack,nonlethalDamage:extra?.nonlethal,choices,originalDamageContext:{spell:extra?.spell,physicalAttack:extra?.physicalAttack,strike:extra?.strike,damageSource:extra?.damageSource}});return 0;
       }
@@ -73,7 +74,7 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
       const victim=prev.find(c=>c.id===targetId);
       const boneArmor=victim&&(extra?.packets??[{type:damageType,amount:rawDamage}]).some(p=>p.type==='bludgeoning'&&p.amount>0)?planBoneArmor(victim,prev,tileMap):undefined;
       let cursor=0;
-      const result=applyCombatDamage(prev,{targetId,rawDamage,damageType,isCrit,extra:{...extra,boneArmor,aquaticResistance:!!victim&&submergedWaterFootprint(victim,tileMap)}},ownerId,
+      const result=applyCombatDamage(prev,{targetId,rawDamage,damageType,isCrit,extra:{...extra,nowSeconds,boneArmor,aquaticResistance:!!victim&&submergedWaterFootprint(victim,tileMap)}},ownerId,
         sides=>{
           const index=cursor++,cached=damageDice[index];
           if(cached){if(cached.sides!==sides)throw Error('Damage replay dice mismatch');return cached.value;}
@@ -83,7 +84,7 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
       finalApplied=damage;
       if(!target||!mitigation)return prev;
       const persistentImmunities=(extra?.persistent??[])
-        .map(p=>damageTypeImmunity(target,p.type))
+        .map(p=>damageTypeImmunity(target,p.type,{nowSeconds}))
         .filter((x):x is string=>Boolean(x));
       const effectiveMitigation=persistentImmunities.length
         ? {...mitigation,immunities:Array.from(new Set([...mitigation.immunities,...persistentImmunities]))}
@@ -143,7 +144,7 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
     return finalApplied;
   };
 
-  const healCombatant = (targetId: string, amount: number, magical = false) => {
+  const healCombatant = (targetId: string, amount: number, magical = false, healingPolarity?:'vitality'|'void') => {
     setCombatants((prev) => {
       const target = prev.find((c) => c.id === targetId);
       if (!target) return prev;
@@ -160,7 +161,7 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
         },
         820
       );
-      return applyCombatHealing(prev,targetId,amount,{magical}).state;
+      return applyCombatHealing(prev,targetId,amount,{magical,healingPolarity,nowSeconds}).state;
     });
     playSfx('heal');
   };
