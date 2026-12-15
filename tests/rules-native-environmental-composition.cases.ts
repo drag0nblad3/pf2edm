@@ -28,7 +28,8 @@ const fingerprint=createHash('sha256').update(JSON.stringify(record)).digest('he
 const review:PrimitiveActionReview={sourceId:source.id,sourceFingerprint:fingerprint,fullActionReview:'approved',steps:reviewed,action:{...base,id:'scree-trigger',source,traits:{effect:[{id:'environmental'}]}}};
 const rules=new RuleRegistry(),lookup=(id:string)=>rules.action(id);
 const eligible=(_state:readonly Combatant[],origin:string,recipient:string,s:{id:string})=>origin==='slope-instance'&&recipient==='target'&&s.id===source.id;
-const save=nativePrimitiveEnvironmentalSave(lookup,(state,origin,target,s,stat)=>eligible(state,origin,target.id,s)&&stat==='reflex'?{ordinaryRollAuthorized:true,dc:21}:undefined);
+let nowSeconds:number|undefined;
+const save=nativePrimitiveEnvironmentalSave(lookup,(state,origin,target,s,stat)=>eligible(state,origin,target.id,s)&&stat==='reflex'?{ordinaryRollAuthorized:true,dc:21,effectClock:{nowSeconds}}:undefined);
 const damage=nativePrimitiveDamage(lookup,()=>undefined,(state,origin,target,s)=>eligible(state,origin,target.id,s)?{ordinarySettlementAuthorized:true,turnOwnerId:target.id}:undefined);
 const condition=nativePrimitiveCondition(lookup,eligible,undefined,true,true);
 const encounter={id:'slope-board',gridWidth:6,gridHeight:4,terrainTiles:[]} as unknown as CombatEncounterData;
@@ -60,3 +61,18 @@ assert.equal(target.currentHp,70);assert.equal(target.x,4);assert.ok(target.cond
 assert.equal(result.snapshot.state.find(a=>a.id==='other')?.currentHp,100);
 assert.equal(resolver.execute(result.snapshot,request,0,{next:()=>{throw Error('Replay rolled');}}).status,'replayed');
 console.log('Actual published slope hazard composes environmental save, damage, condition and movement through the native registries and resolver.');
+
+import {activateCompiledEffect as activateScreeDefense,emptyCompiledEffects as emptyScreeEffects,type CompiledEffectDefinition as ScreeDefenseDefinition} from '../src/lib/rules/effects/compiledEffects';
+{
+ const def:ScreeDefenseDefinition={source:{id:'spell-effects:scree-save-clock-fixture',kind:'spell',name:'Timed Reflex defense',origin:'fixture:clock'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{kind:'modifier',id:'spell-effects:scree-save-clock-fixture/rule:0',selectors:['reflex'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}]};
+ const timedState={...state,state:state.state.map(a=>a.id==='target'?{...a,saves:{...a.saves,reflex:9},compiledEffects:activateScreeDefense(emptyScreeEffects(),def,{id:'scree-save-clock-defense',originId:a.id,recipientId:a.id,clock:{kind:'elapsed',nowSeconds:100}})}:a)};
+ for(const [clock,degree,x] of [[159,'success',1],[160,'failure',4],[undefined,'failure',4]] as const){
+  nowSeconds=clock;
+  const settled=resolver.execute(timedState,{...request,id:'scree-clock'},0,{next:()=>.51});
+  assert.equal(settled.status,'completed',JSON.stringify(settled));
+  if(settled.status!=='completed')throw Error('Expected environmental save');
+  assert.equal(settled.receipt.events.find(e=>e.type==='check.degree')?.data.degree,degree);
+  assert.equal(settled.snapshot.state.find(a=>a.id==='target')?.x,x);
+ }
+ nowSeconds=undefined;
+}
