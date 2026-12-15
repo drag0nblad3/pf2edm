@@ -14,19 +14,22 @@ const type='primitive.native-forced-movement';
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid movement evidence');return v;};
 export interface NativeForcedMovementReview {ordinaryForcedMovement:true;reviewedEndpoint?:string}
+type RadialPolicy=SpellForcedMovement&{vector?:readonly [number,number]};
 type PathPolicy={pathBinding:'source-reviewed-route';endpoint:string};
 type RouteProvider=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource,endpoint:string)=>AuthoredForcedPath|undefined;
 type Eligible=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>boolean;
-function policy(v:unknown):SpellForcedMovement|PathPolicy|undefined{
+function policy(v:unknown):RadialPolicy|PathPolicy|undefined{
  if(exact(v,['recipient','pathBinding','endpoint'])&&v.recipient==='recipient'&&v.pathBinding==='source-reviewed-route'&&typeof v.endpoint==='string'&&/^[a-z][a-z0-9-]{0,63}$/.test(v.endpoint))return {pathBinding:v.pathBinding,endpoint:v.endpoint};
- if(!exact(v,['recipient','direction','feet'])||v.recipient!=='recipient'||(v.direction!=='away'&&v.direction!=='toward')||typeof v.feet!=='number'||!Number.isSafeInteger(v.feet)||v.feet<5||v.feet>60||v.feet%5)return;
+ const vector=isRecord(v)&&Object.hasOwn(v,'vector');
+ if(!exact(v,['recipient','direction','feet',...(vector?['vector']:[])])||v.recipient!=='recipient'||(v.direction!=='away'&&v.direction!=='toward')||typeof v.feet!=='number'||!Number.isSafeInteger(v.feet)||v.feet<5||v.feet>60||v.feet%5)return;
+ if(vector){const xy=v.vector;if(v.direction!=='away'||!Array.isArray(xy)||xy.length!==2||!xy.every(n=>[-1,0,1].includes(n))||!xy.some(n=>n!==0))return;return {direction:v.direction,feet:v.feet,vector:[xy[0],xy[1]]};}
  return {direction:v.direction,feet:v.feet};
 }
 /** A single source-reviewed radial displacement. Existing movement geometry,
  * restraint and placement owners settle the path, without spending actions,
  * advancing voluntary movement counters or synthesizing triggers. */
 export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,g:Pick<StrikeGeometry,'encounter'|'tileMap'>&Partial<Pick<StrikeGeometry,'turnOwnerId'|'nowSeconds'>>,finishPaidArea=false,routeFor?:RouteProvider):{contract:PrimitiveNativeContract<Combatant[],NativeForcedMovementReview>;mutate:MutationPort<Combatant[]>}{
- function transition(state:readonly Combatant[],action:ActionDefinition,originId:string,recipientId:string,movement:SpellForcedMovement|PathPolicy,settling=false,roll?:DieRoller){
+ function transition(state:readonly Combatant[],action:ActionDefinition,originId:string,recipientId:string,movement:RadialPolicy|PathPolicy,settling=false,roll?:DieRoller){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
   const authored='pathBinding' in movement;
   if(!recipient||originId===recipientId||new Set(state.map(a=>a.id)).size!==state.length||
@@ -38,7 +41,7 @@ export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefiniti
   if(!eligible(state,originId,recipientId,action.source))throw Error('Invalid forced movement recipient');
   const route=authored?routeFor!(state,originId,recipientId,action.source,movement.endpoint):undefined;
   if(authored&&!route)throw Error('Source-owned route unavailable');
-  const result=authored?settleAuthoredForcedMovement(state,recipientId,route!,g.encounter,g.tileMap):settleRadialForcedMovement(state,originId,recipientId,movement,g.encounter,g.tileMap);
+  const result=authored?settleAuthoredForcedMovement(state,recipientId,route!,g.encounter,g.tileMap):settleRadialForcedMovement(state,originId,recipientId,movement,g.encounter,g.tileMap,movement.vector?{vector:movement.vector}:undefined);
   if(result.status==='manual'||result.status==='absent')throw Error(result.reason??'Forced movement requires adjudication');
   const path=result.path??[];
   return state.some(a=>a.temporaryTerrain?.length)?settleForcedTerrainContacts(state,recipientId,path,g,roll):{state:result.state,distanceFt:result.distanceFt,path,hits:[]};

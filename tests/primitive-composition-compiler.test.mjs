@@ -287,3 +287,13 @@ test('chain target selection requires explicit next-hop distance',()=>{
  const plan=compilePrimitiveSteps([step]);assert.equal(plan.status,'compiled-unbound');assert.ok(plan.requirements.includes('chain-distance-authority'));
  assert.equal(compilePrimitiveSteps([{...step,input:{min:2,max:4,chainWithinFt:15}}]).status,'blocked');
 });
+
+test('recipient-scoped critical choice can gate directional movement',()=>{
+ const check={primitive:'check.roll',input:{kind:'attack',statistic:'spell-attack',actor:'origin',rangeMode:'ranged'},result:'attack-degree'};
+ const choose={primitive:'choice.select',input:{recipient:'recipient',options:[{key:'option-1',label:'North'},{key:'option-2',label:'South'}]},result:'direction'};
+ const move=op('movement.forced',{recipient:'recipient',direction:'away',feet:5,vector:[0,1]});
+ const branch=op('composition.branch',{on:'attack-degree',branches:{criticalFailure:[],failure:[],success:[],criticalSuccess:[choose,op('composition.branch',{on:'direction',when:{choice:'option-2'},then:[move]})]}});
+ const result=compilePrimitiveSteps([check,branch]);assert.equal(result.status,'compiled-unbound',JSON.stringify(result.issues));
+ assert.equal(result.operations[1].scope,'target');assert.deepEqual(result.operations[2].data.vector,[0,1]);assert.equal(result.operations[2].when.and.length,1);
+ assert.equal(compilePrimitiveSteps([op('movement.forced',{recipient:'recipient',direction:'away',feet:5,vector:[0,0]})]).status,'blocked');
+});

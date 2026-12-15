@@ -35,6 +35,13 @@ export function criticalChoice(v:unknown):CriticalSpecializationChoice|undefined
  if(v.splashTargetId!==undefined&&(typeof v.splashTargetId!=='string'||!v.splashTargetId))return;
  return {...(v.pushFt!==undefined?{pushFt:v.pushFt as number}:{}),...(v.direction?{direction:[v.direction[0],v.direction[1]] as const}:{}),...(v.splashTargetId?{splashTargetId:v.splashTargetId as string}:{})};
 }
+/** Source-independent finite displacement choices shared by ordinary Strikes
+ * and compiled weapon-damage effects. Geometry still owns legal settlement. */
+export function criticalDisplacementOptions(group:WeaponAttack['group']){
+ if(group==='club')return [0,5,10].map(feet=>({key:String(feet),label:feet===0?'Do not push':'Push '+feet+' feet',value:{pushFt:feet}}));
+ if(group==='polearm')return [[0,-1,'North'],[1,-1,'Northeast'],[1,0,'East'],[1,1,'Southeast'],[0,1,'South'],[-1,1,'Southwest'],[-1,0,'West'],[-1,-1,'Northwest']].map(([x,y,label])=>({key:String(x)+','+String(y),label:'Move 5 feet '+label,value:{direction:[Number(x),Number(y)]}}));
+ return [];
+}
 /** Creatures an axe critical can reach: adjacent to the target and within the attacker's reach. */
 export function axeSplashCandidates(state:readonly Combatant[],a:Combatant,t:Combatant,w:WeaponAttack){
  return state.filter(c=>!c.defeated&&c.id!==a.id&&c.id!==t.id&&!c.mountedOnId&&creatureDistanceFt(c,t)===5&&withinCreatureReach(a,c,meleeReachFt(a,w)));
