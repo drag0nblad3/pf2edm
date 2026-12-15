@@ -35,7 +35,7 @@ import {nativePrimitiveHealing,type NativeHealingReview} from './nativePrimitive
 import {nativePrimitiveCondition,type NativeConditionReview} from './nativePrimitiveCondition';
 import {nativePrimitivePredicate,type NativePredicateReview} from './nativePrimitivePredicate';
 import {nativePrimitiveSharedRoll,type NativeSharedRollReview} from './nativePrimitiveSharedRoll';
-import {nativePrimitiveSave,type NativeSaveReview} from './nativePrimitiveSave';
+import {nativePrimitiveSave,applyNativeSaveResponseChange,NATIVE_SAVE_RESPONSE,type NativeSaveReview} from './nativePrimitiveSave';
 import {nativePrimitiveForcedMovement,type NativeForcedMovementReview} from './nativePrimitiveForcedMovement';
 import {nativePrimitiveTemporaryHp,type NativeTemporaryHpReview} from './nativePrimitiveTemporaryHp';
 import {nativePrimitiveStabilize,type NativeStabilizeReview} from './nativePrimitiveStabilize';
@@ -110,7 +110,8 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
   if(getTargetVisibilityState(caster,target,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).flatCheckDC)return 'Attack targeting flat check not migrated';
  }
  const saveType=profile.vitality?(damaging?'fortitude':undefined):spell.saveType;
- if(saveType&&saveResponsePossible(target,{save:saveType,traits:spell.traits??[],magical:true}))return 'Save response not migrated';
+ // Save responses open the ordinary save windows when the board offers them.
+ if(saveType&&!g.outcomeWindows&&saveResponsePossible(target,{save:saveType,traits:spell.traits??[],magical:true}))return 'Save response needs reaction windows';
 }
 /** The compiled ActionResolver owns payment and publication. */
 export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>,areaCells?:NativeTerrainArea,deliveryId?:string,gustingTail?:EffectDefinition){
@@ -183,7 +184,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   if(worseTraits&&(!Array.isArray(target.traits)||!target.traits.every(t=>typeof t==='string')))return;
   const recipientTraits=new Set((target.traits??[]).map(t=>t.toLowerCase()));
   const worse=!!worseTraits&&(worseTraits.any?.some(t=>recipientTraits.has(t))||worseTraits.all?.every(t=>recipientTraits.has(t)));
-  return {ordinaryRollAuthorized:true,dc,spellProfile:spell,adjustments:{effectClock:combatEffectClock(state,g),...(worse?{degreeAdjustments:[{source:row.sourceId,shift:-1 as const}]}:{})},extra:areaCover?[{source:'area:cover',type:'circumstance' as const,value:areaCover.get(target.id)??0}]:profile.area||profile.emanation?[]:armedDefenseModifiers(target,'targeted-spell')};
+  return {ordinaryRollAuthorized:true,dc,spellProfile:spell,responseWindows:g.outcomeWindows===true,adjustments:{effectClock:combatEffectClock(state,g),...(worse?{degreeAdjustments:[{source:row.sourceId,shift:-1 as const}]}:{})},extra:areaCover?[{source:'area:cover',type:'circumstance' as const,value:areaCover.get(target.id)??0}]:profile.area||profile.emanation?[]:armedDefenseModifiers(target,'targeted-spell')};
  },g);
  const sharedRoll=nativePrimitiveSharedRoll(lookup,(state,origin,_source,formula)=>{if(!profile.shared)return;const actor=state.find(c=>c.id===origin);return profile.vitality&&actor&&formula===rank+'d8'?vitalSpellDice(actor,row.name,rank):formula;});
  const native=new PrimitiveNativeRegistry<Combatant[],Review>();
@@ -228,6 +229,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    case 'primitive.shared-amount-roll':return sharedRoll.mutate(state,change);
    case 'primitive.native-spell-attack':return attack.mutate(state,change);
    case 'primitive.native-damage':return damage.mutate(state,change);
+   case NATIVE_SAVE_RESPONSE:return applyNativeSaveResponseChange(state,change);
    case 'primitive.native-healing':return healing.mutate(state,change);
    case 'primitive.native-condition':return condition.mutate(state,change);
    case NATIVE_IMPALEMENT_CHANGE:return impalement.mutate(state,change);
