@@ -137,3 +137,17 @@ test('ordinary Strike evidence remains partial when additional weapon modes are 
  assert.equal(run([{...probe,issues:[]}]).status,'automated');
  assert.equal(run([{...probe,issues:[]}],[{...source,system:{rules:[{key:'GrantItem'}]}}]).status,'partial');
 });
+
+test('standalone inventory and owned companion choices are inventoried without borrowing whole automation',()=>{
+ const pc={id:'p',name:'Hero',level:2,equipment:['Rope'],weapons:[],feats:[],companions:[{id:'fam',name:'Owl',kind:'familiar',subtype:'Owl',dailyAbilities:['Tough','Flier']},{id:'horse',name:'Horse',kind:'animal_companion',stabled:true}]};
+ const item={id:'extra',name:'Rope',equipmentSourceId:'equipment:rope',quantity:1,carryState:'stowed'};
+ const inputs={sessions:[{sessionNumber:1,nodes:{}}],parties:[{session:1,level:2,characters:[pc],standaloneInventory:{p:[item]},companionProjections:{p:[{id:'comb-comp-fam',masterCombatantId:'comb-pc-p',kind:'familiar'}]}}],playerReport:{rows:[]},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev'};
+ const report=buildCampaignCensus(inputs);
+ assert.equal(report.byKind.item.total,2);
+ assert.equal(report.byKind.companion.total,2);
+ assert.equal(report.byKind.companion.partial,1);
+ assert.equal(report.byKind['familiar-ability'].manual,2);
+ assert.equal(report.entries.find(e=>e.inventoryItemId==='extra').sourceId,'equipment:rope');
+ assert.equal(report.entries.find(e=>e.companionId==='horse').projection,'stabled');
+ assert.equal(report.counts.automated,0);
+});

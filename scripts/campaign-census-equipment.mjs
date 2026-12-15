@@ -17,7 +17,7 @@ export function noCombatMechanics(source){
   return !MECHANICAL_WORDING.test(text);
 }
 
-export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSources,identity,sourceReview,add,noMechanics=()=>{}}){
+export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSources,identity,sourceReview,add,noMechanics=()=>{},standaloneInventory}){
   // Prefer structured inventory records. The equipment array is a display
   // inventory; retain unmatched labels without pretending they have IDs.
   const structured=[...arr(pc.weapons).filter(w=>w.weaponCategory!=='unarmed'&&!w.requiresStance&&!w.requiresBeastkinHybrid&&!w.bestialRageAttack),...arr(pc.consumables)];
@@ -101,6 +101,17 @@ export function addPartyEquipment({pc,where,weaponProbes,defense,equipmentSource
     if (!structuredNames.has(label)&&!proof&&!armor&&exactSource&&noCombatMechanics(equipmentSources.get(exactSource))) { noMechanics(where,'item','label:'+i,name,exactSource); continue; }
     if (!structuredNames.has(label)) add(where,'item','label:'+i,name,exactSource??null,proof&&!proof.issues.length||armor?.acVerified&&!armor.issues.length?'automated':armor?.acVerified?'partial':'manual',proof?.issues??armor?.issues??[exactSource?'equipment-runtime-verification-required':'missing-exact-source-identity','equipment-evidence-not-yet-indexed'],
       {...(exactSource?{}:{sourceReview:sourceReview('item',{name:label})}),...(proof?{equipmentRoute:'shield-defense',equipmentProbe:proof.issues}:armor?{equipmentRoute:'armor-ac',equipmentProbe:armor.issues,armorAcVerified:armor.acVerified}:{})});
+  }
+  // The reconciler has already excluded every linked weapon, shield,
+  // consumable and represented legacy label. These are distinct durable
+  // owned instances, including separate stacks with the same display name.
+  for(const item of arr(standaloneInventory)){
+    const id=item.equipmentSourceId,source=equipmentSources.get(id);
+    if(id&&noCombatMechanics(source)){noMechanics(where,'item','inventory:'+item.id,item.name,id);continue;}
+    add(where,'item','inventory:'+item.id,item.name,id??null,'manual',
+      ['equipment-runtime-verification-required',...(!id?['missing-exact-source-identity']:[])],
+      {inventoryItemId:item.id,quantity:item.quantity,carryState:item.carryState,invested:item.invested===true,
+        ...(!id?{sourceReview:sourceReview('item',item)}:{})});
   }
   if (pc.shield && !arr(pc.equipment).includes(pc.shield.name) && !structuredNames.has(pc.shield.name)) {
     const sourceId=pc.shield.equipmentSourceId,proof=shieldEvidence(sourceId,pc.shield.name);

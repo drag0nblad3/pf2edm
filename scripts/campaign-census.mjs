@@ -158,7 +158,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   }
   for (const session of sessions) {
     const sn=session.sessionNumber;
-    for (const {level, characters,admission,classFeatures,spellProbes,weaponProbes,defenseProbes} of parties.filter(p=>p.session===sn)) {
+    for (const {level, characters,admission,classFeatures,spellProbes,weaponProbes,defenseProbes,standaloneInventory,companionProjections} of parties.filter(p=>p.session===sn)) {
       for (const pc of characters) {
         if (pc.level!==level) throw Error('Incorrect projected campaign level for '+pc.id);
         const where={session:sn,ownerId:pc.id,ownerName:pc.name,level,className:pc.className??null};
@@ -191,7 +191,23 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         }
         for (const [i,s] of arr(pc.focusSpells).entries()) player(where,'spell','focus:'+i,s,s.publishedSpellSourceId,undefined,{spellTradition:'focus'},spellProbe(spellProbes,pc.id,s,-1));
         for (const [i,name] of arr(pc.rituals).entries()) player(where,'spell','ritual:'+i,{name},null);
-        addPartyEquipment({pc,where,weaponProbes,defense,equipmentSources,identity,sourceReview,add,noMechanics});
+        addPartyEquipment({pc,where,weaponProbes,defense,equipmentSources,identity,sourceReview,add,noMechanics,standaloneInventory:standaloneInventory?.[pc.id]});
+        for(const comp of arr(pc.companions)){
+          const projected=arr(companionProjections?.[pc.id]).filter(p=>p.id==='comb-comp-'+comp.id&&p.masterCombatantId==='comb-pc-'+pc.id&&p.kind===comp.kind);
+          const present=projected.length===1;
+          const disposition=comp.stabled&&comp.kind==='animal_companion'?'stabled':present?'projected':'unverified';
+          add(where,'companion','companion:'+comp.id,comp.name,null,present?'partial':'manual',
+            ['companion-lifecycle-verification-required',...(!present?['companion:'+disposition]:[])],
+            {companionId:comp.id,companionKind:comp.kind,subtype:comp.subtype,projection:disposition});
+          if(comp.kind==='familiar')for(const [i,name] of arr(comp.dailyAbilities).entries()){
+            // Prepared choices are not themselves proof that their effect or
+            // action has been executed. The report's normalized identity is
+            // a discovery key, not a fabricated Foundry document ID.
+            const dni=contentDni?.entries?.find(r=>r.status==='DNI'&&r.id?.startsWith('familiar-abilities:')&&nameKey(r.name)===nameKey(name));
+            add(where,'familiar-ability','companion:'+comp.id+':prepared:'+i,name,dni?.id??null,'manual',
+              ['familiar-ability-execution-verification-required'],{companionId:comp.id,prepared:true});
+          }
+        }
       }
     }
     const addSceneCheck=(nodeId,kind,occurrence,name)=>{
@@ -300,7 +316,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const integrabilityCounts=Object.fromEntries(unique(entries.filter(e=>e.integrability).map(e=>e.integrability.status)).map(st=>[st,entries.filter(e=>e.integrability?.status===st).length]));
   const implementation=campaignImplementationCrosswalk(entries,playerReport,contentDni);
   return {schemaVersion:1,revision,...(implementation?{implementation}:{}),registryAdmission,implicitClassFeatures,integrabilityCounts,dniOccurrences,registryRootWorklist,sourceReviewByKind,sourceReviewWorklist,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
-    scope:'Default authored active party at each session level; all combat nodes, placements, abilities, strikes, explicit hazard tiles, exploration checks, dialogue checks, puzzle mechanisms and bypasses, and conditional routes. Occurrences, not unique roots.',
+    scope:'Default authored active party at each session level; all combat nodes, placements, abilities, strikes, explicit hazard tiles, exploration checks, dialogue checks, puzzle mechanisms and bypasses, conditional routes, projected companions, prepared familiar abilities and standalone owned inventory. Occurrences, not unique roots.',
     limitations:['Automated means default-on registry admission of the whole exact source (handler-proven element types). Other reviewed or scoped evidence remains partial until its route is native and default-on. A placed enemy Strike is automated when its weapon passes every static native Strike gate (strikeWeaponNativeIssues); context-dependent windows can still route an individual Strike to the legacy board path at runtime. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched/decorated feature labels and equipment stay unresolved.','Gear whose exact source states no rule is listed under noCombatMechanics, outside counts.','Scoped scene probes verify checks or route selection, not full story progression or reward settlement. Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
     noCombatMechanics:{total:noMechanicsEntries.length,entries:noMechanicsEntries},
     counts:counts(entries),byKind,bySession,priorities,probeCoverage:campaignProbeCoverage(entries),sceneInventory:inventoryCampaignScenes(sessions),findings:enemyAudit.findings,entries};

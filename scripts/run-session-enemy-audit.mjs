@@ -57,9 +57,17 @@ try{
     import {probePartyActions} from './src/lib/rules/integration/partyActionGreenlight';
     import {probePartyItemActivations} from './src/lib/rules/integration/partyItemActivationGreenlight';
     import {probePassiveFeats} from './src/lib/rules/integration/partyPassiveFeatGreenlight';
+    import {ensureCharacterInventory} from './src/lib/inventorySynthesis';
     const partyProbesFor=characters=>{
-      const actors=initializeCombatants(characters,spellProbeArena,[]).filter(c=>c.side==='pc'&&c.sourceCharacterId);
-      return {weaponProbes:Object.fromEntries(actors.map(c=>[c.sourceCharacterId,probePartyWeapons(c,spellProbeArena)])),defenseProbes:Object.fromEntries(actors.map(c=>[c.sourceCharacterId,{...probePartyDefense(c,spellProbeArena),actions:[...probePartyActions(c,spellProbeArena),...probeMovementReaction(c,spellProbeArena),...probePassiveFeats(characters.find(pc=>pc.id===c.sourceCharacterId),c)],consumables:withTorchProbe(probePartyConsumables(c,spellProbeArena),characters.find(pc=>pc.id===c.sourceCharacterId),characters,c),activations:probePartyItemActivations(characters.find(pc=>pc.id===c.sourceCharacterId),spellProbeArena),armor:probePartyArmor(characters.find(pc=>pc.id===c.sourceCharacterId),c,spellProbeArena)}]))};
+      const projected=initializeCombatants(characters,spellProbeArena,[]);
+      const actors=projected.filter(c=>c.side==='pc'&&c.sourceCharacterId);
+      const standaloneInventory=Object.fromEntries(characters.map(pc=>{
+        const legacy=new Map<string,number>();
+        const items=ensureCharacterInventory(pc,legacy);
+        return [pc.id,items.filter(i=>i.quantity>0&&!i.linkedWeaponId&&!i.linkedShield&&!i.linkedConsumableId&&!legacy.has(i.id))];
+      }));
+      const companionProjections=Object.fromEntries(characters.map(pc=>[pc.id,projected.filter(c=>c.masterCombatantId==='comb-pc-'+pc.id).map(c=>({id:c.id,masterCombatantId:c.masterCombatantId,kind:c.companionKind}))]));
+      return {standaloneInventory,companionProjections,weaponProbes:Object.fromEntries(actors.map(c=>[c.sourceCharacterId,probePartyWeapons(c,spellProbeArena)])),defenseProbes:Object.fromEntries(actors.map(c=>[c.sourceCharacterId,{...probePartyDefense(c,spellProbeArena),actions:[...probePartyActions(c,spellProbeArena),...probeMovementReaction(c,spellProbeArena),...probePassiveFeats(characters.find(pc=>pc.id===c.sourceCharacterId),c)],consumables:withTorchProbe(probePartyConsumables(c,spellProbeArena),characters.find(pc=>pc.id===c.sourceCharacterId),characters,c),activations:probePartyItemActivations(characters.find(pc=>pc.id===c.sourceCharacterId),spellProbeArena),armor:probePartyArmor(characters.find(pc=>pc.id===c.sourceCharacterId),c,spellProbeArena)}]))};
     };
     import {abilityGreenlightIssues} from './src/lib/rules/integration/abilityGreenlight';
     // Automatic greenlight: each placed weapon from the real enemy spawn
