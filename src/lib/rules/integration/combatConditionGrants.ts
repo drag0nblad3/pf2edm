@@ -21,11 +21,10 @@ export function settleCombatConditionList(actor:Combatant,conditions:Combatant['
 /** Generic recipient grants. The optional origin identifies a specific
  * source application; existing explicit source information takes precedence.
  * Whole-effect trait immunity remains an action-level preflight. */
-export function applyCombatConditionGrants(actor:Combatant,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin,peer?:Combatant,regenerating=false):Combatant{
- if(!grants.length||actor.defeated||actor.mergedFamiliar)return actor;
- let conditions=actor.conditions;
+export function projectCombatConditionGrants(actor:Combatant,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin,conditions=actor.conditions,nowSeconds?:number):{actor:Combatant;conditions:ConditionInstance[]}{
+ if(!grants.length||actor.defeated||actor.mergedFamiliar)return {actor,conditions};
  for(const grant of grants){
-   if(explicitConditionImmunity(actor,grant))continue;
+   if(explicitConditionImmunity(actor,grant,{nowSeconds}))continue;
    const owned=origin?{...grant,sourceId:grant.sourceId??origin.sourceId,applicationId:grant.applicationId??origin.applicationId}:grant;
    const reduction=owned.name==='Frightened'?(compiledSpellEventValue(actor.compiledEffects,actor.id,VEIL_OF_CONFIDENCE_SOURCE,FRIGHTENED_ACQUISITION_REDUCTION)+ancestryFrightenedGrantReduction(actor)):0;
    const reduced=reduction?{...owned,value:Math.max(0,(owned.value??1)-reduction)}:owned;
@@ -35,10 +34,16 @@ export function applyCombatConditionGrants(actor:Combatant,grants:readonly Condi
    actor=introspection.actor;
    conditions=addOrUpdateCondition(treatment.conditions,introspection.incoming,actor.hasBravery||ownsAuraOfCourage(actor));
  }
- return conditions===actor.conditions?actor:settleCombatConditionList(actor,conditions,peer,regenerating);
+ return {actor,conditions};
 }
-export function settleCombatConditionGrants(state:readonly Combatant[],targetId:string,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin,regenerating=false):Combatant[]{
- return settleLinkedVitality(state,targetId,(actor,peer)=>applyCombatConditionGrants(actor,grants,origin,peer,regenerating));
+/** All acquisition goes through this projection. Transactions which already own
+ * vitality use the projection directly and commit their own state once. */
+export function applyCombatConditionGrants(actor:Combatant,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin,peer?:Combatant,regenerating=false,nowSeconds?:number):Combatant{
+ const projected=projectCombatConditionGrants(actor,grants,origin,actor.conditions,nowSeconds);
+ return projected.conditions===projected.actor.conditions?projected.actor:settleCombatConditionList(projected.actor,projected.conditions,peer,regenerating);
+}
+export function settleCombatConditionGrants(state:readonly Combatant[],targetId:string,grants:readonly ConditionInstance[],origin?:ConditionGrantOrigin,regenerating=false,nowSeconds?:number):Combatant[]{
+ return settleLinkedVitality(state,targetId,(actor,peer)=>applyCombatConditionGrants(actor,grants,origin,peer,regenerating,nowSeconds));
 }
 /** A universal condition removal clears every source. Source-specific
  * expiry instead uses the live record's source and application identity. */
