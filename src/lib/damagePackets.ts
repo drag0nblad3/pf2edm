@@ -1,25 +1,14 @@
+import type {CompiledEffectClockContext} from './rules/effects/compiledEffects';
+import {physicalDamage,canonicalDamageType,defenseSelector,projectPacketDefenses,type Defenses} from './packetDefenseProjection';
+export {physicalDamage,canonicalDamageType,damageTypeMatches,damageTypeImmunity,projectPacketDefenses} from './packetDefenseProjection';
 import {hardenedChassisResistance} from './ancestryCombatPassives';
-import {projectDamageImmunities} from './rules/effects/damageImmunitySuppression';
-import {archetypeVoidResistance} from './rules/imports/archetypeGrants';
-import {wornEquipmentResistances} from './rules/integration/wornResistanceEquipment';
-import {timedConsumableResistances,timedConsumableWeaknesses} from './rules/integration/timedConsumableEffects';
 import {constructRevolutionActive} from './rules/integration/constructCompanion';
 import {compiledSpellEventValue,EMBRACE_PIT_SOURCE,NONSILVER_PHYSICAL_RESISTANCE} from './rules/effects/compiledEffects';
-import {compiledDamageDefenses} from './rules/effects/compiledDamageDefenses';
-import {kineticistJunctionResistances} from './rules/integration/kineticistJunctions';
 import {indexPacketResistanceIgnores} from './rules/resolution/damageResistance';
-import {druidFireResistance} from './rules/imports/inheritedResistance';
-import {ownedDamageDefenses} from './rules/imports/ownedDamageDefenses';
 import {oracleCurseDefenses} from './oracleClass';
 import {mitigateSourceDamage,replaceHomogeneousResistance,type DamageComponent as RolledComponent,type DamageDefenses,type ValuedDefense} from './rules/resolution/damage';
 import {damageSourceTraitTags,materialTokens,hasReviewedMonsterDamageDefense,resolveReviewedMonsterDamage,type DamageSourceContext} from './rules/imports/monsterDamageDefenses';
 import type { Combatant, DamageComponent, DamagePacket } from '../types/pf2e';
-import {druidPoisonResistance} from './playerRules';
-export const physicalDamage = (type: string) => ['bludgeoning','piercing','slashing','physical'].includes(type.toLowerCase());
-export function canonicalDamageType(type:string):string {
- const t=type.trim().toLowerCase();
- return t==='positive'?'vitality':t==='negative'?'void':t;
-}
 /** A critical hit remains a critical hit, but the damage doubling is removed.
  * Never infer a doubled amount from a rolled packet's final total. */
 export function hasCriticalHitImmunity(target:{immunities?:readonly string[]}):boolean{
@@ -36,49 +25,11 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  }
  return [...grouped.values()];
 }
-import {temporaryPsychicDefenses} from './rules/integration/psychicDefenses';
-type Defenses=Pick<Combatant,'weaknesses'|'resistances'|'immunities'|'hasPrecisionImmunity'|'voidHealing'> & {conditions?:Combatant['conditions']} & Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'className'|'level'|'feats'|'psychicPsyche'|'playerSubclass'|'playerSpecials'|'kineticAuraActive'|'wearingArmor'|'wornArmorCategory'|'compiledEffects'|'armorCheck'|'constructRevolutionary'|'constructRevolution'|'constructPrototype'|'familiarEarthResistance'|'familiarMetalResistance'|'companionKind'|'masterCombatantId'|'isSummoned'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'carriedItems'|'heldItemHands'>>;
-/** Shared damage-type matching for direct and persistent damage. */
-export function damageTypeMatches(defense:string,type:string):boolean{
- const d=canonicalDamageType(defense),t=canonicalDamageType(type);
- return d===t||d==='all'||d==='all-damage'||d==='physical'&&physicalDamage(t);
-}
-export function damageTypeImmunity(target:Pick<Defenses,'immunities'|'voidHealing'|'id'|'compiledEffects'|'conditions'>,type:string):string|undefined{
- return projectDamageImmunities([...(target.immunities??[]),...compiledDamageDefenses(target.compiledEffects,target.id).immunities],target.conditions).find(i=>damageTypeMatches(i,type))??(target.voidHealing&&canonicalDamageType(type)==='void'?'void':undefined);
-}
-
-const defenseSelector=(type:string)=>type==='all'?'all-damage':type;
-/** Shared packet-stage defense candidates, before attack/effect-specific
- * modifiers supplied by the event owner. Same-type grants are alternatives. */
-export function projectPacketDefenses(target:Defenses){
- const psychic=temporaryPsychicDefenses(target.conditions,target);
- const owned=ownedDamageDefenses(target);
- const timed=compiledDamageDefenses(target.compiledEffects,target.id);
- // The actor's curse takes precedence over any newly projected resistance.
- // No second mitigation pass or mutation of saved base defenses.
- const suppressed=target.level!==undefined&&target.conditions!==undefined
-  ?oracleCurseDefenses({...target,level:target.level,conditions:target.conditions}).suppressed:[];
- const ownedResistances=owned.resistances.filter(r=>!suppressed.includes(r.type));
-
- const strongest=(rows:readonly {type:string;value:number}[])=>{
-  const byType=new Map<string,number>();
-  for(const row of rows){const type=defenseSelector(canonicalDamageType(row.type));byType.set(type,Math.max(byType.get(type)??0,row.value));}
-  return [...byType].map(([type,value])=>({type,value}));
- };
- const immunities=projectDamageImmunities([...new Set([...(target.immunities??[]).map(t=>defenseSelector(canonicalDamageType(t))),...timed.immunities.filter(t=>!suppressed.includes(t)&&t!=='fall-damage'),...(target.hasPrecisionImmunity?['precision']:[]),...(target.voidHealing?['void']:[])])],target.conditions);
- const weaknesses=strongest([...(target.weaknesses??[]),...owned.weaknesses,...timed.weaknesses,...timedConsumableWeaknesses(target.conditions??[]),...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))]);
- const druidResistance=druidPoisonResistance(target),fireResistance=druidFireResistance(target);
- const voidResistance=archetypeVoidResistance(target);
- const resistances=strongest([...(target.resistances??[]),...ownedResistances,...wornEquipmentResistances(target).filter(r=>!suppressed.includes(r.type)),...(voidResistance&&!suppressed.includes('void')?[{type:'void',value:voidResistance}]:[]),...kineticistJunctionResistances(target),...timed.resistances.filter(r=>!suppressed.includes(r.type)),...timedConsumableResistances(target.conditions??[]).filter(r=>!suppressed.includes(r.type)),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
-
- return {immunities,weaknesses,resistances};
-}
-
-export function resolveDamagePackets(target:Defenses, packets:readonly DamagePacket[],exploit?:{amount:number;type:string;mode:'personal'|'mortal'},context?:DamageSourceContext){
+export function resolveDamagePackets(target:Defenses, packets:readonly DamagePacket[],exploit?:{amount:number;type:string;mode:'personal'|'mortal'},context?:DamageSourceContext,clock?:CompiledEffectClockContext){
  // Exact-source cohort uses the generalized IWR core, never a second pass.
- const reviewed=resolveReviewedMonsterDamage(target,packets,context,exploit);
+ const reviewed=resolveReviewedMonsterDamage(target,packets,context,exploit,clock);
  if(reviewed)return reviewed;
- const projectedDefenses=projectPacketDefenses(target);
+ const projectedDefenses=projectPacketDefenses(target,clock);
  const labels=new Map<string,string>();
  const selector=(type:string)=>materialTokens.has(type)?'material:'+type:defenseSelector(type);
  const valued=(kind:string,rows:readonly {type:string;value:number}[]):ValuedDefense[]=>rows.map(({type,value},i)=>{const id=kind+':'+i;labels.set(id,type);return {id,value,require:[selector(type)]};});

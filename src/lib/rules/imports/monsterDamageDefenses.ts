@@ -1,5 +1,5 @@
-import {projectDamageImmunities} from '../effects/damageImmunitySuppression';
-import {compiledDamageDefenses} from '../effects/compiledDamageDefenses';
+import type {CompiledEffectClockContext} from '../effects/compiledEffects';
+import {projectPacketDefenses} from '../../packetDefenseProjection';
 import type {Combatant,DamagePacket} from '../../../types/pf2e';
 import {mitigateSourceDamage,replaceHomogeneousResistance,type DamageDefenses,type DamageComponent,type ValuedDefense,type ResistanceIgnore} from '../resolution/damage';
 
@@ -26,7 +26,6 @@ export const materialTokens=new Set(['adamantine','orichalcum','cold-iron','silv
 const damageTypes=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','untyped']);
 const knownDamage=(s:string)=>damageTypes.has(s);
 const isPhysical=(s:string)=>['bludgeoning','piercing','slashing','bleed'].includes(s);
-import {temporaryPsychicDefenses} from '../integration/psychicDefenses';
 const sourceSelectors=['magical','non-magical','holy','unholy'];
 const supportedSelector=(s:string)=>knownDamage(s)||['physical','all-damage','precision','all',...sourceSelectors].includes(s)||materialTokens.has(s);
 /** Positive source context, not an additional damage type. Shared by both
@@ -42,7 +41,7 @@ const defenseId=(kind:string,index:number)=>kind+':'+index;
  * sufficiently complete incoming context. Legacy targets stay on their
  * existing resolver. Unsupported/mixed/unknown events remain explicitly
  * unresolved rather than pretending exceptions are absent. */
-export function resolveReviewedMonsterDamage(target:Target,packets:readonly DamagePacket[],context?:DamageSourceContext,exploit?:{mode:'personal'|'mortal';type:string;amount:number}){
+export function resolveReviewedMonsterDamage(target:Target,packets:readonly DamagePacket[],context?:DamageSourceContext,exploit?:{mode:'personal'|'mortal';type:string;amount:number},clock?:CompiledEffectClockContext){
  const root=target.monsterSaveRoot;
  if(!root||target.side!=='enemy'||root.actorId!==target.id||root.placementId!==target.sourceEnemyId||
     root.revision!==monsterDamageRevision||!hasReviewedMonsterDamageDefense(root.parentId))return;
@@ -63,9 +62,10 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
  // Material weaknesses must not be applied to unrelated damage components.
  // A closed material inventory is needed for a physical effect that can
  // carry a material weakness (even when the resistance is suppressed).
- const simpleWeak=(target.weaknesses??[]).map(w=>({...w,type:canonical(w.type)}));
+ const projected=projectPacketDefenses(target,clock);
+ const simpleWeak=projected.weaknesses.map(w=>({...w,type:canonical(w.type)}));
  if(simpleWeak.some(w=>materialTokens.has(w.type))&&normalized.some(p=>isPhysical(p.type))&&materials===undefined)return;
- const simpleRes=(target.resistances??[]).map(r=>({...r,type:canonical(r.type)}));
+ const simpleRes=projected.resistances.map(r=>({...r,type:canonical(r.type)}));
  if([...simpleWeak,...simpleRes].some(x=>!supportedSelector(x.type)||!Number.isSafeInteger(x.value)||x.value<0))return;
  const tags=[...damageSourceTraitTags(context),...(context?.ghostTouch===true?['ghost-touch']:[])];
  const components:DamageComponent[]=normalized.flatMap((p,i)=>{
@@ -79,16 +79,12 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
   const id=defenseId(kind,i);labels.set(id,d.type);
   return {id,value:d.value,require:[materialTokens.has(d.type)?sourceTag(d.type):selector(d.type)]};
  });
- const immuneTypes=projectDamageImmunities([...new Set([...(target.immunities??[]).map(canonical).filter(t=>supportedSelector(t)),...(target.hasPrecisionImmunity?['precision']:[]),...(target.voidHealing?['void']:[])])],target.conditions);
+ // All ordinary fixed defenses are projected once by the same owner as
+ // any other recipient; this reviewed route adds only its conditional row.
+ const immuneTypes=projected.immunities.filter(t=>supportedSelector(t));
  const immunities=immuneTypes.map((t,i)=>{const id=defenseId('immune',i);labels.set(id,t);return {id,require:[materialTokens.has(t)?sourceTag(t):selector(t)]};});
- const psychic=temporaryPsychicDefenses(target.conditions,target);
- const timed=compiledDamageDefenses(target.compiledEffects,target.id);
- // A new fixed-type grant is an alternative to existing same-type defenses.
- const merge=(base:readonly {type:string;value:number}[],grants:readonly {type:string;value:number}[])=>{
-  const out=[...base];for(const g of grants){const matching=out.filter(d=>canonical(d.type)===g.type);const value=Math.max(g.value,...matching.map(d=>d.value));for(let i=out.length-1;i>=0;i--)if(canonical(out[i].type)===g.type)out.splice(i,1);out.push({type:g.type,value});}return out;
- };
- const weaknesses=valued('weakness',merge([...simpleWeak,...psychic.weaknesses,...(target.conditions??[]).filter(c=>c.name==='Frostbite Weakness').map(c=>({type:'bludgeoning',value:c.value??1}))],timed.weaknesses));
- const resistances=valued('resistance',merge([...simpleRes,...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1}))],timed.resistances));
+ const weaknesses=valued('weakness',simpleWeak);
+ const resistances=valued('resistance',simpleRes);
  if(!suppress){
   const id=root.parentId+':attributes:resistance:0';labels.set(id,row.type);
   resistances.push({id,require:[row.type],value:row.value,except:row.except.map(t=>materialTokens.has(t)?sourceTag(t):t),doubleIf:row.doubleIf});
