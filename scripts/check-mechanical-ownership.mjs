@@ -37,25 +37,26 @@ export function checkMechanicalOwnership(base){
  git('rev-parse','--verify',base+'^{commit}');
  const old=new Set(git('ls-tree','-r','--name-only','-z',base,'src').split('\0').filter(sourceFile));
  const current=git('ls-files','-z','src').split('\0').filter(sourceFile);
- const violations=[],debt={};
+ const violations=[],debt={},sites=[];
  for(const path of current){
   const after=readFileSync(path,'utf8');
   for(const rule of rules){
    if([rule.owner,rule.storage,rule.transfer].includes(path))continue;
    const count=rawCalls(after,rule.symbol);
-   if(count)debt[rule.symbol]=(debt[rule.symbol]??0)+count;
+   if(count){debt[rule.symbol]=(debt[rule.symbol]??0)+count;sites.push({path,symbol:rule.symbol,count});}
   }
   if(!rules.some(r=>rawCalls(after,r.symbol)))continue;
   const before=old.has(path)?git('show',base+':'+path):'';
   violations.push(...ownershipViolations(path,before,after));
  }
- return {violations,debt};
+ return {violations,debt,sites};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  const index=process.argv.indexOf('--base');
  if(index<0||!process.argv[index+1])throw Error('Usage: node scripts/check-mechanical-ownership.mjs --base <commit>');
- const {violations,debt}=checkMechanicalOwnership(process.argv[index+1]);
+ const {violations,debt,sites}=checkMechanicalOwnership(process.argv[index+1]);
  console.log('Remaining low-level call sites outside storage/settlement owners:',JSON.stringify(debt));
+ for(const site of sites)console.log(site.symbol+' '+site.count+' '+site.path);
  for(const v of violations)console.error(v.path+': '+v.symbol+' increased '+v.previous+' -> '+v.current+'; use '+v.owner);
  if(violations.length)process.exitCode=1;
 }
