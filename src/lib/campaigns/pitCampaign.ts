@@ -106,7 +106,7 @@ function pitStrikeActor(p:SavedSessionProgress,pc:CharacterSheet,e:PitEncounter)
 function pitAlternateMovement(p:SavedSessionProgress,pc:CharacterSheet,e:PitEncounter,mode:'swim'|'climb'){
  const actor=pitStrikeActor(p,pc,e);
  if(!actor||(mode==='swim'?reviewedSwimSpeed(actor):reviewedClimbSpeed(actor))===undefined)return;
- const distance=movementAllowanceFt(actor,[actor],mode);
+ const distance=movementAllowanceFt(actor,[actor],mode,undefined,5,hazardEffectClock(pc,p.restClock));
  return Math.max(0,Math.floor(distance/5)*5);
 }
 const equal=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a??null)) as Json,JSON.parse(JSON.stringify(b??null)) as Json);

@@ -476,7 +476,7 @@ function useTacticalBoardController({
     const key=tileKey(movementAim.x,movementAim.y);
     if(!drawnPath)return reachableCells.get(key);
     if(!activeCombatant||!canDrawMovement)return;
-    return (moveMode==='fly'?reviewedHorizontalFlightCells(activeCombatant,encounter,tileMap,combatants,drawnPath):computeReachableCells(activeCombatant,encounter,tileMap,combatants,moveMode,undefined,false,drawnPath)).get(key);
+    return (moveMode==='fly'?reviewedHorizontalFlightCells(activeCombatant,encounter,tileMap,combatants,drawnPath,encounterRoundSeconds(trustedStartSeconds,round)):computeReachableCells(activeCombatant,encounter,tileMap,combatants,moveMode,undefined,false,drawnPath,5,encounterRoundSeconds(trustedStartSeconds,round))).get(key);
   },[movementAim,drawnPath,activeCombatant,canDrawMovement,moveMode,reachableCells,encounter,tileMap,combatants]);
   const previewDrawnMovement=(path:readonly string[])=>{
     if(!canDrawMovement||!activeCombatant||interactionBlocked()||!path.length)return;
