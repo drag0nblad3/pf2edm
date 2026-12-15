@@ -9,7 +9,7 @@ import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {applyCombatDamage} from './combatDamage';
 import {planDamageTriggeredRetaliation} from './ruggedTravel';
 
-type Geometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>;turnOwnerId?:string};
+type Geometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>;turnOwnerId?:string;nowSeconds?:number};
 /** Plan/replay reviewed entry contacts for the authoritative forced path. A
  * forced step is not a Move action, and never consumes movement counters. */
 export function settleForcedTerrainContacts(state:readonly Combatant[],targetId:string,path:readonly ForcedMovementPoint[],g:Geometry,roll?:DieRoller){
@@ -28,7 +28,7 @@ export function settleForcedTerrainContacts(state:readonly Combatant[],targetId:
   if(!roll)continue;
   for(const hit of contacts){
    const actor=working.find(a=>a.id===targetId)!;if(actor.defeated)break;
-   const contact=resolveTerrainContact(working,hit,roll);working=[...contact.state];
+   const contact=resolveTerrainContact(working,hit,roll,undefined,g.nowSeconds);working=[...contact.state];
    const packets=[{type:hit.damageType,amount:contact.amount}];
    const result=contact.amount?applyCombatDamage(working,{targetId,rawDamage:contact.amount,damageType:hit.damageType,isCrit:contact.critical,extra:{...terrainContactDamageContext(hit),boneArmor:planDamageTriggeredRetaliation(working,targetId,packets,g.tileMap)}},g.turnOwnerId,roll):{state:working,damage:0,hpDamage:0};
    working=result.state;

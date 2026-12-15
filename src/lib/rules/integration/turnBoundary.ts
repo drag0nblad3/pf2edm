@@ -39,7 +39,7 @@ export interface TurnBoundaryGeometry {
 }
 /** Shared deterministic turn boundary. Select initiative only after all damage
  * and recovery have settled; no UI writes or random draws. */
-export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,round:number,endingUnitIds:ReadonlySet<string>,{sizeGeometry,auraGeometry,encounterStartSeconds,encounterId}:TurnBoundaryGeometry,beforeStart?:(state:Combatant[],nextId:string,skipped:readonly string[],nowSeconds?:number)=>Combatant[],startContacts?:(state:Combatant[],nextId:string,startIds:readonly string[])=>Combatant[]){
+export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,round:number,endingUnitIds:ReadonlySet<string>,{sizeGeometry,auraGeometry,encounterStartSeconds,encounterId}:TurnBoundaryGeometry,beforeStart?:(state:Combatant[],nextId:string,skipped:readonly string[],nowSeconds?:number)=>Combatant[],startContacts?:(state:Combatant[],nextId:string,startIds:readonly string[],nowSeconds?:number)=>Combatant[]){
  const turnIndex=combatants.findIndex(c=>c.id===turnOwnerId),turnOwner=combatants[turnIndex];
  if(!turnOwner||turnOwner.masterCombatantId)throw Error('Invalid turn owner');
  const terrainBoundary=(state:Combatant[],ids:readonly string[],phase:'start'|'end')=>{
@@ -196,7 +196,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
       const afterExpiry=expireHymnTurnGrants(advanceLiveThralls(startState,nextActor.id,auraGeometry?.encounter.id??encounterId),startIds);
       const afterGrants=selectRecurringHealingGrants(afterExpiry,startIds,projectConditionRecurringHealing(afterExpiry,startIds,'after-duration').map(g=>({...g,familyId:'fast-healing'})));
       const healedState=settleSelectedRecurringHealing(afterExpiry,afterGrants,beforeGrants);
-      const contactState=startContacts?startContacts(healedState,nextActor.id,startIds):healedState;
+      const contactState=startContacts?startContacts(healedState,nextActor.id,startIds,encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round)):healedState;
       const recoveredState=contactState.map(c=>c.id===nextActor.id||nextLinkedIds.includes(c.id)?grantRecurringConsumableTemporaryHp(c):c).map(c=>c.id===nextActor.id?(c.defeated?{...c,actionsRemaining:0,reactionAvailable:false}:grantGrindylowTurnReaction(grantGuardianTurnReaction(recoverLiveActorTurn(applyPyrophobiaTurnStart(applyMonsterTurnStartTerrain(reconcileWaterbound(c,sizeGeometry?.tileMap),auraGeometry?.darknessZones??[]),contactState,encounterRoundSeconds(encounterStartSeconds,wrapped?round+1:round))),auraGeometry?.encounter.id??encounterId),auraGeometry?.encounter.id??encounterId)):nextLinkedIds.includes(c.id)&&!c.defeated?{...c,reactionAvailable:!cannotAct(c)&&recoverLiveReaction(c)}:c);
       return expireRestoreMind(recoveredState.map(c=>{
         if(c.side!=='pc')return c.id===nextActor.id&&c.lastRideFt?{...c,lastRideFt:0}:c;

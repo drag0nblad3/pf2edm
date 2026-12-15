@@ -10,6 +10,7 @@ import type {NumericModifier} from '../resolution/modifiers';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {monsterHunterCandidates} from './monsterHunter';
+import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid save evidence');return v;};
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -34,7 +35,7 @@ export interface NativeSaveAuthority{
 }
 type Authorize=(state:readonly Combatant[],origin:Combatant,recipient:Combatant,source:RuleSource,statistic:SaveKey)=>NativeSaveAuthority|undefined;
 export interface NativeEnvironmentalSaveReview {ordinaryEnvironmentalSave:true;damaging:boolean}
-export interface EnvironmentalSaveAuthority {ordinaryRollAuthorized:true;dc:number;extra?:readonly NumericModifier[]}
+export interface EnvironmentalSaveAuthority {ordinaryRollAuthorized:true;dc:number;extra?:readonly NumericModifier[];effectClock?:CompiledEffectClockContext}
 type AuthorizeEnvironment=(state:readonly Combatant[],originId:string,recipient:Combatant,source:RuleSource,statistic:SaveKey)=>EnvironmentalSaveAuthority|undefined;
 type SaveReview=NativeSaveReview|NativeEnvironmentalSaveReview;
 type SourceAuthority={kind:'actor';authorize:Authorize;bannerGeometry?:BannerGeometry}|{kind:'environment';authorize:AuthorizeEnvironment};
@@ -92,11 +93,11 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
    if(explicitEffectTraitImmunities(recipient,data.traits).length)throw Error('Immune recipient reached native save');
    const natural=checkedDie(dieRollerFromRandom(rng),20);
    const extra=[...(authority.extra??[]),...(sourceAuthority.kind==='actor'?commanderBannerFearModifiers(state,recipient,data.statistic,data.traits,sourceAuthority.bannerGeometry):[])];
-   const result=data.kind==='environment'?resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,extra,undefined,{damaging:data.damaging}):(()=>{
+   const result=data.kind==='environment'?resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,extra,undefined,{damaging:data.damaging,effectClock:'effectClock' in authority?authority.effectClock:undefined,magical:data.traits.includes('magical')}):(()=>{
     if(!origin)throw Error('Missing native save origin');
     const adjustments='adjustments' in authority?authority.adjustments:undefined;
     if(data.kind==='spell')return resolveSpellSave(origin,recipient,data.spell,data.statistic,natural,authority.dc,extra,adjustments);
-    const check=resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,[...extra,...monsterHunterCandidates(recipient,'Monster Warden',origin.id)],origin.traits,{...adjustments,damaging:data.damaging});
+    const check=resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,[...extra,...monsterHunterCandidates(recipient,'Monster Warden',origin.id)],origin.traits,{...adjustments,damaging:data.damaging,magical:data.traits.includes('magical')});
     // Nonspell incapacitation uses the generating creature's level, not a
     // synthetic spell rank. Only the explicit trait governs this step.
     const adjusted=applyIncapacitation({traits:data.traits.includes('incapacitation')?['incapacitation']:[],source:{kind:'non-spell',generatingLevel:origin.level},targetLevel:recipient.level,checkRole:'target-resisting'},check.degree);

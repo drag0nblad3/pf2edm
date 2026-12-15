@@ -246,3 +246,22 @@ console.log('Giant Moray Eel Pharyngeal Jaws: exact source, damage/templates, no
  assert.equal(bloodNourishmentEligible([a,t],a.id,t.id,{...strike,turnOwnerId:t.id}),false);
 }
 console.log('Ugothol native Blood Nourishment condition, debit, AI and replay passed.');
+
+
+ // Existing elapsed Fortitude defense contributes to any reviewed held-target
+ // basic save, without rewriting a creature's published damage or DC.
+import {activateCompiledEffect as activateHeldDefense,emptyCompiledEffects as emptyHeldEffects,type CompiledEffectDefinition as HeldDefenseDefinition} from '../src/lib/rules/effects/compiledEffects';
+{
+ const target={...mistPrey,saves:{...mistPrey.saves,fortitude:9}};
+ const def:HeldDefenseDefinition={source:{id:'spell-effects:held-clock-fixture',kind:'spell',name:'Timed Fortitude defense',origin:'fixture:clock'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{kind:'modifier',id:'spell-effects:held-clock-fixture/rule:0',selectors:['fortitude'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}]};
+ const protectedTarget={...target,compiledEffects:activateHeldDefense(emptyHeldEffects(),def,{id:'held-clock-defense',originId:target.id,recipientId:target.id,clock:{kind:'elapsed',nowSeconds:100}})};
+ for(const [nowSeconds,degree,hp] of [[159,'success',98],[160,'failure',95],[undefined,'failure',95]] as const){
+  const initial=initialCombatantSnapshot([mistActor,protectedTarget]);
+  const g={...mistG,strike:{...mistG.strike,nowSeconds}};
+  let rolls=0;
+  const result=dispatchCombatAction(initial,mistConstrictRequest('held-clock-test',mistActor.id,target.id),0,g,{next:()=>rolls++===0?0:.51});
+  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+  assert.equal(result.snapshot.receipts[0].events.find(e=>e.type==='check.degree')?.data.degree,degree);
+  assert.equal(result.snapshot.state.find(c=>c.id===target.id)?.currentHp,hp);
+ }
+}

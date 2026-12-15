@@ -14,6 +14,7 @@ import {BLOOD_DRAIN,BLOOD_DRAIN_APPLICATION,HELD_TARGET_DAMAGE,heldDamageEffect,
 import {combatActionRestrictions} from './combatConditionProjection';
 import {canOfferReaction} from '../../playerRules';
 import {resolveRolledEffectSave} from '../combat/statistics';
+import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
 import {basicSaveMultiplier,scaleDamageRoll} from '../resolution/damage';
 import {dieRollerFromRandom,type DieRoller} from '../resolution/checks';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
@@ -117,7 +118,7 @@ export function createHeldTargetDamageHandler(g:StrikeGeometry):EffectHandler<Co
   const p=read(state,i);if(!p)throw Error('Held-target damage unavailable');
   const {a,t,delta,die,bonus,dc,damageType,kind,source,save,attack}=p,roll=dieRollerFromRandom(random),base=Math.max(0,Array.from({length:p.dice??1},()=>roll(die)).reduce((sum,n)=>sum+n,0)+bonus+delta);
   const extraBase=p.secondary?Array.from({length:p.secondary.dice},()=>roll(p.secondary!.die)).reduce((sum,n)=>sum+n,0)+p.secondary.bonus:0;
-  const check=save?resolveRolledEffectSave(t,save,roll(20),dc+delta,[]):undefined;
+  const check=save?resolveRolledEffectSave(t,save,roll(20),dc+delta,[],ancestryRecallSaveModifiers(t,a),a.traits,{damaging:true,effectClock:{nowSeconds:g.nowSeconds,encounterId:g.encounter.id}}):undefined;
   // One basic save scales the combined damage roll. The shared rounding
   // policy preserves the rounded total while retaining separate IWR types.
   const scaled=scaleDamageRoll([{source:'held:primary',type:damageType,amount:base},...(p.secondary?[{source:'held:secondary',type:p.secondary.type,amount:extraBase}]:[])],check?basicSaveMultiplier(check.degree,t,save??undefined):1,'whole-roll').components;

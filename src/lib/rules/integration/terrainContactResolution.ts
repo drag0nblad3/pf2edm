@@ -19,7 +19,7 @@ export function terrainContactImmune(target:Combatant,hit:TerrainDamageContact){
 
 /** One contact consumes the original cast DC and exact source traits. The
  * invoking movement or turn transaction owns the dice tape and damage mutation. */
-export function resolveTerrainContact(state:readonly Combatant[],hit:TerrainDamageContact,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
+export function resolveTerrainContact(state:readonly Combatant[],hit:TerrainDamageContact,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>,nowSeconds?:number){
  const target=state.find(a=>a.id===hit.recipientId);
  if(!target||target.defeated)throw Error('Invalid terrain recipient');
  const traits=hit.sourceTraits??[];
@@ -27,7 +27,7 @@ export function resolveTerrainContact(state:readonly Combatant[],hit:TerrainDama
  if(!hit.save)return {state,amount:rollReviewedFormula(hit.formula,roll),critical:false};
  const {statistic,dc}=hit.save,context={save:statistic,traits,magical:true};
  if(!windows&&saveResponsePossible(target,context))throw Error('Terrain saving throw requires native response authority');
- const check=resolveNativeSaveResponses(target,context,(actor,natural,extra)=>({...resolveRolledEffectSave(actor,statistic,natural,dc,traits,extra,undefined,{damaging:true,magical:context.magical}),natural,dc}),roll,windows,!!windows);
+ const check=resolveNativeSaveResponses(target,context,(actor,natural,extra)=>({...resolveRolledEffectSave(actor,statistic,natural,dc,traits,extra,undefined,{damaging:true,magical:context.magical,effectClock:{nowSeconds}}),natural,dc}),roll,windows,!!windows);
  const paid=applyNativeSaveResponses(state,target.id,context,saveResponseData(check),!!windows);
  const multiplier=basicSaveMultiplier(check.degree,target,statistic);
  return {state:paid,amount:multiplier===0?0:scaleDamage(rollReviewedFormula(hit.formula,roll),multiplier),critical:check.degree==='criticalFailure',check:{natural:check.natural,total:check.rollTotal,dc,saveType:statistic,degree:check.degree,...saveResponseData(check)}};

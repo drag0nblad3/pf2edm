@@ -1,3 +1,4 @@
+import {activateCompiledEffect as activateClassSaveClock,emptyCompiledEffects as emptyClassSaveClock,type CompiledEffectDefinition as ClassSaveClockDefinition} from '../src/lib/rules/effects/compiledEffects';
 import assert from 'node:assert/strict';
 import {hero,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
@@ -197,6 +198,18 @@ for(const armor of [false,true]){
  assert.ok(result.snapshot.state[1].currentHp<foe.currentHp&&result.snapshot.state[2].currentHp<ally.currentHp);
  assert.equal(result.snapshot.state[0].daily?.unstableInnovationItemId,itemId);
  assert.equal(retuneInnovation(pc,result.snapshot.state[0].daily)?.unstableInnovationItemId,undefined);
+ const timedTarget={...foe,saves:{...foe.saves,reflex:7}};
+ const def:ClassSaveClockDefinition={source:{id:'spell-effects:class-save-clock-fixture',kind:'spell',name:'Timed Reflex defense',origin:'fixture:clock'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{kind:'modifier',id:'spell-effects:class-save-clock-fixture/rule:0',selectors:['reflex'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}]};
+ const protectedTarget={...timedTarget,compiledEffects:activateClassSaveClock(emptyClassSaveClock(),def,{id:'class-save-clock-defense',originId:timedTarget.id,recipientId:timedTarget.id,clock:{kind:'elapsed',nowSeconds:100}})};
+ const timedStart=initialCombatantSnapshot([inventor,protectedTarget,ally]);
+ for(const [nowSeconds,degree] of [[159,'success'],[160,'failure'],[undefined,'failure']] as const){
+  const timedG={...g,strike:{...g.strike,nowSeconds}};
+  const timedReq=explodeRequest('explode-clock',timedStart.state,inventor,timedG.strike);
+  const settled=dispatchCombatAction(timedStart,timedReq,0,timedG,{next:()=>.51});
+  assert.ok(settled.route.route==='resolver'&&settled.route.result.status==='completed',JSON.stringify(settled.route));
+  assert.equal(settled.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.degree'&&e.targetIds.includes(foe.id))?.data.degree,degree);
+ }
+
 }
 
 {

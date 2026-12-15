@@ -87,7 +87,7 @@ export function applyMovementEntryDamage(state:readonly Combatant[],change:State
  return result.state;
 }
 /** Settle each entered tile before any subsequent departure. */
-export function resolveMovementEntry(state:readonly Combatant[],invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,tiles:Map<string,GridTile>,authority:MovementConsequenceAuthority,random:RandomSource,regeneration?:RegenerationDamageAuthority,board?:CombatEncounterData){
+export function resolveMovementEntry(state:readonly Combatant[],invocation:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,tiles:Map<string,GridTile>,authority:MovementConsequenceAuthority,random:RandomSource,regeneration?:RegenerationDamageAuthority,board?:CombatEncounterData,nowSeconds?:number){
  const instance=invocation.action.context.instance!,actorId=instance.actorId;
  let working=[...state];
  const changes:StateChange[]=[],events:RuleEvent[]=[];
@@ -129,7 +129,7 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
      const profile=tileHazardProfile(tile,authority.encounterLevel);
      if(!profile)throw Error('Unsupported authored tile hazard profile');
      const {dc,saveType,damageType,formula}=profile;
-     const natural=roll(20),save=resolveRolledEffectSave(actor,saveType,natural,dc,tile.hazardKind==='trap'?['trap']:[],[],undefined,{damaging:true});
+     const natural=roll(20),save=resolveRolledEffectSave(actor,saveType,natural,dc,tile.hazardKind==='trap'?['trap']:[],[],undefined,{damaging:true,effectClock:{nowSeconds}});
      const total=save.rollTotal,degree=save.degree,label=tile.label??'Hazard';
      emit(id+':save','check.degree',{degree,natural,total,dc,saveType,label,square:key,x:to.x,y:to.y,zFt:to.zFt});
      const amount=scaleDamage(Math.max(0,rollFormula(formula,roll).total),basicSaveMultiplier(degree,actor,saveType));
@@ -145,7 +145,7 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
    const id=invocation.occurrenceId+':entry:'+index+':terrain:'+i,label='Temporary terrain: '+hit.sourceId,key=hit.cells.join(';');
    let multiplier:0|0.5|1|2=1,critical=false;
    if(hit.save){
-    const natural=roll(20),save=resolveRolledEffectSave(get()!,hit.save.statistic,natural,hit.save.dc,hit.sourceTraits??[],[],undefined,{damaging:true,magical:true});
+    const natural=roll(20),save=resolveRolledEffectSave(get()!,hit.save.statistic,natural,hit.save.dc,hit.sourceTraits??[],[],undefined,{damaging:true,magical:true,effectClock:{nowSeconds}});
     multiplier=basicSaveMultiplier(save.degree,get(),hit.save.statistic);critical=save.degree==='criticalFailure';
     emit(id+':save','check.degree',{degree:save.degree,natural,total:save.rollTotal,dc:hit.save.dc,saveType:hit.save.statistic,label,square:key,x:to.x,y:to.y,zFt:to.zFt});
    }
