@@ -6,6 +6,7 @@ import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,RuleSource} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
 import {nativePrimitiveSave} from './nativePrimitiveSave';
+import {combatEffectClock} from './reviewedAuraBoundary';
 import {nativePrimitiveCondition} from './nativePrimitiveCondition';
 import {BLOOD_NOURISHMENT,bloodNourishmentEligible} from './bloodNourishment';
 import {CAPTIVATING_CHARM,eyeId} from './exemplarSpark';
@@ -29,9 +30,9 @@ export function classPrimitivePorts(lookup:(id:string)=>ActionDefinition|undefin
  const save=nativePrimitiveSave(lookup,(state,origin,target,source,statistic)=>{
   if(source.id===EXPLODE&&statistic==='reflex'&&g&&explodeRecipient(state,origin,target,g)){
    const owner=explodeOwner(state,origin,g);if(!owner)return;
-   return {ordinaryRollAuthorized:true,dc:owner.classDC!,...(owner.id!==origin.id?{classDcOwnerId:owner.id}:{}),extra:explodeCover(origin,target,g)};
+   return {ordinaryRollAuthorized:true,dc:owner.classDC!,...(owner.id!==origin.id?{classDcOwnerId:owner.id}:{}),extra:explodeCover(origin,target,g),adjustments:{effectClock:combatEffectClock(state,g)}};
   }
-  return statistic==='will'&&eligible(state,origin.id,target.id,source)?{ordinaryRollAuthorized:true,dc:origin.classDC!}:undefined;
+  return statistic==='will'&&g&&eligible(state,origin.id,target.id,source)?{ordinaryRollAuthorized:true,dc:origin.classDC!,adjustments:{effectClock:combatEffectClock(state,g)}}:undefined;
  },g);
  const condition=nativePrimitiveCondition(lookup,(state,origin,target,source)=>source.id===BLOOD_NOURISHMENT?bloodNourishmentEligible(state,origin,target,g):eligible(state,origin,target,source),(_state,originId)=>g&&g.turnOwnerId===originId&&g.encounter.id?
   {kind:'combat',encounterId:g.encounter.id,turnOwnerId:originId,phase:'during-turn',turnCapOnly:true}:undefined);
