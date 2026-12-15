@@ -211,3 +211,26 @@ const wrongProfile=nativePrimitiveSave(()=>nativeSaveAction,()=>({ordinaryRollAu
 assert.throws(()=>wrongProfile.handler.begin(nativeSaveState,nativeSaveInvocation,{next:()=>.45}),/Unbound spell save profile/);
 assert.equal(spellSaveInflictsDamage({}),false);
 assert.equal(spellSaveInflictsDamage({damageFormula:'1d6'}),true);
+
+
+import {activateCompiledEffect,emptyCompiledEffects} from '../src/lib/rules/effects/compiledEffects';
+import {resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveTargetedCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+const checkActor={...scopedCaster,perception:8,skills:{athletics:7,stealth:6}} as Combatant;
+const timedCheckEffects=activateCompiledEffect(emptyCompiledEffects(),{
+ source:{id:'fixture:timed-check',name:'Timed check',kind:'spell',origin:'fixture'},
+ duration:{kind:'origin-start-or-elapsed',seconds:60,rounds:10},
+ members:[{id:'fixture:timed-check/rule:modifier',kind:'modifier',selectors:['athletics','stealth','perception'],type:'status',value:2,predicate:{all:[]},requiresEffectTraits:false}]
+},{id:'timed-check-application',originId:scopedTarget.id,recipientId:checkActor.id,clock:{kind:'elapsed',nowSeconds:100}});
+const timedCheckActor={...checkActor,compiledEffects:timedCheckEffects};
+const checkClock={nowSeconds:159};
+const expiredCheckClock={nowSeconds:160};
+const ordinaryAthletics=resolveCombatSkillCheck(checkActor,'athletics',[],'rolled-skill','climb').total;
+assert.equal(resolveCombatSkillCheck(timedCheckActor,'athletics',[],'rolled-skill','climb',undefined,checkClock).total,ordinaryAthletics+2);
+assert.equal(resolveCombatSkillCheck(timedCheckActor,'athletics',[],'rolled-skill','climb',undefined,expiredCheckClock).total,ordinaryAthletics);
+assert.equal(resolveCombatSkillCheck(timedCheckActor,'athletics',[],'rolled-skill','climb').total,ordinaryAthletics);
+const ordinarySeek=resolveCombatPerceptionCheck(checkActor,{action:'seek'}).total;
+assert.equal(resolveCombatPerceptionCheck(timedCheckActor,{action:'seek',effectClock:checkClock}).total,ordinarySeek+2);
+assert.equal(resolveCombatPerceptionCheck(timedCheckActor,{action:'seek',effectClock:expiredCheckClock}).total,ordinarySeek);
+const ordinaryTrip=resolveTargetedCombatSkillCheck(checkActor,'athletics',scopedTarget,'trip').total;
+assert.equal(resolveTargetedCombatSkillCheck(timedCheckActor,'athletics',scopedTarget,'trip',[],checkClock).total,ordinaryTrip+2);
+assert.equal(resolveTargetedCombatSkillCheck(timedCheckActor,'athletics',scopedTarget,'trip',[],expiredCheckClock).total,ordinaryTrip);
