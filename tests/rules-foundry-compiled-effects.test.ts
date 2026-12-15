@@ -76,7 +76,7 @@ for(const entry of report.effects){
 assert.ok(rankCount>0);
 console.log('Foundry ranked effect runtime materialization: '+rankCount+' literal rank definitions validated.');
 
-import {collectPortableCompiledEffects,restorePortableCompiledEffects,portableCompiledIssue,transferPortableCompiledInventory} from '../src/lib/rules/integration/portableCompiledEffects';
+import {collectPortableCompiledEffects,restorePortableCompiledEffects,portableCompiledIssue,transferPortableCompiledInventory,companionEffectKey,mergeEncounterPortableInventory} from '../src/lib/rules/integration/portableCompiledEffects';
 import {hero} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 {
  const party=[{id:'a'},{id:'b'}],origin={...hero,id:'comb-pc-a',sourceCharacterId:'a',side:'pc' as const,masterCombatantId:undefined},target={...hero,id:'comb-pc-b',sourceCharacterId:'b',side:'pc' as const,masterCombatantId:undefined};
@@ -138,4 +138,21 @@ import {validateLiveCompiledEffects as validateCarriedLive} from '../src/lib/rul
  const oldTurnOnly=activateCompiledEffect(emptyCompiledEffects(),{...def,duration:{kind:'next-turn-boundary',subject:'origin',boundary:'end'}},{id:'turn-bound',originId:enemy,recipientId:recipient,clock:{kind:'combat',encounterId:'old',turnOwnerId:enemy,phase:'during-turn',nowSeconds:100}});
  assert.deepEqual(collectPortableCompiledEffects(party,[origin,{...target,compiledEffects:oldTurnOnly}],'old',118),{});
  assert.ok(validateCarriedLive(oldTurnOnly,recipient,new Set([recipient])));
+}
+
+{
+ const party=[{id:'a',companions:[{id:'animal',kind:'animal_companion' as const}]}],recipient='comb-comp-animal',key=companionEffectKey('animal'),origin='comb-pc-a';
+ const target={...hero,id:recipient,side:'pc' as const,masterCombatantId:origin,companionKind:'animal_companion' as const};
+ const def:CompiledEffectDefinition={source:{id:'spell-effects:companion-fixture',name:'Companion defense',kind:'spell',origin:'test'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{id:'spell-effects:companion-fixture/rule:0',kind:'modifier',selectors:['ac'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}]};
+ const state=activateCompiledEffect(emptyCompiledEffects(),def,{id:'companion-carried',originId:'previous-enemy',recipientId:recipient,clock:{kind:'elapsed',nowSeconds:100}});
+ const exported=collectPortableCompiledEffects(party,[{...target,compiledEffects:state}],'first',118);
+ assert.equal(exported[key].state.groups[0].ownerId,'previous-enemy');
+ assert.equal(portableCompiledIssue(exported,party),undefined);
+ assert.ok(portableCompiledIssue(exported,[{id:'a'}]));
+ assert.equal(resolveCompiledEffectModifier(restorePortableCompiledEffects(exported,party,key,136)!,recipient,'ac',[],undefined,{nowSeconds:136}).total,1);
+ const stable=[{...party[0],companions:[{...party[0].companions[0],stabled:true}]}];
+ assert.equal(mergeEncounterPortableInventory(exported,{},stable,136)[key].state.groups[0].id,'companion-carried');
+ assert.deepEqual(mergeEncounterPortableInventory(exported,{},stable,160),{});
+ assert.deepEqual(mergeEncounterPortableInventory(exported,{},party,136),{});
+ assert.throws(()=>collectPortableCompiledEffects(party,[{...target,masterCombatantId:'wrong-owner',compiledEffects:state}],'first',118),/recipient actor/);
 }

@@ -37,6 +37,8 @@ export interface CompletedSessionRecord {
   recoveryState?: import('../../lib/campaigns/chapterRecovery').ChapterRecoveryState;
   /** Committed finite effects, with absolute campaign deadlines; never permanent roster grants. */
   partyCompiledEffects?:import('../../lib/rules/integration/portableCompiledEffects').PartyCompiledEffects;
+  /** Historical physical companion recipient identities, independent of later roster edits. */
+  partyCompiledEffectCompanions?:Record<string,string[]>;
   /** Local playtest data; optional for older completed chronicles. */
   trialMetrics?: { schemaVersion: number; activeSeconds: number; timingPartial: boolean; earnedXp: number; combatsCompleted: number; bypassesCompleted: number };
   sessionId: string;

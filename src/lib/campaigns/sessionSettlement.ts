@@ -1,4 +1,4 @@
-import {settleChapterCompiledEffects} from './chapterCompiledEffects';
+import {settleChapterCompiledEffects,chapterEffectCompanions} from './chapterCompiledEffects';
 import {chapterRecoveryValid} from './chapterRecovery';
 import {completeSessionGameTime} from './campaignElapsedTime';
 import {companionVitalityIssue,projectCompanionVitality} from './companionVitality';
@@ -131,7 +131,7 @@ export function settleCompletedSession(
 
   // 5. Update Act progress based on highest completed session
   const carried=settleChapterCompiledEffects(prev,record);
-  const allCompleted = [...prev.completedSessions, carried===undefined?record:{...record,partyCompiledEffects:carried}];
+  const allCompleted = [...prev.completedSessions, carried===undefined?record:{...record,partyCompiledEffects:carried,partyCompiledEffectCompanions:chapterEffectCompanions(prev,record)}];
   const maxCompletedSessionNum = Math.max(...allCompleted.map((c) => c.sessionNumber), 0);
   const arc = campaignRoadmap(prev);
   const nextActObj =
