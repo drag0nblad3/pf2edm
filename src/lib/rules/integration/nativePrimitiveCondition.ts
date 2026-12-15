@@ -171,7 +171,8 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
    if(!parent)return {state:[...state],applied:false};
    condition=effective?{...condition,expiresWhileCondition:name}:{...condition,expiresWithCondition:{name,sourceId:originId,applicationId:parentId,...('damageType' in link?{damageType:link.damageType}:{})}};
   }
-  const next=settleCombatConditionGrants(state,recipientId,[condition],{sourceId:originId,applicationId});
+  const current=clock?.(state,originId,recipientId,action.source);
+  const next=settleCombatConditionGrants(state,recipientId,[condition],{sourceId:originId,applicationId},false,current?.nowSeconds);
   return {state:next,applied:next.find(a=>a.id===recipientId)!.conditions.some(c=>c.name===data.condition.name&&c.sourceId===originId&&c.applicationId===applicationId)};
  }
  // This is actual vitality loss, not a second damage packet. Only a reviewed
