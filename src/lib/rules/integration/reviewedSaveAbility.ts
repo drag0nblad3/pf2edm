@@ -1,7 +1,7 @@
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
 import {checkCreatureLine} from '../combat/visibility';
 import {commanderBannerFearModifiers} from './commanderBannerAura';
-import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
+import {combatEffectClock} from './reviewedAuraBoundary';
 import {hasLegacyDynamicEffects} from './combatReadProjection';
 import {ownedSenseSource} from './publishedSenseSource';
 import {visualOriginVisible} from './visualAreaRecipients';
@@ -49,14 +49,6 @@ import {abilityResourceIssue,rollAbilityRecharge,spendAbilityResource,type Abili
 /** actorTurnIndex is trusted encounter orchestration, not a round number or player choice. */
 export type SaveAbilityGeometry=StrikeGeometry&{actorTurnIndex?:number};
 const clockFor=(g:SaveAbilityGeometry):AbilityClock=>({encounterId:g.encounter.id,round:g.round,actorTurnIndex:g.actorTurnIndex,nowSeconds:g.nowSeconds});
-function saveAbilityEffectClock(state:readonly Combatant[],g:SaveAbilityGeometry){
- if(g.reviewedAuras){
-  if(g.nowSeconds!==g.reviewedAuras.nowSeconds)throw Error('Aura clock differs from encounter clock');
-  return reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras);
- }
- if(state.some(a=>a.compiledEffects?.groups.some(k=>k.auraParent)))throw Error('Missing reviewed aura authority');
- return {encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
-}
 
 export {reviewedSaveAbilityIssue,type ReviewedSaveAbility,type OwnedSaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
 import {reviewedSaveAbilityIssue,isOwnedSaveAbility,isEnemySaveSpell,type SaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
@@ -128,7 +120,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  // pass the native Strike capability gate (including dynamic projection).
  // Player abilities keep their existing conservative boundary.
  if(hasLegacyDynamicEffects(state,false)&&isOwnedSaveAbility(d))return 'Dynamic combat projection not migrated';
- try{saveAbilityEffectClock(state,g);}catch(e){return e instanceof Error?e.message:String(e);}
+ try{combatEffectClock(state,g);}catch(e){return e instanceof Error?e.message:String(e);}
  if(saveAbilityReactionIssue(state,actor,d,g))return 'Unresolved reaction window';
  const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
  if(!targets||d.occupiedAffliction&&!targets.length)return 'Illegal target plan';
@@ -162,7 +154,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
  const issues=(state:readonly Combatant[])=>{const reason=capabilityIssue(state,d,r,g,binder);return reason?[{code:'save-ability-unavailable',ruleId:d.id,message:reason,source:d.source}]:[];};
  const run=(state:readonly Combatant[],random:RandomSource,decisions:readonly DamageDecision[]=[])=>{
     const actor=state.find(a=>a.id===r.actorId)!;
-    const effectClock=saveAbilityEffectClock(state,g);
+    const effectClock=combatEffectClock(state,g);
     const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
     if(!targets)throw Error('Ability target plan unavailable');
     const events:RuleEvent[]=[],changes:StateChange[]=[];
