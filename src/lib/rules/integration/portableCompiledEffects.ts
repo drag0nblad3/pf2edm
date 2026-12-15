@@ -1,6 +1,6 @@
 import type {CharacterSheet,Combatant} from '../../../types/pf2e';
 import {advanceCompiledEffects,removeCompiledEffect,type CompiledEffectState} from '../effects/compiledEffects';
-import {validateLiveCompiledEffects,withoutAuraChildren} from './liveCompiledEffects';
+import {liveCompiledModifiers,validateLiveCompiledEffects,withoutAuraChildren} from './liveCompiledEffects';
 
 export interface PortableCompiledEffects { settledAtSeconds:number; state:CompiledEffectState }
 export type PartyCompiledEffects=Record<string,PortableCompiledEffects>;
@@ -64,4 +64,24 @@ export function restorePortableCompiledEffects(inventory:PartyCompiledEffects,pa
  const record=inventory[recipient];if(!record||!time(nowSeconds)||nowSeconds<record.settledAtSeconds)return;
  const state=advanceCompiledEffects(record.state,{kind:'time',nowSeconds}).state;
  return state.groups.length?rebind(structuredClone(state),nowSeconds):undefined;
+}
+
+/** Read-only exploration projection. Keep the absolute clock rather than
+ * converting it into encounter turns. The same modifier resolver owns stacking. */
+export interface ExplorationCompiledProjection {state:CompiledEffectState;nowSeconds:number}
+export function projectPortableExplorationEffects(inventory:PartyCompiledEffects,party:readonly Pick<CharacterSheet,'id'>[],nowSeconds:number|undefined):Record<string,ExplorationCompiledProjection>{
+ const issue=portableCompiledIssue(inventory,party);if(issue)throw Error(issue);
+ const result:Record<string,ExplorationCompiledProjection>={};if(!time(nowSeconds))return result;
+ for(const [id,record] of Object.entries(inventory)){
+  if(nowSeconds<record.settledAtSeconds)continue;
+  const state=advanceCompiledEffects(record.state,{kind:'time',nowSeconds}).state;
+  if(state.groups.length)result[id]={state,nowSeconds};
+ }
+ return result;
+}
+
+/** No effect traits are inferred for a plain skill or Perception check. */
+export function explorationCompiledModifiers(pc:Pick<CharacterSheet,'id'|'explorationCompiledEffects'>,selector:string){
+ const projection=pc.explorationCompiledEffects;
+ return projection?liveCompiledModifiers({id:actorId(pc.id),compiledEffects:projection.state},selector,undefined,{nowSeconds:projection.nowSeconds}):[];
 }

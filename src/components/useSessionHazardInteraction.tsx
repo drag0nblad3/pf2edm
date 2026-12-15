@@ -14,6 +14,9 @@ import {loadSessionProgress,type SavedSessionProgress} from '../lib/campaigns/se
 export function useSessionHazardInteraction(campaignId:string,session:SessionModule,party:CharacterSheet[],currentNode:SessionNode|undefined,autosavePayload:SavedSessionProgress,adoptHazard:(progress:SavedSessionProgress)=>void){
  const [hazardBusy,setHazardBusy]=useState(false),[hazardMessage,setHazardMessage]=useState('');
  const hazardLock=useRef(false);
+ // Read projections and native receipts must refer to the same saved time
+ // and effect inventory; reject a stale click rather than replaying a buff.
+ const effectsCurrent=(p:SavedSessionProgress)=>JSON.stringify(p.partyCompiledEffects??{})===JSON.stringify(autosavePayload.partyCompiledEffects??{})&&p.restClock?.totalMinutes===autosavePayload.restClock?.totalMinutes;
  const {partyHp,partyConditions,simpleHazardStates,sessionFlags}=autosavePayload;
   const hazardChoices=currentNode?.type==='exploration'?sideOfficeChoices(currentNode,autosavePayload,party):[];
   const pendingHazard=!!pendingHazardIssue(simpleHazardStates);
@@ -33,7 +36,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
    hazardLock.current=true;flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
    try{
     const progress=loadSessionProgress(campaignId,session);
-    if(!progress||progress.currentNodeId!==currentNode?.id||JSON.stringify(progress.nooseEncounter)!==JSON.stringify(noose)||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions??{})||JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates??{})||JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags))throw Error('Noose checkpoint not current');
+    if(!progress||!effectsCurrent(progress)||progress.currentNodeId!==currentNode?.id||JSON.stringify(progress.nooseEncounter)!==JSON.stringify(noose)||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions??{})||JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates??{})||JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags))throw Error('Noose checkpoint not current');
     const result=await commitNooseAction(campaignId,session,progress,party,action,crypto.randomUUID(),{next:Math.random});
     adoptHazard(result);const phase=result.simpleHazardStates?.['hazard-s2-culvert-noose']?.phase;setHazardMessage(result.nooseEncounter?'The scout is caught in the web.':phase==='disabled'?'The noose is disabled.':phase==='discovered'?'Disable attempt failed; the noose remains armed.':'The noose is spent.');
    }catch(error){setHazardMessage(String(error));}
@@ -44,7 +47,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
    hazardLock.current=true;flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
    try{
     const progress=loadSessionProgress(campaignId,session);
-    if(!progress||progress.currentNodeId!==currentNode?.id||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions??{})||JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates??{})||JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags))throw Error('Area hazard checkpoint not current');
+    if(!progress||!effectsCurrent(progress)||progress.currentNodeId!==currentNode?.id||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions??{})||JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates??{})||JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags))throw Error('Area hazard checkpoint not current');
     const result=await commitAreaApproach(campaignId,session,progress,party,action,crypto.randomUUID(),{next:Math.random});
     adoptHazard(result.progress);
     setHazardMessage(result.receipt.request.actionId==='hazard:disable'?(result.receipt.events[0]?.data.degree==='success'||result.receipt.events[0]?.data.degree==='criticalSuccess'?'The hazard is disabled.':'Disable attempt failed; the hazard remains armed.'):'The hazard is spent. '+result.receipt.request.targetIds.length+' agent(s) were in the affected area.');
@@ -56,7 +59,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
    hazardLock.current=true;flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
    try{
     const progress=loadSessionProgress(campaignId,session);
-    if(!progress||progress.currentNodeId!==currentNode?.id||JSON.stringify(progress.complexHazardEncounter)!==JSON.stringify(complex)||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions)||JSON.stringify(progress.partyCasters??{})!==JSON.stringify(autosavePayload.partyCasters??{})||JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates)||JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags))throw Error('Complex hazard checkpoint not current');
+    if(!progress||!effectsCurrent(progress)||progress.currentNodeId!==currentNode?.id||JSON.stringify(progress.complexHazardEncounter)!==JSON.stringify(complex)||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions)||JSON.stringify(progress.partyCasters??{})!==JSON.stringify(autosavePayload.partyCasters??{})||JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates)||JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags))throw Error('Complex hazard checkpoint not current');
     const result=await commitComplexHazardAction(campaignId,session,progress,party,action,crypto.randomUUID(),{next:Math.random});
     adoptHazard(result);setHazardMessage(result.complexHazardEncounter?.message??'Hazard interaction settled.');
    }catch(error){setHazardMessage(String(error));}
@@ -67,7 +70,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
    hazardLock.current=true;flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
    try{
     const progress=loadSessionProgress(campaignId,session);
-    if(!progress||progress.currentNodeId!==currentNode?.id||JSON.stringify(progress.frozenEncounter)!==JSON.stringify(frozen)||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions)||JSON.stringify(progress.partyCasters??{})!==JSON.stringify(autosavePayload.partyCasters??{})||JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates)||JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags))throw Error('Frozen Moment checkpoint not current');
+    if(!progress||!effectsCurrent(progress)||progress.currentNodeId!==currentNode?.id||JSON.stringify(progress.frozenEncounter)!==JSON.stringify(frozen)||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions)||JSON.stringify(progress.partyCasters??{})!==JSON.stringify(autosavePayload.partyCasters??{})||JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates)||JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags))throw Error('Frozen Moment checkpoint not current');
     const result=await commitFrozenAction(campaignId,session,progress,party,action,crypto.randomUUID(),{next:Math.random});
     adoptHazard(result);setHazardMessage(result.frozenEncounter?'The temporal ward is active.':result.sessionFlags.includes('hazard-overcome:hazard-s18-frozen-moment')?'The ward has been overcome.':'The ward remains armed.');
    }catch(error){setHazardMessage(String(error));}
@@ -78,7 +81,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
    hazardLock.current=true;flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
    try{
     const progress=loadSessionProgress(campaignId,session);
-    if(!progress||JSON.stringify(progress.pitEncounter)!==JSON.stringify(pit)||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions))throw Error('Pit checkpoint not current');
+    if(!progress||!effectsCurrent(progress)||JSON.stringify(progress.pitEncounter)!==JSON.stringify(pit)||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions))throw Error('Pit checkpoint not current');
     const result=await commitPitAction(campaignId,session,progress,party,action,sides=>Math.floor(Math.random()*sides)+1);
     adoptHazard(result);setHazardMessage(result.pitEncounter?.message??'');
    }catch(error){setHazardMessage(String(error));}
@@ -95,7 +98,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
     flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
     try{
       const progress=loadSessionProgress(campaignId,session);
-      if(!progress||progress.currentNodeId!==currentNode.id||
+      if(!progress||!effectsCurrent(progress)||progress.currentNodeId!==currentNode.id||
          JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||
          JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions)||
          JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates)||

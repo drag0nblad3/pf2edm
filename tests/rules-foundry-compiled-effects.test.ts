@@ -96,3 +96,19 @@ import {hero} from './rules-atomic-strike.core-reactions-checkpoints.cases';
  assert.ok(portableCompiledIssue(saved,[{id:'b'}]));
  assert.deepEqual(collectPortableCompiledEffects(party,[origin,{...target,compiledEffects:state}],'first',160),{});
 }
+
+import {projectPortableExplorationEffects,explorationCompiledModifiers} from '../src/lib/rules/integration/portableCompiledEffects';
+{
+ const party=[{id:'a'},{id:'b'}];
+ const def:CompiledEffectDefinition={source:{id:'spell:portable-check',name:'Portable check',kind:'spell',origin:'test'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{id:'spell:portable-check/rule:0',kind:'modifier',selectors:['perception','athletics','thievery'],type:'status',value:2,predicate:{all:[]},requiresEffectTraits:false}]};
+ const state=activateCompiledEffect(emptyCompiledEffects(),def,{id:'portable-check',originId:'comb-pc-a',recipientId:'comb-pc-b',clock:{kind:'elapsed',nowSeconds:100}});
+ const inventory={b:{settledAtSeconds:118,state}};
+ const at=(now:number|undefined)=>({id:'b',explorationCompiledEffects:projectPortableExplorationEffects(inventory,party,now).b});
+ for(const selector of ['perception','athletics','thievery']){
+  assert.equal(explorationCompiledModifiers(at(159),selector)[0]?.value,2);
+  assert.deepEqual(explorationCompiledModifiers(at(160),selector),[]);
+  assert.deepEqual(explorationCompiledModifiers(at(undefined),selector),[]);
+  assert.deepEqual(explorationCompiledModifiers(at(117),selector),[]);
+ }
+ assert.deepEqual(explorationCompiledModifiers({...at(159),id:'a'},'perception'),[]);
+}
