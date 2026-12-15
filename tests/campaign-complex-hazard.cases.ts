@@ -135,6 +135,72 @@ assert.equal(componentActionBudget([{id:'pump-a',actions:2},{id:'pump-b',actions
 assert.deepEqual(increaseBoundedMeter({current:28,maximum:30},5),{pool:{current:30,maximum:30},applied:2,full:true});
 console.log('Shared environmental initiative, component action budgets and capped resource recovery.');
 
+
+// Force Open's attack trait is part of the same pit turn attack counter
+// as ordinary object Strikes, including a failed attempt against the door.
+{
+ const entered=planPitAction(pitSession,base,pitParty,{kind:'enter',actorId:scoutPc.id,transactionId:'pit-map-live',grabEdge:false},()=>10)!;
+ const failed=planPitAction(pitSession,entered,pitParty,{kind:'force'},()=>1)!;
+ assert.equal(failed.pitEncounter!.state.door,'closed');
+ assert.equal(failed.pitEncounter!.jammedDoor,true);
+ assert.equal(failed.pitEncounter!.attacksThisTurn,1);
+ const retry=planPitAction(pitSession,failed,pitParty,{kind:'force'},()=>6)!;
+ assert.equal(retry.pitEncounter!.state.door,'closed');
+ assert.equal(retry.pitEncounter!.attacksThisTurn,2);
+ assert.equal(retry.pitEncounter!.actions,1);
+ assert.equal(pitCheckpointIssue(pitSession,retry,pitParty.map(p=>p.id)),undefined);
+ const ended=planPitAction(pitSession,retry,pitParty,{kind:'end'},never)!;
+ assert.equal(ended.pitEncounter!.attacksThisTurn,0);
+}
+
+
+// The ongoing suffocation statistic is still available when the scout
+// cannot act. That projection must not authorize another entry or Strike.
+import {ongoingPitSaveActor,ordinaryHazardActor as pitEntryActor} from '../src/lib/campaigns/sideOfficeHazard';
+import {resolveEffectSave as pitSaveStatistic} from '../src/lib/rules/combat/statistics';
+{
+ const entered=planPitAction(pitSession,base,pitParty,{kind:'enter',actorId:scoutPc.id,transactionId:'pit-save-live',grabEdge:false},()=>10)!;
+ const impaired={...entered,partyConditions:{...entered.partyConditions,[scoutPc.id]:[{name:'Unconscious' as const,sourceId:'hazard-s6-salvage-drowning-pit:breath'},{name:'Frightened' as const,value:1}]}};
+ assert.equal(pitEntryActor(impaired,scoutPc),undefined);
+ const actor=ongoingPitSaveActor(impaired,scoutPc)!;
+ assert.ok(actor);
+ assert.equal(actor.actionsRemaining,0);
+ assert.equal(actor.reactionAvailable,false);
+ const normal=ongoingPitSaveActor(entered,scoutPc)!;
+ assert.equal(pitSaveStatistic(actor,'fortitude').total,pitSaveStatistic(normal,'fortitude').total-1);
+ assert.equal(ongoingPitSaveActor(impaired,helperPc),undefined);
+ assert.equal(ongoingPitSaveActor({...impaired,partyHp:{...impaired.partyHp,[scoutPc.id]:0},partyConditions:{...impaired.partyConditions,[scoutPc.id]:[{name:'Dead' as const}]}},scoutPc),undefined);
+}
+
+
+// Potion of Water Breathing uses the existing validated timed dose and
+// session clock. Expiration while submerged begins one ordinary breath;
+// it does not refill air on each hazard turn.
+{
+ const dose={name:'Consumable Effect' as const,sourceId:'equipment:WQhnfj1LbrEzvh8z',applicationId:'activation:preventive-dose',value:1,expiresAtSeconds:3600};
+ const withDose=(expiresAtSeconds:number)=>({...base,partyConditions:{...base.partyConditions,[scoutPc.id]:[{...dose,expiresAtSeconds}]}});
+ const enter=(progress:SavedSessionProgress)=>planPitAction(pitSession,progress,pitParty,{kind:'enter',actorId:scoutPc.id,transactionId:'pit-water-breathing',grabEdge:false},()=>10)!;
+ const long=enter(withDose(3600)),short=enter(withDose(6));
+ assert.ok(long?.pitEncounter&&short?.pitEncounter);
+ assert.equal(long.pitEncounter.breath,undefined);
+ assert.equal(short.pitEncounter.breath,undefined);
+ const round=(progress:SavedSessionProgress)=>{
+  let current=progress;
+  for(let step=0;step<3&&current.pitEncounter!.round===1;step++)current=planPitAction(pitSession,current,pitParty,{kind:'end'},never)!;
+  assert.equal(current.pitEncounter!.round,2);
+  return current;
+ };
+ const sustained=round(long),expired=round(short);
+ assert.equal(sustained.pitEncounter!.breath,undefined);
+ assert.ok(expired.pitEncounter!.breath);
+ assert.equal(expired.pitEncounter!.breath!.lastTurn,0);
+ assert.equal(expired.partyConditions?.[scoutPc.id]?.some(c=>c.sourceId===dose.sourceId),false);
+ const forged={...base,partyConditions:{...base.partyConditions,[scoutPc.id]:[{...dose,sourceId:'equipment:unknown'}]}};
+ assert.equal(enter(forged),undefined);
+ assert.equal(pitCheckpointIssue(pitSession,expired,pitParty.map(p=>p.id)),undefined);
+ assert.equal(base.partyConditions?.[scoutPc.id]?.length,0);
+}
+
 // Existing Natural Swimmer acquisition is honored by the live pit's paid
 // vertical Swim action, with no Athletics roll and no extra action cost.
 {

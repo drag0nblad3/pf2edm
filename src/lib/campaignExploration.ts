@@ -103,20 +103,24 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       const action=context.action==='make-impression'?'make-impression':'request';
       if((hasRangerAnimalEmpathy(actor)||ancestryPermission)&&hotspot.skill==='diplomacy'&&!!actor.skills?.diplomacy&&validDc(hotspot.dc)&&
         Number.isFinite(context.minutes)&&context.minutes>=1&&['make-impression','simple-request'].includes(context.action))
-        checks.push({actor,label:ancestryPermission?'Diplomacy · Animal Communication':'Diplomacy · Animal Empathy',modifier:explorationSkillModifier(actor,'diplomacy')+stackModifiers([...sessionSkillModifiers(actor,'diplomacy'),...familiarSkillSupport(actor,'diplomacy',context.action==='make-impression'?'make-impression':undefined),...ancestrySocialModifiers(actor,'diplomacy',action,hotspot.targetTraits)]).total,dc:ancestrySocialCheckDC(actor,'diplomacy',action,hotspot.dc!),actionSkill:'diplomacy'});
+        checks.push({actor,label:ancestryPermission?'Diplomacy · Animal Communication':'Diplomacy · Animal Empathy',modifier:explorationSkillModifier(actor,'diplomacy',action,{targetTraits:hotspot.targetTraits,extra:[...sessionSkillModifiers(actor,'diplomacy'),...familiarSkillSupport(actor,'diplomacy',context.action==='make-impression'?'make-impression':undefined),...ancestrySocialModifiers(actor,'diplomacy',action,hotspot.targetTraits)]}),dc:ancestrySocialCheckDC(actor,'diplomacy',action,hotspot.dc!),actionSkill:'diplomacy'});
       continue; // Lore and unqualified Diplomacy cannot bypass the permission.
     }
     if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
       if(hotspot.undeadEmpathy&&skill!=='diplomacy')continue;
-      const base=explorationSkillModifier(actor,skill,baseAuthoredSkillAction(hotspot.checkAction));
-      if(!Number.isSafeInteger(base))continue;
       const action=baseAuthoredSkillAction(hotspot.checkAction);
+      const context={targetTraits:hotspot.targetTraits,performanceSpecialty:hotspot.performanceSpecialty};
+      const base=explorationSkillModifier(actor,skill,action,context);
+      if(!Number.isSafeInteger(base))continue;
       const support=familiarSkillSupport(actor,skill,action);
       const authored=authoredSkillModifiers(hotspot,actor,skill);
-      const modifiers=[...sessionSkillModifiers(actor,skill),...authored,...support,...investigation];
-      const modifier=action==='force-open-pry'?pryingCheckModifier(actor,base,[...authored,...support]):action==='climb'||action==='gather-information'||action==='decipher-writing'||action==='perform'
-        ?resolveContextualFeatCheck(actor,action,skill,base,modifiers).total
-        :kit?toolkitCheckModifier(actor,skill,kit,[...support,...authored,...investigation]):base+stackModifiers(modifiers).total;
+      const contextual=action==='climb'||action==='gather-information'||action==='decipher-writing'||action==='perform'
+        ?resolveContextualFeatCheck(actor,action,skill,0).trace.map(t=>t.modifier):[];
+      const extra=[...authored,...support,...investigation,...contextual];
+      const modifiers=[...sessionSkillModifiers(actor,skill),...extra];
+      const modifier=action==='force-open-pry'?pryingCheckModifier(actor,undefined,extra):kit
+        ?toolkitCheckModifier(actor,skill,kit,extra,action,context)
+        :explorationSkillModifier(actor,skill,action,{...context,extra:modifiers});
       const tool=action==='force-open-pry'?ownedPryingTool(actor):undefined;
       const label=authoredSkillLabel(hotspot,skill)+(action==='force-open-pry'?(tool?(tool.bonus?' · Levered crowbar':' · '+ADVENTURERS_KIT_NAME):' · No kit or levered crowbar'):'');
       checks.push({actor,label,modifier,dc:ancestrySocialCheckDC(actor,skill,action,hotspot.dc),...(hotspot.checkAction?{actionSkill:skill}:{})});
@@ -212,8 +216,7 @@ export function resolveForensicFollowUp(hotspot:ExplorationHotspot,check:Explora
  const source='feats:Ws9JlysHcFoz6WAQ';
  if(!follow||!actor||hotspot.checkAction!=='recall-knowledge-forensic'||check?.actionSkill!=='medicine'||!['success','criticalSuccess'].includes(degree??'')||isDniFeat('Forensic Acumen',source)||!ownsActionSource(actor,source)||(effectiveExplorationSkillRank(actor,'medicine')??0)<2||!actor.skills?.[follow.skill]||!validDc(follow.dc))return;
  if(!['arcana','crafting','medicine','nature','occultism','religion','society'].includes(follow.skill))return;
- const base=explorationSkillModifier(actor,follow.skill,'recall-knowledge');
- const modifier=base+stackModifiers([...sessionSkillModifiers(actor,follow.skill),...familiarSkillSupport(actor,follow.skill,undefined),{source:'Forensic Acumen',type:'circumstance',value:Math.max(2,(effectiveExplorationSkillRank(actor,'medicine')??0)/2)}]).total;
+ const modifier=explorationSkillModifier(actor,follow.skill,'recall-knowledge',{extra:[...sessionSkillModifiers(actor,follow.skill),...familiarSkillSupport(actor,follow.skill,undefined),{source:'Forensic Acumen',type:'circumstance',value:Math.max(2,(effectiveExplorationSkillRank(actor,'medicine')??0)/2)}]});
  const clue:ExplorationHotspot={id:hotspot.id+':forensic-follow-up',label:'Forensic follow-up',description:'Immediate Recall Knowledge',skill:follow.skill,dc:follow.dc,isSecret:true,outcomes:follow.outcomes};
  const result=resolveExplorationAttempt(clue,{actor,label:follow.skill,modifier,dc:follow.dc},roll);
  return result?.check?{...result,check:result.check,skill:follow.skill,flag:follow.setFlagOnSuccess,seed:follow.noticesSeedId}:undefined;

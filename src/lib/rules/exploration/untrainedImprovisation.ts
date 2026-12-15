@@ -3,7 +3,7 @@ import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {explorationTemporaryLores,mutagenLoreSubject,projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers} from '../integration/timedConsumableEffects';
 import {wornLoreModifiers} from '../imports/wornLoreModifiers';
-import {resolveWornItemModifier} from '../imports/wornItemModifiers';
+import {resolveWornItemModifier,type WornCheckContext} from '../imports/wornItemModifiers';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 import type {AttributeKey,CharacterSheet,ImportedFeat,SkillKey} from '../../../types/pf2e';
 import {ALL_SKILLS} from '../../pf2eRules';
@@ -36,7 +36,17 @@ function untrainedAttributeBonus(owner:Owner,rank:number|undefined,base:number,a
  if(!owner.feats?.some(f=>!f.sourceLink&&!f.publishedFeatSourceId&&!f.id?.startsWith('feats:')&&f.name.trim().toLowerCase()==='untrained improvisation'&&f.sourceBook===source.src&&f.actions==='passive'&&f.level>=3&&f.level<=owner.level))return projected;
  return Math.max(projected,owner.level>=7?owner.level:owner.level>=5?owner.level-1:owner.level-2);
 }
-export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,action?:string,context?:{itemTraits?:readonly string[];extra?:readonly NumericModifier[]}):number{
+/** Authored action identities are more specific than the catalog's ordinary
+ * action slugs. Only explicit context can establish target or specialty. */
+export type ExplorationSkillContext={itemTraits?:readonly string[];targetTraits?:readonly string[];performanceSpecialty?:string;extra?:readonly NumericModifier[]};
+function wornExplorationContext(action:string|undefined,context?:ExplorationSkillContext):WornCheckContext{
+ const aliases:Readonly<Record<string,string>>={'make-impression':'make-an-impression','make-impression-noble':'make-an-impression','impersonate-simple':'impersonate','impersonate-noble-simple':'impersonate','force-open-pry':'force-open','track-settlement':'track'};
+ const normalized=action?(aliases[action]??action):undefined;
+ const specialty=context?.performanceSpecialty;
+ const wornAction=normalized==='perform'&&specialty?('perform:'+(specialty==='oratory'?'orating':specialty)):normalized;
+ return {action:wornAction,itemTraits:context?.itemTraits,target:context?.targetTraits?{traits:context.targetTraits}:undefined};
+}
+export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,action?:string,context?:ExplorationSkillContext):number{
  const stat=actor.skills?.[skill];
  if(!stat)return 0;
  const projection=projectExplorationTemporarySkill(actor,skill),raw=projection?.base??stat.modifier;
@@ -47,7 +57,7 @@ export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,act
  // Source-native sheets expose an unprojected item base for correct stacking.
  // Actual authored Track/Lie/etc. provide the scope, not the hotspot prose.
  const mods=[...timedConsumableSkillModifiers(actor.persistentConditions??[],skill,action),...(context?.extra??[])];
- if(actor.passiveItemBase==='pathbuilder-skill-perception-v1')return resolveWornItemModifier(actor,skill,base,mods,{action:action==='track-settlement'?'track':action,itemTraits:context?.itemTraits}).total;
+ if(actor.passiveItemBase==='pathbuilder-skill-perception-v1')return resolveWornItemModifier(actor,skill,base,mods,wornExplorationContext(action,context)).total;
  if(!mods.length)return base;
  return base+stackModifiers(mods).total;
 }

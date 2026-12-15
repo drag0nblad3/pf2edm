@@ -1,3 +1,8 @@
+import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutagenSkills';
+import {classFeatTrapDisableRank} from '../rules/combat/classFeatPassives';
+import {sessionSkillModifiers} from './challengeChecks';
+import {explorationSkillModifier} from '../rules/exploration/untrainedImprovisation';
+import archive from '../../data/compendium/source-databases/hazards-001.json';
 import type {CharacterSheet,Combatant,CombatEncounterData,ExplorationScene,SessionModule} from '../../types/pf2e';
 import {STARSTONE_AREA_HAZARD_BINDINGS} from '../../data/campaigns/starstone/hazardPlacements';
 import {projectHazardCampaignActors} from './hazardCampaignActors';
@@ -10,7 +15,6 @@ import {commitResolution,type RuleSnapshot} from '../rules/core/transactions';
 import {publishedAreaDisableChecks,type AreaDisableSkill} from '../rules/exploration/publishedAreaDisable';
 import {settlePublishedAreaEntry} from '../rules/exploration/publishedAreaHazardTransactions';
 import {dieRollerFromRandom} from '../rules/resolution/checks';
-import {challengeModifier} from './challengeChecks';
 import {canUseHazardToolkit} from './hazardCampaignActors';
 import {ownedToolkit,toolkitCheckModifier} from '../equipmentToolkits';
 import {ordinaryHazardActor} from './sideOfficeHazard';
@@ -48,13 +52,17 @@ function available(scene:ExplorationScene,p:SavedSessionProgress,party:readonly 
 }
 export function preparePublishedHazardDisable(p:SavedSessionProgress,pc:CharacterSheet,sourceId:string,skill:AreaDisableSkill){
  const evidence=publishedAreaDisableChecks(sourceId).find(e=>e.statistic===skill),projection=ordinaryHazardActor(p,pc),stat=pc.skills?.[skill];
- if(!evidence||!projection||!stat||![0,2,4,6,8].includes(stat.profRank)||stat.profRank<evidence.minimumRank||
+ if(!evidence||!projection||!stat||![0,2,4,6,8].includes(stat.profRank)||
   combatActionRestrictions(projection.actor,{id:'disable-a-device',traits:['manipulate']}).length)return;
  if(skill==='thievery'&&!canUseHazardToolkit(pc,p)||skill!=='thievery'&&projection.held.freeHands<1)return;
  const live={...pc,currentHp:p.partyHp[pc.id],persistentConditions:p.partyConditions?.[pc.id]??[]};
- const modifier=skill==='thievery'?toolkitCheckModifier(live,skill,ownedToolkit([pc],'thievery')):challengeModifier(live,skill);
+ const traits=archive.records[sourceId as keyof typeof archive.records]?.system.traits.value as readonly string[]|undefined;
+ const effective=effectiveExplorationSkillRank(live,skill)??stat.profRank;
+ const rank=skill==='thievery'?classFeatTrapDisableRank({...live,side:'pc'},traits,effective):effective;
+ if(rank<evidence.minimumRank)return;
+ const modifier=skill==='thievery'?toolkitCheckModifier(live,skill,ownedToolkit([pc],'thievery'),[],'disable-a-device'):explorationSkillModifier(live,skill,'disable-a-device',{extra:sessionSkillModifiers(live,skill)});
  if(!Number.isSafeInteger(modifier))return;
- return {evidence,actor:{id:projection.actor.id,currentHp:live.currentHp,statistic:skill,modifier,rank:stat.profRank}};
+ return {evidence,actor:{id:projection.actor.id,currentHp:live.currentHp,statistic:skill,modifier,rank}};
 }
 export function areaApproachChoices(scene:ExplorationScene,p:SavedSessionProgress,party:readonly CharacterSheet[]):{action:AreaApproach;label:string}[]{
  const ready=available(scene,p,party);
