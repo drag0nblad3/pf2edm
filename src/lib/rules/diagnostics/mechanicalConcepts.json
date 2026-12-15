@@ -2662,5 +2662,14 @@
       "symbol": "planAtomicSaveAreaGroups"
     },
     "testCandidate": "tests/rules-atomic-strike.primitive-spell-area.cases.ts"
+  },
+  {
+    "id": "composition.repeated-target-occurrences",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/effectRegistry.ts",
+      "symbol": "effectOccurrenceKey"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts"
   }
 ]

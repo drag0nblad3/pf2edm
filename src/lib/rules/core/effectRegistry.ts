@@ -12,6 +12,8 @@ export interface EffectInvocation {
   readonly index: number;
   /** Present only for target-scoped effects. Root context remains unchanged. */
   readonly targetId?: string;
+  /** Zero-based occurrence within a source-reviewed repeated recipient group. */
+  readonly targetOccurrence?: number;
   /** Stable namespace for this effect occurrence, independent of display name. */
   readonly occurrenceId: string;
   /** Resolved only by the transaction runner, never request input. */
@@ -31,6 +33,8 @@ export interface EffectHandler<S> {
   readonly recipientOutput?:true;
   /** Explicit opt-in: handler must use targetId and occurrenceId for recipient authority. */
   readonly targetScoped?: true;
+  /** Explicit receipt and settlement support for repeated target occurrences. */
+  readonly repeatedTargetScoped?: true;
   /** Pure preflight: schema, supported variants and required dependencies.
    * Must not roll, consume resources or evaluate future check outcomes. */
   validate(state: Readonly<S>, invocation: EffectInvocation): readonly RuleIssue[];
@@ -46,10 +50,18 @@ const outcomeEvent=(v:EffectInvocation,result:OutcomeState):RuleEvent=>{
   const {instance,actorId,targetIds,actionId}=v.action.context;
   if(!instance)throw Error('Missing composed effect execution instance');
   return {id:v.occurrenceId+':outcome',type:'effect.outcome',transactionId:instance.rootId,actorId,actionId,targetIds:v.targetId===undefined?[...targetIds]:[v.targetId],instance,
-    data:{effectId:v.effect.id,occurrenceId:v.occurrenceId,status:result.status,...(result.outcome===undefined?{}:{outcome:result.outcome}),...(result.values===undefined?{}:{values:result.values}),...(result.recipients===undefined?{}:{recipients:result.recipients})}};
+    data:{effectId:v.effect.id,occurrenceId:v.occurrenceId,status:result.status,...(result.outcome===undefined?{}:{outcome:result.outcome}),...(result.values===undefined?{}:{values:result.values}),...(result.recipients===undefined?{}:{recipients:result.recipients}),...(v.targetOccurrence===undefined?{}:{targetOccurrence:v.targetOccurrence})}};
 };
-const occurrenceKey=(instanceId:string,effectId:string,targetId?:string):string=>
-  JSON.stringify(targetId===undefined?[instanceId,effectId]:[instanceId,effectId,targetId]);
+export const effectOccurrenceKey=(instanceId:string,effectId:string,targetId?:string,targetOccurrence?:number):string=>
+  JSON.stringify(targetId===undefined?[instanceId,effectId]:targetOccurrence===undefined?[instanceId,effectId,targetId]:[instanceId,effectId,targetId,targetOccurrence]);
+const occurrenceKey=effectOccurrenceKey;
+function repeatedGroup(action:PreparedAction,effect:EffectDefinition){
+ return effect.recipientGroup!==undefined&&action.definition.target.groups?.some(g=>g.key===effect.recipientGroup&&g.repeat===true)===true;
+}
+function dependencyOccurrence(v:EffectInvocation,producer:EffectDefinition|undefined,targetId?:string){
+ if(!producer)throw Error('Missing preceding effect definition');
+ return occurrenceKey(v.action.context.instance!.id,producer.id,targetId,repeatedGroup(v.action,producer)?v.targetOccurrence:undefined);
+}
 const gateAllows=(invocation:EffectInvocation,outcomes:ReadonlyMap<string,OutcomeState>):boolean=>{
   const {effect,action,targetId}=invocation;
   if(effect.selectedBy){
@@ -60,8 +72,7 @@ const gateAllows=(invocation:EffectInvocation,outcomes:ReadonlyMap<string,Outcom
   if(!effect.when)return true;
   return effectOutcomeTests(effect.when).every(test=>{
     const dependency=action.definition.effects.find(e=>e.id===test.effectId);
-    const prior=outcomes.get(occurrenceKey(action.context.instance!.id,test.effectId,
-      dependency?.scope==='target'?targetId:undefined));
+    const prior=outcomes.get(dependencyOccurrence(invocation,dependency,dependency?.scope==='target'?targetId:undefined));
     if(!prior)throw Error('Missing required preceding effect outcome');
     return prior.status==='completed'&&prior.outcome!==undefined&&test.outcomes.includes(prior.outcome);
   });
@@ -73,7 +84,7 @@ function withInput(v:EffectInvocation,results:ReadonlyMap<string,OutcomeState>):
  const read=v.effect.read;if(!read)return v;
  const producer=v.action.definition.effects.find(e=>e.id===read.effectId)!;
  const target=producer.scope==='target'?(v.targetId??v.action.context.targetIds[0]):undefined;
- const prior=results.get(occurrenceKey(v.action.context.instance!.id,read.effectId,target));
+ const prior=results.get(dependencyOccurrence(v,producer,target));
  const value=prior?.values?.[read.output];
  if(prior?.status!=='completed'||typeof value!=='number'||!Number.isSafeInteger(value)||value<0)throw Error('Missing prior native numeric output');
  return {...v,inputValue:value};
@@ -112,8 +123,9 @@ export class EffectRegistry<S> {
     if(!instance)throw Error('Missing effect execution instance');
     return action.definition.effects.flatMap((effect,index)=>{
       const targets=effect.scope==='target'?(effect.recipientGroup===undefined?action.context.targetIds:action.context.recipientGroups?.[effect.recipientGroup]??[]):[undefined];
-      return targets.map(targetId=>({action,effect,index,...(targetId===undefined?{}:{targetId}),
-        occurrenceId:occurrenceKey(instance.id,effect.id,targetId)}));
+      const repeat=repeatedGroup(action,effect);
+      return targets.map((targetId,ordinal)=>({action,effect,index,...(targetId===undefined?{}:{targetId}),...(repeat?{targetOccurrence:ordinal}:{}),
+        occurrenceId:occurrenceKey(instance.id,effect.id,targetId,repeat?ordinal:undefined)}));
     });
   }
   /** Validate every dependency before any effect or payment, including
@@ -126,7 +138,7 @@ export class EffectRegistry<S> {
     if(declarations||groups){
       const candidates=targets.map(id=>({id}));
       const bound=declarations&&groups&&Object.keys(groups).length===declarations.length&&declarations.every(d=>Object.hasOwn(groups,d.key)&&Array.isArray(groups[d.key]))?
-        selectRecipientGroups(declarations.map(d=>({key:d.key,candidates,ids:groups[d.key],policy:{min:d.min,max:d.max}})),action.definition.target.groupOverlap!):undefined;
+        selectRecipientGroups(declarations.map(d=>({key:d.key,candidates,ids:groups[d.key],policy:{min:d.min,max:d.max,repeat:d.repeat}})),action.definition.target.groupOverlap!):undefined;
       if(!bound?.ok||new Set(bound.groups.flatMap(g=>g.targets.map(t=>t.id))).size!==targets.length)
         issues.push({code:'invalid-recipient-groups',ruleId:action.definition.id,message:'Named groups must bind the authoritative root roster with declared cardinality and overlap'});
     }
@@ -135,6 +147,7 @@ export class EffectRegistry<S> {
     for(const effect of action.definition.effects){
       const target=effect.scope==='target';
       if(effect.recipientGroup!==undefined&&(!target||!declarations?.some(d=>d.key===effect.recipientGroup)))issues.push({code:'invalid-effect-group',ruleId:effect.id,message:'Effect recipient group is not declared'});
+      if(repeatedGroup(action,effect)&&(!this.handlers.get(effect.type)?.repeatedTargetScoped||effect.selectedBy!==undefined))issues.push({code:'unsupported-repeat-target',ruleId:effect.id,message:'Repeated group needs an explicitly occurrence-safe native handler; dynamic subsets are distinct'});
       if(effect.selectedBy!==undefined&&(!target||!prior.get(effect.selectedBy)?.recipientOutput))issues.push({code:'invalid-recipient-selection',ruleId:effect.id,message:'Target leaf requires an earlier native recipient selection'});
       if(this.handlers.get(effect.type)?.recipientOutput&&target)issues.push({code:'invalid-recipient-producer',ruleId:effect.id,message:'Recipient selection must be action-wide'});
       if(target&&this.handlers.get(effect.type)?.targetScoped!==true)

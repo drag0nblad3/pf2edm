@@ -91,7 +91,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
   return {data,origin,recipient,instance,authority,originId:origin.id} as const;
  }
  return {fanout:'independent',handler:{
-  type:environmental?'primitive.native-environment-save':type,targetScoped:true,outcomes:degrees,
+  type:environmental?'primitive.native-environment-save':type,targetScoped:true,repeatedTargetScoped:true,outcomes:degrees,
   validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:environmental?'environment-save-preflight':'primitive-save-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v,rng){
    const {data,origin,recipient,instance,authority,originId}=invoke(state,v);

@@ -92,13 +92,13 @@ assert.deepEqual(initial.state,{actions:3,hp:20,penalty:0,dc:17,save:7,effectRan
 console.log('Composable effect outcomes: spell/creature branches, shared check/counteract primitives, skip propagation, complete preflight, pending history, atomic rejection and replay.');
 
 /** Target scope uses the same resolver, payment, event history and mutation path. */
-effects.register({type:'target.check',targetScoped:true,outcomes:degrees,validate:(_s,v)=>v.targetId&&v.action.context.targetIds.includes(v.targetId)?[]:issue(v.effect.id,'Missing target'),
+effects.register({type:'target.check',targetScoped:true,repeatedTargetScoped:true,outcomes:degrees,validate:(_s,v)=>v.targetId&&v.action.context.targetIds.includes(v.targetId)?[]:issue(v.effect.id,'Missing target'),
  begin:(s,v,rng)=>{rolls++;const natural=checkedDie(dieRollerFromRandom(rng),20);return {status:'continue',outcome:evaluateCheckDegree(natural,natural+s.save,s.dc),changes:[],events:[],trace:[]};}});
 effects.register({type:'target.window',targetScoped:true,validate:(_s,v)=>v.targetId?[]:issue(v.effect.id,'Missing target'),
  begin:(_s,v)=>v.targetId==='a'?{status:'continue',changes:[],events:[],trace:[]}:
  {status:'pending',windowId:v.occurrenceId+':window',choices:[{id:'target-reaction',reactorId:v.targetId!,eventId:v.occurrenceId,actionId:'fixture:reaction'}],continuation:{target:v.targetId!}},
  resume:(_s,v,c,d)=>{assert.deepEqual(c,{target:v.targetId});assert.equal(d.choiceId,null);return {status:'continue',changes:[],events:[],trace:[]};}});
-effects.register({type:'target.damage',targetScoped:true,validate:(_s,v)=>v.targetId?[]:issue(v.effect.id,'Missing target'),
+effects.register({type:'target.damage',targetScoped:true,repeatedTargetScoped:true,validate:(_s,v)=>v.targetId?[]:issue(v.effect.id,'Missing target'),
  begin:(_s,v)=>({status:'continue',changes:[change(v.occurrenceId,v.action.definition.source,v.targetId!,'hp',-4)],events:[],trace:[]})});
 const targetCheck={id:'target-check',type:'target.check',scope:'target' as const,data:{}};
 const targetDamage={id:'target-damage',type:'target.damage',scope:'target' as const,data:{},when:{effectId:'target-check',outcomes:['failure','criticalFailure']}};
@@ -234,4 +234,16 @@ import {nativeTargetSelection} from '../src/lib/rules/core/nativeTargetSelection
  const events=result.snapshot.receipts[0].events.filter(e=>e.type==='effect.outcome'&&e.data.effectId==='target-check');
  assert.deepEqual(events.map(e=>[e.targetIds[0],e.data.status]),[['a','skipped'],['b','completed'],['c','completed']]);
  assert.deepEqual(result.snapshot.receipts[0].events.find(e=>e.type==='effect.outcome'&&e.data.effectId==='choose')?.data.recipients,['b','c']);
+}
+
+// The same creature can receive independent checked occurrences without
+// duplicate receipt IDs or applying one check's degree to another hit.
+{
+ const action=register({...base('fixture:repeat-target'),target:{kind:'creature',min:2,max:2,groups:[{key:'hits',min:3,max:3,repeat:true}],groupOverlap:'disjoint'},effects:[{...targetCheck,recipientGroup:'hits'},{...targetDamage,recipientGroup:'hits'}]});
+ const grouped=new ActionResolver(registry,{...ports,...effects.ports(ports.mutate),context:(s,a,r,i)=>({...ports.context(s,a,r,i),recipientGroups:{hits:['a','b','a']}})});
+ let i=0;const result=grouped.execute(initial,{...request(action),targetIds:['a','b']},0,{next:()=>[.2,.8,.2][i++]});
+ assert.equal(result.status,'completed',JSON.stringify(result));assert.equal(i,3);assert.equal(result.snapshot.state.hp,12);assert.equal(result.snapshot.state.actions,1);
+ const events=result.snapshot.receipts[0].events.filter(e=>e.type==='effect.outcome');
+ assert.equal(new Set(events.map(e=>e.id)).size,6);
+ assert.deepEqual(events.filter(e=>e.data.effectId==='target-damage').map(e=>[e.targetIds[0],e.data.targetOccurrence,e.data.status]),[['a',0,'completed'],['b',1,'skipped'],['a',2,'completed']]);
 }
