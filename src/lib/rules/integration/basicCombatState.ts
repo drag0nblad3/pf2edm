@@ -45,6 +45,7 @@ import {assertRegenerationMutation} from './nativeRegenerationAuthority';
 import {FORCED_STEP_EFFECT} from './bosunPike';
 import {SOURCE_IMMUNITY_EFFECT,applySourceImmunity} from './combatSourceImmunity';
 import {applySpecialMovementChange} from './specialMovementChecks';
+import {applyBalanceFall,BALANCE_FALL} from './terrainBalance';
 import {applyLegacyMovementPlacement} from '../combat/legacyBoardMovement';
 import {applyMovementEntryDamage} from './movementEntryConsequences';
 import { applyMidTurnStunSettlement } from './combatTurnSettlement';
@@ -255,6 +256,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type.startsWith('strike.')||change.type===FORCED_STEP_EFFECT)return applyStrikeChange(state,change,regeneration,geometry?.encounter.id,geometry);
   if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration,tiles,board);
   if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone')return applySpecialMovementChange(state,change);
+  if(change.type===BALANCE_FALL)return applyBalanceFall(state,change);
   if(change.type===SCUTTLE_STEP){
     if(!board||!tiles)throw Error('Missing reaction Step geometry');
     return applyScuttleChange(state,change,{encounter:board,tileMap:tiles});

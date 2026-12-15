@@ -27,6 +27,7 @@ import {strikePilotIssues,STRIKE} from './atomicStrike';
 import {beginStrikePhase,resumeStrikePhase,defensiveCandidates,applyDefensiveReaction} from './strikeWindows';
 import {resolveMovementEntry} from './movementEntryConsequences';
 import {ladderClimbDc} from './transformedObjectItems';
+import {beforeTerrainBalance,balanceDifficultCells} from './terrainBalance';
 import {blockingMovementEnemies,startSpecialMovement,beforeSpecialMovementStep,finishSpecialMovement,resolveJumpStep} from './specialMovementChecks';
 
 export function createBoardMovementHandler(geometry?:GroundGeometry){
@@ -99,7 +100,10 @@ return createMovementWindowHandler<Combatant[]>({
       const cell=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true).get(tileKey(to.x,to.y));
       return cell?{spentFt:cell.cost,ruggedUsed:false}:null;
     }
-    const profile=movementTraversalProfile(actor,mode,state,geometry.encounter,geometry.tileMap);
+    const baseProfile=movementTraversalProfile(actor,mode,state,geometry.encounter,geometry.tileMap);
+    // A successful Balance treats the surface as difficult terrain for the rest of this move.
+    const balanced=balanceDifficultCells(state,geometry,progress);
+    const profile=balanced?.size?{...baseProfile,temporaryDifficult:new Set([...baseProfile.temporaryDifficult??[],...balanced])}:baseProfile;
     const followerIds=new Set(clingingFollowers(actor,state).map(a=>a.id));
     const foes=blockingMovementEnemies(actor,to,state).filter(c=>!followerIds.has(c.id));
     const gusting=mode==='fly'&&gustingFlightChild(actor,invocation);
@@ -134,7 +138,13 @@ return createMovementWindowHandler<Combatant[]>({
     return spentFt<=allowance?{spentFt,ruggedUsed:step.ruggedUsed}:null;
   },
   start:(state,invocation)=>startSpecialMovement(state,invocation),
-  beforeStep:(state,invocation,from,to,index,path,random)=>path.kind==='jump'&&geometry?resolveJumpStep(state,invocation,to,geometry,random):beforeSpecialMovementStep(state,invocation,from,to,index,random,ladderClimbDc(path,geometry?.tileMap)),
+  beforeStep:(state,invocation,from,to,index,path,random,progress)=>{
+    if(path.kind==='jump'&&geometry)return resolveJumpStep(state,invocation,to,geometry,random);
+    const special=beforeSpecialMovementStep(state,invocation,from,to,index,random,ladderClimbDc(path,geometry?.tileMap));
+    if(special.status==='disrupted')return special;
+    const balance=beforeTerrainBalance(state,invocation,from,to,index,random,geometry,progress,movementMode(invocation.action.definition.id));
+    return balance?{...special,...balance,changes:[...special.changes,...balance.changes],events:[...special.events,...balance.events]}:special;
+  },
   finish:(state,invocation,path,_status,random)=>{
     const outcome=finishSpecialMovement(state,invocation,path,geometry,random);
     const actor=actorFor(state,invocation.action.context.actorId);

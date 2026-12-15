@@ -6648,6 +6648,15 @@
       "sourceFingerprint": "e82ef0de48d9c05a410a6a535c99d36b4095312ffd730702d1a8a2b19ba397ad",
       "target": "ally",
       "attackWard": "will"
+    },
+    {
+      "sourceId": "spells:Wu0xFpewMKRK3HG8",
+      "sourceFingerprint": "b1f92ef56eb412c50a3af9fda52d56c5756f5c46e951f9ec56ceb1405f3910ca",
+      "target": "area",
+      "balanceSurface": true,
+      "manualFollowups": [
+        "Target a single object instead of an area."
+      ]
     }
   ]
 }

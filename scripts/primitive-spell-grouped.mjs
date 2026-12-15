@@ -138,7 +138,7 @@ export function armedCheckBonusProgramRow(s,review,{cantrip,focus,traits,cost,ra
  return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles};
 }
 
-export {areaRiders,fixedGroundAreaRow,nextAttackFortuneProgramRow} from './primitive-spell-area-programs.mjs';
+export {areaRiders,fixedGroundAreaRow,nextAttackFortuneProgramRow,balanceSurfaceAreaRow} from './primitive-spell-area-programs.mjs';
 export { weaponRuneProgramRow } from './primitive-spell-weapon-runes.mjs';
 
 /** Source-owned independent riders, outside attack degree gates. */
