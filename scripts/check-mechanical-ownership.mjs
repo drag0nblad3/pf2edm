@@ -9,9 +9,21 @@ import {pathToFileURL} from 'node:url';
 const rules=[
  {symbol:'addOrUpdateCondition',owner:'src/lib/rules/integration/combatConditionGrants.ts',storage:'src/lib/rules/combat/conditionState.ts',vitality:'src/lib/rules/integration/dyingState.ts'},
  {symbol:'resolveDamagePackets',owner:'src/lib/rules/integration/combatDamageMitigation.ts',storage:'src/lib/damagePackets.ts'},
+ // These broader vitality checks are initially ratchets, not a blanket ban:
+ // construction/repair and persisted session projections have distinct policy.
+ {symbol:'healHp',owner:'src/lib/rules/integration/combatHealing.ts',storage:'src/lib/rules/effects/vitality.ts',vitality:'src/lib/rules/integration/constructVitality.ts',ratchet:true},
+ {symbol:'currentHp arithmetic',owner:'src/lib/rules/integration/combatDamage.ts',storage:'src/lib/rules/integration/combatHealing.ts',vitality:'src/lib/rules/integration/dyingState.ts',ratchet:true},
 ];
 const regexEscape=s=>s.replace(/[.*+?^$\u007b\u007d()|[\]\\]/g,'\\$&');
+/** Candidate direct HP arithmetic: deliberately narrow lexical guard. It
+ * includes shield and construction arithmetic until reviewed, and does not
+ * pretend to identify assignments through arbitrary aliases or helper values. */
+export function rawHpArithmetic(source){
+ const writes=/\bcurrentHp\s*(?::|=(?!=))\s*([^;{}\n]+)|\bcurrentHp\s*(?:\+\+|--|\+=|-=)/g;
+ return [...source.matchAll(writes)].filter(m=>m[1]===undefined||/\bcurrentHp\b/.test(m[1])&&/[+-]/.test(m[1])).length;
+}
 export function rawCalls(source,symbol){
+ if(symbol==='currentHp arithmetic')return rawHpArithmetic(source);
  const aliases=new Set([symbol]);
  for(const match of source.matchAll(/\bimport\s+(?:type\s+)?\{([^}]+)\}\s+from\s+['"][^'"]+['"]/g)){
   for(const part of match[1].split(',')){
@@ -28,7 +40,7 @@ export function ownershipViolations(path,before,after){
   const previous=rawCalls(before,rule.symbol),current=rawCalls(after,rule.symbol);
   // All gameplay routes are migrated. Only encounter hydration retains
   // its three existing initialization calls; vitality owns derived state.
-  const limit=rule.symbol==='addOrUpdateCondition'&&path==='src/lib/rules/combat/encounterInitialization.ts'?Math.min(previous,3):0;
+  const limit=rule.ratchet?previous:rule.symbol==='addOrUpdateCondition'&&path==='src/lib/rules/combat/encounterInitialization.ts'?Math.min(previous,3):0;
   return current>limit?[{path,symbol:rule.symbol,previous,current,limit,owner:rule.owner}]:[];
  });
 }
