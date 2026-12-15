@@ -51,6 +51,7 @@ import {validateSpellPoint} from './spellTargeting';
 import {primitiveLinkedRecipient} from './primitiveSpellRecipients';
 export {primitiveEmanationTargets,primitiveLinkedRecipient} from './primitiveSpellRecipients';
 import {hasLegacyDynamicEffects} from './combatReadProjection';
+import {nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {sorcerousPotency,vitalityRecipientMode,isLiving,receivesVoidHealing,vitalSpellDice} from '../../spellEffects';
 import {witchConditionValue} from './witchHexEffects';
@@ -98,10 +99,14 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(caster.mountedOnId||caster.mountedRiderId||target.mountedOnId||target.mountedRiderId||target.mergedFamiliar)return 'Linked actors not migrated';
  // Recheck aura membership after commit.
  if(state.some(a=>a.compiledEffects?.groups.some(k=>k.auraParent))&&!g.reviewedAuras)return 'Missing reviewed aura authority';
- if(g.regeneration?.grants.length||state.some(a=>a.regenerationState)||hasLegacyDynamicEffects(state,false))return 'Dynamic encounter authority not migrated';
+ // Regeneration runs through the damage owner when the encounter supplies its grants.
+ const regen=nativeRegenerationIssue(state,g.encounter?.id,g.regeneration);if(regen)return regen;
+ if(hasLegacyDynamicEffects(state,false))return 'Dynamic encounter authority not migrated';
  const damaging=profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation)==='damage':profile.row.target==='enemy'||!!profile.area;
  if(profile.vitality&&damaging&&caster.feats?.some(f=>f.name.toLowerCase()==='panic the dead')&&profile.vitality.energy==='vitality')return 'Owned damage rider not migrated';
- if(damaging&&(unresolvedDamageReaction(state,target.id,true,false)||target.reactionAvailable&&target.feats?.some(f=>['nimble dodge','orc ferocity'].includes(f.name.toLowerCase()))))return 'Defensive response not migrated';
+ // Before-damage reactions open the ordinary damage windows when the board offers them. Nimble Dodge
+ // (attack spells) and Orc Ferocity have no spell window yet.
+ if(damaging&&(unresolvedDamageReaction(state,target.id,true,g.defensiveWindows===true)||target.reactionAvailable&&target.feats?.some(f=>f.name.toLowerCase()==='orc ferocity'||f.name.toLowerCase()==='nimble dodge'&&profile.row.traits.includes('attack'))))return 'Defensive response needs reaction windows';
  if(profile.row.traits.includes('attack')){
   const sc=ownedSpellStatistic(caster,plan);
   if(!sc||!Number.isSafeInteger(sc.attackBonus)||profile.row.traits.includes('sanctified')&&caster.traits?.some(t=>['holy','unholy'].includes(t)))return 'Attack statistic or sanctification not migrated';
@@ -138,7 +143,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   if(!eligible(state,origin.id,target.id))return;
   const amount=Math.max(sorcerousPotency(origin,plan.castKind,rank),witchConditionValue(origin,'Stoke the Heart'),psycheDamageBonus(origin,spell,plan.castKind,origin.spellcasters?.[plan.casterIndex]));
   const damageHealingMark=reviewedDamageHealingMark(row.sourceId,row.sourceFingerprint,rank);
-  return {ordinarySettlementAuthorized:true,...(damageHealingMark?{damageHealingMark}:{}),saveType:profile.vitality?'fortitude':spell.saveType,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,spellDamageBonus:{amount,rank},...(castDC!==undefined?{persistentSource:{kind:'spell' as const,rank,dc:castDC}}:{}),...(sharedFormula?{sharedFormula:profile.vitality&&sharedFormula===rank+'d8'?vitalSpellDice(origin,row.name,rank):sharedFormula}:{}),...(profile.emanation||profile.area?{finishSharedArea:true as const}:{}),...(profile.vitality?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
+  return {ordinarySettlementAuthorized:true,responseWindows:g.defensiveWindows===true,...(g.regeneration?.grants.length?{regeneration:g.regeneration}:{}),...(damageHealingMark?{damageHealingMark}:{}),saveType:profile.vitality?'fortitude':spell.saveType,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,spellDamageBonus:{amount,rank},...(castDC!==undefined?{persistentSource:{kind:'spell' as const,rank,dc:castDC}}:{}),...(sharedFormula?{sharedFormula:profile.vitality&&sharedFormula===rank+'d8'?vitalSpellDice(origin,row.name,rank):sharedFormula}:{}),...(profile.emanation||profile.area?{finishSharedArea:true as const}:{}),...(profile.vitality?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
  },undefined,g.defensiveWindows?g:undefined);
  const healing=nativePrimitiveHealing(lookup,eligible,undefined,(state,originId,recipientId,source)=>{
   const target=state.find(a=>a.id===recipientId);

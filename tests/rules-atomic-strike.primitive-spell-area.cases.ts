@@ -766,3 +766,44 @@ import {resumeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpel
  assert.ok(after.currentHp<500&&after.currentHp>=500-18);
 }
 console.log('Fireball: a Hero Point save reroll opens the ordinary save window and replays.');
+// A recipient's before-damage reaction (Magic Shield block) opens the damage window on the board.
+{
+ const spell=resolvePrimitiveSpell('Fireball',3,'arcane',5);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:5,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const ward={...saveEnemy,id:'fb-ward',name:'Warded',side:'pc' as const,x:6,y:6,currentHp:500,maxHp:500,tempHp:0,resistances:[],weaknesses:[],immunities:[],reactionAvailable:true,heroPoints:0,conditions:[{name:'Magic Shield' as const,value:5}]};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,ward]),option=buildCastOptions(caster).find(o=>o.spell.name==='Fireball')!;
+ const request=compiledAreaSpellRequest('fb-ward-cast',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},{x:6,y:6},initial.state,option.spell,geometry)!;
+ const board={...geometry,outcomeWindows:true,defensiveWindows:true};
+ const asked=executeCompiledEffectSpell(initial,request,0,board,{next:()=>.5});
+ assert.equal(asked.status,'pending',JSON.stringify(asked.status==='rejected'?asked.issues:asked.status));
+ const pending=asked.snapshot.pending!,block=pending.choices.find(c=>c.reactorId===ward.id)!;assert.ok(block);
+ const done=resumeCompiledEffectSpell(asked.snapshot,{id:'fb-ward-block',transactionId:pending.request.id,windowId:pending.windowId!,choiceId:block.id},asked.snapshot.revision,board,{next:()=>.5});
+ assert.equal(done.status,'completed',JSON.stringify(done.status==='rejected'?done.issues:done.status));
+ const declined=resumeCompiledEffectSpell(asked.snapshot,{id:'fb-ward-decline',transactionId:pending.request.id,windowId:pending.windowId!,choiceId:null},asked.snapshot.revision,board,{next:()=>.5});
+ assert.equal(declined.status,'completed');
+ const hp=(r:typeof done)=>r.snapshot.state.find(c=>c.id===ward.id)!.currentHp;
+ assert.ok(hp(done)>hp(declined),'the block prevents some damage');
+ assert.equal(done.snapshot.state.find(c=>c.id===ward.id)!.reactionAvailable,false);
+}
+console.log('Fireball: a Magic Shield block opens the ordinary damage window and replays.');
+// Regeneration: spell damage of a deactivating type suppresses it; other damage cannot kill.
+{
+ const spell=resolvePrimitiveSpell('Fireball',3,'arcane',5);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:5,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const troll={...saveEnemy,id:'fb-regen',name:'Regenerator',x:6,y:6,currentHp:5,maxHp:60,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:false};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,id:'fb-regen-encounter',gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,troll]),option=buildCastOptions(caster).find(o=>o.spell.name==='Fireball')!;
+ const request=compiledAreaSpellRequest('fb-regen-cast',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},{x:6,y:6},initial.state,option.spell,geometry)!;
+ const cast=(types:string[])=>{
+  const regeneration={encounterId:geometry.encounter.id,grants:[{recipientId:troll.id,sourceId:'fixture:regeneration',amount:10,deactivationTypes:types,activation:'active' as const}],recipientTurnIndices:new Map([[troll.id,0]])};
+  const g={...geometry,regeneration};
+  const r=executeCompiledEffectSpell(initial,request,0,g,{next:()=>.01});
+  assert.equal(r.status,'completed',JSON.stringify(r.status==='rejected'?r.issues:r.status));
+  return r.snapshot.state.find(c=>c.id===troll.id)!;
+ };
+ const acidOnly=cast(['acid']),fire=cast(['fire']);
+ assert.equal(acidOnly.defeated??false,false,'active regeneration keeps it from dying');
+ assert.ok(fire.defeated||fire.conditions.some(c=>c.name==='Dying'),'fire turns regeneration off for the hit');
+}
+console.log('Fireball: regeneration counts spell damage types for deactivation and death.');
