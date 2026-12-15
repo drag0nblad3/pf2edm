@@ -76,7 +76,7 @@ for(const entry of report.effects){
 assert.ok(rankCount>0);
 console.log('Foundry ranked effect runtime materialization: '+rankCount+' literal rank definitions validated.');
 
-import {collectPortableCompiledEffects,restorePortableCompiledEffects,portableCompiledIssue} from '../src/lib/rules/integration/portableCompiledEffects';
+import {collectPortableCompiledEffects,restorePortableCompiledEffects,portableCompiledIssue,transferPortableCompiledInventory} from '../src/lib/rules/integration/portableCompiledEffects';
 import {hero} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 {
  const party=[{id:'a'},{id:'b'}],origin={...hero,id:'comb-pc-a',sourceCharacterId:'a',side:'pc' as const,masterCombatantId:undefined},target={...hero,id:'comb-pc-b',sourceCharacterId:'b',side:'pc' as const,masterCombatantId:undefined};
@@ -88,12 +88,16 @@ import {hero} from './rules-atomic-strike.core-reactions-checkpoints.cases';
  assert.deepEqual(saved.b.state.groups[0].duration,{kind:'elapsed',expiresAtSeconds:160});
  const restored=restorePortableCompiledEffects(saved,party,'b',136)!;
  assert.equal(restored.groups[0].id,'portable');
- assert.deepEqual(restored.groups[0].duration,{kind:'turns',actorId:origin.id,boundary:'start',remaining:4,elapsedExpiresAtSeconds:160});
- assert.equal(resolveCompiledEffectModifier(restored,target.id,'fortitude').total,1);
+ assert.deepEqual(restored.groups[0].duration,{kind:'elapsed',expiresAtSeconds:160});
+ assert.equal(resolveCompiledEffectModifier(restored,target.id,'fortitude',[],undefined,{nowSeconds:136}).total,1);
+ assert.equal(resolveCompiledEffectModifier(restored,target.id,'fortitude',[],undefined,{nowSeconds:160}).total,0);
  assert.equal(restorePortableCompiledEffects(saved,party,'b',160),undefined);
  assert.equal(restorePortableCompiledEffects(saved,party,'b',117),undefined);
  assert.equal(restorePortableCompiledEffects(saved,party,'b',undefined),undefined);
- assert.ok(portableCompiledIssue(saved,[{id:'b'}]));
+ assert.equal(portableCompiledIssue(saved,[{id:'b'}]),undefined);
+ const transferred=transferPortableCompiledInventory(saved,party,[{id:'b'}],136);
+ assert.equal(transferred.b.state.groups[0].ownerId,origin.id);
+ assert.deepEqual(restorePortableCompiledEffects(transferred,[{id:'b'}],'b',136)?.groups[0].duration,{kind:'elapsed',expiresAtSeconds:160});
  assert.deepEqual(collectPortableCompiledEffects(party,[origin,{...target,compiledEffects:state}],'first',160),{});
 }
 
@@ -111,4 +115,26 @@ import {projectPortableExplorationEffects,explorationCompiledModifiers} from '..
   assert.deepEqual(explorationCompiledModifiers(at(117),selector),[]);
  }
  assert.deepEqual(explorationCompiledModifiers({...at(159),id:'a'},'perception'),[]);
+}
+
+import {validateLiveCompiledEffects as validateCarriedLive} from '../src/lib/rules/integration/liveCompiledEffects';
+{
+ const party=[{id:'b'}],recipient='comb-pc-b',enemy='combatant-enemy-previous-fight';
+ const target={...hero,id:recipient,sourceCharacterId:'b',side:'pc' as const,masterCombatantId:undefined};
+ const origin={...hero,id:enemy,side:'enemy' as const,defeated:true,masterCombatantId:undefined};
+ const source={id:'spell-effects:enemy-carried-fixture',name:'Finite penalty',kind:'spell' as const,origin:'test'};
+ const def:CompiledEffectDefinition={source,duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{id:source.id+'/rule:0',kind:'modifier',selectors:['fortitude'],type:'status',value:-2,predicate:{all:[]},requiresEffectTraits:false}]};
+ const applied=activateCompiledEffect(emptyCompiledEffects(),def,{id:'hostile-effect',originId:enemy,recipientId:recipient,clock:{kind:'combat',encounterId:'old',turnOwnerId:enemy,phase:'during-turn',nowSeconds:100}});
+ const exported=collectPortableCompiledEffects(party,[origin,{...target,compiledEffects:applied}],'old',118);
+ assert.equal(exported.b.state.groups[0].ownerId,enemy);
+ const restored=restorePortableCompiledEffects(JSON.parse(JSON.stringify(exported)),party,'b',136)!;
+ assert.equal(validateCarriedLive(restored,recipient,new Set([recipient])),undefined);
+ assert.equal(resolveCompiledEffectModifier(restored,recipient,'fortitude',[],undefined,{nowSeconds:136}).total,-2);
+ assert.equal(resolveCompiledEffectModifier(restored,recipient,'fortitude',[],undefined,{nowSeconds:160}).total,0);
+ const afterTurn=advanceCompiledEffects(restored,{kind:'turn',actorId:enemy,boundary:'start'}).state;
+ assert.deepEqual(afterTurn.groups,restored.groups);
+ assert.equal(advanceCompiledEffects(afterTurn,{kind:'time',nowSeconds:160}).state.groups.length,0);
+ const oldTurnOnly=activateCompiledEffect(emptyCompiledEffects(),{...def,duration:{kind:'next-turn-boundary',subject:'origin',boundary:'end'}},{id:'turn-bound',originId:enemy,recipientId:recipient,clock:{kind:'combat',encounterId:'old',turnOwnerId:enemy,phase:'during-turn',nowSeconds:100}});
+ assert.deepEqual(collectPortableCompiledEffects(party,[origin,{...target,compiledEffects:oldTurnOnly}],'old',118),{});
+ assert.ok(validateCarriedLive(oldTurnOnly,recipient,new Set([recipient])));
 }
