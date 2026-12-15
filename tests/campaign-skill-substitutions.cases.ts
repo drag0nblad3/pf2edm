@@ -347,3 +347,27 @@ import {lookupEquipment as lookupLoreGear} from '../src/lib/equipmentCompendium'
   assert.equal(resolveExplorationCheck(h,[{...actor,lores:[{...actor.lores[0],modifier:modifier+3}]}],'auto')?.modifier,modifier+3,id);
  }
 }
+
+// Authored secret Perception checks use the same source-scoped owners as
+// native combat checks. No target traits are inferred from a scene title.
+import {challengePerceptionModifier} from '../src/lib/campaigns/challengeChecks';
+{
+ const sense:ExplorationHotspot={id:'sense-forebear',label:'Read the creature',description:'Determine intent',checkAction:'sense-motive',isSecret:true,dc:20,targetTraits:['fey'],outcomes:{success:'Read',failure:'Unclear'}};
+ const feat={...classifyImportedFeat('Entreat with Forebears','Class',2),publishedFeatSourceId:'feats:EaIczkGVI5DUo3c9'};
+ const plain={...base,className:'Sorcerer' as const,subclass:'Fey Bloodline',level:2,perception:9,feats:[],persistentConditions:[]};
+ const actor={...plain,feats:[feat]};
+ assert.equal(resolveExplorationCheck(sense,[actor],'auto')?.modifier,10);
+ assert.equal(resolveDialogueCheck({...sense},[actor],'auto')?.modifier,10);
+ assert.equal(resolveDialogueAttempt({...sense},[actor],'auto',()=>10)?.succeeded,true);
+ assert.equal(resolveDialogueAttempt({...sense},[plain],'auto',()=>10)?.succeeded,false);
+ assert.equal(resolveExplorationCheck({...sense,targetTraits:['humanoid']},[actor],'auto')?.modifier,9);
+ assert.equal(resolveExplorationCheck({...sense,targetTraits:undefined},[actor],'auto')?.modifier,9);
+ assert.equal(resolveExplorationCheck({...sense,checkAction:'detect-shapechanged-disguise'},[actor],'auto')?.modifier,10);
+ assert.equal(challengePerceptionModifier(actor),9);
+ assert.equal(resolveExplorationCheck(sense,[{...actor,subclass:'Angelical Bloodline'}],'auto')?.modifier,9);
+ const devilFeat={...classifyImportedFeat("Devil's Advocate",'Ancestry',1),slot:'ancestry-1' as const,sourceLink:undefined,publishedFeatSourceId:'feats:8nF3r3NHW2uSRgwb'};
+ const human={...plain,ancestry:'Human',heritage:'Versatile Human',feats:[devilFeat]};
+ assert.equal(resolveExplorationCheck({...sense,targetTraits:['devil']},[human],'auto')?.modifier,11);
+ assert.equal(resolveExplorationCheck({...sense,targetTraits:['fiend']},[human],'auto')?.modifier,9);
+ assert.equal(challengePerceptionModifier(human),9);
+}
