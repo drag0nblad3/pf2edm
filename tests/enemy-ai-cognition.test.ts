@@ -87,6 +87,21 @@ assert.equal(decideEnemyAction(relentless, [relentless, ...pcs], encounter, new 
 const pressed = { ...tired };
 assert.equal(decideEnemyAction(pressed, [pressed, ...pcs], { ...encounter, enemyDifficulty: 'challenging' }, new Map(), 1, [], [], undefined, () => 0).type, 'strike');
 
+// The ordinary decision path shares the native active-hostile roster.
+{
+ const npc=body('allied-npc',5,4,'ally');
+ const fallen=body('fallen-pc',4,3,'pc',{currentHp:0,conditions:[{name:'Dying',value:1}]});
+ const asleep=body('unconscious-pc',3,4,'pc',{conditions:[{name:'Unconscious'}]});
+ const empty=body('zero-hp-pc',4,5,'pc',{currentHp:0});
+ const decide=(targets:Combatant[])=>decideEnemyAction(ghoul,[ghoul,...targets],encounter,new Map(),1,[],[],undefined,()=>0);
+ const chosen=decide([fallen,asleep,empty,npc]);
+ assert.equal(chosen.type,'strike');
+ assert.equal(chosen.targetId,npc.id);
+ assert.equal(decide([fallen,asleep,empty]).type,'end');
+ const unseen={...npc,conditions:[{name:'Undetected' as const,vsId:ghoul.id}]};
+ assert.equal(decide([unseen]).type,'end');
+ assert.equal(decide([{...unseen,conditions:[{name:'Undetected' as const,vsId:'another-enemy'}]}]).targetId,npc.id);
+}
 console.log('Enemy cognition: sentience, difficulty pressure, bounded choice, Int data and AI wiring passed.');
 
 // Fixed creature ranges are hard ceilings in both preferred and fallback
