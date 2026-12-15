@@ -10,11 +10,12 @@ import {ALL_SKILLS} from '../../pf2eRules';
 import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
 import {ownedUntrainedProficiency} from '../imports/ownedGrantRuntime';
 type Owner={id?:string;level:number;feats?:readonly ImportedFeat[]};
-/** Investigator level-three check-only proficiency, shared across combat and
- * authored Recall Knowledge. Unknown or already modified bases fail closed. */
+/** Native Investigator feature or the source-owned archetype grant. Both
+ * use check-only proficiency; unknown or already modified bases fail closed. */
 export function keenRecollectionProficiency(owner:Owner&{className?:string},skill:SkillKey,rank:number|undefined,base:number,attributes:Partial<Record<AttributeKey,number>>|undefined):number{
  const ability=ALL_SKILLS.find(s=>s.key===skill)?.ability;
- return owner.className?.trim().toLowerCase()==='investigator'&&Number.isSafeInteger(owner.level)&&owner.level>=3&&owner.level<=20&&rank===0&&ability&&Number.isSafeInteger(base)&&base===attributes?.[ability]?owner.level:0;
+ if(!Number.isSafeInteger(owner.level)||owner.level<3||owner.level>20||rank!==0||!ability||!Number.isSafeInteger(base)||base!==attributes?.[ability])return 0;
+ return owner.className?.trim().toLowerCase()==='investigator'||ownedArchetypeGrant({...owner,side:'pc'},'keenRecollection')?owner.level:0;
 }
 /** Native check-only proficiency; require the exact source and a decomposed
  * attribute-only base. Never changes rank, passive DC or trained-action access. */

@@ -848,3 +848,38 @@ import {twofoldTineIntensified} from '../src/lib/rules/integration/magusTwofoldT
  assert.ok(second.route.route==='resolver'&&second.route.result.status==='completed',JSON.stringify(second.route));
  assert.equal(second.snapshot.state.find(a=>a.id===magus.id)?.weaponAttemptsThisTurn?.[1]?.twofoldTineWeaponId,left.id);
 }
+
+// The level-2 dedication grants the same case and Clue In machinery without
+// granting the native class's later improvement or methodology features.
+import {planAuthoredInvestigation,authoredInvestigationModifiers} from '../src/lib/rules/exploration/investigationCases';
+{
+ const dedication=classifyImportedFeat('Investigator Dedication','Archetype',2);
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',2));
+ const pc={...sheet,feats:[dedication],daily:undefined,currentHp:sheet.maxHp,persistentConditions:[]};
+ const owner:Combatant={...hero,id:'archetype-investigator',className:'Fighter',level:2,feats:[dedication],reactionAvailable:true,conditions:[],languages:['Common']};
+ const ally:Combatant={...hero,id:'archetype-ally',conditions:[],languages:['Common']};
+ const foe:Combatant={...blocker,id:'archetype-case',side:'enemy',level:3,defeated:false,currentHp:10};
+ const weaker:Combatant={...foe,id:'weaker-case',level:1};
+ const lead=assignDefaultInvestigation([owner,ally,weaker,foe],false)[0];
+ assert.equal(lead.investigationTargetId,foe.id);
+ assert.equal(investigationCheckModifier(lead,foe.id),1);
+ assert.equal(investigationCheckModifier({...lead,level:9},foe.id),1);
+ assert.equal(investigationCheckModifier(lead,weaker.id),0);
+ assert.equal(assignDefaultInvestigation([owner,foe],true)[0].investigationTargetId,undefined);
+ const clock={encounterId:'archetype-clue',round:1,nowSeconds:100};
+ const tiles=new Map();
+ assert.equal(clueInBonus(lead,ally,foe,clock,tiles),1);
+ assert.equal(spendClueIn(lead,ally,foe,clock,tiles).reactionAvailable,false);
+ const topic={investigationTopicId:'authored-case',opensInvestigation:true as const,checkAction:'make-impression' as const};
+ const opened=planAuthoredInvestigation(pc,topic,100,0,true)!;
+ assert.ok(opened);assert.equal(opened.extraMinutes,1);
+ const active={...pc,daily:opened.daily};
+ assert.equal(authoredInvestigationModifiers(active,topic.investigationTopicId)[0]?.value,1);
+ assert.equal(authoredInvestigationModifiers({...active,level:9},topic.investigationTopicId)[0]?.value,1);
+ assert.deepEqual(authoredInvestigationModifiers(active,'unrelated-case'),[]);
+ assert.equal(planAuthoredInvestigation(active,{...topic,investigationTopicId:'new-case'},101,0),undefined);
+ for(const feats of [[],[{...dedication,publishedFeatSourceId:'feats:wrong'}]]){
+  assert.equal(assignDefaultInvestigation([{...owner,feats},foe],false)[0].investigationTargetId,undefined);
+  assert.equal(planAuthoredInvestigation({...pc,feats},topic,100,0),undefined);
+ }
+}

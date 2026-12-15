@@ -8,11 +8,13 @@ import {canTellMonsterHunter} from './monsterHunter';
 import type {Combatant} from '../../../types/pf2e';
 import {isDniFeat} from '../../compendium/contentDni';
 import {ownsActionSource} from '../exploration/authoredSkillActions';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 const ON_CASE='class-features:6FasgIXUJ1X8ekRn';
 const PURSUE_LEAD='actions:xTK2zsWFyxSJvYbX';
 function ownsInvestigation(actor:Combatant):boolean{
- return actor.side==='pc'&&!actor.masterCombatantId&&actor.className==='Investigator'&&
-  !isDniFeat('On the Case',ON_CASE)&&!isDniFeat('Pursue a Lead',PURSUE_LEAD)&&ownsActionSource(actor,ON_CASE);
+ return actor.side==='pc'&&!actor.masterCombatantId&&
+  !isDniFeat('On the Case',ON_CASE)&&!isDniFeat('Pursue a Lead',PURSUE_LEAD)&&
+  (actor.className==='Investigator'&&ownsActionSource(actor,ON_CASE)||!!ownedArchetypeGrant(actor,'investigator'));
 }
 /** Interim campaign policy, not the full RAW mystery system. Resolve once from
  * actual spawned enemies, never a campaign encounter list or display name.
@@ -24,7 +26,7 @@ export function assignDefaultInvestigation(state:Combatant[],ambush:boolean):Com
 }
 /** Only callers that establish a relevant investigative check use this bonus. */
 export function investigationCheckModifier(actor:Combatant,targetId:string):number{
- return ownsInvestigation(actor)&&actor.investigationTargetId===targetId&&!!targetId?(actor.level>=9?2:1):0;
+ return ownsInvestigation(actor)&&actor.investigationTargetId===targetId&&!!targetId?(actor.className==='Investigator'&&actor.level>=9?2:1):0;
 }
 
 const CLUE_IN='actions:25WDi1cVUrW92sUj';
