@@ -9,7 +9,7 @@ import {ActionResolver} from '../core/actionResolver';
 import {equalJson} from '../core/predicates';
 import type {RuleSnapshot} from '../core/transactions';
 import type {CompiledEffectDefinition} from '../effects/compiledEffects';
-import {lookupCreature} from '../../bestiary';
+import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
@@ -36,8 +36,8 @@ const effectId='bestiary-effects:TjRZbd52qWPjTbNT';
  * only the FlatModifier payload). No named condition or per-ability executor.
  * Additional source forms can use the same timed-modifier route. */
 export function bindEnemyModifier(a:Combatant,id:string,g:StrikeGeometry):Binding|undefined{
- const placed=g.encounter.enemies.find(e=>e.id===a.sourceEnemyId),root=placed?.compendiumId&&lookupCreature(placed.compendiumId);
- if(a.side!=='enemy'||!placed||!root||a.id!=='comb-en-'+placed.id+'-'+g.encounter.enemies.indexOf(placed)||a.level!==placed.level)return;
+ const placed=ownedEnemyPlacement(a,g.encounter),root=placed?.compendiumId&&lookupCreature(placed.compendiumId);
+ if(!placed||!root||a.level!==placed.level)return;
  for(const row of root.abilities){
   const key=row.slug??row.name.toLowerCase().replace(/\s+/g,'-');
   if(id!==idFor(root.id,key)||row.action!=='action'||row.actions!==1||!same([...row.traits].sort(),[...traits].sort()))continue;
