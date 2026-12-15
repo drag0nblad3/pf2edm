@@ -58,3 +58,24 @@ for(const invalid of [
  {...fixedAid,feats:[]},
 ])assert.throws(()=>decode(withAid(invalid)),/Invalid prepared Aid Assurance/);
 console.log('Prepared Aid Assurance checkpoint: JSON round-trip and invalid choices passed.');
+
+
+// Toolkit check scopes reuse the real combat statistic and the verified
+// equipment projection; no bonuses on an unrelated treatment or passive DC.
+import {combatToolkitCheck,type CombatToolkitFacts} from '../src/lib/rules/integration/combatToolkits';
+import {projectWornSkillState} from '../src/lib/rules/imports/wornItemModifiers';
+{
+ const wear=(name:string,id:string)=>projectWornSkillState({...base,inventory:undefined,equipment:[name],wornItemRules:[{sourceId:id,invested:true}],passiveItemBase:'pathbuilder-skill-perception-v1'})!;
+ const healing:CombatToolkitFacts={kind:'healing',sourceId:'equipment:SGkOHFyBbzWdBk8D',bonus:1,worn:true,nativeBaseVerified:true};
+ const repair:CombatToolkitFacts={kind:'repair',sourceId:'equipment:aDsdYMPpVc8hOnM5',bonus:1,worn:true,nativeBaseVerified:true};
+ const actor={...medic,conditions:[],feats:[],skills:{...medic.skills,medicine:8,crafting:8},skillRanks:{...medic.skillRanks,medicine:2 as const,crafting:2 as const},
+  wornSkillState:wear("Medic's Armband (Greater)",'equipment:IwDKK7t6yz0Q8I62')};
+ assert.ok(actor.wornSkillState.sourceIds.includes('equipment:IwDKK7t6yz0Q8I62'));
+ const without={...actor,wornSkillState:{...actor.wornSkillState,sourceIds:[],included:{...actor.wornSkillState.included,medicine:0}}};
+ assert.equal(combatToolkitCheck(actor,'medicine',healing,[],'administer-first-aid'),combatToolkitCheck(without,'medicine',healing,[],'administer-first-aid')+1);
+ assert.equal(combatToolkitCheck(actor,'medicine',healing,[],'battle-medicine'),combatToolkitCheck(without,'medicine',healing,[],'battle-medicine'));
+ const apparatus={...actor,wornSkillState:wear('Inexplicable Apparatus','equipment:V9iVPhIk980GT6A2')};
+ assert.ok(apparatus.wornSkillState.sourceIds.includes('equipment:V9iVPhIk980GT6A2'));
+ assert.equal(combatToolkitCheck(apparatus,'crafting',repair,[],'repair'),combatToolkitCheck(without,'crafting',repair,[],'repair')+2);
+ assert.equal(combatToolkitCheck(apparatus,'crafting',repair),combatToolkitCheck(without,'crafting',repair));
+}

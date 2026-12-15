@@ -61,3 +61,17 @@ const robustAuthority=()=>({ordinaryRollAuthorized:true,originTraits:[],treatmen
 const robustResult=commitReviewedAfflictionBoundary({snapshot,application},snapshot.revision,p,b,clock,robustAuthority,{next:()=>.49});
 assert.equal(robustResult.status,'completed');
 assert.equal(robustResult.value.snapshot.receipts.at(-1).events[0].data.degree,'criticalSuccess');
+
+
+// Rolled Treat Poison uses the existing Guidance candidate; the eight-hour
+// Treat Disease action does not assume a one-round spell remains armed.
+{
+ const armed={...medic,conditions:[{name:'Guidance'},{name:'Guidance Armed'}]};
+ assert.equal(resolveAfflictionTreatment(target,armed,work).total,attempt.total+1);
+ assert.equal(resolveAfflictionTreatment(target,{...armed,conditions:[{name:'Guidance'}]},work).total,attempt.total);
+ const disease={definition:p.definition,state:application.state,recipientId:patient.id,originId:medic.id,dc:p.save.dc};
+ const longWork={...work,completedAt:28800,natural:10};
+ const ordinary=resolveAfflictionTreatment(disease,practitioner,longWork);
+ assert.ok(ordinary);
+ assert.equal(resolveAfflictionTreatment(disease,{...practitioner,conditions:armed.conditions},longWork).total,ordinary.total);
+}

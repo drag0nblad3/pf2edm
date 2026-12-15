@@ -1,3 +1,4 @@
+import {consumeGuidance} from '../../playerRules';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -8,7 +9,7 @@ import {readyHealingToolkitItem} from './combatToolkits';
 import {persistentPoisonChoices,settlePersistentAfflictionTreatment} from './afflictionConditions';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
-import {assuranceResult} from '../exploration/medicineFeats';
+import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
 import type {StrikeGeometry} from './atomicStrike';
 import type {GroundGeometry} from './groundMovement';
@@ -28,7 +29,7 @@ function eligible(state:readonly Combatant[],actorId:string,targetId:string|unde
    actor.id!==target.id&&(!withinCreatureReach(actor,target,5)||checkCreatureLine(actor,target,g.tileMap,5,true).blocked)||
    typeof instanceId!=='string')return;
  const item=readyHealingToolkitItem(actor),kit=item?.toolkit,choice=persistentPoisonChoices(target.conditions,target.id,now).find(c=>c.id===instanceId);
- const fixed=assured?assuranceResult(actor,'medicine',actor.level,actor.skillRanks?.medicine??0):undefined;
+ const fixed=assured&&choice?resolveSkillAssurance(actor,'medicine',choice.dc)?.total:undefined;
  if(!item||!kit||!choice||kit.bonus!==0&&kit.bonus!==1||assured&&fixed===undefined)return;
  const work=(natural:number)=>({practitionerId:actor.id,startedAt:now,completedAt:now,...(assured?{assuranceTotal:fixed!}:{natural}),toolkit:{sourceId:kit.sourceId,itemId:item.id,ownerId:actor.sourceCharacterId!,bonus:kit.bonus as 0|1},activityAuthorized:true as const});
  const plan=(natural:number)=>settlePersistentAfflictionTreatment(target.conditions,target.id,choice.id,actor,work(natural),target);
@@ -60,5 +61,9 @@ export function applyPoisonTreatmentChange(state:readonly Combatant[],change:Sta
  if(change.type!==POISON_TREATMENT||JSON.stringify(change.source)!==JSON.stringify(source)||!p||typeof d.natural!=='number'||p.assured&&d.natural!==10)throw Error('Unbound poison treatment');
  const result=p.plan(d.natural);
  if(!result||d.total!==result.treatment.total||d.degree!==result.treatment.degree||d.value!==result.treatment.value)throw Error('Poison treatment replay mismatch');
- return state.map(c=>c.id===p.target.id?{...c,conditions:result.conditions}:c);
+ return state.map(c=>{
+  const conditions=c.id===p.target.id?result.conditions:c.conditions;
+  const settled=c.id===p.actor.id&&!p.assured?consumeGuidance(conditions):conditions;
+  return settled===c.conditions?c:{...c,conditions:settled};
+ });
 }

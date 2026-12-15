@@ -63,7 +63,7 @@ function eligible(state:readonly Combatant[],actorId:string,targetId:string|unde
 type Plan=NonNullable<ReturnType<typeof eligible>>;
 function resolve(state:readonly Combatant[],p:Plan,g:StrikeGeometry,roll:DieRoller){
  const natural=p.assured?10:checkedDie(roll,20);
- const total=p.fixed??natural+combatToolkitCheck(p.actor,'medicine',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)}]);
+ const total=p.fixed??natural+combatToolkitCheck(p.actor,'medicine',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)}],'administer-first-aid');
  const degree=evaluateCheckDegree(natural,total,p.choice.dc);
  let next=state.map(c=>c.id===p.actor.id&&!p.assured?{...c,conditions:consumeGuidance(c.conditions)}:c);
  let recovery=false,damage=0;
