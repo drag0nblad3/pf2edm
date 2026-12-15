@@ -13,7 +13,7 @@ export function SessionDebriefView({context}: {context:SessionRunnerViewContext}
   return (<>
       {/* ==================== NODE TYPE: DEBRIEF & PER-CHARACTER CHANGES ==================== */}
       {currentNode.type === 'debrief' && (() => {
-        const record = {...buildCompletedRecord(currentNode),gameTime:completeSessionGameTime(context.restClock),recoveryState:captureChapterRecovery(context.restClock,context.battleMedicineImmunity)};
+        const record = {...buildCompletedRecord(currentNode),gameTime:completeSessionGameTime(context.restClock),partyCompiledEffects:context.partyCompiledEffects,recoveryState:captureChapterRecovery(context.restClock,context.battleMedicineImmunity)};
         const handoffText = buildChatHandoffPacket(
           {
             ...campaign,

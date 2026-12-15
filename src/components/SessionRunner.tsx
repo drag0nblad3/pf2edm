@@ -1,3 +1,4 @@
+import {chapterEntryCompiledEffects} from '../lib/campaigns/chapterCompiledEffects';
 import {projectPortableExplorationEffects} from '../lib/rules/integration/portableCompiledEffects';
 import {planAuthoredInvestigation} from '../lib/rules/exploration/investigationCases';
 import {explorationInspectionAvailable,spendExplorationInspection} from '../lib/rules/integration/investigatorInspection';
@@ -127,7 +128,7 @@ export const SessionRunner: React.FC<SessionRunnerProps> = (props) => {
       const issue=sessionResumeIssue(saved,session,party)??(!saved.sessionFlags.includes('challenge-complete:'+saved.currentNodeId)?challengeResumeIssue(sessionProgressKey(campaign.id,session.id),session.nodes[saved.currentNodeId],campaignStorage,saved):undefined);
       if(issue)return {ok:false as const,reason:issue};
     }
-    try{chapterEntryRecovery(campaign,session,party);}catch{return {ok:false as const,reason:'Invalid committed recovery clock'};}
+    try{const entry=chapterEntryRecovery(campaign,session,party);chapterEntryCompiledEffects(campaign,session.id,party,entry.clock);}catch{return {ok:false as const,reason:'Invalid committed recovery or effect clock'};}
     const restored=restoreRestrictedSessionCasters(campaign,party,saved?(saved.partyCasters??{}):undefined,saved?'resume':'new-session');
     if(!restored.ok)return restored;
     const casters=Object.fromEntries(restored.party.map(p=>{
@@ -212,7 +213,8 @@ function useSessionRunnerController({
   });
 
   const entryRecovery=chapterEntryRecovery(campaign,session,party);
-  const [partyCompiledEffects,setPartyCompiledEffects]=useState<NonNullable<SavedSessionProgress['partyCompiledEffects']>>(()=>savedProgress?.partyCompiledEffects??{});
+  const [entryCompiledEffects]=useState(()=>chapterEntryCompiledEffects(campaign,session.id,party,entryRecovery.clock));
+  const [partyCompiledEffects,setPartyCompiledEffects]=useState<NonNullable<SavedSessionProgress['partyCompiledEffects']>>(()=>savedProgress?savedProgress.partyCompiledEffects??{}:entryCompiledEffects);
   const [partyConditions, setPartyConditions] = useState<Record<string, ConditionInstance[]>>(() => {
     const defaults = chapterEntryConditions(party,entryRecovery.clock);
     return savedProgress?.partyConditions ? { ...defaults, ...savedProgress.partyConditions } : defaults;
@@ -406,7 +408,7 @@ function useSessionRunnerController({
     setPartyFocus(baseline.focus);
     setPartyCasters(baseline.casters);
     setPartyHeroPoints(Object.fromEntries(party.map((p) => [p.id, 1])));
-    setPartyConditions(chapterEntryConditions(party,entryRecovery.clock));setPartyCompiledEffects({});
+    setPartyConditions(chapterEntryConditions(party,entryRecovery.clock));setPartyCompiledEffects(structuredClone(entryCompiledEffects));
     setBattleMedicineImmunity(entryRecovery.battleMedicineImmunity);
     setPartyDaily(baseline.daily);
     setHotspotGmDetails({});
