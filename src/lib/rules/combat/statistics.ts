@@ -39,7 +39,7 @@ import {publishedKickbackModifiers} from '../imports/publishedKickback';
 import {pointBlankActive} from '../integration/fighterStances';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
-import { effectiveShieldWeapon, activeSkillStratagem, strikeRangeIncrement, barbarianEffectSaveBonus, adrenalineRushBonus, rangerPreyActive } from '../../playerRules';
+import { guidanceBonus, effectiveShieldWeapon, activeSkillStratagem, strikeRangeIncrement, barbarianEffectSaveBonus, adrenalineRushBonus, rangerPreyActive } from '../../playerRules';
 import { oracleCurseSaveModifiers, oracleCursePerceptionModifiers, oracleCurseAttackModifiers } from '../../oracleClass';
 import {combatAncestrySocialModifiers} from '../../ancestrySocialPassives';
 import {projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
@@ -167,6 +167,7 @@ export function resolveSeekPerception(c:Combatant,targetId:string,sought?:{dista
  const hunting=rangerPreyActive(c,targetId);
  const investigation=investigationCheckModifier(c,targetId);
  return resolveCombatPerceptionCheck(c,{action:'seek',seekTarget:sought,hearingBased:!nonAuditory,againstActorId:targetId},[
+  {source:'guidance',type:'status',value:guidanceBonus(c.conditions)},
   {source:'Hunt Prey',type:'circumstance',value:hunting?2:0},
   {source:'Clue In',type:'circumstance',value:clueBonus},
   {source:investigation?'Pursue a Lead':'Skill Stratagem',type:'circumstance',value:investigation+(activeSkillStratagem(c,targetId)?1:0)},

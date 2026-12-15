@@ -105,20 +105,20 @@ const placements: Readonly<Record<string, readonly SceneHazardPlacement[]>> = {
   id:STARSTONE_NOOSE_PLACEMENT.placementId,sourceId:STARSTONE_NOOSE_PLACEMENT.sourceId,name:'Web Lurker Noose',level:2,complex:false,resolution:'manual',
   searchArea:{sceneId:STARSTONE_NOOSE_PLACEMENT.sceneId,label:'Search the abandoned culvert alcove'},
   location:'An optional dry culvert alcove, apart from Milo’s drop. A short overhead web lifts the scout 2.5 feet above clear level ground; other agents wait on the adjacent safe ledge with access to the lower web anchor.',
-  gmGuidance:'The native noose Strike, Grabbed, Escape and recurring damage apply. Allies on the ledge may Strike the published AC 18, Hardness 0, HP 10 mechanism to release the scout. The normal culvert investigation remains accessible. Disable and unusual rescue responses remain unbound.',
+  gmGuidance:'The native noose Strike, Grabbed, Escape and recurring damage apply. Allies on the ledge may Strike the published AC 18, Hardness 0, HP 10 mechanism to release the scout. The normal culvert investigation remains accessible. Discovered webbing can be rearranged using the published Survival or Thievery check; unusual rescue responses remain unbound.',
  }],
 
  'node-s4-stake-study':[{
   id:'hazard-s4-hollow-deadfall',sourceId:'hazards:0dg9YrjsDi6Ap3jF',name:'Web Lurker Deadfall',level:3,complex:false,resolution:'manual',
   searchArea:{sceneId:'node-s4-stake-study',label:'Search the side hollow passage'},
   location:'An abandoned side passage, apart from the survey shard. A scout can approach alone while the others wait on the outer ledge, or the party can follow closely.',
-  gmGuidance:'An old web tripwire releases boulders over a 10-foot square. Use the published detection and native square-entry effect. The survey shard and required route remain accessible without crossing the optional passage. Disable and unusual reactions are manual until their source-bound access is integrated.',
+  gmGuidance:'An old web tripwire releases boulders over a 10-foot square. Use the published detection and native square-entry effect. The survey shard and required route remain accessible without crossing the optional passage. Discovered webbing can be disabled using the published check; unusual reactions remain manual.',
  }],
  'node-s5-customs-walkin':[{
   id:'hazard-s5-customs-steam',sourceId:'hazards:OSPYSuckHhHl4Cr9',name:'Steam Vents',level:4,complex:false,resolution:'manual',
   searchArea:{sceneId:'node-s5-customs-walkin',label:'Search the disused customs pipe chamber'},
   location:'An optional pipe chamber off the customs lockup. A single scout can approach its tripwire while the others wait outside the 15-foot blast, or the party can follow closely.',
-  gmGuidance:'The live approach handles native footprint entry and all creatures in the published steam radius, including both damage types and Prone on critical failure. Direct severing, disable access and unsupported defensive responses remain manual. The writ and normal customs route are unaffected.',
+  gmGuidance:'The live approach handles native footprint entry and all creatures in the published steam radius, including both damage types and Prone on critical failure. Discovered tripwire or pipe pressure can be disabled using the published checks; direct severing and unsupported defensive responses remain manual. The writ and normal customs route are unaffected.',
  }],
 
   'node-s3-heist-staging': [{

@@ -2,6 +2,10 @@
 
 Read this file at the start of every development thread or agent assignment. Then read [WORK_IN_PROGRESS.md](WORK_IN_PROGRESS.md), [ROADMAP.md](ROADMAP.md), and only the contract in [ARCHITECTURE.md](ARCHITECTURE.md) that applies to your task. Use [VERIFICATION.md](VERIFICATION.md) for checks and CI. The user's latest instructions take precedence over everything here.
 
+## Architecture correction (user-directed, 2026-12-14): consolidate, do not extend transitional execution
+
+This takes precedence over incremental compatibility work. Do not add or extend legacy, player-specific, enemy-specific or hazard-specific execution routes for universal mechanics. Fix the common mechanical owner, migrate callers to it, and retire superseded code when verified. AI chooses legal actions and targets; the same engine resolves their effects as for players and hazards. Source-specific differences belong in declarative definitions and ownership/binding, not separate executors. Use the existing composition, registry and transaction contracts. Do not spend Stage 1 cycles making unsupported combinations work in paths being retired; record missing shared primitives or migration blockers instead. Retain already-working behavior until its replacement is verified. Review pending PRs against this gate even if CI is green.
+
 ## Overriding current-stage priority (user-directed, 2026-12-09): basic content functionality first
 
 **Every workstream aims to make more content work in ordinary play. Breadth of working content comes before depth of verification, unusual interactions, or polishing mechanics that already work.** This governs every priority, roadmap item, assignment and open PR below. Full automation is still the end state; hardening belongs to Stage 2.

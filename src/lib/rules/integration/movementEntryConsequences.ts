@@ -112,7 +112,7 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
  const drop=Math.max(0,from.zFt-to.zFt);
  const climber=get();
  const controlledDescent=invocation.action.definition.id==='basic:climb'&&!!climber&&(isPrototypeConstruct(climber)?ownedConstructClimb(working,climber,authority.turnOwnerId):climber.id===authority.turnOwnerId&&reviewedClimbSpeed(climber)!==undefined);
- if(drop>=5&&get()&&!controlledDescent){
+ if(drop>=5&&get()&&contactsGroundDuringMove(get()!,moveMode)&&!controlledDescent){
    const id=invocation.occurrenceId+':entry:'+index+':fall';
    // Capture both occupants before damage can break the riding link.
    const rider=working.find(c=>c.id===climber?.mountedRiderId&&c.mountedOnId===actorId);
@@ -121,13 +121,13 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
    if(rider)fall(rider,id+':rider');
  }
  // A fallen, prone creature still entered the tile. Only incapacitation skips its later triggers.
- if(!authority.hazardsDisabled&&get()&&!get()!.defeated&&get()!.currentHp>0){
+ if(!authority.hazardsDisabled&&get()&&!get()!.defeated&&get()!.currentHp>0&&contactsGroundDuringMove(get()!,moveMode)){
    for(const {key,tile} of enteredHazardTiles(get()!,from,to,tiles)){
      const actor=get()!,id=invocation.occurrenceId+':entry:'+index+':hazard:'+key;
      const profile=tileHazardProfile(tile,authority.encounterLevel);
      if(!profile)throw Error('Unsupported authored tile hazard profile');
      const {dc,saveType,damageType,formula}=profile;
-     const natural=roll(20),save=resolveRolledEffectSave(actor,saveType,natural,dc,tile.hazardKind==='trap'?['trap']:[]);
+     const natural=roll(20),save=resolveRolledEffectSave(actor,saveType,natural,dc,tile.hazardKind==='trap'?['trap']:[],[],undefined,{damaging:true});
      const total=save.rollTotal,degree=save.degree,label=tile.label??'Hazard';
      emit(id+':save','check.degree',{degree,natural,total,dc,saveType,label,square:key,x:to.x,y:to.y,zFt:to.zFt});
      const amount=scaleDamage(Math.max(0,rollFormula(formula,roll).total),basicSaveMultiplier(degree,actor,saveType));
@@ -142,7 +142,7 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
    const id=invocation.occurrenceId+':entry:'+index+':terrain:'+i,label='Temporary terrain: '+hit.sourceId,key=hit.cells.join(';');
    let multiplier:0|0.5|1|2=1,critical=false;
    if(hit.save){
-    const natural=roll(20),save=resolveRolledEffectSave(get()!,hit.save.statistic,natural,hit.save.dc,[]);
+    const natural=roll(20),save=resolveRolledEffectSave(get()!,hit.save.statistic,natural,hit.save.dc,hit.sourceTraits??[],[],undefined,{damaging:true,magical:true});
     multiplier=basicSaveMultiplier(save.degree,get(),hit.save.statistic);critical=save.degree==='criticalFailure';
     emit(id+':save','check.degree',{degree:save.degree,natural,total:save.rollTotal,dc:hit.save.dc,saveType:hit.save.statistic,label,square:key,x:to.x,y:to.y,zFt:to.zFt});
    }
