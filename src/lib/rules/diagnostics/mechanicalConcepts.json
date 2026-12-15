@@ -2640,5 +2640,18 @@
       "symbol": "EffectRegistry"
     },
     "testCandidate": "tests/rules-effect-composition.test.ts"
+  },
+  {
+    "id": "composition.recipient-selection",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/core/nativeTargetSelection.ts",
+      "symbol": "nativeTargetSelection"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: registers native target selection with authoritative live candidate eligibility",
+      "src/lib/rules/core/effectRegistry.ts: filters downstream target occurrences by selected recipient receipt"
+    ]
   }
 ]

@@ -103,6 +103,8 @@ export interface EffectDefinition {
   /** Target scope repeats this primitive for each authoritative target, not each action. */
   readonly scope?: 'action' | 'target';
   readonly recipientGroup?: string;
+  /** Earlier action-wide native recipient selection, restricting this leaf's candidate roster. */
+  readonly selectedBy?: RuleId;
   readonly data: Readonly<Record<string, Json>>;
 }
 export interface ActionDefinition {

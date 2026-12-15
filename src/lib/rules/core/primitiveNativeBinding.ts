@@ -10,6 +10,7 @@ export interface PrimitiveOperation {
  readonly type:string;
  readonly scope:'action'|'target';
  readonly recipientGroup?:string;
+ readonly selectedBy?:string;
  readonly requirements:readonly string[];
  readonly data:Readonly<Record<string,Json>>;
  readonly when?:unknown;
@@ -132,6 +133,7 @@ export class PrimitiveNativeRegistry<S,A>{
    if(!validOperation(raw)){fail(review.action.id,'invalid-operation','Malformed normalized operation');continue;}
    const op=raw;
    if(op.recipientGroup!==undefined&&(op.scope!=='target'||!review.action.target.groups?.some(g=>g.key===op.recipientGroup))){fail(op.id,'unbound-recipient-group','Native action must declare the named group');continue;}
+   if(op.selectedBy!==undefined&&(op.scope!=='target'||!effects.some(e=>e.id===op.selectedBy&&e.type==='primitive.target-select'))){fail(op.id,'unbound-recipient-selection','Expected preceding native recipient selection');continue;}
    const explicitEach=op.data.recipient==='each-recipient'||op.data.actor==='each-recipient';
 
    let when:EffectOutcomeGate|undefined;
@@ -160,7 +162,7 @@ export class PrimitiveNativeRegistry<S,A>{
     const bound=contract.bind(occurrence,review,authority,prior,lifetimeProducer);
     if(bound.ok===false){fail(op.id,'native-binding-rejected',bound.reason);return false;}
     if(!isRecord(bound.data)||!isJson(bound.data)){fail(op.id,'invalid-native-data','Nonserializable native binding');return false;}
-    effects.push({id,type:contract.handler.type,scope:op.scope,...(op.recipientGroup?{recipientGroup:op.recipientGroup}:{}),data:bound.data,...(gate?{when:gate}:{}),...(read?{read}:{})});
+    effects.push({id,type:contract.handler.type,scope:op.scope,...(op.recipientGroup?{recipientGroup:op.recipientGroup}:{}),...(op.selectedBy?{selectedBy:op.selectedBy}:{}),data:bound.data,...(gate?{when:gate}:{}),...(read?{read}:{})});
     if(contract.independentOfEmptyOutcome&&!gate&&!read)independentOfEmptyOutcome.add(id);
     return true;
    };
@@ -170,7 +172,7 @@ export class PrimitiveNativeRegistry<S,A>{
     const native=prior&&this.contracts.get(prior.type)?.handler;
     const guard=prior?.when&&validEffectOutcomeGate(prior.when)?effectOutcomeTests(prior.when):[];
     const tests=when?effectOutcomeTests(when):[];
-    if(!prior||prior.recipientGroup!==undefined&&prior.recipientGroup!==op.recipientGroup||!isNonemptyString(output)||!native?.numericOutputs?.includes(output)||!contract.handler.numericInput||
+    if(!prior||prior.recipientGroup!==undefined&&prior.recipientGroup!==op.recipientGroup||prior.selectedBy!==undefined&&prior.selectedBy!==op.selectedBy||!isNonemptyString(output)||!native?.numericOutputs?.includes(output)||!contract.handler.numericInput||
       prior.scope!==op.scope&&!(prior.scope==='target'&&op.scope==='action'&&!multi)&&!(prior.type==='roll.shared-amount'&&prior.scope==='action'&&op.scope==='target'&&output==='rolled-amount')||
       !guard.every(g=>tests.some(t=>t.effectId===g.effectId&&t.outcomes.every(v=>g.outcomes.includes(v))))){
      fail(op.id,'unsupported-numeric-edge','Prior numeric value requires exact reachable native occurrence and scope');continue;
@@ -184,7 +186,7 @@ export class PrimitiveNativeRegistry<S,A>{
     const id=op.data.producerId,prior=isNonemptyString(id)?grantProducers.get(id):undefined;
     const guard=prior?.when&&validEffectOutcomeGate(prior.when)?effectOutcomeTests(prior.when):[];
     const tests=when?effectOutcomeTests(when):[];
-    if(!prior||prior.recipientGroup!==undefined&&prior.recipientGroup!==op.recipientGroup||!contract.lifetimeInput||!('producerType' in contract.lifetimeInput?prior.type===contract.lifetimeInput.producerType:contract.lifetimeInput.producerTypes.includes(prior.type))||prior.scope!=='target'||op.scope!=='target'||!effects.some(e=>e.id===prior.id)||!guard.every(g=>tests.some(t=>t.effectId===g.effectId&&t.outcomes.every(v=>g.outcomes.includes(v))))){fail(op.id,'unsupported-lifetime-edge','Lifetime requires a reachable prior grant on the same recipient');continue;}
+    if(!prior||prior.recipientGroup!==undefined&&prior.recipientGroup!==op.recipientGroup||prior.selectedBy!==undefined&&prior.selectedBy!==op.selectedBy||!contract.lifetimeInput||!('producerType' in contract.lifetimeInput?prior.type===contract.lifetimeInput.producerType:contract.lifetimeInput.producerTypes.includes(prior.type))||prior.scope!=='target'||op.scope!=='target'||!effects.some(e=>e.id===prior.id)||!guard.every(g=>tests.some(t=>t.effectId===g.effectId&&t.outcomes.every(v=>g.outcomes.includes(v))))){fail(op.id,'unsupported-lifetime-edge','Lifetime requires a reachable prior grant on the same recipient');continue;}
     if(emit(op.id,when,undefined,undefined,prior))grantProducers.set(op.id,occurrence);
    }else if(Object.hasOwn(op.data,'producerId')){
     const id=op.data.producerId;

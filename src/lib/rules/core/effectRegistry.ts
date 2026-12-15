@@ -19,7 +19,7 @@ export interface EffectInvocation {
 }
 /** Completed declared producers return exactly one of their outcomes.
  * Pending/disrupted results cannot manufacture a completed outcome. */
-export type RegisteredEffectResolution = EventResolution & {readonly outcome?:string};
+export type RegisteredEffectResolution = EventResolution & {readonly outcome?:string;readonly selectedRecipientIds?:readonly string[]};
 export interface EffectHandler<S> {
   readonly type: string;
   readonly outcomes?:readonly string[];
@@ -27,6 +27,8 @@ export interface EffectHandler<S> {
   readonly numericOutputs?:readonly string[];
   readNumericOutputs?(invocation:EffectInvocation,changes:readonly StateChange[]):Readonly<Record<string,number>>;
   readonly numericInput?:true;
+  /** Action-wide selection producer; output is a subset of authoritative root candidates. */
+  readonly recipientOutput?:true;
   /** Explicit opt-in: handler must use targetId and occurrenceId for recipient authority. */
   readonly targetScoped?: true;
   /** Pure preflight: schema, supported variants and required dependencies.
@@ -37,19 +39,24 @@ export interface EffectHandler<S> {
     decision: ReactionDecision, random: RandomSource): RegisteredEffectResolution;
 }
 type EffectPorts<S> = Pick<ResolverPorts<S>, 'effectSupport' | 'effectOutcomeSupport' | 'resolvePhased' | 'resumeResolution'>;
-type OutcomeState={readonly status:'completed'|'skipped';readonly outcome?:string;readonly values?:Readonly<Record<string,number>>};
+type OutcomeState={readonly status:'completed'|'skipped';readonly outcome?:string;readonly values?:Readonly<Record<string,number>>;readonly recipients?:readonly string[]};
 const outcomeKey=(v:unknown):v is string=>typeof v==='string'&&/^[a-z][a-zA-Z0-9-]*$/.test(v);
 const json=(v:unknown):Json=>JSON.parse(JSON.stringify(v)) as Json;
 const outcomeEvent=(v:EffectInvocation,result:OutcomeState):RuleEvent=>{
   const {instance,actorId,targetIds,actionId}=v.action.context;
   if(!instance)throw Error('Missing composed effect execution instance');
   return {id:v.occurrenceId+':outcome',type:'effect.outcome',transactionId:instance.rootId,actorId,actionId,targetIds:v.targetId===undefined?[...targetIds]:[v.targetId],instance,
-    data:{effectId:v.effect.id,occurrenceId:v.occurrenceId,status:result.status,...(result.outcome===undefined?{}:{outcome:result.outcome}),...(result.values===undefined?{}:{values:result.values})}};
+    data:{effectId:v.effect.id,occurrenceId:v.occurrenceId,status:result.status,...(result.outcome===undefined?{}:{outcome:result.outcome}),...(result.values===undefined?{}:{values:result.values}),...(result.recipients===undefined?{}:{recipients:result.recipients})}};
 };
 const occurrenceKey=(instanceId:string,effectId:string,targetId?:string):string=>
   JSON.stringify(targetId===undefined?[instanceId,effectId]:[instanceId,effectId,targetId]);
 const gateAllows=(invocation:EffectInvocation,outcomes:ReadonlyMap<string,OutcomeState>):boolean=>{
   const {effect,action,targetId}=invocation;
+  if(effect.selectedBy){
+    const selected=outcomes.get(occurrenceKey(action.context.instance!.id,effect.selectedBy));
+    if(!selected)throw Error('Missing preceding recipient selection');
+    if(selected.status!=='completed'||!selected.recipients?.includes(targetId!))return false;
+  }
   if(!effect.when)return true;
   return effectOutcomeTests(effect.when).every(test=>{
     const dependency=action.definition.effects.find(e=>e.id===test.effectId);
@@ -70,6 +77,13 @@ function withInput(v:EffectInvocation,results:ReadonlyMap<string,OutcomeState>):
  const value=prior?.values?.[read.output];
  if(prior?.status!=='completed'||typeof value!=='number'||!Number.isSafeInteger(value)||value<0)throw Error('Missing prior native numeric output');
  return {...v,inputValue:value};
+}
+function recipientOutput<S>(handler:EffectHandler<S>,v:EffectInvocation,value:unknown):readonly string[]|undefined{
+ if(!handler.recipientOutput){if(value!==undefined)throw Error('Unexpected recipient output');return;}
+ if(v.effect.scope==='target'||!Array.isArray(value)||!value.every(id=>isNonemptyString(id)&&v.action.context.targetIds.includes(id))||new Set(value).size!==value.length)throw Error('Invalid native recipient output');
+ const {min,max}=v.effect.data;
+ if(typeof min!=='number'||typeof max!=='number'||value.length<min||value.length>max)throw Error('Invalid selection cardinality');
+ return [...value];
 }
 function readsFrom(v:EffectInvocation){return v.action.definition.effects.some(e=>e.read?.effectId===v.effect.id);}
 function numericOutputs<S>(handler:EffectHandler<S>,v:EffectInvocation,changes:readonly StateChange[]){
@@ -106,7 +120,7 @@ export class EffectRegistry<S> {
    * branches not taken at runtime. A producer's declared outcomes are the
    * only legal gate values; display names and client choices cannot drive it. */
   private compositionIssues(action:PreparedAction):RuleIssue[]{
-    const issues:RuleIssue[]=[],prior=new Map<string,{domain:readonly string[]|undefined;target:boolean;group?:string}>();
+    const issues:RuleIssue[]=[],prior=new Map<string,{domain:readonly string[]|undefined;target:boolean;group?:string;selectedBy?:string;recipientOutput?:true}>();
     const targets=action.context.targetIds;
     const declarations=action.definition.target.groups,groups=action.context.recipientGroups;
     if(declarations||groups){
@@ -121,6 +135,8 @@ export class EffectRegistry<S> {
     for(const effect of action.definition.effects){
       const target=effect.scope==='target';
       if(effect.recipientGroup!==undefined&&(!target||!declarations?.some(d=>d.key===effect.recipientGroup)))issues.push({code:'invalid-effect-group',ruleId:effect.id,message:'Effect recipient group is not declared'});
+      if(effect.selectedBy!==undefined&&(!target||!prior.get(effect.selectedBy)?.recipientOutput))issues.push({code:'invalid-recipient-selection',ruleId:effect.id,message:'Target leaf requires an earlier native recipient selection'});
+      if(this.handlers.get(effect.type)?.recipientOutput&&target)issues.push({code:'invalid-recipient-producer',ruleId:effect.id,message:'Recipient selection must be action-wide'});
       if(target&&this.handlers.get(effect.type)?.targetScoped!==true)
         issues.push({code:'unsupported-effect-scope',ruleId:effect.id,message:'Handler has not declared target-scope support'});
       if(effect.when!==undefined){
@@ -138,11 +154,11 @@ export class EffectRegistry<S> {
         const consumer=effect.when?effectOutcomeTests(effect.when):[];
         if(!p||!producer||!this.handlers.get(effect.type)?.numericInput||
            !this.handlers.get(producer.type)?.numericOutputs?.includes(read.output)||
-           p.target&&!target&&!singleton||p.group!==undefined&&p.group!==effect.recipientGroup||
+           p.target&&!target&&!singleton||p.group!==undefined&&p.group!==effect.recipientGroup||p.selectedBy!==undefined&&p.selectedBy!==effect.selectedBy||
            !guard.every(g=>consumer.some(c=>c.effectId===g.effectId&&c.outcomes.every(o=>g.outcomes.includes(o)))))
           issues.push({code:'invalid-effect-value-dependency',ruleId:effect.id,message:'Numeric input needs an earlier compatible native producer, scope and reachable gate'});
       }
-      prior.set(effect.id,{domain:this.domains.get(effect.type),target,group:effect.recipientGroup});
+      prior.set(effect.id,{domain:this.domains.get(effect.type),target,group:effect.recipientGroup,selectedBy:effect.selectedBy,recipientOutput:this.handlers.get(effect.type)?.recipientOutput});
     }
     return issues;
   }
@@ -157,13 +173,14 @@ export class EffectRegistry<S> {
       const invocation=schedule[i],effect=invocation.effect,handler=this.handlers.get(effect.type);
       if(!handler)throw Error('Effect handler unavailable: '+effect.type);
       const domain=this.domains.get(effect.type);
-      if(!domain&&!effect.when&&!effect.read&&!readsFrom(invocation)&&invocation.targetId===undefined)continue;
+      if(!domain&&!handler.recipientOutput&&!effect.when&&!effect.read&&!readsFrom(invocation)&&invocation.targetId===undefined)continue;
       const allowed=gateAllows(invocation,results),event=recorded[next++];
       const outcome=event?.data.outcome;
       if(allowed&&domain&&(typeof outcome!=='string'||!domain.includes(outcome)))throw Error('Invalid preceding effect outcome');
       if(allowed)withInput(invocation,results);
       const values=allowed?numericOutputs(handler,invocation,priorChanges):undefined;
-      const state:OutcomeState=allowed?{status:'completed',...(domain?{outcome:outcome as string}:{}),...(values?{values}:{})}:{status:'skipped'};
+      const recipients=allowed?recipientOutput(handler,invocation,event?.data.recipients):undefined;
+      const state:OutcomeState=allowed?{status:'completed',...(domain?{outcome:outcome as string}:{}),...(values?{values}:{}),...(recipients?{recipients}:{})}:{status:'skipped'};
       if(!event||!equalJson(json(event),json(outcomeEvent(invocation,state))))throw Error('Malformed preceding effect outcome receipt');
       results.set(invocation.occurrenceId,state);
     }
@@ -215,13 +232,14 @@ export class EffectRegistry<S> {
         if(result.status==='continue'){
           if(domain?(typeof result.outcome!=='string'||!domain.includes(result.outcome)):result.outcome!==undefined)
             throw Error('Effect result outside declared outcome domain: '+invocation.effect.type);
-          if(domain||invocation.effect.when||invocation.effect.read||readsFrom(invocation)||invocation.targetId!==undefined){
+          const recipients=recipientOutput(handler,invocation,result.selectedRecipientIds);
+          if(domain||handler.recipientOutput||invocation.effect.when||invocation.effect.read||readsFrom(invocation)||invocation.targetId!==undefined){
             const values=numericOutputs(handler,invocation,[...priorChanges,...changes,...(result.changes??[])]);
-            const completed:OutcomeState={status:'completed',...(result.outcome===undefined?{}:{outcome:result.outcome}),...(values?{values}:{})};
+            const completed:OutcomeState={status:'completed',...(result.outcome===undefined?{}:{outcome:result.outcome}),...(values?{values}:{}),...(recipients?{recipients}:{})};
             outcomes.set(invocation.occurrenceId,completed);
             branchEvent=outcomeEvent(invocation,completed);
           }
-        }else if(result.outcome!==undefined)throw Error('Unfinished effect cannot publish an outcome');
+        }else if(result.outcome!==undefined||result.selectedRecipientIds!==undefined)throw Error('Unfinished effect cannot publish an outcome');
         const delta=result.changes??[];
         working=applyChanges(working,delta,mutate,seen);
         changes.push(...delta);events.push(...(result.events??[]));trace.push(...(result.trace??[]));

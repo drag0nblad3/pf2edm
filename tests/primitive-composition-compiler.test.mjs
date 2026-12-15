@@ -272,3 +272,12 @@ test('named recipient groups lower only on target leaves',()=>{
  assert.ok(plan.requirements.includes('recipient-group-authority'));
  assert.equal(compilePrimitiveSteps([{...leaf,recipientGroup:'Invalid Group'}]).status,'blocked');
 });
+
+test('dynamic target selections bind a later target leaf to a named producer',()=>{
+ const select={...op('target.select',{min:1,max:2}),result:'picked'};
+ const damage={...op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire'}),selectedBy:'picked'};
+ const plan=compilePrimitiveSteps([select,damage]);
+ assert.equal(plan.status,'compiled-unbound',JSON.stringify(plan.issues));
+ assert.equal(plan.operations[1].selectedBy,plan.operations[0].id);
+ assert.equal(compilePrimitiveSteps([damage,select]).status,'blocked');
+});
