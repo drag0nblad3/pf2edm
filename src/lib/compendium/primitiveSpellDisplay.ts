@@ -5,6 +5,14 @@ import type {CompendiumSpell} from '../pf2eRulesCompendium';
 import {isRecord} from '../rules/core/predicates';
 import {primitiveProgramChoices,primitiveRankTargetMaximum} from '../rules/core/primitiveSpellProgramChoice.mjs';
 import programs from '../../data/compendium/primitive-spell-actions.json';
+import {isDniSpell} from './contentDni';
+/** Casting mode is an acquisition/resource concern, not a different save
+ * program. Limit this bridge to the ordinary fixed-cost published save
+ * programs with a spell-list source; special modes keep their existing gates. */
+export function isPrimitiveInnateSaveSource(spell:SpellEntry):boolean{
+ if(!spell.isInnate||spell.isFocus||spell.tradition!=='innate'||spell.ruleStatus==='custom'||!spell.saveType||isDniSpell(spell.name,spell.publishedSpellSourceId))return false;
+ return programs.records.some(r=>r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&!r.focus&&r.cantrip===!!spell.isCantrip&&r.traditions.length>0&&(r.target==='enemy'||r.target==='area')&&typeof r.cost==='number'&&r.cost===spell.actions&&!('castChoice' in r)&&!('secondaryRecipient' in r)&&!('allocation' in r)&&!('vitality' in r));
+}
 /** A grouped attack is native-only until its full degree/packet behavior is
  * available in every fallback. Do not convert it to a single legacy packet. */
 export function isPrimitiveGroupedAttack(steps:unknown):boolean{
@@ -116,7 +124,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  if(direct&&(!direct.cantrip||direct.focus||direct.traditions.length>0||ownedGrantedCantrip)&&direct.cantrip===!!spell.isCantrip&&direct.focus===!!spell.isFocus&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&(hit.rng??'')===('rangeText' in direct?direct.rangeText:direct.rangeFt+' feet')&&(hit.tg??'')===direct.targetText&&Array.isArray(directSteps)&&(directSteps.length===1&&(hasPrimitiveTemporaryHp(directSteps)||hasPrimitiveTimedDefense(directSteps)||hasPrimitiveRecurringHealing(directSteps))||directSteps.length===2&&directSteps.every(step=>isRecord(step)&&['effect.damage-defense','effect.recurring-healing'].includes(String(step.primitive)))&&hasPrimitiveTimedDefense(directSteps)&&hasPrimitiveRecurringHealing(directSteps)))return {...spell,manualOnly:false,targetType:direct.target==='self'||'linkedRecipient' in direct?'self':'singleAlly',rangeFt:direct.rangeFt,...(direct.manualFollowups?{description:spell.description+'\nManual adjudication: '+direct.manualFollowups.join(' ')}:{}),...(hasPrimitiveRecurringHealing(directSteps)?{conditionApplied:undefined,...(direct.castTraits?{traits:[...new Set([...direct.traits,...direct.castTraits])]}:{})}: {})};
  const ground=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&'areaTerrain' in r&&r.areaTerrain===true);
  if(ground&&ground.area?.type==='burst'&&hit.rm===1&&!hit.sv&&!hit.atk&&!spell.isInnate&&spell.ruleStatus!=='custom'&&ground.focus===!!spell.isFocus&&ground.cantrip===!!spell.isCantrip&&hit.r===ground.baseRank&&hit.a===String(ground.cost)&&hit.ar?.t===ground.area.type&&hit.ar.v===ground.area.value&&hit.rng===ground.rangeFt+' feet'&&(hit.tg??'')===ground.targetText&&(ground.traditions as readonly string[]).includes(spell.tradition)&&Object.hasOwn(ground.profiles,String(rank)))return {...spell,manualOnly:false,targetType:'aoeBurst',rangeFt:ground.rangeFt,areaRadiusFt:ground.area.value};
- if(spell.isInnate||spell.ruleStatus==='custom'||!hit.sv)return spell;
+ if(spell.isInnate&&!isPrimitiveInnateSaveSource(spell)||spell.ruleStatus==='custom'||!hit.sv)return spell;
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&r.focus===!!spell.isFocus&&r.cantrip===!!spell.isCantrip&&(r.target==='enemy'||r.target==='area'));
  const area=row&&'area' in row?row.area:undefined;
  if(!row||hit.rm!==('legacy' in row&&row.legacy===true?0:1)||hit.r!==row.baseRank||hit.a!==String(row.cost)||(area?hit.ar?.t!==area.type||hit.ar?.v!==area.value||(hit.rng??'')!==(area.type==='burst'?row.rangeFt+' feet':'')||(hit.tg??'')!==row.targetText:hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||hit.tg!==row.targetText))return spell;

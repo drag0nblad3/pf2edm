@@ -35,7 +35,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
     const progress=loadSessionProgress(campaignId,session);
     if(!progress||progress.currentNodeId!==currentNode?.id||JSON.stringify(progress.nooseEncounter)!==JSON.stringify(noose)||JSON.stringify(progress.partyHp)!==JSON.stringify(partyHp)||JSON.stringify(progress.partyConditions??{})!==JSON.stringify(partyConditions??{})||JSON.stringify(progress.simpleHazardStates??{})!==JSON.stringify(simpleHazardStates??{})||JSON.stringify(progress.sessionFlags)!==JSON.stringify(sessionFlags))throw Error('Noose checkpoint not current');
     const result=await commitNooseAction(campaignId,session,progress,party,action,crypto.randomUUID(),{next:Math.random});
-    adoptHazard(result);setHazardMessage(result.nooseEncounter?'The scout is caught in the web.':'The noose is spent.');
+    adoptHazard(result);const phase=result.simpleHazardStates?.['hazard-s2-culvert-noose']?.phase;setHazardMessage(result.nooseEncounter?'The scout is caught in the web.':phase==='disabled'?'The noose is disabled.':phase==='discovered'?'Disable attempt failed; the noose remains armed.':'The noose is spent.');
    }catch(error){setHazardMessage(String(error));}
    finally{hazardLock.current=false;setHazardBusy(false);}
   };
@@ -90,7 +90,7 @@ export function useSessionHazardInteraction(campaignId:string,session:SessionMod
     const choice=hazardChoices.find(p=>p.id===actorId),actor=party.find(p=>p.id===actorId);
     if(kind==='resume'?!pendingHazard:!choice||!actor||pendingHazard||kind==='disable'&&!choice.disable||kind==='counteract'&&!choice.counteracts.some(c=>c.key===optionKey&&c.rank===rank))return;
     const tunnel=currentNode.id===supplyTunnelSceneId,latch=currentNode.id===latchSceneId;
-    if(!window.confirm(kind==='counteract'?'Cast Dispel Magic from the clear approach to the discovered rune? The selected spell slot will be spent even if the attempt fails. A critical failure can trigger the hazard.':latch?'Proceed with one agent grasping or working on the optional lockup latch? Optional defensive reactions are not yet supported.':tunnel?'Send one agent into the optional supply tunnel while the others wait outside the burst area? Optional defensive reactions are not yet supported.':'Proceed with this approach? Shield Block will be offered when available; other optional defensive reactions are not yet supported.'))return;
+    if(!window.confirm(kind==='counteract'?'Cast Dispel Magic from the clear approach to the discovered rune? The selected spell slot will be spent even if the attempt fails. A critical failure can trigger the hazard. Independent companions wait outside.':latch?'Proceed with one agent grasping or working on the optional lockup latch while independent companions wait clear? Optional defensive reactions are not yet supported.':tunnel?'Send one agent into the optional supply tunnel while the others and independent companions wait outside the burst area? Optional defensive reactions are not yet supported.':'Proceed with this approach while independent companions wait outside? Shield Block will be offered when available; other optional defensive reactions are not yet supported.'))return;
     hazardLock.current=true;
     flushSync(()=>{setHazardBusy(true);setHazardMessage('');});
     try{

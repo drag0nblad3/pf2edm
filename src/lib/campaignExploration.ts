@@ -67,16 +67,17 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
     const investigation=authoredInvestigationModifiers(actor,hotspot.investigationTopicId);
     if(hotspot.undeadEmpathy&&!ancestryUndeadCommunication(actor))continue;
     if(hotspot.checkAction==='sense-motive'||hotspot.checkAction==='detect-shapechanged-disguise'){
-      const modifier=challengePerceptionModifier(actor,hotspot.checkAction,investigation);
+      const modifier=challengePerceptionModifier(actor,hotspot.checkAction,[...investigation,...ancestrySocialModifiers(actor,'perception',hotspot.checkAction,hotspot.targetTraits)]);
       if(validDc(hotspot.dc)&&Number.isSafeInteger(modifier))checks.push({actor,label:hotspot.checkAction==='sense-motive'?'Perception · Sense Motive':'Perception · Seek',modifier,dc:hotspot.dc});
       continue;
     }
     if(hotspot.animalEmpathy){
       const context=hotspot.animalEmpathy;
       const ancestryPermission=ancestryAnimalCommunication(actor,hotspot.targetTraits);
+      const action=context.action==='make-impression'?'make-impression':'request';
       if((hasRangerAnimalEmpathy(actor)||ancestryPermission)&&hotspot.skill==='diplomacy'&&!!actor.skills?.diplomacy&&validDc(hotspot.dc)&&
         Number.isFinite(context.minutes)&&context.minutes>=1&&['make-impression','simple-request'].includes(context.action))
-        checks.push({actor,label:ancestryPermission?'Diplomacy · Animal Communication':'Diplomacy · Animal Empathy',modifier:explorationSkillModifier(actor,'diplomacy',context.action==='make-impression'?'make-impression':'request',{targetTraits:hotspot.targetTraits,extra:[...sessionSkillModifiers(actor,'diplomacy'),...familiarSkillSupport(actor,'diplomacy',context.action==='make-impression'?'make-impression':undefined),...ancestrySocialModifiers(actor,'diplomacy',context.action==='make-impression'?'make-impression':'request',hotspot.targetTraits)]}),dc:hotspot.dc!});
+        checks.push({actor,label:ancestryPermission?'Diplomacy · Animal Communication':'Diplomacy · Animal Empathy',modifier:explorationSkillModifier(actor,'diplomacy',action,{targetTraits:hotspot.targetTraits,extra:[...sessionSkillModifiers(actor,'diplomacy'),...familiarSkillSupport(actor,'diplomacy',context.action==='make-impression'?'make-impression':undefined),...ancestrySocialModifiers(actor,'diplomacy',action,hotspot.targetTraits)]}),dc:ancestrySocialCheckDC(actor,'diplomacy',action,hotspot.dc!),actionSkill:'diplomacy'});
       continue; // Lore and unqualified Diplomacy cannot bypass the permission.
     }
     if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
@@ -168,7 +169,8 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
  if(hotspot.undeadEmpathy&&(!ancestryUndeadCommunication(check.actor)||check.actionSkill!=='diplomacy'))return undefined;
  if(hotspot.animalEmpathy&&(!hasRangerAnimalEmpathy(check.actor)&&!ancestryAnimalCommunication(check.actor,hotspot.targetTraits)||fixedTotal!==undefined))return undefined;
  const result=fixedTotal===undefined?resolveCheck({baseModifier:check.modifier,dc:check.dc},roll):{natural:10,total:fixedTotal,degree:evaluateCheckDegree(10,fixedTotal,check.dc)};
- const degree=fixedTotal===undefined?applyDegreeAdjustments(result.degree,authoredDegreeAdjustments(hotspot,check.actor,check.actionSkill)).degree:result.degree;
+ const degreeContext=hotspot.animalEmpathy?{...hotspot,checkAction:hotspot.animalEmpathy.action==='make-impression'?'make-impression' as const:'request' as const}:hotspot;
+ const degree=fixedTotal===undefined?applyDegreeAdjustments(result.degree,authoredDegreeAdjustments(degreeContext,check.actor,check.actionSkill)).degree:result.degree;
  const requiresCritical=hotspot.undeadEmpathy?.controllerLevel!==undefined&&hotspot.undeadEmpathy.controllerLevel>check.actor.level;
  const succeeded=degree==='criticalSuccess'||degree==='success'&&!requiresCritical;
  const narrative=degree==='criticalSuccess'?(hotspot.outcomes.criticalSuccess??hotspot.outcomes.success):

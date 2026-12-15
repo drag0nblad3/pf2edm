@@ -1,12 +1,20 @@
+import {avoidsSaveDamage} from '../resolution/damage';
+import {sereneSpellDamageFormula} from './sereneMutagenRules';
+import {consumeMonsterHunterReward} from './monsterHunter';
+import {applyBurnItPersistentFire} from '../../ancestryFeatEffects';
+import {applySpellSaveImmunity} from './spellImmunity';
+import {consumeOwnedCompiledSpell,VEIL_OF_CONFIDENCE_SOURCE} from '../effects/compiledEffects';
+import type {StrikeGeometry} from './atomicStrike';
+import type {createDamageWindows} from './nativeDamageWindows';
 import {applyAquaticAirLoss} from './aquaticBreath';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
-import type {Combatant,DamagePacket,PersistentDamageComponent,ConditionInstance} from '../../../types/pf2e';
+import type {Combatant,DamagePacket,PersistentDamageComponent,ConditionInstance,SpellEntry,DegreeOfSuccess} from '../../../types/pf2e';
 import {planDamageTriggeredRetaliation} from './ruggedTravel';
 import type {GridTile} from '../../../types/pf2e';
 import {applyCombatDamage,resolveCombatDamageMitigation,type RegenerationDamageAuthority} from './combatDamage';
 import {directRegenerationDamageAuthority,assertRegenerationMutation,settleRegenerationConditionOutcome} from './nativeRegenerationAuthority';
-import {settleSpellOutcomeConditions,partitionSpellOutcomeConditions} from './spellSaveOutcomes';
+import {settleSpellOutcomeConditions,partitionSpellOutcomeConditions,resolveSpellSaveOutcome} from './spellSaveOutcomes';
 import {getConditionValue} from '../combat/conditionState';
 import type {DieRoller} from '../resolution/checks';
 
@@ -29,6 +37,8 @@ export interface SaveOutcomeSettlementContext {
  criticalDamage:boolean;
  /** Actual critical failure on a damaging save. */
  criticalDamagingSave?:boolean;
+ /** Receipt identity for breath loss when the outcome has no scoped condition application. */
+ damagingSaveEventId?:string;
  /** Explicit source trait; preserve ordinary nonlethal knockout semantics. */
  nonlethal?:boolean;
  magical:boolean;
@@ -77,6 +87,28 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  for(const increase of outcome.conditionIncreases??[])totals.set(increase.name,(totals.get(increase.name)??getConditionValue(recipient,increase.name))+increase.amount);
  const grants=[...split.after,...[...totals].map(([name,value])=>({name,value}))];
  const final=settleRegenerationConditionOutcome(result.state,context.targetId,context.turnOwnerId,context.regeneration,protectedByRegeneration=>settleSpellOutcomeConditions(result.state,context.targetId,grants,origin,protectedByRegeneration));
- const afterBreath=context.criticalDamagingSave===true&&incoming>0&&context.applicationId&&context.tileMap?final.map(a=>a.id===context.targetId?applyAquaticAirLoss(a,context.tileMap,context.applicationId+':save:'+a.id,'critical-damaging-save'):a):final;
+ const breathEventId=context.damagingSaveEventId??context.applicationId;
+ const afterBreath=context.criticalDamagingSave===true&&incoming>0&&breathEventId&&context.tileMap?final.map(a=>a.id===context.targetId?applyAquaticAirLoss(a,context.tileMap,breathEventId+':save:'+a.id,'critical-damaging-save'):a):final;
  return {...result,state:afterBreath,damageRecipientId:protection?.lifelinkOwnerId??context.targetId};
+}
+
+/** Single spell outcome owner for player and creature casts. Source binding,
+ * payment and check receipts stay with the enclosing ActionResolver. */
+export function settleSpellSaveOutcome(state:readonly Combatant[],spell:SpellEntry,casterId:string,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller,spellDC:number,applicationId:string,windows?:ReturnType<typeof createDamageWindows>){
+ const caster=state.find(c=>c.id===casterId)!;
+ const rawOutcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId,spellDC});
+ const outcome={...rawOutcome,persistent:applyBurnItPersistentFire(caster,rawOutcome.persistent.map(p=>({...p,formula:sereneSpellDamageFormula(caster.conditions,p.formula)})))};
+ if(avoidsSaveDamage(state.find(c=>c.id===targetId),spell.saveType,degree))outcome.packets=[];
+ const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',casterId)}:c);
+ const nonlethal=spell.traits?.some(t=>t.trim().toLowerCase()==='nonlethal')===true;
+ const result=settleSaveOutcome(consumed,outcome,{nonlethal,spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:spell.traits??[]},tileMap:g.tileMap,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
+ const after=result.state.map(c=>{
+  if(c.id!==targetId)return c;
+  const immune=applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id,{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',nowSeconds:g.nowSeconds});
+  // The native fear outcome grants its reduced Frightened first. Only the
+  // actual final critical failure then ends Veil of Confidence.
+  return degree==='criticalFailure'&&spell.traits?.some(t=>t.toLowerCase()==='fear')?consumeOwnedCompiledSpell(immune,VEIL_OF_CONFIDENCE_SOURCE):immune;
+ });
+ const final=windows&&g.defensiveWindows&&result.hpDamage>0&&!nonlethal?windows.afterDeath(state,after,targetId,g):after;
+ return {...result,outcome,state:final};
 }

@@ -1,9 +1,11 @@
+import {ordinaryEnemyHostileTarget} from '../combat/enemyAbilityLimits';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry} from '../../../types/pf2e';
-import {creatureDistanceFt,hasCondition} from '../../combatEngine';
+import {creatureDistanceFt} from '../../combatEngine';
 import {resolveSpellArea,spellAreaShape,spellAreaTargets,validateSpellPoint,type SpellArea} from './spellTargeting';
 import {resolveSpellTargetSelection,spellTargetCount,validateSpellTargetCount} from './spellTargetSelection';
 import {isImmuneToSpell,validateSpellImmunity} from './spellImmunity';
-import {spellEffectImmunity} from './spellDisruption';
+import {spellCastingIssue,spellEffectImmunity} from './spellDisruption';
+import {unseenStateFor} from '../combat/conditionState';
 import {validateSpellSaveOutcomes} from './spellSaveOutcomes';
 
 export interface MonsterSpellPlan {targets:Combatant[];area?:SpellArea;aimTargetId?:string}
@@ -11,13 +13,16 @@ export interface MonsterSpellPlan {targets:Combatant[];area?:SpellArea;aimTarget
  * prose; actual affected creatures include allies for area spells. */
 export function planMonsterSpellTargets(caster:Combatant,spell:SpellEntry,actors:Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>):MonsterSpellPlan|undefined{
  if(spell.manualOnly||spell.castVariants!==undefined||spell.lightEffect||spell.summonSubtype||spell.healFormula||
-   (!spell.saveType&&!spell.isSpellAttack)||validateSpellSaveOutcomes(spell,caster.level)||validateSpellImmunity(spell)||validateSpellTargetCount(spell))return;
+   (!spell.saveType&&!spell.isSpellAttack)||spellCastingIssue(caster,spell,tileMap)||validateSpellSaveOutcomes(spell,caster.level)||validateSpellImmunity(spell)||validateSpellTargetCount(spell))return;
  const hostile=(a:Combatant)=>a.side==='pc'||a.side==='ally';
  const pureDamage=!!spell.damageType&&!spell.conditionApplied&&!spell.saveOutcomes&&!spell.persistentDamage&&(!spell.damageComponents?.length||spell.damageComponents.every(p=>p.type===spell.damageType));
  const damageImmune=(a:Combatant)=>pureDamage&&(a.immunities?.includes(spell.damageType!)||a.voidHealing&&spell.damageType==='void');
- const eligible=(a:Combatant)=>!damageImmune(a)&&hostile(a)&&!a.mergedFamiliar&&!a.defeated&&!hasCondition(a,'Dying')&&!isImmuneToSpell(a,spell,caster.id,encounter.id)&&!spellEffectImmunity(a,spell).length;
+ const eligible=(a:Combatant)=>!damageImmune(a)&&ordinaryEnemyHostileTarget(a)&&!isImmuneToSpell(a,spell,caster.id,encounter.id)&&!spellEffectImmunity(a,spell).length;
  const distance=(a:Combatant)=>creatureDistanceFt(caster,a);
- const enemies=actors.filter(eligible).sort((a,b)=>distance(a)-distance(b)||a.id.localeCompare(b.id));
+ // AI aim/scoring uses observer-specific knowledge. Actual area recipients
+ // remain geometric, including undetected creatures caught incidentally.
+ const knownEligible=(a:Combatant)=>eligible(a)&&unseenStateFor(a,caster)!=='undetected';
+ const enemies=actors.filter(knownEligible).sort((a,b)=>distance(a)-distance(b)||a.id.localeCompare(b.id));
  const shape=spellAreaShape(spell);
  if(shape){
    if(spell.isSpellAttack)return;
@@ -29,7 +34,7 @@ export function planMonsterSpellTargets(caster:Combatant,spell:SpellEntry,actors
      const area=resolveSpellArea(spell,caster,aim,range,encounter,tileMap);
      if(!area)continue;
      const targets=spellAreaTargets(area,actors,caster.id);
-     const score=targets.reduce((s,t)=>s+(eligible(t)?2:hostile(t)?0:-3),0);
+     const score=targets.reduce((s,t)=>s+(knownEligible(t)?2:hostile(t)?0:-3),0);
      if(score>bestScore){bestScore=score;best={targets,area,aimTargetId:aim?.id};}
    }
    return best;

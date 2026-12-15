@@ -3,7 +3,7 @@ import type {CharacterSheet,Combatant,InventoryItemEntry,SkillKey} from '../../.
 import {toolkitItemIdentity,type ToolkitKind} from '../../equipmentToolkits';
 import {availableHands} from '../../playerEquipmentRules';
 import {resolveCombatSkillCheck} from '../combat/statistics';
-import type {NumericModifier} from '../resolution/modifiers';
+import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 import {wornSkillModifiers} from '../imports/wornItemModifiers';
 
 /** Immutable source facts attached to the existing carried-item authority. */
@@ -44,13 +44,15 @@ export function combatRepairToolkit(actor:Combatant):CombatToolkitFacts|undefine
  (i.toolkit.worn?free===2:actor.heldItemHands?.[i.id]===i.hands&&free+i.hands===2&&(!i.initialContainerId||actor.unpackedItemIds?.includes(i.id))))
  .map(i=>i.toolkit!).sort((a,b)=>b.bonus-a.bonus)[0];
 }
-export function combatToolkitCheck(actor:Combatant,skill:SkillKey,kit:CombatToolkitFacts,extra:readonly NumericModifier[]=[]):number{
- if(skills[kit.kind]!==skill||!kit.bonus)return resolveCombatSkillCheck(actor,skill,extra).total;
+export function combatToolkitCheck(actor:Combatant,skill:SkillKey,kit:CombatToolkitFacts,extra:readonly NumericModifier[]=[],action?:string):number{
+ const resolve=(candidates:readonly NumericModifier[])=>resolveCombatSkillCheck(actor,skill,candidates,action?'rolled-skill':undefined,action);
+ if(skills[kit.kind]!==skill||!kit.bonus)return resolve(extra).total;
  const modifier:NumericModifier={source:kit.sourceId,type:'item',value:kit.bonus};
- if(wornSkillModifiers(actor,skill))return resolveCombatSkillCheck(actor,skill,[...extra,modifier]).total;
- // No opaque imported-statistic addition. A decomposed native base has no
- // included item modifier; the ordinary check owns all other candidates.
- return resolveCombatSkillCheck(actor,skill,extra).total+(kit.nativeBaseVerified?kit.bonus:0);
+ if(wornSkillModifiers(actor,skill))return resolve([...extra,modifier]).total;
+ // No opaque imported-statistic addition. The verified native base may
+ // accept the toolkit, but it must still compete with active item effects.
+ const ordinary=resolve(extra);
+ return kit.nativeBaseVerified?ordinary.base+stackModifiers([...ordinary.trace.map(t=>t.modifier),modifier]).total:ordinary.total;
 }
 
 export function readyAlchemistToolkit(actor:Combatant):boolean{

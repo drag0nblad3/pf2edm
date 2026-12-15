@@ -37,3 +37,25 @@ function terrain(trigger:TerrainDamagePolicy['trigger'],cells:{x:number;y:number
  assert.equal(result.hits.length,2);assert.equal(result.distanceFt,10);
  assert.equal(settleForcedTerrainContacts(state,foe.id,path,{encounter,tileMap,turnOwnerId:spellHero.id}).hits.length,0);
 }
+
+// Existing monster magic defenses must participate in native spell terrain
+// saves, not just direct spell saves or movement's immediate save path.
+import {searchCreatures,instantiateCreature} from '../src/lib/bestiary';
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+import {resolveTerrainContact} from '../src/lib/rules/integration/terrainContactResolution';
+{
+ const published=searchCreatures({query:'Hryngar Bombardier'}).find(c=>c.name==='Hryngar Bombardier')!;
+ assert.ok(published);
+ const board={...encounter,terrainTiles:[],enemies:[instantiateCreature({compendiumId:published.id,id:'magic-defense',spawnX:1,spawnY:0})],pcSpawns:[],flagEffects:[]};
+ const defender=initializeCombatants([],board,[]).find(a=>a.side==='enemy')!;
+ assert.ok(defender.monsterSaveRoot);
+ const dc=18,natural=10,traits=['fire'];
+ const mundane=resolveRolledEffectSave(defender,'reflex',natural,dc,traits,[],undefined,{damaging:true,magical:false});
+ const magical=resolveRolledEffectSave(defender,'reflex',natural,dc,traits,[],undefined,{damaging:true,magical:true});
+ assert.equal(magical.rollTotal,mundane.rollTotal+2);
+ const hit={grantId:'magic-terrain',sourceId:'test:terrain',originId:spellHero.id,recipientId:defender.id,formula:'1d6',damageType:'fire',cells:['1,0'],sourceTraits:traits,save:{statistic:'reflex' as const,basic:true as const,dc}};
+ const result=resolveTerrainContact([spellHero,defender],hit,sides=>sides===20?natural:1);
+ assert.equal(result.check?.total,magical.rollTotal);
+ assert.equal(result.check?.degree,magical.degree);
+}

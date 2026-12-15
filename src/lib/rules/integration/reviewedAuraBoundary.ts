@@ -56,3 +56,13 @@ export function reviewedAuraCheckClock(actors:readonly Combatant[],encounter:Com
  if(issue)throw Error(issue);
  return {encounterId:encounter.id,nowSeconds:authority.nowSeconds,auraGroups:authority.groups};
 }
+
+/** One validated effect clock for all native combat checks. */
+export function combatEffectClock(state:readonly Combatant[],g:{encounter:CombatEncounterData;tileMap:Map<string,GridTile>;nowSeconds?:number;reviewedAuras?:ReviewedAuraAuthority}):CompiledEffectClockContext{
+ if(g.reviewedAuras){
+  if(g.nowSeconds!==g.reviewedAuras.nowSeconds)throw Error('Aura clock differs from encounter clock');
+  return reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras);
+ }
+ if(state.some(a=>a.compiledEffects?.groups.some(k=>k.auraParent)))throw Error('Missing reviewed aura authority');
+ return {encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
+}
