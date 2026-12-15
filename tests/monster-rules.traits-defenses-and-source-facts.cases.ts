@@ -265,7 +265,9 @@ const spawnPalace=(ambush:boolean,strip=false)=>{
 const rolledPalace=spawnPalace(false);
 assert.equal(rolledPalace.initiative,10+rolledPalace.perception+2);
 assert.equal(spawnPalace(false,true).initiative,10+rolledPalace.perception);
-assert.equal(spawnPalace(true).initiative,17,'Stealth ambush does not receive Perception initiative bonus');
+const stealthPalace=spawnPalace(true);
+assert.equal(stealthPalace.initiative,17,'Stealth ambush does not receive Perception initiative bonus');
+assert.equal(stealthPalace.initiative,10+resolveCombatSkillCheck(stealthPalace,'stealth',[],'rolled-skill','initiative').total,'Stealth initiative uses the live native skill total');
 
 import {applyEnemyEscapeChange,nativeEnemyEscapeChoice,ENEMY_ESCAPE} from '../src/lib/rules/integration/enemyEscape';
 import {evaluateDegreeOfSuccess} from '../src/lib/pf2eRules';

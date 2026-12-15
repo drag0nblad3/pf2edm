@@ -194,6 +194,32 @@ import {getRecallSkillOptions} from '../src/lib/rules/combat/recallKnowledge';
  assert.equal(detectionFor(ambush(scout,5,0.95).conditions,scout.id),'undetected');
  const blind={...scout,conditions:[{name:'Blinded' as const}],feats:[...scout.feats!,...dragon.feats!]};
  assert.equal(detectionFor(ambush(blind,2,0.95).conditions,blind.id),'hidden');
+ // Entreat with Forebears is target-trait scoped, even on a free Perception
+ // check. Do not label that check as a paid Seek or grant Seek-only bonuses.
+ const feat={...classifyImportedFeat('Entreat with Forebears','Class',2),publishedFeatSourceId:'feats:EaIczkGVI5DUo3c9'};
+ const sorcerer:Combatant={...scout,className:'Sorcerer',playerSubclass:'Fey Bloodline',feats:[...scout.feats!,feat]};
+ const check=(observer:Combatant,traits:string[])=>applyPostSpawnExploration([observer,other,{...caster,x:2,traits}],[],encounter,[],[],{next:()=>.15})[2];
+ assert.equal(detectionFor(check(sorcerer,['fey']).conditions,sorcerer.id),'hidden');
+ assert.equal(detectionFor(check(sorcerer,['humanoid']).conditions,sorcerer.id),'undetected');
+ assert.equal(detectionFor(check({...sorcerer,feats:scout.feats},['fey']).conditions,sorcerer.id),'undetected');
+}
+
+// Startup detection must use the same passive DC as native Hide/Sneak.
+// Frightened reduces DCs; a check-only sensory penalty does not.
+{
+ const encounter={...mistEncounter,terrainTiles:[],isAmbush:false};
+ const scout={...rogue,conditions:[]};
+ const enemy={...open,perception:5,conditions:[]};
+ const frightened={...enemy,id:'frightened-watcher',conditions:[{name:'Frightened' as const,value:1}]};
+ const result=applyPostSpawnExploration([scout,enemy,frightened],[],encounter,[{combatantId:scout.id,pcName:scout.name,stealthTotal:14}],[]);
+ assert.equal(detectionFor(result[0].conditions,enemy.id),'observed');
+ assert.equal(detectionFor(result[0].conditions,frightened.id),'undetected');
+ const ambusher={...enemy,initiative:14};
+ const plain={...scout,perception:5};
+ const afraid={...plain,id:'afraid-pc',conditions:[{name:'Frightened' as const,value:1}]};
+ const ambush=applyPostSpawnExploration([plain,afraid,ambusher],[],{...encounter,isAmbush:true},[],[]);
+ assert.equal(detectionFor(ambush[2].conditions,plain.id),'observed');
+ assert.equal(detectionFor(ambush[2].conditions,afraid.id),'undetected');
 }
 
 
