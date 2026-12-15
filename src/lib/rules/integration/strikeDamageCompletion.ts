@@ -65,7 +65,7 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
    const condition:ConditionInstance={name:'Frightened',value:plan.critical?2:1};
    if(!explicitEffectTraitImmunities(defender,['fear','emotion','mental']).length&&!defender.immunities?.some(i=>i.trim().toLowerCase()==='emotion')&&!explicitConditionImmunity(defender,condition)){
      const rider:StateChange={id:instance.id+':intimidating-strike:fear',type:'strike.condition',entityId:plan.targetId,source:{id:'feats:lkcM4V3VDAtjlR9P',kind:'feat',name:'Intimidating Strike'},data:{condition:json(condition)}};
-     const settled=applyStrikeChange(preview.state,rider);
+     const settled=applyStrikeChange(preview.state,rider,undefined,undefined,geometry);
      events.push({...event(instance,'condition.apply',plan.targetId,{condition:'Frightened',value:condition.value??1}),id:rider.id,actionId:INTIMIDATING_STRIKE});
      return complete([change,rider],events,settled);
    }
