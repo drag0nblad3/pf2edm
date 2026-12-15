@@ -182,7 +182,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
     if(matches.length!==1||!d||d.effectId!==v.effect.id||typeof d.damage!=='number'||typeof d.hpLost!=='number'||typeof d.cappedDamage!=='number')throw Error('Missing exact native damage settlement');
     return {damage:d.damage,'hp-lost':d.hpLost,'capped-damage':d.cappedDamage};
    },
-   validate(state,v){try{const {data}=invoke(state,v);if(v.targetOccurrence!==undefined&&(data.shared||data.lifetime||data.persistent.length||data.repeat))throw Error('Repeated recipient requires ordinary immediate damage');return [];}catch(e){return [{code:'primitive-damage-preflight',ruleId:v.effect.id,message:String(e)}];}},
+   validate(state,v){try{const {data}=invoke(state,v);if(v.targetOccurrence!==undefined&&(data.shared||data.lifetime||data.persistent.length||data.allocated))throw Error('Repeated recipient requires ordinary immediate damage');return [];}catch(e){return [{code:'primitive-damage-preflight',ruleId:v.effect.id,message:String(e)}];}},
    begin(state,v,random){
     const {data,recipientId,instance}=invoke(state,v);
     const r=settle(state,v.action.definition,v.action.context.actorId,recipientId,data,dieRollerFromRandom(random),v.occurrenceId,instance.rootId,v.inputValue);
@@ -226,7 +226,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const repeated=action?.target.groups?.find(g=>g.key===effect?.recipientGroup&&g.repeat===true);
   const ordinal=d.targetOccurrence;
   if(!action||!effect||!data||!equalJson(json(action.source),json(change.source))||
-   (repeated?typeof ordinal!=='number'||!Number.isSafeInteger(ordinal)||ordinal<0||ordinal>=repeated.max||data.shared||data.lifetime||data.persistent.length||data.repeat:ordinal!==undefined)||
+   (repeated?typeof ordinal!=='number'||!Number.isSafeInteger(ordinal)||ordinal<0||ordinal>=repeated.max||data.shared||data.lifetime||data.persistent.length||data.allocated:ordinal!==undefined)||
    change.id!==effectOccurrenceKey(String(d.transactionId),String(d.effectId),change.entityId,typeof ordinal==='number'?ordinal:undefined)+':damage')throw Error('Unbound damage change identity');
   const dice=d.dice;let index=0;
   const r=settle(state,action,d.originId as string,change.entityId,data,sides=>{

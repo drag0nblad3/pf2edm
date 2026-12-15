@@ -22,6 +22,7 @@ import type {RuleRegistry} from '../core/ruleRegistry';
 import {PrimitiveNativeRegistry,type PrimitiveActionReview} from '../core/primitiveNativeBinding';
 import {nativeActionChoice} from '../core/nativeActionChoice';
 import {nativeTargetSelection} from '../core/nativeTargetSelection';
+import {creatureDistanceFt as chainDistanceFt} from '../combat/gridGeometry';
 import {compilePrimitiveSteps} from '../core/primitiveCompositionCompiler.mjs';
 import {isRecord} from '../core/predicates';
 import {itemActivationTraits,itemActivationDC} from '../spellcasting/itemSpellActivation';
@@ -188,7 +189,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const sharedRoll=nativePrimitiveSharedRoll(lookup,(state,origin,_source,formula)=>{if(!profile.shared)return;const actor=state.find(c=>c.id===origin);return profile.vitality&&actor&&formula===rank+'d8'?vitalSpellDice(actor,row.name,rank):formula;});
  const native=new PrimitiveNativeRegistry<Combatant[],Review>();
  native.register('choice.select',nativeActionChoice<Combatant[],Review>());
- native.register('target.select',nativeTargetSelection<Combatant[],Review>((state,v)=>state.filter(t=>!t.defeated&&eligible(state,v.action.context.actorId,t.id)).map(t=>({id:t.id,label:t.name}))));
+ native.register('target.select',nativeTargetSelection<Combatant[],Review>((state,v)=>state.filter(t=>!t.defeated&&eligible(state,v.action.context.actorId,t.id)).map(t=>({id:t.id,label:t.name})),(state,from,to)=>{const a=state.find(t=>t.id===from),b=state.find(t=>t.id===to);return a&&b?chainDistanceFt(a,b):undefined;}));
  native.register('roll.shared-amount',sharedRoll.contract);
  native.register('check.spell-attack',attack.contract);
  native.register('damage.apply',damage.contract);

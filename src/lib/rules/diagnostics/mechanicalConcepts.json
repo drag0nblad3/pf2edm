@@ -2671,5 +2671,14 @@
       "symbol": "effectOccurrenceKey"
     },
     "testCandidate": "tests/rules-effect-composition.test.ts"
+  },
+  {
+    "id": "composition.chain-recipient-selection",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/nativeTargetSelection.ts",
+      "symbol": "nativeTargetSelection"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts"
   }
 ]
