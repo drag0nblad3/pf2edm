@@ -36,9 +36,9 @@ import {boneArmorPlanCurrent} from './ruggedTravel';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {orcFerocityEligible,spendAncestryDailyUse} from '../../ancestryReactions';
-import {dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp,shiftKnockedOutInitiative} from './dyingState';
+import {damageKnockoutConditions,nonlethalKnockoutConditions,vitalityWoundedConditions,dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp,shiftKnockedOutInitiative} from './dyingState';
 import type { Combatant, DamagePacket, ConditionInstance } from '../../../types/pf2e';
-import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition } from '../../combatEngine';
+import { removeCondition, getConditionValue, hasCondition } from '../../combatEngine';
 import { canonicalDamageType, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { extendMartialPerformance } from './bardComposition';
@@ -177,7 +177,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
       const projected=projectCombatConditionGrants(c,[condition],undefined,nextConditions,extra?.nowSeconds);
       c=projected.actor;nextConditions=projected.conditions;
     };
-    if(anyFerocity&&c.id===targetId)nextConditions=addOrUpdateCondition(nextConditions,{name:'Wounded',value:getConditionValue(c,'Wounded')+1});
+    if(anyFerocity&&c.id===targetId)nextConditions=vitalityWoundedConditions(nextConditions,getConditionValue(c,'Wounded')+1);
     if(c.id===targetId&&source&&source.id!==targetId&&extra?.strike===true&&dmg>0&&
       (companionFear(prev,source.id,c)||isCrit&&extra.criticalAttack===true&&brutalBeatingAvailable(source))){
       const fear={name:'Frightened' as const,value:1};
@@ -209,8 +209,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
       nextConditions=removeCondition(removeCondition(removeCondition(nextConditions,'Dying'),'Unconscious'),'Raging');
     } else if (newHp === 0 && (remDmg > 0 || c.currentHp > 0)) {
       if(nonlethal&&!hasCondition(c,'Dying')&&!c.isSummoned&&c.companionKind!=='eidolon'&&c.companionKind!=='familiar'){
-        nextConditions=addOrUpdateCondition(removeCondition(nextConditions,'Raging'),{name:'Unconscious'});
-        nextConditions=addOrUpdateCondition(nextConditions,{name:'Prone'});
+        nextConditions=nonlethalKnockoutConditions(nextConditions);
         nextActions=0;
         // Retain unconscious to distinguish nonlethal defeat.
         if(c.side==='enemy'&&!protectedByRegeneration)defeated=true;
@@ -222,9 +221,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
       } else {
         const dying=dyingAfterDamage(c,isCrit,c.id===targetId&&protectedByRegeneration);
         dyingDaily=dying.daily;
-        nextConditions = addOrUpdateCondition(removeCondition(nextConditions, 'Dying'), { name: 'Dying', value: dying.value });
-        nextConditions = addOrUpdateCondition(nextConditions, { name: 'Prone' });
-        nextConditions = addOrUpdateCondition(removeCondition(nextConditions,'Raging'), { name: 'Unconscious' });
+        nextConditions = damageKnockoutConditions(nextConditions,dying.value);
         nextActions = 0;
         if (dying.dead) {
           defeated = true;
