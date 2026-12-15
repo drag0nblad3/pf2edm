@@ -12,6 +12,7 @@ import {athleticsTargetSizeAllowed} from '../src/lib/rules/combat/athleticsManeu
 import {resolveCombatSkillCheck,resolveTargetedCombatSkillCheck,resolveRolledEffectSave,maneuverDefenseDC} from '../src/lib/rules/combat/statistics';
 import {hasCondition,removeCondition} from '../src/lib/rules/combat/conditionState';
 import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {settledEncounterVitality} from '../src/lib/rules/integration/sessionVitality';
 import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamageMitigation';
 import {persistentRecoveryDC} from '../src/lib/rules/integration/persistentDamage';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
@@ -64,6 +65,11 @@ for(const [index,[id,p]] of Object.entries(energyProfiles).entries()){
  assert.equal(isNativeDrinkConsumable({...item,id:'different-dose'}),false);
  const {a,after,snapshot}=drink(item,[foe]);
  assert.deepEqual(energyDefenses(after).resistances,[{type:element,value:p.value}]);
+ const persisted=JSON.parse(JSON.stringify(settledEncounterVitality(after).conditions)) as ConditionInstance[];
+ const resumed={...after,conditions:persisted};
+ assert.deepEqual(energyDefenses(resumed),energyDefenses(after));
+ assert.deepEqual(energyWeaponDamage(resumed,a.weapons[0]),energyWeaponDamage(after,a.weapons[0]));
+ assert.equal(energyDefenses(advanceCombatOwnedEffects(resumed,{kind:'time',nowSeconds:120+p.seconds})).resistances.length,0);
  assert.deepEqual(energyDefenses(after).weaknesses,ENERGY_TYPES.filter(t=>t!==element).map(type=>({type,value:5})));
  assert.equal(energyDefenses({...after,id:'unrelated',sourceCharacterId:'unrelated'}).resistances.length,0);
  assert.equal(resolveCombatDamageMitigation([after],after,{targetId:after.id,rawDamage:30,damageType:element}).total,30-p.value);
