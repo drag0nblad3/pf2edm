@@ -38,13 +38,15 @@ export function collectPortableCompiledEffects(party:readonly Pick<CharacterShee
   const a=actors.find(c=>c.id===actorId(pc.id)&&c.sourceCharacterId===pc.id&&c.side==='pc'&&!c.masterCombatantId);
   if(!a?.compiledEffects||a.defeated)continue;
   let state=withoutAuraChildren(a.compiledEffects);
-  if(validateLiveCompiledEffects(state,a.id,new Set(actors.map(c=>c.id))))throw Error('Invalid compiled effect at encounter exit');
-  for(const g of state.groups){
-   if(!eligible(state,g,ids)||!(g.duration.kind==='elapsed'||g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&g.duration.boundary==='start'&&g.duration.elapsedExpiresAtSeconds!==undefined))
-    state=removeCompiledEffect(state,g.id,g.ownerId).state;
-  }
+  // First dispatch the shared transition. Only durations that independently
+  // survive as elapsed clocks can enter this finite inventory. Do not
+  // require the previous origin to exist in the departing actor roster.
   state=advanceCompiledEffects(state,{kind:'encounter-end',encounterId,nowSeconds}).state;
   state=advanceCompiledEffects(state,{kind:'time',nowSeconds}).state;
+  for(const g of state.groups){
+   if(g.duration.kind!=='elapsed'||!eligible(state,g,ids))state=removeCompiledEffect(state,g.id,g.ownerId).state;
+  }
+  if(validateLiveCompiledEffects(state,a.id,ids))throw Error('Invalid portable compiled effect at encounter exit');
   if(state.groups.length)result[pc.id]={settledAtSeconds:nowSeconds,state:structuredClone(state)};
  }
  const issue=portableCompiledIssue(result,party);if(issue)throw Error(issue);

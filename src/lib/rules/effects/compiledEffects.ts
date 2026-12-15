@@ -144,7 +144,7 @@ export function independentSpeedPenaltyGroup(state:CompiledEffectState,g:Compile
 /** Independently expiring spell weaknesses stack by maximum in compiledDamageDefenses. */
 export function independentWeaknessGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
  const rows=(state.damageDefenses??[]).filter(m=>m.groupId===g.id),link=g.members[0];
- return !g.auraParent&&(g.duration.kind==='elapsed'||g.duration.kind==='turns'&&g.duration.boundary==='start'&&(g.duration.actorId===g.ownerId||g.duration.actorId===link.entityId&&g.duration.remaining===1))&&g.members.length===1&&link.kind==='damage-defense'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&rows[0].member.defense==='weakness';
+ return !g.auraParent&&g.members.length===1&&link.kind==='damage-defense'&&(g.duration.kind==='elapsed'||g.duration.kind==='turns'&&g.duration.boundary==='start'&&(g.duration.actorId===g.ownerId||g.duration.actorId===link.entityId&&g.duration.remaining===1))&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&rows[0].member.defense==='weakness';
 }
 /** Multiple origins retain independent clocks; normal status stacking selects the strongest applicable penalty. */
 export function independentRelativeAttackGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{

@@ -126,6 +126,7 @@ import {validateLiveCompiledEffects as validateCarriedLive} from '../src/lib/rul
  const def:CompiledEffectDefinition={source,duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{id:source.id+'/rule:0',kind:'modifier',selectors:['fortitude'],type:'status',value:-2,predicate:{all:[]},requiresEffectTraits:false}]};
  const applied=activateCompiledEffect(emptyCompiledEffects(),def,{id:'hostile-effect',originId:enemy,recipientId:recipient,clock:{kind:'combat',encounterId:'old',turnOwnerId:enemy,phase:'during-turn',nowSeconds:100}});
  const exported=collectPortableCompiledEffects(party,[origin,{...target,compiledEffects:applied}],'old',118);
+ assert.deepEqual(collectPortableCompiledEffects(party,[{...target,compiledEffects:applied}],'old',118),exported);
  assert.equal(exported.b.state.groups[0].ownerId,enemy);
  const restored=restorePortableCompiledEffects(JSON.parse(JSON.stringify(exported)),party,'b',136)!;
  assert.equal(validateCarriedLive(restored,recipient,new Set([recipient])),undefined);
