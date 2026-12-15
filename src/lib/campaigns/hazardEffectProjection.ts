@@ -1,5 +1,5 @@
 import {ALL_SKILLS} from '../pf2eRules';
-import {projectPortableExplorationEffects,type PartyCompiledEffects} from '../rules/integration/portableCompiledEffects';
+import {projectPortableExplorationEffects,primaryCompiledInventory,type PartyCompiledEffects} from '../rules/integration/portableCompiledEffects';
 import type {CharacterSheet} from '../../types/pf2e';
 import {gameTimeTicks,type RestClock} from '../restTracking';
 import {advanceCompiledEffects,removeCompiledEffect} from '../rules/effects/compiledEffects';
@@ -34,6 +34,6 @@ export function hazardPartyEffectClock(party:readonly Pick<CharacterSheet,'sessi
  return clocks.length&&clocks.every(t=>t===clocks[0])?clocks[0]:undefined;
 }
 export function routineCompiledEffects(inventory:PartyCompiledEffects,party:readonly Pick<CharacterSheet,'id'>[],nowSeconds:number|undefined){
- const projections=projectPortableExplorationEffects(inventory,party,nowSeconds);
+ const projections=projectPortableExplorationEffects(primaryCompiledInventory(inventory),party,nowSeconds);
  return Object.fromEntries(party.map(pc=>[pc.id,projectHazardDefenses({...pc,explorationCompiledEffects:projections[pc.id]},nowSeconds,'routine')]));
 }

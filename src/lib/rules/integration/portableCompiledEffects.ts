@@ -1,4 +1,4 @@
-import type {CharacterSheet,Combatant} from '../../../types/pf2e';
+import type {CharacterSheet,Combatant,CompanionProfile} from '../../../types/pf2e';
 import {advanceCompiledEffects,removeCompiledEffect,type CompiledEffectState} from '../effects/compiledEffects';
 import {liveCompiledModifiers,validateLiveCompiledEffects,withoutAuraChildren} from './liveCompiledEffects';
 
@@ -6,7 +6,20 @@ export interface PortableCompiledEffects { settledAtSeconds:number; state:Compil
 export type PartyCompiledEffects=Record<string,PortableCompiledEffects>;
 const time=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 const actorId=(id:string)=>'comb-pc-'+id;
-const idsFor=(party:readonly Pick<CharacterSheet,'id'>[])=>new Set(party.map(p=>actorId(p.id)));
+export type PortablePartyMember={id:string;companions?:readonly {id:string;kind?:CompanionProfile['kind'];stabled?:boolean}[]};
+export const companionEffectKey=(id:string)=>'companion:'+id;
+export function portableRecipients(party:readonly PortablePartyMember[]){
+ const recipients=party.flatMap(pc=>[{key:pc.id,actorId:actorId(pc.id),ownerId:pc.id,companionId:undefined as string|undefined,kind:undefined as CompanionProfile['kind']|undefined,stabled:false},
+  ...(pc.companions??[]).map(c=>({key:companionEffectKey(c.id),actorId:'comb-comp-'+c.id,ownerId:pc.id,companionId:c.id,kind:c.kind,stabled:c.stabled===true&&c.kind==='animal_companion'}))]);
+ if(new Set(recipients.map(r=>r.key)).size!==recipients.length||new Set(recipients.map(r=>r.actorId)).size!==recipients.length)throw Error('Duplicate portable recipient identity');
+ return recipients;
+}
+const idsFor=(party:readonly PortablePartyMember[])=>new Set(portableRecipients(party).map(r=>r.actorId));
+/** Isolated hazard boards only project primary actors. The full session
+ * resume gate validates companion inventory against the actual roster. */
+export function primaryCompiledInventory(inventory:PartyCompiledEffects){
+ return Object.fromEntries(Object.entries(inventory).filter(([key])=>!key.startsWith('companion:')));
+}
 
 /** Recipient identity controls where a grant is stored; origin identity
  * is provenance, not a requirement that the source remain on the board.
@@ -16,27 +29,30 @@ function eligible(state:CompiledEffectState,g:CompiledEffectState['groups'][numb
  return !g.auraParent&&g.members.length>0&&g.members.every(m=>(m.kind==='modifier'||m.kind==='damage-defense')&&ids.has(m.entityId))&&
   !state.modifiers.some(m=>m.groupId===g.id&&m.member.selectors.some(s=>['attack-other-than-origin','reactions-prohibited','vitality-healing-half','save-fortune-grant'].includes(s)));
 }
-export function portableCompiledIssue(value:unknown,party:readonly Pick<CharacterSheet,'id'>[]):string|undefined{
+export function portableCompiledIssue(value:unknown,party:readonly PortablePartyMember[]):string|undefined{
  try{
   if(!value||typeof value!=='object'||Array.isArray(value))return 'Invalid portable compiled inventory';
-  const ids=idsFor(party),owners=new Set(party.map(p=>p.id));
-  if(ids.size!==party.length)return 'Duplicate party identity';
+  const recipients=portableRecipients(party),ids=new Set(recipients.map(r=>r.actorId)),owners=new Map(recipients.map(r=>[r.key,r.actorId]));
   for(const [id,record] of Object.entries(value as PartyCompiledEffects)){
    if(!owners.has(id)||!record||!time(record.settledAtSeconds)||!record.state||!Array.isArray(record.state.groups)||!record.state.groups.length||!Array.isArray(record.state.modifiers)||!Array.isArray(record.state.conditions)||record.state.conditions.length||record.state.recurringHealing?.length)return 'Invalid portable compiled owner or inventory';
    if(record.state.groups.some(g=>!eligible(record.state,g,ids)||g.duration.kind!=='elapsed'||!time(g.duration.expiresAtSeconds)||g.duration.expiresAtSeconds<=record.settledAtSeconds))return 'Nonportable compiled group';
-   const issue=validateLiveCompiledEffects(record.state,actorId(id),ids);
+   const issue=validateLiveCompiledEffects(record.state,owners.get(id)!,ids);
    if(issue)return issue;
   }
  }catch{return 'Malformed portable compiled effects';}
 }
 /** Export only effects with independently bound deadlines, retaining the
  * complete group/member records. Campaign exit time includes the final round. */
-export function collectPortableCompiledEffects(party:readonly Pick<CharacterSheet,'id'>[],actors:readonly Combatant[],encounterId:string,nowSeconds:number|undefined):PartyCompiledEffects{
+export function collectPortableCompiledEffects(party:readonly PortablePartyMember[],actors:readonly Combatant[],encounterId:string,nowSeconds:number|undefined):PartyCompiledEffects{
  if(!time(nowSeconds))return {};
  const ids=idsFor(party),result:PartyCompiledEffects={};
- for(const pc of party){
-  const a=actors.find(c=>c.id===actorId(pc.id)&&c.sourceCharacterId===pc.id&&c.side==='pc'&&!c.masterCombatantId);
-  if(!a?.compiledEffects||a.defeated)continue;
+ for(const recipient of portableRecipients(party)){
+  const rows=actors.filter(c=>c.id===recipient.actorId);
+  if(rows.length>1)throw Error('Duplicate effect recipient actor');
+  const a=rows[0];
+  if(!a)continue;
+  if(a.side!=='pc'||a.isSummoned||(recipient.companionId?a.masterCombatantId!==actorId(recipient.ownerId)||recipient.kind!==undefined&&a.companionKind!==recipient.kind:a.sourceCharacterId!==recipient.ownerId||!!a.masterCombatantId))throw Error('Invalid portable effect recipient actor');
+  if(!a.compiledEffects)continue;
   let state=withoutAuraChildren(a.compiledEffects);
   // First dispatch the shared transition. Only durations that independently
   // survive as elapsed clocks can enter this finite inventory. Do not
@@ -47,13 +63,13 @@ export function collectPortableCompiledEffects(party:readonly Pick<CharacterShee
    if(g.duration.kind!=='elapsed'||!eligible(state,g,ids))state=removeCompiledEffect(state,g.id,g.ownerId).state;
   }
   if(validateLiveCompiledEffects(state,a.id,ids))throw Error('Invalid portable compiled effect at encounter exit');
-  if(state.groups.length)result[pc.id]={settledAtSeconds:nowSeconds,state:structuredClone(state)};
+  if(state.groups.length)result[recipient.key]={settledAtSeconds:nowSeconds,state:structuredClone(state)};
  }
  const issue=portableCompiledIssue(result,party);if(issue)throw Error(issue);
  return result;
 }
 /** Unknown or reversed campaign time is not permission to activate a grant. */
-export function restorePortableCompiledEffects(inventory:PartyCompiledEffects,party:readonly Pick<CharacterSheet,'id'>[],recipient:string,nowSeconds:number|undefined):CompiledEffectState|undefined{
+export function restorePortableCompiledEffects(inventory:PartyCompiledEffects,party:readonly PortablePartyMember[],recipient:string,nowSeconds:number|undefined):CompiledEffectState|undefined{
  const issue=portableCompiledIssue(inventory,party);if(issue)throw Error(issue);
  const record=inventory[recipient];if(!record||!time(nowSeconds)||nowSeconds<record.settledAtSeconds)return;
  const state=advanceCompiledEffects(record.state,{kind:'time',nowSeconds}).state;
@@ -63,7 +79,7 @@ export function restorePortableCompiledEffects(inventory:PartyCompiledEffects,pa
 /** Read-only exploration projection. Keep the absolute clock rather than
  * converting it into encounter turns. The same modifier resolver owns stacking. */
 export interface ExplorationCompiledProjection {state:CompiledEffectState;nowSeconds:number}
-export function projectPortableExplorationEffects(inventory:PartyCompiledEffects,party:readonly Pick<CharacterSheet,'id'>[],nowSeconds:number|undefined):Record<string,ExplorationCompiledProjection>{
+export function projectPortableExplorationEffects(inventory:PartyCompiledEffects,party:readonly PortablePartyMember[],nowSeconds:number|undefined):Record<string,ExplorationCompiledProjection>{
  const issue=portableCompiledIssue(inventory,party);if(issue)throw Error(issue);
  const result:Record<string,ExplorationCompiledProjection>={};if(!time(nowSeconds))return result;
  for(const [id,record] of Object.entries(inventory)){
@@ -83,13 +99,12 @@ export function explorationCompiledModifiers(pc:Pick<CharacterSheet,'id'|'explor
 /** Transfer a validated inventory across a roster boundary. The recipient
  * must be represented in the destination; the source need not be present.
  * Prune expired groups and preserve application IDs and absolute deadlines. */
-export function transferPortableCompiledInventory(inventory:PartyCompiledEffects,sourceParty:readonly Pick<CharacterSheet,'id'>[],destinationParty:readonly Pick<CharacterSheet,'id'>[],nowSeconds:number|undefined):PartyCompiledEffects{
+export function transferPortableCompiledInventory(inventory:PartyCompiledEffects,sourceParty:readonly PortablePartyMember[],destinationParty:readonly PortablePartyMember[],nowSeconds:number|undefined):PartyCompiledEffects{
  const issue=portableCompiledIssue(inventory,sourceParty);if(issue)throw Error(issue);
  if(!time(nowSeconds))return {};
- const ids=idsFor(destinationParty),result:PartyCompiledEffects={};
- if(ids.size!==destinationParty.length)throw Error('Duplicate destination identity');
+ const recipients=portableRecipients(destinationParty),ids=new Set(recipients.map(r=>r.actorId)),keys=new Set(recipients.map(r=>r.key)),result:PartyCompiledEffects={};
  for(const [id,record] of Object.entries(inventory)){
-  if(!ids.has(actorId(id)))continue;
+  if(!keys.has(id))continue;
   if(nowSeconds<record.settledAtSeconds)throw Error('Portable effect settlement is in the future');
   let state=advanceCompiledEffects(record.state,{kind:'time',nowSeconds}).state;
   for(const group of state.groups)if(!eligible(state,group,ids))state=removeCompiledEffect(state,group.id,group.ownerId).state;
@@ -97,4 +112,14 @@ export function transferPortableCompiledInventory(inventory:PartyCompiledEffects
  }
  const destinationIssue=portableCompiledIssue(result,destinationParty);if(destinationIssue)throw Error(destinationIssue);
  return result;
+}
+
+/** Combat completion replaces effects only for recipients who participated.
+ * A stabled companion has no combat mutation and retains its independent
+ * deadline until another committed boundary advances it. */
+export function mergeEncounterPortableInventory(previous:PartyCompiledEffects,settled:PartyCompiledEffects,party:readonly PortablePartyMember[],nowSeconds:number|undefined):PartyCompiledEffects{
+ const issue=portableCompiledIssue(settled,party);if(issue)throw Error(issue);
+ const retained=transferPortableCompiledInventory(previous,party,party,nowSeconds);
+ const absent=new Set(portableRecipients(party).filter(r=>r.stabled).map(r=>r.key));
+ return {...Object.fromEntries(Object.entries(retained).filter(([key])=>absent.has(key))),...settled};
 }
