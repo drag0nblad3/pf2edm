@@ -332,7 +332,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
    boneArmor={actorId:targetId,hits:[]};
    for(const row of armor.targets){
      const victim=updatedList.find(c=>c.id===row.id)!;
-     const check=resolveRolledEffectSave(victim,'reflex',roll(20),dc,[],row.cover?[{source:'Area cover',type:'circumstance',value:row.cover}]:[]);
+     const check=resolveRolledEffectSave(victim,'reflex',roll(20),dc,[],row.cover?[{source:'Area cover',type:'circumstance',value:row.cover}]:[],undefined,{damaging:true,effectClock:{nowSeconds:extra?.nowSeconds}});
      const amount=scaleDamage(base,basicSaveMultiplier(check.degree,victim,'reflex'));
      const before=victim.currentHp;
      const hit=applyCombatDamage(updatedList,{targetId:victim.id,rawDamage:amount,damageType:'piercing',isCrit:check.degree==='criticalFailure',extra:{attackerId:targetId,criticalAttack:false,damageSource:{magical:false,ghostTouch:false,materials:[]}}},turnOwnerId,roll,regeneration);
