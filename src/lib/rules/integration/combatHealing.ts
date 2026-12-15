@@ -41,9 +41,7 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
  const next=state.map(c=>{
    if((c.id!==targetId&&c.id!==sharedPartnerId)||c.defeated)return c;
    const before={...combatVitality(c),maxHp:cap,hp:poolHp,unrecoverableHp:Math.max(reviewedRecoveryLock(target.conditions),peer&&!peer.defeated?reviewedRecoveryLock(peer.conditions):0)};
-   const ordinary=healHp(before,amount,opts.preserveWoundedOnRecovery);
-   const bonus=wornHealingAmplification(target,ordinary.hp-before.hp);
-   const healed=bonus?healHp(before,amount+bonus,opts.preserveWoundedOnRecovery):ordinary;
+   const healed=healHp(before,amount,opts.preserveWoundedOnRecovery,restored=>wornHealingAmplification(target,restored));
    const hp=healed.hp;
    const conditions=healingVitalityConditions(c.conditions,before,healed,opts.preserveWoundedOnRecovery,opts.regeneration);
    const observed=reconcileFullHealthTemporaryHp({...c,conditions});
