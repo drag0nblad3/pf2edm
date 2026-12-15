@@ -254,5 +254,22 @@ assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
   const struck=hit.snapshot.state.find(c=>c.id===foe.id)!;
   assert.ok(struck.currentHp<99&&check(struck),id+' '+JSON.stringify(struck.conditions));
  }
+ // Polearm: moved 5 feet (directly away, a legal choice). Axe: the leaf reads
+ // the attack total and damages an adjacent creature in reach with lower AC.
+ const pole={...caster,weapons:[...caster.weapons,{...staffWeapon,id:'hota-glaive',name:'hota-glaive',group:'polearm',traits:[]}],heldWeaponHands:{'hota-glaive':2}} as typeof caster;
+ const poleSnap=initialCombatantSnapshot([pole,foe]);
+ const poled=executeCompiledEffectSpell(poleSnap,compiledEffectSpellRequest('hota-pole',{...selection,programChoice:'hota-glaive'},foe.id),poleSnap.revision,geometry,new SeededRandom(1));
+ assert.equal(poled.status,'completed',JSON.stringify(poled).slice(0,400));
+ assert.equal(poled.snapshot.state.find(c=>c.id===foe.id)!.x,7);
+ const axeman={...caster,x:5,weapons:[...caster.weapons,{...staffWeapon,id:'hota-axe',name:'hota-axe',group:'axe',traits:[]}],heldWeaponHands:{'hota-axe':1}} as typeof caster;
+ const axeSteps=primitiveSpellRow(spell,axeman,1,'hota-axe')!.steps as {input:{branches:Record<string,{using?:string;input:Record<string,unknown>}[]>}}[];
+ assert.equal(axeSteps[1].input.branches.criticalSuccess[0].using,'attack-degree');
+ const neighbor={...foe,id:'hota-neighbor',name:'hota-neighbor',x:6,y:1};
+ const axeSnap=initialCombatantSnapshot([axeman,foe,neighbor]);
+ const chopped=executeCompiledEffectSpell(axeSnap,compiledEffectSpellRequest('hota-axe',{...selection,programChoice:'hota-axe'},foe.id),axeSnap.revision,geometry,new SeededRandom(1));
+ assert.equal(chopped.status,'completed',JSON.stringify(chopped).slice(0,600));
+ const axeReceipt=chopped.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='strike.critical-axe');
+ assert.equal(axeReceipt?.entityId,neighbor.id);
+ assert.equal(chopped.snapshot.state.find(c=>c.id===neighbor.id)!.currentHp,99-Number(axeReceipt?.data.amount));
  console.log('Hand of the Apprentice: native hurled-weapon spell attack with Strike damage and critical specialization.');
 }

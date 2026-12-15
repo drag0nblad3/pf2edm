@@ -32,8 +32,8 @@ export function criticalSpecializationSupported(actor:Combatant,weapon:WeaponAtt
  * actor's own access (Hand of the Apprentice) still needs a supported effect. */
 export function grantedCriticalSpecializationSupported(actor:Pick<Combatant,'classDC'>,weapon:Pick<WeaponAttack,'group'>){
  const spec=getCritSpecDescription(weapon.group);
- // A push is never planned here; the granting source settles it as its own movement.
- return !!spec.label&&!spec.splashToAdjacent&&!spec.needsAdjacentSurface&&(!spec.saveType||Number.isSafeInteger(actor.classDC));
+ // Pushes and the axe splash are settled by the granting source's own leaves.
+ return !!spec.label&&!spec.needsAdjacentSurface&&(!spec.saveType||Number.isSafeInteger(actor.classDC));
 }
 export function planCriticalSpecialization(actor:Combatant,target:Combatant,weapon:WeaponAttack,roll:DieRoller,offGuard?:boolean,granted=false){
  const conditions:ConditionInstance[]=[],persistent:DamageComponent[]=[];

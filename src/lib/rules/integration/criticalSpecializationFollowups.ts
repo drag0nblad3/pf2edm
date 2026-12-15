@@ -1,5 +1,6 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
-import type {ActionInstance,RandomSource,RuleEvent,StateChange} from '../core/contracts';
+import type {ActionInstance,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
+import {heldTrainedMeleeWeapon} from './weaponStrikeProgram';
 import type {StrikeGeometry} from './atomicStrike';
 import {getCritSpecDescription} from '../../pf2eCompendium';
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
@@ -54,9 +55,12 @@ export function planCriticalFollowup(state:readonly Combatant[],a:Combatant,t:Co
   candidates.filter(c=>c.side!==a.side).sort((x,y)=>axeAC(state,a,x,g)-axeAC(state,a,y,g)||x.id.localeCompare(y.id))[0];
  return chosen?{weaponId:w.id,axe:{victimId:chosen.id,amount:diceRolled,attackTotal}}:undefined;
 }
-function attempt(state:readonly Combatant[],d:StateChange['data'],targetId:string){
- const a=state.find(c=>c.id===d.actorId),w=a?.weapons.find(x=>x.id===d.weaponId);
- if(!a||!w||typeof d.instanceId!=='string'||!a.weaponAttemptsThisTurn?.some(h=>h.id===d.instanceId+':strike.attempt'&&h.weaponId===w.id&&h.targetId===targetId&&h.outcome==='criticalSuccess'))throw Error('Invalid critical specialization receipt');
+function attempt(state:readonly Combatant[],change:StateChange,targetId:string){
+ const d=change.data,a=state.find(c=>c.id===d.actorId),w=a?.weapons.find(x=>x.id===d.weaponId);
+ // A spell that deals a held weapon's damage as if it hit with a Strike (Hand of the
+ // Apprentice) records no weapon attempt; its own spell transaction owns the roll.
+ const spell=d.spellAttack===true&&change.source.kind==='spell'&&!!a&&!!heldTrainedMeleeWeapon(a,String(d.weaponId));
+ if(!a||!w||typeof d.instanceId!=='string'||!spell&&!a.weaponAttemptsThisTurn?.some(h=>h.id===d.instanceId+':strike.attempt'&&h.weaponId===w.id&&h.targetId===targetId&&h.outcome==='criticalSuccess'))throw Error('Invalid critical specialization receipt');
  return {a,w};
 }
 function push(state:readonly Combatant[],actorId:string,targetId:string,p:NonNullable<CriticalFollowup['push']>,g:StrikeGeometry){
@@ -65,7 +69,7 @@ function push(state:readonly Combatant[],actorId:string,targetId:string,p:NonNul
 export function applyCriticalFollowupChange(state:readonly Combatant[],change:StateChange,g:StrikeGeometry):Combatant[]{
  const d=change.data;
  if(change.type===CRITICAL_PUSH){
-  const {a,w}=attempt(state,d,change.entityId),spec=getCritSpecDescription(w.group);
+  const {a,w}=attempt(state,change,change.entityId),spec=getCritSpecDescription(w.group);
   const vector=Array.isArray(d.vector)?[Number(d.vector[0]),Number(d.vector[1])] as const:undefined;
   if(!spec.pushFt||typeof d.feet!=='number'||d.feet>spec.pushFt||vector&&w.group!=='polearm')throw Error('Invalid critical push receipt');
   const result=push(state,a.id,change.entityId,{feet:d.feet,...(vector?{vector}:{})},g);
@@ -73,7 +77,7 @@ export function applyCriticalFollowupChange(state:readonly Combatant[],change:St
   if(result.distanceFt!==d.distanceFt||t?.x!==d.x||t?.y!==d.y)throw Error('Critical push receipt mismatch');
   return result.state;
  }
- const {a,w}=attempt(state,d,String(d.primaryId)),victim=state.find(c=>c.id===change.entityId),primary=state.find(c=>c.id===d.primaryId);
+ const {a,w}=attempt(state,change,String(d.primaryId)),victim=state.find(c=>c.id===change.entityId),primary=state.find(c=>c.id===d.primaryId);
  if(!getCritSpecDescription(w.group).splashToAdjacent||!victim||!primary||typeof d.amount!=='number'||typeof d.attackTotal!=='number'||!Array.isArray(d.recoveryDice)||
   !axeSplashCandidates(state,a,{...primary,defeated:false},w).some(c=>c.id===victim.id)||axeAC(state,a,victim,g)>=d.attackTotal)throw Error('Invalid axe critical receipt');
  const tape=[...d.recoveryDice as number[]];
@@ -86,16 +90,16 @@ function axeDamage(state:readonly Combatant[],a:Combatant,w:WeaponAttack,victim:
  return applyCombatDamage([...state],{targetId:victim.id,rawDamage:amount,damageType:w.damageType,isCrit:false,extra:{aquaticResistance:submergedWaterFootprint(victim,g.tileMap),packets:[{amount,type:w.damageType}],attackerId:a.id,criticalAttack:false}},g.turnOwnerId,roll);
 }
 /** Settled after the primary damage, like other post-hit Strike riders. */
-export function settleCriticalFollowup(state:readonly Combatant[],instance:ActionInstance,targetId:string,f:CriticalFollowup,g:StrikeGeometry,random:RandomSource){
+export function settleCriticalFollowup(state:readonly Combatant[],instance:ActionInstance,targetId:string,f:CriticalFollowup,g:StrikeGeometry,random:RandomSource,spell?:RuleSource){
  const a=state.find(c=>c.id===instance.actorId),w=a?.weapons.find(x=>x.id===f.weaponId),t=state.find(c=>c.id===targetId);
- const changes:StateChange[]=[],events:RuleEvent[]=[],source={id:'critical-specialization',kind:'basic' as const,name:'Critical specialization'};
+ const changes:StateChange[]=[],events:RuleEvent[]=[],source:RuleSource=spell??{id:'critical-specialization',kind:'basic',name:'Critical specialization'},marker:Record<string,true>=spell?{spellAttack:true}:{};
  const base={transactionId:instance.rootId,actorId:instance.actorId,actionId:'critical-specialization',instance};
  if(!a||!w)return {state:[...state],changes,events};
  if(f.push&&t&&!t.defeated){
   const result=push(state,a.id,t.id,f.push,g);
   const moved=result.state.find(c=>c.id===t.id);
   if(result.status==='moved'&&moved){
-   changes.push({id:instance.id+':critical-push',type:CRITICAL_PUSH,entityId:t.id,source,data:{actorId:a.id,instanceId:instance.id,weaponId:w.id,feet:f.push.feet,...(f.push.vector?{vector:[...f.push.vector]}:{}),distanceFt:result.distanceFt,x:moved.x,y:moved.y}});
+   changes.push({id:instance.id+':critical-push',type:CRITICAL_PUSH,entityId:t.id,source,data:{...marker,actorId:a.id,instanceId:instance.id,weaponId:w.id,feet:f.push.feet,...(f.push.vector?{vector:[...f.push.vector]}:{}),distanceFt:result.distanceFt,x:moved.x,y:moved.y}});
    return {state:result.state,changes,events};
   }
   return {state:[...state],changes,events};
@@ -104,7 +108,7 @@ export function settleCriticalFollowup(state:readonly Combatant[],instance:Actio
  if(!f.axe||!victim||victim.defeated)return {state:[...state],changes,events};
  const recoveryDice:number[]=[],roll=dieRollerFromRandom(random);
  const result=axeDamage(state,a,w,victim,f.axe.amount,g,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
- changes.push({id:instance.id+':critical-axe',type:CRITICAL_AXE,entityId:victim.id,source,data:{actorId:a.id,instanceId:instance.id,weaponId:w.id,primaryId:targetId,amount:f.axe.amount,attackTotal:f.axe.attackTotal,recoveryDice}});
+ changes.push({id:instance.id+':critical-axe',type:CRITICAL_AXE,entityId:victim.id,source,data:{...marker,actorId:a.id,instanceId:instance.id,weaponId:w.id,primaryId:targetId,amount:f.axe.amount,attackTotal:f.axe.attackTotal,recoveryDice}});
  events.push({...base,id:instance.id+':critical-axe:after',type:'damage.after',targetIds:[victim.id],data:{amount:result.damage,hpLost:result.hpDamage,damageType:w.damageType,group:w.group}});
  return {state:result.state,changes,events};
 }

@@ -42,13 +42,14 @@ export function weaponWithAttribute(a:Combatant,w:WeaponAttack,attribute:Attribu
  if(!c||!Number.isSafeInteger(mod))return;
  return {...w,damageBonus:w.damageBonus-c.damage+mod!};
 }
-/** Critical specialization the shared Strike planner settles, plus away-only
- * pushes as a separate forced-movement leaf. Polearm (direction of your
- * choice), axe (adjacent creature of your choice) and bow (adjacent surface)
- * need a caster choice the program cannot carry yet: not offered. */
+/** Critical specialization the shared Strike planner settles, plus pushes as
+ * a separate forced-movement leaf: the full club distance, and directly away
+ * for a polearm (one of its legal directions; the cast carries no direction
+ * choice yet). The axe splash is settled by the damage leaf itself from the
+ * attack total. Bow pinning (adjacent surface) is not offered. */
 function pushLeaves(a:Combatant,w:WeaponAttack):Leaf[]|undefined{
  const spec=getCritSpecDescription(w.group);
- if(spec.pushFt)return w.group==='club'||w.group==='shield'?[{primitive:'movement.forced',input:{recipient:'recipient',direction:'away',feet:spec.pushFt}}]:undefined;
+ if(spec.pushFt)return [{primitive:'movement.forced',input:{recipient:'recipient',direction:'away',feet:spec.pushFt}}];
  return grantedCriticalSpecializationSupported(a,w)?[]:undefined;
 }
 /** Lower the template's empty success/critical branches for one weapon. */
@@ -58,7 +59,8 @@ export function lowerWeaponStrikeSteps(steps:readonly unknown[],a:Combatant,weap
  const [check,branch]=steps as [unknown,{primitive?:string;input?:{on?:string;branches?:Record<string,unknown[]>}}];
  const b=branch?.input?.branches;
  if(branch?.primitive!=='composition.branch'||branch.input?.on!=='attack-degree'||!b||!['criticalFailure','failure','success','criticalSuccess'].every(d=>Array.isArray(b[d])&&!b[d].length))return;
- const damage=(critical:boolean)=>({primitive:'damage.weapon-strike',input:{recipient:'recipient',weaponId:w.id,critical}});
+ const axe=!!getCritSpecDescription(w.group).splashToAdjacent;
+ const damage=(critical:boolean)=>({primitive:'damage.weapon-strike',input:{recipient:'recipient',weaponId:w.id,critical,...(critical&&axe?{valueBinding:'prior-attack-total'}:{})},...(critical&&axe?{using:'attack-degree'}:{})});
  return [check,{...branch,input:{...branch.input,branches:{criticalFailure:[],failure:[],success:[damage(false)],criticalSuccess:[damage(true),...push]}}}];
 }
 export function weaponStrikeChoices(a:Combatant){
