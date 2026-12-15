@@ -7,7 +7,7 @@ import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {ownsScoutDedication} from '../imports/archetypeGrants';
 import {hasImprovedScout} from '../imports/runtimeModifiers';
 import {explicitlyDowned} from './encounterPartyFacts';
-import {addOrUpdateCondition} from './conditionState';
+import {applyCombatConditionGrants} from '../integration/combatConditionGrants';
 import {applyOracularWarning} from '../integration/oracleActions';
 import {lookupEquipment} from '../../equipmentCompendium';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -41,11 +41,7 @@ export function applyRepeatSpellPartyBuffs(combatants:Combatant[],repeatSpellPar
   if (repeatSpellPartyBuffs.length > 0) {
     combatants = combatants.map((c) => {
       if (c.side !== 'pc') return c;
-      let nextConds = c.conditions;
-      for (const buff of repeatSpellPartyBuffs) {
-        nextConds = addOrUpdateCondition(nextConds, { name: buff.name, durationRounds: 1 });
-      }
-      return { ...c, conditions: nextConds };
+      return applyCombatConditionGrants(c,repeatSpellPartyBuffs.map(buff=>({name:buff.name,durationRounds:1})));
     });
   }
 
