@@ -110,16 +110,21 @@ export class PrimitiveNativeRegistry<S,A>{
   // Limit concurrently possible packets, not the number of written branches.
   // Gates on one producer are mutually exclusive by native outcome semantics.
   // Different producers may all fire; sum their maxima conservatively.
+  const countKey=(op:PrimitiveOperation)=>{
+   const handler=this.contracts.get(op.type);
+   return target.groupOverlap==='disjoint'&&op.scope==='target'&&op.recipientGroup&&handler?.fanout==='independent'&&plan.operations.every(o=>o.type!==op.type||o.scope==='target'&&o.recipientGroup)?JSON.stringify([op.type,op.recipientGroup]):op.type;
+  };
   const operationCounts=new Map<string,number>();
   const gatedCounts=new Map<string,Map<string,Map<string,number>>>();
   for(const raw of plan.operations as unknown[]){
    if(!validOperation(raw))continue;
+   const key=countKey(raw);
    if(!validEffectOutcomeGate(raw.when)){
-    operationCounts.set(raw.type,(operationCounts.get(raw.type)??0)+1);continue;
+    operationCounts.set(key,(operationCounts.get(key)??0)+1);continue;
    }
    const gate=raw.when as EffectOutcomeGate;
-   let byProducer=gatedCounts.get(raw.type);
-   if(!byProducer){byProducer=new Map();gatedCounts.set(raw.type,byProducer);}
+   let byProducer=gatedCounts.get(key);
+   if(!byProducer){byProducer=new Map();gatedCounts.set(key,byProducer);}
    let byOutcome=byProducer.get(gate.effectId);
    if(!byOutcome){byOutcome=new Map();byProducer.set(gate.effectId,byOutcome);}
    for(const outcome of new Set(gate.outcomes))byOutcome.set(outcome,(byOutcome.get(outcome)??0)+1);
@@ -151,7 +156,7 @@ export class PrimitiveNativeRegistry<S,A>{
    }
     const contract=this.contracts.get(op.type);
    if(!contract){fail(op.id,'missing-native-handler','No native binding for '+op.type);continue;}
-   if(contract.maxPlanOccurrences!==undefined&&(operationCounts.get(op.type)??0)>contract.maxPlanOccurrences){fail(op.id,'unsupported-effect-batching','Multiple leaf occurrences need a reviewed shared effect settlement');continue;}
+   if(contract.maxPlanOccurrences!==undefined&&(operationCounts.get(countKey(op))??0)>contract.maxPlanOccurrences){fail(op.id,'unsupported-effect-batching','Multiple leaf occurrences need a reviewed shared effect settlement');continue;}
    if(op.scope==='target'&&contract.handler.targetScoped!==true){fail(op.id,'unsupported-target-handler','Native target scope not declared');continue;}
    if(op.scope==='target'&&(multi||explicitEach)&&contract.fanout!=='independent'){
     fail(op.id,'unsupported-native-fanout','Native handler has no independent target fanout contract');continue;

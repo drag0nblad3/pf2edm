@@ -131,7 +131,7 @@ export class EffectRegistry<S> {
         const ids=receipt?.data.recipients;
         if(Array.isArray(ids)&&ids.every(id=>isNonemptyString(id)&&action.context.targetIds.includes(id))&&new Set(ids).size===ids.length){
           const ordered=ids.filter((id):id is string=>isNonemptyString(id)&&targets.includes(id));
-          targets=[...ordered,...targets.filter(id=>!ordered.includes(id))];
+          targets=[...ordered,...targets.filter(id=>id===undefined||!ordered.includes(id))];
         }
       }
       const repeat=repeatedGroup(action,effect);
