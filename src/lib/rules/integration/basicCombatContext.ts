@@ -1,3 +1,4 @@
+import {criticalChoice} from './criticalSpecializationFollowups';
 import {FAN_FEINT} from './fanDancerFeint';
 import {SWIM_TOGETHER} from './swimTogether';
 import {WRIGGLING_RUSH} from './wrigglingRush';
@@ -234,6 +235,10 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
         const actor=actorFor(state,r.actorId),weapon=actor?.weapons.find(w=>w.id===r.choices?.weaponId);
         const type=d.id===STRIKE&&actor?.side==='pc'&&weapon?versatileStrikeDamageType(weapon,r.choices.damageType):undefined;
         if(type)facts['strike.damageTypeChoice']=type;
+        else facts['strike.invalidChoice']=true;
+      }
+      if(r.choices?.criticalChoice!==undefined){
+        if(d.id===STRIKE&&criticalChoice(r.choices.criticalChoice))facts['strike.criticalChoice']=r.choices.criticalChoice;
         else facts['strike.invalidChoice']=true;
       }
       if(r.choices?.nonlethal!==undefined){

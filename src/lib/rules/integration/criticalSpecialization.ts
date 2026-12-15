@@ -18,15 +18,15 @@ export function criticalSpecializationActive(actor:Combatant,weapon:WeaponAttack
  // Old saves lack the acquisition projection; preserve their historical behavior.
  return !!actor.hasCritSpecialization&&(actor.className?.trim().toLowerCase()!=='barbarian'||(hasCondition(actor,'Raging')&&!weapon.isRanged));
 }
-/** Choice-dependent displacement, secondary targets and pinning are not
- * automated here. Unknown group is not a grant of a made-up effect. */
+/** Push and axe effects settle as Strike follow-ups (criticalSpecializationFollowups.ts);
+ * pinning to a surface is not automated. Unknown group is not a grant of a made-up effect. */
 export function criticalSpecializationSupported(actor:Combatant,weapon:WeaponAttack,target?:Combatant,offGuard?:boolean){
  if(ancestryStrikeSuppressesSpecialization(actor,weapon))return true;
  // Unknown context cannot certify an atomic Strike as fully automated.
  if(actor.criticalSpecializationFromClass&&!brawlingFocusCritical(actor,weapon)&&!ownsPeerless(actor)&&!blessedArmamentCritical(actor,weapon.id)&&!archetypeWeaponCritical(actor,weapon)&&!fixedAncestryWeaponCritical(actor,weapon)&&classCriticalEligibility(actor,weapon,target,offGuard)===undefined)return false;
  if(!criticalSpecializationActive(actor,weapon,target,offGuard))return true;
  const spec=getCritSpecDescription(weapon.group);
- return !!spec.label&&!spec.pushFt&&!spec.splashToAdjacent&&!spec.needsAdjacentSurface&&(!spec.saveType||Number.isSafeInteger(actor.classDC));
+ return !!spec.label&&!spec.needsAdjacentSurface&&(!spec.saveType||Number.isSafeInteger(actor.classDC));
 }
 /** A source that adds the weapon's critical specialization regardless of the
  * actor's own access (Hand of the Apprentice) still needs a supported effect. */
