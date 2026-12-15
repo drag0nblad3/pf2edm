@@ -33,11 +33,17 @@ export interface NativeSaveAuthority{
  readonly extra?:readonly NumericModifier[];
 }
 type Authorize=(state:readonly Combatant[],origin:Combatant,recipient:Combatant,source:RuleSource,statistic:SaveKey)=>NativeSaveAuthority|undefined;
+export interface NativeEnvironmentalSaveReview {ordinaryEnvironmentalSave:true;damaging:boolean}
+export interface EnvironmentalSaveAuthority {ordinaryRollAuthorized:true;dc:number;extra?:readonly NumericModifier[]}
+type AuthorizeEnvironment=(state:readonly Combatant[],originId:string,recipient:Combatant,source:RuleSource,statistic:SaveKey)=>EnvironmentalSaveAuthority|undefined;
+type SaveReview=NativeSaveReview|NativeEnvironmentalSaveReview;
+type SourceAuthority={kind:'actor';authorize:Authorize;bannerGeometry?:BannerGeometry}|{kind:'environment';authorize:AuthorizeEnvironment};
 const type='primitive.native-save';
 const validDC=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>0;
-function policy(v:unknown){
+function policy(v:unknown,environment=false){
  if(!isRecord(v)||!stats.includes(String(v.statistic))||!Array.isArray(v.traits)||!v.traits.every(isNonemptyString))return;
  const traits=[...v.traits] as string[],statistic=v.statistic as SaveKey;
+ if(environment)return exact(v,['statistic','dc','traits','damaging'])&&validDC(v.dc)&&typeof v.damaging==='boolean'?{kind:'environment' as const,statistic,traits,dc:v.dc,damaging:v.damaging}:undefined;
  if(exact(v,['statistic','dc','traits','damaging'])&&v.dc==='class-dc'&&typeof v.damaging==='boolean')
   return {kind:'class' as const,statistic,traits,damaging:v.damaging};
  if(!exact(v,['statistic','dc','rank','traits'])||!(v.dc===null||validDC(v.dc))||
@@ -48,32 +54,49 @@ function policy(v:unknown){
  * owns dependent effect selection, target occurrence identity and replay.
  * No independent branch interpreter or extra save mutation. */
 export function nativePrimitiveSave(lookup:(actionId:string)=>ActionDefinition|undefined,authorize:Authorize,bannerGeometry?:BannerGeometry):PrimitiveNativeContract<Combatant[],NativeSaveReview>{
+ return nativeSaveContract(lookup,{kind:'actor',authorize,bannerGeometry});
+}
+export function nativePrimitiveEnvironmentalSave(lookup:(actionId:string)=>ActionDefinition|undefined,authorize:AuthorizeEnvironment):PrimitiveNativeContract<Combatant[],NativeEnvironmentalSaveReview>{
+ return nativeSaveContract(lookup,{kind:'environment',authorize});
+}
+function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined,sourceAuthority:SourceAuthority):PrimitiveNativeContract<Combatant[],SaveReview>{
+ const environmental=sourceAuthority.kind==='environment';
  function invoke(state:readonly Combatant[],v:EffectInvocation){
-  const data=policy(v.effect.data),context=v.action.context,instance=context.instance;
+  const data=policy(v.effect.data,environmental),context=v.action.context,instance=context.instance;
   const registered=lookup(v.action.definition.id);
   const origin=state.find(a=>a.id===context.actorId),recipient=state.find(a=>a.id===v.targetId);
   if(!data||!instance||instance.mode!=='ordinary'||!registered||!equalJson(json(registered),json(v.action.definition))||
    new Set(state.map(a=>a.id)).size!==state.length||v.effect.scope!=='target'||!v.targetId||!context.targetIds.includes(v.targetId)||
-   !origin||!recipient||origin.defeated||recipient.defeated||!Number.isSafeInteger(recipient.saves?.[data.statistic])||
-   !Number.isSafeInteger(origin.level)||!Number.isSafeInteger(recipient.level)||(!v.effect.when||!registered.effects.some(e=>e.type==='recipient.eligibility'))&&explicitEffectTraitImmunities(recipient,data.traits).length)
+   !recipient||recipient.defeated||!Number.isSafeInteger(recipient.saves?.[data.statistic])||
+   (environmental?(!!origin||registered.source.kind!=='hazard'||!!explicitEffectTraitImmunities(recipient,data.traits).length):
+     (!origin||origin.defeated||!Number.isSafeInteger(origin.level)||!Number.isSafeInteger(recipient.level)||(!v.effect.when||!registered.effects.some(e=>e.type==='recipient.eligibility'))&&!!explicitEffectTraitImmunities(recipient,data.traits).length)))
    throw Error('Unbound or unsupported native save scope');
-  const authority=authorize(state,origin,recipient,context.source,data.statistic);
+  if(sourceAuthority.kind==='environment'){
+   const authority=sourceAuthority.authorize(state,context.actorId,recipient,registered.source,data.statistic);
+   if(data.kind!=='environment'||authority?.ordinaryRollAuthorized!==true||authority.dc!==data.dc)throw Error('Missing authoritative environmental save DC');
+   return {data,origin:undefined,recipient,instance,authority,originId:context.actorId} as const;
+  }
+  if(!origin||data.kind==='environment')throw Error('Missing native save origin');
+  const authority=sourceAuthority.authorize(state,origin,recipient,context.source,data.statistic);
   const dcOwner=authority?.classDcOwnerId?state.find(a=>a.id===authority.classDcOwnerId&&a.id===origin.masterCombatantId):origin;
   if(!authority||authority.ordinaryRollAuthorized!==true||!validDC(authority.dc)||
    (data.kind==='spell'?(context.source.kind!=='spell'||data.dc!==null&&data.dc!==authority.dc):(!['class','feat'].includes(context.source.kind)||origin.side!=='pc'||dcOwner?.side!=='pc'||dcOwner.classDC!==authority.dc||authority.adjustments?.beforeRoll!==undefined||authority.adjustments?.ephemeral!==undefined)))
    throw Error('Missing native save authority or conflicting DC');
-  return {data,origin,recipient,instance,authority};
+  return {data,origin,recipient,instance,authority,originId:origin.id} as const;
  }
  return {fanout:'independent',handler:{
-  type,targetScoped:true,outcomes:degrees,
-  validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:'primitive-save-preflight',ruleId:v.effect.id,message:String(e)}];}},
+  type:environmental?'primitive.native-environment-save':type,targetScoped:true,outcomes:degrees,
+  validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:environmental?'environment-save-preflight':'primitive-save-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v,rng){
-   const {data,origin,recipient,instance,authority}=invoke(state,v);
+   const {data,origin,recipient,instance,authority,originId}=invoke(state,v);
    if(explicitEffectTraitImmunities(recipient,data.traits).length)throw Error('Immune recipient reached native save');
    const natural=checkedDie(dieRollerFromRandom(rng),20);
-   const extra=[...(authority.extra??[]),...commanderBannerFearModifiers(state,recipient,data.statistic,data.traits,bannerGeometry)];
-   const result=data.kind==='spell'?resolveSpellSave(origin,recipient,data.spell,data.statistic,natural,authority.dc,extra,authority.adjustments):(()=>{
-    const check=resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,[...extra,...monsterHunterCandidates(recipient,'Monster Warden',origin.id)],origin.traits,{...authority.adjustments,damaging:data.damaging});
+   const extra=[...(authority.extra??[]),...(sourceAuthority.kind==='actor'?commanderBannerFearModifiers(state,recipient,data.statistic,data.traits,sourceAuthority.bannerGeometry):[])];
+   const result=data.kind==='environment'?resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,extra,undefined,{damaging:data.damaging}):(()=>{
+    if(!origin)throw Error('Missing native save origin');
+    const adjustments='adjustments' in authority?authority.adjustments:undefined;
+    if(data.kind==='spell')return resolveSpellSave(origin,recipient,data.spell,data.statistic,natural,authority.dc,extra,adjustments);
+    const check=resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,[...extra,...monsterHunterCandidates(recipient,'Monster Warden',origin.id)],origin.traits,{...adjustments,damaging:data.damaging});
     // Nonspell incapacitation uses the generating creature's level, not a
     // synthetic spell rank. Only the explicit trait governs this step.
     const adjusted=applyIncapacitation({traits:data.traits.includes('incapacitation')?['incapacitation']:[],source:{kind:'non-spell',generatingLevel:origin.level},targetLevel:recipient.level,checkRole:'target-resisting'},check.degree);
@@ -82,7 +105,7 @@ export function nativePrimitiveSave(lookup:(actionId:string)=>ActionDefinition|u
    })();
    if(!Number.isSafeInteger(result.rollTotal)||!degrees.includes(result.degree))throw Error('Unresolved native save');
    return {status:'continue',outcome:result.degree,changes:[],trace:[],events:[{
-    id:v.occurrenceId+':check',type:'check.degree',transactionId:instance.rootId,actorId:origin.id,actionId:instance.actionId,instance,targetIds:[recipient.id],
+    id:v.occurrenceId+':check',type:'check.degree',transactionId:instance.rootId,actorId:originId,actionId:instance.actionId,instance,targetIds:[recipient.id],
     data:{subjectId:recipient.id,statistic:data.statistic,natural,dc:authority.dc,total:result.rollTotal,degree:result.degree}
    }]};
   }
@@ -90,6 +113,14 @@ export function nativePrimitiveSave(lookup:(actionId:string)=>ActionDefinition|u
   const d=op.data;
   if(!authority||!exact(d,['actor','statistic','basic','dc'])||d.actor!=='recipient'||typeof d.basic!=='boolean'||!stats.includes(String(d.statistic))||!isRecord(d.dc))
    return {ok:false,reason:'Only independently reviewed ordinary saves supported'};
+  if(environmental){
+   const traits=[...(review.action.traits.action??[]),...(review.action.traits.effect??[])];
+   if(!('ordinaryEnvironmentalSave' in authority)||authority.ordinaryEnvironmentalSave!==true||review.action.source.kind!=='hazard'||!exact(d.dc,['kind','value'])||d.dc.kind!=='literal'||!validDC(d.dc.value)||traits.some(t=>t.parameter!==undefined))
+    return {ok:false,reason:'Reviewed fixed-DC environmental save required'};
+   const data={statistic:d.statistic,dc:d.dc.value,traits:[...new Set(traits.map(t=>t.id))],damaging:authority.damaging};
+   return policy(data,true)?{ok:true,data}:{ok:false,reason:'Invalid environmental save profile'};
+  }
+  if('ordinaryEnvironmentalSave' in authority)return {ok:false,reason:'Environmental authority cannot bind actor save'};
   if(authority.normalClassSave===true){
    if(!['class','feat'].includes(review.action.source.kind)||!exact(d.dc,['kind'])||d.dc.kind!=='class-dc'||review.action.traits.spell?.length)
     return {ok:false,reason:'Class save requires explicit source-owned class DC'};
