@@ -2,7 +2,7 @@ import type {AttributeKey,WeaponGroup} from './core';
 import type {ConditionInstance,ConditionName} from './combat';
 
 export interface DamageComponent { formula: string; type: string; category?: string }
-export interface PersistentDamageComponent extends DamageComponent { persistentMultiplier?: 0.5; expiresWithCondition?:ConditionInstance['expiresWithCondition']; counteractTarget?:ConditionInstance['counteractTarget'] }
+export interface PersistentDamageComponent extends DamageComponent { persistentMultiplier?: 0.5; /** Status Speed penalty while this persistent damage lasts. */ speedPenaltyFt?: number; expiresWithCondition?:ConditionInstance['expiresWithCondition']; counteractTarget?:ConditionInstance['counteractTarget'] }
 export interface DamagePacket { amount: number; type: string; precision?: number; defenseAlternative?:import('../../lib/rules/resolution/damage').ComponentDefenseAlternative }
 
 /** Actual weapon attempts, not the shared multiple attack penalty counter. */
