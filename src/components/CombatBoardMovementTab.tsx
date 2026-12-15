@@ -21,7 +21,7 @@ export function CombatBoardMovementTab({context}: {context:TacticalBoardViewCont
   const { longPressProps, setCombatants, moveMode, setMoveModeRaw, moveAssurance, setMoveAssurance, setMoveMode, actionTab, activeCombatant, activeActionsRemaining, canPay, pushLog, canStand, standFree, stand, spendActions, movementActions,tileMap } = context;
   if(!activeCombatant)return null;
   const burst=ancestryFlight(activeCombatant);
-  const canFly=reviewedFlySpeed(activeCombatant)!==undefined&&
+  const canFly=reviewedFlySpeed(activeCombatant,context.inspectionNowSeconds)!==undefined&&
     (!burst||!roundUseIssue(activeCombatant,burst.key,{encounterId:context.encounter.id,round:context.round}));
   const canWalk=activeCombatant.companionKind==="familiar"||!!burst||!canFly||isPrototypeConstruct(activeCombatant);
   return (<>
@@ -29,7 +29,7 @@ export function CombatBoardMovementTab({context}: {context:TacticalBoardViewCont
                         {actionTab === 'move' && (
                           <div className="grid grid-cols-3 sm:grid-cols-2 gap-1.5">
                             <GunslingerOpeningMovement context={context}/>
-                            {movementActions.filter(m=>!autonomousConstructAction(activeCombatant)||m.mode==='stride').filter(m=>hasCondition(activeCombatant,'Prone')?m.mode==='crawl':m.mode!=='crawl'&&(m.mode!=='quick_jump'||quickJumpAvailable(activeCombatant))&&(m.mode!=='leap'||horizontalLeapDistance(activeCombatant)>0)&&(m.mode!=='swim'||waterFootprint(activeCombatant,tileMap)&&(!isPrototypeConstruct(activeCombatant)||reviewedSwimSpeed(activeCombatant)!==undefined))&&(m.mode==='fly'?canFly:canWalk)).map((m) => (
+                            {movementActions.filter(m=>!autonomousConstructAction(activeCombatant)||m.mode==='stride').filter(m=>hasCondition(activeCombatant,'Prone')?m.mode==='crawl':m.mode!=='crawl'&&(m.mode!=='quick_jump'||quickJumpAvailable(activeCombatant))&&(m.mode!=='leap'||horizontalLeapDistance(activeCombatant,context.inspectionNowSeconds)>0)&&(m.mode!=='swim'||waterFootprint(activeCombatant,tileMap)&&(!isPrototypeConstruct(activeCombatant)||reviewedSwimSpeed(activeCombatant)!==undefined))&&(m.mode==='fly'?canFly:canWalk)).map((m) => (
                               <button
                                 key={m.mode}
                                 type="button"
