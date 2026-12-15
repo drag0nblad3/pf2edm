@@ -279,7 +279,7 @@ import {publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publi
  const recipient={...hero,x:3,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false,conditions:[]};
  const runic={...recipient,conditions:[{name:'Runic Weapon' as const,value:1,weaponId:recipient.weapons[0]?.id,durationRounds:5}]};
  const g={...geometry.strike,encounter,turnOwnerId:actor.id};
- const cast=(target:typeof runic)=>{
+ const cast=(target:typeof hero)=>{
   const initial=initialCombatantSnapshot([actor,target]);
   const request=[...publishedMonsterSaveCandidates(initial,actor.id,'runic-save',g)].find(r=>r.actionId===enemySaveCantripId(placement.id,'Frostbite'));
   assert.ok(request);
@@ -292,6 +292,21 @@ import {publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publi
  assert.equal(enchanted.find(c=>c.id===recipient.id)?.currentHp,ordinary.find(c=>c.id===recipient.id)?.currentHp);
  assert.equal(enchanted.find(c=>c.id===actor.id)?.actionsRemaining,1);
  assert.ok(enchanted.find(c=>c.id===recipient.id)?.conditions.some(c=>c.name==='Runic Weapon'));
+ // No actual reaction threat: attack-only auras cannot suppress the
+ // Wavecaller's native Manipulate cantrip or alter its save outcome.
+ for(const name of ['Bless Aura','Bane Aura'] as const){
+  const marker={name,sourceId:recipient.id,durationRounds:5,auraRadiusFt:15,affectedIds:[actor.id]};
+  const target={...recipient,conditions:[marker]};
+  const affected=cast(target);
+  assert.equal(affected.find(c=>c.id===recipient.id)?.currentHp,ordinary.find(c=>c.id===recipient.id)?.currentHp);
+  assert.equal(affected.find(c=>c.id===actor.id)?.actionsRemaining,1);
+  assert.ok(affected.find(c=>c.id===recipient.id)?.conditions.some(c=>c.name===name));
+  // A real adjacent threat must not be silently suppressed to admit a cast.
+  const threat={...target,x:2,y:1,hasReactiveStrike:true,reactionAvailable:true};
+  const guarded=initialCombatantSnapshot([actor,threat]);
+  const defensive={...g,defensiveWindows:true};
+  assert.equal([...publishedMonsterSaveCandidates(guarded,actor.id,'aura-threat',defensive)].some(r=>r.actionId===enemySaveCantripId(placement.id,'Frostbite')),false);
+ }
 }
 // The enemy native chooser uses active hostile creatures, not only PCs.
 // A merged familiar cannot be directly targeted even by a forged request.
