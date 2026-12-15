@@ -108,6 +108,15 @@ for(const [name,ancestry,heritage,level,skill,action,target,value] of socialRows
  assert.deepEqual(ancestrySocialModifiers(actor,skill,'climb',[target]),[],name);
  assert.deepEqual(ancestrySocialModifiers({...actor,feats:[]},skill,action,[target]),[],name);
 }
+// Live secret Sense Motive uses the same source-owned ancestry candidates.
+const political={...elf,feats:[{...classifyImportedFeat('Political Acumen','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const motive:ExplorationHotspot={id:'elf-motive',label:'Assess motives',description:'Read the speaker',checkAction:'sense-motive',isSecret:true,targetTraits:['elf'],dc:15,outcomes:{success:'Understood',failure:'Unclear'}};
+const ordinaryMotive=resolveExplorationCheck(motive,[{...political,feats:[]}],'auto')!;
+const politicalCheck=resolveExplorationCheck(motive,[political],'auto')!;
+assert.equal(politicalCheck.modifier,ordinaryMotive.modifier+2);
+assert.equal(resolveExplorationAttempt(motive,politicalCheck,()=>15-politicalCheck.modifier)?.succeeded,true);
+assert.equal(resolveExplorationCheck({...motive,targetTraits:['human']},[political],'auto')?.modifier,ordinaryMotive.modifier);
+assert.equal(resolveExplorationCheck({...motive,targetTraits:undefined},[political],'auto')?.modifier,ordinaryMotive.modifier);
 const creative={...elf,ancestry:'Human',heritage:'Nephilim',feats:[{...classifyImportedFeat('Creative Prodigy','Ancestry',1),slot:'Ancestry Feat 1'}]};
 assert.deepEqual(ancestrySocialModifiers(creative,'performance','make-impression'),[]);
 assert.equal(ancestrySocialModifiers({...creative,feats:[...creative.feats,{...classifyImportedFeat('Proteankin','Ancestry',1),slot:'Ancestry Feat 1'}]},'performance','make-impression')[0]?.value,1);
@@ -132,6 +141,9 @@ for(const target of ['giant','goblin','kobold','orc']){
  assert.equal(ancestrySocialModifiers(peace,'diplomacy','request',[target])[0]?.value,1);
  assert.equal(ancestrySocialModifiers(peace,'perception','sense-motive',[target])[0]?.value,1);
 }
+const orcMotive={...motive,targetTraits:['orc']};
+assert.equal(resolveExplorationCheck(orcMotive,[peace],'auto')?.modifier,resolveExplorationCheck(orcMotive,[{...peace,feats:[]}],'auto')!.modifier+1);
+assert.equal(resolveExplorationCheck({...orcMotive,checkAction:'detect-shapechanged-disguise'},[peace],'auto')?.modifier,resolveExplorationCheck({...orcMotive,checkAction:'detect-shapechanged-disguise'},[{...peace,feats:[]}],'auto')?.modifier);
 assert.deepEqual(ancestrySocialModifiers(peace,'diplomacy','request',['humanoid']),[]);
 assert.deepEqual(ancestrySocialModifiers({...peace,feats:[]},'diplomacy','request',['orc']),[]);
 const orcImpression={...impression,targetTraits:['orc']};
@@ -216,6 +228,19 @@ assert.equal(resolveExplorationAttempt(lowerRequest,lowerCheck,()=>lowerCheck.dc
 
 const animalScene:ExplorationHotspot={id:'animal-talk',label:'Animal conversation',description:'A willing animal',skill:'diplomacy',targetTraits:['animal'],animalEmpathy:{action:'make-impression',minutes:1},dc:15,outcomes:{success:'Understands',failure:'Refuses'}};
 assert.equal(resolveExplorationCheck(animalScene,[animalSpeaker],'auto')?.modifier,5);
+// The existing animal communication permission still gates this authored action;
+// Empathy Incarnate adds its DC and degree effects only once permission exists.
+const animalEmpath={...animalSpeaker,level:5,feats:[...animalSpeaker.feats,...empath.feats]};
+for(const action of ['make-impression','simple-request'] as const){
+ const scene={...animalScene,targetLevel:3,animalEmpathy:{action,minutes:1}};
+ const check=resolveExplorationCheck(scene,[animalEmpath],'auto')!;
+ assert.equal(check.dc,13);
+ assert.equal(resolveExplorationAttempt(scene,check,()=>check.dc-check.modifier)?.check?.degree,'criticalSuccess');
+ assert.equal(resolveExplorationCheck(scene,[{...animalEmpath,feats:empath.feats}],'auto'),undefined);
+ const equalLevel={...scene,targetLevel:5};
+ const equalCheck=resolveExplorationCheck(equalLevel,[animalEmpath],'auto')!;
+ assert.equal(resolveExplorationAttempt(equalLevel,equalCheck,()=>equalCheck.dc-equalCheck.modifier)?.check?.degree,'success');
+}
 const ambassadorCheck=resolveExplorationCheck(animalScene,[ambassador],'auto');assert.ok(ambassadorCheck);
 assert.equal(ambassadorCheck.modifier,5);
 assert.equal(resolveExplorationAttempt(animalScene,ambassadorCheck,()=>15-ambassadorCheck.modifier)?.succeeded,true);
