@@ -7,7 +7,8 @@ import {combatTerrainRoster,planTemporaryTerrainBalance,temporaryBalanceCells} f
 import {contactsGroundDuringMove} from '../combat/groundContact';
 import {resolveCombatSkillCheck,resolveRolledEffectSave} from '../combat/statistics';
 import {dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
-import {addOrUpdateCondition} from '../combat/conditionState';
+import {settleCombatConditionGrants} from './combatConditionGrants';
+import {combatEffectClock} from './reviewedAuraBoundary';
 
 /** Move actions that must Balance onto the surface. Grease: a creature that Steps or Crawls doesn't attempt a check.
  * Jumps (one landing), flight, swimming and forced movement are not this. */
@@ -45,8 +46,9 @@ export function beforeTerrainBalance(state:readonly Combatant[],i:EffectInvocati
  const contact=z.length?planTemporaryTerrainBalance(z,g.encounter,g.tileMap,{...actor,...to},{...actor,...from}):undefined;
  if(!contact)return;
  const natural=dieRollerFromRandom(random)(20);
- const save=resolveRolledEffectSave(actor,'reflex',natural,contact.dc,contact.sourceTraits??[],[],undefined,{magical:true,movement:{inflictsProne:true}});
- const acrobatics=natural+resolveCombatSkillCheck(actor,'acrobatics',[],'rolled-skill','balance').total;
+ const effectClock=g.strike?combatEffectClock(state,g.strike):undefined;
+ const save=resolveRolledEffectSave(actor,'reflex',natural,contact.dc,contact.sourceTraits??[],[],undefined,{magical:true,movement:{inflictsProne:true},effectClock});
+ const acrobatics=natural+resolveCombatSkillCheck(actor,'acrobatics',[],'rolled-skill','balance',undefined,effectClock).total;
  const useSkill=acrobatics>save.rollTotal;
  const total=useSkill?acrobatics:save.rollTotal;
  const degree:DegreeOfSuccess=useSkill?evaluateCheckDegree(natural,total,contact.dc):save.degree;
@@ -59,6 +61,6 @@ export function beforeTerrainBalance(state:readonly Combatant[],i:EffectInvocati
  return {status:ok?'continue' as const:'disrupted' as const,changes,events:[event],trace:[],...(ok?{balanceDegree:degree as 'success'|'criticalSuccess'}:{})};
 }
 /** A fall leaves the creature prone and ends its turn: no actions remain. */
-export function applyBalanceFall(state:readonly Combatant[],change:StateChange):Combatant[]{
- return state.map(c=>c.id===change.entityId?{...c,actionsRemaining:0,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}:c);
+export function applyBalanceFall(state:readonly Combatant[],change:StateChange,nowSeconds?:number):Combatant[]{
+ return settleCombatConditionGrants(state,change.entityId,[{name:'Prone'}],undefined,false,nowSeconds).map(c=>c.id===change.entityId?{...c,actionsRemaining:0}:c);
 }
