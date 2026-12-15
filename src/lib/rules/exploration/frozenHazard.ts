@@ -23,9 +23,9 @@ export type WarpOutcome={actorId:string;degree:'criticalSuccess'|'success'|'fail
 const traits=['emotion','incapacitation','mental'];
 /** The hazard explicitly requires each minute's save. Return independent
  * Warp Mind outcomes, not a condition that vanishes with the time lock. */
-function warp(d:FrozenHazardDefinition,actor:Combatant,roll:DieRoller):WarpOutcome{
+function warp(d:FrozenHazardDefinition,actor:Combatant,roll:DieRoller,nowSeconds:number):WarpOutcome{
  if(spellEffectImmunity(actor,{id:'spells:8kJbiBEjMWG4VUjs',publishedSpellSourceId:'spells:8kJbiBEjMWG4VUjs',traits,isSpellAttack:false}).length)return {actorId:actor.id,degree:'immune',confusion:'none'};
- const degree=resolveSpellSave({level:d.level},actor,{rank:7,isCantrip:false,isFocus:false,traits},'will',checkedDie(roll,20),d.willDc).degree;
+ const degree=resolveSpellSave({level:d.level},actor,{rank:7,isCantrip:false,isFocus:false,traits},'will',checkedDie(roll,20),d.willDc,[],{effectClock:{nowSeconds}}).degree;
  return {actorId:actor.id,degree,confusion:degree==='criticalSuccess'?'none':degree==='success'?'next-action':degree==='failure'?'one-minute':'permanent'};
 }
 /** Native action gates and ordinary timed/permanent condition grants are
@@ -46,10 +46,10 @@ export function triggerFrozenHazard(d:FrozenHazardDefinition,actors:readonly Com
  if(!tx||!Number.isSafeInteger(nowSeconds)||nowSeconds<0||!validHazardArea(actors,area))return;
  const targets:FrozenHazardState['targets'][number][]=[],outcomes:WarpOutcome[]=[],saves:{actorId:string;degree:string}[]=[];
  for(const row of area.recipients){
-  const a=actors.find(c=>c.id===row.actorId)!,check=resolveRolledEffectSave(a,'fortitude',checkedDie(roll,20),d.fortitudeDc,['occult','magical','trap']);
+  const a=actors.find(c=>c.id===row.actorId)!,check=resolveRolledEffectSave(a,'fortitude',checkedDie(roll,20),d.fortitudeDc,['occult','magical','trap'],[],undefined,{magical:true,effectClock:{nowSeconds}});
   saves.push({actorId:a.id,degree:check.degree});
   if(check.degree==='success'||check.degree==='criticalSuccess')continue;
-  targets.push({actorId:a.id,nextSaveSeconds:nowSeconds+d.intervalSeconds});outcomes.push(warp(d,a,roll));
+  targets.push({actorId:a.id,nextSaveSeconds:nowSeconds+d.intervalSeconds});outcomes.push(warp(d,a,roll,nowSeconds));
  }
  const routine={placementId:d.placementId,transactionId:tx,targets};
  let state=[...actors];
@@ -72,7 +72,7 @@ export function advanceFrozenHazard(d:FrozenHazardDefinition,s:FrozenHazardState
  if(!boundary)return {routine:s,outcomes:[] as WarpOutcome[],state:[...actors]};
  const due=s.targets.filter(t=>t.nextSaveSeconds===boundary.dueAt);
  let state=actors.map(a=>({...a,conditions:advanceElapsedConditions(a.conditions,boundary.dueAt)}));
- const outcomes=due.map(t=>warp(d,state.find(a=>a.id===t.actorId)!,roll));
+ const outcomes=due.map(t=>warp(d,state.find(a=>a.id===t.actorId)!,roll,boundary.dueAt));
  for(let i=0;i<due.length;i++)state=applyWarpOutcomes(state,s,[outcomes[i]],boundary.dueAt);
  return {routine:{...s,targets:s.targets.map(t=>due.includes(t)?{...t,nextSaveSeconds:t.nextSaveSeconds+d.intervalSeconds}:t)},outcomes,state};
 }

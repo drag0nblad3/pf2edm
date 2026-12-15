@@ -34,11 +34,11 @@ export interface HazardSaveEffect{
 export interface HazardArea{
  recipients:readonly {actorId:string;coverBonus:0|2|4}[];
  allRecipientsAndResponsesAuthorized:true;
- /** Authoritative game clock required for elapsed condition grants. */
+ /** Authoritative game clock for elapsed grants and active save defenses. */
  nowSeconds?:number;
 }
 export function validHazardArea(state:readonly Combatant[],area:HazardArea){
- return area.allRecipientsAndResponsesAuthorized===true&&new Set(state.map(a=>a.id)).size===state.length&&new Set(area.recipients.map(r=>r.actorId)).size===area.recipients.length&&area.recipients.every(r=>{
+ return (area.nowSeconds===undefined||Number.isSafeInteger(area.nowSeconds)&&area.nowSeconds>=0)&&area.allRecipientsAndResponsesAuthorized===true&&new Set(state.map(a=>a.id)).size===state.length&&new Set(area.recipients.map(r=>r.actorId)).size===area.recipients.length&&area.recipients.every(r=>{
   const a=state.find(c=>c.id===r.actorId);
   return !!a&&!a.defeated&&!a.regenerationState&&!a.masterCombatantId&&!a.companionKind&&!state.some(c=>c.masterCombatantId===a.id&&c.companionKind==='eidolon')&&[0,2,4].includes(r.coverBonus);
  });
@@ -73,7 +73,7 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
   // Wary Disarmament: only the actual failed disabler, on this immediate
   // hazard response. Ordinary entry and later routine effects omit the ID.
   modifiers.push(...waryDisarmamentModifiers(target,failedDisableActorId));
-  const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...new Set([...d.traits,...(originTraits?.includes('trap')?['trap']:[])])],modifiers,originTraits,{damaging,magical:d.magical,movement});
+  const check=resolveRolledEffectSave(target,d.save,checkedDie(roll,20),d.dc,[...new Set([...d.traits,...(originTraits?.includes('trap')?['trap']:[])])],modifiers,originTraits,{damaging,magical:d.magical,movement,effectClock:{nowSeconds:area.nowSeconds}});
   const rule=d.rows[check.degree],packets=avoidsSaveDamage(target,d.save,check.degree)?[]:rolled.map(p=>({...p,amount:scaleDamage(p.amount,rule.multiplier)})).filter(p=>p.amount>0);
   const conditions:ConditionInstance[]=rule.persistent?[{name:'Persistent Damage',damageFormula:rule.persistent.formula,damageType:rule.persistent.type}]:[];
   if(rule.prone)conditions.push({name:'Prone'});

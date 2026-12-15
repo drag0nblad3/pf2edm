@@ -10,6 +10,8 @@ export interface HazardBoard{
  /** Response owner has settled or explicitly declined applicable reactions.
   * This is an internal port, never a player-supplied target selection. */
  responsesAuthorized:true;
+ /** Present only when the enclosing transaction has an authoritative elapsed clock. */
+ nowSeconds?:number;
 }
 const position=(key:string)=>{
  const m=/^(\d+),(\d+)$/.exec(key);
@@ -39,7 +41,7 @@ export function mapHazardEmanation(board:HazardBoard,actors:readonly Combatant[]
  const cells=getEmanationCells(origin.x,origin.y,radiusFt,board.encounter,tiles,true,origin.size,origin.spaceSquares);
  const recipients=actors.filter(a=>activeAtGround(a)&&(!livingOnly||livingHazardTarget(a))&&
   footprintCells(a).some(c=>cells.has(tileKey(c.x,c.y)))).map(a=>({actorId:a.id,coverBonus:0 as const}));
- return {recipients,allRecipientsAndResponsesAuthorized:true};
+ return {recipients,allRecipientsAndResponsesAuthorized:true,...(board.nowSeconds===undefined?{}:{nowSeconds:board.nowSeconds})};
 }
 /** Hazard moves through creature spaces, never through walls or out of
  * bounds. Each creature whose footprint intersects the swept path saves
@@ -54,7 +56,7 @@ export function mapMovingHazardPath(board:HazardBoard,actors:readonly Combatant[
  const swept=new Set(path);
  const recipients=actors.filter(a=>activeAtGround(a)&&footprintCells(a).some(c=>swept.has(tileKey(c.x,c.y))))
   .map(a=>({actorId:a.id,coverBonus:0 as const}));
- return {recipients,allRecipientsAndResponsesAuthorized:true,turnOwnerId:d.placementId,round:s.round,
+ return {recipients,allRecipientsAndResponsesAuthorized:true,...(board.nowSeconds===undefined?{}:{nowSeconds:board.nowSeconds}),turnOwnerId:d.placementId,round:s.round,
   startPositionId:s.positionId,endPositionId:path[path.length-1],distanceFt,pathAndCollisionAuthorized:true};
 }
 export function hazardOriginFromCell(board:HazardBoard,key:string){
