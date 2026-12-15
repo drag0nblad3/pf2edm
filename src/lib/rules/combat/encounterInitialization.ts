@@ -413,6 +413,7 @@ export function initializeEncounterWithExploration(
         const sharedSkills=sharedSkillStates.get(`comb-comp-${comp.id}`);
         combatants.push({
           id: `comb-comp-${comp.id}`,
+          ...(pc.encounterCompanionCompiledEffects?.[comp.id]?{compiledEffects:structuredClone(pc.encounterCompanionCompiledEffects[comp.id])}:{}),
           name: comp.name,
           side: 'pc',
           level: comp.purchasedMount?.level??pc.level,

@@ -1,5 +1,5 @@
 import {hazardPartyEffectClock,projectHazardDefenses} from './hazardEffectProjection';
-import {projectPortableExplorationEffects} from '../rules/integration/portableCompiledEffects';
+import {projectPortableExplorationEffects,primaryCompiledInventory} from '../rules/integration/portableCompiledEffects';
 import {hazardCompanionRosterAllowed} from './hazardCampaignActors';
 import type {CharacterSheet,Combatant,CombatEncounterData,ExplorationScene,SessionModule} from '../../types/pf2e';
 import type {RandomSource,Json} from '../rules/core/contracts';
@@ -32,7 +32,7 @@ const eq=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a??null)) as
 const bound=(scene:ExplorationScene)=>scene.id===placement.sceneId?scene.hazardPlacements?.find(h=>h.id===placement.placementId&&h.sourceId===placement.sourceId):undefined;
 const hold=(actor:Combatant)=>actor.conditions.find(c=>c.name==='Grabbed'&&c.sourceId===placement.placementId&&c.environmentalRestraint?.sourceId===placement.sourceId&&c.environmentalRestraint.suspension);
 function projectedDefenses(p:SavedSessionProgress,party:readonly Pick<CharacterSheet,'id'>[],nowSeconds:number|undefined){
- const projections=projectPortableExplorationEffects(p.partyCompiledEffects??{},party,nowSeconds);
+ const projections=projectPortableExplorationEffects(primaryCompiledInventory(p.partyCompiledEffects??{}),party,nowSeconds);
  return Object.fromEntries(party.map(pc=>[pc.id,projectHazardDefenses({...pc,explorationCompiledEffects:projections[pc.id]},nowSeconds)]));
 }
 function project(p:SavedSessionProgress,pc:CharacterSheet){

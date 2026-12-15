@@ -550,6 +550,8 @@ export interface CharacterSheet {
   persistentConditions?: ConditionInstance[];
   /** Native encounter-entry projection, not a permanent character acquisition. */
   encounterCompiledEffects?:import('../../lib/rules/effects/compiledEffects').CompiledEffectState;
+  /** Transient encounter projections keyed by physical companion identity. */
+  encounterCompanionCompiledEffects?:Record<string,import('../../lib/rules/effects/compiledEffects').CompiledEffectState>;
   /** Read-only session projection, not a permanent character acquisition. */
   explorationCompiledEffects?:import('../../lib/rules/integration/portableCompiledEffects').ExplorationCompiledProjection;
   /** Transient campaign clock anchor for native exploration boundaries. */
