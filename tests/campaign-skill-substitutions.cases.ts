@@ -350,7 +350,6 @@ import {lookupEquipment as lookupLoreGear} from '../src/lib/equipmentCompendium'
 
 // Authored secret Perception checks use the same source-scoped owners as
 // native combat checks. No target traits are inferred from a scene title.
-import {challengePerceptionModifier} from '../src/lib/campaigns/challengeChecks';
 {
  const sense:ExplorationHotspot={id:'sense-forebear',label:'Read the creature',description:'Determine intent',checkAction:'sense-motive',isSecret:true,dc:20,targetTraits:['fey'],outcomes:{success:'Read',failure:'Unclear'}};
  const feat={...classifyImportedFeat('Entreat with Forebears','Class',2),publishedFeatSourceId:'feats:EaIczkGVI5DUo3c9'};
