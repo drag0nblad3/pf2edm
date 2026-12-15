@@ -6,7 +6,7 @@ import {combinedVitalityDefenseRow,actionTargetHealingRow} from './primitive-spe
 import {recurringHealingSpellRow} from './primitive-spell-recurring.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {areaRiders,groupedDamageProgram,appendGroupedRiders,receiptHpProgram,linkedDefenseProgram,stabilizeProgramRow,fixedGroundAreaRow,illuminationProgramRow,armedCheckBonusProgramRow,nextAttackFortuneProgramRow,weaponRuneProgramRow} from './primitive-spell-grouped.mjs';
+import {areaRiders,groupedDamageProgram,appendGroupedRiders,receiptHpProgram,linkedDefenseProgram,stabilizeProgramRow,fixedGroundAreaRow,illuminationProgramRow,armedCheckBonusProgramRow,attackWardProgramRow,nextAttackFortuneProgramRow,weaponRuneProgramRow} from './primitive-spell-grouped.mjs';
 import {weaponStrikeProgramRow} from './primitive-spell-weapon-runes.mjs';
 import {compileSelectedDefenseSpell,selectedDefenseProgramRow} from './foundry-selected-defense.mjs';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
@@ -50,6 +50,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   if(review.actionTargetHealing){rows.push(actionTargetHealingRow(s,review,checkProgram,requireThat,formulaParts));continue;}
   if(review.combinedVitalityDefense){rows.push(combinedVitalityDefenseRow(s,effects,review,checkProgram,requireThat));continue;}
   if(review.recurringHealing){rows.push(recurringHealingSpellRow(s,effects,review,checkProgram,requireThat));continue;}
+  if(typeof review.attackWard==='string'){rows.push(attackWardProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(typeof review.armedBonus==='string'){rows.push(armedCheckBonusProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(typeof review.nextAttackFortune==='string'){rows.push(nextAttackFortuneProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(typeof review.weaponStrike==='string'){rows.push(weaponStrikeProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}

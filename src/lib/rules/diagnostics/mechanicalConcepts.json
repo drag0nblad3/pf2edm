@@ -2140,6 +2140,22 @@
     ]
   },
   {
+    "id": "effect.attack-ward",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/attackWard.ts",
+      "symbol": "planAttackWardSave"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativePrimitiveAttackWard.ts: effect.attack-ward leaf grants the ward with the caster's spell DC (Sanctuary)",
+      "src/lib/rules/integration/strikeWindows.ts: beginStrikePhase rolls the attacker's save before every Strike against a ward; failure wastes the Strike",
+      "src/lib/rules/integration/atomicStrike.ts: strikePilotIssues refuses attackers barred for the turn or the duration",
+      "src/lib/rules/integration/primitiveSpellBinding.ts: spell attacks against a warded target are refused until they get a ward save step",
+      "src/lib/rules/integration/hostileConditionExpiry.ts: the holder's hostile Strike or foe-targeted spell ends the ward"
+    ]
+  },
+  {
     "id": "strike.published-ranged-admission",
     "stage": "integrated",
     "implementation": {

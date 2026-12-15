@@ -119503,6 +119503,130 @@
           }
         ]
       }
+    },
+    {
+      "sourceId": "spells:8xRzLhwGL7Dgy3EZ",
+      "sourceFingerprint": "e82ef0de48d9c05a410a6a535c99d36b4095312ffd730702d1a8a2b19ba397ad",
+      "name": "Sanctuary",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 5,
+      "rangeText": "touch",
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "manipulate"
+      ],
+      "traditions": [
+        "divine",
+        "occult"
+      ],
+      "target": "ally",
+      "targetText": "1 creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "effect.attack-ward",
+            "input": {
+              "recipient": "recipient",
+              "save": "will",
+              "durationRounds": 10
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "effect.attack-ward",
+            "input": {
+              "recipient": "recipient",
+              "save": "will",
+              "durationRounds": 10
+            }
+          }
+        ],
+        "3": [
+          {
+            "primitive": "effect.attack-ward",
+            "input": {
+              "recipient": "recipient",
+              "save": "will",
+              "durationRounds": 10
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.attack-ward",
+            "input": {
+              "recipient": "recipient",
+              "save": "will",
+              "durationRounds": 10
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.attack-ward",
+            "input": {
+              "recipient": "recipient",
+              "save": "will",
+              "durationRounds": 10
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.attack-ward",
+            "input": {
+              "recipient": "recipient",
+              "save": "will",
+              "durationRounds": 10
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.attack-ward",
+            "input": {
+              "recipient": "recipient",
+              "save": "will",
+              "durationRounds": 10
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.attack-ward",
+            "input": {
+              "recipient": "recipient",
+              "save": "will",
+              "durationRounds": 10
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.attack-ward",
+            "input": {
+              "recipient": "recipient",
+              "save": "will",
+              "durationRounds": 10
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.attack-ward",
+            "input": {
+              "recipient": "recipient",
+              "save": "will",
+              "durationRounds": 10
+            }
+          }
+        ]
+      }
     }
   ]
 }

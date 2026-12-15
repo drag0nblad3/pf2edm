@@ -6642,6 +6642,12 @@
           "fingerprint": "076305b7c5002bcb6d5d748080d0f613f1a188e4a751dfe1ca879e9eafdf275d"
         }
       ]
+    },
+    {
+      "sourceId": "spells:8xRzLhwGL7Dgy3EZ",
+      "sourceFingerprint": "e82ef0de48d9c05a410a6a535c99d36b4095312ffd730702d1a8a2b19ba397ad",
+      "target": "ally",
+      "attackWard": "will"
     }
   ]
 }
