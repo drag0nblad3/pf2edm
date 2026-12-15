@@ -22,7 +22,7 @@ import {settleReviewedSaveAbilityOutcome as settle} from './reviewedSaveAbilityS
 import {footprintsOverlap} from '../combat/gridGeometry';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
 import {persistentAfflictionIssue} from './afflictionConditions';
-import {composeSaveBatch,type SaveBatchRecipient,type SaveBatchCheck} from './saveOutcomeBatch';
+import {composeSaveBatch,replaySaveBatchRecipient,type SaveBatchRecipient,type SaveBatchCheck} from './saveOutcomeBatch';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {applyDegreeAdjustments,dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
@@ -32,7 +32,7 @@ import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
 import {monsterHunterCandidates} from './monsterHunter';
 import {resolveSpellSave} from './spellChecks';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
-import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
+import {createDamageWindows,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
@@ -247,15 +247,8 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     // Reactive Strike changes from the casting window use the shared combat mutation.
     if(!change.type.startsWith('ability.'))return combatMutate(state,change,g.regeneration,g);
     if(change.type!=='ability.save-outcome')throw Error('Unknown ability state change');
-    const tape=[...(change.data.recoveryDice as readonly number[])];
-    const windows=damageWindowsForReceipt(r,change.data,g.nowSeconds);
-    const paid=applyNativeSaveResponses(state,change.entityId,{save:d.save,traits:d.traits,magical:d.magical},change.data,g.outcomeWindows===true);
-    const result=settle(paid,d,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
-      const n=tape.shift();if(n===undefined||!Number.isSafeInteger(n)||n<1||n>sides)throw Error('Invalid recovery tape');return n;
-    },windows);
-    windows?.finish();
-    if(tape.length)throw Error('Unused recovery dice');
-    return result.state;
+    return replaySaveBatchRecipient(state,r,change,{save:d.save,traits:d.traits,magical:d.magical},g.outcomeWindows===true,g.nowSeconds,(paid,roll,windows)=>
+      settle(paid,d,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,roll,windows)).state;
   },
   finalize:(_initial,state,_request,_action,status)=>{
     if(status!=='completed'||!isOwnedSaveAbility(d)||!d.consumeDose)return [];

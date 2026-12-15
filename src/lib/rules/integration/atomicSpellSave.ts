@@ -33,12 +33,12 @@ import {parseDamageFormula} from '../resolution/damageFormula';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {nativeRegenerationIssue,regenerationPhaseKind} from './nativeRegenerationAuthority';
 import {settleSpellSaveOutcome as settle} from './saveOutcomeSettlement';
-import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
+import {createDamageWindows,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {resolveNativeSaveResponses,applyNativeSaveResponses,saveResponseData,type SaveResponseReceipt} from './nativeSaveResponses';
 import {recipientCapabilityIssue} from './atomicSpellSaveRecipients';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {mitigationEventFields} from '../combat/attackVfx';
-import {composeSaveBatch} from './saveOutcomeBatch';
+import {composeSaveBatch,replaySaveBatchRecipient} from './saveOutcomeBatch';
 import {deduceSaveModFromHiddenSave,mergeBound,updateCombatantsWithEnemyIntel} from '../../enemyIntel';
 import {equalJson} from '../core/predicates';
 import {reviewedAtomicDirectSaveSource} from '../../pf2eRulesCompendium';
@@ -211,16 +211,8 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        return settleBloodMagicModifier(state,request.actorId,request.targetIds[0],plan,bloodMagic,{kind:'save',degree:change.data.degree as DegreeOfSuccess|undefined,completed:true},{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,applicationId:request.id+':blood-magic'});
      }
      if(change.type==='spell.save-outcome'){
-       const tape=[...(change.data.recoveryDice as readonly number[])];
-       const windows=damageWindowsForReceipt(request,change.data,g.nowSeconds);
-       const paid=applyNativeSaveResponses(state,change.entityId,{save:spell.saveType!,traits:spell.traits??[],magical:true},change.data,g.outcomeWindows===true&&!g.reviewedAuras);
-       const result=settle(paid,spell,selection.actorId,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,sides=>{
-         const n=tape.shift();
-         if(n===undefined||n<1||n>sides||!Number.isInteger(n))throw Error('Invalid recovery die');
-         return n;
-       },Number(change.data.dc),request.id,windows);
-       windows?.finish();
-       if(tape.length)throw Error('Unused recovery dice');
+       const result=replaySaveBatchRecipient(state,request,change,{save:spell.saveType!,traits:spell.traits??[],magical:true},g.outcomeWindows===true&&!g.reviewedAuras,g.nowSeconds,(paid,roll,windows)=>
+         settle(paid,spell,selection.actorId,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,roll,Number(change.data.dc),request.id,windows));
        const target=actorFor(state,change.entityId)!;
        const save=spell.saveType!;
        const bound=deduceSaveModFromHiddenSave(Number(change.data.dc),change.data.rawDegree as DegreeOfSuccess,Number(change.data.saveDelta));
