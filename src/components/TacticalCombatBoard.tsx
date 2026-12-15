@@ -349,7 +349,7 @@ function useTacticalBoardController({
 
   const handleAttemptObjective=useTacticalObjectives({encounter,combatants,battleOutcome,setBattleOutcome,completedObjectiveIds,setCompletedObjectiveIds,round,pushLog,setCombatants,activeCombatant,objectiveProgress,setObjectiveProgress,setHazardsDisabled});
 
-  const reachableCells = useMemo(() => buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft, quickJumpAssuranceActorId:moveAssurance?.mode==='quick_jump'?moveAssurance.actorId:undefined }), [activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft, moveAssurance]);
+  const reachableCells = useMemo(() => buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft, quickJumpAssuranceActorId:moveAssurance?.mode==='quick_jump'?moveAssurance.actorId:undefined,nowSeconds:encounterRoundSeconds(trustedStartSeconds,round) }), [activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft, moveAssurance,trustedStartSeconds,round]);
 
   const lightGrid = useMemo(() => buildCombatLightGrid({ encounter, tileMap, lightSources, darknessZones }), [encounter, tileMap, lightSources, darknessZones]);
 
@@ -477,7 +477,7 @@ function useTacticalBoardController({
     if(!drawnPath)return reachableCells.get(key);
     if(!activeCombatant||!canDrawMovement)return;
     return (moveMode==='fly'?reviewedHorizontalFlightCells(activeCombatant,encounter,tileMap,combatants,drawnPath,encounterRoundSeconds(trustedStartSeconds,round)):computeReachableCells(activeCombatant,encounter,tileMap,combatants,moveMode,undefined,false,drawnPath,5,encounterRoundSeconds(trustedStartSeconds,round))).get(key);
-  },[movementAim,drawnPath,activeCombatant,canDrawMovement,moveMode,reachableCells,encounter,tileMap,combatants]);
+  },[movementAim,drawnPath,activeCombatant,canDrawMovement,moveMode,reachableCells,encounter,tileMap,combatants,trustedStartSeconds,round]);
   const previewDrawnMovement=(path:readonly string[])=>{
     if(!canDrawMovement||!activeCombatant||interactionBlocked()||!path.length)return;
     const [x,y]=path[path.length-1].split(',').map(Number);
