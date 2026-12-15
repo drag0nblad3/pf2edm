@@ -125,7 +125,7 @@ export function bindReviewedConditionOperation(op:PrimitiveOperation,authority:N
    if(!policy(data))return {ok:false,reason:'Unsupported native condition or value'};
    return {ok:true,data};
   }
-export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinition|undefined,eligible:Eligible,clock?:ClockProvider,finishPaidArea=false,environmentalOrigins=false):{contract:PrimitiveNativeContract<Combatant[],NativeConditionReview>;mutate:MutationPort<Combatant[]>}{
+export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinition|undefined,eligible:Eligible,clock?:ClockProvider,finishPaidArea=false,environmentalOrigins=false,nowSeconds?:number):{contract:PrimitiveNativeContract<Combatant[],NativeConditionReview>;mutate:MutationPort<Combatant[]>}{
  function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource,settling=false,linked=false){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
   const environmental=source.kind==='hazard';
@@ -171,8 +171,7 @@ export function nativePrimitiveCondition(lookup:(actionId:string)=>ActionDefinit
    if(!parent)return {state:[...state],applied:false};
    condition=effective?{...condition,expiresWhileCondition:name}:{...condition,expiresWithCondition:{name,sourceId:originId,applicationId:parentId,...('damageType' in link?{damageType:link.damageType}:{})}};
   }
-  const current=clock?.(state,originId,recipientId,action.source);
-  const next=settleCombatConditionGrants(state,recipientId,[condition],{sourceId:originId,applicationId},false,current?.nowSeconds);
+  const next=settleCombatConditionGrants(state,recipientId,[condition],{sourceId:originId,applicationId},false,nowSeconds);
   return {state:next,applied:next.find(a=>a.id===recipientId)!.conditions.some(c=>c.name===data.condition.name&&c.sourceId===originId&&c.applicationId===applicationId)};
  }
  // This is actual vitality loss, not a second damage packet. Only a reviewed
