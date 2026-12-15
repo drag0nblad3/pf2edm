@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url';
 // legacy debt down per file; no new caller can increase it. This is a source
 // guard, not a claim that every existing raw call is an acquisition bypass.
 const rules=[
- {symbol:'addOrUpdateCondition',owner:'src/lib/rules/integration/combatConditionGrants.ts',storage:'src/lib/rules/combat/conditionState.ts'},
+ {symbol:'addOrUpdateCondition',owner:'src/lib/rules/integration/combatConditionGrants.ts',storage:'src/lib/rules/combat/conditionState.ts',vitality:'src/lib/rules/integration/dyingState.ts'},
  {symbol:'resolveDamagePackets',owner:'src/lib/rules/integration/combatDamageMitigation.ts',storage:'src/lib/damagePackets.ts',transfer:'src/lib/rules/integration/combatDamage.ts'},
 ];
 const regexEscape=s=>s.replace(/[.*+?^$\u007b\u007d()|[\]\\]/g,'\\$&');
@@ -24,11 +24,11 @@ export function rawCalls(source,symbol){
 }
 export function ownershipViolations(path,before,after){
  return rules.flatMap(rule=>{
-  if([rule.owner,rule.storage,rule.transfer].includes(path))return [];
+  if([rule.owner,rule.storage,rule.transfer,rule.vitality].includes(path))return [];
   const previous=rawCalls(before,rule.symbol),current=rawCalls(after,rule.symbol);
-  // These routes are fully migrated: no grandfathered raw calls even on
-  // a stale branch. Other engine internals retain the per-file ratchet.
-  const limit=rule.symbol==='resolveDamagePackets'||path.startsWith('src/components/')?0:previous;
+  // All gameplay routes are migrated. Only encounter hydration retains
+  // its three existing initialization calls; vitality owns derived state.
+  const limit=rule.symbol==='addOrUpdateCondition'&&path==='src/lib/rules/combat/encounterInitialization.ts'?Math.min(previous,3):0;
   return current>limit?[{path,symbol:rule.symbol,previous,current,limit,owner:rule.owner}]:[];
  });
 }
@@ -44,7 +44,7 @@ export function checkMechanicalOwnership(base){
  for(const path of current){
   const after=readFileSync(path,'utf8');
   for(const rule of rules){
-   if([rule.owner,rule.storage,rule.transfer].includes(path))continue;
+   if([rule.owner,rule.storage,rule.transfer,rule.vitality].includes(path))continue;
    const count=rawCalls(after,rule.symbol);
    if(count){debt[rule.symbol]=(debt[rule.symbol]??0)+count;sites.push({path,symbol:rule.symbol,count});}
   }
