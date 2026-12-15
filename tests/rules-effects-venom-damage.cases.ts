@@ -36,14 +36,14 @@ for(const [root,first,second,max] of fixtures){
  const source=b.source.rootId+'/item:'+b.source.itemId;
  const exposure={kind:'expose' as const,instanceId:'venom-instance',ownerId:'origin',recipientId:'victim',nowSeconds:0};
  let hits:number[]=[];
- const port:AfflictionDamagePort=(d,conditions)=>{hits.push(d.packets[0].amount);return {conditions,dead:false};};
+ const port:AfflictionDamagePort=(d,conditions)=>{assert.deepEqual(d.traits,b.traits);hits.push(d.packets[0].amount);return {conditions,dead:false};};
  if(first)assert.throws(()=>settlePersistentAfflictionExposure([],source,exposure,'failure',s=>s),/damage authority/);
  const initial=settlePersistentAfflictionExposure([],source,exposure,'failure',s=>s,port);
  assert.deepEqual(hits,first?[first]:[]);
  assert.equal(persistentAfflictionIssue(initial.conditions,'victim'),undefined);
  assert.equal(initial.conditions.find(c=>c.affliction)?.affliction?.occurrence.lifecycle.stage,1);
  const restored=JSON.parse(JSON.stringify(initial.conditions)) as ConditionInstance[];
- const next=advancePersistentAfflictions(restored,'victim',6,()=> 'failure',s=>s,'poison',port);
+ const next=advancePersistentAfflictions(restored,'victim',6,input=>{assert.deepEqual(input.originTraits,b.originTraits);assert.deepEqual(input.traits,b.traits);return 'failure';},s=>s,'poison',port);
  assert.deepEqual(hits,first?[first,second]:[second]);
  if(root.includes('4Sfn'))assert.ok(initial.conditions.some(c=>c.name==='Stupefied'&&c.value===1));
  if(root.includes('Rr1u'))assert.ok(next.conditions.some(c=>c.name==='Enfeebled'&&c.value===2));
@@ -93,6 +93,7 @@ for(const [root,first,second,max] of fixtures){
  const placed=campaignMandragora?{...campaignMandragora,spawnX:1,spawnY:1}:instantiateCreature({compendiumId:root,id:'venom-'+root.split(':')[1],spawnX:1,spawnY:1});
  const encounter={id:'venom-native',title:'Venom',gridWidth:8,gridHeight:8,ambientLight:'bright',enemies:[placed],terrainTiles:[],pcSpawns:[],subtitle:'Test',description:'Venom fixture',severity:'Low',xpReward:10} satisfies CombatEncounterData;
  const attacker=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!;
+ assert.deepEqual(b.originTraits,placed.traits,'Persisted source traits come from the exact published creature');
  const weapon=attacker.weapons.find(w=>'strikeId' in b.source&&w.id===b.source.strikeId)!;
  assert.ok(weapon);
  const victim={id:'comb-pc-venom-victim',name:'Victim',side:'pc',level:1,size:'Medium',x:meleeReachFt(attacker,weapon)===0?1:2,y:1,zFt:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,actionsRemaining:3,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:12,saves:{fortitude:0,reflex:0,will:0},speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
