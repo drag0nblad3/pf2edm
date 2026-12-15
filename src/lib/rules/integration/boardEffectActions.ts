@@ -144,7 +144,7 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
     return finalApplied;
   };
 
-  const healCombatant = (targetId: string, amount: number, magical = false) => {
+  const healCombatant = (targetId: string, amount: number, magical = false, healingPolarity?:'vitality'|'void') => {
     setCombatants((prev) => {
       const target = prev.find((c) => c.id === targetId);
       if (!target) return prev;
@@ -161,7 +161,7 @@ export function createBoardEffectActions({ combatants, activeCombatant, setComba
         },
         820
       );
-      return applyCombatHealing(prev,targetId,amount,{magical}).state;
+      return applyCombatHealing(prev,targetId,amount,{magical,healingPolarity,nowSeconds}).state;
     });
     playSfx('heal');
   };
