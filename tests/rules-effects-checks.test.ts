@@ -184,3 +184,29 @@ assert.equal(ephemeralAttackResult.degree,'success');
 assert.deepEqual(ephemeralAttackResult.ephemeralModifierIds,['ephemeral-attack']);
 
 import './rules-restricted-reaction.cases';
+
+
+/** The native port must retain the verified spell's conditional save data.
+ * It must not replace the reviewed effect with only rank and traits. */
+import {nativePrimitiveSave} from '../src/lib/rules/integration/nativePrimitiveSave';
+import type {EffectInvocation} from '../src/lib/rules/core/effectRegistry';
+import type {ActionDefinition} from '../src/lib/rules/core/contracts';
+import {spellSaveInflictsDamage} from '../src/lib/rules/integration/spellChecks';
+const nativeSaveEffect={id:'fixture:native-save',type:'primitive.native-save',scope:'target' as const,data:{statistic:'fortitude',dc:null,rank:1,traits:[]}};
+const nativeSaveAction:ActionDefinition={id:eSpellSource.id,source:eSpellSource,traits:{},costs:[],target:{kind:'creature',min:1,max:1},effects:[nativeSaveEffect],automation:'automated'};
+const nativeSaveInvocation={action:{definition:nativeSaveAction,context:eSaveContext},effect:nativeSaveEffect,index:0,targetId:scopedTarget.id,occurrenceId:'fixture-save-occurrence'} as EffectInvocation;
+const nativeSaveTarget={...scopedTarget,conditions:[{name:'Frightened' as const,value:1}]};
+const verifiedSaveProfile={publishedSpellSourceId:eSpellSource.id,saveModifiers:[{type:'circumstance' as const,value:-2,whenAny:['self:condition:frightened']}]};
+const nativeSaveState=[scopedCaster,nativeSaveTarget];
+const nativeProfilePort=nativePrimitiveSave(id=>id===nativeSaveAction.id?nativeSaveAction:undefined,()=>({ordinaryRollAuthorized:true,dc:20,spellProfile:verifiedSaveProfile}));
+const nativeWithoutProfile=nativePrimitiveSave(id=>id===nativeSaveAction.id?nativeSaveAction:undefined,()=>({ordinaryRollAuthorized:true,dc:20}));
+const expectedNativeSave=resolveSpellSave(scopedCaster,nativeSaveTarget,{...ordinarySpell,...verifiedSaveProfile},'fortitude',10,20);
+const profileRoll=nativeProfilePort.handler.begin(nativeSaveState,nativeSaveInvocation,{next:()=>.45});
+const bareRoll=nativeWithoutProfile.handler.begin(nativeSaveState,nativeSaveInvocation,{next:()=>.45});
+assert.equal(profileRoll.events[0].data.total,expectedNativeSave.rollTotal);
+assert.equal(profileRoll.events[0].data.total,Number(bareRoll.events[0].data.total)-2);
+assert.equal(profileRoll.outcome,expectedNativeSave.degree);
+const wrongProfile=nativePrimitiveSave(()=>nativeSaveAction,()=>({ordinaryRollAuthorized:true,dc:20,spellProfile:{...verifiedSaveProfile,publishedSpellSourceId:'other-source'}}));
+assert.throws(()=>wrongProfile.handler.begin(nativeSaveState,nativeSaveInvocation,{next:()=>.45}),/Unbound spell save profile/);
+assert.equal(spellSaveInflictsDamage({}),false);
+assert.equal(spellSaveInflictsDamage({damageFormula:'1d6'}),true);
