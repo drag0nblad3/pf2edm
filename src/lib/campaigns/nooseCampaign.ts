@@ -47,7 +47,7 @@ export function nooseChoices(scene:ExplorationScene,p:SavedSessionProgress,party
  if(p.nooseEncounter){
   const e=p.nooseEncounter,actors=e.snapshot.state,scout=actors.find(a=>a.sourceCharacterId===e.scoutId),actor=actors.find(a=>a.id===e.turnOwnerId);
   if(!actor||!scout||!hold(scout))return choices;
-  if(actor.id===scout.id&&actor.actionsRemaining>0&&nativeEnemyEscapeChoice(actors,actor.id))choices.push({action:{kind:'escape'},label:'Escape DC 22 (1 action)'});
+  if(actor.id===scout.id&&actor.actionsRemaining>0&&nativeEnemyEscapeChoice(actors,actor.id,e.effectNowSeconds))choices.push({action:{kind:'escape'},label:'Escape DC 22 (1 action)'});
   if(actor.id!==scout.id)for(const w of publishedRestraintObjectWeapons(actors,actor.id,scout.id,placement.placementId,mechanism,board))
    choices.push({action:{kind:'strike-object',weaponId:w.id},label:actor.name+' · Strike noose with '+w.name+' (1 action)'});
   if(actors.some(a=>!a.defeated&&a.currentHp>0))choices.push({action:{kind:'end'},label:'End '+actor.name+'’s turn'});

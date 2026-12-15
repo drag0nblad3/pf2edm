@@ -211,7 +211,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===FIRST_ACTION_EXPIRY)return applyFirstActionExpiry(state,change);
   if(change.type===EXPIRE_BOUND_DOSE)return applyBoundDoseExpiration(state,change);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
-  if(change.type==='enemy.escape')return applyEnemyEscapeChange(state,change);
+  if(change.type==='enemy.escape')return applyEnemyEscapeChange(state,change,geometry?.nowSeconds);
   if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change,geometry);
   if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change,regeneration);
   if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change,regeneration,geometry);
