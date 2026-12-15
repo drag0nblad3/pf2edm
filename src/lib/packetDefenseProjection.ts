@@ -2,6 +2,7 @@ import {projectDamageImmunities} from './rules/effects/damageImmunitySuppression
 import {archetypeVoidResistance} from './rules/imports/archetypeGrants';
 import {wornEquipmentResistances} from './rules/integration/wornResistanceEquipment';
 import {timedConsumableResistances,timedConsumableWeaknesses} from './rules/integration/timedConsumableEffects';
+import type {CompiledEffectClockContext} from './rules/effects/compiledEffects';
 import {compiledDamageDefenses} from './rules/effects/compiledDamageDefenses';
 import {kineticistJunctionResistances} from './rules/integration/kineticistJunctions';
 import {druidFireResistance} from './rules/imports/inheritedResistance';
@@ -21,17 +22,17 @@ export function damageTypeMatches(defense:string,type:string):boolean{
  const d=canonicalDamageType(defense),t=canonicalDamageType(type);
  return d===t||d==='all'||d==='all-damage'||d==='physical'&&physicalDamage(t);
 }
-export function damageTypeImmunity(target:Pick<Defenses,'immunities'|'voidHealing'|'id'|'compiledEffects'|'conditions'>,type:string):string|undefined{
- return projectDamageImmunities([...(target.immunities??[]),...compiledDamageDefenses(target.compiledEffects,target.id).immunities],target.conditions).find(i=>damageTypeMatches(i,type))??(target.voidHealing&&canonicalDamageType(type)==='void'?'void':undefined);
+export function damageTypeImmunity(target:Pick<Defenses,'immunities'|'voidHealing'|'id'|'compiledEffects'|'conditions'>,type:string,clock?:CompiledEffectClockContext):string|undefined{
+ return projectDamageImmunities([...(target.immunities??[]),...compiledDamageDefenses(target.compiledEffects,target.id,clock).immunities],target.conditions).find(i=>damageTypeMatches(i,type))??(target.voidHealing&&canonicalDamageType(type)==='void'?'void':undefined);
 }
 
 export const defenseSelector=(type:string)=>type==='all'?'all-damage':type;
 /** Shared packet-stage defense candidates, before attack/effect-specific
  * modifiers supplied by the event owner. Same-type grants are alternatives. */
-export function projectPacketDefenses(target:Defenses){
+export function projectPacketDefenses(target:Defenses,clock?:CompiledEffectClockContext){
  const psychic=temporaryPsychicDefenses(target.conditions,target);
  const owned=ownedDamageDefenses(target);
- const timed=compiledDamageDefenses(target.compiledEffects,target.id);
+ const timed=compiledDamageDefenses(target.compiledEffects,target.id,clock);
  // The actor's curse takes precedence over any newly projected resistance.
  // No second mitigation pass or mutation of saved base defenses.
  const suppressed=target.level!==undefined&&target.conditions!==undefined
