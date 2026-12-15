@@ -370,6 +370,6 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
    updatedList=transfer.state;
    if(transfer.initiativeShift)initiativeShift=transfer.initiativeShift;
  }
- updatedList=settleDamageTriggeredHealing(updatedList,targetId,settledDamageTypes);
+ updatedList=settleDamageTriggeredHealing(updatedList,targetId,settledDamageTypes,extra?.nowSeconds);
  return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileFullHealthTemporaryHp(reconcileCombatTemporaryHp(reconcileTrance(c,reconcilePsychicUnconscious(c))))))),damage:dmg,hpDamage:remDmg,target,mitigation:result,settledDamageTypes,initiativeShift,boneArmor,persistentRecovery,...(regenerationSuppressions?{regenerationSuppressions}:{})};
 }
