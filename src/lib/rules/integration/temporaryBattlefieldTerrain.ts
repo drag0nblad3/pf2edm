@@ -263,7 +263,7 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
    active=after;
   }else if(change.type===TERRAIN_SUSTAIN_CHANGE){
    const prior=active.find(g=>g.id===change.data.grantId);
-   if(receipt.status!=='completed'||!prior?.sustain||prior.originId!==change.entityId||change.entityId!==receipt.request.actorId||!exactKeys(change.data,['grantId']))throw Error('Invalid terrain sustain history');
+   if(receipt.status!=='completed'||!prior?.sustain||prior.originId!==change.entityId||change.entityId!==receipt.request.actorId||!exactKeys(change.data,['grantId','tape','decisions']))throw Error('Invalid terrain sustain history');
    active=active.map(g=>g===prior?renewTerrainSustain(g):g);
   }else if(Object.hasOwn(change.data,'terrainAfter'))throw Error('Foreign terrain boundary evidence');
  }
