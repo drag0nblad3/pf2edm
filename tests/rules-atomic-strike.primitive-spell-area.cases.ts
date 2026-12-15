@@ -542,3 +542,27 @@ for(const [name,rank,focus,traits,dice,worse] of [['Gritty Wheeze',1,false,['wat
  const target=result.snapshot.state.find(c=>c.id===foe.id)!;assert.equal(target.currentHp,100-Math.floor(dice*(worse?1:.5)));
  if(!focus)assert.equal(target.conditions.some(c=>c.name==='Dazzled'),worse);
 }
+
+
+ // A compiled spell save must use the same elapsed clock as a compiled
+ // spell attack, including when the defender is not the casting actor.
+import {activateCompiledEffect as activateAreaDefense,emptyCompiledEffects as emptyAreaEffects,type CompiledEffectDefinition as AreaDefenseDefinition} from '../src/lib/rules/effects/compiledEffects';
+{
+ const spell=resolvePrimitiveSpell('Breathe Fire',1,'arcane',1,false);
+ const caster={...spellHero,level:1,heroPoints:0,traits:['humanoid'],currentHp:100,maxHp:100,spellcasters:[{...directCaster,spellDC:30,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,traits:['humanoid'],saves:{...saveEnemy.saves,reflex:18},currentHp:100,maxHp:100,tempHp:0,immunities:[],resistances:[],weaknesses:[]};
+ const def:AreaDefenseDefinition={source:{id:'spell-effects:area-save-clock-fixture',kind:'spell',name:'Timed Reflex defense',origin:'fixture:clock'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{kind:'modifier',id:'spell-effects:area-save-clock-fixture/rule:0',selectors:['reflex'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}]};
+ const protectedTarget={...target,compiledEffects:activateAreaDefense(emptyAreaEffects(),def,{id:'area-save-clock-defense',originId:target.id,recipientId:target.id,clock:{kind:'elapsed',nowSeconds:100}})};
+ const initial=initialCombatantSnapshot([caster,protectedTarget]);
+ const option=buildCastOptions(caster).find(o=>o.spell.name==='Breathe Fire')!;
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const};
+ for(const [nowSeconds,degree] of [[159,'success'],[160,'failure'],[undefined,'failure']] as const){
+  const g={...spellGeometry,nowSeconds};
+  const req=compiledAreaSpellRequest('area-save-clock',selection,{x:target.x,y:target.y},initial.state,option.spell,g)!;
+  assert.ok(req?.targetIds.includes(target.id));
+  const result=executeCompiledEffectSpell(initial,req,0,g,{next:()=>.51});
+  assert.equal(result.status,'completed',JSON.stringify(result));
+  if(result.status!=='completed')throw Error('Expected compiled area save');
+  assert.equal(result.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.degree'&&e.targetIds.includes(target.id))?.data.degree,degree);
+ }
+}
