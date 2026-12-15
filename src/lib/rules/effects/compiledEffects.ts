@@ -139,12 +139,12 @@ export function independentSpeedPenalty(m:CompiledMember):boolean{
 }
 export function independentSpeedPenaltyGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
  const rows=state.modifiers.filter(m=>m.groupId===g.id);
- return !g.auraParent&&g.duration.kind==='turns'&&(g.duration.boundary==='start'||g.duration.boundary==='end'&&g.duration.remaining<=2)&&g.duration.actorId===g.ownerId&&g.members.length===1&&g.members[0].kind==='modifier'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===g.members[0].occurrenceId&&rows[0].recipientId===g.members[0].entityId&&independentSpeedPenalty(rows[0].member);
+ return !g.auraParent&&(g.duration.kind==='elapsed'||g.duration.kind==='turns'&&(g.duration.boundary==='start'||g.duration.boundary==='end'&&g.duration.remaining<=2)&&g.duration.actorId===g.ownerId)&&g.members.length===1&&g.members[0].kind==='modifier'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===g.members[0].occurrenceId&&rows[0].recipientId===g.members[0].entityId&&independentSpeedPenalty(rows[0].member);
 }
 /** Independently expiring spell weaknesses stack by maximum in compiledDamageDefenses. */
 export function independentWeaknessGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
  const rows=(state.damageDefenses??[]).filter(m=>m.groupId===g.id),link=g.members[0];
- return !g.auraParent&&g.duration.kind==='turns'&&g.duration.boundary==='start'&&g.members.length===1&&link.kind==='damage-defense'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&rows[0].member.defense==='weakness'&&(g.duration.actorId===g.ownerId||g.duration.actorId===link.entityId&&g.duration.remaining===1);
+ return !g.auraParent&&(g.duration.kind==='elapsed'||g.duration.kind==='turns'&&g.duration.boundary==='start'&&(g.duration.actorId===g.ownerId||g.duration.actorId===link.entityId&&g.duration.remaining===1))&&g.members.length===1&&link.kind==='damage-defense'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&rows[0].member.defense==='weakness';
 }
 /** Multiple origins retain independent clocks; normal status stacking selects the strongest applicable penalty. */
 export function independentRelativeAttackGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
@@ -153,7 +153,7 @@ export function independentRelativeAttackGroup(state:CompiledEffectState,g:Compi
 }
 export function independentTimedPropertyGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
  const rows=state.modifiers.filter(m=>m.groupId===g.id),link=g.members[0];
- return !g.auraParent&&g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&g.duration.boundary==='start'&&g.duration.remaining<=10&&g.members.length===1&&link.kind==='modifier'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&isCompiledTimedPropertyMember(rows[0].member);
+ return !g.auraParent&&(g.duration.kind==='elapsed'||g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&g.duration.boundary==='start'&&g.duration.remaining<=10)&&g.members.length===1&&link.kind==='modifier'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&isCompiledTimedPropertyMember(rows[0].member);
 }
 export function activateCompiledEffect(state:CompiledEffectState,definition:CompiledEffectDefinition,a:EffectActivation,appendApplication=false,independentPenalty=false):CompiledEffectState{
  const issue=validateCompiledEffect(definition)??validateEffectGroups(state.groups);

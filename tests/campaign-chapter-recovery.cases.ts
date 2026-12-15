@@ -72,7 +72,8 @@ export function checkChapterRecovery(campaign:CampaignState){
   assert.equal(carried[patient].state.groups[0].id,'chapter-effect');
   assert.deepEqual(carried[patient].state.groups[0].duration,{kind:'elapsed',expiresAtSeconds:970*60});
   assert.deepEqual(chapterEntryCompiledEffects(restored,'next',party,advanceMinutes(entry.clock,10)),{});
-  assert.deepEqual(chapterEntryCompiledEffects(restored,'next',party.slice(0,1),entry.clock),{});
+  assert.equal(chapterEntryCompiledEffects(restored,'next',party.slice(0,1),entry.clock)[patient].state.groups[0].ownerId,origin);
+  assert.deepEqual(chapterEntryCompiledEffects(restored,'next',party.slice(1),entry.clock),{});
   const downtime={...restored,completedSessions:[{...restored.completedSessions[0],gameTime:{...record.gameTime!,downtimeDays:1}}]};
   assert.deepEqual(chapterEntryCompiledEffects(downtime,'next',party,entry.clock),{});
   assert.deepEqual(chapterEntryCompiledEffects({...restored,activeSessionId:null},'next',party,entry.clock),{});

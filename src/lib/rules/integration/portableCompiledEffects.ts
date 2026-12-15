@@ -8,21 +8,13 @@ const time=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)
 const actorId=(id:string)=>'comb-pc-'+id;
 const idsFor=(party:readonly Pick<CharacterSheet,'id'>[])=>new Set(party.map(p=>actorId(p.id)));
 
-/** Only already-supported ordinary modifier/defense groups can cross this
- * boundary. Recurring healing, aura children, enemy/companion ownership and
- * explicitly encounter-local clocks retain their existing lifecycle. */
+/** Recipient identity controls where a grant is stored; origin identity
+ * is provenance, not a requirement that the source remain on the board.
+ * An independently expiring group does not need a live turn owner. Aura
+ * children and unimplemented recurring lifecycles retain their own boundary. */
 function eligible(state:CompiledEffectState,g:CompiledEffectState['groups'][number],ids:ReadonlySet<string>){
- return !g.auraParent&&ids.has(g.ownerId)&&g.members.length>0&&g.members.every(m=>(m.kind==='modifier'||m.kind==='damage-defense')&&ids.has(m.entityId))&&
+ return !g.auraParent&&g.members.length>0&&g.members.every(m=>(m.kind==='modifier'||m.kind==='damage-defense')&&ids.has(m.entityId))&&
   !state.modifiers.some(m=>m.groupId===g.id&&m.member.selectors.some(s=>['attack-other-than-origin','reactions-prohibited','vitality-healing-half','save-fortune-grant'].includes(s)));
-}
-/** Rebind the same application from its saved absolute deadline. Do not
- * re-cast, refresh resources, or create a fresh application ID. */
-function rebind(state:CompiledEffectState,nowSeconds:number):CompiledEffectState{
- return {...state,groups:state.groups.map(g=>{
-  if(g.duration.kind!=='elapsed'||!time(g.duration.expiresAtSeconds)||g.duration.expiresAtSeconds<=nowSeconds)throw Error('Invalid portable elapsed group');
-  const remaining=Math.ceil((g.duration.expiresAtSeconds-nowSeconds)/6);
-  return {...g,duration:{kind:'turns' as const,actorId:g.ownerId,boundary:'start' as const,remaining,elapsedExpiresAtSeconds:g.duration.expiresAtSeconds}};
- })};
 }
 export function portableCompiledIssue(value:unknown,party:readonly Pick<CharacterSheet,'id'>[]):string|undefined{
  try{
@@ -31,8 +23,8 @@ export function portableCompiledIssue(value:unknown,party:readonly Pick<Characte
   if(ids.size!==party.length)return 'Duplicate party identity';
   for(const [id,record] of Object.entries(value as PartyCompiledEffects)){
    if(!owners.has(id)||!record||!time(record.settledAtSeconds)||!record.state||!Array.isArray(record.state.groups)||!record.state.groups.length||!Array.isArray(record.state.modifiers)||!Array.isArray(record.state.conditions)||record.state.conditions.length||record.state.recurringHealing?.length)return 'Invalid portable compiled owner or inventory';
-   if(record.state.groups.some(g=>!eligible(record.state,g,ids)||g.duration.kind!=='elapsed'))return 'Nonportable compiled group';
-   const issue=validateLiveCompiledEffects(rebind(record.state,record.settledAtSeconds),actorId(id),ids);
+   if(record.state.groups.some(g=>!eligible(record.state,g,ids)||g.duration.kind!=='elapsed'||!time(g.duration.expiresAtSeconds)||g.duration.expiresAtSeconds<=record.settledAtSeconds))return 'Nonportable compiled group';
+   const issue=validateLiveCompiledEffects(record.state,actorId(id),ids);
    if(issue)return issue;
   }
  }catch{return 'Malformed portable compiled effects';}
@@ -63,7 +55,7 @@ export function restorePortableCompiledEffects(inventory:PartyCompiledEffects,pa
  const issue=portableCompiledIssue(inventory,party);if(issue)throw Error(issue);
  const record=inventory[recipient];if(!record||!time(nowSeconds)||nowSeconds<record.settledAtSeconds)return;
  const state=advanceCompiledEffects(record.state,{kind:'time',nowSeconds}).state;
- return state.groups.length?rebind(structuredClone(state),nowSeconds):undefined;
+ return state.groups.length?structuredClone(state):undefined;
 }
 
 /** Read-only exploration projection. Keep the absolute clock rather than
@@ -86,9 +78,9 @@ export function explorationCompiledModifiers(pc:Pick<CharacterSheet,'id'|'explor
  return projection?liveCompiledModifiers({id:actorId(pc.id),compiledEffects:projection.state},selector,undefined,{nowSeconds:projection.nowSeconds}):[];
 }
 
-/** Transfer a validated inventory across a roster boundary. The same source
- * and recipient must be deployed; never invent a missing turn owner. Prune
- * expired groups and retain original application IDs and absolute deadlines. */
+/** Transfer a validated inventory across a roster boundary. The recipient
+ * must be represented in the destination; the source need not be present.
+ * Prune expired groups and preserve application IDs and absolute deadlines. */
 export function transferPortableCompiledInventory(inventory:PartyCompiledEffects,sourceParty:readonly Pick<CharacterSheet,'id'>[],destinationParty:readonly Pick<CharacterSheet,'id'>[],nowSeconds:number|undefined):PartyCompiledEffects{
  const issue=portableCompiledIssue(inventory,sourceParty);if(issue)throw Error(issue);
  if(!time(nowSeconds))return {};
