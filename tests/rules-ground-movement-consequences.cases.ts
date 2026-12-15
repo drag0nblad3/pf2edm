@@ -352,7 +352,6 @@ import {movementTraversalProfile,movementTraversalStep} from '../src/lib/rules/c
 
 // Voluntary movement consumes the same source-bound whole-effect immunity
 // as forced movement and turn contact. The damage type is not the trait.
-import {bindTemporaryTerrain,grantCombatTerrain} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 {
  const actor:Combatant={...mover,level:2,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false};
  const origin={...actor,id:'terrain-origin',side:'enemy' as const,x:4,y:4};
