@@ -52,7 +52,7 @@ export function startSpecialMovement(state:readonly Combatant[],i:EffectInvocati
 }
 /** Checks occur at the exact attempted entry, after departure reactions. */
 /** climbDc: a reviewed surface's sample-task DC (e.g. a ladder), else the trained default. */
-export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,random:RandomSource,climbDc=15,effectClock?:CompiledEffectClockContext){
+export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,random:RandomSource,climbDc=15,checkClock?:()=>CompiledEffectClockContext|undefined){
  const actor=state.find(c=>c.id===i.action.context.actorId),mode=movementMode(i.action.definition.id);
  if(!actor)return result([],[],true);
  const foes=mode==='tumble'?blockingMovementEnemies(actor,to,state):[];
@@ -72,6 +72,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const swash=!!tumble&&actor.side==='pc'&&hasPanache(actor);
  const action=tumble?'tumble-through':'climb';
  const extras=[...(tumble?recallSubjectCheckModifiers(actor,foe!.id):[]),{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},{source:'stylish',type:'circumstance' as const,value:swash?stylishCombatantBonus(actor,stylishBonus):0}];
+ const effectClock=fixed?undefined:checkClock?.();
  const normal=fixed?{skill,total:0}:bestCombatSkillStatistic(actor,action,skill,s=>resolveCombatSkillCheck(actor,s,tumble&&s==='acrobatics'?[...extras,{source:'feats:viFTJfZusRPx0G2q',type:'circumstance',value:scamperUnderfootBonus(actor,foe!)}]:extras,action,action,foe?{traits:foe.traits}:undefined,effectClock).total);
  const selected=climb&&!fixed?bestCommanderWarfareCheck(actor,'climb',normal,extras):normal;
  const natural=fixed?10:dieRollerFromRandom(random)(20);
