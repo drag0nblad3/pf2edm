@@ -14,3 +14,12 @@ test('aliases and new direct mitigation paths are covered',()=>{
  assert.equal(ownershipViolations('src/components/Board.tsx','','resolveDamagePackets(target,packets)').length,1);
  assert.equal(ownershipViolations('src/lib/rules/integration/combatDamageMitigation.ts','','resolveDamagePackets(target,packets)').length,0);
 });
+
+test('fully migrated boundaries have a zero-call policy even for preexisting debt',()=>{
+ const raw='addOrUpdateCondition(conditions, grant)';
+ assert.equal(ownershipViolations('src/components/Board.tsx',raw,raw).length,1);
+ assert.equal(ownershipViolations('src/components/Board.tsx',raw,'applyCombatConditionGrants(actor,[grant])').length,0);
+ const damage='resolveDamagePackets(target,packets)';
+ assert.equal(ownershipViolations('src/lib/newAction.ts',damage,damage).length,1);
+ assert.equal(ownershipViolations('src/lib/newAction.ts',damage,'resolveCombatDamageMitigation(state,target,input)').length,0);
+});
