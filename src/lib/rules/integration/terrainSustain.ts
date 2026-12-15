@@ -14,6 +14,7 @@ import {canSustainCombatEffect} from './combatSustain';
 import {saveResponsePossible,resolveNativeSaveResponses,applyNativeSaveResponses,saveResponseData} from './nativeSaveResponses';
 import {damageReactionCandidate} from './damageReactionEligibility';
 import {applyCombatDamage,resolveCombatDamageMitigation} from './combatDamage';
+import {sharedHpPartner} from './dyingState';
 import {createDamageWindows,damagePhase,type DamageDecision} from './nativeDamageWindows';
 import {nativeRegenerationIssue,directRegenerationDamageAuthority} from './nativeRegenerationAuthority';
 import {planDamageTriggeredRetaliation} from './ruggedTravel';
@@ -65,7 +66,6 @@ function issue(state:readonly Combatant[],g:GroundGeometry|undefined,actorId:str
  // when the board grants them; without that authority, refuse rather than skip them.
  for(const hit of sustainContacts(state,g,grant)){
   const target=state.find(a=>a.id===hit.recipientId)!;
-  if(target.companionKind==='eidolon')return 'Sustained area damage to an eidolon needs the linked-pool route';
   if(!g.strike?.defensiveWindows&&damageReactionCandidate(state,target.id,true)||!g.strike?.outcomeWindows&&hit.save&&saveResponsePossible(target,{save:hit.save.statistic,traits:hit.sourceTraits??[],magical:true}))
    return target.name+' has a reaction or save response that needs reaction windows';
  }
@@ -89,6 +89,7 @@ function settle(state:readonly Combatant[],g:GroundGeometry,request:ActionReques
  const hits=sustainContacts(state,g,grant);
  // Area spells roll damage once for every creature in the area.
  const shared=hits.length?rollReviewedFormula(hits[0].formula,roll):0;
+ const due:{hit:TerrainDamageContact;amount:number;critical:boolean}[]=[];
  for(const hit of hits){
   const target=working.find(a=>a.id===hit.recipientId);
   if(!target||target.defeated||terrainContactImmune(target,hit))continue;
@@ -97,10 +98,24 @@ function settle(state:readonly Combatant[],g:GroundGeometry,request:ActionReques
   working=[...applyNativeSaveResponses(working,target.id,context,saveResponseData(check),strike.outcomeWindows===true)];
   emit('check.degree',target.id,{label,natural:check.natural,total:check.rollTotal,dc,saveType:statistic,degree:check.degree,grantId:grant.id});
   const multiplier=basicSaveMultiplier(check.degree,target,statistic),amount=multiplier===0?0:scaleDamage(shared,multiplier);
-  if(amount<=0||working.find(a=>a.id===target.id)?.defeated)continue;
-  const packets=[{type:hit.damageType,amount}],input={targetId:target.id,rawDamage:amount,damageType:hit.damageType,isCrit:check.degree==='criticalFailure',extra:{nowSeconds,...terrainContactDamageContext(hit)}};
+  if(amount>0)due.push({hit,amount,critical:check.degree==='criticalFailure'});
+ }
+ const inputOf=(d:typeof due[number])=>({targetId:d.hit.recipientId,rawDamage:d.amount,damageType:d.hit.damageType,isCrit:d.critical,extra:{nowSeconds,...terrainContactDamageContext(d.hit)}});
+ // A summoner and eidolon share Hit Points: one effect that damages both
+ // applies only once, using the greater result after each one's defenses.
+ const mitigated=(d:typeof due[number])=>resolveCombatDamageMitigation(working,working.find(a=>a.id===d.hit.recipientId)!,inputOf(d)).total;
+ const applied=due.filter(d=>{
+  const peer=sharedHpPartner(working,working.find(a=>a.id===d.hit.recipientId)!),other=peer&&due.find(o=>o.hit.recipientId===peer.id);
+  if(!other)return true;
+  const mine=mitigated(d),theirs=mitigated(other);
+  return mine>theirs||mine===theirs&&due.indexOf(d)<due.indexOf(other);
+ });
+ for(const d of applied){
+  const {hit,amount}=d,target=working.find(a=>a.id===hit.recipientId);
+  if(!target||target.defeated)continue;
+  const packets=[{type:hit.damageType,amount}],input=inputOf(d);
   if(!strike.defensiveWindows&&damageReactionCandidate(working,target.id,true,amount))throw Error('Damage reaction unavailable');
-  const protection=windows.protect(working,target.id,true,packets,label,roll,resolveCombatDamageMitigation(working,working.find(a=>a.id===target.id)!,input).total);
+  const protection=windows.protect(working,target.id,true,packets,label,roll,resolveCombatDamageMitigation(working,target,input).total);
   working=protection.state;
   const boneArmor=planDamageTriggeredRetaliation(working,target.id,packets,g.tileMap);
   const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,lifelinkOwnerId:protection.lifelinkOwnerId,phaseFamiliarResistance:protection.phaseFamiliarResistance,...(protection.magicShieldHardness!==undefined?{magicShieldHardness:protection.magicShieldHardness}:{})}},strike.turnOwnerId,roll,directRegenerationDamageAuthority(strike.regeneration,target.id,!!boneArmor));
