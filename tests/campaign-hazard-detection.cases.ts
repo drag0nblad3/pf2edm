@@ -82,3 +82,16 @@ assert.equal(hazardSearchPlans(fastSearcher)[0].minutes,5);
 assert.equal(attemptHazardSearch(pitScene,empty,[fastSearcher],{},fastSearcher.id,()=>12)?.minutes,5);
 assert.deepEqual(hazardSearchPlans({...fastSearcher,feats:[fastFeat,thoroughFeat]}).map(p=>p.minutes),[5,10]);
 assert.equal(hazardSearchPlans({...fastSearcher,explorationActivity:'Scout'})[0].minutes,0);
+
+// The real hazard detection roll uses the same owned worn-item modifiers
+// as ordinary checks, without double stacking or inventing target facts.
+const chain={sourceId:'equipment:O6deRhRldwTqMP97',invested:false};
+const wings={sourceId:'equipment:NiO3YZ6e9RmajCS7',invested:true};
+const equipped:CharacterSheet={...searcher,equipment:["Diviner's Nose Chain",'Umbral Wings'],passiveItemBase:'pathbuilder-skill-perception-v1',wornItemRules:[chain,wings]};
+const searchTotal=(pc:CharacterSheet)=>attemptHazardSearch(pitScene,empty,[pc],{},pc.id,()=>12)?.gmCheck?.total;
+assert.equal(searchTotal(equipped),21);
+assert.equal(searchTotal({...equipped,equipment:[]}),20);
+assert.equal(searchTotal({...equipped,equipment:['Umbral Wings'],wornItemRules:[{...wings,invested:false}]}),20);
+assert.equal(searchTotal({...equipped,passiveItemBase:undefined}),20);
+assert.equal(searchTotal({...trapFinder,equipment:equipped.equipment,passiveItemBase:equipped.passiveItemBase,wornItemRules:equipped.wornItemRules}),21);
+assert.equal(searchTotal({...equipped,persistentConditions:[{name:'Frightened',value:2}]}),19);

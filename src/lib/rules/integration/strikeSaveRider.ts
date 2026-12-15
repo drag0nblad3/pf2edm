@@ -9,6 +9,7 @@ import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {applyIncapacitation,dieRollerFromRandom} from '../resolution/checks';
 import {resolveExplicitSaveOutcome} from './spellSaveOutcomes';
+import {movementSaveContext} from './deadweightMutagenRules';
 import {settleSaveOutcome} from './saveOutcomeSettlement';
 
 /** A hit with a weapon that lists the rider makes the target attempt the
@@ -36,7 +37,9 @@ export function planStrikeSaveRider(a:Combatant,w:WeaponAttack,g:StrikeGeometry)
  return {sourceItemId:row.item,weaponId:w.id,dc:row.dc+shift,...(row.failurePenalty?{nowSeconds:g.nowSeconds}:{})};
 }
 function saveFor(t:Combatant,a:Combatant,row:StrikeSaveRiderRow,dc:number,natural:number){
- const result=resolveRolledEffectSave(t,row.save,natural,dc,row.traits,ancestryRecallSaveModifiers(t,a),a.traits);
+ // The complete reviewed branches describe the possible conditions before
+ // the roll, so condition-scoped native defenses apply to this rider too.
+ const result=resolveRolledEffectSave(t,row.save,natural,dc,row.traits,ancestryRecallSaveModifiers(t,a),a.traits,{movement:movementSaveContext(row.outcomes)});
  const degree=row.traits.includes('incapacitation')?applyIncapacitation({source:{kind:'non-spell',generatingLevel:a.level},targetLevel:t.level,checkRole:'target-resisting',traits:row.traits},result.degree).degree:result.degree;
  return {total:result.rollTotal,degree};
 }

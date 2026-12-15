@@ -1,3 +1,8 @@
+import {hazardCompanionRosterAllowed} from './hazardCampaignActors';
+import {characterAquaticPhysiology} from '../rules/combat/aquaticPhysiology';
+import {reviewedSwimSpeed} from '../rules/combat/waterMovement';
+import {reviewedClimbSpeed} from '../rules/combat/movementTraversal';
+import {movementAllowanceFt} from '../rules/combat/reachability';
 import type {CharacterSheet,ConditionInstance,ExplorationScene,SessionModule} from '../../types/pf2e';
 import archive from '../../data/compendium/source-databases/hazards-001.json';
 import {STARSTONE_PIT_ROUTINE_BINDINGS} from '../../data/campaigns/starstone/hazardPlacements';
@@ -87,6 +92,15 @@ function pitStrikeActor(p:SavedSessionProgress,pc:CharacterSheet,e:PitEncounter)
  const native=ordinaryHazardActor(p,pc);
  return native?{...native.actor,size:defaultAncestrySize(pc.ancestry),actionsRemaining:e.actions,attacksThisTurn:e.attacksThisTurn??0}:undefined;
 }
+/** Only an actual owned alternate Speed bypasses the ordinary pit check.
+ * The live movement adapter supplies the effective distance, including
+ * speed modifiers; the hazard still owns vertical bounds and paid actions. */
+function pitAlternateMovement(p:SavedSessionProgress,pc:CharacterSheet,e:PitEncounter,mode:'swim'|'climb'){
+ const actor=pitStrikeActor(p,pc,e);
+ if(!actor||(mode==='swim'?reviewedSwimSpeed(actor):reviewedClimbSpeed(actor))===undefined)return;
+ const distance=movementAllowanceFt(actor,[actor],mode);
+ return Math.max(0,Math.floor(distance/5)*5);
+}
 const equal=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a??null)) as Json,JSON.parse(JSON.stringify(b??null)) as Json);
 function appendCondition(p:SavedSessionProgress,id:string,condition:ConditionInstance){
  const conditions=p.partyConditions?.[id]??[];
@@ -109,7 +123,9 @@ function applyBreathEffects(p:SavedSessionProgress,pc:CharacterSheet,effects:rea
  }
 }
 function syncAir(p:SavedSessionProgress,e:PitEncounter,pc:CharacterSheet){
- const must=e.state.occupants.includes(pc.id)&&(e.state.routine.meter-e.heightFt>=5||e.state.routine.meter===30&&e.state.door==='closed');
+ // Source-reviewed water breathing applies here too; a Swim Speed alone does not confer it.
+ const physiology=characterAquaticPhysiology(pc);
+ const must=physiology!=='amphibious'&&physiology!=='water'&&physiology!=='none'&&e.state.occupants.includes(pc.id)&&(e.state.routine.meter-e.heightFt>=5||e.state.routine.meter===30&&e.state.door==='closed');
  if(must&&!e.breath){
   const capacity=ownedBreathCapacity(pc,Math.max(0,5+pc.attributes.con));
   const start=startHoldingBreath(pc.id,pitId+':breath',pc.attributes.con,0,true,capacity)!;
@@ -125,16 +141,16 @@ function readyToolkit(pc:CharacterSheet){
   (i.carryState==='worn'&&held.freeHands>0||i.carryState==='held'&&(held.heldItemHands?.[i.id]??0)>=2))?kit:undefined;
 }
 export function pitEntryChoices(scene:ExplorationScene,p:SavedSessionProgress,party:readonly CharacterSheet[]){
- if(!pitArea(scene)||p.pitEncounter||p.currentNodeId!==scene.id||hazardPartyLevel(p,party)===undefined||
+ if(!pitArea(scene)||p.pitEncounter||p.currentNodeId!==scene.id||!hazardCompanionRosterAllowed(party,'wait-outside')||hazardPartyLevel(p,party)===undefined||
     Object.values(p.squeezeProgress??{}).some(s=>s.stuck)||Object.values(p.simpleHazardStates??{}).some(s=>s.phase==='trigger-pending'))return [];
  return party.flatMap(pc=>{
   const native=ordinaryHazardActor(p,pc);
-  if(!native||native.actor.traits?.some(t=>['undead','construct'].includes(t.toLowerCase()))||native.actor.voidHealing||pc.companions?.length)return [];
+  if(!native||native.actor.traits?.some(t=>['undead','construct'].includes(t.toLowerCase()))||native.actor.voidHealing)return [];
   return [{id:pc.id,name:pc.name,grabEdge:native.held.freeHands>0}];
  });
 }
 export function pitTurnChoices(p:SavedSessionProgress,party:readonly CharacterSheet[]){
- const e=p.pitEncounter;if(!e||e.resolved)return [];
+ const e=p.pitEncounter;if(!e||e.resolved||!hazardCompanionRosterAllowed(party,'wait-outside'))return [];
  const pc=party.find(a=>a.id===current(e));
  if(!pc)return [];
  const a=live(p,pc),inside=e.state.occupants.includes(pc.id),kit=readyToolkit(a);
@@ -156,8 +172,9 @@ export function pitTurnChoices(p:SavedSessionProgress,party:readonly CharacterSh
  if(!inside&&e.state.door!=='closed'&&e.state.occupants.includes(e.scoutId)&&e.heightFt>=25&&hands.freeHands>=2)
   add({kind:'haul'},'Pull reachable scout onto the ledge (Athletics DC 15, 2 actions)',2);
  if(inside){
-  if(e.heightFt<e.state.routine.meter||e.state.door!=='closed'&&e.heightFt>=30)add({kind:'swim'},'Swim (DC 10)');
-  if(e.heightFt>=e.state.routine.meter||e.state.routine.meter<30)add({kind:'climb'},'Climb (DC 15)');
+  const swim=pitAlternateMovement(p,pc,e,'swim'),climb=pitAlternateMovement(p,pc,e,'climb');
+  if(swim!==0&&(e.heightFt<e.state.routine.meter||e.state.door!=='closed'&&e.heightFt>=30))add({kind:'swim'},swim===undefined?'Swim (DC 10)':'Swim ('+swim+' ft, no check)');
+  if(climb!==0&&(e.heightFt>=e.state.routine.meter||e.state.routine.meter<30))add({kind:'climb'},climb===undefined?'Climb (DC 15)':'Climb ('+climb+' ft, no check)');
  } 
  if((!inside&&e.state.door!=='closed'||inside&&e.heightFt>=25)){
   if(!e.state.spoutsKnownBy.includes(pc.id)&&(hazardPerceptionRank(pc)??0)>=4)add({kind:'seek'},'Seek water spouts (DC 22)');
@@ -234,19 +251,21 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
     }
     e.message='Rescue: '+check.degree;
    }else if(action.kind==='climb'||action.kind==='swim'){
-    const check=resolveCheck({baseModifier:challengeModifier(a,'athletics'),dc:action.kind==='climb'?climbDc:swimDc},roll);
-    if(check.degree==='success'||check.degree==='criticalSuccess'){
-     const distance=5+5*Math.floor(pc.speedFt/20)+(check.degree==='criticalSuccess'?5:0);
+    const alternate=pitAlternateMovement(p,pc,e,action.kind);
+    if(alternate===0)return;
+    const degree=alternate===undefined?resolveCheck({baseModifier:challengeModifier(a,'athletics'),dc:action.kind==='climb'?climbDc:swimDc},roll).degree:'success';
+    if(degree==='success'||degree==='criticalSuccess'){
+     const distance=alternate??(5+5*Math.floor(pc.speedFt/20)+(degree==='criticalSuccess'?5:0));
      e.heightFt=Math.min(action.kind==='swim'?e.state.routine.meter:30,e.heightFt+distance);
      if(action.kind==='swim')e.swam=true;
      if(e.heightFt>=30&&e.state.door!=='closed')e.state=settlePitExit(pit,e.state,pc.id,true)!;
-    }else if(action.kind==='climb'&&check.degree==='criticalFailure'){
+    }else if(action.kind==='climb'&&degree==='criticalFailure'){
      const v=sessionVitality(pc,p.partyHp[pc.id],p.partyConditions?.[pc.id]??[]);
      const drop=Math.max(0,e.heightFt-e.state.routine.meter);
      if(drop>5)writeVitality(p,pc,loseHp(v,Math.floor(drop/2),false,true,sessionDeathMaximum(pc)));
      e.heightFt=Math.min(e.heightFt,e.state.routine.meter);
     }
-    e.message=action.kind+': '+check.degree;
+    e.message=action.kind+': '+(alternate===undefined?degree:alternate+' ft using owned Speed');
     syncAir(p,e,pc);
    }else{
     const stat=action.kind==='seek'?'perception':action.kind==='force'?'athletics':'thievery';

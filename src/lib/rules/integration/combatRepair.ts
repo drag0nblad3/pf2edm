@@ -54,7 +54,7 @@ function fromInvocation(state:readonly Combatant[],i:EffectInvocation,g:StrikeGe
  return i.action.context.targetIds.length===1&&i.targetId===undefined?plan(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.id,i.action.context.facts['repair.assured']===true,g):undefined;
 }
 function outcome(p:NonNullable<ReturnType<typeof plan>>,natural:number){
- const total=p.fixed?.total??natural+combatToolkitCheck(p.actor,'crafting',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)},...p.ancestryModifiers]);
+ const total=p.fixed?.total??natural+combatToolkitCheck(p.actor,'crafting',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)},...p.ancestryModifiers],'repair');
  const degree=p.fixed?.degree??evaluateCheckDegree(natural,total,p.dc);
  return {total,degree};
 }

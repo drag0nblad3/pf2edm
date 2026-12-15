@@ -15,6 +15,7 @@ import {resolveVersatileChoices} from '../versatileHeritageChoices';
 import {nativeDiehardAcquisition} from '../rules/integration/dyingState';
 import {projectHeritageDiehard} from '../rules/integration/ancestryAuthority';
 import {wornArmorCategories} from '../inventoryArmor';
+import {nativeArmorCheckProfile} from '../armorCheckRules';
 import {canParticipate} from './challengeChecks';
 import {conditionRestrictions} from '../rules/effects/conditions';
 import {projectCombatConditions} from '../rules/integration/combatConditionProjection';
@@ -60,7 +61,7 @@ export function ordinaryHazardActor(progress:SavedSessionProgress,pc:CharacterSh
   battleMedicineUsedOn:[],sneakAttackDice:pc.sneakAttackDice,actionsRemaining:3,reactionAvailable:false,attacksThisTurn:0,
   heroPoints:progress.partyHeroPoints?.[pc.id]??0,tokenColor:pc.portraitColor,subtitle:pc.className,
   className:pc.className,playerAncestry:pc.ancestry,playerHeritage:pc.heritage,playerAttributes:pc.attributes,
-  playerSpecials:pc.specials,playerSubclass:pc.subclass,feats:pc.feats,heavyArmor:armor.includes('heavy'),wearingArmor:armor.some(a=>a!=='unarmored'),
+  playerSpecials:pc.specials,playerSubclass:pc.subclass,feats:pc.feats,heavyArmor:armor.includes('heavy'),wearingArmor:armor.some(a=>a!=='unarmored'),armorCheck:nativeArmorCheckProfile(pc),
   traits:versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),
   voidHealing:versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage),
   heritageDiehard:projectHeritageDiehard(pc),diehardAcquisition:nativeDiehardAcquisition(pc),
@@ -84,8 +85,9 @@ export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>bool
  // A living scout enters alone, with the remaining party and independent
  // companions waiting outside the authored 40-foot safe boundary. The
  // sensor is 20 feet in radius and the burst is centered on the scout.
- if(basicSave&&hazard.triggerKind!=='touch-latch'&&(actor.traits?.some(t=>['undead','construct'].includes(t.toLowerCase()))||actor.voidHealing||pc.companions?.length))return;
- if(basicSave&&hazard.triggerKind==='touch-latch'&&pc.companions?.length)return;
+ // The isolated approach leaves independent companions outside the area.
+ // ordinaryHazardActor already excludes eidolon shared vitality.
+ if(basicSave&&hazard.triggerKind!=='touch-latch'&&(actor.traits?.some(t=>['undead','construct'].includes(t.toLowerCase()))||actor.voidHealing))return;
  const blockReady=!basicSave&&raised&&!!choose&&progress.partyShieldHp?.[pc.id]===shield?.currentHp;
  return {actor:blockReady?{...actor,reactionAvailable:true}:actor,authority:{targetId:actor.id,turnOwnerId:actor.id,effectiveAc,circumstanceBonus:defense.circumstanceBonus,ordinarySettlementAuthorized:true,
   ...(blockReady?{shieldBlock:{raised:true,choose}}:{})},...(basicSave?{basicArea:{recipients:[{actorId:actor.id,coverBonus:0 as const}],triggeringActorId:actor.id,allRecipientsAndResponsesAuthorized:true as const}}:{})};

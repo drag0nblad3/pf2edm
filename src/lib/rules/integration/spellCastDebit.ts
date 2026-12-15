@@ -28,7 +28,7 @@ export function planSpellCastDebit(state:readonly Combatant[],selection:CastExec
  if(expectedSpell&&JSON.stringify(spell)!==JSON.stringify(expectedSpell))return {ok:false,reason:'Casting definition changed'};
  const issue=spellCastingIssue(actor,spell);
  if(issue)return {ok:false,reason:issue};
- const debit=planCombatActionDebit(state,actor.id,selection.actionCost,0,'ordinary');
+ const debit=planCombatActionDebit(state,actor.id,selection.actionCost,0,'cast-a-spell');
  if(!debit)return {ok:false,reason:'Action resources unavailable'};
  // Apply both changes to a new state, without mutating the source. MAP is
  // charged at the spell attack attempt, not merely starting a spell.

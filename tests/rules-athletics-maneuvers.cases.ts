@@ -229,3 +229,27 @@ import {escapeRolledStatistic,settleEscapeRollRewards} from '../src/lib/rules/in
   assert.equal(settleEscapeRollRewards(guided,restraint,roster,skill,true),guided);
  }
 }
+
+// A paid Shove shares the authored tile profile with normal movement.
+{
+ const victim:Combatant={...enemy,size:'Medium',x:2,y:1,saves:{fortitude:10,reflex:0,will:0}};
+ const fireTile:import('../src/types/pf2e').GridTile={x:3,y:1,terrain:'hazard',hazardKind:'environmental',hazardSaveType:'fortitude',hazardDC:15,hazardDamage:'4 fire',label:'Hot pipe'};
+ const run=(tile=fireTile,disabled=false,degree:'success'|'criticalSuccess'='criticalSuccess')=>{
+  let state:Combatant[]=[player,victim],adjudications=0,rolls=0;
+  const packets:unknown[][]=[];
+  const ports={combatants:state,encounter:arena,tileMap:new Map([['3,1',tile]]),encounterLevel:1,
+   applyDamageToCombatant:(...args:unknown[])=>packets.push(args),setAdjNote:()=>{},setShowAdjudicate:()=>{adjudications++;},triggerUnitSlide:()=>{},
+   setCombatants:(update:(s:Combatant[])=>Combatant[])=>{state=update(state);},boardStrikeGeometry:()=>({movementConsequences:{hazardsDisabled:disabled}})} as unknown as Parameters<typeof executeBoardShove>[0];
+  executeBoardShove(ports,player,victim,degree,30,15,sides=>{rolls++;assert.equal(sides,20);return 10;});
+  return {state,packets,adjudications,rolls};
+ };
+ const hit=run();
+ assert.equal(hit.state[1].x,3);assert.equal(hit.state[1].actionsRemaining,victim.actionsRemaining);
+ assert.deepEqual(hit.packets,[[victim.id,2,'fire',false,'Hot pipe']]);assert.equal(hit.rolls,1);
+ const reflex=run({...fireTile,hazardSaveType:'reflex'});
+ assert.deepEqual(reflex.packets,[[victim.id,4,'fire',false,'Hot pipe']]);
+ const disabled=run(fireTile,true);
+ assert.equal(disabled.state[1].x,4);assert.equal(disabled.rolls,0);assert.deepEqual(disabled.packets,[]);
+ const invalid=run({...fireTile,hazardDamage:'not a formula'});
+ assert.equal(invalid.state[1].x,2);assert.equal(invalid.adjudications,1);assert.equal(invalid.rolls,0);assert.deepEqual(invalid.packets,[]);
+}
