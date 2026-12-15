@@ -1,5 +1,5 @@
+import {applyCombatConditionGrants} from './combatConditionGrants';
 import type {Combatant} from '../../../types/pf2e';
-import {addOrUpdateCondition} from '../combat/conditionState';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {activeIllumination,illuminationGrant,TORCH_SOURCE} from './illumination';
 import {explicitConditionImmunity} from './creatureImmunity';
@@ -18,7 +18,7 @@ export function ownedPyrophobia(actor:Combatant):boolean{
  * and let normal end-of-turn recovery and condition immunity apply. */
 export function triggerPyrophobia(actor:Combatant):Combatant{
  if(!ownedPyrophobia(actor)||actor.defeated||actor.currentHp<=0||explicitConditionImmunity(actor,{name:'Frightened',value:1}))return actor;
- return {...actor,conditions:addOrUpdateCondition(actor.conditions,{name:'Frightened',value:1,sourceId:actor.id,applicationId:rootId+'/pyrophobia'},actor.hasBravery)};
+ return applyCombatConditionGrants(actor,[{name:'Frightened',value:1,sourceId:actor.id,applicationId:rootId+'/pyrophobia'}]);
 }
 /** Only a live, source-owned, unexpired torch establishes an actual flame.
  * Unknown illumination (including the Light spell) is not evidence of fire. */
