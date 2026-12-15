@@ -269,7 +269,7 @@ import {creatureContextFeatBindings as socialCreatureSources} from '../src/lib/r
  const sorc={...bonActor,className:'Sorcerer',playerSubclass:'Aberrant Bloodline',feats:[...bonActor.feats!,socialFeat('Entreat with Forebears','Class',2)]};
  assert.equal(checkTotal([sorc,{...bonTarget,traits:['aberration']}],bonMotRequest('forebear-bon',sorc.id,bonTarget.id)),21);
  assert.equal(checkTotal([sorc,{...bonTarget,traits:['human']}],bonMotRequest('ordinary-bon',sorc.id,bonTarget.id)),20);
- const feat=(row:{id:string;name:string;level:number})=>({id:row.id,name:row.name,category:'Class' as const,level:row.level,publishedFeatSourceId:row.id});
+ const feat=(row:{id:string;name:string;level:number})=>({...socialFeat(row.name,'Class',row.level),id:row.id,publishedFeatSourceId:row.id});
  const tracker={...bonTarget,side:'pc' as const,className:'Ranger',level:6,feats:[feat(socialCreatureSources.tracker),feat(socialCreatureSources.greenwatch)]};
  const fey={...trickster,traits:['fey'],side:'enemy' as const};
  const trackResult=dispatchCombatAction(initialCombatantSnapshot([fey,tracker]),createDiversionRequest('fey-diversion',fey.id,[tracker.id]),0,bonGeometry,{next:()=>.45});
