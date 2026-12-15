@@ -159,11 +159,11 @@ export function settleLiveCompiledLifecycle(state:readonly Combatant[],recipient
 }
 
 /** Source-owned active compiled marker, not a feat-name or stale group test. */
-export function hasActiveCompiledSource(actor:{id?:string;compiledEffects?:CompiledEffectState},sourceId:string,selector:string):boolean{
+export function hasActiveCompiledSource(actor:{id?:string;compiledEffects?:CompiledEffectState},sourceId:string,selector:string,clock?:CompiledEffectClockContext):boolean{
  if(!actor.id||!actor.compiledEffects)return false;
- const active=compiledEffectModifiers(actor.compiledEffects,actor.id,selector).filter(m=>m.applicable!==false&&m.value>0);
+ const active=compiledEffectModifiers(actor.compiledEffects,actor.id,selector,undefined,clock).filter(m=>m.applicable!==false&&m.value>0);
  return actor.compiledEffects.modifiers.some(m=>m.source.id===sourceId&&active.some(a=>a.source===m.id));
 }
-export function thicketUntrainedDeception(actor:{id?:string;compiledEffects?:CompiledEffectState;skillRanks?:Partial<Record<string,number>>}):boolean{
- return actor.skillRanks?.deception===0&&hasActiveCompiledSource(actor,THICKET_SOURCE,'deception');
+export function thicketUntrainedDeception(actor:{id?:string;compiledEffects?:CompiledEffectState;skillRanks?:Partial<Record<string,number>>},clock?:CompiledEffectClockContext):boolean{
+ return actor.skillRanks?.deception===0&&hasActiveCompiledSource(actor,THICKET_SOURCE,'deception',clock);
 }
