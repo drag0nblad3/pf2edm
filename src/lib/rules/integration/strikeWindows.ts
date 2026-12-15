@@ -10,7 +10,7 @@ import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange,interceptRecipient
 import {planHostileConditionExpiry} from './hostileConditionExpiry';
 import {openActionDecision,resolveActionDecision,type ActionOption} from '../core/actionDecision';
 import {criticalSpecializationActive,criticalDisplacementOptions} from './criticalSpecialization';
-import {axeSplashCandidates,criticalChoice as criticalChoiceValue} from './criticalSpecializationFollowups';
+import {criticalAxeOptions,criticalChoice as criticalChoiceValue} from './criticalSpecializationFollowups';
 import {applyAttackWardSave,attackWardTurnId,planAttackWardSave} from './attackWard';
 import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
 import {SACRIFICE_PAYMENT} from './protectorsSacrifice';
@@ -76,7 +76,7 @@ function criticalOptions(state:readonly Combatant[],input:StrikeInput,check:Pend
  const actor=target(state,input.instance.actorId),recipient=target(state,input.targetId),weapon=actor?.weapons.find(w=>w.id===input.weaponId);
  if(!actor||actor.side!=='pc'||!recipient||!weapon||!criticalSpecializationActive(check.attacker,weapon,check.target,check.offGuard))return [];
  if(weapon.group==='club'||weapon.group==='polearm')return criticalDisplacementOptions(weapon.group);
- if(weapon.group==='axe')return axeSplashCandidates(state,actor,recipient,weapon).filter(c=>getEffectiveAC(c,actor,[...state],geometry.tileMap,{ranged:false}).ac<check.natural+check.bonus).map(c=>({key:c.id,label:'Secondary target: '+c.name,value:{splashTargetId:c.id},targetId:c.id}));
+ if(weapon.group==='axe')return criticalAxeOptions(state,actor,recipient,weapon,check.natural+check.bonus,geometry);
  return [];
 }
 function settleCheck(state:readonly Combatant[],input:StrikeInput,check:PendingStrikeCheck,geometry:StrikeGeometry,random:RandomSource):PhaseResult{
