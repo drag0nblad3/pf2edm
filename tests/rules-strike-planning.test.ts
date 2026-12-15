@@ -242,6 +242,14 @@ assert.equal(forensicMedicineHealing({className:'Investigator',playerSubclass:'E
  for(const immunity of ['mental','fear','emotion','frightened'])assert.equal(frightened(hit(rogue,{...base,immunities:[immunity]})),0);
  assert.equal(frightened(hit(rogue,{...base,conditions:[{name:'Frightened',value:3}]})),3);
  assert.equal(frightened(hit(rogue,{...base,hasBravery:true})),0);
+ // Damage-triggered fear must honor the same acquired condition defenses as
+ // a save outcome, not merely the old Fighter Bravery boolean.
+ const courage={...feat,id:'feats:TIwk07T0OxSbcOpJ',publishedFeatSourceId:'feats:TIwk07T0OxSbcOpJ',name:'Aura of Courage',level:4};
+ const champion:Combatant={...base,side:'pc',className:'Champion',level:4,masterCombatantId:undefined,hasBravery:false,feats:[courage]};
+ assert.equal(frightened(hit(rogue,champion)),0);
+ assert.equal(frightened(hit(rogue,{...champion,feats:[]})),1);
+ assert.equal(frightened(hit(rogue,{...champion,level:3})),1);
+
  console.log('Brutal Beating: settled Strike damage, temp HP, immunity, resistance, Hardness, stacking, ownership and non-Strike exclusion.');
  }
 
