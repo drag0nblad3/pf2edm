@@ -148,7 +148,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    if(p.rulesetVersion!==COMBAT_RULESET_VERSION||!p.request||!string(p.request.id)||ids.has(p.request.id)||!string(p.windowId)||
       !Array.isArray(p.choices)||!p.choices.length||!Array.isArray(p.decisions)||p.decisions.some(d=>d.windowId===p.windowId)||
       !p.action||!p.random?.source||value.outcome!=='active'||s.revision<=prior)throw Error('Unsupported or malformed pending transaction');
-   if(p.choices.some(c=>!string(c.id)||!p.workingState.some(w=>w.id===c.reactorId))||new Set(p.choices.map(c=>c.id)).size!==p.choices.length)throw Error('Malformed reaction choices');
+   if(p.choices.some(c=>!string(c.id)||!p.workingState.some(w=>w.id===c.reactorId)||c.decisionLabel!==undefined&&!string(c.decisionLabel)||c.decisionTargetId!==undefined&&(!string(c.decisionLabel)||!string(c.decisionTargetId)||!p.workingState.some(w=>w.id===c.decisionTargetId)))||new Set(p.choices.map(c=>c.id)).size!==p.choices.length)throw Error('Malformed reaction choices');
    validateEvents(p.request,p);new RecordedRandom(new SeededRandom(0),p.random);
  }
  const ammoHistoryIssue=publishedReloadHistoryIssue(s,expectedBattlefield,value.round)??strikeSplashHistoryIssue(s,expectedBattlefield,value.round);if(ammoHistoryIssue)throw Error(ammoHistoryIssue);
