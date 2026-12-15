@@ -685,7 +685,7 @@ import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/native
  validateCombatTerrainHistory(next.state,next.receipts,geometry.encounter);
  // Next round: the first Sustain repeats the area damage (1d10 rolls 1; natural 1 critically fails).
  const repeat=dispatchCombatAction(next,sustainTerrainRequest('sustain-2',caster.id,zone.id),next.revision,ground,{next:()=>.01});
- assert.equal(repeat.route.result.status,'completed',JSON.stringify(repeat.route.result));
+ assert.ok(repeat.route.route==='resolver'&&repeat.route.result.status==='completed',JSON.stringify(repeat.route));
  const events=repeat.route.route==='resolver'&&repeat.route.result.status==='completed'?repeat.snapshot.receipts.at(-1)!.events:[];
  assert.equal(events.find(e=>e.type==='check.degree')?.data.degree,'criticalFailure');
  assert.equal(repeat.snapshot.state.find(c=>c.id===foe.id)!.currentHp,hp-2);
