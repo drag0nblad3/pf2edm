@@ -36,10 +36,12 @@ export function planStrikeSaveRider(a:Combatant,w:WeaponAttack,g:StrikeGeometry)
  const shift=placed[0].appliedTemplate==='elite'?2:placed[0].appliedTemplate==='weak'?-2:0;
  return {sourceItemId:row.item,weaponId:w.id,dc:row.dc+shift,...(row.failurePenalty?{nowSeconds:g.nowSeconds}:{})};
 }
+// Match the source trait convention used by published native save abilities.
+const magicalRider=(row:StrikeSaveRiderRow)=>row.traits.some(t=>['magical','arcane','divine','occult','primal'].includes(t));
 function saveFor(t:Combatant,a:Combatant,row:StrikeSaveRiderRow,dc:number,natural:number){
  // The complete reviewed branches describe the possible conditions before
  // the roll, so condition-scoped native defenses apply to this rider too.
- const result=resolveRolledEffectSave(t,row.save,natural,dc,row.traits,ancestryRecallSaveModifiers(t,a),a.traits,{movement:movementSaveContext(row.outcomes)});
+ const result=resolveRolledEffectSave(t,row.save,natural,dc,row.traits,ancestryRecallSaveModifiers(t,a),a.traits,{magical:magicalRider(row),movement:movementSaveContext(row.outcomes)});
  const degree=row.traits.includes('incapacitation')?applyIncapacitation({source:{kind:'non-spell',generatingLevel:a.level},targetLevel:t.level,checkRole:'target-resisting',traits:row.traits},result.degree).degree:result.degree;
  return {total:result.rollTotal,degree};
 }
@@ -56,7 +58,7 @@ function outcomeState(state:readonly Combatant[],a:Combatant,t:Combatant,row:Str
   return state.map(c=>c.id===t.id?{...c,conditions:[...c.conditions.filter(v=>v!==prior),curse]}:c);
  }
  const outcome=resolveExplicitSaveOutcome(row.outcomes,degree,[],{originId:a.id,targetId:t.id});
- return settleSaveOutcome(state,outcome,{originId:a.id,targetId:t.id,applicationId,turnOwnerId,fallbackDamageType:'untyped',criticalDamage:false,magical:false},()=>{throw Error('Unexpected Strike save rider dice');}).state;
+ return settleSaveOutcome(state,outcome,{originId:a.id,targetId:t.id,applicationId,turnOwnerId,fallbackDamageType:'untyped',criticalDamage:false,magical:magicalRider(row)},()=>{throw Error('Unexpected Strike save rider dice');}).state;
 }
 export function applyStrikeSaveRiderChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const d=change.data,a=state.find(c=>c.id===d.attackerId),t=state.find(c=>c.id===change.entityId),w=a?.weapons.find(v=>v.id===d.weaponId);
@@ -65,6 +67,8 @@ export function applyStrikeSaveRiderChange(state:readonly Combatant[],change:Sta
     typeof d.dc!=='number'||Math.abs(d.dc-row.dc)>2||typeof d.natural!=='number'||!Number.isSafeInteger(d.natural)||d.natural<1||d.natural>20)throw Error('Invalid Strike save rider receipt');
  const check=saveFor(t,a,row,d.dc,d.natural);
  if(check.degree!==d.degree||check.total!==d.total)throw Error('Strike save rider differs from live check');
+ // Monster Warden is already spent on the preceding Strike check, not
+ // a second time on a subsequent rider save.
  return outcomeState(state,a,t,row,check.degree,change.id,typeof d.turnOwnerId==='string'?d.turnOwnerId:undefined,d.nowSeconds);
 }
 export function settleStrikeSaveRider(state:readonly Combatant[],instance:ActionInstance,targetId:string,plan:StrikeSaveRiderPlan,random:RandomSource,turnOwnerId:string){
