@@ -87,7 +87,7 @@ export function resolveHazardSaveEffect(review:HazardSaveEffect,state:readonly C
   }
   const conditionIncreases=rule.increase?[{name:rule.increase.name,amount:typeof rule.increase.amount==='number'?rule.increase.amount:rollReviewedFormula(rule.increase.amount,roll)}]:[];
   const result=settleSaveOutcome(actors,{packets,conditions,persistent:[],conditionIncreases},{
-    originKind:'environment',originId:d.sourceId,applicationId,targetId:target.id,turnOwnerId:target.id,
+    originKind:'environment',originId:d.sourceId,applicationId,targetId:target.id,turnOwnerId:target.id,nowSeconds:area.nowSeconds,
     fallbackDamageType:d.damageType,criticalDamage:check.degree==='criticalFailure',magical:d.magical,spell:!!d.spellSourceId,
     damageSource:{magical:d.magical,ghostTouch:false,directEffectTraits:d.traits}},roll);
   actors=result.state;
