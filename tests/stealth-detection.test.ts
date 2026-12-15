@@ -196,7 +196,7 @@ import {getRecallSkillOptions} from '../src/lib/rules/combat/recallKnowledge';
  assert.equal(detectionFor(ambush(blind,2,0.95).conditions,blind.id),'hidden');
  // Entreat with Forebears is target-trait scoped, even on a free Perception
  // check. Do not label that check as a paid Seek or grant Seek-only bonuses.
- const feat={id:'feats:EaIczkGVI5DUo3c9',publishedFeatSourceId:'feats:EaIczkGVI5DUo3c9',name:'Entreat with Forebears',category:'Class' as const,level:2};
+ const feat={...classifyImportedFeat('Entreat with Forebears','Class',2),publishedFeatSourceId:'feats:EaIczkGVI5DUo3c9'};
  const sorcerer:Combatant={...scout,className:'Sorcerer',playerSubclass:'Fey Bloodline',feats:[...scout.feats!,feat]};
  const check=(observer:Combatant,traits:string[])=>applyPostSpawnExploration([observer,other,{...caster,x:2,traits}],[],encounter,[],[],{next:()=>.15})[2];
  assert.equal(detectionFor(check(sorcerer,['fey']).conditions,sorcerer.id),'hidden');
