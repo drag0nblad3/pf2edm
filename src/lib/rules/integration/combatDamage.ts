@@ -27,7 +27,7 @@ import {triggerPainFrenzy} from './krooth';
 import {applyRageFatigue} from '../../playerRules';
 import {recordCompanionSupport,companionFear} from '../combat/mountSupport';
 import {brutalBeatingAvailable,recordUnbalancingBlow} from '../../playerRules';
-import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
+import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {temporaryPsychicDefenses} from './psychicDefenses';
 import {expireRestoreMind} from './psychicActions';
 import {reconcilePsychicUnconscious} from './psychicPsyche';
@@ -39,7 +39,7 @@ import {orcFerocityEligible,spendAncestryDailyUse} from '../../ancestryReactions
 import {dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp,shiftKnockedOutInitiative} from './dyingState';
 import type { Combatant, DamagePacket, ConditionInstance } from '../../../types/pf2e';
 import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition } from '../../combatEngine';
-import { canonicalDamageType, damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
+import { canonicalDamageType, physicalDamage, resolveDamagePackets } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { extendMartialPerformance } from './bardComposition';
 import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
