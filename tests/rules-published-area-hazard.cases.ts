@@ -115,3 +115,24 @@ console.log('Area hazard Wary Disarmament: immediate failed disabler only, valid
  const notProne=run({...start,state:{hazard:initialSimpleHazardState(deadfall),combatants:[{...grounded,saves:{...grounded.saves,reflex:deadfallDc-12}}, {...peer,saves:{...peer.saves,reflex:deadfallDc-12}}]}},deadfall);
  assert.equal(resultDegree(notProne,grounded.id),'failure');
 }
+
+// Elapsed compiled defenses are neither permanent sheet bonuses nor absent
+// just because the save belongs to a hazard. Use the real board clock.
+import {activateCompiledEffect as activateHazardDefense,emptyCompiledEffects as emptyHazardEffects,type CompiledEffectDefinition as HazardDefenseDefinition} from '../src/lib/rules/effects/compiledEffects';
+{
+ const dc=bindPublishedAreaHazard(deadfall,board())!.profile.dc;
+ const target={...actor('scout',3,3),saves:{fortitude:0,reflex:dc-12,will:0}};
+ const def:HazardDefenseDefinition={source:{id:'spell-effects:hazard-clock-fixture',kind:'spell',name:'Timed save defense',origin:'fixture:clock'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{kind:'modifier',id:'spell-effects:hazard-clock-fixture/rule:0',selectors:['reflex'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}]};
+ const protectedTarget={...target,compiledEffects:activateHazardDefense(emptyHazardEffects(),def,{id:'hazard-clock-defense',originId:target.id,recipientId:target.id,clock:{kind:'elapsed',nowSeconds:100}})};
+ const start:RuleSnapshot<HazardSettlementState>={revision:0,receipts:[],state:{hazard:initialSimpleHazardState(deadfall),combatants:[protectedTarget]}};
+ const run=(nowSeconds?:number)=>{
+  const g={...board(),...(nowSeconds===undefined?{}:{nowSeconds})};
+  const pending=reservePublishedAreaEntry(start,deadfall,g,0,{...entry,transactionId:'timed-defense-entry'})!;
+  const result=settlePublishedAreaEntry(pending,deadfall,g,1,{next:()=>.51})!;
+  assert.ok(result);
+  return result.receipt.events.find(e=>e.type==='check.degree')?.data.degree;
+ };
+ assert.equal(run(159),'success');
+ assert.equal(run(160),'failure');
+ assert.equal(run(),'failure');
+}

@@ -56,6 +56,7 @@ export interface BasicHazardAreaAuthority{
   * applicable response windows. Never a freely chosen target list. */
  recipients:readonly {actorId:string;coverBonus:0|2|4}[];
  triggeringActorId:string;allRecipientsAndResponsesAuthorized:true;
+ nowSeconds?:number;
 }
 /** Shared damage roll, independent native basic saves, native damage.
  * Campaign ownership must reserve the trigger and commit ALL outcomes. */
