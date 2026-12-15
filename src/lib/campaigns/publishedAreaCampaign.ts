@@ -23,7 +23,7 @@ import type {HazardSettlementState} from '../rules/exploration/hazardSettlement'
 import type {Json,RandomSource} from '../rules/core/contracts';
 import {equalJson} from '../rules/core/predicates';
 import {settledEncounterVitality} from '../rules/integration/sessionVitality';
-import {advanceMinutes,isFatiguedFromAwakeTime} from '../restTracking';
+import {advanceMinutes,isFatiguedFromAwakeTime,gameTimeTicks} from '../restTracking';
 import {awardHazardResolutionXp} from './hazardRewards';
 import {loadSessionProgress,saveSessionProgress,type SavedSessionProgress} from './sessionProgress';
 import {replaceCampaignStorage} from './indexedSaveStorage';
@@ -48,7 +48,7 @@ function available(scene:ExplorationScene,p:SavedSessionProgress,party:readonly 
  const raw=p.simpleHazardStates?.[bound.placement.id],state=raw===undefined?initialSimpleHazardState(bound.binding):restoreSimpleHazardState(bound.binding,raw);
  if(!state||state.phase!=='hidden'&&state.phase!=='discovered')return;
  if(!projectHazardCampaignActors(p,party,(_pc,i)=>({x:8,y:i+1,zFt:0}),'wait-outside'))return;
- return {bound,state};
+ return {bound:{...bound,board:{...bound.board,nowSeconds:gameTimeTicks(p.restClock.totalMinutes)*6}},state};
 }
 export function preparePublishedHazardDisable(p:SavedSessionProgress,pc:CharacterSheet,sourceId:string,skill:AreaDisableSkill){
  const evidence=publishedAreaDisableChecks(sourceId).find(e=>e.statistic===skill),projection=ordinaryHazardActor(p,pc),stat=pc.skills?.[skill];
@@ -128,7 +128,7 @@ export function planAreaApproach(session:SessionModule,progress:SavedSessionProg
  // left a conscious PC Prone, use the ordinary Stand action before leaving
  // the chamber. Downed actors retain the native vitality consequences.
  let native={revision:result.snapshot.revision,receipts:result.snapshot.receipts,state:result.snapshot.state.combatants};
- const geometry={encounter:bound.board.encounter,tileMap:buildTileMap(bound.board.encounter.terrainTiles)};
+ const geometry={encounter:bound.board.encounter,tileMap:buildTileMap(bound.board.encounter.terrainTiles),nowSeconds:bound.board.nowSeconds};
  for(const a of native.state){
   if(a.defeated||a.currentHp<=0||!a.conditions.some(c=>c.name==='Prone'))continue;
   const stand=dispatchCombatAction(native,standRequest(tx+':stand:'+a.id,a.id),native.revision,geometry,random);

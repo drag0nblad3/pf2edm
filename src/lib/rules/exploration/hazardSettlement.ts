@@ -20,7 +20,7 @@ export type HazardSettlementState={hazard:SimpleHazardState;combatants:Combatant
 export interface HazardStrikeAuthority{
  /** Trusted native owner must project the exact target AC, including trap
   * modifiers, cover, and all applicable pre-check reaction choices. */
- targetId:string;effectiveAc:number;turnOwnerId:string;
+ targetId:string;effectiveAc:number;turnOwnerId:string;nowSeconds?:number;
  /** Winning positive circumstance modifier in the authorized AC stack. */
  circumstanceBonus?:number;
  /** Only an ordinary Strike with no outstanding response/observer may enter
