@@ -135,7 +135,7 @@ return createMovementWindowHandler<Combatant[]>({
     return spentFt<=allowance?{spentFt,ruggedUsed:step.ruggedUsed}:null;
   },
   start:(state,invocation)=>startSpecialMovement(state,invocation),
-  beforeStep:(state,invocation,from,to,index,path,random)=>path.kind==='jump'&&geometry?resolveJumpStep(state,invocation,to,geometry,random):beforeSpecialMovementStep(state,invocation,from,to,index,random,ladderClimbDc(path,geometry?.tileMap),geometry?.strike?combatEffectClock(state,geometry.strike):undefined),
+  beforeStep:(state,invocation,from,to,index,path,random)=>path.kind==='jump'&&geometry?resolveJumpStep(state,invocation,to,geometry,random):beforeSpecialMovementStep(state,invocation,from,to,index,random,ladderClimbDc(path,geometry?.tileMap),()=>geometry?.strike?combatEffectClock(state,geometry.strike):undefined),
   finish:(state,invocation,path,_status,random)=>{
     const outcome=finishSpecialMovement(state,invocation,path,geometry,random);
     const actor=actorFor(state,invocation.action.context.actorId);
