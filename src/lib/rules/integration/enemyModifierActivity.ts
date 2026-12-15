@@ -51,7 +51,7 @@ export function bindEnemyModifier(a:Combatant,id:string,g:StrikeGeometry):Bindin
 }
 function recipient(a:Combatant,t:Combatant,b:Binding,g:StrikeGeometry){
  return a.id!==t.id&&a.side===t.side&&!t.defeated&&t.currentHp>0&&t.level<=a.level&&!t.masterCombatantId&&!t.mountedOnId&&!t.mountedRiderId&&
-  a.languages?.some(l=>t.languages?.includes(l))&&creatureDistanceFt(a,t)<=b.rangeFt&&!checkCreatureLine(a,t,g.tileMap).blocked&&
+  a.languages?.some(l=>t.languages?.includes(l))===true&&creatureDistanceFt(a,t)<=b.rangeFt&&!checkCreatureLine(a,t,g.tileMap).blocked&&
   !sensoryConsequences(projectCombatConditions(t),{visionOnlyPrecise:false,incomingTraits:traits}).auditoryImmune&&!explicitEffectTraitImmunities(t,traits).length&&
   !t.compiledEffects?.groups.some(group=>group.sourceId===b.definition.source.id);
 }
