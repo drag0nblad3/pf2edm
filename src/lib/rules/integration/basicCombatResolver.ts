@@ -98,7 +98,27 @@ import { pairedActivityIds, pairedActionId, createPairedActivityHandler } from '
 import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
 import {createRangedStrikeStart} from './rangedStrikeTrigger';
 import { createStrikeWindows } from './strikeWindows';
-import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, huntersAimAvailable, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE, snaggingStrikeAvailable, intimidatingStrikeAvailable, viciousSwingAvailable, exactingStrikeAvailable, strikePilotIssues } from './atomicStrike';
+import {
+  STRIKE,
+  EXACTING_STRIKE,
+  HUNTERS_AIM,
+  huntersAimAvailable,
+  UNITED_ASSAULT,
+  COMBAT_ASSESSMENT,
+  BRUTISH_SHOVE,
+  DRAGGING_STRIKE,
+  COMBAT_GRAB,
+  ASSISTING_SHOT,
+  VICIOUS_SWING,
+  INTIMIDATING_STRIKE,
+  SNAGGING_STRIKE,
+  LUNGE_STRIKE,
+  snaggingStrikeAvailable,
+  intimidatingStrikeAvailable,
+  viciousSwingAvailable,
+  exactingStrikeAvailable,
+  strikePilotIssues
+} from './atomicStrike';
 import {openingMoveProfile,openingMoveDestination} from './gunslingerOpeningMove';
 import { planGroundMovement, type GroundGeometry } from './groundMovement';
 import {physicalLandingChoiceIssue} from './physicalGroundInventory';
@@ -117,7 +137,34 @@ import { actorFor, actionIssues, validateBasicAction, payBasicAction, mutate as 
 
 export function createResolver(geometry?:GroundGeometry){
  const composedClass=classPrimitivePorts(id=>registry.action(id),geometry?.strike);
- const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>c.type===RUSH_USE?applyWrigglingRushUse(s,c,geometry):c.type===THRALL_EFFECT?applyNativeThrallChange(s,c,geometry):c.type===TAUNT_EFFECT?applyTauntChange(s,c,geometry?.strike):c.type==='tactic.swap'?applyPassageOfLines(s,c,geometry?.strike):c.type==='tactic.training'?applyCommanderTraining(s,c,geometry?.strike):c.type==='tactic.gather'?applyGatherTactic(s,c,geometry?.strike):c.type==='tactic.drilled-reaction'?applyDrilledReaction(s,c,geometry?.strike):c.type==='tactic.delegated-defense'?applyDelegatedTacticDefense(s,c,geometry?.strike,id=>registry.action(id)):c.type===UNSTABLE_EFFECT?applyUnstableChange(s,c,geometry?.strike):c.type===composedClass.sharedRoll.contract.handler.type?composedClass.sharedRoll.mutate([...s],c):c.type===composedClass.damage.contract.handler.type?composedClass.damage.mutate([...s],c):c.type===composedClass.condition.contract.handler.type?composedClass.condition.mutate([...s],c):mutateCombatState(s,c,geometry?.strike?.regeneration,geometry?.strike,geometry?.tileMap,geometry?.encounter);
+ const mutate=(s:Readonly<Combatant[]>,c:StateChange)=>c.type===RUSH_USE?applyWrigglingRushUse(
+   s,
+   c,
+   geometry
+ )
+  :c.type===THRALL_EFFECT?applyNativeThrallChange(s,c,geometry)
+  :c.type===TAUNT_EFFECT?applyTauntChange(s,c,geometry?.strike)
+  :c.type==='tactic.swap'?applyPassageOfLines(s,c,geometry?.strike)
+  :c.type==='tactic.training'?applyCommanderTraining(s,c,geometry?.strike)
+  :c.type==='tactic.gather'?applyGatherTactic(s,c,geometry?.strike)
+  :c.type==='tactic.drilled-reaction'?applyDrilledReaction(s,c,geometry?.strike)
+  :c.type==='tactic.delegated-defense'?applyDelegatedTacticDefense(
+   s,
+   c,
+   geometry?.strike,
+   id=>registry.action(id)
+ )
+  :c.type===UNSTABLE_EFFECT?applyUnstableChange(s,c,geometry?.strike)
+  :c.type===composedClass.sharedRoll.contract.handler.type?composedClass.sharedRoll.mutate([...s],c)
+  :c.type===composedClass.damage.contract.handler.type?composedClass.damage.mutate([...s],c)
+  :c.type===composedClass.condition.contract.handler.type?composedClass.condition.mutate([...s],c):mutateCombatState(
+   s,
+   c,
+   geometry?.strike?.regeneration,
+   geometry?.strike,
+   geometry?.tileMap,
+   geometry?.encounter
+ );
 const localEffects=new EffectRegistry<Combatant[]>();
 localEffects.register(createUtilityHandler(geometry?.strike));
 localEffects.register(mountHandler(geometry?.strike));
@@ -264,7 +311,13 @@ localEffects.register({
  begin:(state,invocation,random)=>{
    const a=invocation.action.context;
    if(!geometry?.strike||!a.instance)throw Error('Strike geometry unavailable');
-   return strikeWindows!.begin(state,invocation.action,{instance:a.instance,targetId:a.targetIds[0],weaponId:String(a.facts['strike.weaponId']),...(typeof a.facts['strike.nonlethal']==='boolean'?{nonlethal:a.facts['strike.nonlethal']}:{}) ,...(typeof a.facts['strike.damageTypeChoice']==='string'?{damageTypeChoice:a.facts['strike.damageTypeChoice']}:{})},random);
+   return strikeWindows!.begin(state,invocation.action,{
+     instance:a.instance,
+     targetId:a.targetIds[0],
+     weaponId:String(a.facts['strike.weaponId']),
+     ...(typeof a.facts['strike.nonlethal']==='boolean'?{nonlethal:a.facts['strike.nonlethal']}:{}) ,
+     ...(typeof a.facts['strike.damageTypeChoice']==='string'?{damageTypeChoice:a.facts['strike.damageTypeChoice']}:{})
+   },random);
  },
  resume:(state,invocation,continuation,decision,random)=>{
    if(!strikeWindows)throw Error('Strike continuation geometry unavailable');
