@@ -1,0 +1,7 @@
+# Parallel PRs append imports at the same spot. The ts-imports driver
+# (scripts/merge-driver-imports.mjs, configured by `bun install`) combines
+# conflict hunks that are only import/export-from lines and leaves every other
+# conflict for a person. Without the local config git merges normally.
+*.ts merge=ts-imports
+*.tsx merge=ts-imports
+*.mjs merge=ts-imports
