@@ -157,6 +157,30 @@ import {applyRecallResult} from '../src/lib/rules/combat/recallKnowledge';
  assert.equal(attempt(pc,{...undead,traits:['humanoid']},'skill:arcana',1).settledDegree,'criticalFailure');
 }
 
+// The archetype grant uses the same check-only Keen Recollection mechanic as
+// the native Investigator. It neither trains the skill nor changes Assurance.
+import {keenRecollectionProficiency,explorationSkillModifier} from '../src/lib/rules/exploration/untrainedImprovisation';
+import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/starter';
+{
+ const root=acquireSkillFeat('Investigator Dedication','Archetype',2);
+ const feat=acquireSkillFeat('Keen Recollection','Archetype',6);
+ assert.equal(root.publishedFeatSourceId,'feats:CZXhJS55rG5H6PpB');
+ assert.equal(feat.publishedFeatSourceId,'feats:Ig431EeRy3FKMmMq');
+ const pc:Combatant={...actor,className:'Wizard',level:6,rangerEdge:undefined,huntedPreyId:undefined,playerAttributes:{str:0,dex:0,con:0,int:4,wis:0,cha:0},feats:[root,feat],skillRanks:{arcana:0,society:2},skills:{arcana:4,society:12}};
+ const mod=(a:Combatant,skill:string)=>getRecallSkillOptions(a,target).find(o=>o.id==='skill:'+skill)!.modifier;
+ assert.equal(mod(pc,'arcana'),10);
+ assert.equal(mod({...pc,className:'Investigator',feats:[]},'arcana'),10);
+ assert.equal(mod(pc,'society'),12);
+ for(const denied of [{...pc,feats:[root]},{...pc,feats:[feat]},{...pc,level:5},{...pc,feats:[root,{...feat,publishedFeatSourceId:'feats:wrong'}]}])assert.equal(mod(denied,'arcana'),4);
+ assert.equal(keenRecollectionProficiency(pc,'arcana',0,5,pc.playerAttributes),0);
+ assert.equal(getRecallSkillOptions(pc,target).some(o=>o.id==='assurance:skill:arcana'),false);
+ const template=createStarterRoster(1)[0];
+ const sheet={...template,className:'Wizard',level:6,attributes:{...template.attributes,int:4},skills:{...template.skills,arcana:{profRank:0 as const,modifier:4}},feats:[root,feat],persistentConditions:[],wornItemRules:[]};
+ assert.equal(explorationSkillModifier(sheet,'arcana','recall-knowledge-ancient-history'),10);
+ assert.equal(explorationSkillModifier(sheet,'arcana','identify-magic'),4);
+ assert.equal(explorationSkillModifier({...sheet,feats:[root]},'arcana','recall-knowledge-ancient-history'),4);
+}
+
 
 // Secret rolled Recall consumes the existing armed Guidance once. Fixed
 // Assurance or an invalid selection must leave the effect available.
