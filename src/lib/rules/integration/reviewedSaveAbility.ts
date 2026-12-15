@@ -221,7 +221,10 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     if(change.type==='ability.debit'){
       const debit=planCombatActionDebit(state,r.actorId,d.actions);
       if(!debit)throw Error('Ability debit unavailable');
-      return applyCombatActionDebit(state,debit);
+      const paid=applyCombatActionDebit(state,debit);
+      // Record a paid enemy Cast a Spell attempt, including one disrupted
+      // by a reaction. The existing turn boundary owns actual breath loss.
+      return isEnemySaveSpell(d)?paid.map(a=>a.id===r.actorId&&a.aquaticBreathing==='air'?{...a,aquaticCastThisTurn:true}:a):paid;
     }
     if(change.type==='ability.consume-dose'){
       if(!isOwnedSaveAbility(d)||!d.consumeDose||change.entityId!==r.actorId||change.source.id!==d.source.id||!equalJson(json(change.data),json(d.consumeDose)))throw Error('Unbound dose consumption');
