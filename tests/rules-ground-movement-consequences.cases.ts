@@ -349,3 +349,31 @@ import {movementTraversalProfile,movementTraversalStep} from '../src/lib/rules/c
  assert.equal(protectedRun.state[0].currentHp,18);
  assert.equal(plainRun.state[0].currentHp,16);
 }
+
+// Voluntary movement consumes the same source-bound whole-effect immunity
+// as forced movement and turn contact. The damage type is not the trait.
+{
+ const actor:Combatant={...mover,level:2,initiative:15,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false};
+ const origin={...actor,id:'terrain-origin',side:'enemy' as const,x:4,y:4};
+ const encounter={...geometry.encounter,id:'trait-terrain',terrainTiles:[],enemies:[]};
+ const g={...geometry,encounter,movementConsequences:{encounterLevel:2,hazardsDisabled:false,turnOwnerId:actor.id}};
+ const run=(target:Combatant,traits:string[],save:boolean)=>{
+  const zone=bindTemporaryTerrain({anchor:'cast-area',difficult:false,duration:{value:2,unit:'round'},damage:{formula:'4',type:'force',trigger:'enter-square',...(save?{save:{statistic:'reflex' as const,basic:true as const}}:{})}},
+   {id:'trait-zone',sourceId:'test:terrain',sourceTraits:traits,...(save?{saveDC:15}:{})},encounter,g.tileMap,[{x:1,y:0}],{originId:origin.id,recipientId:origin.id,clock:{kind:'combat',encounterId:encounter.id,turnOwnerId:origin.id,phase:'during-turn'}});
+  const start=initialCombatantSnapshot(grantCombatTerrain([target,origin],encounter,zone));
+  let rolls=0;
+  const done=dispatchCombatAction(start,moveRequest('trait-zone-entry',target.id,'stride',1,0,['0,0','1,0']),0,g,{next:()=>{rolls++;return .5;}}).snapshot;
+  assert.equal(done.state[0].x,1);
+  assert.equal(done.state[0].actionsRemaining,2);
+  return {done,rolls};
+ };
+ const immune={...actor,immunities:['mental']};
+ for(const save of [false,true]){
+  const protectedRun=run(immune,['mental'],save);
+  assert.equal(protectedRun.done.state[0].currentHp,20);
+  assert.equal(protectedRun.rolls,0);
+  assert.ok(!protectedRun.done.receipts[0].events.some(e=>e.type==='check.degree'||e.type==='damage.after'));
+  assert.equal(run(actor,['mental'],save).done.state[0].currentHp,16);
+  assert.equal(run(immune,['fire'],save).done.state[0].currentHp,16);
+ }
+}
