@@ -36,7 +36,7 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
         const mode=vitalSpellMode(lowerSpellName,target,target.side===activeCombatant.side,area);
         if(mode==='heal'){
           const amount=lay?rank*6:base+(cost===2?rank*8:0);
-          healCombatant(target.id,amount);notes.push(target.name+' healed '+amount);
+          healCombatant(target.id,amount,true,harm?'void':'vitality');notes.push(target.name+' healed '+amount);
           if(lay&&target.id!==activeCombatant.id)setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Lay on Hands AC',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'}]));
         }else if(mode==='damage'){
           const dc=spellDC+stackModifiers(sereneOffensiveSpellDCModifiers(activeCombatant.conditions,true)).total;
@@ -141,7 +141,7 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
       const target = chosenTarget && chosenTarget.side === 'pc' ? chosenTarget : activeCombatant;
       const amt = rollFormula(lowerSpellName==='heal animal'&&cost===1?`${effectiveSpellRank(spell,activeCombatant.level)}d8`:spell.healFormula).total+potency;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
-      healCombatant(target.id, amt);
+      healCombatant(target.id, amt,true);
       if(lowerSpellName==='soothe')setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Soothe',value:2,durationRounds:10}]));
       showResultBanner({
         actorName: activeCombatant.name,
