@@ -24,7 +24,7 @@ import type {HazardSettlementState} from '../rules/exploration/hazardSettlement'
 import type {Json,RandomSource} from '../rules/core/contracts';
 import {equalJson} from '../rules/core/predicates';
 import {settledEncounterVitality} from '../rules/integration/sessionVitality';
-import {advanceMinutes,isFatiguedFromAwakeTime,gameTimeTicks} from '../restTracking';
+import {advanceMinutes,isFatiguedFromAwakeTime} from '../restTracking';
 import {awardHazardResolutionXp} from './hazardRewards';
 import {loadSessionProgress,saveSessionProgress,type SavedSessionProgress} from './sessionProgress';
 import {replaceCampaignStorage} from './indexedSaveStorage';
