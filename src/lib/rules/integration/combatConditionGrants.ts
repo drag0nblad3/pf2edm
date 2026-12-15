@@ -30,7 +30,7 @@ export function projectCombatConditionGrants(actor:Combatant,grants:readonly Con
    const reduced=reduction?{...owned,value:Math.max(0,(owned.value??1)-reduction)}:owned;
    if(reduction&&reduced.value===0)continue;
    const treatment=applyPreparedConditionTreatment(conditions,reduced);
-   const introspection=guidedIntrospectionTreatment(actor,treatment.conditions,treatment.incoming);
+   const introspection=guidedIntrospectionTreatment(actor,treatment.conditions,treatment.incoming,{nowSeconds});
    actor=introspection.actor;
    conditions=addOrUpdateCondition(treatment.conditions,introspection.incoming,actor.hasBravery||ownsAuraOfCourage(actor));
  }
