@@ -1,6 +1,6 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {Json,RandomSource,ReactionDecision,RuleEvent,StateChange} from '../core/contracts';
-import type {EffectInvocation,RegisteredEffectResolution} from '../core/effectRegistry';
+import {effectOccurrenceKey,type EffectInvocation,type RegisteredEffectResolution} from '../core/effectRegistry';
 import {equalJson,isJson,isRecord} from '../core/predicates';
 import type {nativePrimitiveDamage} from './nativePrimitiveDamage';
 import {INEVITABLE_RETURN,deathPlacementOwners,settleDeathPlacement,type DeathPlacementGeometry} from './ownedDeathReaction';
@@ -52,7 +52,7 @@ export function withPrimitiveDeathResponse(base:Binding,g:DeathPlacementGeometry
   if(deathPlacementOwnerId===undefined)return base.mutate(state,change);
   if(typeof deathPlacementOwnerId!=='string'||Number(data.hpLost)<=0||typeof data.transactionId!=='string'||typeof data.effectId!=='string')throw Error('Invalid death response receipt');
   const after=base.mutate(state,{...change,data});
-  const occurrenceId=JSON.stringify([data.transactionId,data.effectId,change.entityId]);
+  const occurrenceId=effectOccurrenceKey(data.transactionId,data.effectId,change.entityId,typeof data.targetOccurrence==='number'?data.targetOccurrence:undefined);
   return settleDeathPlacement(state,after,deathPlacementOwnerId,change.entityId,occurrenceId+':death:'+deathPlacementOwnerId,g);
  }};
 }
