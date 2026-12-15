@@ -92,7 +92,7 @@ export class PrimitiveNativeRegistry<S,A>{
   if(!plan.operations.length)fail(review.action.id,'empty-plan','No immediate operations');
   const fanout=review.targetFanout==='independent';
   const target=review.action.target;
-  const multi=target.min!==1||target.max!==1;
+  const multi=target.min!==1||target.max!==1||target.groups?.some(g=>g.max>1)===true;
   if(fanout&&(!Number.isSafeInteger(target.min)||!Number.isSafeInteger(target.max)||target.min<(target.kind==='area'&&plan.operations.some(o=>o.type==='terrain.zone'&&o.scope==='action')?0:1)||target.max<target.min||target.max>128))
    fail(review.action.id,'invalid-target-fanout','Independent fanout needs bounded nonempty target cardinality');
   const hasAction=plan.operations.some(o=>o.scope==='action'),hasTarget=plan.operations.some(o=>o.scope==='target');
@@ -134,6 +134,7 @@ export class PrimitiveNativeRegistry<S,A>{
    const op=raw;
    if(op.recipientGroup!==undefined&&(op.scope!=='target'||!review.action.target.groups?.some(g=>g.key===op.recipientGroup))){fail(op.id,'unbound-recipient-group','Native action must declare the named group');continue;}
    if(op.selectedBy!==undefined&&(op.scope!=='target'||!effects.some(e=>e.id===op.selectedBy&&e.type==='primitive.target-select'))){fail(op.id,'unbound-recipient-selection','Expected preceding native recipient selection');continue;}
+   if(op.recipientGroup!==undefined&&review.action.target.groups?.some(g=>g.key===op.recipientGroup&&g.repeat)&&(!this.contracts.get(op.type)?.handler.repeatedTargetScoped||op.selectedBy!==undefined)){fail(op.id,'unsupported-repeat-target','Native handler must explicitly support repeated occurrences');continue;}
    const explicitEach=op.data.recipient==='each-recipient'||op.data.actor==='each-recipient';
 
    let when:EffectOutcomeGate|undefined;

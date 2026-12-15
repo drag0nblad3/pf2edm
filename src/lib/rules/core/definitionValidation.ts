@@ -68,7 +68,7 @@ export function validateActionDefinition(input: unknown): RuleIssue[] {
       (t.rangeFeet !== undefined && (typeof t.rangeFeet !== 'number' || !Number.isFinite(t.rangeFeet) || t.rangeFeet < 0))) fail('target');
   if(record(t)&&(t.groups!==undefined||t.groupOverlap!==undefined)){
     if(!Array.isArray(t.groups)||!t.groups.length||t.groups.length>32||!['allow','disjoint'].includes(String(t.groupOverlap))||
-      !t.groups.every(g=>record(g)&&Object.keys(g).length===3&&typeof g.key==='string'&&/^[a-z][a-z0-9-]{0,63}$/.test(g.key)&&integer(g.min)&&integer(g.max)&&g.min<=g.max&&g.max<=128)||
+      !t.groups.every(g=>record(g)&&Object.keys(g).every(k=>['key','min','max','repeat'].includes(k))&&(g.repeat===undefined||g.repeat===true)&&typeof g.key==='string'&&/^[a-z][a-z0-9-]{0,63}$/.test(g.key)&&integer(g.min)&&integer(g.max)&&g.min<=g.max&&g.max<=128)||
       new Set(t.groups.map(g=>g.key)).size!==t.groups.length)fail('recipient groups');
   }
   const entries = (name: string, validate: (v: unknown) => boolean, optional = false) => {

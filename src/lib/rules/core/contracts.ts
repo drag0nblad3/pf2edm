@@ -112,7 +112,7 @@ export interface ActionDefinition {
   readonly source: RuleSource;
   readonly traits: TraitSets;
   readonly costs: readonly RuleCost[];
-  readonly target: { readonly min: number; readonly max: number; readonly rangeFeet?: number; readonly kind: string; readonly groups?: readonly {readonly key:string;readonly min:number;readonly max:number}[]; readonly groupOverlap?: 'allow'|'disjoint' };
+  readonly target: { readonly min: number; readonly max: number; readonly rangeFeet?: number; readonly kind: string; readonly groups?: readonly {readonly key:string;readonly min:number;readonly max:number;readonly repeat?:true}[]; readonly groupOverlap?: 'allow'|'disjoint' };
   /** Bare predicates remain supported for early Wave 1 callers; new rules must use named requirements. */
   readonly requirements?: readonly (RuleRequirement | Predicate)[];
   readonly effects: readonly EffectDefinition[];
