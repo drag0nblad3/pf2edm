@@ -27,3 +27,28 @@ test('Quick Repair and Crafting Assurance use the correct time, degrees and hard
  assert.equal(clock.shortRestsToday,1);
  assert.equal(takeShortRest(clock,'ordinary').totalMinutes,11);
 });
+
+
+import {repairFailureDegree,combatTinkeringRepairModifiers} from '../src/lib/rules/exploration/repairFeats';
+import type {Combatant} from '../src/types/pf2e';
+test('Repair outcome owner preserves exact ancestry acquisitions across rest and combat',()=>{
+ for(const [name,id] of [['Meticulous Restorer','feats:kw1N7RxV1TYywkuV'],['Intuitive Crafting','feats:XKDFgBEtFdEzCz8X']] as const){
+  const feat={...classifyTimingFeat(name,'Ancestry',1),slot:'Ancestry Feat 1'};
+  assert.equal(feat.publishedFeatSourceId,id);
+  const owner={level:7,feats:[feat]};
+  assert.equal(repairFailureDegree(owner,'criticalFailure'),'failure');
+  assert.equal(repairFailureDegree(owner,'failure'),'failure');
+  assert.equal(repairFailureDegree(owner,'success'),'success');
+  assert.equal(repairFailureDegree({...owner,feats:[]},'criticalFailure'),'criticalFailure');
+  assert.equal(repairFailureDegree({...owner,feats:[{...feat,sourceLink:undefined,publishedFeatSourceId:'feats:foreign'}]},'criticalFailure'),'criticalFailure');
+  const crafter={...owner,skills:{crafting:{profRank:6,modifier:14}}} as unknown as Parameters<typeof repairCheck>[0];
+  assert.equal(repairCheck(crafter,30,false,1)?.degree,'failure');
+ }
+ const feat={...classifyTimingFeat('Tinkering Fingers','Ancestry',1),slot:'Ancestry Feat 1'};
+ const actor={side:'pc',sourceCharacterId:'rat',playerAncestry:'Ratfolk',level:7,feats:[feat]} as unknown as Combatant;
+ assert.equal(combatTinkeringRepairModifiers(actor,'equipment:vLGDUFrg4yGzpTQX')[0]?.value,1);
+ assert.equal(combatTinkeringRepairModifiers(actor,'equipment:aDsdYMPpVc8hOnM5')[0]?.value,1);
+ assert.deepEqual(combatTinkeringRepairModifiers(actor,'equipment:foreign'),[]);
+ assert.deepEqual(combatTinkeringRepairModifiers({...actor,feats:[]},'equipment:vLGDUFrg4yGzpTQX'),[]);
+ assert.deepEqual(combatTinkeringRepairModifiers({...actor,playerAncestry:'Human'},'equipment:vLGDUFrg4yGzpTQX'),[]);
+});

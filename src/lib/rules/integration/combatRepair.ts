@@ -1,7 +1,7 @@
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleEvent} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
-import {quickRepairActionCost,repairHpDelta,handyPawsRepairModifiers} from '../exploration/repairFeats';
+import {quickRepairActionCost,repairHpDelta,handyPawsRepairModifiers,repairFailureDegree,combatTinkeringRepairModifiers} from '../exploration/repairFeats';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {combatRepairToolkit,combatToolkitCheck} from './combatToolkits';
 import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
@@ -45,7 +45,7 @@ function plan(state:readonly Combatant[],actorId:string,targetId:string|undefine
  const dc=getLevelDC(item.l??0),rank=actor.skillRanks?.crafting??0;
  const fixed=assured?resolveSkillAssurance(actor,'crafting',dc):undefined;
  if(assured&&!fixed)return;
- return {actor,target,shield,kit,dc,rank,fixed,itemSource:shield.equipmentSourceId??shield.name,ancestryModifiers:handyPawsRepairModifiers(actor,item,shield.equipmentSourceId)};
+ return {actor,target,shield,kit,dc,rank,fixed,itemSource:shield.equipmentSourceId??shield.name,ancestryModifiers:[...handyPawsRepairModifiers(actor,item,shield.equipmentSourceId),...combatTinkeringRepairModifiers(actor,kit.sourceId)]};
 }
 export function combatRepairEligible(state:readonly Combatant[],actorId:string,targetId:string|undefined,id:string,assured:boolean,g:StrikeGeometry|undefined){
  return !!plan(state,actorId,targetId,id,assured,g);
@@ -55,7 +55,7 @@ function fromInvocation(state:readonly Combatant[],i:EffectInvocation,g:StrikeGe
 }
 function outcome(p:NonNullable<ReturnType<typeof plan>>,natural:number){
  const total=p.fixed?.total??natural+combatToolkitCheck(p.actor,'crafting',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)},...p.ancestryModifiers],'repair');
- const degree=p.fixed?.degree??evaluateCheckDegree(natural,total,p.dc);
+ const degree=repairFailureDegree(p.actor,p.fixed?.degree??evaluateCheckDegree(natural,total,p.dc));
  return {total,degree};
 }
 export function createCombatRepairHandler(g:GroundGeometry|undefined):EffectHandler<Combatant[]>{

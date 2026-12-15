@@ -39,11 +39,26 @@ export function repairCheck(crafter:Crafter,dc:number,fixed:boolean,natural?:num
  const total=fixed?repairAssurance(crafter):Number.isSafeInteger(natural)&&natural!>=1&&natural!<=20?natural!+modifier:undefined;
  if(total===undefined)return;
  const degree=evaluateCheckDegree(fixed?10:natural!,total,dc);
+ return {total,degree:repairFailureDegree(crafter,degree),rank};
+}
+/** Both the exploration and paid combat activity use the same published
+ * ancestry outcome rule. Do not change the check total, DC or action cost. */
+export function repairFailureDegree(crafter:{feats?:CharacterSheet['feats'];level:number},degree:DegreeOfSuccess):DegreeOfSuccess{
  const restorer=degree==='criticalFailure'&&[
  {feat:'Meticulous Restorer',sourceId:'feats:kw1N7RxV1TYywkuV'},
  {feat:'Intuitive Crafting',sourceId:'feats:XKDFgBEtFdEzCz8X'},
- ].some(row=>ownedFixedAncestrySource(crafter.feats,crafter.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'));
- return {total,degree:restorer?'failure' as const:degree,rank};
+ ].some(row=>ownedFixedAncestrySource(crafter.feats??[],crafter.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7'));
+ return restorer?'failure':degree;
+}
+/** Existing Tinkering Fingers bonus, with a real repair toolkit and an
+ * independently owned ancestry source. Kitless combat permission is not
+ * added here: the ready toolkit gate remains with the activity. */
+export function combatTinkeringRepairModifiers(actor:Combatant,kitSource:string):NumericModifier[]{
+ const row={feat:'Tinkering Fingers',sourceId:'feats:wTT8ieLvfWsZZaWT'};
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.playerAncestry?.trim().toLowerCase()==='ratfolk'&&
+ ['equipment:vLGDUFrg4yGzpTQX','equipment:aDsdYMPpVc8hOnM5'].includes(kitSource)&&
+ !!ownedFixedAncestrySource(actor.feats??[],actor.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?
+ [{source:row.sourceId,type:'circumstance',value:1}]:[];
 }
 export function repairHpDelta(rank:number,degree:DegreeOfSuccess,hardness:number,criticalDamage=0):number{
  const steps=rank/2;
