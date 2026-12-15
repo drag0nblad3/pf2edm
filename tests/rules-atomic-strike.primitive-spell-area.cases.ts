@@ -658,6 +658,7 @@ console.log('Acid Grip: native persistent acid Speed penalty and caster-chosen p
 // roll; an unsustained zone ends at the end of the caster's next turn.
 import {sustainTerrainRequest,sustainableTerrain} from '../src/lib/rules/integration/terrainSustain';
 import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
 {
  const spell=resolvePrimitiveSpell('Animated Assault',2,'arcane',3);
  const caster={...spellHero,x:0,y:0,zFt:0,level:3,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,spellDC:30,slotsMax:{2:1},slotsUsed:{},spells:[spell]}]};
@@ -692,9 +693,25 @@ import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/native
  validateCombatTerrainHistory(repeat.snapshot.state,repeat.snapshot.receipts,geometry.encounter);
  const again=dispatchCombatAction(repeat.snapshot,sustainTerrainRequest('sustain-3',caster.id,zone.id),repeat.snapshot.revision,ground,{next:()=>.01});
  assert.equal(again.snapshot.state.find(c=>c.id===foe.id)!.currentHp,hp-2,'only the first Sustain each round repeats');
+ // A creature with a save response (a Hero Point reroll) opens the ordinary
+ // window on the board instead of refusing the Sustain.
+ const hero={...foe,id:'assault-hero',name:'Hero',side:'pc' as const,heroPoints:1,x:6,y:5};
+ const heroSnap=initialCombatantSnapshot([...next.state,hero]);
+ const unauthorized=dispatchCombatAction(heroSnap,sustainTerrainRequest('sustain-h0',caster.id,zone.id),heroSnap.revision,ground,{next:()=>.01}).route;
+ assert.ok(unauthorized.route==='resolver'&&unauthorized.result.status==='rejected','no window authority, no silent skip');
+ const board={...ground,strike:{...ground.strike,defensiveWindows:true,outcomeWindows:true}};
+ const asked=dispatchCombatAction(heroSnap,sustainTerrainRequest('sustain-h',caster.id,zone.id),heroSnap.revision,board,{next:()=>.01});
+ assert.ok(asked.route.route==='resolver'&&asked.route.result.status==='pending',JSON.stringify(asked.route));
+ const pending=asked.snapshot.pending!;
+ assert.ok(pending.choices?.some(c=>c.reactorId===hero.id));
+ // Decline the reroll (null choice); the save and shared damage then settle.
+ const done=resumeCombatAction(asked.snapshot,{id:'decline-hero',transactionId:pending.request.id,windowId:pending.windowId!,choiceId:null},asked.snapshot.revision,board,{next:()=>.01});
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+ assert.ok(done.snapshot.state.find(c=>c.id===hero.id)!.currentHp<hero.currentHp&&done.snapshot.state.find(c=>c.id===foe.id)!.currentHp<hp);
+ assert.deepEqual(Object.keys(done.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='terrain.sustain')!.data).sort(),['decisions','grantId','tape']);
  // Without a Sustain this turn, the zone ends at the end of the caster's turn.
  const lapsed=turn(next,caster.id,2,'end-3');
  assert.equal(sustainableTerrain(lapsed.state,geometry.encounter,caster.id).length,0);
  validateCombatTerrainHistory(lapsed.state,lapsed.receipts,geometry.encounter);
 }
-console.log('Animated Assault: native Sustain repeats the area save once per round; unsustained zone lapses.');
+console.log('Animated Assault: native Sustain repeats the area save once per round through reaction windows; unsustained zone lapses.');

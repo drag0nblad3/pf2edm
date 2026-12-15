@@ -1,5 +1,5 @@
 import type {Combatant} from '../../../types/pf2e';
-import type {ActionDefinition,ActionRequest,RuleEvent,RuleIssue,StateChange,RuleSource} from '../core/contracts';
+import type {ActionDefinition,ActionRequest,RandomSource,RuleEvent,RuleIssue,StateChange,RuleSource} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import type {GroundGeometry} from './groundMovement';
 import {isRecord} from '../core/predicates';
@@ -11,16 +11,17 @@ import {combatTerrainRoster,planTemporaryTerrainDamage,renewTerrainSustain,TERRA
 import {terrainContactDamageContext,terrainContactImmune} from './terrainContactResolution';
 import {rollReviewedFormula} from './reviewedPrimitiveValues';
 import {canSustainCombatEffect} from './combatSustain';
-import {saveResponsePossible} from './nativeSaveResponses';
-import {unresolvedDamageReaction} from './damageReactionEligibility';
-import {applyCombatDamage} from './combatDamage';
+import {saveResponsePossible,resolveNativeSaveResponses,applyNativeSaveResponses,saveResponseData} from './nativeSaveResponses';
+import {damageReactionCandidate} from './damageReactionEligibility';
+import {applyCombatDamage,resolveCombatDamageMitigation} from './combatDamage';
+import {createDamageWindows,damagePhase,type DamageDecision} from './nativeDamageWindows';
+import {nativeRegenerationIssue,directRegenerationDamageAuthority} from './nativeRegenerationAuthority';
 import {planDamageTriggeredRetaliation} from './ruggedTravel';
 
 /** Sustain a cast area (Animated Assault): renew its window and, the first
  * time this round, re-run the spell's basic save against every creature in
  * the original cells with one shared damage roll. */
 export const SUSTAIN_TERRAIN='basic:sustain-terrain';
-export const TERRAIN_SUSTAIN_DAMAGE='terrain.sustain-damage';
 export {TERRAIN_SUSTAIN_CHANGE};
 const source:RuleSource={id:SUSTAIN_TERRAIN,kind:'basic',name:'Sustain'};
 export const sustainTerrainDefinition:ActionDefinition={
@@ -59,74 +60,83 @@ function issue(state:readonly Combatant[],g:GroundGeometry|undefined,actorId:str
  if(!grant)return 'No sustained area of yours to Sustain';
  if(!canSustainCombatEffect(actor,turn))return 'You cannot Sustain right now';
  if(grant.sustain!.spent)return;
- if(state.some(a=>a.regenerationState)||g.strike?.regeneration?.grants.length)return 'Sustained area damage with regeneration needs manual adjudication';
+ const regen=nativeRegenerationIssue(state,g.encounter.id,g.strike?.regeneration);if(regen)return regen;
+ // Reactions and save responses run through the ordinary damage windows
+ // when the board grants them; without that authority, refuse rather than skip them.
  for(const hit of sustainContacts(state,g,grant)){
   const target=state.find(a=>a.id===hit.recipientId)!;
-  if(target.companionKind==='eidolon'||unresolvedDamageReaction(state,target.id,true,false)||hit.save&&saveResponsePossible(target,{save:hit.save.statistic,traits:hit.sourceTraits??[],magical:true}))
-   return target.name+' has a reaction or save response to this damage; adjudicate this Sustain manually';
+  if(target.companionKind==='eidolon')return 'Sustained area damage to an eidolon needs the linked-pool route';
+  if(!g.strike?.defensiveWindows&&damageReactionCandidate(state,target.id,true)||!g.strike?.outcomeWindows&&hit.save&&saveResponsePossible(target,{save:hit.save.statistic,traits:hit.sourceTraits??[],magical:true}))
+   return target.name+' has a reaction or save response that needs reaction windows';
  }
 }
 /** Renew the owner's window and spend the round's repeat. */
+function renew(state:readonly Combatant[],ownerId:string,grantId:string){
+ return state.map(a=>a.id===ownerId?{...a,temporaryTerrain:a.temporaryTerrain!.map(z=>z.id===grantId?renewTerrainSustain(z):z)}:a);
+}
+/** One Sustain: renew, then (first time this round) the basic save for each
+ * creature in the zone against one shared damage roll. Save responses and
+ * damage reactions open the same windows as turn-boundary terrain damage. */
+function settle(state:readonly Combatant[],g:GroundGeometry,request:ActionRequest,grantId:unknown,random:RandomSource,decisions:readonly DamageDecision[]){
+ const actorId=request.actorId,why=issue(state,g,actorId,grantId);if(why)throw Error(why);
+ const grant=owned(state,g,actorId,grantId)!,strike=g.strike!,nowSeconds=strike.nowSeconds;
+ let working=renew(state,actorId,grant.id);
+ combatTerrainRoster(working,g.encounter);
+ const events:RuleEvent[]=[];
+ const emit=(type:RuleEvent['type'],targetId:string,data:RuleEvent['data'])=>events.push({id:request.id+':sustain:'+events.length,type,transactionId:request.id,actorId,actionId:SUSTAIN_TERRAIN,targetIds:[targetId],data});
+ if(grant.sustain!.spent)return {state:working,events};
+ const windows=createDamageWindows(request,decisions,0,nowSeconds),roll=dieRollerFromRandom(random),label='Sustain: '+grant.sourceId;
+ const hits=sustainContacts(state,g,grant);
+ // Area spells roll damage once for every creature in the area.
+ const shared=hits.length?rollReviewedFormula(hits[0].formula,roll):0;
+ for(const hit of hits){
+  const target=working.find(a=>a.id===hit.recipientId);
+  if(!target||target.defeated||terrainContactImmune(target,hit))continue;
+  const {statistic,dc}=hit.save!,traits=hit.sourceTraits??[],context={save:statistic,traits,magical:true};
+  const check=resolveNativeSaveResponses(target,context,(subject,natural,extra)=>({...resolveRolledEffectSave(subject,statistic,natural,dc,traits,extra,undefined,{damaging:true,magical:true,effectClock:{nowSeconds}}),natural,dc}),roll,windows,strike.outcomeWindows===true);
+  working=[...applyNativeSaveResponses(working,target.id,context,saveResponseData(check),strike.outcomeWindows===true)];
+  emit('check.degree',target.id,{label,natural:check.natural,total:check.rollTotal,dc,saveType:statistic,degree:check.degree,grantId:grant.id});
+  const multiplier=basicSaveMultiplier(check.degree,target,statistic),amount=multiplier===0?0:scaleDamage(shared,multiplier);
+  if(amount<=0||working.find(a=>a.id===target.id)?.defeated)continue;
+  const packets=[{type:hit.damageType,amount}],input={targetId:target.id,rawDamage:amount,damageType:hit.damageType,isCrit:check.degree==='criticalFailure',extra:{nowSeconds,...terrainContactDamageContext(hit)}};
+  if(!strike.defensiveWindows&&damageReactionCandidate(working,target.id,true,amount))throw Error('Damage reaction unavailable');
+  const protection=windows.protect(working,target.id,true,packets,label,roll,resolveCombatDamageMitigation(working,working.find(a=>a.id===target.id)!,input).total);
+  working=protection.state;
+  const boneArmor=planDamageTriggeredRetaliation(working,target.id,packets,g.tileMap);
+  const result=applyCombatDamage(working,{...input,extra:{...input.extra,boneArmor,lifelinkOwnerId:protection.lifelinkOwnerId,phaseFamiliarResistance:protection.phaseFamiliarResistance,...(protection.magicShieldHardness!==undefined?{magicShieldHardness:protection.magicShieldHardness}:{})}},strike.turnOwnerId,roll,directRegenerationDamageAuthority(strike.regeneration,target.id,!!boneArmor));
+  const before=working;working=result.state;
+  if(result.hpDamage>0&&!boneArmor&&!strike.regeneration?.grants.length)working=windows.afterDeath(before,working,target.id,{encounter:g.encounter,tileMap:g.tileMap});
+  emit('damage.after',protection.lifelinkOwnerId??target.id,{label,amount:result.damage,hpLost:result.hpDamage,damageType:hit.damageType});
+ }
+ windows.finish();
+ return {state:working,events};
+}
+const PHASE='terrain-sustain-v1';
+const requestOf=(i:{action:EffectInvocation['action']}):ActionRequest=>({id:i.action.context.instance!.rootId,actorId:i.action.context.actorId,actionId:SUSTAIN_TERRAIN,targetIds:[]});
+/** Replay a recorded Sustain from its dice tape and window decisions. */
 export function applyTerrainSustain(state:readonly Combatant[],change:StateChange,g:GroundGeometry|undefined){
  const d=change.data;
- if(change.type!==TERRAIN_SUSTAIN_CHANGE||!g||!isRecord(d)||Object.keys(d).length!==1)throw Error('Invalid terrain sustain');
- const grant=owned(state,g,change.entityId,d.grantId);
- if(!grant)throw Error('Unbound terrain sustain');
- const next=state.map(a=>a.id===change.entityId?{...a,temporaryTerrain:a.temporaryTerrain!.map(z=>z.id===grant.id?renewTerrainSustain(z):z)}:a);
- combatTerrainRoster(next,g.encounter);
- return next;
-}
-/** Replay one recipient's recorded damage after checking it still stands in the zone. */
-export function applyTerrainSustainDamage(state:readonly Combatant[],change:StateChange,g:GroundGeometry|undefined){
- const d=change.data,amount=d.amount,tape=d.recoveryDice;
- if(change.type!==TERRAIN_SUSTAIN_DAMAGE||!g||typeof amount!=='number'||!Number.isSafeInteger(amount)||amount<0||!Array.isArray(tape)||!tape.every(n=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=1)||
-  typeof d.turnOwnerId!=='string'||typeof d.grantId!=='string'||typeof d.originId!=='string')throw Error('Invalid sustained area damage');
- const grant=sustainableTerrain(state,g.encounter,d.originId).find(z=>z.id===d.grantId);
- const hit=grant&&sustainContacts(state,g,grant).find(h=>h.recipientId===change.entityId);
- const target=state.find(a=>a.id===change.entityId);
- if(!hit||!target||hit.damageType!==d.damageType||terrainContactImmune(target,hit))throw Error('Unbound sustained area damage');
- const packets=[{type:hit.damageType,amount}],boneArmor=planDamageTriggeredRetaliation(state,target.id,packets,g.tileMap);
- if(JSON.stringify(d.boneArmor)!==JSON.stringify(boneArmor))throw Error('Sustained area retaliation differs');
- const dice=[...tape] as number[];
- const result=applyCombatDamage([...state],{targetId:target.id,rawDamage:amount,damageType:hit.damageType,isCrit:d.critical===true,extra:{nowSeconds:g.strike?.nowSeconds,boneArmor,...terrainContactDamageContext(hit)}},d.turnOwnerId,sides=>{const n=dice.shift();if(n===undefined||n>sides)throw Error('Invalid sustained area recovery die');return n;});
- if(dice.length)throw Error('Unused sustained area recovery dice');
+ if(change.type!==TERRAIN_SUSTAIN_CHANGE||!g||!isRecord(d)||Object.keys(d).length!==3||typeof d.grantId!=='string'||!Array.isArray(d.tape)||!Array.isArray(d.decisions)||!change.id.endsWith(':sustain'))throw Error('Invalid terrain sustain');
+ const tape=[...d.tape] as number[],rootId=change.id.slice(0,-':sustain'.length);
+ const result=settle(state,g,{id:rootId,actorId:change.entityId,actionId:SUSTAIN_TERRAIN,targetIds:[]},d.grantId,{next:()=>{const v=tape.shift();if(v===undefined)throw Error('Missing sustain dice');return v;}},d.decisions as unknown as DamageDecision[]);
+ if(tape.length)throw Error('Unused sustain dice');
  return result.state;
 }
 export function createSustainTerrainHandler(geometry:GroundGeometry|undefined):EffectHandler<Combatant[]>{
  const grantOf=(i:EffectInvocation)=>i.action.context.facts['sustain.grantId'];
+ const run=(state:readonly Combatant[],i:EffectInvocation,rng:RandomSource,decisions:readonly DamageDecision[])=>{
+  const request=requestOf(i),result=settle(state,geometry!,request,grantOf(i),rng,decisions);
+  return {changes:[{id:request.id+':sustain',type:TERRAIN_SUSTAIN_CHANGE,entityId:request.actorId,source,data:{grantId:String(grantOf(i))}}],events:result.events,trace:[]};
+ };
  return {type:SUSTAIN_TERRAIN,
   validate(state,i):RuleIssue[]{
    const message=issue(state,geometry,i.action.context.actorId,grantOf(i));
    return message?[{code:'sustain-terrain-unavailable',ruleId:SUSTAIN_TERRAIN,message,source}]:[];
   },
-  begin(state,i,random){
-   const actorId=i.action.context.actorId,instance=i.action.context.instance!,g=geometry!;
-   const why=issue(state,g,actorId,grantOf(i));if(why)throw Error(why);
-   const grant=owned(state,g,actorId,grantOf(i))!;
-   const changes:StateChange[]=[],events:RuleEvent[]=[];
-   const emit=(type:RuleEvent['type'],targetId:string,data:RuleEvent['data'])=>events.push({id:i.occurrenceId+':'+events.length,type,transactionId:instance.rootId,actorId,actionId:SUSTAIN_TERRAIN,targetIds:[targetId],instance,data});
-   const renew:StateChange={id:i.occurrenceId+':sustain',type:TERRAIN_SUSTAIN_CHANGE,entityId:actorId,source,data:{grantId:grant.id}};
-   let working=applyTerrainSustain(state,renew,g);changes.push(renew);
-   if(grant.sustain!.spent)return {status:'continue',changes,events,trace:[]};
-   const roll=dieRollerFromRandom(random),label='Sustain: '+grant.sourceId;
-   const hits=sustainContacts(state,g,grant);
-   // Area spells roll damage once for every creature in the area.
-   const shared=hits.length?rollReviewedFormula(hits[0].formula,roll):0;
-   for(const hit of hits){
-    const target=working.find(a=>a.id===hit.recipientId);
-    if(!target||target.defeated||terrainContactImmune(target,hit))continue;
-    const {statistic,dc}=hit.save!,traits=hit.sourceTraits??[],natural=roll(20);
-    const save=resolveRolledEffectSave(target,statistic,natural,dc,traits,[],undefined,{damaging:true,magical:true,effectClock:{nowSeconds:g.strike?.nowSeconds}});
-    emit('check.degree',target.id,{label,natural,total:save.rollTotal,dc,saveType:statistic,degree:save.degree,grantId:grant.id});
-    const multiplier=basicSaveMultiplier(save.degree,target,statistic),amount=multiplier===0?0:scaleDamage(shared,multiplier);
-    if(amount<=0)continue;
-    const recoveryDice:number[]=[],packets=[{type:hit.damageType,amount}];
-    const boneArmor=planDamageTriggeredRetaliation(working,target.id,packets,g.tileMap);
-    const change:StateChange={id:i.occurrenceId+':damage:'+target.id,type:TERRAIN_SUSTAIN_DAMAGE,entityId:target.id,source,data:{grantId:grant.id,originId:actorId,amount,damageType:hit.damageType,critical:save.degree==='criticalFailure',turnOwnerId:g.strike!.turnOwnerId,recoveryDice,...(boneArmor?{boneArmor:JSON.parse(JSON.stringify(boneArmor))}:{})}};
-    const result=applyCombatDamage(working,{targetId:target.id,rawDamage:amount,damageType:hit.damageType,isCrit:save.degree==='criticalFailure',extra:{nowSeconds:g.strike?.nowSeconds,boneArmor,...terrainContactDamageContext(hit)}},g.strike!.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;});
-    working=result.state;changes.push(change);
-    emit('damage.after',target.id,{label,amount:result.damage,hpLost:result.hpDamage,damageType:hit.damageType});
-   }
-   return {status:'continue',changes,events,trace:[]};
+  begin:(state,i,random)=>damagePhase(PHASE,random,(rng,decisions)=>run(state,i,rng,decisions)),
+  resume(state,i,value,decision,random){
+   const saved=value as unknown as {kind:string;tape:number[];decisions:DamageDecision[]};
+   if(saved?.kind!==PHASE||!Array.isArray(saved.tape)||!Array.isArray(saved.decisions)||decision.transactionId!==requestOf(i).id)throw Error('Invalid Sustain continuation');
+   return damagePhase(PHASE,random,(rng,decisions)=>run(state,i,rng,decisions),saved.tape,[...saved.decisions,{windowId:decision.windowId,choiceId:decision.choiceId}]);
   }};
 }
