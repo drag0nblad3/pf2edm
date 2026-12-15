@@ -91,7 +91,7 @@ export function applyLiveCompiledEffect(actors:readonly Combatant[],definition:C
  if((isBasicTimedBuffSource(definition.source.id)||application.originId===application.recipientId&&definition.members.length===1&&isCompiledBaseSpeedMember(definition.members[0]))&&!application.appendApplication){
   for(const group of state.groups.filter(g=>!g.auraParent&&g.sourceId===definition.source.id))state=removeCompiledEffect(state,group.id,group.ownerId).state;
  }
- const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',turnCapOnly:true}},application.appendApplication===true,application.independentPenalty===true);
+ const next=activateCompiledEffect(state,definition,{id:application.id,originId:origin.id,recipientId:recipient.id,clock:{kind:'combat',encounterId:application.encounterId,turnOwnerId:application.turnOwnerId,phase:'during-turn',...(definition.duration.kind==='origin-start-or-elapsed'&&application.nowSeconds!==undefined?{nowSeconds:application.nowSeconds}:{turnCapOnly:true})}},application.appendApplication===true,application.independentPenalty===true);
  // Each caster can maintain only one blessing. Remove the old owned group
  // from any other recipient, without touching their temporary immunity.
  const priorRemoved=bitOfLuck?actors.map(a=>{
