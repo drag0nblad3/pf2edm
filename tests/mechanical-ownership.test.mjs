@@ -29,3 +29,17 @@ test('fully migrated boundaries have a zero-call policy even for preexisting deb
  assert.equal(ownershipViolations('src/lib/newAction.ts',damage,damage).length,1);
  assert.equal(ownershipViolations('src/lib/newAction.ts',damage,'resolveCombatDamageMitigation(state,target,input)').length,0);
 });
+
+test('vitality ratchet detects raw healing and direct HP arithmetic without counting reads',()=>{
+ const path='src/lib/rules/integration/newAction.ts';
+ assert.equal(rawCalls('actor.currentHp <= 0; const old = actor.currentHp;', 'currentHp arithmetic'),0);
+ assert.equal(rawCalls('return {...actor,currentHp:Math.min(actor.maxHp,actor.currentHp + 5)};', 'currentHp arithmetic'),1);
+ assert.equal(rawCalls('actor.currentHp -= amount;', 'currentHp arithmetic'),1);
+ assert.equal(rawCalls('actor.currentHp++;', 'currentHp arithmetic'),1);
+ const raw='return {...actor,currentHp:actor.currentHp - 2}';
+ assert.equal(ownershipViolations(path,'',raw).length,1);
+ assert.equal(ownershipViolations(path,raw,raw).length,0);
+ assert.equal(ownershipViolations(path,raw,'settleCombatHpLoss(state,id,2)').length,0);
+ assert.equal(ownershipViolations(path,'','healHp(vitality,5)').length,1);
+ assert.equal(ownershipViolations('src/lib/rules/integration/combatHealing.ts','','healHp(vitality,5)').length,0);
+});
