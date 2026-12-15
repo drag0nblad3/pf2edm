@@ -16,9 +16,9 @@ export function ownedPyrophobia(actor:Combatant):boolean{
 }
 /** Shared ordinary Frightened grant: never lower a stronger existing value,
  * and let normal end-of-turn recovery and condition immunity apply. */
-export function triggerPyrophobia(actor:Combatant):Combatant{
+export function triggerPyrophobia(actor:Combatant,nowSeconds?:number):Combatant{
  if(!ownedPyrophobia(actor)||actor.defeated||actor.currentHp<=0||explicitConditionImmunity(actor,{name:'Frightened',value:1}))return actor;
- return applyCombatConditionGrants(actor,[{name:'Frightened',value:1,sourceId:actor.id,applicationId:rootId+'/pyrophobia'}]);
+ return applyCombatConditionGrants(actor,[{name:'Frightened',value:1,sourceId:actor.id,applicationId:rootId+'/pyrophobia'}],undefined,undefined,false,nowSeconds);
 }
 /** Only a live, source-owned, unexpired torch establishes an actual flame.
  * Unknown illumination (including the Light spell) is not evidence of fire. */
@@ -26,5 +26,5 @@ export function applyPyrophobiaTurnStart(actor:Combatant,state:readonly Combatan
  if(!ownedPyrophobia(actor)||nowSeconds===undefined)return actor;
  const nearby=state.some(b=>!b.defeated&&!b.mergedFamiliar&&b.currentHp>0&&!b.conditions.some(c=>c.name==='Unconscious')&&creatureDistanceFt(actor,b)<=30&&
   activeIllumination(b.conditions,nowSeconds).some(c=>{const g=illuminationGrant(c);return g?.sourceId===TORCH_SOURCE&&g.ownerId===b.id&&c.sourceId===TORCH_SOURCE;}));
- return nearby?triggerPyrophobia(actor):actor;
+ return nearby?triggerPyrophobia(actor,nowSeconds):actor;
 }
