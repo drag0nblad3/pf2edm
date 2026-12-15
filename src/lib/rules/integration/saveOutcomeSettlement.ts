@@ -33,6 +33,8 @@ export interface SaveOutcomeSettlementContext {
  applicationId?:string;
  targetId:string;
  turnOwnerId:string|undefined;
+ /** Existing authoritative action clock, not inferred from the recipient. */
+ nowSeconds?:number;
  fallbackDamageType:string;
  criticalDamage:boolean;
  /** Actual critical failure on a damaging save. */
@@ -71,7 +73,7 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  // whether there is any magical damage to block. No dice or state changes.
  const mitigated=context.protectDamage&&(context.magical||initialTarget.lifelink)?resolveCombatDamageMitigation(state,initialTarget,{
    targetId:context.targetId,rawDamage:incoming,damageType:context.fallbackDamageType,
-   extra:{aquaticResistance:!!context.tileMap&&submergedWaterFootprint(initialTarget,context.tileMap),spell:context.spell,packets:outcome.packets,attackerId,magical:context.magical,damageSource:context.damageSource}
+   extra:{nowSeconds:context.nowSeconds,aquaticResistance:!!context.tileMap&&submergedWaterFootprint(initialTarget,context.tileMap),spell:context.spell,packets:outcome.packets,attackerId,magical:context.magical,damageSource:context.damageSource}
  }).total:undefined;
  const protection=context.protectDamage?.(state,outcome.packets,roll,mitigated);
  if(protection){assertRegenerationMutation(state,protection.state,undefined,context.regeneration);state=protection.state;}
@@ -80,7 +82,7 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  const boneArmor=planDamageTriggeredRetaliation(state,context.targetId,packets,context.tileMap);
  const result=amount||outcome.persistent.length?applyCombatDamage([...state],{
    targetId:context.targetId,rawDamage:amount,damageType:context.fallbackDamageType,isCrit:context.criticalDamage,
-   extra:{aquaticResistance:!!context.tileMap&&submergedWaterFootprint(state.find(c=>c.id===context.targetId)!,context.tileMap),nonlethal:context.nonlethal,lifelinkOwnerId:protection?.lifelinkOwnerId,phaseFamiliarResistance:protection?.phaseFamiliarResistance,magicShieldHardness:protection?.magicShieldHardness,spell:context.spell,packets,persistent:outcome.persistent,persistentOrigin:environmental?undefined:origin,attackerId,magical:context.magical,damageSource:context.damageSource,boneArmor}
+   extra:{nowSeconds:context.nowSeconds,aquaticResistance:!!context.tileMap&&submergedWaterFootprint(state.find(c=>c.id===context.targetId)!,context.tileMap),nonlethal:context.nonlethal,lifelinkOwnerId:protection?.lifelinkOwnerId,phaseFamiliarResistance:protection?.phaseFamiliarResistance,magicShieldHardness:protection?.magicShieldHardness,spell:context.spell,packets,persistent:outcome.persistent,persistentOrigin:environmental?undefined:origin,attackerId,magical:context.magical,damageSource:context.damageSource,boneArmor}
  },context.turnOwnerId,roll,directRegenerationDamageAuthority(context.regeneration,context.targetId,!!boneArmor)):{state:[...state],damage:0,hpDamage:0};
  const recipient=result.state.find(a=>a.id===context.targetId)!;
  const totals=new Map<ConditionInstance['name'],number>();
@@ -101,7 +103,7 @@ export function settleSpellSaveOutcome(state:readonly Combatant[],spell:SpellEnt
  if(avoidsSaveDamage(state.find(c=>c.id===targetId),spell.saveType,degree))outcome.packets=[];
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',casterId)}:c);
  const nonlethal=spell.traits?.some(t=>t.trim().toLowerCase()==='nonlethal')===true;
- const result=settleSaveOutcome(consumed,outcome,{nonlethal,spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:spell.traits??[]},tileMap:g.tileMap,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
+ const result=settleSaveOutcome(consumed,outcome,{nonlethal,spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:spell.traits??[]},tileMap:g.tileMap,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
  const after=result.state.map(c=>{
   if(c.id!==targetId)return c;
   const immune=applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id,{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',nowSeconds:g.nowSeconds});

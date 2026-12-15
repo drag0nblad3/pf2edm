@@ -10,6 +10,8 @@ export interface CombatDamageInput {
  extra?:{
   /** Trusted recipient-specific aquatic context from encounter geometry. */
   aquaticResistance?:boolean;
+  /** Authoritative elapsed time supplied by the owning damage transaction. */
+  nowSeconds?:number;
   /** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;
   /** Trusted native bomb planner: this entire packet is alchemical splash, not a combined direct hit. */
   alchemicalSplash?:true;

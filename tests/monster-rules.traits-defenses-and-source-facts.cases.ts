@@ -390,3 +390,40 @@ import {fixedStrikeRange,rangedStrikeLimitFt} from '../src/lib/rules/combat/weap
  assert.equal(ownedNaturalMagicStrike(draxie,draxie.weapons.find(w=>w.name==='Jaws')!),false);
  console.log('Pearl-Lure Draxie: exact magical ranged source, native Strike and 20-foot maximum.');
 }
+
+import {activateCompiledEffect as activatePacketDefense,emptyCompiledEffects as emptyPacketDefense,type CompiledEffectDefinition as PacketDefenseDefinition} from '../src/lib/rules/effects/compiledEffects';
+{
+ // Independent live grants must not disappear when a reviewed innate
+ // conditional resistance is selected, including its material exceptions.
+ const grant=(actor:Combatant,defense:'immunity'|'resistance'|'weakness',damageType:string,value:number)=>{
+  const sourceId='spell-effects:shared-packet-defense-'+defense;
+  const definition:PacketDefenseDefinition={source:{id:sourceId,kind:'spell',name:'Packet defense fixture',origin:'fixture:packet-defense'},duration:{kind:'until-removed'},members:[{id:sourceId+'/rule:0',kind:'damage-defense',defense,damageType,value}]};
+  return {...actor,compiledEffects:activatePacketDefense(emptyPacketDefense(),definition,{id:sourceId+':application',originId:actor.id,recipientId:actor.id,clock:{kind:'elapsed',nowSeconds:100}})};
+ };
+ const immune=grant(shadow,'immunity','fire',1);
+ const immuneResult=resolveDamagePackets(immune,one('fire'),undefined,magic);
+ assert.equal(immuneResult.total,0);
+ assert.ok('conditionalSource' in immuneResult);
+ assert.ok(immuneResult.immunities.includes('fire'));
+ const resistant=grant(shadow,'resistance','fire',8);
+ assert.equal(reviewed(resistant,'fire',magic),7);
+ const weak=grant(shadow,'weakness','fire',3);
+ assert.equal(reviewed(weak,'fire',magic),13);
+ const metal=grant(automaton,'resistance','slashing',8);
+ assert.equal(reviewed(metal,'slashing',{...mundane,materials:['adamantine']}),7);
+ assert.equal(reviewed(automaton,'slashing',{...mundane,materials:['adamantine']}),15);
+ const landed=applyCombatDamage([immune],{targetId:immune.id,rawDamage:15,damageType:'fire',extra:{damageSource:magic}},undefined,()=>1);
+ assert.equal(landed.damage,0);
+ assert.equal(landed.state[0].currentHp,immune.currentHp);
+ const id='spell-effects:elapsed-packet-defense-fixture';
+ const timedDefinition:PacketDefenseDefinition={source:{id,kind:'spell',name:'Timed fire immunity',origin:'fixture:packet-defense'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{id:id+'/rule:0',kind:'damage-defense',defense:'immunity',damageType:'fire',value:1}]};
+ const timed={...shadow,compiledEffects:activatePacketDefense(emptyPacketDefense(),timedDefinition,{id:id+':application',originId:shadow.id,recipientId:shadow.id,clock:{kind:'elapsed',nowSeconds:100}})};
+ for(const [nowSeconds,damage] of [[159,0],[160,10],[undefined,10]] as const){
+  const result=applyCombatDamage([timed],{targetId:timed.id,rawDamage:15,damageType:'fire',extra:{damageSource:magic,nowSeconds}},undefined,()=>1);
+  assert.equal(result.damage,damage);
+  assert.equal(result.state[0].currentHp,timed.currentHp-damage);
+  const generic={...timed,monsterSaveRoot:undefined,resistances:[]};
+  assert.equal(resolveDamagePackets(generic,one('fire'),undefined,magic,{nowSeconds}).total,damage===0?0:15);
+ }
+
+}

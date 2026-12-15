@@ -61,7 +61,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const phase=extra?.phaseFamiliarResistance??0;
   const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...(reacted.resistances??[]),{type:'all',value:phase}]}:reacted;
   const packets=extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
-  const incoming=extra?.falling&&damageTypeImmunity(target,'fall-damage')?packets.map(p=>({...p,amount:0,precision:0})):packets;
-  const result = resolveDamagePackets(defenseTarget,incoming,exploit,extra?.damageSource);
+  const incoming=extra?.falling&&damageTypeImmunity(target,'fall-damage',{nowSeconds:extra?.nowSeconds})?packets.map(p=>({...p,amount:0,precision:0})):packets;
+  const result = resolveDamagePackets(defenseTarget,incoming,exploit,extra?.damageSource,{nowSeconds:extra?.nowSeconds});
  return result;
 }
