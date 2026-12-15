@@ -21,3 +21,19 @@ assert.equal(second.check.total,27);assert.equal(second.amount,16);assert.equal(
 assert.equal(second.state[0].actionsRemaining,3);assert.equal(second.state[0].attacksThisTurn,2);
 assert.equal(initial[0].currentHp,100);
 console.log('Published blade profiles: independent fixed attack bonuses, deadly critical die, native physical damage and no creature MAP/action debit.');
+
+import {activateCompiledEffect,emptyCompiledEffects,type CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEffects';
+{
+ const def:CompiledEffectDefinition={
+  source:{id:'spell-effects:environmental-strike-clock',kind:'spell',name:'Timed physical resistance',origin:'fixture:clock'},
+  duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},
+  members:[{kind:'damage-defense',id:'spell-effects:environmental-strike-clock/rule:0',defense:'resistance',damageType:'slashing',value:5}]
+ };
+ const protectedActor={...initial[0],compiledEffects:activateCompiledEffect(emptyCompiledEffects(),def,{id:'environmental-strike-clock',originId:'a',recipientId:'a',clock:{kind:'elapsed',nowSeconds:100}})};
+ for(const [nowSeconds,damage] of [[159,11],[160,16],[undefined,16]] as const){
+  let preview=-1;
+  const r=settleEnvironmentalStrike([protectedActor,initial[1]],blades.components[0].profile,{...authority,nowSeconds},sides=>sides===20?10:6,(_target,mitigated)=>{preview=mitigated;return undefined;})!;
+  assert.equal(preview,damage);
+  assert.equal(r.state[0].currentHp,100-damage);
+ }
+}

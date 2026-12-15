@@ -99,7 +99,7 @@ export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>bool
  // calculation including condition and owned trap-specific modifiers.
  const raised=pc.explorationActivity==='Defend'&&held.shieldHeld&&!!shield&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2));
  const defenseActor:Combatant=raised?{...actor,conditions:[...conditions,{name:'Shield Raised'}]}:actor;
- const defense=getEffectiveAC(defenseActor,null,[defenseActor],new Map(),{ranged:true,trapAttack:true});
+ const defense=getEffectiveAC(defenseActor,null,[defenseActor],new Map(),{ranged:true,trapAttack:true,effectClock:{nowSeconds}});
  const effectiveAc=defense.ac;
  if(!Number.isSafeInteger(effectiveAc)||effectiveAc<=0)return;
  const basicSave=!('strike' in hazard);
