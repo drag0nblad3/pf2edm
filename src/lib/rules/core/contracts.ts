@@ -199,6 +199,8 @@ export interface ReactionChoice {
   /** Ordinary decisions share the existing continuation transport, but do not
    * spend a reaction. A missing decision label is a legacy reaction offer. */
   readonly decisionLabel?: string;
+  /** Optional display-only map anchor for a source-authorized ordinary choice. */
+  readonly decisionTargetId?: EntityId;
 }
 export type ContinuationPhase = 'start' | 'resolution';
 export type EventResolution =

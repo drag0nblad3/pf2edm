@@ -5,6 +5,7 @@ export interface ActionOption<T extends Json=Json> {
  readonly key:string;
  readonly label:string;
  readonly value:T;
+ readonly targetId?:string;
 }
 export interface ActionDecision<T extends Json=Json> {
  readonly event:RuleEvent;
@@ -20,10 +21,10 @@ export function openActionDecision<T extends Json>(d:ActionDecision<T>):Extract<
  const {event,actorId,purpose,options}=d;
  if(!isNonemptyString(event.id)||!isNonemptyString(event.transactionId)||!isNonemptyString(actorId)||!isNonemptyString(purpose)||
     !Array.isArray(options)||!options.length||options.length>128||new Set(options.map(o=>o.key)).size!==options.length||
-    options.some(o=>!isNonemptyString(o.key)||!isNonemptyString(o.label)||!isJson(o.value)))throw Error('Invalid action decision');
+    options.some(o=>!isNonemptyString(o.key)||!isNonemptyString(o.label)||!isJson(o.value)||o.targetId!==undefined&&!isNonemptyString(o.targetId)))throw Error('Invalid action decision');
  const windowId=JSON.stringify([event.transactionId,event.id,actorId,purpose]);
- return {status:'pending',windowId,choices:options.map(o=>({id:JSON.stringify([windowId,o.key]),reactorId:actorId,eventId:event.id,actionId:purpose,decisionLabel:o.label})),
-  continuation:{kind:'action-decision-v1',windowId,options:options.map(o=>({key:o.key,value:o.value}))}};
+ return {status:'pending',windowId,choices:options.map(o=>({id:JSON.stringify([windowId,o.key]),reactorId:actorId,eventId:event.id,actionId:purpose,decisionLabel:o.label,...(o.targetId===undefined?{}:{decisionTargetId:o.targetId})})),
+  continuation:{kind:'action-decision-v1',windowId,options:options.map(o=>({key:o.key,value:o.value,...(o.targetId===undefined?{}:{targetId:o.targetId})}))}};
 }
 export function resolveActionDecision<T extends Json>(d:ActionDecision<T>,saved:Json,response:ReactionDecision):T{
  const offer=openActionDecision(d);

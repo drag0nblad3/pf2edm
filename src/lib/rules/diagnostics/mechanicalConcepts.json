@@ -2651,7 +2651,9 @@
     "testCandidate": "tests/rules-effect-composition.test.ts",
     "integrationEvidence": [
       "src/lib/rules/integration/primitiveSpellBinding.ts: registers native target selection with authoritative live candidate eligibility",
-      "src/lib/rules/core/effectRegistry.ts: filters downstream target occurrences by selected recipient receipt"
+      "src/lib/rules/core/effectRegistry.ts: filters downstream target occurrences by selected recipient receipt",
+      "src/components/CombatBoardTokensLayer.tsx: highlights and selects current offered target IDs",
+      "src/components/TacticalCombatBoard.tsx: maps token and tile selection to current native window choice"
     ]
   },
   {

@@ -33,14 +33,15 @@ export function CombatBoardDialogs({context}: {context:TacticalBoardViewContext}
       </div>;
     })()}
     {resolverPending&&!checkpointBlocked&&(
-      <div role="dialog" aria-modal="true" aria-label="Combat reaction" className="fixed inset-0 z-[200] bg-black/20 flex items-end justify-center p-1.5">
-        <div className="w-full max-w-sm max-h-[46dvh] overflow-auto rounded-lg bg-[#1A1F2B] border border-[#D4A24C]/70 p-2 shadow-xl space-y-1">
+      <div role="dialog" aria-modal={!resolverPending.targetSelection} aria-label={resolverPending.requiredChoice?'Combat action choice':'Combat reaction'} className={'fixed inset-0 z-[200] flex items-end justify-center p-1.5 '+(resolverPending.targetSelection&&resolverPending.reactorSide!=='enemy'?'pointer-events-none':'bg-black/20')}>
+        <div className="pointer-events-auto w-full max-w-sm max-h-[46dvh] overflow-auto rounded-lg bg-[#1A1F2B] border border-[#D4A24C]/70 p-2 shadow-xl space-y-1">
           <div className="text-[10px] uppercase tracking-wide text-[#E5B85C] font-bold">{resolverPending.requiredChoice?'Action choice':resolverPending.choices.some(c=>c.actionId==='fortune:hero-point')?'Hero Point':'Reaction window'}</div>
           <div className="text-xs text-[#F3F4F6]"><strong>{resolverPending.reactorName}</strong> {resolverPending.requiredChoice?'must choose an option':resolverPending.choices.some(c=>c.actionId==='fortune:hero-point')?'may reroll the failed attack':'may react'} during {resolverPending.rootActorName}'s {resolverPending.actionLabel}.</div>
+          {resolverPending.targetSelection&&resolverPending.reactorSide!=='enemy'&&<div className="text-xs text-[#F3F4F6]">Tap a highlighted creature or choose from the list.{resolverPending.selectedTargetIds.length>0?' Selected: '+resolverPending.selectedTargetIds.length+'.':''}</div>}
           {resolverPending.roll&&<div className="text-xs text-[#F3F4F6]">Original d20: {resolverPending.roll.natural} · Total: {resolverPending.roll.total}. The new result must be used.</div>}
           {resolverPending.position&&['basic:stride','basic:crawl','basic:step','basic:tumble','basic:climb','basic:sneak','basic:fly','basic:leap','activity:quick-jump','activity:sudden-charge','activity:running-reload'].includes(resolverPending.actionId)&&<div className="text-xs text-[#B4BAC6]">Movement paused at square ({resolverPending.position.x}, {resolverPending.position.y}).</div>}
           {pilotError&&<div role="alert" className="text-xs text-red-300">{pilotError}</div>}
-          {resolverPending.reactorSide==='enemy'&&!pilotError?<div className="text-xs text-[#B4BAC6]">Resolving enemy reaction…</div>:(
+          {resolverPending.reactorSide==='enemy'&&!pilotError?<div className="text-xs text-[#B4BAC6]">Resolving enemy decision…</div>:(
             <div className="flex flex-wrap gap-1">
               {resolverPending.choices.map((choice,i)=><button autoFocus={i===0} key={choice.id} type="button" className="min-h-10 px-2 py-1 rounded bg-[#D4A24C] text-[#11141B] text-xs font-bold" onClick={()=>respondToPilot(choice.id)}>{choice.label}</button>)}
               {!resolverPending.requiredChoice&&<button type="button" className="min-h-10 px-2 py-1 rounded bg-white/10 text-xs text-white" onClick={()=>respondToPilot(null)}>{resolverPending.roll?'Keep roll':'Decline'}</button>}
