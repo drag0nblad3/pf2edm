@@ -121262,6 +121262,27 @@
       "profiles": {
         "2": [
           {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "sustained": true,
+                "value": 10,
+                "unit": "round"
+              },
+              "damage": {
+                "formula": "1d10",
+                "type": "bludgeoning",
+                "trigger": "sustain",
+                "save": {
+                  "statistic": "reflex",
+                  "basic": true
+                }
+              }
+            }
+          },
+          {
             "primitive": "check.roll",
             "result": "shared-amount",
             "input": {
@@ -121328,6 +121349,27 @@
           }
         ],
         "3": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "sustained": true,
+                "value": 10,
+                "unit": "round"
+              },
+              "damage": {
+                "formula": "1d10",
+                "type": "bludgeoning",
+                "trigger": "sustain",
+                "save": {
+                  "statistic": "reflex",
+                  "basic": true
+                }
+              }
+            }
+          },
           {
             "primitive": "check.roll",
             "result": "shared-amount",
@@ -121396,6 +121438,27 @@
         ],
         "4": [
           {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "sustained": true,
+                "value": 10,
+                "unit": "round"
+              },
+              "damage": {
+                "formula": "2d10",
+                "type": "bludgeoning",
+                "trigger": "sustain",
+                "save": {
+                  "statistic": "reflex",
+                  "basic": true
+                }
+              }
+            }
+          },
+          {
             "primitive": "check.roll",
             "result": "shared-amount",
             "input": {
@@ -121462,6 +121525,27 @@
           }
         ],
         "5": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "sustained": true,
+                "value": 10,
+                "unit": "round"
+              },
+              "damage": {
+                "formula": "2d10",
+                "type": "bludgeoning",
+                "trigger": "sustain",
+                "save": {
+                  "statistic": "reflex",
+                  "basic": true
+                }
+              }
+            }
+          },
           {
             "primitive": "check.roll",
             "result": "shared-amount",
@@ -121530,6 +121614,27 @@
         ],
         "6": [
           {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "sustained": true,
+                "value": 10,
+                "unit": "round"
+              },
+              "damage": {
+                "formula": "3d10",
+                "type": "bludgeoning",
+                "trigger": "sustain",
+                "save": {
+                  "statistic": "reflex",
+                  "basic": true
+                }
+              }
+            }
+          },
+          {
             "primitive": "check.roll",
             "result": "shared-amount",
             "input": {
@@ -121596,6 +121701,27 @@
           }
         ],
         "7": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "sustained": true,
+                "value": 10,
+                "unit": "round"
+              },
+              "damage": {
+                "formula": "3d10",
+                "type": "bludgeoning",
+                "trigger": "sustain",
+                "save": {
+                  "statistic": "reflex",
+                  "basic": true
+                }
+              }
+            }
+          },
           {
             "primitive": "check.roll",
             "result": "shared-amount",
@@ -121664,6 +121790,27 @@
         ],
         "8": [
           {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "sustained": true,
+                "value": 10,
+                "unit": "round"
+              },
+              "damage": {
+                "formula": "4d10",
+                "type": "bludgeoning",
+                "trigger": "sustain",
+                "save": {
+                  "statistic": "reflex",
+                  "basic": true
+                }
+              }
+            }
+          },
+          {
             "primitive": "check.roll",
             "result": "shared-amount",
             "input": {
@@ -121731,6 +121878,27 @@
         ],
         "9": [
           {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "sustained": true,
+                "value": 10,
+                "unit": "round"
+              },
+              "damage": {
+                "formula": "4d10",
+                "type": "bludgeoning",
+                "trigger": "sustain",
+                "save": {
+                  "statistic": "reflex",
+                  "basic": true
+                }
+              }
+            }
+          },
+          {
             "primitive": "check.roll",
             "result": "shared-amount",
             "input": {
@@ -121797,6 +121965,27 @@
           }
         ],
         "10": [
+          {
+            "primitive": "effect.terrain-zone",
+            "input": {
+              "anchor": "cast-area",
+              "difficult": false,
+              "duration": {
+                "sustained": true,
+                "value": 10,
+                "unit": "round"
+              },
+              "damage": {
+                "formula": "5d10",
+                "type": "bludgeoning",
+                "trigger": "sustain",
+                "save": {
+                  "statistic": "reflex",
+                  "basic": true
+                }
+              }
+            }
+          },
           {
             "primitive": "check.roll",
             "result": "shared-amount",
@@ -121868,9 +122057,9 @@
         "type": "burst",
         "value": 10
       },
-      "manualFollowups": [
-        "Sustaining the spell on later rounds to deal its repeat damage to creatures in the area is not automated yet."
-      ]
+      "areaTerrain": true,
+      "areaTerrainDamage": true,
+      "sustainedArea": true
     }
   ]
 }
