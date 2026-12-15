@@ -83,6 +83,23 @@ assert.equal(attemptHazardSearch(pitScene,empty,[fastSearcher],{},fastSearcher.i
 assert.deepEqual(hazardSearchPlans({...fastSearcher,feats:[fastFeat,thoroughFeat]}).map(p=>p.minutes),[5,10]);
 assert.equal(hazardSearchPlans({...fastSearcher,explorationActivity:'Scout'})[0].minutes,0);
 
+
+// Search of the actual campaign pit uses the existing discovery bonus and
+// Seek-scoped invested gear, in one typed stack.
+import {createStarterRoster as hazardRoster} from '../src/data/characterBuilder/iconics/roster/starter';
+import {setWornItemRule} from '../src/lib/rules/imports/wornItemModifiers';
+{
+ const base={...hazardRoster(1).find(p=>p.id==='iconic-merisiel')!,explorationActivity:'Search' as const,perception:8,persistentConditions:[],equipment:[],inventory:undefined,wornItemRules:[],passiveItemBase:'pathbuilder-skill-perception-v1' as const,feats:[]};
+ const gear=setWornItemRule({...base,equipment:["Diviner's Nose Chain"]},'equipment:O6deRhRldwTqMP97',true);
+ const dose={name:'Consumable Effect' as const,sourceId:'equipment:7Y2yOr4ltpP2tyuL',applicationId:'activation:preventive-dose',value:1,expiresAtSeconds:3600};
+ const total=(pc:CharacterSheet,conditions:Record<string,import('../src/types/pf2e').ConditionInstance[]>={})=>attemptHazardSearch(pitScene,empty,[pc],conditions,pc.id,()=>12)?.gmCheck?.total;
+ assert.equal(total(gear),Number(total(base))+1);
+ const enhanced={...gear,persistentConditions:[dose]};
+ assert.equal(total(enhanced),Number(total(base))+2);
+ assert.equal(total(enhanced,{[gear.id]:[]}),total(gear));
+ assert.equal(total(setWornItemRule(gear,'equipment:O6deRhRldwTqMP97',false)),total(base));
+}
+
 // The real hazard detection roll uses the same owned worn-item modifiers
 // as ordinary checks, without double stacking or inventing target facts.
 const chain={sourceId:'equipment:O6deRhRldwTqMP97',invested:false};

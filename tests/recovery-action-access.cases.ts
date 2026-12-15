@@ -116,3 +116,21 @@ test('Tinkering Fingers permits kitless Repair and improves rolled Repair with a
  assert.equal(repairCheck(crafter,15,false,10,recoveryRepairModifier(crafter,kit))?.total,10+recoveryRepairModifier(base,kit)+1);
  assert.equal(repairCheck(crafter,15,true,undefined,recoveryRepairModifier(crafter,kit)),undefined);
 });
+
+
+import {setWornItemRule} from '../src/lib/rules/imports/wornItemModifiers';
+test('Recovery selection and settlement see the existing action-scoped worn modifiers',()=>{
+ const base={...createStarterRoster(1).find(p=>p.id==='iconic-kyra')!,inventory:undefined,equipment:[],wornItemRules:[],passiveItemBase:'pathbuilder-skill-perception-v1' as const,feats:[],persistentConditions:[]};
+ const equip=(name:string,id:string)=>setWornItemRule({...base,equipment:[name]},id,true);
+ const medic=equip("Medic's Armband (Greater)",'equipment:IwDKK7t6yz0Q8I62');
+ const crafter=equip('Inexplicable Apparatus','equipment:V9iVPhIk980GT6A2');
+ assert.equal(recoveryMedicineModifier(medic,undefined),recoveryMedicineModifier(base,undefined)+2);
+ assert.equal(recoveryRepairModifier(crafter,undefined),recoveryRepairModifier(base,undefined)+3);
+ assert.equal(recoveryMedicineModifier(crafter,undefined),recoveryMedicineModifier(base,undefined));
+ assert.equal(recoveryRepairModifier(medic,undefined),recoveryRepairModifier(base,undefined));
+ assert.equal(explorationSkillModifier(medic,'medicine'),explorationSkillModifier(base,'medicine'));
+ assert.equal(recoveryMedicineModifier(setWornItemRule(medic,'equipment:IwDKK7t6yz0Q8I62',false),undefined),recoveryMedicineModifier(base,undefined));
+ const owned=partyRecoveryToolkit([createStarterRoster(1).find(p=>p.id==='iconic-kyra')!],'healing');
+ assert.ok(owned);
+ assert.equal(recoveryCandidates([base,{...medic,id:'armband-medic'}],[],10,owned).bestMedic?.id,'armband-medic');
+});

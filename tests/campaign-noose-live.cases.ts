@@ -62,6 +62,21 @@ assert.ok(!rescued.partyConditions?.[pc.id]?.some(c=>c.name==='Grabbed'));
 assert.equal(rescued.xpLedger?.length,1);
 console.log('Live ally rescue: native turn handoff, paid object Strike with MAP, source HP, saved damage receipts and destruction releases the hold.');
 
+
+// An active saved noose cannot silently replace a daily pool from the
+// session owner. Existing spent daily state is written back on each turn.
+{
+ const daily=actor.daily;
+ if(daily){
+  const withDaily={...base,partyDaily:{[pc.id]:daily}};
+  const snared=planNooseAction(session,withDaily,party,enter,'daily-noose',{next:()=>.5})!;
+  assert.ok(snared.nooseEncounter);
+  assert.deepEqual(snared.partyDaily?.[pc.id],snared.nooseEncounter.snapshot.state[0].daily);
+  const mismatch={...snared,partyDaily:{[pc.id]:{...daily,ownedPools:[]}}};
+  if(JSON.stringify(mismatch.partyDaily[pc.id])!==JSON.stringify(snared.partyDaily?.[pc.id]))assert.ok(nooseCheckpointIssue(session,mismatch,[pc.id]));
+ }
+}
+
 // Discovered noose: ordinary Survival, failed attempt, and native critical-failure reaction.
 const discovered={...base,simpleHazardStates:{'hazard-s2-culvert-noose':{placementId:'hazard-s2-culvert-noose',sourceId:'hazards:Or0jjL8xS3GyiMq0',phase:'discovered' as const}}};
 const trained={...pc,weapons:[],shield:undefined,inventory:[],skills:{...pc.skills,survival:{modifier:8,profRank:2}}} as CharacterSheet;

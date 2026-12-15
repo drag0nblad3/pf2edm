@@ -34,16 +34,17 @@ export function canPryOpen(pc:CharacterSheet){
  return !conditions.some(c=>['Grabbed','Restrained','Immobilized','Paralyzed','Unconscious','Petrified','Dead'].includes(c.name))&&
  !conditionRestrictions(projectCombatConditions({conditions}),{id:'force-open',traits:['attack','manipulate']}).length;
 }
-export function pryingCheckModifier(pc:CharacterSheet,base=explorationSkillModifier(pc,'athletics'),extra:readonly NumericModifier[]=[]){
+export function pryingCheckModifier(pc:CharacterSheet,base:number|undefined=undefined,extra:readonly NumericModifier[]=[]){
  const tool=ownedPryingTool(pc),value=tool?.bonus??-2;
  const candidates:NumericModifier[]=[...sessionSkillModifiers(pc,'athletics'),...extra,{source:tool?.sourceId??'force-open:no-prying-tool',type:'item',value}];
  if(pc.passiveItemBase==='pathbuilder-skill-perception-v1'){
-  const resolved=resolveWornItemModifier(pc,'athletics',base,candidates);
+  if(base===undefined)return explorationSkillModifier(pc,'athletics','force-open-pry',{extra:candidates});
+  const resolved=resolveWornItemModifier(pc,'athletics',base,candidates,{action:'force-open'});
   if(!resolved.issues.length)return resolved.total;
  }
  // Same conservative item-bonus rule as toolkitCheckModifier: an opaque
  // imported total may already contain a positive item bonus.
  const rank=pc.skills?.athletics?.profRank,stat=pc.skills?.athletics;
  const decomposed=(pc.source==='builder'||pc.source==='iconic')&&rank!==undefined&&stat?.modifier===pc.attributes.str+(rank>0?pc.level+rank:0);
- return base+stackModifiers(candidates.filter(m=>m.source!==levered||decomposed)).total;
+ return base===undefined?explorationSkillModifier(pc,'athletics','force-open-pry',{extra:candidates.filter(m=>m.source!==levered||decomposed)}):base+stackModifiers(candidates.filter(m=>m.source!==levered||decomposed)).total;
 }

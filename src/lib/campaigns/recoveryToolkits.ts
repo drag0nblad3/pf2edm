@@ -1,6 +1,6 @@
 import {sessionSkillModifiers} from './challengeChecks';
 import {ownedFixedAncestrySource} from '../ancestryAcquisition';
-import {stackModifiers} from '../rules/resolution/modifiers';
+import type {NumericModifier} from '../rules/resolution/modifiers';
 import {skillActionCandidates} from '../rules/exploration/skillActionAccess';
 import {assuranceResult,canUseNaturalMedicine,canUseRiskySurgery,naturalMedicineIngredientDelta,type TreatWoundsMode} from '../rules/exploration/medicineFeats';
 import {repairMinutes,repairAssurance,canImproviseRepair,hasTinkeringFingers} from '../rules/exploration/repairFeats';
@@ -11,22 +11,19 @@ import {ownedToolkit,toolkitCheckModifier,type OwnedToolkit} from '../equipmentT
 export type RecoveryToolkit='healing'|'repair';
 export const partyRecoveryToolkit=(party:readonly CharacterSheet[],kind:RecoveryToolkit)=>ownedToolkit(party,kind);
 
-/** Add only the incremental typed circumstance bonus to the existing roll. */
-function recoveryCircumstanceDelta(pc:CharacterSheet,skill:'medicine'|'crafting',source:string){
- const existing=sessionSkillModifiers(pc,skill);
- return stackModifiers([...existing,{source,type:'circumstance',value:1}]).total-stackModifiers(existing).total;
-}
+const recoveryCircumstance=(source:string):NumericModifier=>({source,type:'circumstance',value:1});
 export function folkHealer(pc:CharacterSheet):boolean{
  return pc.ancestry?.trim().toLowerCase()==='sarangay'&&!!ownedFixedAncestrySource(pc.feats,pc.level,{feat:'Folk Healer',sourceId:'feats:ua0O6tQ3D5099mmH'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
 }
 export function recoveryMedicineModifier(pc:CharacterSheet,kit:OwnedToolkit|undefined,mode:TreatWoundsMode='normal',rank=pc.skills?.medicine?.profRank??0,fresh=false,wilderness=false){
  const skill=mode==='nature'||mode==='nature-assurance'?'nature':'medicine';
- return toolkitCheckModifier(pc,skill,kit)+naturalMedicineIngredientDelta(pc,rank,mode,fresh,sessionSkillModifiers(pc,skill),wilderness)+
  // Risky Surgery already grants +2 circumstance; Assurance ignores modifiers.
- (mode==='normal'&&folkHealer(pc)?recoveryCircumstanceDelta(pc,'medicine','feats:ua0O6tQ3D5099mmH'):0);
+ const support=mode==='normal'&&folkHealer(pc)?[recoveryCircumstance('feats:ua0O6tQ3D5099mmH')]:[];
+ return toolkitCheckModifier(pc,skill,kit,support,'treat-wounds')+naturalMedicineIngredientDelta(pc,rank,mode,fresh,sessionSkillModifiers(pc,skill),wilderness);
 }
 export function recoveryRepairModifier(pc:CharacterSheet,kit:OwnedToolkit|undefined){
- return toolkitCheckModifier(pc,'crafting',kit)+(kit&&['equipment:vLGDUFrg4yGzpTQX','equipment:aDsdYMPpVc8hOnM5'].includes(kit.sourceId)&&hasTinkeringFingers(pc)?recoveryCircumstanceDelta(pc,'crafting','feats:wTT8ieLvfWsZZaWT'):0);
+ const support=kit&&['equipment:vLGDUFrg4yGzpTQX','equipment:aDsdYMPpVc8hOnM5'].includes(kit.sourceId)&&hasTinkeringFingers(pc)?[recoveryCircumstance('feats:wTT8ieLvfWsZZaWT')]:[];
+ return toolkitCheckModifier(pc,'crafting',kit,support,'repair');
 }
 
 /** Ordinary repair permission is shared by selection and actual settlement. */
