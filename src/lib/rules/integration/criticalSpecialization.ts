@@ -28,10 +28,17 @@ export function criticalSpecializationSupported(actor:Combatant,weapon:WeaponAtt
  const spec=getCritSpecDescription(weapon.group);
  return !!spec.label&&!spec.pushFt&&!spec.splashToAdjacent&&!spec.needsAdjacentSurface&&(!spec.saveType||Number.isSafeInteger(actor.classDC));
 }
-export function planCriticalSpecialization(actor:Combatant,target:Combatant,weapon:WeaponAttack,roll:DieRoller,offGuard?:boolean){
+/** A source that adds the weapon's critical specialization regardless of the
+ * actor's own access (Hand of the Apprentice) still needs a supported effect. */
+export function grantedCriticalSpecializationSupported(actor:Pick<Combatant,'classDC'>,weapon:Pick<WeaponAttack,'group'>){
+ const spec=getCritSpecDescription(weapon.group);
+ // A push is never planned here; the granting source settles it as its own movement.
+ return !!spec.label&&!spec.splashToAdjacent&&!spec.needsAdjacentSurface&&(!spec.saveType||Number.isSafeInteger(actor.classDC));
+}
+export function planCriticalSpecialization(actor:Combatant,target:Combatant,weapon:WeaponAttack,roll:DieRoller,offGuard?:boolean,granted=false){
  const conditions:ConditionInstance[]=[],persistent:DamageComponent[]=[];
- if(!criticalSpecializationActive(actor,weapon,target,offGuard))return {conditions,persistent,extraDamage:0};
- if(!criticalSpecializationSupported(actor,weapon,target,offGuard))throw Error('Critical specialization requires unsupported choice or class DC');
+ if(!granted&&!criticalSpecializationActive(actor,weapon,target,offGuard))return {conditions,persistent,extraDamage:0};
+ if(granted?!grantedCriticalSpecializationSupported(actor,weapon):!criticalSpecializationSupported(actor,weapon,target,offGuard))throw Error('Critical specialization requires unsupported choice or class DC');
  const spec=getCritSpecDescription(weapon.group);
  let save:{type:'fortitude'|'reflex';natural:number;total:number;dc:number;degree:ReturnType<typeof evaluateCheckDegree>}|undefined;
  if(spec.saveType){
