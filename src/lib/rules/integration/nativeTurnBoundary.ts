@@ -78,10 +78,10 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
      event('turn.recover',owner.id,{label:'Recovery Check',natural,dc,degree,dying:result.value,detail:'Flat check '+natural+' vs DC '+dc+'; '+degree+' (Dying '+result.value+').' });
    }
  }
- const damage=(targetId:string,input:CombatDamageInput,label:string,turnOwnerId=r.actorId)=>{
+ const damage=(targetId:string,input:CombatDamageInput,label:string,turnOwnerId=r.actorId,nowSeconds=encounterRoundSeconds(g.encounterStartSeconds,g.round))=>{
   const target=working.find(c=>c.id===targetId);
   if(!target||target.defeated)return;
-  input={...input,extra:{...input.extra,aquaticResistance:!!g.sizeGeometry&&submergedWaterFootprint(target,g.sizeGeometry.tileMap)}};
+  input={...input,extra:{...input.extra,nowSeconds,aquaticResistance:!!g.sizeGeometry&&submergedWaterFootprint(target,g.sizeGeometry.tileMap)}};
   const magical=input.extra?.magical===true;
   if(magical&&unresolvedDamageReaction(working,targetId,true,true))throw Error('Unresolved terrain damage response');
   const packets=input.extra?.packets??[{type:input.damageType,amount:input.rawDamage}];
@@ -110,7 +110,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
    const contact=resolveTerrainContact(working,hit,roll,windows,nowSeconds),label='Temporary terrain: '+hit.sourceId;
    working=[...contact.state];
    if(contact.check)event('check.degree',actorId,{...contact.check,label,grantId:hit.grantId});
-   if(contact.amount>0)damage(actorId,{targetId:actorId,rawDamage:contact.amount,damageType:hit.damageType,isCrit:contact.critical,extra:terrainContactDamageContext(hit)},label,turnOwnerId);
+   if(contact.amount>0)damage(actorId,{targetId:actorId,rawDamage:contact.amount,damageType:hit.damageType,isCrit:contact.critical,extra:terrainContactDamageContext(hit)},label,turnOwnerId,nowSeconds);
   }
  };
  for(const unit of units){
@@ -172,7 +172,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
     event('check.degree',actor.id,{label:'Poison save',natural,total:check.rollTotal,dc:input.dc,degree,saveType:input.save});return degree;
    },roll,'poison',(stage,conditions)=>{
     working=working.map(c=>c.id===actor.id?{...c,conditions}:c);
-    damage(actor.id,{targetId:actor.id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:'poison',extra:{packets:stage.packets,attackerId:stage.ownerId,criticalAttack:false,damageSource:{directEffectTraits:stage.traits}}},'Poison: '+stage.sourceItemId,nextId);
+    damage(actor.id,{targetId:actor.id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:'poison',extra:{packets:stage.packets,attackerId:stage.ownerId,criticalAttack:false,damageSource:{directEffectTraits:stage.traits}}},'Poison: '+stage.sourceItemId,nextId,now);
     const after=working.find(c=>c.id===actor.id)!;
     return {conditions:after.conditions,dead:after.defeated};
    },party);

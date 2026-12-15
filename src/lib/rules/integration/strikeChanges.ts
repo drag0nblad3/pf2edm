@@ -59,6 +59,7 @@ import {recordWeaponAttempt} from './weaponHistory';
 import {hasCondition,isShieldBroken,addOrUpdateCondition,removeCondition} from '../../combatEngine';
 import {consumeGuidance} from '../../playerRules';
 import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {directRegenerationDamageAuthority,assertRegenerationMutation} from './nativeRegenerationAuthority';
 import {mergeBound,deduceBaseTargetFromRoll,updateCombatantsWithEnemyIntel} from '../../enemyIntel';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
@@ -278,7 +279,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
   if(change.type==='strike.condition'){
    const condition=d.condition as unknown as ConditionInstance;
    if(!condition?.name)throw Error('Missing critical condition');
-   return state.map(c=>c.id===change.entityId?{...c,conditions:addOrUpdateCondition(c.conditions,condition,c.hasBravery)}:c);
+   return settleCombatConditionGrants(state,change.entityId,[condition],undefined,false,geometry?.nowSeconds);
  }
  if(change.type===FORCED_STEP_EFFECT)return applyPikeForcedStep(state,change);
  if(change.type==='strike.hunter')return state.map(c=>c.id===change.entityId?{...c,hunterHitRound:Number(d.round),hunterHits:Number(d.hits)}:c);
@@ -288,7 +289,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if((d.regenerationBound===true)!==!!authority)throw Error('Strike regeneration receipt authority mismatch');
    const tape=[...(d.recoveryDice as readonly number[])];
    const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:Number(d.amount),damageType:String(d.damageType),isCrit:d.critical===true,
-     extra:{aquaticResistance:d.aquaticResistance===true,lifelinkOwnerId:typeof d.lifelinkOwnerId==='string'?d.lifelinkOwnerId:undefined,packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),physicalAttack:true,strike:true,criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,...(d.boneArmor===undefined?{}:{boneArmor:d.boneArmor as unknown as BoneArmorPlan}),...(d.damageSource===undefined?{}:{damageSource:d.damageSource as unknown as DamageSourceContext}),...(typeof d.blockHardness==='number'?{blockHardness:d.blockHardness}:{}),...(typeof d.magicShieldHardness==='number'?{magicShieldHardness:d.magicShieldHardness}:{}),...(typeof d.phaseFamiliarResistance==='number'?{phaseFamiliarResistance:d.phaseFamiliarResistance}:{}),...(d.sacrifice===undefined?{}:{sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}})}},
+     extra:{nowSeconds:geometry?.nowSeconds,aquaticResistance:d.aquaticResistance===true,lifelinkOwnerId:typeof d.lifelinkOwnerId==='string'?d.lifelinkOwnerId:undefined,packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),physicalAttack:true,strike:true,criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,...(d.boneArmor===undefined?{}:{boneArmor:d.boneArmor as unknown as BoneArmorPlan}),...(d.damageSource===undefined?{}:{damageSource:d.damageSource as unknown as DamageSourceContext}),...(typeof d.blockHardness==='number'?{blockHardness:d.blockHardness}:{}),...(typeof d.magicShieldHardness==='number'?{magicShieldHardness:d.magicShieldHardness}:{}),...(typeof d.phaseFamiliarResistance==='number'?{phaseFamiliarResistance:d.phaseFamiliarResistance}:{}),...(d.sacrifice===undefined?{}:{sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}})}},
      String(d.turnOwnerId),sides=>{const n=tape.shift();if(n===undefined||n<1||n>sides)throw Error('Invalid recovery die');return n;},authority);
    if(tape.length)throw Error('Unused recovery die');
    let settled=result.state;

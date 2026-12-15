@@ -64,7 +64,7 @@ export function movementConsequenceIssue(actor:Combatant,path:readonly string[],
  return undefined;
 }
 /** Replay authorized damage without drawing fresh dice. */
-export function applyMovementEntryDamage(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,tiles?:Map<string,GridTile>,board?:CombatEncounterData){
+export function applyMovementEntryDamage(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,tiles?:Map<string,GridTile>,board?:CombatEncounterData,nowSeconds?:number){
  const d=change.data,amount=d.amount,tape=d.recoveryDice;
  if(change.type!=='movement.entry-damage'||typeof amount!=='number'||!Number.isSafeInteger(amount)||amount<0||!Array.isArray(tape)||!tape.every(n=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=1)||typeof d.turnOwnerId!=='string'||typeof d.damageType!=='string'||!hazardDamageTypes.has(d.damageType)||d.falling===true&&d.damageType!=='bludgeoning')throw Error('Invalid movement entry damage');
  let terrainContact:TerrainDamageContact|undefined;
@@ -82,7 +82,7 @@ export function applyMovementEntryDamage(state:readonly Combatant[],change:State
  const authority=directRegenerationDamageAuthority(regeneration,change.entityId,!!boneArmor);
  if((d.regenerationBound===true)!==!!authority)throw Error('Movement regeneration receipt authority mismatch');
  const dice=[...tape] as number[];
- const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:amount,damageType:String(d.damageType),isCrit:d.critical===true,extra:{falling:d.falling===true,boneArmor,...(terrainContact?terrainContactDamageContext(terrainContact):{})}},d.turnOwnerId,sides=>{const n=dice.shift();if(n===undefined||n>sides)throw Error('Invalid movement recovery die');return n;},authority);
+ const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:amount,damageType:String(d.damageType),isCrit:d.critical===true,extra:{nowSeconds,falling:d.falling===true,boneArmor,...(terrainContact?terrainContactDamageContext(terrainContact):{})}},d.turnOwnerId,sides=>{const n=dice.shift();if(n===undefined||n>sides)throw Error('Invalid movement recovery die');return n;},authority);
  if(dice.length)throw Error('Unused movement recovery dice');
  return result.state;
 }
@@ -100,7 +100,7 @@ export function resolveMovementEntry(state:readonly Combatant[],invocation:Effec
    const recoveryDice:number[]=[];
    const boneArmor=planDamageTriggeredRetaliation(working,recipient,[{type:damageType,amount:raw}],tiles);
    const regen=directRegenerationDamageAuthority(regeneration,recipient,!!boneArmor);
-   const result=applyCombatDamage(working,{targetId:recipient,rawDamage:raw,damageType,isCrit:critical,extra:{falling,boneArmor,...(terrain?terrainContactDamageContext(terrain):{})}},authority.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},regen);
+   const result=applyCombatDamage(working,{targetId:recipient,rawDamage:raw,damageType,isCrit:critical,extra:{nowSeconds,falling,boneArmor,...(terrain?terrainContactDamageContext(terrain):{})}},authority.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},regen);
    changes.push({id:id+':damage',type:'movement.entry-damage',entityId:recipient,source:invocation.action.definition.source,data:{amount:raw,damageType,critical,falling,turnOwnerId:authority.turnOwnerId,recoveryDice,...(terrain?{terrain:{grantId:terrain.grantId,originId:terrain.originId,cells:[...terrain.cells],from:{x:from.x,y:from.y,zFt:from.zFt},mode:invocation.action.definition.id.split(':').at(-1)!}}:{}),...(boneArmor?{boneArmor:JSON.parse(JSON.stringify(boneArmor))}:{}),...(regen?{regenerationBound:true}:{})}});
    working=result.state;
    emit(id+':after','damage.after',{amount:result.damage,hpLost:result.hpDamage,damageType,label,square:key,x:to.x,y:to.y,zFt:to.zFt},recipient);

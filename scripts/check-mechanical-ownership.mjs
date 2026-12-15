@@ -1,0 +1,61 @@
+import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+
+// Low-level storage/mitigation is not a gameplay action API. Ratchet known
+// legacy debt down per file; no new caller can increase it. This is a source
+// guard, not a claim that every existing raw call is an acquisition bypass.
+const rules=[
+ {symbol:'addOrUpdateCondition',owner:'src/lib/rules/integration/combatConditionGrants.ts',storage:'src/lib/rules/combat/conditionState.ts'},
+ {symbol:'resolveDamagePackets',owner:'src/lib/rules/integration/combatDamageMitigation.ts',storage:'src/lib/damagePackets.ts',transfer:'src/lib/rules/integration/combatDamage.ts'},
+];
+const regexEscape=s=>s.replace(/[.*+?^$\u007b\u007d()|[\]\\]/g,'\\$&');
+export function rawCalls(source,symbol){
+ const aliases=new Set([symbol]);
+ for(const match of source.matchAll(/\bimport\s+(?:type\s+)?\{([^}]+)\}\s+from\s+['"][^'"]+['"]/g)){
+  for(const part of match[1].split(',')){
+   const names=part.trim().match(/^(\w+)\s+as\s+(\w+)$/);
+   if(names?.[1]===symbol)aliases.add(names[2]);
+  }
+ }
+ const pattern=new RegExp('\\b(?:'+[...aliases].map(regexEscape).join('|')+')\\s*\\(','g');
+ return [...source.matchAll(pattern)].length;
+}
+export function ownershipViolations(path,before,after){
+ return rules.flatMap(rule=>{
+  if([rule.owner,rule.storage,rule.transfer].includes(path))return [];
+  const previous=rawCalls(before,rule.symbol),current=rawCalls(after,rule.symbol);
+  return current>previous?[{path,symbol:rule.symbol,previous,current,owner:rule.owner}]:[];
+ });
+}
+const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:32*1024*1024});
+const sourceFile=p=>p.startsWith('src/')&&/\.tsx?$/.test(p)&&!p.endsWith('.d.ts');
+export function checkMechanicalOwnership(base){
+ // Use the actual PR base tree, never a checked-in allowlist that expands
+ // whenever new content is added. Compare per file, not total across repo.
+ git('rev-parse','--verify',base+'^{commit}');
+ const old=new Set(git('ls-tree','-r','--name-only','-z',base,'src').split('\0').filter(sourceFile));
+ const current=git('ls-files','-z','src').split('\0').filter(sourceFile);
+ const violations=[],debt={};
+ for(const path of current){
+  const after=readFileSync(path,'utf8');
+  for(const rule of rules){
+   if([rule.owner,rule.storage,rule.transfer].includes(path))continue;
+   const count=rawCalls(after,rule.symbol);
+   if(count)debt[rule.symbol]=(debt[rule.symbol]??0)+count;
+  }
+  if(!rules.some(r=>rawCalls(after,r.symbol)))continue;
+  const before=old.has(path)?git('show',base+':'+path):'';
+  violations.push(...ownershipViolations(path,before,after));
+ }
+ return {violations,debt};
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
+ const index=process.argv.indexOf('--base');
+ if(index<0||!process.argv[index+1])throw Error('Usage: node scripts/check-mechanical-ownership.mjs --base <commit>');
+ const {violations,debt}=checkMechanicalOwnership(process.argv[index+1]);
+ console.log('Remaining low-level call sites outside storage/settlement owners:',JSON.stringify(debt));
+ for(const v of violations)console.error(v.path+': '+v.symbol+' increased '+v.previous+' -> '+v.current+'; use '+v.owner);
+ if(violations.length)process.exitCode=1;
+}

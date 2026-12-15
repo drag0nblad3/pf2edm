@@ -51,7 +51,7 @@ export function strikeSplashProjection(state:readonly Combatant[],a:Combatant,t:
  * Do not silently use the unconditional IWR fallback for a reviewed source
  * whose exception/doubling facts cannot be established. */
 function splashMitigation(state:readonly Combatant[],actor:Combatant,weapon:WeaponAttack,victim:Combatant,packets:DamagePacket[],g:StrikeGeometry){
- const projection=resolveCombatDamageMitigation(state,victim,{targetId:victim.id,rawDamage:packets.reduce((n,p)=>n+p.amount,0),damageType:packets[0].type,isCrit:false,extra:{aquaticResistance:submergedWaterFootprint(victim,g.tileMap),packets,attackerId:actor.id,criticalAttack:false,damageSource:alchemicalBombDamageSource(actor,weapon)}});
+ const projection=resolveCombatDamageMitigation(state,victim,{targetId:victim.id,rawDamage:packets.reduce((n,p)=>n+p.amount,0),damageType:packets[0].type,isCrit:false,extra:{nowSeconds:g.nowSeconds,aquaticResistance:submergedWaterFootprint(victim,g.tileMap),packets,attackerId:actor.id,criticalAttack:false,damageSource:alchemicalBombDamageSource(actor,weapon)}});
  return {total:projection.total,conditionalReview:'conditionalReview' in projection&&!!projection.conditionalReview};
 }
 /** Exact post-IWR damage for the recipient's lethality response. */
@@ -92,7 +92,7 @@ function applyPackets(state:readonly Combatant[],change:StateChange,g:StrikeGeom
  }
  // Not a direct hit: no crit multiplier, hit riders, Strike-only precision,
  // retaliation or critical effects. IWR and HP settlement remain shared.
- return applyCombatDamage([...state],{targetId:change.entityId,rawDamage:amount,damageType:packets[0].type,isCrit:false,extra:{aquaticResistance:submergedWaterFootprint(victim,g.tileMap),packets,attackerId:String(change.data.actorId),criticalAttack:false,damageSource:alchemicalBombDamageSource(actor,weapon),...(ferocity===true?{orcFerocity:true}:{}),...(typeof resistance==='number'?{phaseFamiliarResistance:resistance}:{})}},g.turnOwnerId,roll);
+ return applyCombatDamage([...state],{targetId:change.entityId,rawDamage:amount,damageType:packets[0].type,isCrit:false,extra:{nowSeconds:g.nowSeconds,aquaticResistance:submergedWaterFootprint(victim,g.tileMap),packets,attackerId:String(change.data.actorId),criticalAttack:false,damageSource:alchemicalBombDamageSource(actor,weapon),...(ferocity===true?{orcFerocity:true}:{}),...(typeof resistance==='number'?{phaseFamiliarResistance:resistance}:{})}},g.turnOwnerId,roll);
 }
 export function applyStrikeSplashChange(state:readonly Combatant[],change:StateChange,g:StrikeGeometry){
  if(g.regeneration?.grants.length||!Array.isArray(change.data.recoveryDice))throw Error('Splash receipt requires supported vitality authority');

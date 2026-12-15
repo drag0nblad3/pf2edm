@@ -134,17 +134,17 @@ export function resolveSpellSaveOutcome(spell:SpellEntry,degree:DegreeOfSuccess,
 }
 /** Spell-specific compatibility mapping belongs here; generic grants own
  * immunity, stacking, vitality and source-owned pool consequences. */
-export function applySpellOutcomeConditions(target:Combatant,conditions:readonly ConditionInstance[],origin?:ConditionGrantOrigin,peer?:Combatant,regenerating=false):Combatant{
+export function applySpellOutcomeConditions(target:Combatant,conditions:readonly ConditionInstance[],origin?:ConditionGrantOrigin,peer?:Combatant,regenerating=false,nowSeconds?:number):Combatant{
  if(!conditions.length)return target;
  const grants=conditions.filter(condition=>condition.name!=='Evil Eye'||!explicitConditionImmunity(target,{name:'Sickened',value:1})).map(condition=>{
    // Existing sustained effects are refreshed in the caster's explicit sustain slot.
    // Ordinary casts own independent applications, even when the caster is the same.
    return origin&&condition.hexSustainRemaining===undefined&&!condition.sustainPatronTrigger?{...condition,sourceId:condition.sourceId??origin.sourceId,applicationId:condition.applicationId??origin.applicationId}:condition;
  });
- return applyCombatConditionGrants(target,grants,undefined,peer,regenerating);
+ return applyCombatConditionGrants(target,grants,undefined,peer,regenerating,nowSeconds);
 }
-export function settleSpellOutcomeConditions(state:readonly Combatant[],targetId:string,conditions:readonly ConditionInstance[],origin?:ConditionGrantOrigin,regenerating=false):Combatant[]{
- return settleLinkedVitality(state,targetId,(c,peer)=>applySpellOutcomeConditions(c,conditions,origin,peer,regenerating));
+export function settleSpellOutcomeConditions(state:readonly Combatant[],targetId:string,conditions:readonly ConditionInstance[],origin?:ConditionGrantOrigin,regenerating=false,nowSeconds?:number):Combatant[]{
+ return settleLinkedVitality(state,targetId,(c,peer)=>applySpellOutcomeConditions(c,conditions,origin,peer,regenerating,nowSeconds));
 }
 
 /** Amped Daze explicitly applies its weakness before initial damage. Keep this
