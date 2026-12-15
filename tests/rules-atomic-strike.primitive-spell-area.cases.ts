@@ -652,3 +652,49 @@ import {activateCompiledEffect as activateAreaDefense,emptyCompiledEffects as em
  assert.equal(result.status,'completed');assert.deepEqual([result.snapshot.state[1].x,result.snapshot.state[1].y],[3,2]);
 }
 console.log('Acid Grip: native persistent acid Speed penalty and caster-chosen push direction and distance.');
+
+// Animated Assault: the cast leaves a sustained zone. The first Sustain each
+// round re-runs the basic Reflex save in the original area with one shared
+// roll; an unsustained zone ends at the end of the caster's next turn.
+import {sustainTerrainRequest,sustainableTerrain} from '../src/lib/rules/integration/terrainSustain';
+import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
+{
+ const spell=resolvePrimitiveSpell('Animated Assault',2,'arcane',3);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:3,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,spellDC:30,slotsMax:{2:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,x:6,y:6,zFt:0,currentHp:500,maxHp:500,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:false};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const ground={encounter:geometry.encounter,tileMap:geometry.tileMap,strike:{...geometry,turnOwnerId:caster.id}};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name==='Animated Assault')!;
+ const request=compiledAreaSpellRequest('assault',{actorId:caster.id,optionKey:option.key,rank:2,actionCost:2},{x:6,y:6},initial.state,option.spell,geometry)!;
+ const cast=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>.01});
+ assert.equal(cast.status,'completed',JSON.stringify(cast));
+ const hp=cast.snapshot.state.find(c=>c.id===foe.id)!.currentHp;assert.ok(hp<500);
+ const [zone]=sustainableTerrain(cast.snapshot.state,geometry.encounter,caster.id);
+ assert.deepEqual(zone.sustain,{remainingEnds:2,spent:true});assert.equal(zone.damage?.formula,'1d10');assert.equal(zone.damage?.trigger,'sustain');
+ // Sustaining on the casting turn renews only; this round's repeat was the cast.
+ const same=dispatchCombatAction(cast.snapshot,sustainTerrainRequest('sustain-1',caster.id,zone.id),cast.snapshot.revision,ground,{next:()=>.01});
+ assert.equal(same.route.route,'resolver');assert.equal(same.route.result.status,'completed',JSON.stringify(same.route.result));
+ assert.equal(same.snapshot.state.find(c=>c.id===foe.id)!.currentHp,hp);assert.equal(same.snapshot.state.find(c=>c.id===caster.id)!.actionsRemaining,0);
+ validateCombatTerrainHistory(same.snapshot.state,same.snapshot.receipts,geometry.encounter);
+ const turn=(snap:typeof same.snapshot,owner:string,round:number,id:string)=>{
+  const out=executeEndTurn(snap,endTurnRequest(id,owner),{turnOwnerId:owner,round,encounterId:geometry.encounter.id,encounterStartSeconds:0,sizeGeometry:{encounter:geometry.encounter,tileMap:geometry.tileMap},auraGeometry:{encounter:geometry.encounter,lightSources:[],darknessZones:[]}},snap.revision,{next:()=>.5});
+  assert.equal(out.status,'completed',JSON.stringify(out));return out.snapshot;
+ };
+ const next=turn(turn(same.snapshot,caster.id,1,'end-1'),foe.id,1,'end-2');
+ assert.deepEqual(sustainableTerrain(next.state,geometry.encounter,caster.id)[0].sustain,{remainingEnds:1,spent:false});
+ validateCombatTerrainHistory(next.state,next.receipts,geometry.encounter);
+ // Next round: the first Sustain repeats the area damage (1d10 rolls 1; natural 1 critically fails).
+ const repeat=dispatchCombatAction(next,sustainTerrainRequest('sustain-2',caster.id,zone.id),next.revision,ground,{next:()=>.01});
+ assert.equal(repeat.route.result.status,'completed',JSON.stringify(repeat.route.result));
+ const events=repeat.route.route==='resolver'&&repeat.route.result.status==='completed'?repeat.snapshot.receipts.at(-1)!.events:[];
+ assert.equal(events.find(e=>e.type==='check.degree')?.data.degree,'criticalFailure');
+ assert.equal(repeat.snapshot.state.find(c=>c.id===foe.id)!.currentHp,hp-2);
+ validateCombatTerrainHistory(repeat.snapshot.state,repeat.snapshot.receipts,geometry.encounter);
+ const again=dispatchCombatAction(repeat.snapshot,sustainTerrainRequest('sustain-3',caster.id,zone.id),repeat.snapshot.revision,ground,{next:()=>.01});
+ assert.equal(again.snapshot.state.find(c=>c.id===foe.id)!.currentHp,hp-2,'only the first Sustain each round repeats');
+ // Without a Sustain this turn, the zone ends at the end of the caster's turn.
+ const lapsed=turn(next,caster.id,2,'end-3');
+ assert.equal(sustainableTerrain(lapsed.state,geometry.encounter,caster.id).length,0);
+ validateCombatTerrainHistory(lapsed.state,lapsed.receipts,geometry.encounter);
+}
+console.log('Animated Assault: native Sustain repeats the area save once per round; unsustained zone lapses.');

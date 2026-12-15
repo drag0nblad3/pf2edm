@@ -37,10 +37,12 @@ export const sourceContracts={
   const d=i.damage,clock=i.duration;
   const next=exact(clock,['boundary','owner','turn'])&&['start','end'].includes(clock.boundary)&&['origin','recipient'].includes(clock.owner)&&clock.turn==='next'&&(i.anchor==='target-space'||clock.owner==='origin');
   const rounds=exact(clock,['value','unit'])&&clock.unit==='round'&&pos(clock.value)&&clock.value<=600;
+  // A sustained cast area (Animated Assault): its only trigger is the caster's Sustain, capped at the spell's rounds.
+  const sustained=exact(clock,['sustained','value','unit'])&&clock.sustained===true&&clock.unit==='round'&&pos(clock.value)&&clock.value<=600&&i.anchor==='cast-area'&&!i.difficult&&!i.balance&&d?.trigger==='sustain';
   const b=i.balance;
-  if(!exact(i,['anchor','difficult','duration'],['damage','balance'])||!['target-space','target-and-adjacent','cast-area'].includes(i.anchor)||typeof i.difficult!=='boolean'||!i.difficult&&!d&&!b||!(next||rounds)||
+  if(!exact(i,['anchor','difficult','duration'],['damage','balance'])||!['target-space','target-and-adjacent','cast-area'].includes(i.anchor)||typeof i.difficult!=='boolean'||!i.difficult&&!d&&!b||!(next||rounds||sustained)||(d?.trigger==='sustain')!==sustained||
     b!==undefined&&(!exact(b,['statistic','alternativeSkill'])||b.statistic!=='reflex'||b.alternativeSkill!=='acrobatics'||i.anchor!=='cast-area')||
-    d!==undefined&&(!exact(d,['formula','type','trigger'],['save'])||!incrementFormula(d.formula)||!['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'].includes(d.type)||!['enter-square','enter-area','start-turn','end-turn','enter-area-or-start-turn'].includes(d.trigger)||
+    d!==undefined&&(!exact(d,['formula','type','trigger'],['save'])||!incrementFormula(d.formula)||!['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'].includes(d.type)||!['enter-square','enter-area','start-turn','end-turn','enter-area-or-start-turn','sustain'].includes(d.trigger)||
     d.save!==undefined&&(!exact(d.save,['statistic','basic'])||!['fortitude','reflex','will'].includes(d.save.statistic)||d.save.basic!==true)))return issue('Expected bounded ground terrain, explicit trigger and finite turn duration');
   return {scope:i.anchor==='cast-area'?'action':'target',operation:'terrain.zone',data:i,requires:['owning-application','authoritative-area-cells','duration-policy','terrain-contact-authority',...(d?.save||b?['original-save-dc']:[])]};
  },
