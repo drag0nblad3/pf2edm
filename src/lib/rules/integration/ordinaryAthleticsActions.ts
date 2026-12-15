@@ -27,6 +27,7 @@ import {hasActionGrant} from '../imports/actionGrants';
 import {maneuverWeaponItemModifier} from '../imports/wornItemModifiers';
 import {resolveSkillAssurance} from '../exploration/medicineFeats';
 import {computeMAP} from '../../pf2eRules';
+import {combatEffectClock} from './reviewedAuraBoundary';
 import {maneuverDefenseDC,resolveAthleticsDefenseDC,resolveTargetedCombatSkillCheck} from '../combat/statistics';
 import {stylishCombatantBonus} from './dedicationCombatEffects';
 import {monsterHunterCandidates,consumeMonsterHunterReward} from './monsterHunter';
@@ -87,7 +88,7 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
   {source:'Outwit',type:'circumstance',value:outwitSkillBonus(actor,target.id,'athletics')},
   ...monsterHunterCandidates(actor,'Monster Hunter',target.id),
   {source:'guidance',type:'status',value:guidanceBonus(actor.conditions)}
- ]).total;
+ ],combatEffectClock(state,g)).total;
  if(!Number.isSafeInteger(modifier))return;
  const harderFall=kind==='trip'&&!ranged&&classFeatHarderFall(actor,isOffGuardAgainst(target,actor,[...state],true).offGuard);
  return {actor,target,reach,freeHand:!weapon,dc,fixed,modifier,bravado,map,ranged,harderFall};

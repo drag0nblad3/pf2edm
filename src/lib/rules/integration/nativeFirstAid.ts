@@ -6,6 +6,7 @@ import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {checkedDie,dieRollerFromRandom,evaluateCheckDegree,resolveFlatCheck,type DieRoller} from '../resolution/checks';
 import {actionDisruption} from '../effects/conditionChecks';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
+import {combatEffectClock} from './reviewedAuraBoundary';
 import {battleMedicineToolkit,combatToolkitCheck} from './combatToolkits';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
@@ -58,12 +59,12 @@ function eligible(state:readonly Combatant[],actorId:string,targetId:string|unde
  const kit=battleMedicineToolkit(actor),choice=firstAidChoices(target).find(c=>c.mode===mode);
  const fixed=assured?assuranceResult(actor,'medicine',actor.level,actor.skillRanks?.medicine??0):undefined;
  if(!kit||!choice||assured&&fixed===undefined)return;
- return {actor,target,kit,choice,fixed,assured};
+ return {actor,target,kit,choice,fixed,assured,effectClock:combatEffectClock(state,g)};
 }
 type Plan=NonNullable<ReturnType<typeof eligible>>;
 function resolve(state:readonly Combatant[],p:Plan,g:StrikeGeometry,roll:DieRoller){
  const natural=p.assured?10:checkedDie(roll,20);
- const total=p.fixed??natural+combatToolkitCheck(p.actor,'medicine',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)}],'administer-first-aid');
+ const total=p.fixed??natural+combatToolkitCheck(p.actor,'medicine',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)}],'administer-first-aid',p.effectClock);
  const degree=evaluateCheckDegree(natural,total,p.choice.dc);
  let next=state.map(c=>c.id===p.actor.id&&!p.assured?{...c,conditions:consumeGuidance(c.conditions)}:c);
  let recovery=false,damage=0;

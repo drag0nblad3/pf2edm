@@ -65,7 +65,7 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  const attackerId=environmental?undefined:context.originId;
  const split=partitionSpellOutcomeConditions(outcome.conditions);
  const origin=context.applicationId?{sourceId:context.originId,applicationId:context.applicationId}:undefined;
- const beforeDamage=settleRegenerationConditionOutcome(state,context.targetId,context.turnOwnerId,context.regeneration,protectedByRegeneration=>settleSpellOutcomeConditions(state,context.targetId,split.before,origin,protectedByRegeneration));
+ const beforeDamage=settleRegenerationConditionOutcome(state,context.targetId,context.turnOwnerId,context.regeneration,protectedByRegeneration=>settleSpellOutcomeConditions(state,context.targetId,split.before,origin,protectedByRegeneration,context.nowSeconds));
  state=beforeDamage;
  const initialTarget=state.find(c=>c.id===context.targetId)!;
  const incoming=outcome.packets.reduce((sum,p)=>sum+p.amount,0);
@@ -88,7 +88,7 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  const totals=new Map<ConditionInstance['name'],number>();
  for(const increase of outcome.conditionIncreases??[])totals.set(increase.name,(totals.get(increase.name)??getConditionValue(recipient,increase.name))+increase.amount);
  const grants=[...split.after,...[...totals].map(([name,value])=>({name,value}))];
- const final=settleRegenerationConditionOutcome(result.state,context.targetId,context.turnOwnerId,context.regeneration,protectedByRegeneration=>settleSpellOutcomeConditions(result.state,context.targetId,grants,origin,protectedByRegeneration));
+ const final=settleRegenerationConditionOutcome(result.state,context.targetId,context.turnOwnerId,context.regeneration,protectedByRegeneration=>settleSpellOutcomeConditions(result.state,context.targetId,grants,origin,protectedByRegeneration,context.nowSeconds));
  const breathEventId=context.damagingSaveEventId??context.applicationId;
  const afterBreath=context.criticalDamagingSave===true&&incoming>0&&breathEventId&&context.tileMap?final.map(a=>a.id===context.targetId?applyAquaticAirLoss(a,context.tileMap,breathEventId+':save:'+a.id,'critical-damaging-save'):a):final;
  return {...result,state:afterBreath,damageRecipientId:protection?.lifelinkOwnerId??context.targetId};

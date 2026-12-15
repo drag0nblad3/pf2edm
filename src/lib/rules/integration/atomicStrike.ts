@@ -290,7 +290,7 @@ export function resolvePilotStrike(
  const issues=strikePilotIssues(state,instance.actorId,targetId,weaponId,geometry,mode,0,!!options.reactionPaid,instance.actionId,options.individualDamageWindow===true);
  if(issues.length)throw Error(issues.join('; '));
  const prelude=instance.actionId===GORILLA_POUND?settleMonkPrelude(state,instance,targetId,'demoralize',random):undefined;
- if(prelude)for(const change of prelude.changes)state=applyStrikeChange(state,change);
+ if(prelude)for(const change of prelude.changes)state=applyStrikeChange(state,change,undefined,undefined,geometry);
  const readState=geometry.legacyDynamicStrike?projectCombatReadState(state,geometry.tileMap):projectAffixedWeaponRunes(state);
  const attacker=readState.find(c=>c.id===instance.actorId)!,target=readState.find(c=>c.id===targetId)!,weapon=attacker.weapons.find(w=>w.id===weaponId)!;
  if(options.damageTypeChoice!==undefined&&(mode!=='ordinary'||instance.actionId!==STRIKE||attacker.side!=='pc'||!versatileStrikeDamageType(weapon,options.damageTypeChoice)))throw Error('Invalid Strike damage type choice');
@@ -310,7 +310,7 @@ export function resolvePilotStrike(
  let working=[...state];
  const append=(type:string,entityId:string,data:StateChange['data'])=>{
    const change={id:instance.id+':'+type,type,entityId,source:strikeSource,data};
-   working=type===AUTHORED_NPC_STOCK?applyAuthoredNpcStockChange(working,change,geometry):applyStrikeChange(working,change,undefined,change.type==='strike.reaction'?geometry.encounter.id:undefined);changes.push(change);
+   working=type===AUTHORED_NPC_STOCK?applyAuthoredNpcStockChange(working,change,geometry):applyStrikeChange(working,change,undefined,change.type==='strike.reaction'?geometry.encounter.id:undefined,geometry);changes.push(change);
  };
  if(mode==='reaction'&&!options.reactionPaid)append('strike.reaction',attacker.id,grindylowReactionDebit(attacker,weapon,geometry.encounter.id));
  if((mode!=='reaction'||actsOnOwnerTurn(attacker,geometry.turnOwnerId))&&!options.deferMap&&!exacting)append('strike.debit',attacker.id,{cost:0,map:vicious?2:1,kind:'strike'});
@@ -349,7 +349,7 @@ export function resolvePilotStrike(
       if(instance.actionId===COMBAT_ASSESSMENT)append('strike.assessment',attacker.id,{targetId,bonus:-1});
      if(exacting)append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
      if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:'failure'});
-     if(instance.actionId===SUPLEX){const release=suplexSettlement(instance.id,attacker.id,targetId,weaponId,'flatFailure');working=applyStrikeChange(working,release);changes.push(release);}
+     if(instance.actionId===SUPLEX){const release=suplexSettlement(instance.id,attacker.id,targetId,weaponId,'flatFailure');working=applyStrikeChange(working,release,undefined,undefined,geometry);changes.push(release);}
      events.push(event(instance,'check.after',targetId,{kind:'flat',natural:flat.natural,dc:flat.dc,success:false}));
      return {status:'continue' as const,changes,events,trace:[],state:working};
    }
@@ -455,7 +455,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  let working=[...state];
  const append=(type:string,entityId:string,data:StateChange['data'])=>{
    const change={id:instance.id+':'+type,type,entityId,source:strikeSource,data};
-   working=applyStrikeChange(working,change);changes.push(change);
+   working=applyStrikeChange(working,change,undefined,undefined,geometry);changes.push(change);
  };
  const check=settlePendingStrikeRoll(plan);
  const mode=instance.mode==='reaction'?'reaction':'ordinary';
@@ -472,18 +472,18 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    const condition=staggeringFireCondition(attacker.id,targetId,check.degree==='criticalSuccess');
    if(!explicitConditionImmunity(target,condition)){
     const rider:StateChange={id:instance.id+':staggering-fire',type:'strike.condition',entityId:targetId,source:staggeringFireSource,data:{condition:json(condition)}};
-    working=applyStrikeChange(working,rider);changes.push(rider);
+    working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
     events.push({...event(instance,'condition.apply',targetId,{condition:condition.name,value:condition.value??1}),id:rider.id,actionId:STAGGERING_FIRE});
    }
  }
  if(instance.actionId===ELBOW_BREAKER&&hit){
    const rider=elbowBreakerSettlement(instance.id,attacker,target,weaponId,check.degree==='criticalSuccess');
-   working=applyStrikeChange(working,rider);changes.push(rider);
+   working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
    if(!explicitConditionImmunity(target,{name:'Disarmed'}))events.push({...event(instance,'condition.apply',targetId,{condition:'Disarmed',value:check.degree==='criticalSuccess'?2:1}),id:rider.id,actionId:ELBOW_BREAKER});
  }
  if(instance.actionId===SUPLEX){
    const release=suplexSettlement(instance.id,attacker.id,targetId,weaponId,check.degree);
-   working=applyStrikeChange(working,release);changes.push(release);
+   working=applyStrikeChange(working,release,undefined,undefined,geometry);changes.push(release);
    if(hit&&!explicitConditionImmunity(target,{name:'Prone'}))events.push({...event(instance,'condition.apply',targetId,{condition:'Prone'}),id:release.id+':prone',actionId:SUPLEX});
  }
  if(check.degree==='criticalSuccess'){
@@ -498,7 +498,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
     const condition:ConditionInstance={name:'Off-Guard',sourceId:attacker.id,fighterPressOffGuard:true,durationRounds:1,expiresOnId:attacker.id,expiresAt:'end'};
     if(!explicitConditionImmunity(target,condition)){
       const rider:StateChange={id:instance.id+':press-off-guard',type:'strike.condition',entityId:targetId,source:{id:instance.actionId,kind:'feat',name:instance.actionId===BRUTISH_SHOVE?'Brutish Shove':'Dragging Strike'},data:{condition:json(condition)}};
-      working=applyStrikeChange(working,rider);changes.push(rider);
+      working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
       events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:instance.actionId});
     }
     // Optional movement remains manual.
@@ -530,7 +530,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    );
    if(instance.actionId===WOLF_DRAG&&!explicitConditionImmunity(target,{name:'Prone'})){
      const rider:StateChange={id:instance.id+':wolf-drag-prone',type:'strike.condition',entityId:targetId,source:{id:WOLF_DRAG,kind:'feat',name:'Wolf Drag'},data:{condition:json({name:'Prone'})}};
-     working=applyStrikeChange(working,rider);changes.push(rider);
+     working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
      events.push({...event(instance,'condition.apply',targetId,{condition:'Prone'}),id:rider.id,actionId:WOLF_DRAG});
    }
    if(damage.hunterUpdate)append('strike.hunter',attacker.id,{round:damage.hunterUpdate.hunterHitRound,hits:damage.hunterUpdate.hunterHits});
@@ -543,28 +543,28 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
    }
    for(const [index,condition] of [...(specialization?.conditions??[]),...propertyRuneCriticalConditions(attacker,weapon,target,critical,geometry.turnOwnerId)].entries()){
      const delta:StateChange={id:instance.id+':crit-spec:condition:'+index,type:'strike.condition',entityId:targetId,source:strikeSource,data:{condition:json(condition)}};
-     working=applyStrikeChange(working,delta);changes.push(delta);
+     working=applyStrikeChange(working,delta,undefined,undefined,geometry);changes.push(delta);
      events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:instance.id+':crit-spec:condition:'+index,actionId:'critical-specialization'});
    }
    if(instance.actionId===COMBAT_GRAB){
       const condition:ConditionInstance={name:'Grabbed',sourceId:attacker.id,combatGrabHold:true,endsOutsideSourceHandReach:true,durationRounds:2,expiresOnId:attacker.id,expiresAt:'end'};
       if(!explicitConditionImmunity(target,condition)){
         const rider:StateChange={id:instance.id+':combat-grab',type:'strike.condition',entityId:targetId,source:{id:COMBAT_GRAB,kind:'feat',name:'Combat Grab'},data:{condition:json(condition)}};
-        working=applyStrikeChange(working,rider);changes.push(rider);
+        working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
         events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:COMBAT_GRAB});
       }
     }
     if(instance.actionId===ASSISTING_SHOT){
       const condition:ConditionInstance={name:'Assisting Shot',value:critical?2:1,sourceId:attacker.id,durationRounds:1,expiresOnId:attacker.id,expiresAt:'start'};
       const rider:StateChange={id:instance.id+':assisting-shot',type:'strike.condition',entityId:targetId,source:{id:ASSISTING_SHOT,kind:'feat',name:'Assisting Shot'},data:{condition:json(condition)}};
-      working=applyStrikeChange(working,rider);changes.push(rider);
+      working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
       events.push({...event(instance,'condition.apply',targetId,{condition:condition.name,value:condition.value??1}),id:rider.id,actionId:ASSISTING_SHOT});
     }
     if(instance.actionId===SNAGGING_STRIKE){
      const condition:ConditionInstance={name:'Off-Guard',sourceId:attacker.id,endsOutsideSourceHandReach:true,durationRounds:1,expiresOnId:attacker.id,expiresAt:'start'};
      if(!explicitConditionImmunity(target,condition)){
        const rider:StateChange={id:instance.id+':snagging-strike:off-guard',type:'strike.condition',entityId:targetId,source:{id:'feats:mWCiu9Hl1WxajSLa',kind:'feat',name:'Snagging Strike'},data:{condition:json(condition)}};
-       working=applyStrikeChange(working,rider);changes.push(rider);
+       working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
        events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:SNAGGING_STRIKE});
      }
    }

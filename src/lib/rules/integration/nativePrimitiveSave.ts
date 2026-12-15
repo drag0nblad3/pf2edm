@@ -1,5 +1,5 @@
 import {commanderBannerFearModifiers,type BannerGeometry} from './commanderBannerAura';
-import type {Combatant,SaveKey} from '../../../types/pf2e';
+import type {Combatant,SaveKey,SpellEntry} from '../../../types/pf2e';
 import type {ActionDefinition,Json,RuleSource} from '../core/contracts';
 import type {EffectInvocation} from '../core/effectRegistry';
 import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
@@ -31,6 +31,9 @@ export interface NativeSaveAuthority{
  /** When a delegated actor uses its controller's class statistic, the
   * source owner must be explicitly authorized by the action-specific port. */
  readonly classDcOwnerId?:string;
+ /** Reviewed cast profile, supplied by the spell action owner after source/rank validation.
+  * The compiled check's bound rank and traits remain authoritative. */
+ readonly spellProfile?:Pick<SpellEntry,'publishedSpellSourceId'|'saveModifiers'|'damageFormula'|'damageComponents'|'persistentDamage'|'saveOutcomes'>;
  readonly adjustments?:ScopedSpellCheckAdjustments;
  readonly extra?:readonly NumericModifier[];
 }
@@ -99,10 +102,12 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
     if(!origin)throw Error('Missing native save origin');
     const adjustments='adjustments' in authority?authority.adjustments:undefined;
     if(data.kind==='spell'){
-     const save=resolveSpellSave(origin,recipient,data.spell,data.statistic,natural,authority.dc,extra,adjustments);
+     const profile='spellProfile' in authority?authority.spellProfile:undefined;
+     if(profile&&profile.publishedSpellSourceId!==v.action.definition.source.id)throw Error('Unbound spell save profile');
+     const save=resolveSpellSave(origin,recipient,{...profile,...data.spell},data.statistic,natural,authority.dc,extra,adjustments);
      if(!('alternativeSkill' in data)||!data.alternativeSkill)return save;
      // "A Reflex save or an Acrobatics check": the creature uses the better statistic.
-     const skill=getEffectiveSkill(recipient,data.alternativeSkill),total=natural+skill;
+     const skill=getEffectiveSkill(recipient,data.alternativeSkill,adjustments.effectClock),total=natural+skill;
      return total>save.rollTotal?{...save,rollTotal:total,degree:evaluateCheckDegree(natural,total,authority.dc),statistic:data.alternativeSkill}:save;
     }
     const check=resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,[...extra,...monsterHunterCandidates(recipient,'Monster Warden',origin.id)],origin.traits,{...adjustments,damaging:data.damaging,magical:data.traits.includes('magical')});

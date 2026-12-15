@@ -1,3 +1,4 @@
+import {strikeDamageInput} from './strikeDamageInput';
 import {settleInnerFireStrike} from './innerFireContact';
 import {settleTigerPush} from './tigerSlashPush';
 import {settleMetalContact} from './metalJunctionContact';
@@ -29,7 +30,7 @@ export interface PendingStrikeDamage { tigerPushWeaponId?:string; aquaticResista
 export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority,geometry?:StrikeGeometry){
  const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
  const roll=dieRollerFromRandom(random);
- const input={targetId:plan.targetId,rawDamage:amount,damageType:plan.damageType,isCrit:plan.critical,extra:{aquaticResistance:plan.aquaticResistance,lifelinkOwnerId:plan.lifelinkOwnerId,packets:plan.packets,persistent:plan.persistent,attackerId:plan.attackerId,physicalAttack:true,strike:true,criticalAttack:plan.criticalAttack??plan.critical,blockHardness:plan.blockHardness,magicShieldHardness:plan.magicShieldHardness,phaseFamiliarResistance:plan.phaseFamiliarResistance,nonlethal:plan.nonlethal,orcFerocity:plan.orcFerocity,damageSource:plan.damageSource,boneArmor:plan.boneArmor,sacrifice:plan.sacrifice}};
+ const input=strikeDamageInput(plan,geometry?.nowSeconds);
  const authority=directRegenerationDamageAuthority(regeneration,plan.targetId,!!plan.boneArmor);
  const settledDamage=applyCombatDamage([...state],input,plan.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},authority);
  const metalWeapon=geometry&&instance.mode==='ordinary'&&instance.actionId===STRIKE&&!plan.lifelinkOwnerId&&!plan.sacrifice&&!plan.splashFollowup&&plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined;
@@ -67,7 +68,7 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
    const condition:ConditionInstance={name:'Frightened',value:plan.critical?2:1};
    if(!explicitEffectTraitImmunities(defender,['fear','emotion','mental']).length&&!defender.immunities?.some(i=>i.trim().toLowerCase()==='emotion')&&!explicitConditionImmunity(defender,condition)){
      const rider:StateChange={id:instance.id+':intimidating-strike:fear',type:'strike.condition',entityId:plan.targetId,source:{id:'feats:lkcM4V3VDAtjlR9P',kind:'feat',name:'Intimidating Strike'},data:{condition:json(condition)}};
-     const settled=applyStrikeChange(preview.state,rider);
+     const settled=applyStrikeChange(preview.state,rider,undefined,undefined,geometry);
      events.push({...event(instance,'condition.apply',plan.targetId,{condition:'Frightened',value:condition.value??1}),id:rider.id,actionId:INTIMIDATING_STRIKE});
      return complete([change,rider],events,settled);
    }

@@ -15,7 +15,7 @@ import {campaignProbeCoverage,inventoryCampaignScenes} from './campaign-census-p
 import {createLabelIdentity} from './campaign-census-identity.mjs';
 export {noteCovered,foundryAction};
 
-export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes, enemyAbilities, enemyTurns, enemyArchive, integrability, contentDni, hazardProbes}) {
+export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes, enemyAbilities, enemyTurns, enemyArchive, integrability, contentDni, hazardProbes, sceneProbes}) {
   const entries = [], seen = new Set();
   const sourceReview=createCampaignSourceReview(archiveSources);
   const ownedSources=new Map(archiveSources.filter(r=>['feats','class-features','ancestry-features'].includes(r.pack)).map(r=>[r.id,r]));
@@ -28,6 +28,13 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
     if (!id) continue;
     if (evidence.has(id)) throw Error('Duplicate player source '+id);
     evidence.set(id,row);
+  }
+  const sceneEvidence=new Map();
+  for(const p of arr(sceneProbes)){
+    if(!['exploration-check','dialogue-check','puzzle-bypass','alternate-route','puzzle-mechanism'].includes(p.kind))continue;
+    const id=key(p.session,p.nodeId,p.kind,p.occurrence),rows=sceneEvidence.get(id)??[];
+    if(rows.some(r=>r.level===p.level))throw Error('Duplicate scene probe '+id);
+    rows.push(p);sceneEvidence.set(id,rows);
   }
   const roots = new Map(enemyAudit.roots.map(r=>[r.id,r]));
   const placements = new Map(enemyAudit.placements.map(p=>[p.placement,p]));
@@ -193,7 +200,28 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         addPartyEquipment({pc,where,weaponProbes,defense,equipmentSources,identity,sourceReview,add,noMechanics});
       }
     }
+    const addSceneCheck=(nodeId,kind,occurrence,name)=>{
+      const rows=sceneEvidence.get(key(sn,nodeId,kind,occurrence))??[];
+      const exact=rows.filter(r=>r.name===name);
+      const pass=exact.some(r=>r.status==='scoped-pass'&&!arr(r.issues).length);
+      const blockers=['scene-lifecycle-verification-required',
+        ...(rows.length!==exact.length?['probe:scene-identity-mismatch']:[]),
+        ...(!exact.length?['probe:scene-not-run']:exact.flatMap(r=>[...(r.status==='scoped-pass'?[]:['probe:scene-'+r.status]),...arr(r.issues)]))];
+      add({session:sn,nodeId},kind,occurrence,name,null,pass?'partial':'manual',blockers,
+        {sceneProbe:exact,...(pass?{sceneScopeVerified:true}:{})});
+    };
+    for(const [i,r] of arr(session.alternateRoutes).entries())addSceneCheck(r.fromNodeId,'alternate-route',String(i),r.label??r.targetNodeId);
     for (const [nodeId,node] of Object.entries(session.nodes)) {
+      if(node.type==='exploration'){
+        for(const h of arr(node.hotspots))if(h.skill||h.dc!==undefined||h.alternateLore||h.checkAction||h.isSecret||h.squeeze||h.utilitySpell)
+          addSceneCheck(nodeId,'exploration-check',h.id,h.label);
+        if(node.optionalPuzzle){
+          addSceneCheck(nodeId,'puzzle-mechanism',node.optionalPuzzle.id,node.optionalPuzzle.title);
+          if(node.optionalPuzzle.bypassSkill)addSceneCheck(nodeId,'puzzle-bypass',node.optionalPuzzle.id,node.optionalPuzzle.title);
+        }
+      }
+      if(node.type==='conversation')for(const [turnId,turn] of Object.entries(node.turns??{}))for(const o of arr(turn.options))
+        if(o.skill||o.isSecret||o.checkAction||o.dc!==undefined)addSceneCheck(nodeId,'dialogue-check',turnId+':'+o.id,o.label);
       // A published placement is distinct from an environmental tile. Count
       // it once per scene, not per party level, character or simulator run.
       for(const h of arr(node.hazardPlacements)){
@@ -289,8 +317,8 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const integrabilityCounts=Object.fromEntries(unique(entries.filter(e=>e.integrability).map(e=>e.integrability.status)).map(st=>[st,entries.filter(e=>e.integrability?.status===st).length]));
   const implementation=campaignImplementationCrosswalk(entries,playerReport,contentDni);
   return {schemaVersion:1,revision,...(implementation?{implementation}:{}),registryAdmission,implicitClassFeatures,integrabilityCounts,dniOccurrences,registryRootWorklist,sourceReviewByKind,sourceReviewWorklist,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
-    scope:'Default authored active party at each session level; all combat nodes, placements, abilities, strikes, explicit hazard tiles and authored published hazard placements, including conditional routes. Occurrences, not unique roots.',
-    limitations:['Automated means default-on registry admission of the whole exact source (handler-proven element types). Other reviewed or scoped evidence remains partial until its route is native and default-on. A placed enemy Strike is automated when its weapon passes every static native Strike gate (strikeWeaponNativeIssues); context-dependent windows can still route an individual Strike to the legacy board path at runtime. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched/decorated feature labels and equipment stay unresolved.','Gear whose exact source states no rule is listed under noCombatMechanics, outside counts.','Published hazard placements are counted separately from terrain tiles; a bounded simulator run is scoped evidence only, not full lifecycle automation. Narrative-only hazards without placements, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
+    scope:'Default authored active party at each session level; all combat nodes, placements, abilities, strikes, explicit hazard tiles, authored published hazard placements, exploration checks, dialogue checks, puzzle mechanisms and bypasses, and conditional routes. Occurrences, not unique roots.',
+    limitations:['Automated means default-on registry admission of the whole exact source (handler-proven element types). Other reviewed or scoped evidence remains partial until its route is native and default-on. A placed enemy Strike is automated when its weapon passes every static native Strike gate (strikeWeaponNativeIssues); context-dependent windows can still route an individual Strike to the legacy board path at runtime. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched/decorated feature labels and equipment stay unresolved.','Gear whose exact source states no rule is listed under noCombatMechanics, outside counts.','Scoped scene probes verify checks or route selection, not full story progression or reward settlement. Published hazard placements are counted separately from terrain tiles; a bounded simulator run is scoped evidence only, not full lifecycle automation. Narrative-only hazards without placements, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
     noCombatMechanics:{total:noMechanicsEntries.length,entries:noMechanicsEntries},
     counts:counts(entries),byKind,bySession,priorities,probeCoverage:campaignProbeCoverage(entries),sceneInventory:inventoryCampaignScenes(sessions),findings:enemyAudit.findings,entries};
 }

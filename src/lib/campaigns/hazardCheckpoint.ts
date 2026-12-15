@@ -10,10 +10,9 @@ import {restoreSimpleHazardState,type BoundSimpleHazard} from '../rules/explorat
 import type {BoundBasicSaveHazard} from '../rules/exploration/hazardBasicSave';
 type SettledHazard=BoundSimpleHazard|BoundBasicSaveHazard;
 import {projectSessionTemporaryHp} from '../rules/integration/sessionTemporaryHp';
-import {combatVitality,dyingAfterDamage} from '../rules/integration/dyingState';
+import {combatVitality,dyingAfterDamage,damageKnockoutConditions} from '../rules/integration/dyingState';
 import {isMassiveDamage} from '../rules/effects/vitality';
 import {absorbTemporaryHP} from '../rules/resolution/damage';
-import {addOrUpdateCondition,removeCondition} from '../combatEngine';
 import {awardHazardResolutionXp} from './hazardRewards';
 
 const equal=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a??null)) as Json,JSON.parse(JSON.stringify(b??null)) as Json);
@@ -34,9 +33,7 @@ function knockoutConditions(old:Combatant,updated:Combatant,damage:number,critic
  const dying=dyingAfterDamage(old,critical);
  let expected=old.conditions;
  if(!massive){
-  expected=addOrUpdateCondition(removeCondition(expected,'Dying'),{name:'Dying',value:dying.value});
-  expected=addOrUpdateCondition(expected,{name:'Prone'});
-  expected=addOrUpdateCondition(expected,{name:'Unconscious'});
+  expected=damageKnockoutConditions(expected,dying.value);
  }
  if(updated.defeated!==(massive||dying.dead)||!equal(expected,updated.conditions)||
     updated.actionsRemaining!==0||updated.reactionAvailable!==false||updated.quickenedAction!==false)return;

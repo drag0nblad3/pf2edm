@@ -11,7 +11,7 @@ import {STRIKE_FOLLOWUP,IMPROVED_GRAB,holdPolicy,pronePolicy,type FollowupPolicy
 import {publishedManeuverWeapon,maneuverAthleticsActor} from './publishedManeuverSources';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {getEffectiveSkill,getEffectiveSave,resolveAthleticsDefenseDC} from '../combat/statistics';
-import {addOrUpdateCondition} from '../combat/conditionState';
+import {applyCombatConditionGrants} from './combatConditionGrants';
 import {withinCreatureReach,creatureSizeRank} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {explicitConditionImmunity} from './creatureImmunity';
@@ -60,7 +60,7 @@ export function applyStrikeFollowup(state:readonly Combatant[],change:StateChang
  if(damageRequired?(d.amount<1||d.amount>p.criticalDamageDie):d.amount!==0)throw Error('Invalid strike followup damage');
  const outcome=d.degree==='criticalSuccess'?p.criticalSuccess:d.degree==='success'?p.success:'none';
  const next=state.map(c=>{
-  if(c.id===a.id)return {...c,lastStrikeHit:undefined,conditions:d.degree==='criticalFailure'&&p.criticalFailureSelf==='Prone'&&!explicitConditionImmunity(c,{name:'Prone'})?addOrUpdateCondition(c.conditions,{name:'Prone'}):c.conditions};
+  if(c.id===a.id)return {...(d.degree==='criticalFailure'&&p.criticalFailureSelf==='Prone'?applyCombatConditionGrants(c,[{name:'Prone'}]):c),lastStrikeHit:undefined};
   if(c.id!==t.id||outcome==='none')return c;
   if(p.renewHold){
    const name=old?.name??outcome;
@@ -70,7 +70,7 @@ export function applyStrikeFollowup(state:readonly Combatant[],change:StateChang
    const condition:ConditionInstance={name,sourceId:a.id,holdingReachFt:meleeReachFt(a,w),...(name==='Grabbed'&&clingingHoldEligible(a,t,w)?{attachment:'clinging-suckers' as const}:{}),...(hasReviewedMultipleGrabLimbs(a)?{holdingWeaponId:w.id}:{}),durationRounds:p.holdRounds,expiresOnId:a.id,expiresAt:'end',...(grants.length?{holdModifiers:grants.map(m=>({...m}))}:{})};
    return {...c,conditions:[...c.conditions.filter(v=>v!==old),condition]};
   }
-  return {...c,conditions:addOrUpdateCondition(c.conditions,{name:outcome})};
+  return applyCombatConditionGrants(c,[{name:outcome}]);
  });
  const authority=d.amount?directRegenerationDamageAuthority(regeneration,t.id,false):undefined;
  if((d.regenerationBound===true)!==!!authority)throw Error('Followup regeneration authority mismatch');

@@ -49,7 +49,7 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  // Conditional defenses must remain distinct from ordinary all-damage resistance.
  // Material exceptions are applied to the actual physical components; an
  // independent physical resistance still works on a silver hit.
- const pit=target.id?compiledSpellEventValue(target.compiledEffects,target.id,EMBRACE_PIT_SOURCE,NONSILVER_PHYSICAL_RESISTANCE):0;
+ const pit=target.id?compiledSpellEventValue(target.compiledEffects,target.id,EMBRACE_PIT_SOURCE,NONSILVER_PHYSICAL_RESISTANCE,clock):0;
  if(pit&&context?.materials!==undefined&&context.materials.every(m=>materialTokens.has(m.trim().toLowerCase()))){
   const id=EMBRACE_PIT_SOURCE+'/physical';labels.set(id,'physical (except silver)');
   resistances.push({id,value:pit,require:['physical'],except:['material:silver']});

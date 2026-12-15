@@ -1,3 +1,4 @@
+import {combatEffectClock} from './reviewedAuraBoundary';
 import {gustingFlightChild} from './gustingSpell';
 import {clingingFollowers,clingingStepFits} from './clingingAttachment';
 import {reconcileAquaticBreath} from './aquaticBreath';
@@ -140,7 +141,7 @@ return createMovementWindowHandler<Combatant[]>({
   start:(state,invocation)=>startSpecialMovement(state,invocation),
   beforeStep:(state,invocation,from,to,index,path,random,progress)=>{
     if(path.kind==='jump'&&geometry)return resolveJumpStep(state,invocation,to,geometry,random);
-    const special=beforeSpecialMovementStep(state,invocation,from,to,index,random,ladderClimbDc(path,geometry?.tileMap));
+    const special=beforeSpecialMovementStep(state,invocation,from,to,index,random,ladderClimbDc(path,geometry?.tileMap),()=>geometry?.strike?combatEffectClock(state,geometry.strike):undefined);
     if(special.status==='disrupted')return special;
     const balance=beforeTerrainBalance(state,invocation,from,to,index,random,geometry,progress,movementMode(invocation.action.definition.id));
     return balance?{...special,...balance,changes:[...special.changes,...balance.changes],events:[...special.events,...balance.events]}:special;

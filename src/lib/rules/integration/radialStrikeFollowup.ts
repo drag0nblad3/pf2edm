@@ -1,3 +1,4 @@
+import {applyCombatConditionGrants} from './combatConditionGrants';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RuleEvent,StateChange} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
@@ -10,7 +11,6 @@ import {getTargetVisibilityState,checkCreatureLine} from '../combat/visibility';
 import {withinCreatureReach,creatureSizeRank} from '../combat/gridGeometry';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {settleRadialForcedMovement,forcedMovementPermission} from '../combat/legacyBoardMovement';
-import {addOrUpdateCondition} from '../combat/conditionState';
 import {dieRollerFromRandom,evaluateCheckDegree,resolveFlatCheck} from '../resolution/checks';
 
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
@@ -71,7 +71,7 @@ export function applyRadialFollowup(state:readonly Combatant[],change:StateChang
  // On a critical success, if the extra square crosses an unsupported
  // hazard boundary, use the already validated shorter legal displacement.
  const moved=result?.status==='manual'&&feet===10?p.trial:result;
- return (moved?.state??[...state]).map(c=>c.id===p.a.id?{...c,lastStrikeHit:undefined,conditions:v.degree==='criticalFailure'&&p.direction==='away'?addOrUpdateCondition(c.conditions,{name:'Prone'}):c.conditions}:c);
+ return (moved?.state??[...state]).map(c=>c.id===p.a.id?{...(v.degree==='criticalFailure'&&p.direction==='away'?applyCombatConditionGrants(c,[{name:'Prone'}]):c),lastStrikeHit:undefined}:c);
 }
 export function createRadialFollowupHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
  const plan=(s:readonly Combatant[],i:EffectInvocation)=>{

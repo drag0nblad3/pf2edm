@@ -2,8 +2,7 @@ import type {Combatant,ConditionName} from '../../../types/pf2e';
 import type {ActionDefinition,EffectDefinition,StateChange,RuleIssue} from '../core/contracts';
 import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import {equalJson,isJson,isNonemptyString} from '../core/predicates';
-import {addOrUpdateCondition} from '../combat/conditionState';
-import {settleCombatConditionList} from './combatConditionGrants';
+import {applyCombatConditionGrants,settleCombatConditionGrants,settleCombatConditionList} from './combatConditionGrants';
 
 import {CONDITION_TRANSITION} from './conditionTransitionDefinitions';
 export {CONDITION_TRANSITION} from './conditionTransitionDefinitions';
@@ -73,10 +72,8 @@ export function applyConditionTransition(actor:Combatant,change:StateChange,look
  const weaponId=p.operation==='apply'&&p.weapon?weaponFor(actor,d.actionId):undefined;
  if(p.operation==='apply'&&p.weapon&&!weaponId||d.weaponId!==weaponId||Object.keys(d).length!==(weaponId?4:3))
   throw Error('Invalid condition transition weapon binding');
- const conditions=p.operation==='apply'?addOrUpdateCondition(actor.conditions,
-  {name:p.name,durationRounds:p.rounds,expiresOnId:actor.id,expiresAt:'start',...(weaponId?{weaponId}:{})}):
-  actor.conditions.filter(c=>!p.names.includes(c.name));
- return settleCombatConditionList(actor,conditions);
+ if(p.operation==='apply')return applyCombatConditionGrants(actor,[{name:p.name,durationRounds:p.rounds,expiresOnId:actor.id,expiresAt:'start',...(weaponId?{weaponId}:{})}]);
+ return settleCombatConditionList(actor,actor.conditions.filter(c=>!p.names.includes(c.name)));
 }
 
 
@@ -99,9 +96,9 @@ export function applyTargetConditionTransition(state:readonly Combatant[],change
  if(typeof value!=='number'||!Number.isSafeInteger(value)||value<=0)throw Error('Invalid target condition value');
  const owned=(c:Combatant['conditions'][number])=>c.name===p.name&&(p.sourceTag==='selected'||c.sourceId===sourceId)&&c.expiresOnId===origin.id;
  if(p.exclusive==='reject'&&state.some(c=>c.conditions.some(owned)))throw Error('Source already grants an active condition');
- return state.map(c=>{
+ const cleared=state.map(c=>{
   const conditions=p.exclusive==='replace'?c.conditions.filter(k=>!owned(k)):c.conditions;
-  const next=c.id===recipientId?[...conditions,{name:p.name,value,sourceId,durationRounds:p.rounds,expiresOnId:origin.id,expiresAt:'start' as const}]:conditions;
-  return next===c.conditions?c:settleCombatConditionList(c,next);
+  return conditions.length===c.conditions.length?c:settleCombatConditionList(c,conditions);
  });
+ return settleCombatConditionGrants(cleared,recipientId,[{name:p.name,value,sourceId,durationRounds:p.rounds,expiresOnId:origin.id,expiresAt:'start'}]);
 }
