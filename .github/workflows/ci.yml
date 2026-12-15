@@ -85,9 +85,14 @@ jobs:
       run_integration_verification_typecheck: ${{ ((github.event_name == 'pull_request' && steps.filter.outputs.integration_verification_pr == 'true') || (github.event_name == 'push' && steps.filter.outputs.integration_verification_push == 'true') || github.event_name == 'workflow_dispatch') && (!(github.event_name == 'pull_request' && github.event.pull_request.draft)) }}
     steps:
     - uses: actions/checkout@v4
-      if: ${{ github.event_name == 'push' }}
+      if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
       with:
         fetch-depth: 2
+    - name: Mechanical ownership regression guard
+      if: ${{ github.event_name == 'pull_request' }}
+      run: |
+        node --test tests/mechanical-ownership.test.mjs
+        node scripts/check-mechanical-ownership.mjs --base HEAD^1
     - uses: dorny/paths-filter@v3
       if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
       id: filter
@@ -940,16 +945,9 @@ jobs:
     timeout-minutes: 30
     steps:
     - uses: actions/checkout@v4
-      with:
-        fetch-depth: 2
     - uses: actions/setup-node@v4
       with:
         node-version: '22'
-    - name: Mechanical ownership regression guard
-      if: ${{ github.event_name == 'pull_request' }}
-      run: node scripts/check-mechanical-ownership.mjs --base HEAD^1
-    - name: Mechanical ownership guard self-test
-      run: node --test tests/mechanical-ownership.test.mjs
     - uses: oven-sh/setup-bun@v2
     - run: bun install --frozen-lockfile
       id: ci_deps
