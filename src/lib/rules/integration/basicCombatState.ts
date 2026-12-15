@@ -299,7 +299,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
           c=spendRoundUse(c,burst.key,{encounterId:geometry.encounter.id,round:geometry.round});
         }
         return {
-          ...settleActionStart(c,typeof change.data.tandem==='boolean'&&typeof change.data.quickened==='boolean',
+          ...settleActionStart(c,change.data.paid===true,
             change.source.id===POISON_TOOTH||change.source.id===WOLF_KNOCKDOWN||change.source.id===MONSTER_GRAB||change.source.id===STEAL_SHADOW||isRadialFollowup(change.source.id)),
           tandemBonusAction: change.data.tandem === true ? false : c.tandemBonusAction,
           quickenedAction:change.data.quickened===true?false:c.quickenedAction
