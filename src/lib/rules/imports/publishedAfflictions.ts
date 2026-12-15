@@ -101,7 +101,7 @@ export function publishedAffliction(rootId:string){
  if(rootId===spiderSwarm.rootId){
   const root=lookupCreature(rootId);
   if(!root||root.level!==0||root.abilities.filter(a=>a.name==='Spider Swarm Venom'&&a.action==='passive'&&a.actions===null&&JSON.stringify(a.traits)===JSON.stringify(['poison'])&&a.text==="Saving Throw @Check[fortitude|dc:14]\n\n\nMaximum Duration 4 rounds\n\nStage 1 @Damage[1[poison]] and Enfeebled 1 (1 round)\n\nStage 2 @Damage[1d4[poison]] and enfeebled 1 (1 round)").length!==1||root.abilities.filter(a=>a.name==='Swarming Bites'&&a.action==='action'&&a.actions===1&&a.text===swarmText&&a.traits.length===0).length!==1)return;
-  return {source:{...spiderSwarm},save:'fortitude' as const,dc:14,review:structuredClone(swarmVenom),traits:['poison'] as readonly string[],sourceLevel:0};
+  return {source:{...spiderSwarm},save:'fortitude' as const,dc:14,review:structuredClone(swarmVenom),traits:['poison'] as readonly string[],sourceLevel:0,originTraits:[...root.traits]};
  }
  const venom=lowVenoms.find(s=>s.rootId===rootId);
  if(venom){
@@ -109,12 +109,12 @@ export function publishedAffliction(rootId:string){
   const attackEffects='attackEffects' in venom?venom.attackEffects:[venom.slug];
   if(!root||root.level!==venom.level||root.abilities.filter(a=>a.name===venom.name&&a.action==='passive'&&a.actions===null&&a.slug===venom.slug&&a.text===venom.text&&JSON.stringify(a.traits)===JSON.stringify(['poison'])).length!==1||root.strikes.filter(w=>w.id===venom.strikeId&&JSON.stringify(w.attackEffects)===JSON.stringify(attackEffects)).length!==1)return;
   const {rootId:venomRootId,itemId,slug,strikeId}=venom;
-  return {source:{rootId:venomRootId,itemId,slug,strikeId,attackEffects},save:'fortitude' as const,dc:venom.dc,review:lowVenomReview(venom),traits:['poison'] as readonly string[],sourceLevel:venom.level};
+  return {source:{rootId:venomRootId,itemId,slug,strikeId,attackEffects},save:'fortitude' as const,dc:venom.dc,review:lowVenomReview(venom),traits:['poison'] as readonly string[],sourceLevel:venom.level,originTraits:[...root.traits]};
  }
  if(rootId===waspSource.rootId){
   const root=lookupCreature(rootId);
   if(!root||root.level!==3||root.abilities.filter(a=>a.name==='Giant Wasp Venom'&&a.action==='passive'&&a.actions===null&&a.slug===waspSource.slug&&a.text===waspText&&JSON.stringify(a.traits)===JSON.stringify(['incapacitation','poison'])).length!==1||!root.strikes.some(w=>w.id===waspSource.strikeId&&w.attackEffects.includes(waspSource.slug)))return;
-  return {source:{...waspSource},save:'fortitude' as const,dc:19,review:structuredClone(waspVenom),traits:['incapacitation','poison'] as readonly string[],sourceLevel:3};
+  return {source:{...waspSource},save:'fortitude' as const,dc:19,review:structuredClone(waspVenom),traits:['incapacitation','poison'] as readonly string[],sourceLevel:3,originTraits:[...root.traits]};
  }
  const source=sources.find(s=>s.rootId===rootId),root=lookupCreature(rootId);
  if(!source||!root)return;
@@ -122,7 +122,7 @@ export function publishedAffliction(rootId:string){
  if(matches.length!==1)return;
  if('strikeId' in source&&!root.strikes.some(w=>w.id===source.strikeId&&w.attackEffects.includes(source.slug)))return;
  if('abilityItemId' in source&&!root.abilities.some(a=>a.name==='Swarming Bites'&&a.actions===1&&a.text==="Each enemy in the swarm's space takes @Damage[1d6[piercing]|options:area-damage] damage and must attempt a @Check[reflex|dc:17|basic|options:area-effect] save. A creature that fails its save is exposed to putrid plague."))return;
- return {source:{...source},save:'fortitude' as const,dc:14,review:structuredClone(putridPlague),traits:['disease'] as readonly string[],sourceLevel:root.level};
+ return {source:{...source},save:'fortitude' as const,dc:14,review:structuredClone(putridPlague),traits:['disease'] as readonly string[],sourceLevel:root.level,originTraits:[...root.traits]};
 }
 
 /** Rebind the exact source item after the exposing creature leaves combat. */

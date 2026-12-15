@@ -62,7 +62,7 @@ const time1=7300;
 const beforeDue=advancePersistentAfflictions(restored,'victim',time1-1,()=>{throw Error('Early stage save');},()=>4);
 assert.equal(beforeDue.settled,0);
 const at2=advancePersistentAfflictions(restored,'victim',time1,input=>{
- assert.equal(input.nowSeconds,time1);assert.equal(input.dc,14);assert.deepEqual(input.traits,['disease']);return 'failure';
+ assert.equal(input.nowSeconds,time1);assert.equal(input.dc,14);assert.deepEqual(input.traits,['disease']);assert.deepEqual(input.originTraits,rat.originTraits);return 'failure';
 },()=>4);
 const diseaseSickened=at2.conditions.find(c=>c.afflictionGrant?.effectId==='sickened')!;
 assert.equal(diseaseSickened.value,1);assert.equal(diseaseSickened.afflictionGrant?.recoveryLocked,true);
@@ -93,6 +93,7 @@ import type {CombatEncounterData} from '../src/types/pf2e';
 const placedRat=instantiateCreature({compendiumId:rat.source.rootId,id:'disease-rat',spawnX:1,spawnY:1});
 const encounter={id:'rat-disease-native',title:'Rat exposure',gridWidth:8,gridHeight:8,ambientLight:'bright',enemies:[placedRat],terrainTiles:[],pcSpawns:[],subtitle:'Test',description:'Disease exposure fixture',severity:'Low',xpReward:10} satisfies CombatEncounterData;
 const nativeRat=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!;
+assert.deepEqual(rat.originTraits,placedRat.traits);
 const nativeVictim={id:'comb-pc-disease-victim',name:'Disease victim',side:'pc',level:2,size:'Medium',x:2,y:1,zFt:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,actionsRemaining:3,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:12,saves:{fortitude:0,reflex:0,will:0},speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
 const tileMap=buildTileMap([]);
 const g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:nativeRat.id,nowSeconds:600,defensiveWindows:true,outcomeWindows:true}};

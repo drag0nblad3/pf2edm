@@ -96,7 +96,7 @@ const requireState=(conditions:readonly ConditionInstance[],recipientId:string)=
  const issue=persistentAfflictionIssue(conditions,recipientId);if(issue)throw Error(issue);
 };
 type Plan=ReturnType<typeof planAfflictionStageOperations>;
-export type AfflictionStageDamage={sourceItemId:string;ownerId:string;recipientId:string;nowSeconds:number;packets:ReturnType<typeof rollAfflictionStageDamage>};
+export type AfflictionStageDamage={sourceItemId:string;ownerId:string;recipientId:string;nowSeconds:number;traits:readonly string[];packets:ReturnType<typeof rollAfflictionStageDamage>};
 export type AfflictionDamagePort=(damage:AfflictionStageDamage,conditions:ConditionInstance[])=>{conditions:ConditionInstance[];dead:boolean};
 function settle(conditions:readonly ConditionInstance[],sourceItemId:string,b:Binding,command:AfflictionBoundary,plan:Plan,roll:DieRoller,damagePort?:AfflictionDamagePort){
  const old=command.kind==='expose'?undefined:command.occurrence;
@@ -122,7 +122,7 @@ function settle(conditions:readonly ConditionInstance[],sourceItemId:string,b:Bi
  const packets=rollAfflictionStageDamage(plan.operations,roll);
  if(packets.length){
   if(!damagePort)throw Error('Missing affliction stage damage authority');
-  const applied=damagePort({sourceItemId,ownerId:command.kind==='expose'?command.ownerId:old!.ownerId,recipientId:command.kind==='expose'?command.recipientId:old!.recipientId,nowSeconds:command.nowSeconds,packets},next);
+  const applied=damagePort({sourceItemId,ownerId:command.kind==='expose'?command.ownerId:old!.ownerId,recipientId:command.kind==='expose'?command.recipientId:old!.recipientId,nowSeconds:command.nowSeconds,traits:b.traits,packets},next);
   requireState(applied.conditions,command.kind==='expose'?command.recipientId:old!.recipientId);
   return {conditions:applied.conditions,dead:dead||applied.dead,reason:plan.reason};
  }
@@ -170,7 +170,7 @@ export function persistentPoisonChoices(conditions:readonly ConditionInstance[],
  });
 }
 const dueAt=(c:Carrier)=>{const b=bind(c,c.affliction.occurrence.recipientId),s=c.affliction.occurrence.lifecycle,d=b.review.definition;return Math.min(s.nextSaveAt,d.maximumSeconds===undefined?Infinity:s.startedAt+(d.onsetSeconds??0)+d.maximumSeconds);};
-type SaveAtBoundary=(input:{sourceLevel:number;conditions:readonly ConditionInstance[];save:'fortitude';dc:number;traits:readonly string[];nowSeconds:number;modifiers:readonly NumericModifier[];affliction:import('./timedConsumableEffects').AfflictionSaveContext;movement:ReturnType<typeof afflictionSaveContext>})=>SaveDegree;
+type SaveAtBoundary=(input:{sourceLevel:number;conditions:readonly ConditionInstance[];save:'fortitude';dc:number;traits:readonly string[];originTraits:readonly string[];nowSeconds:number;modifiers:readonly NumericModifier[];affliction:import('./timedConsumableEffects').AfflictionSaveContext;movement:ReturnType<typeof afflictionSaveContext>})=>SaveDegree;
 /** Settle each due boundary against the CURRENT conditions, in chronological
  * order. The enclosing campaign or encounter transaction commits the result
  * atomically, including the returned terminal vitality intent. */
@@ -188,7 +188,7 @@ export function advancePersistentAfflictions(conditions:readonly ConditionInstan
   const groups=groupsFor(next,carrier,b),needsSave=afflictionBoundaryRequiresSave(b.review,command,groups);
   const modifiers=afflictionTreatmentModifiers(treatmentTarget(b,occurrence),carrier.affliction.treatment);
   const stage=b.review.definition.stages[occurrence.lifecycle.stage-1];
-  const degree=needsSave?save({conditions:next,save:b.save,dc:b.dc,traits:b.traits,sourceLevel:b.sourceLevel,nowSeconds:command.nowSeconds,modifiers,movement:afflictionSaveContext(b.review),affliction:{kind:'stage',intervalSeconds:stage.intervalSeconds*(stage.intervalDie??1)}}):undefined;
+  const degree=needsSave?save({conditions:next,save:b.save,dc:b.dc,traits:b.traits,originTraits:b.originTraits,sourceLevel:b.sourceLevel,nowSeconds:command.nowSeconds,modifiers,movement:afflictionSaveContext(b.review),affliction:{kind:'stage',intervalSeconds:stage.intervalSeconds*(stage.intervalDie??1)}}):undefined;
   const plan=planAfflictionStageOperations(b.review,command,groups,afflictionTreatmentDegree(treatmentTarget(b,occurrence),carrier.affliction.treatment,degree),authoritativeParty,roll);
   const result=settle(next,carrier.affliction.sourceItemId,b,command,plan,roll,damagePort);
   next=result.conditions;dead=result.dead;settled++;

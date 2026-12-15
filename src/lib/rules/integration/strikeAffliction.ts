@@ -9,6 +9,7 @@ import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {afflictionSaveContext} from './afflictionComposition';
+import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
 import {applyIncapacitation,dieRollerFromRandom} from '../resolution/checks';
 import {applyCombatDamage} from './combatDamage';
 import {persistentAfflictionIssue,settlePersistentAfflictionExposure,type AfflictionDamagePort} from './afflictionConditions';
@@ -66,7 +67,7 @@ function eligible(t:Combatant,b:NonNullable<ReturnType<typeof sourceFor>>){
  (b.review.definition.kind==='poison'||!t.conditions.some(c=>c.affliction?.occurrence.lifecycle.definitionId===b.review.definition.id));
 }
 export function exposureCheck(t:Combatant,a:Combatant,b:NonNullable<ReturnType<typeof publishedAffliction>>,natural:number,nowSeconds:number){
- const result=resolveRolledEffectSave(t,b.save,natural,b.dc,b.traits,[],a.traits,{effectClock:{nowSeconds},affliction:{kind:'exposure'},movement:afflictionSaveContext(b.review)});
+ const result=resolveRolledEffectSave(t,b.save,natural,b.dc,b.traits,ancestryRecallSaveModifiers(t,a),a.traits,{effectClock:{nowSeconds},affliction:{kind:'exposure'},movement:afflictionSaveContext(b.review)});
  return {...result,degree:applyIncapacitation({source:{kind:'non-spell',generatingLevel:b.sourceLevel},targetLevel:t.level,checkRole:'target-resisting',traits:b.traits},result.degree).degree};
 }
 export function settleExposure(state:readonly Combatant[],a:Combatant,t:Combatant,sourceItemId:string,instanceId:string,nowSeconds:number,degree:ReturnType<typeof exposureCheck>['degree'],roll:ReturnType<typeof dieRollerFromRandom>){
@@ -74,7 +75,7 @@ export function settleExposure(state:readonly Combatant[],a:Combatant,t:Combatan
  const hits:{amount:number;hpLost:number}[]=[];
  const damagePort:AfflictionDamagePort=(stage,conditions)=>{
   next=next.map(c=>c.id===t.id?{...c,conditions}:c);
-  const damage=applyCombatDamage(next,{targetId:t.id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:'poison',extra:{packets:stage.packets,attackerId:a.id,criticalAttack:false}},a.id,roll);
+  const damage=applyCombatDamage(next,{targetId:t.id,rawDamage:stage.packets.reduce((n,p)=>n+p.amount,0),damageType:'poison',extra:{packets:stage.packets,attackerId:a.id,criticalAttack:false,damageSource:{directEffectTraits:stage.traits}}},a.id,roll);
   next=damage.state;
   hits.push({amount:damage.damage,hpLost:damage.hpDamage});
   const recipient=next.find(c=>c.id===t.id)!;
