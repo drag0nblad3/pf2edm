@@ -109,8 +109,8 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
    throw Error('Unbound or unsupported native damage recipient');
   const a=environmental?authorizeEnvironment!(state,originId,recipient,source):authorize(state,origin!,recipient,source);
   const linked=recipient.masterCombatantId||recipient.companionKind||state.some(x=>x.masterCombatantId===recipientId);
-  if(linked&&!(!environmental&&a?.independentConstructLinks===true&&independentConstructDamageRecipient(state,recipient)))
-   throw Error('Unbound or unsupported native damage recipient');
+  // Linked creatures take ordinary damage (shared Hit Points apply one effect once); a tucked-away familiar cannot be hit.
+  if(linked&&recipient.mergedFamiliar)throw Error('Unbound or unsupported native damage recipient');
   if(!a||a.ordinarySettlementAuthorized!==true||origin?.defeated&&!(shared&&a.finishSharedArea===true)||!state.some(x=>x.id===a.turnOwnerId)||environmental&&(a.spellDamageBonus!==undefined||a.allocatedCount!==undefined||a.formulaOverride!==undefined||a.sharedFormula!==undefined))throw Error('Missing native damage authority');
   return a;
  }
@@ -164,7 +164,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const persistentBase=lifetime?recipient.conditions.some(c=>c.name===lifetime.name&&c.sourceId===originId&&c.applicationId===parentId)?selectedPersistent.map(p=>({...p,expiresWithCondition:{name:lifetime.name,sourceId:originId,applicationId:parentId!}})):[]:selectedPersistent;
   const persistent=persistentBase.map(p=>({...p,formula:formula(p.formula),...(p.type==='bleed'&&authority.persistentSource?{counteractTarget:structuredClone(authority.persistentSource)}:{})}));
   const result=settleSaveOutcome(state,{packets,conditions:[],persistent},{
-   originId,originKind:action.source.kind==='hazard'?'environment':'actor',applicationId,targetId:recipientId,turnOwnerId:authority.turnOwnerId,nowSeconds:authority.nowSeconds,fallbackDamageType:data.damageType,
+   originId,originKind:action.source.kind==='hazard'?'environment':'actor',applicationId,sharedPoolEffect:JSON.stringify((JSON.parse(applicationId) as unknown[]).slice(0,2)),targetId:recipientId,turnOwnerId:authority.turnOwnerId,nowSeconds:authority.nowSeconds,fallbackDamageType:data.damageType,
    criticalDamage:data.degree==='criticalFailure'||data.multiplier===2,nonlethal:traits.includes('nonlethal'),magical:data.magical,spell:action.source.kind==='spell',
    damageSource:{magical:data.magical,ghostTouch:false,directEffectTraits:traits,...(data.materials?{materials:data.materials,explicitMaterialDamage:true as const}:{})}},recorded);
   const after=result.state.find(a=>a.id===recipientId);
