@@ -32,3 +32,9 @@ export function resolveActionDecision<T extends Json>(d:ActionDecision<T>,saved:
  if(index<0)throw Error('Action decision requires an offered choice');
  return d.options[index].value;
 }
+
+/** Headless policy: decline reactions, choose a legal required option. */
+export function defaultHeadlessDecision(pending:{readonly request:{readonly id:string};readonly windowId:string;readonly choices:readonly import('./contracts').ReactionChoice[]},index:number):ReactionDecision{
+ const option=pending.choices.find(c=>c.decisionLabel!==undefined);
+ return {id:JSON.stringify([pending.request.id,pending.windowId,'headless',index]),transactionId:pending.request.id,windowId:pending.windowId,choiceId:option?.id??null};
+}

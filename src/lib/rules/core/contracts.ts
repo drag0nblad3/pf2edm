@@ -57,6 +57,8 @@ export interface RuleContext {
   readonly options: readonly string[];
   /** Facts must be derived from the current authoritative snapshot, never caller-supplied assertions. */
   readonly facts: Readonly<Record<string, Json>>;
+  /** Named subsets supplied by the authoritative target planner. */
+  readonly recipientGroups?: Readonly<Record<string, readonly EntityId[]>>;
   readonly parentActionId?: RuleId;
   readonly instance?: ActionInstance;
   readonly roll?: RuleRollScope;
@@ -100,6 +102,7 @@ export interface EffectDefinition {
   readonly read?: {readonly effectId:RuleId;readonly output:string};
   /** Target scope repeats this primitive for each authoritative target, not each action. */
   readonly scope?: 'action' | 'target';
+  readonly recipientGroup?: string;
   readonly data: Readonly<Record<string, Json>>;
 }
 export interface ActionDefinition {
@@ -107,7 +110,7 @@ export interface ActionDefinition {
   readonly source: RuleSource;
   readonly traits: TraitSets;
   readonly costs: readonly RuleCost[];
-  readonly target: { readonly min: number; readonly max: number; readonly rangeFeet?: number; readonly kind: string };
+  readonly target: { readonly min: number; readonly max: number; readonly rangeFeet?: number; readonly kind: string; readonly groups?: readonly {readonly key:string;readonly min:number;readonly max:number}[]; readonly groupOverlap?: 'allow'|'disjoint' };
   /** Bare predicates remain supported for early Wave 1 callers; new rules must use named requirements. */
   readonly requirements?: readonly (RuleRequirement | Predicate)[];
   readonly effects: readonly EffectDefinition[];

@@ -201,3 +201,17 @@ import {selectRecipientGroup,selectRecipientGroups} from '../src/lib/rules/core/
  assert.ok(allowed.ok);
  assert.deepEqual(allowed.groups.map(g=>g.targets.map(t=>t.id)),[['a'],['a','b']]);
 }
+
+// Named recipient groups bind independent leaves through the same registry.
+{
+ const action=register({...base('fixture:named-groups'),target:{kind:'creature',min:2,max:2,groups:[{key:'primary',min:1,max:1},{key:'secondary',min:1,max:1}],groupOverlap:'disjoint'},effects:[{id:'primary-check',type:'target.check',scope:'target',recipientGroup:'primary',data:{}},{id:'secondary-check',type:'target.check',scope:'target',recipientGroup:'secondary',data:{}}]});
+ const grouped=new ActionResolver(registry,{...ports,...effects.ports(ports.mutate),context:(s,a,r,i)=>({...ports.context(s,a,r,i),recipientGroups:{primary:['a'],secondary:['b']}})});
+ const req={...request(action),targetIds:['a','b']};
+ const result=grouped.execute(initial,req,0,random(5));
+ assert.equal(result.status,'completed');
+ assert.deepEqual(result.snapshot.receipts[0].events.filter(e=>e.type==='effect.outcome').map(e=>e.targetIds),[['a'],['b']]);
+ assert.equal(result.snapshot.state.actions,1);
+ const invalid=new ActionResolver(registry,{...ports,...effects.ports(ports.mutate),context:(s,a,r,i)=>({...ports.context(s,a,r,i),recipientGroups:{primary:['a'],secondary:['a']}})});
+ assert.equal(invalid.execute(initial,req,0,noRoll).status,'rejected');
+ assert.equal(resolver.execute(initial,req,0,noRoll).status,'rejected');
+}

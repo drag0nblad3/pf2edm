@@ -3,6 +3,7 @@ import type { PreparedAction, ResolverPorts } from './actionResolver';
 import { equalJson, isJson, isRecord, isNonemptyString } from './predicates';
 import { effectOutcomeTests, validEffectOutcomeGate } from './definitionValidation';
 import { applyChanges, type MutationPort } from './transactions';
+import {selectRecipientGroups} from './recipientGroups';
 
 export interface EffectInvocation {
   readonly action: PreparedAction;
@@ -96,7 +97,7 @@ export class EffectRegistry<S> {
     const instance=action.context.instance;
     if(!instance)throw Error('Missing effect execution instance');
     return action.definition.effects.flatMap((effect,index)=>{
-      const targets=effect.scope==='target'?action.context.targetIds:[undefined];
+      const targets=effect.scope==='target'?(effect.recipientGroup===undefined?action.context.targetIds:action.context.recipientGroups?.[effect.recipientGroup]??[]):[undefined];
       return targets.map(targetId=>({action,effect,index,...(targetId===undefined?{}:{targetId}),
         occurrenceId:occurrenceKey(instance.id,effect.id,targetId)}));
     });
@@ -105,19 +106,28 @@ export class EffectRegistry<S> {
    * branches not taken at runtime. A producer's declared outcomes are the
    * only legal gate values; display names and client choices cannot drive it. */
   private compositionIssues(action:PreparedAction):RuleIssue[]{
-    const issues:RuleIssue[]=[],prior=new Map<string,{domain:readonly string[]|undefined;target:boolean}>();
+    const issues:RuleIssue[]=[],prior=new Map<string,{domain:readonly string[]|undefined;target:boolean;group?:string}>();
     const targets=action.context.targetIds;
+    const declarations=action.definition.target.groups,groups=action.context.recipientGroups;
+    if(declarations||groups){
+      const candidates=targets.map(id=>({id}));
+      const bound=declarations&&groups&&Object.keys(groups).length===declarations.length&&declarations.every(d=>Object.hasOwn(groups,d.key)&&Array.isArray(groups[d.key]))?
+        selectRecipientGroups(declarations.map(d=>({key:d.key,candidates,ids:groups[d.key],policy:{min:d.min,max:d.max}})),action.definition.target.groupOverlap!):undefined;
+      if(!bound?.ok||new Set(bound.groups.flatMap(g=>g.targets.map(t=>t.id))).size!==targets.length)
+        issues.push({code:'invalid-recipient-groups',ruleId:action.definition.id,message:'Named groups must bind the authoritative root roster with declared cardinality and overlap'});
+    }
     if(action.definition.effects.some(e=>e.scope==='target')&&(!targets.length&&!(action.definition.target.kind==='area'&&action.definition.target.min===0&&action.definition.effects.some(e=>e.scope==='action'&&e.type==='primitive.native-terrain'))||!targets.every(isNonemptyString)||new Set(targets).size!==targets.length))
       issues.push({code:'invalid-effect-targets',ruleId:action.definition.id,message:'Target composition requires a nonempty unique authoritative target list'});
     for(const effect of action.definition.effects){
       const target=effect.scope==='target';
+      if(effect.recipientGroup!==undefined&&(!target||!declarations?.some(d=>d.key===effect.recipientGroup)))issues.push({code:'invalid-effect-group',ruleId:effect.id,message:'Effect recipient group is not declared'});
       if(target&&this.handlers.get(effect.type)?.targetScoped!==true)
         issues.push({code:'unsupported-effect-scope',ruleId:effect.id,message:'Handler has not declared target-scope support'});
       if(effect.when!==undefined){
         const gate=effect.when;
         if(!validEffectOutcomeGate(gate)||!effectOutcomeTests(gate).every(test=>{
           const producer=prior.get(test.effectId);
-          return !!producer?.domain&&(target||!producer.target)&&test.outcomes.every(o=>producer.domain!.includes(o));
+          return !!producer?.domain&&(target||!producer.target)&&(!producer.target||producer.group===undefined||producer.group===effect.recipientGroup)&&test.outcomes.every(o=>producer.domain!.includes(o));
         }))
           issues.push({code:'invalid-effect-dependency',ruleId:effect.id,source:action.definition.source,message:'Gate requires an earlier compatible outcome producer and declared values'});
       }
@@ -128,11 +138,11 @@ export class EffectRegistry<S> {
         const consumer=effect.when?effectOutcomeTests(effect.when):[];
         if(!p||!producer||!this.handlers.get(effect.type)?.numericInput||
            !this.handlers.get(producer.type)?.numericOutputs?.includes(read.output)||
-           p.target&&!target&&!singleton||
+           p.target&&!target&&!singleton||p.group!==undefined&&p.group!==effect.recipientGroup||
            !guard.every(g=>consumer.some(c=>c.effectId===g.effectId&&c.outcomes.every(o=>g.outcomes.includes(o)))))
           issues.push({code:'invalid-effect-value-dependency',ruleId:effect.id,message:'Numeric input needs an earlier compatible native producer, scope and reachable gate'});
       }
-      prior.set(effect.id,{domain:this.domains.get(effect.type),target});
+      prior.set(effect.id,{domain:this.domains.get(effect.type),target,group:effect.recipientGroup});
     }
     return issues;
   }

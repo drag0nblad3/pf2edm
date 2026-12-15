@@ -66,6 +66,11 @@ export function validateActionDefinition(input: unknown): RuleIssue[] {
   const t = input.target;
   if (!record(t) || !integer(t.min) || !integer(t.max) || t.min > t.max || !str(t.kind) ||
       (t.rangeFeet !== undefined && (typeof t.rangeFeet !== 'number' || !Number.isFinite(t.rangeFeet) || t.rangeFeet < 0))) fail('target');
+  if(record(t)&&(t.groups!==undefined||t.groupOverlap!==undefined)){
+    if(!Array.isArray(t.groups)||!t.groups.length||t.groups.length>32||!['allow','disjoint'].includes(String(t.groupOverlap))||
+      !t.groups.every(g=>record(g)&&Object.keys(g).length===3&&typeof g.key==='string'&&/^[a-z][a-z0-9-]{0,63}$/.test(g.key)&&integer(g.min)&&integer(g.max)&&g.min<=g.max&&g.max<=128)||
+      new Set(t.groups.map(g=>g.key)).size!==t.groups.length)fail('recipient groups');
+  }
   const entries = (name: string, validate: (v: unknown) => boolean, optional = false) => {
     const v = input[name];
     if (v === undefined && optional) return;
@@ -83,7 +88,8 @@ export function validateActionDefinition(input: unknown): RuleIssue[] {
   entries('effects', e => record(e) && str(e.id) && str(e.type) && data(e.data) && (e.traits === undefined || traits(e.traits)) &&
     (e.when === undefined || validEffectOutcomeGate(e.when)) &&
     (e.read === undefined || record(e.read)&&Object.keys(e.read).length===2&&str(e.read.effectId)&&str(e.read.output)) &&
-    (e.scope === undefined || e.scope === 'action' || e.scope === 'target'));
+    (e.scope === undefined || e.scope === 'action' || e.scope === 'target') &&
+    (e.recipientGroup===undefined||e.scope==='target'&&record(t)&&Array.isArray(t.groups)&&t.groups.some(g=>record(g)&&g.key===e.recipientGroup)));
   entries('elements', validElement, true);
   entries('requirements', r => validRequirement(r) || isPredicate(r), true);
   entries('exceptions', validException, true);
