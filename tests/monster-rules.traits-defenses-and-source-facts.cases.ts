@@ -390,3 +390,29 @@ import {fixedStrikeRange,rangedStrikeLimitFt} from '../src/lib/rules/combat/weap
  assert.equal(ownedNaturalMagicStrike(draxie,draxie.weapons.find(w=>w.name==='Jaws')!),false);
  console.log('Pearl-Lure Draxie: exact magical ranged source, native Strike and 20-foot maximum.');
 }
+
+import {activateCompiledEffect as activatePacketDefense,emptyCompiledEffects as emptyPacketDefense,type CompiledEffectDefinition as PacketDefenseDefinition} from '../src/lib/rules/effects/compiledEffects';
+{
+ // Independent live grants must not disappear when a reviewed innate
+ // conditional resistance is selected, including its material exceptions.
+ const grant=(actor:Combatant,defense:'immunity'|'resistance'|'weakness',damageType:string,value:number)=>{
+  const sourceId='spell-effects:shared-packet-defense-'+defense;
+  const definition:PacketDefenseDefinition={source:{id:sourceId,kind:'spell',name:'Packet defense fixture'},duration:{kind:'until-removed'},members:[{id:sourceId+'/rule:0',kind:'damage-defense',defense,damageType,value}]};
+  return {...actor,compiledEffects:activatePacketDefense(emptyPacketDefense(),definition,{id:sourceId+':application',originId:actor.id,recipientId:actor.id,clock:{kind:'elapsed',nowSeconds:100}})};
+ };
+ const immune=grant(shadow,'immunity','fire',1);
+ const immuneResult=resolveDamagePackets(immune,one('fire'),undefined,magic);
+ assert.equal(immuneResult.total,0);
+ assert.ok('conditionalSource' in immuneResult);
+ assert.ok(immuneResult.immunities.includes('fire'));
+ const resistant=grant(shadow,'resistance','fire',8);
+ assert.equal(reviewed(resistant,'fire',magic),7);
+ const weak=grant(shadow,'weakness','fire',3);
+ assert.equal(reviewed(weak,'fire',magic),13);
+ const metal=grant(automaton,'resistance','slashing',8);
+ assert.equal(reviewed(metal,'slashing',{...mundane,materials:['adamantine']}),7);
+ assert.equal(reviewed(automaton,'slashing',{...mundane,materials:['adamantine']}),15);
+ const landed=applyCombatDamage([immune],{targetId:immune.id,rawDamage:15,damageType:'fire',extra:{damageSource:magic}},undefined,()=>1);
+ assert.equal(landed.damage,0);
+ assert.equal(landed.state[0].currentHp,immune.currentHp);
+}
