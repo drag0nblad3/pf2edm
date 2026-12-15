@@ -215,3 +215,23 @@ import {selectRecipientGroup,selectRecipientGroups} from '../src/lib/rules/core/
  assert.equal(invalid.execute(initial,req,0,noRoll).status,'rejected');
  assert.equal(resolver.execute(initial,req,0,noRoll).status,'rejected');
 }
+
+// A required target choice after an earlier check restricts subsequent leaves.
+import {nativeTargetSelection} from '../src/lib/rules/core/nativeTargetSelection';
+{
+ effects.register(nativeTargetSelection<State,unknown>((s)=>s.hp===20?[{id:'a',label:'A'},{id:'b',label:'B'},{id:'c',label:'C'}]:[]).handler);
+ const action=register({...base('fixture:dynamic-recipients'),target:{kind:'creature',min:3,max:3},effects:[check,{id:'choose',type:'primitive.target-select',scope:'action',data:{min:2,max:2}},{...targetCheck,selectedBy:'choose'}]});
+ const req={...request(action),targetIds:['a','b','c']};
+ const first=resolver.execute(initial,req,0,random(5));
+ assert.equal(first.status,'pending');if(first.status!=='pending')throw Error('Missing target choice');
+ const pick=(p:NonNullable<typeof first.snapshot.pending>,label:string,n:number)=>({id:'select-'+n,transactionId:req.id,windowId:p.windowId,choiceId:p.choices.find(c=>c.decisionLabel===label)!.id});
+ const second=resolver.resume(first.snapshot,pick(first.pending,'B',1),first.snapshot.revision,noRoll);
+ assert.equal(second.status,'pending');if(second.status!=='pending')throw Error('Missing second choice');
+ assert.ok(!second.pending.choices.some(c=>c.decisionLabel==='B'));
+ const result=resolver.resume(second.snapshot,pick(second.pending,'C',2),second.snapshot.revision,random(5));
+ assert.equal(result.status,'completed');
+ assert.equal(result.snapshot.state.actions,1);
+ const events=result.snapshot.receipts[0].events.filter(e=>e.type==='effect.outcome'&&e.data.effectId==='target-check');
+ assert.deepEqual(events.map(e=>[e.targetIds[0],e.data.status]),[['a','skipped'],['b','completed'],['c','completed']]);
+ assert.deepEqual(result.snapshot.receipts[0].events.find(e=>e.type==='effect.outcome'&&e.data.effectId==='choose')?.data.recipients,['b','c']);
+}

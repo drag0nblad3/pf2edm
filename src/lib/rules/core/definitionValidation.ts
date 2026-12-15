@@ -89,7 +89,8 @@ export function validateActionDefinition(input: unknown): RuleIssue[] {
     (e.when === undefined || validEffectOutcomeGate(e.when)) &&
     (e.read === undefined || record(e.read)&&Object.keys(e.read).length===2&&str(e.read.effectId)&&str(e.read.output)) &&
     (e.scope === undefined || e.scope === 'action' || e.scope === 'target') &&
-    (e.recipientGroup===undefined||e.scope==='target'&&record(t)&&Array.isArray(t.groups)&&t.groups.some(g=>record(g)&&g.key===e.recipientGroup)));
+    (e.recipientGroup===undefined||e.scope==='target'&&record(t)&&Array.isArray(t.groups)&&t.groups.some(g=>record(g)&&g.key===e.recipientGroup)) &&
+    (e.selectedBy===undefined||e.scope==='target'&&str(e.selectedBy)));
   entries('elements', validElement, true);
   entries('requirements', r => validRequirement(r) || isPredicate(r), true);
   entries('exceptions', validException, true);

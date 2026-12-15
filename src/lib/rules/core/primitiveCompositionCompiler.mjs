@@ -19,6 +19,10 @@ const problem=(code,message)=>({code,message});
 const leafContracts={
  ...sourceContracts,
  ...movementContracts,
+ 'target.select':i=>{
+  if(!exact(i,['min','max'])||!Number.isSafeInteger(i.min)||!Number.isSafeInteger(i.max)||i.min<0||i.max<1||i.max<i.min||i.max>128)return problem('unsupported-input','Expected bounded distinct recipient selection');
+  return {scope:'action',operation:'target.select',data:{min:i.min,max:i.max},requires:['decision-continuation','recipient-selection-authority'],output:{kind:'recipients',aliases:[]}};
+ },
  'choice.select':i=>{
   if(!exact(i,['options'])||!Array.isArray(i.options)||i.options.length<2||i.options.length>16||!i.options.every((o,n)=>exact(o,['key','label'])&&o.key==='option-'+(n+1)&&text(o.label)&&o.label.length<=160))return problem('unsupported-input','Expected two to sixteen reviewed numbered choice options');
   return {scope:'action',operation:'choice.select',data:{options:i.options},requires:['decision-continuation','source-choice-authority'],output:{kind:'choice',values:i.options.map(o=>o.key),aliases:[]}};
@@ -122,8 +126,9 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
   for(let index=0;index<list.length;index++){
    const p=path+'.'+index,step=list[index];
    if(++count>512){fail(p,'composition.sequence','size-limit','Composition exceeds operation budget');return;}
-   if(!exact(step,['primitive','input'],['result','using','recipientGroup'])||!text(step.primitive)||!record(step.input)||Object.hasOwn(step,'result')&&(typeof step.result!=='string'||! /^[a-z][a-zA-Z0-9-]{0,63}$/.test(step.result)||reservedResults.has(step.result))){fail(p,'unknown','invalid-operation','Expected primitive/input object');continue;}
+   if(!exact(step,['primitive','input'],['result','using','recipientGroup','selectedBy'])||!text(step.primitive)||!record(step.input)||Object.hasOwn(step,'result')&&(typeof step.result!=='string'||! /^[a-z][a-zA-Z0-9-]{0,63}$/.test(step.result)||reservedResults.has(step.result))){fail(p,'unknown','invalid-operation','Expected primitive/input object');continue;}
    const {primitive:id,input:i}=step;
+   if(Object.hasOwn(step,'selectedBy')&&(!text(step.selectedBy)||inEvent||['composition.sequence','composition.branch','composition.event-trigger'].includes(id))){fail(p,id,'invalid-recipient-selection','Expected prior selection on immediate target leaf');continue;}
    if(Object.hasOwn(step,'recipientGroup')&&(typeof step.recipientGroup!=='string'||!/^[a-z][a-z0-9-]{0,63}$/.test(step.recipientGroup)||inEvent||['composition.sequence','composition.branch','composition.event-trigger'].includes(id))){fail(p,id,'invalid-recipient-group','Named group requires an immediate target leaf');continue;}
    if(Object.hasOwn(step,'using')&&(!text(step.using)||['composition.sequence','composition.branch','composition.event-trigger'].includes(id))){
     fail(p,id,'invalid-value-reference','Expected named producer on a consuming leaf');continue;
@@ -219,9 +224,11 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
    const reference=leaf.input?env.get(step.using??leaf.input.alias):undefined;
    if(leaf.input&&(!reference||reference.kind!==leaf.input.kind||leaf.input.explicit&&!step.using||reference.scope!==leaf.scope&&!(leaf.input.kind==='damage-amount'&&reference.scope==='target'&&leaf.scope==='action')&&!(leaf.input.kind==='shared-amount'&&reference.scope==='action'&&leaf.scope==='target')||leaf.input.basic&&!reference.basic)){fail(p,id,'unbound-value','Missing compatible prior output');continue;}
    if(gate&&leaf.scope!=='target'&&tests(gate).some(t=>!out.some(o=>o.id===t.effectId&&o.scope==='action'))){fail(p,id,'scope-mismatch','Target outcome cannot gate action-wide effect');continue;}
+   const selection=step.selectedBy===undefined?undefined:env.get(step.selectedBy);
+   if(step.selectedBy!==undefined&&(leaf.scope!=='target'||selection?.kind!=='recipients')){fail(p,id,'unbound-recipient-selection','Target leaf requires prior named selection');continue;}
    const effectId=namespace+':'+p;
-   const op={id:effectId,type:leaf.operation,scope:leaf.scope,...(step.recipientGroup?{recipientGroup:step.recipientGroup}:{}),requirements:[...leaf.requires],data:{...leaf.data,...(reference?{producerId:reference.id}:{})},...(gate?{when:gate}:{})};
-   out.push(op);need(leaf.requires);if(step.recipientGroup)need(['recipient-group-authority']);
+   const op={id:effectId,type:leaf.operation,scope:leaf.scope,...(step.recipientGroup?{recipientGroup:step.recipientGroup}:{}),...(selection?{selectedBy:selection.id}:{}),requirements:[...leaf.requires],data:{...leaf.data,...(reference?{producerId:reference.id}:{})},...(gate?{when:gate}:{})};
+   out.push(op);need(leaf.requires);if(step.recipientGroup)need(['recipient-group-authority']);if(selection)need(['recipient-selection-authority']);
    if(leaf.scope==='target')need(['recipient-identity','target-eligibility']);
    if(leaf.data.actor==='each-recipient'||leaf.data.recipient==='each-recipient')need(['target-fanout']);
    if(leaf.output){
