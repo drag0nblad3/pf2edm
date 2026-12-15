@@ -134,3 +134,27 @@ assert.equal(isNextOwnedRound('machine',1,{turnOwnerId:'machine',round:2}),true)
 assert.equal(componentActionBudget([{id:'pump-a',actions:2},{id:'pump-b',actions:1}],['pump-b'])?.pool.regular,2);
 assert.deepEqual(increaseBoundedMeter({current:28,maximum:30},5),{pool:{current:30,maximum:30},applied:2,full:true});
 console.log('Shared environmental initiative, component action budgets and capped resource recovery.');
+
+// Existing Natural Swimmer acquisition is honored by the live pit's paid
+// vertical Swim action, with no Athletics roll and no extra action cost.
+{
+ const swimmer={...scoutPc,className:'Druid',feats:[{id:'feats:epBOnfEDOd4V9mQ0',publishedFeatSourceId:'feats:epBOnfEDOd4V9mQ0',name:'Natural Swimmer',category:'Class' as const,level:4,actions:'passive' as const,summary:'Swim Speed',ruleStatus:'automated' as const}]};
+ const swimmers=[swimmer,helperPc];
+ let wet=planPitAction(pitSession,base,swimmers,{kind:'enter',actorId:swimmer.id,transactionId:'pit-owned-swim',grabEdge:false},()=>10)!;
+ wet=planPitAction(pitSession,wet,swimmers,{kind:'force'},()=>20)!;
+ wet=planPitAction(pitSession,wet,swimmers,{kind:'end'},never)!;
+ if(pitTurnChoices(wet,swimmers).some(c=>c.action.kind==='stand'))wet=planPitAction(pitSession,wet,swimmers,{kind:'stand'},never)!;
+ // Advance actual initiative until the native hazard has flooded the shaft.
+ wet=planPitAction(pitSession,wet,swimmers,{kind:'end'},never)!;
+ assert.ok(wet.pitEncounter!.state.routine.meter>0);
+ wet=planPitAction(pitSession,wet,swimmers,{kind:'end'},never)!;
+ assert.equal(wet.pitEncounter!.order[wet.pitEncounter!.cursor].id,swimmer.id);
+ const swim=pitTurnChoices(wet,swimmers).find(c=>c.action.kind==='swim');
+ assert.ok(swim?.label.includes('15 ft, no check'),swim?.label);
+ const before=wet.pitEncounter!.actions;
+ const moved=planPitAction(pitSession,wet,swimmers,swim!.action,never)!;
+ assert.equal(moved.pitEncounter!.actions,before-1);
+ assert.equal(moved.pitEncounter!.heightFt,Math.min(15,wet.pitEncounter!.state.routine.meter));
+ assert.equal(pitCheckpointIssue(pitSession,moved,swimmers.map(p=>p.id)),undefined);
+ assert.ok(pitTurnChoices(wet,[{...swimmer,feats:[]},helperPc]).some(c=>c.action.kind==='swim'&&c.label==='Swim (DC 10)'));
+}
