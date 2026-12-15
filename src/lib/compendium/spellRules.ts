@@ -356,7 +356,9 @@ function resolveSpellDisplay(
       ruleStatus: 'resolved', description: compendiumHit?.d ?? 'Sustained protective aura grants allies a +1 status bonus to AC; its radius grows with Sustain.' };
   }
   if (norm === 'hand of the apprentice') {
-    return { ...base, actions: 1, targetType: 'utility', rangeFt: 500, manualOnly: true,
+    // Runs as the declarative weapon Strike program (weaponStrikeProgram.ts);
+    // the held weapon is the cast choice, so no fixed damage formula here.
+    return { ...base, actions: 1, targetType: 'singleEnemy', rangeFt: 500, isSpellAttack: true,
       ruleStatus: 'resolved', description: compendiumHit?.d ?? 'Make a spell attack with a held trained melee weapon; use its Strike damage with your spellcasting ability instead of Strength.' };
   }
   // These effects need source-scoped protection, terrain or summon state.

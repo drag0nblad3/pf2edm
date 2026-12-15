@@ -6630,6 +6630,18 @@
       "manualFollowups": [
         "The initial sustained Encumbered window is bound. Extending it with Sustain, up to the one-minute cap, remains manual."
       ]
+    },
+    {
+      "sourceId": "spells:bSDTWUIvgXkBaEv8",
+      "sourceFingerprint": "3018c65b8a9d42fc06a2302e3b48f69b3e2bb86be8b3352d01bdeb0b950c8b8e",
+      "target": "enemy",
+      "weaponStrike": "spellcasting",
+      "dependencies": [
+        {
+          "id": "spell-effects:MsXuzUrCGVuRGWK7",
+          "fingerprint": "076305b7c5002bcb6d5d748080d0f613f1a188e4a751dfe1ca879e9eafdf275d"
+        }
+      ]
     }
   ]
 }

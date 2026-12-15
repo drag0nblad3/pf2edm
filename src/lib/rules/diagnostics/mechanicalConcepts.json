@@ -2125,6 +2125,21 @@
     ]
   },
   {
+    "id": "spell.weapon-strike-damage",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/weaponStrikeProgram.ts",
+      "symbol": "lowerWeaponStrikeSteps"
+    },
+    "testCandidate": "tests/rules-atomic-strike.spell-greenlight.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellProfile.ts: an origin-held-weapon row lowers the chosen held trained melee weapon into damage.combat-application and critical specialization leaves",
+      "scripts/primitive-spell-weapon-runes.mjs: weaponStrikeProgramRow publishes Hand of the Apprentice as a spell attack with an empty degree table",
+      "src/components/CombatBoardSpellTab.tsx: the caster's eligible held weapons are the board cast choice",
+      "scripts/campaign-sim/spells.ts: the playthrough casts it with the first eligible held weapon"
+    ]
+  },
+  {
     "id": "strike.published-ranged-admission",
     "stage": "integrated",
     "implementation": {

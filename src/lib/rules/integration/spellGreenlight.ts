@@ -1,5 +1,6 @@
 import {combatTerrainRoster} from './temporaryBattlefieldTerrain';
-import {requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice} from '../../compendium/primitiveSpellDisplay';
+import {requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
+import {weaponStrikeChoices} from './weaponStrikeProgram';
 import {basicTimedBuffCoverageIssues} from '../../compendium/basicTimedBuffSpells';
 import type {Combatant,CombatEncounterData,SpellEntry} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
@@ -67,7 +68,7 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string):Spel
    if(!costs.length){issues.add('bind:no-supported-action-cost');continue;}
    for(const cost of costs){
     const secondary=requiresPrimitiveSecondaryRecipient(resources.spell);
-    const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost,...(secondary?{programChoice:ally.id}:programChoice?{programChoice}:requiresPrimitiveWeaponChoice(resources.spell)?{programChoice:PROBE_WEAPON.id}:{})};
+    const selection={actorId:caster.id,optionKey:option.key,rank:actualRank,actionCost:cost,...(secondary?{programChoice:ally.id}:programChoice?{programChoice}:requiresPrimitiveWeaponChoice(resources.spell)?{programChoice:PROBE_WEAPON.id}:requiresPrimitiveCasterWeaponChoice(resources.spell)&&weaponStrikeChoices(caster).length?{programChoice:weaponStrikeChoices(caster)[0].key}:{})};
     const plan=planCastExecution(caster,selection);
     const modeIssues=new Set<string>();let route:SpellProbe['route'];
     if(!plan.ok)modeIssues.add('bind:'+plan.reason);

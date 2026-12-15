@@ -8,6 +8,7 @@ import {spellFromCompendium,lookupCompendiumSpell} from '../../pf2eRulesCompendi
 import {effectiveSpellRank} from './spellChecks';
 import type {ProjectileRule} from './spellAllocation';
 import {ownsPsiCantrip} from '../spellcasting/psychicCantrips';
+import {lowerWeaponStrikeSteps} from './weaponStrikeProgram';
 import data from '../../../data/compendium/primitive-spell-actions.json';
 
 const rows=data.records;
@@ -36,8 +37,11 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  if('secondaryRecipient' in row&&row.secondaryRecipient&&!secondaryRecipientId)return;
  // The weapon a temporary-rune program alters is the caster's explicit choice.
  const chosenWeaponId='weaponChoice' in row&&row.weaponChoice==='recipient-wielded-weapon'?programChoice:undefined;
- if('weaponChoice' in row&&row.weaponChoice&&!chosenWeaponId)return;
- const steps=selected?selectPrimitiveSpellProgram(row,rank,programChoice):(programChoice===undefined||secondaryRecipientId||chosenWeaponId)?((vital&&cost===3&&'areaProfiles' in row?row.areaProfiles:vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)]:undefined;
+ // A hurled-weapon attack lowers the caster's chosen held weapon into the program.
+ const strikeWeaponId='weaponChoice' in row&&row.weaponChoice==='origin-held-weapon'?programChoice:undefined;
+ if('weaponChoice' in row&&row.weaponChoice&&!chosenWeaponId&&!strikeWeaponId)return;
+ const template=selected?selectPrimitiveSpellProgram(row,rank,programChoice):(programChoice===undefined||secondaryRecipientId||chosenWeaponId||strikeWeaponId)?((vital&&cost===3&&'areaProfiles' in row?row.areaProfiles:vital&&cost===2&&'rangedProfiles' in row?row.rangedProfiles:row.profiles) as Record<string,unknown>)[String(rank)]:undefined;
+ const steps='weaponStrike' in row&&row.weaponStrike==='spellcasting'?Array.isArray(template)?lowerWeaponStrikeSteps(template,caster,strikeWeaponId,caster.spellcasters?.find(sc=>sc.castingType!=='innate')?.ability):undefined:template;
  // A hostile attack variant (Ignition melee/ranged) is chosen per cast and
  // carries its own range; it has no ally target maximum.
  const variantRange=selected&&row.target==='enemy'&&'variantRanges' in row?(row.variantRanges as unknown as Record<string,number|undefined>)[programChoice??'']:undefined;

@@ -63,6 +63,10 @@ export function requiresPrimitiveSecondaryRecipient(spell:ChoiceSpell):boolean{
 export function requiresPrimitiveWeaponChoice(spell:ChoiceSpell):boolean{
  return programs.records.some(r=>'weaponChoice' in r&&r.weaponChoice==='recipient-wielded-weapon'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
 }
+/** Hurled-weapon programs need one of the caster's own held weapons as the cast choice. */
+export function requiresPrimitiveCasterWeaponChoice(spell:ChoiceSpell):boolean{
+ return programs.records.some(r=>'weaponChoice' in r&&r.weaponChoice==='origin-held-weapon'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
+}
 export function requiresPrimitiveCastChoice(spell:ChoiceSpell):boolean{return !!choiceRow(spell);}
 export function primitiveCastChoices(spell:ChoiceSpell):{key:string;sourceLabel:string}[]|undefined{
  // A cantrip's variants are the same at every rank; its programs start at rank 1.

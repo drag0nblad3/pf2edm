@@ -196,3 +196,51 @@ assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
  assert.deepEqual((heightened?.steps[0] as {input?:unknown})?.input,{recipient:'recipient',potency:2,striking:2,durationRounds:10,expires:'origin-turn-start'});
  console.log('Runic Weapon: native temporary runes on the chosen wielded weapon.');
 }
+
+// Hand of the Apprentice: spell attack with the caster's held trained melee
+// weapon; its melee Strike damage with Int instead of Str, doubled with the
+// weapon's critical specialization (staff = club push) on a critical.
+{
+ const {buildCastOptions}=await import('../src/lib/rules/spellcasting/castOptions');
+ const {initialCombatantSnapshot}=await import('../src/lib/rules/integration/basicCombatActions');
+ const {compiledEffectSpellRequest,executeCompiledEffectSpell}=await import('../src/lib/rules/integration/atomicSpellEffect');
+ const {SeededRandom}=await import('../src/lib/rules/core/transactionSupport');
+ const {planCastExecution}=await import('../src/lib/rules/integration/spellCastResources');
+ const {weaponStrikeChoices}=await import('../src/lib/rules/integration/weaponStrikeProgram');
+ const ezren=initializeCombatants(createStarterRoster(1).filter(pc=>pc.id==='iconic-ezren'),arena,[]).filter(c=>c.side==='pc')[0];
+ const probe=probeCasterSpells(ezren).find(p=>p.name==='Hand of the Apprentice');
+ assert.equal(probe?.route,'compiled-effect',JSON.stringify(probe));
+ assert.deepEqual(probe?.issues,[],JSON.stringify(probe));
+ const staff=weaponStrikeChoices(ezren)[0]?.key;
+ assert.ok(staff,'the held staff is offered');
+ assert.deepEqual(weaponStrikeChoices({...ezren,heldWeaponHands:{}}),[],'an unheld weapon cannot be hurled');
+ const option=buildCastOptions(ezren).find(o=>o.usable&&(o.spell as SpellEntry).name==='Hand of the Apprentice')!;
+ const spell=option.spell as SpellEntry;
+ assert.equal(primitiveSpellRow(spell,ezren,1),undefined,'a weapon choice is required');
+ const steps=primitiveSpellRow(spell,ezren,1,staff)!.steps as {input:{branches:Record<string,{primitive:string;input:Record<string,unknown>}[]>}}[];
+ const {success,criticalSuccess}=steps[1].input.branches;
+ const int=ezren.playerAttributes!.int,staffDie=ezren.weapons.find(w=>w.id===staff)!.damageDie;
+ assert.deepEqual(success[0].input,{recipient:'recipient',formula:'1d'+staffDie+'+'+int,type:'bludgeoning'});
+ assert.equal(criticalSuccess[0].input.multiplier,2);
+ assert.deepEqual(criticalSuccess[1],{primitive:'movement.forced',input:{recipient:'recipient',direction:'away',feet:10}});
+ const foe={...ezren,id:'hota-foe',name:'hota-foe',side:'enemy',x:6,y:0,zFt:0,heroPoints:0,currentHp:99,maxHp:99,conditions:[],feats:[],spellcasters:[],focusSpells:[],weapons:[],ac:10} as typeof ezren;
+ const caster={...ezren,x:0,y:0,zFt:0,heroPoints:0,actionsRemaining:3};
+ const geometry={encounter:{...arena,enemies:[]},tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id} as unknown as Parameters<typeof executeCompiledEffectSpell>[3];
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??spell.rank,actionCost:1 as const,programChoice:staff};
+ assert.ok(planCastExecution(caster,selection).ok);
+ const snapshot=initialCombatantSnapshot([caster,foe]);
+ const r=executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('hota-test',selection,foe.id),snapshot.revision,geometry,new SeededRandom(1));
+ assert.equal(r.status,'completed',JSON.stringify(r).slice(0,400));
+ const after=r.snapshot.state.find(c=>c.id===foe.id)!,me=r.snapshot.state.find(c=>c.id===caster.id)!;
+ // Seed 1 is a critical hit: doubled 1d4+4 and a 10-foot push.
+ assert.ok(after.currentHp<=99-2*(1+int)&&after.currentHp>=99-2*(staffDie+int),String(after.currentHp));
+ assert.equal(after.x,8);
+ assert.equal(me.focusPointsCurrent,(caster.focusPointsCurrent??0)-1);
+ assert.equal(me.attacksThisTurn,1,'the spell attack counts toward the multiple attack penalty');
+ // A critical that defeats the foe settles; there is no one left to push.
+ const frail=initialCombatantSnapshot([caster,{...foe,currentHp:1}]);
+ const lethal=executeCompiledEffectSpell(frail,compiledEffectSpellRequest('hota-lethal',selection,foe.id),frail.revision,geometry,new SeededRandom(1));
+ assert.equal(lethal.status,'completed',JSON.stringify(lethal).slice(0,400));
+ assert.equal(lethal.snapshot.state.find(c=>c.id===foe.id)!.x,6);
+ console.log('Hand of the Apprentice: native hurled-weapon spell attack with Strike damage and critical specialization.');
+}
