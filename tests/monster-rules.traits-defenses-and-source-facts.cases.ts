@@ -415,4 +415,15 @@ import {activateCompiledEffect as activatePacketDefense,emptyCompiledEffects as 
  const landed=applyCombatDamage([immune],{targetId:immune.id,rawDamage:15,damageType:'fire',extra:{damageSource:magic}},undefined,()=>1);
  assert.equal(landed.damage,0);
  assert.equal(landed.state[0].currentHp,immune.currentHp);
+ const id='spell-effects:elapsed-packet-defense-fixture';
+ const timedDefinition:PacketDefenseDefinition={source:{id,kind:'spell',name:'Timed fire immunity',origin:'fixture:packet-defense'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{id:id+'/rule:0',kind:'damage-defense',defense:'immunity',damageType:'fire',value:1}]};
+ const timed={...shadow,compiledEffects:activatePacketDefense(emptyPacketDefense(),timedDefinition,{id:id+':application',originId:shadow.id,recipientId:shadow.id,clock:{kind:'elapsed',nowSeconds:100}})};
+ for(const [nowSeconds,damage] of [[159,0],[160,10],[undefined,10]] as const){
+  const result=applyCombatDamage([timed],{targetId:timed.id,rawDamage:15,damageType:'fire',extra:{damageSource:magic,nowSeconds}},undefined,()=>1);
+  assert.equal(result.damage,damage);
+  assert.equal(result.state[0].currentHp,timed.currentHp-damage);
+  const generic={...timed,monsterSaveRoot:undefined,resistances:[]};
+  assert.equal(resolveDamagePackets(generic,one('fire'),undefined,magic,{nowSeconds}).total,damage===0?0:15);
+ }
+
 }
