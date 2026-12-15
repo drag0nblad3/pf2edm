@@ -35,3 +35,21 @@ test('implementation crosswalk separates exact scoped bindings, candidates, DNI 
  assert.deepEqual(campaignImplementationCrosswalk(rows,report,{entries:[]}),cross);
  assert.equal(campaignImplementationCrosswalk(rows,{rows:[]}),undefined);
 });
+
+import {buildCampaignCensus} from '../scripts/campaign-census.mjs';
+test('published exploration hazard placements enter the census once with scoped execution evidence',()=>{
+ const h={id:'trap',name:'Trap',sourceId:'hazards:trap',resolution:'native',complex:false};
+ const inputs={sessions:[{sessionNumber:1,nodes:{a:{type:'exploration',hazardPlacements:[h]},b:{type:'exploration',hazardPlacements:[h,{...h,id:'other',sourceId:'hazards:other'}]}}}],parties:[],playerReport:{rows:[]},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev'};
+ const unprobed=buildCampaignCensus(inputs);
+ assert.deepEqual(unprobed.byKind.hazard,{total:3,automated:0,partial:0,manual:3});
+ const probe={session:1,nodeId:'a',placementId:'trap',sourceId:h.sourceId,level:1,status:'resolved',actions:['Enter authored trigger area']};
+ const report=buildCampaignCensus({...inputs,hazardProbes:[probe,{...probe,nodeId:'b',sourceId:'hazards:wrong'}]});
+ assert.deepEqual(report.byKind.hazard,{total:3,automated:0,partial:1,manual:2});
+ assert.equal(report.entries.find(e=>e.nodeId==='a').hazardScopeVerified,true);
+ assert.ok(report.entries.find(e=>e.nodeId==='a').blockers.includes('hazard-lifecycle-verification-required'));
+ assert.ok(report.entries.find(e=>e.nodeId==='b'&&e.hazardPlacementId==='trap').blockers.includes('probe:hazard-source-mismatch'));
+ assert.equal(report.probeCoverage.bySessionAndKind[1].hazard['probe-with-blockers'],3);
+ const excluded=buildCampaignCensus({...inputs,hazardProbes:[probe],contentDni:{entries:[{id:h.sourceId,status:'DNI',reason:'Test'}]}});
+ assert.equal(excluded.entries.find(e=>e.nodeId==='a').status,'manual');
+ assert.throws(()=>buildCampaignCensus({...inputs,hazardProbes:[probe,probe]}),/Duplicate hazard probe/);
+});

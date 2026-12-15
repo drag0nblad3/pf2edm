@@ -15,7 +15,7 @@ import {campaignProbeCoverage,inventoryCampaignScenes} from './campaign-census-p
 import {createLabelIdentity} from './campaign-census-identity.mjs';
 export {noteCovered,foundryAction};
 
-export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes, enemyAbilities, enemyTurns, enemyArchive, integrability, contentDni}) {
+export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit, revision, archiveSources=[], enemyStrikes, enemyAbilities, enemyTurns, enemyArchive, integrability, contentDni, hazardProbes}) {
   const entries = [], seen = new Set();
   const sourceReview=createCampaignSourceReview(archiveSources);
   const ownedSources=new Map(archiveSources.filter(r=>['feats','class-features','ancestry-features'].includes(r.pack)).map(r=>[r.id,r]));
@@ -33,6 +33,12 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const placements = new Map(enemyAudit.placements.map(p=>[p.placement,p]));
   const strikeCapability = enemyStrikes ? new Map(enemyStrikes.map(r=>[key(r.session,r.nodeId,r.enemyId,r.index),r.issues])) : undefined;
   const abilityProbes = new Map(arr(enemyAbilities).map(r=>[key(r.session,r.nodeId,r.enemyId,r.index),r.issues]));
+  const hazardProbeByPlacement=new Map();
+  for(const p of arr(hazardProbes)){
+    const id=key(p.session,p.nodeId,p.placementId);
+    if(hazardProbeByPlacement.has(id))throw Error('Duplicate hazard probe '+id);
+    hazardProbeByPlacement.set(id,p);
+  }
   const turnCapability = enemyTurns ? new Map(enemyTurns.map(r=>[key(r.session,r.nodeId,r.enemyId),r])) : undefined;
   const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   // Whole-archive scan marks: strong tiers block automation unless a
@@ -188,6 +194,17 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
       }
     }
     for (const [nodeId,node] of Object.entries(session.nodes)) {
+      // A published placement is distinct from an environmental tile. Count
+      // it once per scene, not per party level, character or simulator run.
+      for(const h of arr(node.hazardPlacements)){
+        const candidate=hazardProbeByPlacement.get(key(sn,nodeId,h.id));
+        const probe=candidate&&h.sourceId&&candidate.sourceId===h.sourceId?candidate:undefined;
+        const scoped=probe?.status==='resolved'&&arr(probe.actions).length>0;
+        const blockers=['hazard-lifecycle-verification-required',...(!h.sourceId?['missing-exact-source-identity']:[]),
+          ...(candidate&&!probe?['probe:hazard-source-mismatch']:probe?scoped?[]:['probe:hazard-'+probe.status]:['probe:hazard-not-run'])];
+        add({session:sn,nodeId},'hazard','published:'+h.id,h.name,h.sourceId,scoped?'partial':'manual',blockers,
+          {hazardPlacementId:h.id,authoredResolution:h.resolution,complex:h.complex,...(probe?{hazardProbe:probe}:{}),...(scoped?{hazardScopeVerified:true}:{})});
+      }
       if (node.type!=='combat') continue;
       const enc=node.encounter;
       for (const enemy of enc.enemies) {
@@ -272,8 +289,8 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
   const integrabilityCounts=Object.fromEntries(unique(entries.filter(e=>e.integrability).map(e=>e.integrability.status)).map(st=>[st,entries.filter(e=>e.integrability?.status===st).length]));
   const implementation=campaignImplementationCrosswalk(entries,playerReport,contentDni);
   return {schemaVersion:1,revision,...(implementation?{implementation}:{}),registryAdmission,implicitClassFeatures,integrabilityCounts,dniOccurrences,registryRootWorklist,sourceReviewByKind,sourceReviewWorklist,playerEvidenceRevision:playerReport.sourceCommit,archiveRevision:playerReport.archiveRevision,
-    scope:'Default authored active party at each session level; all combat nodes, placements, abilities, strikes, and explicit hazard tiles, including conditional routes. Occurrences, not unique roots.',
-    limitations:['Automated means default-on registry admission of the whole exact source (handler-proven element types). Other reviewed or scoped evidence remains partial until its route is native and default-on. A placed enemy Strike is automated when its weapon passes every static native Strike gate (strikeWeaponNativeIssues); context-dependent windows can still route an individual Strike to the legacy board path at runtime. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched/decorated feature labels and equipment stay unresolved.','Gear whose exact source states no rule is listed under noCombatMechanics, outside counts.','Narrative-only hazards, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
+    scope:'Default authored active party at each session level; all combat nodes, placements, abilities, strikes, explicit hazard tiles and authored published hazard placements, including conditional routes. Occurrences, not unique roots.',
+    limitations:['Automated means default-on registry admission of the whole exact source (handler-proven element types). Other reviewed or scoped evidence remains partial until its route is native and default-on. A placed enemy Strike is automated when its weapon passes every static native Strike gate (strikeWeaponNativeIssues); context-dependent windows can still route an individual Strike to the legacy board path at runtime. Manual includes unverified, not only known unsupported mechanics.','Inventory is default starting gear plus native level advancement, not purchases or player choices. Mandatory class progression edges are inventoried; unmatched/decorated feature labels and equipment stay unresolved.','Gear whose exact source states no rule is listed under noCombatMechanics, outside counts.','Published hazard placements are counted separately from terrain tiles; a bounded simulator run is scoped evidence only, not full lifecycle automation. Narrative-only hazards without placements, unselected grants and equipment acquisition are not yet independently censused. Archive display matches are review leads only and never authorize execution or change automation status.'],
     noCombatMechanics:{total:noMechanicsEntries.length,entries:noMechanicsEntries},
     counts:counts(entries),byKind,bySession,priorities,probeCoverage:campaignProbeCoverage(entries),sceneInventory:inventoryCampaignScenes(sessions),findings:enemyAudit.findings,entries};
 }
