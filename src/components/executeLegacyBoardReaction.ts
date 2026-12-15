@@ -1,3 +1,4 @@
+import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {settleLiberatingFollowup} from '../lib/rules/integration/liberatingStep';
 import {consumeMagicShieldBlock} from '../lib/rules/integration/magicShieldBlock';
 import {effectiveShieldHardness} from '../lib/playerRules';
@@ -5,7 +6,6 @@ import {planPhaseFamiliar} from '../lib/rules/integration/witchHexEffects';
 import { meleeReachFt } from '../lib/rules/combat/sizeEffects';
 import { cellsForCombatant, effectiveVfxDiceCount, resolveMainDamageType } from '../lib/rules/combat/attackVfx';
 import {
-  addOrUpdateCondition,
   cannotAct,
   isShieldBroken,
   getConditionValue,
@@ -147,18 +147,9 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
               : c.id === pr.triggerActorId && cause==='grandeur'
               ? grandeurReveal(c,reactor,turnOwner?.id===reactor.id)
               : c.id === pr.triggerActorId && kneelFoe
-              ? {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}
+              ? applyCombatConditionGrants(c,[{name:'Prone'}])
               : c.id === pr.triggerActorId && enfeebleFoe
-              ? {
-                  ...c,
-                  conditions: addOrUpdateCondition(c.conditions, {
-                    name: 'Enfeebled',
-                    value: 2,
-                    durationRounds: turnOwner?.id===c.id?2:1,
-                    expiresOnId: c.id,
-                    expiresAt: 'end',
-                  }),
-                }
+              ? applyCombatConditionGrants(c,[{name:'Enfeebled',value:2,durationRounds:turnOwner?.id===c.id?2:1,expiresOnId:c.id,expiresAt:'end'}])
               : c
           )
         );
