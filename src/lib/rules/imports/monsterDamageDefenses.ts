@@ -1,3 +1,4 @@
+import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {projectPacketDefenses} from '../../packetDefenseProjection';
 import type {Combatant,DamagePacket} from '../../../types/pf2e';
 import {mitigateSourceDamage,replaceHomogeneousResistance,type DamageDefenses,type DamageComponent,type ValuedDefense,type ResistanceIgnore} from '../resolution/damage';
@@ -40,7 +41,7 @@ const defenseId=(kind:string,index:number)=>kind+':'+index;
  * sufficiently complete incoming context. Legacy targets stay on their
  * existing resolver. Unsupported/mixed/unknown events remain explicitly
  * unresolved rather than pretending exceptions are absent. */
-export function resolveReviewedMonsterDamage(target:Target,packets:readonly DamagePacket[],context?:DamageSourceContext,exploit?:{mode:'personal'|'mortal';type:string;amount:number}){
+export function resolveReviewedMonsterDamage(target:Target,packets:readonly DamagePacket[],context?:DamageSourceContext,exploit?:{mode:'personal'|'mortal';type:string;amount:number},clock?:CompiledEffectClockContext){
  const root=target.monsterSaveRoot;
  if(!root||target.side!=='enemy'||root.actorId!==target.id||root.placementId!==target.sourceEnemyId||
     root.revision!==monsterDamageRevision||!hasReviewedMonsterDamageDefense(root.parentId))return;
@@ -61,7 +62,7 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
  // Material weaknesses must not be applied to unrelated damage components.
  // A closed material inventory is needed for a physical effect that can
  // carry a material weakness (even when the resistance is suppressed).
- const projected=projectPacketDefenses(target);
+ const projected=projectPacketDefenses(target,clock);
  const simpleWeak=projected.weaknesses.map(w=>({...w,type:canonical(w.type)}));
  if(simpleWeak.some(w=>materialTokens.has(w.type))&&normalized.some(p=>isPhysical(p.type))&&materials===undefined)return;
  const simpleRes=projected.resistances.map(r=>({...r,type:canonical(r.type)}));
