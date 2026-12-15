@@ -113,7 +113,7 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
   const inner={effectId:producer.id,outcomes:values};
   if(!outer)return inner;
   const outerTests=tests(outer),guard=tests(producer.guard);
-  if(outerTests.every(t=>guard.some(g=>g.effectId===t.effectId&&g.outcomes.every(v=>t.outcomes.includes(v)))))return inner;
+  if(!(producer.kind==='choice'&&producer.scope==='target')&&outerTests.every(t=>guard.some(g=>g.effectId===t.effectId&&g.outcomes.every(v=>t.outcomes.includes(v)))))return inner;
   const prior=outerTests.find(t=>t.effectId===inner.effectId);
   if(prior)prior.outcomes=prior.outcomes.filter(v=>values.includes(v));
   else outerTests.push(inner);

@@ -56,3 +56,11 @@ export function planCriticalSpecialization(actor:Combatant,target:Combatant,weap
  }
  return {conditions,persistent,extraDamage:(spec.extraDamagePerDie??0)*weapon.damageDice,save,label:spec.label};
 }
+
+/** Source-independent finite displacement choices shared by ordinary Strikes
+ * and compiled weapon-damage effects. Geometry still owns legal settlement. */
+export function criticalDisplacementOptions(group:WeaponAttack['group']):{key:string;label:string;value:{pushFt:number}|{direction:number[]}}[]{
+ if(group==='club')return [0,5,10].map(feet=>({key:String(feet),label:feet===0?'Do not push':'Push '+feet+' feet',value:{pushFt:feet}}));
+ if(group==='polearm')return [[0,-1,'North'],[1,-1,'Northeast'],[1,0,'East'],[1,1,'Southeast'],[0,1,'South'],[-1,1,'Southwest'],[-1,0,'West'],[-1,-1,'Northwest']].map(([x,y,label])=>({key:String(x)+','+String(y),label:'Move 5 feet '+label,value:{direction:[Number(x),Number(y)]}}));
+ return [];
+}
