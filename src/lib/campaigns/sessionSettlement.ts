@@ -1,3 +1,4 @@
+import {settleChapterCompiledEffects} from './chapterCompiledEffects';
 import {chapterRecoveryValid} from './chapterRecovery';
 import {completeSessionGameTime} from './campaignElapsedTime';
 import {companionVitalityIssue,projectCompanionVitality} from './companionVitality';
@@ -28,6 +29,7 @@ export function sessionCompletionIssue(campaign:CampaignState,record:CompletedSe
   const sameParty=(other:readonly string[])=>other.length===ids.length&&new Set(other).size===ids.length&&ids.every(id=>other.includes(id));
   if(!ids.length||!sameParty(ids)||!ids.every(id=>campaign.roster.some(pc=>pc.id===id))||!sameParty(record.partyIds)||!sameParty(record.perCharacterDeltas.map(d=>d.characterId)))return 'The chronicle party does not match the deployed characters.';
   if(!record.visitedNodes.some(id=>session.nodes[id]?.type==='debrief'))return 'Reach the expedition debrief before recording its chronicle.';
+  try{settleChapterCompiledEffects(campaign,record);}catch{return 'Invalid carried effect settlement.';}
   return undefined;
 }
 
@@ -128,7 +130,8 @@ export function settleCompletedSession(
   }
 
   // 5. Update Act progress based on highest completed session
-  const allCompleted = [...prev.completedSessions, record];
+  const carried=settleChapterCompiledEffects(prev,record);
+  const allCompleted = [...prev.completedSessions, carried===undefined?record:{...record,partyCompiledEffects:carried}];
   const maxCompletedSessionNum = Math.max(...allCompleted.map((c) => c.sessionNumber), 0);
   const arc = campaignRoadmap(prev);
   const nextActObj =

@@ -85,3 +85,22 @@ export function explorationCompiledModifiers(pc:Pick<CharacterSheet,'id'|'explor
  const projection=pc.explorationCompiledEffects;
  return projection?liveCompiledModifiers({id:actorId(pc.id),compiledEffects:projection.state},selector,undefined,{nowSeconds:projection.nowSeconds}):[];
 }
+
+/** Transfer a validated inventory across a roster boundary. The same source
+ * and recipient must be deployed; never invent a missing turn owner. Prune
+ * expired groups and retain original application IDs and absolute deadlines. */
+export function transferPortableCompiledInventory(inventory:PartyCompiledEffects,sourceParty:readonly Pick<CharacterSheet,'id'>[],destinationParty:readonly Pick<CharacterSheet,'id'>[],nowSeconds:number|undefined):PartyCompiledEffects{
+ const issue=portableCompiledIssue(inventory,sourceParty);if(issue)throw Error(issue);
+ if(!time(nowSeconds))return {};
+ const ids=idsFor(destinationParty),result:PartyCompiledEffects={};
+ if(ids.size!==destinationParty.length)throw Error('Duplicate destination identity');
+ for(const [id,record] of Object.entries(inventory)){
+  if(!ids.has(actorId(id)))continue;
+  if(nowSeconds<record.settledAtSeconds)throw Error('Portable effect settlement is in the future');
+  let state=advanceCompiledEffects(record.state,{kind:'time',nowSeconds}).state;
+  for(const group of state.groups)if(!eligible(state,group,ids))state=removeCompiledEffect(state,group.id,group.ownerId).state;
+  if(state.groups.length)result[id]={settledAtSeconds:nowSeconds,state:structuredClone(state)};
+ }
+ const destinationIssue=portableCompiledIssue(result,destinationParty);if(destinationIssue)throw Error(destinationIssue);
+ return result;
+}
