@@ -25,7 +25,7 @@ import { hasCondition } from './conditionState';
 import type {RandomSource} from '../core/contracts';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {projectEnemyAttributes} from './actorAttributes';
-import {resolveCombatPerceptionCheck} from './statistics';
+import {resolveCombatPerceptionCheck,resolveCombatPerceptionDC} from './statistics';
 
 export function spawnEncounterEnemies(
   combatants: Combatant[], encounter: CombatEncounterData, worldFlags: string[],
@@ -79,8 +79,8 @@ export function spawnEncounterEnemies(
       ac: enemy.ac,
       speedFt: enemy.speedFt,
       perception: enemy.perception,
-      // Ambushers use Stealth for initiative (RAW: the activity you were doing sets the initiative skill).
-      initiative: d20() + (encounter.isAmbush && typeof enemy.skills?.stealth === 'number' ? enemy.skills.stealth : enemy.perception),
+      // Resolve the one initiative die against the live actor statistics below.
+      initiative: d20(),
       saves: { ...enemy.saves },
       skills: { ...enemy.skills },
       weapons: enemy.weapons.map((w) => ({ ...w, loaded: w.id===thrown?.weaponId?thrown.initiallyReady:w.id!==DOCKHAND_BOTTLE_ID })),
@@ -126,11 +126,11 @@ export function spawnEncounterEnemies(
       subtitle: `Lvl ${enemy.level} ${enemy.traits.slice(0, 2).join(' ')}`,
       defeated: false,
     };
-    // The printed Perception is the base, not an initiative-specific total.
-    // Preserve the existing Stealth ambush route and its single d20 roll.
-    if (!(encounter.isAmbush && typeof enemy.skills?.stealth === 'number')) {
-      actor.initiative += resolveCombatPerceptionCheck(actor,{initiative:true}).total - actor.perception;
-    }
+    // Both initiative statistics use the shared modifier owners. Perception
+    // initiative-only bonuses must not spill over to Stealth initiative.
+    actor.initiative += encounter.isAmbush&&typeof enemy.skills?.stealth==='number'
+      ?resolveCombatSkillCheck(actor,'stealth',[],'rolled-skill','initiative').total
+      :resolveCombatPerceptionCheck(actor,{initiative:true}).total;
     const grip=projectPublishedReloadGrip(actor,encounter);
     const placed=reconcileWaterbound(grip?{...actor,...grip}:actor,tileMap);
     combatants.push(waterboundReactionBlocked(placed)?{...placed,actionsRemaining:Math.min(2,placed.actionsRemaining)}:placed);
@@ -146,17 +146,13 @@ export function applyPostSpawnExploration(
   const d20=random?()=>dieRollerFromRandom(random)(20):undefined;
   // Post-spawn Exploration Activity triggers against live enemies!
   const spawnedEnemies = combatants.filter((c) => c.side === 'enemy');
-  const highestEnemyPerceptionDc = spawnedEnemies.reduce(
-    (max, e) => Math.max(max, 10 + e.perception),
-    14
-  );
 
   // 0. Ambush: each ambusher starts undetected by PCs whose Perception DC its Stealth initiative meets.
   if (encounter.isAmbush) {
     const pcs = combatants.filter((c) => c.side === 'pc' && !c.masterCombatantId);
     combatants = combatants.map((c) => {
       if (c.side !== 'enemy' || typeof c.skills?.stealth !== 'number') return c;
-      const unaware = pcs.filter((p) => c.initiative >= 10 + p.perception);
+      const unaware = pcs.filter((p) => c.initiative >= resolveCombatPerceptionDC(p,c.id).dc);
       if (unaware.length === 0) return c;
       return { ...c, conditions: [...c.conditions, ...unaware.map((p) => ({ name: 'Undetected' as ConditionName, vsId: p.id }))] };
     });
@@ -175,7 +171,7 @@ export function applyPostSpawnExploration(
         const precise=preciseSightPossible(a,t,encounter,tiles,lights,encounter.darknessZones??[]);
         if(!precise&&!impreciseArchetypeSense(a,t,tiles))return t;
         natural??=(d20??rollD20)();
-        const check=resolveRolledPerceptionCheck(a,natural,10+getEffectiveSkill(t,'stealth'),{againstActorId:t.id,hearingBased:false,visionOnlyPrecise:precise});
+        const check=resolveRolledPerceptionCheck(a,natural,10+getEffectiveSkill(t,'stealth'),{againstActorId:t.id,targetTraits:t.traits,hearingBased:false,visionOnlyPrecise:precise});
         const next=seekOutcome('undetected',check.degree);
         if(next==='undetected')return t;
         return {...t,conditions:setDetectionFor(t.conditions,a.id,precise?next:'hidden',observers.map(o=>o.id))};
@@ -224,7 +220,7 @@ export function applyPostSpawnExploration(
   // Enemies it meets or beats start with the PC undetected; it lasts until the PC does something that reveals it.
   for (const entry of avoidNoticeRolls) {
     const stealthTotal=groupTotals.get(entry.combatantId)??entry.stealthTotal;
-    const unaware = spawnedEnemies.filter((e) => stealthTotal >= 10 + e.perception);
+    const unaware = spawnedEnemies.filter((e) => stealthTotal >= resolveCombatPerceptionDC(e,entry.combatantId).dc);
     if (unaware.length > 0) {
       combatants = combatants.map((c) =>
         c.id === entry.combatantId
@@ -247,7 +243,6 @@ export function applyPostSpawnExploration(
           : `${entry.pcName} rolled Stealth ${stealthTotal}, which didn't beat any foe's Perception DC.`,
     });
   }
-  void highestEnemyPerceptionDc;
 
   // 2. Investigate: Free Round-0 Organized Play Recall Knowledge check against highest-level enemy!
   const leadEnemy = [...spawnedEnemies].sort((a, b) => b.level - a.level)[0];
