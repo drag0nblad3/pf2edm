@@ -3,8 +3,7 @@ import {weaponReady} from '../../playerEquipmentRules';
 import {weaponAttributeContribution} from '../../inventoryWeapon';
 import {getCritSpecDescription} from '../../compendium/characterRules';
 import {rogueRacketName} from './sneakAttack';
-import {grantedCriticalSpecializationSupported} from './criticalSpecialization';
-import {criticalDisplacementOptions} from './criticalSpecializationFollowups';
+import {grantedCriticalSpecializationSupported,criticalDisplacementOptions} from './criticalSpecialization';
 
 /** "Deal the weapon's damage as if you had hit with a melee Strike" inside a
  * declarative spell program (Hand of the Apprentice). The caster's chosen
