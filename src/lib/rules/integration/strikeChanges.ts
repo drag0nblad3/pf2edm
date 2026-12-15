@@ -4,6 +4,7 @@ import {SPEAKERS_PRIVILEGE,applySpeakerPrivilegeChange} from './speakerPrivilege
 import {AFFIXED_WEAPON_ACTIVATION,applyAffixedWeaponActivation} from './affixedWeaponActivation';
 import {INNER_FIRE_CONTACT,applyInnerFireStrike} from './innerFireContact';
 import {TIGER_PUSH,applyTigerPush} from './tigerSlashPush';
+import {CRITICAL_PUSH,CRITICAL_AXE,applyCriticalFollowupChange} from './criticalSpecializationFollowups';
 import {MONK_SKILL_PRELUDE,applyMonkPrelude} from './monkSkillPrelude';
 import {grantStumblingOpening,consumeStumblingOpening} from './stumblingStance';
 import {TRICKSTERBANE_COUNTERACT,applyTricksterbaneChange} from './tricksterbaneCounteract';
@@ -23,6 +24,7 @@ import {STRIKE_CRITICAL_RECHARGE,applyPublishedCriticalRecharge} from './publish
 import {applyCrashReverberation} from './exemplarCrash';
 import {CRASH_AGAINST_ME} from '../imports/scopedClassRules';
 import {applyHostileConditionExpiry,HOSTILE_CONDITION_EXPIRY} from './hostileConditionExpiry';
+import {applyAttackWardSave,ATTACK_WARD_SAVE} from './attackWard';
 import type {StrikeGeometry} from './atomicStrike';
 import {settleTauntedHostileAction,applyGuardianRedirectChange} from './guardianActions';
 import {consumeSuccessfulStrikeRiders} from '../imports/strikeDamageRiders';
@@ -79,6 +81,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===FAN_BLOCK_PAYMENT)return applySweepingFanBlockPayment(state,change);
  if(change.type===AFFIXED_WEAPON_ACTIVATION){if(!geometry)throw Error('Missing affixed activation geometry');return applyAffixedWeaponActivation(state,change,geometry);}
  if(change.type===TIGER_PUSH){if(!geometry)throw Error('Missing Tiger Slash geometry');return applyTigerPush(state,change,geometry);}
+ if(change.type===CRITICAL_PUSH||change.type===CRITICAL_AXE){if(!geometry)throw Error('Missing critical specialization geometry');return applyCriticalFollowupChange(state,change,geometry);}
  if(change.type===MONK_SKILL_PRELUDE)return applyMonkPrelude(state,change);
  if(change.type===INNER_FIRE_CONTACT){if(!geometry)throw Error('Missing Inner Fire geometry');return applyInnerFireStrike(state,change,geometry);}
  if(change.type===STRIKE_CONTACT_RETALIATION){if(!geometry)throw Error('Missing contact retaliation geometry');return applyStrikeContactRetaliation(state,change,geometry);}
@@ -93,6 +96,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===TRICKSTERBANE_COUNTERACT)return applyTricksterbaneChange(state,change,geometry);
  if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
  if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
+ if(change.type===ATTACK_WARD_SAVE)return applyAttackWardSave(state,change);
  if(change.type===SACRIFICE_PAYMENT)return applySacrificePayment(state,change);
  if(change.type==='strike.redirect-recipient')return change.source.id===SPEAKERS_PRIVILEGE?applySpeakerPrivilegeChange(state,change):applyGuardianRedirectChange(state,change,encounterId,geometry);
  if(change.type==='strike.taunt'){

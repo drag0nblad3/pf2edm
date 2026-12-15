@@ -46,7 +46,8 @@ assert.deepEqual(guidanceProbe?.issues,[],JSON.stringify(guidanceProbe));
 const blessProbe=levelOneKyra.flatMap(c=>probeCasterSpells(c)).find(p=>p.name==='Bless');
 assert.equal(blessProbe?.route,'compiled-effect',JSON.stringify(blessProbe));
 assert.deepEqual(blessProbe?.issues,[],JSON.stringify(blessProbe));
-assert.deepEqual(byName('Grease')?.issues,['bind:manual-only-spell']);
+// Grease's area runs natively; the single-object target choice is still a recorded follow-up.
+assert.deepEqual(byName('Grease')?.issues,['bind:terrain-manual-followup']);
 assert.equal(missingRoute({summonSubtype:'construct'} as SpellEntry),'summon');
 console.log('Spell greenlight: real level-5 campaign casters execute native compiled and direct/area save routes; unrouted spells name their missing route family passed');
 
@@ -195,4 +196,120 @@ assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
  const heightened=primitiveSpellRow({...spell,rank:6},{...ezren[0],level:11},2,'any-weapon');
  assert.deepEqual((heightened?.steps[0] as {input?:unknown})?.input,{recipient:'recipient',potency:2,striking:2,durationRounds:10,expires:'origin-turn-start'});
  console.log('Runic Weapon: native temporary runes on the chosen wielded weapon.');
+}
+
+// Hand of the Apprentice: spell attack with the caster's held trained melee
+// weapon; its melee Strike damage with Int instead of Str, doubled with the
+// weapon's critical specialization (staff = club push) on a critical.
+{
+ const {buildCastOptions}=await import('../src/lib/rules/spellcasting/castOptions');
+ const {initialCombatantSnapshot}=await import('../src/lib/rules/integration/basicCombatActions');
+ const {compiledEffectSpellRequest,executeCompiledEffectSpell}=await import('../src/lib/rules/integration/atomicSpellEffect');
+ const {SeededRandom}=await import('../src/lib/rules/core/transactionSupport');
+ const {planCastExecution}=await import('../src/lib/rules/integration/spellCastResources');
+ const {weaponStrikeChoices}=await import('../src/lib/rules/integration/weaponStrikeProgram');
+ const ezren=initializeCombatants(createStarterRoster(1).filter(pc=>pc.id==='iconic-ezren'),arena,[]).filter(c=>c.side==='pc')[0];
+ const probe=probeCasterSpells(ezren).find(p=>p.name==='Hand of the Apprentice');
+ assert.equal(probe?.route,'compiled-effect',JSON.stringify(probe));
+ assert.deepEqual(probe?.issues,[],JSON.stringify(probe));
+ const staff=weaponStrikeChoices(ezren)[0]?.key;
+ assert.ok(staff,'the held staff is offered');
+ assert.deepEqual(weaponStrikeChoices({...ezren,heldWeaponHands:{}}),[],'an unheld weapon cannot be hurled');
+ const option=buildCastOptions(ezren).find(o=>o.usable&&(o.spell as SpellEntry).name==='Hand of the Apprentice')!;
+ const spell=option.spell as SpellEntry;
+ assert.equal(primitiveSpellRow(spell,ezren,1),undefined,'a weapon choice is required');
+ const steps=primitiveSpellRow(spell,ezren,1,staff)!.steps as {input:{branches:Record<string,{primitive:string;input:Record<string,unknown>}[]>}}[];
+ const {success,criticalSuccess}=steps[1].input.branches;
+ const int=ezren.playerAttributes!.int,staffDie=ezren.weapons.find(w=>w.id===staff)!.damageDie;
+ assert.deepEqual(success[0],{primitive:'damage.weapon-strike',input:{recipient:'recipient',weaponId:staff,critical:false}});
+ assert.deepEqual(criticalSuccess[0].input,{recipient:'recipient',weaponId:staff,critical:true});
+ assert.deepEqual(criticalSuccess[1],{primitive:'movement.forced',input:{recipient:'recipient',direction:'away',feet:10}});
+ const foe={...ezren,id:'hota-foe',name:'hota-foe',side:'enemy',x:6,y:0,zFt:0,heroPoints:0,currentHp:99,maxHp:99,conditions:[],feats:[],spellcasters:[],focusSpells:[],weapons:[],ac:10} as typeof ezren;
+ const caster={...ezren,x:0,y:0,zFt:0,heroPoints:0,actionsRemaining:3};
+ const geometry={encounter:{...arena,enemies:[]},tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id} as unknown as Parameters<typeof executeCompiledEffectSpell>[3];
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??spell.rank,actionCost:1 as const,programChoice:staff};
+ assert.ok(planCastExecution(caster,selection).ok);
+ const snapshot=initialCombatantSnapshot([caster,foe]);
+ const r=executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('hota-test',selection,foe.id),snapshot.revision,geometry,new SeededRandom(1));
+ assert.equal(r.status,'completed',JSON.stringify(r).slice(0,400));
+ const after=r.snapshot.state.find(c=>c.id===foe.id)!,me=r.snapshot.state.find(c=>c.id===caster.id)!;
+ // Seed 1 is a critical hit: doubled 1d4+4 and a 10-foot push.
+ assert.ok(after.currentHp<=99-2*(1+int)&&after.currentHp>=99-2*(staffDie+int),String(after.currentHp));
+ assert.equal(after.x,8);
+ assert.equal(me.focusPointsCurrent,(caster.focusPointsCurrent??0)-1);
+ assert.equal(me.attacksThisTurn,1,'the spell attack counts toward the multiple attack penalty');
+ // A critical that defeats the foe settles; there is no one left to push.
+ const frail=initialCombatantSnapshot([caster,{...foe,currentHp:1}]);
+ const lethal=executeCompiledEffectSpell(frail,compiledEffectSpellRequest('hota-lethal',selection,foe.id),frail.revision,geometry,new SeededRandom(1));
+ assert.equal(lethal.status,'completed',JSON.stringify(lethal).slice(0,400));
+ assert.equal(lethal.snapshot.state.find(c=>c.id===foe.id)!.x,6);
+ // Any held trained melee weapon: a deadly sword adds its deadly die on a
+ // critical and makes the target Off-Guard; a knife adds persistent bleed.
+ const staffWeapon=ezren.weapons.find(w=>w.id===staff)!;
+ for(const [id,group,traits,check] of [['hota-rapier','sword',['deadly d8','finesse'],(c:typeof foe)=>c.conditions.some(k=>k.name==='Off-Guard')],['hota-knife','knife',['agile','finesse'],(c:typeof foe)=>c.conditions.some(k=>k.name==='Persistent Damage'&&k.damageType==='bleed')]] as const){
+  const armed={...caster,weapons:[...caster.weapons,{...staffWeapon,id,name:id,group,traits:[...traits]}],heldWeaponHands:{[id]:1}} as typeof caster;
+  assert.deepEqual(weaponStrikeChoices(armed).map(c=>c.key),[id]);
+  const snap2=initialCombatantSnapshot([armed,foe]);
+  const hit=executeCompiledEffectSpell(snap2,compiledEffectSpellRequest('hota-'+id,{...selection,programChoice:id},foe.id),snap2.revision,geometry,new SeededRandom(1));
+  assert.equal(hit.status,'completed',JSON.stringify(hit).slice(0,400));
+  const struck=hit.snapshot.state.find(c=>c.id===foe.id)!;
+  assert.ok(struck.currentHp<99&&check(struck),id+' '+JSON.stringify(struck.conditions));
+ }
+ // Polearm: moved 5 feet (directly away, a legal choice). Axe: the leaf reads
+ // the attack total and damages an adjacent creature in reach with lower AC.
+ const pole={...caster,weapons:[...caster.weapons,{...staffWeapon,id:'hota-glaive',name:'hota-glaive',group:'polearm',traits:[]}],heldWeaponHands:{'hota-glaive':2}} as typeof caster;
+ const poleSnap=initialCombatantSnapshot([pole,foe]);
+ const poled=executeCompiledEffectSpell(poleSnap,compiledEffectSpellRequest('hota-pole',{...selection,programChoice:'hota-glaive'},foe.id),poleSnap.revision,geometry,new SeededRandom(1));
+ assert.equal(poled.status,'completed',JSON.stringify(poled).slice(0,400));
+ assert.equal(poled.snapshot.state.find(c=>c.id===foe.id)!.x,7);
+ const axeman={...caster,x:5,weapons:[...caster.weapons,{...staffWeapon,id:'hota-axe',name:'hota-axe',group:'axe',traits:[]}],heldWeaponHands:{'hota-axe':1}} as typeof caster;
+ const axeSteps=primitiveSpellRow(spell,axeman,1,'hota-axe')!.steps as {input:{branches:Record<string,{using?:string;input:Record<string,unknown>}[]>}}[];
+ assert.equal(axeSteps[1].input.branches.criticalSuccess[0].using,'attack-degree');
+ const neighbor={...foe,id:'hota-neighbor',name:'hota-neighbor',x:6,y:1};
+ const axeSnap=initialCombatantSnapshot([axeman,foe,neighbor]);
+ const chopped=executeCompiledEffectSpell(axeSnap,compiledEffectSpellRequest('hota-axe',{...selection,programChoice:'hota-axe'},foe.id),axeSnap.revision,geometry,new SeededRandom(1));
+ assert.equal(chopped.status,'completed',JSON.stringify(chopped).slice(0,600));
+ const axeReceipt=chopped.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='strike.critical-axe');
+ assert.equal(axeReceipt?.entityId,neighbor.id);
+ assert.equal(chopped.snapshot.state.find(c=>c.id===neighbor.id)!.currentHp,99-Number(axeReceipt?.data.amount));
+ console.log('Hand of the Apprentice: native hurled-weapon spell attack with Strike damage and critical specialization.');
+}
+// Sanctuary: attackers save against the caster's spell DC before attacking
+// the ward; failure wastes the Strike without MAP; the holder's own hostile
+// action ends it; warded targets refuse spell attacks (no ward step yet).
+{
+ const {buildCastOptions}=await import('../src/lib/rules/spellcasting/castOptions');
+ const {initialCombatantSnapshot,dispatchCombatAction}=await import('../src/lib/rules/integration/basicCombatActions');
+ const {compiledEffectSpellRequest,executeCompiledEffectSpell}=await import('../src/lib/rules/integration/atomicSpellEffect');
+ const {SeededRandom}=await import('../src/lib/rules/core/transactionSupport');
+ const {attackWardCondition}=await import('../src/lib/rules/integration/attackWard');
+ const kyra=initializeCombatants(createStarterRoster(1).filter(pc=>pc.id==='iconic-kyra'),arena,[]).filter(c=>c.side==='pc')[0];
+ const option=buildCastOptions(kyra).find(o=>o.usable&&(o.spell as SpellEntry).name==='Sanctuary')!;
+ assert.ok(option,'Kyra can cast Sanctuary');
+ const caster={...kyra,x:0,y:0,zFt:0,heroPoints:0,actionsRemaining:3};
+ const foe={...kyra,id:'ward-foe',name:'ward-foe',side:'enemy',x:1,y:0,zFt:0,heroPoints:0,currentHp:99,maxHp:99,conditions:[],feats:[],spellcasters:[],focusSpells:[],actionsRemaining:3,attacksThisTurn:0,saves:{...kyra.saves,will:0}} as typeof kyra;
+ const spellG={encounter:{...arena,enemies:[]},tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id} as unknown as Parameters<typeof executeCompiledEffectSpell>[3];
+ const selection={actorId:caster.id,optionKey:option.key,rank:1,actionCost:2 as const};
+ const snap=initialCombatantSnapshot([caster,foe]);
+ const cast=executeCompiledEffectSpell(snap,compiledEffectSpellRequest('ward-cast',selection,caster.id),snap.revision,spellG,new SeededRandom(1));
+ assert.equal(cast.status,'completed',JSON.stringify(cast).slice(0,400));
+ const ward=attackWardCondition(cast.snapshot.state.find(c=>c.id===caster.id)!);
+ assert.ok(ward?.attackWard&&ward.attackWard.dc>10&&ward.durationRounds===10,JSON.stringify(ward));
+ // The foe's turn: a natural 1 Will save critically fails and wastes the Strike.
+ const strikeG={encounter:spellG.encounter,tileMap:new Map(),strike:{...spellG,turnOwnerId:foe.id}} as never;
+ const weaponId=foe.weapons.find(w=>!w.isRanged)!.id;
+ const struck=dispatchCombatAction(cast.snapshot,{id:'ward-strike',actorId:foe.id,actionId:'basic:strike',targetIds:[caster.id],choices:{weaponId}},cast.snapshot.revision,strikeG,{next:()=>0});
+ assert.ok(struck.route.route==="resolver"&&struck.route.result.status==="completed",JSON.stringify((struck.route as {result?:{issues?:unknown}}).result?.issues));
+ const after=struck.snapshot.state.find(c=>c.id===foe.id)!,warded=struck.snapshot.state.find(c=>c.id===caster.id)!;
+ assert.equal(warded.currentHp,caster.currentHp,'the wasted Strike deals no damage');
+ assert.equal(after.attacksThisTurn,0,'a wasted attack adds no multiple attack penalty');
+ assert.deepEqual(attackWardCondition(warded)?.attackWard?.barred,[foe.id]);
+ const again=dispatchCombatAction(struck.snapshot,{id:'ward-strike-2',actorId:foe.id,actionId:'basic:strike',targetIds:[caster.id],choices:{weaponId}},struck.snapshot.revision,strikeG,{next:()=>0.99});
+ assert.notEqual(again.route.route==='resolver'&&again.route.result.status,'completed','a barred creature cannot attack the ward');
+ // The holder's own Strike is hostile and ends the ward.
+ const ownG={encounter:spellG.encounter,tileMap:new Map(),strike:{...spellG,round:2,turnOwnerId:caster.id}} as never;
+ const own=dispatchCombatAction(struck.snapshot,{id:'ward-own',actorId:caster.id,actionId:'basic:strike',targetIds:[foe.id],choices:{weaponId:caster.weapons.find(w=>!w.isRanged)!.id}},struck.snapshot.revision,ownG,{next:()=>0.5});
+ assert.ok(own.route.route==='resolver'&&own.route.result.status==='completed',JSON.stringify(own.route).slice(0,600));
+ assert.equal(attackWardCondition(own.snapshot.state.find(c=>c.id===caster.id)!),undefined,'hostile action ends Sanctuary');
+ console.log('Sanctuary: native attack ward with Will save gate, wasted Strike and hostile-action ending.');
 }

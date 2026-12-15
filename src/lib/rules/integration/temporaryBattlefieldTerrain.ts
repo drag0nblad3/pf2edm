@@ -14,10 +14,13 @@ export interface TerrainDamagePolicy {
  readonly trigger:TerrainDamageTrigger;
  readonly save?:{readonly statistic:SaveKey;readonly basic:true};
 }
+export interface TerrainBalancePolicy {readonly statistic:'reflex';readonly alternativeSkill:'acrobatics'}
 export interface TemporaryTerrainPolicy {
  readonly anchor:'target-space'|'target-and-adjacent'|'cast-area';
  readonly difficult:boolean;
  readonly damage?:TerrainDamagePolicy;
+ /** Moving onto the surface with a move action (not Step or Crawl) requires Balance (Grease). */
+ readonly balance?:TerrainBalancePolicy;
  readonly duration:{readonly boundary:'start'|'end';readonly owner:'origin'|'recipient';readonly turn:'next'}|{readonly value:number;readonly unit:'round'};
 }
 type TurnDuration=Extract<EffectDuration,{kind:'turns'}>;
@@ -30,6 +33,7 @@ export interface TemporaryTerrainGrant {
  readonly cells:readonly TemporaryTerrainCell[];
  readonly difficult:boolean;
  readonly damage?:TerrainDamagePolicy;
+ readonly balance?:TerrainBalancePolicy;
  readonly saveDC?:number;
  readonly sourceTraits?:readonly string[];
  readonly duration:TurnDuration;
@@ -39,6 +43,8 @@ const validId=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0;
 const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v);
 const types=['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];
 const validDamage=(d:TerrainDamagePolicy|undefined)=>!d||isReviewedAmountFormula(d.formula)&&types.includes(d.type)&&['enter-square','enter-area','start-turn','end-turn','enter-area-or-start-turn'].includes(d.trigger)&&(!d.save||d.save.basic===true&&['fortitude','reflex','will'].includes(d.save.statistic));
+const validBalance=(b:TerrainBalancePolicy|undefined)=>!b||isRecord(b)&&Object.keys(b).length===2&&b.statistic==='reflex'&&b.alternativeSkill==='acrobatics';
+const needsDC=(p:{damage?:TerrainDamagePolicy;balance?:TerrainBalancePolicy})=>!!p.damage?.save||!!p.balance;
 const inside=(c:{x:number;y:number},b:Board)=>int(c.x)&&int(c.y)&&c.x>=0&&c.y>=0&&c.x<b.gridWidth&&c.y<b.gridHeight;
 /** Snapshot the target footprint and all adjacent ground cells, clipped to legal board cells. */
 export function adjacentTerrainCells(target:Footprint,board:Board,tiles:Map<string,GridTile>){
@@ -58,7 +64,7 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
  board:Board,tiles:Map<string,GridTile>,cells:readonly {x:number;y:number}[],context:DurationBindingContext):TemporaryTerrainGrant{
  if(!validId(owner.id)||!validId(owner.sourceId)||!validTraits(owner.sourceTraits)||!validId(board.id)||!int(board.gridWidth)||!int(board.gridHeight)||board.gridWidth<1||board.gridHeight<1||
   context.clock.kind!=='combat'||context.clock.encounterId!==board.id||!validId(context.originId)||!['target-space','target-and-adjacent','cast-area'].includes(policy.anchor)||typeof policy.difficult!=='boolean'||
-  !policy.difficult&&!policy.damage||!validDamage(policy.damage)||(policy.damage?.save?!validDC(owner.saveDC):owner.saveDC!==undefined)||
+  !policy.difficult&&!policy.damage&&!policy.balance||!validDamage(policy.damage)||!validBalance(policy.balance)||(needsDC(policy)?!validDC(owner.saveDC):owner.saveDC!==undefined)||
   !cells.length||cells.length>512||cells.some(c=>!inside(c,board)||tiles.get(tileKey(c.x,c.y))?.terrain==='wall')||
   new Set(cells.map(c=>tileKey(c.x,c.y))).size!==cells.length)throw Error('Invalid temporary terrain authority or geometry');
  if(policy.anchor==='cast-area'&&'owner' in policy.duration&&policy.duration.owner!=='origin')throw Error('Area clock requires origin or separately reviewed recipient');
@@ -69,12 +75,12 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
  const ground=cells.map(c=>({x:c.x,y:c.y,elevationFt:getTileElevationFt(c.x,c.y,tiles)})).sort((a,b)=>a.y-b.y||a.x-b.x);
  if(ground.some(c=>!Number.isFinite(c.elevationFt)))throw Error('Unknown terrain floor');
  return {id:owner.id,sourceId:owner.sourceId,originId:context.originId,encounterId:board.id,cells:ground,difficult:policy.difficult,
-  ...(policy.damage?{damage:policy.damage}:{}),...(owner.saveDC!==undefined?{saveDC:owner.saveDC}:{}),...(owner.sourceTraits?.length?{sourceTraits:[...owner.sourceTraits]}:{}),duration};
+  ...(policy.damage?{damage:policy.damage}:{}),...(policy.balance?{balance:{...policy.balance}}:{}),...(owner.saveDC!==undefined?{saveDC:owner.saveDC}:{}),...(owner.sourceTraits?.length?{sourceTraits:[...owner.sourceTraits]}:{}),duration};
 }
 function validateRoster(grants:readonly TemporaryTerrainGrant[],board:Board){
  if(new Set(grants.map(g=>g.id)).size!==grants.length||grants.some(g=>!validId(g.id)||!validId(g.sourceId)||!validId(g.originId)||g.encounterId!==board.id||
-   !isValidEffectDuration(g.duration)||g.duration.kind!=='turns'||g.duration.remaining>600||typeof g.difficult!=='boolean'||!g.difficult&&!g.damage||
-   !validDamage(g.damage)||!validTraits(g.sourceTraits)||(g.damage?.save?!validDC(g.saveDC):g.saveDC!==undefined)||!g.cells.length||g.cells.length>512||
+   !isValidEffectDuration(g.duration)||g.duration.kind!=='turns'||g.duration.remaining>600||typeof g.difficult!=='boolean'||!g.difficult&&!g.damage&&!g.balance||
+   !validDamage(g.damage)||!validBalance(g.balance)||!validTraits(g.sourceTraits)||(needsDC(g)?!validDC(g.saveDC):g.saveDC!==undefined)||!g.cells.length||g.cells.length>512||
    g.cells.some(c=>!inside(c,board)||!Number.isFinite(c.elevationFt))||new Set(g.cells.map(c=>tileKey(c.x,c.y))).size!==g.cells.length))
   throw Error('Invalid temporary terrain roster');
 }
@@ -118,6 +124,21 @@ export function planTemporaryTerrainDamage(grants:readonly TemporaryTerrainGrant
    formula:d.formula,damageType:d.type,cells,...(grant.sourceTraits?{sourceTraits:grant.sourceTraits}:{}),...(d.save?{save:{...d.save,dc:grant.saveDC!}}:{})});
  }
  return result;
+}
+export interface TerrainBalanceContact {readonly grantId:string;readonly sourceId:string;readonly originId:string;readonly dc:number;readonly sourceTraits?:readonly string[];readonly cells:readonly string[]}
+/** The first balance surface this footprint moves onto from off it. */
+export function planTemporaryTerrainBalance(grants:readonly TemporaryTerrainGrant[],board:Board,tiles:Map<string,GridTile>,actor:Footprint,previous:Footprint):TerrainBalanceContact|undefined{
+ validateRoster(grants,board);
+ for(const grant of grants){
+  if(!grant.balance)continue;
+  const now=contacts(grant,actor,tiles).map(c=>tileKey(c.x,c.y));
+  if(now.length&&!contacts(grant,previous,tiles).length)return {grantId:grant.id,sourceId:grant.sourceId,originId:grant.originId,dc:grant.saveDC!,cells:now,...(grant.sourceTraits?{sourceTraits:grant.sourceTraits}:{})};
+ }
+}
+/** Cells of every balance surface, for a successful Balance's difficult-terrain cost. */
+export function temporaryBalanceCells(grants:readonly TemporaryTerrainGrant[],board:Board,tiles:Map<string,GridTile>):ReadonlySet<string>{
+ validateRoster(grants,board);
+ return new Set(grants.flatMap(g=>g.balance?g.cells.filter(c=>getTileElevationFt(c.x,c.y,tiles)===c.elevationFt).map(c=>tileKey(c.x,c.y)):[]));
 }
 /** Independent overlay; never overwrite authored hazards, objects or water. */
 export function temporaryDifficultTerrainCells(grants:readonly TemporaryTerrainGrant[],board:Board,tiles:Map<string,GridTile>):TemporaryTerrainCell[]{

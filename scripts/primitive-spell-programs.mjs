@@ -6,7 +6,8 @@ import {combinedVitalityDefenseRow,actionTargetHealingRow} from './primitive-spe
 import {recurringHealingSpellRow} from './primitive-spell-recurring.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {areaRiders,groupedDamageProgram,appendGroupedRiders,receiptHpProgram,linkedDefenseProgram,stabilizeProgramRow,fixedGroundAreaRow,illuminationProgramRow,armedCheckBonusProgramRow,nextAttackFortuneProgramRow,weaponRuneProgramRow} from './primitive-spell-grouped.mjs';
+import {areaRiders,groupedDamageProgram,appendGroupedRiders,receiptHpProgram,linkedDefenseProgram,stabilizeProgramRow,fixedGroundAreaRow,balanceSurfaceAreaRow,illuminationProgramRow,armedCheckBonusProgramRow,attackWardProgramRow,nextAttackFortuneProgramRow,weaponRuneProgramRow} from './primitive-spell-grouped.mjs';
+import {weaponStrikeProgramRow} from './primitive-spell-weapon-runes.mjs';
 import {compileSelectedDefenseSpell,selectedDefenseProgramRow} from './foundry-selected-defense.mjs';
 import {compilePrimitiveSteps} from '../src/lib/rules/core/primitiveCompositionCompiler.mjs';
 import {variantAttackRow} from './primitive-spell-variants.mjs';
@@ -49,8 +50,10 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   if(review.actionTargetHealing){rows.push(actionTargetHealingRow(s,review,checkProgram,requireThat,formulaParts));continue;}
   if(review.combinedVitalityDefense){rows.push(combinedVitalityDefenseRow(s,effects,review,checkProgram,requireThat));continue;}
   if(review.recurringHealing){rows.push(recurringHealingSpellRow(s,effects,review,checkProgram,requireThat));continue;}
+  if(typeof review.attackWard==='string'){rows.push(attackWardProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(typeof review.armedBonus==='string'){rows.push(armedCheckBonusProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(typeof review.nextAttackFortune==='string'){rows.push(nextAttackFortuneProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
+  if(typeof review.weaponStrike==='string'){rows.push(weaponStrikeProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(review.weaponRunes===true){rows.push(weaponRuneProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(review.illumination===true){rows.push(illuminationProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(review.stabilize===true){rows.push(stabilizeProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
@@ -71,6 +74,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    const profiles={};for(let rank=baseRank;rank<=10;rank++){const steps=[hpLeaf(rank)];checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
    rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:self?0:rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...(self?{rangeText:''}:rangeMeta),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});continue;
   }
+  if(review.balanceSurface===true){rows.push(balanceSurfaceAreaRow(s,review,checkProgram,requireThat));continue;}
   if(review.areaTerrain&&!review.areaTerrain.initialDamage){rows.push(fixedGroundAreaRow(s,review,checkProgram,requireThat));continue;}
   if(review.target==='area'&&review.areaConditionOnly===true){
    const area=sys.area,save=sys.defense?.save,ranked=review.rankedSaveBranches,ah=review.areaHeightening;

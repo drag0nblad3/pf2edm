@@ -63,6 +63,10 @@ export function requiresPrimitiveSecondaryRecipient(spell:ChoiceSpell):boolean{
 export function requiresPrimitiveWeaponChoice(spell:ChoiceSpell):boolean{
  return programs.records.some(r=>'weaponChoice' in r&&r.weaponChoice==='recipient-wielded-weapon'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
 }
+/** Hurled-weapon programs need one of the caster's own held weapons as the cast choice. */
+export function requiresPrimitiveCasterWeaponChoice(spell:ChoiceSpell):boolean{
+ return programs.records.some(r=>'weaponChoice' in r&&r.weaponChoice==='origin-held-weapon'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
+}
 export function requiresPrimitiveCastChoice(spell:ChoiceSpell):boolean{return !!choiceRow(spell);}
 export function primitiveCastChoices(spell:ChoiceSpell):{key:string;sourceLabel:string}[]|undefined{
  // A cantrip's variants are the same at every rank; its programs start at rank 1.
@@ -124,6 +128,24 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  if(direct&&(!direct.cantrip||direct.focus||direct.traditions.length>0||ownedGrantedCantrip)&&direct.cantrip===!!spell.isCantrip&&direct.focus===!!spell.isFocus&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!hit.sv&&!hit.atk&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&(hit.rng??'')===('rangeText' in direct?direct.rangeText:direct.rangeFt+' feet')&&(hit.tg??'')===direct.targetText&&Array.isArray(directSteps)&&(directSteps.length===1&&(hasPrimitiveTemporaryHp(directSteps)||hasPrimitiveTimedDefense(directSteps)||hasPrimitiveRecurringHealing(directSteps))||directSteps.length===2&&directSteps.every(step=>isRecord(step)&&['effect.damage-defense','effect.recurring-healing'].includes(String(step.primitive)))&&hasPrimitiveTimedDefense(directSteps)&&hasPrimitiveRecurringHealing(directSteps)))return {...spell,manualOnly:false,targetType:direct.target==='self'||'linkedRecipient' in direct?'self':'singleAlly',rangeFt:direct.rangeFt,...(direct.manualFollowups?{description:spell.description+'\nManual adjudication: '+direct.manualFollowups.join(' ')}:{}),...(hasPrimitiveRecurringHealing(directSteps)?{conditionApplied:undefined,...(direct.castTraits?{traits:[...new Set([...direct.traits,...direct.castTraits])]}:{})}: {})};
  const ground=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&'areaTerrain' in r&&r.areaTerrain===true);
  if(ground&&ground.area?.type==='burst'&&hit.rm===1&&!hit.sv&&!hit.atk&&!spell.isInnate&&spell.ruleStatus!=='custom'&&ground.focus===!!spell.isFocus&&ground.cantrip===!!spell.isCantrip&&hit.r===ground.baseRank&&hit.a===String(ground.cost)&&hit.ar?.t===ground.area.type&&hit.ar.v===ground.area.value&&hit.rng===ground.rangeFt+' feet'&&(hit.tg??'')===ground.targetText&&(ground.traditions as readonly string[]).includes(spell.tradition)&&Object.hasOwn(ground.profiles,String(rank)))return {...spell,manualOnly:false,targetType:'aoeBurst',rangeFt:ground.rangeFt,areaRadiusFt:ground.area.value};
+ // Four contiguous squares (Grease) have no source area template: terrain, a
+ // save, then a degree table of condition leaves on each creature in the squares.
+ const squares=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&'contiguousSquares' in r&&r.contiguousSquares===4);
+ if(squares&&!hit.ar&&hit.sv&&!hit.b&&hit.rm===1&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!spell.isFocus&&!spell.isCantrip&&hit.r===squares.baseRank&&hit.a===String(squares.cost)&&hit.rng===squares.rangeFt+' feet'&&(hit.tg??'')===squares.targetText&&(squares.traditions as readonly string[]).includes(spell.tradition)){
+  const steps=(squares.profiles as Record<string,unknown>)[String(rank)],branch=Array.isArray(steps)?steps[2]:undefined;
+  if(!isRecord(branch)||branch.primitive!=='composition.branch'||!isRecord(branch.input)||branch.input.on!=='save-degree'||!isRecord(branch.input.branches))return spell;
+  const table:SpellSaveOutcomes={criticalFailure:{damageMultiplier:0,conditions:[]},failure:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0,conditions:[]},criticalSuccess:{damageMultiplier:0,conditions:[]}};
+  for(const degree of degrees){
+   const leaves=branch.input.branches[degree];
+   if(!Array.isArray(leaves))return spell;
+   for(const leaf of leaves){
+    if(!isRecord(leaf)||leaf.primitive!=='condition.apply'||!isRecord(leaf.input)||leaf.input.recipient!=='recipient'||typeof leaf.input.name!=='string'||leaf.input.value!==null)return spell;
+    const timing=projectConditionTiming(leaf.input.duration);if(!timing)return spell;
+    table[degree].conditions.push({name:leaf.input.name as ConditionName,...timing});
+   }
+  }
+  return {...spell,manualOnly:false,targetType:'aoeBurst',rangeFt:squares.rangeFt,areaRadiusFt:5,saveType:hit.sv,saveOutcomes:table,...(squares.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+squares.manualFollowups.join(' ')}:{})};
+ }
  if(spell.isInnate&&!isPrimitiveInnateSaveSource(spell)||spell.ruleStatus==='custom'||!hit.sv)return spell;
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&r.focus===!!spell.isFocus&&r.cantrip===!!spell.isCantrip&&(r.target==='enemy'||r.target==='area'));
  const area=row&&'area' in row?row.area:undefined;

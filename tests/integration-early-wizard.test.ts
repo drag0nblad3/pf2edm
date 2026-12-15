@@ -6,7 +6,7 @@ import { buildCastOptions, ensurePreparedSlots } from '../src/lib/spellcasting';
 const schools = [
   ['School of Battle Magic', 'Force Bolt', false],
   ['School of Ars Grammatica', 'Protective Wards', true],
-  ['School of Unified Magical Theory', 'Hand of the Apprentice', true],
+  ['School of Unified Magical Theory', 'Hand of the Apprentice', false],
   ['School of Civic Wizardry','Earthworks',true],
   ['School of Mentalism','Charming Push',true],
   ['School of Protean Form','Scramble Body',false],
