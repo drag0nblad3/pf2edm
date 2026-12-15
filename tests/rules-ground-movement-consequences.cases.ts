@@ -377,3 +377,34 @@ import {movementTraversalProfile,movementTraversalStep} from '../src/lib/rules/c
   assert.equal(run(immune,['fire'],save).done.state[0].currentHp,16);
  }
 }
+
+
+ // Existing elapsed defenses must also apply to native movement saves,
+ // independently of whether the source is a tile or spell-created terrain.
+import {activateCompiledEffect as activateContactDefense,emptyCompiledEffects as emptyContactEffects,type CompiledEffectDefinition as ContactDefenseDefinition} from '../src/lib/rules/effects/compiledEffects';
+import {resolveTerrainContact as resolveTimedTerrainContact} from '../src/lib/rules/integration/terrainContactResolution';
+import {planTemporaryTerrainDamage as planTimedTerrainDamage} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+{
+ const target:Combatant={...mover,level:2,initiative:15,currentHp:40,maxHp:40,tempHp:0,actionsRemaining:3,conditions:[],weapons:[],saves:{fortitude:0,reflex:0,will:0},attacksThisTurn:0,defeated:false};
+ const def:ContactDefenseDefinition={source:{id:'spell-effects:contact-clock-fixture',kind:'spell',name:'Timed save defense',origin:'fixture:clock'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{kind:'modifier',id:'spell-effects:contact-clock-fixture/rule:0',selectors:['reflex'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}]};
+ const protectedTarget={...target,compiledEffects:activateContactDefense(emptyContactEffects(),def,{id:'contact-clock-defense',originId:target.id,recipientId:target.id,clock:{kind:'elapsed',nowSeconds:100}})};
+ const encounter={...geometry.encounter,id:'timed-contact',terrainTiles:[],enemies:[]};
+ const tileMap=buildTileMap([{x:1,y:0,terrain:'hazard',hazardDC:12,hazardDamage:'4'}]);
+ const zone=bindTemporaryTerrain({anchor:'cast-area',difficult:false,duration:{value:2,unit:'round'},damage:{formula:'4',type:'force',trigger:'enter-square',save:{statistic:'reflex',basic:true}}},
+  {id:'timed-zone',sourceId:'test:timed-terrain',saveDC:12},encounter,tileMap,[{x:1,y:0}],{originId:target.id,recipientId:target.id,clock:{kind:'combat',encounterId:encounter.id,turnOwnerId:target.id,phase:'during-turn'}});
+ const start=initialCombatantSnapshot(grantCombatTerrain([protectedTarget],encounter,zone));
+ const run=(nowSeconds?:number)=>{
+  const g={encounter,tileMap,movementConsequences:{encounterLevel:2,hazardsDisabled:false,turnOwnerId:target.id},strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:target.id,nowSeconds}};
+  const done=dispatchCombatAction(start,moveRequest('timed-contact-entry',target.id,'stride',1,0,['0,0','1,0']),0,g,{next:()=>.51}).snapshot;
+  return done.receipts[0].events.filter(e=>e.type==='check.degree').map(e=>e.data.degree);
+ };
+ assert.deepEqual(run(159),['success','success']);
+ assert.deepEqual(run(160),['failure','failure']);
+ assert.deepEqual(run(),['failure','failure']);
+ const hit=planTimedTerrainDamage([zone],encounter,tileMap,{kind:'movement-entry',previous:target,actor:{...target,x:1}})[0];
+ assert.ok(hit);
+ for(const [now,expected] of [[159,'success'],[160,'failure'],[undefined,'failure']] as const){
+  const resolved=resolveTimedTerrainContact([protectedTarget],hit,()=>11,undefined,now);
+  assert.equal(resolved.check?.degree,expected);
+ }
+}
