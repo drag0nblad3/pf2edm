@@ -137,7 +137,7 @@ assert.equal(tickTurn.status,'completed');
 assert.equal(tickTurn.snapshot.state.find(c=>c.id===burning.id)?.currentHp,burning.currentHp-3);
 assert.equal(tickTurn.snapshot.state.find(c=>c.id===burning.id)?.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='fire'),false);
 
-import {reconcileAquaticBreath,settleAquaticBreathTurn,applyAquaticAirLoss} from '../src/lib/rules/integration/aquaticBreath';
+import {reconcileAquaticBreath,settleAquaticBreathTurn,applyAquaticAirLoss,recordAquaticCastAttempt} from '../src/lib/rules/integration/aquaticBreath';
 const airStudent:Combatant={...student,aquaticBreathing:'air',playerAttributes:{str:0,dex:0,con:2,int:0,wis:0,cha:0}};
 const breathStart=reconcileAquaticBreath(airStudent,tileMap);
 assert.equal(breathStart.aquaticBreath?.remaining,7);
@@ -147,7 +147,13 @@ assert.equal(reconcileAquaticBreath({...airStudent,playerAttributes:undefined},t
 assert.equal(reconcileAquaticBreath(airStudent,shallow).aquaticBreath,undefined);
 const one=settleAquaticBreathTurn({...breathStart,attacksThisTurn:1},tileMap,()=>{throw Error('No suffocation save yet')});
 assert.equal(one.actor.aquaticBreath?.remaining,5);
-const two=settleAquaticBreathTurn({...one.actor,attacksThisTurn:0,aquaticCastThisTurn:true},tileMap,()=>{throw Error('No suffocation save yet')});
+const paidCast=recordAquaticCastAttempt({...one.actor,attacksThisTurn:0});
+assert.equal(paidCast.aquaticCastThisTurn,true);
+assert.equal(paidCast.aquaticBreath?.remaining,one.actor.aquaticBreath?.remaining);
+assert.equal(recordAquaticCastAttempt(paidCast),paidCast);
+const amphibious={...airStudent,aquaticBreathing:'amphibious' as const};
+assert.equal(recordAquaticCastAttempt(amphibious),amphibious);
+const two=settleAquaticBreathTurn(paidCast,tileMap,()=>{throw Error('No suffocation save yet')});
 assert.equal(two.actor.aquaticBreath?.remaining,3);
 const spoken=applyAquaticAirLoss(two.actor,tileMap,'test-speech','speech');
 assert.equal(spoken.aquaticBreath?.remaining,0);
