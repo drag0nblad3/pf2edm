@@ -1,3 +1,6 @@
+import {resolveCombatDamageMitigation} from '../lib/rules/integration/combatDamageMitigation';
+import {submergedWaterFootprint} from '../lib/rules/combat/waterMovement';
+import type {Combatant} from '../types/pf2e';
 import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {settleLiberatingFollowup} from '../lib/rules/integration/liberatingStep';
 import {consumeMagicShieldBlock} from '../lib/rules/integration/magicShieldBlock';
@@ -17,7 +20,7 @@ import {
   rollFormula,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import { physicalDamage, reduceDamagePackets, resolveDamagePackets } from '../lib/damagePackets';
+import { physicalDamage, reduceDamagePackets } from '../lib/damagePackets';
 import type { DefensiveReactionChoice } from '../types/pf2e';
 import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordChampionSelfReaction, recordOngoingSelfishness, championReprisalDice, viciousVengeanceBonus, ironCommandEligible, ironCommandDecision, grandeurReveal, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
 import {canOfferReaction,championReactionInRange,weaponReady} from '../lib/playerRules';
@@ -99,12 +102,13 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
         const res = cause==='desecration'?championSelfishResistance(reactor.level):championAllyResistance(reactor.level);
         const protectedUnit = combatants.find(c => c.id === targetId);
         const foe = combatants.find(c => c.id === pr.triggerActorId);
-        if (protectedUnit && foe && protectedUnit.side!=='enemy' && foe.side==='enemy' && championHitTargetEligible(reactor,protectedUnit.id) && res>0 && resolveDamagePackets(protectedUnit,packets).total>0 &&
+        const preview=(target:Combatant,reactionResistance?:number)=>resolveCombatDamageMitigation(combatants,target,{targetId:target.id,rawDamage:dmg,damageType:pr.damageType??'slashing',isCrit:pr.isCrit,extra:{packets,attackerId:foe?.id,physicalAttack:!!pr.attackSummary,strike:!!pr.attackSummary,...pr.originalDamageContext,criticalAttack:pr.criticalAttack===true,magical:pr.magicalDamage,reactionResistance,aquaticResistance:submergedWaterFootprint(target,tileMap)}}).total;
+        if (protectedUnit && foe && protectedUnit.side!=='enemy' && foe.side==='enemy' && championHitTargetEligible(reactor,protectedUnit.id) && res>0 && preview(protectedUnit)>0 &&
             (cause!=='obedience'||ironCommandEligible(foe)) &&
             championReactionInRange(creatureDistanceFt(reactor,protectedUnit),creatureDistanceFt(reactor,foe),
               checkCreatureLine(reactor,protectedUnit,tileMap).blocked,checkCreatureLine(reactor,foe,tileMap).blocked)) {
-        const ordinaryDamage=resolveDamagePackets(protectedUnit,packets).total;
-        const protectedDamage=resolveDamagePackets({...protectedUnit,resistances:[...(protectedUnit.resistances??[]),{type:'all',value:res}]},packets).total;
+        const ordinaryDamage=preview(protectedUnit);
+        const protectedDamage=preview(protectedUnit,res);
         let detail = '';
         let enfeebleFoe = false;
         let kneelFoe=false;
