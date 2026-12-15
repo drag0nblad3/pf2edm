@@ -642,3 +642,13 @@ import {activateCompiledEffect as activateAreaDefense,emptyCompiledEffects as em
  const still=executeCompiledEffectSpell(initial,compiledEffectSpellRequest('acid-grip-still',{...base,programChoice:'no-push'},foe.id),0,spellGeometry,{next:()=>.01});
  assert.equal(still.status,'completed');assert.deepEqual([still.snapshot.state[1].x,still.snapshot.state[1].y],[3,3]);
 }
+// "Up to": a declared cap shortens the push the save allows.
+{
+ const spell=resolvePrimitiveSpell('Acid Grip',2,'arcane',3);
+ const caster={...spellHero,level:3,heroPoints:0,traits:['humanoid'],currentHp:500,maxHp:500,spellcasters:[{...directCaster,slotsMax:{2:1},spells:[spell]}]} as Combatant;
+ const foe={...saveEnemy,x:3,y:3,traits:['humanoid'],currentHp:500,maxHp:500,tempHp:0,immunities:[],resistances:[],weaknesses:[],speedFt:25} as Combatant;
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name==='Acid Grip')!;
+ const result=executeCompiledEffectSpell(initial,compiledEffectSpellRequest('acid-grip-short',{actorId:caster.id,optionKey:option.key,rank:2,actionCost:2,programChoice:'push-n-5'},foe.id),0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed');assert.deepEqual([result.snapshot.state[1].x,result.snapshot.state[1].y],[3,2]);
+}
+console.log('Acid Grip: native persistent acid Speed penalty and caster-chosen push direction and distance.');
