@@ -8,12 +8,11 @@ import {STRIKE,strikePilotIssues} from './atomicStrike';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {checkCreatureLine} from '../combat/visibility';
-import {checkLineAndCover} from '../../combatEngine';
 import type {GroundGeometry} from './groundMovement';
 
 export function manipulateThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){
  if(actor.mergedFamiliar)return [];
- return reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkLineAndCover(r.x,r.y,p.x,p.y,geometry.tileMap).blocked,geometry.strike);
+ return reactiveStrikeCandidates(actor,actor,state,'manipulate',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked,geometry.strike);
 }
 export function rangedAttackThreats(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry){
  return reactiveStrikeCandidates(actor,actor,state,'ranged',(r,p)=>!checkCreatureLine(r,{...actor,...p},geometry.tileMap).blocked,geometry.strike);
