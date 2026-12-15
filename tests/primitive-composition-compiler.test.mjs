@@ -253,3 +253,14 @@ test('temporary terrain lowers only explicit finite ground zone policies',()=>{
  assert.equal(compilePrimitiveSteps([op('effect.terrain-zone',{...policy,anchor:'cast-area'})]).status,'blocked');
  assert.equal(compilePrimitiveSteps([op('effect.terrain-zone',{...policy,damage:{...policy.damage,trigger:'anything'}})]).status,'blocked');
 });
+
+test('source reviewed mid-action option branches compile to a prior action-wide outcome',()=>{
+ const steps=[{primitive:'choice.select',input:{options:[{key:'option-1',label:'Fire'},{key:'option-2',label:'Cold'}]},result:'element'},
+ op('composition.branch',{on:'element',when:{choice:'option-1'},then:[op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire'})],otherwise:[op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'cold'})]})];
+ const plan=compilePrimitiveSteps(steps);
+ assert.equal(plan.status,'compiled-unbound',JSON.stringify(plan.issues));
+ assert.equal(plan.operations[0].type,'choice.select');
+ assert.deepEqual(plan.operations[1].when,{effectId:plan.operations[0].id,outcomes:['option-1']});
+ assert.deepEqual(plan.operations[2].when,{effectId:plan.operations[0].id,outcomes:['option-2']});
+ assert.equal(compilePrimitiveSteps([{...steps[0],input:{options:[{key:'forged',label:'Fire'},{key:'option-2',label:'Cold'}]}}]).status,'blocked');
+});

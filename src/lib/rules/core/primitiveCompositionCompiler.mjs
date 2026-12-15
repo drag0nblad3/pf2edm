@@ -19,6 +19,10 @@ const problem=(code,message)=>({code,message});
 const leafContracts={
  ...sourceContracts,
  ...movementContracts,
+ 'choice.select':i=>{
+  if(!exact(i,['options'])||!Array.isArray(i.options)||i.options.length<2||i.options.length>16||!i.options.every((o,n)=>exact(o,['key','label'])&&o.key==='option-'+(n+1)&&text(o.label)&&o.label.length<=160))return problem('unsupported-input','Expected two to sixteen reviewed numbered choice options');
+  return {scope:'action',operation:'choice.select',data:{options:i.options},requires:['decision-continuation','source-choice-authority'],output:{kind:'choice',values:i.options.map(o=>o.key),aliases:[]}};
+ },
  'check.roll':(i)=>{
   if(i.kind==='amount'){
    if(!exact(i,['kind','actor','formula','rollPolicy'])||i.actor!=='origin'||!formula(i.formula)||i.rollPolicy!=='shared-action')return problem('unsupported-input','Expected explicit shared amount roll');
@@ -168,6 +172,21 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
      }
      continue;
     }
+    const selected=env.get(i.on);
+    if(selected?.kind==='choice'){
+     if(!exact(i,['on','when','then'],['otherwise'])||!exact(i.when,['choice'])||!selected.values.includes(i.when.choice)){
+      fail(p,id,'unbound-choice','Branch requires an offered choice from the preceding producer');continue;
+     }
+     const edge=combineGate(gate,selected,[i.when.choice]);
+     if(!edge.outcomes.length){fail(p,id,'unreachable-branch','Choice contradicts enclosing outcome');continue;}
+     compile(i.then,p+'.then',new Map(env),out,edge,depth+1,inEvent,optionalEvent);
+     if(Object.hasOwn(i,'otherwise')){
+      const alternate=combineGate(gate,selected,selected.values.filter(k=>k!==i.when.choice));
+      if(!alternate.outcomes.length)fail(p,id,'unreachable-branch','Empty choice complement');
+      else compile(i.otherwise,p+'.otherwise',new Map(env),out,alternate,depth+1,inEvent,optionalEvent);
+     }
+     continue;
+    }
     const values=degreeSet(i.when),producer=env.get(i.on);
     if(!exact(i,['on','when','then'],['otherwise'])||!values||!producer||producer.kind!=='degree'){
      fail(p,id,'unbound-outcome','Branch requires a preceding compatible degree producer');continue;
@@ -197,7 +216,7 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
    if(Object.hasOwn(step,'using')&&!leaf.input){fail(p,id,'invalid-value-reference','Leaf does not consume a prior result');continue;}
    const reference=leaf.input?env.get(step.using??leaf.input.alias):undefined;
    if(leaf.input&&(!reference||reference.kind!==leaf.input.kind||leaf.input.explicit&&!step.using||reference.scope!==leaf.scope&&!(leaf.input.kind==='damage-amount'&&reference.scope==='target'&&leaf.scope==='action')&&!(leaf.input.kind==='shared-amount'&&reference.scope==='action'&&leaf.scope==='target')||leaf.input.basic&&!reference.basic)){fail(p,id,'unbound-value','Missing compatible prior output');continue;}
-   if(gate&&leaf.scope!=='target'){fail(p,id,'scope-mismatch','Target outcome cannot gate action-wide effect');continue;}
+   if(gate&&leaf.scope!=='target'&&tests(gate).some(t=>!out.some(o=>o.id===t.effectId&&o.scope==='action'))){fail(p,id,'scope-mismatch','Target outcome cannot gate action-wide effect');continue;}
    const effectId=namespace+':'+p;
    const op={id:effectId,type:leaf.operation,scope:leaf.scope,requirements:[...leaf.requires],data:{...leaf.data,...(reference?{producerId:reference.id}:{})},...(gate?{when:gate}:{})};
    out.push(op);need(leaf.requires);
@@ -206,7 +225,7 @@ export function compilePrimitiveSteps(steps,{registry=primitiveCompilationRegist
    if(leaf.output){
     for(const alias of step.result===undefined?leaf.output.aliases:[step.result]){
      if(env.has(alias)){fail(p,id,'ambiguous-output','Multiple preceding producers for '+alias);continue;}
-     env.set(alias,{id:effectId,kind:leaf.output.kind,scope:leaf.scope,basic:leaf.data.basic,guard:gate});
+     env.set(alias,{id:effectId,kind:leaf.output.kind,scope:leaf.scope,basic:leaf.data.basic,guard:gate,values:leaf.output.values});
     }
    }
   }
