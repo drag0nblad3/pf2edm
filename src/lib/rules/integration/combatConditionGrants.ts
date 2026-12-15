@@ -26,7 +26,7 @@ export function projectCombatConditionGrants(actor:Combatant,grants:readonly Con
  for(const grant of grants){
    if(explicitConditionImmunity(actor,grant,{nowSeconds}))continue;
    const owned=origin?{...grant,sourceId:grant.sourceId??origin.sourceId,applicationId:grant.applicationId??origin.applicationId}:grant;
-   const reduction=owned.name==='Frightened'?(compiledSpellEventValue(actor.compiledEffects,actor.id,VEIL_OF_CONFIDENCE_SOURCE,FRIGHTENED_ACQUISITION_REDUCTION)+ancestryFrightenedGrantReduction(actor)):0;
+   const reduction=owned.name==='Frightened'?(compiledSpellEventValue(actor.compiledEffects,actor.id,VEIL_OF_CONFIDENCE_SOURCE,FRIGHTENED_ACQUISITION_REDUCTION,{nowSeconds})+ancestryFrightenedGrantReduction(actor)):0;
    const reduced=reduction?{...owned,value:Math.max(0,(owned.value??1)-reduction)}:owned;
    if(reduction&&reduced.value===0)continue;
    const treatment=applyPreparedConditionTreatment(conditions,reduced);
