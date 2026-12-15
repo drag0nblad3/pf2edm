@@ -1,3 +1,4 @@
+import {unseenStateFor} from '../combat/conditionState';
 import {grindylowExtraReactionEligible} from './grindylowReaction';
 import {shieldedStrideActive} from '../combat/classFeatPassives';
 import {springTrapActive} from './gunslingerInitiativeDeeds';
@@ -26,7 +27,7 @@ export function reactiveStrikeCandidates(actor:Combatant, from:Point, combatants
   for(const reactor of combatants){
     // PC and ally belong to the same faction.
     if((reactor.side==='enemy')===(actor.side==='enemy')||!hasActionGrant(reactor,'reaction:reactive-strike')||
-      reactor.side==='pc'&&reactor.reserveReactiveStrike||!clearLine(reactor,from))continue;
+      reactor.side==='pc'&&reactor.reserveReactiveStrike||unseenStateFor(actor,reactor)==='undetected'||!clearLine(reactor,from))continue;
     const weapon=reactor.weapons.filter(w=>!w.isRanged&&weaponReady(reactor,w)&&(combatReactionEligible(reactor,{id:'strike',traits:['attack']})||grindylowExtraReactionEligible(reactor,w,clock?.encounter?.id))&&(!kroothTailRestricted(reactor)||reviewedKroothTail(reactor,w))&&
       withinCreatureReach(reactor,{...actor,...from},meleeReachFt(reactor,w)))
       .sort((a,b)=>b.attackBonus-a.attackBonus)[0];
