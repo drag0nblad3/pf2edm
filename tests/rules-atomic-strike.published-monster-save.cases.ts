@@ -114,6 +114,34 @@ for(const [parentId,slug,type] of [
  assert.equal(routeNativeDamageRequest(initial,badRequest,g,{next:()=>{throw Error('Forged input must not roll');}})?.route.kind,'unsupported');
 }
 console.log('Published Earth and Water Scamp save abilities: exact placement/source, recharge, ordinary debit, independent replay and suppression passed.');
+ // Attack-only aura markers neither invalidate a non-Manipulate breath
+ // nor change its save, damage, recharge or action debit.
+ {
+  const placement=instantiateCreature({compendiumId:'pathfinder-monster-core:Fn5ZKPwiaXm242Np',id:'aura-save-scamp',spawnX:1,spawnY:1});
+  const encounter={...geometry.encounter,id:'aura-enemy-save',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+  const actor={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
+  const recipient={...hero,x:2,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false,conditions:[]};
+  const g={...geometry.strike,encounter,turnOwnerId:actor.id};
+  const cast=(conditions:typeof hero.conditions)=>{
+   const initial=initialCombatantSnapshot([actor,{...recipient,conditions}]);
+   const request=choosePublishedMonsterSave(initial,actor.id,'aura-breath',g);
+   assert.ok(request);
+   const result=routeNativeDamageRequest(initial,request,g,{next:()=>.5});
+   assert.ok(result?.route.kind==='native'&&result.route.result.status==='completed',JSON.stringify(result));
+   return result.route.result;
+  };
+  const plain=cast([]);
+  for(const name of ['Bless Aura','Bane Aura'] as const){
+   const marker={name,sourceId:recipient.id,durationRounds:5,auraRadiusFt:15,affectedIds:[actor.id]};
+   const affected=cast([marker]);
+   assert.equal(affected.snapshot.state[1].currentHp,plain.snapshot.state[1].currentHp);
+   assert.deepEqual(affected.receipt.events.filter(e=>e.type==='check.degree').map(e=>e.data),plain.receipt.events.filter(e=>e.type==='check.degree').map(e=>e.data));
+   assert.deepEqual(affected.snapshot.state[0].abilityResources,plain.snapshot.state[0].abilityResources);
+   assert.equal(affected.snapshot.state[0].actionsRemaining,1);
+   assert.ok(affected.snapshot.state[1].conditions.some(c=>c.name===name));
+  }
+ }
+
  // The ordinary native save receipt also owns underwater breath loss.
  {
   const placement=instantiateCreature({compendiumId:'pathfinder-monster-core:Fn5ZKPwiaXm242Np',id:'submerged-save-scamp',spawnX:1,spawnY:1});
