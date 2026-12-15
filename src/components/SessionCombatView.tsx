@@ -1,3 +1,4 @@
+import {encounterRoundSeconds} from '../lib/rules/integration/encounterTime';
 import {restorePortableCompiledEffects,companionEffectKey,mergeEncounterPortableInventory} from '../lib/rules/integration/portableCompiledEffects';
 import {sparkingConstructs} from '../lib/campaigns/constructEmergencyRecovery';
 import {selectPrimaryApparition} from '../lib/animistApparitions';
@@ -122,7 +123,7 @@ export function SessionCombatView({context}: {context:SessionRunnerViewContext})
               if (payload.focusByPc) setPartyFocus((prev) => ({ ...prev, ...payload.focusByPc }));
               if (payload.dailyByPc) setPartyDaily((prev) => ({ ...prev, ...payload.dailyByPc }));
               if (payload.heroPointsByPc) setPartyHeroPoints((prev) => ({ ...prev, ...payload.heroPointsByPc }));
-              if(payload.compiledEffectsByPc)setPartyCompiledEffects(prev=>mergeEncounterPortableInventory(prev,payload.compiledEffectsByPc!,party,campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock})));
+              if(payload.compiledEffectsByPc)setPartyCompiledEffects(prev=>mergeEncounterPortableInventory(prev,payload.compiledEffectsByPc!,party,encounterRoundSeconds(campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock}),payload.rounds+1)));
               if (payload.conditionsByPc) setPartyConditions((prev) => ({ ...prev, ...payload.conditionsByPc }));
               if (payload.battleMedicineImmunity) setBattleMedicineImmunity((prev) => ({ ...prev, ...payload.battleMedicineImmunity }));
               if (payload.shieldHpByPc) setPartyShieldHp((prev) => ({ ...prev, ...payload.shieldHpByPc }));
