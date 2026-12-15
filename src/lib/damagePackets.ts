@@ -1,3 +1,4 @@
+import type {CompiledEffectClockContext} from './rules/effects/compiledEffects';
 import {physicalDamage,canonicalDamageType,defenseSelector,projectPacketDefenses,type Defenses} from './packetDefenseProjection';
 export {physicalDamage,canonicalDamageType,damageTypeMatches,damageTypeImmunity,projectPacketDefenses} from './packetDefenseProjection';
 import {hardenedChassisResistance} from './ancestryCombatPassives';
@@ -24,11 +25,11 @@ export function groupDamage(packets: readonly DamagePacket[]): DamagePacket[] {
  }
  return [...grouped.values()];
 }
-export function resolveDamagePackets(target:Defenses, packets:readonly DamagePacket[],exploit?:{amount:number;type:string;mode:'personal'|'mortal'},context?:DamageSourceContext){
+export function resolveDamagePackets(target:Defenses, packets:readonly DamagePacket[],exploit?:{amount:number;type:string;mode:'personal'|'mortal'},context?:DamageSourceContext,clock?:CompiledEffectClockContext){
  // Exact-source cohort uses the generalized IWR core, never a second pass.
- const reviewed=resolveReviewedMonsterDamage(target,packets,context,exploit);
+ const reviewed=resolveReviewedMonsterDamage(target,packets,context,exploit,clock);
  if(reviewed)return reviewed;
- const projectedDefenses=projectPacketDefenses(target);
+ const projectedDefenses=projectPacketDefenses(target,clock);
  const labels=new Map<string,string>();
  const selector=(type:string)=>materialTokens.has(type)?'material:'+type:defenseSelector(type);
  const valued=(kind:string,rows:readonly {type:string;value:number}[]):ValuedDefense[]=>rows.map(({type,value},i)=>{const id=kind+':'+i;labels.set(id,type);return {id,value,require:[selector(type)]};});
