@@ -7,10 +7,10 @@ import {isPrototypeConstruct} from './constructCompanion';
 import {durationActivity,type EffectDuration,type DurationClockContext} from '../effects/durations';
 import {healHp} from '../effects/vitality';
 import {reconcileFullHealthTemporaryHp} from './combatTemporaryHp';
-import {combatVitality,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp} from './dyingState';
+import {healingVitalityConditions,combatVitality,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp} from './dyingState';
 import type {Combatant} from '../../../types/pf2e';
 import {oracleCurseHealingPenalty} from '../../oracleClass';
-import {addOrUpdateCondition,removeCondition,hasCondition} from '../../combatEngine';
+import {hasCondition} from '../../combatEngine';
 
 export interface CombatHealingTransition {
  state:Combatant[];
@@ -44,14 +44,7 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
    const bonus=wornHealingAmplification(target,ordinary.hp-before.hp);
    const healed=bonus?healHp(before,amount+bonus,opts.preserveWoundedOnRecovery):ordinary;
    const hp=healed.hp;
-   let conditions=c.conditions;
-   if(hp>0){
-     if(before.dying>0&&healed.dying===0){
-       conditions=removeCondition(conditions,'Dying');
-       if(healed.wounded>0&&!opts.preserveWoundedOnRecovery)conditions=addOrUpdateCondition(conditions,{name:'Wounded',value:healed.wounded});
-     }
-     conditions=opts.regeneration&&healed.wounded>=4?addOrUpdateCondition(conditions,{name:'Unconscious'}):removeCondition(conditions,'Unconscious');
-   }
+   const conditions=healingVitalityConditions(c.conditions,before,healed,opts.preserveWoundedOnRecovery,opts.regeneration);
    const observed=reconcileFullHealthTemporaryHp({...c,conditions});
    return ensureAquaticUnconscious(reconcileFullHealthTemporaryHp({...observed,currentHp:hp}));
  });
