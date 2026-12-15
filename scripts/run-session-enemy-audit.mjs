@@ -122,6 +122,7 @@ try{
     ${censusMode?`
     const defaultParty=campaign.activePartyIds.map(id=>{const pc=campaign.roster.find(p=>p.id===id);if(!pc)throw Error('Missing active party member '+id);return pc;});
     import {probeOpeningScenes} from './src/lib/campaigns/openingSceneGreenlight';
+    import {probeSpecialHotspot,probePuzzle} from './scripts/campaign-sim/scenes';
     export const partyProjectionFailures=[];
     export const parties=sessions.flatMap(s=>Array.from({length:s.levelRange.max-s.levelRange.min+1},(_,i)=>{
       const level=s.levelRange.min+i;
@@ -142,7 +143,24 @@ try{
       return levels.flatMap(level=>{
         const roster=parties.filter(p=>p.session===s.sessionNumber&&p.level===level).flatMap(p=>p.characters);
         const party=defaultParty.map(p=>roster.find(c=>c.id===p.id)).filter(Boolean);
-        return probeOpeningScenes(s,level,party,roster);
+        const basic=probeOpeningScenes(s,level,party,roster);
+        const special=Object.entries(s.nodes).flatMap(([nodeId,node])=>{
+          if(node.type!=='exploration')return [];
+          const rows=(node.hotspots??[]).filter(h=>h.squeeze||h.utilitySpell).map(h=>{
+            const p=probeSpecialHotspot(h,party);
+            return {session:s.sessionNumber,level,nodeId,kind:'exploration-check',occurrence:h.id,name:h.label,
+              status:p.status==='resolved'?'scoped-pass':'blocked',issues:p.status==='resolved'?[]:['probe:special-hotspot:'+p.status+':'+(p.detail??'unknown')],detail:p.detail};
+          });
+          const puzzle=node.optionalPuzzle;
+          if(!puzzle)return rows;
+          const p=probePuzzle(puzzle,party,137);
+          return [...rows,{session:s.sessionNumber,level,nodeId,kind:'puzzle-mechanism',occurrence:puzzle.id,name:puzzle.title,
+            status:p.status==='solvable'?'scoped-pass':'blocked',issues:p.status==='solvable'?[]:['probe:puzzle-mechanism:'+(p.reason??'not-solved')],detail:p.kind}];
+        });
+        // Replace only the matching unprobed placeholder; do not duplicate
+        // the occurrence or let a special approach certify another check.
+        const replaced=new Set(special.map(p=>JSON.stringify([p.nodeId,p.kind,p.occurrence])));
+        return [...basic.filter(p=>!replaced.has(JSON.stringify([p.nodeId,p.kind,p.occurrence]))),...special];
       });
     }):undefined;
     `:''}
