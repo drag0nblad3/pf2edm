@@ -171,7 +171,7 @@ import type {CharacterSheet,InventoryItemEntry,CombatEncounterData} from '../src
  const item:InventoryItemEntry={id:'warfare-worn-fixture',name:source.n,category:'worn',quantity:1,carryState:'worn',invested:true,equipmentSourceId:source.id};
  const lore={name:'Warfare Lore',modifier:sheet.attributes.int+sheet.level+2,profRank:2 as const};
  const pc:CharacterSheet={...sheet,lores:[lore],equipment:[],weapons:[],shield:undefined,consumables:[],inventory:[item],wornItemRules:[],feats:[]};
- const encounter:CombatEncounterData={id:'lore-worn-fixture',title:'Fixture',subtitle:'Fixture',description:'Fixture',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+ const encounter:CombatEncounterData={id:'lore-worn-fixture',ambientLight:'bright',title:'Fixture',subtitle:'Fixture',description:'Fixture',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
  const spawn=(s:CharacterSheet)=>loreInitialize([s],encounter,[]).find(c=>c.sourceCharacterId===s.id)!;
  const worn=spawn(pc),plain=spawn({...pc,inventory:[]});
  const modifier=(a:Combatant)=>getRecallSkillOptions(a,target).find(o=>o.id==='lore:Warfare Lore')!.modifier;
