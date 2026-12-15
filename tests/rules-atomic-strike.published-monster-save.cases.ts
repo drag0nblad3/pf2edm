@@ -429,12 +429,12 @@ console.log('No Quarter: one action, allied status modifiers and shared origin-n
  assert.equal(baseAmount(true)-baseAmount(false),1);
 }
 
-// The actual Goblin War Chanter's save cantrip uses the same breath-turn
+// The actual Chronicler's save cantrip uses the same breath-turn
 // expenditure as a player cast, without changing MAP or rolling twice.
 import {creatureAquaticPhysiology} from '../src/lib/rules/combat/aquaticPhysiology';
 import {reconcileAquaticBreath,settleAquaticBreathTurn} from '../src/lib/rules/integration/aquaticBreath';
 {
- const placement=instantiateCreature({compendiumId:'pathfinder-monster-core:wepiUEi2Lxl8j1BH',id:'breath-war-chanter',spawnX:1,spawnY:1});
+ const placement=instantiateCreature({compendiumId:'pathfinder-npc-core:qtD7Xa8Mgl0Y63os',id:'breath-chronicler',spawnX:1,spawnY:1});
  const encounter={...geometry.encounter,id:'enemy-cast-breath',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[],ambientLight:'bright' as const};
  const raw={...initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
  assert.equal(creatureAquaticPhysiology(raw),'air');
@@ -444,9 +444,9 @@ import {reconcileAquaticBreath,settleAquaticBreathTurn} from '../src/lib/rules/i
  const recipient={...hero,x:3,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:false};
  const g={...geometry.strike,encounter,turnOwnerId:actor.id,tileMap:water};
  const start=initialCombatantSnapshot([actor,recipient]);
- const id=enemySaveCantripId(placement.id,'Telekinetic Projectile');
+ const id=enemySaveCantripId(placement.id,'Frostbite');
  const request=[...publishedMonsterSaveCandidates(start,actor.id,'enemy-cast-breath',g)].find(r=>r.actionId===id);
- assert.ok(request,'published War Chanter save cantrip');
+ assert.ok(request,'published Chronicler save cantrip');
  const routed=routeNativeDamageRequest(start,request,g,{next:()=>.5});
  assert.ok(routed?.route.kind==='native'&&routed.route.result.status==='completed',JSON.stringify(routed));
  const paid=routed.route.result.snapshot.state.find(c=>c.id===actor.id)!;
