@@ -1,3 +1,5 @@
+import type {CompiledEffectClockContext} from '../effects/compiledEffects';
+import {combatEffectClock} from './reviewedAuraBoundary';
 import {applyCombatConditionGrants} from './combatConditionGrants';
 import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryRecallRewards';
 import {ancestryStealthActionModifiers} from '../../ancestryCombatPassives';
@@ -50,7 +52,7 @@ export function startSpecialMovement(state:readonly Combatant[],i:EffectInvocati
 }
 /** Checks occur at the exact attempted entry, after departure reactions. */
 /** climbDc: a reviewed surface's sample-task DC (e.g. a ladder), else the trained default. */
-export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,random:RandomSource,climbDc=15){
+export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInvocation,from:MovementPoint,to:MovementPoint,index:number,random:RandomSource,climbDc=15,effectClock?:CompiledEffectClockContext){
  const actor=state.find(c=>c.id===i.action.context.actorId),mode=movementMode(i.action.definition.id);
  if(!actor)return result([],[],true);
  const foes=mode==='tumble'?blockingMovementEnemies(actor,to,state):[];
@@ -70,7 +72,7 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  const swash=!!tumble&&actor.side==='pc'&&hasPanache(actor);
  const action=tumble?'tumble-through':'climb';
  const extras=[...(tumble?recallSubjectCheckModifiers(actor,foe!.id):[]),{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},{source:'stylish',type:'circumstance' as const,value:swash?stylishCombatantBonus(actor,stylishBonus):0}];
- const normal=fixed?{skill,total:0}:bestCombatSkillStatistic(actor,action,skill,s=>resolveCombatSkillCheck(actor,s,tumble&&s==='acrobatics'?[...extras,{source:'feats:viFTJfZusRPx0G2q',type:'circumstance',value:scamperUnderfootBonus(actor,foe!)}]:extras,action).total);
+ const normal=fixed?{skill,total:0}:bestCombatSkillStatistic(actor,action,skill,s=>resolveCombatSkillCheck(actor,s,tumble&&s==='acrobatics'?[...extras,{source:'feats:viFTJfZusRPx0G2q',type:'circumstance',value:scamperUnderfootBonus(actor,foe!)}]:extras,action,action,foe?{traits:foe.traits}:undefined,effectClock).total);
  const selected=climb&&!fixed?bestCommanderWarfareCheck(actor,'climb',normal,extras):normal;
  const natural=fixed?10:dieRollerFromRandom(random)(20);
  const total=fixed?.total??natural+selected.total;
@@ -93,7 +95,7 @@ export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to
  const fixed=assured?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',dc)):undefined;
  if(assured&&!fixed)return result([],[],true);
  const natural=fixed?10:dieRollerFromRandom(random)(20);
- const total=fixed?.total??natural+resolveCombatSkillCheck(actor,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},...staffAcrobatJumpModifiers(actor)],'rolled-skill','long-jump').total;
+ const total=fixed?.total??natural+resolveCombatSkillCheck(actor,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},...staffAcrobatJumpModifiers(actor)],'rolled-skill','long-jump',undefined,geometry.strike?combatEffectClock(state,geometry.strike):undefined).total;
  const degree=fixed?.degree??evaluateCheckDegree(natural,total,dc);
  const cells=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured),requested=cells.get(tileKey(to.x,to.y));
  const landing=requested?chooseJumpLanding(cells,requested,longJumpDistance(actor,total,degree)):undefined;
@@ -122,7 +124,7 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
    const defense=wornPerceptionDefense(foe,'sneak'),dc=resolveCombatPerceptionDC(foe,actor.id,defense.candidates).dc;
    const extra=[{source:'Cover',type:'circumstance' as const,value:defense.suppressSneakCover?0:coverStealthBonus(shelter)},...ancestryStealthActionModifiers(actor,'sneak'),{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)}];
    const stealthExtra=[...extra,...(ownedArchetypeGrant(actor,'petalStep')?[{source:'Petal Step',type:'circumstance' as const,value:1}]:[])];
-   const selected=fixed===undefined?bestCommanderWarfareCheck(actor,'sneak',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',stealthExtra,'rolled-skill','sneak',{traits:foe.traits}).total},extra):{skill:'stealth',total:0};
+   const selected=fixed===undefined?bestCommanderWarfareCheck(actor,'sneak',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',stealthExtra,'rolled-skill','sneak',{traits:foe.traits},combatEffectClock(state,geometry.strike!)).total},extra):{skill:'stealth',total:0};
    const total=fixed??natural+selected.total;
    const degree=evaluateCheckDegree(natural,total,dc);
    return {observerId:foe.id,next:sneakOutcome(detectionFor(actor.conditions,foe.id),degree,sheltered(shelter)),total,dc,degree};
@@ -130,11 +132,11 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
  return result([mutation(i,'sneak','movement.sneak',{rows,observerIds:foes.map(c=>c.id),assured})],[checkEvent(i,'sneak:event',{kind:'movement-secret',label:'Sneak',rows,...(assured?{assured:true}:{natural})})]);
 }
 /** Replay only typed outcomes, never a second check or a whole actor patch. */
-export function applySpecialMovementChange(state:readonly Combatant[],change:StateChange):Combatant[]{
+export function applySpecialMovementChange(state:readonly Combatant[],change:StateChange,nowSeconds?:number):Combatant[]{
  const d=change.data;
  return state.map(c=>{
    if(c.id!==change.entityId)return c;
-   if(change.type==='movement.landing-prone')return applyCombatConditionGrants(c,[{name:'Prone'}]);
+   if(change.type==='movement.landing-prone')return applyCombatConditionGrants(c,[{name:'Prone'}],undefined,undefined,false,nowSeconds);
    if(change.type==='movement.reveal')return {...c,conditions:c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected')};
    if(change.type==='movement.skill-result'){
      if(!['success','criticalSuccess','failure','criticalFailure'].includes(String(d.degree)))throw Error('Invalid movement degree');
