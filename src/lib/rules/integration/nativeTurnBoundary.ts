@@ -132,7 +132,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  for(const unit of units){
    const current=working.find(c=>c.id===unit.id);
    if(!current||current.defeated)continue;
-   const breath=settleAquaticBreathTurn(current,g.sizeGeometry?.tileMap,roll);
+   const breath=settleAquaticBreathTurn(current,g.sizeGeometry?.tileMap,roll,encounterRoundSeconds(g.encounterStartSeconds,g.round));
    if(breath.actor!==current)working=working.map(c=>c.id===current.id?breath.actor:c);
    if(breath.check)event('check.degree',current.id,{label:'Suffocation',dc:breath.check.dc,natural:breath.check.natural,degree:breath.check.degree,saveType:'fortitude'});
    if(breath.damage)damage(current.id,{targetId:current.id,rawDamage:breath.damage,damageType:'untyped'},'Suffocation');
