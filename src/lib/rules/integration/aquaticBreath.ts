@@ -84,6 +84,11 @@ export function applySubmergedAirLoss(a:Combatant,submerged:boolean,eventId:stri
  const result=settleBreathLoss(current.aquaticBreath,current.id,eventId,event);
  return result?effects({...current,aquaticBreath:result.state},result.effects):current;
 }
+/** Mark a paid spell attempt, not a successful effect. Turn settlement
+ * owns the actual expenditure and handles dry ground and breathing grants. */
+export function recordAquaticCastAttempt(a:Combatant):Combatant{
+ return a.aquaticBreathing==='air'&&a.aquaticCastThisTurn!==true?{...a,aquaticCastThisTurn:true}:a;
+}
 export function settleAquaticBreathTurn(a:Combatant,tiles:Map<string,GridTile>|undefined,roll:DieRoller){
  const current=reconcileAquaticBreath(a,tiles),s=current.aquaticBreath;
  if(!tiles||!s||s.dead||!aquaticBreathRequired(current,tiles))return {actor:current,damage:0,check:undefined};
