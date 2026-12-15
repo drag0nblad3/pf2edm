@@ -194,6 +194,12 @@ function resolveSpellDisplay(
   if (norm === 'song of strength') {
     return { ...base, traits:['auditory','bard','cantrip','composition','concentrate','emotion','mental'], actions:1, targetType:'emanation', rangeFt:60, conditionApplied:{name:'Song of Strength',durationRounds:1}, description:'Composition cantrip: +1 status bonus to Athletics checks and DCs against Athletics actions for 1 round.' };
   }
+  if (norm === 'sanctuary') {
+    return { ...base, actions: 2, targetType: 'singleAlly', rangeFt: 5, description: compendiumHit?.d ?? 'Attackers must succeed at a Will save to attack the warded creature; ends if it uses a hostile action.' };
+  }
+  if (norm === 'grease') {
+    return { ...base, actions: 2, targetType: 'aoeBurst', rangeFt: 30, areaRadiusFt: 5, saveType: 'reflex', description: compendiumHit?.d ?? 'Coats four squares in grease: creatures there save (Reflex or Acrobatics) or fall prone; moving onto it requires Balance.' };
+  }
   if (norm === 'guidance') {
     return { ...base, actions: 1, targetType: 'singleAlly', rangeFt: 30, description: compendiumHit?.d ?? 'Grants +1 status bonus to one eligible roll, then temporary immunity.' };
   }

@@ -23,6 +23,7 @@ import {STRIKE_CRITICAL_RECHARGE,applyPublishedCriticalRecharge} from './publish
 import {applyCrashReverberation} from './exemplarCrash';
 import {CRASH_AGAINST_ME} from '../imports/scopedClassRules';
 import {applyHostileConditionExpiry,HOSTILE_CONDITION_EXPIRY} from './hostileConditionExpiry';
+import {applyAttackWardSave,ATTACK_WARD_SAVE} from './attackWard';
 import type {StrikeGeometry} from './atomicStrike';
 import {settleTauntedHostileAction,applyGuardianRedirectChange} from './guardianActions';
 import {consumeSuccessfulStrikeRiders} from '../imports/strikeDamageRiders';
@@ -93,6 +94,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===TRICKSTERBANE_COUNTERACT)return applyTricksterbaneChange(state,change,geometry);
  if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
  if(change.type===HOSTILE_CONDITION_EXPIRY)return applyHostileConditionExpiry(state,change);
+ if(change.type===ATTACK_WARD_SAVE)return applyAttackWardSave(state,change);
  if(change.type===SACRIFICE_PAYMENT)return applySacrificePayment(state,change);
  if(change.type==='strike.redirect-recipient')return change.source.id===SPEAKERS_PRIVILEGE?applySpeakerPrivilegeChange(state,change):applyGuardianRedirectChange(state,change,encounterId,geometry);
  if(change.type==='strike.taunt'){

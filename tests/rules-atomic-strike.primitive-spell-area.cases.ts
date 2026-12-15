@@ -12,6 +12,7 @@ import {resolveSpellEntry as resolvePrimitiveSpell} from '../src/lib/pf2eCompend
 import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
 import {combatTerrainRoster,temporaryTerrainMovementKeys,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
 import {compiledAreaSpellRequest,compiledEffectSpellRequest} from '../src/lib/rules/integration/atomicSpellEffect';
+import {dispatchCombatAction,moveRequest,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
 // Shared area programs derive all recipients, including allies, from geometry.
 for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false,3],['Powerful Inhalation',3,'focus',true,5],['Powerful Inhalation',4,'focus',true,7],['Acidic Burst',1,'arcane',false,2],['Lightning Bolt',3,'arcane',false,4],['Pulverizing Cascade',3,'focus',true,5],['Incendiary Ashes',3,'focus',true,4],['Incendiary Ashes',4,'focus',true,6],['Breathe Fire',1,'arcane',false,2],['Fireball',3,'arcane',false,6],['Firework Blast',3,'arcane',false,4],['Firework Blast',4,'arcane',false,6],['Vomit Swarm',2,'arcane',false,2],['Vomit Swarm',3,'arcane',false,3],["Eagle's Cry",3,'arcane',false,4],["Eagle's Cry",5,'arcane',false,7],['Arrow Salvo',6,'arcane',false,8]] as const){
  const spell=resolvePrimitiveSpell(name,rank,tradition,2*rank-1,focus);
@@ -157,6 +158,52 @@ for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false
  assert.equal(zones.length,1);assert.equal(zones[0].difficult,true);assert.equal(zones[0].duration.remaining,10);
  assert.ok(temporaryTerrainMovementKeys(cast.snapshot.state,spellGeometry.encounter,spellGeometry.tileMap)?.has(aim.x+','+aim.y));
  validateCombatTerrainHistory(cast.snapshot.state,cast.snapshot.receipts,spellGeometry.encounter);
+}
+
+// Grease: creatures in the area save (Reflex or Acrobatics) or fall prone;
+// moving onto the surface later requires Balance with the mover's failure choice.
+{
+ const spell=resolvePrimitiveSpell('Grease',1,'arcane',1);
+ const caster={...spellHero,x:0,y:0,zFt:0,heroPoints:0,spellcasters:[{...directCaster,spellDC:15,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,x:3,y:3,zFt:0,currentHp:100,maxHp:100,tempHp:0,skills:{},conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name==='Grease')!;
+ assert.ok(option);assert.ok(!option.spell.manualOnly);
+ const profile=primitiveSpellRow(option.spell,caster,2);assert.ok(profile?.areaTerrain);
+ const request=compiledAreaSpellRequest('grease',{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2},{x:3,y:3},initial.state,option.spell,geometry)!;
+ assert.ok(request?.targetIds.includes(foe.id));
+ const cast=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>.01});
+ assert.equal(cast.status,'completed',JSON.stringify(cast));
+ assert.ok(cast.snapshot.state.find(c=>c.id===foe.id)?.conditions.some(c=>c.name==='Prone'));
+ const zones=combatTerrainRoster(cast.snapshot.state,geometry.encounter);
+ assert.equal(zones.length,1);assert.equal(zones[0].difficult,false);assert.deepEqual(zones[0].balance,{statistic:'reflex',alternativeSkill:'acrobatics'});
+ assert.equal(zones[0].saveDC,15);assert.equal(zones[0].cells.length,4);
+ const lx=Math.min(...zones[0].cells.map(c=>c.x)),ly=Math.min(...zones[0].cells.map(c=>c.y));
+ // A walker two squares west of the grease Strides east across both grease squares.
+ const walker={...saveEnemy,skills:{},id:'grease-walker',name:'Walker',side:'pc' as const,x:lx-2,y:ly,zFt:0,speedFt:25,currentHp:20,maxHp:20,tempHp:0,actionsRemaining:3,conditions:[],saves:{fortitude:0,reflex:0,will:0},reactionAvailable:false};
+ const placed=initialCombatantSnapshot([...cast.snapshot.state.filter(c=>c.id!==foe.id),walker]);
+ const g={...geometry,movementConsequences:{encounterLevel:1,hazardsDisabled:false,turnOwnerId:walker.id}};
+ const route=[0,1,2,3,4].map(i=>(lx-2+i)+','+ly);
+ const move=(id:string,roll:number,balanceFailure?:'stop'|'fall')=>{
+  const r=moveRequest(id,walker.id,'stride',lx+2,ly,route);
+  const out=dispatchCombatAction(placed,balanceFailure?{...r,choices:{...r.choices,balanceFailure}}:r,0,g,{next:()=>roll}).snapshot;
+  return {mover:out.state.find(c=>c.id===walker.id)!,check:out.receipts.at(-1)!.events.find(e=>e.type==='check.degree'&&e.data.label==='Balance')};
+ };
+ const crit=move('grease-crit',.99);// natural 20
+ assert.equal(crit.check?.data.degree,'criticalSuccess');assert.equal(crit.mover.x,lx+2);
+ const ok=move('grease-success',.8);// natural 17 vs DC 15: grease squares cost double, Speed runs out on the far grease square
+ assert.equal(ok.check?.data.degree,'success');assert.equal(ok.mover.x,lx+1);
+ const stop=move('grease-stop',.5);// natural 11: failure, default choice remains stationary before the grease
+ assert.equal(stop.check?.data.degree,'failure');assert.equal(stop.mover.x,lx-1);
+ assert.ok(!stop.mover.conditions.some(c=>c.name==='Prone'));assert.equal(stop.mover.actionsRemaining,2);
+ const fall=move('grease-fall',.5,'fall');
+ assert.equal(fall.check?.data.failureChoice,'fall');assert.equal(fall.mover.x,lx-1);
+ assert.ok(fall.mover.conditions.some(c=>c.name==='Prone'));assert.equal(fall.mover.actionsRemaining,0);
+ const bad=move('grease-critfail',0);// natural 1: falls whatever the choice
+ assert.equal(bad.check?.data.degree,'criticalFailure');assert.ok(bad.mover.conditions.some(c=>c.name==='Prone'));assert.equal(bad.mover.actionsRemaining,0);
+ const invalid=moveRequest('grease-invalid',walker.id,'stride',lx+2,ly,route);
+ const refused=previewBasicAction(placed,{...invalid,choices:{...invalid.choices,balanceFailure:'dance'}},g);
+ assert.ok(refused.route!=='resolver'||!refused.result.allowed);
 }
 
 // A mixed zone has one placement, one shared damage roll and geometry-owned
