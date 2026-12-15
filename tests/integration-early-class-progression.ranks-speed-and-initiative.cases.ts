@@ -279,3 +279,20 @@ assert.equal(opening({...aurochsOwner,conditions:[{name:'Undetected',vsId:orcObs
 assert.equal(opening(aurochsOwner,{...orcObserver,traits:['human']}),15);
 assert.equal(opening(aurochsOwner,{...orcObserver,conditions:[{name:'Blinded'}]}),15);
 assert.equal(opening({...aurochsOwner,feats:[]},orcObserver),15);
+
+import {initializeEncounterWithExploration} from '../src/lib/rules/combat/encounterInitialization';
+// Initiative uses the actual selected statistic and the ordinary condition
+// stack; penalties are not added together or carried to unrelated attributes.
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false});
+ const roll=(pc:CharacterSheet)=>initializeEncounterWithExploration([pc],encounter,[],'none',[],{next:()=>.45}).initiativeObservations[0];
+ const ordinary={...sheet,explorationActivity:'Search' as const,persistentConditions:[]};
+ const perception=roll(ordinary);
+ const impaired=roll({...ordinary,persistentConditions:[{name:'Frightened',value:1},{name:'Sickened',value:2},{name:'Deafened'}]});
+ assert.equal(impaired.total,perception.total-2);
+ assert.equal(roll({...ordinary,persistentConditions:[{name:'Clumsy',value:2}]}).total,perception.total);
+ const stealth={...ordinary,explorationActivity:'Avoid Notice' as const};
+ assert.equal(roll(stealth).statistic,'stealth');
+ assert.equal(roll({...stealth,persistentConditions:[{name:'Clumsy',value:2},{name:'Frightened',value:1}]}).total,roll(stealth).total-2);
+ assert.equal(roll({...stealth,persistentConditions:[{name:'Deafened'}]}).total,roll(stealth).total);
+}
