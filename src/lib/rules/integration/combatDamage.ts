@@ -5,6 +5,7 @@ import {isPrototypeConstruct} from './constructCompanion';
 import {settleConstructZeroHp} from './constructVitality';
 import {recordEncounterDamageSource} from './monsterDamageHistory';
 import {resolveCombatDamageMitigation} from './combatDamageMitigation';
+import {projectCombatConditionGrants} from './combatConditionGrants';
 export {resolveCombatDamageMitigation} from './combatDamageMitigation';
 import {compiledRegenerationGrants,compiledRegenerationPreventsDeath,suppressCompiledRegeneration} from './compiledRegeneration';
 import {regenerationPreventsDeath,suppressRegenerationFromDamage,regenerationActorState,type RegenerationActorState,type RegenerationGrant,type RegenerationSuppression} from './regeneration';
@@ -170,19 +171,23 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
 
   let updatedList = prev.map((c) => {
     if (c.id !== targetId && c.id !== sharedPartnerId) return c;
+    if(c.id===targetId&&dynamicRecipient!==target)c={...c,compiledEffects:dynamicRecipient.compiledEffects};
     let nextConditions = [...c.conditions];
+    const grant=(condition:ConditionInstance)=>{
+      const projected=projectCombatConditionGrants(c,[condition],undefined,nextConditions,extra?.nowSeconds);
+      c=projected.actor;nextConditions=projected.conditions;
+    };
     if(anyFerocity&&c.id===targetId)nextConditions=addOrUpdateCondition(nextConditions,{name:'Wounded',value:getConditionValue(c,'Wounded')+1});
     if(c.id===targetId&&source&&source.id!==targetId&&extra?.strike===true&&dmg>0&&
       (companionFear(prev,source.id,c)||isCrit&&extra.criticalAttack===true&&brutalBeatingAvailable(source))){
       const fear={name:'Frightened' as const,value:1};
       const emotionImmune=c.immunities?.some(i=>i.trim().toLowerCase()==='emotion');
-      if(!emotionImmune&&!explicitEffectTraitImmunities(c,['mental','fear']).length&&!explicitConditionImmunity(c,fear))
-        nextConditions=addOrUpdateCondition(nextConditions,fear,c.hasBravery);
+      if(!emotionImmune&&!explicitEffectTraitImmunities(c,['mental','fear']).length)grant(fear);
     }
     if(c.id===targetId) for(const p of extra?.persistent ?? []) {
-      if (!damageTypeImmunity(target,p.type,{nowSeconds:extra?.nowSeconds})) nextConditions=addOrUpdateCondition(nextConditions,{name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...(p.expiresWithCondition?{expiresWithCondition:p.expiresWithCondition}:{}),...(p.counteractTarget?{counteractTarget:structuredClone(p.counteractTarget)}:{}),...origin});
+      grant({name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...(p.expiresWithCondition?{expiresWithCondition:p.expiresWithCondition}:{}),...(p.counteractTarget?{counteractTarget:structuredClone(p.counteractTarget)}:{}),...origin});
     }
-    if(c.id===targetId&&extra?.falling&&fallRequiresProne(dmg)&&!explicitConditionImmunity(c,{name:'Prone'}))nextConditions=addOrUpdateCondition(nextConditions,{name:'Prone'});
+    if(c.id===targetId&&extra?.falling&&fallRequiresProne(dmg))grant({name:'Prone'});
     let defeated = c.defeated;
     let nextActions = c.actionsRemaining;
     let dyingDaily:Combatant['daily'];
@@ -234,7 +239,6 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
     return {
       ...settleCombatTemporaryHp(c,c.id===targetId?newTemp:c.tempHp),
       ...(c.id===targetId&&regenerationState?{regenerationState}:{}),
-      ...(c.id===targetId&&dynamicRecipient!==target?{compiledEffects:dynamicRecipient.compiledEffects}:{}),
       rageTempCooldown:newHp===0&&hasCondition(c,'Raging')?10:c.rageTempCooldown,
       rageSecondWind:newHp===0?false:c.rageSecondWind,
       kineticAuraActive:newHp===0?false:c.kineticAuraActive,
