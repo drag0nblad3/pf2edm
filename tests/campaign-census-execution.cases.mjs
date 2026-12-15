@@ -40,3 +40,16 @@ test('spell evidence combines all owned cast options and excludes foreign caster
  const pass=buildCampaignCensus({...inputs,parties:[{...inputs.parties[0],spellProbes:{p:[rows[0],...rows.slice(2)]}}]}).entries.find(e=>e.kind==='spell');
  assert.equal(pass.status,'automated');
 });
+
+test('noncombat census counts authored checks once and distinguishes scoped evidence from full lifecycle',()=>{
+ const sessions=[{sessionNumber:1,nodes:{a:{type:'exploration',hotspots:[{id:'look',label:'Look',skill:'perception',dc:15},{id:'flavor',label:'Flavor'}],optionalPuzzle:{id:'p',title:'Puzzle',bypassSkill:'society'}},b:{type:'conversation',turns:{first:{options:[{id:'talk',label:'Talk',skill:'diplomacy'}]},second:{options:[{id:'talk',label:'Talk',isSecret:true}]}}}},alternateRoutes:[{fromNodeId:'a',targetNodeId:'b',label:'Shortcut'}]}];
+ const input={sessions,parties:[],playerReport:{rows:[]},enemyAudit:{roots:[],placements:[],findings:[]},revision:'rev'};
+ const p={session:1,level:1,nodeId:'a',kind:'exploration-check',occurrence:'look',name:'Look',status:'scoped-pass',issues:[]};
+ const report=buildCampaignCensus({...input,sceneProbes:[p,{...p,level:2,status:'blocked',issues:['bind:no-eligible-actor']}]});
+ assert.deepEqual(report.counts,{total:5,automated:0,partial:1,manual:4});
+ assert.equal(report.byKind['dialogue-check'].total,2);
+ assert.ok(report.entries.find(e=>e.kind==='exploration-check').blockers.includes('bind:no-eligible-actor'));
+ assert.ok(report.entries.find(e=>e.kind==='exploration-check').sceneScopeVerified);
+ assert.equal(buildCampaignCensus({...input,sceneProbes:[{...p,name:'Wrong'}]}).counts.partial,0);
+ assert.throws(()=>buildCampaignCensus({...input,sceneProbes:[p,p]}),/Duplicate scene probe/);
+});

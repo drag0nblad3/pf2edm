@@ -137,7 +137,7 @@ try{
         catch(error){partyProjectionFailures.push({session:s.sessionNumber,level,ownerId:start.id,ownerName:start.name,error:String(error)});return [];}
       });
     }).flat());
-    export const openingSceneProbes=${openingMode}?sessions.flatMap(s=>{
+    export const openingSceneProbes=${censusMode}?sessions.flatMap(s=>{
       const levels=[...new Set(parties.filter(p=>p.session===s.sessionNumber).map(p=>p.level))];
       return levels.flatMap(level=>{
         const roster=parties.filter(p=>p.session===s.sessionNumber&&p.level===level).flatMap(p=>p.characters);
@@ -193,7 +193,7 @@ const {sessions,allSessionNumbers,creatures,saves,parties,partyProjectionFailure
   const enemyTurns=rawEnemyTurns.map(({authored,actor,...r})=>({...r,statblock:statblockIssues(authored,actor,authored.compendiumId?(archiveById.has(authored.compendiumId)?archiveStatistics(archiveById.get(authored.compendiumId)):undefined):undefined)}));
   const contentDni=JSON.parse(readFileSync(join(root,'src/data/compendium/content-dni.json'),'utf8'));
   if(contentDni.archiveRevision!==manifest.revision)throw Error('DNI catalog archive revision mismatch; review identities before refreshing');
-  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,enemyAbilities,enemyTurns,enemyArchive:archiveById,integrability,contentDni});
+  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,enemyAbilities,enemyTurns,enemyArchive:archiveById,integrability,contentDni,sceneProbes:openingSceneProbes});
   if(openingMode){
     census.scope='Sessions 0–6; every authored iconic independently projected at each session level; campaign enemy placements counted once.';
     census.partyProjectionFailures=partyProjectionFailures;
