@@ -1,3 +1,5 @@
+import {hazardCompanionRosterAllowed} from './hazardCampaignActors';
+import {characterAquaticPhysiology} from '../rules/combat/aquaticPhysiology';
 import {reviewedSwimSpeed} from '../rules/combat/waterMovement';
 import {reviewedClimbSpeed} from '../rules/combat/movementTraversal';
 import {movementAllowanceFt} from '../rules/combat/reachability';
@@ -121,7 +123,9 @@ function applyBreathEffects(p:SavedSessionProgress,pc:CharacterSheet,effects:rea
  }
 }
 function syncAir(p:SavedSessionProgress,e:PitEncounter,pc:CharacterSheet){
- const must=e.state.occupants.includes(pc.id)&&(e.state.routine.meter-e.heightFt>=5||e.state.routine.meter===30&&e.state.door==='closed');
+ // Source-reviewed water breathing applies here too; a Swim Speed alone does not confer it.
+ const physiology=characterAquaticPhysiology(pc);
+ const must=physiology!=='amphibious'&&physiology!=='water'&&physiology!=='none'&&e.state.occupants.includes(pc.id)&&(e.state.routine.meter-e.heightFt>=5||e.state.routine.meter===30&&e.state.door==='closed');
  if(must&&!e.breath){
   const capacity=ownedBreathCapacity(pc,Math.max(0,5+pc.attributes.con));
   const start=startHoldingBreath(pc.id,pitId+':breath',pc.attributes.con,0,true,capacity)!;
@@ -137,16 +141,16 @@ function readyToolkit(pc:CharacterSheet){
   (i.carryState==='worn'&&held.freeHands>0||i.carryState==='held'&&(held.heldItemHands?.[i.id]??0)>=2))?kit:undefined;
 }
 export function pitEntryChoices(scene:ExplorationScene,p:SavedSessionProgress,party:readonly CharacterSheet[]){
- if(!pitArea(scene)||p.pitEncounter||p.currentNodeId!==scene.id||hazardPartyLevel(p,party)===undefined||
+ if(!pitArea(scene)||p.pitEncounter||p.currentNodeId!==scene.id||!hazardCompanionRosterAllowed(party,'wait-outside')||hazardPartyLevel(p,party)===undefined||
     Object.values(p.squeezeProgress??{}).some(s=>s.stuck)||Object.values(p.simpleHazardStates??{}).some(s=>s.phase==='trigger-pending'))return [];
  return party.flatMap(pc=>{
   const native=ordinaryHazardActor(p,pc);
-  if(!native||native.actor.traits?.some(t=>['undead','construct'].includes(t.toLowerCase()))||native.actor.voidHealing||pc.companions?.length)return [];
+  if(!native||native.actor.traits?.some(t=>['undead','construct'].includes(t.toLowerCase()))||native.actor.voidHealing)return [];
   return [{id:pc.id,name:pc.name,grabEdge:native.held.freeHands>0}];
  });
 }
 export function pitTurnChoices(p:SavedSessionProgress,party:readonly CharacterSheet[]){
- const e=p.pitEncounter;if(!e||e.resolved)return [];
+ const e=p.pitEncounter;if(!e||e.resolved||!hazardCompanionRosterAllowed(party,'wait-outside'))return [];
  const pc=party.find(a=>a.id===current(e));
  if(!pc)return [];
  const a=live(p,pc),inside=e.state.occupants.includes(pc.id),kit=readyToolkit(a);
