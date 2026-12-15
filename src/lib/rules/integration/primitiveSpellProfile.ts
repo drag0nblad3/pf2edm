@@ -3,7 +3,7 @@ import type {Combatant,SpellEntry} from '../../../types/pf2e';
 import {selectPrimitiveSpellProgram,primitiveRankTargetMaximum} from '../core/primitiveSpellProgramChoice.mjs';
 import {isJson,isRecord,equalJson} from '../core/predicates';
 import {itemActivationBound} from '../spellcasting/itemSpellActivation';
-import {projectPrimitiveSaveSpell,isPrimitiveGroupedAttack,hasPrimitiveForcedMovement,hasPrimitiveTemporaryHp,hasPrimitiveTimedDefense,hasPrimitiveRecurringHealing,primitiveTargetMaximum} from '../../compendium/primitiveSpellDisplay';
+import {projectPrimitiveSaveSpell,isPrimitiveInnateSaveSource,isPrimitiveGroupedAttack,hasPrimitiveForcedMovement,hasPrimitiveTemporaryHp,hasPrimitiveTimedDefense,hasPrimitiveRecurringHealing,primitiveTargetMaximum} from '../../compendium/primitiveSpellDisplay';
 import {spellFromCompendium,lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {effectiveSpellRank} from './spellChecks';
 import type {ProjectileRule} from './spellAllocation';
@@ -22,12 +22,14 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  const vital=row&&'vitality' in row?row.vitality:undefined;
  const baseArea=row&&'area' in row?row.area:undefined,actionTargets=!!row&&'actionTargets' in row&&row.actionTargets===true;
  const activation=spell.itemActivation;
+ const innate=isPrimitiveInnateSaveSource(spell);
+ if(spell.isInnate&&(!innate||!spell.saveOutcomes||activation||!caster.spellcasters?.some(sc=>sc.castingType==='innate'&&sc.spells.some(s=>s.id===spell.id&&s.name===spell.name&&s.isInnate&&s.rank===spell.rank&&(!s.publishedSpellSourceId||s.publishedSpellSourceId===spell.publishedSpellSourceId)))))return;
  if(activation&&!itemActivationBound(spell,row,caster))return;
  const grantOwned=!!row&&row.cantrip&&!row.focus&&row.traditions.length===0&&(row.traits as readonly string[]).includes('psychic')&&caster.spellcasters?.some(sc=>ownsPsiCantrip(caster,sc,spell)&&sc.spells.some(s=>s.publishedSpellSourceId===row.sourceId&&s.isCantrip&&s.name===row.name));
  if(!row||!hit||hit.sourceId!==row.sourceId||spell.name!==row.name||spell.sourceBook!==row.publication||hit.src!==row.publication||hit.rm!==('legacy' in row&&row.legacy===true?0:1)||
   hit.r!==row.baseRank||(activation?cost!==activation.cost||spell.actions!==activation.cost:vital?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):allocated?hit.a!=='1 to 3'||spell.actions!=='variable'||![1,2,3].includes(cost):actionTargets?hit.a!=='1 to 3'||spell.actions!==cost:cost!==row.cost||String(cost)!==hit.a)||(vital?hit.rng!=='varies':baseArea?hit.ar?.t!==baseArea.type||hit.ar?.v!==baseArea.value||(hit.rng??'')!==(baseArea.type==='burst'?row.rangeFt+' feet':''):(hit.rng??'')!==('rangeText' in row?row.rangeText:row.rangeFt+' feet'))||(hit.tg??'')!==row.targetText||
-  spell.ruleStatus==='custom'||spell.isInnate||spell.compiledEffect||spell.summonSubtype||spell.lightEffect&&!illuminationRow(row)||spell.conditionApplied&&!fortuneRow(row,spell.conditionApplied.name)||
-  !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)&&!grantOwned||
+  spell.ruleStatus==='custom'||spell.compiledEffect||spell.summonSubtype||spell.lightEffect&&!illuminationRow(row)||spell.conditionApplied&&!fortuneRow(row,spell.conditionApplied.name)||
+  !!spell.isFocus!==row.focus||!!spell.isCantrip!==row.cantrip||!row.focus&&!(row.traditions as readonly string[]).includes(spell.tradition)&&!grantOwned&&!innate||
   !Array.isArray(spell.traits)||[...spell.traits].sort().join('|')!==[...new Set([...row.traits,...(row.castTraits??[])])].sort().join('|')||[...hit.t].sort().join('|')!==[...row.traits].sort().join('|'))return;
  const rank=effectiveSpellRank(spell,caster.level),area=baseArea&&row.areaHeightening&&rank>=row.areaHeightening.rank?{...baseArea,value:row.areaHeightening.value}:baseArea,selected='castChoice' in row&&row.castChoice!==undefined;
  const secondaryRecipientId='secondaryRecipient' in row&&row.secondaryRecipient==='willing-ally'?programChoice:undefined;
@@ -53,14 +55,15 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  // A recipient predicate may wrap the save and its outcome table.
  const hasSave=(list:readonly unknown[]):boolean=>list.some(step=>isRecord(step)&&(step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='save'||step.primitive==='composition.branch'&&isRecord(step.input)&&isRecord(step.input.when)&&Array.isArray(step.input.then)&&hasSave(step.input.then)));
  const saveProgram=hasSave(steps);
+ if(innate&&!saveProgram)return;
  if(saveProgram){
   const base=spellFromCompendium(hit,{id:spell.id,name:spell.name,rank:spell.rank,tradition:spell.tradition,isFocus:spell.isFocus,isCantrip:spell.isCantrip,isInnate:spell.isInnate},rank);
   const canonical=projectPrimitiveSaveSpell(grantOwned?{...base,publishedSpellSourceId:row.sourceId}:base,hit,rank,grantOwned===true);
   const projection=(entry:SpellEntry)=>JSON.parse(JSON.stringify({...entry,ruleStatus:'resolved',isSpellAttack:!!entry.isSpellAttack,isFocus:!!entry.isFocus,isCantrip:!!entry.isCantrip,isInnate:!!entry.isInnate,damageComponents:entry.damageComponents??(entry.damageFormula&&entry.damageType?[{formula:entry.damageFormula,type:entry.damageType}]:undefined)}));
-  if(!equalJson(projection(canonical),projection(spell)))return;
+  if(!equalJson(projection(innate?{...canonical,innateUsesPerDay:spell.innateUsesPerDay}:canonical),projection(spell)))return;
  }else if(spell.manualOnly||spell.saveOutcomes)return;
  const linkedRecipient='linkedRecipient' in row&&row.linkedRecipient==='eidolon'?'eidolon' as const:undefined;
- const nativeOnly=('selfHealing' in row&&row.selfHealing===true)||'legacy' in row&&row.legacy===true||row.conditionTimedModifiers===true||row.areaTimedModifiers===true||row.areaUndeadOnly===true||row.areaLivingOnly===true||row.areaBreathingOnly===true||row.areaTraitPersistent===true||row.allDegreeImmunity===true||hasPrimitiveOwnedConditionTiming(steps)||areaTerrain||row.areaConditionOnly===true||row.areaRecipients==='enemies'||actionTargets||!!secondaryRecipientId||isPrimitiveGroupedAttack(steps)||hasPrimitiveForcedMovement(steps)||hasPrimitiveTemporaryHp(steps)||hasPrimitiveTimedDefense(steps)||hasPrimitiveRecurringHealing(steps)&&!row.traits.includes('hex')&&!row.traits.includes('composition');
+ const nativeOnly=innate||('selfHealing' in row&&row.selfHealing===true)||'legacy' in row&&row.legacy===true||row.conditionTimedModifiers===true||row.areaTimedModifiers===true||row.areaUndeadOnly===true||row.areaLivingOnly===true||row.areaBreathingOnly===true||row.areaTraitPersistent===true||row.allDegreeImmunity===true||hasPrimitiveOwnedConditionTiming(steps)||areaTerrain||row.areaConditionOnly===true||row.areaRecipients==='enemies'||actionTargets||!!secondaryRecipientId||isPrimitiveGroupedAttack(steps)||hasPrimitiveForcedMovement(steps)||hasPrimitiveTemporaryHp(steps)||hasPrimitiveTimedDefense(steps)||hasPrimitiveRecurringHealing(steps)&&!row.traits.includes('hex')&&!row.traits.includes('composition');
  const allocation:ProjectileRule|undefined=allocated?{formula:allocated.formula,type:allocated.type,count:cost*(allocated.baseCount+Math.floor((rank-row.baseRank)/allocated.interval)*allocated.increment)}:undefined;
  const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void'}:undefined;
  const emanation=!!vitality&&cost===3;

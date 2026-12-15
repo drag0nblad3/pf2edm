@@ -61,6 +61,10 @@ type BoundPlan=NonNullable<ReturnType<typeof primitiveSpellRow>>;
 type Debit=Extract<SpellCastDebitResult,{ok:true}>;
 /** Focus casts use the primary or class-owned devotion statistic; never fabricate a DC. */
 function ownedSpellStatistic(actor:Combatant,plan:Debit){
+ if(plan.spell.isInnate){
+  const sc=actor.spellcasters?.[plan.casterIndex];
+  return sc?.castingType==='innate'&&(plan.castKind==='innate'||plan.castKind==='cantrip')?sc:undefined;
+ }
  const devotion=championDevotionStatistic(actor.className,plan.spell.name,plan.spell.isFocus===true,actor.level,actor.playerAttributes?.cha);
  return devotion??actor.spellcasters?.[plan.casterIndex>=0?plan.casterIndex:plan.castKind==='focus'||plan.castKind==='cantrip'&&plan.spell.isFocus?0:-1];
 }

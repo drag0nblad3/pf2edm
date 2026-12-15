@@ -352,3 +352,32 @@ for(const [name,rank,level] of [['Electric Arc',0,4],['Lightning Bolt',3,6]] as 
  if(name==='Lightning Bolt')assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:[first.id]},g).allowed,false);
  else assert.equal(previewCompiledEffectSpell(initial,{...request,targetIds:[first.id,first.id]},g).allowed,false);
 }
+
+// Innate source ownership and resource debit are already handled by the
+// ordinary cast planner; these spells run the same native programs as slots.
+for(const [name,rank,condition] of [['Enfeeble',1,'Enfeebled'],['Fear',1,'Frightened'],['Stupefy',2,'Stupefied'],['Daze',0,undefined]] as const){
+ const resolved=resolvePrimitiveSpell(name,rank,'innate',3,false,true);
+ assert.ok(resolved.publishedSpellSourceId,name);
+ const spell={...resolved,manualOnly:true,innateUsesPerDay:rank===0?undefined:1};
+ const caster={...spellHero,level:3,heroPoints:0,daily:undefined,spellcasters:[{...directCaster,tradition:'innate' as const,castingType:'innate' as const,ability:'cha' as const,spellDC:25,slotsMax:{},slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,currentHp:100,maxHp:100,reactionAvailable:false,heroPoints:0,saves:{fortitude:0,reflex:0,will:0}};
+ const snapshot=initialCombatantSnapshot([caster,target]);
+ const option=buildCastOptions(caster).find(o=>o.spell.id===spell.id)!;
+ assert.ok(option?.usable&&option.spell.manualOnly===false,name);
+ assert.ok(primitiveSpellRow(option.spell,caster,2),name);
+ const request=compiledEffectSpellRequest('innate-native:'+name,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},target.id);
+ const availability=previewCompiledEffectSpell(snapshot,request,spellGeometry);
+ assert.ok(availability.allowed,JSON.stringify(availability));
+ const result=executeCompiledEffectSpell(snapshot,request,0,spellGeometry,{next:()=>0});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const [paid,recipient]=result.snapshot.state;
+ assert.equal(paid.actionsRemaining,1);
+ assert.equal(paid.attacksThisTurn,0);
+ assert.deepEqual(paid.spellcasters?.[0].slotsUsed,{});
+ if(condition)assert.ok(recipient.conditions.some(c=>c.name===condition),name);
+ else assert.ok(recipient.currentHp<100,name);
+ assert.ok(result.snapshot.receipts.at(-1)?.events.some(e=>e.type==='check.degree'),name);
+ assert.equal(paid.daily?.innateUsed?.[option.key],rank===0?undefined:1);
+ if(rank!==0)assert.equal(buildCastOptions(paid).find(o=>o.key===option.key)?.usable,false);
+ assert.equal(primitiveSpellRow(option.spell,{...caster,spellcasters:[]},2),undefined);
+}
