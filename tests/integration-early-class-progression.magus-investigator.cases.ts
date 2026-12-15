@@ -870,7 +870,7 @@ import {planAuthoredInvestigation,authoredInvestigationModifiers} from '../src/l
  const tiles=new Map();
  assert.equal(clueInBonus(lead,ally,foe,clock,tiles),1);
  assert.equal(spendClueIn(lead,ally,foe,clock,tiles).reactionAvailable,false);
- const topic={investigationTopicId:'authored-case',opensInvestigation:true,checkAction:'make-impression' as const};
+ const topic={investigationTopicId:'authored-case',opensInvestigation:true as const,checkAction:'make-impression' as const};
  const opened=planAuthoredInvestigation(pc,topic,100,0,true)!;
  assert.ok(opened);assert.equal(opened.extraMinutes,1);
  const active={...pc,daily:opened.daily};
