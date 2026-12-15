@@ -3,7 +3,7 @@ import {propertyRunePersistent} from './propertyRuneRiders';
 import {rushingGoatDamage,type PreviousMovementEvidence} from './previousActionEvidence';
 import {volatileSparkSpellDefense} from './magusVolatileSpark';
 import {hallowedSpiritDamage} from './eidolonFeatures';
-import {backstabberPrecision,bountyHunterPrecision} from './archetypePrecision';
+import {archetypePreciseStrike,backstabberPrecision,bountyHunterPrecision} from './archetypePrecision';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {creatureSizeRank} from '../combat/gridGeometry';
 import {inSpiritTrance} from './spiritTrance';
@@ -178,7 +178,9 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       baseDiceCount += sDice;
       precisionDmg+=formula(`${sDice}d6`).total;
     }
-    if(preciseStrikeWeaponEligible(attacker,weapon,creatureDistanceFt(attacker,target))&&!options?.bonusPrecisionDice)precisionDmg+=swashbucklerPrecision(attacker.level);
+    if(!options?.bonusPrecisionDice){
+      precisionDmg+=preciseStrikeWeaponEligible(attacker,weapon,creatureDistanceFt(attacker,target))?swashbucklerPrecision(attacker.level):archetypePreciseStrike(attacker,weapon);
+    }
     if(attacker.rangerEdge==='precision'&&rangerPreyActive(attacker,target.id)){
       const hits=attacker.hunterHitRound===round?(attacker.hunterHits??0):0;const dice=rangerPrecisionDice(attacker.level,hits);
       if(dice){baseDiceCount+=dice;precisionDmg+=formula(`${dice}d8`).total;}

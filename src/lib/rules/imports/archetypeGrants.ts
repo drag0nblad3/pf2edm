@@ -117,6 +117,8 @@ const grants={
  reactiveStrike:{root:{id:'feats:mvNa9KfQooHYEXoA',name:'Fighter Dedication',level:2},feat:{id:'feats:OqU6QXkMrZqToEEi',name:'Reactive Striker',level:4}},
  vikingWeapons:{root:{id:'feats:JuEUNrvsxOYdXeYL',name:'Viking Dedication',level:2},feat:{id:'feats:j9Rp4fOZIxizyvYy',name:'Viking Weapon Familiarity',level:4}},
  sneakAttack:{root:{id:'feats:bCWieNDC1CD35tin',name:'Rogue Dedication',level:2},feat:{id:'feats:bCAvo59b5RyW12iI',name:'Sneak Attacker',level:4}},
+ butterflySting:{root:{id:'feats:txo0xFYUfAjdmyjt',name:'Butterfly Blade Dedication',level:4},feat:{id:'feats:i5LtFOpsUR5S74pC',name:"Butterfly's Sting",level:6}},
+ finishingPrecision:{root:{id:'feats:eAlrvPVb8qt8Lruw',name:'Swashbuckler Dedication',level:2},feat:{id:'feats:X5gNhaYNx1xu6NoH',name:'Finishing Precision',level:4}},
 } as const;
 /** The complete acquisition effect of these reviewed roots is an existing
  * action grant. Keep the identity authority shared with combat. */
