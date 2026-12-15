@@ -38,6 +38,11 @@ export function sustainableTerrain(state:readonly Combatant[],board:Board,ownerI
  if(!state.some(a=>a.temporaryTerrain?.some(g=>g.sustain)))return [];
  return combatTerrainRoster(state,board).filter(g=>g.originId===ownerId&&g.sustain);
 }
+/** Display name of the spell that made the zone, from the owner's own spell list. */
+export function sustainedZoneName(owner:Combatant,grant:TemporaryTerrainGrant):string{
+ const spells=[...(owner.spellcasters??[]).flatMap(c=>c.spells),...(owner.focusSpells??[])];
+ return spells.find(s=>s.publishedSpellSourceId===grant.sourceId||s.id===grant.sourceId)?.name??'area spell';
+}
 function owned(state:readonly Combatant[],g:GroundGeometry,actorId:string,grantId:unknown){
  return typeof grantId==='string'?sustainableTerrain(state,g.encounter,actorId).find(z=>z.id===grantId):undefined;
 }

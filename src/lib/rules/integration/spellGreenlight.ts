@@ -6,7 +6,8 @@ import {basicTimedBuffCoverageIssues} from '../../compendium/basicTimedBuffSpell
 import type {Combatant,CombatEncounterData,SpellEntry} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import {SeededRandom} from '../core/transactionSupport';
-import {initialCombatantSnapshot} from './basicCombatActions';
+import {initialCombatantSnapshot,previewBasicAction} from './basicCombatActions';
+import {sustainTerrainRequest} from './terrainSustain';
 import {buildCastOptions,type CastOption} from '../spellcasting/castOptions';
 import {availableCastCosts} from './spellCastVariants';
 import {planCastResources,planCastExecution} from './spellCastResources';
@@ -198,7 +199,13 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string):Spel
          else if(!harmed||harmed.currentHp>opposite.currentHp||harm.snapshot.state.find(c=>c.id===caster.id)?.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:vitality-opposite-physiology-settlement');
          else if(!harm.receipt.events.some(e=>e.type==='check.degree'&&(e.data as {subjectId?:unknown;statistic?:unknown}).subjectId===opposite.id&&(e.data as {statistic?:unknown}).statistic==='fortitude'))modeIssues.add('probe:vitality-opposite-physiology-no-save');
         }
-        if(primitiveProfile?.areaTerrain&&result.status==='completed'&&!combatTerrainRoster(result.snapshot.state,geometry.encounter).some(z=>z.difficult||!!z.balance))modeIssues.add('probe:terrain-not-settled');
+        const zones=primitiveProfile?.areaTerrain&&result.status==='completed'?combatTerrainRoster(result.snapshot.state,geometry.encounter):[];
+        if(primitiveProfile?.areaTerrain&&result.status==='completed'&&!zones.some(z=>z.difficult||!!z.balance||!!z.sustain))modeIssues.add('probe:terrain-not-settled');
+        // A sustained zone must also be Sustainable through the native action.
+        for(const zone of zones.filter(z=>z.sustain&&z.originId===caster.id)){
+         const sustain=previewBasicAction(result.snapshot,sustainTerrainRequest('greenlight:sustain:'+seed,caster.id,zone.id),{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});
+         if(sustain.route!=='resolver'||!sustain.result.allowed)modeIssues.add('probe:sustain-terrain-preflight-rejected');
+        }
         if(primitiveProfile?.row.manualFollowups?.length)modeIssues.add(primitiveProfile.areaTerrain?'bind:terrain-manual-followup':'bind:manual-followup');
         if(primitiveProfile&&'lightCounteraction' in primitiveProfile.row)modeIssues.add('bind:light-counteraction-legacy-or-unowned-emitter-unmigrated');
         if(resolved.traits?.includes('attack')&&result.status==='completed'){
