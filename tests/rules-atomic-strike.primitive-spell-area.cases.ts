@@ -741,3 +741,28 @@ console.log('Animated Assault: native Sustain repeats the area save once per rou
  assert.equal(cast.snapshot.state.find(c=>c.id===base.id)!.currentHp,488);
 }
 console.log('Fireball: summoner and eidolon in the area each save; shared Hit Points take the greater result once.');
+// A recipient with a save response (Hero Point reroll) opens the save window on the board.
+import {resumeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+{
+ const spell=resolvePrimitiveSpell('Fireball',3,'arcane',5);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:5,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const hero={...saveEnemy,id:'fb-hero',name:'Hero',side:'pc' as const,x:6,y:6,currentHp:500,maxHp:500,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,heroPoints:1};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,hero]),option=buildCastOptions(caster).find(o=>o.spell.name==='Fireball')!;
+ const request=compiledAreaSpellRequest('fb-hero-cast',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},{x:6,y:6},initial.state,option.spell,geometry)!;
+ assert.equal(previewCompiledEffectSpell(initial,request,geometry).allowed,false,'no windows: still refused');
+ const board={...geometry,outcomeWindows:true,defensiveWindows:true};
+ const asked=executeCompiledEffectSpell(initial,request,0,board,{next:()=>.01});
+ assert.equal(asked.status,'pending',JSON.stringify(asked.status==='rejected'?asked.issues:asked.status));
+ const pending=asked.snapshot.pending!;
+ const heroChoice=pending.choices.find(c=>c.reactorId===hero.id)!;assert.ok(heroChoice);
+ // Spend the Hero Point: reroll (0.99 = natural 20) and keep the new result.
+ const done=resumeCompiledEffectSpell(asked.snapshot,{id:'fb-hero-reroll',transactionId:pending.request.id,windowId:pending.windowId!,choiceId:heroChoice.id},asked.snapshot.revision,board,{next:()=>.99});
+ assert.equal(done.status,'completed',JSON.stringify(done.status==='rejected'?done.issues:done.status));
+ const after=done.snapshot.state.find(c=>c.id===hero.id)!;
+ assert.equal(after.heroPoints,0);
+ // Natural 20 against DC 30 with +0 totals 20 (critical failure), improved one step to failure: full, not double, damage.
+ assert.equal(done.snapshot.receipts.at(-1)!.events.filter(e=>e.type==='check.degree'&&e.targetIds.includes(hero.id)).at(-1)?.data.degree,'failure');
+ assert.ok(after.currentHp<500&&after.currentHp>=500-18);
+}
+console.log('Fireball: a Hero Point save reroll opens the ordinary save window and replays.');
