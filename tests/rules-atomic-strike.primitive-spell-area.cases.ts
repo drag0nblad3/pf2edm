@@ -807,3 +807,32 @@ console.log('Fireball: a Magic Shield block opens the ordinary damage window and
  assert.ok(fire.defeated||fire.conditions.some(c=>c.name==='Dying'),'fire turns regeneration off for the hit');
 }
 console.log('Fireball: regeneration counts spell damage types for deactivation and death.');
+// Mounted: a rider casts while mounted, and a rider and mount in the area each save (rider at -2 Reflex).
+import {joinPair} from '../src/lib/rules/combat/mountedPair';
+{
+ const spell=resolvePrimitiveSpell('Fireball',3,'arcane',5);
+ const base={...saveEnemy,currentHp:500,maxHp:500,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,heroPoints:0};
+ const rider0={...spellHero,x:0,y:0,zFt:0,level:5,heroPoints:0,currentHp:500,maxHp:500,size:'Medium' as const,saves:{fortitude:10,reflex:10,will:10},spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const horse0={...base,id:'fb-horse',name:'Horse',side:'pc' as const,size:'Large' as const,x:0,y:0,zFt:0,companionKind:'animal_companion' as const,masterCombatantId:rider0.id,isMount:true};
+ const mounted=joinPair([rider0,horse0],rider0,horse0);
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:14,gridHeight:14,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([...mounted,{...base,x:8,y:8}]),caster=initial.state.find(c=>c.id===rider0.id)!;
+ assert.equal(caster.mountedOnId,horse0.id);
+ const option=buildCastOptions(caster).find(o=>o.spell.name==='Fireball')!;
+ const request=compiledAreaSpellRequest('fb-rider-cast',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},{x:8,y:8},initial.state,option.spell,geometry)!;
+ const cast=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>.01});
+ assert.equal(cast.status,'completed',JSON.stringify(cast.status==='rejected'?cast.issues:cast.status));
+ assert.ok(cast.snapshot.state.find(c=>c.id===base.id)!.currentHp<500);
+ // Another caster's Fireball on the pair: both are recipients; the rider's save carries the Mounted penalty.
+ const other={...spellHero,id:'fb-other',name:'Other',x:12,y:12,zFt:0,level:5,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const start=initialCombatantSnapshot([...mounted,other]),otherOption=buildCastOptions(other).find(o=>o.spell.name==='Fireball')!;
+ const hit=compiledAreaSpellRequest('fb-pair-mounted',{actorId:other.id,optionKey:otherOption.key,rank:3,actionCost:2},{x:1,y:1},start.state,otherOption.spell,{...geometry,turnOwnerId:other.id})!;
+ assert.ok(hit.targetIds.includes(rider0.id)&&hit.targetIds.includes(horse0.id));
+ const done=executeCompiledEffectSpell(start,hit,0,{...geometry,turnOwnerId:other.id},{next:()=>.5});
+ assert.equal(done.status,'completed',JSON.stringify(done.status==='rejected'?done.issues:done.status));
+ for(const id of [rider0.id,horse0.id])assert.ok(done.snapshot.state.find(c=>c.id===id)!.currentHp<500);
+ const saves=done.snapshot.receipts.at(-1)!.events.filter(e=>e.type==='check.degree');
+ // Natural 11 + Reflex 10 - 2 Mounted (circumstance) = 19.
+ assert.equal(saves.find(e=>e.targetIds.includes(rider0.id))?.data.total,19);
+}
+console.log('Fireball: a mounted rider casts, and a rider and mount in the area are ordinary recipients.');
