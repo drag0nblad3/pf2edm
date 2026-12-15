@@ -1,3 +1,6 @@
+import type {ActionRequest,StateChange} from '../core/contracts';
+import {damageWindowsForReceipt} from './nativeDamageWindows';
+import {applyNativeSaveResponses,type SaveResponseContext} from './nativeSaveResponses';
 import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import {checkedDie,type DieRoller} from '../resolution/checks';
 
@@ -58,4 +61,16 @@ export function composeSaveBatch<C extends {degree:DegreeOfSuccess},S,T extends 
    entries.push({kind:'resolved',recipient,check:result.check,basePackets:copyPackets(base),recoveryDice,settlement});
  }
  return {state:working,entries,basePackets:policy==='shared'&&base!==undefined?copyPackets(base):undefined,damageRolls};
+}
+
+/** Replay the same recipient settlement under its recorded save responses,
+ * recovery dice and damage decisions. No source-specific replay engine. */
+export function replaySaveBatchRecipient<T>(state:readonly Combatant[],request:ActionRequest,change:StateChange,context:SaveResponseContext,enabled:boolean,nowSeconds:number|undefined,settle:(paid:readonly Combatant[],roll:DieRoller,windows:ReturnType<typeof damageWindowsForReceipt>)=>T):T{
+ const tape=[...(change.data.recoveryDice as readonly number[])];
+ const windows=damageWindowsForReceipt(request,change.data,nowSeconds);
+ const paid=applyNativeSaveResponses(state,change.entityId,context,change.data,enabled);
+ const result=settle(paid,sides=>checkedDie(()=>{const n=tape.shift();if(n===undefined)throw Error('Missing recovery die');return n;},sides),windows);
+ windows?.finish();
+ if(tape.length)throw Error('Unused recovery dice');
+ return result;
 }
