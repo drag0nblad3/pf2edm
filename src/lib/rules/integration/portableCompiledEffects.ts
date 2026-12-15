@@ -1,8 +1,10 @@
+import {portableElapsedScopedIssue,collectElapsedScopedEffects,ageElapsedScopedEffects} from './portableScopedEffects';
+import type {SourceScopedEffect} from '../effects/sourceScopedEffects';
 import type {CharacterSheet,Combatant,CompanionProfile} from '../../../types/pf2e';
-import {advanceCompiledEffects,removeCompiledEffect,type CompiledEffectState} from '../effects/compiledEffects';
+import {advanceCompiledEffects,removeCompiledEffect,emptyCompiledEffects,type CompiledEffectState} from '../effects/compiledEffects';
 import {liveCompiledModifiers,validateLiveCompiledEffects,withoutAuraChildren} from './liveCompiledEffects';
 
-export interface PortableCompiledEffects { settledAtSeconds:number; state:CompiledEffectState }
+export interface PortableCompiledEffects { settledAtSeconds:number; state:CompiledEffectState; scoped?:SourceScopedEffect[] }
 export type PartyCompiledEffects=Record<string,PortableCompiledEffects>;
 const time=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 const actorId=(id:string)=>'comb-pc-'+id;
@@ -34,9 +36,9 @@ export function portableCompiledIssue(value:unknown,party:readonly PortableParty
   if(!value||typeof value!=='object'||Array.isArray(value))return 'Invalid portable compiled inventory';
   const recipients=portableRecipients(party),ids=new Set(recipients.map(r=>r.actorId)),owners=new Map(recipients.map(r=>[r.key,r.actorId]));
   for(const [id,record] of Object.entries(value as PartyCompiledEffects)){
-   if(!owners.has(id)||!record||!time(record.settledAtSeconds)||!record.state||!Array.isArray(record.state.groups)||!record.state.groups.length||!Array.isArray(record.state.modifiers)||!Array.isArray(record.state.conditions)||record.state.conditions.length||record.state.recurringHealing?.length)return 'Invalid portable compiled owner or inventory';
+   if(!owners.has(id)||!record||!time(record.settledAtSeconds)||!record.state||!Array.isArray(record.state.groups)||(!record.state.groups.length&&!record.scoped?.length)||!Array.isArray(record.state.modifiers)||!Array.isArray(record.state.conditions)||record.state.conditions.length||record.state.recurringHealing?.length)return 'Invalid portable compiled owner or inventory';
    if(record.state.groups.some(g=>!eligible(record.state,g,ids)||g.duration.kind!=='elapsed'||!time(g.duration.expiresAtSeconds)||g.duration.expiresAtSeconds<=record.settledAtSeconds))return 'Nonportable compiled group';
-   const issue=validateLiveCompiledEffects(record.state,owners.get(id)!,ids);
+   const issue=validateLiveCompiledEffects(record.state,owners.get(id)!,ids)??(record.scoped===undefined?undefined:portableElapsedScopedIssue(record.scoped,owners.get(id)!,record.settledAtSeconds));
    if(issue)return issue;
   }
  }catch{return 'Malformed portable compiled effects';}
@@ -52,8 +54,8 @@ export function collectPortableCompiledEffects(party:readonly PortablePartyMembe
   const a=rows[0];
   if(!a)continue;
   if(a.side!=='pc'||a.isSummoned||(recipient.companionId?a.masterCombatantId!==actorId(recipient.ownerId)||recipient.kind!==undefined&&a.companionKind!==recipient.kind:a.sourceCharacterId!==recipient.ownerId||!!a.masterCombatantId))throw Error('Invalid portable effect recipient actor');
-  if(!a.compiledEffects)continue;
-  let state=withoutAuraChildren(a.compiledEffects);
+  const scoped=collectElapsedScopedEffects(a.sourceScopedEffects??[],a.id,encounterId,nowSeconds);
+  let state=withoutAuraChildren(a.compiledEffects??emptyCompiledEffects());
   // First dispatch the shared transition. Only durations that independently
   // survive as elapsed clocks can enter this finite inventory. Do not
   // require the previous origin to exist in the departing actor roster.
@@ -63,7 +65,7 @@ export function collectPortableCompiledEffects(party:readonly PortablePartyMembe
    if(g.duration.kind!=='elapsed'||!eligible(state,g,ids))state=removeCompiledEffect(state,g.id,g.ownerId).state;
   }
   if(validateLiveCompiledEffects(state,a.id,ids))throw Error('Invalid portable compiled effect at encounter exit');
-  if(state.groups.length)result[recipient.key]={settledAtSeconds:nowSeconds,state:structuredClone(state)};
+  if(state.groups.length||scoped.length)result[recipient.key]={settledAtSeconds:nowSeconds,state:structuredClone(state),...(scoped.length?{scoped}:{})};
  }
  const issue=portableCompiledIssue(result,party);if(issue)throw Error(issue);
  return result;
@@ -74,6 +76,14 @@ export function restorePortableCompiledEffects(inventory:PartyCompiledEffects,pa
  const record=inventory[recipient];if(!record||!time(nowSeconds)||nowSeconds<record.settledAtSeconds)return;
  const state=advanceCompiledEffects(record.state,{kind:'time',nowSeconds}).state;
  return state.groups.length?structuredClone(state):undefined;
+}
+
+/** Restore the exact recipient-owned scoped identity and original deadline. */
+export function restorePortableScopedEffects(inventory:PartyCompiledEffects,party:readonly PortablePartyMember[],recipient:string,nowSeconds:number|undefined):SourceScopedEffect[]|undefined{
+ const issue=portableCompiledIssue(inventory,party);if(issue)throw Error(issue);
+ const record=inventory[recipient];if(!record?.scoped||!time(nowSeconds)||nowSeconds<record.settledAtSeconds)return;
+ const active=ageElapsedScopedEffects(record.scoped,nowSeconds);
+ return active.length?active:undefined;
 }
 
 /** Read-only exploration projection. Keep the absolute clock rather than
@@ -108,7 +118,8 @@ export function transferPortableCompiledInventory(inventory:PartyCompiledEffects
   if(nowSeconds<record.settledAtSeconds)throw Error('Portable effect settlement is in the future');
   let state=advanceCompiledEffects(record.state,{kind:'time',nowSeconds}).state;
   for(const group of state.groups)if(!eligible(state,group,ids))state=removeCompiledEffect(state,group.id,group.ownerId).state;
-  if(state.groups.length)result[id]={settledAtSeconds:nowSeconds,state:structuredClone(state)};
+  const scoped=ageElapsedScopedEffects(record.scoped??[],nowSeconds);
+  if(state.groups.length||scoped.length)result[id]={settledAtSeconds:nowSeconds,state:structuredClone(state),...(scoped.length?{scoped}:{})};
  }
  const destinationIssue=portableCompiledIssue(result,destinationParty);if(destinationIssue)throw Error(destinationIssue);
  return result;
