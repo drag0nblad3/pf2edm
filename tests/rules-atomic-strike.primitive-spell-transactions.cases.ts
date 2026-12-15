@@ -38,6 +38,32 @@ for(const [name,rank,tradition,focus,cost] of [['Force Bolt',1,'focus',true,1],[
  assert.ok(result.snapshot.receipts.at(-1)?.changes.some(c=>c.type==='primitive.native-damage'),name);
  assert.equal(executeCompiledEffectSpell(result.snapshot,request,0,spellGeometry,{next:()=>{throw Error('Replay rolled');}}).status,'replayed');
 }
+// Ordinary single-target spell attacks use the same attack-ward owner as
+// weapon Strikes. Payment is retained on a failed save, but no MAP or damage.
+for(const passes of [false,true]){
+ const spell=resolvePrimitiveSpell('Phase Bolt',0,'arcane',3);
+ const caster={...spellHero,level:3,heroPoints:0,saves:{fortitude:0,reflex:0,will:0},spellcasters:[{...directCaster,slotsMax:{},slotsUsed:{},spells:[spell]}]};
+ const target:Combatant={...saveEnemy,currentHp:100,maxHp:100,conditions:[{name:'Sanctuary',sourceId:saveEnemy.id,applicationId:'ward-fixture',durationRounds:10,expiresOnId:saveEnemy.id,expiresAt:'start',attackWard:{save:'will',dc:passes?1:30,rank:1,traits:[],casterId:saveEnemy.id,casterLevel:1,barred:[]}}]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name==='Phase Bolt')!;
+ assert.ok(option);
+ const request=compiledEffectSpellRequest('primitive-attack-ward:'+passes,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},target.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>passes ? .95 : 0});
+ assert.equal(result.status,passes?'completed':'disrupted',JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,passes?1:0);
+ const recipient=result.snapshot.state[1];
+ if(passes){assert.ok(recipient.currentHp<100);assert.ok(!recipient.conditions.some(c=>c.attackWard));}
+ else{
+  assert.equal(recipient.currentHp,100);
+  assert.ok(recipient.conditions.find(c=>c.attackWard)?.attackWard?.barred.includes(caster.id));
+  assert.ok(!result.snapshot.receipts.at(-1)?.changes.some(c=>c.type==='primitive.native-spell-attack'));
+  const retry=initialCombatantSnapshot([{...result.snapshot.state[0],actionsRemaining:3},recipient]);
+  assert.equal(previewCompiledEffectSpell(retry,{...request,id:request.id+':retry'},spellGeometry).allowed,false);
+ }
+ assert.ok(result.snapshot.receipts.at(-1)?.changes.some(c=>c.type==='strike.attack-ward-save'));
+ assert.equal(executeCompiledEffectSpell(result.snapshot,request,0,spellGeometry,{next:()=>{throw Error('Ward replay rolled');}}).status,'replayed');
+}
 console.log('Published spell primitive programs use the existing compiled cast transaction, native check/damage/condition contracts and EffectRegistry branches.');
 
 import {liveCompiledModifiers as readPrimitiveModifiers} from '../src/lib/rules/integration/liveCompiledEffects';
