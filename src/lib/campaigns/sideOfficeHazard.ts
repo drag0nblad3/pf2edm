@@ -85,8 +85,9 @@ export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>bool
  // A living scout enters alone, with the remaining party and independent
  // companions waiting outside the authored 40-foot safe boundary. The
  // sensor is 20 feet in radius and the burst is centered on the scout.
- if(basicSave&&hazard.triggerKind!=='touch-latch'&&(actor.traits?.some(t=>['undead','construct'].includes(t.toLowerCase()))||actor.voidHealing||pc.companions?.length))return;
- if(basicSave&&hazard.triggerKind==='touch-latch'&&pc.companions?.length)return;
+ // The isolated approach leaves independent companions outside the area.
+ // ordinaryHazardActor already excludes eidolon shared vitality.
+ if(basicSave&&hazard.triggerKind!=='touch-latch'&&(actor.traits?.some(t=>['undead','construct'].includes(t.toLowerCase()))||actor.voidHealing))return;
  const blockReady=!basicSave&&raised&&!!choose&&progress.partyShieldHp?.[pc.id]===shield?.currentHp;
  return {actor:blockReady?{...actor,reactionAvailable:true}:actor,authority:{targetId:actor.id,turnOwnerId:actor.id,effectiveAc,circumstanceBonus:defense.circumstanceBonus,ordinarySettlementAuthorized:true,
   ...(blockReady?{shieldBlock:{raised:true,choose}}:{})},...(basicSave?{basicArea:{recipients:[{actorId:actor.id,coverBonus:0 as const}],triggeringActorId:actor.id,allRecipientsAndResponsesAuthorized:true as const}}:{})};
