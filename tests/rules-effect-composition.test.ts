@@ -228,6 +228,7 @@ import {nativeTargetSelection} from '../src/lib/rules/core/nativeTargetSelection
  const second=resolver.resume(first.snapshot,pick(first.pending,'C',1),first.snapshot.revision,noRoll);
  assert.equal(second.status,'pending');if(second.status!=='pending')throw Error('Missing second choice');
  assert.ok(!second.pending.choices.some(c=>c.decisionLabel==='C'));
+ assert.equal(second.pending.choices.find(c=>c.decisionLabel==='B')?.decisionTargetId,'b');
  const result=resolver.resume(second.snapshot,pick(second.pending,'B',2),second.snapshot.revision,random(5));
  assert.equal(result.status,'completed');
  assert.equal(result.snapshot.state.actions,1);

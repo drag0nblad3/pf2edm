@@ -122,7 +122,7 @@ export class EffectRegistry<S> {
     const instance=action.context.instance;
     if(!instance)throw Error('Missing effect execution instance');
     return action.definition.effects.flatMap((effect,index)=>{
-      let targets=effect.scope==='target'?(effect.recipientGroup===undefined?action.context.targetIds:action.context.recipientGroups?.[effect.recipientGroup]??[]):[undefined];
+      let targets:readonly (string|undefined)[]=effect.scope==='target'?(effect.recipientGroup===undefined?action.context.targetIds:action.context.recipientGroups?.[effect.recipientGroup]??[]):[undefined];
       // Prior selection receipts preserve declared order without changing
       // root identity or introducing a new recipient. Unselected slots are
       // retained after selected slots so skipped outcomes stay replayable.
@@ -130,7 +130,7 @@ export class EffectRegistry<S> {
         const receipt=history.find(e=>e.type==='effect.outcome'&&e.data.effectId===effect.selectedBy&&e.data.status==='completed');
         const ids=receipt?.data.recipients;
         if(Array.isArray(ids)&&ids.every(id=>isNonemptyString(id)&&action.context.targetIds.includes(id))&&new Set(ids).size===ids.length){
-          const ordered=ids.filter(id=>targets.includes(id));
+          const ordered=ids.filter((id):id is string=>isNonemptyString(id)&&targets.includes(id));
           targets=[...ordered,...targets.filter(id=>!ordered.includes(id))];
         }
       }

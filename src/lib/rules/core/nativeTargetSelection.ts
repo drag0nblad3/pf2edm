@@ -32,8 +32,8 @@ export function nativeTargetSelection<S,A>(provider:Provider<S>,distance?:ChainD
   if(!selectRecipientGroup(pool,ids,{...p,partial:true,next}).ok)throw Error('Invalid selection prefix');
   const event:RuleEvent={id:v.occurrenceId+':select:'+ids.length,type:'action.choice',transactionId:instance.rootId,actorId:instance.actorId,actionId:instance.actionId,targetIds:[...ids],instance,data:{effectId:v.effect.id,min:p.min,max:p.max}};
   const available=pool.filter(c=>!ids.includes(c.id)&&(!next||!ids.length||next(pool.find(a=>a.id===ids[ids.length-1])!,c)));
-  const options=available.map(c=>({key:'target:'+c.id,label:c.label,value:c.id as string|null}));
-  if(ids.length>=p.min)options.push({key:'finish',label:'Confirm selection',value:null});
+  const options:import('./actionDecision').ActionOption<string|null>[]=available.map(c=>({key:'target:'+c.id,label:c.label,value:c.id as string|null,targetId:c.id}));
+  if(ids.length>=p.min)options.push({key:'finish',label:'Confirm selection',value:null,targetId:undefined});
   return {event,actorId:instance.actorId,purpose:'choice:target-select',options,p,pool,available};
  }
  const complete=(ids:readonly string[]):RegisteredEffectResolution=>({status:'continue',selectedRecipientIds:[...ids],changes:[],events:[],trace:[]});
