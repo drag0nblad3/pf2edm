@@ -3,6 +3,7 @@ import type {SavedSessionProgress} from './sessionProgress';
 import type {HazardActorProjector} from './hazardInteraction';
 import {campaignHazardArea,prepareHazardDisable} from './hazardSearch';
 import {getEffectiveAC} from '../combatEngine';
+import {gameTimeTicks} from '../restTracking';
 import {characterAncestryResistances} from '../ancestryHeritageRules';
 import {ancestrySourceFacts} from '../characterSourceFacts';
 import {versatileActorTraits,versatileHeritage,versatileHeritageAllowed} from '../../data/characterBuilder/versatileHeritages';
@@ -93,6 +94,7 @@ export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>bool
  const projection=ordinaryHazardActor(progress,pc);
  if(!projection)return;
  const {actor,held,shield,conditions}=projection;
+ const nowSeconds=gameTimeTicks(progress.restClock!.totalMinutes)*6;
  // No cover at the authored pressure tile/socket; use the native trap AC
  // calculation including condition and owned trap-specific modifiers.
  const raised=pc.explorationActivity==='Defend'&&held.shieldHeld&&!!shield&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2));
@@ -108,8 +110,8 @@ export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>bool
  // ordinaryHazardActor already excludes eidolon shared vitality.
  if(basicSave&&hazard.triggerKind!=='touch-latch'&&(actor.traits?.some(t=>['undead','construct'].includes(t.toLowerCase()))||actor.voidHealing))return;
  const blockReady=!basicSave&&raised&&!!choose&&progress.partyShieldHp?.[pc.id]===shield?.currentHp;
- return {actor:blockReady?{...actor,reactionAvailable:true}:actor,authority:{targetId:actor.id,turnOwnerId:actor.id,effectiveAc,circumstanceBonus:defense.circumstanceBonus,ordinarySettlementAuthorized:true,
-  ...(blockReady?{shieldBlock:{raised:true,choose}}:{})},...(basicSave?{basicArea:{recipients:[{actorId:actor.id,coverBonus:0 as const}],triggeringActorId:actor.id,allRecipientsAndResponsesAuthorized:true as const}}:{})};
+ return {nowSeconds,actor:blockReady?{...actor,reactionAvailable:true}:actor,authority:{targetId:actor.id,turnOwnerId:actor.id,nowSeconds,effectiveAc,circumstanceBonus:defense.circumstanceBonus,ordinarySettlementAuthorized:true,
+  ...(blockReady?{shieldBlock:{raised:true,choose}}:{})},...(basicSave?{basicArea:{recipients:[{actorId:actor.id,coverBonus:0 as const}],triggeringActorId:actor.id,nowSeconds,allRecipientsAndResponsesAuthorized:true as const}}:{})};
 };
 export const ordinarySideOfficeProjection=sideOfficeProjection();
 export function sideOfficeChoices(scene:ExplorationScene,progress:SavedSessionProgress,party:readonly CharacterSheet[]){
