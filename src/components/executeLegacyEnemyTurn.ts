@@ -33,7 +33,6 @@ import {
   DegreeOfSuccess,
 } from '../types/pf2e';
 import {
-  addOrUpdateCondition,
   resolveRolledEffectSave,
   getAreaCoverBonus,
   getEffectiveSkill,
@@ -246,7 +245,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
         const deg=evaluateDegreeOfSuccess(nat,total,dc);
         spendActions(activeCombatant.id,1); // No MAP.
         setCombatants(prev=>prev.map(c=>{
-          if(c.id===activeCombatant.id)return {...c,lastStrikeHit:undefined,conditions:kind==='knockdown'&&deg==='criticalFailure'?addOrUpdateCondition(c.conditions,{name:'Prone'}):c.conditions};
+          if(c.id===activeCombatant.id)return {...(kind==='knockdown'&&deg==='criticalFailure'?applyCombatConditionGrants(c,[{name:'Prone'}]):c),lastStrikeHit:undefined};
           if(c.id!==target.id||!['success','criticalSuccess'].includes(deg))return c;
           return applyCombatConditionGrants(c,[kind==='grab'?{name:deg==='criticalSuccess'?'Restrained':'Grabbed',sourceId:activeCombatant.id,holdingReachFt:meleeReachFt(activeCombatant,weapon),durationRounds:2,expiresOnId:activeCombatant.id,expiresAt:'end'}:{name:'Prone'}]);
         }));
@@ -555,14 +554,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
             setCombatants((prev) =>
               prev.map((c) =>
                 pIds.has(c.id)
-                  ? {
-                      ...c,
-                      conditions: addOrUpdateCondition(c.conditions, {
-                        name: 'Persistent Damage',
-                        damageFormula: ab.persistentDamage!.formula,
-                        damageType: ab.persistentDamage!.type,
-                      }),
-                    }
+                  ? applyCombatConditionGrants(c,[{name:'Persistent Damage',damageFormula:ab.persistentDamage!.formula,damageType:ab.persistentDamage!.type}])
                   : c
               )
             );
