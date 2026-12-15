@@ -11,7 +11,7 @@ const rows={
 type Owner=Pick<CharacterSheet,'id'|'className'|'level'|'feats'>;
 type Binding={source:string;name:string;classes:readonly string[];level:number};
 function owns(a:Owner,g:Binding){
- return a.level>=g.level&&g.classes.includes(a.className.trim().toLowerCase())&&!isDniFeat(g.name,g.source)&&
+ return a.level>=g.level&&g.classes.includes((a.className??'').trim().toLowerCase())&&!isDniFeat(g.name,g.source)&&
   a.feats.some(f=>f.category==='Class'&&f.level>=g.level&&f.level<=a.level&&
    (f.sourceLink?f.sourceLink.documentId===g.source&&f.sourceLink.revision===links.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===g.source):
     f.publishedFeatSourceId===g.source||f.id===g.source));
