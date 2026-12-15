@@ -12,7 +12,7 @@ import {ownsMonsterScamper} from '../integration/publishedScamper';
 import {choosePublishedStrikeSeries,type StrikeSeriesSelection} from '../integration/publishedStrikeSeries';
 import {chooseRadialFollowup} from '../integration/radialStrikeFollowup';
 import {chooseEnemyWeaponParry} from '../integration/weaponParryAction';
-import {enemyAbilityIssue,enemyMendingTargets,areaAimAcceptable,debuffTarget} from './enemyAbilityLimits';
+import {enemyAbilityIssue,enemyMendingTargets,areaAimAcceptable,debuffTarget,ordinaryEnemyHostileTarget} from './enemyAbilityLimits';
 import {canNativeEnemyRetch} from '../integration/enemyRetch';
 import {chooseEnemyPickup,chooseEnemyPickupApproach,enemyPhysicalLanding} from '../integration/enemyPhysicalPickup';
 import type {PhysicalGroundCell} from '../integration/physicalGroundInventory';
@@ -128,9 +128,9 @@ export function decideEnemyAction(
   const nourish=chooseBloodNourishment(enemy,allCombatants,nativeGeometry?.strike);
   if(nourish)return {type:'blood-nourishment',targetId:nourish};
 
-  const liveParty = allCombatants.filter(
-    c=>c.side==='pc' && !c.mergedFamiliar && !c.defeated && !hasCondition(c, 'Dying') && !(c.currentHp===0&&hasCondition(c,'Unconscious'))
-  );
+  // Ordinary tactical choices use the same hostile roster as native enemy
+  // abilities, including allied NPCs but excluding incapacitated recipients.
+  const liveParty = allCombatants.filter(ordinaryEnemyHostileTarget);
   const livePcs=liveParty.filter(c=>packTargetKnown(enemy,c));
   if(livePcs.length===0&&liveParty.length&&nativeGeometry?.strike&&!packSeekIssue(enemy,nativeGeometry.strike))return {type:'pack-seek'};
   if (livePcs.length === 0) return { type: 'end' };
