@@ -3,18 +3,15 @@ import {checkCreatureLine as classFeatAuraLine} from '../combat/visibility';
 import {planCastExecution} from './spellCastResources';
 import {gustingSource,gustingEligible,gustingShapeIssue,planGustingFlight,gustingMoveChange,type GustingChoice} from './directGustingSpell';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
-import {avoidsSaveDamage} from '../resolution/damage';
 import {CONSUME_SPELL_DEFENSE,consumeSpellDefense,spellDefenseChanges,armedDefenseModifiers} from './armedDefense';
-import {sereneSpellDamageFormula} from './sereneMutagenRules';
 import {commanderBannerFearModifiers} from './commanderBannerAura';
 import { hasLegacyDynamicEffects } from './combatReadProjection';
-import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
+import {combatEffectClock} from './reviewedAuraBoundary';
 import {boneArmorTemplate} from './ruggedTravel';
 import {planMidTurnStunSettlement,applyMidTurnStunSettlement} from './combatTurnSettlement';
 import {witchConditionValue} from './witchHexEffects';
 import {psycheDamageBonus} from './psychicPsyche';
 import {combatLightsForState} from './wispAbilities';
-import {consumeMonsterHunterReward} from './monsterHunter';
 import type {Combatant,SpellEntry,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionRequest,Json,RandomSource,RuleEvent,RuleSource,StateChange,ReactionDecision} from '../core/contracts';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
@@ -23,8 +20,8 @@ import type {RuleSnapshot} from '../core/transactions';
 import type {StrikeGeometry} from './atomicStrike';
 import {planSpellCastDebit} from './spellCastDebit';
 import type {CastExecutionSelection} from './spellCastResources';
-import {validateSpellSaveOutcomes,resolveSpellSaveOutcome} from './spellSaveOutcomes';
-import {isImmuneToSpell,validateSpellImmunity,applySpellSaveImmunity} from './spellImmunity';
+import {validateSpellSaveOutcomes} from './spellSaveOutcomes';
+import {isImmuneToSpell,validateSpellImmunity} from './spellImmunity';
 import {spellCastingIssue,spellActionTraits,spellEffectImmunity,rollSpellDisruption} from './spellDisruption';
 import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
 import {resolveSpellDC,resolveSpellSave} from './spellChecks';
@@ -32,13 +29,11 @@ import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {getTargetVisibilityState} from '../../combatEngine';
 import {rollFormula} from '../../pf2eRules';
 import {rollSpellDamagePackets,addSpellStatusDamage,sorcerousPotency} from '../../spellEffects';
-import {applyBurnItPersistentFire} from '../../ancestryFeatEffects';
 import {parseDamageFormula} from '../resolution/damageFormula';
-import {dieRollerFromRandom,resolveFlatCheck,type DieRoller} from '../resolution/checks';
+import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {nativeRegenerationIssue,regenerationPhaseKind} from './nativeRegenerationAuthority';
-import {settleSaveOutcome} from './saveOutcomeSettlement';
+import {settleSpellSaveOutcome as settle} from './saveOutcomeSettlement';
 import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
-import {consumeOwnedCompiledSpell,VEIL_OF_CONFIDENCE_SOURCE} from '../effects/compiledEffects';
 import {resolveNativeSaveResponses,applyNativeSaveResponses,saveResponseData,type SaveResponseReceipt} from './nativeSaveResponses';
 import {recipientCapabilityIssue} from './atomicSpellSaveRecipients';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
@@ -73,19 +68,11 @@ export function areaSaveSpellRequest(id:string,selection:CastExecutionSelection,
  return {id,actorId:selection.actorId,actionId:actionId(selection.actionCost,true),targetIds:planned.plan.targets.map(t=>t.id),choices:{optionKey:selection.optionKey,rank:selection.rank,...(aim?{aimX:aim.x,aimY:aim.y}:{})}};
 }
 const actorFor=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
-function saveEffectClock(state:readonly Combatant[],g:StrikeGeometry){
- if(g.reviewedAuras){
-  if(g.nowSeconds!==g.reviewedAuras.nowSeconds)throw Error('Aura clock differs from encounter clock');
-  return reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras);
- }
- if(state.some(a=>a.compiledEffects?.groups.some(k=>k.auraParent)))throw Error('Missing reviewed aura authority');
- return {encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
-}
 function castCapabilityIssue(state:readonly Combatant[],selection:CastExecutionSelection,spell:SpellEntry,casterIndex:number,g:StrikeGeometry,area:boolean):string|undefined{
  const caster=actorFor(state,selection.actorId);
  if(!caster||caster.side!=='pc'||caster.defeated)return 'Invalid caster';
  const castingIssue=spellCastingIssue(caster,spell,g.tileMap);if(castingIssue)return castingIssue;
- try{saveEffectClock(state,g);}catch(e){return e instanceof Error?e.message:String(e);}
+ try{combatEffectClock(state,g);}catch(e){return e instanceof Error?e.message:String(e);}
  if(g.reviewedAuras&&state.some(c=>boneArmorTemplate(c)!==undefined)&&(spell.damageType==='bludgeoning'||spell.damageComponents?.some(c=>c.type==='bludgeoning')))return 'Aura-aware nested damage retaliation not migrated';
  if(g.turnOwnerId!==caster.id||caster.masterCombatantId||caster.companionKind)return 'Linked or off-turn casting not migrated';
  if(spell.manualOnly||(spell.ruleStatus==='resolved'&&!reviewedAtomicDirectSaveSource(spell,caster.level))||(area?!['aoeCone','aoeBurst','aoeLine','emanation'].includes(spell.targetType)||!reviewedAtomicDirectSaveSource(spell,caster.level):!['singleEnemy','multiEnemy'].includes(spell.targetType))||(spell.targetType==='multiEnemy'&&(!spell.targetCount||!reviewedAtomicDirectSaveSource(spell,caster.level)))||!spell.saveType||!spell.saveOutcomes||spell.isSpellAttack||spell.lightEffect||spell.summonSubtype||spell.healFormula||!Array.isArray(spell.traits))return 'Unsupported direct save spell definition';
@@ -102,23 +89,6 @@ function castCapabilityIssue(state:readonly Combatant[],selection:CastExecutionS
  if(caster.conditions.some(c=>['Hidden','Undetected','Confused','Fleeing','Sure Strike','Guidance'].includes(c.name)))return 'Caster action or check effects not migrated';
  if(spellActionTraits(spell).includes('manipulate')&&reactiveStrikeCandidates(caster,caster,state,'manipulate',(a,p)=>!classFeatAuraLine(a,{...caster,...p},g.tileMap).blocked).length)return 'Casting reaction window not migrated';
  }
-function settle(state:readonly Combatant[],spell:SpellEntry,casterId:string,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:StrikeGeometry,roll:DieRoller,spellDC:number,applicationId:string,windows?:ReturnType<typeof createDamageWindows>){
- const caster=actorFor(state,casterId)!;
- const rawOutcome=resolveSpellSaveOutcome(spell,degree,base,{casterId,casterLevel:caster.level,targetId,spellDC});
- const outcome={...rawOutcome,persistent:applyBurnItPersistentFire(caster,rawOutcome.persistent.map(p=>({...p,formula:sereneSpellDamageFormula(caster.conditions,p.formula)})))};
- if(avoidsSaveDamage(state.find(c=>c.id===targetId),spell.saveType,degree))outcome.packets=[];
- const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',casterId)}:c);
- const result=settleSaveOutcome(consumed,outcome,{spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:spell.traits??[]},tileMap:g.tileMap,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
- const after=result.state.map(c=>{
-  if(c.id!==targetId)return c;
-  const immune=applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id,{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',nowSeconds:g.nowSeconds});
-  // The native fear outcome grants its reduced Frightened first. Only the
-  // actual final critical failure then ends Veil of Confidence.
-  return degree==='criticalFailure'&&spell.traits?.some(t=>t.toLowerCase()==='fear')?consumeOwnedCompiledSpell(immune,VEIL_OF_CONFIDENCE_SOURCE):immune;
- });
- const final=windows&&g.defensiveWindows&&result.hpDamage>0&&!spell.traits?.some(t=>t.toLowerCase()==='nonlethal')?windows.afterDeath(state,after,targetId,g):after;
- return {...result,outcome,state:final};
-}
 function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry){
  const phaseKind=regenerationPhaseKind('spell-save-v1',g.regeneration);
  const selection=selectionFor(request);
@@ -156,7 +126,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
  };
  const run=(state:readonly Combatant[],random:RandomSource,decisions:readonly DamageDecision[]=[])=>{
      if(!spell||!plan?.ok||!spell.saveType)throw Error('Spell unavailable');
-     const caster=actorFor(state,request.actorId)!,roll=dieRollerFromRandom(random),effectClock=saveEffectClock(state,g);
+     const caster=actorFor(state,request.actorId)!,roll=dieRollerFromRandom(random),effectClock=combatEffectClock(state,g);
      const bloodChange=(degree?:DegreeOfSuccess):StateChange[]=>bloodMagic?[{id:request.id+':blood-magic',entityId:caster.id,type:'spell.blood-magic',source:actualSource,data:{...(degree?{degree}:{})}}]:[];
      const planned=targetPlan(state,request,spell,g);
      if(!planned.ok)throw Error(planned.reason);
@@ -234,7 +204,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      if(change.type==='spell.debit'){
        const result=planSpellCastDebit(state,selection,spell);
        if(!result.ok)throw Error(result.reason);
-       return result.state.map(a=>a.id===selection.actorId&&a.aquaticBreathing==='air'?{...a,aquaticCastThisTurn:true}:a);
+       return result.state;
      }
      if(change.type==='spell.blood-magic'){
        if(!plan?.ok||!bloodMagic)throw Error('Blood Magic unavailable');

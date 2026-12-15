@@ -1,7 +1,7 @@
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
 import {checkCreatureLine} from '../combat/visibility';
 import {commanderBannerFearModifiers} from './commanderBannerAura';
-import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
+import {combatEffectClock} from './reviewedAuraBoundary';
 import {hasLegacyDynamicEffects} from './combatReadProjection';
 import {ownedSenseSource} from './publishedSenseSource';
 import {visualOriginVisible} from './visualAreaRecipients';
@@ -30,10 +30,11 @@ import {spellEffectImmunity,spellCastingIssue} from './spellDisruption';
 import {resolveNativeSaveResponses,saveResponsePossible,saveResponseData,applyNativeSaveResponses,type SaveResponseReceipt} from './nativeSaveResponses';
 import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
 import {monsterHunterCandidates} from './monsterHunter';
+import {resolveSpellSave} from './spellChecks';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
-import {resolveSpellTargetSelection} from './spellTargetSelection';
+import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
 import {validateSpellPoint,resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {outcomeInflictsPersistentPoison} from './timedConsumableEffects';
 import {movementSaveContext} from './deadweightMutagenRules';
@@ -48,14 +49,6 @@ import {abilityResourceIssue,rollAbilityRecharge,spendAbilityResource,type Abili
 /** actorTurnIndex is trusted encounter orchestration, not a round number or player choice. */
 export type SaveAbilityGeometry=StrikeGeometry&{actorTurnIndex?:number};
 const clockFor=(g:SaveAbilityGeometry):AbilityClock=>({encounterId:g.encounter.id,round:g.round,actorTurnIndex:g.actorTurnIndex,nowSeconds:g.nowSeconds});
-function saveAbilityEffectClock(state:readonly Combatant[],g:SaveAbilityGeometry){
- if(g.reviewedAuras){
-  if(g.nowSeconds!==g.reviewedAuras.nowSeconds)throw Error('Aura clock differs from encounter clock');
-  return reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras);
- }
- if(state.some(a=>a.compiledEffects?.groups.some(k=>k.auraParent)))throw Error('Missing reviewed aura authority');
- return {encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
-}
 
 export {reviewedSaveAbilityIssue,type ReviewedSaveAbility,type OwnedSaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
 import {reviewedSaveAbilityIssue,isOwnedSaveAbility,isEnemySaveSpell,type SaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
@@ -64,11 +57,13 @@ export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:str
  return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y}}:choice.kind==='direct'&&choice.damageMode?{choices:{damageMode:choice.damageMode}}:{})};
 }
 export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:Combatant,d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):SaveBatchRecipient[]|undefined{
- if(d.target.kind==='multi-hostile'){
-   if(!isEnemySaveSpell(d)||Object.keys(r.choices??{}).length)return;
-   const result=resolveSpellTargetSelection(actor,d.nativeAbility.spell!,r.targetIds,state,d.target.rangeFt,g.encounter,g.tileMap);
-   return result.ok?result.targets.map(t=>({id:t.id,coverBonus:0})):undefined;
+ // Imported save spells use the same target planner as player save spells.
+ if(isEnemySaveSpell(d)){
+   if(Object.keys(r.choices??{}).length)return;
+   const result=planAtomicSaveTargets(state,actor.id,d.nativeAbility.spell!,{kind:'direct',targetIds:r.targetIds},g.encounter,g.tileMap);
+   return result.ok?result.plan.targets:undefined;
  }
+ if(d.target.kind==='multi-hostile')return;
  if(d.target.kind==='single-hostile'){
    if(r.targetIds.length!==1||Object.keys(r.choices??{}).length&&!(isOwnedSaveAbility(d)&&Object.keys(r.choices??{}).length===1&&d.damage.length===1&&r.choices?.damageMode===d.damage[0].type))return;
    const target=state.find(a=>a.id===r.targetIds[0]);
@@ -112,7 +107,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  const linkedBreath=isOwnedSaveAbility(d)&&d.id===DRAGON_BREATH&&dragonBreathMaster(state,actor)?.id===g.turnOwnerId;
  if(!linkedBreath&&(g.turnOwnerId!==actor.id||linked(state,actor))||combatActionRestrictions(actor,{id:d.id,traits:d.traits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return 'Unsupported actor state or turn';
  if(isEnemySaveSpell(d)&&spellCastingIssue(actor,d.nativeAbility.spell!,g.tileMap))return 'Enemy spell casting restricted';
- if(!planCombatActionDebit(state,actor.id,d.actions))return 'Insufficient action resources';
+ if(!planCombatActionDebit(state,actor.id,d.actions,0,isEnemySaveSpell(d)?'cast-a-spell':'ordinary'))return 'Insufficient action resources';
  const resourceIssue=d.frequency==='unlimited'&&!actor.abilityResources?undefined:abilityResourceIssue(actor.abilityResources,actor.id,d.id,d.frequency,clockFor(g));
  if(resourceIssue)return resourceIssue;
  if(!isOwnedSaveAbility(d)&&d.authoredIndex!==undefined){
@@ -125,7 +120,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  // pass the native Strike capability gate (including dynamic projection).
  // Player abilities keep their existing conservative boundary.
  if(hasLegacyDynamicEffects(state,false)&&isOwnedSaveAbility(d))return 'Dynamic combat projection not migrated';
- try{saveAbilityEffectClock(state,g);}catch(e){return e instanceof Error?e.message:String(e);}
+ try{combatEffectClock(state,g);}catch(e){return e instanceof Error?e.message:String(e);}
  if(saveAbilityReactionIssue(state,actor,d,g))return 'Unresolved reaction window';
  const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
  if(!targets||d.occupiedAffliction&&!targets.length)return 'Illegal target plan';
@@ -159,7 +154,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
  const issues=(state:readonly Combatant[])=>{const reason=capabilityIssue(state,d,r,g,binder);return reason?[{code:'save-ability-unavailable',ruleId:d.id,message:reason,source:d.source}]:[];};
  const run=(state:readonly Combatant[],random:RandomSource,decisions:readonly DamageDecision[]=[])=>{
     const actor=state.find(a=>a.id===r.actorId)!;
-    const effectClock=saveAbilityEffectClock(state,g);
+    const effectClock=combatEffectClock(state,g);
     const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
     if(!targets)throw Error('Ability target plan unavailable');
     const events:RuleEvent[]=[],changes:StateChange[]=[];
@@ -174,6 +169,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
         }
         if(isOwnedSaveAbility(d)&&d.traits.includes('mental')&&target.immunities?.some(i=>i.toLowerCase()==='mental'))return {kind:'skipped',detail:'immune'};
         return {kind:'resolved',check:resolveNativeSaveResponses(target,{save:d.save,traits:d.traits,magical:d.magical},(subject,natural,extra)=>{
+          if(isEnemySaveSpell(d))return resolveSpellSave(origin,subject,d.nativeAbility.spell,d.save,natural,d.dc,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,false,(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],{effectClock});
           const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...monsterHunterCandidates(subject,'Monster Warden',origin.id),...ancestryRecallSaveModifiers(subject,origin),...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,d.target.kind==='area',(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],origin.traits,{effectClock,damaging:d.damage.length>0||Object.values(d.outcomes).some(o=>!!o.persistent?.length),magical:d.magical,movement:movementSaveContext(d.outcomes),inflictsPersistentPoison:outcomeInflictsPersistentPoison(d.outcomes)});
           return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&subject.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[])};
         },roll,windows,fortuneEnabled)};
@@ -220,7 +216,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
   },
   mutate:(state,change)=>{
     if(change.type==='ability.debit'){
-      const debit=planCombatActionDebit(state,r.actorId,d.actions);
+      const debit=planCombatActionDebit(state,r.actorId,d.actions,0,isEnemySaveSpell(d)?'cast-a-spell':'ordinary');
       if(!debit)throw Error('Ability debit unavailable');
       return applyCombatActionDebit(state,debit);
     }

@@ -42,6 +42,9 @@ export function applyCombatActionDebit(state:readonly Combatant[],debit:CombatAc
   if(c.id===debit.actorId){
    if(debit.useTandem){if(!c.tandemBonusAction)throw Error('Tandem already spent');next={...next,tandemBonusAction:false};}
    if(debit.useQuickened){if(!c.quickenedAction)throw Error('Quickened already spent');next={...next,quickenedAction:false};}
+   // Casting is an action consequence regardless of who submitted the request.
+   // Actual breath expenditure remains owned by the turn boundary.
+   if(debit.kind==='cast-a-spell'&&c.aquaticBreathing==='air')next={...next,aquaticCastThisTurn:true};
    if(debit.cost>0&&(c.lastRaiseShieldAction||c.combatAssessmentOffer))next={...next,lastRaiseShieldAction:false,combatAssessmentOffer:undefined};
    if(debit.cost>0&&c.witchPatronTriggerRound!==undefined)next={...next,witchPatronTriggerRound:undefined};
    if(debit.cost>0&&c.witchPuppetWindow)next={...next,witchPuppetWindow:false};
