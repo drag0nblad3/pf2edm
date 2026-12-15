@@ -20,8 +20,8 @@ const leafContracts={
  ...sourceContracts,
  ...movementContracts,
  'target.select':i=>{
-  if(!exact(i,['min','max'])||!Number.isSafeInteger(i.min)||!Number.isSafeInteger(i.max)||i.min<0||i.max<1||i.max<i.min||i.max>128)return problem('unsupported-input','Expected bounded distinct recipient selection');
-  return {scope:'action',operation:'target.select',data:{min:i.min,max:i.max},requires:['decision-continuation','recipient-selection-authority'],output:{kind:'recipients',aliases:[]}};
+  if(!exact(i,['min','max'],['chainWithinFt'])||!Number.isSafeInteger(i.min)||!Number.isSafeInteger(i.max)||i.min<0||i.max<1||i.max<i.min||i.max>128||i.chainWithinFt!==undefined&&(i.min!==1||!Number.isSafeInteger(i.chainWithinFt)||i.chainWithinFt<5))return problem('unsupported-input','Expected bounded distinct recipient selection');
+  return {scope:'action',operation:'target.select',data:{min:i.min,max:i.max,...(i.chainWithinFt===undefined?{}:{chainWithinFt:i.chainWithinFt})},requires:['decision-continuation','recipient-selection-authority',...(i.chainWithinFt===undefined?[]:['chain-distance-authority'])],output:{kind:'recipients',aliases:[]}};
  },
  'choice.select':i=>{
   if(!exact(i,['options'])||!Array.isArray(i.options)||i.options.length<2||i.options.length>16||!i.options.every((o,n)=>exact(o,['key','label'])&&o.key==='option-'+(n+1)&&text(o.label)&&o.label.length<=160))return problem('unsupported-input','Expected two to sixteen reviewed numbered choice options');

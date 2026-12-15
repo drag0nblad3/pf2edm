@@ -281,3 +281,9 @@ test('dynamic target selections bind a later target leaf to a named producer',()
  assert.equal(plan.operations[1].selectedBy,plan.operations[0].id);
  assert.equal(compilePrimitiveSteps([damage,select]).status,'blocked');
 });
+
+test('chain target selection requires explicit next-hop distance',()=>{
+ const step={...op('target.select',{min:1,max:4,chainWithinFt:15}),result:'chain'};
+ const plan=compilePrimitiveSteps([step]);assert.equal(plan.status,'compiled-unbound');assert.ok(plan.requirements.includes('chain-distance-authority'));
+ assert.equal(compilePrimitiveSteps([{...step,input:{min:2,max:4,chainWithinFt:15}}]).status,'blocked');
+});

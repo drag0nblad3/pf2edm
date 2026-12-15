@@ -118,11 +118,22 @@ export class EffectRegistry<S> {
     this.handlers.set(handler.type,handler);
     if(outcomes!==undefined)this.domains.set(handler.type,[...outcomes]);
   }
-  private schedule(action: PreparedAction): EffectInvocation[] {
+  private schedule(action: PreparedAction,history:readonly RuleEvent[]=[]): EffectInvocation[] {
     const instance=action.context.instance;
     if(!instance)throw Error('Missing effect execution instance');
     return action.definition.effects.flatMap((effect,index)=>{
-      const targets=effect.scope==='target'?(effect.recipientGroup===undefined?action.context.targetIds:action.context.recipientGroups?.[effect.recipientGroup]??[]):[undefined];
+      let targets=effect.scope==='target'?(effect.recipientGroup===undefined?action.context.targetIds:action.context.recipientGroups?.[effect.recipientGroup]??[]):[undefined];
+      // Prior selection receipts preserve declared order without changing
+      // root identity or introducing a new recipient. Unselected slots are
+      // retained after selected slots so skipped outcomes stay replayable.
+      if(effect.selectedBy){
+        const receipt=history.find(e=>e.type==='effect.outcome'&&e.data.effectId===effect.selectedBy&&e.data.status==='completed');
+        const ids=receipt?.data.recipients;
+        if(Array.isArray(ids)&&ids.every(id=>isNonemptyString(id)&&action.context.targetIds.includes(id))&&new Set(ids).size===ids.length){
+          const ordered=ids.filter(id=>targets.includes(id));
+          targets=[...ordered,...targets.filter(id=>!ordered.includes(id))];
+        }
+      }
       const repeat=repeatedGroup(action,effect);
       return targets.map((targetId,ordinal)=>({action,effect,index,...(targetId===undefined?{}:{targetId}),...(repeat?{targetOccurrence:ordinal}:{}),
         occurrenceId:occurrenceKey(instance.id,effect.id,targetId,repeat?ordinal:undefined)}));
@@ -218,7 +229,8 @@ export class EffectRegistry<S> {
     const run = (state: Readonly<S>, action: PreparedAction, random: RandomSource,
       from: number, response?: { continuation: Json; decision: ReactionDecision }, history:readonly RuleEvent[]=[],priorChanges:readonly StateChange[]=[]): EventResolution => {
       const invalid=this.compositionIssues(action);if(invalid.length)throw Error(invalid.map(i=>i.message).join('; '));
-      const schedule=this.schedule(action),outcomes=this.restoreOutcomes(schedule,from,history,priorChanges);
+      let schedule=this.schedule(action,history);
+      const outcomes=this.restoreOutcomes(schedule,from,history,priorChanges);
       let working = structuredClone(state) as S;
       const changes: StateChange[] = [], events: RuleEvent[] = [], trace: RuleTrace[] = [];
       const seen = new Set<string>();
@@ -257,6 +269,7 @@ export class EffectRegistry<S> {
         working=applyChanges(working,delta,mutate,seen);
         changes.push(...delta);events.push(...(result.events??[]));trace.push(...(result.trace??[]));
         if(branchEvent)events.push(branchEvent);
+        if(result.status==='continue'&&handler.recipientOutput)schedule=this.schedule(action,[...history,...events]);
         if (result.status === 'disrupted') return { status: 'disrupted', changes, events, trace };
         if (result.status === 'pending') {
           if (!handler.resume || !result.windowId || !isJson(result.continuation)) throw new Error('Effect cannot suspend without a resumable JSON continuation and window ID');
@@ -276,7 +289,7 @@ export class EffectRegistry<S> {
         if (!isRecord(continuation) || continuation.kind !== 'registered-effects-v1' ||
             typeof continuation.index !== 'number' || !Number.isSafeInteger(continuation.index) ||
             continuation.index < 0 || !isJson(continuation.inner)) throw new Error('Malformed effect continuation');
-        const invocation = this.schedule(action)[continuation.index];
+        const invocation = this.schedule(action,history?.events??[])[continuation.index];
         if(!invocation)throw Error('Effect continuation position out of range');
         if (continuation.effectId !== invocation.effect.id || continuation.occurrenceId !== invocation.occurrenceId) throw new Error('Effect continuation identity mismatch');
         return run(state, action, random, continuation.index, { continuation: continuation.inner, decision },history?.events??[],history?.changes??[]);
