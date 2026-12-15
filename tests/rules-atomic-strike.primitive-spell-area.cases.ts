@@ -633,3 +633,22 @@ import {planAtomicSaveAreaGroups} from '../src/lib/rules/integration/atomicSpell
  assert.ok(allowed.ok);assert.deepEqual(allowed.recipientGroups,{first:[a.id],second:[a.id]});assert.deepEqual(allowed.targetIds,[a.id]);
  assert.equal(planAtomicSaveAreaGroups(state,actor.id,groups,[choices[0],{key:'second',aim:{x:99,y:99}}],'allow',encounter,spellGeometry.tileMap).ok,false);
 }
+
+// Pinned group metadata is the only way to authorize multiple independent
+// areas; partial drafting uses the identical planner without issuing a cast.
+import {parseReviewedMultiAreaLayout,planReviewedMultiAreaCast} from '../src/lib/rules/integration/atomicSpellTargetPlan';
+{
+ const layout=parseReviewedMultiAreaLayout({keys:['first','second'],overlap:'disjoint'})!;
+ assert.ok(layout);
+ assert.equal(parseReviewedMultiAreaLayout({keys:['first','first'],overlap:'disjoint'}),undefined);
+ assert.equal(parseReviewedMultiAreaLayout({keys:['first','second'],overlap:'allow'}),undefined);
+ const spell={...resolvePrimitiveSpell('Fireball',3,'arcane',5),areaRadiusFt:5};
+ const actor={...spellHero,x:0,y:0},a={...saveEnemy,x:2,y:2},b={...saveEnemy,id:'other-area',x:6,y:6};
+ const state=[actor,a,b],encounter={...spellGeometry.encounter,gridWidth:10,gridHeight:10};
+ const one=[{x:2,y:2}],two=[...one,{x:6,y:6}];
+ assert.equal(planReviewedMultiAreaCast(state,actor.id,spell,layout,one,encounter,spellGeometry.tileMap).ok,false);
+ assert.equal(planReviewedMultiAreaCast(state,actor.id,spell,layout,one,encounter,spellGeometry.tileMap,true).ok,true);
+ const complete=planReviewedMultiAreaCast(state,actor.id,spell,layout,two,encounter,spellGeometry.tileMap);
+ assert.ok(complete.ok);assert.deepEqual(complete.recipientGroups,{first:[a.id],second:[b.id]});
+ assert.equal(planReviewedMultiAreaCast(state,actor.id,spell,layout,[...one,...one],encounter,spellGeometry.tileMap).ok,false);
+}
