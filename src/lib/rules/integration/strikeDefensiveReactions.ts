@@ -1,3 +1,4 @@
+import {RESILIENT_CHASSIS,resilientChassisEligible} from './ancestryDamageReactions';
 import {SPEAKERS_PRIVILEGE,speakerPrivilegeCandidates,speakerPrivilegeChange} from './speakerPrivilege';
 import {MISSILE_DEFLECTION_ACTION,missileDeflectionReady,missileDeflectionPayment} from './wornDailyActivations';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
@@ -81,6 +82,9 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  const regular=canOfferReaction(t),restrictedShield=trigger.data.window==='damage'&&guardianRestrictedReactionEligible(t,{id:'reaction:shield-block',traits:[]},geometry.encounter.id);
  if((!regular&&!restrictedShield)||cannotAct(t)||hasCondition(t,'Confused')||t.side!=='pc')return [];
  const choices:ReactionChoice[]=[];
+ if(regular&&trigger.type==='damage.before'&&trigger.data.window==='damage'&&trigger.instance?.mode==='ordinary'&&
+    !geometry.regeneration?.grants.length&&resilientChassisEligible(t,Number(trigger.data.amount)))
+   choices.push({id:JSON.stringify([trigger.id,t.id,'resilient-chassis']),eventId:trigger.id,reactorId:t.id,actionId:RESILIENT_CHASSIS});
  const add=(ruleId:string,facts:Record<string,unknown>)=>{
    if(matchReactionTrigger(ruleId,trigger,t.id,{targetId:t.id,...facts}).eligible)
      choices.push({id:JSON.stringify([trigger.id,t.id,ruleId]),eventId:trigger.id,reactorId:t.id,actionId:'reaction:'+ruleId});
@@ -137,6 +141,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
   if(!random)throw Error('Missing reaction RNG');
   return {status:'finished',changes:[phaseFamiliarReactionChange(state,trigger.targetIds[0],t.id,dieRollerFromRandom(random)(20),choice.id+':protect')],events:[],trace:[]};
  }
+ if(choice.actionId===RESILIENT_CHASSIS)return {status:'finished',changes:[change(choice.id+':protect','strike.resilient-chassis',t.id,{amount:trigger.data.amount})],events:[],trace:[]};
  if(choice.actionId==='reaction:orc-ferocity')return {status:'finished',changes:[change(choice.id+':choice','strike.ferocity-choice',t.id,{})],events:[],trace:[]}; // payment is atomic with damage settlement below
  if(trigger.data.window==='hero'&&typeof trigger.data.weaponId==='string'&&choice.actionId.startsWith('spells:')){
    return {status:'finished',changes:[change(choice.id+':spend','strike.focus-reroll',t.id,{spellId:choice.actionId,weaponId:trigger.data.weaponId,eventId:trigger.id})],events:[],trace:[]};

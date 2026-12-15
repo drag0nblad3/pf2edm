@@ -205,3 +205,33 @@ console.log('Versioned encounter checkpoint validation and nested reaction resto
 
 import {runExtendedStrikeCases} from './rules-atomic-strike.extended-core.cases';
 runExtendedStrikeCases({hero,enemy,sword,tileMap,geometry,blocker,defensiveGeometry});
+
+
+// Existing Resilient Chassis damage response is also available for an
+// ordinary incoming Strike; the root transaction owns payment and absorption.
+{
+ const feat={...classifyImportedFeat('Resilient Chassis','Ancestry',5),slot:'Ancestry Feat 5'};
+ const automaton:Combatant={...hero,level:5,sourceCharacterId:'chassis-character',playerAncestry:'Automaton',playerHeritage:'Defensive Automaton',
+  currentHp:100,maxHp:100,feats:[feat]};
+ const incoming=strikeRequest('chassis-strike','enemy','hero','sword');
+ const start=initialCombatantSnapshot([enemy,automaton]);
+ const result=dispatchCombatAction(start,incoming,0,defensiveGeometry,new SeededRandom(42));
+ assert.ok(result.snapshot.pending,JSON.stringify(result.route));
+ const choice=result.snapshot.pending!.choices.find(c=>c.actionId==='reaction:resilient-chassis');
+ assert.ok(choice);
+ const response={id:'chassis-accept',transactionId:incoming.id,windowId:result.snapshot.pending!.windowId,choiceId:choice.id};
+ const yes=resumeCombatAction(JSON.parse(JSON.stringify(result.snapshot)),response,result.snapshot.revision,defensiveGeometry,new SeededRandom(1));
+ const no=resumeCombatAction(result.snapshot,{...response,id:'chassis-decline',choiceId:null},result.snapshot.revision,defensiveGeometry,new SeededRandom(1));
+ assert.equal(yes.snapshot.pending,undefined);
+ assert.equal(no.snapshot.pending,undefined);
+ const protectedActor=yes.snapshot.state.find(c=>c.id==='hero')!,plainActor=no.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(protectedActor.currentHp,plainActor.currentHp+4);
+ assert.equal(protectedActor.reactionAvailable,false);
+ assert.ok(protectedActor.daily?.ancestryUses?.includes('Resilient Chassis'));
+ assert.equal(plainActor.reactionAvailable,true);
+ assert.ok(!plainActor.daily?.ancestryUses?.includes('Resilient Chassis'));
+ for(const unavailable of [{...automaton,feats:[]},{...automaton,reactionAvailable:false},{...automaton,daily:{...automaton.daily,ancestryUses:['Resilient Chassis']}},{...automaton,tempHp:5}] as Combatant[]){
+  const attempt=dispatchCombatAction(initialCombatantSnapshot([enemy,unavailable]),incoming,0,defensiveGeometry,new SeededRandom(42));
+  assert.ok(!attempt.snapshot.pending?.choices.some(c=>c.actionId==='reaction:resilient-chassis'));
+ }
+}
