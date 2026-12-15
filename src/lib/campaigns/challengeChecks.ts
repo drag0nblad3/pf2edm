@@ -33,7 +33,7 @@ export function challengePerceptionModifier(pc:CharacterSheet,action?:'sense-mot
  const oath=action==='detect-shapechanged-disguise'&&ownedArchetypeGrant({...pc,side:'pc'},'tricksterbane');
  const candidates=[...conditionModifiers(effects(pc),{kind:'check',selector:'perception',attribute:'wis'}),...senseMotiveClassFeatModifiers(pc,action==='sense-motive'?action:undefined),...(oath?[{source:oath.sourceId,type:'circumstance' as const,value:4}]:[]),...extra];
  return pc.passiveItemBase==='pathbuilder-skill-perception-v1'&&pc.wornItemRules?.length
-  ?resolveWornItemModifier(pc,'perception',pc.perception,candidates).total
+  ?resolveWornItemModifier(pc,'perception',pc.perception,candidates,{action:action==='detect-shapechanged-disguise'?'seek':action}).total
   :pc.perception+stackModifiers(candidates).total;
 }
 export function challengeModifier(pc:CharacterSheet,skill:SkillKey):number {
