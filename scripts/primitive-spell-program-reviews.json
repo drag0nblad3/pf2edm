@@ -6735,6 +6735,15 @@
         },
         "criticalSuccess": null
       }
+    },
+    {
+      "sourceId": "spells:WqPhJNzLa8vSjrH6",
+      "sourceFingerprint": "741494fd43f6059c5e23c661e5a8bf73a89c5040d53b683533edc431c8576fa7",
+      "target": "area",
+      "sustainedRepeatFollowup": true,
+      "manualFollowups": [
+        "Sustaining the spell on later rounds to deal its repeat damage to creatures in the area is not automated yet."
+      ]
     }
   ]
 }
