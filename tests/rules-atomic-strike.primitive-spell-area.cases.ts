@@ -718,10 +718,26 @@ import {sharedCurrentHp} from '../src/lib/rules/integration/dyingState';
  assert.ok(pair.route.route==='resolver'&&pair.route.result.status==='completed',JSON.stringify(pair.route));
  const pool=(st:readonly Combatant[])=>sharedCurrentHp(st.find(c=>c.id===summoner.id)!,st.find(c=>c.id===eidolon.id));
  assert.equal(pool(pairSnap.state)-pool(pair.snapshot.state),2,'shared pool takes the greater result once, not twice');
- assert.equal(pair.snapshot.receipts.at(-1)!.events.filter(e=>e.type==='damage.after'&&[summoner.id,eidolon.id].includes(e.targetIds[0])).length,1);
  // Without a Sustain this turn, the zone ends at the end of the caster's turn.
  const lapsed=turn(next,caster.id,2,'end-3');
  assert.equal(sustainableTerrain(lapsed.state,geometry.encounter,caster.id).length,0);
  validateCombatTerrainHistory(lapsed.state,lapsed.receipts,geometry.encounter);
 }
 console.log('Animated Assault: native Sustain repeats the area save once per round through reaction windows; unsustained zone lapses.');
+{
+ const spell=resolvePrimitiveSpell('Fireball',3,'arcane',5);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:5,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const base={...saveEnemy,currentHp:500,maxHp:500,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,heroPoints:0};
+ const summoner={...base,id:'fb-summoner',name:'Summoner',side:'pc' as const,x:5,y:5},eidolon={...summoner,id:'fb-eidolon',name:'Eidolon',companionKind:'eidolon' as const,masterCombatantId:summoner.id,x:5,y:6};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,{...base,x:6,y:6},summoner,eidolon]),option=buildCastOptions(caster).find(o=>o.spell.name==='Fireball')!;
+ const request=compiledAreaSpellRequest('fb-pair',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},{x:6,y:6},initial.state,option.spell,geometry)!;
+ assert.ok(request.targetIds.includes(summoner.id)&&request.targetIds.includes(eidolon.id));
+ const cast=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>.01});
+ assert.equal(cast.status,'completed',JSON.stringify(cast.status==='rejected'?cast.issues:cast.status));
+ const pool=(st:readonly Combatant[])=>sharedCurrentHp(st.find(c=>c.id===summoner.id)!,st.find(c=>c.id===eidolon.id));
+ // 6d6 all ones = 6, natural 1 critical failure doubles: 12, applied once.
+ assert.equal(pool(initial.state)-pool(cast.snapshot.state),12);
+ assert.equal(cast.snapshot.state.find(c=>c.id===base.id)!.currentHp,488);
+}
+console.log('Fireball: summoner and eidolon in the area each save; shared Hit Points take the greater result once.');

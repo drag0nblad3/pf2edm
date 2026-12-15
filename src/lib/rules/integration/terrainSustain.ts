@@ -14,7 +14,6 @@ import {canSustainCombatEffect} from './combatSustain';
 import {saveResponsePossible,resolveNativeSaveResponses,applyNativeSaveResponses,saveResponseData} from './nativeSaveResponses';
 import {damageReactionCandidate} from './damageReactionEligibility';
 import {applyCombatDamage,resolveCombatDamageMitigation} from './combatDamage';
-import {sharedHpPartner} from './dyingState';
 import {createDamageWindows,damagePhase,type DamageDecision} from './nativeDamageWindows';
 import {nativeRegenerationIssue,directRegenerationDamageAuthority} from './nativeRegenerationAuthority';
 import {planDamageTriggeredRetaliation} from './ruggedTravel';
@@ -100,17 +99,9 @@ function settle(state:readonly Combatant[],g:GroundGeometry,request:ActionReques
   const multiplier=basicSaveMultiplier(check.degree,target,statistic),amount=multiplier===0?0:scaleDamage(shared,multiplier);
   if(amount>0)due.push({hit,amount,critical:check.degree==='criticalFailure'});
  }
- const inputOf=(d:typeof due[number])=>({targetId:d.hit.recipientId,rawDamage:d.amount,damageType:d.hit.damageType,isCrit:d.critical,extra:{nowSeconds,...terrainContactDamageContext(d.hit)}});
- // A summoner and eidolon share Hit Points: one effect that damages both
- // applies only once, using the greater result after each one's defenses.
- const mitigated=(d:typeof due[number])=>resolveCombatDamageMitigation(working,working.find(a=>a.id===d.hit.recipientId)!,inputOf(d)).total;
- const applied=due.filter(d=>{
-  const peer=sharedHpPartner(working,working.find(a=>a.id===d.hit.recipientId)!),other=peer&&due.find(o=>o.hit.recipientId===peer.id);
-  if(!other)return true;
-  const mine=mitigated(d),theirs=mitigated(other);
-  return mine>theirs||mine===theirs&&due.indexOf(d)<due.indexOf(other);
- });
- for(const d of applied){
+ // A summoner and eidolon share Hit Points; the damage owner applies one effect to the pair once (sharedPoolEffect).
+ const inputOf=(d:typeof due[number])=>({targetId:d.hit.recipientId,rawDamage:d.amount,damageType:d.hit.damageType,isCrit:d.critical,extra:{nowSeconds,sharedPoolEffect:JSON.stringify([request.id,grant.id]),...terrainContactDamageContext(d.hit)}});
+ for(const d of due){
   const {hit,amount}=d,target=working.find(a=>a.id===hit.recipientId);
   if(!target||target.defeated)continue;
   const packets=[{type:hit.damageType,amount}],input=inputOf(d);

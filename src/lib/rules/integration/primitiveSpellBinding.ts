@@ -93,7 +93,9 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!receivesVoidHealing(target))return 'Requires undead or void-healing recipient';
  if(['1 willing undead creature','1 undead creature'].includes(profile.row.targetText)&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires undead recipient';
  if(('actionTargets' in profile.row&&profile.row.actionTargets||['1 living creature','1 willing living creature'].includes(profile.row.targetText))&&!isLiving(target))return 'Requires living recipient';
- if(caster.mountedOnId||caster.mountedRiderId||target.mountedOnId||target.mountedRiderId||state.some(a=>(a.masterCombatantId===caster.id||a.masterCombatantId===target.id)&&a.id!==deliveryId&&!(profile.linkedRecipient&&a.id===target.id)&&!(hasPrimitiveRecurringHealing(profile.steps)&&a.companionKind==='familiar'&&a.masterCombatantId===caster.id)))return 'Linked actors not migrated';
+ // Companions, familiars and a summoner's eidolon are ordinary casters and recipients; shared
+ // Hit Points take one effect once in the damage owner. Riding is still a separate route.
+ if(caster.mountedOnId||caster.mountedRiderId||target.mountedOnId||target.mountedRiderId||target.mergedFamiliar)return 'Linked actors not migrated';
  // Recheck aura membership after commit.
  if(state.some(a=>a.compiledEffects?.groups.some(k=>k.auraParent))&&!g.reviewedAuras)return 'Missing reviewed aura authority';
  if(g.regeneration?.grants.length||state.some(a=>a.regenerationState)||hasLegacyDynamicEffects(state,false))return 'Dynamic encounter authority not migrated';

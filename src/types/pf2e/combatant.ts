@@ -22,6 +22,9 @@ export interface Combatant {
   /** Fixed encounter terrain applications owned by this cast origin, even if defeated. */
   /** Owner-held, encounter-local thralls; never independent initiative actors. */
   thralls?: import('../../lib/rules/integration/thrallLifecycle').ThrallEntity[];
+  /** Summoner/eidolon shared Hit Points: the greatest damage one effect has dealt the pair so far,
+   * so a second hit from the same effect only adds the excess (the effect applies once). */
+  sharedPoolDamage?: {effect:string;amount:number};
   temporaryTerrain?: import('../../lib/rules/integration/temporaryBattlefieldTerrain').TemporaryTerrainGrant[];
   /** Optional encounter-local reviewed action use history. */
   abilityResources?: import('../../lib/rules/integration/abilityResources').AbilityResourceState;
