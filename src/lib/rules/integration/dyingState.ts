@@ -110,6 +110,15 @@ export function nonlethalKnockoutConditions(conditions:Combatant['conditions']):
 export function vitalityWoundedConditions(conditions:Combatant['conditions'],value:number):Combatant['conditions']{
  return addOrUpdateCondition(conditions,{name:'Wounded',value});
 }
+/** Apply healing's resolved vitality result, not an incoming condition. */
+export function healingVitalityConditions(conditions:Combatant['conditions'],before:Vitality,healed:Vitality,preserveWoundedOnRecovery=false,regeneration=false):Combatant['conditions']{
+ if(healed.hp<=0)return conditions;
+ if(before.dying>0&&healed.dying===0){
+  conditions=removeCondition(conditions,'Dying');
+  if(healed.wounded>0&&!preserveWoundedOnRecovery)conditions=vitalityWoundedConditions(conditions,healed.wounded);
+ }
+ return regeneration&&healed.wounded>=4?addOrUpdateCondition(conditions,{name:'Unconscious'}):removeCondition(conditions,'Unconscious');
+}
 /** Replace rather than max-stack Dying: a successful recovery must actually
  * decrease the condition. Wounded increases only when Dying is removed. */
 export function settleDyingRecovery(actor:Combatant,degree:DegreeOfSuccess,regenerating=false):{actor:Combatant;value:number} {
