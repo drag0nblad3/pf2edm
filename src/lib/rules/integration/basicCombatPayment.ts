@@ -1,3 +1,4 @@
+import {compiledActionRestrictions} from './combatConditionProjection';
 import {TWISTING_TREE_REGRIP,twistingTreeRegripOwner} from './magusTwistingTree';
 import {wornDailyActionIds,wornDailyIssue,wornDailyPayment} from './wornDailyActivations';
 import {monkDefenseActionIds} from './monkDefenseActions';
@@ -34,6 +35,7 @@ export function validateBasicAction(state:Readonly<Combatant[]>,action:PreparedA
     const actor = actorFor(state, action.context.actorId);
     const errors = actionIssues(state, action.definition.id, action.context.actorId);
     const id=action.definition.id;
+    if(actor)for(const restriction of compiledActionRestrictions(actor,{id,traits:[...(action.context.traits.action??[]),...(action.context.traits.spell??[])].map(t=>t.id),reaction:action.context.instance?.mode==='reaction'},geometry?.strike?.nowSeconds??geometry?.nowSeconds))errors.push({code:'compiled-action-restricted',ruleId:id,source:action.definition.source,message:restriction.reason});
     if(wornDailyActionIds.includes(id)){const issue=wornDailyIssue(state,action.context.actorId,action.context.targetIds[0],action.definition.source.id,geometry?.strike);if(issue)errors.push({code:'worn-daily-unavailable',ruleId:id,message:issue});}
     if((id===TUNNEL_WALL||id===repelSource.id||monkDefenseActionIds.includes(id)||tranceActions.some(d=>d.id===id))&&geometry?.strike?.turnOwnerId!==action.context.actorId)
       errors.push({code:'wrong-turn',ruleId:id,message:'This action requires your turn'});

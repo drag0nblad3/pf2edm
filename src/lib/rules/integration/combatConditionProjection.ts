@@ -48,13 +48,17 @@ export function projectCombatConditions(actor:ProjectedOwner):ConditionEffect[]{
 
 /** The same inherited restrictions govern preview, execution, and resume.
  * Conditions with an observer-specific scope must not become global. */
-export function combatActionRestrictions(actor:ActingOwner,action:ConditionAction):ConditionRestriction[]{
+export function compiledActionRestrictions(actor:ActingOwner,action:ConditionAction,nowSeconds?:number):ConditionRestriction[]{
+ if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&hasLiveTimedProperty(actor,'reactions-prohibited',{nowSeconds}))return [{condition:'timed-reaction-prohibition',reason:'Cannot use reactions during this effect'}];
+ if(compiledSoundSuppressed(actor,{nowSeconds})&&action.traits.some(t=>['auditory','sonic'].includes(t.trim().toLowerCase())))return [{condition:'silence',reason:'Silence prohibits auditory actions and sonic attacks'}];
+ return [];
+}
+export function combatActionRestrictions(actor:ActingOwner,action:ConditionAction,nowSeconds?:number):ConditionRestriction[]{
  if(actor.defeated||isPrototypeConstruct(actor)&&actor.currentHp===0)return [{condition:'defeated',reason:'Cannot act'}];
  if(isPrototypeConstruct(actor)&&action.traits?.some(t=>t.toLowerCase()==='manipulate')&&action.id!=='actions:naKVqd8POxcnGclz'&&!(action.id===TURRET_ACTION&&turretEligible(actor)))return [{condition:'construct-limbs',reason:'Prototype construct lacks manual dexterity'}];
- if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&hasLiveTimedProperty(actor,'reactions-prohibited'))return [{condition:'timed-reaction-prohibition',reason:'Cannot use reactions during this effect'}];
+ const compiled=compiledActionRestrictions(actor,action,nowSeconds);if(compiled.length)return compiled;
  if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&painFrenzyActive(actor))return [{condition:'krooth-pain-frenzy',reason:'Cannot use reactions during Pain Frenzy'}];
  if((action.reaction||action.id.trim().toLowerCase()==='reaction')&&waterboundReactionBlocked(actor))return [{condition:'waterbound',reason:'Cannot use reactions while not touching water'}];
- if(compiledSoundSuppressed(actor)&&action.traits.some(t=>['auditory','sonic'].includes(t.trim().toLowerCase())))return [{condition:'silence',reason:'Silence prohibits auditory actions and sonic attacks'}];
  return conditionRestrictions(projectCombatConditions(actor),action);
 }
 

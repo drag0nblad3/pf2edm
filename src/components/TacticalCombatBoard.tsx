@@ -613,7 +613,7 @@ function useTacticalBoardController({
     pushLog({actorName:actor.name,side:'pc',action:draw?'Draw (1◆)':'Stow (1◆)',detail:weapon?.name??actor.shield?.name??'Shield'});
   };
   const {tryNativeBomb,tryNativeAbility,tryNativeBlast,tryNativeForceFling,tryNativeThunderousStrike,tryNativeForceFang,tryNativeDamageItem,tryNativeHealingItem,tryNativeDamageFeat,tryNativeMonsterAbility}=createNativeDamageRoutes({activeCombatant,turnOwner,combatantSnapshot,boardStrikeGeometry,blocked:()=>interactionBlocked()||!!pendingSpellCast,pilotSequence,pilotBusyRef,pilotOwnerRef,setPilotError,setSpellshapeActive,setCombatantSnapshot,setConsumablesUsedByPc});
-  const {resolveDragonbloodBreath,resolvePsiBurst}=createBoardPlayerSaveActions({activeCombatant,turnOwner,combatants,round,encounter,tileMap,lightSources,darknessZones,blocked:()=>interactionBlocked()||!!pendingSpellCast,tryNativeAbility,setCombatants,setReachSpellActive,applyDamageToCombatant,pushLog});
+  const {resolveDragonbloodBreath,resolvePsiBurst}=createBoardPlayerSaveActions({activeCombatant,turnOwner,combatants,round,nowSeconds:encounterRoundSeconds(trustedStartSeconds,round),encounter,tileMap,lightSources,darknessZones,blocked:()=>interactionBlocked()||!!pendingSpellCast,tryNativeAbility,setCombatants,setReachSpellActive,applyDamageToCombatant,pushLog});
   const selectAbilityAim=(x:number,y:number)=>{
     if(interactionBlocked()||!abilityAimDraft)return;
     setAbilityAimDraft({...abilityAimDraft,aim:{x,y}});

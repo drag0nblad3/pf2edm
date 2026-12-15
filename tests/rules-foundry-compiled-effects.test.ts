@@ -156,3 +156,23 @@ import {validateLiveCompiledEffects as validateCarriedLive} from '../src/lib/rul
  assert.deepEqual(mergeEncounterPortableInventory(exported,{},party,136),{});
  assert.throws(()=>collectPortableCompiledEffects(party,[{...target,masterCombatantId:'wrong-owner',compiledEffects:state}],'first',118),/recipient actor/);
 }
+
+import {BLUR_SOURCE,TARGETING_CONCEALMENT_DC,SEE_UNSEEN_SOURCE,INVISIBILITY_SIGHT,SILENCE_SOURCE,SOUND_SUPPRESSION,hasCompiledTargetingConcealment,compiledSeeUnseen,compiledSoundSuppressed} from '../src/lib/rules/effects/compiledEffects';
+import {combatActionRestrictions} from '../src/lib/rules/integration/combatConditionProjection';
+{
+ const apply=(id:string,suffix:string,selector:string,value:number)=>{
+  const def:CompiledEffectDefinition={source:{id,name:'Timed property fixture',kind:'spell',origin:'test'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{id:id+'/rule:'+suffix,kind:'modifier',selectors:[selector],type:'untyped',value,predicate:{all:[]},requiresEffectTraits:false}]};
+  return activateCompiledEffect(emptyCompiledEffects(),def,{id:'carried:'+id,originId:'departed-caster',recipientId:hero.id,clock:{kind:'elapsed',nowSeconds:100}});
+ };
+ const blur=apply(BLUR_SOURCE,'targeting-concealment',TARGETING_CONCEALMENT_DC,5);
+ const sight={...hero,compiledEffects:apply(SEE_UNSEEN_SOURCE,'invisibility-sight',INVISIBILITY_SIGHT,1)};
+ const silence={...hero,compiledEffects:apply(SILENCE_SOURCE,'sound-suppression',SOUND_SUPPRESSION,1)};
+ for(const nowSeconds of [159,160,undefined]){
+  const active=nowSeconds===159;
+  assert.equal(hasCompiledTargetingConcealment(blur,hero.id,{nowSeconds}),active);
+  assert.equal(compiledSeeUnseen(sight,{nowSeconds}),active);
+  assert.equal(compiledSoundSuppressed(silence,{nowSeconds}),active);
+  assert.equal(combatActionRestrictions(silence,{id:'test:auditory',traits:['auditory']},nowSeconds).some(r=>r.condition==='silence'),active);
+  assert.equal(combatActionRestrictions(silence,{id:'test:silent',traits:['visual']},nowSeconds).some(r=>r.condition==='silence'),false);
+ }
+}
