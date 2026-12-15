@@ -1,6 +1,6 @@
 import {settleAquaticBreathTurn} from './aquaticBreath';
 import {constructSparking,settleConstructRecovery} from './constructVitality';
-import {resolveTerrainContact} from './terrainContactResolution';
+import {resolveTerrainContact,terrainContactDamageContext} from './terrainContactResolution';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RandomSource,RuleEvent,StateChange,Json,ReactionDecision} from '../core/contracts';
@@ -110,7 +110,7 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
    const contact=resolveTerrainContact(working,hit,roll,windows),label='Temporary terrain: '+hit.sourceId;
    working=[...contact.state];
    if(contact.check)event('check.degree',actorId,{...contact.check,label,grantId:hit.grantId});
-   if(contact.amount>0)damage(actorId,{targetId:actorId,rawDamage:contact.amount,damageType:hit.damageType,isCrit:contact.critical,extra:{spell:true,magical:true,attackerId:hit.originId}},label,turnOwnerId);
+   if(contact.amount>0)damage(actorId,{targetId:actorId,rawDamage:contact.amount,damageType:hit.damageType,isCrit:contact.critical,extra:terrainContactDamageContext(hit)},label,turnOwnerId);
   }
  };
  for(const unit of units){

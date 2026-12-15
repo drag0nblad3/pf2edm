@@ -8,13 +8,22 @@ import type {createDamageWindows} from './nativeDamageWindows';
 import type {TerrainDamageContact} from './temporaryBattlefieldTerrain';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 
+/** The captured effect traits, not a mutable caster or a damage-type guess,
+ * identify the direct spell effect for the existing IWR calculation. */
+export function terrainContactDamageContext(hit:TerrainDamageContact){
+ return {spell:true,magical:true,attackerId:hit.originId,damageSource:{magical:true,directEffectTraits:hit.sourceTraits??[]}};
+}
+export function terrainContactImmune(target:Combatant,hit:TerrainDamageContact){
+ return explicitEffectTraitImmunities(target,hit.sourceTraits).length>0;
+}
+
 /** One contact consumes the original cast DC and exact source traits. The
  * invoking movement or turn transaction owns the dice tape and damage mutation. */
 export function resolveTerrainContact(state:readonly Combatant[],hit:TerrainDamageContact,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
  const target=state.find(a=>a.id===hit.recipientId);
  if(!target||target.defeated)throw Error('Invalid terrain recipient');
  const traits=hit.sourceTraits??[];
- if(explicitEffectTraitImmunities(target,traits).length)return {state,amount:0,critical:false};
+ if(terrainContactImmune(target,hit))return {state,amount:0,critical:false};
  if(!hit.save)return {state,amount:rollReviewedFormula(hit.formula,roll),critical:false};
  const {statistic,dc}=hit.save,context={save:statistic,traits,magical:true};
  if(!windows&&saveResponsePossible(target,context))throw Error('Terrain saving throw requires native response authority');
