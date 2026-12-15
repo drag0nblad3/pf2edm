@@ -16,7 +16,7 @@ import {combatActionRestrictions,projectCombatConditions} from './combatConditio
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {actionDisruption,sensoryConsequences} from '../effects/conditionChecks';
 import {resolveFlatCheck,dieRollerFromRandom} from '../resolution/checks';
-import {applyLiveCompiledEffect} from './liveCompiledEffects';
+import {nativePrimitiveTimedModifier} from './nativePrimitiveTimedModifier';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {reconcileCombatMutation} from './basicCombatState';
 import {nativeRegenerationIssue,assertRegenerationMutation} from './nativeRegenerationAuthority';
@@ -24,7 +24,6 @@ import type {StrikeGeometry} from './atomicStrike';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 
 export const ENEMY_MODIFIER_PREFIX='monster-modifier:';
-const EFFECT='enemy.timed-modifiers';
 const idFor=(root:string,key:string)=>ENEMY_MODIFIER_PREFIX+JSON.stringify([root,key]);
 const same=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a)) as Json,JSON.parse(JSON.stringify(b)) as Json);
 const find=(s:readonly Combatant[],id:string)=>s.find(a=>a.id===id);
@@ -61,39 +60,39 @@ function resolverFor(actor:Combatant,request:ActionRequest,g:StrikeGeometry){
  const b=bindEnemyModifier(actor,request.actionId,g);
  if(!b)return;
  const rules=new RuleRegistry(),effects=new EffectRegistry<Combatant[]>();
- const def:ActionDefinition={id:b.source.id,source:b.source,automation:'automated',traits:{action:traits.map(id=>({id}))},costs:[{id:b.source.id+':actions',resource:'actions',amount:1}],target:{kind:'creature',min:1,max:Math.max(1,request.targetIds.length)},effects:[{id:b.source.id+':apply',type:EFFECT,data:{}}]};
- rules.registerAction(def);
+ const eligible=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>{
+  const a=find(state,originId),t=find(state,recipientId);
+  return !!a&&!!t&&a.id===actor.id&&same(source,b.source)&&!!bindEnemyModifier(a,b.source.id,g)&&recipient(a,t,b,g);
+ };
+ const modifier=nativePrimitiveTimedModifier(id=>rules.action(id),eligible,{encounterId:g.encounter.id,turnOwnerId:actor.id},false,(action,effect)=>
+  action.id===b.source.id&&effect.id===b.source.id+':apply'?{source:b.definition.source,memberId:b.definition.members[0].id}:undefined);
+ const member=b.definition.members[0];
+ if(member.kind!=='modifier')return;
+ const def:ActionDefinition={id:b.source.id,source:b.source,automation:'automated',traits:{action:traits.map(id=>({id}))},costs:[{id:b.source.id+':actions',resource:'actions',amount:1}],target:{kind:'creature',min:1,max:Math.max(1,request.targetIds.length)},effects:[{id:b.source.id+':apply',type:modifier.contract.handler.type,scope:'target',data:{recipient:'recipient',selectors:member.selectors,value:member.value,type:member.type,nextOriginEnd:true,effectTrait:null}}]};
+ rules.registerAction(def);effects.register(modifier.contract.handler);
  const issue=(state:readonly Combatant[],cost:boolean)=>{
   const a=find(state,actor.id);
   if(!a||g.turnOwnerId!==a.id||!bindEnemyModifier(a,b.source.id,g)||combatActionRestrictions(a,{id:b.source.id,traits}).length||cost&&!planCombatActionDebit(state,a.id,1)||!request.targetIds.length||Object.keys(request.choices??{}).length||
    !same([...request.targetIds].sort(),targets(state,a,b,g)))return 'Invalid timed modifier owner, cost or recipients';
   return nativeRegenerationIssue(state,g.encounter.id,g.regeneration);
  };
- const application=(id:string)=>({id:JSON.stringify([request.id,'effect',id]),originId:actor.id,recipientId:id,encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
- const changeFor=(id:string):StateChange=>({id:JSON.stringify([request.id,'modifier',id]),entityId:id,type:EFFECT,source:b.definition.source,data:{originId:actor.id,groupId:application(id).id}});
- effects.register({type:EFFECT,validate(state){const message=issue(state,false);return message?[{code:'enemy-modifier-unavailable',ruleId:b.source.id,message}]:[];},begin(state,i,random){
-  const a=find(state,actor.id)!;
-  const disruption=actionDisruption(projectCombatConditions(a),{id:b.source.id,traits});
-  if(disruption&&!resolveFlatCheck(disruption.dc,dieRollerFromRandom(random)).success)return {status:'disrupted',changes:[],events:[],trace:[]};
-  return {status:'continue',changes:request.targetIds.map(changeFor),events:[],trace:[{phase:'effect',ruleId:b.source.id,outcome:'applied',detail:b.source.name,source:b.source}]};
- }});
  const mutate=(state:Readonly<Combatant[]>,change:StateChange)=>{
   let updated:Combatant[];
   if(change.type==='enemy-modifier.debit'){
    if(change.entityId!==actor.id||!same(change.source,b.source)||change.data.amount!==1||issue(state,true))throw Error('Invalid timed modifier debit');
    updated=applyCombatActionDebit(state,planCombatActionDebit(state,actor.id,1)!);
-  }else{
-   const a=find(state,actor.id),t=find(state,change.entityId);
-   if(!a||!t||!request.targetIds.includes(t.id)||!same(change,changeFor(t.id))||!recipient(a,t,b,g))throw Error('Invalid timed modifier application');
-   updated=applyLiveCompiledEffect(state,b.definition,application(t.id));
-  }
+  }else updated=modifier.mutate(state,change);
   const next=reconcileCombatMutation(state,updated);assertRegenerationMutation(state,next,change,g.regeneration);return next;
  };
  return new ActionResolver(rules,{...effects.ports(mutate),mutate,
   context:(_state,d,q)=>({actorId:q.actorId,actionId:d.id,source:d.source,targetIds:q.targetIds,traits:d.traits,options:[],facts:{}}),
   validate:state=>{const message=issue(state,true);return message?[{code:'enemy-modifier-unavailable',ruleId:b.source.id,message}]:[];},
   pay:()=>[{id:request.id+':debit',entityId:actor.id,type:'enemy-modifier.debit',source:b.source,data:{amount:1}}],
-  onStart:()=>({status:'continue',changes:[],events:[],trace:[]}),resolve:()=>{throw Error('Expected registered modifier effect');}
+  onStart:(state,_prepared,_event,random)=>{
+   const a=find(state,actor.id)!;
+   const disruption=actionDisruption(projectCombatConditions(a),{id:b.source.id,traits});
+   return {status:disruption&&!resolveFlatCheck(disruption.dc,dieRollerFromRandom(random)).success?'disrupted':'continue',changes:[],events:[],trace:[]};
+  },resolve:()=>{throw Error('Expected registered modifier effect');}
  },COMBAT_RULESET_VERSION);
 }
 export function chooseEnemyModifier(snapshot:RuleSnapshot<Combatant[]>,actorId:string,id:string,g:StrikeGeometry):ActionRequest|undefined{
