@@ -73,7 +73,7 @@ function campaignKnowledgeLores(h:ExplorationHotspot,actor:CharacterSheet){
   const rows=actor.lores?.filter(l=>normalizeLore(l.name)===name)??[];
   if(rows.length===1&&ranks.includes(rows[0].profRank??0)&&Number.isSafeInteger(rows[0].modifier))choices.push({lore:rows[0],modifiers});
  };
- if(ownsBardicLore(owner)){
+ if(ownsBardicLore({side:owner.side,className:owner.className,level:owner.level,feats:owner.feats})){
   add('bardic',ownedArchetypeGrant(owner,'loremaster')?[{source:'feats:lyD6eXl4wc7Pq61q',type:'circumstance',value:1}]:[],[2,4]);
  }
  if(ownsReviewedClassFeat(owner,{source:'feats:KlqKpeq5OmTRxVHb',name:'Diverse Lore',className:'thaumaturge',level:1},true)){
