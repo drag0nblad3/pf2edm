@@ -22,6 +22,17 @@ for(const phase of ['departure','manipulate','ranged'] as const){
  assert.equal(choices.length,1);
  assert.equal(choices[0].weapon.id,GRINDYLOW_TENTACLE);
 }
+// Reactive Strike may not reveal a target undetected by this reactor.
+ // Hidden targets remain candidates; the actual Strike owns the flat check.
+ for(const phase of ['departure','manipulate','ranged','stationary'] as const){
+  const unknown={...target,conditions:[{name:'Undetected' as const,vsId:ordinary.id}]};
+  const knownElsewhere={...unknown,conditions:[{name:'Undetected' as const,vsId:'different-observer'}]};
+  const hidden={...unknown,conditions:[{name:'Hidden' as const,vsId:ordinary.id}]};
+  assert.equal(reactiveStrikeCandidates(unknown,unknown,[ordinary,unknown],phase,()=>true,clock).length,0);
+  assert.equal(reactiveStrikeCandidates(knownElsewhere,knownElsewhere,[ordinary,knownElsewhere],phase,()=>true,clock)[0]?.weapon.id,GRINDYLOW_TENTACLE);
+  assert.equal(reactiveStrikeCandidates(hidden,hidden,[ordinary,hidden],phase,()=>true,clock)[0]?.weapon.id,GRINDYLOW_TENTACLE);
+  assert.equal(grindylowExtraReactionEligible(ordinary,tentacle,encounter.id),true);
+ }
 const extra=applyStrikeChange([ordinary,target],{id:'extra',type:'strike.reaction',source,entityId:actor.id,data:{weaponId:tentacle.id,encounterId:encounter.id}},undefined,encounter.id)[0];
 assert.equal(extra.reactionAvailable,false);
 assert.equal(grindylowExtraReactionEligible(extra,tentacle,encounter.id),false);
