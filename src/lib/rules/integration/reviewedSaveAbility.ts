@@ -120,8 +120,10 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    const issue=enemyAbilityIssue(actor,d.nativeAbility,d.authoredIndex,g.encounter.id,g.round,r.targetIds[0]);
    if(issue)return issue;
  }
- // A save-only activity never reads projected weapon attacks or damage.
- if(hasLegacyDynamicEffects(state,false))return 'Dynamic combat projection not migrated';
+ // Bless/Bane modify attack rolls, not ordinary enemy save DCs or damage.
+ // Keep player abilities and Manipulate activities behind the existing
+ // boundary until nested attack/reaction projection is supported.
+ if(hasLegacyDynamicEffects(state,false)&&(isOwnedSaveAbility(d)||d.traits.includes('manipulate')))return 'Dynamic combat projection not migrated';
  try{saveAbilityEffectClock(state,g);}catch(e){return e instanceof Error?e.message:String(e);}
  if(saveAbilityReactionIssue(state,actor,d,g))return 'Unresolved reaction window';
  const targets=planReviewedSaveAbilityTargets(state,actor,d,r,g);
