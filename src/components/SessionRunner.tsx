@@ -374,7 +374,8 @@ function useSessionRunnerController({
         downtimeProgress,
       };
   const explorationEffects=projectPortableExplorationEffects(partyCompiledEffects,party,campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock}));
-  const effectParty=party.map(pc=>({...pc,explorationCompiledEffects:explorationEffects[pc.id]}));
+  const sessionEffectClock={sessionStartSeconds:campaignElapsedSeconds(campaign,{sessionId:session.id,clock:{totalMinutes:0}})};
+  const effectParty=party.map(pc=>({...pc,sessionEffectClock,explorationCompiledEffects:explorationEffects[pc.id]}));
   const hazard=useSessionHazardInteraction(campaign.id,session,effectParty,session.nodes[currentNodeId],autosavePayload,progress=>{
     setPartyHp(progress.partyHp);setPartyConditions(progress.partyConditions??{});setPartyCompiledEffects(progress.partyCompiledEffects??{});
     adoptEncounters(progress);setSimpleHazardStates(progress.simpleHazardStates??{});setSimpleHazardReceipts(progress.simpleHazardReceipts??{});
@@ -585,7 +586,7 @@ function useSessionRunnerController({
     }
   };
 
-  const {shortRestsHere,clockNow,...recovery}=createSessionRecoveryActions({ party:effectParty, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, partyCompanionHp, campaignNowSeconds:campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock}), setRestClock, setPartyHp, setPartyCompanionHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter:onUpdateCharacter?(pc=>{const {explorationCompiledEffects:_projection,...sheet}=pc;onUpdateCharacter(sheet);}):undefined });
+  const {shortRestsHere,clockNow,...recovery}=createSessionRecoveryActions({ party:effectParty, currentNode, restClock, shortRestsAtNode, partyHp, partyFocus, partyDaily, partyConditions, partyShieldHp, partyCasters, partyCompanionHp, campaignNowSeconds:campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock}), setRestClock, setPartyHp, setPartyCompanionHp, setPartyFocus, setPartyDaily, setPartyConditions, setPartyShieldHp, setPartyCasters, setShortRestsAtNode, setBattleMedicineImmunity, setRecoveryLog, setConfirmDailyRest, setDailyPrep, onUpdateCharacter:onUpdateCharacter?(pc=>{const {explorationCompiledEffects:_projection,sessionEffectClock:_clock,...sheet}=pc;onUpdateCharacter(sheet);}):undefined });
   const {currentRestRules,advanceClockWithFatigue}=recovery;
 
   const inspectionNow=()=>campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock});

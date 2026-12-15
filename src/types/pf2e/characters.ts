@@ -552,6 +552,8 @@ export interface CharacterSheet {
   encounterCompiledEffects?:import('../../lib/rules/effects/compiledEffects').CompiledEffectState;
   /** Read-only session projection, not a permanent character acquisition. */
   explorationCompiledEffects?:import('../../lib/rules/integration/portableCompiledEffects').ExplorationCompiledProjection;
+  /** Transient campaign clock anchor for native exploration boundaries. */
+  sessionEffectClock?:{sessionStartSeconds?:number};
   /** Medics (character ids) whose Battle Medicine this character is immune to until the next daily preparations. */
   battleMedicineImmuneFrom?: string[];
   /** Encounter-local expiry rounds by medic character id, projected from the session clock. */

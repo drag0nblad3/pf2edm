@@ -1,3 +1,4 @@
+import {hazardEffectClock} from './hazardEffectProjection';
 import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutagenSkills';
 import {classFeatTrapDisableRank} from '../rules/combat/classFeatPassives';
 import {sessionSkillModifiers} from './challengeChecks';
@@ -23,7 +24,7 @@ import type {HazardSettlementState} from '../rules/exploration/hazardSettlement'
 import type {Json,RandomSource} from '../rules/core/contracts';
 import {equalJson} from '../rules/core/predicates';
 import {settledEncounterVitality} from '../rules/integration/sessionVitality';
-import {advanceMinutes,isFatiguedFromAwakeTime} from '../restTracking';
+import {advanceMinutes,isFatiguedFromAwakeTime,gameTimeTicks} from '../restTracking';
 import {awardHazardResolutionXp} from './hazardRewards';
 import {loadSessionProgress,saveSessionProgress,type SavedSessionProgress} from './sessionProgress';
 import {replaceCampaignStorage} from './indexedSaveStorage';
@@ -35,7 +36,7 @@ function area(scene:ExplorationScene){
  if(placements.length!==1)return;
  const placement=placements[0],binding=STARSTONE_AREA_HAZARD_BINDINGS[placement.id];
  if(placement.sourceId!==binding.sourceId||placement.complex)return;
- const board={encounter:{id:binding.boardId,gridWidth:12,gridHeight:12,terrainTiles:[]} as unknown as CombatEncounterData,responsesAuthorized:true as const};
+ const board={encounter:{id:binding.boardId,gridWidth:12,gridHeight:12,terrainTiles:[]} as unknown as CombatEncounterData,responsesAuthorized:true as const,nowSeconds:undefined as number|undefined};
  const compiled=bindPublishedAreaHazard(binding,board);
  if(!compiled||compiled.triggerId!==binding.triggerId)return;
  return {placement,binding,board};
@@ -48,7 +49,9 @@ function available(scene:ExplorationScene,p:SavedSessionProgress,party:readonly 
  const raw=p.simpleHazardStates?.[bound.placement.id],state=raw===undefined?initialSimpleHazardState(bound.binding):restoreSimpleHazardState(bound.binding,raw);
  if(!state||state.phase!=='hidden'&&state.phase!=='discovered')return;
  if(!projectHazardCampaignActors(p,party,(_pc,i)=>({x:8,y:i+1,zFt:0}),'wait-outside'))return;
- return {bound,state};
+ const clocks=party.map(pc=>hazardEffectClock(pc,p.restClock));
+ const nowSeconds=clocks.length&&clocks.every(t=>t===clocks[0])?clocks[0]:undefined;
+ return {bound:{...bound,board:{...bound.board,nowSeconds}},state};
 }
 export function preparePublishedHazardDisable(p:SavedSessionProgress,pc:CharacterSheet,sourceId:string,skill:AreaDisableSkill){
  const evidence=publishedAreaDisableChecks(sourceId).find(e=>e.statistic===skill),projection=ordinaryHazardActor(p,pc),stat=pc.skills?.[skill];
@@ -86,7 +89,7 @@ function approachActors(p:SavedSessionProgress,party:readonly CharacterSheet[],c
   if(pc.id===choice.actorId)return {x:choice.disable?4:2,y:3,zFt:0};
   const i=other.indexOf(pc.id),position=choice.formation==='close'?near[i]:[8,i+1];
   return {x:position[0],y:position[1],zFt:0};
- },choice.formation==='scout'?'wait-outside':undefined);
+ },choice.formation==='scout'?'wait-outside':undefined,bound.board.nowSeconds);
 }
 export function planAreaApproach(session:SessionModule,progress:SavedSessionProgress,party:readonly CharacterSheet[],choice:AreaApproach,tx:string,random:RandomSource){
  const scene=session.nodes[progress.currentNodeId];
@@ -128,7 +131,7 @@ export function planAreaApproach(session:SessionModule,progress:SavedSessionProg
  // left a conscious PC Prone, use the ordinary Stand action before leaving
  // the chamber. Downed actors retain the native vitality consequences.
  let native={revision:result.snapshot.revision,receipts:result.snapshot.receipts,state:result.snapshot.state.combatants};
- const geometry={encounter:bound.board.encounter,tileMap:buildTileMap(bound.board.encounter.terrainTiles)};
+ const geometry={encounter:bound.board.encounter,tileMap:buildTileMap(bound.board.encounter.terrainTiles),nowSeconds:bound.board.nowSeconds};
  for(const a of native.state){
   if(a.defeated||a.currentHp<=0||!a.conditions.some(c=>c.name==='Prone'))continue;
   const stand=dispatchCombatAction(native,standRequest(tx+':stand:'+a.id,a.id),native.revision,geometry,random);
