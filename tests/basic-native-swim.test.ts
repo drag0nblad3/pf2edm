@@ -288,10 +288,10 @@ import {activateCompiledEffect as activateBreathDefense,emptyCompiledEffects as 
  const target={...swimmer,saves:{...swimmer.saves,fortitude:8},aquaticBreath:{...swimmer.aquaticBreath,remaining:0}};
  const def:BreathDefenseDefinition={source:{id:'spell-effects:breath-save-clock-fixture',kind:'spell',name:'Timed Fortitude defense',origin:'fixture:clock'},duration:{kind:'origin-start-or-elapsed',rounds:10,seconds:60},members:[{kind:'modifier',id:'spell-effects:breath-save-clock-fixture/rule:0',selectors:['fortitude'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}]};
  const protectedTarget={...target,compiledEffects:activateBreathDefense(emptyBreathEffects(),def,{id:'breath-save-clock-defense',originId:target.id,recipientId:target.id,clock:{kind:'elapsed',nowSeconds:100}})};
- const ordinary=settleAquaticBreathTurn(target,deepBreathTiles,()=>11,159);
- const active=settleAquaticBreathTurn(protectedTarget,deepBreathTiles,()=>11,159);
- const expired=settleAquaticBreathTurn(protectedTarget,deepBreathTiles,()=>11,160);
- const unknown=settleAquaticBreathTurn(protectedTarget,deepBreathTiles,()=>11);
+ const ordinary=settleAquaticBreathTurn(target,deepBreathTiles,sides=>sides===20?11:1,159);
+ const active=settleAquaticBreathTurn(protectedTarget,deepBreathTiles,sides=>sides===20?11:1,159);
+ const expired=settleAquaticBreathTurn(protectedTarget,deepBreathTiles,sides=>sides===20?11:1,160);
+ const unknown=settleAquaticBreathTurn(protectedTarget,deepBreathTiles,sides=>sides===20?11:1);
  assert.ok(ordinary.check&&active.check&&expired.check&&unknown.check);
  assert.equal(ordinary.check.degree,'failure');
  assert.equal(active.check.degree,'success');
