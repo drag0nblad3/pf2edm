@@ -85,7 +85,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(profile.row.lightCounteraction==='ray'){try{planRayLightCounteract(state,caster,target,g.lightSources,g.tileMap);}catch(e){return e instanceof Error?e.message:String(e);}}
  if(profile.secondaryRecipientId){
   const ally=state.find(a=>a.id===profile.secondaryRecipientId);
-  if(!isLiving(target)||!ally||ally.defeated||ally.side!==caster.side||ally.masterCombatantId||ally.mountedOnId||ally.mountedRiderId||ally.id!==caster.id&&!validateSpellPoint(caster,ally,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid damage-conditioned healing recipient';
+  if(!isLiving(target)||!ally||ally.defeated||ally.side!==caster.side||ally.masterCombatantId||ally.id!==caster.id&&!validateSpellPoint(caster,ally,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid damage-conditioned healing recipient';
  }
  if(profile.linkedRecipient&&primitiveLinkedRecipient(state,caster.id,profile)?.id!==target.id)return 'Requires owned linked recipient';
  if(profile.row.target==='self'&&target.id!==caster.id)return 'Requires self recipient';
@@ -94,9 +94,9 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!receivesVoidHealing(target))return 'Requires undead or void-healing recipient';
  if(['1 willing undead creature','1 undead creature'].includes(profile.row.targetText)&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires undead recipient';
  if(('actionTargets' in profile.row&&profile.row.actionTargets||['1 living creature','1 willing living creature'].includes(profile.row.targetText))&&!isLiving(target))return 'Requires living recipient';
- // Companions, familiars and a summoner's eidolon are ordinary casters and recipients; shared
- // Hit Points take one effect once in the damage owner. Riding is still a separate route.
- if(caster.mountedOnId||caster.mountedRiderId||target.mountedOnId||target.mountedRiderId||target.mergedFamiliar)return 'Linked actors not migrated';
+ // Companions, familiars, eidolons, mounts and riders are ordinary casters and recipients; shared
+ // Hit Points take one effect once in the damage owner, and a rider's Reflex penalty is a statistic.
+ if(target.mergedFamiliar)return 'Linked actors not migrated';
  // Recheck aura membership after commit.
  if(state.some(a=>a.compiledEffects?.groups.some(k=>k.auraParent))&&!g.reviewedAuras)return 'Missing reviewed aura authority';
  // Regeneration runs through the damage owner when the encounter supplies its grants.
