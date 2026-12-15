@@ -1,7 +1,7 @@
 import {applyCombatConditionGrants} from './combatConditionGrants';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import type {Combatant,ConditionName} from '../../../types/pf2e';
-import {addOrUpdateCondition,cannotAct,removeCondition} from '../../combatEngine';
+import {cannotAct,removeCondition} from '../../combatEngine';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {witchPatron} from './witchPatrons';
 import {hasConditionSustainClock} from '../effects/durations';
@@ -62,7 +62,7 @@ export function planWitchPatronBenefit(state:readonly Combatant[],casterId:strin
    const source='restored-spirit:'+casterId;
    if(value<c.tempHp||value===c.tempHp&&c.temporaryHpSource!==source)return c;
    const condition={name:'Familiar Restored Spirit' as const,value,sourceId:casterId,durationRounds:1,expiresOnId:casterId,expiresAt:'start' as const};
-   return {...grantCombatTemporaryHp(c,value,source,true,{name:condition.name,sourceId:casterId}),conditions:addOrUpdateCondition(removeCondition(c.conditions,condition.name),condition)};
+   return applyCombatConditionGrants({...grantCombatTemporaryHp(c,value,source,true,{name:condition.name,sourceId:casterId}),conditions:removeCondition(c.conditions,condition.name)},[condition]);
   }
   if(benefit==='stalking-night'){
    const condition={name:'Frightened' as const,value:1};

@@ -1,3 +1,4 @@
+import {applyCombatConditionGrants} from './combatConditionGrants';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry,WeaponAttack} from '../../../types/pf2e';
 import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {planCastResources,type CastSelection} from './spellCastResources';
@@ -8,7 +9,6 @@ import {validateStrike} from './strikeCheck';
 import {resolveSpellArea,spellAreaTargets} from './spellTargeting';
 import {resolveSpellDC,resolveSpellSave} from './spellChecks';
 import {ammunitionTracked,playerAmmunitionIssue} from './playerAmmunition';
-import {addOrUpdateCondition} from '../../combatEngine';
 import type {DieRoller} from '../resolution/checks';
 
 export function isBoomingBlast(spell:SpellEntry):boolean{
@@ -47,6 +47,6 @@ export function applyBoomingBlastFear(state:Combatant[],casterId:string,results:
   const result=results.find(r=>r.id===c.id);
   if(!result?.value||c.defeated||explicitConditionImmunity(c,{name:'Frightened'}))return c;
   const current=Math.max(0,...c.conditions.filter(k=>k.name==='Frightened').map(k=>k.value??1));
-  return current>=result.value?c:{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Frightened',value:result.value})};
+  return current>=result.value?c:applyCombatConditionGrants(c,[{name:'Frightened',value:result.value}]);
  });
 }

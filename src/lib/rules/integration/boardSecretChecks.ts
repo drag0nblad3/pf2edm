@@ -180,7 +180,7 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
       spendActions(activeCombatant.id, 1,0,'hide');
       playSfx('click');
       const natural = fixed===undefined?rollD20():10;
-      const {conditions,checks,hiddenFrom}=resolveCombatHide(combatants,activeCombatant,shelterFrom,natural,fixed);
+      const {conditions,checks,hiddenFrom}=resolveCombatHide(combatants,activeCombatant,shelterFrom,natural,fixed,encounterClock);
       const rolls=checks.map(({observer,natural,modifier,total,dc,degree})=>`${observer.name}: ${fixed===undefined?formatSecretRollText({natural,modifier,total,dc,degree}):'Assurance '+fixed+' vs DC '+dc+' → '+degree}`);
       setCombatants((prev) => prev.map((c) => c.id === activeCombatant.id ? { ...c, conditions } : c));
       pushLog({
@@ -223,9 +223,9 @@ export function createBoardSecretChecks({ preciseSight,canSeeTarget,activeCombat
           setCombatants(prev=>prev.map(c=>c.id===seekHelper.id?spendClueIn(c,activeCombatant,foe,encounterClock,tileMap):c));
           pushLog({actorName:seekHelper.name,side:'pc',action:'Clue In (Reaction)',detail:activeCombatant.name+' receives investigation assistance on Seek.'});
         }
-        const modifier=resolveSeekPerception(activeCombatant,foe.id,sought,!!imprecise,clue).total,total=natural+modifier;
+        const modifier=resolveSeekPerception(activeCombatant,foe.id,sought,!!imprecise,clue,encounterClock).total,total=natural+modifier;
         const dark=!!wispDarkState(foe);
-        const dc=10+(Number.isFinite(foe.skills.stealth)?getEffectiveSkill(foe,'stealth'):5);
+        const dc=10+(Number.isFinite(foe.skills.stealth)?getEffectiveSkill(foe,'stealth',encounterClock):5);
         const degree=evaluateDegreeOfSuccess(natural,total,dc);
         seekRolls.push(`${foe.name}: ${formatSecretRollText({natural,modifier,total,dc,degree})}`);
         if (dark) {

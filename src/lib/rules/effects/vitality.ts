@@ -57,11 +57,16 @@ export function resolveRecovery(v:Vitality,degree:SaveDegree,baseDeath=4,regener
 export function stabilizeVitality(v:Vitality):Vitality{
  return v.dead||v.dying===0?v:{...v,dying:0};
 }
-export function healHp(v:Vitality, healing:number, preserveWoundedOnRecovery=false):Vitality {
+/** Healing contributions are based on the actual ordinary restoration, not
+ * overhealing. Apply the final cap and recovery exactly once. */
+export function healHp(v:Vitality, healing:number, preserveWoundedOnRecovery=false,amplifyRestored?:(restored:number)=>number):Vitality {
   amount(healing);if(v.dead||healing===0)return v;
   const locked=amount(v.unrecoverableHp??0);
   const ceiling=Math.max(0,v.maxHp-locked);
-  const hp=locked?Math.max(v.hp,Math.min(ceiling,v.hp+healing)):Math.min(v.maxHp,v.hp+healing);
+  const capped=(n:number)=>locked?Math.max(v.hp,Math.min(ceiling,v.hp+n)):Math.min(v.maxHp,v.hp+n);
+  const ordinary=capped(healing);
+  const bonus=amplifyRestored?amount(amplifyRestored(Math.max(0,ordinary-v.hp))):0;
+  const hp=bonus?capped(healing+bonus):ordinary;
   const recovered=hp>0&&v.dying>0;
   return {...v,hp,dying:recovered?0:v.dying,wounded:v.wounded+Number(recovered&&!preserveWoundedOnRecovery)};
 }

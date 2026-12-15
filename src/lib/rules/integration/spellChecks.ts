@@ -47,6 +47,11 @@ export function validateSpellSaveModifiers(spell:SaveModifierSource):string|unde
   Number.isSafeInteger(r.value)&&r.value!==0&&Math.abs(r.value)<=20&&Array.isArray(r.whenAny)&&r.whenAny.length>0&&r.whenAny.length<=16&&
   r.whenAny.every(validSaveOption)&&new Set(r.whenAny).size===r.whenAny.length))return 'Invalid conditional spell save modifiers';
 }
+/** The actual outcome table can itself carry damage, including persistent
+ * damage or a branch-specific damage packet with no top-level formula. */
+export function spellSaveInflictsDamage(spell:SaveModifierSource):boolean{
+ return !!(spell.damageFormula||spell.damageComponents?.length||spell.persistentDamage||Object.values(spell.saveOutcomes??{}).some(o=>o.damageMultiplier>0||o.persistent?.length));
+}
 export function spellSaveModifierCandidates(spell:SaveModifierSource,target:Combatant,casterId?:string):NumericModifier[]{
  const issue=validateSpellSaveModifiers(spell);
  if(issue)throw Error(issue);
@@ -128,7 +133,7 @@ export interface ScopedSpellCheckAdjustments {
 export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'|'traits'|'recallCreatureId'|'side'>>,target:Combatant,spell:SpellRankSource&SaveModifierSource,save:SaveKey,natural:number,dc:number,extra:readonly NumericModifier[]=[],adjustments:ScopedSpellCheckAdjustments={}){
  const projected=projectSpellEphemeral(adjustments.ephemeral,caster.id,target.id,'save',save);
  const compiled=projectSpellBeforeRoll(adjustments.beforeRoll,caster.id,target.id,spell,'save',save);
- const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...compiled,...projected.modifiers,...extra,...spellSaveModifierCandidates(spell,target,caster.id),...terrifyingResistanceModifiers(target,caster.id,adjustments.effectClock?.nowSeconds),...constructSpellDefense(target,true),...innovationArmorSpellDefense(target,true),{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)},...monsterHunterCandidates(target,'Monster Warden',caster.id),...ancestryRecallSaveModifiers(target,caster),...oracleCurseSaveModifiers(target,save,{spell:true}).filter(m=>m.source==='Curse of the Mortal Warrior')],caster.traits,{...adjustments,damaging:!!(spell.damageFormula||spell.damageComponents?.length||spell.persistentDamage),magical:true,hostileEffect:caster.side==='enemy'&&target.side==='pc',movement:movementSaveContext(spell.saveOutcomes),inflictsPersistentPoison:outcomeInflictsPersistentPoison(spell.saveOutcomes)});
+ const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...compiled,...projected.modifiers,...extra,...spellSaveModifierCandidates(spell,target,caster.id),...terrifyingResistanceModifiers(target,caster.id,adjustments.effectClock?.nowSeconds),...constructSpellDefense(target,true),...innovationArmorSpellDefense(target,true),{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)},...monsterHunterCandidates(target,'Monster Warden',caster.id),...ancestryRecallSaveModifiers(target,caster),...oracleCurseSaveModifiers(target,save,{spell:true}).filter(m=>m.source==='Curse of the Mortal Warrior')],caster.traits,{...adjustments,damaging:spellSaveInflictsDamage(spell),magical:true,hostileEffect:caster.side==='enemy'&&target.side==='pc',movement:movementSaveContext(spell.saveOutcomes),inflictsPersistentPoison:outcomeInflictsPersistentPoison(spell.saveOutcomes)});
  const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'save',result.degree);
  return {...result,preIncapacitationDegree:result.degree,...adjusted,scopedDegreeAdjustmentTrace:result.adjustmentTrace,ephemeralModifierIds:projected.appliedIds};
 }

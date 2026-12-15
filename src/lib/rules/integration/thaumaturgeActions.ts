@@ -1,5 +1,5 @@
 import {adeptWandElement,wandDamageTypes,wandRangeFt,type WandElement} from './implementAdept';
-import {settleCombatConditionGrants} from './combatConditionGrants';
+import {settleCombatConditionGrants,applyCombatConditionGrants} from './combatConditionGrants';
 import {roundUseIssue,spendRoundUse} from './abilityResources';
 import {implementForActivity,applyImplementActivitySwap} from './implementActivitySwap';
 export {DRINK_CHALICE,drinkChaliceDefinition,drinkChaliceRequest,chaliceCanDrain,applyChaliceChange,createChaliceHandler} from './chaliceActions';
@@ -16,7 +16,7 @@ import {dieRollerFromRandom,evaluateCheckDegree,resolveFlatCheck} from '../resol
 import {stackModifiers} from '../resolution/modifiers';
 import {combatConditionCandidates} from './combatConditionModifiers';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
-import {addOrUpdateCondition,hasCondition} from '../combat/conditionState';
+import {hasCondition} from '../combat/conditionState';
 import {combatLightsForState} from './wispAbilities';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {resolveRolledEffectSave} from '../combat/statistics';
@@ -63,7 +63,8 @@ export function applyExploitChange(state:readonly Combatant[],change:StateChange
  if(degree!==undefined){
   const choices=exploitChoices(actor.level,degree,target.weaknesses??[]);
   next={...next,exploitedVulnerability:undefined,diverseLorePending:diverseLoreQualified(actor,degree,Number(change.data.total),target.recallKnowledgeDC??getLevelDC(target.level))?{targetId:target.id,occurrenceId:change.id}:undefined,exploitPending:choices.length?{targetId:target.id,creatureKey:exploitCreatureKey(target),choices}:undefined,
-    conditions:degree==='criticalFailure'?addOrUpdateCondition(consumeGuidance(actor.conditions),{name:'Off-Guard',durationRounds:1,expiresAt:'start',expiresOnId:actor.id}):consumeGuidance(actor.conditions)};
+    conditions:consumeGuidance(actor.conditions)};
+  if(degree==='criticalFailure')next=applyCombatConditionGrants(next,[{name:'Off-Guard',durationRounds:1,expiresAt:'start',expiresOnId:actor.id}]);
   if(choices.length===1)next=chooseExploit(next,choices[0]);
  }
  let mapped=state.map(c=>c.id===actor.id?next:c);

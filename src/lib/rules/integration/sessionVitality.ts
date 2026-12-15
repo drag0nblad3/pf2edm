@@ -1,3 +1,4 @@
+import {wornHealingAmplification} from './wornResistanceEquipment';
 import {ownsFastRecovery} from '../exploration/generalFeatRecovery';
 import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
 import {reviewedRecoveryLock,isReviewedQuicksilverGrant} from './reviewedMutagenLifecycle';
@@ -20,6 +21,11 @@ export function sessionVitality(pc:Patient,hp:number,conditions:readonly Conditi
  const value=(name:ConditionInstance['name'])=>Math.max(0,...conditions.filter(c=>c.name===name).map(c=>c.value??1));
  const drained=value('Drained'),maxHp=effectiveMaxHp(pc.maxHp,drained,pc.level);
  return {hp:Math.min(maxHp,Math.max(0,hp)),maxHp,unrecoverableHp:reviewedRecoveryLock(conditions)||undefined,temporaryHp:0,dying:value('Dying'),wounded:value('Wounded'),doomed:value('Doomed'),drained,dead:conditions.some(c=>c.name==='Dead')};
+}
+/** Encounter-independent healing shares the same numeric vitality transition.
+ * The session action supplies validated physical equipment and eligible amount. */
+export function settleSessionHealing(before:Vitality,amount:number,owner:Pick<Combatant,'side'|'carriedItems'>):Vitality{
+ return healHp(before,amount,false,restored=>wornHealingAmplification(owner,restored));
 }
 export function restClearsWounded(pc:Patient,hp:number,conditions:readonly ConditionInstance[],minutes:number):boolean{
  const before=sessionVitality(pc,hp,conditions);

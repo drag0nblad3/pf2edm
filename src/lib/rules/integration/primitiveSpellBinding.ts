@@ -136,14 +136,14 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const target=state.find(a=>a.id===recipientId);
   // Heal's reviewed native program settles one instantaneous healing leaf per
   // recipient; repeated/recurring spells need cast-instance evidence first.
-  const blessed=source.id==='spells:rfZpqmj0AIIdkVIs'&&profile.vitality&&target&&isLiving(target)?compiledSpellEventValue(target.compiledEffects,target.id,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT):0;
+  const blessed=source.id==='spells:rfZpqmj0AIIdkVIs'&&profile.vitality&&target&&isLiving(target)?compiledSpellEventValue(target.compiledEffects,target.id,HEALERS_BLESSING_SOURCE,VITALITY_HEALING_INCREMENT,{nowSeconds:g.nowSeconds,encounterId:g.encounter.id}):0;
   return sorcerousPotency(state.find(a=>a.id===originId)!,plan.castKind,rank)+blessed;
  },(state,originId,_recipient,_source,formula)=>{
   if(!profile.vitality)return formula;
   const base=rank+'d8',actor=state.find(a=>a.id===originId);
   if(!actor||!formula.startsWith(base))throw Error('Unbound vitality healing formula');
   return vitalSpellDice(actor,row.name,rank)+formula.slice(base.length);
- });
+ },g.nowSeconds);
  const predicate=nativePrimitivePredicate(lookup,(state,origin,recipient,actionId,source)=>{
   const actor=state.find(a=>a.id===recipient),caster=state.find(a=>a.id===origin);
   // Physiology facts gate vitality spells and reviewed living-only areas.
@@ -174,7 +174,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   if(worseTraits&&(!Array.isArray(target.traits)||!target.traits.every(t=>typeof t==='string')))return;
   const recipientTraits=new Set((target.traits??[]).map(t=>t.toLowerCase()));
   const worse=!!worseTraits&&(worseTraits.any?.some(t=>recipientTraits.has(t))||worseTraits.all?.every(t=>recipientTraits.has(t)));
-  return {ordinaryRollAuthorized:true,dc,adjustments:{effectClock:combatEffectClock(state,g),...(worse?{degreeAdjustments:[{source:row.sourceId,shift:-1 as const}]}:{})},extra:areaCover?[{source:'area:cover',type:'circumstance' as const,value:areaCover.get(target.id)??0}]:profile.area||profile.emanation?[]:armedDefenseModifiers(target,'targeted-spell')};
+  return {ordinaryRollAuthorized:true,dc,spellProfile:spell,adjustments:{effectClock:combatEffectClock(state,g),...(worse?{degreeAdjustments:[{source:row.sourceId,shift:-1 as const}]}:{})},extra:areaCover?[{source:'area:cover',type:'circumstance' as const,value:areaCover.get(target.id)??0}]:profile.area||profile.emanation?[]:armedDefenseModifiers(target,'targeted-spell')};
  },g);
  const sharedRoll=nativePrimitiveSharedRoll(lookup,(state,origin,_source,formula)=>{if(!profile.shared)return;const actor=state.find(c=>c.id===origin);return profile.vitality&&actor&&formula===rank+'d8'?vitalSpellDice(actor,row.name,rank):formula;});
  const native=new PrimitiveNativeRegistry<Combatant[],Review>();

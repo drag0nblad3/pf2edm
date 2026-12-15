@@ -1,5 +1,5 @@
+import {applyCombatConditionGrants} from './combatConditionGrants';
 import {footprintCells,getPf2eDistanceFt,tileKey} from '../combat/gridGeometry';
-import {addOrUpdateCondition} from '../combat/conditionState';
 import type {Combatant,GridTile,DarknessZone} from '../../../types/pf2e';
 import {isAirborne} from '../combat/groundContact';
 import {lookupCreature} from '../../bestiary';
@@ -28,7 +28,7 @@ export function applyMonsterTurnStartTerrain(actor:Combatant,zones:readonly Dark
  // Match the shared visibility zone precedence, without counting ordinary shadows.
  const covered=footprintCells(actor).some(p=>zones.filter(z=>getPf2eDistanceFt(z.x,z.y,p.x,p.y)<=z.radiusFt).at(-1)?.level==='dark');
  if(!covered)return actor;
- return {...actor,conditions:addOrUpdateCondition(actor.conditions,{name:'Slowed',value:1,sourceId:actor.id,applicationId:darknessRoot+'/item:uQFiXxjHXOCxLHe8',durationRounds:1,expiresOnId:actor.id,expiresAt:'end'})};
+ return applyCombatConditionGrants(actor,[{name:'Slowed',value:1,sourceId:actor.id,applicationId:darknessRoot+'/item:uQFiXxjHXOCxLHe8',durationRounds:1,expiresOnId:actor.id,expiresAt:'end'}]);
 }
 
 /** A source-owned aura can project difficult terrain onto a connected

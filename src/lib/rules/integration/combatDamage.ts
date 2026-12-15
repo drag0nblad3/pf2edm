@@ -4,7 +4,7 @@ import {reconcileTrance} from './spiritTrance';
 import {isPrototypeConstruct} from './constructCompanion';
 import {settleConstructZeroHp} from './constructVitality';
 import {recordEncounterDamageSource} from './monsterDamageHistory';
-import {resolveCombatDamageMitigation} from './combatDamageMitigation';
+import {resolveCombatDamageMitigation,resolveTransferredDamageAmount} from './combatDamageMitigation';
 import {projectCombatConditionGrants} from './combatConditionGrants';
 export {resolveCombatDamageMitigation} from './combatDamageMitigation';
 import {compiledRegenerationGrants,compiledRegenerationPreventsDeath,suppressCompiledRegeneration} from './compiledRegeneration';
@@ -36,10 +36,10 @@ import {boneArmorPlanCurrent} from './ruggedTravel';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {basicSaveMultiplier,scaleDamage} from '../resolution/damage';
 import {orcFerocityEligible,spendAncestryDailyUse} from '../../ancestryReactions';
-import {dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp,shiftKnockedOutInitiative} from './dyingState';
+import {damageKnockoutConditions,nonlethalKnockoutConditions,vitalityWoundedConditions,dyingAfterDamage,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp,shiftKnockedOutInitiative} from './dyingState';
 import type { Combatant, DamagePacket, ConditionInstance } from '../../../types/pf2e';
-import { addOrUpdateCondition, removeCondition, getConditionValue, hasCondition } from '../../combatEngine';
-import { canonicalDamageType, physicalDamage, resolveDamagePackets } from '../../damagePackets';
+import { removeCondition, getConditionValue, hasCondition } from '../../combatEngine';
+import { canonicalDamageType, physicalDamage } from '../../damagePackets';
 import { mergeBound, updateCombatantsWithEnemyIntel } from '../../enemyIntel';
 import { extendMartialPerformance } from './bardComposition';
 import { recordMountainRetaliation } from '../imports/strikeFeatModifiers';
@@ -61,7 +61,7 @@ export interface DamageTransition {
  state:Combatant[]; damage:number; hpDamage:number; target?:Combatant;
  /** Types proven to have reached the original recipient after IWR, blocking and transfers. */
  settledDamageTypes?:readonly string[];
- mitigation?:ReturnType<typeof resolveDamagePackets>;
+ mitigation?:ReturnType<typeof resolveCombatDamageMitigation>;
  initiativeShift?:{ownerIndex:number;actorId:string;actorName:string;detail:string};
  persistentRecovery?:ReturnType<typeof settlePersistentRecovery>['checks'];
  boneArmor?:{actorId:string;hits:{targetId:string;degree:string;amount:number;hpLost:number}[]};
@@ -103,7 +103,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
  const nonlethal=extra?.nonlethal===true;
  if(!transferred&&nonlethal&&target.immunities?.some(i=>i.toLowerCase()==='nonlethal'||i.toLowerCase()==='nonlethal-attacks'))return {state:prev,damage:0,hpDamage:0,target};
   if(unmitigatedTransfer&&(extra||regeneration||!Number.isSafeInteger(rawDamage)||rawDamage<1||damageType!=='untyped'||isCrit))throw Error('Invalid unmitigated transfer');
-  const result=transferred??(unmitigatedTransfer?resolveDamagePackets({},[{amount:rawDamage,type:damageType}]):resolveCombatDamageMitigation(prev,target,input));
+  const result=transferred??(unmitigatedTransfer?resolveTransferredDamageAmount(rawDamage):resolveCombatDamageMitigation(prev,target,input));
   // Trusted Strike Shield Block: IWR once, then eligible Hardness.
   const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
   const magicHardness=extra?.magicShieldHardness;
@@ -177,7 +177,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
       const projected=projectCombatConditionGrants(c,[condition],undefined,nextConditions,extra?.nowSeconds);
       c=projected.actor;nextConditions=projected.conditions;
     };
-    if(anyFerocity&&c.id===targetId)nextConditions=addOrUpdateCondition(nextConditions,{name:'Wounded',value:getConditionValue(c,'Wounded')+1});
+    if(anyFerocity&&c.id===targetId)nextConditions=vitalityWoundedConditions(nextConditions,getConditionValue(c,'Wounded')+1);
     if(c.id===targetId&&source&&source.id!==targetId&&extra?.strike===true&&dmg>0&&
       (companionFear(prev,source.id,c)||isCrit&&extra.criticalAttack===true&&brutalBeatingAvailable(source))){
       const fear={name:'Frightened' as const,value:1};
@@ -209,8 +209,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
       nextConditions=removeCondition(removeCondition(removeCondition(nextConditions,'Dying'),'Unconscious'),'Raging');
     } else if (newHp === 0 && (remDmg > 0 || c.currentHp > 0)) {
       if(nonlethal&&!hasCondition(c,'Dying')&&!c.isSummoned&&c.companionKind!=='eidolon'&&c.companionKind!=='familiar'){
-        nextConditions=addOrUpdateCondition(removeCondition(nextConditions,'Raging'),{name:'Unconscious'});
-        nextConditions=addOrUpdateCondition(nextConditions,{name:'Prone'});
+        nextConditions=nonlethalKnockoutConditions(nextConditions);
         nextActions=0;
         // Retain unconscious to distinguish nonlethal defeat.
         if(c.side==='enemy'&&!protectedByRegeneration)defeated=true;
@@ -222,9 +221,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
       } else {
         const dying=dyingAfterDamage(c,isCrit,c.id===targetId&&protectedByRegeneration);
         dyingDaily=dying.daily;
-        nextConditions = addOrUpdateCondition(removeCondition(nextConditions, 'Dying'), { name: 'Dying', value: dying.value });
-        nextConditions = addOrUpdateCondition(nextConditions, { name: 'Prone' });
-        nextConditions = addOrUpdateCondition(removeCondition(nextConditions,'Raging'), { name: 'Unconscious' });
+        nextConditions = damageKnockoutConditions(nextConditions,dying.value);
         nextActions = 0;
         if (dying.dead) {
           defeated = true;
@@ -315,7 +312,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
  // Transferred damage does not establish a typed hit on the original recipient.
  const settledDamageTypes=settledDamage>0&&!link&&!transferred&&!unmitigatedTransfer
   ?definiteSettledDamageTypes(result.mitigatedPackets,magicHardness===undefined?(blocked?.prevented??0):0,(magicHardness!==undefined?(blocked?.prevented??0):0)+(sacrifice?.amount??0)):[];
- if(settledDamageTypes.includes('fire'))updatedList=updatedList.map(c=>c.id===targetId?triggerPyrophobia(c):c);
+ if(settledDamageTypes.includes('fire'))updatedList=updatedList.map(c=>c.id===targetId?triggerPyrophobia(c,extra?.nowSeconds):c);
  if(source&&isCrit&&extra?.strike===true&&extra.criticalAttack===true&&dmg>0){
    updatedList=updatedList.map(c=>c.id===source.id?recordUnbalancingBlow(c,targetId):c);
  }
@@ -335,7 +332,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
    boneArmor={actorId:targetId,hits:[]};
    for(const row of armor.targets){
      const victim=updatedList.find(c=>c.id===row.id)!;
-     const check=resolveRolledEffectSave(victim,'reflex',roll(20),dc,[],row.cover?[{source:'Area cover',type:'circumstance',value:row.cover}]:[]);
+     const check=resolveRolledEffectSave(victim,'reflex',roll(20),dc,[],row.cover?[{source:'Area cover',type:'circumstance',value:row.cover}]:[],undefined,{damaging:true,effectClock:{nowSeconds:extra?.nowSeconds}});
      const amount=scaleDamage(base,basicSaveMultiplier(check.degree,victim,'reflex'));
      const before=victim.currentHp;
      const hit=applyCombatDamage(updatedList,{targetId:victim.id,rawDamage:amount,damageType:'piercing',isCrit:check.degree==='criticalFailure',extra:{attackerId:targetId,criticalAttack:false,damageSource:{magical:false,ghostTouch:false,materials:[]}}},turnOwnerId,roll,regeneration);
@@ -373,6 +370,6 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
    updatedList=transfer.state;
    if(transfer.initiativeShift)initiativeShift=transfer.initiativeShift;
  }
- updatedList=settleDamageTriggeredHealing(updatedList,targetId,settledDamageTypes);
+ updatedList=settleDamageTriggeredHealing(updatedList,targetId,settledDamageTypes,extra?.nowSeconds);
  return {state:releaseDefeatedMonsterHolds(expireRestoreMind(updatedList.map(c=>reconcileFullHealthTemporaryHp(reconcileCombatTemporaryHp(reconcileTrance(c,reconcilePsychicUnconscious(c))))))),damage:dmg,hpDamage:remDmg,target,mitigation:result,settledDamageTypes,initiativeShift,boneArmor,persistentRecovery,...(regenerationSuppressions?{regenerationSuppressions}:{})};
 }

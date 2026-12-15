@@ -1,3 +1,4 @@
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {RELOADING_CASCADE,reloadingCascadeSource,volatileSparkFirearm} from './magusVolatileSpark';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {TWISTING_TREE_REGRIP,TWISTING_TREE,twistingTreeRegripOwner,twistingTreeGrip} from './magusTwistingTree';
@@ -16,14 +17,15 @@ export {manipulateThreats,createManipulateReactionDriver} from './manipulateReac
 import {isPublishedReloadWeaponId,publishedReloadEquipmentOwner,publishedPhysicalWeaponHands,publishedPhysicalShield} from './publishedReloadStock';
 import {setCombatWeaponLoaded} from './weaponReadiness';
 import {GUARD_CROSSBOW_ID} from './guardWeapons';
-import {PICKUP_PHYSICAL,planPhysicalPickup,applyPhysicalPickup,type PickupEvidence} from './physicalGroundInventory';
+import {PICKUP_PHYSICAL} from './physicalGroundIdentity';
+import {planPhysicalPickup,applyPhysicalPickup,type PickupEvidence} from './physicalGroundInventory';
 import { equipImplement } from './thaumaturge';
 import {refreshEidolonWeaponLinks} from '../imports/eidolonWeaponLink';
 import { strikePilotIssues } from './atomicStrike';
 import type { Combatant } from '../../../types/pf2e';
 import type { ActionDefinition, StateChange } from '../core/contracts';
 import { weaponHands, canReloadWeapon, equipWeapon, equipShield, changeWeaponGrip, weaponGripTraits, withoutLapsedParries } from '../../playerRules';
-import { hasCondition, removeCondition, addOrUpdateCondition, getEffectiveAC } from '../../combatEngine';
+import { hasCondition, removeCondition, getEffectiveAC } from '../../combatEngine';
 import { combatActionRestrictions } from './combatConditionProjection';
 import {occupiedSquareKeys,tileKey} from '../combat/gridGeometry';
 import {spokenDiversionEligible,diversionHistoryCondition} from './createDiversion';
@@ -174,9 +176,9 @@ export function applyEquipmentChange(state:readonly Combatant[],change:StateChan
    if(typeof sourceId!=='string'||!state.some(c=>c.id===sourceId))throw Error('Invalid diversion source');
    const aid=familiarAid(state,state.find(c=>c.id===sourceId)!,'deception');
    const paid=aid?spendFamiliarAid(state,aid.aider.id,aid.ability.id):state;
-   return paid.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,diversionHistoryCondition(sourceId))}:c);
+   return settleCombatConditionGrants(paid,actor.id,[diversionHistoryCondition(sourceId)]);
  }
- if(change.type==='equipment.cover')return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Taking Cover'})}:c);
+ if(change.type==='equipment.cover')return settleCombatConditionGrants(state,actor.id,[{name:'Taking Cover'}]);
  const id=change.data.actionId as EquipmentActionId;
  if(!equipmentActionIds.includes(id))throw Error('Unknown equipment action');
  if(id===PICKUP_PHYSICAL)return state.map(c=>c.id===actor.id?applyPhysicalPickup(actor,change):c);

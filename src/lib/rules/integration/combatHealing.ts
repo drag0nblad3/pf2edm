@@ -7,11 +7,12 @@ import {isPrototypeConstruct} from './constructCompanion';
 import {durationActivity,type EffectDuration,type DurationClockContext} from '../effects/durations';
 import {healHp} from '../effects/vitality';
 import {reconcileFullHealthTemporaryHp} from './combatTemporaryHp';
-import {combatVitality,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp} from './dyingState';
+import {healingVitalityConditions,combatVitality,sharedHpPartner,sharedEffectiveMaxHp,sharedCurrentHp} from './dyingState';
 import type {Combatant} from '../../../types/pf2e';
 import {oracleCurseHealingPenalty} from '../../oracleClass';
-import {addOrUpdateCondition,removeCondition,hasCondition} from '../../combatEngine';
+import {hasCondition} from '../../combatEngine';
 
+export interface CombatHealingOptions {magical?:boolean;regeneration?:boolean;preserveWoundedOnRecovery?:boolean;healingPolarity?:'vitality'|'void';nowSeconds?:number}
 export interface CombatHealingTransition {
  state:Combatant[];
  restored:number;
@@ -21,12 +22,12 @@ export interface CombatHealingTransition {
  * (including vitality/void traits), checked costs and settled any reactions.
  * No spell names, target selection, dice, or UI. Preserve the legacy board's
  * Drained cap and shared eidolon HP policy for positive healing. */
-export function applyCombatHealing(state:Combatant[],targetId:string,amount:number,opts:{magical?:boolean;regeneration?:boolean;preserveWoundedOnRecovery?:boolean;healingPolarity?:'vitality'|'void'}={}):CombatHealingTransition{
+export function applyCombatHealing(state:Combatant[],targetId:string,amount:number,opts:CombatHealingOptions={}):CombatHealingTransition{
  if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid healing amount');
  let target=state.find(c=>c.id===targetId);
  // Curse of Outpouring Life: magical healing to the oracle is reduced (status penalty).
  if(target&&opts.magical)amount=Math.max(0,amount-oracleCurseHealingPenalty(target));
- if(target&&opts.healingPolarity==='vitality'&&hasLiveTimedProperty(target,'vitality-healing-half'))amount=Math.floor(amount/2);
+ if(target&&opts.healingPolarity==='vitality'&&hasLiveTimedProperty(target,'vitality-healing-half',{nowSeconds:opts.nowSeconds}))amount=Math.floor(amount/2);
  if(!target||target.mergedFamiliar||target.defeated||target.immunities?.includes('healing')||isPrototypeConstruct(target)||amount===0)return {state,restored:0,recoveredFromDying:false};
  // Positive healing releases only the blood-drain application, before calculating the restored HP cap.
  if(target.conditions.some(c=>c.name==='Drained'&&c.applicationId===BLOOD_DRAIN_APPLICATION)){
@@ -40,18 +41,9 @@ export function applyCombatHealing(state:Combatant[],targetId:string,amount:numb
  const next=state.map(c=>{
    if((c.id!==targetId&&c.id!==sharedPartnerId)||c.defeated)return c;
    const before={...combatVitality(c),maxHp:cap,hp:poolHp,unrecoverableHp:Math.max(reviewedRecoveryLock(target.conditions),peer&&!peer.defeated?reviewedRecoveryLock(peer.conditions):0)};
-   const ordinary=healHp(before,amount,opts.preserveWoundedOnRecovery);
-   const bonus=wornHealingAmplification(target,ordinary.hp-before.hp);
-   const healed=bonus?healHp(before,amount+bonus,opts.preserveWoundedOnRecovery):ordinary;
+   const healed=healHp(before,amount,opts.preserveWoundedOnRecovery,restored=>wornHealingAmplification(target,restored));
    const hp=healed.hp;
-   let conditions=c.conditions;
-   if(hp>0){
-     if(before.dying>0&&healed.dying===0){
-       conditions=removeCondition(conditions,'Dying');
-       if(healed.wounded>0&&!opts.preserveWoundedOnRecovery)conditions=addOrUpdateCondition(conditions,{name:'Wounded',value:healed.wounded});
-     }
-     conditions=opts.regeneration&&healed.wounded>=4?addOrUpdateCondition(conditions,{name:'Unconscious'}):removeCondition(conditions,'Unconscious');
-   }
+   const conditions=healingVitalityConditions(c.conditions,before,healed,opts.preserveWoundedOnRecovery,opts.regeneration);
    const observed=reconcileFullHealthTemporaryHp({...c,conditions});
    return ensureAquaticUnconscious(reconcileFullHealthTemporaryHp({...observed,currentHp:hp}));
  });
@@ -100,14 +92,14 @@ export function selectRecurringHealingGrants(state:readonly Combatant[],starting
 /** The prior selection is transient boundary evidence, not saved HP or a
  * second lifetime store. A later phase may top up to a stronger grant but
  * cannot stack another grant of the same family on the same HP pool. */
-export function settleSelectedRecurringHealing(state:Combatant[],selected:ReadonlyMap<string,RecurringHealingGrant>,prior?:ReadonlyMap<string,RecurringHealingGrant>):Combatant[]{
+export function settleSelectedRecurringHealing(state:Combatant[],selected:ReadonlyMap<string,RecurringHealingGrant>,prior?:ReadonlyMap<string,RecurringHealingGrant>,clock?:DurationClockContext):Combatant[]{
  let next=state;
  for(const [key,grant] of [...selected.entries()].sort(([a],[b])=>a<b?-1:a>b?1:0)){
   const amount=Math.max(0,grant.amount-(prior?.get(key)?.amount??0));
-  if(amount)next=applyCombatHealing(next,grant.recipientId,amount,{regeneration:grant.familyId==='regeneration'}).state;
+  if(amount)next=applyCombatHealing(next,grant.recipientId,amount,{regeneration:grant.familyId==='regeneration',nowSeconds:clock?.nowSeconds}).state;
  }
  return next;
 }
 export function settleRecurringHealing(state:Combatant[],startingIds:readonly string[],grants:readonly RecurringHealingGrant[],clock?:DurationClockContext):Combatant[]{
- return settleSelectedRecurringHealing(state,selectRecurringHealingGrants(state,startingIds,grants,clock));
+ return settleSelectedRecurringHealing(state,selectRecurringHealingGrants(state,startingIds,grants,clock),undefined,clock);
 }

@@ -1,3 +1,4 @@
+import {settleCombatConditionGrants} from './combatConditionGrants';
 import {meleeReachFt} from '../combat/sizeEffects';
 import type {Combatant,GridTile,ConditionName} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleIssue} from '../core/contracts';
@@ -10,7 +11,7 @@ import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {checkCreatureLine} from '../combat/visibility';
 import {creatureDistanceFt} from '../combat/gridGeometry';
-import {addOrUpdateCondition,hasCondition} from '../combat/conditionState';
+import {hasCondition} from '../combat/conditionState';
 import type {StrikeGeometry} from './atomicStrike';
 
 export const BOSUN_COMMAND='creature:bosun-command';
@@ -90,7 +91,7 @@ export function applyBosunCommandChange(state:readonly Combatant[],change:StateC
  if(change.type==='bosun.command-benefit'){
   const actor=state.find(c=>c.id===d.actorId),target=state.find(c=>c.id===change.entityId);
   if(!actor||!target||!ownsCommand(actor)||!validMode(d.mode)||!eligibleRecipient(actor,target,d.mode))throw Error('Invalid command recipient');
-  return state.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:condition(d.mode as BosunCommandMode),value:d.mode==='attack'?2:10,durationRounds:1,expiresOnId:c.id,expiresAt:'end'})}:c);
+  return settleCombatConditionGrants(state,target.id,[{name:condition(d.mode as BosunCommandMode),value:d.mode==='attack'?2:10,durationRounds:1,expiresOnId:target.id,expiresAt:'end'}]);
  }
  throw Error('Unknown command change');
 }

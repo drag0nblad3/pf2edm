@@ -1,8 +1,8 @@
 import type {CharacterSheet,ConditionInstance,DailyResources,SpellcasterProfile} from '../../types/pf2e';
 import {canParticipate,challengeModifier,projectSessionParty} from './challengeChecks';
-import {sessionVitality,sessionDeathMaximum,sessionRecoveryDc,projectSessionVitality,planSessionRecoveryRound} from '../rules/integration/sessionVitality';
+import {sessionVitality,sessionDeathMaximum,sessionRecoveryDc,projectSessionVitality,planSessionRecoveryRound,settleSessionHealing} from '../rules/integration/sessionVitality';
 import {settleSheetDailyDying} from '../rules/integration/dailyOwnedResources';
-import {healHp,resolveRecovery,type Vitality} from '../rules/effects/vitality';
+import {resolveRecovery,type Vitality} from '../rules/effects/vitality';
 import {resolveCheck,type DieRoller} from '../rules/resolution/checks';
 import {conditionRestrictions} from '../rules/effects/conditions';
 import {projectCombatConditions} from '../rules/integration/combatConditionProjection';
@@ -151,13 +151,13 @@ export function planEmergencyRound(s:State,actions:readonly EmergencyAction[],he
    }
    const amount=Math.max(0,rollReviewedFormula(vitalSpellDice({...actor,side:'pc'},'heal',rank),roll)+rank*8+
     sorcerousPotency({...actor,side:'pc'},plan.option.kind,rank)-oracleCurseHealingPenalty({conditions:conditions[target.id]??[],level:target.level,className:target.className,playerSubclass:target.subclass,playerSpecials:target.specials,feats:target.feats,side:'pc'}));
-   after=healHp(before,amount);
+   after=settleSessionHealing(before,amount,{side:'pc',carriedItems:ordinaryCombatItems(target)});
    messages.push(actor.name+' casts rank '+rank+' Heal on '+target.name+' ('+(after.hp-before.hp)+' HP).');
   }else{
    const item=projectSessionConsumables(actor.consumables,used[actor.id]??[]).find(i=>i.id===action.itemId)!;
    if(!isOrdinaryHealingConsumable(item))throw Error('Invalid emergency dose');
    const amount=Math.max(0,rollReviewedFormula(item.healFormula,roll)-(item.category==='potion'?oracleCurseHealingPenalty({conditions:conditions[target.id]??[],level:target.level,className:target.className,playerSubclass:target.subclass,playerSpecials:target.specials,feats:target.feats,side:'pc'}):0));
-   after=healHp(before,amount);used[actor.id]=[...(used[actor.id]??[]),exactConsumableUse(item)];
+   after=settleSessionHealing(before,amount,{side:'pc',carriedItems:ordinaryCombatItems(target)});used[actor.id]=[...(used[actor.id]??[]),exactConsumableUse(item)];
    messages.push(actor.name+' administers '+item.name+' to '+target.name+' ('+(after.hp-before.hp)+' HP).');
   }
   hp[target.id]=after.dead?0:after.hp;conditions[target.id]=projectSessionVitality(conditions[target.id]??[],after);

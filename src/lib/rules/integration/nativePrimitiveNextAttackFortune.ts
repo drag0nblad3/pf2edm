@@ -4,7 +4,7 @@ import type {EffectInvocation} from '../core/effectRegistry';
 import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import type {MutationPort} from '../core/transactions';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
-import {addOrUpdateCondition} from '../combat/conditionState';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 
 const type='primitive.native-next-attack-fortune';
 const keys=['recipient','grant','expires','immunityRounds'];
@@ -33,8 +33,7 @@ export function nativePrimitiveNextAttackFortune(lookup:(id:string)=>ActionDefin
   if(!i||!origin||originId!==targetId||new Set(state.map(a=>a.id)).size!==state.length||!eligible(state,originId,targetId,action.source))throw Error('Invalid fortune recipient');
   if(origin.defeated)throw Error('Defeated creatures cannot gain the fortune');
   if(origin.conditions.some(c=>c.name===i.immunity))throw Error('The caster is temporarily immune');
-  const granted=addOrUpdateCondition(addOrUpdateCondition(origin.conditions,{name:i.grant,durationRounds:1,expiresOnId:originId,expiresAt:'end'}),{name:i.immunity,durationRounds:i.immunityRounds});
-  return state.map(a=>a.id===originId?{...a,conditions:granted}:a);
+  return settleCombatConditionGrants(state,originId,[{name:i.grant,durationRounds:1,expiresOnId:originId,expiresAt:'end'},{name:i.immunity,durationRounds:i.immunityRounds}]);
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
   const action=v.action.definition,context=v.action.context,instance=context.instance,registered=lookup(action.id);

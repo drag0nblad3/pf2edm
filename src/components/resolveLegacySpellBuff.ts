@@ -1,6 +1,7 @@
+import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {accompanist} from '../lib/rules/integration/familiarSupport';
 import { Combatant, SpellEntry } from '../types/pf2e';
-import { addOrUpdateCondition, resolveCombatSkillCheck, getEmanationCells, getTargetVisibilityState, occupiedSquareKeys, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
+import { resolveCombatSkillCheck, getEmanationCells, getTargetVisibilityState, occupiedSquareKeys, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
 import { degreeLabel, rollD20 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import { spellEffectImmunity } from '../lib/rules/integration/spellDisruption';
@@ -52,7 +53,7 @@ export function resolveLegacySpellBuff(ports:Ports,activeCombatant:Combatant,spe
         setCombatants((prev) =>
           prev.map((c) =>
             targetIds.has(c.id)
-              ? { ...c, conditions: composition?applyBardCompositionCondition(c.conditions,activeCombatant.id,appliedCondition):addOrUpdateCondition(isEidolonSpell?c.conditions.filter(k=>k.name!=='Boosted'&&k.name!=='Reinforced'):c.conditions, { ...spell.conditionApplied!,sourceId:activeCombatant.id,...(isEidolonSpell||lowerSpellName==='magic hide'?{expiresOnId:activeCombatant.id,expiresAt:'start' as const}:{}) }) }
+              ? composition?{...c,conditions:applyBardCompositionCondition(c.conditions,activeCombatant.id,appliedCondition)}:applyCombatConditionGrants(isEidolonSpell?{...c,conditions:c.conditions.filter(k=>k.name!=='Boosted'&&k.name!=='Reinforced')}:c,[{...spell.conditionApplied!,sourceId:activeCombatant.id,...(isEidolonSpell||lowerSpellName==='magic hide'?{expiresOnId:activeCombatant.id,expiresAt:'start' as const}:{})}])
               : c
           )
         );

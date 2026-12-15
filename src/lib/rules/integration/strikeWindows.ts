@@ -1,3 +1,4 @@
+import {strikeDamageInput} from './strikeDamageInput';
 import {FAN_BLOCK_PAYMENT,sweepingFanBlockEligible} from './sweepingFanBlock';
 import {DUTIFUL_RETALIATION,dutifulRetaliationEligible} from './dutifulRetaliation';
 import {WORN_REACTION_SPEND} from './wornDailyActivations';
@@ -218,7 +219,7 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  const protectedMount=protector?.mountedOnId===t.id&&reactionChanges.some(c=>c.entityId===protector.id&&c.type==='strike.shield');
  const damageAccepted=protectedMount||reactionChanges.some(c=>c.entityId===t.id&&(c.type==='strike.shield'||c.type==='strike.magic-shield'));
  // Keep original packets: settle IWR once, then apply hardness.
- if(!damageAccepted){const mitigated=resolveCombatDamageMitigation(state,t,{targetId:plan.targetId,rawDamage:0,damageType:plan.damageType,isCrit:plan.critical,extra:{nowSeconds:geometry.nowSeconds,aquaticResistance:plan.aquaticResistance,packets:plan.packets,attackerId:plan.attackerId,physicalAttack:true,strike:true,criticalAttack:plan.criticalAttack??plan.critical,damageSource:plan.damageSource}});
+ if(!damageAccepted){const mitigated=resolveCombatDamageMitigation(state,t,strikeDamageInput(plan,geometry.nowSeconds));
    const next=event(phase.input,'damage.before',{window:'ferocity',amount:mitigated.total,critical:plan.critical,nonlethal:plan.nonlethal===true});
    if(defensiveCandidates(state,next,geometry).length)return {status:'window',event:next,continuation:json({kind:'damage',input:phase.input,plan}),changes:[],events:[],trace:[]};
  }

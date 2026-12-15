@@ -1,6 +1,7 @@
+import {settleCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import { buildAreaWaveCells, cellsForCombatant, countSpellDice, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter } from '../lib/rules/combat/attackVfx';
 import { Combatant, SpellEntry } from '../types/pf2e';
-import { addOrUpdateCondition, getEmanationCells, getTargetVisibilityState, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
+import { getEmanationCells, getTargetVisibilityState, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
 import { degreeLabel, rollD20, rollFormula } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
 import {sereneSpellDamageFormula,sereneSharedSpellDamage,sereneOffensiveSpellDCModifiers} from '../lib/rules/integration/sereneMutagenRules';
@@ -16,9 +17,9 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports=Pick<TacticalBoardViewContext,"combatants"|"encounter"|"tileMap"|"lightSources"|"darknessZones"|"spawnImmunityOverlay"|"spawnFloat"|"healCombatant"|"setCombatants"|"spawnSaveOverlay"|"spawnVfx"|"applyDamageToCombatant"|"pushLog"|"showResultBanner"|"focusActionAndReturn">;
 /** Called only after the parent cast commits costs and disruption checks. True means handled. */
-export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:Combatant,spell:SpellEntry,cost:1|2|3,chosenTarget:Combatant|null|undefined,chosenTile:{x:number;y:number}|null|undefined,details:{lowerSpellName:string;potency:number;damagePotency:number;spellDC:number;castOrigin:{sourceId:string;applicationId:string};projectileRule:ReturnType<typeof forceBarrageProjectiles>;projectileAllocations:ReturnType<typeof planProjectileAllocation<Combatant>>|undefined}):boolean {
+export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:Combatant,spell:SpellEntry,cost:1|2|3,chosenTarget:Combatant|null|undefined,chosenTile:{x:number;y:number}|null|undefined,details:{nowSeconds?:number;lowerSpellName:string;potency:number;damagePotency:number;spellDC:number;castOrigin:{sourceId:string;applicationId:string};projectileRule:ReturnType<typeof forceBarrageProjectiles>;projectileAllocations:ReturnType<typeof planProjectileAllocation<Combatant>>|undefined}):boolean {
   const {combatants,encounter,tileMap,lightSources,darknessZones,spawnImmunityOverlay,spawnFloat,healCombatant,setCombatants,spawnSaveOverlay,spawnVfx,applyDamageToCombatant,pushLog,showResultBanner,focusActionAndReturn}=ports;
-  const {lowerSpellName,potency,damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations}=details;
+  const {nowSeconds,lowerSpellName,potency,damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations}=details;
     // Vitality and void spells target creature physiology, not team affiliation.
     if(['heal','harm','lay on hands'].includes(lowerSpellName)){
       const rank=Math.max(1,spell.rank),lay=lowerSpellName==='lay on hands',harm=lowerSpellName==='harm';
@@ -35,11 +36,11 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
         const mode=vitalSpellMode(lowerSpellName,target,target.side===activeCombatant.side,area);
         if(mode==='heal'){
           const amount=lay?rank*6:base+(cost===2?rank*8:0);
-          healCombatant(target.id,amount);notes.push(target.name+' healed '+amount);
-          if(lay&&target.id!==activeCombatant.id)setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands AC',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
+          healCombatant(target.id,amount,true,harm?'void':'vitality');notes.push(target.name+' healed '+amount);
+          if(lay&&target.id!==activeCombatant.id)setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Lay on Hands AC',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'}]));
         }else if(mode==='damage'){
           const dc=spellDC+stackModifiers(sereneOffensiveSpellDCModifiers(activeCombatant.conditions,true)).total;
-          const nat=rollD20(),{degree:deg}=resolveSpellSave(activeCombatant,target,spell,'fortitude',nat,dc);
+          const nat=rollD20(),{degree:deg}=resolveSpellSave(activeCombatant,target,spell,'fortitude',nat,dc,[],{effectClock:{encounterId:encounter.id,nowSeconds}});
           spawnSaveOverlay(target,deg,'fortitude');
           const amount=basicDamage(sereneSharedSpellDamage(activeCombatant.conditions,base-potency,vitalFormula)+damagePotency,deg);
           if(amount>0){
@@ -47,7 +48,7 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
             else spawnVfx({kind:'damage_icons',fromX:activeCombatant.x,fromY:activeCombatant.y,toX:target.x,toY:target.y,color:vitalCols.primary,secondaryColor:vitalCols.secondary,damageType:vitalDmgType,affectedCells:cellsForCombatant(target),isCrit:deg==='criticalFailure',diceCount:effectiveVfxDiceCount(rank,deg==='criticalFailure')},deg==='criticalFailure'?860:760);
             applyDamageToCombatant(target.id,amount,vitalDmgType,deg==='criticalFailure',spell.name,{spell:true,magical:true,attackerId:activeCombatant.id});
           }
-          if(lay&&['failure','criticalFailure'].includes(deg))setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Lay on Hands Penalty',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'})}:c));
+          if(lay&&['failure','criticalFailure'].includes(deg))setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Lay on Hands Penalty',value:2,durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'}]));
           const panic=panicTheDeadConditions(activeCombatant,target,lowerSpellName,deg);
           const appliedPanic=panic.filter(c=>!explicitConditionImmunity(target,c));
           if(appliedPanic.length){
@@ -140,8 +141,8 @@ export function resolveLegacySpellDamageAndHealing(ports:Ports,activeCombatant:C
       const target = chosenTarget && chosenTarget.side === 'pc' ? chosenTarget : activeCombatant;
       const amt = rollFormula(lowerSpellName==='heal animal'&&cost===1?`${effectiveSpellRank(spell,activeCombatant.level)}d8`:spell.healFormula).total+potency;
       focusActionAndReturn([{ x: activeCombatant.x, y: activeCombatant.y }, { x: target.x, y: target.y }], 900);
-      healCombatant(target.id, amt);
-      if(lowerSpellName==='soothe')setCombatants(prev=>prev.map(c=>c.id===target.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Soothe',value:2,durationRounds:10})}:c));
+      healCombatant(target.id, amt,true);
+      if(lowerSpellName==='soothe')setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:'Soothe',value:2,durationRounds:10}]));
       showResultBanner({
         actorName: activeCombatant.name,
         actionName: spell.name,

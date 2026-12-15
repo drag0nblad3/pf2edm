@@ -1,3 +1,4 @@
+import {settleCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {gustingSaveSpellRequest} from '../lib/rules/integration/atomicSpellSave';
 import type {GustingChoice} from '../lib/rules/integration/directGustingSpell';
 import {shootingStarIgnoresConcealment} from '../lib/rules/integration/magusShootingStar';
@@ -22,7 +23,7 @@ import {compiledAreaSpellRequest,compiledAllocatedSpellRequest,compiledEffectSpe
 import {hasSelfConditionSpellSource} from '../lib/rules/integration/selfConditionSpell';
 import { consumeFeintAttackEffects, consumeOverextendingFeint } from '../lib/rules/integration/feintAttackEffects';
 import { Combatant, ConditionInstance, SpellEntry } from '../types/pf2e';
-import { addOrUpdateCondition, getAreaCoverBonus, getBurstCells, getConeCells, getEffectiveAC, getEmanationCells, getLineCells, getTargetVisibilityState, hasCondition, removeCondition, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
+import { getAreaCoverBonus, getBurstCells, getConeCells, getEffectiveAC, getEmanationCells, getLineCells, getTargetVisibilityState, hasCondition, removeCondition, creatureDistanceFt, checkCreatureLine } from '../lib/combatEngine';
 import { deduceSaveModFromHiddenSave, mergeBound, updateCombatantsWithEnemyIntel } from '../lib/enemyIntel';
 
 import { degreeLabel, formatMod, rollD20, rollFormula } from '../lib/pf2eRules';
@@ -378,7 +379,7 @@ export function executeLegacyBoardSpell(ports:Ports,
     if(spell.isFocus&&chosenTarget&&['life boost','stoke the heart'].includes(lowerSpellName)){
       const effect=lowerSpellName==='life boost'?lifeBoostCondition(effectiveSpellRank(spell,activeCombatant.level),activeCombatant.id):sustainedHexCondition('Stoke the Heart',2+Math.floor((effectiveSpellRank(spell,activeCombatant.level)-1)/2),activeCombatant.id);
       if(spellEffectImmunity(chosenTarget,spell).length){pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' is immune.'});return;}
-      setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?{...c,conditions:addOrUpdateCondition(c.conditions,effect)}:c));
+      setCombatants(prev=>settleCombatConditionGrants(prev,chosenTarget.id,[effect]));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' gains '+effect.name+' '+effect.value+'.'});return;
     }
     if(stabilization&&chosenTarget){
@@ -400,24 +401,24 @@ export function executeLegacyBoardSpell(ports:Ports,
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' — '+chosenTarget.weapons.find(w=>w.id===weaponId)?.name+' empowered for 1 minute.'});return;
     }
     if(lowerSpellName==='guidance'&&chosenTarget){
-      setCombatants(prev=>prev.map(c=>c.id===chosenTarget.id?{...c,conditions:addOrUpdateCondition(addOrUpdateCondition(c.conditions,{name:'Guidance',durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'}),{name:'Guidance Immunity',durationRounds:600})}:c));
+      setCombatants(prev=>settleCombatConditionGrants(prev,chosenTarget.id,[{name:'Guidance',durationRounds:1,expiresOnId:activeCombatant.id,expiresAt:'start'},{name:'Guidance Immunity',durationRounds:600}]));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:chosenTarget.name+' can arm Guidance for an eligible roll before it expires.'});return;
     }
     if(lowerSpellName==='bane'){
       const affected=rollBaneSaves(activeCombatant,10,spellDC,[]);
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Bane Aura',sourceId:activeCombatant.id,durationRounds:10,auraRadiusFt:10,auraSustain:{expandFt:10,save:'will'},sustainSourceKind:'spell',spellDC,affectedIds:affected,expiresAt:'start',sustainedRound:round})}:c));
+      setCombatants(prev=>settleCombatConditionGrants(prev,activeCombatant.id,[{name:'Bane Aura',sourceId:activeCombatant.id,durationRounds:10,auraRadiusFt:10,auraSustain:{expandFt:10,save:'will'},sustainSourceKind:'spell',spellDC,affectedIds:affected,expiresAt:'start',sustainedRound:round}]));
       return;
     }
     if(lowerSpellName==='bless'){
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Bless Aura',sourceId:activeCombatant.id,durationRounds:10,auraRadiusFt:15,auraSustain:{expandFt:10},sustainSourceKind:'spell',expiresAt:'start',sustainedRound:round})}:c));
+      setCombatants(prev=>settleCombatConditionGrants(prev,activeCombatant.id,[{name:'Bless Aura',sourceId:activeCombatant.id,durationRounds:10,auraRadiusFt:15,auraSustain:{expandFt:10},sustainSourceKind:'spell',expiresAt:'start',sustainedRound:round}]));
       pushLog({actorName:activeCombatant.name,side:'pc',action:spell.name,detail:'15-ft moving aura. Sustain once on subsequent turns to expand 10 ft.'});return;
     }
-    if(['sure strike','true strike'].includes(lowerSpellName))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Sure Strike Immunity',durationRounds:100})}:c));
+    if(['sure strike','true strike'].includes(lowerSpellName))setCombatants(prev=>settleCombatConditionGrants(prev,activeCombatant.id,[{name:'Sure Strike Immunity',durationRounds:100}]));
     const spellColors = vfxColorForDamageType(spell.damageType);
 
     if(resolveLegacySpellEnvironment(ports,activeCombatant,spell,cost,chosenTarget,chosenTile))return;
 
-    if(resolveLegacySpellDamageAndHealing(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,potency,damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations}))return;
+    if(resolveLegacySpellDamageAndHealing(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,potency,damagePotency,spellDC,castOrigin,projectileRule,projectileAllocations,nowSeconds:boardStrikeGeometry().strike?.nowSeconds}))return;
 
     if(resolveLegacySpellBuff(ports,activeCombatant,spell,cost,chosenTarget,chosenTile,{lowerSpellName,effectiveRange,composition,lingeringReady}))return;
 
@@ -672,7 +673,7 @@ export function executeLegacyBoardSpell(ports:Ports,
         if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){summaryParts.push(foe.name+': missed (targeting flat check)');continue;}
       }
       const nat = rollD20();
-      const {total:saveMod,rawDegree,degree:deg}=resolveSpellSave(activeCombatant,foe,spell,saveKey,nat,spellDC,[{source:'area:cover',type:'circumstance',value:coverBonus},...commanderBannerFearModifiers(combatants,foe,saveKey,spell.traits,{encounter,tileMap,lightSources,darknessZones})]);
+      const {total:saveMod,rawDegree,degree:deg}=resolveSpellSave(activeCombatant,foe,spell,saveKey,nat,spellDC,[{source:'area:cover',type:'circumstance',value:coverBonus},...commanderBannerFearModifiers(combatants,foe,saveKey,spell.traits,{encounter,tileMap,lightSources,darknessZones})],{effectClock:{encounterId:encounter.id,nowSeconds:boardStrikeGeometry().strike?.nowSeconds}});
       spawnSaveOverlay(foe,deg,saveKey);
       if (deg === 'criticalFailure') hadCritFail = true;
       if (foe.side === 'enemy') {

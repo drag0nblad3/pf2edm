@@ -1,3 +1,4 @@
+import {strikeDamageInput} from './strikeDamageInput';
 import {payResilientChassis} from './ancestryDamageReactions';
 import {SPEAKERS_PRIVILEGE,applySpeakerPrivilegeChange} from './speakerPrivilege';
 import {AFFIXED_WEAPON_ACTIVATION,applyAffixedWeaponActivation} from './affixedWeaponActivation';
@@ -56,7 +57,7 @@ import {isReviewedWispShock} from './wispAbilities';
 import {revealWispShock} from './wispVisibility';
 import {consumeMonsterHunterReward} from './monsterHunter';
 import {recordWeaponAttempt} from './weaponHistory';
-import {hasCondition,isShieldBroken,addOrUpdateCondition,removeCondition} from '../../combatEngine';
+import {hasCondition,isShieldBroken,removeCondition} from '../../combatEngine';
 import {consumeGuidance} from '../../playerRules';
 import {applyCombatDamage,type RegenerationDamageAuthority} from './combatDamage';
 import {settleCombatConditionGrants} from './combatConditionGrants';
@@ -163,7 +164,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type==='strike.raiseShield'){
    const actor=state.find(c=>c.id===change.entityId);
    if(!actor?.shield||actor.shieldHeld===false||isShieldBroken(actor.shield)||hasCondition(actor,'Shield Raised'))throw Error('Shield unavailable');
-   return state.map(c=>c.id===actor.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Shield Raised',durationRounds:1,expiresOnId:c.id,expiresAt:'start'})}:c);
+   return settleCombatConditionGrants(state,actor.id,[{name:'Shield Raised',durationRounds:1,expiresOnId:actor.id,expiresAt:'start'}],undefined,false,geometry?.nowSeconds);
  }
  if(change.type===PLAYER_AMMUNITION_CHANGE)return applyPlayerAmmunitionChange(state,change);
  if(change.type==='strike.carried-ammo'){
@@ -288,8 +289,10 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const authority=directRegenerationDamageAuthority(regeneration,change.entityId,d.boneArmor!==undefined);
    if((d.regenerationBound===true)!==!!authority)throw Error('Strike regeneration receipt authority mismatch');
    const tape=[...(d.recoveryDice as readonly number[])];
-   const result=applyCombatDamage([...state],{targetId:change.entityId,rawDamage:Number(d.amount),damageType:String(d.damageType),isCrit:d.critical===true,
-     extra:{nowSeconds:geometry?.nowSeconds,aquaticResistance:d.aquaticResistance===true,lifelinkOwnerId:typeof d.lifelinkOwnerId==='string'?d.lifelinkOwnerId:undefined,packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),physicalAttack:true,strike:true,criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,...(d.boneArmor===undefined?{}:{boneArmor:d.boneArmor as unknown as BoneArmorPlan}),...(d.damageSource===undefined?{}:{damageSource:d.damageSource as unknown as DamageSourceContext}),...(typeof d.blockHardness==='number'?{blockHardness:d.blockHardness}:{}),...(typeof d.magicShieldHardness==='number'?{magicShieldHardness:d.magicShieldHardness}:{}),...(typeof d.phaseFamiliarResistance==='number'?{phaseFamiliarResistance:d.phaseFamiliarResistance}:{}),...(d.sacrifice===undefined?{}:{sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}})}},
+   const input=strikeDamageInput({targetId:change.entityId,damageType:String(d.damageType),critical:d.critical===true,
+     aquaticResistance:d.aquaticResistance===true,lifelinkOwnerId:typeof d.lifelinkOwnerId==='string'?d.lifelinkOwnerId:undefined,packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),turnOwnerId:String(d.turnOwnerId),criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,boneArmor:d.boneArmor as unknown as BoneArmorPlan|undefined,damageSource:d.damageSource as unknown as DamageSourceContext|undefined,blockHardness:typeof d.blockHardness==='number'?d.blockHardness:undefined,magicShieldHardness:typeof d.magicShieldHardness==='number'?d.magicShieldHardness:undefined,phaseFamiliarResistance:typeof d.phaseFamiliarResistance==='number'?d.phaseFamiliarResistance:undefined,sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}|undefined},geometry?.nowSeconds);
+   if(input.rawDamage!==Number(d.amount))throw Error('Strike damage receipt amount differs from its packets');
+   const result=applyCombatDamage([...state],input,
      String(d.turnOwnerId),sides=>{const n=tape.shift();if(n===undefined||n<1||n>sides)throw Error('Invalid recovery die');return n;},authority);
    if(tape.length)throw Error('Unused recovery die');
    let settled=result.state;

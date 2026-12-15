@@ -35,7 +35,7 @@ export function grantDamageHealingMark(state:readonly Combatant[],originId:strin
 /** Called inside the existing settled damage transaction, once per actual
  * damage occurrence. The mark belongs to the caster, not the persistent
  * damage application or the actor dealing the triggering damage. */
-export function settleDamageTriggeredHealing(state:Combatant[],targetId:string,settledTypes:readonly string[]):Combatant[]{
+export function settleDamageTriggeredHealing(state:Combatant[],targetId:string,settledTypes:readonly string[],nowSeconds?:number):Combatant[]{
  if(!settledTypes.includes(review.damageType)||!state.some(a=>a.id===targetId))return state;
  let next=state;
  for(const owner of state){
@@ -44,7 +44,7 @@ export function settleDamageTriggeredHealing(state:Combatant[],targetId:string,s
    if(e.sourceId!==review.sourceId||e.targetId!==targetId||e.duration.kind!=='turns'||e.duration.actorId!==owner.id||e.duration.boundary!=='start'||e.duration.remaining>review.rounds)return [];
    const rank=markRank(e.option);return rank===undefined?[]:[rank];
   });
-  if(ranks.length)next=applyCombatHealing(next,owner.id,Math.max(2,...ranks),{magical:true}).state;
+  if(ranks.length)next=applyCombatHealing(next,owner.id,Math.max(2,...ranks),{magical:true,nowSeconds}).state;
  }
  return next;
 }

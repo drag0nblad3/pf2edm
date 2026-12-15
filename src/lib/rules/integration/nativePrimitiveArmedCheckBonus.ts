@@ -4,7 +4,7 @@ import type {EffectInvocation} from '../core/effectRegistry';
 import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import type {MutationPort} from '../core/transactions';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
-import {addOrUpdateCondition} from '../combat/conditionState';
+import {settleCombatConditionGrants} from './combatConditionGrants';
 
 const type='primitive.native-armed-check-bonus';
 const keys=['recipient','grant','value','bonusType','expires','immunityRounds'];
@@ -36,8 +36,7 @@ export function nativePrimitiveArmedCheckBonus(lookup:(id:string)=>ActionDefinit
   if(!i||!origin||!target||new Set(state.map(a=>a.id)).size!==state.length||!eligible(state,originId,targetId,action.source))throw Error('Invalid armed bonus recipient');
   if(origin.defeated||target.defeated)throw Error('Defeated creatures cannot grant or receive the bonus');
   if(target.conditions.some(c=>c.name===i.immunity))throw Error('The target is temporarily immune');
-  const granted=addOrUpdateCondition(addOrUpdateCondition(target.conditions,{name:i.grant,durationRounds:1,expiresOnId:originId,expiresAt:'start'}),{name:i.immunity,durationRounds:i.immunityRounds});
-  return state.map(a=>a.id===targetId?{...a,conditions:granted}:a);
+  return settleCombatConditionGrants(state,targetId,[{name:i.grant,durationRounds:1,expiresOnId:originId,expiresAt:'start'},{name:i.immunity,durationRounds:i.immunityRounds}]);
  }
  function invoke(state:readonly Combatant[],v:EffectInvocation){
   const action=v.action.definition,context=v.action.context,instance=context.instance,registered=lookup(action.id);

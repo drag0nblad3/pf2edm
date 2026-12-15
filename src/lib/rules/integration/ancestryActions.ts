@@ -1,3 +1,4 @@
+import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
 import {planPreparedAid,settlePreparedAid} from './preparedAid';
 import {consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {ALL_SKILLS} from '../../pf2eRules';
@@ -10,7 +11,7 @@ import type { Combatant, CombatEncounterData, ConditionInstance, GridTile } from
 import type { ActionDefinition, ActionRequest, EventResolution, Json, RandomSource, ReactionDecision, RuleIssue, RuleSource, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
 import type { MutationPort } from '../core/transactions';
-import { addOrUpdateCondition, hasCondition, removeCondition } from '../combat/conditionState';
+import { hasCondition, removeCondition } from '../combat/conditionState';
 import { creatureDistanceFt, getTileElevationFt } from '../combat/gridGeometry';
 import { computeReachableCells, type ReachableCell } from '../combat/reachability';
 import { checkCreatureLine } from '../combat/visibility';
@@ -187,7 +188,7 @@ export function scamperReachableCells(
   if (!ownsScamper(actor,monster)) return out;
   const enemies = state.filter((c) => isEnemyOf(actor, c));
   if (!enemies.some((e) => creatureDistanceFt(actor, e) <= 5)) return out;
-  const boosted: Combatant = { ...actor, conditions: addOrUpdateCondition(actor.conditions, { name: 'Scamper', value: 5 }) };
+  const boosted: Combatant = applyCombatConditionGrants(actor,[{ name: 'Scamper', value: 5 }]);
   const cells = computeReachableCells(boosted, encounter, tileMap, [...state], 'stride');
   for (const [key, cell] of cells.entries()) {
     const [x, y] = key.split(',').map(Number);
@@ -210,7 +211,7 @@ export function planScamperMove(state: readonly Combatant[], actorId: string, x:
   if (!enemies.some((e) => creatureDistanceFt(actor, e) <= 5)) return { issue: 'Scamper requires starting adjacent to an enemy' };
   const dest = { ...actor, x, y, zFt: getTileElevationFt(x, y, geometry.tileMap) };
   if (enemies.some((e) => creatureDistanceFt(dest, e) <= 5)) return { issue: 'Scamper must end in a space not adjacent to any enemy' };
-  const boostedState = state.map((c) => (c.id === actor.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Scamper', value: 5 }) } : c));
+  const boostedState = state.map((c) => (c.id === actor.id ? applyCombatConditionGrants(c,[{ name: 'Scamper', value: 5 }]) : c));
   const plan = planGroundMovement(boostedState, actor.id, 'stride', x, y, geometry);
   if (plan.route !== 'resolver' || plan.path.length < 2) return { issue: plan.route === 'resolver' ? 'Scamper must move to another square' : plan.reason };
   return { move: plan };
@@ -288,16 +289,14 @@ export function applyAncestryActionChange(state: readonly Combatant[], change: S
   if (change.type === 'ancestry.condition') {
     const condition = d.condition as unknown as ConditionInstance;
     if (!condition?.name) throw Error('Missing ancestry condition');
-    return state.map((c) => (c.id === change.entityId ? { ...c, conditions: addOrUpdateCondition(c.conditions, condition, c.hasBravery) } : c));
+    return settleCombatConditionGrants(state,change.entityId,[condition]);
   }
   if (change.type === 'ancestry.scamper-start' || change.type === 'ancestry.scamper-end') {
     const actor=state.find(c=>c.id===change.entityId);
     if(change.source.id===monsterScamperSource.id&&(!actor||!ownsMonsterScamper(actor)))throw Error('Unbound monster Scamper mutation');
   }
   if (change.type === 'ancestry.scamper-start') {
-    return state.map((c) =>
-      c.id === change.entityId ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Scamper', value: 5, durationRounds: 1, expiresOnId: c.id, expiresAt: 'end' }) } : c,
-    );
+    return settleCombatConditionGrants(state,change.entityId,[{name:'Scamper',value:5,durationRounds:1,expiresOnId:change.entityId,expiresAt:'end'}]);
   }
   if (change.type === 'ancestry.scamper-end') {
     return state.map((c) => (c.id === change.entityId ? { ...c, conditions: removeCondition(c.conditions, 'Scamper') } : c));

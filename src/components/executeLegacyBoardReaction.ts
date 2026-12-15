@@ -1,3 +1,7 @@
+import {resolveCombatDamageMitigation} from '../lib/rules/integration/combatDamageMitigation';
+import {submergedWaterFootprint} from '../lib/rules/combat/waterMovement';
+import type {Combatant} from '../types/pf2e';
+import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {settleLiberatingFollowup} from '../lib/rules/integration/liberatingStep';
 import {consumeMagicShieldBlock} from '../lib/rules/integration/magicShieldBlock';
 import {effectiveShieldHardness} from '../lib/playerRules';
@@ -5,7 +9,6 @@ import {planPhaseFamiliar} from '../lib/rules/integration/witchHexEffects';
 import { meleeReachFt } from '../lib/rules/combat/sizeEffects';
 import { cellsForCombatant, effectiveVfxDiceCount, resolveMainDamageType } from '../lib/rules/combat/attackVfx';
 import {
-  addOrUpdateCondition,
   cannotAct,
   isShieldBroken,
   getConditionValue,
@@ -17,7 +20,7 @@ import {
   rollFormula,
 } from '../lib/pf2eRules';
 import { playSfx } from '../lib/sfx';
-import { physicalDamage, reduceDamagePackets, resolveDamagePackets } from '../lib/damagePackets';
+import { physicalDamage, reduceDamagePackets } from '../lib/damagePackets';
 import type { DefensiveReactionChoice } from '../types/pf2e';
 import { CHAMPION_REACTIONS, championHitTargetEligible, championSelfishResistance, recordChampionSelfReaction, recordOngoingSelfishness, championReprisalDice, viciousVengeanceBonus, ironCommandEligible, ironCommandDecision, grandeurReveal, championAllyResistance, redemptionDecision } from '../lib/rules/progression/champion';
 import {canOfferReaction,championReactionInRange,weaponReady} from '../lib/playerRules';
@@ -27,7 +30,7 @@ import {
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports = Pick<TacticalBoardViewContext,"encounter"|"tileMap"|"setCombatants"|"combatants"|"pendingReaction"|"setPendingReaction"|"turnOwner"|"pushLog"|"spawnVfx"|"showResultBanner"|"applyDamageToCombatant"|"executeStrike">;
-export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:DefensiveReactionChoice): void {
+export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:DefensiveReactionChoice,nowSeconds?:number): void {
   const { encounter, tileMap, setCombatants, combatants, pendingReaction, setPendingReaction, turnOwner, pushLog, spawnVfx, showResultBanner, applyDamageToCombatant, executeStrike } = ports;
     if (!pendingReaction) return;
     const pr = choice?{...pendingReaction,type:choice.type,reactorId:choice.reactorId}:pendingReaction;
@@ -99,12 +102,13 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
         const res = cause==='desecration'?championSelfishResistance(reactor.level):championAllyResistance(reactor.level);
         const protectedUnit = combatants.find(c => c.id === targetId);
         const foe = combatants.find(c => c.id === pr.triggerActorId);
-        if (protectedUnit && foe && protectedUnit.side!=='enemy' && foe.side==='enemy' && championHitTargetEligible(reactor,protectedUnit.id) && res>0 && resolveDamagePackets(protectedUnit,packets).total>0 &&
+        const preview=(target:Combatant,reactionResistance?:number)=>resolveCombatDamageMitigation(combatants,target,{targetId:target.id,rawDamage:dmg,damageType:pr.damageType??'slashing',isCrit:pr.isCrit,extra:{nowSeconds,packets,attackerId:foe?.id,physicalAttack:!!pr.attackSummary,strike:!!pr.attackSummary,...pr.originalDamageContext,criticalAttack:pr.criticalAttack===true,magical:pr.magicalDamage,reactionResistance,aquaticResistance:submergedWaterFootprint(target,tileMap)}}).total;
+        if (protectedUnit && foe && protectedUnit.side!=='enemy' && foe.side==='enemy' && championHitTargetEligible(reactor,protectedUnit.id) && res>0 && preview(protectedUnit)>0 &&
             (cause!=='obedience'||ironCommandEligible(foe)) &&
             championReactionInRange(creatureDistanceFt(reactor,protectedUnit),creatureDistanceFt(reactor,foe),
               checkCreatureLine(reactor,protectedUnit,tileMap).blocked,checkCreatureLine(reactor,foe,tileMap).blocked)) {
-        const ordinaryDamage=resolveDamagePackets(protectedUnit,packets).total;
-        const protectedDamage=resolveDamagePackets({...protectedUnit,resistances:[...(protectedUnit.resistances??[]),{type:'all',value:res}]},packets).total;
+        const ordinaryDamage=preview(protectedUnit);
+        const protectedDamage=preview(protectedUnit,res);
         let detail = '';
         let enfeebleFoe = false;
         let kneelFoe=false;
@@ -147,18 +151,9 @@ export function executeLegacyBoardReaction(ports:Ports,accept: boolean,choice?:D
               : c.id === pr.triggerActorId && cause==='grandeur'
               ? grandeurReveal(c,reactor,turnOwner?.id===reactor.id)
               : c.id === pr.triggerActorId && kneelFoe
-              ? {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Prone'})}
+              ? applyCombatConditionGrants(c,[{name:'Prone'}])
               : c.id === pr.triggerActorId && enfeebleFoe
-              ? {
-                  ...c,
-                  conditions: addOrUpdateCondition(c.conditions, {
-                    name: 'Enfeebled',
-                    value: 2,
-                    durationRounds: turnOwner?.id===c.id?2:1,
-                    expiresOnId: c.id,
-                    expiresAt: 'end',
-                  }),
-                }
+              ? applyCombatConditionGrants(c,[{name:'Enfeebled',value:2,durationRounds:turnOwner?.id===c.id?2:1,expiresOnId:c.id,expiresAt:'end'}])
               : c
           )
         );

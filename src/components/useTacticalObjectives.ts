@@ -1,6 +1,7 @@
+import {applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {useEffect,type Dispatch,type SetStateAction} from 'react';
 import type {Combatant,CombatEncounterData,CombatLogEntry,CombatObjective} from '../types/pf2e';
-import {addOrUpdateCondition,hasCondition} from '../lib/combatEngine';
+import {hasCondition} from '../lib/combatEngine';
 import {applyObjectiveAttempt,objectiveAttemptIssue,rollObjective} from '../lib/combatObjectives';
 import {degreeLabel,rollD20} from '../lib/pf2eRules';
 import {playSfx} from '../lib/sfx';
@@ -46,7 +47,7 @@ export function useTacticalObjectives({encounter,combatants,battleOutcome,setBat
           setCombatants((prev) =>
             prev.map((c) =>
               c.side === 'pc' && !c.defeated
-                ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: 'Blessed' }) }
+                ? applyCombatConditionGrants(c,[{name:'Blessed'}])
                 : c,
             ),
           );

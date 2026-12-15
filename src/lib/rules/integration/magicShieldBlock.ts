@@ -1,5 +1,6 @@
+import {applyCombatConditionGrants} from './combatConditionGrants';
 import type {Combatant} from '../../../types/pf2e';
-import {addOrUpdateCondition,getConditionValue,hasCondition,removeCondition} from '../combat/conditionState';
+import {getConditionValue,hasCondition,removeCondition} from '../combat/conditionState';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 
 /** Read the active spell barrier; no physical shield item is required. */
@@ -13,5 +14,5 @@ export function consumeMagicShieldBlock(actor:Combatant,nowSeconds?:number):Comb
  if(magicShieldHardnessFor(actor)===undefined||!combatReactionEligible(actor))return;
  if(nowSeconds!==undefined&&(!Number.isSafeInteger(nowSeconds)||nowSeconds<0||!Number.isSafeInteger(nowSeconds+600)))throw Error('Invalid Shield cooldown clock');
  const conditions=removeCondition(removeCondition(actor.conditions,'Magic Shield'),'Shield Spell Immunity');
- return {...spendCombatReaction(actor),conditions:addOrUpdateCondition(conditions,{name:'Shield Spell Immunity',...(nowSeconds===undefined?{durationRounds:100}:{expiresAtSeconds:nowSeconds+600})})};
+ return applyCombatConditionGrants({...spendCombatReaction(actor),conditions},[{name:'Shield Spell Immunity',...(nowSeconds===undefined?{durationRounds:100}:{expiresAtSeconds:nowSeconds+600})}],undefined,undefined,false,nowSeconds);
 }

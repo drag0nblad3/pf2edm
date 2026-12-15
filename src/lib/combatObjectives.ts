@@ -1,5 +1,6 @@
+import {applyCombatConditionGrants} from './rules/integration/combatConditionGrants';
 import type {Combatant,CombatObjective,DegreeOfSuccess,SkillKey} from '../types/pf2e';
-import {addOrUpdateCondition,creatureDistanceFt,getEffectiveSkill} from './combatEngine';
+import {creatureDistanceFt,getEffectiveSkill} from './combatEngine';
 import {evaluateDegreeOfSuccess} from './pf2eRules';
 
 /** Encounter secondary objectives, shared by the battle board and the
@@ -44,8 +45,8 @@ export function applyObjectiveAttempt(combatants:readonly Combatant[],obj:Combat
 export function applyObjectiveReward(c:Combatant,obj:CombatObjective):Combatant{
  if(c.defeated)return c;
  if(obj.tacticalReward==='strip_enemy_resistance'&&c.side==='enemy')return {...c,resistances:[]};
- if(obj.tacticalReward==='enemies_frightened_1'&&c.side==='enemy')return {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Frightened',value:1})};
- if(obj.tacticalReward==='pc_blessed'&&c.side==='pc')return {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Blessed'})};
- if(obj.tacticalReward==='enemy_boss_off_guard'&&c.side==='enemy')return {...c,conditions:addOrUpdateCondition(c.conditions,{name:'Off-Guard',durationRounds:2})};
+ if(obj.tacticalReward==='enemies_frightened_1'&&c.side==='enemy')return applyCombatConditionGrants(c,[{name:'Frightened',value:1}]);
+ if(obj.tacticalReward==='pc_blessed'&&c.side==='pc')return applyCombatConditionGrants(c,[{name:'Blessed'}]);
+ if(obj.tacticalReward==='enemy_boss_off_guard'&&c.side==='enemy')return applyCombatConditionGrants(c,[{name:'Off-Guard',durationRounds:2}]);
  return c;
 }

@@ -35,7 +35,7 @@ export function planBattleMedicine(actor:Combatant,target:Combatant,tileMap:Map<
  if(!tier)return blocked('Medicine proficiency does not permit this DC.');
  const fixed=assured?assuranceResult(actor,'medicine',actor.level,preview.rank):undefined;
  if(assured&&fixed===undefined)return blocked('Medicine Assurance is not owned.');
- const mod=assured?0:combatToolkitCheck(actor,'medicine',preview.kit,[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)}],'battle-medicine');
+ const mod=assured?0:combatToolkitCheck(actor,'medicine',preview.kit,[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)}],'battle-medicine',{nowSeconds});
  const check=treatWoundsDegree(assured?'assurance':'normal',mod,dc,assured?undefined:checkedDie(roll,20),fixed);
  const degree=check.degree,baseDice=degree==='criticalSuccess'?4:degree==='success'?2:0;
  const base=baseDice?Array.from({length:baseDice},()=>checkedDie(roll,8)).reduce((a,b)=>a+b,0)+tier.bonus:0;

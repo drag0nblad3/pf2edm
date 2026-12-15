@@ -1,3 +1,4 @@
+import {applyCombatConditionGrants} from './combatConditionGrants';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionInstance,RandomSource,RuleEvent,StateChange} from '../core/contracts';
 import {ownsMonkFeat} from '../combat/monkFeatRules';
@@ -6,7 +7,6 @@ import {resolveTargetedCombatSkillCheck,resolveCombatPerceptionDC,resolveWillDef
 import {evaluateCheckDegree,dieRollerFromRandom} from '../resolution/checks';
 import {explicitEffectTraitImmunities,explicitConditionImmunity} from './creatureImmunity';
 import {recordBasicFeint} from './feintAttackEffects';
-import {addOrUpdateCondition} from '../combat/conditionState';
 import {demoralizeHasIntimidatingGlare} from '../../playerRules';
 import {skillActionContributions} from '../combat/skillActionContributions';
 import {creatureDistanceFt} from '../combat/gridGeometry';
@@ -48,7 +48,7 @@ export function applyMonkPrelude(state:readonly Combatant[],change:StateChange):
  if(kind==='feint')return state.map(c=>c.id===a.id&&!check.immune&&check.degree!=='success'?recordBasicFeint(c,t.id,check.degree):c);
  const value=check.immune?0:check.degree==='criticalSuccess'?2:check.degree==='success'?1:0;
  return state.map(c=>c.id===a.id?{...c,demoralizedTargetIds:[...new Set([...(c.demoralizedTargetIds??[]),t.id])]}:
-  c.id===t.id&&value?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Frightened',value},c.hasBravery)}:c);
+  c.id===t.id&&value?applyCombatConditionGrants(c,[{name:'Frightened',value}]):c);
 }
 export function settleMonkPrelude(state:readonly Combatant[],parent:ActionInstance,targetId:string,kind:Kind,random:RandomSource){
  const a=state.find(c=>c.id===parent.actorId),t=state.find(c=>c.id===targetId);

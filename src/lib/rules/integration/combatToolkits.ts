@@ -2,6 +2,7 @@ import {lookupEquipment} from '../../equipmentCompendium';
 import type {CharacterSheet,Combatant,InventoryItemEntry,SkillKey} from '../../../types/pf2e';
 import {toolkitItemIdentity,type ToolkitKind} from '../../equipmentToolkits';
 import {availableHands} from '../../playerEquipmentRules';
+import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {resolveCombatSkillCheck} from '../combat/statistics';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 import {wornSkillModifiers} from '../imports/wornItemModifiers';
@@ -44,8 +45,8 @@ export function combatRepairToolkit(actor:Combatant):CombatToolkitFacts|undefine
  (i.toolkit.worn?free===2:actor.heldItemHands?.[i.id]===i.hands&&free+i.hands===2&&(!i.initialContainerId||actor.unpackedItemIds?.includes(i.id))))
  .map(i=>i.toolkit!).sort((a,b)=>b.bonus-a.bonus)[0];
 }
-export function combatToolkitCheck(actor:Combatant,skill:SkillKey,kit:CombatToolkitFacts,extra:readonly NumericModifier[]=[],action?:string):number{
- const resolve=(candidates:readonly NumericModifier[])=>resolveCombatSkillCheck(actor,skill,candidates,action?'rolled-skill':undefined,action);
+export function combatToolkitCheck(actor:Combatant,skill:SkillKey,kit:CombatToolkitFacts,extra:readonly NumericModifier[]=[],action?:string,effectClock?:CompiledEffectClockContext):number{
+ const resolve=(candidates:readonly NumericModifier[])=>resolveCombatSkillCheck(actor,skill,candidates,action?'rolled-skill':undefined,action,undefined,effectClock);
  if(skills[kit.kind]!==skill||!kit.bonus)return resolve(extra).total;
  const modifier:NumericModifier={source:kit.sourceId,type:'item',value:kit.bonus};
  if(wornSkillModifiers(actor,skill))return resolve([...extra,modifier]).total;

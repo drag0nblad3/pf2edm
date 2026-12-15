@@ -1,9 +1,8 @@
+import {applyCombatConditionGrants} from './combatConditionGrants';
 import type {Combatant} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import {crashResistance,CRASH_AGAINST_ME,CRASH_REVERBERATION} from '../imports/scopedClassRules';
 import {refreshScopedEffect,removeScopedSource} from '../effects/sourceScopedEffects';
-import {addOrUpdateCondition} from '../combat/conditionState';
-import {explicitConditionImmunity} from './creatureImmunity';
 import {resolveCombatDamageMitigation,type CombatDamageInput} from './combatDamage';
 
 function match(state:readonly Combatant[],attackerId:string,targetId:string,weaponId:string){
@@ -16,7 +15,7 @@ export function applyCrashReverberation(state:readonly Combatant[],attackerId:st
  const facts=match(state,attackerId,targetId,weaponId);
  if(!facts)return [...state];
  const condition={name:'Off-Guard' as const,sourceId:targetId,applicationId:CRASH_REVERBERATION+':'+weaponId,durationRounds:1,expiresOnId:attackerId,expiresAt:'start' as const};
- return state.map(c=>c.id!==attackerId?c:{...c,conditions:explicitConditionImmunity(c,condition)?c.conditions:addOrUpdateCondition(c.conditions,condition),
+ return state.map(c=>c.id!==attackerId?c:{...applyCombatConditionGrants(c,[condition]),
   sourceScopedEffects:refreshScopedEffect(c.sourceScopedEffects??[],{ownerId:c.id,sourceId:CRASH_REVERBERATION,targetId,option:weaponId},{kind:'turns',actorId:c.id,boundary:'start',remaining:1})});
 }
 /** Native damage settlement supplies the exact original weapon/recipient.

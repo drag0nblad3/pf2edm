@@ -1,3 +1,5 @@
+import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
+import {applyCombatHealing} from './combatHealing';
 import {stumblingFeintAvailable} from './monkSkillPrelude';
 import {stunningBlowsAvailable} from './stunningBlows';
 import {investigationCheckModifier} from './investigatorLead';
@@ -22,7 +24,7 @@ import {checkCreatureLine} from '../combat/visibility';
 import type {Combatant,CombatEncounterData,CombatLogEntry,DamagePacket,DamageComponent,DarknessZone,GridTile,ImportedFeat,MapLightSource,PendingHeroReroll,SpellEntry,TurnWeaponAttempt,WeaponAttack} from '../../../types/pf2e';
 import type {PlayerActionKind} from '../../playerRules';
 import {devisedForStrike,forensicMedicine,knownKineticElements,consumeGuidance,weaponReady,combineStrikePackets,swashbucklerPrecision,eligibleSpellstrike,monkFlurryWeaponEligible,preciseStrikeWeaponEligible,strikeRangeIncrement,designateRangerPrey,hasRangerMonsterHunter} from '../../playerRules';
-import {cannotAct,hasCondition,addOrUpdateCondition,removeCondition,resolveRolledEffectSave,unseenStateFor} from '../../combatEngine';
+import {cannotAct,hasCondition,removeCondition,resolveRolledEffectSave,unseenStateFor} from '../../combatEngine';
 import {rollD20,rollFormula,degreeLabel} from '../../pf2eRules';
 import {buildCastOptions,type CastOption} from '../../spellcasting';
 import {hasActionGrant} from '../imports/actionGrants';
@@ -131,13 +133,17 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     const rageTemp=(actor.rageTempCooldown??0)>0&&!secondWind?0:Math.max(0,actor.level+(actor.conMod??0));
     const healing=superstitionRageHealing(actor,rageTemp);
     if(!free)spendActions(actor.id,1);
-    setCombatants(prev=>prev.map(c=>{
+    setCombatants(prev=>{
+      const healed=healing>0?applyCombatHealing(prev,actor.id,healing).state:prev;
+      return healed.map(c=>{
       if(c.id!==actor.id)return c;
       const raging={name:'Raging' as const,durationRounds:10,expiresAt:'start' as const};
       const accept=rageTemp>0&&rageTemp>=c.tempHp;
-      const next=accept?{...grantCombatTemporaryHp(c,rageTemp,'rage:'+c.id,true,{name:raging.name}),rageTempHp:true}:c;
-      return {...next,quickTemperAvailable:false,rageDamageMode:mode,rageDamageType:damageType,rageSecondWind:secondWind,currentHp:Math.min(c.maxHp,c.currentHp+healing),superstitionHealCooldown:healing>0?100:c.superstitionHealCooldown,conditions:addOrUpdateCondition(c.conditions,raging)};
-    }));
+      const granted=applyCombatConditionGrants(c,[raging],undefined,undefined,false,nowSeconds);
+      const next=accept?{...grantCombatTemporaryHp(granted,rageTemp,'rage:'+c.id,true,{name:raging.name}),rageTempHp:true}:granted;
+      return {...next,quickTemperAvailable:false,rageDamageMode:mode,rageDamageType:damageType,rageSecondWind:secondWind,superstitionHealCooldown:healing>0?100:c.superstitionHealCooldown};
+      });
+    });
     setRageChoice(null);pushLog({actorName:actor.name,side:'pc',action:free?'Quick-Tempered':'Rage',detail:'Rage: '+mode+'; '+rageTemp+' temporary HP.'+(healing?' Superstitious Resilience heals '+healing+' HP.':'')});
   };
   const handleClassFeat = (feat: ImportedFeat,chosenMedicineDC?:number,useMedicineAssurance=false) => {
@@ -184,7 +190,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if(key==='moment_of_clarity'){
       if(activeCombatant.className?.toLowerCase()!=='barbarian'||!activeCombatant.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='moment of clarity'&&f.level<=activeCombatant.level)||!hasCondition(activeCombatant,'Raging')||hasMomentOfClarity(activeCombatant)||!canPay(activeCombatant,1))return;
       spendActions(activeCombatant.id,1);
-      setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,conditions:addOrUpdateCondition(c.conditions,{name:'Moment of Clarity',durationRounds:1,expiresAt:'end'})}:c));
+      setCombatants(prev=>settleCombatConditionGrants(prev,activeCombatant.id,[{name:'Moment of Clarity',durationRounds:1,expiresAt:'end'}],undefined,false,nowSeconds));
       pushLog({actorName:activeCombatant.name,side:'pc',action:'Moment of Clarity',detail:'Concentrate actions permitted until the end of this turn.'});
       return;
     }
@@ -519,11 +525,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
         applyDamageToCombatant(target.id, dmg, dmgType, false, feat.name);
       }
       if (cr.conditionName) {
-        setCombatants((prev) =>
-          prev.map((c) =>
-            c.id === target.id ? { ...c, conditions: addOrUpdateCondition(c.conditions, { name: cr.conditionName!, value: cr.conditionValue ?? 1 }) } : c
-          )
-        );
+        setCombatants(prev=>settleCombatConditionGrants(prev,target.id,[{name:cr.conditionName!,value:cr.conditionValue??1}],undefined,false,nowSeconds));
       }
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: feat.name, detail: cr.notes });
     }

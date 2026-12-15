@@ -1,5 +1,5 @@
-import {addOrUpdateCondition,hasCondition} from './conditionState';
-import {explicitConditionImmunity} from '../integration/creatureImmunity';
+import {hasCondition} from './conditionState';
+import {applyCombatConditionGrants} from '../integration/combatConditionGrants';
 import {damageTypeImmunity} from '../../damagePackets';
 import type {Combatant} from '../../../types/pf2e';
 import {creatureDistanceFt} from './gridGeometry';
@@ -22,12 +22,11 @@ export function recordCompanionSupport(party:Combatant[],ownerId:string,target:C
     if(key==='rhino_clumsy'){
       const effect={name:'Clumsy' as const,value:1,expiresOnId:ownerId,expiresAt:'end' as const,durationRounds:2,sourceId:c.id};
       result=result.map(a=>a.id===c.id?{...a,supportBenefitActive:false}:
-        a.id===target.id&&!explicitConditionImmunity(a,effect)?{...a,conditions:addOrUpdateCondition(a.conditions,effect)}:a);
+        a.id===target.id?applyCombatConditionGrants(a,[effect]):a);
     }
     const type=key==='scorpion_poison'?'poison':key==='triceratops_gore'&&hasCondition(target,'Prone')?'bleed':undefined;
     if(type&&!damageTypeImmunity(target,type)){
-      result=result.map(a=>a.id===target.id?{...a,conditions:addOrUpdateCondition(a.conditions,
-        {name:'Persistent Damage',damageFormula:type==='bleed'?'1d8':'1d6',damageType:type,sourceId:c.id})}:a);
+      result=result.map(a=>a.id===target.id?applyCombatConditionGrants(a,[{name:'Persistent Damage',damageFormula:type==='bleed'?'1d8':'1d6',damageType:type,sourceId:c.id}]):a);
     }
   }
   return result;
