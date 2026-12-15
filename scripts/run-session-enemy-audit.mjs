@@ -122,6 +122,7 @@ try{
     ${censusMode?`
     const defaultParty=campaign.activePartyIds.map(id=>{const pc=campaign.roster.find(p=>p.id===id);if(!pc)throw Error('Missing active party member '+id);return pc;});
     import {probeOpeningScenes} from './src/lib/campaigns/openingSceneGreenlight';
+    import {probeSpecialHotspot,probePuzzle} from './scripts/campaign-sim/scenes';
     export const partyProjectionFailures=[];
     export const parties=sessions.flatMap(s=>Array.from({length:s.levelRange.max-s.levelRange.min+1},(_,i)=>{
       const level=s.levelRange.min+i;
@@ -152,12 +153,29 @@ try{
         return {session:s.sessionNumber,nodeId,sourceId:h.sourceId,level,...result};
       }):[]);
     }):undefined;
-    export const openingSceneProbes=${openingMode}?sessions.flatMap(s=>{
+    export const openingSceneProbes=${censusMode}?sessions.flatMap(s=>{
       const levels=[...new Set(parties.filter(p=>p.session===s.sessionNumber).map(p=>p.level))];
       return levels.flatMap(level=>{
         const roster=parties.filter(p=>p.session===s.sessionNumber&&p.level===level).flatMap(p=>p.characters);
         const party=defaultParty.map(p=>roster.find(c=>c.id===p.id)).filter(Boolean);
-        return probeOpeningScenes(s,level,party,roster);
+        const basic=probeOpeningScenes(s,level,party,roster);
+        const special=Object.entries(s.nodes).flatMap(([nodeId,node])=>{
+          if(node.type!=='exploration')return [];
+          const rows=(node.hotspots??[]).filter(h=>h.squeeze||h.utilitySpell).map(h=>{
+            const p=probeSpecialHotspot(h,party);
+            return {session:s.sessionNumber,level,nodeId,kind:'exploration-check',occurrence:h.id,name:h.label,
+              status:p.status==='resolved'?'scoped-pass':'blocked',issues:p.status==='resolved'?[]:['probe:special-hotspot:'+p.status+':'+(p.detail??'unknown')],detail:p.detail};
+          });
+          const puzzle=node.optionalPuzzle;
+          if(!puzzle)return rows;
+          const p=probePuzzle(puzzle,party,137);
+          return [...rows,{session:s.sessionNumber,level,nodeId,kind:'puzzle-mechanism',occurrence:puzzle.id,name:puzzle.title,
+            status:p.status==='solvable'?'scoped-pass':'blocked',issues:p.status==='solvable'?[]:['probe:puzzle-mechanism:'+(p.reason??'not-solved')],detail:p.kind}];
+        });
+        // Replace only the matching unprobed placeholder; do not duplicate
+        // the occurrence or let a special approach certify another check.
+        const replaced=new Set(special.map(p=>JSON.stringify([p.nodeId,p.kind,p.occurrence])));
+        return [...basic.filter(p=>!replaced.has(JSON.stringify([p.nodeId,p.kind,p.occurrence]))),...special];
       });
     }):undefined;
     `:''}
@@ -208,7 +226,7 @@ const {sessions,allSessionNumbers,creatures,saves,parties,partyProjectionFailure
   const enemyTurns=rawEnemyTurns.map(({authored,actor,...r})=>({...r,statblock:statblockIssues(authored,actor,authored.compendiumId?(archiveById.has(authored.compendiumId)?archiveStatistics(archiveById.get(authored.compendiumId)):undefined):undefined)}));
   const contentDni=JSON.parse(readFileSync(join(root,'src/data/compendium/content-dni.json'),'utf8'));
   if(contentDni.archiveRevision!==manifest.revision)throw Error('DNI catalog archive revision mismatch; review identities before refreshing');
-  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,enemyAbilities,enemyTurns,enemyArchive:archiveById,integrability,contentDni,hazardProbes});
+  const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,enemyAbilities,enemyTurns,enemyArchive:archiveById,integrability,contentDni,hazardProbes,sceneProbes:openingSceneProbes});
   if(openingMode){
     census.scope='Sessions 0–6; every authored iconic independently projected at each session level; campaign enemy and hazard placements counted once.';
     census.partyProjectionFailures=partyProjectionFailures;
