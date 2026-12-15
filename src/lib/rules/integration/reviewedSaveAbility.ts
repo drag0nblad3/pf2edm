@@ -30,6 +30,7 @@ import {spellEffectImmunity,spellCastingIssue} from './spellDisruption';
 import {resolveNativeSaveResponses,saveResponsePossible,saveResponseData,applyNativeSaveResponses,type SaveResponseReceipt} from './nativeSaveResponses';
 import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
 import {monsterHunterCandidates} from './monsterHunter';
+import {resolveSpellSave} from './spellChecks';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {createDamageWindows,damageWindowsForReceipt,damagePhase,resumeDamagePhase,type DamageDecision} from './nativeDamageWindows';
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
@@ -176,6 +177,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
         }
         if(isOwnedSaveAbility(d)&&d.traits.includes('mental')&&target.immunities?.some(i=>i.toLowerCase()==='mental'))return {kind:'skipped',detail:'immune'};
         return {kind:'resolved',check:resolveNativeSaveResponses(target,{save:d.save,traits:d.traits,magical:d.magical},(subject,natural,extra)=>{
+          if(isEnemySaveSpell(d))return resolveSpellSave(origin,subject,d.nativeAbility.spell,d.save,natural,d.dc,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,false,(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],{effectClock});
           const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...monsterHunterCandidates(subject,'Monster Warden',origin.id),...ancestryRecallSaveModifiers(subject,origin),...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,d.target.kind==='area',(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],origin.traits,{effectClock,damaging:d.damage.length>0||Object.values(d.outcomes).some(o=>!!o.persistent?.length),magical:d.magical,movement:movementSaveContext(d.outcomes),inflictsPersistentPoison:outcomeInflictsPersistentPoison(d.outcomes)});
           return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&subject.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[])};
         },roll,windows,fortuneEnabled)};
