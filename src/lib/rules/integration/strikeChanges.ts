@@ -1,3 +1,4 @@
+import {payResilientChassis} from './ancestryDamageReactions';
 import {SPEAKERS_PRIVILEGE,applySpeakerPrivilegeChange} from './speakerPrivilege';
 import {AFFIXED_WEAPON_ACTIVATION,applyAffixedWeaponActivation} from './affixedWeaponActivation';
 import {INNER_FIRE_CONTACT,applyInnerFireStrike} from './innerFireContact';
@@ -103,7 +104,13 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    if(!debit)throw Error('Strike debit unavailable');
    return applyCombatActionDebit(state,debit);
  }
- if(change.type==='strike.ferocity-choice'){
+ if(change.type==='strike.resilient-chassis'){
+    const actor=state.find(a=>a.id===change.entityId);
+    if(!actor||change.source.id!=='basic:strike'||typeof d.amount!=='number'||Object.keys(d).length!==1)throw Error('Invalid Resilient Chassis payment');
+    const amount=d.amount;
+    return state.map(a=>a.id===actor.id?payResilientChassis(a,amount):a);
+  }
+  if(change.type==='strike.ferocity-choice'){
    const actor=state.find(c=>c.id===change.entityId);
    if(!actor||actor.orcFerocityChoice===true)throw Error('Invalid Ferocity choice');
    return state.map(c=>c.id===actor.id?{...c,orcFerocityChoice:true}:c);
