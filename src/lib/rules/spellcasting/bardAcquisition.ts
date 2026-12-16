@@ -4,7 +4,7 @@ import { normalizeRulesName } from '../../pf2eRulesCompendium';
 // Player Core Bard: native builder grants, not inferred imported ownership.
 const museSpells: Readonly<Record<string,string>>={
   'maestro muse':'Soothe','enigma muse':'Sure Strike',
-  'polymath muse':'Phantasmal Minion','warrior muse':'Fear',
+  'polymath muse':'Phantasmal Minion','warrior muse':'Fear','trickster muse':'Biting Words',
 };
 export function bardMuseSpell(muse:string):string|undefined {
   return museSpells[muse.trim().toLowerCase()];
