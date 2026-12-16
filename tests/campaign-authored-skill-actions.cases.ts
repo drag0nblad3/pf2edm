@@ -396,5 +396,57 @@ for(const context of ['decipher-writing-glimpsed','decipher-writing-sealed'] as 
  assert.notEqual(resolveDialogueCheck(impression,[thaumaturge],'auto')?.label,'Esoteric Lore');
 }
 
+
+// The shared authored resolver settles both the preliminary check and final outcome.
+{
+ const actor={...lockActor,level:2,skills:{...lockActor.skills,diplomacy:{profRank:4 as const,modifier:8},crafting:{profRank:2 as const,modifier:8},intimidation:{profRank:2 as const,modifier:8}},feats:[classifyImportedFeat('Glad-Hand','Skill',2),classifyImportedFeat('Vicious Critique','Skill',1)]};
+ const meet:DialogueOption={id:'glad-intro',label:'Introduce yourself',skill:'diplomacy',checkAction:'make-impression',dc:18,outcomes:{success:'Welcomed',failure:'Refused'}};
+ let rolls=[10];
+ const quick=resolveDialogueAttempt(meet,[actor],actor.id,()=>rolls.shift()!);
+ assert.equal(quick?.succeeded,true);assert.equal(quick?.attemptMinutes,.1);assert.equal(rolls.length,0);
+ rolls=[2,10];const retry=resolveDialogueAttempt(meet,[actor],actor.id,()=>rolls.shift()!);
+ assert.equal(retry?.succeeded,true);assert.equal(retry?.attemptMinutes,1.1);assert.equal(rolls.length,0);
+ rolls=[2];const unowned=resolveDialogueAttempt(meet,[{...actor,feats:[]}],actor.id,()=>rolls.shift()!);
+ assert.equal(unowned?.succeeded,false);assert.equal(unowned?.attemptMinutes,undefined);assert.equal(rolls.length,0);
+ const coerce:DialogueOption={id:'criticize-wares',label:'Criticize the wares',skill:'intimidation',checkAction:'coerce',waresCritiqueDc:18,dc:18,outcomes:{success:'Agrees',failure:'Refuses'}};
+ rolls=[10,10];const critique=resolveDialogueAttempt(coerce,[actor],actor.id,()=>rolls.shift()!);
+ assert.equal(critique?.check.degree,'criticalSuccess');assert.equal(rolls.length,0);
+ rolls=[2,10];const penalty=resolveDialogueAttempt(coerce,[actor],actor.id,()=>rolls.shift()!);
+ assert.equal(penalty?.check.total,17);assert.equal(penalty?.succeeded,false);
+ rolls=[10];const unrelated=resolveDialogueAttempt({...coerce,waresCritiqueDc:undefined},[actor],actor.id,()=>rolls.shift()!);
+ assert.equal(unrelated?.check.degree,'success');assert.equal(rolls.length,0);
+}
+
+// Authored creature Recall Knowledge: actual selected Lore, exact ownership,
+// ordinary typed bonuses and original rolled degree. No change to fixed checks.
+{
+ const source=(name:string,category:'Skill'|'Archetype',level:number,id:string)=>({...classifyImportedFeat(name,category,level),category,publishedFeatSourceId:id,sourceLink:undefined});
+ const unmistakable=source('Unmistakable Lore','Skill',2,'feats:XvX1EyxWbbBF32NV');
+ const tactical=source('Tactical Acumen','Skill',2,'feats:d2opppdcH19LrAgy');
+ const lastwall=source('Lastwall Sentry Dedication','Archetype',2,'feats:bWYnjNa2RknMoibg');
+ const familiar=source('Familiar Foe','Skill',4,'feats:0UzxiSrTfVs0jvBa');
+ const actor={...lockActor,level:4,feats:[unmistakable,tactical,lastwall,familiar],skills:{...lockActor.skills,religion:{profRank:4 as const,modifier:4}},lores:[{name:'Warfare Lore',profRank:4 as const,modifier:10}]};
+ const creature:ExplorationHotspot={id:'recall-troop',label:'Identify troop',description:'Examine the troop',checkAction:'recall-knowledge-creature',skill:'religion',isSecret:true,targetTraits:['troop','undead'],dc:23,outcomes:{success:'Identified',failure:'Unknown',criticalFailure:'Misidentified'}};
+ const check=resolveExplorationCheck(creature,[actor],'auto')!;
+ assert.equal(check.label,'Warfare Lore');
+ assert.equal(check.dc,21);
+ assert.equal(check.modifier,11);
+ assert.equal(resolveExplorationAttempt(creature,check,()=>1)?.narrative,'Unknown');
+ assert.equal(resolveExplorationAttempt(creature,check,()=>1,1)?.narrative,'Misidentified');
+ const noFamiliar={...actor,feats:[unmistakable,tactical]};
+ assert.equal(resolveExplorationCheck(creature,[noFamiliar],'auto')?.modifier,10);
+ const noTactical={...actor,feats:[unmistakable]};
+ assert.equal(resolveExplorationCheck(creature,[noTactical],'auto')?.actionSkill,'religion');
+ assert.equal(resolveExplorationCheck({...creature,targetTraits:['beast']},[actor],'auto')?.actionSkill,'religion');
+ const loreOnly={...creature,targetTraits:['beast'],alternateLore:{names:['Warfare'],dc:21}};
+ assert.equal(resolveExplorationAttempt(loreOnly,resolveExplorationCheck(loreOnly,[noTactical],'auto'),()=>1)?.narrative,'Unknown');
+ const unowned={...noTactical,feats:[]};
+ assert.equal(resolveExplorationAttempt(loreOnly,resolveExplorationCheck(loreOnly,[unowned],'auto'),()=>1)?.narrative,'Misidentified');
+ const ordinary={...creature,checkAction:'recall-knowledge-ancient-history' as const};
+ assert.equal(resolveExplorationCheck(ordinary,[actor],'auto')?.actionSkill,'religion');
+ assert.equal(resolveExplorationCheck({...creature,isSecret:false},[actor],'auto'),undefined);
+ assert.equal(resolveExplorationCheck({...creature,targetTraits:undefined},[actor],'auto'),undefined);
+}
+
 import {verifyPassiveConcealment} from './campaign-passive-concealment.cases';
 verifyPassiveConcealment(lockActor);

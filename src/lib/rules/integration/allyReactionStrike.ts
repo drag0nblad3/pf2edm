@@ -1,3 +1,4 @@
+import {projectEnemyTemplate} from '../../pf2eRules';
 import {ordinaryEnemyHostileTarget} from '../combat/enemyAbilityLimits';
 import type {Combatant,EnemyAbility,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionInstance,ActionRequest,EventResolution,Json,RandomSource,ReactionDecision,RuleSource,StateChange} from '../core/contracts';
@@ -31,14 +32,16 @@ type Binding={source:RuleSource;ability:EnemyAbility;actions:2};
  * Similar-attack interpretation beyond explicit jaws/beaks stays manual. */
 export function bindAllyReactionStrike(actor:Combatant,id:string,g:StrikeGeometry):Binding|undefined{
  const placed=ownedEnemyPlacement(actor,g.encounter),root=placed?.compendiumId&&lookupCreature(placed.compendiumId);
- if(!placed||!root||placed.level!==actor.level||placed.appliedTemplate)return;
+ if(!placed||!root)return;
+ const projection=projectEnemyTemplate(actor,g.encounter,root.level);
+ if(!projection)return;
  const rows=root.abilities.filter(a=>a.actions===2&&a.action==='action'&&!a.traits.length&&
   /^The [\w -]+ makes a jaws Strike\. If it hits, an ally of their choice can spend a reaction to make a jaws Strike against the same target\. Allies with beaks or similar attacks can use those instead of jaws\.$/.test(a.text));
  for(const row of rows){
   const key=row.slug??row.name.toLowerCase().replace(/\s+/g,'-');
   if(id!==idFor(root.id,key))continue;
   const matches=(list:EnemyAbility[]|undefined)=>list?.filter(a=>a.ruleSlug===key&&a.name===row.name)??[];
-  const owned=matches(actor.abilities),authored=matches(placed.abilities);
+  const owned=matches(actor.abilities),authored=matches(projection.effective.abilities);
   if(owned.length!==1||authored.length!==1||!equal(owned[0],authored[0])||owned[0].description!==prefix+row.text||owned[0].actions!==2||owned[0].type!=='manual'||owned[0].traits?.length)return;
   return {source:{id,kind:'creature',name:row.name,origin:root.id},ability:owned[0],actions:2};
  }

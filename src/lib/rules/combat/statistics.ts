@@ -1,6 +1,7 @@
+import {enemyUnlistedSkillBase} from './actorAttributes';
 import {mountainMovementDefense} from './monkFeatRules';
 import {activeClassStance} from '../../earlyClassFeatures';
-import {lowHpSkillModifiers} from '../exploration/lowLevelSkillFeats';
+import {lowHpSkillModifiers,unnaturalWildernessStealthDefense} from '../exploration/lowLevelSkillFeats';
 import {investigationCheckModifier} from '../integration/investigatorLead';
 import {creatureSkillModifiers,forebearModifiers,feyTrackerModifiers} from './creatureContextClassFeats';
 import {mediumAwareness,farThrowPenalty,levelSixSaveModifiers} from './levelSixClassFeats';
@@ -56,7 +57,7 @@ import {pointBlankActive} from '../integration/fighterStances';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
 import { guidanceBonus, effectiveShieldWeapon, activeSkillStratagem, strikeRangeIncrement, barbarianEffectSaveBonus, adrenalineRushBonus, rangerPreyActive } from '../../playerRules';
-import { oracleCurseSaveModifiers, oracleCursePerceptionModifiers, oracleCurseAttackModifiers } from '../../oracleClass';
+import { oracleCurseSaveModifiers, oracleCursePerceptionModifiers, oracleCurseAttackModifiers, oracleWhispersAttackModifiers } from '../../oracleClass';
 import {combatAncestrySocialModifiers} from '../../ancestrySocialPassives';
 import {projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {untrainedCheckBonus} from '../exploration/untrainedImprovisation';
@@ -71,6 +72,7 @@ import {reviewedAncestrySaveModifiers,reviewedAncestrySaveDegree,ancestryWillDef
 import {earthbondSaveModifiers,ancestryEscapeModifiers,strixDefenderCheckModifiers,ancestrySenseMotiveModifiers} from '../../ancestryCombatPassives';
 import { monsterEffectSaveModifiers, monsterWillDefenseModifiers, type MonsterWillDefenseAction } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers,type WornDefenseContext } from '../imports/wornSaveModifiers';
+import {wornContextualSaveModifiers} from '../integration/wornResistanceEquipment';
 import {wornSkillModifiers,type WornCheckContext} from '../imports/wornItemModifiers';
 import { weaponHistoryProfile } from '../integration/weaponHistory';
 import {applyDegreeAdjustments,type DegreeAdjustment} from '../resolution/checks';
@@ -154,7 +156,7 @@ export function getEffectiveSkill(c: Combatant, skill: SkillKey,effectClock?:Com
 /** Shared check and DC decomposition. */
 function combatStatisticCandidates(c:Combatant,selector:SkillKey|'perception',conditions:readonly NumericModifier[],extra:readonly NumericModifier[],context:WornCheckContext={}){
  const worn=wornSkillModifiers(c,selector,context);
- const base=(selector==='perception'?c.perception:c.skills[selector]??0)-(worn?.included??0);
+ const base=(selector==='perception'?c.perception:c.skills[selector]??enemyUnlistedSkillBase(c,selector)??0)-(worn?.included??0);
  const candidates=[
    ...conditions,...(worn?.candidates??[]),...scopedClassModifiers(c,selector),...innovationArmorModifiers(c,selector,hasSuccessfulOverdrive(c)),
    // Curse of Torrential Knowledge: status penalty to Perception equal to cursebound.
@@ -242,6 +244,10 @@ export function resolveCombatPerceptionDC(c:Combatant,againstActorId?:string,ext
  const result=stackModifiers(candidates);
  return {base,total:base+result.total,dc:10+base+result.total,trace:result.trace};
 }
+/** Explicit opposing Stealth check only; other Perception DC consumers stay unchanged. */
+export function resolveStealthPerceptionDC(observer:Combatant,opponent:Combatant,extra:readonly NumericModifier[]=[]){
+ return resolveCombatPerceptionDC(observer,opponent.id,[...extra,...unnaturalWildernessStealthDefense(observer,opponent)]);
+}
 /** Mixed-sense legacy accessor, not a DC. */
 export function getEffectivePerception(c: Combatant): number {
   return resolveCombatPerceptionCheck(c,{hearingBased:true}).total;
@@ -312,6 +318,7 @@ export function getEffectiveAttackBonus(
     ...cooperationModifiers(attacker,target?.id),
     ...monsterHunterCandidates(attacker,'Monster Hunter',target?.id),
     ...oracleCurseAttackModifiers(attacker,weapon.isRanged),
+    ...oracleWhispersAttackModifiers(attacker,target?.id),
     ...chargeBonus(attacker),
     ...(opts?.extraModifiers??[]),
   ];
@@ -325,7 +332,6 @@ export function getEffectiveAttackBonus(
     candidates.push({source:'Disarmed',type:'circumstance',value:-2});
   if(opts?.includeGuidance&&attacker.side==='pc'&&hasCondition(attacker,'Guidance')&&hasCondition(attacker,'Guidance Armed'))
     candidates.push({source:'Guidance',type:'status',value:1});
-  if(target&&attacker.conditions.some(k=>k.name==='Whispers of Weakness'&&k.vsId===target.id))candidates.push({source:'Whispers of Weakness',type:'status',value:2});
   if(hasCondition(attacker,'Aided'))candidates.push({source:'Aided',type:'circumstance',value:getConditionValue(attacker,'Aided')||attacker.aidBonus||1});
   if(weapon.isRanged&&target){
     const dist=creatureDistanceFt(attacker,target);
@@ -391,6 +397,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
    ...classFeatSaveModifiers(c,effectTraits,originTraits),...constructHeartSaveModifiers(c,effectTraits,wornContext),
    ...sparklingTargeSaveModifiers(c,wornContext?.magical),
    ...worn.candidates,
+   ...wornContextualSaveModifiers(c,save,effectTraits,wornContext?.spellOrigin),
    ...scopedClassModifiers(c,save,{originTraits}),
    ...combatConditionCandidates(c,save,undefined,undefined,effectTraits),
    ...timedConsumableSaveDrawbacks(c.conditions,save,effectTraits),
@@ -401,7 +408,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
    ...(effectTraits?.some(t=>t.trim().toLowerCase()==='fear')?dockhandSwigModifiers(c,'fear-save'):[]),
    {source:'Reinforced',type:'status',value:hasCondition(c,'Reinforced')?1:0},
    {source:'Cobra Stance',type:'circumstance',value:save==='fortitude'?stanceFortitudeBonus(c):0},
-   ...oracleCurseSaveModifiers(c,save),
+   ...oracleCurseSaveModifiers(c,save,{effectTraits,forcedMovement:wornContext?.forcedMovement}),
    ...extra,
  ],adjustments);
  return {base:c.saves[save],total:c.saves[save]-worn.included+resolved.total,trace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,wornIssues:worn.issues,featIssues:owned.issues};
@@ -441,7 +448,7 @@ export function resolveRolledEffectSave(
   traits?:readonly string[],
   extra:readonly NumericModifier[]=[],
   originTraits?:readonly string[],
-  contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext;damaging?:boolean;affliction?:AfflictionSaveContext;movement?:MovementSaveContext;inflictsPersistentPoison?:boolean;magical?:boolean;hostileEffect?:boolean}={}
+  contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext;damaging?:boolean;affliction?:AfflictionSaveContext;movement?:MovementSaveContext;inflictsPersistentPoison?:boolean;magical?:boolean;hostileEffect?:boolean;spellOrigin?:WornDefenseContext['spellOrigin']}={}
 ){
  const normalized=traits?.map(t=>t.trim().toLowerCase());
  const fear=normalized?.includes('fear')??false;
@@ -458,7 +465,7 @@ export function resolveRolledEffectSave(
  ),
    {source:'effect:save-fear',type:'status',value:fear?Math.max(statusBonus(c,'save-fear'),heldImplementBonus(c,'regalia')):0},
    {source:'effect:soothe',type:'status',value:mental?getConditionValue(c,'Soothe'):0},
- ],originTraits,contributions.modifierAdjustments,contributions.effectClock,contributions.affliction,{...contributions.movement,magical:contributions.magical});
+ ],originTraits,contributions.modifierAdjustments,contributions.effectClock,contributions.affliction,{...contributions.movement,magical:contributions.magical,spellOrigin:contributions.spellOrigin});
  const rollTotal=natural+result.total;
  const rawDegree=evaluateDegreeOfSuccess(natural,rollTotal,dc);
  const degree=applySaveFeatures(c,save,rawDegree,{fear,traits:normalized,originTraits,inflictedConditions:contributions.movement?.inflictedConditions,hostileEffect:contributions.hostileEffect});

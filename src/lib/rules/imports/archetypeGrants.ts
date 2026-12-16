@@ -1,6 +1,7 @@
 import type {NumericModifier} from '../resolution/modifiers';
 import type {ImportedFeat,Combatant,SkillKey} from '../../../types/pf2e';
 import links from '../../../data/compendium/feats-source-links.json';
+import catalog from '../../../data/compendium/feats.json';
 import {isDniFeat,isDniSpell} from '../../compendium/contentDni';
 
 /** Native literal follow-up grants from the pinned archive. A matching display
@@ -127,12 +128,21 @@ const grants={
 export function reviewedActionDedication(feat:{n:string;sourceId?:string}){
  return [grants.reactiveShield,grants.doubleSlice,grants.quickDraw].some(g=>g.feat.id===feat.sourceId&&g.feat.name===feat.n&&!isDniFeat(feat.n,g.feat.id));
 }
+const publishedFeats=catalog as unknown as Readonly<Record<string,{n:string;l:number;t:readonly string[];sourceId?:string}>>;
+const publishedLinks=links.matches as Readonly<Record<string,string>>;
+function publishedArchetypeSkillSource(spec:Root):boolean{
+ const key=spec.name.toLowerCase();
+ if(!Object.hasOwn(publishedFeats,key))return false;
+ const row=publishedFeats[key];
+ const source=row.sourceId??(Object.hasOwn(publishedLinks,key)?publishedLinks[key]:undefined);
+ return source===spec.id&&row.n===spec.name&&row.l===spec.level&&row.t.includes('archetype')&&row.t.includes('skill');
+}
 export function ownedArchetypeGrant(owner:GrantOwner,key:keyof typeof grants){
  if(owner.side!=='pc'||!Number.isSafeInteger(owner.level))return;
- // These published archetype skill feats may occupy a normal skill slot.
- const skillSources=new Set(['feats:wpqKltAoJjRQgWow','feats:B2sX3irC8DEH7JyY','feats:5qXw5Gl9TxbPMZLB','feats:Rgx0AJoX6k6HcC7Q']);
+ // The pinned compendium, not a second hand-maintained list, determines
+ // whether this exact archetype source can occupy a normal skill slot.
  const owned=(spec:Root)=>{
-  const rows=(owner.feats??[]).filter(f=>f.name===spec.name&&(f.category==='Archetype'||f.category==='Skill'&&skillSources.has(spec.id))&&
+  const rows=(owner.feats??[]).filter(f=>f.name===spec.name&&(f.category==='Archetype'||f.category==='Skill'&&publishedArchetypeSkillSource(spec))&&
    Number.isSafeInteger(f.level)&&f.level>=spec.level&&f.level<=owner.level!&&
    (f.sourceLink?f.sourceLink.documentId===spec.id&&f.sourceLink.revision===links.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===spec.id):f.publishedFeatSourceId===spec.id)&&
    !isDniFeat(f.name,spec.id));

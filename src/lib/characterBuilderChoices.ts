@@ -1,4 +1,6 @@
 import {validApparitions} from './animistApparitions';
+import {nativeEidolonPreset} from './companionPresets';
+import {dragonEidolonSkills,dragonEidolonTradition,type DragonBreathChoice} from './rules/integration/eidolonBreathChoice';
 import {validTaggedConstructionChoices,taggedStartingSkills} from './taggedClassChoices';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import {
@@ -73,7 +75,9 @@ export function builderLockedSkillGrants(draft:CharacterBuilderDraft):SkillKey[]
  const method=investigatorMethodologySkill(cls.name,draft.subclassName,draft.investigatorMethodologySkill);
  const way=gunslingerWay(cls.name,draft.subclassName);
  const deity=selectedChampionDeity(cls.name,draft.subclassName,draft.championDeity);
- return [...cls.autoSkills,...(deity?[deity.skill]:[]),...(draft.taggedClassChoices?.length?taggedStartingSkills(cls.name,draft.taggedClassChoices):way?[way.skill]:[]),...(method?[method]:[]),...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),...(cls.name==='Witch'?[witchPatron(draft.subclassName)?.skill].filter((k):k is SkillKey=>!!k):[]),...(cls.name==='Oracle'&&oracleMysteryName(draft.subclassName)?[ORACLE_MYSTERIES[oracleMysteryName(draft.subclassName)!].skill]:[]),bg.trainedSkill];
+ const preset=cls.name==='Summoner'?nativeEidolonPreset(draft.subclassName):undefined;
+ const fixedSkills=cls.name==='Summoner'?(preset?.subtype==='Dragon Eidolon'?['intimidation',dragonEidolonSkills[dragonEidolonTradition(draft.dragonBreathChoice)]] as SkillKey[]:preset?.summonerSkills??[]):cls.autoSkills;
+ return [...fixedSkills,...(deity?[deity.skill]:[]),...(draft.taggedClassChoices?.length?taggedStartingSkills(cls.name,draft.taggedClassChoices):way?[way.skill]:[]),...(method?[method]:[]),...(order?[order.skill]:[]),...racketSkills,...swashbucklerStyleSkill(cls.name,draft.subclassName),...(sorcererBloodline(cls.name,draft.subclassName)?.skills ?? []),...(cls.name==='Witch'?[witchPatron(draft.subclassName)?.skill].filter((k):k is SkillKey=>!!k):[]),...(cls.name==='Oracle'&&oracleMysteryName(draft.subclassName)?[ORACLE_MYSTERIES[oracleMysteryName(draft.subclassName)!].skill]:[]),bg.trainedSkill];
 }
 export function builderLockedSkills(draft:CharacterBuilderDraft):Set<SkillKey>{
  return new Set(builderLockedSkillGrants(draft));
@@ -125,22 +129,21 @@ export function selectedRangerWardenSpells(draft: CharacterBuilderDraft): string
 
 export function resolveClassTradition(
   cls: ClassOption,
-  subclassName: string
+  subclassName: string,
+  dragonChoice?:DragonBreathChoice
 ): 'arcane' | 'divine' | 'occult' | 'primal' | undefined {
   const bloodline = sorcererBloodline(cls.name, subclassName);
   if (bloodline) return bloodline.tradition;
   const sub = subclassName.toLowerCase();
   if(cls.name==='Witch'){const patron=witchPatron(subclassName);if(patron)return patron.tradition;}
+  if(cls.name==='Summoner'){
+    const preset=nativeEidolonPreset(subclassName);
+    return preset?.subtype==='Dragon Eidolon'?dragonEidolonTradition(dragonChoice):preset?.tradition;
+  }
   if (sub.includes('divine')) return 'divine';
   if (sub.includes('primal')) return 'primal';
   if (sub.includes('occult')) return 'occult';
   if (sub.includes('arcane')) return 'arcane';
-  if (cls.name === 'Summoner') {
-    if (sub.includes('beast')) return 'primal';
-    if (sub.includes('angel')) return 'divine';
-    if (sub.includes('phantom')) return 'occult';
-    return 'arcane';
-  }
   return cls.tradition;
 }
 

@@ -4,7 +4,8 @@ import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {loadArchive,resolveReference} from '../scripts/foundry-content-automation.mjs';
 import {EIDOLON_PRESETS,NATIVE_EIDOLON_SOURCE_IDS,createEidolon,rescaleCompanionToLevel} from '../src/lib/pf2eCompanions';
-import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {createRecommendedDraft,buildCharacterSheetFromDraft,builderLockedSkills,builderFreeSkillBudget} from '../src/lib/pf2eBuilderData';
+import {freshBuilderRankBase} from '../src/lib/characterBuilderDefaults';
 import {parsePathbuilderJson,sliceCharacterFromBlueprint} from '../src/lib/pathbuilderParser';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import type {CharacterSheet,CombatEncounterData} from '../src/types/pf2e';
@@ -30,6 +31,16 @@ assert.equal(resolveReference(cls.system.items['oig4n'].uuid,archive).targetId,e
 assert.ok(expertise.system.description.value.includes('Their proficiency rank for unarmed attacks increases to expert.'));
 const encounter:CombatEncounterData={id:'eidolon-progression',title:'Eidolon',subtitle:'Fixture',description:'Linked native companions',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
 for(const preset of EIDOLON_PRESETS){
+ const source=record('class-features-001.jsonl',NATIVE_EIDOLON_SOURCE_IDS[preset.subtype]);
+ const rules=source.system.rules as {key:string;path?:string;value?:unknown;choices?:{value:{skill:string;tradition:string}}[]}[];
+ const skills=rules.filter(r=>r.key==='ActiveEffectLike'&&r.path?.startsWith('system.skills.')&&r.value===1).map(r=>{
+  if(r.path!.includes('{item|'))return rules.find(r=>r.key==='ChoiceSet')?.choices?.find(c=>c.value.tradition===preset.tradition)?.value.skill;
+  return r.path!.split('.')[2];
+ });
+ assert.deepEqual([...preset.summonerSkills].sort(),skills.sort(),preset.subtype+' source skill grants');
+ const traditionRule=rules.find(r=>r.path==='flags.system.eidolon.tradition');
+ assert.ok(traditionRule);
+ if(typeof traditionRule.value==='string'&&!traditionRule.value.startsWith('{'))assert.equal(preset.tradition,traditionRule.value);
  const seed=createEidolon(preset.subtype,1,30);
  for(const level of [1,2,3,4,5,10,11,13,20]){
   const eid=createEidolon(preset.subtype,level,30);
@@ -48,7 +59,16 @@ for(const preset of EIDOLON_PRESETS){
   assert.equal(scaled.maxHp,50);
  }
  for(const level of [1,2,3,4,5]){
-  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Summoner',level),subclassName:preset.subtype,attachCompanion:true,companionKind:'eidolon',companionSubtype:preset.subtype,selectedFeats:[]});
+  const draft={...createRecommendedDraft('Summoner',level),subclassName:preset.subtype,attachCompanion:true,companionKind:'eidolon' as const,companionSubtype:preset.subtype,selectedFeats:[],trainedSkills:[]};
+  const sheet=buildCharacterSheetFromDraft(draft);
+  const locked=builderLockedSkills(draft),preview=freshBuilderRankBase(draft);
+  for(const skill of preset.summonerSkills){
+   assert.ok(locked.has(skill),preset.subtype+' '+skill);
+   assert.equal(sheet.skills[skill].profRank,2,preset.subtype+' '+skill+' trained only');
+   assert.equal(preview.skills[skill],2);
+  }
+  assert.equal(sheet.spellcasters[0].tradition,preset.tradition);
+  assert.equal(builderFreeSkillBudget(draft,0),3+3-locked.size);
   const eid=sheet.companions!.find(c=>c.kind==='eidolon')!;
   const actor=initializeCombatants([JSON.parse(JSON.stringify(sheet)) as CharacterSheet],encounter,[]).find(c=>c.id==='comb-comp-'+eid.id)!;
   assert.equal(sheet.perception,sheet.attributes.wis+level+(level>=3?4:2));
@@ -138,7 +158,7 @@ import {resolveDamagePackets} from '../src/lib/damagePackets';
  assert.equal(resolved.total,8);
 }
 
-import {DRAGON_BREATH,DRAGON_EIDOLON,validDragonBreathChoice} from '../src/lib/rules/integration/eidolonBreathChoice';
+import {DRAGON_BREATH,DRAGON_EIDOLON,validDragonBreathChoice,dragonBreathTypesFor,dragonEidolonTraditions,dragonEidolonSkills} from '../src/lib/rules/integration/eidolonBreathChoice';
 import {eidolonDragonBreathSpec,canEidolonDragonBreath} from '../src/lib/rules/integration/eidolonDragonBreath';
 import {routePlayerSaveAbility} from '../src/lib/rules/integration/playerSaveAbilities';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
@@ -253,3 +273,27 @@ import {pendingCombatPrompt} from '../src/lib/rules/integration/combatPrompt';
  assert.equal(declined.snapshot.state.find(c=>c.id===phantom.id)?.reactionAvailable,true);
  assert.equal(declined.snapshot.state.find(c=>c.id===master.id)?.currentHp,done.snapshot.state.find(c=>c.id===master.id)?.currentHp);
 }
+
+ // All published Dragon Eidolon traditions use the same acquired native ability.
+ for(const tradition of dragonEidolonTraditions){
+  const damageType=tradition==='arcane'?'force':tradition==='divine'?'spirit':tradition==='occult'?'mental':'fire';
+  const choice={shape:'cone',damageType,tradition} as const;
+  assert.ok(validDragonBreathChoice(choice));
+  for(const other of ['force','spirit','mental'] as const)assert.equal(validDragonBreathChoice({...choice,damageType:other}),dragonBreathTypesFor(tradition).includes(other));
+  const draft={...createRecommendedDraft('Summoner',3),subclassName:'Dragon Eidolon',attachCompanion:true,companionKind:'eidolon' as const,companionSubtype:'Dragon Eidolon',dragonBreathChoice:choice,selectedFeats:[],trainedSkills:[]};
+  const pc=buildCharacterSheetFromDraft(draft);
+  assert.equal(pc.spellcasters[0].tradition,tradition);
+  assert.ok(builderLockedSkills(draft).has(dragonEidolonSkills[tradition]));
+  assert.equal(pc.skills[dragonEidolonSkills[tradition]].profRank,2);
+  const companion=pc.companions!.find(c=>c.kind==='eidolon')!;
+  assert.deepEqual(companion.dragonBreathChoice,choice);
+  const state=initializeCombatants([pc],encounter,[]);
+  const dragon=state.find(c=>c.companionKind==='eidolon')!,master=state.find(c=>c.id===dragon.masterCombatantId)!;
+  const spec=eidolonDragonBreathSpec(state,dragon);
+  assert.equal(spec?.damageType,damageType);
+  assert.deepEqual(spec?.traits,[tradition,damageType]);
+  assert.equal(spec?.dc,master.spellcasters!.find(s=>s.tradition===tradition)!.spellDC);
+  const different=dragonEidolonTraditions.find(t=>t!==tradition)!;
+  assert.equal(eidolonDragonBreathSpec(state,{...dragon,dragonBreathChoice:{shape:'cone',damageType:'fire',tradition:different}}),undefined);
+  assert.ok(eidolonArmorAuthorityIssue(state.map(c=>c.id===dragon.id?{...c,dragonBreathChoice:{shape:'cone',damageType:'fire',tradition:different}}:c),expectedEidolonArmor([pc])));
+ }

@@ -1,3 +1,4 @@
+import {creatureTemplateAdjustment,templateMaximumHp} from '../core/creatureTemplate';
 import type {Combatant,CombatEncounterData,EnemyStatblock,GridTile,MonsterSaveRoot} from '../../../types/pf2e';
 import {SeededRandom} from '../core/transactionSupport';
 import {buildTileMap,nearestLegalAnchor,getTileElevationFt} from '../combat/gridGeometry';
@@ -42,12 +43,11 @@ export function archiveStatistics(npc:{system?:Record<string,any>}):ArchiveStati
   saves:{fortitude:n(s?.saves?.fortitude?.value),reflex:n(s?.saves?.reflex?.value),will:n(s?.saves?.will?.value)}};
  return [out.level,out.ac,out.maxHp,out.perception,...Object.values(out.saves)].some(Number.isNaN)?null:out;
 }
-/** Weak/Elite adjustment per GM Core, mirroring applySubtierTemplate. */
+/** Apply the one template policy to independently acquired archive numbers. */
 function templated(base:ArchiveStatistics,template?:'weak'|'elite'):ArchiveStatistics{
  if(!template)return base;
- const elite=template==='elite',d=elite?2:-2,l=base.level;
- const hp=elite?(l<=1?10:l<=4?15:l<=19?20:30):-(l<=2?10:l<=5?15:l<=20?20:30);
- return {level:elite?l+(l<=0?2:1):l-(l===1?2:1),ac:base.ac+d,maxHp:base.maxHp+hp,perception:base.perception+d,
+ const {delta:d,level}=creatureTemplateAdjustment(template,base.level);
+ return {level,ac:base.ac+d,maxHp:templateMaximumHp(template,base.level,base.maxHp),perception:base.perception+d,
   saves:{fortitude:base.saves.fortitude+d,reflex:base.saves.reflex+d,will:base.saves.will+d}};
 }
 export function statblockIssues(authored:EnemyStatblock,actor:Combatant|undefined,archive?:ArchiveStatistics|null):string[]{

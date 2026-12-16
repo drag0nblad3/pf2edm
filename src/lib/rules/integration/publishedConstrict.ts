@@ -1,3 +1,4 @@
+import {verifiedTemplateModifier} from '../core/creatureTemplate';
 import type {Combatant} from '../../../types/pf2e';
 import type {HeldDamagePolicy} from './heldDamageDefinitions';
 import {ownedSenseSource} from './publishedSenseSource';
@@ -33,7 +34,7 @@ export function publishedConstrictProfile(a:Combatant):(HeldDamagePolicy&{delta:
  if(grabs.length!==1||grabs[0].effect!=='grab')return;
  const grab=grabs[0],w=a.weapons.find(v=>v.id===grab.weaponId);
  if(!w||!reviewedGrabWeapon(a,w))return;
- const delta=w.attackBonus-grab.attackBonus;
- if(![-2,0,2].includes(delta))return;
+ const delta=verifiedTemplateModifier(a.effectiveCreatureTemplate,w.attackBonus-grab.attackBonus);
+ if(delta===undefined)return;
  return {save:'fortitude',dice:primary.dice,die:primary.die,bonus:primary.bonus,damageType:primary.type as HeldDamagePolicy['damageType'],dc:Number(m[3]),...(secondary?{secondary:{...secondary,type:'acid' as const}}:{}),attack:false,require:'hold',holdModifiers:[],delta,weaponId:w.id};
 }

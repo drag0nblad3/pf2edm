@@ -505,8 +505,8 @@ function useSessionRunnerController({
 
     awardSessionMilestoneXp(session,currentNodeId,currentNode,targetId,target,awardXp);
 
-    const travel=sceneTravel(currentNode,target,visitedNodes.includes(targetId));
-    if(travel.minutes>0)advanceClockWithFatigue(travel.minutes,`Travel to ${target.title} (${formatDuration(travel.minutes)}; ${travel.basis==='authored'?'authored':'estimated'}).`);
+    const travel=sceneTravel(currentNode,target,visitedNodes.includes(targetId),false,liveParty);
+    if(travel.minutes>0)advanceClockWithFatigue(travel.minutes,`Travel to ${target.title} (${formatDuration(travel.minutes)}; ${travel.basis==='authored'?'authored':'estimated'}${travel.hustleMinutes?'; Hustle '+formatDuration(travel.hustleMinutes):''}).`);
     if(activeLeadTime&&(target.id===activeLeadTime.hubId||target.type==='hub'||target.type==='debrief')){
       const remaining=remainingLeadMinutes(activeLeadTime,clockNow());
       if(remaining>0)advanceExplorationTime(remaining,'Complete reserved lead time');
@@ -615,7 +615,7 @@ function useSessionRunnerController({
   const {handleSpiritBond,handleSpiritSeverance}=createSessionSpiritActions({party:liveParty,sessionId:session.id,scene:currentNode,availability:currentRestRules.availability,clock:restClock,nowSeconds:()=>campaignElapsedSeconds(campaign,{sessionId:session.id,clock:restClock}),blocked:()=>nodeNow.current!==currentNodeId||settling||hazard.hazardBusy||!!pendingHazardIssue(simpleHazardStates)||!restrictedAuthority.ok||!!afflictionBoundary.pending||!!afflictionBoundary.error,clockNow,advanceClockWithFatigue,setPartyDaily});
   const previewTravel=(targetId:string)=>{
     const target=session.nodes[routeFor(targetId)?.targetNodeId??targetId];
-    return target?sceneTravel(currentNode,target,visitedNodes.includes(target.id)):undefined;
+    return target?sceneTravel(currentNode,target,visitedNodes.includes(target.id),false,liveParty):undefined;
   };
   const waitInScene=(minutes:number)=>{
     if(!currentNode||['combat','chase','influence','infiltration','debrief'].includes(currentNode.type)||currentRestRules.availability==='none')return;
@@ -675,7 +675,7 @@ function useSessionRunnerController({
       if(!hs.isSecret)playSfx('miss');
     }
 
-    const minutes=hotspotMinutes(hs,check?.actor,check?.actionSkill);
+    const minutes=result.attemptMinutes??hotspotMinutes(hs,check?.actor,check?.actionSkill);
     const paid=(!check||!result.check||useAssurance||!settleExplorationInspection(actor,hs.checkAction,minutes))?minutes:0;
     const duration=paid+(follow?.check?.degree?0.1:0);
     const extra=succeeded&&check&&result.check?settleAuthoredLead(actor,hs,duration):0;
@@ -781,7 +781,7 @@ function useSessionRunnerController({
       if(!secret)playSfx('miss');
     }
 
-    const minutes=dialogueMinutes(opt,actor,outcome.actionSkill);
+    const minutes=outcome.attemptMinutes??dialogueMinutes(opt,actor,outcome.actionSkill);
     const paid=settleExplorationInspection(actor,opt.checkAction,minutes)?0:minutes;
     const extra=settleAuthoredLead(actor,opt,paid,true);
     advanceExplorationTime(paid+extra,`Conversation: ${turn.speakerName}`);

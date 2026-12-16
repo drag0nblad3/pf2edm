@@ -281,3 +281,12 @@ import {footprintWidth} from '../src/lib/rules/combat/gridGeometry';
 console.log('Living Waterfall Wave -> shared native Push/Pull, displacement and no MAP passed');
 
 import './rules-atomic-strike.dragon-maneuvers.cases';
+
+import {applySubtierTemplate} from '../src/lib/pf2eRules';
+{
+ const base={...sourced,level:0,maxHp:7};
+ const weak=applySubtierTemplate(base,'weak');
+ const actor={...reinforcement,level:weak.level,ac:weak.ac,maxHp:weak.maxHp,perception:weak.perception,saves:weak.saves,effectiveCreatureTemplate:'weak' as const};
+ assert.equal(weak.maxHp,4);
+ assert.deepEqual(statblockIssues(weak,actor,{level:base.level,ac:base.ac,maxHp:base.maxHp,perception:base.perception,saves:base.saves}),[]);
+}
