@@ -19,7 +19,11 @@ const assassin={id:'feats:iBmqKjsq4iTtoqvl',name:'Assassin Dedication',level:2};
 const bountyHunter={id:'feats:tKaesXO5nlZ2sspx',name:'Bounty Hunter Dedication',level:2};
 const beastmaster={id:'feats:wdmUH6hdat7jpEWt',name:'Beastmaster Dedication',level:2};
 const cavalier={id:'feats:5Q69PI8jdQVkb1ZT',name:'Cavalier Dedication',level:2};
+const dandy={id:'feats:4M5zIlJ8EvjQDtg9',name:'Dandy Dedication',level:2};
 const grants={
+ dandy:{feat:dandy},
+ gossipLore:{root:dandy,feat:{id:'feats:7jqBwXq9jVsghCva',name:'Gossip Lore',level:4}},
+ marshal:{feat:{id:'feats:MYzRfNExDYp25rro',name:'Marshal Dedication',level:2}},
  familiarMaster:{feat:{id:'feats:4zaU3GlTGMNqLFS8',name:'Familiar Master Dedication',level:2}},
  beastmaster:{feat:beastmaster},
  cavalier:{feat:cavalier},
