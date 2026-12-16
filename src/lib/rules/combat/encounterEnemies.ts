@@ -1,5 +1,5 @@
 import {stackModifiers} from '../resolution/modifiers';
-import {followExpertItemModifiers} from './encounterExplorationSetup';
+import {followExpertItemModifiers,followExpertUntrainedProficiency} from './encounterExplorationSetup';
 import {ancestryInitiativeTiePriority} from '../../ancestryFeatEffects';
 import {reconcileWaterbound,waterboundReactionBlocked} from '../integration/monsterWaterbound';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -204,7 +204,7 @@ export function applyPostSpawnExploration(
       const items=sheet?followExpertItemModifiers(sheet):[];
       const proficiency=sheet&&sheet.skills.stealth.profRank===0&&owner.skillRanks?.stealth===0&&
         check.base===sheet.attributes.dex&&owner.level===sheet.level
-        ?[{source:'exploration:follow-the-expert',type:'proficiency' as const,value:owner.level}]:[];
+        ?[{source:'exploration:follow-the-expert',type:'proficiency' as const,value:followExpertUntrainedProficiency(sheet)}]:[];
       const modifiers=stackModifiers([...check.trace.map(t=>t.modifier),...items,...proficiency]);
       return {owner,modifier:check.base+modifiers.total};
     });
