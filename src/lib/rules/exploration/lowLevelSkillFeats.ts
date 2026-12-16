@@ -1,6 +1,8 @@
 import type {ImportedFeat,SkillKey,CharacterSheet,ExplorationHotspot} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {isDniFeat} from '../../compendium/contentDni';
+import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
+import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import links from '../../../data/compendium/feats-source-links.json';
 import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkills';
 
@@ -43,9 +45,17 @@ export function lowHpSkillModifiers(owner:LoreOwner&{currentHp:number;maxHp:numb
 export function freshIngredientsBonus(owner:Owner,wilderness:boolean):number{
  return ownsLowLevelSource(owner,lowLevelSkillSources.fresh,2,'Skill')&&ownsLowLevelSource(owner,lowLevelSkillSources.herbalist,2,'Archetype')?(wilderness?4:2):0;
 }
-export function followerCircumstance(owner:Owner,rank:number):number{
+type ExpertLeader=Owner&{ancestry?:string;heritage?:string;playerAncestry?:string;playerHeritage?:string;sourceCharacterId?:string;masterCombatantId?:string};
+const expertDrillSergeant={feat:'Expert Drill Sergeant',sourceId:'feats:Fj3ufCawOM6fZB24'};
+export function followerCircumstance(owner:Owner,rank:number,leader?:ExpertLeader):number{
  if(rank!==4&&rank!==6&&rank!==8)return 0;
- return rank/2+(rank<8&&ownsLowLevelSource(owner,lowLevelSkillSources.keenFollower,3,'General')?1:0);
+ const keen=rank<8&&ownsLowLevelSource(owner,lowLevelSkillSources.keenFollower,3,'General')?rank/2+1:rank/2;
+ // The actual leading expert owns this grant, not the follower. Both
+ // benefits replace the same circumstance bonus rather than stacking.
+ const drilling=leader&&(!leader.side||leader.side==='pc'&&!!leader.sourceCharacterId)&&!leader.masterCombatantId&&
+  matchesAncestryFeat(['hobgoblin'],leader.playerAncestry??leader.ancestry??'',leader.playerHeritage??leader.heritage??'')&&
+  (ownedFixedAncestrySource(leader.feats??[],leader.level,expertDrillSergeant,links.revision)?.level??0)>=5;
+ return Math.max(keen,drilling&&rank<8?rank/2+1:rank/2);
 }
 /** Exact authored target/action context, not a global skill bonus. */
 export function contextualLowLevelSkillModifiers(owner:CharacterSheet,hotspot:ExplorationHotspot,skill:SkillKey):NumericModifier[]{

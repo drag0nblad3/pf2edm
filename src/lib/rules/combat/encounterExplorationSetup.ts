@@ -86,7 +86,7 @@ export function followExpertUntrainedProficiency(pc:CharacterSheet):number{
 export function followExpertStealth(pc:CharacterSheet,avoidNoticeExpert:CharacterSheet,initCircBonus:number){
   // Follow the Expert grants level if untrained and a rank bonus.
   const expertRank = avoidNoticeExpert.skills?.stealth?.profRank ?? 4;
-  const followCirc = followerCircumstance(pc,expertRank);
+  const followCirc = followerCircumstance(pc,expertRank,avoidNoticeExpert.skills?.stealth?.profRank===expertRank?avoidNoticeExpert:undefined);
   const ownStealth = pc.skills?.stealth;
   const effectiveStealth =
     ownStealth && ownStealth.profRank > 0

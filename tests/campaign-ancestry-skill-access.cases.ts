@@ -8,6 +8,7 @@ import {ancestralLongevity,agelessSpirit,ancestryPreparedSkillOptions,validAnces
 import {effectiveExplorationSkillRank,projectExplorationTemporarySkill} from '../src/lib/rules/integration/temporaryMutagenSkills';
 import {resolveSqueeze,squeezeEligibility} from '../src/lib/rules/exploration/squeeze';
 import {followExpertStealth} from '../src/lib/rules/combat/encounterExplorationSetup';
+import {followerCircumstance} from '../src/lib/rules/exploration/lowLevelSkillFeats';
 import {skillOutcomeContributions} from '../src/lib/rules/exploration/skillOutcomeRules';
 import {explorationSkillModifier} from '../src/lib/rules/exploration/untrainedImprovisation';
 export function verifyAncestrySkillAccess(lock:ExplorationHotspot,lockActor:CharacterSheet,noviceLock:CharacterSheet){
@@ -17,6 +18,22 @@ assert.equal(followExpertStealth(watched,leader,0).effectiveStealth,5);
 assert.equal(followExpertStealth({...watched,feats:[]},leader,0).effectiveStealth,3);
 assert.equal(followExpertStealth({...watched,ancestry:'Human'},leader,0).effectiveStealth,3);
 assert.equal(followExpertStealth({...watched,skills:{...watched.skills,stealth:{modifier:5,profRank:2}}},leader,0).effectiveStealth,5);
+const drillFeat={...classifyImportedFeat('Expert Drill Sergeant','Ancestry',5),slot:'Ancestry Feat 5'};
+const drillLeader={...leader,ancestry:'Hobgoblin',heritage:'Other',level:5,feats:[drillFeat]};
+assert.equal(followExpertStealth(watched,drillLeader,0).totalCirc,3);
+assert.equal(followExpertStealth(watched,drillLeader,4).totalCirc,4);
+assert.equal(followerCircumstance(watched,6,drillLeader),4);
+assert.equal(followerCircumstance(watched,8,drillLeader),4);
+assert.equal(followerCircumstance(watched,2,drillLeader),0);
+for(const invalid of [{...drillLeader,feats:[]},{...drillLeader,ancestry:'Human'},{...drillLeader,level:4},{...drillLeader,feats:[{...drillFeat,slot:undefined}]},{...drillLeader,feats:[{...drillFeat,sourceLink:undefined,publishedFeatSourceId:undefined}]}])
+ assert.equal(followExpertStealth(watched,invalid,0).totalCirc,2);
+const keen={...watched,level:5,feats:[{...classifyImportedFeat('Keen Follower','General',3),slot:'General Feat 3'}]};
+assert.equal(followerCircumstance(keen,4,drillLeader),3);
+assert.equal(followerCircumstance(keen,6,drillLeader),4);
+const combatLeader={side:'pc',sourceCharacterId:drillLeader.id,playerAncestry:'Hobgoblin',playerHeritage:'Other',level:5,feats:[drillFeat]};
+assert.equal(followerCircumstance(watched,4,combatLeader),3);
+assert.equal(followerCircumstance(watched,4,{...combatLeader,sourceCharacterId:undefined}),2);
+assert.equal(followerCircumstance(watched,4,{...combatLeader,masterCombatantId:'master'}),2);
 const insightFeat={...classifyImportedFeat('Ancestral Insight','Ancestry',1),slot:'Ancestry Feat 1'};
 const insightOwner:CharacterSheet={...lockActor,ancestry:'Azarketi',level:1,feats:[insightFeat],lores:[{name:'Azlanti Lore',modifier:9,profRank:2}],skills:{...lockActor.skills,society:{modifier:0,profRank:0},arcana:{modifier:0,profRank:0},nature:{modifier:0,profRank:0},occultism:{modifier:0,profRank:0},religion:{modifier:0,profRank:0}}};
 const insightScene:ExplorationHotspot={id:'ancestral-history',label:'Ancient ruins',description:'Recall the origin of the ruins',skill:'society',checkAction:'recall-knowledge-ancient-history',isSecret:true,dc:30,alternateLore:{names:['Azlanti Lore'],dc:30},outcomes:{success:'Recognized',failure:'Unknown',criticalFailure:'Misidentified'}};
