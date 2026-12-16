@@ -342,3 +342,38 @@ assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
  assert.equal(attackWardCondition(own.snapshot.state.find(c=>c.id===caster.id)!),undefined,'hostile action ends Sanctuary');
  console.log('Sanctuary: native attack ward with Will save gate, wasted Strike and hostile-action ending.');
 }
+
+// A published Fire Wisp's Resonance modifies a real native spell attack,
+// regardless of allegiance; the bound spell's traits, not its damage type,
+// establish eligibility. Keep the damage roll out of this isolated check.
+{
+ const {instantiateCreature}=await import('../src/lib/bestiary');
+ const {buildCastOptions}=await import('../src/lib/rules/spellcasting/castOptions');
+ const {initialCombatantSnapshot}=await import('../src/lib/rules/integration/basicCombatActions');
+ const {compiledEffectSpellRequest,executeCompiledEffectSpell}=await import('../src/lib/rules/integration/atomicSpellEffect');
+ const {planCastExecution}=await import('../src/lib/rules/integration/spellCastResources');
+ const spell=resolveSpellEntry('Ignition',0,'arcane',1);
+ const caster:Combatant={...spellHero,side:'pc',level:1,x:0,y:0,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,heroPoints:0,spellcasters:[{...directCaster,spells:[spell]}]};
+ const option=buildCastOptions(caster).find(o=>o.usable&&(o.spell as SpellEntry).name==='Ignition')!;
+ assert.ok(option);
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??1,actionCost:2 as const,programChoice:'ranged'};
+ const plan=planCastExecution(caster,selection);assert.ok(plan.ok);
+ const enc={...arena,enemies:[instantiateCreature({compendiumId:'pathfinder-monster-core-2:micllXbcz1eBcAoz',id:'resonance-fire-wisp',spawnX:1,spawnY:1})]};
+ const origin=initializeCombatants([],enc,[]).find(c=>c.sourceEnemyId==='resonance-fire-wisp')!;
+ assert.ok(origin?.monsterSaveRoot);
+ const foe:Combatant={...caster,id:'resonance-foe',name:'Resonance probe',side:'enemy',x:3,y:0,ac:35,currentHp:999,maxHp:999,reactionAvailable:false,spellcasters:[],feats:[],weapons:[]};
+ const g={encounter:enc,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id,defensiveWindows:true,outcomeWindows:true};
+ const total=(wisp:Combatant)=>{
+  const snapshot=initialCombatantSnapshot([caster,foe,wisp]);
+  const result=executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('resonance-spell-attack',selection,foe.id),snapshot.revision,g,{next:()=>0.45},plan.spell);
+  assert.equal(result.status,'completed',JSON.stringify(result).slice(0,400));
+  const owner=result.snapshot.state.find(c=>c.id===caster.id)!;
+  assert.equal(owner.actionsRemaining,1);assert.equal(owner.attacksThisTurn,1);
+  const event=result.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.after'&&e.data.kind==='attack'&&e.actorId===caster.id);
+  assert.equal(typeof event?.data.total,'number');return Number(event!.data.total);
+ };
+ const inactive={...origin,abilities:origin.abilities?.filter(a=>a.name!=='Resonance')};
+ const baseline=total(inactive);
+ assert.equal(total(origin),baseline+1);
+ assert.equal(total({...origin,x:10,y:10}),baseline);
+}
