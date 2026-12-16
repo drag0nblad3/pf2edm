@@ -1,3 +1,4 @@
+import {heldProduceLinks} from './rules/integration/freshProduceStock';
 import {wornLoreItemSource} from './rules/imports/wornLoreModifiers';
 import {wornDailySource} from './rules/integration/wornDailyActivations';
 import {wornPassiveSource} from './rules/integration/wornResistanceEquipment';
@@ -27,7 +28,7 @@ import {projectCombatToolkit} from './rules/integration/combatToolkits';
 import {reviewedItemSpellActivation} from './rules/spellcasting/itemSpellActivation';
 import {ordinaryStaffSource} from './rules/spellcasting/staffEquipment';
 import { availableHands, weaponHands, weaponGripTraits } from './playerEquipmentRules';
-export interface CombatCarriedItem {wornLoreSourceId?:string;affixedToWeaponId?:string;affixedSourceId?:string;wornDailySourceId?:string;wornPassiveSourceId?:string;wornPassiveResonant?:true;borrowed?:true;deliveryGear?:true;valetEligible?:true;lightDose?:true;id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string};staffSourceId?:string;fanSourceId?:string}
+export interface CombatCarriedItem {freshProduce?:true;wornLoreSourceId?:string;affixedToWeaponId?:string;affixedSourceId?:string;wornDailySourceId?:string;wornPassiveSourceId?:string;wornPassiveResonant?:true;borrowed?:true;deliveryGear?:true;valetEligible?:true;lightDose?:true;id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string};staffSourceId?:string;fanSourceId?:string}
 /** Temporary healing doses are created in combat, never acquired from inventory.
  * Their links are derived from the live transient stock and removed on expiry. */
 export function quickHealingDoseLink(item:ConsumableItem):CombatCarriedItem|undefined{
@@ -39,6 +40,15 @@ export function attachQuickHealingDose(actor:Combatant,item:ConsumableItem):Comb
  if(!link)return actor;
  if(!actor.heldWeaponHands||availableHands(actor)<1||actor.carriedItems?.some(i=>i.id===link.id))throw Error('Quick Alchemy healing dose needs an explicit free hand');
  const carriedItems=[...(actor.carriedItems??[]),link],heldItemHands={...actor.heldItemHands,[link.id]:1};
+ return {...actor,carriedItems,heldItemHands,freeHands:availableHands({...actor,heldItemHands})};
+}
+/** Synchronize ephemeral produce with the ordinary physical hand inventory. */
+export function reconcileFreshProduceLinks(actor:Combatant):Combatant{
+ const links=heldProduceLinks(actor),old=(actor.carriedItems??[]).filter(i=>i.freshProduce),ids=new Set(links.map(i=>i.id));
+ if(!links.length&&!old.length)return actor;
+ const carriedItems=[...(actor.carriedItems??[]).filter(i=>!i.freshProduce),...links],heldItemHands={...actor.heldItemHands};
+ for(const item of old)if(!ids.has(item.id))delete heldItemHands[item.id];
+ for(const item of links)heldItemHands[item.id]=1;
  return {...actor,carriedItems,heldItemHands,freeHands:availableHands({...actor,heldItemHands})};
 }
 export function removeExpiredQuickHealingLinks(actor:Combatant):Combatant{
@@ -153,7 +163,7 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
   if(JSON.stringify(actor.arcaneBondItem)!==JSON.stringify(trusted?.arcaneBondItem))return 'Arcane Bond item possession differs from encounter-start inventory.';
   const transient=(actor.consumables??[]).flatMap(c=>{const link=quickHealingDoseLink(c);return link?[link]:[];});
   if(new Set(transient.map(i=>i.id)).size!==transient.length||transient.some(i=>trusted?.items.some(x=>x.id===i.id||x.consumableId===i.consumableId)))return 'Duplicate temporary healing dose identity.';
-  const expected=trusted?[...trusted.items,...transient,...loanLinks(state,actor.id)]:undefined;
+  const expected=trusted?[...trusted.items,...transient,...loanLinks(state,actor.id),...heldProduceLinks(actor)]:undefined;
   if(JSON.stringify(actor.armorCheck)!==JSON.stringify(trusted?.armorCheck))return 'Armor check profile differs from encounter-start inventory.';
   if(actor.armorClassBasis!==undefined&&JSON.stringify(actor.armorClassBasis)!==JSON.stringify(trusted?.armorClassBasis))return 'Armor Class basis differs from encounter-start inventory.';
   if(stagedEquipmentProfile(actor.conditions)&&(!trusted?.armorClassBasis||!actorVerifiedArmorClassBasis(actor)))return 'Active equipment AC cap requires the independently verified armor basis.';
@@ -183,7 +193,7 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
 export interface OrdinaryCarrySettlement {itemId:string;held:boolean;hands:1|2;unpacked?:true}
 export function ordinaryCarrySettlement(actor:Combatant):OrdinaryCarrySettlement[]|undefined{
  if(!actor.carriedItems)return;
- return actor.carriedItems.filter(i=>!i.affixedToWeaponId&&!i.borrowed&&i.preparedDoseQuantity===undefined&&!i.quickHealingDose&&!i.toolkit?.worn&&!i.spellActivation&&!i.wornDailySourceId&&!i.wornPassiveSourceId&&!i.wornLoreSourceId).map(i=>({itemId:i.id,held:Object.prototype.hasOwnProperty.call(actor.heldItemHands??{},i.id),hands:i.hands,...(actor.unpackedItemIds?.includes(i.id)?{unpacked:true as const}:{})}));
+ return actor.carriedItems.filter(i=>!i.affixedToWeaponId&&!i.borrowed&&i.preparedDoseQuantity===undefined&&!i.quickHealingDose&&!i.freshProduce&&!i.toolkit?.worn&&!i.spellActivation&&!i.wornDailySourceId&&!i.wornPassiveSourceId&&!i.wornLoreSourceId).map(i=>({itemId:i.id,held:Object.prototype.hasOwnProperty.call(actor.heldItemHands??{},i.id),hands:i.hands,...(actor.unpackedItemIds?.includes(i.id)?{unpacked:true as const}:{})}));
 }
 /** Apply a validated settlement to currently owned items, preserving unrelated
  * inventory and quantities. Never reconstruct equipment from a combat payload. */
