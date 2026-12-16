@@ -1,3 +1,5 @@
+import {COMMON_LANGUAGES,UNCOMMON_LANGUAGE_CHOICES,languageIdentity} from '../data/characterBuilder/languages';
+import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {ancestryIdentity} from './characterSourceFacts';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {adoptedChoice,adoptedAncestrySource,ancestralParagonSource,adoptedCulturalFeats,ownedAncestryGeneralRoot} from './generalAncestryAccess';
@@ -33,7 +35,7 @@ function acquirePirateTraining(pc:CharacterSheet,feat:CompendiumFeat,record:Impo
  return feats?{...pc,feats}:undefined;
 }
 
-type ParameterKind='past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'virtuosic-performer'|'know-the-beat';
+type ParameterKind='past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'virtuosic-performer'|'know-the-beat'|'settlement-scholastics';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
@@ -48,6 +50,7 @@ const supported:Readonly<Record<string,ParameterKind>>={
  'feats:4tTkRyOQ0VuRBac3':'terrain-expertise',
  [lowLevelSkillSources.virtuosicPerformer]:'virtuosic-performer',
  [lowLevelSkillSources.knowBeat]:'know-the-beat',
+ 'feats:R7BO8br4BjCmpjit':'settlement-scholastics',
 };
 const pastLife={feat:'Past Life',sourceId:'feats:Z30nSkai5UmZCyKu'};
 const pastLifeRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
@@ -77,6 +80,40 @@ function acquirePastLife(pc:CharacterSheet,record:ImportedFeat):CharacterSheet|u
  const lores=builderAdditionalLores([grant],pc.lores,pc.level,pc.attributes.int);
  if(lores.length!==pc.lores.length+1)return;
  return {...pc,feats:[...pc.feats,grant],lores,skills:{...pc.skills,[skill]:{...pc.skills[skill],profRank:2,modifier:pc.skills[skill].modifier+pc.level+2}}};
+}
+const settlementSource='feats:R7BO8br4BjCmpjit';
+function settlementLanguages(pc:CharacterSheet){
+ const known=new Set(pc.languages.map(languageIdentity));
+ return [...COMMON_LANGUAGES,...UNCOMMON_LANGUAGE_CHOICES].filter(l=>!known.has(languageIdentity(l)));
+}
+function settlementEligible(pc:CharacterSheet){
+ return pc.source==='builder'&&pc.level>=4&&!!ownedArchetypeGrant({...pc,side:'pc'},'archaeologist');
+}
+function settlementSelection(pc:CharacterSheet,extra:string|undefined){
+ if(!settlementEligible(pc)||typeof extra!=='string')return;
+ const parts=extra.split('|').map(s=>s.trim());
+ if(parts.length!==2)return;
+ const lore=additionalLoreChoice('Additional Lore',parts[0]);
+ const language=settlementLanguages(pc).find(l=>languageIdentity(l)===languageIdentity(parts[1]));
+ if(!lore||!language||pc.lores.some(l=>loreIdentity(l.name)===lore)||pc.feats.some(f=>additionalLoreChoice(f.name,f.extra)===lore||
+  f.publishedFeatSourceId===settlementSource&&additionalLoreChoice('Additional Lore',f.extra?.split('|')[0])===lore))return;
+ return {lore,language,extra:lore+' | '+language};
+}
+/** The player identifies the settlement and attests to local language prevalence.
+ * Use the ordinary Additional Lore grant and advancement, not a separate progression. */
+function acquireSettlement(pc:CharacterSheet,record:ImportedFeat):CharacterSheet|undefined{
+ if(record.publishedFeatSourceId!==settlementSource||record.level<4||record.level>pc.level||!record.slot||
+    !['Skill','Archetype'].includes(record.category)||isDniFeat(record.name,settlementSource))return;
+ const selection=settlementSelection({...pc,feats:pc.feats.filter(f=>f.id!==record.id)},record.extra);
+ if(!selection)return;
+ const child=classifyImportedFeat('Additional Lore','Skill',record.level,selection.lore);
+ if(child.publishedFeatSourceId!=='feats:BocFD2KV0qgUC76x'||isDniFeat(child.name,child.publishedFeatSourceId))return;
+ const grant={...child,id:record.id+'-additional-lore',slot:'Settlement Scholastics grant'};
+ const lores=builderAdditionalLores([grant],pc.lores,pc.level,pc.attributes.int);
+ if(lores.length!==pc.lores.length+1)return;
+ const languages=[...pc.languages,selection.language];
+ return {...pc,feats:[...pc.feats,grant],lores,languages,
+   ...(pc.sheetDetails?{sheetDetails:{...pc.sheetDetails,languages}}:{})};
 }
 export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|undefined{
  if(isPastLife(feat))return 'past-life';
@@ -109,6 +146,7 @@ export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFea
  const kind=advancementParameterKind(feat);
  if(!kind)return undefined;
  if(kind==='past-life')return {options:[],allowNewLore:pastLifeSkills(pc).length>0};
+ if(kind==='settlement-scholastics')return {options:[],allowNewLore:settlementEligible(pc)&&settlementLanguages(pc).length>0};
  if(kind==='ancestral-paragon')return {options:paragonOptions(pc),allowNewLore:false};
  if(kind==='adopted-ancestry')return {options:pc.source==='builder'&&!ownedAncestryGeneralRoot(pc.feats,pc.level,adoptedAncestrySource)?Object.keys(adoptedCulturalFeats).filter(a=>a!==ancestryIdentity(pc.ancestry)).map(a=>a[0].toUpperCase()+a.slice(1)):[],allowNewLore:false};
  if(kind==='canny-acumen')return {options:pc.source==='builder'&&!pc.feats.some(f=>f.publishedFeatSourceId===feat.sourceId||!!cannyAcumenChoice(f.name,f.extra))?cannyStatistics.filter(k=>{const rank=cannyRecordedRank(pc,k);return rank!==undefined&&rank<(pc.level>=17?6:4);}):[],allowNewLore:false};
@@ -140,6 +178,10 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
   const choice=pastLifeSelection(pc,extra);
   return choice?{ok:true,extra:choice.extra,identity:pastLife.sourceId}:{ok:false,reason:'Choose an untrained skill and new specific Lore using skill | lore (for example stealth | sailing)'};
  }
+ if(kind==='settlement-scholastics'){
+  const choice=settlementSelection(pc,extra);
+  return choice?{ok:true,extra:choice.extra,identity:settlementSource+':'+choice.lore}:{ok:false,reason:'Choose a new settlement and an unlearned language prevalent there (settlement | language)'};
+ }
  if(kind==='ancestral-paragon'||kind==='adopted-ancestry'){
   const option=advancementParameterOptions(pc,feat)?.options.find(o=>o.toLowerCase()===extra.toLowerCase());
   return option?{ok:true,extra:option,identity:feat.sourceId!}:{ok:false,reason:'Choose an eligible ancestry or ancestry feat'};
@@ -165,6 +207,7 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
 export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,record:ImportedFeat):CharacterSheet|undefined{
  const kind=advancementParameterKind(feat);
  if(kind==='past-life')return acquirePastLife(pc,record);
+ if(kind==='settlement-scholastics')return acquireSettlement(pc,record);
  if(kind==='canny-acumen'){
   const key=cannyAcumenChoice(record.name,record.extra);
   return key&&record.publishedFeatSourceId===generalRankSources.canny?applyCannyAcumen(pc,key):undefined;
