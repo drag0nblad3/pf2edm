@@ -11,6 +11,8 @@ import {projectBoardClassEntitySprites,projectBoardSummonAnchors} from '../lib/r
 import { occupiedSquareKeys } from '../lib/combatEngine';
 import { spriteCellClipPath } from '../lib/rules/integration/mapOverlayGeometry';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
+import { WoodenTokenPiece } from './CombatBoardTokens';
+import { spritePieceStain, tokenRimPx, tokenThicknessPx } from '../lib/tabletopView';
 
 const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
   placement,
@@ -32,6 +34,20 @@ const BattleMapSpriteNode = memo(function BattleMapSpriteNode({
   const rotation = placement.rotationDeg ?? 0;
   // Clip broad spell surfaces to the same authoritative cells as the rules overlay.
   const clipPath = placement.clipCells ? spriteCellClipPath(placement.clipCells, left, top, tilePx) : undefined;
+
+  const pieceStain = spritePieceStain(placement.key, placement.spriteId);
+  if (pieceStain) {
+    // A physical object on the table: a wooden piece standing on the paper.
+    const size = Math.min(width, height) * scale;
+    const items = pieceStain === 'natural';
+    return (
+      <div aria-hidden="true" className="absolute pointer-events-none select-none" title={placement.label}
+        style={{ left: left + (width - size) / 2, top: top + (height - size) / 2, width: size, height: size, transformStyle: 'preserve-3d' }}>
+        <WoodenTokenPiece src={src} name={placement.label ?? ''} stain={pieceStain} rim={tokenRimPx(tilePx) * (items ? 0.7 : 1)}
+          thickness={tokenThicknessPx('Medium', tilePx) * (items ? 0.45 : 1)} isActive={false} isTarget={false} isDying={false}/>
+      </div>
+    );
+  }
 
   const blendClass =
     blendMode === 'screen'
@@ -133,7 +149,7 @@ export function useBattleMapSpritePlacements(
     const underlay: BattleMapSpritePlacement[] = [];
     const overlay: BattleMapSpritePlacement[] = [];
     for (const item of all) {
-      if (item.renderBand === 'overlay') overlay.push(item);
+      if (item.renderBand === 'overlay' && !spritePieceStain(item.key, item.spriteId)) overlay.push(item);
       else underlay.push(item);
     }
     return { underlay, overlay };
@@ -163,7 +179,7 @@ export function BattleMapSpriteBand({
 }) {
   if (placements.length === 0) return null;
   return (
-    <div aria-hidden="true" className="absolute inset-0 pointer-events-none">
+    <div aria-hidden="true" className="absolute inset-0 pointer-events-none" style={{ transformStyle: 'preserve-3d' }}>
       {placements.map((placement) => (
         <BattleMapSpriteNode key={placement.key} placement={placement} tilePx={tilePx} />
       ))}
