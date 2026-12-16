@@ -608,6 +608,8 @@ for(const name of ['Lance','War Lance']){
  const one={...rider,...released};
  assert.equal(weaponReady(one,w),true);
  assert.equal(liveWeaponTraitProfile(one,w,'target').normalDie,6);
+ assert.equal(strikeWeaponTraitIssue(one,w,parryArena),undefined,name);
+ if(name==='War Lance')assert.equal(weaponParryBonus(one,w.id),1);
  assert.equal(liveWeaponTraitProfile(rider,w,'target').normalDie,8);
  const foot={...one,mountedOnId:undefined,shieldHeld:true};
  assert.equal(weaponReady(foot,w),false);
