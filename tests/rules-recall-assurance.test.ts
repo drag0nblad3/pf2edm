@@ -225,3 +225,6 @@ import type {CharacterSheet,InventoryItemEntry,CombatEncounterData} from '../src
  assert.equal(applyRecallResult([guided,target],guided.id,target,rolled)[0].conditions.some(c=>c.name==='Guidance'),false);
  assert.ok(applyRecallResult([guided,target],guided.id,target,fixed)[0].conditions.some(c=>c.name==='Guidance Armed'));
 }
+
+import {verifyBorrowedCreatureFacts} from './rules-false-recall.cases';
+verifyBorrowedCreatureFacts();
