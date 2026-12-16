@@ -1,4 +1,5 @@
-import {authoredSkillModifiers} from '../src/lib/rules/exploration/authoredSkillActions';
+import {authoredSkillModifiers,authoredDegreeAdjustments} from '../src/lib/rules/exploration/authoredSkillActions';
+import type {ExplorationHotspot,ImportedFeat} from '../src/types/pf2e';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import {dedicationCantripChoices} from '../src/lib/archetypeDedications';
@@ -16,6 +17,41 @@ import {settleNightlyVitality} from '../src/lib/rules/integration/sessionVitalit
 import {nightlyArmorOption,advanceVerifiedArmor} from '../src/lib/inventoryArmor';
 import {acquireAdvancementFeat,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
 export function runArchetypeRuntimeCases(build:(cls:string,level:number,patch:Partial<CharacterBuilderDraft>,boostsFor?:string[])=>ReturnType<typeof buildCharacterSheetFromDraft>){
+// Shared Recall Knowledge rules must work outside combat, with the exact
+// acquired root and feat, the authored creature action and explicit traits.
+{
+  const feat=(name:string,publishedFeatSourceId:string,level:number,category:'Archetype'|'Skill'='Archetype')=>
+    ({name,publishedFeatSourceId,level,category} as ImportedFeat);
+  const lastwall=feat('Lastwall Sentry Dedication','feats:bWYnjNa2RknMoibg',2);
+  const familiar=feat('Familiar Foe','feats:0UzxiSrTfVs0jvBa',4,'Skill');
+  const spirit=feat('Spirit Warrior Dedication','feats:lxfVXvlOK8id3MqA',2);
+  const oath=feat('Tricksterbane Oath','feats:VT94b8incDrn91ga',4);
+  const base=build('Fighter',4,{});
+  const actor={...base,level:4,feats:[lastwall,familiar,spirit,oath],
+    skills:{...base.skills,religion:{...base.skills.religion,profRank:4 as const}}};
+  const hotspot=(targetTraits:string[],checkAction:ExplorationHotspot['checkAction']='recall-knowledge-creature')=>
+    ({checkAction,targetTraits,skill:'religion',isSecret:true,outcomes:{}} as ExplorationHotspot);
+  const bonuses=(h:ExplorationHotspot,a=actor)=>authoredSkillModifiers(h,a,'religion')
+    .filter(m=>[familiar.publishedFeatSourceId,oath.publishedFeatSourceId].includes(m.source));
+  const degrees=(h:ExplorationHotspot,a=actor)=>authoredDegreeAdjustments(h,a,'religion')
+    .filter(m=>m.source===familiar.publishedFeatSourceId);
+  assert.deepEqual(bonuses(hotspot(['undead'])),[{source:familiar.publishedFeatSourceId,type:'circumstance',value:1}]);
+  assert.deepEqual(degrees(hotspot([' Undead '])),[{source:familiar.publishedFeatSourceId,from:'criticalFailure',to:'failure'}]);
+  assert.deepEqual(bonuses(hotspot(['shapechanger'])),[{source:oath.publishedFeatSourceId,type:'circumstance',value:2}]);
+  assert.equal(bonuses(hotspot(['undead','shapechanger'])).length,2,'typed stack receives both candidates');
+  assert.deepEqual(degrees(hotspot(['shapechanger'])),[]);
+  assert.deepEqual(bonuses(hotspot([])),[]);
+  assert.deepEqual(bonuses(hotspot(['undead'],'recall-knowledge-ancient-history')),[]);
+  assert.deepEqual(degrees(hotspot(['undead'],'recall-knowledge-ancient-history')),[]);
+  assert.deepEqual(bonuses(hotspot(['undead','shapechanger']),{...actor,feats:[familiar,oath]}),[]);
+  assert.deepEqual(degrees(hotspot(['undead']),{...actor,feats:[familiar]}),[]);
+  assert.deepEqual(bonuses(hotspot(['undead','shapechanger']),{...actor,level:3}),[]);
+  assert.deepEqual(degrees(hotspot(['undead']),{...actor,level:3}),[]);
+  assert.deepEqual(bonuses(hotspot(['undead']),{...actor,feats:[lastwall,{...familiar,publishedFeatSourceId:'feats:forged'}]}),[]);
+  assert.deepEqual(bonuses(hotspot(['undead']),{...actor,feats:[lastwall,familiar,familiar]}),[]);
+  assert.equal(authoredSkillModifiers(hotspot(['undead']),actor,'athletics').some(m=>m.source===familiar.publishedFeatSourceId),false);
+}
+
 // Daily items: Alchemist Dedication vials, Herbalist, Poisoner, Talisman Dabbler, Snarecrafter.
 {
   const alch = build('Fighter', 2, { freeArchetypeFeats: ['Alchemist Dedication'] });
