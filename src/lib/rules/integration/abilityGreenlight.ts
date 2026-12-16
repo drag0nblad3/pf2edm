@@ -346,7 +346,20 @@ function commandIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEnco
    if(owner.actionsRemaining!==2||owner.attacksThisTurn!==0||owner.abilityResources?.entries.find(e=>e.key===BOSUN_COMMAND)?.lastRound!==1||
       effect?.durationRounds!==1||effect.expiresOnId!==ally.id||effect.expiresAt!=='end')issues.add(mode+': cost, ledger or duration differs');
    if(attack(received)-attack(ally)!==(mode==='attack'?2:0)||speed(received)-speed(ally)!==(mode==='speed'?10:0))issues.add(mode+': shared statistic contribution differs');
-   if(!bosunCommandIssue(owner,ally,mode,clock,g.tileMap)||bosunCommandIssue(owner,ally,mode,{...clock,round:2},g.tileMap))issues.add(mode+': frequency boundary differs');
+   if(effect?.sourceId!==a.id||effect.applicationId!==BOSUN_COMMAND)issues.add(mode+': source ownership differs');
+   if(!bosunCommandIssue(owner,received,mode,clock,g.tileMap)||bosunCommandIssue(owner,received,mode,{...clock,round:2},g.tileMap))issues.add(mode+': frequency boundary differs');
+   // A still-active status bonus is not a RAW prohibition on reissuing the
+   // command. The AI can skip it, but the native action must accept a legal
+   // next-round refresh and retain a single same-source condition slot.
+   const nextGeometry={...g,strike:{...g.strike,round:2}};
+   const refresh=dispatchCombatAction(run.snapshot,bosunCommandRequest('command-greenlight:refresh:'+mode,a.id,ally.id,mode),run.snapshot.revision,nextGeometry,midRandom);
+   const refreshed=refresh.snapshot.state.find(c=>c.id===ally.id);
+   const refreshedOwner=refresh.snapshot.state.find(c=>c.id===a.id);
+   if(refresh.route.route!=='resolver'||refresh.route.result.status!=='completed'||refreshedOwner?.actionsRemaining!==1||
+      refreshedOwner.abilityResources?.entries.find(e=>e.key===BOSUN_COMMAND)?.lastRound!==2||
+      refreshed?.conditions.filter(c=>c.name===name&&c.sourceId===a.id).length!==1||
+      !refreshed||attack(refreshed)-attack(ally)!==(mode==='attack'?2:0)||speed(refreshed)-speed(ally)!==(mode==='speed'?10:0))issues.add(mode+': legal reissue or nonstacking refresh differs');
+   if(chooseBosunCommand(owner,mode==='attack'?[owner,received,target]:[owner,received],{...clock,round:2},g.tileMap))issues.add(mode+': AI repeated an already-active bonus');
    const tick=(state:Combatant[],ids:string[])=>tickConditionDurations(state,ids,'end').combatants;
    const afterOrigin=tick(run.snapshot.state,[a.id]);
    if(!afterOrigin.find(c=>c.id===ally.id)?.conditions.some(c=>c.name===name)||tick(afterOrigin,[ally.id]).find(c=>c.id===ally.id)?.conditions.some(c=>c.name===name))issues.add(mode+': recipient turn expiration differs');
