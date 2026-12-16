@@ -8,7 +8,7 @@ import type {NumericModifier} from './rules/resolution/modifiers';
 
 export interface ArmorCheckProfile {
  sourceId:string; grantedItemId?:string; wearerSanctification?:'holy'|'unholy'; strength:number; checkPenalty:number; speedPenalty:number;
- flexible:boolean; noisy:boolean; bulwark?:true;
+ flexible:boolean; noisy:boolean; bulwark?:true; hindering?:true;
  /** Source-owned Armored Stealth, projected only for a trained worn suit. */
  armoredStealthRank?:4|6|8;
 }
@@ -34,7 +34,7 @@ export function nativeArmorCheckProfile(pc:CharacterSheet):ArmorCheckProfile|und
   (stealthRank===4||stealthRank===6||stealthRank===8)&&ownsLowLevelSource(pc,'feats:lB9MVGCJr7aJQuIH',2,'Skill')?stealthRank:undefined;
  const granted=ownedArmorInnovation(pc)?.id===item.id;
  const sanctification=pc.sanctification==='Holy'?'holy' as const:pc.sanctification==='Unholy'?'unholy' as const:undefined;
- return {sourceId:source.id,...(granted?{grantedItemId:item.id,...(sanctification?{wearerSanctification:sanctification}:{})}:{}),strength,checkPenalty,speedPenalty,flexible:source.t.includes('flexible'),noisy:source.t.includes('noisy'),...(armoredStealthRank!==undefined?{armoredStealthRank}:{}),...(source.t.includes('bulwark')?{bulwark:true as const}:{})};
+ return {sourceId:source.id,...(granted?{grantedItemId:item.id,...(sanctification?{wearerSanctification:sanctification}:{})}:{}),strength,checkPenalty,speedPenalty,flexible:source.t.includes('flexible'),noisy:source.t.includes('noisy'),...(armoredStealthRank!==undefined?{armoredStealthRank}:{}),...(source.t.includes('bulwark')?{bulwark:true as const}:{}),...(source.t.includes('hindering')?{hindering:true as const}:{})};
 }
 export function armorSkillCandidates(profile:ArmorCheckProfile|undefined,strength:number|undefined,skill:SkillKey|'lore',ignoreStrength=false):NumericModifier[]{
  if(!profile||strength===undefined||!Number.isFinite(strength)||!['athletics','acrobatics','stealth','thievery'].includes(skill))return [];
@@ -54,7 +54,10 @@ export function nativeArmorSpeed(pc:CharacterSheet,profile=nativeArmorCheckProfi
  // relief for one other speed penalty belongs to the movement modifier stack.
  const iron=lookupCompendiumFeat('Unburdened Iron');
  const owns=!!iron?.sourceId&&pc.feats?.some(f=>f.publishedFeatSourceId===iron.sourceId&&f.name===iron.n&&f.category==='Ancestry'&&f.level<=pc.level);
- return Math.max(0,pc.speedFt+(owns?0:penalty));
+ // Hindering is separate from the ordinary armor Speed penalty and is not
+ // removed by meeting the Strength requirement or ignoring that penalty.
+ const ordinary=pc.speedFt+(owns?0:penalty);
+ return profile.hindering&&pc.speedFt>0?Math.max(5,ordinary-5):Math.max(0,ordinary);
 }
 
 /** Bulwark substitutes +3 for Dexterity, not an additional +3 bonus.
