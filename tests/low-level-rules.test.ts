@@ -198,9 +198,11 @@ assert.deepEqual(barbarianRules.recoverRageFatigue(rageFatigue,true),[{name:'Fat
 assert.deepEqual(barbarianRules.recoverRageFatigue([{name:'Fatigued'}],false),[{name:'Fatigued'}]);
 
 const dragonFeatActor={...barbarianActor,playerSubclass:'Dragon Instinct (Diabolic)',playerSpecials:[],feats:[classifyImportedFeat('Draconic Arrogance','Class',1)]};
-assert.equal(barbarianRules.barbarianEffectSaveBonus(dragonFeatActor,['emotion']),2);
-assert.equal(barbarianRules.barbarianEffectSaveBonus(dragonFeatActor,['fear']),0);
-assert.equal(barbarianRules.barbarianEffectSaveBonus({...dragonFeatActor,conditions:[]},['emotion']),0);
+import {inheritedEffectSaveModifiers} from '../src/lib/rules/imports/inheritedCheckEffects';
+const dragonSaveOwner={id:'dragon-feat',...dragonFeatActor};
+assert.equal(inheritedEffectSaveModifiers(dragonSaveOwner,'will',['emotion']).candidates[0]?.value,2);
+assert.equal(inheritedEffectSaveModifiers(dragonSaveOwner,'will',['fear']).candidates.length,0);
+assert.equal(inheritedEffectSaveModifiers({...dragonSaveOwner,conditions:[]},'will',['emotion']).candidates.length,0);
 const superstitionActor={...dragonFeatActor,playerSubclass:'Superstition Instinct',feats:[]};
 assert.equal(barbarianRules.barbarianEffectSaveBonus(superstitionActor,[],true),2);
 assert.equal(barbarianRules.barbarianEffectSaveBonus(superstitionActor,[],false),0);
