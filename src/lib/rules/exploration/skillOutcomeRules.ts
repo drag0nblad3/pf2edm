@@ -57,7 +57,8 @@ export function skillOutcomeContributions(owner:SkillOwner,action:string,skill:s
    (f.sourceLink?f.sourceLink.documentId===rule.source&&f.sourceLink.revision===revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.source):
     (f.publishedFeatSourceId??f.id)===rule.source)));
  const rope=ropeRunnerDegreeAdjustments(owner,action,skill);
- return {degreeAdjustments:[...applicable.flatMap(r=>r.degreeAdjustments??[]),...rope,...ancestryDegrees,...stagedChoiceSkillDegrees(owner.conditions??owner.persistentConditions??[],skill,action)],
+ const swim=action==='swim'&&skill==='athletics'&&ownedArchetypeGrant({...owner,side:owner.side??'pc'},'marineMarauder')?[{source:'feats:3tddWriePr7etTOt',from:'success' as const,to:'criticalSuccess' as const}]:[];
+ return {degreeAdjustments:[...applicable.flatMap(r=>r.degreeAdjustments??[]),...rope,...swim,...ancestryDegrees,...stagedChoiceSkillDegrees(owner.conditions??owner.persistentConditions??[],skill,action)],
   extraCriticalFacts:Math.max(0,...applicable.map(r=>r.extraCriticalFacts&&rank!>=r.extraCriticalFacts.minimumRank?r.extraCriticalFacts.count:0))};
 }
 
