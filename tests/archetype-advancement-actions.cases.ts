@@ -90,6 +90,28 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
  assert.ok(second.character.languages.includes('Kelish'));
  assert.equal(second.character.lores.find(l=>loreIdentity(l.name)==='katapesh')?.profRank,4);
 
+ // Social dedications apply train-or-expert once and the Gossip Lore child.
+ {
+  const social={...fighter,source:'builder' as const,skills:{...fighter.skills,
+   diplomacy:{...fighter.skills.diplomacy,profRank:2 as const},
+   deception:{...fighter.skills.deception,profRank:0 as const},
+   society:{...fighter.skills.society,profRank:2 as const}}};
+  const dandy=lookupCompendiumFeat('Dandy Dedication')!,gossip=lookupCompendiumFeat('Gossip Lore')!,marshal=lookupCompendiumFeat('Marshal Dedication')!;
+  const result=acquireAdvancementFeat(social,{slotIndex:freeIndex,sourceId:dandy.sourceId!},true);
+  assert.ok(result.ok,JSON.stringify(result));
+  assert.equal(result.character.skills.deception.profRank,2);
+  assert.equal(result.character.skills.society.profRank,4);
+  const next={...result.character,level:4};
+  const slot=advancementFeatSlots(next.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
+  const lore=acquireAdvancementFeat(next,{slotIndex:slot,sourceId:gossip.sourceId!},true);
+  assert.ok(lore.ok,JSON.stringify(lore));
+  assert.equal(lore.character.lores.find(l=>loreIdentity(l.name)==='gossip')?.profRank,2);
+  assert.equal(acquireAdvancementFeat({...next,feats:social.feats},{slotIndex:slot,sourceId:gossip.sourceId!},true).ok,false);
+  const command=acquireAdvancementFeat(social,{slotIndex:freeIndex,sourceId:marshal.sourceId!,extra:'diplomacy'},true);
+  assert.ok(command.ok,JSON.stringify(command));
+  assert.equal(command.character.skills.diplomacy.profRank,4);
+  assert.equal(acquireAdvancementFeat(social,{slotIndex:freeIndex,sourceId:marshal.sourceId!,extra:'society'},true).ok,false);
+ }
  // Companion dedications share the native acquisition and maturity owners.
  {
   const owner={...fighter,source:'builder' as const,size:'Medium' as const,companions:[],skills:{...fighter.skills,nature:{profRank:2 as const,modifier:6}}};
