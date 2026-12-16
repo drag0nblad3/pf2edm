@@ -6931,6 +6931,132 @@
       "manualFollowups": [
         "Fire and poison resistance are automated. Physical resistance except silver, including its heightening, requires the shared material-exception defense contract."
       ]
+    },
+    {
+      "sourceId": "spells:VGK9s6LCMMS027zP",
+      "sourceFingerprint": "aec89a659cb2be7f3c012cad97b4ee7d46eef654fffc8963bf0f29d03e94ac9f",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:i3OJZU2nk64Df3xm",
+              "name": "Clumsy",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:i3OJZU2nk64Df3xm",
+              "name": "Clumsy",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:i3OJZU2nk64Df3xm",
+              "name": "Clumsy",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Opening cast only: repeated damage and Clumsy on Sustain, the sustained effect lifetime and early termination are not bound."
+      ]
+    },
+    {
+      "sourceId": "spells:nm9Tdyb9Z59m14ZF",
+      "sourceFingerprint": "bd8b115e1773e55ba8c83eb3d5c820a3c160b7ea75b00fbfc667d7c333754e5c",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Opening fire damage only: sustained lifetime and damage on auditory actions or spellcasting after a failed save are not bound."
+      ]
+    },
+    {
+      "sourceId": "spells:iAmHJbFN3lOoOkNG",
+      "sourceFingerprint": "e2fb745eb0050b7fbbe2ce21c932a8e03e34fd799968f312c2ec044a6b7f9b23",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:AdPVz7rbaVSRxHFg",
+              "name": "Fascinated",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:AdPVz7rbaVSRxHFg",
+              "name": "Fascinated",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:AdPVz7rbaVSRxHFg",
+              "name": "Fascinated",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Initial Fascinated condition only: chosen skill, Recall Knowledge early termination, resulting frightened condition and minimum frightened value are not bound."
+      ]
     }
   ]
 }
