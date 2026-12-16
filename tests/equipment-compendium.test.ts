@@ -325,3 +325,20 @@ for(const name of ['Katana','Bladed Scarf','Kukri','Daikyu']){
 for(const name of ['Battle Lute','Fighting Oar','Air Repeater','Forked Bipod']){
  assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName(name)!),undefined,name);
 }
+
+const adze=makeExpanded('Adze');
+assert.ok(adze.traits.includes('tripkee'));
+assert.equal(strikeWeaponTraitIssue({side:'pc',weapons:[adze],conditions:[]} as unknown as Combatant,adze,parryArena),undefined);
+for(const name of ['Elven Curve Blade','Gnome Hooked Hammer','Horsechopper','Orc Necksplitter','Claw Blade','Tengu Gale Blade','Bladesweeper','Spirit Thresher','Halfling Sling Staff']){
+ const source=lookupEquipmentByName(name)!;
+ const item=acquiredPublishedBaseWeapon(source)!;
+ assert.ok(item,name);
+ assert.equal(publishedBaseWeapon(source),undefined,name);
+ const w=mundaneWeaponProfile(item,'wpn-inv-'+item.id,'Fighter',1,{str:4,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+ const a={side:'pc',weapons:[w],conditions:[],heldWeaponHands:{[w.id]:w.handsRequired},shieldHeld:false} as unknown as Combatant;
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+ const forged={...w,traits:[...w.traits,'elf'].filter((v,i,all)=>all.indexOf(v)===i)};
+ if(!w.traits.includes('elf'))assert.equal(strikeWeaponTraitIssue({...a,weapons:[forged]},forged,parryArena),'Unsupported weapon trait',name);
+}
+assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName('Maul-spade')!),undefined);
+assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName('Thunder Sling')!),undefined);
