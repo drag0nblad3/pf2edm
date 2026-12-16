@@ -621,7 +621,7 @@ import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamag
   const owner=declined?setJunctionSuppression(actor,'fire','impulse',true):actor;
   const state=[owner,foe,ally,outside];
   const result=routePlayerSaveAbility(initialCombatantSnapshot(state),'blazing-wave-'+declined,owner.id,{kind:'blazing-wave',aim:{x:3,y:3}},g,{next:()=>0});
-  assert.equal(result.kind,'native');if(result.kind!=='native')throw Error(result.reason);
+  if(result.kind!=='native')throw Error(result.reason);assert.equal(result.kind,'native');
   assert.equal(result.result.status,'completed');
   const after=result.result.snapshot.state.find(c=>c.id===owner.id)!;
   assert.equal(after.actionsRemaining,1);
@@ -630,7 +630,7 @@ import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamag
   assert.equal(!!roundUseIssue(after,IMPULSE_JUNCTION,clock),!declined);
   assert.equal(result.result.snapshot.state.find(c=>c.id===outside.id)?.currentHp,100);
   for(const id of [foe.id,ally.id]){
-   const target=result.result.snapshot.state.find(c=>c.id===id)!;
+   const target:import('../src/types/pf2e').Combatant=result.result.snapshot.state.find(c=>c.id===id)!;
    assert.equal(target.currentHp,92);
    assert.ok(target.conditions.some(k=>k.name==='Prone'));
   }
