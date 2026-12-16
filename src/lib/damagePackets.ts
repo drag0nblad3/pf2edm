@@ -1,5 +1,5 @@
 import type {CompiledEffectClockContext} from './rules/effects/compiledEffects';
-import {physicalDamage,canonicalDamageType,defenseSelector,projectPacketDefenses,type Defenses} from './packetDefenseProjection';
+import {physicalDamage,canonicalDamageType,defenseSelector,projectPacketDefenses,packetMaterialResistanceCandidates,type Defenses} from './packetDefenseProjection';
 export {physicalDamage,canonicalDamageType,damageTypeMatches,damageTypeImmunity,projectPacketDefenses} from './packetDefenseProjection';
 import {hardenedChassisResistance} from './ancestryCombatPassives';
 import {constructRevolutionActive} from './rules/integration/constructCompanion';
@@ -46,6 +46,7 @@ export function resolveDamagePackets(target:Defenses, packets:readonly DamagePac
  });
  const weaknesses=valued('weakness',projectedDefenses.weaknesses);
  const resistances=valued('resistance',projectedDefenses.resistances);
+ for(const {label,...defense} of packetMaterialResistanceCandidates(projectedDefenses,context?.materials!==undefined&&context.materials.every(m=>materialTokens.has(m.trim().toLowerCase())))){labels.set(defense.id,label);resistances.push(defense);}
  // Conditional defenses must remain distinct from ordinary all-damage resistance.
  // Material exceptions are applied to the actual physical components; an
  // independent physical resistance still works on a silver hit.
