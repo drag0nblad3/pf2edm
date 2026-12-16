@@ -165,7 +165,7 @@ import {applySubtierTemplate,projectEnemyTemplate} from '../src/lib/pf2eRules';
 import {bindPublishedStrikeSeries} from '../src/lib/rules/integration/publishedStrikeSeries';
 {
  const base=[{formula:'2d6+1',type:'fire'},{formula:'1d4',type:'sonic'}];
- assert.deepEqual(templateSaveProfile('elite',17,base,true),{dc:19,damage:[{formula:'2d6+1+4',type:'fire'},base[1]]});
+ assert.deepEqual(templateSaveProfile('elite',17,base,{kind:'recharge'}),{dc:19,damage:[{formula:'2d6+1+4',type:'fire'},base[1]]});
  assert.deepEqual(templateSaveProfile('weak',17,base),{dc:15,damage:[{formula:'2d6+1-2',type:'fire'},base[1]]});
  assert.deepEqual(base,[{formula:'2d6+1',type:'fire'},{formula:'1d4',type:'sonic'}]);
  assert.deepEqual(creatureTemplateAdjustment('weak',1),{template:'weak',level:-1,delta:-2,hpDelta:-10});
@@ -191,3 +191,23 @@ import {bindPublishedStrikeSeries} from '../src/lib/rules/integration/publishedS
  }
 }
 console.log('Universal creature template projection: typed damage, HP/level, once-only application, session subtier and native activity binding.');
+
+import {bindAuthoredEnemyHealing,authoredEnemyHealingId} from '../src/lib/rules/integration/authoredEnemyHealing';
+import {authoredMonsterSaveId} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
+{
+ const original=templateFixture('pathfinder-npc-core:bMKM6SKTBN8M4I8K','none');
+ const enemy={...original.enc.enemies[0],compendiumId:undefined,abilities:[
+  {name:'Test healing',description:'Heals an ally',type:'heal' as const,actions:1 as const,rangeFt:30,damageFormula:'2d6',healingTarget:{kind:'other-ally' as const,magical:false}},
+  {name:'Test burst',description:'A limited burst',type:'aoe' as const,actions:2 as const,rangeFt:30,areaShape:'burst' as const,areaRadiusFt:10,damageFormula:'2d6',damageType:'fire' as const,saveType:'reflex' as const,dc:18,frequency:{kind:'scope' as const,scope:'encounter' as const,limit:1}},
+ ]};
+ const encounter={...original.enc,enemies:[enemy]};
+ for(const template of ['none','weak','elite'] as const){
+  const actor=initializeCombatants([],encounter,[],template).find(c=>c.side==='enemy')!;
+  const g={...original.g,encounter,turnOwnerId:actor.id};
+  assert.equal(bindAuthoredEnemyHealing(actor,authoredEnemyHealingId(enemy.id,0),g)?.formula,'2d6','Healing is not damage');
+  const save=bindPublishedMonsterSave(actor,authoredMonsterSaveId(enemy.id,1),g);
+  const delta=template==='elite'?2:template==='weak'?-2:0;
+  assert.equal(save?.dc,18+delta);
+  assert.equal(save?.damage[0].formula,template==='elite'?'2d6+4':template==='weak'?'2d6-4':'2d6');
+ }
+}

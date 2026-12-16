@@ -300,7 +300,7 @@ export function applySubtierTemplate(
     const nextDc = typeof ab.dc === 'number' ? ab.dc + delta : undefined;
     // Limited-use abilities (once per day, or recharge "1d4 rounds") change by 4 instead of 2.
     const limitedUse = ab.frequency!==undefined?ab.frequency!=='unlimited':/1d4 rounds|once per (day|hour|minute)|can't use .* again/i.test(ab.description);
-    const nextDmg = ab.damageFormula ? adjustDamageFormula(ab.damageFormula, templateDamageBonus(template,limitedUse)) : undefined;
+    const nextDmg = ab.damageFormula && ab.type!=='heal' ? adjustDamageFormula(ab.damageFormula, templateDamageBonus(template,limitedUse)) : ab.damageFormula;
     const nextDesc =
       typeof nextDc === 'number'
         ? ab.description.replace(/\bDC\s+\d+\b/gi, `DC ${nextDc}`)

@@ -1,3 +1,5 @@
+import {verifiedTemplateModifier} from '../core/creatureTemplate';
+import {lookupCreature} from '../../bestiary';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {ownedSenseSource} from './publishedSenseSource';
@@ -34,19 +36,27 @@ const worryText='Published rule (manual unless separately automated): Requiremen
 const source={id:MIST_CONSTRICT,kind:'creature' as const,name:'Constrict'};
 /** The historical mist-constrict action key remains stable for existing saves;
  * the live policy for standard Constrict comes from the acquired source. */
+function heldTemplateDelta(a:Combatant,w:Combatant['weapons'][number]){
+ const base=a.monsterSaveRoot&&lookupCreature(a.monsterSaveRoot.parentId)?.strikes.find(v=>v.id===w.id);
+ return base?verifiedTemplateModifier(a.effectiveCreatureTemplate,w.attackBonus-base.attackBonus):undefined;
+}
 function profile(a:Combatant,kind=MIST_CONSTRICT):(HeldDamagePolicy&{delta:number;weaponId:string})|undefined{
  if(kind===BLOOD_DRAIN){
   const source=ownedSenseSource(a),w=a.weapons?.find(w=>w.id==='Ar58HUSjCtqUCBWd');
   const expected=source?.abilities?.filter(v=>v.name==='Blood Drain'&&v.action==='action'&&v.actions===1&&!v.traits.length)??[];
   const owned=a.abilities?.filter(v=>v.name==='Blood Drain')??[];
   if(source?.id!=='pathfinder-monster-core-2:V96EY8vLy7alnun9'||!w||!reviewedGrabWeapon(a,w)||expected.length!==1||owned.length!==1||owned[0].type!=='manual'||owned[0].actions!==1||owned[0].traits?.length!==0||owned[0].description.replace(/\s+/g,' ')!=='Published rule (manual unless separately automated): '+expected[0].text.replace(/\s+/g,' '))return;
-  return {delta:w.attackBonus-14,weaponId:w.id,...heldPolicies[BLOOD_DRAIN]};
+  const delta=heldTemplateDelta(a,w);
+  if(delta!==undefined)return {delta,weaponId:w.id,...heldPolicies[BLOOD_DRAIN]};
+  return;
  }
- if(kind===MORAY_PHARYNGEAL_JAWS){const w=reviewedMorayPharyngealJaws(a);return w&&{delta:w.attackBonus-15,weaponId:w.id,...morayHeldDamagePolicy};}
+ if(kind===MORAY_PHARYNGEAL_JAWS){const w=reviewedMorayPharyngealJaws(a),delta=w&&heldTemplateDelta(a,w);return w&&delta!==undefined?{delta,weaponId:w.id,...morayHeldDamagePolicy}:undefined;}
  if(kind===WOLF_WORRY){
   const w=a.weapons?.find(w=>w.id==='16mvgME2H3Zp8aMW');
   if(!w||!reviewedGrabWeapon(a,w)||a.abilities?.filter(v=>v.name==='Worry').length!==1||!a.abilities.some(v=>v.name==='Worry'&&v.type==='manual'&&v.actions===1&&v.traits?.length===1&&v.traits[0]==='attack'&&v.description.replace(/\s+/g,' ')===worryText))return;
-  return {delta:w.attackBonus-12,weaponId:w.id,...heldPolicies[WOLF_WORRY]};
+  const delta=heldTemplateDelta(a,w);
+  if(delta!==undefined)return {delta,weaponId:w.id,...heldPolicies[WOLF_WORRY]};
+  return;
  }
  if(kind===MIST_CONSTRICT)return publishedConstrictProfile(a);
 }

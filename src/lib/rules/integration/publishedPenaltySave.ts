@@ -31,7 +31,7 @@ export function bindPublishedPenaltySave(actor:Combatant,id:string,g:SaveAbility
  const live=owned(actor.abilities),authored=owned(effective.abilities);
  if(live.length!==1||authored.length!==1||JSON.stringify(live[0])!==JSON.stringify(authored[0]))return;
  const frequency={kind:'recharge',clock:'round',delay:{kind:'fixed',rounds:10}} as const;
- const {dc,damage}=templateSaveProfile(template,17,[{formula:'1d4',type:'acid'}],true);
+ const {dc,damage}=templateSaveProfile(template,17,[{formula:'1d4',type:'acid'}],frequency);
  const formula=damage[0].formula;
  return {id,source:{id,kind:'creature',name:'Filth Wave',origin:rootId},revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',
  fingerprint:JSON.stringify(template!=='none'?[occurrence,text,filthWavePenalty,template,dc,formula]:[occurrence,text,filthWavePenalty]),creatureId:placed.id,nativeAbility:live[0],review:'complete',frequency,
