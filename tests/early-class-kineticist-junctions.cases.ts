@@ -889,7 +889,7 @@ import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompil
 }
 
 import {TIMBER_STRIKE,timberStrikeChoices} from '../src/lib/rules/integration/nativeTimberStrike';
-import {TIMBER_SENTINEL,timberTrees,timberTreeCheckpointIssue} from '../src/lib/rules/integration/timberSentinelStock';
+import {TIMBER_SENTINEL,timberTrees,timberTreeCheckpointIssue,validateTimberTreeHistory} from '../src/lib/rules/integration/timberSentinelStock';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 {
  const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:'Wood Gate'});
@@ -906,6 +906,8 @@ import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
  assert.equal(result.result.status,'completed');
  const state=result.result.snapshot.state,trees=timberTrees(state);
  assert.equal(trees.length,1);assert.equal(trees[0].tree.hp,20);
+ validateTimberTreeHistory(state,result.result.snapshot.receipts);
+ assert.throws(()=>validateTimberTreeHistory(state,[]),/creation authority/);
  assert.equal(trees[0].owner.actionsRemaining,1);assert.equal(trees[0].owner.tempHp,3);
  const input={targetId:ally.id,rawDamage:12,damageType:'slashing',extra:{attackerId:foe.id,strike:true,physicalAttack:true,auraTileMap:g.tileMap,nowSeconds:120}};
  assert.equal(resolveCombatDamageMitigation(state,ally,input).total,0);
