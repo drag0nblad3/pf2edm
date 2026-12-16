@@ -10,6 +10,7 @@ const bindings={
  green:{id:'feats:3vjOXL9ZD4ibaJL6',name:'Green Empathy',classes:['druid'],level:6},
  tracker:{id:'feats:grPtqWYbdXXo7yhP',name:'Fey Tracker',classes:['gunslinger','investigator','ranger'],level:6},
  greenwatch:{id:'feats:rPbh7sOhhL7i3j1z',name:'Greenwatch Initiate',classes:['gunslinger','investigator','ranger'],level:4},
+ deathSpeaker:{id:'feats:Olqa9St9mtKsRKN6',name:'Death Speaker',classes:['necromancer'],level:1},
 } as const;
 type Binding={id:string;name:string;classes:readonly string[];level:number};
 type Owner={side?:string;level?:number;className?:string;masterCombatantId?:string;feats?:readonly ImportedFeat[];subclass?:string;playerSubclass?:string;playerSpecials?:readonly string[];kineticAuraActive?:boolean};
@@ -44,6 +45,7 @@ export function authoredCreatureModifiers(a:CharacterSheet,skill:SkillKey,action
  if(!action||!traits?.length)return [];
  const owner={...a,side:'pc'};
  const result=creatureSkillModifiers(owner,skill,traits);
+ if(skill==='diplomacy'&&['make-an-impression','request','request-negotiation'].includes(action)&&tags(traits).has('undead')&&owns(owner,bindings.deathSpeaker))result.push(bonus(bindings.deathSpeaker,1));
  if(skill==='survival'&&['track','track-full-speed','track-settlement'].includes(action))result.push(...feyTrackerModifiers(owner,traits,'track'));
  if(skill==='diplomacy'&&['request','request-negotiation'].includes(action)&&['plant','fungus'].some(t=>tags(traits).has(t))&&/^leaf(?: order)?$/i.test(a.subclass?.trim()??'')&&owns(owner,bindings.green))result.push(bonus(bindings.green,2));
  return result;

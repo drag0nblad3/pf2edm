@@ -1,7 +1,7 @@
 import {filterDragonArcanaDraftChoices} from './rules/spellcasting/dragonArcana';
 import {fixedArchetypeFocusRootId} from './rules/spellcasting/archetypeFocusGrants';
 import {wizardSchoolSpells} from './rules/spellcasting/wizardSchoolFocus';
-import {appendClassFeatFocusGrants} from './rules/spellcasting/classFeatFocusGrants';
+import {appendClassFeatFocusGrants,reviewedWardenSpell,isWardenSpell} from './rules/spellcasting/classFeatFocusGrants';
 import {archetypeInnateCaster} from './rules/spellcasting/archetypeInnateCantrips';
 import {remasteredMagusSlotCapacity,magusStudiousBookGrants} from './rules/spellcasting/magusSpellcasting';
 import {necromancerGraveSpells,necromancerFocusCapacity} from './necromancerGraveSpells';
@@ -30,7 +30,7 @@ import {psychicAcquisitionSchedule,psychicPsiNames,resolvePsiAcquisition} from '
 import { BUILDER_CLASSES, psychicMind } from '../data/characterBuilder/classes';
 import { MAGUS_HYBRID_STUDIES, SUMMONER_LINK_CANTRIP } from './earlyClassFeatures';
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
-import { defaultOracleSignatures, selectedRangerWardenSpells, rangerAnimalCompanionGranted, resolveClassTradition, computeDraftAttributes } from './characterBuilderChoices';
+import { defaultOracleSignatures, selectedRangerWardenSpells, selectedRangerAdvancedWardenSpells, rangerAnimalCompanionGranted, resolveClassTradition, computeDraftAttributes } from './characterBuilderChoices';
 
 interface BuilderSpellcastingInput {
  draft:CharacterBuilderDraft;cls:typeof BUILDER_CLASSES[number];anc:typeof BUILDER_ANCESTRIES[number];heritage:typeof BUILDER_ANCESTRIES[number]['heritages'][number];lvl:number;
@@ -248,12 +248,13 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   // Untamed Form itself grants an order spell, unlike the other order feats.
   if(exploration?.order.feat==='Untamed Form'&&!focusSpells.some(f=>f.name.toLowerCase()==='untamed form')) focusSpells.push(resolveSpellEntry('Untamed Form',1,'focus',lvl,true));
 
-  const wardenSpells = selectedRangerWardenSpells(draft);
+  const wardenSpells = [...selectedRangerWardenSpells(draft),...selectedRangerAdvancedWardenSpells(draft)];
   for (const name of wardenSpells) {
-    if(!focusSpells.some(s=>s.name.toLowerCase()===name.toLowerCase()))focusSpells.push(resolveSpellEntry(name, 1, 'primal', lvl, true));
+    const spell=reviewedWardenSpell(name,lvl);
+    if(spell&&!focusSpells.some(s=>s.name===spell.name))focusSpells.push(spell);
   }
   appendClassFeatFocusGrants(cls.name,lvl,feats,focusSpells,{rangerCompanion:rangerAnimalCompanionGranted(draft)});
-  if (cls.name==='Ranger'&&focusSpells.some(s=>['Gravity Weapon','Heal Companion','Magic Hide'].includes(s.name))) {
+  if (cls.name==='Ranger'&&focusSpells.some(isWardenSpell)) {
     spellcasters.push({castingSource:'focus',name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',proficiencyRank:2,attackBonus:mods.wis+lvl+2,spellDC:10+mods.wis+lvl+2,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
   }
   if(patron){

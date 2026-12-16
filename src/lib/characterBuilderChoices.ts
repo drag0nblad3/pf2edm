@@ -114,6 +114,7 @@ export function rangerFavoredTerrainGranted(draft:CharacterBuilderDraft):boolean
  return draft.selectedFeats.some((name,i)=>assigned.has(i)&&canonicalFeatName(name)==='favored terrain');
 }
 export const INITIAL_WARDEN_SPELLS = ['Gravity Weapon', 'Heal Companion', 'Magic Hide'] as const;
+export const ADVANCED_WARDEN_SPELLS = ['Animal Feature','Enlarge Companion',"Hunter's Luck",'Soothing Mist'] as const;
 export function rangerWardenChoiceCount(draft: CharacterBuilderDraft): number {
   if (draft.className !== 'Ranger') return 0;
   const assigned = auditClassFeatSlots(draft).assigned;
@@ -123,6 +124,14 @@ export function selectedRangerWardenSpells(draft: CharacterBuilderDraft): string
   return [...new Set(draft.rangerWardenSpells ?? [])].filter(name => INITIAL_WARDEN_SPELLS.some(spell=>spell===name)).slice(0,rangerWardenChoiceCount(draft));
 }
 
+export function rangerAdvancedWardenChoiceCount(draft:CharacterBuilderDraft):number{
+ if(draft.className!=='Ranger'||rangerWardenChoiceCount(draft)===0)return 0;
+ const assigned=auditClassFeatSlots(draft).assigned;
+ return Math.min(ADVANCED_WARDEN_SPELLS.length,draft.selectedFeats.filter((name,i)=>canonicalFeatName(name)==='advanced warden'&&assigned.has(i)).length);
+}
+export function selectedRangerAdvancedWardenSpells(draft:CharacterBuilderDraft):string[]{
+ return [...new Set(draft.rangerAdvancedWardenSpells??[])].filter(name=>ADVANCED_WARDEN_SPELLS.some(s=>s===name)).slice(0,rangerAdvancedWardenChoiceCount(draft));
+}
 export function resolveClassTradition(
   cls: ClassOption,
   subclassName: string

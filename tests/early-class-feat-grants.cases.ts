@@ -67,6 +67,14 @@ const summonerGrants=buildCharacterSheetFromDraft({...summonerFeatDraft,selected
 assert.ok(summonerGrants.focusSpells.some(s=>s.name==='Reinforce Eidolon'&&s.isCantrip));
 assert.ok(summonerGrants.focusSpells.some(s=>s.name==='Lifelink Surge'&&!s.isCantrip));
 assert.equal(summonerGrants.focusPointsMax,2);
+// Native advanced choices and level-up choice ownership use the same Warden grant table.
+const advancedRanger=buildCharacterSheetFromDraft({...createRecommendedDraft('Ranger',4),selectedFeats:['Initiate Warden','Advanced Warden'],rangerWardenSpells:['Gravity Weapon'],rangerAdvancedWardenSpells:['Soothing Mist']});
+assert.ok(advancedRanger.focusSpells.some(s=>s.name==='Gravity Weapon'));
+assert.ok(advancedRanger.focusSpells.some(s=>s.name==='Soothing Mist'&&s.publishedSpellSourceId==='spells:RGBZrVRIEDb2G48h'));
+assert.equal(advancedRanger.focusPointsMax,2);
+assert.ok(advancedRanger.spellcasters.some(sc=>sc.name==='Warden Spells (Primal)'));
+const noInitiate=buildCharacterSheetFromDraft({...createRecommendedDraft('Ranger',4),selectedFeats:['Advanced Warden'],rangerAdvancedWardenSpells:['Soothing Mist']});
+assert.ok(!noInitiate.focusSpells.some(s=>s.name==='Soothing Mist'));
 const rangerFeatDraft=createRecommendedDraft('Ranger',4);
 const rangerGrants=buildCharacterSheetFromDraft({...rangerFeatDraft,rangerWardenSpells:[],selectedFeats:['Animal Companion (Ranger)','Heal Companion','Magic Hide']});
 assert.ok(rangerGrants.focusSpells.some(s=>s.name==='Heal Companion'));

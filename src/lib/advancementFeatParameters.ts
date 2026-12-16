@@ -17,6 +17,8 @@ import {knowTheBeatChoice,KNOW_THE_BEAT_LORES,projectKnowTheBeatLore} from './ru
 import {performanceChoice,performanceSpecialties,wildernessSpotterChoice,ownsLowLevelSource,lowLevelSkillSources} from './rules/exploration/lowLevelSkillFeats';
 import {assuranceSkill,hasSkillAssurance} from './rules/exploration/medicineFeats';
 import type {CompendiumFeat} from './pf2eRulesCompendium';
+import {isWardenFeatChoice,wardenFeatOptions,acquireWardenFeatChoice} from './rules/spellcasting/classFeatFocusGrants';
+import {sorcererBloodline} from './rules/spellcasting/sorcererAcquisition';
 
 function pirateTrainingChoice(feat:CompendiumFeat){return feat.n==='Pirate Combat Training'&&feat.l===4&&feat.sourceId===pirateTrainingId&&!isDniFeat(feat.n,feat.sourceId);}
 function pirateTrainingOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
@@ -33,7 +35,7 @@ function acquirePirateTraining(pc:CharacterSheet,feat:CompendiumFeat,record:Impo
  return feats?{...pc,feats}:undefined;
 }
 
-type ParameterKind='past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'wilderness-spotter'|'virtuosic-performer'|'know-the-beat';
+type ParameterKind='warden-spell'|'evolution-skill'|'past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'wilderness-spotter'|'virtuosic-performer'|'know-the-beat';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
@@ -79,7 +81,20 @@ function acquirePastLife(pc:CharacterSheet,record:ImportedFeat):CharacterSheet|u
  if(lores.length!==pc.lores.length+1)return;
  return {...pc,feats:[...pc.feats,grant],lores,skills:{...pc.skills,[skill]:{...pc.skills[skill],profRank:2,modifier:pc.skills[skill].modifier+pc.level+2}}};
 }
+const evolutionSkills=[
+ {source:'feats:qxh4evekG28Gt1vj',name:'Arcane Evolution',tradition:'arcane'},
+ {source:'feats:lL2fQJ2oRyBgga8Q',name:'Occult Evolution',tradition:'occult'},
+] as const;
+function evolutionSkill(feat:CompendiumFeat){return evolutionSkills.find(e=>e.source===feat.sourceId&&e.name===feat.n&&feat.l===4&&!isDniFeat(e.name,e.source));}
+function evolutionSkillOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
+ const e=evolutionSkill(feat);
+ if(!e||pc.source!=='builder'||pc.level<4||sorcererBloodline(pc.className,pc.subclass??'')?.tradition!==e.tradition||
+   pc.feats.some(f=>f.publishedFeatSourceId===e.source||f.name===e.name))return [];
+ return ALL_SKILLS.filter(s=>pc.skills[s.key]?.profRank===0).map(s=>s.key);
+}
 export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|undefined{
+ if(isWardenFeatChoice(feat))return 'warden-spell';
+ if(evolutionSkill(feat))return 'evolution-skill';
  if(isPastLife(feat))return 'past-life';
  if(pirateTrainingChoice(feat))return 'pirate-training';
  if(chosenAncestryResistanceSource(feat))return 'ancestry-resistance';
@@ -110,6 +125,8 @@ function chosenIdentity(kind:ParameterKind,name:string,extra?:string):string|und
 export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFeat):{options:string[];allowNewLore:boolean}|undefined{
  const kind=advancementParameterKind(feat);
  if(!kind)return undefined;
+ if(kind==='warden-spell')return {options:wardenFeatOptions(pc,feat),allowNewLore:false};
+ if(kind==='evolution-skill')return {options:evolutionSkillOptions(pc,feat),allowNewLore:false};
  if(kind==='past-life')return {options:[],allowNewLore:pastLifeSkills(pc).length>0};
  if(kind==='ancestral-paragon')return {options:paragonOptions(pc),allowNewLore:false};
  if(kind==='adopted-ancestry')return {options:pc.source==='builder'&&!ownedAncestryGeneralRoot(pc.feats,pc.level,adoptedAncestrySource)?Object.keys(adoptedCulturalFeats).filter(a=>a!==ancestryIdentity(pc.ancestry)).map(a=>a[0].toUpperCase()+a.slice(1)):[],allowNewLore:false};
@@ -138,6 +155,7 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  const kind=advancementParameterKind(feat);
  if(!kind||typeof value!=='string'||!value.trim())return {ok:false,reason:'Explicit feat choice required'};
  const extra=value.trim();
+ if(kind==='warden-spell'||kind==='evolution-skill')return advancementParameterOptions(pc,feat)?.options.includes(extra)?{ok:true,extra,identity:extra}:{ok:false,reason:'Choose an eligible unowned option'};
  if(kind==='past-life'){
   const choice=pastLifeSelection(pc,extra);
   return choice?{ok:true,extra:choice.extra,identity:pastLife.sourceId}:{ok:false,reason:'Choose an untrained skill and new specific Lore using skill | lore (for example stealth | sailing)'};
@@ -166,6 +184,13 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  * resolution and automatic Additional Lore progression. */
 export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,record:ImportedFeat):CharacterSheet|undefined{
  const kind=advancementParameterKind(feat);
+ if(kind==='warden-spell')return acquireWardenFeatChoice(pc,feat,record);
+ if(kind==='evolution-skill'){
+  const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
+  const skill=ALL_SKILLS.find(s=>s.key===record.extra)?.key;
+  if(!record.slot||record.publishedFeatSourceId!==feat.sourceId||!skill||!evolutionSkillOptions(before,feat).includes(skill))return;
+  return {...pc,skills:{...pc.skills,[skill]:{...pc.skills[skill],profRank:2,modifier:pc.skills[skill].modifier+pc.level+2}}};
+ }
  if(kind==='past-life')return acquirePastLife(pc,record);
  if(kind==='canny-acumen'){
   const key=cannyAcumenChoice(record.name,record.extra);
