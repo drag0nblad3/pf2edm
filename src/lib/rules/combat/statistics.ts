@@ -1,3 +1,4 @@
+import {enemyUnlistedSkillBase} from './actorAttributes';
 import {mountainMovementDefense} from './monkFeatRules';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {lowHpSkillModifiers,unnaturalWildernessStealthDefense} from '../exploration/lowLevelSkillFeats';
@@ -155,7 +156,7 @@ export function getEffectiveSkill(c: Combatant, skill: SkillKey,effectClock?:Com
 /** Shared check and DC decomposition. */
 function combatStatisticCandidates(c:Combatant,selector:SkillKey|'perception',conditions:readonly NumericModifier[],extra:readonly NumericModifier[],context:WornCheckContext={}){
  const worn=wornSkillModifiers(c,selector,context);
- const base=(selector==='perception'?c.perception:c.skills[selector]??0)-(worn?.included??0);
+ const base=(selector==='perception'?c.perception:c.skills[selector]??enemyUnlistedSkillBase(c,selector)??0)-(worn?.included??0);
  const candidates=[
    ...conditions,...(worn?.candidates??[]),...scopedClassModifiers(c,selector),...innovationArmorModifiers(c,selector,hasSuccessfulOverdrive(c)),
    // Curse of Torrential Knowledge: status penalty to Perception equal to cursebound.

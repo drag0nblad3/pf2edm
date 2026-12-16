@@ -1,3 +1,4 @@
+import {verifiedTemplateModifier} from '../core/creatureTemplate';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import catalog from '../../../data/compendium/runtime-monster-standalone-thrown.json';
 import {ownsPhysicalRoot} from './physicalWeaponModes';
@@ -18,7 +19,7 @@ export function reviewedStandaloneProfile(a:Combatant):WeaponAttack|undefined{
  const candidates=a.weapons.filter(w=>w.id===row.weaponId);
  if(candidates.length!==1)return;
  const w=candidates[0],s=row.profile,delta=w.attackBonus-s.attackBonus;
- if(![-2,0,2].includes(delta)||w.damageBonus!==s.damageBonus+delta||
+ if(verifiedTemplateModifier(a.effectiveCreatureTemplate,delta)===undefined||w.damageBonus!==s.damageBonus+delta||
   w.name!==s.name||w.group!=='other'||w.isRanged!==true||w.rangeIncrementFt!==s.rangeIncrementFt||
   w.reachFt!==s.reachFt||w.reload!==s.reload||w.handsRequired!==s.handsRequired||w.attackHands!==s.attackHands||
   w.damageDice!==s.damageDice||w.damageDie!==s.damageDie||w.damageType!==s.damageType||

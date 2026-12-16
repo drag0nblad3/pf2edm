@@ -9,7 +9,7 @@ import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {ownsActionSource} from '../exploration/authoredSkillActions';
 import {creatureDistanceFt,footprintsOverlap} from '../combat/gridGeometry';
 import {lookupCreature} from '../../bestiary';
-import {templateForCreature} from '../../pf2eRules';
+import {projectEnemyTemplate} from '../../pf2eRules';
 
 import dni from '../../../data/compendium/content-dni.json';
 
@@ -38,7 +38,8 @@ function ownedSource(a:Combatant,g:GroundGeometry):string|undefined{
  const root=lookupCreature(rootId),source=root?.abilities.filter(v=>v.name==='Goblin Scuttle'&&v.action==='reaction'&&v.text===ruleText&&v.traits.length===0);
  const owned=a.abilities?.filter(v=>v.name==='Goblin Scuttle')??[];
  const exact=(v:typeof owned[number])=>v.actions==='reaction'&&v.type==='manual'&&v.description==='Published rule (manual unless separately automated): '+ruleText&&v.traits?.length===0;
- if(a.side==='enemy'&&ordinary(a)&&goblin(a)&&a.level===p.level&&source?.length===1&&placed[0].level===p.level&&!placed[0].appliedTemplate&&templateForCreature(placed[0],g.encounter.creatureTemplates,'none')==='none'&&a.id==='comb-en-'+placed[0].id+'-'+g.encounter.enemies.indexOf(placed[0])&&owned.length===1&&exact(owned[0])&&placed[0].abilities.filter(v=>v.name==='Goblin Scuttle'&&exact(v)).length===1)return rootId+'/item:'+p.item;
+ const projection=projectEnemyTemplate(a,g.encounter,p.level);
+ if(projection&&ordinary(a)&&goblin(a)&&source?.length===1&&owned.length===1&&exact(owned[0])&&projection.effective.abilities.filter(v=>v.name==='Goblin Scuttle'&&exact(v)).length===1)return rootId+'/item:'+p.item;
 }
 export const isScuttleCompletion=(e:RuleEvent)=>e.type==='movement.completed'&&e.data.movementCompleted===true;
 function options(state:readonly Combatant[],moverId:string,reactorId:string,g:GroundGeometry){
