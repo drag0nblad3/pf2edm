@@ -44,7 +44,7 @@ export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefiniti
   const result=authored?settleAuthoredForcedMovement(state,recipientId,route!,g.encounter,g.tileMap):settleRadialForcedMovement(state,originId,recipientId,{direction:movement.direction,feet:movement.feet},g.encounter,g.tileMap,movement.vector?{vector:movement.vector}:{});
   if(result.status==='manual'||result.status==='absent')throw Error(result.reason??'Forced movement requires adjudication');
   const path=result.path??[];
-  return state.some(a=>a.temporaryTerrain?.length)?settleForcedTerrainContacts(state,recipientId,path,g,roll):{state:result.state,distanceFt:result.distanceFt,path,hits:[]};
+  return state.some(a=>a.temporaryTerrain?.length)?settleForcedTerrainContacts(('startState' in result&&result.startState)||state,recipientId,path,g,roll):{state:result.state,distanceFt:result.distanceFt,path,hits:[]};
  }
  function invocation(state:readonly Combatant[],v:EffectInvocation,settling=false,roll?:DieRoller){
   const action=v.action.definition,context=v.action.context,instance=context.instance,registered=lookup(action.id),movement=policy(v.effect.data);

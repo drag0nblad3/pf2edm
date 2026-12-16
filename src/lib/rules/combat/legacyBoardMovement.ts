@@ -3,7 +3,7 @@ import {clingingFollowers,clingingStepFits} from '../integration/clingingAttachm
 import {forcedMovementGate} from '../effects/movement';
 import {getEffectiveSave} from './statistics';
 import type { Combatant, CombatEncounterData, GridTile } from '../../../types/pf2e';
-import { tileKey, getTileElevationFt, canPlaceFootprint, footprintCenter, footprintStepFits, countPathDiagonals, diagonalSteps, occupiedSquareKeys, footprintsOverlap, getPf2eDistanceFt3D } from './gridGeometry';
+import { tileKey, getTileElevationFt, canPlaceFootprint, footprintCenter, footprintWidth, footprintStepFits, countPathDiagonals, diagonalSteps, occupiedSquareKeys, footprintsOverlap, getPf2eDistanceFt3D } from './gridGeometry';
 import { removeCondition,reconcileReachBoundConditions,conditionWithinSourceReach } from './conditionState';
 import { heritageForcedMovementDistance } from '../../ancestryHeritageRules';
 import type { SpellForcedMovement } from '../../../types/pf2e';
@@ -41,7 +41,9 @@ export function applyLegacyMovementPlacement(combatants: Combatant[], activeComb
  * voluntary diagonal counters are spent. Hazard/fall/restraint resolution is
  * explicitly handed to the GM until those existing adapters are unified. */
 export type ForcedMovementPoint={x:number;y:number;zFt:number;cost:number};
-export type ForcedMovementResult={state:Combatant[];status:'moved'|'blocked'|'manual'|'absent';distanceFt:number;reason?:string;path?:readonly ForcedMovementPoint[]};
+export type ForcedMovementResult={state:Combatant[];status:'moved'|'blocked'|'manual'|'absent';distanceFt:number;reason?:string;path?:readonly ForcedMovementPoint[];
+ /** The state the path starts from when the move first separates a rider from its mount. */
+ startState?:Combatant[]};
 export interface ForceCheck {total:number;natural?:number}
 export interface ForcedMovementOptions {
  /** Caller settles the first entered hazard or drop before any further displacement. */
@@ -125,6 +127,24 @@ export function settleRadialForcedMovement(
  const unchanged=(status:ForcedMovementResult['status'],reason?:string):ForcedMovementResult=>({state:[...state],status,distanceFt:0,...(reason?{reason}:{})});
  const origin=state.find(c=>c.id===originId),target=state.find(c=>c.id===targetId);
  if(!origin||!target||origin.id===target.id||target.defeated)return unchanged('absent');
+ // A pushed or pulled rider leaves its mount: it starts from the square of the
+ // mount's space nearest the movement direction and moves as an unmounted creature.
+ if(target.mountedOnId){
+  const mount=state.find(c=>c.id===target.mountedOnId&&c.mountedRiderId===target.id&&!c.defeated);
+  if(!mount||origin.id===mount.id)return unchanged('manual','Resolve mounted/linked or non-ground movement');
+  const free:Combatant={...target,chargeStrike:undefined,mountedOnId:undefined,mountedWidth:undefined};
+  const w=footprintWidth(mount),r=footprintWidth(free),c=footprintCenter(target),o=footprintCenter(origin);
+  const sign=movement.direction==='toward'?-1:1;
+  const v=options.vector??[c.x-o.x,c.y-o.y];
+  let best:Combatant|undefined,score=-Infinity;
+  for(let y=mount.y;y<=mount.y+w-r;y++)for(let x=mount.x;x<=mount.x+w-r;x++){
+   const q={...free,x,y},qc=footprintCenter(q),value=sign*((qc.x-c.x)*v[0]+(qc.y-c.y)*v[1]);
+   if(value>score){score=value;best=q;}
+  }
+  const freed=state.map(a=>a.id===target.id?best!:a.id===mount.id?{...mount,mountedRiderId:undefined,...(mount.side==='enemy'?{masterCombatantId:undefined}:{})}:a);
+  const result=settleRadialForcedMovement(freed,originId,targetId,movement,encounter,tiles,options);
+  return result.status==='moved'?{...result,startState:freed}:unchanged(result.status,result.reason);
+ }
  if(!['away','toward'].includes(movement.direction)||!Number.isSafeInteger(movement.feet)||movement.feet<=0||movement.feet>60||movement.feet%5!==0)return unchanged('manual','Unsupported displacement');
  const permission=forcedMovementPermission(state,target,options.forceCheck);
  if(permission.status!=='allowed')return unchanged(permission.status,permission.reason);
