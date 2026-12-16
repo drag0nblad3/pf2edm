@@ -1,3 +1,4 @@
+import {ownsSedacthyExploitWeakness,sedacthySpeakerRoot} from './sedacthy';
 import {ALLY_REACTION_STRIKE_PREFIX,bindAllyReactionStrike,chooseAllyReactionStrike} from './allyReactionStrike';
 import {initializeCombatants} from '../combat/encounterInitialization';
 import {ownsOpeningDemoralize,settleOpeningDemoralize} from './openingDemoralize';
@@ -372,6 +373,35 @@ function commandIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEnco
   return [...issues];
  }catch(e){return ['Command probe failed: '+String(e).slice(0,120)];}
 }
+/** Verify the complete, ordinary conditional Strike die through the
+ * shared native damage path. Both predicates together must grant it once. */
+function conditionRiderIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
+ if(!ownsSedacthyExploitWeakness(actor))return ['Exact conditional Strike rider source unavailable'];
+ const a:Combatant={...actor,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+ const control={...a,abilities:a.abilities?.filter(v=>v.name!==ability.name)};
+ const t:Combatant={...probeTarget(a,2,false),ac:5,size:'Medium',perception:0,skills:{},saves:{fortitude:0,reflex:0,will:0},immunities:[],resistances:[],weaknesses:[]};
+ const issues=new Set<string>();
+ if(!a.weapons.length)return ['No Strike carries the conditional rider'];
+ for(const w of a.weapons){
+  const gate=strikeGreenlightIssues(actor,w.id,encounter);
+  if(gate.length){issues.add(w.name+': '+gate[0]);continue;}
+  const target={...t,x:w.isRanged?3:2};
+  const baseline=strikeDamage(a,w,[],target,encounter);
+  if(typeof baseline!=='number'||baseline<=0){issues.add(w.name+': baseline native critical Strike unavailable');continue;}
+  const frightened={name:'Frightened' as const,value:1},sickened={name:'Sickened' as const,value:1};
+  const cases:[string,Combatant['conditions'],number][]=[
+   ['frightened',[frightened],12],['sickened',[sickened],12],['both',[frightened,sickened],12],
+   ['unrelated',[{name:'Clumsy',value:1}],0],['zero',[{...frightened,value:0},{...sickened,value:0}],0],
+  ];
+  for(const [label,conditions,delta] of cases){
+   const victim={...target,conditions};
+   const hit=strikeDamage(a,w,[],victim,encounter),without=strikeDamage(control,w,[],victim,encounter);
+   if(typeof hit!=='number'||typeof without!=='number'||hit-without!==delta||without!==baseline)
+    issues.add(w.name+' '+label+': conditional critical damage delta differs ('+hit+' vs '+without+', expected '+delta+')');
+  }
+ }
+ return [...issues];
+}
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  const modifier=enemyModifierGreenlightIssues(actor,ability,encounter);
  if(modifier!==undefined)return modifier;
@@ -390,6 +420,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(ability.name==="Bosun's Command")return commandIssues(actor,ability,encounter);
  if(key==='self-loathing')return willDefenseIssues(actor,ability);
  if(key==='vengeful-anger')return damageHistoryIssues(actor,ability,encounter);
+ if(key==='exploit-weakness'&&actor.monsterSaveRoot?.parentId===sedacthySpeakerRoot)return conditionRiderIssues(actor,ability,encounter);
  const maneuver=maneuverGreenlightIssues(actor,ability,encounter);
  if(maneuver!==undefined)return maneuver;
  if(key==='forest-passage')return forestPassageGreenlightIssues(actor,ability,encounter);
