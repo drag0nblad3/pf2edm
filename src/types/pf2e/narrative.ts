@@ -447,6 +447,8 @@ export interface ExplorationScene extends NodeRestRules {
   travelFromMinutes?:Record<string,number>;
   /** Elapsed travel time on entry, without automatic recovery. */
   travelMinutes?: number;
+  /** Explicit uninterrupted first-entry overland journey from this origin. The ordinary travelMinutes is the full walking-time baseline; the party Hustles for its safe limit, then walks. Other exploration activities resume on arrival. */
+  hustleFromNodeId?: string;
   requiredAttemptGroups?: string[];
   derivedFlags?: { requiresAll: string[]; setsFlag: string }[];
   id: string;
