@@ -1,4 +1,6 @@
 import {vialMax,ensureDailyResources} from '../src/lib/dailyResources';
+import {formulaGrantPools,grantedFormulaOptions} from '../src/lib/campaigns/formulas';
+import {ALCHEMICAL_SCIENCES} from '../src/lib/alchemistClass';
 import {acquireAdvancementFeat,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
 import {projectNamedLoreRankFloor,projectClassFeatLores,advanceAdditionalLores} from '../src/lib/rules/exploration/skillTrainingFeats';
 import {classStanceState} from '../src/lib/earlyClassFeatures';
@@ -329,6 +331,23 @@ assert.equal(trainedUnderworld?.modifier,underworldSheet.attributes.int+5);
  assert.equal(vialMax({...investigator,level:7,skills:{...investigator.skills,crafting:{...investigator.skills.crafting,profRank:6}}}),6);
  assert.equal(ensureDailyResources({...investigator,daily:{vials:{max:4,current:2}}}).vials?.current,2);
  assert.equal(ensureDailyResources({...investigator,daily:{vials:{max:4,current:2}}}).vials?.max,5);
+ // The existing formula grant transaction receives the enlarged entitlement,
+ // retaining previous selections and the original level-specific restrictions.
+ const pools=(pc:typeof investigator)=>formulaGrantPools(pc).filter(p=>p.key.startsWith(ALCHEMICAL_SCIENCES+'#'));
+ assert.deepEqual(pools({...investigator,level:6}).map(p=>p.count),[2,1,1,2,2,2]);
+ assert.deepEqual(pools({...investigator,level:6,feats:[{...feat,level:6}]}).map(p=>p.count),[2,1,1,1,1,2]);
+ assert.deepEqual(pools({...investigator,feats:[]}).map(p=>p.count),[2,1,1,1]);
+ assert.deepEqual(pools({...investigator,feats:[{...feat,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}]}).map(p=>p.count),[2,1,1,1]);
+ assert.deepEqual(pools({...investigator,subclass:'Empiricism'}),[]);
+ const fourth=pools(investigator)[3];
+ const options=grantedFormulaOptions(investigator,fourth);
+ assert.ok(options.length>1);
+ assert.ok(options.every(item=>item.l<=4&&item.t.includes('alchemical')));
+ const chosen={...investigator,grantedFormulas:{[fourth.key]:[options[0].id]}};
+ const remaining=pools(chosen)[3];
+ assert.deepEqual(remaining.chosen,[options[0].id]);
+ assert.equal(remaining.count,2);
+ assert.ok(!grantedFormulaOptions(chosen,remaining).some(item=>item.id===options[0].id));
 }
 const underworldFeat={...classifyImportedFeat('Underworld Investigator','Class',1),slot:'Class Feat 1'};
 const stagedUnderworld=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',2),selectedFeats:[]});
