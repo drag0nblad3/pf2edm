@@ -19,8 +19,10 @@ type RouteProvider=(state:readonly Combatant[],originId:string,recipientId:strin
 type Eligible=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>boolean;
 function policy(v:unknown):SpellForcedMovement|PathPolicy|undefined{
  if(exact(v,['recipient','pathBinding','endpoint'])&&v.recipient==='recipient'&&v.pathBinding==='source-reviewed-route'&&typeof v.endpoint==='string'&&/^[a-z][a-z0-9-]{0,63}$/.test(v.endpoint))return {pathBinding:v.pathBinding,endpoint:v.endpoint};
- if(!exact(v,['recipient','direction','feet'])||v.recipient!=='recipient'||(v.direction!=='away'&&v.direction!=='toward')||typeof v.feet!=='number'||!Number.isSafeInteger(v.feet)||v.feet<5||v.feet>60||v.feet%5)return;
- return {direction:v.direction,feet:v.feet};
+ // A caster-chosen grid direction is one of the eight unit steps, pushed away along it.
+ const vector=isRecord(v)&&Array.isArray(v.vector)&&v.vector.length===2&&v.vector.every(x=>x===-1||x===0||x===1)&&(v.vector[0]!==0||v.vector[1]!==0)?[v.vector[0] as number,v.vector[1] as number] as const:undefined;
+ if(!exact(v,['recipient','direction','feet',...(isRecord(v)&&Object.hasOwn(v,'vector')?['vector']:[])])||isRecord(v)&&Object.hasOwn(v,'vector')&&(!vector||v.direction!=='away')||v.recipient!=='recipient'||(v.direction!=='away'&&v.direction!=='toward')||typeof v.feet!=='number'||!Number.isSafeInteger(v.feet)||v.feet<5||v.feet>60||v.feet%5)return;
+ return {direction:v.direction,feet:v.feet,...(vector?{vector}:{})};
 }
 /** A single source-reviewed radial displacement. Existing movement geometry,
  * restraint and placement owners settle the path, without spending actions,
@@ -38,7 +40,7 @@ export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefiniti
   if(!eligible(state,originId,recipientId,action.source))throw Error('Invalid forced movement recipient');
   const route=authored?routeFor!(state,originId,recipientId,action.source,movement.endpoint):undefined;
   if(authored&&!route)throw Error('Source-owned route unavailable');
-  const result=authored?settleAuthoredForcedMovement(state,recipientId,route!,g.encounter,g.tileMap):settleRadialForcedMovement(state,originId,recipientId,movement,g.encounter,g.tileMap);
+  const result=authored?settleAuthoredForcedMovement(state,recipientId,route!,g.encounter,g.tileMap):settleRadialForcedMovement(state,originId,recipientId,{direction:movement.direction,feet:movement.feet},g.encounter,g.tileMap,movement.vector?{vector:movement.vector}:{});
   if(result.status==='manual'||result.status==='absent')throw Error(result.reason??'Forced movement requires adjudication');
   const path=result.path??[];
   return state.some(a=>a.temporaryTerrain?.length)?settleForcedTerrainContacts(state,recipientId,path,g,roll):{state:result.state,distanceFt:result.distanceFt,path,hits:[]};

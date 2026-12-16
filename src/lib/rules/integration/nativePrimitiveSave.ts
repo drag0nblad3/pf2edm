@@ -1,6 +1,8 @@
 import {commanderBannerFearModifiers,type BannerGeometry} from './commanderBannerAura';
 import type {Combatant,SaveKey,SpellEntry} from '../../../types/pf2e';
-import type {ActionDefinition,Json,RuleSource} from '../core/contracts';
+import type {ActionDefinition,Json,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
+import {createDamageWindows,damagePhase,type DamageDecision} from './nativeDamageWindows';
+import {resolveNativeSaveResponses,saveResponseData,applyNativeSaveResponses} from './nativeSaveResponses';
 import type {EffectInvocation} from '../core/effectRegistry';
 import type {PrimitiveNativeContract} from '../core/primitiveNativeBinding';
 import {equalJson,isJson,isRecord,isNonemptyString} from '../core/predicates';
@@ -36,14 +38,19 @@ export interface NativeSaveAuthority{
  readonly spellProfile?:Pick<SpellEntry,'publishedSpellSourceId'|'saveModifiers'|'damageFormula'|'damageComponents'|'persistentDamage'|'saveOutcomes'>;
  readonly adjustments?:ScopedSpellCheckAdjustments;
  readonly extra?:readonly NumericModifier[];
+ /** The action owner offers save-response windows (Hero Points, save reactions, fortune). */
+ readonly responseWindows?:boolean;
 }
 type Authorize=(state:readonly Combatant[],origin:Combatant,recipient:Combatant,source:RuleSource,statistic:SaveKey)=>NativeSaveAuthority|undefined;
 export interface NativeEnvironmentalSaveReview {ordinaryEnvironmentalSave:true;damaging:boolean}
-export interface EnvironmentalSaveAuthority {ordinaryRollAuthorized:true;dc:number;extra?:readonly NumericModifier[];effectClock?:CompiledEffectClockContext}
+export interface EnvironmentalSaveAuthority {ordinaryRollAuthorized:true;dc:number;extra?:readonly NumericModifier[];effectClock?:CompiledEffectClockContext;responseWindows?:boolean}
 type AuthorizeEnvironment=(state:readonly Combatant[],originId:string,recipient:Combatant,source:RuleSource,statistic:SaveKey)=>EnvironmentalSaveAuthority|undefined;
 type SaveReview=NativeSaveReview|NativeEnvironmentalSaveReview;
 type SourceAuthority={kind:'actor';authorize:Authorize;bannerGeometry?:BannerGeometry}|{kind:'environment';authorize:AuthorizeEnvironment};
 const type='primitive.native-save';
+/** A save response (Hero Point reroll, ancestry reaction or fortune) the recipient chose in the save window. */
+export const NATIVE_SAVE_RESPONSE='primitive.native-save-response';
+const RESPONSE=NATIVE_SAVE_RESPONSE,PHASE='primitive-save-v1';
 const validDC=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>0;
 function policy(v:unknown,environment=false){
  if(!isRecord(v)||!stats.includes(String(v.statistic))||!Array.isArray(v.traits)||!v.traits.every(isNonemptyString))return;
@@ -90,15 +97,14 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
    throw Error('Missing native save authority or conflicting DC');
   return {data,origin,recipient,instance,authority,originId:origin.id} as const;
  }
- return {fanout:'independent',handler:{
-  type:environmental?'primitive.native-environment-save':type,targetScoped:true,outcomes:degrees,
-  validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:environmental?'environment-save-preflight':'primitive-save-preflight',ruleId:v.effect.id,message:String(e)}];}},
-  begin(state,v,rng){
+ function run(state:readonly Combatant[],v:EffectInvocation,rng:RandomSource,decisions:readonly DamageDecision[]):{resolution:{status:'continue';outcome:typeof degrees[number];changes:StateChange[];trace:[];events:RuleEvent[]}}{
    const {data,origin,recipient,instance,authority,originId}=invoke(state,v);
    if(explicitEffectTraitImmunities(recipient,data.traits).length)throw Error('Immune recipient reached native save');
-   const natural=checkedDie(dieRollerFromRandom(rng),20);
-   const extra=[...(authority.extra??[]),...(sourceAuthority.kind==='actor'?commanderBannerFearModifiers(state,recipient,data.statistic,data.traits,sourceAuthority.bannerGeometry):[])];
-   const result=data.kind==='environment'?resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,extra,undefined,{damaging:data.damaging,effectClock:'effectClock' in authority?authority.effectClock:undefined,magical:data.traits.includes('magical')}):(()=>{
+   const baseExtra=[...(authority.extra??[]),...(sourceAuthority.kind==='actor'?commanderBannerFearModifiers(state,recipient,data.statistic,data.traits,sourceAuthority.bannerGeometry):[])];
+   const roll=dieRollerFromRandom(rng),enabled=authority.responseWindows===true;
+   const windows=enabled?createDamageWindows({id:instance.rootId,actorId:originId,actionId:instance.actionId,targetIds:[recipient.id]},decisions,0,undefined,v.occurrenceId):undefined;
+   const responseContext={save:data.statistic,traits:data.traits,magical:data.kind==='spell'||data.traits.includes('magical')};
+   const resolve=(recipient:Combatant,natural:number,responseExtra:readonly NumericModifier[])=>{const extra=[...baseExtra,...responseExtra];const r=data.kind==='environment'?resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,extra,undefined,{damaging:data.damaging,effectClock:'effectClock' in authority?authority.effectClock:undefined,magical:data.traits.includes('magical')}):(()=>{
     if(!origin)throw Error('Missing native save origin');
     const adjustments='adjustments' in authority?authority.adjustments:undefined;
     if(data.kind==='spell'){
@@ -116,12 +122,29 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
     const adjusted=applyIncapacitation({traits:data.traits.includes('incapacitation')?['incapacitation']:[],source:{kind:'non-spell',generatingLevel:origin.level},targetLevel:recipient.level,checkRole:'target-resisting'},check.degree);
     if(adjusted.eligibility==='unknown')throw Error('Unresolved class ability incapacitation');
     return {...check,...adjusted};
-   })();
+   })();return {...r,natural,dc:authority.dc};};
+   const result=resolveNativeSaveResponses(recipient,responseContext,(subject,natural,extra)=>resolve(subject,natural,extra),roll,windows,enabled);
+   windows?.finish();
+   const natural=result.natural,responses=saveResponseData(result);
    if(!Number.isSafeInteger(result.rollTotal)||!degrees.includes(result.degree))throw Error('Unresolved native save');
-   return {status:'continue',outcome:result.degree,changes:[],trace:[],events:[{
-    id:v.occurrenceId+':check',type:'check.degree',transactionId:instance.rootId,actorId:originId,actionId:instance.actionId,instance,targetIds:[recipient.id],
-    data:{subjectId:recipient.id,statistic:'statistic' in result&&typeof result.statistic==='string'?result.statistic:data.statistic,natural,dc:authority.dc,total:result.rollTotal,degree:result.degree}
-   }]};
+   const changes:StateChange[]=Object.keys(responses).length?[{id:v.occurrenceId+':save-response',type:RESPONSE,entityId:recipient.id,source:v.action.definition.source,data:{statistic:data.statistic,traits:data.traits,magical:responseContext.magical,responses}}]:[];
+   return {resolution:{status:'continue' as const,outcome:result.degree,changes,trace:[],events:[{
+    id:v.occurrenceId+':check',type:'check.degree' as const,transactionId:instance.rootId,actorId:originId,actionId:instance.actionId,instance,targetIds:[recipient.id],
+    data:{subjectId:recipient.id,statistic:'statistic' in result&&typeof result.statistic==='string'?result.statistic:data.statistic,natural,dc:authority.dc,total:result.rollTotal,degree:result.degree,...responses}
+   }]}};
+ }
+ return {fanout:'independent',handler:{
+  type:environmental?'primitive.native-environment-save':type,targetScoped:true,outcomes:degrees,
+  validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:environmental?'environment-save-preflight':'primitive-save-preflight',ruleId:v.effect.id,message:String(e)}];}},
+  begin(state,v,rng){
+   const {authority}=invoke(state,v);
+   if(authority.responseWindows!==true)return run(state,v,rng,[]).resolution;
+   return damagePhase(PHASE,rng,(r,decisions)=>{const out=run(state,v,r,decisions);return {...out.resolution,changes:out.resolution.changes};},[],[],false);
+  },
+  resume(state,v,value,decision,rng){
+   const saved=value as unknown as {kind:string;tape:number[];decisions:DamageDecision[]};
+   if(saved?.kind!==PHASE||!Array.isArray(saved.tape)||!Array.isArray(saved.decisions))throw Error('Invalid save response continuation');
+   return damagePhase(PHASE,rng,(r,decisions)=>run(state,v,r,decisions).resolution,saved.tape,[...saved.decisions,{windowId:decision.windowId,choiceId:decision.choiceId}],false);
   }
  },bind(op,review,authority){
   const d=op.data;
@@ -153,4 +176,11 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
   if(!policy(data))return {ok:false,reason:'Invalid spell save profile'};
   return {ok:true,data};
  }};
+}
+
+/** Replay a recorded save response against the recipient. */
+export function applyNativeSaveResponseChange(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const d=change.data;
+ if(change.type!==RESPONSE||!exact(d,['statistic','traits','magical','responses'])||!stats.includes(String(d.statistic))||!Array.isArray(d.traits)||!d.traits.every(isNonemptyString)||typeof d.magical!=='boolean'||!isRecord(d.responses))throw Error('Invalid save response receipt');
+ return [...applyNativeSaveResponses(state,change.entityId,{save:d.statistic as SaveKey,traits:d.traits as string[],magical:d.magical},d.responses as Record<string,Json>,true)];
 }

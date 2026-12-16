@@ -103,12 +103,12 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(request.targetIds.length<(primitive&&profile?.areaTerrain?0:1)||request.targetIds.length>(primitive&&profile?profile.maxTargets:1)||new Set(request.targetIds).size!==request.targetIds.length||new Set(state.map(c=>c.id)).size!==state.length)return 'Invalid target identity';
   const {caster,target}=getActors(state);
   const ownAnimal=definition?.source.id===MAGIC_HIDE_SOURCE&&target?.companionKind==='animal_companion'&&target.masterCombatantId===caster?.id;
-  if(!caster||!target||target.mergedFamiliar||caster.side!=='pc'||(!primitive&&target.side!=='pc')||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||caster.companionKind||(!profile?.linkedRecipient&&!ownAnimal&&(target.masterCombatantId||target.companionKind)))return 'Unsupported recipient or caster';
+  if(!caster||!target||target.mergedFamiliar||caster.side!=='pc'||(!primitive&&target.side!=='pc')||target.defeated||caster.defeated||caster.id!==g.turnOwnerId||caster.masterCombatantId||caster.companionKind||(!profile?.linkedRecipient&&!profile?.area&&!profile?.emanation&&!ownAnimal&&(target.masterCombatantId||target.companionKind)))return 'Unsupported recipient or caster';
   if(deliveryId!==undefined&&(!primitive||!courier||deliveryId!==courier.id||request.targetIds.length!==1||
      !deliveryRoute(state,caster,courier,target,g.encounter,g.tileMap)))return 'Spell Delivery requires an unused familiar in your space and a clear Stride to the target';
   if(!marker&&!primitive&&(spell.manualOnly||spell.ruleStatus==='resolved'||!spell.rankProfiles||spell.castVariants||!Array.isArray(spell.traits)||spell.saveType||spell.isSpellAttack||spell.damageFormula||spell.damageComponents||spell.damageType||spell.healFormula||spell.persistentDamage||spell.conditionApplied||spell.saveOutcomes||spell.saveImmunity||spell.targetCount||spell.areaRadiusFt||spell.lightEffect||spell.summonSubtype))return 'Only explicit rank-profile effect-only casts supported';
   if(primitive&&profile){
-   if(profile.areaTerrain&&(caster.mountedOnId||caster.mountedRiderId||!areaCells?.(state)?.length))return 'Invalid ground area caster or placement';
+   if(profile.areaTerrain&&!areaCells?.(state)?.length)return 'Invalid ground area caster or placement';
    if(profile.allocation?!allocationFor(state):projectileTargets!==undefined)return 'Invalid projectile allocation';
    if(profile.area){if(!areaPlanFor(state))return 'Invalid area recipients or geometry';}
    else if(profile.emanation){
@@ -120,7 +120,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    }
    for(const id of request.targetIds){
     const recipient=state.find(c=>c.id===id);
-    if(!recipient||recipient.mergedFamiliar||recipient.defeated||!profile.linkedRecipient&&(recipient.masterCombatantId||recipient.companionKind))return 'Unsupported recipient';
+    if(!recipient||recipient.mergedFamiliar||recipient.defeated)return 'Unsupported recipient';
     const issue=primitiveSpellIssue(state,caster,recipient,spell,plan,profile,g,courier?.id);if(issue)return issue;
     if(!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==id&&getTargetVisibilityState(caster,recipient,g.encounter,g.tileMap,combatLightsForState(g.lightSources,state),g.darknessZones).state==='hidden')return 'Hidden target not migrated';
    }

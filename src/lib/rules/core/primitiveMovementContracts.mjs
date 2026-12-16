@@ -1,9 +1,17 @@
 const exact=(i,keys)=>i!==null&&typeof i==='object'&&!Array.isArray(i)&&Object.keys(i).length===keys.length&&keys.every(k=>Object.hasOwn(i,k));
+const unitVector=v=>Array.isArray(v)&&v.length===2&&v.every(x=>[-1,0,1].includes(x))&&(v[0]!==0||v[1]!==0);
 const fail=()=>({code:'unsupported-input',message:'Expected bounded radial displacement or reviewed source-owned route'});
 export const movementContracts={
  'movement.forced':i=>{
-  if(exact(i,['recipient','direction','feet'])&&i.recipient==='recipient'&&['away','toward'].includes(i.direction)&&Number.isSafeInteger(i.feet)&&i.feet>=5&&i.feet<=60&&i.feet%5===0)
+  const feet=Number.isSafeInteger(i?.feet)&&i.feet>=5&&i.feet<=60&&i.feet%5===0;
+  if(exact(i,['recipient','direction','feet'])&&i.recipient==='recipient'&&['away','toward'].includes(i.direction)&&feet)
    return {scope:'target',operation:'movement.forced',data:{recipient:i.recipient,direction:i.direction,feet:i.feet},requires:['forced-movement-authority','geometry','owning-application']};
+  // A caster-chosen grid direction: one of the eight unit steps, pushed away along it.
+  if(exact(i,['recipient','direction','feet','vector'])&&i.recipient==='recipient'&&i.direction==='away'&&feet&&unitVector(i.vector))
+   return {scope:'target',operation:'movement.forced',data:{recipient:i.recipient,direction:i.direction,feet:i.feet,vector:[i.vector[0],i.vector[1]]},requires:['forced-movement-authority','geometry','owning-application']};
+  // Unlowered caster choice: compiles for review, but the runtime binds only a lowered direction.
+  if(exact(i,['recipient','direction','feet'])&&i.recipient==='recipient'&&i.direction==='chosen'&&feet)
+   return {scope:'target',operation:'movement.forced',data:{recipient:i.recipient,direction:i.direction,feet:i.feet},requires:['forced-movement-authority','geometry','owning-application','cast-direction-choice']};
   if(exact(i,['recipient','pathBinding','endpoint'])&&i.recipient==='recipient'&&i.pathBinding==='source-reviewed-route'&&typeof i.endpoint==='string'&&/^[a-z][a-z0-9-]{0,63}$/.test(i.endpoint))
    return {scope:'target',operation:'movement.forced',data:i,requires:['forced-movement-authority','geometry','owning-application','source-route-authority','ground-consequence-authority']};
   return fail();

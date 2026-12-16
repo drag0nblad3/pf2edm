@@ -37,6 +37,7 @@ import { classStanceDefinitions, STANCE_ENTER_EFFECT } from './classStanceAction
 import {AGILE_SHIELD_MODE,TURRET_MODE,equipmentModeAction} from './equipmentModeDefinitions';
 import {bonMotDefinition,fascinatingPerformanceDefinition,dirtyTrickDefinition} from './socialSkillActions';
 import {createDiversionDefinition,distractingPerformanceDefinition} from './createDiversion';
+import {sustainTerrainDefinition} from './terrainSustain';
 import { goblinSongDefinition, catfolkDanceDefinition, graspingReachDefinition, scamperDefinition, monsterScamperDefinition } from './ancestryActions';
 import {finalSurgeDefinition} from './ownedDoseActivity';
 import {staggeringFireDefinition} from './staggeringFire';
@@ -292,5 +293,6 @@ registry.registerAction(catfolkDanceDefinition);
 registry.registerAction(graspingReachDefinition);
 registry.registerAction(scamperDefinition);
 registry.registerAction(monsterScamperDefinition);
+registry.registerAction(sustainTerrainDefinition);
 
 registry.registerAction(drenchDefinition);

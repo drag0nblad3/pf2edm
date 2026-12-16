@@ -1,3 +1,4 @@
+import {FORCED_DIRECTION_CHOICES} from './primitiveDirectionChoice';
 import {projectGroupedSaveSpell} from './primitiveGroupedSaveDisplay';
 import {projectConditionTiming} from './primitiveConditionTiming';
 import type {SpellEntry,SpellSaveOutcomes,ConditionName} from '../../types/pf2e';
@@ -67,8 +68,14 @@ export function requiresPrimitiveWeaponChoice(spell:ChoiceSpell):boolean{
 export function requiresPrimitiveCasterWeaponChoice(spell:ChoiceSpell):boolean{
  return programs.records.some(r=>'weaponChoice' in r&&r.weaponChoice==='origin-held-weapon'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
 }
-export function requiresPrimitiveCastChoice(spell:ChoiceSpell):boolean{return !!choiceRow(spell);}
+/** Programs that push "in a direction of your choice" take the direction as the cast choice. */
+function directionRow(spell:ChoiceSpell){
+ return programs.records.find(r=>'directionChoice' in r&&r.directionChoice==='forced-movement'&&r.sourceId===spell.publishedSpellSourceId&&r.name===spell.name&&r.publication===spell.sourceBook&&spell.ruleStatus!=='custom'&&!spell.isInnate);
+}
+export function requiresPrimitiveDirectionChoice(spell:ChoiceSpell):boolean{return !!directionRow(spell);}
+export function requiresPrimitiveCastChoice(spell:ChoiceSpell):boolean{return !!choiceRow(spell)||!!directionRow(spell);}
 export function primitiveCastChoices(spell:ChoiceSpell):{key:string;sourceLabel:string}[]|undefined{
+ if(directionRow(spell))return FORCED_DIRECTION_CHOICES.map(({key,sourceLabel})=>({key,sourceLabel}));
  // A cantrip's variants are the same at every rank; its programs start at rank 1.
  const row=choiceRow(spell);return row&&primitiveProgramChoices(row,spell.isCantrip?Math.max(1,spell.rank??0):spell.rank!);
 }

@@ -36,10 +36,13 @@ export function reconcileConditionDependencies(conditions:ConditionInstance[]):C
 /** Rider data must belong to an actual positive, source-owned Sickened grant. */
 export function validConditionRecoveryRiders(c:ConditionInstance):boolean{
  if(c.conditionSpeedPenaltyFt===undefined&&c.automaticRetch===undefined)return true;
+ // A source-owned persistent damage grant can carry its own status Speed penalty.
+ if(c.name==='Persistent Damage')return c.automaticRetch===undefined&&!!c.sourceId&&!!c.applicationId&&!!c.damageType&&Number.isSafeInteger(c.conditionSpeedPenaltyFt)&&c.conditionSpeedPenaltyFt!<0&&c.conditionSpeedPenaltyFt!>=-30&&c.conditionSpeedPenaltyFt!%5===0;
  return c.name==='Sickened'&&!!c.sourceId&&!!c.applicationId&&(c.value===1||c.value===2)&&c.conditionSpeedPenaltyFt===-10&&c.durationRounds===undefined&&c.expiresAtSeconds===undefined&&(c.automaticRetch===undefined||c.automaticRetch===true&&c.value===1);
 }
-export function conditionOwnedSpeedModifiers(conditions:readonly ConditionInstance[]):NumericModifier[]{
- return conditions.flatMap(c=>validConditionRecoveryRiders(c)&&c.conditionSpeedPenaltyFt!==undefined?[{source:JSON.stringify([c.sourceId,c.applicationId,'condition-speed']),type:'status' as const,value:c.conditionSpeedPenaltyFt}]:[]);
+/** Land Speed riders of a source-owned condition (Sickened); `allSpeeds` selects persistent damage riders, which apply to every Speed. */
+export function conditionOwnedSpeedModifiers(conditions:readonly ConditionInstance[],allSpeeds=false):NumericModifier[]{
+ return conditions.flatMap(c=>validConditionRecoveryRiders(c)&&c.conditionSpeedPenaltyFt!==undefined&&(c.name==='Persistent Damage')===allSpeeds?[{source:JSON.stringify([c.sourceId,c.applicationId,'condition-speed']),type:'status' as const,value:c.conditionSpeedPenaltyFt}]:[]);
 }
 
 /** A floor is an independent valued grant which remains irreducible while its

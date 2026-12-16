@@ -7,7 +7,8 @@ import {isReviewedAmountFormula} from './reviewedPrimitiveValues';
 import type {TransactionReceipt} from '../core/transactions';
 import {equalJson,isJson,isRecord} from '../core/predicates';
 
-export type TerrainDamageTrigger='enter-square'|'enter-area'|'start-turn'|'end-turn'|'enter-area-or-start-turn';
+/** 'sustain' fires only from the owner's Sustain action (terrainSustain.ts), never from movement or turn boundaries. */
+export type TerrainDamageTrigger='enter-square'|'enter-area'|'start-turn'|'end-turn'|'enter-area-or-start-turn'|'sustain';
 export interface TerrainDamagePolicy {
  readonly formula:string;
  readonly type:string;
@@ -22,7 +23,12 @@ export interface TemporaryTerrainPolicy {
  /** Moving onto the surface with a move action (not Step or Crawl) requires Balance (Grease). */
  readonly balance?:TerrainBalancePolicy;
  readonly duration:{readonly boundary:'start'|'end';readonly owner:'origin'|'recipient';readonly turn:'next'}|{readonly value:number;readonly unit:'round'};
+ /** Sustained cast area: the round value is the spell's cap and the zone also needs Sustain. */
+ readonly sustained?:true;
 }
+/** Remaster Sustain window for a cast area: it lasts until the end of the
+ * owner's next turn unless Sustained; spent marks this round's repeat as used. */
+export interface TerrainSustainWindow {readonly remainingEnds:1|2;readonly spent:boolean}
 type TurnDuration=Extract<EffectDuration,{kind:'turns'}>;
 export interface TemporaryTerrainCell {readonly x:number;readonly y:number;readonly elevationFt:number}
 export interface TemporaryTerrainGrant {
@@ -37,13 +43,18 @@ export interface TemporaryTerrainGrant {
  readonly saveDC?:number;
  readonly sourceTraits?:readonly string[];
  readonly duration:TurnDuration;
+ readonly sustain?:TerrainSustainWindow;
 }
+export const TERRAIN_SUSTAIN_CHANGE='terrain.sustain';
+const exactKeys=(v:unknown,keys:string[])=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 type Board=Pick<CombatEncounterData,'id'|'gridWidth'|'gridHeight'>;
 const validId=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0;
 const int=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v);
 const types=['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void'];
-const validDamage=(d:TerrainDamagePolicy|undefined)=>!d||isReviewedAmountFormula(d.formula)&&types.includes(d.type)&&['enter-square','enter-area','start-turn','end-turn','enter-area-or-start-turn'].includes(d.trigger)&&(!d.save||d.save.basic===true&&['fortitude','reflex','will'].includes(d.save.statistic));
+const validDamage=(d:TerrainDamagePolicy|undefined)=>!d||isReviewedAmountFormula(d.formula)&&types.includes(d.type)&&['enter-square','enter-area','start-turn','end-turn','enter-area-or-start-turn','sustain'].includes(d.trigger)&&(!d.save||d.save.basic===true&&['fortitude','reflex','will'].includes(d.save.statistic));
 const validBalance=(b:TerrainBalancePolicy|undefined)=>!b||isRecord(b)&&Object.keys(b).length===2&&b.statistic==='reflex'&&b.alternativeSkill==='acrobatics';
+const validSustain=(g:{damage?:TerrainDamagePolicy;sustain?:TerrainSustainWindow;difficult:boolean;balance?:TerrainBalancePolicy})=>g.sustain===undefined?g.damage?.trigger!=='sustain':
+ g.damage?.trigger==='sustain'&&!!g.damage.save&&!g.difficult&&!g.balance&&isRecord(g.sustain)&&Object.keys(g.sustain).length===2&&(g.sustain.remainingEnds===1||g.sustain.remainingEnds===2)&&typeof g.sustain.spent==='boolean';
 const needsDC=(p:{damage?:TerrainDamagePolicy;balance?:TerrainBalancePolicy})=>!!p.damage?.save||!!p.balance;
 const inside=(c:{x:number;y:number},b:Board)=>int(c.x)&&int(c.y)&&c.x>=0&&c.y>=0&&c.x<b.gridWidth&&c.y<b.gridHeight;
 /** Snapshot the target footprint and all adjacent ground cells, clipped to legal board cells. */
@@ -68,6 +79,9 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
   !cells.length||cells.length>512||cells.some(c=>!inside(c,board)||tiles.get(tileKey(c.x,c.y))?.terrain==='wall')||
   new Set(cells.map(c=>tileKey(c.x,c.y))).size!==cells.length)throw Error('Invalid temporary terrain authority or geometry');
  if(policy.anchor==='cast-area'&&'owner' in policy.duration&&policy.duration.owner!=='origin')throw Error('Area clock requires origin or separately reviewed recipient');
+ // Cast on the owner's turn: the window runs to the end of their next turn, and this round's repeat is the cast itself.
+ const sustain:TerrainSustainWindow|undefined=policy.sustained===true?{remainingEnds:2,spent:true}:undefined;
+ if(policy.sustained!==undefined&&policy.sustained!==true||policy.anchor!=='cast-area'&&sustain||!validSustain({...policy,sustain})||sustain&&context.clock.kind==='combat'&&context.clock.turnOwnerId!==context.originId)throw Error('Invalid sustained terrain policy');
  const lowered=lowerReviewedDuration(policy.duration,{roundPolicy:'origin-start-or-elapsed'});
  if(!lowered.ok)throw Error(lowered.reason);
  const duration=bindDurationTemplate(lowered.template,context);
@@ -75,12 +89,12 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
  const ground=cells.map(c=>({x:c.x,y:c.y,elevationFt:getTileElevationFt(c.x,c.y,tiles)})).sort((a,b)=>a.y-b.y||a.x-b.x);
  if(ground.some(c=>!Number.isFinite(c.elevationFt)))throw Error('Unknown terrain floor');
  return {id:owner.id,sourceId:owner.sourceId,originId:context.originId,encounterId:board.id,cells:ground,difficult:policy.difficult,
-  ...(policy.damage?{damage:policy.damage}:{}),...(policy.balance?{balance:{...policy.balance}}:{}),...(owner.saveDC!==undefined?{saveDC:owner.saveDC}:{}),...(owner.sourceTraits?.length?{sourceTraits:[...owner.sourceTraits]}:{}),duration};
+  ...(policy.damage?{damage:policy.damage}:{}),...(policy.balance?{balance:{...policy.balance}}:{}),...(owner.saveDC!==undefined?{saveDC:owner.saveDC}:{}),...(owner.sourceTraits?.length?{sourceTraits:[...owner.sourceTraits]}:{}),duration,...(sustain?{sustain}:{})};
 }
 function validateRoster(grants:readonly TemporaryTerrainGrant[],board:Board){
  if(new Set(grants.map(g=>g.id)).size!==grants.length||grants.some(g=>!validId(g.id)||!validId(g.sourceId)||!validId(g.originId)||g.encounterId!==board.id||
    !isValidEffectDuration(g.duration)||g.duration.kind!=='turns'||g.duration.remaining>600||typeof g.difficult!=='boolean'||!g.difficult&&!g.damage&&!g.balance||
-   !validDamage(g.damage)||!validBalance(g.balance)||!validTraits(g.sourceTraits)||(needsDC(g)?!validDC(g.saveDC):g.saveDC!==undefined)||!g.cells.length||g.cells.length>512||
+   !validDamage(g.damage)||!validBalance(g.balance)||!validSustain(g)||!validTraits(g.sourceTraits)||(needsDC(g)?!validDC(g.saveDC):g.saveDC!==undefined)||!g.cells.length||g.cells.length>512||
    g.cells.some(c=>!inside(c,board)||!Number.isFinite(c.elevationFt))||new Set(g.cells.map(c=>tileKey(c.x,c.y))).size!==g.cells.length))
   throw Error('Invalid temporary terrain roster');
 }
@@ -89,7 +103,7 @@ function contacts(grant:TemporaryTerrainGrant,actor:Footprint,tiles:Map<string,G
  const elevation=actor.zFt??getTileElevationFt(actor.x,actor.y,tiles);
  return grant.cells.filter(c=>occupied.has(tileKey(c.x,c.y))&&c.elevationFt===elevation&&getTileElevationFt(c.x,c.y,tiles)===c.elevationFt&&tiles.get(tileKey(c.x,c.y))?.terrain!=='wall');
 }
-export type TerrainContactEvent={readonly kind:'turn-end'|'turn-start';readonly actor:Footprint&{id:string}}|
+export type TerrainContactEvent={readonly kind:'turn-end'|'turn-start'|'sustain';readonly actor:Footprint&{id:string}}|
  {readonly kind:'movement-entry';readonly actor:Footprint&{id:string};readonly previous:Footprint};
 export interface TerrainDamageContact {
  readonly grantId:string;
@@ -114,7 +128,7 @@ export function planTemporaryTerrainDamage(grants:readonly TemporaryTerrainGrant
   const now=contacts(grant,event.actor,tiles).map(c=>tileKey(c.x,c.y));
   if(!now.length)continue;
   let hits:string[][]=[];
-  if(event.kind==='turn-end'&&d.trigger==='end-turn'||event.kind==='turn-start'&&['start-turn','enter-area-or-start-turn'].includes(d.trigger))hits=[now];
+  if(event.kind==='sustain'&&d.trigger==='sustain'||event.kind==='turn-end'&&d.trigger==='end-turn'||event.kind==='turn-start'&&['start-turn','enter-area-or-start-turn'].includes(d.trigger))hits=[now];
   if(event.kind==='movement-entry'&&(d.trigger==='enter-area'||d.trigger==='enter-square'||d.trigger==='enter-area-or-start-turn')){
    const before=new Set(contacts(grant,event.previous,tiles).map(c=>tileKey(c.x,c.y)));
    if((d.trigger==='enter-area'||d.trigger==='enter-area-or-start-turn')&&!before.size)hits=[now];
@@ -160,9 +174,22 @@ export function advanceTemporaryTerrain(grants:readonly TemporaryTerrainGrant[],
   const duration=event.kind==='encounter-end'&&event.encounterId===board.id?null:advanceDuration(grant.duration,event);
   if(!duration){expired.push(grant);continue;}
   if(duration.kind!=='turns')throw Error('Invalid terrain clock transition');
-  active.push(duration===grant.duration?grant:{...grant,duration});
+  const sustain=advanceTerrainSustain(grant,event);
+  if(sustain===null){expired.push(grant);continue;}
+  active.push(duration===grant.duration&&sustain===grant.sustain?grant:{...grant,duration,...(sustain?{sustain}:{})});
  }
  return {active,expired};
+}
+function advanceTerrainSustain(grant:TemporaryTerrainGrant,event:DurationEvent):TerrainSustainWindow|undefined|null{
+ const w=grant.sustain;
+ if(!w||event.kind!=='turn'||event.actorId!==grant.originId)return w;
+ if(event.boundary==='end')return w.remainingEnds===1?null:{...w,remainingEnds:1};
+ return w.spent?{...w,spent:false}:w;
+}
+/** The owner's successful Sustain: renew the window and spend this round's repeat. */
+export function renewTerrainSustain(grant:TemporaryTerrainGrant):TemporaryTerrainGrant{
+ if(!grant.sustain)throw Error('Terrain is not sustained');
+ return {...grant,sustain:{remainingEnds:2,spent:true}};
 }
 
 /** A cast-owned roster lives in the actor snapshot, not a mutable tile map.
@@ -198,7 +225,7 @@ export function advanceCombatTerrain(state:Combatant[],board:Board,events:readon
  * turn receipts may only retain, decrement or expire those applications.
  * Pending damage windows cannot publish a terrain change. */
 export function validateCombatTerrainHistory(state:readonly Combatant[],receipts:readonly TransactionReceipt[],board:Board|undefined,pending?:readonly Combatant[]){
- const relevant=state.some(a=>a.temporaryTerrain!==undefined)||pending?.some(a=>a.temporaryTerrain!==undefined)||receipts.some(r=>r.changes.some(c=>c.type==='primitive.native-terrain'||Object.hasOwn(c.data,'terrainAfter')||Object.hasOwn(c.data,'terrainGrant')));
+ const relevant=state.some(a=>a.temporaryTerrain!==undefined)||pending?.some(a=>a.temporaryTerrain!==undefined)||receipts.some(r=>r.changes.some(c=>c.type==='primitive.native-terrain'||c.type===TERRAIN_SUSTAIN_CHANGE||Object.hasOwn(c.data,'terrainAfter')||Object.hasOwn(c.data,'terrainGrant')));
  if(!relevant)return;
  if(!board)throw Error('Terrain checkpoint requires authoritative battlefield');
  let active:TemporaryTerrainGrant[]=[];
@@ -227,11 +254,17 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
    validateRoster(after,board);
    for(const g of after){
     const prior=active.find(p=>p.id===g.id);
-    if(!prior||g.duration.remaining>prior.duration.remaining||g.duration.remaining<prior.duration.remaining-1||
-      !same({...prior,duration:{...prior.duration,remaining:g.duration.remaining}},g))throw Error('Invalid terrain boundary change');
+    const window=prior?.sustain,next=g.sustain;
+    if(!prior||g.duration.remaining>prior.duration.remaining||g.duration.remaining<prior.duration.remaining-1||!window!==!next||
+      window&&next&&(next.remainingEnds>window.remainingEnds||next.spent&&!window.spent)||
+      !same({...prior,duration:{...prior.duration,remaining:g.duration.remaining},...(next?{sustain:next}:{})},g))throw Error('Invalid terrain boundary change');
    }
-   if(active.some(p=>!after.some(g=>g.id===p.id)&&p.duration.remaining!==1))throw Error('Premature terrain expiry');
+   if(active.some(p=>!after.some(g=>g.id===p.id)&&p.duration.remaining!==1&&p.sustain?.remainingEnds!==1))throw Error('Premature terrain expiry');
    active=after;
+  }else if(change.type===TERRAIN_SUSTAIN_CHANGE){
+   const prior=active.find(g=>g.id===change.data.grantId);
+   if(receipt.status!=='completed'||!prior?.sustain||prior.originId!==change.entityId||change.entityId!==receipt.request.actorId||!exactKeys(change.data,['grantId','tape','decisions']))throw Error('Invalid terrain sustain history');
+   active=active.map(g=>g===prior?renewTerrainSustain(g):g);
   }else if(Object.hasOwn(change.data,'terrainAfter'))throw Error('Foreign terrain boundary evidence');
  }
  const sorted=(g:readonly TemporaryTerrainGrant[])=>[...g].sort((a,b)=>a.id.localeCompare(b.id));
