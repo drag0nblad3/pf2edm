@@ -4,6 +4,7 @@ import {bestialBrutalityApplies} from '../../ancestryWeaponFamiliarity';
 import type { Combatant, WeaponAttack, TurnWeaponAttempt } from '../../../types/pf2e';
 import { weaponTraitProfile } from '../traits/weaponProfile';
 import {lookupEquipment} from '../../equipmentCompendium';
+import {publishedJoustingDie} from '../../weaponEquipmentFacts';
 import {normalizeTraits} from '../traits/traitRegistry';
 
 /** Scope is the actual initiative owner's turn, including linked units.
@@ -47,11 +48,11 @@ export function liveWeaponTraitProfile(actor:Combatant,weapon:WeaponAttack,targe
  };
  const history=(actor.weaponAttemptsThisTurn??[]).map(h=>({...h,actorId:actor.id,weaponTypeId:type(h.weaponId)}));
  const traits=bestialBrutalityApplies(actor,weapon)&&!weapon.traits.some(t=>t.toLowerCase()==='deadly d6'||t.toLowerCase()==='deadly-d6')?[...weapon.traits,'deadly d6']:weapon.traits;
- const jousting=actor.mountedOnId&&actor.heldWeaponHands?.[weapon.id]===1&&traits.map(t=>/^jousting[- ]d(4|6|8|10|12)$/i.exec(t)).find(Boolean);
+ const jousting=actor.mountedOnId&&actor.heldWeaponHands?.[weapon.id]===1?(publishedJoustingDie(weapon)??(actor.side==='enemy'?Number(traits.map(t=>/^jousting[- ]d(4|6|8|10|12)$/i.exec(t)).find(Boolean)?.[1])||undefined:undefined)):undefined;
  return weaponTraitProfile(traits,{actorId:actor.id,targetId,weaponId:weapon.id,weaponTypeId:ownedTwinType(actor,weapon)??'instance:'+weapon.id,
    turnId:turnId??'',onOwnTurn:turnId!==undefined,mode:weapon.isRanged?'ranged':'melee',
    grip:actor.heldWeaponHands?.[weapon.id]===2?'two-hand':weapon.traits.some(t=>t.toLowerCase()==='unarmed')?'unarmed':'one-hand',
-   baseDamageType:weapon.damageType,baseDie:jousting?Number(jousting[1]):weapon.damageDie,rangeIncrementFeet:weapon.rangeIncrementFt,reachFeet:weapon.reachFt},history);
+   baseDamageType:weapon.damageType,baseDie:jousting??weapon.damageDie,rangeIncrementFeet:weapon.rangeIncrementFt,reachFeet:weapon.reachFt},history);
 }
 
 /** Versatile: the attacker picks the damage type for each Strike (Player
