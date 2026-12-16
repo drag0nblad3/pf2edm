@@ -7,6 +7,8 @@ import {EffectRegistry,type EffectHandler,type EffectInvocation} from '../core/e
 import {equalJson} from '../core/predicates';
 import type {RuleSnapshot} from '../core/transactions';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
+import {applySubtierTemplate,templateForCreature} from '../../pf2eRules';
+import dni from '../../../data/compendium/content-dni.json';
 import {createActivity} from '../resolution/activities.mjs';
 import {runSequentialActivity} from './sequentialActivity';
 import {STRIKE,strikePilotIssues,type StrikeGeometry} from './atomicStrike';
@@ -31,14 +33,18 @@ type Binding={source:RuleSource;ability:EnemyAbility;actions:2};
  * Similar-attack interpretation beyond explicit jaws/beaks stays manual. */
 export function bindAllyReactionStrike(actor:Combatant,id:string,g:StrikeGeometry):Binding|undefined{
  const placed=ownedEnemyPlacement(actor,g.encounter),root=placed?.compendiumId&&lookupCreature(placed.compendiumId);
- if(!placed||!root||placed.level!==actor.level||placed.appliedTemplate)return;
+ if(!placed||!root||(placed.appliedTemplate!==undefined&&!['weak','elite'].includes(placed.appliedTemplate)))return;
+ const effective=applySubtierTemplate(placed,templateForCreature(placed,g.encounter.creatureTemplates,'none'));
+ const expected=applySubtierTemplate({...placed,appliedTemplate:undefined,level:root.level},effective.appliedTemplate??'none');
+ if(actor.level!==effective.level||effective.level!==expected.level)return;
  const rows=root.abilities.filter(a=>a.actions===2&&a.action==='action'&&!a.traits.length&&
   /^The [\w -]+ makes a jaws Strike\. If it hits, an ally of their choice can spend a reaction to make a jaws Strike against the same target\. Allies with beaks or similar attacks can use those instead of jaws\.$/.test(a.text));
  for(const row of rows){
   const key=row.slug??row.name.toLowerCase().replace(/\s+/g,'-');
   if(id!==idFor(root.id,key))continue;
+  if(dni.entries.some(e=>e.status==='DNI'&&(e.id===root.id||('root' in e&&e.root===root.id&&'ability' in e&&e.ability===row.name))))return;
   const matches=(list:EnemyAbility[]|undefined)=>list?.filter(a=>a.ruleSlug===key&&a.name===row.name)??[];
-  const owned=matches(actor.abilities),authored=matches(placed.abilities);
+  const owned=matches(actor.abilities),authored=matches(effective.abilities);
   if(owned.length!==1||authored.length!==1||!equal(owned[0],authored[0])||owned[0].description!==prefix+row.text||owned[0].actions!==2||owned[0].type!=='manual'||owned[0].traits?.length)return;
   return {source:{id,kind:'creature',name:row.name,origin:root.id},ability:owned[0],actions:2};
  }
