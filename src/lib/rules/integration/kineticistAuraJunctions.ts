@@ -28,7 +28,7 @@ export function earthAuraDifficultStep(actor:Combatant,from:{x:number;y:number},
  const entered=occupiedSquareKeys({...actor,...to}).filter(k=>!previous.has(k));
  return state.some(owner=>owner.side!==actor.side&&entered.some(key=>{
   const [x,y]=key.split(',').map(Number);
-  const next={...actor,x,y,size:'Medium' as const,zFt:getTileElevationFt(x,y,tiles)};
+  const next={...actor,x,y,size:'Medium' as const,spaceSquares:1,mountedOnId:undefined,mountedWidth:undefined,zFt:getTileElevationFt(x,y,tiles)};
   const prior={...next,x:x+from.x-to.x,y:y+from.y-to.y,zFt:getTileElevationFt(x+from.x-to.x,y+from.y-to.y,tiles)};
   return kineticAuraContains(owner,next,tiles,'earth')&&creatureDistanceFt(owner,next)>creatureDistanceFt(owner,prior);
  }));
