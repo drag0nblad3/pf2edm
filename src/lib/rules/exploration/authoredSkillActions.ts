@@ -157,6 +157,14 @@ function aurochsSocialModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:
   isDniFeat('Aurochs-Headed',source)||!actor.feats.some(f=>f.category==='Skill'&&ownsActionSource({...actor,feats:[f]},source,3)))return [];
  return [{source,type:'circumstance',value:1}];
 }
+/** Both ordinary Diplomacy and the special animal communication route use
+ * this exact source-owned, target-qualified modifier candidate. */
+export function sacredWildsImpressionModifiers(actor:CharacterSheet,skill:SkillKey,action:string|undefined,traits:readonly string[]|undefined):NumericModifier[]{
+ if(skill!=='diplomacy'||!['make-impression','make-impression-noble'].includes(action??'')||
+    !traits?.some(t=>['beast','fey','kami'].includes(t.trim().toLowerCase())))return [];
+ const oath=ownedArchetypeGrant({...actor,side:'pc'},'sacredWilds');
+ return oath?[{source:oath.sourceId,type:'circumstance',value:2}]:[];
+}
 function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  const rank=effectiveExplorationSkillRank(actor,skill)??0;
  if(h.checkAction==='decipher-writing-numerical'&&h.isSecret===true&&(effectiveExplorationSkillRank(actor,'society')??0)>=2&&ownsActionSource(actor,authoredSkillSources.numericalWriting))
@@ -173,11 +181,8 @@ function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,sk
   return [{source:gleanSource,type:'circumstance',value:1}];
  if(h.checkAction==='recall-knowledge-ancient-history'&&h.isSecret===true&&actionRequirements[h.checkAction].skills.includes(skill)&&ownedArchetypeGrant({...actor,side:'pc'},'archaeologist'))
   return [{source:'feats:PRKe5rWYZMZgEpFU',type:'circumstance',value:1}];
- if(skill==='diplomacy'&&(baseAuthoredSkillAction(h.checkAction)==='make-impression'||h.checkAction==='make-impression-noble')&&
-    h.targetTraits?.some(t=>['beast','fey','kami'].includes(t.trim().toLowerCase()))){
-  const oath=ownedArchetypeGrant({...actor,side:'pc'},'sacredWilds');
-  if(oath)return [...terrain,{source:oath.sourceId,type:'circumstance',value:2}];
- }
+ const oath=sacredWildsImpressionModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits);
+ if(oath.length)return [...terrain,...oath];
  const normal=h.checkAction==='make-impression-noble'?'diplomacy':h.checkAction==='impersonate-noble-simple'?'deception':undefined;
  return skill===normal&&(actor.skills?.society?.profRank??0)>=2&&ownsActionSource(actor,courtly.source)
   ?[...terrain,{source:courtly.source,type:'circumstance',value:1},...trail]:[...terrain,...trail];
