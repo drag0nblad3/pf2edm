@@ -184,3 +184,18 @@ export function ancestryHauntBenefit(pc:Partial<Pick<CharacterSheet,'ancestry'|'
 export function ancestryAllSpeedModifiers(actor:Combatant):NumericModifier[]{
  return owns(actor,roots.bloodsoaked)&&actor.maxHp>0&&actor.currentHp>0&&actor.currentHp*2<=actor.maxHp?[{source:roots.bloodsoaked.sourceId,type:'status',value:10}]:[];
 }
+
+/** Rivethun Disciple uses the live condition state, not the magnitude of a
+ * condition's penalty or a baked character statistic. */
+const conditionSkillGrants=[{
+ feat:'Rivethun Disciple',sourceId:'feats:lLZ9B0KeMDf3BNuA',trait:'dwarf',minimumLevel:1,
+ groups:[
+  {skills:['crafting','deception','intimidation','medicine'],conditions:['Clumsy','Drained','Enfeebled']},
+  {skills:['athletics','stealth','thievery'],conditions:['Immobilized','Slowed','Stupefied']},
+ ],
+}] as const;
+export function ancestryConditionSkillModifiers(actor:Owner,skill:string,conditions:readonly {name:string;value?:number}[]):NumericModifier[]{
+ return conditionSkillGrants.filter(row=>owns(actor,row)&&row.groups.some(group=>
+  (group.skills as readonly string[]).includes(skill)&&conditions.some(c=>(group.conditions as readonly string[]).includes(c.name)&&(c.value??1)>0)))
+  .map(row=>modifier(row,1));
+}
