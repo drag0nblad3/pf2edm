@@ -6,6 +6,8 @@ import type {SpellEntry} from '../../../types/pf2e';
 import {buildCastOptions,expendSlot,heightenSpell,type CastOption,type CasterLike} from '../../spellcasting';
 import {spendStaffCharges} from '../../dailyResources';
 import {spendArcaneBond} from '../spellcasting/wizardArcaneBond';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
+import {curriculumChoices} from './curriculumResources';
 import {spendScrollDose} from '../spellcasting/scrollCasting';
 import {primitiveCastChoices,requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveWeaponChoice,requiresPrimitiveCasterWeaponChoice} from '../../compendium/primitiveSpellDisplay';
 import {resolveCastVariant} from './spellCastVariants';
@@ -39,6 +41,14 @@ export function planCastResources(actor:Actor,selection:CastSelection):CastResou
    const daily=caster&&spendArcaneBond(actor,caster,rank);
    if(!daily)return {ok:false,reason:'resource-mismatch'};
    resources.daily=daily;
+   // A school with a curriculum has one daily bond use. Unified Magical
+   // Theory has multiple uses, but no curriculum and cannot qualify.
+   const current=actor.focusPointsCurrent,max=actor.focusPointsMax;
+   if(caster?.curriculum&&actor.daily?.arcaneBond?.usedRanks.length===0&&
+      ownsReviewedClassFeat({...actor,side:'pc'},{source:'feats:JGfJPx6xkx11zHlW',name:'Linked Focus',className:'wizard',level:4},true)&&
+      caster.spells.some(s=>s.name===spell.name&&s.rank<=rank&&curriculumChoices(caster,s.rank).some(([name])=>name===s.name))&&
+      typeof current==='number'&&typeof max==='number'&&Number.isSafeInteger(current)&&Number.isSafeInteger(max)&&current>=0&&max<=3&&current<max)
+     resources.focusPointsCurrent=current+1;
  }else if(slotted){
    const casters=actor.spellcasters??[];
    const next=expendSlot(casters,option,rank);
