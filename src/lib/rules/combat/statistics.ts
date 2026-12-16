@@ -330,7 +330,7 @@ export function getEffectiveAttackBonus(
   if(weapon.isRanged&&target){
     const dist=creatureDistanceFt(attacker,target);
     const ordinaryIncrement=strikeRangeIncrement(attacker,weapon);
-    const rangeIncrement=opts?.tileMap?aquaticRangeIncrement(attacker,target,ordinaryIncrement,opts.tileMap):ordinaryIncrement;
+    const rangeIncrement=opts?.tileMap?aquaticRangeIncrement(attacker,target,ordinaryIncrement,opts.tileMap,weapon):ordinaryIncrement;
     if(rangeIncrement){
       const increments=Math.max(0,Math.ceil(dist/rangeIncrement)-1);
       const huntedSecond=rangerPreyActive(attacker,target.id)&&increments===1;
