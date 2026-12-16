@@ -6924,12 +6924,6 @@
           "id": "spell-effects:gX8O0ArQXbEVDUbW",
           "fingerprint": "a4c68b502f87e6d02d0fb2ae4d45d8497daec10078847c1cc3b6b7f02cec37d2"
         }
-      ],
-      "excludedDefenseRuleIndices": [
-        1
-      ],
-      "manualFollowups": [
-        "Fire and poison resistance are automated. Physical resistance except silver, including its heightening, requires the shared material-exception defense contract."
       ]
     },
     {
