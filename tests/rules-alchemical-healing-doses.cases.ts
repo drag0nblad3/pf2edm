@@ -57,3 +57,32 @@ assert.equal(usedQuick.result.snapshot.state[0].heldItemHands?.[quickLink.id],un
 assert.equal(usedQuick.result.snapshot.state[0].freeHands,2);
 assert.equal(usedQuick.result.snapshot.state[0].consumables?.[0].usedThisSession,1);
 console.log('Quick Alchemy healing dose: creation hand, vial debit, consumption, expiry and permanent inventory exclusion');
+
+// Clotting Elixirs use the dose creator, not the recipient's feat list.
+// Exercise real Quick Alchemy and the ordinary paid drink transaction.
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {drinkPersistentRecovery} from '../src/lib/rules/integration/healingConsumableAdmission';
+{
+ const feat=classifyImportedFeat('Clotting Elixirs','Class',2);
+ assert.equal(feat.publishedFeatSourceId,'feats:vqxKsnFhzWv7AykV');
+ const alchemist:Combatant={...quickOwner,sourceCharacterId:'clotting-creator',feats:[feat],traits:['human'],conditions:[{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d6'},{name:'Persistent Damage',damageType:'fire',damageFormula:'1d4'}]};
+ const result=planQuickAlchemy([alchemist],alchemist.id,alchemist.id,{mode:'consumable',formula:preparedFormula.n},1);
+ if(!result.ok)throw Error(result.reason);
+ const actor=result.state[0],item=result.item;
+ assert.equal(item.alchemicalCreatorId,alchemist.sourceCharacterId);
+ assert.deepEqual(drinkPersistentRecovery([actor],item,actor),{type:'bleed',dc:10});
+ assert.equal(drinkPersistentRecovery([{...actor,feats:[]}],item,actor),undefined);
+ assert.equal(drinkPersistentRecovery([actor],{...item,infused:false},actor),undefined);
+ assert.equal(drinkPersistentRecovery([actor],{...item,alchemicalCreatorId:'other'},actor),undefined);
+ assert.equal(drinkPersistentRecovery([actor],item,{...actor,traits:['undead']}),undefined);
+ const use=routeNativeHealingConsumable(initialCombatantSnapshot([actor]),'clotting-elixir-use',actor.id,item.id,geometry,{next:()=>0.95});
+ if(use.kind!=='native'||use.result.status!=='completed')throw Error('Clotting elixir activation failed');
+ const after=use.result.snapshot.state[0];
+ assert.equal(after.consumables?.[0].usedThisSession,1);
+ assert.equal(after.actionsRemaining,actor.actionsRemaining-1);
+ assert.equal(after.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'),false);
+ assert.equal(after.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='fire'),true);
+ const fail=routeNativeHealingConsumable(initialCombatantSnapshot([actor]),'clotting-elixir-fail',actor.id,item.id,geometry,{next:()=>0.05});
+ if(fail.kind!=='native'||fail.result.status!=='completed')throw Error('Clotting recovery failure settlement failed');
+ assert.equal(fail.result.snapshot.state[0].conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'),true);
+}
