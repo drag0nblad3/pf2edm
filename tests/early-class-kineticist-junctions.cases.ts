@@ -888,7 +888,8 @@ import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompil
  assert.equal(produceStock(picked.result.snapshot.state)[0].piece.ground,undefined);
 }
 
-import {TIMBER_SENTINEL,timberTrees} from '../src/lib/rules/integration/timberSentinelStock';
+import {TIMBER_STRIKE,timberStrikeChoices} from '../src/lib/rules/integration/nativeTimberStrike';
+import {TIMBER_SENTINEL,timberTrees,timberTreeCheckpointIssue} from '../src/lib/rules/integration/timberSentinelStock';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 {
  const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:'Wood Gate'});
@@ -918,6 +919,29 @@ import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
  assert.equal(spell.damage,12);assert.equal(timberTrees(spell.state)[0].tree.hp,20);
  const far=state.map(c=>c.id===ally.id?{...c,x:6,y:6}:c);
  assert.equal(applyCombatDamage(far,input,foe.id,()=>10).damage,12);
+ const claw:import('../src/types/pf2e').WeaponAttack={...actor.weapons[0],id:'tree-claw',name:'Claw',attackBonus:15,damageDice:1,damageDie:4,damageBonus:0,damageType:'slashing',traits:['unarmed'],isRanged:false,reachFt:5,reload:0,loaded:true,propertyRunes:[],attackEffects:[],damageComponents:[]};
+ const striker={...foe,x:4,y:1,weapons:[claw],actionsRemaining:3,attacksThisTurn:0,hasCritSpecialization:false};
+ const strikeState=state.map(c=>c.id===foe.id?striker:c),strikeG={...g,turnOwnerId:foe.id};
+ const attackChoice={kind:'timber-strike' as const,treeId:trees[0].tree.id,weaponId:claw.id};
+ assert.deepEqual(timberStrikeChoices(strikeState,striker,strikeG),[attackChoice]);
+ const attacked=routePlayerSaveAbility(initialCombatantSnapshot(strikeState),'tree-attack',striker.id,attackChoice,strikeG,{next:()=>0.99});
+ if(attacked.kind!=='native')throw Error(attacked.reason);
+ assert.equal(attacked.result.status,'completed');
+ assert.equal(timberTrees(attacked.result.snapshot.state)[0].tree.hp,12);
+ const attackerAfter:import('../src/types/pf2e').Combatant=attacked.result.snapshot.state.find(c=>c.id===striker.id)!;
+ assert.equal(attackerAfter.actionsRemaining,2);assert.equal(attackerAfter.attacksThisTurn,1);
+ assert.equal(attackerAfter.weaponAttemptsThisTurn?.at(-1)?.outcome,'criticalSuccess');
+ assert.equal(attacked.result.snapshot.state.find(c=>c.id===ally.id)?.currentHp,100);
+ assert.equal(timberTreeCheckpointIssue(timberTrees(attacked.result.snapshot.state)[0].owner),undefined);
+ const attackReplay=routeNativeDamageRequest(initialCombatantSnapshot(strikeState),{id:'tree-attack-replay',actorId:striker.id,actionId:TIMBER_STRIKE,targetIds:[],choices:{treeId:attackChoice.treeId,weaponId:claw.id}},strikeG,{next:()=>0.99});
+ assert.equal(attackReplay?.route.kind,'native');
+ if(attackReplay?.route.kind==='native')assert.equal(attackReplay.route.result.status,'completed');
+ const missed=routePlayerSaveAbility(initialCombatantSnapshot(strikeState.map(c=>c.id===striker.id?{...c,weapons:[{...claw,attackBonus:0}]}:c)),'tree-miss',striker.id,attackChoice,strikeG,{next:()=>0});
+ if(missed.kind!=='native')throw Error(missed.reason);
+ assert.equal(missed.result.status,'completed');
+ assert.equal(timberTrees(missed.result.snapshot.state)[0].tree.hp,20);
+ assert.equal(missed.result.snapshot.state.find(c=>c.id===striker.id)?.attacksThisTurn,1);
+ assert.equal(routePlayerSaveAbility(initialCombatantSnapshot(strikeState.map(c=>c.id===striker.id?{...c,x:6,y:6}:c)),'tree-attack-far',striker.id,attackChoice,strikeG,{next:()=>0.99}).kind,'unsupported');
  const expired=advanceCombatOwnedEffects(trees[0].owner,{kind:'time',nowSeconds:180});
  assert.equal(timberTrees([expired])[0].ordinary,true);
  const ready=state.map(c=>c.id===actor.id?{...c,actionsRemaining:3}:c);
