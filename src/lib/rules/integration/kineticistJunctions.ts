@@ -37,7 +37,8 @@ export function ownsFirstThresholdJunction(actor:Owner,element:BlastElement,kind
  return parents.length===1&&children.length===1&&children[0].extra===kind+':'+element&&!!parents[0].extra?.startsWith('Expand: '+label+' '+kind+' — ')&&
  knownKineticElements([actor.playerSubclass??'',...(actor.playerSpecials??[])]).includes(element);
 }
-export type SuppressibleJunction='aura'|'skill'|'resistance';
+export type SuppressibleJunction='aura'|'skill'|'resistance'|'impulse';
+function ownsSuppressibleJunction(actor:Combatant,element:BlastElement,kind:SuppressibleJunction){return kind==='impulse'?ownsImpulseJunction(actor,element):ownsFirstThresholdJunction(actor,element,kind);}
 const JUNCTION_PREFERENCE='class-features:jx70hPakuTgB3lM5:decline';
 const suppressionSource=(element:BlastElement,kind:SuppressibleJunction)=>JUNCTION_PREFERENCE+':'+kind+':'+element;
 /** Preference belongs to the junction owner. It does not revoke prior grants
@@ -48,10 +49,10 @@ export function junctionSuppressed(actor:Owner,element:BlastElement,kind:Suppres
  return hasScopedEffect(actor.sourceScopedEffects??[],{ownerId:id,targetId:id,sourceId:suppressionSource(element,kind),option:'decline'});
 }
 export function suppressibleJunctionChoices(actor:Combatant){
- return (['air','earth','fire','metal','water','wood'] as const).flatMap(element=>(['aura','skill','resistance'] as const).filter(kind=>ownsFirstThresholdJunction(actor,element,kind)).map(kind=>({element,kind,suppressed:junctionSuppressed(actor,element,kind)})));
+ return (['air','earth','fire','metal','water','wood'] as const).flatMap(element=>(['aura','skill','resistance','impulse'] as const).filter(kind=>ownsSuppressibleJunction(actor,element,kind)).map(kind=>({element,kind,suppressed:junctionSuppressed(actor,element,kind)})));
 }
 export function setJunctionSuppression(actor:Combatant,element:BlastElement,kind:SuppressibleJunction,suppressed:boolean):Combatant{
- if(actor.defeated||actor.currentHp<=0||actor.conditions.some(c=>c.name==='Unconscious')||!['aura','skill','resistance'].includes(kind)||!ownsFirstThresholdJunction(actor,element,kind))return actor;
+ if(actor.defeated||actor.currentHp<=0||actor.conditions.some(c=>c.name==='Unconscious')||!['aura','skill','resistance','impulse'].includes(kind)||!ownsSuppressibleJunction(actor,element,kind))return actor;
  return {...actor,sourceScopedEffects:replaceExclusiveScopedEffect(actor.sourceScopedEffects??[],actor.id,suppressionSource(element,kind),suppressed?{targetId:actor.id,option:'decline',duration:{kind:'until-removed'}}:undefined)};
 }
 export function ownsCriticalBlastJunction(actor:Owner,element:BlastElement):boolean{return ownsFirstThresholdJunction(actor,element,'critical');}
@@ -120,7 +121,7 @@ function ownsImpulseJunction(actor:Combatant,element:SupportedJunction){
  !!parents[0].extra?.startsWith('Expand: '+label+' impulse — ');
 }
 export function availableBlastJunction(actor:Combatant,element:BlastElement,damageType:string,cost:1|2,clock:AbilityClock,metalType?:MetalJunctionType,movementKind?:'air'|'water'):SupportedJunction|undefined{
- if(cost!==2||!actor.kineticAuraActive||!['earth','fire','wood','metal','air','water'].includes(element)||((element==='air'||element==='water')&&movementKind!==element)||element==='metal'&&!metalJunctionTypes.includes(metalType as MetalJunctionType)||element==='fire'&&damageType!=='fire')return;
+ if(cost!==2||!actor.kineticAuraActive||junctionSuppressed(actor,element,'impulse')||!['earth','fire','wood','metal','air','water'].includes(element)||((element==='air'||element==='water')&&movementKind!==element)||element==='metal'&&!metalJunctionTypes.includes(metalType as MetalJunctionType)||element==='fire'&&damageType!=='fire')return;
  const junction=element as SupportedJunction;
  if(ownsImpulseJunction(actor,junction)&&!roundUseIssue(actor,IMPULSE_JUNCTION,clock))return junction;
 }
@@ -132,7 +133,7 @@ export function blastJunctionDie(faces:number,junction:SupportedJunction|undefin
  * The once-per-round clock is shared by all supported impulse junctions. */
 export function settleBlastJunction(actor:Combatant,junction:SupportedJunction|undefined,clock:AbilityClock,metalType?:MetalJunctionType):Combatant{
  if(!junction)return actor;
- if(!ownsImpulseJunction(actor,junction)||!actor.kineticAuraActive||roundUseIssue(actor,IMPULSE_JUNCTION,clock))throw Error('Unavailable impulse junction');
+ if(!ownsImpulseJunction(actor,junction)||!actor.kineticAuraActive||junctionSuppressed(actor,junction,'impulse')||roundUseIssue(actor,IMPULSE_JUNCTION,clock))throw Error('Unavailable impulse junction');
  if(junction==='metal'&&!metalJunctionTypes.includes(metalType as MetalJunctionType))throw Error('Choose Metal junction damage type');
  const next=spendRoundUse(actor,IMPULSE_JUNCTION,clock);
  if(junction==='metal')return {...next,sourceScopedEffects:replaceExclusiveScopedEffect(next.sourceScopedEffects??[],next.id,METAL_JUNCTION,{targetId:next.id,option:metalType!,duration:{kind:'turns',actorId:next.id,boundary:'start',remaining:1}})};
