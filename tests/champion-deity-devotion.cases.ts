@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {CHAMPION_DEITIES,CHAMPION_DEVOTION_SOURCES,selectedChampionDeity,championDeityOptions,selectedChampionDevotion,championDevotionSpell} from '../src/lib/rules/progression/championDeity';
-import {builderLockedSkills,builderFreeSkillBudget} from '../src/lib/characterBuilderChoices';
+import {builderLockedSkills,builderLockedSkillGrants,builderFreeSkillBudget} from '../src/lib/characterBuilderChoices';
 
 assert.equal(CHAMPION_DEITIES.length,23);
 const base=createRecommendedDraft('Champion',1);
@@ -27,5 +27,8 @@ for(const d of [harm,shields,base]){
  assert.equal(sheet.focusSpells[0].name,spell.name);
  assert.equal(sheet.sanctification,d.championDeity?.sanctification);
 }
-assert.equal(builderFreeSkillBudget(base,0),2+(['religion','intimidation'].includes(base.trainedSkills[1])?1:0));
+const grants=builderLockedSkillGrants(base);
+assert.equal(builderFreeSkillBudget(base,0),2+grants.length-new Set(grants).size);
+const duplicate={...base,championDeity:{deityId:choice('Iomedae').id,sanctification:'Holy' as const}};
+assert(builderLockedSkillGrants(duplicate).includes('intimidation'));
 console.log('Champion deity and devotion acquisition passed');

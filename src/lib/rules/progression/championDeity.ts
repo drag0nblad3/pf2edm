@@ -3,6 +3,7 @@ import type {CharacterBuilderDraft} from '../../characterBuilderDraft';
 import {championCauseFromLabel} from './champion';
 import {ALL_SKILLS} from '../../pf2eRules';
 import {resolveSpellEntry} from '../../pf2eCompendium';
+import {isDniSpell} from '../../compendium/contentDni';
 
 type Sanctification=NonNullable<CharacterSheet['sanctification']>;
 export type ChampionDevotion='Lay on Hands'|'Touch of the Void'|'Shields of the Spirit';
@@ -73,7 +74,7 @@ export function selectedChampionDevotion(draft:Pick<CharacterBuilderDraft,'class
 }
 export function championDevotionSpell(draft:CharacterBuilderDraft,level:number){
  const name=selectedChampionDevotion(draft);
- if(!name)return;
+ if(!name||isDniSpell(name,CHAMPION_DEVOTION_SOURCES[name]))return;
  const spell=resolveSpellEntry(name,Math.ceil(level/2),'divine',level,true);
  return spell.publishedSpellSourceId===CHAMPION_DEVOTION_SOURCES[name]&&spell.isFocus&&spell.ruleStatus!=='custom'?spell:undefined;
 }
