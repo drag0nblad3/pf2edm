@@ -4,7 +4,7 @@ import {authoredInvestigationModifiers} from './rules/exploration/investigationC
 import {isDniFeat} from './compendium/contentDni';
 import {familiarSkillSupport} from './rules/exploration/familiarSkillSupport';
 import {skillOutcomeContributions} from './rules/exploration/skillOutcomeRules';
-import {tacticalAcumenLore} from './rules/exploration/lowLevelSkillFeats';
+import {tacticalAcumenLore,passiveConcealResult} from './rules/exploration/lowLevelSkillFeats';
 import {ownedArchetypeGrant,archetypeCheckModifiers,archetypeRecallDegreeAdjustments} from './rules/imports/archetypeGrants';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {ownsBardicLore} from './rules/integration/bardFeatures';
@@ -35,7 +35,8 @@ const validUndeadContext=(h:ExplorationHotspot)=>{
   !h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell;
 };
 const perceptionAction=(action:ExplorationHotspot['checkAction'])=>action==='sense-motive'||action==='detect-shapechanged-disguise';
-const validActionContext=(h:ExplorationHotspot)=>validUndeadContext(h)&&(perceptionAction(h.checkAction)
+const validActionContext=(h:ExplorationHotspot)=>validUndeadContext(h)&&
+ (h.checkAction!=='conceal-object-passive'||h.isSecret===true&&typeof h.concealObject?.small==='boolean'&&typeof h.concealObject?.lightBulkOrLess==='boolean')&&(perceptionAction(h.checkAction)
  ? h.skill===undefined&&h.isSecret===true&&!h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell
  : h.checkAction===undefined||
  (Object.hasOwn(actionRequirements,h.checkAction)&&h.skill!==undefined&&actionRequirements[h.checkAction].skills.includes(h.skill)&&
@@ -157,7 +158,8 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       }
     }
   }
-  return checks.sort((a,b) => hotspot.isSecret?b.modifier-a.modifier:(b.modifier-b.dc)-(a.modifier-a.dc))[0];
+  const guaranteed=(c:ExplorationCheck)=>passiveConcealResult(c.actor,hotspot,c.actionSkill).automaticSuccess?1:0;
+  return checks.sort((a,b) => guaranteed(b)-guaranteed(a)||(hotspot.isSecret?b.modifier-a.modifier:(b.modifier-b.dc)-(a.modifier-a.dc)))[0];
 }
 /** Fixed-result choices include eligible alternate Lore. Secret checks
  * select a candidate without consulting hidden DCs, preventing the choice
@@ -214,7 +216,9 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
  if(fixedTotal!==undefined&&!Number.isSafeInteger(fixedTotal))return undefined;
  if(hotspot.undeadEmpathy&&(!ancestryUndeadCommunication(check.actor)||check.actionSkill!=='diplomacy'))return undefined;
  if(hotspot.animalEmpathy&&(!hasRangerAnimalEmpathy(check.actor)&&!ancestryAnimalCommunication(check.actor,hotspot.targetTraits)||fixedTotal!==undefined))return undefined;
- const sequence=fixedTotal===undefined?resolveSocialCheckSequence(check.socialSequence,check.modifier,check.dc,roll):undefined;
+ const conceal=fixedTotal===undefined?passiveConcealResult(check.actor,hotspot,check.actionSkill):{};
+ if(conceal.automaticSuccess)return {succeeded:true,narrative:hotspot.outcomes.success,check:undefined,attemptMinutes:undefined as number|undefined};
+ const sequence=fixedTotal===undefined?resolveSocialCheckSequence(check.socialSequence,check.modifier,check.dc,roll,conceal.minimumDieResult):undefined;
  const result=fixedTotal===undefined?sequence!.check:{natural:10,total:fixedTotal,degree:evaluateCheckDegree(10,fixedTotal,check.dc)};
  const degreeContext=hotspot.animalEmpathy?{...hotspot,checkAction:hotspot.animalEmpathy.action==='make-impression'?'make-impression' as const:'request' as const}:hotspot;
  const recall=ordinaryRecall(degreeContext)||degreeContext.checkAction==='recall-knowledge-local-rumor'||degreeContext.checkAction==='recall-knowledge-forensic';

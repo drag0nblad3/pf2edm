@@ -251,3 +251,9 @@ assert.equal(nativeActionStart.witchPuppetWindow,false);
 assert.equal(settleActionStart(windowActor,false).witchPatronTriggerRound,1);
 assert.equal(settleActionStart(windowActor,false).witchPuppetWindow,true);
 assert.equal(windowActor.witchPuppetWindow,true);
+
+import {resolveCheck as flooredCheck,checkDistribution as flooredDistribution} from '../src/lib/rules/resolution/checks';
+const floored=flooredCheck({baseModifier:8,dc:18,minimumDieResult:10},()=>1);
+assert.deepEqual(floored.dice,[1]);assert.equal(floored.natural,10);assert.equal(floored.degree,'success');
+assert.equal(flooredDistribution({baseModifier:8,dc:18,minimumDieResult:10}).counts.failure,0);
+assert.throws(()=>flooredCheck({baseModifier:8,dc:18,minimumDieResult:21},()=>1),RangeError);
