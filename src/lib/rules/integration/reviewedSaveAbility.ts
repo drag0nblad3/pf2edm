@@ -1,6 +1,6 @@
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
-import {getTileElevationFt} from '../combat/gridGeometry';
+import {getTileElevationFt,occupiedSquareKeys,footprintWidth} from '../combat/gridGeometry';
 import {settleBlastJunction,availableBlastJunction,OVERFLOW_USE} from './kineticistJunctions';
 import {reconcileExtractElement,extractedImpulseDefense} from './kineticistExtractElement';
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
@@ -59,8 +59,8 @@ const clockFor=(g:SaveAbilityGeometry):AbilityClock=>({encounterId:g.encounter.i
 export {reviewedSaveAbilityIssue,type ReviewedSaveAbility,type OwnedSaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
 import {reviewedSaveAbilityIssue,isOwnedSaveAbility,isEnemySaveSpell,type SaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
-export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:string,choice:{kind:'direct';targetId:string;damageMode?:string}|{kind:'area';aim?:{x:number;y:number};aim2?:{x:number;y:number}}):ActionRequest{
- return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y,...(choice.aim2?{aim2X:choice.aim2.x,aim2Y:choice.aim2.y}:{})}}:choice.kind==='direct'&&choice.damageMode?{choices:{damageMode:choice.damageMode}}:{})};
+export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:string,choice:{kind:'direct';targetId:string;damageMode?:string}|{kind:'area';aim?:{x:number;y:number};aim2?:{x:number;y:number};path?:{x:number;y:number}[]}):ActionRequest{
+ return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y,...(choice.aim2?{aim2X:choice.aim2.x,aim2Y:choice.aim2.y}:{}),...(choice.path?{path:choice.path.map(p=>({x:p.x,y:p.y}))}:{})}}:choice.kind==='direct'&&choice.damageMode?{choices:{damageMode:choice.damageMode}}:{})};
 }
 export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:Combatant,d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):SaveBatchRecipient[]|undefined{
  // Imported save spells use the same target planner as player save spells.
@@ -80,6 +80,22 @@ export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:
  if(d.occupiedAffliction){
   if(Object.keys(r.choices??{}).length)return;
   return state.filter(t=>t.side!==actor.side&&!t.defeated&&(t.zFt??0)===(actor.zFt??0)&&footprintsOverlap(actor,t)).map(t=>({id:t.id,coverBonus:0}));
+ }
+ if(isOwnedSaveAbility(d)&&d.id==='kineticist:flying-flame'){
+  const path=r.choices?.path;
+  if(Object.keys(r.choices??{}).length!==3||!Array.isArray(path)||!path.length||path.length>6||footprintWidth(actor)!==1)return;
+  let x=actor.x,y=actor.y,cost=0,diagonals=0;
+  const cells=new Set<string>(),z=actor.zFt;
+  for(const point of path){
+   if(!point||typeof point!=='object'||Array.isArray(point)||Object.keys(point).length!==2||typeof point.x!=='number'||typeof point.y!=='number'||!Number.isSafeInteger(point.x)||!Number.isSafeInteger(point.y))return;
+   const nx=point.x,ny=point.y,dx=Math.abs(nx-x),dy=Math.abs(ny-y);
+   if(nx<0||ny<0||nx>=g.encounter.gridWidth||ny>=g.encounter.gridHeight||dx>1||dy>1||dx+dy===0||g.tileMap.get(nx+','+ny)?.terrain==='wall'||getTileElevationFt(nx,ny,g.tileMap)>z)return;
+   if(dx&&dy&&(g.tileMap.get(nx+','+y)?.terrain==='wall'||g.tileMap.get(x+','+ny)?.terrain==='wall'))return;
+   cost+=dx&&dy?(++diagonals%2===0?10:5):5;if(cost>30)return;
+   cells.add(nx+','+ny);x=nx;y=ny;
+  }
+  if(r.choices?.aimX!==x||r.choices?.aimY!==y)return;
+  return state.filter(t=>!t.defeated&&!t.mergedFamiliar&&t.zFt===z&&occupiedSquareKeys(t).some(k=>cells.has(k))).map(t=>({id:t.id,coverBonus:0}));
  }
  const split=isOwnedSaveAbility(d)&&d.id==='kineticist:tidal-hands-split';
  const x=r.choices?.aimX,y=r.choices?.aimY,emanation=d.target.shape==='emanation';
