@@ -43,6 +43,7 @@ const gleanSource='feats:WeQGWvlWdeLeOlCN',odditySource='feats:hDGosy2ZTwnyctEP'
 const contractLore={name:'legal',source:'feats:BujTSrQI7o0dZolY',bonusRankSkill:'diplomacy'} as const;
 const performer={skill:'performance',minimumRank:2,source:'feats:xqAdXRd2gSQcqp5E'} as const;
 export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkAction']>,ActionRule>={
+ 'recall-knowledge-creature':{skills:['arcana','nature','occultism','religion','society'],minimumRank:0,label:'Recall Knowledge (creature)',allowAlternateLore:true},
  'recall-knowledge-ancient-history':{skills:['arcana','nature','occultism','religion','society'],minimumRank:0,label:'Recall Knowledge (ancient history)',allowAlternateLore:true},
  climb:{skills:['athletics'],minimumRank:0,label:'Climb'},
  'sense-direction':{skills:['survival'],minimumRank:0,label:'Sense Direction'},
