@@ -90,6 +90,44 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
  assert.ok(second.character.languages.includes('Kelish'));
  assert.equal(second.character.lores.find(l=>loreIdentity(l.name)==='katapesh')?.profRank,4);
 
+ // Companion dedications share the native acquisition and maturity owners.
+ {
+  const owner={...fighter,source:'builder' as const,size:'Medium' as const,companions:[],skills:{...fighter.skills,nature:{profRank:2 as const,modifier:6}}};
+  for(const [dedication,subtype,maturity] of [['Beastmaster Dedication','Wolf','Mature Beastmaster Companion'],['Cavalier Dedication','Horse','Impressive Mount']] as const){
+   const root=lookupCompendiumFeat(dedication)!,follow=lookupCompendiumFeat(maturity)!;
+   const choices=candidate(owner,freeIndex,dedication);
+   assert.equal(choices?.status,'choice-required',dedication);
+   assert.ok(choices?.parameterChoices?.options.includes(subtype),dedication);
+   const acquired=acquireAdvancementFeat(owner,{slotIndex:freeIndex,sourceId:root.sourceId!,extra:subtype},true);
+   assert.ok(acquired.ok,JSON.stringify(acquired));
+   const young=acquired.character.companions![0];
+   assert.equal(young.subtype,subtype);
+   assert.equal(young.isMature,false);
+   assert.equal(young.isMount,dedication==='Cavalier Dedication');
+   const staged={...acquired.character,level:4,companions:[{...young,currentHp:young.maxHp-3}]};
+   const index=advancementFeatSlots(staged.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
+   const mature=acquireAdvancementFeat(staged,{slotIndex:index,sourceId:follow.sourceId!},true);
+   assert.ok(mature.ok,JSON.stringify(mature));
+   const companion=mature.character.companions![0];
+   assert.equal(companion.id,young.id);
+   assert.equal(companion.isMature,true);
+   assert.equal(companion.weapons[0].damageDice,2);
+   assert.equal(companion.currentHp,companion.maxHp-3);
+   assert.equal(acquireAdvancementFeat({...staged,feats:owner.feats},{slotIndex:index,sourceId:follow.sourceId!},true).ok,false);
+   assert.equal(acquireAdvancementFeat(owner,{slotIndex:freeIndex,sourceId:root.sourceId!,extra:'Unknown'},true).ok,false);
+   assert.equal(candidate({...owner,companions:[young]},freeIndex,dedication),undefined);
+  }
+  const familiar=lookupCompendiumFeat('Familiar Master Dedication')!;
+  const pick={slotIndex:freeIndex,sourceId:familiar.sourceId!};
+  const acquired=acquireAdvancementFeat(owner,pick,true);
+  assert.ok(acquired.ok,JSON.stringify(acquired));
+  assert.equal(acquired.character.companions?.[0].kind,'familiar');
+  const existing=acquireAdvancementFeat({...owner,companions:acquired.character.companions},pick,true);
+  assert.ok(existing.ok,JSON.stringify(existing));
+  assert.equal(existing.character.companions?.length,1);
+  assert.equal(existing.character.companions?.[0].id,acquired.character.companions?.[0].id);
+  assert.equal(existing.character.feats.filter(f=>f.name==='Enhanced Familiar').length,1);
+ }
  // Stage Fighting can be selected from a real level-four slot only with
  // a source-bound Gladiator root, not a name-only saved feat.
  const gladiator:ImportedFeat={...acrobat,id:'gladiator-root',name:'Gladiator Dedication',publishedFeatSourceId:'feats:Dm0YMEvSY0qg0jA0'};
