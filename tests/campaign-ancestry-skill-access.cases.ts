@@ -229,7 +229,7 @@ for(const [pc,h,skill,source,from,to] of [
  [azarketi,{...navigate,terrain:'aquatic'},'survival','feats:Y8c8hAyjNAiqgxAO','criticalFailure','failure'],
  [aiuvarin,{...impression,targetTraits:['elf']},'performance','feats:nfERPRCITBp970HO','criticalFailure','failure'],
 ] as const){
- const ctx:ExplorationHotspot={...h,...('targetTraits' in h&&h.targetTraits?{targetTraits:[...h.targetTraits]}:{})};
+ const ctx:ExplorationHotspot={...h,targetTraits:h.targetTraits?[...h.targetTraits]:undefined};
  assert.ok(authoredDegreeAdjustments(ctx,pc,skill).some(d=>d.source===source&&d.from===from&&d.to===to));
  for(const other of [{...pc,feats:[]},{...pc,ancestry:'Dwarf',heritage:'Other'},{...pc,feats:pc.feats.map(f=>({...f,slot:undefined}))}])
   assert.ok(!authoredDegreeAdjustments(ctx,other,skill).some(d=>d.source===source));
