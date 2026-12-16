@@ -1,3 +1,4 @@
+import {OCEANS_BALM} from './kineticistHealingEffects';
 import {saveImpulseActionChoice} from './kineticistSaveImpulses';
 import {FORCE_FLING} from './magusForceFling';
 import {routeForceFling} from './nativeForceFling';
@@ -76,6 +77,9 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    const c=choices?.blast as unknown as BlastActionChoice;
    if(!c)throw Error('Invalid pending blast choice');
    route=routeNativeBlast(snapshot,id,actorId,targetId,c,g,random,decision);
+ }else if(actionId===OCEANS_BALM){
+   if(targetIds.length!==1||Object.keys(choices??{}).length)throw Error('Invalid balm recipient');
+   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'oceans-balm',targetId},g,random,decision);
  }else if(saveImpulseActionChoice(actionId,{x:0,y:0})){
    if(targetIds.length||Object.keys(choices??{}).length!==(actionId==='kineticist:tidal-hands-split'?4:actionId==='kineticist:flying-flame'?3:2)||typeof choices?.aimX!=='number'||typeof choices?.aimY!=='number')throw Error('Invalid impulse aim');
    route=routePlayerSaveAbility(snapshot,id,actorId,saveImpulseActionChoice(actionId,{x:choices.aimX,y:choices.aimY},typeof choices.aim2X==='number'&&typeof choices.aim2Y==='number'?{x:choices.aim2X,y:choices.aim2Y}:undefined,Array.isArray(choices.path)?choices.path as {x:number;y:number}[]:undefined)!,g,random,decision);
