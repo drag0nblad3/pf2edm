@@ -205,6 +205,12 @@ export function oracleCurseFireDamage(c: CurseHolder): number {
   return active(c, 'Flames');
 }
 
+/** The actual attack target, not its range or attack delivery, owns this scoped reward. */
+export function oracleWhispersAttackModifiers(actor:Pick<Combatant,'conditions'>,targetId?:string):CurseModifier[]{
+  return targetId&&actor.conditions.some(k=>k.name==='Whispers of Weakness'&&k.vsId===targetId)
+    ? [{source:'Whispers of Weakness',type:'status',value:2}]:[];
+}
+
 /** Whispers of Weakness's +2 is spent by your next attack roll against that foe. */
 export function consumeWhispersOfWeakness(conditions: Combatant['conditions'], targetId: string): Combatant['conditions'] {
   return conditions.filter(k => !(k.name === 'Whispers of Weakness' && k.vsId === targetId));
