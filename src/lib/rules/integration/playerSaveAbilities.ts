@@ -1,3 +1,4 @@
+import {routeOceansBalm} from './nativeOceansBalm';
 import {saveImpulseDefinition,isSaveImpulseKind,type SaveImpulseChoice} from './kineticistSaveImpulses';
 import {EXTRACT_ELEMENT,canExtractElement} from './kineticistExtractElement';
 import {DRAGON_BREATH,DRAGON_EIDOLON,EIDOLON_BREATH_FREQUENCY} from './eidolonBreathChoice';
@@ -20,7 +21,7 @@ export function ambientDartModes(actor:Combatant):DartMode[]{
  if(!ownedArchetypeGrant(actor,'ostilli'))return [];
  return ownedArchetypeGrant(actor,'versatileMutation')?['piercing','slashing','bludgeoning']:['piercing'];
 }
-export type PlayerSaveChoice=SaveImpulseChoice|{kind:'dart';mode:DartMode;targetId:string}|{kind:'energy-mutagen';aim:{x:number;y:number}}|{kind:'breath';aim:{x:number;y:number}}|{kind:'psi';mode:PsiBurstMode;targetId:string}|{kind:'extract';targetId:string};
+export type PlayerSaveChoice={kind:'oceans-balm';targetId:string}|SaveImpulseChoice|{kind:'dart';mode:DartMode;targetId:string}|{kind:'energy-mutagen';aim:{x:number;y:number}}|{kind:'breath';aim:{x:number;y:number}}|{kind:'psi';mode:PsiBurstMode;targetId:string}|{kind:'extract';targetId:string};
 const outcomes:SpellSaveOutcomes={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}};
 /** Existing player ownership and dynamic DC projections feed the same native
  * save-batch transaction used for monster abilities. No caller-supplied dice,
@@ -67,6 +68,7 @@ function binderFor(choice:PlayerSaveChoice,g:SaveAbilityGeometry):PlayerAbilityB
  };
 }
 export function routePlayerSaveAbility(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,choice:PlayerSaveChoice,g:SaveAbilityGeometry,random:RandomSource,decision?:ReactionDecision){
+ if(choice.kind==='oceans-balm')return routeOceansBalm(snapshot,id,actorId,choice.targetId,g,random,decision);
  const actor=snapshot.state.find(a=>a.id===actorId),bind=binderFor(choice,g),d=actor&&bind(actor,snapshot.state);
  if(!d)return {kind:'unsupported' as const,reason:'Ability not available'};
  const request=reviewedSaveAbilityRequest(id,actorId,d.id,'aim' in choice?{kind:'area',aim:choice.aim,...('aim2' in choice&&choice.aim2?{aim2:choice.aim2}:{}),...('path' in choice&&choice.path?{path:choice.path}:{})}:{kind:'direct',targetId:choice.targetId,damageMode:'mode' in choice?choice.mode:undefined});
