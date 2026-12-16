@@ -20,9 +20,9 @@ import {HEFT_CRATE,CRATE_TERRAIN_CHANGE,readCrateThrow,crateTerrainPlan,validate
 
 const source={id:HEFT_CRATE,kind:'creature' as const,name:'Heft Crate'};
 const text="Published rule (manual unless separately automated): Requirements The dockhand is adjacent to a crate\nEffect The dockhand picks up a crate and heaves it up to 15 feet. Upon landing, the crate breaks open in a @Template[type:burst|distance:5]. Each creature in the area takes @Damage[2d6[bludgeoning]|options:area-damage] damage with a @Check[reflex|dc:13|basic|options:area-effect] save, and the area is difficult terrain until cleared.";
-function heftTemplate(actor:Combatant):number|undefined{
+function heftTemplate(actor:Combatant,requireLiving=true):number|undefined{
  const root=actor.monsterSaveRoot;
- if(actor.side!=='enemy'||actor.defeated||actor.currentHp<=0||root?.parentId!==dockhandRootId||root.revision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'||root.actorId!==actor.id||root.placementId!==actor.sourceEnemyId||
+ if(actor.side!=='enemy'||requireLiving&&(actor.defeated||actor.currentHp<=0)||root?.parentId!==dockhandRootId||root.revision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'||root.actorId!==actor.id||root.placementId!==actor.sourceEnemyId||
  actor.abilities?.filter(a=>a.name==='Heft Crate'&&a.actions===2&&a.description===text&&a.traits?.length===1&&a.traits[0]==='manipulate').length!==1)return;
  const fists=actor.weapons.filter(w=>w.id==='CN4GwNgOryN6LNFo'&&!w.isRanged&&w.damageType==='bludgeoning'&&w.damageDice===1&&w.damageDie===4);
  if(fists.length!==1)return;
@@ -76,7 +76,7 @@ export function applyHeftCrateChange(state:readonly Combatant[],change:StateChan
   // mutable state store. A failed transaction publishes neither component.
   return [...state];
  }
- const actor=state.find(c=>c.id===d.actorId),delta=actor?heftTemplate(actor):undefined;
+ const actor=state.find(c=>c.id===d.actorId),delta=actor?heftTemplate(actor,false):undefined;
  if(change.type!=='dockhand.crate-damage'||change.source.id!==HEFT_CRATE||typeof d.actorId!=='string'||typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||delta===undefined||d.amount>2*(12+delta)||typeof d.critical!=='boolean'||!Array.isArray(d.recoveryDice)||!state.some(c=>c.id===change.entityId))throw Error('Invalid crate damage');
  const tape=[...d.recoveryDice];
  const result=damageState(state,change.entityId,d.actorId,d.amount,d.critical,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid crate recovery die');return n;},d.boneArmor===undefined?undefined:d.boneArmor as unknown as BoneArmorPlan);
