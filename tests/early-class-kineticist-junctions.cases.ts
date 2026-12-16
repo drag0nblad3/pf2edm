@@ -679,3 +679,48 @@ for(const element of ['wood','metal'] as const){
   else assert.ok(target.conditions.some(k=>k.name==='Persistent Damage'&&k.damageType==='bleed'));
  }
 }
+
+import {advanceCombatTerrain,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+for(const element of ['earth','water'] as const){
+ const feat=versatileFeatRecord(element==='earth'?'Tremor':'Tidal Hands','Class',1);assert.ok(feat.publishedFeatSourceId);
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:element[0].toUpperCase()+element.slice(1)+' Gate'});
+ const pc={...base,feats:[...base.feats.filter(f=>f.publishedFeatSourceId!==feat.publishedFeatSourceId),feat]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:element==='earth'?1:3,y:3,zFt:0,conditions:[]};
+ const foe={...actor,id:'tremor-tidal-foe',side:'enemy' as const,className:'Fighter',feats:[],kineticAuraActive:false,x:5,y:3,currentHp:100,maxHp:100,tempHp:0,saves:{fortitude:-20,reflex:-20,will:0},resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,traits:[]};
+ const other={...foe,id:'other-wave-target',x:1,y:3};
+ const tiles=new Map<string,import('../src/types/pf2e').GridTile>();
+ if(element==='earth'){tiles.set('5,4',{x:5,y:4,terrain:'open',floorMaterial:'wood'});tiles.set('4,4',{x:4,y:4,terrain:'water'});}
+ const g={encounter,tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const kinds=element==='earth'?['tremor'] as const:['tidal-hands','tidal-hands-split'] as const;
+ for(const kind of kinds){
+  const choice={kind,aim:{x:5,y:3},...(kind==='tidal-hands-split'?{aim2:{x:1,y:3}}:{})};
+  const def=saveImpulseDefinition(actor,clock,choice);assert.ok(def);
+  assert.equal(def.damage[0].formula,'2d8');
+  assert.equal(def.save,element==='earth'?'fortitude':'reflex');
+  const state=element==='water'?[actor,foe,other]:[actor,foe];
+  const result=routePlayerSaveAbility(initialCombatantSnapshot(state),'area-'+kind,actor.id,choice,g,{next:()=>0});
+  if(result.kind!=='native')throw Error(result.reason);
+  assert.equal(result.result.status,'completed');
+  const after:import('../src/types/pf2e').Combatant=result.result.snapshot.state.find(c=>c.id===actor.id)!;
+  const target:import('../src/types/pf2e').Combatant=result.result.snapshot.state.find(c=>c.id===foe.id)!;
+  assert.equal(after.actionsRemaining,1);assert.equal(after.kineticAuraActive,false);
+  assert.equal(target.currentHp,96);
+  if(element==='earth'){
+   assert.equal(earthJunctionAC(after)[0]?.value,1);
+   assert.ok(target.conditions.some(k=>k.name==='Prone'));
+   const grant=after.temporaryTerrain?.[0];assert.ok(grant);
+   assert.ok(grant.cells.some(c=>c.x===5&&c.y===3));
+   assert.ok(!grant.cells.some(c=>c.x===5&&c.y===4||c.x===4&&c.y===4));
+   assert.equal(grant.duration.remaining,1);assert.equal(grant.duration.actorId,actor.id);
+   const expired=advanceCombatTerrain(result.result.snapshot.state,encounter,[{kind:'turn',actorId:actor.id,boundary:'start'}]);
+   assert.equal(expired.find(c=>c.id===actor.id)?.temporaryTerrain,undefined);
+   validateCombatTerrainHistory(result.result.snapshot.state,result.result.snapshot.receipts,encounter);
+  }else{
+   assert.equal(target.x,6);
+   const second=result.result.snapshot.state.find(c=>c.id===other.id)!;
+   assert.equal(second.currentHp,kind==='tidal-hands-split'?96:100);
+   assert.equal(second.x,kind==='tidal-hands-split'?0:1);
+   if(kind==='tidal-hands-split')assert.equal(routePlayerSaveAbility(initialCombatantSnapshot(state),'overlapping-wave',actor.id,{...choice,aim2:choice.aim},g,{next:()=>0}).kind,'unsupported');
+  }
+ }
+}
