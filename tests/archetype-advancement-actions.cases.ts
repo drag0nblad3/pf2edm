@@ -11,7 +11,9 @@ import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
 import {WEAPON_CATALOG} from '../src/data/characterBuilder/equipment';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {acquireAdvancementFeat,applyOwnedDedicationSkillFloors,advancementFeatSlots,advancementFeatCandidates,suggestAdvancementFeatChoices,settleAdvancementFeatChoices} from '../src/lib/advancementFeatChoices';
-import {ownsUnderwaterMarauder} from '../src/lib/rules/combat/waterMovement';
+import {ownsUnderwaterMarauder,permanentPcSwimSpeed} from '../src/lib/rules/combat/waterMovement';
+import {authoredLoreSubstitution,authoredSkillModifiers} from '../src/lib/rules/exploration/authoredSkillActions';
+import type {ExplorationHotspot} from '../src/types/pf2e';
 import {skillOutcomeContributions} from '../src/lib/rules/exploration/skillOutcomeRules';
 import {lowLevelArchetypeFollowupKey,archetypeGrantBindings} from '../src/lib/rules/imports/archetypeGrants';
 import {actionDedicationContext} from '../src/lib/archetypeAdvancement';
@@ -201,6 +203,29 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
    assert.ok(skillOutcomeContributions({...swim.character,side:'pc'},'swim','athletics',2).degreeAdjustments.some(d=>d.source===marine.sourceId&&d.to==='criticalSuccess'));
    assert.ok(!skillOutcomeContributions({...swim.character,side:'pc'},'climb','athletics',2).degreeAdjustments.some(d=>d.source===marine.sourceId));
   }
+ }
+ // Native Swim speed and authored skill checks use the same root/follow-up authority.
+ {
+  const root=(name:string)=>({...classifyImportedFeat(name,'Archetype',2),slot:'root:'+name});
+  const follow=(name:string,category:ImportedFeat['category']='Archetype')=>({...classifyImportedFeat(name,category,4),slot:'follow:'+name});
+  const marine=root('Marine Marauder Dedication'),fish=follow('Like a Fish in Water');
+  const swimming={side:'pc' as const,level:4,feats:[marine,fish]};
+  assert.equal(permanentPcSwimSpeed(swimming),15);
+  assert.equal(permanentPcSwimSpeed({...swimming,feats:[fish]}),undefined);
+  assert.equal(permanentPcSwimSpeed({...swimming,level:3}),undefined);
+  assert.equal(permanentPcSwimSpeed({...swimming,feats:[{...marine,publishedFeatSourceId:'feats:forged',sourceLink:undefined},fish]}),undefined);
+  const linguist=root('Linguist Dedication'),cipher=follow('Multilingual Cipher','Skill');
+  const lm=root('Loremaster Dedication'),orthographic=follow('Orthographic Mastery','Skill');
+  const reader={...fighter,level:4,feats:[linguist,cipher,lm,orthographic],
+   skills:{...fighter.skills,society:{...fighter.skills.society,profRank:4 as const}},
+   lores:[{name:'Loremaster Lore',profRank:2 as const,modifier:8}]};
+  const writing={skill:'society',checkAction:'decipher-writing'} as ExplorationHotspot;
+  assert.equal(authoredLoreSubstitution(writing,reader)?.name,'loremaster');
+  assert.ok(authoredLoreSubstitution(writing,reader)?.modifiers.some(m=>m.source==='feats:B4nuabUvA1rk7Hej'&&m.value===1));
+  assert.ok(authoredSkillModifiers(writing,reader,'society').some(m=>m.source==='feats:B4nuabUvA1rk7Hej'&&m.value===1));
+  assert.equal(authoredLoreSubstitution({...writing,checkAction:'decipher-writing-sealed'},reader),undefined);
+  assert.equal(authoredLoreSubstitution(writing,{...reader,feats:[orthographic]}),undefined);
+  assert.ok(!authoredSkillModifiers(writing,{...reader,feats:[cipher]},'society').some(m=>m.source==='feats:B4nuabUvA1rk7Hej'));
  }
  // Every newly checked registry follow-up rejects a same-name forged root.
  {
