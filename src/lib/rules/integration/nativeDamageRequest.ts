@@ -1,3 +1,4 @@
+import {FRESH_PRODUCE,EAT_PRODUCE,PICKUP_PRODUCE} from './freshProduceStock';
 import {OCEANS_BALM} from './kineticistHealingEffects';
 import {saveImpulseActionChoice} from './kineticistSaveImpulses';
 import {FORCE_FLING} from './magusForceFling';
@@ -77,6 +78,12 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    const c=choices?.blast as unknown as BlastActionChoice;
    if(!c)throw Error('Invalid pending blast choice');
    route=routeNativeBlast(snapshot,id,actorId,targetId,c,g,random,decision);
+ }else if(actionId===FRESH_PRODUCE){
+   if(targetIds.length!==1||Object.keys(choices??{}).length)throw Error('Invalid produce creation target');
+   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'fresh-produce',targetId},g,random,decision);
+ }else if(actionId===EAT_PRODUCE||actionId===PICKUP_PRODUCE){
+   if(targetIds.length!==1||Object.keys(choices??{}).length!==1||typeof choices?.pieceId!=='string')throw Error('Invalid produce item request');
+   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:actionId===EAT_PRODUCE?'eat-produce':'pickup-produce',targetId,pieceId:choices.pieceId},g,random,decision);
  }else if(actionId===OCEANS_BALM){
    if(targetIds.length!==1||Object.keys(choices??{}).length)throw Error('Invalid balm recipient');
    route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'oceans-balm',targetId},g,random,decision);
