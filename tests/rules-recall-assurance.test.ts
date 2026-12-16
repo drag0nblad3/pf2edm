@@ -271,3 +271,5 @@ import type {CharacterSheet,InventoryItemEntry,CombatEncounterData} from '../src
  assert.equal(attempt({...investigator,feats:[onCase]},difficult,'skill:arcana',1).settledDegree,'criticalFailure');
 }
 
+import {verifyBorrowedCreatureFacts} from './rules-false-recall.cases';
+verifyBorrowedCreatureFacts();

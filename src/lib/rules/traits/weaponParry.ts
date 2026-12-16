@@ -1,6 +1,7 @@
 import {projectTwistingTreeStaff} from '../integration/magusTwistingTree';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {availableHands} from '../../playerEquipmentRules';
+import {publishedJoustingDie} from '../../weaponEquipmentFacts';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import {normalizeTraits} from './traitRegistry';
 import {replaceExclusiveScopedEffect,scopedInventoryIssue,type SourceScopedEffect} from '../effects/sourceScopedEffects';
@@ -10,7 +11,7 @@ import {classFeatWeaponParryBonus,classFeatDefensiveArmamentsWeapon} from '../co
 
 import {WEAPON_PARRY} from './weaponParryId';
 export {WEAPON_PARRY} from './weaponParryId';
-type Owner=Pick<Combatant,'id'|'weapons'|'heldWeaponHands'|'conditions'|'sourceScopedEffects'|'defeated'>&Partial<Pick<Combatant,'side'|'masterCombatantId'|'level'|'className'|'playerSubclass'|'feats'|'shieldHeld'|'heldItemHands'|'combatGrabHands'|'freeHands'|'stanceState'>>;
+type Owner=Pick<Combatant,'id'|'weapons'|'heldWeaponHands'|'conditions'|'sourceScopedEffects'|'defeated'>&Partial<Pick<Combatant,'side'|'masterCombatantId'|'level'|'className'|'playerSubclass'|'feats'|'shieldHeld'|'heldItemHands'|'combatGrabHands'|'freeHands'|'stanceState'|'mountedOnId'>>;
 /** The specific published sword, not a name or all sword-group weapons. */
 function aldoriParry(a:Owner,w:WeaponAttack):boolean{
  return !!ownedArchetypeGrant(a,'aldoriParry')&&w.equipmentSourceId==='equipment:iSceAVMkVv1uKK7t'&&w.group==='sword'&&w.weaponCategory==='advanced'&&!w.isRanged&&
@@ -35,7 +36,7 @@ export function wieldedParryWeapon(a:Owner,id:string):WeaponAttack|undefined{
  const w=projectTwistingTreeStaff(a,rows[0]),traits=normalizeTraits(w.traits,'weapon');
  const intrinsic=traits.inputs.some(t=>t.id==='parry'&&t.status==='recognized');
  if(traits.conflicts.length||(!aldoriParry(a,w)&&!intrinsic&&classFeatWeaponParryBonus(a,w,false)===undefined)||
-    !spiritWarriorFist(a,w)&&((hands!==1&&hands!==2)||traits.active.some(t=>t.id==='unarmed')||hands<(w.handsRequired??1)))return;
+    !spiritWarriorFist(a,w)&&((hands!==1&&hands!==2)||traits.active.some(t=>t.id==='unarmed')||hands<(a.mountedOnId&&publishedJoustingDie(w)!==undefined?1:w.handsRequired??1)))return;
  return w;
 }
 function parryRows(a:Owner):SourceScopedEffect[]{

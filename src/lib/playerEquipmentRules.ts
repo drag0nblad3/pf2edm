@@ -4,11 +4,14 @@ import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {mutagenWeaponAvailable} from './rules/integration/mutagenWeapons';
 import {lightHandCount} from './rules/integration/illumination';
 import type { Combatant, WeaponAttack } from '../types/pf2e';
-import {weaponUsageHands,weaponAttachedToShield} from './weaponEquipmentFacts';
+import {weaponUsageHands,weaponAttachedToShield,publishedJoustingDie} from './weaponEquipmentFacts';
+import {lookupEquipment,lookupEquipmentSourceMechanics} from './equipmentCompendium';
+import {recordedActorAttribute} from './rules/combat/actorAttributes';
 import {collectShieldWeaponAdjustments} from './rules/integration/equipmentModeState';
 import {bestialWeaponAvailable} from './rules/integration/bestialRage';
 import {ammunitionThaumaturgy} from './rules/integration/thaumaturge';
 import {normalizeTraits,hasTrait} from './rules/traits/traitRegistry';
+import type {NumericModifier} from './rules/resolution/modifiers';
 export function weaponHands(w:WeaponAttack):0|1|2{
  if(w.traits.some(t=>t.toLowerCase()==='unarmed'))return 0;
  return w.handsRequired??weaponUsageHands(w)?.held??1;
@@ -26,6 +29,51 @@ export function everstandGrip(actor:Pick<Combatant,'stanceState'|'shieldHeld'>):
 export function effectiveShieldHardness(actor:Pick<Combatant,'stanceState'|'shieldHeld'|'shield'>):number{
  return (actor.shield?.hardness??0)+(actor.shield&&everstandGrip(actor)?2:0);
 }
+/** Source-owned shield facts stay separate from the current HP and runes. */
+function heldShieldSource(actor:Pick<Combatant,'shield'|'shieldHeld'>){
+ const shield=actor.shield;
+ const source=shield?.equipmentSourceId?lookupEquipment(shield.equipmentSourceId):undefined;
+ return actor.shieldHeld!==false&&source?.type==='shield'&&source.n===shield?.name?source:undefined;
+}
+/** Source-owned raised-shield FlatModifier. This is a contextual item
+ * candidate, not a permanent change to the sheet's Deception total. */
+export function raisedShieldSkillCandidates(actor:Pick<Combatant,'shield'|'shieldHeld'|'conditions'>,skill:string,action?:string):NumericModifier[]{
+ const source=heldShieldSource(actor),shield=actor.shield;
+ if(!source||!shield||actor.shieldHeld!==true||shield.currentHp<=(shield.brokenThreshold??Math.floor(shield.maxHp/2))||
+   !actor.conditions.some(c=>c.name==='Shield Raised')||skill!=='deception'||!['feint','basic:feint'].includes(action??''))return [];
+ if(source.id!=='equipment:IxuDS3POB6EH8TVN')return [];
+ const rules=lookupEquipmentSourceMechanics(source.id)?.system.rules;
+ if(!Array.isArray(rules)||!rules.some(r=>r?.key==='FlatModifier'&&r.selector==='deception'&&r.type==='item'&&r.value===1&&JSON.stringify(r.predicate)===JSON.stringify(['action:feint','self:shield:raised'])))return [];
+ return [{source:source.id+':raised-feint',type:'item',value:1}];
+}
+export function heldShieldSpeedPenalty(actor:Pick<Combatant,'shield'|'shieldHeld'>):number{
+ const value=heldShieldSource(actor)?.stats.speedPenalty;
+ return typeof value==='number'&&Number.isSafeInteger(value)&&value<0?value:0;
+}
+export function raiseShieldActionCost(actor:Pick<Combatant,'shield'|'shieldHeld'|'side'|'playerAttributes'|'enemyAttributes'>):1|2{
+ const hefty=heldShieldSource(actor)?.t.map(t=>/^hefty-(\d+)$/.exec(t)).find(Boolean);
+ return hefty&&(recordedActorAttribute(actor,'str')??-Infinity)<Number(hefty[1])?2:1;
+}
+/** A raised physical shield that explicitly grants greater AC with Take Cover.
+ * This is an AC bonus, not independent terrain cover for Reflex or Hide. */
+export function shieldTakeCoverAC(actor:Pick<Combatant,'shield'|'shieldHeld'|'conditions'>):number{
+ const source=heldShieldSource(actor),shield=actor.shield;
+ if(!source||!shield||shield.currentHp<=(shield.brokenThreshold??Math.floor(shield.maxHp/2))||
+   !actor.conditions.some(c=>c.name==='Shield Raised')||!actor.conditions.some(c=>c.name==='Taking Cover'))return 0;
+ return lookupEquipmentSourceMechanics(source.id)?.sourceReferences?.includes('@UUID[Compendium.pf2e.actionspf2e.Item.Take Cover]')?4:0;
+}
+/** Deflecting is a contextual Hardness modifier, not a permanent shield stat.
+ * The shared Strike damage window supplies the actual attack damage type and
+ * whether the attack was ranged. No matching source means ordinary Hardness. */
+export function shieldBlockHardness(actor:Pick<Combatant,'stanceState'|'shieldHeld'|'shield'>,attack:{damageType?:unknown;rangedWeapon?:unknown}):number{
+ const base=effectiveShieldHardness(actor),shield=actor.shield;
+ const source=shield?.equipmentSourceId?lookupEquipment(shield.equipmentSourceId):undefined;
+ if(!shield||actor.shieldHeld===false||source?.type!=='shield'||source.n!==shield.name)return base;
+ const type=attack.damageType;
+ const matches=type==='bludgeoning'&&source.t.includes('deflecting-bludgeoning')||type==='slashing'&&source.t.includes('deflecting-slashing')||
+  attack.rangedWeapon===true&&(type==='bludgeoning'||type==='piercing'||type==='slashing')&&source.t.includes('deflecting-physical-ranged');
+ return base+(matches?2:0);
+}
 export function effectiveShieldWeapon(actor:Pick<Combatant,'stanceState'|'shieldHeld'>&Partial<Combatant>,w:WeaponAttack):WeaponAttack{
  return projectTwistingTreeStaff(actor,projectWeaponBase(w,collectShieldWeaponAdjustments(actor,w)));
 }
@@ -38,7 +86,7 @@ export function initialHeldEquipment(weapons:readonly WeaponAttack[],hasShield:b
  if(!shieldHeld)for(const w of weapons){if(w.id===first?.id||hasShield&&isShieldAttachment(w)||weaponHands(w)===0||used+weaponHands(w)>2)continue;heldWeaponHands[w.id]=weaponHands(w);used+=weaponHands(w);}
  return {heldWeaponHands,shieldHeld,freeHands:2-used};
 }
-type HandState=Pick<Combatant,'heldWeaponHands'|'heldItemHands'|'shieldHeld'|'freeHands'|'combatGrabHands'|'stanceState'>&Partial<Pick<Combatant,'conditions'>>;
+type HandState=Pick<Combatant,'heldWeaponHands'|'heldItemHands'|'shieldHeld'|'freeHands'|'combatGrabHands'|'stanceState'>&Partial<Pick<Combatant,'conditions'|'mountedOnId'>>;
 export function occupiedItemHands(actor:Pick<Combatant,'heldItemHands'>):number{
  return Object.values(actor.heldItemHands??{}).reduce((n,h)=>n+h,0);
 }
@@ -49,13 +97,14 @@ export function availableHands(actor:HandState):number{
 export function weaponHeld(actor:HandState,w:WeaponAttack){return !actor.heldWeaponHands||isShieldAttachment(w)&&actor.shieldHeld===true||weaponHands(w)===0||(actor.heldWeaponHands[w.id]??0)>0;}
 export function weaponGripTraits(w:WeaponAttack){
  const set=normalizeTraits(w.traits,'weapon');
- return {twoHand:hasTrait(set,'two-hand'),fatalAim:hasTrait(set,'fatal-aim')};
+ return {twoHand:hasTrait(set,'two-hand'),fatalAim:hasTrait(set,'fatal-aim'),jousting:publishedJoustingDie(w)!==undefined};
 }
 /** Optional grip changes only. Mandatory two-handed weapon dropping and
  * regripping from a carry-only state are not represented by this action yet. */
 export function changeWeaponGrip(actor:HandState,w:WeaponAttack,hands:1|2){
  const traits=weaponGripTraits(w),held=actor.heldWeaponHands?.[w.id];
- if(!actor.heldWeaponHands||weaponHands(w)!==1||(!traits.twoHand&&!traits.fatalAim)||held!==3-hands)return null;
+ const jousting=traits.jousting&&weaponHands(w)===2;
+ if(!actor.heldWeaponHands||held!==3-hands||(!jousting&&(weaponHands(w)!==1||!traits.twoHand&&!traits.fatalAim))||jousting&&hands===1&&!actor.mountedOnId)return null;
  if(hands===2&&availableHands(actor)<1)return null;
  const next={...actor.heldWeaponHands,[w.id]:hands};
  return {heldWeaponHands:next,shieldHeld:actor.shieldHeld,freeHands:availableHands({...actor,heldWeaponHands:next})};
@@ -68,6 +117,7 @@ export function weaponReady(actor:HandState&Partial<Pick<Combatant,'className'|'
  if(!weaponHeld(actor,w))return false;
  if(isShieldAttachment(w)&&actor.shieldHeld!==undefined)return actor.shieldHeld;
  const held=actor.heldWeaponHands[w.id]??0;
+ if(publishedJoustingDie(w)!==undefined&&actor.mountedOnId&&held===1)return true;
  // A Fatal Aim weapon supported under one arm requires the other hand free
  // when firing; adding the second hand to its grip is a distinct Interact.
  if(weaponGripTraits(w).fatalAim&&weaponHands(w)===1)return held===2||held===1&&availableHands(actor)>0;
@@ -89,7 +139,7 @@ export function canReloadWeapon(actor:HandState & Partial<Combatant>,w:WeaponAtt
 export function equipWeapon(actor:HandState,w:WeaponAttack,draw:boolean){
  if(!actor.heldWeaponHands||isShieldAttachment(w)&&actor.shieldHeld!==undefined||weaponHands(w)===0||draw===weaponHeld(actor,w))return null;
  const hands={...actor.heldWeaponHands};
- if(draw){if(weaponHands(w)>availableHands(actor))return null;hands[w.id]=weaponHands(w);}else delete hands[w.id];
+ if(draw){const required=actor.mountedOnId&&publishedJoustingDie(w)!==undefined?1:weaponHands(w);if(required>availableHands(actor))return null;hands[w.id]=required;}else delete hands[w.id];
  return {heldWeaponHands:hands,shieldHeld:actor.shieldHeld,freeHands:availableHands({...actor,heldWeaponHands:hands})};
 }
 export function equipShield(actor:HandState,draw:boolean){

@@ -58,6 +58,8 @@ export interface ClassOption {
 }
 
 export interface WeaponCatalogItem {
+  /** Exact pinned equipment identity for projected base weapons. */
+  sourceId?: string;
   category: WeaponProficiencyCategory;
   id: string;
   name: string;
@@ -73,6 +75,7 @@ export interface WeaponCatalogItem {
 }
 
 export interface ArmorCatalogItem {
+  sourceId?: string;
   id: string;
   name: string;
   category: 'unarmored' | 'light' | 'medium' | 'heavy';
@@ -81,6 +84,7 @@ export interface ArmorCatalogItem {
 }
 
 export interface ShieldCatalogItem {
+  sourceId?: string;
   id: string;
   name: string;
   acBonus: number;

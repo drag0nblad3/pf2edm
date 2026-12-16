@@ -1,3 +1,4 @@
+import {oracleCurseDefenses} from './oracleClass';
 import {sereneSpellDamageFormula} from './rules/integration/sereneMutagenRules';
 import { basicSaveMultiplier, scaleDamage } from './rules/resolution/damage';
 import type { Combatant, ConditionInstance, DegreeOfSuccess, DamagePacket, SpellEntry } from '../types/pf2e';
@@ -97,10 +98,18 @@ export function isLiving(c:Pick<Combatant,'traits'|'voidHealing'>):boolean {
  return !receivesVoidHealing(c)&&!c.traits?.includes('construct');
 }
 export type VitalityPolarity='vitality'|'void';
-export function vitalityEffectMode(polarity:VitalityPolarity,target:Pick<Combatant,'traits'|'voidHealing'>,willing:boolean,area=false):'heal'|'damage'|'none' {
+type VitalityRecipient=Pick<Combatant,'traits'|'voidHealing'>&Partial<Pick<Combatant,'conditions'|'level'|'className'|'playerSubclass'|'playerSpecials'|'feats'|'side'>>;
+/** Curse of the Living Death changes damage eligibility, not actual physiology.
+ * Keep the ordinary healing polarity and creature traits intact. */
+export function canReceiveVitalDamage(polarity:VitalityPolarity,target:VitalityRecipient):boolean{
+ const cursed=target.conditions!==undefined&&target.level!==undefined&&oracleCurseDefenses({...target,conditions:target.conditions,level:target.level}).suppressed.includes(polarity);
+ return cursed||(polarity==='vitality'?receivesVoidHealing(target):isLiving(target));
+}
+export function vitalityEffectMode(polarity:VitalityPolarity,target:VitalityRecipient,willing:boolean,area=false):'heal'|'damage'|'none' {
  const voidSpell=polarity==='void',undead=receivesVoidHealing(target),living=isLiving(target);
- if(voidSpell?undead:living)return willing||area?'heal':'none';
+ if(voidSpell?undead:living)return willing||area?'heal':canReceiveVitalDamage(polarity,target)?'damage':'none';
  if(voidSpell?living:undead)return 'damage';
+ if(!area&&canReceiveVitalDamage(polarity,target))return 'damage';
  return 'none';
 }
 
@@ -108,7 +117,7 @@ export function vitalityEffectMode(polarity:VitalityPolarity,target:Pick<Combata
 export const vitalityRecipientMode=vitalityEffectMode;
 
 /** Compatibility adapter for the existing spell entry points. */
-export function vitalSpellMode(name:string,target:Pick<Combatant,'traits'|'voidHealing'>,friendly:boolean,area=false):'heal'|'damage'|'none' {
+export function vitalSpellMode(name:string,target:VitalityRecipient,friendly:boolean,area=false):'heal'|'damage'|'none' {
  return vitalityEffectMode(name.toLowerCase()==='harm'?'void':'vitality',target,friendly,area);
 }
 

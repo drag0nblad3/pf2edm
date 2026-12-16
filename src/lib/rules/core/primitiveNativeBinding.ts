@@ -226,8 +226,13 @@ export class PrimitiveNativeRegistry<S,A>{
     if(when)for(const t of effectOutcomeTests(when))if(!upstream.has(t.effectId)){upstream.add(t.effectId);visit(t.effectId);}
    };
    tests.forEach(t=>visit(t.effectId));
+   // Disjoint recipient groups never share a recipient, so another group's
+   // effects cannot contradict this group's no-effect outcome.
+   const groups=new Set(tests.map(t=>(effects.find(e=>e.id===t.effectId) as {recipientGroup?:string}|undefined)?.recipientGroup));
+   const markerGroup=groups.size===1?[...groups][0]:undefined;
+   const otherGroup=(e:{recipientGroup?:string})=>markerGroup!==undefined&&e.recipientGroup!==undefined&&e.recipientGroup!==markerGroup&&review.action.target.groupOverlap==='disjoint';
    if(!tests.every(t=>domains.get(t.effectId)&&t.outcomes.every(v=>domains.get(t.effectId)!.includes(v)))||
-    effects.some(e=>!tests.some(t=>t.effectId===e.id)&&!(m.outcome==='explicit-empty'&&independentOfEmptyOutcome.has(e.id))&&!upstream.has(e.id)&&e.scope==='target'&&
+    effects.some(e=>!tests.some(t=>t.effectId===e.id)&&!otherGroup(e)&&!(m.outcome==='explicit-empty'&&independentOfEmptyOutcome.has(e.id))&&!upstream.has(e.id)&&e.scope==='target'&&
       (!e.when||!effectOutcomeTests(e.when).some(t=>tests.some(m=>m.effectId===t.effectId&&!m.outcomes.some(v=>t.outcomes.includes(v)))))))
     fail(m.id,'conflicting-outcome-marker','No-effect marker conflicts with another recipient effect or lacks a producer');
   }

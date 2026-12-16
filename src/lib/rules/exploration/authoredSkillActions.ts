@@ -136,15 +136,21 @@ export function authoredLoreSubstitution(h:ExplorationHotspot,actor:CharacterShe
 }
 /** Explicit noble context, never inferred from narrative. Normal skill bonuses
  * participate in the same typed stack as other circumstance modifiers. */
+/** The same source-owned generic disguise permission is shared by the check and clock. */
+export function unassumingLaborerEligible(actor:CharacterSheet,action:ExplorationHotspot['checkAction'],genericLaborer:boolean|undefined,skill:SkillKey|undefined){
+ return action==='impersonate-simple'&&genericLaborer===true&&skill==='deception'&&(effectiveExplorationSkillRank(actor,'deception')??0)>=4&&!!ownedArchetypeGrant({...actor,side:'pc'},'unassumingLaborer');
+}
 export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  const requirement=h.checkAction?actionRequirements[h.checkAction]:undefined;
  const access=skill===h.skill&&requirement&&!requirement.requiresSource?trainedActionAccessModifiers(actor,effectiveExplorationSkillRank(actor,skill),requirement.minimumRank):[];
  const owner={side:'pc' as const,sourceCharacterId:actor.id,playerAncestry:actor.ancestry,playerHeritage:actor.heritage,level:actor.level,feats:actor.feats};
  const orcSocial=aurochsSocialModifiers(h,actor,skill);
  const base=baseAuthoredSkillAction(h.checkAction);
+ const languageCipher=base==='decipher-writing'&&(effectiveExplorationSkillRank(actor,'society')??0)>=4&&ownedArchetypeGrant({...actor,side:'pc'},'multilingualCipher');
+ const laborer=unassumingLaborerEligible(actor,h.checkAction,h.genericLaborer,skill);
  const spellmaster=(base==='identify-magic'||base==='identify-magic-item')&&
    (effectiveExplorationSkillRank(actor,skill)??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster');
- return [...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...archetypeSocialCheckModifiers(owner,base,skill,h.targetTraits),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
+ return [...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...(languageCipher?[{source:languageCipher.sourceId,type:'circumstance' as const,value:1}]:[]),...(laborer?[{source:'feats:tHORuuSEUZEE5S1N',type:'circumstance' as const,value:2}]:[]),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...archetypeSocialCheckModifiers(owner,base,skill,h.targetTraits),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
 }
 // Aurochs-Headed: source-owned, target-specific social clause only. The
 // combat-start initiative penalty needs separate observer/initiative authority.

@@ -214,3 +214,45 @@ for(const name of ['Heal','Harm']){
  assert.equal(result.snapshot.state.find(c=>c.id===caster.id)!.actionsRemaining,0);
  assert.equal(result.snapshot.state.find(c=>c.id===caster.id)!.spellcasters?.[0].slotsUsed[1],1);
 }
+
+import {canReceiveVitalDamage,vitalityEffectMode,isLiving,receivesVoidHealing} from '../src/lib/spellEffects';
+import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamageMitigation';
+import {raiseCursebound,refocusCursebound} from '../src/lib/oracleClass';
+// Living Death is a damage-eligibility exception, not a physiology mutation.
+{
+ const oracle={...saveEnemy,id:'bones-curse',className:'Oracle',playerSubclass:'Bones',level:1,currentHp:50,maxHp:50,tempHp:0,traits:[],voidHealing:false,conditions:[],weaknesses:[],resistances:[{type:'vitality',value:10}],immunities:['vitality']};
+ const cursed=raiseCursebound(oracle);
+ assert.equal(isLiving(cursed),true);
+ assert.equal(receivesVoidHealing(cursed),false);
+ assert.equal(canReceiveVitalDamage('vitality',oracle),false);
+ assert.equal(canReceiveVitalDamage('vitality',cursed),true);
+ assert.equal(canReceiveVitalDamage('void',cursed),true);
+ assert.equal(canReceiveVitalDamage('vitality',refocusCursebound(cursed)),false);
+ assert.equal(vitalityEffectMode('vitality',cursed,true),'heal');
+ assert.equal(vitalityEffectMode('vitality',cursed,false),'damage');
+ assert.equal(vitalityEffectMode('vitality',cursed,false,true),'heal');
+ assert.equal(vitalityEffectMode('void',cursed,true),'damage');
+ const undead={...cursed,traits:['undead'],voidHealing:true};
+ assert.equal(vitalityEffectMode('void',undead,true),'heal');
+ assert.equal(vitalityEffectMode('void',undead,false),'damage');
+ // The curse's weakness and suppression are applied by the combat mitigation owner.
+ assert.equal(resolveCombatDamageMitigation([cursed],cursed,{targetId:cursed.id,rawDamage:4,damageType:'vitality'}).total,6);
+ for(const name of ['Heal','Vitality Lash'] as const){
+  const spell=resolvePrimitiveSpell(name,name==='Heal'?1:0,'divine',1);
+  const caster={...spellHero,level:1,heroPoints:0,spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:25,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+  const option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+  const target={...cursed,saves:{fortitude:0,reflex:0,will:0}};
+  const request=compiledEffectSpellRequest('bones-damage:'+name,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2},target.id);
+  const start=initialCombatantSnapshot([caster,target]);
+  const normal=initialCombatantSnapshot([caster,refocusCursebound(target)]);
+  assert.equal(previewCompiledEffectSpell(normal,request,spellGeometry).allowed,false);
+  const preview=previewCompiledEffectSpell(start,request,spellGeometry);
+  assert.ok(preview.allowed,JSON.stringify(preview));
+  const result=executeCompiledEffectSpell(start,request,0,spellGeometry,{next:()=>.01});
+  assert.equal(result.status,'completed',JSON.stringify(result));
+  assert.ok(result.snapshot.state[1].currentHp<target.currentHp);
+  assert.equal(result.snapshot.state[0].actionsRemaining,1);
+  assert.ok(result.snapshot.receipts.at(-1)?.events.some(e=>e.type==='check.degree'));
+  assert.equal(result.snapshot.state[1].voidHealing,false);
+ }
+}

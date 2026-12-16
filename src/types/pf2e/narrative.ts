@@ -1,5 +1,5 @@
 import type { SkillKey, PfsFaction, RangerTerrain } from './core';
-import type { CombatEncounterData } from './combat';
+import type { CombatEncounterData, RecallQuestionKey } from './combat';
 
 // ---------- Role-Play Choices, Character Notes & Reflection ----------
 
@@ -364,6 +364,14 @@ export interface ExplorationHotspot {
   concealObject?: {small:boolean;lightBulkOrLess:boolean};
   /** Optional immediate Recall Knowledge follow-up on a successful forensic examination. */
   forensicFollowUp?: {skill:SkillKey;dc:number;outcomes:ExplorationHotspot['outcomes'];setFlagOnSuccess?:string;noticesSeedId?:string};
+  /** Authored Recall Knowledge opportunity about the signs found by Survey Wildlife. */
+  wildlifeFollowUp?: ExplorationHotspot['forensicFollowUp'];
+  /** Unordered authored pair, one true and one false; no truth marker is shown. */
+  dubiousFacts?: readonly [string,string];
+  /** Explicit published subject and question for generated creature misinformation. */
+  creatureRecall?: {sourceId:string;question:RecallQuestionKey};
+  /** Explicit generic laborer disguise, never impersonation of a specific individual. */
+  genericLaborer?: true;
   /** A deliberately authored Animal Empathy opportunity. Requests must be
    * very simple and the scene must establish that the animal will hear it. */
   animalEmpathy?: {action:'make-impression'|'simple-request';minutes:number};

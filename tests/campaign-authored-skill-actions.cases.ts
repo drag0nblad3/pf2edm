@@ -59,7 +59,9 @@ assert.equal(resolveExplorationCheck(decipher,[identifier],'auto')?.label,'Arcan
 import {defaultOwnedRuleDisposition} from '../src/lib/rules/imports/ownedRuleAdmission';
 const cipherFeat=classifyImportedFeat('Multilingual Cipher','Skill',4);
 const cipherSource={...cipherFeat,id:'feats:B4nuabUvA1rk7Hej',publishedFeatSourceId:'feats:B4nuabUvA1rk7Hej',sourceLink:undefined,sourceBook:'Pathfinder Player Core 2',actions:'passive' as const};
-const cipherActor={...identifier,level:4,feats:[cipherSource]};
+// Its default-on bonus requires the owned Linguist Dedication and expert Society.
+const linguistRoot={...classifyImportedFeat('Linguist Dedication','Archetype',2),publishedFeatSourceId:'feats:u6SDVWbzHnBBPNMo'};
+const cipherActor={...identifier,level:4,feats:[linguistRoot,cipherSource],skills:{...identifier.skills,society:{...identifier.skills.society,profRank:4 as const}}};
 assert.deepEqual(defaultOwnedRuleDisposition('feats:B4nuabUvA1rk7Hej'),[]);
 assert.equal(resolveExplorationCheck(decipher,[cipherActor],'auto')?.modifier,resolveExplorationCheck(decipher,[{...cipherActor,feats:[]}],'auto')!.modifier+1);
 assert.equal(resolveExplorationCheck(identify,[cipherActor],'auto')?.modifier,resolveExplorationCheck(identify,[{...cipherActor,feats:[]}],'auto')?.modifier);
@@ -514,3 +516,8 @@ verifyPassiveConcealment(lockActor);
  assert.equal(resolveExplorationCheck({...animal,targetTraits:['fey']},[actor],'auto')?.modifier,requestCheck.modifier+2);
  assert.equal(resolveExplorationCheck({...animal,targetTraits:['kami']},[actor],'auto')?.modifier,requestCheck.modifier+2);
 }
+import {verifyKnowledgeFollowups} from './campaign-knowledge-followups.cases';
+verifyKnowledgeFollowups(naturalist,wildlife);
+
+import {verifyDisguiseAndCipherFeats} from './campaign-disguise-cipher.cases';
+verifyDisguiseAndCipherFeats(lockActor);
