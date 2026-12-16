@@ -7085,6 +7085,68 @@
       "manualFollowups": [
         "Entry and start-turn Reflex saves, movement toward the pit center, object movement, Immobilized and Escape are not automated. Rank 5 and above change area and forced-movement distance and are not compiled."
       ]
+    },
+    {
+      "sourceId": "spells:Popa5umI3H33levx",
+      "sourceFingerprint": "04862786e93cbdd0e95060b9c3d186fec73c4d0f0b7bd66fe532ffaa336c909f",
+      "target": "area",
+      "legacy": true,
+      "lastRank": 4,
+      "areaTerrain": {
+        "difficult": true,
+        "initialDamage": true,
+        "dismissible": false
+      },
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:j91X7x0XSomq8d60",
+              "name": "Prone",
+              "value": null
+            }
+          }
+        ],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Checks to pick up icy unattended objects and early melting from fire effects are not automated. Rank 5 and above change the damage and burst size and are not compiled."
+      ]
+    },
+    {
+      "sourceId": "spells:FTR8m4qrhYzTRyrD",
+      "sourceFingerprint": "ad9c93bbaba447cdc9e806ad1a957d3d1fdd1bbf00912ffe96cfdad49ab51ff3",
+      "target": "enemy",
+      "legacy": true,
+      "creatureOnly": true,
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "ugQLPWwEq70gVBNG"
+          ],
+          "multiplier": 2
+        },
+        "failure": {
+          "packets": [
+            "ugQLPWwEq70gVBNG"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "ugQLPWwEq70gVBNG"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "Unattended metal object targeting, Hardness reduction, and critical-failure physical weakness for metal creatures are not automated."
+      ]
     }
   ]
 }
