@@ -485,6 +485,13 @@ for(const rank of [3,4])for(const critical of [false,true]){
  const seaProfiles:Record<string,unknown>=sea.profiles;
  assert.deepEqual(Object.keys(seaProfiles),['3']);
  assert.deepEqual(seaProfiles['3'],[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,duration:{value:10,unit:'round'}}}]);
+ for(const [name,ranks] of [['Web',['2','3']],['Antlion Trap',['3','4']]] as const){
+  const row=primitiveSpellData.records.find(r=>r.name===name)!;
+  assert.ok('delayedAreaSaves' in row&&row.delayedAreaSaves===true);
+  const profiles:Record<string,unknown>=row.profiles;
+  assert.deepEqual(Object.keys(profiles),ranks);
+  for(const rank of ranks)assert.deepEqual(profiles[rank],[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,duration:{value:10,unit:'round'}}}]);
+ }
  const toadProfiles:Record<string,unknown>=toads.profiles;
  assert.deepEqual(toadProfiles['1'],[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,duration:{value:1,unit:'round'}}}]);
 }

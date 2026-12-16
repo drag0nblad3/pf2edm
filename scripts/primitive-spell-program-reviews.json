@@ -7059,6 +7059,32 @@
         "interval": 2,
         "minimum": 1
       }
+    },
+    {
+      "sourceId": "spells:9s5tqqXNzcoKamWx",
+      "sourceFingerprint": "37ead3e55b809a2e2a6bac0acfeb07e51344e6c48f03ca36a3cc186a23aaa6b8",
+      "target": "area",
+      "lastRank": 3,
+      "areaTerrain": {
+        "difficult": true,
+        "delayedSaves": true
+      },
+      "manualFollowups": [
+        "Movement-start and movement-entry Athletics/Reflex checks, their Speed and Immobilized outcomes, Escape, and per-square destruction or clearing are not automated. Rank 4 and above change range and area and are not compiled."
+      ]
+    },
+    {
+      "sourceId": "spells:5JGSo1tgDEehqbWm",
+      "sourceFingerprint": "6fcce9f97c5a07c8d77e7cea5f1c11120e5224eff1079ed009c62fffee9b618e",
+      "target": "area",
+      "lastRank": 4,
+      "areaTerrain": {
+        "difficult": true,
+        "delayedSaves": true
+      },
+      "manualFollowups": [
+        "Entry and start-turn Reflex saves, movement toward the pit center, object movement, Immobilized and Escape are not automated. Rank 5 and above change area and forced-movement distance and are not compiled."
+      ]
     }
   ]
 }
