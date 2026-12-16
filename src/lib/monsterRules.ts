@@ -2,6 +2,7 @@ import {isLowLevelPrecisionRoot,reviewedLowLevelPrecision} from './rules/integra
 import type { EnemyAbility, Combatant, WeaponAttack } from '../types/pf2e';
 import rawCreatures from '../data/compendium/creatures.json';
 import saveCatalog from '../data/compendium/runtime-monster-save-rules.json';
+import dni from '../data/compendium/content-dni.json';
 import {DIRE_WOLF_JAWS_ID,reviewedDireWolfJaws} from './rules/integration/packAnimals';
 /** Exact semantic identity. Explicit source slugs win; legacy authored
  * records without a slug may resolve an exact historical label only. */
@@ -30,6 +31,38 @@ export function monsterStrikeRiderApplies(rider:MonsterStrikeRider,weapon:Pick<W
 }
 type RangedPrecisionOwner=Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'abilities'>;
 type RangedPrecisionSource={name:string;action:string;actions:number|null;text:string;traits:string[];slug?:string};
+/** Compile the complete ordinary Pack Attack clause, including the
+ * published grammatical variants. All linked actors must retain the exact
+ * acquired passive; a stale projected formula is not an acquisition. */
+function packAttackClause(text:string):MonsterStrikeRider|undefined{
+ const normalized=text.replace(/@Damage\[(\d+d\d+)\[untyped\]\]/g,'$1');
+ const subject="[A-Za-z '’-]+";
+ const dice="([1-9]\\d?d(?:4|6|8|10|12))";
+ const head="^(?:The|A|An) "+subject+" (?:Strikes )?deals? ";
+ const tail=" damage to (?:any creature(?: that's)?|creatures(?: that are)?) within (?:the )?reach of at least two of (?:the "+subject+"|its|their) allies\\.$";
+ const match=normalized.match(new RegExp(head+"an? (?:extra|additional) "+dice+tail))??normalized.match(new RegExp(head+dice+" (?:extra|additional)"+tail));
+ return match?{formula:match[1],category:'ordinary',predicate:'pack'}:undefined;
+}
+const packAttackRoots=new Map<string,RangedPrecisionSource>();
+const publishedPackAttackRoots=new Set<string>();
+for(const source of rawCreatures as unknown as readonly {id:string;abilities:readonly RangedPrecisionSource[]}[]){
+ const rows=source.abilities.filter(a=>monsterAbilityRuleKey({name:a.name,ruleSlug:a.slug})==='pack-attack');
+ if(!rows.length)continue;
+ publishedPackAttackRoots.add(source.id);
+ const row=rows[0];
+ if(rows.length!==1||row.name!=='Pack Attack'||row.action!=='passive'||row.actions!==null||row.traits.length||
+    !packAttackClause(row.text)||dni.archiveRevision!==saveCatalog.revision||
+    dni.entries.some(e=>e.status==='DNI'&&(e.id===source.id||('root' in e&&e.root===source.id&&'ability' in e&&e.ability===row.name))))continue;
+ packAttackRoots.set(source.id,row);
+}
+function ownedPublishedPackAttack(actor:Partial<RangedPrecisionOwner>):MonsterStrikeRider|undefined{
+ const root=actor.monsterSaveRoot;
+ if(actor.side!=='enemy'||!root||root.revision!==saveCatalog.revision||root.actorId!==actor.id||!root.placementId||root.placementId!==actor.sourceEnemyId)return;
+ const row=packAttackRoots.get(root.parentId);
+ const owned=(actor.abilities??[]).filter(a=>monsterAbilityRuleKey(a)==='pack-attack');
+ if(!row||owned.length!==1||owned[0].name!==row.name||owned[0].type!=='passive'||owned[0].actions!=='free'||owned[0].traits?.length!==0||owned[0].description!==PUBLISHED_PREFIX+row.text)return;
+ return packAttackClause(row.text);
+}
 const rangedPrecisionRoots=new Map<string,RangedPrecisionSource>();
 for(const source of rawCreatures as unknown as readonly {id:string;abilities:readonly RangedPrecisionSource[]}[]){
  const rows=source.abilities.filter(a=>a.action==='passive'&&a.actions===null&&!a.traits.length&&rangedPrecisionClause(a.text));
@@ -79,6 +112,11 @@ export function monsterStrikeRiders(actor: Pick<Combatant,'abilities'|'monsterSn
  ] as const) {
   if(name==='sneak-attack'&&actor.monsterSaveRoot&&isLowLevelPrecisionRoot(actor.monsterSaveRoot.parentId)){
    if(reviewedLowLevelPrecision(actor))result.push({formula:'1d4',category:'precision',predicate:'off-guard'});
+   continue;
+  }
+  if(name==='pack-attack'&&actor.monsterSaveRoot&&publishedPackAttackRoots.has(actor.monsterSaveRoot.parentId)){
+   const pack=ownedPublishedPackAttack(actor);
+   if(pack)result.push(pack);
    continue;
   }
   const sources=(actor.abilities??[]).filter(a=>monsterAbilityRuleKey(a)===name);
