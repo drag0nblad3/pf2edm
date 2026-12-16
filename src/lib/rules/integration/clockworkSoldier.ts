@@ -1,3 +1,4 @@
+import {verifiedTemplateModifier} from '../core/creatureTemplate';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
 import {conditionTransition} from './conditionTransitionDefinitions';
@@ -12,11 +13,11 @@ export const ACTIVATE_DEFENSES='creature:clockwork-activate-defenses';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const source={id:ACTIVATE_DEFENSES,kind:'creature' as const,name:'Activate Defenses'};
 const description="Published rule (manual unless separately automated): One of the soldier's external plates extends on a mechanical actuator to defend the soldier or an adjacent creature of the soldier's choice. The creature gains a +2 circumstance bonus to AC until the start of the soldier's next turn or until it is no longer adjacent to the soldier, whichever comes first. The soldier can have no more than one plate extended at a time.\n\n@UUID[Compendium.pf2e.bestiary-effects.Item.Effect: Activate Defenses]";
-type Owner=Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'>>;
+type Owner=Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'effectiveCreatureTemplate'>>;
 function owns(a:Owner){const r=a.monsterSaveRoot;return a.side==='enemy'&&r?.parentId===clockworkSoldierRoot&&r.revision===revision&&r.actorId===a.id&&r.placementId===a.sourceEnemyId&&!!r.placementId;}
 /** Pinned actor's single +1 ordinary-material halberd, with no property runes. */
 export function reviewedClockworkHalberd(a:Owner,w:WeaponAttack):boolean{
- return owns(a)&&a.weapons?.filter(v=>v.id===CLOCKWORK_HALBERD).length===1&&w.id===CLOCKWORK_HALBERD&&!w.isRanged&&w.reachFt===10&&w.damageType==='piercing'&&w.damageDice===1&&w.damageDie===10&&[-2,0,2].includes(w.attackBonus-17)&&w.damageBonus===10+w.attackBonus-17&&w.traits.length===3&&['magical','reach-10','versatile-s'].every(t=>w.traits.includes(t))&&!w.attackEffects?.length&&!w.propertyRunes.length&&w.damageComponents?.length===1&&w.damageComponents[0].type==='piercing'&&w.damageComponents[0].formula==='1d10+10'&&!w.damageComponents[0].category;
+ return owns(a)&&a.weapons?.filter(v=>v.id===CLOCKWORK_HALBERD).length===1&&w.id===CLOCKWORK_HALBERD&&!w.isRanged&&w.reachFt===10&&w.damageType==='piercing'&&w.damageDice===1&&w.damageDie===10&&verifiedTemplateModifier(a.effectiveCreatureTemplate,w.attackBonus-17)!==undefined&&w.damageBonus===10+w.attackBonus-17&&w.traits.length===3&&['magical','reach-10','versatile-s'].every(t=>w.traits.includes(t))&&!w.attackEffects?.length&&!w.propertyRunes.length&&w.damageComponents?.length===1&&w.damageComponents[0].type==='piercing'&&w.damageComponents[0].formula==='1d10+10'&&!w.damageComponents[0].category;
 }
 export function reviewedClockworkDefenses(a:Combatant):boolean{
  return owns(a)&&a.abilities?.filter(v=>v.name==='Activate Defenses').length===1&&a.abilities.some(v=>v.name==='Activate Defenses'&&v.actions===1&&v.type==='manual'&&v.traits?.length===0&&v.description===description);

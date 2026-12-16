@@ -211,3 +211,52 @@ import {authoredMonsterSaveId} from '../src/lib/rules/integration/publishedMonst
   assert.equal(save?.damage[0].formula,template==='elite'?'2d6+4':template==='weak'?'2d6-4':'2d6');
  }
 }
+
+import {bindAllyReactionStrike,ALLY_REACTION_STRIKE_PREFIX} from '../src/lib/rules/integration/allyReactionStrike';
+import {scuttleChoices,scuttleChange,applyScuttleChange} from '../src/lib/rules/integration/publishedScuttle';
+import {reviewedGrabWeapon} from '../src/lib/rules/integration/monsterGrab';
+import {reviewedGuardCrossbow} from '../src/lib/rules/integration/guardWeapons';
+import {ownedNaturalMagicStrike} from '../src/lib/rules/integration/publishedNaturalMagic';
+import {reviewedSedacthyJaws} from '../src/lib/rules/integration/sedacthy';
+import type {RuleEvent} from '../src/lib/rules/core/contracts';
+for(const template of ['weak','elite'] as const){
+ const opposite=template==='weak'?'elite':'weak';
+ for(const selected of [false,true]){
+  const scout=templateFixture('pathfinder-monster-core:qRUezfNovWdrZtdt',template,selected);
+  const action=ALLY_REACTION_STRIKE_PREFIX+JSON.stringify(['pathfinder-monster-core:qRUezfNovWdrZtdt','shared-feast']);
+  assert.ok(bindAllyReactionStrike(scout.actor,action,scout.g));
+  assert.equal(bindAllyReactionStrike({...scout.actor,effectiveCreatureTemplate:opposite},action,scout.g),undefined);
+  const jaw=scout.actor.weapons.find(w=>w.name==='Jaws')!;
+  assert.ok(reviewedSedacthyJaws(scout.actor,jaw));
+  assert.equal(reviewedSedacthyJaws({...scout.actor,effectiveCreatureTemplate:opposite},jaw),false);
+  const guard=templateFixture('pathfinder-npc-core:Aktz95gNNzfAiTzk',template,selected).actor;
+  assert.ok(reviewedGuardCrossbow(guard));
+  assert.equal(reviewedGuardCrossbow({...guard,effectiveCreatureTemplate:opposite}),undefined);
+  const eel=templateFixture('pathfinder-monster-core:WamGnH8v0QHz8NFr',template,selected).actor;
+  const eelJaw=eel.weapons.find(w=>w.attackEffects?.includes('grab'))!;
+  assert.ok(reviewedGrabWeapon(eel,eelJaw));
+  assert.equal(reviewedGrabWeapon({...eel,effectiveCreatureTemplate:opposite},eelJaw),false);
+  const draxie=templateFixture('pathfinder-monster-core:UuQHd4v6gG8ONdCt',template,selected).actor;
+  const spark=draxie.weapons.find(w=>w.name==='Euphoric Spark')!;
+  assert.ok(ownedNaturalMagicStrike(draxie,spark));
+  assert.equal(ownedNaturalMagicStrike({...draxie,effectiveCreatureTemplate:opposite},spark),false);
+ }
+ // Session subtier, not a baked placement or explicit selection. A reactive
+ // Step retains its fixed 5-foot distance and spends exactly one reaction.
+ const goblin=templateFixture('pathfinder-monster-core:fLLKuOXwPq1Iq0U4','none');
+ const ally={...goblin.enc.enemies[0],id:'scuttle-mover',spawnX:2,spawnY:2};
+ const encounter={...goblin.enc,enemies:[goblin.enc.enemies[0],ally]};
+ const state=initializeCombatants([],encounter,[],template);
+ const reactor=state.find(a=>a.sourceEnemyId===goblin.enc.enemies[0].id)!;
+ const mover=state.find(a=>a.sourceEnemyId===ally.id)!;
+ const g={encounter,tileMap:buildTileMap([])};
+ const instance={id:'scuttle-move',rootId:'scuttle-move',actionId:'basic:stride',actorId:mover.id,mode:'ordinary' as const};
+ const event:RuleEvent={id:'scuttle-completed',type:'movement.completed',transactionId:instance.rootId,actorId:mover.id,actionId:instance.actionId,targetIds:[],instance,data:{movementCompleted:true}};
+ const choices=scuttleChoices(state,event,g).filter(c=>c.reactorId===reactor.id);
+ assert.ok(choices.length,template+' Scuttle');
+ const after=applyScuttleChange(state,scuttleChange(state,choices[0],event,g),g).find(a=>a.id===reactor.id)!;
+ assert.equal(after.reactionAvailable,false);
+ assert.ok(after.x!==reactor.x||after.y!==reactor.y);
+ assert.equal(scuttleChoices(state.map(a=>a.id===reactor.id?{...a,effectiveCreatureTemplate:opposite}:a),event,g).some(c=>c.reactorId===reactor.id),false);
+}
+console.log('Shared creature template reaction/weapon admission: Shared Feast, Scuttle, Grab, guard reload, natural magic and persistent-damage Strikes.');
