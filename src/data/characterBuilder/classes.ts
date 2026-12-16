@@ -157,7 +157,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Bard',
     hpPerLevel: 8,
     keyAbilities: ['cha'],
-    subclasses: ['Maestro Muse', 'Polymath Muse', 'Warrior Muse', 'Enigma Muse'],
+    subclasses: ['Maestro Muse', 'Polymath Muse', 'Warrior Muse', 'Enigma Muse', 'Trickster Muse'],
     perceptionRank: 4,
     saves: { fortitude: 2, reflex: 2, will: 4 },
     weaponProfLvl1: 2,
