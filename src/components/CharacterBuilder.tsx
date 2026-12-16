@@ -121,8 +121,8 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     [draft.className]
   );
   const tradition = useMemo(
-    () => resolveClassTradition(selectedClass, draft.subclassName),
-    [selectedClass, draft.subclassName]
+    () => resolveClassTradition(selectedClass, draft.subclassName,draft.dragonBreathChoice),
+    [selectedClass, draft.subclassName,draft.dragonBreathChoice]
   );
   const liveMods = useMemo(() => computeDraftAttributes(draft), [draft]);
   const [livePreview, dedicationPreview] = useMemo(() => {
