@@ -598,3 +598,45 @@ for(const element of ['air','earth','fire','metal','water','wood'] as const){
  assert.ok(roundUseIssue(after,IMPULSE_JUNCTION,clock));
  assert.equal(availableBlastJunction(setJunctionSuppression(after,element,'impulse',false),element,type,2,clock,metal,movement),undefined);
 }
+
+import {blazingWaveDefinition,BLAZING_WAVE} from '../src/lib/rules/integration/kineticistSaveImpulses';
+import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:'Fire Gate'});
+ const feat=versatileFeatRecord('Blazing Wave','Class',4);
+ assert.ok(feat.publishedFeatSourceId);
+ const pc={...base,feats:[...base.feats.filter(f=>f.publishedFeatSourceId!==feat.publishedFeatSourceId),feat]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:1,y:3,zFt:0,conditions:[]};
+ const foe={...actor,id:'wave-foe',side:'enemy' as const,className:'Fighter',feats:[],kineticAuraActive:false,x:3,y:3,currentHp:100,maxHp:100,tempHp:0,saves:{fortitude:0,reflex:-20,will:0},resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,traits:[]};
+ const ally={...foe,id:'wave-ally',side:'pc' as const,x:4,y:3};
+ const outside={...foe,id:'wave-outside',x:0,y:3};
+ const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const def=blazingWaveDefinition(actor,clock);assert.ok(def);
+ assert.equal(def.damage[0].formula,'4d8');
+ assert.equal(blazingWaveDefinition({...actor,level:6},clock)?.damage[0].formula,'5d8');
+ assert.equal(blazingWaveDefinition({...actor,kineticAuraActive:false},clock),undefined);
+ assert.equal(blazingWaveDefinition({...actor,feats:[]},clock),undefined);
+ assert.equal(blazingWaveDefinition({...actor,playerSubclass:'Earth Gate'},clock),undefined);
+ for(const declined of [false,true]){
+  const owner=declined?setJunctionSuppression(actor,'fire','impulse',true):actor;
+  const state=[owner,foe,ally,outside];
+  const result=routePlayerSaveAbility(initialCombatantSnapshot(state),'blazing-wave-'+declined,owner.id,{kind:'blazing-wave',aim:{x:3,y:3}},g,{next:()=>0});
+  assert.equal(result.kind,'native');if(result.kind!=='native')throw Error(result.reason);
+  assert.equal(result.result.status,'completed');
+  const after=result.result.snapshot.state.find(c=>c.id===owner.id)!;
+  assert.equal(after.actionsRemaining,1);
+  assert.equal(after.attacksThisTurn,owner.attacksThisTurn);
+  assert.equal(after.kineticAuraActive,false);
+  assert.equal(!!roundUseIssue(after,IMPULSE_JUNCTION,clock),!declined);
+  assert.equal(result.result.snapshot.state.find(c=>c.id===outside.id)?.currentHp,100);
+  for(const id of [foe.id,ally.id]){
+   const target=result.result.snapshot.state.find(c=>c.id===id)!;
+   assert.equal(target.currentHp,92);
+   assert.ok(target.conditions.some(k=>k.name==='Prone'));
+  }
+  const request={id:'blazing-wave-replay-'+declined,actorId:owner.id,actionId:BLAZING_WAVE,targetIds:[],choices:{aimX:3,aimY:3}};
+  const replay=routeNativeDamageRequest(initialCombatantSnapshot(state),request,g,{next:()=>0});
+  assert.equal(replay?.route.kind,'native');
+  if(replay?.route.kind==='native')assert.equal(replay.route.result.status,'completed');
+ }
+}
