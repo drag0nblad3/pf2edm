@@ -345,7 +345,7 @@ assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
 
 // A published Fire Wisp's Resonance modifies a real native spell attack,
 // regardless of allegiance; the bound spell's traits, not its damage type,
-// establish eligibility. Keep the damage roll out of this isolated check.
+// establish eligibility. Verify attack and damage contributions independently.
 {
  const {instantiateCreature}=await import('../src/lib/bestiary');
  const {buildCastOptions}=await import('../src/lib/rules/spellcasting/castOptions');
@@ -363,17 +363,26 @@ assert.deepEqual(lance?.issues,[],JSON.stringify(lance));
  assert.ok(origin?.monsterSaveRoot);
  const foe:Combatant={...caster,id:'resonance-foe',name:'Resonance probe',side:'enemy',x:3,y:0,ac:35,currentHp:999,maxHp:999,reactionAvailable:false,spellcasters:[],feats:[],weapons:[]};
  const g={encounter:enc,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id,defensiveWindows:true,outcomeWindows:true};
- const total=(wisp:Combatant)=>{
-  const snapshot=initialCombatantSnapshot([caster,foe,wisp]);
+ const cast=(wisp:Combatant,ac=35)=>{
+  const target={...foe,ac,immunities:[],resistances:[],weaknesses:[]};
+  const snapshot=initialCombatantSnapshot([caster,target,wisp]);
   const result=executeCompiledEffectSpell(snapshot,compiledEffectSpellRequest('resonance-spell-attack',selection,foe.id),snapshot.revision,g,{next:()=>0.45},plan.spell);
   assert.equal(result.status,'completed',JSON.stringify(result).slice(0,400));
   const owner=result.snapshot.state.find(c=>c.id===caster.id)!;
   assert.equal(owner.actionsRemaining,1);assert.equal(owner.attacksThisTurn,1);
   const event=result.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.after'&&e.data.kind==='attack'&&e.actorId===caster.id);
-  assert.equal(typeof event?.data.total,'number');return Number(event!.data.total);
+  assert.equal(typeof event?.data.total,'number');
+  return {total:Number(event!.data.total),degree:event!.data.degree,damage:target.currentHp-result.snapshot.state.find(c=>c.id===target.id)!.currentHp};
  };
  const inactive={...origin,abilities:origin.abilities?.filter(a=>a.name!=='Resonance')};
- const baseline=total(inactive);
- assert.equal(total(origin),baseline+1);
- assert.equal(total({...origin,x:10,y:10}),baseline);
+ const baseline=cast(inactive);
+ assert.equal(cast(origin).total,baseline.total+1);
+ assert.deepEqual(cast({...origin,x:10,y:10}),baseline);
+ // Keep both checks in the same success band; the extra damage must come
+ // from the damage modifier rather than a change of attack degree.
+ const normal=cast(inactive,15),boosted=cast(origin,15);
+ assert.equal(normal.degree,'success');assert.equal(boosted.degree,'success');
+ assert.ok(normal.damage>0);
+ assert.equal(boosted.damage,normal.damage+1);
+ assert.deepEqual(cast({...origin,x:10,y:10},15),normal);
 }
