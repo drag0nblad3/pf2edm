@@ -11,6 +11,11 @@ import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
 import {WEAPON_CATALOG} from '../src/data/characterBuilder/equipment';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {acquireAdvancementFeat,applyOwnedDedicationSkillFloors,advancementFeatSlots,advancementFeatCandidates,suggestAdvancementFeatChoices,settleAdvancementFeatChoices} from '../src/lib/advancementFeatChoices';
+import {ownsUnderwaterMarauder} from '../src/lib/rules/combat/waterMovement';
+import {skillOutcomeContributions} from '../src/lib/rules/exploration/skillOutcomeRules';
+import {lowLevelArchetypeFollowupKey,archetypeGrantBindings} from '../src/lib/rules/imports/archetypeGrants';
+import {actionDedicationContext} from '../src/lib/archetypeAdvancement';
+import {contextFromCharacter} from '../src/lib/rulesFilter';
 import {collectActionGrants} from '../src/lib/rules/imports/actionGrants';
 
 export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:CharacterSheet){
@@ -168,6 +173,45 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
    assert.equal(acquireAdvancementFeat(sailor,{slotIndex:index,sourceId:pirate.sourceId!,extra:'Athletics'},true).ok,false);
    assert.equal(acquireAdvancementFeat(sailor,{slotIndex:index,sourceId:pirate.sourceId!},true).ok,false);
    assert.equal(acquireAdvancementFeat({...sailor,skills:{...sailor.skills,intimidation:{...sailor.skills.intimidation,profRank:0 as const}}},{slotIndex:index,sourceId:pirate.sourceId!,extra:'Sailing'},true).ok,false);
+  }
+ }
+ // Selected Lore ranks, language grants and fixed child reuse.
+ {
+  const actor={...fighter,source:'builder' as const,lores:[{name:'Ghost Lore',profRank:2 as const,modifier:5}],
+   languages:['Common','Elven','Dwarven'],skills:{...fighter.skills,religion:{...fighter.skills.religion,profRank:2 as const},
+    society:{...fighter.skills.society,profRank:2 as const},athletics:{...fighter.skills.athletics,profRank:2 as const}}};
+  const slayer=lookupCompendiumFeat('Undead Slayer Dedication')!,linguist=lookupCompendiumFeat('Linguist Dedication')!,marine=lookupCompendiumFeat('Marine Marauder Dedication')!;
+  for(const index of [classIndex,freeIndex]){
+   const chosen=acquireAdvancementFeat(actor,{slotIndex:index,sourceId:slayer.sourceId!,extra:'ghost | vampire'},true);
+   assert.ok(chosen.ok,JSON.stringify(chosen));
+   assert.deepEqual(chosen.character.lores.map(l=>[loreIdentity(l.name),l.profRank]),[['ghost',4],['vampire',2]]);
+   assert.equal(acquireAdvancementFeat(actor,{slotIndex:index,sourceId:slayer.sourceId!,extra:'ghost | ghost'},true).ok,false);
+   assert.equal(acquireAdvancementFeat(actor,{slotIndex:index,sourceId:slayer.sourceId!,extra:'ghost | warfare'},true).ok,false);
+   const learned=acquireAdvancementFeat(actor,{slotIndex:index,sourceId:linguist.sourceId!,extra:'Draconic | Fey | Goblin | Orcish'},true);
+   assert.ok(learned.ok,JSON.stringify(learned));
+   assert.deepEqual(learned.character.languages,['Common','Elven','Dwarven','Draconic','Fey','Goblin','Orcish']);
+   assert.equal(learned.character.skills.society.profRank,4);
+   assert.equal(learned.character.feats.filter(f=>f.slot==='Granted by Linguist Dedication'&&f.publishedFeatSourceId==='feats:P9HCz0uR6xPHuw72').length,2);
+   assert.equal(acquireAdvancementFeat({...actor,languages:['Common','Taldane','Elven']},{slotIndex:index,sourceId:linguist.sourceId!,extra:'Draconic | Fey | Goblin | Orcish'},true).ok,false);
+   assert.equal(acquireAdvancementFeat(actor,{slotIndex:index,sourceId:linguist.sourceId!,extra:'Common | Fey | Goblin | Orcish'},true).ok,false);
+   const swim=acquireAdvancementFeat(actor,{slotIndex:index,sourceId:marine.sourceId!},true);
+   assert.ok(swim.ok,JSON.stringify(swim));
+   assert.equal(swim.character.feats.filter(f=>f.publishedFeatSourceId==='feats:iOY6YfGBaOvMNAor').length,1);
+   assert.equal(ownsUnderwaterMarauder({...swim.character,side:'pc'} as unknown as Combatant),true);
+   assert.ok(skillOutcomeContributions({...swim.character,side:'pc'},'swim','athletics',2).degreeAdjustments.some(d=>d.source===marine.sourceId&&d.to==='criticalSuccess'));
+   assert.ok(!skillOutcomeContributions({...swim.character,side:'pc'},'climb','athletics',2).degreeAdjustments.some(d=>d.source===marine.sourceId));
+  }
+ }
+ // Every newly checked registry follow-up rejects a same-name forged root.
+ {
+  const actor={...fighter,level:4};
+  for(const binding of Object.values(archetypeGrantBindings)){
+   if(!('root' in binding)||binding.feat.level!==4)continue;
+   const feat=lookupCompendiumFeat(binding.feat.name);
+   if(!feat||!lowLevelArchetypeFollowupKey(feat))continue;
+   const root={...classifyImportedFeat(binding.root.name,'Archetype',2),slot:'Other root',publishedFeatSourceId:'feats:forged',sourceLink:undefined};
+   const forged={...actor,feats:[...actor.feats,root]};
+   assert.equal(actionDedicationContext(forged,feat,contextFromCharacter(forged)),undefined,feat.n);
   }
  }
  // Stage Fighting can be selected from a real level-four slot only with

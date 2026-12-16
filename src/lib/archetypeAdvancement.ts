@@ -13,7 +13,7 @@ import type {CompendiumFeat} from './pf2eRulesCompendium';
 import type {CharacterFilterContext} from './rulesFilter';
 import {classProficiencyFloor} from './characterSourceFacts';
 import {classGrantsShieldBlock} from './rules/imports/actionGrants';
-import {reviewedActionDedication,ownedArchetypeGrant,reviewedScoutDedication,reviewedMartialArtist,reviewedSentinelDedication} from './rules/imports/archetypeGrants';
+import {lowLevelArchetypeFollowupKey,reviewedActionDedication,ownedArchetypeGrant,reviewedScoutDedication,reviewedMartialArtist,reviewedSentinelDedication} from './rules/imports/archetypeGrants';
 import {archetypeArmorRanks,sentinelArmorRanks} from './reviewedArmorRanks';
 import {reprojectVerifiedArmorRanks} from './inventoryArmor';
 import {nativeAncestryWeaponRank} from './ancestryFeatEffects';
@@ -28,6 +28,16 @@ import {reviewedRecoveryDedication,ownsBattleMedicinePrerequisite} from './rules
  * recorded ranks first, and native class floors for otherwise missing ranks.
  * Do not infer imported training from a held item or its attack bonus. */
 export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ctx:CharacterFilterContext):CharacterFilterContext|undefined{
+ const registered=lowLevelArchetypeFollowupKey(feat);
+ if(registered){
+  const candidate={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:'Archetype acquisition preview'};
+  if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},registered))return;
+ }
+ if(reviewedMarineMarauderDedication(feat)){
+  const candidate={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:'Archetype acquisition preview'};
+  if(pc.source!=='builder'||(pc.skills.athletics?.profRank??0)<2||candidate.publishedFeatSourceId!==feat.sourceId||
+    !ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'marineMarauder'))return;
+ }
  if(feat.sourceId==='feats:1wTXeBrYU6BVEEOn'||feat.sourceId==='feats:JO3mcFvxjRp1V8XK'||feat.sourceId==='feats:AuIE19F9rY3YvXf6'){
    const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
    const key=feat.sourceId==='feats:AuIE19F9rY3YvXf6'?'magicalScholastics':feat.sourceId==='feats:JO3mcFvxjRp1V8XK'?'contortionist':'stageFighting';
@@ -370,6 +380,9 @@ export function applyArchetypeMaturity(before:CharacterSheet,after:CharacterShee
 
 /** Fixed or selected train-or-expert grants use the same rank delta as
  * ordinary skill advancement. They are applied once, at acquisition. */
+export function reviewedMarineMarauderDedication(feat:CompendiumFeat){
+ return feat.n==='Marine Marauder Dedication'&&feat.sourceId==='feats:3tddWriePr7etTOt'&&feat.l===2&&!isDniFeat(feat.n,feat.sourceId);
+}
 function socialDedication(feat:CompendiumFeat){
  if(isDniFeat(feat.n,feat.sourceId)||feat.l!==2)return;
  if(feat.n==='Dandy Dedication'&&feat.sourceId==='feats:4M5zIlJ8EvjQDtg9')return 'dandy' as const;

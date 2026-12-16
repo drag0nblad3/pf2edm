@@ -22,6 +22,9 @@ const cavalier={id:'feats:5Q69PI8jdQVkb1ZT',name:'Cavalier Dedication',level:2};
 const dandy={id:'feats:4M5zIlJ8EvjQDtg9',name:'Dandy Dedication',level:2};
 const grants={
  pirate:{feat:pirate},
+ undeadSlayer:{feat:undeadSlayer},
+ linguist:{feat:{id:'feats:u6SDVWbzHnBBPNMo',name:'Linguist Dedication',level:2}},
+ marineMarauder:{feat:{id:'feats:3tddWriePr7etTOt',name:'Marine Marauder Dedication',level:2}},
  dandy:{feat:dandy},
  gossipLore:{root:dandy,feat:{id:'feats:7jqBwXq9jVsghCva',name:'Gossip Lore',level:4}},
  marshal:{feat:{id:'feats:MYzRfNExDYp25rro',name:'Marshal Dedication',level:2}},
@@ -157,6 +160,16 @@ export function ownedArchetypeGrant(owner:GrantOwner,key:keyof typeof grants){
   if(!root||feat.level<root.level||root.slot&&feat.slot&&root.slot===feat.slot)return;
  }
  return {feat,sourceId:spec.feat.id,...('recharge' in spec?{recharge:spec.recharge}:{})};
+}
+
+/** Use the runtime registry itself to find low-level follow-up ownership.
+ * Do not add a second list of names or assume a same-name root is acquired. */
+export function lowLevelArchetypeFollowupKey(feat:{n:string;sourceId?:string;l:number;t:readonly string[]}):keyof typeof grants|undefined{
+ if(feat.l>4||!feat.t.includes('archetype')||!feat.sourceId)return;
+ return (Object.keys(grants) as (keyof typeof grants)[]).find(key=>{
+  const row=grants[key];
+  return 'root' in row&&row.feat.id===feat.sourceId&&row.feat.name===feat.n&&row.feat.level===feat.l;
+ });
 }
 
 // Each selector has its own evidence domain. Never treat an origin's traits
