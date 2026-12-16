@@ -21,6 +21,7 @@ const bountyHunter={id:'feats:tKaesXO5nlZ2sspx',name:'Bounty Hunter Dedication',
 const grants={
  investigator:{feat:{id:'feats:CZXhJS55rG5H6PpB',name:'Investigator Dedication',level:2}},
  keenRecollection:{root:{id:'feats:CZXhJS55rG5H6PpB',name:'Investigator Dedication',level:2},feat:{id:'feats:Ig431EeRy3FKMmMq',name:'Keen Recollection',level:6}},
+ assassinSurprise:{root:assassin,feat:{id:'feats:io6eJGrw701WbmYe',name:'Surprise Attack',level:4}},
  expertBackstabber:{root:assassin,feat:{id:'feats:OQAo3Us0ODGYdNNn',name:'Expert Backstabber',level:4}},
  toolsOfTheTrade:{root:bountyHunter,feat:{id:'feats:mRHkGMLecd5aaj2R',name:'Tools of the Trade',level:4}},
  pirateWeapons:{root:pirate,feat:{id:'feats:i86JRWsFRpfEJnZP',name:'Pirate Combat Training',level:4}},
@@ -30,6 +31,7 @@ const grants={
  fastSwimmer:{root:privateer,feat:{id:'feats:JyXNe9gV7LVHIjxz',name:'Fast Swimmer',level:4}},
  clingingClimber:{root:{id:'feats:I5hzE0XT2BsjatS3',name:'Vampire Dedication',level:2},feat:{id:'feats:RL4GrJ2vTrdJuzW1',name:'Clinging Climber',level:4}},
  lastwall:{feat:lastwall},
+ alwaysReady:{root:lastwall,feat:{id:'feats:vUQ3XwCT0i3ydX1U',name:'Always Ready',level:4}},
  nonlethalTakedown:{root:lastwall,feat:{id:'feats:k5C1WNuYQ4u7nSHt',name:'Nonlethal Takedown',level:4}},
  familiarFoe:{root:lastwall,feat:{id:'feats:0UzxiSrTfVs0jvBa',name:'Familiar Foe',level:4}},
  eyeOfOzem:{root:lastwall,feat:{id:'feats:FVDozRTuCQQzD97D',name:'Eye of Ozem',level:4}},
@@ -188,6 +190,19 @@ export function archetypeCheckModifiers<K extends keyof CheckEvidence>(owner:Gra
  return result;
 }
 
+/** Always Ready protects only against the individual undead attacker. A
+ * different creature may still use that undead as its flanking partner. */
+export function alwaysReadyProtects(owner:GrantOwner,origin:{level:number;traits?:readonly string[]}):boolean{
+ return Number.isSafeInteger(origin.level)&&origin.level<=owner.level!&&
+  !!origin.traits?.some(t=>t.trim().toLowerCase()==='undead')&&!!ownedArchetypeGrant(owner,'alwaysReady');
+}
+/** Encounter roster evidence is supplied by the native initiative owner.
+ * An empty or unknown roster is not proof of the all-undead predicate. */
+export function alwaysReadyInitiative(owner:GrantOwner,opponents:readonly (readonly string[]|undefined)[]):NumericModifier[]{
+ const source=ownedArchetypeGrant(owner,'alwaysReady');
+ return source&&opponents.length>0&&opponents.every(t=>t?.some(v=>v.trim().toLowerCase()==='undead'))?
+  [{source:source.sourceId,type:'circumstance',value:1}]:[];
+}
 /** Exact acquisition authority for the reviewed fist upgrade. */
 export function reviewedMartialArtist(feat:{n:string;sourceId?:string}){
  return feat.n===grants.martialArtist.feat.name&&feat.sourceId===grants.martialArtist.feat.id&&!isDniFeat(feat.n,feat.sourceId);
