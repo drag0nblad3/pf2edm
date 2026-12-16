@@ -1,4 +1,4 @@
-import {ownsSedacthyExploitWeakness,sedacthySpeakerRoot} from './sedacthy';
+import {ownsSedacthyExploitWeakness,sedacthyExploitWeakness,sedacthySpeakerRoot} from './sedacthy';
 import {ALLY_REACTION_STRIKE_PREFIX,bindAllyReactionStrike,chooseAllyReactionStrike} from './allyReactionStrike';
 import {initializeCombatants} from '../combat/encounterInitialization';
 import {ownsOpeningDemoralize,settleOpeningDemoralize} from './openingDemoralize';
@@ -389,9 +389,12 @@ function conditionRiderIssues(actor:Combatant,ability:EnemyAbility,encounter:Com
   const baseline=strikeDamage(a,w,[],target,encounter);
   if(typeof baseline!=='number'||baseline<=0){issues.add(w.name+': baseline native critical Strike unavailable');continue;}
   const frightened={name:'Frightened' as const,value:1},sickened={name:'Sickened' as const,value:1};
+  // Zero-valued conditions are not legal live grants; check their predicate
+  // directly rather than injecting invalid condition state into a transaction.
+  if(sedacthyExploitWeakness(a,{...target,conditions:[{...frightened,value:0},{...sickened,value:0}]}))issues.add('Zero-valued conditions enabled rider');
   const cases:[string,Combatant['conditions'],number][]=[
    ['frightened',[frightened],12],['sickened',[sickened],12],['both',[frightened,sickened],12],
-   ['unrelated',[{name:'Clumsy',value:1}],0],['zero',[{...frightened,value:0},{...sickened,value:0}],0],
+   ['unrelated',[{name:'Clumsy',value:1}],0],
   ];
   for(const [label,conditions,delta] of cases){
    const victim={...target,conditions};
