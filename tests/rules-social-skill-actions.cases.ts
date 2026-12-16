@@ -312,3 +312,31 @@ import {cooperationModifiers as aidCooperationModifiers} from '../src/lib/rules/
  assert.equal(total(attempt(ready,other)),total(attempt({...ready,conditions:[]},other)));
  assert.equal(aidCooperationModifiers(attempt(ready,other).snapshot.state[0],bonTarget.id,'feat:bon-mot','diplomacy')[0]?.value,2);
 }
+
+
+import {noCauseForAlarmRequest,noCauseForAlarmTargets} from '../src/lib/rules/integration/socialSkillActions';
+import {ALARM_IMMUNITY,sourceImmunityBlocks} from '../src/lib/rules/integration/combatSourceImmunity';
+{
+ const calmingActor:Combatant={...bonActor,feats:[socialFeat('No Cause for Alarm','Skill',1)],conditions:[]};
+ const frightened:Combatant={...bonTarget,conditions:[{name:'Frightened',value:3}]};
+ const distant={...frightened,id:'far',x:7,y:7};
+ const nearby={...frightened,id:'nearby-ally',side:'pc' as const,x:1,y:2};
+ const encounter={...bonGeometry.encounter,id:'alarm-fixture',ambientLight:'bright' as const};
+ const g={...bonGeometry,encounter,strike:{...bonGeometry.strike,encounter,nowSeconds:100}};
+ const state=initialCombatantSnapshot([calmingActor,frightened,nearby,distant]);
+ const ids=noCauseForAlarmTargets(state.state,calmingActor,g.strike);
+ assert.deepEqual(ids,[frightened.id,nearby.id]);
+ let draws=0;
+ const outcome=dispatchCombatAction(state,noCauseForAlarmRequest('alarm',calmingActor.id,ids),0,g,{next:()=>{draws++;return .45;}});
+ assert.equal(draws,1);
+ assert.equal(outcome.snapshot.state[0].actionsRemaining,0);
+ assert.equal(outcome.snapshot.state[1].conditions.find(c=>c.name==='Frightened')?.value,2);
+ assert.equal(outcome.snapshot.state[2].conditions.find(c=>c.name==='Frightened')?.value,2);
+ assert.equal(outcome.snapshot.state[3].conditions.find(c=>c.name==='Frightened')?.value,3);
+ assert.equal(sourceImmunityBlocks(outcome.snapshot.state[1],ALARM_IMMUNITY,'different-caster',{encounterId:encounter.id,nowSeconds:101}),true);
+ assert.equal(sourceImmunityBlocks(outcome.snapshot.state[1],ALARM_IMMUNITY,'different-caster',{encounterId:encounter.id,nowSeconds:3700}),false);
+ const critical=dispatchCombatAction(state,noCauseForAlarmRequest('alarm-critical',calmingActor.id,ids),0,g,{next:()=>.99});
+ assert.equal(critical.snapshot.state[1].conditions.find(c=>c.name==='Frightened')?.value,1);
+ const partial=dispatchCombatAction(state,noCauseForAlarmRequest('alarm-partial',calmingActor.id,[frightened.id]),0,g,{next:()=>{throw Error('Incomplete cohort must not roll');}});
+ assert.equal(partial.snapshot.state[0].actionsRemaining,3);
+}

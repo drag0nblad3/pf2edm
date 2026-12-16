@@ -106,7 +106,7 @@ export interface ImportedFeat {
     | 'monk_defense'
     | 'class_stance'
     | 'fascinating_performance'
-    | 'bon_mot' | 'dirty_trick'
+    | 'bon_mot' | 'dirty_trick' | 'no_cause_for_alarm'
     | 'goblin_song'
     | 'catfolk_dance'
     | 'grasping_reach'

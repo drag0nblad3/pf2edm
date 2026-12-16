@@ -135,6 +135,10 @@ function classifyFeatDisplay(
     const source=lookupCompendiumFeat(name);
     return {id,name,category,level,extra,actions:1,summary:'Perform against Will DC; critical success fascinates for 1 round in combat, with incapacitation. Focused Fascination permits single-target success. Board selects one observer.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'fascinating_performance',ruleStatus:'resolved'};
   }
+  if(norm==='no cause for alarm'&&category==='Skill'){
+    const source=lookupCompendiumFeat(name);
+    return {id,name,category,level,extra,actions:3,summary:'Diplomacy vs Will DC of frightened creatures within 10 feet; reduce Frightened by 1 on success, 2 on critical success; one-hour immunity.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'no_cause_for_alarm',ruleStatus:'resolved'};
+  }
   if(norm==='dirty trick'&&category==='Skill'){
     const source=lookupCompendiumFeat(name);
     return {id,name,category,level,extra,actions:1,summary:'Free hand: Thievery vs Reflex DC; Clumsy 1 for one round (critical success until Interact), critical failure Prone. Manipulate reaction windows not yet integrated.',rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'dirty_trick',ruleStatus:'resolved'};
