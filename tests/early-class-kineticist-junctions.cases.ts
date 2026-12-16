@@ -344,3 +344,47 @@ for(const element of ['air','water','wood'] as const){
   assert.ok(!success.snapshot.state.find(c=>c.id===victim.id)?.conditions.some(k=>k.applicationId===root.applicationId));
  }
 }
+
+import {grantKineticAuraTurnStart,kineticAirAuraSpeedModifiers} from '../src/lib/rules/integration/kineticistAuraJunctions';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {settleTurnBoundary} from '../src/lib/rules/integration/turnBoundary';
+for(const element of ['air','wood'] as const){
+ const label=element[0].toUpperCase()+element.slice(1);
+ const before=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:label+' Gate'});
+ const choice=kineticistThresholdOptions(before).find(x=>x.startsWith('Expand: '+label+' aura — '));assert.ok(choice);
+ const settled=settleKineticistFork(before,{...before,level:5},choice)!;assert.ok(settled);
+ const parent={...settled.children[0],id:'threshold-'+element+'-aura',name:"Gate's Threshold",publishedFeatSourceId:THRESHOLD_PARENT,extra:choice};
+ const actor={...initializeCombatants([{...settled.character,feats:[...settled.character.feats,parent,...settled.children]}],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,x:1,y:1,zFt:0,tempHp:0};
+ const ally={...actor,id:'aura-ally-'+element,feats:[],className:'Fighter',kineticAuraActive:false,x:3,y:1};
+ const far={...ally,id:'aura-far-'+element,x:6,y:1};
+ const enemy={...ally,id:'aura-enemy-'+element,side:'enemy' as const,x:2,y:2};
+ const state=[actor,ally,far,enemy];
+ const tileMap=new Map();
+ const granted=grantKineticAuraTurnStart(state,[ally.id,far.id,enemy.id,actor.id],tileMap);
+ const recipient=granted.find(c=>c.id===ally.id)!;
+ const self=granted.find(c=>c.id===actor.id)!;
+ if(element==='air'){
+  assert.equal(kineticAirAuraSpeedModifiers(recipient)[0]?.value,10);
+  assert.equal(kineticAirAuraSpeedModifiers(self)[0]?.value,10);
+  assert.equal(movementAllowanceFt(recipient,granted,'stride'),movementAllowanceFt(ally,state,'stride')+10);
+  const outside={...recipient,x:7,y:7};
+  assert.equal(kineticAirAuraSpeedModifiers(outside)[0]?.value,10);
+  assert.equal(kineticAirAuraSpeedModifiers({...recipient,sourceScopedEffects:advanceScopedEffects(recipient.sourceScopedEffects??[],{kind:'turn',actorId:ally.id,boundary:'end'}).active}).length,0);
+ }else{
+  assert.equal(recipient.tempHp,1);assert.equal(self.tempHp,0);
+  assert.equal(advanceCombatTemporaryHp(recipient,new Set([ally.id]),'start').tempHp,0);
+  const high=grantKineticAuraTurnStart([{...actor,level:15},ally],[ally.id],tileMap).find(c=>c.id===ally.id)!;
+  assert.equal(high.tempHp,3);
+  const stronger=grantKineticAuraTurnStart([actor,{...ally,tempHp:5,temporaryHpSource:'other'}],[ally.id],tileMap).find(c=>c.id===ally.id)!;
+  assert.equal(stronger.tempHp,5);assert.equal(stronger.temporaryHpSource,'other');
+ }
+ for(const id of [far.id,enemy.id]){
+  const other=granted.find(c=>c.id===id)!;assert.equal(other.tempHp,0);assert.equal(kineticAirAuraSpeedModifiers(other).length,0);
+ }
+ const inactive=grantKineticAuraTurnStart([{...actor,kineticAuraActive:false},ally],[ally.id],tileMap)[1];
+ assert.equal(inactive.tempHp,0);assert.equal(kineticAirAuraSpeedModifiers(inactive).length,0);
+ const boundary=settleTurnBoundary(state,actor.id,1,new Set([actor.id]),{sizeGeometry:{encounter,tileMap}});
+ const live=boundary.state.find(c=>c.id===ally.id)!;
+ if(element==='air')assert.equal(kineticAirAuraSpeedModifiers(live)[0]?.value,10);
+ else assert.equal(live.tempHp,1);
+}
