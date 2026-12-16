@@ -346,12 +346,20 @@ import {publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publi
 console.log('Published enemy save cantrips reuse native single and multiple recipient settlement.');
 
 import {chooseAllyReactionStrike} from '../src/lib/rules/integration/allyReactionStrike';
-for(const template of ['none','weak','elite'] as const){
- const scout='pathfinder-monster-core:qRUezfNovWdrZtdt',speaker='pathfinder-monster-core:NAKHn3jzuaZTerir';
+import {sedacthyScoutRoot,sedacthyMarauderRoot,reviewedSedacthyJaws,SEDACTHY_MARAUDER_JAWS} from '../src/lib/rules/integration/sedacthy';
+for(const scout of [sedacthyScoutRoot,sedacthyMarauderRoot])for(const template of ['none','weak','elite'] as const){
+ const speaker='pathfinder-monster-core:NAKHn3jzuaZTerir';
  const encounter={...geometry.encounter,id:'allied-strike',enemies:[instantiateCreature({compendiumId:scout,id:'scout',spawnX:1,spawnY:1,template}),instantiateCreature({compendiumId:speaker,id:'speaker',spawnX:2,spawnY:2})],terrainTiles:[],pcSpawns:[],flagEffects:[]};
  const [actor,ally]=initializeCombatants([],encounter,[]).filter(c=>c.side==='enemy').sort((a,b)=>a.sourceEnemyId==='scout'?-1:b.sourceEnemyId==='scout'?1:0).map(c=>({...c,actionsRemaining:3,reactionAvailable:true,attacksThisTurn:0,conditions:[]}));
  const prey={...hero,x:2,y:1,currentHp:999,maxHp:999,ac:10,conditions:[],heroPoints:0,reactionAvailable:false};
  const g={...geometry.strike,encounter,turnOwnerId:actor.id,tileMap:new Map()};
+ if(scout===sedacthyMarauderRoot){
+  const jaws=actor.weapons.find(w=>w.id===SEDACTHY_MARAUDER_JAWS);
+  assert.ok(jaws&&reviewedSedacthyJaws(actor,jaws));
+  assert.equal(jaws.attackBonus,14+(template==='elite'?2:template==='weak'?-2:0));
+  assert.deepEqual(jaws.damageComponents,[{formula:'1d4+8',type:'piercing'},{formula:'1d4',type:'bleed',category:'persistent'}]);
+  assert.equal(reviewedSedacthyJaws({...actor,monsterSaveRoot:undefined},jaws),false);
+ }
  const snapshot=initialCombatantSnapshot([actor,ally,prey]),request=chooseAllyReactionStrike(snapshot,actor.id,'ally-reaction',g);
  assert.ok(request,'Shared Feast native candidate');
  const npcPrey={...prey,side:'ally' as const};
