@@ -4,8 +4,8 @@ import { isPredicate } from '../core/predicates';
 import { applyDegreeAdjustments,type DegreeAdjustment } from '../resolution/checks';
 import { resolveInheritedStatistic,sourceRecords,combatFeatCatalog,collectDefaultCombatSources,newCombatFlatRuleIds,type FeatOwner,type FeatRuleCatalog,type SourceRecord } from './runtimeModifiers';
 import { RuleRegistry } from '../core/ruleRegistry';
-import {SAVE_EFFECT_TRAITS,translateDefaultSaveDegree} from './ownedRuleAdmission';
-import { effectTraitScope } from './effectTraitScope';
+import {SAVE_EFFECT_TRAITS,translateDefaultSaveDegree,canonicalizeReviewedClassFeatOwner} from './ownedRuleAdmission';
+import { effectTraitScope,bindSaveActorEffects } from './effectTraitScope';
 import { translatePredicate } from './foundryTranslation.mjs';
 import raw from '../../../data/compendium/runtime-check-feat-rules.json';
 
@@ -43,8 +43,10 @@ export const reviewedDegreeIds:ReadonlySet<string>=new Set([
 ]);
 
 type DegreeScope={selector:SaveKey|SkillKey|'attack';selectors:readonly string[];kind:'save'|'skill'|'attack';options:ReadonlyMap<string,string>;activeOptions:readonly string[]};
-function saveScope(save:SaveKey,traits:readonly string[]|undefined,originTraits?:readonly string[]):DegreeScope{
+type SaveOwner=FeatOwner&{conditions?:readonly {name:string}[]};
+function saveScope(owner:SaveOwner,save:SaveKey,traits:readonly string[]|undefined,originTraits?:readonly string[]):DegreeScope{
  const scope=effectTraitScope(traits,SAVE_EFFECT_TRAITS);
+ if(traits!==undefined)bindSaveActorEffects(scope,owner.conditions);
  // Keep effect and originating creature/hazard separate; absent context
  // supplies no positive match. Do not broaden generic Foundry admission.
  if(traits?.some(t=>t.trim().toLowerCase()==='possession'))scope.activeOptions.push('effect:trait:possession');
@@ -54,8 +56,9 @@ function saveScope(save:SaveKey,traits:readonly string[]|undefined,originTraits?
 
 /** Save bonuses are tied to the effect being resisted, never to the
  * creature's static saving throw DC or a damage type inferred from text. */
-export function inheritedEffectSaveModifiers(owner:FeatOwner,save:SaveKey,traits?:readonly string[],only?:ReadonlySet<string>){
- const scope=saveScope(save,traits);
+export function inheritedEffectSaveModifiers(owner:SaveOwner,save:SaveKey,traits?:readonly string[],only?:ReadonlySet<string>){
+ const scope=saveScope(owner,save,traits);
+ owner={...owner,...canonicalizeReviewedClassFeatOwner(owner)};
  const automatic=only||traits===undefined?{catalog:combatFeatCatalog,ruleIds:only?new Set([...saveModifierIds].filter(id=>only.has(id))):saveModifierIds,issues:[],admissionIssues:[]}:collectDefaultCombatSources(owner,saveModifierIds);
  const result=resolveInheritedStatistic(owner,{
    selector:save,baseIncludesFeatModifiers:false,options:scope.options,
@@ -136,8 +139,8 @@ function inheritedDegree(owner:FeatOwner,initial:DegreeOfSuccess,scope:DegreeSco
  const resolved=applyDegreeAdjustments(initial,matches.slice(0,1));
  return {...resolved,issues:[...issues,...collected.issues],admissionIssues:automatic?.admissionIssues??[],matchingSources:matches.map(m=>m.source)};
 }
-export function inheritedEffectSaveDegree(owner:FeatOwner,save:SaveKey,initial:DegreeOfSuccess,traits?:readonly string[],originTraits?:readonly string[]){
- return inheritedDegree(owner,initial,saveScope(save,traits,originTraits));
+export function inheritedEffectSaveDegree(owner:SaveOwner,save:SaveKey,initial:DegreeOfSuccess,traits?:readonly string[],originTraits?:readonly string[]){
+ return inheritedDegree(owner,initial,saveScope(owner,save,traits,originTraits));
 }
 export function inheritedActionCheckDegree(owner:FeatOwner,action:'aid'|'escape',selector:SkillKey|'attack',initial:DegreeOfSuccess){
  return inheritedDegree(owner,initial,{

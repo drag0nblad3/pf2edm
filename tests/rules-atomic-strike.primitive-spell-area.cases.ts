@@ -875,3 +875,49 @@ import {joinPair} from '../src/lib/rules/combat/mountedPair';
  assert.equal(saves.find(e=>e.targetIds.includes(rider0.id))?.data.total,19);
 }
 console.log('Fireball: a mounted rider casts, and a rider and mount in the area are ordinary recipients.');
+// A pushed rider leaves its mount: it starts from the mount's square nearest the push and moves unmounted.
+{
+ const spell=resolvePrimitiveSpell('Acid Grip',2,'arcane',3);
+ const caster={...spellHero,level:3,heroPoints:0,traits:['humanoid'],currentHp:500,maxHp:500,spellcasters:[{...directCaster,slotsMax:{2:1},spells:[spell]}]} as Combatant;
+ const rider0={...saveEnemy,x:1,y:3,size:'Medium',traits:['humanoid'],currentHp:500,maxHp:500,tempHp:0,immunities:[],resistances:[],weaknesses:[],speedFt:25,sourceEnemyId:'rider'} as Combatant;
+ const mount0={...rider0,id:'acid-mount',name:'Warhorse',size:'Large',traits:['animal'],sourceEnemyId:'horse',masterCombatantId:rider0.id,isMount:true} as Combatant;
+ const pair=joinPair([caster,rider0,mount0],rider0,mount0);
+ const initial=initialCombatantSnapshot(pair),option=buildCastOptions(caster).find(o=>o.spell.name==='Acid Grip')!;
+ assert.equal(initial.state.find(c=>c.id===rider0.id)!.mountedOnId,mount0.id);
+ const result=executeCompiledEffectSpell(initial,compiledEffectSpellRequest('acid-grip-rider',{actorId:caster.id,optionKey:option.key,rank:2,actionCost:2,programChoice:'push-e'},rider0.id),0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',JSON.stringify(result.status==='rejected'?result.issues:result.status));
+ const rider=result.snapshot.state.find(c=>c.id===rider0.id)!,mount=result.snapshot.state.find(c=>c.id===mount0.id)!;
+ assert.equal(rider.mountedOnId,undefined);assert.equal(mount.mountedRiderId,undefined);
+ assert.deepEqual([rider.x,rider.y],[6,3],'from the east edge of the Large mount, 20 feet east');
+ assert.deepEqual([mount.x,mount.y],[1,3],'the mount stays');
+ // Pushing the mount carries its rider.
+ const carried=executeCompiledEffectSpell(initial,compiledEffectSpellRequest('acid-grip-mount',{actorId:caster.id,optionKey:option.key,rank:2,actionCost:2,programChoice:'push-e'},mount0.id),0,spellGeometry,{next:()=>.01});
+ assert.equal(carried.status,'completed',JSON.stringify(carried.status==='rejected'?carried.issues:carried.status));
+ const r2=carried.snapshot.state.find(c=>c.id===rider0.id)!,m2=carried.snapshot.state.find(c=>c.id===mount0.id)!;
+ assert.equal(r2.mountedOnId,mount0.id);assert.deepEqual([r2.x,r2.y,m2.x],[m2.x,m2.y,5]);
+}
+console.log('Acid Grip: a pushed rider is moved off its mount; a pushed mount carries its rider.');
+// Orc Ferocity opens its window when spell damage would knock the orc out; accepting leaves it at 1 HP.
+{
+ const spell=resolvePrimitiveSpell('Fireball',3,'arcane',5);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:5,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const orc={...saveEnemy,id:'comb-pc-fb-orc',name:'Orc',side:'pc' as const,sourceCharacterId:'fb-orc',playerAncestry:'Orc',playerHeritage:'Hold-Scarred Orc',x:6,y:6,currentHp:5,maxHp:40,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:true,heroPoints:0,
+  feats:[{id:'fb-orc-ferocity',name:'Orc Ferocity',level:1,category:'Ancestry',slot:'ancestry-1',summary:'Survive lethal damage',ruleStatus:'automated'}]} as Combatant;
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,orc]),option=buildCastOptions(caster).find(o=>o.spell.name==='Fireball')!;
+ const request=compiledAreaSpellRequest('fb-orc-cast',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},{x:6,y:6},initial.state,option.spell,geometry)!;
+ assert.equal(previewCompiledEffectSpell(initial,request,geometry).allowed,false,'no windows: still refused');
+ const board={...geometry,outcomeWindows:true,defensiveWindows:true};
+ const asked=executeCompiledEffectSpell(initial,request,0,board,{next:()=>.5});
+ assert.equal(asked.status,'pending',JSON.stringify(asked.status==='rejected'?asked.issues:asked.status));
+ const pending=asked.snapshot.pending!,choice=pending.choices.find(c=>c.actionId==='reaction:orc-ferocity')!;assert.ok(choice,JSON.stringify(pending.choices));
+ const kept=resumeCompiledEffectSpell(asked.snapshot,{id:'fb-orc-yes',transactionId:pending.request.id,windowId:pending.windowId!,choiceId:choice.id},asked.snapshot.revision,board,{next:()=>.5});
+ assert.equal(kept.status,'completed',JSON.stringify(kept.status==='rejected'?kept.issues:kept.status));
+ const up=kept.snapshot.state.find(c=>c.id===orc.id)!;
+ assert.equal(up.currentHp,1);assert.equal(up.reactionAvailable,false);assert.ok(up.daily?.ancestryUses?.includes('Orc Ferocity'));
+ assert.ok(!up.conditions.some(c=>c.name==='Dying'||c.name==='Unconscious'));
+ const down=resumeCompiledEffectSpell(asked.snapshot,{id:'fb-orc-no',transactionId:pending.request.id,windowId:pending.windowId!,choiceId:null},asked.snapshot.revision,board,{next:()=>.5});
+ assert.equal(down.status,'completed');
+ assert.equal(down.snapshot.state.find(c=>c.id===orc.id)!.currentHp,0);
+}
+console.log('Fireball: Orc Ferocity opens the ordinary damage window; accepting leaves the orc at 1 HP.');

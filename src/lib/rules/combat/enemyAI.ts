@@ -41,6 +41,7 @@ import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,guardReloadIssue,
 import {isPublishedReloadWeaponId,publishedReloadRequest,publishedReloadIssue,publishedReloadStockIssue,publishedReloadStrikeIssue,publishedPhysicalWeaponIssue,publishedPhysicalWeaponHands} from '../integration/publishedReloadStock';
 import {planEquipmentAction,canEnemyReload} from '../integration/equipmentActions';
 import {strikePilotIssues} from '../integration/atomicStrike';
+import {pairedActivityIssues} from '../integration/pairedActivities';
 import {isReviewedThrownWeaponId,carriedMeleeReady,reviewedCarriedThrow,carriedThrowStockIssue,bottleDrawIssue,bottleRangedWindowUnsupported} from '../integration/dockhandBottle';
 import {publishedPhysicalThrowBinding,physicalModeReady,physicalGripKey} from '../integration/physicalWeaponModes';
 import {dockhandSwigIssue} from '../integration/dockhandSwig';
@@ -271,15 +272,19 @@ export function decideEnemyAction(
   if(nativeActivityAvailable&&round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest>5&&!dockhandSwigIssue(enemy,allCombatants,{encounterId:encounter.id,round},tileMap,nativeGeometry))return {type:'swig'};
   const command=!nativeActivityAvailable||round===undefined?undefined:chooseBosunCommand(enemy,allCombatants,{encounterId:encounter.id,round},tileMap);
   if(command)return {type:'command',targetId:command.targetId,commandMode:command.mode};
-  const pike=reviewedBosunPike(enemy);
+  const pike=nativeActivityAvailable?reviewedBosunPike(enemy):undefined;
   if(pike&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0){
     const fist=reviewedBosunFist(enemy);
-    const target=sortedByDist.find(pc=>withinCreatureReach(enemy,pc,meleeReachFt(enemy,pike))&&!checkCreatureLine(enemy,pc,tileMap,meleeReachFt(enemy,pike),true).blocked);
-    if(target){
+    // Pick only a branch the common native activity can actually settle.
+    // A movement-only board must not select an unavailable activity.
+    for(const target of sortedByDist.filter(pc=>withinCreatureReach(enemy,pc,meleeReachFt(enemy,pike))&&!checkCreatureLine(enemy,pc,tileMap,meleeReachFt(enemy,pike),true).blocked)){
       const shift=bosunPikeShift(enemy,target,allCombatants,encounter,tileMap);
-      if(shift&&isFlankedBy(enemy,target,allCombatants))return {type:'pike',targetId:target.id,weapon:pike};
-      if(fist)return {type:'pike',targetId:target.id,weapon:pike,followupWeaponId:fist.id};
-      if(shift)return {type:'pike',targetId:target.id,weapon:pike};
+      const legal=(ids:string[])=>!nativeGeometry?.strike||!pairedActivityIssues(allCombatants,'pike-and-strike',enemy.id,target.id,ids,nativeGeometry.strike).length;
+      const canShift=!!shift&&legal([pike.id]);
+      const canFist=!!fist&&legal([pike.id,fist.id]);
+      if(canShift&&isFlankedBy(enemy,target,allCombatants))return {type:'pike',targetId:target.id,weapon:pike};
+      if(canFist&&fist)return {type:'pike',targetId:target.id,weapon:pike,followupWeaponId:fist.id};
+      if(canShift)return {type:'pike',targetId:target.id,weapon:pike};
     }
   }
 

@@ -218,3 +218,17 @@ for(const template of ['weak','elite'] as const){
  const receipt=result.snapshot.receipts[0].changes.find(c=>c.type==='dockhand.crate-damage')!;
  assert.throws(()=>applyHeftCrateChange(state,{...receipt,data:{...receipt.data,amount:2*(12+delta)+1}}),/Invalid crate damage/);
 }
+
+
+// Existing Bosun activity uses the same native admission in tactical AI.
+{
+ const encounter={...defenseEncounter('Bosun'),gridWidth:8,gridHeight:8,terrainTiles:[]};
+ const actor:Combatant={...defenseActor('Bosun'),x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+ const target:Combatant={...crateTarget,x:2,y:1,zFt:0,conditions:[]};
+ const tileMap=buildTileMap([]),movement={encounter,tileMap};
+ const state=[actor,target];
+ assert.notEqual(decideEnemyAction(actor,state,encounter,tileMap,1,[],[],movement).type,'pike');
+ const strike={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const wrongTurn={...movement,strike:{...strike,turnOwnerId:target.id}};
+ assert.notEqual(decideEnemyAction(actor,state,encounter,tileMap,1,[],[],wrongTurn).type,'pike');
+}

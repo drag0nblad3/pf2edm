@@ -7,6 +7,7 @@ import {ASTRAL_BLINK,astralBlinkRequest,ownsAstralBlink,chooseAstralBlink,TELEPO
 import {ownsFeed,hasReviewedWispGlow,wispFeedRequest,wispGoDarkRequest,reviewedWispLights} from './wispAbilities';
 import {wispDarkState} from './wispVisibility';
 import {footprintWidth} from '../combat/gridGeometry';
+import {JET_EFFECT,jetRequest,ownsGrindylowJet,planJet} from './grindylowJet';
 
 const noDice:RandomSource={next:()=>{throw Error('Unexpected roll in deterministic action');}};
 const mid:RandomSource={next:()=>0.5};
@@ -85,4 +86,29 @@ export function limitedActionGreenlightIssues(actor:Combatant,ability:EnemyAbili
   }
  }catch(e){issues.push('Limited action probe threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
  return issues;
+}
+
+/** Verify the existing source-owned straight aquatic movement transaction.
+ * The arena is a deterministic legal water fixture, not a campaign edit. */
+export function jetGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
+ if(!ownsGrindylowJet(actor)||ability.name!=='Jet'||ability.actions!==2||ability.type!=='manual')return ['Exact Jet source unavailable'];
+ const a:Combatant={...actor,x:1,y:2,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+ const water:GridTile[]=Array.from({length:16*5},(_,i)=>({x:i%16,y:Math.floor(i/16),terrain:'water'}));
+ const arena={...encounter,gridWidth:16,gridHeight:5,terrainTiles:water,ambientLight:'bright' as const};
+ const tiles=new Map(water.map(t=>[t.x+','+t.y,t]));
+ const strike={encounter:arena,tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id,defensiveWindows:true,outcomeWindows:true};
+ const geometry={encounter:arena,tileMap:tiles,strike};
+ const start=initialCombatantSnapshot([a]);
+ try{
+  if(!planJet(a,[a],strike,13,2)||planJet(a,[a],strike,14,2))return ['Jet range differs from source'];
+  const dry=new Map(tiles);dry.delete('6,2');
+  if(planJet(a,[a],{...strike,tileMap:dry},13,2))return ['Jet crossed dry intervening terrain'];
+  const result=dispatchCombatAction(start,jetRequest('greenlight:jet',a.id,13,2),start.revision,geometry,noDice);
+  if(result.route.route!=='resolver'||result.route.result.status!=='completed')return ['Native Jet did not settle'];
+  const after=result.snapshot.state.find(c=>c.id===a.id),receipt=result.snapshot.receipts.at(-1);
+  if(!after||after.x!==13||after.y!==2||after.actionsRemaining!==1||after.attacksThisTurn!==0||!receipt?.changes.some(c=>c.type===JET_EFFECT)||receipt.events.some(e=>e.type==='movement.leave'))return ['Jet placement, action cost, or reaction suppression differs'];
+  const repeat=dispatchCombatAction(result.snapshot,jetRequest('greenlight:jet-unaffordable',a.id,12,2),result.snapshot.revision,geometry,noDice);
+  if(repeat.snapshot.state.find(c=>c.id===a.id)?.x!==13||repeat.snapshot.state.find(c=>c.id===a.id)?.actionsRemaining!==1)return ['Jet accepted an unaffordable repeat'];
+  return [];
+ }catch(e){return ['Jet probe failed: '+String(e).slice(0,120)];}
 }

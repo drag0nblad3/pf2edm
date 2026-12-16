@@ -24,7 +24,7 @@ export function reviewedTimedFoodSource(id:string|undefined){
  if(!id||!Object.hasOwn(definitions,id))return false;
  const def=definitions[id],source=lookupEquipment(id);
  return !!def.foodEvidence&&def.category==='other'&&source?.type==='consumable'&&source.category==='other'&&source.license==='ORC'&&source.usage==='held-in-one-hand'&&source.t.includes('consumable')&&
-  (source.stats.uses as {max?:number}|undefined)?.max===1&&source.d.startsWith('Activate 1 (manipulate)\n')&&source.d.includes(def.foodEvidence);
+  (source.stats.uses as {max?:number}|undefined)?.max===1&&(/^Activate ?1 \(manipulate\)\n/.test(source.d)||def.implicitLozengeActivation===true&&source.t.includes('lozenge')&&source.d.startsWith('This chewy ginger candy'))&&source.d.includes(def.foodEvidence);
 }
 export function preventiveDoseEffect(item:ConsumableItem){
  const id=item.equipmentSourceId,def=id&&Object.hasOwn(definitions,id)?definitions[id]:undefined;
@@ -63,6 +63,15 @@ function reviewedGrant(c:ConditionInstance){
  const absolute=Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
  const rounds=c.expiresAtSeconds===undefined&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=def.seconds/6&&c.expiresAt==='start'&&!!c.expiresOnId;
  if(absolute||rounds&&!def.drakeheart&&!def.deadweight&&!def.energy&&!def.retaliation&&!def.waterBreathing&&!def.flySpeed&&!def.stoneFist)return def;
+}
+/** The same physical mouth slot is shared by all reviewed active lozenges.
+ * Source identity and the live grant are authoritative, not a mutable stock trait. */
+export function reviewedLozengeSource(id:string|undefined):boolean{
+ return reviewedTimedFoodSource(id)&&!!lookupEquipment(id!)?.t.includes('lozenge');
+}
+export function activeReviewedLozenge(c:ConditionInstance,nowSeconds?:number):boolean{
+ return !!reviewedGrant(c)&&reviewedLozengeSource(c.sourceId)&&
+  (nowSeconds===undefined||c.expiresAtSeconds===undefined||c.expiresAtSeconds>nowSeconds);
 }
 /** An independently proven elapsed interval can exhaust a reviewed dose
  * even when the absolute campaign clock is unavailable. For long absolute
@@ -146,7 +155,7 @@ export function timedConsumableClimbSpeed(conditions:readonly ConditionInstance[
 /** Only the explicitly rolled Climb action receives the printed item bonus. */
 export function timedConsumableSkillModifiers(conditions:readonly ConditionInstance[],skill:string,action?:string):NumericModifier[]{
  return [...(skill==='athletics'?deadweightManeuverModifiers(conditions,action):[]),...stagedEquipmentModifiers(conditions,'skill-check',action),...sereneSkillModifiers(conditions,skill),...stagedChoiceSkillModifiers(conditions,skill,action),...conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);if(!d)return [];
-  if(d.scopedSkillBonuses?.some(s=>s.skill===skill&&!!action&&s.actions.includes(action)))return [{source:c.sourceId!,type:'item',value:d.bonus}];
+  if(d.scopedSkillBonuses?.some(s=>(s.skill===undefined||s.skill===skill)&&!!action&&s.actions.includes(action)))return [{source:c.sourceId!,type:'item',value:d.bonus}];
   if(d.skillBonuses?.includes(skill))return [{source:c.sourceId!,type:'item',value:d.bonus}];
   if(d.gecko)return skill==='athletics'&&action==='climb'||skill==='thievery'&&action==='palm-an-object'?[{source:c.sourceId!,type:'item',value:d.bonus}]:[];
   if(d.bendyArm)return skill==='acrobatics'&&['escape','squeeze','tumble-through'].includes(action??'')?[{source:c.sourceId!,type:'item',value:d.bonus}]:['athletics','stealth','thievery'].includes(skill)?[{source:c.sourceId!,type:'untyped',value:-1}]:[];
@@ -177,8 +186,8 @@ export function timedConsumableScopedSaveModifiers(conditions:readonly Condition
 
 /** Outcome-scoped defense uses the actual authored condition outcomes,
  * not a trait label or a guess from the effect name. */
-export function timedConsumableOutcomeSaveModifiers(conditions:readonly ConditionInstance[],outcomes:readonly string[]|undefined):NumericModifier[]{
- return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.saveConditions?.some(name=>outcomes?.includes(name))?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];});
+export function timedConsumableOutcomeSaveModifiers(conditions:readonly ConditionInstance[],outcomes:readonly string[]|undefined,save?:'fortitude'|'reflex'|'will'):NumericModifier[]{
+ return conditions.flatMap(c=>{const d=reviewedGrant(c);return d?.saveConditions?.some(name=>outcomes?.includes(name))&&(!d.conditionSave||d.conditionSave===save)?[{source:c.sourceId!,type:'item' as const,value:d.bonus}]:[];});
 }
 export function timedConsumableAllSpeedModifiers(conditions:readonly ConditionInstance[]):NumericModifier[]{
  return conditions.flatMap<NumericModifier>(c=>{const d=reviewedGrant(c);return d?.stoneBody?[{source:c.sourceId!,type:'untyped' as const,value:-10}]:d?.quicksilverSpeed?[{source:c.sourceId!,type:'status' as const,value:d.quicksilverSpeed}]:[];});

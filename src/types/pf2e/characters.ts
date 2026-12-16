@@ -106,7 +106,7 @@ export interface ImportedFeat {
     | 'monk_defense'
     | 'class_stance'
     | 'fascinating_performance'
-    | 'bon_mot' | 'dirty_trick'
+    | 'bon_mot' | 'dirty_trick' | 'no_cause_for_alarm'
     | 'goblin_song'
     | 'catfolk_dance'
     | 'grasping_reach'
@@ -290,6 +290,8 @@ export interface CompanionProfile {
   specialAbilities?: string[];
   /** Familiars: abilities chosen at today's daily preparations (familiar and master abilities). */
   dailyAbilities?: string[];
+  /** Native class-familiar grant identity; preserves permanent stat projection on rescale. Owner feat remains the authority in combat. */
+  familiarGrantSourceId?: string;
   /** Speed and vision before today's familiar abilities, and the HP that Tough currently adds. */
   baseStats?: { speedFt: number; vision: VisionType; hpBonus: number };
   portraitColor: string;

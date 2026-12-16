@@ -39,7 +39,7 @@ import type {Combatant,WeaponAttack,DamagePacket,DamageComponent,ConditionName,G
 import {hasCondition,statusBonus,statusPenalty} from '../../combatEngine';
 import {countAlliesWithMeleeReach} from './meleeReach';
 import {rogueSneakAttackWeaponEligible,sneakAttackProfile} from './sneakAttack';
-import {reviewedPackAttack,isPackAnimalRoot,DIRE_WOLF_JAWS_ID} from './packAnimals';
+import {direWolfRootId,DIRE_WOLF_JAWS_ID} from './packAnimals';
 import {monsterStrikeRiders,monsterStrikeRiderApplies} from '../../monsterRules';
 import {rollFormula} from '../../pf2eRules';
 import {hasCriticalHitImmunity,supportedAdditionalDamage} from '../../damagePackets';
@@ -47,7 +47,7 @@ import {effectiveShieldWeapon,rageDamageProfile,strategicDice,swashbucklerPrecis
 import {rageInstinctText} from './dedicationCombatEffects';
 import {doubledDamageFormula} from '../resolution/damageFormula';
 import type {DamageDiceAlteration} from '../resolution/damageAlterations';
-import {resolveWeaponDice,type WeaponDiceOverride} from '../resolution/weaponDamage';
+import {boundedCriticalDamageReduction,resolveWeaponDice,type WeaponDiceOverride} from '../resolution/weaponDamage';
 import {checkedDie,type DieRoller} from '../resolution/checks';
 import {countFormulaDice} from '../combat/attackVfx';
 
@@ -195,7 +195,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if(bounty){baseDiceCount+=bounty;precisionDmg+=formula('1d4').total;}
     for(const rider of monsterStrikeRiders(attacker)){
       if(!monsterStrikeRiderApplies(rider,weapon))continue;
-      if(rider.predicate==='pack'&&(weapon.id===DIRE_WOLF_JAWS_ID||attacker.monsterSaveRoot&&isPackAnimalRoot(attacker.monsterSaveRoot.parentId))&&!reviewedPackAttack(attacker))continue;
+      // Preserve the detached Dire Wolf weapon safeguard. Linked Pack Attack is resolved once by monsterStrikeRiders.
+      if(rider.predicate==='pack'&&weapon.id===DIRE_WOLF_JAWS_ID&&attacker.monsterSaveRoot?.parentId!==direWolfRootId)continue;
       const eligible=rider.predicate==='off-guard'?isOffGuard:countAlliesWithMeleeReach(attacker,target,combatants,options?.tileMap)>=2;
       if(!eligible)continue;
       baseDiceCount += countFormulaDice(rider.formula);
@@ -206,9 +207,12 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     const aquaticPredator=aquaticPredatorDamage(attacker,weapon,options?.tileMap);
     if(aquaticPredator){baseDiceCount+=countFormulaDice(aquaticPredator);baseDmg+=formula(aquaticPredator).total;}
     if(sedacthyExploitWeakness(attacker,target)){baseDiceCount++;baseDmg+=roll(6);}
+    // Only the actually doubled non-precision primary damage authorizes a
+    // reduction here. Preserve independent precision and critical-only dice.
+    const chainCut=target.wearingArmor&&target.chainSpecializationReduction?boundedCriticalDamageReduction(baseDmg,immediateMultiplier,target.chainSpecializationReduction):0;
     baseDmg += precisionDmg;
     if (isCrit) {
-      baseDmg *= immediateMultiplier;
+      baseDmg = baseDmg * immediateMultiplier - chainCut;
       precisionDmg *= immediateMultiplier;
       if (fatalDie) { critExtraDiceCount += 1; baseDmg += roll(fatalDie); }
       // Deadly: 1 die, 2 with greater striking, 3 with major striking.
@@ -251,7 +255,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     precisionDmg+=riders.precision;
     extraPackets.push(...riders.packets);
     persistentOnHit.push(...riders.persistent);
-    const runeNotes: string[] = [...riders.notes];
+    const runeNotes: string[] = [...riders.notes,...(chainCut?['Chain armor critical damage reduction −'+chainCut]:[])];
     for(const contribution of classFlats){
       const amount=contribution.amount*immediateMultiplier;
       if(contribution.type!=='base')extraPackets.push({amount,type:contribution.type});

@@ -1,3 +1,4 @@
+import {ChampionChoiceFields} from './ChampionChoiceFields';
 import {DragonBreathChoiceFields} from './DragonBreathChoiceFields';
 import {TaggedClassChoiceFields} from './TaggedClassChoiceFields';
 import {recommendedWitchBook} from '../lib/pf2eBuilderData';
@@ -85,6 +86,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                     ))}
                   </select>
                 </div>
+                <ChampionChoiceFields draft={draft} setDraft={setDraft}/>
                 <TaggedClassChoiceFields draft={draft} setDraft={setDraft}/>
                 <DragonBreathChoiceFields draft={draft} setDraft={setDraft}/>
                 {selectedClass.name==='Bard'&&draft.level>=2&&draft.selectedFeats.some(n=>canonicalFeatName(n)==='multifarious muse')&&<div>

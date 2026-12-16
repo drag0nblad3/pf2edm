@@ -19,8 +19,8 @@ import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {isReviewedAmountFormula,rollReviewedFormula} from './reviewedPrimitiveValues';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {reconcileAquaticBreath} from './aquaticBreath';
-import {timedConsumableGrant,hasReviewedHealingDoseEffectSource,healingDoseEffect,preventiveDoseEffect,isPreventiveDoseSource} from './timedConsumableEffects';
-import {settleCombatConditionGrants} from './combatConditionGrants';
+import {timedConsumableGrant,hasReviewedHealingDoseEffectSource,healingDoseEffect,preventiveDoseEffect,isPreventiveDoseSource,reviewedLozengeSource,activeReviewedLozenge} from './timedConsumableEffects';
+import {settleCombatConditionGrants,settleCombatConditionList} from './combatConditionGrants';
 import {applyCombatHealing} from './combatHealing';
 import {applyCombatDamage} from './combatDamage';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
@@ -31,7 +31,7 @@ import {createManipulateReactionDriver,manipulateThreats} from './manipulateReac
 import {actionDisruption} from '../effects/conditionChecks';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
-import {sharedHpPartner} from './dyingState';
+import {sharedHpPartner,settleLinkedVitality} from './dyingState';
 import {cannotAct,hasCondition} from '../../combatEngine';
 import {quickHealingDoseLink} from '../../combatCarriedItems';
 import {availableHands} from '../../playerEquipmentRules';
@@ -132,8 +132,11 @@ export function routeNativeHealingConsumable(snapshot:RuleSnapshot<Combatant[]>,
   const healed=item.healFormula?applyCombatHealing(paid,recipientId,amount,{magical:item.category==='potion'||isVoidHealingOilSource(item)}):{state:paid,restored:0};
   const incoming=timedConsumableGrant(item,g.nowSeconds,recipientId,prepareTemporaryMutagenGrant(item,recipient,mutagenSkill));
   const replacement=mutagen&&incoming?planReviewedMutagenReplacement(recipient.conditions,incoming,natural):undefined;
-  const grant=replacement&&!replacement.apply?undefined:incoming;
-  const base=replacement?healed.state.map(c=>c.id===recipientId?reconcileCombatTemporaryHp({...c,conditions:replacement.conditions}):c):healed.state;
+  // Activating a second lozenge consumes the dose but makes both inert.
+  // Ordinary beverages and unrelated timed grants do not occupy this slot.
+  const lozengeCollision=!!incoming&&reviewedLozengeSource(incoming.sourceId)&&recipient.conditions.some(c=>activeReviewedLozenge(c,g.nowSeconds));
+  const grant=lozengeCollision||replacement&&!replacement.apply?undefined:incoming;
+  const base=lozengeCollision?settleLinkedVitality(healed.state,recipientId,(owner,peer)=>settleCombatConditionList(owner,owner.conditions.filter(c=>!activeReviewedLozenge(c,g.nowSeconds)),peer)):replacement?healed.state.map(c=>c.id===recipientId?reconcileCombatTemporaryHp({...c,conditions:replacement.conditions}):c):healed.state;
   // The new polymorph must win before its mandatory damage applies. Use
   // ordinary damage settlement, including temporary HP, IWR and zero HP.
   let withDrawback=base,ownedGrant=grant;

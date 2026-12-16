@@ -127,7 +127,7 @@ export function barbarianEffectSaveBonus(actor:ClassFeatActor&Pick<Combatant,'co
  if(!resistanceActorOptions(actor).activeOptions.includes('self:effect:rage'))return 0;
  const known=(traits??[]).map(t=>t.trim().toLowerCase());
  if(superstitionInstinct(actor)&&(spell||known.some(t=>['magical','arcane','divine','occult','primal'].includes(t))))return 2;
- if(hasBarbarianFeat(actor,'draconic arrogance')&&/dragon instinct/i.test([actor.playerSubclass,...(actor.playerSpecials??[])].join(' '))&&known.includes('emotion'))return 2;
+ // Draconic Arrogance is inherited from its owned FlatModifier by the shared save collector.
  return 0;
 }
 const adrenalineRushSource={source:'feats:BBj6jrdyff7QOgjH',name:'Adrenaline Rush',className:'barbarian',level:1};

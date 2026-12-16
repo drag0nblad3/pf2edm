@@ -1,6 +1,6 @@
 import {strikeDamageInput} from './strikeDamageInput';
 import {FAN_BLOCK_PAYMENT,sweepingFanBlockEligible} from './sweepingFanBlock';
-import {DUTIFUL_RETALIATION,dutifulRetaliationEligible} from './dutifulRetaliation';
+import {retaliationAction,retaliationEligible,retaliationStrikeAction} from './retaliatoryStrike';
 import {WORN_REACTION_SPEND} from './wornDailyActivations';
 import {grindylowReactionDebit} from './grindylowReaction';
 import {AFFIXED_WEAPON_WINDOW} from './affixedWeaponActivation';
@@ -47,7 +47,7 @@ const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometr
 };
 const apply=(state:readonly Combatant[],changes:readonly StateChange[],geometry?:StrikeGeometry)=>applyChanges([...state],changes,(s,c)=>mutateStrike(s,c,geometry),new Set());
 const change=(id:string,type:string,entityId:string,data:StateChange['data']):StateChange=>({id,type,entityId,source:strikeSource,data});
-import {finishDamageAndSplash,settleDamageWindows} from './strikeDamageWindows';
+import {finishDamageAndSplash,settleDamageWindows,finishAllyAttackResponse} from './strikeDamageWindows';
 function rollPhase(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,random:RandomSource,dodge:boolean,reactionPaid:boolean,skipAffixed=false,fanBlock=false):PhaseResult{
  if(!skipAffixed&&!input.activity){const trigger=event(input,'check.before',{window:AFFIXED_WEAPON_WINDOW,weaponId:input.weaponId});if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'affixed-weapon-activation',input,dodge,reactionPaid,fanBlock}),changes:[],events:[],trace:[]};}
  const result=resolvePilotStrike(state,input.instance,input.targetId,input.weaponId,geometry,random,{dodge,fanBlock,deferCheck:true,reactionPaid,movementReaction:input.movementReaction,nonlethal:input.nonlethal,damageTypeChoice:input.damageTypeChoice,...(input.criticalChoice!==undefined?{criticalChoice:input.criticalChoice}:{}),individualDamageWindow:!!input.activity&&(!input.activity.collectDamage||input.activity.combinedDamageWindow===true),...(input.activity?{combination:input.activity.combination,mapOverride:input.activity.map,deferMap:input.activity.deferMap,attackBonusMod:input.activity.penalty,...(input.activity.circumstanceAttackBonus?{checkContributions:{modifiers:[{source:'Beast’s Charge',type:'circumstance' as const,value:input.activity.circumstanceAttackBonus}]}}:{}),activityOffGuard:input.activity.offGuard===true,damageContributions:input.activity.damageContributions}:{})});
@@ -85,7 +85,7 @@ function settleCheck(state:readonly Combatant[],input:StrikeInput,check:PendingS
  const result=finishStrikeCheck(state,input.instance,check,geometry,random,true);
  const plan=result.damagePlan;
  const events=result.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e);
- if(!plan)return result.splashFollowup?settleSplashQueue(result.state,input,result.splashFollowup,geometry,random,result.changes,events):{status:'finished',changes:result.changes,events,trace:[]};
+ if(!plan)return result.splashFollowup?settleSplashQueue(result.state,input,result.splashFollowup,geometry,random,result.changes,events):finishAllyAttackResponse(result.state,input,geometry,result.changes,events);
  // Paired activities settle damage once under the parent. Child checks,
  // fortune, MAP, and hit riders still execute normally.
  const rawTotal=plan.packets.reduce((n,p)=>n+p.amount,0);
@@ -136,7 +136,8 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
   return rollPhase(state,phase.input,geometry,random,phase.dodge,phase.reactionPaid,true,phase.fanBlock===true);
  }
  if(phase.kind==='dutiful-retaliation'){
-  if(trigger.type!=='damage.after'||trigger.data.window!=='dutiful-retaliation'||Number(trigger.data.amount)<=0)throw Error('Invalid Dutiful Retaliation window');
+  const retaliation=retaliationAction(trigger);
+  if(!retaliation)throw Error('Invalid retaliatory Strike window');
   const paid=reactionChanges.filter(c=>c.type==='strike.reaction');
   if(!paid.length)return {status:'finished',changes:[],events:[],trace:[]};
   if(paid.length!==1)throw Error('Duplicate retaliation payment');
@@ -144,9 +145,10 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
   const choiceId=paid[0].id.replace(/:spend$/,'');
   const parts=JSON.parse(choiceId) as string[];
   const weapon=reactor?.weapons.find(w=>w.id===parts[3]);
-  if(!reactor||!enemy||!weapon||reactor.masterCombatantId!==trigger.targetIds[0]||parts[0]!==trigger.id||parts[1]!==reactor.id||parts[2]!==DUTIFUL_RETALIATION||!dutifulRetaliationEligible(state,reactor,enemy,weapon,true))throw Error('Invalid retaliation receipt');
+  const ally=target(state,trigger.targetIds[0]);
+  if(!reactor||!enemy||!ally||!weapon||parts[0]!==trigger.id||parts[1]!==reactor.id||parts[2]!==retaliation||!retaliationEligible(state,reactor,enemy,ally,weapon,trigger,true))throw Error('Invalid retaliation receipt');
   const parent=phase.input.instance;
-  return beginStrikePhase(state,{instance:{id:trigger.id+':retaliation',rootId:parent.rootId,parentId:parent.id,actorId:reactor.id,actionId:DUTIFUL_RETALIATION,mode:'reaction'},targetId:enemy.id,weaponId:weapon.id,parentEventId:trigger.id},geometry,random,true);
+  return beginStrikePhase(state,{instance:{id:trigger.id+':retaliation',rootId:parent.rootId,parentId:parent.id,actorId:reactor.id,actionId:retaliationStrikeAction(retaliation),mode:'reaction'},targetId:enemy.id,weaponId:weapon.id,parentEventId:trigger.id},geometry,random,true);
  }
  if(phase.kind==='death-placement'){
   if(trigger.type!=='creature.defeated'||trigger.data.window!=='inevitable-return'||trigger.data.death!==true)throw Error('Invalid death placement continuation');

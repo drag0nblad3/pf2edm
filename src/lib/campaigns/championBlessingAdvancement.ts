@@ -1,6 +1,7 @@
 import type {CharacterSheet,ImportedFeat,ChampionArmamentRune} from '../../types/pf2e';
 import {SHIELD_CATALOG,WEAPON_CATALOG} from '../../data/characterBuilder/equipment';
 import {projectBlessedShield,blessedArmamentFromNativeBase,championArmamentRunes} from '../rules/progression/champion';
+import {acquiredCatalogWeapon} from '../inventoryWeapon';
 import {classLevelFeatureRequirements} from '../characterSourceFacts';
 
 export const BLESSING_PARENT='class-features:ERwuazupczhUSZ73';
@@ -23,8 +24,19 @@ function nativeBaseShield(pc:CharacterSheet):boolean{
  (s.brokenThreshold===undefined||s.brokenThreshold===Math.floor(s.maxHp/2));
 }
 function eligibleWeaponIds(pc:CharacterSheet):string[]{
- return pc.weapons.filter(w=>WEAPON_CATALOG.some(d=>w.id==='wpn-b-'+d.id&&d.category!=='unarmed')&&
- pc.weapons.filter(other=>other.id===w.id).length===1).map(w=>w.id);
+ return pc.weapons.filter(w=>{
+  if(pc.weapons.filter(other=>other.id===w.id).length!==1)return false;
+  const links=pc.inventory?.filter(i=>i.linkedWeaponId===w.id)??[];
+  if(links.length>1||links.some(i=>i.category!=='weapon'||i.quantity!==1||i.carryState==='dropped'))return false;
+  const native=WEAPON_CATALOG.find(d=>w.id==='wpn-b-'+d.id&&d.category!=='unarmed');
+  if(native)return true;
+  // Purchased/looted mundane weapons must have a unique physical inventory
+  // link and a verified catalog/source identity, not merely an attack label.
+  const owned=links[0],catalog=acquiredCatalogWeapon(pc,w);
+  return !!owned&&!!catalog&&catalog.category!=='unarmed'&&
+   w.id==='wpn-inv-'+owned.id&&!!w.equipmentSourceId&&owned.equipmentSourceId===w.equipmentSourceId&&
+   w.weaponCategory===catalog.category&&w.group===catalog.group;
+ }).map(w=>w.id);
 }
 /** Restrict equipment-dependent choices to reviewed native equipment shapes.
  * Swiftness remains available without an item. Offer only executable runes. */

@@ -262,3 +262,12 @@ import type {CharacterSheet,InventoryItemEntry,CombatEncounterData} from '../src
  assert.ok(automaticRecallOptions(autoBard,target,clock).some(o=>o.id===fixed.id));
  assert.equal(automaticRecallOptions({...autoBard,feats:[autoBard.feats[1]]},target,clock).length,0);
 }
+{
+ const onCase={id:'class-features:6FasgIXUJ1X8ekRn',name:'On the Case',category:'Feature',level:1,publishedFeatSourceId:'class-features:6FasgIXUJ1X8ekRn'} as NonNullable<Combatant['feats']>[number];
+ const red=classifyImportedFeat('Eliminate Red Herrings','Class',1);
+ const investigator:Combatant={...actor,className:'Investigator',level:1,skills:{society:3,arcana:3},skillRanks:{society:2,arcana:2},lores:[],feats:[onCase,red],investigationTargetId:target.id};
+ assert.equal(attempt(investigator,difficult,'skill:arcana',1).settledDegree,'failure');
+ assert.equal(attempt({...investigator,investigationTargetId:'unrelated'},difficult,'skill:arcana',1).settledDegree,'criticalFailure');
+ assert.equal(attempt({...investigator,feats:[onCase]},difficult,'skill:arcana',1).settledDegree,'criticalFailure');
+}
+

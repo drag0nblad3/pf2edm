@@ -4,7 +4,7 @@ import {createPrototypeConstruct,selectedConstructChoice,acquiredConstructStage,
 import { applyBuilderCompanionArt } from './builderCompanionArt';
 import { CompanionProfile, ImportedFeat } from '../types/pf2e';
 import { witchPatron } from './rules/integration/witchPatrons';
-import { createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat, ownsClassFamiliarGrant } from './pf2eCompanions';
+import { createAnimalCompanion, acquireNativeEidolon, createFamiliar, hasMatureCompanionFeat, ownsClassFamiliarGrant, projectClassFamiliarProfile } from './pf2eCompanions';
 import { druidOrder, druidExploration } from './classFeatSlots';
 import { type DedicationResult } from './archetypeDedications';
 import { BUILDER_CLASSES } from '../data/characterBuilder/classes';
@@ -37,15 +37,11 @@ export function buildNativeCompanions({draft,cls,lvl,feats,order,exploration,ac,
       name:draft.companionName,
       isMature:matureCompanion
     }));
-  }else if(cls.name==='Alchemist'&&feats.some(f=>f.name==='Alchemical Familiar'&&f.slot)){
-    // Alchemical Familiar (feats:loC0wIyIrsG43Zrd): a construct familiar that uses your Int.
-    const familiar=createFamiliar(lvl,ac,draft.companionName||'Flask');
-    companions.push({...familiar,subtype:'Alchemical',specialAbilities:[...(familiar.specialAbilities??[]),'Construct']});
   }else if(ownsClassFamiliarGrant(cls.name,lvl,feats)){
     // Shared level-1 Familiar feat (Player Core): acquisition, not the optional
     // companion form, authorizes the same native familiar for all four classes.
-    const familiar=createFamiliar(lvl,ac,draft.companionName||'Pip');
-    companions.push(ownsShamanPractice(cls.name,lvl,feats)?{...familiar,subtype:'Spirit'}:familiar);
+    const familiar=createFamiliar(lvl,ac,draft.companionName||(cls.name==='Alchemist'?'Flask':'Pip'));
+    companions.push(projectClassFamiliarProfile(ownsShamanPractice(cls.name,lvl,feats)?{...familiar,subtype:'Spirit'}:familiar,cls.name,lvl,feats));
   }else if (attachCompanion&&cls.name!=='Wizard'&&!(cls.name==='Ranger'&&lvl<=3&&companionKind==='animal_companion')) {
     if (companionKind === 'eidolon') {
       // The class choice is authoritative; the companion form cannot select a second eidolon type.

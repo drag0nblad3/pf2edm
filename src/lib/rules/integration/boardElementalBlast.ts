@@ -4,7 +4,7 @@ import {availableBlastJunction,blastJunctionDie,settleBlastJunction,criticalBlas
 import type {CriticalBlastChoice} from './nativeElementalBlast';
 import type {MovementJunctionChoice} from './kineticistMovementJunctions';
 import type {BlastElement} from '../../playerRules';
-import {knownKineticElements,blastElements,blastDamageDice,consumeGuidance,guidanceBonus} from '../../playerRules';
+import {knownKineticElements,blastElements,blastDamageTypes,blastDamageDice,consumeGuidance,guidanceBonus} from '../../playerRules';
 import {cannotAct,hasCondition,getPf2eDistanceFt3D,checkLineAndCover,getTargetVisibilityState,statusPenalty,statusBonus,getEffectiveAC} from '../../combatEngine';
 import {rollD20,rollFormula,computeMAP,evaluateDegreeOfSuccess,degreeLabel} from '../../pf2eRules';
 import {impulseAttackModifier,elementalBlastDice} from './dedicationCombatEffects';
@@ -17,7 +17,7 @@ export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,can
   const castElementalBlast=(element:BlastElement,type:string,mode:'melee'|'ranged',cost:1|2,metalType?:MetalJunctionType,movementJunction?:MovementJunctionChoice,criticalJunction?:CriticalBlastChoice)=>{
     if(!activeCombatant||blastChoice?.actorId!==activeCombatant.id||activeCombatant.finisherUsed||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')||activeCombatant.freeHands===0||!canPay(activeCombatant,cost))return;
     const a=activeCombatant,target=combatants.find(c=>c.id===blastChoice.targetId&&!c.defeated),profile=blastElements[element];
-    if(!target||!(profile.types as readonly string[]).includes(type)||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes(element)||blastChoice.channel&&cost!==1||!blastChoice.channel&&!a.kineticAuraActive)return;
+    if(!target||!blastDamageTypes(a,element).includes(type)||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes(element)||blastChoice.channel&&cost!==1||!blastChoice.channel&&!a.kineticAuraActive)return;
     if(criticalJunction!==undefined&&(!ownsCriticalBlastJunction(a,element)||!['skip','push-5','push-10'].includes(criticalJunction)||criticalJunction!=='skip'&&element!=='air'))return;
     if(movementJunction){
       if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel,movementJunction,...(criticalJunction?{criticalJunction}:{})},target.id)){setBlastChoice(null);return;}

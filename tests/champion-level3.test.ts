@@ -289,3 +289,68 @@ import {projectBlessedShield,advanceBlessedShield} from '../src/lib/rules/progre
  const leveled=advanceBlessedShield({...shieldBlessed,level:6},7)!;
  assert.equal(leveled.maxHp,72);
 }
+
+import './champion-deity-devotion.cases';
+
+// Blessed Armament can follow real equipment acquired during the campaign.
+import {addInventoryItem} from '../src/lib/inventoryState';
+import {championBlessingOptions} from '../src/lib/campaigns/championBlessingAdvancement';
+{
+ const stock=addInventoryItem(armament,{name:'Glaive',equipmentSourceId:'equipment:vlnzTSsRmWeSkt9O',category:'weapon',carryState:'stowed'});
+ assert.ok(stock.ok);
+ if(!stock.ok)throw Error('Could not acquire Glaive');
+ const acquired=stock.sheet.weapons.find(w=>w.id.startsWith('wpn-inv-')&&w.equipmentSourceId==='equipment:vlnzTSsRmWeSkt9O')!;
+ assert.ok(acquired);
+ const choice=JSON.stringify([acquired.id,'Fearsome']);
+ assert.ok(championArmamentDailyOptions(stock.sheet).some(o=>o.value===choice));
+ const reassigned=settleChampionArmamentDaily(stock.sheet,choice)!;
+ assert.ok(reassigned.weapons.find(w=>w.id===acquired.id)?.propertyRunes.some(r=>r.name==='Fearsome'&&r.grantedBy==='champion-blessing'));
+ assert.ok(!reassigned.weapons.find(w=>w.id===armament.weapons[1].id)?.propertyRunes.some(r=>r.grantedBy==='champion-blessing'));
+ const live=initializeCombatants([reassigned],encounter,[]).find(c=>c.side==='pc')!;
+ assert.equal(blessedArmamentCritical(live,acquired.id),true);
+ assert.equal(blessedArmamentCritical({...live,feats:[]},acquired.id),false);
+ const dropped={...stock.sheet,inventory:stock.sheet.inventory?.map(i=>i.linkedWeaponId===acquired.id?{...i,carryState:'dropped' as const}:i)};
+ assert.ok(!championArmamentDailyOptions(dropped).some(o=>o.value===choice));
+ const forged={...stock.sheet,inventory:stock.sheet.inventory?.filter(i=>i.linkedWeaponId!==acquired.id)};
+ assert.ok(!championArmamentDailyOptions(forged).some(o=>o.value===choice));
+ const conflicting={...stock.sheet,inventory:stock.sheet.inventory?.map(i=>i.linkedWeaponId===acquired.id?{...i,equipmentSourceId:'equipment:wrong'}:i)};
+ assert.ok(!championArmamentDailyOptions(conflicting).some(o=>o.value===choice));
+ const before=addInventoryItem(buildBlessing(2,'armament'),{name:'Glaive',equipmentSourceId:'equipment:vlnzTSsRmWeSkt9O',category:'weapon',carryState:'stowed'});
+ assert.ok(before.ok);
+ if(before.ok){
+  const id=before.sheet.weapons.find(w=>w.equipmentSourceId==='equipment:vlnzTSsRmWeSkt9O')!.id;
+  assert.ok(championBlessingOptions(before.sheet).includes('armament:'+id+':Fearsome'));
+ }
+ assert.equal(blessedSwiftnessSpeed({...swift,feats:[]}),0);
+ assert.equal(blessedSwiftnessSpeed({...swift,feats:swift.feats?.map(f=>f.name==='Blessed Swiftness'?{...f,publishedFeatSourceId:'class-features:wrong'}:f)}),0);
+}
+
+// A free Escape uses the same scoped statistic, MAP and roll rewards as an
+// ordinary Escape, rather than an unmodified skill roll.
+import {escapeRolledStatistic} from '../src/lib/rules/integration/conditionRecoveryActions';
+{
+ const hold={name:'Grabbed',sourceId:enemy.id,spellDC:10} as const;
+ const ally:Combatant={...protectedActor,x:2,y:2,attacksThisTurn:2,reactionAvailable:false,conditions:[hold,{name:'Guidance'},{name:'Guidance Armed'}]};
+ const foe:Combatant={...enemy,x:3,y:2};
+ const projected={...ally,attacksThisTurn:0};
+ const best=Math.max(escapeRolledStatistic(projected,hold,[ally,foe],'athletics').total,escapeRolledStatistic(projected,hold,[ally,foe],'acrobatics').total);
+ const bound={...hold,spellDC:10+best};
+ const guided={...ally,conditions:[bound,...ally.conditions.slice(1)]};
+ const result=settleLiberatingFollowup([guided,foe],guided.id,foe.id,foe.id,10,encounter,new Map()).find(c=>c.id===guided.id)!;
+ assert.ok(!result.conditions.some(c=>c.name==='Grabbed'));
+ assert.ok(!result.conditions.some(c=>c.name==='Guidance'||c.name==='Guidance Armed'));
+ assert.equal(result.attacksThisTurn,2);
+ assert.equal(result.actionsRemaining,guided.actionsRemaining);
+ assert.equal(result.reactionAvailable,false);
+ const ownBest=Math.max(escapeRolledStatistic(guided,bound,[guided,foe],'athletics').total,escapeRolledStatistic(guided,bound,[guided,foe],'acrobatics').total);
+ const ownBound={...bound,spellDC:Math.max(1,10+ownBest)};
+ const own={...guided,conditions:[ownBound,...guided.conditions.slice(1)]};
+ const ownResult=settleLiberatingFollowup([own,foe],own.id,foe.id,own.id,10,encounter,new Map()).find(c=>c.id===own.id)!;
+ assert.equal(ownResult.attacksThisTurn,3);
+ assert.equal(ownResult.actionsRemaining,own.actionsRemaining);
+ const locked={...guided,escapeLockedThisTurn:true};
+ const noRoll=settleLiberatingFollowup([locked,foe],locked.id,foe.id,foe.id,10,encounter,new Map()).find(c=>c.id===locked.id)!;
+ assert.ok(noRoll.conditions.some(c=>c.name==='Grabbed'));
+ assert.ok(noRoll.conditions.some(c=>c.name==='Guidance'));
+ assert.equal(noRoll.attacksThisTurn,2);
+}

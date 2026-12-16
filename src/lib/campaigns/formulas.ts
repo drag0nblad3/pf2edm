@@ -8,6 +8,7 @@ import {merchantCopper} from './merchantAccounting';
 import {merchantLevelCap} from '../merchantStock';
 import {reviewedCraftConsumable} from './craftConsumables';
 import {ownsActionSource} from '../rules/exploration/authoredSkillActions';
+import {ownsReviewedClassFeat} from '../rules/imports/reviewedClassFeatOwnership';
 import {formulaFamily,hasAlchemicalSciences,ALCHEMICAL_SCIENCES,tinctureFormulaEligible} from '../alchemistClass';
 import grantData from '../../data/compendium/reviewed-formula-grants.json';
 
@@ -84,7 +85,10 @@ export function formulaGrantPools(pc:CharacterSheet):FormulaPool[]{
  if(hasAlchemicalSciences(pc)){
   for(let at=1;at<=pc.level;at++){
    const key=ALCHEMICAL_SCIENCES+'#formula-'+at;
-   pools.push({key,source:'Alchemical Sciences (level '+at+')',count:at===1?2:1,chosen:pc.grantedFormulas?.[key]??[],eligible:item=>tinctureFormulaEligible(item,at)&&(at!==1||item.l===1)});
+   // Evaluate ownership at the historical acquisition level, not the current
+   // sheet level: a later feat cannot increase earlier formula entitlements.
+   const discoveries=ownsReviewedClassFeat({...pc,side:'pc',level:at},{source:'feats:0FNLI8APwj9NsBDa',name:'Alchemical Discoveries',className:'investigator',level:4},true);
+   pools.push({key,source:'Alchemical Sciences (level '+at+')',count:at===1||discoveries?2:1,chosen:pc.grantedFormulas?.[key]??[],eligible:item=>tinctureFormulaEligible(item,at)&&(at!==1||item.l===1)});
   }
  }
  if(ownsRunicCrafter(pc))for(let at=4;at<=pc.level;at+=2){

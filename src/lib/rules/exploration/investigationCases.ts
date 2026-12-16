@@ -1,4 +1,5 @@
-import type {CharacterSheet,DailyResources,ExplorationHotspot} from '../../../types/pf2e';
+import {ownsInvestigationFeat,investigationRecallDegreeAdjustments} from '../integration/investigatorFeatContributions';
+import type {CharacterSheet,DailyResources,ExplorationHotspot,SkillKey} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {ownsActionSource} from './authoredSkillActions';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -14,8 +15,13 @@ function cases(daily:DailyResources|undefined){
  if(!Array.isArray(c.active)||!Array.isArray(c.dismissedToday)||c.active.length>2||!c.active.every(validTopic)||!c.dismissedToday.every(validTopic)||new Set([...c.active,...c.dismissedToday]).size!==c.active.length+c.dismissedToday.length)return;
  return c;
 }
-export function authoredInvestigationModifiers(actor:CharacterSheet,topic:string|undefined):NumericModifier[]{
+export function authoredInvestigationModifiers(actor:CharacterSheet,topic:string|undefined,skill?:SkillKey):NumericModifier[]{
+ // Authored topic IDs establish relevance; Thievery uses the acquired feat's specific permission.
+ if(skill==='thievery'&&!ownsInvestigationFeat({...actor,side:'pc'},'underworld'))return [];
  return owns(actor)&&validTopic(topic)&&cases(actor.daily)?.active.includes(topic)?[{source:PURSUE,type:'circumstance',value:actor.className==='Investigator'&&actor.level>=9?2:1}]:[];
+}
+export function authoredInvestigationRecallAdjustments(actor:CharacterSheet,context:TopicContext){
+ return investigationRecallDegreeAdjustments({...actor,side:'pc'},context.checkAction?.startsWith('recall-knowledge-')===true&&authoredInvestigationModifiers(actor,context.investigationTopicId).length>0);
 }
 /** Explicit authored questions/clues only. Automatic replacement of the
  * oldest active topic is the provisional UI policy when both slots are full.

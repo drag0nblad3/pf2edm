@@ -1,3 +1,4 @@
+import {championStartingWeaponAllowed} from '../lib/rules/progression/championDeity';
 import {dragonArcanaChoices} from '../lib/rules/spellcasting/dragonArcana';
 import {dirgePresetChoiceCount} from '../lib/reducedPreparedCasting';
 import {FighterWeaponMasteryField} from './FighterWeaponMasteryField';
@@ -70,7 +71,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                     onChange={(e) => setDraft({ ...draft, primaryWeaponId: e.target.value })}
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
-                    {WEAPON_CATALOG.map((w) => (
+                    {WEAPON_CATALOG.filter(w=>championStartingWeaponAllowed(draft,w.id)).map((w) => (
                       <option key={w.id} value={w.id}>
                         {w.name} (1d{w.die} {w.damageType}{w.isRanged ? ` · ${w.rangeIncrementFt} ft` : ''}){getClassWeaponRank(draft.className, draft.level, w.category, w.group, draft.fighterWeaponGroup, draft.subclassName) === 0 ? ' · Untrained (base)' : ''}
                       </option>
@@ -85,7 +86,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                     className="w-full px-3 py-2.5 min-h-[44px] rounded-md bg-[#11141B] border border-white/15 text-sm text-[#F3F4F6]"
                   >
                     <option value="">None</option>
-                    {WEAPON_CATALOG.map((w) => (
+                    {WEAPON_CATALOG.filter(w=>championStartingWeaponAllowed(draft,w.id)).map((w) => (
                       <option key={w.id} value={w.id}>
                         {w.name} (1d{w.die} {w.damageType}){getClassWeaponRank(draft.className, draft.level, w.category, w.group, draft.fighterWeaponGroup, draft.subclassName) === 0 ? ' · Untrained (base)' : ''}
                       </option>
