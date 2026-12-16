@@ -1,6 +1,6 @@
 import {runBrightsoulCases} from './ancestry-brightsoul.cases';
 import {finalizeEncounterInitiative} from '../src/lib/rules/combat/encounterEnemies';
-import {ambushAwarenessTiePriority} from '../src/lib/ancestryFeatEffects';
+import {ancestryInitiativeTiePriority} from '../src/lib/ancestryFeatEffects';
 import {ancestrySwimSpeed} from '../src/lib/rules/combat/waterMovement';
 import {projectOwnedAncestrySize} from '../src/lib/ancestryMovement';
 import {handyPawsRepairModifiers} from '../src/lib/rules/exploration/repairFeats';
@@ -284,10 +284,19 @@ assert.notEqual(ancestrySwimSpeed({...paddler,playerHeritage:'Other'}),15);
 assert.notEqual(ancestrySwimSpeed({...paddler,feats:[]}),15);
 assert.notEqual(ancestrySwimSpeed({...paddler,level:4}),15);
 
+const instincts={...owner('Elf','Other','Elven Instincts',5),id:'elf',initiative:15,initiativeStatistic:'stealth' as const,defeated:false,masterCombatantId:undefined,focusSpells:[]};
+const elfRival={...instincts,id:'elf-rival',side:'enemy' as const,feats:[]};
+assert.equal(ancestryInitiativeTiePriority(instincts),true);
+assert.equal(finalizeEncounterInitiative([elfRival,instincts])[0].id,'elf');
+assert.equal(finalizeEncounterInitiative([elfRival,{...instincts,initiativeStatistic:'perception'}])[0].id,'elf');
+assert.equal(finalizeEncounterInitiative([elfRival,{...instincts,level:4}])[0].id,'elf-rival');
+assert.equal(finalizeEncounterInitiative([elfRival,{...instincts,feats:[]}])[0].id,'elf-rival');
+assert.equal(finalizeEncounterInitiative([{...elfRival,initiative:16},instincts])[0].id,'elf-rival');
+
 runBrightsoulCases(owner('Human','Naari','Brightsoul'));
 const ambush={...owner('Goloma','Other','Ambush Awareness',5),id:'goloma',initiative:15,initiativeStatistic:'stealth' as const,defeated:false,masterCombatantId:undefined,focusSpells:[]};
 const rival={...ambush,id:'rival',side:'enemy' as const,feats:[]};
-assert.equal(ambushAwarenessTiePriority(ambush),true);
+assert.equal(ancestryInitiativeTiePriority(ambush),true);
 assert.equal(finalizeEncounterInitiative([rival,ambush])[0].id,'goloma');
 assert.equal(finalizeEncounterInitiative([ambush,rival])[0].id,'goloma');
 assert.equal(finalizeEncounterInitiative([rival,{...ambush,initiativeStatistic:'perception'}])[0].id,'goloma');
