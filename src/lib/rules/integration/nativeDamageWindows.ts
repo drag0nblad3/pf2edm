@@ -7,6 +7,7 @@ import {RESILIENT_CHASSIS,resilientChassisEligible,payResilientChassis} from './
 import {phaseFamiliarReactionChange,applyPhaseFamiliarReactionChange} from './witchHexEffects';
 import {consumeMagicShieldBlock,magicShieldHardnessFor} from './magicShieldBlock';
 import {reduceDamagePackets} from '../../damagePackets';
+import {orcFerocityEligible} from '../../ancestryReactions';
 
 export type DamageDecision=Pick<ReactionDecision,'windowId'|'choiceId'>;
 export class NativeDamageWindow {
@@ -57,7 +58,7 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    if(!fortuneAvailable||target.side!=='pc'||target.defeated||!Number.isSafeInteger(target.heroPoints)||target.heroPoints<1)return false;
    return postCheck(target,check,['fortune:hero-point'])==='fortune:hero-point';
   },
-  protect(state:readonly Combatant[],targetId:string,magical:boolean,packets:DamagePacket[],label:string,roll:DieRoller,mitigatedAmount?:number){
+  protect(state:readonly Combatant[],targetId:string,magical:boolean,packets:DamagePacket[],label:string,roll:DieRoller,mitigatedAmount?:number,lethality?:{critical?:boolean;nonlethal?:boolean}){
    const amount=mitigatedAmount??packets.reduce((n,p)=>n+p.amount,0);
    if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid damage response amount');
    let working=[...state],phaseFamiliarResistance:number|undefined,magicShieldHardness:number|undefined;
@@ -92,6 +93,13 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
      }
     }
    }
+   // Orc Ferocity: offered after any declined protection, on the actual post-IWR amount (as in Strikes).
+   // Only owners that pass lethality also apply the accepted reaction to the damage.
+   const after=working.find(c=>c.id===targetId);
+   if(lethality&&mitigatedAmount!==undefined&&phaseFamiliarResistance===undefined&&magicShieldHardness===undefined&&after&&
+    orcFerocityEligible(after,amount,lethality.critical===true,lethality.nonlethal===true)&&
+    offer('damage',after.id,'reaction:orc-ferocity',targetId,'damage.before',{window:'ferocity',amount,critical:lethality.critical===true,nonlethal:lethality.nonlethal===true,label}))
+    return {state:working,packets,orcFerocity:true as const};
    return {state:working,packets,phaseFamiliarResistance,magicShieldHardness};
   },
   /** Post-mitigation death uses this same ordered decision tape, including
