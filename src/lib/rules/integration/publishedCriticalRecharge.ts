@@ -2,7 +2,8 @@ import type {Combatant,EnemyAbility} from '../../../types/pf2e';
 import type {StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
 import {lookupCreature} from '../../bestiary';
-import {applySubtierTemplate,templateForCreature} from '../../pf2eRules';
+import {projectEnemyTemplate} from '../../pf2eRules';
+import {creatureTemplateAdjustment,validCreatureTemplate} from '../core/creatureTemplate';
 import {abilityResourceIssue,resetCoolingAbilityResource,validAbilityFrequency} from './abilityResources';
 import catalog from '../../../data/compendium/runtime-monster-save-abilities.json';
 
@@ -43,12 +44,11 @@ function boundCriticalRecharge(actor:Combatant,g:StrikeGeometry){
  const matches=g.encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
  if(matches.length!==1)return;
  const placed=matches[0],rootId=placed.compendiumId;
- if(!rootId||actor.id!=='comb-en-'+placed.id+'-'+g.encounter.enemies.indexOf(placed)||placed.appliedTemplate!==undefined&&!['weak','elite'].includes(placed.appliedTemplate))return;
+ if(!rootId)return;
  const p=profile(rootId,actor.abilities);
- if(!p||!profile(rootId,placed.abilities)||actor.monsterSaveRoot&&actor.monsterSaveRoot.parentId!==rootId)return;
- const effective=applySubtierTemplate(placed,templateForCreature(placed,g.encounter.creatureTemplates,'none'));
- const level=p.level+(effective.appliedTemplate==='elite'?1:effective.appliedTemplate==='weak'?-1:0);
- if((!placed.appliedTemplate&&placed.level!==p.level)||effective.level!==level||actor.level!==level)return;
+ if(!p||actor.monsterSaveRoot&&actor.monsterSaveRoot.parentId!==rootId)return;
+ const projection=projectEnemyTemplate(actor,g.encounter,p.level);
+ if(!projection||!profile(rootId,projection.effective.abilities))return;
  return {rootId,...p};
 }
 /** Called only after the final native Strike degree is critical success. */
@@ -78,7 +78,7 @@ export function applyPublishedCriticalRecharge(state:readonly Combatant[],change
   Object.keys(d).length!==4||typeof d.rootId!=='string'||typeof d.sourceId!=='string'||typeof d.encounterId!=='string'||typeof d.round!=='number'||!actor||actor.side!=='enemy'||!actor.sourceEnemyId)
   throw Error('Invalid critical recharge receipt');
  const p=profile(d.rootId,actor.abilities);
- if(!p||p.sourceId!==d.sourceId||Math.abs(actor.level-p.level)>1||actor.monsterSaveRoot&&actor.monsterSaveRoot.parentId!==d.rootId)throw Error('Unbound critical recharge source');
+ if(!p||p.sourceId!==d.sourceId||(actor.effectiveCreatureTemplate===undefined?Math.abs(actor.level-p.level)>1:!validCreatureTemplate(actor.effectiveCreatureTemplate)||actor.level!==creatureTemplateAdjustment(actor.effectiveCreatureTemplate,p.level).level)||actor.monsterSaveRoot&&actor.monsterSaveRoot.parentId!==d.rootId)throw Error('Unbound critical recharge source');
  const abilityResources=resetCoolingAbilityResource(actor.abilityResources,actor.id,p.key,p.policy,{encounterId:d.encounterId,round:d.round});
  if(!abilityResources)throw Error('No matching active recharge');
  return state.map(a=>a.id===actor.id?{...a,abilityResources}:a);
