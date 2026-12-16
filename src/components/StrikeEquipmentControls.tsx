@@ -4,6 +4,7 @@ import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLigh
 import {planEquipmentAction} from '../lib/rules/integration/equipmentActions';
 import {implementHeld,isThaumaturge} from '../lib/rules/integration/thaumaturge';
 import {availableHands,effectiveShieldHardness,raiseShieldActionCost} from '../lib/playerRules';
+import {publishedJoustingDie} from '../lib/weaponEquipmentFacts';
 import {weaponParryAC} from '../lib/rules/traits/weaponParry';
 
 export function StrikeEquipmentControls({context}:{context:TacticalBoardViewContext}){
@@ -19,6 +20,13 @@ export function StrikeEquipmentControls({context}:{context:TacticalBoardViewCont
                             </div>}
                             {isThaumaturge(activeCombatant)&&activeCombatant.thaumaturgeImplement&&activeCombatant.thaumaturgeImplement!=='weapon'&&<button type="button" className="w-full text-xs border rounded px-2 py-2 disabled:opacity-40" disabled={!canPay(activeCombatant,1)||!implementHeld(activeCombatant)&&availableHands(activeCombatant)<1} onClick={()=>dispatchEquipment(activeCombatant,implementHeld(activeCombatant)?'basic:stow':'basic:draw',{kind:'implement'})}>{implementHeld(activeCombatant)?'Stow':'Draw'} {activeCombatant.thaumaturgeImplement} implement (1◆)</button>}
                             {activeCombatant.heldWeaponHands&&<p className="text-xs text-[#9CA3AF]">Hands free: {availableHands(activeCombatant)}/2 · Draw and stow equipment for 1 action.</p>}
+                            {activeCombatant.weapons.filter(w=>publishedJoustingDie(w)!==undefined&&!!activeCombatant.heldWeaponHands?.[w.id]).map(w=>{
+                              const held=activeCombatant.heldWeaponHands![w.id],release=held===2,id=release?'basic:release-grip':'basic:grip-two',selection={kind:'weapon' as const,weaponId:w.id};
+                              if(release&&!activeCombatant.mountedOnId)return null;
+                              return <button key={'joust-grip:'+w.id} type="button" className="w-full text-xs border rounded px-2 py-2 disabled:opacity-40"
+                                disabled={(!release&&!canPay(activeCombatant,1))||planEquipmentAction(storedCombatants,activeCombatant.id,id,selection,boardStrikeGeometry()).route!=='resolver'}
+                                onClick={()=>dispatchEquipment(activeCombatant,id,selection)}>{release?'Release to one hand (free)':'Grip with two hands (1◆)'} · {w.name}</button>;
+                            })}
                             {!!activeCombatant.carriedItems?.length&&<details className="rounded border border-white/15 p-2 text-xs"><summary>Ordinary equipment</summary><div className="flex flex-wrap gap-1 pt-2">{activeCombatant.carriedItems.map(item=>{const held=!!activeCombatant.heldItemHands?.[item.id],id=held?'basic:stow':'basic:draw',selection={kind:'item' as const,itemId:item.id};return <button key={item.id} type="button" className="rounded border border-white/15 p-2 disabled:opacity-40" disabled={!canPay(activeCombatant,1)||planEquipmentAction(storedCombatants,activeCombatant.id,id,selection,boardStrikeGeometry()).route!=='resolver'} onClick={()=>dispatchEquipment(activeCombatant,id,selection)}>{held?'Stow':'Draw'} {item.name} (1◆)</button>;})}</div></details>}
                             <label className="flex items-center gap-2 text-xs text-[#9CA3AF]"><input type="checkbox" checked={nonlethalStrikes} onChange={e=>setNonlethalStrikes(e.target.checked)}/>Nonlethal attacks (−2 with a weapon that lacks the nonlethal trait)</label>
  </>);
