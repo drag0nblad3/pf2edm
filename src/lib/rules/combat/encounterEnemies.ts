@@ -25,7 +25,7 @@ import { hasCondition } from './conditionState';
 import type {RandomSource} from '../core/contracts';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {projectEnemyAttributes} from './actorAttributes';
-import {resolveCombatPerceptionCheck,resolveCombatPerceptionDC} from './statistics';
+import {resolveCombatPerceptionCheck,resolveCombatPerceptionDC,resolveStealthPerceptionDC} from './statistics';
 
 /** The same authored spawn gate is used by initial encounter-context contributions. */
 export function encounterEnemySpawns(enemy:EnemyStatblock,flags:ReadonlySet<string>):boolean{
@@ -153,7 +153,7 @@ export function applyPostSpawnExploration(
     const pcs = combatants.filter((c) => c.side === 'pc' && !c.masterCombatantId);
     combatants = combatants.map((c) => {
       if (c.side !== 'enemy' || typeof c.skills?.stealth !== 'number') return c;
-      const unaware = pcs.filter((p) => c.initiative >= resolveCombatPerceptionDC(p,c.id).dc);
+      const unaware = pcs.filter((p) => c.initiative >= resolveStealthPerceptionDC(p,c).dc);
       if (unaware.length === 0) return c;
       return { ...c, conditions: [...c.conditions, ...unaware.map((p) => ({ name: 'Undetected' as ConditionName, vsId: p.id }))] };
     });
