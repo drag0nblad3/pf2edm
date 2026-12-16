@@ -6985,6 +6985,64 @@
       "manualFollowups": [
         "Only initial emanation damage is automated. The source-owned moving aura, touch retaliation and repeated damage on Sustain remain manual."
       ]
+    },
+    {
+      "sourceId": "spells:c6CXH7WTxtS4D1Fi",
+      "sourceFingerprint": "bbbd771499190648b302822472a3e669ae7dc5214af0c0d41911e1cd4947aff8",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "CjxTPtyIljvUv1l0"
+          ],
+          "multiplier": 2
+        },
+        "failure": {
+          "packets": [
+            "CjxTPtyIljvUv1l0"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "CjxTPtyIljvUv1l0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "The initial force damage is automated. The one-use, degree-scaled reduction of the next healing effect within one minute remains manual."
+      ]
+    },
+    {
+      "sourceId": "spells:g4MAIQodRDVfNp1B",
+      "sourceFingerprint": "e573655e274c82daa1ba88b2ef6c6d28a80bfb94106f20a297e274f7fedd2541",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "Only immediate cold damage is automated. The source-owned persistent cold damage (ending when the spell ends), mutual concealment and Sustain remain manual."
+      ]
     }
   ]
 }
