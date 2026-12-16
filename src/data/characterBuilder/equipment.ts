@@ -55,21 +55,25 @@ const LEGACY_ARMOR_CATALOG: ArmorCatalogItem[] = [
 // overnight benefit and bundled undercoats/gauntlets are not claimed here.
 // Laminar's broken-armor adjustment is deferred until armor damage is owned;
 // Hindering's independent Speed penalty uses the shared armor speed primitive.
-// Aquadynamic uses the contextual armor check primitive; Adjusted remains gated.
-const ordinaryArmorTraits=new Set(['comfort','flexible','noisy','bulwark','laminar','hindering','aquadynamic','inscribed']);
+// Aquadynamic uses the contextual armor check primitive. Reviewed adjusted
+// armor preserves the permanent source statistics; applying/swapping armor
+// adjustments and timing the don/doff activity remain outside this projection.
+const ordinaryArmorTraits=new Set(['comfort','flexible','noisy','bulwark','laminar','hindering','aquadynamic','inscribed','adjusted']);
 function additionalBaseArmor(existing:readonly ArmorCatalogItem[]):ArmorCatalogItem[]{
  const nameKey=(name:string)=>name.toLowerCase().replace(/ armor$/,'');
  const ids=new Set(existing.map(a=>a.id)),names=new Set(existing.map(a=>nameKey(a.name)));
  const result:ArmorCatalogItem[]=[];
  for(const record of searchEquipment({type:'armor',maxLevel:1,commonOnly:true})){
   if(record.license!=='ORC'||!record.baseItem||!record.t.every(t=>ordinaryArmorTraits.has(t)))continue;
+  if(record.t.includes('adjusted')&&!['equipment:Hg7btiITMu6Zf2EU','equipment:bZHqPBdQjPS02Rd4'].includes(record.id))continue;
   const armor=mundaneArmorRecord(record),source=lookupEquipmentSourceMechanics(record.id);
   if(!armor||!source||!Array.isArray(source.system.rules)||source.system.rules.length)continue;
   // Splint mail has the same bundled undercoat/gauntlets as existing plate.
   // Admit its ordinary defense, not automatic acquisition of those pieces.
   if(source.sourceReferences?.length&&record.baseItem!=='splint-mail')continue;
   if(resolveEquipmentReference(undefined,[record.n],'armor')?.id!==record.id)continue;
-  const {checkPenalty,speedPenalty,strength}=record.stats;
+  const {checkPenalty,speedPenalty}=record.stats;
+  const strength=record.stats.strength??(record.category==='unarmored'&&checkPenalty===0&&speedPenalty===0?0:undefined);
   if(typeof checkPenalty!=='number'||!Number.isSafeInteger(checkPenalty)||checkPenalty>0||
      typeof speedPenalty!=='number'||!Number.isSafeInteger(speedPenalty)||speedPenalty>0||
      typeof strength!=='number'||!Number.isSafeInteger(strength))continue;
