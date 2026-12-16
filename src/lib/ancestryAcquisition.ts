@@ -185,6 +185,7 @@ export function iruxiClawUpgrade(feats:readonly ImportedFeat[],level:number,ance
 export {loreRows as legacyAncestryLoreRows};
 
 export const ancestryTrainingRows:readonly {feat:string;skill:SkillKey;sourceId?:string;replaceDuplicate?:boolean}[]=[
+ {feat:'Warren Navigator',sourceId:'feats:9Orkgjgfx8AILuqD',skill:'survival'},
  {feat:"Fascinated by Society",sourceId:'feats:NB8AiwWXLbOsKhOE',skill:'society'},
  {feat:"Knowledge of the Realm Before",sourceId:'feats:O8ZMCPp7jgDCN71m',skill:'nature'},
  {feat:"Knowledge of the Realm Before",sourceId:'feats:O8ZMCPp7jgDCN71m',skill:'stealth'},

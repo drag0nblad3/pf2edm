@@ -262,7 +262,9 @@ export interface AuthoredSocialContext {
   settlingDisputeWithPerson?:true;
   visibleActorIds?:string[];
   detectingInfluence?:'enchantment'|'possession';
-  selfDisguise?:{actorId:string;apparentAncestry:string;apparentTraits?:string[];concealsFeyLineage?:true;concealsElvenLineage?:true};
+  /** Author confirms sufficient residence in this exact settlement/district. */
+  localResidentActorIds?:string[];
+  selfDisguise?:{actorId:string;apparentAncestry:string;apparentTraits?:string[];concealsFeyLineage?:true;concealsElvenLineage?:true;passingAsLocalResident?:true};
 }
 export interface DialogueOption extends FlagGate {
   socialContext?:AuthoredSocialContext;

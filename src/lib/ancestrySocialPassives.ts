@@ -153,6 +153,7 @@ function contextualSocialModifiers(actor:Owner,skill:string,action:string,contex
   {feat:'Auf Fadrim',sourceId:'feats:IfBhcpCX8WZSP1qP',trait:'fadrim',minimumLevel:1,value:2,applies:impersonating&&disguise?.concealsFeyLineage===true&&(apparent===ancestryIdentity(actor.ancestry)||disguise.apparentTraits?.some(t=>t.trim().toLowerCase()==='fey'))},
   {feat:'Feathered Cloak',sourceId:'feats:zwqawaXccARDV0jL',trait:'strix',minimumLevel:5,value:2,applies:impersonating&&apparent!=='strix'},
   {feat:'Childlike Plant',sourceId:'feats:rypk6QBqwz9biJuF',trait:'leshy',minimumLevel:1,value:4,applies:impersonating&&apparent==='human'&&['chrysanthemum leshy','peachchild leshy'].includes(heritage)},
+  {feat:'Social Camouflage',sourceId:'feats:ttgv3PPCJLeI5pUL',trait:'vishkanya',minimumLevel:1,value:1,applies:impersonating&&disguise?.passingAsLocalResident===true&&!!actor.id&&context.localResidentActorIds?.includes(actor.id)===true},
   {feat:'Round Ears',sourceId:'feats:ecJms2jtd6cZ5rQK',trait:'aiuvarin',minimumLevel:1,value:4,applies:impersonating&&disguise?.concealsElvenLineage===true},
  ] as const;
  return rows.filter(row=>row.applies&&matchesAncestryFeat([row.trait],actor.ancestry,actor.heritage)&&
