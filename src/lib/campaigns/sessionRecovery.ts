@@ -182,7 +182,9 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const assured=mode==='assurance'||mode==='nature-assurance';
     if(!canTreatWoundsTargets(restClock,practitioner,targets.map(p=>p.id),skill))return;
     const rank = effectiveExplorationSkillRank(practitioner,skill)??0;
-    const mod=recoveryMedicineModifier(practitioner,toolkit,mode,rank,'freshMedicineIngredients' in currentNode&&currentNode.freshMedicineIngredients===true,'wildernessMedicine' in currentNode&&currentNode.wildernessMedicine===true);
+    const patientModifiers=new Map(targets.map(patient=>[patient.id,recoveryMedicineModifier(practitioner,toolkit,mode,rank,'freshMedicineIngredients' in currentNode&&currentNode.freshMedicineIngredients===true,'wildernessMedicine' in currentNode&&currentNode.wildernessMedicine===true,liveParty.find(p=>p.id===patient.id))] as const));
+    // Ward Medic shares a d20 and DC, not a target-specific status penalty.
+    const mod=Math.min(...patientModifiers.values());
     const fixed=assuranceResult(practitioner,skill,practitioner.level,rank);
     if(assured&&fixed===undefined)return;
     if(mode==='risky-surgery'&&(targets.length!==1||!canUseRiskySurgery(practitioner,rank,partyHp[targets[0].id]??targets[0].maxHp)))return;
@@ -191,9 +193,12 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       : chooseMedicineTier(mod+(mode==='risky-surgery'?2:0),rank);
     // Surgery damage precedes treatment; Assurance consumes no d20.
     const surgeryDamage=mode==='risky-surgery'?rollFormula('1d8').total:0;
-    const check=treatWoundsDegree(mode,mod,tier.dc,assured?undefined:rollD20(),fixed);
+    const natural=assured?undefined:rollD20();
+    const check=treatWoundsDegree(mode,patientModifiers.get(targets[0].id)!,tier.dc,natural,fixed);
     const deg=check.degree;
     const results=targets.map(patient=>{
+      const patientCheck=treatWoundsDegree(mode,patientModifiers.get(patient.id)!,tier.dc,natural,fixed);
+      const deg=patientCheck.degree;
       let heal=0;
       if(deg==='criticalSuccess')heal=rollFormula('4d8').total+tier.bonus;
       else if(deg==='success')heal=rollFormula('2d8').total+tier.bonus;
@@ -202,10 +207,11 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       heal+=medicineHealingBonus(patient,deg,medicHealingBonus(practitioner,tier.dc));
       const snackBonus=hillockTreatWoundsBonus(patient,deg,snack);
       heal+=snackBonus;
-      return {patient,heal,snackBonus};
+      return {patient,heal,snackBonus,check:patientCheck};
     });
-    const success=deg==='success'||deg==='criticalSuccess';
-    const settled=new Map(results.map(({patient,heal})=>[patient.id,settleTreatmentVitality(patient,partyHp[patient.id]??patient.maxHp,partyConditions[patient.id]??[],heal,surgeryDamage,success,sessionDeathMaximum(patient),{sheet:patient,daily:partyDaily[patient.id]??patient.daily})]));
+    const success=results.some(r=>r.check.degree==='success'||r.check.degree==='criticalSuccess');
+    const split=results.some(r=>r.check.total!==check.total||r.check.degree!==deg);
+    const settled=new Map(results.map(({patient,heal,check})=>[patient.id,settleTreatmentVitality(patient,partyHp[patient.id]??patient.maxHp,partyConditions[patient.id]??[],heal,surgeryDamage,check.degree==='success'||check.degree==='criticalSuccess',sessionDeathMaximum(patient),{sheet:patient,daily:partyDaily[patient.id]??patient.daily})]));
     setPartyDaily(prev=>({...prev,...Object.fromEntries([...settled].flatMap(([id,result])=>result.daily?[[id,result.daily]]:[]))}));
     setPartyHp(prev=>({...prev,...Object.fromEntries([...settled].map(([id,result])=>[id,result.hp]))}));
     setPartyConditions(prev=>({...prev,...Object.fromEntries([...settled].map(([id,result])=>[id,result.conditions]))}));
@@ -215,10 +221,10 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const names=targets.map(p=>p.name).join(', ');
     const line=practitioner.name+' Treat Wounds'+(targets.length>1?' (Ward Medic)':'')+
       (assured?' (Assurance)':mode==='risky-surgery'?' (Risky Surgery)':'')+' on '+names+
-      ' ('+(skill==='nature'?'Nature':'Medicine')+' '+check.total+' vs DC '+tier.dc+' → '+degreeLabel(deg)+'): '+
+      (split?' (shared roll '+natural+' vs DC '+tier.dc+'): ':' ('+(skill==='nature'?'Nature':'Medicine')+' '+check.total+' vs DC '+tier.dc+' → '+degreeLabel(deg)+'): ')+
       (surgeryDamage?'Surgery deals '+surgeryDamage+' slashing damage first; ':'')+
-      results.map(({patient,heal,snackBonus})=>patient.name+' '+(heal>=0?'+':'')+heal+' HP'+(snackBonus?' (snack +'+snackBonus+')':'')).join('; ')+
-      (success?', wounded removed':'')+'. Immunity '+immunity+' min from activity start.'+
+      results.map(({patient,heal,snackBonus,check})=>patient.name+(split?' ('+check.total+' → '+degreeLabel(check.degree)+')':'')+' '+(heal>=0?'+':'')+heal+' HP'+(snackBonus?' (snack +'+snackBonus+')':'')).join('; ')+
+      (success?(split?', wounded removed on successful targets':', wounded removed'):'')+'. Immunity '+immunity+' min from activity start.'+
       (parallelNotes.length?' Meanwhile: '+parallelNotes.join('; ')+'.':'');
     setShortRestsAtNode(prev=>({...prev,[currentNode.id]:(prev[currentNode.id]??0)+1}));
     let nextClock=takeShortRest(restClock,practitioner.name+' spends 10 minutes treating '+names+'.');
