@@ -30,7 +30,7 @@ export interface PendingStrikeDamage { tigerPushWeaponId?:string; aquaticResista
 export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority,geometry?:StrikeGeometry){
  const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
  const roll=dieRollerFromRandom(random);
- const input=strikeDamageInput(plan,geometry?.nowSeconds);
+ const input=strikeDamageInput(plan,geometry?.nowSeconds,geometry?.tileMap);
  const authority=directRegenerationDamageAuthority(regeneration,plan.targetId,!!plan.boneArmor);
  const settledDamage=applyCombatDamage([...state],input,plan.turnOwnerId,sides=>{const n=roll(sides);recoveryDice.push(n);return n;},authority);
  const metalWeapon=geometry&&instance.mode==='ordinary'&&instance.actionId===STRIKE&&!plan.lifelinkOwnerId&&!plan.sacrifice&&!plan.splashFollowup&&plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined;
