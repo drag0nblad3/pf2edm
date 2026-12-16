@@ -4,6 +4,7 @@ import {floodStanceRemaining,endFloodStance} from '../../earlyClassFeatures';
 import type {Combatant,GridTile} from '../../../types/pf2e';
 import {startHoldingBreath,endBreathTurn,restoreBreathing,settleBreathLoss,extendBreathCapacity,type BreathEffect} from '../effects/breath';
 import {ownedBreathCapacity} from '../imports/ownedVitalityRuntime';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {recordedActorAttribute} from '../combat/actorAttributes';
 import {submergedWaterFootprint} from '../combat/waterMovement';
 import {resolveEffectSave} from '../combat/statistics';
@@ -55,7 +56,12 @@ function reconcileBreathState(a:Combatant,submerged:boolean):Combatant{
   const restored=restoreBreathing(a.aquaticBreath,a.id,true);
   return restored?effects({...a,aquaticBreath:undefined},restored.effects):a;
  }
- const modifier=con(a)!,ordinary=Math.max(ownedBreathCapacity(a,Math.max(0,5+modifier)),publishedMonsterBreathCapacity(a)??0),flood=floodStanceRemaining(a);
+ const modifier=con(a)!,base=Math.max(0,5+modifier);
+ // The published Like a Fish in Water breath clause has no corresponding
+ // Foundry rule element. Bind it to the exact acquired archetype grant and
+ // the ordinary air budget, alongside the existing capacity upgrades.
+ const marineCapacity=ownedArchetypeGrant(a,'likeFishInWater')?base*2:base;
+ const ordinary=Math.max(ownedBreathCapacity(a,base),marineCapacity,publishedMonsterBreathCapacity(a)??0),flood=floodStanceRemaining(a);
  if(a.aquaticBreath){
   const s=a.aquaticBreath;
   if(!s.remaining)return ensureAquaticUnconscious(a);
