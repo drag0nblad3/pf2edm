@@ -128,6 +128,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   }
 
   const loremaster=ownedArchetypeGrant(actor,'loremaster');
+  const gossip=ownedArchetypeGrant(actor,'gossipLore');
   const bardic=bardicLoreModifier(actor);
   if(bardic!==undefined){
     const bardicRows=actor.lores?.filter(l=>l.name.trim().toLowerCase()==='bardic lore')??[];
@@ -141,7 +142,8 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   for (const lore of combatTemporaryLores(actor)) {
     const subject=normalizeLoreSubject(lore.name);
     if(!subject||subject==='bardic')continue;
-    const universal=subject==='loremaster'&&!!loremaster||subject==='esoteric'&&actor.className?.trim().toLowerCase()==='thaumaturge';
+    const universal=subject==='loremaster'&&!!loremaster||subject==='gossip'&&!!gossip||subject==='esoteric'&&actor.className?.trim().toLowerCase()==='thaumaturge';
+    const gossipRankBonus=subject==='gossip'&&gossip&&actor.skillRanks?.society===8&&lore.profRank===2?2:0;
     const tier=recallLoreTier(target,lore.name)??(tacticalAcumenLore(actor,lore,target.traits)?'unspecific':undefined);
     const warfareQuestions=!tier&&!universal&&subject==='warfare'?warfareExpertiseRecallQuestions(actor):undefined;
     if(universal||tier||warfareQuestions){
@@ -150,7 +152,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
       options.push({
         id: `lore:${lore.name}`,
         label: lore.name,
-        modifier: lore.modifier+stackModifiers([...combatWornLoreModifiers(actor,subject,lore),...subjectModifiers,...reportModifiers(actor,target,lore.profRank),...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore','recall-knowledge'),
+        modifier: lore.modifier+gossipRankBonus+stackModifiers([...combatWornLoreModifiers(actor,subject,lore),...subjectModifiers,...reportModifiers(actor,target,lore.profRank),...combatConditionCandidates(actor,'skill-mental','int'),...timedConsumableSkillModifiers(actor.conditions,'lore','recall-knowledge'),
           {source:'Outwit',type:'circumstance',value:outwitBonus},...investigationModifiers,
           {source:'Combat Assessment',type:'circumstance',value:assessmentBonus},{source:'Tome implement',type:'circumstance',value:tomeBonus},
           {source:'Lantern implement',type:'status',value:lanternBonus}]).total,
@@ -380,7 +382,7 @@ function resolveRecallKnowledgeInner(
 
   if (degree === 'failure') {
     // Dubious Knowledge feat (PF2e RAW): on a failure, get 1 true and 1 false fact!
-    if (hasDubiousKnowledge(actor)) {
+    if (hasDubiousKnowledge(actor)||loreName!==undefined&&normalizeLoreSubject(loreName)==='gossip'&&!!ownedArchetypeGrant(actor,'gossipLore')) {
       const trueRes = buildTrueAnswer(target, primaryQuestion, false);
       const falseText = buildFalseAnswer(target, primaryQuestion);
       const pair =
