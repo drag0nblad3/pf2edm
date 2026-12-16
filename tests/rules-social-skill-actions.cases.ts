@@ -246,7 +246,7 @@ assert.equal(noTrick.snapshot.state[0].actionsRemaining,3);
 // attack or a free-hand exemption for any other maneuver.
 {
  const feat=socialFeat('Cheaters Always Prosper','Class',4);
- const sword={id:'trick-sword',name:'Longsword',handsRequired:1,attackHands:1,traits:[],isRanged:false,reachFt:5} as Combatant['weapons'][number];
+ const sword:Combatant['weapons'][number]={id:'trick-sword',name:'Longsword',group:'sword',weaponCategory:'martial',attackBonus:8,damageDice:1,damageDie:8,damageBonus:3,damageType:'slashing',propertyRunes:[],handsRequired:1,attackHands:1,traits:[],isRanged:false,reachFt:5};
  const fighter:Combatant={...trickActor,className:'Fighter',level:4,feats:[...trickActor.feats!,feat],
   weapons:[sword],heldWeaponHands:{[sword.id]:1},shieldHeld:true,shield:base.shield,freeHands:0};
  const native=(a:Combatant,die=.45)=>trick(die,initialCombatantSnapshot([a,trickTarget]));
