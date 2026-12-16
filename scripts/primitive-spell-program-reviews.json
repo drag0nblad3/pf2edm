@@ -7035,10 +7035,19 @@
         "base": 1,
         "increment": 1,
         "die": 8,
-        "duration": null
+        "duration": {
+          "value": 1,
+          "unit": "round"
+        }
       },
       "manualFollowups": [
-        "Choose and end one applicable persistent acid, bleed, fire, poison, or void damage source manually. Apply the target's obvious concealment until the beginning of its next turn; it cannot be used to Hide. These riders are not automated. The unbounded temporary HP pool uses the existing combat lifetime; daily-preparation expiration across encounters has not been verified."
+        "Choose and end one applicable persistent acid, bleed, fire, poison, or void damage source manually. Apply the target's obvious concealment until the beginning of its next turn; it cannot be used to Hide. These riders are not automated. Temporary HP uses the linked Foundry effect's one-round turn-start lifetime on the ordinary origin clock; recipient-turn synchronization with concealment is not yet verified."
+      ],
+      "dependencies": [
+        {
+          "id": "spell-effects:Ore1RvtyWdioF5QW",
+          "fingerprint": "dd0d51b30aeb3b53e20b6e84754b39429fa473eeea00ca6f5e1c0e95e21c42d0"
+        }
       ]
     }
   ]
