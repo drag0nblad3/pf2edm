@@ -242,6 +242,29 @@ assert.equal(repeatTrick.snapshot.state[0].attacksThisTurn,2);
 const noTrick=trick(.99,initialCombatantSnapshot([{...trickActor,feats:[]},trickTarget]));
 assert.equal(noTrick.snapshot.state[0].actionsRemaining,3);
 
+// Fighter feat extends the ordinary native Dirty Trick action, not a second
+// attack or a free-hand exemption for any other maneuver.
+{
+ const feat=socialFeat('Cheaters Always Prosper','Class',4);
+ const sword={id:'trick-sword',name:'Longsword',handsRequired:1,attackHands:1,traits:[],isRanged:false,reachFt:5} as Combatant['weapons'][number];
+ const fighter:Combatant={...trickActor,className:'Fighter',level:4,feats:[...trickActor.feats!,feat],
+  weapons:[sword],heldWeaponHands:{[sword.id]:1},shieldHeld:true,shield:base.shield,freeHands:0};
+ const native=(a:Combatant,die=.45)=>trick(die,initialCombatantSnapshot([a,trickTarget]));
+ const result=native(fighter);
+ assert.equal(result.snapshot.state[0].actionsRemaining,2);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(result.snapshot.state[1].conditions.find(c=>c.name==='Clumsy')?.durationRounds,1);
+ assert.equal(result.snapshot.state[0].heldWeaponHands?.[sword.id],1);
+ assert.equal(native({...fighter,feats:trickActor.feats}).snapshot.state[0].actionsRemaining,3);
+ assert.equal(native({...fighter,className:'Rogue'}).snapshot.state[0].actionsRemaining,3);
+ assert.equal(native({...fighter,level:3}).snapshot.state[0].actionsRemaining,3);
+ assert.equal(native({...fighter,weapons:[{...sword,isRanged:true}]}).snapshot.state[0].actionsRemaining,3);
+ const failed=native(fighter,0);
+ assert.ok(failed.snapshot.state[0].conditions.some(c=>c.name==='Prone'));
+ assert.equal(failed.snapshot.state[0].heldWeaponHands?.[sword.id],1);
+}
+
+
 
 // Native paid opposed checks carry the registered action and actual target
 // traits into the existing worn-item and creature-context modifier stack.
