@@ -1,3 +1,5 @@
+import {ownsInvestigationFeat,investigationFeatBindings} from './investigatorFeatContributions';
+import type {NumericModifier} from '../resolution/modifiers';
 import type {GridTile} from '../../../types/pf2e';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {timedActionReady,spendTimedAction} from './timedActionCooldown';
@@ -27,6 +29,13 @@ export function assignDefaultInvestigation(state:Combatant[],ambush:boolean):Com
 /** Only callers that establish a relevant investigative check use this bonus. */
 export function investigationCheckModifier(actor:Combatant,targetId:string):number{
  return ownsInvestigation(actor)&&actor.investigationTargetId===targetId&&!!targetId?(actor.className==='Investigator'&&actor.level>=9?2:1):0;
+}
+
+/** Actual effect origin must be the active investigated creature. No global save bonus. */
+export function investigationSaveModifiers(actor:Combatant,originId:string|undefined):NumericModifier[]{
+ if(!originId||!ownsInvestigationFeat(actor,'readiness'))return [];
+ const value=investigationCheckModifier(actor,originId);
+ return value?[{source:investigationFeatBindings.readiness.source,type:'circumstance',value}]:[];
 }
 
 const CLUE_IN='actions:25WDi1cVUrW92sUj';
