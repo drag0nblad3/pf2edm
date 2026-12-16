@@ -476,3 +476,18 @@ verifyPassiveConcealment(lockActor);
  assert.equal(resolveExplorationAttempt({...history,investigationTopicId:'other'},check,()=>1)?.check?.degree,'criticalFailure');
  assert.equal(resolveExplorationAttempt(history,resolveExplorationCheck(history,[owner],'auto'),()=>1)?.check?.degree,'criticalFailure');
 }
+
+ // Acrobatic Performer uses the actual substituted statistic and requires
+ // training in both skills for the bonus, not merely the alternative check.
+ {
+  const feat=classifyImportedFeat('Acrobatic Performer','Skill',1);
+  const actor={...lockActor,feats:[feat],skills:{...lockActor.skills,acrobatics:{profRank:2 as const,modifier:10},performance:{profRank:2 as const,modifier:4}}};
+  const dance:ExplorationHotspot={id:'acrobatic-performer',label:'Acrobatic dance',description:'Perform a dance for the audience',skill:'performance',checkAction:'perform',performanceSpecialty:'dance',dc:15,outcomes:{success:'Applause',failure:'Unimpressed'}};
+  const picked=resolveExplorationCheck(dance,[actor],'auto');
+  assert.equal(picked?.actionSkill,'acrobatics');
+  const untrained={...actor,skills:{...actor.skills,performance:{profRank:0 as const,modifier:0}}};
+  const other=resolveExplorationCheck(dance,[untrained],'auto');
+  assert.equal(other?.actionSkill,'acrobatics');
+  assert.equal(picked!.modifier,other!.modifier+1);
+  assert.equal(resolveExplorationCheck(dance,[{...actor,feats:[]}],'auto')?.actionSkill,'performance');
+ }
