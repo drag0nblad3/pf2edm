@@ -324,3 +324,33 @@ import {championBlessingOptions} from '../src/lib/campaigns/championBlessingAdva
  assert.equal(blessedSwiftnessSpeed({...swift,feats:[]}),0);
  assert.equal(blessedSwiftnessSpeed({...swift,feats:swift.feats?.map(f=>f.name==='Blessed Swiftness'?{...f,publishedFeatSourceId:'class-features:wrong'}:f)}),0);
 }
+
+// A free Escape uses the same scoped statistic, MAP and roll rewards as an
+// ordinary Escape, rather than an unmodified skill roll.
+import {escapeRolledStatistic} from '../src/lib/rules/integration/conditionRecoveryActions';
+{
+ const hold={name:'Grabbed',sourceId:enemy.id,spellDC:10} as const;
+ const ally:Combatant={...protectedActor,x:2,y:2,attacksThisTurn:2,reactionAvailable:false,conditions:[hold,{name:'Guidance'},{name:'Guidance Armed'}]};
+ const foe:Combatant={...enemy,x:3,y:2};
+ const projected={...ally,attacksThisTurn:0};
+ const best=Math.max(escapeRolledStatistic(projected,hold,[ally,foe],'athletics').total,escapeRolledStatistic(projected,hold,[ally,foe],'acrobatics').total);
+ const bound={...hold,spellDC:10+best};
+ const guided={...ally,conditions:[bound,...ally.conditions.slice(1)]};
+ const result=settleLiberatingFollowup([guided,foe],guided.id,foe.id,foe.id,10,encounter,new Map()).find(c=>c.id===guided.id)!;
+ assert.ok(!result.conditions.some(c=>c.name==='Grabbed'));
+ assert.ok(!result.conditions.some(c=>c.name==='Guidance'||c.name==='Guidance Armed'));
+ assert.equal(result.attacksThisTurn,2);
+ assert.equal(result.actionsRemaining,guided.actionsRemaining);
+ assert.equal(result.reactionAvailable,false);
+ const ownBest=Math.max(escapeRolledStatistic(guided,bound,[guided,foe],'athletics').total,escapeRolledStatistic(guided,bound,[guided,foe],'acrobatics').total);
+ const ownBound={...bound,spellDC:Math.max(1,10+ownBest)};
+ const own={...guided,conditions:[ownBound,...guided.conditions.slice(1)]};
+ const ownResult=settleLiberatingFollowup([own,foe],own.id,foe.id,own.id,10,encounter,new Map()).find(c=>c.id===own.id)!;
+ assert.equal(ownResult.attacksThisTurn,3);
+ assert.equal(ownResult.actionsRemaining,own.actionsRemaining);
+ const locked={...guided,escapeLockedThisTurn:true};
+ const noRoll=settleLiberatingFollowup([locked,foe],locked.id,foe.id,foe.id,10,encounter,new Map()).find(c=>c.id===locked.id)!;
+ assert.ok(noRoll.conditions.some(c=>c.name==='Grabbed'));
+ assert.ok(noRoll.conditions.some(c=>c.name==='Guidance'));
+ assert.equal(noRoll.attacksThisTurn,2);
+}
