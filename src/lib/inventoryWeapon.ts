@@ -3,6 +3,7 @@ import {sturdyShieldTier} from './rules/progression/champion';
 import type { AttributeKey, CharacterSheet, ProficiencyRank, WeaponAttack, ShieldProfile, WeaponGroup } from '../types/pf2e';
 import type { WeaponCatalogItem } from '../data/characterBuilder/types';
 import { WEAPON_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
+import {acquiredPublishedBaseWeapon} from '../data/characterBuilder/publishedBaseWeapons';
 import { getWeaponSpecializationBonus } from './pf2eClassProgression';
 import { nativeAncestryWeaponRank } from './ancestryFeatEffects';
 import { rogueRacketName } from './rules/integration/sneakAttack';
@@ -78,8 +79,9 @@ export function mundaneWeaponProfile(item:WeaponCatalogItem, id:string, classNam
 /** Only reviewed, mundane catalog weapons with a reproducible class baseline.
  * Other acquired gear remains recorded for manual review, not a guessed Strike. */
 export function acquiredMundaneWeapon(pc:CharacterSheet, record:EquipmentRecord|undefined, name:string, id:string):WeaponAttack|undefined {
-  const item=WEAPON_CATALOG.find(w=>w.name.toLowerCase()===name.toLowerCase()&&w.category!=='unarmed');
-  if(!item||!record||item.sourceId&&item.sourceId!==record.id||record.type!=='weapon'||record.l>0||record.n.toLowerCase()!==name.toLowerCase()||record.category!==item.category||record.group!==item.group)return;
+  if(!record||record.type!=='weapon'||record.l!==0||record.n.toLowerCase()!==name.toLowerCase())return;
+  const item=WEAPON_CATALOG.find(w=>w.name.toLowerCase()===name.toLowerCase()&&w.category!=='unarmed')??acquiredPublishedBaseWeapon(record);
+  if(!item||item.sourceId&&item.sourceId!==record.id||record.category!==item.category||record.group!==item.group)return;
   if(pc.source!=='builder'||!classSourceFacts(pc.className)||unsupportedWeaponTraining(pc))return;
   const input={...item,equipmentSourceId:record.id};
   const rank=nativeAncestryWeaponRank(pc.className,pc.level,input,pc.feats,pc.fighterWeaponGroup,pc.subclass);
@@ -103,7 +105,8 @@ export function acquiredSturdyShield(record:EquipmentRecord|undefined,name:strin
 export function acquiredCatalogWeapon(pc:CharacterSheet,w:WeaponAttack):WeaponCatalogItem|undefined {
   if(!w.id.startsWith('wpn-inv-')||pc.source!=='builder')return;
   const record=resolveEquipmentReference(w.equipmentSourceId,[],'weapon');
-  return record&&WEAPON_CATALOG.find(item=>item.name.toLowerCase()===record.n.toLowerCase()&&item.category===record.category&&item.group===record.group);
+  if(!record)return;
+  return WEAPON_CATALOG.find(item=>item.name.toLowerCase()===record.n.toLowerCase()&&item.category===record.category&&item.group===record.group&&(!item.sourceId||item.sourceId===record.id))??acquiredPublishedBaseWeapon(record);
 }
 
 /** Recompute only the mundane base delta, retaining owned potency, dice, runes and identity. */
