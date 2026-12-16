@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`1eae59f529`](https://github.com/drag0nblad3/pf2edm/commit/1eae59f529a10b6facf729a8df1b02e7de5c2e1d). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`44d1f5578b`](https://github.com/drag0nblad3/pf2edm/commit/44d1f5578b386b65af1a212d5ac3f4d1e5b52864). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -9,7 +9,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 ## Playable catalog by category
 | Group | Total | Engine | Legacy | Partial | Manual | Unimplemented | Unverified |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| All playable | 3548 | 3 | 0 | 297 | 3 | 3 | 3242 |
+| All playable | 3548 | 3 | 0 | 300 | 3 | 3 | 3239 |
 | familiar/familiar | 78 | 0 | 0 | 0 | 0 | 0 | 78 |
 | familiar/master | 6 | 0 | 0 | 0 | 0 | 0 | 6 |
 | feat/ancestry | 964 | 0 | 0 | 99 | 0 | 0 | 865 |
@@ -18,7 +18,7 @@ Engine/legacy require reviewed whole-entry evidence, partial means a reviewed or
 | feat/general | 27 | 0 | 0 | 1 | 0 | 0 | 26 |
 | feat/skill | 156 | 0 | 0 | 0 | 0 | 0 | 156 |
 | spell/cantrip | 117 | 0 | 0 | 10 | 0 | 0 | 107 |
-| spell/focus | 292 | 0 | 0 | 36 | 3 | 0 | 253 |
+| spell/focus | 292 | 0 | 0 | 39 | 3 | 0 | 250 |
 | spell/ranked | 577 | 0 | 0 | 58 | 0 | 0 | 519 |
 
 ## Production implementation discovery (independent of verification)
@@ -220,7 +220,7 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Archive / heritages / group Yaksha | 6 | 2 | 1 | 0 | 3 | 0 | 0 | 3 | 3 | 4 |
 | Archive / heritages / group Yaoguai | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / level unlevelled | 357 | 122 | 24 | 0 | 211 | 0 | 0 | 146 | 146 | 175 |
-| Playable / All | 3548 | 186 | 322 | 269 | 2771 | 3 | 300 | 842 | 542 | 2893 |
+| Playable / All | 3548 | 186 | 323 | 278 | 2761 | 3 | 303 | 852 | 549 | 2978 |
 | Playable / ancestry | 964 | 111 | 89 | 85 | 679 | 0 | 99 | 341 | 242 | 376 |
 | Playable / ancestry / group aiuvarin | 6 | 1 | 3 | 0 | 2 | 0 | 0 | 4 | 4 | 6 |
 | Playable / ancestry / group anadi | 8 | 2 | 0 | 1 | 5 | 0 | 0 | 3 | 3 | 3 |
@@ -342,25 +342,25 @@ DNI excluded from implementation groups: 307 exact source IDs, 0 additional rows
 | Playable / class / level 4 | 253 | 7 | 15 | 2 | 229 | 3 | 4 | 25 | 21 | 36 |
 | Playable / familiar | 78 | 3 | 0 | 0 | 75 | 0 | 0 | 3 | 3 | 3 |
 | Playable / familiar / level unlevelled | 78 | 3 | 0 | 0 | 75 | 0 | 0 | 3 | 3 | 3 |
-| Playable / focus | 292 | 0 | 7 | 52 | 233 | 0 | 36 | 61 | 25 | 587 |
-| Playable / focus / level 1 | 205 | 0 | 7 | 37 | 161 | 0 | 26 | 46 | 20 | 449 |
+| Playable / focus | 292 | 0 | 7 | 57 | 228 | 0 | 39 | 66 | 27 | 636 |
+| Playable / focus / level 1 | 205 | 0 | 7 | 39 | 159 | 0 | 27 | 48 | 21 | 471 |
 | Playable / focus / level 2 | 21 | 0 | 0 | 2 | 19 | 0 | 0 | 2 | 2 | 20 |
-| Playable / focus / level 3 | 66 | 0 | 0 | 13 | 53 | 0 | 10 | 13 | 3 | 118 |
+| Playable / focus / level 3 | 66 | 0 | 0 | 16 | 50 | 0 | 12 | 16 | 4 | 145 |
 | Playable / general | 27 | 0 | 1 | 4 | 22 | 0 | 1 | 6 | 5 | 6 |
 | Playable / general / level 1 | 15 | 0 | 0 | 4 | 11 | 0 | 1 | 5 | 4 | 5 |
 | Playable / general / level 3 | 12 | 0 | 1 | 0 | 11 | 0 | 0 | 1 | 1 | 1 |
 | Playable / master | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | Playable / master / level unlevelled | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
-| Playable / ranked | 577 | 0 | 0 | 90 | 487 | 0 | 58 | 93 | 35 | 1043 |
-| Playable / ranked / group arcane | 402 | 0 | 0 | 66 | 336 | 0 | 46 | 68 | 22 | 799 |
-| Playable / ranked / group divine | 215 | 0 | 0 | 26 | 189 | 0 | 16 | 27 | 11 | 308 |
-| Playable / ranked / group occult | 329 | 0 | 0 | 43 | 286 | 0 | 33 | 46 | 13 | 496 |
-| Playable / ranked / group primal | 340 | 0 | 0 | 53 | 287 | 0 | 31 | 53 | 22 | 612 |
-| Playable / ranked / level 1 | 185 | 0 | 0 | 34 | 151 | 0 | 17 | 37 | 20 | 431 |
+| Playable / ranked | 577 | 0 | 0 | 94 | 483 | 0 | 58 | 97 | 39 | 1077 |
+| Playable / ranked / group arcane | 402 | 0 | 0 | 68 | 334 | 0 | 46 | 70 | 24 | 821 |
+| Playable / ranked / group divine | 215 | 0 | 0 | 28 | 187 | 0 | 16 | 29 | 13 | 320 |
+| Playable / ranked / group occult | 329 | 0 | 0 | 45 | 284 | 0 | 33 | 48 | 15 | 508 |
+| Playable / ranked / group primal | 340 | 0 | 0 | 55 | 285 | 0 | 31 | 55 | 24 | 634 |
+| Playable / ranked / level 1 | 185 | 0 | 0 | 37 | 148 | 0 | 17 | 40 | 23 | 456 |
 | Playable / ranked / level 2 | 212 | 0 | 0 | 30 | 182 | 0 | 20 | 30 | 10 | 332 |
-| Playable / ranked / level 3 | 180 | 0 | 0 | 26 | 154 | 0 | 21 | 26 | 5 | 280 |
-| Playable / skill | 156 | 21 | 21 | 5 | 109 | 0 | 0 | 47 | 47 | 82 |
-| Playable / skill / level 1 | 87 | 16 | 16 | 2 | 53 | 0 | 0 | 34 | 34 | 60 |
+| Playable / ranked / level 3 | 180 | 0 | 0 | 27 | 153 | 0 | 21 | 27 | 6 | 289 |
+| Playable / skill | 156 | 21 | 22 | 5 | 108 | 0 | 0 | 48 | 48 | 84 |
+| Playable / skill / level 1 | 87 | 16 | 17 | 2 | 52 | 0 | 0 | 35 | 35 | 62 |
 | Playable / skill / level 2 | 62 | 5 | 5 | 2 | 50 | 0 | 0 | 12 | 12 | 21 |
 | Playable / skill / level 3 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 | 1 | 1 |
 | Playable / skill / level 4 | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
@@ -370,7 +370,7 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 62, im
 ### Generated runtime catalogs (overlapping; do not sum)
 | Catalog | Records | Exact source IDs | Parent sources | Rank profiles |
 |---|---:|---:|---:|---:|
-| primitive-spell-actions | 177 | 177 | 0 | 1594 |
+| primitive-spell-actions | 189 | 189 | 0 | 1689 |
 | runtime-worn-item-rules | 280 | 280 | 0 | 0 |
 | runtime-worn-save-rules | 35 | 35 | 0 | 0 |
 | runtime-creature-action-rules | 835 | 835 | 608 | 0 |
@@ -683,7 +683,7 @@ The JSON includes candidate source IDs for each tier; start with low scoped dept
 - action:combat_assessment: 1
 - action:combat_grab: 1
 - action:conceal_spell: 1
-- action:custom_active: 625
+- action:custom_active: 624
 - action:devoted_guardian: 1
 - action:dirty_trick: 1
 - action:double_slice: 1
@@ -703,6 +703,7 @@ The JSON includes candidate source IDs for each tier; start with low scoped dept
 - action:moment_of_clarity: 1
 - action:monk_defense: 1
 - action:nimble_dodge: 1
+- action:no_cause_for_alarm: 1
 - action:point_blank_stance: 1
 - action:reach_spell: 1
 - action:scamper: 1
@@ -719,36 +720,36 @@ The JSON includes candidate source IDs for each tier; start with low scoped dept
 - dedication-reminder: 28
 - import:automated: 46
 - import:resolved: 2432
-- manual-fallback: 1311
+- manual-fallback: 1307
 - rank-1:automated: 50
-- rank-1:manual-fallback: 338
+- rank-1:manual-fallback: 337
 - rank-1:resolved: 457
 - rank-1:reviewed-atomic-direct-save: 4
-- rank-1:save-outcomes: 51
+- rank-1:save-outcomes: 52
 - rank-2:automated: 58
-- rank-2:manual-fallback: 515
+- rank-2:manual-fallback: 514
 - rank-2:resolved: 682
 - rank-2:reviewed-atomic-direct-save: 10
-- rank-2:save-outcomes: 71
+- rank-2:save-outcomes: 72
 - rank-3:automated: 63
-- rank-3:manual-fallback: 686
+- rank-3:manual-fallback: 683
 - rank-3:resolved: 923
 - rank-3:reviewed-atomic-direct-save: 16
-- rank-3:save-outcomes: 102
+- rank-3:save-outcomes: 105
 - registered-stance: 14
-- scoped-spell-evidence: 102
+- scoped-spell-evidence: 105
 - structured-dedication: 75
 
 ## Catalog-wide rule registry structural readiness (not coverage)
 
-Pinned rule-bearing roots: 4651; shape-admissible 67; shape-blocked 4584. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
+Pinned rule-bearing roots: 4651; shape-admissible 68; shape-blocked 4583. 10274 active declarative elements. Runtime ownership and actual execution evidence remain separate.
 
 | Rule key | Registered | Roots | Shape-admissible roots | Sole blocking key roots |
 |---|---|---:|---:|---:|
 | ItemAlteration | no | 897 | 0 | 364 |
 | GrantItem | yes | 857 | 2 | 284 |
 | ActiveEffectLike | yes | 782 | 7 | 210 |
-| FlatModifier | yes | 1580 | 37 | 184 |
+| FlatModifier | yes | 1580 | 38 | 183 |
 | Note | no | 414 | 0 | 77 |
 | AdjustDegreeOfSuccess | yes | 200 | 15 | 75 |
 | BaseSpeed | no | 120 | 0 | 59 |
