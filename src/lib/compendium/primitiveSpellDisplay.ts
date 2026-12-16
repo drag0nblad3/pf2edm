@@ -115,6 +115,12 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  spell=primitiveGroupedAttackDisplay(spell,hit,rank);
  const direct=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&(r.target==='ally'||r.target==='self'));
  const directSteps=direct&&(direct.profiles as Record<string,unknown>)[String(rank)];
+ // Instantaneous ally healing is projected from the exact reviewed program;
+ // manual secondary clauses must remain visible and must not imply completion.
+ if(direct&&direct.target==='ally'&&!direct.cantrip&&direct.focus===!!spell.isFocus&&!spell.isInnate&&spell.ruleStatus!=='custom'&&!isDniSpell(spell.name,spell.publishedSpellSourceId)&&hit.rm===1&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&hit.rng===direct.rangeFt+' feet'&&hit.tg===direct.targetText&&!hit.sv&&!hit.atk&&(direct.focus||(direct.traditions as readonly string[]).includes(spell.tradition))&&Array.isArray(directSteps)&&directSteps.length===1){
+  const leaf=directSteps[0],input=isRecord(leaf)&&isRecord(leaf.input)?leaf.input:undefined;
+  if(isRecord(leaf)&&leaf.primitive==='vitality.healing'&&input?.recipient==='recipient'&&typeof input.formula==='string'&&input.recoveryPolicy===undefined)return {...spell,manualOnly:false,targetType:'singleAlly',rangeFt:direct.rangeFt,healFormula:input.formula,...(direct.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+direct.manualFollowups.join(' ')}:{})};
+ }
  if(direct&&'selfHealing' in direct&&direct.selfHealing===true&&direct.target==='self'&&direct.focus===!!spell.isFocus&&!spell.isInnate&&spell.ruleStatus!=='custom'&&hit.rm===1&&hit.r===direct.baseRank&&hit.a===String(direct.cost)&&!hit.rng&&!hit.tg&&!hit.sv&&!hit.atk&&Array.isArray(directSteps)&&directSteps.length===1){
   const leaf=directSteps[0],input=isRecord(leaf)&&isRecord(leaf.input)?leaf.input:undefined;
   if(isRecord(leaf)&&leaf.primitive==='vitality.healing'&&input?.recipient==='recipient'&&typeof input.formula==='string')return {...spell,manualOnly:false,targetType:'self',rangeFt:0,healFormula:input.formula,...(direct.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+direct.manualFollowups.join(' ')}:{})};

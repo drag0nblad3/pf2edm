@@ -407,3 +407,33 @@ for(const [name,rank,condition] of [['Enfeeble',1,'Enfeebled'],['Fear',1,'Fright
  if(rank!==0)assert.equal(buildCastOptions(paid).find(o=>o.key===option.key)?.usable,false);
  assert.equal(primitiveSpellRow(option.spell,{...caster,spellcasters:[]},2),undefined);
 }
+
+// Both source overlays compile to the same persistent-damage owner.
+{
+ const row=primitiveSpellData.records.find(r=>r.name==='Gouging Claw');assert.ok(row);
+ const profiles=row.profiles as Record<string,unknown>;
+ for(const rank of [1,2,10])for(const type of ['piercing','slashing']){
+  const profile=profiles[String(rank)] as {alternatives:Record<string,Array<{primitive:string;input:Record<string,unknown>}>>};
+  const table=profile.alternatives[type][1].input.branches as Record<string,Array<{input:Record<string,unknown>}>>;
+  assert.deepEqual(table.failure,[]);assert.deepEqual(table.criticalFailure,[]);
+  for(const [degree,multiplier] of [['success',1],['criticalSuccess',2]] as const){
+   assert.deepEqual(table[degree][0].input.packets,[{formula:(rank+1)+'d6',type}]);
+   assert.deepEqual(table[degree][0].input.persistent,[{formula:String((rank+1)*multiplier),type:'bleed'}]);
+   assert.equal(table[degree][0].input.multiplier,multiplier);
+  }
+ }
+}
+// Instantaneous healing with explicit manual secondary clauses.
+for(const [name,rank,focus,expected] of [['Luminous Stardust Healing',2,true,16],['Luminous Stardust Healing',3,true,24],['Lively Flight',3,false,6],['Lively Flight',4,false,8]] as const){
+ const spell=resolvePrimitiveSpell(name,rank,focus?'focus':'divine',rank*2-1,focus);
+ const caster={...spellHero,level:rank*2-1,heroPoints:0,currentHp:10,maxHp:100,traits:['humanoid'],voidHealing:false,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:'divine' as const,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
+ const initial=initialCombatantSnapshot([caster]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);assert.match(option.spell.description,/Manual adjudication:/,name);
+ const request=compiledEffectSpellRequest('instant-heal:'+name+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},caster.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,name);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',JSON.stringify(result.status==='rejected'?result.issues:result.status));
+ assert.equal(result.snapshot.state[0].currentHp,10+expected,name);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1,name);
+ if(focus)assert.equal(result.snapshot.state[0].focusPointsCurrent,0);else assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+}

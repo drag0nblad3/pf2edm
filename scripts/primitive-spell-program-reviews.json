@@ -6820,6 +6820,109 @@
       "manualFollowups": [
         "Initial electricity damage is bound; Escape-capable immobilization, linked Restrained on critical failure, and Sustain damage and renewal remain manual."
       ]
+    },
+    {
+      "sourceId": "spells:MPxbKoR54gkYkqLO",
+      "sourceFingerprint": "f7023bcd60ea4385fb8e2fa45b0a9d8e7c0f63afb61f93fcc96a3aa1972b2812",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "melee"
+        }
+      },
+      "variants": [
+        {
+          "key": "piercing",
+          "label": "Gouging Claw (Piercing)",
+          "overlay": "URQWpedXx9fB1fR7",
+          "rangeMode": "melee",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 1,
+              "persistent": [
+                {
+                  "sourceId": "3Pz4NTLXD2rzKgf4",
+                  "multiplier": 1
+                }
+              ]
+            },
+            "criticalSuccess": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 2,
+              "persistent": [
+                {
+                  "sourceId": "3Pz4NTLXD2rzKgf4",
+                  "multiplier": 2
+                }
+              ]
+            }
+          }
+        },
+        {
+          "key": "slashing",
+          "label": "Gouging Claw (Slashing)",
+          "overlay": "wQHuRGaDDW2MemlK",
+          "rangeMode": "melee",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 1,
+              "persistent": [
+                {
+                  "sourceId": "3Pz4NTLXD2rzKgf4",
+                  "multiplier": 1
+                }
+              ]
+            },
+            "criticalSuccess": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 2,
+              "persistent": [
+                {
+                  "sourceId": "3Pz4NTLXD2rzKgf4",
+                  "multiplier": 2
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:1H3T9UwxW44Y0YaS",
+      "sourceFingerprint": "6e559e515c9ef6d7364a0c6d8123a0f84f9c28cdb97f699929a589be35ee91ef",
+      "target": "ally",
+      "after": [],
+      "manualFollowups": [
+        "The possession counteract and its separate one-week immunity remain manual; this program restores Hit Points only."
+      ]
+    },
+    {
+      "sourceId": "spells:cHwM7Uj74L1titXZ",
+      "sourceFingerprint": "9335addfcb328d3c76b33787ec2779734e674bfe21d3adbc5e3c32380d98016e",
+      "target": "ally",
+      "after": [],
+      "manualFollowups": [
+        "The optional free Fly movement (including path choice, danger checks, and reaction suppression) remains manual; this program restores Hit Points only."
+      ]
     }
   ]
 }
