@@ -1,5 +1,7 @@
 import {explorationCompiledModifiers} from '../rules/integration/portableCompiledEffects';
 import {timedConsumablePerceptionModifiers} from '../rules/integration/timedConsumableEffects';
+import {wildernessSpotterInitiative} from '../rules/exploration/lowLevelSkillFeats';
+import {explorationSkillModifier} from '../rules/exploration/untrainedImprovisation';
 import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutagenSkills';
 import {ancestryHauntBenefit} from '../ancestryCombatPassives';
 import {classFeatHazardSearch,classFeatTrapDisableRank} from '../rules/combat/classFeatPassives';
@@ -21,7 +23,7 @@ import {EXPLORATION_TIME} from './explorationTime';
 import {resolveWornItemModifier} from '../rules/imports/wornItemModifiers';
 
 type SearchState={states:Readonly<Record<string,SimpleHazardState>>;flags:readonly string[]};
-type SearchActor=Pick<CharacterSheet,'id'|'name'|'source'|'className'|'level'|'pathbuilderBlueprint'|'currentHp'|'perception'|'explorationActivity'>&Partial<Pick<CharacterSheet,'persistentConditions'|'explorationCompiledEffects'|'subclass'|'specials'|'feats'|'skills'|'ancestry'|'heritage'|'equipment'|'inventory'|'passiveItemBase'|'wornItemRules'>>;
+type SearchActor=Pick<CharacterSheet,'id'|'name'|'source'|'className'|'level'|'pathbuilderBlueprint'|'currentHp'|'perception'|'explorationActivity'>&Partial<Pick<CharacterSheet,'persistentConditions'|'explorationCompiledEffects'|'subclass'|'specials'|'feats'|'skills'|'ancestry'|'heritage'|'equipment'|'inventory'|'passiveItemBase'|'wornItemRules'|'attributes'|'daily'>>;
 function hazardEffects(pc:SearchActor,conditions:Readonly<Record<string,readonly ConditionInstance[]>>){
  return projectCombatConditions({conditions:[...(conditions[pc.id]??pc.persistentConditions??[])],side:'pc',className:pc.className,playerSubclass:pc.subclass,playerSpecials:pc.specials});
 }
@@ -85,6 +87,24 @@ export function hazardDetectionArea(scene:ExplorationScene){
  if(!detection)return;
  return {placementId:placement.id,label:searchArea(scene,placement)!.label,placement,hazard:{placementId:placement.id,sourceId:placement.sourceId,detection}};
 }
+/** Actual Search uses the better legal statistic. Slow Thorough Search is
+ * explicitly a Perception check and cannot upgrade a Survival result. */
+function detectionStatistic(pc:SearchActor,area:NonNullable<ReturnType<typeof hazardDetectionArea>>,conditions:Readonly<Record<string,readonly ConditionInstance[]>>,traits:readonly string[]|undefined,plan?:SearchPlan){
+ const perception=searchModifier(pc,conditions,traits,plan?.modifiers);
+ if(perception===undefined)return;
+ const rank=hazardPerceptionRank(pc);
+ const normal=rank!==undefined&&rank>=area.hazard.detection.minimumRank&&Number.isSafeInteger(perception)?{statistic:'perception' as const,rank,modifier:perception}:undefined;
+ if(plan?.thorough||pc.explorationActivity!=='Search'||!traits?.includes('trap')||!pc.skills||!pc.attributes||!pc.feats||!area.placement.naturalRegion)return normal;
+ const live={...pc,persistentConditions:[...(conditions[pc.id]??pc.persistentConditions??[])]};
+ if(!wildernessSpotterInitiative({...live,skills:pc.skills},area.placement.naturalRegion))return normal;
+ const survivalRank=effectiveExplorationSkillRank({...live,skills:pc.skills},'survival');
+ if(survivalRank===undefined||survivalRank<area.hazard.detection.minimumRank)return normal;
+ const extra=conditionModifiers(hazardEffects(pc,conditions),{kind:'check',selector:'skill',attribute:'wis'});
+ // Production Search receives complete CharacterSheets; the partial legacy
+ // fixtures without an explicit Survival basis stay on ordinary Perception.
+ const modifier=explorationSkillModifier(live as CharacterSheet,'survival','seek',{extra});
+ return Number.isSafeInteger(modifier)&&(!normal||modifier>normal.modifier)?{statistic:'survival' as const,rank:survivalRank,modifier}:normal;
+}
 const attemptFlag=(placementId:string,actorId:string)=>'hazard-search:'+encodeURIComponent(placementId)+':'+encodeURIComponent(actorId);
 function stateFor(area:NonNullable<ReturnType<typeof hazardDetectionArea>>,state:SearchState){
  const saved=state.states[area.placementId];
@@ -104,8 +124,8 @@ export function hazardSearchChoices(scene:ExplorationScene,state:SearchState,par
  const explorerGrants=[['trap','carefulExplorer'],['environmental','environmentalExplorer'],['haunt','spiritualExplorer']] as const;
  const actors=party.filter(pc=>pc.currentHp>0&&(pc.explorationActivity==='Search'||
   ancestryHauntBenefit(pc,traits).automatic||explorerGrants.some(([trait,key])=>traits?.includes(trait)&&ownedArchetypeGrant({...pc,side:'pc'},key))||classFeatHazardSearch({...pc,side:'pc'},traits,pc.skills?.thievery?.profRank).automatic)&&
-  Number.isSafeInteger(searchModifier(pc,conditions,traits))&&
-  !state.flags.includes(attemptFlag(area.placementId,pc.id))&&(hazardPerceptionRank(pc)??-1)>=area.hazard.detection.minimumRank);
+  !!detectionStatistic(pc,area,conditions,traits)&&
+  !state.flags.includes(attemptFlag(area.placementId,pc.id)));
  return {label:area.label,phase:current.phase,actors};
 }
 export function attemptHazardSearch(scene:ExplorationScene,state:SearchState,party:readonly SearchActor[],conditions:Readonly<Record<string,readonly ConditionInstance[]>>,actorId:string,roll:DieRoller,thorough=false){
@@ -115,12 +135,13 @@ export function attemptHazardSearch(scene:ExplorationScene,state:SearchState,par
  const plan=hazardSearchPlans(pc).find(p=>p.thorough===thorough);
  if(!plan)return;
  const traits=archive.records[area.placement.sourceId as keyof typeof archive.records]?.system.traits.value as readonly string[];
- const current=stateFor(area,state),rank=hazardPerceptionRank(pc),modifier=searchModifier(pc,conditions,traits,plan.modifiers);
- if(!current||rank===undefined||modifier===undefined)return;
- const outcome=detectSimpleHazard(area.hazard,current,{id:pc.id,currentHp:pc.currentHp,statistic:'perception',modifier,rank},true,roll,plan.degreeAdjustments);
+ const current=stateFor(area,state),stat=detectionStatistic(pc,area,conditions,traits,plan);
+ if(!current||!stat)return;
+ const hazard={...area.hazard,detection:{...area.hazard.detection,statistic:stat.statistic}};
+ const outcome=detectSimpleHazard(hazard,current,{id:pc.id,currentHp:pc.currentHp,...stat},true,roll,plan.degreeAdjustments);
  if(!outcome)return;
  return {placementId:area.placementId,state:outcome.state,flag:attemptFlag(area.placementId,pc.id),minutes:plan.minutes,
-  gmCheck:outcome.check,discovered:outcome.state.phase==='discovered'};
+  gmCheck:outcome.check,statistic:stat.statistic,discovered:outcome.state.phase==='discovered'};
 }
 
 import type {SessionNode} from '../../types/pf2e';
