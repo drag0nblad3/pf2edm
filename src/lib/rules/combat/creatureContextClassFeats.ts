@@ -14,7 +14,7 @@ const bindings={
  greenwatch:{id:'feats:rPbh7sOhhL7i3j1z',name:'Greenwatch Initiate',classes:['gunslinger','investigator','ranger'],level:4},
 } as const;
 type Binding={id:string;name:string;classes:readonly string[];level:number};
-type Owner={side?:string;level?:number;className?:string;masterCombatantId?:string;feats?:readonly ImportedFeat[];subclass?:string;playerSubclass?:string;playerSpecials?:readonly string[];kineticAuraActive?:boolean};
+type Owner={side?:Combatant['side'];level?:number;className?:string;masterCombatantId?:string;feats?:readonly ImportedFeat[];subclass?:string;playerSubclass?:string;playerSpecials?:readonly string[];kineticAuraActive?:boolean};
 const norm=(s:string)=>s.trim().toLowerCase();
 function owns(a:Owner,b:Binding){
  return a.side==='pc'&&!a.masterCombatantId&&Number.isSafeInteger(a.level)&&a.level!>=b.level&&b.classes.includes(norm(a.className??''))&&!isDniFeat(b.name,b.id)&&
