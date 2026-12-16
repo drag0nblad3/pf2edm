@@ -8,7 +8,7 @@ import {socialClassFeatModifiers} from './classFeatSocialChecks';
 import {bardAuthoredPerformance} from '../integration/bardFeatures';
 import {isDniFeat} from '../../compendium/contentDni';
 import {preparedCommanderLoreSource} from '../integration/commanderTacticAuthority';
-import {ownedArchetypeGrant,archetypeCheckModifiers,archetypeRecallDegreeAdjustments} from '../imports/archetypeGrants';
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkills';
 import type {CharacterSheet,ExplorationHotspot,SkillKey} from '../../../types/pf2e';
 import type {ToolkitKind,OwnedToolkit} from '../../equipmentToolkits';
@@ -142,12 +142,9 @@ export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet
  const owner={side:'pc' as const,sourceCharacterId:actor.id,playerAncestry:actor.ancestry,playerHeritage:actor.heritage,level:actor.level,feats:actor.feats};
  const orcSocial=aurochsSocialModifiers(h,actor,skill);
  const base=baseAuthoredSkillAction(h.checkAction);
- // The authored creature action supplies the same explicit target taxonomy as combat.
- const recallModifiers=h.checkAction==='recall-knowledge-creature'&&actionRequirements[h.checkAction].skills.includes(skill)?
-  archetypeCheckModifiers(owner,'recall-knowledge',{target:h.targetTraits}):[];
  const spellmaster=(base==='identify-magic'||base==='identify-magic-item')&&
    (effectiveExplorationSkillRank(actor,skill)??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster');
- return [...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...recallModifiers,...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
+ return [...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
 }
 // Aurochs-Headed: source-owned, target-specific social clause only. The
 // combat-start initiative penalty needs separate observer/initiative authority.
@@ -192,8 +189,6 @@ export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSh
  if(!h.checkAction||!skill)return [];
  const rank=effectiveExplorationSkillRank(actor,skill);
  const shared=skillOutcomeContributions(actor,baseAuthoredSkillAction(h.checkAction)!,skill,rank).degreeAdjustments;
- if(h.checkAction==='recall-knowledge-creature'&&actionRequirements[h.checkAction].skills.includes(skill))
-  shared.push(...archetypeRecallDegreeAdjustments({...actor,side:'pc'},h.targetTraits));
  const woodcraft={feat:'Woodcraft',sourceId:'feats:Y1bEisU8jVCsIYk3'};
  if(h.checkAction==='sense-direction'&&skill==='survival'&&h.terrain==='forest'&&matchesAncestryFeat(['elf'],actor.ancestry,actor.heritage)&&ownedFixedAncestrySource(actor.feats,actor.level,woodcraft,links.revision)){
   shared.push({source:woodcraft.sourceId,from:'criticalFailure',to:'failure'},{source:woodcraft.sourceId,from:'success',to:'criticalSuccess'});
