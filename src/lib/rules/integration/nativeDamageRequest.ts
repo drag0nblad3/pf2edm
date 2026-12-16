@@ -1,4 +1,4 @@
-import {BLAZING_WAVE} from './kineticistSaveImpulses';
+import {saveImpulseActionChoice} from './kineticistSaveImpulses';
 import {FORCE_FLING} from './magusForceFling';
 import {routeForceFling} from './nativeForceFling';
 import {THUNDEROUS_STRIKE,routeThunderousStrike} from './magusThunderousStrike';
@@ -76,9 +76,9 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    const c=choices?.blast as unknown as BlastActionChoice;
    if(!c)throw Error('Invalid pending blast choice');
    route=routeNativeBlast(snapshot,id,actorId,targetId,c,g,random,decision);
- }else if(actionId===BLAZING_WAVE){
+ }else if(saveImpulseActionChoice(actionId,{x:0,y:0})){
    if(targetIds.length||Object.keys(choices??{}).length!==2||typeof choices?.aimX!=='number'||typeof choices?.aimY!=='number')throw Error('Invalid impulse aim');
-   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'blazing-wave',aim:{x:choices.aimX,y:choices.aimY}},g,random,decision);
+   route=routePlayerSaveAbility(snapshot,id,actorId,saveImpulseActionChoice(actionId,{x:choices.aimX,y:choices.aimY})!,g,random,decision);
  }else if(actionId===EXTRACT_ELEMENT){
    if(targetIds.length!==1||Object.keys(choices??{}).length)throw Error('Invalid Extract Element request');
    route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'extract',targetId},g,random,decision);
