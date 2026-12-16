@@ -134,3 +134,15 @@ test('Recovery selection and settlement see the existing action-scoped worn modi
  assert.ok(owned);
  assert.equal(recoveryCandidates([base,{...medic,id:'armband-medic'}],[],10,owned).bestMedic?.id,'armband-medic');
 });
+
+import {performerTreatmentDegree} from '../src/lib/rules/exploration/medicineFeats';
+test("Performer's Treatment mitigates only critical failures with a successful Performance check",()=>{
+ const owner={level:2,feats:[classifyImportedFeat("Performer's Treatment",'Skill',2)]};
+ const stats=()=>({modifier:8,dc:16});
+ assert.equal(performerTreatmentDegree(owner,'criticalFailure',4,4,stats,()=>12),'failure');
+ assert.equal(performerTreatmentDegree(owner,'criticalFailure',4,4,stats,()=>1),'criticalFailure');
+ assert.equal(performerTreatmentDegree(owner,'success',4,4,()=>{throw Error('No follow-up')},()=>{throw Error('No die')}),'success');
+ assert.equal(performerTreatmentDegree({...owner,feats:[]},'criticalFailure',4,4,stats,()=>{throw Error('No die')}),'criticalFailure');
+ assert.equal(performerTreatmentDegree(owner,'criticalFailure',4,2,stats,()=>{throw Error('No die')}),'criticalFailure');
+ assert.equal(performerTreatmentDegree({...owner,feats:[{...owner.feats[0],publishedFeatSourceId:'feats:wrong'}]},'criticalFailure',4,4,stats,()=>{throw Error('No die')}),'criticalFailure');
+});

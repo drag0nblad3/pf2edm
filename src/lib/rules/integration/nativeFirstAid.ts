@@ -16,7 +16,9 @@ import {strongestPersistentConditions,persistentDamageType,persistentRecoveryDC,
 import {settleCombatConditionList} from './combatConditionGrants';
 import {applyCombatDamage} from './combatDamage';
 import {guidanceBonus,consumeGuidance} from '../../playerRules';
-import {assuranceResult} from '../exploration/medicineFeats';
+import {assuranceResult,performerTreatmentDegree} from '../exploration/medicineFeats';
+import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
+import {resolveCombatSkillCheck,resolveCombatPerceptionDC} from '../combat/statistics';
 import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
 import type {StrikeGeometry} from './atomicStrike';
 import type {GroundGeometry} from './groundMovement';
@@ -75,7 +77,8 @@ type Plan=NonNullable<ReturnType<typeof eligible>>;
 function resolve(state:readonly Combatant[],p:Plan,g:StrikeGeometry,roll:DieRoller){
  const natural=p.assured?10:checkedDie(roll,20);
  const total=p.fixed??natural+combatToolkitCheck(p.actor,'medicine',p.kit,[{source:'guidance',type:'status',value:guidanceBonus(p.actor.conditions)}],'administer-first-aid',p.effectClock);
- const degree=evaluateCheckDegree(natural,total,p.choice.dc);
+ const rawDegree=evaluateCheckDegree(natural,total,p.choice.dc);
+ const degree=p.choice.mode==='remove-tooth'?rawDegree:performerTreatmentDegree(p.actor,rawDegree,effectiveCombatSkillRank(p.actor,'medicine')??0,effectiveCombatSkillRank(p.actor,'performance')??0,()=>({modifier:resolveCombatSkillCheck(p.actor,'performance',[],'rolled-skill','performer-treatment',{traits:p.target.traits},p.effectClock).total,dc:resolveCombatPerceptionDC(p.target,p.actor.id).dc}),roll);
  let next=state.map(c=>c.id===p.actor.id&&!p.assured?{...c,conditions:consumeGuidance(c.conditions)}:c);
  let recovery=false,damage=0;
  const success=degree==='success'||degree==='criticalSuccess';

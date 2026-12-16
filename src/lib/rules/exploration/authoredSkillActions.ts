@@ -159,6 +159,11 @@ function aurochsSocialModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:
 }
 function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  const rank=effectiveExplorationSkillRank(actor,skill)??0;
+ // Acrobatic Performer: the bonus requires training in both skills and
+ // only applies when actually performing with Acrobatics.
+ if(h.checkAction==='perform'&&skill==='acrobatics'&&rank>=2&&(effectiveExplorationSkillRank(actor,'performance')??0)>=2&&
+  actor.feats.some(f=>f.category==='Skill'&&ownsActionSource({...actor,feats:[f]},'feats:f0faBEUPtspdutKx'))&&!isDniFeat('Acrobatic Performer','feats:f0faBEUPtspdutKx'))
+  return [{source:'feats:f0faBEUPtspdutKx',type:'circumstance',value:1}];
  if(h.checkAction==='decipher-writing-numerical'&&h.isSecret===true&&(effectiveExplorationSkillRank(actor,'society')??0)>=2&&ownsActionSource(actor,authoredSkillSources.numericalWriting))
   return [{source:authoredSkillSources.numericalWriting,type:'circumstance',value:2}];
  const trail:NumericModifier[]=skill==='survival'&&['sense-direction','reorient'].includes(h.checkAction??'')&&matchesAncestryFeat(['surki'],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,{feat:'Chemical Trail',sourceId:'feats:QHmODlkNgCvcXqPz'},links.revision)?.level??0)>=5?[{source:'feats:QHmODlkNgCvcXqPz',type:'circumstance',value:1}]:[];
