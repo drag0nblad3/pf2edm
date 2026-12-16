@@ -4,7 +4,7 @@ import {linkInvestigatorMethodologyGrant} from './compendium/investigatorMethodo
 import {projectPirateTrainingChoice} from './pirateTraining';
 import {shamanEnhancedFamiliar} from './animistShaman';
 import {classFeatSkillGrantRecords} from './classFeatSkillGrants';
-import {applyNativeChampionDeity} from './rules/progression/championDeity';
+import {applyNativeChampionDeity,championStartingWeaponAllowed} from './rules/progression/championDeity';
 import {linkNewAuthoredEquipment} from './compendium/authoredEquipmentIdentity';
 import {selectArcaneBond} from './rules/spellcasting/wizardArcaneBond';
 import {initialArmorInnovation,innovationArmorCatalog} from './rules/integration/inventorArmorInnovation';
@@ -446,7 +446,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   const otherLethalUnarmed=dedications.applied.some(a=>!a.blocked&&a.def.lethalUnarmed&&a.def.foundryId!=='zn7arorE3VJLNYsb'&&a.def.foundryId!=='lxfVXvlOK8id3MqA');
   const makeWeapon = (wpnId: string): WeaponAttack | null => {
     const item = WEAPON_CATALOG.find((w) => w.id === wpnId);
-    if (!item) return null;
+    if (!item||!championStartingWeaponAllowed(draft,item.id)) return null;
     const profCategory = familiarCategory(dedications, item);
     const classWeaponProf = Math.max(getClassWeaponRank(cls.name, lvl, profCategory, item.group, fighterWeaponGroup, draft.subclassName),nativeAncestryWeaponRank(cls.name,lvl,item,feats,fighterWeaponGroup,draft.subclassName)) as ProficiencyRank;
     const weaponProf = (profCategory === 'martial' && dedications.martialWeapons ? Math.max(classWeaponProf, 2) : classWeaponProf) as ProficiencyRank;
