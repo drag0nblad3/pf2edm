@@ -1,3 +1,4 @@
+import {produceResistance} from './freshProduceStock';
 import {oceansBalmResistances} from './kineticistHealingEffects';
 import {kineticAuraDamageDefenses} from './kineticistAuraJunctions';
 import {ongoingSelfishnessResistance} from '../progression/champion';
@@ -59,7 +60,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
     weaknesses:[...(target.weaknesses??[]),...curseWeak,...energy.weaknesses,...kineticAura.weaknesses],
-    resistances:[...kept(extra?.aquaticResistance===true?[{type:'acid',value:5},{type:'fire',value:5}]:[]),...kept(target.resistances),...kept(oceansBalmResistances(target,extra?.nowSeconds)),...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),...kept(kineticAura.resistances),...kept(cascadeResistances),...kept(wornContext),
+    resistances:[...kept(extra?.aquaticResistance===true?[{type:'acid',value:5},{type:'fire',value:5}]:[]),...kept(target.resistances),...kept(oceansBalmResistances(target,extra?.nowSeconds)),...kept(produceResistance(target,extra?.nowSeconds)),...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),...kept(kineticAura.resistances),...kept(cascadeResistances),...kept(wornContext),
     ...(skin?[skin]:[]),
     ...(dragonResistance?[dragonResistance]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
