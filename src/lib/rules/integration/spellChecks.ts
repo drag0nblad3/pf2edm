@@ -13,7 +13,7 @@ import {normalizeTraits} from '../traits/traitRegistry';
 import {toCoreTraitRefs} from '../traits/coreProjection';
 import {projectEphemeralModifiers,type EphemeralModifierOccurrence} from './ephemeralModifiers';
 import type {RuleContext,RuleRollScope} from '../core/contracts';
-import {oracleCurseSaveModifiers} from '../../oracleClass';
+import {oracleCurseSaveModifiers,oracleCurseAttackModifiers,oracleWhispersAttackModifiers} from '../../oracleClass';
 import type {AttributeKey,Combatant,DegreeOfSuccess,SaveKey,SpellEntry} from '../../../types/pf2e';
 import {outcomeInflictsPersistentPoison} from './timedConsumableEffects';
 import {movementSaveContext} from './deadweightMutagenRules';
@@ -133,7 +133,7 @@ export interface ScopedSpellCheckAdjustments {
 export function resolveSpellSave(caster:Pick<Combatant,'level'>&Partial<Pick<Combatant,'id'|'traits'|'recallCreatureId'|'side'>>,target:Combatant,spell:SpellRankSource&SaveModifierSource,save:SaveKey,natural:number,dc:number,extra:readonly NumericModifier[]=[],adjustments:ScopedSpellCheckAdjustments={}){
  const projected=projectSpellEphemeral(adjustments.ephemeral,caster.id,target.id,'save',save);
  const compiled=projectSpellBeforeRoll(adjustments.beforeRoll,caster.id,target.id,spell,'save',save);
- const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...compiled,...projected.modifiers,...extra,...spellSaveModifierCandidates(spell,target,caster.id),...terrifyingResistanceModifiers(target,caster.id,adjustments.effectClock?.nowSeconds),...constructSpellDefense(target,true),...innovationArmorSpellDefense(target,true),{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)},...monsterHunterCandidates(target,'Monster Warden',caster.id),...ancestryRecallSaveModifiers(target,caster),...oracleCurseSaveModifiers(target,save,{spell:true}).filter(m=>m.source==='Curse of the Mortal Warrior')],caster.traits,{...adjustments,originId:caster.id,damaging:spellSaveInflictsDamage(spell),magical:true,hostileEffect:caster.side==='enemy'&&target.side==='pc',movement:movementSaveContext(spell.saveOutcomes),inflictsPersistentPoison:outcomeInflictsPersistentPoison(spell.saveOutcomes)});
+ const result=resolveRolledEffectSave(target,save,natural,dc,spell.traits,[...compiled,...projected.modifiers,...extra,...spellSaveModifierCandidates(spell,target,caster.id),...terrifyingResistanceModifiers(target,caster.id,adjustments.effectClock?.nowSeconds),...constructSpellDefense(target,true),...innovationArmorSpellDefense(target,true),{source:'barbarian:actual-spell-save',type:'status',value:barbarianEffectSaveBonus(target,spell.traits,true)},...monsterHunterCandidates(target,'Monster Warden',caster.id),...ancestryRecallSaveModifiers(target,caster),...oracleCurseSaveModifiers(target,save,{spell:true}).filter(m=>m.source==='Curse of the Mortal Warrior')],caster.traits,{...adjustments,originId:caster.id,damaging:spellSaveInflictsDamage(spell),magical:true,spellOrigin:{id:caster.id,side:caster.side},hostileEffect:caster.side==='enemy'&&target.side==='pc',movement:movementSaveContext(spell.saveOutcomes),inflictsPersistentPoison:outcomeInflictsPersistentPoison(spell.saveOutcomes)});
  const adjusted=applySpellIncapacitation(spell,caster.level,target.level,'save',result.degree);
  return {...result,preIncapacitationDegree:result.degree,...adjusted,scopedDegreeAdjustmentTrace:result.adjustmentTrace,ephemeralModifierIds:projected.appliedIds};
 }
@@ -147,6 +147,8 @@ export function resolveSpellDC(caster:Combatant,base:number,attribute?:Attribute
  * targeting flat checks, fortune selection, resource debit and reactions. */
 export interface SpellAttackContext extends ScopedSpellCheckAdjustments {
  onOwnTurn:boolean;
+ /** Established by the attack owner; distance alone cannot identify a melee spell attack. */
+ rangeMode?:'ranged'|'melee';
  previousAttacks?:number;
  mapCandidates?:readonly MAPCandidate[];
  attribute?:AttributeKey;
@@ -158,6 +160,7 @@ export function resolveSpellAttackModifier(caster:Combatant,base:number,context:
  const mapPenalty=multipleAttackPenalty({previousAttacks:context.previousAttacks??caster.attacksThisTurn,onOwnTurn:context.onOwnTurn,agile:false,candidates:context.mapCandidates});
  const candidates:NumericModifier[]=[
    ...combatConditionCandidates(caster,'attack-spell',context.attribute),
+   ...oracleCurseAttackModifiers(caster,context.rangeMode==='ranged'),
    ...timedConsumableDexAttackModifiers(caster.conditions,context.attribute),
    ...combatStatusCandidates(caster,'attack'),
    ...liveCompiledModifiers(caster,'attack',undefined,context.effectClock),
@@ -177,7 +180,7 @@ export function resolveSpellAttackRoll(caster:Combatant,target:Pick<Combatant,'l
  const projected=projectSpellEphemeral(context.ephemeral,caster.id,target.id,'attack','attack');
  const compiled=projectSpellBeforeRoll(context.beforeRoll,caster.id,target.id,spell,'attack','attack');
  const penalty=target.id&&target.conditions&&target.feats?overextendingFeintPenalty(caster,target as Combatant):0;
- const result=resolveSpellAttackModifier(caster,base,{...context,extra:[...compiled,...projected.modifiers,...(context.extra??[]),{source:'Overextending Feint',type:'circumstance',value:penalty},...monsterHunterCandidates(caster,'Monster Hunter',target.id),...targetScopedRollModifiers(caster,'attack',target.id)]});
+ const result=resolveSpellAttackModifier(caster,base,{...context,extra:[...compiled,...projected.modifiers,...(context.extra??[]),{source:'Overextending Feint',type:'circumstance',value:penalty},...monsterHunterCandidates(caster,'Monster Hunter',target.id),...oracleWhispersAttackModifiers(caster,target.id),...targetScopedRollModifiers(caster,'attack',target.id)]});
  const rollTotal=natural+result.total;
  const rawDegree=evaluateCheckDegree(natural,rollTotal,ac);
  const scoped=applyDegreeAdjustments(rawDegree,context.degreeAdjustments);

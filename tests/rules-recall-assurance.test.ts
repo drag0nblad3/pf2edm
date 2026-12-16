@@ -226,6 +226,42 @@ import type {CharacterSheet,InventoryItemEntry,CombatEncounterData} from '../src
  assert.ok(applyRecallResult([guided,target],guided.id,target,fixed)[0].conditions.some(c=>c.name==='Guidance Armed'));
 }
 
+
+// Class feat outcomes use the same secret-check resolver and information budget.
+{
+ const red=classifyImportedFeat('Eliminate Red Herrings','Class',1);
+ const research=classifyImportedFeat('Thorough Research','Class',6);
+ const onCase={...classifyImportedFeat('On the Case','Feature',1),id:'class-features:6FasgIXUJ1X8ekRn',publishedFeatSourceId:undefined,sourceLink:undefined};
+ const investigator:Combatant={...actor,className:'Investigator',level:6,feats:[red,research,onCase],
+  investigationTargetId:target.id,rangerEdge:undefined,huntedPreyId:undefined,skills:{society:10,arcana:10}};
+ const hard={...target,recallKnowledgeDC:30};
+ assert.equal(attempt(investigator,hard,'skill:society',1).settledDegree,'failure');
+ assert.equal(attempt({...investigator,investigationTargetId:'other'},hard,'skill:society',1).settledDegree,'criticalFailure');
+ assert.equal(attempt({...investigator,feats:[research,onCase]},hard,'skill:society',1).settledDegree,'criticalFailure');
+ assert.equal(attempt(investigator,target,'skill:society',8).settledDegree,'success');
+ assert.equal(attempt(investigator,target,'skill:society',8).entriesAdded.length,2);
+ assert.equal(attempt(investigator,target,'skill:society',20).entriesAdded.length,3);
+ assert.equal(attempt({...investigator,feats:[red,onCase]},target,'skill:society',8).entriesAdded.length,1);
+ assert.equal(attempt({...investigator,level:5},target,'skill:society',8).entriesAdded.length,1);
+}
+{
+ const assured=classifyImportedFeat('Assured Knowledge','Class',6);
+ const bard:Combatant={...actor,className:'Bard',level:6,feats:[assured],skillRanks:{society:4,arcana:0}};
+ const choices=getRecallSkillOptions(bard,target);
+ const fixed=choices.find(o=>o.id==='assurance:skill:society')!;
+ assert.equal(fixed.fixedTotal,20);
+ assert.equal(fixed.modifier,0);
+ assert.equal(choices.find(o=>o.id==='assurance:skill:arcana')?.fixedTotal,10);
+ assert.equal(choices.find(o=>o.id==='assurance:lore:Warfare Lore')?.fixedTotal,20);
+ assert.equal(getRecallSkillOptions({...bard,level:5},target).some(o=>o.fixedTotal!==undefined),false);
+ assert.equal(getRecallSkillOptions({...bard,className:'Wizard'},target).some(o=>o.fixedTotal!==undefined),false);
+ assert.equal(getRecallSkillOptions({...bard,feats:[{...assured,publishedFeatSourceId:'feats:wrong'}]},target).some(o=>o.fixedTotal!==undefined),false);
+ assert.equal(resolveOrganizedPlayRecallKnowledge(bard,target,'lowest_save',null,fixed,false,
+  {roll:()=>{throw Error('Assured Knowledge rolled');},next:()=>.5,factId:i=>'assured-'+i}).settledDegree,'success');
+ const autoBard={...bard,feats:[assured,acquireSkillFeat('Automatic Knowledge','Skill',2,'Society')]};
+ assert.ok(automaticRecallOptions(autoBard,target,clock).some(o=>o.id===fixed.id));
+ assert.equal(automaticRecallOptions({...autoBard,feats:[autoBard.feats[1]]},target,clock).length,0);
+}
 {
  const onCase={id:'class-features:6FasgIXUJ1X8ekRn',name:'On the Case',category:'Feature',level:1,publishedFeatSourceId:'class-features:6FasgIXUJ1X8ekRn'} as NonNullable<Combatant['feats']>[number];
  const red=classifyImportedFeat('Eliminate Red Herrings','Class',1);
@@ -234,3 +270,4 @@ import type {CharacterSheet,InventoryItemEntry,CombatEncounterData} from '../src
  assert.equal(attempt({...investigator,investigationTargetId:'unrelated'},difficult,'skill:arcana',1).settledDegree,'criticalFailure');
  assert.equal(attempt({...investigator,feats:[onCase]},difficult,'skill:arcana',1).settledDegree,'criticalFailure');
 }
+

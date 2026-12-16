@@ -1,3 +1,4 @@
+import {verifiedTemplateModifier} from '../core/creatureTemplate';
 import {flashBeetleLights} from './lowLevelMonsterPassives';
 import {carriedIlluminationLights,projectAttachedLights} from './illumination';
 import {thaumaturgeLanternLights} from './thaumaturge';
@@ -45,14 +46,14 @@ export function combatLightsForState(lights:readonly MapLightSource[],state:read
   });
  return [...luminous,...projectAttachedLights(lights.filter(l=>!l.id.startsWith('familiar-light:')&&!l.id.startsWith('reviewed-flash-beetle:')&&!l.id.startsWith('reviewed-wisp-glow:')&&!l.id.startsWith('thaumaturge-lantern:')),state),...reviewedWispLights(state),...flashBeetleLights(state),...thaumaturgeLanternLights(state),...carriedIlluminationLights(state)];
 }
-type ShockOwner=Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'>>;
+type ShockOwner=Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'effectiveCreatureTemplate'>>;
 export function isReviewedWispShock(actor:ShockOwner,weapon:WeaponAttack):boolean{
  // Pinned Monster Core Shock occurrence 2rAKighB6Ywhk5s3. Accept the
  // normal and existing +/-2 weak/elite projections of its base statistics.
  return hasReviewedWispImmunity(actor)&&actor.weapons?.filter(w=>w.id===weapon.id).length===1&&
   weapon.id==='2rAKighB6Ywhk5s3'&&weapon.name==='Shock'&&!weapon.isRanged&&weapon.reachFt===5&&
   weapon.reload===0&&weapon.damageType==='electricity'&&weapon.damageDice===2&&weapon.damageDie===8&&
-  [-2,0,2].includes(weapon.attackBonus-17)&&weapon.damageBonus===4+weapon.attackBonus-17&&
+  verifiedTemplateModifier(actor.effectiveCreatureTemplate,weapon.attackBonus-17)!==undefined&&weapon.damageBonus===4+weapon.attackBonus-17&&
   weapon.traits.length===2&&weapon.traits.includes('electricity')&&weapon.traits.includes('magical')&&
   !weapon.attackEffects?.length&&!weapon.propertyRunes.length&&weapon.damageComponents?.length===1&&
   weapon.damageComponents[0].type==='electricity'&&weapon.damageComponents[0].formula==='2d8+4'&&!weapon.damageComponents[0].category;

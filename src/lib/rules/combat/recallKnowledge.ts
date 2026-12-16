@@ -5,6 +5,7 @@ import {investigationCheckModifier} from '../integration/investigatorLead';
 import {tacticalAcumenLore} from '../exploration/lowLevelSkillFeats';
 import {familiarAid} from '../integration/familiarAid';
 import {classFeatRecallModifiers} from './classFeatPassives';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {archetypeRecallDegreeAdjustments,archetypeCheckModifiers,ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {combatTemporaryLores,projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {timedConsumableSkillModifiers,timedConsumableRecallDegreeAdjustments} from '../integration/timedConsumableEffects';
@@ -94,6 +95,16 @@ export function applyRecallResult(state:Combatant[],actorId:string,target:Combat
    ?{...a,daily:{...a.daily,reportedCreatureIds:[...a.daily?.reportedCreatureIds??[],key]}}:a);
 }
 
+const assuredKnowledge={source:'feats:c6CS97Zs0DPmInaI',name:'Assured Knowledge',className:'bard',level:6};
+const thoroughResearch={source:'feats:WjEwsu4kkexNvDcN',name:'Thorough Research',className:'investigator',level:6};
+
+/** Assured Knowledge is an alternate fixed proficiency check, not a
+ * permanent Assurance grant for unrelated actions. */
+function assuredRecallTotal(actor:Combatant,rank:number|undefined){
+ if(!ownsReviewedClassFeat(actor,assuredKnowledge,true)||actor.level>20||rank===undefined||![0,2,4,6,8].includes(rank))return;
+ return 10+(rank===0?0:actor.level+rank);
+}
+
 export function getRecallSkillOptions(actor: Combatant, target: Combatant, assessmentBonusOrState:number|readonly Combatant[]=0, state:readonly Combatant[]=[actor],tiles?:Map<string,import('../../../types/pf2e').GridTile>,clueBonus=0): RecallSkillOption[] {
   const assessmentBonus=typeof assessmentBonusOrState==='number'?assessmentBonusOrState:0;
   if(typeof assessmentBonusOrState!=='number')state=assessmentBonusOrState;
@@ -166,9 +177,13 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   // Fixed choices use the same applicable skill/Lore and DC adjustment, never
   // the rolled modifier. Keep normal choices first (no hidden DC-based default).
   const fixedOptions=options.flatMap(opt=>{
-    const fixedTotal=opt.id.startsWith('skill:')?assuranceResult(actor,opt.id.slice(6) as SkillKey,actor.level,projectCombatTemporarySkill(actor,opt.id.slice(6) as SkillKey)?.rank??actor.skillRanks?.[opt.id.slice(6) as SkillKey]??0):
-      loreAssuranceResult({...actor,lores:combatTemporaryLores(actor)},opt.label);
-    return fixedTotal===undefined?[]:[{...opt,id:'assurance:'+opt.id,label:opt.label+' · Assurance',modifier:0,fixedTotal,notes:undefined}];
+    const skill=opt.id.startsWith('skill:')?opt.id.slice(6) as SkillKey:undefined;
+    const lores=combatTemporaryLores(actor);
+    const matches=skill?[]:lores.filter(l=>l.name===opt.label);
+    const rank=skill?(projectCombatTemporarySkill(actor,skill)?.rank??actor.skillRanks?.[skill]):matches.length===1?matches[0].profRank:undefined;
+    const ordinary=skill?assuranceResult(actor,skill,actor.level,rank??0):loreAssuranceResult({...actor,lores},opt.label);
+    const fixedTotal=ordinary??assuredRecallTotal(actor,rank);
+    return fixedTotal===undefined?[]:[{...opt,id:'assurance:'+opt.id,label:opt.label+' · '+(ordinary===undefined?'Assured Knowledge':'Assurance'),modifier:0,fixedTotal,notes:undefined}];
   });
   // Sort by effective advantage: modifier - dcAdjustment (higher is better!)
   options.sort((a, b) => b.modifier - b.dcAdjustment - (a.modifier - a.dcAdjustment));
@@ -190,11 +205,11 @@ export function automaticRecallOption(actor:Combatant,option:RecallSkillOption,c
  if(actor.side!=='pc'||option.fixedTotal===undefined||roundUseIssue(actor,automaticKnowledgeKey,clock))return false;
  if(option.id.startsWith('assurance:skill:')){
   const skill=option.id.slice('assurance:skill:'.length) as SkillKey,rank=projectCombatTemporarySkill(actor,skill)?.rank??actor.skillRanks?.[skill]??0;
-  return rank>=4&&ownsAutomaticKnowledge(actor,skill,'skill')&&assuranceResult(actor,skill,actor.level,rank)===option.fixedTotal;
+  return rank>=4&&ownsAutomaticKnowledge(actor,skill,'skill')&&(assuranceResult(actor,skill,actor.level,rank)??assuredRecallTotal(actor,rank))===option.fixedTotal;
  }
  if(option.id.startsWith('assurance:lore:')){
   const name=option.id.slice('assurance:lore:'.length),lores=combatTemporaryLores(actor).filter(l=>l.name===name);
-  return lores.length===1&&(lores[0].profRank??0)>=4&&ownsAutomaticKnowledge(actor,name,'lore')&&loreAssuranceResult({...actor,lores:combatTemporaryLores(actor)},name)===option.fixedTotal;
+  return lores.length===1&&(lores[0].profRank??0)>=4&&ownsAutomaticKnowledge(actor,name,'lore')&&(loreAssuranceResult({...actor,lores:combatTemporaryLores(actor)},name)??assuredRecallTotal(actor,lores[0].profRank))===option.fixedTotal;
  }
  return false;
 }
@@ -313,7 +328,8 @@ function resolveRecallKnowledgeInner(
   const nowId = () => random?random.factId(factIndex++):`rk-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
   const report=priorReport(actor,target);
-  if (degree === 'criticalSuccess'||report&&degree==='success') {
+  const research=ownsReviewedClassFeat(actor,thoroughResearch,true);
+  if (degree === 'criticalSuccess'||(report||research)&&degree==='success') {
     const primaryRes = buildTrueAnswer(target, primaryQuestion, degree==='criticalSuccess');
     const entries: RecalledFactEntry[] = [
       {
@@ -329,7 +345,7 @@ function resolveRecallKnowledgeInner(
     // Organized Play answers one additional question on a critical success;
     // source-owned outcome contributions can increase that information budget.
     const bonusKeys:RecallQuestionKey[]=[];
-    const budget=(degree==='criticalSuccess'?1+contributions.extraCriticalFacts:0)+(report?1:0);
+    const budget=(degree==='criticalSuccess'?1+contributions.extraCriticalFacts:0)+(report?1:0)+(research?1:0);
     if(bonusSpec&&(!current.allowedQuestions||current.allowedQuestions.includes(bonusSpec.key))&&bonusSpec.key!==primaryQuestion&&!currentIntel.rkAskedQuestions.includes(bonusSpec.key))bonusKeys.push(bonusSpec.key);
     for(const q of RECALL_QUESTIONS){
       if(bonusKeys.length>=budget)break;

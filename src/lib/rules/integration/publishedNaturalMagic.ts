@@ -1,3 +1,4 @@
+import {verifiedTemplateModifier,creatureTemplateAdjustment} from '../core/creatureTemplate';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import raw from '../../../data/compendium/creatures.json';
 import revision from '../../../data/compendium/runtime-monster-save-rules.json';
@@ -26,11 +27,11 @@ export function publishedNaturalMagicTraits(root:string,w:CompactStrike):string[
  const p=active.find(p=>p.root===root&&matches(p,w,0,false));
  return p?[...w.traits,'range-'+p.max]:w.traits;
 }
-type Owner=Partial<Pick<Combatant,'side'|'id'|'level'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'>>;
+type Owner=Partial<Pick<Combatant,'side'|'id'|'level'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'effectiveCreatureTemplate'>>;
 export function ownedNaturalMagicStrike(a:Owner,w:WeaponAttack):boolean{
  const root=a.monsterSaveRoot,p=active.find(p=>p.root===root?.parentId&&p.weaponId===w.id);
  if(!p||a.side!=='enemy'||!root||root.revision!==revision.revision||root.actorId!==a.id||!root.placementId||root.placementId!==a.sourceEnemyId)return false;
  const delta=w.attackBonus-p.attack,owned=a.weapons?.filter(v=>v.id===w.id)??[];
- return [-2,0,2].includes(delta)&&a.level===p.level+delta/2&&owned.length===1&&
+ return verifiedTemplateModifier(a.effectiveCreatureTemplate,delta)!==undefined&&a.level===creatureTemplateAdjustment(a.effectiveCreatureTemplate??(delta===2?'elite':delta===-2?'weak':'none'),p.level).level&&owned.length===1&&
   [w,owned[0]].every(v=>matches(p,v,delta,true)&&!v.propertyRunes.length&&(v.potency??0)===0&&(v.striking??0)===0);
 }

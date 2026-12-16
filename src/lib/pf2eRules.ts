@@ -1,3 +1,5 @@
+import {creatureTemplateAdjustment,templateDamageFormula,templateMaximumHp,templateSpellDamage,templateStrike,validCreatureTemplate,type CreatureTemplate} from './rules/core/creatureTemplate';
+import type {Combatant,CombatEncounterData} from '../types/pf2e';
 import {fallingDamage} from './rules/effects/movement';
 import { parseDamageFormula } from './rules/resolution/damageFormula';
 import { evaluateCheckDegree, multipleAttackPenalty, resolveCheck, type MAPCandidate } from './rules/resolution/checks';
@@ -246,17 +248,6 @@ export function validatePartyForSession(
 /**
  * Adjusts a dice formula string (e.g. "2d6", "1d8+2", "3d4-1") by a flat delta for Elite (+2) / Weak (-2) templates.
  */
-function adjustDamageFormula(formula: string, delta: number): string {
-  const trimmed = formula.trim();
-  const match = trimmed.match(/^(\d+d\d+)([+-]\d+)?$/i);
-  if (!match) return trimmed;
-  const dicePart = match[1];
-  const existingBonus = match[2] ? parseInt(match[2], 10) : 0;
-  const nextBonus = existingBonus + delta;
-  if (nextBonus === 0) return dicePart;
-  return nextBonus > 0 ? `${dicePart}+${nextBonus}` : `${dicePart}${nextBonus}`;
-}
-
 /**
  * Applies PF2e Remastered Weak or Elite template for Subtier scaling (GM Core RAW):
  * - Level +1/-1 (Level 0 Weak -> -1, Level -1 Elite -> 0)
@@ -285,15 +276,7 @@ export function applySubtierTemplate(
 ): EnemyStatblock {
   if ((template !== 'weak' && template !== 'elite') || enemy.appliedTemplate) return enemy;
   const isElite = template === 'elite';
-  const delta = isElite ? 2 : -2;
-  // GM Core: Elite on a level -1 or 0 creature raises it 2 levels; Weak on a level 1 creature lowers it 2 levels.
-  const newLevel = isElite
-    ? enemy.level + (enemy.level <= 0 ? 2 : 1)
-    : enemy.level - (enemy.level === 1 ? 2 : 1);
-  // HP by starting level. Elite: <=1 +10, 2-4 +15, 5-19 +20, 20+ +30. Weak: 1-2 -10, 3-5 -15, 6-20 -20, 21+ -30.
-  const hpDelta = isElite
-    ? enemy.level <= 1 ? 10 : enemy.level <= 4 ? 15 : enemy.level <= 19 ? 20 : 30
-    : enemy.level <= 2 ? 10 : enemy.level <= 5 ? 15 : enemy.level <= 20 ? 20 : 30;
+  const {delta,level:newLevel}=creatureTemplateAdjustment(template,enemy.level);
 
   const scaledSkills: Partial<Record<SkillKey, number>> = {};
   for (const [k, v] of Object.entries(enemy.skills ?? {})) {
@@ -304,9 +287,13 @@ export function applySubtierTemplate(
 
   const scaledAbilities = (enemy.abilities ?? []).map((ab) => {
     const nextDc = typeof ab.dc === 'number' ? ab.dc + delta : undefined;
-    // Limited-use abilities (once per day, or recharge "1d4 rounds") change by 4 instead of 2.
-    const limitedUse = /1d4 rounds|once per (day|hour|minute)|can't use .* again/i.test(ab.description);
-    const nextDmg = ab.damageFormula ? adjustDamageFormula(ab.damageFormula, limitedUse ? delta * 2 : delta) : undefined;
+    // Prefer structured resource policy. Cantrips remain at-will; innate
+    // ranked uses are limited. Older prose-only authored abilities retain
+    // the compatibility fallback until their frequency is compiled.
+    const limitedUse = ab.frequency!==undefined?ab.frequency!=='unlimited':
+      ab.spell?ab.spell.isCantrip!==true&&typeof ab.spell.innateUsesPerDay==='number'&&ab.spell.innateUsesPerDay>0:
+      /1d4 rounds|once per (day|hour|minute)|can't use .* again/i.test(ab.description);
+    const nextDmg = ab.damageFormula && ab.type!=='heal' ? templateDamageFormula(template,ab.damageFormula,limitedUse,true) : ab.damageFormula;
     const nextDesc =
       typeof nextDc === 'number'
         ? ab.description.replace(/\bDC\s+\d+\b/gi, `DC ${nextDc}`)
@@ -315,7 +302,7 @@ export function applySubtierTemplate(
       ...ab,
       dc: nextDc,
       spellAttackBonus:typeof ab.spellAttackBonus==='number'?ab.spellAttackBonus+delta:undefined,
-      spell:ab.spell?{...ab.spell,damageFormula:ab.spell.damageFormula?adjustDamageFormula(ab.spell.damageFormula,delta):undefined}:undefined,
+      spell:ab.spell?templateSpellDamage(ab.spell,template,limitedUse):undefined,
       damageFormula: nextDmg,
       description: nextDesc,
     };
@@ -332,7 +319,7 @@ export function applySubtierTemplate(
     appliedTemplate: template,
     name: `${isElite ? 'Elite ' : 'Weak '}${enemy.name}`,
     level: newLevel,
-    maxHp: Math.max(4, enemy.maxHp + (isElite ? hpDelta : -hpDelta)),
+    maxHp: templateMaximumHp(template,enemy.level,enemy.maxHp),
     ac: enemy.ac + delta,
     perception: enemy.perception + delta,
     saves: {
@@ -341,12 +328,28 @@ export function applySubtierTemplate(
       will: enemy.saves.will + delta,
     },
     skills: scaledSkills,
-    weapons: enemy.weapons.map((w) => ({
-      ...w,
-      attackBonus: w.attackBonus + delta,
-      damageBonus: w.damageBonus + delta,
-    })),
+    weapons: enemy.weapons.map(w=>templateStrike(w,template)),
     abilities: scaledAbilities,
     recallKnowledgeDC: nextRkDc,
   };
+}
+
+/** Bind the effective encounter template to its actual placement. A baked
+ * template wins; an explicit encounter choice wins over the session default
+ * recorded at spawn. Old snapshots without a recorded default can still
+ * resolve their baked/explicit choices, never infer a template from a level
+ * or weapon bonus alone. The base level is independently supplied for
+ * published content; authored baked statblocks already carry effective level. */
+export function projectEnemyTemplate(actor:Pick<Combatant,'id'|'side'|'sourceEnemyId'|'level'|'effectiveCreatureTemplate'>,encounter:Pick<CombatEncounterData,'enemies'|'creatureTemplates'>,baseLevel?:number){
+ if(actor.side!=='enemy'||!actor.sourceEnemyId||!Array.isArray(encounter.enemies))return;
+ const placements=encounter.enemies.filter(e=>e.id===actor.sourceEnemyId),placed=placements[0];
+ if(placements.length!==1||actor.id!=='comb-en-'+placed.id+'-'+encounter.enemies.indexOf(placed))return;
+ const baked=placed.appliedTemplate,choice=encounter.creatureTemplates?.[placed.id],recorded=actor.effectiveCreatureTemplate;
+ if(baked!==undefined&&baked!=='weak'&&baked!=='elite'||choice!==undefined&&!validCreatureTemplate(choice)||recorded!==undefined&&!validCreatureTemplate(recorded))return;
+ const declared=baked??choice,template:CreatureTemplate=declared??recorded??'none';
+ if(recorded!==undefined&&declared!==undefined&&recorded!==declared)return;
+ const effective=applySubtierTemplate(placed,baked?'none':template);
+ if(baseLevel!==undefined&&((!baked&&placed.level!==baseLevel)||effective.level!==creatureTemplateAdjustment(template,baseLevel).level))return;
+ if(effective.level!==actor.level)return;
+ return {placed,effective,template};
 }

@@ -131,7 +131,8 @@ assert.equal(bookResult.pool.spells.filter(s=>!s.isCantrip).length,7);
 assert.equal(bookResult.pool.preparedSlots?.[1].length,2);
 
 import {animistAdvanceIds,advanceAnimistPools,newApparitionOptions} from '../src/lib/campaigns/animistAdvancement';
-import {validApparitions} from '../src/lib/animistApparitions';
+import {validApparitions,reconcileAnimistFeatRepertoire} from '../src/lib/animistApparitions';
+import {classifyImportedFeat as classifyAnimistFeat} from '../src/lib/pf2eCompendium';
 assert.ok(validApparitions(1,animist.animistApparitions));
 assert.equal(animist.spellcasters.length,2);
 assert.equal(animist.spellcasters[0].preparedCantrips?.length,2);
@@ -139,6 +140,27 @@ assert.deepEqual(animist.spellcasters[0].slotsMax,{1:1});
 assert.deepEqual(animist.spellcasters[1].slotsMax,{1:1});
 assert.equal(animist.spellcasters[1].castingType,'spontaneous');
 assert.equal(animist.focusSpells.length,1);
+{
+ const draft=createRecommendedDraft('Animist',4);
+ const baseline=buildCharacterSheetFromDraft({...draft,selectedFeats:[]});
+ const granted=buildCharacterSheetFromDraft({...draft,selectedFeats:['Embodiment of the Balance','Walk the Wilds']});
+ const pool=(pc:typeof baseline)=>pc.spellcasters.find(s=>s.name==='Apparition (Divine)')!;
+ const names=['Heal','Harm','Animal Form'];
+ for(const name of names){
+  assert.equal(pool(granted).spells.filter(s=>s.name===name).length,1);
+  assert.ok(pool(granted).signatureSpells?.includes(name));
+ }
+ assert.deepEqual(pool(granted).slotsMax,pool(baseline).slotsMax);
+ assert.deepEqual(granted.spellcasters[0],baseline.spellcasters[0]);
+ const picked=[{...classifyAnimistFeat('Embodiment of the Balance','Class',2),slot:'Class Feat 2'},{...classifyAnimistFeat('Walk the Wilds','Class',4),slot:'Class Feat 4'}];
+ const staged={...baseline,feats:[...baseline.feats,...picked],spellcasters:baseline.spellcasters.map(s=>s===pool(baseline)?{...s,slotsUsed:{...s.slotsUsed,1:1}}:s)};
+ const reconciled=reconcileAnimistFeatRepertoire(staged);
+ for(const name of names)assert.equal(pool(reconciled).spells.filter(s=>s.name===name).length,1);
+ assert.equal(pool(reconciled).slotsUsed[1],1);
+ assert.equal(reconcileAnimistFeatRepertoire(reconciled),reconciled);
+ const wrong={...staged,feats:[...baseline.feats,...picked.map(f=>({...f,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}))]};
+ assert.equal(reconcileAnimistFeatRepertoire(wrong),wrong);
+}
 const attuned=animistAdvanceIds(animist,2);
 assert.ok(attuned);
 const nextAnimist=advanceAnimistPools(animist,2,attuned,animist.attributes.wis);

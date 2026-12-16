@@ -78,3 +78,22 @@ console.log('Published enemy save cantrips bind at heightened monster ranks.');
  altered.abilities!.find(a=>a.name==='Frostbite')!.dc=20;
  assert.equal(bindPublishedMonsterSave(altered,key,g),undefined);
 }
+
+{
+ // The same spawn projection is authoritative for displayed spell packets
+ // and the native cast. The binder does not scale damage a second time.
+ const placement=instantiateCreature({compendiumId:'pathfinder-monster-core-2:wHtddmyDuL1l2E6I',id:'template-cantrip-packets',spawnX:1,spawnY:1});
+ const encounter={...geometry.encounter,id:'template-cantrip-packets',enemies:[placement],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+ const key=enemySaveCantripId(placement.id,'Frostbite');
+ for(const template of ['weak','elite'] as const){
+  const actor=initializeCombatants([],encounter,[],template).find(c=>c.side==='enemy')!;
+  const g={...geometry.strike,encounter,turnOwnerId:actor.id};
+  const cast=bindPublishedMonsterSave(actor,key,g);
+  const spell=actor.abilities!.find(a=>a.name==='Frostbite')!.spell!;
+  const formula=template==='elite'?'6d4+2':'6d4-2';
+  assert.equal(spell.damageFormula,formula);
+  assert.deepEqual(cast?.damage,[{formula,type:'cold'}]);
+  if(spell.damageComponents?.length)assert.equal(spell.damageComponents[0].formula,formula);
+  assert.equal(cast?.outcomes.criticalFailure.conditions[0]?.value,5);
+ }
+}

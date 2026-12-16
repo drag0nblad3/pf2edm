@@ -1,3 +1,5 @@
+import {ownsLowLevelSource} from '../rules/exploration/lowLevelSkillFeats';
+import {canParticipate} from './challengeChecks';
 import {scoutSpeedStatus} from '../rules/imports/archetypeGrants';
 import {ownsActionSource,baseAuthoredSkillAction} from '../rules/exploration/authoredSkillActions';
 import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutagenSkills';
@@ -26,7 +28,7 @@ type TimedSkillAction={skill?:SkillKey;timeMinutes?:number;checkAction?:Explorat
 // Coerce and Identify Magic use their published durations when no estimate was supplied.
 const actionDefaultMinutes=(context:TimedSkillAction['checkAction'],fallback:number)=>{
  const action=baseAuthoredSkillAction(context);
- return action==='survey-wildlife'||action==='recall-knowledge-forensic'?10:action==='recall-knowledge-local-rumor'||action==='recall-knowledge-oddity'?0.1:action==='gather-information'?120:action==='coerce'?1:action==='lie'||action==='sense-motive'?0.1:action==='impersonate-simple'||action==='impersonate-noble-simple'?1:action==='identify-magic'||action==='identify-magic-item'?10:fallback;
+ return action==='survey-wildlife'||action==='recall-knowledge-forensic'?10:action==='recall-knowledge-creature'||action==='recall-knowledge-local-rumor'||action==='recall-knowledge-oddity'?0.1:action==='gather-information'?120:action==='coerce'?1:action==='lie'||action==='sense-motive'?0.1:action==='impersonate-simple'||action==='impersonate-noble-simple'?1:action==='identify-magic'||action==='identify-magic-item'?10:fallback;
 };
 const timeRules=[
  {action:'gather-information',skill:'diplomacy',source:'feats:4RjDxgvNXNl5GG9d',factor:.5}, // Hobnobber
@@ -87,14 +89,37 @@ export interface LeadTimeWindow {hubId:string;leadId:string;startedAtMinutes:num
 export function remainingLeadMinutes(window:LeadTimeWindow,nowMinutes:number):number{
  return Math.max(0,gameTimeTicks(window.minimumMinutes)-Math.max(0,gameTimeTicks(nowMinutes)-gameTimeTicks(window.startedAtMinutes)))/10;
 }
-export interface TravelEstimate{minutes:number;basis:'authored'|'same-location'|'local-estimate'|'district-estimate'|'none'}
+export const PICK_UP_THE_PACE_SOURCE='feats:38uOVS8fLZxraUrg';
+/** Player Core Hustle: double ordinary travel pace for CON × 10 minutes
+ * (minimum 10). All travelers must be mobile; a missing or unsafe party
+ * does not silently accelerate. The General feat changes only group duration. */
+export function groupHustleMinutes(party:readonly CharacterSheet[]):number{
+ if(!party.length||party.some(p=>!canParticipate(p)||!Number.isSafeInteger(p.attributes?.con)||!Number.isFinite(p.speedFt)||p.speedFt<=0||p.persistentConditions?.some(c=>['Fatigued','Immobilized','Restrained','Grabbed'].includes(c.name))))return 0;
+ const durations=party.map(p=>Math.max(10,p.attributes.con*10));
+ const leader=party.some(p=>p.attributes.con>=2&&ownsLowLevelSource(p,PICK_UP_THE_PACE_SOURCE,3,'General'));
+ return leader?Math.max(...durations):Math.min(...durations);
+}
+/** Round up on the shared six-second clock. Hustle covers twice the distance
+ * per tick, and cannot reduce travel below half the ordinary duration. */
+export function settleHustleTravel(walkingMinutes:number,party:readonly CharacterSheet[]){
+ const ticks=gameTimeTicks(walkingMinutes),limit=gameTimeTicks(groupHustleMinutes(party));
+ const hustleTicks=Math.min(limit,Math.floor(ticks/2));
+ return {minutes:(ticks-hustleTicks)/10,hustleMinutes:hustleTicks/10};
+}
+export interface TravelEstimate{minutes:number;hustleMinutes?:number;basis:'authored'|'same-location'|'local-estimate'|'district-estimate'|'none'}
 /** Edge overrides win; a destination's legacy authored entry cost applies on
  * first entry only. Revisiting is never free simply because it is visited. */
-export function sceneTravel(from:SessionNode|undefined,to:SessionNode,visited:boolean,leadAlreadyCharged=false):TravelEstimate{
+export function sceneTravel(from:SessionNode|undefined,to:SessionNode,visited:boolean,leadAlreadyCharged=false,party:readonly CharacterSheet[]=[]):TravelEstimate{
  if(!from||from.id===to.id||to.type==='debrief'||leadAlreadyCharged)return {minutes:0,basis:'none'};
  const edge=to.travelFromMinutes?.[from.id];
  if(valid(edge))return {minutes:edge,basis:'authored'};
- if(!visited&&to.type==='exploration'&&valid(to.travelMinutes))return {minutes:to.travelMinutes,basis:'authored'};
+ if(!visited&&to.type==='exploration'&&valid(to.travelMinutes)){
+  if(to.hustleFromNodeId===from.id){
+   const travel=settleHustleTravel(to.travelMinutes,party);
+   return travel.hustleMinutes>0?{...travel,basis:'authored'}:{minutes:travel.minutes,basis:'authored'};
+  }
+  return {minutes:to.travelMinutes,basis:'authored'};
+ }
  const a=from.location.trim().toLowerCase(),b=to.location.trim().toLowerCase();
  if(a===b)return {minutes:EXPLORATION_TIME.sameLocation,basis:'same-location'};
  // Maps lack a physical scale; a shared location component suggests a local

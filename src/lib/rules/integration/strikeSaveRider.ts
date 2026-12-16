@@ -2,6 +2,9 @@ import {DAY_SECONDS,recoverDailyPenalty} from './elapsedConditions';
 import type {Combatant,DegreeOfSuccess,WeaponAttack} from '../../../types/pf2e';
 import type {ActionInstance,RandomSource,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
+import {projectEnemyTemplate} from '../../pf2eRules';
+import {lookupCreature} from '../../bestiary';
+import {templateDC} from '../core/creatureTemplate';
 import {publishedStrikeSaveRiderRow,type StrikeSaveRiderRow} from './strikeSaveRiderSources';
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
@@ -31,10 +34,9 @@ export function ownedStrikeSaveRider(a:Combatant,w:WeaponAttack):StrikeSaveRider
 export function planStrikeSaveRider(a:Combatant,w:WeaponAttack,g:StrikeGeometry):StrikeSaveRiderPlan|undefined{
  const row=ownedStrikeSaveRider(a,w);
  if(!row||!Array.isArray(g.encounter.enemies))return;
- const placed=g.encounter.enemies.filter(e=>e.id===a.sourceEnemyId);
- if(placed.length!==1||placed[0].compendiumId!==row.root||a.id!=='comb-en-'+placed[0].id+'-'+g.encounter.enemies.indexOf(placed[0]))return;
- const shift=placed[0].appliedTemplate==='elite'?2:placed[0].appliedTemplate==='weak'?-2:0;
- return {sourceItemId:row.item,weaponId:w.id,dc:row.dc+shift,...(Number.isSafeInteger(g.nowSeconds)&&g.nowSeconds!>=0?{nowSeconds:g.nowSeconds}:{})};
+ const root=lookupCreature(row.root),projection=root&&projectEnemyTemplate(a,g.encounter,root.level);
+ if(!projection||projection.placed.compendiumId!==row.root)return;
+ return {sourceItemId:row.item,weaponId:w.id,dc:templateDC(projection.template,row.dc),...(Number.isSafeInteger(g.nowSeconds)&&g.nowSeconds!>=0?{nowSeconds:g.nowSeconds}:{})};
 }
 // Match the source trait convention used by published native save abilities.
 const magicalRider=(row:StrikeSaveRiderRow)=>row.traits.some(t=>['magical','arcane','divine','occult','primal'].includes(t));
@@ -64,7 +66,7 @@ export function applyStrikeSaveRiderChange(state:readonly Combatant[],change:Sta
  const d=change.data,a=state.find(c=>c.id===d.attackerId),t=state.find(c=>c.id===change.entityId),w=a?.weapons.find(v=>v.id===d.weaponId);
  const row=a&&w&&ownedStrikeSaveRider(a,w);
  if(!a||!t||!row||change.type!==STRIKE_SAVE_RIDER||change.source.id!==row.item||change.source.kind!=='creature'||a.lastStrikeHit?.targetId!==t.id||a.lastStrikeHit.weaponId!==w!.id||
-    typeof d.dc!=='number'||Math.abs(d.dc-row.dc)>2||typeof d.natural!=='number'||!Number.isSafeInteger(d.natural)||d.natural<1||d.natural>20||d.nowSeconds!==undefined&&(typeof d.nowSeconds!=='number'||!Number.isSafeInteger(d.nowSeconds)||d.nowSeconds<0))throw Error('Invalid Strike save rider receipt');
+    typeof d.dc!=='number'||(a.effectiveCreatureTemplate!==undefined?d.dc!==templateDC(a.effectiveCreatureTemplate,row.dc):![0,2].includes(Math.abs(d.dc-row.dc)))||typeof d.natural!=='number'||!Number.isSafeInteger(d.natural)||d.natural<1||d.natural>20||d.nowSeconds!==undefined&&(typeof d.nowSeconds!=='number'||!Number.isSafeInteger(d.nowSeconds)||d.nowSeconds<0))throw Error('Invalid Strike save rider receipt');
  const check=saveFor(t,a,row,d.dc,d.natural,typeof d.nowSeconds==='number'?d.nowSeconds:undefined);
  if(check.degree!==d.degree||check.total!==d.total)throw Error('Strike save rider differs from live check');
  // Monster Warden is already spent on the preceding Strike check, not

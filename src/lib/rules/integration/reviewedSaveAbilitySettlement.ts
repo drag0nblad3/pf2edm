@@ -36,7 +36,7 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:Sa
    const natural=roll(20),check=exposureCheck(t,a,exposure,natural,g.nowSeconds!);
    const sourceItemId=d.occupiedAffliction!.sourceItemId;
    const result=settleExposure(next,a,t,sourceItemId,r.id+':affliction:'+targetId,g.nowSeconds!,check.degree,roll);
-   next=result.state;affliction={natural,degree:check.degree,dc:exposure.dc,sourceItemId,hits:result.hits};
+   next=result.state;affliction={natural,degree:check.degree,dc:check.dc,sourceItemId,hits:result.hits};
   }
  }
  return {...transition,state:next,outcome,affliction};

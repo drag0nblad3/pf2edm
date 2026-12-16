@@ -14,7 +14,7 @@ import {
 } from '../types/pf2e';
 import { isCompanionSpriteUri, resolveCompanionSpriteUri } from '../data/companionSpriteMetadata';
 
-import {ANIMAL_COMPANION_PRESETS,EIDOLON_PRESETS} from './companionPresets';
+import {ANIMAL_COMPANION_PRESETS,EIDOLON_PRESETS,nativeEidolonPreset} from './companionPresets';
 export {ANIMAL_COMPANION_PRESETS,EIDOLON_PRESETS,type AnimalPresetDef,type EidolonPresetDef} from './companionPresets';
 
 /** Exact native preset-to-source mapping. These five choices are supported
@@ -27,9 +27,7 @@ export const NATIVE_EIDOLON_SOURCE_IDS: Readonly<Record<string,string>> = {
   'Construct Eidolon':'class-features:rwPx9D4PjZhinmmH',
 };
 export function resolveNativeEidolonSubtype(value:string):string|undefined {
-  const key=value.trim().toLowerCase();
-  return EIDOLON_PRESETS.find(p=>p.subtype.toLowerCase()===key ||
-    (p.subtype==='Devotion Phantom' && key==='devotion phantom eidolon'))?.subtype;
+  return nativeEidolonPreset(value)?.subtype;
 }
 /** Acquisition gate for the full Summoner progression only. Archetype
  * eligibility and existing legacy companions are not inferred or migrated. */

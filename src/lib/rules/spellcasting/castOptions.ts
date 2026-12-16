@@ -73,6 +73,7 @@ export interface CasterLike extends ScrollHands {
   spellcasters?: SpellcasterProfile[];
   focusSpells?: SpellEntry[];
   focusPointsCurrent?: number;
+  focusPointsMax?: number;
   hexCastThisTurn?: boolean;
   daily?: DailyResources;
   equipment?:CharacterSheet['equipment'];
