@@ -434,3 +434,24 @@ for(const [name,rank,expected,stats] of [
 
  for(const stat of stats)assert.equal(recipient.compiledEffects?.modifiers.find(m=>m.source.name===name&&m.member.kind==='modifier'&&m.member.selectors.includes(stat))?.member.value,expected,stat);
 }
+
+// Source-linked self Speed modifiers use the same finite effect transaction.
+for(const [name,rank,bonus,seconds] of [['Fleet Step',1,30,60],['Tailwind',1,10,3600],['Tailwind',2,10,28800]] as const){
+ const spell=resolvePrimitiveSpell(name,rank,'arcane',rank*2-1);
+ const caster={...spellHero,level:rank*2-1,heroPoints:0,spellcasters:[{...directCaster,tradition:'arcane' as const,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const initial=initialCombatantSnapshot([caster]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);
+ const request=compiledEffectSpellRequest('linked-speed:'+name+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},caster.id);
+ const geometry={...spellGeometry,nowSeconds:100};
+ assert.ok(previewCompiledEffectSpell(initial,request,geometry).allowed,name);
+ const result=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>{throw Error('Unexpected roll for finite Speed buff');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const recipient=result.snapshot.state[0];
+ assert.equal(recipient.actionsRemaining,1);
+ assert.equal(recipient.spellcasters?.[0].slotsUsed[rank],1);
+ const modifier=recipient.compiledEffects?.modifiers.find(m=>m.source.name===name&&m.member.kind==='modifier'&&m.member.selectors.includes('land-speed'));
+ assert.equal(modifier?.member.value,bonus);
+ const group=recipient.compiledEffects?.groups.find(g=>g.sourceId===modifier?.source.id);
+ assert.equal(group?.duration.kind,'turns');
+ if(group?.duration.kind==='turns')assert.equal(group.duration.elapsedExpiresAtSeconds,100+seconds);
+}
