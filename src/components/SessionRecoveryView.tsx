@@ -6,15 +6,15 @@ import {restorativeFamiliarDice,familiarMedicDice} from '../lib/dailyResources';
 import {projectCompanionVitality,companionVitalityEntry,constructVitalityValid} from '../lib/campaigns/companionVitality';
 import {CommanderDrillPanel} from './CommanderDrillPanel';
 import {animistApparitions,validApparitions} from '../lib/animistApparitions';
-import {partyRecoveryToolkit,recoveryCandidates,repairPractitionerEligible} from '../lib/campaigns/recoveryToolkits';
+import {partyRecoveryToolkit,recoveryCandidates,repairPractitionerEligible,recoveryMedicineModifier} from '../lib/campaigns/recoveryToolkits';
 import {FamiliarFocusControl} from './FamiliarFocusControl';
 import {toolkitCheckModifier} from '../lib/equipmentToolkits';
 import {canParticipate} from '../lib/campaigns/challengeChecks';
 import {sessionInventory} from '../lib/campaigns/sessionInventory';
 import { ArrowRight, Clock, Moon, Package } from 'lucide-react';
-import { FATIGUE_WARNING_MINUTES, formatClock, formatDuration, isFatiguedFromAwakeTime, hillockHealingBonus, treatWoundsCooldown, wardMedicCapacity, treatWoundsImmunityMinutes } from '../lib/restTracking';
+import { FATIGUE_WARNING_MINUTES, formatClock, formatDuration, isFatiguedFromAwakeTime, hillockHealingBonus, treatWoundsCooldown, wardMedicCapacity, treatWoundsImmunityMinutes,unusualTreatmentAvailable } from '../lib/restTracking';
 import {repairMinutes,repairAssurance} from '../lib/rules/exploration/repairFeats';
-import { assuranceResult } from '../lib/rules/exploration/medicineFeats';
+import { assuranceResult,canUseVasodilation,unusualTreatmentChoices } from '../lib/rules/exploration/medicineFeats';
 import { slotSummary } from '../lib/spellcasting';
 import { ArchetypeItemCounters } from './ArchetypeItemCounters';
 import {WizardSubstitutionPanel} from './WizardSubstitutionPanel';
@@ -29,6 +29,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
   const sleepOptions=eligible.flatMap(pc=>{const option=nightlyArmorOption(pc);return option?[{id:pc.id,pcName:pc.name,...option}]:[];});
   const healingKit=partyRecoveryToolkit(liveParty,'healing'),repairKit=partyRecoveryToolkit(liveParty,'repair');
   const hasHealingTools=!!healingKit;
+  const bloodMedics=eligible.filter(a=>canUseVasodilation(a,partyHp[a.id]??a.currentHp)).sort((a,b)=>recoveryMedicineModifier(b,undefined,'blood')-recoveryMedicineModifier(a,undefined,'blood'));
   const medics=hasHealingTools?eligible:[],crafters=eligible.filter(a=>repairPractitionerEligible(a,repairKit));
   const hasRepairTools=crafters.length>0;
   const spentLoot=new Set(liveParty.flatMap(pc=>sessionInventory(pc,purchasedConsumablesByPc[pc.id]??[],lootFound,consumablesUsedByPc[pc.id]??[]).flatMap(row=>row.kind==='loot'&&'dropId' in row&&row.item.usedThisSession>0?[row.dropId]:[])));
@@ -41,7 +42,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
               <p className="text-xs text-[#9CA3AF]">
                 10-minute rests run in parallel: while one medic Treats Wounds or Repairs a shield, allies Refocus (+1 Focus) and gather vials.
               </p>
-              {(!hasHealingTools||!hasRepairTools)&&<p className="text-[11px] text-[#E5B85C]">{!hasHealingTools?"Treat Wounds requires a carried healer’s toolkit. ":""}{!hasRepairTools?"Repair requires a carried repair toolkit or an eligible character with Improvise Tool.":""}</p>}
+              {(!hasHealingTools||!hasRepairTools)&&<p className="text-[11px] text-[#E5B85C]">{!hasHealingTools?"Treat Wounds requires a carried healer’s toolkit or Vasodilation. ":""}{!hasRepairTools?"Repair requires a carried repair toolkit or an eligible character with Improvise Tool.":""}</p>}
               <SessionRecoveryClock context={context}/>
               <p className="text-[11px] text-[#B4BAC6]">
                 {currentRestRules.reason}
@@ -123,6 +124,8 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
               const shieldHp = pc.shield ? partyShieldHp[pc.id] ?? pc.shield.currentHp : 0;
               const lasting = (partyConditions[pc.id] ?? []).filter((c) => (c.value ?? 1) > 0);
               const cooldown = treatWoundsCooldown(restClock, pc.id);
+              const unusual=unusualTreatmentAvailable(restClock,pc.id)?medics.flatMap(medic=>unusualTreatmentChoices(medic,partyConditions[pc.id]??[]).map(choice=>({medic,choice}))):[];
+              const bloodMedic=bloodMedics[0];
               const casters = (partyCasters[pc.id] ?? pc.spellcasters).filter((sc) => sc.castingType !== 'innate');
               return (
                 <div
@@ -240,6 +243,8 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
                         : `Treat (${bestMedic.name} ${formatMod(toolkitCheckModifier(bestMedic,'medicine',healingKit))}, 10 min${treatWoundsImmunityMinutes(bestMedic)===10?', Continual Recovery':''})`}
                     </button>
                   )}
+                  {unusual.map(({medic,choice})=><button key={medic.id+':'+choice.name} type="button" disabled={cooldown>0||!shortRestCheck.allowed} onClick={()=>handleTreatWounds(medic,pc,[],'normal',false,choice.name)} className="w-full py-1.5 rounded bg-[#62C38E]/15 text-[#86EFAC] disabled:opacity-45">Unusual Treatment · {choice.name} −{choice.amount} ({medic.name}, DC {choice.dc}+)</button>)}
+                  {(hp<pc.maxHp||lasting.some(c=>c.name==='Wounded'))&&bloodMedic&&<button type="button" disabled={cooldown>0||!shortRestCheck.allowed} onClick={()=>handleTreatWounds(bloodMedic,pc,[],'blood')} className="w-full py-1.5 rounded bg-[#A84B4B]/20 text-[#F1AAAA] disabled:opacity-45">Vasodilation ({bloodMedic.name}, {formatMod(recoveryMedicineModifier(bloodMedic,undefined,'blood'))}) · costs medic 1 HP</button>}
                   {(hp < pc.maxHp || lasting.some(c=>c.name==='Wounded')) && assuranceMedic && (
                     <button type="button" disabled={cooldown>0||!shortRestCheck.allowed}
                       onClick={()=>handleTreatWounds(assuranceMedic,pc,[],'assurance')}
