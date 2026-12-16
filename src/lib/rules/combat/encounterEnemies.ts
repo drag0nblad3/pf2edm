@@ -1,6 +1,6 @@
 import {stackModifiers} from '../resolution/modifiers';
 import {followExpertItemModifiers} from './encounterExplorationSetup';
-import {ambushAwarenessTiePriority} from '../../ancestryFeatEffects';
+import {ancestryInitiativeTiePriority} from '../../ancestryFeatEffects';
 import {reconcileWaterbound,waterboundReactionBlocked} from '../integration/monsterWaterbound';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {buildTileMap,creatureDistanceFt} from './gridGeometry';
@@ -353,7 +353,7 @@ export function finalizeEncounterInitiative(combatants:Combatant[]):Combatant[]{
     }
     // Rank tied groups consistently; stable order within a group avoids
     // comparator cycles with a third tied combatant.
-    const priority=(c:Combatant)=>ambushAwarenessTiePriority(c)?0:c.side==='enemy'?1:2;
+    const priority=(c:Combatant)=>ancestryInitiativeTiePriority(c)?0:c.side==='enemy'?1:2;
     return priority(a)-priority(b);
   });
 
