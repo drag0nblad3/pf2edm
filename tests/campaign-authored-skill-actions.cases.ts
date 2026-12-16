@@ -426,3 +426,6 @@ for(const context of ['decipher-writing-glimpsed','decipher-writing-sealed'] as 
  assert.equal(resolveExplorationCheck({...creature,isSecret:false},[actor],'auto'),undefined);
  assert.equal(resolveExplorationCheck({...creature,targetTraits:undefined},[actor],'auto'),undefined);
 }
+
+import {verifyKnowledgeFollowups} from './campaign-knowledge-followups.cases';
+verifyKnowledgeFollowups(naturalist,wildlife);
