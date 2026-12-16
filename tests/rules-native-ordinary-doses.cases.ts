@@ -310,7 +310,8 @@ console.log('Bracelet of Dashing: one paid native timed land-Speed grant, physic
 import {timedConsumableOutcomeSaveModifiers,timedConsumableSkillModifiers} from '../src/lib/rules/integration/timedConsumableEffects';
 for(const [suffix,seconds,kind] of [
  ['myLNiXRscRFPriDu',60,'mud'],['NZDZzVgW2Pu8blar',6,'cloud'],
- ['TioBntQv3VAnS7Wb',60,'greater-cloud'],['Vemy5QGbLRdPedcP',3600,'porridge']
+ ['TioBntQv3VAnS7Wb',60,'greater-cloud'],['Vemy5QGbLRdPedcP',3600,'porridge'],
+ ['C1mX0irc7zvLqDEs',3600,'cold'],['Hm0dZYfXHMNcTCo3',3600,'recall']
 ] as const){
  const source=lookupEquipment('equipment:'+suffix)!;
  const dose=reviewedOrdinaryDoseStock(source,'food:'+suffix,1);
@@ -329,6 +330,16 @@ for(const [suffix,seconds,kind] of [
   for(const [type,value] of [['slashing',2],['piercing',2],['fire',4]] as const)assert.ok(defenses.resistances.some(r=>r.type===type&&r.value===value));
   assert.ok(defenses.weaknesses.some(r=>r.type==='water'&&r.value===3));
   assert.ok(!defenses.resistances.some(r=>r.type==='bludgeoning'));
+ }else if(kind==='cold'){
+  assert.ok(defenses.resistances.some(r=>r.type==='cold'&&r.value===3));
+  assert.ok(!defenses.resistances.some(r=>r.type==='fire'));
+ }else if(kind==='recall'){
+  for(const skill of ['arcana','nature','religion','lore']){
+   assert.ok(timedConsumableSkillModifiers(after.conditions,skill,'recall-knowledge').some(m=>m.source===source.id&&m.type==='item'&&m.value===1));
+   assert.ok(!timedConsumableSkillModifiers(after.conditions,skill).some(m=>m.source===source.id));
+   assert.ok(!timedConsumableSkillModifiers(expired,skill,'recall-knowledge').some(m=>m.source===source.id));
+  }
+  assert.ok(!timedConsumableSkillModifiers(after.conditions,'arcana','identify-magic').some(m=>m.source===source.id));
  }else if(kind==='porridge'){
   assert.ok(defenses.resistances.some(r=>r.type==='physical'&&r.value===3));
   assert.equal(timedConsumableOutcomeSaveModifiers(after.conditions,['Petrified'])[0]?.value,2);
