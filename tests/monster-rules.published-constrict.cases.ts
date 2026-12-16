@@ -123,3 +123,29 @@ for(const [root,dc,damage] of [
 }
 assert.equal(publishedManeuverRecords('pathfinder-monster-core-2:37VjWGXq40eLfrl6').some(r=>r.effect==='grab'),false,'Giant Amoeba requires material-dependent acid');
 console.log('Supplemental published Grab sources: native Strike, Grab and Constrict.');
+
+import {applyHeldTargetDamage,heldPrimaryDamage} from '../src/lib/rules/integration/monsterConstrict';
+import {HELD_TARGET_DAMAGE} from '../src/lib/rules/integration/heldDamageDefinitions';
+for(const root of ['pathfinder-monster-core:Yadztw8CmYuWfA7k','pathfinder-monster-core:Rr1u6WvZEdPw1s6v']){
+ const enc={...mistFight,gridWidth:16,gridHeight:16,enemies:[instantiateCreature({compendiumId:root,id:'weak-minimum-constrict',spawnX:1,spawnY:1,template:'weak'})]};
+ const a:Combatant={...initializeCombatants([],enc,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:1,conditions:[]};
+ const p=publishedConstrictProfile(a)!;
+ assert.ok(p);assert.equal(p.delta,-2);
+ assert.equal(heldPrimaryDamage(p,()=>1),1);
+ const dc=p.dc+p.delta;
+ const t:Combatant={...mistPrey,id:'weak-minimum-prey',size:'Small',x:a.x+footprintWidth(a),y:a.y,zFt:0,currentHp:100,maxHp:100,saves:{fortitude:dc-11,reflex:0,will:0},conditions:[{name:'Grabbed',sourceId:a.id,durationRounds:2,expiresOnId:a.id,expiresAt:'end'}],immunities:[],weaknesses:[],resistances:[]};
+ const g={...mistG,encounter:enc,strike:{...mistG.strike,encounter:enc,turnOwnerId:a.id}};
+ for(const [natural,loss] of [[1,2],[10,1],[11,1],[20,0]] as const){
+  const initial=initialCombatantSnapshot([a,t]);
+  const tape=[0,(natural-0.5)/20];
+  const result=dispatchCombatAction(initial,mistConstrictRequest('weak-minimum-'+natural,a.id,t.id),0,g,{next:()=>{const n=tape.shift();if(n===undefined)throw Error('Extra damage roll');return n;}});
+  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',root+' '+JSON.stringify(result.route));
+  assert.equal(tape.length,0);
+  assert.equal(result.snapshot.state.find(c=>c.id===t.id)?.currentHp,100-loss);
+  const receipt=result.snapshot.receipts.at(-1)!.changes.find(c=>c.type===HELD_TARGET_DAMAGE)!;
+  assert.ok(receipt);
+  assert.equal(applyHeldTargetDamage(initial.state,JSON.parse(JSON.stringify(receipt))).find(c=>c.id===t.id)?.currentHp,100-loss);
+  assert.throws(()=>applyHeldTargetDamage(initial.state,{...receipt,data:{...receipt.data,amount:heldPrimaryDamage(p,sides=>sides)*2+1}}),/Invalid held-target damage delta/);
+ }
+}
+assert.equal(heldPrimaryDamage({dice:2,die:6,bonus:0,delta:-2},()=>1),1,'Weak multi-die damage uses the same floor');
