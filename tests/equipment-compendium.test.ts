@@ -329,7 +329,7 @@ for(const name of ['Battle Lute','Fighting Oar','Air Repeater','Forked Bipod']){
 const adze=makeExpanded('Adze');
 assert.ok(adze.traits.includes('tripkee'));
 assert.equal(strikeWeaponTraitIssue({side:'pc',weapons:[adze],conditions:[]} as unknown as Combatant,adze,parryArena),undefined);
-for(const name of ['Elven Curve Blade','Gnome Hooked Hammer','Horsechopper','Orc Necksplitter','Claw Blade','Tengu Gale Blade','Bladesweeper','Spirit Thresher','Halfling Sling Staff']){
+for(const name of ['Elven Curve Blade','Gnome Hooked Hammer','Horsechopper','Orc Necksplitter','Claw Blade','Tengu Gale Blade','Bladesweeper','Spirit Thresher','Halfling Sling Staff','Gnome Flickmace','Orc Knuckle Dagger']){
  const source=lookupEquipmentByName(name)!;
  const item=acquiredPublishedBaseWeapon(source)!;
  assert.ok(item,name);

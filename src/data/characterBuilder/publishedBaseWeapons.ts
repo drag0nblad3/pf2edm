@@ -24,8 +24,9 @@ function projectBaseWeapon(record:EquipmentRecord,allowUncommon:boolean):WeaponC
     runes?.potency!==0||runes.striking!==0||!Array.isArray(runes.property)||runes.property.length!==0||
     material?.grade!=null||material?.type!=null||(splashDamage?.value??0)!==0||(bonusDamage?.value??0)!==0)return;
  // A simple-looking trait profile can still have an independent item action.
- // Fighting Oar has an additional prose-only vehicle Lore bonus from potency.
- if(record.id==='equipment:edlvRl3zCceS7MSo'||/maul-spade|thunder-sling/.test(record.baseItem))return;
+ // Source-specific unsupported prose mechanics: vehicle Lore, digging Lore,
+ // and alternate ammunition/damage respectively. No custom executors.
+ if(['equipment:edlvRl3zCceS7MSo','equipment:MiiaZeNMGGSefjVH','equipment:pnA6uENYDDduWmAn'].includes(record.id))return;
  const source=lookupEquipmentSourceMechanics(record.id);
  if(!source||!Array.isArray(source.system.rules)||source.system.rules.length||source.sourceReferences?.length)return;
  const range=equipmentWeaponRange(record),reload=equipmentWeaponReload(record);
