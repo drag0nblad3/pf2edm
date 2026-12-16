@@ -116,6 +116,17 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  assert.equal(result.state.find(c=>c.id===p.id)?.currentHp,24);
  assert.deepEqual(result.state.find(c=>c.id===m.id)?.battleMedicineUsedOn,[p.id]);
  assert.equal(snapshot.state[1].currentHp,1);
+ const shieldMedic={...m,className:'Commander',shield:m.shield??shielded.shield,shieldHeld:true,heldWeaponHands:{weapon:1},feats:shielded.feats};
+ const shieldSnapshot=initialCombatantSnapshot([shieldMedic,p]);
+ const shieldRequest=battleMedicineRequest('shielded-recovery-treatment',m.id,p.id,20);
+ const shieldPreview=previewBasicAction(shieldSnapshot,shieldRequest,geometry);
+ assert.ok(shieldPreview.route==='resolver'&&shieldPreview.result.allowed,JSON.stringify(shieldPreview));
+ const shieldResult=dispatchCombatAction(shieldSnapshot,shieldRequest,0,geometry,{next:()=>0.45}).snapshot;
+ assert.equal(shieldResult.receipts[0]?.status,'completed');
+ assert.equal(shieldResult.state.find(c=>c.id===m.id)?.actionsRemaining,2);
+ assert.equal(shieldResult.state.find(c=>c.id===m.id)?.shieldHeld,true);
+ assert.ok((shieldResult.state.find(c=>c.id===p.id)?.currentHp??0)>1);
+
  const receipt=result.receipts[0].changes.find(c=>c.type==='medicine.treatment')!;
  assert.ok(receipt);
  assert.throws(()=>applyBattleMedicineChange([m,p],{...receipt,data:{...receipt.data,heal:999}},strike),/replay mismatch/);
