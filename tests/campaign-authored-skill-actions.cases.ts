@@ -453,6 +453,10 @@ for(const context of ['decipher-writing-glimpsed','decipher-writing-sealed'] as 
  assert.equal(resolveExplorationCheck({...creature,targetTraits:undefined},[actor],'auto'),undefined);
 }
 
+import {verifyPassiveConcealment} from './campaign-passive-concealment.cases';
+verifyPassiveConcealment(lockActor);
+
+
 
 {
  const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',1),selectedFeats:[]});

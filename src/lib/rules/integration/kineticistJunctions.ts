@@ -1,3 +1,6 @@
+import {wornImpulseAttackBonus} from './wornResistanceEquipment';
+import {getTileElevationFt,occupiedSquareKeys} from '../combat/gridGeometry';
+import type {GridTile,ConditionInstance} from '../../../types/pf2e';
 import {isDniFeat} from '../../compendium/contentDni';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
@@ -8,7 +11,7 @@ import {knownKineticElements,type BlastElement} from '../../playerRules';
 const damageTypes:Readonly<Record<BlastElement,readonly string[]>>={
  air:['electricity'],earth:['poison'],fire:['cold','fire'],metal:['electricity'],water:['fire'],wood:['poison'],
 };
-type Owner=Partial<Pick<Combatant,'className'|'side'|'level'|'kineticAuraActive'|'feats'|'playerSubclass'|'playerSpecials'>>;
+type Owner=Partial<Pick<Combatant,'className'|'side'|'level'|'kineticAuraActive'|'feats'|'playerSubclass'|'playerSpecials'|'masterCombatantId'|'carriedItems'|'heldItemHands'>>;
 /** First-threshold resistance: exact acquired element while aura is active.
  * Only explicit originating creature/effect traits can extend this beyond the
  * listed damage types; an elemental damage label is not a creature trait. */
@@ -25,15 +28,42 @@ function resistanceJunctionElement(actor:Owner):BlastElement|undefined{
  return element;
 }
 
-/** Fire critical blast junction: a separate acquired junction, not the
- * initial Fire impulse junction. No damage on an ordinary success. */
-export function fireCriticalBlastPersistent(actor:Owner,element:BlastElement,degree:DegreeOfSuccess):{formula:string;type:string}|undefined{
- if(element!=='fire'||degree!=='criticalSuccess'||actor.side!=='pc'||actor.className!=='Kineticist'||!Number.isSafeInteger(actor.level)||actor.level!<5)return;
+/** One source-owned first-threshold critical junction, not an impulse junction. */
+export function ownsFirstThresholdJunction(actor:Owner,element:BlastElement,kind:'critical'|'aura'|'skill'):boolean{
+ if(!['air','earth','fire','metal','water','wood'].includes(element)||actor.side!=='pc'||actor.masterCombatantId||actor.className!=='Kineticist'||!Number.isSafeInteger(actor.level)||actor.level!<5)return false;
  const parents=actor.feats?.filter(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:vEiENk0IzuzRQesp')??[];
  const children=actor.feats?.filter(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:jx70hPakuTgB3lM5')??[];
- if(parents.length!==1||children.length!==1||children[0].extra!=='critical:fire'||!parents[0].extra?.startsWith('Expand: Fire critical — ')||
- !knownKineticElements([actor.playerSubclass??'',...(actor.playerSpecials??[])]).includes('fire'))return;
- return {formula:'1d6',type:'fire'};
+ const label=element[0].toUpperCase()+element.slice(1);
+ return parents.length===1&&children.length===1&&children[0].extra===kind+':'+element&&!!parents[0].extra?.startsWith('Expand: '+label+' '+kind+' — ')&&
+ knownKineticElements([actor.playerSubclass??'',...(actor.playerSpecials??[])]).includes(element);
+}
+export function ownsCriticalBlastJunction(actor:Owner,element:BlastElement):boolean{return ownsFirstThresholdJunction(actor,element,'critical');}
+export function criticalBlastPersistent(actor:Owner,element:BlastElement,degree:DegreeOfSuccess,target?:Pick<Combatant,'traits'>):{formula:string;type:string}|undefined{
+ if(degree!=='criticalSuccess'||!ownsCriticalBlastJunction(actor,element)||!['fire','metal'].includes(element))return;
+ const bonus=wornImpulseAttackBonus(actor);
+ return {formula:'1d6'+(bonus>0?'+'+bonus:''),type:element==='fire'?'fire':target?.traits?.some(t=>t.trim().toLowerCase()==='metal')?'untyped':'bleed'};
+}
+export function fireCriticalBlastPersistent(actor:Owner,element:BlastElement,degree:DegreeOfSuccess){
+ return element==='fire'?criticalBlastPersistent(actor,element,degree):undefined;
+}
+/** Horizontal board: a grounded, unmounted footprint is eligible for prone.
+ * Airborne descent needs a separately chosen vertical movement operation. */
+export function earthCriticalBlastCondition(actor:Owner,element:BlastElement,degree:DegreeOfSuccess,target:Combatant,tiles:Map<string,GridTile>):ConditionInstance|undefined{
+ if(element!=='earth'||degree!=='criticalSuccess'||!ownsCriticalBlastJunction(actor,element)||target.defeated||target.mergedFamiliar||target.mountedOnId||target.mountedRiderId||
+ target.conditions.some(c=>c.name==='Flying'||c.name==='Climbing')||target.zFt!==getTileElevationFt(target.x,target.y,tiles)||
+ !occupiedSquareKeys(target).every(k=>(tiles.get(k)?.elevationFt??0)===target.zFt))return;
+ return {name:'Prone'};
+}
+/** Grounded roots are removable with the existing checked Interact. No
+ * automatic claim about liquid bodies or wall/ceiling adjacency. */
+export function woodCriticalBlastCondition(actor:Owner,element:BlastElement,degree:DegreeOfSuccess,target:Combatant,tiles:Map<string,GridTile>,applicationId:string):ConditionInstance|undefined{
+ if(element!=='wood'||degree!=='criticalSuccess'||!ownsCriticalBlastJunction(actor,element)||target.defeated||target.mergedFamiliar||target.mountedOnId||target.mountedRiderId||
+ target.conditions.some(c=>c.name==='Flying'||c.name==='Climbing')||target.traits?.some(t=>['incorporeal','ooze','liquid','swarm'].includes(t.trim().toLowerCase()))||
+ target.zFt!==getTileElevationFt(target.x,target.y,tiles)||!occupiedSquareKeys(target).every(k=>(tiles.get(k)?.elevationFt??0)===target.zFt&&tiles.get(k)?.terrain!=='water'))return;
+ return {name:'Immobilized',interactRecovery:'self-athletics',spellDC:10,applicationId:'kineticist:wood-roots:'+applicationId};
+}
+export function waterCriticalBlastSplash(actor:Owner,element:BlastElement,degree:DegreeOfSuccess,dice:number):number{
+ return element==='water'&&degree==='criticalSuccess'&&ownsCriticalBlastJunction(actor,element)&&Number.isSafeInteger(dice)&&dice>0?2*dice:0;
 }
 export function kineticistJunctionResistances(actor:Owner):{type:string;value:number}[]{
  const element=resistanceJunctionElement(actor);

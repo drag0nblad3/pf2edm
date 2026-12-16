@@ -19,7 +19,7 @@ export function socialCheckSequence(h:ExplorationHotspot,actor:CharacterSheet,sk
   if(Number.isSafeInteger(modifier))return {kind:'preliminary',source:critique,dc:h.waresCritiqueDc!,modifier,failureModifier:penalized(-1,critique),criticalFailureModifier:penalized(-2,critique)};
  }
 }
-export function resolveSocialCheckSequence(sequence:Sequence|undefined,base:number,dc:number,roll:DieRoller){
+export function resolveSocialCheckSequence(sequence:Sequence|undefined,base:number,dc:number,roll:DieRoller,minimumDieResult?:number){
  let modifier=base,minutes:number|undefined,note:string|undefined;
  const adjustments:DegreeAdjustment[]=[];
  if(sequence?.kind==='preliminary'){
@@ -30,11 +30,11 @@ export function resolveSocialCheckSequence(sequence:Sequence|undefined,base:numb
   if(pre.degree==='criticalFailure')modifier=sequence.criticalFailureModifier;
   note='Vicious Critique: '+pre.degree+'.';
  }
- let check=resolveCheck({baseModifier:modifier,dc},roll);
+ let check=resolveCheck({baseModifier:modifier,dc,minimumDieResult},roll);
  if(sequence?.kind==='quick-retry'){
   minutes=sequence.initialMinutes;note='Glad-Hand: quick introduction.';
   if(check.degree==='failure'||check.degree==='criticalFailure'){
-   check=resolveCheck({baseModifier:modifier,dc},roll);minutes+=sequence.retryMinutes;note='Glad-Hand: followed up with a minute of conversation.';
+   check=resolveCheck({baseModifier:modifier,dc,minimumDieResult},roll);minutes+=sequence.retryMinutes;note='Glad-Hand: followed up with a minute of conversation.';
   }
  }
  return {check,modifier,minutes,note,adjustments};
