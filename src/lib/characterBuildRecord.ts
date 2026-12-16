@@ -1,3 +1,4 @@
+import {selectedChampionDeity,selectedChampionDevotion} from './rules/progression/championDeity';
 import {innovationArmorCatalog} from './rules/integration/inventorArmorInnovation';
 import { resolveDruidVoiceOfNature } from './druidVoiceOfNature';
 import { druidOrder } from './classFeatSlots';
@@ -45,7 +46,6 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
   set('Experimental Spellshaping Feat', d.wizardExperimentalFeat);
   set('Psychic Subconscious Mind', d.psychicSubconscious);
   set('Fighter Weapon Group', d.fighterWeaponGroup);
-  if(d.className==='Champion'&&d.championDeity){set('Champion Deity',d.championDeity.deityId);set('Sanctification',d.championDeity.sanctification);set('Divine Skill',d.championDeity.skill);set('Devotion Spell',d.championDevotion);}
   if (d.championBlessingChoice) {
     c['Blessing of the Devoted'] = d.championBlessingChoice === 'armament' && d.championArmamentSlot
       ? `Blessed Armament (${d.championArmamentSlot})`
@@ -53,7 +53,8 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
   }
   if (d.clericDomain) c['Deity Domain'] = `${d.clericDomain.domain} (${d.clericDomain.deityId})`;
   set('Sanctification', d.clericSanctification?.choice??d.championDeity?.sanctification);
-  set('Champion Deity',d.championDeity?.deityId);
+  const champion=selectedChampionDeity(d.className,d.subclassName,d.championDeity);
+  if(champion){set('Champion Deity',champion.id);set('Divine Skill',champion.skill);set('Devotion Spell',selectedChampionDevotion(d));}
   set('Qi Spell',d.monkQiSpell);
   set('Background Additional Lore',d.backgroundAdditionalLore);
   set('Language Access',d.languageAccess);
