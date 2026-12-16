@@ -1,3 +1,4 @@
+import {timberTrees} from '../lib/rules/integration/timberSentinelStock';
 import {projectBoardDisplayLights} from '../lib/rules/integration/boardVisualState';
 import {buildBoardEffectAreas} from '../lib/rules/integration/boardEffectPreview';
 import {readMapPreference,writeMapPreference,isBooleanPreference} from '../lib/battleMapPreferences';
@@ -133,6 +134,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
               <BattleMapSpriteBand placements={spriteBands.underlay} tilePx={tilePx}/>
               {showEffectAreas&&<CombatBoardEffectLayer context={context} areas={areas}/>}
               <CombatBoardPlanningLayer context={context} showSight={showSight}/>
+              {timberTrees(visualActors).map(({tree,ordinary})=><div key={tree.id} title={ordinary?'Ordinary tree':'Protector tree: AC 10, '+tree.hp+'/'+tree.maxHp+' HP'} className="absolute pointer-events-none rounded border border-green-700 bg-green-950/80 text-green-100 flex flex-col items-center justify-center z-20" style={{left:tree.x*tilePx+2,top:tree.y*tilePx+2,width:tilePx-4,height:tilePx-4,fontSize:Math.max(8,tilePx/5)}}><span>Tree</span>{!ordinary&&<span>{tree.hp}/{tree.maxHp}</span>}</div>)}
               {visualActors.flatMap(owner=>(owner.thralls??[]).map((t,i)=><div key={t.id} aria-label={owner.name+' thrall '+(i+1)} className="absolute pointer-events-none rounded-full border-2 border-violet-400 bg-violet-900/80 text-violet-100 flex items-center justify-center font-bold z-20" style={{left:t.x*tilePx+2,top:t.y*tilePx+2,width:tilePx-4,height:tilePx-4,fontSize:Math.max(10,tilePx/4)}}>T{i+1}</div>))}
               <CombatBoardTokensLayer context={context} visualLights={visualLights}/>
               <BattleMapSpriteBand placements={spriteBands.overlay} tilePx={tilePx}/>
