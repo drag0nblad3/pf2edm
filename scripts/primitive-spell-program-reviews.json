@@ -7147,6 +7147,158 @@
       "manualFollowups": [
         "Only initial piercing damage is automated. The critical-failure Sickened floor for the sustained spell lifetime, Sustain, and temporary immunity after the spell ends remain manual."
       ]
+    },
+    {
+      "sourceId": "spells:vctIUOOgSmxAF0KG",
+      "sourceFingerprint": "0357739dced9c0de358d2286d029082891faa1dd4bda05f5f714eaafbb5505e5",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "allDegreeImmunity": true,
+      "targetHeightening": {
+        "rank": 6,
+        "max": 10
+      },
+      "manualFollowups": [
+        "Critical-failure Light Blindness and its lighting-dependent immediate Blinded condition require adjudication; Dazzled on success/failure and the one-minute all-degree temporary immunity are automated."
+      ]
+    },
+    {
+      "sourceId": "spells:MVrxZarUTnJxAUN8",
+      "sourceFingerprint": "68f34e04b8931b15503c1c339359d11ed0a95436fe39e297f5ab3f71f0f0315f",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+              "name": "Immobilized",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": -10,
+              "type": "circumstance",
+              "selector": "Speed",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": -5,
+              "type": "circumstance",
+              "selector": "Speed",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "conditionTimedModifiers": true,
+      "manualFollowups": [
+        "The finite Speed penalties and Immobilized are automated for the one-minute upper bound. Enforce the tether's 30-foot separation and movement limit, Escape, tether AC/HP and destruction, and Dismiss manually; remove the corresponding effect immediately if the tether ends early."
+      ]
+    },
+    {
+      "sourceId": "spells:10siFBMF4pIDhVmf",
+      "sourceFingerprint": "5ffd5d487a934c4af85f7fc172aae135ff746d5e21f35521f6f7c1f6ec987391",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:HL2l2VRSaQHu9lUw",
+              "name": "Fatigued",
+              "value": null
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:HL2l2VRSaQHu9lUw",
+              "name": "Fatigued",
+              "value": null
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:HL2l2VRSaQHu9lUw",
+              "name": "Fatigued",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "The immediate Fatigued condition is automated. On critical success track one-hour immunity manually; on failure/critical failure track the curse, hourly unhealable damage and heightened damage, thirst recovery and Dismiss manually. Fatigued is intrinsic until recovered."
+      ]
     }
   ]
 }
