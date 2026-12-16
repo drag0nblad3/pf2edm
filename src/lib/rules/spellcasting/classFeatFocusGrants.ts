@@ -3,11 +3,62 @@ import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
 import {resolveSpellEntry} from '../../pf2eCompendium';
 import {isDniFeat,isDniSpell} from '../../compendium/contentDni';
 import {resolveAdditionalMuse} from './bardAcquisition';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
+import type {CompendiumFeat} from '../../pf2eRulesCompendium';
 
 // Exact published feat-to-spell acquisition edges from the pinned Foundry
 // archive. This table does not implement spell effects or authorize casting
 // a spell outside its existing native runtime/targeting restrictions.
-type Grant={className:string;featId:string;name:string;level:number;spellId:string;cantrip?:boolean;muse?:string;needs?:'focus'|'qi'|'companion'|'warden';requiresSpell?:readonly string[]};
+type Grant={className:string;featId:string;name:string;level:number;spellId:string;cantrip?:boolean;muse?:string;needs?:'focus'|'qi'|'companion'|'warden'|'snare';requiresSpell?:readonly string[]};
+const wardenChoices=[
+ {name:'Gravity Weapon',id:'spells:IWUe32Y5k2QFd7YQ',rank:1},
+ {name:'Heal Companion',id:'spells:KIV2LqzS5KtqOItV',rank:1},
+ {name:'Magic Hide',id:'spells:u2uSeH6YSbK1ajTy',rank:1},
+ {name:'Animal Feature',id:'spells:vGEgI8e7AW6FQ3tP',rank:2},
+ {name:'Enlarge Companion',id:'spells:8rj45fKzCFcB0fxs',rank:2},
+ {name:"Hunter's Luck",id:'spells:GfrKNJ9pNeATiKCc',rank:2},
+ {name:'Soothing Mist',id:'spells:RGBZrVRIEDb2G48h',rank:2},
+] as const;
+const wardenFeats=[
+ {source:'feats:iT39wlCEC1aWaSx7',name:'Initiate Warden',className:'ranger',level:1,rank:1},
+ {source:'feats:it2i6OXfGIizokpg',name:'Advanced Warden',className:'ranger',level:4,rank:2},
+] as const;
+export function wardenSpellNames(rank:1|2):string[]{return wardenChoices.filter(r=>r.rank===rank&&!isDniSpell(r.name,r.id)).map(r=>r.name);}
+export function reviewedWardenSpell(name:string,level:number):SpellEntry|undefined{
+ const row=wardenChoices.find(r=>r.name===name);
+ if(!row||level<2*row.rank-1||isDniSpell(row.name,row.id))return;
+ const hit=lookupCompendiumSpell(row.name);
+ if(hit?.sourceId!==row.id||hit.r!==row.rank||!hit.t.includes('focus')||!hit.t.includes('ranger'))return;
+ const spell=resolveSpellEntry(row.name,row.rank,'primal',level,true);
+ return spell.publishedSpellSourceId===row.id&&spell.isFocus&&!spell.isCantrip&&spell.ruleStatus!=='custom'?spell:undefined;
+}
+export function isWardenSpell(spell:SpellEntry):boolean{
+ return spell.isFocus===true&&[...wardenChoices,{name:'Snare Hopping',id:'spells:dDt8VFuLuhznT19v'}].some(r=>r.name===spell.name&&r.id===spell.publishedSpellSourceId);
+}
+function wardenFeat(feat:CompendiumFeat){return wardenFeats.find(r=>r.source===feat.sourceId&&r.name===feat.n&&r.level===feat.l&&!isDniFeat(r.name,r.source));}
+export function isWardenFeatChoice(feat:CompendiumFeat){return !!wardenFeat(feat);}
+export function wardenFeatOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
+ const root=wardenFeat(feat);
+ if(!root||pc.source!=='builder'||pc.className!=='Ranger'||pc.level<root.level||
+  root.rank===2&&!ownsReviewedClassFeat({...pc,side:'pc'},wardenFeats[0],true))return [];
+ return wardenSpellNames(root.rank).filter(name=>!pc.focusSpells.some(s=>s.name===name)&&!!reviewedWardenSpell(name,pc.level));
+}
+/** The level-up choice owns the grant. Existing spent points remain spent. */
+export function acquireWardenFeatChoice(pc:CharacterSheet,feat:CompendiumFeat,record:ImportedFeat):CharacterSheet|undefined{
+ const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
+ if(!record.extra||!record.slot||record.publishedFeatSourceId!==feat.sourceId||!wardenFeatOptions(before,feat).includes(record.extra))return;
+ const spell=reviewedWardenSpell(record.extra,pc.level);if(!spell)return;
+ const focusSpells=[...pc.focusSpells,spell],focusPointsMax=Math.min(3,pc.focusPointsMax+1);
+ return {...pc,focusSpells,focusPointsMax,focusPointsCurrent:Math.min(pc.focusPointsCurrent,focusPointsMax),spellcasters:withWardenCaster(pc,focusSpells)};
+}
+function withWardenCaster(pc:CharacterSheet,spells:readonly SpellEntry[]):SpellcasterProfile[]{
+ const spellcasters=[...pc.spellcasters];
+ if(pc.className==='Ranger'&&spells.some(isWardenSpell)&&!spellcasters.some(s=>s.castingSource==='focus'&&s.tradition==='primal')){
+  const rank=2,attack=pc.attributes.wis+pc.level+rank;
+  spellcasters.push({castingSource:'focus',name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',proficiencyRank:rank,attackBonus:attack,spellDC:10+attack,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]});
+ }
+ return spellcasters;
+}
 const grants:readonly Grant[]=[
  {className:'Magus',featId:'feats:mzpLIuRQ81DCYdKU',name:'Force Fang',level:2,spellId:'spells:9mPEoOPN0AMuixIv',needs:'focus'},
  {className:'Magus',featId:'feats:hJlLmjW0NNeV1Ous',name:"Conjurer's Countermeasure",level:6,spellId:'spells:rtisvvvhkpZPdgXc',needs:'focus'},
@@ -31,6 +82,7 @@ const grants:readonly Grant[]=[
  {className:'Ranger',featId:'feats:FhxkU6OftQeecpQW',name:'Heal Companion',level:1,spellId:'spells:KIV2LqzS5KtqOItV',needs:'companion'},
  {className:'Ranger',featId:'feats:y8VecqdECqyH1h6o',name:'Magic Hide',level:2,spellId:'spells:u2uSeH6YSbK1ajTy',needs:'warden'},
  {className:'Ranger',featId:'feats:Ea6Z5cxeBCCtPD5R',name:"Ranger's Bramble",level:6,spellId:'spells:KktHf7zIAWOr499h',requiresSpell:['Gravity Weapon','Heal Companion','Magic Hide','Snare Hopping','Animal Feature','Enlarge Companion',"Hunter's Luck",'Soothing Mist','Ephemeral Tracking']},
+ {className:'Ranger',featId:'feats:lIrPwGpJk9TldZ4c',name:'Snare Hopping',level:2,spellId:'spells:dDt8VFuLuhznT19v',needs:'snare'},
 ];
 
 /** Reuse the existing focus list and spell resolver. The allocated class
@@ -46,7 +98,8 @@ export function appendClassFeatFocusGrants(className:string,level:number,feats:r
   if(g.requiresSpell&&!spells.some(s=>s.isFocus&&!s.isCantrip&&g.requiresSpell!.includes(s.name)))continue;
   if(g.needs==='qi'&&!spells.some(s=>s.isFocus&&['Qi Rush','Inner Upheaval'].includes(s.name)))continue;
   if((g.needs==='companion'||g.needs==='warden')&&!context.rangerCompanion)continue;
-  if(g.needs==='warden'&&!spells.some(s=>s.isFocus&&['Gravity Weapon','Heal Companion'].includes(s.name)))continue;
+  if(g.needs==='warden'&&!spells.some(isWardenSpell))continue;
+  if(g.needs==='snare'&&(!spells.some(isWardenSpell)||!feats.some(f=>['Skill','General','Feature'].includes(f.category)&&f.level<=level&&f.name==='Snare Crafting'&&f.publishedFeatSourceId==='feats:DMetdzt1VJL2Y62i')))continue;
   const hit=lookupCompendiumSpell(g.name);
   if(hit?.sourceId!==g.spellId||hit.n!==g.name||Boolean(hit.t.includes('cantrip'))!==Boolean(g.cantrip))continue;
   const spell=resolveSpellEntry(g.name,g.cantrip?0:Math.max(1,hit.r),'focus',level,true);
@@ -67,12 +120,7 @@ export function reconcileClassFeatFocusGrants(pc:CharacterSheet):CharacterSheet{
  if(focusSpells.length===pc.focusSpells.length)return pc;
  const additional=focusSpells.slice(pc.focusSpells.length).filter(s=>!s.isCantrip).length;
  const focusPointsMax=Math.min(3,pc.focusPointsMax+additional);
- const spellcasters=[...pc.spellcasters];
- if(pc.className==='Ranger'&&focusSpells.some(s=>['Gravity Weapon','Heal Companion','Magic Hide'].includes(s.name))&&!spellcasters.some(s=>s.castingSource==='focus'&&s.tradition==='primal')){
-  const rank=2,attack=pc.attributes.wis+pc.level+rank;
-  const caster:SpellcasterProfile={castingSource:'focus',name:'Warden Spells (Primal)',tradition:'primal',castingType:'prepared',ability:'wis',proficiencyRank:rank,attackBonus:attack,spellDC:10+attack,slotsMax:{},slotsUsed:{},spells:[],preparedCantrips:[]};
-  spellcasters.push(caster);
- }
+ const spellcasters=withWardenCaster(pc,focusSpells);
  return {...pc,focusSpells,spellcasters,focusPointsMax,focusPointsCurrent:Math.min(pc.focusPointsCurrent,focusPointsMax)};
 }
 

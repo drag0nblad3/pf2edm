@@ -85,7 +85,7 @@ import { resolveDruidVoiceOfNature } from './druidVoiceOfNature';
 
 export type { AncestryOption, BackgroundOption, ClassOption, WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from '../data/characterBuilder/types';
 export type { CharacterBuilderDraft } from './characterBuilderDraft';
-export { alchemistFormulaBook, ROGUE_MASTERMIND_SKILLS, rogueKeyAbilities, builderLockedSkills, builderFreeSkillBudget, rogueSkillRanksThrough, rangerAnimalCompanionGranted, rangerFavoredTerrainGranted, INITIAL_WARDEN_SPELLS, rangerWardenChoiceCount, selectedRangerWardenSpells, resolveClassTradition, recommendedWitchBook, computeDraftAttributes, investigatorMethodologySkill } from './characterBuilderChoices';
+export { alchemistFormulaBook, ROGUE_MASTERMIND_SKILLS, rogueKeyAbilities, builderLockedSkills, builderFreeSkillBudget, rogueSkillRanksThrough, rangerAnimalCompanionGranted, rangerFavoredTerrainGranted, INITIAL_WARDEN_SPELLS, ADVANCED_WARDEN_SPELLS, rangerWardenChoiceCount, selectedRangerWardenSpells, rangerAdvancedWardenChoiceCount, selectedRangerAdvancedWardenSpells, resolveClassTradition, recommendedWitchBook, computeDraftAttributes, investigatorMethodologySkill } from './characterBuilderChoices';
 export { auditDraftArchetypes, createRecommendedDraft, freshBuilderRankBase } from './characterBuilderDefaults';
 export { BUILDER_ANCESTRIES } from '../data/characterBuilder/ancestries';
 export { BUILDER_BACKGROUNDS } from '../data/characterBuilder/backgrounds';
@@ -125,7 +125,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     if (!name) return;
     // Assurance, Additional Lore and Skill Training are distinct per chosen skill.
     const canonical = generalSkillFeatIdentity(name);
-    const key = slot&&(cls.name==='Ranger'&&canonical==='initiate warden'||canonical==='armor proficiency') ? `${canonical}:${slot}` : canonical;
+    const key = slot&&(cls.name==='Ranger'&&['initiate warden','advanced warden'].includes(canonical)||canonical==='armor proficiency') ? `${canonical}:${slot}` : canonical;
     if (seen.has(key)) return;
     seen.add(key);
     const evolution=key==='elemental evolution'&&draft.className==='Barbarian'&&elementalEvolutionOptions(draft.subclassName).includes(draft.elementalEvolutionDamage??'')?draft.elementalEvolutionDamage:undefined;
@@ -226,7 +226,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     // Archetype feats in class slots must pass the shared acquisition audit (prerequisites, dedication lock, duplicates).
     if(kind==='archetype'&&!skillSlotFeat&&!archetypeAudit.accepted.some(p=>p.route==='class'&&p.index===index))continue;
     if(cls.name==='Wizard'&&kind==='class'&&!assigned)continue;
-    if(cls.name==='Ranger'&&kind==='class'&&!assigned)continue;
+    if(cls.name==='Ranger'&&kind==='class'&&(!assigned||canonicalFeatName(name)==='advanced warden'&&!draft.selectedFeats.some((n,i)=>canonicalFeatName(n)==='initiate warden'&&slotAudit.assigned.has(i))))continue;
     if(cls.name==='Bard'&&kind==='class'&&!assigned)continue;
     if(order&&lvl<=3&&kind==='class'){
       const key=canonicalFeatName(name);
