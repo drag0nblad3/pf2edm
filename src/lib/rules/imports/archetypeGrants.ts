@@ -17,7 +17,14 @@ const privateer={id:'feats:VKpPMt0W3eVGnjB3',name:'Undersea Privateer Dedication
 const pirate={id:'feats:l1eCHNahsBb7rUkT',name:'Pirate Dedication',level:2};
 const assassin={id:'feats:iBmqKjsq4iTtoqvl',name:'Assassin Dedication',level:2};
 const bountyHunter={id:'feats:tKaesXO5nlZ2sspx',name:'Bounty Hunter Dedication',level:2};
+const beastmaster={id:'feats:wdmUH6hdat7jpEWt',name:'Beastmaster Dedication',level:2};
+const cavalier={id:'feats:5Q69PI8jdQVkb1ZT',name:'Cavalier Dedication',level:2};
 const grants={
+ familiarMaster:{feat:{id:'feats:4zaU3GlTGMNqLFS8',name:'Familiar Master Dedication',level:2}},
+ beastmaster:{feat:beastmaster},
+ cavalier:{feat:cavalier},
+ matureBeastmaster:{root:beastmaster,feat:{id:'feats:uCElsebJ45ltmZMT',name:'Mature Beastmaster Companion',level:4}},
+ impressiveMount:{root:cavalier,feat:{id:'feats:Nxke8WzifQafSa4I',name:'Impressive Mount',level:4}},
  investigator:{feat:{id:'feats:CZXhJS55rG5H6PpB',name:'Investigator Dedication',level:2}},
  keenRecollection:{root:{id:'feats:CZXhJS55rG5H6PpB',name:'Investigator Dedication',level:2},feat:{id:'feats:Ig431EeRy3FKMmMq',name:'Keen Recollection',level:6}},
  expertBackstabber:{root:assassin,feat:{id:'feats:OQAo3Us0ODGYdNNn',name:'Expert Backstabber',level:4}},
