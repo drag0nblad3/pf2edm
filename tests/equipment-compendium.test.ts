@@ -246,8 +246,8 @@ assert.equal(requiresPotencyCrystalTrigger({equipmentSourceId:'equipment:2RuepCe
 assert.equal(requiresPotencyCrystalTrigger({name:'Other talisman'}),false);
 
 import {WEAPON_CATALOG} from '../src/data/characterBuilder/equipment';
-import {publishedBaseWeapon} from '../src/data/characterBuilder/publishedBaseWeapons';
-import {mundaneWeaponProfile,acquiredMundaneWeapon} from '../src/lib/inventoryWeapon';
+import {publishedBaseWeapon,acquiredPublishedBaseWeapon} from '../src/data/characterBuilder/publishedBaseWeapons';
+import {mundaneWeaponProfile,acquiredMundaneWeapon,advanceAcquiredWeapon} from '../src/lib/inventoryWeapon';
 const expandedWeapons=WEAPON_CATALOG.filter(w=>w.sourceId);
 assert.ok(expandedWeapons.length>0);
 assert.equal(new Set(WEAPON_CATALOG.map(w=>w.id)).size,WEAPON_CATALOG.length);
@@ -302,3 +302,26 @@ assert.equal(weaponReady(archer,gakgung),true);
 assert.equal(weaponReady({...archer,shieldHeld:true},gakgung),false);
 assert.equal(strikeWeaponTraitIssue(archer,gakgung,parryArena),undefined);
 assert.equal(publishedBaseWeapon(lookupEquipmentByName('Forked Bipod')!),undefined);
+
+const uncommonOwner={...starter,source:'builder' as const,feats:[]};
+for(const name of ['Katana','Bladed Scarf','Kukri','Daikyu']){
+ const source=lookupEquipmentByName(name)!;
+ assert.equal(source.ra,'uncommon');
+ assert.equal(publishedBaseWeapon(source),undefined);
+ assert.ok(!WEAPON_CATALOG.some(w=>w.name===name));
+ const base=acquiredPublishedBaseWeapon(source)!;
+ assert.equal(base.sourceId,source.id);
+ const owned=acquiredMundaneWeapon(uncommonOwner,source,name,'wpn-inv-'+base.id)!;
+ assert.equal(owned.equipmentSourceId,source.id);
+ assert.equal(owned.weaponCategory,source.category);
+ assert.equal(owned.damageDie,base.die);
+ assert.equal(owned.potency,0);
+ const advanced=advanceAcquiredWeapon(uncommonOwner,owned,2,uncommonOwner.attributes)!;
+ assert.equal(advanced.equipmentSourceId,source.id);
+ assert.ok(advanced.attackBonus===owned.attackBonus||advanced.attackBonus===owned.attackBonus+1);
+ assert.equal(advanced.damageDie,owned.damageDie);
+ assert.equal(acquiredMundaneWeapon(uncommonOwner,source,'Wrong label','wpn-inv-wrong'),undefined);
+}
+for(const name of ['Battle Lute','Fighting Oar','Air Repeater','Forked Bipod']){
+ assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName(name)!),undefined,name);
+}
