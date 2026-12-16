@@ -499,7 +499,7 @@ import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
 for(const element of ['air','earth','fire','metal','water','wood'] as const){
  const label=element[0].toUpperCase()+element.slice(1),row=skillJunctions[element];
  const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:label+' Gate'});
- const before={...base,skills:{...base.skills,[row.skill]:{profRank:0 as const,modifier:0}}};
+ const before={...base,feats:base.feats.filter(f=>f.name.toLowerCase()!==row.feat.toLowerCase()),skills:{...base.skills,[row.skill]:{profRank:0 as const,modifier:0}}};
  const option=kineticistThresholdOptions(before).find(x=>x.startsWith('Expand: '+label+' skill — ')&&x.endsWith(' — train '+row.skill));assert.ok(option);
  const staged={...before,level:5};
  const result=settleKineticistFork(before,staged,option);assert.ok(result);
