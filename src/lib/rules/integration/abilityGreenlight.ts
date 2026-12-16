@@ -21,7 +21,7 @@ import {maneuverGreenlightIssues} from './maneuverGreenlight';
 import {ruggedTravelGreenlightIssues,forestPassageGreenlightIssues} from './ruggedTravelGreenlight';
 import {wispVisibilityGreenlightIssues} from './wispVisibilityGreenlight';
 import {heldDamageGreenlightIssues} from './heldDamageGreenlight';
-import {limitedActionGreenlightIssues,jetGreenlightIssues} from './limitedActionGreenlight';
+import {limitedActionGreenlightIssues,jetGreenlightIssues,wrigglingRushGreenlightIssues} from './limitedActionGreenlight';
 import {keenEyesGreenlightIssues} from './keenEyesGreenlight';
 import {damageReactionGreenlightIssues} from './damageReactionGreenlight';
 import {enemyReactiveStrikeIssues} from './partyMovementReactionGreenlight';
@@ -285,6 +285,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(key==='glow'||key==='go-dark')return wispVisibilityGreenlightIssues(actor,ability,encounter);
  if(key==='worry'||key==='constrict')return heldDamageGreenlightIssues(actor,ability,encounter);
  if(key==='jet')return jetGreenlightIssues(actor,ability,encounter);
+ if(key==='wriggling-rush')return wrigglingRushGreenlightIssues(actor,ability,encounter);
  if(key==='astral-blink'||key==='feed-on-fear')return limitedActionGreenlightIssues(actor,ability,encounter);
  if(key==='keen-eyes')return keenEyesGreenlightIssues(actor,ability,encounter);
  if(key==='ferocity'||key==='bone-armor')return damageReactionGreenlightIssues(actor,ability,encounter);
