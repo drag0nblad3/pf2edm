@@ -243,6 +243,17 @@ assert.deepEqual(oracleCurseTreatmentModifiers(rotTwo),[{source:'Curse of Inevit
 assert.deepEqual(oracleCurseTreatmentModifiers(refocusCursebound(rotTwo)),[]);
 assert.deepEqual(oracleCurseDefenses(refocusCursebound(refocusCursebound(rotTwo))),{weaknesses:[],suppressed:[]});
 
+// Treat Wounds uses the patient's live curse, not the practitioner's mystery.
+import {recoveryMedicineModifier} from '../src/lib/campaigns/recoveryToolkits';
+import {treatWoundsDegree} from '../src/lib/rules/exploration/medicineFeats';
+const blightPatient={...blight,persistentConditions:rotTwo.conditions};
+const normalMedicine=recoveryMedicineModifier(life,undefined,'normal',2,false,false,blight);
+const blightMedicine=recoveryMedicineModifier(life,undefined,'normal',2,false,false,blightPatient);
+assert.equal(blightMedicine,normalMedicine-1);
+assert.equal(recoveryMedicineModifier(life,undefined,'assurance',2,false,false,blightPatient),recoveryMedicineModifier(life,undefined,'assurance',2,false,false,blight));
+assert.equal(treatWoundsDegree('normal',normalMedicine,10+normalMedicine,10).degree,'success');
+assert.equal(treatWoundsDegree('normal',blightMedicine,10+normalMedicine,10).degree,'failure');
+
 // Battle: Mortal Warrior save penalty at cursebound 1.
 const battle = prepared(oracleSheet(1, 'Battle'));
 const bat = ready(pcOf(initializeCombatants([battle], fight(), []), battle));
