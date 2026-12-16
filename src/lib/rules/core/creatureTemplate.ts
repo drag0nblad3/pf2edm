@@ -30,6 +30,15 @@ export function templateDamagePackets<T extends {formula:string}>(template:Creat
  }
  return damage;
 }
-export function templateSaveProfile<T extends {formula:string}>(template:CreatureTemplate,dc:number,damage:readonly T[],limited=false){
- return {dc:templateDC(template,dc),damage:templateDamagePackets(template,damage,limited)};
+/** Frequency is a declared primitive, not an ability-specific scaling flag. */
+export function templateSaveProfile<T extends {formula:string}>(template:CreatureTemplate,dc:number,damage:readonly T[],frequency:'unlimited'|{kind:'scope'|'recharge'}='unlimited'){
+ return {dc:templateDC(template,dc),damage:templateDamagePackets(template,damage,frequency!=='unlimited')};
+}
+/** Legacy actor snapshots may lack an effective template. Already-reviewed
+ * weapon provenance can provide a compatibility delta, but a new spawned
+ * actor must agree with its immutable effective template. */
+export function verifiedTemplateModifier(recorded:CreatureTemplate|undefined,legacyDelta:number):number|undefined{
+ if(![-2,0,2].includes(legacyDelta))return;
+ if(recorded===undefined)return legacyDelta;
+ return validCreatureTemplate(recorded)&&creatureTemplateModifier(recorded)===legacyDelta?creatureTemplateModifier(recorded):undefined;
 }
