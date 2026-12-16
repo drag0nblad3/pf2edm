@@ -1,3 +1,4 @@
+import {TIMBER_STRIKE,routeTimberStrike} from './nativeTimberStrike';
 import {TIMBER_SENTINEL} from './timberSentinelStock';
 import {FRESH_PRODUCE,EAT_PRODUCE,PICKUP_PRODUCE} from './freshProduceStock';
 import {OCEANS_BALM} from './kineticistHealingEffects';
@@ -79,6 +80,9 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    const c=choices?.blast as unknown as BlastActionChoice;
    if(!c)throw Error('Invalid pending blast choice');
    route=routeNativeBlast(snapshot,id,actorId,targetId,c,g,random,decision);
+ }else if(actionId===TIMBER_STRIKE){
+   if(targetIds.length||Object.keys(choices??{}).length!==2||typeof choices?.treeId!=='string'||typeof choices?.weaponId!=='string')throw Error('Invalid object Strike choice');
+   route=routeTimberStrike(snapshot,id,actorId,{kind:'timber-strike',treeId:choices.treeId,weaponId:choices.weaponId},g,random,decision);
  }else if(actionId===TIMBER_SENTINEL){
    if(targetIds.length||Object.keys(choices??{}).length!==2||typeof choices?.aimX!=='number'||typeof choices?.aimY!=='number')throw Error('Invalid tree placement');
    route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'timber-sentinel',aim:{x:choices.aimX,y:choices.aimY}},g,random,decision);
