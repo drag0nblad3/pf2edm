@@ -39,7 +39,7 @@ import type {Combatant,WeaponAttack,DamagePacket,DamageComponent,ConditionName,G
 import {hasCondition,statusBonus,statusPenalty} from '../../combatEngine';
 import {countAlliesWithMeleeReach} from './meleeReach';
 import {rogueSneakAttackWeaponEligible,sneakAttackProfile} from './sneakAttack';
-import {reviewedPackAttack,isPackAnimalRoot,DIRE_WOLF_JAWS_ID} from './packAnimals';
+import {direWolfRootId,DIRE_WOLF_JAWS_ID} from './packAnimals';
 import {monsterStrikeRiders,monsterStrikeRiderApplies} from '../../monsterRules';
 import {rollFormula} from '../../pf2eRules';
 import {hasCriticalHitImmunity,supportedAdditionalDamage} from '../../damagePackets';
@@ -195,7 +195,8 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
     if(bounty){baseDiceCount+=bounty;precisionDmg+=formula('1d4').total;}
     for(const rider of monsterStrikeRiders(attacker)){
       if(!monsterStrikeRiderApplies(rider,weapon))continue;
-      if(rider.predicate==='pack'&&(weapon.id===DIRE_WOLF_JAWS_ID||attacker.monsterSaveRoot&&isPackAnimalRoot(attacker.monsterSaveRoot.parentId))&&!reviewedPackAttack(attacker))continue;
+      // Preserve the detached Dire Wolf weapon safeguard. Linked Pack Attack is resolved once by monsterStrikeRiders.
+      if(rider.predicate==='pack'&&weapon.id===DIRE_WOLF_JAWS_ID&&attacker.monsterSaveRoot?.parentId!==direWolfRootId)continue;
       const eligible=rider.predicate==='off-guard'?isOffGuard:countAlliesWithMeleeReach(attacker,target,combatants,options?.tileMap)>=2;
       if(!eligible)continue;
       baseDiceCount += countFormulaDice(rider.formula);
