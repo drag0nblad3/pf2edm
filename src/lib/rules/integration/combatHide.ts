@@ -18,7 +18,7 @@ export function encounterHideShelter(state:readonly Combatant[],actor:Combatant,
  const lights=combatLightsForState(g.lightSources,state);
  return observer=>checkCreatureLine(observer,seen,g.tileMap).blocked?{cover:0,concealed:false}:{
   cover:getEffectiveAC(seen,observer,[...state],g.tileMap,{ranged:true}).coverBonus,
-  concealed:getTargetVisibilityState(observer,seen,g.encounter,g.tileMap,lights,g.darknessZones,false,true).state!=='observed'
+  concealed:getTargetVisibilityState(observer,seen,g.encounter,g.tileMap,lights,g.darknessZones,false,true,g.nowSeconds).state!=='observed'
  };
 }
 export function hideObservers(state:readonly Combatant[],actor:Combatant,shelterFrom:ShelterFrom){

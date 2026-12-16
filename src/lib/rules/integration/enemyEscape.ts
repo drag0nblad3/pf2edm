@@ -17,15 +17,15 @@ export function enemyEscapeRequest(id:string,actorId:string,stride=false):Action
 
 /** Preserve the live source's Escape DC and existing enemy skill selection.
  * Shared-MAP mounted/companion cases require their own binding. */
-export function nativeEnemyEscapeChoice(state:readonly Combatant[],actorId:string){
+export function nativeEnemyEscapeChoice(state:readonly Combatant[],actorId:string,nowSeconds?:number){
  const a=state.find(c=>c.id===actorId);
  if(!a||a.side!=='enemy'&&!(a.side==='pc'&&a.conditions.filter(c=>['Grabbed','Restrained','Immobilized'].includes(c.name)).length===1&&a.conditions.some(c=>c.name==='Grabbed'&&c.environmentalRestraint?.suspension))||cannotAct(a)||a.escapeLockedThisTurn||a.finisherUsed||a.companionKind||a.mountedOnId||a.mountedRiderId||state.some(c=>c.masterCombatantId===a.id&&c.companionKind==='eidolon')||
   combatActionRestrictions(a,{id:'escape',traits:['attack']}).length||a.conditions.some(c=>['Confused','Fleeing','Controlled'].includes(c.name)))return;
- const choice=escapeChoices(a,state,s=>10+resolveCombatSkillCheck(s,'athletics',[]).total+pharyngealJawsBonus(s,a))[0];
+ const choice=escapeChoices(a,state,s=>10+resolveCombatSkillCheck(s,'athletics',[],undefined,undefined,undefined,{nowSeconds}).total+pharyngealJawsBonus(s,a))[0];
  return choice?{a,choice}:undefined;
 }
-function resultFor(a:Combatant,dc:number,natural:number){
- const athletics=resolveCombatSkillCheck(a,'athletics',[],'escape').total,acrobatics=resolveCombatSkillCheck(a,'acrobatics',[],'escape').total;
+function resultFor(a:Combatant,dc:number,natural:number,nowSeconds?:number){
+ const athletics=resolveCombatSkillCheck(a,'athletics',[],'escape',undefined,undefined,{nowSeconds}).total,acrobatics=resolveCombatSkillCheck(a,'acrobatics',[],'escape',undefined,undefined,{nowSeconds}).total;
  const ordinary=computeMAP(a.attacksThisTurn,[]);
  const ath=athletics+escapeMapPenalty(a,'athletics',a.attacksThisTurn,ordinary),acr=acrobatics+escapeMapPenalty(a,'acrobatics',a.attacksThisTurn,ordinary);
  const skill=ath>=acr?'athletics':'acrobatics';
@@ -34,20 +34,20 @@ function resultFor(a:Combatant,dc:number,natural:number){
  return {total,degree:evaluateDegreeOfSuccess(natural,total,dc),skill};
 }
 export function createEnemyEscapeHandler(g:StrikeGeometry):EffectHandler<Combatant[]>{
- const read=(state:readonly Combatant[],id:string)=>g.turnOwnerId===id?nativeEnemyEscapeChoice(state,id):undefined;
+ const read=(state:readonly Combatant[],id:string)=>g.turnOwnerId===id?nativeEnemyEscapeChoice(state,id,g.nowSeconds):undefined;
  return {type:ENEMY_ESCAPE,validate(state,i){return read(state,i.action.context.actorId)?[]:[{code:'escape-unavailable',ruleId:ENEMY_ESCAPE,message:'Requires source-backed restraint and eligible acting turn',source}];},
  begin(state,i,random){
   const row=read(state,i.action.context.actorId);if(!row)throw Error('Escape unavailable');
-  const {a,choice}=row,natural=dieRollerFromRandom(random)(20),{total,degree}=resultFor(a,choice.dc,natural);
+  const {a,choice}=row,natural=dieRollerFromRandom(random)(20),{total,degree}=resultFor(a,choice.dc,natural,g.nowSeconds);
   return {status:'continue',changes:[{id:i.occurrenceId,type:'enemy.escape',entityId:a.id,source,data:{condition:JSON.stringify(choice.condition),dc:choice.dc,natural,total,degree}}],
    events:[{id:i.occurrenceId+':check',type:'check.degree',transactionId:i.action.context.instance!.rootId,actorId:a.id,actionId:ENEMY_ESCAPE,targetIds:[],data:{degree,natural,total,dc:choice.dc,mayStride:degree==='criticalSuccess'}}],
    trace:[{phase:'effect',ruleId:ENEMY_ESCAPE,outcome:'applied',detail:'Escape against source-backed restraint with MAP',source}]};
  }};
 }
-export function applyEnemyEscapeChange(state:readonly Combatant[],change:StateChange):Combatant[]{
- const row=nativeEnemyEscapeChoice(state,change.entityId),d=change.data;
+export function applyEnemyEscapeChange(state:readonly Combatant[],change:StateChange,nowSeconds?:number):Combatant[]{
+ const row=nativeEnemyEscapeChoice(state,change.entityId,nowSeconds),d=change.data;
  if(!row||change.type!=='enemy.escape'||change.source.id!==ENEMY_ESCAPE||change.source.kind!==source.kind||change.source.name!==source.name||Object.keys(d).length!==5||d.condition!==JSON.stringify(row.choice.condition)||d.dc!==row.choice.dc||typeof d.natural!=='number'||!Number.isInteger(d.natural)||d.natural<1||d.natural>20)throw Error('Invalid Escape receipt');
- const {total,degree,skill}=resultFor(row.a,row.choice.dc,d.natural);
+ const {total,degree,skill}=resultFor(row.a,row.choice.dc,d.natural,nowSeconds);
  if(d.total!==total||d.degree!==degree)throw Error('Escape outcome differs from live check');
  return state.map(c=>c.id===row.a.id?{...settleEscapeConditions(c,row.choice.condition,degree,{skill,creatureId:state.find(t=>t.id===row.choice.condition.sourceId&&!t.defeated)?.id}),attacksThisTurn:c.attacksThisTurn+1}:c);
 }

@@ -18,7 +18,15 @@ assert.deepEqual(deadline,bindDurationTemplate({kind:'elapsed',seconds:60},elaps
 assert.equal(advanceDuration(deadline,{kind:'time',nowSeconds:159}),deadline);
 assert.equal(advanceDuration(deadline,{kind:'time',nowSeconds:160}),null);
 assert.deepEqual(bindDurationTemplate({kind:'origin-start-or-elapsed',rounds:10,seconds:60},elapsedContext),deadline);
-assert.deepEqual(bindDurationTemplate({kind:'origin-start-or-elapsed',rounds:10,seconds:60},bindingContext),{kind:'turns',actorId:'caster',boundary:'start',remaining:10});
+const finite=bindDurationTemplate({kind:'origin-start-or-elapsed',rounds:10,seconds:60},bindingContext);
+assert.deepEqual(finite,{kind:'turns',actorId:'caster',boundary:'start',remaining:10,elapsedExpiresAtSeconds:160});
+const ticked=advanceDuration(finite,{kind:'turn',actorId:'caster',boundary:'start'})!;
+assert.deepEqual(ticked,{kind:'turns',actorId:'caster',boundary:'start',remaining:9,elapsedExpiresAtSeconds:160});
+assert.equal(advanceDuration(ticked,{kind:'time',nowSeconds:160}),ticked); // combat owner-start ordering unchanged
+assert.deepEqual(advanceDuration(ticked,{kind:'encounter-end',encounterId:'enc',nowSeconds:130}),deadline);
+assert.equal(advanceDuration(ticked,{kind:'encounter-end',encounterId:'enc',nowSeconds:160}),null);
+assert.equal(advanceDuration(ticked,{kind:'encounter-end',encounterId:'enc'}),ticked);
+assert.equal(advanceDuration(recipientEnd,{kind:'encounter-end',encounterId:'enc',nowSeconds:130}),recipientEnd);
 const encounterClock=bindDurationTemplate({kind:'encounter'},bindingContext);
 assert.equal(advanceDuration(encounterClock,{kind:'encounter-end',encounterId:'other'}),encounterClock);
 assert.equal(advanceDuration(encounterClock,{kind:'encounter-end',encounterId:'enc'}),null);

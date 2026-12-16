@@ -111,18 +111,19 @@ export function buildSpellTargetingPreview({ programChoice,pendingSpellCast, act
 }
 
 /** First Stride is a projection only; both activity legs retain their own budgets. */
-export function projectChargeFirstStride(actor:Combatant,first:Point,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,combatants:Combatant[]){
- const cell=computeReachableCells(actor,encounter,tileMap,combatants,'stride').get(tileKey(first.x,first.y));
+export function projectChargeFirstStride(actor:Combatant,first:Point,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,combatants:Combatant[],nowSeconds?:number){
+ const cell=computeReachableCells(actor,encounter,tileMap,combatants,'stride',undefined,false,undefined,5,nowSeconds).get(tileKey(first.x,first.y));
  if(!cell)return;
  return {cell,actor:{...actor,...first,zFt:getTileElevationFt(first.x,first.y,tileMap),diagonalStepsThisTurn:diagonalSteps(actor)+countPathDiagonals(cell.path)}};
 }
 
-export function buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft, quickJumpAssuranceActorId }: MapContext & {
+export function buildReachableMovementPreview({ activeCombatant, moveMode, encounter, tileMap, combatants, chargeDraft, quickJumpAssuranceActorId,nowSeconds }: MapContext & {
   activeCombatant: Combatant | null | undefined;
   moveMode: BoardMoveMode;
   combatants: Combatant[];
   chargeDraft: ChargePreviewDraft | null;
   quickJumpAssuranceActorId?: string;
+  nowSeconds?:number;
 }) {
     if (!activeCombatant || activeCombatant.side !== 'pc' || moveMode === 'none') {
       return new Map<string,ReachableCell>();
@@ -130,17 +131,17 @@ export function buildReachableMovementPreview({ activeCombatant, moveMode, encou
     if(moveMode==='long_jump')return runUpJumpCells(activeCombatant,encounter,tileMap,combatants);
     if(moveMode==='leap'||moveMode==='quick_jump'){
       if(moveMode==='quick_jump'&&quickJumpAssuranceActorId&&quickJumpAssuranceActorId!==activeCombatant.id)return new Map<string,ReachableCell>();
-      return jumpCells(activeCombatant,moveMode,encounter,tileMap,combatants,moveMode==='quick_jump'&&!!quickJumpAssuranceActorId);
+      return jumpCells(activeCombatant,moveMode,encounter,tileMap,combatants,moveMode==='quick_jump'&&!!quickJumpAssuranceActorId,nowSeconds);
     }
     const mode = moveMode === 'sudden_charge'||moveMode==='running_reload_stride' ? 'stride' : moveMode==='running_reload_step'?'step':moveMode;
     if(moveMode==='sudden_charge'&&chargeDraft?.actorId===activeCombatant.id&&chargeDraft.first){
       if(chargeDraft.second)return new Map<string,ReachableCell>();
-      const first=projectChargeFirstStride(activeCombatant,chargeDraft.first,encounter,tileMap,combatants);
+      const first=projectChargeFirstStride(activeCombatant,chargeDraft.first,encounter,tileMap,combatants,nowSeconds);
       if(!first)return new Map<string,ReachableCell>();
       const projected=first.actor;
-      return computeReachableCells(projected,encounter,tileMap,combatants.map(c=>c.id===projected.id?projected:c),'stride');
+      return computeReachableCells(projected,encounter,tileMap,combatants.map(c=>c.id===projected.id?projected:c),'stride',undefined,false,undefined,5,nowSeconds);
     }
-    return mode==='fly'?reviewedHorizontalFlightCells(activeCombatant,encounter,tileMap,combatants):computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode);
+    return mode==='fly'?reviewedHorizontalFlightCells(activeCombatant,encounter,tileMap,combatants,undefined,nowSeconds):computeReachableCells(activeCombatant, encounter, tileMap, combatants, mode,undefined,false,undefined,5,nowSeconds);
 }
 
   // Precompute per-square light grid ONLY when lightSources / darknessZones / overrides exist

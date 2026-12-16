@@ -1,3 +1,4 @@
+import {hazardEffectClock} from './hazardEffectProjection';
 import {hazardCompanionRosterAllowed} from './hazardCampaignActors';
 import {characterAquaticPhysiology} from '../rules/combat/aquaticPhysiology';
 import {reviewedSwimSpeed} from '../rules/combat/waterMovement';
@@ -81,7 +82,10 @@ export function pitCheckpointIssue(session:SessionModule,p:Pick<SavedSessionProg
   !e.resolved&&p.currentNodeId!==pitSceneId||e.resolved&&e.state.occupants.length||
   e.breath&&(e.breath.actorId!==e.scoutId||e.breath.sourceId!==pitId+':breath'))return 'Invalid Drowning Pit checkpoint';
 }
-const live=(p:SavedSessionProgress,pc:CharacterSheet)=>({...pc,currentHp:p.partyHp[pc.id],persistentConditions:p.partyConditions?.[pc.id]??[]});
+const live=(p:SavedSessionProgress,pc:CharacterSheet)=>{
+ const nowSeconds=hazardEffectClock(pc,p.restClock),projection=pc.explorationCompiledEffects;
+ return {...pc,currentHp:p.partyHp[pc.id],persistentConditions:p.partyConditions?.[pc.id]??[],explorationCompiledEffects:projection&&nowSeconds!==undefined&&nowSeconds>=projection.nowSeconds?{...projection,nowSeconds}:undefined};
+};
 const current=(e:PitEncounter)=>e.order[e.cursor]?.id;
 const pitAthletics=(pc:CharacterSheet,action:string)=>explorationSkillModifier(pc,'athletics',action,{extra:sessionSkillModifiers(pc,'athletics')});
 const pitThieveryRank=(pc:CharacterSheet)=>effectiveExplorationSkillRank(pc,'thievery')??0;
@@ -93,7 +97,7 @@ function pitObjectAccess(e:PitEncounter,actorId:string,componentId:string){
  return (inside||e.state.door!=='closed')&&e.state.spoutsKnownBy.includes(actorId)&&e.state.routine.inactiveComponents.indexOf(componentId)<0&&['spout-1','spout-2','spout-3','spout-4'].includes(componentId);
 }
 function pitStrikeActor(p:SavedSessionProgress,pc:CharacterSheet,e:PitEncounter){
- const native=ordinaryHazardActor(p,pc);
+ const native=ordinaryHazardActor(p,pc,hazardEffectClock(pc,p.restClock),'routine');
  return native?{...native.actor,size:defaultAncestrySize(pc.ancestry),actionsRemaining:e.actions,attacksThisTurn:e.attacksThisTurn??0}:undefined;
 }
 /** Only an actual owned alternate Speed bypasses the ordinary pit check.
@@ -102,7 +106,7 @@ function pitStrikeActor(p:SavedSessionProgress,pc:CharacterSheet,e:PitEncounter)
 function pitAlternateMovement(p:SavedSessionProgress,pc:CharacterSheet,e:PitEncounter,mode:'swim'|'climb'){
  const actor=pitStrikeActor(p,pc,e);
  if(!actor||(mode==='swim'?reviewedSwimSpeed(actor):reviewedClimbSpeed(actor))===undefined)return;
- const distance=movementAllowanceFt(actor,[actor],mode);
+ const distance=movementAllowanceFt(actor,[actor],mode,undefined,5,hazardEffectClock(pc,p.restClock));
  return Math.max(0,Math.floor(distance/5)*5);
 }
 const equal=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a??null)) as Json,JSON.parse(JSON.stringify(b??null)) as Json);
@@ -204,19 +208,19 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
  if(action.kind==='enter'){
   const choice=pitEntryChoices(scene,p,party).find(c=>c.id===action.actorId);
   if(!choice||action.grabEdge&&!choice.grabEdge||!action.transactionId)return;
-  const pc=party.find(c=>c.id===choice.id)!,native=ordinaryHazardActor(p,pc)!;
-  const reflex=resolveEffectSave(native.actor,'reflex').total;
+  const pc=party.find(c=>c.id===choice.id)!,nowSeconds=hazardEffectClock(pc,p.restClock),native=ordinaryHazardActor(p,pc,nowSeconds)!;
+  const reflex=resolveEffectSave(native.actor,'reflex',undefined,[],undefined,undefined,{nowSeconds}).total;
   const edge=action.grabEdge?resolveCheck({baseModifier:reflex,dc:climbDc},roll):undefined;
   const avoided=edge?.degree==='success'||edge?.degree==='criticalSuccess';
   if(!avoided){
-   const result=applyCombatDamage([native.actor],{targetId:native.actor.id,rawDamage:pitfallBaseDamage(pit),damageType:'bludgeoning',extra:{falling:true}},native.actor.id,roll);
+   const result=applyCombatDamage([native.actor],{targetId:native.actor.id,rawDamage:pitfallBaseDamage(pit),damageType:'bludgeoning',extra:{falling:true,nowSeconds}},native.actor.id,roll);
    const after=result.state[0],settled=settledEncounterVitality(after);
    p.partyHp[pc.id]=settled.hp;
    if(after.daily)p.partyDaily={...p.partyDaily,[pc.id]:after.daily};
    p.partyConditions={...p.partyConditions,[pc.id]:[...native.actor.conditions.filter(c=>!['Dying','Dead','Unconscious','Wounded'].includes(c.name)),...settled.conditions.filter(c=>['Dying','Dead','Unconscious','Wounded'].includes(c.name)),...after.conditions.filter(c=>c.name==='Prone')]};
   }
   const state=activatePitRoutine(pit,{actorId:pc.id,transactionId:action.transactionId,enteredTrapdoor:true,fallSettled:true,outcome:avoided?'avoided':'fell'},roll)!;
-  const order=orderInitiativeSlots([{id:pitId,initiative:state.routine.initiative},...party.filter(a=>progress.partyHp[a.id]>0).map(a=>({id:a.id,initiative:checkedDie(roll,20)+a.perception}))]);
+  const order=orderInitiativeSlots([{id:pitId,initiative:state.routine.initiative},...party.filter(a=>progress.partyHp[a.id]>0).map(a=>({id:a.id,initiative:checkedDie(roll,20)+challengePerceptionModifier(live(p,a))}))]);
   if(!order)return;
   p.pitEncounter={state,scoutId:pc.id,order,cursor:0,round:1,actions:3,heightFt:0,swam:false,jammedDoor:false,resolved:avoided,message:avoided?'The scout grabs the edge and avoids the fall.':'The trapdoor shuts over the scout.'};
   if(!avoided)syncAir(p,p.pitEncounter,pc);
@@ -237,7 +241,7 @@ export function planPitAction(session:SessionModule,progress:SavedSessionProgres
      const saveActor=ongoingPitSaveActor(p,pc);
      if(!saveActor)return;
      // Same Fortitude statistic owner as ordinary submerged combatants.
-     const result=endBreathTurn(e.breath,{actorId:pc.id,turn:e.breath.lastTurn+1,attackedOrCast:(e.attacksThisTurn??0)>0,mustHoldBreath:true,fortitude:{baseModifier:resolveEffectSave(saveActor,'fortitude').total}},roll);
+     const result=endBreathTurn(e.breath,{actorId:pc.id,turn:e.breath.lastTurn+1,attackedOrCast:(e.attacksThisTurn??0)>0,mustHoldBreath:true,fortitude:{baseModifier:resolveEffectSave(saveActor,'fortitude',undefined,[],undefined,undefined,{nowSeconds:hazardEffectClock(pc,p.restClock)}).total}},roll);
      if(result){e.breath=result.state;applyBreathEffects(p,pc,result.effects);}
     }
    }

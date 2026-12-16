@@ -21,7 +21,7 @@ const fingerprint='50a492e63ef99b3bcfc427d5d768fa8bc94fc907b12507c33553e3e7b6804
 /** Production binding for the reviewed published occurrence. The campaign
  * owner must supply the exact completed tripwire-entry receipt, placement
  * and independent suspension geometry. No reaction is fabricated on load. */
-export function executePublishedNooseReaction(snapshot:RuleSnapshot<Combatant[]>,placementId:string,actorId:string,encounter:CombatEncounterData,tx:string,random:RandomSource){
+export function executePublishedNooseReaction(snapshot:RuleSnapshot<Combatant[]>,placementId:string,actorId:string,encounter:CombatEncounterData,tx:string,random:RandomSource,nowSeconds?:number){
  const record=(archive.records as Record<string,unknown>)[publishedNooseSourceId],candidate=compilePublishedNooseComposition(publishedNooseSourceId,record);
  const move=snapshot.receipts.at(-1),actor=snapshot.state.find(a=>a.id===actorId);
  const stepped=move?.request.actionId==='basic:step'&&JSON.stringify(move.request.choices?.path)==='["2,3","3,3"]';
@@ -36,7 +36,7 @@ export function executePublishedNooseReaction(snapshot:RuleSnapshot<Combatant[]>
  const strike=nativePrimitiveEnvironmentalStrike(lookup,(state,origin,target,s,id)=>{
   const victim=state.find(a=>a.id===target);
   if(!eligible(origin,target,s)||id!==printed.strikeId||!victim)return;
-  return {targetId:target,turnOwnerId:target,effectiveAc:getEffectiveAC(victim,null,[...state],tiles,{ranged:false,trapAttack:true}).ac,ordinarySettlementAuthorized:true};
+  return {targetId:target,turnOwnerId:target,effectiveAc:getEffectiveAC(victim,null,[...state],tiles,{ranged:false,trapAttack:true,effectClock:{nowSeconds}}).ac,nowSeconds,ordinarySettlementAuthorized:true};
  });
  const hold=nativePrimitiveEnvironmentalHold(lookup,(_state,origin,target,s)=>eligible(origin,target,s)?{encounter,tiles,heldZFt:2.5,releaseAuthorized:true}:undefined);
  const registry=new PrimitiveNativeRegistry<Combatant[],NativeEnvironmentalStrikeReview&NativeEnvironmentalHoldReview>();

@@ -1,3 +1,4 @@
+import {explorationCompiledModifiers} from '../rules/integration/portableCompiledEffects';
 import {timedConsumablePerceptionModifiers} from '../rules/integration/timedConsumableEffects';
 import type {NumericModifier} from '../rules/resolution/modifiers';
 import {lowHpSkillModifiers} from '../rules/exploration/lowLevelSkillFeats';
@@ -37,7 +38,7 @@ export function challengePerceptionModifier(pc:CharacterSheet,action?:'sense-mot
  const oath=action==='detect-shapechanged-disguise'&&ownedArchetypeGrant({...pc,side:'pc'},'tricksterbane');
  const owner={...pc,side:'pc' as const,sourceCharacterId:pc.id,playerAncestry:pc.ancestry,playerHeritage:pc.heritage};
  const scoped=action?[...forebearModifiers(owner,targetTraits),...ancestrySourceCheckModifiers(owner,targetTraits),...strixDefenderCheckModifiers(owner,'perception',targetTraits),...ancestrySenseMotiveModifiers(owner,action)]:[];
- const candidates=[...scoped,...conditionModifiers(effects(pc),{kind:'check',selector:'perception',attribute:'wis'}),...senseMotiveClassFeatModifiers(pc,action==='sense-motive'?action:undefined),...timedConsumablePerceptionModifiers(pc.persistentConditions??[],discovery),...(oath?[{source:oath.sourceId,type:'circumstance' as const,value:4}]:[]),...extra];
+ const candidates=[...scoped,...conditionModifiers(effects(pc),{kind:'check',selector:'perception',attribute:'wis'}),...senseMotiveClassFeatModifiers(pc,action==='sense-motive'?action:undefined),...timedConsumablePerceptionModifiers(pc.persistentConditions??[],discovery),...explorationCompiledModifiers(pc,'perception'),...(oath?[{source:oath.sourceId,type:'circumstance' as const,value:4}]:[]),...extra];
  return pc.passiveItemBase==='pathbuilder-skill-perception-v1'&&pc.wornItemRules?.length
   ?resolveWornItemModifier(pc,'perception',pc.perception,candidates,{action:action==='detect-shapechanged-disguise'?'seek':action}).total
   :pc.perception+stackModifiers(candidates).total;

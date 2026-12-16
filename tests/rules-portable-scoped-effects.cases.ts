@@ -27,3 +27,34 @@ assert.throws(()=>advancePortableScopedEffects(mid.active,campaign,active,121));
 assert.throws(()=>advancePortableScopedEffects(mid.active,campaign,{...active,sessionId:'unknown'},120));
 assert.throws(()=>advancePortableScopedEffects(effects,campaign,active,60));
 console.log('Portable scoped effect fixtures passed');
+
+import type {Combatant} from '../src/types/pf2e';
+import {grantTemporaryImmunity,temporaryImmunityActivity} from '../src/lib/rules/effects/temporaryImmunity';
+import {collectPortableCompiledEffects,restorePortableScopedEffects,transferPortableCompiledInventory,portableCompiledIssue,mergeEncounterPortableInventory} from '../src/lib/rules/integration/portableCompiledEffects';
+{
+ const party=[{id:'a'},{id:'b'}],recipient='comb-pc-b',caster='comb-pc-a';
+ const all={sourceId:'spell:fixture',scope:'all-casters' as const},same={sourceId:'feat:fixture',scope:'same-caster' as const};
+ const lifetime={kind:'elapsed' as const,expiresAtSeconds:180};
+ let scoped=grantTemporaryImmunity([],all,recipient,caster,lifetime,{nowSeconds:60});
+ scoped=grantTemporaryImmunity(scoped,same,recipient,caster,lifetime,{nowSeconds:60});
+ scoped=grantTemporaryImmunity(scoped,{sourceId:'transient',scope:'same-caster'},recipient,'comb-en-foe-0',lifetime,{nowSeconds:60});
+ scoped=grantTemporaryImmunity(scoped,{sourceId:'short',scope:'all-casters'},recipient,caster,{kind:'encounter',encounterId:'old'},{encounterId:'old'});
+ const actor={id:recipient,sourceCharacterId:'b',side:'pc',sourceScopedEffects:scoped} as Combatant;
+ const exported=collectPortableCompiledEffects(party,[actor],'old',120);
+ assert.equal(exported.b.state.groups.length,0);
+ assert.equal(exported.b.scoped?.length,2);
+ assert.equal(portableCompiledIssue(exported,party),undefined);
+ const destination=[{id:'b'}];
+ const transferred=transferPortableCompiledInventory(exported,party,destination,130);
+ const restored=restorePortableScopedEffects(JSON.parse(JSON.stringify(transferred)),destination,'b',150)!;
+ assert.equal(temporaryImmunityActivity(restored,all,recipient,'different-caster',{nowSeconds:150}),true);
+ assert.equal(temporaryImmunityActivity(restored,same,recipient,caster,{nowSeconds:150}),true);
+ assert.equal(temporaryImmunityActivity(restored,same,recipient,'different-caster',{nowSeconds:150}),false);
+ assert.deepEqual(grantTemporaryImmunity(restored,same,recipient,caster,{kind:'elapsed',expiresAtSeconds:240},{nowSeconds:150}),restored);
+ assert.equal(restorePortableScopedEffects(transferred,destination,'b',180),undefined);
+ assert.equal(restorePortableScopedEffects(transferred,destination,'b',undefined),undefined);
+ assert.deepEqual(transferPortableCompiledInventory(transferred,destination,destination,180),{});
+ assert.deepEqual(mergeEncounterPortableInventory(transferred,{},destination,150),{});
+ const forged={b:{...exported.b,scoped:[{...restored[0],ownerId:'comb-pc-c'}]}};
+ assert.ok(portableCompiledIssue(forged,party));
+}

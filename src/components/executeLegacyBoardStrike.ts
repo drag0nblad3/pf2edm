@@ -140,7 +140,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     if(assault){attacker=assault.actor;weapon=assault.weapon;combatants=assault.moved;}
     const ammoTracking=ammunitionTracked(encounter);
     if((firearmSpellstrike||boomingBlast||rangedSpellstrike||shootingStar)&&actionCost>0){const issue=playerAmmunitionIssue(attacker,weapon,ammoTracking);if(issue){pushLog({actorName:attacker.name,side:'pc',action:'Spellstrike',detail:issue});return false;}}
-    const legality=validateStrike(attacker,target,weapon,combatants,tileMap,actionCost,basic);
+    const legality=validateStrike(attacker,target,weapon,combatants,tileMap,actionCost,basic,0,undefined,boardStrikeGeometry(true).strike?.nowSeconds);
     if(!legality.allowed){
       if(legality.message)pushLog({actorName:attacker.name,side:attacker.side,action:weapon.name,detail:legality.message});
       return false;
@@ -222,7 +222,7 @@ export function executeLegacyBoardStrike(ports:Ports,
     focusActionAndReturn([{ x: attacker.x, y: attacker.y }, { x: target.x, y: target.y }], 900);
     const wpnVfxColors = vfxColorForDamageType(weapon.damageType);
     const hasSureStrike = hasCondition(attacker, 'Sure Strike');
-    const vis = getStrikeVisibilityState(attacker, target, encounter, tileMap, lightSources, darknessZones,weapon.isRanged);
+    const vis = getStrikeVisibilityState(attacker, target, encounter, tileMap, lightSources, darknessZones,weapon.isRanged,false,boardStrikeGeometry(true).strike?.nowSeconds);
     if (vis.flatCheckDC > 0 && !hasSureStrike&&!shootingStarIgnoresConcealment(combatants,target.id,vis,shootingStar)) {
       const flatRoll = rollD20();
       if (flatRoll < vis.flatCheckDC) {

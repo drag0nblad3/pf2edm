@@ -1,3 +1,4 @@
+import {hazardEffectClock,projectHazardDefenses} from './hazardEffectProjection';
 import type {CharacterSheet,Combatant,ExplorationScene} from '../../types/pf2e';
 import type {SavedSessionProgress} from './sessionProgress';
 import type {HazardActorProjector} from './hazardInteraction';
@@ -42,7 +43,7 @@ export function isPitWaterBreathingGrant(condition:Combatant['conditions'][numbe
 /** Bounded ordinary projection. The player must explicitly decline optional
  * defensive responses for this single approach. Unsupported shared pools,
  * life-cycle effects are not approximated. Native acquisition IDs preserve Diehard. */
-export function ordinaryHazardActor(progress:SavedSessionProgress,pc:CharacterSheet){
+export function ordinaryHazardActor(progress:SavedSessionProgress,pc:CharacterSheet,nowSeconds?:number,scope:'defense'|'routine'='defense'){
  if(!progress.restClock)return;
  const conditions=progress.partyConditions?.[pc.id]??[],hp=progress.partyHp[pc.id];
  if(!Number.isSafeInteger(hp)||hp<=0||hp>pc.maxHp||pc.tempHp>0||progress.partyTemporaryHp?.[pc.id]||
@@ -51,7 +52,9 @@ export function ordinaryHazardActor(progress:SavedSessionProgress,pc:CharacterSh
     conditions.some(c=>!(progress.currentNodeId==='node-s6-reef-cave-entry'&&isPitWaterBreathingGrant(c))&&(!basicConditions.has(c.name)||c.durationRounds!==undefined||c.expiresAtSeconds!==undefined)))return;
  if(!canParticipate({...pc,currentHp:hp,persistentConditions:conditions})||
     conditionRestrictions(projectCombatConditions({conditions}),{id:'stride',traits:['move']}).length)return;
- return projectHazardActor(progress,pc,hp,conditions);
+ const projection=projectHazardActor(progress,pc,hp,conditions);
+ const compiledEffects=projectHazardDefenses(pc,nowSeconds,scope);
+ return compiledEffects?{...projection,actor:{...projection.actor,compiledEffects}}:projection;
 }
 /** Ongoing suffocation needs the real statistic even after the scout becomes
  * unconscious or reaches zero HP. This is a save projection only; it never
@@ -61,7 +64,7 @@ export function ongoingPitSaveActor(progress:SavedSessionProgress,pc:CharacterSh
  if(!progress.restClock||progress.currentNodeId!=='node-s6-reef-cave-entry'||!pit||pit.resolved||pit.scoutId!==pc.id||
     !pit.state.occupants.includes(pc.id)||!Number.isSafeInteger(hp)||hp<0||hp>pc.maxHp||conditions.some(c=>c.name==='Dead')||
     pc.tempHp>0||progress.partyTemporaryHp?.[pc.id]||pc.companions?.some(c=>c.kind==='eidolon'))return;
- return {...projectHazardActor(progress,pc,hp,conditions).actor,actionsRemaining:0,reactionAvailable:false};
+ return {...projectHazardActor(progress,pc,hp,conditions).actor,compiledEffects:projectHazardDefenses(pc,hazardEffectClock(pc,progress.restClock)),actionsRemaining:0,reactionAvailable:false};
 }
 function projectHazardActor(progress:SavedSessionProgress,pc:CharacterSheet,hp:number,conditions:Combatant['conditions']){
  const weapons=availableEncounterWeapons(pc),held=initialHeldEquipmentFromSheet(pc,weapons);
@@ -90,14 +93,15 @@ function projectHazardActor(progress:SavedSessionProgress,pc:CharacterSheet,hp:n
 }
 export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>boolean):HazardActorProjector=>(progress,hazard,pc)=>{
  if(hazard.placementId!==soloHazardPlacement(progress.currentNodeId))return;
- const projection=ordinaryHazardActor(progress,pc);
+ const nowSeconds=hazardEffectClock(pc,progress.restClock);
+ const projection=ordinaryHazardActor(progress,pc,nowSeconds);
  if(!projection)return;
  const {actor,held,shield,conditions}=projection;
  // No cover at the authored pressure tile/socket; use the native trap AC
  // calculation including condition and owned trap-specific modifiers.
  const raised=pc.explorationActivity==='Defend'&&held.shieldHeld&&!!shield&&shield.currentHp>(shield.brokenThreshold??Math.floor(shield.maxHp/2));
  const defenseActor:Combatant=raised?{...actor,conditions:[...conditions,{name:'Shield Raised'}]}:actor;
- const defense=getEffectiveAC(defenseActor,null,[defenseActor],new Map(),{ranged:true,trapAttack:true});
+ const defense=getEffectiveAC(defenseActor,null,[defenseActor],new Map(),{ranged:true,trapAttack:true,effectClock:{nowSeconds}});
  const effectiveAc=defense.ac;
  if(!Number.isSafeInteger(effectiveAc)||effectiveAc<=0)return;
  const basicSave=!('strike' in hazard);
@@ -108,8 +112,8 @@ export const sideOfficeProjection=(choose?:(damage:number,hardness:number)=>bool
  // ordinaryHazardActor already excludes eidolon shared vitality.
  if(basicSave&&hazard.triggerKind!=='touch-latch'&&(actor.traits?.some(t=>['undead','construct'].includes(t.toLowerCase()))||actor.voidHealing))return;
  const blockReady=!basicSave&&raised&&!!choose&&progress.partyShieldHp?.[pc.id]===shield?.currentHp;
- return {actor:blockReady?{...actor,reactionAvailable:true}:actor,authority:{targetId:actor.id,turnOwnerId:actor.id,effectiveAc,circumstanceBonus:defense.circumstanceBonus,ordinarySettlementAuthorized:true,
-  ...(blockReady?{shieldBlock:{raised:true,choose}}:{})},...(basicSave?{basicArea:{recipients:[{actorId:actor.id,coverBonus:0 as const}],triggeringActorId:actor.id,allRecipientsAndResponsesAuthorized:true as const}}:{})};
+ return {nowSeconds,actor:blockReady?{...actor,reactionAvailable:true}:actor,authority:{targetId:actor.id,turnOwnerId:actor.id,nowSeconds,effectiveAc,circumstanceBonus:defense.circumstanceBonus,ordinarySettlementAuthorized:true,
+  ...(blockReady?{shieldBlock:{raised:true,choose}}:{})},...(basicSave?{basicArea:{recipients:[{actorId:actor.id,coverBonus:0 as const}],triggeringActorId:actor.id,nowSeconds,allRecipientsAndResponsesAuthorized:true as const}}:{})};
 };
 export const ordinarySideOfficeProjection=sideOfficeProjection();
 export function sideOfficeChoices(scene:ExplorationScene,progress:SavedSessionProgress,party:readonly CharacterSheet[]){
