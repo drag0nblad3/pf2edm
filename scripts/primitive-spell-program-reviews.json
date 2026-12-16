@@ -6744,6 +6744,127 @@
         "rankDie": 10,
         "divisor": 2
       }
+    },
+    {
+      "sourceId": "spells:T90ij2uu6ZaBaSXV",
+      "sourceFingerprint": "e3a089096f76b15dc47e57da9835206d7f600af3f1834ebaeef281c439fa475c",
+      "target": "area",
+      "manualFollowups": [
+        "The additional mental damage based on the highest harmful emotion effect's counteract rank is not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:guHLRnTL1OBUYh0V",
+      "sourceFingerprint": "d561d5a218b24d0e579064041ad448a2d093c941762d930816dcf7c2b877d953",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 2
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 2
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Before casting, verify the target attempted Deception or Stealth against the caster or an ally within the last month and the caster knows this. The sickened values are automated; the linked DC 5 disruption checks, critical-failure sickened escalation, and curse lifetime beyond the initial condition remain manual."
+      ]
+    },
+    {
+      "sourceId": "spells:V4jrHiaMh4XuANOP",
+      "sourceFingerprint": "b04fe2fa6429d45fa46b12c78604bc9c7b99a38515009d0068af2953f9747ab5",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 2,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+              "name": "Slowed",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 2,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 2,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Initial voidcap stage conditions only; the disease's subsequent saves, stage progression, Sustain and condition-linked expiration, and exceptional disease eligibility for corporeal organic undead require the shared affliction and sustain owners. Do not treat the initial one-round grants as complete affliction automation."
+      ]
     }
   ]
 }
