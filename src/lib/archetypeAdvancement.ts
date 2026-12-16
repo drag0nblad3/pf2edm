@@ -7,8 +7,8 @@ import {reprojectVerifiedDefensiveProfile} from './inventoryArmor';
 import {rogueRacketName} from './rules/integration/sneakAttack';
 import {creatureSizeRank} from './rules/combat/gridGeometry';
 import {permanentPcSwimSpeed} from './rules/combat/waterMovement';
-import {builderAdditionalLores,loreIdentity,additionalLoreRank} from './rules/exploration/skillTrainingFeats';
-import type {CharacterSheet,ProficiencyRank} from '../types/pf2e';
+import {builderAdditionalLores,loreIdentity,additionalLoreRank,projectNamedLoreRankFloor} from './rules/exploration/skillTrainingFeats';
+import type {CharacterSheet,ProficiencyRank,SkillKey} from '../types/pf2e';
 import type {CompendiumFeat} from './pf2eRulesCompendium';
 import type {CharacterFilterContext} from './rulesFilter';
 import {classProficiencyFloor} from './characterSourceFacts';
@@ -108,6 +108,8 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
    if(followup==='scales'?!applyArchetypeArmorAcquisition(pc,projected,feat):!applyArchetypeWeaponAcquisition(pc,projected,feat))return;
  }
  if(reviewedLoreDedication(feat)&&!canAcquireLoreDedication(pc,feat))return;
+ if(socialDedication(feat)&&pc.source!=='builder')return;
+ if(feat.sourceId==='feats:7jqBwXq9jVsghCva'&&(!ownedArchetypeGrant({...pc,side:'pc'},'dandy')||pc.source!=='builder'||pc.lores.some(l=>loreIdentity(l.name)==='gossip')))return;
  if(reviewedScoutDedication(feat)&&((pc.skills.stealth?.profRank??0)<2||(pc.skills.survival?.profRank??0)<2))return;
  if(reviewedRecoveryDedication(feat)){
    // Medicine rank and exact Battle Medicine ownership, not a legacy UI flag.
@@ -364,4 +366,42 @@ export function applyArchetypeMaturity(before:CharacterSheet,after:CharacterShee
  if(animals.length!==1||key==='impressiveMount'&&!animals[0].isMount||!ANIMAL_COMPANION_PRESETS.some(p=>p.subtype===animals[0].subtype))return;
  const animal=animals[0];
  return {...after,companions:after.companions?.map(c=>c.id===animal.id?rescaleCompanionToLevel(c,after.level,after.maxHp,after.ac,true):c)};
+}
+
+/** Fixed or selected train-or-expert grants use the same rank delta as
+ * ordinary skill advancement. They are applied once, at acquisition. */
+function socialDedication(feat:CompendiumFeat){
+ if(isDniFeat(feat.n,feat.sourceId)||feat.l!==2)return;
+ if(feat.n==='Dandy Dedication'&&feat.sourceId==='feats:4M5zIlJ8EvjQDtg9')return 'dandy' as const;
+ if(feat.n==='Marshal Dedication'&&feat.sourceId==='feats:MYzRfNExDYp25rro')return 'marshal' as const;
+}
+export function reviewedSocialDedication(feat:CompendiumFeat){return !!socialDedication(feat);}
+export function isMarshalChoice(feat:CompendiumFeat){return socialDedication(feat)==='marshal';}
+export function marshalSkillOptions(pc:CharacterSheet,feat:CompendiumFeat):SkillKey[]{
+ if(!isMarshalChoice(feat)||pc.source!=='builder'||pc.feats.some(f=>f.publishedFeatSourceId===feat.sourceId)||pc.level<2)return [];
+ if((pc.skills.diplomacy?.profRank??0)<2&&(pc.skills.intimidation?.profRank??0)<2)return [];
+ return (['diplomacy','intimidation'] as const).filter(k=>!!pc.skills[k]);
+}
+export function applySocialArchetypeAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ const key=socialDedication(feat);
+ if(!key){
+  if(feat.n!=='Gossip Lore'||feat.sourceId!=='feats:7jqBwXq9jVsghCva')return after;
+  if(before.source!=='builder'||!ownedArchetypeGrant({...after,side:'pc'},'gossipLore')||before.lores.some(l=>loreIdentity(l.name)==='gossip'))return;
+  return {...after,lores:projectNamedLoreRankFloor(after.lores,'Gossip Lore',after.skills.society.profRank===8?4:2,after.level,after.attributes.int)};
+ }
+ if(before.source!=='builder'||before.feats.some(f=>f.publishedFeatSourceId===feat.sourceId))return;
+ const grant=ownedArchetypeGrant({...after,side:'pc'},key);
+ if(!grant)return;
+ const chosen=grant.feat.extra as SkillKey|undefined;
+ const keys:SkillKey[]=key==='dandy'?['deception','society']:chosen&&marshalSkillOptions(before,feat).includes(chosen)?[chosen]:[];
+ if(!keys.length||key==='dandy'&&(before.skills.diplomacy?.profRank??0)<2)return;
+ const skills={...after.skills};
+ for(const skill of keys){
+  const current=skills[skill];
+  if(!current)return;
+  if(current.profRank>=4)continue;
+  const rank=current.profRank===0?2:4;
+  skills[skill]={...current,profRank:rank,modifier:current.modifier+rank-current.profRank+(current.profRank===0?after.level:0)};
+ }
+ return {...after,skills};
 }
