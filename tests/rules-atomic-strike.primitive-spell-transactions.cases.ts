@@ -502,5 +502,5 @@ for(const rank of [1,2]){
  assert.equal(result.status,'completed',JSON.stringify(result));
  assert.equal(result.snapshot.state[0].focusPointsCurrent,0);assert.equal(result.snapshot.state[0].actionsRemaining,1);
  assert.equal(result.snapshot.state[1].tempHp,rank);assert.equal(result.snapshot.state[1].currentHp,20);
- assert.equal(result.snapshot.state[1].temporaryHpTurnDuration,undefined);
+ assert.deepEqual(result.snapshot.state[1].temporaryHpTurnDuration,{kind:'turns',actorId:caster.id,boundary:'start',remaining:1});
 }
