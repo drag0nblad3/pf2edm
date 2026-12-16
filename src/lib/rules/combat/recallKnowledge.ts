@@ -96,10 +96,15 @@ export function applyRecallResult(state:Combatant[],actorId:string,target:Combat
 /** Special Lore rank progression applies to the selected statistic, including
  * fixed checks and degree consumers. Never treat Gossip as a reduced-DC Lore. */
 function recallLores(actor:Combatant){
- const gossip=ownedArchetypeGrant(actor,'gossipLore');
- return combatTemporaryLores(actor).filter(l=>normalizeLoreSubject(l.name)!=='gossip'||!!gossip).map(l=>{
-  if(normalizeLoreSubject(l.name)!=='gossip'||!gossip||l.profRank!==2||actor.skillRanks?.society!==8)return l;
-  return {...l,profRank:4 as const,modifier:l.modifier+2};
+ const gossip=ownedArchetypeGrant(actor,'gossipLore'),loremaster=ownedArchetypeGrant(actor,'loremaster');
+ return combatTemporaryLores(actor).filter(l=>{
+  const subject=normalizeLoreSubject(l.name);
+  return subject==='gossip'?!!gossip:subject==='loremaster'?!!loremaster:true;
+ }).map(l=>{
+  const subject=normalizeLoreSubject(l.name);
+  const legendary=subject==='gossip'&&gossip&&actor.skillRanks?.society===8||
+   subject==='loremaster'&&loremaster&&(['arcana','occultism','religion','society'] as const).some(s=>actor.skillRanks?.[s]===8);
+  return legendary&&l.profRank===2?{...l,profRank:4 as const,modifier:l.modifier+2}:l;
  });
 }
 export function getRecallSkillOptions(actor: Combatant, target: Combatant, assessmentBonusOrState:number|readonly Combatant[]=0, state:readonly Combatant[]=[actor],tiles?:Map<string,import('../../../types/pf2e').GridTile>,clueBonus=0): RecallSkillOption[] {

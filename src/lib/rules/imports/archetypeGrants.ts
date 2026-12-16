@@ -25,6 +25,8 @@ const grants={
  undeadSlayer:{feat:undeadSlayer},
  linguist:{feat:{id:'feats:u6SDVWbzHnBBPNMo',name:'Linguist Dedication',level:2}},
  marineMarauder:{feat:{id:'feats:3tddWriePr7etTOt',name:'Marine Marauder Dedication',level:2}},
+ likeFishInWater:{root:{id:'feats:3tddWriePr7etTOt',name:'Marine Marauder Dedication',level:2},feat:{id:'feats:P38Tl1cM5D0EKdKV',name:'Like a Fish in Water',level:4}},
+ multilingualCipher:{root:{id:'feats:u6SDVWbzHnBBPNMo',name:'Linguist Dedication',level:2},feat:{id:'feats:B4nuabUvA1rk7Hej',name:'Multilingual Cipher',level:4}},
  dandy:{feat:dandy},
  gossipLore:{root:dandy,feat:{id:'feats:7jqBwXq9jVsghCva',name:'Gossip Lore',level:4}},
  marshal:{feat:{id:'feats:MYzRfNExDYp25rro',name:'Marshal Dedication',level:2}},
@@ -145,7 +147,7 @@ export function reviewedActionDedication(feat:{n:string;sourceId?:string}){
 export function ownedArchetypeGrant(owner:GrantOwner,key:keyof typeof grants){
  if(owner.side!=='pc'||!Number.isSafeInteger(owner.level))return;
  // These published archetype skill feats may occupy a normal skill slot.
- const skillSources=new Set(['feats:wpqKltAoJjRQgWow','feats:B2sX3irC8DEH7JyY','feats:5qXw5Gl9TxbPMZLB','feats:Rgx0AJoX6k6HcC7Q']);
+ const skillSources=new Set(['feats:wpqKltAoJjRQgWow','feats:B2sX3irC8DEH7JyY','feats:5qXw5Gl9TxbPMZLB','feats:Rgx0AJoX6k6HcC7Q','feats:B4nuabUvA1rk7Hej','feats:0Rr1uS9pmYa5j9f9','feats:0UzxiSrTfVs0jvBa','feats:0Dy8RlFqrzCVOTl4']);
  const owned=(spec:Root)=>{
   const rows=(owner.feats??[]).filter(f=>f.name===spec.name&&(f.category==='Archetype'||f.category==='Skill'&&skillSources.has(spec.id))&&
    Number.isSafeInteger(f.level)&&f.level>=spec.level&&f.level<=owner.level!&&

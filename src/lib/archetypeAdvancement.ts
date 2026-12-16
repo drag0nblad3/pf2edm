@@ -264,7 +264,8 @@ export function applyArchetypeLoreAcquisition(before:CharacterSheet,after:Charac
  if(!canAcquireLoreDedication(before,feat))return;
  if(feat.sourceId==='feats:lyD6eXl4wc7Pq61q'){
    if(!ownedArchetypeGrant({...after,side:'pc'},'loremaster'))return;
-   return {...after,lores:[...after.lores,{name:'Loremaster Lore',profRank:2,modifier:after.level+2+after.attributes.int}]};
+   const rank=(['arcana','occultism','religion','society'] as const).some(skill=>after.skills[skill]?.profRank===8)?4:2;
+   return {...after,lores:projectNamedLoreRankFloor(after.lores,'Loremaster Lore',rank,after.level,after.attributes.int)};
  }
  const viking=feat.sourceId==='feats:JuEUNrvsxOYdXeYL';
  const grant=ownedArchetypeGrant({...after,side:'pc'},viking?'viking':'gladiator');
