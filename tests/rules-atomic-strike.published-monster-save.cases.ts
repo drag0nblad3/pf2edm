@@ -346,9 +346,9 @@ import {publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publi
 console.log('Published enemy save cantrips reuse native single and multiple recipient settlement.');
 
 import {chooseAllyReactionStrike} from '../src/lib/rules/integration/allyReactionStrike';
-{
+for(const template of ['none','weak','elite'] as const){
  const scout='pathfinder-monster-core:qRUezfNovWdrZtdt',speaker='pathfinder-monster-core:NAKHn3jzuaZTerir';
- const encounter={...geometry.encounter,id:'allied-strike',enemies:[instantiateCreature({compendiumId:scout,id:'scout',spawnX:1,spawnY:1}),instantiateCreature({compendiumId:speaker,id:'speaker',spawnX:2,spawnY:2})],terrainTiles:[],pcSpawns:[],flagEffects:[]};
+ const encounter={...geometry.encounter,id:'allied-strike',enemies:[instantiateCreature({compendiumId:scout,id:'scout',spawnX:1,spawnY:1,template}),instantiateCreature({compendiumId:speaker,id:'speaker',spawnX:2,spawnY:2})],terrainTiles:[],pcSpawns:[],flagEffects:[]};
  const [actor,ally]=initializeCombatants([],encounter,[]).filter(c=>c.side==='enemy').sort((a,b)=>a.sourceEnemyId==='scout'?-1:b.sourceEnemyId==='scout'?1:0).map(c=>({...c,actionsRemaining:3,reactionAvailable:true,attacksThisTurn:0,conditions:[]}));
  const prey={...hero,x:2,y:1,currentHp:999,maxHp:999,ac:10,conditions:[],heroPoints:0,reactionAvailable:false};
  const g={...geometry.strike,encounter,turnOwnerId:actor.id,tileMap:new Map()};
