@@ -7108,6 +7108,561 @@
         }
       ],
       "durationRank": 2
+    },
+    {
+      "sourceId": "spells:zDJS8E66UI0himqV",
+      "sourceFingerprint": "95204e101347b25cb03092d41af7864f1242d5be2f4fb22402473fde739b07eb",
+      "target": "enemy",
+      "basicSaveBranches": true,
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "6aFqAhfOSz7ukuwr",
+            "K00cW8XZuHvutOhE"
+          ],
+          "multiplier": 2
+        },
+        "failure": {
+          "packets": [
+            "6aFqAhfOSz7ukuwr",
+            "K00cW8XZuHvutOhE"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "6aFqAhfOSz7ukuwr",
+            "K00cW8XZuHvutOhE"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "The mixed electricity and sonic damage is bound. Metal armor or metal-body save penalty and damage-dependent Clumsy require authoritative equipment/material facts; adjudicate those riders manually."
+      ]
+    },
+    {
+      "sourceId": "spells:L37RTc7K79OUpZ7X",
+      "sourceFingerprint": "8e77660e35f61988f61539d12ede83371a3da2340e8f314fc96d2ba3d09975b8",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Only the initial basic Fortitude damage is automated. Sustain-triggered repeat damage and Fatigued for the linked spell lifetime remain manual."
+      ]
+    },
+    {
+      "sourceId": "spells:MUJe5G1zdR20Iq4y",
+      "sourceFingerprint": "9c489426bd7a14ffccf6a565ea2465f77b36325b7ef7b33cc2cc261931b768e5",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "hhA5kvKq8xrjKdVe"
+          ],
+          "multiplier": 1
+        },
+        "failure": {
+          "packets": [
+            "hhA5kvKq8xrjKdVe"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "hhA5kvKq8xrjKdVe"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "Initial electricity damage is bound; Escape-capable immobilization, linked Restrained on critical failure, and Sustain damage and renewal remain manual."
+      ]
+    },
+    {
+      "sourceId": "spells:MPxbKoR54gkYkqLO",
+      "sourceFingerprint": "f7023bcd60ea4385fb8e2fa45b0a9d8e7c0f63afb61f93fcc96a3aa1972b2812",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "melee"
+        }
+      },
+      "variants": [
+        {
+          "key": "piercing",
+          "label": "Gouging Claw (Piercing)",
+          "overlay": "URQWpedXx9fB1fR7",
+          "rangeMode": "melee",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 1,
+              "persistent": [
+                {
+                  "sourceId": "3Pz4NTLXD2rzKgf4",
+                  "multiplier": 1
+                }
+              ]
+            },
+            "criticalSuccess": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 2,
+              "persistent": [
+                {
+                  "sourceId": "3Pz4NTLXD2rzKgf4",
+                  "multiplier": 2
+                }
+              ]
+            }
+          }
+        },
+        {
+          "key": "slashing",
+          "label": "Gouging Claw (Slashing)",
+          "overlay": "wQHuRGaDDW2MemlK",
+          "rangeMode": "melee",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 1,
+              "persistent": [
+                {
+                  "sourceId": "3Pz4NTLXD2rzKgf4",
+                  "multiplier": 1
+                }
+              ]
+            },
+            "criticalSuccess": {
+              "packets": [
+                "0"
+              ],
+              "multiplier": 2,
+              "persistent": [
+                {
+                  "sourceId": "3Pz4NTLXD2rzKgf4",
+                  "multiplier": 2
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:1H3T9UwxW44Y0YaS",
+      "sourceFingerprint": "6e559e515c9ef6d7364a0c6d8123a0f84f9c28cdb97f699929a589be35ee91ef",
+      "target": "ally",
+      "after": [],
+      "manualFollowups": [
+        "The possession counteract and its separate one-week immunity remain manual; this program restores Hit Points only."
+      ]
+    },
+    {
+      "sourceId": "spells:cHwM7Uj74L1titXZ",
+      "sourceFingerprint": "9335addfcb328d3c76b33787ec2779734e674bfe21d3adbc5e3c32380d98016e",
+      "target": "ally",
+      "after": [],
+      "manualFollowups": [
+        "The optional free Fly movement (including path choice, danger checks, and reaction suppression) remains manual; this program restores Hit Points only."
+      ]
+    },
+    {
+      "sourceId": "spells:0chL1b4OFIZxpN3v",
+      "sourceFingerprint": "635fef6f17553cfe0365c4ffd1ee110641fe585d3589bbc6e4705a46bfb895ba",
+      "target": "enemy",
+      "legacy": true,
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                "name": "Enfeebled",
+                "value": 1,
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "On failure or critical failure, apply the appropriate Enfeebled 1 or 2 for the sustained spell lifetime; the linked shadow, repeat basic Fortitude damage on Sustain, and shadow restoration remain manual. The initial damage and the success-only one-round Enfeebled 1 are automated."
+      ]
+    },
+    {
+      "sourceId": "spells:YZiPAxdZFYXu6BvA",
+      "sourceFingerprint": "ae0a77ab2dbee335d334d307dec18aabcf2eb1bc687ef639258aec8d021ef5ca",
+      "target": "area",
+      "initialAreaDamageOnly": true,
+      "manualFollowups": [
+        "Initial area damage is automated. The destructible stalagmite, displacement to the nearest unoccupied space, surrounding difficult terrain, and lasting terrain changes remain manual."
+      ]
+    },
+    {
+      "sourceId": "spells:Q1OWufw6dUiY8yEI",
+      "sourceFingerprint": "b510141e08191902caed5042ce9b989726c78fb7f0c2975ccaf39f2cb532168c",
+      "target": "area",
+      "legacy": true,
+      "initialAreaDamageOnly": true,
+      "manualFollowups": [
+        "Only initial emanation damage is automated. The source-owned moving aura, touch retaliation and repeated damage on Sustain remain manual."
+      ]
+    },
+    {
+      "sourceId": "spells:c6CXH7WTxtS4D1Fi",
+      "sourceFingerprint": "bbbd771499190648b302822472a3e669ae7dc5214af0c0d41911e1cd4947aff8",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "CjxTPtyIljvUv1l0"
+          ],
+          "multiplier": 2
+        },
+        "failure": {
+          "packets": [
+            "CjxTPtyIljvUv1l0"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "CjxTPtyIljvUv1l0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "The initial force damage is automated. The one-use, degree-scaled reduction of the next healing effect within one minute remains manual."
+      ]
+    },
+    {
+      "sourceId": "spells:g4MAIQodRDVfNp1B",
+      "sourceFingerprint": "e573655e274c82daa1ba88b2ef6c6d28a80bfb94106f20a297e274f7fedd2541",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "Only immediate cold damage is automated. The source-owned persistent cold damage (ending when the spell ends), mutual concealment and Sustain remain manual."
+      ]
+    },
+    {
+      "sourceId": "spells:Tx8OqkBFA2QlaldW",
+      "sourceFingerprint": "136aa40156364cb4a9210415072b136c770f8454dfe4fed531dd01e7d4afb3c3",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "creatureOnly": true,
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0",
+            "1"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0",
+            "1"
+          ],
+          "multiplier": 2
+        }
+      },
+      "manualFollowups": [
+        "Creature-target damage only. The conditional +1 circumstance attack bonus against metal armor or metal bodies and object targeting remain manual."
+      ]
+    },
+    {
+      "sourceId": "spells:ziHDISWkFSwz3pmn",
+      "sourceFingerprint": "bec7df28611f76f49b45316758d2ea9ebe0ae0d9b77a6c68ec67708beb8c6c7e",
+      "target": "ally",
+      "after": [],
+      "manualFollowups": [
+        "Only the immediate healing is automated. Affliction selection, counteract and one-hour suspension, rank-scaled additional affliction choices, and one-day temporary immunity remain manual."
+      ]
+    },
+    {
+      "sourceId": "spells:MraZBLJ4Be3ogmWL",
+      "sourceFingerprint": "9aa096dafbc5970d4f2b7762c6d296952065c88183b7ade363c2172f765b5ae2",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "Only initial cold damage is automated. The degree-dependent circumstance Speed penalty tied to the sustained spell lifetime and Sustain remain manual."
+      ]
+    },
+    {
+      "sourceId": "spells:BItahht2hEHvR9Bt",
+      "sourceFingerprint": "d80f396067ca1d8919fb06adc46ede1b815cc8deceab57ca37879554ababcfdc",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "nq1rqbq4e9qh9tfk"
+          ],
+          "multiplier": 2
+        },
+        "failure": {
+          "packets": [
+            "nq1rqbq4e9qh9tfk"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "nq1rqbq4e9qh9tfk"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "Only initial piercing damage is automated. The critical-failure Sickened floor for the sustained spell lifetime, Sustain, and temporary immunity after the spell ends remain manual."
+      ]
+    },
+    {
+      "sourceId": "spells:vctIUOOgSmxAF0KG",
+      "sourceFingerprint": "0357739dced9c0de358d2286d029082891faa1dd4bda05f5f714eaafbb5505e5",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "allDegreeImmunity": true,
+      "targetHeightening": {
+        "rank": 6,
+        "max": 10
+      },
+      "manualFollowups": [
+        "Critical-failure Light Blindness and its lighting-dependent immediate Blinded condition require adjudication; Dazzled on success/failure and the one-minute all-degree temporary immunity are automated."
+      ]
+    },
+    {
+      "sourceId": "spells:MVrxZarUTnJxAUN8",
+      "sourceFingerprint": "68f34e04b8931b15503c1c339359d11ed0a95436fe39e297f5ab3f71f0f0315f",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:eIcWbB5o3pP6OIMe",
+              "name": "Immobilized",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": -10,
+              "type": "circumstance",
+              "selector": "Speed",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": -5,
+              "type": "circumstance",
+              "selector": "Speed",
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "conditionTimedModifiers": true,
+      "manualFollowups": [
+        "The finite Speed penalties and Immobilized are automated for the one-minute upper bound. Enforce the tether's 30-foot separation and movement limit, Escape, tether AC/HP and destruction, and Dismiss manually; remove the corresponding effect immediately if the tether ends early."
+      ]
+    },
+    {
+      "sourceId": "spells:10siFBMF4pIDhVmf",
+      "sourceFingerprint": "5ffd5d487a934c4af85f7fc172aae135ff746d5e21f35521f6f7c1f6ec987391",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:HL2l2VRSaQHu9lUw",
+              "name": "Fatigued",
+              "value": null
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:HL2l2VRSaQHu9lUw",
+              "name": "Fatigued",
+              "value": null
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:HL2l2VRSaQHu9lUw",
+              "name": "Fatigued",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "The immediate Fatigued condition is automated. On critical success track one-hour immunity manually; on failure/critical failure track the curse, hourly unhealable damage and heightened damage, thirst recovery and Dismiss manually. Fatigued is intrinsic until recovered."
+      ]
     }
   ]
 }
