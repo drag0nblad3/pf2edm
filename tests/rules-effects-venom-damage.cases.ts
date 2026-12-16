@@ -231,7 +231,7 @@ for(const template of ['weak','elite'] as const){
  const encounter={id:'template-venom',title:'Venom',gridWidth:8,gridHeight:8,ambientLight:'bright',enemies:[placed],terrainTiles:[],pcSpawns:[],subtitle:'Test',description:'Venom fixture',severity:'Low',xpReward:10} satisfies CombatEncounterData;
  const attacker=initializeCombatants([],encounter,[],template).find(c=>c.side==='enemy')!;
  const weapon=attacker.weapons.find(w=>'strikeId' in base.source&&w.id===base.source.strikeId)!;
- const target={id:'comb-pc-template-venom',name:'Victim',side:'pc',level:1,size:'Medium',x:2,y:1,zFt:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,actionsRemaining:3,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:5,saves:{fortitude:-20,reflex:0,will:0},speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
+ const target={id:'comb-pc-template-venom',name:'Victim',side:'pc',level:1,size:'Medium',x:meleeReachFt(attacker,weapon)===0?1:2,y:1,zFt:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,actionsRemaining:3,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:5,saves:{fortitude:-20,reflex:0,will:0},speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
  const tileMap=buildTileMap([]),g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:attacker.id,nowSeconds:600,defensiveWindows:true,outcomeWindows:true}};
  assert.equal(strikeWeaponTraitIssue(attacker,weapon,encounter),undefined);
  const result=dispatchCombatAction(initialCombatantSnapshot([attacker,target]),strikeRequest('template-bite',attacker.id,target.id,weapon.id),0,g,{next:()=>0.5});
