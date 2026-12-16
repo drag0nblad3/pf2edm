@@ -1,4 +1,4 @@
-import {ownsReviewedClassFeat,type ReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
+import {specializedFamiliarGrant} from './characterCompanionStats';
 import {effectiveExplorationSkillRank} from './rules/integration/temporaryMutagenSkills';
 /**
  * In-game time for rests: 10-minute rests (Refocus, Treat Wounds, Repair) and the nightly
@@ -350,7 +350,7 @@ export function dailyPrepOptionsFor(pc: CharacterSheet): DailyPrepOptions {
   if (preparedCasters.length || spontaneousCasters.length) reminders.push('All spell slots come back.');
   const familiarIndex = (pc.companions ?? []).findIndex((c) => c.kind === 'familiar');
   const familiarAbilityCount = familiarAbilityCountFor(pc);
-  if (familiarIndex < 0 && (hasAny(pc, ['familiar', 'enhanced familiar']) || ownsFamiliarCapacityFeat(pc,'undead') || ownsFamiliarCapacityFeat(pc,'glyph'))) {
+  if (familiarIndex < 0 && (hasAny(pc, ['familiar', 'enhanced familiar']) || !!specializedFamiliarGrant(pc))) {
     reminders.push('Choose your familiar’s abilities for the day (add the familiar on the roster to track them here).');
   }
   if (cls === 'wizard') reminders.push('Wizard: your arcane bond (Drain Bonded Item) is usable again.');
@@ -363,25 +363,14 @@ export function dailyPrepOptionsFor(pc: CharacterSheet): DailyPrepOptions {
   return { familiarIndex, familiarAbilityCount, preparedCasters, spontaneousCasters, featChoices, reminders };
 }
 
-const familiarCapacityFeats = {
-  undead: {source:'feats:IrR9DjX72s5RVCBs',name:'Undead Familiar',className:'necromancer',level:1},
-  enhancedUndead: {source:'feats:4aPFOrmMivmwyLUj',name:'Enhanced Undead Familiar',className:'necromancer',level:2},
-  glyph: {source:'feats:jabzOhd6ltoiQLpz',name:'Glyph Familiar',className:'runesmith',level:1},
-  enhancedGlyph: {source:'feats:5NqVe7QureZyf6Yq',name:'Enhanced Glyph Familiar',className:'runesmith',level:2},
-} satisfies Record<string,ReviewedClassFeat>;
-
-function ownsFamiliarCapacityFeat(pc:CharacterSheet, key:keyof typeof familiarCapacityFeats):boolean {
-  return ownsReviewedClassFeat({...pc,side:'pc'},familiarCapacityFeats[key],true);
-}
-
 /**
  * Daily selectable abilities, not the familiar's inherent or permanent
  * abilities. Specialized familiars replace the ordinary two-choice base;
  * their enhancement requires the original familiar feat.
  */
 export function familiarAbilityCountFor(pc: CharacterSheet): number {
-  if (ownsFamiliarCapacityFeat(pc,'undead')) return ownsFamiliarCapacityFeat(pc,'enhancedUndead') ? 3 : 1;
-  if (ownsFamiliarCapacityFeat(pc,'glyph')) return ownsFamiliarCapacityFeat(pc,'enhancedGlyph') ? 2 : 1;
+  const grant=specializedFamiliarGrant(pc);
+  if (grant && grant.subtype!=='Alchemical') return grant.selectable;
   let n = 2;
   if (hasAny(pc, ['enhanced familiar'])) n += 2;
   if (pc.className.toLowerCase() === 'witch' || pc.className==='Wizard'&&pc.wizardThesis==='Improved Familiar Attunement') n += 1 + [6, 12, 18].filter((l) => pc.level >= l).length;
