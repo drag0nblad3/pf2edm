@@ -226,7 +226,7 @@ export const ancestryTrainingRows:readonly {feat:string;skill:SkillKey;sourceId?
  {feat:'Earned Glory',skill:'performance'},
  {feat:'Round Ears',skill:'deception'},
  {feat:'Sociable',skill:'diplomacy'},
- {feat:'Overlooked Mastermind',skill:'deception'},
+ {feat:'Overlooked Mastermind',sourceId:'feats:KuD4Yplwcdolhjsu',skill:'deception'},
  {feat:'Ru-shi',skill:'society'},
  {feat:'Svetocher',skill:'diplomacy'},
  {feat:'Angelkin',skill:'society'},

@@ -6,6 +6,7 @@ import {matchesAncestryFeat} from './ancestryFeatSlots';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type Root={feat:string;sourceId:string;trait:string;minimumLevel:number};
 const roots={
+ powerfulGuts:{feat:'Powerful Guts',sourceId:'feats:F4W5a2vkhUP7Lr4j',trait:'fleshwarp',minimumLevel:5},
  brightsoul:{feat:'Brightsoul',sourceId:'feats:ICLUKJc9P0LgwVyt',trait:'naari',minimumLevel:1},
  fearsense:{feat:'Fearsense',sourceId:'feats:m4m5udXiXFS2pCPG',trait:'bugbear',minimumLevel:1},
  fearFriend:{feat:'Friend of Fear',sourceId:'feats:FK9BiN067ornWyLR',trait:'bugbear',minimumLevel:5},
@@ -205,4 +206,10 @@ export function ancestryConditionSkillModifiers(actor:Owner,skill:string,conditi
  * identifying magic, ordinary statistics, or a different selected skill. */
 export function ancestrySkillActionModifiers(actor:Owner,skill:string,action?:string):NumericModifier[]{
  return skill==='crafting'&&(action==='recall-knowledge'||action?.startsWith('recall-knowledge-'))&&owns(actor,roots.eyeTreasure)?[modifier(roots.eyeTreasure,1)]:[];
+}
+
+/** Extra Sickened reduction belongs to a successful recovery save, not to
+ * every condition reduction, initial exposure or automatic removal. */
+export function ancestrySickenedRecoveryBonus(actor:Owner):number{
+ return owns(actor,roots.powerfulGuts)?1:0;
 }

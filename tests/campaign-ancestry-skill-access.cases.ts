@@ -304,6 +304,20 @@ assert.equal(resolveExplorationCheck({...localGather,inSettlement:undefined},[ca
 const disguiseContext={localResidentActorIds:[camouflaged.id],selfDisguise:{actorId:camouflaged.id,apparentAncestry:'Human',passingAsLocalResident:true as const}};
 assert.equal(ancestrySocialModifiers(camouflaged,'deception','impersonate-simple',undefined,disguiseContext)[0]?.value,1);
 assert.deepEqual(ancestrySocialModifiers(camouflaged,'deception','impersonate-simple',undefined,{...disguiseContext,localResidentActorIds:[]}),[]);
+// Explicitly authored lies and identity disguises only.
+const mastermind={...tracker,ancestry:'Human',heritage:'Dromaar',level:1,feats:[{...classifyImportedFeat('Overlooked Mastermind','Ancestry',1),slot:'Ancestry Feat 1'}],skills:{...tracker.skills,deception:{profRank:2 as const,modifier:7}}};
+const ignorance:ExplorationHotspot={...track,skill:'deception',checkAction:'lie',isSecret:true,socialContext:{claimingIgnoranceActorIds:[mastermind.id]}};
+const ignoranceCheck=resolveExplorationCheck(ignorance,[mastermind],'auto');
+assert.ok(ignoranceCheck);
+assert.equal(ignoranceCheck.modifier,(resolveExplorationCheck({...ignorance,socialContext:undefined},[mastermind],'auto')?.modifier??0)+2);
+assert.equal(resolveExplorationAttempt(ignorance,ignoranceCheck,()=>20)?.succeeded,true);
+assert.deepEqual(ancestrySocialModifiers(mastermind,'deception','lie',undefined,{claimingIgnoranceActorIds:[]}),[]);
+assert.deepEqual(ancestrySocialModifiers({...mastermind,heritage:'Other'},'deception','lie',undefined,ignorance.socialContext),[]);
+const sinister={...mastermind,heritage:'Naari',feats:[{...classifyImportedFeat('Sinister Appearance','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const tieflingSelf={selfDisguise:{actorId:sinister.id,apparentAncestry:'Human',pretendingTieflingSelf:true as const}};
+assert.equal(ancestrySocialModifiers(sinister,'deception','impersonate-simple',undefined,tieflingSelf)[0]?.value,2);
+assert.deepEqual(ancestrySocialModifiers(sinister,'deception','lie',undefined,tieflingSelf),[]);
+assert.deepEqual(ancestrySocialModifiers(sinister,'deception','impersonate-simple',undefined,{selfDisguise:{...tieflingSelf.selfDisguise,pretendingTieflingSelf:undefined}}),[]);
 const ambassador={...animalSpeaker,ancestry:'Awakened Animal',level:5,feats:[{...classifyImportedFeat('Natural Ambassador','Ancestry',5),slot:'Ancestry Feat 5'}]};
 assert.equal(ancestrySocialModifiers(ambassador,'diplomacy','request',['animal'])[0]?.value,1);
 assert.deepEqual(ancestrySocialModifiers(ambassador,'diplomacy','request',['humanoid']),[]);
