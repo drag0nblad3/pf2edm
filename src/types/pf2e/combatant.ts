@@ -136,6 +136,8 @@ export interface Combatant {
   sneakAttackDie?: number;
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
   rangerFavoredTerrain?: RangerTerrain;
+  /** Projected from the current encounter's explicitly authored natural location. */
+  naturalRegion?: RangerTerrain;
   huntedPreyId?: string;
   /** Individual creature IDs already assessed for Monster Hunter in this encounter. */
   monsterHunterGrantedIds?: string[];
