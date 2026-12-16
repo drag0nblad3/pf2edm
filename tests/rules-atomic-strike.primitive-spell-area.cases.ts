@@ -858,3 +858,27 @@ console.log('Fireball: a mounted rider casts, and a rider and mount in the area 
  assert.equal(r2.mountedOnId,mount0.id);assert.deepEqual([r2.x,r2.y,m2.x],[m2.x,m2.y,5]);
 }
 console.log('Acid Grip: a pushed rider is moved off its mount; a pushed mount carries its rider.');
+// Orc Ferocity opens its window when spell damage would knock the orc out; accepting leaves it at 1 HP.
+{
+ const spell=resolvePrimitiveSpell('Fireball',3,'arcane',5);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:5,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const orc={...saveEnemy,id:'comb-pc-fb-orc',name:'Orc',side:'pc' as const,sourceCharacterId:'fb-orc',playerAncestry:'Orc',playerHeritage:'Hold-Scarred Orc',x:6,y:6,currentHp:5,maxHp:40,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:true,heroPoints:0,
+  feats:[{id:'fb-orc-ferocity',name:'Orc Ferocity',level:1,category:'Ancestry',slot:'ancestry-1',summary:'Survive lethal damage',ruleStatus:'automated'}]} as Combatant;
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,orc]),option=buildCastOptions(caster).find(o=>o.spell.name==='Fireball')!;
+ const request=compiledAreaSpellRequest('fb-orc-cast',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},{x:6,y:6},initial.state,option.spell,geometry)!;
+ assert.equal(previewCompiledEffectSpell(initial,request,geometry).allowed,false,'no windows: still refused');
+ const board={...geometry,outcomeWindows:true,defensiveWindows:true};
+ const asked=executeCompiledEffectSpell(initial,request,0,board,{next:()=>.5});
+ assert.equal(asked.status,'pending',JSON.stringify(asked.status==='rejected'?asked.issues:asked.status));
+ const pending=asked.snapshot.pending!,choice=pending.choices.find(c=>c.actionId==='reaction:orc-ferocity')!;assert.ok(choice,JSON.stringify(pending.choices));
+ const kept=resumeCompiledEffectSpell(asked.snapshot,{id:'fb-orc-yes',transactionId:pending.request.id,windowId:pending.windowId!,choiceId:choice.id},asked.snapshot.revision,board,{next:()=>.5});
+ assert.equal(kept.status,'completed',JSON.stringify(kept.status==='rejected'?kept.issues:kept.status));
+ const up=kept.snapshot.state.find(c=>c.id===orc.id)!;
+ assert.equal(up.currentHp,1);assert.equal(up.reactionAvailable,false);assert.ok(up.daily?.ancestryUses?.includes('Orc Ferocity'));
+ assert.ok(!up.conditions.some(c=>c.name==='Dying'||c.name==='Unconscious'));
+ const down=resumeCompiledEffectSpell(asked.snapshot,{id:'fb-orc-no',transactionId:pending.request.id,windowId:pending.windowId!,choiceId:null},asked.snapshot.revision,board,{next:()=>.5});
+ assert.equal(down.status,'completed');
+ assert.equal(down.snapshot.state.find(c=>c.id===orc.id)!.currentHp,0);
+}
+console.log('Fireball: Orc Ferocity opens the ordinary damage window; accepting leaves the orc at 1 HP.');
