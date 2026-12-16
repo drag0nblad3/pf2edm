@@ -46,7 +46,7 @@ export function skillOutcomeContributions(owner:SkillOwner,action:string,skill:s
  const ancestry=owner.playerAncestry??owner.ancestry,heritage=owner.playerHeritage??owner.heritage??'';
  const ancestryDegrees:DegreeAdjustment[]=action==='recall-knowledge'&&skill==='lore'&&context?.rolled===true&&lore&&ancestry&&owner.side!=='enemy'&&!owner.masterCombatantId&&[2,4,6,8].includes(rank??0)?
   ancestryLoreRules.filter(r=>(r.lores as readonly string[]).includes(lore)&&matchesAncestryFeat([r.trait],ancestry,heritage)&&ownedFixedAncestrySource(owner.feats??[],owner.level,r,revision))
-   .map(r=>({source:r.sourceId,from:'criticalFailure',to:'failure'})):[];
+   .map<DegreeAdjustment>(r=>({source:r.sourceId,from:'criticalFailure',to:'failure'})):[];
 
  const applicable=rules.filter(rule=>rule.action===action&&(typeof rule.skill==='string'?rule.skill===skill:rule.skill.includes(skill))&&[0,2,4,6,8].includes(rank??-1)&&rank!>=rule.minimumRank&&
   owner.level>=rule.minimumLevel&&owner.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=owner.level&&
