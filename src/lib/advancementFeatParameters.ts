@@ -1,5 +1,6 @@
 import {ancestryIdentity} from './characterSourceFacts';
-import {ownedFixedAncestrySource} from './ancestryAcquisition';
+import {matchesAncestryFeat} from './ancestryFeatSlots';
+import {ownedFixedAncestrySource,chosenAncestrySkillGrant} from './ancestryAcquisition';
 import {adoptedChoice,adoptedAncestrySource,ancestralParagonSource,adoptedCulturalFeats,ownedAncestryGeneralRoot} from './generalAncestryAccess';
 import {acquireParagonChild,paragonOptions} from './generalAncestryFeats';
 import {cannyAcumenChoice,cannyStatistics,cannyRecordedRank,applyCannyAcumen,generalRankSources} from './generalProficiencyFeats';
@@ -33,7 +34,7 @@ function acquirePirateTraining(pc:CharacterSheet,feat:CompendiumFeat,record:Impo
  return feats?{...pc,feats}:undefined;
 }
 
-type ParameterKind='past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'virtuosic-performer'|'know-the-beat';
+type ParameterKind='ancestry-skill'|'past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'virtuosic-performer'|'know-the-beat';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
@@ -79,6 +80,7 @@ function acquirePastLife(pc:CharacterSheet,record:ImportedFeat):CharacterSheet|u
  return {...pc,feats:[...pc.feats,grant],lores,skills:{...pc.skills,[skill]:{...pc.skills[skill],profRank:2,modifier:pc.skills[skill].modifier+pc.level+2}}};
 }
 export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|undefined{
+ if(chosenAncestrySkillGrant(feat))return 'ancestry-skill';
  if(isPastLife(feat))return 'past-life';
  if(pirateTrainingChoice(feat))return 'pirate-training';
  if(chosenAncestryResistanceSource(feat))return 'ancestry-resistance';
@@ -108,6 +110,10 @@ function chosenIdentity(kind:ParameterKind,name:string,extra?:string):string|und
 export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFeat):{options:string[];allowNewLore:boolean}|undefined{
  const kind=advancementParameterKind(feat);
  if(!kind)return undefined;
+ if(kind==='ancestry-skill'){
+  const row=chosenAncestrySkillGrant(feat);
+  return {options:row&&pc.source==='builder'&&pc.level>=row.minimumLevel&&matchesAncestryFeat([row.trait],pc.ancestry,pc.heritage)&&!pc.feats.some(f=>f.name===row.feat||f.publishedFeatSourceId===row.sourceId)?[...row.options]:[],allowNewLore:false};
+ }
  if(kind==='past-life')return {options:[],allowNewLore:pastLifeSkills(pc).length>0};
  if(kind==='ancestral-paragon')return {options:paragonOptions(pc),allowNewLore:false};
  if(kind==='adopted-ancestry')return {options:pc.source==='builder'&&!ownedAncestryGeneralRoot(pc.feats,pc.level,adoptedAncestrySource)?Object.keys(adoptedCulturalFeats).filter(a=>a!==ancestryIdentity(pc.ancestry)).map(a=>a[0].toUpperCase()+a.slice(1)):[],allowNewLore:false};
@@ -136,6 +142,7 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  const kind=advancementParameterKind(feat);
  if(!kind||typeof value!=='string'||!value.trim())return {ok:false,reason:'Explicit feat choice required'};
  const extra=value.trim();
+ if(kind==='ancestry-skill')return advancementParameterOptions(pc,feat)?.options.includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose a published ancestry skill option'};
  if(kind==='past-life'){
   const choice=pastLifeSelection(pc,extra);
   return choice?{ok:true,extra:choice.extra,identity:pastLife.sourceId}:{ok:false,reason:'Choose an untrained skill and new specific Lore using skill | lore (for example stealth | sailing)'};
@@ -164,6 +171,14 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  * resolution and automatic Additional Lore progression. */
 export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,record:ImportedFeat):CharacterSheet|undefined{
  const kind=advancementParameterKind(feat);
+ if(kind==='ancestry-skill'){
+  const row=chosenAncestrySkillGrant(feat);
+  const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
+  if(!row||!ownedFixedAncestrySource([record],pc.level,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')||!validateAdvancementParameter(before,feat,record.extra).ok)return;
+  const key=row.options.find(s=>s===record.extra),stat=key&&pc.skills[key];
+  if(!key||!stat)return;
+  return stat.profRank===0?{...pc,skills:{...pc.skills,[key]:{...stat,profRank:2,modifier:stat.modifier+pc.level+2}}}:pc;
+ }
  if(kind==='past-life')return acquirePastLife(pc,record);
  if(kind==='canny-acumen'){
   const key=cannyAcumenChoice(record.name,record.extra);
