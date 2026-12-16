@@ -1,3 +1,5 @@
+import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
+import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {adoptedFeatAccess} from '../../generalAncestryAccess';
 import type {Combatant} from '../../../types/pf2e';
 import type {StateChange,RuleSource} from '../core/contracts';
@@ -8,21 +10,25 @@ import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 export const SOURCE_IMMUNITY_EFFECT='source.immunity';
 export const GOBLIN_SONG_IMMUNITY='feats:QZb0Utg0WFPf2Qg0';
 export const CRINGE_IMMUNITY='feats:WoKiYMCXV27szBdy';
-const policies:ReadonlyMap<string,{seconds:number;ancestry:string;name:string}>=new Map([
+import {ALARM_IMMUNITY} from './socialSkillSourceIds';
+export {ALARM_IMMUNITY} from './socialSkillSourceIds';
+const policies:ReadonlyMap<string,{seconds:number;ancestry?:string;name:string;scope?:ImmunityBinding['scope']}>=new Map([
  [GOBLIN_SONG_IMMUNITY,{seconds:3600,ancestry:'goblin',name:'Goblin Song'}],
  [CRINGE_IMMUNITY,{seconds:86400,ancestry:'kobold',name:'Cringe'}],
+ [ALARM_IMMUNITY,{seconds:3600,name:'No Cause for Alarm',scope:'all-casters'}],
 ]);
 /** Preserve acquisition prerequisites; use pinned identity rather than names. */
 export function ownsSourceImmunity(actor:Combatant,sourceId:string):boolean{
  const policy=policies.get(sourceId);
- return !!policy&&actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
+ if(sourceId===ALARM_IMMUNITY)return actor.side==='pc'&&ownsLowLevelSource(actor,sourceId,1,'Skill')&&(effectiveCombatSkillRank(actor,'diplomacy')??0)>=2;
+ return !!policy?.ancestry&&actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
   !!actor.playerAncestry&&!!actor.playerHeritage&&(matchesAncestryFeat([policy.ancestry],actor.playerAncestry,actor.playerHeritage)||adoptedFeatAccess(actor.feats??[],actor.level,sourceId,[policy.ancestry]))&&
   !!actor.feats?.some(f=>f.category==='Ancestry'&&!!f.slot&&f.level<=actor.level&&
    (f.sourceLink?f.sourceLink.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&
      f.sourceLink.documentId===sourceId&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===sourceId):
     f.publishedFeatSourceId?f.publishedFeatSourceId===sourceId:f.id===sourceId||'feats:'+f.id===sourceId));
 }
-const binding=(sourceId:string):ImmunityBinding=>({sourceId,scope:'same-caster'});
+const binding=(sourceId:string):ImmunityBinding=>({sourceId,scope:policies.get(sourceId)?.scope??'same-caster'});
 /** Unknown clock or malformed matching record cannot authorize repeat exposure. */
 export function sourceImmunityBlocks(target:Combatant,sourceId:string,originId:string,clock?:DurationClockContext):boolean{
  return temporaryImmunityActivity(target.sourceScopedEffects??[],binding(sourceId),target.id,originId,clock)!==false;

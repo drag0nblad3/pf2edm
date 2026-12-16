@@ -36,7 +36,7 @@ import {rageInstinctText,hasDedicationBlast} from './dedicationCombatEffects';
 import {heldMeleePair,heldSlicePair} from './pairedHandOwnership';
 import {pairedActivityIssues,type PairedActivityId} from './pairedActivities';
 import {pairedActivityRequest,duelingParryRequest,twinParryRequest,exactingStrikeRequest,fighterShieldGripRequest,devotedGuardianRequest,unitedAssaultRequest,combatAssessmentRequest,fighterManeuverStrikeRequest,combatGrabRequest,assistingShotRequest,viciousSwingRequest,intimidatingStrikeRequest,snaggingStrikeRequest,lungeStrikeRequest,pointBlankStanceRequest,huntersAimRequest,goblinSongRequest,catfolkDanceRequest,graspingReachRequest,scamperRequest} from './basicCombatActions';
-import {bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest} from './socialSkillActions';
+import {bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest,noCauseForAlarmRequest,noCauseForAlarmTargets} from './socialSkillActions';
 import {scamperReachableCells} from './ancestryActions';
 import {graspingReachWeaponEligible,graspingReachSelection} from '../../ancestryFeatEffects';
 import {consumeMonsterHunterReward} from './monsterHunter';
@@ -248,6 +248,13 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     const meleeWpn = activeCombatant.weapons.find((w) => !w.isRanged&&weaponReady(activeCombatant,w));
     const rangedWpn = activeCombatant.weapons.find((w) => w.isRanged && w.reload === 0&&weaponReady(activeCombatant,w));
 
+    if(key==='no_cause_for_alarm'){
+      const g=boardStrikeGeometry();
+      const ids=g.strike?noCauseForAlarmTargets(combatants,activeCombatant,g.strike):[];
+      if(ids.length&&canPay(activeCombatant,3))dispatchBoardTransaction(noCauseForAlarmRequest('board:no-cause-for-alarm:'+(++pilotSequence.current),activeCombatant.id,ids),g);
+      else pushLog({actorName:activeCombatant.name,side:'pc',action:'No Cause for Alarm',detail:'Requires three actions and eligible frightened creatures within 10 feet.'});
+      return;
+    }
     if(key==='fascinating_performance'){
       if(target&&canPay(activeCombatant,1))dispatchBoardTransaction(fascinatingPerformanceRequest('board:fascinating-performance:'+(++pilotSequence.current),activeCombatant.id,[target.id]),boardStrikeGeometry());
       else pushLog({actorName:activeCombatant.name,side:'pc',action:'Fascinating Performance',detail:'Select an observing enemy.'});

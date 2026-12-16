@@ -1,3 +1,6 @@
+import {combatImmunityClock,sourceImmunityBlocks} from './combatSourceImmunity';
+import {ALARM_IMMUNITY} from './socialSkillSourceIds';
+import type {StrikeGeometry} from './atomicStrike';
 import {availableHands} from '../../playerRules';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {withinCreatureReach} from '../combat/gridGeometry';
@@ -88,5 +91,24 @@ export const dirtyTrickBinding:DefenseBinding={definition:dirtyTrickDefinition,a
  combatActionRestrictions(actor,{id:DIRTY_TRICK,traits:dirtyTraits}).length||availableHands(actor)<1)return 'Dirty Trick requires a free hand, trained Thievery and your turn';
  const reach=meleeReachFt(actor);
  if(!target||target.side!=='enemy'||target.defeated||!withinCreatureReach(actor,target,reach)||checkCreatureLine(actor,target,geometry.tileMap,reach,true).blocked)return 'Choose an opponent within hand reach and line of effect';
+ return undefined;
+}};
+
+/** One shared Diplomacy roll against the complete live frightened cohort. */
+export const NO_CAUSE_FOR_ALARM='feat:no-cause-for-alarm';
+const alarmSource:RuleSource={id:ALARM_IMMUNITY,kind:'feat',name:'No Cause for Alarm'};
+const alarmTraits=['auditory','concentrate','emotion','linguistic','mental'];
+const alarmPolicy:SkillDefensePolicy={skill:'diplomacy',defense:'will',shared:true,auditory:true,criticalFailureImmunity:false,grants:[],conditionReduction:{name:'Frightened',success:1,criticalSuccess:2},immunityOnExposure:true};
+export const noCauseForAlarmDefinition:ActionDefinition={id:NO_CAUSE_FOR_ALARM,source:alarmSource,automation:'automated',traits:{action:alarmTraits.map(id=>({id}))},costs:[{id:NO_CAUSE_FOR_ALARM+':action',resource:'actions',amount:3}],target:{kind:'creature',min:1,max:Number.MAX_SAFE_INTEGER},effects:[defenseEffect(NO_CAUSE_FOR_ALARM,alarmPolicy)]};
+export function noCauseForAlarmTargets(state:readonly Combatant[],actor:Combatant,geometry:StrikeGeometry):string[]{
+ const clock=combatImmunityClock(geometry);
+ return state.filter(target=>target.id!==actor.id&&!target.defeated&&hasCondition(target,'Frightened')&&creatureDistanceFt(actor,target)<=10&&!checkCreatureLine(actor,target,geometry.tileMap).blocked&&actor.languages?.some(l=>target.languages?.some(t=>t.trim().toLowerCase()===l.trim().toLowerCase()))&&!sourceImmunityBlocks(target,ALARM_IMMUNITY,actor.id,clock)).map(target=>target.id);
+}
+export function noCauseForAlarmRequest(id:string,actorId:string,targetIds:readonly string[]):ActionRequest{return {id,actorId,actionId:NO_CAUSE_FOR_ALARM,targetIds:[...targetIds]};}
+export const noCauseForAlarmBinding:DefenseBinding={definition:noCauseForAlarmDefinition,admit:(state,ctx,geometry)=>{
+ const actor=state.find(c=>c.id===ctx.actorId);
+ if(!actor||actor.side!=='pc'||!ownsLowLevelSource(actor,alarmSource.id,1,'Skill')||(effectiveCombatSkillRank(actor,'diplomacy')??0)<2||geometry.turnOwnerId!==actor.id||cannotAct(actor)||combatActionRestrictions(actor,{id:NO_CAUSE_FOR_ALARM,traits:alarmTraits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return 'No Cause for Alarm requires the owned feat, trained Diplomacy and your turn';
+ const targets=noCauseForAlarmTargets(state,actor,geometry);
+ if(!targets.length||targets.length!==ctx.targetIds.length||targets.some(id=>!ctx.targetIds.includes(id)))return 'Resolve every eligible frightened creature within 10 feet';
  return undefined;
 }};

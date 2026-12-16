@@ -11,7 +11,7 @@ import type { Combatant, CombatEncounterData, ConditionInstance, GridTile } from
 import type { ActionDefinition, ActionRequest, EventResolution, Json, RandomSource, ReactionDecision, RuleIssue, RuleSource, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
 import type { MutationPort } from '../core/transactions';
-import { hasCondition, removeCondition } from '../combat/conditionState';
+import { hasCondition, removeCondition, reduceLiveCondition } from '../combat/conditionState';
 import { creatureDistanceFt, getTileElevationFt } from '../combat/gridGeometry';
 import { computeReachableCells, type ReachableCell } from '../combat/reachability';
 import { checkCreatureLine } from '../combat/visibility';
@@ -22,7 +22,7 @@ import type { StrikeGeometry } from './atomicStrike';
 import {GOBLIN_SONG_IMMUNITY,ownsSourceImmunity,sourceImmunityBlocks,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import { consumeGuidance } from '../../playerRules';
 import { defenseEffect, createSkillDefenseHandler as createBoundSkillDefenseHandler, type SkillDefensePolicy, type DefenseBinding } from './skillDefenseEffects';
-import {BON_MOT,bonMotBinding,FASCINATING_PERFORMANCE,fascinatingPerformanceBinding,DIRTY_TRICK,dirtyTrickBinding,ownsDirtyTrick} from './socialSkillActions';
+import {BON_MOT,bonMotBinding,FASCINATING_PERFORMANCE,fascinatingPerformanceBinding,DIRTY_TRICK,dirtyTrickBinding,ownsDirtyTrick,NO_CAUSE_FOR_ALARM,noCauseForAlarmBinding} from './socialSkillActions';
 import {CREATE_DIVERSION,createDiversionBinding,DISTRACTING_PERFORMANCE,distractingPerformanceBinding} from './createDiversion';
 import { ownsAncestryFeat } from '../../ancestryFeatEffects';
 import {GRASPING_REACH_MODE,equipmentModeAction} from './equipmentModeDefinitions';
@@ -165,6 +165,7 @@ function catfolkDanceIssues(state: readonly Combatant[], actorId: string, target
 const defenseBindings=new Map<string,DefenseBinding>([
   [BON_MOT,bonMotBinding],
   [DIRTY_TRICK,dirtyTrickBinding],
+  [NO_CAUSE_FOR_ALARM,noCauseForAlarmBinding],
   [CREATE_DIVERSION,createDiversionBinding],
   [DISTRACTING_PERFORMANCE,distractingPerformanceBinding],
   [FASCINATING_PERFORMANCE,fascinatingPerformanceBinding],
@@ -285,6 +286,13 @@ export function applyAncestryActionChange(state: readonly Combatant[], change: S
   if(change.type==='ancestry.remove-self-condition'){
     if(typeof d.name!=='string'||d.targetId!==undefined&&typeof d.targetId!=='string')throw Error('Missing self condition identity');
     return state.map(c=>c.id===change.entityId?{...c,conditions:c.conditions.filter(k=>!(k.name===d.name&&k.sourceId===c.id&&(d.targetId===undefined||k.vsId===d.targetId)))}:c);
+  }
+  if(change.type==='ancestry.skill-condition-reduction'){
+    const binding=[...defenseBindings.values()].find(b=>b.definition.source.id===change.source.id);
+    const policy=binding?.definition.effects[0]?.data as unknown as SkillDefensePolicy|undefined;
+    const reduction=policy?.conditionReduction;
+    if(!reduction||Object.keys(d).length!==2||d.name!==reduction.name||typeof d.amount!=='number'||![reduction.success,reduction.criticalSuccess].includes(d.amount)||!state.some(c=>c.id===change.entityId))throw Error('Unbound skill condition reduction');
+    return state.map(c=>c.id===change.entityId?{...c,conditions:reduceLiveCondition(c.conditions,reduction.name,d.amount as number)}:c);
   }
   if (change.type === 'ancestry.condition') {
     const condition = d.condition as unknown as ConditionInstance;
