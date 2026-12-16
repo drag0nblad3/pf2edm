@@ -1,6 +1,6 @@
 import {shootingStarIgnoresConcealment} from './magusShootingStar';
 import {extractedImpulseDefense,extractedBlastDamageSource,reconcileExtractElement} from './kineticistExtractElement';
-import {availableBlastJunction,blastJunctionDie,settleBlastJunction,fireCriticalBlastPersistent,type MetalJunctionType} from './kineticistJunctions';
+import {availableBlastJunction,blastJunctionDie,settleBlastJunction,criticalBlastPersistent,ownsCriticalBlastJunction,type MetalJunctionType} from './kineticistJunctions';
 import type {MovementJunctionChoice} from './kineticistMovementJunctions';
 import type {BlastElement} from '../../playerRules';
 import {knownKineticElements,blastElements,blastDamageDice,consumeGuidance,guidanceBonus} from '../../playerRules';
@@ -28,6 +28,7 @@ export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,can
     const clock={encounterId:encounter.id,round},junction=availableBlastJunction(a,element,type,cost,clock,metalType);
     if(metalType!==undefined&&junction!=='metal')return;
     if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel,...(metalType?{metalType}:{})},target.id)){setBlastChoice(null);return;}
+    if(element==='earth'&&ownsCriticalBlastJunction(a,element)){setAdjNote('Earth critical blast needs the native condition settlement.');setShowAdjudicate(true);return;}
     spendActions(a.id,cost,1);
     setCombatants(prev=>prev.map(c=>c.id===a.id?settleBlastJunction({...reconcileExtractElement(c),kineticAuraActive:true,conditions:consumeGuidance(c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock,metalType):c));setBlastChoice(null);
     const visibility=getTargetVisibilityState(a,target,encounter,tileMap,lightSources,darknessZones);
@@ -41,7 +42,7 @@ export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,can
     if(damage){
       const blastCol=vfxColorForDamageType(type);
       spawnVfx({kind:'damage_icons',fromX:a.x,fromY:a.y,toX:target.x,toY:target.y,color:blastCol.primary,secondaryColor:blastCol.secondary,damageType:type,affectedCells:cellsForCombatant(target),isCrit:deg==='criticalSuccess',diceCount:effectiveVfxDiceCount(blastDice,deg==='criticalSuccess')},deg==='criticalSuccess'?860:760);
-      const persistent=fireCriticalBlastPersistent(a,element,deg);
+      const persistent=criticalBlastPersistent(a,element,deg,target);
       applyDamageToCombatant(target.id,damage,type,deg==='criticalSuccess','Elemental Blast',{...(persistent?{persistent:[persistent]}:{}),magical:true,attackerId:a.id,criticalAttack:deg==='criticalSuccess',damageSource:{magical:true,ghostTouch:false,...extractedBlastDamageSource(a,target,type),directEffectTraits:[element,'impulse']}});
     }
     pushLog({actorName:a.name,side:'pc',action:'Elemental Blast ('+element+', '+mode+')',detail:degreeLabel(deg)+(damage?' — '+damage+' '+type:'')+(blastChoice.channel?' · Channel Elements activated.':''),degree:deg});
