@@ -76,6 +76,7 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
   set('Chosen Alchemical Formulas', d.alchemistFormulas);
   set('Heritage Skill', d.heritageSkillChoice);
   set('Natural Skill Choices', d.naturalSkillChoices);
+  if(d.ancestrySkillChoices)set('Ancestry Skill Choices',Object.entries(d.ancestrySkillChoices).map(([source,skill])=>source+': '+skill));
   set('General Training Feat', d.generalTrainingChoice);
   set('Gnome Obsession Lore', d.gnomeObsessionLore);
   if (d.heritageMagic) set('Heritage Magic', [d.heritageMagic.tradition, d.heritageMagic.cantrip].filter(Boolean).join(': '));

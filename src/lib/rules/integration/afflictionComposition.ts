@@ -127,16 +127,20 @@ const recoveryFeats=[
  {feat:'Wash Out',sourceId:'feats:lwzspz4dktZLgqlY',ancestry:'poppet',minimumLevel:1,kind:'poison'},
  {feat:'Inoculation Subroutine',sourceId:'feats:rp3mjgFXBVZYCleU',ancestry:'android',minimumLevel:5,kind:'disease'},
 ] as const;
-function enhancedRecoveryRecipient(recipientId:string,party:readonly AfflictionPartyMember[],kind:AfflictionDefinition['kind']):'enhanced-poison'|'enhanced-disease'|undefined{
- const matches=party.filter(p=>!!p.id&&recipientId==='comb-pc-'+p.id);
- if(matches.length!==1||!(kind==='poison'||kind==='disease'))return;
- const p=matches[0];
- if(!Number.isSafeInteger(p.level)||p.level<1||p.level>20)return;
+/** Same recovery contribution for campaign and native combat owners; only
+ * ongoing affliction saves consume this, never initial exposure. */
+export function enhancedAfflictionRecovery(p:Pick<AfflictionPartyMember,'level'|'feats'>&Partial<Pick<AfflictionPartyMember,'ancestry'|'heritage'>>,kind:AfflictionDefinition['kind']):'enhanced-poison'|'enhanced-disease'|undefined{
+ if(!(kind==='poison'||kind==='disease')||!Number.isSafeInteger(p.level)||p.level<1||p.level>20)return;
  if(ownsFastRecovery(p))return kind==='poison'?'enhanced-poison':'enhanced-disease';
+ if(!p.ancestry||!p.heritage)return;
  if(kind==='poison'&&enhancedPoisonRecoveryHeritages.has(heritageSourceFacts(p.ancestry,p.heritage)?.id??''))return 'enhanced-poison';
- const acquired=recoveryFeats.some(r=>r.kind===kind&&ancestryIdentity(p.ancestry)===r.ancestry&&
+ const acquired=recoveryFeats.some(r=>r.kind===kind&&ancestryIdentity(p.ancestry!)===r.ancestry&&
    (ownedFixedAncestrySource(p.feats??[],p.level,r,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=r.minimumLevel);
  return acquired?(kind==='poison'?'enhanced-poison':'enhanced-disease'):undefined;
+}
+function enhancedRecoveryRecipient(recipientId:string,party:readonly AfflictionPartyMember[],kind:AfflictionDefinition['kind']){
+ const matches=party.filter(p=>!!p.id&&recipientId==='comb-pc-'+p.id);
+ return matches.length===1?enhancedAfflictionRecovery(matches[0],kind):undefined;
 }
 export function planAfflictionBoundary(review:ReviewedAffliction,command:AfflictionBoundary,groups:readonly EffectGroup[],degree?:SaveDegree,authoritativeParty:readonly AfflictionPartyMember[]=[],roll?:DieRoller):AfflictionBoundaryPlan{
  const {requiresSave}=prepare(review,command,groups);

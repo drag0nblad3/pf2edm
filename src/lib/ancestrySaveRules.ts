@@ -10,6 +10,9 @@ type ScopedSaveGrant={feat:string;sourceId:string;trait:string|readonly string[]
 // Controlled) must not be treated as an ordinary mental trait. Source
 // Well-Groomed's description explicitly grants +2 despite its archived +1 rule.
 const grants:readonly ScopedSaveGrant[]=[
+ {feat:'Unwavering Mien',sourceId:'feats:uW0VSyy75YrsvtWz',trait:'elf',minimumLevel:1,traits:['sleep']},
+ {feat:'Cel Rau',sourceId:'feats:keMP6xVg4fMloczj',trait:'dhampir',minimumLevel:1,traits:['darkness','light','shadow'],bonus:1},
+ {feat:'Dream May',sourceId:'feats:kqnFdIhToKTnOpMl',trait:'changeling',minimumLevel:1,traits:['sleep','dream','nightmare'],bonus:2},
  {feat:'Keen Nose',sourceId:'feats:nkU7tWNTNaQKK1iU',trait:'minotaur',minimumLevel:1,traits:['olfactory'],requireConditions:['sickened'],save:'fortitude',bonus:1},
  {feat:'Haughty Obstinacy',sourceId:'feats:RmiMUZlae6yGUyXY',trait:'human',minimumLevel:1,traits:['mental'],requireConditions:['controlled'],upgrade:true,upgradeSave:'will'},
  {feat:'Alghollthu Bound',sourceId:'feats:ch3BWG3Z4kDEmuZW',trait:'azarketi',minimumLevel:1,traits:['mental'],requireConditions:['controlled'],excludeOrigins:['alghollthu'],requireOriginContext:true,save:'will',bonus:2,upgrade:true,upgradeSave:'will'},
@@ -84,6 +87,12 @@ export function reviewedAncestrySaveDegree(actor:Combatant,save:SaveKey,degree:D
  if(!options.size&&!conditions.size)return degree;
  if(degree==='success'&&actor.side==='pc'&&!actor.masterCombatantId&&actor.sourceCharacterId&&actor.playerAncestry&&ancestrySourceFacts(actor.playerAncestry)?.id==='ancestries:FUqZRllwn6kmFA8K'&&options.has('water'))return 'criticalSuccess';
  if(degree==='success'&&hostileEffect&&(options.has('morph')||options.has('polymorph'))&&owned(actor).some(({row})=>row.sourceId==='feats:znX4u20IFE7TPi9Y'))return 'criticalSuccess';
+ // Sleep-specific one-degree improvement, based on the original degree.
+ if(options.has('sleep')&&owned(actor).some(({row})=>row.sourceId==='feats:uW0VSyy75YrsvtWz')){
+  if(degree==='criticalFailure')return 'failure';
+  if(degree==='failure')return 'success';
+  if(degree==='success')return 'criticalSuccess';
+ }
  if(degree!=='success'&&degree!=='criticalFailure')return degree;
  const matches=owned(actor).filter(({row})=>row.upgrade&&(!row.upgradeSave||row.upgradeSave===save)&&requiredScope(row,options,conditions,origins,originTraits!==undefined)&&(!row.requireMental||options.has('mental'))&&((row.upgradeTraits??row.traits).some(t=>options.has(t))||row.upgradeInflicts?.some(t=>conditions.has(t))));
  if(degree==='success'&&matches.length)return 'criticalSuccess';

@@ -646,3 +646,20 @@ function geometryFor(tileMap: Map<string, GridTile>, turnOwnerId: string, defens
   }
 }
 console.log('Level-1 ancestry rules, actions, reactions, and builder grants verified');
+
+import {heritagePersistentRecoveryDC,heritageAssistedPersistentRecoveryDC} from '../src/lib/ancestryHeritageRules';
+import {persistentRecoveryDC} from '../src/lib/rules/integration/persistentDamage';
+const cinder=makePc('cinder','Human','Naari',['Cindersoul']);
+for(const type of ['acid','bleed','poison']){
+ assert.equal(heritagePersistentRecoveryDC(cinder,type),10);
+ assert.equal(heritageAssistedPersistentRecoveryDC(cinder,type),5);
+ assert.equal(persistentRecoveryDC(cinder,type),10);
+ for(const denied of [{...cinder,playerHeritage:'Other'},{...cinder,feats:[]},{...cinder,masterCombatantId:'master'},{...cinder,level:0}]){
+  assert.equal(heritagePersistentRecoveryDC(denied,type),15);
+  assert.equal(heritageAssistedPersistentRecoveryDC(denied,type),10);
+ }
+}
+for(const type of ['fire','cold','electricity','precision']){
+ assert.equal(heritagePersistentRecoveryDC(cinder,type),15);
+ assert.equal(heritageAssistedPersistentRecoveryDC(cinder,type),10);
+}

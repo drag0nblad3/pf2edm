@@ -1,3 +1,5 @@
+import {reduceFixedConditionDurations} from '../effects/fixedConditionDuration';
+import {ancestryConditionDurationReductions} from '../../ancestryConditionDurations';
 import {avoidsSaveDamage} from '../resolution/damage';
 import {sereneSpellDamageFormula} from './sereneMutagenRules';
 import {consumeMonsterHunterReward} from './monsterHunter';
@@ -66,7 +68,10 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
    environmental&&(state.some(c=>c.id===context.originId)||!context.applicationId||outcome.persistent.length)||
    outcome.conditionIncreases?.some(c=>!Number.isSafeInteger(c.amount)||c.amount<1))throw Error('Invalid outcome actor identity or condition increase');
  const attackerId=environmental?undefined:context.originId;
- const split=partitionSpellOutcomeConditions(outcome.conditions);
+ // The settlement owner supplies direct effect facts (not the caster's traits).
+ const target=state.find(c=>c.id===context.targetId)!;
+ const grantsForTarget=reduceFixedConditionDurations(outcome.conditions,context.damageSource?.directEffectTraits,ancestryConditionDurationReductions(target));
+ const split=partitionSpellOutcomeConditions(grantsForTarget);
  const origin=context.applicationId?{sourceId:context.originId,applicationId:context.applicationId}:undefined;
  const beforeDamage=settleRegenerationConditionOutcome(state,context.targetId,context.turnOwnerId,context.regeneration,protectedByRegeneration=>settleSpellOutcomeConditions(state,context.targetId,split.before,origin,protectedByRegeneration,context.nowSeconds));
  state=beforeDamage;

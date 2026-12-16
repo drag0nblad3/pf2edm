@@ -1,5 +1,6 @@
 import {projectTwistingTreeStaff} from '../integration/magusTwistingTree';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {ownedProtectiveClaws} from '../../ancestryNaturalWeapons';
 import {availableHands} from '../../playerEquipmentRules';
 import {publishedJoustingDie} from '../../weaponEquipmentFacts';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
@@ -11,7 +12,7 @@ import {classFeatWeaponParryBonus,classFeatDefensiveArmamentsWeapon} from '../co
 
 import {WEAPON_PARRY} from './weaponParryId';
 export {WEAPON_PARRY} from './weaponParryId';
-type Owner=Pick<Combatant,'id'|'weapons'|'heldWeaponHands'|'conditions'|'sourceScopedEffects'|'defeated'>&Partial<Pick<Combatant,'side'|'masterCombatantId'|'level'|'className'|'playerSubclass'|'feats'|'shieldHeld'|'heldItemHands'|'combatGrabHands'|'freeHands'|'stanceState'|'mountedOnId'>>;
+type Owner=Pick<Combatant,'id'|'weapons'|'heldWeaponHands'|'conditions'|'sourceScopedEffects'|'defeated'>&Partial<Pick<Combatant,'side'|'masterCombatantId'|'level'|'className'|'playerSubclass'|'feats'|'shieldHeld'|'heldItemHands'|'combatGrabHands'|'freeHands'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'mountedOnId'>>;
 /** The specific published sword, not a name or all sword-group weapons. */
 function aldoriParry(a:Owner,w:WeaponAttack):boolean{
  return !!ownedArchetypeGrant(a,'aldoriParry')&&w.equipmentSourceId==='equipment:iSceAVMkVv1uKK7t'&&w.group==='sword'&&w.weaponCategory==='advanced'&&!w.isRanged&&
@@ -30,13 +31,14 @@ export function spiritWarriorFist(a:Owner,w:WeaponAttack){
  * bonus. The selected weapon must be explicitly wielded; no inference from
  * the weapon list, shield state, name, or availability of a spare hand. */
 export function wieldedParryWeapon(a:Owner,id:string):WeaponAttack|undefined{
- if(a.defeated||!a.heldWeaponHands||a.conditions.some(c=>c.name==='Disarmed'&&(c.value??1)>=2))return;
- const rows=a.weapons.filter(w=>w.id===id),hands=a.heldWeaponHands[id];
+ if(a.defeated||a.conditions.some(c=>c.name==='Disarmed'&&(c.value??1)>=2))return;
+ const rows=a.weapons.filter(w=>w.id===id),hands=a.heldWeaponHands?.[id];
  if(rows.length!==1)return;
  const w=projectTwistingTreeStaff(a,rows[0]),traits=normalizeTraits(w.traits,'weapon');
  const intrinsic=traits.inputs.some(t=>t.id==='parry'&&t.status==='recognized');
- if(traits.conflicts.length||(!aldoriParry(a,w)&&!intrinsic&&classFeatWeaponParryBonus(a,w,false)===undefined)||
-    !spiritWarriorFist(a,w)&&((hands!==1&&hands!==2)||traits.active.some(t=>t.id==='unarmed')||hands<(a.mountedOnId&&publishedJoustingDie(w)!==undefined?1:w.handsRequired??1)))return;
+ const natural=ownedProtectiveClaws(a,w);
+ if((!a.heldWeaponHands&&!natural)||traits.conflicts.length||(!aldoriParry(a,w)&&!intrinsic&&classFeatWeaponParryBonus(a,w,false)===undefined)||
+    !natural&&!spiritWarriorFist(a,w)&&((hands!==1&&hands!==2)||traits.active.some(t=>t.id==='unarmed')||hands<(a.mountedOnId&&publishedJoustingDie(w)!==undefined?1:w.handsRequired??1)))return;
  return w;
 }
 function parryRows(a:Owner):SourceScopedEffect[]{

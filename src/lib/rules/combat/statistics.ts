@@ -72,7 +72,7 @@ import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, her
 import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers, dragonsPresenceDemoralizeModifier, versatileFeatSaveModifiers } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import {reviewedAncestrySaveModifiers,reviewedAncestrySaveDegree,ancestryWillDefenseModifiers} from '../../ancestrySaveRules';
-import {earthbondSaveModifiers,ancestryEscapeModifiers,strixDefenderCheckModifiers,ancestrySenseMotiveModifiers} from '../../ancestryCombatPassives';
+import {earthbondSaveModifiers,ancestryEscapeModifiers,strixDefenderCheckModifiers,ancestrySenseMotiveModifiers,ancestryConditionSkillModifiers,ancestrySkillActionModifiers} from '../../ancestryCombatPassives';
 import { monsterEffectSaveModifiers, monsterWillDefenseModifiers, type MonsterWillDefenseAction } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers,type WornDefenseContext } from '../imports/wornSaveModifiers';
 import {wornContextualSaveModifiers} from '../integration/wornResistanceEquipment';
@@ -120,6 +120,8 @@ export function resolveCombatSkillCheck(
     ...extra,
     ...(action?lowHpSkillModifiers(c,skill):[]),
     ...(action?raisedShieldSkillCandidates(c,skill,actionScope??action):[]),
+    ...(action||actionScope?ancestryConditionSkillModifiers(c,skill,c.conditions):[]),
+    ...ancestrySkillActionModifiers(c,skill,actionScope??action),
     ...creatureSkillModifiers(c,skill,action||actionScope?target?.traits:undefined),
     ...(action?strixDefenderCheckModifiers(c,skill,target?.traits):[]),
     ...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill,tenaciousActive(c),{inWater:['swim','basic:swim'].includes(actionScope??action??'')}):[]),
@@ -342,7 +344,7 @@ export function getEffectiveAttackBonus(
   if(weapon.isRanged&&target){
     const dist=creatureDistanceFt(attacker,target);
     const ordinaryIncrement=strikeRangeIncrement(attacker,weapon);
-    const rangeIncrement=opts?.tileMap?aquaticRangeIncrement(attacker,target,ordinaryIncrement,opts.tileMap):ordinaryIncrement;
+    const rangeIncrement=opts?.tileMap?aquaticRangeIncrement(attacker,target,ordinaryIncrement,opts.tileMap,weapon):ordinaryIncrement;
     if(rangeIncrement){
       const increments=Math.max(0,Math.ceil(dist/rangeIncrement)-1);
       const huntedSecond=rangerPreyActive(attacker,target.id)&&increments===1;

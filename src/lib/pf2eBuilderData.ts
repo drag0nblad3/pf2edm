@@ -291,6 +291,10 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     seen.add(generalSkillFeatIdentity(child.name));
   }
   const ancestrySkills=resolveAncestrySkillChoices(anc.name,heritage.name,training.locked,feats,draft);
+  for(const grant of ancestrySkills.chosen){
+    const root=feats.find(f=>f.category==='Ancestry'&&!!f.slot&&f.publishedFeatSourceId===grant.sourceId);
+    if(root&&grant.choice)root.extra=grant.choice;
+  }
   const baseTrained = new Set<SkillKey>([...ancestrySkills.locked,...draft.trainedSkills]);
   // Keep the exact chosen skill for later Skilled Human progression.
   const naturalSkillFeat=feats.find(f=>f.category==='Ancestry'&&canonicalFeatName(f.name)==='natural skill');

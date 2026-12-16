@@ -298,3 +298,29 @@ import {activateCompiledEffect as activateBreathDefense,emptyCompiledEffects as 
  assert.equal(expired.check.degree,'failure');
  assert.equal(unknown.check.degree,'failure');
 }
+
+// Like a Fish in Water increases the native uninterrupted breath budget;
+// movement speed is independent and does not grant water breathing.
+import {applySubmergedAirLoss} from '../src/lib/rules/integration/aquaticBreath';
+{
+ const root=classifyImportedFeat('Marine Marauder Dedication','Archetype',2);
+ const fish=classifyImportedFeat('Like a Fish in Water','Archetype',4);
+ assert.equal(root.publishedFeatSourceId,'feats:3tddWriePr7etTOt');
+ assert.equal(fish.publishedFeatSourceId,'feats:P38Tl1cM5D0EKdKV');
+ const pc:Combatant={...actor,side:'pc',level:4,monsterSaveRoot:undefined,sourceEnemyId:undefined,feats:[root,fish],aquaticBreathing:'air',playerAttributes:{str:2,dex:2,con:2,int:0,wis:0,cha:0}};
+ const first=applySubmergedAirLoss(pc,true,'first-hit','critical-hit');
+ assert.equal(first.aquaticBreath?.remaining,13);
+ const second=applySubmergedAirLoss(first,true,'second-hit','critical-hit');
+ assert.equal(second.aquaticBreath?.remaining,12);
+ assert.equal(applySubmergedAirLoss(second,true,'second-hit','critical-hit').aquaticBreath?.remaining,12);
+ const spoken=applySubmergedAirLoss(second,true,'speech','speech');
+ assert.equal(spoken.aquaticBreath?.remaining,0);
+ assert.ok(spoken.conditions.some(c=>c.name==='Unconscious'&&c.sourceId==='aquatic:breath:'+pc.id));
+ assert.equal(reconcileAquaticBreath(spoken,new Map<string,GridTile>()).aquaticBreath,undefined);
+ for(const invalid of [{...pc,feats:[fish]},{...pc,feats:[root,fish,fish]},{...pc,level:3},{...pc,feats:[root,{...fish,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]}]){
+  assert.equal(applySubmergedAirLoss(invalid,true,'first-hit','critical-hit').aquaticBreath?.remaining,6);
+ }
+ assert.equal(applySubmergedAirLoss({...pc,aquaticBreathing:'amphibious'},true,'first-hit','critical-hit').aquaticBreath,undefined);
+ const breath=classifyImportedFeat('Breath Control','General',1);
+ assert.equal(applySubmergedAirLoss({...pc,feats:[root,fish,breath]},true,'first-hit','critical-hit').aquaticBreath?.remaining,174);
+}

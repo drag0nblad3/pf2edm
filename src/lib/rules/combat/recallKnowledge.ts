@@ -106,6 +106,20 @@ function assuredRecallTotal(actor:Combatant,rank:number|undefined){
  return 10+(rank===0?0:actor.level+rank);
 }
 
+/** Special Lore rank progression applies to the selected statistic, including
+ * fixed checks and degree consumers. Never treat Gossip as a reduced-DC Lore. */
+function recallLores(actor:Combatant){
+ const gossip=ownedArchetypeGrant(actor,'gossipLore'),loremaster=ownedArchetypeGrant(actor,'loremaster');
+ return combatTemporaryLores(actor).filter(l=>{
+  const subject=normalizeLoreSubject(l.name);
+  return subject==='gossip'?!!gossip:subject==='loremaster'?!!loremaster:true;
+ }).map(l=>{
+  const subject=normalizeLoreSubject(l.name);
+  const legendary=subject==='gossip'&&gossip&&actor.skillRanks?.society===8||
+   subject==='loremaster'&&loremaster&&(['arcana','occultism','religion','society'] as const).some(s=>actor.skillRanks?.[s]===8);
+  return legendary&&l.profRank===2?{...l,profRank:4 as const,modifier:l.modifier+2}:l;
+ });
+}
 export function getRecallSkillOptions(actor: Combatant, target: Combatant, assessmentBonusOrState:number|readonly Combatant[]=0, state:readonly Combatant[]=[actor],tiles?:Map<string,import('../../../types/pf2e').GridTile>,clueBonus=0): RecallSkillOption[] {
   const assessmentBonus=typeof assessmentBonusOrState==='number'?assessmentBonusOrState:0;
   if(typeof assessmentBonusOrState!=='number')state=assessmentBonusOrState;
@@ -141,6 +155,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   }
 
   const loremaster=ownedArchetypeGrant(actor,'loremaster');
+  const gossip=ownedArchetypeGrant(actor,'gossipLore');
   const bardic=bardicLoreModifier(actor);
   if(bardic!==undefined){
     const bardicRows=actor.lores?.filter(l=>l.name.trim().toLowerCase()==='bardic lore')??[];
@@ -151,10 +166,10 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   // Lore subjects are explicit encounter facts or exact taxonomy matches.
   // An evocative creature display name, subtitle, or arbitrary word overlap
   // cannot authorize a reduced DC.
-  for (const lore of combatTemporaryLores(actor)) {
+  for (const lore of recallLores(actor)) {
     const subject=normalizeLoreSubject(lore.name);
     if(!subject||subject==='bardic')continue;
-    const universal=subject==='loremaster'&&!!loremaster||subject==='esoteric'&&actor.className?.trim().toLowerCase()==='thaumaturge';
+    const universal=subject==='loremaster'&&!!loremaster||subject==='gossip'&&!!gossip||subject==='esoteric'&&actor.className?.trim().toLowerCase()==='thaumaturge';
     const tier=recallLoreTier(target,lore.name)??(tacticalAcumenLore(actor,lore,target.traits)?'unspecific':undefined);
     const warfareQuestions=!tier&&!universal&&subject==='warfare'?warfareExpertiseRecallQuestions(actor):undefined;
     if(universal||tier||warfareQuestions){
@@ -179,7 +194,7 @@ export function getRecallSkillOptions(actor: Combatant, target: Combatant, asses
   // the rolled modifier. Keep normal choices first (no hidden DC-based default).
   const fixedOptions=options.flatMap(opt=>{
     const skill=opt.id.startsWith('skill:')?opt.id.slice(6) as SkillKey:undefined;
-    const lores=combatTemporaryLores(actor);
+    const lores=recallLores(actor);
     const matches=skill?[]:lores.filter(l=>l.name===opt.label);
     const rank=skill?(projectCombatTemporarySkill(actor,skill)?.rank??actor.skillRanks?.[skill]):matches.length===1?matches[0].profRank:undefined;
     const ordinary=skill?assuranceResult(actor,skill,actor.level,rank??0):loreAssuranceResult({...actor,lores},opt.label);
@@ -209,8 +224,8 @@ export function automaticRecallOption(actor:Combatant,option:RecallSkillOption,c
   return rank>=4&&ownsAutomaticKnowledge(actor,skill,'skill')&&(assuranceResult(actor,skill,actor.level,rank)??assuredRecallTotal(actor,rank))===option.fixedTotal;
  }
  if(option.id.startsWith('assurance:lore:')){
-  const name=option.id.slice('assurance:lore:'.length),lores=combatTemporaryLores(actor).filter(l=>l.name===name);
-  return lores.length===1&&(lores[0].profRank??0)>=4&&ownsAutomaticKnowledge(actor,name,'lore')&&(loreAssuranceResult({...actor,lores:combatTemporaryLores(actor)},name)??assuredRecallTotal(actor,lores[0].profRank))===option.fixedTotal;
+  const name=option.id.slice('assurance:lore:'.length),lores=recallLores(actor).filter(l=>l.name===name);
+  return lores.length===1&&(lores[0].profRank??0)>=4&&ownsAutomaticKnowledge(actor,name,'lore')&&(loreAssuranceResult({...actor,lores:recallLores(actor)},name)??assuredRecallTotal(actor,lores[0].profRank))===option.fixedTotal;
  }
  return false;
 }
@@ -309,10 +324,10 @@ function resolveRecallKnowledgeInner(
   const initialDegree=fixed===undefined?secretRoll!.degree:evaluateCheckDegree(10,fixed,effectiveDC);
   const selectedId=current.id.replace(/^assurance:/,'');
   const loreName=selectedId.startsWith('lore:')?selectedId.slice(5):undefined;
-  const matchingLore=loreName===undefined?[]:combatTemporaryLores(actor).filter(l=>l.name===loreName);
+  const matchingLore=loreName===undefined?[]:recallLores(actor).filter(l=>l.name===loreName);
   const selectedSkill=selectedId.startsWith('skill:')?ALL_SKILLS.find(s=>s.key===selectedId.slice(6))?.key:undefined;
   const effectiveRank=selectedSkill?projectCombatTemporarySkill(actor,selectedSkill)?.rank??actor.skillRanks?.[selectedSkill]:matchingLore.length===1?matchingLore[0].profRank:undefined;
-  const contributions=skillOutcomeContributions(actor,'recall-knowledge',selectedSkill??(loreName===undefined?'skill':'lore'),effectiveRank);
+  const contributions=skillOutcomeContributions(actor,'recall-knowledge',selectedSkill??(loreName===undefined?'skill':'lore'),effectiveRank,{loreName,rolled:fixed===undefined});
   // The Agent proficiency is already included by untrainedCheckBonus.
   // Only an actual rolled failure qualifies, never a downgraded critical failure.
   const trainingAdjustment=training&&trainingAvailable(actor)&&fixed===undefined&&initialDegree==='failure'
@@ -396,7 +411,7 @@ function resolveRecallKnowledgeInner(
 
   if (degree === 'failure') {
     // Dubious Knowledge feat (PF2e RAW): on a failure, get 1 true and 1 false fact!
-    const falseFact=hasDubiousKnowledge(actor)?borrowFalseCreatureFact(target,primaryQuestion):undefined;
+    const falseFact=hasDubiousKnowledge(actor)||loreName!==undefined&&normalizeLoreSubject(loreName)==='gossip'&&!!ownedArchetypeGrant(actor,'gossipLore')?borrowFalseCreatureFact(target,primaryQuestion):undefined;
     if (falseFact) {
       const trueRes = buildTrueAnswer(target, primaryQuestion, false);
       const falseText = falseFact.text;
