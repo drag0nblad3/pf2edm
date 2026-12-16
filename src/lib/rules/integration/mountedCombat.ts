@@ -1,6 +1,8 @@
 import type {Combatant,GridTile,CombatEncounterData} from '../../../types/pf2e';
 import {canPlaceFootprint,creatureDistanceFt,footprintWidth,footprintsOverlap,getTileElevationFt,occupiedSquareKeys} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
+import {changeWeaponGrip} from '../../playerEquipmentRules';
+import {publishedJoustingDie} from '../../weaponEquipmentFacts';
 
 const sources={"Cavalier's Charge":'Vab3XIirjs3KQh3t','Born in the Saddle':'3aUlLF4V2KW7Hga5','Mounting Leap':'4k80lxXishAcELDg','Quick Mount':'G9l2g7sDpPVbZJza','Mounted Shield':'oGOxrqT7DHI43SVk','Ride':'Rq5wkA8DtsmbzoGV','Defend Mount':'sflJhnFzYfqZ2tDy'};
 export function ridingFeat(actor:Combatant,name:keyof typeof sources){
@@ -8,7 +10,12 @@ export function ridingFeat(actor:Combatant,name:keyof typeof sources){
    (!f.publishedFeatSourceId||[sources[name],'feats:'+sources[name]].includes(f.publishedFeatSourceId)));
 }
 export function landingSquare(a:Combatant,m:Combatant,state:readonly Combatant[],board:CombatEncounterData,tiles:Map<string,GridTile>,forced=false){
- const free={...a,chargeStrike:undefined,mountedOnId:undefined,mountedWidth:undefined};
+ let free={...a,chargeStrike:undefined,mountedOnId:undefined,mountedWidth:undefined,lastRideFt:0};
+ // A voluntary dismount may restore the ordinary two-handed grip for free.
+ // Without a free hand the weapon remains carried, not ready to Strike.
+ if(!forced)for(const w of a.weapons){if(publishedJoustingDie(w)===undefined||free.heldWeaponHands?.[w.id]!==1)continue;
+  const grip=changeWeaponGrip(free,w,2);if(grip)free={...free,...grip};
+ }
  const w=footprintWidth(m),r=footprintWidth(free);
  const options:Combatant[]=[];
  for(let y=m.y-r;y<=m.y+w;y++)for(let x=m.x-r;x<=m.x+w;x++){
