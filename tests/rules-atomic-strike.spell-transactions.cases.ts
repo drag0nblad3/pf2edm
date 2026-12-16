@@ -354,3 +354,29 @@ import {classifyImportedFeat as terrifyingFeat} from '../src/lib/pf2eCompendium'
  assert.equal(renewed.conditions.length,1);
  assert.equal(renewed.conditions[0].expiresAtSeconds,86600);
 }
+
+
+// Reaction recovery is its own flat check, not a reduction to condition
+// disruption DCs or a refund of an already paid cast.
+import {reactionSpellRecovery} from '../src/lib/rules/integration/spellDisruption';
+{
+ const steady=terrifyingFeat('Steady Spellcasting','Class',6);
+ const magus=terrifyingFeat('Steady Spellcasting (Magus)','Class',4);
+ const apparition=terrifyingFeat('Apparition Stabilization','Class',6);
+ const wizard:Combatant={...hero,className:'Wizard',level:6,feats:[steady]};
+ assert.equal(reactionSpellRecovery(wizard,()=>14)?.success,false);
+ assert.equal(reactionSpellRecovery(wizard,()=>15)?.success,true);
+ const noRoll=()=>{throw Error('unowned recovery must not roll');};
+ assert.equal(reactionSpellRecovery({...wizard,level:5},noRoll),undefined);
+ assert.equal(reactionSpellRecovery({...wizard,className:'Fighter'},noRoll),undefined);
+ assert.equal(reactionSpellRecovery({...wizard,feats:[]},noRoll),undefined);
+ assert.equal(reactionSpellRecovery({...wizard,currentHp:0},noRoll),undefined);
+ assert.equal(reactionSpellRecovery({...wizard,className:'Magus',level:4,feats:[magus]},()=>15)?.dc,15);
+ const animist:Combatant={...hero,className:'Animist',level:6,feats:[apparition]};
+ const third={...terrifyingFeat('Third Apparition','Feature',7),id:'class-features:bRAjde9LlavcOUuM',publishedFeatSourceId:'class-features:bRAjde9LlavcOUuM',sourceLink:undefined};
+ const fourth={...terrifyingFeat('Fourth Apparition','Feature',15),id:'class-features:avLo2Jl3mNWssp0W',publishedFeatSourceId:'class-features:avLo2Jl3mNWssp0W',sourceLink:undefined};
+ assert.equal(reactionSpellRecovery(animist,()=>15)?.dc,15);
+ assert.equal(reactionSpellRecovery({...animist,level:7,feats:[apparition,third]},()=>13)?.success,true);
+ assert.equal(reactionSpellRecovery({...animist,level:15,feats:[apparition,third,fourth]},()=>10)?.dc,10);
+ assert.equal(reactionSpellRecovery({...animist,level:15},()=>15)?.dc,15);
+}
