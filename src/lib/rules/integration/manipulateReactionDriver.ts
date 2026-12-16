@@ -40,7 +40,7 @@ function markManipulateReaction(result:ReactionPhase,alreadyCritical=false,disru
  return result.status==='window'?{...result,continuation:json({kind:'manipulate-strike-v1',critical,inner:result.continuation,...(!disrupts?{ranged:true}:{})})}:
    {...result,disruptsTrigger:critical};
 }
-type DisruptionRecovery=(actor:Combatant,random:RandomSource)=>{natural:number;dc:number;success:boolean;source:string}|undefined;
+type DisruptionRecovery=(actor:Combatant,random:RandomSource)=>{natural:number|null;dc:number;success:boolean;source:string}|undefined;
 export function createManipulateReactionDriver(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,recover?:DisruptionRecovery){
  /** Recovery belongs to the individual disrupting reaction, before the
   * scheduler marks its root trigger disrupted. Independent later reactions
