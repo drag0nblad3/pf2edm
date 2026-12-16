@@ -1,6 +1,7 @@
 import {readMapPreference,writeMapPreference,isZoomPreference} from '../lib/battleMapPreferences';
 import React, { useEffect, useRef, useState } from 'react';
 import type { CombatEncounterData } from '../types/pf2e';
+import { FLAT_CAMERA, TABLETOP_CAMERA, screenToPlane } from '../lib/tabletopView';
 
 const MIN_TILE_PX = 12;
 const MAX_TILE_PX = 64;
@@ -23,6 +24,20 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
   const [tilePx, setTilePx] = useState<number>(()=>readMapPreference('zoom',36,isZoomPreference));
   useEffect(()=>{const timer=setTimeout(()=>writeMapPreference('zoom',tilePx),450);return ()=>clearTimeout(timer);},[tilePx]);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  // Tabletop view: the map is a tilted sheet of paper. Camera math stays in
+  // flat plane coordinates; screen input is converted with screenToPlane.
+  const [tabletop, setTabletop] = useState<boolean>(()=>readMapPreference('tabletop',true,(v):v is boolean=>typeof v==='boolean'));
+  useEffect(()=>writeMapPreference('tabletop',tabletop),[tabletop]);
+  const camera = tabletop ? TABLETOP_CAMERA : FLAT_CAMERA;
+  const cameraRef = useRef(camera);
+  cameraRef.current = camera;
+  /** Client point to flat plane point relative to the viewport's padding box. */
+  const toPlane = (clientX: number, clientY: number): Point => {
+    const vp = viewportRef.current;
+    if (!vp) return { x: clientX, y: clientY };
+    const rect = vp.getBoundingClientRect();
+    return screenToPlane(clientX - rect.left - vp.clientLeft, clientY - rect.top - vp.clientTop, vp.clientWidth, vp.clientHeight, cameraRef.current);
+  };
   const tilePxRef = useRef<number>(tilePx);
   const panRef = useRef<{ x: number; y: number }>(pan);
   tilePxRef.current = tilePx;
@@ -237,11 +252,9 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
       if(e.target instanceof Element&&e.target.closest('[data-map-control]'))return;
       e.preventDefault();
       cancelCameraAnimation(true);
-      const rect = el.getBoundingClientRect();
-      const cx = e.clientX - rect.left;
-      const cy = e.clientY - rect.top;
+      const focal = toPlane(e.clientX, e.clientY);
       const factor = e.deltaY < 0 ? 1.12 : 0.89;
-      applyZoomAtPoint(tilePxRef.current * factor, cx, cy);
+      applyZoomAtPoint(tilePxRef.current * factor, focal.x, focal.y);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
@@ -255,9 +268,7 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
 
     if (activePointersRef.current.size === 2 && viewportRef.current) {
       const pts = Array.from(activePointersRef.current.values()) as Array<{ x: number; y: number }>;
-      const rect = viewportRef.current.getBoundingClientRect();
-      const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
-      const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+      const { x: midX, y: midY } = toPlane((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
       const dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
       pinchStateRef.current = {
         initialDist: dist,
@@ -288,9 +299,7 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
 
     if (activePointersRef.current.size >= 2 && pinchStateRef.current && viewportRef.current) {
       const pts = Array.from(activePointersRef.current.values()) as Array<{ x: number; y: number }>;
-      const rect = viewportRef.current.getBoundingClientRect();
-      const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
-      const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+      const { x: midX, y: midY } = toPlane((pts[0].x + pts[1].x) / 2, (pts[0].y + pts[1].y) / 2);
       const dist = Math.max(10, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
       const nextTilePx = Math.max(
         MIN_TILE_PX,
@@ -306,10 +315,11 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
     }
 
     if (!dragStateRef.current.active) return;
-    const dx = e.clientX - dragStateRef.current.startX;
-    const dy = e.clientY - dragStateRef.current.startY;
-    if (Math.hypot(dx, dy) > 6) dragStateRef.current.moved = true;
+    if (Math.hypot(e.clientX - dragStateRef.current.startX, e.clientY - dragStateRef.current.startY) > 6) dragStateRef.current.moved = true;
     if (!dragStateRef.current.moved) return;
+    // Drag in plane space so the paper stays under the pointer when tilted.
+    const from = toPlane(dragStateRef.current.startX, dragStateRef.current.startY), to = toPlane(e.clientX, e.clientY);
+    const dx = to.x - from.x, dy = to.y - from.y;
     setPan(clampPan(dragStateRef.current.origX + dx, dragStateRef.current.origY + dy, tilePxRef.current));
   };
 
@@ -340,5 +350,5 @@ export function useTacticalCamera(encounter: Pick<CombatEncounterData, 'id' | 'g
   };
 
   useEffect(() => () => cancelCameraAnimation(true), []);
-  return { viewportRef, tilePx, pan, dragStateRef, centerCameraOn, focusActionAndReturn, applyZoomAtPoint, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp };
+  return { viewportRef, tilePx, pan, tabletop, setTabletop, camera, dragStateRef, centerCameraOn, focusActionAndReturn, applyZoomAtPoint, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp };
 }

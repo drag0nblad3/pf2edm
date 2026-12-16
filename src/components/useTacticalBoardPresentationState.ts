@@ -58,7 +58,7 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
   const [hazardsDisabled, setHazardsDisabled] = useState(()=>!!encounter.objectives?.some(o=>o.tacticalReward==='disable_hazards'&&restored?.completedObjectiveIds?.includes(o.id)));
 
   // Pan & Pinch-Zoom Flip-Mat Viewport + Map Layer & Tile Inspector
-  const { viewportRef, tilePx, pan, dragStateRef, centerCameraOn, focusActionAndReturn, applyZoomAtPoint, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp } = useTacticalCamera(encounter);
+  const { viewportRef, tilePx, pan, tabletop, setTabletop, camera, dragStateRef, centerCameraOn, focusActionAndReturn, applyZoomAtPoint, handleFitFullMat, onPointerDown, onPointerMove, onPointerUp } = useTacticalCamera(encounter);
   const knownTrapKeys=useMemo(()=>partyTriggeredTrapKeys(combatantSnapshot),[combatantSnapshot]);
   const visibleTileMap=useMemo(()=>projectVisibleTiles(tileMap,knownTrapKeys,dmMode),[tileMap,knownTrapKeys,dmMode]);
   const [mapLayerMode, setMapLayerMode] = useState<MapLayerMode>(()=>readMapPreference('layer','art_rules',isMapLayerPreference));
@@ -130,7 +130,7 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
     setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, spellstrikeTarget, setSpellstrikeTarget, storedLightSources,
     setLightSources, lightSources, darknessZones, setDarknessZones, objectiveProgress, setObjectiveProgress,
     completedObjectiveIds, setCompletedObjectiveIds, hazardsDisabled, setHazardsDisabled, viewportRef, tilePx,
-    pan, dragStateRef, centerCameraOn, focusActionAndReturn, applyZoomAtPoint, handleFitFullMat,
+    pan, tabletop, setTabletop, camera, dragStateRef, centerCameraOn, focusActionAndReturn, applyZoomAtPoint, handleFitFullMat,
     onPointerDown, onPointerMove, onPointerUp, knownTrapKeys, visibleTileMap, mapLayerMode,
     setMapLayerMode, inspectedTile, setInspectedTile, logs, setLogs, floatingTexts,
     setFloatingTexts, movingUnits, setMovingUnits, vfxEvents, setVfxEvents, resultBanner,

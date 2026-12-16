@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {FLAT_CAMERA,TABLETOP_CAMERA,planeToScreen,screenToPlane,tokenThicknessPx} from '../src/lib/tabletopView';
 import { BATTLE_MAP_SPRITES, BATTLE_MAP_SHEET_METADATA, getSpriteLayer, getSpriteBlendMode, isBattleMapSpriteId, type BattleMapSpriteId } from '../src/data/battleMapSpriteMetadata';
 import {
   collectBattleMapSpritePlacements,
@@ -312,4 +313,26 @@ test('class entity sprites project Commander banner states, Animist apparitions,
  });
  assert.equal(placed.find((p) => p.key === 'class-entity:banner:cmd-1')?.renderBand, 'overlay');
  assert.equal(placed.find((p) => p.key === 'class-entity:psyche:psy-1')?.spriteId, 'psychic_mind_echo');
+});
+
+
+test('tilted board picking inverts the CSS projection',()=>{
+  for(const [x,y] of [[0,0],[400,300],[799,599],[120,560],[700,40]]){
+    const s=planeToScreen(x,y,800,600,TABLETOP_CAMERA);
+    const p=screenToPlane(s.x,s.y,800,600,TABLETOP_CAMERA);
+    assert.ok(Math.abs(p.x-x)<1e-6&&Math.abs(p.y-y)<1e-6);
+  }
+  // The far edge recedes (drawn smaller), the near edge comes closer.
+  assert.ok(planeToScreen(0,0,800,600,TABLETOP_CAMERA).x>0);
+  assert.ok(planeToScreen(0,600,800,600,TABLETOP_CAMERA).x<0);
+  assert.deepEqual(screenToPlane(123,456,800,600,FLAT_CAMERA),{x:123,y:456});
+});
+
+test('larger creatures get slightly thicker pieces',()=>{
+  const t=(s:'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan')=>tokenThicknessPx(s,40);
+  assert.equal(t('Tiny'),t('Medium'));assert.equal(t('Small'),t('Medium'));
+  assert.ok(t('Large')>t('Medium'));
+  assert.ok(t('Huge')>t('Large'));
+  assert.ok(t('Gargantuan')>t('Huge'));
+  assert.ok(t('Gargantuan')<40*0.35);
 });
