@@ -2,7 +2,7 @@ import {combatWornLoreModifiers} from '../imports/wornLoreModifiers';
 import {recallSubjectCheckModifiers} from '../integration/ancestryRecallRewards';
 import {investigationRecallDegreeAdjustments} from '../integration/investigatorFeatContributions';
 import {investigationCheckModifier} from '../integration/investigatorLead';
-import {tacticalAcumenLore} from '../exploration/lowLevelSkillFeats';
+import {tacticalAcumenLore,ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import {familiarAid} from '../integration/familiarAid';
 import {classFeatRecallModifiers} from './classFeatPassives';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
@@ -21,7 +21,8 @@ import {evaluateCheckDegree,applyDegreeAdjustments} from '../resolution/checks';
 import {skillOutcomeContributions} from '../exploration/skillOutcomeRules';
 import { ALL_SKILLS, formatSecretRollText, rollSecretCheck } from '../../pf2eRules';
 import { getEnemyKnowledge,updateCombatantsWithEnemyIntel } from './enemyDeduction';
-import { buildTrueAnswer, buildFalseAnswer } from './recallAnswers';
+import { buildTrueAnswer } from './recallAnswers';
+import {borrowFalseCreatureFact} from './falseRecall';
 import { outwitSkillBonus,activeSkillStratagem,guidanceBonus,consumeGuidance } from '../../playerRules';
 import { resolveCombatSkillCheck } from './statistics';
 import { bardicLoreModifier } from '../integration/bardFeatures';
@@ -222,9 +223,7 @@ export function spendAutomaticRecall(actor:Combatant,option:RecallSkillOption,cl
 }
 
 export function hasDubiousKnowledge(actor: Combatant): boolean {
-  return Boolean(
-    actor.feats?.some((f) => f.name.trim().toLowerCase()==='dubious knowledge'&&f.level<=actor.level)
-  );
+  return ownsLowLevelSource(actor,'feats:1Bt7uCW2WI4sM84P',1,'Skill');
 }
 
 export interface RecallResolutionResult {
@@ -397,9 +396,11 @@ function resolveRecallKnowledgeInner(
 
   if (degree === 'failure') {
     // Dubious Knowledge feat (PF2e RAW): on a failure, get 1 true and 1 false fact!
-    if (hasDubiousKnowledge(actor)) {
+    const falseFact=hasDubiousKnowledge(actor)?borrowFalseCreatureFact(target,primaryQuestion):undefined;
+    if (falseFact) {
       const trueRes = buildTrueAnswer(target, primaryQuestion, false);
-      const falseText = buildFalseAnswer(target, primaryQuestion);
+      const falseText = falseFact.text;
+      gm.detail+=' · False alternative source: '+falseFact.donorId;
       const pair =
         (random?.next()??Math.random()) < 0.5
           ? `${trueRes.text} Alternatively, you half-remember: ${falseText}`
@@ -436,7 +437,14 @@ function resolveRecallKnowledgeInner(
   }
 
   // Critical Failure: believable false fact, secretly locks out this PC (does NOT reveal they failed!)
-  const falseText = buildFalseAnswer(target, primaryQuestion);
+  const falseFact=borrowFalseCreatureFact(target,primaryQuestion);
+  if(!falseFact){
+    gm.detail+=' · No contradictory comparable source available; withheld misinformation.';
+    return {logText:`${target.name} (${qSpec.label}): Nothing further springs to mind about this foe.`,entriesAdded:[],visiblyFailed:false,
+      applyToIntel:intel=>({...intel,rkSecretFailedPcIds:[...new Set([...intel.rkSecretFailedPcIds,actor.id])]})};
+  }
+  gm.detail+=' · False information source: '+falseFact.donorId;
+  const falseText = falseFact.text;
   const falseEntry: RecalledFactEntry = {
     id: nowId(),
     question: primaryQuestion,

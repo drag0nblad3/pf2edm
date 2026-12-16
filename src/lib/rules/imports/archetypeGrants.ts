@@ -19,6 +19,8 @@ const pirate={id:'feats:l1eCHNahsBb7rUkT',name:'Pirate Dedication',level:2};
 const assassin={id:'feats:iBmqKjsq4iTtoqvl',name:'Assassin Dedication',level:2};
 const bountyHunter={id:'feats:tKaesXO5nlZ2sspx',name:'Bounty Hunter Dedication',level:2};
 const grants={
+ multilingualCipher:{root:{id:'feats:u6SDVWbzHnBBPNMo',name:'Linguist Dedication',level:2},feat:{id:'feats:B4nuabUvA1rk7Hej',name:'Multilingual Cipher',level:4}},
+ unassumingLaborer:{root:{id:'feats:dwL0Y0P2x4pn2cft',name:'Bellflower Tiller Dedication',level:2},feat:{id:'feats:tHORuuSEUZEE5S1N',name:'Unassuming Laborer',level:4}},
  investigator:{feat:{id:'feats:CZXhJS55rG5H6PpB',name:'Investigator Dedication',level:2}},
  keenRecollection:{root:{id:'feats:CZXhJS55rG5H6PpB',name:'Investigator Dedication',level:2},feat:{id:'feats:Ig431EeRy3FKMmMq',name:'Keen Recollection',level:6}},
  assassinSurprise:{root:assassin,feat:{id:'feats:io6eJGrw701WbmYe',name:'Surprise Attack',level:4}},
