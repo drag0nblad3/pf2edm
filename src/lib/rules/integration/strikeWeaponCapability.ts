@@ -4,7 +4,7 @@ import {publishedEnemyStrikeAttachment,publishedEnemyMagicalRangedStrike} from '
 import {ownedStrikeSaveRider} from './strikeSaveRider';
 import {ordinaryStrikeAttachmentTraits} from './pairedHandOwnership';
 import {twinAdmissionTraits} from './weaponHistory';
-import {publishedJoustingDie} from '../../weaponEquipmentFacts';
+import {ownedRazingWeapon,publishedJoustingDie} from '../../weaponEquipmentFacts';
 import {reviewedRadialFollowupWeapon} from './radialStrikeFollowup';
 import {wieldedParryWeapon} from '../traits/weaponParry';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
@@ -85,6 +85,7 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  const parry=wieldedParryWeapon(a,w.id);
  let admitted=ordinaryStrikeAttachmentTraits(a,w,kickback.filter(t=>concussive.includes(t)&&!(ownedBluntShot(a,w)&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='ranged-trip'&&v.status==='recognized'))&&!(parry&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='parry'&&v.status==='recognized'))));
  admitted=twinAdmissionTraits(a,w,ancestryWeaponAdmissionTraits(a,w,admitted));
+ if(ownedRazingWeapon(a,w))admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='razing'&&v.status==='recognized'));
  if(a.side==='pc'&&publishedJoustingDie(w)!==undefined&&a.weapons.filter(v=>v.id===w.id).length===1&&a.weapons.some(v=>v.id===w.id&&v.equipmentSourceId===w.equipmentSourceId&&publishedJoustingDie(v)===publishedJoustingDie(w)))
   admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='jousting'&&v.status==='recognized'));
  const foxfire=reviewedFoxfire(a,w),magicalRanged=publishedEnemyMagicalRangedStrike(a,w),naturalMagic=ownedNaturalMagicStrike(a,w);
