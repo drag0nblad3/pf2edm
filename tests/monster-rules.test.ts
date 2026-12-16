@@ -49,6 +49,22 @@ for(const ab of authoredAbilities){
 }
 console.log('Authored enemy native save activities and scoped resources passed.');
 
+// The last missing requirements on the actual Session 1 construct are its
+// physical resistance and bludgeoning weakness; both must settle together.
+import {AZLANTI_SANCTUM_ENCOUNTER} from '../src/data/campaigns/starstone/sessionOneEncounters';
+import {authoredDefenseGreenlight} from '../src/lib/rules/integration/enemyDefenseGreenlight';
+{
+ const enc=AZLANTI_SANCTUM_ENCOUNTER,placed=enc.enemies.find(e=>e.id==='resonance-construct')!;
+ const actor=initializeCombatants([],enc,[]).find(c=>c.sourceEnemyId===placed.id)!;
+ assert.ok(actor);
+ assert.deepEqual(authoredDefenseGreenlight(placed,actor),[
+  {occurrence:'resistances:0',type:'physical',value:3},
+  {occurrence:'weaknesses:0',type:'bludgeoning',value:3},
+ ]);
+ assert.deepEqual(authoredDefenseGreenlight(placed,{...actor,resistances:[]}),[{occurrence:'weaknesses:0',type:'bludgeoning',value:3}]);
+}
+
+
 import './monster-rules.standalone-throws.cases';
 
 import {S6_FOGFEN_AMBUSH_ENCOUNTER} from '../src/data/campaigns/starstone/sessionSixEncounters';
