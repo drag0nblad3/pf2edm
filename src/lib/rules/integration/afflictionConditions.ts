@@ -20,6 +20,8 @@ export interface PersistentAffliction {
  treatment?:AfflictionTreatment;
  /** A successfully completed owned Inoculation treatment survives stage changes. */
  inoculation?:{practitionerId:string;completedAt:number};
+ /** Stage-owned reductions, keyed by exact source effect. Cleared on stage transition. */
+ stageConditionReductions?:Record<string,number>;
 }
 export interface AfflictionConditionGrant {
  instanceId:string;
@@ -49,6 +51,9 @@ const treatmentTarget=(b:Binding,o:AfflictionOccurrence)=>({definition:b.review.
 function groupsFor(conditions:readonly ConditionInstance[],carrier:Carrier,b:Binding):EffectGroup[]{
  const o=carrier.affliction.occurrence,instanceId=o.lifecycle.instanceId,d=b.review;
  const grants=conditions.filter(c=>c.afflictionGrant?.instanceId===instanceId);
+ const reductions=carrier.affliction.stageConditionReductions??{};
+ const reducedEffects=new Set<string>();
+ if(carrier.affliction.stageConditionReductions!==undefined&&(!Object.keys(reductions).length||!o.stageGroupId||Array.isArray(reductions)))throw Error('Unbound stage condition reductions');
  const groups:EffectGroup[]=[];
  const expected=new Map<string,{effectId:string;locked:boolean}[]>();
  if(o.stageGroupId){
@@ -63,19 +68,30 @@ function groupsFor(conditions:readonly ConditionInstance[],carrier:Carrier,b:Bin
  for(const [groupId,effects] of expected){
   if(!effects.length)throw Error('Empty affliction group');
   const members=grants.filter(c=>c.applicationId===groupId);
-  if(members.length!==effects.length)throw Error('Missing or duplicate affliction grants');
+  let materialized=0;
   for(const e of effects){
    const op=d.operations.find(v=>v.effectId===e.effectId);
    const rows=members.filter(c=>c.afflictionGrant?.effectId===e.effectId);
-   if(op?.kind!=='condition'||rows.length!==1)throw Error('Unbound affliction grant');
+   if(op?.kind!=='condition')throw Error('Unbound affliction grant');
+   const reduction=Object.hasOwn(reductions,e.effectId)?reductions[e.effectId]:undefined;
+   let value=op.value;
+   if(reduction!==undefined){
+    if(e.locked||groupId!==o.stageGroupId||!['Clumsy','Enfeebled','Stupefied','Drained'].includes(op.name)||typeof value!=='number'||!Number.isSafeInteger(reduction)||reduction<1||reduction>value)throw Error('Invalid stage condition reduction');
+    reducedEffects.add(e.effectId);value-=reduction;
+    if(value===0){if(rows.length)throw Error('Suppressed affliction grant still present');continue;}
+   }
+   if(rows.length!==1)throw Error('Unbound affliction grant');
+   materialized++;
    const c=rows[0];
-   if(c.name!==op.name||c.value!==op.value||c.sourceId!==d.definition.id||
+   if(c.name!==op.name||c.value!==value||c.sourceId!==d.definition.id||
       afflictionRecoveryLocked(c)!==e.locked||c.durationRounds!==undefined||c.expiresAtSeconds!==undefined||c.affliction)
     throw Error('Affliction grant differs from source');
   }
+  if(members.length!==materialized)throw Error('Missing or duplicate affliction grants');
   groups.push({id:groupId,ownerId:o.ownerId,sourceId:d.definition.id,duration:{kind:'until-removed'},
    members:effects.map(e=>({kind:'condition',entityId:o.recipientId,occurrenceId:JSON.stringify([instanceId,e.effectId])}))});
  }
+ if(Object.keys(reductions).some(id=>!reducedEffects.has(id)))throw Error('Foreign stage reduction');
  if(grants.some(c=>!c.applicationId||!expected.has(c.applicationId)))throw Error('Foreign affliction grant');
  return groups;
 }
@@ -101,6 +117,23 @@ export function persistentAfflictionIssue(conditions:readonly ConditionInstance[
 const requireState=(conditions:readonly ConditionInstance[],recipientId:string)=>{
  const issue=persistentAfflictionIssue(conditions,recipientId);if(issue)throw Error(issue);
 };
+/** Reduce eligible stage-bound values without curing the affliction or altering its clock.
+ * The condition record is the live projection; the stage owner retains source evidence even at zero. */
+export function reduceAfflictionStageCondition(conditions:readonly ConditionInstance[],recipientId:string,name:ConditionInstance['name'],amount:number):ConditionInstance[]{
+ requireState(conditions,recipientId);
+ if(!['Clumsy','Enfeebled','Stupefied','Drained'].includes(name)||!Number.isSafeInteger(amount)||amount<1||amount>2)throw Error('Invalid stage condition reduction request');
+ const byInstance=new Map<string,Record<string,number>>();
+ const next=conditions.flatMap(c=>{
+  const g=c.afflictionGrant;
+  if(c.name!==name||!g||g.recoveryLocked||typeof c.value!=='number'||c.value<1)return [c];
+  const carrier=conditions.find((v):v is Carrier=>isCarrier(v)&&v.affliction.occurrence.lifecycle.instanceId===g.instanceId);
+  if(!carrier||carrier.affliction.occurrence.stageGroupId!==c.applicationId)return [c];
+  const reductions=byInstance.get(g.instanceId)??{...carrier.affliction.stageConditionReductions};
+  const step=Math.min(c.value,amount);reductions[g.effectId]=(reductions[g.effectId]??0)+step;byInstance.set(g.instanceId,reductions);
+  const value=c.value-step;return value?[{...c,value}]:[];
+ }).map(c=>isCarrier(c)&&byInstance.has(c.affliction.occurrence.lifecycle.instanceId)?{...c,affliction:{...c.affliction,stageConditionReductions:byInstance.get(c.affliction.occurrence.lifecycle.instanceId)!}}:c);
+ requireState(next,recipientId);return next;
+}
 type Plan=ReturnType<typeof planAfflictionStageOperations>;
 export type AfflictionStageDamage={sourceItemId:string;ownerId:string;recipientId:string;nowSeconds:number;traits:readonly string[];packets:ReturnType<typeof rollAfflictionStageDamage>};
 export type AfflictionDamagePort=(damage:AfflictionStageDamage,conditions:ConditionInstance[])=>{conditions:ConditionInstance[];dead:boolean};
@@ -123,7 +156,7 @@ function settle(conditions:readonly ConditionInstance[],sourceItemId:string,b:Bi
  const previous=command.kind!=='expose'?conditions.find((c):c is Carrier=>isCarrier(c)&&c.applicationId===instanceId)?.affliction:undefined;
  if(plan.next){
   const prior=command.kind==='repeat-poison'?previous?.treatment:undefined;
-  next.push({name:'Affliction',sourceId:b.review.definition.id,applicationId:instanceId,affliction:{sourceItemId,occurrence:plan.next,...(prior?{treatment:prior}:{}),...(previous?.inoculation?{inoculation:previous.inoculation}:{})}});
+  next.push({name:'Affliction',sourceId:b.review.definition.id,applicationId:instanceId,affliction:{sourceItemId,occurrence:plan.next,...(prior?{treatment:prior}:{}),...(previous?.inoculation?{inoculation:previous.inoculation}:{}),...(previous?.stageConditionReductions&&old?.stageGroupId&&plan.next.stageGroupId===old.stageGroupId&&!plan.removeGroup?{stageConditionReductions:previous.stageConditionReductions}:{})}});
  }else if(previous?.inoculation&&b.review.definition.kind==='disease'&&!dead&&(plan.reason==='recovered'||plan.reason==='expired')){
   next.splice(0,next.length,...grantDiseaseInoculation(next,b.review.definition.id,command.nowSeconds));
  }

@@ -375,3 +375,19 @@ import {grantDiseaseInoculation,diseaseInoculationModifiers,isDiseaseInoculation
  assert.equal(grantDiseaseInoculation(granted,'disease:one',200).length,1);
  assert.equal(grantDiseaseInoculation(granted,'disease:two',200).length,2);
 }
+
+
+import {settlePersistentAfflictionExposure as exposeStageReduction,reduceAfflictionStageCondition,persistentAfflictionIssue as stageReductionIssue,advancePersistentAfflictions as advanceStageReduction} from '../src/lib/rules/integration/afflictionConditions';
+{
+ const source='pathfinder-monster-core-2:4SfnQzORMdmBsp49/item:wwU7A4TFUHjTgMDd';
+ const exposed=exposeStageReduction([],source,{kind:'expose',instanceId:'stage-reduction',ownerId:'spider',recipientId:'patient',nowSeconds:100},'failure',()=>1);
+ assert.equal(exposed.conditions.find(c=>c.name==='Stupefied')?.value,1);
+ const reduced=reduceAfflictionStageCondition(exposed.conditions,'patient','Stupefied',1);
+ assert.equal(reduced.some(c=>c.name==='Stupefied'),false);
+ assert.equal(stageReductionIssue(reduced,'patient'),undefined);
+ assert.equal(reduced.find(c=>c.affliction)?.affliction?.occurrence.lifecycle.stage,1);
+ const advanced=advanceStageReduction(reduced,'patient',106,()=> 'failure',()=>1,undefined,(_packet,conditions)=>({conditions,dead:false}));
+ assert.equal(advanced.conditions.find(c=>c.name==='Stupefied')?.value,1);
+ assert.equal(advanced.conditions.find(c=>c.affliction)?.affliction?.stageConditionReductions,undefined);
+ assert.equal(stageReductionIssue(advanced.conditions,'patient'),undefined);
+}

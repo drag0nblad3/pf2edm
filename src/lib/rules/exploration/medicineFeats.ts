@@ -1,3 +1,4 @@
+import {reduceAfflictionStageCondition,persistentAfflictionCondition,persistentAfflictionIssue} from '../integration/afflictionConditions';
 import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkills';
 import {ownsLowLevelSource} from './lowLevelSkillFeats';
 import {reduceLiveCondition} from '../combat/conditionState';
@@ -121,22 +122,26 @@ export function vasodilationItemBonus(actor:CharacterSheet){
 // blood-funded treatment that would incapacitate the practitioner mid-action.
 export function canUseVasodilation(actor:CharacterSheet,hp=actor.currentHp){return hp>1&&vasodilationItemBonus(actor)>0;}
 export type UnusualTreatmentCondition='Clumsy'|'Enfeebled'|'Stupefied'|'Drained';
-/** Use the shared valued-condition reducer. Affliction-owned records cannot
- * be edited outside the stage owner; that separate clause remains pending. */
-export function unusualTreatmentChoices(actor:CharacterSheet,conditions:readonly ConditionInstance[]):{name:UnusualTreatmentCondition;dc:number;amount:number}[]{
+/** Both ordinary and affliction-owned values use their respective lifecycle owners. */
+function reducedTreatmentConditions(conditions:readonly ConditionInstance[],name:UnusualTreatmentCondition,amount:number,recipientId?:string){
+ const ordinary=reduceLiveCondition(conditions.filter(c=>!persistentAfflictionCondition(c)),name,amount);
+ const combined=[...ordinary,...conditions.filter(persistentAfflictionCondition)];
+ return recipientId&&!persistentAfflictionIssue(combined,recipientId)?reduceAfflictionStageCondition(combined,recipientId,name,amount):combined;
+}
+export function unusualTreatmentChoices(actor:CharacterSheet,conditions:readonly ConditionInstance[],recipientId?:string):{name:UnusualTreatmentCondition;dc:number;amount:number}[]{
  const rank=effectiveExplorationSkillRank(actor,'medicine')??0;
  if(rank<4||!ownsLowLevelSource(actor,UNUSUAL_TREATMENT_SOURCE,2,'Skill')||conditions.some(c=>c.name==='Dead'))return [];
  const names:UnusualTreatmentCondition[]=['Clumsy','Enfeebled','Stupefied',...(rank>=6?['Drained' as const]:[])];
  return names.flatMap(name=>{
-   if(conditions.some(c=>c.name===name&&(c.afflictionGrant||c.recoveryLocked)))return [];
+   if(conditions.some(c=>c.name===name&&c.recoveryLocked)||recipientId&&persistentAfflictionIssue(conditions,recipientId))return [];
    const before=Math.max(0,...conditions.filter(c=>c.name===name).map(c=>c.value??1));
    const amount=rank>=8?2:1;
-   const next=reduceLiveCondition(conditions,name,amount);
+   const next=reducedTreatmentConditions(conditions,name,amount,recipientId);
    const after=Math.max(0,...next.filter(c=>c.name===name).map(c=>c.value??1));
    return after<before?[{name,dc:name==='Drained'?30:20,amount}]:[];
  });
 }
-export function settleUnusualTreatment(actor:CharacterSheet,conditions:readonly ConditionInstance[],name:UnusualTreatmentCondition,dc:number,degree:DegreeOfSuccess,available:boolean){
- const choice=unusualTreatmentChoices(actor,conditions).find(c=>c.name===name);
- return available&&choice&&dc>=choice.dc&&(degree==='success'||degree==='criticalSuccess')?reduceLiveCondition(conditions,name,choice.amount):undefined;
+export function settleUnusualTreatment(actor:CharacterSheet,conditions:readonly ConditionInstance[],name:UnusualTreatmentCondition,dc:number,degree:DegreeOfSuccess,available:boolean,recipientId?:string){
+ const choice=unusualTreatmentChoices(actor,conditions,recipientId).find(c=>c.name===name);
+ return available&&choice&&dc>=choice.dc&&(degree==='success'||degree==='criticalSuccess')?reducedTreatmentConditions(conditions,name,choice.amount,recipientId):undefined;
 }

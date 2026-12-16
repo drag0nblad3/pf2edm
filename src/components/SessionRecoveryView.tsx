@@ -124,7 +124,7 @@ export function SessionRecoveryView({context}: {context:SessionRunnerViewContext
               const shieldHp = pc.shield ? partyShieldHp[pc.id] ?? pc.shield.currentHp : 0;
               const lasting = (partyConditions[pc.id] ?? []).filter((c) => (c.value ?? 1) > 0);
               const cooldown = treatWoundsCooldown(restClock, pc.id);
-              const unusual=unusualTreatmentAvailable(restClock,pc.id)?medics.flatMap(medic=>unusualTreatmentChoices(medic,partyConditions[pc.id]??[]).map(choice=>({medic,choice}))):[];
+              const unusual=unusualTreatmentAvailable(restClock,pc.id)?medics.flatMap(medic=>unusualTreatmentChoices(medic,partyConditions[pc.id]??[],pc.id).map(choice=>({medic,choice}))):[];
               const bloodMedic=bloodMedics[0];
               const casters = (partyCasters[pc.id] ?? pc.spellcasters).filter((sc) => sc.castingType !== 'innate');
               return (

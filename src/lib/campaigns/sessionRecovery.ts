@@ -186,7 +186,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const fixed=assuranceResult(practitioner,skill,practitioner.level,rank);
     if(assured&&fixed===undefined)return;
     if(mode==='risky-surgery'&&(targets.length!==1||!canUseRiskySurgery(practitioner,rank,partyHp[targets[0].id]??targets[0].maxHp)))return;
-    const unusual=unusualCondition&&skill==='medicine'&&unusualTreatmentAvailable(restClock,targets[0].id)?unusualTreatmentChoices(practitioner,partyConditions[targets[0].id]??[]).find(c=>c.name===unusualCondition):undefined;
+    const unusual=unusualCondition&&skill==='medicine'&&unusualTreatmentAvailable(restClock,targets[0].id)?unusualTreatmentChoices(practitioner,partyConditions[targets[0].id]??[],targets[0].id).find(c=>c.name===unusualCondition):undefined;
     if(unusualCondition&&!unusual)return;
     let tier=assured
       ? ([{dc:15,bonus:0,rank:2},{dc:20,bonus:10,rank:4},{dc:30,bonus:30,rank:6},{dc:40,bonus:50,rank:8}].filter(t=>rank>=t.rank&&fixed!>=t.dc).pop()??{dc:15,bonus:0})
@@ -215,7 +215,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     // Blood is paid by the practitioner, not the patient. No separate recovery action or second check.
     if(mode==='blood'&&!settled.has(practitioner.id))settled.set(practitioner.id,settleTreatmentVitality(practitioner,partyHp[practitioner.id]??practitioner.currentHp,partyConditions[practitioner.id]??[],0,1,false,sessionDeathMaximum(practitioner),{sheet:practitioner,daily:partyDaily[practitioner.id]??practitioner.daily}));
     const treated=settled.get(targets[0].id)!;
-    const reduced=unusual&&settleUnusualTreatment(practitioner,treated.conditions,unusual.name,tier.dc,deg,true);
+    const reduced=unusual&&settleUnusualTreatment(practitioner,treated.conditions,unusual.name,tier.dc,deg,true,targets[0].id);
     if(reduced)settled.set(targets[0].id,{...treated,conditions:reduced});
     setPartyDaily(prev=>({...prev,...Object.fromEntries([...settled].flatMap(([id,result])=>result.daily?[[id,result.daily]]:[]))}));
     setPartyHp(prev=>({...prev,...Object.fromEntries([...settled].map(([id,result])=>[id,result.hp]))}));
