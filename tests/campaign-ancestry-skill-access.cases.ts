@@ -285,6 +285,38 @@ for(const [h,pc,expected] of [[direction,woodcraft,'criticalSuccess'],[{...direc
  const check=resolveExplorationCheck(h,[pc],'auto');assert.ok(check);
  assert.equal(resolveExplorationAttempt(h,check,()=>17-check.modifier)?.check?.degree,expected);
 }
+// The existing authored check owner resolves Subsist and Cover Tracks.
+const subsist:ExplorationHotspot={...direction,checkAction:'subsist',terrain:'forest'};
+const subsistTown:ExplorationHotspot={...subsist,inSettlement:true,terrain:undefined};
+assert.deepEqual(authoredSkillChoices(subsist,{...primal,feats:[]},undefined),['survival']);
+assert.ok(authoredSkillChoices(subsist,primal,undefined).includes('nature'));
+assert.ok(!authoredSkillChoices(subsistTown,primal,undefined).includes('nature'));
+assert.deepEqual(authoredSkillChoices({...subsist,terrain:undefined},primal,undefined),[]);
+assert.equal(resolveExplorationCheck(subsist,[primal],'auto')?.actionSkill,'nature');
+const faun=ancestryActor('Faun','Other','Song of Abundance');
+assert.equal(resolveExplorationCheck(subsist,[faun],'auto')?.actionSkill,'performance');
+assert.ok(!authoredSkillChoices(subsistTown,faun,undefined).includes('performance'));
+assert.ok(!authoredSkillChoices(subsist,{...faun,ancestry:'Human'},undefined).includes('performance'));
+const scavenger={...ancestryActor('Goblin','Other','City Scavenger'),skills:{...faun.skills,society:{modifier:3,profRank:2 as const},survival:{modifier:8,profRank:2 as const}}};
+assert.ok(authoredSkillChoices(subsistTown,scavenger,undefined).includes('survival'));
+assert.deepEqual(authoredSkillChoices(subsistTown,{...scavenger,feats:[]},undefined),['society']);
+for(const [pc,bonus] of [[scavenger,1],[{...scavenger,heritage:'Irongut Goblin'},2],[{...scavenger,feats:[] as CharacterSheet['feats']},0]] as const){
+ for(const h of [subsist,subsistTown]){
+  assert.equal((authoredSkillModifiers(h,pc,'survival').find(m=>m.source==='feats:g388ImzpenYBoiEF')?.value??0),bonus);
+ }
+ assert.equal((authoredSkillModifiers(subsistTown,pc,'society').find(m=>m.source==='feats:g388ImzpenYBoiEF')?.value??0),bonus);
+}
+assert.ok(!authoredSkillModifiers(direction,scavenger,'survival').some(m=>m.source==='feats:g388ImzpenYBoiEF'));
+const aquaticSubsist={...subsist,terrain:'aquatic' as const,dc:30};
+const aquaticCheck=resolveExplorationCheck(aquaticSubsist,[azarketi],'auto');assert.ok(aquaticCheck);
+assert.equal(resolveExplorationAttempt(aquaticSubsist,aquaticCheck,()=>2)?.check?.degree,'failure');
+assert.ok(!authoredDegreeAdjustments(subsist,azarketi,'survival').some(d=>d.source==='feats:Y8c8hAyjNAiqgxAO'));
+for(const h of [subsist,{...subsist,checkAction:'cover-tracks' as const}]){
+ const check=resolveExplorationCheck(h,[woodcraft],'auto');assert.ok(check);
+ assert.equal(resolveExplorationAttempt(h,check,()=>h.dc!-check.modifier)?.check?.degree,'criticalSuccess');
+ assert.equal(resolveExplorationAttempt({...h,dc:30}, {...check,dc:30},()=>2)?.check?.degree,'failure');
+ assert.ok(!authoredDegreeAdjustments({...h,terrain:'plains'},woodcraft,'survival').some(d=>d.source==='feats:Y1bEisU8jVCsIYk3'));
+}
 const empath={...animalSpeaker,ancestry:'Human',heritage:'Versatile Human',level:5,feats:[{...classifyImportedFeat('Empathy Incarnate','Ancestry',5),slot:'Ancestry Feat 5'}]};
 assert.equal(resolveExplorationCheck(impression,[empath],'auto')?.dc,13);
 assert.equal(resolveExplorationCheck(request,[empath],'auto')?.dc,13);
