@@ -397,7 +397,7 @@ const favoredRanger=buildCharacterSheetFromDraft({...ranger,selectedFeats:['Favo
 assert.equal(favoredRanger.rangerFavoredTerrain,'forest');
 assert.equal(buildCharacterSheetFromDraft({...ranger,selectedFeats:[],rangerFavoredTerrain:'forest'}).rangerFavoredTerrain,undefined);
 assert.equal(buildCharacterSheetFromDraft({...ranger,level:1,selectedFeats:['Favored Terrain'],rangerFavoredTerrain:'forest'}).rangerFavoredTerrain,undefined);
-for(const [muse,grant] of [['Maestro Muse','Soothe'],['Enigma Muse','Sure Strike'],['Polymath Muse','Phantasmal Minion'],['Warrior Muse','Fear']] as const){
+for(const [muse,grant] of [['Maestro Muse','Soothe'],['Enigma Muse','Sure Strike'],['Polymath Muse','Phantasmal Minion'],['Warrior Muse','Fear'],['Trickster Muse','Biting Words']] as const){
   for(const level of [1,2,3]){
     const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',level),subclassName:muse,selectedFeats:[],selectedRank1Spells:[grant,'Force Barrage','Fear','Soothe','Sure Strike','Phantom Pain'],selectedRank2Spells:['Noise Blast','Dispel Magic','Invisibility'],bardSignatureChoices:{1:grant,2:'Noise Blast'}});
     const sc=pc.spellcasters[0];
@@ -419,6 +419,19 @@ for(const [muse,grant] of [['Maestro Muse','Soothe'],['Enigma Muse','Sure Strike
     }
   }
 }
+// A native Trickster owns the published grant and uses the ordinary skill adapter.
+import {ownsBamboozlingPerformance,bestBamboozlingSkill} from '../src/lib/rules/integration/bardFeatures';
+const tricksterSheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',1),subclassName:'Trickster Muse',selectedFeats:[]});
+const tricksterGrant=tricksterSheet.feats.find(f=>f.name==='Bamboozling Performance');
+assert.equal(tricksterGrant?.publishedFeatSourceId,'feats:3z786H8IQzEqtSpq');
+assert.equal(tricksterGrant?.category,'Feature');
+const nativeTrickster={side:'pc' as const,className:'Bard',level:1,playerSubclass:tricksterSheet.subclass,feats:tricksterSheet.feats,skills:{performance:8,deception:2},skillRanks:{performance:2 as const,deception:2 as const}};
+assert.equal(ownsBamboozlingPerformance(nativeTrickster),true);
+assert.equal(bestBamboozlingSkill(nativeTrickster,'feint','deception'),'performance');
+assert.equal(bestBamboozlingSkill(nativeTrickster,'create-a-diversion','deception'),'performance');
+assert.equal(bestBamboozlingSkill(nativeTrickster,'demoralize','intimidation'),'intimidation');
+assert.equal(ownsBamboozlingPerformance({...nativeTrickster,feats:[]}),false);
+assert.equal(ownsBamboozlingPerformance({...nativeTrickster,playerSubclass:'Polymath Muse'}),false);
 console.log('Bard muse, composition resource and signature acquisition regressions passed.');
 
 import { clearBardComposition, applyBardCompositionCondition, isBardComposition } from '../src/lib/rules/integration/bardComposition';
