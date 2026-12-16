@@ -264,7 +264,9 @@ export interface AuthoredSocialContext {
   detectingInfluence?:'enchantment'|'possession';
   /** Author confirms sufficient residence in this exact settlement/district. */
   localResidentActorIds?:string[];
-  selfDisguise?:{actorId:string;apparentAncestry:string;apparentTraits?:string[];concealsFeyLineage?:true;concealsElvenLineage?:true;passingAsLocalResident?:true};
+  /** The specified speaker is explicitly lying by claiming ignorance. */
+  claimingIgnoranceActorIds?:string[];
+  selfDisguise?:{actorId:string;apparentAncestry:string;apparentTraits?:string[];concealsFeyLineage?:true;concealsElvenLineage?:true;passingAsLocalResident?:true;pretendingTieflingSelf?:true};
 }
 export interface DialogueOption extends FlagGate {
   socialContext?:AuthoredSocialContext;

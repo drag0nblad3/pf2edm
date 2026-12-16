@@ -14,10 +14,11 @@ export function sickenedRecovery(effects:readonly ConditionEffect[],sourceId?:st
   return {kind:'save',dc:selected.recoveryDC,sourceId:selected.id};
 }
 /** The save has been resolved and the retch action spent by the caller. */
-export function resolveRetch(effects:readonly ConditionEffect[],sourceId:string,degree:SaveDegree,minimum=0):ConditionEffect[]{
+export function resolveRetch(effects:readonly ConditionEffect[],sourceId:string,degree:SaveDegree,minimum=0,extraSuccessReduction=0):ConditionEffect[]{
   if(!Number.isSafeInteger(minimum)||minimum<0)throw new Error('Invalid Sickened recovery floor');
   if(sickenedRecovery(effects,sourceId).kind!=='save')throw new Error('Retch source/DC unresolved');
-  const amount=degree==='criticalSuccess'?2:degree==='success'?1:0;
+  if(!Number.isSafeInteger(extraSuccessReduction)||extraSuccessReduction<0)throw new Error('Invalid extra Sickened recovery');
+  const amount=degree==='criticalSuccess'?2+extraSuccessReduction:degree==='success'?1+extraSuccessReduction:0;
   const reduced=reduceCondition(effects,'sickened',amount);
   if(!minimum||conditionSources(reduced,'sickened').some(e=>(e.value??0)>=minimum))return reduced;
   const selected=effects.find(e=>e.id===sourceId)!;

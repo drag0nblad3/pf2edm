@@ -5,6 +5,7 @@ import {recallSubjectCheckModifiers,consumeRecallSubjectCheck} from './ancestryR
 import {guidanceBonus,consumeGuidance} from '../../playerRules';
 import {computeMAP} from '../../pf2eRules';
 import {escapeMapPenalty} from '../exploration/lowLevelSkillFeats';
+import {ancestrySickenedRecoveryBonus} from '../../ancestryCombatPassives';
 import {ancestrySickenedRecoveryModifiers} from '../../ancestrySaveRules';
 import {recoveryTreatmentModifiers} from './externalRemedyDefinitions';
 import {recordContortionistEscape} from './feintAttackEffects';
@@ -59,7 +60,7 @@ export function settleRetch(actor:Combatant,natural:number,floor=0){
  }
  if(value<=floor)return null;
  const check=resolveRolledEffectSave(actor,'fortitude',natural,plan.dc,undefined,[...recoveryTreatmentModifiers(actor,'Sickened'),...ancestrySickenedRecoveryModifiers(actor)]);
- const recovered=resolveRetch(effects,plan.sourceId,check.degree,floor);
+ const recovered=resolveRetch(effects,plan.sourceId,check.degree,floor,ancestrySickenedRecoveryBonus(actor));
  const byIndex=new Map(recovered.map(e=>[e.id,e.value]));
  const remaining=Math.max(0,...recovered.map(e=>e.value??0),...actor.conditions.filter(c=>c.name==='Sickened'&&c.afflictionGrant?.recoveryLocked).map(c=>c.value??1));
  const conditions=actor.conditions.flatMap((k,index)=>{
