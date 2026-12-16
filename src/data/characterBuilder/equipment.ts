@@ -1,6 +1,8 @@
 import type { WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from './types';
+import {additionalBaseWeapons} from './publishedBaseWeapons';
+import {lookupEquipmentSourceMechanics,mundaneArmorRecord,resolveEquipmentReference,searchEquipment} from '../../lib/equipmentCompendium';
 
-export const WEAPON_CATALOG: WeaponCatalogItem[] = [
+const LEGACY_WEAPON_CATALOG: WeaponCatalogItem[] = [
   // Mundane favored weapons verified against the pinned equipment compendium.
   { id: 'whip', category:'martial', name:'Whip', group:'flail', die:4, damageType:'slashing', isRanged:false, reachFt:10, reload:0, traits:["Disarm","Finesse","Nonlethal","Reach","Trip"], hands:1 },
   { id: 'starknife', category:'martial', name:'Starknife', group:'knife', die:4, damageType:'piercing', isRanged:false, reachFt:5, reload:0, traits:["Agile","Deadly d6","Finesse","Thrown 20 ft","Versatile S"], hands:1 },
@@ -40,7 +42,10 @@ export const WEAPON_CATALOG: WeaponCatalogItem[] = [
   { id: 'crossbow', category: 'simple', name: 'Crossbow', group: 'crossbow', die: 8, damageType: 'piercing', isRanged: true, rangeIncrementFt: 120, reachFt: 5, reload: 1, traits: ['Reload 1'], hands: 2 },
 ];
 
-export const ARMOR_CATALOG: ArmorCatalogItem[] = [
+// Preserve existing draft IDs and add source-backed mundane choices automatically.
+export const WEAPON_CATALOG:WeaponCatalogItem[]=[...LEGACY_WEAPON_CATALOG,...additionalBaseWeapons(LEGACY_WEAPON_CATALOG)];
+
+const LEGACY_ARMOR_CATALOG: ArmorCatalogItem[] = [
   { id: 'unarmored', name: 'Unarmored', category: 'unarmored', acBonus: 0, dexCap: 10 },
   { id: 'explorers_clothing', name: "Explorer's Clothing", category: 'unarmored', acBonus: 0, dexCap: 5 },
   { id:'padded_armor', name:'Padded Armor', category:'light', acBonus:1, dexCap:3 },
@@ -56,10 +61,69 @@ export const ARMOR_CATALOG: ArmorCatalogItem[] = [
   { id: 'full_plate', name: 'Full Plate', category: 'heavy', acBonus: 6, dexCap: 0 },
 ];
 
-export const SHIELD_CATALOG: ShieldCatalogItem[] = [
+// Project the ordinary physical defense of low-level common base suits using
+// the existing AC, armor-check, Speed and inventory/rune ownership contracts.
+// Unsupported special armor traits stay out of starting choices. Comfort's
+// overnight benefit and bundled undercoats/gauntlets are not claimed here.
+// Laminar's broken-armor adjustment is deferred until armor damage is owned;
+// Hindering's independent Speed penalty uses the shared armor speed primitive.
+// Aquadynamic uses the contextual armor check primitive. Reviewed adjusted
+// armor preserves the permanent source statistics; applying/swapping armor
+// adjustments and timing the don/doff activity remain outside this projection.
+const ordinaryArmorTraits=new Set(['comfort','flexible','noisy','bulwark','laminar','hindering','aquadynamic','inscribed','adjusted']);
+function additionalBaseArmor(existing:readonly ArmorCatalogItem[]):ArmorCatalogItem[]{
+ const nameKey=(name:string)=>name.toLowerCase().replace(/ armor$/,'');
+ const ids=new Set(existing.map(a=>a.id)),names=new Set(existing.map(a=>nameKey(a.name)));
+ const result:ArmorCatalogItem[]=[];
+ for(const record of searchEquipment({type:'armor',maxLevel:1,commonOnly:true})){
+  if(record.license!=='ORC'||!record.baseItem||!record.t.every(t=>ordinaryArmorTraits.has(t)))continue;
+  if(record.t.includes('adjusted')&&!['equipment:Hg7btiITMu6Zf2EU','equipment:bZHqPBdQjPS02Rd4'].includes(record.id))continue;
+  const armor=mundaneArmorRecord(record),source=lookupEquipmentSourceMechanics(record.id);
+  if(!armor||!source||!Array.isArray(source.system.rules)||source.system.rules.length)continue;
+  // Splint mail has the same bundled undercoat/gauntlets as existing plate.
+  // Admit its ordinary defense, not automatic acquisition of those pieces.
+  if(source.sourceReferences?.length&&record.baseItem!=='splint-mail')continue;
+  if(resolveEquipmentReference(undefined,[record.n],'armor')?.id!==record.id)continue;
+  const {checkPenalty,speedPenalty}=record.stats;
+  const strength=record.stats.strength??(record.category==='unarmored'&&checkPenalty===0&&speedPenalty===0?0:undefined);
+  if(typeof checkPenalty!=='number'||!Number.isSafeInteger(checkPenalty)||checkPenalty>0||
+     typeof speedPenalty!=='number'||!Number.isSafeInteger(speedPenalty)||speedPenalty>0||
+     typeof strength!=='number'||!Number.isSafeInteger(strength))continue;
+  if(ids.has(record.baseItem)||names.has(nameKey(record.n)))continue;
+  ids.add(record.baseItem);names.add(nameKey(record.n));
+  result.push({...armor,id:record.baseItem,sourceId:record.id});
+ }
+ return result;
+}
+export const ARMOR_CATALOG:ArmorCatalogItem[]=[...LEGACY_ARMOR_CATALOG,...additionalBaseArmor(LEGACY_ARMOR_CATALOG)];
+
+const LEGACY_SHIELD_CATALOG: ShieldCatalogItem[] = [
   { id: 'none', name: 'No Shield', acBonus: 0, hardness: 0, maxHp: 0 },
-  { id: 'buckler', name: 'Buckler', acBonus: 1, hardness: 3, maxHp: 6 },
-  { id: 'wooden_shield', name: 'Wooden Shield', acBonus: 2, hardness: 3, maxHp: 12 },
-  { id: 'steel_shield', name: 'Steel Shield', acBonus: 2, hardness: 5, maxHp: 20 },
-  { id: 'tower_shield', name: 'Tower Shield', acBonus: 2, hardness: 5, maxHp: 20 },
+  { id: 'buckler', sourceId:'equipment:1k3AsSW7lpU0kEpY', name: 'Buckler', acBonus: 1, hardness: 3, maxHp: 6 },
+  { id: 'wooden_shield', sourceId:'equipment:ezVp13Uw8cWW08Da', name: 'Wooden Shield', acBonus: 2, hardness: 3, maxHp: 12 },
+  { id: 'steel_shield', sourceId:'equipment:Yr9yCuJiAlFh3QEB', name: 'Steel Shield', acBonus: 2, hardness: 5, maxHp: 20 },
+  { id: 'tower_shield', sourceId:'equipment:ltundBNFAnP7bgPr', name: 'Tower Shield', acBonus: 2, hardness: 5, maxHp: 20 },
 ];
+
+// Ordinary hand-held shields, including the shared Deflecting block trait.
+// Hefty and shield Take Cover use the same source-bound physical facts.
+// Inscribed equipment admits ordinary defense only; inscription and scroll
+// activation remain manual. Other specialized traits remain gated.
+function additionalBaseShields(existing:readonly ShieldCatalogItem[]):ShieldCatalogItem[]{
+ const ids=new Set(existing.map(s=>s.id)),names=new Set(existing.map(s=>s.name.toLowerCase()));
+ const result:ShieldCatalogItem[]=[];
+ for(const record of searchEquipment({type:'shield',maxLevel:1,commonOnly:true})){
+  const {acBonus,hardness,hp,runes,material,speedPenalty}=record.stats as {acBonus?:number;hardness?:number;hp?:{max?:number};runes?:{reinforcing?:number};material?:{grade?:unknown;type?:unknown};speedPenalty?:number};
+  const source=lookupEquipmentSourceMechanics(record.id);
+  const cover=source?.sourceReferences?.length===1&&source.sourceReferences[0]==='@UUID[Compendium.pf2e.actionspf2e.Item.Take Cover]';
+  const hefty=record.t.length===1&&/^hefty-\d+$/.test(record.t[0]);
+  const ordinary=record.l===0&&record.t.every(t=>['deflecting-bludgeoning','deflecting-slashing','deflecting-physical-ranged','inscribed'].includes(t))&&speedPenalty===0&&!source?.sourceReferences?.length;
+  const heavy=hefty&&cover&&typeof speedPenalty==='number'&&Number.isSafeInteger(speedPenalty)&&speedPenalty<0;
+  if(record.license!=='ORC'||!record.baseItem||!ordinary&&!heavy||runes?.reinforcing!==0||material?.grade!=null||material?.type!=null||!source||!Array.isArray(source.system.rules)||source.system.rules.length)continue;
+  if(typeof acBonus!=='number'||!Number.isSafeInteger(acBonus)||acBonus<=0||typeof hardness!=='number'||!Number.isSafeInteger(hardness)||hardness<0||typeof hp?.max!=='number'||!Number.isSafeInteger(hp.max)||hp.max<=0)continue;
+  if(resolveEquipmentReference(undefined,[record.n],'shield')?.id!==record.id||ids.has(record.baseItem)||names.has(record.n.toLowerCase()))continue;
+  ids.add(record.baseItem);names.add(record.n.toLowerCase());result.push({id:record.baseItem,sourceId:record.id,name:record.n,acBonus,hardness,maxHp:hp.max});
+ }
+ return result;
+}
+export const SHIELD_CATALOG:ShieldCatalogItem[]=[...LEGACY_SHIELD_CATALOG,...additionalBaseShields(LEGACY_SHIELD_CATALOG)];

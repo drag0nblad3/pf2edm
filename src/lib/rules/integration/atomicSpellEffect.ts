@@ -210,7 +210,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  };
  const castStart=primitive&&castingSpell?createCastReactionStart(ground,request,castingSpell,rangedAttackCast,(state,change)=>ports.mutate(state,change),disruptionStart):undefined;
  const ports:ResolverPorts<Combatant[]>={
-  context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,...(multiAreaPlan?{recipientGroups:multiAreaPlan.recipientGroups}:{}),source:d.source,actionId:d.id,traits:castingSpell?{action:spellActionTraits(castingSpell).map(id=>({id}))}:{},options:[],facts:{}}),
+  context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,...(multiAreaPlan&&profile?.multiArea?{recipientGroups:{...Object.fromEntries(profile.multiArea.keys.map(k=>[k,[] as string[]])),...multiAreaPlan.recipientGroups}}:{}),source:d.source,actionId:d.id,traits:castingSpell?{action:spellActionTraits(castingSpell).map(id=>({id}))}:{},options:[],facts:{}}),
   validate,
   pay:(_state,action)=>{
    if(!selection||action.costs.length!==1||action.costs[0].amount!==selection.actionCost+(gustingRequested?1:0))throw Error('Invalid effect cast payment');

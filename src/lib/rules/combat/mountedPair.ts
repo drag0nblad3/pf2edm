@@ -10,7 +10,7 @@ export function rideable(r:Combatant,m:Combatant){
 }
 export function joinPair(state:readonly Combatant[],r:Combatant,m:Combatant){
  const attacksThisTurn=Math.max(r.attacksThisTurn,m.attacksThisTurn);
- return state.map(c=>c===r?{...r,x:m.x,y:m.y,zFt:m.zFt,mountedOnId:m.id,mountedWidth:footprintWidth(m),attacksThisTurn}:
+ return state.map(c=>c===r?{...r,x:m.x,y:m.y,zFt:m.zFt,mountedOnId:m.id,mountedWidth:footprintWidth(m),lastRideFt:0,attacksThisTurn}:
   c===m?{...m,mountedRiderId:r.id,attacksThisTurn}:c);
 }
 export function deployMounted(state:Combatant[],id:string,board:CombatEncounterData,tiles:Map<string,GridTile>){

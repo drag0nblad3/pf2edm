@@ -17,6 +17,15 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
    const branch=branches[degree];
    if(!Array.isArray(branch)||branch.length>3)return spell;
    if(!branch.length)continue;
+   // Nonbasic saves can inflict a timed condition without a damage packet.
+   if(!hit.b&&branch.every(c=>isRecord(c)&&c.primitive==='condition.apply')){
+    for(const c of branch){
+     if(!isRecord(c)||c.using!==undefined||c.result!==undefined||!isRecord(c.input)||c.input.recipient!=='recipient'||typeof c.input.name!=='string'||!(c.input.value===null||typeof c.input.value==='number'&&Number.isSafeInteger(c.input.value)&&c.input.value>0)||!c.input.duration||c.input.lifetimeBinding!==undefined)return spell;
+     const timing=projectConditionTiming(c.input.duration);if(!timing)return spell;
+     table[degree].conditions.push({name:c.input.name as ConditionName,...(c.input.value===null?{}:{value:Number(c.input.value)}),...timing});
+    }
+    continue;
+   }
    const before=isRecord(branch[0])&&branch[0].primitive==='condition.apply';
    const leaf=branch[before?1:0];
    if(!isRecord(leaf)||leaf.primitive!=='damage.combat-application'||!isRecord(leaf.input))return spell;
@@ -30,6 +39,9 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
    table[degree]={damageMultiplier:packets.length?multiplier:0,conditions:[],...(Array.isArray(persistent)?{persistent:persistent.map(p=>({formula:String(p.formula),type:String(p.type),...(p.persistentMultiplier===.5?{persistentMultiplier:.5 as const}:{})}))}:{})};
    const rider=branch[before?0:1],grant=branch.at(-1);
    const carriesLoss=branch.length===3;
+   // A branch with only its damage leaf (e.g. mixed-packet basic saves) is
+   // fully described by the multiplier and packets above.
+   if(branch.length===1&&!before)continue;
    if('manualConditionRemoval' in row&&row.manualConditionRemoval===true&&!before&&!hit.b){
     const conditions=branch.slice(1);
     for(const c of conditions){
@@ -91,6 +103,6 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
     }
    }
   }
-  return {...spell,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...(components?{damageComponents:components}:{})};
+  return {...spell,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...('manualFollowups' in row&&Array.isArray(row.manualFollowups)&&row.manualFollowups.length>0&&spell.persistentDamage&&!Object.values(table).some(outcome=>outcome.persistent?.length)?{persistentDamage:undefined}:{}),...(components?{damageComponents:components}:{})};
  }
 }

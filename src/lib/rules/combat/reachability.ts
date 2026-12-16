@@ -8,6 +8,7 @@ import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from './classFeat
 import {ancestryFlight} from './ancestryFlight';
 import {tenaciousActive} from '../integration/fighterStances';
 import {hasDwarfFeat} from '../../ancestryFeatEffects';
+import {armorAdjustedBaseSpeed} from '../../armorCheckRules';
 import {thrallOccupants} from '../integration/thrallLifecycle';
 import {staggeringFireSpeedModifiers} from '../integration/staggeringFire';
 import {ownedArchetypeGrant,scoutSpeedStatus} from '../imports/archetypeGrants';
@@ -29,7 +30,7 @@ import { ancestrySpeedPenalties, verySneakyMaxDistance } from '../../ancestryFea
 import { adjustedSpeed,conditionSpeedModifiers } from '../effects/movement';
 import {impalementSpeedModifiers} from '../integration/impalement';
 import {conditionOwnedSpeedModifiers} from '../integration/conditionDependencies';
-import { panacheSpeedBonus } from '../../playerRules';
+import { panacheSpeedBonus,heldShieldSpeedPenalty } from '../../playerRules';
 import { panacheSpeed } from '../integration/dedicationCombatEffects';
 import { hasCondition, getConditionValue } from './conditionState';
 import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint, diagonalSteps } from './gridGeometry';
@@ -114,7 +115,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const profile=actor.armorCheck;
   const relief=profile&&tenaciousActive(actor)&&actor.playerAttributes!.str>=profile.strength&&!hasDwarfFeat(actor,'Unburdened Iron')
     ?Math.min(5,-profile.speedPenalty):0;
-  const baseSpeed = alternate ?? Math.max(0,actor.speedFt-relief);
+  const baseSpeed = alternate===undefined?Math.max(0,actor.speedFt-relief):armorAdjustedBaseSpeed(alternate,profile,actor.playerAttributes?.str,hasDwarfFeat(actor,'Unburdened Iron'),tenaciousActive(actor));
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
   const speedMembers=[...liveCompiledModifiers(actor,'all-speeds',undefined,{nowSeconds}),...(alternate===undefined&&!isFlying?[...liveCompiledModifiers(actor,'land-speed',undefined,{nowSeconds}),...innovationArmorModifiers(actor,'land-speed',hasSuccessfulOverdrive(actor))]:[])];
   const compiled=[...new Map(speedMembers.map(m=>[m.source,m])).values()];
@@ -127,7 +128,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const speedPenalties=stacked.trace.filter(t=>t.applied&&t.modifier.value<0).map(t=>-t.modifier.value);
   const speed=adjustedSpeed(baseSpeed,speedBonuses
     +(activeClassStance(actor)==='Mountain Stance'||alternate===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
-    -ancestrySpeedPenalties(actor,[...conditionPenalties,...speedPenalties,Math.max(getConditionValue(actor,'Fling Magic (Cold)'),getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
+    -ancestrySpeedPenalties(actor,[...conditionPenalties,...speedPenalties,...(alternate===undefined&&!isFlying?[-heldShieldSpeedPenalty(actor)]:[]),Math.max(getConditionValue(actor,'Fling Magic (Cold)'),getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
   if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return derivedSpeed??0;
   const maxCost =
     mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'

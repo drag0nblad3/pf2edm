@@ -3,12 +3,14 @@ import {sturdyShieldTier} from './rules/progression/champion';
 import type { AttributeKey, CharacterSheet, ProficiencyRank, WeaponAttack, ShieldProfile, WeaponGroup } from '../types/pf2e';
 import type { WeaponCatalogItem } from '../data/characterBuilder/types';
 import { WEAPON_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
+import {acquiredPublishedBaseWeapon} from '../data/characterBuilder/publishedBaseWeapons';
 import { getWeaponSpecializationBonus } from './pf2eClassProgression';
 import { nativeAncestryWeaponRank } from './ancestryFeatEffects';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { classSourceFacts } from './characterSourceFacts';
-import { resolveEquipmentReference, type EquipmentRecord } from './equipmentCompendium';
+import { resolveEquipmentReference,lookupEquipment, type EquipmentRecord } from './equipmentCompendium';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+import {kickbackModifiers} from './rules/traits/kickback';
 const supportedWeaponTraining=['viking','gladiator','performativeWeapons','archerWeapons','maulerWeapons','martialArtist'] as const;
 const unsupportedWeaponTraining=(pc:CharacterSheet)=>{
  const supported=new Set(supportedWeaponTraining.flatMap(key=>{
@@ -44,9 +46,13 @@ export function mundaneWeaponProfile(item:WeaponCatalogItem, id:string, classNam
   const {fistDie,traits,lethalUnarmed}=options;
   const weaponSpecBonus = getWeaponSpecializationBonus(className, lvl, weaponProf);
   const contribution=weaponAttributeContribution(item,mods,isThief);
+  // Source-backed acquisition bakes the unconditional damage contribution once.
+  // The live attack statistic owns the Strength-dependent penalty.
+  const kickback=item.sourceId?kickbackModifiers(item.traits,{strengthModifier:mods.str,baseDamageIncludesKickback:false,baseAttackIncludesPenalty:0}).damage.reduce((n,m)=>n+m.value,0):0;
   return {
     id,
     name: item.name,
+    ...(item.sourceId?{equipmentSourceId:item.sourceId,sourceItemLevel:0}:{}),
     group: item.group,
     weaponCategory: item.category,
     attackBonus: contribution.attack + (weaponProf > 0 ? lvl + weaponProf : 0),
@@ -58,7 +64,7 @@ export function mundaneWeaponProfile(item:WeaponCatalogItem, id:string, classNam
     attackHands:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.hands,
     damageDice: 1,
     damageDie: fistDie??item.die,
-    damageBonus: contribution.damage + weaponSpecBonus,
+    damageBonus: contribution.damage + weaponSpecBonus + kickback,
     damageType: item.damageType,
     propertyRunes: [],
     isRanged: item.isRanged,
@@ -77,8 +83,9 @@ export function mundaneWeaponProfile(item:WeaponCatalogItem, id:string, classNam
 /** Only reviewed, mundane catalog weapons with a reproducible class baseline.
  * Other acquired gear remains recorded for manual review, not a guessed Strike. */
 export function acquiredMundaneWeapon(pc:CharacterSheet, record:EquipmentRecord|undefined, name:string, id:string):WeaponAttack|undefined {
-  const item=WEAPON_CATALOG.find(w=>w.name.toLowerCase()===name.toLowerCase()&&w.category!=='unarmed');
-  if(!item||!record||record.type!=='weapon'||record.l>0||record.n.toLowerCase()!==name.toLowerCase()||record.category!==item.category||record.group!==item.group)return;
+  if(!record||record.type!=='weapon'||record.l!==0||record.n.toLowerCase()!==name.toLowerCase())return;
+  const item=WEAPON_CATALOG.find(w=>w.name.toLowerCase()===name.toLowerCase()&&w.category!=='unarmed')??acquiredPublishedBaseWeapon(record);
+  if(!item||item.sourceId&&item.sourceId!==record.id||record.category!==item.category||record.group!==item.group)return;
   if(pc.source!=='builder'||!classSourceFacts(pc.className)||unsupportedWeaponTraining(pc))return;
   const input={...item,equipmentSourceId:record.id};
   const rank=nativeAncestryWeaponRank(pc.className,pc.level,input,pc.feats,pc.fighterWeaponGroup,pc.subclass);
@@ -86,8 +93,16 @@ export function acquiredMundaneWeapon(pc:CharacterSheet, record:EquipmentRecord|
 }
 export function acquiredMundaneShield(record:EquipmentRecord|undefined,name:string):ShieldProfile|undefined {
   const item=SHIELD_CATALOG.find(s=>s.name.toLowerCase()===name.toLowerCase()&&s.acBonus>0);
-  if(!item||!record||record.type!=='shield'||record.l>0||record.n.toLowerCase()!==name.toLowerCase())return;
+  if(!item||!record||record.type!=='shield'||record.l>1||record.n.toLowerCase()!==name.toLowerCase()||item.sourceId&&item.sourceId!==record.id)return;
   return {name:item.name,acBonus:item.acBonus,hardness:item.hardness,maxHp:item.maxHp,currentHp:item.maxHp,equipmentSourceId:record.id};
+}
+/** Reviewed specific shield, acquisition only: its passive check rule is
+ * projected by the shared raised-shield statistic consumer. Daily activation
+ * is not yet native; never substitute a mundane buckler or grant it for free. */
+export function acquiredReviewedMagicShield(record:EquipmentRecord|undefined,name:string):ShieldProfile|undefined{
+ const source=record&&lookupEquipment(record.id);
+ if(!source||source.id!=='equipment:IxuDS3POB6EH8TVN'||source.type!=='shield'||source.n!==name||record?.n!==name)return;
+ return {name:source.n,equipmentSourceId:source.id,acBonus:1,hardness:3,maxHp:6,currentHp:6};
 }
 /** Pinned Sturdy Shields are ordinary physical stock, not a name heuristic. */
 export function acquiredSturdyShield(record:EquipmentRecord|undefined,name:string):ShieldProfile|undefined{
@@ -102,7 +117,8 @@ export function acquiredSturdyShield(record:EquipmentRecord|undefined,name:strin
 export function acquiredCatalogWeapon(pc:CharacterSheet,w:WeaponAttack):WeaponCatalogItem|undefined {
   if(!w.id.startsWith('wpn-inv-')||pc.source!=='builder')return;
   const record=resolveEquipmentReference(w.equipmentSourceId,[],'weapon');
-  return record&&WEAPON_CATALOG.find(item=>item.name.toLowerCase()===record.n.toLowerCase()&&item.category===record.category&&item.group===record.group);
+  if(!record)return;
+  return WEAPON_CATALOG.find(item=>item.name.toLowerCase()===record.n.toLowerCase()&&item.category===record.category&&item.group===record.group&&(!item.sourceId||item.sourceId===record.id))??acquiredPublishedBaseWeapon(record);
 }
 
 /** Recompute only the mundane base delta, retaining owned potency, dice, runes and identity. */

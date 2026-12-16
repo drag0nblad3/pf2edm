@@ -142,6 +142,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'damage:status-penalty',type:'status',value:-dmgStatusPen},
       {source:'feat:furious-finish',type:'circumstance',value:options?.furiousFinish?furiousFinishBonus(attacker):0},
       {source:'weapon:forceful',type:'circumstance',value:history.forceful?Math.min(2,history.sameWeaponAttempts)*weapon.damageDice:0},
+      {source:'weapon:twin',type:'circumstance',value:history.twin?weapon.damageDice:0},
       ...rushingGoatDamage(attacker,weapon,options?.previousMovementEvidence),
       {source:'feats:nRjyyDulHnP5OewA',type:'circumstance',value:options?.gorillaPound?3*Math.max(0,...target.conditions.filter(c=>c.name==='Frightened').map(c=>c.value??1)):0},
       {source:'feat:point-blank-stance',type:'circumstance',value:pointBlankDamage(attacker,target,weapon)},

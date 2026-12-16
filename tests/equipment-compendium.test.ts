@@ -244,3 +244,430 @@ assert.equal(requiresPotencyCrystalTrigger({name:'Potency Crystal (Talisman)'}),
 assert.equal(requiresPotencyCrystalTrigger({name:'Potency Crystal'}),true);
 assert.equal(requiresPotencyCrystalTrigger({equipmentSourceId:'equipment:2RuepCemJhrpKKao',name:'Potency Crystal'}),false);
 assert.equal(requiresPotencyCrystalTrigger({name:'Other talisman'}),false);
+
+import {WEAPON_CATALOG} from '../src/data/characterBuilder/equipment';
+import {publishedBaseWeapon,acquiredPublishedBaseWeapon} from '../src/data/characterBuilder/publishedBaseWeapons';
+import {mundaneWeaponProfile,acquiredMundaneWeapon,advanceAcquiredWeapon} from '../src/lib/inventoryWeapon';
+const expandedWeapons=WEAPON_CATALOG.filter(w=>w.sourceId);
+assert.ok(expandedWeapons.length>0);
+assert.equal(new Set(WEAPON_CATALOG.map(w=>w.id)).size,WEAPON_CATALOG.length);
+assert.equal(new Set(WEAPON_CATALOG.map(w=>w.name.toLowerCase())).size,WEAPON_CATALOG.length);
+for(const item of expandedWeapons){
+ const source=lookupEquipment(item.sourceId!)!;
+ assert.deepEqual(publishedBaseWeapon(source),item);
+ const profile=mundaneWeaponProfile(item,'base-weapon-probe','Fighter',1,{str:4,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+ assert.equal(profile.equipmentSourceId,source.id);
+ assert.equal(profile.potency,0);assert.equal(profile.striking,0);
+ assert.equal(profile.damageDie,item.die);assert.equal(profile.attackHands,item.hands);
+ assert.equal(profile.attackBonus,item.isRanged?7:9);
+}
+const expandedSpear=WEAPON_CATALOG.find(w=>w.name==='Longspear')!;
+assert.equal(expandedSpear.reachFt,10);assert.equal(expandedSpear.hands,2);
+const handCrossbow=WEAPON_CATALOG.find(w=>w.name==='Hand Crossbow')!;
+assert.equal(handCrossbow.rangeIncrementFt,60);assert.equal(handCrossbow.reload,1);
+assert.equal(publishedBaseWeapon(lookupEquipmentByName('Air Repeater')!),undefined);
+assert.equal(publishedBaseWeapon(lookupEquipmentByName('Blowgun')!),undefined);
+assert.equal(publishedBaseWeapon(lookupEquipmentByName('Gauntlet')!),undefined);
+const acquiredExpanded=acquiredMundaneWeapon({...starter,source:'builder',feats:[]},lookupEquipment(expandedSpear.sourceId!),expandedSpear.name,'wpn-inv-expanded');
+assert.equal(acquiredExpanded?.equipmentSourceId,expandedSpear.sourceId);
+assert.equal(acquiredExpanded?.reachFt,10);
+console.log('Source-backed ordinary base weapon acquisition regressions passed');
+
+import {weaponParryBonus} from '../src/lib/rules/traits/weaponParry';
+import {weaponAmmunitionDemand} from '../src/lib/rules/integration/playerAmmunition';
+import {weaponReady} from '../src/lib/playerEquipmentRules';
+import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
+import type {CombatEncounterData} from '../src/types/pf2e';
+const makeExpanded=(name:string)=>{
+ const entry=WEAPON_CATALOG.find(w=>w.name===name)!;
+ assert.ok(entry?.sourceId,name);
+ return mundaneWeaponProfile(entry,'expanded-'+entry.id,'Fighter',1,{str:4,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+};
+const parryArena={enemies:[]} as unknown as CombatEncounterData;
+for(const name of ['Bo Staff','Main-Gauche','Scizore','Shield Bow']){
+ const w=makeExpanded(name);
+ const a={id:'parry-owner',side:'pc',weapons:[w],conditions:[],heldWeaponHands:{[w.id]:w.handsRequired},shieldHeld:false} as unknown as Combatant;
+ assert.equal(weaponParryBonus(a,w.id),1,name);
+ assert.equal(weaponParryBonus({...a,heldWeaponHands:{}},w.id),0,name);
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+}
+const gakgung=makeExpanded('Gakgung');
+assert.equal(gakgung.handsRequired,1);
+assert.equal(gakgung.attackHands,2);
+assert.equal(gakgung.damageBonus,2);
+assert.equal(gakgung.rangeIncrementFt,100);
+assert.deepEqual(weaponAmmunitionDemand(gakgung),{baseType:'arrows',expend:1});
+const archer={side:'pc',weapons:[gakgung],heldWeaponHands:{[gakgung.id]:1},shieldHeld:false,conditions:[]} as unknown as Combatant;
+assert.equal(weaponReady(archer,gakgung),true);
+assert.equal(weaponReady({...archer,shieldHeld:true},gakgung),false);
+assert.equal(strikeWeaponTraitIssue(archer,gakgung,parryArena),undefined);
+assert.equal(publishedBaseWeapon(lookupEquipmentByName('Forked Bipod')!),undefined);
+
+const uncommonOwner={...starter,source:'builder' as const,feats:[]};
+for(const name of ['Katana','Bladed Scarf','Kukri','Daikyu']){
+ const source=lookupEquipmentByName(name)!;
+ assert.equal(source.ra,'uncommon');
+ assert.equal(publishedBaseWeapon(source),undefined);
+ // Katana is in the hand-reviewed favored-weapon rows; only the
+ // compendium projection must leave uncommon weapons out.
+ assert.ok(!expandedWeapons.some(w=>w.name===name));
+ const base=acquiredPublishedBaseWeapon(source)!;
+ assert.equal(base.sourceId,source.id);
+ const owned=acquiredMundaneWeapon(uncommonOwner,source,name,'wpn-inv-'+base.id)!;
+ assert.equal(owned.equipmentSourceId,source.id);
+ assert.equal(owned.weaponCategory,source.category);
+ assert.equal(owned.damageDie,base.die);
+ assert.equal(owned.potency,0);
+ const advanced=advanceAcquiredWeapon(uncommonOwner,owned,2,uncommonOwner.attributes)!;
+ assert.equal(advanced.equipmentSourceId,source.id);
+ assert.ok(advanced.attackBonus===owned.attackBonus||advanced.attackBonus===owned.attackBonus+1);
+ assert.equal(advanced.damageDie,owned.damageDie);
+ assert.equal(acquiredMundaneWeapon(uncommonOwner,source,'Wrong label','wpn-inv-wrong'),undefined);
+}
+for(const name of ['Battle Lute','Fighting Oar','Air Repeater','Forked Bipod']){
+ assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName(name)!),undefined,name);
+}
+
+const adze=makeExpanded('Adze');
+assert.ok(adze.traits.includes('tripkee'));
+assert.equal(strikeWeaponTraitIssue({side:'pc',weapons:[adze],conditions:[]} as unknown as Combatant,adze,parryArena),undefined);
+for(const name of ['Elven Curve Blade','Gnome Hooked Hammer','Horsechopper','Orc Necksplitter','Claw Blade','Tengu Gale Blade','Bladesweeper','Spirit Thresher','Halfling Sling Staff','Gnome Flickmace','Orc Knuckle Dagger']){
+ const source=lookupEquipmentByName(name)!;
+ const item=acquiredPublishedBaseWeapon(source)!;
+ assert.ok(item,name);
+ assert.equal(publishedBaseWeapon(source),undefined,name);
+ const w=mundaneWeaponProfile(item,'wpn-inv-'+item.id,'Fighter',1,{str:4,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+ const a={side:'pc',weapons:[w],conditions:[],heldWeaponHands:{[w.id]:w.handsRequired},shieldHeld:false} as unknown as Combatant;
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+ const forged={...w,traits:[...w.traits,'elf'].filter((v,i,all)=>all.indexOf(v)===i)};
+ if(!w.traits.includes('elf'))assert.equal(strikeWeaponTraitIssue({...a,weapons:[forged]},forged,parryArena),'Unsupported weapon trait',name);
+}
+assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName('Maul-spade')!),undefined);
+assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName('Thunder Sling')!),undefined);
+
+// Ordinary source-backed base armor uses the same character and inventory paths.
+import {ARMOR_CATALOG} from '../src/data/characterBuilder/equipment';
+import {createRecommendedDraft} from '../src/lib/characterBuilderDefaults';
+import {buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {mundaneArmorRecord} from '../src/lib/equipmentCompendium';
+assert.equal(new Set(ARMOR_CATALOG.map(a=>a.id)).size,ARMOR_CATALOG.length);
+// Chain Mail and Splint Mail are hand-reviewed catalog rows (armor
+// specialization, existing armorId 'chain_mail'), so they are not projected here.
+for(const name of ['Gi','Kilted Breastplate','Lattice Armor','Quilted Armor','Wooden Breastplate','Leaf Weave','Leather Lamellar','Niyaháat','Sankeit','Lamellar Breastplate','Rattan Armor']){
+ const entry=ARMOR_CATALOG.find(a=>a.name===name)!;
+ assert.ok(entry,name);
+ const source=resolveEquipmentReference(undefined,[name],'armor')!;
+ assert.ok(source,name);
+ const facts=mundaneArmorRecord(source)!;
+ assert.deepEqual(entry,{...facts,id:source.baseItem,sourceId:source.id});
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Armor probe',armorId:entry.id});
+ const item=verifiedWornRuneCarrier(pc)!;
+ assert.equal(item?.equipmentSourceId,source.id,name);
+ assert.deepEqual(item.armorRunes,{potency:0,resilient:0});
+ const rank=pc.sheetDetails!.proficiencies!.armor![entry.category];
+ assert.ok(rank!==undefined,name);
+ assert.equal(pc.equipmentSourceIds?.[name],source.id);
+ assert.equal(pc.ac,10+Math.min(pc.attributes.dex,entry.dexCap)+entry.acBonus+(rank>0?pc.level+rank:0));
+ if(entry.category!=='unarmored')assert.equal(nativeArmorCheckProfile(pc)?.sourceId,source.id);
+ const stowed=setInventoryItemCarryState(pc,item.id,'stowed');
+ assert.ok(stowed.ok,name);
+ const reworn=setInventoryItemCarryState(stowed.sheet,item.id,'worn');
+ assert.ok(reworn.ok,name);
+ assert.equal(reworn.sheet.ac,pc.ac,name);
+}
+assert.ok(!ARMOR_CATALOG.some(a=>['Light Barding','Bastion Plate'].includes(a.name)));
+console.log('Ordinary source-backed base armor builder and inventory regressions passed');
+
+// More ordinary acquired weapon profiles; uncommon rarity remains acquisition-only.
+// Pantograph Gauntlet has no baseItem in the pinned source, so it has no
+// catalog identity to project; it stays out of this acquisition cohort.
+for(const name of ['Fangwire','Shuriken']){
+ const source=lookupEquipmentByName(name)!;
+ assert.equal(publishedBaseWeapon(source),undefined,name);
+ const item=acquiredPublishedBaseWeapon(source)!;
+ assert.ok(item,name);
+ const w=mundaneWeaponProfile(item,'wpn-inv-'+item.id,'Fighter',1,{str:4,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+ assert.equal(w.equipmentSourceId,source.id);
+ const a={side:'pc',weapons:[w],conditions:[],heldWeaponHands:{[w.id]:1},shieldHeld:false} as unknown as Combatant;
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+ if(name==='Shuriken'){
+  assert.equal(w.isRanged,true);assert.equal(w.reload,0);assert.equal(w.rangeIncrementFt,20);
+  assert.equal(w.damageBonus,4);assert.equal(w.attackBonus,7);
+  assert.equal(weaponAmmunitionDemand(w),undefined);assert.ok(w.traits.includes('Thrown 20'));
+ }else assert.equal(w.group,'brawling');
+}
+import {SHIELD_CATALOG} from '../src/data/characterBuilder/equipment';
+import {acquiredMundaneShield} from '../src/lib/inventoryWeapon';
+const rondache=SHIELD_CATALOG.find(s=>s.name==='Heavy Rondache')!;
+const rondacheSource=lookupEquipmentByName('Heavy Rondache')!;
+assert.deepEqual(rondache,{id:'heavy-rondache',sourceId:rondacheSource.id,name:'Heavy Rondache',acBonus:1,hardness:5,maxHp:24});
+const shieldOwner=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Shield probe',shieldId:rondache.id});
+assert.equal(shieldOwner.shield?.equipmentSourceId,rondacheSource.id);
+assert.equal(shieldOwner.shield?.currentHp,24);
+assert.deepEqual(acquiredMundaneShield(rondacheSource,rondache.name),{name:rondache.name,equipmentSourceId:rondacheSource.id,acBonus:1,hardness:5,maxHp:24,currentHp:24});
+assert.ok(!SHIELD_CATALOG.some(s=>['Dart Shield','Gauntlet Buckler'].includes(s.name)));
+
+// Concussive is an existing physical-defense primitive, now bound to an exact
+// owned equipment source as well as the existing enemy and feature sources.
+import {bindStrikePhysicalDefense,concussiveContextIssue} from '../src/lib/rules/integration/strikePhysicalDefense';
+for(const name of ['Clan Pistol','Dawnsilver Tree','Flintlock Musket','Flintlock Pistol','Kestros']){
+ const source=lookupEquipmentByName(name)!;
+ assert.equal(publishedBaseWeapon(source),undefined,name);
+ const item=acquiredPublishedBaseWeapon(source)!;
+ assert.ok(item,name);
+ const w=mundaneWeaponProfile(item,'wpn-inv-'+item.id,'Fighter',1,{str:4,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+ const a={side:'pc',weapons:[w],conditions:[],heldWeaponHands:{[w.id]:item.hands},shieldHeld:false} as unknown as Combatant;
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+ assert.equal(concussiveContextIssue(a,w,'ordinary','basic:strike',{}),undefined,name);
+ assert.equal(bindStrikePhysicalDefense(a,w,[],undefined,'ordinary','basic:strike')?.physicalDefenseAlternative,'bludgeoning',name);
+ assert.equal(bindStrikePhysicalDefense({...a,weapons:[]},w,[],undefined,'ordinary','basic:strike'),undefined,name);
+ const forged={...w,equipmentSourceId:undefined};
+ assert.equal(bindStrikePhysicalDefense({...a,weapons:[forged]},forged,[],undefined,'ordinary','basic:strike'),undefined,name);
+ assert.ok(weaponAmmunitionDemand(w),name);
+}
+const spikes=makeExpanded('Shield Spikes');
+const spikeBearer={side:'pc',weapons:[spikes],conditions:[],heldWeaponHands:{},shieldHeld:true,shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20}} as unknown as Combatant;
+assert.equal(weaponReady(spikeBearer,spikes),true);
+assert.equal(strikeWeaponTraitIssue(spikeBearer,spikes,parryArena),undefined);
+assert.equal(weaponReady({...spikeBearer,shieldHeld:false},spikes),false);
+assert.equal(strikeWeaponTraitIssue({...spikeBearer,shieldHeld:false},spikes,parryArena),'Unsupported weapon trait');
+
+// Deflecting shield choices retain their actual physical source and base stats.
+import {shieldBlockHardness,effectiveShieldHardness} from '../src/lib/playerEquipmentRules';
+for(const [name,damageType,rangedWeapon] of [['Hide Shield','bludgeoning',false],['Swordstealer Shield','slashing',false],['Salvo Shield','piercing',true]] as const){
+ const source=lookupEquipmentByName(name)!;
+ const catalog=SHIELD_CATALOG.find(s=>s.name===name)!;
+ assert.ok(catalog,name);assert.equal(catalog.sourceId,source.id);
+ const acquired=acquiredMundaneShield(source,name)!;
+ assert.equal(acquired.equipmentSourceId,source.id);
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Deflecting probe',shieldId:catalog.id});
+ assert.equal(pc.shield?.equipmentSourceId,source.id);
+ const actor={shield:acquired,shieldHeld:true};
+ assert.equal(effectiveShieldHardness(actor),4);
+ assert.equal(shieldBlockHardness(actor,{damageType,rangedWeapon}),6,name);
+ assert.equal(shieldBlockHardness(actor,{damageType:'fire',rangedWeapon}),4);
+ assert.equal(shieldBlockHardness({...actor,shieldHeld:false},{damageType,rangedWeapon}),4);
+ assert.equal(shieldBlockHardness({...actor,shield:{...acquired,equipmentSourceId:undefined}},{damageType,rangedWeapon}),4);
+ assert.equal(shieldBlockHardness(actor,{damageType:'piercing',rangedWeapon:false}),4);
+}
+
+import {heldShieldSpeedPenalty,raiseShieldActionCost,shieldTakeCoverAC} from '../src/lib/playerEquipmentRules';
+for(const [name,speed,baseAC,hardness,hp] of [['Tower Shield',-5,2,5,20],['Fortress Shield',-10,3,6,24]] as const){
+ const source=lookupEquipmentByName(name)!;
+ const catalog=SHIELD_CATALOG.find(s=>s.name===name)!;
+ assert.ok(catalog,name);assert.equal(catalog.sourceId,source.id);
+ const shield=acquiredMundaneShield(source,name)!;
+ assert.deepEqual([shield.acBonus,shield.hardness,shield.maxHp],[baseAC,hardness,hp]);
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Heavy shield probe',shieldId:catalog.id});
+ assert.equal(pc.shield?.equipmentSourceId,source.id);
+ const actor={side:'pc' as const,shield,shieldHeld:true,playerAttributes:{str:1},conditions:[{name:'Shield Raised' as const},{name:'Taking Cover' as const}]} as unknown as Combatant;
+ assert.equal(heldShieldSpeedPenalty(actor),speed);
+ assert.equal(heldShieldSpeedPenalty({...actor,shieldHeld:false}),0);
+ assert.equal(shieldTakeCoverAC(actor),4);
+ assert.equal(shieldTakeCoverAC({...actor,conditions:[{name:'Taking Cover'}]}),0);
+ assert.equal(shieldTakeCoverAC({...actor,shield:{...shield,currentHp:1}}),0);
+ assert.equal(raiseShieldActionCost(actor),name==='Fortress Shield'?2:1);
+ assert.equal(raiseShieldActionCost({...actor,playerAttributes:{...actor.playerAttributes!,str:2}}),1);
+}
+
+// Hindering is a separate source-owned penalty, even at adequate Strength.
+const lamellar=ARMOR_CATALOG.find(a=>a.name==='Lamellar Breastplate')!;
+const lamellarPC=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Hindering probe',armorId:lamellar.id});
+const lamellarProfile=nativeArmorCheckProfile(lamellarPC)!;
+assert.equal(lamellarProfile.hindering,true);
+assert.equal(nativeArmorSpeed({...lamellarPC,speedFt:25,attributes:{...lamellarPC.attributes,str:3}}),20);
+assert.equal(nativeArmorSpeed({...lamellarPC,speedFt:25,attributes:{...lamellarPC.attributes,str:2}}),15);
+assert.equal(nativeArmorSpeed({...lamellarPC,speedFt:5,attributes:{...lamellarPC.attributes,str:3}}),5);
+for(const name of ['Buckler','Wooden Shield','Steel Shield']){
+ const source=lookupEquipmentByName(name)!;
+ const entry=SHIELD_CATALOG.find(s=>s.name===name)!;
+ assert.equal(entry.sourceId,source.id);
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Legacy shield probe',shieldId:entry.id});
+ assert.equal(pc.shield?.equipmentSourceId,source.id);
+ assert.equal(acquiredMundaneShield(source,name)?.equipmentSourceId,source.id);
+ assert.equal(acquiredMundaneShield({...source,id:'equipment:forged'},name),undefined);
+}
+
+// Native player Kickback shares the existing typed penalty primitive and
+// bakes the unconditional damage once; no enemy baseline is changed.
+import {publishedKickbackFacts,publishedKickbackModifiers} from '../src/lib/rules/imports/publishedKickback';
+for(const name of ['Arquebus','Harmona Gun']){
+ const source=lookupEquipmentByName(name)!;
+ assert.equal(publishedBaseWeapon(source),undefined,name);
+ const item=acquiredPublishedBaseWeapon(source)!;
+ assert.ok(item,name);
+ const w=mundaneWeaponProfile(item,'wpn-inv-'+item.id,'Fighter',1,{str:1,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+ assert.equal(w.damageBonus,1,name);assert.equal(w.attackBonus,7);
+ const a={side:'pc',weapons:[w],conditions:[],playerAttributes:{str:1},heldWeaponHands:{[w.id]:2},shieldHeld:false} as unknown as Combatant;
+ assert.equal(publishedKickbackFacts(a,w)?.baseDamageIncludesKickback,true);
+ assert.equal(publishedKickbackModifiers(a,w).attack[0]?.value,-2);
+ assert.equal(publishedKickbackModifiers(a,w).damage[0]?.value,0);
+ assert.equal(publishedKickbackModifiers({...a,playerAttributes:{...a.playerAttributes!,str:2}},w).attack[0]?.value,0);
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+ assert.equal(strikeWeaponTraitIssue({...a,weapons:[]},w,parryArena),'Kickback source ownership unavailable');
+ const forged={...w,equipmentSourceId:undefined};
+ assert.equal(strikeWeaponTraitIssue({...a,weapons:[forged]},forged,parryArena),'Kickback source ownership unavailable');
+ assert.ok(weaponAmmunitionDemand(w),name);
+ const pc={...uncommonOwner,attributes:{...uncommonOwner.attributes,str:1}};
+ const acquired=acquiredMundaneWeapon(pc,source,name,'wpn-inv-'+item.id)!;
+ assert.ok(acquired,name);assert.equal(acquired.damageBonus,1);
+ const advanced=advanceAcquiredWeapon(pc,acquired,2,{...pc.attributes,str:2})!;
+ assert.equal(advanced.damageBonus,1,name);
+}
+assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName('Long Air Repeater')!),undefined);
+
+// Positive alternate speeds inherit the same penalties, without inventing a
+// movement speed from zero or cancelling Hindering with ordinary relief.
+import {armorAdjustedBaseSpeed} from '../src/lib/armorCheckRules';
+assert.equal(armorAdjustedBaseSpeed(25,lamellarProfile,3),20);
+assert.equal(armorAdjustedBaseSpeed(25,lamellarProfile,2),15);
+assert.equal(armorAdjustedBaseSpeed(25,lamellarProfile,2,true),20);
+assert.equal(armorAdjustedBaseSpeed(25,lamellarProfile,3,false,true),15);
+assert.equal(armorAdjustedBaseSpeed(0,lamellarProfile,2),0);
+assert.equal(armorAdjustedBaseSpeed(5,lamellarProfile,2),5);
+const rattan=ARMOR_CATALOG.find(a=>a.name==='Rattan Armor')!;
+const rattanPC=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Aquadynamic probe',armorId:rattan.id});
+const rattanProfile=nativeArmorCheckProfile(rattanPC)!;
+assert.equal(rattanProfile.aquadynamic,true);
+assert.equal(armorSkillCandidates(rattanProfile,-1,'athletics')[0]?.value,-1);
+assert.deepEqual(armorSkillCandidates(rattanProfile,-1,'athletics',false,{inWater:true}),[]);
+assert.deepEqual(armorSkillCandidates(rattanProfile,-1,'acrobatics',false,{inWater:true}),[]);
+assert.equal(armorSkillCandidates(rattanProfile,-1,'stealth',false,{inWater:true})[0]?.value,-1);
+assert.equal(armorSkillCandidates({...rattanProfile,aquadynamic:undefined},-1,'athletics',false,{inWater:true})[0]?.value,-1);
+
+// Inscribed equipment can be acquired and used for its ordinary defense;
+// crafting/activation of the inscription is deliberately not simulated here.
+const scrollRobes=ARMOR_CATALOG.find(a=>a.name==='Scroll Robes')!;
+assert.ok(scrollRobes);
+const robePC=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',1),name:'Inscribed armor probe',armorId:scrollRobes.id});
+assert.equal(verifiedWornRuneCarrier(robePC)?.equipmentSourceId,scrollRobes.sourceId);
+const targe=SHIELD_CATALOG.find(s=>s.name==="Caster's Targe")!;
+assert.ok(targe);
+const targePC=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Inscribed shield probe',shieldId:targe.id});
+assert.equal(targePC.shield?.equipmentSourceId,targe.sourceId);
+assert.deepEqual([targePC.shield?.acBonus,targePC.shield?.hardness,targePC.shield?.maxHp],[1,3,12]);
+import {acquiredReviewedMagicShield} from '../src/lib/inventoryWeapon';
+import {addInventoryItem} from '../src/lib/inventoryState';
+import {raisedShieldSkillCandidates} from '../src/lib/playerEquipmentRules';
+const glamorousSource=lookupEquipmentByName('Glamorous Buckler')!;
+assert.ok(!SHIELD_CATALOG.some(s=>s.name===glamorousSource.n));
+const glamorous=acquiredReviewedMagicShield(glamorousSource,glamorousSource.n)!;
+assert.deepEqual([glamorous.acBonus,glamorous.hardness,glamorous.maxHp],[1,3,6]);
+const noShield=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',2),name:'Specific shield probe',shieldId:'none'});
+const purchased=addInventoryItem(noShield,{name:glamorousSource.n,equipmentSourceId:glamorousSource.id,category:'shield',carryState:'stowed'});
+assert.ok(purchased.ok);
+assert.equal(purchased.sheet.shield?.equipmentSourceId,glamorousSource.id);
+const glamorousActor={shield:glamorous,shieldHeld:true,conditions:[{name:'Shield Raised'}]} as unknown as Combatant;
+assert.equal(raisedShieldSkillCandidates(glamorousActor,'deception','feint')[0]?.value,1);
+assert.equal(raisedShieldSkillCandidates(glamorousActor,'deception','basic:feint')[0]?.type,'item');
+for(const actor of [{...glamorousActor,shieldHeld:false},{...glamorousActor,conditions:[]},{...glamorousActor,shield:{...glamorous,currentHp:3}},{...glamorousActor,shield:{...glamorous,equipmentSourceId:undefined}}])assert.deepEqual(raisedShieldSkillCandidates(actor,'deception','feint'),[]);
+assert.deepEqual(raisedShieldSkillCandidates(glamorousActor,'deception','create-diversion'),[]);
+assert.deepEqual(raisedShieldSkillCandidates(glamorousActor,'athletics','feint'),[]);
+assert.equal(stackModifiers([...raisedShieldSkillCandidates(glamorousActor,'deception','feint'),{source:'other',type:'item',value:2}]).total,2);
+
+// Twin checks the published type rather than display name or instance ID;
+// a miss counts as an attempt and the current turn owns the history.
+import {ownedTwinType,weaponHistoryProfile} from '../src/lib/rules/integration/weaponHistory';
+for(const name of ['Butterfly Sword','Feng Huo Lun','Hook Sword','Sawtooth Saber']){
+ const source=lookupEquipmentByName(name)!;
+ assert.equal(publishedBaseWeapon(source),undefined,name);
+ const item=acquiredPublishedBaseWeapon(source)!;
+ assert.ok(item,name);
+ const first=acquiredMundaneWeapon(uncommonOwner,source,name,'wpn-inv-twin-first')!;
+ const second=acquiredMundaneWeapon(uncommonOwner,source,name,'wpn-inv-twin-second')!;
+ assert.ok(first&&second,name);
+ const turnId='turn-twin';
+ const a={id:'twin-owner',side:'pc',weapons:[first,second],conditions:[],heldWeaponHands:{[first.id]:1,[second.id]:1},shieldHeld:false,weaponAttemptsThisTurn:[{id:'attempt-1',weaponId:first.id,targetId:'target',turnId,outcome:'failure'}]} as unknown as Combatant;
+ assert.equal(ownedTwinType(a,first),ownedTwinType(a,second));
+ assert.ok(ownedTwinType(a,second));
+ assert.equal(strikeWeaponTraitIssue(a,second,parryArena),undefined,name);
+ assert.equal(weaponHistoryProfile(a,second,'target',turnId).twin,true);
+ assert.equal(weaponHistoryProfile(a,first,'target',turnId).twin,false);
+ assert.equal(weaponHistoryProfile(a,second,'target','other-turn').twin,false);
+ assert.equal(weaponHistoryProfile(a,second,'target').twin,false);
+ const forged={...first,equipmentSourceId:undefined};
+ assert.equal(weaponHistoryProfile({...a,weapons:[forged,second]},second,'target',turnId).twin,false);
+ assert.equal(ownedTwinType({...a,weapons:[first,second,second]},second),undefined);
+ const other={...second,equipmentSourceId:undefined};
+ assert.equal(strikeWeaponTraitIssue({...a,weapons:[first,other]},other,parryArena),'Unsupported weapon trait');
+}
+
+// A Jousting weapon has one physical instance and an explicit grip. A
+// rider can release one hand or draw in one hand; on foot it is carry-only.
+import {publishedJoustingDie} from '../src/lib/weaponEquipmentFacts';
+import {availableHands,changeWeaponGrip,equipWeapon} from '../src/lib/playerEquipmentRules';
+import {liveWeaponTraitProfile} from '../src/lib/rules/integration/weaponHistory';
+for(const name of ['Lance','War Lance']){
+ const source=lookupEquipmentByName(name)!;
+ const item=acquiredPublishedBaseWeapon(source)!;
+ assert.ok(item,name);
+ assert.equal(!!publishedBaseWeapon(source),name==='Lance');
+ const w=acquiredMundaneWeapon(uncommonOwner,source,name,'wpn-inv-joust')!;
+ assert.equal(publishedJoustingDie(w),6);assert.equal(w.damageDie,8);
+ const a={id:'joust-owner',side:'pc',weapons:[w],conditions:[],heldWeaponHands:{[w.id]:2},shieldHeld:false} as unknown as Combatant;
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+ assert.equal(weaponReady(a,w),true);
+ assert.equal(changeWeaponGrip(a,w,1),null);
+ const rider={...a,mountedOnId:'mount'};
+ const released=changeWeaponGrip(rider,w,1)!;
+ assert.equal(released.freeHands,1);
+ const one={...rider,...released};
+ assert.equal(weaponReady(one,w),true);
+ assert.equal(liveWeaponTraitProfile(one,w,'target').normalDie,6);
+ assert.equal(strikeWeaponTraitIssue(one,w,parryArena),undefined,name);
+ if(name==='War Lance')assert.equal(weaponParryBonus(one,w.id),1);
+ assert.equal(liveWeaponTraitProfile(rider,w,'target').normalDie,8);
+ const foot={...one,mountedOnId:undefined,shieldHeld:true};
+ assert.equal(weaponReady(foot,w),false);
+ assert.equal(changeWeaponGrip(foot,w,2),null);
+ assert.equal(changeWeaponGrip({...foot,shieldHeld:false},w,2)?.heldWeaponHands[w.id],2);
+ const drawn=equipWeapon({...rider,heldWeaponHands:{},shieldHeld:true},w,true)!;
+ assert.equal(drawn.heldWeaponHands[w.id],1);
+ assert.equal(availableHands({...rider,...drawn}),0);
+ const forged={...w,equipmentSourceId:undefined};
+ assert.equal(publishedJoustingDie(forged),undefined);
+ assert.equal(strikeWeaponTraitIssue({...a,weapons:[forged]},forged,parryArena),'Unsupported weapon trait');
+}
+
+// Razing: the exact owned weapon type grants the extra object damage, not
+// a flat damage bonus against the creature who is wielding the shield.
+import {ownedRazingWeapon,razingObjectDamage,razingShieldDamage} from '../src/lib/weaponEquipmentFacts';
+import {resolveShieldBlock} from '../src/lib/rules/resolution/damage';
+for(const name of ['Bec de Corbin','Breaching Pike','Dwarven Dorn-Dergar','Earthbreaker','Tetsubo','Zhuazhi Bang']){
+ const source=lookupEquipmentByName(name)!;
+ const item=acquiredPublishedBaseWeapon(source)!;
+ assert.ok(item,name);
+ assert.equal(!!publishedBaseWeapon(source),source.ra==='common',name);
+ const w=acquiredMundaneWeapon(uncommonOwner,source,name,'wpn-inv-razing')!;
+ assert.ok(w,name);
+ const a={id:'razing-owner',side:'pc',weapons:[w],conditions:[],heldWeaponHands:{[w.id]:w.handsRequired},shieldHeld:false} as unknown as Combatant;
+ assert.equal(ownedRazingWeapon(a,w),true,name);
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+ assert.equal(razingObjectDamage(a,w),2);
+ const shieldDamageOverride=razingShieldDamage(a,w,12,5);
+ assert.equal(shieldDamageOverride,9);
+ const block=resolveShieldBlock({blockableDamage:12,hardness:5,shield:{hp:20,brokenThreshold:10},shieldDamageOverride});
+ assert.equal(block.creatureDamage,7);
+ assert.equal(block.shieldHP,11);
+ assert.equal(razingShieldDamage(a,w,5,5),undefined);
+ const striking={...w,damageDice:2};
+ assert.equal(razingObjectDamage({...a,weapons:[striking]},striking),4);
+ assert.equal(razingObjectDamage(a,striking),0);
+ assert.equal(razingObjectDamage({...a,weapons:[w,w]},w),0);
+ assert.equal(razingObjectDamage({...a,weapons:[]},w),0);
+ const forged={...w,equipmentSourceId:undefined};
+ assert.equal(razingObjectDamage({...a,weapons:[forged]},forged),0);
+}
+for(const name of ['Ceramic Plate','Coral Armor']){
+ const source=lookupEquipmentByName(name)!;
+ const armor=ARMOR_CATALOG.find(v=>v.sourceId===source.id)!;
+ assert.ok(armor,name);
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Adjusted probe',armorId:armor.id});
+ assert.equal(verifiedWornRuneCarrier(pc)?.equipmentSourceId,source.id);
+ const profile=nativeArmorCheckProfile(pc)!;
+ assert.equal(profile.sourceId,source.id);
+ assert.equal(profile.checkPenalty,-2);
+ assert.equal(profile.noisy,name==='Ceramic Plate');
+ assert.equal(armorSkillCandidates(profile,2,'stealth')[0]?.value,name==='Ceramic Plate'?-2:undefined);
+ if(name==='Coral Armor')assert.deepEqual(armorSkillCandidates(profile,1,'athletics',false,{inWater:true}),[]);
+}
