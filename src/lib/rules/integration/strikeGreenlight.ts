@@ -1,7 +1,7 @@
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
 import {SeededRandom} from '../core/transactionSupport';
-import {reviewedStandaloneThrow} from './standaloneThrownProfiles';
-import {dockhandBottleDrawRequest} from './dockhandBottle';
+import {isPublishedPhysicalThrowId} from './physicalWeaponModes';
+import {reviewedCarriedThrow,dockhandBottleDrawRequest} from './dockhandBottle';
 import {weaponHeld} from '../../playerEquipmentRules';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction,equipmentRequest} from './basicCombatActions';
 import {strikeWeaponNativeIssues} from './strikeWeaponCapability';
@@ -22,7 +22,7 @@ const probeTarget=(actor:Combatant,x:number):Combatant=>({
 export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter:CombatEncounterData,drawStowedWeapon=false):string[]{
  const weapon=actor.weapons.find(w=>w.id===weaponId);
  if(!weapon)return ['Weapon not projected'];
- const needsNpcDraw=actor.side==='enemy'&&weapon.loaded===false&&reviewedStandaloneThrow(actor)?.id===weaponId;
+ const needsNpcDraw=actor.side==='enemy'&&weapon.loaded===false&&!isPublishedPhysicalThrowId(weaponId)&&reviewedCarriedThrow(actor)?.id===weaponId;
  const requiresDraw=needsNpcDraw||drawStowedWeapon&&actor.side==='pc'&&!!actor.heldWeaponHands&&!weaponHeld(actor,weapon);
  const staticIssues=requiresDraw?[]:strikeWeaponNativeIssues(actor,weapon,encounter);
  if(staticIssues.length)return staticIssues;
