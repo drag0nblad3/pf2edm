@@ -1,3 +1,8 @@
+import {isTimberSentinelFeat} from './nativeTimberSentinel';
+import {isFreshProduceFeat} from './nativeFreshProduce';
+import {isOceansBalmFeat} from './nativeOceansBalm';
+import {saveImpulseKinds,saveImpulseDefinition,type SaveImpulseChoice} from './kineticistSaveImpulses';
+import type {PlayerSaveChoice} from './playerSaveAbilities';
 import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
 import {applyCombatHealing} from './combatHealing';
 import {stumblingFeintAvailable} from './monkSkillPrelude';
@@ -81,6 +86,7 @@ type SpellstrikeTarget = {actorId:string;targetId:string;weaponId:string};
 export interface BoardClassContext {
   activeCombatant: Combatant | null | undefined;
   blastChoice: BlastChoice | null;
+  tryNativeAbility?:(choice:PlayerSaveChoice)=>boolean;
   tryNativeDamageFeat?:(featId:string,targetId:string)=>boolean;
   tryNativeBlast?:(choice:import('./nativeElementalBlast').BlastActionChoice,targetId:string)=>boolean;
   canPay: (actor: Combatant, cost: number, kind?: PlayerActionKind) => boolean;
@@ -124,7 +130,7 @@ export interface BoardClassContext {
 }
 
 /** Existing active class features; prefer resolver transactions when supported. */
-export function createBoardClassActions({ activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
+export function createBoardClassActions({ activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
   const castElementalBlast=createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round});
   const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',damageType?:string,free=false,secondWind=false)=>{
     const actor=activeCombatant;if(!actor||cannotAct(actor)||hasCondition(actor,'Raging')||hasCondition(actor,'Fatigued')||free&&(!actor.quickTemperAvailable||!canQuickTemper(actor.heavyArmor,actor.conditions))||!free&&!canPay(actor,1))return;
@@ -151,6 +157,39 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
+    if(isTimberSentinelFeat(feat)){
+      if(!canPay(activeCombatant,2))return;
+      const input=window.prompt('Timber Sentinel: choose an unoccupied grid square x,y (zero-based).');if(input===null)return;const [x,y]=input.split(',').map(Number);if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return;
+      if(!tryNativeAbility?.({kind:'timber-sentinel',aim:{x,y}})){setAdjNote('Timber Sentinel requires an active wood aura and an unoccupied square within 30 feet.');setShowAdjudicate(true);}
+      return;
+    }
+    if(isFreshProduceFeat(feat)){
+      const recipient=selectedTarget??activeCombatant;
+      if(!canPay(activeCombatant,1)||!tryNativeAbility?.({kind:'fresh-produce',targetId:recipient.id})){setAdjNote('Fresh Produce requires an active wood aura, free hand and an ally in the aura.');setShowAdjudicate(true);}
+      return;
+    }
+    if(isOceansBalmFeat(feat)){
+      const recipient=selectedTarget??activeCombatant;
+      if(!canPay(activeCombatant,1)||!tryNativeAbility?.({kind:'oceans-balm',targetId:recipient.id})){setAdjNote('Ocean’s Balm requires a willing living creature within touch range, active aura and a free hand.');setShowAdjudicate(true);}
+      return;
+    }
+    const impulseKinds=saveImpulseKinds(feat);
+    if(impulseKinds.length){
+      if(!selectedTarget&&!impulseKinds.includes('tremor')&&!impulseKinds.includes('flying-flame')&&!impulseKinds.includes('winters-clutch')&&!impulseKinds.includes('scorching-column')){setAdjNote('Select a creature to aim the impulse area.');setShowAdjudicate(true);return;}
+      if(!canPay(activeCombatant,2)||!activeCombatant.kineticAuraActive)return;
+      const kind=impulseKinds.includes('tidal-hands')?(window.confirm('Use one 30-foot cone? Cancel for two separate 15-foot cones.')?'tidal-hands':'tidal-hands-split'):impulseKinds.length===2?(window.confirm('Use a 15-foot cone of shards? Cancel for a 30-foot line of spines.')?'shard-strike-shards':'shard-strike-spines'):impulseKinds[0];
+      let aim=selectedTarget?{x:selectedTarget.x,y:selectedTarget.y}:undefined;
+      if(['tremor','winters-clutch','scorching-column'].includes(kind)){const input=window.prompt(feat.name+' burst center: enter zero-based grid x,y',aim?aim.x+','+aim.y:'');if(input===null)return;const [x,y]=input.split(',').map(Number);if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return;aim={x,y};}
+      let path:SaveImpulseChoice['path'];
+      if(kind==='flying-flame'){const input=window.prompt('Enter the flight path as consecutive grid squares x,y separated by semicolons, up to 30 feet.');if(!input?.trim())return;path=input.split(';').map(p=>{const [x,y]=p.split(',').map(Number);return {x,y};});if(path.some(p=>!Number.isSafeInteger(p.x)||!Number.isSafeInteger(p.y)))return;aim=path.at(-1);}
+      if(!aim||!['tremor','winters-clutch','scorching-column'].includes(kind)&&aim.x===activeCombatant.x&&aim.y===activeCombatant.y)return;
+      const choice:SaveImpulseChoice={kind,aim,...(path?{path}:{})};
+      if(kind==='tidal-hands-split'){const input=window.prompt('Second cone direction: enter grid x,y (zero-based), away from the first cone.');if(input===null)return;const [x,y]=input.split(',').map(Number);if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return;choice.aim2={x,y};}
+      const clock={encounterId:encounter.id,round};
+      if(kind.startsWith('shard-strike-')){const metals=(['acid','electricity','piercing'] as const).filter(metalType=>!!saveImpulseDefinition(activeCombatant,clock,{kind,metalType}));if(metals.length){const picked=window.prompt('Optional retaliation: '+metals.join(', ')+' (blank to decline)','');if(metals.includes(picked as typeof metals[number]))choice.metalType=picked as typeof metals[number];}}
+      if(!tryNativeAbility?.(choice)){setAdjNote(feat.name+' requires legal area geometry, active kinetic aura and supported save recipients.');setShowAdjudicate(true);}
+      return;
+    }
     if(handleAdditionalClassAction(feat,activeCombatant,{boardStrikeGeometry,selectedTarget,encounter,tileMap,lightSources,darknessZones,storedCombatants,setCombatants,pushLog,round,dispatchBoardTransaction,pilotSequence}))return;
     if(key==='champion_aura'){
       if(activeCombatant.className?.toLowerCase()!=='champion'||!canPay(activeCombatant,1)||combatActionRestrictions(activeCombatant,{id:'champion:aura',traits:['concentrate']}).length)return;

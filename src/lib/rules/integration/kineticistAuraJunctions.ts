@@ -1,16 +1,71 @@
-import type {Combatant,GridTile} from '../../../types/pf2e';
+import type {Combatant,GridTile,WeaponAttack} from '../../../types/pf2e';
+import {lookupEquipment} from '../../equipmentCompendium';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
-import {ownsFirstThresholdJunction} from './kineticistJunctions';
+import {ownsFirstThresholdJunction,junctionSuppressed} from './kineticistJunctions';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {refreshScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEffects';
+import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
+import {occupiedSquareKeys,getTileElevationFt} from '../combat/gridGeometry';
 import type {NumericModifier} from '../resolution/modifiers';
+/** A single live aura geometry check, independent of the relationship
+ * policy for the particular junction. Source and recipient never acquire a
+ * permanent defense mutation. */
+export function kineticAuraContains(owner:Combatant,target:Combatant,tiles:Map<string,GridTile>,element:'air'|'earth'|'fire'|'metal'|'water'|'wood'){
+ return !owner.defeated&&owner.currentHp>0&&owner.kineticAuraActive&&!owner.conditions.some(c=>c.name==='Unconscious')&&
+ ownsFirstThresholdJunction(owner,element,'aura')&&!junctionSuppressed(owner,element,'aura')&&!target.defeated&&!target.mergedFamiliar&&
+ (owner.id===target.id||creatureDistanceFt(owner,target)<=10&&!checkCreatureLine(owner,target,tiles).blocked);
+}
+const metals=new Set(['metal','iron','steel','adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','siccatite','abysium','inubrix','noqual']);
+const materialKey=(v:unknown)=>typeof v==='string'?v.trim().toLowerCase().replace(/\s+/g,'-'):'';
+function explicitMetalMaterial(material:unknown){return metals.has(materialKey(typeof material==='object'&&material!==null?(material as {type?:unknown}).type:material));}
+export function metalAuraWeapon(weapon:WeaponAttack):boolean{
+ if(weapon.weaponCategory==='unarmed'||weapon.traits.some(t=>materialKey(t)==='unarmed'))return false;
+ if(weapon.traits.some(t=>materialKey(t)==='metal')||weapon.damageSourceInventory?.materials?.some(explicitMetalMaterial))return true;
+ const record=weapon.equipmentSourceId?lookupEquipment(weapon.equipmentSourceId):undefined;
+ return record?.type==='weapon'&&(record.t.includes('metal')||explicitMetalMaterial(record.stats.material));
+}
+function metalAuraArmor(target:Combatant):boolean{
+ if(target.traits?.some(t=>materialKey(t)==='metal'))return true;
+ const armor=target.armorCheck?.sourceId?lookupEquipment(target.armorCheck.sourceId):undefined;
+ if(!armor||armor.type!=='armor'||target.wearingArmor===false)return false;
+ const material=armor.stats.material;
+ // Chain and plate are published armor groups made from metal unless the
+ // actual material is explicitly replaced. Unknown armor is not guessed.
+ return explicitMetalMaterial(material)||armor.t.includes('metal')||
+ (!materialKey(typeof material==='object'&&material!==null?(material as {type?:unknown}).type:material)&&['chain','plate'].includes(armor.group??''));
+}
+function metalAuraPenalty(actor:Combatant,state:readonly Combatant[],tiles:Map<string,GridTile>):NumericModifier[]{
+ return state.some(owner=>owner.side!==actor.side&&kineticAuraContains(owner,actor,tiles,'metal'))?[{source:'class-features:21JjdNW0RQ2LfaH3:metal-aura',type:'status',value:-1}]:[];
+}
+export function metalAuraACModifiers(actor:Combatant,state:readonly Combatant[],tiles:Map<string,GridTile>):NumericModifier[]{
+ return metalAuraArmor(actor)?metalAuraPenalty(actor,state,tiles):[];
+}
+export function metalAuraAttackModifiers(actor:Combatant,weapon:WeaponAttack,state:readonly Combatant[],tiles:Map<string,GridTile>):NumericModifier[]{
+ return metalAuraWeapon(weapon)?metalAuraPenalty(actor,state,tiles):[];
+}
+export function kineticAuraDamageDefenses(state:readonly Combatant[],target:Combatant,source:Combatant|undefined,context:DamageSourceContext|undefined,tiles:Map<string,GridTile>,direct:boolean){
+ const traits=new Set(context?.directEffectTraits?.map(t=>t.trim().toLowerCase())??[]);
+ const fire=direct&&source&&source.side!==target.side&&traits.has('fire')&&traits.has('impulse')&&kineticAuraContains(source,target,tiles,'fire')?Math.max(1,Math.floor(source.level/2)):0;
+ const water=Math.max(0,...state.filter(owner=>kineticAuraContains(owner,target,tiles,'water')).map(owner=>Math.floor(owner.level/2)));
+ return {weaknesses:fire?[{type:'fire',value:fire}]:[],resistances:water?[{type:'fire',value:water}]:[]};
+}
+/** Direction-sensitive terrain; evaluate the new footprint squares rather
+ * than painting an unconditional difficult-terrain circle. */
+export function earthAuraDifficultStep(actor:Combatant,from:{x:number;y:number},to:{x:number;y:number},state:readonly Combatant[],tiles:Map<string,GridTile>):boolean{
+ const previous=new Set(occupiedSquareKeys({...actor,...from}));
+ const entered=occupiedSquareKeys({...actor,...to}).filter(k=>!previous.has(k));
+ return state.some(owner=>owner.side!==actor.side&&entered.some(key=>{
+  const [x,y]=key.split(',').map(Number);
+  const next={...actor,x,y,size:'Medium' as const,spaceSquares:1,mountedOnId:undefined,mountedWidth:undefined,zFt:getTileElevationFt(x,y,tiles)};
+  const prior={...next,x:x+from.x-to.x,y:y+from.y-to.y,zFt:getTileElevationFt(x+from.x-to.x,y+from.y-to.y,tiles)};
+  return kineticAuraContains(owner,next,tiles,'earth')&&creatureDistanceFt(owner,next)>creatureDistanceFt(owner,prior);
+ }));
+}
 const AIR_AURA='class-features:X11Y3T1IzmtNqGMV:air-aura-turn';
 const WOOD_AURA='class-features:8X8db58vKx21L0Dr:wood-aura-turn';
 export function kineticAuraJunctionReaches(owner:Combatant,target:Combatant,tiles:Map<string,GridTile>,element:'air'|'wood'){
- return !owner.defeated&&owner.currentHp>0&&owner.kineticAuraActive&&!owner.conditions.some(c=>c.name==='Unconscious')&&
- ownsFirstThresholdJunction(owner,element,'aura')&&!target.defeated&&!target.mergedFamiliar&&target.side===owner.side&&
- (owner.id===target.id?element==='air':creatureDistanceFt(owner,target)<=10&&!checkCreatureLine(owner,target,tiles).blocked);
+ return target.side===owner.side&&(owner.id!==target.id||element==='air')&&kineticAuraContains(owner,target,tiles,element);
 }
 /** The recipient's clock owns the acquired benefit; leaving the aura or the
  * source losing its aura later in the turn does not undo the grant. */
@@ -32,5 +87,6 @@ export function grantKineticAuraTurnStart(state:readonly Combatant[],startIds:re
  });
 }
 export function kineticAirAuraSpeedModifiers(actor:Combatant):NumericModifier[]{
- return (actor.sourceScopedEffects??[]).flatMap(row=>row.sourceId===AIR_AURA&&row.ownerId===actor.id&&row.option==='land-fly-speed'&&isValidScopedEffect(row)&&row.duration.kind==='turns'&&row.duration.actorId===actor.id&&row.duration.boundary==='end'&&row.duration.remaining===1?[{source:AIR_AURA+':'+row.targetId,type:'status' as const,value:10}]:[]);
+ const self=actor.kineticAuraActive&&!actor.defeated&&actor.currentHp>0&&!actor.conditions.some(c=>c.name==='Unconscious')&&ownsFirstThresholdJunction(actor,'air','aura')&&!junctionSuppressed(actor,'air','aura')?[{source:AIR_AURA+':'+actor.id,type:'status' as const,value:10}]:[];
+ return [...self,...(actor.sourceScopedEffects??[]).flatMap(row=>row.targetId!==actor.id&&row.sourceId===AIR_AURA&&row.ownerId===actor.id&&row.option==='land-fly-speed'&&isValidScopedEffect(row)&&row.duration.kind==='turns'&&row.duration.actorId===actor.id&&row.duration.boundary==='end'&&row.duration.remaining===1?[{source:AIR_AURA+':'+row.targetId,type:'status' as const,value:10}]:[])];
 }

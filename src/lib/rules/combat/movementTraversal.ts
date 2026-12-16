@@ -1,3 +1,4 @@
+import {earthAuraDifficultStep} from '../integration/kineticistAuraJunctions';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {gorillaPoundClimbSpeed} from './monkFeatRules';
 import {ignoresClassFeatTerrain,classFeatAthleteSpeedFraction} from './classFeatPassives';
@@ -31,12 +32,13 @@ export interface MovementTraversalProfile {
  rugged:boolean;
  waterSprintSurface?:boolean;
  temporaryDifficult?:ReadonlySet<string>;
+ earthAuraState?:readonly Combatant[];
 }
 export function movementTraversalProfile(actor:Combatant,mode:ReachableMovementMode,state?:readonly Combatant[],encounter?:CombatEncounterData,tiles?:Map<string,GridTile>):MovementTraversalProfile{
  const flying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
  const blind=conditionTerrain(projectCombatConditions(actor),true)==='difficult';
  const temporaryDifficult=!flying&&state&&encounter&&tiles?(mode==='swim'?waterAuraDifficultKeys(actor,state,tiles):temporaryTerrainMovementKeys(state,encounter,tiles)):undefined;
- return {mode,flying,blind,temporaryDifficult,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&occupiedSquareKeys(actor).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
+ return {mode,flying,blind,temporaryDifficult,earthAuraState:!flying?state:undefined,rugged:!flying&&!blind&&(mode==='step'||mode==='stride'||mode==='sneak')&&occupiedSquareKeys(actor).length===1&&(hasReviewedRuggedTravel(actor)||mode==='stride'&&activeClassStance(actor)==='Dragon Stance')};
 }
 type Point={x:number;y:number};
 /** Single terrain-cost primitive shared by search and live square traversal.
@@ -48,6 +50,7 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
  const previous=new Set(occupiedSquareKeys({...actor,...from}));
  const entered=occupiedSquareKeys({...actor,...to}).filter(k=>!previous.has(k));
  const tiles=entered.map(k=>tileMap.get(k));
+ const earthDifficult=!!profile.earthAuraState&&earthAuraDifficultStep(actor,from,to,profile.earthAuraState,tileMap);
  const currElev=getTileElevationFt(from.x,from.y,tileMap),nextElev=getTileElevationFt(to.x,to.y,tileMap);
  const deltas=entered.map(k=>(tileMap.get(k)?.elevationFt??0)-currElev);
  const up=Math.max(nextElev-currElev,...deltas),down=Math.min(nextElev-currElev,...deltas);
@@ -69,8 +72,8 @@ export function movementTraversalStep(actor:Combatant,from:Point,to:Point,tileMa
    if(tiles.some(t=>t?.terrain==='greater_difficult')){
      if(mode==='step'&&!difficultStep&&!paidDifficultStep)return;
      if(!difficultStep)cost+=10;
-   }else if(entered.some(k=>profile.temporaryDifficult?.has(k))||tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t)&&!ignoresMonsterTerrain(actor,t)&&!ignoresClassFeatTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim'&&!profile.waterSprintSurface&&!(wades&&t.shallowWater===true)&&!ignoresClassFeatTerrain(actor,t))||blind){
-     if(rugged&&!ruggedUsed&&!entered.some(k=>profile.temporaryDifficult?.has(k))&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
+   }else if(earthDifficult||entered.some(k=>profile.temporaryDifficult?.has(k))||tiles.some(t=>(t?.terrain==='difficult'&&!ignoresRangerTerrain(actor,t)&&!ignoresAncestryTerrain(actor,t)&&!ignoresMonsterTerrain(actor,t)&&!ignoresClassFeatTerrain(actor,t))||t?.terrain==='water'&&mode!=='swim'&&!profile.waterSprintSurface&&!(wades&&t.shallowWater===true)&&!ignoresClassFeatTerrain(actor,t))||blind){
+     if(rugged&&!ruggedUsed&&!earthDifficult&&!entered.some(k=>profile.temporaryDifficult?.has(k))&&tiles.length===1&&tiles[0]?.terrain==='difficult'&&up===0&&down===0)ruggedUsed=true;
      else if(mode==='step'&&!difficultStep&&!paidDifficultStep)return;
      else if(!difficultStep)cost+=5;
    }else if(enemyAtNext&&mode==='tumble')cost+=5;

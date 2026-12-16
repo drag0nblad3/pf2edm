@@ -1,3 +1,4 @@
+import {metalJunctionTypes,type MetalJunctionType} from './kineticistJunctions';
 import {EXTRACT_ELEMENT} from './kineticistExtractElement';
 import type {Combatant,EnemyAbility,SaveKey,SpellSaveOutcomes,SpellEntry} from '../../../types/pf2e';
 import type {Json,RuleSource} from '../core/contracts';
@@ -45,7 +46,7 @@ export interface ReviewedSaveAbility {
 }
 /** Trusted player-derived definition; only a native ownership binder may supply one. */
 export type OwnedDoseConsumption={sourceId:string;applicationId:string;expiresAtSeconds:number};
-export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'|'authoredIndex'>&{owner:'player';consumeDose?:OwnedDoseConsumption};
+export type OwnedSaveAbility=Omit<ReviewedSaveAbility,'revision'|'fingerprint'|'creatureId'|'nativeAbility'|'review'|'authoredIndex'>&{owner:'player';consumeDose?:OwnedDoseConsumption;impulseJunction?:'fire'|'earth'|'wood'|'metal';metalJunctionType?:MetalJunctionType};
 export type SaveAbility=ReviewedSaveAbility|OwnedSaveAbility;
 export const isEnemySaveSpell=(d:SaveAbility):d is ReviewedSaveAbility & {nativeAbility:EnemyAbility & {type:'spell';spell:SpellEntry}}=>'nativeAbility' in d&&!!d.nativeAbility&&d.nativeAbility.type==='spell'&&!!d.nativeAbility.spell;
 export const isOwnedSaveAbility=(d:SaveAbility):d is OwnedSaveAbility=>Object.hasOwn(d,'owner');
@@ -56,7 +57,7 @@ const positive=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeIntege
 const str=(s:unknown):s is string=>typeof s==='string'&&s.trim()===s&&s.length>0;
 const traits=new Set(['auditory','visual','mental','fear','concentrate','manipulate','incapacitation','magical','arcane','divine','occult','primal','emotion','fire','cold','electricity','acid','sonic','poison','air','water','earth','wood','metal','light','darkness','force','spirit','vitality','void','mindshift','psyche','psychic',
  // Settled by the shared save outcome's nonlethal knockout (Daze).
- 'nonlethal','impulse','kineticist']);
+ 'nonlethal','impulse','kineticist','overflow']);
 const types=new Set(['acid','bleed','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void']);
 // A final signed flat adjustment is also used for acquired Weak/Elite
 // offensive abilities. The same rollFormula parser settles it before DoS.
@@ -66,10 +67,13 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  const raw:unknown=d;
  if(!record(raw))return 'Incomplete or unknown ability fields';
  const common=['id','source','frequency','actions','traits','save','dc','magical','target','damage','outcomes',...(Object.hasOwn(raw,'timedPenalty')?['timedPenalty']:[]),...(Object.hasOwn(raw,'occupiedAffliction')?['occupiedAffliction']:[]),...(Object.hasOwn(raw,'excludeSourceRoot')?['excludeSourceRoot']:[]),...(Object.hasOwn(raw,'requiresVisualOrigin')?['requiresVisualOrigin']:[]),...(Object.hasOwn(raw,'excludeRecipientTrait')?['excludeRecipientTrait']:[])];
- if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...(Object.hasOwn(raw,'consumeDose')?['consumeDose']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
+ if(!exact(raw,isOwnedSaveAbility(d)?[...common,'owner',...(Object.hasOwn(raw,'consumeDose')?['consumeDose']:[]),...(Object.hasOwn(raw,'impulseJunction')?['impulseJunction']:[]),...(Object.hasOwn(raw,'metalJunctionType')?['metalJunctionType']:[])]:[...common,'revision','fingerprint','creatureId','nativeAbility','review',...(Object.hasOwn(d,'authoredIndex')?['authoredIndex']:[])]))return 'Incomplete or unknown ability fields';
  if(!str(d.id)||!d.source||!str(d.source.id)||!str(d.source.name)||d.id!==d.source.id)return 'Missing source provenance';
  if(isOwnedSaveAbility(d)?d.owner!=='player'||(d.consumeDose?d.source.kind!=='item':d.source.kind!=='feat'):!str(d.revision)||!str(d.fingerprint)||!str(d.creatureId)||d.source.kind!=='creature'||!str(d.source.origin)||d.review!=='complete')return 'Missing source provenance';
  if(isOwnedSaveAbility(d)&&d.consumeDose){const p=d.consumeDose;if(!record(p)||!exact(p,['sourceId','applicationId','expiresAtSeconds'])||!str(p.sourceId)||!str(p.applicationId)||!Number.isSafeInteger(p.expiresAtSeconds)||p.expiresAtSeconds<0||d.frequency!=='unlimited')return 'Invalid source-owned dose consumption';}
+ if(d.traits?.includes('overflow')&&(!isOwnedSaveAbility(d)||!d.traits.includes('impulse')||!d.traits.includes('kineticist')))return 'Overflow requires a reviewed owned impulse';
+ if(isOwnedSaveAbility(d)&&d.impulseJunction!==undefined&&(!['fire','earth','wood','metal'].includes(d.impulseJunction)||!d.traits?.includes('impulse')||!d.traits.includes(d.impulseJunction)||d.actions<2))return 'Invalid owned impulse junction';
+ if(isOwnedSaveAbility(d)&&((d.impulseJunction==='metal')!==(d.metalJunctionType!==undefined)||d.metalJunctionType!==undefined&&!metalJunctionTypes.includes(d.metalJunctionType)))return 'Invalid Metal impulse choice';
  if(!validAbilityFrequency(d.frequency)||![1,2,3].includes(d.actions)||!['fortitude','reflex','will'].includes(d.save)||!positive(d.dc)||typeof d.magical!=='boolean')return 'Unsupported resource, check or review policy';
  if(!Array.isArray(d.traits)||!d.traits.every(t=>traits.has(t)||isEnemySaveSpell(d)&&t==='cantrip')||new Set(d.traits).size!==d.traits.length)return 'Unsupported ability traits';
  if(!(isOwnedSaveAbility(d))&&(!record(d.nativeAbility)||d.nativeAbility.actions!==d.actions||(!isEnemySaveSpell(d)&&(d.nativeAbility.spell!==undefined||d.nativeAbility.type==='spell'))||d.nativeAbility.type==='passive'||d.nativeAbility.saveType!==undefined&&d.nativeAbility.saveType!==d.save||d.nativeAbility.dc!==undefined&&d.nativeAbility.dc!==d.dc))return 'Native ability binding mismatch';
@@ -98,7 +102,7 @@ export function reviewedSaveAbilityIssue(d:SaveAbility):string|undefined{
  if(Object.hasOwn(raw,'excludeSourceRoot')&&(isOwnedSaveAbility(d)||d.target.kind!=='area'||!str(d.excludeSourceRoot)||d.excludeSourceRoot!==d.source.origin))return 'Unbound species exclusion';
  if(Object.hasOwn(raw,'requiresVisualOrigin')&&(isOwnedSaveAbility(d)||d.requiresVisualOrigin!==true||d.target.kind!=='area'||!d.traits.includes('visual')))return 'Invalid visual recipient requirement';
  if(Object.hasOwn(raw,'excludeRecipientTrait')&&(isOwnedSaveAbility(d)||d.target.kind!=='area'||!str(d.excludeRecipientTrait)||!(/^[a-z][a-z-]*$/).test(d.excludeRecipientTrait)))return 'Invalid recipient trait exclusion';
- const outcomeIssue=validateExplicitSaveOutcomes(d.outcomes);
+ const outcomeIssue=validateExplicitSaveOutcomes(d.outcomes,undefined,isOwnedSaveAbility(d)&&['kineticist:tidal-hands','kineticist:tidal-hands-split'].includes(d.id));
  if(outcomeIssue)return outcomeIssue;
  if(!d.damage.length&&Object.values(d.outcomes).some(o=>o.damageMultiplier!==0))return 'Missing outcome damage';
 }

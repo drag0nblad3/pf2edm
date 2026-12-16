@@ -1,3 +1,8 @@
+import {TIMBER_STRIKE,routeTimberStrike} from './nativeTimberStrike';
+import {TIMBER_SENTINEL} from './timberSentinelStock';
+import {FRESH_PRODUCE,EAT_PRODUCE,PICKUP_PRODUCE} from './freshProduceStock';
+import {OCEANS_BALM} from './kineticistHealingEffects';
+import {saveImpulseActionChoice} from './kineticistSaveImpulses';
 import {FORCE_FLING} from './magusForceFling';
 import {routeForceFling} from './nativeForceFling';
 import {THUNDEROUS_STRIKE,routeThunderousStrike} from './magusThunderousStrike';
@@ -75,6 +80,24 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    const c=choices?.blast as unknown as BlastActionChoice;
    if(!c)throw Error('Invalid pending blast choice');
    route=routeNativeBlast(snapshot,id,actorId,targetId,c,g,random,decision);
+ }else if(actionId===TIMBER_STRIKE){
+   if(targetIds.length||Object.keys(choices??{}).length!==2||typeof choices?.treeId!=='string'||typeof choices?.weaponId!=='string')throw Error('Invalid object Strike choice');
+   route=routeTimberStrike(snapshot,id,actorId,{kind:'timber-strike',treeId:choices.treeId,weaponId:choices.weaponId},g,random,decision);
+ }else if(actionId===TIMBER_SENTINEL){
+   if(targetIds.length||Object.keys(choices??{}).length!==2||typeof choices?.aimX!=='number'||typeof choices?.aimY!=='number')throw Error('Invalid tree placement');
+   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'timber-sentinel',aim:{x:choices.aimX,y:choices.aimY}},g,random,decision);
+ }else if(actionId===FRESH_PRODUCE){
+   if(targetIds.length!==1||Object.keys(choices??{}).length)throw Error('Invalid produce creation target');
+   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'fresh-produce',targetId},g,random,decision);
+ }else if(actionId===EAT_PRODUCE||actionId===PICKUP_PRODUCE){
+   if(targetIds.length!==1||Object.keys(choices??{}).length!==1||typeof choices?.pieceId!=='string')throw Error('Invalid produce item request');
+   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:actionId===EAT_PRODUCE?'eat-produce':'pickup-produce',targetId,pieceId:choices.pieceId},g,random,decision);
+ }else if(actionId===OCEANS_BALM){
+   if(targetIds.length!==1||Object.keys(choices??{}).length)throw Error('Invalid balm recipient');
+   route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'oceans-balm',targetId},g,random,decision);
+ }else if(saveImpulseActionChoice(actionId,{x:0,y:0})){
+   if(targetIds.length||Object.keys(choices??{}).length!==(actionId==='kineticist:tidal-hands-split'?4:actionId==='kineticist:flying-flame'?3:2)||typeof choices?.aimX!=='number'||typeof choices?.aimY!=='number')throw Error('Invalid impulse aim');
+   route=routePlayerSaveAbility(snapshot,id,actorId,saveImpulseActionChoice(actionId,{x:choices.aimX,y:choices.aimY},typeof choices.aim2X==='number'&&typeof choices.aim2Y==='number'?{x:choices.aim2X,y:choices.aim2Y}:undefined,Array.isArray(choices.path)?choices.path as {x:number;y:number}[]:undefined)!,g,random,decision);
  }else if(actionId===EXTRACT_ELEMENT){
    if(targetIds.length!==1||Object.keys(choices??{}).length)throw Error('Invalid Extract Element request');
    route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'extract',targetId},g,random,decision);
