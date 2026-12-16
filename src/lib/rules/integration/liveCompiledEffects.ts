@@ -1,3 +1,4 @@
+import {reconcileFreshProduceLinks} from '../../combatCarriedItems';
 import {grantTemporaryImmunity,temporaryImmunityActivity} from '../effects/temporaryImmunity';
 import {reduceLiveCondition} from '../combat/conditionState';
 import {isLiving} from '../../spellEffects';
@@ -133,7 +134,7 @@ export function advanceCombatOwnedEffects(actor:Combatant,event:DurationEvent):C
  const compiled=reconcileMutagenWeapons(reconcileCombatInventoryBulk(advanceLiveCompiledEvent(timed,event)));
  if(!compiled.sourceScopedEffects?.length)return compiled;
  const next=advanceScopedEffects(compiled.sourceScopedEffects,event);
- return {...compiled,sourceScopedEffects:next.active};
+ return reconcileFreshProduceLinks({...compiled,sourceScopedEffects:next.active});
 }
 export function tickCombatOwnedEffects(actor:Combatant,ownerIds:readonly string[],boundary:'start'|'end'):Combatant{
  return [...new Set(ownerIds)].reduce((state,actorId)=>advanceCombatOwnedEffects(state,{kind:'turn',actorId,boundary}),actor);
