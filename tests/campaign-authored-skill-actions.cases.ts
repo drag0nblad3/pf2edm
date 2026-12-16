@@ -395,3 +395,22 @@ for(const context of ['decipher-writing-glimpsed','decipher-writing-sealed'] as 
  assert.notEqual(resolveExplorationCheck({...ancient,checkAction:'decipher-writing',skill:'religion'},[bard],'auto')?.label,'Bardic Lore');
  assert.notEqual(resolveDialogueCheck(impression,[thaumaturge],'auto')?.label,'Esoteric Lore');
 }
+
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',1),selectedFeats:[]});
+ const topic='case:feat-test';
+ const owner={...pc,daily:{...pc.daily,investigationCases:{active:[topic],dismissedToday:[]}},inventory:lockActor.inventory,skills:{...pc.skills,thievery:{profRank:2 as const,modifier:8}}};
+ const underworld=classifyImportedFeat('Underworld Investigator','Class',1),red=classifyImportedFeat('Eliminate Red Herrings','Class',1);
+ const owned={...owner,feats:[...owner.feats,underworld,red]};
+ const caseLock={...lock,investigationTopicId:topic};
+ const base=resolveExplorationCheck(caseLock,[owner],'auto');
+ assert.ok(base);
+ assert.equal(resolveExplorationCheck(caseLock,[owned],'auto')?.modifier,base.modifier+1);
+ assert.equal(resolveExplorationCheck({...caseLock,investigationTopicId:'unrelated'},[owned],'auto')?.modifier,base.modifier);
+ const history:ExplorationHotspot={id:'history-investigation',label:'Recall Knowledge',description:'Case clue',skill:'society',checkAction:'recall-knowledge-ancient-history',isSecret:true,dc:40,investigationTopicId:topic,outcomes:{success:'Known',failure:'Unknown',criticalFailure:'False'}};
+ const check=resolveExplorationCheck(history,[owned],'auto');
+ assert.ok(check);
+ assert.equal(resolveExplorationAttempt(history,check,()=>1)?.check?.degree,'failure');
+ assert.equal(resolveExplorationAttempt({...history,investigationTopicId:'other'},check,()=>1)?.check?.degree,'criticalFailure');
+ assert.equal(resolveExplorationAttempt(history,resolveExplorationCheck(history,[owner],'auto'),()=>1)?.check?.degree,'criticalFailure');
+}

@@ -244,3 +244,30 @@ for(const element of ['air','water'] as const){
   }
  }
 }
+
+import {blastDamageTypes} from '../src/lib/playerRules';
+import {classifyImportedFeat as versatileFeatRecord} from '../src/lib/pf2eCompendium';
+{
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',1),subclassName:'Fire Gate'});
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:1,y:1};
+ const base={...actor,feats:actor.feats?.filter(f=>f.name!=='Versatile Blasts')};
+ const feat=versatileFeatRecord('Versatile Blasts','Class',1);
+ const owned={...base,feats:[...(base.feats??[]),feat]};
+ assert.equal(feat.publishedFeatSourceId,'feats:DSN8HoWGaf42eyxY');
+ assert.deepEqual(blastDamageTypes(base,'fire'),['fire']);
+ for(const [element,type] of [['air','cold'],['earth','poison'],['fire','cold'],['metal','electricity'],['water','acid'],['wood','poison']] as const)
+  assert.ok(blastDamageTypes(owned,element).includes(type));
+ assert.deepEqual(blastDamageTypes({...owned,className:'Fighter'},'fire'),['fire']);
+ const foe={...base,id:'versatile-target',side:'enemy' as const,x:2,y:1,ac:5,currentHp:100,maxHp:100,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:['fire'],reactionAvailable:false};
+ const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const cast=(a:typeof base,element:'fire'|'earth',damageType:string)=>routeNativeBlast(initialCombatantSnapshot([a,foe]),'versatile-test',a.id,foe.id,{element,damageType,mode:'melee',cost:1,channel:false},g,{next:()=>0.99});
+ const result=cast(owned,'fire','cold');
+ assert.equal(result.kind,'native');
+ if(result.kind==='native'){
+  assert.equal(result.result.status,'completed');
+  assert.ok(result.result.snapshot.state.find(c=>c.id===foe.id)!.currentHp<100);
+  assert.equal(result.result.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,2);
+ }
+ for(const rejected of [cast(base,'fire','cold'),cast(owned,'earth','poison')])
+  assert.ok(rejected.kind!=='native'||rejected.result.status!=='completed');
+}
