@@ -1,11 +1,12 @@
-import type { Combatant, EnemyKnowledge, RecallQuestionKey, SaveKey } from '../../../types/pf2e';
+import type { EnemyKnowledge, RecallQuestionKey, SaveKey } from '../../../types/pf2e';
 import { formatMod } from '../../pf2eRules';
 import { mergeBound } from './enemyDeduction';
+import {borrowFalseCreatureFact,type RecallSubject} from './falseRecall';
 
 // ==================== True & False Answer Generators ====================
 
 export function buildTrueAnswer(
-  target: Combatant,
+  target: RecallSubject,
   question: RecallQuestionKey,
   isCrit: boolean
 ): { text: string; applyIntel: (intel: EnemyKnowledge) => EnemyKnowledge } {
@@ -202,52 +203,7 @@ export function buildTrueAnswer(
   }
 }
 
-/**
- * Generates plausible, question-matched misinformation on a Secret Critical Failure.
- * Never mutates mathematical deduction bounds (so true combat hits still override it honestly!),
- * and formats identically to a genuine Recall Knowledge entry.
- */
-export function buildFalseAnswer(target: Combatant, question: RecallQuestionKey): string {
-  const saveKeys: SaveKey[] = ['fortitude', 'reflex', 'will'];
-  const sortedSaves = [...saveKeys].sort((a, b) => target.saves[a] - target.saves[b]);
-  const highest = sortedSaves[2];
-  const lowest = sortedSaves[0];
-  const saveLabel = (k: SaveKey) => k.charAt(0).toUpperCase() + k.slice(1);
-
-  switch (question) {
-    case 'lowest_save':
-      return `Its weakest saving throw is ${saveLabel(highest)}.`;
-    case 'highest_save':
-      return `Its strongest saving throw is ${saveLabel(lowest)}.`;
-    case 'weaknesses':
-      return target.weaknesses && target.weaknesses.length > 0
-        ? 'It has no notable damage weaknesses.'
-        : target.falseRecallFact || 'It appears vulnerable to poison and cold iron.';
-    case 'resistances_immunities':
-      return (
-        target.falseRecallFact ||
-        'You recall it resists slashing blades and ignores mental effects.'
-      );
-    case 'special_abilities':
-      return (
-        target.falseRecallFact ||
-        (target.hasReactiveStrike
-          ? 'It lacks Reactive Strike and cannot punish movement past its reach.'
-          : 'Watch your footing — it is trained in Reactive Strike against any movement in reach.')
-      );
-    case 'defenses_ac': {
-      const wrongAc = target.ac >= 17 ? target.ac - 3 : target.ac + 3;
-      return `It appears ${wrongAc >= 18 ? 'heavily armored' : 'lightly armored'} (Base AC around ${wrongAc - 1}–${wrongAc + 1}).`;
-    }
-    case 'attacks_tactics':
-      return (
-        target.falseRecallFact ||
-        'It relies purely on melee bludgeoning strikes and has no ranged capability.'
-      );
-    case 'speed_senses': {
-      const fakeSpeed = target.speedFt >= 30 ? 20 : 35;
-      const fakeVision = target.vision === 'darkvision' ? 'Normal Vision (blind in darkness)' : 'Darkvision';
-      return `Speed ${fakeSpeed} ft · ${fakeVision}.`;
-    }
-  }
+/** Compatibility text view: no invented fallback if a contradictory donor is unavailable. */
+export function buildFalseAnswer(target:RecallSubject,question:RecallQuestionKey):string|undefined{
+ return borrowFalseCreatureFact(target,question)?.text;
 }

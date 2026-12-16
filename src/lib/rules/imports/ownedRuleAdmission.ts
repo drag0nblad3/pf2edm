@@ -61,6 +61,18 @@ const norm=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
 const book=(s:string)=>norm(s).replace(/^pathfinder /,'');
 // A source with a published class-choice prerequisite needs that authority
 // before its declarative rules can run. No rule values are duplicated here.
+// Archetype feats whose only default-on rule would otherwise be admitted
+// without their dedication. The dedication must be an owned, source-linked feat.
+// Its skill prerequisite (expert = rank 4 here) is checked on the actual
+// owner; an owner without rank facts fails closed.
+const archetypeRootPrerequisites=[{id:'feats:B4nuabUvA1rk7Hej',name:'Multilingual Cipher',root:'feats:u6SDVWbzHnBBPNMo',skill:'society',rank:4}] as const;
+type RankFacts={skillRanks?:Partial<Record<string,number>>;skills?:Partial<Record<string,number|{profRank?:number}>>};
+function ownsArchetypeRoot(owner:FeatOwner,g:typeof archetypeRootPrerequisites[number]){
+ const facts=owner as FeatOwner&RankFacts,stat=facts.skills?.[g.skill];
+ const rank=facts.skillRanks?.[g.skill]??(typeof stat==='object'?stat.profRank:undefined);
+ return typeof rank==='number'&&rank>=g.rank&&
+  (owner.feats??[]).some(f=>(f.sourceLink?.documentId??f.publishedFeatSourceId)===g.root&&(f.category==='Archetype'||f.category==='Feature'));
+}
 const classChoicePrerequisites=[{id:'feats:EOmTf95t03y4IGdp',name:'Draconic Arrogance',className:'barbarian',level:1,choice:/dragon instinct/i}] as const;
 function classChoiceFeatEligible(owner:FeatOwner,feat:NonNullable<FeatOwner['feats']>[number],g:typeof classChoicePrerequisites[number]){
  return owner.side==='pc'&&!owner.masterCombatantId&&norm(owner.className??'')===g.className&&
@@ -238,6 +250,10 @@ export function defaultOwnedRules(owner:FeatOwner,overrides:ReadonlySet<string>,
   const classChoice=classChoicePrerequisites.find(g=>g.id===id);
   if(classChoice&&!classChoiceFeatEligible(owner,feat,classChoice)){
    invalid('owned-source-prerequisite','Required class choice or feat acquisition is not present');continue;
+  }
+  const archetypeRoot=archetypeRootPrerequisites.find(g=>g.id===id);
+  if(archetypeRoot&&!ownsArchetypeRoot(owner,archetypeRoot)){
+   invalid('owned-source-prerequisite','Required archetype dedication or skill rank is not present');continue;
   }
   if(feat.actions!==undefined&&feat.actions!=='passive'){
    invalid('owned-source-activation','Owned action requires an activation consumer');continue;
