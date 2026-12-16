@@ -11,6 +11,7 @@ import {collectShieldWeaponAdjustments} from './rules/integration/equipmentModeS
 import {bestialWeaponAvailable} from './rules/integration/bestialRage';
 import {ammunitionThaumaturgy} from './rules/integration/thaumaturge';
 import {normalizeTraits,hasTrait} from './rules/traits/traitRegistry';
+import type {NumericModifier} from './rules/resolution/modifiers';
 export function weaponHands(w:WeaponAttack):0|1|2{
  if(w.traits.some(t=>t.toLowerCase()==='unarmed'))return 0;
  return w.handsRequired??weaponUsageHands(w)?.held??1;
@@ -33,6 +34,17 @@ function heldShieldSource(actor:Pick<Combatant,'shield'|'shieldHeld'>){
  const shield=actor.shield;
  const source=shield?.equipmentSourceId?lookupEquipment(shield.equipmentSourceId):undefined;
  return actor.shieldHeld!==false&&source?.type==='shield'&&source.n===shield?.name?source:undefined;
+}
+/** Source-owned raised-shield FlatModifier. This is a contextual item
+ * candidate, not a permanent change to the sheet's Deception total. */
+export function raisedShieldSkillCandidates(actor:Pick<Combatant,'shield'|'shieldHeld'|'conditions'>,skill:string,action?:string):NumericModifier[]{
+ const source=heldShieldSource(actor),shield=actor.shield;
+ if(!source||!shield||actor.shieldHeld!==true||shield.currentHp<=(shield.brokenThreshold??Math.floor(shield.maxHp/2))||
+   !actor.conditions.some(c=>c.name==='Shield Raised')||skill!=='deception'||!['feint','basic:feint'].includes(action??''))return [];
+ if(source.id!=='equipment:IxuDS3POB6EH8TVN')return [];
+ const rules=lookupEquipmentSourceMechanics(source.id)?.system.rules;
+ if(!Array.isArray(rules)||!rules.some(r=>r?.key==='FlatModifier'&&r.selector==='deception'&&r.type==='item'&&r.value===1&&JSON.stringify(r.predicate)===JSON.stringify(['action:feint','self:shield:raised'])))return [];
+ return [{source:source.id+':raised-feint',type:'item',value:1}];
 }
 export function heldShieldSpeedPenalty(actor:Pick<Combatant,'shield'|'shieldHeld'>):number{
  const value=heldShieldSource(actor)?.stats.speedPenalty;
