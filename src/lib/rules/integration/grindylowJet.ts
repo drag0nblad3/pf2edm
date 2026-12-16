@@ -3,6 +3,7 @@ import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts
 import type {EffectHandler} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
 import {ownedSenseSource} from './publishedSenseSource';
+import dni from '../../../data/compendium/content-dni.json';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {waterFootprint} from '../combat/waterMovement';
 import {diagonalSteps,footprintStepFits,occupiedSquareKeys,canShareFootprint,tileKey} from '../combat/gridGeometry';
@@ -17,7 +18,13 @@ const source={id:GRINDYLOW_JET,kind:'creature' as const,name:'Jet',origin:root};
 const text='Published rule (manual unless separately automated): The grindylow moves up to 60 feet in a straight line through the water without triggering reactions.';
 const equal=(a:unknown,b:unknown)=>isJson(a)&&isJson(b)&&equalJson(a,b);
 export function ownsGrindylowJet(a:Combatant){
- return ownedSenseSource(a)?.id===root&&a.abilities?.filter(v=>v.name==='Jet'&&v.ruleSlug==='jet'&&v.actions===2&&v.type==='manual'&&v.description===text&&equal(v.traits,['move'])).length===1;
+ const published=ownedSenseSource(a);
+ const rows=published?.abilities?.filter(v=>v.name==='Jet')??[];
+ const owned=a.abilities?.filter(v=>v.name==='Jet'||v.ruleSlug==='jet')??[];
+ return published?.id===root&&dni.archiveRevision===a.monsterSaveRoot?.revision&&
+  !dni.entries.some(e=>e.status==='DNI'&&(e.id===root||('root' in e&&e.root===root&&'ability' in e&&e.ability==='Jet')))&&
+  rows.length===1&&rows[0].action==='action'&&rows[0].actions===2&&equal(rows[0].traits,['move'])&&text==='Published rule (manual unless separately automated): '+rows[0].text&&
+  owned.length===1&&owned[0].name==='Jet'&&owned[0].ruleSlug==='jet'&&owned[0].actions===2&&owned[0].type==='manual'&&owned[0].description===text&&equal(owned[0].traits,['move']);
 }
 type Geometry=Pick<StrikeGeometry,'encounter'|'tileMap'|'turnOwnerId'>;
 type PathPoint={x:number;y:number};
