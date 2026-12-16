@@ -1,0 +1,45 @@
+import {equipmentWeaponRange,equipmentWeaponReload,searchEquipment,resolveEquipmentReference,type EquipmentRecord} from '../../lib/equipmentCompendium';
+import type {WeaponGroup} from '../../types/pf2e';
+import type {WeaponCatalogItem} from './types';
+
+// This is a conservative acquisition cohort, not a second combat executor.
+// Existing Strike, grip, damage, reload and maneuver primitives own the rules.
+// Do not admit special loading, free-hand, attachment, ancestry access, thrown
+// stock or other profiles here until their ordinary player acquisition works.
+const ordinaryTraits=/^(agile|finesse|monk|nonlethal|forceful|sweep|backswing|backstabber|reach|trip|shove|disarm|grapple|deadly-d(?:4|6|8|10|12)|fatal-d(?:8|10|12)|two-hand-d(?:6|8|10|12)|versatile-[bps])$/;
+const groups:readonly WeaponGroup[]=['axe','bow','club','crossbow','dart','flail','hammer','knife','pick','polearm','sling','spear','sword'];
+export function publishedBaseWeapon(record:EquipmentRecord):WeaponCatalogItem|undefined {
+ const {damage,runes,material,splashDamage,bonusDamage}=record.stats as {
+  damage?:{dice?:number;die?:string;damageType?:string};
+  runes?:{potency?:number;striking?:number;property?:unknown[]};
+  material?:{grade?:unknown;type?:unknown};
+  splashDamage?:{value?:number};bonusDamage?:{value?:number};
+ };
+ if(record.type!=='weapon'||record.l!==0||record.ra!=='common'||record.license!=='ORC'||
+    !record.baseItem||!['simple','martial','advanced'].includes(record.category??'')||
+    !groups.includes(record.group as WeaponGroup)||!record.t.every(t=>ordinaryTraits.test(t))||
+    damage?.dice!==1||!/^d(?:4|6|8|10|12)$/.test(damage.die??'')||
+    !['bludgeoning','piercing','slashing'].includes(damage.damageType??'')||
+    runes?.potency!==0||runes.striking!==0||!Array.isArray(runes.property)||runes.property.length!==0||
+    material?.grade!=null||material?.type!=null||(splashDamage?.value??0)!==0||(bonusDamage?.value??0)!==0)return;
+ const range=equipmentWeaponRange(record),reload=equipmentWeaponReload(record);
+ const hands=record.usage==='held-in-one-hand'?1:record.usage==='held-in-two-hands'?2:undefined;
+ if(!hands||reload===undefined||range===undefined&&reload!==0||
+    range!==undefined&&(record.group!=='crossbow'||reload!==1))return;
+ // Ambiguous names are not safe acquisition references; retain exact ID.
+ if(resolveEquipmentReference(undefined,[record.n],'weapon')?.id!==record.id)return;
+ return {id:record.baseItem,sourceId:record.id,name:record.n,category:record.category as WeaponCatalogItem['category'],
+  group:record.group as WeaponGroup,die:Number(damage.die!.slice(1)),damageType:damage.damageType!,
+  isRanged:range!==undefined,rangeIncrementFt:range,reachFt:record.t.includes('reach')?10:5,reload,hands,
+  traits:record.t.map(t=>t.replace(/-(?=d\\d|[bps]$)/,' '))};
+}
+export function additionalBaseWeapons(existing:readonly WeaponCatalogItem[]):WeaponCatalogItem[]{
+ const ids=new Set(existing.map(w=>w.id)),names=new Set(existing.map(w=>w.name.toLowerCase()));
+ const result:WeaponCatalogItem[]=[];
+ for(const source of searchEquipment({type:'weapon',maxLevel:0,commonOnly:true})){
+  const weapon=publishedBaseWeapon(source);
+  if(!weapon||ids.has(weapon.id)||names.has(weapon.name.toLowerCase()))continue;
+  ids.add(weapon.id);names.add(weapon.name.toLowerCase());result.push(weapon);
+ }
+ return result;
+}

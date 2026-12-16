@@ -47,6 +47,7 @@ export function mundaneWeaponProfile(item:WeaponCatalogItem, id:string, classNam
   return {
     id,
     name: item.name,
+    ...(item.sourceId?{equipmentSourceId:item.sourceId,sourceItemLevel:0}:{}),
     group: item.group,
     weaponCategory: item.category,
     attackBonus: contribution.attack + (weaponProf > 0 ? lvl + weaponProf : 0),
@@ -78,7 +79,7 @@ export function mundaneWeaponProfile(item:WeaponCatalogItem, id:string, classNam
  * Other acquired gear remains recorded for manual review, not a guessed Strike. */
 export function acquiredMundaneWeapon(pc:CharacterSheet, record:EquipmentRecord|undefined, name:string, id:string):WeaponAttack|undefined {
   const item=WEAPON_CATALOG.find(w=>w.name.toLowerCase()===name.toLowerCase()&&w.category!=='unarmed');
-  if(!item||!record||record.type!=='weapon'||record.l>0||record.n.toLowerCase()!==name.toLowerCase()||record.category!==item.category||record.group!==item.group)return;
+  if(!item||!record||item.sourceId&&item.sourceId!==record.id||record.type!=='weapon'||record.l>0||record.n.toLowerCase()!==name.toLowerCase()||record.category!==item.category||record.group!==item.group)return;
   if(pc.source!=='builder'||!classSourceFacts(pc.className)||unsupportedWeaponTraining(pc))return;
   const input={...item,equipmentSourceId:record.id};
   const rank=nativeAncestryWeaponRank(pc.className,pc.level,input,pc.feats,pc.fighterWeaponGroup,pc.subclass);

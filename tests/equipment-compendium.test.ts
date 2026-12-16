@@ -244,3 +244,31 @@ assert.equal(requiresPotencyCrystalTrigger({name:'Potency Crystal (Talisman)'}),
 assert.equal(requiresPotencyCrystalTrigger({name:'Potency Crystal'}),true);
 assert.equal(requiresPotencyCrystalTrigger({equipmentSourceId:'equipment:2RuepCemJhrpKKao',name:'Potency Crystal'}),false);
 assert.equal(requiresPotencyCrystalTrigger({name:'Other talisman'}),false);
+
+import {WEAPON_CATALOG} from '../src/data/characterBuilder/equipment';
+import {publishedBaseWeapon} from '../src/data/characterBuilder/publishedBaseWeapons';
+import {mundaneWeaponProfile,acquiredMundaneWeapon} from '../src/lib/inventoryWeapon';
+const expandedWeapons=WEAPON_CATALOG.filter(w=>w.sourceId);
+assert.ok(expandedWeapons.length>0);
+assert.equal(new Set(WEAPON_CATALOG.map(w=>w.id)).size,WEAPON_CATALOG.length);
+assert.equal(new Set(WEAPON_CATALOG.map(w=>w.name.toLowerCase())).size,WEAPON_CATALOG.length);
+for(const item of expandedWeapons){
+ const source=lookupEquipment(item.sourceId!)!;
+ assert.deepEqual(publishedBaseWeapon(source),item);
+ const profile=mundaneWeaponProfile(item,'base-weapon-probe','Fighter',1,{str:4,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+ assert.equal(profile.equipmentSourceId,source.id);
+ assert.equal(profile.potency,0);assert.equal(profile.striking,0);
+ assert.equal(profile.damageDie,item.die);assert.equal(profile.attackHands,item.hands);
+ assert.equal(profile.attackBonus,item.isRanged?7:9);
+}
+const expandedSpear=WEAPON_CATALOG.find(w=>w.name==='Longspear')!;
+assert.equal(expandedSpear.reachFt,10);assert.equal(expandedSpear.hands,2);
+const handCrossbow=WEAPON_CATALOG.find(w=>w.name==='Hand Crossbow')!;
+assert.equal(handCrossbow.rangeIncrementFt,60);assert.equal(handCrossbow.reload,1);
+assert.equal(publishedBaseWeapon(lookupEquipmentByName('Air Repeater')!),undefined);
+assert.equal(publishedBaseWeapon(lookupEquipmentByName('Blowgun')!),undefined);
+assert.equal(publishedBaseWeapon(lookupEquipmentByName('Gauntlet')!),undefined);
+const acquiredExpanded=acquiredMundaneWeapon({...starter,source:'builder',feats:[]},lookupEquipment(expandedSpear.sourceId!),expandedSpear.name,'wpn-inv-expanded');
+assert.equal(acquiredExpanded?.equipmentSourceId,expandedSpear.sourceId);
+assert.equal(acquiredExpanded?.reachFt,10);
+console.log('Source-backed ordinary base weapon acquisition regressions passed');

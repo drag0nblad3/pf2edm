@@ -1,6 +1,7 @@
 import type { WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from './types';
+import {additionalBaseWeapons} from './publishedBaseWeapons';
 
-export const WEAPON_CATALOG: WeaponCatalogItem[] = [
+const LEGACY_WEAPON_CATALOG: WeaponCatalogItem[] = [
   { id: 'shield_boss', category:'martial', name:'Shield Boss', group:'shield', die:6, damageType:'bludgeoning', isRanged:false, reachFt:5, reload:0, traits:['Attached to Shield'], hands:1 },
   { id: 'sling', category:'simple', name:'Sling', group:'sling', die:6, damageType:'bludgeoning', isRanged:true, rangeIncrementFt:50, reachFt:5, reload:1, traits:['Propulsive'], hands:1 },
   { id: 'heavy_crossbow', category:'simple', name:'Heavy Crossbow', group:'crossbow', die:10, damageType:'piercing', isRanged:true, rangeIncrementFt:120, reachFt:5, reload:2, traits:[], hands:2 },
@@ -29,6 +30,9 @@ export const WEAPON_CATALOG: WeaponCatalogItem[] = [
   { id: 'longbow', category: 'martial', name: 'Longbow', group: 'bow', die: 8, damageType: 'piercing', isRanged: true, rangeIncrementFt: 100, reachFt: 5, reload: 0, traits: ['Deadly d10', 'Volley 30 ft'], hands: 2 },
   { id: 'crossbow', category: 'simple', name: 'Crossbow', group: 'crossbow', die: 8, damageType: 'piercing', isRanged: true, rangeIncrementFt: 120, reachFt: 5, reload: 1, traits: ['Reload 1'], hands: 2 },
 ];
+
+// Preserve existing draft IDs and add source-backed mundane choices automatically.
+export const WEAPON_CATALOG:WeaponCatalogItem[]=[...LEGACY_WEAPON_CATALOG,...additionalBaseWeapons(LEGACY_WEAPON_CATALOG)];
 
 export const ARMOR_CATALOG: ArmorCatalogItem[] = [
   { id: 'unarmored', name: 'Unarmored', category: 'unarmored', acBonus: 0, dexCap: 10 },
