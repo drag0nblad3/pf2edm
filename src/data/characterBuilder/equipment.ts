@@ -1,6 +1,16 @@
 import type { WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from './types';
 
 export const WEAPON_CATALOG: WeaponCatalogItem[] = [
+  // Mundane favored weapons verified against the pinned equipment compendium.
+  { id: 'whip', category:'martial', name:'Whip', group:'flail', die:4, damageType:'slashing', isRanged:false, reachFt:10, reload:0, traits:["Disarm","Finesse","Nonlethal","Reach","Trip"], hands:1 },
+  { id: 'starknife', category:'martial', name:'Starknife', group:'knife', die:4, damageType:'piercing', isRanged:false, reachFt:5, reload:0, traits:["Agile","Deadly d6","Finesse","Thrown 20 ft","Versatile S"], hands:1 },
+  { id: 'trident', category:'martial', name:'Trident', group:'spear', die:8, damageType:'piercing', isRanged:false, reachFt:5, reload:0, traits:["Thrown 20 ft"], hands:1 },
+  { id: 'falchion', category:'martial', name:'Falchion', group:'sword', die:10, damageType:'slashing', isRanged:false, reachFt:5, reload:0, traits:["Forceful","Sweep"], hands:2 },
+  { id: 'greataxe', category:'martial', name:'Greataxe', group:'axe', die:12, damageType:'slashing', isRanged:false, reachFt:5, reload:0, traits:["Sweep"], hands:2 },
+  { id: 'glaive', category:'martial', name:'Glaive', group:'polearm', die:8, damageType:'slashing', isRanged:false, reachFt:10, reload:0, traits:["Deadly d8","Forceful","Reach"], hands:2 },
+  { id: 'scythe', category:'martial', name:'Scythe', group:'polearm', die:10, damageType:'slashing', isRanged:false, reachFt:5, reload:0, traits:["Deadly d10","Trip"], hands:2 },
+  { id: 'spiked_chain', category:'martial', name:'Spiked Chain', group:'flail', die:8, damageType:'slashing', isRanged:false, reachFt:5, reload:0, traits:["Disarm","Finesse","Trip"], hands:2 },
+  { id: 'katana', category:'martial', name:'Katana', group:'sword', die:6, damageType:'slashing', isRanged:false, reachFt:5, reload:0, traits:["Deadly d8","Two-Hand d10","Versatile P"], hands:1 },
   { id: 'shield_boss', category:'martial', name:'Shield Boss', group:'shield', die:6, damageType:'bludgeoning', isRanged:false, reachFt:5, reload:0, traits:['Attached to Shield'], hands:1 },
   { id: 'sling', category:'simple', name:'Sling', group:'sling', die:6, damageType:'bludgeoning', isRanged:true, rangeIncrementFt:50, reachFt:5, reload:1, traits:['Propulsive'], hands:1 },
   { id: 'heavy_crossbow', category:'simple', name:'Heavy Crossbow', group:'crossbow', die:10, damageType:'piercing', isRanged:true, rangeIncrementFt:120, reachFt:5, reload:2, traits:[], hands:2 },
