@@ -67,6 +67,21 @@ const prodigyPlan=prepareLearnSpell(prodigyCampaign,prodigy.id,option.sourceId,(
 const protectedFailure=settleLearnSpell(prodigyCampaign,prodigyPlan);
 assert.equal(protectedFailure.treasuryGp,100);
 assert.match(protectedFailure.downtimeLog![0].summary,/\(failure\)/);
+// Spellbook Prodigy grants Magical Shorthand without the level-2/expert
+// prerequisite; the existing trained-only elective rejection above remains.
+const noviceProdigy={...prodigy,level:1,skills:{...prodigy.skills,arcana:{modifier:7,profRank:2 as const}}};
+const noviceCampaign={...campaign,roster:[noviceProdigy]};
+const novicePlan=prepareLearnSpell(noviceCampaign,noviceProdigy.id,option.sourceId,()=>10,'2026-12-16')!;
+assert.ok(novicePlan);
+const noviceLearned=settleLearnSpell(noviceCampaign,novicePlan);
+assert.equal(noviceLearned.treasuryGp,99);
+assert.match(noviceLearned.downtimeLog![0].summary,/10 min.*criticalSuccess/);
+const foreign={...noviceProdigy,className:'Magus'};
+const foreignCampaign={...campaign,roster:[foreign]};
+const foreignPlan=prepareLearnSpell(foreignCampaign,foreign.id,option.sourceId,()=>10,'2026-12-16')!;
+assert.ok(foreignPlan);
+assert.equal(settleLearnSpell(foreignCampaign,foreignPlan).treasuryGp,98);
+
 
 import {dragonArcanaAccess} from '../src/lib/rules/spellcasting/dragonArcana';
 import {lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
