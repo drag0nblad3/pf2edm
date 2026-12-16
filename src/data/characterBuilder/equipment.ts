@@ -40,6 +40,8 @@ export const ARMOR_CATALOG: ArmorCatalogItem[] = [
   { id: 'chain_shirt', name: 'Chain Shirt', category: 'light', acBonus: 2, dexCap: 3 },
   { id: 'hide', name: 'Hide Armor', category: 'medium', acBonus: 3, dexCap: 2 },
   { id: 'breastplate', name: 'Breastplate', category: 'medium', acBonus: 4, dexCap: 1 },
+  { id:'chain_mail',name:'Chain Mail',category:'medium',acBonus:4,dexCap:1 },
+  { id:'splint_mail',name:'Splint Mail',category:'heavy',acBonus:5,dexCap:1 },
   { id: 'half_plate', name: 'Half Plate', category: 'heavy', acBonus: 5, dexCap: 1 },
   { id: 'full_plate', name: 'Full Plate', category: 'heavy', acBonus: 6, dexCap: 0 },
 ];
