@@ -34,7 +34,9 @@ import { IMPLEMENT_HAND_ID, selectedImplement, resolveImplementWeapon, esotericL
 import { projectHeritageDiehard } from '../integration/ancestryAuthority';
 import { characterAncestryResistances } from '../../ancestryHeritageRules';
 import {restoreMonsterHunterRewards} from '../integration/monsterHunter';
-import { spawnEncounterEnemies, applyPostSpawnExploration, finalizeEncounterInitiative } from './encounterEnemies';
+import {wildernessSpotterInitiative,unnaturalWildernessInitiative,lowLevelSkillSources} from '../exploration/lowLevelSkillFeats';
+import {projectExplorationTemporarySkill} from '../integration/temporaryMutagenSkills';
+import { encounterEnemySpawns, spawnEncounterEnemies, applyPostSpawnExploration, finalizeEncounterInitiative } from './encounterEnemies';
 import {settleOpeningDemoralize} from '../integration/openingDemoralize';
 import { resolveChampionCause } from '../progression/champion';
 import {expectedDiehardAcquisitions,deathThreshold} from '../integration/dyingState';
@@ -105,6 +107,7 @@ export function initializeEncounterWithExploration(
   const avoidNoticeRolls: Array<{ combatantId: string; pcName: string; stealthTotal: number }> = [];
   const repeatSpellPartyBuffs: Array<{ name: 'Courageous' | 'Blessed'; casterName: string }> = [];
 
+  const openingEnemyTraits=encounter.enemies.filter(e=>encounterEnemySpawns(e,flagSet)).map(e=>e.traits);
   party.forEach((pc, idx) => {
     const intended = encounter.pcSpawns[idx] ?? {
       x: Math.min(encounter.gridWidth - 2, 10 + idx),
@@ -133,16 +136,22 @@ export function initializeEncounterWithExploration(
 
     const armorCheck=nativeArmorCheckProfile(pc);
     let initiativeStatistic:Combatant['initiativeStatistic']='perception';
-    const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception',contextualItems:readonly NumericModifier[]=[])=>{
-      initiativeStatistic=statistic;
-      const die=d20();
+    const regionBonus=downed?[]:unnaturalWildernessInitiative(pc,encounter.naturalRegion,openingEnemyTraits);
+    let detectionInitiativeDelta=0;
+    const initiativeResult=(base:number,circ:number,statistic:InitiativeStatistic,contextualItems:readonly NumericModifier[],region:readonly NumericModifier[])=>{
       const cute=harmlesslyCuteInitiativeModifier({id:`comb-pc-${pc.id}`,sourceCharacterId:pc.id,side:'pc',playerAncestry:pc.ancestry,playerHeritage:pc.heritage,level:pc.level,feats:pc.feats},statistic);
       const owner={id:`comb-pc-${pc.id}`,side:'pc' as const,conditions,className:pc.className,playerSubclass:pc.subclass,playerSpecials:pc.specials};
       const skill=statistic==='warfare-lore'?undefined:statistic==='perception'?undefined:statistic;
       const conditionCandidates=statistic==='perception'?conditionModifiers(projectCombatConditions(owner),{kind:'check',selector:'perception',attribute:'wis',initiative:true}):skill?combatConditionCandidates(owner,skillPenaltyTag(skill)):combatConditionCandidates(owner,'skill-mental','int');
       const dose=statistic==='perception'?timedConsumablePerceptionModifiers(conditions,false):timedConsumableSkillModifiers(conditions,skill??'lore','initiative');
       const included=(dose.some(m=>m.type==='item')||contextualItems.some(m=>m.type==='item')||conditionCandidates.some(m=>m.type==='item'))&&statistic!=='warfare-lore'?(wornSkillStates.get(pc.id)?.included[statistic]??0):0;
-      const result=resolveInitiativeModifier(pc,base-included,[...conditionCandidates,...dose,...contextualItems,...(included?[{source:'worn:'+statistic,type:'item' as const,value:included}]:[]),{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
+      return resolveInitiativeModifier(pc,base-included,[...region,...conditionCandidates,...dose,...contextualItems,...(included?[{source:'worn:'+statistic,type:'item' as const,value:included}]:[]),{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
+    };
+    const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception',contextualItems:readonly NumericModifier[]=[])=>{
+      initiativeStatistic=statistic;
+      const die=d20();
+      const result=initiativeResult(base,circ,statistic,contextualItems,regionBonus);
+      detectionInitiativeDelta=statistic==='stealth'&&regionBonus.length?result.total-initiativeResult(base,circ,statistic,contextualItems,[]).total:0;
       const total=die+result.total;
       const observation={characterId:pc.id,combatantId:`comb-pc-${pc.id}`,statistic,die,total,result};
       initiativeObservations.push(observation);
@@ -167,7 +176,7 @@ export function initializeEncounterWithExploration(
       avoidNoticeRolls.push({
         combatantId: `comb-pc-${pc.id}`,
         pcName: pc.name,
-        stealthTotal: rolledInitTotal,
+        stealthTotal: rolledInitTotal-detectionInitiativeDelta,
       });
     } else if (activity === 'Follow the Expert') {
       if (avoidNoticeExpert && avoidNoticeExpert.id !== pc.id) {
@@ -176,7 +185,7 @@ export function initializeEncounterWithExploration(
         avoidNoticeRolls.push({
           combatantId: `comb-pc-${pc.id}`,
           pcName: pc.name,
-          stealthTotal: rolledInitTotal,
+          stealthTotal: rolledInitTotal-detectionInitiativeDelta,
         });
         explorationLogs.push({
           actorName: pc.name,
@@ -192,7 +201,12 @@ export function initializeEncounterWithExploration(
         });
       }
     } else {
-      rolledInitTotal = initiative(initBaseMod,initCircBonus);
+      const survival=projectExplorationTemporarySkill(pc,'survival')?.base??pc.skills?.survival?.modifier;
+      if(!downed&&wildernessSpotterInitiative(pc,encounter.naturalRegion)&&Number.isSafeInteger(survival)&&
+       initiativeResult(survival!,initCircBonus,'survival',[],regionBonus).total>initiativeResult(initBaseMod,initCircBonus,'perception',[],regionBonus).total){
+        rolledInitTotal=initiative(survival!,initCircBonus,'survival');
+        explorationLogs.push({actorName:pc.name,summary:'Initiative · Wilderness Spotter',detail:'Survival replaces Perception in the selected natural terrain.'});
+      }else rolledInitTotal = initiative(initBaseMod,initCircBonus);
     }
 
     if (activity === 'Defend') {
@@ -317,6 +331,7 @@ export function initializeEncounterWithExploration(
       perception: pc.perception,
       initiative: rolledInitTotal,
       initiativeStatistic,
+      naturalRegion:encounter.naturalRegion,
       saves: { ...pc.saves },
       wornSaveState:wornSaveStates.get(pc.id),
       wornSaveAcquisition:wornSaveAcquisitions.get(`comb-pc-${pc.id}`),
@@ -500,7 +515,7 @@ export function initializeEncounterWithExploration(
     if(!actor)continue;
     const warfare=warfareExpertiseInitiativeStatistic(actor,combatants,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources]);
     if(!warfare)continue;
-    const existing=old.result.trace.map(t=>t.modifier).filter(m=>m.source==='encounter:initiative');
+    const existing=old.result.trace.map(t=>t.modifier).filter(m=>m.source==='encounter:initiative'||m.source===lowLevelSkillSources.thatsNotNatural);
     const result=resolveInitiativeModifier(pc,warfare.base,[...existing,...warfare.modifiers,...combatConditionCandidates(actor,'skill-mental','int')],'warfare-lore');
     if(result.total<=old.result.total)continue;
     const observation:NativeInitiativeObservation={...old,statistic:'warfare-lore',result,total:old.die+result.total};

@@ -197,6 +197,29 @@ for(const d of [dockhandSwigDefinition,wispFeedDefinition]){
  assert.ok(conditionIndex>=0&&conditionIndex<d.effects.findIndex(e=>e.type===ABILITY_SPEND_EFFECT));
 }
 
+import {instantiateCreature} from '../src/lib/bestiary';
+import {applyHeftCrateChange} from '../src/lib/rules/integration/dockhandHeftCrate';
+for(const template of ['weak','elite'] as const){
+ const placement=instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'scaled-crate-dockhand',spawnX:1,spawnY:1});
+ const encounter={...crateEncounter,enemies:[placement],creatureTemplates:{[placement.id]:template}};
+ const actor=initializeCombatants([],encounter,[]).find(c=>c.side==='enemy')!;
+ const delta=template==='elite'?2:-2;
+ assert.ok(reviewedDockhandBottle(actor));
+ const wrong={...actor,effectiveCreatureTemplate:template==='elite'?'weak' as const:'elite' as const};
+ assert.equal(reviewedDockhandBottle(wrong),undefined);
+ const target={...crateTarget,saves:{fortitude:0,reflex:13+delta-15,will:0}};
+ const state=[actor,target];
+ const g={...crateGeometry,encounter,strike:{...crateGeometry.strike,encounter,turnOwnerId:actor.id}};
+ assert.equal(planHeftCrate(actor,state,encounter,crateTiles,crateChoice)?.dc,13+delta);
+ assert.equal(planHeftCrate(wrong,[wrong,target],encounter,crateTiles,crateChoice),undefined);
+ const result=dispatchCombatAction(initialCombatantSnapshot(state),heftCrateRequest('scaled-crate-'+template,actor.id,crateChoice),0,g,{next:()=>0.5});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state.find(c=>c.id===target.id)?.currentHp,100-(8+delta));
+ const receipt=result.snapshot.receipts[0].changes.find(c=>c.type==='dockhand.crate-damage')!;
+ assert.throws(()=>applyHeftCrateChange(state,{...receipt,data:{...receipt.data,amount:2*(12+delta)+1}}),/Invalid crate damage/);
+}
+
+
 // Existing Bosun activity uses the same native admission in tactical AI.
 {
  const encounter={...defenseEncounter('Bosun'),gridWidth:8,gridHeight:8,terrainTiles:[]};

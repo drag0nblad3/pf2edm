@@ -408,7 +408,55 @@ for(const [name,rank,condition] of [['Enfeeble',1,'Enfeebled'],['Fear',1,'Fright
  assert.equal(primitiveSpellRow(option.spell,{...caster,spellcasters:[]},2),undefined);
 }
 
- // Ordinary source-linked finite modifiers share the native cast/payment and
+// Focus spell opening profiles: ordinary cone geometry from the published range,
+// shared rank scaling, and initial condition degrees (unbound clauses stay partial).
+{
+ const lament=resolvePrimitiveSpell('Lament',1,'focus',3,true);
+ assert.equal(lament.targetType,'aoeCone');assert.equal(lament.areaRadiusFt,30);assert.equal(lament.manualOnly,false);
+ const row=primitiveSpellData.records.find(r=>r.name==='Lament')!;
+ const rankTwo=(row.profiles as Record<string,unknown>)['2'] as Array<{primitive:string;input?:{formula?:string}}>;
+ assert.equal(rankTwo[0].input?.formula,'2d8');
+ for(const [name,expected] of [['Censure Falsehoods','Sickened'],['Mycological Malady','Enfeebled']] as const){
+  const spell=resolvePrimitiveSpell(name,3,'focus',5,true);
+  assert.equal(spell.manualOnly,false,name);assert.ok(spell.saveOutcomes?.success.conditions.some(c=>c.name===expected),name);
+  const compiled=primitiveSpellData.records.find(r=>r.name===name)!;
+  assert.ok(compiled.manualFollowups?.length,name);
+ }
+}
+
+// Ranked focus defenses and separate immediate/persistent damage arithmetic.
+{
+ const grasp=primitiveSpellData.records.find(r=>r.name==='Withering Grasp')!;
+ const p=(grasp.profiles as Record<string,unknown>)['3'] as Array<{input:{branches?:Record<string,Array<{input:{packets:Array<{formula:string}>;persistent:Array<{formula:string}>;multiplier:number}}>>}}>;
+ const hit=p[1].input.branches!.success[0].input,crit=p[1].input.branches!.criticalSuccess[0].input;
+ assert.equal(hit.packets[0].formula,'3d12');assert.equal(hit.persistent[0].formula,'1d4+2');
+ assert.equal(crit.multiplier,2);assert.equal(crit.persistent[0].formula,'2d4+4');
+ const pit=primitiveSpellData.records.find(r=>r.name==='Embrace the Pit')!;
+ for(const [rank,value] of [[3,5],[4,5],[5,10]] as const){
+  const [step]=(pit.profiles as Record<string,unknown>)[String(rank)] as Array<{input:{defenses:Array<{defense:string;damageType:string;value:number}>}}>;
+  assert.deepEqual(step.input.defenses,['fire','poison'].map(damageType=>({defense:'resistance',damageType,value})));
+ }
+}
+
+// Rank-four focus spell opening programs retain explicit partial coverage.
+{
+ for(const [name,stat,type] of [['Confront Selves','will','mental'],['Hot Air','fortitude','fire']] as const){
+  const row=primitiveSpellData.records.find(r=>r.name===name)!;
+  assert.equal(row.focus,true);assert.ok(row.manualFollowups?.length,name);
+  for(const rank of [4,5,10]){
+   const steps=(row.profiles as Record<string,unknown>)[String(rank)] as Array<{primitive:string;input:{statistic?:string;formula?:string;type?:string;basic?:boolean;when?:{degree:string};then?:Array<{input:{name:string;value:number}} >}}>;
+   assert.equal(steps[0].input.statistic,stat);assert.equal(steps[0].input.basic,true);
+   assert.equal(steps.at(-1)?.input.formula,rank+'d6');assert.equal(steps.at(-1)?.input.type,type);
+   if(name==='Confront Selves')assert.deepEqual(steps.filter(s=>s.primitive==='composition.branch').map(s=>[s.input.when?.degree,s.input.then?.[0].input.name,s.input.then?.[0].input.value]),[['criticalFailure','Clumsy',1],['failure','Clumsy',1],['success','Clumsy',1]]);
+  }
+ }
+ const row=primitiveSpellData.records.find(r=>r.name==='Unsettling Knowledge')!;
+ const steps=(row.profiles as Record<string,unknown>)['4'] as Array<{primitive:string;input:{basic?:boolean;when?:{degree:string};then?:Array<{input:{name:string;duration:{value:number}}}>}}>;
+ assert.equal(steps[0].input.basic,false);
+ assert.deepEqual(steps.slice(1).map(s=>[s.input.when?.degree,s.input.then?.[0].input.name,s.input.then?.[0].input.duration.value]),[['criticalFailure','Fascinated',10],['failure','Fascinated',10],['success','Fascinated',1]]);
+ assert.ok(row.manualFollowups?.length);
+}
+// Ordinary source-linked finite modifiers share the native cast/payment and
  // effect owner rather than introducing a spell-specific runtime.
 for(const [name,rank,expected,stats] of [
  ['Heroism',3,1,['attack','perception','fortitude','reflex','will','athletics']],
@@ -455,3 +503,4 @@ for(const [name,rank,bonus,seconds] of [['Fleet Step',1,30,60],['Tailwind',1,10,
  assert.equal(group?.duration.kind,'turns');
  if(group?.duration.kind==='turns')assert.equal(group.duration.elapsedExpiresAtSeconds,100+seconds);
 }
+

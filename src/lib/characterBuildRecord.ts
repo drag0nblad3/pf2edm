@@ -39,6 +39,7 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
     if (Array.isArray(v) ? v.length > 0 : Boolean(v)) c[k] = Array.isArray(v) ? [...v] : v!;
   };
   set('Subclass', d.subclassName);
+  if(d.className==='Summoner'&&d.subclassName==='Dragon Eidolon')set('Dragon eidolon tradition',d.dragonBreathChoice?.tradition??'arcane');
   if(d.className==='Commander')set('Tactic folio', d.commanderTacticIds?.join(', '));
   set('Attuned apparitions (primary first)',d.animistApparitions);
   for(const choice of d.taggedClassChoices??[])set(choice.sourceId+':'+choice.flag,choice.value);

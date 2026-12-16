@@ -1,3 +1,4 @@
+import {verifiedTemplateModifier} from '../core/creatureTemplate';
 import {meleeReachFt} from '../combat/sizeEffects';
 import type {Combatant,GridTile,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest} from '../core/contracts';
@@ -24,7 +25,7 @@ export function reviewedGuardCrossbow(actor:Combatant):WeaponAttack|undefined{
  if(weapons.length!==1)return;
  const w=weapons[0],delta=w.attackBonus-6;
  if(w.name!=='Crossbow'||!w.isRanged||w.rangeIncrementFt!==120||w.reachFt!==5||w.reload!==1||w.damageType!=='piercing'||w.damageDice!==1||w.damageDie!==8||
- ![-2,0,2].includes(delta)||w.damageBonus!==delta||w.traits.length!==1||!['reload-1','reload 1'].includes(w.traits[0])||
+ verifiedTemplateModifier(actor.effectiveCreatureTemplate,delta)===undefined||w.damageBonus!==delta||w.traits.length!==1||!['reload-1','reload 1'].includes(w.traits[0])||
  w.propertyRunes.length||w.attackEffects?.length||w.damageComponents?.length!==1||w.damageComponents[0].formula!=='1d8'||w.damageComponents[0].type!=='piercing'||w.damageComponents[0].category)return;
  return w;
 }

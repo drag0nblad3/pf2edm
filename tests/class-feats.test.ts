@@ -676,3 +676,40 @@ assert.equal(genericHymn[1].tempHp,4);
 assert.equal(genericHymn[1].temporaryHpTurnDuration?.actorId,'singer');
 assert.equal(genericHymn[1].temporaryHpExpiresWith?.name,'Hymn of Healing');
 assert.equal(tickConditionDurations(genericHymn,['singer'],'start').combatants[1].tempHp,0);
+
+
+// Rank-three fixed class focus grants use the native acquisition path.
+// The prerequisite spell must already be owned, not merely named by a feat.
+import { appendClassFeatFocusGrants, reconcileClassFeatFocusGrants } from '../src/lib/rules/spellcasting/classFeatFocusGrants';
+import { resolveSpellEntry as resolveGrantSpell } from '../src/lib/pf2eCompendium';
+import type { SpellEntry as GrantSpellEntry } from '../src/types/pf2e';
+for (const row of [
+ {cls:'Magus',name:"Conjurer's Countermeasure",id:'spells:rtisvvvhkpZPdgXc',prerequisite:'Force Fang'},
+ {cls:'Monk',name:'Ki Cutting Sight',id:'spells:jrlCEw9rqBi4qU6g',prerequisite:'Inner Upheaval'},
+ {cls:'Ranger',name:"Ranger's Bramble",id:'spells:KktHf7zIAWOr499h',prerequisite:'Gravity Weapon'},
+] as const) {
+ const feat={...classifyImportedFeat(row.name,'Class',6),slot:'Class Feat 6'};
+ const prerequisite=resolveGrantSpell(row.prerequisite,1,'focus',6,true);
+ assert.ok(prerequisite.isFocus,row.prerequisite);
+ const absent:GrantSpellEntry[]=[];
+ appendClassFeatFocusGrants(row.cls,6,[feat],absent);
+ assert.equal(absent.length,0,row.name+' requires prior focus spell');
+ const known=[prerequisite];
+ appendClassFeatFocusGrants(row.cls,5,[feat],known);
+ appendClassFeatFocusGrants(row.cls,6,[],known);
+ assert.equal(known.length,1);
+ appendClassFeatFocusGrants(row.cls,6,[feat],known);
+ assert.ok(known.some(s=>s.publishedSpellSourceId===row.id&&s.isFocus&&!s.isCantrip),row.name);
+ appendClassFeatFocusGrants(row.cls,6,[feat],known);
+ assert.equal(known.length,2,row.name+' does not duplicate acquisition');
+ const base=buildCharacterSheetFromDraft(createRecommendedDraft(row.cls,6));
+ const owned={...base,focusSpells:[prerequisite],focusPointsMax:1,focusPointsCurrent:0,feats:[feat]};
+ const advanced=reconcileClassFeatFocusGrants(owned);
+ assert.ok(advanced.focusSpells.some(s=>s.publishedSpellSourceId===row.id),row.name+' native reconciliation');
+ assert.equal(advanced.focusPointsMax,2);
+ assert.equal(advanced.focusPointsCurrent,0);
+ assert.equal(reconcileClassFeatFocusGrants(advanced),advanced);
+}
+const wrongQi=[resolveGrantSpell('Qi Rush',1,'focus',6,true)];
+appendClassFeatFocusGrants('Monk',6,[{...classifyImportedFeat('Ki Cutting Sight','Class',6),slot:'Class Feat 6'}],wrongQi);
+assert.equal(wrongQi.length,1,'Qi Rush is not Inner Upheaval');

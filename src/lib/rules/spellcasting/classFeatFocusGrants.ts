@@ -7,9 +7,11 @@ import {resolveAdditionalMuse} from './bardAcquisition';
 // Exact published feat-to-spell acquisition edges from the pinned Foundry
 // archive. This table does not implement spell effects or authorize casting
 // a spell outside its existing native runtime/targeting restrictions.
-type Grant={className:string;featId:string;name:string;level:number;spellId:string;cantrip?:boolean;muse?:string;needs?:'focus'|'qi'|'companion'|'warden'};
+type Grant={className:string;featId:string;name:string;level:number;spellId:string;cantrip?:boolean;muse?:string;needs?:'focus'|'qi'|'companion'|'warden';requiresSpell?:readonly string[]};
 const grants:readonly Grant[]=[
  {className:'Magus',featId:'feats:mzpLIuRQ81DCYdKU',name:'Force Fang',level:2,spellId:'spells:9mPEoOPN0AMuixIv',needs:'focus'},
+ {className:'Magus',featId:'feats:hJlLmjW0NNeV1Ous',name:"Conjurer's Countermeasure",level:6,spellId:'spells:rtisvvvhkpZPdgXc',needs:'focus'},
+ {className:'Monk',featId:'feats:sNth17W3rRvtqjQp',name:'Ki Cutting Sight',level:6,spellId:'spells:jrlCEw9rqBi4qU6g',requiresSpell:['Inner Upheaval']},
  {className:'Monk',featId:'feats:UWG1USE0L2ZxEPiO',name:'Harmonize Self',level:4,spellId:'spells:qJZZdYBdNaWRJFER',needs:'qi'},
  {className:'Summoner',featId:'feats:2bCbfQ0KCSSYpg2q',name:'Unfetter Eidolon',level:1,spellId:'spells:hW9pgce6vTme61g1'},
  {className:'Summoner',featId:'feats:u5cPwhuCd3xTAlWl',name:'Extend Boost',level:1,spellId:'spells:CR8OKDbeFJoZbOCu'},
@@ -28,6 +30,7 @@ const grants:readonly Grant[]=[
  {className:'Champion',featId:'feats:jQ8JntOdBFHPw5S4',name:'Light of Revelation',level:4,spellId:'spells:ou56ShiFH7GWF8hX'},
  {className:'Ranger',featId:'feats:FhxkU6OftQeecpQW',name:'Heal Companion',level:1,spellId:'spells:KIV2LqzS5KtqOItV',needs:'companion'},
  {className:'Ranger',featId:'feats:y8VecqdECqyH1h6o',name:'Magic Hide',level:2,spellId:'spells:u2uSeH6YSbK1ajTy',needs:'warden'},
+ {className:'Ranger',featId:'feats:Ea6Z5cxeBCCtPD5R',name:"Ranger's Bramble",level:6,spellId:'spells:KktHf7zIAWOr499h',requiresSpell:['Gravity Weapon','Heal Companion','Magic Hide','Snare Hopping','Animal Feature','Enlarge Companion',"Hunter's Luck",'Soothing Mist','Ephemeral Tracking']},
 ];
 
 /** Reuse the existing focus list and spell resolver. The allocated class
@@ -40,6 +43,7 @@ export function appendClassFeatFocusGrants(className:string,level:number,feats:r
   if(spells.some(s=>s.name.toLowerCase()===g.name.toLowerCase()))continue;
   if(g.muse&&!context.bardMuses?.some(m=>m.trim().toLowerCase()===g.muse))continue;
   if(g.needs==='focus'&&!spells.some(s=>s.isFocus&&!s.isCantrip))continue;
+  if(g.requiresSpell&&!spells.some(s=>s.isFocus&&!s.isCantrip&&g.requiresSpell!.includes(s.name)))continue;
   if(g.needs==='qi'&&!spells.some(s=>s.isFocus&&['Qi Rush','Inner Upheaval'].includes(s.name)))continue;
   if((g.needs==='companion'||g.needs==='warden')&&!context.rangerCompanion)continue;
   if(g.needs==='warden'&&!spells.some(s=>s.isFocus&&['Gravity Weapon','Heal Companion'].includes(s.name)))continue;

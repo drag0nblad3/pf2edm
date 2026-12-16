@@ -27,6 +27,7 @@ import {damageReactionGreenlightIssues} from './damageReactionGreenlight';
 import {enemyReactiveStrikeIssues} from './partyMovementReactionGreenlight';
 import {dockhandActionGreenlightIssues} from './dockhandActionGreenlight';
 import {enemyAbilityIssue} from '../combat/enemyAbilityLimits';
+import {effectiveAfflictionSource} from './afflictionConditions';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 
@@ -116,7 +117,8 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
  const d=bindPublishedMonsterSave(origin,id,g);
  if(!d)return ['Save ability not bound to the spawned actor'];
  const issues:string[]=[];
- const exposure=d.occupiedAffliction&&publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
+ const baseExposure=d.occupiedAffliction&&publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
+ const exposure=baseExposure&&effectiveAfflictionSource(baseExposure,origin.effectiveCreatureTemplate??'none');
  if(d.occupiedAffliction&&!exposure)return ['Occupied-space affliction source unavailable'];
  for(const degree of Object.keys(DEGREE_SHIFT) as DegreeOfSuccess[]){
   // A natural 11 (midRandom) plus this modifier lands exactly on the degree.
