@@ -123,7 +123,7 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
 export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolean){
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.heldWeaponHands)return null;
  const item=actor.carriedItems?.find(i=>i.id===itemId),held=actor.heldItemHands??{};
- if(!item||item.affixedToWeaponId||item.wornDailySourceId||item.wornPassiveSourceId||item.wornLoreSourceId||item.toolkit?.worn||item.spellActivation||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
+ if(!item||item.freshProduce||item.affixedToWeaponId||item.wornDailySourceId||item.wornPassiveSourceId||item.wornLoreSourceId||item.toolkit?.worn||item.spellActivation||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
  if(draw&&(actor.reservedDose==='gear:'+itemId||actor.gearLoans?.some(l=>l.item===itemId)))return null;
  if(draw&&item.consumableId){
   if(actor.reservedDose===item.consumableId)return null;
@@ -183,7 +183,7 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
   if(expected?.some(i=>{if(i.preparedDoseQuantity===undefined)return false;const stock=actor.consumables?.filter(c=>c.id===i.consumableId)??[],c=stock[0];return stock.length!==1||!c.infused||!!c.quickAlchemyExpiry||c.name!==i.name||c.quantity!==i.preparedDoseQuantity||!Number.isSafeInteger(c.usedThisSession)||c.usedThisSession<0||c.usedThisSession>c.quantity;}))return 'Prepared healing dose stock differs from encounter-start daily resources.';
   if(expected?.some(i=>i.consumableId&&held?.[i.id]&&exhaustedLinkedConsumable(actor,i.consumableId)))return 'Exhausted consumable occupies a hand.';
   if(items===undefined&&held===undefined){if(expected?.length)return 'Checkpoint lacks ordinary equipment ownership; restart or restore a compatible encounter.';continue;}
-  if(!expected||actor.side!=='pc'||actor.masterCombatantId||!Array.isArray(items)||JSON.stringify(items)!==JSON.stringify(expected))return 'Ordinary equipment ownership differs from character sheet.';
+  if(!expected||actor.side!=='pc'||actor.masterCombatantId||!Array.isArray(items)||JSON.stringify(items.filter(i=>!i.freshProduce))!==JSON.stringify(expected.filter(i=>!i.freshProduce))||JSON.stringify(items.filter(i=>i.freshProduce))!==JSON.stringify(expected.filter(i=>i.freshProduce))||items.some(i=>i.freshProduce&&held?.[i.id]!==1))return 'Ordinary equipment ownership differs from character sheet.';
   if(held!==undefined&&(!held||typeof held!=='object'||Array.isArray(held)||Object.entries(held).some(([id,h])=>!expected.some(i=>i.id===id&&i.hands===h&&!i.toolkit?.worn&&!i.spellActivation&&!i.affixedToWeaponId&&!i.wornDailySourceId&&!i.wornPassiveSourceId&&!i.wornLoreSourceId))))return 'Invalid ordinary held item.';
   const used=Object.values(held??{}).reduce((n,h)=>n+h,0)+Object.values(actor.heldWeaponHands??{}).reduce((n,h)=>n+h,0)+Number(!!actor.shieldHeld)+(actor.combatGrabHands??0)+lightHandCount(actor.conditions);
   if((Object.keys(held??{}).length||lightHandCount(actor.conditions))&&used>2)return 'Ordinary equipment exceeds available hands.';
