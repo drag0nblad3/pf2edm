@@ -14,7 +14,7 @@ import {isHybridFocusChoice,hybridFocusOptions} from './rules/spellcasting/arche
 import {reviewedCastingDedication,castingDedicationOptions,acquireCastingDedication} from './rules/spellcasting/archetypeDedicationAcquisition';
 import type {CharacterSheet,ImportedFeat} from '../types/pf2e';
 import {ALL_SKILLS} from './pf2eRules';
-import {projectNamedLoreRankFloor,additionalLoreChoice,builderAdditionalLores,loreAssuranceChoice,loreIdentity,skillTrainingChoice,automaticKnowledgeChoice,RECALL_KNOWLEDGE_SKILLS,specialtyCraftingChoice,CRAFT_SPECIALTIES,terrainExpertiseChoice,TERRAIN_SPECIALTIES} from './rules/exploration/skillTrainingFeats';
+import {additionalLoreRank,projectNamedLoreRankFloor,additionalLoreChoice,builderAdditionalLores,loreAssuranceChoice,loreIdentity,skillTrainingChoice,automaticKnowledgeChoice,RECALL_KNOWLEDGE_SKILLS,specialtyCraftingChoice,CRAFT_SPECIALTIES,terrainExpertiseChoice,TERRAIN_SPECIALTIES} from './rules/exploration/skillTrainingFeats';
 import {knowTheBeatChoice,KNOW_THE_BEAT_LORES,projectKnowTheBeatLore} from './rules/exploration/skillTrainingFeats';
 import {performanceChoice,performanceSpecialties,wildernessSpotterChoice,ownsLowLevelSource,lowLevelSkillSources} from './rules/exploration/lowLevelSkillFeats';
 import {assuranceSkill,hasSkillAssurance} from './rules/exploration/medicineFeats';
@@ -46,7 +46,7 @@ function pirateLoreAvailable(pc:CharacterSheet,feat:CompendiumFeat){
 function pirateLoreSelection(pc:CharacterSheet,feat:CompendiumFeat,value:string|undefined){
  if(!pirateLoreAvailable(pc,feat)||!value)return;
  const lore=additionalLoreChoice('Additional Lore',value);
- if(!lore||pc.lores.some(l=>loreIdentity(l.name)===lore)||pc.feats.some(f=>additionalLoreChoice(f.name,f.extra)===lore))return;
+ if(!lore||['loremaster','gossip','bardic','esoteric','wild mimic'].includes(lore)||pc.lores.filter(l=>loreIdentity(l.name)===lore).length>1||pc.feats.some(f=>additionalLoreChoice(f.name,f.extra)===lore))return;
  // The player attests that a named settlement is coastal and connected to the character.
  return lore;
 }
@@ -58,8 +58,9 @@ function acquirePirateLore(pc:CharacterSheet,feat:CompendiumFeat,record:Imported
  const child=classifyImportedFeat('Additional Lore','Skill',record.level,lore);
  if(child.publishedFeatSourceId!=='feats:BocFD2KV0qgUC76x'||isDniFeat(child.name,child.publishedFeatSourceId))return;
  const grant={...child,id:record.id+'-additional-lore',slot:'Granted by Pirate Dedication'};
- const lores=builderAdditionalLores([grant],pc.lores,pc.level,pc.attributes.int);
- if(lores.length!==pc.lores.length+1)return;
+ const existing=pc.lores.find(l=>loreIdentity(l.name)===lore);
+ const lores=existing?projectNamedLoreRankFloor(pc.lores,existing.name,additionalLoreRank(pc.level),pc.level,pc.attributes.int):builderAdditionalLores([grant],pc.lores,pc.level,pc.attributes.int);
+ if(!lores.some(l=>loreIdentity(l.name)===lore&&l.profRank>=additionalLoreRank(pc.level)))return;
  return {...pc,feats:[...pc.feats,grant],lores};
 }
 
@@ -128,7 +129,14 @@ function acquireLoreLanguageDedication(pc:CharacterSheet,feat:CompendiumFeat,rec
   languages:[...pc.languages,...languages],feats:[...pc.feats,...grants]};
 }
 
-type ParameterKind='undead-lore'|'linguist-languages'|'pirate-lore'|'past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'wilderness-spotter'|'virtuosic-performer'|'know-the-beat'|'settlement-scholastics'|'animal-dedication'|'marshal-skill';
+const gladiatorId='feats:Dm0YMEvSY0qg0jA0';
+function gladiatorLoreChoice(feat:CompendiumFeat){return feat.sourceId===gladiatorId&&feat.n==='Gladiator Dedication'&&feat.l===2&&!isDniFeat(feat.n,feat.sourceId);}
+function gladiatorHasLore(pc:CharacterSheet){return pc.lores.some(l=>loreIdentity(l.name)==='gladiatorial'&&l.profRank>=2);}
+function gladiatorExtraLore(pc:CharacterSheet,extra:string){
+ const id=additionalLoreChoice('Additional Lore',extra);
+ return id&&gladiatorHasLore(pc)&&!['gladiatorial','loremaster','gossip','bardic','esoteric','wild mimic'].includes(id)&&!pc.lores.some(l=>loreIdentity(l.name)===id)&&!pc.feats.some(f=>additionalLoreChoice(f.name,f.extra)===id)?id:undefined;
+}
+type ParameterKind='gladiator-lore'|'undead-lore'|'linguist-languages'|'pirate-lore'|'past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'wilderness-spotter'|'virtuosic-performer'|'know-the-beat'|'settlement-scholastics'|'animal-dedication'|'marshal-skill';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
@@ -212,6 +220,7 @@ export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|unde
  if(isPastLife(feat))return 'past-life';
  if(pirateTrainingChoice(feat))return 'pirate-training';
  if(reviewedPirateDedication(feat))return 'pirate-lore';
+ if(gladiatorLoreChoice(feat))return 'gladiator-lore';
  const loreLanguage=reviewedLoreLanguageDedication(feat);
  if(loreLanguage)return loreLanguage;
  if(chosenAncestryResistanceSource(feat))return 'ancestry-resistance';
@@ -250,6 +259,7 @@ export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFea
  if(kind==='adopted-ancestry')return {options:pc.source==='builder'&&!ownedAncestryGeneralRoot(pc.feats,pc.level,adoptedAncestrySource)?Object.keys(adoptedCulturalFeats).filter(a=>a!==ancestryIdentity(pc.ancestry)).map(a=>a[0].toUpperCase()+a.slice(1)):[],allowNewLore:false};
  if(kind==='canny-acumen')return {options:pc.source==='builder'&&!pc.feats.some(f=>f.publishedFeatSourceId===feat.sourceId||!!cannyAcumenChoice(f.name,f.extra))?cannyStatistics.filter(k=>{const rank=cannyRecordedRank(pc,k);return rank!==undefined&&rank<(pc.level>=17?6:4);}):[],allowNewLore:false};
  if(kind==='pirate-training')return {options:pirateTrainingOptions(pc,feat),allowNewLore:false};
+ if(kind==='gladiator-lore')return gladiatorHasLore(pc)?{options:[],allowNewLore:rootChoiceAvailable(pc,feat)}:undefined;
  if(kind==='undead-lore')return {options:undeadLoreAvailable(pc,feat)?undeadLoreSubjects.flatMap((a,i)=>undeadLoreSubjects.slice(i+1).map(b=>a+' | '+b)).filter(extra=>!!undeadLoreSelection(pc,feat,extra)):[],allowNewLore:false};
  if(kind==='linguist-languages')return {options:[],allowNewLore:linguistAvailable(pc,feat)};
  if(kind==='pirate-lore')return {options:pirateLoreSelection(pc,feat,'Sailing Lore')?['Sailing Lore']:[],allowNewLore:pirateLoreAvailable(pc,feat)};
@@ -289,6 +299,10 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
  if(kind==='ancestral-paragon'||kind==='adopted-ancestry'){
   const option=advancementParameterOptions(pc,feat)?.options.find(o=>o.toLowerCase()===extra.toLowerCase());
   return option?{ok:true,extra:option,identity:feat.sourceId!}:{ok:false,reason:'Choose an eligible ancestry or ancestry feat'};
+ }
+ if(kind==='gladiator-lore'){
+  const id=rootChoiceAvailable(pc,feat)&&gladiatorExtraLore(pc,extra);
+  return id?{ok:true,extra:id,identity:gladiatorId}:{ok:false,reason:'Choose a different specific Lore not already known'};
  }
  if(kind==='undead-lore'||kind==='linguist-languages'){
   const selected=kind==='undead-lore'?undeadLoreSelection(pc,feat,extra):linguistSelection(pc,feat,extra);
@@ -333,6 +347,15 @@ export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,
  }
  if(kind==='pirate-training')return acquirePirateTraining(pc,feat,record);
  if(kind==='pirate-lore')return acquirePirateLore(pc,feat,record);
+ if(kind==='gladiator-lore'){
+  if(record.publishedFeatSourceId!==gladiatorId||!record.slot||!ownedArchetypeGrant({...pc,side:'pc'},'gladiator'))return;
+  const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
+  if(!gladiatorHasLore(before))return record.extra?undefined:pc;
+  const id=record.extra&&gladiatorExtraLore(before,record.extra);
+  if(!id)return;
+  const name=id.replace(/(^|[ -])\p{L}/gu,s=>s.toUpperCase())+' Lore';
+  return {...pc,lores:projectNamedLoreRankFloor(pc.lores,name,2,pc.level,pc.attributes.int)};
+ }
  if(kind==='undead-lore'||kind==='linguist-languages')return acquireLoreLanguageDedication(pc,feat,record);
  if(kind==='ancestry-resistance')return pc; // The source-owned feat record supplies the live resistance.
  if(kind==='marshal-skill')return pc; // Applied with other fixed social dedication grants.

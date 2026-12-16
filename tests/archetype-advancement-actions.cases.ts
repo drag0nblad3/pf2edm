@@ -172,6 +172,11 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
     assert.equal(advanceAdditionalLores(result.character,7,0).find(l=>loreIdentity(l.name)===id)?.profRank,6);
     assert.equal(acquireAdvancementFeat(result.character,{slotIndex:index,sourceId:pirate.sourceId!,extra:'Other Port'},true).ok,false);
    }
+   const experienced={...sailor,lores:[{name:'Sailing Lore',profRank:2 as const,modifier:5}]};
+   const trained=acquireAdvancementFeat(experienced,{slotIndex:index,sourceId:pirate.sourceId!,extra:'Sailing Lore'},true);
+   assert.ok(trained.ok,JSON.stringify(trained));
+   assert.equal(trained.character.lores.length,1);
+   assert.equal(advanceAdditionalLores(trained.character,7,0)[0].profRank,6);
    assert.equal(acquireAdvancementFeat(sailor,{slotIndex:index,sourceId:pirate.sourceId!,extra:'Athletics'},true).ok,false);
    assert.equal(acquireAdvancementFeat(sailor,{slotIndex:index,sourceId:pirate.sourceId!},true).ok,false);
    assert.equal(acquireAdvancementFeat({...sailor,skills:{...sailor.skills,intimidation:{...sailor.skills.intimidation,profRank:0 as const}}},{slotIndex:index,sourceId:pirate.sourceId!,extra:'Sailing'},true).ok,false);
@@ -355,7 +360,14 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   const acquiredGladiator=acquireAdvancementFeat(actor,{slotIndex:index,sourceId:glad.sourceId!},true);
   assert.ok(acquiredGladiator.ok,JSON.stringify(acquiredGladiator));
   assert.deepEqual(acquiredGladiator.character.lores.map(l=>[loreIdentity(l.name),l.profRank]),[['gladiatorial',2]]);
-  assert.equal(advancementFeatCandidates({...actor,lores:[{name:'Gladiatorial Lore',profRank:2,modifier:5}]},index,[glad],true).length,0);
+  const experienced={...actor,lores:[{name:'Gladiatorial Lore',profRank:2 as const,modifier:5}]};
+  assert.equal(advancementFeatCandidates(experienced,index,[glad],true)[0]?.status,'choice-required');
+  assert.equal(acquireAdvancementFeat(experienced,{slotIndex:index,sourceId:glad.sourceId!},true).ok,false);
+  assert.equal(acquireAdvancementFeat(experienced,{slotIndex:index,sourceId:glad.sourceId!,extra:'Gladiatorial Lore'},true).ok,false);
+  const extra=acquireAdvancementFeat(experienced,{slotIndex:index,sourceId:glad.sourceId!,extra:'Arena Lore'},true);
+  assert.ok(extra.ok,JSON.stringify(extra));
+  assert.deepEqual(extra.character.lores.map(l=>[loreIdentity(l.name),l.profRank]),[['gladiatorial',2],['arena',2]]);
+  assert.deepEqual(advanceAdditionalLores(extra.character,7,0).map(l=>l.profRank),[6,2]);
  }
  assert.equal(advancementFeatCandidates({...loreBase,skills:{...loreBase.skills,athletics:{...loreBase.skills.athletics,profRank:0 as const}}},freeIndex,[viking],true).length,0);
  assert.equal(advancementFeatCandidates(loreBase,freeIndex,[glad],true).length,0);

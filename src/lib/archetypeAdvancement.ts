@@ -245,8 +245,8 @@ export function applyArchetypeArmorAcquisition(before:CharacterSheet,after:Chara
  return ranks&&reprojectVerifiedArmorRanks(after,ranks);
 }
 
-/** Fixed Lore grants need no elective choice except the already-trained
- * Gladiator case; that case remains closed until a real extra Lore picker. */
+/** Fixed Lore grants are projected here; Gladiator's existing-Lore
+ * branch validates its extra elective in the shared parameter transaction. */
 export function reviewedLoreDedication(feat:CompendiumFeat){
  return ((feat.sourceId==='feats:lyD6eXl4wc7Pq61q'&&feat.n==='Loremaster Dedication')||
  (feat.sourceId==='feats:JuEUNrvsxOYdXeYL'&&feat.n==='Viking Dedication')||
@@ -260,7 +260,6 @@ function canAcquireLoreDedication(pc:CharacterSheet,feat:CompendiumFeat){
  const ids=viking?['sailing','warfare']:['gladiatorial'];
  if(ids.some(id=>pc.lores.filter(l=>loreIdentity(l.name)===id).length>1))return false;
  if(viking)return (pc.skills.athletics?.profRank??0)>=2;
- if(pc.lores.some(l=>loreIdentity(l.name)==='gladiatorial'&&l.profRank>=2))return false;
  const impressive=pc.feats.filter(f=>f.name==='Impressive Performance'&&f.publishedFeatSourceId==='feats:xqAdXRd2gSQcqp5E'&&f.level>=1&&f.level<=pc.level&&!isDniFeat(f.name,f.publishedFeatSourceId));
  return impressive.length===1;
 }
