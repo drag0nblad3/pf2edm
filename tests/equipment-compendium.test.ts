@@ -558,3 +558,30 @@ for(const actor of [{...glamorousActor,shieldHeld:false},{...glamorousActor,cond
 assert.deepEqual(raisedShieldSkillCandidates(glamorousActor,'deception','create-diversion'),[]);
 assert.deepEqual(raisedShieldSkillCandidates(glamorousActor,'athletics','feint'),[]);
 assert.equal(stackModifiers([...raisedShieldSkillCandidates(glamorousActor,'deception','feint'),{source:'other',type:'item',value:2}]).total,2);
+
+// Twin checks the published type rather than display name or instance ID;
+// a miss counts as an attempt and the current turn owns the history.
+import {ownedTwinType,weaponHistoryProfile} from '../src/lib/rules/integration/weaponHistory';
+for(const name of ['Butterfly Sword','Feng Huo Lun','Hook Sword','Sawtooth Saber']){
+ const source=lookupEquipmentByName(name)!;
+ assert.equal(publishedBaseWeapon(source),undefined,name);
+ const item=acquiredPublishedBaseWeapon(source)!;
+ assert.ok(item,name);
+ const first=acquiredMundaneWeapon(uncommonOwner,source,name,'wpn-inv-twin-first')!;
+ const second=acquiredMundaneWeapon(uncommonOwner,source,name,'wpn-inv-twin-second')!;
+ assert.ok(first&&second,name);
+ const turnId='turn-twin';
+ const a={id:'twin-owner',side:'pc',weapons:[first,second],conditions:[],heldWeaponHands:{[first.id]:1,[second.id]:1},shieldHeld:false,weaponAttemptsThisTurn:[{id:'attempt-1',weaponId:first.id,targetId:'target',turnId,outcome:'failure'}]} as unknown as Combatant;
+ assert.equal(ownedTwinType(a,first),ownedTwinType(a,second));
+ assert.ok(ownedTwinType(a,second));
+ assert.equal(strikeWeaponTraitIssue(a,second,parryArena),undefined,name);
+ assert.equal(weaponHistoryProfile(a,second,'target',turnId).twin,true);
+ assert.equal(weaponHistoryProfile(a,first,'target',turnId).twin,false);
+ assert.equal(weaponHistoryProfile(a,second,'target','other-turn').twin,false);
+ assert.equal(weaponHistoryProfile(a,second,'target').twin,false);
+ const forged={...first,equipmentSourceId:undefined};
+ assert.equal(weaponHistoryProfile({...a,weapons:[forged,second]},second,'target',turnId).twin,false);
+ assert.equal(ownedTwinType({...a,weapons:[first,second,second]},second),undefined);
+ const other={...second,equipmentSourceId:undefined};
+ assert.equal(strikeWeaponTraitIssue({...a,weapons:[first,other]},other,parryArena),'Unsupported weapon trait');
+}
