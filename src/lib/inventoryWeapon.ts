@@ -10,6 +10,7 @@ import { rogueRacketName } from './rules/integration/sneakAttack';
 import { classSourceFacts } from './characterSourceFacts';
 import { resolveEquipmentReference, type EquipmentRecord } from './equipmentCompendium';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
+import {kickbackModifiers} from './rules/traits/kickback';
 const supportedWeaponTraining=['viking','gladiator','performativeWeapons','archerWeapons','maulerWeapons','martialArtist'] as const;
 const unsupportedWeaponTraining=(pc:CharacterSheet)=>{
  const supported=new Set(supportedWeaponTraining.flatMap(key=>{
@@ -45,6 +46,9 @@ export function mundaneWeaponProfile(item:WeaponCatalogItem, id:string, classNam
   const {fistDie,traits,lethalUnarmed}=options;
   const weaponSpecBonus = getWeaponSpecializationBonus(className, lvl, weaponProf);
   const contribution=weaponAttributeContribution(item,mods,isThief);
+  // Source-backed acquisition bakes the unconditional damage contribution once.
+  // The live attack statistic owns the Strength-dependent penalty.
+  const kickback=item.sourceId?kickbackModifiers(item.traits,{strengthModifier:mods.str,baseDamageIncludesKickback:false,baseAttackIncludesPenalty:0}).damage.reduce((n,m)=>n+m.value,0):0;
   return {
     id,
     name: item.name,
@@ -60,7 +64,7 @@ export function mundaneWeaponProfile(item:WeaponCatalogItem, id:string, classNam
     attackHands:item.traits.some(t=>t.toLowerCase()==='unarmed')?0:item.hands,
     damageDice: 1,
     damageDie: fistDie??item.die,
-    damageBonus: contribution.damage + weaponSpecBonus,
+    damageBonus: contribution.damage + weaponSpecBonus + kickback,
     damageType: item.damageType,
     propertyRunes: [],
     isRanged: item.isRanged,
