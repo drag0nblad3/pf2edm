@@ -87,6 +87,17 @@ const mentalCast=executeDirectSaveSpell(mentalState,spellRequest,0,spellGeometry
 assert.equal(mentalCast.status,'completed');
 assert.equal(mentalCast.snapshot.state[0].actionsRemaining,1);
 assert.equal(mentalCast.snapshot.state[1].currentHp,20);
+// A hostile direct save cast ends its caster's existing ward before applying
+// the new spell, without touching unrelated applications.
+{
+ const ward:Combatant['conditions'][number]={name:'Sanctuary',sourceId:spellHero.id,applicationId:'hostile-save-ward',durationRounds:10,expiresOnId:spellHero.id,expiresAt:'start',attackWard:{save:'will',dc:17,rank:1,traits:[],casterId:spellHero.id,casterLevel:1,barred:[]}};
+ const initial=initialCombatantSnapshot([{...spellHero,conditions:[ward]},saveEnemy]);
+ const result=executeDirectSaveSpell(initial,spellRequest,0,spellGeometry,{next:()=>.1});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.ok(!result.snapshot.state[0].conditions.some(c=>c.attackWard));
+ assert.ok(result.snapshot.receipts.at(-1)?.changes.some(c=>c.type==='strike.hostile-condition-expiry'));
+ assert.equal(result.snapshot.state[1].currentHp,spellTransaction.snapshot.state[1].currentHp);
+}
 console.log('Atomic direct save spell pilot: debit, completion, disruption, replay, stale revision, unsupported window and immunity passed.');
 
 

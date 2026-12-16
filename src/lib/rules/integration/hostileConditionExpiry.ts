@@ -20,6 +20,15 @@ export function planHostileConditionExpiry(state:readonly Combatant[],occurrence
   return [{id:JSON.stringify([occurrenceId,recipient.id])+':hostile-expiry',type:HOSTILE_CONDITION_EXPIRY,entityId:recipient.id,source,data:{occurrenceId,actorId,targetIds:[...targetIds],keys}}];
  });
 }
+/** Save-action owners supply their validated recipients, including resolved
+ * area targets. Only opposing-side recipients establish hostility here;
+ * friendly or empty-area save effects do not imply an attack. */
+export function planHostileSaveActionExpiry(state:readonly Combatant[],occurrenceId:string,actorId:string,recipientIds:readonly string[],source:RuleSource):StateChange[]{
+ const actor=state.find(c=>c.id===actorId);
+ if(!actor||new Set(recipientIds).size!==recipientIds.length||recipientIds.some(id=>!state.some(c=>c.id===id)))return [];
+ const hostile=recipientIds.filter(id=>state.some(c=>c.id===id&&c.side!==actor.side));
+ return planHostileConditionExpiry(state,occurrenceId,actorId,hostile,source);
+}
 export function applyHostileConditionExpiry(state:readonly Combatant[],change:StateChange):Combatant[]{
  const d=change.data;
  if(change.type!==HOSTILE_CONDITION_EXPIRY||typeof d.occurrenceId!=='string'||typeof d.actorId!=='string'||!Array.isArray(d.targetIds)||!d.targetIds.every(t=>typeof t==='string')||!Array.isArray(d.keys)||!d.keys.every(k=>typeof k==='string'))throw Error('Invalid hostility expiry receipt');
