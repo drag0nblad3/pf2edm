@@ -497,3 +497,34 @@ for(const [rank,expected] of [[3,3],[4,4]] as const){
  assert.equal(result.snapshot.state[0].actionsRemaining,1);
  assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
 }
+
+// Condition-only spells use the same save, condition and immunity owners.
+{
+ const row=primitiveSpellData.records.find(r=>r.name==='Fear the Sun');assert.ok(row);
+ const steps=(row.profiles as Record<string,unknown>)['2'] as Array<{primitive:string;input:Record<string,unknown>}>;
+ assert.deepEqual(steps.filter(s=>s.primitive==='composition.branch').map(s=>s.input.when),[{degree:'failure'},{degree:'success'}]);
+ assert.equal(steps.at(-1)?.primitive,'composition.immunity-window');
+ assert.deepEqual(steps.at(-1)?.input.duration,{value:1,unit:'minute'});
+ assert.deepEqual(row.targetHeightening,{rank:6,max:10});
+}
+{
+ const row=primitiveSpellData.records.find(r=>r.name==='Tether');assert.ok(row);
+ const steps=(row.profiles as Record<string,unknown>)['1'] as Array<{primitive:string;input:Record<string,unknown>}>;
+ const branches=steps.filter(s=>s.primitive==='composition.branch').map(s=>(s.input.then as Array<{input:Record<string,unknown>}>)[0].input);
+ assert.equal(branches[0].name,'Immobilized');
+ assert.deepEqual(branches.slice(1).map(x=>[x.value,x.type,x.duration]),[[-10,'circumstance',{value:10,unit:'round'}],[-5,'circumstance',{value:10,unit:'round'}]]);
+}
+for(const [natural,rounds] of [[20,0],[19,1],[10,10]] as const){
+ const spell=resolvePrimitiveSpell('Fear the Sun',2,'divine',3);
+ const caster={...spellHero,level:3,heroPoints:0,spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:19,slotsMax:{2:1},slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,currentHp:100,maxHp:100,conditions:[],heroPoints:0,saves:{fortitude:0,reflex:0,will:0}};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name==='Fear the Sun')!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2));
+ const request=compiledEffectSpellRequest('fear-sun:'+natural,{actorId:caster.id,optionKey:option.key,rank:2,actionCost:2},target.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>(natural-.5)/20});
+ assert.equal(result.status,'completed');
+ assert.equal(result.snapshot.state[1].conditions.some(c=>c.name==='Dazzled'),rounds>0);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[2],1);
+}
