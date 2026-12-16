@@ -261,3 +261,35 @@ import {createStarterRoster as starterRosterForBond} from '../src/data/character
   assert.equal(buildCastOptions({...spent,spellcasters:[...spent.spellcasters,...spent.spellcasters]}).some(o=>o.bondedRecall),false);
  }
 }
+
+import {prepareCurriculumSpell} from '../src/lib/rules/integration/curriculumResources';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+{
+ const school=catalog.schools.find(s=>s.name==='School of Battle Magic')!;
+ const draft={...createRecommendedDraft('Wizard',4),...recommendedWizardBook(4,school.name),subclassName:school.name,selectedFeats:[]};
+ const acquired=buildReviewedRestrictedSpellCharacter(draft,{kind:'curriculum',schoolId:school.id,revision:catalog.revision},a=>a);
+ assert.ok(acquired.ok);
+ const pc=acquired.sheet,sc=pc.spellcasters[0];
+ const name=curriculumChoices(sc,1)[0][0];
+ const prepared=prepareCurriculumSpell(sc,1,name);
+ const feat=classifyImportedFeat('Linked Focus','Class',4);
+ assert.equal(feat.publishedFeatSourceId,'feats:JGfJPx6xkx11zHlW');
+ const actor={...pc,feats:[...pc.feats,feat],spellcasters:[prepared],focusPointsCurrent:0,daily:selectArcaneBond(pc,{},pc.equipment[0])};
+ const cast=buildCastOptions(actor).find(o=>o.preparedPool==='curriculum'&&o.defaultRank===1&&o.usable&&!o.bondedRecall)!;
+ const normal=planCastResources(actor,{actorId:actor.id,optionKey:cast.key,rank:1});
+ assert.ok(normal.ok&&normal.resources.spellcasters);
+ assert.equal(normal.resources.focusPointsCurrent,undefined);
+ const spent={...actor,spellcasters:normal.resources.spellcasters};
+ const bond=buildCastOptions(spent).find(o=>o.bondedRecall&&o.preparedPool==='curriculum'&&o.defaultRank===1)!;
+ assert.ok(bond);
+ const selection={actorId:actor.id,optionKey:bond.key,rank:1};
+ const recall=planCastResources(spent,selection);
+ assert.ok(recall.ok&&recall.resources.daily);
+ assert.equal(recall.resources.focusPointsCurrent,1);
+ assert.equal(recall.resources.spellcasters,undefined);
+ assert.equal(planCastResources({...spent,...recall.resources},selection).ok,false);
+ const noFeat=planCastResources({...spent,feats:pc.feats},selection);
+ assert.ok(noFeat.ok);assert.equal(noFeat.resources.focusPointsCurrent,undefined);
+ const full=planCastResources({...spent,focusPointsCurrent:pc.focusPointsMax},selection);
+ assert.ok(full.ok);assert.equal(full.resources.focusPointsCurrent,undefined);
+}
