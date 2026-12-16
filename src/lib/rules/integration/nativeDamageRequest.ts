@@ -77,8 +77,8 @@ export function routeNativeDamageRequest(snapshot:RuleSnapshot<Combatant[]>,requ
    if(!c)throw Error('Invalid pending blast choice');
    route=routeNativeBlast(snapshot,id,actorId,targetId,c,g,random,decision);
  }else if(saveImpulseActionChoice(actionId,{x:0,y:0})){
-   if(targetIds.length||Object.keys(choices??{}).length!==2||typeof choices?.aimX!=='number'||typeof choices?.aimY!=='number')throw Error('Invalid impulse aim');
-   route=routePlayerSaveAbility(snapshot,id,actorId,saveImpulseActionChoice(actionId,{x:choices.aimX,y:choices.aimY})!,g,random,decision);
+   if(targetIds.length||Object.keys(choices??{}).length!==(actionId==='kineticist:tidal-hands-split'?4:2)||typeof choices?.aimX!=='number'||typeof choices?.aimY!=='number')throw Error('Invalid impulse aim');
+   route=routePlayerSaveAbility(snapshot,id,actorId,saveImpulseActionChoice(actionId,{x:choices.aimX,y:choices.aimY},typeof choices.aim2X==='number'&&typeof choices.aim2Y==='number'?{x:choices.aim2X,y:choices.aim2Y}:undefined)!,g,random,decision);
  }else if(actionId===EXTRACT_ELEMENT){
    if(targetIds.length!==1||Object.keys(choices??{}).length)throw Error('Invalid Extract Element request');
    route=routePlayerSaveAbility(snapshot,id,actorId,{kind:'extract',targetId},g,random,decision);
