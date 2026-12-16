@@ -62,7 +62,7 @@ function expandChoices(pc:CharacterSheet):ForkChoice[]{
  });
  return known.flatMap(element=>{
   const junctions:('resistance'|'impulse'|'critical')[]=['resistance'];
-  if(element==='fire')junctions.push('critical');
+  if(['fire','earth','metal'].includes(element))junctions.push('critical');
   // Single Gate already owns its initial junction; Dual Gate has none.
   if(['fire','earth','wood','metal','air','water'].includes(element)&&pc.subclass!==title(element)+' Gate')junctions.push('impulse');
   return junctions.filter(junction=>!pc.feats.some(f=>f.publishedFeatSourceId===JUNCTION_ID&&f.extra===junction+':'+element))
@@ -84,7 +84,7 @@ export function settleKineticistFork(before:CharacterSheet,staged:CharacterSheet
  if(!pick)return;
  const sourceId=expand?JUNCTION_ID:gateSources[pick.element];
  const gate:ImportedFeat={id:'threshold:'+sourceId,name:expand?'Gate Junction':title(pick.element)+' Gate',category:'Feature',level:5,
-  actions:'passive',ruleStatus:'resolved',publishedFeatSourceId:sourceId,...(expand?{extra:pick.junction+':'+pick.element}:{}),summary:expand?(pick.junction==='impulse'?'Impulse junction for two-action Elemental Blast; other impulses remain partial.':pick.junction==='critical'?'Fire critical blast junction; persistent fire on a critical blast. Gate attenuator item bonus and optional suppression remain partial.':'Elemental resistance junction; damage types, direct creature traits and reviewed direct effect traits supported. Voluntary immunity handling remains partial.'):'New kinetic element from Fork the Path'};
+  actions:'passive',ruleStatus:'resolved',publishedFeatSourceId:sourceId,...(expand?{extra:pick.junction+':'+pick.element}:{}),summary:expand?(pick.junction==='impulse'?'Impulse junction for two-action Elemental Blast; other impulses remain partial.':pick.junction==='critical'?'Critical blast junction: '+title(pick.element)+'; optional suppression and unsupported terrain/material contexts remain partial.':'Elemental resistance junction; damage types, direct creature traits and reviewed direct effect traits supported. Voluntary immunity handling remains partial.'):'New kinetic element from Fork the Path'};
  const impulse={...classifyImportedFeat(pick.feat.n,'Class',5),slot:"Gate's Threshold 5",ruleStatus:'resolved' as const,
   summary:'Bonus impulse from '+(expand?'Expand the Portal':'Fork the Path')+'; resolve unbound impulse mechanics manually.'};
  if(staged.feats.some(f=>f.id===gate.id||f.id===impulse.id||f.publishedFeatSourceId===sourceId))return;
