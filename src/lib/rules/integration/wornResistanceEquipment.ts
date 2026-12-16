@@ -5,7 +5,7 @@ import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
 
 /** Worn passive equipment effects use the same physical link and source
  * validation. Triggered activations are intentionally separate. */
-const profiles:Readonly<Record<string,{type?:string;value?:number;healingAmplification?:true;persistentResistance?:number;persistentRecovery?:{damageType:string;ordinary:number;assisted:number};ignoreSkillConditionOne?:true;friendlySplashResistance?:number;swarmPhysicalResistance?:number;impulseAttack?:number;evidence:string}>>={
+const profiles:Readonly<Record<string,{type?:string;value?:number;healingAmplification?:true;persistentResistance?:number;persistentRecovery?:{damageType:string;ordinary:number;assisted:number};ignoreSkillConditionOne?:true;friendlySplashResistance?:number;swarmPhysicalResistance?:number;impulseAttack?:number;saveBonus?:{value:number;scope:'allied-spell'|'holy-unholy';evidence:string};evidence:string}>>={
  'equipment:ioiMUDqv85BI4shY':{impulseAttack:1,evidence:'+1 item bonus to your impulse attack modifier (but not to your impulse DC)'},
  'equipment:RC3axCXEWwiSEEUl':{impulseAttack:2,evidence:'+2 item bonus to your impulse attack modifier (but not to your impulse DC)'},
  'equipment:PdTOhCwNutBjmEkh':{persistentRecovery:{damageType:'bleed',ordinary:10,assisted:5},evidence:'Your flat check to remove persistent bleed damage is DC 10 instead of DC 15, which is reduced to DC 5 if another creature uses a particularly appropriate action to help.'},
@@ -13,8 +13,9 @@ const profiles:Readonly<Record<string,{type?:string;value?:number;healingAmplifi
  'equipment:99B5wzvBZ8jZ4Ie7':{type:'fire',value:5,evidence:'While wearing this cloak, you have resistance 5 to fire.'},
  'equipment:azZNewz2sEWwZwtZ':{type:'mental',value:5,evidence:'The resolute mind wrap grants you mental resistance 5.'},
  'equipment:vQxQStEySU3IcjE7':{type:'fire',value:5,evidence:'When wearing these gloves, you gain fire resistance 5.'},
- 'equipment:Uc88bGfysDAeaAD8':{friendlySplashResistance:3,evidence:'resistance 3 to splash damage from your own alchemical items and those of your allies'},
- 'equipment:LD2cFdr3IntL71oP':{friendlySplashResistance:10,evidence:'resistance 10 to splash damage from your own alchemical items and those of your allies'},
+ 'equipment:Uc88bGfysDAeaAD8':{friendlySplashResistance:3,saveBonus:{value:1,scope:'allied-spell',evidence:"+1 circumstance bonus to Reflex saves against your own spells, as well as those of your allies"},evidence:'resistance 3 to splash damage from your own alchemical items and those of your allies'},
+ 'equipment:LD2cFdr3IntL71oP':{friendlySplashResistance:10,saveBonus:{value:2,scope:'allied-spell',evidence:"+2 circumstance bonus to Reflex saves against your own spells, as well as those of your allies"},evidence:'resistance 10 to splash damage from your own alchemical items and those of your allies'},
+ 'equipment:BHjJpNILf85M2LJE':{saveBonus:{value:1,scope:'holy-unholy',evidence:'a +1 circumstance bonus to saves against holy and unholy effects.'},evidence:'This tarnished necklace can be attuned only by someone who is holy or unholy.'},
  'equipment:dPQhe0tAa5LkPFoW':{swarmPhysicalResistance:10,evidence:'resistance 10 to physical damage from swarm creatures'},
  'equipment:xwX93cp1GiTwgtBj':{persistentResistance:3,evidence:'You gain resistance 3 to persistent damage. At the end of any turn where the persistent damage can\'t overcome this resistance, end that condition.'},
  'equipment:ZtiSyJMXellZRPRB':{healingAmplification:true,evidence:'Whenever you regain Hit Points, you regain an additional 1 Hit Point for each 10 Hit Points regained (minimum 1 additional Hit Point).'},
@@ -82,4 +83,18 @@ export function wornContextualResistances(actor:Owner,source:Pick<Combatant,'sid
 export function wornImpulseAttackBonus(actor:Owner,existing:readonly NumericModifier[]=[]):number{
  const candidates:NumericModifier[]=activePassives(actor).flatMap(({row,source})=>row.impulseAttack?[{source:source.id,type:'item',value:row.impulseAttack}]:[]);
  return stackModifiers([...existing,...candidates]).total;
+}
+
+/** Source-owned, typed save contributions. An actual spell origin is supplied
+ * only by the spell check owner; an arbitrary magical effect is not a spell.
+ * The Symbol's attunement restriction is independent of the effect's traits. */
+export function wornContextualSaveModifiers(actor:Owner&Pick<Combatant,'traits'>,save:'fortitude'|'reflex'|'will',traits?:readonly string[],spellOrigin?:Partial<Pick<Combatant,'id'|'side'>>):NumericModifier[]{
+ const hasSanctification=(values:readonly string[]|undefined)=>values?.some(t=>['holy','unholy'].includes(t.trim().toLowerCase()))===true;
+ return activePassives(actor).flatMap(({row,source})=>{
+  const bonus=row.saveBonus;
+  if(!bonus||!source.d.includes(bonus.evidence))return [];
+  const applies=bonus.scope==='allied-spell'?save==='reflex'&&!!spellOrigin?.id&&spellOrigin.side===actor.side:
+   hasSanctification(actor.traits)&&hasSanctification(traits);
+  return applies?[{source:source.id+':save',type:'circumstance' as const,value:bonus.value}]:[];
+ });
 }
