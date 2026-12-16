@@ -1,4 +1,5 @@
 import type {CharacterSheet,ImportedFeat,SkillKey} from '../../types/pf2e';
+import {skillJunctions} from '../rules/integration/kineticistSkillJunctions';
 import {ALL_SKILLS} from '../pf2eRules';
 import {isDniFeat} from '../compendium/contentDni';
 import {classLevelFeatureRequirements} from '../characterSourceFacts';
@@ -46,14 +47,6 @@ function forkChoices(pc:CharacterSheet):ForkChoice[]{
  });
 }
 export function kineticistForkOptions(pc:CharacterSheet):string[]{return pc.level===4?forkChoices(pc).map(c=>c.value):[];}
-export const skillJunctions:Readonly<Record<BlastElement,{skill:SkillKey;feat:string;extra?:string}>>={
- air:{skill:'stealth',feat:'Experienced Smuggler'},
- earth:{skill:'athletics',feat:'Hefty Hauler'},
- fire:{skill:'intimidation',feat:'Intimidating Glare'},
- metal:{skill:'crafting',feat:'Quick Repair'},
- water:{skill:'athletics',feat:'Underwater Marauder'},
- wood:{skill:'survival',feat:'Terrain Expertise',extra:'forest'},
-};
 function skillJunctionFeat(element:BlastElement){
  const row=skillJunctions[element];
  const matches=listCompendiumFeats(f=>!!f.sourceId&&f.rm===1&&f.n.toLowerCase()===row.feat.toLowerCase()&&featKind(f)==='skill');
