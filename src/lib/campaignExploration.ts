@@ -1,6 +1,7 @@
 import {ancestrySocialCheckDC,ancestryAnimalCommunication,ancestryUndeadCommunication,ancestrySocialModifiers} from './ancestrySocialPassives';
 import {authoredInvestigationModifiers} from './rules/exploration/investigationCases';
 import {isDniFeat} from './compendium/contentDni';
+import {ownsLowLevelSource} from './rules/exploration/lowLevelSkillFeats';
 import {familiarSkillSupport} from './rules/exploration/familiarSkillSupport';
 import {skillOutcomeContributions} from './rules/exploration/skillOutcomeRules';
 import {tacticalAcumenLore} from './rules/exploration/lowLevelSkillFeats';
@@ -228,20 +229,28 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
   ?`${narrative} The listener realizes you were twisting words rather than outright lying.`:
   degree==='criticalFailure'&&check.actionSkill==='society'&&['decipher-writing-glimpsed','decipher-writing-sealed'].includes(hotspot.checkAction??'')&&!hotspot.outcomes.criticalFailure
     ?`${narrative} The owner notices your attempt to read the message.`:narrative;
- return {succeeded,narrative:outcome,check:{natural:result.natural,total:result.total,degree,modifier:check.modifier,dc:check.dc}};
+ const facts=hotspot.dubiousFacts;
+ const dubious=recall&&hotspot.isSecret===true&&degree==='failure'&&Array.isArray(facts)&&facts.length===2&&facts.every(f=>typeof f==='string'&&f.trim())&&facts[0].trim()!==facts[1].trim()&&ownsLowLevelSource(check.actor,'feats:1Bt7uCW2WI4sM84P',1,'Skill');
+ return {succeeded,narrative:dubious?'You recall two conflicting possibilities; you cannot tell which is correct: '+facts.join(' / '):outcome,check:{natural:result.natural,total:result.total,degree,modifier:check.modifier,dc:check.dc}};
 }
-/** A successful authored body examination can immediately reveal a second
- * authored clue. No fabricated subject or result; use the same secret roll
- * and typed modifier stack as the original check. */
-export function resolveForensicFollowUp(hotspot:ExplorationHotspot,check:ExplorationCheck|undefined,degree:import('../types/pf2e').DegreeOfSuccess|undefined,roll:DieRoller){
- const follow=hotspot.forensicFollowUp,actor=check?.actor;
- const source='feats:Ws9JlysHcFoz6WAQ';
- if(!follow||!actor||hotspot.checkAction!=='recall-knowledge-forensic'||check?.actionSkill!=='medicine'||!['success','criticalSuccess'].includes(degree??'')||isDniFeat('Forensic Acumen',source)||!ownsActionSource(actor,source)||(effectiveExplorationSkillRank(actor,'medicine')??0)<2||!actor.skills?.[follow.skill]||!validDc(follow.dc))return;
- if(!['arcana','crafting','medicine','nature','occultism','religion','society'].includes(follow.skill))return;
- const modifier=explorationSkillModifier(actor,follow.skill,'recall-knowledge',{extra:[...sessionSkillModifiers(actor,follow.skill),...familiarSkillSupport(actor,follow.skill,undefined),{source:'Forensic Acumen',type:'circumstance',value:Math.max(2,(effectiveExplorationSkillRank(actor,'medicine')??0)/2)}]});
- const clue:ExplorationHotspot={id:hotspot.id+':forensic-follow-up',label:'Forensic follow-up',description:'Immediate Recall Knowledge',skill:follow.skill,dc:follow.dc,isSecret:true,outcomes:follow.outcomes};
+/** One shared immediate secret Recall Knowledge check after an authored activity.
+ * The author supplies an appropriate skill and actual clue; no invented knowledge. */
+export function resolveKnowledgeFollowUp(hotspot:ExplorationHotspot,check:ExplorationCheck|undefined,degree:import('../types/pf2e').DegreeOfSuccess|undefined,roll:DieRoller){
+ const wildlife=hotspot.checkAction==='survey-wildlife';
+ const follow=wildlife?hotspot.wildlifeFollowUp:hotspot.forensicFollowUp,actor=check?.actor;
+ const source=wildlife?'feats:tGIXuk0XeWmG04CX':'feats:Ws9JlysHcFoz6WAQ',skill=wildlife?'survival':'medicine',name=wildlife?'Survey Wildlife':'Forensic Acumen';
+ if(!follow||!actor||!wildlife&&hotspot.checkAction!=='recall-knowledge-forensic'||check?.actionSkill!==skill||!['success','criticalSuccess'].includes(degree??'')||!ownsLowLevelSource(actor,source,1,'Skill')||!actor.skills?.[follow.skill]||!validDc(follow.dc))return;
+ const rank=effectiveExplorationSkillRank(actor,skill)??0;
+ if(rank<2||!['arcana','crafting','medicine','nature','occultism','religion','society'].includes(follow.skill))return;
+ const value=wildlife?(rank>=6?0:-2):Math.max(2,rank/2);
+ const modifier=explorationSkillModifier(actor,follow.skill,'recall-knowledge',{extra:[...sessionSkillModifiers(actor,follow.skill),...familiarSkillSupport(actor,follow.skill,undefined),{source,type:wildlife?'untyped':'circumstance',value}]});
+ const clue:ExplorationHotspot={id:hotspot.id+':knowledge-follow-up',label:name+' follow-up',description:'Immediate Recall Knowledge',skill:follow.skill,dc:follow.dc,isSecret:true,outcomes:follow.outcomes};
  const result=resolveExplorationAttempt(clue,{actor,label:follow.skill,modifier,dc:follow.dc},roll);
- return result?.check?{...result,check:result.check,skill:follow.skill,flag:follow.setFlagOnSuccess,seed:follow.noticesSeedId}:undefined;
+ return result?.check?{...result,check:result.check,skill:follow.skill,flag:follow.setFlagOnSuccess,seed:follow.noticesSeedId,name}:undefined;
+}
+/** Compatibility for existing consumers of the forensic-only helper. */
+export function resolveForensicFollowUp(hotspot:ExplorationHotspot,check:ExplorationCheck|undefined,degree:import('../types/pf2e').DegreeOfSuccess|undefined,roll:DieRoller){
+ return hotspot.checkAction==='recall-knowledge-forensic'?resolveKnowledgeFollowUp(hotspot,check,degree,roll):undefined;
 }
 export const APPROACH_UNAVAILABLE = 'Unavailable: the party already committed to another approach.';
 export function hotspotAttempted(results: Record<string,string>, id: string) { return Boolean(results[id] && results[id] !== APPROACH_UNAVAILABLE); }
