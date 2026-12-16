@@ -221,6 +221,31 @@ const ashClear=refocusCursebound(refocusCursebound(ashTwo));
 assert.deepEqual(oracleCurseDefenses(ashClear),{weaknesses:[],suppressed:[]});
 assert.deepEqual(oracleCurseAttackModifiers(ashClear,true),[]);
 
+// Shared spell rolls use the same range-scoped curse and target-scoped reward.
+import {resolveSpellAttackModifier,resolveSpellAttackRoll} from '../src/lib/rules/integration/spellChecks';
+import {consumeWhispersOfWeakness} from '../src/lib/oracleClass';
+const rangedSpellContext={onOwnTurn:true,previousAttacks:0,rangeMode:'ranged' as const,attribute:'cha' as const};
+const meleeSpellContext={...rangedSpellContext,rangeMode:'melee' as const};
+const spellBase=8;
+const spellProfile={rank:1,traits:['attack','fire']};
+const tempest=prepared(oracleSheet(3,'Tempest'));
+const tempestActor=ready(pcOf(initializeCombatants([tempest],fight(),[]),tempest));
+const tempestTwo=raiseCursebound(raiseCursebound(tempestActor));
+for(const cursedActor of [ashTwo,tempestTwo]){
+ const ranged=resolveSpellAttackModifier(cursedActor,spellBase,rangedSpellContext);
+ const melee=resolveSpellAttackModifier(cursedActor,spellBase,meleeSpellContext);
+ assert.equal(ranged.total,melee.total-2);
+ assert.equal(resolveSpellAttackModifier(cursedActor,spellBase,{...rangedSpellContext,ignoreCircumstancePenalties:true}).total,melee.total);
+ assert.equal(resolveSpellAttackModifier(refocusCursebound(cursedActor),spellBase,rangedSpellContext).total,melee.total);
+}
+const whispered=resolveSpellAttackRoll(ashTwo,foe(),spellProfile,spellBase,10,20,rangedSpellContext);
+const unrelated=resolveSpellAttackRoll(ashTwo,foe({id:'other'}),spellProfile,spellBase,10,20,rangedSpellContext);
+assert.equal(whispered.total,unrelated.total+2);
+const retained=consumeWhispersOfWeakness(ashTwo.conditions,'other');
+assert.deepEqual(retained,ashTwo.conditions);
+const consumed={...ashTwo,conditions:consumeWhispersOfWeakness(ashTwo.conditions,'foe')};
+assert.equal(resolveSpellAttackRoll(consumed,foe(),spellProfile,spellBase,10,20,rangedSpellContext).total,unrelated.total);
+
 // Blight: mystery grant, existing cursebound action, target-scoped penalty.
 const blight=prepared(oracleSheet(3,'Blight'));
 assert.ok(blight.skills.nature.profRank>=2);
