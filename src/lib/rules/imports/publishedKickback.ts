@@ -39,7 +39,7 @@ function sameStrike(source:Strike,w:WeaponAttack,delta:number):boolean{
  * Strength-dependent circumstance penalty. Imported/modified profiles without
  * the exact native source and ordinary loading contract are not admitted. */
 function playerKickbackFacts(actor:Combatant,w:WeaponAttack):KickbackFacts|undefined{
- if(actor.side!=='pc'||!w.id.startsWith('wpn-inv-')||!w.equipmentSourceId||!hasKickback(w.traits))return;
+ if(actor.side!=='pc'||typeof w.id!=='string'||!w.id.startsWith('wpn-inv-')||!w.equipmentSourceId||!hasKickback(w.traits))return;
  const source=lookupEquipment(w.equipmentSourceId),strength=recordedActorAttribute(actor,'str');
  if(!source||source.type!=='weapon'||source.l!==0||source.group!=='firearm'||source.category!==w.weaponCategory||w.group!==source.group||
     !source.t.includes('kickback')||source.usage!=='held-in-two-hands'||w.handsRequired!==2||w.attackHands!==2||w.reload!==1||strength===undefined)return;
