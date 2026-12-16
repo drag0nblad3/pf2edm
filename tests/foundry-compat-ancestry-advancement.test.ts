@@ -358,3 +358,14 @@ if(adoption.ok){
  assert.equal(checkFeatEligibility(song,contextFromCharacter(adoption.character),{slotLevel:1}).status,'ok');
  assert.equal(checkFeatEligibility(song,contextFromCharacter(humanAdopt),{slotLevel:1}).status,'blocked');
 }
+
+import {mergeAncestryLores as mergeInsightLores} from '../src/lib/ancestryAcquisition';
+const insightRoot=sourceFeat('Ancestral Insight');
+assert.equal(insightRoot.publishedFeatSourceId,'feats:n7JXquVGxQOfrCsf');
+assert.deepEqual(mergeInsightLores([],[insightRoot],1,2),[
+ {name:'Alghollthu Lore',profRank:2,modifier:5},
+ {name:'Azlanti Lore',profRank:2,modifier:5},
+]);
+assert.equal(mergeInsightLores([],[insightRoot],5,2).every(l=>l.profRank===2),true);
+assert.deepEqual(mergeInsightLores([],[{...insightRoot,slot:undefined}],1,2),[]);
+assert.equal(mergeInsightLores([{name:'Azlanti Lore',profRank:4,modifier:11}],[insightRoot],5,2).find(l=>l.name==='Azlanti Lore')?.profRank,4);
