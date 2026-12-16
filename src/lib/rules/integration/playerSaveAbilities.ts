@@ -69,7 +69,7 @@ function binderFor(choice:PlayerSaveChoice,g:SaveAbilityGeometry):PlayerAbilityB
 export function routePlayerSaveAbility(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,choice:PlayerSaveChoice,g:SaveAbilityGeometry,random:RandomSource,decision?:ReactionDecision){
  const actor=snapshot.state.find(a=>a.id===actorId),bind=binderFor(choice,g),d=actor&&bind(actor,snapshot.state);
  if(!d)return {kind:'unsupported' as const,reason:'Ability not available'};
- const request=reviewedSaveAbilityRequest(id,actorId,d.id,'aim' in choice?{kind:'area',aim:choice.aim,...('aim2' in choice&&choice.aim2?{aim2:choice.aim2}:{})}:{kind:'direct',targetId:choice.targetId,damageMode:'mode' in choice?choice.mode:undefined});
+ const request=reviewedSaveAbilityRequest(id,actorId,d.id,'aim' in choice?{kind:'area',aim:choice.aim,...('aim2' in choice&&choice.aim2?{aim2:choice.aim2}:{}),...('path' in choice&&choice.path?{path:choice.path}:{})}:{kind:'direct',targetId:choice.targetId,damageMode:'mode' in choice?choice.mode:undefined});
  if(decision){
   const original=snapshot.pending?.request??snapshot.receipts.find(x=>x.request.id===decision.transactionId)?.request;
   if(!original||!sameRequest(original,request))return {kind:'unsupported' as const,reason:'Player ability request changed'};
