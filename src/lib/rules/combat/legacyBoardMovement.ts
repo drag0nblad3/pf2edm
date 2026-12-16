@@ -87,6 +87,19 @@ export function applyNonTraversalPlacement(state:readonly Combatant[],targetId:s
 }
 /** Forced displacement uses the same placement as teleportation. */
 export const applyForcedMovementPlacement=applyNonTraversalPlacement;
+/** Controlled vertical displacement, not falling or a paid movement action.
+ * The supported column has one ground height, no attachments or restraints,
+ * no wall, hazard, or water contact and no other occupied footprint. */
+export function forcedDescentPoint(state:readonly Combatant[],target:Combatant,feet:number,encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>,tiles:Map<string,GridTile>):ForcedMovementPoint|undefined{
+ if(!Number.isFinite(feet)||feet<=0||!Number.isFinite(target.zFt)||target.defeated||target.mergedFamiliar||target.masterCombatantId||target.mountedOnId||target.mountedRiderId||clingingFollowers(target,state).length||
+ target.conditions.some(c=>['Climbing','Grabbed','Restrained','Immobilized','Petrified'].includes(c.name))||
+ state.some(c=>c.masterCombatantId===target.id&&c.companionKind==='eidolon'||c.conditions.some(k=>['Grabbed','Restrained'].includes(k.name)&&k.sourceId===target.id)))return;
+ const ground=getTileElevationFt(target.x,target.y,tiles);
+ if(target.zFt<=ground||occupiedSquareKeys(target).some(k=>{const tile=tiles.get(k);return (tile?.elevationFt??0)!==ground||tile?.terrain==='wall'||tile?.terrain==='hazard'||tile?.terrain==='water';}))return;
+ const next={...target,zFt:Math.max(ground,target.zFt-feet)};
+ if(!canPlaceFootprint(next,encounter,tiles,state))return;
+ return {x:next.x,y:next.y,zFt:next.zFt,cost:target.zFt-next.zFt};
+}
 /** Enumerate a deliberately narrow, selected adjacent forced step. No
  * automatic restraint checks, hazardous entry or elevation change. Other
  * direction/selection policies use the same footprint and placement kernel. */
