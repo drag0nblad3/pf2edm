@@ -113,19 +113,20 @@ const linked=(state:readonly Combatant[],a:Combatant)=>!!(a.masterCombatantId||a
 /** Tremor changes only earth/stone ground. Ordinary unclassified open
  * ground is the board default; water, walls, other explicit materials and
  * authored non-open terrain without stone evidence are not converted. */
-function tremorTerrainGrant(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):TemporaryTerrainGrant|undefined{
- if(!isOwnedSaveAbility(d)||d.id!=='kineticist:tremor')return;
+function impulseTerrainGrant(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):TemporaryTerrainGrant|undefined{
+ if(!isOwnedSaveAbility(d)||!['kineticist:tremor','kineticist:winters-clutch','kineticist:scorching-column'].includes(d.id))return;
+ const snow=d.id==='kineticist:winters-clutch',column=d.id==='kineticist:scorching-column';
  const actor=state.find(a=>a.id===r.actorId&&!a.defeated);
  if(!actor||typeof r.choices?.aimX!=='number'||typeof r.choices?.aimY!=='number')return;
- const area=resolveSpellArea({targetType:'aoeBurst',rangeFt:30,areaRadiusFt:10},actor,{x:r.choices.aimX,y:r.choices.aimY},30,g.encounter,g.tileMap);
+ const area=resolveSpellArea({targetType:'aoeBurst',rangeFt:snow||column?60:30,areaRadiusFt:column?5:10},actor,{x:r.choices.aimX,y:r.choices.aimY},snow||column?60:30,g.encounter,g.tileMap);
  if(!area)return;
  const cells=[...area.cells].flatMap(k=>{
   const tile=g.tileMap.get(k),material=tile?.floorMaterial;
-  if(tile?.terrain==='wall'||tile?.terrain==='water'||!(material==='earth'||material==='stone'||material===undefined&&(tile?.ancestryTerrainCause==='stone'||!tile||tile.terrain==='open')))return [];
+  if(tile?.terrain==='wall'||tile?.terrain==='water'&&!column||!snow&&!column&&!(material==='earth'||material==='stone'||material===undefined&&(tile?.ancestryTerrainCause==='stone'||!tile||tile.terrain==='open')))return [];
   const [x,y]=k.split(',').map(Number);return [{x,y,elevationFt:getTileElevationFt(x,y,g.tileMap)}];
  }).sort((a,b)=>a.y-b.y||a.x-b.x);
  if(!cells.length)return;
- return {id:JSON.stringify([r.id,'tremor-terrain']),sourceId:d.id,originId:actor.id,encounterId:g.encounter.id,cells,difficult:true,duration:{kind:'turns',actorId:actor.id,boundary:'start',remaining:1}};
+ return {id:JSON.stringify([r.id,snow?'snow-terrain':column?'column-terrain':'tremor-terrain']),sourceId:d.id,originId:actor.id,encounterId:g.encounter.id,cells,difficult:!column,duration:{kind:'turns',actorId:actor.id,boundary:column?'end':'start',remaining:column?10:snow?600:1},...(column?{damage:{formula:String(1+2*Math.floor((actor.level-1)/3)),type:'fire',trigger:'enter-square' as const},sourceTraits:d.traits,sustain:{remainingEnds:2 as const,spent:true},heightFt:30}:{}),...(snow?{snow:true as const}:{})};
 }
 function independentEnemySaveRecipient(state:readonly Combatant[],target:Combatant,defensiveWindows:boolean){
  if(target.side!=='pc'||target.mountedOnId||target.mountedRiderId||target.mergedFamiliar)return false;
@@ -273,7 +274,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       return state.map(c=>c.id===actor.id?spendRoundUse(c,OVERFLOW_USE,clockFor(g)):c);
     }
     if(change.type==='ability.impulse-terrain'){
-      const grant=tremorTerrainGrant(state,d,r,g);
+      const grant=impulseTerrainGrant(state,d,r,g);
       if(!grant||change.entityId!==r.actorId||change.source.id!==d.id||!equalJson(json(change.data),json({terrainGrant:grant})))throw Error('Unbound impulse terrain');
       return grantCombatTerrain(state,g.encounter,grant);
     }
@@ -321,8 +322,8 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
   },
   finalize:(_initial,state,_request,_action,status)=>{
     if(status!=='completed'||!isOwnedSaveAbility(d))return [];
-    if(d.traits.includes('impulse')&&(d.impulseJunction||d.traits.includes('overflow'))){
-      const grant=tremorTerrainGrant(state,d,r,g),changes:StateChange[]=[];
+    if(d.traits.includes('impulse')&&(d.impulseJunction||d.traits.includes('overflow')||d.id==='kineticist:winters-clutch')){
+      const grant=impulseTerrainGrant(state,d,r,g),changes:StateChange[]=[];
       if(grant)changes.push({id:r.id+':impulse-terrain',entityId:r.actorId,type:'ability.impulse-terrain',source:d.source,data:{terrainGrant:json(grant)}});
       changes.push({id:r.id+':impulse-finish',entityId:r.actorId,type:'ability.impulse-finish',source:d.source,data:{overflow:d.traits.includes('overflow'),junction:d.impulseJunction??null,metalType:d.metalJunctionType??null}});
       return changes;
