@@ -369,3 +369,16 @@ assert.deepEqual(mergeInsightLores([],[insightRoot],1,2),[
 assert.equal(mergeInsightLores([],[insightRoot],5,2).every(l=>l.profRank===2),true);
 assert.deepEqual(mergeInsightLores([],[{...insightRoot,slot:undefined}],1,2),[]);
 assert.equal(mergeInsightLores([{name:'Azlanti Lore',profRank:4,modifier:11}],[insightRoot],5,2).find(l=>l.name==='Azlanti Lore')?.profRank,4);
+
+import {advancementParameterOptions,validateAdvancementParameter,applyAdvancementParameter} from '../src/lib/advancementFeatParameters';
+const learnSource=lookupCompendiumFeat('Learn by Watching')!;
+const learner={...staged,ancestry:'Awakened Animal',heritage:'Other',feats:[],skills:{...staged.skills,medicine:{modifier:0,profRank:0 as const}}};
+assert.deepEqual(advancementParameterOptions(learner,learnSource)?.options,['crafting','medicine','performance']);
+assert.equal(validateAdvancementParameter(learner,learnSource,'stealth').ok,false);
+assert.equal(validateAdvancementParameter(learner,learnSource,undefined).ok,false);
+assert.equal(validateAdvancementParameter(learner,learnSource,'medicine').ok,true);
+const learnRoot={...classifyImportedFeat('Learn by Watching','Ancestry',5),slot:'Ancestry Feat 5',extra:'medicine'};
+const acquiredLearner=applyAdvancementParameter({...learner,feats:[learnRoot]},learnSource,learnRoot);
+assert.equal(acquiredLearner?.skills.medicine.profRank,2);
+assert.equal(acquiredLearner?.skills.medicine.modifier,learner.level+2);
+assert.equal(applyAdvancementParameter({...learner,ancestry:'Human',feats:[learnRoot]},learnSource,learnRoot),undefined);
