@@ -8,11 +8,11 @@ import { buildCharacterSheetFromDraft, createRecommendedDraft, alchemistFormulaB
 import { initializeCombatants, initializeEncounterWithExploration } from '../src/lib/rules/combat/encounterInitialization';
 import { ALCHEMIST_RESEARCH_FIELDS, advancedAlchemyConsumables, alchemicalItemByName, defaultAdvancedAlchemy, formulaBookBudget, settleAdvancedAlchemy, versatileVialTier } from '../src/lib/alchemistClass';
 import { planBombStrike, planImproviseAdmixture, planQuickAlchemy, planQuickBomber, planVialHeal, expireQuickAlchemy } from '../src/lib/rules/integration/alchemistActions';
-import { ORACLE_MYSTERIES, oracleCurseDefenses, oracleCurseAttackModifiers, curseboundValue, oracleCurseMystery, raiseCursebound, refocusCursebound } from '../src/lib/oracleClass';
+import { ORACLE_MYSTERIES, oracleCurseDefenses, oracleCurseAttackModifiers, oracleCurseTreatmentModifiers, curseboundValue, oracleCurseMystery, raiseCursebound, refocusCursebound } from '../src/lib/oracleClass';
 import { planNudgeTheScales, planWhispersOfWeakness } from '../src/lib/rules/integration/oracleActions';
 import { applyCombatDamage } from '../src/lib/rules/integration/combatDamage';
 import { applyCombatHealing } from '../src/lib/rules/integration/combatHealing';
-import { getEffectiveAttackBonus, getEffectiveSave } from '../src/lib/rules/combat/statistics';
+import { getEffectiveAttackBonus, getEffectiveSave, resolveEffectSave } from '../src/lib/rules/combat/statistics';
 import { projectCombatConditions } from '../src/lib/rules/integration/combatConditionProjection';
 import { ensureDailyResources, refreshDailyResources } from '../src/lib/dailyResources';
 
@@ -220,6 +220,28 @@ assert.deepEqual(oracleCurseAttackModifiers(ashTwo,false),[]);
 const ashClear=refocusCursebound(refocusCursebound(ashTwo));
 assert.deepEqual(oracleCurseDefenses(ashClear),{weaknesses:[],suppressed:[]});
 assert.deepEqual(oracleCurseAttackModifiers(ashClear,true),[]);
+
+// Blight: mystery grant, existing cursebound action, target-scoped penalty.
+const blight=prepared(oracleSheet(3,'Blight'));
+assert.ok(blight.skills.nature.profRank>=2);
+assert.ok(blight.feats.some(f=>f.name==='Whispers of Weakness'));
+assert.ok(blight.specials.includes('Curse of Inevitable Rot'));
+for(const name of ['Caustic Blast','Noxious Vapors','Fungal Infestation'])assert.ok(blight.spellcasters[0].spells.some(s=>s.name===name));
+assert.ok(blight.focusSpells.some(s=>s.name==='Ulcerous Canker'));
+const blightActor=ready(pcOf(initializeCombatants([blight],fight(),[]),blight));
+assert.equal(oracleCurseMystery(blightActor),'Blight');
+const blightAction=planWhispersOfWeakness([blightActor,foe()],blightActor.id,blightActor.id,'foe');
+assert.ok(blightAction.ok);
+const rotOne=blightAction.state.find(c=>c.id===blightActor.id)!;
+assert.deepEqual(oracleCurseDefenses(rotOne),{weaknesses:[{type:'acid',value:2},{type:'poison',value:2}],suppressed:[]});
+assert.deepEqual(oracleCurseTreatmentModifiers(rotOne),[]);
+const rotTwo=raiseCursebound(rotOne);
+for(const trait of ['poison','disease'])assert.equal(resolveEffectSave(rotTwo,'fortitude',[trait]).total,resolveEffectSave(rotOne,'fortitude',[trait]).total-1);
+assert.equal(resolveEffectSave(rotTwo,'fortitude',['fire']).total,resolveEffectSave(rotOne,'fortitude',['fire']).total);
+assert.equal(getEffectiveSave(rotTwo,'fortitude'),getEffectiveSave(rotOne,'fortitude'));
+assert.deepEqual(oracleCurseTreatmentModifiers(rotTwo),[{source:'Curse of Inevitable Rot',type:'status',value:-1}]);
+assert.deepEqual(oracleCurseTreatmentModifiers(refocusCursebound(rotTwo)),[]);
+assert.deepEqual(oracleCurseDefenses(refocusCursebound(refocusCursebound(rotTwo))),{weaknesses:[],suppressed:[]});
 
 // Battle: Mortal Warrior save penalty at cursebound 1.
 const battle = prepared(oracleSheet(1, 'Battle'));
