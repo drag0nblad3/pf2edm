@@ -1,4 +1,4 @@
-import type { SkillKey, PfsFaction } from './core';
+import type { SkillKey, PfsFaction, RangerTerrain } from './core';
 import type { CombatEncounterData } from './combat';
 
 // ---------- Role-Play Choices, Character Notes & Reflection ----------
@@ -355,7 +355,7 @@ export interface ExplorationHotspot {
   terrain?:'aquatic'|'arctic'|'desert'|'forest'|'mountain'|'plains'|'sky'|'swamp'|'underground';
   timeMinutes?:number;
   /** Explicit native action context for a scene-specific check. Never inferred from prose. */
-  checkAction?: 'sense-direction' | 'reorient' | 'climb' | 'force-open-pry' | 'disable-a-device' | 'pick-a-lock' | 'make-impression' | 'make-impression-noble' | 'impersonate-simple' | 'impersonate-noble-simple' | 'gather-information' | 'request' | 'coerce' | 'lie' | 'sense-motive' | 'detect-shapechanged-disguise' | 'perform' | 'identify-magic' | 'identify-magic-item' | 'decipher-writing' | 'track' | 'track-settlement' | 'recall-knowledge-ancient-history' | 'impersonate-faith' | 'lie-faith-membership' | 'impersonate-secret-society' | 'gather-information-secret-society' | 'decipher-writing-religious' | 'recall-knowledge-faith-tenets' | 'extinguish-nonmagical-fire' | 'identify-magic-oddity' | 'decipher-writing-glimpsed' | 'recall-knowledge-forensic' | 'recall-knowledge-oddity' | 'recall-knowledge-local-rumor' | 'track-full-speed' | 'decipher-writing-sealed' | 'survey-wildlife' | 'decipher-writing-numerical' | 'make-impression-negotiation' | 'request-negotiation';
+  checkAction?: 'sense-direction' | 'reorient' | 'climb' | 'force-open-pry' | 'disable-a-device' | 'pick-a-lock' | 'make-impression' | 'make-impression-noble' | 'impersonate-simple' | 'impersonate-noble-simple' | 'gather-information' | 'request' | 'coerce' | 'lie' | 'sense-motive' | 'detect-shapechanged-disguise' | 'perform' | 'identify-magic' | 'identify-magic-item' | 'decipher-writing' | 'track' | 'track-settlement' | 'recall-knowledge-ancient-history' | 'recall-knowledge-creature' | 'impersonate-faith' | 'lie-faith-membership' | 'impersonate-secret-society' | 'gather-information-secret-society' | 'decipher-writing-religious' | 'recall-knowledge-faith-tenets' | 'extinguish-nonmagical-fire' | 'identify-magic-oddity' | 'decipher-writing-glimpsed' | 'recall-knowledge-forensic' | 'recall-knowledge-oddity' | 'recall-knowledge-local-rumor' | 'track-full-speed' | 'decipher-writing-sealed' | 'survey-wildlife' | 'decipher-writing-numerical' | 'make-impression-negotiation' | 'request-negotiation';
   /** Optional immediate Recall Knowledge follow-up on a successful forensic examination. */
   forensicFollowUp?: {skill:SkillKey;dc:number;outcomes:ExplorationHotspot['outcomes'];setFlagOnSuccess?:string;noticesSeedId?:string};
   /** A deliberately authored Animal Empathy opportunity. Requests must be
@@ -438,6 +438,8 @@ export interface SceneHazardPlacement {
   gmGuidance: string;
   /** Spoiler-free location and explicit scene ownership for an optional Search. */
   searchArea?: {sceneId:string;label:string};
+  /** Natural, non-structure location of this trap, explicitly authored. */
+  naturalRegion?: RangerTerrain;
 }
 
 export interface ExplorationScene extends NodeRestRules {
@@ -447,6 +449,8 @@ export interface ExplorationScene extends NodeRestRules {
   travelFromMinutes?:Record<string,number>;
   /** Elapsed travel time on entry, without automatic recovery. */
   travelMinutes?: number;
+  /** Explicit uninterrupted first-entry overland journey from this origin. The ordinary travelMinutes is the full walking-time baseline; the party Hustles for its safe limit, then walks. Other exploration activities resume on arrival. */
+  hustleFromNodeId?: string;
   requiredAttemptGroups?: string[];
   derivedFlags?: { requiresAll: string[]; setsFlag: string }[];
   id: string;

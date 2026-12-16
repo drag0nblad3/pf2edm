@@ -1,3 +1,5 @@
+import {projectEnemyTemplate} from '../../pf2eRules';
+import {templateStrike} from '../core/creatureTemplate';
 import {MONK_STANCES} from '../../earlyClassFeatures';
 import {ownedNaturalMagicStrike} from './publishedNaturalMagic';
 import {publishedEnemyStrikeAttachment,publishedEnemyMagicalRangedStrike} from './lowLevelMonsterPassives';
@@ -41,22 +43,21 @@ export function strikeWeaponEffectIssue(a:Combatant,w:WeaponAttack,riderCovered=
 }
 /** A published injury poison on a physical Strike is settled by the separate
  * reviewed affliction rider, not by the piercing damage packet. Admit the
- * descriptor only for the exact pinned, untemplated weapon and placement. */
+ * descriptor only for the exact pinned weapon and effective placement. */
 function publishedInjuryPoisonTrait(a:Combatant,w:WeaponAttack,encounter:StrikeGeometry['encounter']):boolean{
  const root=a.monsterSaveRoot;
  if(a.side!=='enemy'||!root||monsterSaveOwnershipIssue(a)||w.isRanged||!Array.isArray(encounter.enemies))return false;
  const b=publishedAffliction(root.parentId);
  if(!b||b.review.definition.kind!=='poison'||!('strikeId' in b.source)||b.source.strikeId!==w.id)return false;
- const placed=encounter.enemies.filter(e=>e.id===a.sourceEnemyId);
- if(placed.length!==1||placed[0].compendiumId!==root.parentId||placed[0].appliedTemplate||
-    placed[0].level!==a.level||a.id!=='comb-en-'+placed[0].id+'-'+encounter.enemies.indexOf(placed[0]))return false;
+ const projection=projectEnemyTemplate(a,encounter,b.sourceLevel);
+ if(!projection||projection.placed.compendiumId!==root.parentId||projection.template!==(a.effectiveCreatureTemplate??'none'))return false;
  const source=lookupCreature(root.parentId)?.strikes.filter(s=>s.id===w.id);
- const owned=a.weapons.filter(s=>s.id===w.id), authored=placed[0].weapons.filter(s=>s.id===w.id);
+ const owned=a.weapons.filter(s=>s.id===w.id), authored=projection.placed.weapons.filter(s=>s.id===w.id);
  const types=strikeDamageTypes(w);
  return !!source&&source.length===1&&owned.length===1&&authored.length===1&&
   source[0].traits.includes('poison')&&source[0].attackEffects.includes(b.source.slug)&&
   !!types?.length&&types.every(t=>['piercing','slashing','bludgeoning'].includes(t))&&
-  samePublishedRangedWeapon(source[0],w)&&samePublishedRangedWeapon(source[0],owned[0])&&samePublishedRangedWeapon(source[0],authored[0]);
+  samePublishedRangedWeapon(templateStrike(source[0],projection.template),w)&&samePublishedRangedWeapon(templateStrike(source[0],projection.template),owned[0])&&samePublishedRangedWeapon(templateStrike(source[0],projection.placed.appliedTemplate??'none'),authored[0]);
 }
 
 /** The Water descriptor is not a new damage packet. Admit it for the

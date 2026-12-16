@@ -54,7 +54,7 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
   }else if(cls.name==='Animist'){
     spellcasters.push(buildAnimistPrepared(draft,lvl,spellMod,spellProf,feats));
     const ids=draft.animistApparitions??[];
-    const pool=apparitionSpellPool(ids,lvl,spellMod,spellProf),vessel=primaryVessel(ids,lvl);
+    const pool=apparitionSpellPool(ids,lvl,spellMod,spellProf,feats),vessel=primaryVessel(ids,lvl);
     if(pool&&vessel){spellcasters.push(pool);focusSpells.push(vessel);}
   }else if (tradition && cls.castingType) {
     const maxRank = Math.min(cls.isBoundedCaster?9:10, Math.ceil(lvl / 2));

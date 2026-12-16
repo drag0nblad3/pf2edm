@@ -1,3 +1,4 @@
+import {validCreatureTemplate} from '../core/creatureTemplate';
 import {shadowEnfeeblementIssue} from '../effects/cumulativeDecay';
 import {extractElementCheckpointIssue} from './kineticistExtractElement';
 import {shootingStarCheckpointIssue} from './magusShootingStar';
@@ -57,6 +58,7 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
    if(!object(c)||!string(c.id)||ids.has(c.id)||!string(c.name)||!['pc','enemy','ally'].includes(String(c.side))||
       ![c.x,c.y,c.zFt,c.currentHp,c.maxHp,c.tempHp,c.actionsRemaining,c.attacksThisTurn].every(n=>typeof n==='number'&&Number.isFinite(n))||
       !Array.isArray(c.conditions)||!Array.isArray(c.weapons)||typeof c.reactionAvailable!=='boolean')throw Error('Malformed combatant');
+   if(c.effectiveCreatureTemplate!==undefined&&(c.side!=='enemy'||!string(c.sourceEnemyId)||!validCreatureTemplate(c.effectiveCreatureTemplate)))throw Error('Malformed effective creature template');
    if(c.battleMedicineUntilRound!==undefined&&(!object(c.battleMedicineUntilRound)||Object.entries(c.battleMedicineUntilRound).some(([id,expiry])=>!string(id)||!integer(expiry,2))))throw Error('Malformed Battle Medicine immunity');
    const conditions=c.conditions;
    if(conditions.some(k=>(k.name==='Impaled'||k.impalement!==undefined)&&(!impalementGrantValid(k)||conditions.filter(j=>j.applicationId===k.applicationId).length!==1)))throw Error('Invalid source-owned impalement grant');

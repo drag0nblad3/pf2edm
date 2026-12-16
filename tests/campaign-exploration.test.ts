@@ -412,3 +412,28 @@ import {newRestClock as medicalClock,advanceMinutes as advanceMedicalClock,recor
  assert.equal(vasodilationItemBonus(master),2);
  assert.equal(unusualTreatmentChoices(master,conditions).find(c=>c.name==='Drained')?.dc,30);
 }
+
+// One explicitly authored group Hustle journey uses the ordinary scene clock.
+import {groupHustleMinutes,settleHustleTravel,sceneTravel,PICK_UP_THE_PACE_SOURCE} from '../src/lib/campaigns/explorationTime';
+{
+ const base=medicalBatchRoster(1)[0];
+ const traveler=(id:string,con:number):CharacterSheet=>({...base,id,level:3,currentHp:12,speedFt:25,attributes:{...base.attributes,con},persistentConditions:[],feats:[]});
+ const slow=traveler('slow',0),leader=traveler('leader',2),hardy=traveler('hardy',4);
+ const feat={...medicalBatchFeat('Pick up the Pace','General',3),publishedFeatSourceId:PICK_UP_THE_PACE_SOURCE};
+ const qualified={...leader,feats:[feat]};
+ assert.equal(groupHustleMinutes([slow,leader,hardy]),10);
+ assert.equal(groupHustleMinutes([slow,qualified,hardy]),40);
+ assert.equal(groupHustleMinutes([slow,{...qualified,attributes:{...qualified.attributes,con:1}},hardy]),10);
+ assert.equal(groupHustleMinutes([slow,{...qualified,feats:[{...feat,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}]},hardy]),10);
+ assert.equal(groupHustleMinutes([slow,{...qualified,currentHp:0},hardy]),0);
+ assert.equal(groupHustleMinutes([]),0);
+ assert.deepEqual(settleHustleTravel(240,[slow,qualified,hardy]),{minutes:200,hustleMinutes:40});
+ assert.deepEqual(settleHustleTravel(15,[slow,qualified,hardy]),{minutes:7.5,hustleMinutes:7.5});
+ assert.deepEqual(settleHustleTravel(.1,[slow,qualified,hardy]),{minutes:.1,hustleMinutes:0});
+ const from={id:'departure',type:'exploration',title:'Departure',location:'Lodge',narration:'',hotspots:[],nextNodeId:'arrival'} as const;
+ const to={id:'arrival',type:'exploration',title:'Arrival',location:'Trail',narration:'',hotspots:[],travelMinutes:240,hustleFromNodeId:'departure',nextNodeId:'end'} as const;
+ assert.equal(sceneTravel({...from,hotspots:[]},{...to,hotspots:[]},false,false,[slow,qualified,hardy]).minutes,200);
+ assert.equal(sceneTravel({...from,hotspots:[]},{...to,hotspots:[],hustleFromNodeId:undefined},false,false,[slow,qualified,hardy]).minutes,240);
+ assert.equal(sceneTravel({...from,hotspots:[]},{...to,hotspots:[]},true,false,[slow,qualified,hardy]).hustleMinutes,undefined);
+ assert.equal(sceneTravel({...from,hotspots:[]},{...to,hotspots:[],travelFromMinutes:{departure:60}},false,false,[slow,qualified,hardy]).minutes,60);
+}

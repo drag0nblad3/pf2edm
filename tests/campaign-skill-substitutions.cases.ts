@@ -245,8 +245,8 @@ assert.equal(effectiveConditions(projectCombatConditions(nimble)).has('off-guard
 assert.equal(effectiveConditions(projectCombatConditions({...nimble,conditions:[...nimble.conditions,{name:'Grabbed' as const}]})).has('off-guard'),true);
 assert.equal(effectiveConditions(projectCombatConditions({...nimble,feats:[]})).has('off-guard'),true);
 
-import {quietAlliesGroupModifier,tacticalAcumenLore} from '../src/lib/rules/exploration/lowLevelSkillFeats';
-import {initializeCombatants} from '../src/lib/combatEngine';
+import {quietAlliesGroupModifier,tacticalAcumenLore,unnaturalWildernessInitiative} from '../src/lib/rules/exploration/lowLevelSkillFeats';
+import {initializeCombatants,initializeEncounterWithExploration} from '../src/lib/combatEngine';
 import {getRecallSkillOptions} from '../src/lib/rules/combat/recallKnowledge';
 import {applyPostSpawnExploration} from '../src/lib/rules/combat/encounterEnemies';
 const quietLeader={level:3,side:'pc' as const,skillRanks:{stealth:4 as const},feats:[skillSource('Quiet Allies',lowLevelSkillSources.quietAllies,2)]};
@@ -369,4 +369,44 @@ import {lookupEquipment as lookupLoreGear} from '../src/lib/equipmentCompendium'
  assert.equal(resolveExplorationCheck({...sense,targetTraits:['devil']},[human],'auto')?.modifier,11);
  assert.equal(resolveExplorationCheck({...sense,targetTraits:['fiend']},[human],'auto')?.modifier,9);
  assert.equal(challengePerceptionModifier(human),9);
+}
+
+// Terrain initiative uses an explicitly selected natural region and one d20.
+{
+ const spotter={...skillSource('Wilderness Spotter',lowLevelSkillSources.wildernessSpotter,2),extra:'Forest'};
+ const actor={...base,level:4,feats:[spotter],explorationActivity:'Scout' as const,perception:4,skills:{...base.skills,survival:{profRank:4 as const,modifier:12}},persistentConditions:[]};
+ const scene={...quietScene,naturalRegion:'forest' as const};
+ const chosen=initializeCombatants([actor],scene,[]).find(c=>c.sourceCharacterId===actor.id)!;
+ assert.equal(chosen.initiativeStatistic,'survival');
+ assert.equal(initializeCombatants([actor],quietScene,[]).find(c=>c.sourceCharacterId===actor.id)?.initiativeStatistic,'perception');
+ assert.equal(initializeCombatants([actor],{...scene,naturalRegion:'swamp'},[]).find(c=>c.sourceCharacterId===actor.id)?.initiativeStatistic,'perception');
+ assert.equal(initializeCombatants([{...actor,feats:[]}],scene,[]).find(c=>c.sourceCharacterId===actor.id)?.initiativeStatistic,'perception');
+ assert.equal(initializeCombatants([{...actor,explorationActivity:'Avoid Notice'}],scene,[]).find(c=>c.sourceCharacterId===actor.id)?.initiativeStatistic,'stealth');
+ const weird={...actor,feats:[skillSource("That's Not Natural!",lowLevelSkillSources.thatsNotNatural,4)]};
+ const enemy:import('../src/types/pf2e').EnemyStatblock={id:'wilderness-undead',name:'Undead foe',level:1,traits:['undead'],maxHp:20,ac:15,speedFt:25,perception:5,saves:{fortitude:5,reflex:5,will:5},skills:{stealth:5},weapons:[],abilities:[],recallKnowledgeDC:15,recallKnowledgeSkills:['religion'],tactics:'brute',spawnX:5,spawnY:5,tokenColor:'#666',conditionalFlag:'remove-foe'};
+ const live={...scene,enemies:[enemy]};
+ const run=(sheet:typeof base,flags:string[]=[])=>initializeEncounterWithExploration([sheet],live,flags,'none',[],{next:()=>.5}).initiativeObservations[0];
+ const searching={...weird,explorationActivity:'Search' as const};
+ const normal={...searching,feats:[]};
+ assert.equal(run(searching).total,run(normal).total+1);
+ assert.equal(run(searching,['remove-foe']).total,run(normal,['remove-foe']).total);
+ assert.equal(run(weird).total,run({...weird,feats:[]}).total); // Scout and feat are circumstance, not additive
+
+ assert.equal(unnaturalWildernessInitiative(weird,'forest',[['undead']])[0]?.value,1);
+ assert.deepEqual(unnaturalWildernessInitiative(weird,'forest',[['humanoid']]),[]);
+ assert.deepEqual(unnaturalWildernessInitiative(weird,undefined,[['undead']]),[]);
+ assert.equal(unnaturalWildernessInitiative({...weird,level:7,skills:{...weird.skills,survival:{profRank:6,modifier:16}}},'forest',[['fey']])[0]?.value,2);
+}
+
+import {resolveCombatPerceptionDC as ordinaryWildernessDC,resolveStealthPerceptionDC} from '../src/lib/rules/combat/statistics';
+{
+ const feat=skillSource("That's Not Natural!",lowLevelSkillSources.thatsNotNatural,4);
+ const observer={...quietActors[0],level:4,feats:[feat],naturalRegion:'forest' as const,skillRanks:{...quietActors[0].skillRanks,survival:4 as const},conditions:[]};
+ const undead={...quietEnemy,traits:['undead']};
+ const baseDC=ordinaryWildernessDC(observer,undead.id).dc;
+ assert.equal(resolveStealthPerceptionDC(observer,undead).dc,baseDC+1);
+ assert.equal(resolveStealthPerceptionDC({...observer,level:7,skillRanks:{...observer.skillRanks,survival:6}},undead).dc,baseDC+1);
+ assert.equal(resolveStealthPerceptionDC(observer,{...undead,traits:['humanoid']}).dc,baseDC);
+ assert.equal(resolveStealthPerceptionDC({...observer,naturalRegion:undefined},undead).dc,baseDC);
+ assert.equal(resolveStealthPerceptionDC({...observer,feats:[]},undead).dc,baseDC);
 }
