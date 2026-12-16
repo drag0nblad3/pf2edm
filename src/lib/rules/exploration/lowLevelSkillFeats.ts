@@ -1,10 +1,10 @@
-import type {ImportedFeat,SkillKey,CharacterSheet,ExplorationHotspot} from '../../../types/pf2e';
+import type {ImportedFeat,SkillKey,CharacterSheet,ExplorationHotspot,Combatant} from '../../../types/pf2e';
 import type {NumericModifier} from '../resolution/modifiers';
 import {isDniFeat} from '../../compendium/contentDni';
 import links from '../../../data/compendium/feats-source-links.json';
 import {TERRAIN_SPECIALTIES} from './skillTrainingFeats';
 import type {RangerTerrain} from '../../../types/pf2e';
-import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkills';
+import {effectiveExplorationSkillRank,effectiveCombatSkillRank} from '../integration/temporaryMutagenSkills';
 
 type Owner={level:number;feats?:readonly ImportedFeat[];side?:string};
 export const lowLevelSkillSources={
@@ -128,14 +128,25 @@ export function wildernessSpotterChoice(feat:Pick<ImportedFeat,'name'|'extra'>):
  const chosen=embedded?(embedded[1]??embedded[2]??embedded[3]).trim():name==='wilderness spotter'?extra:undefined;
  return chosen&&(!extra||extra===chosen)?TERRAIN_SPECIALTIES.find(t=>t===chosen):undefined;
 }
-export function wildernessSpotterInitiative(owner:CharacterSheet,region:RangerTerrain|undefined):boolean{
+export function wildernessSpotterInitiative(owner:Pick<CharacterSheet,'level'|'skills'>&Partial<Pick<CharacterSheet,'id'|'attributes'|'persistentConditions'|'ancestry'|'heritage'|'feats'|'daily'>>,region:RangerTerrain|undefined):boolean{
  return region!==undefined&&TERRAIN_SPECIALTIES.includes(region)&&(effectiveExplorationSkillRank(owner,'survival')??0)>=4&&
- owner.feats.some(f=>ownsLowLevelSource({...owner,feats:[f]},lowLevelSkillSources.wildernessSpotter,2,'Skill')&&wildernessSpotterChoice(f)===region);
+ !!owner.feats?.some(f=>ownsLowLevelSource({...owner,feats:[f]},lowLevelSkillSources.wildernessSpotter,2,'Skill')&&wildernessSpotterChoice(f)===region);
 }
 /** Initial initiative candidate only. Actual encounter composition must be established by the caller. */
 export function unnaturalWildernessInitiative(owner:CharacterSheet,region:RangerTerrain|undefined,enemyTraits:readonly (readonly string[])[]):NumericModifier[]{
  const rank=effectiveExplorationSkillRank(owner,'survival')??0;
  if(!region||!TERRAIN_SPECIALTIES.includes(region)||rank<4||!ownsLowLevelSource(owner,lowLevelSkillSources.thatsNotNatural,4,'Skill')||
- !enemyTraits.some(traits=>traits.some(t=>['aberration','fey','mutant','undead'].includes(t.trim().toLowerCase()))))return [];
+ !enemyTraits.some(unnaturalWildernessCreature))return [];
  return [circumstance(lowLevelSkillSources.thatsNotNatural,rank>=6?2:1)];
+}
+
+function unnaturalWildernessCreature(traits:readonly string[]|undefined):boolean{
+ return !!traits?.some(t=>['aberration','fey','mutant','undead'].includes(t.trim().toLowerCase()));
+}
+/** Only an opposing creature's Stealth check receives this DC adjustment.
+ * The master improvement in the published feat is initiative-only. */
+export function unnaturalWildernessStealthDefense(observer:Combatant,opponent:Combatant):NumericModifier[]{
+ if(observer.side!=='pc'||observer.masterCombatantId||observer.defeated||observer.side===opponent.side||!observer.naturalRegion||!TERRAIN_SPECIALTIES.includes(observer.naturalRegion)||
+ (effectiveCombatSkillRank(observer,'survival')??0)<4||!ownsLowLevelSource(observer,lowLevelSkillSources.thatsNotNatural,4,'Skill')||!unnaturalWildernessCreature(opponent.traits))return [];
+ return [{source:lowLevelSkillSources.thatsNotNatural,type:'untyped',value:1}];
 }
