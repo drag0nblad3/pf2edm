@@ -571,3 +571,30 @@ for(const element of ['air','earth','fire','metal','water','wood'] as const){
  assert.equal(kineticistJunctionResistances(setJunctionSuppression(declined,'fire','resistance',false)).length,2);
  assert.equal(setJunctionSuppression(actor,'air','aura',true),actor);
 }
+
+for(const element of ['air','earth','fire','metal','water','wood'] as const){
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:element[0].toUpperCase()+element.slice(1)+' Gate'});
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,conditions:[]};
+ const type=element==='air'?'electricity':element==='fire'?'fire':element==='metal'?'piercing':'bludgeoning';
+ const metal=element==='metal'?'acid' as const:undefined;
+ const movement=element==='air'||element==='water'?element:undefined;
+ assert.equal(availableBlastJunction(actor,element,type,2,clock,metal,movement),element);
+ const declined=setJunctionSuppression(actor,element,'impulse',true);
+ assert.equal(junctionSuppressed(declined,element,'impulse'),true);
+ assert.equal(declined.kineticAuraActive,true);
+ assert.equal(declined.actionsRemaining,3);
+ assert.equal(junctionCheckpointIssue(declined),undefined);
+ assert.equal(availableBlastJunction(declined,element,type,2,clock,metal,movement),undefined);
+ assert.equal(roundUseIssue(declined,IMPULSE_JUNCTION,clock),undefined);
+ assert.throws(()=>settleBlastJunction(declined,element,clock,metal));
+ const enabled=setJunctionSuppression(declined,element,'impulse',false);
+ assert.equal(availableBlastJunction(enabled,element,type,2,clock,metal,movement),element);
+ const used=settleBlastJunction(enabled,element,clock,metal);
+ const after=setJunctionSuppression(used,element,'impulse',true);
+ assert.equal(junctionCheckpointIssue(after),undefined);
+ assert.equal(after.tempHp,used.tempHp);
+ assert.deepEqual(earthJunctionAC(after),earthJunctionAC(used));
+ assert.deepEqual(metalJunctionDamage(after),metalJunctionDamage(used));
+ assert.ok(roundUseIssue(after,IMPULSE_JUNCTION,clock));
+ assert.equal(availableBlastJunction(setJunctionSuppression(after,element,'impulse',false),element,type,2,clock,metal,movement),undefined);
+}
