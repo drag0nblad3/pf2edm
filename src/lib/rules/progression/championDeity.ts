@@ -84,3 +84,11 @@ export function applyNativeChampionDeity(sheet:CharacterSheet,choice:CharacterBu
  const skill=deity.skill,ability=ALL_SKILLS.find(s=>s.key===skill)!.ability;
  return {...sheet,sanctification:choice.sanctification,skills:{...sheet.skills,[skill]:sheet.skills[skill].profRank>=2?sheet.skills[skill]:{profRank:2,modifier:sheet.attributes[ability]+sheet.level+2}},specials:[...sheet.specials,'Deity: '+deity.name]};
 }
+
+/** Newly exposed uncommon starting weapons require a verified favored-weapon
+ * access grant. This is builder access only, not a restriction on loot. */
+export function championStartingWeaponAllowed(draft:Pick<CharacterBuilderDraft,'className'|'subclassName'|'championDeity'>,weaponId:string):boolean{
+ const favored=weaponId==='spiked_chain'?'spiked-chain':weaponId==='katana'?'katana':undefined;
+ if(!favored)return true;
+ return selectedChampionDeity(draft.className,draft.subclassName,draft.championDeity)?.weapons.includes(favored)??false;
+}
