@@ -190,6 +190,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       gnomeObsessionLore: prev.gnomeObsessionLore,
       heritageSkillChoice: prev.heritageSkillChoice,
       naturalSkillChoices: prev.naturalSkillChoices,
+      ancestrySkillChoices: prev.ancestrySkillChoices,
       additionalLanguages: prev.additionalLanguages,
       languageAccess:prev.languageAccess,
       useAlternateAncestryBoosts: prev.useAlternateAncestryBoosts,
@@ -218,6 +219,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
       gnomeObsessionLore: undefined,
       heritageSkillChoice: undefined,
       naturalSkillChoices: undefined,
+      ancestrySkillChoices: undefined,
       additionalLanguages: undefined,
       ancestryFreeBoosts: validFree.slice(0, needed),
     }));
