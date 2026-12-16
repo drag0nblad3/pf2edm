@@ -31,7 +31,7 @@ export function publishedBaseWeapon(record:EquipmentRecord):WeaponCatalogItem|un
  return {id:record.baseItem,sourceId:record.id,name:record.n,category:record.category as WeaponCatalogItem['category'],
   group:record.group as WeaponGroup,die:Number(damage.die!.slice(1)),damageType:damage.damageType!,
   isRanged:range!==undefined,rangeIncrementFt:range,reachFt:record.t.includes('reach')?10:5,reload,hands,
-  traits:record.t.map(t=>t.replace(/-(?=d\\d|[bps]$)/,' '))};
+  traits:record.t.map(t=>t.replace(/-(?=d\d|[bps]$)/,' '))};
 }
 export function additionalBaseWeapons(existing:readonly WeaponCatalogItem[]):WeaponCatalogItem[]{
  const ids=new Set(existing.map(w=>w.id)),names=new Set(existing.map(w=>w.name.toLowerCase()));
