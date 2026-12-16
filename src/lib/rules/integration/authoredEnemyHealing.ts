@@ -1,4 +1,5 @@
 import {ownedEnemyPlacement} from '../../bestiary';
+import {projectEnemyTemplate} from '../../pf2eRules';
 import type {Combatant,CombatEncounterData,EnemyAbility} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RandomSource,ReactionDecision,RuleSource,Json} from '../core/contracts';
 import {RuleRegistry} from '../core/ruleRegistry';
@@ -26,11 +27,12 @@ const allowedFields=['name','description','type','actions','rangeFt','damageForm
 /** Lower a complete authored declaration from the actual encounter, never a
  * request-supplied profile. Published sources require their pinned compiler. */
 export function bindAuthoredEnemyHealing(actor:Combatant,id:string,g:StrikeGeometry){
- const placed=ownedEnemyPlacement(actor,g.encounter);
- if(!placed||placed.compendiumId||placed.level!==actor.level)return;
+ const projection=projectEnemyTemplate(actor,g.encounter);
+ if(!projection||projection.placed.compendiumId)return;
+ const {placed,effective}=projection;
  const index=placed.abilities.findIndex((_,i)=>authoredEnemyHealingId(placed.id,i)===id);
- const ab=placed.abilities[index],owned=actor.abilities?.[index];
- if(!ab||!owned||!same(ab,owned)||ab.type!=='heal'||!ab.healingTarget||Object.keys(ab).some(k=>!allowedFields.includes(k))||
+ const ab=effective.abilities[index],owned=actor.abilities?.[index];
+ if(!ab||!owned||!same(ab,owned)||ab.type!=='heal'||!ab.healingTarget||Object.entries(ab).some(([k,v])=>v!==undefined&&!allowedFields.includes(k))||
   typeof ab.actions!=='number'||![1,2,3].includes(ab.actions)||!Number.isSafeInteger(ab.rangeFt)||ab.rangeFt!<=0||
   !isReviewedAmountFormula(ab.damageFormula)||ab.traits?.length)return;
  const target=ab.healingTarget;

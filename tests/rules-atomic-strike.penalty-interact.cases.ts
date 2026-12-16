@@ -41,3 +41,23 @@ assert.equal(bad.snapshot.revision,0);
 const already=dispatchCombatAction(other.snapshot,cleanPenaltyRequest('already-clean',helper.id,target.id),other.snapshot.revision,allyGround,{next:()=>{throw Error('already clean rolled');}});
 assert.equal(already.snapshot.revision,other.snapshot.revision);
 console.log('Published Filth Wave: AI native save route, paid self and adjacent recovery, no remote or duplicate recovery.');
+
+// Exercise the actual save, damage, payment and cleanup for both template directions.
+for(const template of ['weak','elite'] as const){
+ const placed=instantiateCreature({compendiumId:'pathfinder-monster-core:9InGpxq5xbbHaL9f',id:'clean-ooze',spawnX:1,spawnY:1,template});
+ const fight={...encounter,enemies:[placed]};
+ const actor={...initializeCombatants([],fight,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
+ const g={...ground,encounter:fight,strike:{...ground.strike,encounter:fight,turnOwnerId:actor.id}};
+ const snapshot=initialCombatantSnapshot([actor,target,helper]);
+ const request=choosePublishedMonsterSave(snapshot,actor.id,'native-filth-'+template,g.strike);
+ assert.equal(request?.actionId,FILTH_WAVE_ACTION);
+ const result=routeNativeDamageRequest(snapshot,request!,g.strike,{next:()=>.5});
+ assert.ok(result?.route.kind==='native'&&result.route.result.status==='completed',JSON.stringify(result));
+ const state=result.route.result.snapshot.state;
+ assert.equal(state[0].actionsRemaining,2);
+ assert.equal(state[1].currentHp,100-(template==='elite'?7:1));
+ assert.equal(movementAllowanceFt(state[1],state,'stride'),15);
+ const cleanup=dispatchCombatAction(initialCombatantSnapshot(state),cleanPenaltyRequest('clean-'+template,target.id,target.id),0,{...g,strike:{...g.strike,turnOwnerId:target.id}},{next:()=>{throw Error('ordinary clean must not roll');}});
+ assert.ok(cleanup.route.route==='resolver'&&cleanup.route.result.status==='completed',JSON.stringify(cleanup.route));
+ assert.equal(movementAllowanceFt(cleanup.snapshot.state[1],cleanup.snapshot.state,'stride'),20);
+}
