@@ -47,12 +47,21 @@ export function firstAidChoices(target:Combatant):Choice[]{
  if(bleed&&!embeddedBleedLocked(bleed)&&!bleed.afflictionGrant&&typeof dc==='number'&&Number.isSafeInteger(dc)&&dc>0)out.push({mode:'stop-bleeding',dc,bleed});
  return out;
 }
+/** Stop Bleeding changes only the actual patient's condition list; its critical
+ * failure already uses shared vitality damage. Stabilization and tooth removal
+ * retain their existing linked-pool restriction. */
+function linkedFirstAidBlocked(state:readonly Combatant[],target:Combatant,mode:unknown){
+ const peer=sharedHpPartner(state,target);
+ if(!peer)return target.companionKind==='eidolon';
+ return mode!=='stop-bleeding'||target.currentHp<=0||peer.currentHp<=0||peer.defeated||peer.side!==target.side||
+  target.mountedOnId||target.mountedRiderId||peer.mountedOnId||peer.mountedRiderId;
+}
 function eligible(state:readonly Combatant[],actorId:string,targetId:string|undefined,mode:unknown,assured:unknown,g?:StrikeGeometry){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  if(!g||g.turnOwnerId!==actorId||g.regeneration?.grants.length||!actor||!target||actor.id===target.id||
    actor.side!=='pc'||target.side!=='pc'||actor.currentHp<=0||actor.defeated||target.defeated||
    actor.mountedOnId||actor.mountedRiderId||target.mountedOnId||target.mountedRiderId||
-   sharedHpPartner(state,target)||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||
+   linkedFirstAidBlocked(state,target,mode)||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||
    combatActionRestrictions(actor,{id:FIRST_AID,traits}).length||
    !withinCreatureReach(actor,target,5)||checkCreatureLine(actor,target,g.tileMap,5,true).blocked||
    typeof assured!=='boolean'||!Number.isSafeInteger(actor.skills?.medicine))return;
