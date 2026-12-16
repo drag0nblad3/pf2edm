@@ -150,6 +150,26 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   assert.equal(existing.character.companions?.[0].id,acquired.character.companions?.[0].id);
   assert.equal(existing.character.feats.filter(f=>f.name==='Enhanced Familiar').length,1);
  }
+ // Pirate Dedication grants one chosen Additional Lore child.
+ {
+  const pirate=lookupCompendiumFeat('Pirate Dedication')!;
+  const sailor={...fighter,source:'builder' as const,lores:[],skills:{...fighter.skills,intimidation:{...fighter.skills.intimidation,profRank:2 as const}}};
+  for(const index of [classIndex,freeIndex]){
+   for(const extra of ['Sailing Lore','Port Peril Lore']){
+    const id=loreIdentity(extra);
+    const result=acquireAdvancementFeat(sailor,{slotIndex:index,sourceId:pirate.sourceId!,extra},true);
+    assert.ok(result.ok,JSON.stringify(result));
+    assert.deepEqual(result.character.lores.map(l=>[loreIdentity(l.name),l.profRank]),[[id,2]]);
+    assert.equal(result.character.feats.filter(f=>f.slot==='Granted by Pirate Dedication'&&f.publishedFeatSourceId==='feats:BocFD2KV0qgUC76x').length,1);
+    assert.equal(advanceAdditionalLores(result.character,3,0).find(l=>loreIdentity(l.name)===id)?.profRank,4);
+    assert.equal(advanceAdditionalLores(result.character,7,0).find(l=>loreIdentity(l.name)===id)?.profRank,6);
+    assert.equal(acquireAdvancementFeat(result.character,{slotIndex:index,sourceId:pirate.sourceId!,extra:'Other Port'},true).ok,false);
+   }
+   assert.equal(acquireAdvancementFeat(sailor,{slotIndex:index,sourceId:pirate.sourceId!,extra:'Athletics'},true).ok,false);
+   assert.equal(acquireAdvancementFeat(sailor,{slotIndex:index,sourceId:pirate.sourceId!},true).ok,false);
+   assert.equal(acquireAdvancementFeat({...sailor,skills:{...sailor.skills,intimidation:{...sailor.skills.intimidation,profRank:0 as const}}},{slotIndex:index,sourceId:pirate.sourceId!,extra:'Sailing'},true).ok,false);
+  }
+ }
  // Stage Fighting can be selected from a real level-four slot only with
  // a source-bound Gladiator root, not a name-only saved feat.
  const gladiator:ImportedFeat={...acrobat,id:'gladiator-root',name:'Gladiator Dedication',publishedFeatSourceId:'feats:Dm0YMEvSY0qg0jA0'};
