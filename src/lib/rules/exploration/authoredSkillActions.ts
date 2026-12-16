@@ -17,7 +17,7 @@ import {canAttemptSkillAction,trainedActionAccessModifiers} from './skillActionA
 import links from '../../../data/compendium/feats-source-links.json';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {DegreeAdjustment} from '../resolution/checks';
-import {terrainExpertiseChoice} from './skillTrainingFeats';
+import {terrainExpertiseChoice,loreIdentity} from './skillTrainingFeats';
 import {skillOutcomeContributions} from './skillOutcomeRules';
 
 export const authoredSkillSources={"numericalWriting":"feats:0N8TtGSk5enoLBZ8","terrainExpertise":"feats:4tTkRyOQ0VuRBac3","trackFullSpeed":"feats:urQZwmzg2kS53vd5","faithTenets":"feats:x7EMZNMavris2aHY","identifyDegree":"feats:XmF4q4rzKWg55vG4"} as const;
@@ -157,7 +157,21 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
 /** An exact owned source can authorize a specific trained Lore statistic in an authored context.
  * Ordinary alternate-Lore routes remain independent of this feat permission.
  */
+/** A shared typed modifier for deciphering, independent of the chosen statistic. */
+function cipherModifiers(actor:CharacterSheet,action:ReturnType<typeof baseAuthoredSkillAction>):NumericModifier[]{
+ const grant=action==='decipher-writing'&&(actor.skills.society?.profRank??0)>=4&&ownedArchetypeGrant({...actor,side:'pc'},'multilingualCipher');
+ return grant?[{source:grant.sourceId,type:'circumstance',value:1}]:[];
+}
 export function authoredLoreSubstitution(h:ExplorationHotspot,actor:CharacterSheet){
+ const action=baseAuthoredSkillAction(h.checkAction);
+ // A source-gated special opportunity (e.g. Glean Contents) is not a
+ // generic Decipher Writing check. Do not bypass its separate access gate.
+ const ordinary=h.checkAction&&!actionRequirements[h.checkAction]?.requiresSource;
+ const owner={...actor,side:'pc' as const};
+ if(h.skill&&ordinary&&action==='decipher-writing'&&ownedArchetypeGrant(owner,'orthographicMastery')&&
+   actor.lores.filter(l=>loreIdentity(l.name)==='loremaster'&&l.profRank>=2).length===1)
+  return {name:'loremaster',modifiers:cipherModifiers(actor,action)};
+
  if(actor.source==='builder'&&h.skill==='athletics'&&h.checkAction==='climb'&&preparedCommanderLoreSource(actor,'climb'))return {name:'warfare',modifiers:[] as NumericModifier[]};
  const rule=h.checkAction&&actionRequirements[h.checkAction]?.loreSubstitution;
  if(!rule||!ownsActionSource(actor,rule.source))return;

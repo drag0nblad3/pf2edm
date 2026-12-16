@@ -3,7 +3,7 @@ import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {archetypeInnateCaster} from '../src/lib/rules/spellcasting/archetypeInnateCantrips';
 import assert from 'node:assert/strict';
 import type {CharacterSheet,ImportedFeat,Combatant,WeaponAttack} from '../src/types/pf2e';
-import {archetypeWeaponCategory,archetypeWeaponCritical} from '../src/lib/rules/imports/archetypeWeaponRules';
+import {archetypeWeaponCategory,archetypeWeaponCritical,marineThrownRangeExemption} from '../src/lib/rules/imports/archetypeWeaponRules';
 import {strikeLethality} from '../src/lib/rules/combat/statistics';
 import {mundaneWeaponProfile,acquiredMundaneWeapon,advanceAcquiredWeapon} from '../src/lib/inventoryWeapon';
 import {lookupEquipmentByName} from '../src/lib/equipmentCompendium';
@@ -11,6 +11,13 @@ import {nativeAncestryWeaponRank} from '../src/lib/ancestryFeatEffects';
 import {WEAPON_CATALOG} from '../src/data/characterBuilder/equipment';
 import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {acquireAdvancementFeat,applyOwnedDedicationSkillFloors,advancementFeatSlots,advancementFeatCandidates,suggestAdvancementFeatChoices,settleAdvancementFeatChoices} from '../src/lib/advancementFeatChoices';
+import {ownsUnderwaterMarauder,permanentPcSwimSpeed} from '../src/lib/rules/combat/waterMovement';
+import {authoredLoreSubstitution,authoredSkillModifiers} from '../src/lib/rules/exploration/authoredSkillActions';
+import type {ExplorationHotspot} from '../src/types/pf2e';
+import {skillOutcomeContributions} from '../src/lib/rules/exploration/skillOutcomeRules';
+import {lowLevelArchetypeFollowupKey,archetypeGrantBindings} from '../src/lib/rules/imports/archetypeGrants';
+import {actionDedicationContext} from '../src/lib/archetypeAdvancement';
+import {contextFromCharacter} from '../src/lib/rulesFilter';
 import {collectActionGrants} from '../src/lib/rules/imports/actionGrants';
 
 export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:CharacterSheet){
@@ -66,6 +73,214 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
  const expert=applyOwnedDedicationSkillFloors(trained);
  assert.equal(expert.skills.society.profRank,4);
  assert.equal(expert.skills.thievery.profRank,4);
+ // Settlement Scholastics acquires a real Additional Lore child, which
+ // automatically advances using the ordinary Lore progression.
+ const scholar={...expert,source:'builder' as const,level:4,languages:['Common'],lores:[]};
+ const settlement=lookupCompendiumFeat('Settlement Scholastics')!;
+ const skillIndex=advancementFeatSlots(scholar.className,4,true)!.findIndex(s=>s.kind==='skill');
+ assert.ok(skillIndex>=0);
+ assert.equal(candidate(scholar,skillIndex,settlement.n)?.status,'choice-required');
+ const pick={slotIndex:skillIndex,sourceId:settlement.sourceId!,extra:'Absalom | Elven'};
+ const settlementLearned=acquireAdvancementFeat(scholar,pick,true);
+ assert.ok(settlementLearned.ok,JSON.stringify(settlementLearned));
+ const absalom=settlementLearned.character.lores.find(l=>loreIdentity(l.name)==='absalom');
+ assert.equal(absalom?.profRank,4);
+ assert.ok(settlementLearned.character.languages.includes('Elven'));
+ assert.equal(settlementLearned.character.feats.filter(f=>f.slot==='Settlement Scholastics grant').length,1);
+ assert.equal(advanceAdditionalLores(settlementLearned.character,7,0).find(l=>loreIdentity(l.name)==='absalom')?.profRank,6);
+ assert.equal(acquireAdvancementFeat(scholar,{...pick,extra:'Absalom | Common'},true).ok,false);
+ assert.equal(acquireAdvancementFeat(scholar,{...pick,extra:'Absalom | Unknown Language'},true).ok,false);
+ assert.equal(acquireAdvancementFeat({...scholar,feats:scholar.feats.filter(f=>f.id!==archaeologist.id)},pick,true).ok,false);
+ assert.equal(acquireAdvancementFeat(settlementLearned.character,{...pick,extra:'Absalom | Dwarven'},true).ok,false);
+ const second=acquireAdvancementFeat({...settlementLearned.character,level:6},{slotIndex:advancementFeatSlots(scholar.className,6,true)!.findIndex(s=>s.kind==='skill'),sourceId:settlement.sourceId!,extra:'Katapesh | Kelish'},true);
+ assert.ok(second.ok,JSON.stringify(second));
+ assert.ok(second.character.languages.includes('Kelish'));
+ assert.equal(second.character.lores.find(l=>loreIdentity(l.name)==='katapesh')?.profRank,4);
+
+ // Social dedications apply train-or-expert once and the Gossip Lore child.
+ {
+  const social={...fighter,source:'builder' as const,skills:{...fighter.skills,
+   diplomacy:{...fighter.skills.diplomacy,profRank:2 as const},
+   deception:{...fighter.skills.deception,profRank:0 as const},
+   society:{...fighter.skills.society,profRank:2 as const}}};
+  const dandy=lookupCompendiumFeat('Dandy Dedication')!,gossip=lookupCompendiumFeat('Gossip Lore')!,marshal=lookupCompendiumFeat('Marshal Dedication')!;
+  const result=acquireAdvancementFeat(social,{slotIndex:freeIndex,sourceId:dandy.sourceId!},true);
+  assert.ok(result.ok,JSON.stringify(result));
+  assert.equal(result.character.skills.deception.profRank,2);
+  assert.equal(result.character.skills.society.profRank,4);
+  const next={...result.character,level:4};
+  const slot=advancementFeatSlots(next.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
+  const lore=acquireAdvancementFeat(next,{slotIndex:slot,sourceId:gossip.sourceId!},true);
+  assert.ok(lore.ok,JSON.stringify(lore));
+  assert.equal(lore.character.lores.find(l=>loreIdentity(l.name)==='gossip')?.profRank,2);
+  assert.equal(acquireAdvancementFeat({...next,feats:social.feats},{slotIndex:slot,sourceId:gossip.sourceId!},true).ok,false);
+  const command=acquireAdvancementFeat(social,{slotIndex:freeIndex,sourceId:marshal.sourceId!,extra:'diplomacy'},true);
+  assert.ok(command.ok,JSON.stringify(command));
+  assert.equal(command.character.skills.diplomacy.profRank,4);
+  assert.equal(acquireAdvancementFeat(social,{slotIndex:freeIndex,sourceId:marshal.sourceId!,extra:'society'},true).ok,false);
+ }
+ // Companion dedications share the native acquisition and maturity owners.
+ {
+  const owner={...fighter,source:'builder' as const,size:'Medium' as const,companions:[],skills:{...fighter.skills,nature:{profRank:2 as const,modifier:6}}};
+  for(const [dedication,subtype,maturity] of [['Beastmaster Dedication','Wolf','Mature Beastmaster Companion'],['Cavalier Dedication','Horse','Impressive Mount']] as const){
+   const root=lookupCompendiumFeat(dedication)!,follow=lookupCompendiumFeat(maturity)!;
+   const choices=candidate(owner,freeIndex,dedication);
+   assert.equal(choices?.status,'choice-required',dedication);
+   assert.ok(choices?.parameterChoices?.options.includes(subtype),dedication);
+   const acquired=acquireAdvancementFeat(owner,{slotIndex:freeIndex,sourceId:root.sourceId!,extra:subtype},true);
+   assert.ok(acquired.ok,JSON.stringify(acquired));
+   const young=acquired.character.companions![0];
+   assert.equal(young.subtype,subtype);
+   assert.equal(young.isMature,false);
+   assert.equal(young.isMount,dedication==='Cavalier Dedication');
+   const staged={...acquired.character,level:4,companions:[{...young,currentHp:young.maxHp-3}]};
+   const index=advancementFeatSlots(staged.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
+   const mature=acquireAdvancementFeat(staged,{slotIndex:index,sourceId:follow.sourceId!},true);
+   assert.ok(mature.ok,JSON.stringify(mature));
+   const companion=mature.character.companions![0];
+   assert.equal(companion.id,young.id);
+   assert.equal(companion.isMature,true);
+   assert.equal(companion.weapons[0].damageDice,2);
+   assert.equal(companion.currentHp,companion.maxHp-3);
+   assert.equal(acquireAdvancementFeat({...staged,feats:owner.feats},{slotIndex:index,sourceId:follow.sourceId!},true).ok,false);
+   assert.equal(acquireAdvancementFeat(owner,{slotIndex:freeIndex,sourceId:root.sourceId!,extra:'Unknown'},true).ok,false);
+   assert.equal(candidate({...owner,companions:[young]},freeIndex,dedication),undefined);
+  }
+  const familiar=lookupCompendiumFeat('Familiar Master Dedication')!;
+  const pick={slotIndex:freeIndex,sourceId:familiar.sourceId!};
+  const acquired=acquireAdvancementFeat(owner,pick,true);
+  assert.ok(acquired.ok,JSON.stringify(acquired));
+  assert.equal(acquired.character.companions?.[0].kind,'familiar');
+  const existing=acquireAdvancementFeat({...owner,companions:acquired.character.companions},pick,true);
+  assert.ok(existing.ok,JSON.stringify(existing));
+  assert.equal(existing.character.companions?.length,1);
+  assert.equal(existing.character.companions?.[0].id,acquired.character.companions?.[0].id);
+  assert.equal(existing.character.feats.filter(f=>f.name==='Enhanced Familiar').length,1);
+ }
+ // Pirate Dedication grants one chosen Additional Lore child.
+ {
+  const pirate=lookupCompendiumFeat('Pirate Dedication')!;
+  const sailor={...fighter,source:'builder' as const,lores:[],skills:{...fighter.skills,intimidation:{...fighter.skills.intimidation,profRank:2 as const}}};
+  for(const index of [classIndex,freeIndex]){
+   for(const extra of ['Sailing Lore','Port Peril Lore']){
+    const id=loreIdentity(extra);
+    const result=acquireAdvancementFeat(sailor,{slotIndex:index,sourceId:pirate.sourceId!,extra},true);
+    assert.ok(result.ok,JSON.stringify(result));
+    assert.deepEqual(result.character.lores.map(l=>[loreIdentity(l.name),l.profRank]),[[id,2]]);
+    assert.equal(result.character.feats.filter(f=>f.slot==='Granted by Pirate Dedication'&&f.publishedFeatSourceId==='feats:BocFD2KV0qgUC76x').length,1);
+    assert.equal(advanceAdditionalLores(result.character,3,0).find(l=>loreIdentity(l.name)===id)?.profRank,4);
+    assert.equal(advanceAdditionalLores(result.character,7,0).find(l=>loreIdentity(l.name)===id)?.profRank,6);
+    assert.equal(acquireAdvancementFeat(result.character,{slotIndex:index,sourceId:pirate.sourceId!,extra:'Other Port'},true).ok,false);
+   }
+   const experienced={...sailor,lores:[{name:'Sailing Lore',profRank:2 as const,modifier:5}]};
+   const trained=acquireAdvancementFeat(experienced,{slotIndex:index,sourceId:pirate.sourceId!,extra:'Sailing Lore'},true);
+   assert.ok(trained.ok,JSON.stringify(trained));
+   assert.equal(trained.character.lores.length,1);
+   assert.equal(advanceAdditionalLores(trained.character,7,0)[0].profRank,6);
+   assert.equal(acquireAdvancementFeat(sailor,{slotIndex:index,sourceId:pirate.sourceId!,extra:'Athletics'},true).ok,false);
+   assert.equal(acquireAdvancementFeat(sailor,{slotIndex:index,sourceId:pirate.sourceId!},true).ok,false);
+   assert.equal(acquireAdvancementFeat({...sailor,skills:{...sailor.skills,intimidation:{...sailor.skills.intimidation,profRank:0 as const}}},{slotIndex:index,sourceId:pirate.sourceId!,extra:'Sailing'},true).ok,false);
+  }
+ }
+ // Selected Lore ranks, language grants and fixed child reuse.
+ {
+  const actor={...fighter,source:'builder' as const,lores:[{name:'Ghost Lore',profRank:2 as const,modifier:5}],
+   languages:['Common','Elven','Dwarven'],skills:{...fighter.skills,religion:{...fighter.skills.religion,profRank:2 as const},
+    society:{...fighter.skills.society,profRank:2 as const},athletics:{...fighter.skills.athletics,profRank:2 as const}}};
+  const slayer=lookupCompendiumFeat('Undead Slayer Dedication')!,linguist=lookupCompendiumFeat('Linguist Dedication')!,marine=lookupCompendiumFeat('Marine Marauder Dedication')!;
+  for(const index of [classIndex,freeIndex]){
+   const chosen=acquireAdvancementFeat(actor,{slotIndex:index,sourceId:slayer.sourceId!,extra:'ghost | vampire'},true);
+   assert.ok(chosen.ok,JSON.stringify(chosen));
+   assert.deepEqual(chosen.character.lores.map(l=>[loreIdentity(l.name),l.profRank]),[['ghost',4],['vampire',2]]);
+   assert.equal(acquireAdvancementFeat(actor,{slotIndex:index,sourceId:slayer.sourceId!,extra:'ghost | ghost'},true).ok,false);
+   assert.equal(acquireAdvancementFeat(actor,{slotIndex:index,sourceId:slayer.sourceId!,extra:'ghost | warfare'},true).ok,false);
+   const learned=acquireAdvancementFeat(actor,{slotIndex:index,sourceId:linguist.sourceId!,extra:'Draconic | Fey | Goblin | Orcish'},true);
+   assert.ok(learned.ok,JSON.stringify(learned));
+   assert.deepEqual(learned.character.languages,['Common','Elven','Dwarven','Draconic','Fey','Goblin','Orcish']);
+   assert.equal(learned.character.skills.society.profRank,4);
+   assert.equal(learned.character.feats.filter(f=>f.slot==='Granted by Linguist Dedication'&&f.publishedFeatSourceId==='feats:P9HCz0uR6xPHuw72').length,2);
+   assert.equal(acquireAdvancementFeat({...actor,languages:['Common','Taldane','Elven']},{slotIndex:index,sourceId:linguist.sourceId!,extra:'Draconic | Fey | Goblin | Orcish'},true).ok,false);
+   assert.equal(acquireAdvancementFeat(actor,{slotIndex:index,sourceId:linguist.sourceId!,extra:'Common | Fey | Goblin | Orcish'},true).ok,false);
+   const swim=acquireAdvancementFeat(actor,{slotIndex:index,sourceId:marine.sourceId!},true);
+   assert.ok(swim.ok,JSON.stringify(swim));
+   assert.equal(swim.character.feats.filter(f=>f.publishedFeatSourceId==='feats:iOY6YfGBaOvMNAor').length,1);
+   assert.equal(ownsUnderwaterMarauder({...swim.character,side:'pc'} as unknown as Combatant),true);
+   assert.ok(skillOutcomeContributions({...swim.character,side:'pc'},'swim','athletics',2).degreeAdjustments.some(d=>d.source===marine.sourceId&&d.to==='criticalSuccess'));
+   assert.ok(!skillOutcomeContributions({...swim.character,side:'pc'},'climb','athletics',2).degreeAdjustments.some(d=>d.source===marine.sourceId));
+  }
+ }
+ // Native Swim speed and authored skill checks use the same root/follow-up authority.
+ {
+  const root=(name:string)=>({...classifyImportedFeat(name,'Archetype',2),slot:'root:'+name});
+  const follow=(name:string,category:ImportedFeat['category']='Archetype')=>({...classifyImportedFeat(name,category,4),slot:'follow:'+name});
+  const marine=root('Marine Marauder Dedication'),fish=follow('Like a Fish in Water');
+  const swimming={side:'pc' as const,level:4,feats:[marine,fish]};
+  assert.equal(permanentPcSwimSpeed(swimming),15);
+  assert.equal(permanentPcSwimSpeed({...swimming,feats:[fish]}),undefined);
+  assert.equal(permanentPcSwimSpeed({...swimming,level:3}),undefined);
+  assert.equal(permanentPcSwimSpeed({...swimming,feats:[{...marine,publishedFeatSourceId:'feats:forged',sourceLink:undefined},fish]}),undefined);
+  const linguist=root('Linguist Dedication'),cipher=follow('Multilingual Cipher','Skill');
+  const lm=root('Loremaster Dedication'),orthographic=follow('Orthographic Mastery','Skill');
+  const reader={...fighter,level:4,feats:[linguist,cipher,lm,orthographic],
+   skills:{...fighter.skills,society:{...fighter.skills.society,profRank:4 as const}},
+   lores:[{name:'Loremaster Lore',profRank:2 as const,modifier:8}]};
+  const writing={skill:'society',checkAction:'decipher-writing'} as ExplorationHotspot;
+  assert.equal(authoredLoreSubstitution(writing,reader)?.name,'loremaster');
+  assert.ok(authoredLoreSubstitution(writing,reader)?.modifiers.some(m=>m.source==='feats:B4nuabUvA1rk7Hej'&&m.value===1));
+  assert.ok(authoredSkillModifiers(writing,reader,'society').some(m=>m.source==='feats:B4nuabUvA1rk7Hej'&&m.value===1));
+  assert.equal(authoredLoreSubstitution({...writing,checkAction:'decipher-writing-sealed'},reader),undefined);
+  assert.equal(authoredLoreSubstitution(writing,{...reader,feats:[orthographic]}),undefined);
+  assert.ok(!authoredSkillModifiers(writing,{...reader,feats:[cipher]},'society').some(m=>m.source==='feats:B4nuabUvA1rk7Hej'));
+ }
+ // Marine Combat Training uses source-bound weapon familiarity and range rules.
+ {
+  const marine={...classifyImportedFeat('Marine Marauder Dedication','Archetype',2),slot:'Marine root'};
+  const training={...classifyImportedFeat('Marine Combat Training','Archetype',4),slot:'Marine followup'};
+  const owner={level:4,feats:[marine,training]};
+  const harpoon={name:'Harpoon',category:'martial',group:'dart',equipmentSourceId:'equipment:oTQKyZ8Vd2RPzaWK'};
+  const trident={name:'Trident',category:'martial',group:'spear',equipmentSourceId:'equipment:FJrsDoaIXksVjld9'};
+  const spear={name:'Spear',category:'simple',group:'spear',equipmentSourceId:'equipment:tOhoGvmCMw4JpWcS'};
+  const javelin={name:'Javelin',category:'simple',group:'dart',equipmentSourceId:'equipment:JNt7GmLCCVz5BiEI'};
+  for(const w of [harpoon,trident]){
+   assert.equal(archetypeWeaponCategory(owner,w),'simple');
+   assert.equal(archetypeWeaponCategory({...owner,feats:[training]},w),undefined);
+  }
+  const strike=(w:typeof harpoon,isRanged=true):WeaponAttack=>({...w,id:w.equipmentSourceId,group:w.group as WeaponAttack['group'],weaponCategory:w.category as WeaponAttack['weaponCategory'],attackBonus:8,damageDice:1,damageDie:6,damageBonus:0,damageType:'piercing',propertyRunes:[],reachFt:5,reload:0,traits:['thrown'],isRanged});
+  const actor={...owner,side:'pc',className:'Wizard'} as Combatant;
+  assert.equal(archetypeWeaponCritical(actor,strike(trident)),false);
+  assert.equal(archetypeWeaponCritical({...actor,level:5},strike(trident)),true);
+  for(const w of [harpoon,trident,spear])assert.equal(marineThrownRangeExemption(actor,strike(w)),true);
+  assert.equal(marineThrownRangeExemption(actor,strike(javelin)),false);
+  assert.equal(marineThrownRangeExemption(actor,strike(trident,false)),false);
+  assert.equal(marineThrownRangeExemption({...actor,feats:[training]},strike(trident)),false);
+  const pc={...fighter,source:'builder' as const,level:4,feats:[...fighter.feats,marine]};
+  const slot=advancementFeatSlots(pc.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
+  const picked=acquireAdvancementFeat(pc,{slotIndex:slot,sourceId:'feats:hNuEmaUjFGOjrhGv'},true);
+  assert.ok(picked.ok,JSON.stringify(picked));
+ }
+ // The next sheet-level projection preserves special Lore's expert floor.
+ {
+  const lm={...classifyImportedFeat('Loremaster Dedication','Archetype',2),slot:'Lore root'};
+  const actor={...fighter,source:'builder' as const,level:15,feats:[lm],
+   skills:{...fighter.skills,arcana:{...fighter.skills.arcana,profRank:8 as const}},
+   lores:[{name:'Loremaster Lore',profRank:2 as const,modifier:17+fighter.attributes.int}]};
+  const next=advanceAdditionalLores(actor,16,0);
+  assert.equal(next[0].profRank,4);
+  assert.equal(next[0].modifier,20+fighter.attributes.int);
+  assert.equal(advanceAdditionalLores({...actor,feats:[]},16,0)[0].profRank,2);
+ }
+ // Every newly checked registry follow-up rejects a same-name forged root.
+ {
+  const actor={...fighter,level:4};
+  for(const binding of Object.values(archetypeGrantBindings)){
+   if(!('root' in binding)||binding.feat.level!==4)continue;
+   const feat=lookupCompendiumFeat(binding.feat.name);
+   if(!feat||!lowLevelArchetypeFollowupKey(feat))continue;
+   const root={...classifyImportedFeat(binding.root.name,'Archetype',2),slot:'Other root',publishedFeatSourceId:'feats:forged',sourceLink:undefined};
+   const forged={...actor,feats:[...actor.feats,root]};
+   assert.equal(actionDedicationContext(forged,feat,contextFromCharacter(forged)),undefined,feat.n);
+  }
+ }
  // Stage Fighting can be selected from a real level-four slot only with
  // a source-bound Gladiator root, not a name-only saved feat.
  const gladiator:ImportedFeat={...acrobat,id:'gladiator-root',name:'Gladiator Dedication',publishedFeatSourceId:'feats:Dm0YMEvSY0qg0jA0'};
@@ -145,7 +360,14 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   const acquiredGladiator=acquireAdvancementFeat(actor,{slotIndex:index,sourceId:glad.sourceId!},true);
   assert.ok(acquiredGladiator.ok,JSON.stringify(acquiredGladiator));
   assert.deepEqual(acquiredGladiator.character.lores.map(l=>[loreIdentity(l.name),l.profRank]),[['gladiatorial',2]]);
-  assert.equal(advancementFeatCandidates({...actor,lores:[{name:'Gladiatorial Lore',profRank:2,modifier:5}]},index,[glad],true).length,0);
+  const experienced={...actor,lores:[{name:'Gladiatorial Lore',profRank:2 as const,modifier:5}]};
+  assert.equal(advancementFeatCandidates(experienced,index,[glad],true)[0]?.status,'choice-required');
+  assert.equal(acquireAdvancementFeat(experienced,{slotIndex:index,sourceId:glad.sourceId!},true).ok,false);
+  assert.equal(acquireAdvancementFeat(experienced,{slotIndex:index,sourceId:glad.sourceId!,extra:'Gladiatorial Lore'},true).ok,false);
+  const extra=acquireAdvancementFeat(experienced,{slotIndex:index,sourceId:glad.sourceId!,extra:'Arena Lore'},true);
+  assert.ok(extra.ok,JSON.stringify(extra));
+  assert.deepEqual(extra.character.lores.map(l=>[loreIdentity(l.name),l.profRank]),[['gladiatorial',2],['arena',2]]);
+  assert.deepEqual(advanceAdditionalLores(extra.character,7,0).map(l=>l.profRank),[6,2]);
  }
  assert.equal(advancementFeatCandidates({...loreBase,skills:{...loreBase.skills,athletics:{...loreBase.skills.athletics,profRank:0 as const}}},freeIndex,[viking],true).length,0);
  assert.equal(advancementFeatCandidates(loreBase,freeIndex,[glad],true).length,0);

@@ -1,6 +1,7 @@
 import {floodedRiverAttack} from '../../earlyClassFeatures';
 import {classFeatSwimSpeed,ownsStudentOfWater,classFeatSwimEqualsLand,classFeatAthleteSpeedFraction} from './classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {marineThrownRangeExemption} from '../imports/archetypeWeaponRules';
 import {commanderTrainingSpeed,NAVAL_TRAINING} from '../integration/commanderTacticAuthority';
 import {timedConsumableSwimSpeed,timedConsumableSwimEqualsLand} from '../integration/timedConsumableEffects';
 import {isPrototypeConstruct,isOwnedConstructInnovation,actsOnOwnerTurn} from '../integration/constructCompanion';
@@ -91,9 +92,21 @@ export function permanentPcSwimSpeed(actor:SwimOwner):number|undefined{
  if(actor.side!=='pc'||actor.masterCombatantId)return ancestry||undefined;
  const trained=ownedArchetypeGrant(actor,'trainedSwimmer');
  const fast=ownedArchetypeGrant(actor,'fastSwimmer');
- const base=Math.max(ancestry,trained?15:0);
- const fastEligible=fast&&(ancestry>0||trained&&trained.feat.level<=fast.feat.level&&(!trained.feat.slot||trained.feat.slot!==fast.feat.slot));
- return base?base+(fastEligible?5:0):undefined;
+ const fish=ownedArchetypeGrant(actor,'likeFishInWater');
+ // Base-speed grants are not additive. Each explicit speed upgrade is
+ // applied once, with an earlier permanent speed as its prerequisite.
+ let base=ancestry;
+ const steps=[
+  ...(trained?[{kind:'base' as const,feat:trained.feat}]:[]),
+  ...(fish?[{kind:'fish' as const,feat:fish.feat}]:[]),
+  ...(fast?[{kind:'fast' as const,feat:fast.feat}]:[]),
+ ].sort((a,b)=>a.feat.level-b.feat.level|| (a.kind==='base'?-1:b.kind==='base'?1:a.kind==='fish'?-1:b.kind==='fish'?1:0));
+ for(const step of steps){
+  if(step.kind==='base')base=Math.max(base,15);
+  else if(step.kind==='fish')base=base?base+5:15;
+  else if(base&&!(trained?.feat.slot&&trained.feat.slot===step.feat.slot)&&!(fish?.feat.slot&&fish.feat.slot===step.feat.slot))base+=5;
+ }
+ return base||undefined;
 }
 /** Native Swim Speed from the acquired published creature root. */
 export function reviewedSwimSpeed(actor:Combatant):number|undefined{
@@ -159,7 +172,8 @@ export function aquaticAttackModifiers(attacker:Combatant,target:Combatant,weapo
  if(!throughWater||!['bludgeoning','slashing'].includes(damageType)||inWater&&!weapon.isRanged&&(ownsUnderwaterMarauder(attacker)||floodedRiverAttack(attacker,weapon)||attacker.companionKind==='eidolon'&&attacker.aquaticBreathing==='amphibious'&&weapon.traits?.some(t=>t.trim().toLowerCase()==='unarmed')))return [];
  return [{source:'Aquatic combat',type:'circumstance',value:-2}];
 }
-export function aquaticRangeIncrement(attacker:Combatant,target:Combatant,increment:number|undefined,tiles:Map<string,GridTile>):number|undefined{
+export function aquaticRangeIncrement(attacker:Combatant,target:Combatant,increment:number|undefined,tiles:Map<string,GridTile>,weapon?:WeaponAttack):number|undefined{
+ if(weapon&&submergedWaterFootprint(attacker,tiles)&&marineThrownRangeExemption(attacker,weapon))return increment;
  return increment!==undefined&&(submergedWaterFootprint(attacker,tiles)||submergedWaterFootprint(target,tiles))?increment/2:increment;
 }
 
