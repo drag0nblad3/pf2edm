@@ -1,3 +1,4 @@
+import {ownsReviewedClassFeat,type ReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {ownsShamanPractice} from './animistShaman';
 import type { CharacterSheet, CompanionProfile } from '../types/pf2e';
 import { normalizeRulesName } from './pf2eRulesCompendium';
@@ -6,6 +7,21 @@ import {isDniFamiliarAbility} from './compendium/contentDni';
 export function canPrepareMaskFreeze(owner:Pick<CharacterSheet,'level'|'feats'>){return !isDniFamiliarAbility('Mask Freeze')&&!!ownedArchetypeGrant({...owner,side:'pc'},'maskFamiliar');}
 
 import { ALL_SKILLS } from './pf2eRules';
+
+type SpecializedFamiliarRow={base:ReviewedClassFeat;enhanced?:ReviewedClassFeat;subtype:string;choices:number;enhancedChoices?:number;permanent:readonly string[]};
+const specializedFamiliarRows:readonly SpecializedFamiliarRow[]=[
+ {base:{source:'feats:IrR9DjX72s5RVCBs',name:'Undead Familiar',className:'necromancer',level:1},enhanced:{source:'feats:4aPFOrmMivmwyLUj',name:'Enhanced Undead Familiar',className:'necromancer',level:2},subtype:'Undead',choices:1,enhancedChoices:3,permanent:['Undead']},
+ {base:{source:'feats:jabzOhd6ltoiQLpz',name:'Glyph Familiar',className:'runesmith',level:1},enhanced:{source:'feats:5NqVe7QureZyf6Yq',name:'Enhanced Glyph Familiar',className:'runesmith',level:2},subtype:'Glyph',choices:1,enhancedChoices:2,permanent:['Construct','Flier','Tough']},
+ {base:{source:'feats:loC0wIyIrsG43Zrd',name:'Alchemical Familiar',className:'alchemist',level:1},subtype:'Alchemical',choices:2,permanent:['Construct']},
+];
+/** Permanent abilities are granted by the original owned class feat, not
+ * daily choices or the familiar's editable display name. */
+export function specializedFamiliarGrant(owner:Pick<CharacterSheet,'level'>&Partial<Pick<CharacterSheet,'className'|'feats'>>){
+ const subject={...owner,side:'pc' as const};
+ const row=specializedFamiliarRows.find(r=>ownsReviewedClassFeat(subject,r.base,true));
+ if(!row)return;
+ return {...row,selectable:row.enhanced&&ownsReviewedClassFeat(subject,row.enhanced,true)?row.enhancedChoices!:row.choices};
+}
 
 export const familiarSkillChoices = ALL_SKILLS
   .filter(({key}) => key !== 'acrobatics' && key !== 'stealth')
@@ -54,7 +70,8 @@ export const familiarStatAbilities={hp:'Tough',speed:'Fast Movement',vision:'Dar
 // Shared existing familiar ability projection; no resource expenditure or preparation changes.
 export function applyFamiliarStats(fam: CompanionProfile, masterLevel: number): CompanionProfile {
   const base = fam.baseStats ?? { speedFt: fam.speedFt, vision: fam.vision, hpBonus: 0 };
-  const has = (n: string) => (fam.dailyAbilities ?? []).some((a) => normalizeRulesName(a) === normalizeRulesName(n));
+  const inherent=specializedFamiliarRows.find(row=>row.base.source===fam.familiarGrantSourceId)?.permanent??[];
+  const has = (n: string) => [...(fam.dailyAbilities ?? []),...inherent].some((a) => normalizeRulesName(a) === normalizeRulesName(n));
   const hpBonus = has(familiarStatAbilities.hp) ? 2 * Math.max(1, masterLevel) : 0;
   const maxHp = fam.maxHp - base.hpBonus + hpBonus;
   const speedFt = has(familiarStatAbilities.speed) ? Math.max(base.speedFt, 40) : base.speedFt;
@@ -66,7 +83,8 @@ export function applyFamiliarStats(fam: CompanionProfile, masterLevel: number): 
  * The familiar's stored profile may contain older factory placeholders. */
 export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<CharacterSheet,'ac'|'saves'|'level'|'attributes'|'keyAbility'>&Partial<Pick<CharacterSheet,'className'|'feats'>>) {
  const check=owner.level+(owner.attributes?.[owner.keyAbility]??3);
- const prepared = new Set((fam.dailyAbilities ?? []).map(normalizeRulesName));
+ const grant=specializedFamiliarGrant(owner);
+ const prepared = new Set([...(fam.dailyAbilities ?? []).filter(n=>!grant||!forms.some(f=>normalizeRulesName(f)===normalizeRulesName(n))),...(grant?.permanent??[])].map(normalizeRulesName));
  const skills: CompanionProfile['skills'] = {...fam.skills, acrobatics:check, stealth:check};
  for (const {key,name} of familiarSkillChoices) {
    if (prepared.has(normalizeRulesName(name))) skills[key] = check;
@@ -82,7 +100,7 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
  const selected=forms.filter(n=>prepared.has(normalizeRulesName(n)));
  const form=selected.length===1?selected[0]:undefined;
  const element=pair&&elementalChoices.find(c=>c.name===form);
- const construct=form==='Construct'&&prepared.has('tough');
+ const construct=form==='Construct'&&(prepared.has('tough')||grant?.subtype==='Alchemical');
  const undead=form==='Undead';
  const traits=element?['elemental',element.trait]:[construct?'construct':undead?'undead':
    form&&['Dragon','Plant','Fungus'].includes(form)?form.toLowerCase():'animal'];
@@ -98,7 +116,7 @@ export function familiarOwnerStatistics(fam:CompanionProfile,owner:Pick<Characte
  if(amphibious)traits.push('amphibious');
  const immunities=element?['bleed','paralyzed','poison','sleep',element.trait]:
    construct?['death-effects','disease','doomed','drained','fatigued','healing','nonlethal-attacks','paralyzed','poison','sickened','spirit','unconscious','vitality','void']:
-   undead?['death-effects','disease','poison','unconscious']:undefined;
+   undead?(grant?.subtype==='Undead'?['bleed','death-effects','disease','mental','poison']:['death-effects','disease','poison','unconscious']):undefined;
  return {
    ac:owner.ac, saves:{...owner.saves}, perception:check, skills,
    maskFreeze:prepared.has('mask freeze')&&canPrepareMaskFreeze({level:owner.level,feats:owner.feats??[]}),
