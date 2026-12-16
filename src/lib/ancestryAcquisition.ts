@@ -243,9 +243,20 @@ export const ancestryTrainingRows:readonly {feat:string;skill:SkillKey;sourceId?
 
 /** Reviewed acquisition choices. The selection is recorded on the feat,
  * never inferred from the character's other trained skills. */
-export const chosenAncestrySkillGrants:readonly {feat:string;sourceId:string;trait:string;minimumLevel:number;options:readonly SkillKey[]}[]=[
+export type ChosenAncestrySkillGrant={feat:string;sourceId:string;trait:string;minimumLevel:number;options:readonly SkillKey[];primarySkill?:SkillKey};
+export const chosenAncestrySkillGrants:readonly ChosenAncestrySkillGrant[]=[
  {feat:'Learn by Watching',sourceId:'feats:Z3zahFC7SzzkX6Cs',trait:'awakened-animal',minimumLevel:1,options:['crafting','medicine','performance']},
+ {feat:'Vandal',sourceId:'feats:7ZwXUlnqjj9zEYbO',trait:'goblin',minimumLevel:5,options:ALL_SKILLS.map(s=>s.key),primarySkill:'thievery'},
+ {feat:'Transposable Compliance',sourceId:'feats:PdIN91xKsZ4z7p17',trait:'fleshwarp',minimumLevel:5,options:ALL_SKILLS.map(s=>s.key),primarySkill:'medicine'},
+ {feat:"Shoki's Argument",sourceId:'feats:B4e8V5nExlScjojY',trait:'duskwalker',minimumLevel:5,options:ALL_SKILLS.map(s=>s.key),primarySkill:'diplomacy'},
 ];
 export function chosenAncestrySkillGrant(feat:{n:string;sourceId?:string;l:number}){
  return chosenAncestrySkillGrants.find(r=>r.feat===feat.n&&r.sourceId===feat.sourceId&&r.minimumLevel===feat.l&&!isDniFeat(r.feat,r.sourceId));
+}
+
+/** Fixed training with a replacement only when the primary skill is already
+ * trained. The same choice contract is used by both creation and advancement. */
+export function ancestrySkillGrantOptions(row:ChosenAncestrySkillGrant,isTrained:(skill:SkillKey)=>boolean):readonly SkillKey[]{
+ if(!row.primarySkill)return row.options;
+ return isTrained(row.primarySkill)?row.options.filter(skill=>!isTrained(skill)):[row.primarySkill];
 }

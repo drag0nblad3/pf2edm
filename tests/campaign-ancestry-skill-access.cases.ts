@@ -4,11 +4,12 @@ import type {CharacterSheet,ExplorationHotspot} from '../src/types/pf2e';
 import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt,resolveDialogueAttempt} from '../src/lib/campaignExploration';
 import {ancestrySocialModifiers} from '../src/lib/ancestrySocialPassives';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
-import {ancestralLongevity,agelessSpirit,ancestryPreparedSkillOptions,validAncestryPreparationChoices,preparedAncestryResistances} from '../src/lib/ancestryPreparedChoices';
+import {ancestralLongevity,agelessSpirit,ancientMemories,ancestryPreparedSkillOptions,validAncestryPreparationChoices,preparedAncestryResistances} from '../src/lib/ancestryPreparedChoices';
 import {effectiveExplorationSkillRank,projectExplorationTemporarySkill} from '../src/lib/rules/integration/temporaryMutagenSkills';
 import {resolveSqueeze,squeezeEligibility} from '../src/lib/rules/exploration/squeeze';
 import {followExpertStealth} from '../src/lib/rules/combat/encounterExplorationSetup';
 import {followerCircumstance} from '../src/lib/rules/exploration/lowLevelSkillFeats';
+import {canAttemptSkillAction,trainedActionAccessModifiers} from '../src/lib/rules/exploration/skillActionAccess';
 import {skillOutcomeContributions} from '../src/lib/rules/exploration/skillOutcomeRules';
 import {explorationSkillModifier} from '../src/lib/rules/exploration/untrainedImprovisation';
 export function verifyAncestrySkillAccess(lock:ExplorationHotspot,lockActor:CharacterSheet,noviceLock:CharacterSheet){
@@ -136,6 +137,22 @@ assert.equal(spirit.skills.thievery.profRank,0);
 assert.equal(resolveExplorationCheck(lock,[{...spirit,feats:[]}],'auto'),undefined);
 assert.deepEqual(validAncestryPreparationChoices({...spirit,ancestry:'Elf'},spirit.daily.ancestryPreparationChoices),{});
 assert.deepEqual(validAncestryPreparationChoices(spirit,{[key]:'thievery'}),{});
+const memories={...elf,ancestry:'Ghoran',heritage:'Other',feats:[{...classifyImportedFeat('Ancient Memories','Ancestry',1),slot:'Ancestry Feat 1'}],daily:{ancestryPreparationChoices:{[ancientMemories.sourceId]:'thievery'}}};
+assert.ok(ancestryPreparedSkillOptions(memories).some(s=>s.key==='thievery'));
+assert.equal(projectExplorationTemporarySkill(memories,'thievery')?.sourceId,ancientMemories.sourceId);
+assert.equal(resolveExplorationAttempt(lock,resolveExplorationCheck(lock,[memories],'auto'),()=>10)?.succeeded,true);
+assert.equal(memories.skills.thievery.profRank,0);
+assert.equal(projectExplorationTemporarySkill({...memories,feats:[]},'thievery'),undefined);
+assert.equal(projectExplorationTemporarySkill({...memories,ancestry:'Elf'},'thievery'),undefined);
+assert.deepEqual(validAncestryPreparationChoices(memories,{[ancientMemories.sourceId]:'not-a-skill'}),{});
+const ingenuity={...noviceLock,ancestry:'Halfling',heritage:'Other',level:5,feats:[{...classifyImportedFeat('Halfling Luck','Ancestry',1),slot:'Ancestry Feat 1'},{...classifyImportedFeat('Halfling Ingenuity','Ancestry',5),slot:'Ancestry Feat 5'}]};
+assert.ok(canAttemptSkillAction(ingenuity,0,2));
+assert.ok(!canAttemptSkillAction(ingenuity,0,4));
+assert.deepEqual(trainedActionAccessModifiers(ingenuity,0,2),[]);
+assert.ok(resolveExplorationCheck(lock,[ingenuity],'auto'));
+assert.equal(ingenuity.skills.thievery.profRank,0);
+for(const invalid of [{...ingenuity,level:4},{...ingenuity,ancestry:'Human'},{...ingenuity,feats:ingenuity.feats.slice(1)},{...ingenuity,feats:ingenuity.feats.slice(0,1)}])
+ assert.ok(!canAttemptSkillAction(invalid,0,2));
 const socialRows=[
  ['Voice of the Elements','Human','Dragonblood',5,'diplomacy','make-impression','elemental',1],
  ['Animal Elocutionist','Gnome','Other',1,'diplomacy','make-impression','animal',1],
@@ -342,7 +359,7 @@ const watching=resolveExplorationCheck(sense,[watchful],'auto'),unwatching=resol
 assert.ok(watching&&unwatching);
 assert.equal(watching.modifier,unwatching.modifier+2);
 assert.equal(resolveExplorationCheck({...sense,socialContext:undefined},[watchful],'auto')?.modifier,unwatching.modifier);
-const disguises: ReadonlyArray<readonly [CharacterSheet,string,number,{apparentAncestry:string;concealsFeyLineage?:boolean;concealsElvenLineage?:boolean}]>=[
+const disguises: ReadonlyArray<readonly [CharacterSheet,string,number,{apparentAncestry:string;concealsFeyLineage?:true;concealsElvenLineage?:true}]>=[
  [ancestryActor('Human','Fadrim','Auf Fadrim'),'feats:IfBhcpCX8WZSP1qP',2,{apparentAncestry:'Human',concealsFeyLineage:true}],
  [{...ancestryActor('Strix','Other','Feathered Cloak'),level:5,feats:[{...classifyImportedFeat('Feathered Cloak','Ancestry',5),slot:'Ancestry Feat 5'}]},'feats:zwqawaXccARDV0jL',2,{apparentAncestry:'Human'}],
  [ancestryActor('Leshy','Peachchild Leshy','Childlike Plant'),'feats:rypk6QBqwz9biJuF',4,{apparentAncestry:'Human'}],

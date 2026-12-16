@@ -18,7 +18,8 @@ export function ancestryPreparedResistanceOptions(pc:Owner){
 }
 export const ancestralLongevity={feat:'Ancestral Longevity',sourceId:'feats:WoLh16gyDp8y9WOZ'};
 export const agelessSpirit={feat:'Ageless Spirit',sourceId:'feats:wylnETwIz32Au46y'};
-const skillChoices=[{...ancestralLongevity,trait:'elf'},{...agelessSpirit,trait:'leshy'}] as const;
+export const ancientMemories={feat:'Ancient Memories',sourceId:'feats:ptEOt3lqjxUnAW62'};
+const skillChoices=[{...ancestralLongevity,trait:'elf'},{...agelessSpirit,trait:'leshy'},{...ancientMemories,trait:'ghoran'}] as const;
 export function ancestryPreparedSkillSources(pc:Partial<Owner>){
  if(!pc.ancestry||!pc.heritage||!pc.feats||!Number.isSafeInteger(pc.level)||pc.level!<1||pc.level!>20)return [];
  return skillChoices.filter(row=>matchesAncestryFeat([row.trait],pc.ancestry!,pc.heritage!)&&

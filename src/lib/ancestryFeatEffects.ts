@@ -9,7 +9,7 @@ import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
 import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants} from './ancestryAcquisition';
-import {ancestryTrainingRows,chosenAncestrySkillGrants} from './ancestryAcquisition';
+import {ancestryTrainingRows,chosenAncestrySkillGrants,ancestrySkillGrantOptions} from './ancestryAcquisition';
 import {fixedAncestryWeaponTraining} from './ancestryWeaponFamiliarity';
 import {shinyButtonEyes} from './ancestryCombatPassives';
 export {hasNativeAncestryFeat,normalizeObsessionLore,resolveGnomeObsession,gnomeObsessionAssurance,ancestryLoreGrants,mergeAncestryLores,ownedFixedAncestryLore} from './ancestryAcquisition';
@@ -103,8 +103,9 @@ export function resolveAncestrySkillChoices(ancestry:string,heritage:string,base
  const chosen=chosenAncestrySkillGrants.flatMap(row=>{
   if(!matchesAncestryFeat([row.trait],ancestry,heritage))return [];
   const root=ownedFixedAncestrySource(feats,20,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
-  if(!root)return [];
-  const options=ALL_SKILLS.filter(s=>row.options.includes(s.key));
+  if(!root||root.level<row.minimumLevel)return [];
+  const legalOptions=ancestrySkillGrantOptions(row,key=>locked.has(key));
+  const options=ALL_SKILLS.filter(s=>legalOptions.includes(s.key));
   const requested=choices.ancestrySkillChoices?.[row.sourceId];
   const choice=options.find(s=>s.key===requested)?.key;
   if(choice)locked.add(choice);
