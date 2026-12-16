@@ -401,7 +401,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
    ...(effectTraits?.some(t=>t.trim().toLowerCase()==='fear')?dockhandSwigModifiers(c,'fear-save'):[]),
    {source:'Reinforced',type:'status',value:hasCondition(c,'Reinforced')?1:0},
    {source:'Cobra Stance',type:'circumstance',value:save==='fortitude'?stanceFortitudeBonus(c):0},
-   ...oracleCurseSaveModifiers(c,save,{effectTraits}),
+   ...oracleCurseSaveModifiers(c,save,{effectTraits,forcedMovement:wornContext?.forcedMovement}),
    ...extra,
  ],adjustments);
  return {base:c.saves[save],total:c.saves[save]-worn.included+resolved.total,trace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,wornIssues:worn.issues,featIssues:owned.issues};
