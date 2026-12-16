@@ -640,3 +640,42 @@ import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamag
   if(replay?.route.kind==='native')assert.equal(replay.route.result.status,'completed');
  }
 }
+
+import {saveImpulseDefinition,saveImpulseActionChoice} from '../src/lib/rules/integration/kineticistSaveImpulses';
+for(const element of ['wood','metal'] as const){
+ const name=element==='wood'?'Hail of Splinters':'Shard Strike';
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:element[0].toUpperCase()+element.slice(1)+' Gate'});
+ const feat=versatileFeatRecord(name,'Class',1);
+ assert.ok(feat.publishedFeatSourceId);
+ const pc={...base,feats:[...base.feats.filter(f=>f.publishedFeatSourceId!==feat.publishedFeatSourceId),feat]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:1,y:3,zFt:0,conditions:[]};
+ const foe={...actor,id:'impulse-foe-'+element,side:'enemy' as const,className:'Fighter',feats:[],kineticAuraActive:false,x:3,y:3,currentHp:100,maxHp:100,tempHp:0,saves:{fortitude:0,reflex:-20,will:0},resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,traits:[]};
+ const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const kinds=element==='wood'?['hail-of-splinters'] as const:['shard-strike-shards','shard-strike-spines'] as const;
+ for(const kind of kinds){
+  const choice={kind,aim:{x:3,y:3},...(element==='metal'?{metalType:'acid' as const}:{})};
+  const def=saveImpulseDefinition(actor,clock,choice);assert.ok(def);
+  assert.equal(def.damage[0].formula,element==='wood'?'2d4':'2d6');
+  assert.equal(def.target.kind,'area');
+  assert.deepEqual(saveImpulseActionChoice(def.id,choice.aim),choice);
+  assert.equal(saveImpulseDefinition({...actor,feats:[]},clock,choice),undefined);
+  if(kind==='hail-of-splinters'){
+   assert.equal(def.outcomes.success.persistent?.[0].persistentMultiplier,0.5);
+   assert.equal(def.outcomes.failure.persistent?.[0].formula,'2d4');
+   assert.equal(def.outcomes.criticalFailure.persistent?.[0].formula,'4d4');
+  }
+  const result=routePlayerSaveAbility(initialCombatantSnapshot([actor,foe]),'impulse-'+kind,actor.id,choice,g,{next:()=>0});
+  if(result.kind!=='native')throw Error(result.reason);
+  assert.equal(result.result.status,'completed');
+  const after:import('../src/types/pf2e').Combatant=result.result.snapshot.state.find(c=>c.id===actor.id)!;
+  const target:import('../src/types/pf2e').Combatant=result.result.snapshot.state.find(c=>c.id===foe.id)!;
+  assert.equal(after.actionsRemaining,1);assert.equal(after.kineticAuraActive,element==='metal');
+  assert.equal(after.attacksThisTurn,actor.attacksThisTurn);
+  assert.ok(roundUseIssue(after,IMPULSE_JUNCTION,clock));
+  assert.equal(target.currentHp,96);
+  if(element==='wood')assert.equal(after.tempHp,3);
+  else assert.equal(metalJunctionDamage(after)?.type,'acid');
+  if(kind==='shard-strike-spines')assert.ok(target.conditions.some(k=>k.name==='Clumsy'&&k.value===1));
+  else assert.ok(target.conditions.some(k=>k.name==='Persistent Damage'&&k.damageType==='bleed'));
+ }
+}
