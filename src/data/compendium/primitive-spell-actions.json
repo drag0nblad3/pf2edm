@@ -124895,6 +124895,14 @@
          "defense": "resistance",
          "damageType": "poison",
          "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 1,
+         "exceptMaterials": [
+          "silver"
+         ]
         }
        ],
        "duration": {
@@ -124919,6 +124927,14 @@
          "defense": "resistance",
          "damageType": "poison",
          "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 1,
+         "exceptMaterials": [
+          "silver"
+         ]
         }
        ],
        "duration": {
@@ -124943,6 +124959,14 @@
          "defense": "resistance",
          "damageType": "poison",
          "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 3,
+         "exceptMaterials": [
+          "silver"
+         ]
         }
        ],
        "duration": {
@@ -124967,6 +124991,14 @@
          "defense": "resistance",
          "damageType": "poison",
          "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 3,
+         "exceptMaterials": [
+          "silver"
+         ]
         }
        ],
        "duration": {
@@ -124991,6 +125023,14 @@
          "defense": "resistance",
          "damageType": "poison",
          "value": 15
+        },
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 5,
+         "exceptMaterials": [
+          "silver"
+         ]
         }
        ],
        "duration": {
@@ -125015,6 +125055,14 @@
          "defense": "resistance",
          "damageType": "poison",
          "value": 15
+        },
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 5,
+         "exceptMaterials": [
+          "silver"
+         ]
         }
        ],
        "duration": {
@@ -125039,6 +125087,14 @@
          "defense": "resistance",
          "damageType": "poison",
          "value": 20
+        },
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 7,
+         "exceptMaterials": [
+          "silver"
+         ]
         }
        ],
        "duration": {
@@ -125063,6 +125119,14 @@
          "defense": "resistance",
          "damageType": "poison",
          "value": 20
+        },
+        {
+         "defense": "resistance",
+         "damageType": "physical",
+         "value": 7,
+         "exceptMaterials": [
+          "silver"
+         ]
         }
        ],
        "duration": {
@@ -125073,10 +125137,7 @@
      }
     ]
    },
-   "rangeText": "",
-   "manualFollowups": [
-    "Fire and poison resistance are automated. Physical resistance except silver, including its heightening, requires the shared material-exception defense contract."
-   ]
+   "rangeText": ""
   },
   {
    "sourceId": "spells:VGK9s6LCMMS027zP",
