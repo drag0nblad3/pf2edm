@@ -8,7 +8,7 @@ import { getWeaponSpecializationBonus } from './pf2eClassProgression';
 import { nativeAncestryWeaponRank } from './ancestryFeatEffects';
 import { rogueRacketName } from './rules/integration/sneakAttack';
 import { classSourceFacts } from './characterSourceFacts';
-import { resolveEquipmentReference, type EquipmentRecord } from './equipmentCompendium';
+import { resolveEquipmentReference,lookupEquipment, type EquipmentRecord } from './equipmentCompendium';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {kickbackModifiers} from './rules/traits/kickback';
 const supportedWeaponTraining=['viking','gladiator','performativeWeapons','archerWeapons','maulerWeapons','martialArtist'] as const;
@@ -95,6 +95,14 @@ export function acquiredMundaneShield(record:EquipmentRecord|undefined,name:stri
   const item=SHIELD_CATALOG.find(s=>s.name.toLowerCase()===name.toLowerCase()&&s.acBonus>0);
   if(!item||!record||record.type!=='shield'||record.l>1||record.n.toLowerCase()!==name.toLowerCase()||item.sourceId&&item.sourceId!==record.id)return;
   return {name:item.name,acBonus:item.acBonus,hardness:item.hardness,maxHp:item.maxHp,currentHp:item.maxHp,equipmentSourceId:record.id};
+}
+/** Reviewed specific shield, acquisition only: its passive check rule is
+ * projected by the shared raised-shield statistic consumer. Daily activation
+ * is not yet native; never substitute a mundane buckler or grant it for free. */
+export function acquiredReviewedMagicShield(record:EquipmentRecord|undefined,name:string):ShieldProfile|undefined{
+ const source=record&&lookupEquipment(record.id);
+ if(!source||source.id!=='equipment:IxuDS3POB6EH8TVN'||source.type!=='shield'||source.n!==name||record?.n!==name)return;
+ return {name:source.n,equipmentSourceId:source.id,acBonus:1,hardness:3,maxHp:6,currentHp:6};
 }
 /** Pinned Sturdy Shields are ordinary physical stock, not a name heuristic. */
 export function acquiredSturdyShield(record:EquipmentRecord|undefined,name:string):ShieldProfile|undefined{
