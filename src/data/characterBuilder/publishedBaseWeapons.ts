@@ -1,4 +1,4 @@
-import {equipmentWeaponRange,equipmentWeaponReload,searchEquipment,resolveEquipmentReference,type EquipmentRecord} from '../../lib/equipmentCompendium';
+import {equipmentWeaponRange,equipmentWeaponReload,lookupEquipmentSourceMechanics,searchEquipment,resolveEquipmentReference,type EquipmentRecord} from '../../lib/equipmentCompendium';
 import type {WeaponGroup} from '../../types/pf2e';
 import type {WeaponCatalogItem} from './types';
 
@@ -6,7 +6,7 @@ import type {WeaponCatalogItem} from './types';
 // Existing Strike, grip, damage, reload and maneuver primitives own the rules.
 // Do not admit special loading, free-hand, attachment, ancestry access, thrown
 // stock or other profiles here until their ordinary player acquisition works.
-const ordinaryTraits=/^(agile|finesse|monk|nonlethal|forceful|sweep|backswing|backstabber|reach|trip|shove|disarm|grapple|deadly-d(?:4|6|8|10|12)|fatal-d(?:8|10|12)|two-hand-d(?:6|8|10|12)|versatile-[bps])$/;
+const ordinaryTraits=/^(agile|finesse|monk|nonlethal|forceful|sweep|backswing|backstabber|reach|trip|shove|disarm|grapple|parry|propulsive|deadly-d(?:4|6|8|10|12)|fatal-d(?:8|10|12)|two-hand-d(?:6|8|10|12)|versatile-[bps])$/;
 const groups:readonly WeaponGroup[]=['axe','bow','club','crossbow','dart','flail','hammer','knife','pick','polearm','sling','spear','sword'];
 export function publishedBaseWeapon(record:EquipmentRecord):WeaponCatalogItem|undefined {
  const {damage,runes,material,splashDamage,bonusDamage}=record.stats as {
@@ -22,10 +22,14 @@ export function publishedBaseWeapon(record:EquipmentRecord):WeaponCatalogItem|un
     !['bludgeoning','piercing','slashing'].includes(damage.damageType??'')||
     runes?.potency!==0||runes.striking!==0||!Array.isArray(runes.property)||runes.property.length!==0||
     material?.grade!=null||material?.type!=null||(splashDamage?.value??0)!==0||(bonusDamage?.value??0)!==0)return;
+ // A simple-looking trait profile can still have an independent item action.
+ const source=lookupEquipmentSourceMechanics(record.id);
+ if(!source||!Array.isArray(source.system.rules)||source.system.rules.length||source.sourceReferences?.length)return;
  const range=equipmentWeaponRange(record),reload=equipmentWeaponReload(record);
- const hands=record.usage==='held-in-one-hand'?1:record.usage==='held-in-two-hands'?2:undefined;
+ const hands=record.usage==='held-in-one-hand'?1:record.usage==='held-in-two-hands'||record.group==='bow'&&record.usage==='held-in-one-plus-hands'?2:undefined;
  if(!hands||reload===undefined||range===undefined&&reload!==0||
-    range!==undefined&&(record.group!=='crossbow'||reload!==1))return;
+    range!==undefined&&!(record.group==='crossbow'&&reload===1||record.group==='bow'&&reload===0&&record.usage==='held-in-one-plus-hands')||
+    record.t.includes('propulsive')&&range===undefined)return;
  // Ambiguous names are not safe acquisition references; retain exact ID.
  if(resolveEquipmentReference(undefined,[record.n],'weapon')?.id!==record.id)return;
  return {id:record.baseItem,sourceId:record.id,name:record.n,category:record.category as WeaponCatalogItem['category'],
