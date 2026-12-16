@@ -7,7 +7,7 @@ import {sameRequest,type RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {packTargetKnown} from './packAnimalSeek';
-import {projectEnemyTemplate,templateForCreature} from '../../pf2eRules';
+import {projectEnemyTemplate} from '../../pf2eRules';
 import {templateSaveProfile} from '../core/creatureTemplate';
 import {previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,planReviewedSaveAbilityTargets,type ReviewedSaveAbility,type SaveAbilityGeometry} from './reviewedSaveAbility';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
@@ -33,20 +33,22 @@ const swarmRows=[{root:'pathfinder-monster-core:NcYbJS5PWBGdNDqh',level:0,dc:14,
 const swarmAction=(root:string)=>PUBLISHED_MONSTER_SAVE_PREFIX+root+'/swarming-bites';
 function bindSwarmSave(actor:Combatant,id:string,g:SaveAbilityGeometry):ReviewedSaveAbility|undefined{
  const row=swarmRows.find(r=>swarmAction(r.root)===id);
- if(!row||actor.side!=='enemy'||actor.level!==row.level||!actor.traits?.includes('swarm'))return;
- const placement=ownedEnemyPlacement(actor,g.encounter);
- if(!placement||placement.compendiumId!==row.root||placement.level!==row.level||placement.appliedTemplate||templateForCreature(placement,g.encounter.creatureTemplates,'none')!=='none')return;
+ if(!row||actor.side!=='enemy'||!actor.traits?.includes('swarm'))return;
+ const projection=projectEnemyTemplate(actor,g.encounter,row.level);
+ if(!projection||projection.placed.compendiumId!==row.root||projection.template!==(actor.effectiveCreatureTemplate??'none'))return;
+ const {placed:placement,effective,template}=projection;
  const b=publishedAffliction(row.root),root=lookupCreature(row.root);
  if(!b||!('abilityItemId' in b.source)||!root)return;
  const expected=root.abilities.filter(a=>a.name==='Swarming Bites'&&a.action==='action'&&a.actions===1&&a.traits.length===0);
- const authored=placement.abilities.filter(a=>a.name==='Swarming Bites'),owned=actor.abilities?.filter(a=>a.name==='Swarming Bites')??[];
+ const authored=effective.abilities.filter(a=>a.name==='Swarming Bites'),owned=actor.abilities?.filter(a=>a.name==='Swarming Bites')??[];
  if(expected.length!==1||authored.length!==1||owned.length!==1||!same(authored[0],owned[0])||owned[0].actions!==1||owned[0].type!=='manual'||owned[0].description!=='Published rule (manual unless separately automated): '+expected[0].text)return;
  const venom=root.abilities.filter(a=>a.action==='passive'&&a.traits.includes(b.review.definition.kind));
  if(venom.length!==1)return;
- const passive=actor.abilities?.filter(a=>a.name===venom[0].name)??[],placedPassive=placement.abilities.filter(a=>a.name===venom[0].name);
+ const passive=actor.abilities?.filter(a=>a.name===venom[0].name)??[],placedPassive=effective.abilities.filter(a=>a.name===venom[0].name);
  if(passive.length!==1||placedPassive.length!==1||!same(passive[0],placedPassive[0])||passive[0].type!=='passive'||passive[0].description!=='Published rule (manual unless separately automated): '+venom[0].text)return;
  const sourceItemId=b.source.rootId+'/item:'+b.source.itemId;
- return {id,source:{id,kind:'creature',name:'Swarming Bites',origin:row.root},revision:catalog.revision,fingerprint:JSON.stringify([b.source,expected[0].text,row]),creatureId:placement.id,nativeAbility:owned[0],review:'complete',actions:1,traits:[],save:'reflex',dc:row.dc,magical:false,target:{kind:'area',shape:'emanation',rangeFt:5,sizeFt:5,includeOrigin:false},damage:[{formula:row.formula,type:'piercing'}],frequency:'unlimited',occupiedAffliction:{sourceItemId},outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}}};
+ const {dc,damage}=templateSaveProfile(template,row.dc,[{formula:row.formula,type:'piercing'}]);
+ return {id,source:{id,kind:'creature',name:'Swarming Bites',origin:row.root},revision:catalog.revision,fingerprint:JSON.stringify(template==='none'?[b.source,expected[0].text,row]:[b.source,expected[0].text,row,template,dc,damage]),creatureId:placement.id,nativeAbility:owned[0],review:'complete',actions:1,traits:[],save:'reflex',dc,magical:false,target:{kind:'area',shape:'emanation',rangeFt:5,sizeFt:5,includeOrigin:false},damage,frequency:'unlimited',occupiedAffliction:{sourceItemId},outcomes:{criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}}};
 }
 
 /** Default-on (AGENTS.md plan step 3): every bestiary save ability the
