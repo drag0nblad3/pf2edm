@@ -3,7 +3,6 @@ import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {publishedEnemyCantrip} from '../../monsterSpells';
 import {lookupCompendiumSpell,reviewedAtomicDirectSaveSource} from '../../pf2eRulesCompendium';
 import {applySubtierTemplate,projectEnemyTemplate} from '../../pf2eRules';
-import {templateDamagePackets} from '../core/creatureTemplate';
 import {spellTargetCount} from './spellTargetSelection';
 import {spellActionTraits} from './spellDisruption';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
@@ -51,12 +50,14 @@ export function bindEnemySaveCantrip(actor:Combatant,id:string,g:StrikeGeometry)
  const target:ReviewedSaveAbility['target']|undefined=spell.targetType==='singleEnemy'?{kind:'single-hostile',rangeFt:spell.rangeFt}:
    spell.targetType==='multiEnemy'&&count&&count.min===1&&count.max===2&&!count.pairwiseWithinFt?{kind:'multi-hostile',rangeFt:spell.rangeFt,min:1,max:2}:undefined;
  if(!target)return;
- const baseDamage=spell.damageComponents?.map(p=>({formula:p.formula,type:p.type}))??(spell.damageFormula&&spell.damageType?[{formula:spell.damageFormula,type:spell.damageType}]:[]);
  if(spell.damageComponents?.some(p=>p.category&&p.category!=='normal'))return;
- // Match the existing aggregate-formula receipt representation for a
- // single packet; multi-packet damage uses the universal projection.
- const damage=templateDamagePackets(template,baseDamage);
- if(template!=='none'&&damage.length===1&&baseDamage[0].formula===spell.damageFormula&&ability.spell?.damageFormula)damage[0].formula=ability.spell.damageFormula;
+ // The canonical source was already projected at spawn and independently
+ // compared with both owners. Consume its effective packet representation
+ // directly: do not apply the template again when binding a cast.
+ const effectiveSpell=ability.spell;
+ if(!effectiveSpell)return;
+ const damage=effectiveSpell.damageComponents?.map(p=>({formula:p.formula,type:p.type}))??
+   (effectiveSpell.damageFormula&&effectiveSpell.damageType?[{formula:effectiveSpell.damageFormula,type:effectiveSpell.damageType}]:[]);
  const d:ReviewedSaveAbility={id,source:{id,kind:'creature',name,origin:source},revision:actor.monsterSaveRoot?.revision??'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',
   fingerprint:JSON.stringify([root.id,source,root.level,ability]),creatureId:placed.id,nativeAbility:ability,review:'complete',
   frequency:'unlimited',actions:2,traits:spellActionTraits(spell),save:spell.saveType,dc:ability.dc!,magical:true,target,damage,outcomes:structuredClone(spell.saveOutcomes)};

@@ -260,3 +260,34 @@ for(const template of ['weak','elite'] as const){
  assert.equal(scuttleChoices(state.map(a=>a.id===reactor.id?{...a,effectiveCreatureTemplate:opposite}:a),event,g).some(c=>c.reactorId===reactor.id),false);
 }
 console.log('Shared creature template reaction/weapon admission: Shared Feast, Scuttle, Grab, guard reload, natural magic and persistent-damage Strikes.');
+
+import {templateDamageFormula,templateDamagePackets,templateSpellDamage,templateMaximumHp} from '../src/lib/rules/core/creatureTemplate';
+{
+ // Alternative representations of one damage roll, never two applications.
+ const base={damageFormula:'2d6+1',damageComponents:[{formula:'1d4',type:'bleed',category:'persistent'},{formula:'2d6+1',type:'fire'},{formula:'1d4',type:'sonic'}],healFormula:'2d8',rank:2};
+ const elite=templateSpellDamage(base,'elite',true);
+ assert.equal(elite.damageFormula,'2d6+5');
+ assert.equal(elite.damageComponents[1].formula,'2d6+1+4');
+ assert.equal(elite.damageComponents[0].formula,'1d4');
+ assert.equal(elite.damageComponents[2].formula,'1d4');
+ assert.equal(elite.healFormula,'2d8');
+ assert.equal(elite.rank,2);
+ assert.equal(base.damageComponents[1].formula,'2d6+1');
+ assert.equal(templateDamageFormula('weak','3',true,true),'1');
+ assert.equal(templateDamageFormula('elite','2d6+1d4+1',true,true),'2d6+1d4+1+4');
+ assert.equal(templateDamageFormula('elite','2d6*2'),'2d6*2');
+ assert.deepEqual(templateDamagePackets('elite',[{formula:'1d4',category:'persistent'}]),[{formula:'1d4',category:'persistent'}]);
+ assert.deepEqual(templateSpellDamage({damageFormula:'1d4',damageComponents:[{formula:'1d4',category:'persistent'}]},'elite'),{damageFormula:'1d4',damageComponents:[{formula:'1d4',category:'persistent'}]});
+ assert.equal(templateMaximumHp('weak',0,7),4);
+ const original=templateFixture('pathfinder-monster-core:9InGpxq5xbbHaL9f','none').enc.enemies[0];
+ const authored={...original,abilities:[
+  {name:'Mixed burst',type:'aoe' as const,actions:2 as const,description:'A damaging burst',damageFormula:'2d6+1d4+1',frequency:{kind:'scope' as const,scope:'encounter' as const,limit:1}},
+  {name:'Flat burst',type:'aoe' as const,actions:1 as const,description:'A damaging burst',damageFormula:'3'},
+  {name:'Heal',type:'heal' as const,actions:1 as const,description:'A healing ability',damageFormula:'3'}
+ ]};
+ const adjusted=applySubtierTemplate(authored,'weak');
+ assert.equal(adjusted.abilities[0].damageFormula,'2d6+1d4+1-4');
+ assert.equal(adjusted.abilities[1].damageFormula,'1');
+ assert.equal(adjusted.abilities[2].damageFormula,'3');
+ assert.equal(applySubtierTemplate(adjusted,'weak'),adjusted);
+}
