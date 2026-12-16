@@ -22,7 +22,8 @@ import {movementSuppressesReactions} from '../src/lib/rules/integration/legacyRe
 import {inheritedResistance} from '../src/lib/rules/imports/inheritedResistance';
 import {druidPoisonResistance} from '../src/lib/playerRules';
 import {reconcileClassFeatFocusGrants} from '../src/lib/rules/spellcasting/classFeatFocusGrants';
-import {reconcileClassFamiliarGrant,nativeEidolonEvolutionStats} from '../src/lib/pf2eCompanions';
+import {applyFamiliarStats,familiarOwnerStatistics} from '../src/lib/characterCompanionStats';
+import {reconcileClassFamiliarGrant,nativeEidolonEvolutionStats,rescaleCompanionToLevel} from '../src/lib/pf2eCompanions';
 import {applySaveFeatures as applyPassiveSaveFeatures,getEffectiveAC} from '../src/lib/rules/combat/statistics';
 import {persistentRecoveryDC as passiveRecoveryDC,settlePersistentRecovery as settlePassiveRecovery} from '../src/lib/rules/integration/persistentDamage';
 import {planPreparedAid as planClassFeatAid} from '../src/lib/rules/integration/preparedAid';
@@ -49,6 +50,38 @@ for(const className of ['Magus','Sorcerer','Thaumaturge','Wizard']){
  const improved=buildCharacterSheetFromDraft({...base,level:4,selectedFeats:['Familiar','Enhanced Familiar']});
  assert.equal(improved.companions?.filter(c=>c.kind==='familiar').length,1);
  assert.equal(familiarAbilityCountFor(improved),4);
+}
+
+// Source-owned specialized familiar acquisition, fixed forms, and ordinary
+// daily prep/rescaling all use the shared familiar profile and stat projection.
+for(const [className,feat,subtype,choices] of [
+ ['Necromancer','Undead Familiar','Undead',1],
+ ['Runesmith','Glyph Familiar','Glyph',1],
+ ['Alchemist','Alchemical Familiar','Alchemical',2],
+] as const){
+ const draft={...createRecommendedDraft(className,2),attachCompanion:false,selectedFeats:[feat]};
+ const sheet=buildCharacterSheetFromDraft(draft);
+ assert.ok(sheet.feats.some(f=>f.name===feat),className+' feat acquisition');
+ const familiar=sheet.companions?.find(c=>c.kind==='familiar');
+ assert.ok(familiar,className+' native familiar');
+ assert.equal(familiar.subtype,subtype);
+ assert.equal(familiarAbilityCountFor(sheet),choices);
+ assert.equal(reconcileClassFamiliarGrant(sheet).companions?.filter(c=>c.kind==='familiar').length,1);
+ const stats=familiarOwnerStatistics({...familiar,dailyAbilities:['Dragon']},sheet);
+ assert.ok(stats.traits.includes(subtype==='Undead'?'undead':'construct'));
+ assert.ok(!stats.traits.includes('dragon'));
+ if(subtype==='Undead'){
+  assert.ok(stats.voidHealing);
+  for(const type of ['bleed','death-effects','disease','mental','poison'])assert.ok(stats.immunities?.includes(type));
+ }else if(subtype==='Glyph'){
+  assert.equal(stats.alternateSpeeds.fly,25);
+  assert.equal(familiar.maxHp,14);
+  assert.equal(applyFamiliarStats({...familiar,dailyAbilities:['Tough']},2).maxHp,14);
+  assert.equal(rescaleCompanionToLevel(familiar,3,sheet.maxHp,sheet.ac).maxHp,21);
+ }else{
+  assert.ok(stats.immunities?.includes('poison'));
+  assert.equal(familiar.maxHp,10);
+ }
 }
 
 // Exact feat-granted focus acquisitions use the ordinary native focus list.
