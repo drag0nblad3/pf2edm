@@ -1,4 +1,4 @@
-import {ancestrySocialCheckDC,ancestryAnimalCommunication,ancestryUndeadCommunication,ancestrySocialModifiers} from './ancestrySocialPassives';
+import {ancestrySocialCheckDC,ancestryAnimalCommunication,ancestryPlantCommunication,ancestryUndeadCommunication,ancestrySocialModifiers} from './ancestrySocialPassives';
 import {authoredInvestigationModifiers} from './rules/exploration/investigationCases';
 import {isDniFeat} from './compendium/contentDni';
 import {familiarSkillSupport} from './rules/exploration/familiarSkillSupport';
@@ -82,6 +82,17 @@ function campaignKnowledgeLores(h:ExplorationHotspot,actor:CharacterSheet){
  }
  return choices;
 }
+/** Shared selection and settlement permission. Explicit plant scenes never
+ * inherit Ranger Animal Empathy or an unrelated animal communication feat. */
+function creatureCommunication(actor:CharacterSheet,h:ExplorationHotspot){
+ const context=h.animalEmpathy;
+ if(!context||h.skill!=='diplomacy'||!Number.isFinite(context.minutes)||context.minutes<1||
+  !['make-impression','simple-request'].includes(context.action)||!actor.skills?.diplomacy)return;
+ if(context.kind==='plant')return ancestryPlantCommunication(actor,h.targetTraits)?'Plant Communication':undefined;
+ if(context.kind!==undefined&&context.kind!=='animal')return;
+ if(ancestryAnimalCommunication(actor,h.targetTraits))return 'Animal Communication';
+ return hasRangerAnimalEmpathy(actor)?'Animal Empathy':undefined;
+}
 export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: CharacterSheet[], selectedPcId: string): ExplorationCheck | undefined {
   if(!validActionContext(hotspot))return undefined;
   const actors = selectedPcId === 'auto' ? party : party.filter(pc => pc.id === selectedPcId);
@@ -98,11 +109,10 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
     }
     if(hotspot.animalEmpathy){
       const context=hotspot.animalEmpathy;
-      const ancestryPermission=ancestryAnimalCommunication(actor,hotspot.targetTraits);
+      const permission=creatureCommunication(actor,hotspot);
       const action=context.action==='make-impression'?'make-impression':'request';
-      if((hasRangerAnimalEmpathy(actor)||ancestryPermission)&&hotspot.skill==='diplomacy'&&!!actor.skills?.diplomacy&&validDc(hotspot.dc)&&
-        Number.isFinite(context.minutes)&&context.minutes>=1&&['make-impression','simple-request'].includes(context.action))
-        checks.push({actor,label:ancestryPermission?'Diplomacy · Animal Communication':'Diplomacy · Animal Empathy',modifier:explorationSkillModifier(actor,'diplomacy',action,{targetTraits:hotspot.targetTraits,extra:[...sessionSkillModifiers(actor,'diplomacy'),...familiarSkillSupport(actor,'diplomacy',context.action==='make-impression'?'make-impression':undefined),...ancestrySocialModifiers(actor,'diplomacy',action,hotspot.targetTraits)]}),dc:ancestrySocialCheckDC(actor,'diplomacy',action,hotspot.dc!),actionSkill:'diplomacy'});
+      if(permission&&validDc(hotspot.dc))
+        checks.push({actor,label:'Diplomacy · '+permission,modifier:explorationSkillModifier(actor,'diplomacy',action,{targetTraits:hotspot.targetTraits,extra:[...sessionSkillModifiers(actor,'diplomacy'),...familiarSkillSupport(actor,'diplomacy',context.action==='make-impression'?'make-impression':undefined),...ancestrySocialModifiers(actor,'diplomacy',action,hotspot.targetTraits)]}),dc:ancestrySocialCheckDC(actor,'diplomacy',action,hotspot.dc!),actionSkill:'diplomacy'});
       continue; // Lore and unqualified Diplomacy cannot bypass the permission.
     }
     if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
@@ -190,7 +200,7 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
  if(check.actor.currentHp<=0||hasIncapacitatingCondition(check.actor)||!validDc(check.dc)||!Number.isSafeInteger(check.modifier))return undefined;
  if(fixedTotal!==undefined&&!Number.isSafeInteger(fixedTotal))return undefined;
  if(hotspot.undeadEmpathy&&(!ancestryUndeadCommunication(check.actor)||check.actionSkill!=='diplomacy'))return undefined;
- if(hotspot.animalEmpathy&&(!hasRangerAnimalEmpathy(check.actor)&&!ancestryAnimalCommunication(check.actor,hotspot.targetTraits)||fixedTotal!==undefined))return undefined;
+ if(hotspot.animalEmpathy&&(!creatureCommunication(check.actor,hotspot)||check.actionSkill!=='diplomacy'||fixedTotal!==undefined))return undefined;
  const result=fixedTotal===undefined?resolveCheck({baseModifier:check.modifier,dc:check.dc},roll):{natural:10,total:fixedTotal,degree:evaluateCheckDegree(10,fixedTotal,check.dc)};
  const degreeContext=hotspot.animalEmpathy?{...hotspot,checkAction:hotspot.animalEmpathy.action==='make-impression'?'make-impression' as const:'request' as const}:hotspot;
  const loreDegrees=check.actionLore&&degreeContext.checkAction?.startsWith('recall-knowledge-')?
