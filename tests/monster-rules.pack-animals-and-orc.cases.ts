@@ -10,6 +10,8 @@ import {decideEnemyAction,buildTileMap,getEffectiveAC,resolveEffectSave} from '.
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {avengingBiteWeapon,retaliationEligible,AVENGING_BITE} from '../src/lib/rules/integration/retaliatoryStrike';
+import type {RuleEvent} from '../src/lib/rules/core/contracts';
 import {dockhandBottleDrawRequest} from '../src/lib/rules/integration/dockhandBottle';
 import {reviewedPackAttack,reviewedWolfJaws,wolfKnockdownRequest,wolfKnockdownIssue} from '../src/lib/rules/integration/packAnimals';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
@@ -306,3 +308,22 @@ for(const [name,range] of [['Sargassum Heap',60],['Doldrums Heap',120]] as const
  assert.ok(!seek.snapshot.state.find(c=>c.id===target.id)?.conditions.some(c=>c.name==='Hidden'&&c.vsId===actor.id));
 }
 console.log('Precise wavesense: Sargassum and Doldrums Heap, connected water, native Seek and targeting.');
+
+ // Session 4's Warg owns the same ordinary ally-attack response used by the
+ // shared reaction window. The trigger is an attack, not damage dealt.
+{
+ const warg={...defenseActor('Warg'),x:1,y:1,zFt:0,reactionAvailable:true};
+ const ally={...defenseActor('Wolf'),id:'warg-ally',x:2,y:2,zFt:0};
+ const attacker={...guardTarget,x:2,y:1,zFt:0};
+ const jaws=avengingBiteWeapon(warg);
+ assert.ok(jaws,'Warg source owns Avenging Bite');
+ assert.equal(avengingBiteWeapon({...warg,monsterSaveRoot:undefined}),undefined);
+ assert.equal(avengingBiteWeapon({...warg,abilities:warg.abilities?.filter(a=>a.name!=='Avenging Bite')}),undefined);
+ const trigger:RuleEvent={id:'ally-attack',transactionId:'attack',type:'check.after',actorId:attacker.id,actionId:'basic:strike',targetIds:[ally.id],instance:{id:'attack',rootId:'attack',actorId:attacker.id,actionId:'basic:strike',mode:'ordinary'},data:{window:'ally-attacked'}};
+ const state=[warg,ally,attacker];
+ assert.equal(retaliationEligible(state,warg,attacker,ally,jaws,trigger),true,AVENGING_BITE);
+ assert.equal(retaliationEligible(state,{...warg,reactionAvailable:false},attacker,ally,jaws,trigger),false);
+ assert.equal(retaliationEligible(state,warg,{...attacker,x:6},ally,jaws,trigger),false);
+ assert.equal(retaliationEligible(state,warg,attacker,warg,jaws,trigger),false);
+ assert.equal(retaliationEligible(state,warg,attacker,ally,jaws,{...trigger,data:{window:'damage'}}),false);
+}
