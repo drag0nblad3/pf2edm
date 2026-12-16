@@ -21,7 +21,7 @@ export function deificWeaponIds(pc:CharacterSheet):string[]{
   if(w.weaponCategory!=='simple'||![4,6,8,10].includes(w.damageDie))return [];
   const source=resolveEquipmentReference(w.equipmentSourceId,catalog?[catalog.name]:[],'weapon');
   if(!source||source.category!=='simple'||!deity.weapons.includes(source.baseItem??slug(source.n)))return [];
-  if(catalog&&catalog.category!==source.category)return [];
+  if(catalog&&(catalog.category!==source.category||slug(catalog.name)!==slug(source.n)||catalog.group!==source.group))return [];
   if(!catalog&&!w.id.startsWith('wpn-inv-'))return [];
   return [w.id];
  });
