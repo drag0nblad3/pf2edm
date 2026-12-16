@@ -22,7 +22,7 @@ import {RESILIENT_CHASSIS,resilientChassisAmount,resilientChassisEligible,payRes
 import {createDamageWindows,NativeDamageWindow} from '../src/lib/rules/integration/nativeDamageWindows';
 import {advanceCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
 import {resolveSpellSave} from '../src/lib/rules/integration/spellChecks';
-import {resolveCombatPerceptionCheck,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+import {resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
 export function runChosenAncestryResistanceCases(acquired:(name:string,level:number)=>ImportedFeat,earth:Combatant){
 for(const [ancestry,heritage,name,options] of [
  ['Human','Nephilim','Nephilim Resistance',['acid','cold','electricity','fire','sonic']],
@@ -70,6 +70,9 @@ for(const [roll,type] of [[0,'acid'],[0.5,'electricity'],[0.999,'sonic']] as con
 assert.deepEqual(refreshAncestryPreparationChoices({...chaos,feats:[]},{[chaosKey]:'acid'},()=>{throw Error('Unowned random draw')}),{});
 assert.deepEqual(refreshAncestryPreparationChoices(prepared,{[key]:'cold'},()=>{throw Error('Manual resistance must not roll')}),{[key]:'cold'});
 const owner=(ancestry:string,heritage:string,name:string,level=1):Combatant=>({...earth,side:'pc',playerAncestry:ancestry,playerHeritage:heritage,level,feats:[acquired(name,level)],perception:5});
+const disciple={...owner('Dwarf','Other','Rivethun Disciple'),skills:{...earth.skills,crafting:5,athletics:5},conditions:[{name:'Clumsy' as const,value:1}]};
+assert.equal(resolveCombatSkillCheck(disciple,'crafting',[],'rolled-skill').total,resolveCombatSkillCheck({...disciple,feats:[]},'crafting',[],'rolled-skill').total+1);
+assert.equal(resolveCombatSkillCheck(disciple,'athletics',[],'rolled-skill').total,resolveCombatSkillCheck({...disciple,feats:[]},'athletics',[],'rolled-skill').total);
 const morph={...owner('Human','Reflection','Morph-Risen'),conditions:[],saves:{fortitude:5,reflex:5,will:5}};
 const morphSpell={rank:1,isCantrip:false,isFocus:false,traits:['polymorph']};
 const hostileMorph=resolveSpellSave({level:1,side:'enemy'},morph,morphSpell,'fortitude',10,15);
