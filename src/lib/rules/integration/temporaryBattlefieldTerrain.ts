@@ -239,6 +239,13 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
     (area?change.entityId!==d.originId||!isRecord(aim)||!int(aim.x)||!int(aim.y)||!inside({x:aim.x,y:aim.y},board):d.anchor!==undefined||!receipt.request.targetIds.includes(change.entityId))||
     grant.id!==JSON.stringify(area?[d.transactionId,d.effectId]:[d.transactionId,d.effectId,change.entityId])||change.id!==grant.id+':terrain')throw Error('Invalid terrain cast history');
    active=[...active,grant];validateRoster(active,board);
+  }else if(change.type==='ability.impulse-terrain'){
+   const grant=change.data.terrainGrant as unknown as TemporaryTerrainGrant;
+   if(receipt.status!=='completed'||receipt.request.actionId!=='kineticist:tremor'||change.source.id!==receipt.request.actionId||change.source.kind!=='feat'||
+    change.entityId!==receipt.request.actorId||change.id!==receipt.request.id+':impulse-terrain'||!isRecord(grant)||grant.id!==JSON.stringify([receipt.request.id,'tremor-terrain'])||
+    grant.sourceId!==change.source.id||grant.originId!==change.entityId||!grant.difficult||grant.damage!==undefined||grant.balance!==undefined||grant.sustain!==undefined||grant.saveDC!==undefined||
+    grant.duration.kind!=='turns'||grant.duration.actorId!==grant.originId||grant.duration.boundary!=='start'||grant.duration.remaining!==1)throw Error('Invalid impulse terrain history');
+   active=[...active,grant];validateRoster(active,board);
   }else if(Object.hasOwn(change.data,'terrainGrant')){
    const d=change.data,grant=d.terrainGrant as unknown as TemporaryTerrainGrant,choice=receipt.request.choices?.thrall;
    if(change.type!=='entity.owned-thrall'||receipt.status!=='completed'||!isRecord(grant)||!isRecord(choice)||choice.leaveTerrain!==true||!same(d.choice,choice)||
