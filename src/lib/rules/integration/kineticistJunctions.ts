@@ -30,7 +30,7 @@ function resistanceJunctionElement(actor:Owner):BlastElement|undefined{
 
 /** One source-owned first-threshold critical junction, not an impulse junction. */
 export function ownsCriticalBlastJunction(actor:Owner,element:BlastElement):boolean{
- if(!['earth','metal','fire'].includes(element)||actor.side!=='pc'||actor.masterCombatantId||actor.className!=='Kineticist'||!Number.isSafeInteger(actor.level)||actor.level!<5)return false;
+ if(!['air','earth','fire','metal','water','wood'].includes(element)||actor.side!=='pc'||actor.masterCombatantId||actor.className!=='Kineticist'||!Number.isSafeInteger(actor.level)||actor.level!<5)return false;
  const parents=actor.feats?.filter(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:vEiENk0IzuzRQesp')??[];
  const children=actor.feats?.filter(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:jx70hPakuTgB3lM5')??[];
  const label=element[0].toUpperCase()+element.slice(1);
@@ -38,7 +38,7 @@ export function ownsCriticalBlastJunction(actor:Owner,element:BlastElement):bool
  knownKineticElements([actor.playerSubclass??'',...(actor.playerSpecials??[])]).includes(element);
 }
 export function criticalBlastPersistent(actor:Owner,element:BlastElement,degree:DegreeOfSuccess,target?:Pick<Combatant,'traits'>):{formula:string;type:string}|undefined{
- if(degree!=='criticalSuccess'||!ownsCriticalBlastJunction(actor,element)||element==='earth')return;
+ if(degree!=='criticalSuccess'||!ownsCriticalBlastJunction(actor,element)||!['fire','metal'].includes(element))return;
  const bonus=wornImpulseAttackBonus(actor);
  return {formula:'1d6'+(bonus>0?'+'+bonus:''),type:element==='fire'?'fire':target?.traits?.some(t=>t.trim().toLowerCase()==='metal')?'untyped':'bleed'};
 }
@@ -52,6 +52,17 @@ export function earthCriticalBlastCondition(actor:Owner,element:BlastElement,deg
  target.conditions.some(c=>c.name==='Flying'||c.name==='Climbing')||target.zFt!==getTileElevationFt(target.x,target.y,tiles)||
  !occupiedSquareKeys(target).every(k=>(tiles.get(k)?.elevationFt??0)===target.zFt))return;
  return {name:'Prone'};
+}
+/** Grounded roots are removable with the existing checked Interact. No
+ * automatic claim about liquid bodies or wall/ceiling adjacency. */
+export function woodCriticalBlastCondition(actor:Owner,element:BlastElement,degree:DegreeOfSuccess,target:Combatant,tiles:Map<string,GridTile>,applicationId:string):ConditionInstance|undefined{
+ if(element!=='wood'||degree!=='criticalSuccess'||!ownsCriticalBlastJunction(actor,element)||target.defeated||target.mergedFamiliar||target.mountedOnId||target.mountedRiderId||
+ target.conditions.some(c=>c.name==='Flying'||c.name==='Climbing')||target.traits?.some(t=>['incorporeal','ooze','liquid','swarm'].includes(t.trim().toLowerCase()))||
+ target.zFt!==getTileElevationFt(target.x,target.y,tiles)||!occupiedSquareKeys(target).every(k=>(tiles.get(k)?.elevationFt??0)===target.zFt&&tiles.get(k)?.terrain!=='water'))return;
+ return {name:'Immobilized',interactRecovery:'self-athletics',spellDC:10,applicationId:'kineticist:wood-roots:'+applicationId};
+}
+export function waterCriticalBlastSplash(actor:Owner,element:BlastElement,degree:DegreeOfSuccess,dice:number):number{
+ return element==='water'&&degree==='criticalSuccess'&&ownsCriticalBlastJunction(actor,element)&&Number.isSafeInteger(dice)&&dice>0?2*dice:0;
 }
 export function kineticistJunctionResistances(actor:Owner):{type:string;value:number}[]{
  const element=resistanceJunctionElement(actor);
