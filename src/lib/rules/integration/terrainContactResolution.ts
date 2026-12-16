@@ -11,7 +11,7 @@ import {explicitEffectTraitImmunities} from './creatureImmunity';
 /** The captured effect traits, not a mutable caster or a damage-type guess,
  * identify the direct spell effect for the existing IWR calculation. */
 export function terrainContactDamageContext(hit:TerrainDamageContact){
- return {spell:true,magical:true,attackerId:hit.originId,damageSource:{magical:true,directEffectTraits:hit.sourceTraits??[]}};
+ return {spell:!hit.sourceTraits?.includes('impulse'),magical:true,attackerId:hit.originId,damageSource:{magical:true,directEffectTraits:hit.sourceTraits??[]}};
 }
 export function terrainContactImmune(target:Combatant,hit:TerrainDamageContact){
  return explicitEffectTraitImmunities(target,hit.sourceTraits).length>0;
