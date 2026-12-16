@@ -8,9 +8,11 @@ import type {OwnedSaveAbility} from './reviewedSaveAbilityDefinition';
 import {roundUseIssue,type AbilityClock} from './abilityResources';
 
 export const BLAZING_WAVE='kineticist:blazing-wave';
-export type SaveImpulseKind='blazing-wave'|'hail-of-splinters'|'shard-strike-shards'|'shard-strike-spines'|'tremor'|'tidal-hands'|'tidal-hands-split'|'flying-flame';
+export type SaveImpulseKind='blazing-wave'|'hail-of-splinters'|'shard-strike-shards'|'shard-strike-spines'|'tremor'|'tidal-hands'|'tidal-hands-split'|'flying-flame'|'winters-clutch'|'scorching-column';
 export type SaveImpulseChoice={kind:SaveImpulseKind;aim:{x:number;y:number};metalType?:MetalJunctionType;aim2?:{x:number;y:number};path?:{x:number;y:number}[]};
 const specs={
+ 'winters-clutch':{name:"Winter's Clutch",level:1,element:'water',overflow:false,shape:'burst',size:10,type:'cold',die:4,base:2},
+ 'scorching-column':{name:'Scorching Column',level:1,element:'fire',overflow:true,shape:'burst',size:5,type:'fire',die:6,base:1},
  'flying-flame':{name:'Flying Flame',level:1,element:'fire',overflow:false,shape:'line',size:30,type:'fire',die:6,base:1},
  'tremor':{name:'Tremor',level:1,element:'earth',overflow:true,shape:'burst',size:10,type:'bludgeoning',die:8,base:1},
  'tidal-hands':{name:'Tidal Hands',level:1,element:'water',overflow:true,shape:'cone',size:30,type:'bludgeoning',die:8,base:1},
@@ -23,7 +25,7 @@ const specs={
 export function isSaveImpulseKind(kind:string):kind is SaveImpulseKind{return Object.hasOwn(specs,kind);}
 function sourceFor(kind:SaveImpulseKind){
  const spec=specs[kind],row=lookupCompendiumFeat(spec.name);
- if(!row?.sourceId||row.l!==spec.level||row.c!=='class'||row.a!=='2'||![spec.element,'impulse','kineticist','primal'].every(t=>row.t.includes(t))||row.t.includes('overflow')!==spec.overflow||isDniFeat(row.n,row.sourceId))return;
+ if(!row?.sourceId||row.l!==spec.level||row.c!=='class'||row.a!==(kind==='scorching-column'?'3':'2')||![spec.element,'impulse','kineticist','primal'].every(t=>row.t.includes(t))||row.t.includes('overflow')!==spec.overflow||isDniFeat(row.n,row.sourceId))return;
  return row;
 }
 export function saveImpulseKinds(feat:ImportedFeat):SaveImpulseKind[]{
@@ -44,7 +46,7 @@ export function saveImpulseDefinition(actor:Combatant,clock:AbilityClock,choice:
  if(spec.overflow&&roundUseIssue(actor,OVERFLOW_USE,clock))return;
  const junction=availableBlastJunction(actor,spec.element,spec.type,2,clock,choice.metalType);
  if(choice.metalType!==undefined&&(junction!=='metal'||spec.element!=='metal'))return;
- const count=spec.base+Math.floor((actor.level-spec.level)/2);
+ const count=spec.base+Math.floor((actor.level-spec.level)/(choice.kind==='scorching-column'?3:2));
  const outcomes:SpellSaveOutcomes={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}};
  if(choice.kind==='blazing-wave'||choice.kind==='tremor')outcomes.criticalFailure.conditions=[{name:'Prone'}];
  if(choice.kind==='hail-of-splinters'){
@@ -56,6 +58,6 @@ export function saveImpulseDefinition(actor:Combatant,clock:AbilityClock,choice:
  if(choice.kind==='shard-strike-spines')outcomes.criticalFailure.conditions=[{name:'Clumsy',value:1,durationRounds:1,expiresOn:'caster',expiresAt:'start'}];
  if(choice.kind==='tidal-hands'||choice.kind==='tidal-hands-split')outcomes.criticalFailure.forcedMovement={direction:'away',feet:5};
  const id='kineticist:'+choice.kind+(choice.metalType?':'+choice.metalType:'');
- return {owner:'player',id,source:{id,kind:'feat',name:source.n,origin:source.sourceId},frequency:'unlimited',actions:2,traits:[spec.element,'impulse','kineticist','primal','concentrate',...(spec.overflow?['overflow']:[])],save:choice.kind==='tremor'?'fortitude':'reflex',dc:actor.classDC!,magical:true,target:{kind:'area',shape:spec.shape,rangeFt:choice.kind==='tremor'?30:spec.size,sizeFt:spec.size,includeOrigin:choice.kind==='tremor'},damage:[{formula:count+'d'+blastJunctionDie(spec.die,junction),type:spec.type}],outcomes,...(junction==='fire'||junction==='wood'||junction==='metal'||junction==='earth'?{impulseJunction:junction}:{}),...(choice.metalType?{metalJunctionType:choice.metalType}:{})};
+ return {owner:'player',id,source:{id,kind:'feat',name:source.n,origin:source.sourceId},frequency:'unlimited',actions:choice.kind==='scorching-column'?3:2,traits:[spec.element,...(choice.kind==='winters-clutch'?['cold']:[]),'impulse','kineticist','primal','concentrate',...(spec.overflow?['overflow']:[])],save:choice.kind==='tremor'?'fortitude':'reflex',dc:actor.classDC!,magical:true,target:{kind:'area',shape:spec.shape,rangeFt:choice.kind==='tremor'?30:choice.kind==='winters-clutch'||choice.kind==='scorching-column'?60:spec.size,sizeFt:spec.size,includeOrigin:spec.shape==='burst'},damage:[{formula:count+'d'+blastJunctionDie(spec.die,junction),type:spec.type}],outcomes,...(junction==='fire'||junction==='wood'||junction==='metal'||junction==='earth'?{impulseJunction:junction}:{}),...(choice.metalType?{metalJunctionType:choice.metalType}:{})};
 }
 export function blazingWaveDefinition(actor:Combatant,clock:AbilityClock){return saveImpulseDefinition(actor,clock,{kind:'blazing-wave'});}
