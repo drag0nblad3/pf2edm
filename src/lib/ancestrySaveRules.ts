@@ -10,6 +10,8 @@ type ScopedSaveGrant={feat:string;sourceId:string;trait:string|readonly string[]
 // Controlled) must not be treated as an ordinary mental trait. Source
 // Well-Groomed's description explicitly grants +2 despite its archived +1 rule.
 const grants:readonly ScopedSaveGrant[]=[
+ {feat:'Cel Rau',sourceId:'feats:keMP6xVg4fMloczj',trait:'dhampir',minimumLevel:1,traits:['darkness','light','shadow'],bonus:1},
+ {feat:'Dream May',sourceId:'feats:kqnFdIhToKTnOpMl',trait:'changeling',minimumLevel:1,traits:['sleep','dream','nightmare'],bonus:2},
  {feat:'Keen Nose',sourceId:'feats:nkU7tWNTNaQKK1iU',trait:'minotaur',minimumLevel:1,traits:['olfactory'],requireConditions:['sickened'],save:'fortitude',bonus:1},
  {feat:'Haughty Obstinacy',sourceId:'feats:RmiMUZlae6yGUyXY',trait:'human',minimumLevel:1,traits:['mental'],requireConditions:['controlled'],upgrade:true,upgradeSave:'will'},
  {feat:'Alghollthu Bound',sourceId:'feats:ch3BWG3Z4kDEmuZW',trait:'azarketi',minimumLevel:1,traits:['mental'],requireConditions:['controlled'],excludeOrigins:['alghollthu'],requireOriginContext:true,save:'will',bonus:2,upgrade:true,upgradeSave:'will'},
