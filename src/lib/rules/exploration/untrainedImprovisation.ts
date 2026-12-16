@@ -1,3 +1,4 @@
+import {ancestryConditionSkillModifiers} from '../../ancestryCombatPassives';
 import {explorationCompiledModifiers} from '../integration/portableCompiledEffects';
 import {classFeatMedicineAttributeDelta} from '../combat/classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
@@ -57,7 +58,7 @@ export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,act
  const base=raw+Math.max(ordinary,keen)+(skill==='medicine'?classFeatMedicineAttributeDelta({...actor,side:'pc'},raw,rank,actor.attributes):0);
  // Source-native sheets expose an unprojected item base for correct stacking.
  // Actual authored Track/Lie/etc. provide the scope, not the hotspot prose.
- const mods=[...timedConsumableSkillModifiers(actor.persistentConditions??[],skill,action),...explorationCompiledModifiers(actor,skill),...(context?.extra??[])];
+ const mods=[...timedConsumableSkillModifiers(actor.persistentConditions??[],skill,action),...explorationCompiledModifiers(actor,skill),...ancestryConditionSkillModifiers({side:'pc',sourceCharacterId:actor.id,playerAncestry:actor.ancestry,playerHeritage:actor.heritage,level:actor.level,feats:actor.feats},skill,actor.persistentConditions??[]),...(context?.extra??[])];
  if(actor.passiveItemBase==='pathbuilder-skill-perception-v1')return resolveWornItemModifier(actor,skill,base,mods,wornExplorationContext(action,context)).total;
  if(!mods.length)return base;
  return base+stackModifiers(mods).total;
