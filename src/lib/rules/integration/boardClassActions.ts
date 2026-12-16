@@ -1,4 +1,4 @@
-import {isBlazingWaveFeat} from './kineticistSaveImpulses';
+import {saveImpulseKinds,saveImpulseDefinition,type SaveImpulseChoice} from './kineticistSaveImpulses';
 import type {PlayerSaveChoice} from './playerSaveAbilities';
 import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
 import {applyCombatHealing} from './combatHealing';
@@ -154,10 +154,15 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
-    if(isBlazingWaveFeat(feat)){
+    const impulseKinds=saveImpulseKinds(feat);
+    if(impulseKinds.length){
       if(!selectedTarget||selectedTarget.id===activeCombatant.id){setAdjNote('Select a creature to aim the 30-foot cone.');setShowAdjudicate(true);return;}
       if(!canPay(activeCombatant,2)||!activeCombatant.kineticAuraActive)return;
-      if(!tryNativeAbility?.({kind:'blazing-wave',aim:{x:selectedTarget.x,y:selectedTarget.y}})){setAdjNote('Blazing Wave requires a legal cone, active kinetic aura and supported save recipients.');setShowAdjudicate(true);}
+      const kind=impulseKinds.length===2?(window.confirm('Use a 15-foot cone of shards? Cancel for a 30-foot line of spines.')?'shard-strike-shards':'shard-strike-spines'):impulseKinds[0];
+      const choice:SaveImpulseChoice={kind,aim:{x:selectedTarget.x,y:selectedTarget.y}};
+      const clock={encounterId:encounter.id,round};
+      if(kind.startsWith('shard-strike-')){const metals=(['acid','electricity','piercing'] as const).filter(metalType=>!!saveImpulseDefinition(activeCombatant,clock,{kind,metalType}));if(metals.length){const picked=window.prompt('Optional retaliation: '+metals.join(', ')+' (blank to decline)','');if(metals.includes(picked as typeof metals[number]))choice.metalType=picked as typeof metals[number];}}
+      if(!tryNativeAbility?.(choice)){setAdjNote(feat.name+' requires legal area geometry, active kinetic aura and supported save recipients.');setShowAdjudicate(true);}
       return;
     }
     if(handleAdditionalClassAction(feat,activeCombatant,{boardStrikeGeometry,selectedTarget,encounter,tileMap,lightSources,darknessZones,storedCombatants,setCombatants,pushLog,round,dispatchBoardTransaction,pilotSequence}))return;
