@@ -7,7 +7,8 @@ import {sameRequest,type RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {packTargetKnown} from './packAnimalSeek';
-import {applySubtierTemplate,templateForCreature} from '../../pf2eRules';
+import {projectEnemyTemplate,templateForCreature} from '../../pf2eRules';
+import {templateSaveProfile} from '../core/creatureTemplate';
 import {previewReviewedSaveAbility,executeReviewedSaveAbility,resumeReviewedSaveAbility,reviewedSaveAbilityRequest,planReviewedSaveAbilityTargets,type ReviewedSaveAbility,type SaveAbilityGeometry} from './reviewedSaveAbility';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
 import {bindEnemySaveCantrip,enemySaveCantripId,ENEMY_SAVE_CANTRIP_PREFIX} from './publishedEnemySaveSpells';
@@ -65,13 +66,9 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  if(!row)return;
  const placed=ownedEnemyPlacement(actor,g.encounter),root=lookupCreature(row.parentId);
  if(!placed||!root||placed.compendiumId!==row.parentId||root.level!==row.level)return;
- if(placed.appliedTemplate!==undefined&&!['weak','elite'].includes(placed.appliedTemplate))return;
- const selected=templateForCreature(placed,g.encounter.creatureTemplates,'none');
- const effective=applySubtierTemplate(placed,selected);
- const template=effective.appliedTemplate;
- const delta=template==='elite'?2:template==='weak'?-2:0;
- const expectedLevel=root.level+(template==='elite'?(root.level<=0?2:1):template==='weak'?(root.level===1?-2:-1):0);
- if((!placed.appliedTemplate&&placed.level!==root.level)||effective.level!==expectedLevel||actor.level!==effective.level)return;
+ const projection=projectEnemyTemplate(actor,g.encounter,root.level);
+ if(!projection)return;
+ const {effective,template}=projection;
  const key=slug(row),m=row.mechanics;
  const named=(list:EnemyAbility[]|undefined)=>list?.filter(x=>x.ruleSlug===key&&x.name===row.name)??[];
  const authored=named(effective.abilities),owned=named(actor.abilities);
@@ -87,18 +84,9 @@ export function bindPublishedMonsterSave(actor:Combatant,id:string,g:SaveAbility
  // JSON numbers widen at import; use the shared four-degree validator before
  // narrowing, rather than accepting an unchecked multiplier or effect table.
  if(validateExplicitSaveOutcomes(m.outcomes))return;
- // GM Core: adjust offensive DCs by two and damage by two (four for
- // limited-use abilities). Apply the adjustment to the first immediate
- // damage packet once, preserving all other typed packets. Do not multiply
- // the adjustment by the number of damage types.
- // Preserve the untemplated fingerprint exactly for existing receipts.
- const damage=structuredClone(m.damage);
- if(delta&&damage.length){
-  const bonus=delta*(m.frequency==='unlimited'?1:2),formula=damage[0].formula;
-  damage[0].formula=/^\d+$/.test(formula)?String(Math.max(1,Number(formula)+bonus)):formula+(bonus>0?'+':'')+bonus;
- }
- const dc=m.dc+delta;
- return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:catalog.revision,fingerprint:JSON.stringify(delta?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
+ // Canonical mechanics are projected once, before the native transaction.
+ const {dc,damage}=templateSaveProfile(template,m.dc,m.damage,m.frequency!=='unlimited');
+ return {id,source:{id,kind:'creature',name:row.name,origin:row.parentId},revision:catalog.revision,fingerprint:JSON.stringify(template!=='none'?[row.id,m,template,dc,damage]:[row.id,m]),creatureId:placed.id,nativeAbility:a,review:'complete',
   actions:m.actions,traits:[...m.traits],save:m.save,dc,magical:m.magical,
   target:structuredClone(m.target),damage,frequency:structuredClone(m.frequency),outcomes:structuredClone(m.outcomes),...(m.excludeSourceRoot?{excludeSourceRoot:m.excludeSourceRoot}:{}),...(m.requiresVisualOrigin?{requiresVisualOrigin:m.requiresVisualOrigin}:{}),...(m.excludeRecipientTrait?{excludeRecipientTrait:m.excludeRecipientTrait}:{})};
 }
@@ -111,11 +99,12 @@ export function authoredMonsterSaveId(placementId:string,index:number):string{
  return AUTHORED_MONSTER_SAVE_PREFIX+JSON.stringify([placementId,index]);
 }
 function bindAuthoredMonsterSave(actor:Combatant,id:string,g:SaveAbilityGeometry):ReviewedSaveAbility|undefined{
- const placed=ownedEnemyPlacement(actor,g.encounter);
- if(!placed||placed.compendiumId||placed.level!==actor.level)return;
+ const projection=projectEnemyTemplate(actor,g.encounter);
+ if(!projection||projection.placed.compendiumId)return;
+ const {placed,effective}=projection;
  const index=placed.abilities.findIndex((_,i)=>authoredMonsterSaveId(placed.id,i)===id);
  if(index<0)return;
- const ab=placed.abilities[index],owned=actor.abilities?.[index];
+ const ab=effective.abilities[index],owned=actor.abilities?.[index];
  if(!owned||!same(ab,owned)||typeof ab.actions!=='number'||!ab.dc||!ab.saveType||!ab.rangeFt)return;
  // All explicit resource policies use the same encounter ledger as the
  // legacy action, including a receipt-backed recharge delay.
@@ -126,7 +115,7 @@ function bindAuthoredMonsterSave(actor:Combatant,id:string,g:SaveAbilityGeometry
  const legacyBurst=area&&ab.areaShape==='burst'&&ab.frequency!==undefined&&ab.frequency!=='unlimited'&&!ab.conditionApplied;
  const explicitArea=area&&ab.saveOutcomes!==undefined;
  const permitted=direct?[...common,'conditionApplied']:explicitArea?[...common,'areaShape','areaRadiusFt','damageFormula','damageType','conditionApplied','persistentDamage','saveOutcomes']:legacyBurst?[...common,'areaShape','areaRadiusFt','damageFormula','damageType','persistentDamage']:[];
- if(!permitted.length||Object.keys(ab).some(k=>!permitted.includes(k)))return;
+ if(!permitted.length||Object.entries(ab).some(([k,v])=>v!==undefined&&!permitted.includes(k)))return;
  if(direct&&ab.oncePerTargetPerEncounter!==undefined&&typeof ab.oncePerTargetPerEncounter!=='boolean')return;
  const failed=direct?[ab.conditionApplied!]:[];
  const persistent=legacyBurst&&ab.persistentDamage?[{...ab.persistentDamage}]:undefined;

@@ -60,6 +60,7 @@ export function spawnEncounterEnemies(
       size,spaceSquares:enemy.spaceSquares,
       id: `comb-en-${enemy.id}-${idx}`,
       sourceEnemyId: rawEnemy.id,
+      effectiveCreatureTemplate: enemy.appliedTemplate??'none',
       ...(rawEnemy.compendiumId&&lookupCreature(rawEnemy.compendiumId)?.spells.length?{hasPublishedSpells:true as const}:{}),
       ...(rawEnemy.compendiumId?{recallCreatureId:rawEnemy.compendiumId}:{}),
       monsterHunterCreatureKey:JSON.stringify(rawEnemy.campaignCreatureId?.trim()?['campaign',rawEnemy.campaignCreatureId.trim()]:['encounter',encounter.id,rawEnemy.id,idx]),
