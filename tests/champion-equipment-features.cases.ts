@@ -1,3 +1,6 @@
+import {initializeCombatants} from '../src/lib/combatEngine';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import type {CombatEncounterData} from '../src/types/pf2e';
 import assert from 'node:assert/strict';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {deificWeaponIds} from '../src/lib/rules/progression/deificWeapon';
@@ -28,3 +31,14 @@ assert.deepEqual(championArmorSpecializationResistances(pc),[]);
 const seventh=buildCharacterSheetFromDraft({...createRecommendedDraft('Champion',7),armorId:'half_plate',selectedFeats:[],attachCompanion:false});
 assert.deepEqual(championArmorSpecializationResistances(seventh),[{type:'slashing',value:2}]);
 console.log('Champion equipment features passed');
+
+const encounter:CombatEncounterData={id:'champion-equipment',title:'Equipment',subtitle:'Fixture',description:'Equipment features',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]};
+const divineActor=initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!;
+assert.deepEqual(divineActor.deificWeaponIds,[dagger.id]);
+assert.equal(resolveWeaponDice({count:1,faces:4},false,collectOwnedWeaponSteps(divineActor,{},dagger)).faces,6);
+const armoredActor=initializeCombatants([seventh],encounter,[]).find(c=>c.side==='pc')!;
+assert(armoredActor.resistances?.some(r=>r.type==='slashing'&&r.value===2));
+const dealt=applyCombatDamage([armoredActor],{targetId:armoredActor.id,rawDamage:10,damageType:'slashing'},armoredActor.id,()=>1);
+assert.equal(dealt.damage,8);
+const stowed={...seventh,inventory:seventh.inventory?.map(i=>i.category==='armor'?{...i,carryState:'stowed' as const}:i)};
+assert.deepEqual(championArmorSpecializationResistances(stowed),[]);
