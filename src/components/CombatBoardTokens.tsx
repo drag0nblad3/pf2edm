@@ -267,7 +267,7 @@ const WOOD_FILTER = (shade: number, stain: WoodStain, rim: number) =>
  * sits on the top face inside the rim. Needs a preserve-3d parent; with no
  * perspective it reads as a flat token.
  */
-function WoodenTokenPiece({src,name,color,stain,rim,thickness,isActive,isTarget,isDying}:{
+export function WoodenTokenPiece({src,name,color,stain,rim,thickness,isActive,isTarget,isDying}:{
   src?:string;name:string;color?:string;stain:WoodStain;rim:number;thickness:number;isActive:boolean;isTarget:boolean;isDying:boolean;
 }) {
   const layers = Math.max(3, Math.min(10, Math.round(thickness / 1.5)));

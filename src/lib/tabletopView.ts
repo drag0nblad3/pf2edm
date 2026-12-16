@@ -54,7 +54,7 @@ export function overTokenLiftPx(tilePx: number): number {
   return tokenThicknessPx('Gargantuan', tilePx) + 2;
 }
 
-export type WoodStain = 'party' | 'companion' | 'ally' | 'enemy';
+export type WoodStain = 'party' | 'companion' | 'ally' | 'enemy' | 'natural';
 
 /** Which stain a piece's wood gets, so sides read at a glance. */
 export function woodStainFor(side: 'pc' | 'enemy' | 'ally', isCompanion: boolean): WoodStain {
@@ -64,11 +64,21 @@ export function woodStainFor(side: 'pc' | 'enemy' | 'ally', isCompanion: boolean
 }
 
 /** Hue rotation from the base brown wood (about 30°) to each stain. */
-export const WOOD_STAIN_HUE: Record<WoodStain, number> = {party: 85, companion: 180, ally: 135, enemy: -32};
+export const WOOD_STAIN_HUE: Record<WoodStain, number> = {party: 85, companion: 180, ally: 135, enemy: -32, natural: 0};
 /** Disc colour (HSL hue) for pieces with no art. */
-export const WOOD_STAIN_DISC_HUE: Record<WoodStain, number> = {party: 115, companion: 210, ally: 165, enemy: 0};
+export const WOOD_STAIN_DISC_HUE: Record<WoodStain, number> = {party: 115, companion: 210, ally: 165, enemy: 0, natural: 30};
 
 /** Width of the wooden rim around a piece's art. */
 export function tokenRimPx(tilePx: number): number {
   return Math.max(1.5, Math.min(4, tilePx * 0.06));
+}
+
+/**
+ * Map sprites that are physical things on the table (dropped items, a summoned
+ * protector tree) and so are drawn as wooden pieces rather than printed art.
+ */
+export function spritePieceStain(key: string, spriteId: string): WoodStain | undefined {
+  if (key.startsWith('ground-copy:') || key.startsWith('loot:')) return 'natural';
+  if (spriteId === 'vfx_timber_sentinel') return 'party';
+  return undefined;
 }
