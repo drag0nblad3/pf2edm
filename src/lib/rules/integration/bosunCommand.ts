@@ -34,18 +34,17 @@ function ownsCommand(actor:Combatant):boolean{
  if(actor.side!=='enemy'||actor.defeated||root?.parentId!==bosunRootId||root.revision!==revision||root.actorId!==actor.id||root.placementId!==actor.sourceEnemyId)return false;
  return actor.abilities?.filter(a=>a.name==="Bosun's Command"&&a.actions===1&&a.description===description&&a.traits?.length===traits.length&&traits.every(t=>a.traits!.includes(t))).length===1;
 }
-function eligibleRecipient(actor:Combatant,target:Combatant,mode:BosunCommandMode):boolean{
- if(target.side!==actor.side||actor.id===target.id||target.defeated||hasCondition(target,'Unconscious')||hasCondition(target,'Dying'))return false;
+function eligibleRecipient(actor:Combatant,target:Combatant):boolean{
+ if(target.side!==actor.side||actor.id===target.id||target.defeated||target.mergedFamiliar||hasCondition(target,'Unconscious')||hasCondition(target,'Dying'))return false;
  if(!actor.languages?.some(l=>target.languages?.includes(l)))return false;
  if(sensoryConsequences(projectCombatConditions(target),{visionOnlyPrecise:false,incomingTraits:traits}).auditoryImmune||explicitEffectTraitImmunities(target,traits).length)return false;
  if(target.immunities?.some(t=>['emotion','auditory','linguistic'].includes(t.toLowerCase())))return false;
- if(hasCondition(target,condition(mode)))return false; // AI avoids redundant application.
  return true;
 }
 export function bosunCommandIssue(actor:Combatant,target:Combatant,mode:unknown,clock:AbilityClock,tileMap:Map<string,GridTile>):string|undefined{
  if(!ownsCommand(actor)||!validMode(mode))return 'Exact Bosun command source or choice unavailable';
  if(combatActionRestrictions(actor,{id:BOSUN_COMMAND,traits,relatedToFascination:false}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||hasCondition(actor,'Controlled')||hasCondition(actor,'Raging'))return 'Cannot command';
- if(!eligibleRecipient(actor,target,mode))return 'No eligible hearing, language-sharing ally';
+ if(!eligibleRecipient(actor,target))return 'No eligible hearing, language-sharing ally';
  // The map has no acoustic propagation model. Restrict automation to clear
  // line of effect, never assert a RAW maximum hearing distance.
  if(checkCreatureLine(actor,target,tileMap).blocked)return 'Audibility not established across obstruction';
@@ -57,7 +56,8 @@ export function chooseBosunCommand(actor:Combatant,state:readonly Combatant[],cl
  for(const target of state.filter(c=>c.side===actor.side&&c.id!==actor.id&&!c.defeated)){
   const inReach=opponents.some(c=>target.weapons.some(w=>!w.isRanged&&creatureDistanceFt(target,c)<=meleeReachFt(target,w)&&!checkCreatureLine(target,c,tileMap).blocked));
   const mode:BosunCommandMode=inReach?'attack':'speed';
-  if(!bosunCommandIssue(actor,target,mode,clock,tileMap))return {targetId:target.id,mode};
+  // Redundant grants are legal; only the tactical chooser avoids them.
+  if(!hasCondition(target,condition(mode))&&!bosunCommandIssue(actor,target,mode,clock,tileMap))return {targetId:target.id,mode};
  }
 }
 export const bosunCommandDefinition:ActionDefinition={id:BOSUN_COMMAND,source,automation:'automated',traits:{action:traits.map(id=>({id}))},costs:[{id:BOSUN_COMMAND+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:BOSUN_COMMAND+':effect',type:BOSUN_COMMAND,data:{}}]};
@@ -90,8 +90,8 @@ export function applyBosunCommandChange(state:readonly Combatant[],change:StateC
  }
  if(change.type==='bosun.command-benefit'){
   const actor=state.find(c=>c.id===d.actorId),target=state.find(c=>c.id===change.entityId);
-  if(!actor||!target||!ownsCommand(actor)||!validMode(d.mode)||!eligibleRecipient(actor,target,d.mode))throw Error('Invalid command recipient');
-  return settleCombatConditionGrants(state,target.id,[{name:condition(d.mode as BosunCommandMode),value:d.mode==='attack'?2:10,durationRounds:1,expiresOnId:target.id,expiresAt:'end'}]);
+  if(!actor||!target||!ownsCommand(actor)||!validMode(d.mode)||!eligibleRecipient(actor,target))throw Error('Invalid command recipient');
+  return settleCombatConditionGrants(state,target.id,[{name:condition(d.mode as BosunCommandMode),value:d.mode==='attack'?2:10,durationRounds:1,expiresOnId:target.id,expiresAt:'end',sourceId:actor.id,applicationId:BOSUN_COMMAND}]);
  }
  throw Error('Unknown command change');
 }

@@ -8,7 +8,7 @@ import {evaluateCheckDegree} from '../resolution/checks';
 import {ownsActionSource} from '../exploration/authoredSkillActions';
 import {effectiveCombatSkillRank} from '../integration/temporaryMutagenSkills';
 import {canAttemptSkillAction} from '../exploration/skillActionAccess';
-import {resolveCombatSkillCheck} from '../combat/statistics';
+import {resolveCombatSkillCheck,resolveCombatPerceptionDC} from '../combat/statistics';
 import {cannotAct,hasCondition} from '../combat/conditionState';
 import {combatActionRestrictions} from '../integration/combatConditionProjection';
 
@@ -20,12 +20,15 @@ type Target={definition:AfflictionDefinition;state:AfflictionState;recipientId:s
  * a submitted action or stored receipt is not independent authority. */
 export interface TreatmentWork {
  practitionerId:string;startedAt:number;completedAt:number;natural?:number;assuranceTotal?:number;
+ /** Actual independently rolled Performance follow-up, only on an eligible critical failure. */
+ performerNatural?:number;
  toolkit:{sourceId:string;itemId:string;ownerId:string;bonus:0|1};
  activityAuthorized:true;
 }
 export interface AfflictionTreatment {
  kind:TreatmentKind;definitionId:string;instanceId:string;recipientId:string;originId:string;nextSaveAt:number;
  practitionerId:string;startedAt:number;completedAt:number;degree:SaveDegree;total:number;natural?:number;value:-2|0|2|4;
+ performerNatural?:number;
  /** Exact treatment-bound benefit; present only after a successful owned treatment. */
  robustRecoveryOwner?:string;
 }
@@ -78,13 +81,22 @@ export function resolveAfflictionTreatment(target:Target,practitioner:Combatant,
  if(assured&&(fixed===undefined||fixed!==work.assuranceTotal))return;
  const total=assured?fixed!:work.natural!+rolledModifier;
  if(!Number.isSafeInteger(total)||mod.issues.length)return;
- const degree=evaluateCheckDegree(assured?10:work.natural!,total,target.dc);
+ const initialDegree=evaluateCheckDegree(assured?10:work.natural!,total,target.dc);
+ const medicineRank=effectiveCombatSkillRank(practitioner,'medicine')??0,performanceRank=effectiveCombatSkillRank(practitioner,'performance')??0;
+ let degree=initialDegree;
+ if(work.performerNatural!==undefined){
+  if(!patient||!performerTreatmentEligible(practitioner,initialDegree,medicineRank,performanceRank)||!Number.isSafeInteger(work.performerNatural)||work.performerNatural<1||work.performerNatural>20)return;
+  const performance=resolveCombatSkillCheck(practitioner,'performance',[],'rolled-skill','performer-treatment',{traits:patient.traits});
+  const dc=resolveCombatPerceptionDC(patient,practitioner.id).dc;
+  if(performance.issues.length||!Number.isSafeInteger(performance.total)||!Number.isSafeInteger(dc)||dc<=0)return;
+  degree=performerTreatmentDegree(practitioner,initialDegree,medicineRank,performanceRank,()=>({modifier:performance.total,dc}),()=>work.performerNatural!);
+ }
  const robustRecoveryOwner=successfulTreatment(degree)?robustOwner(practitioner)?practitioner.id:recipient?.id===target.recipientId&&robustOwner(recipient)?recipient.id:undefined:undefined;
  return {kind,definitionId:target.definition.id,instanceId:state.instanceId,recipientId:target.recipientId,originId:target.originId,
  nextSaveAt:state.nextSaveAt,practitionerId:practitioner.id,startedAt:work.startedAt,completedAt:work.completedAt,
- degree,total,...(assured?{}:{natural:work.natural}),...(robustRecoveryOwner?{robustRecoveryOwner}:{}),value:treatmentValue(degree,!!robustRecoveryOwner)};
+ degree,total,...(assured?{}:{natural:work.natural}),...(work.performerNatural===undefined?{}:{performerNatural:work.performerNatural}),...(robustRecoveryOwner?{robustRecoveryOwner}:{}),value:treatmentValue(degree,!!robustRecoveryOwner)};
 }
-import {resolveSkillAssurance} from '../exploration/medicineFeats';
+import {resolveSkillAssurance,performerTreatmentEligible,performerTreatmentDegree} from '../exploration/medicineFeats';
 /** Only the identified scheduled save consumes this contribution. It is never
  * a general Fortitude buff or an exposure modifier. The subsequent boundary
  * has a new nextSaveAt, so the same treatment cannot carry forward. */
@@ -93,6 +105,7 @@ export function afflictionTreatmentModifiers(target:Target,treatment:AfflictionT
  if(!matchesTreatmentBoundary(treatment,target)||!validTime(treatment.startedAt)||!validTime(treatment.completedAt)||
   treatment.completedAt>=target.state.nextSaveAt||treatment.completedAt<treatment.startedAt||
   !['criticalSuccess','success','failure','criticalFailure'].includes(treatment.degree)||
+  treatment.performerNatural!==undefined&&(!Number.isSafeInteger(treatment.performerNatural)||treatment.performerNatural<1||treatment.performerNatural>20||!['failure','criticalFailure'].includes(treatment.degree))||
   treatment.robustRecoveryOwner!==undefined&&(!successfulTreatment(treatment.degree)||![treatment.practitionerId,target.recipientId].includes(treatment.robustRecoveryOwner))||
   treatment.value!==treatmentValue(treatment.degree,treatment.robustRecoveryOwner!==undefined))throw Error('Invalid affliction treatment contribution');
  return treatment.value?[{source:treatmentPolicy[treatment.kind].actionId,type:'circumstance',value:treatment.value}]:[];

@@ -1,5 +1,5 @@
 import {explorationCompiledModifiers} from '../rules/integration/portableCompiledEffects';
-import {timedConsumablePerceptionModifiers} from '../rules/integration/timedConsumableEffects';
+import {timedConsumablePerceptionModifiers,timedConsumablePerceptionPenalties} from '../rules/integration/timedConsumableEffects';
 import type {NumericModifier} from '../rules/resolution/modifiers';
 import {lowHpSkillModifiers} from '../rules/exploration/lowLevelSkillFeats';
 import {senseMotiveClassFeatModifiers} from '../rules/exploration/classFeatSocialChecks';
@@ -42,6 +42,15 @@ export function challengePerceptionModifier(pc:CharacterSheet,action?:'sense-mot
  return pc.passiveItemBase==='pathbuilder-skill-perception-v1'&&pc.wornItemRules?.length
   ?resolveWornItemModifier(pc,'perception',pc.perception,candidates,{action:action==='detect-shapechanged-disguise'?'seek':action}).total
   :pc.perception+stackModifiers(candidates).total;
+}
+/** Opposed checks use the patient's actual Perception DC, not a
+ * Search/Seek or Sense Motive check bonus. */
+export function challengePerceptionDC(pc:CharacterSheet,againstActorId?:string):number{
+ const candidates=[...conditionModifiers(effects(pc),{kind:'dc',selector:'perception',attribute:'wis',againstActorId}),...timedConsumablePerceptionPenalties(pc.persistentConditions??[],true)];
+ const total=pc.passiveItemBase==='pathbuilder-skill-perception-v1'&&pc.wornItemRules?.length
+  ?resolveWornItemModifier(pc,'perception',pc.perception,candidates).total
+  :pc.perception+stackModifiers(candidates).total;
+ return 10+total;
 }
 export function challengeModifier(pc:CharacterSheet,skill:SkillKey):number {
  return explorationSkillModifier(pc,skill,undefined,{extra:sessionSkillModifiers(pc,skill)});

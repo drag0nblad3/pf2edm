@@ -75,3 +75,28 @@ assert.equal(robustResult.value.snapshot.receipts.at(-1).events[0].data.degree,'
  assert.ok(ordinary);
  assert.equal(resolveAfflictionTreatment(disease,{...practitioner,conditions:armed.conditions},longWork).total,ordinary.total);
 }
+
+// An independently authorized Performance follow-up changes only a critical
+// failure into a failure, preventing the penalty on the exact next save.
+{
+ const feat={id:'feats:nxq9hFyIPR2jRi6G',publishedFeatSourceId:'feats:nxq9hFyIPR2jRi6G',name:"Performer's Treatment",category:'Skill',level:2};
+ const performer={...medic,skills:{medicine:12,performance:12},skillRanks:{medicine:4,performance:4},feats:[feat]};
+ const subject={...patient,perception:6};
+ const badWork={...work,natural:1};
+ const saved=resolveAfflictionTreatment(target,performer,{...badWork,performerNatural:10},[],subject);
+ assert.equal(saved?.degree,'failure');
+ assert.equal(saved?.value,0);
+ assert.equal(saved?.performerNatural,10);
+ assert.deepEqual(afflictionTreatmentModifiers(target,saved),[]);
+ assert.equal(resolveAfflictionTreatment(target,performer,{...badWork,performerNatural:1},[],subject)?.value,-2);
+ assert.equal(resolveAfflictionTreatment(target,performer,badWork,[],subject)?.value,-2);
+ assert.equal(resolveAfflictionTreatment(target,medic,{...badWork,performerNatural:20},[],subject),undefined);
+ assert.equal(resolveAfflictionTreatment(target,performer,{...work,performerNatural:20},[],subject),undefined);
+ assert.equal(resolveAfflictionTreatment(target,performer,{...badWork,performerNatural:21},[],subject),undefined);
+ assert.equal(resolveAfflictionTreatment(target,performer,{...badWork,performerNatural:20},[],{...subject,id:'unrelated'}),undefined);
+ assert.equal(resolveAfflictionTreatment(target,performer,{...badWork,performerNatural:20},[saved],subject),undefined);
+ const disease={definition:p.definition,state:application.state,recipientId:subject.id,originId:medic.id,dc:p.save.dc};
+ const poorMedic={...performer,skills:{...performer.skills,medicine:p.save.dc-12}};
+ const diseaseWork={...badWork,completedAt:28800,performerNatural:20};
+ assert.equal(resolveAfflictionTreatment(disease,poorMedic,diseaseWork,[],subject)?.value,0);
+}

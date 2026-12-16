@@ -2,6 +2,8 @@ import {combatImmunityClock,sourceImmunityBlocks} from './combatSourceImmunity';
 import {ALARM_IMMUNITY} from './socialSkillSourceIds';
 import type {StrikeGeometry} from './atomicStrike';
 import {availableHands} from '../../playerRules';
+import {weaponReady,weaponHands} from '../../playerEquipmentRules';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import {meleeReachFt} from '../combat/sizeEffects';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {cannotAct} from '../combat/conditionState';
@@ -85,12 +87,22 @@ export const dirtyTrickDefinition:ActionDefinition={id:DIRTY_TRICK,source:dirtyS
  costs:[{id:DIRTY_TRICK+':action',resource:'actions',amount:1}],target:{kind:'creature',min:1,max:1},effects:[defenseEffect(DIRTY_TRICK,dirtyPolicy)]};
 export const ownsDirtyTrick=(actor:Combatant)=>actor.side==='pc'&&ownsLowLevelSource(actor,dirtySource.id,1,'Skill')&&(effectiveCombatSkillRank(actor,'thievery')??0)>=2;
 export function dirtyTrickRequest(id:string,actorId:string,targetId:string):ActionRequest{return {id,actorId,actionId:DIRTY_TRICK,targetIds:[targetId]};}
+const cheatersAlwaysProsper={source:'feats:a5Rvd3AFoORbewH5',name:'Cheaters Always Prosper',className:'fighter',level:4};
+/** The existing Dirty Trick action can use an actually wielded melee
+ * weapon instead of a free hand. Its ordinary opposed check, MAP, costs
+ * and outcome settlement are unchanged. Optional Release on critical
+ * failure requires a separate explicit decision and is not automatic. */
+function dirtyTrickReach(actor:Combatant,target:Combatant,geometry:Parameters<DefenseBinding['admit']>[2]):boolean{
+ const legal=(reach:number)=>withinCreatureReach(actor,target,reach)&&!checkCreatureLine(actor,target,geometry.tileMap,reach,true).blocked;
+ if(availableHands(actor)>=1&&legal(meleeReachFt(actor)))return true;
+ if(!ownsReviewedClassFeat(actor,cheatersAlwaysProsper,true))return false;
+ return actor.weapons.some(w=>!w.isRanged&&weaponHands(w)>0&&(actor.heldWeaponHands?.[w.id]??0)>0&&weaponReady(actor,w)&&legal(meleeReachFt(actor,w)));
+}
 export const dirtyTrickBinding:DefenseBinding={definition:dirtyTrickDefinition,admit:(state,ctx,geometry)=>{
  const actor=state.find(c=>c.id===ctx.actorId),target=state.find(c=>c.id===ctx.targetIds[0]);
  if(!actor||!ownsDirtyTrick(actor)||geometry.turnOwnerId!==actor.id||cannotAct(actor)||actor.finisherUsed||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||
- combatActionRestrictions(actor,{id:DIRTY_TRICK,traits:dirtyTraits}).length||availableHands(actor)<1)return 'Dirty Trick requires a free hand, trained Thievery and your turn';
- const reach=meleeReachFt(actor);
- if(!target||target.side!=='enemy'||target.defeated||!withinCreatureReach(actor,target,reach)||checkCreatureLine(actor,target,geometry.tileMap,reach,true).blocked)return 'Choose an opponent within hand reach and line of effect';
+ combatActionRestrictions(actor,{id:DIRTY_TRICK,traits:dirtyTraits}).length)return 'Dirty Trick requires trained Thievery and your turn';
+ if(!target||target.side!=='enemy'||target.defeated||!dirtyTrickReach(actor,target,geometry))return 'Choose an opponent within reach of a free hand or eligible wielded melee weapon and line of effect';
  return undefined;
 }};
 

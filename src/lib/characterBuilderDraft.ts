@@ -85,6 +85,7 @@ export interface CharacterBuilderDraft {
   rangerLevelThreeSkill?: SkillKey;
   /** Distinct initial warden spells, one per allocated Initiate Warden feat. */
   rangerWardenSpells?: string[];
+  rangerAdvancedWardenSpells?: string[];
   rangerFavoredTerrain?: RangerTerrain;
   /** Explicit archive source selections occupying an actual general-feat slot. */
   reviewedGeneralChoices?: {slotLabel:string;documentId:string}[];

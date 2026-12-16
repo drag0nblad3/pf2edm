@@ -422,3 +422,24 @@ assert.equal(getDowntimeBudget(failedInvention,failedInvention.roster[0]).used,2
 assert.equal(prepareInvention({...researchCampaign,treasuryGp:0},researcherInventor.id,bedroll.id,2,()=>{throw Error('unfunded');},'2026-12-13'),undefined);
 
 import './runic-crafter-purchases.cases';
+
+{
+ const specialist=(className:string,name:string,source:string,rank:4|6|8)=>({...crafter,className,level:15,skills:{...crafter.skills,crafting:{...crafter.skills.crafting,profRank:rank}},feats:[{...classifyImportedFeat(name,'Class',4),publishedFeatSourceId:source}]}) as CharacterSheet;
+ for(const rank of [4,6,8] as const){
+  const gadget=specialist('Inventor','Gadget Specialist','feats:DQN7YC7s7T0pL6Aa',rank);
+  const pools=formulaGrantPools(gadget).filter(p=>p.source==='Gadget Specialist');
+  assert.equal(pools.reduce((n,p)=>n+p.count,0),rank/2*3-3);
+  assert.equal(formulaGrantPools({...gadget,className:'Fighter'}).length,0);
+  const ranger=specialist('Ranger','Snare Specialist','feats:0haS0qXR9xTYKoTG',rank);
+  assert.equal(formulaGrantPools(ranger).length,0);
+  const snare={...ranger,feats:[...ranger.feats,{...classifyImportedFeat('Snare Crafting','Skill',1),publishedFeatSourceId:'feats:DMetdzt1VJL2Y62i'}]};
+  assert.equal(formulaGrantPools(snare).filter(p=>p.source==='Snare Specialist').reduce((n,p)=>n+p.count,0),rank/2*3-3);
+ }
+ const thaum={...crafter,className:'Thaumaturge',level:4,feats:[{...classifyImportedFeat('Talisman Esoterica','Class',2),publishedFeatSourceId:'feats:ygCLN0brunmBYtJR'}]} as CharacterSheet;
+ const common=searchEquipment({commonOnly:true,maxLevel:4}).find(i=>i.src==='Pathfinder GM Core'&&i.t.includes('talisman')&&i.rm);
+ assert.ok(common);assert.ok(knowsFormula(thaum,common));assert.equal(knowsFormula({...thaum,feats:[]},common),false);
+ assert.equal(knowsFormula(thaum,{...common,l:5}),false);
+ assert.equal(knowsFormula(thaum,{...common,ra:'uncommon'}),false);
+}
+
+import {searchEquipment} from '../src/lib/equipmentCompendium';

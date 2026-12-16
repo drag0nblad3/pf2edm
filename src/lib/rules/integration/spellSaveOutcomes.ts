@@ -42,7 +42,7 @@ function validOutcome(value:unknown,allowForcedMovement:boolean):value is SpellS
    new Set(value.conditions.map(c=>c.name)).size===value.conditions.length&&
    (value.persistentRequiresCondition===undefined||typeof value.persistentRequiresCondition==='string'&&Array.isArray(value.persistent)&&value.persistent.length>0&&value.conditions.some(c=>c.name===value.persistentRequiresCondition))&&
    (value.persistent===undefined||Array.isArray(value.persistent)&&value.persistent.every(p=>record(p)&&
-     keys(p,['formula','type','persistentMultiplier'])&&(p.persistentMultiplier===undefined||p.persistentMultiplier===.5)&&validFormula(p.formula)&&typeof p.type==='string'&&damageTypes.has(p.type))&&
+     keys(p,['formula','type','persistentMultiplier'])&&(p.persistentMultiplier===undefined||p.persistentMultiplier===.5||p.persistentMultiplier===2)&&validFormula(p.formula)&&typeof p.type==='string'&&damageTypes.has(p.type))&&
      new Set(value.persistent.map(p=>p.type)).size===value.persistent.length)&&value.conditions.every((c,i)=>(c.expiresWithPersistentType===undefined||Array.isArray(value.persistent)&&value.persistent.some(p=>p.type===c.expiresWithPersistentType))&&[c.expiresWhileCondition,c.expiresWithConditionName].every(parent=>parent===undefined||Array.isArray(value.conditions)&&value.conditions.slice(0,i).some(p=>p.name===parent)));
 }
 /** Explicit incomplete or malformed tables fail closed, not back to legacy

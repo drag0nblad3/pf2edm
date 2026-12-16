@@ -67,6 +67,7 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
   set('Wilding Steward Spell', d.witchWildingSpell);
   set('Favored Terrain', d.rangerFavoredTerrain);
   set('Warden Spells', d.rangerWardenSpells);
+  set('Advanced Warden Spells', d.rangerAdvancedWardenSpells);
   set('Mastermind Skill', d.rogueMastermindSkill);
   set('Methodology Skill', d.investigatorMethodologySkill);
   set('Multifarious Muse', d.bardAdditionalMuse);

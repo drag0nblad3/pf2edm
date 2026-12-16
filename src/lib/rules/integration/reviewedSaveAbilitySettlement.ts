@@ -1,10 +1,11 @@
+import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {EXTRACT_ELEMENT,settleExtractElement} from './kineticistExtractElement';
 import {avoidsSaveDamage} from '../resolution/damage';
 import type {Combatant,DamagePacket,DegreeOfSuccess} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import type {DieRoller} from '../resolution/checks';
 import type {SaveAbilityGeometry} from './reviewedSaveAbility';
-import {isEnemySaveSpell,type SaveAbility} from './reviewedSaveAbilityDefinition';
+import {isEnemySaveSpell,isOwnedSaveAbility,type SaveAbility} from './reviewedSaveAbilityDefinition';
 import {resolveExplicitSaveOutcome} from './spellSaveOutcomes';
 import {settleSaveOutcome,settleSpellSaveOutcome} from './saveOutcomeSettlement';
 import {applyLiveCompiledEffect} from './liveCompiledEffects';
@@ -16,7 +17,7 @@ import type {createDamageWindows} from './nativeDamageWindows';
 
 export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,targetId:string,degree:DegreeOfSuccess,base:DamagePacket[],g:SaveAbilityGeometry,roll:DieRoller,windows?:ReturnType<typeof createDamageWindows>){
  if(isEnemySaveSpell(d))return {...settleSpellSaveOutcome(state,d.nativeAbility.spell,r.actorId,targetId,degree,base,g,roll,d.dc,r.id,windows),affliction:undefined};
- const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId});
+ const outcome=resolveExplicitSaveOutcome(d.outcomes,degree,base,{originId:r.actorId,targetId},isOwnedSaveAbility(d)&&['kineticist:tidal-hands','kineticist:tidal-hands-split'].includes(d.id));
  const hasFloor=Object.values(d.outcomes).some(o=>o.conditions.some(c=>c.conditionFloor));
  if(hasFloor)outcome.conditions=outcome.conditions.map(c=>({...c,sourceId:r.actorId,applicationId:r.id,...(c.name==='Sickened'?{spellDC:d.dc}:{})}));
  if(avoidsSaveDamage(state.find(c=>c.id===targetId),d.save,degree))outcome.packets=[];
@@ -39,5 +40,6 @@ export function settleReviewedSaveAbilityOutcome(state:readonly Combatant[],d:Sa
    next=result.state;affliction={natural,degree:check.degree,dc:check.dc,sourceItemId,hits:result.hits};
   }
  }
+ if(outcome.forcedMovement){const movement=settleRadialForcedMovement(next,r.actorId,targetId,outcome.forcedMovement,g.encounter,g.tileMap);next=movement.state;}
  return {...transition,state:next,outcome,affliction};
 }

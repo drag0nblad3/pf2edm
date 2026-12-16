@@ -3,6 +3,8 @@ import type {NumericModifier} from '../resolution/modifiers';
 import {isDniFeat} from '../../compendium/contentDni';
 import links from '../../../data/compendium/feats-source-links.json';
 import {knownKineticElements} from '../../playerRules';
+import {sorcererBloodline} from '../spellcasting/sorcererAcquisition';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 
 const bindings={
  forebears:{id:'feats:EaIczkGVI5DUo3c9',name:'Entreat with Forebears',classes:['sorcerer'],level:2},
@@ -12,7 +14,7 @@ const bindings={
  greenwatch:{id:'feats:rPbh7sOhhL7i3j1z',name:'Greenwatch Initiate',classes:['gunslinger','investigator','ranger'],level:4},
 } as const;
 type Binding={id:string;name:string;classes:readonly string[];level:number};
-type Owner={side?:string;level?:number;className?:string;masterCombatantId?:string;feats?:readonly ImportedFeat[];subclass?:string;playerSubclass?:string;playerSpecials?:readonly string[];kineticAuraActive?:boolean};
+type Owner={side?:Combatant['side'];level?:number;className?:string;masterCombatantId?:string;feats?:readonly ImportedFeat[];subclass?:string;playerSubclass?:string;playerSpecials?:readonly string[];kineticAuraActive?:boolean};
 const norm=(s:string)=>s.trim().toLowerCase();
 function owns(a:Owner,b:Binding){
  return a.side==='pc'&&!a.masterCombatantId&&Number.isSafeInteger(a.level)&&a.level!>=b.level&&b.classes.includes(norm(a.className??''))&&!isDniFeat(b.name,b.id)&&
@@ -25,11 +27,12 @@ const tags=(t?:readonly string[])=>new Set(t?.map(norm)??[]);
  * other uncertain correspondences stay outside the automatic cohort. */
 const forebearTraits:Record<string,string>={aberrant:'aberration',fey:'fey',angelic:'celestial',demonic:'fiend',diabolic:'fiend',undead:'undead',elemental:'elemental',hag:'hag'};
 export function forebearModifiers(a:Owner,traits?:readonly string[]):NumericModifier[]{
- const bloodline=norm(a.playerSubclass??a.subclass??'').replace(/ bloodline$/,'');
+ const raw=a.playerSubclass??a.subclass??'';
+ const bloodline=norm(sorcererBloodline(a.className??'',raw)?.label??raw).replace(/\s+\([^)]*\)$/,'').replace(/\s+—\s+.*$/,'').replace(/ bloodline$/,'');
  const trait=forebearTraits[bloodline];
  // Demonic and diabolic require their specific creature family, not any fiend.
  const specific=bloodline==='demonic'?'demon':bloodline==='diabolic'?'devil':trait;
- return specific&&tags(traits).has(specific)&&owns(a,bindings.forebears)?[bonus(bindings.forebears,1)]:[];
+ return specific&&tags(traits).has(specific)&&ownsReviewedClassFeat(a,{source:bindings.forebears.id,name:bindings.forebears.name,className:'sorcerer',level:2},true)?[bonus(bindings.forebears,1)]:[];
 }
 export function creatureSkillModifiers(a:Owner,skill:SkillKey,traits?:readonly string[]):NumericModifier[]{
  const t=tags(traits),out:NumericModifier[]=[];
@@ -42,7 +45,7 @@ export function feyTrackerModifiers(a:Owner,traits?:readonly string[],action?:'t
 }
 export function authoredCreatureModifiers(a:CharacterSheet,skill:SkillKey,action:string|undefined,traits?:readonly string[]):NumericModifier[]{
  if(!action||!traits?.length)return [];
- const owner={...a,side:'pc'};
+ const owner={...a,side:'pc' as const};
  const result=creatureSkillModifiers(owner,skill,traits);
  if(skill==='survival'&&['track','track-full-speed','track-settlement'].includes(action))result.push(...feyTrackerModifiers(owner,traits,'track'));
  if(skill==='diplomacy'&&['request','request-negotiation'].includes(action)&&['plant','fungus'].some(t=>tags(traits).has(t))&&/^leaf(?: order)?$/i.test(a.subclass?.trim()??'')&&owns(owner,bindings.green))result.push(bonus(bindings.green,2));

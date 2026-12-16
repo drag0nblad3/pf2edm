@@ -177,4 +177,27 @@ for(const skipped of [true,false]){
  assert.equal(milestoneLevel(untouched),1);
 }
 
+// Finish the tutorial enemy as a whole placement, not just a PC attack
+// fixture. Use the actual map, production enemy AI and checkpoint settlement.
+import {initializeCombatants} from '../src/lib/rules/combat/encounterInitialization';
+import {buildTileMap} from '../src/lib/rules/combat/gridGeometry';
+import {enemyEncounterTurnIssues,enemyTurnIssues,statblockIssues} from '../src/lib/rules/integration/enemyGreenlight';
+import {strikeGreenlightIssues} from '../src/lib/rules/integration/strikeGreenlight';
+{
+ const node=tutorial.nodes['node-s0-training'];
+ if(node.type!=='combat')throw Error('Missing training encounter');
+ const enc=node.encounter,tiles=buildTileMap(enc.terrainTiles??[]);
+ const actors=initializeCombatants([],enc,[]).filter(a=>a.side==='enemy');
+ assert.equal(actors.length,1);
+ const actor=actors[0],placed=enc.enemies[0];
+ assert.equal(actor.sourceEnemyId,'s0-training-automaton');
+ assert.deepEqual(statblockIssues(placed,actor),[]);
+ assert.equal(actor.abilities?.length??0,0,'Tutorial automaton has no separate special activities');
+ assert.ok(actor.weapons.length);
+ for(const weapon of actor.weapons)assert.deepEqual(strikeGreenlightIssues(actor,weapon.id,enc),[],weapon.name);
+ assert.deepEqual(enemyTurnIssues(actor,enc,tiles),{ai:[],persistence:[]},'Session 0 isolated native turn');
+ assert.deepEqual(enemyEncounterTurnIssues(actors,enc,tiles).get(actor.id),{ai:[],persistence:[]},'Session 0 actual encounter native turn');
+}
+console.log('Session 0: training automaton whole-enemy native execution.');
+
 import './starstone-early-journey.cases';

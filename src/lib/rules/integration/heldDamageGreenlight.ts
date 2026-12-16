@@ -2,11 +2,12 @@ import type {Combatant,CombatEncounterData,EnemyAbility,GridTile} from '../../..
 import type {ActionRequest,RandomSource} from '../core/contracts';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from './basicCombatActions';
 import {reviewedGrabWeapon,monsterGrabRequest} from './monsterGrab';
-import {wolfWorryRequest,mistConstrictRequest,chooseWolfWorry,chooseMistConstrict} from './monsterConstrict';
+import {wolfWorryRequest,mistConstrictRequest,chooseWolfWorry,chooseMistConstrict,heldPrimaryDamage} from './monsterConstrict';
 import {publishedConstrictProfile} from './publishedConstrict';
 import {maneuverAthleticsActor} from './publishedManeuverSources';
 import {footprintWidth} from '../combat/gridGeometry';
 import {getEffectiveSkill} from '../combat/statistics';
+import {scaleDamage} from '../resolution/damage';
 import type {GroundGeometry} from './groundMovement';
 import type {CombatantSnapshot} from './basicCombatState';
 
@@ -23,7 +24,7 @@ export function heldDamageGreenlightIssues(actor:Combatant,ability:EnemyAbility,
  const w=actor.weapons.find(w=>w.id===(worry?'16mvgME2H3Zp8aMW':constrict?.weaponId)&&reviewedGrabWeapon(actor,w));
  if(!w||!worry&&!constrict)return ['Exact holding weapon unavailable'];
  const delta=worry?w.attackBonus-12:constrict!.delta,dc=(worry?20:constrict!.dc)+delta;
- const dice=constrict?.dice??1,secondary=constrict?.secondary,base=Math.max(0,dice*(Math.floor((worry?10:constrict!.die)/2)+1)+(worry?2:constrict!.bonus)+delta)+(secondary?secondary.dice*(Math.floor(secondary.die/2)+1)+secondary.bonus:0);
+ const dice=constrict?.dice??1,secondary=constrict?.secondary,base=heldPrimaryDamage({dice,die:worry?10:constrict!.die,bonus:worry?2:constrict!.bonus,delta},sides=>Math.floor(sides/2)+1)+(secondary?secondary.dice*(Math.floor(secondary.die/2)+1)+secondary.bonus:0);
  const a={...actor,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,lastStrikeHit:undefined,conditions:[]} as Combatant;
  const t={id:'held-damage-probe',name:'Held damage probe',side:'pc',x:a.x+footprintWidth(a),y:a.y,zFt:0,size:'Small',level:a.level,
   actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
@@ -54,7 +55,7 @@ export function heldDamageGreenlightIssues(actor:Combatant,ability:EnemyAbility,
    const hold=before.conditions.find(c=>c.name===holdName&&c.sourceId===a.id);
    if(!hold){issues.add('Native Grab did not create '+holdName);continue;}
    if(choose(grabbed.snapshot)!==t.id){issues.add('Tactical chooser did not select held target');continue;}
-   for(const [degree,natural,amount] of [['criticalFailure',1,base*2],['failure',10,base],['success',11,Math.floor(base/2)],['criticalSuccess',20,0]] as const){
+   for(const [degree,natural,amount] of [['criticalFailure',1,base*2],['failure',10,base],['success',11,scaleDamage(base,0.5)],['criticalSuccess',20,0]] as const){
     const tape=[...Array(dice+(secondary?.dice??0)).fill(0.5),(natural-0.5)/20];
     const result=run(grabbed.snapshot,request('held-'+holdName+'-'+degree),{next:()=>{const n=tape.shift();if(n===undefined)throw Error('Unexpected extra roll');return n;}});
     if(!completed(result)){issues.add('Held damage did not complete: '+degree);continue;}

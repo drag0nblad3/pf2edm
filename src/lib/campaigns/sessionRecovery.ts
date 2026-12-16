@@ -6,7 +6,7 @@ import {planInnovationRetuning} from '../rules/integration/inventorInnovation';
 import {partyRecoveryToolkit,repairPractitionerEligible,recoveryMedicineModifier,recoveryRepairModifier} from './recoveryToolkits';
 import {recoverOwnedCompanion} from '../pf2eCompanions';
 import {companionVitality,resizeCompanionVitality,projectCompanionVitality,type CompanionHpByOwner} from './companionVitality';
-import {canParticipate,projectSessionParty} from './challengeChecks';
+import {canParticipate,projectSessionParty,challengeModifier,challengePerceptionDC} from './challengeChecks';
 import {nightlyArmorOption} from '../inventoryArmor';
 import {resolveEquipmentReference} from '../equipmentCompendium';
 import {restClearsWounded,settleNightlyVitality,settleTreatmentVitality,sessionDeathMaximum} from '../rules/integration/sessionVitality';
@@ -24,7 +24,7 @@ import { refocusCursebound } from '../oracleClass';
 import { restorativeFamiliarDice, hasFamiliarAbility, familiarFocusAvailable, isAlchemist, refreshDailyResources, regainVials } from '../dailyResources';
 import { refreshSlots } from '../spellcasting';
 import { playSfx } from '../sfx';
-import { assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree,canUseVasodilation,unusualTreatmentChoices,settleUnusualTreatment,type UnusualTreatmentCondition,type TreatWoundsMode } from '../rules/exploration/medicineFeats';
+import { assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree,canUseVasodilation,unusualTreatmentChoices,settleUnusualTreatment,performerTreatmentDegree,type UnusualTreatmentCondition,type TreatWoundsMode } from '../rules/exploration/medicineFeats';
 
 import {canAttemptSkillAction} from '../rules/exploration/skillActionAccess';
 import {repairMinutes,repairCheck,repairHpDelta} from '../rules/exploration/repairFeats';
@@ -200,11 +200,11 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     // Surgery damage precedes treatment; Assurance consumes no d20.
     const surgeryDamage=mode==='risky-surgery'?rollFormula('1d8').total:0;
     const natural=assured?undefined:rollD20();
-    const check=treatWoundsDegree(mode,patientModifiers.get(targets[0].id)!,tier.dc,natural,fixed);
-    const deg=check.degree;
     const results=targets.map(patient=>{
-      const patientCheck=treatWoundsDegree(mode,patientModifiers.get(patient.id)!,tier.dc,natural,fixed);
-      const deg=patientCheck.degree;
+      const raw=treatWoundsDegree(mode,patientModifiers.get(patient.id)!,tier.dc,natural,fixed);
+      const livePatient=liveParty.find(p=>p.id===patient.id);
+      const deg=skill==='medicine'&&livePatient?performerTreatmentDegree(practitioner,raw.degree,rank,effectiveExplorationSkillRank(practitioner,'performance')??0,()=>({modifier:challengeModifier(practitioner,'performance'),dc:challengePerceptionDC(livePatient,practitioner.id)}),()=>rollD20()):raw.degree;
+      const patientCheck={...raw,degree:deg};
       let heal=0;
       if(deg==='criticalSuccess')heal=rollFormula('4d8').total+tier.bonus;
       else if(deg==='success')heal=rollFormula('2d8').total+tier.bonus;
@@ -215,6 +215,7 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       heal+=snackBonus;
       return {patient,heal,snackBonus,check:patientCheck};
     });
+    const check=results[0].check,deg=check.degree;
     const success=results.some(r=>r.check.degree==='success'||r.check.degree==='criticalSuccess');
     const split=results.some(r=>r.check.total!==check.total||r.check.degree!==deg);
     const settled=new Map(results.map(({patient,heal,check})=>[patient.id,settleTreatmentVitality(patient,partyHp[patient.id]??patient.maxHp,partyConditions[patient.id]??[],heal,surgeryDamage+(mode==='blood'&&patient.id===practitioner.id?1:0),check.degree==='success'||check.degree==='criticalSuccess',sessionDeathMaximum(patient),{sheet:patient,daily:partyDaily[patient.id]??patient.daily})]));

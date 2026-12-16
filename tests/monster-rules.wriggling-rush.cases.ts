@@ -30,3 +30,16 @@ for(const firstMode of ['swim','stride'] as const){
  assert.equal(reset.snapshot.state[0].actionsRemaining,1);
 }
 console.log('Wriggling Rush: both movement orders, single debit, round frequency and scoped terrain exemption.');
+
+import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
+import {instantiateCreature} from '../src/lib/bestiary';
+const rushRoot='pathfinder-monster-core:qRUezfNovWdrZtdt';
+for(const template of ['none','weak','elite'] as const){
+ const placed=instantiateCreature({compendiumId:rushRoot,id:'rush-census',spawnX:1,spawnY:1,template});
+ const enc={...encounter,enemies:[placed]};
+ const scout=initializeCombatants([],enc,[]).find(c=>c.side==='enemy')!;
+ const ability=scout.abilities!.find(v=>v.name==='Wriggling Rush')!;
+ assert.ok(ability);
+ assert.deepEqual(abilityGreenlightIssues(scout,ability,enc),[]);
+ assert.ok(abilityGreenlightIssues({...scout,abilities:[]},ability,enc)?.length);
+}
