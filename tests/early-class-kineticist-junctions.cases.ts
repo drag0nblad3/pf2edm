@@ -464,3 +464,32 @@ for(const element of ['earth','fire','water'] as const){
   }
  }
 }
+
+import {metalAuraACModifiers,metalAuraAttackModifiers,metalAuraWeapon} from '../src/lib/rules/integration/kineticistAuraJunctions';
+import {getEffectiveAttackBonus} from '../src/lib/rules/combat/statistics';
+{
+ const before=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:'Metal Gate'});
+ const choice=kineticistThresholdOptions(before).find(x=>x.startsWith('Expand: Metal aura — '));assert.ok(choice);
+ const settled=settleKineticistFork(before,{...before,level:5},choice)!;assert.ok(settled);
+ const parent={...settled.children[0],id:'threshold-metal-aura',name:"Gate's Threshold",publishedFeatSourceId:THRESHOLD_PARENT,extra:choice};
+ const actor={...initializeCombatants([{...settled.character,feats:[...settled.character.feats,parent,...settled.children]}],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,x:2,y:2,zFt:0,conditions:[]};
+ const foe={...actor,id:'metal-foe',side:'enemy' as const,className:'Fighter',feats:[],kineticAuraActive:false,x:3,y:2,traits:['metal'],conditions:[]};
+ const tiles=new Map<string,GridTile>(),state=[actor,foe];
+ const weapon={...actor.weapons[0],id:'metal-test',name:'Metal weapon',weaponCategory:undefined,traits:['metal'],damageSourceInventory:undefined,equipmentSourceId:undefined,isRanged:false};
+ const wooden={...weapon,traits:[]};
+ assert.equal(metalAuraWeapon(weapon),true);
+ assert.equal(metalAuraWeapon(wooden),false);
+ assert.equal(metalAuraWeapon({...weapon,traits:['metal','unarmed']}),false);
+ assert.equal(metalAuraACModifiers(foe,state,tiles)[0]?.value,-1);
+ assert.equal(metalAuraAttackModifiers(foe,weapon,state,tiles)[0]?.value,-1);
+ assert.equal(metalAuraAttackModifiers(foe,wooden,state,tiles).length,0);
+ assert.equal(metalAuraACModifiers({...foe,traits:[],armorCheck:undefined},state,tiles).length,0);
+ assert.equal(metalAuraACModifiers({...foe,x:7},state,tiles).length,0);
+ assert.equal(metalAuraACModifiers({...foe,side:'pc'},state,tiles).length,0);
+ assert.equal(metalAuraACModifiers(foe,[{...actor,kineticAuraActive:false},foe],tiles).length,0);
+ const inactive=[{...actor,kineticAuraActive:false},foe];
+ assert.equal(getEffectiveAC(foe,actor,state,tiles).ac,getEffectiveAC(foe,actor,inactive,tiles).ac-1);
+ assert.equal(getEffectiveAttackBonus(foe,weapon,actor,0,{tileMap:tiles,combatants:state}).bonus,getEffectiveAttackBonus(foe,weapon,actor,0,{tileMap:tiles,combatants:inactive}).bonus-1);
+ const frightened={...foe,conditions:[{name:'Frightened' as const,value:2}]};
+ assert.equal(getEffectiveAC(frightened,actor,[actor,frightened],tiles).ac,getEffectiveAC(frightened,actor,[...inactive.slice(0,1),frightened],tiles).ac);
+}
