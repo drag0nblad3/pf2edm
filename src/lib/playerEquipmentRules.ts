@@ -4,7 +4,7 @@ import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {mutagenWeaponAvailable} from './rules/integration/mutagenWeapons';
 import {lightHandCount} from './rules/integration/illumination';
 import type { Combatant, WeaponAttack } from '../types/pf2e';
-import {weaponUsageHands,weaponAttachedToShield} from './weaponEquipmentFacts';
+import {weaponUsageHands,weaponAttachedToShield,publishedJoustingDie} from './weaponEquipmentFacts';
 import {lookupEquipment,lookupEquipmentSourceMechanics} from './equipmentCompendium';
 import {recordedActorAttribute} from './rules/combat/actorAttributes';
 import {collectShieldWeaponAdjustments} from './rules/integration/equipmentModeState';
@@ -86,7 +86,7 @@ export function initialHeldEquipment(weapons:readonly WeaponAttack[],hasShield:b
  if(!shieldHeld)for(const w of weapons){if(w.id===first?.id||hasShield&&isShieldAttachment(w)||weaponHands(w)===0||used+weaponHands(w)>2)continue;heldWeaponHands[w.id]=weaponHands(w);used+=weaponHands(w);}
  return {heldWeaponHands,shieldHeld,freeHands:2-used};
 }
-type HandState=Pick<Combatant,'heldWeaponHands'|'heldItemHands'|'shieldHeld'|'freeHands'|'combatGrabHands'|'stanceState'>&Partial<Pick<Combatant,'conditions'>>;
+type HandState=Pick<Combatant,'heldWeaponHands'|'heldItemHands'|'shieldHeld'|'freeHands'|'combatGrabHands'|'stanceState'>&Partial<Pick<Combatant,'conditions'|'mountedOnId'>>;
 export function occupiedItemHands(actor:Pick<Combatant,'heldItemHands'>):number{
  return Object.values(actor.heldItemHands??{}).reduce((n,h)=>n+h,0);
 }
@@ -97,13 +97,14 @@ export function availableHands(actor:HandState):number{
 export function weaponHeld(actor:HandState,w:WeaponAttack){return !actor.heldWeaponHands||isShieldAttachment(w)&&actor.shieldHeld===true||weaponHands(w)===0||(actor.heldWeaponHands[w.id]??0)>0;}
 export function weaponGripTraits(w:WeaponAttack){
  const set=normalizeTraits(w.traits,'weapon');
- return {twoHand:hasTrait(set,'two-hand'),fatalAim:hasTrait(set,'fatal-aim')};
+ return {twoHand:hasTrait(set,'two-hand'),fatalAim:hasTrait(set,'fatal-aim'),jousting:publishedJoustingDie(w)!==undefined};
 }
 /** Optional grip changes only. Mandatory two-handed weapon dropping and
  * regripping from a carry-only state are not represented by this action yet. */
 export function changeWeaponGrip(actor:HandState,w:WeaponAttack,hands:1|2){
  const traits=weaponGripTraits(w),held=actor.heldWeaponHands?.[w.id];
- if(!actor.heldWeaponHands||weaponHands(w)!==1||(!traits.twoHand&&!traits.fatalAim)||held!==3-hands)return null;
+ const jousting=traits.jousting&&weaponHands(w)===2;
+ if(!actor.heldWeaponHands||held!==3-hands||(!jousting&&(weaponHands(w)!==1||!traits.twoHand&&!traits.fatalAim))||jousting&&hands===1&&!actor.mountedOnId)return null;
  if(hands===2&&availableHands(actor)<1)return null;
  const next={...actor.heldWeaponHands,[w.id]:hands};
  return {heldWeaponHands:next,shieldHeld:actor.shieldHeld,freeHands:availableHands({...actor,heldWeaponHands:next})};
@@ -116,6 +117,7 @@ export function weaponReady(actor:HandState&Partial<Pick<Combatant,'className'|'
  if(!weaponHeld(actor,w))return false;
  if(isShieldAttachment(w)&&actor.shieldHeld!==undefined)return actor.shieldHeld;
  const held=actor.heldWeaponHands[w.id]??0;
+ if(publishedJoustingDie(w)!==undefined&&actor.mountedOnId&&held===1)return true;
  // A Fatal Aim weapon supported under one arm requires the other hand free
  // when firing; adding the second hand to its grip is a distinct Interact.
  if(weaponGripTraits(w).fatalAim&&weaponHands(w)===1)return held===2||held===1&&availableHands(actor)>0;
@@ -137,7 +139,7 @@ export function canReloadWeapon(actor:HandState & Partial<Combatant>,w:WeaponAtt
 export function equipWeapon(actor:HandState,w:WeaponAttack,draw:boolean){
  if(!actor.heldWeaponHands||isShieldAttachment(w)&&actor.shieldHeld!==undefined||weaponHands(w)===0||draw===weaponHeld(actor,w))return null;
  const hands={...actor.heldWeaponHands};
- if(draw){if(weaponHands(w)>availableHands(actor))return null;hands[w.id]=weaponHands(w);}else delete hands[w.id];
+ if(draw){const required=actor.mountedOnId&&publishedJoustingDie(w)!==undefined?1:weaponHands(w);if(required>availableHands(actor))return null;hands[w.id]=required;}else delete hands[w.id];
  return {heldWeaponHands:hands,shieldHeld:actor.shieldHeld,freeHands:availableHands({...actor,heldWeaponHands:hands})};
 }
 export function equipShield(actor:HandState,draw:boolean){
