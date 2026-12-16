@@ -1,3 +1,4 @@
+import {setJunctionSuppression,junctionSuppressed,kineticistJunctionResistances} from '../src/lib/rules/integration/kineticistJunctions';
 import assert from 'node:assert/strict';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {availableBlastJunction,blastJunctionDie,settleBlastJunction,earthJunctionAC,junctionCheckpointIssue,IMPULSE_JUNCTION} from '../src/lib/rules/integration/kineticistJunctions';
@@ -397,6 +398,19 @@ for(const element of ['air','wood'] as const){
  }
  const inactive=grantKineticAuraTurnStart([{...actor,kineticAuraActive:false},ally],[ally.id],tileMap)[1];
  assert.equal(inactive.tempHp,0);assert.equal(kineticAirAuraSpeedModifiers(inactive).length,0);
+ const declined=setJunctionSuppression(actor,element,'aura',true);
+ assert.equal(declined.kineticAuraActive,true);
+ assert.equal(junctionSuppressed(declined,element,'aura'),true);
+ assert.equal(junctionCheckpointIssue(declined),undefined);
+ const noGrant=grantKineticAuraTurnStart([declined,ally],[ally.id],tileMap)[1];
+ assert.equal(noGrant.tempHp,0);assert.equal(kineticAirAuraSpeedModifiers(noGrant).length,0);
+ if(element==='air'){
+  assert.equal(kineticAirAuraSpeedModifiers(actor)[0]?.value,10);
+  assert.equal(kineticAirAuraSpeedModifiers(declined).length,0);
+  assert.equal(kineticAirAuraSpeedModifiers(recipient)[0]?.value,10);
+ }
+ const enabled=setJunctionSuppression(declined,element,'aura',false);
+ assert.equal(junctionSuppressed(enabled,element,'aura'),false);
  const boundary=settleTurnBoundary(state,actor.id,1,new Set([actor.id]),{sizeGeometry:{encounter,tileMap}});
  const live=boundary.state.find(c=>c.id===ally.id)!;
  if(element==='air')assert.equal(kineticAirAuraSpeedModifiers(live)[0]?.value,10);
@@ -527,6 +541,11 @@ for(const element of ['air','earth','fire','metal','water','wood'] as const){
  assert.equal(kineticistSkillJunctionModifiers({...actor,level:10},row.skill)[0]?.value,2);
  assert.equal(kineticistSkillJunctionModifiers({...actor,level:17},row.skill)[0]?.value,3);
  assert.equal(kineticistSkillJunctionModifiers({...actor,kineticAuraActive:false},row.skill).length,0);
+ const declined=setJunctionSuppression(actor,element,'skill',true);
+ assert.equal(kineticistSkillJunctionModifiers(declined,row.skill).length,0);
+ assert.equal(junctionCheckpointIssue(declined),undefined);
+ assert.equal(declined.kineticAuraActive,true);
+ assert.equal(kineticistSkillJunctionModifiers(setJunctionSuppression(declined,element,'skill',false),row.skill)[0]?.value,1);
  assert.equal(kineticistSkillJunctionModifiers({...actor,feats:actor.feats?.filter(f=>f.publishedFeatSourceId!==THRESHOLD_PARENT)},row.skill).length,0);
  assert.equal(resolveCombatSkillCheck(actor,row.skill).total,resolveCombatSkillCheck({...actor,kineticAuraActive:false},row.skill).total+1);
  const trained={...before,skills:{...before.skills,[row.skill]:{profRank:2 as const,modifier:6}}};
@@ -536,4 +555,19 @@ for(const element of ['air','earth','fire','metal','water','wood'] as const){
  const replaced=settleKineticistFork(trained,{...trained,level:5},alternate);assert.ok(replaced);
  assert.equal(replaced.character.skills[replacement].profRank,2);
  assert.equal(replaced.character.skills[row.skill].profRank,2);
+}
+
+{
+ const before=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:'Fire Gate'});
+ const choice=kineticistThresholdOptions(before).find(x=>x.startsWith('Expand: Fire resistance — '));assert.ok(choice);
+ const settled=settleKineticistFork(before,{...before,level:5},choice)!;assert.ok(settled);
+ const parent={...settled.children[0],id:'threshold-fire-resistance',name:"Gate's Threshold",publishedFeatSourceId:THRESHOLD_PARENT,extra:choice};
+ const actor={...initializeCombatants([{...settled.character,feats:[...settled.character.feats,parent,...settled.children]}],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,conditions:[]};
+ assert.equal(kineticistJunctionResistances(actor).find(r=>r.type==='fire')?.value,5);
+ const declined=setJunctionSuppression(actor,'fire','resistance',true);
+ assert.equal(kineticistJunctionResistances(declined).length,0);
+ assert.equal(junctionCheckpointIssue(declined),undefined);
+ assert.equal(declined.kineticAuraActive,true);
+ assert.equal(kineticistJunctionResistances(setJunctionSuppression(declined,'fire','resistance',false)).length,2);
+ assert.equal(setJunctionSuppression(actor,'air','aura',true),actor);
 }
