@@ -371,7 +371,7 @@ for(const name of ['Chain Mail','Gi','Kilted Breastplate','Lattice Armor','Quilt
  assert.ok(reworn.ok,name);
  assert.equal(reworn.sheet.ac,pc.ac,name);
 }
-assert.ok(!ARMOR_CATALOG.some(a=>['Light Barding','Scroll Robes','Coral Armor','Bastion Plate'].includes(a.name)));
+assert.ok(!ARMOR_CATALOG.some(a=>['Light Barding','Coral Armor','Bastion Plate'].includes(a.name)));
 console.log('Ordinary source-backed base armor builder and inventory regressions passed');
 
 // More ordinary acquired weapon profiles; uncommon rarity remains acquisition-only.
@@ -528,3 +528,33 @@ assert.deepEqual(armorSkillCandidates(rattanProfile,-1,'athletics',false,{inWate
 assert.deepEqual(armorSkillCandidates(rattanProfile,-1,'acrobatics',false,{inWater:true}),[]);
 assert.equal(armorSkillCandidates(rattanProfile,-1,'stealth',false,{inWater:true})[0]?.value,-1);
 assert.equal(armorSkillCandidates({...rattanProfile,aquadynamic:undefined},-1,'athletics',false,{inWater:true})[0]?.value,-1);
+
+// Inscribed equipment can be acquired and used for its ordinary defense;
+// crafting/activation of the inscription is deliberately not simulated here.
+const scrollRobes=ARMOR_CATALOG.find(a=>a.name==='Scroll Robes')!;
+assert.ok(scrollRobes);
+const robePC=buildCharacterSheetFromDraft({...createRecommendedDraft('Wizard',1),name:'Inscribed armor probe',armorId:scrollRobes.id});
+assert.equal(verifiedWornRuneCarrier(robePC)?.equipmentSourceId,scrollRobes.sourceId);
+const targe=SHIELD_CATALOG.find(s=>s.name==="Caster's Targe")!;
+assert.ok(targe);
+const targePC=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Inscribed shield probe',shieldId:targe.id});
+assert.equal(targePC.shield?.equipmentSourceId,targe.sourceId);
+assert.deepEqual([targePC.shield?.acBonus,targePC.shield?.hardness,targePC.shield?.maxHp],[1,3,12]);
+import {acquiredReviewedMagicShield} from '../src/lib/inventoryWeapon';
+import {addInventoryItem} from '../src/lib/inventoryState';
+import {raisedShieldSkillCandidates} from '../src/lib/playerEquipmentRules';
+const glamorousSource=lookupEquipmentByName('Glamorous Buckler')!;
+assert.ok(!SHIELD_CATALOG.some(s=>s.name===glamorousSource.n));
+const glamorous=acquiredReviewedMagicShield(glamorousSource,glamorousSource.n)!;
+assert.deepEqual([glamorous.acBonus,glamorous.hardness,glamorous.maxHp],[1,3,6]);
+const noShield=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',2),name:'Specific shield probe',shieldId:'none'});
+const purchased=addInventoryItem(noShield,{name:glamorousSource.n,equipmentSourceId:glamorousSource.id,category:'shield',carryState:'stowed'});
+assert.ok(purchased.ok);
+assert.equal(purchased.sheet.shield?.equipmentSourceId,glamorousSource.id);
+const glamorousActor={shield:glamorous,shieldHeld:true,conditions:[{name:'Shield Raised'}]} as unknown as Combatant;
+assert.equal(raisedShieldSkillCandidates(glamorousActor,'deception','feint')[0]?.value,1);
+assert.equal(raisedShieldSkillCandidates(glamorousActor,'deception','basic:feint')[0]?.type,'item');
+for(const actor of [{...glamorousActor,shieldHeld:false},{...glamorousActor,conditions:[]},{...glamorousActor,shield:{...glamorous,currentHp:3}},{...glamorousActor,shield:{...glamorous,equipmentSourceId:undefined}}])assert.deepEqual(raisedShieldSkillCandidates(actor,'deception','feint'),[]);
+assert.deepEqual(raisedShieldSkillCandidates(glamorousActor,'deception','create-diversion'),[]);
+assert.deepEqual(raisedShieldSkillCandidates(glamorousActor,'athletics','feint'),[]);
+assert.equal(stackModifiers([...raisedShieldSkillCandidates(glamorousActor,'deception','feint'),{source:'other',type:'item',value:2}]).total,2);
