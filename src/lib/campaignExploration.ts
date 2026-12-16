@@ -20,7 +20,8 @@ import {canPryOpen,ownedPryingTool,pryingCheckModifier} from './rules/exploratio
 import type { SqueezeProgress } from './rules/exploration/squeeze';
 import type { CharacterSheet, ExplorationHotspot, ExplorationScene, OptionalPuzzle, DialogueOption, SkillKey } from '../types/pf2e';
 export const normalizeLore = (name: string) => name.trim().toLowerCase().replace(/\s+lore$/, '').replace(/^lore[: ]+/, '');
-export type ExplorationCheck = { actor: CharacterSheet; label: string; modifier: number; dc: number; actionSkill?:SkillKey };
+import {skillOutcomeContributions} from './rules/exploration/skillOutcomeRules';
+export type ExplorationCheck = { actor: CharacterSheet; label: string; modifier: number; dc: number; actionSkill?:SkillKey; actionLore?:{name:string;rank:number} };
 export const requiresExplorationCheck=(hotspot:ExplorationHotspot)=>!!(hotspot.skill||hotspot.alternateLore||hotspot.animalEmpathy||hotspot.isSecret||hotspot.checkAction);
 /** Explicit authoring establishes the action context, not generic prose. */
 const validUndeadContext=(h:ExplorationHotspot)=>{
@@ -125,7 +126,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
     }
     if(validDc(hotspot.dc))for(const {lore,modifiers} of campaignKnowledgeLores(hotspot,actor)){
       const modifier=selectedExplorationLoreModifier(actor,lore,baseAuthoredSkillAction(hotspot.checkAction),[...sessionSkillModifiers(actor,'lore'),...investigation,...modifiers]);
-      checks.push({actor,label:lore.name,modifier,dc:hotspot.dc});
+      checks.push({actor,label:lore.name,modifier,dc:hotspot.dc,actionLore:{name:lore.name,rank:lore.profRank??0}});
     }
     const substitution=authoredLoreSubstitution(hotspot,actor);
     if(substitution&&validDc(hotspot.dc)){
@@ -133,11 +134,11 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       if(lores.length===1&&[2,4,6,8].includes(lores[0].profRank??0)&&Number.isSafeInteger(lores[0].modifier)){
         const lore=lores[0];
         const modifier=selectedExplorationLoreModifier(actor,lore,baseAuthoredSkillAction(hotspot.checkAction),[...sessionSkillModifiers(actor,'lore'),...substitution.modifiers,...investigation]);
-        checks.push({actor,label:lore.name,modifier,dc:hotspot.dc});
+        checks.push({actor,label:lore.name,modifier,dc:hotspot.dc,actionLore:{name:lore.name,rank:lore.profRank??0}});
       }
     }
     if (hotspot.alternateLore&&validDc(hotspot.alternateLore.dc)) for (const lore of explorationTemporaryLores(actor)) {
-      if ((lore.profRank??0) > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: selectedExplorationLoreModifier(actor,lore,hotspot.checkAction,[...sessionSkillModifiers(actor,'lore'),...investigation]), dc: hotspot.alternateLore.dc });
+      if ((lore.profRank??0) > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: selectedExplorationLoreModifier(actor,lore,hotspot.checkAction,[...sessionSkillModifiers(actor,'lore'),...investigation]), dc: hotspot.alternateLore.dc,actionLore:{name:lore.name,rank:lore.profRank??0} });
     }
   }
   return checks.sort((a,b) => hotspot.isSecret?b.modifier-a.modifier:(b.modifier-b.dc)-(a.modifier-a.dc))[0];
@@ -192,7 +193,9 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
  if(hotspot.animalEmpathy&&(!hasRangerAnimalEmpathy(check.actor)&&!ancestryAnimalCommunication(check.actor,hotspot.targetTraits)||fixedTotal!==undefined))return undefined;
  const result=fixedTotal===undefined?resolveCheck({baseModifier:check.modifier,dc:check.dc},roll):{natural:10,total:fixedTotal,degree:evaluateCheckDegree(10,fixedTotal,check.dc)};
  const degreeContext=hotspot.animalEmpathy?{...hotspot,checkAction:hotspot.animalEmpathy.action==='make-impression'?'make-impression' as const:'request' as const}:hotspot;
- const degree=fixedTotal===undefined?applyDegreeAdjustments(result.degree,authoredDegreeAdjustments(degreeContext,check.actor,check.actionSkill)).degree:result.degree;
+ const loreDegrees=check.actionLore&&degreeContext.checkAction?.startsWith('recall-knowledge-')?
+  skillOutcomeContributions(check.actor,'recall-knowledge','lore',check.actionLore.rank,{loreName:check.actionLore.name,rolled:true}).degreeAdjustments:[];
+ const degree=fixedTotal===undefined?applyDegreeAdjustments(result.degree,[...authoredDegreeAdjustments(degreeContext,check.actor,check.actionSkill),...loreDegrees]).degree:result.degree;
  const requiresCritical=hotspot.undeadEmpathy?.controllerLevel!==undefined&&hotspot.undeadEmpathy.controllerLevel>check.actor.level;
  const succeeded=degree==='criticalSuccess'||degree==='success'&&!requiresCritical;
  const narrative=degree==='criticalSuccess'?(hotspot.outcomes.criticalSuccess??hotspot.outcomes.success):
