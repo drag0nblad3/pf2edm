@@ -437,3 +437,22 @@ for(const [name,rank,condition] of [['Enfeeble',1,'Enfeebled'],['Fear',1,'Fright
   assert.deepEqual(step.input.defenses,['fire','poison'].map(damageType=>({defense:'resistance',damageType,value})));
  }
 }
+
+// Rank-four focus spell opening programs retain explicit partial coverage.
+{
+ for(const [name,stat,type] of [['Confront Selves','will','mental'],['Hot Air','fortitude','fire']] as const){
+  const row=primitiveSpellData.records.find(r=>r.name===name)!;
+  assert.equal(row.focus,true);assert.ok(row.manualFollowups?.length,name);
+  for(const rank of [4,5,10]){
+   const steps=(row.profiles as Record<string,unknown>)[String(rank)] as Array<{primitive:string;input:{statistic?:string;formula?:string;type?:string;basic?:boolean;when?:{degree:string};then?:Array<{input:{name:string;value:number}} >}}>;
+   assert.equal(steps[0].input.statistic,stat);assert.equal(steps[0].input.basic,true);
+   assert.equal(steps.at(-1)?.input.formula,rank+'d6');assert.equal(steps.at(-1)?.input.type,type);
+   if(name==='Confront Selves')assert.deepEqual(steps.filter(s=>s.primitive==='composition.branch').map(s=>[s.input.when?.degree,s.input.then?.[0].input.name,s.input.then?.[0].input.value]),[['criticalFailure','Clumsy',1],['failure','Clumsy',1],['success','Clumsy',1]]);
+  }
+ }
+ const row=primitiveSpellData.records.find(r=>r.name==='Unsettling Knowledge')!;
+ const steps=(row.profiles as Record<string,unknown>)['4'] as Array<{primitive:string;input:{basic?:boolean;when?:{degree:string};then?:Array<{input:{name:string;duration:{value:number}}}>}}>;
+ assert.equal(steps[0].input.basic,false);
+ assert.deepEqual(steps.slice(1).map(s=>[s.input.when?.degree,s.input.then?.[0].input.name,s.input.then?.[0].input.duration.value]),[['criticalFailure','Fascinated',10],['failure','Fascinated',10],['success','Fascinated',1]]);
+ assert.ok(row.manualFollowups?.length);
+}
