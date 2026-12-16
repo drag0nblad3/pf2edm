@@ -342,12 +342,12 @@ const watching=resolveExplorationCheck(sense,[watchful],'auto'),unwatching=resol
 assert.ok(watching&&unwatching);
 assert.equal(watching.modifier,unwatching.modifier+2);
 assert.equal(resolveExplorationCheck({...sense,socialContext:undefined},[watchful],'auto')?.modifier,unwatching.modifier);
-const disguises=[
+const disguises: ReadonlyArray<readonly [CharacterSheet,string,number,{apparentAncestry:string;concealsFeyLineage?:boolean;concealsElvenLineage?:boolean}]>=[
  [ancestryActor('Human','Fadrim','Auf Fadrim'),'feats:IfBhcpCX8WZSP1qP',2,{apparentAncestry:'Human',concealsFeyLineage:true}],
  [{...ancestryActor('Strix','Other','Feathered Cloak'),level:5,feats:[{...classifyImportedFeat('Feathered Cloak','Ancestry',5),slot:'Ancestry Feat 5'}]},'feats:zwqawaXccARDV0jL',2,{apparentAncestry:'Human'}],
  [ancestryActor('Leshy','Peachchild Leshy','Childlike Plant'),'feats:rypk6QBqwz9biJuF',4,{apparentAncestry:'Human'}],
  [ancestryActor('Human','Aiuvarin','Round Ears'),'feats:ecJms2jtd6cZ5rQK',4,{apparentAncestry:'Human',concealsElvenLineage:true}],
-] as const;
+];
 for(const [pc,source,value,appearance] of disguises){
  const socialContext={selfDisguise:{actorId:pc.id,...appearance}};
  const h:ExplorationHotspot={...lock,skill:'deception',checkAction:'impersonate-simple',socialContext};
