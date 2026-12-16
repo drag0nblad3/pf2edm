@@ -6744,6 +6744,82 @@
         "rankDie": 10,
         "divisor": 2
       }
+    },
+    {
+      "sourceId": "spells:zDJS8E66UI0himqV",
+      "sourceFingerprint": "95204e101347b25cb03092d41af7864f1242d5be2f4fb22402473fde739b07eb",
+      "target": "enemy",
+      "basicSaveBranches": true,
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "6aFqAhfOSz7ukuwr",
+            "K00cW8XZuHvutOhE"
+          ],
+          "multiplier": 2
+        },
+        "failure": {
+          "packets": [
+            "6aFqAhfOSz7ukuwr",
+            "K00cW8XZuHvutOhE"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "6aFqAhfOSz7ukuwr",
+            "K00cW8XZuHvutOhE"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "The mixed electricity and sonic damage is bound. Metal armor or metal-body save penalty and damage-dependent Clumsy require authoritative equipment/material facts; adjudicate those riders manually."
+      ]
+    },
+    {
+      "sourceId": "spells:L37RTc7K79OUpZ7X",
+      "sourceFingerprint": "8e77660e35f61988f61539d12ede83371a3da2340e8f314fc96d2ba3d09975b8",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Only the initial basic Fortitude damage is automated. Sustain-triggered repeat damage and Fatigued for the linked spell lifetime remain manual."
+      ]
+    },
+    {
+      "sourceId": "spells:MUJe5G1zdR20Iq4y",
+      "sourceFingerprint": "9c489426bd7a14ffccf6a565ea2465f77b36325b7ef7b33cc2cc261931b768e5",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "hhA5kvKq8xrjKdVe"
+          ],
+          "multiplier": 1
+        },
+        "failure": {
+          "packets": [
+            "hhA5kvKq8xrjKdVe"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "hhA5kvKq8xrjKdVe"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "Initial electricity damage is bound; Escape-capable immobilization, linked Restrained on critical failure, and Sustain damage and renewal remain manual."
+      ]
     }
   ]
 }
