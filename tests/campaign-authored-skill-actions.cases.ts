@@ -368,6 +368,11 @@ for(const context of ['decipher-writing-glimpsed','decipher-writing-sealed'] as 
  assert.equal(resolveDialogueCheck(disguise,[trickster],'auto')?.actionSkill,'performance');
  assert.equal(resolveDialogueCheck(impression,[trickster],'auto')?.actionSkill,'diplomacy');
  assert.equal(resolveDialogueCheck(lieOption,[{...trickster,subclass:'Polymath'}],'auto')?.actionSkill,'deception');
+ const native=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',1),subclassName:'Trickster Muse',selectedFeats:[]});
+ const nativeTrickster={...native,skills:{...native.skills,deception:{profRank:0 as const,modifier:1},performance:{profRank:2 as const,modifier:8}}};
+ assert.equal(resolveDialogueCheck(lieOption,[nativeTrickster],'auto')?.actionSkill,'performance');
+ assert.equal(resolveDialogueCheck(disguise,[nativeTrickster],'auto')?.actionSkill,'performance');
+ assert.equal(resolveDialogueAttempt(lieOption,[nativeTrickster],'auto',()=>10)?.succeeded,true);
 }
 
 // Actual muse-granted Bardic Lore, Loremaster Lore and Diverse Lore now
