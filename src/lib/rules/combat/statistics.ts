@@ -1,6 +1,7 @@
 import {enemyUnlistedSkillBase} from './actorAttributes';
 import {mountainMovementDefense} from './monkFeatRules';
 import {activeClassStance} from '../../earlyClassFeatures';
+import {kineticistSkillJunctionModifiers} from '../integration/kineticistSkillJunctions';
 import {metalAuraAttackModifiers} from '../integration/kineticistAuraJunctions';
 import {lowHpSkillModifiers,unnaturalWildernessStealthDefense} from '../exploration/lowLevelSkillFeats';
 import {investigationCheckModifier,investigationSaveModifiers} from '../integration/investigatorLead';
@@ -112,6 +113,7 @@ export function resolveCombatSkillCheck(
   const {base:rawBase,candidates}=combatStatisticCandidates(c,skill,[
     ...combatConditionCandidates(c,skillPenaltyTag(skill)),
     ...timedConsumableSkillModifiers(c.conditions,skill,actionScope??action),
+    ...kineticistSkillJunctionModifiers(c,skill),
     ...((skill==='athletics'||skill==='acrobatics')&&(actionScope??action)==='escape'?monsterContextCheckModifiers(c,'escape'):[])
   ],[
     ...extra,
