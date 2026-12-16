@@ -28,6 +28,9 @@ const grants={
  twirlThrough:{root:fanDancer,feat:{id:'feats:B2sX3irC8DEH7JyY',name:'Twirl Through',level:4}},
  trainedSwimmer:{root:privateer,feat:{id:'feats:w7qyBwVzAAL1ORDd',name:'Trained Swimmer',level:4}},
  fastSwimmer:{root:privateer,feat:{id:'feats:JyXNe9gV7LVHIjxz',name:'Fast Swimmer',level:4}},
+ manipulativeCharm:{root:{id:'feats:I5hzE0XT2BsjatS3',name:'Vampire Dedication',level:2},feat:{id:'feats:lkLwEfc3ZhLJSkVr',name:'Manipulative Charm',level:4}},
+ ardentArmiger:{root:{id:'feats:qhs0mWbaLKsdckZX',name:'Hellknight Dedication',level:2},feat:{id:'feats:iKOcwFCbNX1a2OFT',name:'Ardent Armiger',level:4}},
+ magicWarrior:{feat:{id:'feats:5FOqVC9Q0eEKEf3w',name:'Magic Warrior Dedication',level:2}},
  clingingClimber:{root:{id:'feats:I5hzE0XT2BsjatS3',name:'Vampire Dedication',level:2},feat:{id:'feats:RL4GrJ2vTrdJuzW1',name:'Clinging Climber',level:4}},
  lastwall:{feat:lastwall},
  nonlethalTakedown:{root:lastwall,feat:{id:'feats:k5C1WNuYQ4u7nSHt',name:'Nonlethal Takedown',level:4}},
@@ -170,7 +173,9 @@ type CheckRules={ [K in keyof CheckEvidence]:readonly {
 const checkRules:CheckRules={
  'effect-save':[{grant:'dragonDisciple',any:{effect:['sleep','paralysis'],inflicts:['paralyzed']},type:'circumstance',value:1},
  {grant:'lastwallNecromantic',any:{effect:['necromancy']},type:'circumstance',value:1},
- {grant:'slayerNecromantic',any:{effect:['necromancy']},type:'circumstance',value:1}],
+ {grant:'slayerNecromantic',any:{effect:['necromancy']},type:'circumstance',value:1},
+ {grant:'ardentArmiger',any:{inflicts:['controlled','frightened']},type:'circumstance',value:1},
+ {grant:'magicWarrior',any:{effect:['divination']},type:'circumstance',value:1}],
  'recall-knowledge':[{grant:'tricksterbane',any:{target:['shapechanger']},type:'circumstance',value:2},
  {grant:'familiarFoe',any:{target:['undead']},type:'circumstance',value:1}],
 };
@@ -188,6 +193,19 @@ export function archetypeCheckModifiers<K extends keyof CheckEvidence>(owner:Gra
  return result;
 }
 
+/** Social modifiers require the actual chosen statistic, action, and
+ * explicit target taxonomy together, not the skill name alone. */
+const socialCheckRules:readonly {grant:keyof typeof grants;skill:SkillKey;actions:readonly string[];targetTrait:string;value:number}[]=[
+ {grant:'manipulativeCharm',skill:'deception',actions:['lie'],targetTrait:'humanoid',value:1},
+ {grant:'manipulativeCharm',skill:'diplomacy',actions:['gather-information','make-impression','make-impression-noble'],targetTrait:'humanoid',value:1},
+];
+export function archetypeSocialCheckModifiers(owner:GrantOwner,action:string|undefined,skill:SkillKey,targetTraits:readonly string[]|undefined):NumericModifier[]{
+ return socialCheckRules.flatMap(rule=>{
+  if(!action||rule.skill!==skill||!rule.actions.includes(action)||!targetTraits?.some(t=>t.trim().toLowerCase()===rule.targetTrait))return [];
+  const owned=ownedArchetypeGrant(owner,rule.grant);
+  return owned?[{source:owned.sourceId,type:'circumstance' as const,value:rule.value}]:[];
+ });
+}
 /** Exact acquisition authority for the reviewed fist upgrade. */
 export function reviewedMartialArtist(feat:{n:string;sourceId?:string}){
  return feat.n===grants.martialArtist.feat.name&&feat.sourceId===grants.martialArtist.feat.id&&!isDniFeat(feat.n,feat.sourceId);
