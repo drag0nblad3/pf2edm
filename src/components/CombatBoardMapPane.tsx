@@ -5,6 +5,7 @@ import {CombatBoardEffectLayer} from './CombatBoardEffectLayer';
 import {CombatBoardPlanningLayer} from './CombatBoardPlanningLayer';
 import {useEffect,useMemo,useRef,useState, type PointerEvent} from 'react';
 import {occupiesSquare,tileKey} from '../lib/combatEngine';
+import {overTokenLiftPx,screenToPlane} from '../lib/tabletopView';
 
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 import { CombatBoardTargetHud } from './CombatBoardTargetHud';
@@ -28,9 +29,12 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
   const gesture=useRef<{pointerId:number;kind:'spell'|'movement';path:string[];moved:boolean;start:{x:number;y:number};targetId?:string}|null>(null);
   const pointers=useRef(new Set<number>());
   const point=(e:PointerEvent<HTMLDivElement>)=>{
-    const rect=stageRef.current?.getBoundingClientRect();
-    if(!rect)return null;
-    const x=Math.floor((e.clientX-rect.left)/tilePx),y=Math.floor((e.clientY-rect.top)/tilePx);
+    const vp=viewportRef.current;
+    if(!vp)return null;
+    // The sheet may be tilted: undo the projection, then remove the pan.
+    const rect=vp.getBoundingClientRect();
+    const plane=screenToPlane(e.clientX-rect.left-vp.clientLeft,e.clientY-rect.top-vp.clientTop,vp.clientWidth,vp.clientHeight,context.camera);
+    const x=Math.floor((plane.x-pan.x)/tilePx),y=Math.floor((plane.y-pan.y)/tilePx);
     return x>=0&&y>=0&&x<encounter.gridWidth&&y<encounter.gridHeight?{x,y}:null;
   };
   const down=(e:PointerEvent<HTMLDivElement>)=>{
@@ -101,6 +105,10 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
 
               <CombatBoardMapOverlays context={context} effectAreas={areas}/>
 
+            {/* Camera: a sheet of paper lying on a table, tilted away from the viewer. */}
+            <div className="absolute inset-0" style={{perspective:context.camera.tiltDeg?context.camera.perspectivePx:undefined,perspectiveOrigin:'50% 50%'}}>
+            <div className="absolute inset-0" style={{transformStyle:'preserve-3d',transformOrigin:'50% 50%',transform:context.camera.tiltDeg?`rotateX(${context.camera.tiltDeg}deg)`:undefined}}>
+            {context.camera.tiltDeg>0&&<div aria-hidden="true" className="absolute -inset-[60%] pointer-events-none battle-table-wood" style={{transform:'translateZ(-1px)',backgroundPosition:`${pan.x}px ${pan.y}px`}}/>}
             {/* Map Stage */}
             <div
               ref={stageRef}
@@ -109,8 +117,9 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
                 width: encounter.gridWidth * tilePx,
                 height: encounter.gridHeight * tilePx,
                 transform: `translate3d(${pan.x}px, ${pan.y}px, 0)`,
+                transformStyle: 'preserve-3d',
               }}
-              className="relative will-change-transform touch-none"
+              className={`absolute left-0 top-0 will-change-transform touch-none ${context.camera.tiltDeg?'battle-paper':''}`}
             >
               {encounter.backgroundMapUrl && (
                 <img
@@ -135,7 +144,9 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
               <CombatBoardPlanningLayer context={context} showSight={showSight}/>
               {visualActors.flatMap(owner=>(owner.thralls??[]).map((t,i)=><div key={t.id} aria-label={owner.name+' thrall '+(i+1)} className="absolute pointer-events-none rounded-full border-2 border-violet-400 bg-violet-900/80 text-violet-100 flex items-center justify-center font-bold z-20" style={{left:t.x*tilePx+2,top:t.y*tilePx+2,width:tilePx-4,height:tilePx-4,fontSize:Math.max(10,tilePx/4)}}>T{i+1}</div>))}
               <CombatBoardTokensLayer context={context} visualLights={visualLights}/>
-              <BattleMapSpriteBand placements={spriteBands.overlay} tilePx={tilePx}/>
+              <div className="absolute inset-0 pointer-events-none" style={{transform:`translateZ(${overTokenLiftPx(tilePx)}px)`}}><BattleMapSpriteBand placements={spriteBands.overlay} tilePx={tilePx}/></div>
+            </div>
+            </div>
             </div>
           </div>
         </div>

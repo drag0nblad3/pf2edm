@@ -9,6 +9,7 @@ import { getCharacterInitials, useTransparentTokenSrc } from '../lib/portraitRen
 import { getCombatantConditionSummary } from '../lib/conditionBadges';
 import { PersistentDamageIcon, StatModifierIcon } from './CombatVfxLayer';
 import { buildCombatantInspect, useInspect } from './InspectOverlay';
+import { WOOD_STAIN_DISC_HUE, WOOD_STAIN_HUE, tokenRimPx, tokenThicknessPx, woodStainFor, type WoodStain } from '../lib/tabletopView';
 
 interface CombatAvatarThumbProps {
   src?: string;
@@ -91,6 +92,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
   const tiny=c.size==='Tiny'&&!isMountedRider;
   const tokenW = isMountedRider ? Math.max(16, tilePx - 10) : tiny?tilePx*.46:tilePx * footprintWidth(c);
   const tokenH = tokenW;
+  const thickness = tokenThicknessPx(tiny ? 'Tiny' : c.size, tilePx);
   const leftPx = isMountedRider ? c.x * tilePx + 8 : c.x * tilePx+(tiny?(tinySlot%2)*tilePx*.5:0);
   const topPx = isMountedRider ? c.y * tilePx - 4 : c.y * tilePx+(tiny?Math.floor(tinySlot/2)*tilePx*.5:0);
 
@@ -177,12 +179,28 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
         width: tokenW,
         height: tokenH,
         transition: transitionStyle,
+        // A rider's piece stands on its mount's piece.
+        transform: isMountedRider ? `translateZ(${tokenThicknessPx('Large', tilePx)}px)` : undefined,
+        transformStyle: 'preserve-3d',
       }}
       className={`absolute overflow-visible bg-transparent ${
         isSpellTargetable ? 'z-35 cursor-crosshair' : isActive ? 'z-30 scale-[1.06]' : isTarget ? 'z-25' : isMountedRider || tiny ? 'z-20' : 'z-15'
-      } ${isDying ? 'opacity-60 grayscale' : ''}`}
+      }`}
     >
-      {/* Pulsing Spell Target Reticle */}
+      {/* Thick wooden piece cut to the token's shape, with the art on top. */}
+      <WoodenTokenPiece
+        src={transparentSrc}
+        name={c.name}
+        color={c.tokenColor}
+        stain={woodStainFor(c.side, isCompanionUnit)}
+        rim={tokenRimPx(tilePx)}
+        thickness={thickness}
+        isActive={isActive}
+        isTarget={isTarget}
+        isDying={isDying}
+      />
+      {/* Everything below sits on the top face of the piece. */}
+      <span className="absolute inset-0 pointer-events-none" style={{transform:`translateZ(${thickness+0.5}px)`,transformStyle:'preserve-3d'}}>
       {isSpellTargetable && (
         <span
           className={`absolute -inset-1.5 rounded-full border border-dashed pointer-events-none ${
@@ -192,46 +210,6 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
           }`}
         />
       )}
-
-      {/* Subtle Ground Base Disc (under feet) */}
-      <span
-        style={{
-          borderColor: baseRingColor,
-          boxShadow: isActive
-            ? '0 0 10px rgba(229,184,92,0.85), inset 0 0 6px rgba(229,184,92,0.35)'
-            : isTarget
-            ? '0 0 8px rgba(243,244,246,0.65)'
-            : '0 2px 4px rgba(0,0,0,0.7)',
-        }}
-        className="absolute bottom-[2px] left-[8%] right-[8%] h-[34%] rounded-full border-2 bg-[#0B0E16]/65 pointer-events-none"
-      />
-
-      {/* Full-Body Transparent Standee Figure (or crisp monogram disc if custom unit has no art yet) */}
-      {transparentSrc ? (
-        <img
-          src={transparentSrc}
-          alt={c.name}
-          draggable={false}
-          referrerPolicy="no-referrer"
-          style={{
-            filter: isActive
-              ? 'drop-shadow(0 0 2px rgba(229,184,92,0.95)) drop-shadow(0 2px 3px rgba(0,0,0,0.9))'
-              : 'drop-shadow(0 2px 3px rgba(0,0,0,0.92))',
-          }}
-          className="absolute left-1/2 -translate-x-1/2 bottom-[4px] w-[114%] h-[132%] max-w-none object-contain object-bottom pointer-events-none select-none"
-        />
-      ) : (
-        <span
-          style={{
-            backgroundColor: c.tokenColor,
-            borderColor: baseRingColor,
-          }}
-          className="absolute inset-1 rounded-full border-2 flex items-center justify-center text-[10px] font-bold text-[#11141B] shadow-md pointer-events-none"
-        >
-          {getCharacterInitials(c.name)}
-        </span>
-      )}
-
       {airborne&&<span title="Airborne — not touching the ground" className="absolute right-0 bottom-[14%] z-20 rounded-full bg-[#102B3A] border border-[#67E8F9] px-1 text-[9px] font-bold text-[#CFFAFE] pointer-events-none">↑</span>}
 
       {/* Compact Stat Debuff & Persistent Damage Icon Strip Above Token */}
@@ -268,6 +246,55 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
           {roleTag}
         </span>
       )}
+      </span>
     </button>
   );
 };
+
+const dilate = (rim: number) => {
+  // Grow the black silhouette by `rim` px in steps small enough to leave no gaps.
+  const h = (rim / 2).toFixed(2);
+  const pass = `drop-shadow(${h}px 0 0 #000) drop-shadow(-${h}px 0 0 #000) drop-shadow(0 ${h}px 0 #000) drop-shadow(0 -${h}px 0 #000)`;
+  return pass + ' ' + pass;
+};
+/** Silhouette → stained wood: black, grown into a rim, then tinted brown and stained. */
+const WOOD_FILTER = (shade: number, stain: WoodStain, rim: number) =>
+  `brightness(0) ${dilate(rim)} invert(0.42) sepia(1) saturate(${stain === 'enemy' ? 4 : 1.9}) hue-rotate(${WOOD_STAIN_HUE[stain] - 6}deg) brightness(${(shade * (stain === 'enemy' ? 0.95 : 1.2)).toFixed(2)})`;
+
+/**
+ * A wooden playing piece: stacked silhouettes of the art (or a disc when the
+ * unit has no art), grown by a rim and stained by side, form the wood; the art
+ * sits on the top face inside the rim. Needs a preserve-3d parent; with no
+ * perspective it reads as a flat token.
+ */
+function WoodenTokenPiece({src,name,color,stain,rim,thickness,isActive,isTarget,isDying}:{
+  src?:string;name:string;color?:string;stain:WoodStain;rim:number;thickness:number;isActive:boolean;isTarget:boolean;isDying:boolean;
+}) {
+  const layers = Math.max(3, Math.min(10, Math.round(thickness / 1.5)));
+  const step = thickness / layers;
+  const fit = 'absolute inset-[8%] w-[84%] h-[84%] object-contain pointer-events-none select-none';
+  const glow = isActive ? 'rgba(229,184,92,0.95)' : 'rgba(243,244,246,0.9)';
+  const disc = (shade: number) => `hsl(${WOOD_STAIN_DISC_HUE[stain]} 40% ${Math.round(18 + 22 * shade)}%)`;
+  const wood = (z: number, shade: number, key: string|number) => src
+    ? <img key={key} src={src} alt="" aria-hidden="true" draggable={false} referrerPolicy="no-referrer" className={fit} style={{transform:`translateZ(${z.toFixed(2)}px)`, filter: WOOD_FILTER(shade, stain, rim)}}/>
+    : <span key={key} aria-hidden="true" className="absolute inset-[4%] rounded-full pointer-events-none" style={{transform:`translateZ(${z.toFixed(2)}px)`, backgroundColor: disc(shade)}}/>;
+  const sides = Array.from({length: layers}, (_, i) => wood(i * step, 0.36 + 0.16 * (i / Math.max(1, layers - 1)), i));
+  return <>
+    {/* Contact shadow on the paper */}
+    {src
+      ? <img src={src} alt="" aria-hidden="true" draggable={false} referrerPolicy="no-referrer" className={fit} style={{transform:'translate(6%,8%) translateZ(0.2px)',filter:`brightness(0) ${dilate(rim)} blur(2px)`,opacity:0.5}}/>
+      : <span aria-hidden="true" className="absolute inset-[4%] rounded-full pointer-events-none bg-black/50 blur-[2px]" style={{transform:'translate(6%,8%) translateZ(0.2px)'}}/>}
+    {sides}
+    {/* Top face: the rim of stained wood around the art */}
+    {wood(thickness, 0.66, 'top')}
+    <span className="absolute inset-0 pointer-events-none" style={{transform:`translateZ(${thickness + 0.3}px)`, opacity: isDying ? 0.6 : undefined}}>
+      {src
+        ? <img src={src} alt={name} draggable={false} referrerPolicy="no-referrer" className={fit}
+            style={{filter:`${isActive||isTarget?`drop-shadow(0 0 2.5px ${glow}) `:''}${isDying?'grayscale(1)':''}`||undefined}}/>
+        : <span style={{backgroundColor: color, boxShadow: isActive||isTarget?`0 0 6px ${glow}`:undefined, filter: isDying?'grayscale(1)':undefined}}
+            className="absolute inset-[14%] rounded-full flex items-center justify-center text-[10px] font-bold text-[#11141B] pointer-events-none">
+            {getCharacterInitials(name)}
+          </span>}
+    </span>
+  </>;
+}
