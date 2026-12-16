@@ -8,6 +8,7 @@ import {
 } from './CombatVfxLayer';
 import { CombatantStandeeToken } from './CombatBoardTokens';
 import type { MapLightSource } from '../types/pf2e';
+import { overTokenLiftPx } from '../lib/tabletopView';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardTokensLayer({context,visualLights}: {context:TacticalBoardViewContext;visualLights?:readonly MapLightSource[]}) {
@@ -68,6 +69,8 @@ export function CombatBoardTokensLayer({context,visualLights}: {context:Tactical
                   );
                 })}
 
+              {/* Effects and numbers float above the wooden pieces. */}
+              <div className="absolute inset-0 pointer-events-none z-40" style={{transform:`translateZ(${overTokenLiftPx(tilePx)}px)`}}>
               {/* SVG Special Effects Layer */}
               <CombatVfxLayer
                 effects={vfxEvents}
@@ -98,5 +101,6 @@ export function CombatBoardTokensLayer({context,visualLights}: {context:Tactical
                   {ft.text}
                 </div>
               ))}
+              </div>
   </>);
 }
