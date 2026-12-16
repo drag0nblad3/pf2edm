@@ -140,14 +140,14 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       }
     }
     if (hotspot.alternateLore&&validDc(hotspot.alternateLore.dc)) for (const lore of explorationTemporaryLores(actor)) {
-      if ((lore.profRank??0) > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: selectedExplorationLoreModifier(actor,lore,hotspot.checkAction,[...sessionSkillModifiers(actor,'lore'),...investigation,...creatureRecall]), dc: hotspot.alternateLore.dc,actionLore:{name:lore.name,rank:lore.profRank} });
+      if (typeof lore.profRank==='number' && lore.profRank > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: selectedExplorationLoreModifier(actor,lore,hotspot.checkAction,[...sessionSkillModifiers(actor,'lore'),...investigation,...creatureRecall]), dc: hotspot.alternateLore.dc,actionLore:{name:lore.name,rank:lore.profRank} });
     }
     // The printed feat makes expert Warfare Lore applicable even when the author did not list it.
     if(hotspot.checkAction==='recall-knowledge-creature'&&validDc(hotspot.dc)&&hotspot.dc>2){
       const lores=explorationTemporaryLores(actor).filter(l=>tacticalAcumenLore(actor,l,hotspot.targetTraits));
       if(lores.length===1){
         const lore=lores[0];
-        if(Number.isSafeInteger(lore.modifier)&&!hotspot.alternateLore?.names.some(n=>normalizeLore(n)===normalizeLore(lore.name))){
+        if(typeof lore.profRank==='number'&&Number.isSafeInteger(lore.modifier)&&!hotspot.alternateLore?.names.some(n=>normalizeLore(n)===normalizeLore(lore.name))){
           const modifier=selectedExplorationLoreModifier(actor,lore,'recall-knowledge',[...sessionSkillModifiers(actor,'lore'),...investigation,...creatureRecall]);
           checks.push({actor,label:lore.name,modifier,dc:hotspot.dc-2,actionLore:{name:lore.name,rank:lore.profRank}});
         }
