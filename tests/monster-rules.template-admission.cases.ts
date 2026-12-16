@@ -382,3 +382,14 @@ for(const template of ['none','weak','elite'] as const){
  assert.ok(ability);
  assert.deepEqual(abilityGreenlightIssues(actor,ability,enc),['Audibility across obstruction remains unsupported']);
 }
+
+import {ownsSedacthyExploitWeakness} from '../src/lib/rules/integration/sedacthy';
+for(const template of ['none','weak','elite'] as const){
+ const {actor,enc}=templateFixture('pathfinder-monster-core:NAKHn3jzuaZTerir',template,true);
+ const ability=actor.abilities!.find(a=>a.name==='Exploit Weakness')!;
+ assert.ok(ability);
+ assert.ok(ownsSedacthyExploitWeakness(actor));
+ assert.equal(ownsSedacthyExploitWeakness({...actor,abilities:[...actor.abilities!,{...ability,name:'Duplicate rider',ruleSlug:'exploit-weakness'}]}),false);
+ assert.equal(ownsSedacthyExploitWeakness({...actor,abilities:actor.abilities!.map(a=>a===ability?{...a,ruleSlug:'other'}:a)}),false);
+ assert.deepEqual(abilityGreenlightIssues(actor,ability,enc),[]);
+}
