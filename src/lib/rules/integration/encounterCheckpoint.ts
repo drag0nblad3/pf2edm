@@ -1,3 +1,4 @@
+import {projectEnemyTemplate} from '../../pf2eRules';
 import {deathPlacementPendingIssue} from './ownedDeathReaction';
 import {stagedEquipmentProfile} from './stagedEquipmentModifiers';
 import {checkMedicineExpiry} from './encounterCheckpointIdentity';
@@ -132,6 +133,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    // Pending actions cannot change creature roots.
    for(const working of p.workingState){
      const committed=s.state.find(c=>c.id===working.id);
+     if(working.effectiveCreatureTemplate!==committed?.effectiveCreatureTemplate)throw Error('Creature template changed during pending transaction');
      if((working.monsterSaveRoot||committed?.monsterSaveRoot)&&
        (!committed||Boolean(working.monsterSaveRoot)!==Boolean(committed.monsterSaveRoot)))
        throw Error('Monster save root changed during pending transaction');
@@ -150,6 +152,9 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
       !p.action||!p.random?.source||value.outcome!=='active'||s.revision<=prior)throw Error('Unsupported or malformed pending transaction');
    if(p.choices.some(c=>!string(c.id)||!p.workingState.some(w=>w.id===c.reactorId)||c.decisionLabel!==undefined&&!string(c.decisionLabel)||c.decisionTargetId!==undefined&&(!string(c.decisionLabel)||!string(c.decisionTargetId)||!p.workingState.some(w=>w.id===c.decisionTargetId)))||new Set(p.choices.map(c=>c.id)).size!==p.choices.length)throw Error('Malformed reaction choices');
    validateEvents(p.request,p);new RecordedRandom(new SeededRandom(0),p.random);
+ }
+ if(expectedBattlefield)for(const actor of s.state){
+  if(actor.effectiveCreatureTemplate!==undefined&&!projectEnemyTemplate(actor,expectedBattlefield))throw Error('Creature template differs from encounter placement');
  }
  const ammoHistoryIssue=publishedReloadHistoryIssue(s,expectedBattlefield,value.round)??strikeSplashHistoryIssue(s,expectedBattlefield,value.round);if(ammoHistoryIssue)throw Error(ammoHistoryIssue);
  return value;

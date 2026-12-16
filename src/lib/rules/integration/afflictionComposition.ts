@@ -1,3 +1,4 @@
+import {templateDamageBonus,type CreatureTemplate} from '../core/creatureTemplate';
 import {ownsFastRecovery} from '../exploration/generalFeatRecovery';
 import {exposeAffliction,advanceAffliction,repeatPoisonExposure,type AfflictionDefinition,type AfflictionState,type AfflictionTransition,type SaveDegree} from '../effects/afflictions';
 import {validateEffectGroups,type EffectGroup} from '../effects/effectGroups';
@@ -199,9 +200,10 @@ export function planAfflictionStageOperations(review:ReviewedAfflictionOperation
 /** Roll stage-entry damage only after the native clock/save owner accepts
  * the boundary. The calling damage transaction records dice and settles
  * ordinary IWR; damage never becomes a persistent stage group member. */
-export function rollAfflictionStageDamage(operations:readonly AfflictionStageOperation[],roll:DieRoller){
+export function rollAfflictionStageDamage(operations:readonly AfflictionStageOperation[],roll:DieRoller,template:CreatureTemplate='none'){
  const damages=operations.filter((o):o is Extract<AfflictionStageOperation,{kind:'damage'}>=>o.kind==='damage');
  if(new Set(damages.map(o=>o.effectId)).size!==damages.length||damages.some(o=>o.damageType!=='poison'||!isReviewedAmountFormula(o.formula)))throw Error('Invalid affliction damage operation');
- const amount=damages.reduce((n,o)=>n+rollReviewedFormula(o.formula,roll),0);
+ const base=damages.reduce((n,o)=>n+rollReviewedFormula(o.formula,roll),0);
+ const amount=template==='none'?base:Math.max(1,base+templateDamageBonus(template,false));
  return damages.length?[{type:'poison' as const,amount}]:[];
 }

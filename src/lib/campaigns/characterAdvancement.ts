@@ -8,6 +8,7 @@ import {refreshCantrip} from '../rules/spellcasting/preparation';
 import {acquiredConstructStage,projectedConstructStage,ownedPrototype,acquiredConstructBreakthrough,hasConstructRevolutionaryFeature,acquiredConstructRevolution} from '../rules/integration/constructCompanion';
 import {refreshGraveSpell,isGraveSpell} from '../necromancerGraveSpells';
 import {animistAdvanceIds,advanceAnimistPools} from './animistAdvancement';
+import {reconcileAnimistFeatRepertoire} from '../animistApparitions';
 import {classLoreFloors} from '../animistApparitions';
 import { seedAutomaticLevelDraft,suggestAutomaticSkillDraft } from './automaticLevelChoices';
 import { suggestAdvancementFeatChoices,applyOwnedDedicationSkillFloors } from '../advancementFeatChoices';
@@ -379,7 +380,7 @@ function computeLevelUpDelta(pc: CharacterSheet, selectedBoosts?: readonly Attri
     planned.character={...planned.character,companions:planned.character.companions.map(c=>ownedPrototype(planned.character,c)&&(projectedConstructStage(c)!==stage||c.constructBreakthrough!==breakthrough||!!c.constructRevolutionary!==revolutionary||c.constructRevolution!==revolution)?rescaleCompanionToLevel(c,toLevel,planned.character.maxHp,newAc,false,stage,breakthrough,revolutionary,revolution):c)};
   }
   highlights.push(...planned.highlights);
-  const projected = applyFamiliarAbilities(applyClassSpellRules(reconcileClassFeatFocusGrants(reconcileClassFamiliarGrant(reconcileClassFeatSkillGrants(planned.character)))));
+  const projected = applyFamiliarAbilities(applyClassSpellRules(reconcileClassFeatFocusGrants(reconcileClassFamiliarGrant(reconcileClassFeatSkillGrants(reconcileAnimistFeatRepertoire(planned.character))))));
   // Reconcile newly acquired pools only after all mandatory grants settle.
   // Existing current balances are preserved; this is not daily preparation.
   if(projected.daily?.ownedPools||dailyOwnedResourceDefinitions(projected).length)
