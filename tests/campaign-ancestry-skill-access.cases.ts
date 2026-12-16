@@ -1,4 +1,4 @@
-import {authoredSkillModifiers,authoredSkillChoices} from '../src/lib/rules/exploration/authoredSkillActions';
+import {authoredSkillModifiers,authoredSkillChoices,authoredDegreeAdjustments} from '../src/lib/rules/exploration/authoredSkillActions';
 import assert from 'node:assert/strict';
 import type {CharacterSheet,ExplorationHotspot} from '../src/types/pf2e';
 import {resolveExplorationCheck,resolveExplorationAssurance,resolveExplorationAttempt,resolveDialogueAttempt} from '../src/lib/campaignExploration';
@@ -200,6 +200,47 @@ assert.equal(resolveExplorationCheck(request,[trickster],'auto')?.actionSkill,'d
 assert.equal(resolveExplorationCheck(request,[{...trickster,feats:[]}],'auto')?.actionSkill,'diplomacy');
 assert.equal(resolveExplorationCheck(request,[{...trickster,heritage:'Versatile Human'}],'auto')?.actionSkill,'diplomacy');
 assert.equal(resolveExplorationCheck(impression,[trickster],'auto')?.actionSkill,'diplomacy');
+// Shared authored action and result paths; no generic skill or target bonus.
+const ancestryActor=(ancestry:string,heritage:string,name:string):CharacterSheet=>({...elf,ancestry,heritage,feats:[{...classifyImportedFeat(name,'Ancestry',1),slot:'Ancestry Feat 1'}],skills:{...elf.skills,performance:{modifier:8,profRank:2},deception:{modifier:1,profRank:0},nature:{modifier:8,profRank:2},survival:{modifier:2,profRank:0},thievery:{modifier:7,profRank:2},crafting:{modifier:7,profRank:2}}});
+const kitsune=ancestryActor('Kitsune','Other','Seven Changes Performance');
+for(const checkAction of ['impersonate-simple','impersonate-noble-simple','impersonate-faith','impersonate-secret-society'] as const){
+ const h={...lock,skill:'deception' as const,checkAction,dc:17};
+ assert.ok(authoredSkillChoices(h,kitsune,undefined).includes('performance'));
+ assert.equal(resolveExplorationCheck(h,[kitsune],'auto')?.actionSkill,'performance');
+ assert.ok(!authoredSkillChoices(h,{...kitsune,feats:[]},undefined).includes('performance'));
+}
+assert.ok(!authoredSkillChoices({...lock,skill:'deception',checkAction:'lie'},kitsune,undefined).includes('performance'));
+const primal=ancestryActor('Human','Dragonblood','Primal Dragonblood');
+const navigate={...lock,skill:'survival' as const,checkAction:'sense-direction' as const,terrain:'forest' as const,dc:17};
+assert.equal(resolveExplorationCheck(navigate,[primal],'auto')?.actionSkill,'nature');
+assert.ok(!authoredSkillChoices({...navigate,terrain:undefined},primal,undefined).includes('nature'));
+assert.ok(!authoredSkillChoices({...navigate,inSettlement:true},primal,undefined).includes('nature'));
+assert.ok(!authoredSkillChoices(navigate,{...primal,heritage:'Versatile Human'},undefined).includes('nature'));
+const strix=ancestryActor('Strix','Other','Story Crooner');
+const performanceScene={...lock,skill:'performance' as const,checkAction:'perform' as const,targetTraits:['strix'],dc:17};
+assert.equal(resolveExplorationCheck(performanceScene,[strix],'auto')?.modifier,(resolveExplorationCheck(performanceScene,[{...strix,feats:[]}],'auto')?.modifier??0)+1);
+assert.deepEqual(ancestrySocialModifiers(strix,'performance','perform',['elf']),[]);
+assert.deepEqual(ancestrySocialModifiers(strix,'performance','make-impression',['strix']),[]);
+const halfling=ancestryActor('Halfling','Other','Adroit Manipulation');
+const azarketi=ancestryActor('Azarketi','Other','Pelagic Aptitude');
+const aiuvarin=ancestryActor('Human','Aiuvarin','Earned Glory');
+for(const [pc,h,skill,source,from,to] of [
+ [halfling,{...lock,skill:'thievery',checkAction:'pick-a-lock'},'thievery','feats:Ugw1zZStQhg6iz8h','success','criticalSuccess'],
+ [azarketi,{...navigate,terrain:'aquatic'},'survival','feats:Y8c8hAyjNAiqgxAO','criticalFailure','failure'],
+ [aiuvarin,{...impression,targetTraits:['elf']},'performance','feats:nfERPRCITBp970HO','criticalFailure','failure'],
+] as const){
+ const ctx:ExplorationHotspot={...h,...('targetTraits' in h&&h.targetTraits?{targetTraits:[...h.targetTraits]}:{})};
+ assert.ok(authoredDegreeAdjustments(ctx,pc,skill).some(d=>d.source===source&&d.from===from&&d.to===to));
+ for(const other of [{...pc,feats:[]},{...pc,ancestry:'Dwarf',heritage:'Other'},{...pc,feats:pc.feats.map(f=>({...f,slot:undefined}))}])
+  assert.ok(!authoredDegreeAdjustments(ctx,other,skill).some(d=>d.source===source));
+}
+assert.ok(!authoredDegreeAdjustments(navigate,azarketi,'survival').some(d=>d.source==='feats:Y8c8hAyjNAiqgxAO'));
+assert.ok(!authoredDegreeAdjustments({...impression,targetTraits:['elf']},aiuvarin,'diplomacy').some(d=>d.source==='feats:nfERPRCITBp970HO'));
+assert.ok(!authoredDegreeAdjustments({...impression,targetTraits:['human']},aiuvarin,'performance').some(d=>d.source==='feats:nfERPRCITBp970HO'));
+const dwarf=ancestryActor('Dwarf','Other','Eye for Treasure');
+for(const action of ['recall-knowledge','recall-knowledge-ancient-history'])assert.equal(explorationSkillModifier(dwarf,'crafting',action),explorationSkillModifier({...dwarf,feats:[]},'crafting',action)+1);
+assert.equal(explorationSkillModifier(dwarf,'crafting','identify-magic'),explorationSkillModifier({...dwarf,feats:[]},'crafting','identify-magic'));
+assert.equal(explorationSkillModifier(dwarf,'nature','recall-knowledge'),explorationSkillModifier({...dwarf,feats:[]},'nature','recall-knowledge'));
 const tracker={...elf,ancestry:'Minotaur',heritage:'Other',level:5,feats:[{...classifyImportedFeat('Natural Orienteering','Ancestry',5),slot:'Ancestry Feat 5'}],skills:{...elf.skills,survival:{profRank:2 as const,modifier:7}}};
 const track:ExplorationHotspot={...lock,skill:'survival',checkAction:'track',dc:17};
 for(const checkAction of ['track','track-settlement','sense-direction'] as const){

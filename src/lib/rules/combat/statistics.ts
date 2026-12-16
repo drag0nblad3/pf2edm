@@ -68,7 +68,7 @@ import { heritageSaveModifiers, heritageSaveDegree, heritageManeuverDefense, her
 import { ancestryFeatSaveDegree, ancestrySourceCheckModifiers, ancestryIllusionModifiers, dragonsPresenceDemoralizeModifier, versatileFeatSaveModifiers } from '../../ancestryFeatEffects';
 import { inheritedEffectSaveModifiers,inheritedEffectSaveDegree } from '../imports/inheritedCheckEffects';
 import {reviewedAncestrySaveModifiers,reviewedAncestrySaveDegree,ancestryWillDefenseModifiers} from '../../ancestrySaveRules';
-import {earthbondSaveModifiers,ancestryEscapeModifiers,strixDefenderCheckModifiers,ancestrySenseMotiveModifiers,ancestryConditionSkillModifiers} from '../../ancestryCombatPassives';
+import {earthbondSaveModifiers,ancestryEscapeModifiers,strixDefenderCheckModifiers,ancestrySenseMotiveModifiers,ancestryConditionSkillModifiers,ancestrySkillActionModifiers} from '../../ancestryCombatPassives';
 import { monsterEffectSaveModifiers, monsterWillDefenseModifiers, type MonsterWillDefenseAction } from '../imports/monsterSaveModifiers';
 import { wornSaveModifiers,type WornDefenseContext } from '../imports/wornSaveModifiers';
 import {wornSkillModifiers,type WornCheckContext} from '../imports/wornItemModifiers';
@@ -114,6 +114,7 @@ export function resolveCombatSkillCheck(
     ...extra,
     ...(action?lowHpSkillModifiers(c,skill):[]),
     ...(action||actionScope?ancestryConditionSkillModifiers(c,skill,c.conditions):[]),
+    ...ancestrySkillActionModifiers(c,skill,actionScope??action),
     ...creatureSkillModifiers(c,skill,action||actionScope?target?.traits:undefined),
     ...(action?strixDefenderCheckModifiers(c,skill,target?.traits):[]),
     ...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill,tenaciousActive(c)):[]),

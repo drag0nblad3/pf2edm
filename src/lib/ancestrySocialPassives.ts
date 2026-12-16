@@ -5,6 +5,7 @@ import {ancestryIdentity,ancestrySourceFacts} from './characterSourceFacts';
 import type {NumericModifier} from './rules/resolution/modifiers';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 const bindings=[
+ {feat:'Story Crooner',sourceId:'feats:Lug2p9E065L05Rhi',trait:'strix',minimumLevel:1,skill:'performance',actions:['perform'],targets:['strix'],value:1},
  {feat:'Aquatic Conversationalist',sourceId:'feats:ZOOP2RzRJnpVqnCr',trait:'azarketi',minimumLevel:5,skill:'diplomacy',actions:['make-impression','make-impression-noble'],targets:['aquatic','amphibious'],requireTargets:['animal'],value:1},
  {feat:'Nocturnal Charm',sourceId:'feats:kJfLBPtiVi5LQu0v',trait:'dhampir',minimumLevel:1,skill:'deception',actions:['lie'],targets:['humanoid'],ownerHumanoid:true,value:1},
  {feat:'Nocturnal Charm',sourceId:'feats:kJfLBPtiVi5LQu0v',trait:'dhampir',minimumLevel:1,skill:'diplomacy',actions:['gather-information','make-impression','make-impression-noble'],targets:['humanoid'],ownerHumanoid:true,value:1},

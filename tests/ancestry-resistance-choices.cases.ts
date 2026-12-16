@@ -73,6 +73,10 @@ const owner=(ancestry:string,heritage:string,name:string,level=1):Combatant=>({.
 const disciple={...owner('Dwarf','Other','Rivethun Disciple'),skills:{...earth.skills,crafting:5,athletics:5},conditions:[{name:'Clumsy' as const,value:1}]};
 assert.equal(resolveCombatSkillCheck(disciple,'crafting',[],'rolled-skill').total,resolveCombatSkillCheck({...disciple,feats:[]},'crafting',[],'rolled-skill').total+1);
 assert.equal(resolveCombatSkillCheck(disciple,'athletics',[],'rolled-skill').total,resolveCombatSkillCheck({...disciple,feats:[]},'athletics',[],'rolled-skill').total);
+const treasure={...owner('Dwarf','Other','Eye for Treasure'),skills:{...earth.skills,crafting:5},conditions:[]};
+assert.equal(resolveCombatSkillCheck(treasure,'crafting',[],'recall-knowledge').total,resolveCombatSkillCheck({...treasure,feats:[]},'crafting',[],'recall-knowledge').total+1);
+assert.equal(resolveCombatSkillCheck(treasure,'crafting',[],'identify-magic').total,resolveCombatSkillCheck({...treasure,feats:[]},'crafting',[],'identify-magic').total);
+assert.equal(resolveCombatSkillCheck({...treasure,playerAncestry:'Human'},'crafting',[],'recall-knowledge').total,resolveCombatSkillCheck({...treasure,feats:[]},'crafting',[],'recall-knowledge').total);
 const morph={...owner('Human','Reflection','Morph-Risen'),conditions:[],saves:{fortitude:5,reflex:5,will:5}};
 const morphSpell={rank:1,isCantrip:false,isFocus:false,traits:['polymorph']};
 const hostileMorph=resolveSpellSave({level:1,side:'enemy'},morph,morphSpell,'fortitude',10,15);
