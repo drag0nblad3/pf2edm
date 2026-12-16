@@ -1,3 +1,4 @@
+import {ownsOpeningDemoralize,settleOpeningDemoralize} from './openingDemoralize';
 import {enemyModifierGreenlightIssues} from './enemyModifierActivity';
 import {STRIKE_SAVE_PREFIX,bindStrikeSave,chooseStrikeSave} from './strikeSaveActivity';
 import {enemyEphemeralAbilityFamily} from '../imports/enemyEphemeralOffGuard';
@@ -208,6 +209,26 @@ function ephemeralAttackIssues(actor:Combatant,ability:EnemyAbility,encounter:Co
  return [];
 }
 
+/** Execute the actual encounter-start settlement for the bounded free
+ * Demoralize source. The normal initiative statistic must not trigger it. */
+function openingDemoralizeIssues(actor:Combatant,encounter:CombatEncounterData):string[]{
+ if(!ownsOpeningDemoralize(actor))return ['Opening Demoralize source not acquired'];
+ const origin:Combatant={...actor,x:1,y:1,zFt:0,conditions:[],demoralizedTargetIds:[],initiativeStatistic:'stealth'};
+ const target:Combatant={...probeTarget(origin,2,false),skills:{},saves:{fortitude:0,reflex:0,will:-10},languages:origin.languages,traits:[],immunities:[]};
+ const tiles=arena(encounter).tileMap;
+ let rolls=0;
+ const logs:{actorName:string;summary:string;detail:string}[]=[];
+ try{
+  const state=settleOpeningDemoralize([origin,target],tiles,()=>{rolls++;return 20;},logs);
+  if(rolls!==1||logs.length!==1||state[0].actionsRemaining!==origin.actionsRemaining||
+     state[0].attacksThisTurn!==origin.attacksThisTurn||state[0].reactionAvailable!==origin.reactionAvailable||
+     !state[0].demoralizedTargetIds?.includes(target.id)||!state[1].conditions.some(c=>c.name==='Frightened'&&c.value===2))
+   return ['Opening Demoralize did not settle the ordinary check, condition and free-action ledger'];
+  settleOpeningDemoralize(state,tiles,()=>{throw Error('Repeated target');},[]);
+  settleOpeningDemoralize([{...origin,initiativeStatistic:'perception'},target],tiles,()=>{throw Error('Wrong initiative statistic');},[]);
+  return [];
+ }catch(e){return ['Opening Demoralize probe failed: '+String(e).slice(0,120)];}
+}
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  const modifier=enemyModifierGreenlightIssues(actor,ability,encounter);
  if(modifier!==undefined)return modifier;
@@ -216,6 +237,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  const healing=authoredEnemyHealingIssues(actor,ability,encounter);
  if(healing!==undefined)return healing;
  const key=monsterAbilityRuleKey(ability);
+ if(key==="bandit's-ambush")return openingDemoralizeIssues(actor,encounter);
  if(key==='reactive-strike')return enemyReactiveStrikeIssues(actor,ability,encounter);
  if(key==='swig'||key==='heft-crate')return dockhandActionGreenlightIssues(actor,ability,encounter);
  if(key==='void-healing')return passiveVitalityGreenlightIssues(actor,ability,encounter);
