@@ -5,6 +5,7 @@ import {mutagenWeaponAvailable} from './rules/integration/mutagenWeapons';
 import {lightHandCount} from './rules/integration/illumination';
 import type { Combatant, WeaponAttack } from '../types/pf2e';
 import {weaponUsageHands,weaponAttachedToShield} from './weaponEquipmentFacts';
+import {lookupEquipment} from './equipmentCompendium';
 import {collectShieldWeaponAdjustments} from './rules/integration/equipmentModeState';
 import {bestialWeaponAvailable} from './rules/integration/bestialRage';
 import {ammunitionThaumaturgy} from './rules/integration/thaumaturge';
@@ -25,6 +26,18 @@ export function everstandGrip(actor:Pick<Combatant,'stanceState'|'shieldHeld'>):
 }
 export function effectiveShieldHardness(actor:Pick<Combatant,'stanceState'|'shieldHeld'|'shield'>):number{
  return (actor.shield?.hardness??0)+(actor.shield&&everstandGrip(actor)?2:0);
+}
+/** Deflecting is a contextual Hardness modifier, not a permanent shield stat.
+ * The shared Strike damage window supplies the actual attack damage type and
+ * whether the attack was ranged. No matching source means ordinary Hardness. */
+export function shieldBlockHardness(actor:Pick<Combatant,'stanceState'|'shieldHeld'|'shield'>,attack:{damageType?:unknown;rangedWeapon?:unknown}):number{
+ const base=effectiveShieldHardness(actor),shield=actor.shield;
+ const source=shield?.equipmentSourceId?lookupEquipment(shield.equipmentSourceId):undefined;
+ if(!shield||actor.shieldHeld===false||source?.type!=='shield'||source.n!==shield.name)return base;
+ const type=attack.damageType;
+ const matches=type==='bludgeoning'&&source.t.includes('deflecting-bludgeoning')||type==='slashing'&&source.t.includes('deflecting-slashing')||
+  attack.rangedWeapon===true&&(type==='bludgeoning'||type==='piercing'||type==='slashing')&&source.t.includes('deflecting-physical-ranged');
+ return base+(matches?2:0);
 }
 export function effectiveShieldWeapon(actor:Pick<Combatant,'stanceState'|'shieldHeld'>&Partial<Combatant>,w:WeaponAttack):WeaponAttack{
  return projectTwistingTreeStaff(actor,projectWeaponBase(w,collectShieldWeaponAdjustments(actor,w)));

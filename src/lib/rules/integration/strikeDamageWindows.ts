@@ -10,7 +10,7 @@ import {defensiveCandidates} from './strikeDefensiveReactions';
 import {settleSplashQueue} from './strikeSplashWindows';
 import {phaseFamiliarCandidate} from './witchHexEffects';
 import {magicShieldHardnessFor} from './magicShieldBlock';
-import {effectiveShieldHardness} from '../../playerRules';
+import {shieldBlockHardness} from '../../playerRules';
 import {resolveCombatDamageMitigation} from './combatDamage';
 import {target,json,event} from './strikeWindowEvents';
 
@@ -59,8 +59,10 @@ export function settleDamageWindows(state:readonly Combatant[],input:StrikeInput
   const e=event(input,'damage.before',{window:'phase-familiar',amount:plan.packets.reduce((n,p)=>n+p.amount,0)});
   return {status:'window',event:e,continuation:json({kind:'phase-familiar',input,plan,reactorId:fam.caster.id}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
  }
- const trigger=event(input,'damage.before',{window:'damage',packets:json(mitigated.mitigatedPackets),critical:plan.critical,amount:mitigated.total,...(plan.damageSource?.magical===true?{magical:true}:{})});
- if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'damage',input,plan,blockHardness:effectiveShieldHardness(defender),magicShieldHardness:magicShieldHardnessFor(defender)}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
+ const attackingWeapon=target(state,input.instance.actorId)?.weapons.find(w=>w.id===input.weaponId);
+ const attack={damageType:plan.damageType,rangedWeapon:attackingWeapon?.isRanged===true};
+ const trigger=event(input,'damage.before',{window:'damage',...attack,packets:json(mitigated.mitigatedPackets),critical:plan.critical,amount:mitigated.total,...(plan.damageSource?.magical===true?{magical:true}:{})});
+ if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'damage',input,plan,blockHardness:shieldBlockHardness(defender,attack),magicShieldHardness:magicShieldHardnessFor(defender)}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
  const ferocityTrigger=event(input,'damage.before',{window:'ferocity',amount:mitigated.total,critical:plan.critical,nonlethal:plan.nonlethal===true});
  if(defensiveCandidates(state,ferocityTrigger,geometry).length)return {status:'window',event:ferocityTrigger,continuation:json({kind:'damage',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
  return finishDamageAndSplash(state,input,plan,geometry,random,priorChanges,priorEvents);

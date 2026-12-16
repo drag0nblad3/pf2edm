@@ -269,3 +269,27 @@ runExtendedStrikeCases({hero,enemy,sword,tileMap,geometry,blocker,defensiveGeome
  assert.equal(combatPromptTargetChoice(mapPrompt,'not-offered'),undefined);
  assert.equal(combatPromptTargetChoice({...mapPrompt,reactorSide:'enemy'},enemy.id),undefined);
 }
+
+// Deflecting uses one contextual Hardness calculation for creature and shield HP.
+import {lookupEquipmentByName} from '../src/lib/equipmentCompendium';
+import {acquiredMundaneShield} from '../src/lib/inventoryWeapon';
+for(const name of ['Swordstealer Shield','Hide Shield','Salvo Shield']){
+ const shield=acquiredMundaneShield(lookupEquipmentByName(name),name)!;
+ assert.ok(shield,name);
+ const request=strikeRequest('deflecting-'+name,'enemy','hero','sword');
+ const attacker=name==='Salvo Shield'?{...enemy,weapons:[{...sword,isRanged:true,rangeIncrementFt:30}]}:enemy;
+ const initial=initialCombatantSnapshot([attacker,{...blocker,shield}]);
+ const pending=dispatchCombatAction(initial,request,0,defensiveGeometry,new SeededRandom(42));
+ assert.ok(pending.snapshot.pending,JSON.stringify(pending.route));
+ const choice=pending.snapshot.pending!.choices.find(c=>c.actionId==='reaction:shield-block')!;
+ assert.ok(choice,name);
+ const decision={id:'deflecting-response-'+name,transactionId:request.id,windowId:pending.snapshot.pending!.windowId,choiceId:choice.id};
+ const accept=resumeCombatAction(JSON.parse(JSON.stringify(pending.snapshot)),decision,pending.snapshot.revision,defensiveGeometry,new SeededRandom(1));
+ const decline=resumeCombatAction(pending.snapshot,{...decision,id:decision.id+'-no',choiceId:null},pending.snapshot.revision,defensiveGeometry,new SeededRandom(1));
+ assert.ok(accept.route.route==='resolver'&&accept.route.result.status==='completed',JSON.stringify(accept.route));
+ const yes=accept.snapshot.state.find(c=>c.id==='hero')!,no=decline.snapshot.state.find(c=>c.id==='hero')!;
+ const expected=name==='Hide Shield'?4:6;
+ assert.equal(yes.currentHp,no.currentHp+expected,name);
+ assert.equal(yes.shield!.currentHp,Math.max(0,20-(100-yes.currentHp)),name);
+ assert.equal(yes.reactionAvailable,false);
+}
