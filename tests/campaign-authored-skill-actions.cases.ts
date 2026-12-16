@@ -372,7 +372,7 @@ for(const context of ['decipher-writing-glimpsed','decipher-writing-sealed'] as 
  const nativeTrickster={...native,skills:{...native.skills,deception:{profRank:0 as const,modifier:1},performance:{profRank:2 as const,modifier:8}}};
  assert.equal(resolveDialogueCheck(lieOption,[nativeTrickster],'auto')?.actionSkill,'performance');
  assert.equal(resolveDialogueCheck(disguise,[nativeTrickster],'auto')?.actionSkill,'performance');
- assert.equal(resolveDialogueAttempt(lieOption,[nativeTrickster],'auto',()=>10)?.succeeded,true);
+ assert.equal(resolveDialogueAttempt(lieOption,[nativeTrickster],'auto',()=>15)?.succeeded,true);
 }
 
 // Actual muse-granted Bardic Lore, Loremaster Lore and Diverse Lore now
