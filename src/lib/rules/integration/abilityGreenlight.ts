@@ -5,7 +5,7 @@ import {enemyModifierGreenlightIssues} from './enemyModifierActivity';
 import {STRIKE_SAVE_PREFIX,bindStrikeSave,chooseStrikeSave} from './strikeSaveActivity';
 import {enemyEphemeralAbilityFamily} from '../imports/enemyEphemeralOffGuard';
 import {getEffectiveAC,getEffectiveSave,resolveWillDefenseDC} from '../combat/statistics';
-import {ordinaryDemoralizeEligible,settleDemoralize} from './combatDemoralize';
+import {ordinaryDemoralizeEligible,resolveDemoralizeCheck,settleDemoralize} from './combatDemoralize';
 import {applyCombatDamage} from './combatDamage';
 import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
 import type {Combatant,CombatEncounterData,EnemyAbility,WeaponAttack} from '../../../types/pf2e';
@@ -283,9 +283,11 @@ function willDefenseIssues(actor:Combatant,ability:EnemyAbility):string[]{
   // Set the roll total to the unmodified DC minus 3, taking ordinary
   // language/condition modifiers into account through the shared check.
   const natural=10;
-  const base=settleDemoralize([t,control],t.id,control.id,natural,'will-defense-control');
-  const active=settleDemoralize([t,a],t.id,a.id,natural,'will-defense-active');
-  if(base.check.degree!=='failure'||active.check.degree!=='success'||!active.state.find(c=>c.id===a.id)?.conditions.some(c=>c.name==='Frightened'&&c.value===1)||!active.state.find(c=>c.id===t.id)?.demoralizedTargetIds?.includes(a.id))issues.push('Ordinary Demoralize outcome or use ledger differs');
+  const baseline=resolveDemoralizeCheck([t,control],t,control,()=>natural);
+  const speaker:Combatant={...t,skills:{...t.skills,intimidation:t.skills.intimidation!+ordinary-3-baseline.total}};
+  const base=settleDemoralize([speaker,control],speaker.id,control.id,natural,'will-defense-control');
+  const active=settleDemoralize([speaker,a],speaker.id,a.id,natural,'will-defense-active');
+  if(base.check.degree!=='failure'||active.check.degree!=='success'||!active.state.find(c=>c.id===a.id)?.conditions.some(c=>c.name==='Frightened'&&c.value===1)||!active.state.find(c=>c.id===t.id)?.demoralizedTargetIds?.includes(a.id))issues.push('Ordinary Demoralize outcome or use ledger differs: '+JSON.stringify({control:base.check.degree,active:active.check.degree,controlTotal:base.check.total,activeTotal:active.check.total,ordinary,frightened:active.state.find(c=>c.id===a.id)?.conditions.some(c=>c.name==='Frightened'),used:active.state.find(c=>c.id===t.id)?.demoralizedTargetIds?.includes(a.id)}));
  }catch(e){issues.push('Will defense probe failed: '+String(e).slice(0,120));}
  // Coerce, Impression and Request DC readers are checked above, but the
  // campaign social scene ownership and settlement are not proved here.
