@@ -100,6 +100,7 @@ export function kineticistOriginResistances(actor:Owner,originTraits:readonly st
 
 /** Source-owned initial and first-threshold impulse junctions.
  * A dual gate only gains a junction through a recorded threshold choice. */
+export const OVERFLOW_USE='kineticist:overflow';
 export const IMPULSE_JUNCTION='class-features:IDBB44egwiQ4qZNh:impulse-junction';
 const EARTH_JUNCTION=IMPULSE_JUNCTION+':earth';
 const WOOD_JUNCTION=IMPULSE_JUNCTION+':wood';
