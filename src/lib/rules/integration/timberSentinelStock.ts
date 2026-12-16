@@ -1,3 +1,5 @@
+import type {TransactionReceipt} from '../core/transactions';
+import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
 import type {Combatant,DamagePacket,GridTile} from '../../../types/pf2e';
 import type {CombatDamageInput} from './combatDamageInput';
 import {isValidScopedEffect,refreshScopedEffect,type SourceScopedEffect} from '../effects/sourceScopedEffects';
@@ -80,5 +82,22 @@ export function timberTreeCheckpointIssue(actor:Combatant):string|undefined{
  const rows=(actor.sourceScopedEffects??[]).filter(r=>r.sourceId===TREE||r.sourceId===ORDINARY);
  const entries=timberTrees([actor]);
  if(entries.length!==rows.length||new Set(entries.map(t=>t.tree.id)).size!==entries.length||entries.filter(t=>!t.ordinary).length>1)return 'Invalid protector tree inventory';
- if(entries.length&&(actor.className!=='Kineticist'||actor.side!=='pc'||actor.masterCombatantId))return 'Protector tree requires an independent kineticist owner';
+ if(entries.length&&(actor.className!=='Kineticist'||actor.side!=='pc'||actor.masterCombatantId||actor.feats?.filter(f=>f.category==='Class'&&f.publishedFeatSourceId===lookupCompendiumFeat('Timber Sentinel')?.sourceId).length!==1||entries.some(t=>t.tree.maxHp!==10*Math.ceil(actor.level/2))))return 'Protector tree requires an independent kineticist owner';
+}
+
+/** Bind every surviving tree to the completed, source-owned creation receipt.
+ * HP is upper bounded here; the resolver's exact transition replay validates
+ * individual damage and replacement events independently. */
+export function validateTimberTreeHistory(state:readonly Combatant[],receipts:readonly TransactionReceipt[]){
+ const entries=timberTrees(state);
+ const ids=new Set<string>();
+ for(const {owner,tree} of entries){
+  if(ids.has(tree.id))throw Error('Duplicate protector tree identity');
+  ids.add(tree.id);
+  const id=tree.id.slice('timber:'.length),receipt=receipts.find(r=>r.request.id===id);
+  const grant=receipt?.changes.filter(c=>c.type==='impulse.tree');
+  if(!receipt||receipt.status!=='completed'||receipt.request.actorId!==owner.id||receipt.request.actionId!==TIMBER_SENTINEL||receipt.request.targetIds.length||
+   receipt.request.choices?.aimX!==tree.x||receipt.request.choices?.aimY!==tree.y||grant?.length!==1||grant[0].entityId!==owner.id||grant[0].source.id!==TIMBER_SENTINEL||
+   grant[0].source.origin!==lookupCompendiumFeat('Timber Sentinel')?.sourceId||grant[0].data.hp!==tree.maxHp||grant[0].data.x!==tree.x||grant[0].data.y!==tree.y)throw Error('Protector tree lacks completed creation authority');
+ }
 }
