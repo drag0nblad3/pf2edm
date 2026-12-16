@@ -20,7 +20,7 @@ import {isReviewedThrownWeaponId,reviewedCarriedThrow} from './dockhandBottle';
 import {lookupCreature,ruinousAcidStrike} from '../../bestiary';
 import {publishedAffliction} from '../imports/publishedAfflictions';
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
-import {supportedStrikeTraits,publishedRangedTraitAuthority,ownedPublishedRangedAuthority,strikeDamageTypes,samePublishedRangedWeapon} from './strikeTraitAdmission';
+import {ancestryWeaponAdmissionTraits,supportedStrikeTraits,publishedRangedTraitAuthority,ownedPublishedRangedAuthority,strikeDamageTypes,samePublishedRangedWeapon} from './strikeTraitAdmission';
 import {meleeDamageContextSupported,hasMeleeDamageContextTrait} from './strikeDamageSource';
 import {criticalSpecializationSupported} from './criticalSpecialization';
 import {fixedStrikeRange} from '../combat/weaponRange';
@@ -82,6 +82,7 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  const concussive=concussiveAdmissionTraits(a,w);
  const parry=wieldedParryWeapon(a,w.id);
  let admitted=ordinaryStrikeAttachmentTraits(a,w,kickback.filter(t=>concussive.includes(t)&&!(ownedBluntShot(a,w)&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='ranged-trip'&&v.status==='recognized'))&&!(parry&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='parry'&&v.status==='recognized'))));
+ admitted=ancestryWeaponAdmissionTraits(a,w,admitted);
  const foxfire=reviewedFoxfire(a,w),magicalRanged=publishedEnemyMagicalRangedStrike(a,w),naturalMagic=ownedNaturalMagicStrike(a,w);
  // The graveknight's acid descriptor belongs to its separate damage
  // packet. Keep ordinary mixed-type attacks subject to strict admission.

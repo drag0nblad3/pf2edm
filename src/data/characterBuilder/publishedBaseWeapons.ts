@@ -1,4 +1,5 @@
 import {equipmentWeaponRange,equipmentWeaponReload,lookupEquipmentSourceMechanics,searchEquipment,resolveEquipmentReference,type EquipmentRecord} from '../../lib/equipmentCompendium';
+import {weaponAncestryTags} from '../../lib/rules/traits/traitRegistry';
 import type {WeaponGroup} from '../../types/pf2e';
 import type {WeaponCatalogItem} from './types';
 
@@ -17,20 +18,20 @@ function projectBaseWeapon(record:EquipmentRecord,allowUncommon:boolean):WeaponC
  };
  if(record.type!=='weapon'||record.l!==0||(record.ra!=='common'&&!(allowUncommon&&record.ra==='uncommon'))||record.license!=='ORC'||
     !record.baseItem||!['simple','martial','advanced'].includes(record.category??'')||
-    !groups.includes(record.group as WeaponGroup)||!record.t.every(t=>ordinaryTraits.test(t))||
+    !groups.includes(record.group as WeaponGroup)||!record.t.every(t=>ordinaryTraits.test(t)||weaponAncestryTags.has(t))||
     damage?.dice!==1||!/^d(?:4|6|8|10|12)$/.test(damage.die??'')||
     !['bludgeoning','piercing','slashing'].includes(damage.damageType??'')||
     runes?.potency!==0||runes.striking!==0||!Array.isArray(runes.property)||runes.property.length!==0||
     material?.grade!=null||material?.type!=null||(splashDamage?.value??0)!==0||(bonusDamage?.value??0)!==0)return;
  // A simple-looking trait profile can still have an independent item action.
  // Fighting Oar has an additional prose-only vehicle Lore bonus from potency.
- if(record.id==='equipment:edlvRl3zCceS7MSo')return;
+ if(record.id==='equipment:edlvRl3zCceS7MSo'||/maul-spade|thunder-sling/.test(record.baseItem))return;
  const source=lookupEquipmentSourceMechanics(record.id);
  if(!source||!Array.isArray(source.system.rules)||source.system.rules.length||source.sourceReferences?.length)return;
  const range=equipmentWeaponRange(record),reload=equipmentWeaponReload(record);
  const hands=record.usage==='held-in-one-hand'?1:record.usage==='held-in-two-hands'||record.group==='bow'&&record.usage==='held-in-one-plus-hands'?2:undefined;
  if(!hands||reload===undefined||range===undefined&&reload!==0||
-    range!==undefined&&!(record.group==='crossbow'&&reload===1||record.group==='bow'&&reload===0&&record.usage==='held-in-one-plus-hands')||
+    range!==undefined&&!((record.group==='crossbow'||record.group==='sling')&&reload===1||record.group==='bow'&&reload===0&&record.usage==='held-in-one-plus-hands')||
     record.t.includes('propulsive')&&range===undefined)return;
  // Ambiguous names are not safe acquisition references; retain exact ID.
  if(resolveEquipmentReference(undefined,[record.n],'weapon')?.id!==record.id)return;

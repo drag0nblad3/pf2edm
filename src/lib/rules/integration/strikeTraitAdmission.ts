@@ -2,7 +2,7 @@ import {prototypeProjectile} from './constructCompanion';
 import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {applySubtierTemplate,templateForCreature} from '../../pf2eRules';
-import {normalizeTraits} from '../traits/traitRegistry';
+import {normalizeTraits,weaponAncestryTags} from '../traits/traitRegistry';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {meleeDamageContextTraits} from './strikeDamageSource';
 
@@ -96,4 +96,21 @@ export function ownedPublishedRangedAuthority(a:Combatant,w:WeaponAttack):boolea
  const keys=(raw:readonly string[])=>{const set=normalizeTraits(raw,'weapon');return set.conflicts.length||set.inputs.some(t=>t.status!=='recognized')?undefined:set.inputs.map(t=>JSON.stringify([t.id,t.parameter??null])).sort().join('|');};
  const own=keys(w.traits);
  return own!==undefined&&own===keys(source.t)&&normalizeTraits(w.traits,'weapon').active.every(t=>!['thrown','capacity','double-barrel','repeating','volley'].includes(t.id));
+}
+
+/** Keep ancestry tags on the owned profile for familiarity and other predicates.
+ * Only remove them from the Strike capability gate when exact source identity
+ * and tag membership are independently established. */
+export function ancestryWeaponAdmissionTraits(a:Combatant,w:WeaponAttack,raw:readonly string[]):readonly string[]{
+ if(a.side!=='pc'||!w.equipmentSourceId||a.weapons.filter(v=>v.id===w.id&&v.equipmentSourceId===w.equipmentSourceId).length!==1||
+    a.weapons.filter(v=>v.id===w.id).length!==1)return raw;
+ const source=lookupEquipment(w.equipmentSourceId);
+ if(source?.type!=='weapon'||source.n.trim().toLowerCase()!==w.name.trim().toLowerCase()||
+    source.group!==w.group||source.category!==w.weaponCategory)return raw;
+ const tags=(values:readonly string[])=>normalizeTraits(values,'weapon').inputs.filter(t=>weaponAncestryTags.has(t.id));
+ const published=tags(source.t),owned=tags(w.traits),stored=tags(a.weapons.find(v=>v.id===w.id)!.traits);
+ const key=(ts:typeof published)=>ts.map(t=>t.id).sort().join('|');
+ if(!published.length||[...published,...owned,...stored].some(t=>t.status!=='recognized')||
+    new Set(owned.map(t=>t.id)).size!==owned.length||key(owned)!==key(published)||key(stored)!==key(published))return raw;
+ return raw.filter(t=>!tags([t]).some(x=>x.status==='recognized'));
 }
