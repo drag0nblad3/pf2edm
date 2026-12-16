@@ -12,6 +12,7 @@ import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {avengingBiteWeapon,retaliationEligible,AVENGING_BITE} from '../src/lib/rules/integration/retaliatoryStrike';
 import type {RuleEvent} from '../src/lib/rules/core/contracts';
+import {ownsOpeningDemoralize,settleOpeningDemoralize} from '../src/lib/rules/integration/openingDemoralize';
 import {dockhandBottleDrawRequest} from '../src/lib/rules/integration/dockhandBottle';
 import {reviewedPackAttack,reviewedWolfJaws,wolfKnockdownRequest,wolfKnockdownIssue} from '../src/lib/rules/integration/packAnimals';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
@@ -326,4 +327,27 @@ console.log('Precise wavesense: Sargassum and Doldrums Heap, connected water, na
  assert.equal(retaliationEligible(state,warg,{...attacker,x:6},ally,jaws,trigger),false);
  assert.equal(retaliationEligible(state,warg,attacker,warg,jaws,trigger),false);
  assert.equal(retaliationEligible(state,warg,attacker,ally,jaws,{...trigger,data:{window:'damage'}}),false);
+}
+
+ // A real published Bandit uses the ordinary Demoralize owner on its
+ // actual Stealth initiative, without paying actions or changing MAP.
+{
+ const enc={...defenseEncounter('Bandit'),isAmbush:true};
+ const bandit={...initializeCombatants([],enc,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0};
+ assert.equal(bandit.initiativeStatistic,'stealth');
+ assert.ok(ownsOpeningDemoralize(bandit));
+ assert.equal(ownsOpeningDemoralize({...bandit,abilities:bandit.abilities?.filter(a=>a.name!=="Bandit's Ambush")}),false);
+ const target:Combatant={...guardTarget,x:2,y:1,zFt:0,conditions:[],languages:['common'],saves:{...guardTarget.saves,will:-10},immunities:[],traits:[]};
+ const logs:{actorName:string;summary:string;detail:string}[]=[];
+ let rolls=0;
+ const after=settleOpeningDemoralize([bandit,target],packTiles,()=>{rolls++;return 20;},logs);
+ assert.equal(rolls,1);
+ assert.equal(after[0].actionsRemaining,bandit.actionsRemaining);
+ assert.equal(after[0].attacksThisTurn,bandit.attacksThisTurn);
+ assert.ok(after[0].demoralizedTargetIds.includes(target.id));
+ assert.ok(after[1].conditions.some(c=>c.name==='Frightened'&&c.value===2));
+ assert.equal(logs.length,1);
+ assert.deepEqual(settleOpeningDemoralize(after,packTiles,()=>{throw Error('Repeated Demoralize');},[]),after);
+ const perception={...bandit,initiativeStatistic:'perception' as const};
+ assert.deepEqual(settleOpeningDemoralize([perception,target],packTiles,()=>{throw Error('Wrong initiative statistic');},[]),[perception,target]);
 }
