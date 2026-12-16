@@ -643,17 +643,50 @@
 
 /* Tabletop battle board: wooden table under a sheet of paper (the map). */
 .battle-table-wood {
+  /* Planks: dark seams, staggered butt joints, fine grain, and per-plank tone. */
   background-color: #4a2e1a;
   background-image:
-    repeating-linear-gradient(90deg, rgba(0,0,0,0.18) 0 2px, transparent 2px 180px),
-    repeating-linear-gradient(90deg, rgba(255,214,160,0.05) 0 1px, transparent 1px 7px, rgba(0,0,0,0.06) 7px 9px, transparent 9px 23px),
-    linear-gradient(90deg, #4f3220, #5c3b25 30%, #46291a 55%, #583823 80%, #4a2e1a);
-  background-size: 180px 100%, 23px 100%, 360px 100%;
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.45) 0 2px, rgba(255,220,170,0.06) 2px 3px, transparent 3px 150px),
+    repeating-linear-gradient(0deg, transparent 0 418px, rgba(0,0,0,0.35) 418px 420px, transparent 420px 900px),
+    repeating-linear-gradient(91deg, rgba(255,214,160,0.05) 0 1px, transparent 1px 6px, rgba(0,0,0,0.07) 6px 8px, transparent 8px 19px),
+    repeating-linear-gradient(89deg, transparent 0 31px, rgba(0,0,0,0.05) 31px 34px, transparent 34px 57px),
+    linear-gradient(90deg, #56371f 0 150px, #4a2d1a 150px 300px, #5d3c23 300px 450px, #44291a 450px 600px);
+  background-size: 150px 100%, 300px 900px, 19px 100%, 57px 100%, 600px 100%;
 }
 .battle-paper {
   background-color: #2b2a26;
+  /* Cream margin, a hairline edge, the sheet's thickness toward the viewer, and its shadow on the table. */
   box-shadow:
-    0 0 0 10px #e8dcc0,
-    0 0 0 11px rgba(120,96,60,0.6),
-    0 18px 40px 14px rgba(0,0,0,0.55);
+    0 0 0 10px #ece1c6,
+    0 0 0 11px rgba(120,96,60,0.55),
+    0 3px 0 11px #cbbd99,
+    0 4px 0 11px rgba(70,50,30,0.6),
+    0 22px 44px 16px rgba(0,0,0,0.6);
 }
+/* Lamp light over the table: warm pool in the middle, falling off to the edges. */
+.battle-lamp {
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 42%, rgba(255,226,170,0.16), transparent 70%),
+    radial-gradient(ellipse 95% 85% at 50% 45%, transparent 55%, rgba(8,5,2,0.55) 100%);
+}
+/* Spell effects read on bright map art and linger a little longer on the tabletop. */
+.tabletop-vfx {
+  filter: drop-shadow(0 0 4px rgba(255,255,255,0.35)) saturate(1.25) brightness(1.08);
+}
+
+.tabletop-vfx .vfx-banner-pop { animation-duration: 0.3s; }
+.tabletop-vfx .vfx-slash-arc { animation-duration: 0.7s; }
+.tabletop-vfx .vfx-projectile-fly { animation-duration: 0.57s; }
+.tabletop-vfx .vfx-beam-flash { animation-duration: 0.84s; }
+.tabletop-vfx .vfx-fade-trail { animation-duration: 1.28s; }
+.tabletop-vfx .vfx-tile-flash { animation-duration: 0.97s; }
+.tabletop-vfx .vfx-icon-pop-fade { animation-duration: 1.0s; }
+.tabletop-vfx .vfx-icon-pop-fade-crit { animation-duration: 1.16s; }
+.tabletop-vfx .vfx-icon-pop-shrink { animation-duration: 1.13s; }
+.tabletop-vfx .vfx-icon-pop-fade-massive { animation-duration: 1.3s; }
+.tabletop-vfx .vfx-impact-flash { animation-duration: 0.68s; }
+.tabletop-vfx .vfx-impact-ring { animation-duration: 0.78s; }
+.tabletop-vfx .vfx-impact-ring-outer { animation-duration: 1.0s; }
+.tabletop-vfx .vfx-icon-shake { animation-duration: 0.57s; }
+.tabletop-vfx .vfx-icon-shake-heavy { animation-duration: 0.76s; }
+.tabletop-vfx .vfx-overlay-pop { animation-duration: 1.62s; }

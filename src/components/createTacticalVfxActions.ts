@@ -22,7 +22,8 @@ export function createTacticalVfxActions({setFloatingTexts,setVfxEvents,setMovin
 
   const spawnVfx = (fx: Omit<CombatVfxEvent, 'id'>, durationMs = 760) => {
     const id = `vfx-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    const totalDurationMs = computeVfxDurationMs(fx.affectedCells, durationMs, fx.diceCount);
+    // Headroom for the slower tabletop animations (index.css .tabletop-vfx).
+    const totalDurationMs = Math.round(computeVfxDurationMs(fx.affectedCells, durationMs, fx.diceCount) * 1.35);
     setVfxEvents((prev) => [...prev, { ...fx, id }]);
     window.setTimeout(() => {
       setVfxEvents((prev) => prev.filter((e) => e.id !== id));

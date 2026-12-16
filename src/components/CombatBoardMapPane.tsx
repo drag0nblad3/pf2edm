@@ -148,6 +148,7 @@ export function CombatBoardMapPane({context}: {context:TacticalBoardViewContext}
             </div>
             </div>
             </div>
+            {context.camera.tiltDeg>0&&<div aria-hidden="true" className="absolute inset-0 z-[5] pointer-events-none battle-lamp"/>}
           </div>
         </div>
   </>);
