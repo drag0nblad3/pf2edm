@@ -8,6 +8,9 @@ import {classFeatMovementReactionDefense} from '../combat/classFeatPassives';
 import {blessedSwiftnessReactionDefense} from '../progression/champion';
 import {INTERCEPT_CHANGE,INTERCEPT_CLEAR,applyInterceptChange,interceptRecipient,interceptClearChange,rawPhysicalInterceptPackets} from './guardianIntercept';
 import {planHostileConditionExpiry} from './hostileConditionExpiry';
+import {openActionDecision,resolveActionDecision,type ActionOption} from '../core/actionDecision';
+import {criticalSpecializationActive,criticalDisplacementOptions} from './criticalSpecialization';
+import {criticalAxeOptions,criticalChoice as criticalChoiceValue} from './criticalSpecializationFollowups';
 import {applyAttackWardSave,attackWardTurnId,planAttackWardSave} from './attackWard';
 import {redirectDamageRecipient,rawPhysicalRedirectPackets} from './damageRedirection';
 import {SACRIFICE_PAYMENT} from './protectorsSacrifice';
@@ -31,9 +34,9 @@ import {resolveCombatDamageMitigation} from './combatDamage';
 import { dieRollerFromRandom } from '../resolution/checks';
 import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeRoll,finishStrikeCheck,finishStrikeDamage,applyStrikeChange,strikePilotIssues,type StrikeGeometry,type PendingStrikeDamage,type PendingStrikeCheck } from './atomicStrike';
 
-export type StrikeInput={instance:ActionInstance;targetId:string;weaponId:string;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:import('../core/contracts').Json;parentEventId?:string;movementReaction?:boolean;activity?:{combination?:boolean;map:number;deferMap:boolean;penalty:number;circumstanceAttackBonus?:number;collectDamage:boolean;combinedDamageWindow?:boolean;offGuard?:boolean;damageContributions?:import('./strikeContributions').StrikeDamageContributions}};
+export type StrikeInput={decisionWindows?:true;instance:ActionInstance;targetId:string;weaponId:string;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:import('../core/contracts').Json;parentEventId?:string;movementReaction?:boolean;activity?:{combination?:boolean;map:number;deferMap:boolean;penalty:number;circumstanceAttackBonus?:number;collectDamage:boolean;combinedDamageWindow?:boolean;offGuard?:boolean;damageContributions?:import('./strikeContributions').StrikeDamageContributions}};
 type SplashPhase={input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string};
-type Phase={kind:'affixed-weapon-activation';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean}|{kind:'death-placement';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type Phase={kind:'critical-choice';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-activation';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean}|{kind:'death-placement';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 export type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 import {target,json,event} from './strikeWindowEvents';
 const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometry)=>{
@@ -66,7 +69,19 @@ function outcomePhase(state:readonly Combatant[],input:StrikeInput,plan:PendingS
  }
  return settleCheck(state,input,plan,geometry,random);
 }
+/** Only ordinary, interactive root Strikes opt in. Child and headless
+ * callers retain their explicit/preexisting automatic choice policies. */
+function criticalOptions(state:readonly Combatant[],input:StrikeInput,check:PendingStrikeCheck,geometry:StrikeGeometry):ActionOption[]{
+ if(!input.decisionWindows||input.activity||input.instance.mode!=='ordinary'||input.criticalChoice!==undefined||check.criticalChoice!==undefined||settlePendingStrikeRoll(check).degree!=='criticalSuccess')return [];
+ const actor=target(state,input.instance.actorId),recipient=target(state,input.targetId),weapon=actor?.weapons.find(w=>w.id===input.weaponId);
+ if(!actor||actor.side!=='pc'||!recipient||!weapon||!criticalSpecializationActive(check.attacker,weapon,check.target,check.offGuard))return [];
+ if(weapon.group==='club'||weapon.group==='polearm')return criticalDisplacementOptions(weapon.group);
+ if(weapon.group==='axe')return criticalAxeOptions(state,actor,recipient,weapon,check.natural+check.bonus,geometry);
+ return [];
+}
 function settleCheck(state:readonly Combatant[],input:StrikeInput,check:PendingStrikeCheck,geometry:StrikeGeometry,random:RandomSource):PhaseResult{
+ const options=criticalOptions(state,input,check,geometry);
+ if(options.length)return {status:'window',event:event(input,'check.degree',{window:'critical-choice',degree:'criticalSuccess'}),continuation:json({kind:'critical-choice',input,plan:check}),changes:[],events:[],trace:[]};
  const result=finishStrikeCheck(state,input.instance,check,geometry,random,true);
  const plan=result.damagePlan;
  const events=result.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e);
@@ -261,6 +276,12 @@ export function createStrikeWindows(geometry:StrikeGeometry){
      append(current);
      if(current.status==='finished')return {status:'continue',changes,events,trace,...(current.collected?{collected:current.collected}:{})};
      events.push(current.event);
+     if(current.event.data.window==='critical-choice'){
+       const phase=current.continuation as unknown as Extract<Phase,{kind:'critical-choice'}>;
+       const options=criticalOptions(working,phase.input,phase.plan,geometry);
+       const decision=openActionDecision({event:current.event,actorId:phase.input.instance.actorId,purpose:'choice:critical-specialization',options});
+       return {...decision,changes,events,trace,continuation:json({kind:'strike-action-choice-v1',phase,event:current.event,offer:decision.continuation,...(regenerationKey?{regenerationKey}:{})})};
+     }
      const opened=driver.open(working,action,current.event,random,schedule);
      schedule=opened.schedule;
      const r=opened.resolution as EventResolution;append(r);
@@ -271,14 +292,29 @@ export function createStrikeWindows(geometry:StrikeGeometry){
    throw Error('Strike phase limit');
  }
  return {
-   begin(state:readonly Combatant[],action:PreparedAction,input:StrikeInput,random:RandomSource,alreadyPaidReaction=false){return run(state,action,random,beginStrikePhase(state,input,geometry,random,alreadyPaidReaction));},
+   begin(state:readonly Combatant[],action:PreparedAction,input:StrikeInput,random:RandomSource,alreadyPaidReaction=false){
+     const interactive=geometry.outcomeWindows&&input.instance.mode==='ordinary'&&!input.activity&&input.instance.actionId===STRIKE;
+     return run(state,action,random,beginStrikePhase(state,interactive?{...input,decisionWindows:true}:input,geometry,random,alreadyPaidReaction));
+   },
    /** Parent-owned combined damage: never re-enter attack checks or payment. */
    combinedDamage(state:readonly Combatant[],action:PreparedAction,instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource){
      if(instance.mode!=='ordinary'||instance.actorId!==plan.attackerId||instance.id!==action.context.instance?.id)throw Error('Invalid combined Strike damage owner');
      return run(state,action,random,settleDamageWindows(state,{instance,targetId:plan.targetId,weaponId:''},plan,geometry,random,[],[]));
    },
    resume(state:readonly Combatant[],action:PreparedAction,value:Json,decision:ReactionDecision,random:RandomSource):StrikeWindowResult{
-     const saved=value as unknown as {kind:string;phase:Phase;event:RuleEvent;driver:Json;regenerationKey?:string};
+     const saved=value as unknown as {kind:string;phase:Phase;event:RuleEvent;driver:Json;offer?:Json;regenerationKey?:string};
+     if(saved?.kind==='strike-action-choice-v1'){
+       if(saved.regenerationKey!==regenerationKey||saved.phase?.kind!=='critical-choice'||saved.event?.data.window!=='critical-choice'||saved.offer===undefined||saved.phase.input.instance.id!==action.context.instance?.id)throw Error('Invalid critical choice continuation');
+       const {input,plan}=saved.phase;
+       const options=criticalOptions(state,input,plan,geometry);
+       const selected=resolveActionDecision({event:saved.event,actorId:input.instance.actorId,purpose:'choice:critical-specialization',options},saved.offer,decision);
+       const chosen={...input,criticalChoice:selected};
+       // Check, fortune and defensive AC are already settled; resume at
+       // damage planning without rolling the attack or charging again.
+       const choice=criticalChoiceValue(selected);
+       if(!choice)throw Error('Invalid specialization choice');
+       return run(state,action,random,settleCheck(state,chosen,{...plan,criticalChoice:choice},geometry,random));
+     }
      if(saved?.kind!=='strike-window-v1'||saved.regenerationKey!==regenerationKey)throw Error('Invalid Strike window or regeneration authority changed');
      const resumed=driver.resume([...state],action,saved.driver,decision,random);
      const r=resumed.resolution as EventResolution;

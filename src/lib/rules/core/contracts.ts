@@ -57,6 +57,8 @@ export interface RuleContext {
   readonly options: readonly string[];
   /** Facts must be derived from the current authoritative snapshot, never caller-supplied assertions. */
   readonly facts: Readonly<Record<string, Json>>;
+  /** Named subsets supplied by the authoritative target planner. */
+  readonly recipientGroups?: Readonly<Record<string, readonly EntityId[]>>;
   readonly parentActionId?: RuleId;
   readonly instance?: ActionInstance;
   readonly roll?: RuleRollScope;
@@ -100,6 +102,9 @@ export interface EffectDefinition {
   readonly read?: {readonly effectId:RuleId;readonly output:string};
   /** Target scope repeats this primitive for each authoritative target, not each action. */
   readonly scope?: 'action' | 'target';
+  readonly recipientGroup?: string;
+  /** Earlier action-wide native recipient selection, restricting this leaf's candidate roster. */
+  readonly selectedBy?: RuleId;
   readonly data: Readonly<Record<string, Json>>;
 }
 export interface ActionDefinition {
@@ -107,7 +112,7 @@ export interface ActionDefinition {
   readonly source: RuleSource;
   readonly traits: TraitSets;
   readonly costs: readonly RuleCost[];
-  readonly target: { readonly min: number; readonly max: number; readonly rangeFeet?: number; readonly kind: string };
+  readonly target: { readonly min: number; readonly max: number; readonly rangeFeet?: number; readonly kind: string; readonly groups?: readonly {readonly key:string;readonly min:number;readonly max:number;readonly repeat?:true}[]; readonly groupOverlap?: 'allow'|'disjoint' };
   /** Bare predicates remain supported for early Wave 1 callers; new rules must use named requirements. */
   readonly requirements?: readonly (RuleRequirement | Predicate)[];
   readonly effects: readonly EffectDefinition[];
@@ -159,7 +164,7 @@ export interface StateChange {
 }
 export type RuleEventType =
   | 'encounter.start' | 'encounter.end' | 'turn.start' | 'turn.end' | 'turn.recover'
-  | 'action.declared' | 'action.started' | 'action.completed' | 'action.disrupted'
+  | 'action.declared' | 'action.started' | 'action.choice' | 'action.completed' | 'action.disrupted'
   | 'movement.leave' | 'movement.enter' | 'movement.crossReach' | 'movement.completed'
   | 'check.before' | 'check.after' | 'check.degree'
   | 'effect.outcome'
@@ -191,6 +196,11 @@ export interface ReactionChoice {
   readonly reactorId: EntityId;
   readonly eventId: string;
   readonly actionId: RuleId;
+  /** Ordinary decisions share the existing continuation transport, but do not
+   * spend a reaction. A missing decision label is a legacy reaction offer. */
+  readonly decisionLabel?: string;
+  /** Optional display-only map anchor for a source-authorized ordinary choice. */
+  readonly decisionTargetId?: EntityId;
 }
 export type ContinuationPhase = 'start' | 'resolution';
 export type EventResolution =

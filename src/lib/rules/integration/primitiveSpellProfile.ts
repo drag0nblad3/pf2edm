@@ -10,6 +10,7 @@ import {effectiveSpellRank} from './spellChecks';
 import type {ProjectileRule} from './spellAllocation';
 import {ownsPsiCantrip} from '../spellcasting/psychicCantrips';
 import {lowerWeaponStrikeSteps} from './weaponStrikeProgram';
+import {parseReviewedMultiAreaLayout} from './atomicSpellTargetPlan';
 import data from '../../../data/compendium/primitive-spell-actions.json';
 
 const rows=data.records;
@@ -60,6 +61,9 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  if(actionTargets&&(spell.targetType!=='singleAlly'||spell.rangeFt!==row.rangeFt||hit.ar?.t!=='emanation'||hit.ar.v!==row.rangeFt||spell.targetCount?.pairwiseWithinFt!==undefined||(cost>1?spell.targetCount?.min!==cost||spell.targetCount.max!==cost:spell.targetCount!==undefined)))return;
  const areaTerrain=row.areaTerrain===true,terrainOnly=areaTerrain&&!('areaTerrainDamage' in row&&row.areaTerrainDamage===true);
  if(areaTerrain&&(!area||area.type!=='burst'||spell.targetType!=='aoeBurst'||spell.rangeFt!==row.rangeFt||spell.areaRadiusFt!==area.value||spell.isSpellAttack||spell.targetCount||terrainOnly&&!!(spell.saveType||spell.damageFormula||spell.damageComponents)))return;
+ const rawMultiArea='multiArea' in row?row.multiArea:undefined;
+ const multiArea=rawMultiArea===undefined?undefined:parseReviewedMultiAreaLayout(rawMultiArea);
+ if(rawMultiArea!==undefined&&(!multiArea||!area||area.type==='emanation'||areaTerrain||vital||allocated||!spell.saveType||spell.isSpellAttack))return;
  const shared=steps.some(step=>isRecord(step)&&step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='amount');
  // A recipient predicate may wrap the save and its outcome table.
  const hasSave=(list:readonly unknown[]):boolean=>list.some(step=>isRecord(step)&&(step.primitive==='check.roll'&&isRecord(step.input)&&step.input.kind==='save'||step.primitive==='composition.branch'&&isRecord(step.input)&&isRecord(step.input.when)&&Array.isArray(step.input.then)&&hasSave(step.input.then)));
@@ -72,9 +76,9 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
   if(!equalJson(projection(innate?{...canonical,innateUsesPerDay:spell.innateUsesPerDay}:canonical),projection(spell)))return;
  }else if(spell.manualOnly||spell.saveOutcomes)return;
  const linkedRecipient='linkedRecipient' in row&&row.linkedRecipient==='eidolon'?'eidolon' as const:undefined;
- const nativeOnly=innate||('selfHealing' in row&&row.selfHealing===true)||'legacy' in row&&row.legacy===true||row.conditionTimedModifiers===true||row.areaTimedModifiers===true||row.areaUndeadOnly===true||row.areaLivingOnly===true||row.areaBreathingOnly===true||row.areaTraitPersistent===true||row.allDegreeImmunity===true||hasPrimitiveOwnedConditionTiming(steps)||areaTerrain||row.areaConditionOnly===true||row.areaRecipients==='enemies'||actionTargets||!!secondaryRecipientId||isPrimitiveGroupedAttack(steps)||hasPrimitiveForcedMovement(steps)||hasPrimitiveTemporaryHp(steps)||hasPrimitiveTimedDefense(steps)||hasPrimitiveRecurringHealing(steps)&&!row.traits.includes('hex')&&!row.traits.includes('composition');
+ const nativeOnly=!!multiArea||innate||('selfHealing' in row&&row.selfHealing===true)||'legacy' in row&&row.legacy===true||row.conditionTimedModifiers===true||row.areaTimedModifiers===true||row.areaUndeadOnly===true||row.areaLivingOnly===true||row.areaBreathingOnly===true||row.areaTraitPersistent===true||row.allDegreeImmunity===true||hasPrimitiveOwnedConditionTiming(steps)||areaTerrain||row.areaConditionOnly===true||row.areaRecipients==='enemies'||actionTargets||!!secondaryRecipientId||isPrimitiveGroupedAttack(steps)||hasPrimitiveForcedMovement(steps)||hasPrimitiveTemporaryHp(steps)||hasPrimitiveTimedDefense(steps)||hasPrimitiveRecurringHealing(steps)&&!row.traits.includes('hex')&&!row.traits.includes('composition');
  const allocation:ProjectileRule|undefined=allocated?{formula:allocated.formula,type:allocated.type,count:cost*(allocated.baseCount+Math.floor((rank-row.baseRank)/allocated.interval)*allocated.increment)}:undefined;
  const vitality=vital&&(vital.energy==='vitality'||vital.energy==='void')?{energy:vital.energy as 'vitality'|'void'}:undefined;
  const emanation=!!vitality&&cost===3;
- return {row,rank,steps,shared,nativeOnly,cost,allocation,vitality,emanation,area,areaTerrain,terrainOnly,linkedRecipient,secondaryRecipientId,chosenWeaponId,rangeFt:variantRange??(vitality&&cost===1?5:row.areaHeightening&&rank>=row.areaHeightening.rank?row.areaHeightening.value:row.rangeFt),minTargets:areaTerrain?0:actionTargets?cost:1,maxTargets:terrainOnly?0:actionTargets?cost:emanation||area?128:allocation?.count??primitiveTargetMaximum(row,rank)};
+ return {row,rank,steps,shared,nativeOnly,cost,allocation,vitality,emanation,area,multiArea,areaTerrain,terrainOnly,linkedRecipient,secondaryRecipientId,chosenWeaponId,rangeFt:variantRange??(vitality&&cost===1?5:row.areaHeightening&&rank>=row.areaHeightening.rank?row.areaHeightening.value:row.rangeFt),minTargets:areaTerrain?0:actionTargets?cost:1,maxTargets:terrainOnly?0:actionTargets?cost:emanation||area?128:allocation?.count??primitiveTargetMaximum(row,rank)};
 }

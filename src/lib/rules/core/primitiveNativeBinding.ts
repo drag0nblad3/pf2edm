@@ -9,6 +9,8 @@ export interface PrimitiveOperation {
  readonly id:string;
  readonly type:string;
  readonly scope:'action'|'target';
+ readonly recipientGroup?:string;
+ readonly selectedBy?:string;
  readonly requirements:readonly string[];
  readonly data:Readonly<Record<string,Json>>;
  readonly when?:unknown;
@@ -90,7 +92,7 @@ export class PrimitiveNativeRegistry<S,A>{
   if(!plan.operations.length)fail(review.action.id,'empty-plan','No immediate operations');
   const fanout=review.targetFanout==='independent';
   const target=review.action.target;
-  const multi=target.min!==1||target.max!==1;
+  const multi=target.min!==1||target.max!==1||target.groups?.some(g=>g.max>1)===true;
   if(fanout&&(!Number.isSafeInteger(target.min)||!Number.isSafeInteger(target.max)||target.min<(target.kind==='area'&&plan.operations.some(o=>o.type==='terrain.zone'&&o.scope==='action')?0:1)||target.max<target.min||target.max>128))
    fail(review.action.id,'invalid-target-fanout','Independent fanout needs bounded nonempty target cardinality');
   const hasAction=plan.operations.some(o=>o.scope==='action'),hasTarget=plan.operations.some(o=>o.scope==='target');
@@ -108,16 +110,21 @@ export class PrimitiveNativeRegistry<S,A>{
   // Limit concurrently possible packets, not the number of written branches.
   // Gates on one producer are mutually exclusive by native outcome semantics.
   // Different producers may all fire; sum their maxima conservatively.
+  const countKey=(op:PrimitiveOperation)=>{
+   const handler=this.contracts.get(op.type);
+   return target.groupOverlap==='disjoint'&&op.scope==='target'&&op.recipientGroup&&handler?.fanout==='independent'&&plan.operations.every(o=>o.type!==op.type||o.scope==='target'&&o.recipientGroup)?JSON.stringify([op.type,op.recipientGroup]):op.type;
+  };
   const operationCounts=new Map<string,number>();
   const gatedCounts=new Map<string,Map<string,Map<string,number>>>();
   for(const raw of plan.operations as unknown[]){
    if(!validOperation(raw))continue;
+   const key=countKey(raw);
    if(!validEffectOutcomeGate(raw.when)){
-    operationCounts.set(raw.type,(operationCounts.get(raw.type)??0)+1);continue;
+    operationCounts.set(key,(operationCounts.get(key)??0)+1);continue;
    }
    const gate=raw.when as EffectOutcomeGate;
-   let byProducer=gatedCounts.get(raw.type);
-   if(!byProducer){byProducer=new Map();gatedCounts.set(raw.type,byProducer);}
+   let byProducer=gatedCounts.get(key);
+   if(!byProducer){byProducer=new Map();gatedCounts.set(key,byProducer);}
    let byOutcome=byProducer.get(gate.effectId);
    if(!byOutcome){byOutcome=new Map();byProducer.set(gate.effectId,byOutcome);}
    for(const outcome of new Set(gate.outcomes))byOutcome.set(outcome,(byOutcome.get(outcome)??0)+1);
@@ -130,6 +137,9 @@ export class PrimitiveNativeRegistry<S,A>{
   for(const raw of plan.operations as unknown[]){
    if(!validOperation(raw)){fail(review.action.id,'invalid-operation','Malformed normalized operation');continue;}
    const op=raw;
+   if(op.recipientGroup!==undefined&&(op.scope!=='target'||!review.action.target.groups?.some(g=>g.key===op.recipientGroup))){fail(op.id,'unbound-recipient-group','Native action must declare the named group');continue;}
+   if(op.selectedBy!==undefined&&(op.scope!=='target'||!effects.some(e=>e.id===op.selectedBy&&e.type==='primitive.target-select'))){fail(op.id,'unbound-recipient-selection','Expected preceding native recipient selection');continue;}
+   if(op.recipientGroup!==undefined&&review.action.target.groups?.some(g=>g.key===op.recipientGroup&&g.repeat)&&(!this.contracts.get(op.type)?.handler.repeatedTargetScoped||op.selectedBy!==undefined)){fail(op.id,'unsupported-repeat-target','Native handler must explicitly support repeated occurrences');continue;}
    const explicitEach=op.data.recipient==='each-recipient'||op.data.actor==='each-recipient';
 
    let when:EffectOutcomeGate|undefined;
@@ -138,7 +148,7 @@ export class PrimitiveNativeRegistry<S,A>{
     when=op.when as EffectOutcomeGate;
     if(!effectOutcomeTests(when).every(test=>{
      const prior=effects.find(e=>e.id===test.effectId),domain=domains.get(test.effectId);
-     return !!prior&&!!domain&&(op.scope==='target'||prior.scope!=='target')&&test.outcomes.every(v=>domain.includes(v));
+     return !!prior&&!!domain&&(op.scope==='target'||prior.scope!=='target')&&(prior.recipientGroup===undefined||prior.recipientGroup===op.recipientGroup)&&test.outcomes.every(v=>domain.includes(v));
     })){fail(op.id,'invalid-outcome-edge','Gate needs earlier compatible producer');continue;}
    }
    if(op.scope==='target'&&(multi||explicitEach)&&!fanout){
@@ -146,7 +156,7 @@ export class PrimitiveNativeRegistry<S,A>{
    }
     const contract=this.contracts.get(op.type);
    if(!contract){fail(op.id,'missing-native-handler','No native binding for '+op.type);continue;}
-   if(contract.maxPlanOccurrences!==undefined&&(operationCounts.get(op.type)??0)>contract.maxPlanOccurrences){fail(op.id,'unsupported-effect-batching','Multiple leaf occurrences need a reviewed shared effect settlement');continue;}
+   if(contract.maxPlanOccurrences!==undefined&&(operationCounts.get(countKey(op))??0)>contract.maxPlanOccurrences){fail(op.id,'unsupported-effect-batching','Multiple leaf occurrences need a reviewed shared effect settlement');continue;}
    if(op.scope==='target'&&contract.handler.targetScoped!==true){fail(op.id,'unsupported-target-handler','Native target scope not declared');continue;}
    if(op.scope==='target'&&(multi||explicitEach)&&contract.fanout!=='independent'){
     fail(op.id,'unsupported-native-fanout','Native handler has no independent target fanout contract');continue;
@@ -158,7 +168,7 @@ export class PrimitiveNativeRegistry<S,A>{
     const bound=contract.bind(occurrence,review,authority,prior,lifetimeProducer);
     if(bound.ok===false){fail(op.id,'native-binding-rejected',bound.reason);return false;}
     if(!isRecord(bound.data)||!isJson(bound.data)){fail(op.id,'invalid-native-data','Nonserializable native binding');return false;}
-    effects.push({id,type:contract.handler.type,scope:op.scope,data:bound.data,...(gate?{when:gate}:{}),...(read?{read}:{})});
+    effects.push({id,type:contract.handler.type,scope:op.scope,...(op.recipientGroup?{recipientGroup:op.recipientGroup}:{}),...(op.selectedBy?{selectedBy:op.selectedBy}:{}),data:bound.data,...(gate?{when:gate}:{}),...(read?{read}:{})});
     if(contract.independentOfEmptyOutcome&&!gate&&!read)independentOfEmptyOutcome.add(id);
     return true;
    };
@@ -168,7 +178,7 @@ export class PrimitiveNativeRegistry<S,A>{
     const native=prior&&this.contracts.get(prior.type)?.handler;
     const guard=prior?.when&&validEffectOutcomeGate(prior.when)?effectOutcomeTests(prior.when):[];
     const tests=when?effectOutcomeTests(when):[];
-    if(!prior||!isNonemptyString(output)||!native?.numericOutputs?.includes(output)||!contract.handler.numericInput||
+    if(!prior||prior.recipientGroup!==undefined&&prior.recipientGroup!==op.recipientGroup||prior.selectedBy!==undefined&&prior.selectedBy!==op.selectedBy||!isNonemptyString(output)||!native?.numericOutputs?.includes(output)||!contract.handler.numericInput||
       prior.scope!==op.scope&&!(prior.scope==='target'&&op.scope==='action'&&!multi)&&!(prior.type==='roll.shared-amount'&&prior.scope==='action'&&op.scope==='target'&&output==='rolled-amount')||
       !guard.every(g=>tests.some(t=>t.effectId===g.effectId&&t.outcomes.every(v=>g.outcomes.includes(v))))){
      fail(op.id,'unsupported-numeric-edge','Prior numeric value requires exact reachable native occurrence and scope');continue;
@@ -182,13 +192,13 @@ export class PrimitiveNativeRegistry<S,A>{
     const id=op.data.producerId,prior=isNonemptyString(id)?grantProducers.get(id):undefined;
     const guard=prior?.when&&validEffectOutcomeGate(prior.when)?effectOutcomeTests(prior.when):[];
     const tests=when?effectOutcomeTests(when):[];
-    if(!prior||!contract.lifetimeInput||!('producerType' in contract.lifetimeInput?prior.type===contract.lifetimeInput.producerType:contract.lifetimeInput.producerTypes.includes(prior.type))||prior.scope!=='target'||op.scope!=='target'||!effects.some(e=>e.id===prior.id)||!guard.every(g=>tests.some(t=>t.effectId===g.effectId&&t.outcomes.every(v=>g.outcomes.includes(v))))){fail(op.id,'unsupported-lifetime-edge','Lifetime requires a reachable prior grant on the same recipient');continue;}
+    if(!prior||prior.recipientGroup!==undefined&&prior.recipientGroup!==op.recipientGroup||prior.selectedBy!==undefined&&prior.selectedBy!==op.selectedBy||!contract.lifetimeInput||!('producerType' in contract.lifetimeInput?prior.type===contract.lifetimeInput.producerType:contract.lifetimeInput.producerTypes.includes(prior.type))||prior.scope!=='target'||op.scope!=='target'||!effects.some(e=>e.id===prior.id)||!guard.every(g=>tests.some(t=>t.effectId===g.effectId&&t.outcomes.every(v=>g.outcomes.includes(v))))){fail(op.id,'unsupported-lifetime-edge','Lifetime requires a reachable prior grant on the same recipient');continue;}
     if(emit(op.id,when,undefined,undefined,prior))grantProducers.set(op.id,occurrence);
    }else if(Object.hasOwn(op.data,'producerId')){
     const id=op.data.producerId;
     const prior=isNonemptyString(id)?producers.get(id):undefined,domain=prior?domains.get(prior.id):undefined;
     const spec=contract.degreeInput;
-    if(!prior||!spec||!domain||prior.type!==spec.producerType||prior.scope!==op.scope||
+    if(!prior||prior.recipientGroup!==undefined&&prior.recipientGroup!==op.recipientGroup||!spec||!domain||prior.type!==spec.producerType||prior.scope!==op.scope||
        contract.handler.outcomes||domain.length!==spec.outcomes.length||!spec.outcomes.every(d=>domain.includes(d))){
      fail(op.id,'unsupported-value-edge','Only declared finite compatible prior degree bindings supported');continue;
     }

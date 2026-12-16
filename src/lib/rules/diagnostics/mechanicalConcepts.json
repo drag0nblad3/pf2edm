@@ -1611,7 +1611,17 @@
   },
   {
     "id": "composition.choice",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/core/nativeActionChoice.ts",
+      "symbol": "nativeActionChoice"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: native choice registration",
+      "src/lib/rules/integration/strikeWindows.ts: mid-action critical specialization choices",
+      "scripts/campaign-sim/encounter.ts: headless required choice policy"
+    ]
   },
   {
     "id": "composition.predicate",
@@ -2668,5 +2678,63 @@
       "src/lib/rules/integration/nativePrimitiveDamage.ts: successful hit branch grants timed mark",
       "src/lib/rules/integration/combatDamage.ts: positive settled damage type triggers ordinary magical healing"
     ]
+  },
+  {
+    "id": "composition.recipient-groups",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/effectRegistry.ts",
+      "symbol": "EffectRegistry"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts"
+  },
+  {
+    "id": "composition.recipient-selection",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/core/nativeTargetSelection.ts",
+      "symbol": "nativeTargetSelection"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/primitiveSpellBinding.ts: registers native target selection with authoritative live candidate eligibility",
+      "src/lib/rules/core/effectRegistry.ts: filters downstream target occurrences by selected recipient receipt",
+      "src/components/CombatBoardTokensLayer.tsx: highlights and selects current offered target IDs",
+      "src/components/TacticalCombatBoard.tsx: maps token and tile selection to current native window choice"
+    ]
+  },
+  {
+    "id": "composition.independent-area-groups",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/atomicSpellTargetPlan.ts",
+      "symbol": "planAtomicSaveAreaGroups"
+    },
+    "testCandidate": "tests/rules-atomic-strike.primitive-spell-area.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/compiledSpellRequests.ts: reviewed coordinate-only requests",
+      "src/lib/rules/integration/atomicSpellEffect.ts: authoritative geometry, group roster and per-group cover",
+      "src/lib/rules/integration/primitiveSpellBinding.ts: native save/damage binding",
+      "src/components/TacticalCombatBoard.tsx: sequential confirmation and undo",
+      "src/components/executeLegacyBoardSpell.ts: exclusive native dispatch; no published profile yet"
+    ]
+  },
+  {
+    "id": "composition.repeated-target-occurrences",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/effectRegistry.ts",
+      "symbol": "effectOccurrenceKey"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts"
+  },
+  {
+    "id": "composition.chain-recipient-selection",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/core/nativeTargetSelection.ts",
+      "symbol": "nativeTargetSelection"
+    },
+    "testCandidate": "tests/rules-effect-composition.test.ts"
   }
 ]
