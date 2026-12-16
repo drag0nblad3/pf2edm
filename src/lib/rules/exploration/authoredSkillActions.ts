@@ -34,6 +34,8 @@ function classChoiceAllowed(actor:CharacterSheet,choice:Choice):boolean{
  return actor.className.trim().toLowerCase()==='inventor'&&!isDniFeat('Reverse Engineer',reverseEngineerSource)&&
   actor.feats.some(f=>f.category==='Class'&&ownsActionSource({...actor,feats:[f]},reverseEngineerSource,2));
 }
+const sevenChanges={skill:'performance',minimumRank:0,source:'feats:sleWJp0dtIuZ3DPq',ancestry:{trait:'kitsune',feat:'Seven Changes Performance'}} as const;
+const primalDirection={skill:'nature',minimumRank:0,source:'feats:XAsPe0mfxfQpgvCR',ancestry:{trait:'dragonblood',feat:'Primal Dragonblood'}} as const;
 const tricksterRequest={skill:'deception',minimumRank:0,source:'feats:b3IZNsY9nQR8u3Y5',ancestry:{trait:'fadrim',feat:'Trickster Fadrim'}} as const;
 const courtly={skill:'society',minimumRank:2,source:'feats:JtjnFsOToBLnSRO9'} as const;
 const unified={skill:'arcana',minimumRank:8,source:'feats:hrq3NOpS6148aVY1',minimumLevel:15} as const;
@@ -116,7 +118,13 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  const bardAction=action==='make-impression'||action==='make-impression-noble'?'make-an-impression':
   action==='impersonate-simple'||action==='impersonate-noble-simple'?'impersonate':action;
  const performance=bardAction&&bardAuthoredPerformance({side:'pc',className:actor.className,level:actor.level,feats:actor.feats,playerSubclass:actor.subclass,playerSpecials:actor.specials},bardAction,h.skill);
- const choices:Choice[]=[{skill:h.skill,minimumRank:rule.minimumRank},...(performance?[{skill:'performance',minimumRank:0} as const]:[]),...(rule.substitutions??[]),...(exhortFaithfulEligible(actor,h)?[{skill:'religion',minimumRank:4} as const]:[])];
+ // These substitutions require the actual action and, for wilderness navigation,
+ // a declared natural environment rather than a generic settlement check.
+ const ancestryChoices:Choice[]=[
+  ...(['impersonate-simple','impersonate-noble-simple','impersonate-faith','impersonate-secret-society'].includes(action??'')?[sevenChanges]:[]),
+  ...(action==='sense-direction'&&h.terrain&&h.inSettlement!==true?[primalDirection]:[]),
+ ];
+ const choices:Choice[]=[{skill:h.skill,minimumRank:rule.minimumRank},...ancestryChoices,...(performance?[{skill:'performance',minimumRank:0} as const]:[]),...(rule.substitutions??[]),...(exhortFaithfulEligible(actor,h)?[{skill:'religion',minimumRank:4} as const]:[])];
  return [...new Set(choices.filter(c=>actor.skills?.[c.skill]&&classChoiceAllowed(actor,c)&&
   (c.requiresRanks??[]).every(r=>(effectiveExplorationSkillRank(actor,r.skill)??0)>=r.rank)&&
   (c.source?((effectiveExplorationSkillRank(actor,c.skill)??0)>=c.minimumRank&&ownsActionSource(actor,c.source,c.minimumLevel)):!c.minimumRank||canAttemptSkillAction(actor,effectiveExplorationSkillRank(actor,c.skill),c.minimumRank))).map(c=>c.skill))];
@@ -192,6 +200,13 @@ export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSh
   shared.push({source:woodcraft.sourceId,from:'criticalFailure',to:'failure'},{source:woodcraft.sourceId,from:'success',to:'criticalSuccess'});
  }
  const action=baseAuthoredSkillAction(h.checkAction);
+ const ancestryDegreeRows=[
+  {feat:'Adroit Manipulation',sourceId:'feats:Ugw1zZStQhg6iz8h',trait:'halfling',applies:action==='pick-a-lock'&&skill==='thievery',from:'success',to:'criticalSuccess'},
+  {feat:'Pelagic Aptitude',sourceId:'feats:Y8c8hAyjNAiqgxAO',trait:'azarketi',applies:action==='sense-direction'&&skill==='survival'&&h.terrain==='aquatic',from:'criticalFailure',to:'failure'},
+  {feat:'Earned Glory',sourceId:'feats:nfERPRCITBp970HO',trait:'aiuvarin',applies:['make-impression','make-impression-noble'].includes(action??'')&&skill==='performance'&&h.targetTraits?.some(t=>t.trim().toLowerCase()==='elf')===true,from:'criticalFailure',to:'failure'},
+ ] as const;
+ for(const row of ancestryDegreeRows)if(row.applies&&matchesAncestryFeat([row.trait],actor.ancestry,actor.heritage)&&ownedFixedAncestrySource(actor.feats,actor.level,row,links.revision))
+  shared.push({source:row.sourceId,from:row.from,to:row.to});
  const visitor={feat:'Esteemed Visitor',sourceId:'feats:gC5EnlP38t1vTlWt'};
  if(skill==='diplomacy'&&h.inSettlement===true&&['make-impression','make-impression-noble','gather-information'].includes(action??'')&&matchesAncestryFeat(['shoony'],actor.ancestry,actor.heritage)&&ownedFixedAncestrySource(actor.feats,actor.level,visitor,links.revision))
   shared.push({source:visitor.sourceId,from:'criticalFailure',to:'failure'});

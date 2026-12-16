@@ -34,6 +34,7 @@ const roots={
  mountain:{feat:'Mountain Strategy',sourceId:'feats:UFn85K7uDsZj5Hep',trait:'dwarf',minimumLevel:1},
  demon:{feat:'Demonbane Warrior',sourceId:'feats:ng9H9flz4H6agiiV',trait:'elf',minimumLevel:1},
  button:{feat:'Shiny Button Eyes',sourceId:'feats:eZsMl6rx8Bv6Ccnp',trait:'poppet',minimumLevel:1},
+ eyeTreasure:{feat:'Eye for Treasure',sourceId:'feats:nB8BD9rIg9hfFGns',trait:'dwarf',minimumLevel:1},
  fang:{feat:'Fang Sharpener',sourceId:'feats:FnGOkNyLF4w3FyqZ',trait:'goblin',minimumLevel:1},
  bloody:{feat:'Bloody Blows',sourceId:'feats:JvTSfyCkG70bmY7f',trait:'orc',minimumLevel:5},
 } as const satisfies Record<string,Root>;
@@ -198,4 +199,10 @@ export function ancestryConditionSkillModifiers(actor:Owner,skill:string,conditi
  return conditionSkillGrants.filter(row=>owns(actor,row)&&row.groups.some(group=>
   (group.skills as readonly string[]).includes(skill)&&conditions.some(c=>(group.conditions as readonly string[]).includes(c.name)&&(c.value??1)>0)))
   .map(row=>modifier(row,1));
+}
+
+/** Apply only to a real Crafting Recall Knowledge check, not crafting items,
+ * identifying magic, ordinary statistics, or a different selected skill. */
+export function ancestrySkillActionModifiers(actor:Owner,skill:string,action?:string):NumericModifier[]{
+ return skill==='crafting'&&(action==='recall-knowledge'||action?.startsWith('recall-knowledge-'))&&owns(actor,roots.eyeTreasure)?[modifier(roots.eyeTreasure,1)]:[];
 }
