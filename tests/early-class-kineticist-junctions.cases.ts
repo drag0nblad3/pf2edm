@@ -278,3 +278,51 @@ for(const element of ['earth','metal'] as const){
   }
  }
 }
+
+import {woodCriticalBlastCondition,waterCriticalBlastSplash} from '../src/lib/rules/integration/kineticistJunctions';
+import {conditionInteractChoices,conditionInteractRequest} from '../src/lib/rules/integration/conditionInteractRecovery';
+for(const element of ['air','water','wood'] as const){
+ const label=element[0].toUpperCase()+element.slice(1);
+ const before=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:label+' Gate'});
+ const choice=kineticistThresholdOptions(before).find(x=>x.startsWith('Expand: '+label+' critical — '));assert.ok(choice);
+ const settled=settleKineticistFork(before,{...before,level:5},choice)!;assert.ok(settled);
+ const parent={...settled.children[0],id:'threshold-'+element+'-critical',name:"Gate's Threshold",publishedFeatSourceId:THRESHOLD_PARENT,extra:choice};
+ const pc={...settled.character,feats:[...settled.character.feats,parent,...settled.children]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:1,y:1,zFt:0};
+ assert.equal(ownsCriticalBlastJunction(actor,element),true);
+ const target={...actor,id:element+'-crit-target',side:'enemy' as const,x:3,y:1,ac:5,currentHp:100,maxHp:100,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,traits:[]};
+ const neighbor={...target,id:element+'-splash-neighbor',x:3,y:2};
+ const far={...target,id:element+'-far',x:7,y:6};
+ const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const type=element==='air'?'electricity':'bludgeoning';
+ const requestId='critical-junction:'+element;
+ const initial=initialCombatantSnapshot([actor,target,neighbor,far]);
+ const result=routeNativeBlast(initial,requestId,actor.id,target.id,{element,damageType:type,mode:'ranged',cost:1,channel:false},g,{next:()=>0.99});
+ assert.equal(result.kind,'native');if(result.kind!=='native')throw Error('Blast unavailable');
+ assert.equal(result.result.status,'completed');
+ const state=result.result.snapshot.state,victim=state.find(c=>c.id===target.id)!;
+ assert.equal(state.find(c=>c.id===actor.id)?.actionsRemaining,2);
+ assert.equal(state.find(c=>c.id===far.id)?.currentHp,100);
+ if(element==='air'){
+  assert.equal(victim.x,5);assert.equal(victim.y,1);
+ }else if(element==='water'){
+  assert.equal(waterCriticalBlastSplash(actor,element,'criticalSuccess',2),4);
+  assert.equal(waterCriticalBlastSplash(actor,element,'success',2),0);
+  assert.equal(victim.currentHp,64); // 2d8 max, doubled, plus 4 splash
+  assert.equal(state.find(c=>c.id===neighbor.id)?.currentHp,96);
+ }else{
+  assert.equal(woodCriticalBlastCondition(actor,element,'criticalSuccess',{...target,traits:['incorporeal']},g.tileMap,requestId),undefined);
+  assert.equal(woodCriticalBlastCondition(actor,element,'success',target,g.tileMap,requestId),undefined);
+  const root=conditionInteractChoices(victim).find(k=>k.name==='Immobilized');assert.ok(root);
+  assert.equal(root.spellDC,10);
+  const ready=initialCombatantSnapshot(state.map(c=>c.id===victim.id?{...c,actionsRemaining:3,skills:{...c.skills,athletics:0}}:c));
+  const recovery=conditionInteractRequest('root-removal',victim.id,root.applicationId!);
+  const recoveryGeometry={encounter,tileMap:g.tileMap,strike:{...g,turnOwnerId:victim.id}};
+  const failed=dispatchCombatAction(ready,recovery,0,recoveryGeometry,{next:()=>0.01});
+  assert.equal(failed.snapshot.state.find(c=>c.id===victim.id)?.actionsRemaining,2);
+  assert.ok(conditionInteractChoices(failed.snapshot.state.find(c=>c.id===victim.id)!).some(k=>k.applicationId===root.applicationId));
+  const success=dispatchCombatAction(ready,recovery,0,recoveryGeometry,{next:()=>0.99});
+  assert.equal(success.snapshot.state.find(c=>c.id===victim.id)?.actionsRemaining,2);
+  assert.ok(!success.snapshot.state.find(c=>c.id===victim.id)?.conditions.some(k=>k.applicationId===root.applicationId));
+ }
+}
