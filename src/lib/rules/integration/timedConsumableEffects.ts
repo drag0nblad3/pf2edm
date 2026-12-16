@@ -24,7 +24,7 @@ export function reviewedTimedFoodSource(id:string|undefined){
  if(!id||!Object.hasOwn(definitions,id))return false;
  const def=definitions[id],source=lookupEquipment(id);
  return !!def.foodEvidence&&def.category==='other'&&source?.type==='consumable'&&source.category==='other'&&source.license==='ORC'&&source.usage==='held-in-one-hand'&&source.t.includes('consumable')&&
-  (source.stats.uses as {max?:number}|undefined)?.max===1&&/^Activate ?1 \(manipulate\)\n/.test(source.d)&&source.d.includes(def.foodEvidence);
+  (source.stats.uses as {max?:number}|undefined)?.max===1&&(/^Activate ?1 \(manipulate\)\n/.test(source.d)||def.implicitLozengeActivation===true&&source.t.includes('lozenge')&&source.d.startsWith('This chewy ginger candy'))&&source.d.includes(def.foodEvidence);
 }
 export function preventiveDoseEffect(item:ConsumableItem){
  const id=item.equipmentSourceId,def=id&&Object.hasOwn(definitions,id)?definitions[id]:undefined;
@@ -63,6 +63,15 @@ function reviewedGrant(c:ConditionInstance){
  const absolute=Number.isSafeInteger(c.expiresAtSeconds)&&c.expiresAtSeconds!>=0&&c.durationRounds===undefined&&c.expiresAt===undefined&&c.expiresOnId===undefined;
  const rounds=c.expiresAtSeconds===undefined&&Number.isSafeInteger(c.durationRounds)&&c.durationRounds!>0&&c.durationRounds!<=def.seconds/6&&c.expiresAt==='start'&&!!c.expiresOnId;
  if(absolute||rounds&&!def.drakeheart&&!def.deadweight&&!def.energy&&!def.retaliation&&!def.waterBreathing&&!def.flySpeed&&!def.stoneFist)return def;
+}
+/** The same physical mouth slot is shared by all reviewed active lozenges.
+ * Source identity and the live grant are authoritative, not a mutable stock trait. */
+export function reviewedLozengeSource(id:string|undefined):boolean{
+ return reviewedTimedFoodSource(id)&&!!lookupEquipment(id!)?.t.includes('lozenge');
+}
+export function activeReviewedLozenge(c:ConditionInstance,nowSeconds?:number):boolean{
+ return !!reviewedGrant(c)&&reviewedLozengeSource(c.sourceId)&&
+  (nowSeconds===undefined||c.expiresAtSeconds===undefined||c.expiresAtSeconds>nowSeconds);
 }
 /** An independently proven elapsed interval can exhaust a reviewed dose
  * even when the absolute campaign clock is unavailable. For long absolute
