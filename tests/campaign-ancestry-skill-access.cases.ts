@@ -317,6 +317,48 @@ for(const h of [subsist,{...subsist,checkAction:'cover-tracks' as const}]){
  assert.equal(resolveExplorationAttempt({...h,dc:30}, {...check,dc:30},()=>2)?.check?.degree,'failure');
  assert.ok(!authoredDegreeAdjustments({...h,terrain:'plains'},woodcraft,'survival').some(d=>d.source==='feats:Y1bEisU8jVCsIYk3'));
 }
+// Explicit authored context is not a blanket trait bonus or a passive DC change.
+const swimmer={...ancestryActor('Athamaru','Other','Decisive Swimmer'),skills:{...faun.skills,athletics:{modifier:9,profRank:2 as const},diplomacy:{modifier:1,profRank:0 as const}}};
+const dispute:ExplorationHotspot={...request,targetTraits:['amphibious'],socialContext:{settlingDisputeWithPerson:true}};
+assert.equal(resolveExplorationCheck(dispute,[swimmer],'auto')?.actionSkill,'athletics');
+for(const h of [{...dispute,socialContext:undefined},{...dispute,targetTraits:['humanoid']},{...dispute,checkAction:'make-impression' as const}])
+ assert.ok(!authoredSkillChoices(h,swimmer,undefined).includes('athletics'));
+assert.ok(!authoredSkillChoices(dispute,{...swimmer,feats:[]},undefined).includes('athletics'));
+assert.ok(!authoredSkillChoices(dispute,{...swimmer,skills:{...swimmer.skills,athletics:{modifier:1,profRank:0}}},undefined).includes('athletics'));
+const official={...ancestryActor('Kobold','Heavenscribe Kobold','Friend of the Family'),level:5,feats:[{...classifyImportedFeat('Friend of the Family','Ancestry',5),slot:'Ancestry Feat 5'}]};
+const officialScene:ExplorationHotspot={...request,socialContext:{targetRole:'official'}};
+assert.equal(resolveExplorationCheck(officialScene,[official],'auto')?.modifier,(resolveExplorationCheck(officialScene,[{...official,feats:[]}],'auto')?.modifier??0)+2);
+assert.deepEqual(ancestrySocialModifiers({...official,heritage:'Other'},'diplomacy','request',[],officialScene.socialContext),[]);
+assert.deepEqual(ancestrySocialModifiers(official,'diplomacy','request',[]),[]);
+assert.deepEqual(ancestrySocialModifiers({...official,level:4},'diplomacy','request',[],officialScene.socialContext),[]);
+const beauty=ancestryActor('Nymph','Other','Otherworldly Beauty');
+const beautyContext={visibleActorIds:[beauty.id]};
+assert.equal(ancestrySocialModifiers(beauty,'diplomacy','make-impression',[],beautyContext)[0]?.value,1);
+assert.deepEqual(ancestrySocialModifiers(beauty,'diplomacy','make-impression',[],{visibleActorIds:['different-actor']}),[]);
+assert.deepEqual(ancestrySocialModifiers(beauty,'diplomacy','request',[],beautyContext),[]);
+const watchful=ancestryActor('Halfling','Other','Watchful Halfling');
+const sense:ExplorationHotspot={...impression,skill:undefined,checkAction:'sense-motive',isSecret:true,socialContext:{detectingInfluence:'possession'}};
+const watching=resolveExplorationCheck(sense,[watchful],'auto'),unwatching=resolveExplorationCheck(sense,[{...watchful,feats:[]}],'auto');
+assert.ok(watching&&unwatching);
+assert.equal(watching.modifier,unwatching.modifier+2);
+assert.equal(resolveExplorationCheck({...sense,socialContext:undefined},[watchful],'auto')?.modifier,unwatching.modifier);
+const disguises=[
+ [ancestryActor('Human','Fadrim','Auf Fadrim'),'feats:IfBhcpCX8WZSP1qP',2,{apparentAncestry:'Human',concealsFeyLineage:true}],
+ [{...ancestryActor('Strix','Other','Feathered Cloak'),level:5,feats:[{...classifyImportedFeat('Feathered Cloak','Ancestry',5),slot:'Ancestry Feat 5'}]},'feats:zwqawaXccARDV0jL',2,{apparentAncestry:'Human'}],
+ [ancestryActor('Leshy','Peachchild Leshy','Childlike Plant'),'feats:rypk6QBqwz9biJuF',4,{apparentAncestry:'Human'}],
+ [ancestryActor('Human','Aiuvarin','Round Ears'),'feats:ecJms2jtd6cZ5rQK',4,{apparentAncestry:'Human',concealsElvenLineage:true}],
+] as const;
+for(const [pc,source,value,appearance] of disguises){
+ const socialContext={selfDisguise:{actorId:pc.id,...appearance}};
+ const h:ExplorationHotspot={...lock,skill:'deception',checkAction:'impersonate-simple',socialContext};
+ assert.equal(authoredSkillModifiers(h,pc,'deception').find(m=>m.source===source)?.value,value);
+ assert.ok(!authoredSkillModifiers({...h,socialContext:undefined},pc,'deception').some(m=>m.source===source));
+ assert.ok(!authoredSkillModifiers({...h,checkAction:'lie'},pc,'deception').some(m=>m.source===source));
+ assert.ok(!authoredSkillModifiers({...h,socialContext:{selfDisguise:{...socialContext.selfDisguise,actorId:'other'}}},pc,'deception').some(m=>m.source===source));
+ assert.ok(!authoredSkillModifiers(h,{...pc,feats:[]},'deception').some(m=>m.source===source));
+}
+const officialDialogue={id:'official-context',label:'Request',skill:'diplomacy' as const,checkAction:'request' as const,dc:15,outcomes:{success:'Agrees'},socialContext:{targetRole:'official' as const}};
+assert.equal(resolveDialogueAttempt(officialDialogue,[official],'auto',()=>10)?.check.total,resolveDialogueAttempt({...officialDialogue,socialContext:undefined},[official],'auto',()=>10)!.check.total+2);
 const empath={...animalSpeaker,ancestry:'Human',heritage:'Versatile Human',level:5,feats:[{...classifyImportedFeat('Empathy Incarnate','Ancestry',5),slot:'Ancestry Feat 5'}]};
 assert.equal(resolveExplorationCheck(impression,[empath],'auto')?.dc,13);
 assert.equal(resolveExplorationCheck(request,[empath],'auto')?.dc,13);
