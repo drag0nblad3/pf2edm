@@ -491,3 +491,26 @@ verifyPassiveConcealment(lockActor);
   assert.equal(picked!.modifier,other!.modifier+1);
   assert.equal(resolveExplorationCheck(dance,[{...actor,feats:[]}],'auto')?.actionSkill,'performance');
  }
+// Sacred Wilds Oath: both ordinary and animal communication impressions
+// must use the same typed candidate, without granting it on simple requests.
+{
+ const exact=(name:string,id:string,level:number)=>({...classifyImportedFeat(name,'Archetype',level),publishedFeatSourceId:id,sourceLink:undefined});
+ const root=exact('Spirit Warrior Dedication','feats:lxfVXvlOK8id3MqA',2);
+ const oath=exact('Sacred Wilds Oath','feats:ZXkVo5iTTT8Uc8jv',4);
+ const actor={...lockActor,level:4,feats:[root,oath],lores:[],skills:{...lockActor.skills,diplomacy:{profRank:2 as const,modifier:8}}};
+ const baseline={...actor,feats:[]};
+ const h:ExplorationHotspot={id:'sacred-beast',label:'Calm the beast',description:'An authored opportunity to speak',skill:'diplomacy',targetTraits:['beast'],dc:20,outcomes:{success:'Impressed',failure:'Not impressed'}};
+ const ordinary={...h,checkAction:'make-impression' as const};
+ const animal={...h,animalEmpathy:{action:'make-impression' as const,minutes:1}};
+ const request={...animal,animalEmpathy:{action:'simple-request' as const,minutes:1}};
+ const requestCheck=resolveExplorationCheck(request,[actor],'auto')!;
+ assert.ok(requestCheck);
+ assert.equal(resolveExplorationCheck(ordinary,[actor],'auto')?.modifier,resolveExplorationCheck(ordinary,[baseline],'auto')!.modifier+2);
+ assert.equal(resolveExplorationCheck(animal,[actor],'auto')?.modifier,requestCheck.modifier+2);
+ assert.equal(resolveExplorationCheck({...animal,targetTraits:['animal']},[actor],'auto')?.modifier,requestCheck.modifier);
+ assert.equal(resolveExplorationCheck(animal,[{...actor,feats:[oath]}],'auto'),undefined);
+ assert.equal(resolveExplorationCheck(animal,[{...actor,feats:[root,{...oath,publishedFeatSourceId:'feats:forged'}]}],'auto'),undefined);
+ assert.equal(resolveExplorationCheck(animal,[{...actor,level:3}],'auto'),undefined);
+ assert.equal(resolveExplorationCheck({...animal,targetTraits:['fey']},[actor],'auto')?.modifier,requestCheck.modifier+2);
+ assert.equal(resolveExplorationCheck({...animal,targetTraits:['kami']},[actor],'auto')?.modifier,requestCheck.modifier+2);
+}
