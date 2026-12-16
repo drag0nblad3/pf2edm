@@ -32,11 +32,11 @@ const extra:EnemyAbility={...dog.ability,description:dog.ability.description+' I
 assert.deepEqual(abilityGreenlightIssues({...dog.actor,abilities:[extra]},extra,dog.encounter),['Text beyond the rider clause']);
 
 // A rider the native damage plan does not apply is observed, not assumed:
-// an altered pack-animal record fails the reviewed-source check, so the
-// Strike deals no extra damage and the probe blocks it.
+// an altered pack-animal record now fails source ownership before it can
+// project a damage rider; the probe must block it.
 const altered:EnemyAbility={...dog.ability,description:dog.ability.description.replace('1d4','1d6')};
 const issues=abilityGreenlightIssues({...dog.actor,abilities:dog.actor.abilities!.map(a=>a===dog.ability?altered:a)},altered,dog.encounter);
-assert.ok(issues?.length&&issues.every(i=>/rider delta 0, expected 12/.test(i)),String(issues));
+assert.deepEqual(issues,['Rider not projected on the spawned actor']);
 
 // Abilities outside every primitive family keep their prior census disposition.
 const other:EnemyAbility={...dog.ability,name:'Scent',ruleSlug:'scent'};
