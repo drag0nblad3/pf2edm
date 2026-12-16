@@ -169,6 +169,8 @@ export interface Combatant {
   armorClassBasis?: import('../../lib/rules/resolution/armorClass').ArmorClassBasis;
   /** Single verified worn armor category projected from encounter inventory. */
   wornArmorCategory?: 'unarmored'|'light'|'medium'|'heavy';
+  /** Verified worn chain armor specialization; separate from IWR. */
+  chainSpecializationReduction?:number;
   /** Native builder Speed excludes class status modifiers. Imported or opaque totals do not authorize this adjustment. */
   nativeClassLandSpeed?: 'unarmored-monk' | 'barbarian' | 'swashbuckler';
   /** Builder base Speed excludes live archetype status bonuses. Imported or older opaque totals do not authorize another bonus. */

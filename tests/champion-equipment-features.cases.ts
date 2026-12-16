@@ -42,3 +42,23 @@ const dealt=applyCombatDamage([armoredActor],{targetId:armoredActor.id,rawDamage
 assert.equal(dealt.damage,8);
 const stowed={...seventh,inventory:seventh.inventory?.map(i=>i.category==='armor'?{...i,carryState:'stowed' as const}:i)};
 assert.deepEqual(championArmorSpecializationResistances(stowed),[]);
+
+import {chainSpecializationLimit,championChainSpecialization} from '../src/lib/rules/progression/armorSpecialization';
+import {boundedCriticalDamageReduction} from '../src/lib/rules/resolution/weaponDamage';
+import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+assert.equal(chainSpecializationLimit('chain','medium',0),4);
+assert.equal(chainSpecializationLimit('chain','heavy',2),8);
+assert.equal(chainSpecializationLimit('chain','light',2),0);
+assert.equal(boundedCriticalDamageReduction(2,2,4),2);
+assert.equal(boundedCriticalDamageReduction(10,2,4),4);
+assert.equal(boundedCriticalDamageReduction(10,1,4),0);
+const chain=buildCharacterSheetFromDraft({...createRecommendedDraft('Champion',7),armorId:'chain_mail',selectedFeats:[],attachCompanion:false});
+assert.equal(championChainSpecialization(chain),4);
+const chainActor=initializeCombatants([chain],encounter,[]).find(c=>c.side==='pc')!;
+assert.equal(chainActor.chainSpecializationReduction,4);
+const defender={...chainActor,id:'chain-defender'};
+const plain={...defender,chainSpecializationReduction:undefined};
+const crit=planStrikeDamage(divineActor,plain,dagger,[divineActor,plain],1,true,false,false,undefined,sides=>sides);
+const reduced=planStrikeDamage(divineActor,defender,dagger,[divineActor,defender],1,true,false,false,undefined,sides=>sides);
+assert.equal(crit.baseDmg-reduced.baseDmg,4);
+assert.equal(planStrikeDamage(divineActor,defender,dagger,[divineActor,defender],1,false,false,false,undefined,sides=>sides).baseDmg,planStrikeDamage(divineActor,plain,dagger,[divineActor,plain],1,false,false,false,undefined,sides=>sides).baseDmg);
