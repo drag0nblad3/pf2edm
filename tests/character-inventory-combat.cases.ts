@@ -87,6 +87,17 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  assert.equal(planBattleMedicine(medic,{...patient,x:8},grid,1,0,20,false,()=>{throw Error('out of reach must not roll');}).ok,false);
  assert.equal(planBattleMedicine(medic,patient,grid,1,0,30,false,()=>{throw Error('invalid DC must not roll');}).ok,false);
  assert.equal(previewBattleMedicine({...medic,heldWeaponHands:{weapon:2}},patient,grid,1,0).ok,false);
+ // Shielded Recovery is a scoped Medicine exception, not a free-hand grant.
+ const shielded={...medic,className:'Commander',shield:{name:'Steel Shield'} as NonNullable<typeof medic.shield>,shieldHeld:true,heldWeaponHands:{weapon:1},feats:[...medic.feats,classifyImportedFeat("Officer's Medical Training",'Class',1),classifyImportedFeat('Shielded Recovery','Class',4)]};
+ assert.equal(previewBattleMedicine(shielded,patient,grid,1,0).ok,true);
+ assert.equal(previewBattleMedicine({...shielded,className:'Fighter'},patient,grid,1,0).ok,false);
+ assert.equal(previewBattleMedicine({...shielded,level:3},patient,grid,1,0).ok,false);
+ assert.equal(previewBattleMedicine({...shielded,feats:medic.feats},patient,grid,1,0).ok,false);
+ assert.equal(previewBattleMedicine({...shielded,shield:undefined},patient,grid,1,0).ok,false);
+ assert.equal(previewBattleMedicine({...shielded,heldWeaponHands:{weapon:2}},patient,grid,1,0).ok,false);
+ assert.equal(previewBattleMedicine({...shielded,carriedItems:stowedActor.carriedItems},patient,grid,1,0).ok,false);
+ assert.equal(previewBattleMedicine({...shielded,feats:shielded.feats.map(f=>f.name==='Shielded Recovery'?{...f,publishedFeatSourceId:'feats:forged'}:f)},patient,grid,1,0).ok,false);
+
  // Use initialized combatants for the registered resolver, not the
  // minimal planner fixture. Native costs and actual HP are journaled.
  const encounter:CombatEncounterData={id:'native-medicine',title:'Medicine',subtitle:'Fixture',description:'Treatment',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,terrainTiles:[],pcSpawns:[{x:1,y:1},{x:2,y:1}],ambientLight:'bright',enemies:[]};
