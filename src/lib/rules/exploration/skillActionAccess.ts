@@ -1,3 +1,5 @@
+import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
+import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {isDniFeat} from '../../compendium/contentDni';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {CharacterSheet,ImportedFeat,SkillKey} from '../../../types/pf2e';
@@ -15,7 +17,16 @@ const trainedActionPermissionSources:ReadonlySet<string>=new Set([
  'feats:KcbSxOPYC5CUqbZQ', // Clever Improviser
  'feats:73JyUrJnH3nOQJM5', // Ceremony of Knowledge
 ]);
-export type SkillActionOwner={id?:string;level?:number;feats?:readonly ImportedFeat[];side?:string};
+export type SkillActionOwner={id?:string;level?:number;feats?:readonly ImportedFeat[];side?:string;ancestry?:string;heritage?:string;playerAncestry?:string;playerHeritage?:string;masterCombatantId?:string};
+const ingenuity={feat:'Halfling Ingenuity',sourceId:'feats:jNrpvEqfncdGZPak'};
+const halflingLuck={feat:'Halfling Luck',sourceId:'feats:ZbRVqf14RTJJIZXG'};
+function ownsHalflingIngenuity(owner:SkillActionOwner):boolean{
+ const ancestry=owner.playerAncestry??owner.ancestry,heritage=owner.playerHeritage??owner.heritage??'';
+ const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+ return owner.side!=='enemy'&&!owner.masterCombatantId&&!!ancestry&&matchesAncestryFeat(['halfling'],ancestry,heritage)&&
+ (ownedFixedAncestrySource(owner.feats??[],owner.level??0,ingenuity,revision)?.level??0)>=5&&
+ !!ownedFixedAncestrySource(owner.feats??[],owner.level??0,halflingLuck,revision);
+}
 const innateUnderstandingId='feats:GhBZU3qjq4JnVKjB';
 function ownsInnateUnderstanding(owner:SkillActionOwner):boolean{
  return owner.side!=='enemy'&&!!owner.id&&Number.isSafeInteger(owner.level)&&owner.level!>=1&&owner.level!<=20&&
@@ -29,7 +40,7 @@ export function trainedActionAccessModifiers(owner:SkillActionOwner,actualRank:n
 }
 export function hasTrainedActionPermission(owner:SkillActionOwner):boolean{
  if(!owner.id||owner.side==='enemy'||!Number.isSafeInteger(owner.level)||owner.level!<1||owner.level!>20)return false;
- return ownsInnateUnderstanding(owner)||ownedUntrainedProficiency({...owner,id:owner.id}).grants.some(g=>
+ return ownsInnateUnderstanding(owner)||ownsHalflingIngenuity(owner)||ownedUntrainedProficiency({...owner,id:owner.id}).grants.some(g=>
   trainedActionPermissionSources.has(g.sourceId)&&g.rootIds.includes(g.sourceId));
 }
 /** Only use at an action's minimum-rank gate, not feat prerequisites,

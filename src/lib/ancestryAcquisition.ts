@@ -71,6 +71,9 @@ export function ancestryLoreGrants(feats:readonly ImportedFeat[],level:number,in
     const rank:ProficiencyRank=row.additional?profRank:2;
     rows.push({feat:row.feat,name:row.name,skills:row.skills,profRank:rank,modifier:int+level+rank});
   }
+  const insight=ownedFixedAncestrySource(feats,level,{feat:'Ancestral Insight',sourceId:'feats:n7JXquVGxQOfrCsf'},fixedLoreCatalog.revision);
+  if(insight)for(const name of ['Alghollthu Lore','Azlanti Lore'])
+    rows.push({feat:'Ancestral Insight',name,skills:[],profRank:2,modifier:int+level+2});
   const obsession=feats.find(f=>f.category==='Ancestry'&&!!f.slot&&normalizeRulesName(f.name)==='gnome obsession');
   const name=normalizeObsessionLore(obsession?.extra);
   if(name)rows.push({feat:'Gnome Obsession',name,skills:[],profRank,modifier:int+level+profRank});
@@ -222,7 +225,7 @@ export const ancestryTrainingRows:readonly {feat:string;skill:SkillKey;sourceId?
  {feat:'Earned Glory',skill:'performance'},
  {feat:'Round Ears',skill:'deception'},
  {feat:'Sociable',skill:'diplomacy'},
- {feat:'Overlooked Mastermind',skill:'deception'},
+ {feat:'Overlooked Mastermind',sourceId:'feats:KuD4Yplwcdolhjsu',skill:'deception'},
  {feat:'Ru-shi',skill:'society'},
  {feat:'Svetocher',skill:'diplomacy'},
  {feat:'Angelkin',skill:'society'},
@@ -237,3 +240,23 @@ export const ancestryTrainingRows:readonly {feat:string;skill:SkillKey;sourceId?
  {feat:'Primal Dragonblood',skill:'nature'},
  {feat:"Nosoi's Mask",skill:'intimidation'},
 ];
+
+/** Reviewed acquisition choices. The selection is recorded on the feat,
+ * never inferred from the character's other trained skills. */
+export type ChosenAncestrySkillGrant={feat:string;sourceId:string;trait:string;minimumLevel:number;options:readonly SkillKey[];primarySkill?:SkillKey};
+export const chosenAncestrySkillGrants:readonly ChosenAncestrySkillGrant[]=[
+ {feat:'Learn by Watching',sourceId:'feats:Z3zahFC7SzzkX6Cs',trait:'awakened-animal',minimumLevel:1,options:['crafting','medicine','performance']},
+ {feat:'Vandal',sourceId:'feats:7ZwXUlnqjj9zEYbO',trait:'goblin',minimumLevel:5,options:ALL_SKILLS.map(s=>s.key),primarySkill:'thievery'},
+ {feat:'Transposable Compliance',sourceId:'feats:PdIN91xKsZ4z7p17',trait:'fleshwarp',minimumLevel:5,options:ALL_SKILLS.map(s=>s.key),primarySkill:'medicine'},
+ {feat:"Shoki's Argument",sourceId:'feats:B4e8V5nExlScjojY',trait:'duskwalker',minimumLevel:5,options:ALL_SKILLS.map(s=>s.key),primarySkill:'diplomacy'},
+];
+export function chosenAncestrySkillGrant(feat:{n:string;sourceId?:string;l:number}){
+ return chosenAncestrySkillGrants.find(r=>r.feat===feat.n&&r.sourceId===feat.sourceId&&r.minimumLevel===feat.l&&!isDniFeat(r.feat,r.sourceId));
+}
+
+/** Fixed training with a replacement only when the primary skill is already
+ * trained. The same choice contract is used by both creation and advancement. */
+export function ancestrySkillGrantOptions(row:ChosenAncestrySkillGrant,isTrained:(skill:SkillKey)=>boolean):readonly SkillKey[]{
+ if(!row.primarySkill)return row.options;
+ return isTrained(row.primarySkill)?row.options.filter(skill=>!isTrained(skill)):[row.primarySkill];
+}

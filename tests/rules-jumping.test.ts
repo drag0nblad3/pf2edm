@@ -114,3 +114,17 @@ import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
  assert.equal(computeReachableCells(mover,enc,tiles,[mover],'stride',undefined,false,undefined,5,159).has('8,1'),true);
  assert.equal(computeReachableCells(mover,enc,tiles,[mover],'stride',undefined,false,undefined,5,160).has('8,1'),false);
 }
+
+// Wind Pillow's explicit prerequisite exception is available in preview and
+// settlement, without inventing expert Athletics or stacking Powerful Leap.
+const pillowRoot={...classifyImportedFeat('Wind Pillow','Ancestry',1),slot:'Ancestry Feat 1'};
+const pillow={...actor,sourceCharacterId:'sylph',playerAncestry:'Human',playerHeritage:'Sylph',level:1,skillRanks:{athletics:0 as const},feats:[pillowRoot]};
+assert.equal(powerfulLeapBonus(pillow),5);
+assert.equal(horizontalLeapDistance(pillow),15);
+assert.equal(jumpCells(pillow,'leap',enc,tiles,[pillow]).get('4,1')?.cost,15);
+assert.equal(longJumpDistance(pillow,15,'success'),20);
+assert.equal(pillow.skillRanks.athletics,0);
+assert.equal(powerfulLeapBonus({...pillow,playerHeritage:'Other'}),0);
+assert.equal(powerfulLeapBonus({...pillow,feats:[]}),0);
+assert.equal(powerfulLeapBonus({...pillow,masterCombatantId:'master'}),0);
+assert.equal(powerfulLeapBonus({...pillow,feats:[{...pillowRoot,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]}),0);

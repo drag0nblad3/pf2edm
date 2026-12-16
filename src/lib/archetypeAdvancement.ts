@@ -5,14 +5,15 @@ import {findDedication} from '../data/archetypes/dedications';
 import {archetypeNaturalWeapons} from './archetypeNaturalWeapons';
 import {reprojectVerifiedDefensiveProfile} from './inventoryArmor';
 import {rogueRacketName} from './rules/integration/sneakAttack';
+import {creatureSizeRank} from './rules/combat/gridGeometry';
 import {permanentPcSwimSpeed} from './rules/combat/waterMovement';
-import {builderAdditionalLores,loreIdentity,additionalLoreRank} from './rules/exploration/skillTrainingFeats';
-import type {CharacterSheet,ProficiencyRank} from '../types/pf2e';
+import {builderAdditionalLores,loreIdentity,additionalLoreRank,projectNamedLoreRankFloor} from './rules/exploration/skillTrainingFeats';
+import type {CharacterSheet,ProficiencyRank,SkillKey} from '../types/pf2e';
 import type {CompendiumFeat} from './pf2eRulesCompendium';
 import type {CharacterFilterContext} from './rulesFilter';
 import {classProficiencyFloor} from './characterSourceFacts';
 import {classGrantsShieldBlock} from './rules/imports/actionGrants';
-import {reviewedActionDedication,ownedArchetypeGrant,reviewedScoutDedication,reviewedMartialArtist,reviewedSentinelDedication} from './rules/imports/archetypeGrants';
+import {lowLevelArchetypeFollowupKey,reviewedActionDedication,ownedArchetypeGrant,reviewedScoutDedication,reviewedMartialArtist,reviewedSentinelDedication} from './rules/imports/archetypeGrants';
 import {archetypeArmorRanks,sentinelArmorRanks} from './reviewedArmorRanks';
 import {reprojectVerifiedArmorRanks} from './inventoryArmor';
 import {nativeAncestryWeaponRank} from './ancestryFeatEffects';
@@ -20,13 +21,23 @@ import {fighterWeaponRankInput} from './campaigns/classAdvancementChoices';
 import {getWeaponSpecializationBonus} from './pf2eClassProgression';
 import {isDniFeat} from './compendium/contentDni';
 import {classifyImportedFeat} from './pf2eCompendium';
-import {createFamiliar,createAnimalCompanion,ANIMAL_COMPANION_PRESETS} from './pf2eCompanions';
+import {createFamiliar,createAnimalCompanion,ANIMAL_COMPANION_PRESETS,rescaleCompanionToLevel} from './pf2eCompanions';
 import {reviewedRecoveryDedication,ownsBattleMedicinePrerequisite} from './rules/imports/archetypeRecovery';
 
 /** Only for the complete, source-bound action-grant roots. Use explicit
  * recorded ranks first, and native class floors for otherwise missing ranks.
  * Do not infer imported training from a held item or its attack bonus. */
 export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ctx:CharacterFilterContext):CharacterFilterContext|undefined{
+ const registered=lowLevelArchetypeFollowupKey(feat);
+ if(registered){
+  const candidate={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:'Archetype acquisition preview'};
+  if(candidate.publishedFeatSourceId!==feat.sourceId||!ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},registered))return;
+ }
+ if(reviewedMarineMarauderDedication(feat)){
+  const candidate={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:'Archetype acquisition preview'};
+  if(pc.source!=='builder'||(pc.skills.athletics?.profRank??0)<2||candidate.publishedFeatSourceId!==feat.sourceId||
+    !ownedArchetypeGrant({...pc,side:'pc',feats:[...pc.feats,candidate]},'marineMarauder'))return;
+ }
  if(feat.sourceId==='feats:1wTXeBrYU6BVEEOn'||feat.sourceId==='feats:JO3mcFvxjRp1V8XK'||feat.sourceId==='feats:AuIE19F9rY3YvXf6'){
    const candidate=classifyImportedFeat(feat.n,'Archetype',pc.level);
    const key=feat.sourceId==='feats:AuIE19F9rY3YvXf6'?'magicalScholastics':feat.sourceId==='feats:JO3mcFvxjRp1V8XK'?'contortionist':'stageFighting';
@@ -107,11 +118,18 @@ export function actionDedicationContext(pc:CharacterSheet,feat:CompendiumFeat,ct
    if(followup==='scales'?!applyArchetypeArmorAcquisition(pc,projected,feat):!applyArchetypeWeaponAcquisition(pc,projected,feat))return;
  }
  if(reviewedLoreDedication(feat)&&!canAcquireLoreDedication(pc,feat))return;
+ if(socialDedication(feat)&&pc.source!=='builder')return;
+ if(feat.sourceId==='feats:7jqBwXq9jVsghCva'&&(!ownedArchetypeGrant({...pc,side:'pc'},'dandy')||pc.source!=='builder'||pc.lores.some(l=>loreIdentity(l.name)==='gossip')))return;
  if(reviewedScoutDedication(feat)&&((pc.skills.stealth?.profRank??0)<2||(pc.skills.survival?.profRank??0)<2))return;
  if(reviewedRecoveryDedication(feat)){
    // Medicine rank and exact Battle Medicine ownership, not a legacy UI flag.
    if((pc.skills.medicine?.profRank??0)<2||!ownsBattleMedicinePrerequisite(pc))return;
    return {...ctx,owned:new Set([...ctx.owned,'battle medicine'])};
+ }
+ if(socialDedication(feat)==='marshal'){
+   // Martial weapon training comes from the sheet or the class's published floor.
+   const martial=(pc.sheetDetails?.proficiencies?.weapons?.martial??classProficiencyFloor(pc.className,pc.level,pc.subclass)?.martial) as ProficiencyRank|undefined;
+   return martial===undefined?ctx:{...ctx,weaponRanks:{...ctx.weaponRanks,martial}};
  }
  if(!reviewedActionDedication(feat))return ctx;
  const prof=pc.sheetDetails?.proficiencies;
@@ -135,6 +153,7 @@ function weaponDedicationGrant(feat:CompendiumFeat){
  if(feat.n==='Performative Weapons Training'&&feat.sourceId==='feats:SOG0yVNtiDsaNbIO')return 'performativeWeapons' as const;
  if(feat.n==='Tools of the Trade'&&feat.sourceId==='feats:mRHkGMLecd5aaj2R')return 'toolsOfTheTrade' as const;
  if(feat.n==='Pirate Combat Training'&&feat.sourceId==='feats:i86JRWsFRpfEJnZP')return 'pirateWeapons' as const;
+ if(feat.n==='Marine Combat Training'&&feat.sourceId==='feats:hNuEmaUjFGOjrhGv')return 'marineCombatTraining' as const;
  if(feat.n==='Mauler Dedication'&&feat.sourceId==='feats:AimSmPyiMhJZVZRq')return 'maulerWeapons' as const;
 }
 export function reviewedWeaponDedication(feat:CompendiumFeat){
@@ -146,6 +165,10 @@ function canAcquireArchetypeWeapon(pc:CharacterSheet,feat:CompendiumFeat){
  const preview={...pc,side:'pc' as const,feats:[...pc.feats,candidate]};
  const grant=weaponDedicationGrant(feat)??'vikingWeapons';
  if(grant==='maulerWeapons'&&pc.attributes.str<2)return false;
+ // A familiarity grant from a follow-up is not another dedication. It can
+ // coexist with other acquired proficiency sources; rank projection takes
+ // the highest applicable proficiency rather than stacking bonuses.
+ if(grant==='marineCombatTraining')return pc.source==='builder'&&!!ownedArchetypeGrant(preview,grant);
  return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&((grant==='vikingWeapons'&&f.publishedFeatSourceId==='feats:JuEUNrvsxOYdXeYL'||grant==='performativeWeapons'&&f.publishedFeatSourceId==='feats:Dm0YMEvSY0qg0jA0'||grant==='pirateWeapons'&&f.publishedFeatSourceId==='feats:l1eCHNahsBb7rUkT'||grant==='toolsOfTheTrade'&&f.publishedFeatSourceId==='feats:tKaesXO5nlZ2sspx')?false:true))&&!!ownedArchetypeGrant(preview,grant);
 }
 
@@ -227,8 +250,8 @@ export function applyArchetypeArmorAcquisition(before:CharacterSheet,after:Chara
  return ranks&&reprojectVerifiedArmorRanks(after,ranks);
 }
 
-/** Fixed Lore grants need no elective choice except the already-trained
- * Gladiator case; that case remains closed until a real extra Lore picker. */
+/** Fixed Lore grants are projected here; Gladiator's existing-Lore
+ * branch validates its extra elective in the shared parameter transaction. */
 export function reviewedLoreDedication(feat:CompendiumFeat){
  return ((feat.sourceId==='feats:lyD6eXl4wc7Pq61q'&&feat.n==='Loremaster Dedication')||
  (feat.sourceId==='feats:JuEUNrvsxOYdXeYL'&&feat.n==='Viking Dedication')||
@@ -242,7 +265,6 @@ function canAcquireLoreDedication(pc:CharacterSheet,feat:CompendiumFeat){
  const ids=viking?['sailing','warfare']:['gladiatorial'];
  if(ids.some(id=>pc.lores.filter(l=>loreIdentity(l.name)===id).length>1))return false;
  if(viking)return (pc.skills.athletics?.profRank??0)>=2;
- if(pc.lores.some(l=>loreIdentity(l.name)==='gladiatorial'&&l.profRank>=2))return false;
  const impressive=pc.feats.filter(f=>f.name==='Impressive Performance'&&f.publishedFeatSourceId==='feats:xqAdXRd2gSQcqp5E'&&f.level>=1&&f.level<=pc.level&&!isDniFeat(f.name,f.publishedFeatSourceId));
  return impressive.length===1;
 }
@@ -251,7 +273,8 @@ export function applyArchetypeLoreAcquisition(before:CharacterSheet,after:Charac
  if(!canAcquireLoreDedication(before,feat))return;
  if(feat.sourceId==='feats:lyD6eXl4wc7Pq61q'){
    if(!ownedArchetypeGrant({...after,side:'pc'},'loremaster'))return;
-   return {...after,lores:[...after.lores,{name:'Loremaster Lore',profRank:2,modifier:after.level+2+after.attributes.int}]};
+   const rank=(['arcana','occultism','religion','society'] as const).some(skill=>after.skills[skill]?.profRank===8)?4:2;
+   return {...after,lores:projectNamedLoreRankFloor(after.lores,'Loremaster Lore',rank,after.level,after.attributes.int)};
  }
  const viking=feat.sourceId==='feats:JuEUNrvsxOYdXeYL';
  const grant=ownedArchetypeGrant({...after,side:'pc'},viking?'viking':'gladiator');
@@ -265,13 +288,14 @@ export function applyArchetypeLoreAcquisition(before:CharacterSheet,after:Charac
 /** Fixed level-four familiar grants use the ordinary native companion profile.
  * Mask transformation and spirit-bond activity remain separate mechanics. */
 function familiarFollowUp(feat:CompendiumFeat){
+ if(feat.n==='Familiar Master Dedication'&&feat.sourceId==='feats:4zaU3GlTGMNqLFS8')return 'familiarMaster' as const;
  if(feat.n==='Mask Familiar'&&feat.sourceId==='feats:GByIIkeHN3JWkZIZ')return 'maskFamiliar' as const;
  if(feat.n==='Emissary Familiar'&&feat.sourceId==='feats:GIMHF8VV1KKjuQRE')return 'emissaryFamiliar' as const;
 }
 export function applyArchetypeFamiliarAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
  const key=familiarFollowUp(feat);
  if(!key)return after;
- if(before.source!=='builder'||after.source!=='builder'||feat.l!==4||before.level!==after.level||
+ if(before.source!=='builder'||after.source!=='builder'||feat.l!==(key==='familiarMaster'?2:4)||before.level!==after.level||
    before.feats.some(f=>f.publishedFeatSourceId===feat.sourceId)||!ownedArchetypeGrant({...after,side:'pc'},key))return;
  const familiars=(after.companions??[]).filter(c=>c.kind==='familiar');
  if(familiars.length>1)return;
@@ -281,7 +305,7 @@ export function applyArchetypeFamiliarAcquisition(before:CharacterSheet,after:Ch
    if(child.ruleStatus==='custom'||!child.publishedFeatSourceId||isDniFeat(child.name,child.publishedFeatSourceId))return;
    const existing=after.feats.filter(f=>f.name.trim().toLowerCase()==='enhanced familiar');
    if(existing.length)return existing.length===1&&(!existing[0].publishedFeatSourceId||existing[0].publishedFeatSourceId===child.publishedFeatSourceId)?after:undefined;
-   return {...after,feats:[...after.feats,{...child,slot:'Granted by Emissary Familiar'}]};
+   return {...after,feats:[...after.feats,{...child,slot:'Granted by '+feat.n}]};
  }
  const id=after.id+':'+feat.sourceId+':familiar';
  if(after.companions?.some(c=>c.id===id))return;
@@ -313,4 +337,94 @@ export function applySpiritCompanionAcquisition(pc:CharacterSheet,feat:Compendiu
  const id=pc.id+':'+feat.sourceId+':animal';
  if(pc.companions?.some(c=>c.id===id))return;
  return {...pc,companions:[...(pc.companions??[]),{...createAnimalCompanion(record.extra,pc.level,{isMature:false}),id}]};
+}
+
+/** Use the same companion creation and maturation owners as class grants.
+ * Only one active animal is supported until Call Companion can select among
+ * stored inactive companions; never spawn multiple Beastmaster minions. */
+const companionRoots={
+ beastmaster:{name:'Beastmaster Dedication',id:'feats:wdmUH6hdat7jpEWt'},
+ cavalier:{name:'Cavalier Dedication',id:'feats:5Q69PI8jdQVkb1ZT'},
+} as const;
+function animalRoot(feat:CompendiumFeat){
+ return (Object.keys(companionRoots) as (keyof typeof companionRoots)[]).find(k=>feat.n===companionRoots[k].name&&feat.sourceId===companionRoots[k].id&&feat.l===2&&!isDniFeat(feat.n,feat.sourceId));
+}
+export function isAnimalDedicationChoice(feat:CompendiumFeat){return !!animalRoot(feat);}
+export function reviewedCompanionDedication(feat:CompendiumFeat){
+ return isAnimalDedicationChoice(feat)||(familiarFollowUp(feat)==='familiarMaster'&&feat.l===2&&!isDniFeat(feat.n,feat.sourceId));
+}
+export function animalDedicationOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
+ const key=animalRoot(feat);
+ if(!key||pc.source!=='builder'||pc.level<2||pc.feats.some(f=>f.name===feat.n||f.publishedFeatSourceId===feat.sourceId)||
+  pc.companions?.some(c=>c.kind==='animal_companion'))return [];
+ const nature=pc.skills.nature?.profRank??0,society=pc.skills.society?.profRank??0;
+ if(nature<2&&(key==='beastmaster'||society<2))return [];
+ return ANIMAL_COMPANION_PRESETS.filter(p=>(p.minLevel??1)<=pc.level&&!p.note?.includes('access')&&!p.note?.includes('Access')&&
+  (key==='beastmaster'||p.isMount&&creatureSizeRank(p.size)>creatureSizeRank(pc.size))).map(p=>p.subtype);
+}
+export function applyAnimalDedicationAcquisition(pc:CharacterSheet,feat:CompendiumFeat,record:CharacterSheet['feats'][number]):CharacterSheet|undefined{
+ const key=animalRoot(feat);
+ if(!key||record.publishedFeatSourceId!==feat.sourceId||!record.slot||!ownedArchetypeGrant({...pc,side:'pc'},key))return;
+ const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
+ if(!record.extra||!animalDedicationOptions(before,feat).includes(record.extra))return;
+ const id=pc.id+':'+feat.sourceId+':animal';
+ if(pc.companions?.some(c=>c.id===id))return;
+ return {...pc,companions:[...(pc.companions??[]),{...createAnimalCompanion(record.extra,pc.level,{isMature:false}),id}]};
+}
+
+function maturityGrant(feat:CompendiumFeat){
+ if(feat.n==='Mature Beastmaster Companion'&&feat.sourceId==='feats:uCElsebJ45ltmZMT'&&feat.l===4)return 'matureBeastmaster' as const;
+ if(feat.n==='Impressive Mount'&&feat.sourceId==='feats:Nxke8WzifQafSa4I'&&feat.l===4)return 'impressiveMount' as const;
+}
+export function isCompanionMaturityFeat(feat:CompendiumFeat){return !!maturityGrant(feat);}
+export function applyArchetypeMaturity(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ const key=maturityGrant(feat);
+ if(!key)return after;
+ if(before.source!=='builder'||after.source!=='builder'||before.level!==after.level||isDniFeat(feat.n,feat.sourceId)||
+    before.feats.some(f=>f.publishedFeatSourceId===feat.sourceId)||!ownedArchetypeGrant({...after,side:'pc'},key))return;
+ const animals=(after.companions??[]).filter(c=>c.kind==='animal_companion'&&!c.purchasedMount);
+ if(animals.length!==1||key==='impressiveMount'&&!animals[0].isMount||!ANIMAL_COMPANION_PRESETS.some(p=>p.subtype===animals[0].subtype))return;
+ const animal=animals[0];
+ return {...after,companions:after.companions?.map(c=>c.id===animal.id?rescaleCompanionToLevel(c,after.level,after.maxHp,after.ac,true):c)};
+}
+
+/** Fixed or selected train-or-expert grants use the same rank delta as
+ * ordinary skill advancement. They are applied once, at acquisition. */
+export function reviewedMarineMarauderDedication(feat:CompendiumFeat){
+ return feat.n==='Marine Marauder Dedication'&&feat.sourceId==='feats:3tddWriePr7etTOt'&&feat.l===2&&!isDniFeat(feat.n,feat.sourceId);
+}
+function socialDedication(feat:CompendiumFeat){
+ if(isDniFeat(feat.n,feat.sourceId)||feat.l!==2)return;
+ if(feat.n==='Dandy Dedication'&&feat.sourceId==='feats:4M5zIlJ8EvjQDtg9')return 'dandy' as const;
+ if(feat.n==='Marshal Dedication'&&feat.sourceId==='feats:MYzRfNExDYp25rro')return 'marshal' as const;
+}
+export function reviewedSocialDedication(feat:CompendiumFeat){return !!socialDedication(feat);}
+export function isMarshalChoice(feat:CompendiumFeat){return socialDedication(feat)==='marshal';}
+export function marshalSkillOptions(pc:CharacterSheet,feat:CompendiumFeat):SkillKey[]{
+ if(!isMarshalChoice(feat)||pc.source!=='builder'||pc.feats.some(f=>f.publishedFeatSourceId===feat.sourceId)||pc.level<2)return [];
+ if((pc.skills.diplomacy?.profRank??0)<2&&(pc.skills.intimidation?.profRank??0)<2)return [];
+ return (['diplomacy','intimidation'] as const).filter(k=>!!pc.skills[k]);
+}
+export function applySocialArchetypeAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ const key=socialDedication(feat);
+ if(!key){
+  if(feat.n!=='Gossip Lore'||feat.sourceId!=='feats:7jqBwXq9jVsghCva')return after;
+  if(before.source!=='builder'||!ownedArchetypeGrant({...after,side:'pc'},'gossipLore')||before.lores.some(l=>loreIdentity(l.name)==='gossip'))return;
+  return {...after,lores:projectNamedLoreRankFloor(after.lores,'Gossip Lore',after.skills.society.profRank===8?4:2,after.level,after.attributes.int)};
+ }
+ if(before.source!=='builder'||before.feats.some(f=>f.publishedFeatSourceId===feat.sourceId))return;
+ const grant=ownedArchetypeGrant({...after,side:'pc'},key);
+ if(!grant)return;
+ const chosen=grant.feat.extra as SkillKey|undefined;
+ const keys:SkillKey[]=key==='dandy'?['deception','society']:chosen&&marshalSkillOptions(before,feat).includes(chosen)?[chosen]:[];
+ if(!keys.length||key==='dandy'&&(before.skills.diplomacy?.profRank??0)<2)return;
+ const skills={...after.skills};
+ for(const skill of keys){
+  const current=skills[skill];
+  if(!current)return;
+  if(current.profRank>=4)continue;
+  const rank=current.profRank===0?2:4;
+  skills[skill]={...current,profRank:rank,modifier:current.modifier+rank-current.profRank+(current.profRank===0?after.level:0)};
+ }
+ return {...after,skills};
 }

@@ -1,3 +1,4 @@
+import {ancestryConditionSkillModifiers,ancestrySkillActionModifiers} from '../../ancestryCombatPassives';
 import {explorationCompiledModifiers} from '../integration/portableCompiledEffects';
 import {adrenalineRushBonus} from '../../playerBarbarianRules';
 import {classFeatMedicineAttributeDelta} from '../combat/classFeatPassives';
@@ -59,7 +60,8 @@ export function explorationSkillModifier(actor:CharacterSheet,skill:SkillKey,act
  // Source-native sheets expose an unprojected item base for correct stacking.
  // Actual authored Track/Lie/etc. provide the scope, not the hotspot prose.
  const rageBonus=adrenalineRushBonus({...actor,side:'pc',conditions:actor.persistentConditions??[]},skill,action);
- const mods:NumericModifier[]=[...timedConsumableSkillModifiers(actor.persistentConditions??[],skill,action),...explorationCompiledModifiers(actor,skill),...(rageBonus?[{source:'feats:BBj6jrdyff7QOgjH',type:'status' as const,value:rageBonus}]:[]),...(context?.extra??[])];
+ const owner={side:'pc' as const,sourceCharacterId:actor.id,playerAncestry:actor.ancestry,playerHeritage:actor.heritage,level:actor.level,feats:actor.feats};
+ const mods:NumericModifier[]=[...ancestrySkillActionModifiers(owner,skill,action),...timedConsumableSkillModifiers(actor.persistentConditions??[],skill,action),...explorationCompiledModifiers(actor,skill),...ancestryConditionSkillModifiers(owner,skill,actor.persistentConditions??[]),...(rageBonus?[{source:'feats:BBj6jrdyff7QOgjH',type:'status' as const,value:rageBonus}]:[]),...(context?.extra??[])];
  if(actor.passiveItemBase==='pathbuilder-skill-perception-v1')return resolveWornItemModifier(actor,skill,base,mods,wornExplorationContext(action,context)).total;
  if(!mods.length)return base;
  return base+stackModifiers(mods).total;

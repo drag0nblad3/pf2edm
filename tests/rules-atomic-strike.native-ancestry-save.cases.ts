@@ -89,3 +89,49 @@ for(const [ancestry,heritage,feat,expected] of [
  assert.deepEqual(result.route.result.snapshot.state[1].conditions.filter(c=>c.name==='Monster Warden').map(c=>c.vsId),['unrelated-monster']);
 }
 console.log('Native published saves: pre-roll ancestry reaction, exclusive daily luck vs Hero Point, scoped Warden, receipt replay passed.');
+
+import {reduceFixedConditionDurations} from '../src/lib/rules/effects/fixedConditionDuration';
+import {ancestryConditionDurationReductions} from '../src/lib/ancestryConditionDurations';
+import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
+import {reviewedAncestrySaveModifiers,reviewedAncestrySaveDegree} from '../src/lib/ancestrySaveRules';
+import type {ConditionInstance} from '../src/types/pf2e';
+{
+ const elf=recipient('duration-elf','Elf','Other','Unwavering Mien');
+ const dhampir=recipient('duration-dhampir','Human','Dhampir','Cel Rau');
+ const changeling=recipient('duration-changeling','Human','Changeling','Dream May');
+ const durationGrant:ConditionInstance={name:'Dazzled',durationRounds:3,expiresAt:'end',sourceId:origin.id};
+ const reductions=ancestryConditionDurationReductions(elf);
+ assert.equal(reductions.length,1);
+ assert.equal(reduceFixedConditionDurations([durationGrant],['mental'],reductions)[0].durationRounds,2);
+ assert.equal(reduceFixedConditionDurations([durationGrant],['visual'],reductions)[0],durationGrant);
+ assert.equal(reduceFixedConditionDurations([durationGrant],undefined,reductions)[0],durationGrant);
+ for(const grant of [{...durationGrant,durationRounds:1},{...durationGrant,durationRounds:undefined},{...durationGrant,expiresAtSeconds:60},{...durationGrant,expiresWhileCondition:'Slowed' as const},{...durationGrant,sustainSourceKind:'spell' as const}]){
+  assert.equal(reduceFixedConditionDurations([grant],['mental'],reductions)[0],grant);
+ }
+ assert.equal(reduceFixedConditionDurations([durationGrant],['mental'],[...reductions,...reductions])[0].durationRounds,2);
+ assert.equal(durationGrant.durationRounds,3);
+ const settle=(target:Combatant,traits?:string[])=>settleSaveOutcome([origin,target],{packets:[],persistent:[],conditions:[durationGrant]},{
+  originId:origin.id,targetId:target.id,applicationId:'duration-test',turnOwnerId:origin.id,fallbackDamageType:'mental',criticalDamage:false,magical:true,damageSource:{directEffectTraits:traits}
+ },()=>1).state[1].conditions.find(c=>c.name==='Dazzled');
+ assert.equal(settle(elf,['mental'])?.durationRounds,2);
+ assert.equal(settle(elf,['visual'])?.durationRounds,3);
+ assert.equal(settle(dhampir,['visual'])?.durationRounds,2);
+ assert.equal(settle(dhampir)?.durationRounds,2);
+ for(const wrong of [{...elf,feats:[]},{...elf,playerAncestry:'Human'},{...elf,masterCombatantId:'master'},{...elf,level:0}])
+  assert.equal(ancestryConditionDurationReductions(wrong).length,0);
+ assert.equal(reviewedAncestrySaveModifiers(dhampir,'reflex',['shadow'])[0]?.value,1);
+ assert.deepEqual(reviewedAncestrySaveModifiers(dhampir,'reflex',['fire']),[]);
+ assert.equal(reviewedAncestrySaveModifiers(changeling,'will',['sleep'])[0]?.value,2);
+ assert.equal(reviewedAncestrySaveModifiers(changeling,'will',['dream'])[0]?.value,2);
+ assert.deepEqual(reviewedAncestrySaveModifiers(changeling,'will',['mental']),[]);
+}
+
+{
+ const elf=recipient('sleep-elf','Elf','Other','Unwavering Mien');
+ for(const [original,expected] of [['criticalFailure','failure'],['failure','success'],['success','criticalSuccess'],['criticalSuccess','criticalSuccess']] as const){
+  assert.equal(reviewedAncestrySaveDegree(elf,'will',original,['sleep'],()=>false),expected);
+  assert.equal(reviewedAncestrySaveDegree(elf,'will',original,['mental'],()=>false,['unconscious']),original);
+  assert.equal(reviewedAncestrySaveDegree({...elf,feats:[]},'will',original,['sleep'],()=>false),original);
+  assert.equal(reviewedAncestrySaveDegree({...elf,playerAncestry:'Human'},'will',original,['sleep'],()=>false),original);
+ }
+}

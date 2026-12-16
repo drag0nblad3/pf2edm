@@ -1,4 +1,4 @@
-import {ownsFastRecovery} from '../exploration/generalFeatRecovery';
+import {enhancedAfflictionRecovery} from './afflictionComposition';
 // Bridge a reviewed condition-only disease profile to existing stage and
 // combat condition owners. The enclosing transaction owns exposure, saves,
 // clock authority, source/recipient eligibility and persistent state.
@@ -127,7 +127,7 @@ export function settleReviewedAfflictionStage(
  }
  const transition=request.kind==='expose'?
   exposeAffliction(definition,instanceId,request.nowSeconds,request.degree):
-  advanceAffliction(definition,request.application.state,request.nowSeconds,request.degree,recipient.side==='pc'&&ownsFastRecovery(recipient)?definition.kind==='poison'?'enhanced-poison':definition.kind==='disease'?'enhanced-disease':undefined:undefined);
+  advanceAffliction(definition,request.application.state,request.nowSeconds,request.degree,recipient.side==='pc'&&!recipient.masterCombatantId?enhancedAfflictionRecovery({level:recipient.level,feats:recipient.feats,ancestry:recipient.sourceCharacterId?recipient.playerAncestry:undefined,heritage:recipient.sourceCharacterId?recipient.playerHeritage:undefined},definition.kind):undefined);
  if(transition.state&&!Number.isSafeInteger(transition.state.nextSaveAt))throw Error('Invalid affliction boundary clock');
  let next=[...combatants];
  if(transition.removeStageEffects)
