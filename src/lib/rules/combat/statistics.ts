@@ -1,6 +1,6 @@
 import {mountainMovementDefense} from './monkFeatRules';
 import {activeClassStance} from '../../earlyClassFeatures';
-import {lowHpSkillModifiers} from '../exploration/lowLevelSkillFeats';
+import {lowHpSkillModifiers,unnaturalWildernessStealthDefense} from '../exploration/lowLevelSkillFeats';
 import {investigationCheckModifier} from '../integration/investigatorLead';
 import {creatureSkillModifiers,forebearModifiers,feyTrackerModifiers} from './creatureContextClassFeats';
 import {mediumAwareness,farThrowPenalty,levelSixSaveModifiers} from './levelSixClassFeats';
@@ -241,6 +241,10 @@ export function resolveCombatPerceptionDC(c:Combatant,againstActorId?:string,ext
  const {base,candidates}=combatStatisticCandidates(c,'perception',[...conditions,...timedConsumablePerceptionPenalties(c.conditions,true)],extra);
  const result=stackModifiers(candidates);
  return {base,total:base+result.total,dc:10+base+result.total,trace:result.trace};
+}
+/** Explicit opposing Stealth check only; other Perception DC consumers stay unchanged. */
+export function resolveStealthPerceptionDC(observer:Combatant,opponent:Combatant,extra:readonly NumericModifier[]=[]){
+ return resolveCombatPerceptionDC(observer,opponent.id,[...extra,...unnaturalWildernessStealthDefense(observer,opponent)]);
 }
 /** Mixed-sense legacy accessor, not a DC. */
 export function getEffectivePerception(c: Combatant): number {
