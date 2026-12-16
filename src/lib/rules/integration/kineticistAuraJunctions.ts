@@ -2,7 +2,7 @@ import type {Combatant,GridTile,WeaponAttack} from '../../../types/pf2e';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
-import {ownsFirstThresholdJunction} from './kineticistJunctions';
+import {ownsFirstThresholdJunction,junctionSuppressed} from './kineticistJunctions';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {refreshScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEffects';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
@@ -13,7 +13,7 @@ import type {NumericModifier} from '../resolution/modifiers';
  * permanent defense mutation. */
 export function kineticAuraContains(owner:Combatant,target:Combatant,tiles:Map<string,GridTile>,element:'air'|'earth'|'fire'|'metal'|'water'|'wood'){
  return !owner.defeated&&owner.currentHp>0&&owner.kineticAuraActive&&!owner.conditions.some(c=>c.name==='Unconscious')&&
- ownsFirstThresholdJunction(owner,element,'aura')&&!target.defeated&&!target.mergedFamiliar&&
+ ownsFirstThresholdJunction(owner,element,'aura')&&!junctionSuppressed(owner,element,'aura')&&!target.defeated&&!target.mergedFamiliar&&
  (owner.id===target.id||creatureDistanceFt(owner,target)<=10&&!checkCreatureLine(owner,target,tiles).blocked);
 }
 const metals=new Set(['metal','iron','steel','adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','siccatite','abysium','inubrix','noqual']);
@@ -87,5 +87,6 @@ export function grantKineticAuraTurnStart(state:readonly Combatant[],startIds:re
  });
 }
 export function kineticAirAuraSpeedModifiers(actor:Combatant):NumericModifier[]{
- return (actor.sourceScopedEffects??[]).flatMap(row=>row.sourceId===AIR_AURA&&row.ownerId===actor.id&&row.option==='land-fly-speed'&&isValidScopedEffect(row)&&row.duration.kind==='turns'&&row.duration.actorId===actor.id&&row.duration.boundary==='end'&&row.duration.remaining===1?[{source:AIR_AURA+':'+row.targetId,type:'status' as const,value:10}]:[]);
+ const self=actor.kineticAuraActive&&!actor.defeated&&actor.currentHp>0&&!actor.conditions.some(c=>c.name==='Unconscious')&&ownsFirstThresholdJunction(actor,'air','aura')&&!junctionSuppressed(actor,'air','aura')?[{source:AIR_AURA+':'+actor.id,type:'status' as const,value:10}]:[];
+ return [...self,...(actor.sourceScopedEffects??[]).flatMap(row=>row.targetId!==actor.id&&row.sourceId===AIR_AURA&&row.ownerId===actor.id&&row.option==='land-fly-speed'&&isValidScopedEffect(row)&&row.duration.kind==='turns'&&row.duration.actorId===actor.id&&row.duration.boundary==='end'&&row.duration.remaining===1?[{source:AIR_AURA+':'+row.targetId,type:'status' as const,value:10}]:[])];
 }
