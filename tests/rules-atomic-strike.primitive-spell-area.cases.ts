@@ -649,6 +649,11 @@ import {parseReviewedMultiAreaLayout,planReviewedMultiAreaCast} from '../src/lib
  const one=[{x:2,y:2}],two=[...one,{x:6,y:6}];
  assert.equal(planReviewedMultiAreaCast(state,actor.id,spell,layout,one,encounter,spellGeometry.tileMap).ok,false);
  assert.equal(planReviewedMultiAreaCast(state,actor.id,spell,layout,one,encounter,spellGeometry.tileMap,true).ok,true);
+ const optional=parseReviewedMultiAreaLayout({keys:['first','second'],overlap:'disjoint',minimum:1})!;
+ assert.ok(optional);assert.equal(planReviewedMultiAreaCast(state,actor.id,spell,optional,one,encounter,spellGeometry.tileMap).ok,true);
+ assert.equal(planReviewedMultiAreaCast(state,actor.id,spell,optional,[],encounter,spellGeometry.tileMap).ok,false);
+ assert.equal(planReviewedMultiAreaCast(state,actor.id,spell,optional,[...one,...one],encounter,spellGeometry.tileMap).ok,false);
+ assert.equal(parseReviewedMultiAreaLayout({keys:['first','second'],overlap:'disjoint',minimum:3}),undefined);
  const complete=planReviewedMultiAreaCast(state,actor.id,spell,layout,two,encounter,spellGeometry.tileMap);
  assert.ok(complete.ok);assert.deepEqual(complete.recipientGroups,{first:[a.id],second:[b.id]});
  assert.equal(planReviewedMultiAreaCast(state,actor.id,spell,layout,[...one,...one],encounter,spellGeometry.tileMap).ok,false);

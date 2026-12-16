@@ -7049,6 +7049,16 @@
           "fingerprint": "dd0d51b30aeb3b53e20b6e84754b39429fa473eeea00ca6f5e1c0e95e21c42d0"
         }
       ]
+    },
+    {
+      "sourceId": "spells:Wi2HcreCfujKiCvW",
+      "sourceFingerprint": "0283474a56273de666f60bec9b2cad9f1197f446986530b3e37675f3adb47483",
+      "target": "area",
+      "multiArea": {
+        "baseCount": 2,
+        "interval": 2,
+        "minimum": 1
+      }
     }
   ]
 }
