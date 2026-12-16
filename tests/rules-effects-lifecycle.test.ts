@@ -362,3 +362,16 @@ import './rules-duration-primitives.cases';
 
 import './rules-effects-disease.cases';
 import './rules-effects-venom-damage.cases';
+
+
+import {grantDiseaseInoculation,diseaseInoculationModifiers,isDiseaseInoculation,INOCULATION_SOURCE} from '../src/lib/rules/effects/diseaseInoculation';
+{
+ const granted=grantDiseaseInoculation([], 'disease:one',100);
+ assert.equal(granted.length,1);
+ assert.equal(isDiseaseInoculation(granted[0]),true);
+ assert.deepEqual(diseaseInoculationModifiers(granted,'disease:one',101),[{source:INOCULATION_SOURCE,type:'circumstance',value:2}]);
+ assert.deepEqual(diseaseInoculationModifiers(granted,'disease:two',101),[]);
+ assert.deepEqual(diseaseInoculationModifiers(granted,'disease:one',604900),[]);
+ assert.equal(grantDiseaseInoculation(granted,'disease:one',200).length,1);
+ assert.equal(grantDiseaseInoculation(granted,'disease:two',200).length,2);
+}

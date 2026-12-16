@@ -1,3 +1,6 @@
+import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
+import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
+import {grantDiseaseInoculation,INOCULATION_SOURCE} from '../effects/diseaseInoculation';
 import {resolveAfflictionTreatment,afflictionTreatmentModifiers,afflictionTreatmentDegree,type AfflictionTreatment,type TreatmentWork} from '../effects/afflictionTreatment';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {ConditionInstance,Combatant} from '../../../types/pf2e';
@@ -15,6 +18,8 @@ export interface PersistentAffliction {
  occurrence:AfflictionOccurrence;
  /** Exact next-save treatment receipt, consumed with that boundary. */
  treatment?:AfflictionTreatment;
+ /** A successfully completed owned Inoculation treatment survives stage changes. */
+ inoculation?:{practitionerId:string;completedAt:number};
 }
 export interface AfflictionConditionGrant {
  instanceId:string;
@@ -37,6 +42,7 @@ function bind(carrier:Carrier,recipientId:string):Binding{
  if(carrier.value!==undefined||carrier.durationRounds!==undefined||carrier.expiresAtSeconds!==undefined||carrier.afflictionGrant)
   throw Error('Unexpected affliction carrier fields');
  if(a.treatment)afflictionTreatmentModifiers(treatmentTarget(b,o),a.treatment);
+ if(a.inoculation&&(b.review.definition.kind!=='disease'||!validId(a.inoculation.practitionerId)||!time(a.inoculation.completedAt)||a.inoculation.completedAt<o.lifecycle.startedAt||a.inoculation.completedAt>=o.lifecycle.nextSaveAt))throw Error('Invalid disease inoculation history');
  return b;
 }
 const treatmentTarget=(b:Binding,o:AfflictionOccurrence)=>({definition:b.review.definition,state:o.lifecycle,recipientId:o.recipientId,originId:o.ownerId,dc:b.dc});
@@ -114,9 +120,12 @@ function settle(conditions:readonly ConditionInstance[],sourceItemId:string,b:Bi
   next.push({name:op.name,...(op.value===undefined?{}:{value:op.value}),sourceId:b.review.definition.id,applicationId:groupId,
    ...(op.name==='Sickened'?{spellDC:b.dc}:{}),afflictionGrant:{instanceId,effectId:op.effectId,...(locked?{recoveryLocked:true}:{})}});
  }
+ const previous=command.kind!=='expose'?conditions.find((c):c is Carrier=>isCarrier(c)&&c.applicationId===instanceId)?.affliction:undefined;
  if(plan.next){
-  const prior=command.kind==='repeat-poison'?conditions.find(c=>isCarrier(c)&&c.applicationId===instanceId)?.affliction?.treatment:undefined;
-  next.push({name:'Affliction',sourceId:b.review.definition.id,applicationId:instanceId,affliction:{sourceItemId,occurrence:plan.next,...(prior?{treatment:prior}:{})}});
+  const prior=command.kind==='repeat-poison'?previous?.treatment:undefined;
+  next.push({name:'Affliction',sourceId:b.review.definition.id,applicationId:instanceId,affliction:{sourceItemId,occurrence:plan.next,...(prior?{treatment:prior}:{}),...(previous?.inoculation?{inoculation:previous.inoculation}:{})}});
+ }else if(previous?.inoculation&&b.review.definition.kind==='disease'&&!dead&&(plan.reason==='recovered'||plan.reason==='expired')){
+  next.splice(0,next.length,...grantDiseaseInoculation(next,b.review.definition.id,command.nowSeconds));
  }
  requireState(next,command.kind==='expose'?command.recipientId:old!.recipientId);
  const packets=rollAfflictionStageDamage(plan.operations,roll);
@@ -157,7 +166,8 @@ export function settlePersistentAfflictionTreatment(conditions:readonly Conditio
  if(!stage||work.completedAt>=dueAt(carrier)||b.review.definition.kind==='disease'&&(stage.intervalDie!==undefined||work.startedAt<o.lifecycle.nextSaveAt-stage.intervalSeconds))return;
  const treatment=resolveAfflictionTreatment(treatmentTarget(b,o),practitioner,work,carrier.affliction.treatment?[carrier.affliction.treatment]:[],recipient);
  if(!treatment)return;
- const next=conditions.map(c=>c===carrier?{...carrier,affliction:{...carrier.affliction,treatment}}:c);
+ const inoculation=b.review.definition.kind==='disease'&&(treatment.degree==='success'||treatment.degree==='criticalSuccess')&&(effectiveCombatSkillRank(practitioner,'medicine')??0)>=2&&ownsLowLevelSource(practitioner,INOCULATION_SOURCE,1,'Skill')?{practitionerId:practitioner.id,completedAt:treatment.completedAt}:carrier.affliction.inoculation;
+ const next=conditions.map(c=>c===carrier?{...carrier,affliction:{...carrier.affliction,treatment,...(inoculation?{inoculation}:{})}}:c);
  requireState(next,recipientId);
  return {conditions:next,treatment};
 }

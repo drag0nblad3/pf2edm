@@ -1,3 +1,4 @@
+import {diseaseInoculationModifiers} from '../effects/diseaseInoculation';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,ActionInstance,RandomSource,StateChange,RuleEvent} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
@@ -67,7 +68,7 @@ function eligible(t:Combatant,b:NonNullable<ReturnType<typeof sourceFor>>){
  (b.review.definition.kind==='poison'||!t.conditions.some(c=>c.affliction?.occurrence.lifecycle.definitionId===b.review.definition.id));
 }
 export function exposureCheck(t:Combatant,a:Combatant,b:NonNullable<ReturnType<typeof publishedAffliction>>,natural:number,nowSeconds:number){
- const result=resolveRolledEffectSave(t,b.save,natural,b.dc,b.traits,ancestryRecallSaveModifiers(t,a),a.traits,{effectClock:{nowSeconds},affliction:{kind:'exposure'},movement:afflictionSaveContext(b.review)});
+ const result=resolveRolledEffectSave(t,b.save,natural,b.dc,b.traits,[...ancestryRecallSaveModifiers(t,a),...(b.review.definition.kind==='disease'?diseaseInoculationModifiers(t.conditions,b.review.definition.id,nowSeconds):[])],a.traits,{effectClock:{nowSeconds},affliction:{kind:'exposure'},movement:afflictionSaveContext(b.review)});
  return {...result,degree:applyIncapacitation({source:{kind:'non-spell',generatingLevel:b.sourceLevel},targetLevel:t.level,checkRole:'target-resisting',traits:b.traits},result.degree).degree};
 }
 export function settleExposure(state:readonly Combatant[],a:Combatant,t:Combatant,sourceItemId:string,instanceId:string,nowSeconds:number,degree:ReturnType<typeof exposureCheck>['degree'],roll:ReturnType<typeof dieRollerFromRandom>){
