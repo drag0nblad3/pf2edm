@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {FLAT_CAMERA,TABLETOP_CAMERA,planeToScreen,screenToPlane,tokenThicknessPx} from '../src/lib/tabletopView';
+import {FLAT_CAMERA,TABLETOP_CAMERA,planeToScreen,screenToPlane,tokenThicknessPx,woodStainFor} from '../src/lib/tabletopView';
 import { BATTLE_MAP_SPRITES, BATTLE_MAP_SHEET_METADATA, getSpriteLayer, getSpriteBlendMode, isBattleMapSpriteId, type BattleMapSpriteId } from '../src/data/battleMapSpriteMetadata';
 import {
   collectBattleMapSpritePlacements,
@@ -334,5 +334,6 @@ test('larger creatures get slightly thicker pieces',()=>{
   assert.ok(t('Large')>t('Medium'));
   assert.ok(t('Huge')>t('Large'));
   assert.ok(t('Gargantuan')>t('Huge'));
-  assert.ok(t('Gargantuan')<40*0.35);
+  assert.ok(t('Gargantuan')<40*0.5);
+  assert.equal(woodStainFor('enemy',false),'enemy');assert.equal(woodStainFor('pc',true),'companion');assert.equal(woodStainFor('pc',false),'party');assert.equal(woodStainFor('ally',false),'ally');
 });

@@ -9,7 +9,7 @@ import { getCharacterInitials, useTransparentTokenSrc } from '../lib/portraitRen
 import { getCombatantConditionSummary } from '../lib/conditionBadges';
 import { PersistentDamageIcon, StatModifierIcon } from './CombatVfxLayer';
 import { buildCombatantInspect, useInspect } from './InspectOverlay';
-import { tokenThicknessPx } from '../lib/tabletopView';
+import { WOOD_STAIN_DISC_HUE, WOOD_STAIN_HUE, tokenRimPx, tokenThicknessPx, woodStainFor, type WoodStain } from '../lib/tabletopView';
 
 interface CombatAvatarThumbProps {
   src?: string;
@@ -192,7 +192,8 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
         src={transparentSrc}
         name={c.name}
         color={c.tokenColor}
-        ringColor={baseRingColor}
+        stain={woodStainFor(c.side, isCompanionUnit)}
+        rim={tokenRimPx(tilePx)}
         thickness={thickness}
         isActive={isActive}
         isTarget={isTarget}
@@ -250,39 +251,48 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
   );
 };
 
-const WOOD_FILTER = (shade: number) => `brightness(0) invert(0.42) sepia(1) saturate(2.4) hue-rotate(-6deg) brightness(${(shade * 1.25).toFixed(2)})`;
+const dilate = (rim: number) => {
+  // Grow the black silhouette by `rim` px in steps small enough to leave no gaps.
+  const h = (rim / 2).toFixed(2);
+  const pass = `drop-shadow(${h}px 0 0 #000) drop-shadow(-${h}px 0 0 #000) drop-shadow(0 ${h}px 0 #000) drop-shadow(0 -${h}px 0 #000)`;
+  return pass + ' ' + pass;
+};
+/** Silhouette → stained wood: black, grown into a rim, then tinted brown and stained. */
+const WOOD_FILTER = (shade: number, stain: WoodStain, rim: number) =>
+  `brightness(0) ${dilate(rim)} invert(0.42) sepia(1) saturate(${stain === 'enemy' ? 4 : 1.9}) hue-rotate(${WOOD_STAIN_HUE[stain] - 6}deg) brightness(${(shade * (stain === 'enemy' ? 0.95 : 1.2)).toFixed(2)})`;
 
 /**
  * A wooden playing piece: stacked silhouettes of the art (or a disc when the
- * unit has no art) form the wooden sides, with the art itself on the top face.
- * Needs a preserve-3d parent; with no perspective it reads as a flat token.
+ * unit has no art), grown by a rim and stained by side, form the wood; the art
+ * sits on the top face inside the rim. Needs a preserve-3d parent; with no
+ * perspective it reads as a flat token.
  */
-function WoodenTokenPiece({src,name,color,ringColor,thickness,isActive,isTarget,isDying}:{
-  src?:string;name:string;color?:string;ringColor:string;thickness:number;isActive:boolean;isTarget:boolean;isDying:boolean;
+function WoodenTokenPiece({src,name,color,stain,rim,thickness,isActive,isTarget,isDying}:{
+  src?:string;name:string;color?:string;stain:WoodStain;rim:number;thickness:number;isActive:boolean;isTarget:boolean;isDying:boolean;
 }) {
-  const layers = Math.max(3, Math.min(14, Math.round(thickness / 1.2)));
+  const layers = Math.max(3, Math.min(10, Math.round(thickness / 1.5)));
   const step = thickness / layers;
-  const fit = 'absolute inset-[3%] w-[94%] h-[94%] object-contain pointer-events-none select-none';
-  const glow = isActive ? 'rgba(229,184,92,0.95)' : isTarget ? 'rgba(243,244,246,0.85)' : ringColor;
-  const sides = Array.from({length: layers}, (_, i) => {
-    const shade = 0.42 + 0.2 * (i / Math.max(1, layers - 1));
-    const style = {transform: `translateZ(${(i * step).toFixed(2)}px)`};
-    return src
-      ? <img key={i} src={src} alt="" aria-hidden="true" draggable={false} referrerPolicy="no-referrer" className={fit} style={{...style, filter: WOOD_FILTER(shade)}}/>
-      : <span key={i} aria-hidden="true" className="absolute inset-1 rounded-full pointer-events-none" style={{...style, backgroundColor: `hsl(28 45% ${Math.round(22 + 16 * shade)}%)`}}/>;
-  });
+  const fit = 'absolute inset-[8%] w-[84%] h-[84%] object-contain pointer-events-none select-none';
+  const glow = isActive ? 'rgba(229,184,92,0.95)' : 'rgba(243,244,246,0.9)';
+  const disc = (shade: number) => `hsl(${WOOD_STAIN_DISC_HUE[stain]} 40% ${Math.round(18 + 22 * shade)}%)`;
+  const wood = (z: number, shade: number, key: string|number) => src
+    ? <img key={key} src={src} alt="" aria-hidden="true" draggable={false} referrerPolicy="no-referrer" className={fit} style={{transform:`translateZ(${z.toFixed(2)}px)`, filter: WOOD_FILTER(shade, stain, rim)}}/>
+    : <span key={key} aria-hidden="true" className="absolute inset-[4%] rounded-full pointer-events-none" style={{transform:`translateZ(${z.toFixed(2)}px)`, backgroundColor: disc(shade)}}/>;
+  const sides = Array.from({length: layers}, (_, i) => wood(i * step, 0.36 + 0.16 * (i / Math.max(1, layers - 1)), i));
   return <>
     {/* Contact shadow on the paper */}
     {src
-      ? <img src={src} alt="" aria-hidden="true" draggable={false} referrerPolicy="no-referrer" className={fit} style={{transform:'translate(6%,8%) translateZ(0.2px)',filter:'brightness(0) blur(2px)',opacity:0.5}}/>
-      : <span aria-hidden="true" className="absolute inset-1 rounded-full pointer-events-none bg-black/50 blur-[2px]" style={{transform:'translate(6%,8%) translateZ(0.2px)'}}/>}
+      ? <img src={src} alt="" aria-hidden="true" draggable={false} referrerPolicy="no-referrer" className={fit} style={{transform:'translate(6%,8%) translateZ(0.2px)',filter:`brightness(0) ${dilate(rim)} blur(2px)`,opacity:0.5}}/>
+      : <span aria-hidden="true" className="absolute inset-[4%] rounded-full pointer-events-none bg-black/50 blur-[2px]" style={{transform:'translate(6%,8%) translateZ(0.2px)'}}/>}
     {sides}
-    <span className="absolute inset-0 pointer-events-none" style={{transform:`translateZ(${thickness}px)`, opacity: isDying ? 0.6 : undefined}}>
+    {/* Top face: the rim of stained wood around the art */}
+    {wood(thickness, 0.66, 'top')}
+    <span className="absolute inset-0 pointer-events-none" style={{transform:`translateZ(${thickness + 0.3}px)`, opacity: isDying ? 0.6 : undefined}}>
       {src
         ? <img src={src} alt={name} draggable={false} referrerPolicy="no-referrer" className={fit}
-            style={{filter:`drop-shadow(0 0 1px ${glow}) drop-shadow(0 0 ${isActive||isTarget?2.5:1}px ${glow})${isDying?' grayscale(1)':''}`}}/>
-        : <span style={{backgroundColor: color, borderColor: ringColor, boxShadow: isActive||isTarget?`0 0 6px ${glow}`:undefined, filter: isDying?'grayscale(1)':undefined}}
-            className="absolute inset-1 rounded-full border-2 flex items-center justify-center text-[10px] font-bold text-[#11141B] pointer-events-none">
+            style={{filter:`${isActive||isTarget?`drop-shadow(0 0 2.5px ${glow}) `:''}${isDying?'grayscale(1)':''}`||undefined}}/>
+        : <span style={{backgroundColor: color, boxShadow: isActive||isTarget?`0 0 6px ${glow}`:undefined, filter: isDying?'grayscale(1)':undefined}}
+            className="absolute inset-[14%] rounded-full flex items-center justify-center text-[10px] font-bold text-[#11141B] pointer-events-none">
             {getCharacterInitials(name)}
           </span>}
     </span>

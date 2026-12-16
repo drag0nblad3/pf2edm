@@ -46,10 +46,29 @@ export function planeToScreen(px: number, py: number, vw: number, vh: number, ca
  */
 export function tokenThicknessPx(size: CreatureSize | undefined, tilePx: number): number {
   const step = size === 'Large' ? 1 : size === 'Huge' ? 2 : size === 'Gargantuan' ? 3 : 0;
-  return Math.max(3, tilePx * (0.2 + 0.04 * step));
+  return Math.max(3, tilePx * (0.28 + 0.05 * step));
 }
 
 /** Height above the paper for effects drawn over the tokens (never hidden by a piece). */
 export function overTokenLiftPx(tilePx: number): number {
   return tokenThicknessPx('Gargantuan', tilePx) + 2;
+}
+
+export type WoodStain = 'party' | 'companion' | 'ally' | 'enemy';
+
+/** Which stain a piece's wood gets, so sides read at a glance. */
+export function woodStainFor(side: 'pc' | 'enemy' | 'ally', isCompanion: boolean): WoodStain {
+  if (side === 'enemy') return 'enemy';
+  if (isCompanion) return 'companion';
+  return side === 'pc' ? 'party' : 'ally';
+}
+
+/** Hue rotation from the base brown wood (about 30°) to each stain. */
+export const WOOD_STAIN_HUE: Record<WoodStain, number> = {party: 85, companion: 180, ally: 135, enemy: -32};
+/** Disc colour (HSL hue) for pieces with no art. */
+export const WOOD_STAIN_DISC_HUE: Record<WoodStain, number> = {party: 115, companion: 210, ally: 165, enemy: 0};
+
+/** Width of the wooden rim around a piece's art. */
+export function tokenRimPx(tilePx: number): number {
+  return Math.max(1.5, Math.min(4, tilePx * 0.06));
 }
