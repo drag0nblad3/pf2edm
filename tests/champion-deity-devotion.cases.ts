@@ -32,3 +32,5 @@ assert.equal(builderFreeSkillBudget(base,0),2+grants.length-new Set(grants).size
 const duplicate={...base,championDeity:{deityId:choice('Iomedae').id,sanctification:'Holy' as const}};
 assert(builderLockedSkillGrants(duplicate).includes('intimidation'));
 console.log('Champion deity and devotion acquisition passed');
+
+import './champion-equipment-features.cases';

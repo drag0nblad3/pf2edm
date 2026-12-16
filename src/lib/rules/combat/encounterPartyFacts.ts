@@ -1,3 +1,4 @@
+import {deificWeaponIds} from '../progression/deificWeapon';
 import {hasAlchemicalSciences} from '../../alchemistClass';
 import {projectWeaponInnovation} from '../integration/inventorInnovation';
 import {apparitionAuthority} from '../integration/animistAttunementAuthority';
@@ -92,4 +93,4 @@ export function settleClassInitiative(combatants:Combatant[],geometry:GroundGeom
  });
 }
 
-export const classEquipmentFacts=(pc:CharacterSheet)=>({weaponInnovation:projectWeaponInnovation(pc),arcaneBondItem:projectArcaneBondItem(pc),commanderBanner:projectCommanderBanner(pc),animistApparitions:apparitionAuthority(pc)?.ids.slice()});
+export const classEquipmentFacts=(pc:CharacterSheet)=>({deificWeaponIds:deificWeaponIds(pc),weaponInnovation:projectWeaponInnovation(pc),arcaneBondItem:projectArcaneBondItem(pc),commanderBanner:projectCommanderBanner(pc),animistApparitions:apparitionAuthority(pc)?.ids.slice()});

@@ -7,33 +7,33 @@ import {isDniSpell} from '../../compendium/contentDni';
 
 type Sanctification=NonNullable<CharacterSheet['sanctification']>;
 export type ChampionDevotion='Lay on Hands'|'Touch of the Void'|'Shields of the Spirit';
-type Deity={id:string;name:string;skills:readonly SkillKey[];sanctification:readonly Sanctification[];font:readonly ('heal'|'harm')[]};
+type Deity={id:string;name:string;skills:readonly SkillKey[];sanctification:readonly Sanctification[];font:readonly ('heal'|'harm')[];weapons:readonly string[]};
 /** Exact remastered Divine Mysteries deity roots: skill, font and sanctification.
  * Optional sanctification includes None; mandatory sanctification does not. */
 export const CHAMPION_DEITIES:readonly Deity[]=[
- {"id":"deities:eErEiVmBqltYXFJ6","name":"Iomedae","skills":["intimidation"],"sanctification":["Holy"],"font":["heal"]},
- {"id":"deities:d56paSkcwvll2OhR","name":"Abadar","skills":["society"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"]},
- {"id":"deities:QRkcFciCOmFoxF1B","name":"Asmodeus","skills":["deception"],"sanctification":["Unholy"],"font":["harm"]},
- {"id":"deities:AlL9GtlTldbqNoVm","name":"Calistria","skills":["deception"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"]},
- {"id":"deities:v67fHklTZ6LoU54q","name":"Cayden Cailean","skills":["athletics"],"sanctification":["None","Holy"],"font":["heal"]},
- {"id":"deities:JgqH3BhuEuA4Zyqs","name":"Desna","skills":["acrobatics"],"sanctification":["None","Holy"],"font":["heal"]},
- {"id":"deities:mm1j6UbHqFCI8fwB","name":"Erastil","skills":["survival"],"sanctification":["None","Holy"],"font":["heal"]},
- {"id":"deities:swwwP7eVmlNuWTb7","name":"Gozreh","skills":["survival"],"sanctification":["None"],"font":["heal"]},
- {"id":"deities:qqqrbq4uCrelQvgH","name":"Irori","skills":["athletics"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"]},
- {"id":"deities:aipkJQxP4GBsTaGq","name":"Lamashtu","skills":["survival"],"sanctification":["None","Unholy"],"font":["harm","heal"]},
- {"id":"deities:9EKyWmjLUu42evxC","name":"Nethys","skills":["arcana"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"]},
- {"id":"deities:GX6PF9ifR47Xyjg9","name":"Norgorber","skills":["stealth"],"sanctification":["None","Unholy"],"font":["harm"]},
- {"id":"deities:QZD0u1jxwz0kj8uI","name":"Pharasma","skills":["medicine"],"sanctification":["None"],"font":["heal"]},
- {"id":"deities:Bhxji0kxIbMKqdkw","name":"Rovagug","skills":["athletics"],"sanctification":["Unholy"],"font":["harm"]},
- {"id":"deities:BNycwu3I21dTh4D9","name":"Sarenrae","skills":["medicine"],"sanctification":["None","Holy"],"font":["heal"]},
- {"id":"deities:gxwmzxUWBOhdgFSN","name":"Shelyn","skills":["crafting","performance"],"sanctification":["None","Holy"],"font":["heal"]},
- {"id":"deities:sZrdzh0ANQnZGXJb","name":"Torag","skills":["crafting"],"sanctification":["None","Holy"],"font":["heal"]},
- {"id":"deities:22n3N47sqbqbDxbp","name":"Urgathoa","skills":["intimidation"],"sanctification":["Unholy"],"font":["harm"]},
- {"id":"deities:ZfN7jkK6boU1FuiS","name":"Zon-Kuthon","skills":["intimidation"],"sanctification":["None","Unholy"],"font":["harm"]},
- {"id":"deities:HtRxo4J3elFteIqu","name":"Arazni","skills":["intimidation"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"]},
- {"id":"deities:jL1qiVOZBKXETtVD","name":"Nocticula","skills":["society"],"sanctification":["None","Holy"],"font":["heal"]},
- {"id":"deities:s9opv94lGDRKnw6W","name":"Shizuru","skills":["society"],"sanctification":["None","Holy"],"font":["heal"]},
- {"id":"deities:r5vooG7NfvA9prJK","name":"Kurgess","skills":["athletics"],"sanctification":["None","Holy"],"font":["heal"]},
+ {"id":"deities:eErEiVmBqltYXFJ6","name":"Iomedae","skills":["intimidation"],"sanctification":["Holy"],"font":["heal"],"weapons":["longsword"]},
+ {"id":"deities:d56paSkcwvll2OhR","name":"Abadar","skills":["society"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"],"weapons":["crossbow"]},
+ {"id":"deities:QRkcFciCOmFoxF1B","name":"Asmodeus","skills":["deception"],"sanctification":["Unholy"],"font":["harm"],"weapons":["mace"]},
+ {"id":"deities:AlL9GtlTldbqNoVm","name":"Calistria","skills":["deception"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"],"weapons":["whip"]},
+ {"id":"deities:v67fHklTZ6LoU54q","name":"Cayden Cailean","skills":["athletics"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["rapier"]},
+ {"id":"deities:JgqH3BhuEuA4Zyqs","name":"Desna","skills":["acrobatics"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["starknife"]},
+ {"id":"deities:mm1j6UbHqFCI8fwB","name":"Erastil","skills":["survival"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["longbow"]},
+ {"id":"deities:swwwP7eVmlNuWTb7","name":"Gozreh","skills":["survival"],"sanctification":["None"],"font":["heal"],"weapons":["trident"]},
+ {"id":"deities:qqqrbq4uCrelQvgH","name":"Irori","skills":["athletics"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"],"weapons":["fist"]},
+ {"id":"deities:aipkJQxP4GBsTaGq","name":"Lamashtu","skills":["survival"],"sanctification":["None","Unholy"],"font":["harm","heal"],"weapons":["falchion"]},
+ {"id":"deities:9EKyWmjLUu42evxC","name":"Nethys","skills":["arcana"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"],"weapons":["staff"]},
+ {"id":"deities:GX6PF9ifR47Xyjg9","name":"Norgorber","skills":["stealth"],"sanctification":["None","Unholy"],"font":["harm"],"weapons":["shortsword"]},
+ {"id":"deities:QZD0u1jxwz0kj8uI","name":"Pharasma","skills":["medicine"],"sanctification":["None"],"font":["heal"],"weapons":["dagger"]},
+ {"id":"deities:Bhxji0kxIbMKqdkw","name":"Rovagug","skills":["athletics"],"sanctification":["Unholy"],"font":["harm"],"weapons":["greataxe"]},
+ {"id":"deities:BNycwu3I21dTh4D9","name":"Sarenrae","skills":["medicine"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["scimitar"]},
+ {"id":"deities:gxwmzxUWBOhdgFSN","name":"Shelyn","skills":["crafting","performance"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["glaive"]},
+ {"id":"deities:sZrdzh0ANQnZGXJb","name":"Torag","skills":["crafting"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["warhammer"]},
+ {"id":"deities:22n3N47sqbqbDxbp","name":"Urgathoa","skills":["intimidation"],"sanctification":["Unholy"],"font":["harm"],"weapons":["scythe"]},
+ {"id":"deities:ZfN7jkK6boU1FuiS","name":"Zon-Kuthon","skills":["intimidation"],"sanctification":["None","Unholy"],"font":["harm"],"weapons":["spiked-chain"]},
+ {"id":"deities:HtRxo4J3elFteIqu","name":"Arazni","skills":["intimidation"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"],"weapons":["rapier"]},
+ {"id":"deities:jL1qiVOZBKXETtVD","name":"Nocticula","skills":["society"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["dagger"]},
+ {"id":"deities:s9opv94lGDRKnw6W","name":"Shizuru","skills":["society"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["katana"]},
+ {"id":"deities:r5vooG7NfvA9prJK","name":"Kurgess","skills":["athletics"],"sanctification":["None","Holy"],"font":["heal"],"weapons":["javelin"]},
 ];
 export const CHAMPION_DEVOTION_SOURCES:Record<ChampionDevotion,string>={
  'Lay on Hands':'spells:zNN9212H2FGfM7VS','Touch of the Void':'spells:jFmWSIpJGGebim6y','Shields of the Spirit':'spells:ZL97DcoJ8us6EwAF',

@@ -358,6 +358,8 @@ export interface Combatant {
   /** Champion cause (justice, liberation, redemption, grandeur, obedience, desecration, iniquity). */
   championCause?: string;
   championBlessing?: ChampionBlessing;
+  /** Encounter-projected exact owned favored weapon instances eligible for Deific Weapon. */
+  deificWeaponIds?: string[];
   championAuraSuppressed?: boolean;
   /** Languages spoken (Demoralize takes -4 without a shared language). Unknown when unset. */
   languages?: string[];
