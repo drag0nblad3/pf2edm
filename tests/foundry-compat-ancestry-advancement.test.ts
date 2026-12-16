@@ -383,8 +383,6 @@ assert.equal(acquiredLearner?.skills.medicine.profRank,2);
 assert.equal(acquiredLearner?.skills.medicine.modifier,learner.level+2);
 assert.equal(applyAdvancementParameter({...learner,ancestry:'Human',feats:[learnRoot]},learnSource,learnRoot),undefined);
 
-import {advancementParameterOptions,applyAdvancementParameter} from '../src/lib/advancementFeatParameters';
-import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 for(const [name,ancestry,heritage,skill] of [['Vandal','Goblin','Other','thievery'],['Transposable Compliance','Fleshwarp','Other','medicine'],["Shoki's Argument",'Human','Duskwalker','diplomacy']] as const){
  const source=lookupCompendiumFeat(name);assert.ok(source);
  const pc={...staged,ancestry,heritage,skills:{...staged.skills,[skill]:{profRank:0 as const,modifier:0},stealth:{profRank:0 as const,modifier:0}}};
