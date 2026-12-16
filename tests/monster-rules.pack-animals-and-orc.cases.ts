@@ -16,6 +16,7 @@ import {ownsOpeningDemoralize,settleOpeningDemoralize} from '../src/lib/rules/in
 import {dockhandBottleDrawRequest} from '../src/lib/rules/integration/dockhandBottle';
 import {reviewedPackAttack,reviewedWolfJaws,wolfKnockdownRequest,wolfKnockdownIssue} from '../src/lib/rules/integration/packAnimals';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+import {monsterStrikeRiders} from '../src/lib/monsterRules';
 import {packSeekRequest,packSeekCandidates,packTargetKnown} from '../src/lib/rules/integration/packAnimalSeek';
 import {hasReviewedRuggedTravel} from '../src/lib/rules/integration/ruggedTravel';
 import {computeReachableCells as ruggedCells} from '../src/lib/rules/combat/reachability';
@@ -351,3 +352,36 @@ console.log('Precise wavesense: Sargassum and Doldrums Heap, connected water, na
  const perception={...bandit,initiativeStatistic:'perception' as const};
  assert.deepEqual(settleOpeningDemoralize([perception,target],packTiles,()=>{throw Error('Wrong initiative statistic');},[]),[perception,target]);
 }
+
+ // All complete published Pack Attack clauses share the ordinary Strike
+ // rider. Missing/duplicate acquisition and stale projections cannot grant it.
+ for(const [name,formula] of [
+  ['Guard Dog','1d4'],['Hyena','1d4'],['Kholo Pragmatist','1d4'],['Riding Dog','1d4'],
+  ['Velociraptor','1d4'],['Wolf','1d4'],['Kholo Hunter','1d4'],['Warg','1d4'],
+  ['Athamaru Hunter','1d8'],['Dire Wolf','1d6'],['Hell Hound','1d4'],['Hound Topiary','1d6'],
+  ['Hyaenodon','1d6'],['Kholo Bonekeeper','1d4'],['Lion','1d4'],['Trollhound','1d6'],
+  ['Werewolf','1d6'],['Kholo Sergeant','1d4'],['Witchwarg','1d6'],['Elananx','1d6'],
+  ['Experienced Hound','2d6'],['Greater Hell Hound','1d8'],['Adlet','2d6'],
+ ] as const){
+  const owner=defenseActor(name);
+  const ability=owner.abilities!.find(a=>a.name==='Pack Attack')!;
+  const pack=(a:Combatant)=>monsterStrikeRiders(a).filter(r=>r.predicate==='pack');
+  assert.deepEqual(pack(owner),[{formula,category:'ordinary',predicate:'pack'}],name);
+  assert.deepEqual(pack({...owner,abilities:owner.abilities!.filter(a=>a!==ability),packAttackFormula:formula}),[],name+' removed');
+  assert.deepEqual(pack({...owner,abilities:[...owner.abilities!,ability]}),[],name+' duplicated');
+  assert.deepEqual(pack({...owner,monsterSaveRoot:{...owner.monsterSaveRoot!,revision:'stale'}}),[],name+' stale source');
+ }
+ {
+  const warg={...defenseActor('Warg'),x:1,y:1,zFt:0};
+  const prey={...guardTarget,x:2,y:1,zFt:0};
+  const one={...defenseActor('Guard Dog'),id:'warg-pack-one',x:2,y:2,zFt:0};
+  const two={...one,id:'warg-pack-two',x:3,y:1};
+  const jaw=warg.weapons[0];
+  const damage=(owner:Combatant,allies:Combatant[],critical=false)=>planStrikeDamage(owner,prey,jaw,[owner,prey,...allies],1,critical,false,false,{tileMap:packTiles},()=>1);
+  const base=damage(warg,[one]),packed=damage(warg,[one,two]);
+  assert.equal(packed.baseDmg-base.baseDmg,1);
+  assert.equal(packed.precisionDmg,base.precisionDmg);
+  assert.equal(damage(warg,[one,two],true).baseDmg-damage(warg,[one],true).baseDmg,2);
+  const removed={...warg,abilities:warg.abilities!.filter(a=>a.name!=='Pack Attack')};
+  assert.equal(damage(removed,[one,two]).baseDmg,base.baseDmg);
+ }
