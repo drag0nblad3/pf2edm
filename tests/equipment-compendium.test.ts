@@ -399,7 +399,7 @@ const shieldOwner=buildCharacterSheetFromDraft({...createRecommendedDraft('Fight
 assert.equal(shieldOwner.shield?.equipmentSourceId,rondacheSource.id);
 assert.equal(shieldOwner.shield?.currentHp,24);
 assert.deepEqual(acquiredMundaneShield(rondacheSource,rondache.name),{name:rondache.name,equipmentSourceId:rondacheSource.id,acBonus:1,hardness:5,maxHp:24,currentHp:24});
-assert.ok(!SHIELD_CATALOG.some(s=>['Dart Shield','Gauntlet Buckler','Fortress Shield'].includes(s.name)));
+assert.ok(!SHIELD_CATALOG.some(s=>['Dart Shield','Gauntlet Buckler'].includes(s.name)));
 
 // Concussive is an existing physical-defense primitive, now bound to an exact
 // owned equipment source as well as the existing enemy and feature sources.
@@ -443,4 +443,23 @@ for(const [name,damageType,rangedWeapon] of [['Hide Shield','bludgeoning',false]
  assert.equal(shieldBlockHardness({...actor,shieldHeld:false},{damageType,rangedWeapon}),4);
  assert.equal(shieldBlockHardness({...actor,shield:{...acquired,equipmentSourceId:undefined}},{damageType,rangedWeapon}),4);
  assert.equal(shieldBlockHardness(actor,{damageType:'piercing',rangedWeapon:false}),4);
+}
+
+import {heldShieldSpeedPenalty,raiseShieldActionCost,shieldTakeCoverAC} from '../src/lib/playerEquipmentRules';
+for(const [name,speed,baseAC,hardness,hp] of [['Tower Shield',-5,2,5,20],['Fortress Shield',-10,3,6,24]] as const){
+ const source=lookupEquipmentByName(name)!;
+ const catalog=SHIELD_CATALOG.find(s=>s.name===name)!;
+ assert.ok(catalog,name);assert.equal(catalog.sourceId,source.id);
+ const shield=acquiredMundaneShield(source,name)!;
+ assert.deepEqual([shield.acBonus,shield.hardness,shield.maxHp],[baseAC,hardness,hp]);
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Heavy shield probe',shieldId:catalog.id});
+ assert.equal(pc.shield?.equipmentSourceId,source.id);
+ const actor={side:'pc' as const,shield,shieldHeld:true,playerAttributes:{str:1},conditions:[{name:'Shield Raised' as const},{name:'Taking Cover' as const}]} as unknown as Combatant;
+ assert.equal(heldShieldSpeedPenalty(actor),speed);
+ assert.equal(heldShieldSpeedPenalty({...actor,shieldHeld:false}),0);
+ assert.equal(shieldTakeCoverAC(actor),4);
+ assert.equal(shieldTakeCoverAC({...actor,conditions:[{name:'Taking Cover'}]}),0);
+ assert.equal(shieldTakeCoverAC({...actor,shield:{...shield,currentHp:1}}),0);
+ assert.equal(raiseShieldActionCost(actor),name==='Fortress Shield'?2:1);
+ assert.equal(raiseShieldActionCost({...actor,playerAttributes:{...actor.playerAttributes!,str:2}}),1);
 }

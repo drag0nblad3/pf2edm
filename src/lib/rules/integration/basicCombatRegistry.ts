@@ -109,6 +109,7 @@ export const source = { id: RAISE_SHIELD, kind: 'basic', name: 'Raise a Shield' 
 const definition: ActionDefinition = {
   id: RAISE_SHIELD, source, automation: 'automated', traits: { action: [] },
   costs: [{ id: 'raise-shield:action', resource: 'actions', amount: 1 }],
+  exceptions:[{id:'shield:hefty-cost',source,domain:'cost',targetRuleId:'raise-shield:action',priority:1,predicate:{fact:'shield.hefty-cost',equals:true},operation:{type:'replace',value:2}}],
   target: { min: 0, max: 0, kind: 'self' },
   effects: [conditionTransition('raise-shield:benefit',{operation:'apply',name:'Shield Raised',rounds:1})],
 };

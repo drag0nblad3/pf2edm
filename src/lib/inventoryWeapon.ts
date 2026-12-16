@@ -89,7 +89,7 @@ export function acquiredMundaneWeapon(pc:CharacterSheet, record:EquipmentRecord|
 }
 export function acquiredMundaneShield(record:EquipmentRecord|undefined,name:string):ShieldProfile|undefined {
   const item=SHIELD_CATALOG.find(s=>s.name.toLowerCase()===name.toLowerCase()&&s.acBonus>0);
-  if(!item||!record||record.type!=='shield'||record.l>0||record.n.toLowerCase()!==name.toLowerCase()||item.sourceId&&item.sourceId!==record.id)return;
+  if(!item||!record||record.type!=='shield'||record.l>1||record.n.toLowerCase()!==name.toLowerCase()||item.sourceId&&item.sourceId!==record.id)return;
   return {name:item.name,acBonus:item.acBonus,hardness:item.hardness,maxHp:item.maxHp,currentHp:item.maxHp,equipmentSourceId:record.id};
 }
 /** Pinned Sturdy Shields are ordinary physical stock, not a name heuristic. */

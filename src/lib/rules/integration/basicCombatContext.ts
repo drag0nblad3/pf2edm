@@ -64,7 +64,8 @@ import {openingMoveProfile, openingMoveDestination} from './gunslingerOpeningMov
 import {planGroundMovement} from './groundMovement';
 import {physicalLandingChoiceIssue} from './physicalGroundInventory';
 import {cannotAct, hasCondition} from '../../combatEngine';
-import {movementActionIds, movementMode} from './basicCombatRegistry';
+import {movementActionIds, movementMode,RAISE_SHIELD} from './basicCombatRegistry';
+import {raiseShieldActionCost} from '../../playerEquipmentRules';
 import {actorFor} from './basicCombatState';
 import type {ActionDefinition,ActionRequest,RuleContext} from '../core/contracts';
 import type {Combatant} from '../../../types/pf2e';
@@ -271,6 +272,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     }
     const readState=geometry?.strike?.legacyDynamicStrike&&d.id===STRIKE?projectCombatReadState(state,geometry.strike.tileMap):state;
     const actor=actorFor(readState,r.actorId);
+    if(d.id===RAISE_SHIELD&&actor)facts['shield.hefty-cost']=raiseShieldActionCost(actor)===2;
     const selectedTarget=r.targetIds.length===1?actorFor(readState,r.targetIds[0]):undefined;
     const projected=actor?combatContextOptions(actor,selectedTarget,(monkStrikeIds.includes(d.id)||d.id===STRIKE||d.id===STAGGERING_FIRE||d.id===ELBOW_BREAKER||d.id===SUPLEX||d.id===EXACTING_STRIKE||d.id===HUNTERS_AIM||d.id===ASSISTING_SHOT||d.id===COMBAT_GRAB||d.id===COMBAT_ASSESSMENT||d.id===UNITED_ASSAULT||d.id===BRUTISH_SHOVE||d.id===DRAGGING_STRIKE||d.id===VICIOUS_SWING||d.id===INTIMIDATING_STRIKE||d.id===SNAGGING_STRIKE||d.id===LUNGE_STRIKE)&&typeof facts['strike.weaponId']==='string'?facts['strike.weaponId']:undefined):undefined;
     return {actorId:r.actorId,targetIds:r.targetIds,actionId:d.id,source:d.source,traits:projected?.weaponTraits?{...d.traits,weapon:projected.weaponTraits}:d.traits,options:projected?.options??[],facts};

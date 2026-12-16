@@ -3,7 +3,7 @@ import {Shield} from 'lucide-react';
 import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
 import {planEquipmentAction} from '../lib/rules/integration/equipmentActions';
 import {implementHeld,isThaumaturge} from '../lib/rules/integration/thaumaturge';
-import {availableHands,effectiveShieldHardness} from '../lib/playerRules';
+import {availableHands,effectiveShieldHardness,raiseShieldActionCost} from '../lib/playerRules';
 import {weaponParryAC} from '../lib/rules/traits/weaponParry';
 
 export function StrikeEquipmentControls({context}:{context:TacticalBoardViewContext}){
@@ -33,7 +33,7 @@ export function StrikeShieldControls({context}:{context:TacticalBoardViewContext
                               <button
                                 type="button"
                                 {...longPressProps(() => ({
-                                  title: `Raise ${activeCombatant.shield!.name} (1◆)`,
+                                  title: `Raise ${activeCombatant.shield!.name} (${raiseShieldActionCost(activeCombatant)}◆)`,
                                   subtitle: 'Defensive Shield Action',
                                   badge: `+${activeCombatant.shield!.acBonus} AC`,
                                   accent: 'blue',
@@ -54,7 +54,7 @@ export function StrikeShieldControls({context}:{context:TacticalBoardViewContext
                                 className="w-full px-2.5 py-2 min-h-[42px] rounded-lg bg-[#11141B] hover:bg-white/5 disabled:opacity-45 border border-white/10 text-xs flex items-center justify-between cursor-pointer"
                               >
                                 <span className="inline-flex items-center gap-1.5 text-[#F3F4F6] font-medium truncate">
-                                  <Shield className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" /> Raise {activeCombatant.shield.name} (1◆)
+                                  <Shield className="w-3.5 h-3.5 text-[#D4A24C] shrink-0" /> Raise {activeCombatant.shield.name} ({raiseShieldActionCost(activeCombatant)}◆)
                                 </span>
                                 <span className="text-[#E5B85C] font-mono shrink-0">+{activeCombatant.shield.acBonus} AC</span>
                               </button>
