@@ -15,7 +15,7 @@
  */
 import type { Combatant, SkillKey } from '../types/pf2e';
 
-export type OracleMysteryName = 'Ancestors' | 'Battle' | 'Bones' | 'Cosmos' | 'Flames' | 'Life' | 'Lore' | 'Tempest';
+export type OracleMysteryName = 'Ancestors' | 'Battle' | 'Bones' | 'Cosmos' | 'Flames' | 'Life' | 'Lore' | 'Tempest' | 'Ashes' | 'Blight';
 export type CurseboundFeat = 'Whispers of Weakness' | 'Oracular Warning' | 'Nudge the Scales' | 'Foretell Harm';
 
 export interface OracleMystery {
@@ -46,6 +46,10 @@ export const ORACLE_MYSTERIES: Record<OracleMysteryName, OracleMystery> = {
     revelation: 'Brain Drain', feat: 'Whispers of Weakness', curse: { name: 'Curse of Torrential Knowledge', sourceId: 'class-features:XQjR07LkDedC7tkc' }, domains: ['knowledge', 'magic', 'secrecy', 'truth'] },
   Tempest: { sourceId: 'class-features:W9cF7wZztLDb1WGY', skill: 'nature', granted: { 0: 'Electric Arc', 1: 'Thunderstrike', 4: 'Hydraulic Torrent', 6: 'Chain Lightning' },
     revelation: 'Tempest Touch', feat: 'Foretell Harm', curse: { name: 'Curse of Inclement Headwinds', sourceId: 'class-features:LIV2gH3ZUFlu0zu4' }, domains: ['air', 'cold', 'lightning', 'water'] },
+  Ashes: { sourceId: 'class-features:g3HTg0z3doXZZzAV', skill: 'occultism', granted: { 0: 'Ignition', 1: 'Breathe Fire', 2: 'Mist', 6: 'Disintegrate' },
+    revelation: 'Ashen Wind', feat: 'Whispers of Weakness', curse: { name: 'Curse of Creeping Ashes', sourceId: 'class-features:2VclK5CWR1Vz1vqL' }, domains: ['destruction', 'dust', 'fire', 'nothingness'] },
+  Blight: { sourceId: 'class-features:1PHDn7WJFtR3NgTr', skill: 'nature', granted: { 0: 'Caustic Blast', 1: 'Noxious Vapors', 2: 'Fungal Infestation', 5: 'Toxic Cloud' },
+    revelation: 'Ulcerous Canker', feat: 'Whispers of Weakness', curse: { name: 'Curse of Inevitable Rot', sourceId: 'class-features:5QVUaQGT1FSkFOYP' }, domains: ['death', 'decay', 'disorientation', 'plague'] },
 };
 export const ORACLE_MYSTERY_NAMES = Object.keys(ORACLE_MYSTERIES) as OracleMysteryName[];
 
@@ -143,21 +147,33 @@ export function oracleCurseConditions(c: CurseHolder): { name: 'clumsy' | 'enfee
 
 export interface CurseModifier { source: string; type: 'status' | 'circumstance'; value: number }
 /** Save penalties. `context.spell`: the save is against a spell; `forcedMovement`: against forced movement. */
-export function oracleCurseSaveModifiers(c: CurseHolder, save: 'fortitude' | 'reflex' | 'will', context: { spell?: boolean; forcedMovement?: boolean } = {}): CurseModifier[] {
+export function oracleCurseSaveModifiers(c: CurseHolder, save: 'fortitude' | 'reflex' | 'will', context: { spell?: boolean; forcedMovement?: boolean; effectTraits?: readonly string[] } = {}): CurseModifier[] {
   const out: CurseModifier[] = [];
   const bones = active(c, 'Bones'), battle = active(c, 'Battle'), lore = active(c, 'Lore'), sky = active(c, 'Cosmos');
   if (save === 'fortitude' && bones >= 2) out.push({ source: 'Curse of the Living Death', type: 'status', value: bones >= 4 ? -2 : -1 });
   if (context.spell && battle >= 2) out.push({ source: 'Curse of the Mortal Warrior', type: 'status', value: battle >= 4 ? -2 : -1 });
   if (save === 'will' && lore) out.push({ source: 'Curse of Torrential Knowledge', type: 'status', value: -lore });
   if (context.forcedMovement && sky) out.push({ source: "Curse of the Sky's Call", type: 'status', value: -sky });
+  const blight = active(c, 'Blight');
+  if (blight >= 2 && context.effectTraits?.some(t => ['poison', 'disease'].includes(norm(t))))
+    out.push({ source: 'Curse of Inevitable Rot', type: 'status', value: blight >= 4 ? -2 : -1 });
   return out;
+}
+/** Patient-bound penalty for rolled Treat Disease, Poison or Wounds checks.
+ * The check owner decides the action and Assurance; never penalize other skills. */
+export function oracleCurseTreatmentModifiers(patient: CurseHolder): CurseModifier[] {
+  const blight = active(patient, 'Blight');
+  return blight >= 2 ? [{ source: 'Curse of Inevitable Rot', type: 'status', value: blight >= 4 ? -2 : -1 }] : [];
 }
 export function oracleCursePerceptionModifiers(c: CurseHolder): CurseModifier[] {
   const lore = active(c, 'Lore');
   return lore ? [{ source: 'Curse of Torrential Knowledge', type: 'status', value: -lore }] : [];
 }
 export function oracleCurseAttackModifiers(c: CurseHolder, ranged: boolean): CurseModifier[] {
-  return ranged && active(c, 'Tempest') >= 2 ? [{ source: 'Curse of Inclement Headwinds', type: 'circumstance', value: -2 }] : [];
+  if (!ranged) return [];
+  if (active(c, 'Tempest') >= 2) return [{ source: 'Curse of Inclement Headwinds', type: 'circumstance', value: -2 }];
+  if (active(c, 'Ashes') >= 2) return [{ source: 'Curse of Creeping Ashes', type: 'circumstance', value: -2 }];
+  return [];
 }
 
 /** Weaknesses the curse grants, and resistance/immunity types it suppresses. A
@@ -170,6 +186,10 @@ export function oracleCurseDefenses(c: CurseHolder): { weaknesses: { type: strin
   if (battle) { weaknesses.push({ type: 'spells', value: battle >= 3 ? c.level : 2 }); suppressed.push('spells', 'magic'); }
   if (tempest) { weaknesses.push({ type: 'electricity', value: tempest >= 3 ? 5 + c.level : 2 }); suppressed.push('electricity'); }
   if (flames) suppressed.push('fire');
+  const ashes = active(c, 'Ashes');
+  if (ashes) { weaknesses.push({ type: 'fire', value: ashes >= 3 ? 5 + c.level : 2 }); suppressed.push('fire'); }
+  const blight = active(c, 'Blight');
+  if (blight) { const value = blight >= 3 ? 2 * c.level : 2; weaknesses.push({ type: 'acid', value }, { type: 'poison', value }); }
   return { weaknesses, suppressed };
 }
 
@@ -183,6 +203,12 @@ export function oracleCurseHealingPenalty(c: CurseHolder): number {
 export function oracleCurseFireDamage(c: CurseHolder): number {
   if (c.conditions.some(x => x.name === 'Unconscious')) return 0;
   return active(c, 'Flames');
+}
+
+/** The actual attack target, not its range or attack delivery, owns this scoped reward. */
+export function oracleWhispersAttackModifiers(actor:Pick<Combatant,'conditions'>,targetId?:string):CurseModifier[]{
+  return targetId&&actor.conditions.some(k=>k.name==='Whispers of Weakness'&&k.vsId===targetId)
+    ? [{source:'Whispers of Weakness',type:'status',value:2}]:[];
 }
 
 /** Whispers of Weakness's +2 is spent by your next attack roll against that foe. */
