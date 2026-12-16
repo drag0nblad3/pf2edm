@@ -223,3 +223,39 @@ assert.deepEqual(spellEffectImmunity(campaignRat,{id:'mental-multi',traits:['men
 assert.deepEqual(spellEffectImmunity(campaignRat,{id:'mental-area',traits:['mental'],targetType:'aoeBurst'}),[]);
 assert.deepEqual(spellEffectImmunity(campaignRat,{id:'physical-direct',traits:[],targetType:'singleEnemy'}),[]);
 assert.deepEqual(explicitEffectTraitImmunities(campaignRat,['mental']),[],'Unknown geometry is not a limited-target effect');
+
+import {creatureTemplateAdjustment,templateDC} from '../src/lib/rules/core/creatureTemplate';
+for(const template of ['weak','elite'] as const){
+ const root=fixtures[0][0],base=publishedAffliction(root)!;
+ const placed=instantiateCreature({compendiumId:root,id:'template-venom',spawnX:1,spawnY:1});
+ const encounter={id:'template-venom',title:'Venom',gridWidth:8,gridHeight:8,ambientLight:'bright',enemies:[placed],terrainTiles:[],pcSpawns:[],subtitle:'Test',description:'Venom fixture',severity:'Low',xpReward:10} satisfies CombatEncounterData;
+ const attacker=initializeCombatants([],encounter,[],template).find(c=>c.side==='enemy')!;
+ const weapon=attacker.weapons.find(w=>'strikeId' in base.source&&w.id===base.source.strikeId)!;
+ const target={id:'comb-pc-template-venom',name:'Victim',side:'pc',level:1,size:'Medium',x:2,y:1,zFt:0,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,actionsRemaining:3,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:5,saves:{fortitude:-20,reflex:0,will:0},speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
+ const tileMap=buildTileMap([]),g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:attacker.id,nowSeconds:600,defensiveWindows:true,outcomeWindows:true}};
+ assert.equal(strikeWeaponTraitIssue(attacker,weapon,encounter),undefined);
+ const result=dispatchCombatAction(initialCombatantSnapshot([attacker,target]),strikeRequest('template-bite',attacker.id,target.id,weapon.id),0,g,{next:()=>0.5});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ const event=result.snapshot.receipts[0].events.find(e=>e.type==='check.degree'&&e.actionId===base.source.rootId+'/item:'+base.source.itemId);
+ assert.equal(event?.data.dc,templateDC(template,base.dc));
+ const bitten=result.snapshot.state.find(c=>c.id===target.id)!;
+ assert.equal(bitten.conditions.find(c=>c.affliction)?.affliction?.sourceTemplate,template);
+ const restored=JSON.parse(JSON.stringify(bitten.conditions)) as ConditionInstance[];
+ const hits:number[]=[];
+ const advanced=advancePersistentAfflictions(restored,target.id,606,input=>{
+  assert.equal(input.dc,templateDC(template,base.dc));assert.equal(input.sourceLevel,creatureTemplateAdjustment(template,base.sourceLevel).level);return 'failure';
+ },s=>s,'poison',(d,conditions)=>{hits.push(d.packets[0].amount);return {conditions,dead:false};});
+ assert.deepEqual(hits,[template==='elite'?10:6]);
+ assert.equal(advanced.conditions.find(c=>c.affliction)?.affliction?.sourceTemplate,template);
+ assert.ok(persistentAfflictionIssue(restored.map(c=>c.affliction?{...c,affliction:{...c.affliction,sourceTemplate:'invalid' as never}}:c),target.id));
+ const repeat=settlePersistentAfflictionExposure(restored,base.source.rootId+'/item:'+base.source.itemId,{kind:'expose',instanceId:'repeat-template',ownerId:'different-source',recipientId:target.id,nowSeconds:601},'failure',s=>s,(_d,conditions)=>({conditions,dead:false}),template==='elite'?'weak':'elite');
+ assert.equal(repeat.conditions.find(c=>c.affliction)?.affliction?.sourceTemplate,template);
+ for(const swarmRoot of ['pathfinder-monster-core:NcYbJS5PWBGdNDqh','pathfinder-monster-core:6wPW2dvpt86Ou6bL']){
+  const swarm={...encounter,enemies:[instantiateCreature({compendiumId:swarmRoot,id:'template-swarm',spawnX:1,spawnY:1})]};
+  const a=initializeCombatants([],swarm,[],template).find(c=>c.side==='enemy')!;
+  const d=bindPublishedMonsterSave(a,'monster-save:'+swarmRoot+'/swarming-bites',{...g.strike,encounter:swarm,turnOwnerId:a.id});
+  assert.ok(d,swarmRoot+' '+template);
+  assert.equal(d.dc,templateDC(template,swarmRoot.includes('NcY')?14:17));
+ }
+}
+console.log('Weak/Elite native poison Strike, persistent source DC/level/stage damage, repeat dose, malformed template and swarm binding.');
