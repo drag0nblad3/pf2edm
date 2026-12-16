@@ -1,7 +1,7 @@
 import {wornHealingAmplification} from './wornResistanceEquipment';
 import {ownsFastRecovery} from '../exploration/generalFeatRecovery';
 import {isElapsedRecoveryLocked} from '../effects/elapsedRecoveryLock';
-import {reviewedRecoveryLock,isReviewedQuicksilverGrant} from './reviewedMutagenLifecycle';
+import {reviewedRecoveryLock} from './reviewedMutagenLifecycle';
 import {reviewedTimedDoseExpiresWithin} from './timedConsumableEffects';
 import {illuminationGrant} from './illumination';
 import {settleSheetDailyDying} from './dailyOwnedResources';
@@ -76,7 +76,9 @@ export function settleTreatmentVitality(pc:Patient,hp:number,conditions:readonly
 export function settledEncounterVitality(actor:Combatant):{hp:number;conditions:ConditionInstance[]}{
  const hp=actor.defeated?0:Math.max(0,actor.currentHp);
  const persistent=actor.rageSecondWind&&actor.conditions.some(c=>c.name==='Raging')?applyRageFatigue(actor.conditions):actor.conditions;
- const conditions:ConditionInstance[]=persistent.filter(c=>['Wounded','Doomed','Drained','Fatigued','Cursebound'].includes(c.name)||(!actor.defeated&&hp===0&&(c.name==='Dying'||c.name==='Unconscious'))||persistentAfflictionCondition(c)||(persistentElapsedCondition(c)||c.persistsAcrossEncounters===true)&&(!illuminationGrant(c)?.heldHands||hp>0)).map(c=>persistentAfflictionCondition(c)?structuredClone(c):illuminationGrant(c)||c.persistsAcrossEncounters===true||isReviewedQuicksilverGrant(c)?{...c}:{name:c.name,value:c.value,...(persistentElapsedCondition(c)?{expiresAtSeconds:c.expiresAtSeconds}:{}),...(c.sourceId?{sourceId:c.sourceId}:{}),...(c.applicationId?{applicationId:c.applicationId}:{})});
+ // Validated elapsed applications are complete source-owned records. Their
+ // choice, action and recovery metadata must survive, not just the timer.
+ const conditions:ConditionInstance[]=persistent.filter(c=>['Wounded','Doomed','Drained','Fatigued','Cursebound'].includes(c.name)||(!actor.defeated&&hp===0&&(c.name==='Dying'||c.name==='Unconscious'))||persistentAfflictionCondition(c)||(persistentElapsedCondition(c)||c.persistsAcrossEncounters===true)&&(!illuminationGrant(c)?.heldHands||hp>0)).map(c=>persistentAfflictionCondition(c)||persistentElapsedCondition(c)||c.persistsAcrossEncounters===true?structuredClone(c):{name:c.name,value:c.value,...(c.sourceId?{sourceId:c.sourceId}:{}),...(c.applicationId?{applicationId:c.applicationId}:{})});
  if(actor.defeated)conditions.push({name:'Dead'});
  else if(hp===0&&!conditions.some(c=>c.name==='Unconscious'))conditions.push({name:'Unconscious'});
  return {hp,conditions};
