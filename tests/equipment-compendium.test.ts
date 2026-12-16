@@ -425,3 +425,22 @@ assert.equal(weaponReady(spikeBearer,spikes),true);
 assert.equal(strikeWeaponTraitIssue(spikeBearer,spikes,parryArena),undefined);
 assert.equal(weaponReady({...spikeBearer,shieldHeld:false},spikes),false);
 assert.equal(strikeWeaponTraitIssue({...spikeBearer,shieldHeld:false},spikes,parryArena),'Unsupported weapon trait');
+
+// Deflecting shield choices retain their actual physical source and base stats.
+import {shieldBlockHardness,effectiveShieldHardness} from '../src/lib/playerEquipmentRules';
+for(const [name,damageType,rangedWeapon] of [['Hide Shield','bludgeoning',false],['Swordstealer Shield','slashing',false],['Salvo Shield','piercing',true]] as const){
+ const source=lookupEquipmentByName(name)!;
+ const catalog=SHIELD_CATALOG.find(s=>s.name===name)!;
+ assert.ok(catalog,name);assert.equal(catalog.sourceId,source.id);
+ const acquired=acquiredMundaneShield(source,name)!;
+ assert.equal(acquired.equipmentSourceId,source.id);
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Deflecting probe',shieldId:catalog.id});
+ assert.equal(pc.shield?.equipmentSourceId,source.id);
+ const actor={shield:acquired,shieldHeld:true};
+ assert.equal(effectiveShieldHardness(actor),4);
+ assert.equal(shieldBlockHardness(actor,{damageType,rangedWeapon}),6,name);
+ assert.equal(shieldBlockHardness(actor,{damageType:'fire',rangedWeapon}),4);
+ assert.equal(shieldBlockHardness({...actor,shieldHeld:false},{damageType,rangedWeapon}),4);
+ assert.equal(shieldBlockHardness({...actor,shield:{...acquired,equipmentSourceId:undefined}},{damageType,rangedWeapon}),4);
+ assert.equal(shieldBlockHardness(actor,{damageType:'piercing',rangedWeapon:false}),4);
+}

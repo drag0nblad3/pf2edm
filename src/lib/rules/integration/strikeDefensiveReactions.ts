@@ -27,7 +27,7 @@ import {matchReactionTrigger} from '../resolution/reactionTriggers.mjs';
 import {getTargetVisibilityState,hasCondition,isShieldBroken,cannotAct} from '../../combatEngine';
 import {orcFerocityEligible,cringeEligible,cringeDamagePenalty} from '../../ancestryReactions';
 import {CRINGE_IMMUNITY,sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
-import {canOfferReaction,effectiveShieldHardness} from '../../playerRules';
+import {canOfferReaction,shieldBlockHardness} from '../../playerRules';
 import {physicalDamage} from '../../damagePackets';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {resolveShieldBlock} from '../resolution/damage';
@@ -160,7 +160,7 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
    const packets=trigger.data.packets as unknown as PendingStrikeDamage['packets'];
    const physical=packets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
    const shield=t.shield!;
-   const block=resolveShieldBlock({blockableDamage:physical,hardness:effectiveShieldHardness(t),shield:{hp:shield.currentHp,brokenThreshold:shield.brokenThreshold??Math.floor(shield.maxHp/2)}});
+   const block=resolveShieldBlock({blockableDamage:physical,hardness:shieldBlockHardness(t,{damageType:trigger.data.damageType,rangedWeapon:trigger.data.rangedWeapon}),shield:{hp:shield.currentHp,brokenThreshold:shield.brokenThreshold??Math.floor(shield.maxHp/2)}});
    changes.push(change(choice.id+':shield','strike.shield',t.id,{hp:block.shieldHP!,broken:block.broken}));
  }
  return {status:'finished',changes,events:[],trace:[]};
