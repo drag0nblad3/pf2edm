@@ -362,3 +362,32 @@ import './rules-duration-primitives.cases';
 
 import './rules-effects-disease.cases';
 import './rules-effects-venom-damage.cases';
+
+
+import {grantDiseaseInoculation,diseaseInoculationModifiers,isDiseaseInoculation,INOCULATION_SOURCE} from '../src/lib/rules/effects/diseaseInoculation';
+{
+ const granted=grantDiseaseInoculation([], 'disease:one',100);
+ assert.equal(granted.length,1);
+ assert.equal(isDiseaseInoculation(granted[0]),true);
+ assert.deepEqual(diseaseInoculationModifiers(granted,'disease:one',101),[{source:INOCULATION_SOURCE,type:'circumstance',value:2}]);
+ assert.deepEqual(diseaseInoculationModifiers(granted,'disease:two',101),[]);
+ assert.deepEqual(diseaseInoculationModifiers(granted,'disease:one',604900),[]);
+ assert.equal(grantDiseaseInoculation(granted,'disease:one',200).length,1);
+ assert.equal(grantDiseaseInoculation(granted,'disease:two',200).length,2);
+}
+
+
+import {settlePersistentAfflictionExposure as exposeStageReduction,reduceAfflictionStageCondition,persistentAfflictionIssue as stageReductionIssue,advancePersistentAfflictions as advanceStageReduction} from '../src/lib/rules/integration/afflictionConditions';
+{
+ const source='pathfinder-monster-core-2:4SfnQzORMdmBsp49/item:wwU7A4TFUHjTgMDd';
+ const exposed=exposeStageReduction([],source,{kind:'expose',instanceId:'stage-reduction',ownerId:'spider',recipientId:'patient',nowSeconds:100},'failure',()=>1);
+ assert.equal(exposed.conditions.find(c=>c.name==='Stupefied')?.value,1);
+ const reduced=reduceAfflictionStageCondition(exposed.conditions,'patient','Stupefied',1);
+ assert.equal(reduced.some(c=>c.name==='Stupefied'),false);
+ assert.equal(stageReductionIssue(reduced,'patient'),undefined);
+ assert.equal(reduced.find(c=>c.affliction)?.affliction?.occurrence.lifecycle.stage,1);
+ const advanced=advanceStageReduction(reduced,'patient',106,()=> 'failure',()=>1,undefined,(_packet,conditions)=>({conditions,dead:false}));
+ assert.equal(advanced.conditions.find(c=>c.name==='Stupefied')?.value,1);
+ assert.equal(advanced.conditions.find(c=>c.affliction)?.affliction?.stageConditionReductions,undefined);
+ assert.equal(stageReductionIssue(advanced.conditions,'patient'),undefined);
+}
