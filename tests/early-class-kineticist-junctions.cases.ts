@@ -143,6 +143,8 @@ import {routeNativeBlast} from '../src/lib/rules/integration/nativeElementalBlas
  assert.equal(fireCriticalBlastPersistent({...actor,feats:actor.feats?.filter(f=>f.publishedFeatSourceId!==THRESHOLD_PARENT)},'fire','criticalSuccess'),undefined);
  assert.equal(fireCriticalBlastPersistent({...actor,className:'Fighter'},'fire','criticalSuccess'),undefined);
  const foe={...actor,id:'fire-critical-target',side:'enemy' as const,x:2,y:1,ac:5,currentHp:100,maxHp:100,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:false};
+ const skipped=routeNativeBlast(initialCombatantSnapshot([actor,foe]),'fire-crit-skip',actor.id,foe.id,{element:'fire',damageType:'fire',mode:'melee',cost:1,channel:false,criticalJunction:'skip'},{encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id},{next:()=>0.99});
+ assert.equal(skipped.kind,'native');if(skipped.kind==='native'){assert.equal(skipped.result.status,'completed');assert.ok(!skipped.result.snapshot.state.find(c=>c.id===foe.id)?.conditions.some(k=>k.name==='Persistent Damage'));}
  const result=routeNativeBlast(initialCombatantSnapshot([actor,foe]),'fire-crit-test',actor.id,foe.id,{element:'fire',damageType:'fire',mode:'melee',cost:1,channel:false},{encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id},{next:()=>0.99});
  assert.equal(result.kind,'native');
  if(result.kind==='native'){
@@ -268,6 +270,8 @@ for(const element of ['earth','metal'] as const){
   assert.equal(criticalBlastPersistent(actor,element,'success',foe),undefined);
  }
  for(const target of element==='earth'?[foe]:[foe,{...foe,traits:['metal']}]){
+  const skipped=routeNativeBlast(initialCombatantSnapshot([actor,target]),'critical-skip-'+element,actor.id,target.id,{element,damageType:'piercing',mode:'melee',cost:1,channel:false,criticalJunction:'skip'},{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id},{next:()=>0.99});
+  assert.equal(skipped.kind,'native');if(skipped.kind==='native'){assert.equal(skipped.result.status,'completed');assert.ok(!skipped.result.snapshot.state.find(c=>c.id===target.id)?.conditions.some(k=>k.name==='Prone'||k.name==='Persistent Damage'));}
   const result=routeNativeBlast(initialCombatantSnapshot([actor,target]),'critical-'+element,actor.id,target.id,{element,damageType:'piercing',mode:'melee',cost:1,channel:false},{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id},{next:()=>0.99});
   assert.equal(result.kind,'native');
   if(result.kind==='native'){
