@@ -492,6 +492,23 @@ for(const rank of [3,4])for(const critical of [false,true]){
   assert.deepEqual(Object.keys(profiles),ranks);
   for(const rank of ranks)assert.deepEqual(profiles[rank],[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,duration:{value:10,unit:'round'}}}]);
  }
+ const rime=primitiveSpellData.records.find(r=>r.name==='Rime Slick')!;
+ const rimeProfiles:Record<string,unknown>=rime.profiles;
+ assert.deepEqual(Object.keys(rimeProfiles),['2','3','4']);
+ const rimeSteps=rimeProfiles['2'] as {primitive:string;input:any}[];
+ assert.equal(rimeSteps[0].primitive,'effect.terrain-zone');
+ assert.equal(rimeSteps[1].input.formula,'2d4');
+ assert.equal(rimeSteps[3].input.branches.criticalFailure[1].input.name,'Prone');
+ assert.equal(rimeSteps[3].input.branches.failure.length,1);
+ const forge=primitiveSpellData.records.find(r=>r.name==='Forge')!;
+ const forgeProfiles:Record<string,unknown>=forge.profiles;
+ for(const rank of [1,3]){
+  const steps=forgeProfiles[String(rank)] as {primitive:string;input:any}[];
+  assert.equal(steps[0].input.basic,false);
+  assert.deepEqual(steps[1].input.branches.failure[0].input.packets,[{formula:(2*rank+1)+'d6',type:'fire'}]);
+  assert.equal(steps[1].input.branches.criticalFailure[0].input.multiplier,2);
+  assert.deepEqual(steps[1].input.branches.criticalSuccess,[]);
+ }
  const toadProfiles:Record<string,unknown>=toads.profiles;
  assert.deepEqual(toadProfiles['1'],[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,duration:{value:1,unit:'round'}}}]);
 }
