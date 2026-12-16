@@ -12,6 +12,7 @@ export type ConditionName =
   | 'Preventative Treatment'
   | 'Resuscitate Immunity'
   | 'Affliction'
+  | 'Disease Inoculation'
   | 'Distracting Feint'
   | 'Intercepting Attack'
   | 'Taunted'

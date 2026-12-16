@@ -387,3 +387,28 @@ import {projectPortableExplorationEffects} from '../src/lib/rules/integration/po
  assert.equal(explorationSkillModifier({...live,explorationCompiledEffects:project(160)},'arcana'),explorationSkillModifier(owner,'arcana'));
  assert.equal(resolveExplorationAssurance(h,[{...assured,explorationCompiledEffects:project(159)}],assured.id)?.fixedTotal,15);
 }
+
+
+import {createStarterRoster as medicalBatchRoster} from '../src/data/characterBuilder/iconics/roster/starter';
+import {classifyImportedFeat as medicalBatchFeat} from '../src/lib/pf2eCompendium';
+import {vasodilationItemBonus,canUseVasodilation,unusualTreatmentChoices,settleUnusualTreatment} from '../src/lib/rules/exploration/medicineFeats';
+import {newRestClock as medicalClock,advanceMinutes as advanceMedicalClock,recordUnusualTreatment,unusualTreatmentAvailable} from '../src/lib/restTracking';
+{
+ const base=medicalBatchRoster(1)[0];
+ const medic={...base,level:2,currentHp:12,skills:{...base.skills,medicine:{profRank:4 as const,modifier:8}},feats:[medicalBatchFeat('Vasodilation','Skill',2),medicalBatchFeat('Unusual Treatment','Skill',2)]};
+ assert.equal(vasodilationItemBonus(medic),1);
+ assert.equal(canUseVasodilation(medic,1),false);
+ assert.equal(vasodilationItemBonus({...medic,feats:[]}),0);
+ const conditions:import('../src/types/pf2e').ConditionInstance[]=[{name:'Clumsy',value:2},{name:'Enfeebled',value:1},{name:'Drained',value:1}];
+ assert.deepEqual(unusualTreatmentChoices(medic,conditions).map(c=>c.name),['Clumsy','Enfeebled']);
+ assert.equal(settleUnusualTreatment(medic,conditions,'Clumsy',15,'success',true),undefined);
+ assert.equal(settleUnusualTreatment(medic,conditions,'Clumsy',20,'failure',true),undefined);
+ assert.deepEqual(settleUnusualTreatment(medic,conditions,'Clumsy',20,'success',true)?.find(c=>c.name==='Clumsy')?.value,1);
+ const clock=recordUnusualTreatment(medicalClock(),'patient');
+ assert.equal(unusualTreatmentAvailable(clock,'patient'),false);
+ assert.equal(unusualTreatmentAvailable(clock,'other'),true);
+ assert.equal(unusualTreatmentAvailable(advanceMedicalClock(clock,1440),'patient'),true);
+ const master={...medic,level:7,skills:{...medic.skills,medicine:{profRank:6 as const,modifier:15}}};
+ assert.equal(vasodilationItemBonus(master),2);
+ assert.equal(unusualTreatmentChoices(master,conditions).find(c=>c.name==='Drained')?.dc,30);
+}

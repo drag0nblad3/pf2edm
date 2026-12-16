@@ -2,7 +2,7 @@ import {sessionSkillModifiers} from './challengeChecks';
 import {ownedFixedAncestrySource} from '../ancestryAcquisition';
 import type {NumericModifier} from '../rules/resolution/modifiers';
 import {skillActionCandidates} from '../rules/exploration/skillActionAccess';
-import {assuranceResult,canUseNaturalMedicine,canUseRiskySurgery,naturalMedicineIngredientDelta,type TreatWoundsMode} from '../rules/exploration/medicineFeats';
+import {assuranceResult,canUseNaturalMedicine,canUseRiskySurgery,naturalMedicineIngredientDelta,vasodilationItemBonus,VASODILATION_SOURCE,type TreatWoundsMode} from '../rules/exploration/medicineFeats';
 import {repairMinutes,repairAssurance,canImproviseRepair,hasTinkeringFingers} from '../rules/exploration/repairFeats';
 import {treatWoundsImmunityMinutes,wardMedicCapacity} from '../restTracking';
 import type {CharacterSheet} from '../../types/pf2e';
@@ -18,7 +18,12 @@ export function folkHealer(pc:CharacterSheet):boolean{
 export function recoveryMedicineModifier(pc:CharacterSheet,kit:OwnedToolkit|undefined,mode:TreatWoundsMode='normal',rank=pc.skills?.medicine?.profRank??0,fresh=false,wilderness=false){
  const skill=mode==='nature'||mode==='nature-assurance'?'nature':'medicine';
  // Risky Surgery already grants +2 circumstance; Assurance ignores modifiers.
- const support=mode==='normal'&&folkHealer(pc)?[recoveryCircumstance('feats:ua0O6tQ3D5099mmH')]:[];
+ const support:NumericModifier[]=mode==='normal'&&folkHealer(pc)?[recoveryCircumstance('feats:ua0O6tQ3D5099mmH')]:[];
+ if(mode==='blood'){
+  const value=vasodilationItemBonus(pc);
+  if(value)support.push({source:VASODILATION_SOURCE,type:'item',value});
+  return toolkitCheckModifier(pc,'medicine',undefined,support,'treat-wounds');
+ }
  return toolkitCheckModifier(pc,skill,kit,support,'treat-wounds')+naturalMedicineIngredientDelta(pc,rank,mode,fresh,sessionSkillModifiers(pc,skill),wilderness);
 }
 export function recoveryRepairModifier(pc:CharacterSheet,kit:OwnedToolkit|undefined){
