@@ -1,6 +1,7 @@
 import {shootingStarIgnoresConcealment} from './magusShootingStar';
 import {extractedImpulseDefense,extractedBlastDamageSource,reconcileExtractElement} from './kineticistExtractElement';
 import {availableBlastJunction,blastJunctionDie,settleBlastJunction,criticalBlastPersistent,ownsCriticalBlastJunction,type MetalJunctionType} from './kineticistJunctions';
+import type {CriticalBlastChoice} from './nativeElementalBlast';
 import type {MovementJunctionChoice} from './kineticistMovementJunctions';
 import type {BlastElement} from '../../playerRules';
 import {knownKineticElements,blastElements,blastDamageDice,consumeGuidance,guidanceBonus} from '../../playerRules';
@@ -13,12 +14,13 @@ import {cellsForCombatant,effectiveVfxDiceCount} from '../combat/attackVfx';
 import type {BoardClassContext} from './boardClassActions';
 /** Compatibility only for a native preflight rejection. */
 export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round}:Pick<BoardClassContext,'activeCombatant'|'blastChoice'|'tryNativeBlast'|'canPay'|'combatants'|'tileMap'|'setAdjNote'|'setShowAdjudicate'|'spendActions'|'setCombatants'|'setBlastChoice'|'encounter'|'lightSources'|'darknessZones'|'applyDamageToCombatant'|'pushLog'|'spawnVfx'|'round'>){
-  const castElementalBlast=(element:BlastElement,type:string,mode:'melee'|'ranged',cost:1|2,metalType?:MetalJunctionType,movementJunction?:MovementJunctionChoice)=>{
+  const castElementalBlast=(element:BlastElement,type:string,mode:'melee'|'ranged',cost:1|2,metalType?:MetalJunctionType,movementJunction?:MovementJunctionChoice,criticalJunction?:CriticalBlastChoice)=>{
     if(!activeCombatant||blastChoice?.actorId!==activeCombatant.id||activeCombatant.finisherUsed||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')||activeCombatant.freeHands===0||!canPay(activeCombatant,cost))return;
     const a=activeCombatant,target=combatants.find(c=>c.id===blastChoice.targetId&&!c.defeated),profile=blastElements[element];
     if(!target||!(profile.types as readonly string[]).includes(type)||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes(element)||blastChoice.channel&&cost!==1||!blastChoice.channel&&!a.kineticAuraActive)return;
+    if(criticalJunction!==undefined&&(!ownsCriticalBlastJunction(a,element)||!['skip','push-5','push-10'].includes(criticalJunction)||criticalJunction!=='skip'&&element!=='air'))return;
     if(movementJunction){
-      if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel,movementJunction},target.id)){setBlastChoice(null);return;}
+      if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel,movementJunction,...(criticalJunction?{criticalJunction}:{})},target.id)){setBlastChoice(null);return;}
       setAdjNote('This movement junction needs a supported native movement path and legal Blast target. Choose another destination or use the ordinary Blast.');setShowAdjudicate(true);return;
     }
     const range=mode==='melee'?5:profile.range;
@@ -27,8 +29,8 @@ export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,can
     if(impulseMod===undefined){setAdjNote('Kineticist class DC is missing. Check the imported build.');setShowAdjudicate(true);return;}
     const clock={encounterId:encounter.id,round},junction=availableBlastJunction(a,element,type,cost,clock,metalType);
     if(metalType!==undefined&&junction!=='metal')return;
-    if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel,...(metalType?{metalType}:{})},target.id)){setBlastChoice(null);return;}
-    if(['air','earth','water','wood'].includes(element)&&ownsCriticalBlastJunction(a,element)){setAdjNote('This critical blast junction needs native movement, splash or condition settlement.');setShowAdjudicate(true);return;}
+    if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel,...(metalType?{metalType}:{}),...(criticalJunction?{criticalJunction}:{})},target.id)){setBlastChoice(null);return;}
+    if(criticalJunction!=='skip'&&['air','earth','water','wood'].includes(element)&&ownsCriticalBlastJunction(a,element)){setAdjNote('This critical blast junction needs native movement, splash or condition settlement.');setShowAdjudicate(true);return;}
     spendActions(a.id,cost,1);
     setCombatants(prev=>prev.map(c=>c.id===a.id?settleBlastJunction({...reconcileExtractElement(c),kineticAuraActive:true,conditions:consumeGuidance(c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock,metalType):c));setBlastChoice(null);
     const visibility=getTargetVisibilityState(a,target,encounter,tileMap,lightSources,darknessZones);
@@ -42,7 +44,7 @@ export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,can
     if(damage){
       const blastCol=vfxColorForDamageType(type);
       spawnVfx({kind:'damage_icons',fromX:a.x,fromY:a.y,toX:target.x,toY:target.y,color:blastCol.primary,secondaryColor:blastCol.secondary,damageType:type,affectedCells:cellsForCombatant(target),isCrit:deg==='criticalSuccess',diceCount:effectiveVfxDiceCount(blastDice,deg==='criticalSuccess')},deg==='criticalSuccess'?860:760);
-      const persistent=criticalBlastPersistent(a,element,deg,target);
+      const persistent=criticalJunction==='skip'?undefined:criticalBlastPersistent(a,element,deg,target);
       applyDamageToCombatant(target.id,damage,type,deg==='criticalSuccess','Elemental Blast',{...(persistent?{persistent:[persistent]}:{}),magical:true,attackerId:a.id,criticalAttack:deg==='criticalSuccess',damageSource:{magical:true,ghostTouch:false,...extractedBlastDamageSource(a,target,type),directEffectTraits:[element,'impulse']}});
     }
     pushLog({actorName:a.name,side:'pc',action:'Elemental Blast ('+element+', '+mode+')',detail:degreeLabel(deg)+(damage?' — '+damage+' '+type:'')+(blastChoice.channel?' · Channel Elements activated.':''),degree:deg});
