@@ -7043,6 +7043,110 @@
       "manualFollowups": [
         "Only immediate cold damage is automated. The source-owned persistent cold damage (ending when the spell ends), mutual concealment and Sustain remain manual."
       ]
+    },
+    {
+      "sourceId": "spells:Tx8OqkBFA2QlaldW",
+      "sourceFingerprint": "136aa40156364cb4a9210415072b136c770f8454dfe4fed531dd01e7d4afb3c3",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "creatureOnly": true,
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0",
+            "1"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0",
+            "1"
+          ],
+          "multiplier": 2
+        }
+      },
+      "manualFollowups": [
+        "Creature-target damage only. The conditional +1 circumstance attack bonus against metal armor or metal bodies and object targeting remain manual."
+      ]
+    },
+    {
+      "sourceId": "spells:ziHDISWkFSwz3pmn",
+      "sourceFingerprint": "bec7df28611f76f49b45316758d2ea9ebe0ae0d9b77a6c68ec67708beb8c6c7e",
+      "target": "ally",
+      "after": [],
+      "manualFollowups": [
+        "Only the immediate healing is automated. Affliction selection, counteract and one-hour suspension, rank-scaled additional affliction choices, and one-day temporary immunity remain manual."
+      ]
+    },
+    {
+      "sourceId": "spells:MraZBLJ4Be3ogmWL",
+      "sourceFingerprint": "9aa096dafbc5970d4f2b7762c6d296952065c88183b7ade363c2172f765b5ae2",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "Only initial cold damage is automated. The degree-dependent circumstance Speed penalty tied to the sustained spell lifetime and Sustain remain manual."
+      ]
+    },
+    {
+      "sourceId": "spells:BItahht2hEHvR9Bt",
+      "sourceFingerprint": "d80f396067ca1d8919fb06adc46ede1b815cc8deceab57ca37879554ababcfdc",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "nq1rqbq4e9qh9tfk"
+          ],
+          "multiplier": 2
+        },
+        "failure": {
+          "packets": [
+            "nq1rqbq4e9qh9tfk"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "nq1rqbq4e9qh9tfk"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "Only initial piercing damage is automated. The critical-failure Sickened floor for the sustained spell lifetime, Sustain, and temporary immunity after the spell ends remain manual."
+      ]
     }
   ]
 }

@@ -464,3 +464,36 @@ for(const [name,rank,expectedFormula,expectedSuccess] of [['Imprinting Hand',2,'
  assert.deepEqual(table.failure[0].input.packets,[{formula:expectedFormula,type:name==='Imprinting Hand'?'force':'cold'}],name);
  assert.equal(table.failure[0].input.persistent,undefined,name);
 }
+
+// Source-ranked grouped spell damage preserves packet types and degree multipliers.
+for(const [name,rank,formulas,types,save] of [
+ ['Magnetic Acceleration',3,['3d6','3d6'],['bludgeoning','piercing'],false],
+ ['Magnetic Acceleration',4,['4d6','4d6'],['bludgeoning','piercing'],false],
+ ['Clinging Ice',1,['1d4'],['cold'],true],
+ ['Clinging Ice',2,['2d4'],['cold'],true],
+ ['Buzzing Bites',1,['1d4'],['piercing'],true],
+ ['Buzzing Bites',2,['2d4'],['piercing'],true],
+] as const){
+ const row=primitiveSpellData.records.find(r=>r.name===name);assert.ok(row,name);
+ const steps=(row.profiles as Record<string,unknown>)[String(rank)] as Array<{input:Record<string,unknown>}>;
+ const table=steps[1].input.branches as Record<string,Array<{input:Record<string,unknown>}>>;
+ const packets=formulas.map((formula,i)=>({formula,type:types[i]}));
+ for(const [degree,multiplier] of (save?[['criticalFailure',2],['failure',1],['success',.5]]:[['success',1],['criticalSuccess',2]]) as Array<[string,number]>){
+  assert.deepEqual(table[degree][0].input.packets,packets,name);
+  assert.equal(table[degree][0].input.multiplier,multiplier,name);
+ }
+ assert.deepEqual(table[save?'criticalSuccess':'failure'],[],name);
+}
+for(const [rank,expected] of [[3,3],[4,4]] as const){
+ const spell=resolvePrimitiveSpell('Delay Affliction',3,'focus',rank*2-1,true);
+ const caster={...spellHero,level:rank*2-1,heroPoints:0,currentHp:10,maxHp:100,traits:['humanoid'],voidHealing:false,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'divine' as const,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const initial=initialCombatantSnapshot([caster]),option=buildCastOptions(caster).find(o=>o.spell.name==='Delay Affliction')!;
+ assert.ok(option);assert.match(option.spell.description,/Manual adjudication:/);
+ const request=compiledEffectSpellRequest('delay-affliction:'+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},caster.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed');
+ assert.equal(result.snapshot.state[0].currentHp,10+expected);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+}
