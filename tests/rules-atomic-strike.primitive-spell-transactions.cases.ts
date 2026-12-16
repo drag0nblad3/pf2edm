@@ -508,6 +508,7 @@ for(const [name,rank,bonus,seconds] of [['Fleet Step',1,30,60],['Tailwind',1,10,
 // Real rank-three focus cast: source-owned broad physical resistance stays
 // separate from ordinary resistance and is bypassed only by its material.
 import {resolveDamagePackets as resolvePitDamage} from '../src/lib/damagePackets';
+import {advanceCombatOwnedEffects as advancePitEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 {
  const spell=resolvePrimitiveSpell('Embrace the Pit',3,'focus',5,true);
  const caster={...spellHero,level:5,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],resistances:[],weaknesses:[],immunities:[],spellcasters:[{...directCaster,tradition:'arcane' as const,slotsMax:{},slotsUsed:{},spells:[]}]};
@@ -526,5 +527,6 @@ import {resolveDamagePackets as resolvePitDamage} from '../src/lib/damagePackets
  assert.equal(damage('slashing',undefined),10);assert.equal(damage('fire',['silver']),5);
  assert.equal(damage('slashing',['silver'],{...recipient,resistances:[{type:'physical',value:2}]}),8);
  assert.equal(damage('slashing',[],{...recipient,resistances:[{type:'physical',value:2}]}),8);
- assert.equal(resolvePitDamage(recipient,[{type:'slashing',amount:10}],undefined,{magical:false,ghostTouch:false,materials:[]},{nowSeconds:161,encounterId:geometry.encounter.id}).total,10);
+ const expired=advancePitEffects(recipient,{kind:'time',nowSeconds:161});
+ assert.equal(resolvePitDamage(expired,[{type:'slashing',amount:10}],undefined,{magical:false,ghostTouch:false,materials:[]},{nowSeconds:161,encounterId:geometry.encounter.id}).total,10);
 }
