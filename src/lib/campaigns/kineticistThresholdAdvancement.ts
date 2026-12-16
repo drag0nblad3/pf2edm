@@ -78,7 +78,7 @@ function expandChoices(pc:CharacterSheet,choiceSkills=pc.skills):ForkChoice[]{
   // Single Gate already owns its initial junction; Dual Gate has none.
   if(['fire','earth','wood','metal','air','water'].includes(element)&&pc.subclass!==title(element)+' Gate')junctions.push('impulse');
   return junctions.filter(junction=>!pc.feats.some(f=>f.publishedFeatSourceId===JUNCTION_ID&&f.extra===junction+':'+element))
-   .flatMap(junction=>eligible.sort((a,b)=>b.l-a.l||a.n.localeCompare(b.n)).flatMap(feat=>{
+   .flatMap(junction=>eligible.sort((a,b)=>b.l-a.l||a.n.localeCompare(b.n)).flatMap<ForkChoice>(feat=>{
     const base='Expand: '+title(element)+' '+junction+' — '+feat.n+' ('+feat.sourceId+')';
     if(junction!=='skill')return [{element,feat,junction,value:base}];
     const primary=skillJunctions[element].skill;
