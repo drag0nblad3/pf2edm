@@ -1,3 +1,4 @@
+import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {getTileElevationFt} from '../combat/gridGeometry';
 import {settleBlastJunction,availableBlastJunction} from './kineticistJunctions';
@@ -154,6 +155,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
    if(saveResponsePossible(target,{save:d.save,traits:d.traits,magical:d.magical})&&!g.outcomeWindows)return 'Save response window not migrated';
    const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);
    if(linked(state,target)&&!familiar&&!(!isOwnedSaveAbility(d)&&independentEnemySaveRecipient(state,target,g.defensiveWindows===true))||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&unresolvedDamageReaction(state,target.id,d.magical,g.defensiveWindows===true))return 'Unsupported recipient or reaction window';
+   if(isOwnedSaveAbility(d)&&['kineticist:tidal-hands','kineticist:tidal-hands-split'].includes(d.id)&&settleRadialForcedMovement(state,actor.id,target.id,{direction:'away',feet:5},g.encounter,g.tileMap).status==='manual')return 'Tidal Hands push requires supported forced movement';
    if(d.occupiedAffliction){
     const b=publishedAfflictionByItem(d.occupiedAffliction.sourceItemId);
     if(!b||!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||persistentAfflictionIssue(target.conditions,target.id)||!Number.isFinite(target.saves?.[b.save])||
