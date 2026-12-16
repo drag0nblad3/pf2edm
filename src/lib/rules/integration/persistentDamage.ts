@@ -66,10 +66,10 @@ export function planPersistentDamageBatch(conditions:readonly ConditionInstance[
 }
 export function persistentRecoveryDC(actor:Combatant|undefined,type:string,assisted=false){
  const worn=actor&&wornPersistentRecoveryDC(actor,type,assisted);
- if(worn!==undefined)return worn;
+ if(worn!==undefined)return Math.min(worn,constructHeartRecoveryDC(actor,type,assisted));
  const stifle=actor&&actor.side==='pc'&&type==='fire'&&ownsActionSource(actor,'feats:TZDQM59QbGDLheEM')&&(['nature','survival'] as const).some(k=>(effectiveCombatSkillRank(actor,k)??0)>=2);
  const ordinary=Math.max(1,Math.min(constructHeartRecoveryDC(actor,type),druidPersistentRecoveryDC(actor,type),actor?heritagePersistentRecoveryDC(actor,type):15,actor&&timedPersistentDamageResistance(actor.conditions,type)>0?10:15,stifle?10:15)-classFeatPersistentRecoveryBonus(actor,type));
- return assisted?Math.min(10,ordinary):ordinary;
+ return assisted?Math.min(10,ordinary,constructHeartRecoveryDC(actor,type,true)):ordinary;
 }
 /** Recovery belongs to the actual damage settlement, not its preview. Do not
  * remove an unrelated replacement applied while a damage window was pending. */
