@@ -291,3 +291,36 @@ import {projectBlessedShield,advanceBlessedShield} from '../src/lib/rules/progre
 }
 
 import './champion-deity-devotion.cases';
+
+// Blessed Armament can follow real equipment acquired during the campaign.
+import {addInventoryItem} from '../src/lib/inventoryState';
+import {championBlessingOptions} from '../src/lib/campaigns/championBlessingAdvancement';
+{
+ const stock=addInventoryItem(armament,{name:'Glaive',equipmentSourceId:'equipment:vlnzTSsRmWeSkt9O',category:'weapon',carryState:'stowed'});
+ assert.ok(stock.ok);
+ if(!stock.ok)throw Error('Could not acquire Glaive');
+ const acquired=stock.sheet.weapons.find(w=>w.id.startsWith('wpn-inv-')&&w.equipmentSourceId==='equipment:vlnzTSsRmWeSkt9O')!;
+ assert.ok(acquired);
+ const choice=JSON.stringify([acquired.id,'Fearsome']);
+ assert.ok(championArmamentDailyOptions(stock.sheet).some(o=>o.value===choice));
+ const reassigned=settleChampionArmamentDaily(stock.sheet,choice)!;
+ assert.ok(reassigned.weapons.find(w=>w.id===acquired.id)?.propertyRunes.some(r=>r.name==='Fearsome'&&r.grantedBy==='champion-blessing'));
+ assert.ok(!reassigned.weapons.find(w=>w.id===armament.weapons[1].id)?.propertyRunes.some(r=>r.grantedBy==='champion-blessing'));
+ const live=initializeCombatants([reassigned],encounter,[]).find(c=>c.side==='pc')!;
+ assert.equal(blessedArmamentCritical(live,acquired.id),true);
+ assert.equal(blessedArmamentCritical({...live,feats:[]},acquired.id),false);
+ const dropped={...stock.sheet,inventory:stock.sheet.inventory?.map(i=>i.linkedWeaponId===acquired.id?{...i,carryState:'dropped' as const}:i)};
+ assert.ok(!championArmamentDailyOptions(dropped).some(o=>o.value===choice));
+ const forged={...stock.sheet,inventory:stock.sheet.inventory?.filter(i=>i.linkedWeaponId!==acquired.id)};
+ assert.ok(!championArmamentDailyOptions(forged).some(o=>o.value===choice));
+ const conflicting={...stock.sheet,inventory:stock.sheet.inventory?.map(i=>i.linkedWeaponId===acquired.id?{...i,equipmentSourceId:'equipment:wrong'}:i)};
+ assert.ok(!championArmamentDailyOptions(conflicting).some(o=>o.value===choice));
+ const before=addInventoryItem(buildBlessing(2,'armament'),{name:'Glaive',equipmentSourceId:'equipment:vlnzTSsRmWeSkt9O',category:'weapon',carryState:'stowed'});
+ assert.ok(before.ok);
+ if(before.ok){
+  const id=before.sheet.weapons.find(w=>w.equipmentSourceId==='equipment:vlnzTSsRmWeSkt9O')!.id;
+  assert.ok(championBlessingOptions(before.sheet).includes('armament:'+id+':Fearsome'));
+ }
+ assert.equal(blessedSwiftnessSpeed({...swift,feats:[]}),0);
+ assert.equal(blessedSwiftnessSpeed({...swift,feats:swift.feats?.map(f=>f.name==='Blessed Swiftness'?{...f,publishedFeatSourceId:'class-features:wrong'}:f)}),0);
+}
