@@ -12,6 +12,7 @@ import {activeReviewedMutagens,reviewedMutagenBulkReduction} from '../src/lib/ru
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatState';
 import {routeNativeHealingConsumable} from '../src/lib/rules/integration/nativeHealingConsumable';
 import {advanceElapsedConditions} from '../src/lib/rules/integration/elapsedConditions';
+import {settledEncounterVitality} from '../src/lib/rules/integration/sessionVitality';
 assert.equal(temporarySkillProficiency(10,0),0);
 assert.equal(temporarySkillProficiency(10,2),12);
 assert.throws(()=>temporarySkillProficiency(0,2));
@@ -38,6 +39,13 @@ for(const [sourceId,rule] of Object.entries(temporaryMutagenSkillRules)){
  assert.equal(projectTemporarySkill([effect],{...basis,rank:8}),undefined);
  const actor:Combatant={...hero,sourceCharacterId:ownerId,level,conditions:[effect],feats:[],playerAttributes:{str:0,dex:0,con:0,int:attribute,wis:0,cha:attribute},skills:{[skill]:base},skillRanks:{[skill]:originalRank}};
  assert.equal(projectCombatTemporarySkill(actor,skill)?.base,expected);
+ // Combat exit -> serialized session -> next encounter's normal statistic.
+ const persisted=JSON.parse(JSON.stringify(settledEncounterVitality(actor).conditions)) as ConditionInstance[];
+ const resumed={...actor,conditions:advanceElapsedConditions(persisted,121)};
+ assert.deepEqual(resumed.conditions,[effect]);
+ assert.equal(projectCombatTemporarySkill(resumed,skill)?.base,expected);
+ assert.equal(resolveCombatSkillCheck(resumed,skill).total,resolveCombatSkillCheck(actor,skill).total);
+ assert.equal(projectCombatTemporarySkill({...resumed,conditions:advanceElapsedConditions(persisted,120+rule.seconds)},skill),undefined);
  assert.equal(resolveCombatSkillCheck(actor,skill).total,expected+stackModifiers(timedConsumableSkillModifiers(actor.conditions,skill)).total);
  const mods=(s:string,a?:string)=>stackModifiers(timedConsumableSkillModifiers(actor.conditions,s,a)).total;
  const degree=(s:string,a:string,d:'criticalFailure'|'failure')=>applyDegreeAdjustments(d,skillOutcomeContributions(actor,a,s,2).degreeAdjustments).degree;
@@ -73,6 +81,9 @@ const newLoreGrant=bindTemporaryMutagenSkillChoice(sourceId,doseId,stored,'chara
 const loreEffect:ConditionInstance={name:'Consumable Effect',sourceId,applicationId:'activation:preventive-dose',value:3,expiresAtSeconds:3600,temporaryMutagenSkill:newLoreGrant};
 const loreActor:Combatant={...hero,sourceCharacterId:'character',level:10,playerAttributes:{str:0,dex:0,con:0,int:3,wis:0,cha:0},lores:[],conditions:[loreEffect]};
 assert.deepEqual(combatTemporaryLores(loreActor),[{name:'sailing Lore',modifier:15,profRank:2}]);
+const resumedLore={...loreActor,conditions:JSON.parse(JSON.stringify(settledEncounterVitality(loreActor).conditions)) as ConditionInstance[]};
+assert.deepEqual(combatTemporaryLores(resumedLore),combatTemporaryLores(loreActor));
+
 assert.deepEqual(loreActor.lores,[]);
 assert.deepEqual(combatTemporaryLores({...loreActor,conditions:[]}),[]);
 const conflicting={...loreActor,lores:[{name:'Sailing Lore',modifier:3,profRank:0 as const},{name:'sailing',modifier:3,profRank:0 as const}]};
