@@ -616,7 +616,7 @@ import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamag
  assert.equal(blazingWaveDefinition({...actor,level:6},clock)?.damage[0].formula,'5d8');
  assert.equal(blazingWaveDefinition({...actor,kineticAuraActive:false},clock),undefined);
  assert.equal(blazingWaveDefinition({...actor,feats:[]},clock),undefined);
- assert.equal(blazingWaveDefinition({...actor,playerSubclass:'Earth Gate'},clock),undefined);
+ assert.equal(blazingWaveDefinition({...actor,playerSubclass:'Earth Gate',playerSpecials:[]},clock),undefined);
  for(const declined of [false,true]){
   const owner=declined?setJunctionSuppression(actor,'fire','impulse',true):actor;
   const state=[owner,foe,ally,outside];
