@@ -45,6 +45,7 @@ import { expectedEidolonArmor } from '../imports/eidolonEquipment';
 
 import { projectWornItemStatistics, projectWornSaveState, projectWornSkillState, expectedWornSaveAcquisitions, expectedSharedEidolonSkills } from '../imports/wornItemModifiers';
 import { resolveInitiativeModifier, type InitiativeStatistic, type NativeInitiativeObservation } from '../imports/runtimeModifiers';
+import {alwaysReadyInitiative} from '../imports/archetypeGrants';
 import { selectReviewedInitiative, type ReviewedInitiativeAuthority, type InitiativeSelection } from '../integration/reviewedInitiativeReplacement';
 import { bestialRageWeapons } from '../integration/bestialRage';
 import { playerClassFeatures, canQuickTemper } from '../../playerRules';
@@ -137,6 +138,7 @@ export function initializeEncounterWithExploration(
     const armorCheck=nativeArmorCheckProfile(pc);
     let initiativeStatistic:Combatant['initiativeStatistic']='perception';
     const regionBonus=downed?[]:unnaturalWildernessInitiative(pc,encounter.naturalRegion,openingEnemyTraits);
+    const lastwallBonus=downed?[]:alwaysReadyInitiative({...pc,side:'pc'},openingEnemyTraits);
     let detectionInitiativeDelta=0;
     const initiativeResult=(base:number,circ:number,statistic:InitiativeStatistic,contextualItems:readonly NumericModifier[],region:readonly NumericModifier[])=>{
       const cute=harmlesslyCuteInitiativeModifier({id:`comb-pc-${pc.id}`,sourceCharacterId:pc.id,side:'pc',playerAncestry:pc.ancestry,playerHeritage:pc.heritage,level:pc.level,feats:pc.feats},statistic);
@@ -145,7 +147,7 @@ export function initializeEncounterWithExploration(
       const conditionCandidates=statistic==='perception'?conditionModifiers(projectCombatConditions(owner),{kind:'check',selector:'perception',attribute:'wis',initiative:true}):skill?combatConditionCandidates(owner,skillPenaltyTag(skill)):combatConditionCandidates(owner,'skill-mental','int');
       const dose=statistic==='perception'?timedConsumablePerceptionModifiers(conditions,false):timedConsumableSkillModifiers(conditions,skill??'lore','initiative');
       const included=(dose.some(m=>m.type==='item')||contextualItems.some(m=>m.type==='item')||conditionCandidates.some(m=>m.type==='item'))&&statistic!=='warfare-lore'?(wornSkillStates.get(pc.id)?.included[statistic]??0):0;
-      return resolveInitiativeModifier(pc,base-included,[...region,...conditionCandidates,...dose,...contextualItems,...(included?[{source:'worn:'+statistic,type:'item' as const,value:included}]:[]),{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
+      return resolveInitiativeModifier(pc,base-included,[...region,...lastwallBonus,...conditionCandidates,...dose,...contextualItems,...(included?[{source:'worn:'+statistic,type:'item' as const,value:included}]:[]),{source:'encounter:initiative',type:'circumstance',value:circ},...(cute?[cute]:[]),...(statistic==='stealth'?armorSkillCandidates(armorCheck,pc.attributes.str,'stealth'):[])],statistic);
     };
     const initiative=(base:number,circ:number,statistic:InitiativeStatistic='perception',contextualItems:readonly NumericModifier[]=[])=>{
       initiativeStatistic=statistic;
@@ -515,7 +517,7 @@ export function initializeEncounterWithExploration(
     if(!actor)continue;
     const warfare=warfareExpertiseInitiativeStatistic(actor,combatants,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources]);
     if(!warfare)continue;
-    const existing=old.result.trace.map(t=>t.modifier).filter(m=>m.source==='encounter:initiative'||m.source===lowLevelSkillSources.thatsNotNatural);
+    const existing=old.result.trace.map(t=>t.modifier).filter(m=>m.source==='encounter:initiative'||m.source===lowLevelSkillSources.thatsNotNatural||m.source==='feats:vUQ3XwCT0i3ydX1U');
     const result=resolveInitiativeModifier(pc,warfare.base,[...existing,...warfare.modifiers,...combatConditionCandidates(actor,'skill-mental','int')],'warfare-lore');
     if(result.total<=old.result.total)continue;
     const observation:NativeInitiativeObservation={...old,statistic:'warfare-lore',result,total:old.die+result.total};
