@@ -1,4 +1,5 @@
-import {ALARM_IMMUNITY,combatImmunityClock,sourceImmunityBlocks} from './combatSourceImmunity';
+import {combatImmunityClock,sourceImmunityBlocks} from './combatSourceImmunity';
+import {ALARM_IMMUNITY} from './socialSkillSourceIds';
 import type {StrikeGeometry} from './atomicStrike';
 import {availableHands} from '../../playerRules';
 import {meleeReachFt} from '../combat/sizeEffects';

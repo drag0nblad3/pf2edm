@@ -328,6 +328,8 @@ import {ALARM_IMMUNITY,sourceImmunityBlocks} from '../src/lib/rules/integration/
  assert.deepEqual(ids,[frightened.id,nearby.id]);
  let draws=0;
  const outcome=dispatchCombatAction(state,noCauseForAlarmRequest('alarm',calmingActor.id,ids),0,g,{next:()=>{draws++;return .45;}});
+ assert.equal(outcome.route.route,'resolver');
+ if(outcome.route.route==='resolver')assert.equal(outcome.route.result.status,'completed',JSON.stringify(outcome.route.result));
  assert.equal(draws,1);
  assert.equal(outcome.snapshot.state[0].actionsRemaining,0);
  assert.equal(outcome.snapshot.state[1].conditions.find(c=>c.name==='Frightened')?.value,2);
