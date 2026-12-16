@@ -4,14 +4,14 @@ import type {GridTile,ConditionInstance} from '../../../types/pf2e';
 import {isDniFeat} from '../../compendium/contentDni';
 import {roundUseIssue,spendRoundUse,type AbilityClock} from './abilityResources';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
-import {scopedInventoryIssue,exclusiveScopedEffect,replaceExclusiveScopedEffect} from '../effects/sourceScopedEffects';
+import {scopedInventoryIssue,exclusiveScopedEffect,replaceExclusiveScopedEffect,hasScopedEffect} from '../effects/sourceScopedEffects';
 import type {NumericModifier} from '../resolution/modifiers';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import {knownKineticElements,type BlastElement} from '../../playerRules';
 const damageTypes:Readonly<Record<BlastElement,readonly string[]>>={
  air:['electricity'],earth:['poison'],fire:['cold','fire'],metal:['electricity'],water:['fire'],wood:['poison'],
 };
-type Owner=Partial<Pick<Combatant,'className'|'side'|'level'|'kineticAuraActive'|'feats'|'playerSubclass'|'playerSpecials'|'masterCombatantId'|'carriedItems'|'heldItemHands'>>;
+type Owner=Partial<Pick<Combatant,'id'|'sourceScopedEffects'|'className'|'side'|'level'|'kineticAuraActive'|'feats'|'playerSubclass'|'playerSpecials'|'masterCombatantId'|'carriedItems'|'heldItemHands'>>;
 /** First-threshold resistance: exact acquired element while aura is active.
  * Only explicit originating creature/effect traits can extend this beyond the
  * listed damage types; an elemental damage label is not a creature trait. */
@@ -22,20 +22,37 @@ function resistanceJunctionElement(actor:Owner):BlastElement|undefined{
  const children=actor.feats?.filter(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:jx70hPakuTgB3lM5')??[];
  if(parents.length!==1||children.length!==1)return;
  const child=children[0],element=child.extra?.split(':')[1] as BlastElement|undefined;
- if(!element||!Object.hasOwn(damageTypes,element)||child.extra!=='resistance:'+element||
+ if(!element||!Object.hasOwn(damageTypes,element)||junctionSuppressed(actor,element,'resistance')||child.extra!=='resistance:'+element||
  !parents[0].extra?.startsWith('Expand: '+element[0].toUpperCase()+element.slice(1)+' resistance — ')||
  !knownKineticElements([actor.playerSubclass??'',...(actor.playerSpecials??[])]).includes(element))return;
  return element;
 }
 
 /** One source-owned first-threshold critical junction, not an impulse junction. */
-export function ownsFirstThresholdJunction(actor:Owner,element:BlastElement,kind:'critical'|'aura'|'skill'):boolean{
+export function ownsFirstThresholdJunction(actor:Owner,element:BlastElement,kind:'critical'|'aura'|'skill'|'resistance'):boolean{
  if(!['air','earth','fire','metal','water','wood'].includes(element)||actor.side!=='pc'||actor.masterCombatantId||actor.className!=='Kineticist'||!Number.isSafeInteger(actor.level)||actor.level!<5)return false;
  const parents=actor.feats?.filter(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:vEiENk0IzuzRQesp')??[];
  const children=actor.feats?.filter(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:jx70hPakuTgB3lM5')??[];
  const label=element[0].toUpperCase()+element.slice(1);
  return parents.length===1&&children.length===1&&children[0].extra===kind+':'+element&&!!parents[0].extra?.startsWith('Expand: '+label+' '+kind+' — ')&&
  knownKineticElements([actor.playerSubclass??'',...(actor.playerSpecials??[])]).includes(element);
+}
+export type SuppressibleJunction='aura'|'skill'|'resistance';
+const JUNCTION_PREFERENCE='class-features:jx70hPakuTgB3lM5:decline';
+const suppressionSource=(element:BlastElement,kind:SuppressibleJunction)=>JUNCTION_PREFERENCE+':'+kind+':'+element;
+/** Preference belongs to the junction owner. It does not revoke prior grants
+ * on other creatures, consume an action, or change aura activation. */
+export function junctionSuppressed(actor:Owner,element:BlastElement,kind:SuppressibleJunction):boolean{
+ if(!actor.id)return false;
+ const id=actor.id;
+ return hasScopedEffect(actor.sourceScopedEffects??[],{ownerId:id,targetId:id,sourceId:suppressionSource(element,kind),option:'decline'});
+}
+export function suppressibleJunctionChoices(actor:Combatant){
+ return (['air','earth','fire','metal','water','wood'] as const).flatMap(element=>(['aura','skill','resistance'] as const).filter(kind=>ownsFirstThresholdJunction(actor,element,kind)).map(kind=>({element,kind,suppressed:junctionSuppressed(actor,element,kind)})));
+}
+export function setJunctionSuppression(actor:Combatant,element:BlastElement,kind:SuppressibleJunction,suppressed:boolean):Combatant{
+ if(actor.defeated||actor.currentHp<=0||actor.conditions.some(c=>c.name==='Unconscious')||!['aura','skill','resistance'].includes(kind)||!ownsFirstThresholdJunction(actor,element,kind))return actor;
+ return {...actor,sourceScopedEffects:replaceExclusiveScopedEffect(actor.sourceScopedEffects??[],actor.id,suppressionSource(element,kind),suppressed?{targetId:actor.id,option:'decline',duration:{kind:'until-removed'}}:undefined)};
 }
 export function ownsCriticalBlastJunction(actor:Owner,element:BlastElement):boolean{return ownsFirstThresholdJunction(actor,element,'critical');}
 export function criticalBlastPersistent(actor:Owner,element:BlastElement,degree:DegreeOfSuccess,target?:Pick<Combatant,'traits'>):{formula:string;type:string}|undefined{
@@ -138,6 +155,11 @@ export function metalJunctionDamage(actor:Combatant):{type:MetalJunctionType;amo
 export function junctionCheckpointIssue(actor:Combatant):string|undefined{
  const inventoryIssue=scopedInventoryIssue(actor.sourceScopedEffects??[],actor.id);
  if(inventoryIssue)return inventoryIssue;
+ for(const row of actor.sourceScopedEffects??[]){
+  if(!row.sourceId.startsWith(JUNCTION_PREFERENCE+':'))continue;
+  const allowed=suppressibleJunctionChoices(actor).some(c=>row.sourceId===suppressionSource(c.element,c.kind));
+  if(!allowed||row.targetId!==actor.id||row.option!=='decline'||row.duration.kind!=='until-removed')return 'Invalid declined gate junction preference';
+ }
  const metal=(actor.sourceScopedEffects??[]).filter(e=>e.sourceId===METAL_JUNCTION);
  if(metal.length&&(metal.length!==1||!metalJunctionDamage(actor)))return 'Invalid Metal Gate junction';
  const marks=(actor.sourceScopedEffects??[]).filter(e=>e.sourceId===EARTH_JUNCTION);
