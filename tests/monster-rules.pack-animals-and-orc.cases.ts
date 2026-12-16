@@ -344,7 +344,7 @@ console.log('Precise wavesense: Sargassum and Doldrums Heap, connected water, na
  assert.equal(rolls,1);
  assert.equal(after[0].actionsRemaining,bandit.actionsRemaining);
  assert.equal(after[0].attacksThisTurn,bandit.attacksThisTurn);
- assert.ok(after[0].demoralizedTargetIds.includes(target.id));
+ assert.ok(after[0].demoralizedTargetIds?.includes(target.id));
  assert.ok(after[1].conditions.some(c=>c.name==='Frightened'&&c.value===2));
  assert.equal(logs.length,1);
  assert.deepEqual(settleOpeningDemoralize(after,packTiles,()=>{throw Error('Repeated Demoralize');},[]),after);
