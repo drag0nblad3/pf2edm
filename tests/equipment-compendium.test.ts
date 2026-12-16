@@ -355,12 +355,14 @@ for(const name of ['Chain Mail','Gi','Kilted Breastplate','Lattice Armor','Quilt
  const source=resolveEquipmentReference(undefined,[name],'armor')!;
  assert.ok(source,name);
  const facts=mundaneArmorRecord(source)!;
- assert.deepEqual(entry,{...facts,id:source.baseItem});
+ assert.deepEqual(entry,{...facts,id:source.baseItem,sourceId:source.id});
  const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Armor probe',armorId:entry.id});
  const item=verifiedWornRuneCarrier(pc)!;
  assert.equal(item?.equipmentSourceId,source.id,name);
  assert.deepEqual(item.armorRunes,{potency:0,resilient:0});
  const rank=pc.sheetDetails!.proficiencies!.armor![entry.category];
+ assert.ok(rank!==undefined,name);
+ assert.equal(pc.equipmentSourceIds?.[name],source.id);
  assert.equal(pc.ac,10+Math.min(pc.attributes.dex,entry.dexCap)+entry.acBonus+(rank>0?pc.level+rank:0));
  if(entry.category!=='unarmored')assert.equal(nativeArmorCheckProfile(pc)?.sourceId,source.id);
  const stowed=setInventoryItemCarryState(pc,item.id,'stowed');
@@ -371,3 +373,30 @@ for(const name of ['Chain Mail','Gi','Kilted Breastplate','Lattice Armor','Quilt
 }
 assert.ok(!ARMOR_CATALOG.some(a=>['Light Barding','Scroll Robes','Coral Armor','Bastion Plate'].includes(a.name)));
 console.log('Ordinary source-backed base armor builder and inventory regressions passed');
+
+// More ordinary acquired weapon profiles; uncommon rarity remains acquisition-only.
+for(const name of ['Fangwire','Pantograph Gauntlet','Shuriken']){
+ const source=lookupEquipmentByName(name)!;
+ assert.equal(publishedBaseWeapon(source),undefined,name);
+ const item=acquiredPublishedBaseWeapon(source)!;
+ assert.ok(item,name);
+ const w=mundaneWeaponProfile(item,'wpn-inv-'+item.id,'Fighter',1,{str:4,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+ assert.equal(w.equipmentSourceId,source.id);
+ const a={side:'pc',weapons:[w],conditions:[],heldWeaponHands:{[w.id]:1},shieldHeld:false} as unknown as Combatant;
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+ if(name==='Shuriken'){
+  assert.equal(w.isRanged,true);assert.equal(w.reload,0);assert.equal(w.rangeIncrementFt,20);
+  assert.equal(w.damageBonus,4);assert.equal(w.attackBonus,7);
+  assert.equal(weaponAmmunitionDemand(w),undefined);assert.ok(w.traits.includes('Thrown 20'));
+ }else assert.equal(w.group,'brawling');
+}
+import {SHIELD_CATALOG} from '../src/data/characterBuilder/equipment';
+import {acquiredMundaneShield} from '../src/lib/inventoryWeapon';
+const rondache=SHIELD_CATALOG.find(s=>s.name==='Heavy Rondache')!;
+const rondacheSource=lookupEquipmentByName('Heavy Rondache')!;
+assert.deepEqual(rondache,{id:'heavy-rondache',sourceId:rondacheSource.id,name:'Heavy Rondache',acBonus:1,hardness:5,maxHp:24});
+const shieldOwner=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Shield probe',shieldId:rondache.id});
+assert.equal(shieldOwner.shield?.equipmentSourceId,rondacheSource.id);
+assert.equal(shieldOwner.shield?.currentHp,24);
+assert.deepEqual(acquiredMundaneShield(rondacheSource,rondache.name),{name:rondache.name,equipmentSourceId:rondacheSource.id,acBonus:1,hardness:5,maxHp:24,currentHp:24});
+assert.ok(!SHIELD_CATALOG.some(s=>['Dart Shield','Gauntlet Buckler','Fortress Shield'].includes(s.name)));
