@@ -29,7 +29,7 @@ import type { PreparedAction } from '../core/actionResolver';
 import { createReactionDriver } from '../resolution/reactions.mjs';
 import { applyChanges } from '../core/transactions';
 import { hasCondition,getEffectiveAC } from '../../combatEngine';
-import { effectiveShieldHardness } from '../../playerRules';
+import { shieldBlockHardness } from '../../playerRules';
 import {resolveCombatDamageMitigation} from './combatDamage';
 import { dieRollerFromRandom } from '../resolution/checks';
 import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeRoll,finishStrikeCheck,finishStrikeDamage,applyStrikeChange,strikePilotIssues,type StrikeGeometry,type PendingStrikeDamage,type PendingStrikeCheck } from './atomicStrike';
@@ -255,7 +255,8 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
  const magicPaid=reactionChanges.find(c=>c.type==='strike.magic-shield'&&c.entityId===t.id);
  const magicBlocked=damageAccepted&&phase.magicShieldHardness!==undefined&&magicPaid?.data.hardness===phase.magicShieldHardness&&!hasCondition(t,'Magic Shield');
  if(magicPaid&&!magicBlocked)throw Error('Invalid magical Shield Block response');
- const hardness=protectedMount?effectiveShieldHardness(protector!):damageAccepted?(magicBlocked?phase.magicShieldHardness:phase.blockHardness??effectiveShieldHardness(t)):undefined;
+ const attack={damageType:trigger.data.damageType,rangedWeapon:trigger.data.rangedWeapon};
+ const hardness=protectedMount?shieldBlockHardness(protector!,attack):damageAccepted?(magicBlocked?phase.magicShieldHardness:phase.blockHardness??shieldBlockHardness(t,attack)):undefined;
  const block=magicBlocked&&plan.damageSource?.magical===true?{magicShieldHardness:hardness}:{blockHardness:hardness};
  return finishDamageAndSplash(state,phase.input,{...plan,...block},geometry,random);
 }

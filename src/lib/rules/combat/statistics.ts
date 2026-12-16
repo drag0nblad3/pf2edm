@@ -46,6 +46,7 @@ import {hasSuccessfulOverdrive} from '../integration/inventorOverdriveState';
 import {livingFortificationAC} from '../integration/gunslingerInitiativeDeeds';
 import {scopedClassModifiers,crashWeaponModifiers} from '../imports/scopedClassRules';
 import {armorSkillCandidates,armorSaveCandidates} from '../../armorCheckRules';
+import {raisedShieldSkillCandidates} from '../../playerEquipmentRules';
 import {weaponParryAC} from '../traits/weaponParry';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {isOffGuardAgainst,creatureCoverBonus} from './defensiveGeometry';
@@ -118,9 +119,10 @@ export function resolveCombatSkillCheck(
   ],[
     ...extra,
     ...(action?lowHpSkillModifiers(c,skill):[]),
+    ...(action?raisedShieldSkillCandidates(c,skill,actionScope??action):[]),
     ...creatureSkillModifiers(c,skill,action||actionScope?target?.traits:undefined),
     ...(action?strixDefenderCheckModifiers(c,skill,target?.traits):[]),
-    ...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill,tenaciousActive(c)):[]),
+    ...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill,tenaciousActive(c),{inWater:['swim','basic:swim'].includes(actionScope??action??'')}):[]),
     ...(skill==='athletics'?[...heritageAthleticsModifiers(c,actionScope??action),...stanceAthleticsModifiers(c,actionScope??action)]:[]),
     ...(['athletics','acrobatics'].includes(skill)?ancestryEscapeModifiers(c,actionScope??action):[]),
     ...(activeClassStance(c)==='Jellyfish Stance'&&(skill==='acrobatics'&&[

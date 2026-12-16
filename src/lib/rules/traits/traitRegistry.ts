@@ -30,7 +30,10 @@ const m = (id: string, scopes: readonly TraitScope[], priority: 0 | 1 | 2,
   ({ id, scopes, category: 'mechanical', priority, capabilities: capabilities.map(([id, owner]) => ({ id, owner })), parameter, optionalParameter });
 const classification = (id: string, scopes: readonly TraitScope[]): TraitDefinition =>
   ({ id, scopes, category: 'classification', capabilities: [] });
+/** Weapon ancestry descriptors are proficiency/access facts, not damage riders. */
+export const weaponAncestryTags:ReadonlySet<string>=new Set(['elf','dwarf','goblin','halfling','gnome','orc','kobold','kholo','tripkee','jotunborn','catfolk','tengu','hobgoblin']);
 const definitions: TraitDefinition[] = [
+  ...['tripkee','jotunborn','catfolk','tengu','hobgoblin'].map(id=>classification(id,weapon)),
   m('attack', action, 0, [['attack-history','C'],['attack-permission','A']]),
   m('manipulate', action, 0, [['manipulate-permission','D'],['manipulate-trigger','E']]),
   // Secret rolls carry a visibility contract, not an extra action permission.

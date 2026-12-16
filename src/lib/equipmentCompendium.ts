@@ -110,7 +110,7 @@ export function equipmentWeaponReload(e:EquipmentRecord|undefined):number|undefi
  if(!e)return undefined;
  const reload=e.stats.reload as {value?:unknown}|undefined;
  const value=reload?.value;
- if(value===null||value==='-')return 0;
+ if(value===null||value==='-'||value==='')return 0;
  if(typeof value==='number'&&Number.isInteger(value)&&value>=0)return value;
  if(typeof value==='string'&&/^\d+$/.test(value))return Number(value);
  return undefined;

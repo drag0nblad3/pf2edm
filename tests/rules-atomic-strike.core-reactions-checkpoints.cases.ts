@@ -269,3 +269,50 @@ runExtendedStrikeCases({hero,enemy,sword,tileMap,geometry,blocker,defensiveGeome
  assert.equal(combatPromptTargetChoice(mapPrompt,'not-offered'),undefined);
  assert.equal(combatPromptTargetChoice({...mapPrompt,reactorSide:'enemy'},enemy.id),undefined);
 }
+
+// Deflecting uses one contextual Hardness calculation for creature and shield HP.
+import {lookupEquipmentByName} from '../src/lib/equipmentCompendium';
+import {acquiredMundaneShield} from '../src/lib/inventoryWeapon';
+for(const name of ['Swordstealer Shield','Hide Shield','Salvo Shield']){
+ const shield=acquiredMundaneShield(lookupEquipmentByName(name),name)!;
+ assert.ok(shield,name);
+ const request=strikeRequest('deflecting-'+name,'enemy','hero','sword');
+ const attacker=name==='Salvo Shield'?{...enemy,weapons:[{...sword,isRanged:true,rangeIncrementFt:30}]}:enemy;
+ const initial=initialCombatantSnapshot([attacker,{...blocker,shield}]);
+ const pending=dispatchCombatAction(initial,request,0,defensiveGeometry,new SeededRandom(42));
+ assert.ok(pending.snapshot.pending,JSON.stringify(pending.route));
+ const choice=pending.snapshot.pending!.choices.find(c=>c.actionId==='reaction:shield-block')!;
+ assert.ok(choice,name);
+ const decision={id:'deflecting-response-'+name,transactionId:request.id,windowId:pending.snapshot.pending!.windowId,choiceId:choice.id};
+ const accept=resumeCombatAction(JSON.parse(JSON.stringify(pending.snapshot)),decision,pending.snapshot.revision,defensiveGeometry,new SeededRandom(1));
+ const decline=resumeCombatAction(pending.snapshot,{...decision,id:decision.id+'-no',choiceId:null},pending.snapshot.revision,defensiveGeometry,new SeededRandom(1));
+ assert.ok(accept.route.route==='resolver'&&accept.route.result.status==='completed',JSON.stringify(accept.route));
+ const yes=accept.snapshot.state.find(c=>c.id==='hero')!,no=decline.snapshot.state.find(c=>c.id==='hero')!;
+ const expected=name==='Hide Shield'?4:6;
+ assert.equal(yes.currentHp,no.currentHp+expected,name);
+ assert.equal(yes.shield!.currentHp,Math.max(0,20-(100-yes.currentHp)),name);
+ assert.equal(yes.reactionAvailable,false);
+}
+
+// Hefty participates in ordinary action preparation/payment, not a second action.
+import {shieldRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {getEffectiveAC} from '../src/lib/rules/combat/armorClass';
+{
+ const shield=acquiredMundaneShield(lookupEquipmentByName('Fortress Shield'),'Fortress Shield')!;
+ const weak={...hero,shield,shieldHeld:true,playerAttributes:{str:1,dex:0,con:0,int:0,wis:0,cha:0}} as Combatant;
+ const req=shieldRequest('hefty-raise',weak.id);
+ assert.equal(movementAllowanceFt(weak,[weak,enemy],'stride'),15);
+ assert.equal(movementAllowanceFt({...weak,shieldHeld:false},[weak,enemy],'stride'),25);
+ const denied=previewBasicAction(initialCombatantSnapshot([{...weak,actionsRemaining:1},enemy]),req,geometry);
+ assert.ok(denied.route==='resolver'&&!denied.result.allowed);
+ for(const str of [1,2]){
+  const actor={...weak,playerAttributes:{...weak.playerAttributes!,str}};
+  const result=dispatchCombatAction(initialCombatantSnapshot([actor,enemy]),req,0,geometry,new SeededRandom(42));
+  assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+  const raised=result.snapshot.state.find(a=>a.id===hero.id)!;
+  assert.equal(raised.actionsRemaining,str===1?1:2);
+  assert.equal(getEffectiveAC(raised,null,[raised],tileMap).ac,18);
+  assert.equal(getEffectiveAC({...raised,conditions:[...raised.conditions,{name:'Taking Cover'}]},null,[raised],tileMap).ac,19);
+ }
+}

@@ -8,7 +8,7 @@ import type {NumericModifier} from './rules/resolution/modifiers';
 
 export interface ArmorCheckProfile {
  sourceId:string; grantedItemId?:string; wearerSanctification?:'holy'|'unholy'; strength:number; checkPenalty:number; speedPenalty:number;
- flexible:boolean; noisy:boolean; bulwark?:true;
+ flexible:boolean; noisy:boolean; bulwark?:true; hindering?:true; aquadynamic?:true;
  /** Source-owned Armored Stealth, projected only for a trained worn suit. */
  armoredStealthRank?:4|6|8;
 }
@@ -34,11 +34,11 @@ export function nativeArmorCheckProfile(pc:CharacterSheet):ArmorCheckProfile|und
   (stealthRank===4||stealthRank===6||stealthRank===8)&&ownsLowLevelSource(pc,'feats:lB9MVGCJr7aJQuIH',2,'Skill')?stealthRank:undefined;
  const granted=ownedArmorInnovation(pc)?.id===item.id;
  const sanctification=pc.sanctification==='Holy'?'holy' as const:pc.sanctification==='Unholy'?'unholy' as const:undefined;
- return {sourceId:source.id,...(granted?{grantedItemId:item.id,...(sanctification?{wearerSanctification:sanctification}:{})}:{}),strength,checkPenalty,speedPenalty,flexible:source.t.includes('flexible'),noisy:source.t.includes('noisy'),...(armoredStealthRank!==undefined?{armoredStealthRank}:{}),...(source.t.includes('bulwark')?{bulwark:true as const}:{})};
+ return {sourceId:source.id,...(granted?{grantedItemId:item.id,...(sanctification?{wearerSanctification:sanctification}:{})}:{}),strength,checkPenalty,speedPenalty,flexible:source.t.includes('flexible'),noisy:source.t.includes('noisy'),...(armoredStealthRank!==undefined?{armoredStealthRank}:{}),...(source.t.includes('bulwark')?{bulwark:true as const}:{}),...(source.t.includes('hindering')?{hindering:true as const}:{}),...(source.t.includes('aquadynamic')?{aquadynamic:true as const}:{})};
 }
-export function armorSkillCandidates(profile:ArmorCheckProfile|undefined,strength:number|undefined,skill:SkillKey|'lore',ignoreStrength=false):NumericModifier[]{
+export function armorSkillCandidates(profile:ArmorCheckProfile|undefined,strength:number|undefined,skill:SkillKey|'lore',ignoreStrength=false,context?:{inWater?:boolean}):NumericModifier[]{
  if(!profile||strength===undefined||!Number.isFinite(strength)||!['athletics','acrobatics','stealth','thievery'].includes(skill))return [];
- if(profile.flexible&&(skill==='acrobatics'||skill==='athletics'))return [];
+ if((profile.flexible||profile.aquadynamic&&context?.inWater===true)&&(skill==='acrobatics'||skill==='athletics'))return [];
  const stealthRank=skill==='stealth'&&[4,6,8].includes(profile.armoredStealthRank??0)?profile.armoredStealthRank:undefined;
  // Noisy armor loses only the noisy exception; it does not receive the
  // non-noisy numerical reduction. All other skills use the ordinary rule.
@@ -47,14 +47,20 @@ export function armorSkillCandidates(profile:ArmorCheckProfile|undefined,strengt
  const penalty=stealthRank!==undefined&&!profile.noisy?Math.min(0,ordinary+stealthRank/2-1):ordinary;
  return penalty?[{source:profile.sourceId+':check-penalty',type:'untyped',value:penalty}]:[];
 }
+/** Apply the same ordinary and independent armor penalties to any positive
+ * unpenalized movement speed. Ignore only the ordinary penalty when authorized. */
+export function armorAdjustedBaseSpeed(base:number,profile:ArmorCheckProfile|undefined,strength:number|undefined,ignoreOrdinary=false,ignoreStrengthRelief=false):number{
+ if(!profile||strength===undefined||!Number.isFinite(strength)||base<=0)return base;
+ const penalty=!ignoreStrengthRelief&&strength>=profile.strength?Math.min(0,profile.speedPenalty+5):profile.speedPenalty;
+ return Math.max(5,base+(ignoreOrdinary?0:penalty)-(profile.hindering?5:0));
+}
 export function nativeArmorSpeed(pc:CharacterSheet,profile=nativeArmorCheckProfile(pc)):number{
  if(!profile||!Number.isFinite(pc.attributes?.str))return pc.speedFt;
- const penalty=pc.attributes.str>=profile.strength?Math.min(0,profile.speedPenalty+5):profile.speedPenalty;
  // Unburdened Iron ignores the entire armor Speed reduction. Its separate
  // relief for one other speed penalty belongs to the movement modifier stack.
  const iron=lookupCompendiumFeat('Unburdened Iron');
  const owns=!!iron?.sourceId&&pc.feats?.some(f=>f.publishedFeatSourceId===iron.sourceId&&f.name===iron.n&&f.category==='Ancestry'&&f.level<=pc.level);
- return Math.max(0,pc.speedFt+(owns?0:penalty));
+ return armorAdjustedBaseSpeed(pc.speedFt,profile,pc.attributes.str,owns);
 }
 
 /** Bulwark substitutes +3 for Dexterity, not an additional +3 bonus.
