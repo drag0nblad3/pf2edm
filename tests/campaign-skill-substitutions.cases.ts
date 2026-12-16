@@ -397,3 +397,16 @@ import {lookupEquipment as lookupLoreGear} from '../src/lib/equipmentCompendium'
  assert.deepEqual(unnaturalWildernessInitiative(weird,undefined,[['undead']]),[]);
  assert.equal(unnaturalWildernessInitiative({...weird,level:7,skills:{...weird.skills,survival:{profRank:6,modifier:16}}},'forest',[['fey']])[0]?.value,2);
 }
+
+import {resolveCombatPerceptionDC as ordinaryWildernessDC,resolveStealthPerceptionDC} from '../src/lib/rules/combat/statistics';
+{
+ const feat=skillSource("That's Not Natural!",lowLevelSkillSources.thatsNotNatural,4);
+ const observer={...quietActors[0],level:4,feats:[feat],naturalRegion:'forest' as const,skillRanks:{...quietActors[0].skillRanks,survival:4 as const},conditions:[]};
+ const undead={...quietEnemy,traits:['undead']};
+ const baseDC=ordinaryWildernessDC(observer,undead.id).dc;
+ assert.equal(resolveStealthPerceptionDC(observer,undead).dc,baseDC+1);
+ assert.equal(resolveStealthPerceptionDC({...observer,level:7,skillRanks:{...observer.skillRanks,survival:6}},undead).dc,baseDC+1);
+ assert.equal(resolveStealthPerceptionDC(observer,{...undead,traits:['humanoid']}).dc,baseDC);
+ assert.equal(resolveStealthPerceptionDC({...observer,naturalRegion:undefined},undead).dc,baseDC);
+ assert.equal(resolveStealthPerceptionDC({...observer,feats:[]},undead).dc,baseDC);
+}
