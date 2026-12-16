@@ -1,7 +1,7 @@
 import {ownsLowLevelSource} from '../rules/exploration/lowLevelSkillFeats';
 import {canParticipate} from './challengeChecks';
 import {scoutSpeedStatus} from '../rules/imports/archetypeGrants';
-import {ownsActionSource,baseAuthoredSkillAction} from '../rules/exploration/authoredSkillActions';
+import {ownsActionSource,baseAuthoredSkillAction,unassumingLaborerEligible} from '../rules/exploration/authoredSkillActions';
 import {effectiveExplorationSkillRank} from '../rules/integration/temporaryMutagenSkills';
 import {rankedActivityTime} from '../rules/exploration/skillActivityTime';
 import type {CharacterSheet,SessionNode,ExplorationMapConfig,ExplorationHotspot,SkillKey,SessionModule,SpellEntry} from '../../types/pf2e';
@@ -73,7 +73,8 @@ export function hotspotMinutes(h:ExplorationHotspot,actor?:CharacterSheet,actual
  h.skill==='thievery'?EXPLORATION_TIME.disable:
  h.skill==='arcana'||h.skill==='religion'||h.skill==='occultism'||h.skill==='society'||h.skill==='nature'?EXPLORATION_TIME.recall:
  EXPLORATION_TIME.inspect;
- return skillActivityMinutes(h.checkAction,actionMinutes(h.animalEmpathy?.minutes??h.timeMinutes,actionDefaultMinutes(h.checkAction,fallback)),actor,actualSkill);
+ const minutes=skillActivityMinutes(h.checkAction,actionMinutes(h.animalEmpathy?.minutes??h.timeMinutes,actionDefaultMinutes(h.checkAction,fallback)),actor,actualSkill);
+ return actor&&unassumingLaborerEligible(actor,h.checkAction,h.genericLaborer,actualSkill)?Math.min(minutes,1):minutes;
 }
 /** A normal one-to-three-action Cast a Spell fits into one six-second tick.
  * Longer authored activities supply their own explicit minutes. */

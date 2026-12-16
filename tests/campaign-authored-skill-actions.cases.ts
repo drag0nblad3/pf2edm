@@ -429,3 +429,6 @@ for(const context of ['decipher-writing-glimpsed','decipher-writing-sealed'] as 
 
 import {verifyKnowledgeFollowups} from './campaign-knowledge-followups.cases';
 verifyKnowledgeFollowups(naturalist,wildlife);
+
+import {verifyDisguiseAndCipherFeats} from './campaign-disguise-cipher.cases';
+verifyDisguiseAndCipherFeats(lockActor);
