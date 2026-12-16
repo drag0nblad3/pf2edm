@@ -6744,6 +6744,81 @@
         "rankDie": 10,
         "divisor": 2
       }
+    },
+    {
+      "sourceId": "spells:MraZBLJ4Be3ogmWL",
+      "sourceFingerprint": "9aa096dafbc5970d4f2b7762c6d296952065c88183b7ade363c2172f765b5ae2",
+      "target": "enemy",
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "On failure, apply a −5-foot circumstance penalty to all Speeds until the spell ends; on critical failure, apply −10 feet instead. Sustain and the spell's linked Speed penalty are not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:Tx8OqkBFA2QlaldW",
+      "sourceFingerprint": "136aa40156364cb4a9210415072b136c770f8454dfe4fed531dd01e7d4afb3c3",
+      "target": "enemy",
+      "creatureOnly": true,
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "ranged"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0",
+            "1"
+          ],
+          "multiplier": 1
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0",
+            "1"
+          ],
+          "multiplier": 2
+        }
+      },
+      "manualFollowups": [
+        "Apply the +1 circumstance bonus to the spell attack when the target is wearing metal armor or made of metal; this conditional bonus is not automated. Targeting unattended objects is not bound."
+      ]
+    },
+    {
+      "sourceId": "spells:ziHDISWkFSwz3pmn",
+      "sourceFingerprint": "bec7df28611f76f49b45316758d2ea9ebe0ae0d9b77a6c68ec67708beb8c6c7e",
+      "target": "ally",
+      "after": [],
+      "manualFollowups": [
+        "Attempt to counteract one known affliction (one additional affliction per heightened rank), suspending its effects for 1 hour on success rather than removing it. Enforce the target's 1-day temporary immunity manually before casting; these clauses are not automated."
+      ]
     }
   ]
 }
