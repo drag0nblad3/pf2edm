@@ -437,3 +437,19 @@ for(const [name,rank,focus,expected] of [['Luminous Stardust Healing',2,true,16]
  assert.equal(result.snapshot.state[0].actionsRemaining,1,name);
  if(focus)assert.equal(result.snapshot.state[0].focusPointsCurrent,0);else assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
 }
+
+// A nonbasic save can apply a condition on success without emitting a damage packet.
+for(const [natural,expectedDamage,hasCondition] of [[19,0,true],[10,3,false],[1,3,false]] as const){
+ const spell=resolvePrimitiveSpell('Steal Shadow',3,'focus',5,true);
+ const caster={...spellHero,level:5,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,spellDC:19,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const target={...saveEnemy,currentHp:100,maxHp:100,tempHp:0,conditions:[],heroPoints:0,saves:{fortitude:0,reflex:0,will:0},resistances:[],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name==='Steal Shadow')!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2));
+ const request=compiledEffectSpellRequest('steal-shadow:'+natural,{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},target.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ let first=true;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{if(first){first=false;return (natural-.5)/20;}return .01;}});
+ assert.equal(result.status,'completed');
+ assert.equal(result.snapshot.state[1].currentHp,100-expectedDamage);
+ assert.equal(result.snapshot.state[1].conditions.some(c=>c.name==='Enfeebled'),hasCondition);
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+}
