@@ -50,6 +50,13 @@ export function projectPacketDefenses(target:Defenses,clock?:CompiledEffectClock
  const voidResistance=archetypeVoidResistance(target);
  const resistances=strongest([...(target.resistances??[]),...ownedResistances,...wornEquipmentResistances(target).filter(r=>!suppressed.includes(r.type)),...(voidResistance&&!suppressed.includes('void')?[{type:'void',value:voidResistance}]:[]),...kineticistJunctionResistances(target),...timed.resistances.filter(r=>!suppressed.includes(r.type)),...timedConsumableResistances(target.conditions??[]).filter(r=>!suppressed.includes(r.type)),...psychic.resistances,...(target.conditions??[]).filter(c=>c.name==='Reinforced').map(c=>({type:'all',value:c.value??1})),...(druidResistance?[{type:'poison',value:druidResistance}]:[]),...(fireResistance?[{type:'fire',value:fireResistance}]:[])]);
 
- return {immunities,weaknesses,resistances};
+ const materialResistances=timed.materialResistances?.filter(r=>!suppressed.includes(r.type));
+ return {immunities,weaknesses,resistances,...(materialResistances?.length?{materialResistances}:{})};
 }
 
+
+/** Material-exception defenses stay separate from unconditional typed grants.
+ * Unknown provenance does not establish that the incoming damage qualifies. */
+export function packetMaterialResistanceCandidates(projected:ReturnType<typeof projectPacketDefenses>,knownMaterials:boolean){
+ return knownMaterials?(projected.materialResistances??[]).map((r,i)=>({id:'compiled:material-resistance:'+i,label:r.type+' (except '+r.exceptMaterials.join(', ')+')',value:r.value,require:[r.type],except:r.exceptMaterials.map(m=>'material:'+m)})):[];
+}

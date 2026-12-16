@@ -96,7 +96,8 @@ export function linkedDefenseProgram(sys,effect,rank,requireThat,review={}){
  requireThat(Array.isArray(excluded)&&new Set(excluded).size===excluded.length&&excluded.length<rules.length&&(!excluded.length||review.manualFollowups?.length&&excluded.every(i=>Number.isSafeInteger(i)&&i>=0&&i<rules.length&&['Resistance','Weakness'].includes(rules[i].key)&&Array.isArray(rules[i].exceptions)&&rules[i].exceptions.length>0)),'Invalid explicit contextual defense exclusions');
  const defenses=rules.flatMap((rule,index)=>{
   if(excluded.includes(index))return [];
-  requireThat(['Resistance','Weakness'].includes(rule.key)&&Object.keys(rule).every(k=>['key','type','value'].includes(k)),'Unsupported contextual defense rule');
+  const exceptMaterials=rule.exceptions;
+  requireThat(['Resistance','Weakness'].includes(rule.key)&&Object.keys(rule).every(k=>['key','type','value','exceptions'].includes(k))&&(exceptMaterials===undefined||rule.key==='Resistance'&&rule.type==='physical'&&Array.isArray(exceptMaterials)&&exceptMaterials.length===1&&['silver','adamantine'].includes(exceptMaterials[0])),'Unsupported contextual defense rule');
   const m=typeof rule.value==='string'&&/^@item\.level(?:\s*\*\s*([1-9]))?$/.exec(rule.value);
   const f=typeof rule.value==='string'&&/^([1-9])\s*\*\s*floor\(@item\.level\/([2-9])\)$/.exec(rule.value);
   const interval=typeof rule.value==='string'&&/^([1-9][0-9]?)\s*\+\s*([1-9][0-9]?)\s*\*\s*floor\(\(@item\.level\s*-\s*([1-9])\)\s*\/\s*([2-9])\)$/.exec(rule.value);
@@ -104,7 +105,7 @@ export function linkedDefenseProgram(sys,effect,rank,requireThat,review={}){
   const value=m?rank*Number(m[1]??1):f?Number(f[1])*Math.floor(rank/Number(f[2])):interval?Number(interval[1])+Number(interval[2])*Math.floor((rank-Number(interval[3]))/Number(interval[4])):rule.value;
   const types=Array.isArray(rule.type)?rule.type:[rule.type];
   requireThat(Number.isSafeInteger(value)&&value>0&&types.length>0,'Unsupported defense amount or types');
-  return types.map(damageType=>({defense:rule.key==='Resistance'?'resistance':'weakness',damageType,value}));
+  return types.map(damageType=>({defense:rule.key==='Resistance'?'resistance':'weakness',damageType,value,...(exceptMaterials?{exceptMaterials}:{})}));
  });
  return [{primitive:'effect.damage-defense',input:{recipient:'recipient',defenses,duration:{value:d.value,unit}}}];
 }
