@@ -286,6 +286,8 @@ export function initializeEncounterWithExploration(
     combatants.push({
       id: `comb-pc-${pc.id}`,
       sourceCharacterId: pc.id,
+      ...(pc.encounterCompiledEffects?{compiledEffects:structuredClone(pc.encounterCompiledEffects)}:{}),
+      ...(pc.encounterScopedEffects?{sourceScopedEffects:structuredClone(pc.encounterScopedEffects)}:{}),
       playerAncestry: pc.ancestry,
       playerHeritage: pc.heritage,
       traits:versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),
@@ -418,6 +420,8 @@ export function initializeEncounterWithExploration(
         const sharedSkills=sharedSkillStates.get(`comb-comp-${comp.id}`);
         combatants.push({
           id: `comb-comp-${comp.id}`,
+          ...(pc.encounterCompanionCompiledEffects?.[comp.id]?{compiledEffects:structuredClone(pc.encounterCompanionCompiledEffects[comp.id])}:{}),
+          ...(pc.encounterCompanionScopedEffects?.[comp.id]?{sourceScopedEffects:structuredClone(pc.encounterCompanionScopedEffects[comp.id])}:{}),
           name: comp.name,
           side: 'pc',
           level: comp.purchasedMount?.level??pc.level,

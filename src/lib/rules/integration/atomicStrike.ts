@@ -204,7 +204,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
    t,
    geometry
  )||a.hasCritSpecialization||w.attackEffects?.length))return ['Force Fling requires a source-owned one-handed weapon, valid grip and target within 15 feet; specialized weapon riders require migration'];
- const legality=validateStrike(a,t,w,state,geometry.tileMap,cost,mode==='ordinary'&&actionId===STRIKE,retaliation?Math.max(0,creatureDistanceFt(a,t)):actionId===LUNGE_STRIKE?5:0,actionId===FORCE_FLING?15:undefined);
+ const legality=validateStrike(a,t,w,state,geometry.tileMap,cost,mode==='ordinary'&&actionId===STRIKE,retaliation?Math.max(0,creatureDistanceFt(a,t)):actionId===LUNGE_STRIKE?5:0,actionId===FORCE_FLING?15:undefined,geometry.nowSeconds);
  if(!legality.allowed)return [legality.reason];
  if(mode!=='reaction'&&!actsOnOwnerTurn(a,geometry.turnOwnerId)){
   const owner=state.find(c=>c.id===geometry.turnOwnerId);
@@ -342,7 +342,7 @@ export function resolvePilotStrike(
   !dc.targetIds.includes(targetId)))throw Error('Ephemeral AC context does not match current Strike');
  const defensiveProjected=defense?projectEphemeralModifiers(defense.context,defense.occurrences):{modifiers:[],appliedIds:[]};
  const sure=hasCondition(attacker,'Sure Strike');
- const vis=getStrikeVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,weapon.isRanged);
+ const vis=getStrikeVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,weapon.isRanged,false,geometry.nowSeconds);
  if(vis.flatCheckDC>0&&!sure&&!(aim&&vis.state==='concealed')&&!shootingStarIgnoresConcealment(readState,target.id,vis)){
    const flat=resolveFlatCheck(vis.flatCheckDC,roll);
    if(!flat.success){

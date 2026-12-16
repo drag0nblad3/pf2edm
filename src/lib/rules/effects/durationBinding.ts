@@ -85,7 +85,13 @@ export function bindDurationTemplate(template:DurationTemplate,context:DurationB
   }
   case 'elapsed':duration=elapsed(template.seconds);break;
   case 'origin-start-or-elapsed':
-   duration=clock.kind==='combat'?{kind:'turns',actorId:originId,boundary:'start',remaining:template.rounds}:elapsed(template.seconds);break;
+   if(clock.kind==='combat'){
+    // Retain the real activation deadline without changing owner-start
+    // timing in combat. It is used only by an explicit encounter-end event.
+    const absolute=clock.nowSeconds===undefined?undefined:elapsed(template.seconds);
+    duration={kind:'turns',actorId:originId,boundary:'start',remaining:template.rounds,...(absolute?.kind==='elapsed'?{elapsedExpiresAtSeconds:absolute.expiresAtSeconds}:{})};
+   }else duration=elapsed(template.seconds);
+   break;
   case 'sustained':
    if(clock.kind!=='combat')throw Error('Combat clock required for Sustain');
    if(clock.nowSeconds!==undefined){

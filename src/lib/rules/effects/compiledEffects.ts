@@ -139,12 +139,12 @@ export function independentSpeedPenalty(m:CompiledMember):boolean{
 }
 export function independentSpeedPenaltyGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
  const rows=state.modifiers.filter(m=>m.groupId===g.id);
- return !g.auraParent&&g.duration.kind==='turns'&&(g.duration.boundary==='start'||g.duration.boundary==='end'&&g.duration.remaining<=2)&&g.duration.actorId===g.ownerId&&g.members.length===1&&g.members[0].kind==='modifier'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===g.members[0].occurrenceId&&rows[0].recipientId===g.members[0].entityId&&independentSpeedPenalty(rows[0].member);
+ return !g.auraParent&&(g.duration.kind==='elapsed'||g.duration.kind==='turns'&&(g.duration.boundary==='start'||g.duration.boundary==='end'&&g.duration.remaining<=2)&&g.duration.actorId===g.ownerId)&&g.members.length===1&&g.members[0].kind==='modifier'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===g.members[0].occurrenceId&&rows[0].recipientId===g.members[0].entityId&&independentSpeedPenalty(rows[0].member);
 }
 /** Independently expiring spell weaknesses stack by maximum in compiledDamageDefenses. */
 export function independentWeaknessGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
  const rows=(state.damageDefenses??[]).filter(m=>m.groupId===g.id),link=g.members[0];
- return !g.auraParent&&g.duration.kind==='turns'&&g.duration.boundary==='start'&&g.members.length===1&&link.kind==='damage-defense'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&rows[0].member.defense==='weakness'&&(g.duration.actorId===g.ownerId||g.duration.actorId===link.entityId&&g.duration.remaining===1);
+ return !g.auraParent&&g.members.length===1&&link.kind==='damage-defense'&&(g.duration.kind==='elapsed'||g.duration.kind==='turns'&&g.duration.boundary==='start'&&(g.duration.actorId===g.ownerId||g.duration.actorId===link.entityId&&g.duration.remaining===1))&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&rows[0].member.defense==='weakness';
 }
 /** Multiple origins retain independent clocks; normal status stacking selects the strongest applicable penalty. */
 export function independentRelativeAttackGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
@@ -153,7 +153,7 @@ export function independentRelativeAttackGroup(state:CompiledEffectState,g:Compi
 }
 export function independentTimedPropertyGroup(state:CompiledEffectState,g:CompiledEffectGroup):boolean{
  const rows=state.modifiers.filter(m=>m.groupId===g.id),link=g.members[0];
- return !g.auraParent&&g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&g.duration.boundary==='start'&&g.duration.remaining<=10&&g.members.length===1&&link.kind==='modifier'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&isCompiledTimedPropertyMember(rows[0].member);
+ return !g.auraParent&&(g.duration.kind==='elapsed'||g.duration.kind==='turns'&&g.duration.actorId===g.ownerId&&g.duration.boundary==='start'&&g.duration.remaining<=10)&&g.members.length===1&&link.kind==='modifier'&&rows.length===1&&rows[0].source.kind==='spell'&&rows[0].source.id===g.sourceId&&rows[0].id===link.occurrenceId&&rows[0].recipientId===link.entityId&&isCompiledTimedPropertyMember(rows[0].member);
 }
 export function activateCompiledEffect(state:CompiledEffectState,definition:CompiledEffectDefinition,a:EffectActivation,appendApplication=false,independentPenalty=false):CompiledEffectState{
  const issue=validateCompiledEffect(definition)??validateEffectGroups(state.groups);
@@ -273,9 +273,9 @@ export function compiledEffectModifiers(state:CompiledEffectState,recipientId:st
  });
 }
 /** Only a live, validated source-owned targeting concealment floor can affect visibility. */
-export function hasCompiledTargetingConcealment(state:CompiledEffectState|undefined,recipientId:string):boolean{
+export function hasCompiledTargetingConcealment(state:CompiledEffectState|undefined,recipientId:string,clock?:CompiledEffectClockContext):boolean{
  if(!state)return false;
- const active=compiledEffectModifiers(state,recipientId,TARGETING_CONCEALMENT_DC).filter(m=>m.applicable!==false&&m.value===5);
+ const active=compiledEffectModifiers(state,recipientId,TARGETING_CONCEALMENT_DC,undefined,clock).filter(m=>m.applicable!==false&&m.value===5);
  return state.modifiers.some(m=>m.source.id===BLUR_SOURCE&&m.source.kind==='spell'&&isCompiledTargetingConcealmentMember(m.member)&&active.some(a=>a.source===m.id));
 }
 /** The event owner supplies the source and selector; only a live exact member
@@ -285,8 +285,8 @@ export function compiledSpellEventValue(state:CompiledEffectState|undefined,reci
  const active=compiledEffectModifiers(state,recipientId,selector,undefined,clock).filter(m=>m.applicable!==false);
  return Math.max(0,...state.modifiers.filter(m=>(sourceId===undefined||m.source.id===sourceId)&&m.source.kind==='spell'&&isCompiledSpellEventValueMember(m.member)&&m.member.selectors[0]===selector&&active.some(a=>a.source===m.id)).map(m=>m.member.value));
 }
-export function compiledSeeUnseen(actor:{id?:string;compiledEffects?:CompiledEffectState}):boolean{
- return !!actor.id&&compiledSpellEventValue(actor.compiledEffects,actor.id,SEE_UNSEEN_SOURCE,INVISIBILITY_SIGHT)===1;
+export function compiledSeeUnseen(actor:{id?:string;compiledEffects?:CompiledEffectState},clock?:CompiledEffectClockContext):boolean{
+ return !!actor.id&&compiledSpellEventValue(actor.compiledEffects,actor.id,SEE_UNSEEN_SOURCE,INVISIBILITY_SIGHT,clock)===1;
 }
 /** Remove the exact ordinary spell group, preserving unrelated sources. */
 export function consumeOwnedCompiledSpell<T extends {id:string;compiledEffects?:CompiledEffectState}>(actor:T,sourceId:string):T{
@@ -301,8 +301,8 @@ export function consumeOwnedCompiledSpell<T extends {id:string;compiledEffects?:
 export function compiledBitOfLuckAvailable(actor:{id?:string;compiledEffects?:CompiledEffectState}):boolean{
  return !!actor.id&&compiledSpellEventValue(actor.compiledEffects,actor.id,BIT_OF_LUCK_SOURCE,SAVE_FORTUNE_GRANT)===1;
 }
-export function compiledSoundSuppressed(actor:{id?:string;compiledEffects?:CompiledEffectState}):boolean{
- return !!actor.id&&compiledSpellEventValue(actor.compiledEffects,actor.id,SILENCE_SOURCE,SOUND_SUPPRESSION)===1;
+export function compiledSoundSuppressed(actor:{id?:string;compiledEffects?:CompiledEffectState},clock?:CompiledEffectClockContext):boolean{
+ return !!actor.id&&compiledSpellEventValue(actor.compiledEffects,actor.id,SILENCE_SOURCE,SOUND_SUPPRESSION,clock)===1;
 }
 export function resolveCompiledEffectModifier(state:CompiledEffectState,recipientId:string,selector:string,existing:readonly NumericModifier[]=[],traits?:readonly string[],clock?:CompiledEffectClockContext){
  return stackModifiers([...existing,...compiledEffectModifiers(state,recipientId,selector,traits,clock)]);

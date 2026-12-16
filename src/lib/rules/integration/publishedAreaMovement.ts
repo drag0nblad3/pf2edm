@@ -33,7 +33,7 @@ export function moveThroughPublishedAreaHazard(snapshot:RuleSnapshot<HazardSettl
  const actor=actors.find(a=>a.id===move.actorId);
  if(!actor||actor.defeated||actor.currentHp<=0||Math.max(Math.abs(actor.x-move.x),Math.abs(actor.y-move.y))!==1)return;
  const from={x:actor.x,y:actor.y,zFt:actor.zFt??0},to={x:move.x,y:move.y,zFt:0};
- const path=[tileKey(from.x,from.y),tileKey(to.x,to.y)],geometry={encounter:board.encounter,tileMap:buildTileMap(board.encounter.terrainTiles)};
+ const path=[tileKey(from.x,from.y),tileKey(to.x,to.y)],geometry={encounter:board.encounter,tileMap:buildTileMap(board.encounter.terrainTiles),nowSeconds:board.nowSeconds};
  const plan=planGroundMovement(actors,actor.id,move.mode,move.x,move.y,geometry,path);
  if(plan.route!=='resolver'||plan.path.length!==2||actors.some(a=>a.id!==actor.id&&!a.defeated&&footprintsOverlap({...actor,...to},a)))return;
  const projected=actors.map(a=>a.id===actor.id?{...a,...to}:a);

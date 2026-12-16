@@ -1,7 +1,7 @@
 import type {CampaignState} from '../../../types/pf2e';
 import type {RestClock} from '../../restTracking';
 import {campaignElapsedSeconds} from '../../campaigns/campaignElapsedTime';
-import {advanceScopedEffects,isValidScopedEffect,scopedEffectId,type SourceScopedEffect} from '../effects/sourceScopedEffects';
+import {advanceScopedEffects,isValidScopedEffect,scopedEffectId,scopedInventoryIssue,type SourceScopedEffect} from '../effects/sourceScopedEffects';
 import type {DurationEvent,EffectDuration} from '../effects/durations';
 
 /** The campaign persistence owner independently reviews exactly which
@@ -76,4 +76,28 @@ export function advancePortableScopedEffects(effects:readonly SourceScopedEffect
   current=next.active;expired.push(...next.expired);
  }
  return {active:current,expired,nowSeconds:now};
+}
+
+/** Stable party actor IDs are already the encounter namespace for physical
+ * characters and companions. Scoped targets in a transient encounter
+ * namespace cannot be equated with a different creature in the next fight.
+ * An absent durable target is an identity, not a requirement to deploy it. */
+const durableTarget=(value:string)=>/^(comb-pc-|comb-comp-).+/.test(value);
+/** Retain independently elapsed scoped records, including both kinds of
+ * temporary immunity, without selecting individual source definitions.
+ * Explicit encounter/turn/preparation-bound lifetimes are not reinterpreted. */
+export function portableElapsedScopedIssue(value:unknown,recipientId:string,settledAtSeconds:number):string|undefined{
+ const issue=scopedInventoryIssue(value,recipientId);if(issue)return issue;
+ if((value as SourceScopedEffect[]).some(e=>e.duration.kind!=='elapsed'||e.duration.expiresAtSeconds<=settledAtSeconds||!durableTarget(e.targetId)))return 'Invalid portable scoped lifetime or target';
+}
+export function collectElapsedScopedEffects(effects:readonly SourceScopedEffect[],recipientId:string,encounterId:string,nowSeconds:number):SourceScopedEffect[]{
+ const issue=scopedInventoryIssue(effects,recipientId);if(issue)throw Error(issue);
+ const afterEncounter=advanceScopedEffects(effects,{kind:'encounter-end',encounterId,nowSeconds}).active;
+ const afterTime=advanceScopedEffects(afterEncounter,{kind:'time',nowSeconds}).active;
+ const active=afterTime.filter(e=>e.duration.kind==='elapsed'&&durableTarget(e.targetId));
+ const invalid=portableElapsedScopedIssue(active,recipientId,nowSeconds);if(invalid)throw Error(invalid);
+ return structuredClone(active);
+}
+export function ageElapsedScopedEffects(effects:readonly SourceScopedEffect[],nowSeconds:number):SourceScopedEffect[]{
+ return structuredClone(advanceScopedEffects(effects,{kind:'time',nowSeconds}).active);
 }

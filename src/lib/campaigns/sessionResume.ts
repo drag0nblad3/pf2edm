@@ -1,3 +1,4 @@
+import {portableCompiledIssue} from '../rules/integration/portableCompiledEffects';
 import {complexHazardCheckpointIssue} from './complexHazardCampaign';
 import {frozenCheckpointIssue} from './frozenCampaign';
 import {nooseCheckpointIssue} from './nooseCampaign';
@@ -32,6 +33,7 @@ export function sessionResumeIssue(saved:SavedSessionProgress,session:SessionMod
   const value=saved[key];
   if(value!==undefined&&(!record(value)||Object.keys(value).some(id=>!owners.has(id))))return 'Unexpected resource owner: '+key;
  }
+ if(saved.partyCompiledEffects!==undefined){const issue=portableCompiledIssue(saved.partyCompiledEffects,party);if(issue)return issue;}
  const explorationIssue=explorationCheckpointIssue(session,saved,ids);if(explorationIssue)return explorationIssue;
  const pitIssue=pitCheckpointIssue(session,saved,ids);if(pitIssue)return pitIssue;
  const frozenIssue=frozenCheckpointIssue(session,saved,ids);if(frozenIssue)return frozenIssue;
