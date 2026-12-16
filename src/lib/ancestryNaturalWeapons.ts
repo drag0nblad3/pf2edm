@@ -13,6 +13,13 @@ const aspect={feat:'Draconic Aspect',sourceId:'feats:U38YThMudfDihnj1'};
 const deadlyAspect={feat:'Deadly Aspect',sourceId:'feats:7EbfPEq1Hd2s2wAh'};
 const tenacious={feat:'Tenacious Jaws',sourceId:'feats:1KtlTS3dWcqRWwb8'};
 function nativeMelee(w:WeaponAttack){return w.weaponCategory==='unarmed'&&w.group==='brawling'&&!w.isRanged&&w.traits.includes('unarmed');}
+const protectiveClaws={feat:'Protective Claws',sourceId:'feats:f9YlMYWMjd0zoyy0'};
+const viciousClawId='ancestry-heritage-x5S4MNQ0aqUmgHcC';
+function viciousClaw(w:WeaponAttack){return w.id===viciousClawId&&nativeMelee(w)&&w.damageType==='slashing'&&w.damageDie===6;}
+function protectiveClawsAcquired(feats:readonly ImportedFeat[],level:number){return level>=5&&(ownedFixedAncestrySource(feats,level,protectiveClaws,revision)?.level??0)>=5;}
+export function ownedProtectiveClaws(actor:Partial<Pick<Combatant,'side'|'masterCombatantId'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'level'|'feats'>>,w:WeaponAttack){
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&ancestryIdentity(actor.playerAncestry??'')==='goloma'&&ancestryIdentity(actor.playerHeritage??'')==='vicious goloma'&&viciousClaw(w)&&w.traits.includes('parry')&&protectiveClawsAcquired(actor.feats??[],actor.level??0);
+}
 export function ownedCrownOfBone(actor:Combatant,w:WeaponAttack){
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&ancestryIdentity(actor.playerAncestry??'')==='sarangay'&&w.id===sarangayHorns&&nativeMelee(w)&&w.damageType==='piercing'&&w.damageDie===8&&w.traits.includes('concussive')&&!!ownedFixedAncestrySource(actor.feats??[],actor.level,crown,revision);
 }
@@ -35,6 +42,8 @@ const naturalUpgradeRows=[
 /** Modify the same native unarmed profile; never add a duplicate attack or
  * alter attack totals, damage dice count, specialization, or handwrap runes. */
 export function projectAncestryNaturalUpgrade(weapon:WeaponAttack,ancestry:string,feats:readonly ImportedFeat[],level:number):WeaponAttack{
+ if(ancestryIdentity(ancestry)==='goloma'&&viciousClaw(weapon)&&protectiveClawsAcquired(feats,level))
+  return {...weapon,traits:[...new Set([...weapon.traits,'parry'])]};
  if(ancestryIdentity(ancestry)==='tengu'&&weapon.id==='ancestry-heritage-qJD3PJdoSXFrZEwr'&&weapon.weaponCategory==='unarmed'&&weapon.group==='brawling'&&weapon.damageType==='piercing'&&!weapon.isRanged&&(ownedFixedAncestrySource(feats,level,{feat:'Dogfang Bite',sourceId:'feats:wigOSPSxXnapFxeh'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5)
   return {...weapon,traits:[...new Set([...weapon.traits,'versatile s'])]};
  const row=naturalUpgradeRows.find(r=>r.ancestry===ancestryIdentity(ancestry)&&r.id===weapon.id&&

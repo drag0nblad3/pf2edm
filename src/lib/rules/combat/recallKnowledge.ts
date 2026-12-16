@@ -312,7 +312,7 @@ function resolveRecallKnowledgeInner(
   const matchingLore=loreName===undefined?[]:combatTemporaryLores(actor).filter(l=>l.name===loreName);
   const selectedSkill=selectedId.startsWith('skill:')?ALL_SKILLS.find(s=>s.key===selectedId.slice(6))?.key:undefined;
   const effectiveRank=selectedSkill?projectCombatTemporarySkill(actor,selectedSkill)?.rank??actor.skillRanks?.[selectedSkill]:matchingLore.length===1?matchingLore[0].profRank:undefined;
-  const contributions=skillOutcomeContributions(actor,'recall-knowledge',selectedSkill??(loreName===undefined?'skill':'lore'),effectiveRank);
+  const contributions=skillOutcomeContributions(actor,'recall-knowledge',selectedSkill??(loreName===undefined?'skill':'lore'),effectiveRank,{loreName,rolled:fixed===undefined});
   // The Agent proficiency is already included by untrainedCheckBonus.
   // Only an actual rolled failure qualifies, never a downgraded critical failure.
   const trainingAdjustment=training&&trainingAvailable(actor)&&fixed===undefined&&initialDegree==='failure'

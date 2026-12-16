@@ -9,7 +9,7 @@ import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
 import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants} from './ancestryAcquisition';
-import {ancestryTrainingRows} from './ancestryAcquisition';
+import {ancestryTrainingRows,chosenAncestrySkillGrants,ancestrySkillGrantOptions} from './ancestryAcquisition';
 import {fixedAncestryWeaponTraining} from './ancestryWeaponFamiliarity';
 import {shinyButtonEyes} from './ancestryCombatPassives';
 export {hasNativeAncestryFeat,normalizeObsessionLore,resolveGnomeObsession,gnomeObsessionAssurance,ancestryLoreGrants,mergeAncestryLores,ownedFixedAncestryLore} from './ancestryAcquisition';
@@ -84,6 +84,7 @@ export function nativeAncestryWeaponRank(className:string,level:number,weapon:Fa
 export interface AncestrySkillChoices {
  heritageSkillChoice?:SkillKey;
  naturalSkillChoices?:readonly SkillKey[];
+ ancestrySkillChoices?:Readonly<Record<string,SkillKey>>;
 }
 /** Separate recorded choices from ordinary class/background/free training.
  * Every grant must train a distinct, currently untrained skill. A free pick
@@ -99,8 +100,19 @@ export function resolveAncestrySkillChoices(ancestry:string,heritage:string,base
  const naturalOptions=available(locked);
  const naturalChoices:SkillKey[]=[];
  if(natural)for(const key of choices.naturalSkillChoices??[]){if(naturalChoices.length>=2)break;const picked=take(key);if(picked)naturalChoices.push(picked);}
- return {locked,skilled,natural,heritageOptions,naturalOptions,heritageChoice,naturalChoices,
-  complete:(!skilled||!!heritageChoice)&&(!natural||naturalChoices.length===2)};
+ const chosen=chosenAncestrySkillGrants.flatMap(row=>{
+  if(!matchesAncestryFeat([row.trait],ancestry,heritage))return [];
+  const root=ownedFixedAncestrySource(feats,20,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
+  if(!root||root.level<row.minimumLevel)return [];
+  const legalOptions=ancestrySkillGrantOptions(row,key=>locked.has(key));
+  const options=ALL_SKILLS.filter(s=>legalOptions.includes(s.key));
+  const requested=choices.ancestrySkillChoices?.[row.sourceId];
+  const choice=options.find(s=>s.key===requested)?.key;
+  if(choice)locked.add(choice);
+  return [{sourceId:row.sourceId,feat:row.feat,options,choice}];
+ });
+ return {locked,skilled,natural,heritageOptions,naturalOptions,heritageChoice,naturalChoices,chosen,
+  complete:(!skilled||!!heritageChoice)&&(!natural||naturalChoices.length===2)&&chosen.every(c=>!!c.choice)};
 }
 
 /** Require the native ancestry acquisition and its legal ancestry identity. */
@@ -250,12 +262,19 @@ export function harmlesslyCuteInitiativeModifier(actor:AncestryActor,skill:strin
  return ownsAncestryFeat(actor,'leshy','Harmlessly Cute')&&normalizeRulesName(skill)==='deception'?{source:'Harmlessly Cute',type:'circumstance',value:1}:undefined;
 }
 
-/** Ambush Awareness owns the encounter tie priority independently of the
- * compiled Perception initiative bonus. It never changes a rolled total. */
-export function ambushAwarenessTiePriority(actor:AncestryActor):boolean{
- return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&ancestryIdentity(actor.playerAncestry??'')==='goloma'&&
- (ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat:'Ambush Awareness',sourceId:'feats:7w8O3g3KM1HCDBSL'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
+/** Initiative tie priority is independent of the compiled Perception
+ * initiative bonus and never changes a rolled total. */
+const initiativeTieGrants=[
+ {feat:'Ambush Awareness',sourceId:'feats:7w8O3g3KM1HCDBSL',trait:'goloma',minimumLevel:5},
+ {feat:'Elven Instincts',sourceId:'feats:4M36jGbeSDfZFM38',trait:'elf',minimumLevel:5},
+] as const;
+export function ancestryInitiativeTiePriority(actor:AncestryActor):boolean{
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&
+ initiativeTieGrants.some(row=>matchesAncestryFeat([row.trait],actor.playerAncestry!,actor.playerHeritage??'')&&
+ (ownedFixedAncestrySource(actor.feats??[],actor.level??0,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=row.minimumLevel);
 }
+// Compatibility export for existing callers; all tie grants share the owner.
+export const ambushAwarenessTiePriority=ancestryInitiativeTiePriority;
 
 /** Scoped versatile feat save candidates; caller provides actual save/effect traits. */
 export function versatileFeatSaveModifiers(actor:AncestryActor,save:'fortitude'|'reflex'|'will',traits?:readonly string[]):NumericModifier[]{

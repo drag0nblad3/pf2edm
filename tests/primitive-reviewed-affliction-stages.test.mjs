@@ -1,5 +1,5 @@
 import {readReviewedVenomProfiles} from '../scripts/primitive-reviewed-venom.mjs';
-import {planAfflictionStageOperations,rollAfflictionStageDamage,afflictionBoundaryRequiresSave} from '../src/lib/rules/integration/afflictionComposition.ts';
+import {planAfflictionStageOperations,rollAfflictionStageDamage,afflictionBoundaryRequiresSave,enhancedAfflictionRecovery} from '../src/lib/rules/integration/afflictionComposition.ts';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {readReviewedAfflictionProfiles,materializeReviewedAffliction} from '../scripts/primitive-reviewed-affliction-stages.mjs';
@@ -243,3 +243,33 @@ for(const p of venoms){
  assert.throws(()=>planAfflictionStageOperations({...review,operations:review.operations.slice(1)},command,[],'failure'),/Incomplete/);
 }
 console.log('Seven exact venom profiles and eleven Strike links exercise shared finite poison lifecycle, stage damage dice, repeated exposure and no-save expiration; production activation remains gated');
+
+// Shared source-owned ancestry recovery, including native reviewed disease stages.
+const recoveryRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
+const recoveryRoot=(name,source,level)=>({id:source,name,category:'Ancestry',level,slot:'Ancestry Feat '+level,publishedFeatSourceId:source,sourceLink:{documentId:source,revision:recoveryRevision}});
+for(const [name,source,ancestry,level,kind] of [
+ ['Cleansing Subroutine','feats:EEJKztPOpy5utha9','Android',1,'poison'],
+ ['Wash Out','feats:lwzspz4dktZLgqlY','Poppet',1,'poison'],
+ ['Inoculation Subroutine','feats:rp3mjgFXBVZYCleU','Android',5,'disease'],
+]){
+ const root=recoveryRoot(name,source,level);
+ const owner={ancestry,heritage:'Other',level,feats:[root]};
+ assert.equal(enhancedAfflictionRecovery(owner,kind),'enhanced-'+kind);
+ assert.equal(enhancedAfflictionRecovery(owner,kind==='poison'?'disease':'poison'),undefined);
+ assert.equal(enhancedAfflictionRecovery({...owner,ancestry:'Human'},kind),undefined);
+ assert.equal(enhancedAfflictionRecovery({...owner,level:level-1},kind),undefined);
+ assert.equal(enhancedAfflictionRecovery({...owner,feats:[{...root,sourceLink:{...root.sourceLink,revision:'stale'}}]},kind),undefined);
+}
+const inoculation=recoveryRoot('Inoculation Subroutine','feats:rp3mjgFXBVZYCleU',5);
+for(const p of profiles.filter(p=>!p.rolledOnset&&!p.definition.onsetSeconds)){
+ const run=(overrides={})=>{
+  const roster=initial.map(a=>a.id==='target'?{...a,sourceCharacterId:'android',playerAncestry:'Android',playerHeritage:'Other',feats:[inoculation],...overrides}:a);
+  const exposed=settleReviewedAfflictionStage(p,roster,{kind:'expose',originId:'origin',recipientId:'target',instanceId:'ancestry-recovery',nowSeconds:0,degree:'criticalFailure'});
+  assert.equal(exposed.application.state.stage,2);
+  return settleReviewedAfflictionStage(p,exposed.combatants,{kind:'advance',application:exposed.application,nowSeconds:86400,degree:'success'});
+ };
+ assert.equal(run().application,null);
+ for(const invalid of [{level:4},{playerAncestry:'Human'},{sourceCharacterId:undefined},{masterCombatantId:'master'},{feats:[]}])
+  assert.equal(run(invalid).application.state.stage,1);
+}
+console.log('Shared ancestry ongoing recovery applies to the affected owner and native reviewed disease stages');

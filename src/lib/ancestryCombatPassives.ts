@@ -6,6 +6,7 @@ import {matchesAncestryFeat} from './ancestryFeatSlots';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 type Root={feat:string;sourceId:string;trait:string;minimumLevel:number};
 const roots={
+ powerfulGuts:{feat:'Powerful Guts',sourceId:'feats:F4W5a2vkhUP7Lr4j',trait:'fleshwarp',minimumLevel:5},
  brightsoul:{feat:'Brightsoul',sourceId:'feats:ICLUKJc9P0LgwVyt',trait:'naari',minimumLevel:1},
  fearsense:{feat:'Fearsense',sourceId:'feats:m4m5udXiXFS2pCPG',trait:'bugbear',minimumLevel:1},
  fearFriend:{feat:'Friend of Fear',sourceId:'feats:FK9BiN067ornWyLR',trait:'bugbear',minimumLevel:5},
@@ -34,6 +35,7 @@ const roots={
  mountain:{feat:'Mountain Strategy',sourceId:'feats:UFn85K7uDsZj5Hep',trait:'dwarf',minimumLevel:1},
  demon:{feat:'Demonbane Warrior',sourceId:'feats:ng9H9flz4H6agiiV',trait:'elf',minimumLevel:1},
  button:{feat:'Shiny Button Eyes',sourceId:'feats:eZsMl6rx8Bv6Ccnp',trait:'poppet',minimumLevel:1},
+ eyeTreasure:{feat:'Eye for Treasure',sourceId:'feats:nB8BD9rIg9hfFGns',trait:'dwarf',minimumLevel:1},
  fang:{feat:'Fang Sharpener',sourceId:'feats:FnGOkNyLF4w3FyqZ',trait:'goblin',minimumLevel:1},
  bloody:{feat:'Bloody Blows',sourceId:'feats:JvTSfyCkG70bmY7f',trait:'orc',minimumLevel:5},
 } as const satisfies Record<string,Root>;
@@ -183,4 +185,31 @@ export function ancestryHauntBenefit(pc:Partial<Pick<CharacterSheet,'ancestry'|'
 /** Live HP, not a permanently raised ancestry Speed. */
 export function ancestryAllSpeedModifiers(actor:Combatant):NumericModifier[]{
  return owns(actor,roots.bloodsoaked)&&actor.maxHp>0&&actor.currentHp>0&&actor.currentHp*2<=actor.maxHp?[{source:roots.bloodsoaked.sourceId,type:'status',value:10}]:[];
+}
+
+/** Rivethun Disciple uses the live condition state, not the magnitude of a
+ * condition's penalty or a baked character statistic. */
+const conditionSkillGrants=[{
+ feat:'Rivethun Disciple',sourceId:'feats:lLZ9B0KeMDf3BNuA',trait:'dwarf',minimumLevel:1,
+ groups:[
+  {skills:['crafting','deception','intimidation','medicine'],conditions:['Clumsy','Drained','Enfeebled']},
+  {skills:['athletics','stealth','thievery'],conditions:['Immobilized','Slowed','Stupefied']},
+ ],
+}] as const;
+export function ancestryConditionSkillModifiers(actor:Owner,skill:string,conditions:readonly {name:string;value?:number}[]):NumericModifier[]{
+ return conditionSkillGrants.filter(row=>owns(actor,row)&&row.groups.some(group=>
+  (group.skills as readonly string[]).includes(skill)&&conditions.some(c=>(group.conditions as readonly string[]).includes(c.name)&&(c.value??1)>0)))
+  .map(row=>modifier(row,1));
+}
+
+/** Apply only to a real Crafting Recall Knowledge check, not crafting items,
+ * identifying magic, ordinary statistics, or a different selected skill. */
+export function ancestrySkillActionModifiers(actor:Owner,skill:string,action?:string):NumericModifier[]{
+ return skill==='crafting'&&(action==='recall-knowledge'||action?.startsWith('recall-knowledge-'))&&owns(actor,roots.eyeTreasure)?[modifier(roots.eyeTreasure,1)]:[];
+}
+
+/** Extra Sickened reduction belongs to a successful recovery save, not to
+ * every condition reduction, initial exposure or automatic removal. */
+export function ancestrySickenedRecoveryBonus(actor:Owner):number{
+ return owns(actor,roots.powerfulGuts)?1:0;
 }

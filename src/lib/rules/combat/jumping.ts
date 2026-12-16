@@ -1,3 +1,4 @@
+import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {classFeatAthleteSpeedFraction,classFeatJumpDistanceBonus} from './classFeatPassives';
@@ -21,7 +22,11 @@ export function quickJumpAssurance(actor:Combatant){
  return quickJumpAvailable(actor)?resolveSkillAssurance(actor,'athletics',longJumpDC(actor)):undefined;
 }
 export function powerfulLeapBonus(actor:Combatant):number{
- return owns(actor,'powerful leap')&&(actor.skillRanks?.athletics??0)>=4?5:0;
+ // Wind Pillow explicitly grants Powerful Leap without the expert prerequisite.
+ const windPillow=actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&!!actor.playerHeritage&&
+ matchesAncestryFeat(['sylph'],actor.playerAncestry,actor.playerHeritage)&&
+ !!ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Wind Pillow',sourceId:'feats:0198lXWmDdrVWolN'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
+ return windPillow||owns(actor,'powerful leap')&&(actor.skillRanks?.athletics??0)>=4?5:0;
 }
 export function jumpLandSpeed(actor:Combatant,nowSeconds?:number):number{
  return movementAllowanceFt(actor,[actor],'stride',undefined,5,nowSeconds);

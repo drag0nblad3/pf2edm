@@ -306,3 +306,18 @@ assert.equal(planNativeEffectLifecycle(choiceState,'giver','giver','recipient','
 
 import {runFireRecoveryCases} from './rules-effects-fire-recovery.cases';
 runFireRecoveryCases(turnActor);
+
+import {ancestrySickenedRecoveryBonus} from '../src/lib/ancestryCombatPassives';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+const gutsRoot={...classifyImportedFeat('Powerful Guts','Ancestry',5),slot:'Ancestry Feat 5'};
+const gutsOwner={...turnActor,side:'pc' as const,sourceCharacterId:'fleshwarp',playerAncestry:'Fleshwarp',playerHeritage:'Other',level:5,feats:[gutsRoot]};
+const highSick=[{...e('sickened','guts-test',4),recoveryDC:20}];
+const bonus=ancestrySickenedRecoveryBonus(gutsOwner);
+assert.equal(bonus,1);
+assert.equal(resolveRetch(highSick,'guts-test','success',0,bonus)[0].value,2);
+assert.equal(resolveRetch(highSick,'guts-test','criticalSuccess',0,bonus)[0].value,1);
+assert.equal(resolveRetch(highSick,'guts-test','failure',0,bonus)[0].value,4);
+assert.equal(resolveRetch(highSick,'guts-test','criticalFailure',0,bonus)[0].value,4);
+assert.equal(resolveRetch(highSick,'guts-test','criticalSuccess',3,bonus)[0].value,3);
+for(const wrong of [{...gutsOwner,level:4},{...gutsOwner,playerAncestry:'Human'},{...gutsOwner,masterCombatantId:'master'},{...gutsOwner,feats:[]},{...gutsOwner,feats:[{...gutsRoot,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]}])
+ assert.equal(ancestrySickenedRecoveryBonus(wrong),0);
