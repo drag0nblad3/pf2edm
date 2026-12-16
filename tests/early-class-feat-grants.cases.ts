@@ -1,3 +1,6 @@
+import {vialMax,ensureDailyResources} from '../src/lib/dailyResources';
+import {formulaGrantPools,grantedFormulaOptions} from '../src/lib/campaigns/formulas';
+import {ALCHEMICAL_SCIENCES} from '../src/lib/alchemistClass';
 import {acquireAdvancementFeat,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
 import {projectNamedLoreRankFloor,projectClassFeatLores,advanceAdditionalLores} from '../src/lib/rules/exploration/skillTrainingFeats';
 import {classStanceState} from '../src/lib/earlyClassFeatures';
@@ -22,7 +25,8 @@ import {movementSuppressesReactions} from '../src/lib/rules/integration/legacyRe
 import {inheritedResistance} from '../src/lib/rules/imports/inheritedResistance';
 import {druidPoisonResistance} from '../src/lib/playerRules';
 import {reconcileClassFeatFocusGrants} from '../src/lib/rules/spellcasting/classFeatFocusGrants';
-import {reconcileClassFamiliarGrant,nativeEidolonEvolutionStats} from '../src/lib/pf2eCompanions';
+import {applyFamiliarStats,familiarOwnerStatistics} from '../src/lib/characterCompanionStats';
+import {reconcileClassFamiliarGrant,nativeEidolonEvolutionStats,rescaleCompanionToLevel} from '../src/lib/pf2eCompanions';
 import {applySaveFeatures as applyPassiveSaveFeatures,getEffectiveAC} from '../src/lib/rules/combat/statistics';
 import {persistentRecoveryDC as passiveRecoveryDC,settlePersistentRecovery as settlePassiveRecovery} from '../src/lib/rules/integration/persistentDamage';
 import {planPreparedAid as planClassFeatAid} from '../src/lib/rules/integration/preparedAid';
@@ -49,6 +53,38 @@ for(const className of ['Magus','Sorcerer','Thaumaturge','Wizard']){
  const improved=buildCharacterSheetFromDraft({...base,level:4,selectedFeats:['Familiar','Enhanced Familiar']});
  assert.equal(improved.companions?.filter(c=>c.kind==='familiar').length,1);
  assert.equal(familiarAbilityCountFor(improved),4);
+}
+
+// Source-owned specialized familiar acquisition, fixed forms, and ordinary
+// daily prep/rescaling all use the shared familiar profile and stat projection.
+for(const [className,feat,subtype,choices] of [
+ ['Necromancer','Undead Familiar','Undead',1],
+ ['Runesmith','Glyph Familiar','Glyph',1],
+ ['Alchemist','Alchemical Familiar','Alchemical',2],
+] as const){
+ const draft={...createRecommendedDraft(className,2),attachCompanion:false,selectedFeats:[feat]};
+ const sheet=buildCharacterSheetFromDraft(draft);
+ assert.ok(sheet.feats.some(f=>f.name===feat),className+' feat acquisition');
+ const familiar=sheet.companions?.find(c=>c.kind==='familiar');
+ assert.ok(familiar,className+' native familiar');
+ assert.equal(familiar.subtype,subtype);
+ assert.equal(familiarAbilityCountFor(sheet),choices);
+ assert.equal(reconcileClassFamiliarGrant(sheet).companions?.filter(c=>c.kind==='familiar').length,1);
+ const stats=familiarOwnerStatistics({...familiar,dailyAbilities:['Dragon']},sheet);
+ assert.ok(stats.traits.includes(subtype==='Undead'?'undead':'construct'));
+ assert.ok(!stats.traits.includes('dragon'));
+ if(subtype==='Undead'){
+  assert.ok(stats.voidHealing);
+  for(const type of ['bleed','death-effects','disease','mental','poison'])assert.ok(stats.immunities?.includes(type));
+ }else if(subtype==='Glyph'){
+  assert.equal(stats.alternateSpeeds.fly,25);
+  assert.equal(familiar.maxHp,14);
+  assert.equal(applyFamiliarStats({...familiar,dailyAbilities:['Tough']},2).maxHp,14);
+  assert.equal(rescaleCompanionToLevel(familiar,3,sheet.maxHp,sheet.ac).maxHp,21);
+ }else{
+  assert.ok(stats.immunities?.includes('poison'));
+  assert.equal(familiar.maxHp,10);
+ }
 }
 
 // Exact feat-granted focus acquisitions use the ordinary native focus list.
@@ -313,6 +349,39 @@ assert.equal(underworldRows[0].modifier,underworldSheet.attributes.int+3);
 const trainedUnderworld=advanceAdditionalLores(underworldSheet,3,0).find(l=>l.name==='Underworld Lore');
 assert.equal(trainedUnderworld?.profRank,2);
 assert.equal(trainedUnderworld?.modifier,underworldSheet.attributes.int+5);
+// Alchemical Discoveries modifies the existing daily vial pool only for an
+// Investigator with the actual methodology and acquired feat.
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Investigator',4));
+ const feat={...classifyImportedFeat('Alchemical Discoveries','Class',4),publishedFeatSourceId:'feats:0FNLI8APwj9NsBDa'};
+ const investigator={...sheet,className:'Investigator',subclass:'Alchemical Sciences',level:4,feats:[feat],attributes:{...sheet.attributes,int:4},skills:{...sheet.skills,crafting:{...sheet.skills.crafting,profRank:4 as const}}};
+ assert.equal(vialMax(investigator),5);
+ assert.equal(vialMax({...investigator,feats:[]}),4);
+ assert.equal(vialMax({...investigator,level:3}),4);
+ assert.equal(vialMax({...investigator,subclass:'Empiricism'}),0);
+ assert.equal(vialMax({...investigator,feats:[{...feat,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}]}),4);
+ assert.equal(vialMax({...investigator,skills:{...investigator.skills,crafting:{...investigator.skills.crafting,profRank:2}}}),4);
+ assert.equal(vialMax({...investigator,level:7,skills:{...investigator.skills,crafting:{...investigator.skills.crafting,profRank:6}}}),6);
+ assert.equal(ensureDailyResources({...investigator,daily:{vials:{max:4,current:2}}}).vials?.current,2);
+ assert.equal(ensureDailyResources({...investigator,daily:{vials:{max:4,current:2}}}).vials?.max,5);
+ // The existing formula grant transaction receives the enlarged entitlement,
+ // retaining previous selections and the original level-specific restrictions.
+ const pools=(pc:typeof investigator)=>formulaGrantPools(pc).filter(p=>p.key.startsWith(ALCHEMICAL_SCIENCES+'#'));
+ assert.deepEqual(pools({...investigator,level:6}).map(p=>p.count),[2,1,1,2,2,2]);
+ assert.deepEqual(pools({...investigator,level:6,feats:[{...feat,level:6}]}).map(p=>p.count),[2,1,1,1,1,2]);
+ assert.deepEqual(pools({...investigator,feats:[]}).map(p=>p.count),[2,1,1,1]);
+ assert.deepEqual(pools({...investigator,feats:[{...feat,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}]}).map(p=>p.count),[2,1,1,1]);
+ assert.deepEqual(pools({...investigator,subclass:'Empiricism'}),[]);
+ const fourth=pools(investigator)[3];
+ const options=grantedFormulaOptions(investigator,fourth);
+ assert.ok(options.length>1);
+ assert.ok(options.every(item=>item.l<=4&&item.t.includes('alchemical')));
+ const chosen={...investigator,grantedFormulas:{[fourth.key]:[options[0].id]}};
+ const remaining=pools(chosen)[3];
+ assert.deepEqual(remaining.chosen,[options[0].id]);
+ assert.equal(remaining.count,2);
+ assert.ok(!grantedFormulaOptions(chosen,remaining).some(item=>item.id===options[0].id));
+}
 const underworldFeat={...classifyImportedFeat('Underworld Investigator','Class',1),slot:'Class Feat 1'};
 const stagedUnderworld=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',2),selectedFeats:[]});
 const classSlot=advancementFeatSlots('Investigator',2)!.findIndex(s=>s.kind==='class');

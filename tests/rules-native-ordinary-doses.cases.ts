@@ -310,13 +310,15 @@ console.log('Bracelet of Dashing: one paid native timed land-Speed grant, physic
 import {timedConsumableOutcomeSaveModifiers,timedConsumableSkillModifiers} from '../src/lib/rules/integration/timedConsumableEffects';
 for(const [suffix,seconds,kind] of [
  ['myLNiXRscRFPriDu',60,'mud'],['NZDZzVgW2Pu8blar',6,'cloud'],
- ['TioBntQv3VAnS7Wb',60,'greater-cloud'],['Vemy5QGbLRdPedcP',3600,'porridge']
+ ['TioBntQv3VAnS7Wb',60,'greater-cloud'],['Vemy5QGbLRdPedcP',3600,'porridge'],
+ ['C1mX0irc7zvLqDEs',3600,'cold'],['Hm0dZYfXHMNcTCo3',3600,'recall'],
+ ['7Sm8NhvQcwi84Nsh',14400,'journeybread'],['0Y0fmvvKSgFvUtA2',600,'gum'],['SlQ6KsMUnmG6FhtW',3600,'scholar'],['uPP678KODkgDy8UO',3600,'ginger']
 ] as const){
  const source=lookupEquipment('equipment:'+suffix)!;
  const dose=reviewedOrdinaryDoseStock(source,'food:'+suffix,1);
  assert.ok(dose,source.n);assert.equal(dose.category,'other');
  assert.equal(isNativeDrinkConsumable({...dose,name:'Forged food'}),false);
- const owner:Combatant={...actor,conditions:[],speedFt:25,alternateSpeeds:undefined,resistances:[],weaknesses:[],consumables:[dose],carriedItems:[{id:'food',name:dose.name,hands:1,drawAllowed:true,consumableId:dose.id}],heldItemHands:{food:1},heldWeaponHands:{},freeHands:1};
+ const owner:Combatant={...actor,conditions:[],skills:{athletics:5,arcana:5,nature:5,religion:5},speedFt:25,alternateSpeeds:undefined,resistances:[],weaknesses:[],consumables:[dose],carriedItems:[{id:'food',name:dose.name,hands:1,drawAllowed:true,consumableId:dose.id}],heldItemHands:{food:1},heldWeaponHands:{},freeHands:1};
  const g={...geometry,nowSeconds:120};
  const use=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'eat:'+suffix,owner.id,dose.id,g,{next:()=>{throw Error('Food unexpectedly rolled');}});
  assert.ok(use.kind==='native'&&use.result.status==='completed',source.n);
@@ -329,6 +331,46 @@ for(const [suffix,seconds,kind] of [
   for(const [type,value] of [['slashing',2],['piercing',2],['fire',4]] as const)assert.ok(defenses.resistances.some(r=>r.type===type&&r.value===value));
   assert.ok(defenses.weaknesses.some(r=>r.type==='water'&&r.value===3));
   assert.ok(!defenses.resistances.some(r=>r.type==='bludgeoning'));
+ }else if(kind==='cold'){
+  assert.ok(defenses.resistances.some(r=>r.type==='cold'&&r.value===3));
+  assert.ok(!defenses.resistances.some(r=>r.type==='fire'));
+ }else if(kind==='recall'){
+  for(const skill of ['arcana','nature','religion','lore']){
+   assert.ok(timedConsumableSkillModifiers(after.conditions,skill,'recall-knowledge').some(m=>m.source===source.id&&m.type==='item'&&m.value===1));
+   assert.ok(!timedConsumableSkillModifiers(after.conditions,skill).some(m=>m.source===source.id));
+   if(skill==='arcana'||skill==='nature'||skill==='religion')assert.equal(resolveCombatSkillCheck(after,skill,[],'recall-knowledge').total,resolveCombatSkillCheck(owner,skill,[],'recall-knowledge').total+1);
+   assert.ok(!timedConsumableSkillModifiers(expired,skill,'recall-knowledge').some(m=>m.source===source.id));
+  }
+  assert.ok(!timedConsumableSkillModifiers(after.conditions,'arcana','identify-magic').some(m=>m.source===source.id));
+ }else if(kind==='journeybread'){
+  for(const action of ['climb','force-open','swim']){
+   assert.equal(resolveCombatSkillCheck(after,'athletics',[],'rolled-skill',action).total,resolveCombatSkillCheck(owner,'athletics',[],'rolled-skill',action).total+1);
+   assert.equal(resolveCombatSkillCheck({...after,conditions:expired},'athletics',[],'rolled-skill',action).total,resolveCombatSkillCheck(owner,'athletics',[],'rolled-skill',action).total);
+  }
+  assert.equal(resolveCombatSkillCheck(after,'athletics',[],'rolled-skill','grapple').total,resolveCombatSkillCheck(owner,'athletics',[],'rolled-skill','grapple').total);
+  const sickenedSave=(who:Combatant,save:'fortitude'|'reflex'|'will',condition:string)=>resolveEffectSave(who,save,[],[],undefined,undefined,undefined,undefined,{inflictedConditions:[condition]}).total;
+  assert.equal(sickenedSave(after,'fortitude','Sickened'),sickenedSave(owner,'fortitude','Sickened')+1);
+  assert.equal(sickenedSave(after,'reflex','Sickened'),sickenedSave(owner,'reflex','Sickened'));
+  assert.equal(sickenedSave(after,'fortitude','Frightened'),sickenedSave(owner,'fortitude','Frightened'));
+ }else if(kind==='gum'){
+  for(const save of ['fortitude','reflex','will'] as const){
+   for(const trait of ['auditory','sonic']){
+    assert.equal(resolveEffectSave(after,save,[trait]).total,resolveEffectSave(owner,save,[trait]).total+1);
+    assert.equal(resolveEffectSave({...after,conditions:expired},save,[trait]).total,resolveEffectSave(owner,save,[trait]).total);
+   }
+   assert.equal(resolveEffectSave(after,save,['fire']).total,resolveEffectSave(owner,save,['fire']).total);
+  }
+ }else if(kind==='ginger'){
+  const saveAgainst=(who:Combatant,save:'fortitude'|'reflex'|'will',condition:string)=>resolveEffectSave(who,save,[],[],undefined,undefined,undefined,undefined,{inflictedConditions:[condition]}).total;
+  assert.equal(saveAgainst(after,'fortitude','Sickened'),saveAgainst(owner,'fortitude','Sickened')+1);
+  assert.equal(saveAgainst(after,'will','Sickened'),saveAgainst(owner,'will','Sickened'));
+  assert.equal(saveAgainst(after,'fortitude','Fatigued'),saveAgainst(owner,'fortitude','Fatigued'));
+  assert.equal(saveAgainst({...after,conditions:expired},'fortitude','Sickened'),saveAgainst(owner,'fortitude','Sickened'));
+ }else if(kind==='scholar'){
+  const saveAgainst=(who:Combatant,condition:string)=>resolveEffectSave(who,'fortitude',[],[],undefined,undefined,undefined,undefined,{inflictedConditions:[condition]}).total;
+  assert.equal(saveAgainst(after,'Fatigued'),saveAgainst(owner,'Fatigued')+1);
+  assert.equal(saveAgainst(after,'Sickened'),saveAgainst(owner,'Sickened'));
+  assert.equal(saveAgainst({...after,conditions:expired},'Fatigued'),saveAgainst(owner,'Fatigued'));
  }else if(kind==='porridge'){
   assert.ok(defenses.resistances.some(r=>r.type==='physical'&&r.value===3));
   assert.equal(timedConsumableOutcomeSaveModifiers(after.conditions,['Petrified'])[0]?.value,2);
@@ -350,6 +392,29 @@ for(const [suffix,seconds,kind] of [
  assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
 }
 console.log('Timed food: exact source acquisition, ingestion, IWR, capped fly speed, outcome-scoped defense and replay');
+
+// A second active lozenge of either the same or a different source
+// consumes its stock and makes both inert, without removing a beverage.
+for(const second of ['uPP678KODkgDy8UO','Hm0dZYfXHMNcTCo3']){
+ const first=reviewedOrdinaryDoseStock(lookupEquipment('equipment:Hm0dZYfXHMNcTCo3'),'first-lozenge',1)!;
+ const next=reviewedOrdinaryDoseStock(lookupEquipment('equipment:'+second),'second-lozenge',1)!;
+ const tea=reviewedOrdinaryDoseStock(lookupEquipment('equipment:Cz0XxRVMma7cllCd'),'tea',1)!;
+ const teaGrant=timedConsumableGrant(tea,120,actor.id)!;
+ const owner:Combatant={...actor,conditions:[teaGrant],consumables:[first,next],heldWeaponHands:{},heldItemHands:{first:1,second:1},freeHands:0,
+  carriedItems:[{id:'first',name:first.name,hands:1,drawAllowed:true,consumableId:first.id},{id:'second',name:next.name,hands:1,drawAllowed:true,consumableId:next.id}]};
+ const g={...geometry,nowSeconds:120},random={next:()=>{throw Error('Lozenge unexpectedly rolled');}};
+ const one=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'first-lozenge:'+second,owner.id,first.id,g,random);
+ if(one.kind!=='native'||one.result.status!=='completed')throw Error('First lozenge failed');
+ assert.ok(one.result.snapshot.state[0].conditions.some(c=>c.sourceId===first.equipmentSourceId));
+ const two=routeNativeHealingConsumable(one.result.snapshot,'second-lozenge:'+second,owner.id,next.id,g,random);
+ if(two.kind!=='native'||two.result.status!=='completed')throw Error('Second lozenge failed');
+ const after=two.result.snapshot.state[0];
+ assert.equal(after.actionsRemaining,1);
+ assert.deepEqual(after.consumables?.map(i=>i.usedThisSession),[1,1]);
+ assert.ok(!after.conditions.some(c=>c.sourceId===first.equipmentSourceId||c.sourceId===next.equipmentSourceId));
+ assert.ok(after.conditions.some(c=>c.sourceId===tea.equipmentSourceId));
+}
+console.log('Lozenges: shared occupancy, duplicate and different-source collision, unaffected tea.');
 
 
 // The same native transaction administers an external treatment rather than

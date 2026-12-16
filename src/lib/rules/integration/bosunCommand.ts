@@ -27,7 +27,7 @@ const validMode=(mode:unknown):mode is BosunCommandMode=>mode==='attack'||mode==
  * or other creatures. Language import for the full catalog remains separate. */
 export function reviewedNpcLanguages(parentId?:string):string[]|undefined{
  if(parentId==='pathfinder-npc-core:GPRL88DEmTVn0jkY')return ['common','halfling'];
- return [bosunRootId,'pathfinder-npc-core:Wv4jaiD6X8negvH2','pathfinder-npc-core:Aktz95gNNzfAiTzk','pathfinder-npc-core:bMKM6SKTBN8M4I8K','pathfinder-npc-core:55Hb1FTqRGtoGuJt','pathfinder-npc-core:liMzj39g48s8ZtIf'].includes(parentId??'')?['common']:undefined;
+ return [bosunRootId,'pathfinder-npc-core:FBq4bqtKUBpJUCMU','pathfinder-npc-core:Wv4jaiD6X8negvH2','pathfinder-npc-core:Aktz95gNNzfAiTzk','pathfinder-npc-core:bMKM6SKTBN8M4I8K','pathfinder-npc-core:55Hb1FTqRGtoGuJt','pathfinder-npc-core:liMzj39g48s8ZtIf'].includes(parentId??'')?['common']:undefined;
 }
 function ownsCommand(actor:Combatant):boolean{
  const root=actor.monsterSaveRoot;

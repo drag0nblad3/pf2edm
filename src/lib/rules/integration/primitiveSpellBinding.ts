@@ -113,9 +113,9 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(hasLegacyDynamicEffects(state,false))return 'Dynamic encounter authority not migrated';
  const damaging=profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation)==='damage':profile.row.target==='enemy'||!!profile.area;
  if(profile.vitality&&damaging&&caster.feats?.some(f=>f.name.toLowerCase()==='panic the dead')&&profile.vitality.energy==='vitality')return 'Owned damage rider not migrated';
- // Before-damage reactions open the ordinary damage windows when the board offers them. Nimble Dodge
- // (attack spells) and Orc Ferocity have no spell window yet.
- if(damaging&&(unresolvedDamageReaction(state,target.id,true,g.defensiveWindows===true)||target.reactionAvailable&&target.feats?.some(f=>f.name.toLowerCase()==='orc ferocity'||f.name.toLowerCase()==='nimble dodge'&&profile.row.traits.includes('attack'))))return 'Defensive response needs reaction windows';
+ // Before-damage reactions and Orc Ferocity open the ordinary damage windows when the board offers them.
+ // Party spell attacks only target enemies, who are never offered Nimble Dodge.
+ if(damaging&&(unresolvedDamageReaction(state,target.id,true,g.defensiveWindows===true)||!g.defensiveWindows&&target.reactionAvailable&&target.feats?.some(f=>f.name.toLowerCase()==='orc ferocity')))return 'Defensive response needs reaction windows';
  if(profile.row.traits.includes('attack')){
   const sc=ownedSpellStatistic(caster,plan);
   if(!sc||!Number.isSafeInteger(sc.attackBonus)||profile.row.traits.includes('sanctified')&&caster.traits?.some(t=>['holy','unholy'].includes(t)))return 'Attack statistic or sanctification not migrated';
@@ -184,9 +184,9 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const terrain=nativePrimitiveTerrain(lookup,eligible,g,areaCells,castDC);
  const lightCounteract=nativePrimitiveLightCounteract(lookup,g,rank,origin=>{const sc=ownedSpellStatistic(origin,plan);return sc?sc.attackBonus+stackModifiers(combatConditionCandidates(origin,'attack-spell',sc.ability).filter(m=>m.source!=='baned')).total:undefined;});
  const immunity=nativePrimitiveSpellImmunity(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
- const modifier=nativePrimitiveTimedModifier(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId},!!profile.area||row.groupedTimedModifiers===true);
+ const modifier=nativePrimitiveTimedModifier(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds},!!profile.area||row.groupedTimedModifiers===true);
  const recurring=nativePrimitiveRecurringHealing(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId});
- const defense=nativePrimitiveTimedDefense(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId},!!profile.area);
+ const defense=nativePrimitiveTimedDefense(lookup,eligible,{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds},!!profile.area);
  const impalement=nativePrimitiveImpalement(lookup,eligible,g);
  const lodgedProjectile=nativePrimitiveLodgedProjectile(lookup,eligible);
  const condition=nativePrimitiveCondition(lookup,eligible,()=>({kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}),!!profile.area||isPrimitiveGroupedAttack(steps),false,g.nowSeconds);

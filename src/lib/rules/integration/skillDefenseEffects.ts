@@ -1,3 +1,4 @@
+import {sourceImmunityChange,combatImmunityClock} from './combatSourceImmunity';
 import {cooperationModifiers} from '../imports/archetypeGrants';
 import {planPreparedAid} from './preparedAid';
 import {feyTrackerModifiers} from '../combat/creatureContextClassFeats';
@@ -64,6 +65,10 @@ export type SkillDefensePolicy={
   interactionHistory?:SkillInteractionHistory;
   observerGrant?:{state:'hidden';rounds:number;recipient?:'chosen-ally';criticalExtension?:{sourceId:string;minimumLevel:number;skill:SkillKey;minimumRank:number;extraRounds:number}};
   totalThreshold?:boolean;
+  /** Decrease an existing valued condition through the common condition owner. */
+  conditionReduction?:{name:ConditionInstance['name'];success:number;criticalSuccess:number};
+  /** Every actually exposed, nonimmune recipient receives the source policy's immunity. */
+  immunityOnExposure?:true;
   /** Attack skill checks share the ordinary non-agile MAP and visibility gate. */
   attackCheck?:true;
   auditory:boolean; grants:readonly DefenseGrant[]; criticalFailureImmunity:boolean;
@@ -176,6 +181,10 @@ export function createSkillDefenseHandler(geometry:StrikeGeometry,bindings:Reado
         events.push(event(policy.shared?'check:'+tid:'check','check.after',
           {kind:'skill',skill:policy.skill,natural,total,dc,degree,...(policy.auditory?{auditoryBlocked:Boolean(auditoryBlocked)}:{})}));
         if(auditoryBlocked||explicitEffectTraitImmunities(target,definition.traits.action?.map(t=>t.id),definition.target.max===1?'limited':undefined).length)continue;
+        if(policy.immunityOnExposure)changes.push(sourceImmunityChange(i.occurrenceId+':exposure-immunity:'+tid,source,actor.id,tid,combatImmunityClock(geometry)));
+        const reduction=policy.conditionReduction;
+        const amount=degree==='criticalSuccess'?reduction?.criticalSuccess:degree==='success'?reduction?.success:undefined;
+        if(reduction&&amount)changes.push({id:i.occurrenceId+':reduce-condition:'+tid,type:'ancestry.skill-condition-reduction',entityId:tid,source,data:{name:reduction.name,amount}});
         const degreeChange=binding.onDegree?.(i.occurrenceId+':degree:'+tid,actor,target,degree);
         if(degreeChange)changes.push(degreeChange);
         if(history){

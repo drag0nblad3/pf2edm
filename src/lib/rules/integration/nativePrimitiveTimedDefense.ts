@@ -25,7 +25,7 @@ function definition(source:RuleSource,effect:EffectDefinition):CompiledEffectDef
 }
 /** One parameterized finite damage-defense group. Reuse existing compiled effect
  * ownership, stacking, expiry and checkpoint validation. */
-export function nativePrimitiveTimedDefense(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,clock:{encounterId:string;turnOwnerId:string},finishPaidArea=false):{contract:PrimitiveNativeContract<Combatant[],NativeTimedDefenseReview>;mutate:MutationPort<Combatant[]>}{
+export function nativePrimitiveTimedDefense(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,clock:{encounterId:string;turnOwnerId:string;nowSeconds?:number},finishPaidArea=false):{contract:PrimitiveNativeContract<Combatant[],NativeTimedDefenseReview>;mutate:MutationPort<Combatant[]>}{
  function transition(state:readonly Combatant[],action:ActionDefinition,effect:EffectDefinition,originId:string,recipientId:string,applicationId:string,rootId:string,settling=false){
   const def=definition(action.source,effect);
   if(def&&finishPaidArea&&settling&&state.find(a=>a.id===recipientId)?.defeated)return [...state];

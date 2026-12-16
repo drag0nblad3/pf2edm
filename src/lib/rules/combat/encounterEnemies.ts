@@ -83,6 +83,7 @@ export function spawnEncounterEnemies(
       perception: enemy.perception,
       // Resolve the one initiative die against the live actor statistics below.
       initiative: d20(),
+      initiativeStatistic:encounter.isAmbush&&typeof enemy.skills?.stealth==='number'?'stealth':'perception',
       saves: { ...enemy.saves },
       skills: { ...enemy.skills },
       weapons: enemy.weapons.map((w) => ({ ...w, loaded: w.id===thrown?.weaponId?thrown.initiallyReady:w.id!==DOCKHAND_BOTTLE_ID })),

@@ -1,3 +1,4 @@
+import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {validAncestryPreparationChoices,refreshAncestryPreparationChoices} from './ancestryPreparedChoices';
 import {versatileHeritage,versatileHeritageAllowed} from '../data/characterBuilder/versatileHeritages';
 import {restorativeDiceAtLevel} from './characterCompanionStats';
@@ -163,9 +164,14 @@ const hasFeatNamed = (pc: Pick<CharacterSheet, 'feats'>, name: string) =>
   (pc.feats ?? []).some((f) => normalizeRulesName(f.name) === normalizeRulesName(name));
 
 /** Versatile vials per day: 2 + Intelligence modifier; Alchemist Dedication: 4. */
-export function vialMax(pc: Pick<CharacterSheet, 'className' | 'attributes'> & Partial<Pick<CharacterSheet, 'feats' | 'subclass' | 'level'>>): number {
+export function vialMax(pc: Pick<CharacterSheet, 'className' | 'attributes'> & Partial<Pick<CharacterSheet, 'feats' | 'subclass' | 'level' | 'skills'>>): number {
   if (isAlchemist(pc)) return Math.max(0, 2 + (pc.attributes?.int ?? 0));
-  return (hasFeatNamed({ feats: pc.feats ?? [] }, 'Alchemist Dedication') ? 4 : 0)+(hasAlchemicalSciences(pc)?Math.max(0,pc.attributes?.int??0):0);
+  const investigator = hasAlchemicalSciences(pc);
+  const discoveries = investigator && ownsReviewedClassFeat({...pc,side:'pc'}, {source:'feats:0FNLI8APwj9NsBDa',name:'Alchemical Discoveries',className:'investigator',level:4},true);
+  // Native proficiency ranks are 0/2/4/6/8, not Foundry's 0–4.
+  const rank = pc.skills?.crafting?.profRank;
+  const extra = discoveries && (rank===4||rank===6||rank===8) ? rank/2-1 : 0;
+  return (hasFeatNamed({ feats: pc.feats ?? [] }, 'Alchemist Dedication') ? 4 : 0)+(investigator?Math.max(0,pc.attributes?.int??0)+extra:0);
 }
 
 /** 10 minutes of exploration gathers 2 vials, up to the maximum (alchemist class feature only). */

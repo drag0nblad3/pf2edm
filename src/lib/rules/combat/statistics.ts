@@ -2,7 +2,7 @@ import {enemyUnlistedSkillBase} from './actorAttributes';
 import {mountainMovementDefense} from './monkFeatRules';
 import {activeClassStance} from '../../earlyClassFeatures';
 import {lowHpSkillModifiers,unnaturalWildernessStealthDefense} from '../exploration/lowLevelSkillFeats';
-import {investigationCheckModifier} from '../integration/investigatorLead';
+import {investigationCheckModifier,investigationSaveModifiers} from '../integration/investigatorLead';
 import {creatureSkillModifiers,forebearModifiers,feyTrackerModifiers} from './creatureContextClassFeats';
 import {mediumAwareness,farThrowPenalty,levelSixSaveModifiers} from './levelSixClassFeats';
 import {entreatSkillModifiers,entreatSaveModifiers} from '../integration/entreatSpirit';
@@ -434,7 +434,7 @@ export function resolveEffectSave(
  },{source:'Tributary Circulation',type:'circumstance',value:hasCondition(c,'Tributary Circulation')&&(save==='will'||traits?.some(t=>t.trim().toLowerCase()==='poison'))?2:0},...entreatSaveModifiers(c,traits),...levelSixSaveModifiers(c,save,wornContext?.inflictedConditions),
    ...(save!=='reflex'&&inSpiritTrance(c)?[{source:'Spirit Trance',type:'status' as const,value:1}]:[]),
    ...archetypeCheckModifiers(c,'effect-save',{effect:traits,inflicts:wornContext?.inflictedConditions}),
-   ...timedConsumableScopedSaveModifiers(c.conditions,originTraits,affliction,effectClock?.nowSeconds),...timedConsumableOutcomeSaveModifiers(c.conditions,wornContext?.inflictedConditions),...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...reviewedAncestrySaveModifiers(c,save,traits,originTraits,wornContext?.inflictedConditions),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits,wornContext?.magical),...monsterOriginDefenseModifiers(c,save,traits?.includes('trap')?[...(originTraits??[]),'trap']:originTraits,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits,adjustments,originTraits,affliction?.kind==='exposure'?{...wornContext,initialDiseaseExposure:true}:wornContext);
+   ...timedConsumableScopedSaveModifiers(c.conditions,originTraits,affliction,effectClock?.nowSeconds),...timedConsumableOutcomeSaveModifiers(c.conditions,wornContext?.inflictedConditions,save),...heritageSaveModifiers(c,traits,save),...versatileFeatSaveModifiers(c,save,traits),...reviewedAncestrySaveModifiers(c,save,traits,originTraits,wornContext?.inflictedConditions),...ancestrySourceCheckModifiers(c,originTraits),...ancestryIllusionModifiers(c,save,traits),...liveCompiledModifiers(c,save,traits,effectClock),...monsterEffectSaveModifiers(c,save,traits,wornContext?.magical),...monsterOriginDefenseModifiers(c,save,traits?.includes('trap')?[...(originTraits??[]),'trap']:originTraits,traits),...(poison?[{source:'Poison Resistance',type:'status' as const,value:1}]:[]),{source:'barbarian:effect-save',type:'status',value:barbarianEffectSaveBonus(c,traits)}],traits,adjustments,originTraits,affliction?.kind==='exposure'?{...wornContext,initialDiseaseExposure:true}:wornContext);
  return {...result,issues:[...result.featIssues,...result.wornIssues]};
 }
 
@@ -448,12 +448,12 @@ export function resolveRolledEffectSave(
   traits?:readonly string[],
   extra:readonly NumericModifier[]=[],
   originTraits?:readonly string[],
-  contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext;damaging?:boolean;affliction?:AfflictionSaveContext;movement?:MovementSaveContext;inflictsPersistentPoison?:boolean;magical?:boolean;hostileEffect?:boolean;spellOrigin?:WornDefenseContext['spellOrigin']}={}
+  contributions: {modifierAdjustments?:readonly NumericModifierAdjustment[];degreeAdjustments?:readonly DegreeAdjustment[];effectClock?:CompiledEffectClockContext;damaging?:boolean;affliction?:AfflictionSaveContext;movement?:MovementSaveContext;inflictsPersistentPoison?:boolean;magical?:boolean;hostileEffect?:boolean;spellOrigin?:WornDefenseContext['spellOrigin'];originId?:string}={}
 ){
  const normalized=traits?.map(t=>t.trim().toLowerCase());
  const fear=normalized?.includes('fear')??false;
  const mental=normalized?.includes('mental')??false;
- const result=resolveEffectSave(c,save,normalized,[...extra,...deadweightSaveModifiers(c.conditions,contributions.movement),...mountainMovementDefense(activeClassStance(c),contributions.movement?.forcedMovement===true||contributions.movement?.inflictsProne===true),...earthbondSaveModifiers(c,contributions.movement?.forcedMovement),...(contributions.movement?.inflictsProne?classFeatGroundDefense(c,'prone-save'):[]),...timedPersistentPoisonSaveModifiers(
+ const result=resolveEffectSave(c,save,normalized,[...extra,...investigationSaveModifiers(c,contributions.originId),...deadweightSaveModifiers(c.conditions,contributions.movement),...mountainMovementDefense(activeClassStance(c),contributions.movement?.forcedMovement===true||contributions.movement?.inflictsProne===true),...earthbondSaveModifiers(c,contributions.movement?.forcedMovement),...(contributions.movement?.inflictsProne?classFeatGroundDefense(c,'prone-save'):[]),...timedPersistentPoisonSaveModifiers(
    c.conditions,
    save,
    contributions.inflictsPersistentPoison===true

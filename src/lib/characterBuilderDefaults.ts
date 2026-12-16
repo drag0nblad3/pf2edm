@@ -140,6 +140,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     }).filter(name => !subclassFeatGrants(cls.name, cls.subclasses[0]).some(g => canonicalFeatName(g) === canonicalFeatName(name)))
       .slice(0, Math.min(2, classFeatSlots({className:cls.name,subclassName:cls.subclasses[0],ancestryName:anc.name,level,selectedFeats:[]}).filter(s => s.restriction !== 'impulse').length)),
     fighterWeaponGroup: cls.name === 'Fighter' ? 'sword' : undefined,
+    ...(cls.name==='Champion'?{championDeity:{deityId:'deities:eErEiVmBqltYXFJ6',sanctification:'Holy' as const},championDevotion:'Lay on Hands' as const}:{}),
     championBlessingChoice: cls.name === 'Champion' ? 'shield' : undefined,
     championArmamentSlot: cls.name === 'Champion' ? 'primary' : undefined,
     primaryWeaponId: cls.defaultWeaponId,

@@ -3,7 +3,7 @@ import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {airJunctionDestinations,waterJunctionPaths,type MovementJunctionChoice} from '../lib/rules/integration/kineticistMovementJunctions';
 import {availableBlastJunction,ownsCriticalBlastJunction} from '../lib/rules/integration/kineticistJunctions';
 import type {CriticalBlastChoice} from '../lib/rules/integration/nativeElementalBlast';
-import {blastElements} from '../lib/playerRules';
+import {blastElements,blastDamageTypes} from '../lib/playerRules';
 export function MovementJunctionControls({context}:{context:TacticalBoardViewContext}){
  const [mode,setMode]=useState<'step'|'stride'>('step'),[timing,setTiming]=useState<'before'|'after'>('after'),[destination,setDestination]=useState('');
  const [critical,setCritical]=useState<'default'|CriticalBlastChoice>('default');
@@ -32,6 +32,6 @@ export function MovementJunctionControls({context}:{context:TacticalBoardViewCon
   </div>:<div>Move the target after a successful Blast.</div>}
   {ownsCritical&&<select aria-label="Critical junction with movement" className="w-full bg-black/30" value={selectedCritical??'default'} onChange={e=>setCritical(e.target.value as 'default'|CriticalBlastChoice)}><option value="default">Apply critical junction normally</option><option value="skip">Decline critical junction</option>{element==='air'&&<option value="push-5">Push 5 feet on critical hit</option>}</select>}
   <select aria-label="Junction destination" className="w-full bg-black/30" value={destination} onChange={e=>setDestination(e.target.value)}><option value="">Choose destination</option>{keys.map(k=><option key={k} value={k}>Square {k}</option>)}</select>
-  <div className="flex flex-wrap gap-1">{blastElements[element].types.flatMap(type=>(['melee','ranged'] as const).map(m=><button key={type+m} type="button" disabled={!ready} className="px-2 min-h-[44px] rounded border border-white/20 disabled:opacity-40" onClick={()=>execute(type,m)}>{type} {m} + junction</button>))}</div>
+  <div className="flex flex-wrap gap-1">{blastDamageTypes(a,element).flatMap(type=>(['melee','ranged'] as const).map(m=><button key={type+m} type="button" disabled={!ready} className="px-2 min-h-[44px] rounded border border-white/20 disabled:opacity-40" onClick={()=>execute(type,m)}>{type} {m} + junction</button>))}</div>
  </div>;
 }

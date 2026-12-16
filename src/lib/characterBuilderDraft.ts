@@ -42,7 +42,8 @@ export interface CharacterBuilderDraft {
   backgroundLore?:string;
   backgroundAdditionalLore?:string;
   monkQiSpell?:'Qi Rush'|'Inner Upheaval';
-  championDeity?:{deityId:string;sanctification:NonNullable<CharacterSheet['sanctification']>};
+  championDeity?:{deityId:string;sanctification:NonNullable<CharacterSheet['sanctification']>;skill?:SkillKey};
+  championDevotion?:import('./rules/progression/championDeity').ChampionDevotion;
   backgroundTraining?:'acrobatics'|'athletics';
   trainedLores?:string[];
   backgroundFixedBoost: AttributeKey;

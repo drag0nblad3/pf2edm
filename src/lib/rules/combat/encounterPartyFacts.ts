@@ -1,3 +1,5 @@
+import {championChainSpecialization} from '../progression/armorSpecialization';
+import {deificWeaponIds} from '../progression/deificWeapon';
 import {hasAlchemicalSciences} from '../../alchemistClass';
 import {projectWeaponInnovation} from '../integration/inventorInnovation';
 import {apparitionAuthority} from '../integration/animistAttunementAuthority';
@@ -46,7 +48,7 @@ export function initializeDailyAlchemy(pc:CharacterSheet):CharacterSheet{
 import {wornArmorCategories,verifiedWornArmorClassBasis} from '../../inventoryArmor';
 export function encounterArmorFacts(pc:CharacterSheet){
  const categories=wornArmorCategories(pc);
- return {heavyArmor:categories.includes('heavy'),wearingArmor:categories.some(a=>a!=='unarmored'),wornArmorCategory:categories.length===1?categories[0]:undefined,armorClassBasis:verifiedWornArmorClassBasis(pc)};
+ return {heavyArmor:categories.includes('heavy'),wearingArmor:categories.some(a=>a!=='unarmored'),wornArmorCategory:categories.length===1?categories[0]:undefined,armorClassBasis:verifiedWornArmorClassBasis(pc),chainSpecializationReduction:championChainSpecialization(pc)};
 }
 
 import {commanderSquadmates,hasWornCommanderBanner,WORN_BANNER_OPTION} from '../../commanderTactics';
@@ -92,4 +94,4 @@ export function settleClassInitiative(combatants:Combatant[],geometry:GroundGeom
  });
 }
 
-export const classEquipmentFacts=(pc:CharacterSheet)=>({weaponInnovation:projectWeaponInnovation(pc),arcaneBondItem:projectArcaneBondItem(pc),commanderBanner:projectCommanderBanner(pc),animistApparitions:apparitionAuthority(pc)?.ids.slice()});
+export const classEquipmentFacts=(pc:CharacterSheet)=>({deificWeaponIds:deificWeaponIds(pc),weaponInnovation:projectWeaponInnovation(pc),arcaneBondItem:projectArcaneBondItem(pc),commanderBanner:projectCommanderBanner(pc),animistApparitions:apparitionAuthority(pc)?.ids.slice()});

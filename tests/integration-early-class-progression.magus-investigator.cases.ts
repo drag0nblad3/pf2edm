@@ -883,3 +883,15 @@ import {planAuthoredInvestigation,authoredInvestigationModifiers} from '../src/l
   assert.equal(planAuthoredInvestigation({...pc,feats},topic,100,0),undefined);
  }
 }
+
+import {classifyImportedFeat as investigatorFeatRecord} from '../src/lib/pf2eCompendium';
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',4),selectedFeats:[]});
+ const readiness=investigatorFeatRecord("Detective's Readiness",'Class',4);
+ const investigator:Combatant={...hero,className:'Investigator',level:4,feats:[...sheet.feats,readiness],investigationTargetId:'suspect',saves:{fortitude:8,reflex:8,will:8},conditions:[]};
+ const total=(a:Combatant,originId?:string,extra:Parameters<typeof resolveRolledEffectSave>[5]=[])=>resolveRolledEffectSave(a,'will',10,20,[],extra,undefined,{originId}).total;
+ assert.equal(total(investigator,'suspect'),total(investigator)+1);
+ assert.equal(total(investigator,'other'),total(investigator));
+ assert.equal(total({...investigator,feats:sheet.feats},'suspect'),total(investigator));
+ assert.equal(total(investigator,'suspect',[{source:'other circumstance',type:'circumstance',value:2}]),total(investigator)+2);
+}

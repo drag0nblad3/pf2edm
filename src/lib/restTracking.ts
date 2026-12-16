@@ -1,3 +1,4 @@
+import {specializedFamiliarGrant} from './characterCompanionStats';
 import {effectiveExplorationSkillRank} from './rules/integration/temporaryMutagenSkills';
 /**
  * In-game time for rests: 10-minute rests (Refocus, Treat Wounds, Repair) and the nightly
@@ -349,7 +350,7 @@ export function dailyPrepOptionsFor(pc: CharacterSheet): DailyPrepOptions {
   if (preparedCasters.length || spontaneousCasters.length) reminders.push('All spell slots come back.');
   const familiarIndex = (pc.companions ?? []).findIndex((c) => c.kind === 'familiar');
   const familiarAbilityCount = familiarAbilityCountFor(pc);
-  if (familiarIndex < 0 && hasAny(pc, ['familiar', 'enhanced familiar'])) {
+  if (familiarIndex < 0 && (hasAny(pc, ['familiar', 'enhanced familiar']) || !!specializedFamiliarGrant(pc))) {
     reminders.push('Choose your familiar’s abilities for the day (add the familiar on the roster to track them here).');
   }
   if (cls === 'wizard') reminders.push('Wizard: your arcane bond (Drain Bonded Item) is usable again.');
@@ -363,10 +364,13 @@ export function dailyPrepOptionsFor(pc: CharacterSheet): DailyPrepOptions {
 }
 
 /**
- * Familiar abilities chosen each day: 2, +2 with Enhanced Familiar, and a witch's familiar
- * gets 1 more at 1st level and another at 6th, 12th and 18th.
+ * Daily selectable abilities, not the familiar's inherent or permanent
+ * abilities. Specialized familiars replace the ordinary two-choice base;
+ * their enhancement requires the original familiar feat.
  */
 export function familiarAbilityCountFor(pc: CharacterSheet): number {
+  const grant=specializedFamiliarGrant(pc);
+  if (grant && grant.subtype!=='Alchemical') return grant.selectable;
   let n = 2;
   if (hasAny(pc, ['enhanced familiar'])) n += 2;
   if (pc.className.toLowerCase() === 'witch' || pc.className==='Wizard'&&pc.wizardThesis==='Improved Familiar Attunement') n += 1 + [6, 12, 18].filter((l) => pc.level >= l).length;

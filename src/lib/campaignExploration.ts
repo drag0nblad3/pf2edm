@@ -1,6 +1,6 @@
 import {socialCheckSequence,resolveSocialCheckSequence} from './rules/exploration/socialCheckSequence';
 import {ancestrySocialCheckDC,ancestryAnimalCommunication,ancestryUndeadCommunication,ancestrySocialModifiers} from './ancestrySocialPassives';
-import {authoredInvestigationModifiers} from './rules/exploration/investigationCases';
+import {authoredInvestigationModifiers,authoredInvestigationRecallAdjustments} from './rules/exploration/investigationCases';
 import {isDniFeat} from './compendium/contentDni';
 import {familiarSkillSupport} from './rules/exploration/familiarSkillSupport';
 import {skillOutcomeContributions} from './rules/exploration/skillOutcomeRules';
@@ -119,7 +119,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       const authored=authoredSkillModifiers(hotspot,actor,skill);
       const contextual=action==='climb'||action==='gather-information'||action==='decipher-writing'||action==='perform'
         ?resolveContextualFeatCheck(actor,action,skill,0).trace.map(t=>t.modifier):[];
-      const extra=[...authored,...support,...investigation,...contextual,...creatureRecall];
+      const extra=[...authored,...support,...(skill==='thievery'?authoredInvestigationModifiers(actor,hotspot.investigationTopicId,skill):investigation),...contextual,...creatureRecall];
       const modifiers=[...sessionSkillModifiers(actor,skill),...extra];
       const modifier=action==='force-open-pry'?pryingCheckModifier(actor,undefined,extra):kit
         ?toolkitCheckModifier(actor,skill,kit,extra,action,context)
@@ -224,7 +224,7 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
  const recall=ordinaryRecall(degreeContext)||degreeContext.checkAction==='recall-knowledge-local-rumor'||degreeContext.checkAction==='recall-knowledge-forensic';
  const loreDegrees=recall&&check.actionLore?skillOutcomeContributions(check.actor,'recall-knowledge','lore',check.actionLore.rank).degreeAdjustments:[];
  const creatureDegrees=degreeContext.checkAction==='recall-knowledge-creature'?archetypeRecallDegreeAdjustments({...check.actor,side:'pc'},degreeContext.targetTraits):[];
- const degree=fixedTotal===undefined?applyDegreeAdjustments(result.degree,[...authoredDegreeAdjustments(degreeContext,check.actor,check.actionSkill),...loreDegrees,...creatureDegrees,...(sequence?.adjustments??[])]).degree:result.degree;
+ const degree=fixedTotal===undefined?applyDegreeAdjustments(result.degree,[...authoredDegreeAdjustments(degreeContext,check.actor,check.actionSkill),...loreDegrees,...creatureDegrees,...authoredInvestigationRecallAdjustments(check.actor,degreeContext),...(sequence?.adjustments??[])]).degree:result.degree;
  const requiresCritical=hotspot.undeadEmpathy?.controllerLevel!==undefined&&hotspot.undeadEmpathy.controllerLevel>check.actor.level;
  const succeeded=degree==='criticalSuccess'||degree==='success'&&!requiresCritical;
  const narrative=degree==='criticalSuccess'?(hotspot.outcomes.criticalSuccess??hotspot.outcomes.success):

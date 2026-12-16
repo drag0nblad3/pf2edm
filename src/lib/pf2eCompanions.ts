@@ -2,7 +2,7 @@ import {ownsShamanPractice,shamanEnhancedFamiliar} from './animistShaman';
 import {isDniFeat} from './compendium/contentDni';
 import {createPrototypeConstruct,validConstructChoice,projectedConstructStage,type ConstructStage,type ConstructBreakthrough,type ConstructRevolution} from './rules/integration/constructCompanion';
 import {rescaledCompanionHp,recoverCompanionHp} from './campaigns/companionVitality';
-import { applyFamiliarStats } from './characterCompanionStats';
+import { applyFamiliarStats, specializedFamiliarGrant } from './characterCompanionStats';
 import {
   Combatant,
   CharacterSheet,
@@ -302,7 +302,7 @@ export function rescaleCompanionToLevel(
           isMount: comp.isMount,
         });
   const projected=comp.kind==='familiar'
-    ? applyFamiliarStats({...rebuilt,subtype:comp.subtype,specialAbilities:comp.specialAbilities??rebuilt.specialAbilities,dailyAbilities:comp.dailyAbilities},newMasterLevel)
+    ? applyFamiliarStats({...rebuilt,subtype:comp.subtype,specialAbilities:comp.specialAbilities??rebuilt.specialAbilities,dailyAbilities:comp.dailyAbilities,familiarGrantSourceId:comp.familiarGrantSourceId},newMasterLevel)
     : rebuilt;
   const prevAutoSprite = resolveCompanionSpriteUri(comp);
   const portraitUrl =
@@ -444,19 +444,28 @@ export function createSummonedMinionCombatant(
 
 const sharedFamiliarSource='feats:bcxIg7wi8ZAhvhOD';
 export function ownsClassFamiliarGrant(className:string,level:number,feats:readonly ImportedFeat[]):boolean{
- return ownsShamanPractice(className,level,feats)||['wizard','magus','sorcerer','thaumaturge'].includes(className.trim().toLowerCase())&&!isDniFeat('Familiar',sharedFamiliarSource)&&
+ return !!specializedFamiliarGrant({className,level,feats:[...feats]})||ownsShamanPractice(className,level,feats)||['wizard','magus','sorcerer','thaumaturge'].includes(className.trim().toLowerCase())&&!isDniFeat('Familiar',sharedFamiliarSource)&&
  feats.some(f=>f.name.trim().toLowerCase()==='familiar'&&f.level>=1&&f.level<=level&&!!f.slot&&
  (f.category==='Class'||f.category==='Feature'&&f.slot==='Thesis grant')&&
  (!f.publishedFeatSourceId||f.publishedFeatSourceId===sharedFamiliarSource)&&(!f.sourceLink||f.sourceLink.documentId===sharedFamiliarSource));
+}
+/** The normal native familiar factory with source-owned permanent traits. */
+export function projectClassFamiliarProfile(fam:CompanionProfile,className:string,level:number,feats:readonly ImportedFeat[]):CompanionProfile{
+ const grant=specializedFamiliarGrant({className,level,feats:[...feats]});
+ if(!grant)return fam;
+ return applyFamiliarStats({...fam,subtype:grant.subtype,familiarGrantSourceId:grant.base.source,specialAbilities:[...new Set([...(fam.specialAbilities??[]),...grant.permanent])]},level);
 }
 export function reconcileClassFamiliarGrant(pc:CharacterSheet):CharacterSheet{
  if(pc.source!=='builder')return pc;
  const grants=shamanEnhancedFamiliar(pc.className,pc.level,pc.feats);
  if(grants.length)pc={...pc,feats:[...pc.feats,...grants]};
- if(pc.companions?.some(c=>c.kind==='familiar')||!ownsClassFamiliarGrant(pc.className,pc.level,pc.feats))return pc;
+ const existing=(pc.companions??[]).filter(c=>c.kind==='familiar');
+ if(!ownsClassFamiliarGrant(pc.className,pc.level,pc.feats))return pc;
+ if(existing.length===1&&specializedFamiliarGrant(pc))return {...pc,companions:pc.companions!.map(c=>c.id===existing[0].id?projectClassFamiliarProfile(c,pc.className,pc.level,pc.feats):c)};
+ if(existing.length)return pc;
  const id='comp-fam-class-'+pc.id;
  if(pc.companions?.some(c=>c.id===id))return pc;
- return {...pc,companions:[...(pc.companions??[]),{...createFamiliar(pc.level,pc.ac),id,...(ownsShamanPractice(pc.className,pc.level,pc.feats)?{subtype:'Spirit'}:{})}]};
+ return {...pc,companions:[...(pc.companions??[]),projectClassFamiliarProfile({...createFamiliar(pc.level,pc.ac),id,...(ownsShamanPractice(pc.className,pc.level,pc.feats)?{subtype:'Spirit'}:{})},pc.className,pc.level,pc.feats)]};
 }
 
 // Evolution contributions project from the native owner, never from the

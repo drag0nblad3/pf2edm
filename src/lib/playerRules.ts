@@ -1,3 +1,4 @@
+import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {forensicMedicine} from './rules/exploration/medicineFeats';
 import {acquiredClassFeat,type ClassFeatActor} from './playerClassFeatOwnership';
 import {fixedStrikeRange} from './rules/combat/weaponRange';
@@ -344,6 +345,14 @@ export function vulnerabilityChoices(...args:Parameters<typeof exploitChoices>){
 
 export const blastElements={air:{die:6,range:60,types:['electricity','slashing']},earth:{die:8,range:30,types:['bludgeoning','piercing']},fire:{die:6,range:60,types:['fire']},metal:{die:8,range:30,types:['piercing','slashing']},water:{die:8,range:30,types:['bludgeoning','cold']},wood:{die:8,range:30,types:['bludgeoning','vitality']}} as const;
 export type BlastElement=keyof typeof blastElements;
+// Published Versatile Blasts expands the damage choices of each known
+// element, not the actor's element access, damage dice or range.
+const versatileBlastTypes:Readonly<Record<BlastElement,string>>={air:'cold',earth:'poison',fire:'cold',metal:'electricity',water:'acid',wood:'poison'};
+export function blastDamageTypes(actor:Combatant,element:BlastElement):readonly string[]{
+ const base=blastElements[element]?.types;
+ if(!base)return [];
+ return ownsReviewedClassFeat(actor,{source:'feats:DSN8HoWGaf42eyxY',name:'Versatile Blasts',className:'kineticist',level:1},true)?[...base,versatileBlastTypes[element]]:base;
+}
 export function knownKineticElements(specials:readonly string[]):BlastElement[]{
  const keys=Object.keys(blastElements) as BlastElement[];
  return keys.filter(k=>specials.some(raw=>{

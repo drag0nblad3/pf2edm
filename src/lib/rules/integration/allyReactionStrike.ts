@@ -8,6 +8,7 @@ import {EffectRegistry,type EffectHandler,type EffectInvocation} from '../core/e
 import {equalJson} from '../core/predicates';
 import type {RuleSnapshot} from '../core/transactions';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
+import dni from '../../../data/compendium/content-dni.json';
 import {createActivity} from '../resolution/activities.mjs';
 import {runSequentialActivity} from './sequentialActivity';
 import {STRIKE,strikePilotIssues,type StrikeGeometry} from './atomicStrike';
@@ -40,6 +41,7 @@ export function bindAllyReactionStrike(actor:Combatant,id:string,g:StrikeGeometr
  for(const row of rows){
   const key=row.slug??row.name.toLowerCase().replace(/\s+/g,'-');
   if(id!==idFor(root.id,key))continue;
+  if(dni.entries.some(e=>e.status==='DNI'&&(e.id===root.id||('root' in e&&e.root===root.id&&'ability' in e&&e.ability===row.name))))return;
   const matches=(list:EnemyAbility[]|undefined)=>list?.filter(a=>a.ruleSlug===key&&a.name===row.name)??[];
   const owned=matches(actor.abilities),authored=matches(projection.effective.abilities);
   if(owned.length!==1||authored.length!==1||!equal(owned[0],authored[0])||owned[0].description!==prefix+row.text||owned[0].actions!==2||owned[0].type!=='manual'||owned[0].traits?.length)return;

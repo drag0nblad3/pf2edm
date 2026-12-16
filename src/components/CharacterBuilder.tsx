@@ -1,3 +1,4 @@
+import {selectedChampionDeity,championDevotionSpell} from '../lib/rules/progression/championDeity';
 import {pirateTrainingGrant,projectPirateTrainingChoice} from '../lib/pirateTraining';
 import {validTaggedConstructionChoices} from '../lib/taggedClassChoices';
 import {innovationConstructionIssue} from '../lib/rules/integration/inventorInnovation';
@@ -375,6 +376,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
   };
 
   const handleFinish = () => {
+    if(draft.className==='Champion'&&(!selectedChampionDeity(draft.className,draft.subclassName,draft.championDeity)||!championDevotionSpell(draft,draft.level))){setFeatError('Choose a legal Champion deity, sanctification, skill and devotion spell.');setStep(2);return;}
     if(!validTaggedConstructionChoices(draft.className,draft.level,draft.taggedClassChoices??[])){setFeatError('Complete the mandatory class choices.');setStep(2);return;}
     if(!validDirgeDraft(draft,livePreview.feats)){setFeatError('Choose all distinct eligible spells for your dirge. Harm is granted separately.');setStep(4);return;}
     if(draft.startingGearFunding==='personal-15-gp'&&draft.level===1){const issue=startingGearFundingIssue(livePreview);if(issue){setFeatError(issue);setStep(5);return;}}

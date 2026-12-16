@@ -25,7 +25,7 @@ export function canPerformanceDemoralize(owner:BardOwner):boolean{
 const bamboozling={source:'feats:3z786H8IQzEqtSpq',name:'Bamboozling Performance',className:'bard',level:1};
 type BamboozlingOwner=Parameters<typeof ownsReviewedClassFeat>[0]&Partial<Pick<Combatant,'playerSubclass'|'playerSpecials'|'skills'|'skillRanks'>>;
 export function ownsBamboozlingPerformance(owner:BamboozlingOwner):boolean{
- return ownsReviewedClassFeat(owner,bamboozling,true)&&[owner.playerSubclass,...(owner.playerSpecials??[])].some(s=>/\btrickster\b/i.test(s??''));
+ return ownsBardMuseFeat(owner,bamboozling)&&[owner.playerSubclass,...(owner.playerSpecials??[])].some(s=>/\btrickster\b/i.test(s??''));
 }
 /** Existing automatic combat actions prefer the higher recorded statistic;
  * do not substitute on Assurance or on unrelated Deception checks. */

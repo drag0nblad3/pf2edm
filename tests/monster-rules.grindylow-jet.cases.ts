@@ -12,6 +12,9 @@ const water:GridTile[]=Array.from({length:16*16},(_,i)=>({x:i%16,y:Math.floor(i/
 const tileMap=buildTileMap(water);
 const strike={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
 assert.ok(ownsGrindylowJet(actor));
+const jetAbility=actor.abilities!.find(a=>a.name==='Jet')!;
+assert.equal(ownsGrindylowJet({...actor,abilities:[...actor.abilities!,jetAbility]}),false);
+assert.equal(ownsGrindylowJet({...actor,abilities:actor.abilities!.map(a=>a===jetAbility?{...a,description:a.description+' Extra.'}:a)}),false);
 assert.equal(reviewedSwimSpeed(actor),25);
 assert.equal(reviewedSwimSpeed({...actor,monsterSaveRoot:undefined}),undefined);
 assert.ok(planJet(actor,[actor],strike,13,2));
@@ -54,3 +57,6 @@ const swimResult=dispatchCombatAction(initialCombatantSnapshot([shark]),moveRequ
 assert.equal(swimResult.snapshot.state[0].x,11);
 assert.equal(swimResult.snapshot.state[0].actionsRemaining,2);
 console.log('Published aquatic campaign cohort: acquired Swim Speeds and native movement.');
+
+import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
+assert.deepEqual(abilityGreenlightIssues(actor,jetAbility,encounter),[]);

@@ -1,5 +1,6 @@
 import {combatWornLoreModifiers} from '../imports/wornLoreModifiers';
 import {recallSubjectCheckModifiers} from '../integration/ancestryRecallRewards';
+import {investigationRecallDegreeAdjustments} from '../integration/investigatorFeatContributions';
 import {investigationCheckModifier} from '../integration/investigatorLead';
 import {tacticalAcumenLore} from '../exploration/lowLevelSkillFeats';
 import {familiarAid} from '../integration/familiarAid';
@@ -95,7 +96,6 @@ export function applyRecallResult(state:Combatant[],actorId:string,target:Combat
 }
 
 const assuredKnowledge={source:'feats:c6CS97Zs0DPmInaI',name:'Assured Knowledge',className:'bard',level:6};
-const eliminateRedHerrings={source:'feats:wNr02jsG5nRF23YO',name:'Eliminate Red Herrings',className:'investigator',level:1};
 const thoroughResearch={source:'feats:WjEwsu4kkexNvDcN',name:'Thorough Research',className:'investigator',level:6};
 
 /** Assured Knowledge is an alternate fixed proficiency check, not a
@@ -318,9 +318,7 @@ function resolveRecallKnowledgeInner(
   // Only an actual rolled failure qualifies, never a downgraded critical failure.
   const trainingAdjustment=training&&trainingAvailable(actor)&&fixed===undefined&&initialDegree==='failure'
     ?[{source:trainingId,from:'failure' as const,to:'success' as const}]:[];
-  const leadAdjustment=investigationCheckModifier(actor,target.id)>0&&ownsReviewedClassFeat(actor,eliminateRedHerrings,true)
-    ?[{source:eliminateRedHerrings.source,from:'criticalFailure' as const,to:'failure' as const}]:[];
-  const degree=applyDegreeAdjustments(initialDegree,[...trainingAdjustment,...leadAdjustment,...contributions.degreeAdjustments,...archetypeRecallDegreeAdjustments(actor,target.traits),...timedConsumableRecallDegreeAdjustments(actor.conditions)]).degree;
+  const degree=applyDegreeAdjustments(initialDegree,[...trainingAdjustment,...contributions.degreeAdjustments,...(fixed===undefined?investigationRecallDegreeAdjustments(actor,investigationCheckModifier(actor,target.id)>0):[]),...archetypeRecallDegreeAdjustments(actor,target.traits),...timedConsumableRecallDegreeAdjustments(actor.conditions)]).degree;
   gm.degree=degree;
   gm.detail = `${skillOption.label}${fortune&&fixed===undefined?' (fortune: higher of two dice)':''}: ${fixed===undefined?formatSecretRollText(secretRoll!):'fixed '+fixed+' vs DC '+effectiveDC+' → '+degree}${
     degree === 'criticalFailure' ? ' (the recalled fact is FALSE)' : degree!==initialDegree?' (adjusted to '+degree+')':''
