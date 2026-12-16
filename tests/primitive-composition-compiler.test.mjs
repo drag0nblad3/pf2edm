@@ -253,3 +253,47 @@ test('temporary terrain lowers only explicit finite ground zone policies',()=>{
  assert.equal(compilePrimitiveSteps([op('effect.terrain-zone',{...policy,anchor:'cast-area'})]).status,'blocked');
  assert.equal(compilePrimitiveSteps([op('effect.terrain-zone',{...policy,damage:{...policy.damage,trigger:'anything'}})]).status,'blocked');
 });
+
+test('source reviewed mid-action option branches compile to a prior action-wide outcome',()=>{
+ const steps=[{primitive:'choice.select',input:{options:[{key:'option-1',label:'Fire'},{key:'option-2',label:'Cold'}]},result:'element'},
+ op('composition.branch',{on:'element',when:{choice:'option-1'},then:[op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire'})],otherwise:[op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'cold'})]})];
+ const plan=compilePrimitiveSteps(steps);
+ assert.equal(plan.status,'compiled-unbound',JSON.stringify(plan.issues));
+ assert.equal(plan.operations[0].type,'choice.select');
+ assert.deepEqual(plan.operations[1].when,{effectId:plan.operations[0].id,outcomes:['option-1']});
+ assert.deepEqual(plan.operations[2].when,{effectId:plan.operations[0].id,outcomes:['option-2']});
+ assert.equal(compilePrimitiveSteps([{...steps[0],input:{options:[{key:'forged',label:'Fire'},{key:'option-2',label:'Cold'}]}}]).status,'blocked');
+});
+test('named recipient groups lower only on target leaves',()=>{
+ const leaf={...op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire'}),recipientGroup:'secondary'};
+ const plan=compilePrimitiveSteps([leaf]);
+ assert.equal(plan.status,'compiled-unbound');
+ assert.equal(plan.operations[0].recipientGroup,'secondary');
+ assert.ok(plan.requirements.includes('recipient-group-authority'));
+ assert.equal(compilePrimitiveSteps([{...leaf,recipientGroup:'Invalid Group'}]).status,'blocked');
+});
+
+test('dynamic target selections bind a later target leaf to a named producer',()=>{
+ const select={...op('target.select',{min:1,max:2}),result:'picked'};
+ const damage={...op('damage.combat-application',{recipient:'recipient',formula:'1d6',type:'fire'}),selectedBy:'picked'};
+ const plan=compilePrimitiveSteps([select,damage]);
+ assert.equal(plan.status,'compiled-unbound',JSON.stringify(plan.issues));
+ assert.equal(plan.operations[1].selectedBy,plan.operations[0].id);
+ assert.equal(compilePrimitiveSteps([damage,select]).status,'blocked');
+});
+
+test('chain target selection requires explicit next-hop distance',()=>{
+ const step={...op('target.select',{min:1,max:4,chainWithinFt:15}),result:'chain'};
+ const plan=compilePrimitiveSteps([step]);assert.equal(plan.status,'compiled-unbound');assert.ok(plan.requirements.includes('chain-distance-authority'));
+ assert.equal(compilePrimitiveSteps([{...step,input:{min:2,max:4,chainWithinFt:15}}]).status,'blocked');
+});
+
+test('recipient-scoped critical choice can gate directional movement',()=>{
+ const check={primitive:'check.roll',input:{kind:'attack',statistic:'spell-attack',actor:'origin',rangeMode:'ranged'},result:'attack-degree'};
+ const choose={primitive:'choice.select',input:{recipient:'recipient',options:[{key:'option-1',label:'North'},{key:'option-2',label:'South'}]},result:'direction'};
+ const move=op('movement.forced',{recipient:'recipient',direction:'away',feet:5,vector:[0,1]});
+ const branch=op('composition.branch',{on:'attack-degree',branches:{criticalFailure:[],failure:[],success:[],criticalSuccess:[choose,op('composition.branch',{on:'direction',when:{choice:'option-2'},then:[move]})]}});
+ const result=compilePrimitiveSteps([check,branch]);assert.equal(result.status,'compiled-unbound',JSON.stringify(result.issues));
+ assert.equal(result.operations[1].scope,'target');assert.deepEqual(result.operations[2].data.vector,[0,1]);assert.equal(result.operations[2].when.and.length,1);
+ assert.equal(compilePrimitiveSteps([op('movement.forced',{recipient:'recipient',direction:'away',feet:5,vector:[0,0]})]).status,'blocked');
+});

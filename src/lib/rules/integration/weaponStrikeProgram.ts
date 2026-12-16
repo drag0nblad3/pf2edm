@@ -3,7 +3,7 @@ import {weaponReady} from '../../playerEquipmentRules';
 import {weaponAttributeContribution} from '../../inventoryWeapon';
 import {getCritSpecDescription} from '../../compendium/characterRules';
 import {rogueRacketName} from './sneakAttack';
-import {grantedCriticalSpecializationSupported} from './criticalSpecialization';
+import {grantedCriticalSpecializationSupported,criticalDisplacementOptions} from './criticalSpecialization';
 
 /** "Deal the weapon's damage as if you had hit with a melee Strike" inside a
  * declarative spell program (Hand of the Apprentice). The caster's chosen
@@ -13,7 +13,7 @@ import {grantedCriticalSpecializationSupported} from './criticalSpecialization';
  * the leaves cannot express fails closed (no weapon offered). */
 export type WeaponStrikeAttribute='spellcasting';
 export interface WeaponStrikeRow {readonly weaponChoice:'origin-held-weapon';readonly weaponStrike:WeaponStrikeAttribute}
-type Leaf={primitive:string;input:Record<string,unknown>};
+type Leaf={primitive:string;input:Record<string,unknown>;result?:string};
 
 const unarmed=(w:WeaponAttack)=>w.traits.some(t=>t.trim().toLowerCase()==='unarmed')||w.group==='brawling';
 function contribution(a:Combatant,w:WeaponAttack){
@@ -43,12 +43,22 @@ export function weaponWithAttribute(a:Combatant,w:WeaponAttack,attribute:Attribu
  return {...w,damageBonus:w.damageBonus-c.damage+mod!};
 }
 /** Critical specialization the shared Strike planner settles, plus pushes as
- * a separate forced-movement leaf: the full club distance, and directly away
- * for a polearm (one of its legal directions; the cast carries no direction
- * choice yet). The axe splash is settled by the damage leaf itself from the
+ * separate forced-movement leaves gated by a shared post-critical choice.
+ * The axe splash is settled by the damage leaf itself from the
  * attack total. Bow pinning (adjacent surface) is not offered. */
 function pushLeaves(a:Combatant,w:WeaponAttack):Leaf[]|undefined{
- const spec=getCritSpecDescription(w.group);
+ const spec=getCritSpecDescription(w.group),choices=criticalDisplacementOptions(w.group);
+ if(choices.length){
+  const options=choices.map((c,n)=>({key:'option-'+(n+1),label:c.label}));
+  const branches:Leaf[]=choices.flatMap((c,n)=>{
+   const value=c.value;
+   const feet='pushFt' in value?value.pushFt:5;
+   if(!feet)return [];
+   const move={primitive:'movement.forced',input:{recipient:'recipient',direction:'away',feet,...('direction' in value?{vector:value.direction}:{})}};
+   return [{primitive:'composition.branch',input:{on:'critical-displacement',when:{choice:options[n].key},then:[move]}}];
+  });
+  return [{primitive:'choice.select',input:{recipient:'recipient',options},result:'critical-displacement'},...branches];
+ }
  if(spec.pushFt)return [{primitive:'movement.forced',input:{recipient:'recipient',direction:'away',feet:spec.pushFt}}];
  return grantedCriticalSpecializationSupported(a,w)?[]:undefined;
 }

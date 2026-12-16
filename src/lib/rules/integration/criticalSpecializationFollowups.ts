@@ -45,6 +45,11 @@ export function axeSplashCandidates(state:readonly Combatant[],a:Combatant,t:Com
 function axeAC(state:readonly Combatant[],a:Combatant,v:Combatant,g:StrikeGeometry){
  return getEffectiveAC(v,a,[...state],g.tileMap,{ranged:false}).ac;
 }
+/** The same legal secondary targets feed ordinary Strikes and granted weapon damage. */
+export function criticalAxeOptions(state:readonly Combatant[],a:Combatant,t:Combatant,w:WeaponAttack,attackTotal:number,g:StrikeGeometry){
+ if(w.group!=='axe'||w.isRanged||!Number.isSafeInteger(attackTotal))return [];
+ return axeSplashCandidates(state,a,t,w).filter(c=>axeAC(state,a,c,g)<attackTotal).map(c=>({key:c.id,label:'Secondary target: '+c.name,value:{splashTargetId:c.id},targetId:c.id}));
+}
 export function planCriticalFollowup(state:readonly Combatant[],a:Combatant,t:Combatant,w:WeaponAttack,attackTotal:number,diceRolled:number,choice:CriticalSpecializationChoice|undefined,g:StrikeGeometry):CriticalFollowup|undefined{
  const spec=getCritSpecDescription(w.group);
  if(spec.pushFt){
@@ -53,7 +58,8 @@ export function planCriticalFollowup(state:readonly Combatant[],a:Combatant,t:Co
   return feet>0?{weaponId:w.id,push:{feet,...(vector?{vector}:{})}}:undefined;
  }
  if(!spec.splashToAdjacent||diceRolled<1||w.isRanged)return;
- const candidates=axeSplashCandidates(state,a,t,w).filter(c=>axeAC(state,a,c,g)<attackTotal);
+ const ids=new Set(criticalAxeOptions(state,a,t,w,attackTotal,g).map(c=>c.targetId));
+ const candidates=state.filter(c=>ids.has(c.id));
  const chosen=choice?.splashTargetId!==undefined?candidates.find(c=>c.id===choice.splashTargetId):
   candidates.filter(c=>c.side!==a.side).sort((x,y)=>axeAC(state,a,x,g)-axeAC(state,a,y,g)||x.id.localeCompare(y.id))[0];
  return chosen?{weaponId:w.id,axe:{victimId:chosen.id,amount:diceRolled,attackTotal}}:undefined;

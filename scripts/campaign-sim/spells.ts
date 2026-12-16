@@ -1,3 +1,4 @@
+import {defaultHeadlessDecision} from '../../src/lib/rules/core/actionDecision';
 import type {Combatant} from '../../src/types/pf2e';
 import type {ActionRequest,RandomSource,ReactionDecision} from '../../src/lib/rules/core/contracts';
 import type {CombatantSnapshot} from '../../src/lib/rules/integration/basicCombatActions';
@@ -67,7 +68,7 @@ export function executeOffensiveSpell(s:CombatantSnapshot,choice:SpellChoice,g:S
  let result=compiled?executeCompiledEffectSpell(s,choice.request,s.revision,g,rng):executeDirectSaveSpell(s,choice.request,s.revision,g,rng);
  for(let n=0;result.snapshot.pending&&n<12;n++){
   const p=result.snapshot.pending;
-  const decision:ReactionDecision={id:choice.request.id+':decline:'+n,transactionId:p.request.id,windowId:p.windowId,choiceId:null};
+  const decision:ReactionDecision=defaultHeadlessDecision(p,n);
   result=compiled?resumeCompiledEffectSpell(result.snapshot,decision,result.snapshot.revision,g,rng):resumeDirectSaveSpell(result.snapshot,choice.request,decision,g,rng);
  }
  return result;

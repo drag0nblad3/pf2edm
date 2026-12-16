@@ -41,7 +41,7 @@ export interface NativeSaveAuthority{
  /** The action owner offers save-response windows (Hero Points, save reactions, fortune). */
  readonly responseWindows?:boolean;
 }
-type Authorize=(state:readonly Combatant[],origin:Combatant,recipient:Combatant,source:RuleSource,statistic:SaveKey)=>NativeSaveAuthority|undefined;
+type Authorize=(state:readonly Combatant[],origin:Combatant,recipient:Combatant,source:RuleSource,statistic:SaveKey,invocation:EffectInvocation)=>NativeSaveAuthority|undefined;
 export interface NativeEnvironmentalSaveReview {ordinaryEnvironmentalSave:true;damaging:boolean}
 export interface EnvironmentalSaveAuthority {ordinaryRollAuthorized:true;dc:number;extra?:readonly NumericModifier[];effectClock?:CompiledEffectClockContext;responseWindows?:boolean}
 type AuthorizeEnvironment=(state:readonly Combatant[],originId:string,recipient:Combatant,source:RuleSource,statistic:SaveKey)=>EnvironmentalSaveAuthority|undefined;
@@ -90,7 +90,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
    return {data,origin:undefined,recipient,instance,authority,originId:context.actorId} as const;
   }
   if(!origin||data.kind==='environment')throw Error('Missing native save origin');
-  const authority=sourceAuthority.authorize(state,origin,recipient,context.source,data.statistic);
+  const authority=sourceAuthority.authorize(state,origin,recipient,context.source,data.statistic,v);
   const dcOwner=authority?.classDcOwnerId?state.find(a=>a.id===authority.classDcOwnerId&&a.id===origin.masterCombatantId):origin;
   if(!authority||authority.ordinaryRollAuthorized!==true||!validDC(authority.dc)||
    (data.kind==='spell'?(context.source.kind!=='spell'||data.dc!==null&&data.dc!==authority.dc):(!['class','feat'].includes(context.source.kind)||origin.side!=='pc'||dcOwner?.side!=='pc'||dcOwner.classDC!==authority.dc||authority.adjustments?.beforeRoll!==undefined||authority.adjustments?.ephemeral!==undefined)))
@@ -134,7 +134,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
    }]}};
  }
  return {fanout:'independent',handler:{
-  type:environmental?'primitive.native-environment-save':type,targetScoped:true,outcomes:degrees,
+  type:environmental?'primitive.native-environment-save':type,targetScoped:true,repeatedTargetScoped:true,outcomes:degrees,
   validate(state,v){try{invoke(state,v);return [];}catch(e){return [{code:environmental?'environment-save-preflight':'primitive-save-preflight',ruleId:v.effect.id,message:String(e)}];}},
   begin(state,v,rng){
    const {authority}=invoke(state,v);
