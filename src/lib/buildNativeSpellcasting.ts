@@ -41,7 +41,7 @@ interface BuilderSpellcastingInput {
 }
 export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,mods,feats,patron,basicLesson,patronSpell,mystery,bloodline,versatile,additionalMuse,dedications,order,exploration}:BuilderSpellcastingInput){
   // Spellcasting
-  const tradition = resolveClassTradition(cls, draft.subclassName);
+  const tradition = resolveClassTradition(cls, draft.subclassName,draft.dragonBreathChoice);
   const spellcasters: SpellcasterProfile[] = [];
   const focusSpells: SpellEntry[] = [];
   const spellProf: ProficiencyRank = rankAt(2, prog.spellBumpLevels);
