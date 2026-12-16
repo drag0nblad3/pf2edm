@@ -8,7 +8,7 @@ import { buildCharacterSheetFromDraft, createRecommendedDraft, alchemistFormulaB
 import { initializeCombatants, initializeEncounterWithExploration } from '../src/lib/rules/combat/encounterInitialization';
 import { ALCHEMIST_RESEARCH_FIELDS, advancedAlchemyConsumables, alchemicalItemByName, defaultAdvancedAlchemy, formulaBookBudget, settleAdvancedAlchemy, versatileVialTier } from '../src/lib/alchemistClass';
 import { planBombStrike, planImproviseAdmixture, planQuickAlchemy, planQuickBomber, planVialHeal, expireQuickAlchemy } from '../src/lib/rules/integration/alchemistActions';
-import { ORACLE_MYSTERIES, curseboundValue, oracleCurseMystery, raiseCursebound, refocusCursebound } from '../src/lib/oracleClass';
+import { ORACLE_MYSTERIES, oracleCurseDefenses, oracleCurseAttackModifiers, curseboundValue, oracleCurseMystery, raiseCursebound, refocusCursebound } from '../src/lib/oracleClass';
 import { planNudgeTheScales, planWhispersOfWeakness } from '../src/lib/rules/integration/oracleActions';
 import { applyCombatDamage } from '../src/lib/rules/integration/combatDamage';
 import { applyCombatHealing } from '../src/lib/rules/integration/combatHealing';
@@ -198,6 +198,28 @@ assert.ok(projectCombatConditions(whisperer).some(k => k.name === 'clumsy' && k.
 const sword = whisperer.weapons[0];
 assert.equal(getEffectiveAttackBonus(whisperer, sword, foe()).bonus - getEffectiveAttackBonus(whisperer, sword, foe({ id: 'other' })).bonus, 2, '+2 status vs the whispered target');
 assert.equal(planWhispersOfWeakness(whisper.state, ancActor.id, ancActor.id, 'foe').ok, false, 'target is temporarily immune');
+
+// Ashes: acquired mystery, existing Whispers action and shared curse projections.
+const ashes = prepared(oracleSheet(3, 'Ashes'));
+assert.ok(ashes.feats.some(f => f.name === 'Whispers of Weakness'));
+assert.ok(ashes.specials.includes('Curse of Creeping Ashes'));
+assert.ok(ashes.skills.occultism.profRank >= 2);
+for (const name of ['Ignition','Breathe Fire','Mist']) assert.ok(ashes.spellcasters[0].spells.some(s=>s.name===name));
+assert.ok(ashes.focusSpells.some(s=>s.name==='Ashen Wind'));
+const ashActor=ready(pcOf(initializeCombatants([ashes],fight(),[]),ashes));
+assert.equal(oracleCurseMystery(ashActor),'Ashes');
+const ashWhisper=planWhispersOfWeakness([ashActor,foe()],ashActor.id,ashActor.id,'foe');
+assert.ok(ashWhisper.ok);
+const ashCursed=ashWhisper.state.find(c=>c.id===ashActor.id)!;
+assert.equal(curseboundValue(ashCursed),1);
+assert.deepEqual(oracleCurseDefenses(ashCursed),{weaknesses:[{type:'fire',value:2}],suppressed:['fire']});
+assert.deepEqual(oracleCurseAttackModifiers(ashCursed,true),[]);
+const ashTwo=raiseCursebound(ashCursed);
+assert.deepEqual(oracleCurseAttackModifiers(ashTwo,true),[{source:'Curse of Creeping Ashes',type:'circumstance',value:-2}]);
+assert.deepEqual(oracleCurseAttackModifiers(ashTwo,false),[]);
+const ashClear=refocusCursebound(refocusCursebound(ashTwo));
+assert.deepEqual(oracleCurseDefenses(ashClear),{weaknesses:[],suppressed:[]});
+assert.deepEqual(oracleCurseAttackModifiers(ashClear,true),[]);
 
 // Battle: Mortal Warrior save penalty at cursebound 1.
 const battle = prepared(oracleSheet(1, 'Battle'));
