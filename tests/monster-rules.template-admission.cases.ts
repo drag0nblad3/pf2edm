@@ -291,3 +291,23 @@ import {templateDamageFormula,templateDamagePackets,templateSpellDamage,template
  assert.equal(adjusted.abilities[2].damageFormula,'3');
  assert.equal(applySubtierTemplate(adjusted,'weak'),adjusted);
 }
+
+import {boneArmorTemplate,planBoneArmor,boneArmorPlanCurrent} from '../src/lib/rules/integration/ruggedTravel';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+import {guardTarget} from './monster-rules.guard-watcher-and-stalker.cases';
+for(const template of ['weak','elite'] as const)for(const selected of [false,true]){
+ const {actor,g}=templateFixture('pathfinder-npc-core:8IVbWVMYUhBE4Yyc',template,selected);
+ const a={...actor,x:1,y:1,zFt:0,currentHp:actor.maxHp,reactionAvailable:true,conditions:[]};
+ const delta=template==='elite'?2:-2,dc=16+delta;
+ const t={...guardTarget,id:'template-bone-target',side:'pc' as const,x:2,y:1,zFt:0,currentHp:100,maxHp:100,tempHp:0,defeated:false,conditions:[],saves:{fortitude:0,reflex:dc-15,will:0},immunities:[],resistances:[],weaknesses:[]};
+ assert.equal(boneArmorTemplate(a),delta);
+ const plan=planBoneArmor(a,[a,t],g.tileMap);
+ assert.ok(plan);
+ const bad={...a,effectiveCreatureTemplate:template==='weak'?'elite' as const:'weak' as const};
+ assert.equal(boneArmorTemplate(bad),undefined);
+ assert.equal(boneArmorPlanCurrent(bad,[bad,t],plan),false);
+ const result=applyCombatDamage([a,t],{targetId:a.id,rawDamage:1,damageType:'bludgeoning',extra:{attackerId:t.id,boneArmor:plan}},t.id,sides=>sides===4?4:10);
+ assert.equal(result.boneArmor?.hits[0]?.degree,'failure');
+ assert.equal(result.boneArmor?.hits[0]?.amount,8+delta);
+ assert.equal(result.state.find(c=>c.id===a.id)?.reactionAvailable,false);
+}

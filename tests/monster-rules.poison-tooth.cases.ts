@@ -25,3 +25,17 @@ assert.equal(treated.some(c=>c.name==='Drained'),false);
 assert.equal(strongestPersistentConditions(treated)[0].damageFormula,'1d6');
 assert.equal(removePersistentDamageType(treated,'bleed').length,0);
 console.log('Poison Tooth: source-owned embedded injury, recovery locks, stronger bleed, DC 26 First Aid option, removal retains bleeding.');
+
+import {embeddedInjuryIssue} from '../src/lib/rules/integration/embeddedInjury';
+for(const template of ['weak','elite'] as const){
+ const injury=embeddedToothGrants('template-injury',template);
+ const restored=JSON.parse(JSON.stringify(injury)) as typeof injury;
+ assert.equal(embeddedInjuryIssue(restored),undefined);
+ assert.equal(firstAidChoices({...guardTarget,conditions:restored}).find(c=>c.mode==='remove-tooth')?.dc,template==='elite'?28:24);
+ assert.equal(strongestPersistentConditions(restored)[0].damageFormula,'1d6');
+ assert.equal(restored.find(c=>c.name==='Drained')?.value,1);
+ const removed=removeEmbeddedTooth(restored);
+ assert.ok(!removed.some(embeddedTooth));
+ assert.equal(strongestPersistentConditions(removed)[0].damageFormula,'1d6');
+ assert.ok(embeddedInjuryIssue(restored.map(c=>embeddedTooth(c)?{...c,spellDC:999}:c)));
+}
