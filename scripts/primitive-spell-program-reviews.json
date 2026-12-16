@@ -6923,6 +6923,68 @@
       "manualFollowups": [
         "The optional free Fly movement (including path choice, danger checks, and reaction suppression) remains manual; this program restores Hit Points only."
       ]
+    },
+    {
+      "sourceId": "spells:0chL1b4OFIZxpN3v",
+      "sourceFingerprint": "635fef6f17553cfe0365c4ffd1ee110641fe585d3589bbc6e4705a46bfb895ba",
+      "target": "enemy",
+      "legacy": true,
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "failure": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [],
+          "multiplier": 1,
+          "after": [
+            {
+              "primitive": "condition.apply",
+              "input": {
+                "recipient": "recipient",
+                "conditionId": "conditions:MIRkyAjyBeXivMa7",
+                "name": "Enfeebled",
+                "value": 1,
+                "duration": {
+                  "value": 1,
+                  "unit": "round"
+                }
+              }
+            }
+          ]
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "On failure or critical failure, apply the appropriate Enfeebled 1 or 2 for the sustained spell lifetime; the linked shadow, repeat basic Fortitude damage on Sustain, and shadow restoration remain manual. The initial damage and the success-only one-round Enfeebled 1 are automated."
+      ]
+    },
+    {
+      "sourceId": "spells:YZiPAxdZFYXu6BvA",
+      "sourceFingerprint": "ae0a77ab2dbee335d334d307dec18aabcf2eb1bc687ef639258aec8d021ef5ca",
+      "target": "area",
+      "initialAreaDamageOnly": true,
+      "manualFollowups": [
+        "Initial area damage is automated. The destructible stalagmite, displacement to the nearest unoccupied space, surrounding difficult terrain, and lasting terrain changes remain manual."
+      ]
+    },
+    {
+      "sourceId": "spells:Q1OWufw6dUiY8yEI",
+      "sourceFingerprint": "b510141e08191902caed5042ce9b989726c78fb7f0c2975ccaf39f2cb532168c",
+      "target": "area",
+      "legacy": true,
+      "initialAreaDamageOnly": true,
+      "manualFollowups": [
+        "Only initial emanation damage is automated. The source-owned moving aura, touch retaliation and repeated damage on Sustain remain manual."
+      ]
     }
   ]
 }

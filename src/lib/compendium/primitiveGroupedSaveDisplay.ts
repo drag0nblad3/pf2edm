@@ -17,6 +17,15 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
    const branch=branches[degree];
    if(!Array.isArray(branch)||branch.length>3)return spell;
    if(!branch.length)continue;
+   // Nonbasic saves can inflict a timed condition without a damage packet.
+   if(!hit.b&&branch.every(c=>isRecord(c)&&c.primitive==='condition.apply')){
+    for(const c of branch){
+     if(!isRecord(c)||c.using!==undefined||c.result!==undefined||!isRecord(c.input)||c.input.recipient!=='recipient'||typeof c.input.name!=='string'||!(c.input.value===null||typeof c.input.value==='number'&&Number.isSafeInteger(c.input.value)&&c.input.value>0)||!c.input.duration||c.input.lifetimeBinding!==undefined)return spell;
+     const timing=projectConditionTiming(c.input.duration);if(!timing)return spell;
+     table[degree].conditions.push({name:c.input.name as ConditionName,...(c.input.value===null?{}:{value:Number(c.input.value)}),...timing});
+    }
+    continue;
+   }
    const before=isRecord(branch[0])&&branch[0].primitive==='condition.apply';
    const leaf=branch[before?1:0];
    if(!isRecord(leaf)||leaf.primitive!=='damage.combat-application'||!isRecord(leaf.input))return spell;
