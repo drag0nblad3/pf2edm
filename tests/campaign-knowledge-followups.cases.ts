@@ -5,6 +5,8 @@ import {resolveExplorationCheck,resolveExplorationAttempt,resolveKnowledgeFollow
 import {explorationSkillModifier} from '../src/lib/rules/exploration/untrainedImprovisation';
 import {sessionSkillModifiers} from '../src/lib/campaigns/challengeChecks';
 import {familiarSkillSupport} from '../src/lib/rules/exploration/familiarSkillSupport';
+import {borrowFalseCreatureFact,publishedRecallSubject} from '../src/lib/rules/combat/falseRecall';
+import {buildTrueAnswer} from '../src/lib/rules/combat/recallAnswers';
 
 export function verifyKnowledgeFollowups(base:CharacterSheet,trail:ExplorationHotspot){
  const actor={...base,level:3,feats:[{...classifyImportedFeat('Survey Wildlife','Skill',1),publishedFeatSourceId:'feats:tGIXuk0XeWmG04CX'}],skills:{...base.skills,survival:{...base.skills.survival,profRank:4 as const,modifier:10},nature:{...base.skills.nature,profRank:2 as const,modifier:8},society:{...base.skills.society,profRank:2 as const,modifier:8}}};
@@ -32,4 +34,14 @@ export function verifyKnowledgeFollowups(base:CharacterSheet,trail:ExplorationHo
  assert.equal(resolveExplorationAttempt(h,rk,()=>10,18)?.narrative,'Known');
  assert.equal(resolveExplorationAttempt({...h,dubiousFacts:undefined},rk,()=>10,17)?.narrative,'Unknown');
  assert.equal(resolveExplorationAttempt(h,{...rk,actor:{...dubious,feats:[]}},()=>10,17)?.narrative,'Unknown');
+ const creature=publishedRecallSubject('pathfinder-npc-core:PBb2WprHhEIQE9jN')!;
+ const subject:ExplorationHotspot={...h,checkAction:'recall-knowledge-creature',targetTraits:creature.traits,creatureRecall:{sourceId:creature.recallCreatureId!,question:'lowest_save'},dubiousFacts:undefined};
+ const falseText=borrowFalseCreatureFact(creature,'lowest_save')!.text,truth=buildTrueAnswer(creature,'lowest_save',false).text;
+ const ccheck=resolveExplorationCheck(subject,[dubious],dubious.id)!;
+ assert.ok(ccheck);
+ const first=resolveExplorationAttempt(subject,ccheck,()=>5,17)!,second=resolveExplorationAttempt(subject,ccheck,()=>15,17)!;
+ assert.ok(first.narrative.includes(truth+' / '+falseText));assert.ok(second.narrative.includes(falseText+' / '+truth));
+ assert.equal(first.succeeded,false);assert.equal(first.check?.degree,'failure');
+ assert.equal(resolveExplorationAttempt(subject,ccheck,()=>10,7)?.narrative,falseText);
+ assert.equal(resolveExplorationAttempt(subject,ccheck,()=>10,18)?.narrative,'Known');
 }

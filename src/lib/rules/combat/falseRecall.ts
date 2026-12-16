@@ -42,11 +42,14 @@ function abilityText(a:Ability,donorName:string){
  // fabricated rules. The actual published ability name/cost remains valid.
  const clean=a.description.replaceAll('@UUID[','@REF[').replace(/@REF\[[^\]]+\]\{([^}]+)\}/g,'$1')
   .replace(/@REF\[[^\]]+\.Item\.([^\]]+)\]/g,'$1')
+  .replace(/@Damage\[([^\[\]]+)\[([^\]]+)\][^\]]*\]/g,'$1 $2')
+  .replace(/@Check\[([^|\]]+)\|dc:(\d+)([^\]]*)\]/g,(_all:string,save:string,dc:string,flags:string)=>(flags.includes('|basic')?'basic ':'')+label(save)+' DC '+dc)
+  .replace(/\[\[\/act [^\]]+\]\]\{([^}]+)\}/g,'$1')
   .split('\n').join(' ').trim();
  const subject=donorName.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  const description=clean&&!/[@\[\]{}]/.test(clean)?clean.replace(new RegExp(subject,'gi'),'the creature'):undefined;
  const cost=typeof a.actions==='number'?a.actions+'◆':a.actions;
- return a.name+' ('+cost+')'+(description?': '+description:'')+'.';
+ return a.name+' ('+cost+')'+(description?': '+description.replace(/[.]+$/,''):'')+'.';
 }
 /** Every returned claim must be contradicted by the target in the requested
  * category. A changed textual rendering alone does not count. */
