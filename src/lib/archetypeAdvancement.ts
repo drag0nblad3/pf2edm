@@ -5,6 +5,7 @@ import {findDedication} from '../data/archetypes/dedications';
 import {archetypeNaturalWeapons} from './archetypeNaturalWeapons';
 import {reprojectVerifiedDefensiveProfile} from './inventoryArmor';
 import {rogueRacketName} from './rules/integration/sneakAttack';
+import {creatureSizeRank} from './rules/combat/gridGeometry';
 import {permanentPcSwimSpeed} from './rules/combat/waterMovement';
 import {builderAdditionalLores,loreIdentity,additionalLoreRank} from './rules/exploration/skillTrainingFeats';
 import type {CharacterSheet,ProficiencyRank} from '../types/pf2e';
@@ -20,7 +21,7 @@ import {fighterWeaponRankInput} from './campaigns/classAdvancementChoices';
 import {getWeaponSpecializationBonus} from './pf2eClassProgression';
 import {isDniFeat} from './compendium/contentDni';
 import {classifyImportedFeat} from './pf2eCompendium';
-import {createFamiliar,createAnimalCompanion,ANIMAL_COMPANION_PRESETS} from './pf2eCompanions';
+import {createFamiliar,createAnimalCompanion,ANIMAL_COMPANION_PRESETS,rescaleCompanionToLevel} from './pf2eCompanions';
 import {reviewedRecoveryDedication,ownsBattleMedicinePrerequisite} from './rules/imports/archetypeRecovery';
 
 /** Only for the complete, source-bound action-grant roots. Use explicit
@@ -265,13 +266,14 @@ export function applyArchetypeLoreAcquisition(before:CharacterSheet,after:Charac
 /** Fixed level-four familiar grants use the ordinary native companion profile.
  * Mask transformation and spirit-bond activity remain separate mechanics. */
 function familiarFollowUp(feat:CompendiumFeat){
+ if(feat.n==='Familiar Master Dedication'&&feat.sourceId==='feats:4zaU3GlTGMNqLFS8')return 'familiarMaster' as const;
  if(feat.n==='Mask Familiar'&&feat.sourceId==='feats:GByIIkeHN3JWkZIZ')return 'maskFamiliar' as const;
  if(feat.n==='Emissary Familiar'&&feat.sourceId==='feats:GIMHF8VV1KKjuQRE')return 'emissaryFamiliar' as const;
 }
 export function applyArchetypeFamiliarAcquisition(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
  const key=familiarFollowUp(feat);
  if(!key)return after;
- if(before.source!=='builder'||after.source!=='builder'||feat.l!==4||before.level!==after.level||
+ if(before.source!=='builder'||after.source!=='builder'||feat.l!==(key==='familiarMaster'?2:4)||before.level!==after.level||
    before.feats.some(f=>f.publishedFeatSourceId===feat.sourceId)||!ownedArchetypeGrant({...after,side:'pc'},key))return;
  const familiars=(after.companions??[]).filter(c=>c.kind==='familiar');
  if(familiars.length>1)return;
@@ -281,7 +283,7 @@ export function applyArchetypeFamiliarAcquisition(before:CharacterSheet,after:Ch
    if(child.ruleStatus==='custom'||!child.publishedFeatSourceId||isDniFeat(child.name,child.publishedFeatSourceId))return;
    const existing=after.feats.filter(f=>f.name.trim().toLowerCase()==='enhanced familiar');
    if(existing.length)return existing.length===1&&(!existing[0].publishedFeatSourceId||existing[0].publishedFeatSourceId===child.publishedFeatSourceId)?after:undefined;
-   return {...after,feats:[...after.feats,{...child,slot:'Granted by Emissary Familiar'}]};
+   return {...after,feats:[...after.feats,{...child,slot:'Granted by '+feat.n}]};
  }
  const id=after.id+':'+feat.sourceId+':familiar';
  if(after.companions?.some(c=>c.id===id))return;
@@ -313,4 +315,53 @@ export function applySpiritCompanionAcquisition(pc:CharacterSheet,feat:Compendiu
  const id=pc.id+':'+feat.sourceId+':animal';
  if(pc.companions?.some(c=>c.id===id))return;
  return {...pc,companions:[...(pc.companions??[]),{...createAnimalCompanion(record.extra,pc.level,{isMature:false}),id}]};
+}
+
+/** Use the same companion creation and maturation owners as class grants.
+ * Only one active animal is supported until Call Companion can select among
+ * stored inactive companions; never spawn multiple Beastmaster minions. */
+const companionRoots={
+ beastmaster:{name:'Beastmaster Dedication',id:'feats:wdmUH6hdat7jpEWt'},
+ cavalier:{name:'Cavalier Dedication',id:'feats:5Q69PI8jdQVkb1ZT'},
+} as const;
+function animalRoot(feat:CompendiumFeat){
+ return (Object.keys(companionRoots) as (keyof typeof companionRoots)[]).find(k=>feat.n===companionRoots[k].name&&feat.sourceId===companionRoots[k].id&&feat.l===2&&!isDniFeat(feat.n,feat.sourceId));
+}
+export function isAnimalDedicationChoice(feat:CompendiumFeat){return !!animalRoot(feat);}
+export function reviewedCompanionDedication(feat:CompendiumFeat){
+ return isAnimalDedicationChoice(feat)||(familiarFollowUp(feat)==='familiarMaster'&&feat.l===2&&!isDniFeat(feat.n,feat.sourceId));
+}
+export function animalDedicationOptions(pc:CharacterSheet,feat:CompendiumFeat):string[]{
+ const key=animalRoot(feat);
+ if(!key||pc.source!=='builder'||pc.level<2||pc.feats.some(f=>f.name===feat.n||f.publishedFeatSourceId===feat.sourceId)||
+  pc.companions?.some(c=>c.kind==='animal_companion'))return [];
+ const nature=pc.skills.nature?.profRank??0,society=pc.skills.society?.profRank??0;
+ if(nature<2&&(key==='beastmaster'||society<2))return [];
+ return ANIMAL_COMPANION_PRESETS.filter(p=>(p.minLevel??1)<=pc.level&&!p.note?.includes('access')&&!p.note?.includes('Access')&&
+  (key==='beastmaster'||p.isMount&&creatureSizeRank(p.size)>creatureSizeRank(pc.size))).map(p=>p.subtype);
+}
+export function applyAnimalDedicationAcquisition(pc:CharacterSheet,feat:CompendiumFeat,record:CharacterSheet['feats'][number]):CharacterSheet|undefined{
+ const key=animalRoot(feat);
+ if(!key||record.publishedFeatSourceId!==feat.sourceId||!record.slot||!ownedArchetypeGrant({...pc,side:'pc'},key))return;
+ const before={...pc,feats:pc.feats.filter(f=>f.id!==record.id)};
+ if(!record.extra||!animalDedicationOptions(before,feat).includes(record.extra))return;
+ const id=pc.id+':'+feat.sourceId+':animal';
+ if(pc.companions?.some(c=>c.id===id))return;
+ return {...pc,companions:[...(pc.companions??[]),{...createAnimalCompanion(record.extra,pc.level,{isMature:false}),id}]};
+}
+
+function maturityGrant(feat:CompendiumFeat){
+ if(feat.n==='Mature Beastmaster Companion'&&feat.sourceId==='feats:uCElsebJ45ltmZMT'&&feat.l===4)return 'matureBeastmaster' as const;
+ if(feat.n==='Impressive Mount'&&feat.sourceId==='feats:Nxke8WzifQafSa4I'&&feat.l===4)return 'impressiveMount' as const;
+}
+export function isCompanionMaturityFeat(feat:CompendiumFeat){return !!maturityGrant(feat);}
+export function applyArchetypeMaturity(before:CharacterSheet,after:CharacterSheet,feat:CompendiumFeat):CharacterSheet|undefined{
+ const key=maturityGrant(feat);
+ if(!key)return after;
+ if(before.source!=='builder'||after.source!=='builder'||before.level!==after.level||isDniFeat(feat.n,feat.sourceId)||
+    before.feats.some(f=>f.publishedFeatSourceId===feat.sourceId)||!ownedArchetypeGrant({...after,side:'pc'},key))return;
+ const animals=(after.companions??[]).filter(c=>c.kind==='animal_companion'&&!c.purchasedMount);
+ if(animals.length!==1||key==='impressiveMount'&&!animals[0].isMount||!ANIMAL_COMPANION_PRESETS.some(p=>p.subtype===animals[0].subtype))return;
+ const animal=animals[0];
+ return {...after,companions:after.companions?.map(c=>c.id===animal.id?rescaleCompanionToLevel(c,after.level,after.maxHp,after.ac,true):c)};
 }
