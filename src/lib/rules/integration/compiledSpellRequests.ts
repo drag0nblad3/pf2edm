@@ -4,7 +4,8 @@ import type {CastExecutionSelection} from './spellCastResources';
 import type {StrikeGeometry} from './atomicStrike';
 import {primitiveSpellRow} from './primitiveSpellBinding';
 import {resolveSpellArea} from './spellTargeting';
-import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
+import {primitiveEmanationTargets} from './primitiveSpellRecipients';
+import {planAtomicSaveTargets,planReviewedMultiAreaCast} from './atomicSpellTargetPlan';
 export const costs=[1,2,3] as const;
 export const actionId=(cost:number)=>'spell:compiled-effect:'+cost;
 export function compiledEffectSpellRequest(id:string,selection:CastExecutionSelection,targetId:string|readonly string[]):ActionRequest{
@@ -19,6 +20,7 @@ export function compiledAllocatedSpellRequest(id:string,selection:CastExecutionS
 export function compiledAreaSpellRequest(id:string,selection:CastExecutionSelection,aim:{x:number;y:number}|undefined,state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry):ActionRequest|undefined{
  const caster=state.find(a=>a.id===selection.actorId);
  const profile=caster&&primitiveSpellRow(spell,caster,selection.actionCost,selection.programChoice);
+ if(profile?.multiArea)return;
  if(caster&&profile?.terrainOnly){
   if(!aim||!resolveSpellArea(spell,caster,aim,profile.rangeFt,g.encounter,g.tileMap))return;
   const request=compiledEffectSpellRequest(id,selection,[]);
@@ -29,8 +31,25 @@ export function compiledAreaSpellRequest(id:string,selection:CastExecutionSelect
  const request=compiledEffectSpellRequest(id,selection,plan.plan.targets.map(t=>t.id));
  return {...request,choices:{...request.choices,areaAim:aim?{x:aim.x,y:aim.y}:null}};
 }
+export function compiledMultiAreaSpellRequest(id:string,selection:CastExecutionSelection,aims:readonly {x:number;y:number}[],state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry):ActionRequest|undefined{
+ const caster=state.find(a=>a.id===selection.actorId),profile=caster&&primitiveSpellRow(spell,caster,selection.actionCost,selection.programChoice);
+ if(!profile?.multiArea)return;
+ const plan=planReviewedMultiAreaCast(state,selection.actorId,spell,profile.multiArea,aims,g.encounter,g.tileMap);
+ if(!plan.ok||!plan.targetIds.length)return;
+ const request=compiledEffectSpellRequest(id,selection,plan.targetIds);
+ return {...request,choices:{...request.choices,areaAims:aims.map(a=>({x:a.x,y:a.y}))}};
+}
+/** Rebuild the affected roster from geometry and an optional owned exclusion policy. */
+export function compiledEmanationSpellRequest(id:string,selection:CastExecutionSelection,state:readonly Combatant[],spell:SpellEntry,g:StrikeGeometry,excluded?:readonly string[]):ActionRequest|undefined{
+ const caster=state.find(a=>a.id===selection.actorId),profile=caster&&primitiveSpellRow(spell,caster,selection.actionCost,selection.programChoice);
+ if(!caster||!profile?.emanation)return;
+ const ids=primitiveEmanationTargets(state,caster,profile,g,excluded);
+ if(!ids?.length)return;
+ const request=compiledEffectSpellRequest(id,selection,ids);
+ return excluded===undefined?request:{...request,choices:{...request.choices,areaExcludedIds:[...excluded]}};
+}
 export function selectionFor(request:ActionRequest):CastExecutionSelection|undefined{
  const cost=costs.find(c=>actionId(c)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank,programChoice=request.choices?.programChoice;
- if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'&&k!=='areaAim'&&k!=='deliveryId'&&k!=='programChoice'&&k!=='gustingAfter')||programChoice!==undefined&&typeof programChoice!=='string')return;
+ if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'&&k!=='areaAim'&&k!=='areaAims'&&k!=='areaExcludedIds'&&k!=='deliveryId'&&k!=='programChoice'&&k!=='gustingAfter')||programChoice!==undefined&&typeof programChoice!=='string')return;
  return {actorId:request.actorId,optionKey:key,rank,actionCost:cost,...(typeof programChoice==='string'?{programChoice}:{})};
 }

@@ -6,6 +6,8 @@ import {basicTimedBuffCoverageIssues} from '../../compendium/basicTimedBuffSpell
 import type {Combatant,CombatEncounterData,SpellEntry} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import {SeededRandom} from '../core/transactionSupport';
+import {defaultHeadlessDecision} from '../core/actionDecision';
+import type {RandomSource} from '../core/contracts';
 import {initialCombatantSnapshot,previewBasicAction} from './basicCombatActions';
 import {sustainTerrainRequest} from './terrainSustain';
 import {buildCastOptions,type CastOption} from '../spellcasting/castOptions';
@@ -33,6 +35,12 @@ export const SPELL_GREENLIGHT_SEEDS=[3,11,42,2024] as const;
 export interface SpellProbe {key:string;name:string;sourceId?:string;rank:number;casterIndex?:number;kind?:CastOption['kind'];testedModes?:{rank:number;cost:1|2|3;route?:'compiled-effect'|'direct-save'|'area-save';issues:string[]}[];route?:'compiled-effect'|'direct-save'|'area-save';issues:string[]}
 
 const ok=(status:string)=>status==='completed'||status==='disrupted';
+/** Required ordinary decisions are part of the cast, not automation gaps.
+ * Do not silently consume optional reaction or fortune windows here. */
+function settleRequiredChoices(result:ReturnType<typeof executeCompiledEffectSpell>,geometry:StrikeGeometry,random:RandomSource){
+ for(let n=0;n<128&&result.status==='pending'&&result.pending.choices.every(c=>c.decisionLabel!==undefined);n++)result=resumeCompiledEffectSpell(result.snapshot,defaultHeadlessDecision(result.pending,n),result.snapshot.revision,geometry,random);
+ return result;
+}
 
 /** The native route family a spell with no route would need. Drives the
  * blocker ranking (one route contract unlocks every spell of its family). */
@@ -146,7 +154,7 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string):Spel
        const primitiveRequest=primitiveProfile?.area?compiledAreaSpellRequest('greenlight:primitive:'+seed,selection,primitiveProfile.area.type==='emanation'?undefined:{x:foe.x,y:foe.y},primitiveSnapshot.state,resolved,geometry):primitiveProfile?.allocation?compiledAllocatedSpellRequest('greenlight:primitive:'+seed,selection,Array.from({length:primitiveProfile.allocation.count},(_,i)=>i%2?second.id:foe.id)):primitiveProfile?compiledEffectSpellRequest('greenlight:primitive:'+seed,selection,areaIds??(actionTargets?selectedAllies.map(a=>a.id):(bearer||primitiveProfile.row.target==='self')?caster.id:multi?[foe.id,second.id]:vital||primitiveProfile.row.target==='ally'?ally.id:foe.id)):undefined;
        if(primitiveRequest&&previewCompiledEffectSpell(primitiveSnapshot,primitiveRequest,geometry,resolved).allowed){
         route='compiled-effect';
-        const result=executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved);
+        const result=settleRequiredChoices(executeCompiledEffectSpell(primitiveSnapshot,primitiveRequest,primitiveSnapshot.revision,geometry,random,resolved),geometry,random);
         // One-use grants (Guidance, Sure Strike) must leave the grant and its immunity.
         const granted=grantedUseIssue(primitiveProfile!.steps,result.snapshot.state,caster.id,ally.id);
         const runes=runeUpgradeIssue(primitiveProfile!.steps,result.snapshot.state,ally.id);
@@ -218,7 +226,8 @@ export function probeCasterSpells(casterIn:Combatant,programChoice?:string):Spel
          if(pending.status!=='pending'||pending.pending.choices.length!==1||pending.pending.choices[0].actionId!==HERO_POINT){modeIssues.add('probe:spell-attack-hero-point-window-missing');continue;}
          for(const accept of [false,true]){
           const choice=pending.pending.choices[0];
-          const resumed=resumeCompiledEffectSpell(pending.snapshot,{id:'greenlight:hero-decision:'+seed+':'+accept,transactionId:heroRequest.id,windowId:pending.pending.windowId,choiceId:accept?choice.id:null},pending.snapshot.revision,geometry,new SeededRandom(seed+1));
+          const rerollRandom=new SeededRandom(seed+1);
+          const resumed=settleRequiredChoices(resumeCompiledEffectSpell(pending.snapshot,{id:'greenlight:hero-decision:'+seed+':'+accept,transactionId:heroRequest.id,windowId:pending.pending.windowId,choiceId:accept?choice.id:null},pending.snapshot.revision,geometry,rerollRandom),geometry,rerollRandom);
           const after=resumed.status==='completed'?resumed.snapshot.state.find(c=>c.id===caster.id):undefined;
           if(!after||after.heroPoints!==(accept?0:1)||after.actionsRemaining!==caster.actionsRemaining-cost)modeIssues.add('probe:spell-attack-hero-point-'+(accept?'reroll':'decline')+'-settlement');
          }

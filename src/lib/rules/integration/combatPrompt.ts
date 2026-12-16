@@ -66,12 +66,23 @@ export function pendingCombatPrompt(snapshot:RuleSnapshot<Combatant[]>){
  return {transactionId:pending.request.id,windowId:pending.windowId,revision:snapshot.revision,
    reactorId:first.reactorId,reactorName:reactor?.name??'Creature',reactorSide:reactor?.side,
    rootActorName:rootActor?.name??'Creature',actionId:pending.request.actionId,
-   roll,actionLabel,
+   roll,actionLabel,requiredChoice:first.decisionLabel!==undefined,
+   selectedTargetIds:trigger?.type==='action.choice'&&first.actionId==='choice:target-select'?trigger.targetIds:[],
+   targetSelection:first.decisionLabel!==undefined&&pending.choices.some(c=>c.decisionTargetId!==undefined),
    position:rootActor?{x:rootActor.x,y:rootActor.y}:undefined,
-   choices:pending.choices.map(c=>({id:c.id,label:reactionLabel(c,pending.workingState),actionId:c.actionId}))};
+   choices:pending.choices.map(c=>({id:c.id,label:c.decisionLabel??reactionLabel(c,pending.workingState),actionId:c.actionId,targetId:c.decisionTargetId}))};
 }
 /** IDs are bound to the observed window, not to any mutable selected unit. */
 export function combatPromptDecision(prompt:NonNullable<ReturnType<typeof pendingCombatPrompt>>,choiceId:string|null):ReactionDecision{
+ if(choiceId===null&&prompt.requiredChoice)throw Error('Choose an offered action option');
  if(choiceId!==null&&!prompt.choices.some(c=>c.id===choiceId))throw Error('Choice not offered');
  return {id:JSON.stringify([prompt.transactionId,prompt.windowId,choiceId]),transactionId:prompt.transactionId,windowId:prompt.windowId,choiceId};
+}
+
+/** Map clicks are only another presentation of the current offered choice.
+ * Never turn an arbitrary map creature into a new action or target. */
+export function combatPromptTargetChoice(prompt:ReturnType<typeof pendingCombatPrompt>,targetId:string):string|undefined{
+ if(!prompt?.targetSelection||prompt.reactorSide==='enemy')return;
+ const matches=prompt.choices.filter(c=>c.targetId===targetId);
+ return matches.length===1?matches[0].id:undefined;
 }
