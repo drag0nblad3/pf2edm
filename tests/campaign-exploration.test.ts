@@ -430,8 +430,8 @@ import {groupHustleMinutes,settleHustleTravel,sceneTravel,PICK_UP_THE_PACE_SOURC
  assert.deepEqual(settleHustleTravel(240,[slow,qualified,hardy]),{minutes:200,hustleMinutes:40});
  assert.deepEqual(settleHustleTravel(15,[slow,qualified,hardy]),{minutes:7.5,hustleMinutes:7.5});
  assert.deepEqual(settleHustleTravel(.1,[slow,qualified,hardy]),{minutes:.1,hustleMinutes:0});
- const from={id:'departure',type:'exploration',title:'Departure',location:'Lodge',narration:'',hotspots:[]} as const;
- const to={id:'arrival',type:'exploration',title:'Arrival',location:'Trail',narration:'',hotspots:[],travelMinutes:240,hustleFromNodeId:'departure'} as const;
+ const from={id:'departure',type:'exploration',title:'Departure',location:'Lodge',narration:'',hotspots:[],nextNodeId:'arrival'} as const;
+ const to={id:'arrival',type:'exploration',title:'Arrival',location:'Trail',narration:'',hotspots:[],travelMinutes:240,hustleFromNodeId:'departure',nextNodeId:'end'} as const;
  assert.equal(sceneTravel({...from,hotspots:[]},{...to,hotspots:[]},false,false,[slow,qualified,hardy]).minutes,200);
  assert.equal(sceneTravel({...from,hotspots:[]},{...to,hotspots:[],hustleFromNodeId:undefined},false,false,[slow,qualified,hardy]).minutes,240);
  assert.equal(sceneTravel({...from,hotspots:[]},{...to,hotspots:[]},true,false,[slow,qualified,hardy]).hustleMinutes,undefined);
