@@ -6865,6 +6865,72 @@
       "manualFollowups": [
         "Initial voidcap stage conditions only; the disease's subsequent saves, stage progression, Sustain and condition-linked expiration, and exceptional disease eligibility for corporeal organic undead require the shared affliction and sustain owners. Do not treat the initial one-round grants as complete affliction automation."
       ]
+    },
+    {
+      "sourceId": "spells:7tp97g0UCJ9wOrd5",
+      "sourceFingerprint": "d46073aecd456a5b6f8b730a545ac0bc5a5a7e4a14ccadaec463341d26d85ff6",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "melee"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "1",
+              "multiplier": 1
+            }
+          ]
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "sourceId": "1",
+              "multiplier": 2
+            }
+          ]
+        }
+      },
+      "creatureOnly": true,
+      "livingRecipientOnly": true,
+      "manualFollowups": [
+        "This profile is restricted to living creature targets. Withering Grasp's exceptional void damage to constructs, undead and objects, the object Hardness reduction, and the item-specific Shield Block replacement are not bound."
+      ]
+    },
+    {
+      "sourceId": "spells:ilGsyGLGjjIPHbyP",
+      "sourceFingerprint": "4b738854bfe3fb34198497e02da9d0ebe3319e29f85ffe64a4aef3e66513080b",
+      "target": "self",
+      "linkedDefense": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:gX8O0ArQXbEVDUbW",
+          "fingerprint": "a4c68b502f87e6d02d0fb2ae4d45d8497daec10078847c1cc3b6b7f02cec37d2"
+        }
+      ],
+      "excludedDefenseRuleIndices": [
+        1
+      ],
+      "manualFollowups": [
+        "Fire and poison resistance are automated. Physical resistance except silver, including its heightening, requires the shared material-exception defense contract."
+      ]
     }
   ]
 }
