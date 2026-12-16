@@ -15,7 +15,7 @@
  */
 import type { Combatant, SkillKey } from '../types/pf2e';
 
-export type OracleMysteryName = 'Ancestors' | 'Battle' | 'Bones' | 'Cosmos' | 'Flames' | 'Life' | 'Lore' | 'Tempest';
+export type OracleMysteryName = 'Ancestors' | 'Battle' | 'Bones' | 'Cosmos' | 'Flames' | 'Life' | 'Lore' | 'Tempest' | 'Ashes';
 export type CurseboundFeat = 'Whispers of Weakness' | 'Oracular Warning' | 'Nudge the Scales' | 'Foretell Harm';
 
 export interface OracleMystery {
@@ -46,6 +46,8 @@ export const ORACLE_MYSTERIES: Record<OracleMysteryName, OracleMystery> = {
     revelation: 'Brain Drain', feat: 'Whispers of Weakness', curse: { name: 'Curse of Torrential Knowledge', sourceId: 'class-features:XQjR07LkDedC7tkc' }, domains: ['knowledge', 'magic', 'secrecy', 'truth'] },
   Tempest: { sourceId: 'class-features:W9cF7wZztLDb1WGY', skill: 'nature', granted: { 0: 'Electric Arc', 1: 'Thunderstrike', 4: 'Hydraulic Torrent', 6: 'Chain Lightning' },
     revelation: 'Tempest Touch', feat: 'Foretell Harm', curse: { name: 'Curse of Inclement Headwinds', sourceId: 'class-features:LIV2gH3ZUFlu0zu4' }, domains: ['air', 'cold', 'lightning', 'water'] },
+  Ashes: { sourceId: 'class-features:g3HTg0z3doXZZzAV', skill: 'occultism', granted: { 0: 'Ignition', 1: 'Breathe Fire', 2: 'Mist', 6: 'Disintegrate' },
+    revelation: 'Ashen Wind', feat: 'Whispers of Weakness', curse: { name: 'Curse of Creeping Ashes', sourceId: 'class-features:2VclK5CWR1Vz1vqL' }, domains: ['destruction', 'dust', 'fire', 'nothingness'] },
 };
 export const ORACLE_MYSTERY_NAMES = Object.keys(ORACLE_MYSTERIES) as OracleMysteryName[];
 
@@ -157,7 +159,10 @@ export function oracleCursePerceptionModifiers(c: CurseHolder): CurseModifier[] 
   return lore ? [{ source: 'Curse of Torrential Knowledge', type: 'status', value: -lore }] : [];
 }
 export function oracleCurseAttackModifiers(c: CurseHolder, ranged: boolean): CurseModifier[] {
-  return ranged && active(c, 'Tempest') >= 2 ? [{ source: 'Curse of Inclement Headwinds', type: 'circumstance', value: -2 }] : [];
+  if (!ranged) return [];
+  if (active(c, 'Tempest') >= 2) return [{ source: 'Curse of Inclement Headwinds', type: 'circumstance', value: -2 }];
+  if (active(c, 'Ashes') >= 2) return [{ source: 'Curse of Creeping Ashes', type: 'circumstance', value: -2 }];
+  return [];
 }
 
 /** Weaknesses the curse grants, and resistance/immunity types it suppresses. A
@@ -170,6 +175,8 @@ export function oracleCurseDefenses(c: CurseHolder): { weaknesses: { type: strin
   if (battle) { weaknesses.push({ type: 'spells', value: battle >= 3 ? c.level : 2 }); suppressed.push('spells', 'magic'); }
   if (tempest) { weaknesses.push({ type: 'electricity', value: tempest >= 3 ? 5 + c.level : 2 }); suppressed.push('electricity'); }
   if (flames) suppressed.push('fire');
+  const ashes = active(c, 'Ashes');
+  if (ashes) { weaknesses.push({ type: 'fire', value: ashes >= 3 ? 5 + c.level : 2 }); suppressed.push('fire'); }
   return { weaknesses, suppressed };
 }
 
