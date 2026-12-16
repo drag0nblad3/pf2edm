@@ -841,3 +841,49 @@ import {OCEANS_BALM,oceansBalmHealingImmune,oceansBalmResistances} from '../src/
  assert.equal(replay?.route.kind,'native');
  if(replay?.route.kind==='native')assert.equal(replay.route.result.status,'completed');
 }
+
+import {produceStock,produceFull,produceResistance,EAT_PRODUCE} from '../src/lib/rules/integration/freshProduceStock';
+import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:'Wood Gate'});
+ const feat=versatileFeatRecord('Fresh Produce','Class',1);assert.ok(feat.publishedFeatSourceId);
+ const pc={...base,feats:[...base.feats.filter(f=>f.publishedFeatSourceId!==feat.publishedFeatSourceId),feat]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,heldWeaponHands:{},heldItemHands:{},shieldHeld:false,freeHands:2,x:1,y:1,zFt:0,conditions:[]};
+ const g={encounter,tileMap:new Map<string,import('../src/types/pf2e').GridTile>(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,nowSeconds:120};
+ const recipient:import('../src/types/pf2e').Combatant={...actor,id:'produce-ally',className:'Fighter',feats:[],kineticAuraActive:false,x:2,y:1,maxHp:100,currentHp:30,tempHp:0,traits:[],resistances:[],immunities:[]};
+ const state=[actor,recipient];
+ const result=routePlayerSaveAbility(initialCombatantSnapshot(state),'produce-create',actor.id,{kind:'fresh-produce',targetId:recipient.id},g,{next:()=>0});
+ if(result.kind!=='native')throw Error(result.reason);
+ assert.equal(result.result.status,'completed');
+ const created=result.result.snapshot.state,stock=produceStock(created);
+ assert.equal(stock.length,1);assert.equal(stock[0].owner.id,recipient.id);
+ const piece=stock[0].piece;
+ assert.equal(stock[0].owner.currentHp,30);assert.equal(stock[0].owner.heldItemHands?.[piece.id],1);
+ assert.equal(stock[0].owner.freeHands,1);
+ assert.equal(created.find(c=>c.id===actor.id)?.actionsRemaining,2);
+ const expired=advanceCombatOwnedEffects(stock[0].owner,{kind:'turn',actorId:actor.id,boundary:'start'});
+ assert.equal(produceStock([expired]).length,0);assert.equal(expired.heldItemHands?.[piece.id],undefined);assert.equal(expired.freeHands,2);
+ const eaterG={...g,turnOwnerId:recipient.id};
+ const eaten=routePlayerSaveAbility(initialCombatantSnapshot(created),'produce-eat',recipient.id,{kind:'eat-produce',targetId:recipient.id,pieceId:piece.id},eaterG,{next:()=>0.99});
+ if(eaten.kind!=='native')throw Error(eaten.reason);
+ assert.equal(eaten.result.status,'completed');
+ const fed:import('../src/types/pf2e').Combatant=eaten.result.snapshot.state.find(c=>c.id===recipient.id)!;
+ assert.equal(fed.currentHp,44);assert.equal(fed.actionsRemaining,2);assert.equal(fed.freeHands,2);
+ assert.equal(produceStock(eaten.result.snapshot.state).length,0);
+ assert.ok(produceFull(fed,120));assert.equal(produceFull(fed,720),false);
+ assert.deepEqual(produceResistance(fed,120),[{type:'void',value:4}]);assert.equal(produceResistance(fed,720).length,0);
+ const replay=routeNativeDamageRequest(initialCombatantSnapshot(created),{id:'produce-replay',actorId:recipient.id,actionId:EAT_PRODUCE,targetIds:[recipient.id],choices:{pieceId:piece.id}},eaterG,{next:()=>0.99});
+ assert.equal(replay?.route.kind,'native');
+ if(replay?.route.kind==='native')assert.equal(replay.route.result.status,'completed');
+ const noHands={...recipient,heldWeaponHands:{weapon:2 as const},freeHands:0};
+ const dropped=routePlayerSaveAbility(initialCombatantSnapshot([actor,noHands]),'produce-ground',actor.id,{kind:'fresh-produce',targetId:recipient.id},g,{next:()=>0});
+ if(dropped.kind!=='native')throw Error(dropped.reason);
+ assert.equal(dropped.result.status,'completed');
+ const ground=produceStock(dropped.result.snapshot.state)[0];
+ assert.deepEqual(ground.piece.ground,{x:2,y:1,zFt:0});
+ const picked=routePlayerSaveAbility(initialCombatantSnapshot(dropped.result.snapshot.state),'produce-pickup',actor.id,{kind:'pickup-produce',targetId:ground.owner.id,pieceId:ground.piece.id},g,{next:()=>0});
+ if(picked.kind!=='native')throw Error(picked.reason);
+ assert.equal(picked.result.status,'completed');
+ assert.equal(produceStock(picked.result.snapshot.state)[0].owner.id,actor.id);
+ assert.equal(produceStock(picked.result.snapshot.state)[0].piece.ground,undefined);
+}
