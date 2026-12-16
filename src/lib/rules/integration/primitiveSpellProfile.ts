@@ -59,7 +59,7 @@ export function primitiveSpellRow(spell:SpellEntry,caster:Combatant,cost:number,
  }
  if(!isJson(steps)||!Array.isArray(steps))return;
  if(actionTargets&&(spell.targetType!=='singleAlly'||spell.rangeFt!==row.rangeFt||hit.ar?.t!=='emanation'||hit.ar.v!==row.rangeFt||spell.targetCount?.pairwiseWithinFt!==undefined||(cost>1?spell.targetCount?.min!==cost||spell.targetCount.max!==cost:spell.targetCount!==undefined)))return;
- const areaTerrain=row.areaTerrain===true,terrainOnly=areaTerrain&&!('areaTerrainDamage' in row&&row.areaTerrainDamage===true);
+ const areaTerrain=row.areaTerrain===true,terrainOnly=areaTerrain&&!('areaTerrainDamage' in row&&row.areaTerrainDamage===true)&&row.areaConditionOnly!==true;
  if(areaTerrain&&(!area||area.type!=='burst'||spell.targetType!=='aoeBurst'||spell.rangeFt!==row.rangeFt||spell.areaRadiusFt!==area.value||spell.isSpellAttack||spell.targetCount||terrainOnly&&!!(spell.saveType||spell.damageFormula||spell.damageComponents)))return;
  const rawMultiArea='multiArea' in row?row.multiArea:undefined;
  const multiArea=rawMultiArea===undefined?undefined:parseReviewedMultiAreaLayout(rawMultiArea);

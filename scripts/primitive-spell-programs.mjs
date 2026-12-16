@@ -75,7 +75,7 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
    rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank,cost,rangeFt:self?0:rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...(self?{rangeText:''}:rangeMeta),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});continue;
   }
   if(review.balanceSurface===true){rows.push(balanceSurfaceAreaRow(s,review,checkProgram,requireThat));continue;}
-  if(review.areaTerrain&&!review.areaTerrain.initialDamage){rows.push(fixedGroundAreaRow(s,review,checkProgram,requireThat));continue;}
+  if(review.areaTerrain&&!review.areaTerrain.initialDamage){rows.push(fixedGroundAreaRow(s,review,checkProgram,requireThat,saveProgram));continue;}
   if(review.target==='area'&&review.areaConditionOnly===true){
    const area=sys.area,save=sys.defense?.save,ranked=review.rankedSaveBranches,ah=review.areaHeightening;
    const validAreaHeightening=ah&&area?.type==='cone'&&Number.isSafeInteger(ah.rank)&&ah.rank>baseRank&&ah.rank<=10&&Number.isSafeInteger(ah.value)&&ah.value>area.value&&sys.heightening?.type==='fixed'&&JSON.stringify(sys.heightening.levels)===JSON.stringify({[ah.rank]:{area:{type:area.type,value:ah.value}}});

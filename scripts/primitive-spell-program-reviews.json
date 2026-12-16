@@ -6938,6 +6938,93 @@
       "manualFollowups": [
         "Manually trigger traps that react to the weight, movement or position of a Medium creature within the area, including subsequent triggering by regenerated toads. Trap triggering itself is not automated."
       ]
+    },
+    {
+      "sourceId": "spells:xCfOskoogDf9LBlD",
+      "sourceFingerprint": "9aa9fb285ebabb4fbb538f3065da8ec70198b0e2c5ac10ac8cb459a714d701d7",
+      "target": "area",
+      "lastRank": 2,
+      "areaTerrain": {
+        "difficult": true,
+        "initialConditions": true
+      },
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+              "name": "Slowed",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Repeat the Fortitude save at the start of each round; on a success a creature outside the area can spend one action rubbing its eyes to end Dazzled. Heightened rank 3 and above require the published area/range scaling and are not compiled."
+      ]
+    },
+    {
+      "sourceId": "spells:tSosbMsftXcRaQgT",
+      "sourceFingerprint": "0f6550e55bd1948f1c37306e603e6a3497352eedc5aed2dcdbda5ff1f901c215",
+      "target": "area",
+      "lastRank": 3,
+      "areaTerrain": {
+        "difficult": true,
+        "delayedSaves": true
+      },
+      "manualFollowups": [
+        "At the start of each creature's turn in the area, roll Fortitude; failure imposes the published Speed penalty until it leaves, and critical failure also knocks it prone. These entry/exit-linked effects are not automated. Higher-rank area scaling is not compiled."
+      ]
     }
   ]
 }
