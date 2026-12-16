@@ -4,13 +4,39 @@ import {checkCreatureLine} from '../combat/visibility';
 import {ownsFirstThresholdJunction} from './kineticistJunctions';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {refreshScopedEffect,isValidScopedEffect} from '../effects/sourceScopedEffects';
+import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
+import {occupiedSquareKeys,getTileElevationFt} from '../combat/gridGeometry';
 import type {NumericModifier} from '../resolution/modifiers';
+/** A single live aura geometry check, independent of the relationship
+ * policy for the particular junction. Source and recipient never acquire a
+ * permanent defense mutation. */
+export function kineticAuraContains(owner:Combatant,target:Combatant,tiles:Map<string,GridTile>,element:'air'|'earth'|'fire'|'metal'|'water'|'wood'){
+ return !owner.defeated&&owner.currentHp>0&&owner.kineticAuraActive&&!owner.conditions.some(c=>c.name==='Unconscious')&&
+ ownsFirstThresholdJunction(owner,element,'aura')&&!target.defeated&&!target.mergedFamiliar&&
+ (owner.id===target.id||creatureDistanceFt(owner,target)<=10&&!checkCreatureLine(owner,target,tiles).blocked);
+}
+export function kineticAuraDamageDefenses(state:readonly Combatant[],target:Combatant,source:Combatant|undefined,context:DamageSourceContext|undefined,tiles:Map<string,GridTile>,direct:boolean){
+ const traits=new Set(context?.directEffectTraits?.map(t=>t.trim().toLowerCase())??[]);
+ const fire=direct&&source&&source.side!==target.side&&traits.has('fire')&&traits.has('impulse')&&kineticAuraContains(source,target,tiles,'fire')?Math.max(1,Math.floor(source.level/2)):0;
+ const water=Math.max(0,...state.filter(owner=>kineticAuraContains(owner,target,tiles,'water')).map(owner=>Math.floor(owner.level/2)));
+ return {weaknesses:fire?[{type:'fire',value:fire}]:[],resistances:water?[{type:'fire',value:water}]:[]};
+}
+/** Direction-sensitive terrain; evaluate the new footprint squares rather
+ * than painting an unconditional difficult-terrain circle. */
+export function earthAuraDifficultStep(actor:Combatant,from:{x:number;y:number},to:{x:number;y:number},state:readonly Combatant[],tiles:Map<string,GridTile>):boolean{
+ const previous=new Set(occupiedSquareKeys({...actor,...from}));
+ const entered=occupiedSquareKeys({...actor,...to}).filter(k=>!previous.has(k));
+ return state.some(owner=>owner.side!==actor.side&&entered.some(key=>{
+  const [x,y]=key.split(',').map(Number);
+  const next={...actor,x,y,size:'Medium' as const,zFt:getTileElevationFt(x,y,tiles)};
+  const prior={...next,x:x+from.x-to.x,y:y+from.y-to.y,zFt:getTileElevationFt(x+from.x-to.x,y+from.y-to.y,tiles)};
+  return kineticAuraContains(owner,next,tiles,'earth')&&creatureDistanceFt(owner,next)>creatureDistanceFt(owner,prior);
+ }));
+}
 const AIR_AURA='class-features:X11Y3T1IzmtNqGMV:air-aura-turn';
 const WOOD_AURA='class-features:8X8db58vKx21L0Dr:wood-aura-turn';
 export function kineticAuraJunctionReaches(owner:Combatant,target:Combatant,tiles:Map<string,GridTile>,element:'air'|'wood'){
- return !owner.defeated&&owner.currentHp>0&&owner.kineticAuraActive&&!owner.conditions.some(c=>c.name==='Unconscious')&&
- ownsFirstThresholdJunction(owner,element,'aura')&&!target.defeated&&!target.mergedFamiliar&&target.side===owner.side&&
- (owner.id===target.id?element==='air':creatureDistanceFt(owner,target)<=10&&!checkCreatureLine(owner,target,tiles).blocked);
+ return target.side===owner.side&&(owner.id!==target.id||element==='air')&&kineticAuraContains(owner,target,tiles,element);
 }
 /** The recipient's clock owns the acquired benefit; leaving the aura or the
  * source losing its aura later in the turn does not undo the grant. */
