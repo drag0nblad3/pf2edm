@@ -1,3 +1,5 @@
+import {ALLY_REACTION_STRIKE_PREFIX,bindAllyReactionStrike,chooseAllyReactionStrike} from './allyReactionStrike';
+import {initializeCombatants} from '../combat/encounterInitialization';
 import {ownsOpeningDemoralize,settleOpeningDemoralize} from './openingDemoralize';
 import {enemyModifierGreenlightIssues} from './enemyModifierActivity';
 import {STRIKE_SAVE_PREFIX,bindStrikeSave,chooseStrikeSave} from './strikeSaveActivity';
@@ -229,6 +231,36 @@ function openingDemoralizeIssues(actor:Combatant,encounter:CombatEncounterData):
   return [];
  }catch(e){return ['Opening Demoralize probe failed: '+String(e).slice(0,120)];}
 }
+/** Probe the existing production activity with a real co-placed ally.
+ * Never infer a missing allied weapon or invent a second enemy placement. */
+function alliedStrikeActivityIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ const placed=encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
+ if(!placed?.compendiumId)return;
+ const actionId=ALLY_REACTION_STRIKE_PREFIX+JSON.stringify([placed.compendiumId,ability.ruleSlug??monsterAbilityRuleKey(ability)]);
+ const g=arena(encounter).strike;g.turnOwnerId=actor.id;
+ if(!bindAllyReactionStrike(actor,actionId,g))return;
+ const origin:Combatant={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,lastStrikeHit:undefined};
+ const target:Combatant={...probeTarget(origin,2,false),ac:10,size:'Medium',perception:0,skills:{},saves:{fortitude:0,reflex:0,will:0},immunities:[],resistances:[],weaknesses:[]};
+ try{
+  const allies=initializeCombatants([],encounter,[]).filter(c=>c.side===origin.side&&c.id!==origin.id);
+  for(const candidate of allies){
+   const ally:Combatant={...candidate,x:2,y:2,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,reactionAvailable:true};
+   const snapshot=initialCombatantSnapshot([origin,ally,target]);
+   const request=chooseAllyReactionStrike(snapshot,origin.id,'ability-greenlight:allied-strike',g);
+   if(!request||request.actionId!==actionId)continue;
+   const routed=routeNativeDamageRequest(snapshot,request,g,maxRandom);
+   if(routed?.route.kind!=='native'||routed.route.result.status!=='completed')return ['Allied reaction Strike failed to settle'];
+   const {snapshot:after,receipt}=routed.route.result;
+   const owner=after.state.find(c=>c.id===origin.id),reactor=after.state.find(c=>c.id===ally.id);
+   const attacks=receipt.events.filter(e=>e.type==='check.after'&&e.data.kind==='attack');
+   if(owner?.actionsRemaining!==1||owner.attacksThisTurn!==1||reactor?.actionsRemaining!==3||reactor.attacksThisTurn!==0||reactor.reactionAvailable!==false||
+      attacks.length!==2||attacks[0].actorId!==origin.id||attacks[1].actorId!==ally.id)
+    return ['Allied reaction Strike did not settle both attacks and separate costs'];
+   return [];
+  }
+  return ['No legal co-placed allied reaction Strike candidate'];
+ }catch(e){return ['Allied reaction Strike probe failed: '+String(e).slice(0,120)];}
+}
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  const modifier=enemyModifierGreenlightIssues(actor,ability,encounter);
  if(modifier!==undefined)return modifier;
@@ -236,6 +268,8 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(ephemeral)return ephemeralAttackIssues(actor,ability,encounter,ephemeral);
  const healing=authoredEnemyHealingIssues(actor,ability,encounter);
  if(healing!==undefined)return healing;
+ const allyActivity=alliedStrikeActivityIssues(actor,ability,encounter);
+ if(allyActivity!==undefined)return allyActivity;
  const key=monsterAbilityRuleKey(ability);
  if(key==="bandit's-ambush")return openingDemoralizeIssues(actor,encounter);
  if(key==='reactive-strike')return enemyReactiveStrikeIssues(actor,ability,encounter);
