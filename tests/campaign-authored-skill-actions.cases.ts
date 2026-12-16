@@ -399,7 +399,7 @@ for(const context of ['decipher-writing-glimpsed','decipher-writing-sealed'] as 
 // Authored creature Recall Knowledge: actual selected Lore, exact ownership,
 // ordinary typed bonuses and original rolled degree. No change to fixed checks.
 {
- const source=(name:string,category:'Skill'|'Archetype',level:number,id:string)=>({...classifyImportedFeat(name,category,level),publishedFeatSourceId:id,sourceLink:undefined});
+ const source=(name:string,category:'Skill'|'Archetype',level:number,id:string)=>({...classifyImportedFeat(name,category,level),category,publishedFeatSourceId:id,sourceLink:undefined});
  const unmistakable=source('Unmistakable Lore','Skill',2,'feats:XvX1EyxWbbBF32NV');
  const tactical=source('Tactical Acumen','Skill',2,'feats:d2opppdcH19LrAgy');
  const lastwall=source('Lastwall Sentry Dedication','Archetype',2,'feats:bWYnjNa2RknMoibg');
