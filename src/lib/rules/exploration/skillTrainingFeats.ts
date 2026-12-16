@@ -1,3 +1,4 @@
+import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {ownsBamboozlingPerformance} from '../integration/bardFeatures';
 import {deceptiveTacticsPermanentRank} from '../combat/classFeatPassives';
 import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
@@ -152,7 +153,9 @@ export function advanceAdditionalLores(pc:CharacterSheet,toLevel:number,intellig
    const id=loreIdentity(l.name);
    const feat=pc.source==='builder'&&pc.feats.find(f=>additionalLoreChoice(f.name,f.extra)===id&&f.category==='Skill'&&!!f.slot&&!f.isFreeArchetype&&f.sourceBook===lookupCompendiumFeat(skillTrainingFeatNames.additionalLore)?.src&&f.level<=pc.level);
    const necromancerRank=pc.className==='Necromancer'&&id==='undead'&&pc.feats.some(f=>f.category==='Feature'&&f.publishedFeatSourceId==='class-features:kSSD172CQdHmfvoH'&&f.level===1)?(toLevel>=15?8:toLevel>=7?6:toLevel>=3?4:2):0;
-   const rank:ProficiencyRank=necromancerRank?Math.max(l.profRank,necromancerRank) as ProficiencyRank:pc.source==='builder'&&pc.className==='Commander'&&id==='warfare'&&pc.feats.some(f=>f.publishedFeatSourceId==='class-features:2IysodKQuf62jmd7')?Math.max(l.profRank,warfareLoreRank(toLevel)) as ProficiencyRank:(feat||fixed.has(id)&&pc.lores.filter(x=>loreIdentity(x.name)===id).length===1)?Math.max(l.profRank,additionalLoreRank(toLevel)) as ProficiencyRank:l.profRank;
+   const special=pc.source==='builder'&&(id==='loremaster'&&ownedArchetypeGrant({...pc,side:'pc'},'loremaster')||id==='gossip'&&ownedArchetypeGrant({...pc,side:'pc'},'gossipLore'));
+   const expert=!!special&&(id==='gossip'?pc.skills.society?.profRank===8: (['arcana','occultism','religion','society'] as const).some(s=>pc.skills[s]?.profRank===8));
+   const rank:ProficiencyRank=expert?Math.max(l.profRank,4) as ProficiencyRank:necromancerRank?Math.max(l.profRank,necromancerRank) as ProficiencyRank:pc.source==='builder'&&pc.className==='Commander'&&id==='warfare'&&pc.feats.some(f=>f.publishedFeatSourceId==='class-features:2IysodKQuf62jmd7')?Math.max(l.profRank,warfareLoreRank(toLevel)) as ProficiencyRank:(feat||fixed.has(id)&&pc.lores.filter(x=>loreIdentity(x.name)===id).length===1)?Math.max(l.profRank,additionalLoreRank(toLevel)) as ProficiencyRank:l.profRank;
    return {...l,profRank:rank,modifier:l.modifier+intelligenceDelta+(rank>0?toLevel+rank-(l.profRank>0?pc.level+l.profRank:0):0)};
  });
  // Older native sheets can have an unparameterized grant or missing row.

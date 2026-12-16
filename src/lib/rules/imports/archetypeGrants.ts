@@ -25,6 +25,7 @@ const grants={
  undeadSlayer:{feat:undeadSlayer},
  linguist:{feat:{id:'feats:u6SDVWbzHnBBPNMo',name:'Linguist Dedication',level:2}},
  marineMarauder:{feat:{id:'feats:3tddWriePr7etTOt',name:'Marine Marauder Dedication',level:2}},
+ marineCombatTraining:{root:{id:'feats:3tddWriePr7etTOt',name:'Marine Marauder Dedication',level:2},feat:{id:'feats:hNuEmaUjFGOjrhGv',name:'Marine Combat Training',level:4}},
  likeFishInWater:{root:{id:'feats:3tddWriePr7etTOt',name:'Marine Marauder Dedication',level:2},feat:{id:'feats:P38Tl1cM5D0EKdKV',name:'Like a Fish in Water',level:4}},
  multilingualCipher:{root:{id:'feats:u6SDVWbzHnBBPNMo',name:'Linguist Dedication',level:2},feat:{id:'feats:B4nuabUvA1rk7Hej',name:'Multilingual Cipher',level:4}},
  dandy:{feat:dandy},

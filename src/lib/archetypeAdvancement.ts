@@ -148,6 +148,7 @@ function weaponDedicationGrant(feat:CompendiumFeat){
  if(feat.n==='Performative Weapons Training'&&feat.sourceId==='feats:SOG0yVNtiDsaNbIO')return 'performativeWeapons' as const;
  if(feat.n==='Tools of the Trade'&&feat.sourceId==='feats:mRHkGMLecd5aaj2R')return 'toolsOfTheTrade' as const;
  if(feat.n==='Pirate Combat Training'&&feat.sourceId==='feats:i86JRWsFRpfEJnZP')return 'pirateWeapons' as const;
+ if(feat.n==='Marine Combat Training'&&feat.sourceId==='feats:hNuEmaUjFGOjrhGv')return 'marineCombatTraining' as const;
  if(feat.n==='Mauler Dedication'&&feat.sourceId==='feats:AimSmPyiMhJZVZRq')return 'maulerWeapons' as const;
 }
 export function reviewedWeaponDedication(feat:CompendiumFeat){
@@ -159,6 +160,10 @@ function canAcquireArchetypeWeapon(pc:CharacterSheet,feat:CompendiumFeat){
  const preview={...pc,side:'pc' as const,feats:[...pc.feats,candidate]};
  const grant=weaponDedicationGrant(feat)??'vikingWeapons';
  if(grant==='maulerWeapons'&&pc.attributes.str<2)return false;
+ // A familiarity grant from a follow-up is not another dedication. It can
+ // coexist with other acquired proficiency sources; rank projection takes
+ // the highest applicable proficiency rather than stacking bonuses.
+ if(grant==='marineCombatTraining')return pc.source==='builder'&&!!ownedArchetypeGrant(preview,grant);
  return pc.source==='builder'&&!pc.feats.some(f=>/dedication$|weapon proficiency/i.test(f.name)&&((grant==='vikingWeapons'&&f.publishedFeatSourceId==='feats:JuEUNrvsxOYdXeYL'||grant==='performativeWeapons'&&f.publishedFeatSourceId==='feats:Dm0YMEvSY0qg0jA0'||grant==='pirateWeapons'&&f.publishedFeatSourceId==='feats:l1eCHNahsBb7rUkT'||grant==='toolsOfTheTrade'&&f.publishedFeatSourceId==='feats:tKaesXO5nlZ2sspx')?false:true))&&!!ownedArchetypeGrant(preview,grant);
 }
 

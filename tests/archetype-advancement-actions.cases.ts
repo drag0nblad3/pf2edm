@@ -3,7 +3,7 @@ import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {archetypeInnateCaster} from '../src/lib/rules/spellcasting/archetypeInnateCantrips';
 import assert from 'node:assert/strict';
 import type {CharacterSheet,ImportedFeat,Combatant,WeaponAttack} from '../src/types/pf2e';
-import {archetypeWeaponCategory,archetypeWeaponCritical} from '../src/lib/rules/imports/archetypeWeaponRules';
+import {archetypeWeaponCategory,archetypeWeaponCritical,marineThrownRangeExemption} from '../src/lib/rules/imports/archetypeWeaponRules';
 import {strikeLethality} from '../src/lib/rules/combat/statistics';
 import {mundaneWeaponProfile,acquiredMundaneWeapon,advanceAcquiredWeapon} from '../src/lib/inventoryWeapon';
 import {lookupEquipmentByName} from '../src/lib/equipmentCompendium';
@@ -226,6 +226,43 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
   assert.equal(authoredLoreSubstitution({...writing,checkAction:'decipher-writing-sealed'},reader),undefined);
   assert.equal(authoredLoreSubstitution(writing,{...reader,feats:[orthographic]}),undefined);
   assert.ok(!authoredSkillModifiers(writing,{...reader,feats:[cipher]},'society').some(m=>m.source==='feats:B4nuabUvA1rk7Hej'));
+ }
+ // Marine Combat Training uses source-bound weapon familiarity and range rules.
+ {
+  const marine={...classifyImportedFeat('Marine Marauder Dedication','Archetype',2),slot:'Marine root'};
+  const training={...classifyImportedFeat('Marine Combat Training','Archetype',4),slot:'Marine followup'};
+  const owner={level:4,feats:[marine,training]};
+  const harpoon={name:'Harpoon',category:'martial',group:'dart',equipmentSourceId:'equipment:oTQKyZ8Vd2RPzaWK'};
+  const trident={name:'Trident',category:'martial',group:'spear',equipmentSourceId:'equipment:FJrsDoaIXksVjld9'};
+  const spear={name:'Spear',category:'simple',group:'spear',equipmentSourceId:'equipment:tOhoGvmCMw4JpWcS'};
+  const javelin={name:'Javelin',category:'simple',group:'dart',equipmentSourceId:'equipment:JNt7GmLCCVz5BiEI'};
+  for(const w of [harpoon,trident]){
+   assert.equal(archetypeWeaponCategory(owner,w),'simple');
+   assert.equal(archetypeWeaponCategory({...owner,feats:[training]},w),undefined);
+  }
+  const strike=(w:typeof harpoon,isRanged=true)=>({...w,weaponCategory:w.category,isRanged} as WeaponAttack);
+  const actor={...owner,side:'pc',className:'Wizard'} as Combatant;
+  assert.equal(archetypeWeaponCritical(actor,strike(trident)),false);
+  assert.equal(archetypeWeaponCritical({...actor,level:5},strike(trident)),true);
+  for(const w of [harpoon,trident,spear])assert.equal(marineThrownRangeExemption(actor,strike(w)),true);
+  assert.equal(marineThrownRangeExemption(actor,strike(javelin)),false);
+  assert.equal(marineThrownRangeExemption(actor,strike(trident,false)),false);
+  assert.equal(marineThrownRangeExemption({...actor,feats:[training]},strike(trident)),false);
+  const pc={...fighter,source:'builder' as const,level:4,feats:[...fighter.feats,marine]};
+  const slot=advancementFeatSlots(pc.className,4,true)!.findIndex(s=>s.kind==='free-archetype');
+  const picked=acquireAdvancementFeat(pc,{slotIndex:slot,sourceId:'feats:hNuEmaUjFGOjrhGv'},true);
+  assert.ok(picked.ok,JSON.stringify(picked));
+ }
+ // The next sheet-level projection preserves special Lore's expert floor.
+ {
+  const lm={...classifyImportedFeat('Loremaster Dedication','Archetype',2),slot:'Lore root'};
+  const actor={...fighter,source:'builder' as const,level:15,feats:[lm],
+   skills:{...fighter.skills,arcana:{...fighter.skills.arcana,profRank:8 as const}},
+   lores:[{name:'Loremaster Lore',profRank:2 as const,modifier:17+fighter.attributes.int}]};
+  const next=advanceAdditionalLores(actor,16,0);
+  assert.equal(next[0].profRank,4);
+  assert.equal(next[0].modifier,20+fighter.attributes.int);
+  assert.equal(advanceAdditionalLores({...actor,feats:[]},16,0)[0].profRank,2);
  }
  // Every newly checked registry follow-up rejects a same-name forged root.
  {

@@ -8,6 +8,7 @@ type Owner={level:number;feats?:readonly ImportedFeat[];side?:string};
 /** Reviewed MartialProficiency and CriticalSpecialization predicates from
  * Viking Weapon Familiarity. Base-item identity, not entire weapon groups. */
 const weaponRules=[
+ {grant:'marineCombatTraining',bases:['harpoon','trident'],category:'simple',criticalLevel:5},
  {grant:'pirateWeapons',bases:['hatchet','rapier','scimitar','whip'],category:'simple',criticalLevel:5},
  {grant:'performativeWeapons',bases:['bo-staff','dueling-cape','spiked-chain','sword-cane','trident','war-flail','whip'],category:'simple',criticalLevel:6},
  {grant:'vikingWeapons',bases:['battle-axe','hatchet','longsword','shield-boss','shield-spikes','shortsword'],category:'simple',criticalLevel:5},
@@ -60,6 +61,17 @@ export function archetypeWeaponCritical(actor:Combatant,weapon:WeaponAttack):boo
   }
  }
  return matches(actor,source.baseItem).some(r=>actor.level>=r.criticalLevel);
+}
+
+/** The underwater throwing exception is a separate predicate from weapon
+ * proficiency: spear-group weapons qualify, as does the dart-group harpoon.
+ * Require the actual ranged strike and the published thrown weapon source. */
+export function marineThrownRangeExemption(actor:Combatant,weapon:WeaponAttack):boolean{
+ if(!weapon.isRanged||!ownedArchetypeGrant(actor,'marineCombatTraining'))return false;
+ const source=weaponEquipmentSource(weapon);
+ return !!source&&source.group===weapon.group&&source.category===weapon.weaponCategory&&
+  (source.baseItem==='harpoon'||source.group==='spear')&&
+  source.t.some(t=>t==='thrown'||/^thrown-\d+$/.test(t));
 }
 
 export {weaponRules as archetypeWeaponBindings};

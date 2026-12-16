@@ -1,6 +1,7 @@
 import {floodedRiverAttack} from '../../earlyClassFeatures';
 import {classFeatSwimSpeed,ownsStudentOfWater,classFeatSwimEqualsLand,classFeatAthleteSpeedFraction} from './classFeatPassives';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {marineThrownRangeExemption} from '../imports/archetypeWeaponRules';
 import {commanderTrainingSpeed,NAVAL_TRAINING} from '../integration/commanderTacticAuthority';
 import {timedConsumableSwimSpeed,timedConsumableSwimEqualsLand} from '../integration/timedConsumableEffects';
 import {isPrototypeConstruct,isOwnedConstructInnovation,actsOnOwnerTurn} from '../integration/constructCompanion';
@@ -171,7 +172,8 @@ export function aquaticAttackModifiers(attacker:Combatant,target:Combatant,weapo
  if(!throughWater||!['bludgeoning','slashing'].includes(damageType)||inWater&&!weapon.isRanged&&(ownsUnderwaterMarauder(attacker)||floodedRiverAttack(attacker,weapon)||attacker.companionKind==='eidolon'&&attacker.aquaticBreathing==='amphibious'&&weapon.traits?.some(t=>t.trim().toLowerCase()==='unarmed')))return [];
  return [{source:'Aquatic combat',type:'circumstance',value:-2}];
 }
-export function aquaticRangeIncrement(attacker:Combatant,target:Combatant,increment:number|undefined,tiles:Map<string,GridTile>):number|undefined{
+export function aquaticRangeIncrement(attacker:Combatant,target:Combatant,increment:number|undefined,tiles:Map<string,GridTile>,weapon?:WeaponAttack):number|undefined{
+ if(weapon&&submergedWaterFootprint(attacker,tiles)&&marineThrownRangeExemption(attacker,weapon))return increment;
  return increment!==undefined&&(submergedWaterFootprint(attacker,tiles)||submergedWaterFootprint(target,tiles))?increment/2:increment;
 }
 
