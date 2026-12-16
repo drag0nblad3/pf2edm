@@ -7,7 +7,27 @@ import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {ancestralLongevity,agelessSpirit,ancestryPreparedSkillOptions,validAncestryPreparationChoices,preparedAncestryResistances} from '../src/lib/ancestryPreparedChoices';
 import {effectiveExplorationSkillRank,projectExplorationTemporarySkill} from '../src/lib/rules/integration/temporaryMutagenSkills';
 import {resolveSqueeze,squeezeEligibility} from '../src/lib/rules/exploration/squeeze';
+import {skillOutcomeContributions} from '../src/lib/rules/exploration/skillOutcomeRules';
+import {explorationSkillModifier} from '../src/lib/rules/exploration/untrainedImprovisation';
 export function verifyAncestrySkillAccess(lock:ExplorationHotspot,lockActor:CharacterSheet,noviceLock:CharacterSheet){
+const insightFeat={...classifyImportedFeat('Ancestral Insight','Ancestry',1),slot:'Ancestry Feat 1'};
+const insightOwner:CharacterSheet={...lockActor,ancestry:'Azarketi',level:1,feats:[insightFeat],lores:[{name:'Azlanti Lore',modifier:9,profRank:2}],skills:{...lockActor.skills,society:{modifier:0,profRank:0},arcana:{modifier:0,profRank:0},nature:{modifier:0,profRank:0},occultism:{modifier:0,profRank:0},religion:{modifier:0,profRank:0}}};
+const insightScene:ExplorationHotspot={id:'ancestral-history',label:'Ancient ruins',description:'Recall the origin of the ruins',skill:'society',checkAction:'recall-knowledge-ancient-history',isSecret:true,dc:30,alternateLore:{names:['Azlanti Lore'],dc:30},outcomes:{success:'Recognized',failure:'Unknown',criticalFailure:'Misidentified'}};
+const insightCheck=resolveExplorationCheck(insightScene,[insightOwner],'auto')!;
+assert.equal(insightCheck.actionLore?.name,'Azlanti Lore');
+assert.equal(resolveExplorationAttempt(insightScene,insightCheck,()=>1)?.check?.degree,'failure');
+assert.equal(resolveExplorationAttempt(insightScene,{...insightCheck,actor:{...insightOwner,feats:[]}},()=>1)?.check?.degree,'criticalFailure');
+assert.equal(resolveExplorationAttempt(insightScene,{...insightCheck,actionLore:{name:'Other Lore',rank:2}},()=>1)?.check?.degree,'criticalFailure');
+assert.equal(skillOutcomeContributions(insightOwner,'recall-knowledge','lore',2,{loreName:'Alghollthu Lore',rolled:true}).degreeAdjustments[0]?.to,'failure');
+assert.equal(skillOutcomeContributions(insightOwner,'recall-knowledge','lore',2,{loreName:'Azlanti Lore',rolled:false}).degreeAdjustments.length,0);
+const rivethunRoot={...classifyImportedFeat('Rivethun Disciple','Ancestry',1),slot:'Ancestry Feat 1'};
+const rivethun:CharacterSheet={...lockActor,ancestry:'Dwarf',level:1,feats:[rivethunRoot],persistentConditions:[{name:'Clumsy',value:1}],skills:{...lockActor.skills,crafting:{modifier:5,profRank:2},athletics:{modifier:5,profRank:2}}};
+assert.equal(explorationSkillModifier(rivethun,'crafting','repair'),explorationSkillModifier({...rivethun,feats:[]},'crafting','repair')+1);
+assert.equal(explorationSkillModifier(rivethun,'athletics','climb'),explorationSkillModifier({...rivethun,feats:[]},'athletics','climb'));
+const stupefied={...rivethun,persistentConditions:[{name:'Stupefied' as const,value:1}]};
+assert.equal(explorationSkillModifier(stupefied,'athletics','climb'),explorationSkillModifier({...stupefied,feats:[]},'athletics','climb')+1);
+assert.equal(explorationSkillModifier({...rivethun,persistentConditions:[]},'crafting','repair'),explorationSkillModifier({...rivethun,feats:[],persistentConditions:[]},'crafting','repair'));
+
 assert.equal(resolveExplorationCheck(lock,[noviceLock],'auto'),undefined);
 const trailFeat={...classifyImportedFeat('Chemical Trail','Ancestry',5),slot:'Ancestry Feat 5'};
 const surki:CharacterSheet={...lockActor,ancestry:'Surki',level:5,feats:[trailFeat],skills:{...lockActor.skills,survival:{modifier:7,profRank:2}}};
