@@ -71,6 +71,7 @@ export function subclassFeatGrants(className: string, subclassName: string): str
     if (sub.includes('polymath')) return ['Versatile Performance'];
     if (sub.includes('enigma')) return ['Bardic Lore'];
     if (sub.includes('warrior')) return ['Martial Performance'];
+    if (sub==='trickster'||sub==='trickster muse') return ['Bamboozling Performance'];
   }
   if(cls==='investigator') {
     // That's Odd and Pointed Question are DNI (content-dni.json); the methodology
