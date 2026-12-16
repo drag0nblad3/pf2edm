@@ -6,7 +6,7 @@ import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,ReactionDecision} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
 import {dieRollerFromRandom} from '../resolution/checks';
-import {blastElements,blastDamageDice,knownKineticElements,consumeGuidance,guidanceBonus,type BlastElement} from '../../playerRules';
+import {blastElements,blastDamageTypes,blastDamageDice,knownKineticElements,consumeGuidance,guidanceBonus,type BlastElement} from '../../playerRules';
 import {cannotAct,hasCondition,getPf2eDistanceFt3D,checkLineAndCover,getTargetVisibilityState,statusPenalty,statusBonus,getEffectiveAC} from '../../combatEngine';
 import {rollFormula,computeMAP,evaluateDegreeOfSuccess} from '../../pf2eRules';
 import {impulseAttackModifier,elementalBlastDice} from './dedicationCombatEffects';
@@ -22,7 +22,7 @@ const source={id:ELEMENTAL_BLAST,kind:'class',name:'Elemental Blast'} as const;
 function issue(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:StrikeGeometry){
  let a=state.find(a=>a.id===r.actorId);const t=state.find(a=>a.id===r.targetIds[0]),profile=blastElements[c.element];
  if(!a||!t||t.defeated||t.side===a.side||a.side!=='pc'||a.id!==g.turnOwnerId||a.masterCombatantId||!profile||r.targetIds.length!==1||new Set(state.map(x=>x.id)).size!==state.length)return 'Invalid impulse actor or target';
- if(!['melee','ranged'].includes(c.mode)||![1,2].includes(c.cost)||typeof c.channel!=='boolean'||!(profile.types as readonly string[]).includes(c.damageType)||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes(c.element)||impulseAttackModifier(a)===undefined)return 'Invalid elemental choice or acquisition';
+ if(!['melee','ranged'].includes(c.mode)||![1,2].includes(c.cost)||typeof c.channel!=='boolean'||!blastDamageTypes(a,c.element).includes(c.damageType)||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes(c.element)||impulseAttackModifier(a)===undefined)return 'Invalid elemental choice or acquisition';
  if(c.metalType!==undefined&&availableBlastJunction(a,c.element,c.damageType,c.cost,{encounterId:g.encounter.id,round:g.round},c.metalType)!=='metal')return 'Invalid Metal junction selection';
  if(c.channel!==!a.kineticAuraActive||c.channel&&c.cost!==1||a.finisherUsed||cannotAct(a)||hasCondition(a,'Grabbed')||hasCondition(a,'Restrained')||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||a.freeHands===0||!planCombatActionDebit(state,a.id,c.cost,1)||combatActionRestrictions(a,{id:ELEMENTAL_BLAST,traits:['attack','impulse','manipulate']}).length)return 'Impulse action unavailable';
  const move=c.movementJunction;

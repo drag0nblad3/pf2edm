@@ -2,7 +2,7 @@ import {useState} from 'react';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {airJunctionDestinations,waterJunctionPaths,type MovementJunctionChoice} from '../lib/rules/integration/kineticistMovementJunctions';
 import {availableBlastJunction} from '../lib/rules/integration/kineticistJunctions';
-import {blastElements} from '../lib/playerRules';
+import {blastElements,blastDamageTypes} from '../lib/playerRules';
 export function MovementJunctionControls({context}:{context:TacticalBoardViewContext}){
  const [mode,setMode]=useState<'step'|'stride'>('step'),[timing,setTiming]=useState<'before'|'after'>('after'),[destination,setDestination]=useState('');
  const {activeCombatant:a,blastChoice,storedCombatants:state,boardStrikeGeometry,encounter,round,canPay,castElementalBlast}=context;
@@ -27,6 +27,6 @@ export function MovementJunctionControls({context}:{context:TacticalBoardViewCon
     <select aria-label="Air movement timing" className="bg-black/30" value={timing} onChange={e=>{setTiming(e.target.value==='before'?'before':'after');setDestination('');}}><option value="before">Before Blast</option><option value="after">After Blast</option></select>
   </div>:<div>Move the target after a successful Blast.</div>}
   <select aria-label="Junction destination" className="w-full bg-black/30" value={destination} onChange={e=>setDestination(e.target.value)}><option value="">Choose destination</option>{keys.map(k=><option key={k} value={k}>Square {k}</option>)}</select>
-  <div className="flex flex-wrap gap-1">{blastElements[element].types.flatMap(type=>(['melee','ranged'] as const).map(m=><button key={type+m} type="button" disabled={!ready} className="px-2 min-h-[44px] rounded border border-white/20 disabled:opacity-40" onClick={()=>execute(type,m)}>{type} {m} + junction</button>))}</div>
+  <div className="flex flex-wrap gap-1">{blastDamageTypes(a,element).flatMap(type=>(['melee','ranged'] as const).map(m=><button key={type+m} type="button" disabled={!ready} className="px-2 min-h-[44px] rounded border border-white/20 disabled:opacity-40" onClick={()=>execute(type,m)}>{type} {m} + junction</button>))}</div>
  </div>;
 }
