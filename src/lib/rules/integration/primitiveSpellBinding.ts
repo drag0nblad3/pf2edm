@@ -76,9 +76,14 @@ export function recipientBreathing(actor:Combatant):boolean|undefined{
  const physiology=actor.aquaticBreathing??creatureAquaticPhysiology(actor);
  return physiology===undefined?undefined:physiology!=='none';
 }
+/** Only single-recipient attack programs have a shared root ward window. */
+export function supportsNativeSpellAttackWard(profile:BoundPlan,deliveryId?:string):boolean{
+ return profile.row.traits.includes('attack')&&profile.maxTargets===1&&!profile.area&&!profile.emanation&&!profile.areaTerrain&&!profile.linkedRecipient&&!profile.secondaryRecipientId&&!deliveryId;
+}
 export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,target:Combatant,spell:SpellEntry,plan:Debit,profile:BoundPlan,g:StrikeGeometry,deliveryId?:string){
- // Spell attacks have no ward save step yet: a warded target refuses them (fail closed).
- if(profile.row.traits.includes('attack')){const ward=attackWardIssue(state,caster.id,target.id,attackWardTurnId(g.round,g.turnOwnerId),false);if(ward)return ward;}
+ // Single-recipient spell attacks use the same ward save owner as Strikes.
+ // Other attack programs still fail closed rather than ignoring the ward.
+ if(profile.row.traits.includes('attack')){const ward=attackWardIssue(state,caster.id,target.id,attackWardTurnId(g.round,g.turnOwnerId),supportsNativeSpellAttackWard(profile,deliveryId));if(ward)return ward;}
  if(profile.row.areaBreathingOnly===true&&recipientBreathing(target)===undefined)return 'Unknown recipient respiration';
  if(('conditionalDice' in profile.row||profile.row.areaTraitPersistent===true||!!profile.row.areaWorseSaveTraits)&&(!Array.isArray(target.traits)||!target.traits.every(t=>typeof t==='string')))return 'Unknown recipient traits';
  if(profile.row.lightCounteraction==='ray'){try{planRayLightCounteract(state,caster,target,g.lightSources,g.tileMap);}catch(e){return e instanceof Error?e.message:String(e);}}
