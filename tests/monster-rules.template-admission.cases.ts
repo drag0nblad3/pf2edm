@@ -10,9 +10,9 @@ import {exactPublishedRangedPlacement} from '../src/lib/rules/integration/strike
 import {PUBLISHED_MONSTER_SAVE_PREFIX} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
 import {rollFormula} from '../src/lib/pf2eRules';
 
-const templateFixture=(root:string,template:'none'|'elite')=>{
- const placed=instantiateCreature({compendiumId:root,id:'template-owner',spawnX:1,spawnY:2,template});
- const enc={...defenseEncounter('Guard'),gridWidth:16,gridHeight:16,enemies:[placed]};
+const templateFixture=(root:string,template:'none'|'elite'|'weak',selected=false)=>{
+ const placed=instantiateCreature({compendiumId:root,id:'template-owner',spawnX:1,spawnY:2,template:selected?'none':template});
+ const enc={...defenseEncounter('Guard'),gridWidth:16,gridHeight:16,enemies:[placed],...(selected?{creatureTemplates:{[placed.id]:template}}:{})};
  const actor=initializeCombatants([],enc,[]).find(c=>c.side==='enemy')!;
  const g={encounter:enc,tileMap:buildTileMap([]),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,defensiveWindows:true,outcomeWindows:true};
  return {enc,actor,g};
@@ -130,3 +130,32 @@ for(const root of [
  assert.equal(ac(a,already).ac,ac(a,target).ac);
 }
 console.log('Published Terrain Advantage: source ownership, attacker-local AC, terrain, water, Swim Speed and ancestry exclusion.');
+
+import {bindStrikeSave,STRIKE_SAVE_PREFIX} from '../src/lib/rules/integration/strikeSaveActivity';
+import {FILTH_WAVE_ACTION,bindPublishedPenaltySave} from '../src/lib/rules/integration/publishedPenaltySave';
+{
+ const root='pathfinder-npc-core:liMzj39g48s8ZtIf';
+ const id=STRIKE_SAVE_PREFIX+JSON.stringify([root,'concussive-shot']);
+ for(const template of ['none','weak','elite'] as const)for(const selected of [false,true]){
+  const {actor,g}=templateFixture(root,template,selected);
+  const bound=bindStrikeSave(actor,id,g);
+  assert.ok(bound,template+' '+selected+' sniper');
+  const delta=template==='elite'?2:template==='weak'?-2:0;
+  assert.equal(bound.dc,21+delta);
+  assert.equal(bound.weapon.attackBonus,templateFixture(root,'none').actor.weapons.find(w=>w.id===bound.weapon.id)!.attackBonus+delta);
+  assert.equal(bindStrikeSave({...actor,level:actor.level+1},id,g),undefined);
+  assert.equal(bindStrikeSave({...actor,abilities:actor.abilities?.filter(v=>v.name!=='Concussive Shot')},id,g),undefined);
+ }
+ for(const template of ['none','weak','elite'] as const)for(const selected of [false,true]){
+  const {actor,g}=templateFixture('pathfinder-monster-core:9InGpxq5xbbHaL9f',template,selected);
+  const bound=bindPublishedPenaltySave(actor,FILTH_WAVE_ACTION,g);
+  assert.ok(bound,template+' '+selected+' ooze');
+  const delta=template==='elite'?2:template==='weak'?-2:0;
+  assert.equal(bound.dc,17+delta);
+  assert.equal(bound.damage[0].formula,delta>0?'1d4+4':delta<0?'1d4-4':'1d4');
+  assert.deepEqual(bound.timedPenalty,bindPublishedPenaltySave(templateFixture('pathfinder-monster-core:9InGpxq5xbbHaL9f','none').actor,FILTH_WAVE_ACTION,templateFixture('pathfinder-monster-core:9InGpxq5xbbHaL9f','none').g)?.timedPenalty);
+  assert.equal(bindPublishedPenaltySave({...actor,level:actor.level+1},FILTH_WAVE_ACTION,g),undefined);
+  assert.equal(bindPublishedPenaltySave({...actor,abilities:[]},FILTH_WAVE_ACTION,g),undefined);
+ }
+}
+console.log('Campaign ooze and sniper: baked and selected template admission and exact source rejection.');
