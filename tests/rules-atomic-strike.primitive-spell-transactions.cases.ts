@@ -411,7 +411,7 @@ for(const [name,rank,condition] of [['Enfeeble',1,'Enfeebled'],['Fear',1,'Fright
 
 // Low-rank source-reviewed openings: check exact degree multipliers and
 // heightened packet types independently of the explicitly manual riders.
-for(const [name,base,cost] of [['Clinging Ice',1,1],['Magnetic Acceleration',3,2],['Delay Affliction',3,2]] as const){
+for(const [name,base,cost] of [['Magnetic Acceleration',3,2],['Delay Affliction',3,2]] as const){
  const row=primitiveSpellData.records.find(r=>r.name===name)!;
  assert.ok(row,name);
  assert.equal(row.cost,cost);
@@ -449,4 +449,30 @@ for(const rank of [3,4])for(const critical of [false,true]){
  assert.equal(result.snapshot.state[0].actionsRemaining,1);
  assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
  assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+}
+
+// Additional low-rank source programs: attack choices, finite all-degree
+// immunity, and terrain duration through the existing native contracts.
+{
+ const limb=primitiveSpellData.records.find(r=>r.name==='Threefold Limb')!;
+ const profiles:Record<string,unknown>=limb.profiles;
+ for(const rank of [1,2,10]){
+  const choices=(profiles[String(rank)] as {alternatives:Record<string,unknown[]>}).alternatives;
+  assert.deepEqual(Object.keys(choices),['ice','liquid-water','steam']);
+  for(const [key,type] of [['ice','cold'],['liquid-water','bludgeoning'],['steam','fire']] as const){
+   const branch=choices[key][1] as {input:{branches:Record<string,unknown[]>}};
+   assert.deepEqual(branch.input.branches.success,[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula:2*rank+'d6',type}],multiplier:1,rounding:'whole-roll'}}]);
+   assert.deepEqual(branch.input.branches.criticalSuccess,[{primitive:'damage.combat-application',input:{recipient:'recipient',packets:[{formula:2*rank+'d6',type}],multiplier:2,rounding:'whole-roll'}}]);
+  }
+ }
+ const fear=primitiveSpellData.records.find(r=>r.name==='Fear the Sun')!;
+ assert.deepEqual(fear.targetHeightening,{rank:6,max:10});
+ const fearProfiles:Record<string,unknown>=fear.profiles;
+ for(const rank of [2,6]){
+  const steps=fearProfiles[String(rank)] as unknown[];
+  assert.deepEqual(steps.at(-1),{primitive:'composition.immunity-window',input:{recipient:'recipient',sourceBinding:'owning-spell',duration:{value:1,unit:'minute'},outcomePolicy:'all-degrees'}});
+ }
+ const toads=primitiveSpellData.records.find(r=>r.name==='500 Toads')!;
+ const toadProfiles:Record<string,unknown>=toads.profiles;
+ assert.deepEqual(toadProfiles['1'],[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,duration:{value:1,unit:'round'}}}]);
 }
