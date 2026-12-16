@@ -17,7 +17,7 @@ import {nominalDamageMean} from '../resolution/damageFormula';
 import {checkedDie,type DieRoller} from '../resolution/checks';
 
 export const persistentDamageType=(condition:ConditionInstance)=>canonicalDamageType(condition.damageType??'bleed');
-const multiplier=(c:ConditionInstance)=>c.persistentMultiplier===undefined?1:c.persistentMultiplier===0.5?0.5:undefined;
+const multiplier=(c:ConditionInstance)=>c.persistentMultiplier===undefined?1:c.persistentMultiplier===0.5||c.persistentMultiplier===2?c.persistentMultiplier:undefined;
 const scaled=(c:ConditionInstance,amount:number)=>Math.max(0,Math.floor(amount*(multiplier(c)??0)));
 
 /** Persistent damage is a separate condition per damage type, not per

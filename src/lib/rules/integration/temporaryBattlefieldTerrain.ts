@@ -44,6 +44,8 @@ export interface TemporaryTerrainGrant {
  readonly sourceTraits?:readonly string[];
  readonly duration:TurnDuration;
  readonly sustain?:TerrainSustainWindow;
+ readonly heightFt?:number;
+ readonly snow?:true;
 }
 export const TERRAIN_SUSTAIN_CHANGE='terrain.sustain';
 const exactKeys=(v:unknown,keys:string[])=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
@@ -54,7 +56,7 @@ const types=['acid','bludgeoning','cold','electricity','fire','force','mental','
 const validDamage=(d:TerrainDamagePolicy|undefined)=>!d||isReviewedAmountFormula(d.formula)&&types.includes(d.type)&&['enter-square','enter-area','start-turn','end-turn','enter-area-or-start-turn','sustain'].includes(d.trigger)&&(!d.save||d.save.basic===true&&['fortitude','reflex','will'].includes(d.save.statistic));
 const validBalance=(b:TerrainBalancePolicy|undefined)=>!b||isRecord(b)&&Object.keys(b).length===2&&b.statistic==='reflex'&&b.alternativeSkill==='acrobatics';
 const validSustain=(g:{damage?:TerrainDamagePolicy;sustain?:TerrainSustainWindow;difficult:boolean;balance?:TerrainBalancePolicy})=>g.sustain===undefined?g.damage?.trigger!=='sustain':
- g.damage?.trigger==='sustain'&&!!g.damage.save&&!g.difficult&&!g.balance&&isRecord(g.sustain)&&Object.keys(g.sustain).length===2&&(g.sustain.remainingEnds===1||g.sustain.remainingEnds===2)&&typeof g.sustain.spent==='boolean';
+ (g.damage?.trigger==='sustain'&&!!g.damage.save||g.damage?.trigger==='enter-square'&&!g.damage.save)&&!g.difficult&&!g.balance&&isRecord(g.sustain)&&Object.keys(g.sustain).length===2&&(g.sustain.remainingEnds===1||g.sustain.remainingEnds===2)&&typeof g.sustain.spent==='boolean';
 const needsDC=(p:{damage?:TerrainDamagePolicy;balance?:TerrainBalancePolicy})=>!!p.damage?.save||!!p.balance;
 const inside=(c:{x:number;y:number},b:Board)=>int(c.x)&&int(c.y)&&c.x>=0&&c.y>=0&&c.x<b.gridWidth&&c.y<b.gridHeight;
 /** Snapshot the target footprint and all adjacent ground cells, clipped to legal board cells. */
@@ -94,14 +96,14 @@ export function bindTemporaryTerrain(policy:TemporaryTerrainPolicy,owner:{id:str
 function validateRoster(grants:readonly TemporaryTerrainGrant[],board:Board){
  if(new Set(grants.map(g=>g.id)).size!==grants.length||grants.some(g=>!validId(g.id)||!validId(g.sourceId)||!validId(g.originId)||g.encounterId!==board.id||
    !isValidEffectDuration(g.duration)||g.duration.kind!=='turns'||g.duration.remaining>600||typeof g.difficult!=='boolean'||!g.difficult&&!g.damage&&!g.balance||
-   !validDamage(g.damage)||!validBalance(g.balance)||!validSustain(g)||!validTraits(g.sourceTraits)||(needsDC(g)?!validDC(g.saveDC):g.saveDC!==undefined)||!g.cells.length||g.cells.length>512||
+   !validDamage(g.damage)||!validBalance(g.balance)||!validSustain(g)||g.heightFt!==undefined&&(g.sourceId!=='kineticist:scorching-column'||g.heightFt!==30)||g.snow!==undefined&&(g.snow!==true||g.sourceId!=='kineticist:winters-clutch'||!g.difficult||!!g.damage)||!validTraits(g.sourceTraits)||(needsDC(g)?!validDC(g.saveDC):g.saveDC!==undefined)||!g.cells.length||g.cells.length>512||
    g.cells.some(c=>!inside(c,board)||!Number.isFinite(c.elevationFt))||new Set(g.cells.map(c=>tileKey(c.x,c.y))).size!==g.cells.length))
   throw Error('Invalid temporary terrain roster');
 }
 function contacts(grant:TemporaryTerrainGrant,actor:Footprint,tiles:Map<string,GridTile>):TemporaryTerrainCell[]{
  const occupied=new Set(footprintCells(actor).map(c=>tileKey(c.x,c.y)));
  const elevation=actor.zFt??getTileElevationFt(actor.x,actor.y,tiles);
- return grant.cells.filter(c=>occupied.has(tileKey(c.x,c.y))&&c.elevationFt===elevation&&getTileElevationFt(c.x,c.y,tiles)===c.elevationFt&&tiles.get(tileKey(c.x,c.y))?.terrain!=='wall');
+ return grant.cells.filter(c=>occupied.has(tileKey(c.x,c.y))&&(grant.heightFt?elevation>=c.elevationFt&&elevation<c.elevationFt+grant.heightFt:c.elevationFt===elevation)&&getTileElevationFt(c.x,c.y,tiles)===c.elevationFt&&tiles.get(tileKey(c.x,c.y))?.terrain!=='wall');
 }
 export type TerrainContactEvent={readonly kind:'turn-end'|'turn-start'|'sustain';readonly actor:Footprint&{id:string}}|
  {readonly kind:'movement-entry';readonly actor:Footprint&{id:string};readonly previous:Footprint};
@@ -238,6 +240,14 @@ export function validateCombatTerrainHistory(state:readonly Combatant[],receipts
     grant.originId!==d.originId||grant.sourceId!==change.source.id||change.source.kind!=='spell'||
     (area?change.entityId!==d.originId||!isRecord(aim)||!int(aim.x)||!int(aim.y)||!inside({x:aim.x,y:aim.y},board):d.anchor!==undefined||!receipt.request.targetIds.includes(change.entityId))||
     grant.id!==JSON.stringify(area?[d.transactionId,d.effectId]:[d.transactionId,d.effectId,change.entityId])||change.id!==grant.id+':terrain')throw Error('Invalid terrain cast history');
+   active=[...active,grant];validateRoster(active,board);
+  }else if(change.type==='ability.impulse-terrain'){
+   const grant=change.data.terrainGrant as unknown as TemporaryTerrainGrant;
+   const snow=receipt.request.actionId==='kineticist:winters-clutch',column=receipt.request.actionId==='kineticist:scorching-column';
+   if(receipt.status!=='completed'||!snow&&!column&&receipt.request.actionId!=='kineticist:tremor'||change.source.id!==receipt.request.actionId||change.source.kind!=='feat'||
+    change.entityId!==receipt.request.actorId||change.id!==receipt.request.id+':impulse-terrain'||!isRecord(grant)||grant.id!==JSON.stringify([receipt.request.id,snow?'snow-terrain':column?'column-terrain':'tremor-terrain'])||
+    grant.sourceId!==change.source.id||grant.originId!==change.entityId||grant.difficult===column||grant.balance!==undefined||grant.saveDC!==undefined||(!column&&(grant.damage!==undefined||grant.sustain!==undefined||grant.heightFt!==undefined))||column&&(grant.damage?.trigger!=='enter-square'||grant.damage.type!=='fire'||grant.heightFt!==30||grant.sustain?.remainingEnds!==2||!grant.sustain.spent)||snow!==(grant.snow===true)||
+    grant.duration.kind!=='turns'||grant.duration.actorId!==grant.originId||grant.duration.boundary!==(column?'end':'start')||grant.duration.remaining!==(column?10:snow?600:1))throw Error('Invalid impulse terrain history');
    active=[...active,grant];validateRoster(active,board);
   }else if(Object.hasOwn(change.data,'terrainGrant')){
    const d=change.data,grant=d.terrainGrant as unknown as TemporaryTerrainGrant,choice=receipt.request.choices?.thrall;

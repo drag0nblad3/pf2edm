@@ -1,6 +1,8 @@
 import {enemyUnlistedSkillBase} from './actorAttributes';
 import {mountainMovementDefense} from './monkFeatRules';
 import {activeClassStance} from '../../earlyClassFeatures';
+import {kineticistSkillJunctionModifiers} from '../integration/kineticistSkillJunctions';
+import {metalAuraAttackModifiers} from '../integration/kineticistAuraJunctions';
 import {lowHpSkillModifiers,unnaturalWildernessStealthDefense} from '../exploration/lowLevelSkillFeats';
 import {investigationCheckModifier,investigationSaveModifiers} from '../integration/investigatorLead';
 import {creatureSkillModifiers,forebearModifiers,feyTrackerModifiers} from './creatureContextClassFeats';
@@ -111,6 +113,7 @@ export function resolveCombatSkillCheck(
   const {base:rawBase,candidates}=combatStatisticCandidates(c,skill,[
     ...combatConditionCandidates(c,skillPenaltyTag(skill)),
     ...timedConsumableSkillModifiers(c.conditions,skill,actionScope??action),
+    ...kineticistSkillJunctionModifiers(c,skill),
     ...((skill==='athletics'||skill==='acrobatics')&&(actionScope??action)==='escape'?monsterContextCheckModifiers(c,'escape'):[])
   ],[
     ...extra,
@@ -284,7 +287,7 @@ export function getEffectiveAttackBonus(
   weapon: WeaponAttack,
   target: Combatant | null,
   overrideAttacksThisTurn?: number,
-  opts?: { tileMap?:Map<string,GridTile>; damageTypeChoice?:string; ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; effectClock?:CompiledEffectClockContext; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[]; nonlethal?: boolean; mapCandidates?:Parameters<typeof computeMAP>[3]; modifierAdjustments?:readonly NumericModifierAdjustment[]; baseStatistic?:{sourceId:string;total:number;attribute:NonNullable<WeaponAttack['attackAttribute']>} }
+  opts?: { tileMap?:Map<string,GridTile>; combatants?:readonly Combatant[]; damageTypeChoice?:string; ignoreCircumstancePenalties?: boolean; attackAttributeOverride?: WeaponAttack['attackAttribute']; includeGuidance?: boolean; effectClock?:CompiledEffectClockContext; weaponHistoryTurnId?:string; extraModifiers?: readonly NumericModifier[]; nonlethal?: boolean; mapCandidates?:Parameters<typeof computeMAP>[3]; modifierAdjustments?:readonly NumericModifierAdjustment[]; baseStatistic?:{sourceId:string;total:number;attribute:NonNullable<WeaponAttack['attackAttribute']>} }
 ) {
   weapon=effectiveShieldWeapon(attacker,weapon);
   const alternate=opts?.baseStatistic;
@@ -303,6 +306,7 @@ export function getEffectiveAttackBonus(
   const candidates:NumericModifier[]=[
     ...owned.candidates,
     ...kickback.attack,
+    ...(opts?.tileMap&&opts.combatants?metalAuraAttackModifiers(attacker,weapon,opts.combatants,opts.tileMap):[]),
     ...projectedDexItem,
     ...timedConsumableWeaponAttackDrawbacks(attacker.conditions),
     ...(target&&opts?.tileMap?aquaticAttackModifiers(attacker,target,weapon,opts.tileMap,opts.damageTypeChoice):[]),
