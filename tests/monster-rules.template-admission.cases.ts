@@ -371,3 +371,14 @@ for(const template of ['none','weak','elite'] as const){
   assert.deepEqual(abilityGreenlightIssues(mitflit.actor,ability,mitflit.enc),[name==='Self-Loathing'?'Noncombat social action settlement not verified':'Combat damage trigger verified; narrative torment trigger remains unsupported']);
  }
 }
+
+for(const template of ['none','weak','elite'] as const){
+ const enc={...defenseEncounter('Guard'),gridWidth:16,gridHeight:16,enemies:[
+  instantiateCreature({compendiumId:'pathfinder-npc-core:XrXTfNGxEWLE9Qqb',id:'command-bosun',spawnX:1,spawnY:1,template}),
+  instantiateCreature({compendiumId:'pathfinder-npc-core:Aktz95gNNzfAiTzk',id:'command-ally',spawnX:2,spawnY:1}),
+ ]};
+ const actor=initializeCombatants([],enc,[]).find(c=>c.sourceEnemyId==='command-bosun')!;
+ const ability=actor.abilities!.find(a=>a.name==="Bosun's Command")!;
+ assert.ok(ability);
+ assert.deepEqual(abilityGreenlightIssues(actor,ability,enc),['Audibility across obstruction remains unsupported']);
+}

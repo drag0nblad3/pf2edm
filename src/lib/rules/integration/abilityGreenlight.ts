@@ -4,7 +4,10 @@ import {ownsOpeningDemoralize,settleOpeningDemoralize} from './openingDemoralize
 import {enemyModifierGreenlightIssues} from './enemyModifierActivity';
 import {STRIKE_SAVE_PREFIX,bindStrikeSave,chooseStrikeSave} from './strikeSaveActivity';
 import {enemyEphemeralAbilityFamily} from '../imports/enemyEphemeralOffGuard';
-import {getEffectiveAC,getEffectiveSave,resolveWillDefenseDC} from '../combat/statistics';
+import {getEffectiveAC,getEffectiveSave,resolveWillDefenseDC,getEffectiveAttackBonus} from '../combat/statistics';
+import {movementAllowanceFt} from '../combat/reachability';
+import {tickConditionDurations} from '../combat/conditionState';
+import {bosunCommandRequest,bosunCommandIssue,chooseBosunCommand,BOSUN_COMMAND} from './bosunCommand';
 import {ordinaryDemoralizeEligible,resolveDemoralizeCheck,settleDemoralize} from './combatDemoralize';
 import {applyCombatDamage} from './combatDamage';
 import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
@@ -317,6 +320,45 @@ function damageHistoryIssues(actor:Combatant,ability:EnemyAbility,encounter:Comb
   return ['Combat damage trigger verified; narrative torment trigger remains unsupported'];
  }catch(e){return ['Damage history probe failed: '+String(e).slice(0,120)];}
 }
+/** Verify the existing command transaction on an actual co-placed ally.
+ * The ordinary auditory route is bounded by established line of effect. */
+function commandIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
+ if(actor.abilities?.filter(v=>v.name===ability.name&&v.description===ability.description&&v.actions===ability.actions).length!==1)return ['Exact command occurrence unavailable'];
+ const g=arena(encounter);g.strike.turnOwnerId=actor.id;
+ const a:Combatant={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,abilityResources:undefined};
+ const clock={encounterId:encounter.id,round:1};
+ try{
+  const ally=initializeCombatants([],encounter,[]).filter(c=>c.id!==a.id&&c.side===a.side).map(c=>({...c,x:2,y:1,zFt:0,conditions:[],attacksThisTurn:0})).find(c=>c.weapons.some(w=>!w.isRanged)&&!bosunCommandIssue(a,c,'attack',clock,g.tileMap));
+  if(!ally)return ['No eligible co-placed command recipient'];
+  const w=ally.weapons.find(w=>!w.isRanged)!;
+  const attack=(c:Combatant)=>getEffectiveAttackBonus(c,w,null,0).bonus;
+  const speed=(c:Combatant)=>movementAllowanceFt(c,[a,c],'stride');
+  const target:Combatant={...probeTarget(a,3,false),size:'Medium',saves:{fortitude:0,reflex:0,will:0},skills:{},perception:0,immunities:[]};
+  const issues=new Set<string>();
+  for(const mode of ['attack','speed'] as const){
+   const start=initialCombatantSnapshot([a,ally]);
+   const request=bosunCommandRequest('command-greenlight:'+mode,a.id,ally.id,mode);
+   const run=dispatchCombatAction(start,request,0,g,midRandom);
+   if(run.route.route!=='resolver'||run.route.result.status!=='completed'){issues.add(mode+': native command unavailable');continue;}
+   const owner=run.snapshot.state.find(c=>c.id===a.id)!,received=run.snapshot.state.find(c=>c.id===ally.id)!;
+   const name=mode==='attack'?'Bosun Command Attack':'Bosun Command Speed';
+   const effect=received.conditions.find(c=>c.name===name);
+   if(owner.actionsRemaining!==2||owner.attacksThisTurn!==0||owner.abilityResources?.entries.find(e=>e.key===BOSUN_COMMAND)?.lastRound!==1||
+      effect?.durationRounds!==1||effect.expiresOnId!==ally.id||effect.expiresAt!=='end')issues.add(mode+': cost, ledger or duration differs');
+   if(attack(received)-attack(ally)!==(mode==='attack'?2:0)||speed(received)-speed(ally)!==(mode==='speed'?10:0))issues.add(mode+': shared statistic contribution differs');
+   if(!bosunCommandIssue(owner,ally,mode,clock,g.tileMap)||bosunCommandIssue(owner,ally,mode,{...clock,round:2},g.tileMap))issues.add(mode+': frequency boundary differs');
+   const tick=(state:Combatant[],ids:string[])=>tickConditionDurations(state,ids,'end').combatants;
+   const afterOrigin=tick(run.snapshot.state,[a.id]);
+   if(!afterOrigin.find(c=>c.id===ally.id)?.conditions.some(c=>c.name===name)||tick(afterOrigin,[ally.id]).find(c=>c.id===ally.id)?.conditions.some(c=>c.name===name))issues.add(mode+': recipient turn expiration differs');
+  }
+  if(chooseBosunCommand(a,[a,ally,target],clock,g.tileMap)?.mode!=='attack'||chooseBosunCommand(a,[a,ally],clock,g.tileMap)?.mode!=='speed')issues.add('Tactical attack/speed selection differs');
+  for(const invalid of [{...ally,languages:[]},{...ally,side:'pc' as const},{...ally,conditions:[{name:'Deafened' as const}]}])if(!bosunCommandIssue(a,invalid,'attack',clock,g.tileMap))issues.add('Invalid command recipient admitted');
+  if(!bosunCommandIssue({...a,abilities:[]},ally,'attack',clock,g.tileMap))issues.add('Unowned command admitted');
+  // Obstructed sound propagation is not currently modeled.
+  issues.add('Audibility across obstruction remains unsupported');
+  return [...issues];
+ }catch(e){return ['Command probe failed: '+String(e).slice(0,120)];}
+}
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  const modifier=enemyModifierGreenlightIssues(actor,ability,encounter);
  if(modifier!==undefined)return modifier;
@@ -332,6 +374,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(key==='swig'||key==='heft-crate')return dockhandActionGreenlightIssues(actor,ability,encounter);
  if(key==='void-healing')return passiveVitalityGreenlightIssues(actor,ability,encounter);
  if(key==='bravery')return braveryGreenlightIssues(actor,ability,encounter);
+ if(ability.name==="Bosun's Command")return commandIssues(actor,ability,encounter);
  if(key==='self-loathing')return willDefenseIssues(actor,ability);
  if(key==='vengeful-anger')return damageHistoryIssues(actor,ability,encounter);
  const maneuver=maneuverGreenlightIssues(actor,ability,encounter);
