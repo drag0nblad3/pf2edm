@@ -76,6 +76,13 @@ export function followExpertItemModifiers(pc:CharacterSheet):NumericModifier[]{
     !i.linkedConsumableId&&!i.linkedWeaponId&&!i.linkedShield&&items.filter(x=>x.id===i.id).length===1)?[{source:id+':follow-the-expert',type:'item',value:1}]:[];
 }
 
+/** Actual untrained Follow the Expert proficiency, also consumed by the
+ * group detection check. The caller establishes the qualified expert. */
+export function followExpertUntrainedProficiency(pc:CharacterSheet):number{
+ const learns=matchesAncestryFeat(['awakened-animal'],pc.ancestry,pc.heritage)&&ownedFixedAncestrySource(pc.feats,pc.level,{feat:'Learn by Watching',sourceId:'feats:Z3zahFC7SzzkX6Cs'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
+ return pc.level+(learns?2:0);
+}
+
 export function followExpertStealth(pc:CharacterSheet,avoidNoticeExpert:CharacterSheet,initCircBonus:number){
   // Follow the Expert grants level if untrained and a rank bonus.
   const expertRank = avoidNoticeExpert.skills?.stealth?.profRank ?? 4;
@@ -84,7 +91,7 @@ export function followExpertStealth(pc:CharacterSheet,avoidNoticeExpert:Characte
   const effectiveStealth =
     ownStealth && ownStealth.profRank > 0
       ? ownStealth.modifier
-      : (ownStealth?.modifier ?? 0) + pc.level;
+      : (ownStealth?.modifier ?? 0) + followExpertUntrainedProficiency(pc);
   const totalCirc = Math.max(initCircBonus, followCirc);
   return {effectiveStealth,totalCirc};
 }
