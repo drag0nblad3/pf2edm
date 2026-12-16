@@ -56,7 +56,7 @@ const LEGACY_ARMOR_CATALOG: ArmorCatalogItem[] = [
 // Laminar's broken-armor adjustment is deferred until armor damage is owned;
 // Hindering's independent Speed penalty uses the shared armor speed primitive.
 // Aquadynamic uses the contextual armor check primitive; Adjusted remains gated.
-const ordinaryArmorTraits=new Set(['comfort','flexible','noisy','bulwark','laminar','hindering','aquadynamic']);
+const ordinaryArmorTraits=new Set(['comfort','flexible','noisy','bulwark','laminar','hindering','aquadynamic','inscribed']);
 function additionalBaseArmor(existing:readonly ArmorCatalogItem[]):ArmorCatalogItem[]{
  const nameKey=(name:string)=>name.toLowerCase().replace(/ armor$/,'');
  const ids=new Set(existing.map(a=>a.id)),names=new Set(existing.map(a=>nameKey(a.name)));
@@ -91,7 +91,8 @@ const LEGACY_SHIELD_CATALOG: ShieldCatalogItem[] = [
 
 // Ordinary hand-held shields, including the shared Deflecting block trait.
 // Hefty and shield Take Cover use the same source-bound physical facts.
-// Other specialized traits remain gated.
+// Inscribed equipment admits ordinary defense only; inscription and scroll
+// activation remain manual. Other specialized traits remain gated.
 function additionalBaseShields(existing:readonly ShieldCatalogItem[]):ShieldCatalogItem[]{
  const ids=new Set(existing.map(s=>s.id)),names=new Set(existing.map(s=>s.name.toLowerCase()));
  const result:ShieldCatalogItem[]=[];
@@ -100,7 +101,7 @@ function additionalBaseShields(existing:readonly ShieldCatalogItem[]):ShieldCata
   const source=lookupEquipmentSourceMechanics(record.id);
   const cover=source?.sourceReferences?.length===1&&source.sourceReferences[0]==='@UUID[Compendium.pf2e.actionspf2e.Item.Take Cover]';
   const hefty=record.t.length===1&&/^hefty-\d+$/.test(record.t[0]);
-  const ordinary=record.l===0&&record.t.every(t=>['deflecting-bludgeoning','deflecting-slashing','deflecting-physical-ranged'].includes(t))&&speedPenalty===0&&!source?.sourceReferences?.length;
+  const ordinary=record.l===0&&record.t.every(t=>['deflecting-bludgeoning','deflecting-slashing','deflecting-physical-ranged','inscribed'].includes(t))&&speedPenalty===0&&!source?.sourceReferences?.length;
   const heavy=hefty&&cover&&typeof speedPenalty==='number'&&Number.isSafeInteger(speedPenalty)&&speedPenalty<0;
   if(record.license!=='ORC'||!record.baseItem||!ordinary&&!heavy||runes?.reinforcing!==0||material?.grade!=null||material?.type!=null||!source||!Array.isArray(source.system.rules)||source.system.rules.length)continue;
   if(typeof acBonus!=='number'||!Number.isSafeInteger(acBonus)||acBonus<=0||typeof hardness!=='number'||!Number.isSafeInteger(hardness)||hardness<0||typeof hp?.max!=='number'||!Number.isSafeInteger(hp.max)||hp.max<=0)continue;
