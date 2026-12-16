@@ -416,3 +416,51 @@ import {classifyImportedFeat as versatileFeatRecord} from '../src/lib/pf2eCompen
  for(const rejected of [cast(base,'fire','cold'),cast(owned,'earth','poison')])
   assert.ok(rejected.kind!=='native'||rejected.result.status!=='completed');
 }
+
+import {earthAuraDifficultStep,kineticAuraDamageDefenses} from '../src/lib/rules/integration/kineticistAuraJunctions';
+import {movementTraversalProfile,movementTraversalStep} from '../src/lib/rules/combat/movementTraversal';
+for(const element of ['earth','fire','water'] as const){
+ const label=element[0].toUpperCase()+element.slice(1);
+ const before=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:label+' Gate'});
+ const choice=kineticistThresholdOptions(before).find(x=>x.startsWith('Expand: '+label+' aura — '));assert.ok(choice);
+ const settled=settleKineticistFork(before,{...before,level:5},choice)!;assert.ok(settled);
+ const parent={...settled.children[0],id:'threshold-'+element+'-aura',name:"Gate's Threshold",publishedFeatSourceId:THRESHOLD_PARENT,extra:choice};
+ const actor={...initializeCombatants([{...settled.character,feats:[...settled.character.feats,parent,...settled.children]}],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:2,y:2,zFt:0,tempHp:0};
+ const foe={...actor,id:'aura-foe-'+element,side:'enemy' as const,className:'Fighter',feats:[],kineticAuraActive:false,x:3,y:2,ac:5,currentHp:100,maxHp:100,conditions:[],traits:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:false};
+ const far={...foe,id:'aura-far-'+element,x:6,y:2};
+ const tiles=new Map<string,GridTile>();
+ const state=[actor,foe,far];
+ if(element==='earth'){
+  const from={x:3,y:2},away={x:4,y:2},toward={x:2,y:2};
+  assert.equal(earthAuraDifficultStep(foe,from,away,state,tiles),true);
+  assert.equal(earthAuraDifficultStep(foe,from,toward,state,tiles),false);
+  assert.equal(earthAuraDifficultStep(foe,away,{x:5,y:2},state,tiles),false);
+  assert.equal(earthAuraDifficultStep(foe,from,away,[{...actor,kineticAuraActive:false},foe],tiles),false);
+  assert.equal(earthAuraDifficultStep({...foe,side:'pc'},from,away,state,tiles),false);
+  const profile=movementTraversalProfile(foe,'stride',state,encounter,tiles);
+  assert.equal(movementTraversalStep(foe,from,away,tiles,profile,0,false)?.cost,10);
+  assert.equal(movementTraversalStep(foe,away,from,tiles,profile,0,false)?.cost,5);
+  assert.equal(movementTraversalStep(foe,from,away,tiles,movementTraversalProfile(foe,'step',state,encounter,tiles),0,false),undefined);
+ }else{
+  const source={magical:true,ghostTouch:false,directEffectTraits:['fire','impulse']};
+  const input={targetId:foe.id,rawDamage:10,damageType:'fire',extra:{auraTileMap:tiles,attackerId:actor.id,damageSource:source}};
+  const expected=element==='fire'?12:8;
+  assert.equal(resolveCombatDamageMitigation(state,foe,input).total,expected);
+  assert.equal(resolveCombatDamageMitigation([{...actor,kineticAuraActive:false},foe,far],foe,input).total,10);
+  assert.equal(resolveCombatDamageMitigation(state,far,{...input,targetId:far.id}).total,10);
+  if(element==='fire'){
+   assert.equal(resolveCombatDamageMitigation(state,foe,{...input,extra:{...input.extra,damageSource:{...source,directEffectTraits:['fire','spell']}}}).total,10);
+   assert.equal(resolveCombatDamageMitigation(state,foe,{...input,extra:{...input.extra,attackerId:far.id}}).total,10);
+   const stronger={...foe,weaknesses:[{type:'fire',value:5}]};
+   assert.equal(resolveCombatDamageMitigation([actor,stronger,far],stronger,input).total,15);
+   const g={encounter,tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+   const result=routeNativeBlast(initialCombatantSnapshot(state),'fire-aura-blast',actor.id,foe.id,{element:'fire',damageType:'fire',mode:'ranged',cost:1,channel:false},g,{next:()=>0.99});
+   assert.equal(result.kind,'native');if(result.kind==='native'){assert.equal(result.result.status,'completed');assert.equal(result.result.snapshot.state.find(c=>c.id===foe.id)?.currentHp,74);}
+  }else{
+   const stronger={...foe,resistances:[{type:'fire',value:5}]};
+   assert.equal(resolveCombatDamageMitigation([actor,stronger,far],stronger,input).total,5);
+   assert.equal(kineticAuraDamageDefenses(state,actor,undefined,undefined,tiles,false).resistances[0]?.value,2);
+   assert.equal(kineticAuraDamageDefenses(state,{...foe,side:'pc'},undefined,undefined,tiles,false).resistances[0]?.value,2);
+  }
+ }
+}
