@@ -115,7 +115,7 @@ export function resolveCombatSkillCheck(
     ...(action?lowHpSkillModifiers(c,skill):[]),
     ...creatureSkillModifiers(c,skill,action||actionScope?target?.traits:undefined),
     ...(action?strixDefenderCheckModifiers(c,skill,target?.traits):[]),
-    ...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill,tenaciousActive(c)):[]),
+    ...(action?armorSkillCandidates(c.armorCheck,c.playerAttributes?.str,skill,tenaciousActive(c),{inWater:['swim','basic:swim'].includes(actionScope??action??'')}):[]),
     ...(skill==='athletics'?[...heritageAthleticsModifiers(c,actionScope??action),...stanceAthleticsModifiers(c,actionScope??action)]:[]),
     ...(['athletics','acrobatics'].includes(skill)?ancestryEscapeModifiers(c,actionScope??action):[]),
     ...(activeClassStance(c)==='Jellyfish Stance'&&(skill==='acrobatics'&&[
