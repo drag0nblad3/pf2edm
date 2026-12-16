@@ -7147,6 +7147,33 @@
       "manualFollowups": [
         "Unattended metal object targeting, Hardness reduction, and critical-failure physical weakness for metal creatures are not automated."
       ]
+    },
+    {
+      "sourceId": "spells:87zLUuTMmZ9zc7gH",
+      "sourceFingerprint": "b594f268c1c586a125228a7247f910d8c7dea6e4d75d405235c703a1cff6d6bc",
+      "legacy": true,
+      "target": "area",
+      "areaTerrain": {
+        "difficult": true,
+        "manualSaves": true
+      },
+      "manualFollowups": [
+        "Resolve Will saves on casting and entry, speed penalties, immobilization, Escape, end-of-turn saves and disbelief manually; the difficult terrain lasts regardless of disbelief."
+      ]
+    },
+    {
+      "sourceId": "spells:lbrWMnS2pecKaSVB",
+      "sourceFingerprint": "ad3f6ef1c0708788acac96cbe6235dc17ea68529428bc04558504cb652113387",
+      "legacy": true,
+      "target": "area",
+      "areaTerrain": {
+        "difficult": true,
+        "manualSaves": true
+      },
+      "lastRank": 2,
+      "manualFollowups": [
+        "Resolve the initial Reflex saves manually: apply the printed speed penalty and off-guard on failure, ending when the creature leaves or its next turn ends. Rank 3+ area and range heightening are not automated."
+      ]
     }
   ]
 }
