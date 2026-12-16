@@ -118,7 +118,7 @@ type Owner=Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>&Partial<Pi
 export function ancestrySocialModifiers(actor:Owner,skill:string,action:string|undefined,traits?:readonly string[],context?:AuthoredSocialContext):NumericModifier[]{
  if(!action)return [];
  const target=new Set(traits?.map(t=>t.trim().toLowerCase())??[]);
- return [...contextualSocialModifiers(actor,skill,action,context),...bindings.flatMap(row=>{
+ return [...contextualSocialModifiers(actor,skill,action,context),...kindredPlantModifiers(actor,skill,action,target),...bindings.flatMap(row=>{
   if(row.feat==='Speak with Bats'&&ancestryIdentity(actor.heritage)!=='nyktera sprite')return [];
   if('ownerHumanoid' in row&&!ancestrySourceFacts(actor.ancestry)?.traits.includes('humanoid'))return [];
   if('requireTargets' in row&&!row.requireTargets.every(t=>target.has(t)))return [];
@@ -201,6 +201,34 @@ export function ancestryAnimalCommunication(actor:Owner,traits?:readonly string[
   (owns('Voice of the Night','feats:5VkVWZq7ZqH6RaAW','dhampir')&&['bat','rat','wolf'].some(t=>target.has(t)))||
   (owns('Speak with Bats','feats:AFXY5eM4IQuo5Ygj','sprite')&&ancestryIdentity(actor.heritage)==='nyktera sprite'&&target.has('bat'));
 }
+/** Plant communication shares the existing authored creature-interaction
+ * permission path. Plant anatomy and kinship are explicit scene evidence. */
+const plantSpeech=[
+ {feat:'Speak with Flowers',sourceId:'feats:psgPbKsbqfz6Qt4P',trait:'ghoran'},
+ {feat:'Speak with Kindred',sourceId:'feats:KYKK1vLqGIxXH5Tu',trait:'leshy'},
+ {feat:'Treespeech',sourceId:'feats:PtmaaJdutJwxHvfm',trait:'ardande'},
+] as const;
+function ownsPlantSpeech(actor:Owner,row:typeof plantSpeech[number]){
+ return matchesAncestryFeat([row.trait],actor.ancestry,actor.heritage)&&
+ (ownedFixedAncestrySource(actor.feats,actor.level,row,revision)?.level??0)>=5;
+}
+export function ancestryPlantCommunication(actor:Owner,traits?:readonly string[]):boolean{
+ const tags=new Set(traits?.map(t=>t.trim().toLowerCase())??[]);
+ return (tags.has('plant')||tags.has('fungus'))&&ownsPlantSpeech(actor,plantSpeech[1])||
+  tags.has('plant')&&((tags.has('flowering-plant')&&ownsPlantSpeech(actor,plantSpeech[0]))||
+    (['woody-plant','tree','shrub'].some(t=>tags.has(t))&&ownsPlantSpeech(actor,plantSpeech[2])));
+}
+const kindredPlantTags:Readonly<Record<string,readonly string[]>>={
+ 'fungus leshy':['fungus'], 'gourd leshy':['gourd','melon','fruiting-plant'],
+ 'leaf leshy':['deciduous-tree'], 'vine leshy':['vine','climbing-plant'],
+};
+function kindredPlantModifiers(actor:Owner,skill:string,action:string,target:Set<string>):NumericModifier[]{
+ if(skill!=='diplomacy'||!['make-impression','make-impression-noble','request','gather-information','negotiate'].includes(action)||
+  !ownsPlantSpeech(actor,plantSpeech[1])||(!target.has('plant')&&!target.has('fungus'))||
+  !kindredPlantTags[ancestryIdentity(actor.heritage)]?.some(t=>target.has(t)))return [];
+ return [{source:plantSpeech[1].sourceId,type:'circumstance',value:2}];
+}
+
 export function ancestryUndeadCommunication(actor:Owner):boolean{
  return ancestryIdentity(actor.ancestry)==='skeleton'&&!!ownedFixedAncestrySource(actor.feats,actor.level,{feat:'Undead Empathy',sourceId:'feats:2abNd2shBjF2kz2S'},revision);
 }

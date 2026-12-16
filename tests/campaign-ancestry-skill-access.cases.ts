@@ -465,6 +465,32 @@ for(const [name,ancestry,heritage,tag,nonmatch] of [
   if(name==='Bug Friends')assert.equal(resolveExplorationCheck(scene,[{...speaker,heritage:'Other'}],'auto'),undefined,name);
  }
 }
+// Plant communication uses the same authored check/settlement path as animals.
+for(const [name,ancestry,heritage,tags,otherTags,bonus] of [
+ ['Speak with Flowers','Ghoran','Other',['plant','flowering-plant'],['plant','tree'],0],
+ ['Speak with Kindred','Leshy','Fungus Leshy',['fungus'],['animal'],2],
+ ['Treespeech','Human','Ardande',['plant','tree'],['plant','flowering-plant'],0],
+] as const){
+ const root={...classifyImportedFeat(name,'Ancestry',5),slot:'Ancestry Feat 5'};
+ const speaker={...animalSpeaker,ancestry,heritage,level:5,feats:[root]};
+ for(const action of ['make-impression','simple-request'] as const){
+  const scene:ExplorationHotspot={...animalScene,targetTraits:[...tags],animalEmpathy:{kind:'plant',action,minutes:1}};
+  const check=resolveExplorationCheck(scene,[speaker],'auto');
+  assert.ok(check,name);
+  assert.equal(check.modifier,4+bonus,name);
+  assert.equal(resolveExplorationAttempt(scene,check,()=>20)?.succeeded,true,name);
+  assert.equal(resolveExplorationCheck({...scene,targetTraits:[...otherTags]},[speaker],'auto'),undefined,name);
+  assert.equal(resolveExplorationCheck(scene,[{...speaker,level:4}],'auto'),undefined,name);
+  assert.equal(resolveExplorationCheck(scene,[{...speaker,feats:[]}],'auto'),undefined,name);
+  assert.equal(resolveExplorationCheck(scene,[animalSpeaker],'auto'),undefined,name);
+  assert.equal(resolveExplorationAttempt(scene,{...check,actor:animalSpeaker},()=>20),undefined,name);
+  assert.equal(resolveExplorationAssurance(scene,[speaker],'auto'),undefined,name);
+ }
+}
+const leafSpeaker={...animalSpeaker,ancestry:'Leshy',heritage:'Leaf Leshy',level:5,feats:[{...classifyImportedFeat('Speak with Kindred','Ancestry',5),slot:'Ancestry Feat 5'}]};
+const leafScene:ExplorationHotspot={...animalScene,targetTraits:['plant','deciduous-tree'],animalEmpathy:{kind:'plant',action:'make-impression',minutes:1}};
+assert.equal(resolveExplorationCheck(leafScene,[leafSpeaker],'auto')?.modifier,6);
+assert.equal(resolveExplorationCheck({...leafScene,targetTraits:['plant','flowering-plant']},[leafSpeaker],'auto')?.modifier,4);
 const skeleton={...animalSpeaker,ancestry:'Skeleton',heritage:'Sturdy Skeleton',feats:[{...classifyImportedFeat('Undead Empathy','Ancestry',1),slot:'Ancestry Feat 1'}]};
 const undead:ExplorationHotspot={id:'undead-talk',label:'Undead conversation',description:'A willing mindless undead',skill:'diplomacy',checkAction:'request',targetTraits:['undead','mindless'],undeadEmpathy:{willingToListen:true,simpleRequest:true,controllerLevel:3},dc:15,outcomes:{success:'Agrees',failure:'Refuses'}};
 const undeadCheck=resolveExplorationCheck(undead,[skeleton],'auto');assert.ok(undeadCheck);
