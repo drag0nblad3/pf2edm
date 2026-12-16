@@ -225,3 +225,20 @@ import type {CharacterSheet,InventoryItemEntry,CombatEncounterData} from '../src
  assert.equal(applyRecallResult([guided,target],guided.id,target,rolled)[0].conditions.some(c=>c.name==='Guidance'),false);
  assert.ok(applyRecallResult([guided,target],guided.id,target,fixed)[0].conditions.some(c=>c.name==='Guidance Armed'));
 }
+
+{
+ const dandy=classifyImportedFeat('Dandy Dedication','Archetype',2);
+ const gossip=classifyImportedFeat('Gossip Lore','Archetype',4);
+ const owner:Combatant={...actor,level:4,rangerEdge:undefined,huntedPreyId:undefined,feats:[dandy,gossip],
+  lores:[{name:'Gossip Lore',profRank:2,modifier:6}]};
+ const option=getRecallSkillOptions(owner,target).find(o=>o.id==='lore:Gossip Lore')!;
+ assert.equal(option.dcAdjustment,0);
+ assert.equal(option.modifier,6);
+ const failure=attempt(owner,target,'lore:Gossip Lore',5);
+ assert.equal(failure.settledDegree,'failure');
+ assert.equal(failure.entriesAdded.length,1);
+ assert.match(failure.logText,/Dubious Knowledge/);
+ assert.equal(getRecallSkillOptions({...owner,feats:[gossip]},target).some(o=>o.id==='lore:Gossip Lore'),false);
+ const legendary={...owner,level:15,skillRanks:{...owner.skillRanks,society:8 as const}};
+ assert.equal(getRecallSkillOptions(legendary,target).find(o=>o.id==='lore:Gossip Lore')?.modifier,8);
+}
