@@ -1,5 +1,5 @@
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
-import {projectPacketDefenses} from '../../packetDefenseProjection';
+import {projectPacketDefenses,packetMaterialResistanceCandidates} from '../../packetDefenseProjection';
 import type {Combatant,DamagePacket} from '../../../types/pf2e';
 import {mitigateSourceDamage,replaceHomogeneousResistance,type DamageDefenses,type DamageComponent,type ValuedDefense,type ResistanceIgnore} from '../resolution/damage';
 
@@ -85,6 +85,7 @@ export function resolveReviewedMonsterDamage(target:Target,packets:readonly Dama
  const immunities=immuneTypes.map((t,i)=>{const id=defenseId('immune',i);labels.set(id,t);return {id,require:[materialTokens.has(t)?sourceTag(t):selector(t)]};});
  const weaknesses=valued('weakness',simpleWeak);
  const resistances=valued('resistance',simpleRes);
+ for(const {label,...defense} of packetMaterialResistanceCandidates(projected,materials!==undefined)){labels.set(defense.id,label);resistances.push(defense);}
  if(!suppress){
   const id=root.parentId+':attributes:resistance:0';labels.set(id,row.type);
   resistances.push({id,require:[row.type],value:row.value,except:row.except.map(t=>materialTokens.has(t)?sourceTag(t):t),doubleIf:row.doubleIf});
