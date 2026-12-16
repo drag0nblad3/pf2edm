@@ -521,3 +521,17 @@ verifyKnowledgeFollowups(naturalist,wildlife);
 
 import {verifyDisguiseAndCipherFeats} from './campaign-disguise-cipher.cases';
 verifyDisguiseAndCipherFeats(lockActor);
+ // Forager operates on the actual Survival Subsist result, not other checks
+ // or the ordinary settlement-based Society statistic.
+ {
+  const forager={...lockActor,level:1,feats:[classifyImportedFeat('Forager','Skill',1)],skills:{...lockActor.skills,survival:{profRank:2 as const,modifier:5},society:{profRank:2 as const,modifier:5}}};
+  const forage:ExplorationHotspot={id:'forager-subsist',label:'Forage for food',description:'Find food in the forest',checkAction:'subsist',skill:'survival',terrain:'forest',dc:20,outcomes:{success:'Food found',failure:'No food',criticalFailure:'No food'}};
+  const degree=(h:ExplorationHotspot,actor:import('../src/types/pf2e').CharacterSheet,natural:number)=>resolveExplorationAttempt(h,resolveExplorationCheck(h,[actor],'auto'),()=>natural)?.check?.degree;
+  assert.equal(degree(forage,forager,1),'success');
+  assert.equal(degree(forage,forager,10),'success');
+  assert.equal(degree(forage,forager,20),'criticalSuccess');
+  assert.equal(degree(forage,{...forager,feats:[]},1),'criticalFailure');
+  assert.equal(degree({...forage,checkAction:'sense-direction'},forager,1),'criticalFailure');
+  assert.equal(degree({...forage,inSettlement:true,terrain:undefined,skill:'society'},forager,1),'criticalFailure');
+  assert.equal(degree(forage,{...forager,skills:{...forager.skills,survival:{profRank:0,modifier:0}}},1),'criticalFailure');
+ }

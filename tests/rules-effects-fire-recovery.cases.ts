@@ -7,6 +7,9 @@ export function runFireRecoveryCases(turnActor:Combatant){
 const persistentFire={name:'Persistent Damage' as const,damageType:'fire',damageFormula:'2'};
 const fireRecoveryActor={...turnActor,level:1,skillRanks:{nature:2 as const},feats:[recoveryFeat('Stifle Flames','Skill',1)],conditions:[persistentFire]};
 assert.equal(persistentRecoveryDC(fireRecoveryActor,'fire'),10);
+assert.equal(persistentRecoveryDC(fireRecoveryActor,'fire',true),5);
+assert.equal(persistentRecoveryDC({...fireRecoveryActor,feats:[]},'fire',true),10);
+assert.equal(persistentRecoveryDC(fireRecoveryActor,'bleed',true),10);
 assert.equal(persistentRecoveryDC({...fireRecoveryActor,feats:[]},'fire'),15);
 assert.equal(persistentRecoveryDC(fireRecoveryActor,'bleed'),15);
 assert.equal(settlePersistentRecovery(fireRecoveryActor,[persistentFire],()=>10).actor.conditions.length,0);

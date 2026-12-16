@@ -15,6 +15,10 @@ const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 // Player Core, exact published acquisition. Action, statistic and rank are
 // supplied by the executing consumer, not by the visible feat label.
 const rules:readonly SkillOutcomeRule[]=[{
+ // Forager: the floor applies only to a rolled Survival Subsist check.
+ source:'feats:8qebBeOJsyRIchcu',minimumLevel:1,action:'subsist',skill:'survival',minimumRank:2,
+ degreeAdjustments:[{source:'feats:8qebBeOJsyRIchcu',from:'criticalFailure',to:'success'},{source:'feats:8qebBeOJsyRIchcu',from:'failure',to:'success'}],
+},{
  source:'feats:FCzfh8QHMo7QJpAM',minimumLevel:1,action:'learn-a-spell',skill:'arcana',minimumRank:2,
  degreeAdjustments:[{source:'feats:FCzfh8QHMo7QJpAM',from:'criticalFailure',to:'failure'}],
 },{
