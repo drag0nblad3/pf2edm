@@ -70,7 +70,7 @@ export function CombatBoardTokensLayer({context,visualLights}: {context:Tactical
                 })}
 
               {/* Effects and numbers float above the wooden pieces. */}
-              <div className="absolute inset-0 pointer-events-none z-40" style={{transform:`translateZ(${overTokenLiftPx(tilePx)}px)`}}>
+              <div className={`absolute inset-0 pointer-events-none z-40 ${context.camera.tiltDeg?'tabletop-vfx':''}`} style={{transform:`translateZ(${overTokenLiftPx(tilePx)}px)`}}>
               {/* SVG Special Effects Layer */}
               <CombatVfxLayer
                 effects={vfxEvents}
