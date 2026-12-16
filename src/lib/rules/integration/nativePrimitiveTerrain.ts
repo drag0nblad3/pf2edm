@@ -17,18 +17,24 @@ const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&
 /** Accept only bounded policies already consumed by the shared movement and
  * turn-boundary owners. A cast-area policy additionally requires independently
  * resolved battlefield cells and the original spell statistic if it has a save. */
+const sustainedClock=(d:Record<string,unknown>)=>exact(d.duration,['sustained','value','unit'])&&d.duration.sustained===true&&d.duration.unit==='round'&&typeof d.duration.value==='number'&&Number.isSafeInteger(d.duration.value)&&d.duration.value>=1&&d.duration.value<=600&&
+ d.anchor==='cast-area'&&d.difficult===false&&d.balance===undefined&&isRecord(d.damage)&&d.damage.trigger==='sustain'&&isRecord(d.damage.save);
 function policy(d:unknown):TemporaryTerrainPolicy|undefined{
  if(!isRecord(d)||!exact(d,['anchor','difficult','duration',...(d.damage!==undefined?['damage']:[]),...(d.balance!==undefined?['balance']:[])])||
   !['target-space','target-and-adjacent','cast-area'].includes(String(d.anchor))||typeof d.difficult!=='boolean'||!d.difficult&&!d.damage&&!d.balance||
   d.balance!==undefined&&(!exact(d.balance,['statistic','alternativeSkill'])||d.balance.statistic!=='reflex'||d.balance.alternativeSkill!=='acrobatics'||d.anchor!=='cast-area')||
   !(exact(d.duration,['boundary','owner','turn'])&&['start','end'].includes(String(d.duration.boundary))&&['origin','recipient'].includes(String(d.duration.owner))&&d.duration.turn==='next'||
-    exact(d.duration,['value','unit'])&&d.duration.unit==='round'&&typeof d.duration.value==='number'&&Number.isSafeInteger(d.duration.value)&&d.duration.value>=1&&d.duration.value<=600))return;
+    exact(d.duration,['value','unit'])&&d.duration.unit==='round'&&typeof d.duration.value==='number'&&Number.isSafeInteger(d.duration.value)&&d.duration.value>=1&&d.duration.value<=600||
+    sustainedClock(d)))return;
  if(d.damage!==undefined&&(!isRecord(d.damage)||!exact(d.damage,['formula','type','trigger',...(d.damage.save!==undefined?['save']:[])])||
-  typeof d.damage.formula!=='string'||typeof d.damage.type!=='string'||!['start-turn','end-turn','enter-square','enter-area','enter-area-or-start-turn'].includes(String(d.damage.trigger))||
+  typeof d.damage.formula!=='string'||typeof d.damage.type!=='string'||!['start-turn','end-turn','enter-square','enter-area','enter-area-or-start-turn','sustain'].includes(String(d.damage.trigger))||
+  (d.damage.trigger==='sustain')!==sustainedClock(d)||
   d.damage.save!==undefined&&(!exact(d.damage.save,['statistic','basic'])||!['fortitude','reflex','will'].includes(String(d.damage.save.statistic))||d.damage.save.basic!==true)))return;
  if(d.anchor==='target-space'&&(d.difficult||!isRecord(d.damage)||d.damage.trigger!=='end-turn'||d.damage.save!==undefined))return;
- if(d.anchor==='target-and-adjacent'&&(d.difficult||!isRecord(d.damage)||d.damage.trigger!=='enter-area-or-start-turn'||d.damage.save!==undefined||!('value' in d.duration)))return;
- if(d.anchor==='cast-area'&&'owner' in d.duration&&d.duration.owner!=='origin')return;
+ if(d.anchor==='target-and-adjacent'&&(d.difficult||!isRecord(d.damage)||d.damage.trigger!=='enter-area-or-start-turn'||d.damage.save!==undefined||!('value' in (d.duration as object))))return;
+ if(d.anchor==='cast-area'&&'owner' in (d.duration as object)&&(d.duration as {owner:unknown}).owner!=='origin')return;
+ // A sustained area keeps the spell's round cap as its clock plus a Sustain window (terrainSustain.ts).
+ if(sustainedClock(d)){const c=d.duration as {value:number;unit:'round'};return {...(d as unknown as TemporaryTerrainPolicy),duration:{value:c.value,unit:'round'},sustained:true};}
  return d as unknown as TemporaryTerrainPolicy;
 }
 export function nativePrimitiveTerrain(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,g:Geometry,areaCells?:NativeTerrainArea,castDC?:number):{contract:PrimitiveNativeContract<Combatant[],NativeTerrainReview>;mutate:MutationPort<Combatant[]>}{

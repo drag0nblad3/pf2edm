@@ -60,6 +60,7 @@ import { createExploitHandler, FLING_MAGIC, createWandHandler, DRINK_CHALICE, cr
 import { createStanceEnterHandler, combatStanceActionIds, combatStancePlan } from './classStanceActions';
 import {BON_MOT,FASCINATING_PERFORMANCE} from './socialSkillActions';
 import {CREATE_DIVERSION,DISTRACTING_PERFORMANCE} from './createDiversion';
+import {createSustainTerrainHandler,applyTerrainSustain,TERRAIN_SUSTAIN_CHANGE} from './terrainSustain';
 import { GOBLIN_SONG, SCAMPER, createSkillDefenseHandler, createScamperHandler } from './ancestryActions';
 import {createFanFeintHandler} from './fanDancerFeint';
 import {createScoutsChargeHandler} from './scoutsCharge';
@@ -154,6 +155,7 @@ export function createResolver(geometry?:GroundGeometry){
    geometry?.strike,
    id=>registry.action(id)
  )
+  :c.type===TERRAIN_SUSTAIN_CHANGE?applyTerrainSustain(s,c,geometry)
   :c.type===UNSTABLE_EFFECT?applyUnstableChange(s,c,geometry?.strike)
   :c.type===composedClass.sharedRoll.contract.handler.type?composedClass.sharedRoll.mutate([...s],c)
   :c.type===composedClass.damage.contract.handler.type?composedClass.damage.mutate([...s],c)
@@ -345,6 +347,7 @@ localEffects.register(createRunUpJumpHandler(geometry,mutate,movementHandler,reg
 localEffects.register(createAstralPounceHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createScamperHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createScamperHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,true));
+localEffects.register(createSustainTerrainHandler(geometry));
 localEffects.register(createMoveThenActionHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,id=>registry.action(id),()=>localEffects.ports(mutate),(actor,definition)=>doctorsVisitIds.includes(definition.id)&&!!ownedArchetypeGrant(actor,'doctorsVisitation')));
 const effectPorts=localEffects.ports(mutate);
 const riderOwner=geometry?.strike?.reviewedStrikeRiders;

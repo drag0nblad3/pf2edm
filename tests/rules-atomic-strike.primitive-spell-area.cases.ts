@@ -1,3 +1,4 @@
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
 import {compiledDamageDefenses} from '../src/lib/rules/effects/compiledDamageDefenses';
 import {tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {settlePersistentRecovery} from '../src/lib/rules/integration/persistentDamage';
@@ -14,7 +15,7 @@ import {combatTerrainRoster,temporaryTerrainMovementKeys,validateCombatTerrainHi
 import {compiledAreaSpellRequest,compiledEffectSpellRequest} from '../src/lib/rules/integration/atomicSpellEffect';
 import {dispatchCombatAction,moveRequest,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
 // Shared area programs derive all recipients, including allies, from geometry.
-for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false,3],['Powerful Inhalation',3,'focus',true,5],['Powerful Inhalation',4,'focus',true,7],['Acidic Burst',1,'arcane',false,2],['Lightning Bolt',3,'arcane',false,4],['Pulverizing Cascade',3,'focus',true,5],['Incendiary Ashes',3,'focus',true,4],['Incendiary Ashes',4,'focus',true,6],['Breathe Fire',1,'arcane',false,2],['Fireball',3,'arcane',false,6],['Firework Blast',3,'arcane',false,4],['Firework Blast',4,'arcane',false,6],['Vomit Swarm',2,'arcane',false,2],['Vomit Swarm',3,'arcane',false,3],["Eagle's Cry",3,'arcane',false,4],["Eagle's Cry",5,'arcane',false,7],['Arrow Salvo',6,'arcane',false,8]] as const){
+for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false,3],['Powerful Inhalation',3,'focus',true,5],['Powerful Inhalation',4,'focus',true,7],['Acidic Burst',1,'arcane',false,2],['Lightning Bolt',3,'arcane',false,4],['Pulverizing Cascade',3,'focus',true,5],['Animated Assault',2,'arcane',false,2],['Incendiary Ashes',3,'focus',true,4],['Incendiary Ashes',4,'focus',true,6],['Breathe Fire',1,'arcane',false,2],['Fireball',3,'arcane',false,6],['Firework Blast',3,'arcane',false,4],['Firework Blast',4,'arcane',false,6],['Vomit Swarm',2,'arcane',false,2],['Vomit Swarm',3,'arcane',false,3],["Eagle's Cry",3,'arcane',false,4],["Eagle's Cry",5,'arcane',false,7],['Arrow Salvo',6,'arcane',false,8]] as const){
  const spell=resolvePrimitiveSpell(name,rank,tradition,2*rank-1,focus);
  // Natural 1 on an otherwise critical success is success, exercising the
  // recipient-next-start clock without changing the shared damage roll.
@@ -613,3 +614,225 @@ import {activateCompiledEffect as activateAreaDefense,emptyCompiledEffects as em
   assert.equal(result.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.degree'&&e.targetIds.includes(target.id))?.data.degree,degree);
  }
 }
+// Acid Grip: basic Reflex with degree riders. A critical failure doubles the
+// initial damage, adds persistent acid carrying a -10 status penalty to every
+// Speed for as long as it lasts, and pushes 20 feet in the declared direction.
+{
+ const spell=resolvePrimitiveSpell('Acid Grip',2,'arcane',3);
+ const caster={...spellHero,level:3,heroPoints:0,traits:['humanoid'],currentHp:500,maxHp:500,spellcasters:[{...directCaster,slotsMax:{2:1},spells:[spell]}]} as Combatant;
+ const foe={...saveEnemy,x:3,y:3,traits:['humanoid'],currentHp:500,maxHp:500,tempHp:0,immunities:[],resistances:[],weaknesses:[],speedFt:25} as Combatant;
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name==='Acid Grip')!;
+ assert.ok(option,'Acid Grip cast option');
+ const base={actorId:caster.id,optionKey:option.key,rank:2,actionCost:2 as const};
+ // The direction is a required cast choice; an unlowered program never binds.
+ assert.equal(primitiveSpellRow(option.spell,caster,2),undefined);
+ assert.ok(primitiveSpellRow(option.spell,caster,2,'push-e'));
+ const request=compiledEffectSpellRequest('acid-grip',{...base,programChoice:'push-e'},foe.id);
+ const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,JSON.stringify(preview));
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const after=result.snapshot.state.find(c=>c.id===foe.id)!;
+ assert.equal(after.currentHp,500-2*2,'2d8 doubled at minimum rolls');
+ assert.deepEqual([after.x,after.y],[7,3],'pushed 20 feet east');
+ const acid=after.conditions.find(c=>c.name==='Persistent Damage'&&c.damageType==='acid');
+ assert.ok(acid,'persistent acid');assert.equal(acid.damageFormula,'1d6');assert.equal(acid.conditionSpeedPenaltyFt,-10);
+ assert.equal(movementAllowanceFt(after,result.snapshot.state,'stride'),15);
+ assert.equal(movementAllowanceFt({...after,conditions:after.conditions.filter(c=>c!==acid)},result.snapshot.state,'stride'),25);
+ // "No push" removes the movement leaf; the damage and persistent rider remain.
+ const still=executeCompiledEffectSpell(initial,compiledEffectSpellRequest('acid-grip-still',{...base,programChoice:'no-push'},foe.id),0,spellGeometry,{next:()=>.01});
+ assert.equal(still.status,'completed');assert.deepEqual([still.snapshot.state[1].x,still.snapshot.state[1].y],[3,3]);
+}
+// "Up to": a declared cap shortens the push the save allows.
+{
+ const spell=resolvePrimitiveSpell('Acid Grip',2,'arcane',3);
+ const caster={...spellHero,level:3,heroPoints:0,traits:['humanoid'],currentHp:500,maxHp:500,spellcasters:[{...directCaster,slotsMax:{2:1},spells:[spell]}]} as Combatant;
+ const foe={...saveEnemy,x:3,y:3,traits:['humanoid'],currentHp:500,maxHp:500,tempHp:0,immunities:[],resistances:[],weaknesses:[],speedFt:25} as Combatant;
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name==='Acid Grip')!;
+ const result=executeCompiledEffectSpell(initial,compiledEffectSpellRequest('acid-grip-short',{actorId:caster.id,optionKey:option.key,rank:2,actionCost:2,programChoice:'push-n-5'},foe.id),0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed');assert.deepEqual([result.snapshot.state[1].x,result.snapshot.state[1].y],[3,2]);
+}
+console.log('Acid Grip: native persistent acid Speed penalty and caster-chosen push direction and distance.');
+
+// Animated Assault: the cast leaves a sustained zone. The first Sustain each
+// round re-runs the basic Reflex save in the original area with one shared
+// roll; an unsustained zone ends at the end of the caster's next turn.
+import {sustainTerrainRequest,sustainableTerrain} from '../src/lib/rules/integration/terrainSustain';
+import {executeEndTurn,endTurnRequest} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {sharedCurrentHp} from '../src/lib/rules/integration/dyingState';
+{
+ const spell=resolvePrimitiveSpell('Animated Assault',2,'arcane',3);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:3,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,spellDC:30,slotsMax:{2:1},slotsUsed:{},spells:[spell]}]};
+ const foe={...saveEnemy,x:6,y:6,zFt:0,currentHp:500,maxHp:500,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:false};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const ground={encounter:geometry.encounter,tileMap:geometry.tileMap,strike:{...geometry,turnOwnerId:caster.id}};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name==='Animated Assault')!;
+ const request=compiledAreaSpellRequest('assault',{actorId:caster.id,optionKey:option.key,rank:2,actionCost:2},{x:6,y:6},initial.state,option.spell,geometry)!;
+ const cast=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>.01});
+ assert.equal(cast.status,'completed',JSON.stringify(cast));
+ const hp=cast.snapshot.state.find(c=>c.id===foe.id)!.currentHp;assert.ok(hp<500);
+ const [zone]=sustainableTerrain(cast.snapshot.state,geometry.encounter,caster.id);
+ assert.deepEqual(zone.sustain,{remainingEnds:2,spent:true});assert.equal(zone.damage?.formula,'1d10');assert.equal(zone.damage?.trigger,'sustain');
+ // Sustaining on the casting turn renews only; this round's repeat was the cast.
+ const same=dispatchCombatAction(cast.snapshot,sustainTerrainRequest('sustain-1',caster.id,zone.id),cast.snapshot.revision,ground,{next:()=>.01});
+ assert.equal(same.route.route,'resolver');assert.equal(same.route.result.status,'completed',JSON.stringify(same.route.result));
+ assert.equal(same.snapshot.state.find(c=>c.id===foe.id)!.currentHp,hp);assert.equal(same.snapshot.state.find(c=>c.id===caster.id)!.actionsRemaining,0);
+ validateCombatTerrainHistory(same.snapshot.state,same.snapshot.receipts,geometry.encounter);
+ const turn=(snap:typeof same.snapshot,owner:string,round:number,id:string)=>{
+  const out=executeEndTurn(snap,endTurnRequest(id,owner),{turnOwnerId:owner,round,encounterId:geometry.encounter.id,encounterStartSeconds:0,sizeGeometry:{encounter:geometry.encounter,tileMap:geometry.tileMap},auraGeometry:{encounter:geometry.encounter,lightSources:[],darknessZones:[]}},snap.revision,{next:()=>.5});
+  assert.equal(out.status,'completed',JSON.stringify(out));return out.snapshot;
+ };
+ const next=turn(turn(same.snapshot,caster.id,1,'end-1'),foe.id,1,'end-2');
+ assert.deepEqual(sustainableTerrain(next.state,geometry.encounter,caster.id)[0].sustain,{remainingEnds:1,spent:false});
+ validateCombatTerrainHistory(next.state,next.receipts,geometry.encounter);
+ // Next round: the first Sustain repeats the area damage (1d10 rolls 1; natural 1 critically fails).
+ const repeat=dispatchCombatAction(next,sustainTerrainRequest('sustain-2',caster.id,zone.id),next.revision,ground,{next:()=>.01});
+ assert.ok(repeat.route.route==='resolver'&&repeat.route.result.status==='completed',JSON.stringify(repeat.route));
+ const events=repeat.route.route==='resolver'&&repeat.route.result.status==='completed'?repeat.snapshot.receipts.at(-1)!.events:[];
+ assert.equal(events.find(e=>e.type==='check.degree')?.data.degree,'criticalFailure');
+ assert.equal(repeat.snapshot.state.find(c=>c.id===foe.id)!.currentHp,hp-2);
+ validateCombatTerrainHistory(repeat.snapshot.state,repeat.snapshot.receipts,geometry.encounter);
+ const again=dispatchCombatAction(repeat.snapshot,sustainTerrainRequest('sustain-3',caster.id,zone.id),repeat.snapshot.revision,ground,{next:()=>.01});
+ assert.equal(again.snapshot.state.find(c=>c.id===foe.id)!.currentHp,hp-2,'only the first Sustain each round repeats');
+ // A creature with a save response (a Hero Point reroll) opens the ordinary
+ // window on the board instead of refusing the Sustain.
+ const hero={...foe,id:'assault-hero',name:'Hero',side:'pc' as const,heroPoints:1,x:6,y:5};
+ const heroSnap=initialCombatantSnapshot([...next.state,hero]);
+ const unauthorized=dispatchCombatAction(heroSnap,sustainTerrainRequest('sustain-h0',caster.id,zone.id),heroSnap.revision,ground,{next:()=>.01}).route;
+ assert.ok(unauthorized.route==='resolver'&&unauthorized.result.status==='rejected','no window authority, no silent skip');
+ const board={...ground,strike:{...ground.strike,defensiveWindows:true,outcomeWindows:true}};
+ const asked=dispatchCombatAction(heroSnap,sustainTerrainRequest('sustain-h',caster.id,zone.id),heroSnap.revision,board,{next:()=>.01});
+ assert.ok(asked.route.route==='resolver'&&asked.route.result.status==='pending',JSON.stringify(asked.route));
+ const pending=asked.snapshot.pending!;
+ assert.ok(pending.choices?.some(c=>c.reactorId===hero.id));
+ // Decline the reroll (null choice); the save and shared damage then settle.
+ const done=resumeCombatAction(asked.snapshot,{id:'decline-hero',transactionId:pending.request.id,windowId:pending.windowId!,choiceId:null},asked.snapshot.revision,board,{next:()=>.01});
+ assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+ assert.ok(done.snapshot.state.find(c=>c.id===hero.id)!.currentHp<hero.currentHp&&done.snapshot.state.find(c=>c.id===foe.id)!.currentHp<hp);
+ assert.deepEqual(Object.keys(done.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='terrain.sustain')!.data).sort(),['decisions','grantId','tape']);
+ // A summoner and eidolon in the area share Hit Points: the repeat damages the pool once.
+ const summoner={...foe,id:'assault-summoner',name:'Summoner',side:'pc' as const,heroPoints:0,x:5,y:5};
+ const eidolon={...summoner,id:'assault-eidolon',name:'Eidolon',companionKind:'eidolon' as const,masterCombatantId:summoner.id,x:5,y:6};
+ const pairSnap=initialCombatantSnapshot([...next.state,summoner,eidolon]);
+ const pair=dispatchCombatAction(pairSnap,sustainTerrainRequest('sustain-pair',caster.id,zone.id),pairSnap.revision,ground,{next:()=>.01});
+ assert.ok(pair.route.route==='resolver'&&pair.route.result.status==='completed',JSON.stringify(pair.route));
+ const pool=(st:readonly Combatant[])=>sharedCurrentHp(st.find(c=>c.id===summoner.id)!,st.find(c=>c.id===eidolon.id));
+ assert.equal(pool(pairSnap.state)-pool(pair.snapshot.state),2,'shared pool takes the greater result once, not twice');
+ // Without a Sustain this turn, the zone ends at the end of the caster's turn.
+ const lapsed=turn(next,caster.id,2,'end-3');
+ assert.equal(sustainableTerrain(lapsed.state,geometry.encounter,caster.id).length,0);
+ validateCombatTerrainHistory(lapsed.state,lapsed.receipts,geometry.encounter);
+}
+console.log('Animated Assault: native Sustain repeats the area save once per round through reaction windows; unsustained zone lapses.');
+{
+ const spell=resolvePrimitiveSpell('Fireball',3,'arcane',5);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:5,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const base={...saveEnemy,currentHp:500,maxHp:500,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,heroPoints:0};
+ const summoner={...base,id:'fb-summoner',name:'Summoner',side:'pc' as const,x:5,y:5},eidolon={...summoner,id:'fb-eidolon',name:'Eidolon',companionKind:'eidolon' as const,masterCombatantId:summoner.id,x:5,y:6};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,{...base,x:6,y:6},summoner,eidolon]),option=buildCastOptions(caster).find(o=>o.spell.name==='Fireball')!;
+ const request=compiledAreaSpellRequest('fb-pair',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},{x:6,y:6},initial.state,option.spell,geometry)!;
+ assert.ok(request.targetIds.includes(summoner.id)&&request.targetIds.includes(eidolon.id));
+ const cast=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>.01});
+ assert.equal(cast.status,'completed',JSON.stringify(cast.status==='rejected'?cast.issues:cast.status));
+ const pool=(st:readonly Combatant[])=>sharedCurrentHp(st.find(c=>c.id===summoner.id)!,st.find(c=>c.id===eidolon.id));
+ // 6d6 all ones = 6, natural 1 critical failure doubles: 12, applied once.
+ assert.equal(pool(initial.state)-pool(cast.snapshot.state),12);
+ assert.equal(cast.snapshot.state.find(c=>c.id===base.id)!.currentHp,488);
+}
+console.log('Fireball: summoner and eidolon in the area each save; shared Hit Points take the greater result once.');
+// A recipient with a save response (Hero Point reroll) opens the save window on the board.
+import {resumeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+{
+ const spell=resolvePrimitiveSpell('Fireball',3,'arcane',5);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:5,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const hero={...saveEnemy,id:'fb-hero',name:'Hero',side:'pc' as const,x:6,y:6,currentHp:500,maxHp:500,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,heroPoints:1};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,hero]),option=buildCastOptions(caster).find(o=>o.spell.name==='Fireball')!;
+ const request=compiledAreaSpellRequest('fb-hero-cast',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},{x:6,y:6},initial.state,option.spell,geometry)!;
+ assert.equal(previewCompiledEffectSpell(initial,request,geometry).allowed,false,'no windows: still refused');
+ const board={...geometry,outcomeWindows:true,defensiveWindows:true};
+ const asked=executeCompiledEffectSpell(initial,request,0,board,{next:()=>.01});
+ assert.equal(asked.status,'pending',JSON.stringify(asked.status==='rejected'?asked.issues:asked.status));
+ const pending=asked.snapshot.pending!;
+ const heroChoice=pending.choices.find(c=>c.reactorId===hero.id)!;assert.ok(heroChoice);
+ // Spend the Hero Point: reroll (0.99 = natural 20) and keep the new result.
+ const done=resumeCompiledEffectSpell(asked.snapshot,{id:'fb-hero-reroll',transactionId:pending.request.id,windowId:pending.windowId!,choiceId:heroChoice.id},asked.snapshot.revision,board,{next:()=>.99});
+ assert.equal(done.status,'completed',JSON.stringify(done.status==='rejected'?done.issues:done.status));
+ const after=done.snapshot.state.find(c=>c.id===hero.id)!;
+ assert.equal(after.heroPoints,0);
+ // Natural 20 against DC 30 with +0 totals 20 (critical failure), improved one step to failure: full, not double, damage.
+ assert.equal(done.snapshot.receipts.at(-1)!.events.filter(e=>e.type==='check.degree'&&e.targetIds.includes(hero.id)).at(-1)?.data.degree,'failure');
+ assert.ok(after.currentHp<500&&after.currentHp>=500-18);
+}
+console.log('Fireball: a Hero Point save reroll opens the ordinary save window and replays.');
+// A recipient's before-damage reaction (Magic Shield block) opens the damage window on the board.
+{
+ const spell=resolvePrimitiveSpell('Fireball',3,'arcane',5);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:5,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const ward={...saveEnemy,id:'fb-ward',name:'Warded',side:'pc' as const,x:6,y:6,currentHp:500,maxHp:500,tempHp:0,resistances:[],weaknesses:[],immunities:[],reactionAvailable:true,heroPoints:0,conditions:[{name:'Magic Shield' as const,value:5}]};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,ward]),option=buildCastOptions(caster).find(o=>o.spell.name==='Fireball')!;
+ const request=compiledAreaSpellRequest('fb-ward-cast',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},{x:6,y:6},initial.state,option.spell,geometry)!;
+ const board={...geometry,outcomeWindows:true,defensiveWindows:true};
+ const asked=executeCompiledEffectSpell(initial,request,0,board,{next:()=>.5});
+ assert.equal(asked.status,'pending',JSON.stringify(asked.status==='rejected'?asked.issues:asked.status));
+ const pending=asked.snapshot.pending!,block=pending.choices.find(c=>c.reactorId===ward.id)!;assert.ok(block);
+ const done=resumeCompiledEffectSpell(asked.snapshot,{id:'fb-ward-block',transactionId:pending.request.id,windowId:pending.windowId!,choiceId:block.id},asked.snapshot.revision,board,{next:()=>.5});
+ assert.equal(done.status,'completed',JSON.stringify(done.status==='rejected'?done.issues:done.status));
+ const declined=resumeCompiledEffectSpell(asked.snapshot,{id:'fb-ward-decline',transactionId:pending.request.id,windowId:pending.windowId!,choiceId:null},asked.snapshot.revision,board,{next:()=>.5});
+ assert.equal(declined.status,'completed');
+ const hp=(r:typeof done)=>r.snapshot.state.find(c=>c.id===ward.id)!.currentHp;
+ assert.ok(hp(done)>hp(declined),'the block prevents some damage');
+ assert.equal(done.snapshot.state.find(c=>c.id===ward.id)!.reactionAvailable,false);
+}
+console.log('Fireball: a Magic Shield block opens the ordinary damage window and replays.');
+// Regeneration: spell damage of a deactivating type suppresses it; other damage cannot kill.
+{
+ const spell=resolvePrimitiveSpell('Fireball',3,'arcane',5);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:5,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const troll={...saveEnemy,id:'fb-regen',name:'Regenerator',x:6,y:6,currentHp:5,maxHp:60,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:false};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,id:'fb-regen-encounter',gridWidth:12,gridHeight:12,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,troll]),option=buildCastOptions(caster).find(o=>o.spell.name==='Fireball')!;
+ const request=compiledAreaSpellRequest('fb-regen-cast',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},{x:6,y:6},initial.state,option.spell,geometry)!;
+ const cast=(types:string[])=>{
+  const regeneration={encounterId:geometry.encounter.id,grants:[{recipientId:troll.id,sourceId:'fixture:regeneration',amount:10,deactivationTypes:types,activation:'active' as const}],recipientTurnIndices:new Map([[troll.id,0]])};
+  const g={...geometry,regeneration};
+  const r=executeCompiledEffectSpell(initial,request,0,g,{next:()=>.01});
+  assert.equal(r.status,'completed',JSON.stringify(r.status==='rejected'?r.issues:r.status));
+  return r.snapshot.state.find(c=>c.id===troll.id)!;
+ };
+ const acidOnly=cast(['acid']),fire=cast(['fire']);
+ assert.equal(acidOnly.defeated??false,false,'active regeneration keeps it from dying');
+ assert.ok(fire.defeated||fire.conditions.some(c=>c.name==='Dying'),'fire turns regeneration off for the hit');
+}
+console.log('Fireball: regeneration counts spell damage types for deactivation and death.');
+// Mounted: a rider casts while mounted, and a rider and mount in the area each save (rider at -2 Reflex).
+import {joinPair} from '../src/lib/rules/combat/mountedPair';
+{
+ const spell=resolvePrimitiveSpell('Fireball',3,'arcane',5);
+ const base={...saveEnemy,currentHp:500,maxHp:500,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,heroPoints:0};
+ const rider0={...spellHero,x:0,y:0,zFt:0,level:5,heroPoints:0,currentHp:500,maxHp:500,size:'Medium' as const,saves:{fortitude:10,reflex:10,will:10},spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const horse0={...base,id:'fb-horse',name:'Horse',side:'pc' as const,size:'Large' as const,x:0,y:0,zFt:0,companionKind:'animal_companion' as const,masterCombatantId:rider0.id,isMount:true};
+ const mounted=joinPair([rider0,horse0],rider0,horse0);
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:14,gridHeight:14,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([...mounted,{...base,x:8,y:8}]),caster=initial.state.find(c=>c.id===rider0.id)!;
+ assert.equal(caster.mountedOnId,horse0.id);
+ const option=buildCastOptions(caster).find(o=>o.spell.name==='Fireball')!;
+ const request=compiledAreaSpellRequest('fb-rider-cast',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},{x:8,y:8},initial.state,option.spell,geometry)!;
+ const cast=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>.01});
+ assert.equal(cast.status,'completed',JSON.stringify(cast.status==='rejected'?cast.issues:cast.status));
+ assert.ok(cast.snapshot.state.find(c=>c.id===base.id)!.currentHp<500);
+ // Another caster's Fireball on the pair: both are recipients; the rider's save carries the Mounted penalty.
+ const other={...spellHero,id:'fb-other',name:'Other',x:12,y:12,zFt:0,level:5,heroPoints:0,currentHp:500,maxHp:500,spellcasters:[{...directCaster,spellDC:30,slotsMax:{3:1},slotsUsed:{},spells:[spell]}]};
+ const start=initialCombatantSnapshot([...mounted,other]),otherOption=buildCastOptions(other).find(o=>o.spell.name==='Fireball')!;
+ const hit=compiledAreaSpellRequest('fb-pair-mounted',{actorId:other.id,optionKey:otherOption.key,rank:3,actionCost:2},{x:1,y:1},start.state,otherOption.spell,{...geometry,turnOwnerId:other.id})!;
+ assert.ok(hit.targetIds.includes(rider0.id)&&hit.targetIds.includes(horse0.id));
+ const done=executeCompiledEffectSpell(start,hit,0,{...geometry,turnOwnerId:other.id},{next:()=>.5});
+ assert.equal(done.status,'completed',JSON.stringify(done.status==='rejected'?done.issues:done.status));
+ for(const id of [rider0.id,horse0.id])assert.ok(done.snapshot.state.find(c=>c.id===id)!.currentHp<500);
+ const saves=done.snapshot.receipts.at(-1)!.events.filter(e=>e.type==='check.degree');
+ // Natural 11 + Reflex 10 - 2 Mounted (circumstance) = 19.
+ assert.equal(saves.find(e=>e.targetIds.includes(rider0.id))?.data.total,19);
+}
+console.log('Fireball: a mounted rider casts, and a rider and mount in the area are ordinary recipients.');

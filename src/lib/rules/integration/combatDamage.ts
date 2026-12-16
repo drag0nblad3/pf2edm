@@ -154,11 +154,16 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
   const link=extra?.lifelinkOwnerId?lifelinkOwner(prev,targetId,dmg,true):undefined;
   if(extra?.lifelinkOwnerId&&(!link||link.id!==extra.lifelinkOwnerId||link.reactionAvailable||blocked||transferred))
     throw Error('Invalid Lifelink transfer');
-  const absorbed=absorbTemporaryHP(link?0:dmg,sharedCurrentHp(target,peer),target.tempHp);
+  // Summoner rule: an effect that damages both partners applies only once, using the greater amount.
+  const poolKey=sharedPartnerId&&extra?.sharedPoolEffect;
+  const poolPrior=poolKey&&target.sharedPoolDamage?.effect===poolKey?target.sharedPoolDamage.amount:0;
+  const poolMark=poolKey?{effect:poolKey,amount:Math.max(poolPrior,dmg)}:undefined;
+  const pooled=Math.max(0,dmg-poolPrior);
+  const absorbed=absorbTemporaryHP(link?0:pooled,sharedCurrentHp(target,peer),target.tempHp);
   let remDmg=absorbed.hpDamage;
   const newTemp=absorbed.temporaryHP;
   const wouldDrop=absorbed.hp;
-  const massive=!link&&isMassiveDamage(dmg,sharedEffectiveMaxHp(target,peer));
+  const massive=!link&&isMassiveDamage(pooled,sharedEffectiveMaxHp(target,peer));
   if(massive&&protectedByRegeneration)throw Error('Massive damage with active regeneration requires reviewed death policy');
   const ferocity=!massive&&target.side==='enemy'&&wouldDrop===0&&target.currentHp>0&&(target.hasFerocity||hasReviewedOrcFerocity(target))&&combatReactionEligible(target)&&getConditionValue(target,'Wounded')<3;
   const pcFerocity=!massive&&extra?.orcFerocity===true&&orcFerocityEligible(target,dmg,isCrit,nonlethal);
@@ -185,7 +190,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
       if(!emotionImmune&&!explicitEffectTraitImmunities(c,['mental','fear']).length)grant(fear);
     }
     if(c.id===targetId) for(const p of extra?.persistent ?? []) {
-      grant({name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...(p.expiresWithCondition?{expiresWithCondition:p.expiresWithCondition}:{}),...(p.counteractTarget?{counteractTarget:structuredClone(p.counteractTarget)}:{}),...origin});
+      grant({name:'Persistent Damage',damageFormula:p.formula,damageType:p.type,...(p.persistentMultiplier!==undefined?{persistentMultiplier:p.persistentMultiplier}:{}),...(p.speedPenaltyFt!==undefined&&origin?{conditionSpeedPenaltyFt:p.speedPenaltyFt}:{}),...(p.expiresWithCondition?{expiresWithCondition:p.expiresWithCondition}:{}),...(p.counteractTarget?{counteractTarget:structuredClone(p.counteractTarget)}:{}),...origin});
     }
     if(c.id===targetId&&extra?.falling&&fallRequiresProne(dmg))grant({name:'Prone'});
     let defeated = c.defeated;
@@ -235,6 +240,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
     }
     return {
       ...settleCombatTemporaryHp(c,c.id===targetId?newTemp:c.tempHp),
+      ...(poolMark?{sharedPoolDamage:poolMark}:{}),
       ...(c.id===targetId&&regenerationState?{regenerationState}:{}),
       rageTempCooldown:newHp===0&&hasCondition(c,'Raging')?10:c.rageTempCooldown,
       rageSecondWind:newHp===0?false:c.rageSecondWind,
