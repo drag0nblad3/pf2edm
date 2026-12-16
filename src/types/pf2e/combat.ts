@@ -12,6 +12,7 @@ export type ConditionName =
   | 'Preventative Treatment'
   | 'Resuscitate Immunity'
   | 'Affliction'
+  | 'Disease Inoculation'
   | 'Distracting Feint'
   | 'Intercepting Attack'
   | 'Taunted'
@@ -557,6 +558,8 @@ export interface CombatEncounterData {
   ammunitionTracking?: boolean;
   /** GM-authored fact: sapient, nonparticipating, nonassisting spectators observe the encounter. */
   hasSpectators?: boolean;
+  /** Explicit natural wilderness location (not an indoor structure); no inference from terrain tiles or title. */
+  naturalRegion?: RangerTerrain;
   id: string;
   title: string;
   /** GM's per-creature Weak/Elite choices (GM Core), keyed by enemy id. Unset creatures use the session subtier. */

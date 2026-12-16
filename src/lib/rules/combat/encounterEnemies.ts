@@ -25,7 +25,12 @@ import { hasCondition } from './conditionState';
 import type {RandomSource} from '../core/contracts';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {projectEnemyAttributes} from './actorAttributes';
-import {resolveCombatPerceptionCheck,resolveCombatPerceptionDC} from './statistics';
+import {resolveCombatPerceptionCheck,resolveCombatPerceptionDC,resolveStealthPerceptionDC} from './statistics';
+
+/** The same authored spawn gate is used by initial encounter-context contributions. */
+export function encounterEnemySpawns(enemy:EnemyStatblock,flags:ReadonlySet<string>):boolean{
+ return !enemy.conditionalFlag||(enemy.spawnOnlyIfFlag?flags.has(enemy.conditionalFlag):!flags.has(enemy.conditionalFlag));
+}
 
 export function spawnEncounterEnemies(
   combatants: Combatant[], encounter: CombatEncounterData, worldFlags: string[],
@@ -34,11 +39,7 @@ export function spawnEncounterEnemies(
 ): void {
   const monsterSaveRoots=expectedMonsterSaveRoots(encounter.enemies,worldFlags,encounter.flagEffects);
   encounter.enemies.forEach((rawEnemy: EnemyStatblock, idx: number) => {
-    if (rawEnemy.conditionalFlag) {
-      const hasFlag = flagSet.has(rawEnemy.conditionalFlag);
-      if (rawEnemy.spawnOnlyIfFlag && !hasFlag) return;
-      if (!rawEnemy.spawnOnlyIfFlag && hasFlag) return;
-    }
+    if (!encounterEnemySpawns(rawEnemy,flagSet)) return;
 
     const enemy = applySubtierTemplate(rawEnemy, templateForCreature(rawEnemy, encounter.creatureTemplates, subtierTemplate));
     const features=publishedMonsterFeatures(enemy.abilities??[]);
@@ -60,6 +61,7 @@ export function spawnEncounterEnemies(
       size,spaceSquares:enemy.spaceSquares,
       id: `comb-en-${enemy.id}-${idx}`,
       sourceEnemyId: rawEnemy.id,
+      effectiveCreatureTemplate: enemy.appliedTemplate??'none',
       ...(rawEnemy.compendiumId&&lookupCreature(rawEnemy.compendiumId)?.spells.length?{hasPublishedSpells:true as const}:{}),
       ...(rawEnemy.compendiumId?{recallCreatureId:rawEnemy.compendiumId}:{}),
       monsterHunterCreatureKey:JSON.stringify(rawEnemy.campaignCreatureId?.trim()?['campaign',rawEnemy.campaignCreatureId.trim()]:['encounter',encounter.id,rawEnemy.id,idx]),
@@ -152,7 +154,7 @@ export function applyPostSpawnExploration(
     const pcs = combatants.filter((c) => c.side === 'pc' && !c.masterCombatantId);
     combatants = combatants.map((c) => {
       if (c.side !== 'enemy' || typeof c.skills?.stealth !== 'number') return c;
-      const unaware = pcs.filter((p) => c.initiative >= resolveCombatPerceptionDC(p,c.id).dc);
+      const unaware = pcs.filter((p) => c.initiative >= resolveStealthPerceptionDC(p,c).dc);
       if (unaware.length === 0) return c;
       return { ...c, conditions: [...c.conditions, ...unaware.map((p) => ({ name: 'Undetected' as ConditionName, vsId: p.id }))] };
     });

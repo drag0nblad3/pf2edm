@@ -30,7 +30,7 @@ export function advanceAnimistPools(pc:CharacterSheet,toLevel:number,ids:readonl
   preparedSlots[key]=[...old.map(s=>({...s})),...Array.from({length:n-old.length},()=>({spellName:null,expended:false}))];
  }
  const prepared:SpellcasterProfile={...oldPrepared,...stats,slotsMax,preparedSlots,slotsUsed:usedFromPrepared(preparedSlots),spells:oldPrepared.spells.map(s=>s.isCantrip?refreshCantrip(s,toLevel):s)};
- const apparition=apparitionSpellPool(ids,toLevel,wis,rank),vessel=primaryVessel(ids,toLevel);
+ const apparition=apparitionSpellPool(ids,toLevel,wis,rank,pc.feats),vessel=primaryVessel(ids,toLevel);
  if(!apparition||!vessel)return;
  for(const [r,used] of Object.entries(oldApparition.slotsUsed)){const key=Number(r);if(!Number.isInteger(used)||used<0||used>(oldApparition.slotsMax[key]??0)||used>(apparition.slotsMax[key]??0))return;apparition.slotsUsed[key]=used;}
  const oldCapacity=animistFocusCapacity(pc.feats,pc.animistApparitions??[],pc.level,pc.focusSpells.length);

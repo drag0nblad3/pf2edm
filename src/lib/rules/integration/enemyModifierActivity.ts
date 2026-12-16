@@ -10,6 +10,7 @@ import {equalJson} from '../core/predicates';
 import type {RuleSnapshot} from '../core/transactions';
 import type {CompiledEffectDefinition} from '../effects/compiledEffects';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
+import {projectEnemyTemplate} from '../../pf2eRules';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
@@ -36,13 +37,15 @@ const effectId='bestiary-effects:TjRZbd52qWPjTbNT';
  * Additional source forms can use the same timed-modifier route. */
 export function bindEnemyModifier(a:Combatant,id:string,g:StrikeGeometry):Binding|undefined{
  const placed=ownedEnemyPlacement(a,g.encounter),root=placed?.compendiumId&&lookupCreature(placed.compendiumId);
- if(!placed||!root||a.level!==placed.level)return;
+ if(!placed||!root)return;
+ const projection=projectEnemyTemplate(a,g.encounter,root.level);
+ if(!projection)return;
  for(const row of root.abilities){
   const key=row.slug??row.name.toLowerCase().replace(/\s+/g,'-');
   if(id!==idFor(root.id,key)||row.action!=='action'||row.actions!==1||!same([...row.traits].sort(),[...traits].sort()))continue;
   const m=/^The [\w -]+ orders their shipmates to fight without mercy\. All allied creatures of equal or lower level within (\d+) feet of the ship captain gain a \+1 status bonus to attack rolls and damage rolls until the end of the ship captain's next turn\.\s+@UUID\[Compendium\.pf2e\.bestiary-effects\.Item\.Effect: No Quarter!\]$/.exec(row.text);
   if(!m)continue;
-  const owned=a.abilities?.filter(x=>x.name===row.name&&x.ruleSlug===key)??[],authored=placed.abilities.filter(x=>x.name===row.name&&x.ruleSlug===key);
+  const owned=a.abilities?.filter(x=>x.name===row.name&&x.ruleSlug===key)??[],authored=projection.effective.abilities.filter(x=>x.name===row.name&&x.ruleSlug===key);
   if(owned.length!==1||authored.length!==1||!same(owned[0],authored[0])||owned[0].description!=='Published rule (manual unless separately automated): '+row.text||owned[0].actions!==1||owned[0].type!=='manual'||!same([...(owned[0].traits??[])].sort(),[...traits].sort()))return;
   const source:RuleSource={id,kind:'creature',name:row.name,origin:root.id};
   const definition:CompiledEffectDefinition={source:{id:effectId,kind:'creature',name:'Effect: No Quarter!',origin:root.id},duration:{kind:'next-turn-boundary',subject:'origin',boundary:'end'},members:[{id:effectId+'/rule:0',kind:'modifier',selectors:['attack','damage'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}]};

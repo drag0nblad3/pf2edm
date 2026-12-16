@@ -14,6 +14,7 @@ import { isSizeSpell, sizeSpellMode, planSizeSpell, applySizeSpellPlan } from '.
 import { settleRadialForcedMovement } from '../lib/rules/combat/legacyBoardMovement';
 import { buildAreaWaveCells, cellsForCombatant, countSpellDice, effectiveVfxDiceCount, footprintCenter as vfxFootprintCenter, resolveMainDamageType } from '../lib/rules/combat/attackVfx';
 import { consumeMonsterHunterReward } from '../lib/rules/integration/monsterHunter';
+import {consumeWhispersOfWeakness} from '../lib/oracleClass';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
 import {areaSaveSpellRequest,canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
 import {gustingSpellRequest} from '../lib/rules/integration/gustingSpell';
@@ -568,8 +569,8 @@ export function executeLegacyBoardSpell(ports:Ports,
       const spellTarget = primaryTarget;
       const { ac } = getEffectiveAC(spellTarget, spellCaster, combatants, tileMap, { ranged: true, spell:true });
       setCombatants(prev=>prev.map(c=>c.id===spellTarget.id?consumeOverextendingFeint(c,spellCaster.id):c));
-      const attackOf = (n: number) => resolveSpellAttackRoll(spellCaster,spellTarget,spell,spellAtk,n,ac,{onOwnTurn:true,attribute:spellAbility,ignoreCircumstancePenalties:sure,guidance:true});
-      setCombatants(prev=>prev.map(c=>c.id===spellCaster.id?{...c,conditions:consumeMonsterHunterReward(consumeGuidance(removeCondition(c.conditions,'Sure Strike')),'Monster Hunter',spellTarget.id)}:c.id===spellTarget.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',spellCaster.id)}:c));
+      const attackOf = (n: number) => resolveSpellAttackRoll(spellCaster,spellTarget,spell,spellAtk,n,ac,{onOwnTurn:true,rangeMode:'ranged',attribute:spellAbility,ignoreCircumstancePenalties:sure,guidance:true});
+      setCombatants(prev=>prev.map(c=>c.id===spellCaster.id?{...c,conditions:consumeWhispersOfWeakness(consumeMonsterHunterReward(consumeGuidance(removeCondition(c.conditions,'Sure Strike')),'Monster Hunter',spellTarget.id),spellTarget.id)}:c.id===spellTarget.id?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',spellCaster.id)}:c));
       // Hero Point reroll on a missed spell attack (not with Sure Strike, which is already a fortune effect).
       const finishSpellAttack = (nat: number) => {
       const activeCombatant = spellCaster;

@@ -7,6 +7,8 @@ import {RuleRegistry} from '../core/ruleRegistry';
 import {applyChanges,type RuleSnapshot} from '../core/transactions';
 import {equalJson} from '../core/predicates';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
+import {projectEnemyTemplate} from '../../pf2eRules';
+import {templateDC} from '../core/creatureTemplate';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {resolveRolledEffectSave} from '../combat/statistics';
 import {dieRollerFromRandom} from '../resolution/checks';
@@ -39,19 +41,22 @@ type Binding={source:RuleSource;weapon:WeaponAttack;save:SaveKey;dc:number;outco
 export function bindStrikeSave(actor:Combatant,id:string,g:StrikeGeometry):Binding|undefined{
  const placed=ownedEnemyPlacement(actor,g.encounter);
  const root=placed?.compendiumId&&lookupCreature(placed.compendiumId);
- if(!placed||!root||actor.level!==root.level||placed.level!==root.level||placed.appliedTemplate)return;
+ if(!placed||!root)return;
+ const projection=projectEnemyTemplate(actor,g.encounter,root.level);
+ if(!projection)return;
+ const {effective,template}=projection;
  for(const row of root.abilities){
   if(row.action!=='action'||row.actions!==2||row.traits.length||id!==actionId(root.id,key(row)))continue;
   const clause=/^The [\w '’-]+ makes (?:a|an) ([\w -]+) Strike against a creature within the weapon's first range increment\. On a success, the creature must succeed at a @Check\[(fortitude|reflex|will)\|dc:(\d+)\] save or be Stunned ([1-9]) \(Stunned ([1-9]) on a critical failure\)\.$/i.exec(row.text);
   if(!clause)continue;
   const matches=(list:EnemyAbility[]|undefined)=>list?.filter(a=>a.name===row.name&&a.ruleSlug===key(row))??[];
-  const owned=matches(actor.abilities),authored=matches(placed.abilities);
+  const owned=matches(actor.abilities),authored=matches(effective.abilities);
   if(owned.length!==1||authored.length!==1||!same(owned[0],authored[0])||owned[0].description!==prefix+row.text||owned[0].type!=='manual'||owned[0].actions!==2||owned[0].traits?.length)return;
   const weapons=actor.weapons.filter(w=>w.isRanged&&w.name.toLowerCase()===clause[1].toLowerCase()&&exactPublishedRangedPlacement(actor,w,g.encounter));
   if(weapons.length!==1||!weapons[0].rangeIncrementFt)return;
   const outcomes={criticalSuccess:empty,success:empty,failure:{damageMultiplier:0,conditions:[{name:'Stunned',value:Number(clause[4])}]},criticalFailure:{damageMultiplier:0,conditions:[{name:'Stunned',value:Number(clause[5])}]}};
   if(validateExplicitSaveOutcomes(outcomes))return;
-  return {source:{id,kind:'creature',name:row.name,origin:root.id},weapon:weapons[0],save:clause[2] as SaveKey,dc:Number(clause[3]),outcomes};
+  return {source:{id,kind:'creature',name:row.name,origin:root.id},weapon:weapons[0],save:clause[2] as SaveKey,dc:templateDC(template,Number(clause[3])),outcomes};
  }
 }
 function resolverFor(actor:Combatant,request:ActionRequest,g:StrikeGeometry){

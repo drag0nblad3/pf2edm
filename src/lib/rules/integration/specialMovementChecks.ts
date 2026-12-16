@@ -20,7 +20,7 @@ import type {MovementPath,MovementPoint} from './movementWindows';
 import type {GroundGeometry} from './groundMovement';
 import {movementMode} from './basicCombatRegistry';
 import {applyDegreeAdjustments,dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
-import {resolveCombatSkillCheck,tumbleThroughDC,getEffectiveAC,resolveCombatPerceptionDC} from '../combat/statistics';
+import {resolveCombatSkillCheck,tumbleThroughDC,getEffectiveAC,resolveStealthPerceptionDC} from '../combat/statistics';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {footprintsOverlap,canTransitCreature} from '../combat/gridGeometry';
 import {guidanceBonus,consumeGuidance,stylishBonus,panacheAfterBravado} from '../../playerRules';
@@ -123,7 +123,7 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
  const natural=fixed===undefined?dieRollerFromRandom(random)(20):10,seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
  const rows=unseen.map(foe=>{
    const shelter={cover:getEffectiveAC(seen,foe,[...state],geometry.tileMap,{ranged:true}).coverBonus,concealed:getTargetVisibilityState(foe,seen,geometry.encounter,geometry.tileMap,geometry.strike!.lightSources,geometry.strike!.darknessZones,false,true,geometry.strike!.nowSeconds).state!=='observed'};
-   const defense=wornPerceptionDefense(foe,'sneak'),dc=resolveCombatPerceptionDC(foe,actor.id,defense.candidates).dc;
+   const defense=wornPerceptionDefense(foe,'sneak'),dc=resolveStealthPerceptionDC(foe,actor,defense.candidates).dc;
    const extra=[{source:'Cover',type:'circumstance' as const,value:defense.suppressSneakCover?0:coverStealthBonus(shelter)},...ancestryStealthActionModifiers(actor,'sneak'),{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)}];
    const stealthExtra=[...extra,...(ownedArchetypeGrant(actor,'petalStep')?[{source:'Petal Step',type:'circumstance' as const,value:1}]:[])];
    const selected=fixed===undefined?bestCommanderWarfareCheck(actor,'sneak',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',stealthExtra,'rolled-skill','sneak',{traits:foe.traits},combatEffectClock(state,geometry.strike!)).total},extra):{skill:'stealth',total:0};
