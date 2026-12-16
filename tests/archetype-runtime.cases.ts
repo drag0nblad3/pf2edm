@@ -1,4 +1,7 @@
 import {authoredSkillModifiers} from '../src/lib/rules/exploration/authoredSkillActions';
+import {archetypeCheckModifiers,archetypeSocialCheckModifiers} from '../src/lib/rules/imports/archetypeGrants';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import type {ExplorationHotspot} from '../src/types/pf2e';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import {dedicationCantripChoices} from '../src/lib/archetypeDedications';
@@ -16,6 +19,45 @@ import {settleNightlyVitality} from '../src/lib/rules/integration/sessionVitalit
 import {nightlyArmorOption,advanceVerifiedArmor} from '../src/lib/inventoryArmor';
 import {acquireAdvancementFeat,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
 export function runArchetypeRuntimeCases(build:(cls:string,level:number,patch:Partial<CharacterBuilderDraft>,boostsFor?:string[])=>ReturnType<typeof buildCharacterSheetFromDraft>){
+// Source-scoped archetype check contributions: shared authored checks and
+// save candidates, not global changes to the stored character statistics.
+{
+ const sheet=build('Fighter',4,{});
+ const row=(name:string,level:number,id:string)=>{
+  const f=classifyImportedFeat(name,'Archetype',level);
+  assert.equal(f.publishedFeatSourceId,id,name);
+  return {...f,slot:'Free Archetype '+level};
+ };
+ const vampire=row('Vampire Dedication',2,'feats:I5hzE0XT2BsjatS3');
+ const charm=row('Manipulative Charm',4,'feats:lkLwEfc3ZhLJSkVr');
+ const actor={...sheet,feats:[vampire,charm]};
+ const owner={...actor,side:'pc' as const};
+ const hot:ExplorationHotspot={id:'charm-lie',label:'Lie to a humanoid',description:'Speak to a guard',checkAction:'lie',skill:'deception',targetTraits:['humanoid'],dc:18,outcomes:{success:'Convinced',failure:'Suspicious'}};
+ const mod={source:charm.publishedFeatSourceId,type:'circumstance',value:1};
+ assert.deepEqual(archetypeSocialCheckModifiers(owner,'lie','deception',['humanoid']),[mod]);
+ assert.deepEqual(archetypeSocialCheckModifiers(owner,'gather-information','diplomacy',['HUMANOID']),[mod]);
+ assert.deepEqual(archetypeSocialCheckModifiers(owner,'make-impression-noble','diplomacy',['humanoid']),[mod]);
+ assert.deepEqual(archetypeSocialCheckModifiers(owner,'lie','diplomacy',['humanoid']),[]);
+ assert.deepEqual(archetypeSocialCheckModifiers(owner,'request','diplomacy',['humanoid']),[]);
+ assert.deepEqual(archetypeSocialCheckModifiers(owner,'lie','deception',['beast']),[]);
+ assert.deepEqual(archetypeSocialCheckModifiers(owner,'lie','deception',undefined),[]);
+ assert.deepEqual(archetypeSocialCheckModifiers({...owner,feats:[charm]},'lie','deception',['humanoid']),[]);
+ assert.deepEqual(archetypeSocialCheckModifiers({...owner,level:3},'lie','deception',['humanoid']),[]);
+ assert.ok(authoredSkillModifiers(hot,actor,'deception').some(m=>m.source===charm.publishedFeatSourceId&&m.value===1));
+ assert.ok(authoredSkillModifiers({...hot,checkAction:'make-impression-negotiation',skill:'diplomacy'},actor,'diplomacy').some(m=>m.source===charm.publishedFeatSourceId));
+ assert.ok(!authoredSkillModifiers({...hot,targetTraits:['beast']},actor,'deception').some(m=>m.source===charm.publishedFeatSourceId));
+ const hellknight=row('Hellknight Dedication',2,'feats:qhs0mWbaLKsdckZX');
+ const ardent=row('Ardent Armiger',4,'feats:iKOcwFCbNX1a2OFT');
+ const magic=row('Magic Warrior Dedication',2,'feats:5FOqVC9Q0eEKEf3w');
+ const saves={side:'pc' as const,level:4,feats:[hellknight,ardent,magic]};
+ const saveMod=(id:string)=>({source:id,type:'circumstance',value:1});
+ assert.deepEqual(archetypeCheckModifiers(saves,'effect-save',{inflicts:['Controlled','Frightened']}),[saveMod('feats:iKOcwFCbNX1a2OFT')]);
+ assert.deepEqual(archetypeCheckModifiers(saves,'effect-save',{effect:['fear','mental']}),[]);
+ assert.deepEqual(archetypeCheckModifiers(saves,'effect-save',{effect:['divination']}),[saveMod('feats:5FOqVC9Q0eEKEf3w')]);
+ assert.deepEqual(archetypeCheckModifiers({...saves,feats:[ardent]},'effect-save',{inflicts:['controlled']}),[]);
+ assert.deepEqual(archetypeCheckModifiers({...saves,level:3},'effect-save',{inflicts:['frightened']}),[]);
+ assert.deepEqual(archetypeCheckModifiers({...saves,feats:[{...magic,publishedFeatSourceId:'feats:forged',sourceLink:undefined}]},'effect-save',{effect:['divination']}),[]);
+}
 // Daily items: Alchemist Dedication vials, Herbalist, Poisoner, Talisman Dabbler, Snarecrafter.
 {
   const alch = build('Fighter', 2, { freeArchetypeFeats: ['Alchemist Dedication'] });
