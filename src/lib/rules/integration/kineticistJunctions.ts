@@ -29,14 +29,15 @@ function resistanceJunctionElement(actor:Owner):BlastElement|undefined{
 }
 
 /** One source-owned first-threshold critical junction, not an impulse junction. */
-export function ownsCriticalBlastJunction(actor:Owner,element:BlastElement):boolean{
+export function ownsFirstThresholdJunction(actor:Owner,element:BlastElement,kind:'critical'|'aura'|'skill'):boolean{
  if(!['air','earth','fire','metal','water','wood'].includes(element)||actor.side!=='pc'||actor.masterCombatantId||actor.className!=='Kineticist'||!Number.isSafeInteger(actor.level)||actor.level!<5)return false;
  const parents=actor.feats?.filter(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:vEiENk0IzuzRQesp')??[];
  const children=actor.feats?.filter(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:jx70hPakuTgB3lM5')??[];
  const label=element[0].toUpperCase()+element.slice(1);
- return parents.length===1&&children.length===1&&children[0].extra==='critical:'+element&&!!parents[0].extra?.startsWith('Expand: '+label+' critical — ')&&
+ return parents.length===1&&children.length===1&&children[0].extra===kind+':'+element&&!!parents[0].extra?.startsWith('Expand: '+label+' '+kind+' — ')&&
  knownKineticElements([actor.playerSubclass??'',...(actor.playerSpecials??[])]).includes(element);
 }
+export function ownsCriticalBlastJunction(actor:Owner,element:BlastElement):boolean{return ownsFirstThresholdJunction(actor,element,'critical');}
 export function criticalBlastPersistent(actor:Owner,element:BlastElement,degree:DegreeOfSuccess,target?:Pick<Combatant,'traits'>):{formula:string;type:string}|undefined{
  if(degree!=='criticalSuccess'||!ownsCriticalBlastJunction(actor,element)||!['fire','metal'].includes(element))return;
  const bonus=wornImpulseAttackBonus(actor);
