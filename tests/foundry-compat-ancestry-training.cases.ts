@@ -22,3 +22,21 @@ for(const skill of ['crafting','medicine','performance'] as const){
 assert.equal(project('stealth').complete,false);
 assert.equal(project('stealth').locked.size,0);
 assert.equal(resolveAncestrySkillChoices('Human','Other',new Set<SkillKey>(),[learn],{ancestrySkillChoices:{[source]:'medicine'}}).locked.size,0);
+
+// Fixed primary training with explicit duplicate replacement, shared by builder and advancement.
+for(const [name,ancestry,heritage,source,primary] of [
+ ['Vandal','Goblin','Other','feats:7ZwXUlnqjj9zEYbO','thievery'],
+ ['Transposable Compliance','Fleshwarp','Other','feats:PdIN91xKsZ4z7p17','medicine'],
+ ["Shoki's Argument",'Human','Duskwalker','feats:B4e8V5nExlScjojY','diplomacy'],
+] as const){
+ const root={...classifyImportedFeat(name,'Ancestry',5),slot:'Ancestry Feat 5'};
+ assert.equal(root.publishedFeatSourceId,source);
+ const selection=(base:SkillKey[],choice:SkillKey,feat=root)=>resolveAncestrySkillChoices(ancestry,heritage,new Set(base),[feat],{ancestrySkillChoices:{[source]:choice}});
+ assert.equal(selection([],primary).complete,true,name);
+ assert.deepEqual([...selection([],primary).locked],[primary],name);
+ assert.equal(selection([],'stealth').complete,false,name);
+ assert.equal(selection([primary],'stealth').complete,true,name);
+ assert.deepEqual([...selection([primary],'stealth').locked],[primary,'stealth'],name);
+ assert.equal(selection([primary],primary).complete,false,name);
+ assert.equal(selection([],primary,{...root,level:1}).chosen.length,0,name);
+}

@@ -1,6 +1,6 @@
 import {ancestryIdentity} from './characterSourceFacts';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
-import {ownedFixedAncestrySource,chosenAncestrySkillGrant} from './ancestryAcquisition';
+import {ownedFixedAncestrySource,chosenAncestrySkillGrant,ancestrySkillGrantOptions} from './ancestryAcquisition';
 import {adoptedChoice,adoptedAncestrySource,ancestralParagonSource,adoptedCulturalFeats,ownedAncestryGeneralRoot} from './generalAncestryAccess';
 import {acquireParagonChild,paragonOptions} from './generalAncestryFeats';
 import {cannyAcumenChoice,cannyStatistics,cannyRecordedRank,applyCannyAcumen,generalRankSources} from './generalProficiencyFeats';
@@ -112,7 +112,7 @@ export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFea
  if(!kind)return undefined;
  if(kind==='ancestry-skill'){
   const row=chosenAncestrySkillGrant(feat);
-  return {options:row&&pc.source==='builder'&&pc.level>=row.minimumLevel&&matchesAncestryFeat([row.trait],pc.ancestry,pc.heritage)&&!pc.feats.some(f=>f.name===row.feat||f.publishedFeatSourceId===row.sourceId)?[...row.options]:[],allowNewLore:false};
+  return {options:row&&pc.source==='builder'&&pc.level>=row.minimumLevel&&matchesAncestryFeat([row.trait],pc.ancestry,pc.heritage)&&!pc.feats.some(f=>f.name===row.feat||f.publishedFeatSourceId===row.sourceId)?[...ancestrySkillGrantOptions(row,skill=>(pc.skills[skill]?.profRank??0)>0)].filter(skill=>pc.skills[skill]!==undefined):[],allowNewLore:false};
  }
  if(kind==='past-life')return {options:[],allowNewLore:pastLifeSkills(pc).length>0};
  if(kind==='ancestral-paragon')return {options:paragonOptions(pc),allowNewLore:false};

@@ -382,3 +382,20 @@ const acquiredLearner=applyAdvancementParameter({...learner,feats:[learnRoot]},l
 assert.equal(acquiredLearner?.skills.medicine.profRank,2);
 assert.equal(acquiredLearner?.skills.medicine.modifier,learner.level+2);
 assert.equal(applyAdvancementParameter({...learner,ancestry:'Human',feats:[learnRoot]},learnSource,learnRoot),undefined);
+
+import {advancementParameterOptions,applyAdvancementParameter} from '../src/lib/advancementFeatParameters';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
+for(const [name,ancestry,heritage,skill] of [['Vandal','Goblin','Other','thievery'],['Transposable Compliance','Fleshwarp','Other','medicine'],["Shoki's Argument",'Human','Duskwalker','diplomacy']] as const){
+ const source=lookupCompendiumFeat(name);assert.ok(source);
+ const pc={...staged,ancestry,heritage,skills:{...staged.skills,[skill]:{profRank:0 as const,modifier:0},stealth:{profRank:0 as const,modifier:0}}};
+ assert.deepEqual(advancementParameterOptions(pc,source)?.options,[skill],name);
+ const record={...classifyImportedFeat(name,'Ancestry',5,skill),slot:'Ancestry Feat 5'};
+ const trained=applyAdvancementParameter({...pc,feats:[...pc.feats,record]},source,record);
+ assert.equal(trained?.skills[skill].profRank,2,name);
+ assert.equal(trained?.skills[skill].modifier,7,name);
+ const already={...pc,skills:{...pc.skills,[skill]:{profRank:2 as const,modifier:7}}};
+ assert.ok(advancementParameterOptions(already,source)?.options.includes('stealth'),name);
+ assert.ok(!advancementParameterOptions(already,source)?.options.includes(skill),name);
+ const replacement={...record,extra:'stealth'};
+ assert.equal(applyAdvancementParameter({...already,feats:[...already.feats,replacement]},source,replacement)?.skills.stealth.profRank,2,name);
+}
