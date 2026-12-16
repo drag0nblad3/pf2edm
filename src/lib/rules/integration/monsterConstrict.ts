@@ -1,5 +1,6 @@
 import {verifiedTemplateModifier} from '../core/creatureTemplate';
 import {lookupCreature} from '../../bestiary';
+import {rollFormula} from '../../pf2eRules';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {grantCombatTemporaryHp} from './combatTemporaryHp';
 import {ownedSenseSource} from './publishedSenseSource';
@@ -86,6 +87,13 @@ export const wolfWorryDefinition:ActionDefinition={id:WOLF_WORRY,source:worrySou
 export function wolfWorryRequest(id:string,actorId:string,targetId:string):ActionRequest{return {id,actorId,actionId:WOLF_WORRY,targetIds:[targetId]};}
 export const mistConstrictDefinition:ActionDefinition={id:MIST_CONSTRICT,source,automation:'automated',traits:{action:[]},costs:[{id:MIST_CONSTRICT+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[heldDamageEffect(MIST_CONSTRICT+':effect',heldPolicies[MIST_CONSTRICT])]};
 export function mistConstrictRequest(id:string,actorId:string,targetId:string):ActionRequest{return {id,actorId,actionId:MIST_CONSTRICT,targetIds:[targetId]};}
+/** The same canonical damage formula owns rolling and receipt bounds.
+ * Weak flat penalties affect the primary damage component only; the
+ * minimum is enforced before the basic save and normal IWR settlement. */
+export function heldPrimaryDamage(policy:Pick<HeldDamagePolicy,'dice'|'die'|'bonus'>&{delta:number},roll:DieRoller):number{
+ const flat=policy.bonus+policy.delta;
+ return rollFormula((policy.dice??1)+'d'+policy.die+(flat<0?String(flat):'+'+flat),roll).total;
+}
 function damage(state:readonly Combatant[],actorId:string,targetId:string,amount:number,critical:boolean,roll:DieRoller,damageType:string,regeneration?:RegenerationDamageAuthority,secondary?:{type:string;amount:number}){
  return settleSaveOutcome(state,{packets:[{type:damageType,amount},...(secondary?[secondary]:[])],conditions:[],persistent:[]},{originId:actorId,targetId,turnOwnerId:actorId,fallbackDamageType:damageType,criticalDamage:critical,magical:false,damageSource:{magical:false,ghostTouch:false,materials:[]},regeneration},roll);
 }
@@ -98,7 +106,7 @@ export function applyHeldTargetDamage(state:readonly Combatant[],change:StateCha
     holds?.length!==1||p.require==='grabbed'&&holds[0].name!=='Grabbed'||
     Object.keys(d).length!==(d.regenerationBound===true?5:4)+(p.secondary?1:0)||
     (p.secondary?(typeof d.secondaryAmount!=='number'||!Number.isSafeInteger(d.secondaryAmount)||d.secondaryAmount<0||d.secondaryAmount>2*(p.secondary.dice*p.secondary.die+p.secondary.bonus)):d.secondaryAmount!==undefined)||typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||
-    d.amount>(p.save?2:1)*((p.dice??1)*p.die+p.bonus+p.delta)||!p.save&&d.amount<Math.max(0,1+p.bonus+p.delta)||
+    d.amount>(p.save?2:1)*heldPrimaryDamage(p,sides=>sides)||!p.save&&d.amount<heldPrimaryDamage(p,()=>1)||
     typeof d.critical!=='boolean'||!p.save&&d.critical||!Array.isArray(d.recoveryDice))throw Error('Invalid held-target damage delta');
  const authority=directRegenerationDamageAuthority(regeneration,t.id,false);
  if((d.regenerationBound===true)!==!!authority)throw Error('Held damage regeneration authority mismatch');
@@ -126,7 +134,7 @@ export function createHeldTargetDamageHandler(g:StrikeGeometry):EffectHandler<Co
  return {type:HELD_TARGET_DAMAGE,validate(state,i){return read(state,i)?[]:[{code:'held-damage-unavailable',ruleId:i.effect.id,message:'Requires exact reviewed creature and legal current hold',source:i.action.definition.source}];},
  begin(state,i,random){
   const p=read(state,i);if(!p)throw Error('Held-target damage unavailable');
-  const {a,t,delta,die,bonus,dc,damageType,kind,source,save,attack}=p,roll=dieRollerFromRandom(random),base=Math.max(0,Array.from({length:p.dice??1},()=>roll(die)).reduce((sum,n)=>sum+n,0)+bonus+delta);
+  const {a,t,delta,dc,damageType,kind,source,save,attack}=p,roll=dieRollerFromRandom(random),base=heldPrimaryDamage(p,roll);
   const extraBase=p.secondary?Array.from({length:p.secondary.dice},()=>roll(p.secondary!.die)).reduce((sum,n)=>sum+n,0)+p.secondary.bonus:0;
   const check=save?resolveRolledEffectSave(t,save,roll(20),dc+delta,[],ancestryRecallSaveModifiers(t,a),a.traits,{damaging:true,effectClock:{nowSeconds:g.nowSeconds,encounterId:g.encounter.id}}):undefined;
   // One basic save scales the combined damage roll. The shared rounding
