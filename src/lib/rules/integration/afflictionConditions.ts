@@ -1,3 +1,4 @@
+import {creatureTemplateAdjustment,templateDC,validCreatureTemplate,type CreatureTemplate} from '../core/creatureTemplate';
 import {ownsLowLevelSource} from '../exploration/lowLevelSkillFeats';
 import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {grantDiseaseInoculation,INOCULATION_SOURCE} from '../effects/diseaseInoculation';
@@ -15,6 +16,8 @@ import type {DieRoller} from '../resolution/checks';
  * The exposing monster need not remain in the encounter or campaign. */
 export interface PersistentAffliction {
  sourceItemId:string;
+ /** Exposure-time template, retained by the recipient even when the source leaves combat. Omitted means normal (legacy). */
+ sourceTemplate?:Exclude<CreatureTemplate,'none'>;
  occurrence:AfflictionOccurrence;
  /** Exact next-save treatment receipt, consumed with that boundary. */
  treatment?:AfflictionTreatment;
@@ -29,6 +32,12 @@ export interface AfflictionConditionGrant {
  recoveryLocked?:true;
 }
 type Binding=NonNullable<ReturnType<typeof publishedAfflictionByItem>>;
+/** Resolve numbers from the pinned base profile, not user-supplied DCs or a
+ * live source actor. The same transform is used for initial and later saves. */
+export function effectiveAfflictionSource<T extends {dc:number;sourceLevel:number}>(base:T,template:CreatureTemplate):T{
+ if(!validCreatureTemplate(template))throw Error('Invalid affliction source template');
+ return {...base,dc:templateDC(template,base.dc),sourceLevel:creatureTemplateAdjustment(template,base.sourceLevel).level};
+}
 type Carrier=ConditionInstance&{name:'Affliction';affliction:PersistentAffliction};
 const isCarrier=(c:ConditionInstance):c is Carrier=>c.name==='Affliction'&&!!c.affliction;
 export const persistentAfflictionCondition=(c:ConditionInstance)=>isCarrier(c)||!!c.afflictionGrant;
@@ -37,7 +46,9 @@ const validId=(s:unknown):s is string=>typeof s==='string'&&s.trim().length>0&&s
 const time=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
 
 function bind(carrier:Carrier,recipientId:string):Binding{
- const a=carrier.affliction,o=a.occurrence,b=publishedAfflictionByItem(a.sourceItemId);
+ const a=carrier.affliction,o=a.occurrence,base=publishedAfflictionByItem(a.sourceItemId);
+ if(a.sourceTemplate!==undefined&&a.sourceTemplate!=='weak'&&a.sourceTemplate!=='elite')throw Error('Invalid persisted affliction template');
+ const b=base&&effectiveAfflictionSource(base,a.sourceTemplate??'none');
  if(!b||!o||!o.lifecycle||o.recipientId!==recipientId||carrier.sourceId!==b.review.definition.id||
   carrier.applicationId!==o.lifecycle.instanceId||o.lifecycle.definitionId!==b.review.definition.id)
   throw Error('Unbound persistent affliction carrier');
@@ -84,7 +95,8 @@ function groupsFor(conditions:readonly ConditionInstance[],carrier:Carrier,b:Bin
    materialized++;
    const c=rows[0];
    if(c.name!==op.name||c.value!==value||c.sourceId!==d.definition.id||
-      afflictionRecoveryLocked(c)!==e.locked||c.durationRounds!==undefined||c.expiresAtSeconds!==undefined||c.affliction)
+      afflictionRecoveryLocked(c)!==e.locked||c.durationRounds!==undefined||c.expiresAtSeconds!==undefined||c.affliction||
+      op.name==='Sickened'&&c.spellDC!==b.dc)
     throw Error('Affliction grant differs from source');
   }
   if(members.length!==materialized)throw Error('Missing or duplicate affliction grants');
@@ -137,7 +149,7 @@ export function reduceAfflictionStageCondition(conditions:readonly ConditionInst
 type Plan=ReturnType<typeof planAfflictionStageOperations>;
 export type AfflictionStageDamage={sourceItemId:string;ownerId:string;recipientId:string;nowSeconds:number;traits:readonly string[];packets:ReturnType<typeof rollAfflictionStageDamage>};
 export type AfflictionDamagePort=(damage:AfflictionStageDamage,conditions:ConditionInstance[])=>{conditions:ConditionInstance[];dead:boolean};
-function settle(conditions:readonly ConditionInstance[],sourceItemId:string,b:Binding,command:AfflictionBoundary,plan:Plan,roll:DieRoller,damagePort?:AfflictionDamagePort){
+function settle(conditions:readonly ConditionInstance[],sourceItemId:string,b:Binding,command:AfflictionBoundary,plan:Plan,roll:DieRoller,damagePort?:AfflictionDamagePort,sourceTemplate:CreatureTemplate='none'){
  const old=command.kind==='expose'?undefined:command.occurrence;
  const instanceId=command.kind==='expose'?command.instanceId:command.occurrence.lifecycle.instanceId;
  const groups=new Set([...(plan.removeGroup?[plan.removeGroup.groupId]:[]),...(plan.removeAfflictionGroups??[]).map(g=>g.groupId)]);
@@ -156,12 +168,12 @@ function settle(conditions:readonly ConditionInstance[],sourceItemId:string,b:Bi
  const previous=command.kind!=='expose'?conditions.find((c):c is Carrier=>isCarrier(c)&&c.applicationId===instanceId)?.affliction:undefined;
  if(plan.next){
   const prior=command.kind==='repeat-poison'?previous?.treatment:undefined;
-  next.push({name:'Affliction',sourceId:b.review.definition.id,applicationId:instanceId,affliction:{sourceItemId,occurrence:plan.next,...(prior?{treatment:prior}:{}),...(previous?.inoculation?{inoculation:previous.inoculation}:{}),...(previous?.stageConditionReductions&&old?.stageGroupId&&plan.next.stageGroupId===old.stageGroupId&&!plan.removeGroup?{stageConditionReductions:previous.stageConditionReductions}:{})}});
+  next.push({name:'Affliction',sourceId:b.review.definition.id,applicationId:instanceId,affliction:{sourceItemId,occurrence:plan.next,...(sourceTemplate!=='none'?{sourceTemplate}:{}),...(prior?{treatment:prior}:{}),...(previous?.inoculation?{inoculation:previous.inoculation}:{}),...(previous?.stageConditionReductions&&old?.stageGroupId&&plan.next.stageGroupId===old.stageGroupId&&!plan.removeGroup?{stageConditionReductions:previous.stageConditionReductions}:{})}});
  }else if(previous?.inoculation&&b.review.definition.kind==='disease'&&!dead&&(plan.reason==='recovered'||plan.reason==='expired')){
   next.splice(0,next.length,...grantDiseaseInoculation(next,b.review.definition.id,command.nowSeconds));
  }
  requireState(next,command.kind==='expose'?command.recipientId:old!.recipientId);
- const packets=rollAfflictionStageDamage(plan.operations,roll);
+ const packets=rollAfflictionStageDamage(plan.operations,roll,sourceTemplate);
  if(packets.length){
   if(!damagePort)throw Error('Missing affliction stage damage authority');
   const applied=damagePort({sourceItemId,ownerId:command.kind==='expose'?command.ownerId:old!.ownerId,recipientId:command.kind==='expose'?command.recipientId:old!.recipientId,nowSeconds:command.nowSeconds,traits:b.traits,packets},next);
@@ -174,18 +186,21 @@ function settle(conditions:readonly ConditionInstance[],sourceItemId:string,b:Bi
 /** Caller already established a legal exposure and disease immunity.
  * Repeated disease exposures do not worsen an existing infection. The
  * source-bound transaction caller owns the save and interval dice tape. */
-export function settlePersistentAfflictionExposure(conditions:readonly ConditionInstance[],sourceItemId:string,command:Extract<AfflictionBoundary,{kind:'expose'}>,degree:SaveDegree,roll:DieRoller,damagePort?:AfflictionDamagePort){
+export function settlePersistentAfflictionExposure(conditions:readonly ConditionInstance[],sourceItemId:string,command:Extract<AfflictionBoundary,{kind:'expose'}>,degree:SaveDegree,roll:DieRoller,damagePort?:AfflictionDamagePort,sourceTemplate:CreatureTemplate='none'){
  requireState(conditions,command.recipientId);
- const b=publishedAfflictionByItem(sourceItemId);
+ const base=publishedAfflictionByItem(sourceItemId),b=base&&effectiveAfflictionSource(base,sourceTemplate);
  if(!b||!['disease','poison'].includes(b.review.definition.kind))throw Error('Unsupported persistent exposure');
  const existing=conditions.find((c):c is Carrier=>isCarrier(c)&&c.affliction.occurrence.lifecycle.definitionId===b.review.definition.id);
  if(existing){
   if(b.review.definition.kind==='disease')return {conditions:[...conditions],dead:false,reason:'unchanged' as const};
   const repeat:AfflictionBoundary={kind:'repeat-poison',occurrence:existing.affliction.occurrence,nowSeconds:command.nowSeconds};
-  return settle(conditions,existing.affliction.sourceItemId,b,repeat,planAfflictionStageOperations(b.review,repeat,groupsFor(conditions,existing,b),degree,[],roll),roll,damagePort);
+  // A later dose changes the existing stage, not the original infection's
+  // source, DC, damage or duration authority.
+  const original=bind(existing,command.recipientId);
+  return settle(conditions,existing.affliction.sourceItemId,original,repeat,planAfflictionStageOperations(original.review,repeat,groupsFor(conditions,existing,original),degree,[],roll),roll,damagePort,existing.affliction.sourceTemplate??'none');
  }
  const plan=planAfflictionStageOperations(b.review,command,[],degree,[],roll);
- return settle(conditions,sourceItemId,b,command,plan,roll,damagePort);
+ return settle(conditions,sourceItemId,b,command,plan,roll,damagePort,sourceTemplate);
 }
 /** The activity owner independently proves legal targeting, toolkit and full
  * time debit. Store the resolved attempt on the one persistent carrier. */
@@ -233,7 +248,7 @@ export function advancePersistentAfflictions(conditions:readonly ConditionInstan
   const stage=b.review.definition.stages[occurrence.lifecycle.stage-1];
   const degree=needsSave?save({conditions:next,save:b.save,dc:b.dc,traits:b.traits,originTraits:b.originTraits,sourceLevel:b.sourceLevel,nowSeconds:command.nowSeconds,modifiers,movement:afflictionSaveContext(b.review),affliction:{kind:'stage',intervalSeconds:stage.intervalSeconds*(stage.intervalDie??1)}}):undefined;
   const plan=planAfflictionStageOperations(b.review,command,groups,afflictionTreatmentDegree(treatmentTarget(b,occurrence),carrier.affliction.treatment,degree),authoritativeParty,roll);
-  const result=settle(next,carrier.affliction.sourceItemId,b,command,plan,roll,damagePort);
+  const result=settle(next,carrier.affliction.sourceItemId,b,command,plan,roll,damagePort,carrier.affliction.sourceTemplate??'none');
   next=result.conditions;dead=result.dead;settled++;
  }
  return {conditions:next,dead,settled};

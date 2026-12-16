@@ -2,7 +2,8 @@ import type {Combatant,EnemyAbility} from '../../../types/pf2e';
 import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {publishedEnemyCantrip} from '../../monsterSpells';
 import {lookupCompendiumSpell,reviewedAtomicDirectSaveSource} from '../../pf2eRulesCompendium';
-import {applySubtierTemplate,templateForCreature} from '../../pf2eRules';
+import {applySubtierTemplate,projectEnemyTemplate} from '../../pf2eRules';
+import {templateDamagePackets} from '../core/creatureTemplate';
 import {spellTargetCount} from './spellTargetSelection';
 import {spellActionTraits} from './spellDisruption';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
@@ -20,15 +21,17 @@ const same=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a)) as Jso
 export function bindEnemySaveCantrip(actor:Combatant,id:string,g:StrikeGeometry):ReviewedSaveAbility|undefined{
  const placed=ownedEnemyPlacement(actor,g.encounter);
  const root=placed?.compendiumId?lookupCreature(placed.compendiumId):undefined;
- if(!placed||!root||(placed.appliedTemplate!==undefined&&!['weak','elite'].includes(placed.appliedTemplate)))return;
- const effective=applySubtierTemplate(placed,templateForCreature(placed,g.encounter.creatureTemplates,'none'));
+ if(!placed||!root)return;
+ const projection=projectEnemyTemplate(actor,g.encounter,root.level);
+ if(!projection)return;
+ const {effective,template}=projection;
  const spellRows=root.spells.filter(s=>enemySaveCantripId(placed.id,s.name)===id);
  if(spellRows.length!==1)return;
  const name=spellRows[0].name;
  const canonical=publishedEnemyCantrip(name,root.level,root.notes);
  if(!canonical)return;
  // Rebuild the printed cast before applying the same template as the encounter.
- const expected=applySubtierTemplate({...placed,appliedTemplate:undefined,level:root.level,abilities:[canonical]},effective.appliedTemplate??'none');
+ const expected=applySubtierTemplate({...placed,appliedTemplate:undefined,level:root.level,abilities:[canonical]},template);
  if(actor.level!==expected.level||effective.level!==expected.level)return;
  const owned=actor.abilities?.filter(a=>a.name===name),authored=effective.abilities.filter(a=>a.name===name);
  if(owned?.length!==1||authored.length!==1||!same(expected.abilities[0],owned[0])||!same(expected.abilities[0],authored[0]))return;
@@ -48,15 +51,12 @@ export function bindEnemySaveCantrip(actor:Combatant,id:string,g:StrikeGeometry)
  const target:ReviewedSaveAbility['target']|undefined=spell.targetType==='singleEnemy'?{kind:'single-hostile',rangeFt:spell.rangeFt}:
    spell.targetType==='multiEnemy'&&count&&count.min===1&&count.max===2&&!count.pairwiseWithinFt?{kind:'multi-hostile',rangeFt:spell.rangeFt,min:1,max:2}:undefined;
  if(!target)return;
- const damage=spell.damageComponents?.map(p=>({formula:p.formula,type:p.type}))??(spell.damageFormula&&spell.damageType?[{formula:spell.damageFormula,type:spell.damageType}]:[]);
+ const baseDamage=spell.damageComponents?.map(p=>({formula:p.formula,type:p.type}))??(spell.damageFormula&&spell.damageType?[{formula:spell.damageFormula,type:spell.damageType}]:[]);
  if(spell.damageComponents?.some(p=>p.category&&p.category!=='normal'))return;
- // The template adjusts the total once, not every component. Only
- // single-packet casts can safely use the adjusted aggregate formula.
- if(effective.appliedTemplate){
-  const adjusted=ability.spell?.damageFormula;
-  if(!adjusted||damage.length!==1||damage[0].formula!==spell.damageFormula)return;
-  damage[0].formula=adjusted;
- }
+ // Match the existing aggregate-formula receipt representation for a
+ // single packet; multi-packet damage uses the universal projection.
+ const damage=templateDamagePackets(template,baseDamage);
+ if(template!=='none'&&damage.length===1&&baseDamage[0].formula===spell.damageFormula&&ability.spell?.damageFormula)damage[0].formula=ability.spell.damageFormula;
  const d:ReviewedSaveAbility={id,source:{id,kind:'creature',name,origin:source},revision:actor.monsterSaveRoot?.revision??'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',
   fingerprint:JSON.stringify([root.id,source,root.level,ability]),creatureId:placed.id,nativeAbility:ability,review:'complete',
   frequency:'unlimited',actions:2,traits:spellActionTraits(spell),save:spell.saveType,dc:ability.dc!,magical:true,target,damage,outcomes:structuredClone(spell.saveOutcomes)};

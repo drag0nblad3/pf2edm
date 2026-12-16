@@ -1,3 +1,7 @@
+import {projectEnemyTemplate} from '../../pf2eRules';
+import {lookupCreature} from '../../bestiary';
+import {templateStrike} from '../core/creatureTemplate';
+import {samePublishedRangedWeapon} from './strikeTraitAdmission';
 import {diseaseInoculationModifiers} from '../effects/diseaseInoculation';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,ActionInstance,RandomSource,StateChange,RuleEvent} from '../core/contracts';
@@ -13,7 +17,7 @@ import {afflictionSaveContext} from './afflictionComposition';
 import {ancestryRecallSaveModifiers} from './ancestryRecallRewards';
 import {applyIncapacitation,dieRollerFromRandom} from '../resolution/checks';
 import {applyCombatDamage} from './combatDamage';
-import {persistentAfflictionIssue,settlePersistentAfflictionExposure,type AfflictionDamagePort} from './afflictionConditions';
+import {persistentAfflictionIssue,settlePersistentAfflictionExposure,effectiveAfflictionSource,type AfflictionDamagePort} from './afflictionConditions';
 
 export const STRIKE_AFFLICTION='strike.affliction-exposure';
 export interface StrikeAfflictionPlan {sourceItemId:string;weaponId:string;nowSeconds:number}
@@ -54,10 +58,12 @@ export function applyReservoirSpend(state:readonly Combatant[],change:StateChang
 export function planStrikeAffliction(a:Combatant,w:WeaponAttack,t:Combatant,g:StrikeGeometry,mode:string,actionId:string):StrikeAfflictionPlan|undefined{
  const b=sourceFor(a,w);
  if(!b||isHomunculusReservoir(b.source.rootId,w.id)&&!reservoirWeapon(a)||!Array.isArray(g.encounter.enemies))return;
- const placed=g.encounter.enemies.filter(e=>e.id===a.sourceEnemyId);
- if(placed.length!==1||placed[0].compendiumId!==b.source.rootId||placed[0].appliedTemplate||
-    a.id!=='comb-en-'+placed[0].id+'-'+g.encounter.enemies.indexOf(placed[0])||placed[0].level!==a.level||
-    !placed[0].weapons.some(v=>v.id===w.id&&v.attackBonus===w.attackBonus&&v.damageDice===w.damageDice&&v.damageDie===w.damageDie&&v.damageBonus===w.damageBonus&&v.damageType===w.damageType&&JSON.stringify(v.attackEffects)===JSON.stringify(w.attackEffects))||
+ const projection=projectEnemyTemplate(a,g.encounter,b.sourceLevel);
+ const root=lookupCreature(b.source.rootId),source=root?.strikes.filter(v=>v.id===w.id);
+ // Old snapshots cannot supply a non-normal exposure-time template.
+ if(!projection||projection.placed.compendiumId!==b.source.rootId||projection.template!==(a.effectiveCreatureTemplate??'none')||
+    source?.length!==1||!samePublishedRangedWeapon(templateStrike(source[0],projection.template),w)||
+    !projection.placed.weapons.some(v=>samePublishedRangedWeapon(templateStrike(source[0],projection.placed.appliedTemplate??'none'),v))||
     mode!=='ordinary'||actionId!=='basic:strike'||g.turnOwnerId!==a.id||g.legacyDynamicStrike||
     t.side!=='pc'||t.masterCombatantId||t.companionKind||t.mountedOnId||t.mountedRiderId||
     !Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||persistentAfflictionIssue(t.conditions,t.id))return;
@@ -67,9 +73,10 @@ function eligible(t:Combatant,b:NonNullable<ReturnType<typeof sourceFor>>){
  return !t.defeated&&!explicitEffectTraitImmunities(t,b.traits).length&&
  (b.review.definition.kind==='poison'||!t.conditions.some(c=>c.affliction?.occurrence.lifecycle.definitionId===b.review.definition.id));
 }
-export function exposureCheck(t:Combatant,a:Combatant,b:NonNullable<ReturnType<typeof publishedAffliction>>,natural:number,nowSeconds:number){
+export function exposureCheck(t:Combatant,a:Combatant,base:NonNullable<ReturnType<typeof publishedAffliction>>,natural:number,nowSeconds:number){
+ const b=effectiveAfflictionSource(base,a.effectiveCreatureTemplate??'none');
  const result=resolveRolledEffectSave(t,b.save,natural,b.dc,b.traits,[...ancestryRecallSaveModifiers(t,a),...(b.review.definition.kind==='disease'?diseaseInoculationModifiers(t.conditions,b.review.definition.id,nowSeconds):[])],a.traits,{effectClock:{nowSeconds},affliction:{kind:'exposure'},movement:afflictionSaveContext(b.review)});
- return {...result,degree:applyIncapacitation({source:{kind:'non-spell',generatingLevel:b.sourceLevel},targetLevel:t.level,checkRole:'target-resisting',traits:b.traits},result.degree).degree};
+ return {...result,dc:b.dc,degree:applyIncapacitation({source:{kind:'non-spell',generatingLevel:b.sourceLevel},targetLevel:t.level,checkRole:'target-resisting',traits:b.traits},result.degree).degree};
 }
 export function settleExposure(state:readonly Combatant[],a:Combatant,t:Combatant,sourceItemId:string,instanceId:string,nowSeconds:number,degree:ReturnType<typeof exposureCheck>['degree'],roll:ReturnType<typeof dieRollerFromRandom>){
  let next=[...state];
@@ -82,7 +89,7 @@ export function settleExposure(state:readonly Combatant[],a:Combatant,t:Combatan
   const recipient=next.find(c=>c.id===t.id)!;
   return {conditions:recipient.conditions,dead:recipient.defeated};
  };
- const result=settlePersistentAfflictionExposure(t.conditions,sourceItemId,{kind:'expose',instanceId,ownerId:a.id,recipientId:t.id,nowSeconds},degree,roll,damagePort);
+ const result=settlePersistentAfflictionExposure(t.conditions,sourceItemId,{kind:'expose',instanceId,ownerId:a.id,recipientId:t.id,nowSeconds},degree,roll,damagePort,a.effectiveCreatureTemplate??'none');
  return {state:next.map(c=>c.id===t.id?{...c,conditions:result.conditions}:c),hits,dead:result.dead};
 }
 function applyReceipt(state:readonly Combatant[],change:StateChange){
@@ -116,6 +123,6 @@ export function settleStrikeAffliction(state:readonly Combatant[],instance:Actio
  const id=instance.id+':affliction:'+targetId;
  const outcome=settleExposure(state,a,t,b.sourceItemId,id,plan.nowSeconds,check.degree,sides=>{const n=roll(sides);intervalDice.push(n);return n;});
  const change:StateChange={id,type:STRIKE_AFFLICTION,source:{id:b.sourceItemId,kind:'creature',name:b.review.definition.kind==='poison'?'Poison exposure':'Disease exposure'},entityId:t.id,data:{attackerId:a.id,weaponId:plan.weaponId,nowSeconds:plan.nowSeconds,natural,total:check.rollTotal,degree:check.degree,intervalDice}};
- const event:RuleEvent={id:id+':save',type:'check.degree',transactionId:instance.rootId,actorId:t.id,actionId:b.sourceItemId,targetIds:[t.id],data:{natural,dc:b.dc,total:check.rollTotal,degree:check.degree,saveType:b.save}};
+ const event:RuleEvent={id:id+':save',type:'check.degree',transactionId:instance.rootId,actorId:t.id,actionId:b.sourceItemId,targetIds:[t.id],data:{natural,dc:check.dc,total:check.rollTotal,degree:check.degree,saveType:b.save}};
  return {state:withSpend(applyReceipt(state,change)),changes:spend?[change,spend]:[change],events:[event,...outcome.hits.map((hit,i):RuleEvent=>({id:id+':damage:'+i,type:'damage.after',transactionId:instance.rootId,actorId:a.id,actionId:b.sourceItemId,targetIds:[t.id],data:{...hit,damageType:'poison'}}))]};
 }
