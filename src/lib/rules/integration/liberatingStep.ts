@@ -1,9 +1,8 @@
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import {cannotAct,computeReachableCells,resolveCombatSkillCheck,creatureDistanceFt} from '../../combatEngine';
-import {computeMAP,evaluateDegreeOfSuccess} from '../../pf2eRules';
-import {escapeChoices,settleEscapeConditions} from './conditionRecoveryActions';
+import {evaluateDegreeOfSuccess} from '../../pf2eRules';
+import {escapeChoices,escapeRolledStatistic,settleEscapeConditions,settleEscapeRollRewards} from './conditionRecoveryActions';
 import {heldStatisticCandidates} from './monsterGrab';
-import {escapeMapPenalty} from '../exploration/lowLevelSkillFeats';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {planGroundMovement,projectGroundMove} from './groundMovement';
 
@@ -19,13 +18,17 @@ export function settleLiberatingFollowup(state:Combatant[],allyId:string,foeId:s
   const options=escapeChoices(ally,state,source=>10+resolveCombatSkillCheck(source,'athletics',heldStatisticCandidates(source,ally,'escape-dc')).total);
   const choice=options.find(o=>o.condition.sourceId===foeId)??options[0];
   if(choice){
-   const onTurn=ally.id===turnOwnerId,attacks=onTurn?ally.attacksThisTurn:0,map=computeMAP(attacks,[]);
-   const athletics=resolveCombatSkillCheck(ally,'athletics',[],'escape').total+escapeMapPenalty(ally,'athletics',attacks,map);
-   const acrobatics=resolveCombatSkillCheck(ally,'acrobatics',[],'escape').total+escapeMapPenalty(ally,'acrobatics',attacks,map);
-   const skill=athletics>=acrobatics?'athletics':'acrobatics';
-   const degree=evaluateDegreeOfSuccess(natural,natural+Math.max(athletics,acrobatics),choice.dc);
-   const recovered=settleEscapeConditions(ally,choice.condition,degree,{skill,creatureId:state.find(c=>c.id===choice.condition.sourceId&&!c.defeated)?.id});
-   working=state.map(c=>c.id===ally.id?{...recovered,attacksThisTurn:ally.attacksThisTurn+(onTurn?1:0)}:c);
+   // A free Escape is still an ordinary rolled Escape. The shared reader
+   // owns task/target modifiers and MAP; off-turn attacks do not inherit MAP.
+   const onTurn=ally.id===turnOwnerId||ally.masterCombatantId===turnOwnerId&&turnOwnerId!==undefined;
+   const rollActor=onTurn?ally:{...ally,attacksThisTurn:0};
+   const athletics=escapeRolledStatistic(rollActor,choice.condition,state,'athletics');
+   const acrobatics=escapeRolledStatistic(rollActor,choice.condition,state,'acrobatics');
+   const check=athletics.total>=acrobatics.total?athletics:acrobatics;
+   const degree=evaluateDegreeOfSuccess(natural,natural+check.total,choice.dc);
+   const recovered=settleEscapeConditions(ally,choice.condition,degree,{skill:check.skill,creatureId:state.find(c=>c.id===choice.condition.sourceId&&!c.defeated)?.id});
+   const settled=settleEscapeRollRewards(recovered,choice.condition,state,check.skill,false);
+   working=state.map(c=>c.id===ally.id?{...settled,attacksThisTurn:ally.attacksThisTurn+(onTurn?1:0)}:c);
   }
  }
  const actor=working.find(c=>c.id===allyId)!;

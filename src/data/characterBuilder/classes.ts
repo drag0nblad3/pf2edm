@@ -180,7 +180,7 @@ export const BUILDER_CLASSES: ClassOption[] = [
     name: 'Champion',
     hpPerLevel: 10,
     keyAbilities: ['str', 'dex'],
-    subclasses: ['Justice Cause', 'Redemption Cause', 'Liberation Cause'],
+    subclasses: ['Justice Cause', 'Redemption Cause', 'Liberation Cause', 'Grandeur Cause', 'Obedience Cause'],
     perceptionRank: 2,
     saves: { fortitude: 4, reflex: 2, will: 4 },
     weaponProfLvl1: 2,

@@ -74,3 +74,11 @@ export function rollWeaponDamage(input: WeaponDamageInput, roll: DieRoller) {
   const fatal = input.critical && input.fatalDie ? dice(1, input.fatalDie, roll) : [];
   return { baseDice, size, base, modifiers, multiplier, deadly, fatal, total: base * multiplier + sum(deadly) + sum(fatal) };
 }
+
+/** A critical damage cut may consume only a proven doubled contribution.
+ * The original rolled amount is the floor; critical-only bonus dice and
+ * unrelated components do not authorize an inferred doubling. */
+export function boundedCriticalDamageReduction(original:number,multiplier:number,limit:number):number{
+ if(multiplier!==2||!Number.isSafeInteger(original)||!Number.isSafeInteger(limit)||original<=0||limit<=0)return 0;
+ return Math.min(original,limit);
+}
