@@ -400,3 +400,28 @@ assert.equal(shieldOwner.shield?.equipmentSourceId,rondacheSource.id);
 assert.equal(shieldOwner.shield?.currentHp,24);
 assert.deepEqual(acquiredMundaneShield(rondacheSource,rondache.name),{name:rondache.name,equipmentSourceId:rondacheSource.id,acBonus:1,hardness:5,maxHp:24,currentHp:24});
 assert.ok(!SHIELD_CATALOG.some(s=>['Dart Shield','Gauntlet Buckler','Fortress Shield'].includes(s.name)));
+
+// Concussive is an existing physical-defense primitive, now bound to an exact
+// owned equipment source as well as the existing enemy and feature sources.
+import {bindStrikePhysicalDefense,concussiveContextIssue} from '../src/lib/rules/integration/strikePhysicalDefense';
+for(const name of ['Clan Pistol','Dawnsilver Tree','Flintlock Musket','Flintlock Pistol','Kestros']){
+ const source=lookupEquipmentByName(name)!;
+ assert.equal(publishedBaseWeapon(source),undefined,name);
+ const item=acquiredPublishedBaseWeapon(source)!;
+ assert.ok(item,name);
+ const w=mundaneWeaponProfile(item,'wpn-inv-'+item.id,'Fighter',1,{str:4,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+ const a={side:'pc',weapons:[w],conditions:[],heldWeaponHands:{[w.id]:item.hands},shieldHeld:false} as unknown as Combatant;
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+ assert.equal(concussiveContextIssue(a,w,'ordinary','basic:strike',{}),undefined,name);
+ assert.equal(bindStrikePhysicalDefense(a,w,[],undefined,'ordinary','basic:strike')?.physicalDefenseAlternative,'bludgeoning',name);
+ assert.equal(bindStrikePhysicalDefense({...a,weapons:[]},w,[],undefined,'ordinary','basic:strike'),undefined,name);
+ const forged={...w,equipmentSourceId:undefined};
+ assert.equal(bindStrikePhysicalDefense({...a,weapons:[forged]},forged,[],undefined,'ordinary','basic:strike'),undefined,name);
+ assert.ok(weaponAmmunitionDemand(w),name);
+}
+const spikes=makeExpanded('Shield Spikes');
+const spikeBearer={side:'pc',weapons:[spikes],conditions:[],heldWeaponHands:{},shieldHeld:true,shield:{name:'Steel Shield',acBonus:2,hardness:5,maxHp:20,currentHp:20}} as unknown as Combatant;
+assert.equal(weaponReady(spikeBearer,spikes),true);
+assert.equal(strikeWeaponTraitIssue(spikeBearer,spikes,parryArena),undefined);
+assert.equal(weaponReady({...spikeBearer,shieldHeld:false},spikes),false);
+assert.equal(strikeWeaponTraitIssue({...spikeBearer,shieldHeld:false},spikes,parryArena),'Unsupported weapon trait');

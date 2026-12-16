@@ -5,11 +5,11 @@ import type {WeaponCatalogItem} from './types';
 
 // This is a conservative acquisition cohort, not a second combat executor.
 // Existing Strike, grip, damage, reload and maneuver primitives own the rules.
-// Do not admit special loading, free-hand, attachment, or dual-mode thrown
+// Do not admit special loading, free-hand, non-shield attachment, or dual-mode thrown
 // profiles until their ordinary player acquisition works. Ranged-only throws
 // with Reload 0 and no independent stock use the campaign unlimited-throw policy.
-const ordinaryTraits=/^(agile|finesse|monk|nonlethal|forceful|sweep|backswing|backstabber|reach|trip|shove|disarm|grapple|parry|propulsive|deadly-d(?:4|6|8|10|12)|fatal-d(?:8|10|12)|two-hand-d(?:6|8|10|12)|versatile-[bps]|thrown)$/;
-const groups:readonly WeaponGroup[]=['axe','bow','brawling','club','crossbow','dart','flail','hammer','knife','pick','polearm','sling','spear','sword'];
+const ordinaryTraits=/^(agile|finesse|monk|nonlethal|forceful|sweep|backswing|backstabber|reach|trip|shove|disarm|grapple|parry|propulsive|deadly-d(?:4|6|8|10|12)|fatal-d(?:8|10|12)|two-hand-d(?:6|8|10|12)|versatile-[bps]|thrown|concussive|attached-to-shield)$/;
+const groups:readonly WeaponGroup[]=['axe','bow','brawling','club','crossbow','dart','firearm','flail','hammer','knife','pick','polearm','sling','spear','sword','shield'];
 function projectBaseWeapon(record:EquipmentRecord,allowUncommon:boolean):WeaponCatalogItem|undefined {
  const {damage,runes,material,splashDamage,bonusDamage}=record.stats as {
   damage?:{dice?:number;die?:string;damageType?:string};
@@ -32,17 +32,22 @@ function projectBaseWeapon(record:EquipmentRecord,allowUncommon:boolean):WeaponC
  if(!source||!Array.isArray(source.system.rules)||source.system.rules.length||source.sourceReferences?.length)return;
  const range=equipmentWeaponRange(record),reload=equipmentWeaponReload(record);
  const rangedThrow=record.t.includes('thrown');
+ const attached=record.t.includes('attached-to-shield');
+ const concussive=record.t.includes('concussive');
+ if(attached&&(record.group!=='shield'||range!==undefined||record.usage!=='held-in-one-hand')||record.group==='shield'&&!attached)return;
+ if(concussive&&(range===undefined||!['piercing','bludgeoning'].includes(damage.damageType??'')))return;
+ if(record.group==='firearm'&&(!concussive||reload!==1))return;
  if(rangedThrow&&!(record.group==='dart'&&range!==undefined&&reload===0&&source.system.ammo==null&&source.system.expend==null))return;
  const hands=record.usage==='held-in-one-hand'?1:record.usage==='held-in-two-hands'||record.group==='bow'&&record.usage==='held-in-one-plus-hands'?2:undefined;
  if(!hands||reload===undefined||range===undefined&&reload!==0||
-    range!==undefined&&!((record.group==='crossbow'||record.group==='sling')&&reload===1||record.group==='bow'&&reload===0&&record.usage==='held-in-one-plus-hands'||rangedThrow)||
+    range!==undefined&&!((record.group==='crossbow'||record.group==='sling'||record.group==='firearm')&&reload===1||record.group==='bow'&&reload===0&&record.usage==='held-in-one-plus-hands'||rangedThrow)||
     record.t.includes('propulsive')&&range===undefined)return;
  // Ambiguous names are not safe acquisition references; retain exact ID.
  if(resolveEquipmentReference(undefined,[record.n],'weapon')?.id!==record.id)return;
  return {id:record.baseItem,sourceId:record.id,name:record.n,category:record.category as WeaponCatalogItem['category'],
   group:record.group as WeaponGroup,die:Number(damage.die!.slice(1)),damageType:damage.damageType!,
   isRanged:range!==undefined,rangeIncrementFt:range,reachFt:record.t.includes('reach')?10:5,reload,hands,
-  traits:record.t.map(t=>t==='thrown'?`Thrown ${range}`:t.replace(/-(?=d\d|[bps]$)/,' '))};
+  traits:record.t.map(t=>t==='thrown'?`Thrown ${range}`:t==='attached-to-shield'?'Attached to Shield':t.replace(/-(?=d\d|[bps]$)/,' '))};
 }
 /** Starting choices remain common; this never grants access to uncommon stock. */
 export function publishedBaseWeapon(record:EquipmentRecord):WeaponCatalogItem|undefined {

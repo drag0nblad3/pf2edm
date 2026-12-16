@@ -3,10 +3,12 @@ import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import {ownedCrownOfBone} from '../../ancestryNaturalWeapons';
 import {ownedBluntShot} from './inventorInnovation';
 import {normalizeTraits} from '../traits/traitRegistry';
+import {ownedPublishedRangedAuthority} from './strikeTraitAdmission';
+import {lookupEquipment} from '../../equipmentCompendium';
 
 /** Positive owner-bound capability. No effect on unrelated packets, aliases
  * with unresolved parameters, property-rune damage or on-hit riders. The
- * current admission covers ordinary NPC Strikes and individually settled subordinate Strikes. */
+ * current admission covers ordinary source-bound Strikes and individually settled subordinate Strikes. */
 export function strikePhysicalDefenseAlternative(w:WeaponAttack):'piercing'|'bludgeoning'|undefined{
  const traits=normalizeTraits(w.traits,'weapon');
  if(traits.conflicts.length||!traits.inputs.some(t=>t.id==='concussive'&&t.status==='recognized')||
@@ -14,9 +16,18 @@ export function strikePhysicalDefenseAlternative(w:WeaponAttack):'piercing'|'blu
     w.damageComponents?.some(p=>p.category||p.type!==w.damageType))return;
  return w.damageType==='piercing'?'bludgeoning':w.damageType==='bludgeoning'?'piercing':undefined;
 }
+/** Physical item ownership is checked from the exact pinned source and the
+ * actual actor-held profile, not from a weapon name or a forged trait. */
+function ownedPublishedConcussive(actor:Combatant,w:WeaponAttack,stored:WeaponAttack):boolean{
+ const source=w.equipmentSourceId?lookupEquipment(w.equipmentSourceId):undefined;
+ return !!source&&source.type==='weapon'&&source.t.includes('concussive')&&
+  source.group===w.group&&source.category===w.weaponCategory&&
+  stored.equipmentSourceId===w.equipmentSourceId&&stored.group===w.group&&stored.weaponCategory===w.weaponCategory&&
+  ownedPublishedRangedAuthority(actor,w)&&ownedPublishedRangedAuthority(actor,stored);
+}
 function ownedAlternative(actor:Combatant,w:WeaponAttack,packets:readonly DamagePacket[]){
  const owned=actor.weapons.filter(v=>v.id===w.id);
- if((actor.side!=='enemy'&&!ownedBluntShot(actor,w)&&!ownedCrownOfBone(actor,w))||owned.length!==1||strikePhysicalDefenseAlternative(owned[0])!==strikePhysicalDefenseAlternative(w)||
+ if(owned.length!==1||(actor.side!=='enemy'&&!ownedBluntShot(actor,w)&&!ownedCrownOfBone(actor,w)&&!ownedPublishedConcussive(actor,w,owned[0]))||strikePhysicalDefenseAlternative(owned[0])!==strikePhysicalDefenseAlternative(w)||
     owned[0].damageType!==w.damageType||packets.some(p=>p.type!==w.damageType))return;
  return strikePhysicalDefenseAlternative(w);
 }
@@ -36,7 +47,7 @@ export function bindStrikePhysicalDefense(actor:Combatant,w:WeaponAttack,packets
  const alternate=ownedAlternative(actor,w,packets);
  return alternate?{...context,physicalDefenseAlternative:alternate,physicalDefenseWeaponId:w.id}:context;
 }
-/** Positive receipt claims must still point to the just-settled enemy Strike
+/** Positive receipt claims must still point to the just-settled Strike
  * and its actual weapon. Old receipts without this context remain readable;
  * omission detection across old and new history requires versioned replay. */
 export function validateStrikePhysicalDefenseReceipt(state:readonly Combatant[],actorId:string,targetId:string,packets:readonly DamagePacket[],context?:DamageSourceContext){
