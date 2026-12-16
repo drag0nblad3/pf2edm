@@ -481,3 +481,31 @@ for(const name of ['Buckler','Wooden Shield','Steel Shield']){
  assert.equal(acquiredMundaneShield(source,name)?.equipmentSourceId,source.id);
  assert.equal(acquiredMundaneShield({...source,id:'equipment:forged'},name),undefined);
 }
+
+// Native player Kickback shares the existing typed penalty primitive and
+// bakes the unconditional damage once; no enemy baseline is changed.
+import {publishedKickbackFacts,publishedKickbackModifiers} from '../src/lib/rules/imports/publishedKickback';
+for(const name of ['Arquebus','Harmona Gun']){
+ const source=lookupEquipmentByName(name)!;
+ assert.equal(publishedBaseWeapon(source),undefined,name);
+ const item=acquiredPublishedBaseWeapon(source)!;
+ assert.ok(item,name);
+ const w=mundaneWeaponProfile(item,'wpn-inv-'+item.id,'Fighter',1,{str:1,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+ assert.equal(w.damageBonus,1,name);assert.equal(w.attackBonus,7);
+ const a={side:'pc',weapons:[w],conditions:[],playerAttributes:{str:1},heldWeaponHands:{[w.id]:2},shieldHeld:false} as unknown as Combatant;
+ assert.equal(publishedKickbackFacts(a,w)?.baseDamageIncludesKickback,true);
+ assert.equal(publishedKickbackModifiers(a,w).attack[0]?.value,-2);
+ assert.equal(publishedKickbackModifiers(a,w).damage[0]?.value,0);
+ assert.equal(publishedKickbackModifiers({...a,playerAttributes:{...a.playerAttributes!,str:2}},w).attack[0]?.value,0);
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+ assert.equal(strikeWeaponTraitIssue({...a,weapons:[]},w,parryArena),'Kickback source ownership unavailable');
+ const forged={...w,equipmentSourceId:undefined};
+ assert.equal(strikeWeaponTraitIssue({...a,weapons:[forged]},forged,parryArena),'Kickback source ownership unavailable');
+ assert.ok(weaponAmmunitionDemand(w),name);
+ const pc={...uncommonOwner,attributes:{...uncommonOwner.attributes,str:1}};
+ const acquired=acquiredMundaneWeapon(pc,source,name,'wpn-inv-'+item.id)!;
+ assert.ok(acquired,name);assert.equal(acquired.damageBonus,1);
+ const advanced=advanceAcquiredWeapon(pc,acquired,2,{...pc.attributes,str:2})!;
+ assert.equal(advanced.damageBonus,1,name);
+}
+assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName('Long Air Repeater')!),undefined);
