@@ -240,3 +240,12 @@ export const ancestryTrainingRows:readonly {feat:string;skill:SkillKey;sourceId?
  {feat:'Primal Dragonblood',skill:'nature'},
  {feat:"Nosoi's Mask",skill:'intimidation'},
 ];
+
+/** Reviewed acquisition choices. The selection is recorded on the feat,
+ * never inferred from the character's other trained skills. */
+export const chosenAncestrySkillGrants:readonly {feat:string;sourceId:string;trait:string;minimumLevel:number;options:readonly SkillKey[]}[]=[
+ {feat:'Learn by Watching',sourceId:'feats:Z3zahFC7SzzkX6Cs',trait:'awakened-animal',minimumLevel:1,options:['crafting','medicine','performance']},
+];
+export function chosenAncestrySkillGrant(feat:{n:string;sourceId?:string;l:number}){
+ return chosenAncestrySkillGrants.find(r=>r.feat===feat.n&&r.sourceId===feat.sourceId&&r.minimumLevel===feat.l&&!isDniFeat(r.feat,r.sourceId));
+}
