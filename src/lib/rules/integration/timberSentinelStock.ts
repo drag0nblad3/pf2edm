@@ -68,3 +68,17 @@ export function settleTimberInterception(state:readonly Combatant[],plan:NonNull
   return {...owner,sourceScopedEffects:hp>0?refreshScopedEffect(effects,{ownerId:owner.id,targetId:owner.id,sourceId:TREE,option:JSON.stringify({...plan.tree,hp})},plan.row.duration):effects};
  });
 }
+
+/** Direct object damage does not flow back to protected creatures. */
+export function damageTimberTree(state:readonly Combatant[],id:string,amount:number):Combatant[]{
+ const entry=timberTrees(state).find(t=>t.tree.id===id&&!t.ordinary);
+ if(!entry||!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid direct tree damage');
+ if(!amount)return [...state];
+ return settleTimberInterception(state,{...entry,absorbed:Math.min(amount,entry.tree.hp),overflow:[]});
+}
+export function timberTreeCheckpointIssue(actor:Combatant):string|undefined{
+ const rows=(actor.sourceScopedEffects??[]).filter(r=>r.sourceId===TREE||r.sourceId===ORDINARY);
+ const entries=timberTrees([actor]);
+ if(entries.length!==rows.length||new Set(entries.map(t=>t.tree.id)).size!==entries.length||entries.filter(t=>!t.ordinary).length>1)return 'Invalid protector tree inventory';
+ if(entries.length&&(actor.className!=='Kineticist'||actor.side!=='pc'||actor.masterCombatantId))return 'Protector tree requires an independent kineticist owner';
+}
