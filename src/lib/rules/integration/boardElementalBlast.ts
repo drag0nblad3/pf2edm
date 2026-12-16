@@ -28,7 +28,7 @@ export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,can
     const clock={encounterId:encounter.id,round},junction=availableBlastJunction(a,element,type,cost,clock,metalType);
     if(metalType!==undefined&&junction!=='metal')return;
     if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel,...(metalType?{metalType}:{})},target.id)){setBlastChoice(null);return;}
-    if(element==='earth'&&ownsCriticalBlastJunction(a,element)){setAdjNote('Earth critical blast needs the native condition settlement.');setShowAdjudicate(true);return;}
+    if(['air','earth','water','wood'].includes(element)&&ownsCriticalBlastJunction(a,element)){setAdjNote('This critical blast junction needs native movement, splash or condition settlement.');setShowAdjudicate(true);return;}
     spendActions(a.id,cost,1);
     setCombatants(prev=>prev.map(c=>c.id===a.id?settleBlastJunction({...reconcileExtractElement(c),kineticAuraActive:true,conditions:consumeGuidance(c.conditions.filter(k=>k.name!=='Hidden'&&k.name!=='Undetected'))},junction,clock,metalType):c));setBlastChoice(null);
     const visibility=getTargetVisibilityState(a,target,encounter,tileMap,lightSources,darknessZones);
