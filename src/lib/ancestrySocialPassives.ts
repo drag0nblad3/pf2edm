@@ -1,4 +1,4 @@
-import type {CharacterSheet,Combatant} from '../types/pf2e';
+import type {CharacterSheet,Combatant,AuthoredSocialContext} from '../types/pf2e';
 import {ownedFixedAncestrySource} from './ancestryAcquisition';
 import {matchesAncestryFeat} from './ancestryFeatSlots';
 import {ancestryIdentity,ancestrySourceFacts} from './characterSourceFacts';
@@ -112,13 +112,13 @@ const bindings=[
   "value": 2
  }
 ] as const;
-type Owner=Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>;
+type Owner=Pick<CharacterSheet,'ancestry'|'heritage'|'level'|'feats'>&Partial<Pick<CharacterSheet,'id'>>;
 /** Context is provided by the actual check owner. Missing target identity
  * cannot be replaced by a creature name or the check's narrative. */
-export function ancestrySocialModifiers(actor:Owner,skill:string,action:string|undefined,traits?:readonly string[]):NumericModifier[]{
+export function ancestrySocialModifiers(actor:Owner,skill:string,action:string|undefined,traits?:readonly string[],context?:AuthoredSocialContext):NumericModifier[]{
  if(!action)return [];
  const target=new Set(traits?.map(t=>t.trim().toLowerCase())??[]);
- return bindings.flatMap(row=>{
+ return [...contextualSocialModifiers(actor,skill,action,context),...bindings.flatMap(row=>{
   if(row.feat==='Speak with Bats'&&ancestryIdentity(actor.heritage)!=='nyktera sprite')return [];
   if('ownerHumanoid' in row&&!ancestrySourceFacts(actor.ancestry)?.traits.includes('humanoid'))return [];
   if('requireTargets' in row&&!row.requireTargets.every(t=>target.has(t)))return [];
@@ -129,11 +129,35 @@ export function ancestrySocialModifiers(actor:Owner,skill:string,action:string|u
      (ownedFixedAncestrySource(actor.feats,actor.level,row,revision)?.level??0)<row.minimumLevel)return [];
   if(row.feat==='Creative Prodigy'&&!ownedFixedAncestrySource(actor.feats,actor.level,{feat:'Proteankin',sourceId:'feats:gNFPwTHDygxdf9pw'},revision))return [];
   return [{source:row.sourceId,type:'circumstance' as const,value:row.value}];
- });
+ })];
 }
 export function combatAncestrySocialModifiers(actor:Combatant,skill:string,action:string|undefined,traits?:readonly string[]){
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.sourceCharacterId||!actor.playerAncestry||!actor.playerHeritage)return [];
  return ancestrySocialModifiers({ancestry:actor.playerAncestry,heritage:actor.playerHeritage,level:actor.level,feats:actor.feats??[]},skill,action,traits);
+}
+
+/** Context-dependent social clauses use the same typed stack as the other
+ * source-owned modifiers. The apparent ancestry describes the disguise,
+ * never the creature inspecting it. */
+function contextualSocialModifiers(actor:Owner,skill:string,action:string,context?:AuthoredSocialContext):NumericModifier[]{
+ if(!context)return [];
+ const impression=['make-impression','make-impression-noble'].includes(action);
+ const disguise=actor.id&&context.selfDisguise?.actorId===actor.id?context.selfDisguise:undefined;
+ const apparent=disguise?ancestryIdentity(disguise.apparentAncestry):undefined;
+ const impersonating=skill==='deception'&&['impersonate-simple','impersonate-noble-simple'].includes(action)&&!!apparent;
+ const heritage=ancestryIdentity(actor.heritage);
+ const rows=[
+  {feat:'Friend of the Family',sourceId:'feats:UpHZIBq0ECtgUS6T',trait:'kobold',minimumLevel:5,value:2,applies:skill==='diplomacy'&&(impression||action==='request')&&['politician','official'].includes(context.targetRole??'')&&heritage==='heavenscribe kobold'},
+  {feat:'Otherworldly Beauty',sourceId:'feats:gyaveZEySC9jqyj4',trait:'nymph',minimumLevel:1,value:1,applies:impression&&!!actor.id&&context.visibleActorIds?.includes(actor.id)===true},
+  {feat:'Watchful Halfling',sourceId:'feats:zAZJpgeEf5TWvdq4',trait:'halfling',minimumLevel:1,value:2,applies:skill==='perception'&&action==='sense-motive'&&['enchantment','possession'].includes(context.detectingInfluence??'')},
+  {feat:'Auf Fadrim',sourceId:'feats:IfBhcpCX8WZSP1qP',trait:'fadrim',minimumLevel:1,value:2,applies:impersonating&&disguise?.concealsFeyLineage===true&&(apparent===ancestryIdentity(actor.ancestry)||disguise.apparentTraits?.some(t=>t.trim().toLowerCase()==='fey'))},
+  {feat:'Feathered Cloak',sourceId:'feats:zwqawaXccARDV0jL',trait:'strix',minimumLevel:5,value:2,applies:impersonating&&apparent!=='strix'},
+  {feat:'Childlike Plant',sourceId:'feats:rypk6QBqwz9biJuF',trait:'leshy',minimumLevel:1,value:4,applies:impersonating&&apparent==='human'&&['chrysanthemum leshy','peachchild leshy'].includes(heritage)},
+  {feat:'Round Ears',sourceId:'feats:ecJms2jtd6cZ5rQK',trait:'aiuvarin',minimumLevel:1,value:4,applies:impersonating&&disguise?.concealsElvenLineage===true},
+ ] as const;
+ return rows.filter(row=>row.applies&&matchesAncestryFeat([row.trait],actor.ancestry,actor.heritage)&&
+ (ownedFixedAncestrySource(actor.feats,actor.level,row,revision)?.level??0)>=row.minimumLevel)
+ .map(row=>({source:row.sourceId,type:'circumstance',value:row.value}));
 }
 
 /** A DC change is not a typed roll bonus (including for Assurance). */

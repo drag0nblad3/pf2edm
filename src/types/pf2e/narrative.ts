@@ -255,7 +255,17 @@ export interface HubScene extends NodeRestRules {
   mapConfig?: ExplorationMapConfig;
 }
 
+/** Facts supplied by the scene/check owner. Do not infer intent, disguise,
+ * target consciousness or visibility from a descriptive label or trait alone. */
+export interface AuthoredSocialContext {
+  targetRole?:'politician'|'official';
+  settlingDisputeWithPerson?:true;
+  visibleActorIds?:string[];
+  detectingInfluence?:'enchantment'|'possession';
+  selfDisguise?:{actorId:string;apparentAncestry:string;apparentTraits?:string[];concealsFeyLineage?:true;concealsElvenLineage?:true};
+}
 export interface DialogueOption extends FlagGate {
+  socialContext?:AuthoredSocialContext;
   /** Explicit scene facts for source-owned skill feat contributions. */
   sameFaithActorIds?:string[];
   physicallyMenacingActorIds?:string[];
@@ -333,6 +343,7 @@ export interface SqueezePassage {
   largestSqueezableSize?:'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
 }
 export interface ExplorationHotspot {
+  socialContext?:AuthoredSocialContext;
   /** Explicit scene facts for source-owned skill feat contributions. */
   sameFaithActorIds?:string[];
   physicallyMenacingActorIds?:string[];

@@ -36,6 +36,7 @@ function classChoiceAllowed(actor:CharacterSheet,choice:Choice):boolean{
 }
 const sevenChanges={skill:'performance',minimumRank:0,source:'feats:sleWJp0dtIuZ3DPq',ancestry:{trait:'kitsune',feat:'Seven Changes Performance'}} as const;
 const primalDirection={skill:'nature',minimumRank:0,source:'feats:XAsPe0mfxfQpgvCR',ancestry:{trait:'dragonblood',feat:'Primal Dragonblood'}} as const;
+const decisiveSwimmer={skill:'athletics',minimumRank:2,source:'feats:QyZ1cheU54Gag800',ancestry:{trait:'athamaru',feat:'Decisive Swimmer'}} as const;
 const songOfAbundance={skill:'performance',minimumRank:0,source:'feats:cCSs8U55IaaDrZiJ',ancestry:{trait:'faun',feat:'Song of Abundance'}} as const;
 const cityScavenger={feat:'City Scavenger',sourceId:'feats:g388ImzpenYBoiEF'};
 const citySurvival={skill:'survival',minimumRank:0,source:cityScavenger.sourceId,ancestry:{trait:'goblin',feat:cityScavenger.feat}} as const;
@@ -128,6 +129,7 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  // These substitutions require the actual action and, for wilderness navigation,
  // a declared natural environment rather than a generic settlement check.
  const ancestryChoices:Choice[]=[
+  ...(action==='request'&&h.socialContext?.settlingDisputeWithPerson===true&&h.targetTraits?.some(t=>['aquatic','amphibious'].includes(t.trim().toLowerCase()))?[decisiveSwimmer]:[]),
   ...(['impersonate-simple','impersonate-noble-simple','impersonate-faith','impersonate-secret-society'].includes(action??'')?[sevenChanges]:[]),
   ...((action==='sense-direction'||action==='subsist')&&naturalEnvironment(h)?[primalDirection]:[]),
   ...(action==='subsist'&&naturalEnvironment(h)?[songOfAbundance]:[]),
@@ -164,7 +166,7 @@ export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet
  const base=baseAuthoredSkillAction(h.checkAction);
  const spellmaster=(base==='identify-magic'||base==='identify-magic-item')&&
    (effectiveExplorationSkillRank(actor,skill)??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster');
- return [...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
+ return [...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits,h.socialContext),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
 }
 // Aurochs-Headed: source-owned, target-specific social clause only. The
 // combat-start initiative penalty needs separate observer/initiative authority.
