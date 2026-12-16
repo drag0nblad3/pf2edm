@@ -875,3 +875,35 @@ import {joinPair} from '../src/lib/rules/combat/mountedPair';
  assert.equal(saves.find(e=>e.targetIds.includes(rider0.id))?.data.total,19);
 }
 console.log('Fireball: a mounted rider casts, and a rider and mount in the area are ordinary recipients.');
+
+ // Initial damage programs use the same paid native save transaction.
+ // Keep manual follow-ups visible; these are not complete sustained spells.
+for(const [name,rank,focus,dice,types] of [
+ ['Thunderstrike',1,false,2,['electricity','sonic']],
+ ['Thunderstrike',2,false,4,['electricity','sonic']],
+ ['Interstellar Void',3,true,3,['cold']],
+ ['Interstellar Void',4,true,4,['cold']],
+ ['Lightning Lasso',3,false,2,['electricity']],
+ ['Lightning Lasso',4,false,3,['electricity']]
+] as const){
+ const spell=resolvePrimitiveSpell(name,rank,focus?'focus':'arcane',rank*2-1,focus);
+ const caster={...spellHero,x:0,y:0,zFt:0,level:rank*2-1,heroPoints:0,traits:['humanoid'],focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:focus?'divine' as const:'arcane' as const,spellDC:15,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
+ const foe={...saveEnemy,x:1,y:0,zFt:0,traits:['humanoid'],currentHp:100,maxHp:100,tempHp:0,conditions:[],immunities:[],resistances:[],weaknesses:[],saves:{fortitude:0,reflex:0,will:0}};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);assert.ok(primitiveSpellRow(option.spell,caster,2),name);
+ assert.match(option.spell.description,/Manual adjudication:/,name);
+ if(types.length>1)assert.deepEqual(option.spell.damageComponents?.map(c=>c.type),[...types],name);
+ for(const [natural,multiplier] of [[.01,2],[.51,1],[.76,.5],[.99,0]] as const){
+  const request=compiledEffectSpellRequest('initial-damage:'+name+':'+rank+':'+natural,{actorId:caster.id,optionKey:option.key,rank:option.defaultRank??rank,actionCost:2},foe.id);
+  assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,name);
+  let rolls=0;
+  const cast=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>++rolls===1?natural:.01});
+  assert.equal(cast.status,'completed',name+': '+JSON.stringify(cast.status==='rejected'?cast.issues:cast.status));
+  const target=cast.snapshot.state.find(c=>c.id===foe.id)!;
+  const expected=multiplier===0?0:name==='Lightning Lasso'?dice:Math.floor(dice*multiplier);
+  assert.equal(target.currentHp,100-expected,name);
+  assert.equal(cast.snapshot.state[0].actionsRemaining,1,name);
+  if(focus)assert.equal(cast.snapshot.state[0].focusPointsCurrent,0);
+  else assert.equal(cast.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+ }
+}
