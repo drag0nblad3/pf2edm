@@ -585,3 +585,38 @@ for(const name of ['Butterfly Sword','Feng Huo Lun','Hook Sword','Sawtooth Saber
  const other={...second,equipmentSourceId:undefined};
  assert.equal(strikeWeaponTraitIssue({...a,weapons:[first,other]},other,parryArena),'Unsupported weapon trait');
 }
+
+// A Jousting weapon has one physical instance and an explicit grip. A
+// rider can release one hand or draw in one hand; on foot it is carry-only.
+import {publishedJoustingDie} from '../src/lib/weaponEquipmentFacts';
+import {availableHands,changeWeaponGrip,equipWeapon} from '../src/lib/playerEquipmentRules';
+import {liveWeaponTraitProfile} from '../src/lib/rules/integration/weaponHistory';
+for(const name of ['Lance','War Lance']){
+ const source=lookupEquipmentByName(name)!;
+ const item=acquiredPublishedBaseWeapon(source)!;
+ assert.ok(item,name);
+ assert.equal(!!publishedBaseWeapon(source),name==='Lance');
+ const w=acquiredMundaneWeapon(uncommonOwner,source,name,'wpn-inv-joust')!;
+ assert.equal(publishedJoustingDie(w),6);assert.equal(w.damageDie,8);
+ const a={id:'joust-owner',side:'pc',weapons:[w],conditions:[],heldWeaponHands:{[w.id]:2},shieldHeld:false} as unknown as Combatant;
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+ assert.equal(weaponReady(a,w),true);
+ assert.equal(changeWeaponGrip(a,w,1),null);
+ const rider={...a,mountedOnId:'mount'};
+ const released=changeWeaponGrip(rider,w,1)!;
+ assert.equal(released.freeHands,1);
+ const one={...rider,...released};
+ assert.equal(weaponReady(one,w),true);
+ assert.equal(liveWeaponTraitProfile(one,w,'target').normalDie,6);
+ assert.equal(liveWeaponTraitProfile(rider,w,'target').normalDie,8);
+ const foot={...one,mountedOnId:undefined,shieldHeld:true};
+ assert.equal(weaponReady(foot,w),false);
+ assert.equal(changeWeaponGrip(foot,w,2),null);
+ assert.equal(changeWeaponGrip({...foot,shieldHeld:false},w,2)?.heldWeaponHands[w.id],2);
+ const drawn=equipWeapon({...rider,heldWeaponHands:{},shieldHeld:true},w,true)!;
+ assert.equal(drawn.heldWeaponHands[w.id],1);
+ assert.equal(availableHands({...rider,...drawn}),0);
+ const forged={...w,equipmentSourceId:undefined};
+ assert.equal(publishedJoustingDie(forged),undefined);
+ assert.equal(strikeWeaponTraitIssue({...a,weapons:[forged]},forged,parryArena),'Unsupported weapon trait');
+}
