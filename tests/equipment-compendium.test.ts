@@ -349,7 +349,7 @@ import {createRecommendedDraft} from '../src/lib/characterBuilderDefaults';
 import {buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {mundaneArmorRecord} from '../src/lib/equipmentCompendium';
 assert.equal(new Set(ARMOR_CATALOG.map(a=>a.id)).size,ARMOR_CATALOG.length);
-for(const name of ['Chain Mail','Gi','Kilted Breastplate','Lattice Armor','Quilted Armor','Wooden Breastplate','Splint Mail','Leaf Weave','Leather Lamellar','Niyaháat','Sankeit','Lamellar Breastplate']){
+for(const name of ['Chain Mail','Gi','Kilted Breastplate','Lattice Armor','Quilted Armor','Wooden Breastplate','Splint Mail','Leaf Weave','Leather Lamellar','Niyaháat','Sankeit','Lamellar Breastplate','Rattan Armor']){
  const entry=ARMOR_CATALOG.find(a=>a.name===name)!;
  assert.ok(entry,name);
  const source=resolveEquipmentReference(undefined,[name],'armor')!;
@@ -509,3 +509,22 @@ for(const name of ['Arquebus','Harmona Gun']){
  assert.equal(advanced.damageBonus,1,name);
 }
 assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName('Long Air Repeater')!),undefined);
+
+// Positive alternate speeds inherit the same penalties, without inventing a
+// movement speed from zero or cancelling Hindering with ordinary relief.
+import {armorAdjustedBaseSpeed} from '../src/lib/armorCheckRules';
+assert.equal(armorAdjustedBaseSpeed(25,lamellarProfile,3),20);
+assert.equal(armorAdjustedBaseSpeed(25,lamellarProfile,2),15);
+assert.equal(armorAdjustedBaseSpeed(25,lamellarProfile,2,true),20);
+assert.equal(armorAdjustedBaseSpeed(25,lamellarProfile,3,false,true),15);
+assert.equal(armorAdjustedBaseSpeed(0,lamellarProfile,2),0);
+assert.equal(armorAdjustedBaseSpeed(5,lamellarProfile,2),5);
+const rattan=ARMOR_CATALOG.find(a=>a.name==='Rattan Armor')!;
+const rattanPC=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Aquadynamic probe',armorId:rattan.id});
+const rattanProfile=nativeArmorCheckProfile(rattanPC)!;
+assert.equal(rattanProfile.aquadynamic,true);
+assert.equal(armorSkillCandidates(rattanProfile,-1,'athletics')[0]?.value,-1);
+assert.deepEqual(armorSkillCandidates(rattanProfile,-1,'athletics',false,{inWater:true}),[]);
+assert.deepEqual(armorSkillCandidates(rattanProfile,-1,'acrobatics',false,{inWater:true}),[]);
+assert.equal(armorSkillCandidates(rattanProfile,-1,'stealth',false,{inWater:true})[0]?.value,-1);
+assert.equal(armorSkillCandidates({...rattanProfile,aquadynamic:undefined},-1,'athletics',false,{inWater:true})[0]?.value,-1);
