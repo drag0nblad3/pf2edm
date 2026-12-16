@@ -125236,6 +125236,298 @@
    "manualFollowups": [
     "Manually trigger traps that react to the weight, movement or position of a Medium creature within the area, including subsequent triggering by regenerated toads. Trap triggering itself is not automated."
    ]
+  },
+  {
+   "sourceId": "spells:xCfOskoogDf9LBlD",
+   "sourceFingerprint": "9aa9fb285ebabb4fbb538f3065da8ec70198b0e2c5ac10ac8cb459a714d701d7",
+   "name": "Mushroom Patch",
+   "publication": "Pathfinder #202: Severed at the Root",
+   "baseRank": 1,
+   "cost": 2,
+   "rangeFt": 60,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "concentrate",
+    "druid",
+    "focus",
+    "manipulate"
+   ],
+   "traditions": [],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+          "name": "Dazzled",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+          "name": "Slowed",
+          "value": 1,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+          "name": "Dazzled",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+          "name": "Dazzled",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     },
+     {
+      "primitive": "check.roll",
+      "result": "save-degree",
+      "input": {
+       "kind": "save",
+       "statistic": "fortitude",
+       "actor": "recipient",
+       "basic": false
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "criticalFailure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+          "name": "Dazzled",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        },
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+          "name": "Slowed",
+          "value": 1,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "failure"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+          "name": "Dazzled",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "save-degree",
+       "when": {
+        "degree": "success"
+       },
+       "then": [
+        {
+         "primitive": "condition.apply",
+         "input": {
+          "recipient": "recipient",
+          "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+          "name": "Dazzled",
+          "value": null,
+          "duration": {
+           "value": 1,
+           "unit": "round"
+          }
+         }
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 10
+   },
+   "areaTerrain": true,
+   "areaConditionOnly": true,
+   "manualFollowups": [
+    "Repeat the Fortitude save at the start of each round; on a success a creature outside the area can spend one action rubbing its eyes to end Dazzled. Heightened rank 3 and above require the published area/range scaling and are not compiled."
+   ]
+  },
+  {
+   "sourceId": "spells:tSosbMsftXcRaQgT",
+   "sourceFingerprint": "0f6550e55bd1948f1c37306e603e6a3497352eedc5aed2dcdbda5ff1f901c215",
+   "name": "Sea of Thought",
+   "publication": "Pathfinder Dark Archive (Remastered)",
+   "baseRank": 3,
+   "cost": 2,
+   "rangeFt": 60,
+   "cantrip": false,
+   "focus": false,
+   "traits": [
+    "concentrate",
+    "manipulate"
+   ],
+   "traditions": [
+    "arcane",
+    "occult"
+   ],
+   "target": "area",
+   "targetText": "",
+   "profiles": {
+    "3": [
+     {
+      "primitive": "effect.terrain-zone",
+      "input": {
+       "anchor": "cast-area",
+       "difficult": true,
+       "duration": {
+        "value": 10,
+        "unit": "round"
+       }
+      }
+     }
+    ]
+   },
+   "area": {
+    "type": "burst",
+    "value": 15
+   },
+   "areaTerrain": true,
+   "delayedAreaSaves": true,
+   "manualFollowups": [
+    "At the start of each creature's turn in the area, roll Fortitude; failure imposes the published Speed penalty until it leaves, and critical failure also knocks it prone. These entry/exit-linked effects are not automated. Higher-rank area scaling is not compiled."
+   ]
   }
  ]
 }

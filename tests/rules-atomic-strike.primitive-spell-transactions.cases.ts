@@ -473,6 +473,18 @@ for(const rank of [3,4])for(const critical of [false,true]){
   assert.deepEqual(steps.at(-1),{primitive:'composition.immunity-window',input:{recipient:'recipient',sourceBinding:'owning-spell',duration:{value:1,unit:'minute'},outcomePolicy:'all-degrees'}});
  }
  const toads=primitiveSpellData.records.find(r=>r.name==='500 Toads')!;
+ const mushroom=primitiveSpellData.records.find(r=>r.name==='Mushroom Patch')!;
+ assert.equal(mushroom.focus,true);
+ const mushroomProfiles:Record<string,unknown>=mushroom.profiles;
+ assert.deepEqual(Object.keys(mushroomProfiles),['1','2']);
+ const initialMushroom=mushroomProfiles['1'] as {primitive:string;input:unknown}[];
+ assert.equal(initialMushroom[0].primitive,'effect.terrain-zone');
+ assert.equal(initialMushroom[1].primitive,'check.roll');
+ assert.equal(initialMushroom.filter(s=>s.primitive==='composition.branch').length,3);
+ const sea=primitiveSpellData.records.find(r=>r.name==='Sea of Thought')!;
+ const seaProfiles:Record<string,unknown>=sea.profiles;
+ assert.deepEqual(Object.keys(seaProfiles),['3']);
+ assert.deepEqual(seaProfiles['3'],[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,duration:{value:10,unit:'round'}}}]);
  const toadProfiles:Record<string,unknown>=toads.profiles;
  assert.deepEqual(toadProfiles['1'],[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,duration:{value:1,unit:'round'}}}]);
 }
