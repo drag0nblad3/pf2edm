@@ -423,3 +423,17 @@ for(const [name,rank,condition] of [['Enfeeble',1,'Enfeebled'],['Fear',1,'Fright
   assert.ok(compiled.manualFollowups?.length,name);
  }
 }
+
+// Ranked focus defenses and separate immediate/persistent damage arithmetic.
+{
+ const grasp=primitiveSpellData.records.find(r=>r.name==='Withering Grasp')!;
+ const p=(grasp.profiles as Record<string,unknown>)['3'] as Array<{input:{branches?:Record<string,Array<{input:{packets:Array<{formula:string}>;persistent:Array<{formula:string}>;multiplier:number}}>>}}>;
+ const hit=p[1].input.branches!.success[0].input,crit=p[1].input.branches!.criticalSuccess[0].input;
+ assert.equal(hit.packets[0].formula,'3d12');assert.equal(hit.persistent[0].formula,'1d4+2');
+ assert.equal(crit.multiplier,2);assert.equal(crit.persistent[0].formula,'2d4+4');
+ const pit=primitiveSpellData.records.find(r=>r.name==='Embrace the Pit')!;
+ for(const [rank,value] of [[3,5],[4,5],[5,10]] as const){
+  const [step]=(pit.profiles as Record<string,unknown>)[String(rank)] as Array<{input:{defenses:Array<{defense:string;damageType:string;value:number}>}}>;
+  assert.deepEqual(step.input.defenses,['fire','poison'].map(damageType=>({defense:'resistance',damageType,value})));
+ }
+}
