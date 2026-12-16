@@ -12,7 +12,7 @@ import {directCaster,spellHero,saveEnemy,spellGeometry} from './rules-atomic-str
 import {resolveSpellEntry as resolvePrimitiveSpell} from '../src/lib/pf2eCompendium';
 import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
 import {combatTerrainRoster,temporaryTerrainMovementKeys,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
-import {compiledAreaSpellRequest,compiledEffectSpellRequest} from '../src/lib/rules/integration/atomicSpellEffect';
+import {compiledMultiAreaSpellRequest,compiledAreaSpellRequest,compiledEffectSpellRequest} from '../src/lib/rules/integration/atomicSpellEffect';
 import {dispatchCombatAction,moveRequest,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
 // Shared area programs derive all recipients, including allies, from geometry.
 for(const [name,rank,tradition,focus,dice] of [['Animal Allies',1,'primal',false,3],['Powerful Inhalation',3,'focus',true,5],['Powerful Inhalation',4,'focus',true,7],['Acidic Burst',1,'arcane',false,2],['Lightning Bolt',3,'arcane',false,4],['Pulverizing Cascade',3,'focus',true,5],['Animated Assault',2,'arcane',false,2],['Incendiary Ashes',3,'focus',true,4],['Incendiary Ashes',4,'focus',true,6],['Breathe Fire',1,'arcane',false,2],['Fireball',3,'arcane',false,6],['Firework Blast',3,'arcane',false,4],['Firework Blast',4,'arcane',false,6],['Vomit Swarm',2,'arcane',false,2],['Vomit Swarm',3,'arcane',false,3],["Eagle's Cry",3,'arcane',false,4],["Eagle's Cry",5,'arcane',false,7],['Arrow Salvo',6,'arcane',false,8]] as const){
@@ -880,3 +880,35 @@ import {joinPair} from '../src/lib/rules/combat/mountedPair';
  assert.equal(saves.find(e=>e.targetIds.includes(rider0.id))?.data.total,19);
 }
 console.log('Fireball: a mounted rider casts, and a rider and mount in the area are ordinary recipients.');
+
+// Whirling Flames uses the same disjoint-area transaction at every heightening.
+// One or several bursts are legal; a single focus point and two actions pay for all.
+for(const [rank,maxBursts,dice] of [[3,2,5],[5,3,8],[7,4,11],[9,5,14]] as const){
+ const spell=resolvePrimitiveSpell('Whirling Flames',rank,'focus',2*rank-1,true);
+ const caster={...spellHero,x:0,y:0,level:2*rank-1,heroPoints:0,currentHp:500,maxHp:500,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:30,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const foe={...saveEnemy,x:2,y:0,currentHp:500,maxHp:500,tempHp:0,immunities:[],resistances:[],weaknesses:[],conditions:[]};
+ const second={...foe,id:'whirling-second',x:0,y:4};
+ const initial=initialCombatantSnapshot([caster,foe,second]),option=buildCastOptions(caster).find(o=>o.spell.name==='Whirling Flames')!;
+ assert.ok(option);
+ const profile=primitiveSpellRow(option.spell,caster,2);
+ assert.equal(profile?.multiArea?.keys.length,maxBursts);
+ assert.equal(profile?.multiArea?.minimum,1);
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,gridWidth:10,gridHeight:10}};
+ const one=[{x:foe.x,y:foe.y}],two=[...one,{x:second.x,y:second.y}];
+ assert.equal(compiledMultiAreaSpellRequest('whirling:overlap',selection,[...one,...one],initial.state,option.spell,geometry),undefined);
+ for(const aims of [one,two]){
+  const req=compiledMultiAreaSpellRequest('whirling:'+rank+':'+aims.length,selection,aims,initial.state,option.spell,geometry);
+  assert.ok(req, 'Whirling Flames request');
+  assert.ok(req.targetIds.includes(foe.id));
+  assert.equal(req.targetIds.includes(second.id),aims.length===2);
+  assert.ok(previewCompiledEffectSpell(initial,req,geometry).allowed);
+  let rolls=0;const result=executeCompiledEffectSpell(initial,req,0,geometry,{next:()=>{rolls++;return .01;}});
+  assert.equal(result.status,'completed',JSON.stringify(result));
+  assert.equal(rolls,dice+req.targetIds.length);
+  assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+  assert.equal(result.snapshot.state[0].actionsRemaining,1);
+  assert.equal(result.snapshot.state[1].currentHp,500-2*dice);
+  assert.equal(result.snapshot.state[2].currentHp,500-(aims.length===2?2*dice:0));
+ }
+}
