@@ -6744,6 +6744,63 @@
         "rankDie": 10,
         "divisor": 2
       }
+    },
+    {
+      "sourceId": "spells:KqvqNAfGIE5a9wSv",
+      "sourceFingerprint": "ada0342f35de5f6318bb7897999bed68a0038f641b2e75e23941086056ff4e72",
+      "target": "ally",
+      "dependencies": [
+        {
+          "id": "spell-effects:l9HRQggofFGIxEse",
+          "fingerprint": "3c9b54ad3a82f33ae1fc08a5cce7d8071ea7f6c5f102f771cfbbd2546dcc052a"
+        }
+      ],
+      "linkedCheckModifier": true,
+      "manualFollowups": [
+        "Lore-specific skill modifiers are not yet projected by the ordinary finite modifier selector."
+      ]
+    },
+    {
+      "sourceId": "spells:gMODOGamz88rgHuf",
+      "sourceFingerprint": "b78c8e36c94aef684c94633c220aab57772940fbe324804f7cf03f69eed05065",
+      "target": "ally",
+      "dependencies": [
+        {
+          "id": "spell-effects:RawLEPwyT5CtCZ4D",
+          "fingerprint": "7eb3214da6a629fd8bfee1d5b21fa7deb54dc1dbba78d9cea3e7c3603433b59b"
+        }
+      ],
+      "linkedCheckModifier": true,
+      "lastRank": 2
+    },
+    {
+      "sourceId": "spells:aEM2cttJ2eYcLssW",
+      "sourceFingerprint": "ec3e91bef280481dcbb5c24c8d9544a9830eb2d2cba06a075c28f08d2d8484b8",
+      "target": "self",
+      "linkedCheckModifier": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:ThFug45WHkQQXcoF",
+          "fingerprint": "cda47a5fae9309d20e7768edf39540eea322b30dad10b0c874914648610ed927"
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:KcLVELhCUcKXxiKE",
+      "sourceFingerprint": "899e4c51611a3694a98333d23ce1f85f87fd24f11d68ffa5b51806752ef8fe01",
+      "target": "self",
+      "linkedCheckModifier": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:PQHP7Oph3BQX1GhF",
+          "fingerprint": "b2a4e2ebd81f07d5b8a69d11459018ba1c7f7fbc54b10266ba7600672369d593"
+        },
+        {
+          "id": "spell-effects:7vIUF5zbvHzVcJA0",
+          "fingerprint": "b10d4d5440346cd6d9ed935ea42bf8fde21709239424bcbf280d63a51729ed56"
+        }
+      ],
+      "durationRank": 2
     }
   ]
 }
