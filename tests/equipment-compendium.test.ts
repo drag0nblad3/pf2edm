@@ -272,3 +272,33 @@ const acquiredExpanded=acquiredMundaneWeapon({...starter,source:'builder',feats:
 assert.equal(acquiredExpanded?.equipmentSourceId,expandedSpear.sourceId);
 assert.equal(acquiredExpanded?.reachFt,10);
 console.log('Source-backed ordinary base weapon acquisition regressions passed');
+
+import {weaponParryBonus} from '../src/lib/rules/traits/weaponParry';
+import {weaponAmmunitionDemand} from '../src/lib/rules/integration/playerAmmunition';
+import {weaponReady} from '../src/lib/playerEquipmentRules';
+import {strikeWeaponTraitIssue} from '../src/lib/rules/integration/strikeWeaponCapability';
+import type {CombatEncounterData} from '../src/types/pf2e';
+const makeExpanded=(name:string)=>{
+ const entry=WEAPON_CATALOG.find(w=>w.name===name)!;
+ assert.ok(entry?.sourceId,name);
+ return mundaneWeaponProfile(entry,'expanded-'+entry.id,'Fighter',1,{str:4,dex:2,con:2,int:0,wis:0,cha:0},4,false);
+};
+const parryArena={enemies:[]} as unknown as CombatEncounterData;
+for(const name of ['Bo Staff','Main-Gauche','Scizore','Shield Bow']){
+ const w=makeExpanded(name);
+ const a={id:'parry-owner',side:'pc',weapons:[w],conditions:[],heldWeaponHands:{[w.id]:w.handsRequired},shieldHeld:false} as unknown as Combatant;
+ assert.equal(weaponParryBonus(a,w.id),1,name);
+ assert.equal(weaponParryBonus({...a,heldWeaponHands:{}},w.id),0,name);
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+}
+const gakgung=makeExpanded('Gakgung');
+assert.equal(gakgung.handsRequired,1);
+assert.equal(gakgung.attackHands,2);
+assert.equal(gakgung.damageBonus,2);
+assert.equal(gakgung.rangeIncrementFt,100);
+assert.deepEqual(weaponAmmunitionDemand(gakgung),{baseType:'arrows',expend:1});
+const archer={side:'pc',weapons:[gakgung],heldWeaponHands:{[gakgung.id]:1},shieldHeld:false,conditions:[]} as unknown as Combatant;
+assert.equal(weaponReady(archer,gakgung),true);
+assert.equal(weaponReady({...archer,shieldHeld:true},gakgung),false);
+assert.equal(strikeWeaponTraitIssue(archer,gakgung,parryArena),undefined);
+assert.equal(publishedBaseWeapon(lookupEquipmentByName('Forked Bipod')!),undefined);
