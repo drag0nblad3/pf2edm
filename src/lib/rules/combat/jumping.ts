@@ -23,8 +23,8 @@ export function quickJumpAssurance(actor:Combatant){
 export function powerfulLeapBonus(actor:Combatant):number{
  return owns(actor,'powerful leap')&&(actor.skillRanks?.athletics??0)>=4?5:0;
 }
-export function jumpLandSpeed(actor:Combatant):number{
- return movementAllowanceFt(actor,[actor],'stride');
+export function jumpLandSpeed(actor:Combatant,nowSeconds?:number):number{
+ return movementAllowanceFt(actor,[actor],'stride',undefined,5,nowSeconds);
 }
 export function longJumpDC(actor:Combatant):number{return (classFeatAthleteSpeedFraction(actor)!==undefined?5:15)-(activeClassStance(actor)==='Crane Stance'?5:0);}
 const ragingLongJumpBonus=(actor:Combatant)=>classFeatAthleteSpeedFraction(actor)===1?10:0;
@@ -35,24 +35,24 @@ export function fantasticLeapBonus(actor:Combatant):number{
 function winglets(actor:Combatant):boolean{
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.playerAncestry?.trim().toLowerCase()==='kobold'&&(ownedFixedAncestrySource(actor.feats??[],actor.level,{feat:'Winglets',sourceId:'feats:juLtvliSzYPCmMa3'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
 }
-export function horizontalLeapDistance(actor:Combatant):number{
+export function horizontalLeapDistance(actor:Combatant,nowSeconds?:number):number{
  if(actor.leapDistanceFt!==undefined)return actor.leapDistanceFt;
- const speed=jumpLandSpeed(actor);
+ const speed=jumpLandSpeed(actor,nowSeconds);
  const magical=timedConsumableLeapDistance(actor.conditions);
  if(speed<15)return magical;
  const distance=(speed>=30?15:10)+fantasticLeapBonus(actor)+(classFeatAthleteSpeedFraction(actor)!==undefined?5:0)+Math.max(powerfulLeapBonus(actor),winglets(actor)?5:0)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor)+(activeClassStance(actor)==='Crane Stance'?5:0);
  return Math.max(magical,ownedArchetypeGrant(actor,'wingedWarrior')?Math.min(speed,distance+10):distance);
 }
-export function longJumpDistance(actor:Combatant,total:number,degree:DegreeOfSuccess):number{
- if(degree!=='success'&&degree!=='criticalSuccess')return horizontalLeapDistance(actor);
- const speed=jumpLandSpeed(actor),base=Math.max(0,Math.min(speed,Math.floor(total/5)*5)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor));
+export function longJumpDistance(actor:Combatant,total:number,degree:DegreeOfSuccess,nowSeconds?:number):number{
+ if(degree!=='success'&&degree!=='criticalSuccess')return horizontalLeapDistance(actor,nowSeconds);
+ const speed=jumpLandSpeed(actor,nowSeconds),base=Math.max(0,Math.min(speed,Math.floor(total/5)*5)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor));
  return winglets(actor)?Math.max(base,Math.min(speed,base+10)):base;
 }
 /** First horizontal slice: straight cardinal/diagonal trajectories, single
  * footprint, level ground, no crossing walls/creatures/water/unsupported
  * elevation. Landing on difficult terrain is legal, but intervening terrain
  * does not charge Stride costs. Hazard landing uses the existing board path. */
-export function jumpCells(actor:Combatant,mode:JumpMode,encounter:CombatEncounterData,tiles:Map<string,GridTile>,actors:readonly Combatant[],assured=false):Map<string,ReachableCell>{
+export function jumpCells(actor:Combatant,mode:JumpMode,encounter:CombatEncounterData,tiles:Map<string,GridTile>,actors:readonly Combatant[],assured=false,nowSeconds?:number):Map<string,ReachableCell>{
  const result=new Map<string,ReachableCell>();
  if(mode==='leap'&&actor.leapDistanceFt&&tiles.get(tileKey(actor.x,actor.y))?.terrain==='water')return result;
  if(footprintWidth(actor)!==1||actor.mountedOnId||actor.mountedRiderId||actor.zFt!==getTileElevationFt(actor.x,actor.y,tiles)||
@@ -60,7 +60,7 @@ export function jumpCells(actor:Combatant,mode:JumpMode,encounter:CombatEncounte
   combatActionRestrictions(actor,{id:mode,traits:['move']}).length||mode==='quick_jump'&&!quickJumpAvailable(actor))return result;
  const fixed=assured&&mode!=='leap'?(mode==='quick_jump'?quickJumpAssurance(actor):resolveSkillAssurance(actor,'athletics',longJumpDC(actor))):undefined;
  if(assured&&!fixed)return result;
- const max=fixed?longJumpDistance(actor,fixed.total,fixed.degree):mode==='leap'?horizontalLeapDistance(actor):Math.max(horizontalLeapDistance(actor),jumpLandSpeed(actor)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor));
+ const max=fixed?longJumpDistance(actor,fixed.total,fixed.degree,nowSeconds):mode==='leap'?horizontalLeapDistance(actor,nowSeconds):Math.max(horizontalLeapDistance(actor,nowSeconds),jumpLandSpeed(actor,nowSeconds)+powerfulLeapBonus(actor)+ragingLongJumpBonus(actor)+classFeatJumpDistanceBonus(actor)+staffAcrobatLeapBonus(actor));
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
    let from={...actor},cost=0,diags=diagonalSteps(actor);
    let path=[tileKey(actor.x,actor.y)];

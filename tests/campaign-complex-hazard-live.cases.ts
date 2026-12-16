@@ -95,3 +95,31 @@ for(const owned of [false,true]){
  assert.ok(routine?.kind==='moving');
  assert.equal(routine.value.successes,owned?1:0);
 }
+
+import {activateCompiledEffect,emptyCompiledEffects,type CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEffects';
+{
+ const party=partyFor(12,50).map(pc=>({...pc,sessionEffectClock:{sessionStartSeconds:3600}}));
+ const base=stateFor(bladesScene,party);
+ const recipient=party[0].id,actorId='comb-pc-'+recipient;
+ const source={id:'spell:complex-hazard-fixture',kind:'spell' as const,name:'Carried defense',origin:'test'};
+ const definition:CompiledEffectDefinition={source,duration:{kind:'origin-start-or-elapsed',rounds:2,seconds:12},members:[{id:source.id+'/rule:0',kind:'modifier',selectors:['fortitude','religion'],type:'status',value:2,predicate:{all:[]},requiresEffectTraits:false}]};
+ const effects=activateCompiledEffect(emptyCompiledEffects(),definition,{id:'hazard-carried',originId:actorId,recipientId:actorId,clock:{kind:'elapsed',nowSeconds:3600}});
+ base.partyCompiledEffects={[recipient]:{settledAtSeconds:3600,state:effects}};
+ let active=planComplexHazardAction(bladesSession,base,party,{kind:'enter'},'carried-enter',{next:()=>.5})!;
+ assert.ok(active?.complexHazardEncounter);
+ assert.equal(active.complexHazardEncounter.effectNowSeconds,3606);
+ assert.equal(active.complexHazardEncounter.snapshot.state.combatants.find(a=>a.id===actorId)?.compiledEffects?.groups[0].id,'hazard-carried');
+ assert.equal(complexHazardCheckpointIssue(bladesSession,JSON.parse(JSON.stringify(active)),party.map(pc=>pc.id)),undefined);
+ const forged=structuredClone(active);
+ delete forged.complexHazardEncounter!.snapshot.state.combatants.find(a=>a.id===actorId)!.compiledEffects;
+ assert.ok(complexHazardCheckpointIssue(bladesSession,forged,party.map(pc=>pc.id)));
+ for(let i=0;i<5&&active.complexHazardEncounter&&active.complexHazardEncounter.effectNowSeconds!<3612;i++){
+  active=planComplexHazardAction(bladesSession,JSON.parse(JSON.stringify(active)),party,{kind:'end'},'carried-turn-'+i,{next:()=>.5})!;
+  assert.ok(active);
+ }
+ assert.ok(active.complexHazardEncounter);
+ assert.ok(active.complexHazardEncounter.effectNowSeconds!>=3612);
+ assert.equal(active.complexHazardEncounter.snapshot.state.combatants.find(a=>a.id===actorId)?.compiledEffects,undefined);
+ assert.equal(complexHazardCheckpointIssue(bladesSession,active,party.map(pc=>pc.id)),undefined);
+ assert.deepEqual(active.partyCompiledEffects,base.partyCompiledEffects);
+}

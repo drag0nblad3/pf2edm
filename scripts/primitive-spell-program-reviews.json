@@ -6657,6 +6657,93 @@
       "manualFollowups": [
         "Target a single object instead of an area."
       ]
+    },
+    {
+      "sourceId": "spells:9h9YCncqah6VNsKf",
+      "sourceFingerprint": "0134fbffdde591f8d16ce894580211ddac43d6bf7a542cde63198a3db496d84b",
+      "target": "enemy",
+      "basicSaveBranches": true,
+      "groupedChosenMovement": true,
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "YBeTuItHduzXElD5"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "type": "acid",
+              "baseDice": 1,
+              "die": 6,
+              "incrementDice": 1,
+              "interval": 2,
+              "speedPenaltyFt": -10
+            }
+          ],
+          "after": [
+            {
+              "primitive": "movement.forced",
+              "input": {
+                "recipient": "recipient",
+                "direction": "chosen",
+                "feet": 20
+              }
+            }
+          ]
+        },
+        "failure": {
+          "packets": [
+            "YBeTuItHduzXElD5"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "type": "acid",
+              "baseDice": 1,
+              "die": 6,
+              "incrementDice": 1,
+              "interval": 2,
+              "speedPenaltyFt": -10
+            }
+          ],
+          "after": [
+            {
+              "primitive": "movement.forced",
+              "input": {
+                "recipient": "recipient",
+                "direction": "chosen",
+                "feet": 10
+              }
+            }
+          ]
+        },
+        "success": {
+          "packets": [
+            "YBeTuItHduzXElD5"
+          ],
+          "multiplier": 0.5,
+          "after": [
+            {
+              "primitive": "movement.forced",
+              "input": {
+                "recipient": "recipient",
+                "direction": "chosen",
+                "feet": 5
+              }
+            }
+          ]
+        },
+        "criticalSuccess": null
+      }
+    },
+    {
+      "sourceId": "spells:WqPhJNzLa8vSjrH6",
+      "sourceFingerprint": "741494fd43f6059c5e23c661e5a8bf73a89c5040d53b683533edc431c8576fa7",
+      "target": "area",
+      "sustainedRepeat": {
+        "rankDie": 10,
+        "divisor": 2
+      }
     }
   ]
 }

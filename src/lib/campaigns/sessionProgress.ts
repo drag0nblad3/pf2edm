@@ -80,6 +80,7 @@ export interface SavedSessionProgress {
   partyHeroPoints?: Record<string, number>;
   /** Conditions that outlast an encounter (Wounded, Doomed, Drained, Fatigued). */
   partyConditions?: Record<string, ConditionInstance[]>;
+  partyCompiledEffects?:import('../rules/integration/portableCompiledEffects').PartyCompiledEffects;
   /** patient id → medic ids whose Battle Medicine they're immune to until the next daily preparations. */
   battleMedicineImmunity?: Record<string, string[]>;
   /** Current shield HP per PC (shields stay damaged until Repaired). */

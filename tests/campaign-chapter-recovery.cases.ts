@@ -1,3 +1,9 @@
+import {grantTemporaryImmunity,temporaryImmunityActivity} from '../src/lib/rules/effects/temporaryImmunity';
+import {BIT_OF_LUCK_SOURCE} from '../src/lib/rules/effects/compiledEffects';
+import {restorePortableScopedEffects} from '../src/lib/rules/integration/portableCompiledEffects';
+import {chapterEntryCompiledEffects,settleChapterCompiledEffects} from '../src/lib/campaigns/chapterCompiledEffects';
+import {activateCompiledEffect,emptyCompiledEffects,type CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEffects';
+import {settleCompletedSession} from '../src/lib/campaigns/sessionSettlement';
 import assert from 'node:assert/strict';
 import {chapterEntryRecovery,captureChapterRecovery,restClockValid,chapterEntryConditions,recordChapterDowntimeRecovery} from '../src/lib/campaigns/chapterRecovery';
 import {newRestClock,advanceMinutes,logTreatWounds,takeDailyRest,treatWoundsCooldown,battleMedicineEncounterRounds,battleMedicineActive,isFatiguedFromAwakeTime} from '../src/lib/restTracking';
@@ -50,6 +56,46 @@ export function checkChapterRecovery(campaign:CampaignState){
  assert.deepEqual(recovered.completedSessions[0].recoveryState?.downtimeRecoveryByPc,{[patient]:1});
  assert.equal(recovered.completedSessions[0].gameTime?.downtimeDays,1);
  assert.equal(settleDowntimeActivity(recovered,plan.entry,plan.expectedUsed),recovered);
+ // A finite spell with twenty minutes remaining at completion is still
+ // active after ten minutes opening travel, but not after one downtime day.
+ {
+  const origin='comb-pc-'+medic,recipient='comb-pc-'+patient;
+  const source={id:'spell-effects:chapter-fixture',kind:'spell' as const,name:'Chapter fixture',origin:'test'};
+  const def:CompiledEffectDefinition={source,duration:{kind:'origin-start-or-elapsed',rounds:200,seconds:1200},members:[{id:source.id+'/rule:0',kind:'modifier',selectors:['fortitude'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}]};
+  const end=950*60;
+  const state=activateCompiledEffect(emptyCompiledEffects(),def,{id:'chapter-effect',originId:origin,recipientId:recipient,clock:{kind:'elapsed',nowSeconds:end}});
+  const immunity={sourceId:BIT_OF_LUCK_SOURCE,scope:'all-casters' as const};
+  const scoped=grantTemporaryImmunity([],immunity,recipient,origin,{kind:'elapsed',expiresAtSeconds:end+1200},{nowSeconds:end});
+  const withEffects:CompletedSessionRecord={...record,partyIds:[patient,medic],partyNames:[],perCharacterDeltas:[],storyChoices:[],partyCompiledEffects:{[patient]:{settledAtSeconds:end,state,scoped}}};
+  const initial={...campaign,completedSessions:[],activeSessionId:'prior'};
+  const completed=settleCompletedSession(initial,withEffects,[],[],{faction:'Grand Archive',amount:0},{});
+  assert.equal(completed.completedSessions[0].partyCompiledEffects?.[patient].settledAtSeconds,end);
+  const fresh={...completed,activeSessionId:'next'};
+  const restored=JSON.parse(JSON.stringify(fresh)) as CampaignState;
+  const carried=chapterEntryCompiledEffects(restored,'next',party,entry.clock);
+  assert.equal(carried[patient].settledAtSeconds,960*60);
+  assert.equal(temporaryImmunityActivity(restorePortableScopedEffects(carried,party,patient,960*60)!,immunity,recipient,'another-caster',{nowSeconds:960*60}),true);
+  assert.equal(carried[patient].state.groups[0].id,'chapter-effect');
+  assert.deepEqual(carried[patient].state.groups[0].duration,{kind:'elapsed',expiresAtSeconds:970*60});
+  assert.deepEqual(chapterEntryCompiledEffects(restored,'next',party,advanceMinutes(entry.clock,10)),{});
+  assert.equal(restorePortableScopedEffects(carried,party,patient,970*60),undefined);
+  assert.equal(chapterEntryCompiledEffects(restored,'next',party.slice(0,1),entry.clock)[patient].state.groups[0].ownerId,origin);
+  assert.deepEqual(chapterEntryCompiledEffects(restored,'next',party.slice(1),entry.clock),{});
+  const benchRecord={...record,sessionId:'bench',sessionNumber:2,partyIds:[medic],gameTime:{elapsedSeconds:60,downtimeDays:0},partyCompiledEffects:{}};
+  const benched={...restored,completedSessions:[restored.completedSessions[0],benchRecord]};
+  const returning=chapterEntryCompiledEffects(benched,'next',party,entry.clock);
+  assert.equal(returning[patient].state.groups[0].id,'chapter-effect');
+  assert.equal(returning[patient].settledAtSeconds,961*60);
+  assert.equal(temporaryImmunityActivity(restorePortableScopedEffects(returning,party,patient,961*60)!,immunity,recipient,origin,{nowSeconds:961*60}),true);
+  const cleared={...benchRecord,partyIds:[patient],partyCompiledEffects:{}};
+  assert.deepEqual(chapterEntryCompiledEffects({...benched,completedSessions:[restored.completedSessions[0],cleared]},'next',party,entry.clock),{});
+  const downtime={...restored,completedSessions:[{...restored.completedSessions[0],gameTime:{...record.gameTime!,downtimeDays:1}}]};
+  assert.deepEqual(chapterEntryCompiledEffects(downtime,'next',party,entry.clock),{});
+  assert.deepEqual(chapterEntryCompiledEffects({...restored,activeSessionId:null},'next',party,entry.clock),{});
+  assert.throws(()=>settleChapterCompiledEffects(initial,{...withEffects,partyCompiledEffects:{[patient]:{settledAtSeconds:end+6,state}}}),/future/);
+  assert.deepEqual(settleChapterCompiledEffects(initial,{...withEffects,gameTime:undefined}),{});
+  assert.equal(settleCompletedSession(completed,withEffects,[],[],{faction:'Grand Archive',amount:0},{}),completed);
+ }
  const restoredLodge:CampaignState={...recovered,downtimeLog:[]};
  const recoveredEntry=chapterEntryRecovery(restoredLodge,session,party);
  assert.equal(recoveredEntry.clock.awakeMinutesByPc?.[patient],10);

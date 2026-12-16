@@ -31,7 +31,7 @@ export type BoardMoveMode=GroundMoveMode|'fly'|'swim'|'tumble'|'climb'|'sneak'|'
 export function allowsLegacyGroundMovement(mode:BoardMoveMode):mode is GroundMoveMode{
  return mode==='step'||mode==='stride'||mode==='crawl';
 }
-export interface GroundGeometry { /** Internal delegated Swim child authority; never a request choice. */ delegatedSwimActorId?:string; encounter:CombatEncounterData; tileMap:Map<string,GridTile>; strike?:StrikeGeometry; movementConsequences?:MovementConsequenceAuthority; physicalGroundCopies?:readonly import('./physicalGroundInventory').ExpendedPhysicalCopy[] }
+export interface GroundGeometry { /** Internal delegated Swim child authority; never a request choice. */ delegatedSwimActorId?:string; encounter:CombatEncounterData; tileMap:Map<string,GridTile>; nowSeconds?:number; strike?:StrikeGeometry; movementConsequences?:MovementConsequenceAuthority; physicalGroundCopies?:readonly import('./physicalGroundInventory').ExpendedPhysicalCopy[] }
 // Admission and each resumed step use the same live turn authority.
 export function movementTurnAllowed(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry,mode:'fly'|'swim'|'leap'){
   const turn=geometry.strike?.turnOwnerId;
@@ -68,6 +68,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   const attached=clingingFollowers(actor,state).length>0;
   if(attached&&(!geometry.strike||!['stride','step','crawl','sneak'].includes(mode)||state.some(c=>c.temporaryTerrain?.length)))return {route:'rejected',reason:'Attachment requires native level-ground movement'};
   const {encounter,tileMap}=geometry;
+  const nowSeconds=geometry.strike?.nowSeconds??geometry.nowSeconds;
   const burst=mode==='fly'&&ancestryFlight(actor);
   if(burst&&!paidResolution&&(!geometry.strike||roundUseIssue(actor,burst.key,{encounterId:encounter.id,round:geometry.strike.round})))
     return {route:'rejected',reason:burst.name+' requires an unused round activation'};
@@ -84,7 +85,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if(mode==='leap'&&actor.companionKind==='familiar'&&!movementTurnAllowed(state,actor,geometry,'leap'))return {route:'rejected',reason:'Familiar must be acting on its master’s turn'};
   if(mode==='swim'&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedRiderId&&!actor.isMount||hasCondition(actor,'Flying')))return {route:'rejected',reason:'Swim requires an acting unmounted swimmer and encounter authority'};
   if(mode==='fly'&&!movementTurnAllowed(state,actor,geometry,'fly'))return {route:'rejected',reason:'Reviewed flight requires authoritative acting turn'};
-  const cells=jumping?jumpCells(actor,mode,encounter,tileMap,state,assured):mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state,exactPath):computeReachableCells(actor,encounter,tileMap,[...state],mode,undefined,false,exactPath,stepDistanceFt);
+  const cells=jumping?jumpCells(actor,mode,encounter,tileMap,state,assured,nowSeconds):mode==='fly'?reviewedHorizontalFlightCells(actor,encounter,tileMap,state,exactPath,nowSeconds):computeReachableCells(actor,encounter,tileMap,[...state],mode,undefined,false,exactPath,stepDistanceFt,nowSeconds);
   const cell=cells.get(tileKey(x,y));
   if(!cell||(exactPath&&(exactPath.at(-1)!==tileKey(x,y)||cell.path.join(';')!==exactPath.join(';'))))return {route:'rejected',reason:'Destination or selected route is not reachable'};
   // A path with any actual ground consequence must not fall through to
@@ -114,8 +115,8 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
     const issue=movementConsequenceIssue(actor,cell.path,tileMap,geometry.movementConsequences,state,geometry.strike?.regeneration);
     if(issue)return {route:'rejected',reason:issue};
   }
-  const alternate=mode==='fly'&&reviewedFlySpeed(actor)!==undefined||mode==='climb'&&nativeClimb||mode==='swim'&&(reviewedSwimSpeed(actor)!==undefined||classFeatSwimEqualsLand(actor)||classFeatAthleteSpeedFraction(actor)!==undefined||timedConsumableSwimEqualsLand(actor.conditions));
-  const suppressReactions=movementSuppressesReactions(actor,mode,cell.cost,movementAllowanceFt(actor,state,alternate&&(mode==='fly'||mode==='climb'||mode==='swim')?mode:'stride',mode==='fly'?reviewedFlySpeed(actor):undefined),alternate)||springTrapActive(actor,geometry.strike?.turnOwnerId,geometry.strike?.round);
+  const alternate=mode==='fly'&&reviewedFlySpeed(actor,nowSeconds)!==undefined||mode==='climb'&&nativeClimb||mode==='swim'&&(reviewedSwimSpeed(actor)!==undefined||classFeatSwimEqualsLand(actor)||classFeatAthleteSpeedFraction(actor)!==undefined||timedConsumableSwimEqualsLand(actor.conditions));
+  const suppressReactions=movementSuppressesReactions(actor,mode,cell.cost,movementAllowanceFt(actor,state,alternate&&(mode==='fly'||mode==='climb'||mode==='swim')?mode:'stride',mode==='fly'?reviewedFlySpeed(actor,nowSeconds):undefined,5,nowSeconds),alternate)||springTrapActive(actor,geometry.strike?.turnOwnerId,geometry.strike?.round);
   if(!suppressReactions){
     for(const key of jumping?cell.path.slice(0,1):cell.path.slice(0,-1)){
       const [px,py]=key.split(',').map(Number);

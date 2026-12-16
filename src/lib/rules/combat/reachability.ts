@@ -37,20 +37,20 @@ import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 
 /** Exact pinned Monster Core actor KgJq51AeYrENo3Db has land Speed 0
  * and fly Speed 50. Only acquired, source-verified actors receive it. */
-export function reviewedFlySpeed(actor:Combatant):number|undefined{
+export function reviewedFlySpeed(actor:Combatant,nowSeconds?:number):number|undefined{
   const base=hasReviewedWispImmunity(actor)?50:actor.alternateSpeeds?.fly??constructFlySpeed(actor)??ancestryFlight(actor)?.speed;
-  const granted=liveCompiledModifiers(actor,'base-fly-speed').filter(m=>m.applicable!==false&&m.value>0).map(m=>m.value);
+  const granted=liveCompiledModifiers(actor,'base-fly-speed',undefined,{nowSeconds}).filter(m=>m.applicable!==false&&m.value>0).map(m=>m.value);
   const best=Math.max(base??0,timedConsumableFlySpeed(actor.conditions,actor.speedFt)??0,...granted);
   return best>0?best:undefined;
 }
 /** Binary airborne movement: terrain reference follows the map, without an altitude field.
  * The reviewed fly-only source ignores ground hazards and terrain penalties. */
-export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,state:readonly Combatant[],exactPath?:readonly string[]):Map<string,ReachableCell>{
-  const speed=reviewedFlySpeed(actor);
+export function reviewedHorizontalFlightCells(actor:Combatant,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,state:readonly Combatant[],exactPath?:readonly string[],nowSeconds?:number):Map<string,ReachableCell>{
+  const speed=reviewedFlySpeed(actor,nowSeconds);
   if(speed===undefined||actor.zFt!==getTileElevationFt(actor.x,actor.y,tileMap)||
     actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||['Flying','Blinded','Confused','Fleeing','Controlled'].some(n=>actor.conditions.some(c=>c.name===n)))return new Map();
   const burst=ancestryFlight(actor);
-  const cells=computeReachableCells(actor,encounter,tileMap,[...state],'fly',speed,!!burst,exactPath);
+  const cells=computeReachableCells(actor,encounter,tileMap,[...state],'fly',speed,!!burst,exactPath,5,nowSeconds);
   if(burst)for(const key of cells.keys()){
     const [x,y]=key.split(',').map(Number);
     if(occupiedSquareKeys({...actor,x,y}).some(k=>tileMap.get(k)?.terrain==='water'))cells.delete(key);
@@ -97,7 +97,7 @@ export function nativeClassLandSpeedBonus(actor:Combatant):number{
 }
 export type ReachableMovementMode='stride'|'step'|'tumble'|'climb'|'fly'|'swim'|'crawl'|'sneak';
 /** Shared effective movement allowance; legality is checked separately. */
-export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Combatant[],mode:ReachableMovementMode,customSpeedFt?:number,stepDistanceFt=5):number{
+export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Combatant[],mode:ReachableMovementMode,customSpeedFt?:number,stepDistanceFt=5,nowSeconds?:number):number{
   const isFlying=mode!=='crawl'&&(mode==='fly'||hasCondition(actor,'Flying'));
   // Encumbered: -10 ft Speed (minimum 5 ft).
   const effects=projectCombatConditions(actor);
@@ -106,7 +106,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   // The derived Swim Speed already includes live land modifiers; do not apply them twice.
   const athlete=(mode==='climb'||mode==='swim')?classFeatAthleteSpeedFraction(actor):undefined;
   const fraction=mode==='swim'&&(timedConsumableSwimEqualsLand(actor.conditions)||classFeatSwimEqualsLand(actor))?1:athlete;
-  const derivedSpeed=fraction===undefined?undefined:Math.floor(movementAllowanceFt(actor,allCombatants,'stride')*fraction);
+  const derivedSpeed=fraction===undefined?undefined:Math.floor(movementAllowanceFt(actor,allCombatants,'stride',undefined,5,nowSeconds)*fraction);
   if(derivedSpeed!==undefined&&alternate===undefined)return derivedSpeed;
   // Encounter speed already includes the Strength reduction. Restore only
   // that relief, preserving independent armor exceptions and alternate speeds.
@@ -115,13 +115,13 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
     ?Math.min(5,-profile.speedPenalty):0;
   const baseSpeed = alternate ?? Math.max(0,actor.speedFt-relief);
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
-  const speedMembers=[...liveCompiledModifiers(actor,'all-speeds'),...(alternate===undefined&&!isFlying?[...liveCompiledModifiers(actor,'land-speed'),...innovationArmorModifiers(actor,'land-speed',hasSuccessfulOverdrive(actor))]:[])];
+  const speedMembers=[...liveCompiledModifiers(actor,'all-speeds',undefined,{nowSeconds}),...(alternate===undefined&&!isFlying?[...liveCompiledModifiers(actor,'land-speed',undefined,{nowSeconds}),...innovationArmorModifiers(actor,'land-speed',hasSuccessfulOverdrive(actor))]:[])];
   const compiled=[...new Map(speedMembers.map(m=>[m.source,m])).values()];
   const legacyStatusBonus=Math.max(0,actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,actor.side!=='enemy'&&hasCondition(actor,'Scamper')?5:0,
     alternate===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
     alternate===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     alternate===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0);
-  const stacked=stackModifiers([{source:'mount:gallop',type:'circumstance',value:actor.galloping&&mode==='stride'?10:0},...compiled,...clingingSpeedModifiers(actor,allCombatants),...impalementSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?conditionOwnedSpeedModifiers(actor.conditions):[]),...staggeringFireSpeedModifiers(actor),...timedConsumableAllSpeedModifiers(actor.conditions),...ancestryAllSpeedModifiers(actor),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},{source:'feats:elbj75qsUerbM725',type:'status',value:actor.nativeArchetypeSpeedBaseline?scoutSpeedStatus(actor):0},...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
+  const stacked=stackModifiers([{source:'mount:gallop',type:'circumstance',value:actor.galloping&&mode==='stride'?10:0},...compiled,...clingingSpeedModifiers(actor,allCombatants),...impalementSpeedModifiers(actor.conditions),...(alternate===undefined&&!isFlying?conditionOwnedSpeedModifiers(actor.conditions):[]),...conditionOwnedSpeedModifiers(actor.conditions,true),...staggeringFireSpeedModifiers(actor),...timedConsumableAllSpeedModifiers(actor.conditions),...ancestryAllSpeedModifiers(actor),...(alternate===undefined&&!isFlying?timedConsumableSpeedModifiers(actor.conditions):[]),{source:'legacy:status-speed',type:'status',value:legacyStatusBonus},{source:'feats:elbj75qsUerbM725',type:'status',value:actor.nativeArchetypeSpeedBaseline?scoutSpeedStatus(actor):0},...(actor.side==='enemy'&&mode==='stride'&&hasCondition(actor,'Scamper')?[{source:'creature:scamper',type:'untyped' as const,value:5}]:[])]);
   const speedBonuses=stacked.trace.filter(t=>t.applied&&t.modifier.value>0).reduce((n,t)=>n+t.modifier.value,0);
   const speedPenalties=stacked.trace.filter(t=>t.applied&&t.modifier.value<0).map(t=>-t.modifier.value);
   const speed=adjustedSpeed(baseSpeed,speedBonuses
@@ -134,7 +134,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
       : mode === 'sneak'
       ? skillMovementAllowance(actor,mode,speed,verySneakyMaxDistance(actor,speed))
       : mode === 'climb'
-      ? alternate===undefined?climbMovementAllowance(actor,speed,'criticalSuccess'):Math.max(speed,skillMovementHasFullSpeed(actor,'climb')?movementAllowanceFt(actor,allCombatants,'stride'):0)
+      ? alternate===undefined?climbMovementAllowance(actor,speed,'criticalSuccess'):Math.max(speed,skillMovementHasFullSpeed(actor,'climb')?movementAllowanceFt(actor,allCombatants,'stride',undefined,5,nowSeconds):0)
       : mode==='swim'&&alternate===undefined?swimMovementAllowance(actor,speed,'criticalSuccess')
       : speed;
 
@@ -151,7 +151,8 @@ export function computeReachableCells(
   customSpeedFt?: number,
   horizontalFlightOnly=false,
   exactPath?:readonly string[],
-  stepDistanceFt=5
+  stepDistanceFt=5,
+  nowSeconds?:number
 ): Map<string, ReachableCell> {
   // Use the same inherited movement permission as the transactional planner.
   if(actor.mountedOnId||combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
@@ -161,7 +162,7 @@ export function computeReachableCells(
   if(mode==='crawl'&&!hasCondition(actor,'Prone'))return new Map();
   const profile=movementTraversalProfile(actor,mode,allCombatants,encounter,tileMap);
   const optimisticTumble=mode==='tumble'&&!!ownedArchetypeGrant(actor,'acrobat');
-  const maxCost=movementAllowanceFt(actor,allCombatants,mode,customSpeedFt,stepDistanceFt);
+  const maxCost=movementAllowanceFt(actor,allCombatants,mode,customSpeedFt,stepDistanceFt,nowSeconds);
   if(maxCost===0)return new Map();
 
   const occupiedByEnemy = new Map<string, Set<string>>();

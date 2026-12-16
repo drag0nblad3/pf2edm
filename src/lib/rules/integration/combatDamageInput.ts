@@ -22,6 +22,8 @@ export interface CombatDamageInput {
   packets?:DamagePacket[];
   persistent?:PersistentDamageComponent[];
   persistentOrigin?:{sourceId:string;applicationId:string};
+  /** One effect occurrence (not per recipient). A summoner and eidolon damaged by it take the greater amount once. */
+  sharedPoolEffect?:string;
   persistentRecovery?:readonly ConditionInstance[];
   falling?:boolean;
   magical?:boolean;

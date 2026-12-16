@@ -17,14 +17,16 @@ const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 /** The root transaction owns all payment, damage and reaction effects.
  * A private draft is replayed with the recorded RNG prefix and decisions.
  * The event is scoped to one actual damage packet batch, not an action name. */
-export function createDamageWindows(request:ActionRequest,decisions:readonly DamageDecision[],offset=0,nowSeconds?:number){
+/** prefix names this owner's windows; it defaults to the transaction id. A fanned-out
+ * effect occurrence passes its own occurrence id so sibling recipients never collide. */
+export function createDamageWindows(request:ActionRequest,decisions:readonly DamageDecision[],offset=0,nowSeconds?:number,prefix=request.id){
  let index=0;
  const receipts=new Map<string,{offset:number;decisions:readonly DamageDecision[]}>();
  /** A save choice and a later damage reaction share one ordered cursor.
   * The caller supplies the actual resolved check, never a UI-provided total.
   * Only the owning check adapter may authorize fortune eligibility. */
  function offerMany(kind:'save'|'damage',reactorId:string,actionIds:readonly string[],targetId:string,type:RuleEvent['type'],data:RuleEvent['data']){
-  const windowId=request.id+':'+kind+'-window:'+(offset+index);
+  const windowId=prefix+':'+kind+'-window:'+(offset+index);
   const event:RuleEvent={id:windowId,transactionId:request.id,actorId:request.actorId,actionId:request.actionId,targetIds:[targetId],type,data};
   if(!actionIds.length||new Set(actionIds).size!==actionIds.length)throw Error('Invalid native response alternatives');
   const choices:ReactionChoice[]=actionIds.map(actionId=>({id:JSON.stringify([windowId,reactorId,actionId.startsWith('reaction:')?actionId.slice(9):actionId]),eventId:windowId,reactorId,actionId}));
@@ -68,11 +70,11 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
     const selected=offerMany('damage',owner.id,phase?['reaction:lifelink','reaction:phase-familiar']:['reaction:lifelink'],targetId,'damage.before',{window:'lifelink',amount,label});
     if(selected==='reaction:lifelink')return {state:payLifelink(state,targetId,amount,owner.id),packets,lifelinkOwnerId:owner.id};
     if(!selected)return {state:working,packets};
-    const change=phaseFamiliarReactionChange(working,targetId,owner.id,roll(20),request.id+':damage-window:'+(offset+index-1)+':protect');
+    const change=phaseFamiliarReactionChange(working,targetId,owner.id,roll(20),prefix+':damage-window:'+(offset+index-1)+':protect');
     working=applyPhaseFamiliarReactionChange(working,change);
     phaseFamiliarResistance=Number(change.data.resistance);
    }else if(candidate){
-    const windowId=request.id+':damage-window:'+(offset+index);
+    const windowId=prefix+':damage-window:'+(offset+index);
     if(offer('damage',candidate.reactorId,'reaction:'+candidate.kind,targetId,'damage.before',{window:candidate.kind,amount,label})){
      if(candidate.kind==='phase-familiar'){
       const change=phaseFamiliarReactionChange(working,targetId,candidate.reactorId,roll(20),windowId+':protect');
@@ -96,7 +98,7 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
    * multiple eligible reactors. A declined offer consumes no reaction. */
   afterDeath(before:readonly Combatant[],after:Combatant[],targetId:string,g:DeathPlacementGeometry){
    for(const owner of after){
-    const eventId=request.id+':damage-window:'+(offset+index);
+    const eventId=prefix+':damage-window:'+(offset+index);
     if(!deathPlacementOwners(before,after,targetId,eventId,g).includes(owner.id))continue;
     if(offer('damage',owner.id,INEVITABLE_RETURN,targetId,'creature.defeated',{window:'death-placement',death:true}))
      return settleDeathPlacement(before,after,owner.id,targetId,eventId,g);

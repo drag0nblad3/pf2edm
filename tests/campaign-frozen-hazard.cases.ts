@@ -56,3 +56,21 @@ const thirdBoundary=advanceFrozenHazard(definition,secondBoundary.routine,second
 assert.deepEqual(thirdBoundary.outcomes.map(o=>o.actorId),[original.actorId]);
 assert.equal(thirdBoundary.routine.targets[0].nextSaveSeconds,original.nextSaveSeconds+120);
 console.log('Frozen recurring saves: shared chronological boundary selection, staggered schedules and original interval preserved.');
+
+import {activateCompiledEffect,emptyCompiledEffects,type CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEffects';
+{
+ const members=party.map(pc=>({...pc,sessionEffectClock:{sessionStartSeconds:3600}}));
+ const actorId='comb-pc-'+scout.id,source={id:'spell:frozen-carried',kind:'spell' as const,name:'Carried defense',origin:'test'};
+ const def:CompiledEffectDefinition={source,duration:{kind:'origin-start-or-elapsed',rounds:2,seconds:12},members:[{kind:'modifier',id:source.id+'/rule:0',selectors:['will'],type:'status',value:1,predicate:{all:[]},requiresEffectTraits:false}]};
+ const effects=activateCompiledEffect(emptyCompiledEffects(),def,{id:'frozen-carried',originId:actorId,recipientId:actorId,clock:{kind:'elapsed',nowSeconds:3600}});
+ const start={...p,partyCompiledEffects:{[scout.id]:{settledAtSeconds:3600,state:effects}}};
+ const entered=planFrozenAction(session,start,members,{kind:'touch',actorId:scout.id},'carried-touch',{next:()=>0})!;
+ assert.ok(entered?.frozenEncounter);
+ assert.equal(entered.frozenEncounter.effectNowSeconds,3606);
+ assert.ok(entered.frozenEncounter.snapshot.state.combatants.find(a=>a.id===actorId)?.compiledEffects);
+ const waited=planFrozenAction(session,JSON.parse(JSON.stringify(entered)),members,{kind:'wait'},'carried-wait',{next:()=>{throw Error('No save due');}})!;
+ assert.ok(waited?.frozenEncounter);
+ assert.equal(waited.frozenEncounter.effectNowSeconds,3612);
+ assert.equal(waited.frozenEncounter.snapshot.state.combatants.find(a=>a.id===actorId)?.compiledEffects,undefined);
+ assert.equal(frozenCheckpointIssue(session,waited,members.map(pc=>pc.id)),undefined);
+}

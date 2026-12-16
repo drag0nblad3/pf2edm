@@ -146,10 +146,10 @@ export function spellsenseDetects(observer:Combatant,target:Combatant,tiles:Map<
 }
 /** Ignore only the stealth result while asking whether a successful Seek
  * could actually see the subject. Keep lighting and independent conditions. */
-export function preciseSightPossible(a:Combatant,t:Combatant,encounter:CombatEncounterData,tiles:Map<string,GridTile>,lights:MapLightSource[],zones:DarknessZone[]){
+export function preciseSightPossible(a:Combatant,t:Combatant,encounter:CombatEncounterData,tiles:Map<string,GridTile>,lights:MapLightSource[],zones:DarknessZone[],nowSeconds?:number){
  if(checkCreatureLine(a,t,tiles).blocked)return false;
  const visible={...t,conditions:t.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
- return getTargetVisibilityState(a,visible,encounter,tiles,lights,zones).state!=='hidden';
+ return getTargetVisibilityState(a,visible,encounter,tiles,lights,zones,false,false,nowSeconds).state!=='hidden';
 }
 
 export function getTargetVisibilityState(
@@ -160,7 +160,8 @@ export function getTargetVisibilityState(
   lightSources: MapLightSource[],
   darknessZones: DarknessZone[],
   rangedAttack=false,
-  forStealthShelter=false
+  forStealthShelter=false,
+  nowSeconds?:number
 ): { state: 'observed' | 'concealed' | 'hidden'; flatCheckDC: TargetingFlatDC; reason?: string } {
   // The visibility calculation supplies the sense/geometry facts. The universal
   // targeting mechanic supplies the base DC; ancestry effects modify that DC.
@@ -178,7 +179,7 @@ export function getTargetVisibilityState(
   // Piercing invisibility does not reveal independent Hide/Sneak state.
   // Use existing source-owned invisibility rather than treating every
   // hidden target as invisible.
-  const seeWisp=compiledSeeUnseen(attacker)&&!!wispDarkState(target)&&!hasCondition(attacker,'Blinded')&&!checkCreatureLine(attacker,target,tileMap).blocked;
+  const seeWisp=compiledSeeUnseen(attacker,{nowSeconds})&&!!wispDarkState(target)&&!hasCondition(attacker,'Blinded')&&!checkCreatureLine(attacker,target,tileMap).blocked;
   const independent=detectionFor(target.conditions,attacker.id);
   const unseen=seeWisp?(independent==='observed'?null:independent):unseenStateFor(target,attacker);
   if (unseen === 'undetected') {
@@ -222,7 +223,7 @@ export function getTargetVisibilityState(
 
   // Evaluate independent concealment (lighting, conditions, observer senses)
   // first; restricted concealment never removes a valid stealth shelter.
-  if(!forStealthShelter&&(timedConsumableTargetingConcealment(target.conditions)||hasCompiledTargetingConcealment(target.compiledEffects,target.id))){
+  if(!forStealthShelter&&(timedConsumableTargetingConcealment(target.conditions)||hasCompiledTargetingConcealment(target.compiledEffects,target.id,{nowSeconds}))){
     return {state:'concealed',flatCheckDC:concealedDC,reason:'Targeting-only concealment'};
   }
   return { state: 'observed', flatCheckDC: 0 };

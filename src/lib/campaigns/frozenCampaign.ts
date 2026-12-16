@@ -1,3 +1,5 @@
+import {hazardPartyEffectClock,routineCompiledEffects} from './hazardEffectProjection';
+import {advanceCombatOwnedEffects} from '../rules/integration/liveCompiledEffects';
 import {projectHazardCampaignActors,canUseHazardToolkit,hazardDispelChoices} from './hazardCampaignActors';
 import type {CharacterSheet,Combatant,CombatEncounterData,ExplorationScene,SessionModule} from '../../types/pf2e';
 import archive from '../../data/compendium/source-databases/hazards-001.json';
@@ -28,6 +30,7 @@ const board={id:'archive-alcove',gridWidth:14,gridHeight:10,terrainTiles:[]} as 
 export interface FrozenEncounter{
  scoutId:string;
  snapshot:RuleSnapshot<RoutineEncounterState>;
+ effectNowSeconds?:number;
 }
 export type FrozenAction={kind:'touch'|'disable';actorId:string}|{kind:'counteract';actorId:string;targetId:string;key:string;rank:number}|{kind:'wait'};
 function area(scene:ExplorationScene|undefined){
@@ -41,7 +44,11 @@ const clock=(p:SavedSessionProgress)=>gameTimeTicks(p.restClock!.totalMinutes)*6
 const rosterId=(a:Combatant)=>a.sourceCharacterId??'';
 const done=(p:SavedSessionProgress)=>p.sessionFlags.includes(doneFlag);
 const discovered=(p:SavedSessionProgress)=>p.simpleHazardStates?.[placementId]?.phase==='discovered';
-const project=(p:SavedSessionProgress,party:readonly CharacterSheet[],scoutId:string)=>projectHazardCampaignActors(p,party,(pc,i)=>pc.id===scoutId?origin:{x:1,y:i+1,zFt:0});
+const effectClock=(p:SavedSessionProgress,party:readonly CharacterSheet[])=>hazardPartyEffectClock(party,p.restClock);
+const project=(p:SavedSessionProgress,party:readonly CharacterSheet[],scoutId:string)=>{
+ const expected=routineCompiledEffects(p.partyCompiledEffects??{},party,effectClock(p,party));
+ return projectHazardCampaignActors(p,party,(pc,i)=>pc.id===scoutId?origin:{x:1,y:i+1,zFt:0})?.map(a=>({...a,compiledEffects:expected[rosterId(a)]}));
+};
 export function frozenChoices(scene:ExplorationScene,p:SavedSessionProgress,party:readonly CharacterSheet[]){
  const bound=area(scene);
  if(!bound||done(p)||p.currentNodeId!==scene.id||!p.restClock||
@@ -84,6 +91,11 @@ export function frozenCheckpointIssue(session:SessionModule,p:SavedSessionProgre
   new Set(r.value.targets.map(t=>t.actorId)).size!==r.value.targets.length||
   r.value.targets.some(t=>!Number.isSafeInteger(t.nextSaveSeconds)||t.nextSaveSeconds<0||!Number.isSafeInteger(t.nextSaveSeconds+bound.definition.value.intervalSeconds)||
    !snapshot.state.combatants.some(a=>a.id===t.actorId&&a.conditions.some(c=>c.name==='Action Restriction'&&c.sourceId===bound.placement.sourceId&&c.applicationId===r.value.transactionId))))return 'Invalid Frozen Moment checkpoint';
+ try{
+  if(e.effectNowSeconds!==undefined&&(!Number.isSafeInteger(e.effectNowSeconds)||e.effectNowSeconds<clock(p)))return 'Invalid Frozen Moment effect clock';
+  const expected=routineCompiledEffects(p.partyCompiledEffects??{},partyIds.map(id=>({id})),e.effectNowSeconds);
+  if(snapshot.state.combatants.some(a=>!eq(a.compiledEffects,expected[rosterId(a)])))return 'Invalid Frozen Moment effect projection';
+ }catch{return 'Invalid Frozen Moment effect inventory';}
 }
 /** This is an optional standalone scene: the selected scout approaches the
  * object; other agents wait 45 feet away with clear line of effect. Each
@@ -93,12 +105,14 @@ export function planFrozenAction(session:SessionModule,progress:SavedSessionProg
  if(!bound||scene?.type!=='exploration'||!tx||frozenCheckpointIssue(session,progress,party.map(p=>p.id))||
   !frozenChoices(scene,progress,party).some(c=>eq(c.action,action)))return;
  const p=structuredClone(progress),prior=p.frozenEncounter;
+ if(prior&&prior.effectNowSeconds!==undefined&&prior.effectNowSeconds!==effectClock(p,party))return;
+ const now=()=>effectClock(p,party)??clock(p);
  const scoutId=prior?.scoutId??(action.kind==='touch'||action.kind==='disable'?action.actorId:'');
  const projected=prior?.snapshot.state.combatants??project(p,party,scoutId);
  if(!projected)return;
  let snapshot:RuleSnapshot<RoutineEncounterState>=prior?.snapshot??{revision:0,receipts:[],state:{combatants:projected,disabled:false}};
  const casterId=action.kind==='wait'?'':('comb-pc-'+action.actorId);
- const authority:RoutineEncounterAuthority={encounter:board,responsesAuthorized:true,turnOwnerId:casterId,round:1,nowSeconds:clock(p),
+ const authority:RoutineEncounterAuthority={encounter:board,responsesAuthorized:true,turnOwnerId:casterId,round:1,nowSeconds:now(),
   triggerCell:'10,4',triggerArea:['10,4'],touchedBy:scoutId?'comb-pc-'+scoutId:undefined,
   disableAccess:a=>discovered(p)&&rosterId(a)===scoutId,
   counteractAccess:(a,targetId)=>{const target=snapshot.state.combatants.find(c=>c.id===targetId);
@@ -119,7 +133,7 @@ export function planFrozenAction(session:SessionModule,progress:SavedSessionProg
   if(!execute(request(tx,'hazard:counteract',casterId,[action.targetId],{optionKey:action.key,rank:action.rank})))return;
  }
  p.restClock=advanceMinutes(p.restClock!,.1,'Frozen Moment');
- authority.nowSeconds=clock(p);
+ authority.nowSeconds=now();
  // Only the authoritative game-time boundary can trigger another Will save.
  let active=snapshot.state.routine,elapsedIndex=0;
  while(active?.kind==='frozen'&&active.value.targets.some(t=>t.nextSaveSeconds<=authority.nowSeconds)){
@@ -131,7 +145,7 @@ export function planFrozenAction(session:SessionModule,progress:SavedSessionProg
  }
  // Exploration activity window ends after its six-second cost. This restores
  // only ordinary action availability; spell slots and condition state persist.
- const actors=snapshot.state.combatants.map(a=>({...a,actionsRemaining:3,conditions:advanceElapsedConditions(a.conditions,authority.nowSeconds)}));
+ const actors=snapshot.state.combatants.map(a=>({...advanceCombatOwnedEffects(a,{kind:'time',nowSeconds:authority.nowSeconds}),actionsRemaining:3,conditions:advanceElapsedConditions(a.conditions,authority.nowSeconds)}));
  snapshot={...snapshot,state:{...snapshot.state,combatants:actors}};
  const r=snapshot.state.routine,overcome=snapshot.state.disabled||r?.kind==='frozen'&&!r.value.targets.length;
  for(const actor of actors){
@@ -146,7 +160,7 @@ export function planFrozenAction(session:SessionModule,progress:SavedSessionProg
   const xp=hazardResolutionXp(bound.placement,hazardPartyLevel(p,party)!);
   if(xp&&!p.xpLedger?.some(x=>x.id==='xp-hazard-'+placementId))p.xpLedger=[...(p.xpLedger??[]),{id:'xp-hazard-'+placementId,label:bound.placement.name+' — hazard overcome',xp,category:'combat'}];
   p.frozenEncounter=undefined;
- }else if(r?.kind==='frozen')p.frozenEncounter={scoutId,snapshot};
+ }else if(r?.kind==='frozen')p.frozenEncounter={scoutId,snapshot,effectNowSeconds:effectClock(p,party)};
  return p;
 }
 export async function commitFrozenAction(campaignId:string,session:SessionModule,expected:SavedSessionProgress,party:readonly CharacterSheet[],action:FrozenAction,tx:string,random:RandomSource){

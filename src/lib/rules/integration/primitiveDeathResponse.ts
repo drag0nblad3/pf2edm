@@ -38,13 +38,21 @@ export function withPrimitiveDeathResponse(base:Binding,g:DeathPlacementGeometry
   return {status:'pending',windowId:id,choices:[{id:choiceId(id,owner),eventId:id,reactorId:owner,actionId:INEVITABLE_RETURN}],continuation:json({change,declined}),events:[event],changes:[],trace:[]};
  }
  return {contract:{...base.contract,handler:{...handler,
-  begin(state,v,random){return offer(state,v,handler.begin(state,v,random));},
-  resume(state,v,saved,decision,_random){
+  begin(state,v,random){const r=handler.begin(state,v,random);return r.status==='pending'?r:offer(state,v,r);},
+  resume(state,v,saved,decision,random){
+   if(isRecord(saved)&&saved.kind==='primitive-damage-v1'){const r=handler.resume!(state,v,saved,decision,random);return r.status==='pending'?r:offer(state,v,r);}
    if(!isRecord(saved)||!isRecord(saved.change)||!isRecord(saved.change.data)||!Array.isArray(saved.change.data.dice)||!Array.isArray(saved.declined)||!saved.declined.every(a=>typeof a==='string'))throw Error('Invalid native death continuation');
    const dice=saved.change.data.dice;let i=0;
    const rng:RandomSource={next(){const die=dice[i++];if(!isRecord(die)||typeof die.sides!=='number'||typeof die.value!=='number'||!Number.isSafeInteger(die.sides)||!Number.isSafeInteger(die.value)||die.value<1||die.value>die.sides)throw Error('Invalid damage replay die');return (die.value-.5)/die.sides;}};
-   const r=handler.begin(state,v,rng);
-   if(i!==dice.length||!equalJson(json(damageChange(v,r)),json(saved.change)))throw Error('Death damage replay mismatch');
+   const decisions=saved.change.data.decisions;
+   if(decisions!==undefined&&!Array.isArray(decisions))throw Error('Invalid native death continuation');
+   let r=handler.begin(state,v,rng),k=0;
+   while(r.status==='pending'){
+    const d=decisions?.[k++];
+    if(!isRecord(d)||typeof d.windowId!=='string'||d.windowId!==r.windowId||d.choiceId!==null&&typeof d.choiceId!=='string')throw Error('Death damage replay mismatch');
+    r=handler.resume!(state,v,r.continuation,{id:'replay:'+r.windowId,transactionId:v.action.context.instance!.rootId,windowId:d.windowId,choiceId:d.choiceId},rng);
+   }
+   if(k!==(decisions?.length??0)||i!==dice.length||!equalJson(json(damageChange(v,r)),json(saved.change)))throw Error('Death damage replay mismatch');
    return offer(state,v,r,saved.declined,decision);
   }
  }},mutate(state,change:StateChange){

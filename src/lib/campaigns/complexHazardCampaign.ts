@@ -1,5 +1,7 @@
+import {hazardPartyEffectClock,routineCompiledEffects} from './hazardEffectProjection';
 import {ancestryHauntBenefit} from '../ancestryCombatPassives';
-import {resolveCombatSkillCheck} from '../rules/combat/statistics';
+import {resolveCombatSkillCheck,resolveCombatPerceptionCheck} from '../rules/combat/statistics';
+import {liveCompiledModifiers} from '../rules/integration/liveCompiledEffects';
 import {ownedToolkit,toolkitCheckModifier} from '../equipmentToolkits';
 import {executeBasicAction,standRequest,moveRequest} from '../rules/integration/basicCombatActions';
 import {buildTileMap} from '../rules/combat/gridGeometry';
@@ -31,6 +33,8 @@ export interface ComplexHazardEncounter{
  placementId:string;sceneId:string;
  snapshot:RuleSnapshot<RoutineEncounterState>;
  order:string[];cursor:number;round:number;message:string;
+ /** Absolute campaign time of the persisted effect projection, if known. */
+ effectNowSeconds?:number;
 }
 export type ComplexHazardAction={kind:'enter'}|{kind:'pre-disable';actorId:string}|{kind:'pre-counteract';actorId:string;key:string;rank:number}|
  {kind:'disable';stat:'thievery'|'religion'}|{kind:'stride';direction:Cardinal}|{kind:'end'}|{kind:'stand'};
@@ -44,6 +48,7 @@ type Bound=NonNullable<ReturnType<typeof area>>;
 const rosterId=(a:Combatant)=>a.sourceCharacterId??'';
 const flag=(id:string)=>'hazard-overcome:'+id;
 const clock=(p:SavedSessionProgress)=>gameTimeTicks(p.restClock!.totalMinutes)*6;
+const effectClock=(p:SavedSessionProgress,party:readonly Pick<CharacterSheet,'sessionEffectClock'>[])=>hazardPartyEffectClock(party,p.restClock);
 const eq=(a:unknown,b:unknown)=>equalJson(JSON.parse(JSON.stringify(a??null)) as Json,JSON.parse(JSON.stringify(b??null)) as Json);
 function rearmed(bound:Bound,p:SavedSessionProgress){
  const state=p.simpleHazardStates?.[bound.placement.id];
@@ -84,7 +89,8 @@ export function complexHazardChoices(scene:ExplorationScene,p:SavedSessionProgre
   if(permitted(a,'stride',['move']))for(const dir of cardinalDirections)if(ordinaryHazardStride(bound.board,actors,a,dir.name))options.unshift({action:{kind:'stride',direction:dir.name},label:'Stride '+dir.name});
   return options;
  }
- const actors=projectHazardCampaignActors(p,party,initialChamberPosition);
+ const now=effectClock(p,party);
+ const actors=projectHazardCampaignActors(p,party,initialChamberPosition,undefined,now,'routine');
  if(!actors)return [];
  if(actors.filter(a=>bound.definition.kind==='moving'||livingHazardTarget(a)).length>=3)options.push({action:{kind:'enter'},label:bound.definition.kind==='moving'?'Enter preparation chamber together':'Enter gallery together and remain for 6 seconds'});
  if(bound.definition.kind==='echo'&&(p.simpleHazardStates?.[bound.placement.id]?.phase==='discovered'||rearmed(bound,p))){
@@ -107,30 +113,39 @@ export function complexHazardCheckpointIssue(session:SessionModule,p:SavedSessio
   !Array.isArray(e.order)||e.order.length!==ids.length+1||new Set(e.order).size!==e.order.length||!e.order.includes(e.placementId)||
   e.order.some(id=>id!==e.placementId&&!s.state.combatants.some(a=>a.id===id))||!Number.isSafeInteger(e.cursor)||e.cursor<0||e.cursor>=e.order.length||
   !Number.isSafeInteger(e.round)||e.round<1||!flatHazardBoardValid({encounter:bound.board,responsesAuthorized:true},s.state.combatants))return 'Invalid complex hazard checkpoint';
+ try{
+  if(e.effectNowSeconds!==undefined&&(!Number.isSafeInteger(e.effectNowSeconds)||e.effectNowSeconds<clock(p)))return 'Invalid complex hazard effect clock';
+  const expected=routineCompiledEffects(p.partyCompiledEffects??{},ids.map(id=>({id})),e.effectNowSeconds);
+  if(s.state.combatants.some(a=>!eq(a.compiledEffects,expected[rosterId(a)])))return 'Invalid complex hazard effect projection';
+ }catch{return 'Invalid complex hazard effect inventory';}
 }
 export function planComplexHazardAction(session:SessionModule,progress:SavedSessionProgress,party:readonly CharacterSheet[],action:ComplexHazardAction,tx:string,random:RandomSource){
  const node=session.nodes[progress.currentNodeId],bound=node?.type==='exploration'?area(node):undefined;
  if(!bound||node?.type!=='exploration'||!tx||complexHazardCheckpointIssue(session,progress,party.map(p=>p.id))||!complexHazardChoices(node,progress,party).some(c=>eq(c.action,action)))return;
  const p=structuredClone(progress),d=bound.definition,id=bound.placement.id,roll=dieRollerFromRandom(random);
  const old=p.complexHazardEncounter;
+ if(old?.effectNowSeconds!==undefined&&old.effectNowSeconds!==effectClock(p,party))return;
  if(!old&&rearmed(bound,p)){
   p.sessionFlags=p.sessionFlags.filter(f=>f!==flag(id));
   p.simpleHazardStates={...p.simpleHazardStates,[id]:{placementId:id,sourceId:bound.placement.sourceId,phase:'discovered'}};
  }
- const projection=old?.snapshot.state.combatants??projectHazardCampaignActors(p,party,(pc,i)=>action.kind==='enter'?initialChamberPosition(pc,i):'actorId' in action&&pc.id===action.actorId?hazardCenter:{x:29,y:i+1,zFt:0});
+ const now=()=>effectClock(p,party);
+ const projected=old?undefined:projectHazardCampaignActors(p,party,(pc,i)=>action.kind==='enter'?initialChamberPosition(pc,i):'actorId' in action&&pc.id===action.actorId?hazardCenter:{x:29,y:i+1,zFt:0});
+ const expected=routineCompiledEffects(p.partyCompiledEffects??{},party,now());
+ const projection=old?.snapshot.state.combatants??projected?.map(a=>({...a,compiledEffects:expected[rosterId(a)]}));
  if(!projection)return;
  let snapshot:RuleSnapshot<RoutineEncounterState>=old?.snapshot??{revision:0,receipts:[],state:{combatants:projection,disabled:false}};
  let e:ComplexHazardEncounter=old??{placementId:id,sceneId:node.id,snapshot,order:[],cursor:0,round:1,message:''};
  let serial=0;
  let entryEvidence:Pick<RoutineEncounterAuthority,'enteredActorId'|'dwell'>={};
- const authority=():RoutineEncounterAuthority=>({encounter:bound.board,responsesAuthorized:true,turnOwnerId:current(e)??'',round:e.round,nowSeconds:clock(p),
+ const authority=():RoutineEncounterAuthority=>({encounter:bound.board,responsesAuthorized:true,turnOwnerId:current(e)??'',round:e.round,nowSeconds:now()??clock(p),
   triggerCell:hazardCell,triggerArea:chamberTriggerCells,...entryEvidence,
   disableAccess:(actor,stat)=>readyDisable(bound,{...p,complexHazardEncounter:snapshot.state.routine?{...e,snapshot}:undefined},party,actor,stat,!!snapshot.state.routine),
   disableModifier:(actor,stat,base)=>{
    const pc=party.find(pc=>pc.id===rosterId(actor)),kit=pc&&stat==='thievery'?ownedToolkit([pc],'thievery'):undefined;
    const traits=archive.records[bound.placement.sourceId as keyof typeof archive.records]?.system.traits.value as readonly string[]|undefined;
    const support=pc?ancestryHauntBenefit(pc,traits).disableModifiers:[];
-   return pc&&kit?toolkitCheckModifier({...pc,currentHp:actor.currentHp,persistentConditions:actor.conditions},'thievery',kit,support):support.length?resolveCombatSkillCheck(actor,stat,support,'rolled-skill').total:base;
+   return pc&&kit?toolkitCheckModifier({...pc,currentHp:actor.currentHp,persistentConditions:actor.conditions,explorationCompiledEffects:undefined},'thievery',kit,[...support,...liveCompiledModifiers(actor,stat,undefined,{nowSeconds:now()})],'disable-a-device'):support.length?resolveCombatSkillCheck(actor,stat,support,'rolled-skill',stat==='thievery'?'disable-a-device':'weaken-haunt',undefined,{nowSeconds:now()}).total:base;
   },
   counteractAccess:(actor,target)=>target===id&&creatureDistanceFt(actor,hazardCenter)<=120});
  const request=(actionId:string,actorId:string,targets:string[]=[],choices:ActionRequest['choices']={}):ActionRequest=>({id:tx+':'+(++serial),actionId,actorId,targetIds:targets,choices:{placementId:id,...choices}});
@@ -148,9 +163,15 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
   snapshot=r.snapshot;e.snapshot=snapshot;
   return r.receipt;
  };
+ const advanceEntryClock=()=>{
+  const seconds=now();
+  if(seconds===undefined||!snapshot.state.combatants.some(a=>a.compiledEffects))return;
+  const next=advanceHazardPcClock(snapshot.state.combatants,seconds);
+  if(!eq(next,snapshot.state.combatants))publish(next,'hazard:clock',id,'exploration.elapsed');
+ };
  const roundAdvance=()=>{
   e.cursor++;if(e.cursor>=e.order.length){e.cursor=0;e.round++;p.restClock=advanceMinutes(p.restClock!,.1,bound.placement.name+' round');
-   publish(advanceHazardPcClock(snapshot.state.combatants,clock(p)),'hazard:clock',id,'exploration.elapsed');}
+   publish(advanceHazardPcClock(snapshot.state.combatants,now()??clock(p)),'hazard:clock',id,'exploration.elapsed');}
  };
  // Each initiative slot is processed once. Hazard moves are automatically
  // settled through the same receipt-backed engine, not manually rolled.
@@ -192,6 +213,7 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
    const entry=before&&entered&&observeSpatialOccupancy(id,before.state,entered,clock(p));
    if(!entry)return;
    p.restClock=advanceMinutes(p.restClock!,.1,'Enter '+bound.placement.name);
+   advanceEntryClock();
    const remaining=members(),elapsed=remaining&&observeSpatialOccupancy(id,entry.state,remaining,clock(p));
    if(!elapsed)return;
    if(d.kind==='moving'){
@@ -210,6 +232,7 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
     execute('hazard:counteract',actorId,[id],{optionKey:action.key,rank:action.rank});
    if(!receipt)return;
    p.restClock=advanceMinutes(p.restClock!,.1,'Approach '+bound.placement.name);
+   advanceEntryClock();
    // Pre-trigger critical failure releases the actual wail even with a
    // solo scout. The ordinary three-creature dwell trigger remains strict;
    // use the explicit forced trigger port for this response.
@@ -222,7 +245,7 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
   const r=snapshot.state.routine;
   if(r&&!finished(snapshot.state)){
    if(r.kind==='frozen')return;
-   const entries=[{id,initiative:r.value.initiative},...snapshot.state.combatants.map(a=>({id:a.id,initiative:checkedDie(roll,20)+a.perception}))];
+   const entries=[{id,initiative:r.value.initiative},...snapshot.state.combatants.map(a=>({id:a.id,initiative:checkedDie(roll,20)+resolveCombatPerceptionCheck(a,{initiative:true,effectClock:{nowSeconds:now()}}).total}))];
    const ordered=orderInitiativeSlots(entries.sort((a,b)=>a.id===id?-1:b.id===id?1:a.id.localeCompare(b.id)));
    if(!ordered)return;
    e.order=ordered.map(x=>x.id);
@@ -231,7 +254,7 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
  }else{
   const actor=snapshot.state.combatants.find(a=>a.id===current(e));if(!actor)return;
   if(action.kind==='end'){
-   publish(endHazardPcTurn(snapshot.state.combatants,actor.id,roll),'hazard:pc-end',actor.id,'turn.end');
+   publish(endHazardPcTurn(snapshot.state.combatants,actor.id,roll,now()),'hazard:pc-end',actor.id,'turn.end');
    roundAdvance();if(!nextPc())return;
   }else if(action.kind==='disable'){
    const receipt=execute('hazard:disable',actor.id,[id],{statistic:action.stat});
@@ -270,7 +293,7 @@ export function planComplexHazardAction(session:SessionModule,progress:SavedSess
   p.complexHazardEncounter=undefined;
  }else if(snapshot.state.routine){
   // Keep the exact native condition applications in the active checkpoint.
-  e.snapshot=snapshot;e.message=e.message||bound.placement.name+' is active.';p.complexHazardEncounter=e;
+  e.snapshot=snapshot;e.effectNowSeconds=now();e.message=e.message||bound.placement.name+' is active.';p.complexHazardEncounter=e;
  }
  return p;
 }
