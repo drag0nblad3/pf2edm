@@ -488,3 +488,19 @@ for(const rank of [3,4])for(const critical of [false,true]){
  const toadProfiles:Record<string,unknown>=toads.profiles;
  assert.deepEqual(toadProfiles['1'],[{primitive:'effect.terrain-zone',input:{anchor:'cast-area',difficult:true,duration:{value:1,unit:'round'}}}]);
 }
+
+// Focus temporary HP uses the existing nonstacking pool and ordinary cast debit.
+for(const rank of [1,2]){
+ const level=rank*2-1,spell=resolvePrimitiveSpell('Halcyon Mists',1,'focus',level,true);
+ const caster={...spellHero,level,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'primal' as const,spells:[]}]};
+ const ally={...saveEnemy,id:'halcyon-ally',side:'pc' as const,traits:[],voidHealing:false,tempHp:0,currentHp:20,maxHp:50,conditions:[]};
+ const initial=initialCombatantSnapshot([caster,ally]),option=buildCastOptions(caster).find(o=>o.spell.name==='Halcyon Mists')!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const request=compiledEffectSpellRequest('halcyon:'+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},ally.id);
+ const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,JSON.stringify(preview));
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[1].tempHp,rank);assert.equal(result.snapshot.state[1].currentHp,20);
+ assert.equal(result.snapshot.state[1].temporaryHpTurnDuration,undefined);
+}
