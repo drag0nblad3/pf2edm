@@ -1,3 +1,4 @@
+import {isOceansBalmFeat} from './nativeOceansBalm';
 import {saveImpulseKinds,saveImpulseDefinition,type SaveImpulseChoice} from './kineticistSaveImpulses';
 import type {PlayerSaveChoice} from './playerSaveAbilities';
 import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
@@ -154,6 +155,11 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
+    if(isOceansBalmFeat(feat)){
+      const recipient=selectedTarget??activeCombatant;
+      if(!canPay(activeCombatant,1)||!tryNativeAbility?.({kind:'oceans-balm',targetId:recipient.id})){setAdjNote('Ocean’s Balm requires a willing living creature within touch range, active aura and a free hand.');setShowAdjudicate(true);}
+      return;
+    }
     const impulseKinds=saveImpulseKinds(feat);
     if(impulseKinds.length){
       if(!selectedTarget&&!impulseKinds.includes('tremor')&&!impulseKinds.includes('flying-flame')&&!impulseKinds.includes('winters-clutch')&&!impulseKinds.includes('scorching-column')){setAdjNote('Select a creature to aim the impulse area.');setShowAdjudicate(true);return;}
