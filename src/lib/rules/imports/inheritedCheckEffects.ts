@@ -4,7 +4,7 @@ import { isPredicate } from '../core/predicates';
 import { applyDegreeAdjustments,type DegreeAdjustment } from '../resolution/checks';
 import { resolveInheritedStatistic,sourceRecords,combatFeatCatalog,collectDefaultCombatSources,newCombatFlatRuleIds,type FeatOwner,type FeatRuleCatalog,type SourceRecord } from './runtimeModifiers';
 import { RuleRegistry } from '../core/ruleRegistry';
-import {SAVE_EFFECT_TRAITS,translateDefaultSaveDegree} from './ownedRuleAdmission';
+import {SAVE_EFFECT_TRAITS,translateDefaultSaveDegree,canonicalizeReviewedClassFeatOwner} from './ownedRuleAdmission';
 import { effectTraitScope,bindSaveActorEffects } from './effectTraitScope';
 import { translatePredicate } from './foundryTranslation.mjs';
 import raw from '../../../data/compendium/runtime-check-feat-rules.json';
@@ -58,6 +58,7 @@ function saveScope(owner:SaveOwner,save:SaveKey,traits:readonly string[]|undefin
  * creature's static saving throw DC or a damage type inferred from text. */
 export function inheritedEffectSaveModifiers(owner:SaveOwner,save:SaveKey,traits?:readonly string[],only?:ReadonlySet<string>){
  const scope=saveScope(owner,save,traits);
+ owner={...owner,...canonicalizeReviewedClassFeatOwner(owner)};
  const automatic=only||traits===undefined?{catalog:combatFeatCatalog,ruleIds:only?new Set([...saveModifierIds].filter(id=>only.has(id))):saveModifierIds,issues:[],admissionIssues:[]}:collectDefaultCombatSources(owner,saveModifierIds);
  const result=resolveInheritedStatistic(owner,{
    selector:save,baseIncludesFeatModifiers:false,options:scope.options,

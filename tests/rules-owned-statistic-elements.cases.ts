@@ -74,6 +74,13 @@ for(const save of ['fortitude','reflex','will'] as const){
  assert.equal(resolveEffectSave({...dragon,feats:[]},save,['emotion']).total,pc.saves[save]);
  assert.equal(getEffectiveSave(dragon,save),pc.saves[save]);
 }
+// No duplicate legacy contribution; an illegal choice or conflicting source
+// cannot acquire the feat merely by copying its display label.
+assert.equal(resolveEffectSave(dragon,'will',['emotion']).trace.filter(t=>t.modifier.value===2&&t.modifier.type==='status').length,1);
+assert.equal(resolveEffectSave({...dragon,playerSubclass:'Fury Instinct'},'will',['emotion']).total,5);
+assert.equal(resolveEffectSave({...dragon,className:'Fighter'},'will',['emotion']).total,5);
+assert.equal(resolveEffectSave({...dragon,feats:[{...arrogance,id:'legacy-dragon',publishedFeatSourceId:undefined,sourceLink:undefined}]},'will',['emotion']).total,7);
+assert.equal(resolveEffectSave({...dragon,feats:[{...arrogance,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}]},'will',['emotion']).total,5);
 const basicWeapon={id:'test-sword',name:'Sword',attackBonus:10,damageDice:1,damageDie:8,damageBonus:0,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[]} as unknown as WeaponAttack;
 const fighter={...ownedActor,name:'Attacker',className:'Rogue',x:0,y:0,zFt:0,weapons:[basicWeapon],attacksThisTurn:0,ac:15,conditions:[],feats:[ownedDread]} as Combatant;
 const frightened={...fighter,id:'foe',name:'Foe',side:'enemy' as const,className:undefined,x:1,feats:[],conditions:[{name:'Frightened' as const,value:1}]};
