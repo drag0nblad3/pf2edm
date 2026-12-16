@@ -18,6 +18,7 @@ export function restClockValid(v:unknown):v is RestClock{
  const now=v.totalMinutes;
  if(Object.values(v.treatWoundsAt as Record<string,number>).some(at=>at>now))return false;
  if(v.treatWoundsUntil!==undefined&&!mapOf(v.treatWoundsUntil,minutes))return false;
+ if(v.unusualTreatmentUntil!==undefined&&!mapOf(v.unusualTreatmentUntil,minutes))return false;
  if(v.forensicMedicineUntil!==undefined&&!mapOf(v.forensicMedicineUntil,minutes))return false;
  if(v.battleMedicineUntilTick!==undefined&&!mapOf(v.battleMedicineUntilTick,m=>mapOf(m,integer)))return false;
  return v.log.every(l=>object(l)&&minutes(l.at)&&l.at<=now&&integer(l.day)&&l.day>=1&&typeof l.text==='string'&&['short','daily','treat','note'].includes(String(l.kind)));
@@ -58,6 +59,7 @@ export function chapterEntryRecovery(campaign:Pick<CampaignState,'completedSessi
   const left=remaining(old.treatWoundsUntil?.[id]??at+60);
   if(left>0){treatWoundsAt[id]=0;treatWoundsUntil[id]=left;}
  }
+ const unusualTreatmentUntil=Object.fromEntries(Object.entries(old.unusualTreatmentUntil??{}).filter(([id,expiry])=>ids.has(id)&&remaining(expiry)>0).map(([id,expiry])=>[id,remaining(expiry)]));
  const forensicMedicineUntil:Record<string,number>={},battleMedicineImmunity:Record<string,string[]>={};
  for(const [patient,medics] of Object.entries(snapshot.battleMedicineImmunity)){
   if(!ids.has(patient))continue;
@@ -74,7 +76,7 @@ export function chapterEntryRecovery(campaign:Pick<CampaignState,'completedSessi
  const battleMedicineUntilTick=Object.fromEntries(Object.entries(old.battleMedicineUntilTick??{}).filter(([patient])=>ids.has(patient)).map(([patient,medics])=>[patient,Object.fromEntries(Object.entries(medics).filter(([medic,tick])=>ids.has(medic)&&tick>now).map(([medic,tick])=>[medic,tick-now]))]));
  const awakeMinutesByPc=Object.fromEntries(party.map(pc=>[pc.id,snapshot.downtimeRecoveryByPc?.[pc.id]?0:old.awakeMinutesByPc?.[pc.id]??old.minutesSinceDailyPrep]));
  const maxAwake=Math.max(0,...Object.values(awakeMinutesByPc));
- const clock:RestClock={...newRestClock(),day:old.day,minutesSinceDailyPrep:maxAwake,awakeMinutesByPc,shortRestsToday:old.shortRestsToday,treatWoundsAt,treatWoundsUntil,forensicMedicineUntil,battleMedicineUntilTick};
+ const clock:RestClock={...newRestClock(),day:old.day,minutesSinceDailyPrep:maxAwake,awakeMinutesByPc,shortRestsToday:old.shortRestsToday,treatWoundsAt,treatWoundsUntil,unusualTreatmentUntil,forensicMedicineUntil,battleMedicineUntilTick};
  const opened=initialSessionClock(session,clock);
  return {clock:opened,battleMedicineImmunity};
 }

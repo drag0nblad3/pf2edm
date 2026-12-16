@@ -1,3 +1,8 @@
+import {reduceAfflictionStageCondition,persistentAfflictionCondition,persistentAfflictionIssue} from '../integration/afflictionConditions';
+import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkills';
+import {ownsLowLevelSource} from './lowLevelSkillFeats';
+import {reduceLiveCondition} from '../combat/conditionState';
+import type {ConditionInstance} from '../../../types/pf2e';
 import {freshIngredientsBonus,lowLevelSkillSources} from './lowLevelSkillFeats';
 import {projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {stackModifiers} from '../resolution/modifiers';
@@ -55,7 +60,7 @@ export function naturalMedicineIngredientDelta(pc:CharacterSheet,rank:number,mod
  if(!value)return 0;
  return stackModifiers([...existing,{source:improved?lowLevelSkillSources.fresh:medicineSourceBindings.naturalIngredients,type:'circumstance',value}]).total-stackModifiers(existing).total;
 }
-export type TreatWoundsMode='normal'|'assurance'|'risky-surgery'|'nature'|'nature-assurance';
+export type TreatWoundsMode='normal'|'assurance'|'risky-surgery'|'nature'|'nature-assurance'|'blood';
 /** The current session HP state cannot represent a surgery-induced dying
  * transition. Restrict this adapter to a single patient who cannot drop to 0
  * from the maximum surgery damage. The check rule itself has no HP minimum. */
@@ -105,4 +110,38 @@ export function resolveSkillAssurance(owner:FeatOwner&{level:number;skillRanks?:
  const total=assuranceResult(owner,skill,owner.level,projected?.rank??owner.skillRanks?.[skill]??0);
  if(total===undefined||!Number.isSafeInteger(dc))return undefined;
  return {total,degree:evaluateCheckDegree(10,total,dc)};
+}
+
+export const VASODILATION_SOURCE='feats:X4T7pO25YgW5lHWJ';
+export const UNUSUAL_TREATMENT_SOURCE='feats:rLwzwcrLh1qaN4pk';
+export function vasodilationItemBonus(actor:CharacterSheet){
+ const rank=effectiveExplorationSkillRank(actor,'medicine')??0;
+ return rank>=2&&ownsLowLevelSource(actor,VASODILATION_SOURCE,2,'Skill')?rank>=8?3:rank>=6?2:1:0;
+}
+// Until session vitality supports interruption at zero HP, do not offer a
+// blood-funded treatment that would incapacitate the practitioner mid-action.
+export function canUseVasodilation(actor:CharacterSheet,hp=actor.currentHp){return hp>1&&vasodilationItemBonus(actor)>0;}
+export type UnusualTreatmentCondition='Clumsy'|'Enfeebled'|'Stupefied'|'Drained';
+/** Both ordinary and affliction-owned values use their respective lifecycle owners. */
+function reducedTreatmentConditions(conditions:readonly ConditionInstance[],name:UnusualTreatmentCondition,amount:number,recipientId?:string){
+ const ordinary=reduceLiveCondition(conditions.filter(c=>!persistentAfflictionCondition(c)),name,amount);
+ const combined=[...ordinary,...conditions.filter(persistentAfflictionCondition)];
+ return recipientId&&!persistentAfflictionIssue(combined,recipientId)?reduceAfflictionStageCondition(combined,recipientId,name,amount):combined;
+}
+export function unusualTreatmentChoices(actor:CharacterSheet,conditions:readonly ConditionInstance[],recipientId?:string):{name:UnusualTreatmentCondition;dc:number;amount:number}[]{
+ const rank=effectiveExplorationSkillRank(actor,'medicine')??0;
+ if(rank<4||!ownsLowLevelSource(actor,UNUSUAL_TREATMENT_SOURCE,2,'Skill')||conditions.some(c=>c.name==='Dead'))return [];
+ const names:UnusualTreatmentCondition[]=['Clumsy','Enfeebled','Stupefied',...(rank>=6?['Drained' as const]:[])];
+ return names.flatMap(name=>{
+   if(conditions.some(c=>c.name===name&&c.recoveryLocked)||recipientId&&persistentAfflictionIssue(conditions,recipientId))return [];
+   const before=Math.max(0,...conditions.filter(c=>c.name===name).map(c=>c.value??1));
+   const amount=rank>=8?2:1;
+   const next=reducedTreatmentConditions(conditions,name,amount,recipientId);
+   const after=Math.max(0,...next.filter(c=>c.name===name).map(c=>c.value??1));
+   return after<before?[{name,dc:name==='Drained'?30:20,amount}]:[];
+ });
+}
+export function settleUnusualTreatment(actor:CharacterSheet,conditions:readonly ConditionInstance[],name:UnusualTreatmentCondition,dc:number,degree:DegreeOfSuccess,available:boolean,recipientId?:string){
+ const choice=unusualTreatmentChoices(actor,conditions,recipientId).find(c=>c.name===name);
+ return available&&choice&&dc>=choice.dc&&(degree==='success'||degree==='criticalSuccess')?reducedTreatmentConditions(conditions,name,choice.amount,recipientId):undefined;
 }

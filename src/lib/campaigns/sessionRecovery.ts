@@ -18,13 +18,13 @@ import {validCommanderDailyPrep,validCommanderDrill} from '../commanderDrill';
 import {animistApparitions,selectPrimaryApparition,collectPrimaryApparitionChanges} from '../animistApparitions';
 import type { DailyPrepPatch } from '../../components/DailyPreparationsPanel';
 import {recoverRageFatigue} from '../playerRules';
-import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, nightlyConditionReduction, hillockTreatWoundsBonus, resolveNodeRestRules, takeDailyRest, takeShortRest, canTreatWoundsTargets, treatWoundsImmunityMinutes, type RestClock } from '../restTracking';
+import { advanceMinutes, canTakeDailyRestNow, canTakeShortRestNow, isFatiguedFromAwakeTime, logTreatWounds, nightlyRestHp, nightlyConditionReduction, hillockTreatWoundsBonus, resolveNodeRestRules, takeDailyRest, takeShortRest, canTreatWoundsTargets, treatWoundsImmunityMinutes, unusualTreatmentAvailable,recordUnusualTreatment,type RestClock } from '../restTracking';
 import { chooseMedicineTier, degreeLabel, getLevelDC, rollD20, rollFormula } from '../pf2eRules';
 import { refocusCursebound } from '../oracleClass';
 import { restorativeFamiliarDice, hasFamiliarAbility, familiarFocusAvailable, isAlchemist, refreshDailyResources, regainVials } from '../dailyResources';
 import { refreshSlots } from '../spellcasting';
 import { playSfx } from '../sfx';
-import { assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree, type TreatWoundsMode } from '../rules/exploration/medicineFeats';
+import { assuranceResult, canUseRiskySurgery, medicineHealingBonus, treatWoundsDegree,canUseVasodilation,unusualTreatmentChoices,settleUnusualTreatment,type UnusualTreatmentCondition,type TreatWoundsMode } from '../rules/exploration/medicineFeats';
 
 import {canAttemptSkillAction} from '../rules/exploration/skillActionAccess';
 import {repairMinutes,repairCheck,repairHpDelta} from '../rules/exploration/repairFeats';
@@ -169,13 +169,13 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
   /**
    * 10-Minute Between-Combat Recovery Actions (Treat Wounds, Refocus, Repair Shield)
    */
-  const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet, additionalPatients: CharacterSheet[] = [], mode:TreatWoundsMode='normal', snack=false) => {
+  const handleTreatWounds = (medic: CharacterSheet, patient: CharacterSheet, additionalPatients: CharacterSheet[] = [], mode:TreatWoundsMode='normal', snack=false, unusualCondition?:UnusualTreatmentCondition) => {
     if (!shortRestCheck.allowed) return;
     // Resolve the current party records rather than trusting stale UI objects.
     const practitioner=eligible.find(p=>p.id===medic.id);
     const patients=[patient,...additionalPatients].map(p=>party.find(member=>member.id===p.id));
     const toolkit=partyRecoveryToolkit(liveParty,'healing');
-    if(!practitioner||patients.some(p=>!p)||!toolkit)return;
+    if(!practitioner||patients.some(p=>!p)||mode!=='blood'&&!toolkit||mode==='blood'&&!canUseVasodilation(practitioner,partyHp[practitioner.id]??practitioner.currentHp))return;
     const targets=patients.filter((p):p is CharacterSheet=>!!p);
     if(targets.some(p=>(partyConditions[p.id]??[]).some(c=>c.name==='Dead')))return;
     const skill=mode==='nature'||mode==='nature-assurance'?'nature':'medicine';
@@ -186,9 +186,15 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const fixed=assuranceResult(practitioner,skill,practitioner.level,rank);
     if(assured&&fixed===undefined)return;
     if(mode==='risky-surgery'&&(targets.length!==1||!canUseRiskySurgery(practitioner,rank,partyHp[targets[0].id]??targets[0].maxHp)))return;
-    const tier=assured
+    const unusual=unusualCondition&&skill==='medicine'&&unusualTreatmentAvailable(restClock,targets[0].id)?unusualTreatmentChoices(practitioner,partyConditions[targets[0].id]??[],targets[0].id).find(c=>c.name===unusualCondition):undefined;
+    if(unusualCondition&&!unusual)return;
+    let tier=assured
       ? ([{dc:15,bonus:0,rank:2},{dc:20,bonus:10,rank:4},{dc:30,bonus:30,rank:6},{dc:40,bonus:50,rank:8}].filter(t=>rank>=t.rank&&fixed!>=t.dc).pop()??{dc:15,bonus:0})
       : chooseMedicineTier(mod+(mode==='risky-surgery'?2:0),rank);
+    if(unusual&&tier.dc<unusual.dc){
+      if(assured&&fixed!<unusual.dc)return;
+      tier={dc:unusual.dc,bonus:unusual.dc===30?30:10};
+    }
     // Surgery damage precedes treatment; Assurance consumes no d20.
     const surgeryDamage=mode==='risky-surgery'?rollFormula('1d8').total:0;
     const check=treatWoundsDegree(mode,mod,tier.dc,assured?undefined:rollD20(),fixed);
@@ -205,7 +211,12 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
       return {patient,heal,snackBonus};
     });
     const success=deg==='success'||deg==='criticalSuccess';
-    const settled=new Map(results.map(({patient,heal})=>[patient.id,settleTreatmentVitality(patient,partyHp[patient.id]??patient.maxHp,partyConditions[patient.id]??[],heal,surgeryDamage,success,sessionDeathMaximum(patient),{sheet:patient,daily:partyDaily[patient.id]??patient.daily})]));
+    const settled=new Map(results.map(({patient,heal})=>[patient.id,settleTreatmentVitality(patient,partyHp[patient.id]??patient.maxHp,partyConditions[patient.id]??[],heal,surgeryDamage+(mode==='blood'&&patient.id===practitioner.id?1:0),success,sessionDeathMaximum(patient),{sheet:patient,daily:partyDaily[patient.id]??patient.daily})]));
+    // Blood is paid by the practitioner, not the patient. No separate recovery action or second check.
+    if(mode==='blood'&&!settled.has(practitioner.id))settled.set(practitioner.id,settleTreatmentVitality(practitioner,partyHp[practitioner.id]??practitioner.currentHp,partyConditions[practitioner.id]??[],0,1,false,sessionDeathMaximum(practitioner),{sheet:practitioner,daily:partyDaily[practitioner.id]??practitioner.daily}));
+    const treated=settled.get(targets[0].id)!;
+    const reduced=unusual&&settleUnusualTreatment(practitioner,treated.conditions,unusual.name,tier.dc,deg,true,targets[0].id);
+    if(reduced)settled.set(targets[0].id,{...treated,conditions:reduced});
     setPartyDaily(prev=>({...prev,...Object.fromEntries([...settled].flatMap(([id,result])=>result.daily?[[id,result.daily]]:[]))}));
     setPartyHp(prev=>({...prev,...Object.fromEntries([...settled].map(([id,result])=>[id,result.hp]))}));
     setPartyConditions(prev=>({...prev,...Object.fromEntries([...settled].map(([id,result])=>[id,result.conditions]))}));
@@ -216,13 +227,14 @@ export function createSessionRecoveryActions({ party, currentNode, restClock, sh
     const line=practitioner.name+' Treat Wounds'+(targets.length>1?' (Ward Medic)':'')+
       (assured?' (Assurance)':mode==='risky-surgery'?' (Risky Surgery)':'')+' on '+names+
       ' ('+(skill==='nature'?'Nature':'Medicine')+' '+check.total+' vs DC '+tier.dc+' → '+degreeLabel(deg)+'): '+
-      (surgeryDamage?'Surgery deals '+surgeryDamage+' slashing damage first; ':'')+
+      (surgeryDamage?'Surgery deals '+surgeryDamage+' slashing damage first; ':'')+(mode==='blood'?'Vasodilation: '+practitioner.name+' spends 1 HP; ':'')+(reduced?'Unusual Treatment reduces '+unusual!.name+' on '+targets[0].name+'; ':'')+
       results.map(({patient,heal,snackBonus})=>patient.name+' '+(heal>=0?'+':'')+heal+' HP'+(snackBonus?' (snack +'+snackBonus+')':'')).join('; ')+
       (success?', wounded removed':'')+'. Immunity '+immunity+' min from activity start.'+
       (parallelNotes.length?' Meanwhile: '+parallelNotes.join('; ')+'.':'');
     setShortRestsAtNode(prev=>({...prev,[currentNode.id]:(prev[currentNode.id]??0)+1}));
     let nextClock=takeShortRest(restClock,practitioner.name+' spends 10 minutes treating '+names+'.');
     for(const {patient} of results)nextClock=logTreatWounds(nextClock,patient.id,line,restClock.totalMinutes,immunity);
+    if(reduced)nextClock=recordUnusualTreatment(nextClock,targets[0].id);
     setRestClock(nextClock);
     setPartyConditions(prev=>Object.fromEntries(Object.entries(prev).map(([id,conditions])=>[id,id===practitioner.id?conditions:recoverRageFatigue(conditions,isFatiguedFromAwakeTime(nextClock,id))])));
     applyAwakeFatigue(restClock,nextClock);
