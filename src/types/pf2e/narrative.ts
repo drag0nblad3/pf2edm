@@ -260,6 +260,8 @@ export interface DialogueOption extends FlagGate {
   sameFaithActorIds?:string[];
   physicallyMenacingActorIds?:string[];
   performanceSpecialty?:'acting'|'comedy'|'dance'|'keyboards'|'oratory'|'percussion'|'singing'|'strings'|'winds';
+  /** Explicit DC for scrutinizing a merchant or crafter's wares before Coerce. */
+  waresCritiqueDc?:number;
   crimeInvestigation?:true;
   /** Explicit authored question or clue: identical ID establishes relevance across scenes. */
   investigationTopicId?:string;
@@ -337,6 +339,8 @@ export interface ExplorationHotspot {
   sameFaithActorIds?:string[];
   physicallyMenacingActorIds?:string[];
   performanceSpecialty?:'acting'|'comedy'|'dance'|'keyboards'|'oratory'|'percussion'|'singing'|'strings'|'winds';
+  /** Explicit DC for scrutinizing a merchant or crafter's wares before Coerce. */
+  waresCritiqueDc?:number;
   crimeInvestigation?:true;
   /** Explicit authored question or clue: identical ID establishes relevance across scenes. */
   investigationTopicId?:string;
