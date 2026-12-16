@@ -53,7 +53,9 @@ const LEGACY_ARMOR_CATALOG: ArmorCatalogItem[] = [
 // the existing AC, armor-check, Speed and inventory/rune ownership contracts.
 // Unsupported special armor traits stay out of starting choices. Comfort's
 // overnight benefit and bundled undercoats/gauntlets are not claimed here.
-const ordinaryArmorTraits=new Set(['comfort','flexible','noisy','bulwark']);
+// Laminar's broken-armor adjustment is deferred until armor damage is owned;
+// Hindering's independent land Speed penalty uses nativeArmorSpeed.
+const ordinaryArmorTraits=new Set(['comfort','flexible','noisy','bulwark','laminar','hindering']);
 function additionalBaseArmor(existing:readonly ArmorCatalogItem[]):ArmorCatalogItem[]{
  const nameKey=(name:string)=>name.toLowerCase().replace(/ armor$/,'');
  const ids=new Set(existing.map(a=>a.id)),names=new Set(existing.map(a=>nameKey(a.name)));
@@ -80,9 +82,9 @@ export const ARMOR_CATALOG:ArmorCatalogItem[]=[...LEGACY_ARMOR_CATALOG,...additi
 
 const LEGACY_SHIELD_CATALOG: ShieldCatalogItem[] = [
   { id: 'none', name: 'No Shield', acBonus: 0, hardness: 0, maxHp: 0 },
-  { id: 'buckler', name: 'Buckler', acBonus: 1, hardness: 3, maxHp: 6 },
-  { id: 'wooden_shield', name: 'Wooden Shield', acBonus: 2, hardness: 3, maxHp: 12 },
-  { id: 'steel_shield', name: 'Steel Shield', acBonus: 2, hardness: 5, maxHp: 20 },
+  { id: 'buckler', sourceId:'equipment:1k3AsSW7lpU0kEpY', name: 'Buckler', acBonus: 1, hardness: 3, maxHp: 6 },
+  { id: 'wooden_shield', sourceId:'equipment:ezVp13Uw8cWW08Da', name: 'Wooden Shield', acBonus: 2, hardness: 3, maxHp: 12 },
+  { id: 'steel_shield', sourceId:'equipment:Yr9yCuJiAlFh3QEB', name: 'Steel Shield', acBonus: 2, hardness: 5, maxHp: 20 },
   { id: 'tower_shield', sourceId:'equipment:ltundBNFAnP7bgPr', name: 'Tower Shield', acBonus: 2, hardness: 5, maxHp: 20 },
 ];
 
