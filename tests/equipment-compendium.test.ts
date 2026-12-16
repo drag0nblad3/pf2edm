@@ -349,7 +349,7 @@ import {createRecommendedDraft} from '../src/lib/characterBuilderDefaults';
 import {buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {mundaneArmorRecord} from '../src/lib/equipmentCompendium';
 assert.equal(new Set(ARMOR_CATALOG.map(a=>a.id)).size,ARMOR_CATALOG.length);
-for(const name of ['Chain Mail','Gi','Kilted Breastplate','Lattice Armor','Quilted Armor','Wooden Breastplate','Splint Mail']){
+for(const name of ['Chain Mail','Gi','Kilted Breastplate','Lattice Armor','Quilted Armor','Wooden Breastplate','Splint Mail','Leaf Weave','Leather Lamellar','Niyaháat','Sankeit','Lamellar Breastplate']){
  const entry=ARMOR_CATALOG.find(a=>a.name===name)!;
  assert.ok(entry,name);
  const source=resolveEquipmentReference(undefined,[name],'armor')!;
@@ -462,4 +462,22 @@ for(const [name,speed,baseAC,hardness,hp] of [['Tower Shield',-5,2,5,20],['Fortr
  assert.equal(shieldTakeCoverAC({...actor,shield:{...shield,currentHp:1}}),0);
  assert.equal(raiseShieldActionCost(actor),name==='Fortress Shield'?2:1);
  assert.equal(raiseShieldActionCost({...actor,playerAttributes:{...actor.playerAttributes!,str:2}}),1);
+}
+
+// Hindering is a separate source-owned penalty, even at adequate Strength.
+const lamellar=ARMOR_CATALOG.find(a=>a.name==='Lamellar Breastplate')!;
+const lamellarPC=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Hindering probe',armorId:lamellar.id});
+const lamellarProfile=nativeArmorCheckProfile(lamellarPC)!;
+assert.equal(lamellarProfile.hindering,true);
+assert.equal(nativeArmorSpeed({...lamellarPC,speedFt:25,attributes:{...lamellarPC.attributes,str:3}}),20);
+assert.equal(nativeArmorSpeed({...lamellarPC,speedFt:25,attributes:{...lamellarPC.attributes,str:2}}),15);
+assert.equal(nativeArmorSpeed({...lamellarPC,speedFt:5,attributes:{...lamellarPC.attributes,str:3}}),5);
+for(const name of ['Buckler','Wooden Shield','Steel Shield']){
+ const source=lookupEquipmentByName(name)!;
+ const entry=SHIELD_CATALOG.find(s=>s.name===name)!;
+ assert.equal(entry.sourceId,source.id);
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Legacy shield probe',shieldId:entry.id});
+ assert.equal(pc.shield?.equipmentSourceId,source.id);
+ assert.equal(acquiredMundaneShield(source,name)?.equipmentSourceId,source.id);
+ assert.equal(acquiredMundaneShield({...source,id:'equipment:forged'},name),undefined);
 }
