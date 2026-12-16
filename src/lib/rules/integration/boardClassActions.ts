@@ -158,8 +158,9 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if(impulseKinds.length){
       if(!selectedTarget||selectedTarget.id===activeCombatant.id){setAdjNote('Select a creature to aim the 30-foot cone.');setShowAdjudicate(true);return;}
       if(!canPay(activeCombatant,2)||!activeCombatant.kineticAuraActive)return;
-      const kind=impulseKinds.length===2?(window.confirm('Use a 15-foot cone of shards? Cancel for a 30-foot line of spines.')?'shard-strike-shards':'shard-strike-spines'):impulseKinds[0];
+      const kind=impulseKinds.includes('tidal-hands')?(window.confirm('Use one 30-foot cone? Cancel for two separate 15-foot cones.')?'tidal-hands':'tidal-hands-split'):impulseKinds.length===2?(window.confirm('Use a 15-foot cone of shards? Cancel for a 30-foot line of spines.')?'shard-strike-shards':'shard-strike-spines'):impulseKinds[0];
       const choice:SaveImpulseChoice={kind,aim:{x:selectedTarget.x,y:selectedTarget.y}};
+      if(kind==='tidal-hands-split'){const input=window.prompt('Second cone direction: enter grid x,y (zero-based), away from the first cone.');if(input===null)return;const [x,y]=input.split(',').map(Number);if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return;choice.aim2={x,y};}
       const clock={encounterId:encounter.id,round};
       if(kind.startsWith('shard-strike-')){const metals=(['acid','electricity','piercing'] as const).filter(metalType=>!!saveImpulseDefinition(activeCombatant,clock,{kind,metalType}));if(metals.length){const picked=window.prompt('Optional retaliation: '+metals.join(', ')+' (blank to decline)','');if(metals.includes(picked as typeof metals[number]))choice.metalType=picked as typeof metals[number];}}
       if(!tryNativeAbility?.(choice)){setAdjNote(feat.name+' requires legal area geometry, active kinetic aura and supported save recipients.');setShowAdjudicate(true);}
