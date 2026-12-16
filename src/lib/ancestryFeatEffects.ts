@@ -9,7 +9,7 @@ import type { NumericModifier } from './rules/resolution/modifiers';
 import { normalizeRulesName, listCompendiumFeats, lookupCompendiumFeat } from './pf2eRulesCompendium';
 import {archetypeWeaponCategory} from './rules/imports/archetypeWeaponRules';
 import {hasNativeAncestryFeat,ancestryLoreGrants,ownedFixedAncestrySource,ownedFixedAncestrySkillGrants,ownedFixedAncestryBonusGrants} from './ancestryAcquisition';
-import {ancestryTrainingRows} from './ancestryAcquisition';
+import {ancestryTrainingRows,chosenAncestrySkillGrants} from './ancestryAcquisition';
 import {fixedAncestryWeaponTraining} from './ancestryWeaponFamiliarity';
 import {shinyButtonEyes} from './ancestryCombatPassives';
 export {hasNativeAncestryFeat,normalizeObsessionLore,resolveGnomeObsession,gnomeObsessionAssurance,ancestryLoreGrants,mergeAncestryLores,ownedFixedAncestryLore} from './ancestryAcquisition';
@@ -84,6 +84,7 @@ export function nativeAncestryWeaponRank(className:string,level:number,weapon:Fa
 export interface AncestrySkillChoices {
  heritageSkillChoice?:SkillKey;
  naturalSkillChoices?:readonly SkillKey[];
+ ancestrySkillChoices?:Readonly<Record<string,SkillKey>>;
 }
 /** Separate recorded choices from ordinary class/background/free training.
  * Every grant must train a distinct, currently untrained skill. A free pick
@@ -99,8 +100,18 @@ export function resolveAncestrySkillChoices(ancestry:string,heritage:string,base
  const naturalOptions=available(locked);
  const naturalChoices:SkillKey[]=[];
  if(natural)for(const key of choices.naturalSkillChoices??[]){if(naturalChoices.length>=2)break;const picked=take(key);if(picked)naturalChoices.push(picked);}
- return {locked,skilled,natural,heritageOptions,naturalOptions,heritageChoice,naturalChoices,
-  complete:(!skilled||!!heritageChoice)&&(!natural||naturalChoices.length===2)};
+ const chosen=chosenAncestrySkillGrants.flatMap(row=>{
+  if(!matchesAncestryFeat([row.trait],ancestry,heritage))return [];
+  const root=ownedFixedAncestrySource(feats,20,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
+  if(!root)return [];
+  const options=ALL_SKILLS.filter(s=>row.options.includes(s.key));
+  const requested=choices.ancestrySkillChoices?.[row.sourceId];
+  const choice=options.find(s=>s.key===requested)?.key;
+  if(choice)locked.add(choice);
+  return [{sourceId:row.sourceId,feat:row.feat,options,choice}];
+ });
+ return {locked,skilled,natural,heritageOptions,naturalOptions,heritageChoice,naturalChoices,chosen,
+  complete:(!skilled||!!heritageChoice)&&(!natural||naturalChoices.length===2)&&chosen.every(c=>!!c.choice)};
 }
 
 /** Require the native ancestry acquisition and its legal ancestry identity. */
