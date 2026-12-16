@@ -122060,6 +122060,254 @@
       "areaTerrain": true,
       "areaTerrainDamage": true,
       "sustainedArea": true
+    },
+    {
+      "sourceId": "spells:KqvqNAfGIE5a9wSv",
+      "sourceFingerprint": "ada0342f35de5f6318bb7897999bed68a0038f641b2e75e23941086056ff4e72",
+      "name": "Heroism",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 3,
+      "cost": 2,
+      "rangeFt": 5,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "manipulate",
+        "mental"
+      ],
+      "traditions": [
+        "divine",
+        "occult"
+      ],
+      "target": "ally",
+      "targetText": "1 creature",
+      "profiles": {
+        "3": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 1,
+              "type": "status",
+              "selector": [
+                "attack rolls",
+                "saving throws",
+                "skill checks",
+                "Perception checks"
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "4": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 1,
+              "type": "status",
+              "selector": [
+                "attack rolls",
+                "saving throws",
+                "skill checks",
+                "Perception checks"
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "5": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 1,
+              "type": "status",
+              "selector": [
+                "attack rolls",
+                "saving throws",
+                "skill checks",
+                "Perception checks"
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "6": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 2,
+              "type": "status",
+              "selector": [
+                "attack rolls",
+                "saving throws",
+                "skill checks",
+                "Perception checks"
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "7": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 2,
+              "type": "status",
+              "selector": [
+                "attack rolls",
+                "saving throws",
+                "skill checks",
+                "Perception checks"
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "8": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 2,
+              "type": "status",
+              "selector": [
+                "attack rolls",
+                "saving throws",
+                "skill checks",
+                "Perception checks"
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "9": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 3,
+              "type": "status",
+              "selector": [
+                "attack rolls",
+                "saving throws",
+                "skill checks",
+                "Perception checks"
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "10": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 3,
+              "type": "status",
+              "selector": [
+                "attack rolls",
+                "saving throws",
+                "skill checks",
+                "Perception checks"
+              ],
+              "duration": {
+                "value": 10,
+                "unit": "minute"
+              }
+            }
+          }
+        ]
+      },
+      "rangeText": "touch",
+      "manualFollowups": [
+        "Lore-specific skill modifiers are not yet projected by the ordinary finite modifier selector."
+      ]
+    },
+    {
+      "sourceId": "spells:gMODOGamz88rgHuf",
+      "sourceFingerprint": "b78c8e36c94aef684c94633c220aab57772940fbe324804f7cf03f69eed05065",
+      "name": "Protection",
+      "publication": "Pathfinder Player Core",
+      "baseRank": 1,
+      "cost": 2,
+      "rangeFt": 5,
+      "cantrip": false,
+      "focus": false,
+      "traits": [
+        "concentrate",
+        "manipulate"
+      ],
+      "traditions": [
+        "divine",
+        "occult"
+      ],
+      "target": "ally",
+      "targetText": "1 willing creature",
+      "profiles": {
+        "1": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 1,
+              "type": "status",
+              "selector": [
+                "AC",
+                "saving throws"
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ],
+        "2": [
+          {
+            "primitive": "effect.check-modifier",
+            "input": {
+              "recipient": "recipient",
+              "value": 1,
+              "type": "status",
+              "selector": [
+                "AC",
+                "saving throws"
+              ],
+              "duration": {
+                "value": 1,
+                "unit": "minute"
+              }
+            }
+          }
+        ]
+      },
+      "rangeText": "touch"
     }
   ]
 }
