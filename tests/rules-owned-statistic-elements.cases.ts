@@ -61,6 +61,19 @@ assert.equal(resolveEffectSave({...ownedActor,feats:[{...linked,sourceLink:{...l
 assert.equal(resolveEffectSave({...ownedActor,feats:[{...linked,publishedFeatSourceId:'feats:bogus'}]},'will',['sonic']).total,5);
 assert.equal(resolveEffectSave({...ownedActor,level:0,feats:[ownedWell]},'will',['sonic']).total,5);
 
+// The archive's passive Rage predicate is projected by the shared save scope,
+// not a dedicated Draconic Arrogance modifier or a permanent sheet bonus.
+const arrogance=classifyImportedFeat('Draconic Arrogance','Class',1);
+assert.equal(arrogance.publishedFeatSourceId,'feats:EOmTf95t03y4IGdp');
+const dragon={...pc,level:1,className:'Barbarian',playerSubclass:'Dragon Instinct',feats:[arrogance],conditions:[{name:'Raging' as const}]};
+for(const save of ['fortitude','reflex','will'] as const){
+ assert.equal(resolveEffectSave(dragon,save,['emotion']).total,pc.saves[save]+2);
+ assert.equal(resolveEffectSave(dragon,save,['emotion'],[{source:'other status',type:'status',value:1}]).total,pc.saves[save]+2);
+ assert.equal(resolveEffectSave(dragon,save,['mental']).total,pc.saves[save]);
+ assert.equal(resolveEffectSave({...dragon,conditions:[]},save,['emotion']).total,pc.saves[save]);
+ assert.equal(resolveEffectSave({...dragon,feats:[]},save,['emotion']).total,pc.saves[save]);
+ assert.equal(getEffectiveSave(dragon,save),pc.saves[save]);
+}
 const basicWeapon={id:'test-sword',name:'Sword',attackBonus:10,damageDice:1,damageDie:8,damageBonus:0,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[]} as unknown as WeaponAttack;
 const fighter={...ownedActor,name:'Attacker',className:'Rogue',x:0,y:0,zFt:0,weapons:[basicWeapon],attacksThisTurn:0,ac:15,conditions:[],feats:[ownedDread]} as Combatant;
 const frightened={...fighter,id:'foe',name:'Foe',side:'enemy' as const,className:undefined,x:1,feats:[],conditions:[{name:'Frightened' as const,value:1}]};
