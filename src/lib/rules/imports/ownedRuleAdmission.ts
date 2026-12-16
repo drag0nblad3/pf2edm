@@ -4,6 +4,7 @@ import {RuleRegistry} from '../core/ruleRegistry';
 import {isPredicate} from '../core/predicates';
 import {translateRule,translatePredicate} from './foundryTranslation.mjs';
 import {effectTraitScope,saveActorEffectOptions} from './effectTraitScope';
+import {isDniFeat} from '../../compendium/contentDni';
 import {translateOwnedDamageDefense} from './ownedDefenseTranslation';
 import {translateOwnedGrant,translateUntrainedProficiency} from './ownedGrantTranslation';
 import {translateVitalityRule,translateBreathCapacityRule} from './ownedVitalityTranslation';
@@ -58,6 +59,25 @@ const contextualSkillSelectors=['skill-check','athletics','acrobatics','diplomac
 const scopedSkillPredicate=(p:unknown)=>Array.isArray(p)&&p.some(x=>typeof x==='string'&&contextualActionOptions().has(x));
 const norm=(s:string)=>s.trim().toLowerCase().replace(/\s+/g,' ');
 const book=(s:string)=>norm(s).replace(/^pathfinder /,'');
+// A source with a published class-choice prerequisite needs that authority
+// before its declarative rules can run. No rule values are duplicated here.
+const classChoicePrerequisites=[{id:'feats:EOmTf95t03y4IGdp',name:'Draconic Arrogance',className:'barbarian',level:1,choice:/dragon instinct/i}] as const;
+function classChoiceFeatEligible(owner:FeatOwner,feat:NonNullable<FeatOwner['feats']>[number],g:typeof classChoicePrerequisites[number]){
+ return owner.side==='pc'&&!owner.masterCombatantId&&norm(owner.className??'')===g.className&&
+  typeof owner.level==='number'&&owner.level>=g.level&&feat.category==='Class'&&feat.level>=g.level&&feat.level<=owner.level&&
+  norm(feat.name)===norm(g.name)&&g.choice.test([owner.playerSubclass,...(owner.playerSpecials??[])].join(' '))&&!isDniFeat(g.name,g.id);
+}
+/** Stage-one legacy acquisitions: normalize only an unambiguous reviewed
+ * class choice, never a conflicting explicit ID or stale source link. */
+export function canonicalizeReviewedClassFeatOwner(owner:FeatOwner):FeatOwner{
+ if(!owner.feats)return owner;
+ const feats=owner.feats.map(f=>{
+  if(f.publishedFeatSourceId||f.sourceLink||f.id?.startsWith('feats:'))return f;
+  const g=classChoicePrerequisites.find(g=>classChoiceFeatEligible(owner,f,g));
+  return g?{...f,publishedFeatSourceId:g.id}:f;
+ });
+ return {...owner,feats};
+}
 
 export type ActorValueBinding={selector:'off-guard-protection-level'|'flanking-gang-up';mode:'override'|'add';valueFrom?:'actor-level';value?:number};
 /** Foundry actor paths with a connected native consumer. This is a table
@@ -214,6 +234,10 @@ export function defaultOwnedRules(owner:FeatOwner,overrides:ReadonlySet<string>,
   }
   if(owner.level!==undefined&&(feat.level>owner.level||(record.level??0)>owner.level)){
    invalid('owned-source-level','Acquisition or published feature level exceeds current owner level');continue;
+  }
+  const classChoice=classChoicePrerequisites.find(g=>g.id===id);
+  if(classChoice&&!classChoiceFeatEligible(owner,feat,classChoice)){
+   invalid('owned-source-prerequisite','Required class choice or feat acquisition is not present');continue;
   }
   if(feat.actions!==undefined&&feat.actions!=='passive'){
    invalid('owned-source-activation','Owned action requires an activation consumer');continue;

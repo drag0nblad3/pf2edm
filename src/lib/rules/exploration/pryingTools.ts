@@ -1,4 +1,5 @@
 import {ownedAdventurersKit} from './adventurersKit';
+import {adrenalineRushBonus} from '../../playerBarbarianRules';
 import type {CharacterSheet} from '../../../types/pf2e';
 import {lookupEquipment} from '../../equipmentCompendium';
 import {ensureCharacterInventory,normItemName} from '../../inventorySynthesis';
@@ -36,7 +37,8 @@ export function canPryOpen(pc:CharacterSheet){
 }
 export function pryingCheckModifier(pc:CharacterSheet,base:number|undefined=undefined,extra:readonly NumericModifier[]=[]){
  const tool=ownedPryingTool(pc),value=tool?.bonus??-2;
- const candidates:NumericModifier[]=[...sessionSkillModifiers(pc,'athletics'),...extra,{source:tool?.sourceId??'force-open:no-prying-tool',type:'item',value}];
+ const rageBonus=base===undefined?0:adrenalineRushBonus({...pc,side:'pc',conditions:pc.persistentConditions??[]},'athletics','force-open-pry');
+ const candidates:NumericModifier[]=[...sessionSkillModifiers(pc,'athletics'),...extra,...(rageBonus?[{source:'feats:BBj6jrdyff7QOgjH',type:'status' as const,value:rageBonus}]:[]),{source:tool?.sourceId??'force-open:no-prying-tool',type:'item',value}];
  if(pc.passiveItemBase==='pathbuilder-skill-perception-v1'){
   if(base===undefined)return explorationSkillModifier(pc,'athletics','force-open-pry',{extra:candidates});
   const resolved=resolveWornItemModifier(pc,'athletics',base,candidates,{action:'force-open'});
