@@ -1,3 +1,4 @@
+import {vialMax,ensureDailyResources} from '../src/lib/dailyResources';
 import {acquireAdvancementFeat,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
 import {projectNamedLoreRankFloor,projectClassFeatLores,advanceAdditionalLores} from '../src/lib/rules/exploration/skillTrainingFeats';
 import {classStanceState} from '../src/lib/earlyClassFeatures';
@@ -313,6 +314,22 @@ assert.equal(underworldRows[0].modifier,underworldSheet.attributes.int+3);
 const trainedUnderworld=advanceAdditionalLores(underworldSheet,3,0).find(l=>l.name==='Underworld Lore');
 assert.equal(trainedUnderworld?.profRank,2);
 assert.equal(trainedUnderworld?.modifier,underworldSheet.attributes.int+5);
+// Alchemical Discoveries modifies the existing daily vial pool only for an
+// Investigator with the actual methodology and acquired feat.
+{
+ const sheet=buildCharacterSheetFromDraft(createRecommendedDraft('Investigator',4));
+ const feat={...classifyImportedFeat('Alchemical Discoveries','Class',4),publishedFeatSourceId:'feats:0FNLI8APwj9NsBDa'};
+ const investigator={...sheet,className:'Investigator',subclass:'Alchemical Sciences',level:4,feats:[feat],attributes:{...sheet.attributes,int:4},skills:{...sheet.skills,crafting:{...sheet.skills.crafting,profRank:4 as const}}};
+ assert.equal(vialMax(investigator),5);
+ assert.equal(vialMax({...investigator,feats:[]}),4);
+ assert.equal(vialMax({...investigator,level:3}),4);
+ assert.equal(vialMax({...investigator,subclass:'Empiricism'}),0);
+ assert.equal(vialMax({...investigator,feats:[{...feat,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}]}),4);
+ assert.equal(vialMax({...investigator,skills:{...investigator.skills,crafting:{...investigator.skills.crafting,profRank:2}}}),4);
+ assert.equal(vialMax({...investigator,level:7,skills:{...investigator.skills,crafting:{...investigator.skills.crafting,profRank:6}}}),6);
+ assert.equal(ensureDailyResources({...investigator,daily:{vials:{max:4,current:2}}}).vials?.current,2);
+ assert.equal(ensureDailyResources({...investigator,daily:{vials:{max:4,current:2}}}).vials?.max,5);
+}
 const underworldFeat={...classifyImportedFeat('Underworld Investigator','Class',1),slot:'Class Feat 1'};
 const stagedUnderworld=buildCharacterSheetFromDraft({...createRecommendedDraft('Investigator',2),selectedFeats:[]});
 const classSlot=advancementFeatSlots('Investigator',2)!.findIndex(s=>s.kind==='class');
