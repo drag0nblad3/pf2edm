@@ -1,3 +1,4 @@
+import {isFreshProduceFeat} from './nativeFreshProduce';
 import {isOceansBalmFeat} from './nativeOceansBalm';
 import {saveImpulseKinds,saveImpulseDefinition,type SaveImpulseChoice} from './kineticistSaveImpulses';
 import type {PlayerSaveChoice} from './playerSaveAbilities';
@@ -155,6 +156,11 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
+    if(isFreshProduceFeat(feat)){
+      const recipient=selectedTarget??activeCombatant;
+      if(!canPay(activeCombatant,1)||!tryNativeAbility?.({kind:'fresh-produce',targetId:recipient.id})){setAdjNote('Fresh Produce requires an active wood aura, free hand and an ally in the aura.');setShowAdjudicate(true);}
+      return;
+    }
     if(isOceansBalmFeat(feat)){
       const recipient=selectedTarget??activeCombatant;
       if(!canPay(activeCombatant,1)||!tryNativeAbility?.({kind:'oceans-balm',targetId:recipient.id})){setAdjNote('Ocean’s Balm requires a willing living creature within touch range, active aura and a free hand.');setShowAdjudicate(true);}
