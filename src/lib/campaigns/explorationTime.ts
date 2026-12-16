@@ -116,7 +116,7 @@ export function sceneTravel(from:SessionNode|undefined,to:SessionNode,visited:bo
  if(!visited&&to.type==='exploration'&&valid(to.travelMinutes)){
   if(to.hustleFromNodeId===from.id){
    const travel=settleHustleTravel(to.travelMinutes,party);
-   return {...travel,basis:'authored'};
+   return travel.hustleMinutes>0?{...travel,basis:'authored'}:{minutes:travel.minutes,basis:'authored'};
   }
   return {minutes:to.travelMinutes,basis:'authored'};
  }
