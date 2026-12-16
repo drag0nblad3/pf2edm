@@ -1,3 +1,4 @@
+import {timberInterception,settleTimberInterception} from './timberSentinelStock';
 import {triggerPyrophobia} from './monsterPyrophobia';
 import {lifelinkOwner} from './damageReactionEligibility';
 import {reconcileTrance} from './spiritTrance';
@@ -104,6 +105,8 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
  if(!transferred&&nonlethal&&target.immunities?.some(i=>i.toLowerCase()==='nonlethal'||i.toLowerCase()==='nonlethal-attacks'))return {state:prev,damage:0,hpDamage:0,target};
   if(unmitigatedTransfer&&(extra||regeneration||!Number.isSafeInteger(rawDamage)||rawDamage<1||damageType!=='untyped'||isCrit))throw Error('Invalid unmitigated transfer');
   const result=transferred??(unmitigatedTransfer?resolveTransferredDamageAmount(rawDamage):resolveCombatDamageMitigation(prev,target,input));
+  const tree=!transferred&&!unmitigatedTransfer?timberInterception(prev,target,input):undefined;
+  if(tree)prev=settleTimberInterception(prev,tree);
   // Trusted Strike Shield Block: IWR once, then eligible Hardness.
   const physical=result.mitigatedPackets.filter(p=>physicalDamage(p.type)).reduce((n,p)=>n+p.amount,0);
   const magicHardness=extra?.magicShieldHardness;
