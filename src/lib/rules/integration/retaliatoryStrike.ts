@@ -1,6 +1,7 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {RuleEvent} from '../core/contracts';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {withinCreatureReach} from '../combat/gridGeometry';
+import {meleeReachFt} from '../combat/sizeEffects';
 import {combatReactionEligible} from './combatReactionDebit';
 import {DUTIFUL_RETALIATION,dutifulRetaliationEligible} from './dutifulRetaliation';
 import {ownedSenseSource} from './publishedSenseSource';
@@ -22,7 +23,7 @@ export function avengingBiteWeapon(actor:Combatant):WeaponAttack|undefined{
  const source=root.abilities?.filter(a=>a.name==='Avenging Bite'&&a.slug==='avenging-bite'&&a.action==='reaction'&&a.actions===null&&a.text===text&&!a.traits.length)??[];
  const owned=actor.abilities?.filter(a=>a.name==='Avenging Bite')??[];
  const jaws=actor.weapons.filter(w=>w.id===profile.weapon&&w.name==='Jaws'&&!w.isRanged);
- if(source.length===1&&owned.length===1&&owned[0].actions==='reaction'&&owned[0].description===prefix+text&&owned[0].traits?.length===0&&jaws.length===1)return jaws[0];
+ if(source.length===1&&owned.length===1&&owned[0].ruleSlug==='avenging-bite'&&owned[0].type==='manual'&&owned[0].actions==='reaction'&&owned[0].description===prefix+text&&owned[0].traits?.length===0&&jaws.length===1)return jaws[0];
 }
 export function retaliationAction(trigger:RuleEvent):string|undefined{
  if(trigger.instance?.mode!=='ordinary'||trigger.instance.actionId!=='basic:strike'||trigger.actionId!=='basic:strike')return;
@@ -38,5 +39,5 @@ export function retaliationEligible(state:readonly Combatant[],reactor:Combatant
  if(action===DUTIFUL_RETALIATION)return reactor.masterCombatantId===ally.id&&dutifulRetaliationEligible(state,reactor,attacker,weapon,paid);
  if(action!==AVENGING_BITE||reactor.id===ally.id||reactor.side!==ally.side||reactor.side===attacker.side||reactor.defeated||reactor.currentHp<=0||attacker.defeated||attacker.currentHp<=0)return false;
  const jaws=avengingBiteWeapon(reactor);
- return jaws?.id===weapon.id&&creatureDistanceFt(reactor,attacker)<=5&&combatReactionEligible(reactor,{id:'strike',traits:['attack']},paid);
+ return jaws?.id===weapon.id&&withinCreatureReach(reactor,attacker,meleeReachFt(reactor,weapon))&&combatReactionEligible(reactor,{id:'strike',traits:['attack']},paid);
 }
