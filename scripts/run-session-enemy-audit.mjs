@@ -96,6 +96,7 @@ try{
       });
     }));
     import {enemyTurnIssues,enemyEncounterTurnIssues,statblockIssues,archiveStatistics} from './src/lib/rules/integration/enemyGreenlight';
+    import {authoredDefenseGreenlight} from './src/lib/rules/integration/enemyDefenseGreenlight';
     import {buildTileMap} from './src/lib/rules/combat/gridGeometry';
     export {statblockIssues,archiveStatistics};
     // Whole-enemy greenlight: the production-spawned actor's statistics, its
@@ -115,7 +116,7 @@ try{
         const isolated=actor?enemyTurnIssues(actor,enc,tiles):{ai:['Enemy not spawned'],persistence:[]};
         const turn={ai:[...new Set([...isolated.ai,...contexts.flatMap(v=>v.group.get(id)?.ai??['Missing group probe'])])],
           persistence:[...new Set([...isolated.persistence,...contexts.flatMap(v=>v.group.get(id)?.persistence??[])])]};
-        return [{session:s.sessionNumber,nodeId,enemyId:e.id,authored:e,actor,...turn}];
+        return [{session:s.sessionNumber,nodeId,enemyId:e.id,authored:e,actor,defenseEvidence:authoredDefenseGreenlight(e,actor),...turn}];
       });
     }));
     `:''}
