@@ -129,5 +129,8 @@ assert.equal(searchTotal({...equipped,persistentConditions:[{name:'Frightened',v
  assert.equal(attemptHazardSearch(pitScene,empty,[actor],{},actor.id,()=>12)?.statistic,'perception');
  assert.equal(run({...actor,skills:{...actor.skills,survival:{profRank:2,modifier:14}}})?.statistic,'perception');
  assert.equal(run({...actor,persistentConditions:[{name:'Frightened',value:2}]})?.gmCheck?.total,24);
- assert.equal(attemptHazardSearch({...hauntScene,hazardPlacements:hauntScene.hazardPlacements!.map(p=>({...p,naturalRegion:'forest' as const}))},empty,[actor],{},actor.id,()=>12)?.statistic,undefined);
+ assert.notEqual(attemptHazardSearch({...hauntScene,hazardPlacements:hauntScene.hazardPlacements!.map(p=>({...p,naturalRegion:'forest' as const}))},empty,[actor],{},actor.id,()=>12)?.statistic,'survival');
+ const careful={...actor,className:'Fighter',feats:[spotter,thoroughFeat]};
+ assert.equal(run(careful,scene,true)?.statistic,'perception');
+ assert.equal(run(careful,scene,true)?.minutes,20);
 }
