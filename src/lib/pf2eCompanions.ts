@@ -455,7 +455,7 @@ export function ownsClassFamiliarGrant(className:string,level:number,feats:reado
 export function projectClassFamiliarProfile(fam:CompanionProfile,className:string,level:number,feats:readonly ImportedFeat[]):CompanionProfile{
  const grant=specializedFamiliarGrant({className,level,feats:[...feats]});
  if(!grant)return fam;
- return applyFamiliarStats({...fam,subtype:grant.subtype,familiarGrantSourceId:grant.base.source},level);
+ return applyFamiliarStats({...fam,subtype:grant.subtype,familiarGrantSourceId:grant.base.source,specialAbilities:[...new Set([...(fam.specialAbilities??[]),...grant.permanent])]},level);
 }
 export function reconcileClassFamiliarGrant(pc:CharacterSheet):CharacterSheet{
  if(pc.source!=='builder')return pc;
