@@ -8,7 +8,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {getEffectiveAC} from '../combat/statistics';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {combatLightsForState} from './wispAbilities';
-import {resolveCombatSkillCheck,resolveCombatPerceptionDC} from '../combat/statistics';
+import {resolveCombatSkillCheck,resolveStealthPerceptionDC} from '../combat/statistics';
 import {coverStealthBonus,detectionFor,hideOutcome,setDetectionFor,sheltered,type StealthShelter} from '../combat/stealthDetection';
 import {evaluateDegreeOfSuccess} from '../../pf2eRules';
 
@@ -33,7 +33,7 @@ export function resolveCombatHide(state:readonly Combatant[],actor:Combatant,she
  const checks=observers.map(observer=>{
   const extra=[{source:'Cover',type:'circumstance' as const,value:coverStealthBonus(shelterFrom(observer))},...ancestryStealthActionModifiers(actor,'hide'),{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)}];
   const modifier=fixed===undefined?bestCommanderWarfareCheck(actor,'hide',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',extra,'rolled-skill','hide',{traits:observer.traits},effectClock).total},extra).total:0;
-  const total=fixed??natural+modifier,dc=resolveCombatPerceptionDC(observer,actor.id,wornPerceptionDefense(observer,'hide').candidates).dc;
+  const total=fixed??natural+modifier,dc=resolveStealthPerceptionDC(observer,actor,wornPerceptionDefense(observer,'hide').candidates).dc;
   const degree=evaluateDegreeOfSuccess(natural,total,dc);
   conditions=setDetectionFor(conditions,observer.id,hideOutcome(detectionFor(conditions,observer.id),degree),foeIds);
   return {observer,natural,modifier,total,dc,degree};

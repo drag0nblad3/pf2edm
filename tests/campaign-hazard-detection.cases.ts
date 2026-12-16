@@ -112,3 +112,25 @@ assert.equal(searchTotal({...equipped,equipment:['Umbral Wings'],wornItemRules:[
 assert.equal(searchTotal({...equipped,passiveItemBase:undefined}),20);
 assert.equal(searchTotal({...trapFinder,equipment:equipped.equipment,passiveItemBase:equipped.passiveItemBase,wornItemRules:equipped.wornItemRules}),21);
 assert.equal(searchTotal({...equipped,persistentConditions:[{name:'Frightened',value:2}]}),19);
+
+// Explicit non-structure placement and owned terrain choice permit Survival
+// on the same secret Search roll. This fixture is not a campaign retag.
+{
+ const base={...hazardRoster(1).find(p=>p.id==='iconic-merisiel')!,level:3,explorationActivity:'Search' as const,perception:8,persistentConditions:[],equipment:[],inventory:undefined,wornItemRules:[],passiveItemBase:undefined,skills:{...hazardRoster(1).find(p=>p.id==='iconic-merisiel')!.skills,survival:{profRank:4 as const,modifier:14}}};
+ const spotter={...classifyImportedFeat('Wilderness Spotter','Skill',2),publishedFeatSourceId:'feats:BV5jpSifVJsTwoO7',extra:'Forest'};
+ const actor={...base,feats:[spotter]};
+ const scene={...pitScene,hazardPlacements:pitScene.hazardPlacements!.map(p=>({...p,naturalRegion:'forest' as const}))};
+ const run=(pc:CharacterSheet,site=scene,thorough=false)=>attemptHazardSearch(site,empty,[pc],{},pc.id,()=>12,thorough);
+ assert.equal(run(actor)?.statistic,'survival');
+ assert.equal(run(actor)?.gmCheck?.total,26);
+ assert.equal(run(actor)?.minutes,10);
+ assert.equal(run({...actor,feats:[]})?.statistic,'perception');
+ assert.equal(run({...actor,feats:[{...spotter,extra:'Swamp'}]})?.statistic,'perception');
+ assert.equal(attemptHazardSearch(pitScene,empty,[actor],{},actor.id,()=>12)?.statistic,'perception');
+ assert.equal(run({...actor,skills:{...actor.skills,survival:{profRank:2,modifier:14}}})?.statistic,'perception');
+ assert.equal(run({...actor,persistentConditions:[{name:'Frightened',value:2}]})?.gmCheck?.total,24);
+ assert.notEqual(attemptHazardSearch({...hauntScene,hazardPlacements:hauntScene.hazardPlacements!.map(p=>({...p,naturalRegion:'forest' as const}))},empty,[actor],{},actor.id,()=>12)?.statistic,'survival');
+ const careful={...actor,className:'Fighter',feats:[spotter,thoroughFeat]};
+ assert.equal(run(careful,scene,true)?.statistic,'perception');
+ assert.equal(run(careful,scene,true)?.minutes,20);
+}

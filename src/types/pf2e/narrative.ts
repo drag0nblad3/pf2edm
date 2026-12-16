@@ -1,4 +1,4 @@
-import type { SkillKey, PfsFaction } from './core';
+import type { SkillKey, PfsFaction, RangerTerrain } from './core';
 import type { CombatEncounterData } from './combat';
 
 // ---------- Role-Play Choices, Character Notes & Reflection ----------
@@ -438,6 +438,8 @@ export interface SceneHazardPlacement {
   gmGuidance: string;
   /** Spoiler-free location and explicit scene ownership for an optional Search. */
   searchArea?: {sceneId:string;label:string};
+  /** Natural, non-structure location of this trap, explicitly authored. */
+  naturalRegion?: RangerTerrain;
 }
 
 export interface ExplorationScene extends NodeRestRules {
