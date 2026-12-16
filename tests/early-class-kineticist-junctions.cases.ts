@@ -724,3 +724,43 @@ for(const element of ['earth','water'] as const){
   }
  }
 }
+
+import {OVERFLOW_USE} from '../src/lib/rules/integration/kineticistJunctions';
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:'Fire Gate'});
+ const feats=['Flying Flame','Blazing Wave'].map((name,i)=>versatileFeatRecord(name,'Class',i===0?1:4));
+ const pc={...base,feats:[...base.feats.filter(f=>!feats.some(n=>n.publishedFeatSourceId===f.publishedFeatSourceId)),...feats]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:1,y:1,zFt:0,conditions:[]};
+ const foe={...actor,id:'flame-foe',side:'enemy' as const,className:'Fighter',feats:[],kineticAuraActive:false,x:2,y:1,currentHp:100,maxHp:100,tempHp:0,saves:{fortitude:0,reflex:-20,will:0},resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,traits:[]};
+ const second={...foe,id:'flame-second',x:3,y:2};
+ const outside={...foe,id:'flame-outside',x:3,y:1};
+ const g={encounter,tileMap:new Map<string,import('../src/types/pf2e').GridTile>(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const choice={kind:'flying-flame' as const,aim:{x:3,y:2},path:[{x:2,y:1},{x:2,y:2},{x:2,y:1},{x:2,y:2},{x:3,y:2}]};
+ const state=[actor,foe,second,outside];
+ const def=saveImpulseDefinition(actor,clock,choice);assert.ok(def);
+ assert.equal(def.damage[0].formula,'2d8');assert.ok(def.traits.includes('concentrate'));assert.ok(!def.traits.includes('manipulate'));
+ const result=routePlayerSaveAbility(initialCombatantSnapshot(state),'flying-flame-path',actor.id,choice,g,{next:()=>0});
+ if(result.kind!=='native')throw Error(result.reason);
+ assert.equal(result.result.status,'completed');
+ const after:import('../src/types/pf2e').Combatant=result.result.snapshot.state.find(c=>c.id===actor.id)!;
+ assert.equal(after.kineticAuraActive,true);assert.equal(after.actionsRemaining,1);
+ assert.ok(roundUseIssue(after,IMPULSE_JUNCTION,clock));
+ assert.equal(roundUseIssue(after,OVERFLOW_USE,clock),undefined);
+ for(const id of [foe.id,second.id])assert.equal(result.result.snapshot.state.find(c=>c.id===id)?.currentHp,96);
+ assert.equal(result.result.snapshot.state.find(c=>c.id===outside.id)?.currentHp,100);
+ assert.equal(routePlayerSaveAbility(initialCombatantSnapshot(state),'invalid-flame-jump',actor.id,{...choice,path:[{x:3,y:2}]},g,{next:()=>0}).kind,'unsupported');
+ const wall=new Map(g.tileMap);wall.set('2,2',{x:2,y:2,terrain:'wall'});
+ assert.equal(routePlayerSaveAbility(initialCombatantSnapshot(state),'blocked-flame',actor.id,choice,{...g,tileMap:wall},{next:()=>0}).kind,'unsupported');
+ const replay=routeNativeDamageRequest(initialCombatantSnapshot(state),{id:'flame-replay',actorId:actor.id,actionId:def.id,targetIds:[],choices:{aimX:3,aimY:2,path:choice.path}},g,{next:()=>0});
+ assert.equal(replay?.route.kind,'native');
+ if(replay?.route.kind==='native')assert.equal(replay.route.result.status,'completed');
+ const wave=routePlayerSaveAbility(initialCombatantSnapshot(state),'overflow-once',actor.id,{kind:'blazing-wave',aim:{x:2,y:1}},g,{next:()=>0});
+ if(wave.kind!=='native')throw Error(wave.reason);
+ assert.equal(wave.result.status,'completed');
+ const spent:import('../src/types/pf2e').Combatant=wave.result.snapshot.state.find(c=>c.id===actor.id)!;
+ assert.ok(roundUseIssue(spent,OVERFLOW_USE,clock));
+ const reactivated={...spent,kineticAuraActive:true,actionsRemaining:3};
+ assert.equal(blazingWaveDefinition(reactivated,clock),undefined);
+ assert.ok(blazingWaveDefinition(reactivated,{...clock,round:2}));
+ assert.ok(saveImpulseDefinition(reactivated,clock,choice));
+}
