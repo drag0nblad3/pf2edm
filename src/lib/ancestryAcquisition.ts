@@ -71,6 +71,9 @@ export function ancestryLoreGrants(feats:readonly ImportedFeat[],level:number,in
     const rank:ProficiencyRank=row.additional?profRank:2;
     rows.push({feat:row.feat,name:row.name,skills:row.skills,profRank:rank,modifier:int+level+rank});
   }
+  const insight=ownedFixedAncestrySource(feats,level,{feat:'Ancestral Insight',sourceId:'feats:n7JXquVGxQOfrCsf'},fixedLoreCatalog.revision);
+  if(insight)for(const name of ['Alghollthu Lore','Azlanti Lore'])
+    rows.push({feat:'Ancestral Insight',name,skills:[],profRank:2,modifier:int+level+2});
   const obsession=feats.find(f=>f.category==='Ancestry'&&!!f.slot&&normalizeRulesName(f.name)==='gnome obsession');
   const name=normalizeObsessionLore(obsession?.extra);
   if(name)rows.push({feat:'Gnome Obsession',name,skills:[],profRank,modifier:int+level+profRank});
