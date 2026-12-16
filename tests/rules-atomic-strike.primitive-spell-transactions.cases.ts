@@ -536,3 +536,123 @@ import {advanceCombatOwnedEffects as advancePitEffects} from '../src/lib/rules/i
  const expired=advancePitEffects(recipient,{kind:'encounter-end',encounterId:geometry.encounter.id,nowSeconds:161});
  assert.equal(resolvePitDamage(expired,[{type:'slashing',amount:10}],undefined,{magical:false,ghostTouch:false,materials:[]},{nowSeconds:161,encounterId:geometry.encounter.id}).total,10);
 }
+// Both source overlays compile to the same persistent-damage owner.
+{
+ const row=primitiveSpellData.records.find(r=>r.name==='Gouging Claw');assert.ok(row);
+ const profiles=row.profiles as Record<string,unknown>;
+ for(const rank of [1,2,10])for(const type of ['piercing','slashing']){
+  const profile=profiles[String(rank)] as {alternatives:Record<string,Array<{primitive:string;input:Record<string,unknown>}>>};
+  const table=profile.alternatives[type][1].input.branches as Record<string,Array<{input:Record<string,unknown>}>>;
+  assert.deepEqual(table.failure,[]);assert.deepEqual(table.criticalFailure,[]);
+  for(const [degree,multiplier] of [['success',1],['criticalSuccess',2]] as const){
+   assert.deepEqual(table[degree][0].input.packets,[{formula:(rank+1)+'d6',type}]);
+   assert.deepEqual(table[degree][0].input.persistent,[{formula:String((rank+1)*multiplier),type:'bleed'}]);
+   assert.equal(table[degree][0].input.multiplier,multiplier);
+  }
+ }
+}
+// Instantaneous healing with explicit manual secondary clauses.
+for(const [name,rank,focus,expected] of [['Luminous Stardust Healing',2,true,16],['Luminous Stardust Healing',3,true,24],['Lively Flight',3,false,6],['Lively Flight',4,false,8]] as const){
+ const spell=resolvePrimitiveSpell(name,rank,focus?'focus':'divine',rank*2-1,focus);
+ const caster={...spellHero,level:rank*2-1,heroPoints:0,currentHp:10,maxHp:100,traits:['humanoid'],voidHealing:false,focusPointsCurrent:1,focusPointsMax:1,focusSpells:focus?[spell]:[],spellcasters:[{...directCaster,tradition:'divine' as const,slotsMax:focus?{}:{[rank]:1},slotsUsed:{},spells:focus?[]:[spell]}]};
+ const initial=initialCombatantSnapshot([caster]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
+ assert.ok(option,name);assert.match(option.spell.description,/Manual adjudication:/,name);
+ const request=compiledEffectSpellRequest('instant-heal:'+name+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},caster.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed,name);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed',JSON.stringify(result.status==='rejected'?result.issues:result.status));
+ assert.equal(result.snapshot.state[0].currentHp,10+expected,name);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1,name);
+ if(focus)assert.equal(result.snapshot.state[0].focusPointsCurrent,0);else assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+}
+
+// A nonbasic save can apply a condition on success without emitting a damage packet.
+for(const [natural,expectedDamage,hasCondition] of [[19,0,true],[10,3,false],[1,3,false]] as const){
+ const spell=resolvePrimitiveSpell('Steal Shadow',3,'focus',5,true);
+ const caster={...spellHero,level:5,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,spellDC:19,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const target={...saveEnemy,currentHp:100,maxHp:100,tempHp:0,conditions:[],heroPoints:0,saves:{fortitude:0,reflex:0,will:0},resistances:[],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name==='Steal Shadow')!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2));
+ const request=compiledEffectSpellRequest('steal-shadow:'+natural,{actorId:caster.id,optionKey:option.key,rank:3,actionCost:2},target.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ let first=true;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{if(first){first=false;return (natural-.5)/20;}return .01;}});
+ assert.equal(result.status,'completed');
+ assert.equal(result.snapshot.state[1].currentHp,100-expectedDamage);
+ assert.equal(result.snapshot.state[1].conditions.some(c=>c.name==='Enfeebled'),hasCondition);
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+}
+
+// Flat and dice-plus-flat heightening lower into ordinary grouped damage.
+for(const [name,rank,expectedFormula,expectedSuccess] of [['Imprinting Hand',2,'8',.5],['Imprinting Hand',3,'12',.5],['Personal Blizzard',3,'1d6',1],['Personal Blizzard',4,'1d6+1',1]] as const){
+ const row=primitiveSpellData.records.find(r=>r.name===name);assert.ok(row,name);
+ const steps=(row.profiles as Record<string,unknown>)[String(rank)] as Array<{input:Record<string,unknown>}>;
+ const table=steps[1].input.branches as Record<string,Array<{input:Record<string,unknown>}>>;
+ assert.deepEqual(table.criticalSuccess,[],name);
+ assert.equal(table.success[0].input.multiplier,expectedSuccess,name);
+ assert.deepEqual(table.failure[0].input.packets,[{formula:expectedFormula,type:name==='Imprinting Hand'?'force':'cold'}],name);
+ assert.equal(table.failure[0].input.persistent,undefined,name);
+}
+
+// Source-ranked grouped spell damage preserves packet types and degree multipliers.
+for(const [name,rank,formulas,types,save] of [
+ ['Magnetic Acceleration',3,['3d6','3d6'],['bludgeoning','piercing'],false],
+ ['Magnetic Acceleration',4,['4d6','4d6'],['bludgeoning','piercing'],false],
+ ['Clinging Ice',1,['1d4'],['cold'],true],
+ ['Clinging Ice',2,['2d4'],['cold'],true],
+ ['Buzzing Bites',1,['1d4'],['piercing'],true],
+ ['Buzzing Bites',2,['2d4'],['piercing'],true],
+] as const){
+ const row=primitiveSpellData.records.find(r=>r.name===name);assert.ok(row,name);
+ const steps=(row.profiles as Record<string,unknown>)[String(rank)] as Array<{input:Record<string,unknown>}>;
+ const table=steps[1].input.branches as Record<string,Array<{input:Record<string,unknown>}>>;
+ const packets=formulas.map((formula,i)=>({formula,type:types[i]}));
+ for(const [degree,multiplier] of (save?[['criticalFailure',2],['failure',1],['success',.5]]:[['success',1],['criticalSuccess',2]]) as Array<[string,number]>){
+  assert.deepEqual(table[degree][0].input.packets,packets,name);
+  assert.equal(table[degree][0].input.multiplier,multiplier,name);
+ }
+ assert.deepEqual(table[save?'criticalSuccess':'failure'],[],name);
+}
+for(const [rank,expected] of [[3,3],[4,4]] as const){
+ const spell=resolvePrimitiveSpell('Delay Affliction',3,'focus',rank*2-1,true);
+ const caster={...spellHero,level:rank*2-1,heroPoints:0,currentHp:10,maxHp:100,traits:['humanoid'],voidHealing:false,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'divine' as const,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const initial=initialCombatantSnapshot([caster]),option=buildCastOptions(caster).find(o=>o.spell.name==='Delay Affliction')!;
+ assert.ok(option);assert.match(option.spell.description,/Manual adjudication:/);
+ const request=compiledEffectSpellRequest('delay-affliction:'+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},caster.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>.01});
+ assert.equal(result.status,'completed');
+ assert.equal(result.snapshot.state[0].currentHp,10+expected);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
+}
+
+// Condition-only spells use the same save, condition and immunity owners.
+{
+ const row=primitiveSpellData.records.find(r=>r.name==='Fear the Sun');assert.ok(row);
+ const steps=(row.profiles as Record<string,unknown>)['2'] as Array<{primitive:string;input:Record<string,unknown>}>;
+ assert.deepEqual(steps.filter(s=>s.primitive==='composition.branch').map(s=>s.input.when),[{degree:'failure'},{degree:'success'}]);
+ assert.equal(steps.at(-1)?.primitive,'composition.immunity-window');
+ assert.deepEqual(steps.at(-1)?.input.duration,{value:1,unit:'minute'});
+ assert.deepEqual(row.targetHeightening,{rank:6,max:10});
+}
+{
+ const row=primitiveSpellData.records.find(r=>r.name==='Tether');assert.ok(row);
+ const steps=(row.profiles as Record<string,unknown>)['1'] as Array<{primitive:string;input:Record<string,unknown>}>;
+ const branches=steps.filter(s=>s.primitive==='composition.branch').map(s=>(s.input.then as Array<{input:Record<string,unknown>}>)[0].input);
+ assert.equal(branches[0].name,'Immobilized');
+ assert.deepEqual(branches.slice(1).map(x=>[x.value,x.type,x.duration]),[[-10,'circumstance',{value:10,unit:'round'}],[-5,'circumstance',{value:10,unit:'round'}]]);
+}
+for(const [natural,rounds] of [[20,0],[19,1],[10,10]] as const){
+ const spell=resolvePrimitiveSpell('Fear the Sun',2,'divine',3);
+ const caster={...spellHero,level:3,heroPoints:0,spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:19,slotsMax:{2:1},slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,currentHp:100,maxHp:100,conditions:[],heroPoints:0,saves:{fortitude:0,reflex:0,will:0}};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name==='Fear the Sun')!;
+ assert.ok(option);assert.ok(primitiveSpellRow(option.spell,caster,2));
+ const request=compiledEffectSpellRequest('fear-sun:'+natural,{actorId:caster.id,optionKey:option.key,rank:2,actionCost:2},target.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>(natural-.5)/20});
+ assert.equal(result.status,'completed');
+ assert.equal(result.snapshot.state[1].conditions.some(c=>c.name==='Dazzled'),rounds>0);
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[2],1);
+}
