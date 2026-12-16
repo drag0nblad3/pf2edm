@@ -1,7 +1,7 @@
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {getTileElevationFt} from '../combat/gridGeometry';
-import {settleBlastJunction,availableBlastJunction} from './kineticistJunctions';
+import {settleBlastJunction,availableBlastJunction,OVERFLOW_USE} from './kineticistJunctions';
 import {reconcileExtractElement,extractedImpulseDefense} from './kineticistExtractElement';
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
 import {planHostileSaveActionExpiry} from './hostileConditionExpiry';
@@ -51,7 +51,7 @@ import {unseenStateFor} from '../combat/conditionState';
 import {rollFormula} from '../../pf2eRules';
 import type {StrikeGeometry} from './atomicStrike';
 import {enemyAbilityIssue,spendEnemyAbility} from '../combat/enemyAbilityLimits';
-import {abilityResourceIssue,rollAbilityRecharge,spendAbilityResource,type AbilityClock} from './abilityResources';
+import {abilityResourceIssue,rollAbilityRecharge,spendAbilityResource,spendRoundUse,roundUseIssue,type AbilityClock} from './abilityResources';
 /** actorTurnIndex is trusted encounter orchestration, not a round number or player choice. */
 export type SaveAbilityGeometry=StrikeGeometry&{actorTurnIndex?:number};
 const clockFor=(g:SaveAbilityGeometry):AbilityClock=>({encounterId:g.encounter.id,round:g.round,actorTurnIndex:g.actorTurnIndex,nowSeconds:g.nowSeconds});
@@ -133,6 +133,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  if(!linkedBreath&&(g.turnOwnerId!==actor.id||linked(state,actor))||combatActionRestrictions(actor,{id:d.id,traits:d.traits}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return 'Unsupported actor state or turn';
  if(isEnemySaveSpell(d)&&spellCastingIssue(actor,d.nativeAbility.spell!,g.tileMap))return 'Enemy spell casting restricted';
  if(!planCombatActionDebit(state,actor.id,d.actions,0,isEnemySaveSpell(d)?'cast-a-spell':'ordinary'))return 'Insufficient action resources';
+ if(isOwnedSaveAbility(d)&&d.traits.includes('overflow')&&roundUseIssue(actor,OVERFLOW_USE,clockFor(g)))return 'Overflow already used this round';
  const resourceIssue=d.frequency==='unlimited'&&!actor.abilityResources?undefined:abilityResourceIssue(actor.abilityResources,actor.id,d.id,d.frequency,clockFor(g));
  if(resourceIssue)return resourceIssue;
  if(!isOwnedSaveAbility(d)&&d.authoredIndex!==undefined){
@@ -249,6 +250,11 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       const debit=planCombatActionDebit(state,r.actorId,d.actions,0,isEnemySaveSpell(d)?'cast-a-spell':'ordinary');
       if(!debit)throw Error('Ability debit unavailable');
       return applyCombatActionDebit(state,debit);
+    }
+    if(change.type==='ability.overflow-use'){
+      if(!isOwnedSaveAbility(d)||!d.traits.includes('overflow')||change.entityId!==r.actorId||change.source.id!==d.id||!equalJson(json(change.data),json({key:OVERFLOW_USE})))throw Error('Unbound overflow use');
+      const actor=state.find(c=>c.id===r.actorId);if(!actor||roundUseIssue(actor,OVERFLOW_USE,clockFor(g)))throw Error('Overflow already used');
+      return state.map(c=>c.id===actor.id?spendRoundUse(c,OVERFLOW_USE,clockFor(g)):c);
     }
     if(change.type==='ability.impulse-terrain'){
       const grant=tremorTerrainGrant(state,d,r,g);
