@@ -13,7 +13,7 @@ export function conditionOnlyProgramRow(s,review,{baseRank,end,cantrip,cost,rang
    if(ti)requireThat(!th&&review.target==='enemy'&&sys.target.value==='1 creature'&&!sys.heightening?.levels&&Object.keys(ti).length===2&&Number.isSafeInteger(ti.interval)&&ti.interval>0&&ti.increment===1&&sys.description.value.includes('Heightened (+'+ti.interval+')')&&sys.description.value.includes('You can target one additional creature.')&&(!sys.heightening||sys.heightening.type==='interval'&&sys.heightening.interval===ti.interval)&&end===10,'Unsupported interval target fanout');
    const targetRanks=ti?Object.fromEntries(Array.from({length:end-baseRank+1},(_,i)=>[String(baseRank+i),1+Math.floor(i/ti.interval)*ti.increment])):undefined;
    const profiles={};
-   if(review.immunityDuration)requireThat(review.allDegreeImmunity===true&&review.immunityDuration.value===1&&review.immunityDuration.unit==='hour'&&sys.description.value.includes('temporarily immune for 1 hour')&&!sys.heightening&&sys.duration?.value==='varies'&&review.saveBranches.criticalFailure.every(leaf=>leaf.input?.duration!==null),'Uncorroborated one-hour immunity review');
+   if(review.immunityDuration)requireThat(review.allDegreeImmunity===true&&review.immunityDuration.value===1&&['minute','hour'].includes(review.immunityDuration.unit)&&sys.description.value.includes('temporarily immune for 1 '+review.immunityDuration.unit)&&(!sys.heightening||!!th&&sys.heightening.type==='fixed')&&sys.duration?.value==='varies'&&review.saveBranches.criticalFailure.every(leaf=>leaf.input?.duration!==null),'Uncorroborated finite immunity review');
    else if(review.allDegreeImmunity){
     const permanent=!sys.duration?.value&&!sys.heightening&&/permanently\./.test(sys.description.value)&&review.saveBranches.criticalFailure?.length===1&&review.saveBranches.criticalFailure[0].input?.duration===null;
     const finite=sys.duration?.value==='varies'&&!sys.duration.sustained&&(!sys.heightening||th)&&Object.values(review.saveBranches).every(leaves=>leaves.every(leaf=>leaf.primitive==='condition.apply'&&leaf.input?.duration!==null));
@@ -26,3 +26,4 @@ export function conditionOnlyProgramRow(s,review,{baseRank,end,cantrip,cost,rang
    }
    return {sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(th?{targetHeightening:th}:{}),...(targetRanks?{targetRanks}:{}),...(review.allDegreeImmunity?{allDegreeImmunity:true}:{}),...(review.conditionTimedModifiers?{conditionTimedModifiers:true}:{}),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})};
 }
+

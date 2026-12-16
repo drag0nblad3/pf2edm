@@ -62,3 +62,14 @@ for(const level of [6,7]){
  const [origin,target,friend]=result.snapshot.state;
  assert.equal(origin.actionsRemaining,1);assert.equal(origin.focusPointsCurrent,2);assert.equal(target.currentHp,100-2*rank);assert.equal(friend.currentHp,100);
 }
+
+// Fixed ground terrain remains usable even while the source's saves are manual.
+for(const [name,rank,tradition,cost,radius,range] of [['Swampcall',1,'primal',2,10,30],['Swampcall',2,'primal',2,10,30],['Oneiric Mire',3,'arcane',3,20,120]] as const){
+ const level=rank*2-1,spell=resolveSpellEntry(name,rank,tradition,level);
+ assert.equal(spell.manualOnly,false,name);
+ assert.equal(spell.saveType,undefined,name);
+ assert.equal(spell.areaRadiusFt,radius,name);
+ assert.equal(spell.rangeFt,range,name);
+ const caster={...spellHero,level,spellcasters:[{...directCaster,tradition,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ assert.ok(primitiveSpellRow(spell,caster,cost)?.area,name);
+}
