@@ -125528,6 +125528,131 @@
    "manualFollowups": [
     "At the start of each creature's turn in the area, roll Fortitude; failure imposes the published Speed penalty until it leaves, and critical failure also knocks it prone. These entry/exit-linked effects are not automated. Higher-rank area scaling is not compiled."
    ]
+  },
+  {
+   "sourceId": "spells:IERHT6v4o5ISvuJG",
+   "sourceFingerprint": "cf659342832a2763a6f9f0a3e6fc253d0fc607f713440bff8b4aad11453d3e43",
+   "name": "Halcyon Mists",
+   "publication": "Pathfinder Lost Omens Rival Academies",
+   "baseRank": 1,
+   "cost": 2,
+   "rangeFt": 30,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "concentrate",
+    "focus",
+    "manipulate",
+    "water"
+   ],
+   "traditions": [],
+   "target": "ally",
+   "targetText": "1 willing living creature",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "1d8",
+       "duration": null
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "2d8",
+       "duration": null
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "3d8",
+       "duration": null
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "4d8",
+       "duration": null
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "5d8",
+       "duration": null
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "6d8",
+       "duration": null
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "7d8",
+       "duration": null
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "8d8",
+       "duration": null
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "9d8",
+       "duration": null
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "vitality.temporary-hp",
+      "input": {
+       "recipient": "recipient",
+       "formula": "10d8",
+       "duration": null
+      }
+     }
+    ]
+   },
+   "manualFollowups": [
+    "Choose and end one applicable persistent acid, bleed, fire, poison, or void damage source manually. Apply the target's obvious concealment until the beginning of its next turn; it cannot be used to Hide. These riders are not automated. The unbounded temporary HP pool uses the existing combat lifetime; daily-preparation expiration across encounters has not been verified."
+   ]
   }
  ]
 }
