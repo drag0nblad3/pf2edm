@@ -7663,6 +7663,339 @@
       "manualFollowups": [
         "The immediate Fatigued condition is automated. On critical success track one-hour immunity manually; on failure/critical failure track the curse, hourly unhealable damage and heightened damage, thirst recovery and Dismiss manually. Fatigued is intrinsic until recovered."
       ]
+    },
+    {
+      "sourceId": "spells:3DY4vbXj0BYSWA7z",
+      "sourceFingerprint": "03851507789ac09c98020a4c1e0fc365a61406c9da2cf055f6684650e3cf2ec6",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "melee"
+        }
+      },
+      "variants": [
+        {
+          "key": "ice",
+          "label": "Threefold Limb (Ice)",
+          "overlay": "BOVbZOmZ6WE9VOXC",
+          "rangeMode": "melee",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "cMm8FNIiFTWwz9le"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "cMm8FNIiFTWwz9le"
+              ],
+              "multiplier": 2
+            }
+          }
+        },
+        {
+          "key": "liquid-water",
+          "label": "Threefold Limb (Liquid Water)",
+          "overlay": "LMx7m5wqLsiVbWCO",
+          "rangeMode": "melee",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "LVGTWs2TiFSQaP8s"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "LVGTWs2TiFSQaP8s"
+              ],
+              "multiplier": 2
+            }
+          }
+        },
+        {
+          "key": "steam",
+          "label": "Threefold Limb (Steam)",
+          "overlay": "iLSVxhnKWj7DHGmf",
+          "rangeMode": "melee",
+          "damageBranches": {
+            "criticalFailure": null,
+            "failure": null,
+            "success": {
+              "packets": [
+                "OUpuC9jXZ28jWOr2"
+              ],
+              "multiplier": 1
+            },
+            "criticalSuccess": {
+              "packets": [
+                "OUpuC9jXZ28jWOr2"
+              ],
+              "multiplier": 2
+            }
+          }
+        }
+      ],
+      "manualFollowups": [
+        "On a hit, manually apply the Ice variant's Speed penalty until the start of your next turn, the Liquid Water variant's optional Reposition, or Steam's concealment from the target until the start of your next turn or its Interact removal. Ice and Steam also add their cold or fire spell traits respectively; variant-specific trait interactions are not bound."
+      ]
+    },
+    {
+      "sourceId": "spells:w7BHU5rk5JKuIRCe",
+      "sourceFingerprint": "16a3312f3a62417bdd6b00f6e3d75302840e399d78b39e6027da3a574a3291ce",
+      "target": "area",
+      "areaTerrain": {
+        "difficult": true
+      },
+      "manualFollowups": [
+        "Manually trigger traps that react to the weight, movement or position of a Medium creature within the area, including subsequent triggering by regenerated toads. Trap triggering itself is not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:xCfOskoogDf9LBlD",
+      "sourceFingerprint": "9aa9fb285ebabb4fbb538f3065da8ec70198b0e2c5ac10ac8cb459a714d701d7",
+      "target": "area",
+      "lastRank": 2,
+      "areaTerrain": {
+        "difficult": true,
+        "initialConditions": true
+      },
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+              "name": "Slowed",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:TkIyaNPgTZFBCCuh",
+              "name": "Dazzled",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Repeat the Fortitude save at the start of each round; on a success a creature outside the area can spend one action rubbing its eyes to end Dazzled. Heightened rank 3 and above require the published area/range scaling and are not compiled."
+      ]
+    },
+    {
+      "sourceId": "spells:tSosbMsftXcRaQgT",
+      "sourceFingerprint": "0f6550e55bd1948f1c37306e603e6a3497352eedc5aed2dcdbda5ff1f901c215",
+      "target": "area",
+      "lastRank": 3,
+      "areaTerrain": {
+        "difficult": true,
+        "delayedSaves": true
+      },
+      "manualFollowups": [
+        "At the start of each creature's turn in the area, roll Fortitude; failure imposes the published Speed penalty until it leaves, and critical failure also knocks it prone. These entry/exit-linked effects are not automated. Higher-rank area scaling is not compiled."
+      ]
+    },
+    {
+      "sourceId": "spells:IERHT6v4o5ISvuJG",
+      "sourceFingerprint": "cf659342832a2763a6f9f0a3e6fc253d0fc607f713440bff8b4aad11453d3e43",
+      "target": "ally",
+      "temporaryHp": {
+        "recipient": "recipient",
+        "base": 1,
+        "increment": 1,
+        "die": 8,
+        "duration": {
+          "value": 1,
+          "unit": "round"
+        }
+      },
+      "manualFollowups": [
+        "Choose and end one applicable persistent acid, bleed, fire, poison, or void damage source manually. Apply the target's obvious concealment until the beginning of its next turn; it cannot be used to Hide. These riders are not automated. Temporary HP uses the linked Foundry effect's one-round turn-start lifetime on the ordinary origin clock; recipient-turn synchronization with concealment is not yet verified."
+      ],
+      "dependencies": [
+        {
+          "id": "spell-effects:Ore1RvtyWdioF5QW",
+          "fingerprint": "dd0d51b30aeb3b53e20b6e84754b39429fa473eeea00ca6f5e1c0e95e21c42d0"
+        }
+      ]
+    },
+    {
+      "sourceId": "spells:Wi2HcreCfujKiCvW",
+      "sourceFingerprint": "0283474a56273de666f60bec9b2cad9f1197f446986530b3e37675f3adb47483",
+      "target": "area",
+      "multiArea": {
+        "baseCount": 2,
+        "interval": 2,
+        "minimum": 1
+      }
+    },
+    {
+      "sourceId": "spells:9s5tqqXNzcoKamWx",
+      "sourceFingerprint": "37ead3e55b809a2e2a6bac0acfeb07e51344e6c48f03ca36a3cc186a23aaa6b8",
+      "target": "area",
+      "lastRank": 3,
+      "areaTerrain": {
+        "difficult": true,
+        "delayedSaves": true
+      },
+      "manualFollowups": [
+        "Movement-start and movement-entry Athletics/Reflex checks, their Speed and Immobilized outcomes, Escape, and per-square destruction or clearing are not automated. Rank 4 and above change range and area and are not compiled."
+      ]
+    },
+    {
+      "sourceId": "spells:5JGSo1tgDEehqbWm",
+      "sourceFingerprint": "6fcce9f97c5a07c8d77e7cea5f1c11120e5224eff1079ed009c62fffee9b618e",
+      "target": "area",
+      "lastRank": 4,
+      "areaTerrain": {
+        "difficult": true,
+        "delayedSaves": true
+      },
+      "manualFollowups": [
+        "Entry and start-turn Reflex saves, movement toward the pit center, object movement, Immobilized and Escape are not automated. Rank 5 and above change area and forced-movement distance and are not compiled."
+      ]
+    },
+    {
+      "sourceId": "spells:Popa5umI3H33levx",
+      "sourceFingerprint": "04862786e93cbdd0e95060b9c3d186fec73c4d0f0b7bd66fe532ffaa336c909f",
+      "target": "area",
+      "legacy": true,
+      "lastRank": 4,
+      "areaTerrain": {
+        "difficult": true,
+        "initialDamage": true,
+        "dismissible": false
+      },
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:j91X7x0XSomq8d60",
+              "name": "Prone",
+              "value": null
+            }
+          }
+        ],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Checks to pick up icy unattended objects and early melting from fire effects are not automated. Rank 5 and above change the damage and burst size and are not compiled."
+      ]
+    },
+    {
+      "sourceId": "spells:FTR8m4qrhYzTRyrD",
+      "sourceFingerprint": "ad9c93bbaba447cdc9e806ad1a957d3d1fdd1bbf00912ffe96cfdad49ab51ff3",
+      "target": "enemy",
+      "legacy": true,
+      "creatureOnly": true,
+      "damageBranches": {
+        "criticalFailure": {
+          "packets": [
+            "ugQLPWwEq70gVBNG"
+          ],
+          "multiplier": 2
+        },
+        "failure": {
+          "packets": [
+            "ugQLPWwEq70gVBNG"
+          ],
+          "multiplier": 1
+        },
+        "success": {
+          "packets": [
+            "ugQLPWwEq70gVBNG"
+          ],
+          "multiplier": 0.5
+        },
+        "criticalSuccess": null
+      },
+      "manualFollowups": [
+        "Unattended metal object targeting, Hardness reduction, and critical-failure physical weakness for metal creatures are not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:87zLUuTMmZ9zc7gH",
+      "sourceFingerprint": "b594f268c1c586a125228a7247f910d8c7dea6e4d75d405235c703a1cff6d6bc",
+      "legacy": true,
+      "target": "area",
+      "areaTerrain": {
+        "difficult": true,
+        "manualSaves": true
+      },
+      "manualFollowups": [
+        "Resolve Will saves on casting and entry, speed penalties, immobilization, Escape, end-of-turn saves and disbelief manually; the difficult terrain lasts regardless of disbelief."
+      ]
+    },
+    {
+      "sourceId": "spells:lbrWMnS2pecKaSVB",
+      "sourceFingerprint": "ad3f6ef1c0708788acac96cbe6235dc17ea68529428bc04558504cb652113387",
+      "legacy": true,
+      "target": "area",
+      "areaTerrain": {
+        "difficult": true,
+        "manualSaves": true
+      },
+      "lastRank": 2,
+      "manualFollowups": [
+        "Resolve the initial Reflex saves manually: apply the printed speed penalty and off-guard on failure, ending when the creature leaves or its next turn ends. Rank 3+ area and range heightening are not automated."
+      ]
     }
   ]
 }
