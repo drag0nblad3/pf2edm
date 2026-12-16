@@ -1,3 +1,4 @@
+import {kineticAuraDamageDefenses} from './kineticistAuraJunctions';
 import {ongoingSelfishnessResistance} from '../progression/champion';
 import {innerFireResistance} from '../combat/monkFeatRules';
 import {activeClassStance} from '../../earlyClassFeatures';
@@ -47,6 +48,7 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const energy=energyDefenses(target);
   const persistentTypes=new Set(extra?.persistentRecovery?.filter(c=>c.name==='Persistent Damage'&&target.conditions.some(k=>k.name===c.name&&k.sourceId===c.sourceId&&k.applicationId===c.applicationId&&k.damageType===c.damageType&&k.damageFormula===c.damageFormula)).map(c=>canonicalDamageType(c.damageType??'bleed'))??[]);
   const persistentResistances=[...persistentTypes].flatMap(type=>{const value=Math.max(timedPersistentDamageResistance(target.conditions,type),wornPersistentResistance(target));return value?[{type,value}]:[];});
+  const kineticAura=extra?.auraTileMap?kineticAuraDamageDefenses(prev,target,source,extra.damageSource,extra.auraTileMap,direct):{weaknesses:[],resistances:[]};
   const originTraits=direct?[...(source&&source.id!==target.id?source.traits??[]:[]),...(effectTraits??[])]:[];
   const originResistances=kineticistOriginResistances(target,originTraits,extra?.packets?.map(p=>p.type)??[damageType]);
   // Spell resistance is an alternative to existing resistance, not a pre-IWR damage cut.
@@ -55,8 +57,8 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   const wornContext=wornContextualResistances(target,source,{alchemicalSplash:extra?.alchemicalSplash,direct,damageType:firstType});
   const reacted={...target,
     ...(curse.suppressed.length?{immunities:(target.immunities??[]).filter(i=>!curse.suppressed.includes(i.toLowerCase()))}:{}),
-    weaknesses:[...(target.weaknesses??[]),...curseWeak,...energy.weaknesses],
-    resistances:[...kept(extra?.aquaticResistance===true?[{type:'acid',value:5},{type:'fire',value:5}]:[]),...kept(target.resistances),...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),...kept(cascadeResistances),...kept(wornContext),
+    weaknesses:[...(target.weaknesses??[]),...curseWeak,...energy.weaknesses,...kineticAura.weaknesses],
+    resistances:[...kept(extra?.aquaticResistance===true?[{type:'acid',value:5},{type:'fire',value:5}]:[]),...kept(target.resistances),...kept(levelSixResistances(target)),...kept(energy.resistances),...kept(persistentResistances),...kept(innovationArmorResistances(target,hasSuccessfulOverdrive(target))),...kept(originResistances),...kept(kineticAura.resistances),...kept(cascadeResistances),...kept(wornContext),
     ...(skin?[skin]:[]),
     ...(dragonResistance?[dragonResistance]:[]),
     ...(Number.isSafeInteger(reactionResistance)&&reactionResistance!>0?[{type:'all',value:reactionResistance!}]:[]),
