@@ -10,7 +10,10 @@ import {getEffectiveAC} from '../combat/armorClass';
 import {applyCombatDamage} from './combatDamage';
 import {dieRollerFromRandom} from '../resolution/checks';
 import {submergedWaterFootprint} from '../combat/waterMovement';
-import {isRecord} from '../core/predicates';
+import {equalJson,isJson,isRecord} from '../core/predicates';
+import {settleForcedTerrainContacts} from './forcedTerrainContacts';
+import {checkedDie,type DieRoller} from '../resolution/checks';
+import type {Json} from '../core/contracts';
 
 /**
  * Choice-dependent critical specialization effects (Player Core):
@@ -69,16 +72,32 @@ function attempt(state:readonly Combatant[],change:StateChange,targetId:string){
  if(!a||!w||typeof d.instanceId!=='string'||!spell&&!a.weaponAttemptsThisTurn?.some(h=>h.id===d.instanceId+':strike.attempt'&&h.weaponId===w.id&&h.targetId===targetId&&h.outcome==='criticalSuccess'))throw Error('Invalid critical specialization receipt');
  return {a,w};
 }
-function push(state:readonly Combatant[],actorId:string,targetId:string,p:NonNullable<CriticalFollowup['push']>,g:StrikeGeometry){
- return settleRadialForcedMovement(state,actorId,targetId,{direction:'away',feet:p.feet},g.encounter,g.tileMap,{...(p.vector?{vector:p.vector}:{}),hazardsDisabled:false});
+function push(state:readonly Combatant[],actorId:string,targetId:string,p:NonNullable<CriticalFollowup['push']>,g:StrikeGeometry,roll:DieRoller){
+ const result=settleRadialForcedMovement(state,actorId,targetId,{direction:'away',feet:p.feet},g.encounter,g.tileMap,{...(p.vector?{vector:p.vector}:{}),hazardsDisabled:false});
+ const path=result.path??[];
+ if(result.status!=='moved'||!state.some(c=>c.temporaryTerrain?.some(z=>z.damage)))return {...result,path,hits:[]};
+ // The same forced-path contact owner used by native movement leaves.
+ // It stops traversal when damage defeats the moved creature.
+ const settled=settleForcedTerrainContacts(state,targetId,path,g,roll);
+ return settled.hits.length?{...result,...settled}:{...result,path,hits:[]};
 }
+const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid critical push evidence');return v;};
 export function applyCriticalFollowupChange(state:readonly Combatant[],change:StateChange,g:StrikeGeometry):Combatant[]{
  const d=change.data;
  if(change.type===CRITICAL_PUSH){
   const {a,w}=attempt(state,change,change.entityId),spec=getCritSpecDescription(w.group);
   const vector=Array.isArray(d.vector)?[Number(d.vector[0]),Number(d.vector[1])] as const:undefined;
   if(!spec.pushFt||typeof d.feet!=='number'||d.feet>spec.pushFt||vector&&w.group!=='polearm')throw Error('Invalid critical push receipt');
-  const result=push(state,a.id,change.entityId,{feet:d.feet,...(vector?{vector}:{})},g);
+  const evidence=d.terrain;
+  if(evidence!==undefined&&(!isRecord(evidence)||!Array.isArray(evidence.dice)))throw Error('Invalid critical push terrain evidence');
+  const dice=isRecord(evidence)&&Array.isArray(evidence.dice)?evidence.dice:[];
+  let index=0;
+  const result=push(state,a.id,change.entityId,{feet:d.feet,...(vector?{vector}:{})},g,sides=>{
+   const die=dice[index++];
+   if(!isRecord(die)||die.sides!==sides||typeof die.value!=='number')throw Error('Invalid critical push terrain die');
+   return checkedDie(()=>Number(die.value),sides);
+  });
+  if(index!==dice.length||(result.hits.length>0)!==(evidence!==undefined)||evidence!==undefined&&!equalJson(json({path:result.path,dice,hits:result.hits}),evidence))throw Error('Critical push terrain receipt mismatch');
   const t=result.state.find(c=>c.id===change.entityId);
   if(result.distanceFt!==d.distanceFt||t?.x!==d.x||t?.y!==d.y)throw Error('Critical push receipt mismatch');
   return result.state;
@@ -102,10 +121,15 @@ export function settleCriticalFollowup(state:readonly Combatant[],instance:Actio
  const base={transactionId:instance.rootId,actorId:instance.actorId,actionId:'critical-specialization',instance};
  if(!a||!w)return {state:[...state],changes,events};
  if(f.push&&t&&!t.defeated){
-  const result=push(state,a.id,t.id,f.push,g);
+  const dice:{sides:number;value:number}[]=[],roll=dieRollerFromRandom(random);
+  const result=push(state,a.id,t.id,f.push,g,sides=>{const value=checkedDie(roll,sides);dice.push({sides,value});return value;});
   const moved=result.state.find(c=>c.id===t.id);
   if(result.status==='moved'&&moved){
-   changes.push({id:instance.id+':critical-push',type:CRITICAL_PUSH,entityId:t.id,source,data:{...marker,actorId:a.id,instanceId:instance.id,weaponId:w.id,feet:f.push.feet,...(f.push.vector?{vector:[...f.push.vector]}:{}),distanceFt:result.distanceFt,x:moved.x,y:moved.y}});
+   changes.push({id:instance.id+':critical-push',type:CRITICAL_PUSH,entityId:t.id,source,data:{...marker,actorId:a.id,instanceId:instance.id,weaponId:w.id,feet:f.push.feet,...(f.push.vector?{vector:[...f.push.vector]}:{}),distanceFt:result.distanceFt,x:moved.x,y:moved.y,...(result.hits.length?{terrain:json({path:result.path,dice,hits:result.hits})}:{})}});
+   for(const [index,hit] of result.hits.entries()){
+    if(hit.check)events.push({...base,id:instance.id+':critical-push:terrain-save:'+index,type:'check.degree',targetIds:[t.id],data:{...hit.check,grantId:hit.grantId}});
+    events.push({...base,id:instance.id+':critical-push:terrain-damage:'+index,type:'damage.after',targetIds:[t.id],data:{amount:hit.amount,hpLost:hit.hpLost,damageType:hit.damageType,grantId:hit.grantId}});
+   }
    return {state:result.state,changes,events};
   }
   return {state:[...state],changes,events};
@@ -117,8 +141,4 @@ export function settleCriticalFollowup(state:readonly Combatant[],instance:Actio
  changes.push({id:instance.id+':critical-axe',type:CRITICAL_AXE,entityId:victim.id,source,data:{...marker,actorId:a.id,instanceId:instance.id,weaponId:w.id,primaryId:targetId,amount:f.axe.amount,attackTotal:f.axe.attackTotal,recoveryDice}});
  events.push({...base,id:instance.id+':critical-axe:after',type:'damage.after',targetIds:[victim.id],data:{amount:result.damage,hpLost:result.hpDamage,damageType:w.damageType,group:w.group}});
  return {state:result.state,changes,events};
-}
-/** Forced movement through damaging temporary terrain needs the shared terrain-contact receipts; fail closed. */
-export function criticalFollowupIssue(state:readonly Combatant[],w:WeaponAttack):string|undefined{
- return getCritSpecDescription(w.group).pushFt&&state.some(c=>c.temporaryTerrain?.some(z=>z.damage))?'Critical push through damaging terrain not migrated':undefined;
 }

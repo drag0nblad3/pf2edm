@@ -58,7 +58,7 @@ import {weaponTurnId,countsAsWeaponStrike,strikeDamageType} from './weaponHistor
 import {hasActionGrant} from '../imports/actionGrants';
 import {scopedModifierValue} from '../imports/scopedModifiers';
 import {criticalSpecializationActive,criticalSpecializationSupported,planCriticalSpecialization} from './criticalSpecialization';
-import {criticalChoice,criticalFollowupIssue,planCriticalFollowup,type CriticalSpecializationChoice} from './criticalSpecializationFollowups';
+import {criticalChoice,planCriticalFollowup,type CriticalSpecializationChoice} from './criticalSpecializationFollowups';
 import type {Combatant,WeaponAttack,DamagePacket,DamageComponent,ConditionInstance} from '../../../types/pf2e';
 import type {ActionInstance,RuleContext,Json,RuleEvent,RuleSource,StateChange,RandomSource} from '../core/contracts';
 import {getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition} from '../../combatEngine';
@@ -204,7 +204,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
    t,
    geometry
  )||a.hasCritSpecialization||w.attackEffects?.length))return ['Force Fling requires a source-owned one-handed weapon, valid grip and target within 15 feet; specialized weapon riders require migration'];
- const legality=validateStrike(a,t,w,state,geometry.tileMap,cost,mode==='ordinary'&&actionId===STRIKE,retaliation?Math.max(0,creatureDistanceFt(a,t)):actionId===LUNGE_STRIKE?5:0,actionId===FORCE_FLING?15:undefined);
+ const legality=validateStrike(a,t,w,state,geometry.tileMap,cost,mode==='ordinary'&&actionId===STRIKE,retaliation?Math.max(0,creatureDistanceFt(a,t)):actionId===LUNGE_STRIKE?5:0,actionId===FORCE_FLING?15:undefined,geometry.nowSeconds);
  if(!legality.allowed)return [legality.reason];
  if(mode!=='reaction'&&!actsOnOwnerTurn(a,geometry.turnOwnerId)){
   const owner=state.find(c=>c.id===geometry.turnOwnerId);
@@ -215,7 +215,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(w.attackEffects?.length&&ownedStrikeSaveRider(a,w)?.failurePenalty&&
    (!Number.isSafeInteger(geometry.nowSeconds)||geometry.nowSeconds!<0||!planStrikeSaveRider(a,w,geometry)))return ['Missing published penalty placement or clock'];
  const riderCovered=!!geometry.reviewedStrikeRiders&&mode==='ordinary'&&actionId===STRIKE&&!geometry.legacyDynamicStrike&&!geometry.reviewedAuras&&!geometry.defensiveWindows&&!geometry.outcomeWindows&&geometry.reviewedStrikeRiders.supports(state,a,w,t);
- if(strikeWeaponEffectIssue(a,w,riderCovered||!!planStrikeAffliction(a,w,t,geometry,mode,actionId))||!criticalSpecializationSupported(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard)||criticalFollowupIssue(state,w))return ['On-hit or critical specialization not migrated'];
+ if(strikeWeaponEffectIssue(a,w,riderCovered||!!planStrikeAffliction(a,w,t,geometry,mode,actionId))||!criticalSpecializationSupported(a,w,t,getEffectiveAC(t,a,[...state],geometry.tileMap,{ranged:w.isRanged}).isOffGuard))return ['On-hit or critical specialization not migrated'];
  if(w.isRanged&&!springTrapActive(
    a,
    geometry.turnOwnerId,
@@ -342,7 +342,7 @@ export function resolvePilotStrike(
   !dc.targetIds.includes(targetId)))throw Error('Ephemeral AC context does not match current Strike');
  const defensiveProjected=defense?projectEphemeralModifiers(defense.context,defense.occurrences):{modifiers:[],appliedIds:[]};
  const sure=hasCondition(attacker,'Sure Strike');
- const vis=getStrikeVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,weapon.isRanged);
+ const vis=getStrikeVisibilityState(attacker,target,geometry.encounter,geometry.tileMap,combatLightsForState(geometry.lightSources,state),geometry.darknessZones,weapon.isRanged,false,geometry.nowSeconds);
  if(vis.flatCheckDC>0&&!sure&&!(aim&&vis.state==='concealed')&&!shootingStarIgnoresConcealment(readState,target.id,vis)){
    const flat=resolveFlatCheck(vis.flatCheckDC,roll);
    if(!flat.success){

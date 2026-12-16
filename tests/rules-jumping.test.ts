@@ -97,3 +97,20 @@ assert.equal(longJumpDistance(wingedKobold,9,'failure'),15);
 assert.equal(horizontalLeapDistance({...wingedKobold,feats:[...wingedKobold.feats,{name:'Powerful Leap'} as NonNullable<Combatant['feats']>[number]]}),15);
 assert.equal(horizontalLeapDistance({...wingedKobold,level:4}),10);
 assert.equal(longJumpDistance({...wingedKobold,playerAncestry:'Human'},15,'success'),15);
+
+import {activateCompiledEffect,emptyCompiledEffects,type CompiledEffectDefinition} from '../src/lib/rules/effects/compiledEffects';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+{
+ const source={id:'spell-effects:movement-clock-fixture',name:'Timed speed',kind:'spell' as const,origin:'test'};
+ const def:CompiledEffectDefinition={source,duration:{kind:'origin-start-or-elapsed',seconds:60,rounds:10},members:[{id:source.id+'/rule:0',kind:'modifier',selectors:['land-speed'],type:'status',value:10,predicate:{all:[]},requiresEffectTraits:false}]};
+ const mover={...actor,compiledEffects:activateCompiledEffect(emptyCompiledEffects(),def,{id:'carried-speed',originId:'departed-caster',recipientId:actor.id,clock:{kind:'elapsed',nowSeconds:100}})};
+ assert.equal(movementAllowanceFt(mover,[mover],'stride',undefined,5,159),35);
+ assert.equal(movementAllowanceFt(mover,[mover],'stride',undefined,5,160),25);
+ assert.equal(movementAllowanceFt(mover,[mover],'stride'),25);
+ assert.equal(horizontalLeapDistance(mover,159),20);
+ assert.equal(horizontalLeapDistance(mover,160),15);
+ assert.equal(jumpCells(mover,'leap',enc,tiles,[mover],false,159).has('5,1'),true);
+ assert.equal(jumpCells(mover,'leap',enc,tiles,[mover],false,160).has('5,1'),false);
+ assert.equal(computeReachableCells(mover,enc,tiles,[mover],'stride',undefined,false,undefined,5,159).has('8,1'),true);
+ assert.equal(computeReachableCells(mover,enc,tiles,[mover],'stride',undefined,false,undefined,5,160).has('8,1'),false);
+}

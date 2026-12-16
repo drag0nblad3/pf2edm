@@ -191,7 +191,7 @@ import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 for(const name of ['Heal','Harm']){
  const spell=resolvePrimitiveSpell(name,1,'divine',6);
  const feat={...classifyImportedFeat('Selective Energy','Class',6),publishedFeatSourceId:SELECTIVE_ENERGY};
- const caster={...spellHero,level:6,heroPoints:0,actionsRemaining:3,feats:[feat],conditions:[],currentHp:5,maxHp:40,voidHealing:false,spellcasters:[{...directCaster,tradition:'divine' as const,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const caster={...spellHero,level:6,heroPoints:0,actionsRemaining:3,feats:[feat],conditions:[],currentHp:5,maxHp:40,voidHealing:false,saves:{fortitude:0,reflex:0,will:0},traits:['humanoid'],resistances:[],weaknesses:[],immunities:[],spellcasters:[{...directCaster,tradition:'divine' as const,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
  const ally={...saveEnemy,id:'selective-ally',side:'pc' as const,x:caster.x+1,y:caster.y,currentHp:5,maxHp:40,voidHealing:false,conditions:[],traits:[],resistances:[],weaknesses:[],immunities:[]};
  const enemy={...ally,id:'selective-enemy',side:'enemy' as const,x:caster.x,y:caster.y+1,voidHealing:true};
  const state=[caster,ally,enemy],option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
@@ -204,7 +204,7 @@ for(const name of ['Heal','Harm']){
  const request=compiledEmanationSpellRequest('selective-'+name,selection,state,option.spell,spellGeometry,[ally.id])!;
  assert.ok(request);assert.ok(!request.targetIds.includes(ally.id));
  const initial=initialCombatantSnapshot(state);
- assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ const preview=previewCompiledEffectSpell(initial,request,spellGeometry);assert.ok(preview.allowed,`${name}: ${JSON.stringify(preview)}`);
  assert.equal(previewCompiledEffectSpell(initialCombatantSnapshot([{...caster,feats:[]},ally,enemy]),request,spellGeometry).allowed,false);
  const forged={...request,targetIds:[...request.targetIds,ally.id]};
  assert.equal(previewCompiledEffectSpell(initial,forged,spellGeometry).allowed,false);

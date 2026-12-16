@@ -70,13 +70,13 @@ return createMovementWindowHandler<Combatant[]>({
   canContinue:(state,invocation,next)=>{
     const actor=actorFor(state,invocation.action.context.actorId);
     if(!actor||!geometry||combatActionRestrictions(actor,{id:movementMode(invocation.action.definition.id),traits:['move']}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return false;
-    if(invocation.action.definition.id===FLY&&((reviewedFlySpeed(actor)===undefined&&!gustingFlightChild(actor,invocation))||!movementTurnAllowed(state,actor,geometry,'fly')||
+    if(invocation.action.definition.id===FLY&&((reviewedFlySpeed(actor,geometry.strike?.nowSeconds??geometry.nowSeconds)===undefined&&!gustingFlightChild(actor,invocation))||!movementTurnAllowed(state,actor,geometry,'fly')||
       actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
     if(invocation.action.definition.id===SWIM&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||hasCondition(actor,'Flying')))return false;
     const mode=movementMode(invocation.action.definition.id);
     if(mode==='climb'&&constructClimbSpeed(actor)!==undefined&&!ownedConstructClimb(state,actor,geometry.strike?.turnOwnerId))return false;
-    if(mode==='leap'||mode==='quick_jump'||mode==='long_jump')return jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true).has(tileKey(next.x,next.y));
+    if(mode==='leap'||mode==='quick_jump'||mode==='long_jump')return jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true,geometry.strike?.nowSeconds??geometry.nowSeconds).has(tileKey(next.x,next.y));
     const followers=new Set(clingingFollowers(actor,state).map(a=>a.id));
     if(!clingingStepFits(actor,actor,next,state,geometry.encounter,geometry.tileMap))return false;
     const projected={...actor,...next};
@@ -98,7 +98,7 @@ return createMovementWindowHandler<Combatant[]>({
     if(!actor||!geometry)return null;
     const mode=movementMode(invocation.action.definition.id);
     if(mode==='leap'||mode==='quick_jump'||mode==='long_jump'){
-      const cell=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true).get(tileKey(to.x,to.y));
+      const cell=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true,geometry.strike?.nowSeconds??geometry.nowSeconds).get(tileKey(to.x,to.y));
       return cell?{spentFt:cell.cost,ruggedUsed:false}:null;
     }
     const baseProfile=movementTraversalProfile(actor,mode,state,geometry.encounter,geometry.tileMap);
@@ -108,7 +108,7 @@ return createMovementWindowHandler<Combatant[]>({
     const followerIds=new Set(clingingFollowers(actor,state).map(a=>a.id));
     const foes=blockingMovementEnemies(actor,to,state).filter(c=>!followerIds.has(c.id));
     const gusting=mode==='fly'&&gustingFlightChild(actor,invocation);
-    const ordinaryAllowance=movementAllowanceFt(actor,state,mode,mode==='fly'?(gusting?10:reviewedFlySpeed(actor)):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance);
+    const ordinaryAllowance=movementAllowanceFt(actor,state,mode,mode==='fly'?(gusting?10:reviewedFlySpeed(actor,geometry.strike?.nowSeconds??geometry.nowSeconds)):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance,geometry.strike?.nowSeconds??geometry.nowSeconds);
     const allowance=gusting||mode==='stride'&&invocation.action.context.instance?.mode==='subordinate'&&invocation.action.context.parentActionId==='activity:fan-dancer-feint'?Math.min(10,ordinaryAllowance):ordinaryAllowance;
     const waived=mode==='tumble'&&(scamperUnderfoot(actor)||!!ownedArchetypeGrant(actor,'acrobat')&&progress.tumbleTerrainWaived!==false);
     const rawRoute=invocation.action.context.facts['movement.path'];
@@ -141,7 +141,7 @@ return createMovementWindowHandler<Combatant[]>({
   start:(state,invocation)=>startSpecialMovement(state,invocation),
   beforeStep:(state,invocation,from,to,index,path,random,progress)=>{
     if(path.kind==='jump'&&geometry)return resolveJumpStep(state,invocation,to,geometry,random);
-    const special=beforeSpecialMovementStep(state,invocation,from,to,index,random,ladderClimbDc(path,geometry?.tileMap),()=>geometry?.strike?combatEffectClock(state,geometry.strike):undefined);
+    const special=beforeSpecialMovementStep(state,invocation,from,to,index,random,ladderClimbDc(path,geometry?.tileMap),()=>geometry?.strike?combatEffectClock(state,geometry.strike):{nowSeconds:geometry?.nowSeconds});
     if(special.status==='disrupted')return special;
     const balance=beforeTerrainBalance(state,invocation,from,to,index,random,geometry,progress,movementMode(invocation.action.definition.id));
     return balance?{...special,...balance,changes:[...special.changes,...balance.changes],events:[...special.events,...balance.events]}:special;

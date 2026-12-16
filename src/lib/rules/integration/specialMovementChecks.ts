@@ -63,9 +63,10 @@ export function beforeSpecialMovementStep(state:readonly Combatant[],i:EffectInv
  if(!tumble&&!climb)return result();
  const skill=tumble?'acrobatics':'athletics',dc=tumble?tumbleThroughDC(foe!):climbDc;
  const assured=i.action.context.facts['movement.assured']===true;
- const speed=climb?movementAllowanceFt(actor,state,'stride'):0;
+ const nowSeconds=checkClock?.()?.nowSeconds;
+  const speed=climb?movementAllowanceFt(actor,state,'stride',undefined,5,nowSeconds):0;
  // Ordinary modeled surfaces do not require a check from a creature with an acquired climb Speed.
- if(climb&&(reviewedClimbSpeed(actor)!==undefined||classFeatAthleteSpeedFraction(actor)!==undefined))return {...result(),budgetFt:movementAllowanceFt(actor,state,'climb')};
+ if(climb&&(reviewedClimbSpeed(actor)!==undefined||classFeatAthleteSpeedFraction(actor)!==undefined))return {...result(),budgetFt:movementAllowanceFt(actor,state,'climb',undefined,5,nowSeconds)};
  if(climb&&!assured&&skillMovementHasFullSpeed(actor,'climb'))return {...result(),budgetFt:speed};
  const fixed=assured?resolveSkillAssurance(actor,skill,dc):undefined;
  if(assured&&!fixed)return result([],[],true);
@@ -98,8 +99,8 @@ export function resolveJumpStep(state:readonly Combatant[],i:EffectInvocation,to
  const natural=fixed?10:dieRollerFromRandom(random)(20);
  const total=fixed?.total??natural+resolveCombatSkillCheck(actor,'athletics',[{source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},...staffAcrobatJumpModifiers(actor)],'rolled-skill','long-jump',undefined,geometry.strike?combatEffectClock(state,geometry.strike):undefined).total;
  const degree=fixed?.degree??evaluateCheckDegree(natural,total,dc);
- const cells=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured),requested=cells.get(tileKey(to.x,to.y));
- const landing=requested?chooseJumpLanding(cells,requested,longJumpDistance(actor,total,degree)):undefined;
+ const cells=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,assured,geometry.strike?.nowSeconds??geometry.nowSeconds),requested=cells.get(tileKey(to.x,to.y));
+ const landing=requested?chooseJumpLanding(cells,requested,longJumpDistance(actor,total,degree,geometry.strike?.nowSeconds??geometry.nowSeconds)):undefined;
  const changes=[mutation(i,'jump-check','movement.skill-result',{degree,assured,swash:false})];
  const events=[checkEvent(i,'jump-check:event',{kind:'movement-skill',label:mode==='quick_jump'?'Quick Jump · Long Jump':'Long Jump',degree,total,dc,natural,assured,landingFt:landing?.cell.cost??0})];
  const prone=degree==='criticalFailure'?[mutation(i,'jump-prone','movement.landing-prone',{})]:[];
@@ -121,7 +122,7 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
  if(assured&&fixed===undefined)return result([],[],true);
  const natural=fixed===undefined?dieRollerFromRandom(random)(20):10,seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
  const rows=unseen.map(foe=>{
-   const shelter={cover:getEffectiveAC(seen,foe,[...state],geometry.tileMap,{ranged:true}).coverBonus,concealed:getTargetVisibilityState(foe,seen,geometry.encounter,geometry.tileMap,geometry.strike!.lightSources,geometry.strike!.darknessZones,false,true).state!=='observed'};
+   const shelter={cover:getEffectiveAC(seen,foe,[...state],geometry.tileMap,{ranged:true}).coverBonus,concealed:getTargetVisibilityState(foe,seen,geometry.encounter,geometry.tileMap,geometry.strike!.lightSources,geometry.strike!.darknessZones,false,true,geometry.strike!.nowSeconds).state!=='observed'};
    const defense=wornPerceptionDefense(foe,'sneak'),dc=resolveCombatPerceptionDC(foe,actor.id,defense.candidates).dc;
    const extra=[{source:'Cover',type:'circumstance' as const,value:defense.suppressSneakCover?0:coverStealthBonus(shelter)},...ancestryStealthActionModifiers(actor,'sneak'),{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)}];
    const stealthExtra=[...extra,...(ownedArchetypeGrant(actor,'petalStep')?[{source:'Petal Step',type:'circumstance' as const,value:1}]:[])];

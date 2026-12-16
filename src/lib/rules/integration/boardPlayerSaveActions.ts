@@ -14,6 +14,7 @@ interface Ports {
  turnOwner:Combatant|undefined;
  combatants:Combatant[];
  round:number;
+ nowSeconds?:number;
  encounter:CombatEncounterData;
  tileMap:Map<string,GridTile>;
  lightSources:MapLightSource[];
@@ -27,7 +28,7 @@ interface Ports {
 }
 /** Native-first routing; legacy only if preflight cannot represent the live
  * reaction/geometry/state. This compatibility bridge is a removal target. */
-export function createBoardPlayerSaveActions({activeCombatant,turnOwner,combatants,round,encounter,tileMap,lightSources,darknessZones,blocked,tryNativeAbility,setCombatants,setReachSpellActive,applyDamageToCombatant,pushLog}:Ports){
+export function createBoardPlayerSaveActions({activeCombatant,turnOwner,combatants,round,nowSeconds,encounter,tileMap,lightSources,darknessZones,blocked,tryNativeAbility,setCombatants,setReachSpellActive,applyDamageToCombatant,pushLog}:Ports){
   const resolveDragonbloodBreath=(aim:{x:number;y:number})=>{
     if(!activeCombatant||!turnOwner||blocked())return;
     if(activeCombatant.eidolonFeatureSourceId===DRAGON_EIDOLON){
@@ -46,7 +47,7 @@ export function createBoardPlayerSaveActions({activeCombatant,turnOwner,combatan
     const notes:string[]=[];
     for(const item of plan.targets){
       const foe=combatants.find(c=>c.id===item.id);if(!foe)continue;
-      const save=resolveRolledEffectSave(foe,plan.spec.save,rollD20(),plan.spec.dc,plan.spec.traits,[{source:'area:cover',type:'circumstance',value:item.cover}],activeCombatant.traits);
+      const save=resolveRolledEffectSave(foe,plan.spec.save,rollD20(),plan.spec.dc,plan.spec.traits,[{source:'area:cover',type:'circumstance',value:item.cover}],activeCombatant.traits,{effectClock:{nowSeconds}});
       const amount=basicDamage(damage,save.degree);
       if(amount>0)applyDamageToCombatant(foe.id,amount,plan.spec.damageType,save.degree==='criticalFailure','Breath of the Dragon',{magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
       notes.push(foe.name+' '+degreeLabel(save.degree)+' ('+amount+')');
@@ -59,10 +60,10 @@ export function createBoardPlayerSaveActions({activeCombatant,turnOwner,combatan
     const plan=run(combatants);if(!plan)return;
     if(tryNativeAbility({kind:'psi',mode,targetId:selectedTarget.id}))return;
     setCombatants(prev=>run(prev)?.state??prev);setReachSpellActive(false);
-    const visibility=getTargetVisibilityState(activeCombatant,selectedTarget,encounter,tileMap,lightSources,darknessZones);
+    const visibility=getTargetVisibilityState(activeCombatant,selectedTarget,encounter,tileMap,lightSources,darknessZones,false,false,nowSeconds);
     if(visibility.flatCheckDC&&rollD20()<visibility.flatCheckDC){pushLog({actorName:activeCombatant.name,side:'pc',action:'Psi Burst',detail:'Targeting flat check failed.'});return;}
     if(mode==='mental'&&selectedTarget.immunities?.some(i=>i.toLowerCase()==='mental')){pushLog({actorName:activeCombatant.name,side:'pc',action:'Psi Burst',detail:selectedTarget.name+' is immune to mental effects.'});return;}
-    const save=resolveRolledEffectSave(selectedTarget,plan.save,rollD20(),plan.dc,plan.traits);
+    const save=resolveRolledEffectSave(selectedTarget,plan.save,rollD20(),plan.dc,plan.traits,[],activeCombatant.traits,{effectClock:{nowSeconds}});
     const amount=basicDamage(rollFormula(plan.dice+'d4').total,save.degree);
     if(amount>0)applyDamageToCombatant(selectedTarget.id,amount,plan.damageType,save.degree==='criticalFailure','Psi Burst',{magical:true,attackerId:activeCombatant.id,damageSource:{magical:true,ghostTouch:false}});
     pushLog({actorName:activeCombatant.name,side:'pc',action:'Psi Burst',detail:selectedTarget.name+' '+degreeLabel(save.degree)+' vs '+plan.save+' DC '+plan.dc+'; '+amount+' '+mode+' damage.',degree:save.degree});

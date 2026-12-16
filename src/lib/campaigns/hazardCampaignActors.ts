@@ -12,14 +12,14 @@ import {hazardPartyLevel} from './hazardRewards';
 export function hazardCompanionRosterAllowed(party:readonly CharacterSheet[],policy?:'wait-outside'){
  return !party.some(pc=>pc.companions?.some(c=>policy!=='wait-outside'||c.kind==='eidolon'));
 }
-export function projectHazardCampaignActors(p:SavedSessionProgress,party:readonly CharacterSheet[],position:(pc:CharacterSheet,i:number)=>{x:number;y:number;zFt:number},companionPolicy?:'wait-outside'){
+export function projectHazardCampaignActors(p:SavedSessionProgress,party:readonly CharacterSheet[],position:(pc:CharacterSheet,i:number)=>{x:number;y:number;zFt:number},companionPolicy?:'wait-outside',nowSeconds?:number,scope:'defense'|'routine'='defense'){
  // Only a caller with an explicit isolated approach may leave independent
  // companions off the encounter board. Other hazard owners retain the full
  // roster guard. Eidolons require shared-pool settlement even in this mode.
  if(!p.restClock||party.length>8||hazardPartyLevel(p,party)===undefined||!hazardCompanionRosterAllowed(party,companionPolicy))return;
  const actors:Combatant[]=[];
  for(const [i,pc] of party.entries()){
-  const a=ordinaryHazardActor(p,pc);
+  const a=ordinaryHazardActor(p,pc,nowSeconds,scope);
   const size=defaultAncestrySize(pc.ancestry);
   if(!a||!['Tiny','Small','Medium'].includes(size))return;
   actors.push({...a.actor,...position(pc,i),size,

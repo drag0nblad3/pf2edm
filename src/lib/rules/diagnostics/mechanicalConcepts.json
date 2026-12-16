@@ -2107,6 +2107,53 @@
     ]
   },
   {
+    "id": "damage.persistent-speed-penalty",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/conditionDependencies.ts",
+      "symbol": "conditionOwnedSpeedModifiers"
+    },
+    "testCandidate": "tests/rules-atomic-strike.primitive-spell-area.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/core/primitiveGroupedDamageContract.mjs: a grouped persistent packet may carry a reviewed speedPenaltyFt",
+      "src/lib/rules/integration/combatDamage.ts: the source-owned Persistent Damage grant keeps the penalty as conditionSpeedPenaltyFt",
+      "src/lib/rules/combat/reachability.ts: every Speed reads it as a status penalty for as long as that persistent damage lasts",
+      "scripts/primitive-spell-grouped.mjs: Acid Grip publishes the rider from its source text"
+    ]
+  },
+  {
+    "id": "movement.forced-chosen-direction",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/compendium/primitiveDirectionChoice.ts",
+      "symbol": "lowerChosenDirection"
+    },
+    "testCandidate": "tests/rules-atomic-strike.primitive-spell-area.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/core/primitiveMovementContracts.mjs: an unlowered direction 'chosen' compiles for review; a lowered grid vector binds",
+      "src/lib/rules/integration/primitiveSpellProfile.ts: the cast choice lowers the direction (or drops the push) before binding",
+      "src/lib/rules/integration/nativePrimitiveForcedMovement.ts: the vector settles through settleRadialForcedMovement",
+      "src/components/CombatBoardSpellTab.tsx: the board offers the directions as the ordinary cast choice",
+      "scripts/campaign-sim/spells.ts: the playthrough pushes away from the caster"
+    ]
+  },
+  {
+    "id": "effect.sustained-area-repeat",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/terrainSustain.ts",
+      "symbol": "createSustainTerrainHandler"
+    },
+    "testCandidate": "tests/rules-atomic-strike.primitive-spell-area.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/core/primitiveSourceContracts.mjs: effect.terrain-zone accepts a sustained cast-area clock with a 'sustain' damage trigger",
+      "src/lib/rules/integration/temporaryBattlefieldTerrain.ts: the grant carries a Sustain window advanced at the owner's turn boundaries and checked in checkpoint history",
+      "src/lib/rules/integration/basicCombatResolver.ts: basic:sustain-terrain renews the window and re-runs the basic save with one shared damage roll",
+      "src/components/CombatBoardActiveHeader.tsx: the board offers Sustain for the caster's sustained zones",
+      "src/lib/rules/integration/spellGreenlight.ts: the census probe previews the Sustain action after the cast"
+    ]
+  },
+  {
     "id": "effect.next-attack-fortune",
     "stage": "integrated",
     "implementation": {

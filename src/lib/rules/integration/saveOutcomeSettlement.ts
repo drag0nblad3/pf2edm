@@ -31,6 +31,8 @@ export interface SaveOutcomeSettlementContext {
  originKind?:'actor'|'environment';
  /** Stable transaction/application identity shared by all recipients. */
  applicationId?:string;
+ /** Shared across one effect's recipients (summoner/eidolon damage once). */
+ sharedPoolEffect?:string;
  targetId:string;
  turnOwnerId:string|undefined;
  /** Existing authoritative action clock, not inferred from the recipient. */
@@ -82,7 +84,7 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  const boneArmor=planDamageTriggeredRetaliation(state,context.targetId,packets,context.tileMap);
  const result=amount||outcome.persistent.length?applyCombatDamage([...state],{
    targetId:context.targetId,rawDamage:amount,damageType:context.fallbackDamageType,isCrit:context.criticalDamage,
-   extra:{nowSeconds:context.nowSeconds,aquaticResistance:!!context.tileMap&&submergedWaterFootprint(state.find(c=>c.id===context.targetId)!,context.tileMap),nonlethal:context.nonlethal,lifelinkOwnerId:protection?.lifelinkOwnerId,phaseFamiliarResistance:protection?.phaseFamiliarResistance,magicShieldHardness:protection?.magicShieldHardness,spell:context.spell,packets,persistent:outcome.persistent,persistentOrigin:environmental?undefined:origin,attackerId,magical:context.magical,damageSource:context.damageSource,boneArmor}
+   extra:{nowSeconds:context.nowSeconds,...(context.sharedPoolEffect?{sharedPoolEffect:context.sharedPoolEffect}:{}),aquaticResistance:!!context.tileMap&&submergedWaterFootprint(state.find(c=>c.id===context.targetId)!,context.tileMap),nonlethal:context.nonlethal,lifelinkOwnerId:protection?.lifelinkOwnerId,phaseFamiliarResistance:protection?.phaseFamiliarResistance,magicShieldHardness:protection?.magicShieldHardness,spell:context.spell,packets,persistent:outcome.persistent,persistentOrigin:environmental?undefined:origin,attackerId,magical:context.magical,damageSource:context.damageSource,boneArmor}
  },context.turnOwnerId,roll,directRegenerationDamageAuthority(context.regeneration,context.targetId,!!boneArmor)):{state:[...state],damage:0,hpDamage:0};
  const recipient=result.state.find(a=>a.id===context.targetId)!;
  const totals=new Map<ConditionInstance['name'],number>();
