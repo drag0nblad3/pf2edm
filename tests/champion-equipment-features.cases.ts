@@ -62,3 +62,27 @@ const crit=planStrikeDamage(divineActor,plain,dagger,[divineActor,plain],1,true,
 const reduced=planStrikeDamage(divineActor,defender,dagger,[divineActor,defender],1,true,false,false,undefined,sides=>sides);
 assert.equal(crit.baseDmg-reduced.baseDmg,4);
 assert.equal(planStrikeDamage(divineActor,defender,dagger,[divineActor,defender],1,false,false,false,undefined,sides=>sides).baseDmg,planStrikeDamage(divineActor,plain,dagger,[divineActor,plain],1,false,false,false,undefined,sides=>sides).baseDmg);
+
+import {WEAPON_CATALOG} from '../src/data/characterBuilder/equipment';
+import {resolveEquipmentReference} from '../src/lib/equipmentCompendium';
+import {championStartingWeaponAllowed} from '../src/lib/rules/progression/championDeity';
+// Every favored weapon in the current native deity roster has a builder profile.
+for(const god of CHAMPION_DEITIES)for(const favored of god.weapons){
+ const item=WEAPON_CATALOG.find(w=>w.id.replace(/_/g,'-')===favored);
+ assert.ok(item,`Missing favored weapon ${favored} for ${god.name}`);
+ if(favored==='fist')continue;
+ const source=resolveEquipmentReference(undefined,[item.name],'weapon');
+ assert.ok(source,`Missing equipment source for ${item.name}`);
+ assert.equal(source.category,item.category);
+ assert.equal(source.group,item.group);
+}
+const shizuru=CHAMPION_DEITIES.find(d=>d.name==='Shizuru')!;
+const katanaDraft={...base,championDeity:{deityId:shizuru.id,sanctification:'None' as const},primaryWeaponId:'katana',selectedFeats:[],attachCompanion:false};
+assert.equal(championStartingWeaponAllowed(katanaDraft,'katana'),true);
+assert.equal(championStartingWeaponAllowed(katanaDraft,'spiked_chain'),false);
+assert.equal(championStartingWeaponAllowed({...katanaDraft,className:'Fighter'},'katana'),false);
+assert.equal(championStartingWeaponAllowed({...katanaDraft,championDeity:{deityId:shizuru.id,sanctification:'Unholy'}},'katana'),false);
+const katanaOwner=buildCharacterSheetFromDraft(katanaDraft);
+assert.ok(katanaOwner.weapons.some(w=>w.id==='wpn-b-katana'&&w.damageDie===6));
+assert.deepEqual(deificWeaponIds(katanaOwner),[]); // martial weapon, no die increase
+assert.ok(!buildCharacterSheetFromDraft({...katanaDraft,championDeity:{deityId:deity.id,sanctification:'None'}}).weapons.some(w=>w.id==='wpn-b-katana'));
