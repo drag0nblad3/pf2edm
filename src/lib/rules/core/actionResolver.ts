@@ -271,6 +271,7 @@ export class ActionResolver<S> {
         : reject('decision-id-conflict', 'Decision ID reused with different input');
       if (checkRevision(snapshot, expectedRevision).length) return reject('stale-revision', 'State changed; use the current window');
       if (pending.windowId !== decision.windowId) return reject('stale-window', 'Response belongs to a different window');
+      if (decision.choiceId === null && pending.choices.some(c => c.decisionLabel !== undefined)) return reject('required-choice', 'Choose an offered action option');
       if (decision.choiceId !== null && !pending.choices.some(c => c.id === decision.choiceId)) return reject('invalid-choice', 'Choice was not offered by this window');
       if ((pending.rulesetVersion ?? 'rules-core-v1') !== this.rulesetVersion) return reject('ruleset-version-mismatch', 'Pending transaction belongs to a different ruleset version');
       const phase = pending.phase ?? 'start';

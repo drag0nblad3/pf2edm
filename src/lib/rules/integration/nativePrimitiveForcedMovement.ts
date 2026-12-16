@@ -14,10 +14,11 @@ const type='primitive.native-forced-movement';
 const exact=(v:unknown,keys:string[]):v is Record<string,unknown>=>isRecord(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.hasOwn(v,k));
 const json=(v:unknown):Json=>{if(!isJson(v))throw Error('Invalid movement evidence');return v;};
 export interface NativeForcedMovementReview {ordinaryForcedMovement:true;reviewedEndpoint?:string}
+type RadialPolicy=SpellForcedMovement&{vector?:readonly [number,number]};
 type PathPolicy={pathBinding:'source-reviewed-route';endpoint:string};
 type RouteProvider=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource,endpoint:string)=>AuthoredForcedPath|undefined;
 type Eligible=(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource)=>boolean;
-function policy(v:unknown):SpellForcedMovement|PathPolicy|undefined{
+function policy(v:unknown):RadialPolicy|PathPolicy|undefined{
  if(exact(v,['recipient','pathBinding','endpoint'])&&v.recipient==='recipient'&&v.pathBinding==='source-reviewed-route'&&typeof v.endpoint==='string'&&/^[a-z][a-z0-9-]{0,63}$/.test(v.endpoint))return {pathBinding:v.pathBinding,endpoint:v.endpoint};
  // A caster-chosen grid direction is one of the eight unit steps, pushed away along it.
  const vector=isRecord(v)&&Array.isArray(v.vector)&&v.vector.length===2&&v.vector.every(x=>x===-1||x===0||x===1)&&(v.vector[0]!==0||v.vector[1]!==0)?[v.vector[0] as number,v.vector[1] as number] as const:undefined;
@@ -28,7 +29,7 @@ function policy(v:unknown):SpellForcedMovement|PathPolicy|undefined{
  * restraint and placement owners settle the path, without spending actions,
  * advancing voluntary movement counters or synthesizing triggers. */
 export function nativePrimitiveForcedMovement(lookup:(id:string)=>ActionDefinition|undefined,eligible:Eligible,g:Pick<StrikeGeometry,'encounter'|'tileMap'>&Partial<Pick<StrikeGeometry,'turnOwnerId'|'nowSeconds'>>,finishPaidArea=false,routeFor?:RouteProvider):{contract:PrimitiveNativeContract<Combatant[],NativeForcedMovementReview>;mutate:MutationPort<Combatant[]>}{
- function transition(state:readonly Combatant[],action:ActionDefinition,originId:string,recipientId:string,movement:SpellForcedMovement|PathPolicy,settling=false,roll?:DieRoller){
+ function transition(state:readonly Combatant[],action:ActionDefinition,originId:string,recipientId:string,movement:RadialPolicy|PathPolicy,settling=false,roll?:DieRoller){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
   const authored='pathBinding' in movement;
   if(!recipient||originId===recipientId||new Set(state.map(a=>a.id)).size!==state.length||

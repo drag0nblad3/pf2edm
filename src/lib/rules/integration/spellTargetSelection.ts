@@ -3,6 +3,7 @@ import { isSizeSpell } from '../combat/sizeEffects';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import type {Combatant,CombatEncounterData,GridTile,SpellEntry,SpellTargetCount} from '../../../types/pf2e';
 import {validateSpellPoint} from './spellTargeting';
+import {selectRecipientGroup} from '../core/recipientGroups';
 
 type TargetRuleSource=Pick<SpellEntry,'name'|'targetType'|'targetCount'|'isSpellAttack'>&Partial<Pick<SpellEntry,'publishedSpellSourceId'|'sourceBook'|'rank'|'ruleStatus'|'isInnate'|'isFocus'|'isCantrip'|'actions'>>;
 const positive=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>0;
@@ -30,19 +31,11 @@ type SelectionResult<T>= {ok:true;targets:T[]}|{ok:false;reason:'invalid-rule'|'
 export function resolveSpellTargetSelection<T extends Actor>(caster:Actor,spell:TargetRuleSource,requestedIds:readonly string[],actors:readonly T[],rangeFt:number,encounter:CombatEncounterData,tileMap:Map<string,GridTile>,partial=false):SelectionResult<T>{
  const rule=spellTargetCount(spell);
  if(!rule||validateSpellTargetCount(spell))return {ok:false,reason:'invalid-rule'};
- if(requestedIds.length>rule.max||(!partial&&requestedIds.length<rule.min))return {ok:false,reason:'invalid-count'};
- if(new Set(requestedIds).size!==requestedIds.length)return {ok:false,reason:'duplicate-target'};
- const targets:T[]=[];
- for(const id of requestedIds){
-   const matches=actors.filter(a=>a.id===id);
-   const target=matches[0];
-   if(matches.length!==1||!target||target.mergedFamiliar||target.defeated)return {ok:false,reason:'invalid-target'};
+ return selectRecipientGroup(actors,requestedIds,{min:rule.min,max:rule.max,partial,eligible:target=>{
+   if(target.mergedFamiliar||target.defeated)return 'invalid-target';
    const sameFaction=(caster.side==='enemy')===(target.side==='enemy');
-   if(spell.targetType==='singleAlly'? !sameFaction : target.id===caster.id||sameFaction)return {ok:false,reason:'invalid-target'};
+   if(spell.targetType==='singleAlly'?!sameFaction:target.id===caster.id||sameFaction)return 'invalid-target';
    const point=validateSpellPoint(caster,target,rangeFt,encounter,tileMap);
-   if(!point.ok)return {ok:false,reason:point.reason};
-   if(rule.pairwiseWithinFt!==undefined&&targets.some(t=>creatureDistanceFt(t,target)>rule.pairwiseWithinFt!))return {ok:false,reason:'separation'};
-   targets.push(target);
- }
- return {ok:true,targets};
+   return point.ok?undefined:point.reason;
+ },...(rule.pairwiseWithinFt===undefined?{}:{compatible:(a:T,b:T)=>creatureDistanceFt(a,b)<=rule.pairwiseWithinFt!})});
 }

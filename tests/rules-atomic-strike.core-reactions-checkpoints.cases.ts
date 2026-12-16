@@ -1,5 +1,5 @@
 import { decodeEncounterCheckpoint, saveEncounterCheckpoint, loadEncounterCheckpoint, encounterCheckpointIdentity, type EncounterCheckpoint } from '../src/lib/rules/integration/encounterCheckpoint';
-import { pendingCombatPrompt, combatPromptDecision } from '../src/lib/rules/integration/combatPrompt';
+import { pendingCombatPrompt, combatPromptDecision, combatPromptTargetChoice } from '../src/lib/rules/integration/combatPrompt';
 import assert from 'node:assert/strict';
 import type { Combatant, WeaponAttack, CombatEncounterData } from '../src/types/pf2e';
 import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction, moveRequest, updateLegacyCombatants } from '../src/lib/rules/integration/basicCombatActions';
@@ -234,4 +234,38 @@ runExtendedStrikeCases({hero,enemy,sword,tileMap,geometry,blocker,defensiveGeome
   const attempt=dispatchCombatAction(initialCombatantSnapshot([enemy,unavailable]),incoming,0,defensiveGeometry,new SeededRandom(42));
   assert.ok(!attempt.snapshot.pending?.choices.some(c=>c.actionId==='reaction:resilient-chassis'));
  }
+}
+
+// Critical specialization decisions occur after the attack roll, with one
+// debit and no repeated attack on resume.
+{
+ const club={...sword,id:'choice-club',group:'club',damageType:'bludgeoning'} as WeaponAttack;
+ const actor={...hero,weapons:[club],hasCritSpecialization:true};
+ const foe={...enemy,currentHp:100,maxHp:100};
+ const g={...geometry,strike:{...geometry.strike,outcomeWindows:true}};
+ const start=initialCombatantSnapshot([actor,foe]);
+ const req=strikeRequest('critical-choice-root',actor.id,foe.id,club.id);
+ const pending=dispatchCombatAction(start,req,0,g,{next:()=>.95});
+ assert.ok(pending.snapshot.pending,JSON.stringify(pending.route));
+ const prompt=pendingCombatPrompt(pending.snapshot)!;
+ assert.equal(prompt.requiredChoice,true);
+ assert.equal(prompt.choices.length,3);
+ assert.equal(pending.snapshot.pending!.workingState[0].actionsRemaining,2);
+ const selection=prompt.choices.find(c=>c.label==='Push 5 feet')!;
+ assert.ok(selection);
+ const decision=combatPromptDecision(prompt,selection.id);
+ const settled=resumeCombatAction(pending.snapshot,decision,prompt.revision,g,{next:()=>.1});
+ assert.equal(settled.snapshot.state[0].actionsRemaining,2);
+ assert.equal(settled.snapshot.state[0].attacksThisTurn,1);
+ assert.equal(settled.snapshot.state[1].x,2);
+ assert.equal(settled.snapshot.receipts.at(-1)?.decisions?.length,1);
+}
+
+// A map tap resolves only an offered native window choice; arbitrary tokens
+// and enemy-owned decisions cannot turn into player requests.
+{
+ const mapPrompt={...prompt,reactorSide:'pc' as const,requiredChoice:true,targetSelection:true,selectedTargetIds:[],choices:[{id:'target-choice',label:'Choose creature',actionId:'choice:target-select',targetId:enemy.id}]};
+ assert.equal(combatPromptTargetChoice(mapPrompt,enemy.id),'target-choice');
+ assert.equal(combatPromptTargetChoice(mapPrompt,'not-offered'),undefined);
+ assert.equal(combatPromptTargetChoice({...mapPrompt,reactorSide:'enemy'},enemy.id),undefined);
 }
