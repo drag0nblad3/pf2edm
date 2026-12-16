@@ -407,3 +407,46 @@ for(const [name,rank,condition] of [['Enfeeble',1,'Enfeebled'],['Fear',1,'Fright
  if(rank!==0)assert.equal(buildCastOptions(paid).find(o=>o.key===option.key)?.usable,false);
  assert.equal(primitiveSpellRow(option.spell,{...caster,spellcasters:[]},2),undefined);
 }
+
+
+// Low-rank source-reviewed openings: check exact degree multipliers and
+// heightened packet types independently of the explicitly manual riders.
+for(const [name,base,cost] of [['Clinging Ice',1,1],['Magnetic Acceleration',3,2],['Delay Affliction',3,2]] as const){
+ const row=primitiveSpellData.records.find(r=>r.name===name)!;
+ assert.ok(row,name);
+ assert.equal(row.cost,cost);
+ assert.ok('manualFollowups' in row && row.manualFollowups?.length,name);
+ assert.deepEqual(Object.keys(row.profiles),Array.from({length:11-base},(_,i)=>String(base+i)));
+ const profiles:Record<string,unknown>=row.profiles;
+ for(const rank of [base,base+1,10]){
+  if(name==='Delay Affliction'){
+   assert.deepEqual(profiles[String(rank)],[{primitive:'vitality.healing',input:{recipient:'recipient',formula:rank+'d8'}}],name);
+   continue;
+  }
+  const attack=name==='Magnetic Acceleration',result=attack?'attack-degree':'save-degree';
+  const packets=attack?[{formula:rank+'d6',type:'bludgeoning'},{formula:rank+'d6',type:'piercing'}]:[{formula:rank+'d4',type:'cold'}];
+  const damage=(multiplier:number)=>multiplier?[{primitive:'damage.combat-application',input:{recipient:'recipient',packets,multiplier,rounding:'whole-roll'}}]:[];
+  assert.deepEqual(profiles[String(rank)],[
+   {primitive:'check.roll',result,input:attack?{kind:'attack',statistic:'spell-attack',actor:'origin',rangeMode:'ranged'}:{kind:'save',statistic:'reflex',actor:'recipient',basic:false}},
+   {primitive:'composition.branch',input:{on:result,branches:{criticalFailure:damage(attack?0:2),failure:damage(attack?0:1),success:damage(attack?1:.5),criticalSuccess:damage(attack?2:0)}}}
+  ],name+' rank '+rank);
+ }
+}
+// Ordinary nonmetal creature: native spell attack and mixed damage share one
+// debit and the ordinary critical multiplier. Metal targeting stays manual.
+for(const rank of [3,4])for(const critical of [false,true]){
+ const spell=resolvePrimitiveSpell('Magnetic Acceleration',rank,'arcane',rank*2-1);
+ const caster={...spellHero,level:rank*2-1,heroPoints:0,spellcasters:[{...directCaster,slotsMax:{[rank]:1},slotsUsed:{},spells:[spell]}]};
+ const target={...saveEnemy,ac:15,currentHp:100,maxHp:100,tempHp:0,conditions:[],traits:[],resistances:[],weaknesses:[],immunities:[]};
+ const initial=initialCombatantSnapshot([caster,target]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option);
+ assert.ok(primitiveSpellRow(option.spell,caster,2)?.nativeOnly);
+ const request=compiledEffectSpellRequest('magnetic-acceleration:'+rank+':'+critical,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},target.id);
+ assert.ok(previewCompiledEffectSpell(initial,request,spellGeometry).allowed);
+ let first=true;const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{if(first){first=false;return critical?.975:.575;}return .01;}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ assert.equal(result.snapshot.state[1].currentHp,100-2*rank*(critical?2:1));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].spellcasters?.[0].slotsUsed[rank],1);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+}
