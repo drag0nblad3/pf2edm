@@ -12,7 +12,7 @@ import { ORACLE_MYSTERIES, oracleCurseDefenses, oracleCurseAttackModifiers, orac
 import { planNudgeTheScales, planWhispersOfWeakness } from '../src/lib/rules/integration/oracleActions';
 import { applyCombatDamage } from '../src/lib/rules/integration/combatDamage';
 import { applyCombatHealing } from '../src/lib/rules/integration/combatHealing';
-import { getEffectiveAttackBonus, getEffectiveSave, resolveEffectSave } from '../src/lib/rules/combat/statistics';
+import { getEffectiveAttackBonus, getEffectiveSave, resolveEffectSave, resolveRolledEffectSave, maneuverDefenseDC } from '../src/lib/rules/combat/statistics';
 import { projectCombatConditions } from '../src/lib/rules/integration/combatConditionProjection';
 import { ensureDailyResources, refreshDailyResources } from '../src/lib/dailyResources';
 
@@ -253,6 +253,19 @@ assert.equal(blightMedicine,normalMedicine-1);
 assert.equal(recoveryMedicineModifier(life,undefined,'assurance',2,false,false,blightPatient),recoveryMedicineModifier(life,undefined,'assurance',2,false,false,blight));
 assert.equal(treatWoundsDegree('normal',normalMedicine,10+normalMedicine,10).degree,'success');
 assert.equal(treatWoundsDegree('normal',blightMedicine,10+normalMedicine,10).degree,'failure');
+
+// Cosmos: forced movement uses the same curse penalty for saves and defense DCs.
+const cosmos=prepared(oracleSheet(3,'Cosmos'));
+const cosmosActor=ready(pcOf(initializeCombatants([cosmos],fight(),[]),cosmos));
+const skyOne=raiseCursebound(cosmosActor),skyTwo=raiseCursebound(skyOne);
+for(const [actor,value] of [[skyOne,1],[skyTwo,2]] as const){
+ const baseline=resolveRolledEffectSave(actor,'fortitude',10,15,[],[],[],{}).total;
+ assert.equal(resolveRolledEffectSave(actor,'fortitude',10,15,[],[],[],{movement:{forcedMovement:true}}).total,baseline-value);
+ assert.equal(maneuverDefenseDC(actor,'fortitude','shove'),maneuverDefenseDC(cosmosActor,'fortitude','shove')-value);
+ assert.equal(maneuverDefenseDC(actor,'fortitude','reposition'),maneuverDefenseDC(cosmosActor,'fortitude','reposition')-value);
+ assert.equal(maneuverDefenseDC(actor,'reflex','trip'),maneuverDefenseDC(cosmosActor,'reflex','trip'));
+}
+assert.equal(maneuverDefenseDC(refocusCursebound(skyOne),'fortitude','shove'),maneuverDefenseDC(cosmosActor,'fortitude','shove'));
 
 // Battle: Mortal Warrior save penalty at cursebound 1.
 const battle = prepared(oracleSheet(1, 'Battle'));
