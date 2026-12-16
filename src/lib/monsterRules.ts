@@ -55,6 +55,7 @@ for(const source of rawCreatures as unknown as readonly {id:string;abilities:rea
     dni.entries.some(e=>e.status==='DNI'&&(e.id===source.id||('root' in e&&e.root===source.id&&'ability' in e&&e.ability===row.name))))continue;
  packAttackRoots.set(source.id,row);
 }
+export const isPublishedPackAttackRoot=(id:string)=>packAttackRoots.has(id);
 function ownedPublishedPackAttack(actor:Partial<RangedPrecisionOwner>):MonsterStrikeRider|undefined{
  const root=actor.monsterSaveRoot;
  if(actor.side!=='enemy'||!root||root.revision!==saveCatalog.revision||root.actorId!==actor.id||!root.placementId||root.placementId!==actor.sourceEnemyId)return;
