@@ -13,6 +13,7 @@ import {assuranceResult} from './rules/exploration/medicineFeats';
 import {explorationSkillModifier,selectedExplorationLoreModifier} from './rules/exploration/untrainedImprovisation';
 import {resolveContextualFeatCheck} from './rules/imports/runtimeModifiers';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
+import {passiveConcealResult} from './rules/exploration/lowLevelSkillFeats';
 import {ownsActionSource,actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredDegreeAdjustments,authoredSkillModifiers,authoredLoreSubstitution,baseAuthoredSkillAction} from './rules/exploration/authoredSkillActions';
 import {ownedToolkit,toolkitCheckModifier} from './equipmentToolkits';
 import {ADVENTURERS_KIT_NAME} from '../data/campaigns/adventurersKit';
@@ -32,7 +33,8 @@ const validUndeadContext=(h:ExplorationHotspot)=>{
   !h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell;
 };
 const perceptionAction=(action:ExplorationHotspot['checkAction'])=>action==='sense-motive'||action==='detect-shapechanged-disguise';
-const validActionContext=(h:ExplorationHotspot)=>validUndeadContext(h)&&(perceptionAction(h.checkAction)
+const validActionContext=(h:ExplorationHotspot)=>validUndeadContext(h)&&
+ (h.checkAction!=='conceal-object-passive'||h.isSecret===true&&typeof h.concealObject?.small==='boolean'&&typeof h.concealObject?.lightBulkOrLess==='boolean')&&(perceptionAction(h.checkAction)
  ? h.skill===undefined&&h.isSecret===true&&!h.alternateLore&&!h.animalEmpathy&&!h.squeeze&&!h.utilitySpell
  : h.checkAction===undefined||
  (Object.hasOwn(actionRequirements,h.checkAction)&&h.skill!==undefined&&actionRequirements[h.checkAction].skills.includes(h.skill)&&
@@ -190,7 +192,9 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
  if(fixedTotal!==undefined&&!Number.isSafeInteger(fixedTotal))return undefined;
  if(hotspot.undeadEmpathy&&(!ancestryUndeadCommunication(check.actor)||check.actionSkill!=='diplomacy'))return undefined;
  if(hotspot.animalEmpathy&&(!hasRangerAnimalEmpathy(check.actor)&&!ancestryAnimalCommunication(check.actor,hotspot.targetTraits)||fixedTotal!==undefined))return undefined;
- const result=fixedTotal===undefined?resolveCheck({baseModifier:check.modifier,dc:check.dc},roll):{natural:10,total:fixedTotal,degree:evaluateCheckDegree(10,fixedTotal,check.dc)};
+ const conceal=fixedTotal===undefined?passiveConcealResult(check.actor,hotspot,check.actionSkill):{};
+ if(conceal.automaticSuccess)return {succeeded:true,narrative:hotspot.outcomes.success,check:undefined};
+ const result=fixedTotal===undefined?resolveCheck({baseModifier:check.modifier,dc:check.dc,minimumDieResult:conceal.minimumDieResult},roll):{natural:10,total:fixedTotal,degree:evaluateCheckDegree(10,fixedTotal,check.dc)};
  const degreeContext=hotspot.animalEmpathy?{...hotspot,checkAction:hotspot.animalEmpathy.action==='make-impression'?'make-impression' as const:'request' as const}:hotspot;
  const degree=fixedTotal===undefined?applyDegreeAdjustments(result.degree,authoredDegreeAdjustments(degreeContext,check.actor,check.actionSkill)).degree:result.degree;
  const requiresCritical=hotspot.undeadEmpathy?.controllerLevel!==undefined&&hotspot.undeadEmpathy.controllerLevel>check.actor.level;

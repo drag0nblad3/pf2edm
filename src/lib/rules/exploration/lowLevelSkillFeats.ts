@@ -116,3 +116,17 @@ export function tacticalAcumenLore(owner:Owner,lore:{name:string;profRank?:numbe
  return lore.name.trim().toLowerCase().replace(/\s+lore$/,'')==='warfare'&&[4,6,8].includes(lore.profRank??0)&&
     !!traits?.some(t=>t.trim().toLowerCase()==='troop')&&ownsLowLevelSource(owner,lowLevelSkillSources.tacticalAcumen,2,'Skill');
 }
+
+// Passive Conceal an Object: explicit authored size evidence, not a global
+// Stealth bonus or permission to conceal an arbitrarily bulky object.
+const concealSources={legerdemain:'feats:B9cQLRHtXoLlF0iR',smuggler:'feats:t3btih0O5RUwWynt'} as const;
+export function concealThieveryAllowed(owner:CharacterSheet,h:ExplorationHotspot):boolean{
+ return h.checkAction==='conceal-object-passive'&&h.isSecret===true&&h.concealObject?.lightBulkOrLess===true&&
+ (effectiveExplorationSkillRank(owner,'thievery')??0)>=2&&ownsLowLevelSource(owner,concealSources.legerdemain,1,'Skill');
+}
+export function passiveConcealResult(owner:CharacterSheet,h:ExplorationHotspot,skill:SkillKey|undefined):{minimumDieResult?:number;automaticSuccess?:true}{
+ if(h.checkAction!=='conceal-object-passive'||h.isSecret!==true||h.concealObject?.small!==true||skill!=='stealth'||
+ !ownsLowLevelSource(owner,concealSources.smuggler,1,'Skill'))return {};
+ const rank=effectiveExplorationSkillRank(owner,'stealth');
+ return rank===8?{automaticSuccess:true}:rank===6?{minimumDieResult:15}:rank===2||rank===4?{minimumDieResult:10}:{};
+}

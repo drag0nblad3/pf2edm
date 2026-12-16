@@ -2,7 +2,7 @@ import {practicedBrawn,strixDefenderCheckModifiers} from '../../ancestryCombatPa
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {ancestrySocialModifiers,ownsEmpathyIncarnate} from '../../ancestrySocialPassives';
-import {contextualLowLevelSkillModifiers,exhortFaithfulEligible} from './lowLevelSkillFeats';
+import {contextualLowLevelSkillModifiers,exhortFaithfulEligible,concealThieveryAllowed} from './lowLevelSkillFeats';
 import {authoredCreatureModifiers} from '../combat/creatureContextClassFeats';
 import {socialClassFeatModifiers} from './classFeatSocialChecks';
 import {bardAuthoredPerformance} from '../integration/bardFeatures';
@@ -76,6 +76,7 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
  'track-full-speed':{skills:['survival'],minimumRank:2,label:'Track at full Speed',requiresSource:authoredSkillSources.trackFullSpeed},
  'decipher-writing-numerical':{skills:['arcana','occultism','religion','society'],minimumRank:2,label:'Decipher Writing (numerical)',allowAlternateLore:true,substitutions:[{skill:'occultism',minimumRank:2,source:'feats:CR23F2O59fc70RXM',minimumLevel:4},{skill:'religion',minimumRank:2,source:'feats:CR23F2O59fc70RXM',minimumLevel:4}]},
  'decipher-writing-sealed':{skills:['society'],minimumRank:2,label:'Decipher Writing (sealed letter)',requiresSource:gleanSource},
+ 'conceal-object-passive':{skills:['stealth'],minimumRank:0,label:'Conceal an Object'},
  'survey-wildlife':{skills:['survival'],minimumRank:2,label:'Survey Wildlife',requiresSource:'feats:tGIXuk0XeWmG04CX'},
  'gather-information':{skills:['diplomacy'],minimumRank:0,label:'Gather Information',substitutions:[{skill:'society',minimumRank:2,source:'feats:X2jGFfLU5qI5XVot'}]},
  request:{skills:['diplomacy'],minimumRank:0,label:'Request',substitutions:[tricksterRequest,{skill:'deception',minimumRank:4,source:'feats:bmtf49jRKBCfdC5W',minimumLevel:2,requiresRanks:[{skill:'diplomacy',rank:4}]}]},
@@ -116,7 +117,7 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  const bardAction=action==='make-impression'||action==='make-impression-noble'?'make-an-impression':
   action==='impersonate-simple'||action==='impersonate-noble-simple'?'impersonate':action;
  const performance=bardAction&&bardAuthoredPerformance({side:'pc',className:actor.className,level:actor.level,feats:actor.feats,playerSubclass:actor.subclass,playerSpecials:actor.specials},bardAction,h.skill);
- const choices:Choice[]=[{skill:h.skill,minimumRank:rule.minimumRank},...(performance?[{skill:'performance',minimumRank:0} as const]:[]),...(rule.substitutions??[]),...(exhortFaithfulEligible(actor,h)?[{skill:'religion',minimumRank:4} as const]:[])];
+ const choices:Choice[]=[{skill:h.skill,minimumRank:rule.minimumRank},...(performance?[{skill:'performance',minimumRank:0} as const]:[]),...(rule.substitutions??[]),...(concealThieveryAllowed(actor,h)?[{skill:'thievery',minimumRank:2} as const]:[]),...(exhortFaithfulEligible(actor,h)?[{skill:'religion',minimumRank:4} as const]:[])];
  return [...new Set(choices.filter(c=>actor.skills?.[c.skill]&&classChoiceAllowed(actor,c)&&
   (c.requiresRanks??[]).every(r=>(effectiveExplorationSkillRank(actor,r.skill)??0)>=r.rank)&&
   (c.source?((effectiveExplorationSkillRank(actor,c.skill)??0)>=c.minimumRank&&ownsActionSource(actor,c.source,c.minimumLevel)):!c.minimumRank||canAttemptSkillAction(actor,effectiveExplorationSkillRank(actor,c.skill),c.minimumRank))).map(c=>c.skill))];
