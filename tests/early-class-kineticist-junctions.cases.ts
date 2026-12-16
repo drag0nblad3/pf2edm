@@ -303,6 +303,20 @@ for(const element of ['air','water','wood'] as const){
  const state=result.result.snapshot.state,victim=state.find(c=>c.id===target.id)!;
  assert.equal(state.find(c=>c.id===actor.id)?.actionsRemaining,2);
  assert.equal(state.find(c=>c.id===far.id)?.currentHp,100);
+ const skipped=routeNativeBlast(initial,requestId+':skip',actor.id,target.id,{element,damageType:type,mode:'ranged',cost:1,channel:false,criticalJunction:'skip'},g,{next:()=>0.99});
+ assert.equal(skipped.kind,'native');if(skipped.kind!=='native')throw Error('Suppressed Blast unavailable');
+ assert.equal(skipped.result.status,'completed');
+ const skippedTarget=skipped.result.snapshot.state.find(c=>c.id===target.id)!;
+ assert.equal(skippedTarget.x,target.x);
+ assert.ok(!skippedTarget.conditions.some(k=>k.name==='Immobilized'));
+ assert.equal(skipped.result.snapshot.state.find(c=>c.id===neighbor.id)?.currentHp,100);
+ assert.equal(skipped.result.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,2);
+ if(element==='air'){
+  const short=routeNativeBlast(initial,requestId+':short',actor.id,target.id,{element,damageType:type,mode:'ranged',cost:1,channel:false,criticalJunction:'push-5'},g,{next:()=>0.99});
+  assert.equal(short.kind,'native');if(short.kind==='native')assert.equal(short.result.snapshot.state.find(c=>c.id===target.id)?.x,4);
+ }else{
+  const forged=routeNativeBlast(initial,requestId+':forged',actor.id,target.id,{element,damageType:type,mode:'ranged',cost:1,channel:false,criticalJunction:'push-5'},g,{next:()=>0.99});assert.equal(forged.kind,'unsupported');
+ }
  if(element==='air'){
   assert.equal(victim.x,5);assert.equal(victim.y,1);
  }else if(element==='water'){
