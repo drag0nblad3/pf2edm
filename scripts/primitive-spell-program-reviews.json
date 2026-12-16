@@ -6744,6 +6744,34 @@
         "rankDie": 10,
         "divisor": 2
       }
+    },
+    {
+      "sourceId": "spells:KqvqNAfGIE5a9wSv",
+      "sourceFingerprint": "ada0342f35de5f6318bb7897999bed68a0038f641b2e75e23941086056ff4e72",
+      "target": "ally",
+      "dependencies": [
+        {
+          "id": "spell-effects:l9HRQggofFGIxEse",
+          "fingerprint": "3c9b54ad3a82f33ae1fc08a5cce7d8071ea7f6c5f102f771cfbbd2546dcc052a"
+        }
+      ],
+      "linkedCheckModifier": true,
+      "manualFollowups": [
+        "Lore-specific skill modifiers are not yet projected by the ordinary finite modifier selector."
+      ]
+    },
+    {
+      "sourceId": "spells:gMODOGamz88rgHuf",
+      "sourceFingerprint": "b78c8e36c94aef684c94633c220aab57772940fbe324804f7cf03f69eed05065",
+      "target": "ally",
+      "dependencies": [
+        {
+          "id": "spell-effects:RawLEPwyT5CtCZ4D",
+          "fingerprint": "7eb3214da6a629fd8bfee1d5b21fa7deb54dc1dbba78d9cea3e7c3603433b59b"
+        }
+      ],
+      "linkedCheckModifier": true,
+      "lastRank": 2
     }
   ]
 }
