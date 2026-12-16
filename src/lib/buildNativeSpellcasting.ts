@@ -1,3 +1,4 @@
+import {championDevotionSpell} from './rules/progression/championDeity';
 import {filterDragonArcanaDraftChoices} from './rules/spellcasting/dragonArcana';
 import {fixedArchetypeFocusRootId} from './rules/spellcasting/archetypeFocusGrants';
 import {wizardSchoolSpells} from './rules/spellcasting/wizardSchoolFocus';
@@ -189,10 +190,12 @@ export function buildNativeSpellcasting({draft,cls,anc,heritage,lvl,prog,rankAt,
       focusSpells.push(resolveSpellEntry(grant.name,grant.cantrip?0:1,'occult',lvl,true));
   }
   const classFocusSpells = [
-    ...(cls.name === 'Wizard' ? (schoolSpell ? [schoolSpell] : []) : cls.name === 'Bard' ? [] : cls.defaultFocusSpells ?? []),
+    ...(cls.name === 'Wizard' ? (schoolSpell ? [schoolSpell] : []) : cls.name === 'Bard' || cls.name==='Champion' ? [] : cls.defaultFocusSpells ?? []),
     // Conflux Spells: the hybrid study's conflux spell.
     ...(cls.name === 'Magus' && MAGUS_HYBRID_STUDIES[draft.subclassName] ? [MAGUS_HYBRID_STUDIES[draft.subclassName].conflux] : []),
   ];
+  const devotion=championDevotionSpell(draft,lvl);
+  if(devotion)focusSpells.push(devotion);
   for (const fs of classFocusSpells) {
     focusSpells.push(resolveSpellEntry(fs, Math.ceil(lvl / 2), tradition ?? 'focus', lvl, true));
   }

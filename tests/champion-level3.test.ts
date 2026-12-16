@@ -289,3 +289,5 @@ import {projectBlessedShield,advanceBlessedShield} from '../src/lib/rules/progre
  const leveled=advanceBlessedShield({...shieldBlessed,level:6},7)!;
  assert.equal(leveled.maxHp,72);
 }
+
+import './champion-deity-devotion.cases';
