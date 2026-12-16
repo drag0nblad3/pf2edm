@@ -1,17 +1,81 @@
-import type {CharacterSheet} from '../../../types/pf2e';
+import type {CharacterSheet,SkillKey} from '../../../types/pf2e';
 import type {CharacterBuilderDraft} from '../../characterBuilderDraft';
 import {championCauseFromLabel} from './champion';
 import {ALL_SKILLS} from '../../pf2eRules';
-/** Pinned remaster Iomedae (deities:eErEiVmBqltYXFJ6, Divine Mysteries).
- * The deity requires holy sanctification and grants Intimidation.
- * The ordinary acquisition contract is shared by every champion draft. */
-export const CHAMPION_DEITIES=[{id:'deities:eErEiVmBqltYXFJ6',name:'Iomedae',skill:'intimidation',sanctification:['Holy']}] as const;
+import {resolveSpellEntry} from '../../pf2eCompendium';
+
+type Sanctification=NonNullable<CharacterSheet['sanctification']>;
+export type ChampionDevotion='Lay on Hands'|'Touch of the Void'|'Shields of the Spirit';
+type Deity={id:string;name:string;skills:readonly SkillKey[];sanctification:readonly Sanctification[];font:readonly ('heal'|'harm')[]};
+/** Exact remastered Divine Mysteries deity roots: skill, font and sanctification.
+ * Optional sanctification includes None; mandatory sanctification does not. */
+export const CHAMPION_DEITIES:readonly Deity[]=[
+ {"id":"deities:eErEiVmBqltYXFJ6","name":"Iomedae","skills":["intimidation"],"sanctification":["Holy"],"font":["heal"]},
+ {"id":"deities:d56paSkcwvll2OhR","name":"Abadar","skills":["society"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"]},
+ {"id":"deities:QRkcFciCOmFoxF1B","name":"Asmodeus","skills":["deception"],"sanctification":["Unholy"],"font":["harm"]},
+ {"id":"deities:AlL9GtlTldbqNoVm","name":"Calistria","skills":["deception"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"]},
+ {"id":"deities:v67fHklTZ6LoU54q","name":"Cayden Cailean","skills":["athletics"],"sanctification":["None","Holy"],"font":["heal"]},
+ {"id":"deities:JgqH3BhuEuA4Zyqs","name":"Desna","skills":["acrobatics"],"sanctification":["None","Holy"],"font":["heal"]},
+ {"id":"deities:mm1j6UbHqFCI8fwB","name":"Erastil","skills":["survival"],"sanctification":["None","Holy"],"font":["heal"]},
+ {"id":"deities:swwwP7eVmlNuWTb7","name":"Gozreh","skills":["survival"],"sanctification":["None"],"font":["heal"]},
+ {"id":"deities:qqqrbq4uCrelQvgH","name":"Irori","skills":["athletics"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"]},
+ {"id":"deities:aipkJQxP4GBsTaGq","name":"Lamashtu","skills":["survival"],"sanctification":["None","Unholy"],"font":["harm","heal"]},
+ {"id":"deities:9EKyWmjLUu42evxC","name":"Nethys","skills":["arcana"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"]},
+ {"id":"deities:GX6PF9ifR47Xyjg9","name":"Norgorber","skills":["stealth"],"sanctification":["None","Unholy"],"font":["harm"]},
+ {"id":"deities:QZD0u1jxwz0kj8uI","name":"Pharasma","skills":["medicine"],"sanctification":["None"],"font":["heal"]},
+ {"id":"deities:Bhxji0kxIbMKqdkw","name":"Rovagug","skills":["athletics"],"sanctification":["Unholy"],"font":["harm"]},
+ {"id":"deities:BNycwu3I21dTh4D9","name":"Sarenrae","skills":["medicine"],"sanctification":["None","Holy"],"font":["heal"]},
+ {"id":"deities:gxwmzxUWBOhdgFSN","name":"Shelyn","skills":["crafting","performance"],"sanctification":["None","Holy"],"font":["heal"]},
+ {"id":"deities:sZrdzh0ANQnZGXJb","name":"Torag","skills":["crafting"],"sanctification":["None","Holy"],"font":["heal"]},
+ {"id":"deities:22n3N47sqbqbDxbp","name":"Urgathoa","skills":["intimidation"],"sanctification":["Unholy"],"font":["harm"]},
+ {"id":"deities:ZfN7jkK6boU1FuiS","name":"Zon-Kuthon","skills":["intimidation"],"sanctification":["None","Unholy"],"font":["harm"]},
+ {"id":"deities:HtRxo4J3elFteIqu","name":"Arazni","skills":["intimidation"],"sanctification":["None","Holy","Unholy"],"font":["harm","heal"]},
+ {"id":"deities:jL1qiVOZBKXETtVD","name":"Nocticula","skills":["society"],"sanctification":["None","Holy"],"font":["heal"]},
+ {"id":"deities:s9opv94lGDRKnw6W","name":"Shizuru","skills":["society"],"sanctification":["None","Holy"],"font":["heal"]},
+ {"id":"deities:r5vooG7NfvA9prJK","name":"Kurgess","skills":["athletics"],"sanctification":["None","Holy"],"font":["heal"]},
+];
+export const CHAMPION_DEVOTION_SOURCES:Record<ChampionDevotion,string>={
+ 'Lay on Hands':'spells:zNN9212H2FGfM7VS','Touch of the Void':'spells:jFmWSIpJGGebim6y','Shields of the Spirit':'spells:ZL97DcoJ8us6EwAF',
+};
+export function championSanctificationAllowsCause(subclass:string,sanctification:Sanctification):boolean{
+ const cause=championCauseFromLabel(subclass);
+ if(!cause)return false;
+ if(cause==='redemption'||cause==='grandeur')return sanctification==='Holy';
+ if(cause==='desecration'||cause==='iniquity')return sanctification==='Unholy';
+ return true; // Justice, Liberation and Obedience have no sanctification requirement.
+}
+export function championDeityOptions(subclass:string){
+ return CHAMPION_DEITIES.flatMap(d=>{
+  const sanctification=d.sanctification.filter(s=>championSanctificationAllowsCause(subclass,s));
+  return sanctification.length?[{...d,sanctification}]:[];
+ });
+}
 export function selectedChampionDeity(className:string,subclass:string,choice:CharacterBuilderDraft['championDeity']){
  if(className!=='Champion'||!choice)return;
- const deity=CHAMPION_DEITIES.find(d=>d.id===choice.deityId&&d.sanctification.some(s=>s===choice.sanctification));
- const cause=championCauseFromLabel(subclass);
- if(!deity||!cause||['obedience','desecration','iniquity'].includes(cause))return;
- return deity;
+ const deity=championDeityOptions(subclass).find(d=>d.id===choice.deityId&&d.sanctification.includes(choice.sanctification));
+ if(!deity)return;
+ const skill=choice.skill??(deity.skills.length===1?deity.skills[0]:undefined);
+ if(!skill||!deity.skills.includes(skill))return;
+ return {...deity,skill};
+}
+export function championDevotionOptions(deity:Pick<Deity,'font'>):ChampionDevotion[]{
+ return [...(deity.font.includes('heal')?['Lay on Hands' as const]:[]),...(deity.font.includes('harm')?['Touch of the Void' as const]:[]),'Shields of the Spirit'];
+}
+/** Legacy drafts without a deity keep their old focus spell. New explicit
+ * selections fail closed instead of acquiring an unauthorized second spell. */
+export function selectedChampionDevotion(draft:Pick<CharacterBuilderDraft,'className'|'subclassName'|'championDeity'|'championDevotion'>):ChampionDevotion|undefined{
+ if(draft.className!=='Champion')return;
+ if(!draft.championDeity)return draft.championDevotion===undefined?'Lay on Hands':undefined;
+ const deity=selectedChampionDeity(draft.className,draft.subclassName,draft.championDeity);
+ if(!deity)return;
+ const options=championDevotionOptions(deity),chosen=draft.championDevotion??options[0];
+ return options.includes(chosen)?chosen:undefined;
+}
+export function championDevotionSpell(draft:CharacterBuilderDraft,level:number){
+ const name=selectedChampionDevotion(draft);
+ if(!name)return;
+ const spell=resolveSpellEntry(name,Math.ceil(level/2),'divine',level,true);
+ return spell.publishedSpellSourceId===CHAMPION_DEVOTION_SOURCES[name]&&spell.isFocus&&spell.ruleStatus!=='custom'?spell:undefined;
 }
 export function applyNativeChampionDeity(sheet:CharacterSheet,choice:CharacterBuilderDraft['championDeity']):CharacterSheet{
  const deity=selectedChampionDeity(sheet.className,sheet.subclass??'',choice);

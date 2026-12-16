@@ -45,6 +45,7 @@ function extractDraftClassChoices(d: CharacterBuilderDraft): Record<string, stri
   set('Experimental Spellshaping Feat', d.wizardExperimentalFeat);
   set('Psychic Subconscious Mind', d.psychicSubconscious);
   set('Fighter Weapon Group', d.fighterWeaponGroup);
+  if(d.className==='Champion'&&d.championDeity){set('Champion Deity',d.championDeity.deityId);set('Sanctification',d.championDeity.sanctification);set('Divine Skill',d.championDeity.skill);set('Devotion Spell',d.championDevotion);}
   if (d.championBlessingChoice) {
     c['Blessing of the Devoted'] = d.championBlessingChoice === 'armament' && d.championArmamentSlot
       ? `Blessed Armament (${d.championArmamentSlot})`
