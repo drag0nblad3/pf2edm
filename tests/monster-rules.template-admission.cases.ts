@@ -333,3 +333,23 @@ for(const template of ['none','weak','elite'] as const)for(const selected of [fa
  assert.equal(resolveCombatSkillCheck(ooze,'athletics').base,ooze.enemyAttributes!.str!+delta);
  assert.equal(resolveCombatSkillCheck(ooze,'stealth').base,1+delta);
 }
+
+import {reviewedScavengerDagger,reviewedOrcJavelin} from '../src/lib/rules/integration/dockhandBottle';
+import {reviewedStandaloneProfile,standaloneThrownRecords} from '../src/lib/rules/integration/standaloneThrownProfiles';
+import {reviewedKroothTail} from '../src/lib/rules/integration/krooth';
+for(const template of ['weak','elite'] as const){
+ const opposite=template==='weak'?'elite':'weak';
+ for(const [root,review] of [
+  ['pathfinder-npc-core:8IVbWVMYUhBE4Yyc',reviewedScavengerDagger],
+  ['pathfinder-monster-core:YReM6QbqwUz3UTP7',reviewedOrcJavelin],
+  [standaloneThrownRecords[0].parentId,reviewedStandaloneProfile],
+ ] as const){
+  const {actor}=templateFixture(root,template,true);
+  assert.ok(review(actor),root+' '+template);
+  assert.equal(review({...actor,effectiveCreatureTemplate:opposite}),undefined);
+ }
+ const {actor}=templateFixture('pathfinder-monster-core:f15mNNhOT3aq66VQ',template,true);
+ const tail=actor.weapons.find(w=>w.name==='Tail')!;
+ assert.ok(reviewedKroothTail(actor,tail));
+ assert.equal(reviewedKroothTail({...actor,effectiveCreatureTemplate:opposite},tail),false);
+}
