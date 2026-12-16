@@ -1,3 +1,4 @@
+import {isTimberSentinelFeat} from './nativeTimberSentinel';
 import {isFreshProduceFeat} from './nativeFreshProduce';
 import {isOceansBalmFeat} from './nativeOceansBalm';
 import {saveImpulseKinds,saveImpulseDefinition,type SaveImpulseChoice} from './kineticistSaveImpulses';
@@ -156,6 +157,12 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
+    if(isTimberSentinelFeat(feat)){
+      if(!canPay(activeCombatant,2))return;
+      const input=window.prompt('Timber Sentinel: choose an unoccupied grid square x,y (zero-based).');if(input===null)return;const [x,y]=input.split(',').map(Number);if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return;
+      if(!tryNativeAbility?.({kind:'timber-sentinel',aim:{x,y}})){setAdjNote('Timber Sentinel requires an active wood aura and an unoccupied square within 30 feet.');setShowAdjudicate(true);}
+      return;
+    }
     if(isFreshProduceFeat(feat)){
       const recipient=selectedTarget??activeCombatant;
       if(!canPay(activeCombatant,1)||!tryNativeAbility?.({kind:'fresh-produce',targetId:recipient.id})){setAdjNote('Fresh Produce requires an active wood aura, free hand and an ally in the aura.');setShowAdjudicate(true);}
