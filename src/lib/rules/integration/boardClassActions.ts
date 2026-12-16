@@ -1,3 +1,5 @@
+import {isBlazingWaveFeat} from './kineticistSaveImpulses';
+import type {PlayerSaveChoice} from './playerSaveAbilities';
 import {applyCombatConditionGrants,settleCombatConditionGrants} from './combatConditionGrants';
 import {applyCombatHealing} from './combatHealing';
 import {stumblingFeintAvailable} from './monkSkillPrelude';
@@ -81,6 +83,7 @@ type SpellstrikeTarget = {actorId:string;targetId:string;weaponId:string};
 export interface BoardClassContext {
   activeCombatant: Combatant | null | undefined;
   blastChoice: BlastChoice | null;
+  tryNativeAbility?:(choice:PlayerSaveChoice)=>boolean;
   tryNativeDamageFeat?:(featId:string,targetId:string)=>boolean;
   tryNativeBlast?:(choice:import('./nativeElementalBlast').BlastActionChoice,targetId:string)=>boolean;
   canPay: (actor: Combatant, cost: number, kind?: PlayerActionKind) => boolean;
@@ -124,7 +127,7 @@ export interface BoardClassContext {
 }
 
 /** Existing active class features; prefer resolver transactions when supported. */
-export function createBoardClassActions({ activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
+export function createBoardClassActions({ activeCombatant, blastChoice, tryNativeBlast, tryNativeDamageFeat, tryNativeAbility, canPay, combatants, tileMap, setAdjNote, setShowAdjudicate, spendActions, setCombatants, setBlastChoice, encounter, lightSources, darknessZones, applyDamageToCombatant, pushLog, setRageChoice, pendingHeroReroll, initiateSpellCast, selectedTarget, activeActionsRemaining, boardStrikeGeometry, setChargeDraft, setMoveMode, spellshapeActive, setSpellshapeActive, medicineChoice, setMedicineChoice, healCombatant, storedCombatants, dispatchBoardTransaction, pilotSequence, executeStrike, round, nowSeconds, setSpellstrikeTarget, setActionQuery, setActionTab, openHuntRecall, spawnVfx }: BoardClassContext) {
   const castElementalBlast=createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,canPay,combatants,tileMap,setAdjNote,setShowAdjudicate,spendActions,setCombatants,setBlastChoice,encounter,lightSources,darknessZones,applyDamageToCombatant,pushLog,spawnVfx,round});
   const startRage=(mode:'normal'|'spirit'|'dragon'|'giant'|'elemental'='normal',damageType?:string,free=false,secondWind=false)=>{
     const actor=activeCombatant;if(!actor||cannotAct(actor)||hasCondition(actor,'Raging')||hasCondition(actor,'Fatigued')||free&&(!actor.quickTemperAvailable||!canQuickTemper(actor.heavyArmor,actor.conditions))||!free&&!canPay(actor,1))return;
@@ -151,6 +154,12 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if (!activeCombatant || activeCombatant.side !== 'pc') return;
     const key = feat.combatActionKey;
     if(cannotAct(activeCombatant))return;
+    if(isBlazingWaveFeat(feat)){
+      if(!selectedTarget||selectedTarget.id===activeCombatant.id){setAdjNote('Select a creature to aim the 30-foot cone.');setShowAdjudicate(true);return;}
+      if(!canPay(activeCombatant,2)||!activeCombatant.kineticAuraActive)return;
+      if(!tryNativeAbility?.({kind:'blazing-wave',aim:{x:selectedTarget.x,y:selectedTarget.y}})){setAdjNote('Blazing Wave requires a legal cone, active kinetic aura and supported save recipients.');setShowAdjudicate(true);}
+      return;
+    }
     if(handleAdditionalClassAction(feat,activeCombatant,{boardStrikeGeometry,selectedTarget,encounter,tileMap,lightSources,darknessZones,storedCombatants,setCombatants,pushLog,round,dispatchBoardTransaction,pilotSequence}))return;
     if(key==='champion_aura'){
       if(activeCombatant.className?.toLowerCase()!=='champion'||!canPay(activeCombatant,1)||combatActionRestrictions(activeCombatant,{id:'champion:aura',traits:['concentrate']}).length)return;
