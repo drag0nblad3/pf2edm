@@ -258,7 +258,7 @@ export interface ConditionInstance {
   consumeOnAttack?: boolean;
   damageFormula?: string;
   /** Scale each deferred persistent damage roll, not its dice count. */
-  persistentMultiplier?: 0.5;
+  persistentMultiplier?: 0.5 | 2;
   damageType?: string;
   auraRadiusFt?: number;
   /** Optional fixed-duration aura expansion, independent of duration renewal. */
