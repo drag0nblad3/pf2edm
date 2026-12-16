@@ -124,7 +124,7 @@ export function tacticalAcumenLore(owner:Owner,lore:{name:string;profRank?:numbe
 /** A selected terrain on the exact acquired feat; never infer a choice from the region. */
 export function wildernessSpotterChoice(feat:Pick<ImportedFeat,'name'|'extra'>):RangerTerrain|undefined{
  const name=feat.name.trim().toLowerCase(),extra=feat.extra?.trim().toLowerCase();
- const embedded=/^wilderness spotter\\s*(?:\\(([^)]+)\\)|:\\s*(.+)|-\\s*(.+))$/.exec(name);
+ const embedded=/^wilderness spotter\s*(?:\(([^)]+)\)|:\s*(.+)|-\s*(.+))$/.exec(name);
  const chosen=embedded?(embedded[1]??embedded[2]??embedded[3]).trim():name==='wilderness spotter'?extra:undefined;
  return chosen&&(!extra||extra===chosen)?TERRAIN_SPECIALTIES.find(t=>t===chosen):undefined;
 }
