@@ -1,3 +1,4 @@
+import {expireTimberTree} from './timberSentinelStock';
 import {reconcileFreshProduceLinks} from '../../combatCarriedItems';
 import {grantTemporaryImmunity,temporaryImmunityActivity} from '../effects/temporaryImmunity';
 import {reduceLiveCondition} from '../combat/conditionState';
@@ -129,6 +130,7 @@ export function tickLiveCompiledEffects(actor:Combatant,ownerIds:readonly string
  * not advance legacy condition clocks, or invent a campaign elapsed clock. */
 export function advanceCombatOwnedEffects(actor:Combatant,event:DurationEvent):Combatant{
  if(!isValidDurationEvent(event))throw Error('Invalid duration event');
+ actor=expireTimberTree(actor,event);
  let timed=event.kind==='time'?advanceFullHealthTemporaryHp(reconcileCombatTemporaryHp({...actor,conditions:advanceElapsedConditions(actor.conditions,event.nowSeconds)}),event.nowSeconds):actor;
  if(timed!==actor&&actor.heldWeaponHands&&lightHandCount(actor.conditions)!==lightHandCount(timed.conditions))timed={...timed,freeHands:availableHands(timed)};
  const compiled=reconcileMutagenWeapons(reconcileCombatInventoryBulk(advanceLiveCompiledEvent(timed,event)));
