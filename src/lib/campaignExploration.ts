@@ -16,7 +16,7 @@ import {assuranceResult} from './rules/exploration/medicineFeats';
 import {explorationSkillModifier,selectedExplorationLoreModifier} from './rules/exploration/untrainedImprovisation';
 import {resolveContextualFeatCheck} from './rules/imports/runtimeModifiers';
 import {loreAssuranceResult} from './rules/exploration/skillTrainingFeats';
-import {ownsActionSource,actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredDegreeAdjustments,authoredSkillModifiers,authoredLoreSubstitution,baseAuthoredSkillAction} from './rules/exploration/authoredSkillActions';
+import {ownsActionSource,actionRequirements,authoredSkillChoices,authoredSkillLabel,authoredDegreeAdjustments,authoredSkillModifiers,authoredLoreSubstitution,baseAuthoredSkillAction,sacredWildsImpressionModifiers} from './rules/exploration/authoredSkillActions';
 import {ownedToolkit,toolkitCheckModifier} from './equipmentToolkits';
 import {ADVENTURERS_KIT_NAME} from '../data/campaigns/adventurersKit';
 import {canPryOpen,ownedPryingTool,pryingCheckModifier} from './rules/exploration/pryingTools';
@@ -106,7 +106,7 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       const action=context.action==='make-impression'?'make-impression':'request';
       if((hasRangerAnimalEmpathy(actor)||ancestryPermission)&&hotspot.skill==='diplomacy'&&!!actor.skills?.diplomacy&&validDc(hotspot.dc)&&
         Number.isFinite(context.minutes)&&context.minutes>=1&&['make-impression','simple-request'].includes(context.action))
-        checks.push({actor,label:ancestryPermission?'Diplomacy · Animal Communication':'Diplomacy · Animal Empathy',modifier:explorationSkillModifier(actor,'diplomacy',action,{targetTraits:hotspot.targetTraits,extra:[...sessionSkillModifiers(actor,'diplomacy'),...familiarSkillSupport(actor,'diplomacy',context.action==='make-impression'?'make-impression':undefined),...ancestrySocialModifiers(actor,'diplomacy',action,hotspot.targetTraits)]}),dc:ancestrySocialCheckDC(actor,'diplomacy',action,hotspot.dc!),actionSkill:'diplomacy'});
+        checks.push({actor,label:ancestryPermission?'Diplomacy · Animal Communication':'Diplomacy · Animal Empathy',modifier:explorationSkillModifier(actor,'diplomacy',action,{targetTraits:hotspot.targetTraits,extra:[...sessionSkillModifiers(actor,'diplomacy'),...familiarSkillSupport(actor,'diplomacy',context.action==='make-impression'?'make-impression':undefined),...ancestrySocialModifiers(actor,'diplomacy',action,hotspot.targetTraits),...sacredWildsImpressionModifiers(actor,'diplomacy',action,hotspot.targetTraits)]}),dc:ancestrySocialCheckDC(actor,'diplomacy',action,hotspot.dc!),actionSkill:'diplomacy'});
       continue; // Lore and unqualified Diplomacy cannot bypass the permission.
     }
     if(validDc(hotspot.dc))for(const skill of authoredSkillChoices(hotspot,actor,kit)){
