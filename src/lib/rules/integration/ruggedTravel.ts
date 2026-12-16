@@ -1,3 +1,4 @@
+import {verifiedTemplateModifier} from '../core/creatureTemplate';
 import {ownsPublishedTerrainTravel} from './publishedTerrainTravel';
 import {creatureDistanceFt,footprintWidth} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
@@ -18,7 +19,7 @@ export function boneArmorTemplate(actor:Combatant):number|undefined{
  const jaws=actor.weapons.filter(w=>w.id==='UDW8CxEDEzWD8flw'&&!w.isRanged&&w.damageDice===1&&w.damageDie===6&&w.damageType==='piercing');
  if(jaws.length!==1)return;
  const delta=jaws[0].attackBonus-5;
- return [-2,0,2].includes(delta)&&jaws[0].damageBonus===2+delta?delta:undefined;
+ return verifiedTemplateModifier(actor.effectiveCreatureTemplate,delta)!==undefined&&jaws[0].damageBonus===2+delta?delta:undefined;
 }
 type ArmorRecipient={id:string;x:number;y:number;zFt:number;cover:number;footprint:number};
 export type BoneArmorPlan={originId:string;x:number;y:number;zFt:number;delta:number;targets:ArmorRecipient[]};

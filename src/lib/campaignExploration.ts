@@ -1,3 +1,4 @@
+import {socialCheckSequence,resolveSocialCheckSequence} from './rules/exploration/socialCheckSequence';
 import {ancestrySocialCheckDC,ancestryAnimalCommunication,ancestryUndeadCommunication,ancestrySocialModifiers} from './ancestrySocialPassives';
 import {authoredInvestigationModifiers} from './rules/exploration/investigationCases';
 import {isDniFeat} from './compendium/contentDni';
@@ -22,7 +23,7 @@ import {canPryOpen,ownedPryingTool,pryingCheckModifier} from './rules/exploratio
 import type { SqueezeProgress } from './rules/exploration/squeeze';
 import type { CharacterSheet, ExplorationHotspot, ExplorationScene, OptionalPuzzle, DialogueOption, SkillKey } from '../types/pf2e';
 export const normalizeLore = (name: string) => name.trim().toLowerCase().replace(/\s+lore$/, '').replace(/^lore[: ]+/, '');
-export type ExplorationCheck = { actor: CharacterSheet; label: string; modifier: number; dc: number; actionSkill?:SkillKey; actionLore?:{name:string;rank:number} };
+export type ExplorationCheck = { actor: CharacterSheet; label: string; modifier: number; dc: number; actionSkill?:SkillKey; actionLore?:{name:string;rank:number}; socialSequence?:ReturnType<typeof socialCheckSequence> };
 export const requiresExplorationCheck=(hotspot:ExplorationHotspot)=>!!(hotspot.skill||hotspot.alternateLore||hotspot.animalEmpathy||hotspot.isSecret||hotspot.checkAction);
 /** Explicit authoring establishes the action context, not generic prose. */
 const validUndeadContext=(h:ExplorationHotspot)=>{
@@ -124,7 +125,9 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
         :explorationSkillModifier(actor,skill,action,{...context,extra:modifiers});
       const tool=action==='force-open-pry'?ownedPryingTool(actor):undefined;
       const label=authoredSkillLabel(hotspot,skill)+(action==='force-open-pry'?(tool?(tool.bonus?' · Levered crowbar':' · '+ADVENTURERS_KIT_NAME):' · No kit or levered crowbar'):'');
-      checks.push({actor,label,modifier,dc:ancestrySocialCheckDC(actor,skill,action,hotspot.dc),...(hotspot.checkAction?{actionSkill:skill}:{})});
+      const dc=ancestrySocialCheckDC(actor,skill,action,hotspot.dc);
+      const socialSequence=socialCheckSequence(hotspot,actor,skill,dc,modifier,(value,source)=>explorationSkillModifier(actor,skill,action,{...context,extra:[...modifiers,{source,type:'circumstance',value}]}));
+      checks.push({actor,label,modifier,dc,...(hotspot.checkAction?{actionSkill:skill}:{}),...(socialSequence?{socialSequence}:{})});
     }
     if(validDc(hotspot.dc))for(const {lore,modifiers} of campaignKnowledgeLores(hotspot,actor)){
       const modifier=selectedExplorationLoreModifier(actor,lore,baseAuthoredSkillAction(hotspot.checkAction),[...sessionSkillModifiers(actor,'lore'),...investigation,...modifiers,...creatureRecall]);
@@ -205,18 +208,19 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
  if(!validActionContext(hotspot)||hotspot.utilitySpell||hotspot.squeeze)return undefined;
  if(!check){
    if(requiresExplorationCheck(hotspot)||fixedTotal!==undefined)return undefined;
-   return {succeeded:true,narrative:hotspot.outcomes.success,check:undefined};
+   return {succeeded:true,narrative:hotspot.outcomes.success,check:undefined,attemptMinutes:undefined as number|undefined};
  }
  if(check.actor.currentHp<=0||hasIncapacitatingCondition(check.actor)||!validDc(check.dc)||!Number.isSafeInteger(check.modifier))return undefined;
  if(fixedTotal!==undefined&&!Number.isSafeInteger(fixedTotal))return undefined;
  if(hotspot.undeadEmpathy&&(!ancestryUndeadCommunication(check.actor)||check.actionSkill!=='diplomacy'))return undefined;
  if(hotspot.animalEmpathy&&(!hasRangerAnimalEmpathy(check.actor)&&!ancestryAnimalCommunication(check.actor,hotspot.targetTraits)||fixedTotal!==undefined))return undefined;
- const result=fixedTotal===undefined?resolveCheck({baseModifier:check.modifier,dc:check.dc},roll):{natural:10,total:fixedTotal,degree:evaluateCheckDegree(10,fixedTotal,check.dc)};
+ const sequence=fixedTotal===undefined?resolveSocialCheckSequence(check.socialSequence,check.modifier,check.dc,roll):undefined;
+ const result=fixedTotal===undefined?sequence!.check:{natural:10,total:fixedTotal,degree:evaluateCheckDegree(10,fixedTotal,check.dc)};
  const degreeContext=hotspot.animalEmpathy?{...hotspot,checkAction:hotspot.animalEmpathy.action==='make-impression'?'make-impression' as const:'request' as const}:hotspot;
  const recall=ordinaryRecall(degreeContext)||degreeContext.checkAction==='recall-knowledge-local-rumor'||degreeContext.checkAction==='recall-knowledge-forensic';
  const loreDegrees=recall&&check.actionLore?skillOutcomeContributions(check.actor,'recall-knowledge','lore',check.actionLore.rank).degreeAdjustments:[];
  const creatureDegrees=degreeContext.checkAction==='recall-knowledge-creature'?archetypeRecallDegreeAdjustments({...check.actor,side:'pc'},degreeContext.targetTraits):[];
- const degree=fixedTotal===undefined?applyDegreeAdjustments(result.degree,[...authoredDegreeAdjustments(degreeContext,check.actor,check.actionSkill),...loreDegrees,...creatureDegrees]).degree:result.degree;
+ const degree=fixedTotal===undefined?applyDegreeAdjustments(result.degree,[...authoredDegreeAdjustments(degreeContext,check.actor,check.actionSkill),...loreDegrees,...creatureDegrees,...(sequence?.adjustments??[])]).degree:result.degree;
  const requiresCritical=hotspot.undeadEmpathy?.controllerLevel!==undefined&&hotspot.undeadEmpathy.controllerLevel>check.actor.level;
  const succeeded=degree==='criticalSuccess'||degree==='success'&&!requiresCritical;
  const narrative=degree==='criticalSuccess'?(hotspot.outcomes.criticalSuccess??hotspot.outcomes.success):
@@ -228,7 +232,7 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
   ?`${narrative} The listener realizes you were twisting words rather than outright lying.`:
   degree==='criticalFailure'&&check.actionSkill==='society'&&['decipher-writing-glimpsed','decipher-writing-sealed'].includes(hotspot.checkAction??'')&&!hotspot.outcomes.criticalFailure
     ?`${narrative} The owner notices your attempt to read the message.`:narrative;
- return {succeeded,narrative:outcome,check:{natural:result.natural,total:result.total,degree,modifier:check.modifier,dc:check.dc}};
+ return {succeeded,narrative:sequence?.note?`${sequence.note} ${outcome}`:outcome,attemptMinutes:sequence?.minutes,check:{natural:result.natural,total:result.total,degree,modifier:sequence?.modifier??check.modifier,dc:check.dc}};
 }
 /** A successful authored body examination can immediately reveal a second
  * authored clue. No fabricated subject or result; use the same secret roll
@@ -282,7 +286,7 @@ export function resolvePuzzleBypass(puzzle:OptionalPuzzle,party:CharacterSheet[]
 /** Dialogue skill checks use the same owned proficiency and check degree
  * logic as exploration. Background ties remain narrative, not a bonus. */
 export function dialogueCheckHotspot(opt:DialogueOption):ExplorationHotspot{
- return {id:opt.id,label:opt.label,description:opt.label,skill:opt.skill,checkAction:opt.checkAction,targetTraits:opt.targetTraits,inSettlement:opt.inSettlement,targetLevel:opt.targetLevel,undeadEmpathy:opt.undeadEmpathy,claimedTerritoryOwnerIds:opt.claimedTerritoryOwnerIds,sameFaithActorIds:opt.sameFaithActorIds,physicallyMenacingActorIds:opt.physicallyMenacingActorIds,performanceSpecialty:opt.performanceSpecialty,crimeInvestigation:opt.crimeInvestigation,investigationTopicId:opt.investigationTopicId,opensInvestigation:opt.opensInvestigation,timeMinutes:opt.timeMinutes,dc:opt.dc,isSecret:opt.isSecret,outcomes:opt.outcomes};
+ return {id:opt.id,label:opt.label,description:opt.label,skill:opt.skill,checkAction:opt.checkAction,targetTraits:opt.targetTraits,inSettlement:opt.inSettlement,targetLevel:opt.targetLevel,undeadEmpathy:opt.undeadEmpathy,claimedTerritoryOwnerIds:opt.claimedTerritoryOwnerIds,sameFaithActorIds:opt.sameFaithActorIds,physicallyMenacingActorIds:opt.physicallyMenacingActorIds,performanceSpecialty:opt.performanceSpecialty,waresCritiqueDc:opt.waresCritiqueDc,crimeInvestigation:opt.crimeInvestigation,investigationTopicId:opt.investigationTopicId,opensInvestigation:opt.opensInvestigation,timeMinutes:opt.timeMinutes,dc:opt.dc,isSecret:opt.isSecret,outcomes:opt.outcomes};
 }
 export function resolveDialogueCheck(opt:DialogueOption,party:CharacterSheet[],selectedPcId:string){
  return resolveExplorationCheck(dialogueCheckHotspot(opt),party,selectedPcId);
@@ -303,17 +307,19 @@ export function resolveDialogueNarration(opt:DialogueOption,actor:CharacterSheet
     const secret = Boolean(opt.isSecret);
     let gmDetail: string | undefined;
     let actionSkill:SkillKey|undefined;
+    let attemptMinutes:number|undefined;
 
     if (opt.skill || opt.isSecret || opt.dc!==undefined) {
       const attempt=resolveDialogueAttempt(opt,party,selectedPcId,roll);
       if(!attempt||attempt.actor.id!==actor.id)return;
       const check=attempt.check;
       actionSkill=attempt.actionSkill;
+      attemptMinutes=attempt.attemptMinutes;
       succeeded=attempt.succeeded;
       text=attempt.narrative;
       if(secret)gmDetail=`${actor.name} · ${attempt.skillLabel}: ${formatSecretRollText(check)}${check.degree==='criticalFailure'?' (impression may be misleading)':''}`;
       else text=`[${actor.name}: ${attempt.skillLabel} ${check.total} vs DC ${check.dc} → ${degreeLabel(check.degree)}] ${text}`;
     }
 
- return {text,succeeded,secret,gmDetail,actionSkill};
+ return {text,succeeded,secret,gmDetail,actionSkill,attemptMinutes};
 }

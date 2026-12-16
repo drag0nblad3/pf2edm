@@ -675,7 +675,7 @@ function useSessionRunnerController({
       if(!hs.isSecret)playSfx('miss');
     }
 
-    const minutes=hotspotMinutes(hs,check?.actor,check?.actionSkill);
+    const minutes=result.attemptMinutes??hotspotMinutes(hs,check?.actor,check?.actionSkill);
     const paid=(!check||!result.check||useAssurance||!settleExplorationInspection(actor,hs.checkAction,minutes))?minutes:0;
     const duration=paid+(follow?.check?.degree?0.1:0);
     const extra=succeeded&&check&&result.check?settleAuthoredLead(actor,hs,duration):0;
@@ -781,7 +781,7 @@ function useSessionRunnerController({
       if(!secret)playSfx('miss');
     }
 
-    const minutes=dialogueMinutes(opt,actor,outcome.actionSkill);
+    const minutes=outcome.attemptMinutes??dialogueMinutes(opt,actor,outcome.actionSkill);
     const paid=settleExplorationInspection(actor,opt.checkAction,minutes)?0:minutes;
     const extra=settleAuthoredLead(actor,opt,paid,true);
     advanceExplorationTime(paid+extra,`Conversation: ${turn.speakerName}`);

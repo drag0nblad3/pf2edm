@@ -1,4 +1,4 @@
-import {creatureTemplateAdjustment,templateDamageBonus,templateStrike,validCreatureTemplate,type CreatureTemplate} from './rules/core/creatureTemplate';
+import {creatureTemplateAdjustment,templateDamageFormula,templateMaximumHp,templateSpellDamage,templateStrike,validCreatureTemplate,type CreatureTemplate} from './rules/core/creatureTemplate';
 import type {Combatant,CombatEncounterData} from '../types/pf2e';
 import {fallingDamage} from './rules/effects/movement';
 import { parseDamageFormula } from './rules/resolution/damageFormula';
@@ -248,17 +248,6 @@ export function validatePartyForSession(
 /**
  * Adjusts a dice formula string (e.g. "2d6", "1d8+2", "3d4-1") by a flat delta for Elite (+2) / Weak (-2) templates.
  */
-function adjustDamageFormula(formula: string, delta: number): string {
-  const trimmed = formula.trim();
-  const match = trimmed.match(/^(\d+d\d+)([+-]\d+)?$/i);
-  if (!match) return trimmed;
-  const dicePart = match[1];
-  const existingBonus = match[2] ? parseInt(match[2], 10) : 0;
-  const nextBonus = existingBonus + delta;
-  if (nextBonus === 0) return dicePart;
-  return nextBonus > 0 ? `${dicePart}+${nextBonus}` : `${dicePart}${nextBonus}`;
-}
-
 /**
  * Applies PF2e Remastered Weak or Elite template for Subtier scaling (GM Core RAW):
  * - Level +1/-1 (Level 0 Weak -> -1, Level -1 Elite -> 0)
@@ -287,7 +276,7 @@ export function applySubtierTemplate(
 ): EnemyStatblock {
   if ((template !== 'weak' && template !== 'elite') || enemy.appliedTemplate) return enemy;
   const isElite = template === 'elite';
-  const {delta,level:newLevel,hpDelta}=creatureTemplateAdjustment(template,enemy.level);
+  const {delta,level:newLevel}=creatureTemplateAdjustment(template,enemy.level);
 
   const scaledSkills: Partial<Record<SkillKey, number>> = {};
   for (const [k, v] of Object.entries(enemy.skills ?? {})) {
@@ -298,9 +287,13 @@ export function applySubtierTemplate(
 
   const scaledAbilities = (enemy.abilities ?? []).map((ab) => {
     const nextDc = typeof ab.dc === 'number' ? ab.dc + delta : undefined;
-    // Limited-use abilities (once per day, or recharge "1d4 rounds") change by 4 instead of 2.
-    const limitedUse = ab.frequency!==undefined?ab.frequency!=='unlimited':/1d4 rounds|once per (day|hour|minute)|can't use .* again/i.test(ab.description);
-    const nextDmg = ab.damageFormula && ab.type!=='heal' ? adjustDamageFormula(ab.damageFormula, templateDamageBonus(template,limitedUse)) : ab.damageFormula;
+    // Prefer structured resource policy. Cantrips remain at-will; innate
+    // ranked uses are limited. Older prose-only authored abilities retain
+    // the compatibility fallback until their frequency is compiled.
+    const limitedUse = ab.frequency!==undefined?ab.frequency!=='unlimited':
+      ab.spell?ab.spell.isCantrip!==true&&typeof ab.spell.innateUsesPerDay==='number'&&ab.spell.innateUsesPerDay>0:
+      /1d4 rounds|once per (day|hour|minute)|can't use .* again/i.test(ab.description);
+    const nextDmg = ab.damageFormula && ab.type!=='heal' ? templateDamageFormula(template,ab.damageFormula,limitedUse,true) : ab.damageFormula;
     const nextDesc =
       typeof nextDc === 'number'
         ? ab.description.replace(/\bDC\s+\d+\b/gi, `DC ${nextDc}`)
@@ -309,7 +302,7 @@ export function applySubtierTemplate(
       ...ab,
       dc: nextDc,
       spellAttackBonus:typeof ab.spellAttackBonus==='number'?ab.spellAttackBonus+delta:undefined,
-      spell:ab.spell?{...ab.spell,damageFormula:ab.spell.damageFormula?adjustDamageFormula(ab.spell.damageFormula,delta):undefined}:undefined,
+      spell:ab.spell?templateSpellDamage(ab.spell,template,limitedUse):undefined,
       damageFormula: nextDmg,
       description: nextDesc,
     };
@@ -326,7 +319,7 @@ export function applySubtierTemplate(
     appliedTemplate: template,
     name: `${isElite ? 'Elite ' : 'Weak '}${enemy.name}`,
     level: newLevel,
-    maxHp: Math.max(4, enemy.maxHp + hpDelta),
+    maxHp: templateMaximumHp(template,enemy.level,enemy.maxHp),
     ac: enemy.ac + delta,
     perception: enemy.perception + delta,
     saves: {
