@@ -318,6 +318,27 @@ const tieflingSelf={selfDisguise:{actorId:sinister.id,apparentAncestry:'Human',p
 assert.equal(ancestrySocialModifiers(sinister,'deception','impersonate-simple',undefined,tieflingSelf)[0]?.value,2);
 assert.deepEqual(ancestrySocialModifiers(sinister,'deception','lie',undefined,tieflingSelf),[]);
 assert.deepEqual(ancestrySocialModifiers(sinister,'deception','impersonate-simple',undefined,{selfDisguise:{...tieflingSelf.selfDisguise,pretendingTieflingSelf:undefined}}),[]);
+// Contextual ancestry bonuses use actual action and explicit subject facts.
+const masonry={...tracker,ancestry:'Minotaur',level:1,feats:[{...classifyImportedFeat('Eye for Masonry','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const stoneDoor:ExplorationHotspot={...track,checkAction:'force-open-pry',skill:'athletics',targetTraits:['stone-door']};
+const stoneDevice:ExplorationHotspot={...track,checkAction:'disable-a-device',skill:'thievery',targetTraits:['stone-device']};
+for(const [h,skill] of [[stoneDoor,'athletics'],[stoneDevice,'thievery']] as const){
+ const source='feats:ULa46pgES3yWw3NJ';
+ assert.equal(authoredSkillModifiers(h,masonry,skill).find(m=>m.source===source)?.value,1);
+ assert.equal(authoredSkillModifiers({...h,targetTraits:['stone']},masonry,skill).some(m=>m.source===source),false);
+ assert.equal(authoredSkillModifiers(h,{...masonry,ancestry:'Human'},skill).some(m=>m.source===source),false);
+}
+const traditional={...tracker,ancestry:'Elf',level:1,feats:[{...classifyImportedFeat('Traditional Ways','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const regional:ExplorationHotspot={...track,skill:'nature',checkAction:'recall-knowledge-ancient-history',isSecret:true,targetTraits:['kyonin']};
+for(const skill of ['nature','society'] as const){
+ const source='feats:XMPUFhCUC9OILIJH';
+ assert.equal(authoredSkillModifiers({...regional,skill},traditional,skill).find(m=>m.source===source)?.value,2);
+ assert.equal(authoredSkillModifiers({...regional,skill,targetTraits:['elf']},traditional,skill).some(m=>m.source===source),false);
+}
+const enclave={...tracker,ancestry:'Ratfolk',level:1,feats:[{...classifyImportedFeat('Warren Friend','Ancestry',1),slot:'Ancestry Feat 1'}],skills:{...tracker.skills,diplomacy:{profRank:2 as const,modifier:4}}};
+const enclaveGather:ExplorationHotspot={...track,skill:'diplomacy',checkAction:'gather-information',inSettlement:true,socialContext:{ratfolkEnclaveContactActorIds:[enclave.id]}};
+assert.equal(resolveExplorationCheck(enclaveGather,[enclave],'auto')?.modifier,(resolveExplorationCheck({...enclaveGather,socialContext:undefined},[enclave],'auto')?.modifier??0)+1);
+assert.equal(authoredSkillModifiers({...enclaveGather,inSettlement:undefined},enclave,'diplomacy').some(m=>m.source==='feats:jmW8aZ5JGH3m6dL6'),false);
 const ambassador={...animalSpeaker,ancestry:'Awakened Animal',level:5,feats:[{...classifyImportedFeat('Natural Ambassador','Ancestry',5),slot:'Ancestry Feat 5'}]};
 assert.equal(ancestrySocialModifiers(ambassador,'diplomacy','request',['animal'])[0]?.value,1);
 assert.deepEqual(ancestrySocialModifiers(ambassador,'diplomacy','request',['humanoid']),[]);
