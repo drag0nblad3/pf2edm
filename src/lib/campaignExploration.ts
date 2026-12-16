@@ -142,7 +142,9 @@ export function resolveExplorationCheck(hotspot: ExplorationHotspot, party: Char
       if ((lore.profRank??0) > 0 && Number.isSafeInteger(lore.modifier)&&hotspot.alternateLore.names.some(name => normalizeLore(name) === normalizeLore(lore.name))) checks.push({ actor, label: lore.name.toLowerCase().endsWith('lore') ? lore.name : lore.name + ' Lore', modifier: selectedExplorationLoreModifier(actor,lore,hotspot.checkAction,[...sessionSkillModifiers(actor,'lore'),...investigation]), dc: hotspot.alternateLore.dc });
     }
   }
-  return checks.sort((a,b) => hotspot.isSecret?b.modifier-a.modifier:(b.modifier-b.dc)-(a.modifier-a.dc))[0];
+  // Guaranteed concealment wins over a higher ordinary check modifier.
+  const guaranteed=(c:ExplorationCheck)=>passiveConcealResult(c.actor,hotspot,c.actionSkill).automaticSuccess?1:0;
+  return checks.sort((a,b) => guaranteed(b)-guaranteed(a)||(hotspot.isSecret?b.modifier-a.modifier:(b.modifier-b.dc)-(a.modifier-a.dc)))[0];
 }
 /** Fixed-result choices include eligible alternate Lore. Secret checks
  * select a candidate without consulting hidden DCs, preventing the choice
