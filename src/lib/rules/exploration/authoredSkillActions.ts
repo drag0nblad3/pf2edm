@@ -1,3 +1,4 @@
+import {heritageAthleticsDegree} from '../../ancestryHeritageRules';
 import {practicedBrawn,strixDefenderCheckModifiers} from '../../ancestryCombatPassives';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {matchesAncestryFeat} from '../../ancestryFeatSlots';
@@ -41,6 +42,10 @@ const songOfAbundance={skill:'performance',minimumRank:0,source:'feats:cCSs8U55I
 const cityScavenger={feat:'City Scavenger',sourceId:'feats:g388ImzpenYBoiEF'};
 const citySurvival={skill:'survival',minimumRank:0,source:cityScavenger.sourceId,ancestry:{trait:'goblin',feat:cityScavenger.feat}} as const;
 const ownsCityScavenger=(actor:CharacterSheet)=>matchesAncestryFeat(['goblin'],actor.ancestry,actor.heritage)&&!!ownedFixedAncestrySource(actor.feats,actor.level,cityScavenger,links.revision);
+const urbanJungle={feat:'Urban Jungle',sourceId:'feats:qXBSXhgQYY1wVtya'};
+const urbanTrack=(h:ExplorationHotspot,actor:CharacterSheet)=>h.inSettlement===true&&matchesAncestryFeat(['awakened-animal'],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,urbanJungle,links.revision)?.level??0)>=5;
+const urbanSociety={skill:'society',minimumRank:2,source:urbanJungle.sourceId,minimumLevel:5,ancestry:{trait:'awakened-animal',feat:urbanJungle.feat}} as const;
+const socialCamouflage={skill:'deception',minimumRank:0,source:'feats:ttgv3PPCJLeI5pUL',ancestry:{trait:'vishkanya',feat:'Social Camouflage'}} as const;
 const naturalEnvironment=(h:ExplorationHotspot)=>!!h.terrain&&h.inSettlement!==true;
 const tricksterRequest={skill:'deception',minimumRank:0,source:'feats:b3IZNsY9nQR8u3Y5',ancestry:{trait:'fadrim',feat:'Trickster Fadrim'}} as const;
 const courtly={skill:'society',minimumRank:2,source:'feats:JtjnFsOToBLnSRO9'} as const;
@@ -121,7 +126,7 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  if(!h.skill)return [];
  if(!h.checkAction)return actor.skills?.[h.skill]?[h.skill]:[];
  const rule=actionRequirements[h.checkAction];
- if(!rule||rule.toolkit&&!kit||rule.requiresSource&&(!ownsActionSource(actor,rule.requiresSource)||(h.checkAction!=='track-full-speed'&&!h.isSecret)||(effectiveExplorationSkillRank(actor,h.skill)??0)<rule.minimumRank))return [];
+ if(!rule||rule.toolkit&&!kit||rule.requiresSource&&!(h.checkAction==='track-full-speed'&&urbanTrack(h,actor))&&(!ownsActionSource(actor,rule.requiresSource)||(h.checkAction!=='track-full-speed'&&!h.isSecret)||(effectiveExplorationSkillRank(actor,h.skill)??0)<rule.minimumRank))return [];
  const action=baseAuthoredSkillAction(h.checkAction);
  const bardAction=action==='make-impression'||action==='make-impression-noble'?'make-an-impression':
   action==='impersonate-simple'||action==='impersonate-noble-simple'?'impersonate':action;
@@ -129,6 +134,8 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  // These substitutions require the actual action and, for wilderness navigation,
  // a declared natural environment rather than a generic settlement check.
  const ancestryChoices:Choice[]=[
+  ...(['track','track-settlement','track-full-speed'].includes(h.checkAction)&&urbanTrack(h,actor)?[urbanSociety]:[]),
+  ...(action==='gather-information'&&h.inSettlement===true&&h.socialContext?.localResidentActorIds?.includes(actor.id)?[socialCamouflage]:[]),
   ...(action==='request'&&h.socialContext?.settlingDisputeWithPerson===true&&h.targetTraits?.some(t=>['aquatic','amphibious'].includes(t.trim().toLowerCase()))?[decisiveSwimmer]:[]),
   ...(['impersonate-simple','impersonate-noble-simple','impersonate-faith','impersonate-secret-society'].includes(action??'')?[sevenChanges]:[]),
   ...((action==='sense-direction'||action==='subsist')&&naturalEnvironment(h)?[primalDirection]:[]),
@@ -188,7 +195,7 @@ function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,sk
   return [{source:authoredSkillSources.numericalWriting,type:'circumstance',value:2}];
  const trail:NumericModifier[]=skill==='survival'&&['sense-direction','reorient'].includes(h.checkAction??'')&&matchesAncestryFeat(['surki'],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,{feat:'Chemical Trail',sourceId:'feats:QHmODlkNgCvcXqPz'},links.revision)?.level??0)>=5?[{source:'feats:QHmODlkNgCvcXqPz',type:'circumstance',value:1}]:[];
  const terrain:NumericModifier[]=skill==='survival'&&rank>=2&&h.terrain&&actor.feats?.some(f=>ownsActionSource({...actor,feats:[f]},authoredSkillSources.terrainExpertise)&&terrainExpertiseChoice(f.name,f.extra)===h.terrain)?[{source:authoredSkillSources.terrainExpertise,type:'circumstance',value:1}]:[];
- if(h.checkAction==='track-full-speed'&&skill==='survival'&&rank>=2&&rank<6&&ownsActionSource(actor,authoredSkillSources.trackFullSpeed))
+ if(h.checkAction==='track-full-speed'&&!urbanTrack(h,actor)&&skill==='survival'&&rank>=2&&rank<6&&ownsActionSource(actor,authoredSkillSources.trackFullSpeed))
   return [...terrain,{source:authoredSkillSources.trackFullSpeed,type:'untyped',value:-5}];
  if(h.checkAction==='extinguish-nonmagical-fire'&&ownsActionSource(actor,stifleSource)&&(['nature','survival'] as const).some(k=>(effectiveExplorationSkillRank(actor,k)??0)>=2))
   return [...terrain,{source:stifleSource,type:'circumstance',value:2}];
@@ -219,7 +226,14 @@ export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSh
   shared.push({source:woodcraft.sourceId,from:'criticalFailure',to:'failure'},{source:woodcraft.sourceId,from:'success',to:'criticalSuccess'});
  }
  const action=baseAuthoredSkillAction(h.checkAction);
+ // Reuse the actual heritage/ancestry Climb outcome resolver used in combat.
+ if(action==='climb'&&skill==='athletics'&&heritageAthleticsDegree({side:'pc',sourceCharacterId:actor.id,playerAncestry:actor.ancestry,playerHeritage:actor.heritage,level:actor.level,feats:actor.feats},'climb','success')==='criticalSuccess')
+  shared.push({source:'ancestry:climb-degree',from:'success',to:'criticalSuccess'});
+ const warren={feat:'Warren Navigator',sourceId:'feats:9Orkgjgfx8AILuqD'};
+ if(action==='sense-direction'&&skill==='survival'&&matchesAncestryFeat(['ratfolk'],actor.ancestry,actor.heritage)&&ownedFixedAncestrySource(actor.feats,actor.level,warren,links.revision))
+  shared.push({source:warren.sourceId,from:'criticalFailure',to:'failure'},{source:warren.sourceId,from:'failure',to:'success'},{source:warren.sourceId,from:'success',to:'criticalSuccess'});
  const ancestryDegreeRows=[
+  {feat:'Spelunker',sourceId:'feats:6ZNSMR0lRSLwBJBe',trait:'shisk',applies:action==='sense-direction'&&skill==='survival',from:'success',to:'criticalSuccess'},
   {feat:'Adroit Manipulation',sourceId:'feats:Ugw1zZStQhg6iz8h',trait:'halfling',applies:action==='pick-a-lock'&&skill==='thievery',from:'success',to:'criticalSuccess'},
   {feat:'Pelagic Aptitude',sourceId:'feats:Y8c8hAyjNAiqgxAO',trait:'azarketi',applies:(action==='sense-direction'||action==='subsist')&&skill==='survival'&&h.terrain==='aquatic'&&h.inSettlement!==true,from:'criticalFailure',to:'failure'},
   {feat:'Earned Glory',sourceId:'feats:nfERPRCITBp970HO',trait:'aiuvarin',applies:['make-impression','make-impression-noble'].includes(action??'')&&skill==='performance'&&h.targetTraits?.some(t=>t.trim().toLowerCase()==='elf')===true,from:'criticalFailure',to:'failure'},

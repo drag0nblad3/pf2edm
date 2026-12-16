@@ -267,6 +267,43 @@ for(const checkAction of ['track','track-settlement','sense-direction'] as const
   assert.equal(resolveExplorationAttempt(h,check,()=>17-check.modifier)?.check?.degree,expected);
  }
 }
+// Urban tracking, navigation and local-resident skill permissions.
+const urbanRoot={...classifyImportedFeat('Urban Jungle','Ancestry',5),slot:'Ancestry Feat 5'};
+const urban={...tracker,ancestry:'Awakened Animal',feats:[urbanRoot],skills:{...tracker.skills,society:{profRank:2 as const,modifier:9}}};
+for(const checkAction of ['track','track-settlement','track-full-speed'] as const){
+ const h={...track,checkAction,inSettlement:true as const};
+ assert.ok(authoredSkillChoices(h,urban,undefined).includes('society'));
+ assert.ok(authoredSkillChoices(h,urban,undefined).includes('survival'));
+ assert.equal(resolveExplorationCheck(h,[urban],'auto')?.actionSkill,'society');
+ assert.ok(!authoredSkillChoices({...h,inSettlement:undefined},urban,undefined).includes('society'));
+ assert.ok(!authoredSkillChoices(h,{...urban,ancestry:'Human'},undefined).includes('society'));
+ assert.ok(!authoredSkillChoices(h,{...urban,level:4},undefined).includes('society'));
+}
+const fullUrban={...track,checkAction:'track-full-speed' as const,inSettlement:true as const};
+assert.equal(resolveExplorationCheck(fullUrban,[{...urban,feats:[]}],'auto'),undefined);
+assert.equal(authoredSkillModifiers(fullUrban,urban,'survival').some(m=>m.value===-5),false);
+for(const [name,ancestry,expected] of [['Warren Navigator','Ratfolk','success'],['Spelunker','Shisk','failure']] as const){
+ const pc={...tracker,ancestry,level:1,feats:[{...classifyImportedFeat(name,'Ancestry',1),slot:'Ancestry Feat 1'}]};
+ const direction={...track,checkAction:'sense-direction' as const};
+ const check=resolveExplorationCheck(direction,[pc],'auto');assert.ok(check);
+ assert.equal(resolveExplorationAttempt(direction,check,()=>17-check.modifier)?.check?.degree,'criticalSuccess',name);
+ assert.equal(resolveExplorationAttempt(direction,check,()=>15-check.modifier)?.check?.degree,expected,name);
+ assert.equal(authoredDegreeAdjustments(direction,{...pc,ancestry:'Human'},'survival').length,0,name);
+}
+for(const [name,ancestry,level] of [['Spelunker','Shisk',1],['Athletic Might','Orc',5],['Sure Feet','Halfling',1]] as const){
+ const pc={...tracker,ancestry,level,feats:[{...classifyImportedFeat(name,'Ancestry',level),slot:'Ancestry Feat '+level}],skills:{...tracker.skills,athletics:{profRank:2 as const,modifier:7}}};
+ const h={...track,checkAction:'climb' as const,skill:'athletics' as const};
+ const check=resolveExplorationCheck(h,[pc],'auto');assert.ok(check);
+ assert.equal(resolveExplorationAttempt(h,check,()=>17-check.modifier)?.check?.degree,'criticalSuccess',name);
+}
+const camouflaged={...tracker,ancestry:'Vishkanya',level:1,feats:[{...classifyImportedFeat('Social Camouflage','Ancestry',1),slot:'Ancestry Feat 1'}],skills:{...tracker.skills,deception:{profRank:2 as const,modifier:7},diplomacy:{profRank:2 as const,modifier:4}}};
+const localGather:ExplorationHotspot={...track,skill:'diplomacy',checkAction:'gather-information',inSettlement:true,socialContext:{localResidentActorIds:[camouflaged.id]}};
+assert.equal(resolveExplorationCheck(localGather,[camouflaged],'auto')?.actionSkill,'deception');
+assert.equal(resolveExplorationCheck({...localGather,socialContext:undefined},[camouflaged],'auto')?.actionSkill,'diplomacy');
+assert.equal(resolveExplorationCheck({...localGather,inSettlement:undefined},[camouflaged],'auto')?.actionSkill,'diplomacy');
+const disguiseContext={localResidentActorIds:[camouflaged.id],selfDisguise:{actorId:camouflaged.id,apparentAncestry:'Human',passingAsLocalResident:true as const}};
+assert.equal(ancestrySocialModifiers(camouflaged,'deception','impersonate-simple',undefined,disguiseContext)[0]?.value,1);
+assert.deepEqual(ancestrySocialModifiers(camouflaged,'deception','impersonate-simple',undefined,{...disguiseContext,localResidentActorIds:[]}),[]);
 const ambassador={...animalSpeaker,ancestry:'Awakened Animal',level:5,feats:[{...classifyImportedFeat('Natural Ambassador','Ancestry',5),slot:'Ancestry Feat 5'}]};
 assert.equal(ancestrySocialModifiers(ambassador,'diplomacy','request',['animal'])[0]?.value,1);
 assert.deepEqual(ancestrySocialModifiers(ambassador,'diplomacy','request',['humanoid']),[]);
