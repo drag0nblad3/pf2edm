@@ -1,0 +1,75 @@
+import {equipmentWeaponRange,equipmentWeaponReload,lookupEquipmentSourceMechanics,searchEquipment,resolveEquipmentReference,type EquipmentRecord} from '../../lib/equipmentCompendium';
+import {weaponAncestryTags} from '../../lib/rules/traits/traitRegistry';
+import type {WeaponGroup} from '../../types/pf2e';
+import type {WeaponCatalogItem} from './types';
+
+// This is a conservative acquisition cohort, not a second combat executor.
+// Existing Strike, grip, damage, reload and maneuver primitives own the rules.
+// Do not admit special loading, free-hand, non-shield attachment, or dual-mode thrown
+// profiles until their ordinary player acquisition works. Ranged-only throws
+// with Reload 0 and no independent stock use the campaign unlimited-throw policy.
+const ordinaryTraits=/^(agile|finesse|monk|nonlethal|forceful|sweep|backswing|backstabber|reach|trip|shove|disarm|grapple|parry|propulsive|deadly-d(?:4|6|8|10|12)|fatal-d(?:8|10|12)|two-hand-d(?:6|8|10|12)|versatile-[bps]|thrown|concussive|kickback|twin|razing|jousting-d(?:4|6|8|10|12)|attached-to-shield)$/;
+const groups:readonly WeaponGroup[]=['axe','bow','brawling','club','crossbow','dart','firearm','flail','hammer','knife','pick','polearm','sling','spear','sword','shield'];
+function projectBaseWeapon(record:EquipmentRecord,allowUncommon:boolean):WeaponCatalogItem|undefined {
+ const {damage,runes,material,splashDamage,bonusDamage}=record.stats as {
+  damage?:{dice?:number;die?:string;damageType?:string};
+  runes?:{potency?:number;striking?:number;property?:unknown[]};
+  material?:{grade?:unknown;type?:unknown};
+  splashDamage?:{value?:number};bonusDamage?:{value?:number};
+ };
+ if(record.type!=='weapon'||record.l!==0||(record.ra!=='common'&&!(allowUncommon&&record.ra==='uncommon'))||record.license!=='ORC'||
+    !record.baseItem||!['simple','martial','advanced'].includes(record.category??'')||
+    !groups.includes(record.group as WeaponGroup)||!record.t.every(t=>ordinaryTraits.test(t)||weaponAncestryTags.has(t))||
+    damage?.dice!==1||!/^d(?:4|6|8|10|12)$/.test(damage.die??'')||
+    !['bludgeoning','piercing','slashing'].includes(damage.damageType??'')||
+    runes?.potency!==0||runes.striking!==0||!Array.isArray(runes.property)||runes.property.length!==0||
+    material?.grade!=null||material?.type!=null||(splashDamage?.value??0)!==0||(bonusDamage?.value??0)!==0)return;
+ // A simple-looking trait profile can still have an independent item action.
+ // Source-specific unsupported prose mechanics: vehicle Lore, digging Lore,
+ // and alternate ammunition/damage respectively. No custom executors.
+ if(['equipment:edlvRl3zCceS7MSo','equipment:MiiaZeNMGGSefjVH','equipment:pnA6uENYDDduWmAn'].includes(record.id))return;
+ const source=lookupEquipmentSourceMechanics(record.id);
+ if(!source||!Array.isArray(source.system.rules)||source.system.rules.length||source.sourceReferences?.length)return;
+ const range=equipmentWeaponRange(record),reload=equipmentWeaponReload(record);
+ const rangedThrow=record.t.includes('thrown');
+ const attached=record.t.includes('attached-to-shield');
+ const concussive=record.t.includes('concussive');
+ const kickback=record.t.includes('kickback');
+ if(record.t.includes('razing')&&(range!==undefined||reload!==0))return;
+ if(record.t.some(t=>t.startsWith('jousting-'))&&(range!==undefined||record.usage!=='held-in-two-hands'||reload!==0))return;
+ if(record.t.includes('twin')&&(range!==undefined||record.usage!=='held-in-one-hand'||reload!==0))return;
+ if(attached&&(record.group!=='shield'||range!==undefined||record.usage!=='held-in-one-hand')||record.group==='shield'&&!attached)return;
+ if(concussive&&(range===undefined||!['piercing','bludgeoning'].includes(damage.damageType??'')))return;
+ if(kickback&&(record.ra!=='uncommon'||record.group!=='firearm'||record.usage!=='held-in-two-hands'||range===undefined||reload!==1))return;
+ if(record.group==='firearm'&&(!concussive&&!kickback||reload!==1))return;
+ if(rangedThrow&&!(record.group==='dart'&&range!==undefined&&reload===0&&source.system.ammo==null&&source.system.expend==null))return;
+ const hands=record.usage==='held-in-one-hand'?1:record.usage==='held-in-two-hands'||record.group==='bow'&&record.usage==='held-in-one-plus-hands'?2:undefined;
+ if(!hands||reload===undefined||range===undefined&&reload!==0||
+    range!==undefined&&!((record.group==='crossbow'||record.group==='sling'||record.group==='firearm')&&reload===1||record.group==='bow'&&reload===0&&record.usage==='held-in-one-plus-hands'||rangedThrow)||
+    record.t.includes('propulsive')&&range===undefined)return;
+ // Ambiguous names are not safe acquisition references; retain exact ID.
+ if(resolveEquipmentReference(undefined,[record.n],'weapon')?.id!==record.id)return;
+ return {id:record.baseItem,sourceId:record.id,name:record.n,category:record.category as WeaponCatalogItem['category'],
+  group:record.group as WeaponGroup,die:Number(damage.die!.slice(1)),damageType:damage.damageType!,
+  isRanged:range!==undefined,rangeIncrementFt:range,reachFt:record.t.includes('reach')?10:5,reload,hands,
+  traits:record.t.map(t=>t==='thrown'?`Thrown ${range}`:t==='attached-to-shield'?'Attached to Shield':t.replace(/-(?=d\d|[bps]$)/,' '))};
+}
+/** Starting choices remain common; this never grants access to uncommon stock. */
+export function publishedBaseWeapon(record:EquipmentRecord):WeaponCatalogItem|undefined {
+ return projectBaseWeapon(record,false);
+}
+/** Called only after explicit equipment acquisition or when advancing its owned
+ * source-bound instance. Merchant availability and access are separate policy. */
+export function acquiredPublishedBaseWeapon(record:EquipmentRecord):WeaponCatalogItem|undefined {
+ return projectBaseWeapon(record,true);
+}
+export function additionalBaseWeapons(existing:readonly WeaponCatalogItem[]):WeaponCatalogItem[]{
+ const ids=new Set(existing.map(w=>w.id)),names=new Set(existing.map(w=>w.name.toLowerCase()));
+ const result:WeaponCatalogItem[]=[];
+ for(const source of searchEquipment({type:'weapon',maxLevel:0,commonOnly:true})){
+  const weapon=publishedBaseWeapon(source);
+  if(!weapon||ids.has(weapon.id)||names.has(weapon.name.toLowerCase()))continue;
+  ids.add(weapon.id);names.add(weapon.name.toLowerCase());result.push(weapon);
+ }
+ return result;
+}

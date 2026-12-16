@@ -14,7 +14,7 @@ import {mundaneArmorRecord} from './equipmentCompendium';
 import { characterBulkProjection } from './inventoryEncumbrance';
 import { containerCapacityIssue, containerReservedCapacityIssue, containerRule, ownedDrinkStack } from './inventoryContainers';
 import { equipmentUnitPrice, lookupEquipmentByName, resolveEquipmentReference } from './equipmentCompendium';
-import { acquiredMundaneWeapon, acquiredMundaneShield, acquiredSturdyShield } from './inventoryWeapon';
+import { acquiredMundaneWeapon, acquiredMundaneShield, acquiredSturdyShield, acquiredReviewedMagicShield } from './inventoryWeapon';
 import { reconcileWornArmor } from './inventoryArmor';
 import {reconcileWornVitality} from './inventoryVitality';
 import { weaponHands, weaponGripTraits } from './playerEquipmentRules';
@@ -342,7 +342,7 @@ export function addInventoryItem(sheet: CharacterSheet, input: AddInventoryItemI
   const fuel=exact?.id===TORCH_SOURCE&&carryState==='stowed'?torchStock('fuel-'+newEntry.id,quantity):undefined;
   if(fuel){newEntry.linkedConsumableId=fuel.id;newEntry.category='consumable';newEntry.hands=1;}
   const weapon=category==='weapon'&&quantity===1?acquiredMundaneWeapon(sheet,exact,cleanName,'wpn-inv-'+newEntry.id):undefined;
-  const physicalShield=category==='shield'&&quantity===1&&!sheet.shield?(acquiredMundaneShield(exact,cleanName)??acquiredSturdyShield(exact,cleanName)):undefined;
+  const physicalShield=category==='shield'&&quantity===1&&!sheet.shield?(acquiredMundaneShield(exact,cleanName)??acquiredSturdyShield(exact,cleanName)??acquiredReviewedMagicShield(exact,cleanName)):undefined;
   const shield=physicalShield&&ownsBlessedShield(sheet)?projectBlessedShield(physicalShield,sheet.level):physicalShield;
   if(weapon){newEntry.linkedWeaponId=weapon.id;newEntry.hands=weaponHands(weapon);}
   if(shield){newEntry.linkedShield=true;newEntry.hands=1;}

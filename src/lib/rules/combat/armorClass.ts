@@ -22,7 +22,7 @@ import {activeClassStance,stanceAcModifiers,stanceStatusAC} from '../../earlyCla
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import {avowedInsightDefenseModifiers} from '../integration/ancestryRecallRewards';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
-import {duelingParryBonus,twinParryBonus,outwitAgainst,raisedShieldACBonus} from '../../playerRules';
+import {duelingParryBonus,twinParryBonus,outwitAgainst,raisedShieldACBonus,shieldTakeCoverAC} from '../../playerRules';
 import {checkCreatureLine} from './visibility';
 import {liveCompiledModifiers} from '../integration/liveCompiledEffects';
 import {stackModifiers,type NumericModifierAdjustment,type NumericModifier} from '../resolution/modifiers';
@@ -84,7 +84,7 @@ export function getEffectiveAC(
     candidates.push({source:'Mounted Shield',type:'circumstance',value:raisedShieldACBonus(rider)});
   const shield=target.shield;
   if(hasCondition(target,'Shield Raised')&&shield&&target.shieldHeld!==false&&!isShieldBroken(shield))
-    candidates.push({source:'Raised shield',type:'circumstance',value:raisedShieldACBonus(target)});
+    candidates.push({source:'Raised shield',type:'circumstance',value:Math.max(raisedShieldACBonus(target),shieldTakeCoverAC(target))});
   else if(hasCondition(target,'Shield Raised')&&!shield)
     candidates.push({source:'Legacy shield spell',type:'circumstance',value:1});
   if(hasCondition(target,'Magic Shield'))candidates.push({source:'Magic Shield',type:'circumstance',value:1});

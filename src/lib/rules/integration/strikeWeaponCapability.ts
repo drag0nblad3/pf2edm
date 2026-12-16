@@ -5,6 +5,8 @@ import {ownedNaturalMagicStrike} from './publishedNaturalMagic';
 import {publishedEnemyStrikeAttachment,publishedEnemyMagicalRangedStrike} from './lowLevelMonsterPassives';
 import {ownedStrikeSaveRider} from './strikeSaveRider';
 import {ordinaryStrikeAttachmentTraits} from './pairedHandOwnership';
+import {twinAdmissionTraits} from './weaponHistory';
+import {ownedRazingWeapon,publishedJoustingDie} from '../../weaponEquipmentFacts';
 import {reviewedRadialFollowupWeapon} from './radialStrikeFollowup';
 import {wieldedParryWeapon} from '../traits/weaponParry';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
@@ -22,7 +24,7 @@ import {isReviewedThrownWeaponId,reviewedCarriedThrow} from './dockhandBottle';
 import {lookupCreature,ruinousAcidStrike} from '../../bestiary';
 import {publishedAffliction} from '../imports/publishedAfflictions';
 import {monsterSaveOwnershipIssue} from '../imports/monsterSaveModifiers';
-import {supportedStrikeTraits,publishedRangedTraitAuthority,ownedPublishedRangedAuthority,strikeDamageTypes,samePublishedRangedWeapon} from './strikeTraitAdmission';
+import {ancestryWeaponAdmissionTraits,supportedStrikeTraits,publishedRangedTraitAuthority,ownedPublishedRangedAuthority,strikeDamageTypes,samePublishedRangedWeapon} from './strikeTraitAdmission';
 import {meleeDamageContextSupported,hasMeleeDamageContextTrait} from './strikeDamageSource';
 import {criticalSpecializationSupported} from './criticalSpecialization';
 import {fixedStrikeRange} from '../combat/weaponRange';
@@ -83,6 +85,10 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  const concussive=concussiveAdmissionTraits(a,w);
  const parry=wieldedParryWeapon(a,w.id);
  let admitted=ordinaryStrikeAttachmentTraits(a,w,kickback.filter(t=>concussive.includes(t)&&!(ownedBluntShot(a,w)&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='ranged-trip'&&v.status==='recognized'))&&!(parry&&normalizeTraits([t],'weapon').inputs.some(v=>v.id==='parry'&&v.status==='recognized'))));
+ admitted=twinAdmissionTraits(a,w,ancestryWeaponAdmissionTraits(a,w,admitted));
+ if(ownedRazingWeapon(a,w))admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='razing'&&v.status==='recognized'));
+ if(a.side==='pc'&&publishedJoustingDie(w)!==undefined&&a.weapons.filter(v=>v.id===w.id).length===1&&a.weapons.some(v=>v.id===w.id&&v.equipmentSourceId===w.equipmentSourceId&&publishedJoustingDie(v)===publishedJoustingDie(w)))
+  admitted=admitted.filter(t=>!normalizeTraits([t],'weapon').inputs.some(v=>v.id==='jousting'&&v.status==='recognized'));
  const foxfire=reviewedFoxfire(a,w),magicalRanged=publishedEnemyMagicalRangedStrike(a,w),naturalMagic=ownedNaturalMagicStrike(a,w);
  // The graveknight's acid descriptor belongs to its separate damage
  // packet. Keep ordinary mixed-type attacks subject to strict admission.
