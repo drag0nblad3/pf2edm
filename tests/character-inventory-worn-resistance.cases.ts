@@ -208,3 +208,45 @@ import type {CombatEncounterData} from '../src/types/pf2e';
   assert.equal(impulseAttackModifier(spawn(stowed.sheet)),actor.classDC!-10);
  }
 }
+
+// The level-3 mantle and its greater version share the actual spell-save
+// owner and the same physical acquisition used for their splash resistance.
+import {resolveSpellSave} from '../src/lib/rules/integration/spellChecks';
+import {resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+import {wornContextualSaveModifiers} from '../src/lib/rules/integration/wornResistanceEquipment';
+for(const [id,level,bonus] of [['equipment:Uc88bGfysDAeaAD8',3,1],['equipment:LD2cFdr3IntL71oP',8,2],['equipment:BHjJpNILf85M2LJE',4,1]] as const){
+ const source=lookupEquipment(id)!;
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter'),level});
+ const acquired=addInventoryItem(base,{name:source.n,equipmentSourceId:id,carryState:'worn'});assert.ok(acquired.ok);
+ const item=ensureCharacterInventory(acquired.sheet).find(i=>i.equipmentSourceId===id)!;
+ assert.equal(ordinaryCombatItems(acquired.sheet).some(i=>i.wornPassiveSourceId===id),false);
+ const invested=setInventoryItemInvested(acquired.sheet,item.id,true);assert.ok(invested.ok);
+ const actor={id:'context-save-wearer',name:'Wearer',side:'pc',level,traits:['holy'],saves:{fortitude:7,reflex:7,will:7},conditions:[],carriedItems:ordinaryCombatItems(invested.sheet),heldItemHands:{},heldWeaponHands:{},feats:[],currentHp:20,maxHp:20,actionsRemaining:3} as unknown as Combatant;
+ assert.ok(actor.carriedItems?.some(i=>i.wornPassiveSourceId===id));
+ const plain={...actor,carriedItems:[]};
+ const stowed=setInventoryItemCarryState(invested.sheet,item.id,'stowed');assert.ok(stowed.ok);
+ const without={...actor,carriedItems:ordinaryCombatItems(stowed.sheet)};
+ if(id==='equipment:BHjJpNILf85M2LJE'){
+  const roll=(a:Combatant,save:'fortitude'|'reflex'|'will',traits:string[])=>resolveRolledEffectSave(a,save,10,20,traits).total;
+  for(const save of ['fortitude','reflex','will'] as const){
+   for(const trait of ['holy','unholy'])assert.equal(roll(actor,save,[trait]),roll(plain,save,[trait])+bonus);
+   assert.equal(roll(actor,save,['mental']),roll(plain,save,['mental']));
+   assert.equal(roll({...actor,traits:[]},save,['holy']),roll(plain,save,['holy']));
+   assert.equal(roll(without,save,['holy']),roll(plain,save,['holy']));
+  }
+ }else{
+  const spell={rank:1,traits:['fire']};
+  const ally={id:'ally',side:'pc' as const,level},foe={...ally,id:'foe',side:'enemy' as const};
+  const roll=(a:Combatant,caster:typeof ally|typeof foe,save:'fortitude'|'reflex'|'will'='reflex',extra:Parameters<typeof resolveSpellSave>[6]=[])=>resolveSpellSave(caster,a,spell,save,10,20,extra).total;
+  assert.equal(roll(actor,ally),roll(plain,ally)+bonus);
+  assert.equal(roll(actor,{...ally,id:actor.id}),roll(plain,ally)+bonus);
+  assert.equal(roll(actor,foe),roll(plain,foe));
+  assert.equal(roll(actor,ally,'will'),roll(plain,ally,'will'));
+  assert.equal(roll(without,ally),roll(plain,ally));
+  assert.equal(roll(actor,ally,'reflex',[{source:'larger',type:'circumstance',value:3}]),roll(plain,ally)+3);
+  assert.deepEqual(wornContextualSaveModifiers(actor,'reflex',['fire']),[]);
+  assert.deepEqual(wornContextualSaveModifiers(actor,'reflex',['fire'],{side:'pc'}),[]);
+  assert.equal(resolveRolledEffectSave(actor,'reflex',10,20,['fire'],[],undefined,{magical:true}).total,resolveRolledEffectSave(plain,'reflex',10,20,['fire'],[],undefined,{magical:true}).total);
+ }
+}
+console.log('Contextual worn saves: allied spell origin, sanctification, typed stacking and physical ownership');

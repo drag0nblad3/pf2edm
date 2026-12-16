@@ -334,7 +334,7 @@ function settleDamage(prev:Combatant[],input:CombatDamageInput,turnOwnerId:strin
  let boneArmor:DamageTransition['boneArmor'];
  if(armor&&reactor&&reactor.currentHp>0&&!reactor.defeated&&combatReactionEligible(reactor)&&definiteBludgeoning&&boneArmorPlanCurrent(reactor,updatedList,armor)){
    updatedList=updatedList.map(c=>c.id===targetId?spendCombatReaction(c):c);
-   const dc=16+armor.delta,base=Math.max(0,roll(4)+roll(4)+armor.delta);
+   const dc=16+armor.delta,base=Math.max(1,roll(4)+roll(4)+armor.delta);
    boneArmor={actorId:targetId,hits:[]};
    for(const row of armor.targets){
      const victim=updatedList.find(c=>c.id===row.id)!;

@@ -6744,6 +6744,319 @@
         "rankDie": 10,
         "divisor": 2
       }
+    },
+    {
+      "sourceId": "spells:T90ij2uu6ZaBaSXV",
+      "sourceFingerprint": "e3a089096f76b15dc47e57da9835206d7f600af3f1834ebaeef281c439fa475c",
+      "target": "area",
+      "manualFollowups": [
+        "The additional mental damage based on the highest harmful emotion effect's counteract rank is not automated."
+      ]
+    },
+    {
+      "sourceId": "spells:guHLRnTL1OBUYh0V",
+      "sourceFingerprint": "d561d5a218b24d0e579064041ad448a2d093c941762d930816dcf7c2b877d953",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 2
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 2
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:fesd1n5eVhpCSS18",
+              "name": "Sickened",
+              "value": 1
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Before casting, verify the target attempted Deception or Stealth against the caster or an ally within the last month and the caster knows this. The sickened values are automated; the linked DC 5 disruption checks, critical-failure sickened escalation, and curse lifetime beyond the initial condition remain manual."
+      ]
+    },
+    {
+      "sourceId": "spells:V4jrHiaMh4XuANOP",
+      "sourceFingerprint": "b04fe2fa6429d45fa46b12c78604bc9c7b99a38515009d0068af2953f9747ab5",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 2,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          },
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:xYTAsEpcJE1Ccni3",
+              "name": "Slowed",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 2,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:MIRkyAjyBeXivMa7",
+              "name": "Enfeebled",
+              "value": 2,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Initial voidcap stage conditions only; the disease's subsequent saves, stage progression, Sustain and condition-linked expiration, and exceptional disease eligibility for corporeal organic undead require the shared affliction and sustain owners. Do not treat the initial one-round grants as complete affliction automation."
+      ]
+    },
+    {
+      "sourceId": "spells:7tp97g0UCJ9wOrd5",
+      "sourceFingerprint": "d46073aecd456a5b6f8b730a545ac0bc5a5a7e4a14ccadaec463341d26d85ff6",
+      "target": "enemy",
+      "check": {
+        "primitive": "check.roll",
+        "result": "attack-degree",
+        "input": {
+          "kind": "attack",
+          "statistic": "spell-attack",
+          "actor": "origin",
+          "rangeMode": "melee"
+        }
+      },
+      "damageBranches": {
+        "criticalFailure": null,
+        "failure": null,
+        "success": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 1,
+          "persistent": [
+            {
+              "sourceId": "1",
+              "multiplier": 1
+            }
+          ]
+        },
+        "criticalSuccess": {
+          "packets": [
+            "0"
+          ],
+          "multiplier": 2,
+          "persistent": [
+            {
+              "sourceId": "1",
+              "multiplier": 2
+            }
+          ]
+        }
+      },
+      "creatureOnly": true,
+      "livingRecipientOnly": true,
+      "manualFollowups": [
+        "This profile is restricted to living creature targets. Withering Grasp's exceptional void damage to constructs, undead and objects, the object Hardness reduction, and the item-specific Shield Block replacement are not bound."
+      ]
+    },
+    {
+      "sourceId": "spells:ilGsyGLGjjIPHbyP",
+      "sourceFingerprint": "4b738854bfe3fb34198497e02da9d0ebe3319e29f85ffe64a4aef3e66513080b",
+      "target": "self",
+      "linkedDefense": true,
+      "dependencies": [
+        {
+          "id": "spell-effects:gX8O0ArQXbEVDUbW",
+          "fingerprint": "a4c68b502f87e6d02d0fb2ae4d45d8497daec10078847c1cc3b6b7f02cec37d2"
+        }
+      ],
+      "excludedDefenseRuleIndices": [
+        1
+      ],
+      "manualFollowups": [
+        "Fire and poison resistance are automated. Physical resistance except silver, including its heightening, requires the shared material-exception defense contract."
+      ]
+    },
+    {
+      "sourceId": "spells:VGK9s6LCMMS027zP",
+      "sourceFingerprint": "aec89a659cb2be7f3c012cad97b4ee7d46eef654fffc8963bf0f29d03e94ac9f",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:i3OJZU2nk64Df3xm",
+              "name": "Clumsy",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:i3OJZU2nk64Df3xm",
+              "name": "Clumsy",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:i3OJZU2nk64Df3xm",
+              "name": "Clumsy",
+              "value": 1,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Opening cast only: repeated damage and Clumsy on Sustain, the sustained effect lifetime and early termination are not bound."
+      ]
+    },
+    {
+      "sourceId": "spells:nm9Tdyb9Z59m14ZF",
+      "sourceFingerprint": "bd8b115e1773e55ba8c83eb3d5c820a3c160b7ea75b00fbfc667d7c333754e5c",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Opening fire damage only: sustained lifetime and damage on auditory actions or spellcasting after a failed save are not bound."
+      ]
+    },
+    {
+      "sourceId": "spells:iAmHJbFN3lOoOkNG",
+      "sourceFingerprint": "e2fb745eb0050b7fbbe2ce21c932a8e03e34fd799968f312c2ec044a6b7f9b23",
+      "target": "enemy",
+      "saveBranches": {
+        "criticalFailure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:AdPVz7rbaVSRxHFg",
+              "name": "Fascinated",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "failure": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:AdPVz7rbaVSRxHFg",
+              "name": "Fascinated",
+              "value": null,
+              "duration": {
+                "value": 10,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "success": [
+          {
+            "primitive": "condition.apply",
+            "input": {
+              "recipient": "recipient",
+              "conditionId": "conditions:AdPVz7rbaVSRxHFg",
+              "name": "Fascinated",
+              "value": null,
+              "duration": {
+                "value": 1,
+                "unit": "round"
+              }
+            }
+          }
+        ],
+        "criticalSuccess": []
+      },
+      "manualFollowups": [
+        "Initial Fascinated condition only: chosen skill, Recall Knowledge early termination, resulting frightened condition and minimum frightened value are not bound."
+      ]
     }
   ]
 }

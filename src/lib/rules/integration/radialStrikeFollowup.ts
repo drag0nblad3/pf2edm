@@ -1,3 +1,4 @@
+import {verifiedTemplateModifier} from '../core/creatureTemplate';
 import {applyCombatConditionGrants} from './combatConditionGrants';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,RuleEvent,StateChange} from '../core/contracts';
@@ -26,7 +27,7 @@ export function reviewedRadialFollowupWeapon(a:Combatant,w:WeaponAttack):boolean
  const p=rows[0],v=owned[0],s=root.strikes.filter(s=>s.id===w.id&&s.attackEffects?.length===1&&s.attackEffects[0]==='push-or-pull');
  return v.name===p.name&&v.type==='manual'&&v.actions===1&&v.description==='Published rule (manual unless separately automated): '+p.text&&
   v.traits?.length===0&&s.length===1&&a.weapons.filter(x=>x.id===w.id).length===1&&w.name===s[0].name&&!w.isRanged&&w.reachFt===s[0].reachFt&&
-  w.attackEffects?.length===1&&w.attackEffects[0]==='push-or-pull'&&[-2,0,2].includes(w.attackBonus-s[0].attackBonus)&&w.damageBonus===s[0].damageBonus+w.attackBonus-s[0].attackBonus;
+  w.attackEffects?.length===1&&w.attackEffects[0]==='push-or-pull'&&verifiedTemplateModifier(a.effectiveCreatureTemplate,w.attackBonus-s[0].attackBonus)!==undefined&&w.damageBonus===s[0].damageBonus+w.attackBonus-s[0].attackBonus;
 }
 export const RADIAL_FOLLOWUP='movement.strike-followup';
 export const MONSTER_PUSH='creature:reviewed-push',MONSTER_PULL='creature:reviewed-pull';

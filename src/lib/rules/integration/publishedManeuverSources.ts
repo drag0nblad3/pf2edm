@@ -1,3 +1,5 @@
+import {enemyUnlistedSkillBase} from '../combat/actorAttributes';
+import {verifiedTemplateModifier} from '../core/creatureTemplate';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import catalog from '../../../data/compendium/runtime-monster-maneuvers.json';
 import raw from '../../../data/compendium/creatures.json';
@@ -63,7 +65,7 @@ export function publishedManeuverWeapon(a:Combatant,w:WeaponAttack,effect:Effect
  const delta=w.attackBonus-p.attackBonus,packets=w.damageComponents;
  const cohort=records.filter(r=>r.parentId===root.parentId&&r.effect===effect),owned=a.weapons.filter(v=>v.attackEffects?.includes(effect));
  return a.weapons.filter(v=>v.id===w.id).length===1&&owned.length===cohort.length&&cohort.every(r=>owned.filter(v=>v.id===r.weaponId).length===1)&&
-  w.name===p.name&&!w.isRanged&&w.reload===0&&w.reachFt===p.reachFt&&[-2,0,2].includes(delta)&&
+  w.name===p.name&&!w.isRanged&&w.reload===0&&w.reachFt===p.reachFt&&verifiedTemplateModifier(a.effectiveCreatureTemplate,delta)!==undefined&&
   w.damageDice===p.damageDice&&w.damageDie===p.damageDie&&w.damageBonus===p.damageBonus+delta&&w.damageType===p.damageType&&
   w.traits.length===p.traits.length&&new Set(w.traits).size===p.traits.length&&p.traits.every(t=>w.traits.includes(t))&&
   JSON.stringify(w.attackEffects)===JSON.stringify(p.attackEffects??[effect])&&!w.propertyRunes.length&&
@@ -91,7 +93,9 @@ export function maneuverAthleticsBase(a:Combatant):number|undefined{
  });
  const delta=matching[0];
  if(delta===undefined||matching.some(v=>v!==delta))return;
- return str!+delta;
+ // Modern actors use the same untrained statistic projection as every
+ // other skill check; keep the verified weapon fallback for legacy saves.
+ return a.effectiveCreatureTemplate===undefined?str!+delta:enemyUnlistedSkillBase(a,'athletics');
 }
 export function maneuverAthleticsActor(a:Combatant):Combatant{
  const base=maneuverAthleticsBase(a);

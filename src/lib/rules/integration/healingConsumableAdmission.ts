@@ -8,6 +8,8 @@ import {hasReviewedHealingDoseEffectSource,healingDoseEffect,preventiveDoseEffec
 import {lookupEquipment,type EquipmentRecord} from '../../equipmentCompendium';
 import {alchemistResearchField} from '../../alchemistClass';
 import {quickHealingDoseLink} from '../../combatCarriedItems';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
+import {strongestPersistentConditions,persistentDamageType} from './persistentDamage';
 
 // Oil is applied externally, not swallowed. The importer represents oils
 // as "other"; exact published identity and formula own the exception.
@@ -37,17 +39,30 @@ export function isNativeDrinkConsumable(item:ConsumableItem|undefined):boolean{
 }
 /** Infused healing elixir provenance is installed by native alchemy, not
  * guessed from the name of the drinker or an imported infusion flag. */
-export function chirurgeonDiscoveryTempHp(state:readonly Combatant[],item:ConsumableItem):number{
- if(!item.infused||item.category!=='elixir'||!item.alchemicalCreatorId||!item.equipmentSourceId)return 0;
+function infusedHealingElixirCreator(state:readonly Combatant[],item:ConsumableItem):Combatant|undefined{
+ if(!item.infused||item.category!=='elixir'||!item.alchemicalCreatorId||!item.equipmentSourceId)return;
  const source=lookupEquipment(item.equipmentSourceId);
- if(!source||source.type!=='consumable'||!['alchemical','elixir','healing'].every(t=>source.t.includes(t))||source.n!==item.name)return 0;
+ if(!source||source.type!=='consumable'||!['alchemical','elixir','healing'].every(t=>source.t.includes(t))||source.n!==item.name)return;
  const owners=state.filter(c=>c.side==='pc'&&c.sourceCharacterId===item.alchemicalCreatorId&&!c.masterCombatantId);
- if(owners.length!==1)return 0;
- const owner=owners[0];
+ return owners.length===1?owners[0]:undefined;
+}
+export function chirurgeonDiscoveryTempHp(state:readonly Combatant[],item:ConsumableItem):number{
+ const owner=infusedHealingElixirCreator(state,item);
+ if(!owner)return 0;
  if(owner.className!=='Alchemist'||owner.level<5||alchemistResearchField(owner.playerSubclass)!=='Chirurgeon'||
   !owner.feats?.some(f=>f.category==='Feature'&&f.level===5&&f.publishedFeatSourceId==='class-features:qC0Iz6SlG2i9gv6g'&&f.name==='Field Discovery (Chirurgeon)'))return 0;
  const value=owner.playerAttributes?.int;
  return Number.isSafeInteger(value)?Math.max(0,value!):0;
+}
+/** Immediate recovery checks granted by owned drink effects. The same
+ * persistent-damage type and DC drive random allocation and replay. */
+const clottingElixirs={source:'feats:vqxKsnFhzWv7AykV',name:'Clotting Elixirs',className:'alchemist',level:2};
+export function drinkPersistentRecovery(state:readonly Combatant[],item:ConsumableItem,recipient:Combatant):{type:'poison'|'bleed';dc:number}|undefined{
+ const types=strongestPersistentConditions(recipient.conditions).map(persistentDamageType);
+ if(item.equipmentSourceId==='equipment:N3jcmW5XzEJZQVtJ'&&types.includes('poison'))return {type:'poison',dc:10};
+ if(!types.includes('bleed')||recipient.traits?.some(t=>['undead','construct'].includes(t.toLowerCase())))return;
+ const creator=infusedHealingElixirCreator(state,item);
+ if(creator&&ownsReviewedClassFeat(creator,clottingElixirs,true))return {type:'bleed',dc:10};
 }
 /** Shared physical-readiness check for board controls and the native resolver. */
 export function healingDoseReadiness(actor:Combatant,item:ConsumableItem):{held:boolean;link?:NonNullable<Combatant['carriedItems']>[number]}{
