@@ -94,17 +94,18 @@ export function planAtomicSaveAreaGroups(state:readonly Combatant[],casterId:str
 export interface ReviewedMultiAreaLayout {
  readonly keys:readonly string[];
  readonly overlap:'disjoint';
+ readonly minimum?:number;
 }
 export function parseReviewedMultiAreaLayout(value:unknown):ReviewedMultiAreaLayout|undefined{
  if(!value||typeof value!=='object'||Array.isArray(value))return;
  const v=value as Record<string,unknown>;
- if(Object.keys(v).length!==2||v.overlap!=='disjoint'||!Array.isArray(v.keys)||v.keys.length<2||v.keys.length>8||
+ if(Object.keys(v).some(k=>!['keys','overlap','minimum'].includes(k))||v.overlap!=='disjoint'||!Array.isArray(v.keys)||v.keys.length<2||v.keys.length>8||v.minimum!==undefined&&(!Number.isSafeInteger(v.minimum)||Number(v.minimum)<1||Number(v.minimum)>v.keys.length)||
   !v.keys.every(k=>typeof k==='string'&&/^[a-z][a-z0-9-]{0,63}$/.test(k))||new Set(v.keys).size!==v.keys.length)return;
- return {keys:[...v.keys] as string[],overlap:'disjoint'};
+ return {keys:[...v.keys] as string[],overlap:'disjoint',...(v.minimum!==undefined?{minimum:Number(v.minimum)}:{})};
 }
 export function planReviewedMultiAreaCast(state:readonly Combatant[],casterId:string,spell:SpellEntry,layout:ReviewedMultiAreaLayout,aims:readonly {x:number;y:number}[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,partial=false){
  const shape=spellAreaShape(spell);
- if(!parseReviewedMultiAreaLayout(layout)||!shape||shape==='emanation'||!Array.isArray(aims)||!aims.length||aims.length>layout.keys.length||!partial&&aims.length!==layout.keys.length||
+ if(!parseReviewedMultiAreaLayout(layout)||!shape||shape==='emanation'||!Array.isArray(aims)||!aims.length||aims.length>layout.keys.length||!partial&&aims.length<(layout.minimum??layout.keys.length)||
     aims.some(a=>!a||typeof a!=='object'||Object.keys(a).length!==2||!Number.isSafeInteger(a.x)||!Number.isSafeInteger(a.y)))return {ok:false as const,reason:'Invalid reviewed area placements'};
  const keys=layout.keys.slice(0,aims.length);
  return planAtomicSaveAreaGroups(state,casterId,keys.map(key=>({key,spell})),keys.map((key,i)=>({key,aim:aims[i]})),layout.overlap,encounter,tileMap);
