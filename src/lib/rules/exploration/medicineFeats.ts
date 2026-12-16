@@ -151,9 +151,13 @@ export const PERFORMER_TREATMENT_SOURCE='feats:nxq9hFyIPR2jRi6G';
  * Medicine action. The caller supplies the live Performance modifier and
  * patient Perception DC; neither is a second Medicine roll. */
 export function performerTreatmentDegree(owner:{level:number;side?:string;feats?:readonly ImportedFeat[]},degree:DegreeOfSuccess,medicineRank:number,performanceRank:number,statistics:()=>{modifier:number;dc:number},roll:DieRoller):DegreeOfSuccess{
- if(degree!=='criticalFailure'||medicineRank<4||performanceRank<4||!ownsLowLevelSource(owner,PERFORMER_TREATMENT_SOURCE,2,'Skill'))return degree;
+ if(!performerTreatmentEligible(owner,degree,medicineRank,performanceRank))return degree;
  const {modifier,dc}=statistics();
  if(!Number.isSafeInteger(modifier)||!Number.isSafeInteger(dc)||dc<=0)return degree;
  const check=resolveCheck({baseModifier:modifier,dc},roll);
  return check.degree==='success'||check.degree==='criticalSuccess'?'failure':degree;
+}
+
+export function performerTreatmentEligible(owner:{level:number;side?:string;feats?:readonly ImportedFeat[]},degree:DegreeOfSuccess,medicineRank:number,performanceRank:number){
+ return degree==='criticalFailure'&&[4,6,8].includes(medicineRank)&&[4,6,8].includes(performanceRank)&&ownsLowLevelSource(owner,PERFORMER_TREATMENT_SOURCE,2,'Skill');
 }
