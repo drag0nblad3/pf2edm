@@ -10,7 +10,8 @@ import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 export const SOURCE_IMMUNITY_EFFECT='source.immunity';
 export const GOBLIN_SONG_IMMUNITY='feats:QZb0Utg0WFPf2Qg0';
 export const CRINGE_IMMUNITY='feats:WoKiYMCXV27szBdy';
-export const ALARM_IMMUNITY='feats:6ON8DjFXSMITZleX';
+import {ALARM_IMMUNITY} from './socialSkillSourceIds';
+export {ALARM_IMMUNITY} from './socialSkillSourceIds';
 const policies:ReadonlyMap<string,{seconds:number;ancestry?:string;name:string;scope?:ImmunityBinding['scope']}>=new Map([
  [GOBLIN_SONG_IMMUNITY,{seconds:3600,ancestry:'goblin',name:'Goblin Song'}],
  [CRINGE_IMMUNITY,{seconds:86400,ancestry:'kobold',name:'Cringe'}],
