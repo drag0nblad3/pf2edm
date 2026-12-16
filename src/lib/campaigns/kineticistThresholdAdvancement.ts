@@ -23,7 +23,7 @@ export function kineticistThresholdEdge(g:Requirement){
  g.choices.length===4&&g.choices.some(c=>c.flag==='elementFork')&&g.choices.some(c=>c.flag==='impulseExpand')&&
  g.grants.some(r=>r.uuid==='{item|flags.system.rulesSelections.elementFork}');
 }
-type ForkChoice={value:string;element:BlastElement;feat:CompendiumFeat;junction?:'resistance'|'impulse'|'critical'};
+type ForkChoice={value:string;element:BlastElement;feat:CompendiumFeat;junction?:'resistance'|'impulse'|'critical'|'aura'};
 function forkChoices(pc:CharacterSheet):ForkChoice[]{
  if(pc.source!=='builder'||pc.className!=='Kineticist'||![4,5].includes(pc.level)||
  pc.feats.some(f=>f.publishedFeatSourceId===THRESHOLD_PARENT))return [];
@@ -61,8 +61,9 @@ function expandChoices(pc:CharacterSheet):ForkChoice[]{
    pool.filter(other=>other.sourceId===f.sourceId).length===1&&classifyImportedFeat(f.n,'Class',5).publishedFeatSourceId===f.sourceId;
  });
  return known.flatMap(element=>{
-  const junctions:('resistance'|'impulse'|'critical')[]=['resistance'];
+  const junctions:('resistance'|'impulse'|'critical'|'aura')[]=['resistance'];
   junctions.push('critical');
+  if(element==='air'||element==='wood')junctions.push('aura');
   // Single Gate already owns its initial junction; Dual Gate has none.
   if(['fire','earth','wood','metal','air','water'].includes(element)&&pc.subclass!==title(element)+' Gate')junctions.push('impulse');
   return junctions.filter(junction=>!pc.feats.some(f=>f.publishedFeatSourceId===JUNCTION_ID&&f.extra===junction+':'+element))
@@ -84,7 +85,7 @@ export function settleKineticistFork(before:CharacterSheet,staged:CharacterSheet
  if(!pick)return;
  const sourceId=expand?JUNCTION_ID:gateSources[pick.element];
  const gate:ImportedFeat={id:'threshold:'+sourceId,name:expand?'Gate Junction':title(pick.element)+' Gate',category:'Feature',level:5,
-  actions:'passive',ruleStatus:'resolved',publishedFeatSourceId:sourceId,...(expand?{extra:pick.junction+':'+pick.element}:{}),summary:expand?(pick.junction==='impulse'?'Impulse junction for two-action Elemental Blast; other impulses remain partial.':pick.junction==='critical'?'Critical blast junction: '+title(pick.element)+'; optional suppression and unsupported terrain/material contexts remain partial.':'Elemental resistance junction; damage types, direct creature traits and reviewed direct effect traits supported. Voluntary immunity handling remains partial.'):'New kinetic element from Fork the Path'};
+  actions:'passive',ruleStatus:'resolved',publishedFeatSourceId:sourceId,...(expand?{extra:pick.junction+':'+pick.element}:{}),summary:expand?(pick.junction==='impulse'?'Impulse junction for two-action Elemental Blast; other impulses remain partial.':pick.junction==='critical'?'Critical blast junction: '+title(pick.element)+'; unsupported terrain/material contexts remain partial.':pick.junction==='aura'?'Turn-start aura grant: '+title(pick.element)+'; uses recipient duration and normal status/temporary HP stacking.':'Elemental resistance junction; damage types, direct creature traits and reviewed direct effect traits supported. Voluntary immunity handling remains partial.'):'New kinetic element from Fork the Path'};
  const impulse={...classifyImportedFeat(pick.feat.n,'Class',5),slot:"Gate's Threshold 5",ruleStatus:'resolved' as const,
   summary:'Bonus impulse from '+(expand?'Expand the Portal':'Fork the Path')+'; resolve unbound impulse mechanics manually.'};
  if(staged.feats.some(f=>f.id===gate.id||f.id===impulse.id||f.publishedFeatSourceId===sourceId))return;
