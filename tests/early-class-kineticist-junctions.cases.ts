@@ -264,6 +264,20 @@ for(const element of ['earth','metal'] as const){
   assert.deepEqual(earthCriticalBlastCondition(actor,element,'criticalSuccess',foe,tileMap),{name:'Prone'});
   assert.equal(earthCriticalBlastCondition(actor,element,'success',foe,tileMap),undefined);
   assert.equal(earthCriticalBlastCondition(actor,element,'criticalSuccess',{...foe,zFt:5},tileMap),undefined);
+  const airborne={...foe,zFt:15,conditions:[{name:'Flying' as const}]};
+  const geo={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+  for(const [criticalJunction,expected] of [['skip',15],['descend-5',10],['descend-10',5],['descend-20',0]] as const){
+   const result=routeNativeBlast(initialCombatantSnapshot([actor,airborne]),'earth-descent-'+criticalJunction,actor.id,airborne.id,{element:'earth',damageType:'piercing',mode:'ranged',cost:1,channel:false,criticalJunction},geo,{next:()=>0.99});
+   assert.equal(result.kind,'native');if(result.kind!=='native')throw Error('Earth descent unavailable');
+   assert.equal(result.result.status,'completed');
+   const victim=result.result.snapshot.state.find(c=>c.id===airborne.id)!;
+   assert.equal(victim.zFt,expected);
+   assert.equal(victim.x,airborne.x);assert.equal(victim.y,airborne.y);
+   assert.ok(!victim.conditions.some(k=>k.name==='Prone'));
+   assert.equal(result.result.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,2);
+  }
+  const blocked={...airborne,conditions:[{name:'Immobilized' as const}]};
+  assert.equal(routeNativeBlast(initialCombatantSnapshot([actor,blocked]),'earth-descent-blocked',actor.id,blocked.id,{element:'earth',damageType:'piercing',mode:'ranged',cost:1,channel:false,criticalJunction:'descend-10'},geo,{next:()=>0.99}).kind,'unsupported');
  }else{
   assert.deepEqual(criticalBlastPersistent(actor,element,'criticalSuccess',foe),{formula:'1d6',type:'bleed'});
   assert.deepEqual(criticalBlastPersistent(actor,element,'criticalSuccess',{traits:['metal']}),{formula:'1d6',type:'untyped'});
