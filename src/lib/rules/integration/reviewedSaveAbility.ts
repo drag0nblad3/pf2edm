@@ -56,8 +56,8 @@ const clockFor=(g:SaveAbilityGeometry):AbilityClock=>({encounterId:g.encounter.i
 export {reviewedSaveAbilityIssue,type ReviewedSaveAbility,type OwnedSaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
 import {reviewedSaveAbilityIssue,isOwnedSaveAbility,isEnemySaveSpell,type SaveAbility,type PlayerAbilityBinder} from './reviewedSaveAbilityDefinition';
 const json=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
-export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:string,choice:{kind:'direct';targetId:string;damageMode?:string}|{kind:'area';aim?:{x:number;y:number}}):ActionRequest{
- return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y}}:choice.kind==='direct'&&choice.damageMode?{choices:{damageMode:choice.damageMode}}:{})};
+export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:string,choice:{kind:'direct';targetId:string;damageMode?:string}|{kind:'area';aim?:{x:number;y:number};aim2?:{x:number;y:number}}):ActionRequest{
+ return {id,actorId,actionId,targetIds:choice.kind==='direct'?[choice.targetId]:[],...(choice.kind==='area'&&choice.aim?{choices:{aimX:choice.aim.x,aimY:choice.aim.y,...(choice.aim2?{aim2X:choice.aim2.x,aim2Y:choice.aim2.y}:{})}}:choice.kind==='direct'&&choice.damageMode?{choices:{damageMode:choice.damageMode}}:{})};
 }
 export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:Combatant,d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):SaveBatchRecipient[]|undefined{
  // Imported save spells use the same target planner as player save spells.
@@ -78,11 +78,13 @@ export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:
   if(Object.keys(r.choices??{}).length)return;
   return state.filter(t=>t.side!==actor.side&&!t.defeated&&(t.zFt??0)===(actor.zFt??0)&&footprintsOverlap(actor,t)).map(t=>({id:t.id,coverBonus:0}));
  }
+ const split=isOwnedSaveAbility(d)&&d.id==='kineticist:tidal-hands-split';
  const x=r.choices?.aimX,y=r.choices?.aimY,emanation=d.target.shape==='emanation';
- if(emanation?Object.keys(r.choices??{}).length!==0:Object.keys(r.choices??{}).length!==2||typeof x!=='number'||typeof y!=='number'||!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return;
+ if(emanation?Object.keys(r.choices??{}).length!==0:Object.keys(r.choices??{}).length!==(split?4:2)||typeof x!=='number'||typeof y!=='number'||!Number.isSafeInteger(x)||!Number.isSafeInteger(y))return;
  const shapeMap={burst:'aoeBurst',cone:'aoeCone',line:'aoeLine',emanation:'emanation'} as const;
  const area=resolveSpellArea({targetType:shapeMap[d.target.shape],rangeFt:d.target.rangeFt,areaRadiusFt:d.target.sizeFt},actor,emanation?undefined:{x:x as number,y:y as number},d.target.rangeFt,g.encounter,g.tileMap,d.target.includeOrigin);
  if(!area||isOwnedSaveAbility(d)&&!area.cells.size)return;
+ if(split){const x2=r.choices?.aim2X,y2=r.choices?.aim2Y;if(typeof x2!=='number'||typeof y2!=='number'||!Number.isSafeInteger(x2)||!Number.isSafeInteger(y2))return;const second=resolveSpellArea({targetType:'aoeCone',rangeFt:15,areaRadiusFt:15},actor,{x:x2,y:y2},15,g.encounter,g.tileMap);if(!second?.cells.size||[...second.cells].some(k=>area.cells.has(k)))return;for(const k of second.cells)area.cells.add(k);}
  return spellAreaTargets(area,state,actor.id,d.target.includeOrigin).filter(t=>d.target.kind==='area'&&(d.target.includeOrigin||t.id!==actor.id)&&(!d.excludeSourceRoot||ownedSenseSource(t)?.id!==d.excludeSourceRoot)&&(!d.excludeRecipientTrait||!t.traits?.includes(d.excludeRecipientTrait))&&(!d.requiresVisualOrigin||visualOriginVisible(t,actor,state,g))).map(t=>({id:t.id,coverBonus:d.save==='reflex'?getAreaCoverBonus(t,area.origin.x,area.origin.y,g.tileMap):0}));
 }
 const linked=(state:readonly Combatant[],a:Combatant)=>!!(a.masterCombatantId||a.companionKind||a.mountedOnId||a.mountedRiderId||state.some(x=>x.masterCombatantId===a.id));
