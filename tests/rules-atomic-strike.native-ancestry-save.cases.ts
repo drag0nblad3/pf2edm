@@ -93,7 +93,7 @@ console.log('Native published saves: pre-roll ancestry reaction, exclusive daily
 import {reduceFixedConditionDurations} from '../src/lib/rules/effects/fixedConditionDuration';
 import {ancestryConditionDurationReductions} from '../src/lib/ancestryConditionDurations';
 import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
-import {reviewedAncestrySaveModifiers} from '../src/lib/ancestrySaveRules';
+import {reviewedAncestrySaveModifiers,reviewedAncestrySaveDegree} from '../src/lib/ancestrySaveRules';
 import type {ConditionInstance} from '../src/types/pf2e';
 {
  const elf=recipient('duration-elf','Elf','Other','Unwavering Mien');
@@ -124,4 +124,14 @@ import type {ConditionInstance} from '../src/types/pf2e';
  assert.equal(reviewedAncestrySaveModifiers(changeling,'will',['sleep'])[0]?.value,2);
  assert.equal(reviewedAncestrySaveModifiers(changeling,'will',['dream'])[0]?.value,2);
  assert.deepEqual(reviewedAncestrySaveModifiers(changeling,'will',['mental']),[]);
+}
+
+{
+ const elf=recipient('sleep-elf','Elf','Other','Unwavering Mien');
+ for(const [original,expected] of [['criticalFailure','failure'],['failure','success'],['success','criticalSuccess'],['criticalSuccess','criticalSuccess']] as const){
+  assert.equal(reviewedAncestrySaveDegree(elf,'will',original,['sleep'],()=>false),expected);
+  assert.equal(reviewedAncestrySaveDegree(elf,'will',original,['mental'],()=>false,['unconscious']),original);
+  assert.equal(reviewedAncestrySaveDegree({...elf,feats:[]},'will',original,['sleep'],()=>false),original);
+  assert.equal(reviewedAncestrySaveDegree({...elf,playerAncestry:'Human'},'will',original,['sleep'],()=>false),original);
+ }
 }
