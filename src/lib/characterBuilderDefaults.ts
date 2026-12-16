@@ -31,6 +31,7 @@ import { BUILDER_CLASSES, psychicMind } from '../data/characterBuilder/classes';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
 
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
+import {nativeEidolonPreset} from './companionPresets';
 import { builderLockedSkills, resolveClassTradition, recommendedWitchBook, computeDraftAttributes } from './characterBuilderChoices';
 
 /** Native archetype acquisition audit (class-slot and Free Archetype picks share
@@ -56,7 +57,7 @@ export function auditDraftArchetypes(draft: CharacterBuilderDraft) {
     }
     const trained = new Set([...builderLockedSkills(draft),...draft.trainedSkills]);
     const baseSkillRanks = {} as Record<SkillKey, ProficiencyRank>;
-    for(const sk of ALL_SKILLS)baseSkillRanks[sk.key]=(trained.has(sk.key)?(!isAdditionalClass(cls.name)&&level>=3&&cls.autoSkills.includes(sk.key)?4:2):0) as ProficiencyRank;
+    for(const sk of ALL_SKILLS)baseSkillRanks[sk.key]=(trained.has(sk.key)?(!isAdditionalClass(cls.name)&&cls.name!=='Summoner'&&level>=3&&cls.autoSkills.includes(sk.key)?4:2):0) as ProficiencyRank;
     const attributes=computeDraftAttributes({...draft,level});
     // Grants from dedications accepted earlier in slot order count toward later prerequisites.
     const dedications=resolveDedications({className:cls.name,level,
@@ -130,7 +131,7 @@ export function createRecommendedDraft(className = 'Fighter', level = 2): Charac
     keyAbility: key,
     freeBoostsLvl1: lvl1Boosts,
     freeBoostsLvl5: lvl5Boosts,
-    trainedSkills: Array.from(new Set([...cls.autoSkills, bg.trainedSkill])),
+    trainedSkills: Array.from(new Set([...(cls.name==='Summoner'?nativeEidolonPreset(cls.subclasses[0])?.summonerSkills??[]:cls.autoSkills), bg.trainedSkill])),
     ...(cls.name==='Rogue'?{rogueMastermindSkill:'arcana' as const,rogueSkillIncreases:['stealth','thievery'].slice(0,Math.max(0,level-1)) as SkillKey[]}:{}),
     ...(initialPatron?{witchInitialHex:'Patron’s Puppet' as const}:{}),
     selectedFeats: cls.recommendedFeats.filter(name => {
@@ -176,11 +177,11 @@ export function freshBuilderRankBase(draft:CharacterBuilderDraft):{
   const prog=getClassProgressionProfile(draft.className);
   const cls=BUILDER_CLASSES.find(c=>c.name===draft.className)??BUILDER_CLASSES[0];
   const bg = resolveBuilderBackground(draft);
-  const trained=new Set<SkillKey>([...(isAdditionalClass(cls.name)?builderLockedSkills(draft):[...cls.autoSkills,bg.trainedSkill]),...draft.trainedSkills]);
+  const trained=new Set<SkillKey>([...(isAdditionalClass(cls.name)||cls.name==='Summoner'?builderLockedSkills(draft):[...cls.autoSkills,bg.trainedSkill]),...draft.trainedSkills]);
   const rankAt=(start:ProficiencyRank,bumps:number[]):ProficiencyRank=>
     Math.min(8,start+2*bumps.filter(b=>b<=lvl).length) as ProficiencyRank;
   const skills={} as Record<SkillKey,ProficiencyRank>;
-  for(const sk of ALL_SKILLS)skills[sk.key]=trained.has(sk.key)?(!isAdditionalClass(cls.name)&&lvl>=3&&cls.autoSkills.includes(sk.key)?4:2):0;
+  for(const sk of ALL_SKILLS)skills[sk.key]=trained.has(sk.key)?(!isAdditionalClass(cls.name)&&cls.name!=='Summoner'&&lvl>=3&&cls.autoSkills.includes(sk.key)?4:2):0;
   const grants=isAdditionalClass(cls.name)?directClassFeatureRecords(cls.name,lvl,draft.taggedClassChoices).records:[];
   for(const [skill,rank] of Object.entries(classSkillRankFloors(cls.name,lvl,grants)) as [SkillKey,ProficiencyRank][])
     skills[skill]=Math.max(skills[skill],rank) as ProficiencyRank;

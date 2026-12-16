@@ -53,7 +53,7 @@ export function CharacterBuilderClassStep({context}: {context:CharacterBuilderVi
                     value={draft.subclassName}
                     onChange={(e) => {
                       const sub = e.target.value;
-                      const nextTrad = resolveClassTradition(selectedClass, sub);
+                      const nextTrad = resolveClassTradition(selectedClass, sub,draft.dragonBreathChoice);
                       const pool = nextTrad ? SPELL_POOL_BY_TRADITION[nextTrad] : null;
                       const nextBloodline = sorcererBloodline(selectedClass.name, sub);
                       const witchBook=selectedClass.name==='Witch'?recommendedWitchBook(sub,draft.level):undefined;
