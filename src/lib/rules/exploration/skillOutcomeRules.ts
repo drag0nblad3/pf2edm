@@ -1,9 +1,11 @@
+import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
+import {matchesAncestryFeat} from '../../ancestryFeatSlots';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {stagedChoiceSkillDegrees} from '../integration/temporaryMutagenSkills';
 import type {ConditionInstance,ImportedFeat} from '../../../types/pf2e';
 import type {DegreeAdjustment} from '../resolution/checks';
 
-type SkillOwner={side?:string;level:number;feats?:readonly ImportedFeat[];conditions?:readonly ConditionInstance[];persistentConditions?:readonly ConditionInstance[]};
+type SkillOwner={side?:string;level:number;ancestry?:string;heritage?:string;playerAncestry?:string;playerHeritage?:string;masterCombatantId?:string;feats?:readonly ImportedFeat[];conditions?:readonly ConditionInstance[];persistentConditions?:readonly ConditionInstance[]};
 type SkillOutcomeRule={
  source:string;minimumLevel:number;action:string;skill:string|readonly string[];minimumRank:number;
  degreeAdjustments?:readonly DegreeAdjustment[];
@@ -38,13 +40,20 @@ const rules:readonly SkillOutcomeRule[]=[{
  source:'feats:KIK2Eza9TK47MEb2',minimumLevel:7,action:'request',skill:'diplomacy',minimumRank:6,
  degreeAdjustments:[{source:'feats:KIK2Eza9TK47MEb2',from:'criticalFailure',to:'failure'}],
 }];
-export function skillOutcomeContributions(owner:SkillOwner,action:string,skill:string,rank:number|undefined){
+const ancestryLoreRules=[{feat:'Ancestral Insight',sourceId:'feats:n7JXquVGxQOfrCsf',trait:'azarketi',lores:['alghollthu','azlanti']}] as const;
+export function skillOutcomeContributions(owner:SkillOwner,action:string,skill:string,rank:number|undefined,context?:{loreName?:string;rolled?:boolean}){
+ const lore=context?.loreName?.trim().toLowerCase().replace(/\s+lore$/,'').trim();
+ const ancestry=owner.playerAncestry??owner.ancestry,heritage=owner.playerHeritage??owner.heritage??'';
+ const ancestryDegrees:DegreeAdjustment[]=action==='recall-knowledge'&&skill==='lore'&&context?.rolled===true&&lore&&ancestry&&owner.side!=='enemy'&&!owner.masterCombatantId&&[2,4,6,8].includes(rank??0)?
+  ancestryLoreRules.filter(r=>(r.lores as readonly string[]).includes(lore)&&matchesAncestryFeat([r.trait],ancestry,heritage)&&ownedFixedAncestrySource(owner.feats??[],owner.level,r,revision))
+   .map(r=>({source:r.sourceId,from:'criticalFailure',to:'failure'})):[];
+
  const applicable=rules.filter(rule=>rule.action===action&&(typeof rule.skill==='string'?rule.skill===skill:rule.skill.includes(skill))&&[0,2,4,6,8].includes(rank??-1)&&rank!>=rule.minimumRank&&
   owner.level>=rule.minimumLevel&&owner.feats?.some(f=>f.level>=rule.minimumLevel&&f.level<=owner.level&&
    (f.sourceLink?f.sourceLink.documentId===rule.source&&f.sourceLink.revision===revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===rule.source):
     (f.publishedFeatSourceId??f.id)===rule.source)));
  const rope=ropeRunnerDegreeAdjustments(owner,action,skill);
- return {degreeAdjustments:[...applicable.flatMap(r=>r.degreeAdjustments??[]),...rope,...stagedChoiceSkillDegrees(owner.conditions??owner.persistentConditions??[],skill,action)],
+ return {degreeAdjustments:[...applicable.flatMap(r=>r.degreeAdjustments??[]),...rope,...ancestryDegrees,...stagedChoiceSkillDegrees(owner.conditions??owner.persistentConditions??[],skill,action)],
   extraCriticalFacts:Math.max(0,...applicable.map(r=>r.extraCriticalFacts&&rank!>=r.extraCriticalFacts.minimumRank?r.extraCriticalFacts.count:0))};
 }
 
