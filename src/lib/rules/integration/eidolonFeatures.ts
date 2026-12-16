@@ -16,8 +16,8 @@ export function constructHeartSaveModifiers(actor:Owner,traits?:readonly string[
  if(!tags.some(t=>['death','disease','poison','spirit'].includes(t))&&!outcomes.some(t=>['fatigued','sickened'].includes(t)))return [];
  return [{source:CONSTRUCT_HEART,type:'circumstance',value:2}];
 }
-export function constructHeartRecoveryDC(actor:Owner|undefined,type:string):number{
- return type==='bleed'&&ownsConstructHeart(actor)?10:15;
+export function constructHeartRecoveryDC(actor:Owner|undefined,type:string,assisted=false):number{
+ return type==='bleed'&&ownsConstructHeart(actor)?(assisted?5:10):15;
 }
 
 type StrikeOwner=Owner&Partial<Pick<Combatant,'weapons'>>;

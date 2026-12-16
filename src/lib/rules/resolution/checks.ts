@@ -75,6 +75,8 @@ export function resolveD20(input: D20Selection, roll: DieRoller) {
 export interface CheckInput extends D20Selection {
   baseModifier: number;
   dc: number;
+  /** Explicitly authorized die floor; preserves original dice in the trace. */
+  minimumDieResult?:number;
   modifiers?: readonly NumericModifier[];
   modifierAdjustments?: readonly NumericModifierAdjustment[];
   /** Caller/GM supplies the order of applicable degree effects; not a stacking policy. */
@@ -117,6 +119,7 @@ export function applyIncapacitation(context:IncapacitationContext,degree:DegreeO
 
 function prepareCheck(input: CheckInput) {
   if (![input.baseModifier, input.dc].every(Number.isSafeInteger)) throw new RangeError('Invalid check input');
+  if(input.minimumDieResult!==undefined&&(!Number.isSafeInteger(input.minimumDieResult)||input.minimumDieResult<1||input.minimumDieResult>20))throw new RangeError('Invalid die floor');
   validateDegreeAdjustments(input.degreeAdjustments ?? []);
   const modifiers = stackModifiers(input.modifiers ?? [], input.modifierAdjustments);
   const modifier = input.baseModifier + modifiers.total;
@@ -124,6 +127,7 @@ function prepareCheck(input: CheckInput) {
 }
 
 function finishCheck(input: CheckInput, prepared: ReturnType<typeof prepareCheck>, natural: number) {
+  natural=Math.max(natural,input.minimumDieResult??1);
   const total = natural + prepared.modifier;
   const initialDegree = evaluateCheckDegree(natural, total, input.dc);
   return { ...prepared, natural, total, dc: input.dc, initialDegree,

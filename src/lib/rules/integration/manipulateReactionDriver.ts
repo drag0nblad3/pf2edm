@@ -40,7 +40,23 @@ function markManipulateReaction(result:ReactionPhase,alreadyCritical=false,disru
  return result.status==='window'?{...result,continuation:json({kind:'manipulate-strike-v1',critical,inner:result.continuation,...(!disrupts?{ranged:true}:{})})}:
    {...result,disruptsTrigger:critical};
 }
-export function createManipulateReactionDriver(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>){
+type DisruptionRecovery=(actor:Combatant,random:RandomSource)=>{natural:number|null;dc:number;success:boolean;source:string}|undefined;
+export function createManipulateReactionDriver(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>,recover?:DisruptionRecovery){
+ /** Recovery belongs to the individual disrupting reaction, before the
+  * scheduler marks its root trigger disrupted. Independent later reactions
+  * remain eligible, and all Strike damage and reaction costs remain paid. */
+ const recoverTrigger=(state:Combatant[],action:PreparedAction,choice:ReactionChoice,result:ReturnType<typeof markManipulateReaction>,random:RandomSource)=>{
+   if(!recover||result.status!=='finished'||!('disruptsTrigger' in result)||!result.disruptsTrigger)return result;
+   const working=result.changes.reduce((s,c)=>mutate(s,c),state);
+   const actor=working.find(c=>c.id===action.context.actorId),instance=action.context.instance;
+   if(!actor||!instance)return result;
+   const check=recover(actor,random);
+   if(!check)return result;
+   const event:RuleEvent={id:choice.id+':disruption-recovery',type:'check.after',transactionId:instance.rootId,
+     actorId:actor.id,actionId:action.definition.id,targetIds:[actor.id],instance,parentEventId:choice.eventId,
+     data:{kind:'flat',natural:check.natural,dc:check.dc,success:check.success,sourceId:check.source,window:'reaction-disruption-recovery'}};
+   return {...result,disruptsTrigger:!check.success,events:[...result.events,event]};
+ };
  const choices=(state:readonly Combatant[],event:RuleEvent)=>{
    const actor=state.find(c=>c.id===event.actorId);
    if(!geometry?.strike||!actor||event.data.window==='equipment-manipulate'&&combatActionRestrictions(actor,{id:'interact',traits:['manipulate']}).length)return [];
@@ -55,13 +71,13 @@ export function createManipulateReactionDriver(geometry:GroundGeometry|undefined
      const selected=choices(state,event).find(x=>x.choice.id===choice.id);
      if(!selected||!event.instance)throw Error('Invalid Manipulate reaction choice');
      const instance={id:choice.id,rootId:event.instance.rootId,parentId:event.instance.id,actionId:STRIKE,actorId:choice.reactorId,mode:'reaction' as const};
-     return markManipulateReaction(beginStrikePhase(state,{instance,targetId:event.actorId,weaponId:selected.weapon.id,parentEventId:event.id},geometry.strike,random),false,event.data.window!=='ranged-attack');
+     return recoverTrigger(state,_action,choice,markManipulateReaction(beginStrikePhase(state,{instance,targetId:event.actorId,weaponId:selected.weapon.id,parentEventId:event.id},geometry.strike,random),false,event.data.window!=='ranged-attack'),random);
    },
    resumeReaction:(state:Combatant[],_action:PreparedAction,_choice:ReactionChoice,value:Json,outcome:{event:RuleEvent;disrupted:boolean},random:RandomSource)=>{
      const saved=value as unknown as {kind:string;critical:boolean;inner:Json;ranged?:true};
      if(saved?.kind!=='manipulate-strike-v1'||typeof saved.critical!=='boolean'||!geometry?.strike)throw Error('Invalid Manipulate continuation');
-     if(outcome.disrupted)return {status:'finished',disruptsTrigger:saved.critical,changes:[],events:[],trace:[]};
-     return markManipulateReaction(resumeStrikePhase(state,saved.inner,outcome.event,geometry.strike,random),saved.critical,!saved.ranged);
+     if(outcome.disrupted)return recoverTrigger(state,_action,_choice,{status:'finished',disruptsTrigger:saved.critical,changes:[],events:[],trace:[]},random);
+     return recoverTrigger(state,_action,_choice,markManipulateReaction(resumeStrikePhase(state,saved.inner,outcome.event,geometry.strike,random),saved.critical,!saved.ranged),random);
    },
    mutate,
  });
