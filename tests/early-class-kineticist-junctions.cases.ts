@@ -244,3 +244,37 @@ for(const element of ['air','water'] as const){
   }
  }
 }
+
+import {criticalBlastPersistent,earthCriticalBlastCondition,ownsCriticalBlastJunction} from '../src/lib/rules/integration/kineticistJunctions';
+for(const element of ['earth','metal'] as const){
+ const label=element[0].toUpperCase()+element.slice(1);
+ const before=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:label+' Gate'});
+ const choice=kineticistThresholdOptions(before).find(x=>x.startsWith('Expand: '+label+' critical — '));assert.ok(choice);
+ const settled=settleKineticistFork(before,{...before,level:5},choice)!;assert.ok(settled);
+ const parent={...settled.children[0],id:'threshold-'+element+'-critical',name:"Gate's Threshold",publishedFeatSourceId:THRESHOLD_PARENT,extra:choice};
+ const pc={...settled.character,feats:[...settled.character.feats,parent,...settled.children]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:1,y:1,zFt:0};
+ assert.equal(ownsCriticalBlastJunction(actor,element),true);
+ assert.equal(ownsCriticalBlastJunction({...actor,feats:[]},element),false);
+ const foe={...actor,id:element+'-critical-target',side:'enemy' as const,x:2,y:1,ac:5,currentHp:100,maxHp:100,tempHp:0,conditions:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,traits:[]};
+ const tileMap=new Map();
+ if(element==='earth'){
+  assert.deepEqual(earthCriticalBlastCondition(actor,element,'criticalSuccess',foe,tileMap),{name:'Prone'});
+  assert.equal(earthCriticalBlastCondition(actor,element,'success',foe,tileMap),undefined);
+  assert.equal(earthCriticalBlastCondition(actor,element,'criticalSuccess',{...foe,zFt:5},tileMap),undefined);
+ }else{
+  assert.deepEqual(criticalBlastPersistent(actor,element,'criticalSuccess',foe),{formula:'1d6',type:'bleed'});
+  assert.deepEqual(criticalBlastPersistent(actor,element,'criticalSuccess',{traits:['metal']}),{formula:'1d6',type:'untyped'});
+  assert.equal(criticalBlastPersistent(actor,element,'success',foe),undefined);
+ }
+ for(const target of element==='earth'?[foe]:[foe,{...foe,traits:['metal']}]){
+  const result=routeNativeBlast(initialCombatantSnapshot([actor,target]),'critical-'+element,actor.id,target.id,{element,damageType:'piercing',mode:'melee',cost:1,channel:false},{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id},{next:()=>0.99});
+  assert.equal(result.kind,'native');
+  if(result.kind==='native'){
+   assert.equal(result.result.status,'completed');
+   const victim=result.result.snapshot.state.find(c=>c.id===target.id)!;
+   assert.ok(victim.conditions.some(k=>element==='earth'?k.name==='Prone':k.name==='Persistent Damage'&&k.damageType===(target.traits.includes('metal')?'untyped':'bleed')));
+   assert.equal(result.result.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,2);
+  }
+ }
+}
