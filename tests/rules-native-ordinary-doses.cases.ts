@@ -311,7 +311,8 @@ import {timedConsumableOutcomeSaveModifiers,timedConsumableSkillModifiers} from 
 for(const [suffix,seconds,kind] of [
  ['myLNiXRscRFPriDu',60,'mud'],['NZDZzVgW2Pu8blar',6,'cloud'],
  ['TioBntQv3VAnS7Wb',60,'greater-cloud'],['Vemy5QGbLRdPedcP',3600,'porridge'],
- ['C1mX0irc7zvLqDEs',3600,'cold'],['Hm0dZYfXHMNcTCo3',3600,'recall']
+ ['C1mX0irc7zvLqDEs',3600,'cold'],['Hm0dZYfXHMNcTCo3',3600,'recall'],
+ ['7Sm8NhvQcwi84Nsh',14400,'journeybread'],['0Y0fmvvKSgFvUtA2',600,'gum'],['SlQ6KsMUnmG6FhtW',3600,'scholar']
 ] as const){
  const source=lookupEquipment('equipment:'+suffix)!;
  const dose=reviewedOrdinaryDoseStock(source,'food:'+suffix,1);
@@ -340,6 +341,29 @@ for(const [suffix,seconds,kind] of [
    assert.ok(!timedConsumableSkillModifiers(expired,skill,'recall-knowledge').some(m=>m.source===source.id));
   }
   assert.ok(!timedConsumableSkillModifiers(after.conditions,'arcana','identify-magic').some(m=>m.source===source.id));
+ }else if(kind==='journeybread'){
+  for(const action of ['climb','force-open','swim']){
+   assert.equal(resolveCombatSkillCheck(after,'athletics',[],'rolled-skill',action).total,resolveCombatSkillCheck(owner,'athletics',[],'rolled-skill',action).total+1);
+   assert.equal(resolveCombatSkillCheck({...after,conditions:expired},'athletics',[],'rolled-skill',action).total,resolveCombatSkillCheck(owner,'athletics',[],'rolled-skill',action).total);
+  }
+  assert.equal(resolveCombatSkillCheck(after,'athletics',[],'rolled-skill','grapple').total,resolveCombatSkillCheck(owner,'athletics',[],'rolled-skill','grapple').total);
+  const sickenedSave=(who:Combatant,save:'fortitude'|'reflex'|'will',condition:string)=>resolveEffectSave(who,save,[],[],undefined,undefined,undefined,undefined,{inflictedConditions:[condition]}).total;
+  assert.equal(sickenedSave(after,'fortitude','Sickened'),sickenedSave(owner,'fortitude','Sickened')+1);
+  assert.equal(sickenedSave(after,'reflex','Sickened'),sickenedSave(owner,'reflex','Sickened'));
+  assert.equal(sickenedSave(after,'fortitude','Frightened'),sickenedSave(owner,'fortitude','Frightened'));
+ }else if(kind==='gum'){
+  for(const save of ['fortitude','reflex','will'] as const){
+   for(const trait of ['auditory','sonic']){
+    assert.equal(resolveEffectSave(after,save,[trait]).total,resolveEffectSave(owner,save,[trait]).total+1);
+    assert.equal(resolveEffectSave({...after,conditions:expired},save,[trait]).total,resolveEffectSave(owner,save,[trait]).total);
+   }
+   assert.equal(resolveEffectSave(after,save,['fire']).total,resolveEffectSave(owner,save,['fire']).total);
+  }
+ }else if(kind==='scholar'){
+  const saveAgainst=(who:Combatant,condition:string)=>resolveEffectSave(who,'fortitude',[],[],undefined,undefined,undefined,undefined,{inflictedConditions:[condition]}).total;
+  assert.equal(saveAgainst(after,'Fatigued'),saveAgainst(owner,'Fatigued')+1);
+  assert.equal(saveAgainst(after,'Sickened'),saveAgainst(owner,'Sickened'));
+  assert.equal(saveAgainst({...after,conditions:expired},'Fatigued'),saveAgainst(owner,'Fatigued'));
  }else if(kind==='porridge'){
   assert.ok(defenses.resistances.some(r=>r.type==='physical'&&r.value===3));
   assert.equal(timedConsumableOutcomeSaveModifiers(after.conditions,['Petrified'])[0]?.value,2);
