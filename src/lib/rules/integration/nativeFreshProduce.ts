@@ -33,7 +33,7 @@ export function isFreshProduceFeat(feat:ImportedFeat){
  const row=produceSource();return !!row&&feat.category==='Class'&&feat.publishedFeatSourceId===row.sourceId;
 }
 export function produceChoices(state:readonly Combatant[],actor:Combatant,g:Pick<StrikeGeometry,'tileMap'|'nowSeconds'>){
- return produceStock(state).flatMap(({owner,piece})=>{
+ return produceStock(state).flatMap<{kind:'eat-produce'|'pickup-produce';targetId:string;pieceId:string}>(({owner,piece})=>{
   if(!piece.ground)return owner.id===actor.id&&actor.heldItemHands?.[piece.id]===1&&!actor.conditions.some(c=>c.name==='Sickened')&&isLiving(actor)&&!receivesVoidHealing(actor)&&g.nowSeconds!==undefined&&!produceFull(actor,g.nowSeconds)?[{kind:'eat-produce' as const,targetId:owner.id,pieceId:piece.id}]:[];
   const ground={...actor,...piece.ground,size:'Medium' as const,spaceSquares:1};
   return actor.heldWeaponHands&&availableHands(actor)>0&&withinCreatureReach(actor,ground,5)&&!checkCreatureLine(actor,ground,g.tileMap,5,true).blocked?[{kind:'pickup-produce' as const,targetId:owner.id,pieceId:piece.id}]:[];
