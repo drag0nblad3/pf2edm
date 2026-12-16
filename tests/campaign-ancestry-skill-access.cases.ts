@@ -437,6 +437,34 @@ assert.equal(resolveExplorationCheck(batScene,[{...batSpeaker,heritage:'Draxie S
 const allSpeaker={...batSpeaker,level:5,feats:[...batSpeaker.feats,{...classifyImportedFeat('Animal Speaker','Ancestry',5),slot:'Ancestry Feat 5'}]};
 assert.equal(resolveExplorationCheck(animalScene,[allSpeaker],'auto')?.modifier,5);
 assert.equal(resolveExplorationCheck(batScene,[allSpeaker],'auto')?.modifier,6);
+// Taxonomy-specific ancestry conversation permissions use the same actual
+// authored check and settlement path, never a blanket animal empathy grant.
+for(const [name,ancestry,heritage,tag,nonmatch] of [
+ ['Skittertalk','Anadi','Other','spider','insect'],
+ ['Bug Friends','Gremlin','Mitflit Gremlin','crab','rodent'],
+ ['Koi Secrets','Kobold','Other','fish','aquatic'],
+ ['Reptile Speaker','Lizardfolk','Other','reptile','amphibian'],
+ ['Wave Speaker','Merfolk','Other','amphibious','rodent'],
+ ['Cattle Speech','Minotaur','Other','bison','mammal'],
+ ['Ratspeak','Ratfolk','Other','rodent','bat'],
+ ['Small Speak','Surki','Other','terrestrial-invertebrate','fish'],
+ ['Croak Talker','Tripkee','Other','frog','amphibious'],
+] as const){
+ const root={...classifyImportedFeat(name,'Ancestry',1),slot:'Ancestry Feat 1'};
+ const speaker={...animalSpeaker,ancestry,heritage,level:1,feats:[root]};
+ for(const action of ['make-impression','simple-request'] as const){
+  const scene:ExplorationHotspot={...animalScene,targetTraits:['animal',tag],animalEmpathy:{action,minutes:1}};
+  const check=resolveExplorationCheck(scene,[speaker],'auto');
+  assert.ok(check,name);
+  assert.equal(resolveExplorationAttempt(scene,check,()=>20)?.succeeded,true,name);
+  assert.equal(resolveExplorationCheck({...scene,targetTraits:['animal',nonmatch]},[speaker],'auto'),undefined,name);
+  assert.equal(resolveExplorationCheck({...scene,targetTraits:[tag]},[speaker],'auto'),undefined,name);
+  assert.equal(resolveExplorationCheck(scene,[{...speaker,ancestry:'Human'}],'auto'),undefined,name);
+  assert.equal(resolveExplorationCheck(scene,[{...speaker,feats:[]}],'auto'),undefined,name);
+  assert.equal(resolveExplorationCheck(scene,[{...speaker,feats:[{...root,sourceLink:undefined,publishedFeatSourceId:undefined}]}],'auto'),undefined,name);
+  if(name==='Bug Friends')assert.equal(resolveExplorationCheck(scene,[{...speaker,heritage:'Other'}],'auto'),undefined,name);
+ }
+}
 const skeleton={...animalSpeaker,ancestry:'Skeleton',heritage:'Sturdy Skeleton',feats:[{...classifyImportedFeat('Undead Empathy','Ancestry',1),slot:'Ancestry Feat 1'}]};
 const undead:ExplorationHotspot={id:'undead-talk',label:'Undead conversation',description:'A willing mindless undead',skill:'diplomacy',checkAction:'request',targetTraits:['undead','mindless'],undeadEmpathy:{willingToListen:true,simpleRequest:true,controllerLevel:3},dc:15,outcomes:{success:'Agrees',failure:'Refuses'}};
 const undeadCheck=resolveExplorationCheck(undead,[skeleton],'auto');assert.ok(undeadCheck);

@@ -175,12 +175,26 @@ export function ancestrySocialCheckDC(actor:Owner,skill:string,action:string|und
 /** Communication permission is separate from the typed social modifier.
  * Only published animal identity and an assigned source grant can admit a
  * creature conversation; no automatic pacification or requests in combat. */
+// Published taxonomy-limited communication. Authored target tags are explicit
+// GM evidence; generic animal, beast or amphibious alone cannot prove taxonomy.
+const animalCommunicationBindings:readonly {feat:string;sourceId:string;trait:string;targets:readonly string[];heritage?:string}[]=[
+ {feat:'Skittertalk',sourceId:'feats:yaacOmfmBuGDcNOs',trait:'anadi',targets:['arachnid','spider','scorpion']},
+ {feat:'Bug Friends',sourceId:'feats:jWbrF2dW6tyJEolk',trait:'gremlin',heritage:'mitflit gremlin',targets:['arthropod','insect','arachnid','beetle','centipede','spider','scorpion','crab']},
+ {feat:'Koi Secrets',sourceId:'feats:VQInlv7phdWErkvE',trait:'kobold',targets:['fish','koi','carp','goldfish']},
+ {feat:'Reptile Speaker',sourceId:'feats:GEvaoKgQteMrd4ub',trait:'lizardfolk',targets:['reptile']},
+ {feat:'Wave Speaker',sourceId:'feats:JBOYcMSa7PoKLaar',trait:'merfolk',targets:['aquatic','amphibious','swim-speed']},
+ {feat:'Cattle Speech',sourceId:'feats:646yQ0IDwe9BqHtv',trait:'minotaur',targets:['cattle','bison','antelope','herd-grazing-mammal']},
+ {feat:'Ratspeak',sourceId:'feats:VDiMapgJoFI3CCol',trait:'ratfolk',targets:['rodent','beaver','mouse','porcupine','rat','squirrel']},
+ {feat:'Small Speak',sourceId:'feats:Qwwq282yeMkAC0Fp',trait:'surki',targets:['insect','arthropod','terrestrial-invertebrate']},
+ {feat:'Croak Talker',sourceId:'feats:FCGUAdseGVq6nhUw',trait:'tripkee',targets:['amphibian','frog','toad']},
+];
 export function ancestryAnimalCommunication(actor:Owner,traits?:readonly string[]):boolean{
  const target=new Set(traits?.map(t=>t.trim().toLowerCase())??[]);
  if(!target.has('animal'))return false;
  const owns=(feat:string,sourceId:string,trait:string,minimumLevel=1)=>
   matchesAncestryFeat([trait],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,{feat,sourceId},revision)?.level??0)>=minimumLevel;
- return owns('Natural Ambassador','feats:SEvwIS22R92vDDMk','awakened-animal',5)||
+ return animalCommunicationBindings.some(row=>(!row.heritage||ancestryIdentity(actor.heritage)===row.heritage)&&row.targets.some(t=>target.has(t))&&owns(row.feat,row.sourceId,row.trait))||
+  owns('Natural Ambassador','feats:SEvwIS22R92vDDMk','awakened-animal',5)||
   owns('Animal Elocutionist','feats:evwCimenReYvcruj','gnome')||
   owns('Animal Speaker','feats:z0Bwy7lxU3DIugpo','sprite',5)||
   (owns('Aquatic Conversationalist','feats:ZOOP2RzRJnpVqnCr','azarketi',5)&&(target.has('aquatic')||target.has('amphibious')))||
