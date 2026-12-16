@@ -493,3 +493,33 @@ import {getEffectiveAttackBonus} from '../src/lib/rules/combat/statistics';
  const frightened={...foe,conditions:[{name:'Frightened' as const,value:2}]};
  assert.equal(getEffectiveAC(frightened,actor,[actor,frightened],tiles).ac,getEffectiveAC(frightened,actor,[...inactive.slice(0,1),frightened],tiles).ac);
 }
+
+import {skillJunctions,kineticistSkillJunctionModifiers} from '../src/lib/rules/integration/kineticistSkillJunctions';
+import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+for(const element of ['air','earth','fire','metal','water','wood'] as const){
+ const label=element[0].toUpperCase()+element.slice(1),row=skillJunctions[element];
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:label+' Gate'});
+ const before={...base,skills:{...base.skills,[row.skill]:{profRank:0 as const,modifier:0}}};
+ const option=kineticistThresholdOptions(before).find(x=>x.startsWith('Expand: '+label+' skill — ')&&x.endsWith(' — train '+row.skill));assert.ok(option);
+ const staged={...before,level:5};
+ const result=settleKineticistFork(before,staged,option);assert.ok(result);
+ assert.equal(result.character.skills[row.skill].profRank,2);
+ assert.equal(result.character.skills[row.skill].modifier,7);
+ assert.equal(result.children.find(c=>c.category==='Skill')?.name,row.feat);
+ if(row.extra)assert.equal(result.children.find(c=>c.category==='Skill')?.extra,row.extra);
+ const parent={...result.children[0],id:'threshold-'+element+'-skill',name:"Gate's Threshold",publishedFeatSourceId:THRESHOLD_PARENT,extra:option};
+ const actor={...initializeCombatants([{...result.character,feats:[...result.character.feats,parent,...result.children]}],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,conditions:[]};
+ assert.equal(kineticistSkillJunctionModifiers(actor,row.skill)[0]?.value,1);
+ assert.equal(kineticistSkillJunctionModifiers({...actor,level:10},row.skill)[0]?.value,2);
+ assert.equal(kineticistSkillJunctionModifiers({...actor,level:17},row.skill)[0]?.value,3);
+ assert.equal(kineticistSkillJunctionModifiers({...actor,kineticAuraActive:false},row.skill).length,0);
+ assert.equal(kineticistSkillJunctionModifiers({...actor,feats:actor.feats?.filter(f=>f.publishedFeatSourceId!==THRESHOLD_PARENT)},row.skill).length,0);
+ assert.equal(resolveCombatSkillCheck(actor,row.skill).total,resolveCombatSkillCheck({...actor,kineticAuraActive:false},row.skill).total+1);
+ const trained={...before,skills:{...before.skills,[row.skill]:{profRank:2 as const,modifier:6}}};
+ const alternate=kineticistThresholdOptions(trained).find(x=>x.startsWith('Expand: '+label+' skill — '));assert.ok(alternate);
+ const replacement=alternate.split(' — train ')[1] as keyof typeof trained.skills;
+ assert.notEqual(replacement,row.skill);
+ const replaced=settleKineticistFork(trained,{...trained,level:5},alternate);assert.ok(replaced);
+ assert.equal(replaced.character.skills[replacement].profRank,2);
+ assert.equal(replaced.character.skills[row.skill].profRank,2);
+}
