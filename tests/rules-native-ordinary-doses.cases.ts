@@ -318,7 +318,7 @@ for(const [suffix,seconds,kind] of [
  const dose=reviewedOrdinaryDoseStock(source,'food:'+suffix,1);
  assert.ok(dose,source.n);assert.equal(dose.category,'other');
  assert.equal(isNativeDrinkConsumable({...dose,name:'Forged food'}),false);
- const owner:Combatant={...actor,conditions:[],speedFt:25,alternateSpeeds:undefined,resistances:[],weaknesses:[],consumables:[dose],carriedItems:[{id:'food',name:dose.name,hands:1,drawAllowed:true,consumableId:dose.id}],heldItemHands:{food:1},heldWeaponHands:{},freeHands:1};
+ const owner:Combatant={...actor,conditions:[],skills:{athletics:5,arcana:5,nature:5,religion:5},speedFt:25,alternateSpeeds:undefined,resistances:[],weaknesses:[],consumables:[dose],carriedItems:[{id:'food',name:dose.name,hands:1,drawAllowed:true,consumableId:dose.id}],heldItemHands:{food:1},heldWeaponHands:{},freeHands:1};
  const g={...geometry,nowSeconds:120};
  const use=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'eat:'+suffix,owner.id,dose.id,g,{next:()=>{throw Error('Food unexpectedly rolled');}});
  assert.ok(use.kind==='native'&&use.result.status==='completed',source.n);
