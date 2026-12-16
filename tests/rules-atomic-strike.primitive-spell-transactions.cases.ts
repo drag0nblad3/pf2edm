@@ -420,12 +420,17 @@ for(const [name,rank,expected,stats] of [
  const initial=initialCombatantSnapshot([caster]),option=buildCastOptions(caster).find(o=>o.spell.name===name)!;
  assert.ok(option,name);
  const request=compiledEffectSpellRequest('linked-check:'+name+rank,{actorId:caster.id,optionKey:option.key,rank,actionCost:2},caster.id);
- const preview=previewCompiledEffectSpell(initial,request,spellGeometry);
+ const geometry={...spellGeometry,nowSeconds:100};
+ const preview=previewCompiledEffectSpell(initial,request,geometry);
  assert.ok(preview.allowed,JSON.stringify(preview));
- const result=executeCompiledEffectSpell(initial,request,0,spellGeometry,{next:()=>{throw Error('Unexpected roll for finite buff');}});
+ const result=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>{throw Error('Unexpected roll for finite buff');}});
  assert.equal(result.status,'completed',JSON.stringify(result));
  const recipient=result.snapshot.state[0];
  assert.equal(recipient.actionsRemaining,1);
  assert.equal(recipient.spellcasters?.[0].slotsUsed[rank],1);
+ const group=recipient.compiledEffects?.groups.find(g=>g.sourceId===recipient.compiledEffects?.modifiers.find(m=>m.source.name===name)?.source.id);
+ assert.equal(group?.duration.kind,'turns');
+ if(group?.duration.kind==='turns')assert.equal(group.duration.elapsedExpiresAtSeconds,100+(name==='Heroism'?600:60));
+
  for(const stat of stats)assert.equal(recipient.compiledEffects?.modifiers.find(m=>m.source.name===name&&m.member.kind==='modifier'&&m.member.selectors.includes(stat))?.member.value,expected,stat);
 }
