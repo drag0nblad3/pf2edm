@@ -56,7 +56,7 @@ import {pointBlankActive} from '../integration/fighterStances';
 import {clockworkDefenseAC} from '../integration/clockworkSoldier';
 import {monsterHunterCandidates} from '../integration/monsterHunter';
 import { guidanceBonus, effectiveShieldWeapon, activeSkillStratagem, strikeRangeIncrement, barbarianEffectSaveBonus, adrenalineRushBonus, rangerPreyActive } from '../../playerRules';
-import { oracleCurseSaveModifiers, oracleCursePerceptionModifiers, oracleCurseAttackModifiers } from '../../oracleClass';
+import { oracleCurseSaveModifiers, oracleCursePerceptionModifiers, oracleCurseAttackModifiers, oracleWhispersAttackModifiers } from '../../oracleClass';
 import {combatAncestrySocialModifiers} from '../../ancestrySocialPassives';
 import {projectCombatTemporarySkill} from '../integration/temporaryMutagenSkills';
 import {untrainedCheckBonus} from '../exploration/untrainedImprovisation';
@@ -312,6 +312,7 @@ export function getEffectiveAttackBonus(
     ...cooperationModifiers(attacker,target?.id),
     ...monsterHunterCandidates(attacker,'Monster Hunter',target?.id),
     ...oracleCurseAttackModifiers(attacker,weapon.isRanged),
+    ...oracleWhispersAttackModifiers(attacker,target?.id),
     ...chargeBonus(attacker),
     ...(opts?.extraModifiers??[]),
   ];
@@ -325,7 +326,6 @@ export function getEffectiveAttackBonus(
     candidates.push({source:'Disarmed',type:'circumstance',value:-2});
   if(opts?.includeGuidance&&attacker.side==='pc'&&hasCondition(attacker,'Guidance')&&hasCondition(attacker,'Guidance Armed'))
     candidates.push({source:'Guidance',type:'status',value:1});
-  if(target&&attacker.conditions.some(k=>k.name==='Whispers of Weakness'&&k.vsId===target.id))candidates.push({source:'Whispers of Weakness',type:'status',value:2});
   if(hasCondition(attacker,'Aided'))candidates.push({source:'Aided',type:'circumstance',value:getConditionValue(attacker,'Aided')||attacker.aidBonus||1});
   if(weapon.isRanged&&target){
     const dist=creatureDistanceFt(attacker,target);
@@ -401,7 +401,7 @@ export function resolveEffectiveSave(c:Combatant,save:'fortitude'|'reflex'|'will
    ...(effectTraits?.some(t=>t.trim().toLowerCase()==='fear')?dockhandSwigModifiers(c,'fear-save'):[]),
    {source:'Reinforced',type:'status',value:hasCondition(c,'Reinforced')?1:0},
    {source:'Cobra Stance',type:'circumstance',value:save==='fortitude'?stanceFortitudeBonus(c):0},
-   ...oracleCurseSaveModifiers(c,save),
+   ...oracleCurseSaveModifiers(c,save,{effectTraits,forcedMovement:wornContext?.forcedMovement}),
    ...extra,
  ],adjustments);
  return {base:c.saves[save],total:c.saves[save]-worn.included+resolved.total,trace:resolved.trace,modifierAdjustmentTrace:resolved.adjustmentTrace,wornIssues:worn.issues,featIssues:owned.issues};

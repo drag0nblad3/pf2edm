@@ -1,4 +1,5 @@
 import {sessionSkillModifiers} from './challengeChecks';
+import {oracleCurseTreatmentModifiers} from '../oracleClass';
 import {ownedFixedAncestrySource} from '../ancestryAcquisition';
 import type {NumericModifier} from '../rules/resolution/modifiers';
 import {skillActionCandidates} from '../rules/exploration/skillActionAccess';
@@ -15,10 +16,11 @@ const recoveryCircumstance=(source:string):NumericModifier=>({source,type:'circu
 export function folkHealer(pc:CharacterSheet):boolean{
  return pc.ancestry?.trim().toLowerCase()==='sarangay'&&!!ownedFixedAncestrySource(pc.feats,pc.level,{feat:'Folk Healer',sourceId:'feats:ua0O6tQ3D5099mmH'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
 }
-export function recoveryMedicineModifier(pc:CharacterSheet,kit:OwnedToolkit|undefined,mode:TreatWoundsMode='normal',rank=pc.skills?.medicine?.profRank??0,fresh=false,wilderness=false){
+export function recoveryMedicineModifier(pc:CharacterSheet,kit:OwnedToolkit|undefined,mode:TreatWoundsMode='normal',rank=pc.skills?.medicine?.profRank??0,fresh=false,wilderness=false,patient?:CharacterSheet){
  const skill=mode==='nature'||mode==='nature-assurance'?'nature':'medicine';
  // Risky Surgery already grants +2 circumstance; Assurance ignores modifiers.
  const support:NumericModifier[]=mode==='normal'&&folkHealer(pc)?[recoveryCircumstance('feats:ua0O6tQ3D5099mmH')]:[];
+ if(patient&&mode!=='assurance'&&mode!=='nature-assurance')support.push(...oracleCurseTreatmentModifiers({level:patient.level,className:patient.className,playerSubclass:patient.subclass,playerSpecials:patient.specials,feats:patient.feats,conditions:patient.persistentConditions??[]}));
  if(mode==='blood'){
   const value=vasodilationItemBonus(pc);
   if(value)support.push({source:VASODILATION_SOURCE,type:'item',value});

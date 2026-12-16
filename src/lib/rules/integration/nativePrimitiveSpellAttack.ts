@@ -9,6 +9,7 @@ import {resolveSpellAttackRoll,type SpellAttackContext} from './spellChecks';
 import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {consumeFeintAttackEffects,consumeOverextendingFeint} from './feintAttackEffects';
 import {consumeMonsterHunterReward} from './monsterHunter';
+import {consumeWhispersOfWeakness} from '../../oracleClass';
 import {hasCondition,removeCondition} from '../combat/conditionState';
 
 const type='primitive.native-spell-attack';
@@ -28,7 +29,7 @@ export const HERO_POINT='fortune:hero-point';
 const heroPointAvailable=(a:Combatant)=>a.side==='pc'&&Number.isSafeInteger(a.heroPoints)&&a.heroPoints>0;
 function settle(origin:Combatant,target:Combatant,authority:NativeSpellAttackAuthority,data:NonNullable<ReturnType<typeof policy>>,instance:NonNullable<EffectInvocation['action']['context']['instance']>,v:EffectInvocation,natural:number,window?:'hero',suffix=''){
  const ac=authority.ac-Math.min(authority.circumstanceBonus,data.reduceCircumstanceAC);
- const result=resolveSpellAttackRoll(origin,target,data,authority.attackBonus,natural,ac,{...authority.context,onOwnTurn:true,attribute:authority.attribute,...(hasCondition(origin,'Sure Strike')?{ignoreCircumstancePenalties:true}:{})});
+ const result=resolveSpellAttackRoll(origin,target,data,authority.attackBonus,natural,ac,{...authority.context,onOwnTurn:true,rangeMode:data.rangeMode,attribute:authority.attribute,...(hasCondition(origin,'Sure Strike')?{ignoreCircumstancePenalties:true}:{})});
  const event:RuleEvent={id:v.occurrenceId+':check'+suffix,type:'check.after',transactionId:instance.rootId,actorId:origin.id,actionId:instance.actionId,instance,targetIds:[target.id],data:{kind:'attack',natural,total:result.rollTotal,dc:ac,degree:result.degree,...(window?{window}:{})}};
  return {result,event};
 }
@@ -108,7 +109,7 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
    if(a.id===change.entityId){
     if(heroPoint&&!heroPointAvailable(a))throw Error('Hero Point unavailable');
     const used=consumeFeintAttackEffects(a,String(d.targetId),data.rangeMode==='melee');
-    return {...used,conditions:consumeMonsterHunterReward(removeCondition(used.conditions,'Sure Strike'),'Monster Hunter',String(d.targetId)),...(heroPoint?{heroPoints:a.heroPoints-1}:{})};
+    return {...used,conditions:consumeWhispersOfWeakness(consumeMonsterHunterReward(removeCondition(used.conditions,'Sure Strike'),'Monster Hunter',String(d.targetId)),String(d.targetId)),...(heroPoint?{heroPoints:a.heroPoints-1}:{})};
    }
    if(a.id===d.targetId){const used=consumeOverextendingFeint(a,change.entityId);return {...used,conditions:consumeMonsterHunterReward(used.conditions,'Monster Warden',change.entityId)};}
    return a;
