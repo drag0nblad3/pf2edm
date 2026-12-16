@@ -173,7 +173,7 @@ export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet
  const base=baseAuthoredSkillAction(h.checkAction);
  const spellmaster=(base==='identify-magic'||base==='identify-magic-item')&&
    (effectiveExplorationSkillRank(actor,skill)??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster');
- return [...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits,h.socialContext),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
+ return [...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...ancestrySubjectModifiers(h,actor,skill),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits,h.socialContext),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
 }
 // Aurochs-Headed: source-owned, target-specific social clause only. The
 // combat-start initiative penalty needs separate observer/initiative authority.
@@ -185,6 +185,21 @@ function aurochsSocialModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:
   !(['diplomacy','intimidation'] as const).some(k=>(effectiveExplorationSkillRank(actor,k)??0)>=2)||
   isDniFeat('Aurochs-Headed',source)||!actor.feats.some(f=>f.category==='Skill'&&ownsActionSource({...actor,feats:[f]},source,3)))return [];
  return [{source,type:'circumstance',value:1}];
+}
+/** Explicit authored subjects, not descriptions, creature names, or generic terrain. */
+function ancestrySubjectModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
+ const tags=new Set(h.targetTraits?.map(t=>t.trim().toLowerCase())??[]);
+ const action=baseAuthoredSkillAction(h.checkAction);
+ const rows=[
+  {feat:'Eye for Masonry',sourceId:'feats:ULa46pgES3yWw3NJ',trait:'minotaur',value:1,
+   applies:skill==='athletics'&&action==='force-open-pry'&&tags.has('stone-door')||skill==='thievery'&&action==='disable-a-device'&&tags.has('stone-device')},
+  {feat:'Traditional Ways',sourceId:'feats:XMPUFhCUC9OILIJH',trait:'elf',value:2,
+   applies:(skill==='nature'||skill==='society')&&(tags.has('kyonin')||tags.has('kyonin-elf'))&&action?.startsWith('recall-knowledge-')===true},
+  {feat:'Warren Friend',sourceId:'feats:jmW8aZ5JGH3m6dL6',trait:'ratfolk',value:1,
+   applies:skill==='diplomacy'&&action==='gather-information'&&h.inSettlement===true&&h.socialContext?.ratfolkEnclaveContactActorIds?.includes(actor.id)===true},
+ ] as const;
+ return rows.filter(row=>row.applies&&matchesAncestryFeat([row.trait],actor.ancestry,actor.heritage)&&
+ !!ownedFixedAncestrySource(actor.feats,actor.level,row,links.revision)).map(row=>({source:row.sourceId,type:'circumstance',value:row.value}));
 }
 function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  const rank=effectiveExplorationSkillRank(actor,skill)??0;

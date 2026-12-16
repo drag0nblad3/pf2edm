@@ -156,14 +156,20 @@ export function heritageSaveDegree(actor:HeritageActor,degree:DegreeOfSuccess,tr
 function ownsRecoveryFeat(actor:HeritageActor,ancestry:string,feat:string,sourceId:string,minimumLevel=5):boolean{
  return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&actor.playerAncestry?.trim().toLowerCase()===ancestry&&(ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat,sourceId},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=minimumLevel;
 }
+/** Source-owned lineage, limited to the three printed persistent damage types. */
+function cindersoulRecovery(actor:HeritageActor,type:string):boolean{
+ return ['acid','bleed','poison'].includes(type)&&actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&
+ !!actor.playerAncestry&&!!actor.playerHeritage&&matchesAncestryFeat(['naari'],actor.playerAncestry,actor.playerHeritage)&&
+ !!ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat:'Cindersoul',sourceId:'feats:HZJqMESaEHTfefz3'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7');
+}
 /** Charhide changes only persistent fire recovery, not ordinary saves or
  * recovery checks of other damage types. */
 export function heritagePersistentRecoveryDC(actor:HeritageActor,type:string):number{
- return (type==='fire'&&(hasActorHeritage(actor,'Goblin','Charhide Goblin')||fireSavvyRecovery(actor,type)))||(type==='bleed'&&(ownsRecoveryFeat(actor,'orc','Scar-Thick Skin','feats:z2z3UTayfUhcGazv')||ownsRecoveryFeat(actor,'samsaran','Blood Like Water','feats:UzYLSiDBFCGewhFi')))?10:15;
+ return cindersoulRecovery(actor,type)||(type==='fire'&&(hasActorHeritage(actor,'Goblin','Charhide Goblin')||fireSavvyRecovery(actor,type)))||(type==='bleed'&&(ownsRecoveryFeat(actor,'orc','Scar-Thick Skin','feats:z2z3UTayfUhcGazv')||ownsRecoveryFeat(actor,'samsaran','Blood Like Water','feats:UzYLSiDBFCGewhFi')))?10:15;
 }
 /** Only the particularly appropriate, already validated assistance route uses this DC. */
 export function heritageAssistedPersistentRecoveryDC(actor:HeritageActor,type:string):number{
- return (type==='bleed'&&(ownsRecoveryFeat(actor,'samsaran','Blood Like Water','feats:UzYLSiDBFCGewhFi')||
+ return cindersoulRecovery(actor,type)||(type==='bleed'&&(ownsRecoveryFeat(actor,'samsaran','Blood Like Water','feats:UzYLSiDBFCGewhFi')||
   ownsRecoveryFeat(actor,'orc','Scar-Thick Skin','feats:z2z3UTayfUhcGazv')))||
   (type==='fire'&&fireSavvyRecovery(actor,type))?5:10;
 }

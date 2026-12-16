@@ -266,6 +266,8 @@ export interface AuthoredSocialContext {
   localResidentActorIds?:string[];
   /** The specified speaker is explicitly lying by claiming ignorance. */
   claimingIgnoranceActorIds?:string[];
+  /** Explicitly established contact with a ratfolk enclave in this settlement. */
+  ratfolkEnclaveContactActorIds?:string[];
   selfDisguise?:{actorId:string;apparentAncestry:string;apparentTraits?:string[];concealsFeyLineage?:true;concealsElvenLineage?:true;passingAsLocalResident?:true;pretendingTieflingSelf?:true};
 }
 export interface DialogueOption extends FlagGate {
