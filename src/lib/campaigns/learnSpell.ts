@@ -15,7 +15,8 @@ import {slotRanks,preparesFromFullList} from '../spellcasting';
 import {merchantCopper} from './merchantAccounting';
 import {learnSpellMaterials,resolveLearnSpell} from '../rules/exploration/learnSpell';
 import {skillOutcomeContributions} from '../rules/exploration/skillOutcomeRules';
-import {rankedActivityTime} from '../rules/exploration/skillActivityTime';
+import {ownsReviewedClassFeat} from '../rules/imports/reviewedClassFeatOwnership';
+import {isDniFeat} from '../compendium/contentDni';
 import type {DieRoller} from '../rules/resolution/checks';
 
 const skillForTradition:Partial<Record<SpellcasterProfile['tradition'],SkillKey>>={arcane:'arcana',divine:'religion',occult:'occultism',primal:'nature'};
@@ -34,8 +35,14 @@ function book(pc:CharacterSheet){
 export type LearningOption={sourceId:string;name:string;rank:number;priceCopper:number;dc:number};
 const shorthandSource='feats:v7Bt6hjmzYnLFLeG';
 const retrySeconds=7*86400;
+const prodigySource={source:'feats:FCzfh8QHMo7QJpAM',name:'Spellbook Prodigy',className:'wizard',level:1} as const;
 function hasShorthand(pc:CharacterSheet,skill:SkillKey){
- return (pc.skills?.[skill]?.profRank??0)>=4&&ownsLowLevelSource(pc,shorthandSource,2,'Skill');
+ const rank=pc.skills?.[skill]?.profRank??0;
+ // Spellbook Prodigy explicitly grants this skill feat without its expert
+ // prerequisite. Resolve the owned parent as well as ordinary acquisitions:
+ // older sheets need not have materialized the child record.
+ return !isDniFeat('Magical Shorthand',shorthandSource)&&([4,6,8].includes(rank)&&ownsLowLevelSource(pc,shorthandSource,2,'Skill')||
+  skill==='arcana'&&[2,4,6,8].includes(rank)&&ownsReviewedClassFeat({...pc,side:'pc'},prodigySource,true));
 }
 /** Use the learner's own spent days within the parallel downtime window,
  * not another character's later completion. No wall-clock timestamps. */
@@ -52,7 +59,7 @@ function learnerElapsedSeconds(c:CampaignState,pc:CharacterSheet):number|undefin
  * its existing upper task-level policy. */
 export function shorthandDiscountTask(pc:CharacterSheet){
  const b=book(pc),rank=b&&pc.skills?.[b.skill]?.profRank;
- if(!b||!hasShorthand(pc,b.skill)||(rank!==4&&rank!==6&&rank!==8)||!Number.isSafeInteger(pc.level)||pc.level<2||pc.level>20)return;
+ if(!b||!hasShorthand(pc,b.skill)||(rank!==2&&rank!==4&&rank!==6&&rank!==8)||!Number.isSafeInteger(pc.level)||pc.level<1||pc.level>20)return;
  return {skill:b.skill,rank,taskLevel:pc.level,dc:getLevelDC(pc.level)};
 }
 export function shorthandDiscountAffordable(pc:CharacterSheet,priceCopper:number,days:number,balanceCopper:number){
@@ -75,11 +82,13 @@ function choicesFor(pc:CharacterSheet,b:NonNullable<ReturnType<typeof book>>,c?:
 }
 export function spellLearningChoices(pc:CharacterSheet,c?:CampaignState){const b=book(pc);return b?choicesFor(pc,b,c):[];}
 // The existing result and rank-time primitives compose the published feat.
-const shorthandTime={source:'feats:v7Bt6hjmzYnLFLeG',skills:['arcana','nature','occultism','religion'],minutesByRank:{2:10,4:10,6:10,8:10}} as const;
 function learningResult(pc:CharacterSheet,skill:SkillKey,rank:number,modifier:number,roll:DieRoller){
  const adjustments=skillOutcomeContributions(pc,'learn-a-spell',skill,pc.skills?.[skill]?.profRank).degreeAdjustments;
- const minutes=adjustments.length?rankedActivityTime(pc,skill,shorthandTime):undefined;
- return resolveLearnSpell(rank,modifier,roll,adjustments,minutes);
+ const shorthand=hasShorthand(pc,skill);
+ // Both the normal acquisition and the class grant settle through the same
+ // degree-adjustment primitive. Never add a second copy of the same rider.
+ const contributions=shorthand&&!adjustments.some(a=>a.source===shorthandSource)?[...adjustments,{source:shorthandSource,from:'success' as const,to:'criticalSuccess' as const}]:adjustments;
+ return resolveLearnSpell(rank,modifier,roll,contributions,shorthand?10:undefined);
 }
 export interface LearnSpellPlan {campaignId:string;sessionNumber:number;actorId:string;sourceId:string;expectedUsed:number;natural:number;timestamp:string;discountDays?:number;discountTaskLevel?:number}
 function context(c:CampaignState,pcId:string,sourceId:string,discountDays?:number){
