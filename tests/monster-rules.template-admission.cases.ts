@@ -353,3 +353,21 @@ for(const template of ['weak','elite'] as const){
  assert.ok(reviewedKroothTail(actor,tail));
  assert.equal(reviewedKroothTail({...actor,effectiveCreatureTemplate:opposite},tail),false);
 }
+
+import {ordinaryDemoralizeEligible,resolveDemoralizeCheck} from '../src/lib/rules/integration/combatDemoralize';
+for(const template of ['none','weak','elite'] as const){
+ const {actor,enc}=templateFixture('pathfinder-monster-core:iIJPJcDT8wlJ8z5M',template,true);
+ const delta=template==='elite'?2:template==='weak'?-2:0;
+ const target={...guardTarget,conditions:[],immunities:[],defeated:false};
+ assert.equal(actor.skills.intimidation,undefined);
+ assert.equal(enemyUnlistedSkillBase(actor,'intimidation'),actor.enemyAttributes!.cha!+delta);
+ assert.ok(ordinaryDemoralizeEligible(actor,target));
+ assert.equal(resolveDemoralizeCheck([actor,target],actor,target,()=>10).total,10+resolveCombatSkillCheck(actor,'intimidation',[{source:'No shared language',type:'circumstance',value:-4}],'rolled-skill').total);
+ assert.equal(ordinaryDemoralizeEligible({...actor,enemyAttributes:undefined},target),false);
+ const mitflit=templateFixture('pathfinder-monster-core:kkAllKGsVCZVGFpf',template,true);
+ for(const name of ['Self-Loathing','Vengeful Anger']){
+  const ability=mitflit.actor.abilities!.find(a=>a.name===name)!;
+  assert.ok(ability);
+  assert.deepEqual(abilityGreenlightIssues(mitflit.actor,ability,mitflit.enc),[name==='Self-Loathing'?'Noncombat social action settlement not verified':'Combat damage trigger verified; narrative torment trigger remains unsupported']);
+ }
+}
