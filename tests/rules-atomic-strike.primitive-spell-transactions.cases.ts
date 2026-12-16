@@ -513,7 +513,8 @@ import {advanceCombatOwnedEffects as advancePitEffects} from '../src/lib/rules/i
  const spell=resolvePrimitiveSpell('Embrace the Pit',3,'focus',5,true);
  const caster={...spellHero,level:5,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],resistances:[],weaknesses:[],immunities:[],spellcasters:[{...directCaster,tradition:'arcane' as const,slotsMax:{},slotsUsed:{},spells:[]}]};
  const initial=initialCombatantSnapshot([caster]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
- assert.ok(option?.usable);assert.ok(primitiveSpellRow(option.spell,caster,1));
+ // The compiled-effect route owns this cast; the primitive binder must not also admit it.
+ assert.ok(option?.usable);assert.equal(primitiveSpellRow(option.spell,caster,1),undefined);
  const request=compiledEffectSpellRequest('pit:material',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:1},caster.id);
  const geometry={...spellGeometry,nowSeconds:100};
  assert.ok(previewCompiledEffectSpell(initial,request,geometry).allowed);
@@ -527,6 +528,11 @@ import {advanceCombatOwnedEffects as advancePitEffects} from '../src/lib/rules/i
  assert.equal(damage('slashing',undefined),10);assert.equal(damage('fire',['silver']),5);
  assert.equal(damage('slashing',['silver'],{...recipient,resistances:[{type:'physical',value:2}]}),8);
  assert.equal(damage('slashing',[],{...recipient,resistances:[{type:'physical',value:2}]}),8);
- const expired=advancePitEffects(recipient,{kind:'time',nowSeconds:161});
+ // In an encounter the 1-minute duration counts the caster's turns; once the
+ // encounter ends, the bound absolute deadline (cast at 100 s) decides expiry.
+ const tenTurns=Array.from({length:9}).reduce<typeof recipient>(a=>advancePitEffects(a,{kind:'turn',actorId:recipient.id,boundary:'start'}),recipient);
+ assert.equal(resolvePitDamage(tenTurns,[{type:'slashing',amount:10}],undefined,{magical:false,ghostTouch:false,materials:[]},clock).total,9);
+ assert.equal(resolvePitDamage(advancePitEffects(tenTurns,{kind:'turn',actorId:recipient.id,boundary:'start'}),[{type:'slashing',amount:10}],undefined,{magical:false,ghostTouch:false,materials:[]},clock).total,10);
+ const expired=advancePitEffects(recipient,{kind:'encounter-end',encounterId:geometry.encounter.id,nowSeconds:161});
  assert.equal(resolvePitDamage(expired,[{type:'slashing',amount:10}],undefined,{magical:false,ghostTouch:false,materials:[]},{nowSeconds:161,encounterId:geometry.encounter.id}).total,10);
 }
