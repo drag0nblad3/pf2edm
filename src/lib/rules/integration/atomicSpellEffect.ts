@@ -6,7 +6,8 @@ import {isImmuneToSpell} from './spellImmunity';
 import {isBardComposition,clearBardComposition} from './bardComposition';
 import {witchHex} from './witchPatrons';
 import {openWitchPatronTrigger} from './witchPatronEffects';
-import {primitiveSpellRow,primitiveSpellIssue,bindPrimitiveSpellAction,primitiveEmanationTargets} from './primitiveSpellBinding';
+import {primitiveSpellRow,primitiveSpellIssue,bindPrimitiveSpellAction,primitiveEmanationTargets,supportsNativeSpellAttackWard} from './primitiveSpellBinding';
+import {applyAttackWardSave,attackWardTurnId,planAttackWardSave} from './attackWard';
 import {planMidTurnStunSettlement,applyMidTurnStunSettlement} from './combatTurnSettlement';
 import {combatLightsForState} from './wispAbilities';
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
@@ -183,7 +184,20 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
      return {status:'continue',changes:[{id:request.id+':delivery',type:'spell.delivery',entityId:courier.id,source:actualSource,
        data:{targetId:target!.id,path:[...move.path]}}],events:[event('delivery',{success:true,familiarId:courier.id})],trace:[]};
    }
-   return {status:interruption.success?'continue':'disrupted',changes:interruption.success&&primitive&&isBardComposition(spell)?[{id:request.id+':composition-replace',type:'spell.composition-replace',entityId:request.actorId,source:actualSource,data:{}}]:[],events:interruption.dc===null?[]:[event('casting-flat',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})],trace:[]};
+    const castingEvents=interruption.dc===null?[]:[event('casting-flat',{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:interruption.sources})];
+    if(interruption.success&&primitive&&profile&&request.targetIds.length===1&&supportsNativeSpellAttackWard(profile,courier?.id)){
+      const targetId=request.targetIds[0];
+      const ward=planAttackWardSave(state,request.id,request.actorId,targetId,attackWardTurnId(g.round,g.turnOwnerId),dieRollerFromRandom(random),actualSource);
+      if(ward){
+        const wardEvent=event('attack-ward',{kind:'save',save:'will',natural:ward.natural,total:ward.total,dc:ward.dc,degree:ward.degree,window:'attack-ward'},targetId);
+        // Payment has already occurred. A failed ward save ends the root
+        // before attack rolls, MAP, fortune, damage or recipient effects.
+        const changes=[ward.change];
+        if(!ward.proceeds)changes.push(...planHostileConditionExpiry(applyAttackWardSave(state,ward.change),request.id,request.actorId,[targetId],actualSource));
+        return {status:ward.proceeds?'continue':'disrupted',changes,events:[...castingEvents,wardEvent],trace:[]};
+      }
+    }
+    return {status:interruption.success?'continue':'disrupted',changes:interruption.success&&primitive&&isBardComposition(spell)?[{id:request.id+':composition-replace',type:'spell.composition-replace',entityId:request.actorId,source:actualSource,data:{}}]:[],events:castingEvents,trace:[]};
  };
  const castStart=primitive&&castingSpell?createCastReactionStart(ground,request,castingSpell,rangedAttackCast,(state,change)=>ports.mutate(state,change),disruptionStart):undefined;
  const ports:ResolverPorts<Combatant[]>={
