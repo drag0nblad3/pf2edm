@@ -1,3 +1,4 @@
+import {heritageAthleticsDegree} from '../../ancestryHeritageRules';
 import {practicedBrawn,strixDefenderCheckModifiers} from '../../ancestryCombatPassives';
 import {ownedFixedAncestrySource} from '../../ancestryAcquisition';
 import {matchesAncestryFeat} from '../../ancestryFeatSlots';
@@ -34,6 +35,18 @@ function classChoiceAllowed(actor:CharacterSheet,choice:Choice):boolean{
  return actor.className.trim().toLowerCase()==='inventor'&&!isDniFeat('Reverse Engineer',reverseEngineerSource)&&
   actor.feats.some(f=>f.category==='Class'&&ownsActionSource({...actor,feats:[f]},reverseEngineerSource,2));
 }
+const sevenChanges={skill:'performance',minimumRank:0,source:'feats:sleWJp0dtIuZ3DPq',ancestry:{trait:'kitsune',feat:'Seven Changes Performance'}} as const;
+const primalDirection={skill:'nature',minimumRank:0,source:'feats:XAsPe0mfxfQpgvCR',ancestry:{trait:'dragonblood',feat:'Primal Dragonblood'}} as const;
+const decisiveSwimmer={skill:'athletics',minimumRank:2,source:'feats:QyZ1cheU54Gag800',ancestry:{trait:'athamaru',feat:'Decisive Swimmer'}} as const;
+const songOfAbundance={skill:'performance',minimumRank:0,source:'feats:cCSs8U55IaaDrZiJ',ancestry:{trait:'faun',feat:'Song of Abundance'}} as const;
+const cityScavenger={feat:'City Scavenger',sourceId:'feats:g388ImzpenYBoiEF'};
+const citySurvival={skill:'survival',minimumRank:0,source:cityScavenger.sourceId,ancestry:{trait:'goblin',feat:cityScavenger.feat}} as const;
+const ownsCityScavenger=(actor:CharacterSheet)=>matchesAncestryFeat(['goblin'],actor.ancestry,actor.heritage)&&!!ownedFixedAncestrySource(actor.feats,actor.level,cityScavenger,links.revision);
+const urbanJungle={feat:'Urban Jungle',sourceId:'feats:qXBSXhgQYY1wVtya'};
+const urbanTrack=(h:ExplorationHotspot,actor:CharacterSheet)=>h.inSettlement===true&&matchesAncestryFeat(['awakened-animal'],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,urbanJungle,links.revision)?.level??0)>=5;
+const urbanSociety={skill:'society',minimumRank:2,source:urbanJungle.sourceId,minimumLevel:5,ancestry:{trait:'awakened-animal',feat:urbanJungle.feat}} as const;
+const socialCamouflage={skill:'deception',minimumRank:0,source:'feats:ttgv3PPCJLeI5pUL',ancestry:{trait:'vishkanya',feat:'Social Camouflage'}} as const;
+const naturalEnvironment=(h:ExplorationHotspot)=>!!h.terrain&&h.inSettlement!==true;
 const tricksterRequest={skill:'deception',minimumRank:0,source:'feats:b3IZNsY9nQR8u3Y5',ancestry:{trait:'fadrim',feat:'Trickster Fadrim'}} as const;
 const courtly={skill:'society',minimumRank:2,source:'feats:JtjnFsOToBLnSRO9'} as const;
 const unified={skill:'arcana',minimumRank:8,source:'feats:hrq3NOpS6148aVY1',minimumLevel:15} as const;
@@ -47,6 +60,8 @@ export const actionRequirements:Record<NonNullable<ExplorationHotspot['checkActi
  'recall-knowledge-ancient-history':{skills:['arcana','nature','occultism','religion','society'],minimumRank:0,label:'Recall Knowledge (ancient history)',allowAlternateLore:true},
  climb:{skills:['athletics'],minimumRank:0,label:'Climb'},
  'sense-direction':{skills:['survival'],minimumRank:0,label:'Sense Direction'},
+ subsist:{skills:['society','survival'],minimumRank:0,label:'Subsist'},
+ 'cover-tracks':{skills:['survival'],minimumRank:2,label:'Cover Tracks'},
  reorient:{skills:['survival'],minimumRank:0,label:'Reorient'},
  // Explicit context: object without an easy grip.
  'force-open-pry':{skills:['athletics'],minimumRank:0,label:'Force Open (pry)'},
@@ -113,12 +128,28 @@ export function authoredSkillChoices(h:ExplorationHotspot,actor:CharacterSheet,k
  if(!h.skill)return [];
  if(!h.checkAction)return actor.skills?.[h.skill]?[h.skill]:[];
  const rule=actionRequirements[h.checkAction];
- if(!rule||rule.toolkit&&!kit||rule.requiresSource&&(!ownsActionSource(actor,rule.requiresSource)||(h.checkAction!=='track-full-speed'&&!h.isSecret)||(effectiveExplorationSkillRank(actor,h.skill)??0)<rule.minimumRank))return [];
+ if(!rule||rule.toolkit&&!kit||rule.requiresSource&&!(h.checkAction==='track-full-speed'&&urbanTrack(h,actor))&&(!ownsActionSource(actor,rule.requiresSource)||(h.checkAction!=='track-full-speed'&&!h.isSecret)||(effectiveExplorationSkillRank(actor,h.skill)??0)<rule.minimumRank))return [];
  const action=baseAuthoredSkillAction(h.checkAction);
  const bardAction=action==='make-impression'||action==='make-impression-noble'?'make-an-impression':
   action==='impersonate-simple'||action==='impersonate-noble-simple'?'impersonate':action;
  const performance=bardAction&&bardAuthoredPerformance({side:'pc',className:actor.className,level:actor.level,feats:actor.feats,playerSubclass:actor.subclass,playerSpecials:actor.specials},bardAction,h.skill);
- const choices:Choice[]=[{skill:h.skill,minimumRank:rule.minimumRank},...(performance?[{skill:'performance',minimumRank:0} as const]:[]),...(rule.substitutions??[]),...(concealThieveryAllowed(actor,h)?[{skill:'thievery',minimumRank:2} as const]:[]),...(exhortFaithfulEligible(actor,h)?[{skill:'religion',minimumRank:4} as const]:[])];
+ // These substitutions require the actual action and, for wilderness navigation,
+ // a declared natural environment rather than a generic settlement check.
+ const ancestryChoices:Choice[]=[
+  ...(['track','track-settlement','track-full-speed'].includes(h.checkAction)&&urbanTrack(h,actor)?[urbanSociety]:[]),
+  ...(action==='gather-information'&&h.inSettlement===true&&h.socialContext?.localResidentActorIds?.includes(actor.id)?[socialCamouflage]:[]),
+  ...(action==='request'&&h.socialContext?.settlingDisputeWithPerson===true&&h.targetTraits?.some(t=>['aquatic','amphibious'].includes(t.trim().toLowerCase()))?[decisiveSwimmer]:[]),
+  ...(['impersonate-simple','impersonate-noble-simple','impersonate-faith','impersonate-secret-society'].includes(action??'')?[sevenChanges]:[]),
+  ...((action==='sense-direction'||action==='subsist')&&naturalEnvironment(h)?[primalDirection]:[]),
+  ...(action==='subsist'&&naturalEnvironment(h)?[songOfAbundance]:[]),
+  ...(action==='subsist'&&h.inSettlement===true?[citySurvival]:[]),
+ ];
+ // Subsist has a published environment-dependent base statistic. Unknown
+ // context does not grant wilderness or settlement access.
+ if(action==='subsist'&&!naturalEnvironment(h)&&h.inSettlement!==true)return [];
+ const ordinarySkill=action==='subsist'?(h.inSettlement===true?'society':'survival'):h.skill;
+ if(action==='cover-tracks'&&h.skill!=='survival')return [];
+ const choices:Choice[]=[{skill:ordinarySkill,minimumRank:rule.minimumRank},...ancestryChoices,...(performance?[{skill:'performance',minimumRank:0} as const]:[]),...(rule.substitutions??[]),...(concealThieveryAllowed(actor,h)?[{skill:'thievery',minimumRank:2} as const]:[]),...(exhortFaithfulEligible(actor,h)?[{skill:'religion',minimumRank:4} as const]:[])];
  return [...new Set(choices.filter(c=>actor.skills?.[c.skill]&&classChoiceAllowed(actor,c)&&
   (c.requiresRanks??[]).every(r=>(effectiveExplorationSkillRank(actor,r.skill)??0)>=r.rank)&&
   (c.source?((effectiveExplorationSkillRank(actor,c.skill)??0)>=c.minimumRank&&ownsActionSource(actor,c.source,c.minimumLevel)):!c.minimumRank||canAttemptSkillAction(actor,effectiveExplorationSkillRank(actor,c.skill),c.minimumRank))).map(c=>c.skill))];
@@ -150,7 +181,7 @@ export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet
  const laborer=unassumingLaborerEligible(actor,h.checkAction,h.genericLaborer,skill);
  const spellmaster=(base==='identify-magic'||base==='identify-magic-item')&&
    (effectiveExplorationSkillRank(actor,skill)??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster');
- return [...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...(languageCipher?[{source:languageCipher.sourceId,type:'circumstance' as const,value:1}]:[]),...(laborer?[{source:'feats:tHORuuSEUZEE5S1N',type:'circumstance' as const,value:2}]:[]),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...archetypeSocialCheckModifiers(owner,base,skill,h.targetTraits),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
+ return [...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...ancestrySubjectModifiers(h,actor,skill),...(languageCipher?[{source:languageCipher.sourceId,type:'circumstance' as const,value:1}]:[]),...(laborer?[{source:'feats:tHORuuSEUZEE5S1N',type:'circumstance' as const,value:2}]:[]),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...archetypeSocialCheckModifiers(owner,base,skill,h.targetTraits),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits,h.socialContext),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
 }
 // Aurochs-Headed: source-owned, target-specific social clause only. The
 // combat-start initiative penalty needs separate observer/initiative authority.
@@ -171,6 +202,21 @@ export function sacredWildsImpressionModifiers(actor:CharacterSheet,skill:SkillK
  const oath=ownedArchetypeGrant({...actor,side:'pc'},'sacredWilds');
  return oath?[{source:oath.sourceId,type:'circumstance',value:2}]:[];
 }
+/** Explicit authored subjects, not descriptions, creature names, or generic terrain. */
+function ancestrySubjectModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
+ const tags=new Set(h.targetTraits?.map(t=>t.trim().toLowerCase())??[]);
+ const action=baseAuthoredSkillAction(h.checkAction);
+ const rows=[
+  {feat:'Eye for Masonry',sourceId:'feats:ULa46pgES3yWw3NJ',trait:'minotaur',value:1,
+   applies:skill==='athletics'&&action==='force-open-pry'&&tags.has('stone-door')||skill==='thievery'&&action==='disable-a-device'&&tags.has('stone-device')},
+  {feat:'Traditional Ways',sourceId:'feats:XMPUFhCUC9OILIJH',trait:'elf',value:2,
+   applies:(skill==='nature'||skill==='society')&&(tags.has('kyonin')||tags.has('kyonin-elf'))&&action?.startsWith('recall-knowledge-')===true},
+  {feat:'Warren Friend',sourceId:'feats:jmW8aZ5JGH3m6dL6',trait:'ratfolk',value:1,
+   applies:skill==='diplomacy'&&action==='gather-information'&&h.inSettlement===true&&h.socialContext?.ratfolkEnclaveContactActorIds?.includes(actor.id)===true},
+ ] as const;
+ return rows.filter(row=>row.applies&&matchesAncestryFeat([row.trait],actor.ancestry,actor.heritage)&&
+ !!ownedFixedAncestrySource(actor.feats,actor.level,row,links.revision)).map(row=>({source:row.sourceId,type:'circumstance',value:row.value}));
+}
 function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  const rank=effectiveExplorationSkillRank(actor,skill)??0;
  // Acrobatic Performer: the bonus requires training in both skills and
@@ -178,11 +224,14 @@ function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,sk
  if(h.checkAction==='perform'&&skill==='acrobatics'&&rank>=2&&(effectiveExplorationSkillRank(actor,'performance')??0)>=2&&
   actor.feats.some(f=>f.category==='Skill'&&ownsActionSource({...actor,feats:[f]},'feats:f0faBEUPtspdutKx'))&&!isDniFeat('Acrobatic Performer','feats:f0faBEUPtspdutKx'))
   return [{source:'feats:f0faBEUPtspdutKx',type:'circumstance',value:1}];
+ if(h.checkAction==='subsist'&&(h.inSettlement===true||naturalEnvironment(h))&&
+    (skill==='survival'||skill==='society'&&h.inSettlement===true)&&ownsCityScavenger(actor))
+  return [{source:cityScavenger.sourceId,type:'circumstance',value:actor.heritage.trim().toLowerCase()==='irongut goblin'?2:1}];
  if(h.checkAction==='decipher-writing-numerical'&&h.isSecret===true&&(effectiveExplorationSkillRank(actor,'society')??0)>=2&&ownsActionSource(actor,authoredSkillSources.numericalWriting))
   return [{source:authoredSkillSources.numericalWriting,type:'circumstance',value:2}];
  const trail:NumericModifier[]=skill==='survival'&&['sense-direction','reorient'].includes(h.checkAction??'')&&matchesAncestryFeat(['surki'],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,{feat:'Chemical Trail',sourceId:'feats:QHmODlkNgCvcXqPz'},links.revision)?.level??0)>=5?[{source:'feats:QHmODlkNgCvcXqPz',type:'circumstance',value:1}]:[];
  const terrain:NumericModifier[]=skill==='survival'&&rank>=2&&h.terrain&&actor.feats?.some(f=>ownsActionSource({...actor,feats:[f]},authoredSkillSources.terrainExpertise)&&terrainExpertiseChoice(f.name,f.extra)===h.terrain)?[{source:authoredSkillSources.terrainExpertise,type:'circumstance',value:1}]:[];
- if(h.checkAction==='track-full-speed'&&skill==='survival'&&rank>=2&&rank<6&&ownsActionSource(actor,authoredSkillSources.trackFullSpeed))
+ if(h.checkAction==='track-full-speed'&&!urbanTrack(h,actor)&&skill==='survival'&&rank>=2&&rank<6&&ownsActionSource(actor,authoredSkillSources.trackFullSpeed))
   return [...terrain,{source:authoredSkillSources.trackFullSpeed,type:'untyped',value:-5}];
  if(h.checkAction==='extinguish-nonmagical-fire'&&ownsActionSource(actor,stifleSource)&&(['nature','survival'] as const).some(k=>(effectiveExplorationSkillRank(actor,k)??0)>=2))
   return [...terrain,{source:stifleSource,type:'circumstance',value:2}];
@@ -206,10 +255,24 @@ export function authoredDegreeAdjustments(h:ExplorationHotspot,actor:CharacterSh
  const rank=effectiveExplorationSkillRank(actor,skill);
  const shared=skillOutcomeContributions(actor,baseAuthoredSkillAction(h.checkAction)!,skill,rank).degreeAdjustments;
  const woodcraft={feat:'Woodcraft',sourceId:'feats:Y1bEisU8jVCsIYk3'};
- if(h.checkAction==='sense-direction'&&skill==='survival'&&h.terrain==='forest'&&matchesAncestryFeat(['elf'],actor.ancestry,actor.heritage)&&ownedFixedAncestrySource(actor.feats,actor.level,woodcraft,links.revision)){
+ if(['sense-direction','subsist','cover-tracks'].includes(h.checkAction)&&skill==='survival'&&h.terrain==='forest'&&h.inSettlement!==true&&matchesAncestryFeat(['elf'],actor.ancestry,actor.heritage)&&ownedFixedAncestrySource(actor.feats,actor.level,woodcraft,links.revision)){
   shared.push({source:woodcraft.sourceId,from:'criticalFailure',to:'failure'},{source:woodcraft.sourceId,from:'success',to:'criticalSuccess'});
  }
  const action=baseAuthoredSkillAction(h.checkAction);
+ // Reuse the actual heritage/ancestry Climb outcome resolver used in combat.
+ if(action==='climb'&&skill==='athletics'&&heritageAthleticsDegree({side:'pc',sourceCharacterId:actor.id,playerAncestry:actor.ancestry,playerHeritage:actor.heritage,level:actor.level,feats:actor.feats},'climb','success')==='criticalSuccess')
+  shared.push({source:'ancestry:climb-degree',from:'success',to:'criticalSuccess'});
+ const warren={feat:'Warren Navigator',sourceId:'feats:9Orkgjgfx8AILuqD'};
+ if(action==='sense-direction'&&skill==='survival'&&matchesAncestryFeat(['ratfolk'],actor.ancestry,actor.heritage)&&ownedFixedAncestrySource(actor.feats,actor.level,warren,links.revision))
+  shared.push({source:warren.sourceId,shift:1}); // one step better; chained from/to rows would compound
+ const ancestryDegreeRows=[
+  {feat:'Spelunker',sourceId:'feats:6ZNSMR0lRSLwBJBe',trait:'shisk',applies:action==='sense-direction'&&skill==='survival',from:'success',to:'criticalSuccess'},
+  {feat:'Adroit Manipulation',sourceId:'feats:Ugw1zZStQhg6iz8h',trait:'halfling',applies:action==='pick-a-lock'&&skill==='thievery',from:'success',to:'criticalSuccess'},
+  {feat:'Pelagic Aptitude',sourceId:'feats:Y8c8hAyjNAiqgxAO',trait:'azarketi',applies:(action==='sense-direction'||action==='subsist')&&skill==='survival'&&h.terrain==='aquatic'&&h.inSettlement!==true,from:'criticalFailure',to:'failure'},
+  {feat:'Earned Glory',sourceId:'feats:nfERPRCITBp970HO',trait:'aiuvarin',applies:['make-impression','make-impression-noble'].includes(action??'')&&skill==='performance'&&h.targetTraits?.some(t=>t.trim().toLowerCase()==='elf')===true,from:'criticalFailure',to:'failure'},
+ ] as const;
+ for(const row of ancestryDegreeRows)if(row.applies&&matchesAncestryFeat([row.trait],actor.ancestry,actor.heritage)&&ownedFixedAncestrySource(actor.feats,actor.level,row,links.revision))
+  shared.push({source:row.sourceId,from:row.from,to:row.to});
  const visitor={feat:'Esteemed Visitor',sourceId:'feats:gC5EnlP38t1vTlWt'};
  if(skill==='diplomacy'&&h.inSettlement===true&&['make-impression','make-impression-noble','gather-information'].includes(action??'')&&matchesAncestryFeat(['shoony'],actor.ancestry,actor.heritage)&&ownedFixedAncestrySource(actor.feats,actor.level,visitor,links.revision))
   shared.push({source:visitor.sourceId,from:'criticalFailure',to:'failure'});

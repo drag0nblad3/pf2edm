@@ -358,3 +358,42 @@ if(adoption.ok){
  assert.equal(checkFeatEligibility(song,contextFromCharacter(adoption.character),{slotLevel:1}).status,'ok');
  assert.equal(checkFeatEligibility(song,contextFromCharacter(humanAdopt),{slotLevel:1}).status,'blocked');
 }
+
+import {mergeAncestryLores as mergeInsightLores} from '../src/lib/ancestryAcquisition';
+const insightRoot=sourceFeat('Ancestral Insight');
+assert.equal(insightRoot.publishedFeatSourceId,'feats:n7JXquVGxQOfrCsf');
+assert.deepEqual(mergeInsightLores([],[insightRoot],1,2),[
+ {name:'Alghollthu Lore',profRank:2,modifier:5},
+ {name:'Azlanti Lore',profRank:2,modifier:5},
+]);
+assert.equal(mergeInsightLores([],[insightRoot],5,2).every(l=>l.profRank===2),true);
+assert.deepEqual(mergeInsightLores([],[{...insightRoot,slot:undefined}],1,2),[]);
+assert.equal(mergeInsightLores([{name:'Azlanti Lore',profRank:4,modifier:11}],[insightRoot],5,2).find(l=>l.name==='Azlanti Lore')?.profRank,4);
+
+import {advancementParameterOptions,validateAdvancementParameter,applyAdvancementParameter} from '../src/lib/advancementFeatParameters';
+const learnSource=lookupCompendiumFeat('Learn by Watching')!;
+const learner={...staged,ancestry:'Awakened Animal',heritage:'Other',feats:[],skills:{...staged.skills,medicine:{modifier:0,profRank:0 as const}}};
+assert.deepEqual(advancementParameterOptions(learner,learnSource)?.options,['crafting','medicine','performance']);
+assert.equal(validateAdvancementParameter(learner,learnSource,'stealth').ok,false);
+assert.equal(validateAdvancementParameter(learner,learnSource,undefined).ok,false);
+assert.equal(validateAdvancementParameter(learner,learnSource,'medicine').ok,true);
+const learnRoot={...classifyImportedFeat('Learn by Watching','Ancestry',5),slot:'Ancestry Feat 5',extra:'medicine'};
+const acquiredLearner=applyAdvancementParameter({...learner,feats:[learnRoot]},learnSource,learnRoot);
+assert.equal(acquiredLearner?.skills.medicine.profRank,2);
+assert.equal(acquiredLearner?.skills.medicine.modifier,learner.level+2);
+assert.equal(applyAdvancementParameter({...learner,ancestry:'Human',feats:[learnRoot]},learnSource,learnRoot),undefined);
+
+for(const [name,ancestry,heritage,skill] of [['Vandal','Goblin','Other','thievery'],['Transposable Compliance','Fleshwarp','Other','medicine'],["Shoki's Argument",'Human','Duskwalker','diplomacy']] as const){
+ const source=lookupCompendiumFeat(name);assert.ok(source);
+ const pc={...staged,ancestry,heritage,skills:{...staged.skills,[skill]:{profRank:0 as const,modifier:0},stealth:{profRank:0 as const,modifier:0}}};
+ assert.deepEqual(advancementParameterOptions(pc,source)?.options,[skill],name);
+ const record={...classifyImportedFeat(name,'Ancestry',5,skill),slot:'Ancestry Feat 5'};
+ const trained=applyAdvancementParameter({...pc,feats:[...pc.feats,record]},source,record);
+ assert.equal(trained?.skills[skill].profRank,2,name);
+ assert.equal(trained?.skills[skill].modifier,7,name);
+ const already={...pc,skills:{...pc.skills,[skill]:{profRank:2 as const,modifier:7}}};
+ assert.ok(advancementParameterOptions(already,source)?.options.includes('stealth'),name);
+ assert.ok(!advancementParameterOptions(already,source)?.options.includes(skill),name);
+ const replacement={...record,extra:'stealth'};
+ assert.equal(applyAdvancementParameter({...already,feats:[...already.feats,replacement]},source,replacement)?.skills.stealth.profRank,2,name);
+}

@@ -1,6 +1,6 @@
 import {runBrightsoulCases} from './ancestry-brightsoul.cases';
 import {finalizeEncounterInitiative} from '../src/lib/rules/combat/encounterEnemies';
-import {ambushAwarenessTiePriority} from '../src/lib/ancestryFeatEffects';
+import {ancestryInitiativeTiePriority} from '../src/lib/ancestryFeatEffects';
 import {ancestrySwimSpeed} from '../src/lib/rules/combat/waterMovement';
 import {projectOwnedAncestrySize} from '../src/lib/ancestryMovement';
 import {handyPawsRepairModifiers} from '../src/lib/rules/exploration/repairFeats';
@@ -22,7 +22,7 @@ import {RESILIENT_CHASSIS,resilientChassisAmount,resilientChassisEligible,payRes
 import {createDamageWindows,NativeDamageWindow} from '../src/lib/rules/integration/nativeDamageWindows';
 import {advanceCombatTemporaryHp} from '../src/lib/rules/integration/combatTemporaryHp';
 import {resolveSpellSave} from '../src/lib/rules/integration/spellChecks';
-import {resolveCombatPerceptionCheck,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
+import {resolveCombatSkillCheck,resolveCombatPerceptionCheck,resolveRolledEffectSave} from '../src/lib/rules/combat/statistics';
 export function runChosenAncestryResistanceCases(acquired:(name:string,level:number)=>ImportedFeat,earth:Combatant){
 for(const [ancestry,heritage,name,options] of [
  ['Human','Nephilim','Nephilim Resistance',['acid','cold','electricity','fire','sonic']],
@@ -70,6 +70,13 @@ for(const [roll,type] of [[0,'acid'],[0.5,'electricity'],[0.999,'sonic']] as con
 assert.deepEqual(refreshAncestryPreparationChoices({...chaos,feats:[]},{[chaosKey]:'acid'},()=>{throw Error('Unowned random draw')}),{});
 assert.deepEqual(refreshAncestryPreparationChoices(prepared,{[key]:'cold'},()=>{throw Error('Manual resistance must not roll')}),{[key]:'cold'});
 const owner=(ancestry:string,heritage:string,name:string,level=1):Combatant=>({...earth,side:'pc',playerAncestry:ancestry,playerHeritage:heritage,level,feats:[acquired(name,level)],perception:5});
+const disciple={...owner('Dwarf','Other','Rivethun Disciple'),skills:{...earth.skills,crafting:5,athletics:5},conditions:[{name:'Clumsy' as const,value:1}]};
+assert.equal(resolveCombatSkillCheck(disciple,'crafting',[],'rolled-skill').total,resolveCombatSkillCheck({...disciple,feats:[]},'crafting',[],'rolled-skill').total+1);
+assert.equal(resolveCombatSkillCheck(disciple,'athletics',[],'rolled-skill').total,resolveCombatSkillCheck({...disciple,feats:[]},'athletics',[],'rolled-skill').total);
+const treasure={...owner('Dwarf','Other','Eye for Treasure'),skills:{...earth.skills,crafting:5},conditions:[]};
+assert.equal(resolveCombatSkillCheck(treasure,'crafting',[],'recall-knowledge').total,resolveCombatSkillCheck({...treasure,feats:[]},'crafting',[],'recall-knowledge').total+1);
+assert.equal(resolveCombatSkillCheck(treasure,'crafting',[],'identify-magic').total,resolveCombatSkillCheck({...treasure,feats:[]},'crafting',[],'identify-magic').total);
+assert.equal(resolveCombatSkillCheck({...treasure,playerAncestry:'Human'},'crafting',[],'recall-knowledge').total,resolveCombatSkillCheck({...treasure,feats:[]},'crafting',[],'recall-knowledge').total);
 const morph={...owner('Human','Reflection','Morph-Risen'),conditions:[],saves:{fortitude:5,reflex:5,will:5}};
 const morphSpell={rank:1,isCantrip:false,isFocus:false,traits:['polymorph']};
 const hostileMorph=resolveSpellSave({level:1,side:'enemy'},morph,morphSpell,'fortitude',10,15);
@@ -281,10 +288,19 @@ assert.notEqual(ancestrySwimSpeed({...paddler,playerHeritage:'Other'}),15);
 assert.notEqual(ancestrySwimSpeed({...paddler,feats:[]}),15);
 assert.notEqual(ancestrySwimSpeed({...paddler,level:4}),15);
 
+const instincts={...owner('Elf','Other','Elven Instincts',5),id:'elf',initiative:15,initiativeStatistic:'stealth' as const,defeated:false,masterCombatantId:undefined,focusSpells:[]};
+const elfRival={...instincts,id:'elf-rival',side:'enemy' as const,feats:[]};
+assert.equal(ancestryInitiativeTiePriority(instincts),true);
+assert.equal(finalizeEncounterInitiative([elfRival,instincts])[0].id,'elf');
+assert.equal(finalizeEncounterInitiative([elfRival,{...instincts,initiativeStatistic:'perception'}])[0].id,'elf');
+assert.equal(finalizeEncounterInitiative([elfRival,{...instincts,level:4}])[0].id,'elf-rival');
+assert.equal(finalizeEncounterInitiative([elfRival,{...instincts,feats:[]}])[0].id,'elf-rival');
+assert.equal(finalizeEncounterInitiative([{...elfRival,initiative:16},instincts])[0].id,'elf-rival');
+
 runBrightsoulCases(owner('Human','Naari','Brightsoul'));
 const ambush={...owner('Goloma','Other','Ambush Awareness',5),id:'goloma',initiative:15,initiativeStatistic:'stealth' as const,defeated:false,masterCombatantId:undefined,focusSpells:[]};
 const rival={...ambush,id:'rival',side:'enemy' as const,feats:[]};
-assert.equal(ambushAwarenessTiePriority(ambush),true);
+assert.equal(ancestryInitiativeTiePriority(ambush),true);
 assert.equal(finalizeEncounterInitiative([rival,ambush])[0].id,'goloma');
 assert.equal(finalizeEncounterInitiative([ambush,rival])[0].id,'goloma');
 assert.equal(finalizeEncounterInitiative([rival,{...ambush,initiativeStatistic:'perception'}])[0].id,'goloma');

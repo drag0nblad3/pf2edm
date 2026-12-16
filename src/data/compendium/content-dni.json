@@ -165,13 +165,6 @@
       "note": "Requires free-form speech with non-authored creatures or objects."
     },
     {
-      "id": "feats:646yQ0IDwe9BqHtv",
-      "name": "Cattle Speech",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Requires free-form speech with non-authored creatures or objects."
-    },
-    {
       "id": "feats:8cy4XIaSoL3UtpFq",
       "name": "Consult the Spirits (Rivethun Emissary)",
       "status": "DNI",
@@ -221,13 +214,6 @@
       "note": "Unrestricted destinations, personal planes or world travel."
     },
     {
-      "id": "feats:GEvaoKgQteMrd4ub",
-      "name": "Reptile Speaker",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Requires free-form speech with non-authored creatures or objects."
-    },
-    {
       "id": "feats:N7CM5CmHuZ1cylV9",
       "name": "Plot the Future",
       "status": "DNI",
@@ -244,13 +230,6 @@
     {
       "id": "feats:QLd6SsRDR47hbGMa",
       "name": "Speak with the Sleeping",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Requires free-form speech with non-authored creatures or objects."
-    },
-    {
-      "id": "feats:Qwwq282yeMkAC0Fp",
-      "name": "Small Speak",
       "status": "DNI",
       "reason": "narrative-communication",
       "note": "Requires free-form speech with non-authored creatures or objects."
@@ -282,20 +261,6 @@
       "status": "DNI",
       "reason": "open-ended-information",
       "note": "Requires GM-authored information, arbitrary questions or unscripted investigation."
-    },
-    {
-      "id": "feats:VDiMapgJoFI3CCol",
-      "name": "Ratspeak",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Requires free-form speech with non-authored creatures or objects."
-    },
-    {
-      "id": "feats:yaacOmfmBuGDcNOs",
-      "name": "Skittertalk",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Requires free-form speech with non-authored creatures or objects."
     },
     {
       "id": "feats:yTUIiE9LXBZaA7aG",
@@ -982,13 +947,6 @@
       "note": "Remote observation, alarms or anti-scrying outside the encounter map, with no modeled consumer."
     },
     {
-      "id": "feats:FCGUAdseGVq6nhUw",
-      "name": "Croak Talker",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Communication or language access whose only effect is conversation the game does not model."
-    },
-    {
       "id": "feats:FbGPETHJR9VKxf9i",
       "name": "Folk Dowsing",
       "status": "DNI",
@@ -1008,13 +966,6 @@
       "status": "DNI",
       "reason": "off-map-sensing",
       "note": "Remote observation, alarms or anti-scrying outside the encounter map, with no modeled consumer."
-    },
-    {
-      "id": "feats:JBOYcMSa7PoKLaar",
-      "name": "Wave Speaker",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Communication or language access whose only effect is conversation the game does not model."
     },
     {
       "id": "feats:LDUWw2TeEEH0KA6M",
@@ -1078,13 +1029,6 @@
       "status": "DNI",
       "reason": "open-ended-information",
       "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
-    },
-    {
-      "id": "feats:PtmaaJdutJwxHvfm",
-      "name": "Treespeech",
-      "status": "DNI",
-      "reason": "narrative-communication",
-      "note": "Communication or language access whose only effect is conversation the game does not model."
     },
     {
       "id": "feats:QXZFvsZDduxwTJYM",
@@ -1253,13 +1197,6 @@
       "status": "DNI",
       "reason": "open-ended-information",
       "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
-    },
-    {
-      "id": "feats:ttgv3PPCJLeI5pUL",
-      "name": "Social Camouflage",
-      "status": "DNI",
-      "reason": "narrative-social",
-      "note": "Bargains, favors, relationships, reputation or social standing with no modeled state; the outcome is chosen by a GM."
     },
     {
       "id": "feats:ubF6nGJrnfW7ocSg",

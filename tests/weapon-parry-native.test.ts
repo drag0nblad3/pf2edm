@@ -31,3 +31,21 @@ const wielder={...a,weapons:[profile]};
 assert.equal(strikeWeaponTraitIssue(wielder,profile,encounter),undefined);
 assert.equal(strikeWeaponTraitIssue({...wielder,heldWeaponHands:undefined},profile,encounter),'Unsupported weapon trait');
 assert.equal(strikeWeaponTraitIssue({...wielder,weapons:[{...profile,traits:['parry','splash']}]},{...profile,traits:['parry','splash']},encounter),'Splash requires an owned ranged enemy Strike');
+
+import {heritageNaturalWeapons} from '../src/lib/ancestryNaturalWeapons';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+const protectiveRoot={...classifyImportedFeat('Protective Claws','Ancestry',5),slot:'Ancestry Feat 5'};
+assert.equal(protectiveRoot.publishedFeatSourceId,'feats:f9YlMYWMjd0zoyy0');
+const claw=heritageNaturalWeapons('Goloma','Vicious Goloma',5,{str:3,dex:2,con:1,int:0,wis:0,cha:0},2,0,false,[protectiveRoot]).find(w=>w.id==='ancestry-heritage-x5S4MNQ0aqUmgHcC')!;
+assert.ok(claw?.traits.includes('parry'));
+const clawOwner={...a,level:5,sourceCharacterId:'goloma',playerAncestry:'Goloma',playerHeritage:'Vicious Goloma',feats:[protectiveRoot],weapons:[claw],heldWeaponHands:{}};
+const clawRequest=weaponParryRequest('claw-parry',a.id,claw.id);
+const clawDone=dispatchCombatAction(initialCombatantSnapshot([clawOwner]),clawRequest,0,geometry as never,roll);
+assert.ok(clawDone.route.route==='resolver'&&clawDone.route.result.status==='completed',JSON.stringify(clawDone.route));
+assert.equal(clawDone.snapshot.state[0].actionsRemaining,2);
+assert.equal(weaponParryAC(clawDone.snapshot.state[0])[0]?.value,1);
+assert.deepEqual(weaponParryAC({...clawDone.snapshot.state[0],feats:[]}),[]);
+for(const actor of [{...clawOwner,feats:[]},{...clawOwner,level:4},{...clawOwner,playerHeritage:'Other'}]){
+ const blocked=dispatchCombatAction(initialCombatantSnapshot([actor]),clawRequest,0,geometry as never,roll);
+ assert.equal(blocked.snapshot.revision,0);
+}

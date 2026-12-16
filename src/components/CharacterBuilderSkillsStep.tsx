@@ -161,6 +161,12 @@ export function CharacterBuilderSkillsStep({context}: {context:CharacterBuilderV
                     <option value="">Choose bonus feat</option>{trainingOptions.map(f=><option key={f.n} value={f.n}>{f.n}</option>)}
                   </select>
                 </label>}
+                {ancestrySkills.chosen.map(grant=><label key={grant.sourceId} className="block text-xs text-[#B4BAC6] mb-2">{grant.feat} — trained skill
+                  <select className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={grant.choice??''} onChange={e=>{
+                    const key=grant.options.find(s=>s.key===e.target.value)?.key;
+                    setDraft(prev=>{const choices={...prev.ancestrySkillChoices};if(key)choices[grant.sourceId]=key;else delete choices[grant.sourceId];return {...prev,ancestrySkillChoices:choices};});
+                  }}><option value="">Choose skill</option>{grant.options.map(s=><option key={s.key} value={s.key}>{s.label}</option>)}</select>
+                </label>)}
                 <AncestryNaturalChoiceFields context={context}/>
                 {obsessionActive&&<label className="block text-xs text-[#B4BAC6]">Gnome Obsession — new Lore topic
                   <input className="w-full mt-1 px-2 py-2 rounded bg-[#11141B] border border-white/15" value={draft.gnomeObsessionLore??''}

@@ -255,7 +255,23 @@ export interface HubScene extends NodeRestRules {
   mapConfig?: ExplorationMapConfig;
 }
 
+/** Facts supplied by the scene/check owner. Do not infer intent, disguise,
+ * target consciousness or visibility from a descriptive label or trait alone. */
+export interface AuthoredSocialContext {
+  targetRole?:'politician'|'official';
+  settlingDisputeWithPerson?:true;
+  visibleActorIds?:string[];
+  detectingInfluence?:'enchantment'|'possession';
+  /** Author confirms sufficient residence in this exact settlement/district. */
+  localResidentActorIds?:string[];
+  /** The specified speaker is explicitly lying by claiming ignorance. */
+  claimingIgnoranceActorIds?:string[];
+  /** Explicitly established contact with a ratfolk enclave in this settlement. */
+  ratfolkEnclaveContactActorIds?:string[];
+  selfDisguise?:{actorId:string;apparentAncestry:string;apparentTraits?:string[];concealsFeyLineage?:true;concealsElvenLineage?:true;passingAsLocalResident?:true;pretendingTieflingSelf?:true};
+}
 export interface DialogueOption extends FlagGate {
+  socialContext?:AuthoredSocialContext;
   /** Explicit scene facts for source-owned skill feat contributions. */
   sameFaithActorIds?:string[];
   physicallyMenacingActorIds?:string[];
@@ -335,6 +351,7 @@ export interface SqueezePassage {
   largestSqueezableSize?:'Tiny'|'Small'|'Medium'|'Large'|'Huge'|'Gargantuan';
 }
 export interface ExplorationHotspot {
+  socialContext?:AuthoredSocialContext;
   /** Explicit scene facts for source-owned skill feat contributions. */
   sameFaithActorIds?:string[];
   physicallyMenacingActorIds?:string[];
@@ -359,7 +376,7 @@ export interface ExplorationHotspot {
   terrain?:'aquatic'|'arctic'|'desert'|'forest'|'mountain'|'plains'|'sky'|'swamp'|'underground';
   timeMinutes?:number;
   /** Explicit native action context for a scene-specific check. Never inferred from prose. */
-  checkAction?: 'sense-direction' | 'reorient' | 'climb' | 'force-open-pry' | 'disable-a-device' | 'pick-a-lock' | 'make-impression' | 'make-impression-noble' | 'impersonate-simple' | 'impersonate-noble-simple' | 'gather-information' | 'request' | 'coerce' | 'lie' | 'sense-motive' | 'detect-shapechanged-disguise' | 'perform' | 'identify-magic' | 'identify-magic-item' | 'decipher-writing' | 'track' | 'track-settlement' | 'recall-knowledge-ancient-history' | 'recall-knowledge-creature' | 'impersonate-faith' | 'lie-faith-membership' | 'impersonate-secret-society' | 'gather-information-secret-society' | 'decipher-writing-religious' | 'recall-knowledge-faith-tenets' | 'extinguish-nonmagical-fire' | 'identify-magic-oddity' | 'decipher-writing-glimpsed' | 'recall-knowledge-forensic' | 'recall-knowledge-oddity' | 'recall-knowledge-local-rumor' | 'track-full-speed' | 'decipher-writing-sealed' | 'survey-wildlife' | 'conceal-object-passive' | 'decipher-writing-numerical' | 'make-impression-negotiation' | 'request-negotiation';
+  checkAction?: 'sense-direction' | 'reorient' | 'climb' | 'force-open-pry' | 'disable-a-device' | 'pick-a-lock' | 'make-impression' | 'make-impression-noble' | 'impersonate-simple' | 'impersonate-noble-simple' | 'gather-information' | 'request' | 'coerce' | 'lie' | 'sense-motive' | 'detect-shapechanged-disguise' | 'perform' | 'identify-magic' | 'identify-magic-item' | 'decipher-writing' | 'track' | 'track-settlement' | 'recall-knowledge-ancient-history' | 'recall-knowledge-creature' | 'impersonate-faith' | 'lie-faith-membership' | 'impersonate-secret-society' | 'gather-information-secret-society' | 'decipher-writing-religious' | 'recall-knowledge-faith-tenets' | 'extinguish-nonmagical-fire' | 'identify-magic-oddity' | 'decipher-writing-glimpsed' | 'recall-knowledge-forensic' | 'recall-knowledge-oddity' | 'recall-knowledge-local-rumor' | 'track-full-speed' | 'decipher-writing-sealed' | 'survey-wildlife' | 'conceal-object-passive' | 'decipher-writing-numerical' | 'make-impression-negotiation' | 'request-negotiation' | 'subsist' | 'cover-tracks';
   /** Authored carried-object size facts for a secret check against passive observers only. */
   concealObject?: {small:boolean;lightBulkOrLess:boolean};
   /** Optional immediate Recall Knowledge follow-up on a successful forensic examination. */
@@ -374,7 +391,10 @@ export interface ExplorationHotspot {
   genericLaborer?: true;
   /** A deliberately authored Animal Empathy opportunity. Requests must be
    * very simple and the scene must establish that the animal will hear it. */
-  animalEmpathy?: {action:'make-impression'|'simple-request';minutes:number};
+  /** A deliberately authored creature communication opportunity. Requests must
+   * be very simple and the creature must be willing to hear it. Legacy
+   * animalEmpathy defaults to animal; plant/fungus scenes explicitly opt in. */
+  animalEmpathy?: {action:'make-impression'|'simple-request';minutes:number;kind?:'animal'|'plant'};
   /** One creature scouts through a tight passage; not automatic whole-party travel. */
   squeeze?:SqueezePassage;
   /** Mutually exclusive alternative approaches to one obstacle. */
