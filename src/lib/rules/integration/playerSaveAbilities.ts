@@ -1,3 +1,4 @@
+import {blazingWaveDefinition} from './kineticistSaveImpulses';
 import {EXTRACT_ELEMENT,canExtractElement} from './kineticistExtractElement';
 import {DRAGON_BREATH,DRAGON_EIDOLON,EIDOLON_BREATH_FREQUENCY} from './eidolonBreathChoice';
 import {eidolonDragonBreathSpec,canEidolonDragonBreath} from './eidolonDragonBreath';
@@ -19,13 +20,14 @@ export function ambientDartModes(actor:Combatant):DartMode[]{
  if(!ownedArchetypeGrant(actor,'ostilli'))return [];
  return ownedArchetypeGrant(actor,'versatileMutation')?['piercing','slashing','bludgeoning']:['piercing'];
 }
-export type PlayerSaveChoice={kind:'dart';mode:DartMode;targetId:string}|{kind:'energy-mutagen';aim:{x:number;y:number}}|{kind:'breath';aim:{x:number;y:number}}|{kind:'psi';mode:PsiBurstMode;targetId:string}|{kind:'extract';targetId:string};
+export type PlayerSaveChoice={kind:'blazing-wave';aim:{x:number;y:number}}|{kind:'dart';mode:DartMode;targetId:string}|{kind:'energy-mutagen';aim:{x:number;y:number}}|{kind:'breath';aim:{x:number;y:number}}|{kind:'psi';mode:PsiBurstMode;targetId:string}|{kind:'extract';targetId:string};
 const outcomes:SpellSaveOutcomes={criticalSuccess:{damageMultiplier:0,conditions:[]},success:{damageMultiplier:0.5,conditions:[]},failure:{damageMultiplier:1,conditions:[]},criticalFailure:{damageMultiplier:2,conditions:[]}};
 /** Existing player ownership and dynamic DC projections feed the same native
  * save-batch transaction used for monster abilities. No caller-supplied dice,
  * damage, DC, targets or resource policy is authoritative. */
 function binderFor(choice:PlayerSaveChoice,g:SaveAbilityGeometry):PlayerAbilityBinder{
  return (a:Combatant,state:readonly Combatant[]=[]):OwnedSaveAbility|undefined=>{
+  if(choice.kind==='blazing-wave')return blazingWaveDefinition(a,{encounterId:g.encounter.id,round:g.round});
   if(choice.kind==='extract'){
    const target=state.find(t=>t.id===choice.targetId);
    if(!target||!canExtractElement(a,target))return;
