@@ -193,7 +193,7 @@ export function applyPostSpawnExploration(
     });
     const members=[leaderActor,...followers].map((owner,index)=>{
       const check=resolveCombatSkillCheck(owner,'stealth',index===0?[]:[
-        {source:'exploration:follow-the-expert',type:'circumstance',value:followerCircumstance(owner,leaderActor.skillRanks?.stealth??0)},
+        {source:'exploration:follow-the-expert',type:'circumstance',value:followerCircumstance(owner,leaderActor.skillRanks?.stealth??0,leaderActor)},
       ],'rolled-skill','avoid-notice');
       if(index===0)return {owner,modifier:check.total};
       // These contributions come from the actual participant's sheet, not an
