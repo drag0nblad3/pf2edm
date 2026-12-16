@@ -1,3 +1,4 @@
+import {embeddedInjuryIssue} from './embeddedInjury';
 import {validCreatureTemplate} from '../core/creatureTemplate';
 import {shadowEnfeeblementIssue} from '../effects/cumulativeDecay';
 import {extractElementCheckpointIssue} from './kineticistExtractElement';
@@ -69,6 +70,7 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
    if(conditions.some(k=>!validConditionRecoveryRiders(k)))throw Error('Invalid source-owned condition recovery or Speed rider');
    const shadowIssue=shadowEnfeeblementIssue(conditions);if(shadowIssue)throw Error(shadowIssue);
    const afflictionIssue=persistentAfflictionIssue(conditions,c.id);if(afflictionIssue)throw Error(afflictionIssue);
+   const injuryIssue=embeddedInjuryIssue(conditions);if(injuryIssue)throw Error(injuryIssue);
    ids.add(c.id);
  }
  for(const [id,profiles] of expectedRestrictedSpells??[]){
