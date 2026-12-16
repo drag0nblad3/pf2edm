@@ -112,8 +112,7 @@ function acquireSettlement(pc:CharacterSheet,record:ImportedFeat):CharacterSheet
  const lores=builderAdditionalLores([grant],pc.lores,pc.level,pc.attributes.int);
  if(lores.length!==pc.lores.length+1)return;
  const languages=[...pc.languages,selection.language];
- return {...pc,feats:[...pc.feats,grant],lores,languages,
-   ...(pc.sheetDetails?{sheetDetails:{...pc.sheetDetails,languages}}:{})};
+ return {...pc,feats:[...pc.feats,grant],lores,languages};
 }
 export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|undefined{
  if(isPastLife(feat))return 'past-life';
