@@ -245,7 +245,7 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
    assert.equal(archetypeWeaponCategory(owner,w),'simple');
    assert.equal(archetypeWeaponCategory({...owner,feats:[training]},w),undefined);
   }
-  const strike=(w:typeof harpoon,isRanged=true)=>({...w,weaponCategory:w.category,isRanged} as WeaponAttack);
+  const strike=(w:typeof harpoon,isRanged=true):WeaponAttack=>({...w,id:w.equipmentSourceId,group:w.group as WeaponAttack['group'],weaponCategory:w.category as WeaponAttack['weaponCategory'],attackBonus:8,damageDice:1,damageDie:6,damageBonus:0,damageType:'piercing',propertyRunes:[],traits:['thrown'],isRanged});
   const actor={...owner,side:'pc',className:'Wizard'} as Combatant;
   assert.equal(archetypeWeaponCritical(actor,strike(trident)),false);
   assert.equal(archetypeWeaponCritical({...actor,level:5},strike(trident)),true);
