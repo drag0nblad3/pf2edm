@@ -1,6 +1,5 @@
 import {ancestrySocialCheckDC,ancestryAnimalCommunication,ancestryUndeadCommunication,ancestrySocialModifiers} from './ancestrySocialPassives';
 import {authoredInvestigationModifiers} from './rules/exploration/investigationCases';
-import {isDniFeat} from './compendium/contentDni';
 import {ownsLowLevelSource} from './rules/exploration/lowLevelSkillFeats';
 import {familiarSkillSupport} from './rules/exploration/familiarSkillSupport';
 import {skillOutcomeContributions} from './rules/exploration/skillOutcomeRules';
@@ -239,7 +238,7 @@ export function resolveKnowledgeFollowUp(hotspot:ExplorationHotspot,check:Explor
  const wildlife=hotspot.checkAction==='survey-wildlife';
  const follow=wildlife?hotspot.wildlifeFollowUp:hotspot.forensicFollowUp,actor=check?.actor;
  const source=wildlife?'feats:tGIXuk0XeWmG04CX':'feats:Ws9JlysHcFoz6WAQ',skill=wildlife?'survival':'medicine',name=wildlife?'Survey Wildlife':'Forensic Acumen';
- if(!follow||!actor||!wildlife&&hotspot.checkAction!=='recall-knowledge-forensic'||check?.actionSkill!==skill||!['success','criticalSuccess'].includes(degree??'')||!ownsLowLevelSource(actor,source,1,'Skill')||!actor.skills?.[follow.skill]||!validDc(follow.dc))return;
+ if(!follow||!actor||hotspot.isSecret!==true||!wildlife&&hotspot.checkAction!=='recall-knowledge-forensic'||check?.actionSkill!==skill||!['success','criticalSuccess'].includes(degree??'')||!ownsLowLevelSource(actor,source,1,'Skill')||!actor.skills?.[follow.skill]||!validDc(follow.dc))return;
  const rank=effectiveExplorationSkillRank(actor,skill)??0;
  if(rank<2||!['arcana','crafting','medicine','nature','occultism','religion','society'].includes(follow.skill))return;
  const value=wildlife?(rank>=6?0:-2):Math.max(2,rank/2);
