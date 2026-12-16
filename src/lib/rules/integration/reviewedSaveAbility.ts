@@ -228,13 +228,13 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       return applyCombatActionDebit(state,debit);
     }
     if(change.type==='ability.impulse-finish'){
-      if(!isOwnedSaveAbility(d)||!d.traits.includes('impulse')||change.entityId!==r.actorId||change.source.id!==d.id||!equalJson(json(change.data),json({overflow:d.traits.includes('overflow'),junction:d.impulseJunction??null})))throw Error('Unbound impulse completion');
+      if(!isOwnedSaveAbility(d)||!d.traits.includes('impulse')||change.entityId!==r.actorId||change.source.id!==d.id||!equalJson(json(change.data),json({overflow:d.traits.includes('overflow'),junction:d.impulseJunction??null,metalType:d.metalJunctionType??null})))throw Error('Unbound impulse completion');
       const a=state.find(c=>c.id===r.actorId);if(!a)throw Error('Missing impulse owner');
       let next=a;
       if(d.impulseJunction&&a.kineticAuraActive&&!a.defeated){
        const clock=clockFor(g);
-       if(availableBlastJunction(a,d.impulseJunction,d.damage[0]?.type??'',2,clock)!==d.impulseJunction)throw Error('Impulse junction no longer available');
-       next=settleBlastJunction(a,d.impulseJunction,clock);
+       if(availableBlastJunction(a,d.impulseJunction,d.damage[0]?.type??'',2,clock,d.metalJunctionType)!==d.impulseJunction)throw Error('Impulse junction no longer available');
+       next=settleBlastJunction(a,d.impulseJunction,clock,d.metalJunctionType);
       }
       if(d.traits.includes('overflow'))next=reconcileExtractElement({...next,kineticAuraActive:false});
       return state.map(c=>c.id===a.id?next:c);
@@ -271,7 +271,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
   },
   finalize:(_initial,state,_request,_action,status)=>{
     if(status!=='completed'||!isOwnedSaveAbility(d))return [];
-    if(d.traits.includes('impulse')&&(d.impulseJunction||d.traits.includes('overflow')))return [{id:r.id+':impulse-finish',entityId:r.actorId,type:'ability.impulse-finish',source:d.source,data:{overflow:d.traits.includes('overflow'),junction:d.impulseJunction??null}}];
+    if(d.traits.includes('impulse')&&(d.impulseJunction||d.traits.includes('overflow')))return [{id:r.id+':impulse-finish',entityId:r.actorId,type:'ability.impulse-finish',source:d.source,data:{overflow:d.traits.includes('overflow'),junction:d.impulseJunction??null,metalType:d.metalJunctionType??null}}];
     if(!d.consumeDose)return [];
     return [{id:r.id+':consume-dose',entityId:r.actorId,type:'ability.consume-dose',source:d.source,data:{...d.consumeDose}}];
   },
