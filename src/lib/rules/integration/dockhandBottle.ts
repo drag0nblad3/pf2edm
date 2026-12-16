@@ -1,3 +1,4 @@
+import {verifiedTemplateModifier} from '../core/creatureTemplate';
 import type {Combatant,WeaponAttack,GridTile} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
 import {weaponReadyEffect} from './weaponReadiness';
@@ -26,7 +27,7 @@ export function reviewedScavengerDagger(actor:Combatant):WeaponAttack|undefined{
  const rows=actor.weapons.filter(w=>w.id===SCAVENGER_DAGGER_ID);
  if(rows.length!==1)return;
  const w=rows[0],delta=w.attackBonus-6;
- if(w.name!=='Dagger'||!w.isRanged||w.rangeIncrementFt!==10||w.reachFt!==5||w.reload!==0||w.damageDice!==1||w.damageDie!==4||w.damageBonus!==2+delta||![-2,0,2].includes(delta)||w.damageType!=='piercing'||w.traits.length!==4||!['agile','finesse','thrown 10','versatile s'].every(v=>w.traits.includes(v))||w.propertyRunes.length||w.attackEffects?.length||w.damageComponents?.length!==1||w.damageComponents[0].formula!=='1d4+2'||w.damageComponents[0].type!=='piercing')return;
+ if(w.name!=='Dagger'||!w.isRanged||w.rangeIncrementFt!==10||w.reachFt!==5||w.reload!==0||w.damageDice!==1||w.damageDie!==4||w.damageBonus!==2+delta||verifiedTemplateModifier(actor.effectiveCreatureTemplate,delta)===undefined||w.damageType!=='piercing'||w.traits.length!==4||!['agile','finesse','thrown 10','versatile s'].every(v=>w.traits.includes(v))||w.propertyRunes.length||w.attackEffects?.length||w.damageComponents?.length!==1||w.damageComponents[0].formula!=='1d4+2'||w.damageComponents[0].type!=='piercing')return;
  return w;
 }
 /** Melee and thrown profiles represent the same held dagger. Never leave the
@@ -46,7 +47,7 @@ export function reviewedOrcJavelin(actor:Combatant):WeaponAttack|undefined{
  const rows=actor.weapons.filter(w=>w.id===ORC_JAVELIN_ID);
  if(rows.length!==1)return;
  const w=rows[0],delta=w.attackBonus-4;
- if(w.name!=='Javelin'||!w.isRanged||w.rangeIncrementFt!==30||w.reachFt!==5||w.reload!==0||w.damageDice!==1||w.damageDie!==6||w.damageBonus!==3+delta||![-2,0,2].includes(delta)||w.damageType!=='piercing'||w.traits.length!==1||w.traits[0]!=='thrown 30'||w.propertyRunes.length||w.attackEffects?.length||w.damageComponents?.length!==1||w.damageComponents[0].formula!=='1d6+3'||w.damageComponents[0].type!=='piercing')return;
+ if(w.name!=='Javelin'||!w.isRanged||w.rangeIncrementFt!==30||w.reachFt!==5||w.reload!==0||w.damageDice!==1||w.damageDie!==6||w.damageBonus!==3+delta||verifiedTemplateModifier(actor.effectiveCreatureTemplate,delta)===undefined||w.damageType!=='piercing'||w.traits.length!==1||w.traits[0]!=='thrown 30'||w.propertyRunes.length||w.attackEffects?.length||w.damageComponents?.length!==1||w.damageComponents[0].formula!=='1d6+3'||w.damageComponents[0].type!=='piercing')return;
  return w;
 }
 export function reviewedCarriedThrow(actor:Combatant){return reviewedDockhandBottle(actor)??reviewedOrcJavelin(actor)??reviewedScavengerDagger(actor)??reviewedStandaloneThrow(actor)??publishedPhysicalThrowWeapon(actor);}
@@ -95,7 +96,7 @@ export function reviewedDockhandBottle(actor:Combatant):WeaponAttack|undefined{
  if(rows.length!==1)return;
  const w=rows[0],delta=w.attackBonus-5;
  if(w.name!=='Bottle'||!w.isRanged||w.rangeIncrementFt!==15||w.reachFt!==5||w.reload!==0||
-  w.damageDice!==1||w.damageDie!==4||w.damageBonus!==3+delta||![-2,0,2].includes(delta)||w.damageType!=='bludgeoning'||
+  w.damageDice!==1||w.damageDie!==4||w.damageBonus!==3+delta||verifiedTemplateModifier(actor.effectiveCreatureTemplate,delta)===undefined||w.damageType!=='bludgeoning'||
   w.traits.length!==2||!w.traits.includes('agile')||!w.traits.includes('thrown 15')||w.propertyRunes.length||
   w.attackEffects?.length||w.damageComponents?.length!==1||w.damageComponents[0].formula!=='1d4+3'||w.damageComponents[0].type!=='bludgeoning')return;
  return w;

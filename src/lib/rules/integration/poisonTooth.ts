@@ -46,6 +46,6 @@ export function applyPoisonToothChange(s:readonly Combatant[],change:StateChange
  const working=s.map(c=>c.id===p.a.id?{...c,lastStrikeHit:undefined}:c);
  // The ability itself is poison; do not bypass explicit poison immunity.
  if(p.t.immunities?.some(v=>String(v).toLowerCase()==='poison'))return working;
- const grants=embeddedToothGrants(change.id).filter(c=>!explicitConditionImmunity(p.t,c));
+ const grants=embeddedToothGrants(change.id,p.a.effectiveCreatureTemplate??'none').filter(c=>!explicitConditionImmunity(p.t,c));
  return settleCombatConditionGrants(working,p.t.id,grants);
 }

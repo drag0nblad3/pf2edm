@@ -43,6 +43,22 @@ for(const [root,key,item] of [
  assert.equal(abilityResourceIssue(restored.abilityResources,actor.id,'unrelated',other,clock),abilityResourceIssue(cooling.abilityResources,actor.id,'unrelated',other,clock));
  assert.throws(()=>applyPublishedCriticalRecharge([restored],receipt));
  assert.throws(()=>applyPublishedCriticalRecharge([cooling],{...receipt,data:{...delta!,sourceId:'foreign'}}));
+ // All compiled breath cohorts inherit both the encounter-level and the
+ // session-wide template; the reset uses the unchanged resource policy.
+ for(const template of ['weak','elite'] as const){
+  const scaled=initializeCombatants([],encounter,[],template).find(c=>c.side==='enemy')!;
+  const scaledG={...g,turnOwnerId:scaled.id};
+  const bound=bindPublishedMonsterSave(scaled,id,scaledG);
+  assert.ok(bound);
+  assert.deepEqual(bound.frequency,def.frequency);
+  const scaledCooling={...scaled,abilityResources:spendAbilityResource(undefined,scaled.id,id,bound.frequency,clock,4)};
+  const reset=planPublishedCriticalRecharge(scaledCooling,scaledG);
+  assert.deepEqual(reset,delta);
+  const next=applyPublishedCriticalRecharge([scaledCooling],{...receipt,entityId:scaled.id,data:reset!})[0];
+  assert.equal(abilityResourceIssue(next.abilityResources,scaled.id,id,bound.frequency,clock),undefined);
+  assert.equal(planPublishedCriticalRecharge({...scaledCooling,effectiveCreatureTemplate:template==='weak'?'elite':'weak'},scaledG),undefined);
+ }
+
 
  if(root!=='pathfinder-monster-core:CXoAvRxBt3bJ5IZQ')continue;
  // Actual published breath use, then ordinary native Strike on the same
