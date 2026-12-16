@@ -51,6 +51,8 @@ export interface Combatant {
   recallCreatureId?:string;
   priorCreatureReports?:string[];
   sourceEnemyId?: string;
+  /** Immutable effective template chosen at encounter spawn (including session subtier). */
+  effectiveCreatureTemplate?: import('../../lib/rules/core/creatureTemplate').CreatureTemplate;
   /** Stable encounter instance or explicitly authored campaign creature identity. */
   monsterHunterCreatureKey?: string;
   monsterSaveRoot?: MonsterSaveRoot;
@@ -78,7 +80,7 @@ export interface Combatant {
   perception: number;
   initiative: number;
   /** Actual initiative statistic and encounter-local first-round lifecycle. Missing on old snapshots means unknown. */
-  initiativeStatistic?: 'perception' | 'stealth' | 'deception' | 'performance' | 'warfare-lore' | 'other';
+  initiativeStatistic?: 'perception' | 'stealth' | 'deception' | 'performance' | 'survival' | 'warfare-lore' | 'other';
   firstRoundActive?: boolean;
   firstTurnStarted?: boolean;
   saves: Record<SaveKey, number>;
@@ -136,6 +138,8 @@ export interface Combatant {
   sneakAttackDie?: number;
   rangerEdge?: 'flurry' | 'precision' | 'outwit';
   rangerFavoredTerrain?: RangerTerrain;
+  /** Projected from the current encounter's explicitly authored natural location. */
+  naturalRegion?: RangerTerrain;
   huntedPreyId?: string;
   /** Individual creature IDs already assessed for Monster Hunter in this encounter. */
   monsterHunterGrantedIds?: string[];

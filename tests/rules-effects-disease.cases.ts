@@ -178,3 +178,13 @@ const treatedStage=advancePersistentAfflictions(treatmentAttempt.conditions,'vic
 assert.ok(!treatedStage.conditions.some(c=>c.affliction?.treatment));
 advancePersistentAfflictions(treatedStage.conditions,'victim',time1+2*86400,input=>{assert.deepEqual(input.modifiers,[]);return 'success';},()=>1);
 console.log('Persistent disease treatment: exact next-save contribution, single attempt, serialization and expiry passed.');
+
+for(const template of ['weak','elite'] as const){
+ const infected=settlePersistentAfflictionExposure([],sourceItemId,exposure,'failure',()=>2,undefined,template);
+ const saved=JSON.parse(JSON.stringify(infected.conditions)) as ConditionInstance[];
+ const dc=template==='elite'?16:12;
+ const next=advancePersistentAfflictions(saved,'victim',time1,input=>{assert.equal(input.dc,dc);return 'failure';},()=>4);
+ assert.equal(next.conditions.find(c=>c.affliction)?.affliction?.sourceTemplate,template);
+ assert.equal(next.conditions.find(c=>c.afflictionGrant?.effectId==='sickened')?.spellDC,dc);
+ assert.equal(persistentAfflictionIssue(next.conditions,'victim'),undefined);
+}

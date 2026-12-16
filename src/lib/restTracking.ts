@@ -35,6 +35,8 @@ export interface RestClock {
   forensicMedicineUntil?: Record<string,number>;
   /** Absolute expiry for new treatments, independent of which medic next attempts treatment. */
   treatWoundsUntil?: Record<string, number>;
+  /** Patient-owned daily limit for Unusual Treatment, independent of medic. */
+  unusualTreatmentUntil?: Record<string,number>;
   /** Patient → medic → absolute six-second tick of one-hour Battle Medicine expiry. */
   battleMedicineUntilTick?: Record<string, Record<string, number>>;
   log: RestLogEntry[];
@@ -120,6 +122,13 @@ export function logTreatWounds(clock: RestClock, patientId: string, text: string
 }
 
 /** Minutes until a PC can benefit from Treat Wounds again (0 = now). */
+export function unusualTreatmentAvailable(clock:RestClock,patientId:string):boolean{
+ return !!patientId&&gameTimeTicks(clock.unusualTreatmentUntil?.[patientId]??0)<=gameTimeTicks(clock.totalMinutes);
+}
+export function recordUnusualTreatment(clock:RestClock,patientId:string):RestClock{
+ if(!unusualTreatmentAvailable(clock,patientId))return clock;
+ return {...clock,unusualTreatmentUntil:{...clock.unusualTreatmentUntil,[patientId]:(gameTimeTicks(clock.totalMinutes)+14400)/10}};
+}
 export function treatWoundsCooldown(clock: RestClock, patientId: string): number {
   const at = clock.treatWoundsAt[patientId];
   if (at === undefined) return 0;
@@ -148,7 +157,7 @@ export const DAILY_PREPARATION_MINUTES = 60;
 export function takeDailyRest(clock: RestClock, text: string): RestClock {
   const slept = advanceMinutes(clock, 8 * 60 + DAILY_PREPARATION_MINUTES);
   return withLog(
-    { ...slept, day: slept.day + 1, minutesSinceDailyPrep: 0, ...(slept.awakeMinutesByPc?{awakeMinutesByPc:Object.fromEntries(Object.keys(slept.awakeMinutesByPc).map(id=>[id,0]))}:{}), shortRestsToday: 0, treatWoundsAt: {}, forensicMedicineUntil: {}, treatWoundsUntil: {}, battleMedicineUntilTick: {} },
+    { ...slept, day: slept.day + 1, minutesSinceDailyPrep: 0, ...(slept.awakeMinutesByPc?{awakeMinutesByPc:Object.fromEntries(Object.keys(slept.awakeMinutesByPc).map(id=>[id,0]))}:{}), shortRestsToday: 0, treatWoundsAt: {}, forensicMedicineUntil: {}, treatWoundsUntil: {}, unusualTreatmentUntil:{}, battleMedicineUntilTick: {} },
     'daily',
     text
   );

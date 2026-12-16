@@ -8,6 +8,8 @@ import {resolveSpellEntry} from './pf2eCompendium';
 import {ensurePreparedSlots} from './rules/spellcasting/preparation';
 import {reducedPreparedCapacity} from './reducedPreparedCasting';
 import {ownsClassChoice} from './rules/imports/classChoiceAuthority';
+import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
+import {isDniSpell} from './compendium/contentDni';
 
 export const animistApparitions=catalog.revision===characterSourceRevision?catalog.records.filter(a=>a.rarity==='common'):[];
 export const apparitionCount=(level:number)=>level>=15?4:level>=7?3:2;
@@ -30,12 +32,33 @@ function grantedSpell(row:{name:string;sourceId:string;rank:number},level:number
  if(spell.publishedSpellSourceId!==row.sourceId)return;
  return {...spell,tradition:'divine'};
 }
-export function apparitionSpellPool(ids:readonly string[],level:number,wis:number,rank:ProficiencyRank):SpellcasterProfile|undefined{
+// Published class-feat repertoire additions use the same exact spell grants
+// as attuned apparitions, without modifying capacity or prepared spell access.
+const repertoireGrants=[
+ {feat:{source:'feats:8Y9DCalsSnXHDCeV',name:'Embodiment of the Balance',className:'animist',level:2},spells:[{name:'Heal',sourceId:'spells:rfZpqmj0AIIdkVIs',rank:1},{name:'Harm',sourceId:'spells:wdA52JJnsuQWeyqz',rank:1}]},
+ {feat:{source:'feats:zKUtZxlQw5jWnX9z',name:'Walk the Wilds',className:'animist',level:4},spells:[{name:'Animal Form',sourceId:'spells:wp09USMB3GIW1qbp',rank:2}]},
+] as const;
+function apparitionFeatSpells(level:number,feats:readonly ImportedFeat[]):SpellEntry[]{
+ return repertoireGrants.flatMap(g=>ownsReviewedClassFeat({side:'pc',className:'Animist',level,feats},g.feat,true)
+  ?g.spells.flatMap(s=>{if(s.rank>Math.ceil(level/2)||isDniSpell(s.name,s.sourceId))return [];const spell=grantedSpell(s,level);return spell?[spell]:[]})
+  :[]);
+}
+/** Add repertoire grants after the target-level feat transaction. Keep
+ * existing spells, signature selections, slots and spent resources intact. */
+export function reconcileAnimistFeatRepertoire(pc:CharacterSheet):CharacterSheet{
+ if(pc.className!=='Animist'||pc.source!=='builder'||!validApparitions(pc.level,pc.animistApparitions))return pc;
+ const pool=pc.spellcasters.filter(s=>s.name==='Apparition (Divine)'&&s.castingSource==='class'&&s.castingType==='spontaneous');
+ if(pool.length!==1)return pc;
+ const additions=apparitionFeatSpells(pc.level,pc.feats).filter(s=>!pool[0].spells.some(old=>old.publishedSpellSourceId===s.publishedSpellSourceId||normalizeRulesName(old.name)===normalizeRulesName(s.name)));
+ if(!additions.length)return pc;
+ return {...pc,spellcasters:pc.spellcasters.map(s=>s!==pool[0]?s:{...s,spells:[...s.spells,...additions],signatureSpells:[...new Set([...(s.signatureSpells??[]),...additions.map(a=>a.name)])]})};
+}
+export function apparitionSpellPool(ids:readonly string[],level:number,wis:number,rank:ProficiencyRank,feats:readonly ImportedFeat[]=[]):SpellcasterProfile|undefined{
  if(!validApparitions(level,ids))return;
  const rows=ids.flatMap(id=>animistApparitions.find(a=>a.id===id)!.spells.filter(s=>s.rank<=Math.ceil(level/2)));
  const spells=rows.map(s=>grantedSpell(s,level));
  if(spells.some(s=>!s))return;
- const unique=[...new Map((spells as SpellEntry[]).map(s=>[s.publishedSpellSourceId,s])).values()];
+ const unique=[...new Map([...(spells as SpellEntry[]),...apparitionFeatSpells(level,feats)].map(s=>[s.publishedSpellSourceId,s])).values()];
  const slotsMax=apparitionCapacity(level);
  return {castingSource:'class',name:'Apparition (Divine)',tradition:'divine',castingType:'spontaneous',ability:'wis',
   proficiencyRank:rank,attackBonus:wis+level+rank,spellDC:10+wis+level+rank,slotsMax,

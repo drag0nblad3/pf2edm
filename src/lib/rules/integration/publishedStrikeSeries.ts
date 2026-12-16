@@ -1,6 +1,8 @@
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
 import {lookupCreature} from '../../bestiary';
+import {projectEnemyTemplate} from '../../pf2eRules';
+import {templateStrike} from '../core/creatureTemplate';
 import {samePublishedRangedWeapon} from './strikeTraitAdmission';
 import {STRIKE,strikePilotIssues,type StrikeGeometry} from './atomicStrike';
 import {unseenStateFor} from '../combat/conditionState';
@@ -35,20 +37,22 @@ const prefix='Published rule (manual unless separately automated): ';
 const normalize=(s:string)=>s.trim().replace(/\s+/g,' ');
 export function bindPublishedStrikeSeries(actor:Combatant,g:StrikeGeometry){
  const placements=g.encounter.enemies?.filter(e=>e.id===actor.sourceEnemyId)??[],placed=placements[0];
- if(actor.side!=='enemy'||placements.length!==1||!placed.compendiumId||placed.appliedTemplate||actor.id!=='comb-en-'+placed.id+'-'+g.encounter.enemies.indexOf(placed))return;
+ if(actor.side!=='enemy'||placements.length!==1||!placed.compendiumId||actor.id!=='comb-en-'+placed.id+'-'+g.encounter.enemies.indexOf(placed))return;
  const source=lookupCreature(placed.compendiumId),p=profiles.find(p=>p.root===source?.id);
- if(!source||!p||actor.level!==source.level||placed.level!==source.level)return;
+ if(!source||!p)return;
+ const projection=projectEnemyTemplate(actor,g.encounter,source.level);
+ if(!projection)return;
  const rows=source.abilities.filter(a=>a.name===p.name&&a.action==='action'&&a.actions===2&&!a.traits.length&&normalize(a.text)===p.text);
  if(rows.length!==1)return;
  const slug=rows[0].slug??p.name.toLowerCase().replace(/\s+/g,'-');
  const owned=(a:typeof actor.abilities)=>a?.filter(v=>v.ruleSlug===slug&&v.name===p.name&&v.actions===2&&v.type==='manual'&&!v.traits?.length&&normalize(v.description)===prefix+p.text)??[];
- if(owned(actor.abilities).length!==1||owned(placed.abilities).length!==1)return;
+ if(owned(actor.abilities).length!==1||owned(projection.effective.abilities).length!==1)return;
  const weaponIds:string[]=[];
  for(const name of p.weapons){
   const matches=source.strikes.filter(w=>w.name===name&&!w.isRanged),w=matches[0];
   if(matches.length!==1)return;
   const live=actor.weapons.filter(v=>v.id===w.id),authored=placed.weapons.filter(v=>v.id===w.id);
-  if(live.length!==1||authored.length!==1||!samePublishedRangedWeapon(w,live[0])||!samePublishedRangedWeapon(w,authored[0]))return;
+  if(live.length!==1||authored.length!==1||!samePublishedRangedWeapon(templateStrike(w,projection.template),live[0])||!samePublishedRangedWeapon(templateStrike(w,placed.appliedTemplate??'none'),authored[0]))return;
   weaponIds.push(w.id);
  }
  return {sourceId:p.root+'/item:'+p.item,name:p.name,weaponIds,min:p.min,penalty:p.penalty,mapCount:p.count,mapTiming:p.timing};

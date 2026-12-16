@@ -8,11 +8,11 @@ import { buildCharacterSheetFromDraft, createRecommendedDraft, alchemistFormulaB
 import { initializeCombatants, initializeEncounterWithExploration } from '../src/lib/rules/combat/encounterInitialization';
 import { ALCHEMIST_RESEARCH_FIELDS, advancedAlchemyConsumables, alchemicalItemByName, defaultAdvancedAlchemy, formulaBookBudget, settleAdvancedAlchemy, versatileVialTier } from '../src/lib/alchemistClass';
 import { planBombStrike, planImproviseAdmixture, planQuickAlchemy, planQuickBomber, planVialHeal, expireQuickAlchemy } from '../src/lib/rules/integration/alchemistActions';
-import { ORACLE_MYSTERIES, curseboundValue, oracleCurseMystery, raiseCursebound, refocusCursebound } from '../src/lib/oracleClass';
+import { ORACLE_MYSTERIES, oracleCurseDefenses, oracleCurseAttackModifiers, oracleCurseTreatmentModifiers, curseboundValue, oracleCurseMystery, raiseCursebound, refocusCursebound } from '../src/lib/oracleClass';
 import { planNudgeTheScales, planWhispersOfWeakness } from '../src/lib/rules/integration/oracleActions';
 import { applyCombatDamage } from '../src/lib/rules/integration/combatDamage';
 import { applyCombatHealing } from '../src/lib/rules/integration/combatHealing';
-import { getEffectiveAttackBonus, getEffectiveSave } from '../src/lib/rules/combat/statistics';
+import { getEffectiveAttackBonus, getEffectiveSave, resolveEffectSave, resolveRolledEffectSave, maneuverDefenseDC } from '../src/lib/rules/combat/statistics';
 import { projectCombatConditions } from '../src/lib/rules/integration/combatConditionProjection';
 import { ensureDailyResources, refreshDailyResources } from '../src/lib/dailyResources';
 
@@ -198,6 +198,99 @@ assert.ok(projectCombatConditions(whisperer).some(k => k.name === 'clumsy' && k.
 const sword = whisperer.weapons[0];
 assert.equal(getEffectiveAttackBonus(whisperer, sword, foe()).bonus - getEffectiveAttackBonus(whisperer, sword, foe({ id: 'other' })).bonus, 2, '+2 status vs the whispered target');
 assert.equal(planWhispersOfWeakness(whisper.state, ancActor.id, ancActor.id, 'foe').ok, false, 'target is temporarily immune');
+
+// Ashes: acquired mystery, existing Whispers action and shared curse projections.
+const ashes = prepared(oracleSheet(3, 'Ashes'));
+assert.ok(ashes.feats.some(f => f.name === 'Whispers of Weakness'));
+assert.ok(ashes.specials.includes('Curse of Creeping Ashes'));
+assert.ok(ashes.skills.occultism.profRank >= 2);
+for (const name of ['Ignition','Breathe Fire','Mist']) assert.ok(ashes.spellcasters[0].spells.some(s=>s.name===name));
+assert.ok(ashes.focusSpells.some(s=>s.name==='Ashen Wind'));
+const ashActor=ready(pcOf(initializeCombatants([ashes],fight(),[]),ashes));
+assert.equal(oracleCurseMystery(ashActor),'Ashes');
+const ashWhisper=planWhispersOfWeakness([ashActor,foe()],ashActor.id,ashActor.id,'foe');
+assert.ok(ashWhisper.ok);
+const ashCursed=ashWhisper.state.find(c=>c.id===ashActor.id)!;
+assert.equal(curseboundValue(ashCursed),1);
+assert.deepEqual(oracleCurseDefenses(ashCursed),{weaknesses:[{type:'fire',value:2}],suppressed:['fire']});
+assert.deepEqual(oracleCurseAttackModifiers(ashCursed,true),[]);
+const ashTwo=raiseCursebound(ashCursed);
+assert.deepEqual(oracleCurseAttackModifiers(ashTwo,true),[{source:'Curse of Creeping Ashes',type:'circumstance',value:-2}]);
+assert.deepEqual(oracleCurseAttackModifiers(ashTwo,false),[]);
+const ashClear=refocusCursebound(refocusCursebound(ashTwo));
+assert.deepEqual(oracleCurseDefenses(ashClear),{weaknesses:[],suppressed:[]});
+assert.deepEqual(oracleCurseAttackModifiers(ashClear,true),[]);
+
+// Shared spell rolls use the same range-scoped curse and target-scoped reward.
+import {resolveSpellAttackModifier,resolveSpellAttackRoll} from '../src/lib/rules/integration/spellChecks';
+import {consumeWhispersOfWeakness} from '../src/lib/oracleClass';
+const rangedSpellContext={onOwnTurn:true,previousAttacks:0,rangeMode:'ranged' as const,attribute:'cha' as const};
+const meleeSpellContext={...rangedSpellContext,rangeMode:'melee' as const};
+const spellBase=8;
+const spellProfile={rank:1,traits:['attack','fire']};
+const tempest=prepared(oracleSheet(3,'Tempest'));
+const tempestActor=ready(pcOf(initializeCombatants([tempest],fight(),[]),tempest));
+const tempestTwo=raiseCursebound(raiseCursebound(tempestActor));
+for(const cursedActor of [ashTwo,tempestTwo]){
+ const ranged=resolveSpellAttackModifier(cursedActor,spellBase,rangedSpellContext);
+ const melee=resolveSpellAttackModifier(cursedActor,spellBase,meleeSpellContext);
+ assert.equal(ranged.total,melee.total-2);
+ assert.equal(resolveSpellAttackModifier(cursedActor,spellBase,{...rangedSpellContext,ignoreCircumstancePenalties:true}).total,melee.total);
+ assert.equal(resolveSpellAttackModifier(refocusCursebound(cursedActor),spellBase,rangedSpellContext).total,melee.total);
+}
+const whispered=resolveSpellAttackRoll(ashTwo,foe(),spellProfile,spellBase,10,20,rangedSpellContext);
+const unrelated=resolveSpellAttackRoll(ashTwo,foe({id:'other'}),spellProfile,spellBase,10,20,rangedSpellContext);
+assert.equal(whispered.total,unrelated.total+2);
+const retained=consumeWhispersOfWeakness(ashTwo.conditions,'other');
+assert.deepEqual(retained,ashTwo.conditions);
+const consumed={...ashTwo,conditions:consumeWhispersOfWeakness(ashTwo.conditions,'foe')};
+assert.equal(resolveSpellAttackRoll(consumed,foe(),spellProfile,spellBase,10,20,rangedSpellContext).total,unrelated.total);
+
+// Blight: mystery grant, existing cursebound action, target-scoped penalty.
+const blight=prepared(oracleSheet(3,'Blight'));
+assert.ok(blight.skills.nature.profRank>=2);
+assert.ok(blight.feats.some(f=>f.name==='Whispers of Weakness'));
+assert.ok(blight.specials.includes('Curse of Inevitable Rot'));
+for(const name of ['Caustic Blast','Noxious Vapors','Fungal Infestation'])assert.ok(blight.spellcasters[0].spells.some(s=>s.name===name));
+assert.ok(blight.focusSpells.some(s=>s.name==='Ulcerous Canker'));
+const blightActor=ready(pcOf(initializeCombatants([blight],fight(),[]),blight));
+assert.equal(oracleCurseMystery(blightActor),'Blight');
+const blightAction=planWhispersOfWeakness([blightActor,foe()],blightActor.id,blightActor.id,'foe');
+assert.ok(blightAction.ok);
+const rotOne=blightAction.state.find(c=>c.id===blightActor.id)!;
+assert.deepEqual(oracleCurseDefenses(rotOne),{weaknesses:[{type:'acid',value:2},{type:'poison',value:2}],suppressed:[]});
+assert.deepEqual(oracleCurseTreatmentModifiers(rotOne),[]);
+const rotTwo=raiseCursebound(rotOne);
+for(const trait of ['poison','disease'])assert.equal(resolveEffectSave(rotTwo,'fortitude',[trait]).total,resolveEffectSave(rotOne,'fortitude',[trait]).total-1);
+assert.equal(resolveEffectSave(rotTwo,'fortitude',['fire']).total,resolveEffectSave(rotOne,'fortitude',['fire']).total);
+assert.equal(getEffectiveSave(rotTwo,'fortitude'),getEffectiveSave(rotOne,'fortitude'));
+assert.deepEqual(oracleCurseTreatmentModifiers(rotTwo),[{source:'Curse of Inevitable Rot',type:'status',value:-1}]);
+assert.deepEqual(oracleCurseTreatmentModifiers(refocusCursebound(rotTwo)),[]);
+assert.deepEqual(oracleCurseDefenses(refocusCursebound(refocusCursebound(rotTwo))),{weaknesses:[],suppressed:[]});
+
+// Treat Wounds uses the patient's live curse, not the practitioner's mystery.
+import {recoveryMedicineModifier} from '../src/lib/campaigns/recoveryToolkits';
+import {treatWoundsDegree} from '../src/lib/rules/exploration/medicineFeats';
+const blightPatient={...blight,persistentConditions:rotTwo.conditions};
+const normalMedicine=recoveryMedicineModifier(life,undefined,'normal',2,false,false,blight);
+const blightMedicine=recoveryMedicineModifier(life,undefined,'normal',2,false,false,blightPatient);
+assert.equal(blightMedicine,normalMedicine-1);
+assert.equal(recoveryMedicineModifier(life,undefined,'assurance',2,false,false,blightPatient),recoveryMedicineModifier(life,undefined,'assurance',2,false,false,blight));
+assert.equal(treatWoundsDegree('normal',normalMedicine,10+normalMedicine,10).degree,'success');
+assert.equal(treatWoundsDegree('normal',blightMedicine,10+normalMedicine,10).degree,'failure');
+
+// Cosmos: forced movement uses the same curse penalty for saves and defense DCs.
+const cosmos=prepared(oracleSheet(3,'Cosmos'));
+const cosmosActor=ready(pcOf(initializeCombatants([cosmos],fight(),[]),cosmos));
+const skyOne=raiseCursebound(cosmosActor),skyTwo=raiseCursebound(skyOne);
+for(const [actor,value] of [[skyOne,1],[skyTwo,2]] as const){
+ const baseline=resolveRolledEffectSave(actor,'fortitude',10,15,[],[],[],{}).total;
+ assert.equal(resolveRolledEffectSave(actor,'fortitude',10,15,[],[],[],{movement:{forcedMovement:true}}).total,baseline-value);
+ assert.equal(maneuverDefenseDC(actor,'fortitude','shove'),maneuverDefenseDC(cosmosActor,'fortitude','shove')-value);
+ assert.equal(maneuverDefenseDC(actor,'fortitude','reposition'),maneuverDefenseDC(cosmosActor,'fortitude','reposition')-value);
+ assert.equal(maneuverDefenseDC(actor,'reflex','trip'),maneuverDefenseDC(cosmosActor,'reflex','trip'));
+}
+assert.equal(maneuverDefenseDC(refocusCursebound(skyOne),'fortitude','shove'),maneuverDefenseDC(cosmosActor,'fortitude','shove'));
 
 // Battle: Mortal Warrior save penalty at cursebound 1.
 const battle = prepared(oracleSheet(1, 'Battle'));
