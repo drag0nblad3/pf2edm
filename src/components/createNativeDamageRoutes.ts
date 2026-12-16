@@ -54,7 +54,7 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
     if(!g||!activeCombatant||blocked())return false;
     if(isSaveImpulseKind(choice.kind)){
       const d=saveImpulseDefinition(activeCombatant,{encounterId:g.encounter.id,round:g.round},choice as SaveImpulseChoice);
-      const targets=d&&planReviewedSaveAbilityTargets(combatantSnapshot.state,activeCombatant,d,reviewedSaveAbilityRequest('preview:impulse',activeCombatant.id,d.id,{kind:'area',aim:(choice as SaveImpulseChoice).aim}),g);
+      const targets=d&&planReviewedSaveAbilityTargets(combatantSnapshot.state,activeCombatant,d,reviewedSaveAbilityRequest('preview:impulse',activeCombatant.id,d.id,{kind:'area',aim:(choice as SaveImpulseChoice).aim,aim2:(choice as SaveImpulseChoice).aim2}),g);
       if(!targets)return false;
       const names=targets.map(t=>combatantSnapshot.state.find(c=>c.id===t.id)?.name??t.id);
       if(!window.confirm(d!.source.name+': '+(names.join(', ')||'no creatures')+'. Area can hit allies. '+(d!.traits.includes('overflow')?'Overflow ends the kinetic aura. ':'')+'Use 2 actions?'))return true;
