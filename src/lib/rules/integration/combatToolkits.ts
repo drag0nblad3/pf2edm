@@ -1,7 +1,8 @@
 import {lookupEquipment} from '../../equipmentCompendium';
 import type {CharacterSheet,Combatant,InventoryItemEntry,SkillKey} from '../../../types/pf2e';
 import {toolkitItemIdentity,type ToolkitKind} from '../../equipmentToolkits';
-import {availableHands} from '../../playerEquipmentRules';
+import {availableHands,everstandGrip} from '../../playerEquipmentRules';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {resolveCombatSkillCheck} from '../combat/statistics';
 import {stackModifiers,type NumericModifier} from '../resolution/modifiers';
@@ -30,10 +31,20 @@ export function projectCombatToolkit(pc:CharacterSheet,item:InventoryItemEntry):
 }
 /** Worn tools can be drawn and replaced within their activity. A held kit
  * uses the hand already allocated to it; no implicit draw or borrowing. */
+const shieldedRecovery={source:'feats:xhqteilfGucKMGkU',name:'Shielded Recovery',className:'commander',level:4};
+/** The shield hand is available only to Medicine activities. Do not change
+ * actual hand occupancy, treat a two-handed shield grip as one hand, or
+ * imply an ordinary shield release or a free hand for any other action. */
+export function medicineToolkitHandAvailable(actor:Combatant):boolean{
+ return availableHands(actor)>0||(
+  !!actor.heldWeaponHands&&actor.shieldHeld===true&&!!actor.shield&&!everstandGrip(actor)&&
+  ownsReviewedClassFeat(actor,shieldedRecovery,true)&&
+  availableHands({...actor,shieldHeld:false})>0);
+}
 export function readyHealingToolkitItem(actor:Combatant){
  if(actor.side!=='pc'||!actor.heldWeaponHands)return;
  return actor.carriedItems?.filter(i=>i.toolkit?.kind==='healing'&&
-  (i.toolkit.worn?availableHands(actor)>0:actor.heldItemHands?.[i.id]===i.hands&&(!i.initialContainerId||actor.unpackedItemIds?.includes(i.id))))
+  (i.toolkit.worn?medicineToolkitHandAvailable(actor):actor.heldItemHands?.[i.id]===i.hands&&(!i.initialContainerId||actor.unpackedItemIds?.includes(i.id))))
   .sort((a,b)=>b.toolkit!.bonus-a.toolkit!.bonus)[0];
 }
 export function battleMedicineToolkit(actor:Combatant):CombatToolkitFacts|undefined{return readyHealingToolkitItem(actor)?.toolkit;}
