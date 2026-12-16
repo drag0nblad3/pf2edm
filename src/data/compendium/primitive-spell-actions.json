@@ -124170,6 +124170,913 @@
    "manualFollowups": [
     "Initial voidcap stage conditions only; the disease's subsequent saves, stage progression, Sustain and condition-linked expiration, and exceptional disease eligibility for corporeal organic undead require the shared affliction and sustain owners. Do not treat the initial one-round grants as complete affliction automation."
    ]
+  },
+  {
+   "sourceId": "spells:7tp97g0UCJ9wOrd5",
+   "sourceFingerprint": "d46073aecd456a5b6f8b730a545ac0bc5a5a7e4a14ccadaec463341d26d85ff6",
+   "name": "Withering Grasp",
+   "publication": "Pathfinder Lost Omens Divine Mysteries",
+   "baseRank": 1,
+   "cost": 2,
+   "rangeFt": 5,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "attack",
+    "cleric",
+    "concentrate",
+    "focus",
+    "manipulate",
+    "void"
+   ],
+   "traditions": [],
+   "target": "enemy",
+   "targetText": "1 creature or object",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "1d4",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "1d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "2d4",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "2d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "1d4+1",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "2d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "2d4+2",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "3d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "1d4+2",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "3d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "2d4+4",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "1d4+3",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "4d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "2d4+6",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "5d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "1d4+4",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "5d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "2d4+8",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "1d4+5",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "6d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "2d4+10",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "7d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "1d4+6",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "7d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "2d4+12",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "1d4+7",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "8d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "2d4+14",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "9d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "1d4+8",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "9d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "2d4+16",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "melee"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "10d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "1d4+9",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [
+            {
+             "formula": "10d12",
+             "type": "void"
+            }
+           ],
+           "multiplier": 2,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "2d4+18",
+             "type": "void"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ]
+   },
+   "rangeText": "touch",
+   "livingRecipientOnly": true,
+   "manualFollowups": [
+    "This profile is restricted to living creature targets. Withering Grasp's exceptional void damage to constructs, undead and objects, the object Hardness reduction, and the item-specific Shield Block replacement are not bound."
+   ]
+  },
+  {
+   "sourceId": "spells:ilGsyGLGjjIPHbyP",
+   "sourceFingerprint": "4b738854bfe3fb34198497e02da9d0ebe3319e29f85ffe64a4aef3e66513080b",
+   "name": "Embrace the Pit",
+   "publication": "Pathfinder Player Core 2",
+   "baseRank": 3,
+   "cost": 1,
+   "rangeFt": 0,
+   "cantrip": false,
+   "focus": true,
+   "traits": [
+    "concentrate",
+    "focus",
+    "morph",
+    "sorcerer"
+   ],
+   "traditions": [],
+   "target": "self",
+   "targetText": "",
+   "profiles": {
+    "3": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "poison",
+         "value": 5
+        }
+       ],
+       "duration": {
+        "value": 1,
+        "unit": "minute"
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 5
+        },
+        {
+         "defense": "resistance",
+         "damageType": "poison",
+         "value": 5
+        }
+       ],
+       "duration": {
+        "value": 1,
+        "unit": "minute"
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "poison",
+         "value": 10
+        }
+       ],
+       "duration": {
+        "value": 1,
+        "unit": "minute"
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 10
+        },
+        {
+         "defense": "resistance",
+         "damageType": "poison",
+         "value": 10
+        }
+       ],
+       "duration": {
+        "value": 1,
+        "unit": "minute"
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 15
+        },
+        {
+         "defense": "resistance",
+         "damageType": "poison",
+         "value": 15
+        }
+       ],
+       "duration": {
+        "value": 1,
+        "unit": "minute"
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 15
+        },
+        {
+         "defense": "resistance",
+         "damageType": "poison",
+         "value": 15
+        }
+       ],
+       "duration": {
+        "value": 1,
+        "unit": "minute"
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 20
+        },
+        {
+         "defense": "resistance",
+         "damageType": "poison",
+         "value": 20
+        }
+       ],
+       "duration": {
+        "value": 1,
+        "unit": "minute"
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "effect.damage-defense",
+      "input": {
+       "recipient": "recipient",
+       "defenses": [
+        {
+         "defense": "resistance",
+         "damageType": "fire",
+         "value": 20
+        },
+        {
+         "defense": "resistance",
+         "damageType": "poison",
+         "value": 20
+        }
+       ],
+       "duration": {
+        "value": 1,
+        "unit": "minute"
+       }
+      }
+     }
+    ]
+   },
+   "rangeText": "",
+   "manualFollowups": [
+    "Fire and poison resistance are automated. Physical resistance except silver, including its heightening, requires the shared material-exception defense contract."
+   ]
   }
  ]
 }
