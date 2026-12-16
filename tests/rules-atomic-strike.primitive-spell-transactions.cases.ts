@@ -453,3 +453,14 @@ for(const [natural,expectedDamage,hasCondition] of [[19,0,true],[10,3,false],[1,
  assert.equal(result.snapshot.state[1].conditions.some(c=>c.name==='Enfeebled'),hasCondition);
  assert.equal(result.snapshot.state[0].focusPointsCurrent,0);
 }
+
+// Flat and dice-plus-flat heightening lower into ordinary grouped damage.
+for(const [name,rank,expectedFormula,expectedSuccess] of [['Imprinting Hand',2,'8',.5],['Imprinting Hand',3,'12',.5],['Personal Blizzard',3,'1d6',1],['Personal Blizzard',4,'1d6+1',1]] as const){
+ const row=primitiveSpellData.records.find(r=>r.name===name);assert.ok(row,name);
+ const steps=(row.profiles as Record<string,unknown>)[String(rank)] as Array<{input:Record<string,unknown>}>;
+ const table=steps[1].input.branches as Record<string,Array<{input:Record<string,unknown>}>>;
+ assert.deepEqual(table.criticalSuccess,[],name);
+ assert.equal(table.success[0].input.multiplier,expectedSuccess,name);
+ assert.deepEqual(table.failure[0].input.packets,[{formula:expectedFormula,type:name==='Imprinting Hand'?'force':'cold'}],name);
+ assert.equal(table.failure[0].input.persistent,undefined,name);
+}

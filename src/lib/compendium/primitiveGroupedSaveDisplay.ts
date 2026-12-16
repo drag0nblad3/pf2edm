@@ -100,6 +100,6 @@ export function projectGroupedSaveSpell(spell:SpellEntry,hit:CompendiumSpell,ste
     }
    }
   }
-  return {...spell,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...(components?{damageComponents:components}:{})};
+  return {...spell,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...('manualFollowups' in row&&Array.isArray(row.manualFollowups)&&row.manualFollowups.length>0&&spell.persistentDamage&&!Object.values(table).some(outcome=>outcome.persistent?.length)?{persistentDamage:undefined}:{}),...(components?{damageComponents:components}:{})};
  }
 }
