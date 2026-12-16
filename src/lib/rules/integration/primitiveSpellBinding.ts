@@ -1,3 +1,4 @@
+import {elementalResonanceModifiers} from './lowLevelMonsterPassives';
 import {nativePrimitiveAttackWard,type NativeAttackWardReview} from './nativePrimitiveAttackWard';
 import {attackWardIssue,attackWardTurnId} from './attackWard';
 import {nativePrimitiveWeaponStrikeDamage,type NativeWeaponStrikeDamageReview} from './nativePrimitiveWeaponStrikeDamage';
@@ -146,11 +147,12 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const sc=ownedSpellStatistic(origin,plan);if(!sc)return;
   const effectClock=g.reviewedAuras?reviewedAuraCheckClock(state,g.encounter,g.tileMap,g.reviewedAuras):{encounterId:g.encounter.id,nowSeconds:g.nowSeconds};
   const ac=spellAttackAC(target,origin,[...state],g.tileMap,spell,effectClock,rangeMode==='ranged',armedDefenseModifiers(target,'targeted-spell'));
-  return {ordinaryRollAuthorized:true,attackBonus:sc.attackBonus,attribute:sc.ability,ac:ac.ac,circumstanceBonus:ac.circumstanceBonus,context:{onOwnTurn:true,effectClock}};
+  return {ordinaryRollAuthorized:true,attackBonus:sc.attackBonus,attribute:sc.ability,ac:ac.ac,circumstanceBonus:ac.circumstanceBonus,context:{onOwnTurn:true,effectClock,extra:elementalResonanceModifiers(origin,state,traits,g.tileMap)}};
  });
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>{
   if(!eligible(state,origin.id,target.id))return;
-  const amount=Math.max(sorcerousPotency(origin,plan.castKind,rank),witchConditionValue(origin,'Stoke the Heart'),psycheDamageBonus(origin,spell,plan.castKind,origin.spellcasters?.[plan.casterIndex]));
+  const resonance=stackModifiers(elementalResonanceModifiers(origin,state,traits,g.tileMap)).total;
+  const amount=Math.max(sorcerousPotency(origin,plan.castKind,rank),witchConditionValue(origin,'Stoke the Heart'),psycheDamageBonus(origin,spell,plan.castKind,origin.spellcasters?.[plan.casterIndex]),resonance);
   const damageHealingMark=reviewedDamageHealingMark(row.sourceId,row.sourceFingerprint,rank);
   return {ordinarySettlementAuthorized:true,responseWindows:g.defensiveWindows===true,...(g.regeneration?.grants.length?{regeneration:g.regeneration}:{}),...(damageHealingMark?{damageHealingMark}:{}),saveType:profile.vitality?'fortitude':spell.saveType,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,spellDamageBonus:{amount,rank},...(castDC!==undefined?{persistentSource:{kind:'spell' as const,rank,dc:castDC}}:{}),...(sharedFormula?{sharedFormula:profile.vitality&&sharedFormula===rank+'d8'?vitalSpellDice(origin,row.name,rank):sharedFormula}:{}),...(profile.emanation||profile.area?{finishSharedArea:true as const}:{}),...(profile.vitality?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
  },undefined,g.defensiveWindows?g:undefined);

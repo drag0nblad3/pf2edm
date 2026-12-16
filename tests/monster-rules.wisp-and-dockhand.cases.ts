@@ -232,3 +232,12 @@ for(const template of ['weak','elite'] as const){
  const wrongTurn={...movement,strike:{...strike,turnOwnerId:target.id}};
  assert.notEqual(decideEnemyAction(actor,state,encounter,tileMap,1,[],[],wrongTurn).type,'pike');
 }
+
+import {strikeGreenlightIssues} from '../src/lib/rules/integration/strikeGreenlight';
+assert.deepEqual(strikeGreenlightIssues(bottleActor,DOCKHAND_BOTTLE_ID,bottleEncounter),[],'Native census pays the existing draw before a stowed bottle Strike');
+for(const template of ['weak','elite'] as const){
+ const placement=instantiateCreature({compendiumId:'pathfinder-npc-core:Wv4jaiD6X8negvH2',id:'bottle-census-'+template,spawnX:1,spawnY:1,template});
+ const enc={...bottleEncounter,enemies:[placement]};
+ const dockhand=initializeCombatants([],enc,[]).find(c=>c.side==='enemy')!;
+ assert.deepEqual(strikeGreenlightIssues(dockhand,DOCKHAND_BOTTLE_ID,enc),[]);
+}
