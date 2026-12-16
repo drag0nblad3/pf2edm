@@ -407,3 +407,19 @@ for(const [name,rank,condition] of [['Enfeeble',1,'Enfeebled'],['Fear',1,'Fright
  if(rank!==0)assert.equal(buildCastOptions(paid).find(o=>o.key===option.key)?.usable,false);
  assert.equal(primitiveSpellRow(option.spell,{...caster,spellcasters:[]},2),undefined);
 }
+
+// Focus spell opening profiles: ordinary cone geometry from the published range,
+// shared rank scaling, and initial condition degrees (unbound clauses stay partial).
+{
+ const lament=resolvePrimitiveSpell('Lament',1,'focus',3,true);
+ assert.equal(lament.targetType,'aoeCone');assert.equal(lament.areaRadiusFt,30);assert.equal(lament.manualOnly,false);
+ const row=primitiveSpellData.records.find(r=>r.name==='Lament')!;
+ const rankTwo=(row.profiles as Record<string,unknown>)['2'] as Array<{primitive:string;input?:{formula?:string}}>;
+ assert.equal(rankTwo[0].input?.formula,'2d8');
+ for(const [name,expected] of [['Censure Falsehoods','Sickened'],['Mycological Malady','Enfeebled']] as const){
+  const spell=resolvePrimitiveSpell(name,3,'focus',5,true);
+  assert.equal(spell.manualOnly,false,name);assert.ok(spell.saveOutcomes?.success.conditions.some(c=>c.name===expected),name);
+  const compiled=primitiveSpellData.records.find(r=>r.name===name)!;
+  assert.ok(compiled.manualFollowups?.length,name);
+ }
+}
