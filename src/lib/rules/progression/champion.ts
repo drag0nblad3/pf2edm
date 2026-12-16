@@ -197,14 +197,20 @@ export function blessedArmamentFromNativeBase(weapon:WeaponAttack,rune:ChampionA
  if(!championArmamentRunes.includes(rune)||weapon.propertyRunes.some(r=>normalize(r.name)===normalize(rune)))return weapon;
  return {...weapon,propertyRunes:[...weapon.propertyRunes,{name:rune,grantedBy:'champion-blessing'}]};
 }
+function ownsChampionBlessingFeature(actor:Combatant,kind:'armament'|'swiftness'):boolean{
+ const [name,source]=kind==='armament'?['blessed armament','class-features:EtltLdiy9kNfHU0c']:['blessed swiftness','class-features:Z6E1O8X7CFcyczB1'];
+ return actor.side==='pc'&&actor.className==='Champion'&&!actor.masterCombatantId&&actor.level>=3&&
+  actor.championBlessing?.kind===kind&&!!actor.feats?.some(f=>f.category==='Feature'&&f.level===3&&normalize(f.name)===name&&
+    (!f.publishedFeatSourceId||f.publishedFeatSourceId===source));
+}
 export function blessedArmamentCritical(actor:Combatant,weaponId:string):boolean{
- return actor.side==='pc'&&actor.className==='Champion'&&actor.level>=3&&
-  actor.championBlessing?.kind==='armament'&&actor.championBlessing.weaponId===weaponId&&actor.weapons.some(w=>w.id===weaponId);
+ return ownsChampionBlessingFeature(actor,'armament')&&actor.championBlessing?.kind==='armament'&&
+  actor.championBlessing.weaponId===weaponId&&actor.weapons.filter(w=>w.id===weaponId).length===1;
 }
 /** class-features:Z6E1O8X7CFcyczB1. The mount receives the speed
  * bonus instead of the mounted champion. */
 export function blessedSwiftnessSpeed(actor:Combatant,actors:readonly Combatant[]=[]):number{
- const eligible=(c:Combatant)=>c.side==='pc'&&c.className==='Champion'&&c.level>=3&&c.championBlessing?.kind==='swiftness'&&!c.defeated;
+ const eligible=(c:Combatant)=>ownsChampionBlessingFeature(c,'swiftness')&&!c.defeated;
  if(eligible(actor)&&!actor.mountedOnId)return 5;
  if(actor.mountedRiderId&&actors.some(c=>c.id===actor.mountedRiderId&&c.mountedOnId===actor.id&&eligible(c)))return 5;
  return 0;
@@ -216,9 +222,7 @@ export function blessedSwiftnessSpeed(actor:Combatant,actors:readonly Combatant[
 export function blessedSwiftnessReactionDefense(target:Combatant,enemy:Combatant,state:readonly Combatant[],movementReaction:boolean,encounter:CombatEncounterData,tileMap:Map<string,GridTile>):NumericModifier[]{
  if(!movementReaction||enemy.side!=='enemy'||target.side==='enemy'||target.defeated)return [];
  return state.flatMap(champion=>{
-  if(champion.id===target.id||champion.side!=='pc'||champion.className!=='Champion'||champion.level<3||champion.championBlessing?.kind!=='swiftness'||!championAuraActive(champion))return [];
-  if(!champion.feats?.some(f=>f.level===3&&f.category==='Feature'&&normalize(f.name)==='blessed swiftness'&&
-    (!f.publishedFeatSourceId||f.publishedFeatSourceId==='class-features:Z6E1O8X7CFcyczB1')))return [];
+  if(champion.id===target.id||!ownsChampionBlessingFeature(champion,'swiftness')||!championAuraActive(champion))return [];
   return validateSpellPoint(champion,target,15,encounter,tileMap).ok?[{source:'class-features:Z6E1O8X7CFcyczB1:'+champion.id,type:'status' as const,value:2}]:[];
  });
 }

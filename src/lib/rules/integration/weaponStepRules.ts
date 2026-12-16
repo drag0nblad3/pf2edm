@@ -5,7 +5,7 @@ import {GRASPING_REACH_SOURCE,TITAN_SLINGER_SOURCE,collectWeaponAdjustmentRows,t
 import {ownsAncestryModeSource,graspingReachActive} from './ancestryEquipmentModes';
 
 export {TITAN_SLINGER_SOURCE} from './equipmentModeDefinitions';
-type Owner=Parameters<typeof ownsAncestryModeSource>[0]&Partial<Pick<Combatant,'className'>>;
+type Owner=Parameters<typeof ownsAncestryModeSource>[0]&Partial<Pick<Combatant,'className'|'deificWeaponIds'>>;
 type Weapon=Partial<Pick<WeaponAttack,'group'|'id'|'isRanged'|'handsRequired'|'damageDie'|'reachFt'|'traits'|'weaponCategory'>>;
 function activeWeaponModeOptions(actor:Owner,weapon:Weapon):string[]{
  // The stored option alone is not evidence of active mode eligibility.
@@ -24,8 +24,10 @@ export function collectOwnedWeaponAdjustments(actor:Owner,weapon:Weapon,target?:
  return collectWeaponAdjustmentRows(context,(sourceId,authority)=>authority.kind==='ancestry'?ownsAncestryModeSource(actor,authority.ancestry,sourceId):authority.kind==='class'&&actor.side==='pc'&&!actor.masterCombatantId&&actor.className===authority.className&&(actor.level??0)>=authority.level&&!!actor.feats?.some(f=>f.category==='Feature'&&f.publishedFeatSourceId===sourceId&&f.level===authority.level&&(f.actions===undefined||f.actions==='passive')));
 }
 export function collectOwnedWeaponSteps(actor:Owner,target:Pick<Combatant,'size'>,weapon:Weapon):WeaponDiceOverride[]{
- return collectOwnedWeaponAdjustments(actor,weapon,target).flatMap(row=>row.dieStep?
+ const adjustments:WeaponDiceOverride[]=collectOwnedWeaponAdjustments(actor,weapon,target).flatMap(row=>row.dieStep?
   [{id:row.sourceId+'/weapon-die-step',priority:0,mode:row.dieStep}]:[]);
+ if(actor.side==='pc'&&!actor.masterCombatantId&&actor.className==='Champion'&&(actor.level??0)>=1&&weapon.id&&actor.deificWeaponIds?.includes(weapon.id))adjustments.push({id:'class-features:FeBsYn2mHfMVDZvw/weapon-die-step',priority:0,mode:'upgrade'});
+ return adjustments;
 }
 /** Reach extensions are a floor on the weapon's reach, not additive bonuses.
  * A target-independent query cannot activate a target-conditional predicate. */
