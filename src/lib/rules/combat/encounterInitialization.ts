@@ -329,6 +329,7 @@ export function initializeEncounterWithExploration(
       perception: pc.perception,
       initiative: rolledInitTotal,
       initiativeStatistic,
+      naturalRegion:encounter.naturalRegion,
       saves: { ...pc.saves },
       wornSaveState:wornSaveStates.get(pc.id),
       wornSaveAcquisition:wornSaveAcquisitions.get(`comb-pc-${pc.id}`),
