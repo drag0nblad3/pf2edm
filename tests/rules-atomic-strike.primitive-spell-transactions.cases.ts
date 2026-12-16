@@ -434,7 +434,7 @@ for(const [name,rank,condition] of [['Enfeeble',1,'Enfeebled'],['Fear',1,'Fright
  const pit=primitiveSpellData.records.find(r=>r.name==='Embrace the Pit')!;
  for(const [rank,value] of [[3,5],[4,5],[5,10]] as const){
   const [step]=(pit.profiles as Record<string,unknown>)[String(rank)] as Array<{input:{defenses:Array<{defense:string;damageType:string;value:number}>}}>;
-  assert.deepEqual(step.input.defenses,['fire','poison'].map(damageType=>({defense:'resistance',damageType,value})));
+  assert.deepEqual(step.input.defenses,[...['fire','poison'].map(damageType=>({defense:'resistance',damageType,value})),{defense:'resistance',damageType:'physical',value:1+2*Math.floor((rank-3)/2),exceptMaterials:['silver']}]);
  }
 }
 
@@ -504,3 +504,29 @@ for(const [name,rank,bonus,seconds] of [['Fleet Step',1,30,60],['Tailwind',1,10,
  if(group?.duration.kind==='turns')assert.equal(group.duration.elapsedExpiresAtSeconds,100+seconds);
 }
 
+
+// Real rank-three focus cast: source-owned broad physical resistance stays
+// separate from ordinary resistance and is bypassed only by its material.
+import {resolveDamagePackets as resolvePitDamage} from '../src/lib/damagePackets';
+import {advanceCombatOwnedEffects as advancePitEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+{
+ const spell=resolvePrimitiveSpell('Embrace the Pit',3,'focus',5,true);
+ const caster={...spellHero,level:5,heroPoints:0,focusPointsCurrent:1,focusPointsMax:1,focusSpells:[spell],resistances:[],weaknesses:[],immunities:[],spellcasters:[{...directCaster,tradition:'arcane' as const,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const initial=initialCombatantSnapshot([caster]),option=buildCastOptions(caster).find(o=>o.spell.name===spell.name)!;
+ assert.ok(option?.usable);assert.ok(primitiveSpellRow(option.spell,caster,1));
+ const request=compiledEffectSpellRequest('pit:material',{actorId:caster.id,optionKey:option.key,rank:3,actionCost:1},caster.id);
+ const geometry={...spellGeometry,nowSeconds:100};
+ assert.ok(previewCompiledEffectSpell(initial,request,geometry).allowed);
+ const result=executeCompiledEffectSpell(initial,request,0,geometry,{next:()=>{throw Error('Unexpected roll for resistance');}});
+ assert.equal(result.status,'completed',JSON.stringify(result));
+ const recipient=result.snapshot.state[0];
+ assert.equal(recipient.focusPointsCurrent,0);assert.equal(recipient.actionsRemaining,2);
+ const clock={nowSeconds:100,encounterId:geometry.encounter.id};
+ const damage=(type:string,materials:string[]|undefined,target=recipient)=>resolvePitDamage(target,[{type,amount:10}],undefined,{magical:false,ghostTouch:false,materials},clock).total;
+ assert.equal(damage('slashing',[]),9);assert.equal(damage('piercing',['silver']),10);
+ assert.equal(damage('slashing',undefined),10);assert.equal(damage('fire',['silver']),5);
+ assert.equal(damage('slashing',['silver'],{...recipient,resistances:[{type:'physical',value:2}]}),8);
+ assert.equal(damage('slashing',[],{...recipient,resistances:[{type:'physical',value:2}]}),8);
+ const expired=advancePitEffects(recipient,{kind:'time',nowSeconds:161});
+ assert.equal(resolvePitDamage(expired,[{type:'slashing',amount:10}],undefined,{magical:false,ghostTouch:false,materials:[]},{nowSeconds:161,encounterId:geometry.encounter.id}).total,10);
+}
