@@ -97,7 +97,7 @@ export function creatureCoverBonus(attacker:Combatant,target:Combatant,all:reado
  * Stealth/Deception initiative roll and first-round state are required.
  * Old/unknown encounter snapshots do not infer eligibility from initiative totals. */
 export function surpriseAttackApplies(attacker:Combatant,target:Combatant):boolean{
- return attacker.id!==target.id&&attacker.side==='pc'&&(!!ownedArchetypeGrant(attacker,'assassinSurprise')||!hasLinkedSurpriseAttack(attacker)&&hasSurpriseAttack({...attacker,feats:attacker.feats?.filter(f=>f.category!=='Archetype')}))&&
+ return attacker.id!==target.id&&attacker.side==='pc'&&(!!ownedArchetypeGrant(attacker,'assassinSurprise')||hasSurpriseAttack({...attacker,feats:attacker.feats?.filter(f=>f.category!=='Archetype')}))&&
   attacker.level>=1&&attacker.firstRoundActive===true&&target.firstRoundActive===true&&
   target.firstTurnStarted===false&&(attacker.initiativeStatistic==='stealth'||attacker.initiativeStatistic==='deception');
 }
@@ -130,7 +130,9 @@ export function isOffGuardAgainst(target: Combatant, attacker: Combatant | null,
   const deniesHiddenOrFlank=denies||!!attacker&&alwaysReadyProtects(target,attacker);
   const flanked = attacker&&meleeAttack ? !deniesHiddenOrFlank&&isFlankedBy(target, attacker, allCombatants) : false;
   const hidden=!!attacker&&!deniesHiddenOrFlank&&unseenStateFor(attacker,target)!==null;
-  const surprise=!!attacker&&!denies&&surpriseAttackApplies(attacker,target);
+  // Source-linked class Surprise Attack settles through the owned registry;
+  // only the archetype grant and legacy class sheets resolve natively here.
+  const surprise=!!attacker&&!denies&&(!hasLinkedSurpriseAttack(attacker)||!!ownedArchetypeGrant(attacker,'assassinSurprise'))&&surpriseAttackApplies(attacker,target);
   const screech=allCombatants.some(c=>c.supportBenefitActive && c.screechTargetIds?.includes(target.id));
   const offGuard=screech||clingingHolderOffGuard(target,allCombatants)||flanked||hidden||surprise||!!attacker&&soloDancerOffGuard(attacker,target,allCombatants)||!!attacker&&meleeAttack&&pincerAttackOffGuard(target,attacker,allCombatants)||!!attacker&&publishedEnemyOffGuard(attacker,target,allCombatants,names,denies)||!!attacker&&callowMayOffGuard(attacker,target)||!!attacker&&(mastermindOffGuard(attacker,target.id)||unbalancingBlowOffGuard(attacker,target.id))||!!attacker&&meleeAttack&&scoundrelFeintOffGuard(target.id,attacker,allCombatants)||!!attacker&&feintAttackOffGuard(target,attacker,meleeAttack)||!!attacker&&ownedAttackTargetOffGuard(attacker,target.id,names,undefined,{owner:attacker,target,initiativeOrder:allCombatants,deniesSurprise:denies,nativeSoloDancerAuthority:true,nativeAssassinSurpriseAuthority:true})||names.has('off-guard')||names.has('climbing')&&!ownsSureFeet(target);
   return { offGuard, flanked };
