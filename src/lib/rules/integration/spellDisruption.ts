@@ -7,6 +7,8 @@ import {projectCombatConditions,combatActionRestrictions} from './combatConditio
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {wispSpellImmune} from './wispSpellImmunity';
 import {resolveFlatCheck,type DieRoller} from '../resolution/checks';
+import {ownsReviewedClassFeat} from '../imports/reviewedClassFeatOwnership';
+import {ownsActionSource} from '../exploration/authoredSkillActions';
 
 type SpellTraits=Pick<SpellEntry,'id'|'traits'|'isSpellAttack'>&Partial<Pick<SpellEntry,'damageType'|'damageComponents'>>;
 const normalized=(traits?:readonly string[])=>[...new Set((traits??[]).map(t=>t.trim().toLowerCase()).filter(Boolean))];
@@ -48,4 +50,25 @@ export function spellEffectImmunity(target:Pick<Combatant,'conditions'|'immuniti
  if(senses.auditoryImmune)result.push('auditory');
  if(senses.visualImmune)result.push('visual');
  return result;
+}
+
+
+/** Reaction interruption recovery is separate from the mandatory flat
+ * checks imposed by Grabbed, Stupefied, Deafened, and similar conditions.
+ * Resolve one best eligible protection for each disrupting reaction. */
+export function reactionSpellRecovery(actor:Combatant,roll:DieRoller){
+ const candidates:{source:string;dc:number}[]=[];
+ const common='feats:uiGsVmvRfujQQRlK',magus='feats:FoJd0oiEQ9mF5KS9',animist='feats:wEMZv0MIBktiwgxH';
+ const cls=actor.className?.trim().toLowerCase()??'';
+ if(['bard','cleric','druid','magus','necromancer','oracle','psychic','sorcerer','witch','wizard'].includes(cls)&&
+    ownsReviewedClassFeat(actor,{source:common,name:'Steady Spellcasting',className:cls,level:6},true))candidates.push({source:common,dc:15});
+ if(ownsReviewedClassFeat(actor,{source:magus,name:'Steady Spellcasting (Magus)',className:'magus',level:4},true))candidates.push({source:magus,dc:15});
+ if(ownsReviewedClassFeat(actor,{source:animist,name:'Apparition Stabilization',className:'animist',level:6},true)){
+  const third=actor.level>=7&&ownsActionSource(actor,'class-features:bRAjde9LlavcOUuM',7);
+  const fourth=actor.level>=15&&ownsActionSource(actor,'class-features:avLo2Jl3mNWssp0W',15);
+  candidates.push({source:animist,dc:fourth?10:third?13:15});
+ }
+ const best=candidates.sort((a,b)=>a.dc-b.dc)[0];
+ if(!best||actor.defeated||actor.currentHp<=0)return;
+ return {...resolveFlatCheck(best.dc,roll),source:best.source};
 }

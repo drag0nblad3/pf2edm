@@ -4,7 +4,8 @@ import type {ActionRequest,EventResolution,Json,RandomSource,ReactionDecision,Ru
 import type {MutationPort} from '../core/transactions';
 import type {GroundGeometry} from './groundMovement';
 import {createManipulateReactionDriver,manipulateThreats,rangedAttackThreats} from './manipulateReactionDriver';
-import {spellActionTraits} from './spellDisruption';
+import {spellActionTraits,reactionSpellRecovery} from './spellDisruption';
+import {dieRollerFromRandom} from '../resolution/checks';
 
 /** Casting a Manipulate spell, or a ranged spell attack, next to a Reactive
  * Strike threat opens the shared window after payment (the same driver as
@@ -13,7 +14,7 @@ import {spellActionTraits} from './spellDisruption';
  * check (`disruptionStart`) runs after the window settles. */
 export function createCastReactionStart(ground:GroundGeometry,request:ActionRequest,castingSpell:SpellEntry|true,rangedAttack:boolean,
  mutate:MutationPort<Combatant[]>,disruptionStart:(state:readonly Combatant[],random:RandomSource)=>EventResolution){
- const driver=createManipulateReactionDriver(ground,mutate);
+ const driver=createManipulateReactionDriver(ground,mutate,(actor,random)=>reactionSpellRecovery(actor,dieRollerFromRandom(random)));
  const finish=(state:readonly Combatant[],resolution:EventResolution,random:RandomSource):EventResolution=>{
   if(resolution.status!=='continue')return resolution;
   const prior=resolution.changes??[],working=prior.reduce((s,c)=>mutate(s,c),[...state]);
