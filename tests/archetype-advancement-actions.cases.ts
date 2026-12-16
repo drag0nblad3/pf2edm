@@ -66,6 +66,30 @@ export function runArchetypeAdvancementActions(fighter:CharacterSheet,wizard:Cha
  const expert=applyOwnedDedicationSkillFloors(trained);
  assert.equal(expert.skills.society.profRank,4);
  assert.equal(expert.skills.thievery.profRank,4);
+ // Settlement Scholastics acquires a real Additional Lore child, which
+ // automatically advances using the ordinary Lore progression.
+ const scholar={...expert,source:'builder' as const,level:4,languages:['Common'],lores:[]};
+ const settlement=lookupCompendiumFeat('Settlement Scholastics')!;
+ const skillIndex=advancementFeatSlots(scholar.className,4,true)!.findIndex(s=>s.kind==='skill');
+ assert.ok(skillIndex>=0);
+ assert.equal(candidate(scholar,skillIndex,settlement.n)?.status,'choice-required');
+ const pick={slotIndex:skillIndex,sourceId:settlement.sourceId!,extra:'Absalom | Elven'};
+ const learned=acquireAdvancementFeat(scholar,pick,true);
+ assert.ok(learned.ok,JSON.stringify(learned));
+ const absalom=learned.character.lores.find(l=>loreIdentity(l.name)==='absalom');
+ assert.equal(absalom?.profRank,4);
+ assert.ok(learned.character.languages.includes('Elven'));
+ assert.equal(learned.character.feats.filter(f=>f.slot==='Settlement Scholastics grant').length,1);
+ assert.equal(advanceAdditionalLores(learned.character,7,0).find(l=>loreIdentity(l.name)==='absalom')?.profRank,6);
+ assert.equal(acquireAdvancementFeat(scholar,{...pick,extra:'Absalom | Common'},true).ok,false);
+ assert.equal(acquireAdvancementFeat(scholar,{...pick,extra:'Absalom | Unknown Language'},true).ok,false);
+ assert.equal(acquireAdvancementFeat({...scholar,feats:scholar.feats.filter(f=>f.id!==archaeologist.id)},pick,true).ok,false);
+ assert.equal(acquireAdvancementFeat(learned.character,{...pick,extra:'Absalom | Dwarven'},true).ok,false);
+ const second=acquireAdvancementFeat({...learned.character,level:6},{slotIndex:advancementFeatSlots(scholar.className,6,true)!.findIndex(s=>s.kind==='skill'),sourceId:settlement.sourceId!,extra:'Katapesh | Kelish'},true);
+ assert.ok(second.ok,JSON.stringify(second));
+ assert.ok(second.character.languages.includes('Kelish'));
+ assert.equal(second.character.lores.find(l=>loreIdentity(l.name)==='katapesh')?.profRank,4);
+
  // Stage Fighting can be selected from a real level-four slot only with
  // a source-bound Gladiator root, not a name-only saved feat.
  const gladiator:ImportedFeat={...acrobat,id:'gladiator-root',name:'Gladiator Dedication',publishedFeatSourceId:'feats:Dm0YMEvSY0qg0jA0'};
