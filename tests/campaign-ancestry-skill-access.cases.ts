@@ -325,7 +325,7 @@ for(const h of [{...dispute,socialContext:undefined},{...dispute,targetTraits:['
  assert.ok(!authoredSkillChoices(h,swimmer,undefined).includes('athletics'));
 assert.ok(!authoredSkillChoices(dispute,{...swimmer,feats:[]},undefined).includes('athletics'));
 assert.ok(!authoredSkillChoices(dispute,{...swimmer,skills:{...swimmer.skills,athletics:{modifier:1,profRank:0}}},undefined).includes('athletics'));
-const official={...ancestryActor('Kobold','Heavenscribe Kobold','Friend of the Family'),level:5,feats:[{...classifyImportedFeat('Friend of the Family','Ancestry',5),slot:'Ancestry Feat 5'}]};
+const official={...ancestryActor('Kobold','Heavenscribe Kobold','Friend of the Family'),level:5,skills:{...faun.skills,diplomacy:{modifier:6,profRank:2 as const}},feats:[{...classifyImportedFeat('Friend of the Family','Ancestry',5),slot:'Ancestry Feat 5'}]};
 const officialScene:ExplorationHotspot={...request,socialContext:{targetRole:'official'}};
 assert.equal(resolveExplorationCheck(officialScene,[official],'auto')?.modifier,(resolveExplorationCheck(officialScene,[{...official,feats:[]}],'auto')?.modifier??0)+2);
 assert.deepEqual(ancestrySocialModifiers({...official,heritage:'Other'},'diplomacy','request',[],officialScene.socialContext),[]);
