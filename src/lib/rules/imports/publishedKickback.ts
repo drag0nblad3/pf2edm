@@ -4,6 +4,8 @@ import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf
 import {normalizeTraits} from '../traits/traitRegistry';
 import {kickbackModifiers,type KickbackFacts} from '../traits/kickback';
 import {recordedActorAttribute} from '../combat/actorAttributes';
+import {lookupEquipment} from '../../equipmentCompendium';
+import {ownedPublishedRangedAuthority} from '../integration/strikeTraitAdmission';
 
 type Strike=Pick<WeaponAttack,'id'|'name'|'attackBonus'|'damageBonus'|'damageDice'|'damageDie'|'damageType'|'traits'|'isRanged'|'rangeIncrementFt'|'reachFt'|'reload'|'damageComponents'|'attackEffects'>;
 type Root={id:string;level:number;strikes:Strike[]};
@@ -32,9 +34,25 @@ function sameStrike(source:Strike,w:WeaponAttack,delta:number):boolean{
   JSON.stringify(source.damageComponents??[])===JSON.stringify(w.damageComponents??[])&&
   JSON.stringify(source.attackEffects??[])===JSON.stringify(w.attackEffects??[])&&!w.propertyRunes.length;
 }
+/** Native mundane player weapons bake the unconditional +1 damage into their
+ * base projection. The existing statistic consumer applies only the live
+ * Strength-dependent circumstance penalty. Imported/modified profiles without
+ * the exact native source and ordinary loading contract are not admitted. */
+function playerKickbackFacts(actor:Combatant,w:WeaponAttack):KickbackFacts|undefined{
+ if(actor.side!=='pc'||!w.id.startsWith('wpn-inv-')||!w.equipmentSourceId||!hasKickback(w.traits))return;
+ const source=lookupEquipment(w.equipmentSourceId),strength=recordedActorAttribute(actor,'str');
+ if(!source||source.type!=='weapon'||source.l!==0||source.group!=='firearm'||source.category!==w.weaponCategory||w.group!==source.group||
+    !source.t.includes('kickback')||source.usage!=='held-in-two-hands'||w.handsRequired!==2||w.attackHands!==2||w.reload!==1||strength===undefined)return;
+ const owned=actor.weapons.filter(v=>v.id===w.id);
+ if(owned.length!==1||owned[0].equipmentSourceId!==source.id||owned[0].weaponCategory!==w.weaponCategory||owned[0].group!==w.group||
+    owned[0].handsRequired!==w.handsRequired||owned[0].attackHands!==w.attackHands||owned[0].damageBonus!==w.damageBonus||
+    !ownedPublishedRangedAuthority(actor,w)||!ownedPublishedRangedAuthority(actor,owned[0]))return;
+ return {strengthModifier:strength,baseDamageIncludesKickback:true,baseAttackIncludesPenalty:0};
+}
 /** Resolve from the already-bound encounter root and immutable published
  * profile. Legacy snapshots lacking the root or attributes are inert. */
 export function publishedKickbackFacts(actor:Combatant,w:WeaponAttack):KickbackFacts|undefined{
+ if(actor.side==='pc')return playerKickbackFacts(actor,w);
  const binding=actor.monsterSaveRoot;
  if(actor.side!=='enemy'||!binding||binding.revision!==revision||binding.actorId!==actor.id||
     binding.placementId!==actor.sourceEnemyId||!hasKickback(w.traits))return;
@@ -48,7 +66,7 @@ export function publishedKickbackFacts(actor:Combatant,w:WeaponAttack):KickbackF
  return {strengthModifier:strength,baseDamageIncludesKickback:true,baseAttackIncludesPenalty:0};
 }
 /** Only the published, bound profile is active here. No assumed PC facts or
- * custom enemy defaults; their separate producer must supply inclusion. */
+ * custom enemy defaults; native PC profiles supply their own inclusion facts. */
 export function publishedKickbackModifiers(actor:Combatant,w:WeaponAttack){
  return kickbackModifiers(w.traits,publishedKickbackFacts(actor,w));
 }
@@ -68,6 +86,7 @@ export function publishedKickbackAttributeIssue(actor:Pick<Combatant,'monsterSav
  * Concussive and reload) retain their independent admission requirements. */
 export function kickbackAdmissionTraits(actor:Combatant,w:WeaponAttack,encounter:CombatEncounterData):readonly string[]{
  if(!publishedKickbackFacts(actor,w))return w.traits;
+ if(actor.side==='pc')return w.traits.filter(raw=>!normalizeTraits([raw],'weapon').inputs.some(t=>t.id==='kickback'&&t.status==='recognized'));
  const placements=encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
  const placement=placements[0];
  if(placements.length!==1||placement.compendiumId!==actor.monsterSaveRoot?.parentId||
