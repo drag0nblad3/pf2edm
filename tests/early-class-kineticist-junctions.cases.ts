@@ -887,3 +887,47 @@ import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompil
  assert.equal(produceStock(picked.result.snapshot.state)[0].owner.id,actor.id);
  assert.equal(produceStock(picked.result.snapshot.state)[0].piece.ground,undefined);
 }
+
+import {TIMBER_SENTINEL,timberTrees} from '../src/lib/rules/integration/timberSentinelStock';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:'Wood Gate'});
+ const feat=versatileFeatRecord('Timber Sentinel','Class',1);assert.ok(feat.publishedFeatSourceId);
+ const pc={...base,feats:[...base.feats.filter(f=>f.publishedFeatSourceId!==feat.publishedFeatSourceId),feat]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,heldWeaponHands:{},heldItemHands:{},shieldHeld:false,freeHands:2,x:1,y:1,zFt:0,conditions:[]};
+ const ally:import('../src/types/pf2e').Combatant={...actor,id:'tree-ally',className:'Fighter',feats:[],kineticAuraActive:false,x:3,y:2,maxHp:100,currentHp:100,tempHp:0,traits:[],resistances:[],weaknesses:[],immunities:[]};
+ const foe={...ally,id:'tree-foe',side:'enemy' as const,x:4,y:2};
+ const g={encounter,tileMap:new Map<string,import('../src/types/pf2e').GridTile>(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,nowSeconds:120};
+ const choice={kind:'timber-sentinel' as const,aim:{x:3,y:1}};
+ const start=[actor,ally,foe];
+ const result=routePlayerSaveAbility(initialCombatantSnapshot(start),'tree-create',actor.id,choice,g,{next:()=>0});
+ if(result.kind!=='native')throw Error(result.reason);
+ assert.equal(result.result.status,'completed');
+ const state=result.result.snapshot.state,trees=timberTrees(state);
+ assert.equal(trees.length,1);assert.equal(trees[0].tree.hp,20);
+ assert.equal(trees[0].owner.actionsRemaining,1);assert.equal(trees[0].owner.tempHp,3);
+ const input={targetId:ally.id,rawDamage:12,damageType:'slashing',extra:{attackerId:foe.id,strike:true,physicalAttack:true,auraTileMap:g.tileMap,nowSeconds:120}};
+ assert.equal(resolveCombatDamageMitigation(state,ally,input).total,0);
+ const first=applyCombatDamage(state,input,foe.id,()=>10);
+ assert.equal(first.damage,0);assert.equal(timberTrees(first.state)[0].tree.hp,8);
+ assert.equal(first.state.find(c=>c.id===ally.id)?.currentHp,100);
+ const second=applyCombatDamage(first.state,input,foe.id,()=>10);
+ assert.equal(second.damage,4);assert.equal(second.state.find(c=>c.id===ally.id)?.currentHp,96);
+ assert.equal(timberTrees(second.state).length,0);
+ const spell=applyCombatDamage(state,{...input,extra:{...input.extra,strike:false,spell:true}},foe.id,()=>10);
+ assert.equal(spell.damage,12);assert.equal(timberTrees(spell.state)[0].tree.hp,20);
+ const far=state.map(c=>c.id===ally.id?{...c,x:6,y:6}:c);
+ assert.equal(applyCombatDamage(far,input,foe.id,()=>10).damage,12);
+ const expired=advanceCombatOwnedEffects(trees[0].owner,{kind:'time',nowSeconds:180});
+ assert.equal(timberTrees([expired])[0].ordinary,true);
+ const ready=state.map(c=>c.id===actor.id?{...c,actionsRemaining:3}:c);
+ const replaced=routePlayerSaveAbility(initialCombatantSnapshot(ready),'tree-replace',actor.id,{...choice,aim:{x:2,y:2}},{...g,round:2,nowSeconds:126},{next:()=>0});
+ if(replaced.kind!=='native')throw Error(replaced.reason);
+ assert.equal(replaced.result.status,'completed');
+ assert.equal(timberTrees(replaced.result.snapshot.state).filter(t=>!t.ordinary).length,1);
+ assert.equal(timberTrees(replaced.result.snapshot.state).filter(t=>t.ordinary).length,1);
+ assert.equal(routePlayerSaveAbility(initialCombatantSnapshot(start),'tree-occupied',actor.id,{...choice,aim:{x:ally.x,y:ally.y}},g,{next:()=>0}).kind,'unsupported');
+ const replay=routeNativeDamageRequest(initialCombatantSnapshot(start),{id:'tree-replay',actorId:actor.id,actionId:TIMBER_SENTINEL,targetIds:[],choices:{aimX:3,aimY:1}},g,{next:()=>0});
+ assert.equal(replay?.route.kind,'native');
+ if(replay?.route.kind==='native')assert.equal(replay.route.result.status,'completed');
+}
