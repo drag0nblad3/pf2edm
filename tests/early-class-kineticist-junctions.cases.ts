@@ -806,3 +806,38 @@ for(const kind of ['winters-clutch','scorching-column'] as const){
   assert.equal(advanceTemporaryTerrain([grant],encounter,{kind:'turn',actorId:actor.id,boundary:'start'}).active.length,1);
  }
 }
+
+import {OCEANS_BALM,oceansBalmHealingImmune,oceansBalmResistances} from '../src/lib/rules/integration/kineticistHealingEffects';
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:'Water Gate'});
+ const feat=versatileFeatRecord("Ocean's Balm",'Class',1);assert.ok(feat.publishedFeatSourceId);
+ const pc={...base,feats:[...base.feats.filter(f=>f.publishedFeatSourceId!==feat.publishedFeatSourceId),feat]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:1,y:1,zFt:0,conditions:[]};
+ const target:import('../src/types/pf2e').Combatant={...actor,id:'balm-ally',className:'Fighter',feats:[],kineticAuraActive:false,x:2,y:1,maxHp:100,currentHp:30,tempHp:0,traits:[],conditions:[{name:'Persistent Damage',damageType:'fire',damageFormula:'1d6'},{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d4'}],resistances:[],immunities:[]};
+ const g={encounter,tileMap:new Map<string,import('../src/types/pf2e').GridTile>(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,nowSeconds:120};
+ const choice={kind:'oceans-balm' as const,targetId:target.id};
+ const result=routePlayerSaveAbility(initialCombatantSnapshot([actor,target]),'balm-first',actor.id,choice,g,{next:()=>0.99});
+ if(result.kind!=='native')throw Error(result.reason);
+ assert.equal(result.result.status,'completed');
+ const state=result.result.snapshot.state,after:import('../src/types/pf2e').Combatant=state.find(c=>c.id===target.id)!;
+ assert.equal(after.currentHp,46);assert.ok(!after.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='fire'));
+ assert.ok(after.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'));
+ assert.ok(oceansBalmHealingImmune(after,120));assert.ok(!oceansBalmHealingImmune(after,720));
+ assert.deepEqual(oceansBalmResistances(after,120),[{type:'fire',value:3}]);
+ assert.equal(oceansBalmResistances(after,180).length,0);
+ const caster=state.find(c=>c.id===actor.id)!;
+ assert.equal(caster.actionsRemaining,2);assert.equal(caster.kineticAuraActive,true);
+ const burning={...after,conditions:[...after.conditions,{name:'Persistent Damage' as const,damageType:'fire',damageFormula:'1d6'}]};
+ const second=routePlayerSaveAbility(initialCombatantSnapshot([caster,burning]),'balm-second',actor.id,choice,{...g,nowSeconds:126},{next:()=>0.99});
+ if(second.kind!=='native')throw Error(second.reason);
+ assert.equal(second.result.status,'completed');
+ const repeated:import('../src/types/pf2e').Combatant=second.result.snapshot.state.find(c=>c.id===target.id)!;
+ assert.equal(repeated.currentHp,46);assert.ok(!repeated.conditions.some(c=>c.damageType==='fire'));
+ assert.equal(oceansBalmResistances(repeated,182)[0]?.value,3);
+ assert.equal(oceansBalmHealingImmune(repeated,720),false);
+ assert.equal(routePlayerSaveAbility(initialCombatantSnapshot([actor,{...target,x:5,y:5}]),'balm-far',actor.id,choice,g,{next:()=>0}).kind,'unsupported');
+ assert.equal(routePlayerSaveAbility(initialCombatantSnapshot([{...actor,feats:[]},target]),'balm-unowned',actor.id,choice,g,{next:()=>0}).kind,'unsupported');
+ const replay=routeNativeDamageRequest(initialCombatantSnapshot([actor,target]),{id:'balm-replay',actorId:actor.id,actionId:OCEANS_BALM,targetIds:[target.id]},g,{next:()=>0.99});
+ assert.equal(replay?.route.kind,'native');
+ if(replay?.route.kind==='native')assert.equal(replay.route.result.status,'completed');
+}
