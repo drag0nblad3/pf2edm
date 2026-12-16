@@ -1,3 +1,4 @@
+import {enemyUnlistedSkillBase} from '../combat/actorAttributes';
 import {verifiedTemplateModifier} from '../core/creatureTemplate';
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 import catalog from '../../../data/compendium/runtime-monster-maneuvers.json';
@@ -92,7 +93,9 @@ export function maneuverAthleticsBase(a:Combatant):number|undefined{
  });
  const delta=matching[0];
  if(delta===undefined||matching.some(v=>v!==delta))return;
- return str!+delta;
+ // Modern actors use the same untrained statistic projection as every
+ // other skill check; keep the verified weapon fallback for legacy saves.
+ return a.effectiveCreatureTemplate===undefined?str!+delta:enemyUnlistedSkillBase(a,'athletics');
 }
 export function maneuverAthleticsActor(a:Combatant):Combatant{
  const base=maneuverAthleticsBase(a);

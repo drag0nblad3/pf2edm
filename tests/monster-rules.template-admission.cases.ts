@@ -311,3 +311,25 @@ for(const template of ['weak','elite'] as const)for(const selected of [false,tru
  assert.equal(result.boneArmor?.hits[0]?.amount,8+delta);
  assert.equal(result.state.find(c=>c.id===a.id)?.reactionAvailable,false);
 }
+
+import {enemyUnlistedSkillBase} from '../src/lib/rules/combat/actorAttributes';
+import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+for(const template of ['none','weak','elite'] as const)for(const selected of [false,true]){
+ const {actor}=templateFixture('pathfinder-npc-core:Aktz95gNNzfAiTzk',template,selected);
+ const delta=template==='elite'?2:template==='weak'?-2:0;
+ assert.equal(actor.skills.acrobatics,undefined);
+ assert.ok(Number.isSafeInteger(actor.enemyAttributes?.dex));
+ const expected=actor.enemyAttributes!.dex!+delta;
+ assert.equal(enemyUnlistedSkillBase(actor,'acrobatics'),expected);
+ assert.equal(resolveCombatSkillCheck(actor,'acrobatics').base,expected);
+ assert.equal(resolveCombatSkillCheck(actor,'athletics').base,7+delta);
+ assert.equal(enemyUnlistedSkillBase(actor,'athletics'),undefined);
+ assert.equal(enemyUnlistedSkillBase({...actor,skills:{...actor.skills,athletics:undefined}},'athletics'),undefined,'A missing printed skill is not an untrained skill');
+ assert.equal(enemyUnlistedSkillBase({...actor,enemyAttributes:{...actor.enemyAttributes,dex:actor.enemyAttributes!.dex!+1}},'acrobatics'),undefined,'Published attribute authority');
+ assert.equal(enemyUnlistedSkillBase({...actor,side:'pc'},'acrobatics'),undefined);
+ const ooze=templateFixture('pathfinder-monster-core:9InGpxq5xbbHaL9f',template,selected).actor;
+ assert.equal(ooze.skills.athletics,undefined);
+ assert.ok(Number.isSafeInteger(ooze.enemyAttributes?.str));
+ assert.equal(resolveCombatSkillCheck(ooze,'athletics').base,ooze.enemyAttributes!.str!+delta);
+ assert.equal(resolveCombatSkillCheck(ooze,'stealth').base,1+delta);
+}
