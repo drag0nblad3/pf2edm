@@ -54,8 +54,9 @@ const LEGACY_ARMOR_CATALOG: ArmorCatalogItem[] = [
 // Unsupported special armor traits stay out of starting choices. Comfort's
 // overnight benefit and bundled undercoats/gauntlets are not claimed here.
 // Laminar's broken-armor adjustment is deferred until armor damage is owned;
-// Hindering's independent land Speed penalty uses nativeArmorSpeed.
-const ordinaryArmorTraits=new Set(['comfort','flexible','noisy','bulwark','laminar','hindering']);
+// Hindering's independent Speed penalty uses the shared armor speed primitive.
+// Aquadynamic uses the contextual armor check primitive; Adjusted remains gated.
+const ordinaryArmorTraits=new Set(['comfort','flexible','noisy','bulwark','laminar','hindering','aquadynamic']);
 function additionalBaseArmor(existing:readonly ArmorCatalogItem[]):ArmorCatalogItem[]{
  const nameKey=(name:string)=>name.toLowerCase().replace(/ armor$/,'');
  const ids=new Set(existing.map(a=>a.id)),names=new Set(existing.map(a=>nameKey(a.name)));
