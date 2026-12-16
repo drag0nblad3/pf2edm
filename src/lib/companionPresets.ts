@@ -1,4 +1,4 @@
-import type {CompanionProfile,SupportEffectKey,VisionType} from '../types/pf2e';
+import type {CompanionProfile,SupportEffectKey,VisionType,SkillKey} from '../types/pf2e';
 
 import {additionalCompanions} from './additionalCompanions';
 import {mountPresets} from './mountPresets';
@@ -169,6 +169,8 @@ export function companionOptionLabel(p:AnimalPresetDef|EidolonPresetDef){
 
 export interface EidolonPresetDef {
   subtype: string;
+  /** The source eidolon feature grants these skills to its summoner. */
+  summonerSkills: readonly [SkillKey,SkillKey];
   defaultName: string;
   tradition: 'arcane' | 'divine' | 'occult' | 'primal';
   size: CompanionProfile['size'];
@@ -188,6 +190,7 @@ export interface EidolonPresetDef {
 export const EIDOLON_PRESETS: EidolonPresetDef[] = [
   {
     subtype: 'Dragon Eidolon',
+    summonerSkills: ['arcana','intimidation'],
     defaultName: 'Aurex',
     tradition: 'arcane',
     size: 'Medium',
@@ -205,6 +208,7 @@ export const EIDOLON_PRESETS: EidolonPresetDef[] = [
   },
   {
     subtype: 'Beast Eidolon',
+    summonerSkills: ['intimidation','nature'],
     defaultName: 'Vael',
     tradition: 'primal',
     size: 'Medium',
@@ -222,6 +226,7 @@ export const EIDOLON_PRESETS: EidolonPresetDef[] = [
   },
   {
     subtype: 'Angel Eidolon',
+    summonerSkills: ['diplomacy','religion'],
     defaultName: 'Seraphiel',
     tradition: 'divine',
     size: 'Medium',
@@ -239,6 +244,7 @@ export const EIDOLON_PRESETS: EidolonPresetDef[] = [
   },
   {
     subtype: 'Devotion Phantom',
+    summonerSkills: ['medicine','occultism'],
     defaultName: 'Vesper',
     tradition: 'occult',
     size: 'Medium',
@@ -256,6 +262,7 @@ export const EIDOLON_PRESETS: EidolonPresetDef[] = [
   },
   {
     subtype: 'Construct Eidolon',
+    summonerSkills: ['arcana','crafting'],
     defaultName: 'Aegis-IV',
     tradition: 'arcane',
     size: 'Medium',
@@ -273,3 +280,9 @@ export const EIDOLON_PRESETS: EidolonPresetDef[] = [
   },
 ];
 
+
+/** Shared builder lookup; do not infer a tradition or skill from a partial name. */
+export function nativeEidolonPreset(subtype:string):EidolonPresetDef|undefined {
+ const key=subtype.trim().toLowerCase();
+ return EIDOLON_PRESETS.find(p=>p.subtype.toLowerCase()===key||p.subtype==='Devotion Phantom'&&key==='devotion phantom eidolon');
+}
