@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
-import {archetypeVoidResistance,archetypeCheckModifiers} from '../src/lib/rules/imports/archetypeGrants';
-import {strikeLethality} from '../src/lib/rules/combat/statistics';
+import {archetypeVoidResistance,archetypeCheckModifiers,alwaysReadyInitiative,alwaysReadyProtects} from '../src/lib/rules/imports/archetypeGrants';
+import {strikeLethality,surpriseAttackApplies,isOffGuardAgainst} from '../src/lib/rules/combat/statistics';
 import {hasActionGrant} from '../src/lib/rules/imports/actionGrants';
 import {projectPacketDefenses} from '../src/lib/damagePackets';
+import type {Combatant} from '../src/types/pf2e';
 
 export function runLastwallArchetypeCases(){
  const root=classifyImportedFeat('Lastwall Sentry Dedication','Archetype',2);
@@ -30,4 +31,32 @@ export function runLastwallArchetypeCases(){
  assert.deepEqual(archetypeCheckModifiers(a,'effect-save',{effect:['void']}),[]);
  assert.equal(projectPacketDefenses({...a,resistances:[{type:'void',value:5}]}).resistances.find(r=>r.type==='void')?.value,5);
  assert.equal(projectPacketDefenses(a).resistances.find(r=>r.type==='void')?.value,2);
+ const ready=classifyImportedFeat('Always Ready','Archetype',4);
+ const defender={...a,feats:[root,ready],weapons:[],x:1,y:1,size:'Medium'} as unknown as Combatant;
+ const undead={id:'undead',side:'enemy',level:4,traits:['undead'],conditions:[{name:'Hidden',vsId:defender.id}],weapons:[],x:2,y:1,size:'Medium'} as unknown as Combatant;
+ assert.equal(alwaysReadyProtects(defender,undead),true);
+ assert.equal(alwaysReadyProtects(defender,{...undead,level:5}),false);
+ assert.equal(alwaysReadyProtects(defender,{...undead,traits:['humanoid']}),false);
+ assert.equal(alwaysReadyProtects({...defender,feats:[ready]},undead),false);
+ assert.equal(alwaysReadyProtects({...defender,level:3},undead),false);
+ assert.equal(isOffGuardAgainst(defender,undead,[defender,undead]).offGuard,false);
+ assert.equal(isOffGuardAgainst(defender,{...undead,level:5},[defender,undead]).offGuard,true);
+ assert.equal(isOffGuardAgainst(defender,{...undead,traits:['humanoid']},[defender,undead]).offGuard,true);
+ assert.equal(isOffGuardAgainst({...defender,conditions:[{name:'Prone'}]},undead,[defender,undead]).offGuard,true);
+ assert.deepEqual(alwaysReadyInitiative(defender,[['undead'],['UNDEAD']]),[{source:'feats:vUQ3XwCT0i3ydX1U',type:'circumstance',value:1}]);
+ assert.deepEqual(alwaysReadyInitiative(defender,[['undead'],['beast']]),[]);
+ assert.deepEqual(alwaysReadyInitiative(defender,[['undead'],undefined]),[]);
+ assert.deepEqual(alwaysReadyInitiative(defender,[]),[]);
+ const assassin=classifyImportedFeat('Assassin Dedication','Archetype',2);
+ const surprise=classifyImportedFeat('Surprise Attack','Archetype',4);
+ const opener={...defender,feats:[assassin,surprise],firstRoundActive:true,initiativeStatistic:'stealth'} as Combatant;
+ const victim={...undead,conditions:[],firstRoundActive:true,firstTurnStarted:false};
+ assert.ok(surpriseAttackApplies(opener,victim));
+ assert.ok(isOffGuardAgainst(victim,opener,[opener,victim]).offGuard);
+ assert.equal(surpriseAttackApplies({...opener,feats:[surprise]},victim),false);
+ assert.equal(isOffGuardAgainst(victim,{...opener,feats:[surprise]},[opener,victim]).offGuard,false);
+ assert.equal(surpriseAttackApplies({...opener,initiativeStatistic:'perception'},victim),false);
+ assert.equal(surpriseAttackApplies(opener,{...victim,firstTurnStarted:true}),false);
+ assert.equal(surpriseAttackApplies({...opener,firstRoundActive:false},victim),false);
+
 }
