@@ -303,6 +303,8 @@ export interface GridTile {
   terrain: TerrainType;
   /** Explicitly authored fordable water; never infer depth from tile elevation or label. */
   shallowWater?: true;
+  /** Physical floor material for effects such as Tremor. Unspecified open ground uses the board's earth default. */
+  floorMaterial?: 'earth'|'stone'|'wood'|'metal'|'ice'|'other';
   /** Explicitly authored nonmagical natural terrain classification. */
   naturalTerrain?: RangerTerrain;
   /** Authored cause of ordinary nonmagical difficult terrain, not map biome. */
