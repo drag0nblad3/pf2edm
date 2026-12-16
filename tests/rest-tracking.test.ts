@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
+  familiarAbilityCountFor,
+  dailyPrepOptionsFor,
   FATIGUE_THRESHOLD_MINUTES,
   advanceMinutes,
   battleMedicineActive,
@@ -22,7 +24,7 @@ import {
   wardMedicCapacity,
   canTreatWoundsTargets,
 } from '../src/lib/restTracking';
-import { SessionNode } from '../src/types/pf2e';
+import { SessionNode, type CharacterSheet } from '../src/types/pf2e';
 
 test('rest rules default safely by scene type and respect explicit overrides', () => {
   const chaseRules = resolveNodeRestRules({ type: 'chase' } as SessionNode);
@@ -379,4 +381,24 @@ test('Fast Recovery doubles nightly HP and reduces Drained without extra Doomed 
  assert.deepEqual(result.conditions,[{name:'Doomed',value:1}]);
  assert.equal(nightlyRestHp({...pc,feats:[]}),6);
  assert.equal(nightlyRestHp({...pc,feats:pc.feats.map(f=>({...f,publishedFeatSourceId:'feats:wrong'}))}),6);
+});
+
+test('owned specialized familiar feats change the daily selectable ability budget',()=>{
+ const feat=(name:string,level:number,source:string)=>({...recoveryFeat(name,'Class',level),publishedFeatSourceId:source});
+ const undead=feat('Undead Familiar',1,'feats:IrR9DjX72s5RVCBs');
+ const enhancedUndead=feat('Enhanced Undead Familiar',2,'feats:4aPFOrmMivmwyLUj');
+ const glyph=feat('Glyph Familiar',1,'feats:jabzOhd6ltoiQLpz');
+ const enhancedGlyph=feat('Enhanced Glyph Familiar',2,'feats:5NqVe7QureZyf6Yq');
+ const pc={className:'Necromancer',level:2,feats:[undead],specials:[],companions:[]} as unknown as CharacterSheet;
+ assert.equal(dailyPrepOptionsFor(pc).familiarAbilityCount,1);
+ assert.ok(dailyPrepOptionsFor(pc).reminders.some(r=>r.includes('add the familiar')));
+ assert.equal(familiarAbilityCountFor({...pc,feats:[undead,enhancedUndead]}),3);
+ assert.equal(familiarAbilityCountFor({...pc,level:1,feats:[undead,enhancedUndead]}),1);
+ assert.equal(familiarAbilityCountFor({...pc,feats:[enhancedUndead]}),2);
+ assert.equal(familiarAbilityCountFor({...pc,feats:[undead,{...enhancedUndead,publishedFeatSourceId:'feats:wrong',sourceLink:undefined}]}),1);
+ const rune={...pc,className:'Runesmith',feats:[glyph]};
+ assert.equal(dailyPrepOptionsFor(rune).familiarAbilityCount,1);
+ assert.equal(familiarAbilityCountFor({...rune,feats:[glyph,enhancedGlyph]}),2);
+ assert.equal(familiarAbilityCountFor({...pc,className:'Fighter',feats:[undead,enhancedUndead]}),2);
+ assert.equal(familiarAbilityCountFor({...pc,feats:[{...undead,id:'legacy-undead',publishedFeatSourceId:undefined,sourceLink:undefined}]}),1);
 });
