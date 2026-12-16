@@ -371,7 +371,7 @@ for(const name of ['Chain Mail','Gi','Kilted Breastplate','Lattice Armor','Quilt
  assert.ok(reworn.ok,name);
  assert.equal(reworn.sheet.ac,pc.ac,name);
 }
-assert.ok(!ARMOR_CATALOG.some(a=>['Light Barding','Coral Armor','Bastion Plate'].includes(a.name)));
+assert.ok(!ARMOR_CATALOG.some(a=>['Light Barding','Bastion Plate'].includes(a.name)));
 console.log('Ordinary source-backed base armor builder and inventory regressions passed');
 
 // More ordinary acquired weapon profiles; uncommon rarity remains acquisition-only.
@@ -621,4 +621,47 @@ for(const name of ['Lance','War Lance']){
  const forged={...w,equipmentSourceId:undefined};
  assert.equal(publishedJoustingDie(forged),undefined);
  assert.equal(strikeWeaponTraitIssue({...a,weapons:[forged]},forged,parryArena),'Unsupported weapon trait');
+}
+
+// Razing: the exact owned weapon type grants the extra object damage, not
+// a flat damage bonus against the creature who is wielding the shield.
+import {ownedRazingWeapon,razingObjectDamage,razingShieldDamage} from '../src/lib/weaponEquipmentFacts';
+import {resolveShieldBlock} from '../src/lib/rules/resolution/damage';
+for(const name of ['Bec de Corbin','Breaching Pike','Dwarven Dorn-Dergar','Earthbreaker','Tetsubo','Zhuazhi Bang']){
+ const source=lookupEquipmentByName(name)!;
+ const item=acquiredPublishedBaseWeapon(source)!;
+ assert.ok(item,name);
+ assert.equal(!!publishedBaseWeapon(source),source.ra==='common',name);
+ const w=acquiredMundaneWeapon(uncommonOwner,source,name,'wpn-inv-razing')!;
+ assert.ok(w,name);
+ const a={id:'razing-owner',side:'pc',weapons:[w],conditions:[],heldWeaponHands:{[w.id]:w.handsRequired},shieldHeld:false} as unknown as Combatant;
+ assert.equal(ownedRazingWeapon(a,w),true,name);
+ assert.equal(strikeWeaponTraitIssue(a,w,parryArena),undefined,name);
+ assert.equal(razingObjectDamage(a,w),2);
+ const shieldDamageOverride=razingShieldDamage(a,w,12,5);
+ assert.equal(shieldDamageOverride,9);
+ const block=resolveShieldBlock({blockableDamage:12,hardness:5,shield:{hp:20,brokenThreshold:10},shieldDamageOverride});
+ assert.equal(block.creatureDamage,7);
+ assert.equal(block.shieldHP,11);
+ assert.equal(razingShieldDamage(a,w,5,5),undefined);
+ const striking={...w,damageDice:2};
+ assert.equal(razingObjectDamage({...a,weapons:[striking]},striking),4);
+ assert.equal(razingObjectDamage(a,striking),0);
+ assert.equal(razingObjectDamage({...a,weapons:[w,w]},w),0);
+ assert.equal(razingObjectDamage({...a,weapons:[]},w),0);
+ const forged={...w,equipmentSourceId:undefined};
+ assert.equal(razingObjectDamage({...a,weapons:[forged]},forged),0);
+}
+for(const name of ['Ceramic Plate','Coral Armor']){
+ const source=lookupEquipmentByName(name)!;
+ const armor=ARMOR_CATALOG.find(v=>v.sourceId===source.id)!;
+ assert.ok(armor,name);
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Adjusted probe',armorId:armor.id});
+ assert.equal(verifiedWornRuneCarrier(pc)?.equipmentSourceId,source.id);
+ const profile=nativeArmorCheckProfile(pc)!;
+ assert.equal(profile.sourceId,source.id);
+ assert.equal(profile.checkPenalty,-2);
+ assert.equal(profile.noisy,name==='Ceramic Plate');
+ assert.equal(armorSkillCandidates(profile,2,'stealth')[0]?.value,name==='Ceramic Plate'?-2:undefined);
+ if(name==='Coral Armor')assert.deepEqual(armorSkillCandidates(profile,1,'athletics',false,{inWater:true}),[]);
 }
