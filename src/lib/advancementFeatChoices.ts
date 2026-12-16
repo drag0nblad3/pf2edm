@@ -28,7 +28,7 @@ import {applyRankedAncestryInnateAcquisition} from './ancestryFeatMagic';
 import {projectOwnedAncestryVision} from './ancestryFeatSlots';
 import {projectAncestryNaturalUpgrade,projectDraconicNaturalUpgrade} from './ancestryNaturalWeapons';
 import { ownedMaximumHpDelta } from './rules/imports/ownedVitalityRuntime';
-import { advancementParameterKind, advancementParameterOptions, validateAdvancementParameter, applyAdvancementParameter } from './advancementFeatParameters';
+import { reviewedPirateDedication, advancementParameterKind, advancementParameterOptions, validateAdvancementParameter, applyAdvancementParameter } from './advancementFeatParameters';
 import { additionalArchetypeFeat, checkFeatEligibility, contextFromCharacter, featKind, canonicalFeatName } from './rulesFilter';
 import {knownKineticElements,blastElements} from './playerRules';
 
@@ -69,7 +69,7 @@ export function featNeedsSelection(feat:CompendiumFeat):boolean {
 }
 
 function supportedArchetypeFeat(feat:CompendiumFeat):boolean {
- return (!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat)||reviewedLoreDedication(feat)||reviewedMartialArtist(feat)||reviewedSentinelDedication(feat)||reviewedFocusDedication(feat)||reviewedCastingDedication(feat)||reviewedCompanionDedication(feat)||reviewedSocialDedication(feat));
+ return (!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat)||reviewedLoreDedication(feat)||reviewedMartialArtist(feat)||reviewedSentinelDedication(feat)||reviewedFocusDedication(feat)||reviewedCastingDedication(feat)||reviewedCompanionDedication(feat)||reviewedSocialDedication(feat)||reviewedPirateDedication(feat));
 }
 
 function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:CompendiumFeat,extra?:string):boolean {

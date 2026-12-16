@@ -35,7 +35,35 @@ function acquirePirateTraining(pc:CharacterSheet,feat:CompendiumFeat,record:Impo
  return feats?{...pc,feats}:undefined;
 }
 
-type ParameterKind='past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'virtuosic-performer'|'know-the-beat'|'settlement-scholastics'|'animal-dedication'|'marshal-skill';
+const pirateDedicationId='feats:l1eCHNahsBb7rUkT';
+export function reviewedPirateDedication(feat:CompendiumFeat){
+ return feat.n==='Pirate Dedication'&&feat.sourceId===pirateDedicationId&&feat.l===2&&!isDniFeat(feat.n,feat.sourceId);
+}
+function pirateLoreAvailable(pc:CharacterSheet,feat:CompendiumFeat){
+ return reviewedPirateDedication(feat)&&pc.source==='builder'&&pc.level>=2&&(pc.skills.intimidation?.profRank??0)>=2&&
+  !pc.feats.some(f=>f.name===feat.n||f.publishedFeatSourceId===pirateDedicationId||f.sourceLink?.documentId===pirateDedicationId);
+}
+function pirateLoreSelection(pc:CharacterSheet,feat:CompendiumFeat,value:string|undefined){
+ if(!pirateLoreAvailable(pc,feat)||!value)return;
+ const lore=additionalLoreChoice('Additional Lore',value);
+ if(!lore||pc.lores.some(l=>loreIdentity(l.name)===lore)||pc.feats.some(f=>additionalLoreChoice(f.name,f.extra)===lore))return;
+ // The player attests that a named settlement is coastal and connected to the character.
+ return lore;
+}
+function acquirePirateLore(pc:CharacterSheet,feat:CompendiumFeat,record:ImportedFeat):CharacterSheet|undefined{
+ if(record.publishedFeatSourceId!==pirateDedicationId||!record.slot||
+    !ownedArchetypeGrant({...pc,side:'pc'},'pirate'))return;
+ const lore=pirateLoreSelection({...pc,feats:pc.feats.filter(f=>f.id!==record.id)},feat,record.extra);
+ if(!lore)return;
+ const child=classifyImportedFeat('Additional Lore','Skill',record.level,lore);
+ if(child.publishedFeatSourceId!=='feats:BocFD2KV0qgUC76x'||isDniFeat(child.name,child.publishedFeatSourceId))return;
+ const grant={...child,id:record.id+'-additional-lore',slot:'Granted by Pirate Dedication'};
+ const lores=builderAdditionalLores([grant],pc.lores,pc.level,pc.attributes.int);
+ if(lores.length!==pc.lores.length+1)return;
+ return {...pc,feats:[...pc.feats,grant],lores};
+}
+
+type ParameterKind='pirate-lore'|'past-life'|'ancestral-paragon'|'adopted-ancestry'|'canny-acumen'|'pirate-training'|'ancestry-resistance'|'spirit-companion'|'hybrid-focus'|'casting-dedication'|'assurance'|'additional-lore'|'skill-training'|'automatic-knowledge'|'specialty-crafting'|'terrain-expertise'|'virtuosic-performer'|'know-the-beat'|'settlement-scholastics'|'animal-dedication'|'marshal-skill';
 /** Exact pinned published identities; a same-name legacy record is not
  * sufficient to grant training. Other ChoiceSets remain unresolved. */
 const supported:Readonly<Record<string,ParameterKind>>={
@@ -117,6 +145,7 @@ function acquireSettlement(pc:CharacterSheet,record:ImportedFeat):CharacterSheet
 export function advancementParameterKind(feat:CompendiumFeat):ParameterKind|undefined{
  if(isPastLife(feat))return 'past-life';
  if(pirateTrainingChoice(feat))return 'pirate-training';
+ if(reviewedPirateDedication(feat))return 'pirate-lore';
  if(chosenAncestryResistanceSource(feat))return 'ancestry-resistance';
  if(isMarshalChoice(feat))return 'marshal-skill';
  if(isAnimalDedicationChoice(feat))return 'animal-dedication';
@@ -152,6 +181,7 @@ export function advancementParameterOptions(pc:CharacterSheet,feat:CompendiumFea
  if(kind==='adopted-ancestry')return {options:pc.source==='builder'&&!ownedAncestryGeneralRoot(pc.feats,pc.level,adoptedAncestrySource)?Object.keys(adoptedCulturalFeats).filter(a=>a!==ancestryIdentity(pc.ancestry)).map(a=>a[0].toUpperCase()+a.slice(1)):[],allowNewLore:false};
  if(kind==='canny-acumen')return {options:pc.source==='builder'&&!pc.feats.some(f=>f.publishedFeatSourceId===feat.sourceId||!!cannyAcumenChoice(f.name,f.extra))?cannyStatistics.filter(k=>{const rank=cannyRecordedRank(pc,k);return rank!==undefined&&rank<(pc.level>=17?6:4);}):[],allowNewLore:false};
  if(kind==='pirate-training')return {options:pirateTrainingOptions(pc,feat),allowNewLore:false};
+ if(kind==='pirate-lore')return {options:pirateLoreSelection(pc,feat,'Sailing Lore')?['Sailing Lore']:[],allowNewLore:pirateLoreAvailable(pc,feat)};
  if(kind==='ancestry-resistance')return {options:ancestryResistanceOptions(pc,feat),allowNewLore:false};
  if(kind==='marshal-skill')return {options:marshalSkillOptions(pc,feat),allowNewLore:false};
  if(kind==='animal-dedication')return {options:animalDedicationOptions(pc,feat),allowNewLore:false};
@@ -189,6 +219,10 @@ export function validateAdvancementParameter(pc:CharacterSheet,feat:CompendiumFe
   const option=advancementParameterOptions(pc,feat)?.options.find(o=>o.toLowerCase()===extra.toLowerCase());
   return option?{ok:true,extra:option,identity:feat.sourceId!}:{ok:false,reason:'Choose an eligible ancestry or ancestry feat'};
  }
+ if(kind==='pirate-lore'){
+  const lore=pirateLoreSelection(pc,feat,extra);
+  return lore?{ok:true,extra:lore,identity:pirateDedicationId}:{ok:false,reason:'Choose Sailing Lore or a new specific coastal city Lore connected to your character'};
+ }
  if(kind==='pirate-training')return pirateTrainingOptions(pc,feat).includes(extra)?{ok:true,extra,identity:pirateTrainingId}:{ok:false,reason:'Choose Combat Climber or Underwater Marauder'};
  if(kind==='ancestry-resistance')return ancestryResistanceOptions(pc,feat).includes(extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose an available ancestry resistance'};
  if(kind==='marshal-skill')return marshalSkillOptions(pc,feat).some(s=>s===extra)?{ok:true,extra,identity:feat.sourceId!}:{ok:false,reason:'Choose Diplomacy or Intimidation'};
@@ -223,6 +257,7 @@ export function applyAdvancementParameter(pc:CharacterSheet,feat:CompendiumFeat,
   return record.publishedFeatSourceId===adoptedAncestrySource&&!!record.slot&&adoptedChoice(record.name,record.extra)&&validateAdvancementParameter(before,feat,record.extra).ok?pc:undefined;
  }
  if(kind==='pirate-training')return acquirePirateTraining(pc,feat,record);
+ if(kind==='pirate-lore')return acquirePirateLore(pc,feat,record);
  if(kind==='ancestry-resistance')return pc; // The source-owned feat record supplies the live resistance.
  if(kind==='marshal-skill')return pc; // Applied with other fixed social dedication grants.
  if(kind==='animal-dedication')return applyAnimalDedicationAcquisition(pc,feat,record);
