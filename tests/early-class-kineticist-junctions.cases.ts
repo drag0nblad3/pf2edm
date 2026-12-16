@@ -764,3 +764,45 @@ import {OVERFLOW_USE} from '../src/lib/rules/integration/kineticistJunctions';
  assert.ok(blazingWaveDefinition(reactivated,{...clock,round:2}));
  assert.ok(saveImpulseDefinition(reactivated,clock,choice));
 }
+
+import {planTemporaryTerrainDamage,renewTerrainSustain,advanceTemporaryTerrain,temporaryDifficultTerrainCells} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+for(const kind of ['winters-clutch','scorching-column'] as const){
+ const column=kind==='scorching-column',element=column?'Fire':'Water';
+ const feat=versatileFeatRecord(column?'Scorching Column':"Winter's Clutch",'Class',1);assert.ok(feat.publishedFeatSourceId);
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:element+' Gate'});
+ const pc={...base,feats:[...base.feats.filter(f=>f.publishedFeatSourceId!==feat.publishedFeatSourceId),feat]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:1,y:3,zFt:0,conditions:[]};
+ const foe={...actor,id:'weather-foe-'+kind,side:'enemy' as const,className:'Fighter',feats:[],kineticAuraActive:false,x:5,y:3,currentHp:100,maxHp:100,tempHp:0,saves:{fortitude:0,reflex:-20,will:0},resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,traits:[]};
+ const tiles=new Map<string,import('../src/types/pf2e').GridTile>();
+ const g={encounter,tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const choice={kind,aim:{x:5,y:3}};
+ const def=saveImpulseDefinition(actor,clock,choice);assert.ok(def);
+ assert.equal(def.damage[0].formula,column?'2d8':'3d4');
+ assert.equal(def.actions,column?3:2);
+ const result=routePlayerSaveAbility(initialCombatantSnapshot([actor,foe]),'terrain-'+kind,actor.id,choice,g,{next:()=>0});
+ if(result.kind!=='native')throw Error(result.reason);
+ assert.equal(result.result.status,'completed');
+ const after:import('../src/types/pf2e').Combatant=result.result.snapshot.state.find(c=>c.id===actor.id)!;
+ assert.equal(after.actionsRemaining,column?0:1);assert.equal(after.kineticAuraActive,!column);
+ assert.equal(result.result.snapshot.state.find(c=>c.id===foe.id)?.currentHp,column?96:94);
+ const grant=after.temporaryTerrain?.[0];assert.ok(grant);
+ validateCombatTerrainHistory(result.result.snapshot.state,result.result.snapshot.receipts,encounter);
+ if(column){
+  assert.equal(grant.damage?.formula,'3');assert.equal(grant.heightFt,30);
+  const before={...foe,x:3,y:3};
+  for(const zFt of [0,15,30]){
+   const contacts=planTemporaryTerrainDamage([grant],encounter,tiles,{kind:'movement-entry',actor:{...foe,zFt},previous:{...before,zFt}});
+   assert.equal(contacts.length,zFt===30?0:1);
+  }
+  const end={kind:'turn' as const,actorId:actor.id,boundary:'end' as const};
+  const once=advanceTemporaryTerrain([grant],encounter,end).active;
+  assert.equal(once[0].sustain?.remainingEnds,1);
+  assert.equal(advanceTemporaryTerrain(once,encounter,end).active.length,0);
+  assert.equal(advanceTemporaryTerrain([renewTerrainSustain(once[0])],encounter,end).active.length,1);
+  assert.equal(planTemporaryTerrainDamage([grant],encounter,tiles,{kind:'sustain',actor:foe}).length,0);
+ }else{
+  assert.equal(grant.snow,true);
+  assert.ok(temporaryDifficultTerrainCells([grant],encounter,tiles).some(c=>c.x===5&&c.y===3));
+  assert.equal(advanceTemporaryTerrain([grant],encounter,{kind:'turn',actorId:actor.id,boundary:'start'}).active.length,1);
+ }
+}
