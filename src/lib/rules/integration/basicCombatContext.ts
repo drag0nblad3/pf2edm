@@ -152,7 +152,9 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
         facts['trait.raging']=hasCondition(speaker,'Raging');
       }
     }
-    if(d.id===GOBLIN_SONG||d.id===BON_MOT||d.id===FASCINATING_PERFORMANCE||d.id===CREATE_DIVERSION||d.id===DISTRACTING_PERFORMANCE){
+    // Skill-defense actions derive required sound/concentration from their registered traits.
+    if(d.id===GOBLIN_SONG||d.id===BON_MOT||d.id===FASCINATING_PERFORMANCE||d.id===CREATE_DIVERSION||d.id===DISTRACTING_PERFORMANCE||
+      d.effects.some(e=>e.type==='check.skill-vs-defense')&&d.traits.action?.some(t=>t.id==='auditory'||t.id==='concentrate')){
       if(d.id===DISTRACTING_PERFORMANCE&&typeof r.choices?.observerRecipientId==='string')facts['observerGrant.recipientId']=r.choices.observerRecipientId;
       const singer=actorFor(state,r.actorId);
       if(singer){
