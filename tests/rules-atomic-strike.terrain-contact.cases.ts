@@ -59,3 +59,28 @@ import {resolveTerrainContact} from '../src/lib/rules/integration/terrainContact
  assert.equal(result.check?.total,magical.rollTotal);
  assert.equal(result.check?.degree,magical.degree);
 }
+
+// Critical specialization uses the existing forced-path terrain contact owner.
+import {hero,sword} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {dispatchCombatAction,previewBasicAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import type {WeaponAttack} from '../src/types/pf2e';
+{
+ const club={...sword,id:'test-club',name:'Club',group:'club',damageType:'bludgeoning',traits:[]} as WeaponAttack;
+ const actor={...hero,hasCritSpecialization:true,weapons:[club]};
+ const foe={...saveEnemy,x:1,y:0,ac:10,currentHp:100,maxHp:100,conditions:[],resistances:[],weaknesses:[],immunities:[]};
+ const zone=terrain('enter-square',[{x:2,y:0},{x:3,y:0}]);
+ const g={encounter,tileMap,strike:spellGeometry};
+ const initial=initialCombatantSnapshot(grantCombatTerrain([actor,foe],encounter,zone));
+ const request=strikeRequest('critical-push-terrain',actor.id,foe.id,club.id);
+ const preview=previewBasicAction(initial,request,g);
+ assert.ok(preview.route==='resolver'&&preview.result.allowed,JSON.stringify(preview));
+ const result=dispatchCombatAction(initial,request,0,g,{next:()=>.95});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ const recipient=result.snapshot.state.find(a=>a.id===foe.id)!;
+ assert.equal(recipient.x,3);
+ const receipt=result.snapshot.receipts.at(-1)!;
+ assert.ok(receipt.changes.some(c=>c.type==='strike.critical-push'&&c.data.terrain));
+ assert.equal(receipt.events.filter(e=>e.type==='damage.after'&&e.data.grantId===zone.id).length,2);
+ const replay=dispatchCombatAction(result.snapshot,request,0,g,{next:()=>{throw Error('Critical push replay rolled');}});
+ assert.deepEqual(replay.snapshot,result.snapshot);
+}
