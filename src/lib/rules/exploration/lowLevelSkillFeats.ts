@@ -2,6 +2,8 @@ import type {ImportedFeat,SkillKey,CharacterSheet,ExplorationHotspot} from '../.
 import type {NumericModifier} from '../resolution/modifiers';
 import {isDniFeat} from '../../compendium/contentDni';
 import links from '../../../data/compendium/feats-source-links.json';
+import {TERRAIN_SPECIALTIES} from './skillTrainingFeats';
+import type {RangerTerrain} from '../../../types/pf2e';
 import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkills';
 
 type Owner={level:number;feats?:readonly ImportedFeat[];side?:string};
@@ -22,6 +24,8 @@ export const lowLevelSkillSources={
  intimidatingProwess:'feats:XFJiGllNZp8Xebda',
  zephyrGuard:'feats:UyyrFtPWOo0qvXOv',
  familiarOddities:'feats:5f8gQxVdioUcgsTD',
+ wildernessSpotter:'feats:BV5jpSifVJsTwoO7',
+ thatsNotNatural:'feats:Jivt1iaqKfT6EcwV',
  curseMaelstrom:'feats:LJzk4Xxxs9IlbWz6',
 } as const;
 export function ownsLowLevelSource(owner:Owner,source:string,minimumLevel:number,category:ImportedFeat['category']):boolean{
@@ -115,4 +119,23 @@ export function quietAlliesGroupModifier(leader:Owner&{skillRanks?:Partial<Recor
 export function tacticalAcumenLore(owner:Owner,lore:{name:string;profRank?:number},traits:readonly string[]|undefined):boolean{
  return lore.name.trim().toLowerCase().replace(/\s+lore$/,'')==='warfare'&&[4,6,8].includes(lore.profRank??0)&&
     !!traits?.some(t=>t.trim().toLowerCase()==='troop')&&ownsLowLevelSource(owner,lowLevelSkillSources.tacticalAcumen,2,'Skill');
+}
+
+/** A selected terrain on the exact acquired feat; never infer a choice from the region. */
+export function wildernessSpotterChoice(feat:Pick<ImportedFeat,'name'|'extra'>):RangerTerrain|undefined{
+ const name=feat.name.trim().toLowerCase(),extra=feat.extra?.trim().toLowerCase();
+ const embedded=/^wilderness spotter\\s*(?:\\(([^)]+)\\)|:\\s*(.+)|-\\s*(.+))$/.exec(name);
+ const chosen=embedded?(embedded[1]??embedded[2]??embedded[3]).trim():name==='wilderness spotter'?extra:undefined;
+ return chosen&&(!extra||extra===chosen)?TERRAIN_SPECIALTIES.find(t=>t===chosen):undefined;
+}
+export function wildernessSpotterInitiative(owner:CharacterSheet,region:RangerTerrain|undefined):boolean{
+ return region!==undefined&&TERRAIN_SPECIALTIES.includes(region)&&(effectiveExplorationSkillRank(owner,'survival')??0)>=4&&
+ owner.feats.some(f=>ownsLowLevelSource({...owner,feats:[f]},lowLevelSkillSources.wildernessSpotter,2,'Skill')&&wildernessSpotterChoice(f)===region);
+}
+/** Initial initiative candidate only. Actual encounter composition must be established by the caller. */
+export function unnaturalWildernessInitiative(owner:CharacterSheet,region:RangerTerrain|undefined,enemyTraits:readonly (readonly string[])[]):NumericModifier[]{
+ const rank=effectiveExplorationSkillRank(owner,'survival')??0;
+ if(!region||!TERRAIN_SPECIALTIES.includes(region)||rank<4||!ownsLowLevelSource(owner,lowLevelSkillSources.thatsNotNatural,4,'Skill')||
+ !enemyTraits.some(traits=>traits.some(t=>['aberration','fey','mutant','undead'].includes(t.trim().toLowerCase()))))return [];
+ return [circumstance(lowLevelSkillSources.thatsNotNatural,rank>=6?2:1)];
 }
