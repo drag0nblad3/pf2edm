@@ -1,4 +1,4 @@
-import {DRAGON_EIDOLON,DRAGON_BREATH,validDragonBreathChoice,EIDOLON_BREATH_FREQUENCY,type DragonBreathChoice} from '../integration/eidolonBreathChoice';
+import {DRAGON_EIDOLON,DRAGON_BREATH,validDragonBreathChoice,dragonEidolonTradition,EIDOLON_BREATH_FREQUENCY,type DragonBreathChoice} from '../integration/eidolonBreathChoice';
 import type {CharacterSheet,CompanionProfile,Combatant} from '../../../types/pf2e';
 import {EIDOLON_PRESETS,NATIVE_EIDOLON_SOURCE_IDS,resolveNativeEidolonSubtype} from '../../pf2eCompanions';
 import {CONSTRUCT_HEART,HALLOWED_STRIKES} from '../integration/eidolonFeatures';
@@ -29,7 +29,7 @@ function deriveEidolonArmor(owner:CharacterSheet,comp:CompanionProfile):EidolonA
  if(included!==expectedPotency||comp.ac!==expectedBase)return undefined;
  // Native Beast and Devotion Phantom use the same trusted subtype projection.
  // Dragon still requires its explicit breath choice before granting authority.
- const featureSourceId=owner.source==='builder'&&resolveNativeEidolonSubtype(owner.subclass??'')===comp.subtype?(comp.subtype==='Construct Eidolon'?CONSTRUCT_HEART:comp.subtype==='Angel Eidolon'?HALLOWED_STRIKES:comp.subtype==='Dragon Eidolon'?(validDragonBreathChoice(comp.dragonBreathChoice)?DRAGON_EIDOLON:undefined):NATIVE_EIDOLON_SOURCE_IDS[comp.subtype]):undefined;
+ const featureSourceId=owner.source==='builder'&&resolveNativeEidolonSubtype(owner.subclass??'')===comp.subtype?(comp.subtype==='Construct Eidolon'?CONSTRUCT_HEART:comp.subtype==='Angel Eidolon'?HALLOWED_STRIKES:comp.subtype==='Dragon Eidolon'?(validDragonBreathChoice(comp.dragonBreathChoice)&&owner.spellcasters.filter(s=>s.castingSource==='class'&&s.tradition===dragonEidolonTradition(comp.dragonBreathChoice)&&s.castingType==='spontaneous').length===1?DRAGON_EIDOLON:undefined):NATIVE_EIDOLON_SOURCE_IDS[comp.subtype]):undefined;
  return {characterId:owner.id,companionId:comp.id,baseAc:comp.ac,includedPotency:included,ownedPotency:owned,ac:replaceIncludedItemBonus(comp.ac,included,owned),...(featureSourceId?{featureSourceId}:{}),...(featureSourceId===DRAGON_EIDOLON?{dragonBreathChoice:{...comp.dragonBreathChoice!}}:{})};
 }
 
@@ -63,7 +63,7 @@ export function eidolonArmorAuthorityIssue(state:readonly Pick<Combatant,'id'|'s
  for(const actor of state){
   const proof=expected.get(actor.id);
   if(actor.eidolonFeatureSourceId!==undefined&&proof?.featureSourceId!==actor.eidolonFeatureSourceId)return 'Unowned eidolon feature';
-  if(actor.dragonBreathChoice!==undefined&&(!validDragonBreathChoice(actor.dragonBreathChoice)||actor.eidolonFeatureSourceId!==DRAGON_EIDOLON||proof?.dragonBreathChoice?.shape!==actor.dragonBreathChoice.shape||proof?.dragonBreathChoice?.damageType!==actor.dragonBreathChoice.damageType))return 'Unowned Dragon Breath choice';
+  if(actor.dragonBreathChoice!==undefined&&(!validDragonBreathChoice(actor.dragonBreathChoice)||actor.eidolonFeatureSourceId!==DRAGON_EIDOLON||proof?.dragonBreathChoice?.shape!==actor.dragonBreathChoice.shape||proof?.dragonBreathChoice?.damageType!==actor.dragonBreathChoice.damageType||dragonEidolonTradition(proof?.dragonBreathChoice)!==dragonEidolonTradition(actor.dragonBreathChoice)))return 'Unowned Dragon Breath choice';
   const recharge=Array.isArray(actor.abilityResources?.entries)?actor.abilityResources!.entries.find(e=>e?.key===DRAGON_BREATH):undefined;
   if(recharge&&(!actor.dragonBreathChoice||proof?.featureSourceId!==DRAGON_EIDOLON||JSON.stringify(recharge.policy)!==JSON.stringify(EIDOLON_BREATH_FREQUENCY)))return 'Unowned Dragon Breath recharge';
  }

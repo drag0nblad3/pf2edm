@@ -1,3 +1,4 @@
+import {verifiedTemplateModifier} from '../core/creatureTemplate';
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleIssue,RuleEvent} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
@@ -19,14 +20,14 @@ import {HEFT_CRATE,CRATE_TERRAIN_CHANGE,readCrateThrow,crateTerrainPlan,validate
 
 const source={id:HEFT_CRATE,kind:'creature' as const,name:'Heft Crate'};
 const text="Published rule (manual unless separately automated): Requirements The dockhand is adjacent to a crate\nEffect The dockhand picks up a crate and heaves it up to 15 feet. Upon landing, the crate breaks open in a @Template[type:burst|distance:5]. Each creature in the area takes @Damage[2d6[bludgeoning]|options:area-damage] damage with a @Check[reflex|dc:13|basic|options:area-effect] save, and the area is difficult terrain until cleared.";
-function heftTemplate(actor:Combatant):number|undefined{
+function heftTemplate(actor:Combatant,requireLiving=true):number|undefined{
  const root=actor.monsterSaveRoot;
- if(actor.side!=='enemy'||actor.defeated||actor.currentHp<=0||root?.parentId!==dockhandRootId||root.revision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'||root.actorId!==actor.id||root.placementId!==actor.sourceEnemyId||
+ if(actor.side!=='enemy'||requireLiving&&(actor.defeated||actor.currentHp<=0)||root?.parentId!==dockhandRootId||root.revision!=='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'||root.actorId!==actor.id||root.placementId!==actor.sourceEnemyId||
  actor.abilities?.filter(a=>a.name==='Heft Crate'&&a.actions===2&&a.description===text&&a.traits?.length===1&&a.traits[0]==='manipulate').length!==1)return;
  const fists=actor.weapons.filter(w=>w.id==='CN4GwNgOryN6LNFo'&&!w.isRanged&&w.damageType==='bludgeoning'&&w.damageDice===1&&w.damageDie===4);
  if(fists.length!==1)return;
  const delta=fists[0].attackBonus-7;
- return [-2,0,2].includes(delta)&&fists[0].damageBonus===3+delta?delta:undefined;
+ return verifiedTemplateModifier(actor.effectiveCreatureTemplate,delta)!==undefined&&fists[0].damageBonus===3+delta?delta:undefined;
 }
 type Plan={choice:CrateThrow;cells:string[];targets:Combatant[];dc:number;delta:number;impactTiles:Map<string,GridTile>};
 export function planHeftCrate(actor:Combatant,state:readonly Combatant[],encounter:CombatEncounterData,tileMap:Map<string,GridTile>,choice:CrateThrow,nativeGeometry?:GroundGeometry):Plan|undefined{
@@ -75,7 +76,8 @@ export function applyHeftCrateChange(state:readonly Combatant[],change:StateChan
   // mutable state store. A failed transaction publishes neither component.
   return [...state];
  }
- if(change.type!=='dockhand.crate-damage'||change.source.id!==HEFT_CRATE||typeof d.actorId!=='string'||typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||d.amount>28||typeof d.critical!=='boolean'||!Array.isArray(d.recoveryDice)||!state.some(c=>c.id===change.entityId)||!state.some(c=>c.id===d.actorId))throw Error('Invalid crate damage');
+ const actor=state.find(c=>c.id===d.actorId),delta=actor?heftTemplate(actor,false):undefined;
+ if(change.type!=='dockhand.crate-damage'||change.source.id!==HEFT_CRATE||typeof d.actorId!=='string'||typeof d.amount!=='number'||!Number.isSafeInteger(d.amount)||d.amount<0||delta===undefined||d.amount>2*(12+delta)||typeof d.critical!=='boolean'||!Array.isArray(d.recoveryDice)||!state.some(c=>c.id===change.entityId))throw Error('Invalid crate damage');
  const tape=[...d.recoveryDice];
  const result=damageState(state,change.entityId,d.actorId,d.amount,d.critical,sides=>{const n=tape.shift();if(typeof n!=='number'||!Number.isInteger(n)||n<1||n>sides)throw Error('Invalid crate recovery die');return n;},d.boneArmor===undefined?undefined:d.boneArmor as unknown as BoneArmorPlan);
  if(tape.length)throw Error('Unused crate recovery dice');
@@ -93,7 +95,7 @@ export function createHeftCrateHandler(g:StrikeGeometry):EffectHandler<Combatant
  begin(state,i,random){
   const p=read(state,i),actorId=i.action.context.actorId,actor=state.find(c=>c.id===actorId);
   if(!p||!actor)throw Error('Heft Crate unavailable');
-  const roll=dieRollerFromRandom(random),base=Math.max(0,roll(6)+roll(6)+p.delta),changes:StateChange[]=[{id:i.occurrenceId+':terrain',type:CRATE_TERRAIN_CHANGE,entityId:actorId,source,data:{...p.choice,originX:actor.x,originY:actor.y,cells:p.cells}}],events:RuleEvent[]=[];
+  const roll=dieRollerFromRandom(random),base=Math.max(1,roll(6)+roll(6)+p.delta),changes:StateChange[]=[{id:i.occurrenceId+':terrain',type:CRATE_TERRAIN_CHANGE,entityId:actorId,source,data:{...p.choice,originX:actor.x,originY:actor.y,cells:p.cells}}],events:RuleEvent[]=[];
   const requestId=i.action.context.instance!.rootId;
   let working=[...state];
   for(const target of p.targets){

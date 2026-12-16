@@ -1,4 +1,4 @@
-import {embeddedTooth,embeddedBleedLocked,removeEmbeddedTooth} from './embeddedInjury';
+import {embeddedToothRemovalDC,embeddedBleedLocked,removeEmbeddedTooth} from './embeddedInjury';
 import {heritageAssistedPersistentRecoveryDC} from '../../ancestryHeritageRules';
 import type {Combatant,ConditionInstance} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange} from '../core/contracts';
@@ -42,7 +42,8 @@ export function firstAidChoices(target:Combatant):Choice[]{
  const dying=getConditionValue(target,'Dying');
  if(target.currentHp===0&&dying>0)out.push({mode:'stabilize',dc:5+ownedRecoveryCheckDC(target,dying)});
  const bleed=strongestPersistentConditions(target.conditions).find(c=>persistentDamageType(c)==='bleed');
- if(target.conditions.some(embeddedTooth))out.push({mode:'remove-tooth',dc:26});
+ const toothDC=target.conditions.map(embeddedToothRemovalDC).find(dc=>dc!==undefined);
+ if(toothDC!==undefined)out.push({mode:'remove-tooth',dc:toothDC});
  const dc=bleed?.counteractTarget?.dc??bleed?.spellDC;
  if(bleed&&!embeddedBleedLocked(bleed)&&!bleed.afflictionGrant&&typeof dc==='number'&&Number.isSafeInteger(dc)&&dc>0)out.push({mode:'stop-bleeding',dc,bleed});
  return out;

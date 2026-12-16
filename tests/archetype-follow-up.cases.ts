@@ -16,7 +16,7 @@ import {planCastResources} from '../src/lib/rules/integration/spellCastResources
 import {lookupCompendiumSpell} from '../src/lib/pf2eRulesCompendium';
 import {canPerformanceDemoralize,bardSkillForAction} from '../src/lib/rules/integration/bardFeatures';
 import {archetypeWeaponCategory} from '../src/lib/rules/imports/archetypeWeaponRules';
-import {scoutSpeedStatus} from '../src/lib/rules/imports/archetypeGrants';
+import {scoutSpeedStatus,ownedArchetypeGrant} from '../src/lib/rules/imports/archetypeGrants';
 import {collectActionGrants} from '../src/lib/rules/imports/actionGrants';
 import {sneakAttackProfile} from '../src/lib/rules/integration/sneakAttack';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
@@ -32,6 +32,41 @@ export function runArchetypeFollowUps(build:Build,archive:ReadonlyMap<string,unk
  runArchetypeFocusGrantCases(build('Fighter',2,{}),build('Fighter',4,{}));
  runArchetypeWeaponLoreCases(build);
  runLastwallArchetypeCases();
+ // All reviewed source-backed skill-slot follow-ups share the same trait
+ // authority. A class-only follow-up cannot be forged as a skill feat.
+ {
+  const sheet=build('Fighter',4,{});
+  const row=(name:string,level:number,category:ImportedFeat['category'],slot:string):ImportedFeat=>{
+   const source=lookupCompendiumFeat(name)!;
+   assert.ok(source.sourceId&&archive.has(source.sourceId.replace(/^feats:/,'')),name);
+   return {...sheet.feats[0],id:'skill-slot-'+name,name,category,slot,level,publishedFeatSourceId:source.sourceId,sourceLink:undefined};
+  };
+  const cases=[
+   ['Gladiator Dedication','Fancy Moves','fancyMoves'],
+   ['Sentinel Dedication','Steel Skin','steelSkin'],
+   ['Fan Dancer Dedication','Solo Dancer','soloDancer'],
+   ['Pathfinder Agent Dedication','Thorough Reports','reports'],
+   ['Pirate Dedication','Rope Runner','ropeRunner'],
+   ['Fan Dancer Dedication','Twirl Through','twirlThrough'],
+   ['Loremaster Dedication','Orthographic Mastery','orthographicMastery'],
+   ['Lastwall Sentry Dedication','Familiar Foe','familiarFoe'],
+  ] as const;
+  for(const [rootName,name,key] of cases){
+   const root=row(rootName,2,'Archetype','Free Archetype 2'),feat=row(name,4,'Skill','Skill Feat 4');
+   const owner={side:'pc' as const,level:4,feats:[root,feat]};
+   assert.equal(ownedArchetypeGrant(owner,key)?.sourceId,feat.publishedFeatSourceId,name);
+   assert.ok(ownedArchetypeGrant({...owner,feats:[root,{...feat,category:'Archetype',slot:'Free Archetype 4'}]},key),name);
+   assert.equal(ownedArchetypeGrant({...owner,feats:[feat]},key),undefined,name);
+   assert.equal(ownedArchetypeGrant({...owner,feats:[root,{...feat,publishedFeatSourceId:'feats:forged'}]},key),undefined,name);
+   assert.equal(ownedArchetypeGrant({...owner,feats:[root,feat,{...feat,id:'duplicate'}]},key),undefined,name);
+   assert.equal(ownedArchetypeGrant({...owner,level:3},key),undefined,name);
+   assert.equal(ownedArchetypeGrant({...owner,feats:[{...root,category:'Skill'},feat]},key),undefined,name);
+  }
+  const acrobat=row('Acrobat Dedication',2,'Archetype','Free Archetype 2');
+  const contortionist=row('Contortionist',4,'Skill','Skill Feat 4');
+  assert.equal(ownedArchetypeGrant({side:'pc',level:4,feats:[acrobat,contortionist]},'contortionist'),undefined);
+  assert.ok(ownedArchetypeGrant({side:'pc',level:4,feats:[acrobat,{...contortionist,category:'Archetype',slot:'Free Archetype 4'}]},'contortionist'));
+ }
 // Source-owned follow-up slot grants: two more archetypes use the same
 // progression, acquisition choices, and cast resource transaction.
 {
