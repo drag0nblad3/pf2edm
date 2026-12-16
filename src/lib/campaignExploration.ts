@@ -1,6 +1,8 @@
 import {ancestrySocialCheckDC,ancestryAnimalCommunication,ancestryUndeadCommunication,ancestrySocialModifiers} from './ancestrySocialPassives';
 import {authoredInvestigationModifiers} from './rules/exploration/investigationCases';
 import {ownsLowLevelSource} from './rules/exploration/lowLevelSkillFeats';
+import {borrowFalseCreatureFact,publishedRecallSubject} from './rules/combat/falseRecall';
+import {buildTrueAnswer} from './rules/combat/recallAnswers';
 import {familiarSkillSupport} from './rules/exploration/familiarSkillSupport';
 import {skillOutcomeContributions} from './rules/exploration/skillOutcomeRules';
 import {tacticalAcumenLore} from './rules/exploration/lowLevelSkillFeats';
@@ -228,9 +230,18 @@ export function resolveExplorationAttempt(hotspot:ExplorationHotspot,check:Explo
   ?`${narrative} The listener realizes you were twisting words rather than outright lying.`:
   degree==='criticalFailure'&&check.actionSkill==='society'&&['decipher-writing-glimpsed','decipher-writing-sealed'].includes(hotspot.checkAction??'')&&!hotspot.outcomes.criticalFailure
     ?`${narrative} The owner notices your attempt to read the message.`:narrative;
- const facts=hotspot.dubiousFacts;
- const dubious=recall&&hotspot.isSecret===true&&degree==='failure'&&Array.isArray(facts)&&facts.length===2&&facts.every(f=>typeof f==='string'&&f.trim())&&facts[0].trim()!==facts[1].trim()&&ownsLowLevelSource(check.actor,'feats:1Bt7uCW2WI4sM84P',1,'Skill');
- return {succeeded,narrative:dubious?'You recall two conflicting possibilities; you cannot tell which is correct: '+facts.join(' / '):outcome,check:{natural:result.natural,total:result.total,degree,modifier:check.modifier,dc:check.dc}};
+ const dubious=recall&&hotspot.isSecret===true&&degree==='failure'&&ownsLowLevelSource(check.actor,'feats:1Bt7uCW2WI4sM84P',1,'Skill');
+ const context=hotspot.checkAction==='recall-knowledge-creature'&&hotspot.isSecret===true?hotspot.creatureRecall:undefined;
+ const creature=context?publishedRecallSubject(context.sourceId):undefined;
+ const falseFact=context&&creature&&(dubious||degree==='criticalFailure')?borrowFalseCreatureFact(creature,context.question):undefined;
+ let facts=hotspot.dubiousFacts;
+ if(dubious&&falseFact&&creature&&context){
+  const truth=buildTrueAnswer(creature,context.question,false).text;
+  // A separate secret die chooses order, even for a fixed Assurance check.
+  facts=roll(20)<=10?[truth,falseFact.text]:[falseFact.text,truth];
+ }
+ const pair=dubious&&Array.isArray(facts)&&facts.length===2&&facts.every(f=>typeof f==='string'&&f.trim())&&facts[0].trim()!==facts[1].trim();
+ return {succeeded,narrative:pair?'You recall two conflicting possibilities; you cannot tell which is correct: '+facts!.join(' / '):degree==='criticalFailure'&&falseFact?falseFact.text:outcome,check:{natural:result.natural,total:result.total,degree,modifier:check.modifier,dc:check.dc}};
 }
 /** One shared immediate secret Recall Knowledge check after an authored activity.
  * The author supplies an appropriate skill and actual clue; no invented knowledge. */

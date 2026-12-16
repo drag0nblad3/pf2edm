@@ -1,5 +1,5 @@
 import type { SkillKey, PfsFaction, RangerTerrain } from './core';
-import type { CombatEncounterData } from './combat';
+import type { CombatEncounterData, RecallQuestionKey } from './combat';
 
 // ---------- Role-Play Choices, Character Notes & Reflection ----------
 
@@ -362,6 +362,8 @@ export interface ExplorationHotspot {
   wildlifeFollowUp?: ExplorationHotspot['forensicFollowUp'];
   /** Unordered authored pair, one true and one false; no truth marker is shown. */
   dubiousFacts?: readonly [string,string];
+  /** Explicit published subject and question for generated creature misinformation. */
+  creatureRecall?: {sourceId:string;question:RecallQuestionKey};
   /** A deliberately authored Animal Empathy opportunity. Requests must be
    * very simple and the scene must establish that the animal will hear it. */
   animalEmpathy?: {action:'make-impression'|'simple-request';minutes:number};
