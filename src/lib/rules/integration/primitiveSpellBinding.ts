@@ -170,14 +170,14 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  },g.nowSeconds);
  const predicate=nativePrimitivePredicate(lookup,(state,origin,recipient,actionId,source)=>{
   const actor=state.find(a=>a.id===recipient),caster=state.find(a=>a.id===origin);
+ if(!(profile.vitality||profile.area)||!actor||!caster||!eligible(state,origin,recipient))return;
   // For single-recipient Heal/Harm, select exactly one branch using the
   // same polarity admission as targeting. Area and non-vitality facts retain
   // actual physiology; do not turn the Oracle into an undead creature.
   const mode=profile.vitality&&!profile.emanation?vitalityRecipientMode(profile.vitality.energy,actor,actor.side===caster.side):undefined;
   const living=mode?mode==='heal'?(profile.vitality!.energy==='vitality'):(profile.vitality!.energy==='void'):isLiving(actor);
   const undead=mode?mode==='heal'?(profile.vitality!.energy==='void'):(profile.vitality!.energy==='vitality'):receivesVoidHealing(actor);
-  if(!(profile.vitality||profile.area)||!actor||!caster||!eligible(state,origin,recipient))return;
-  return {context:{actorId:origin,targetIds:[recipient],actionId,source,traits:{},options:[],facts:{'composition:recipient-id':recipient,'composition:recipient-living':living,...(profile.row.areaBreathingOnly===true&&recipientBreathing(actor)!==undefined?{'composition:recipient-breathes':recipientBreathing(actor)!}:{}),'composition:recipient-undead':undead,...(Array.isArray(actor.traits)?{'composition:recipient-undead-trait':actor.traits.some(t=>t.toLowerCase()==='undead')}:{}),'composition:recipient-willing':actor.side===caster.side}},selectors:[],knownOptions:[],completeTraits:[]};
+   return {context:{actorId:origin,targetIds:[recipient],actionId,source,traits:{},options:[],facts:{'composition:recipient-id':recipient,'composition:recipient-living':living,...(profile.row.areaBreathingOnly===true&&recipientBreathing(actor)!==undefined?{'composition:recipient-breathes':recipientBreathing(actor)!}:{}),'composition:recipient-undead':undead,...(Array.isArray(actor.traits)?{'composition:recipient-undead-trait':actor.traits.some(t=>t.toLowerCase()==='undead')}:{}),'composition:recipient-willing':actor.side===caster.side}},selectors:[],knownOptions:[],completeTraits:[]};
  });
  const movement=nativePrimitiveForcedMovement(lookup,eligible,g,!!profile.area);
  const temporaryHp=nativePrimitiveTemporaryHp(lookup,eligible);

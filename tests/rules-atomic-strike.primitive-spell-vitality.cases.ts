@@ -216,6 +216,7 @@ for(const name of ['Heal','Harm']){
 }
 
 import {canReceiveVitalDamage,vitalityEffectMode,isLiving,receivesVoidHealing} from '../src/lib/spellEffects';
+import {resolveCombatDamageMitigation} from '../src/lib/rules/integration/combatDamageMitigation';
 import {raiseCursebound,refocusCursebound} from '../src/lib/oracleClass';
 // Living Death is a damage-eligibility exception, not a physiology mutation.
 {
@@ -234,7 +235,8 @@ import {raiseCursebound,refocusCursebound} from '../src/lib/oracleClass';
  const undead={...cursed,traits:['undead'],voidHealing:true};
  assert.equal(vitalityEffectMode('void',undead,true),'heal');
  assert.equal(vitalityEffectMode('void',undead,false),'damage');
- assert.equal(resolveDamagePackets(cursed,[{type:'vitality',amount:4}]).total,6);
+ // The curse's weakness and suppression are applied by the combat mitigation owner.
+ assert.equal(resolveCombatDamageMitigation([cursed],cursed,{targetId:cursed.id,rawDamage:4,damageType:'vitality'}).total,6);
  for(const name of ['Heal','Vitality Lash'] as const){
   const spell=resolvePrimitiveSpell(name,name==='Heal'?1:0,'divine',1);
   const caster={...spellHero,level:1,heroPoints:0,spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:25,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
