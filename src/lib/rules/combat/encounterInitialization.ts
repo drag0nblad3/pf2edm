@@ -34,6 +34,7 @@ import { projectHeritageDiehard } from '../integration/ancestryAuthority';
 import { characterAncestryResistances } from '../../ancestryHeritageRules';
 import {restoreMonsterHunterRewards} from '../integration/monsterHunter';
 import { spawnEncounterEnemies, applyPostSpawnExploration, finalizeEncounterInitiative } from './encounterEnemies';
+import {settleOpeningDemoralize} from '../integration/openingDemoralize';
 import { resolveChampionCause } from '../progression/champion';
 import {expectedDiehardAcquisitions,deathThreshold} from '../integration/dyingState';
 import { expectedEidolonWeaponLinks, refreshEidolonWeaponLinks } from '../imports/eidolonWeaponLink';
@@ -512,6 +513,7 @@ export function initializeEncounterWithExploration(
   combatants=applyEncounterOracularWarning(combatants,party,explorationLogs);
   combatants=applyAurochsOpeningInitiative(combatants,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],explorationLogs);
 
+  combatants=settleOpeningDemoralize(combatants,tileMap,d20,explorationLogs);
   combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap)),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
   return { combatants:projectEncounterAquaticPhysiology(refreshEidolonWeaponLinks(mountedDeployment(combatants,party,encounter,tileMap)),party,tileMap), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };
 }
