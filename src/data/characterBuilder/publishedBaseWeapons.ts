@@ -8,7 +8,7 @@ import type {WeaponCatalogItem} from './types';
 // Do not admit special loading, free-hand, non-shield attachment, or dual-mode thrown
 // profiles until their ordinary player acquisition works. Ranged-only throws
 // with Reload 0 and no independent stock use the campaign unlimited-throw policy.
-const ordinaryTraits=/^(agile|finesse|monk|nonlethal|forceful|sweep|backswing|backstabber|reach|trip|shove|disarm|grapple|parry|propulsive|deadly-d(?:4|6|8|10|12)|fatal-d(?:8|10|12)|two-hand-d(?:6|8|10|12)|versatile-[bps]|thrown|concussive|kickback|twin|attached-to-shield)$/;
+const ordinaryTraits=/^(agile|finesse|monk|nonlethal|forceful|sweep|backswing|backstabber|reach|trip|shove|disarm|grapple|parry|propulsive|deadly-d(?:4|6|8|10|12)|fatal-d(?:8|10|12)|two-hand-d(?:6|8|10|12)|versatile-[bps]|thrown|concussive|kickback|twin|jousting-d(?:4|6|8|10|12)|attached-to-shield)$/;
 const groups:readonly WeaponGroup[]=['axe','bow','brawling','club','crossbow','dart','firearm','flail','hammer','knife','pick','polearm','sling','spear','sword','shield'];
 function projectBaseWeapon(record:EquipmentRecord,allowUncommon:boolean):WeaponCatalogItem|undefined {
  const {damage,runes,material,splashDamage,bonusDamage}=record.stats as {
@@ -35,6 +35,7 @@ function projectBaseWeapon(record:EquipmentRecord,allowUncommon:boolean):WeaponC
  const attached=record.t.includes('attached-to-shield');
  const concussive=record.t.includes('concussive');
  const kickback=record.t.includes('kickback');
+ if(record.t.some(t=>t.startsWith('jousting-'))&&(range!==undefined||record.usage!=='held-in-two-hands'||reload!==0))return;
  if(record.t.includes('twin')&&(range!==undefined||record.usage!=='held-in-one-hand'||reload!==0))return;
  if(attached&&(record.group!=='shield'||range!==undefined||record.usage!=='held-in-one-hand')||record.group==='shield'&&!attached)return;
  if(concussive&&(range===undefined||!['piercing','bludgeoning'].includes(damage.damageType??'')))return;
