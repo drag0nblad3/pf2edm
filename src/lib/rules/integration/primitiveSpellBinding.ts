@@ -57,7 +57,7 @@ export {primitiveEmanationTargets,primitiveLinkedRecipient} from './primitiveSpe
 import {hasLegacyDynamicEffects} from './combatReadProjection';
 import {nativeRegenerationIssue} from './nativeRegenerationAuthority';
 import {unresolvedDamageReaction} from './damageReactionEligibility';
-import {sorcerousPotency,vitalityRecipientMode,isLiving,receivesVoidHealing,vitalSpellDice} from '../../spellEffects';
+import {sorcerousPotency,vitalityRecipientMode,isLiving,receivesVoidHealing,vitalSpellDice,canReceiveVitalDamage} from '../../spellEffects';
 import {witchConditionValue} from './witchHexEffects';
 import {psycheDamageBonus} from './psychicPsyche';
 import {saveResponsePossible} from './nativeSaveResponses';
@@ -101,9 +101,9 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  if(spell.itemActivation?.recipient==='bearer'&&target.id!==caster.id)return 'The activated item affects only its bearer';
  if(caster.side!=='pc'||(profile.vitality?vitalityRecipientMode(profile.vitality.energy,target,target.side===caster.side,profile.emanation)==='none':profile.area?false:profile.row.target==='enemy'?target.side!=='enemy'||caster.id===target.id:target.side!=='pc')||!profile.linkedRecipient&&!profile.emanation&&!profile.area&&caster.id!==target.id&&!deliveryId&&!validateSpellPoint(caster,target,profile.rangeFt,g.encounter,g.tileMap).ok)return 'Invalid primitive spell target';
  if('livingRecipientOnly' in profile.row&&profile.row.livingRecipientOnly===true&&!isLiving(target))return 'Requires living recipient for the implemented spell profile';
- if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!receivesVoidHealing(target))return 'Requires undead or void-healing recipient';
+ if(profile.row.targetText==='1 creature that is undead or otherwise has void healing'&&!(spell.damageType==='vitality'?canReceiveVitalDamage('vitality',target):receivesVoidHealing(target)))return 'Requires undead or void-healing recipient';
  if(['1 willing undead creature','1 undead creature'].includes(profile.row.targetText)&&!target.traits?.some(t=>t.toLowerCase()==='undead'))return 'Requires undead recipient';
- if(('actionTargets' in profile.row&&profile.row.actionTargets||['1 living creature','1 willing living creature'].includes(profile.row.targetText))&&!isLiving(target))return 'Requires living recipient';
+ if(('actionTargets' in profile.row&&profile.row.actionTargets||['1 living creature','1 willing living creature'].includes(profile.row.targetText))&&!isLiving(target)&&!(profile.row.target==='enemy'&&profile.row.targetText==='1 living creature'&&spell.damageType==='void'&&canReceiveVitalDamage('void',target)))return 'Requires living recipient';
  // Companions, familiars, eidolons, mounts and riders are ordinary casters and recipients; shared
  // Hit Points take one effect once in the damage owner, and a rider's Reflex penalty is a statistic.
  if(target.mergedFamiliar)return 'Linked actors not migrated';
@@ -170,9 +170,14 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  },g.nowSeconds);
  const predicate=nativePrimitivePredicate(lookup,(state,origin,recipient,actionId,source)=>{
   const actor=state.find(a=>a.id===recipient),caster=state.find(a=>a.id===origin);
-  // Physiology facts gate vitality spells and reviewed living-only areas.
+  // For single-recipient Heal/Harm, select exactly one branch using the
+  // same polarity admission as targeting. Area and non-vitality facts retain
+  // actual physiology; do not turn the Oracle into an undead creature.
+  const mode=profile.vitality&&!profile.emanation?vitalityRecipientMode(profile.vitality.energy,actor,actor.side===caster.side):undefined;
+  const living=mode?mode==='heal'?(profile.vitality!.energy==='vitality'):(profile.vitality!.energy==='void'):isLiving(actor);
+  const undead=mode?mode==='heal'?(profile.vitality!.energy==='void'):(profile.vitality!.energy==='vitality'):receivesVoidHealing(actor);
   if(!(profile.vitality||profile.area)||!actor||!caster||!eligible(state,origin,recipient))return;
-  return {context:{actorId:origin,targetIds:[recipient],actionId,source,traits:{},options:[],facts:{'composition:recipient-id':recipient,'composition:recipient-living':isLiving(actor),...(profile.row.areaBreathingOnly===true&&recipientBreathing(actor)!==undefined?{'composition:recipient-breathes':recipientBreathing(actor)!}:{}),'composition:recipient-undead':receivesVoidHealing(actor),...(Array.isArray(actor.traits)?{'composition:recipient-undead-trait':actor.traits.some(t=>t.toLowerCase()==='undead')}:{}),'composition:recipient-willing':actor.side===caster.side}},selectors:[],knownOptions:[],completeTraits:[]};
+  return {context:{actorId:origin,targetIds:[recipient],actionId,source,traits:{},options:[],facts:{'composition:recipient-id':recipient,'composition:recipient-living':living,...(profile.row.areaBreathingOnly===true&&recipientBreathing(actor)!==undefined?{'composition:recipient-breathes':recipientBreathing(actor)!}:{}),'composition:recipient-undead':undead,...(Array.isArray(actor.traits)?{'composition:recipient-undead-trait':actor.traits.some(t=>t.toLowerCase()==='undead')}:{}),'composition:recipient-willing':actor.side===caster.side}},selectors:[],knownOptions:[],completeTraits:[]};
  });
  const movement=nativePrimitiveForcedMovement(lookup,eligible,g,!!profile.area);
  const temporaryHp=nativePrimitiveTemporaryHp(lookup,eligible);
