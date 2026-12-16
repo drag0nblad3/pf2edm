@@ -250,12 +250,19 @@ export function harmlesslyCuteInitiativeModifier(actor:AncestryActor,skill:strin
  return ownsAncestryFeat(actor,'leshy','Harmlessly Cute')&&normalizeRulesName(skill)==='deception'?{source:'Harmlessly Cute',type:'circumstance',value:1}:undefined;
 }
 
-/** Ambush Awareness owns the encounter tie priority independently of the
- * compiled Perception initiative bonus. It never changes a rolled total. */
-export function ambushAwarenessTiePriority(actor:AncestryActor):boolean{
- return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&ancestryIdentity(actor.playerAncestry??'')==='goloma'&&
- (ownedFixedAncestrySource(actor.feats??[],actor.level??0,{feat:'Ambush Awareness',sourceId:'feats:7w8O3g3KM1HCDBSL'},'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=5;
+/** Initiative tie priority is independent of the compiled Perception
+ * initiative bonus and never changes a rolled total. */
+const initiativeTieGrants=[
+ {feat:'Ambush Awareness',sourceId:'feats:7w8O3g3KM1HCDBSL',trait:'goloma',minimumLevel:5},
+ {feat:'Elven Instincts',sourceId:'feats:4M36jGbeSDfZFM38',trait:'elf',minimumLevel:5},
+] as const;
+export function ancestryInitiativeTiePriority(actor:AncestryActor):boolean{
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.sourceCharacterId&&!!actor.playerAncestry&&
+ initiativeTieGrants.some(row=>matchesAncestryFeat([row.trait],actor.playerAncestry!,actor.playerHeritage??'')&&
+ (ownedFixedAncestrySource(actor.feats??[],actor.level??0,row,'7d3884d3ef447afbb4434ec4d0802cceaa615ac7')?.level??0)>=row.minimumLevel);
 }
+// Compatibility export for existing callers; all tie grants share the owner.
+export const ambushAwarenessTiePriority=ancestryInitiativeTiePriority;
 
 /** Scoped versatile feat save candidates; caller provides actual save/effect traits. */
 export function versatileFeatSaveModifiers(actor:AncestryActor,save:'fortitude'|'reflex'|'will',traits?:readonly string[]):NumericModifier[]{
