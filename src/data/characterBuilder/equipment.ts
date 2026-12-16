@@ -1,5 +1,6 @@
 import type { WeaponCatalogItem, ArmorCatalogItem, ShieldCatalogItem } from './types';
 import {additionalBaseWeapons} from './publishedBaseWeapons';
+import {lookupEquipmentSourceMechanics,mundaneArmorRecord,resolveEquipmentReference,searchEquipment} from '../../lib/equipmentCompendium';
 
 const LEGACY_WEAPON_CATALOG: WeaponCatalogItem[] = [
   { id: 'shield_boss', category:'martial', name:'Shield Boss', group:'shield', die:6, damageType:'bludgeoning', isRanged:false, reachFt:5, reload:0, traits:['Attached to Shield'], hands:1 },
@@ -34,7 +35,7 @@ const LEGACY_WEAPON_CATALOG: WeaponCatalogItem[] = [
 // Preserve existing draft IDs and add source-backed mundane choices automatically.
 export const WEAPON_CATALOG:WeaponCatalogItem[]=[...LEGACY_WEAPON_CATALOG,...additionalBaseWeapons(LEGACY_WEAPON_CATALOG)];
 
-export const ARMOR_CATALOG: ArmorCatalogItem[] = [
+const LEGACY_ARMOR_CATALOG: ArmorCatalogItem[] = [
   { id: 'unarmored', name: 'Unarmored', category: 'unarmored', acBonus: 0, dexCap: 10 },
   { id: 'explorers_clothing', name: "Explorer's Clothing", category: 'unarmored', acBonus: 0, dexCap: 5 },
   { id:'padded_armor', name:'Padded Armor', category:'light', acBonus:1, dexCap:3 },
@@ -47,6 +48,35 @@ export const ARMOR_CATALOG: ArmorCatalogItem[] = [
   { id: 'half_plate', name: 'Half Plate', category: 'heavy', acBonus: 5, dexCap: 1 },
   { id: 'full_plate', name: 'Full Plate', category: 'heavy', acBonus: 6, dexCap: 0 },
 ];
+
+// Project the ordinary physical defense of low-level common base suits using
+// the existing AC, armor-check, Speed and inventory/rune ownership contracts.
+// Unsupported special armor traits stay out of starting choices. Comfort's
+// overnight benefit and bundled undercoats/gauntlets are not claimed here.
+const ordinaryArmorTraits=new Set(['comfort','flexible','noisy','bulwark']);
+function additionalBaseArmor(existing:readonly ArmorCatalogItem[]):ArmorCatalogItem[]{
+ const nameKey=(name:string)=>name.toLowerCase().replace(/ armor$/,'');
+ const ids=new Set(existing.map(a=>a.id)),names=new Set(existing.map(a=>nameKey(a.name)));
+ const result:ArmorCatalogItem[]=[];
+ for(const record of searchEquipment({type:'armor',maxLevel:1,commonOnly:true})){
+  if(record.license!=='ORC'||!record.baseItem||!record.t.every(t=>ordinaryArmorTraits.has(t)))continue;
+  const armor=mundaneArmorRecord(record),source=lookupEquipmentSourceMechanics(record.id);
+  if(!armor||!source||!Array.isArray(source.system.rules)||source.system.rules.length)continue;
+  // Splint mail has the same bundled undercoat/gauntlets as existing plate.
+  // Admit its ordinary defense, not automatic acquisition of those pieces.
+  if(source.sourceReferences?.length&&record.baseItem!=='splint-mail')continue;
+  if(resolveEquipmentReference(undefined,[record.n],'armor')?.id!==record.id)continue;
+  const {checkPenalty,speedPenalty,strength}=record.stats;
+  if(typeof checkPenalty!=='number'||!Number.isSafeInteger(checkPenalty)||checkPenalty>0||
+     typeof speedPenalty!=='number'||!Number.isSafeInteger(speedPenalty)||speedPenalty>0||
+     typeof strength!=='number'||!Number.isSafeInteger(strength))continue;
+  if(ids.has(record.baseItem)||names.has(nameKey(record.n)))continue;
+  ids.add(record.baseItem);names.add(nameKey(record.n));
+  result.push({...armor,id:record.baseItem});
+ }
+ return result;
+}
+export const ARMOR_CATALOG:ArmorCatalogItem[]=[...LEGACY_ARMOR_CATALOG,...additionalBaseArmor(LEGACY_ARMOR_CATALOG)];
 
 export const SHIELD_CATALOG: ShieldCatalogItem[] = [
   { id: 'none', name: 'No Shield', acBonus: 0, hardness: 0, maxHp: 0 },

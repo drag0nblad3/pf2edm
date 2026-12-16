@@ -342,3 +342,32 @@ for(const name of ['Elven Curve Blade','Gnome Hooked Hammer','Horsechopper','Orc
 }
 assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName('Maul-spade')!),undefined);
 assert.equal(acquiredPublishedBaseWeapon(lookupEquipmentByName('Thunder Sling')!),undefined);
+
+// Ordinary source-backed base armor uses the same character and inventory paths.
+import {ARMOR_CATALOG} from '../src/data/characterBuilder/equipment';
+import {createRecommendedDraft} from '../src/lib/characterBuilderDefaults';
+import {buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
+import {mundaneArmorRecord} from '../src/lib/equipmentCompendium';
+assert.equal(new Set(ARMOR_CATALOG.map(a=>a.id)).size,ARMOR_CATALOG.length);
+for(const name of ['Chain Mail','Gi','Kilted Breastplate','Lattice Armor','Quilted Armor','Wooden Breastplate','Splint Mail']){
+ const entry=ARMOR_CATALOG.find(a=>a.name===name)!;
+ assert.ok(entry,name);
+ const source=resolveEquipmentReference(undefined,[name],'armor')!;
+ assert.ok(source,name);
+ const facts=mundaneArmorRecord(source)!;
+ assert.deepEqual(entry,{...facts,id:source.baseItem});
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Fighter',1),name:'Armor probe',armorId:entry.id});
+ const item=verifiedWornRuneCarrier(pc)!;
+ assert.equal(item?.equipmentSourceId,source.id,name);
+ assert.deepEqual(item.armorRunes,{potency:0,resilient:0});
+ const rank=pc.sheetDetails!.proficiencies!.armor![entry.category];
+ assert.equal(pc.ac,10+Math.min(pc.attributes.dex,entry.dexCap)+entry.acBonus+(rank>0?pc.level+rank:0));
+ if(entry.category!=='unarmored')assert.equal(nativeArmorCheckProfile(pc)?.sourceId,source.id);
+ const stowed=setInventoryItemCarryState(pc,item.id,'stowed');
+ assert.ok(stowed.ok,name);
+ const reworn=setInventoryItemCarryState(stowed.sheet,item.id,'worn');
+ assert.ok(reworn.ok,name);
+ assert.equal(reworn.sheet.ac,pc.ac,name);
+}
+assert.ok(!ARMOR_CATALOG.some(a=>['Light Barding','Scroll Robes','Coral Armor','Bastion Plate'].includes(a.name)));
+console.log('Ordinary source-backed base armor builder and inventory regressions passed');
