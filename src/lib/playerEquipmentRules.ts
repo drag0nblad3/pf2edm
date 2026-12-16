@@ -5,7 +5,8 @@ import {mutagenWeaponAvailable} from './rules/integration/mutagenWeapons';
 import {lightHandCount} from './rules/integration/illumination';
 import type { Combatant, WeaponAttack } from '../types/pf2e';
 import {weaponUsageHands,weaponAttachedToShield} from './weaponEquipmentFacts';
-import {lookupEquipment} from './equipmentCompendium';
+import {lookupEquipment,lookupEquipmentSourceMechanics} from './equipmentCompendium';
+import {recordedActorAttribute} from './rules/combat/actorAttributes';
 import {collectShieldWeaponAdjustments} from './rules/integration/equipmentModeState';
 import {bestialWeaponAvailable} from './rules/integration/bestialRage';
 import {ammunitionThaumaturgy} from './rules/integration/thaumaturge';
@@ -26,6 +27,28 @@ export function everstandGrip(actor:Pick<Combatant,'stanceState'|'shieldHeld'>):
 }
 export function effectiveShieldHardness(actor:Pick<Combatant,'stanceState'|'shieldHeld'|'shield'>):number{
  return (actor.shield?.hardness??0)+(actor.shield&&everstandGrip(actor)?2:0);
+}
+/** Source-owned shield facts stay separate from the current HP and runes. */
+function heldShieldSource(actor:Pick<Combatant,'shield'|'shieldHeld'>){
+ const shield=actor.shield;
+ const source=shield?.equipmentSourceId?lookupEquipment(shield.equipmentSourceId):undefined;
+ return actor.shieldHeld!==false&&source?.type==='shield'&&source.n===shield?.name?source:undefined;
+}
+export function heldShieldSpeedPenalty(actor:Pick<Combatant,'shield'|'shieldHeld'>):number{
+ const value=heldShieldSource(actor)?.stats.speedPenalty;
+ return typeof value==='number'&&Number.isSafeInteger(value)&&value<0?value:0;
+}
+export function raiseShieldActionCost(actor:Pick<Combatant,'shield'|'shieldHeld'|'side'|'playerAttributes'|'enemyAttributes'>):1|2{
+ const hefty=heldShieldSource(actor)?.t.map(t=>/^hefty-(\d+)$/.exec(t)).find(Boolean);
+ return hefty&&(recordedActorAttribute(actor,'str')??-Infinity)<Number(hefty[1])?2:1;
+}
+/** A raised physical shield that explicitly grants greater AC with Take Cover.
+ * This is an AC bonus, not independent terrain cover for Reflex or Hide. */
+export function shieldTakeCoverAC(actor:Pick<Combatant,'shield'|'shieldHeld'|'conditions'>):number{
+ const source=heldShieldSource(actor),shield=actor.shield;
+ if(!source||!shield||shield.currentHp<=(shield.brokenThreshold??Math.floor(shield.maxHp/2))||
+   !actor.conditions.some(c=>c.name==='Shield Raised')||!actor.conditions.some(c=>c.name==='Taking Cover'))return 0;
+ return lookupEquipmentSourceMechanics(source.id)?.sourceReferences?.includes('@UUID[Compendium.pf2e.actionspf2e.Item.Take Cover]')?4:0;
 }
 /** Deflecting is a contextual Hardness modifier, not a permanent shield stat.
  * The shared Strike damage window supplies the actual attack damage type and

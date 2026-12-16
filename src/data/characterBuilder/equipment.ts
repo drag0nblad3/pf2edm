@@ -83,18 +83,23 @@ const LEGACY_SHIELD_CATALOG: ShieldCatalogItem[] = [
   { id: 'buckler', name: 'Buckler', acBonus: 1, hardness: 3, maxHp: 6 },
   { id: 'wooden_shield', name: 'Wooden Shield', acBonus: 2, hardness: 3, maxHp: 12 },
   { id: 'steel_shield', name: 'Steel Shield', acBonus: 2, hardness: 5, maxHp: 20 },
-  { id: 'tower_shield', name: 'Tower Shield', acBonus: 2, hardness: 5, maxHp: 20 },
+  { id: 'tower_shield', sourceId:'equipment:ltundBNFAnP7bgPr', name: 'Tower Shield', acBonus: 2, hardness: 5, maxHp: 20 },
 ];
 
 // Ordinary hand-held shields, including the shared Deflecting block trait.
-// Other specialized traits and held Speed penalties remain gated.
+// Hefty and shield Take Cover use the same source-bound physical facts.
+// Other specialized traits remain gated.
 function additionalBaseShields(existing:readonly ShieldCatalogItem[]):ShieldCatalogItem[]{
  const ids=new Set(existing.map(s=>s.id)),names=new Set(existing.map(s=>s.name.toLowerCase()));
  const result:ShieldCatalogItem[]=[];
- for(const record of searchEquipment({type:'shield',maxLevel:0,commonOnly:true})){
+ for(const record of searchEquipment({type:'shield',maxLevel:1,commonOnly:true})){
   const {acBonus,hardness,hp,runes,material,speedPenalty}=record.stats as {acBonus?:number;hardness?:number;hp?:{max?:number};runes?:{reinforcing?:number};material?:{grade?:unknown;type?:unknown};speedPenalty?:number};
   const source=lookupEquipmentSourceMechanics(record.id);
-  if(record.license!=='ORC'||!record.baseItem||!record.t.every(t=>['deflecting-bludgeoning','deflecting-slashing','deflecting-physical-ranged'].includes(t))||speedPenalty!==0||runes?.reinforcing!==0||material?.grade!=null||material?.type!=null||!source||!Array.isArray(source.system.rules)||source.system.rules.length||source.sourceReferences?.length)continue;
+  const cover=source?.sourceReferences?.length===1&&source.sourceReferences[0]==='@UUID[Compendium.pf2e.actionspf2e.Item.Take Cover]';
+  const hefty=record.t.length===1&&/^hefty-\d+$/.test(record.t[0]);
+  const ordinary=record.l===0&&record.t.every(t=>['deflecting-bludgeoning','deflecting-slashing','deflecting-physical-ranged'].includes(t))&&speedPenalty===0&&!source?.sourceReferences?.length;
+  const heavy=hefty&&cover&&typeof speedPenalty==='number'&&Number.isSafeInteger(speedPenalty)&&speedPenalty<0;
+  if(record.license!=='ORC'||!record.baseItem||!ordinary&&!heavy||runes?.reinforcing!==0||material?.grade!=null||material?.type!=null||!source||!Array.isArray(source.system.rules)||source.system.rules.length)continue;
   if(typeof acBonus!=='number'||!Number.isSafeInteger(acBonus)||acBonus<=0||typeof hardness!=='number'||!Number.isSafeInteger(hardness)||hardness<0||typeof hp?.max!=='number'||!Number.isSafeInteger(hp.max)||hp.max<=0)continue;
   if(resolveEquipmentReference(undefined,[record.n],'shield')?.id!==record.id||ids.has(record.baseItem)||names.has(record.n.toLowerCase()))continue;
   ids.add(record.baseItem);names.add(record.n.toLowerCase());result.push({id:record.baseItem,sourceId:record.id,name:record.n,acBonus,hardness,maxHp:hp.max});

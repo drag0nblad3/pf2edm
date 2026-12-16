@@ -28,7 +28,7 @@ import { ancestrySpeedPenalties, verySneakyMaxDistance } from '../../ancestryFea
 import { adjustedSpeed,conditionSpeedModifiers } from '../effects/movement';
 import {impalementSpeedModifiers} from '../integration/impalement';
 import {conditionOwnedSpeedModifiers} from '../integration/conditionDependencies';
-import { panacheSpeedBonus } from '../../playerRules';
+import { panacheSpeedBonus,heldShieldSpeedPenalty } from '../../playerRules';
 import { panacheSpeed } from '../integration/dedicationCombatEffects';
 import { hasCondition, getConditionValue } from './conditionState';
 import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint, diagonalSteps } from './gridGeometry';
@@ -126,7 +126,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const speedPenalties=stacked.trace.filter(t=>t.applied&&t.modifier.value<0).map(t=>-t.modifier.value);
   const speed=adjustedSpeed(baseSpeed,speedBonuses
     +(activeClassStance(actor)==='Mountain Stance'||alternate===undefined?Math.min(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0)
-    -ancestrySpeedPenalties(actor,[...conditionPenalties,...speedPenalties,Math.max(getConditionValue(actor,'Fling Magic (Cold)'),getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
+    -ancestrySpeedPenalties(actor,[...conditionPenalties,...speedPenalties,...(alternate===undefined&&!isFlying?[-heldShieldSpeedPenalty(actor)]:[]),Math.max(getConditionValue(actor,'Fling Magic (Cold)'),getConditionValue(actor,'Chilling Spray'),getConditionValue(actor,'Frost Vial'),...actor.conditions.filter(c=>c.name==='Clinging Ice').map(c=>c.value??0))]));
   if(speed===0||mode==='crawl'&&crawlDistance(actor,speed)===0)return derivedSpeed??0;
   const maxCost =
     mode === 'crawl' ? crawlDistance(actor,speed) : mode === 'step'
