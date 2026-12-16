@@ -1,4 +1,5 @@
-import type {Combatant,GridTile} from '../../../types/pf2e';
+import type {Combatant,GridTile,WeaponAttack} from '../../../types/pf2e';
+import {lookupEquipment} from '../../equipmentCompendium';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
 import {ownsFirstThresholdJunction} from './kineticistJunctions';
@@ -14,6 +15,34 @@ export function kineticAuraContains(owner:Combatant,target:Combatant,tiles:Map<s
  return !owner.defeated&&owner.currentHp>0&&owner.kineticAuraActive&&!owner.conditions.some(c=>c.name==='Unconscious')&&
  ownsFirstThresholdJunction(owner,element,'aura')&&!target.defeated&&!target.mergedFamiliar&&
  (owner.id===target.id||creatureDistanceFt(owner,target)<=10&&!checkCreatureLine(owner,target,tiles).blocked);
+}
+const metals=new Set(['metal','iron','steel','adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','siccatite','abysium','inubrix','noqual']);
+const materialKey=(v:unknown)=>typeof v==='string'?v.trim().toLowerCase().replace(/\s+/g,'-'):'';
+function explicitMetalMaterial(material:unknown){return metals.has(materialKey(typeof material==='object'&&material!==null?(material as {type?:unknown}).type:material));}
+export function metalAuraWeapon(weapon:WeaponAttack):boolean{
+ if(weapon.weaponCategory==='unarmed'||weapon.traits.some(t=>materialKey(t)==='unarmed'))return false;
+ if(weapon.traits.some(t=>materialKey(t)==='metal')||weapon.damageSourceInventory?.materials?.some(explicitMetalMaterial))return true;
+ const record=weapon.equipmentSourceId?lookupEquipment(weapon.equipmentSourceId):undefined;
+ return record?.type==='weapon'&&(record.t.includes('metal')||explicitMetalMaterial(record.stats.material));
+}
+function metalAuraArmor(target:Combatant):boolean{
+ if(target.traits?.some(t=>materialKey(t)==='metal'))return true;
+ const armor=target.armorCheck?.sourceId?lookupEquipment(target.armorCheck.sourceId):undefined;
+ if(!armor||armor.type!=='armor'||target.wearingArmor===false)return false;
+ const material=armor.stats.material;
+ // Chain and plate are published armor groups made from metal unless the
+ // actual material is explicitly replaced. Unknown armor is not guessed.
+ return explicitMetalMaterial(material)||armor.t.includes('metal')||
+ (!materialKey(typeof material==='object'&&material!==null?(material as {type?:unknown}).type:material)&&['chain','plate'].includes(armor.group??''));
+}
+function metalAuraPenalty(actor:Combatant,state:readonly Combatant[],tiles:Map<string,GridTile>):NumericModifier[]{
+ return state.some(owner=>owner.side!==actor.side&&kineticAuraContains(owner,actor,tiles,'metal'))?[{source:'class-features:21JjdNW0RQ2LfaH3:metal-aura',type:'status',value:-1}]:[];
+}
+export function metalAuraACModifiers(actor:Combatant,state:readonly Combatant[],tiles:Map<string,GridTile>):NumericModifier[]{
+ return metalAuraArmor(actor)?metalAuraPenalty(actor,state,tiles):[];
+}
+export function metalAuraAttackModifiers(actor:Combatant,weapon:WeaponAttack,state:readonly Combatant[],tiles:Map<string,GridTile>):NumericModifier[]{
+ return metalAuraWeapon(weapon)?metalAuraPenalty(actor,state,tiles):[];
 }
 export function kineticAuraDamageDefenses(state:readonly Combatant[],target:Combatant,source:Combatant|undefined,context:DamageSourceContext|undefined,tiles:Map<string,GridTile>,direct:boolean){
  const traits=new Set(context?.directEffectTraits?.map(t=>t.trim().toLowerCase())??[]);
