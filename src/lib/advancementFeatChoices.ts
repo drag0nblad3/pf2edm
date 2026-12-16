@@ -17,7 +17,7 @@ import featLinks from '../data/compendium/feats-source-links.json';
 import {isDniFeat} from './compendium/contentDni';
 import {reviewedActionDedication,reviewedScoutDedication,reviewedMartialArtist,reviewedSentinelDedication} from './rules/imports/archetypeGrants';
 import {reviewedRecoveryDedication,ownsMedicDedication} from './rules/imports/archetypeRecovery';
-import {actionDedicationContext,applyArchetypeWeaponAcquisition,reviewedWeaponDedication,reviewedLoreDedication,applyArchetypeLoreAcquisition,applyMartialArtistAcquisition,applyArchetypeArmorAcquisition,applyArchetypeFamiliarAcquisition} from './archetypeAdvancement';
+import {actionDedicationContext,applyArchetypeWeaponAcquisition,reviewedWeaponDedication,reviewedLoreDedication,applyArchetypeLoreAcquisition,applyMartialArtistAcquisition,applyArchetypeArmorAcquisition,applyArchetypeFamiliarAcquisition,reviewedCompanionDedication,isCompanionMaturityFeat,applyArchetypeMaturity} from './archetypeAdvancement';
 import type { CharacterSheet, ImportedFeat, ProficiencyRank } from '../types/pf2e';
 import { classAdvancementEntitlements, type ClassAdvancementEntitlements } from './characterSourceFacts';
 import { fitsRestrictedSkill, isSkillSlotFeat, skillFeatSlots } from './generalFeatSlots';
@@ -61,7 +61,7 @@ export function featNeedsSelection(feat:CompendiumFeat):boolean {
   // Sentinel's pinned ChoiceSet has mutually exclusive armor-rank predicates,
   // not an elective player choice. actionDedicationContext and settlement
   // reconstruct the unique legal grant from the acquisition-time ranks.
-  if(reviewedSentinelDedication(feat))return false;
+  if(reviewedSentinelDedication(feat)||feat.sourceId==='feats:4zaU3GlTGMNqLFS8'||isCompanionMaturityFeat(feat))return false;
   const rules=feat.sourceId?lookupArchivedFeatMechanics(feat.sourceId)?.system.rules:undefined;
   if(Array.isArray(rules)&&rules.some(rule=>rule&&typeof rule==='object'&&rule.key==='ChoiceSet'))return true;
   return /^(assurance|additional lore|skill training|adopted ancestry)$/i.test(feat.n)||
@@ -69,7 +69,7 @@ export function featNeedsSelection(feat:CompendiumFeat):boolean {
 }
 
 function supportedArchetypeFeat(feat:CompendiumFeat):boolean {
- return (!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat)||reviewedLoreDedication(feat)||reviewedMartialArtist(feat)||reviewedSentinelDedication(feat)||reviewedFocusDedication(feat)||reviewedCastingDedication(feat));
+ return (!/ dedication$/i.test(feat.n)||!!fixedSkillDedication(feat)||reviewedActionDedication(feat)||reviewedWeaponDedication(feat)||reviewedWrestlerDedication(feat)||reviewedScoutDedication(feat)||reviewedLoreDedication(feat)||reviewedMartialArtist(feat)||reviewedSentinelDedication(feat)||reviewedFocusDedication(feat)||reviewedCastingDedication(feat)||reviewedCompanionDedication(feat));
 }
 
 function fitsSlot(pc:CharacterSheet,slot:AdvancementFeatEntitlement,feat:CompendiumFeat,extra?:string):boolean {
@@ -137,9 +137,10 @@ export function advancementFeatCandidates(
       const preview={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:advancementSlotLabel(pc.level,slotIndex,slot)};
       if(!applyChosenArchetypeFocusGrant(pc,{...pc,feats:[...pc.feats,preview]},feat))return [];
     }
-    if(feat.sourceId==='feats:GByIIkeHN3JWkZIZ'||feat.sourceId==='feats:GIMHF8VV1KKjuQRE'){
+    if(feat.sourceId==='feats:GByIIkeHN3JWkZIZ'||feat.sourceId==='feats:GIMHF8VV1KKjuQRE'||feat.sourceId==='feats:4zaU3GlTGMNqLFS8'||isCompanionMaturityFeat(feat)){
       const preview={...classifyImportedFeat(feat.n,'Archetype',pc.level),slot:advancementSlotLabel(pc.level,slotIndex,slot)};
-      if(!applyArchetypeFamiliarAcquisition(pc,{...pc,feats:[...pc.feats,preview]},feat))return [];
+      const familiar=applyArchetypeFamiliarAcquisition(pc,{...pc,feats:[...pc.feats,preview]},feat);
+      if(!familiar||!applyArchetypeMaturity(pc,familiar,feat))return [];
     }
     const eligibilityContext=actionDedicationContext(pc,feat,ctx);
     if(!eligibilityContext)return [];
@@ -261,7 +262,8 @@ export function acquireAdvancementFeat(character:CharacterSheet,pick:Advancement
     const armorProjected=fistProjected&&(feat.sourceId===generalRankSources.armor?(nextArmor?reprojectVerifiedArmorRanks(fistProjected,{[nextArmor]:character.level>=13?4:2}):undefined):applyArchetypeArmorAcquisition(character,fistProjected,feat));
     const loreProjected=armorProjected&&applyArchetypeLoreAcquisition(character,armorProjected,feat);
     const familiarProjected=loreProjected&&applyArchetypeFamiliarAcquisition(character,loreProjected,feat);
-    const castingProjected=familiarProjected&&applyBasicLevelFourSpellcasting(character,familiarProjected,feat);
+    const matured=familiarProjected&&applyArchetypeMaturity(character,familiarProjected,feat);
+    const castingProjected=matured&&applyBasicLevelFourSpellcasting(character,matured,feat);
     const focusProjected=castingProjected&&applyFixedArchetypeFocusGrant(character,castingProjected,feat);
     const chosenFocusProjected=focusProjected&&applyChosenArchetypeFocusGrant(character,focusProjected,feat);
     const graveProjected=chosenFocusProjected&&applyArchetypeGraveGrant(character,chosenFocusProjected,feat);
