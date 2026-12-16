@@ -1,5 +1,6 @@
 import {airJunctionPlan,applyAirJunction,applyWaterJunction,waterJunctionPaths,type MovementJunctionChoice} from './kineticistMovementJunctions';
-import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
+import {settleRadialForcedMovement,forcedDescentPoint,applyForcedMovementPlacement} from '../combat/legacyBoardMovement';
+import {getTileElevationFt} from '../combat/gridGeometry';
 import {splashRecipients} from '../combat/splashTargets';
 import {weaponParrySplashImmune} from '../traits/weaponParry';
 import {shootingStarIgnoresConcealment} from './magusShootingStar';
@@ -20,16 +21,19 @@ import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {attackDamageReactionIssue,attackJson,routeNativePlannedAttack,type PlannedAttackOutcome} from './nativePlannedAttack';
 import type {StrikeGeometry} from './atomicStrike';
 export const ELEMENTAL_BLAST='kineticist:elemental-blast';
-export type CriticalBlastChoice='skip'|'push-5'|'push-10';
+export type CriticalBlastChoice='skip'|'push-5'|'push-10'|'descend-5'|'descend-10'|'descend-15'|'descend-20';
+export function validCriticalBlastChoice(element:BlastElement,choice:CriticalBlastChoice){return choice==='skip'||element==='air'&&['push-5','push-10'].includes(choice)||element==='earth'&&['descend-5','descend-10','descend-15','descend-20'].includes(choice);}
+const earthDescentFeet=(choice?:CriticalBlastChoice)=>choice?.startsWith('descend-')?Number(choice.slice(8)):20;
 export type BlastActionChoice={element:BlastElement;damageType:string;mode:'melee'|'ranged';cost:1|2;channel:boolean;metalType?:MetalJunctionType;movementJunction?:MovementJunctionChoice;criticalJunction?:CriticalBlastChoice};
 const source={id:ELEMENTAL_BLAST,kind:'class',name:'Elemental Blast'} as const;
 function issue(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:StrikeGeometry){
  let a=state.find(a=>a.id===r.actorId);const t=state.find(a=>a.id===r.targetIds[0]),profile=blastElements[c.element];
  if(!a||!t||t.defeated||t.side===a.side||a.side!=='pc'||a.id!==g.turnOwnerId||a.masterCombatantId||!profile||r.targetIds.length!==1||new Set(state.map(x=>x.id)).size!==state.length)return 'Invalid impulse actor or target';
  if(!['melee','ranged'].includes(c.mode)||![1,2].includes(c.cost)||typeof c.channel!=='boolean'||!blastDamageTypes(a,c.element).includes(c.damageType)||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes(c.element)||impulseAttackModifier(a)===undefined)return 'Invalid elemental choice or acquisition';
- if(c.criticalJunction!==undefined&&(!['skip','push-5','push-10'].includes(c.criticalJunction)||!ownsCriticalBlastJunction(a,c.element)||c.criticalJunction!=='skip'&&c.element!=='air'))return 'Invalid critical junction selection';
+ if(c.criticalJunction!==undefined&&(!validCriticalBlastChoice(c.element,c.criticalJunction)||!ownsCriticalBlastJunction(a,c.element)))return 'Invalid critical junction selection';
  if(c.metalType!==undefined&&availableBlastJunction(a,c.element,c.damageType,c.cost,{encounterId:g.encounter.id,round:g.round},c.metalType)!=='metal')return 'Invalid Metal junction selection';
  if(c.channel!==!a.kineticAuraActive||c.channel&&c.cost!==1||a.finisherUsed||cannotAct(a)||hasCondition(a,'Grabbed')||hasCondition(a,'Restrained')||hasCondition(a,'Confused')||hasCondition(a,'Fleeing')||a.freeHands===0||!planCombatActionDebit(state,a.id,c.cost,1)||combatActionRestrictions(a,{id:ELEMENTAL_BLAST,traits:['attack','impulse','manipulate']}).length)return 'Impulse action unavailable';
+ if(c.criticalJunction!=='skip'&&c.element==='earth'&&ownsCriticalBlastJunction(a,'earth')&&t.zFt>getTileElevationFt(t.x,t.y,g.tileMap)&&!forcedDescentPoint(state,t,earthDescentFeet(c.criticalJunction),g.encounter,g.tileMap))return 'Earth critical descent requires supported vertical placement';
  const move=c.movementJunction;
  if(move){
   if(c.metalType||availableBlastJunction(a,c.element,c.damageType,c.cost,{encounterId:g.encounter.id,round:g.round},undefined,move.kind)!==move.kind||!['air','water'].includes(move.kind))return 'Invalid movement junction selection';
@@ -80,8 +84,12 @@ function settleMovementJunction(state:readonly Combatant[],r:ActionRequest,c:Bla
  * the shared forced movement owner clips legal distance and preserves holds. */
 function settleCriticalBlastMovement(state:readonly Combatant[],r:ActionRequest,c:BlastActionChoice,g:StrikeGeometry,p:PlannedAttackOutcome):Combatant[]{
  const actor=state.find(x=>x.id===r.actorId),target=state.find(x=>x.id===r.targetIds[0]);
- if(c.criticalJunction==='skip'||c.element!=='air'||p.check?.degree!=='criticalSuccess'||!actor||actor.defeated||!target||target.defeated||!ownsCriticalBlastJunction(actor,'air')||
+ if(c.criticalJunction==='skip'||!['air','earth'].includes(c.element)||p.check?.degree!=='criticalSuccess'||!actor||actor.defeated||!target||target.defeated||!ownsCriticalBlastJunction(actor,c.element)||
  target.mergedFamiliar||target.mountedOnId||target.mountedRiderId)return [...state];
+ if(c.element==='earth'){
+  const point=forcedDescentPoint(state,target,earthDescentFeet(c.criticalJunction),g.encounter,g.tileMap);
+  return point?applyForcedMovementPlacement(state,target.id,point):[...state];
+ }
  return settleRadialForcedMovement(state,actor.id,target.id,{direction:'away',feet:c.criticalJunction==='push-5'?5:10},g.encounter,g.tileMap).state;
 }
 export function routeNativeBlast(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BlastActionChoice,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){

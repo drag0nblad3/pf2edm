@@ -1,3 +1,4 @@
+import {timberTreeCheckpointIssue} from './timberSentinelStock';
 import {embeddedInjuryIssue} from './embeddedInjury';
 import {validCreatureTemplate} from '../core/creatureTemplate';
 import {shadowEnfeeblementIssue} from '../effects/cumulativeDecay';
@@ -129,7 +130,7 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
      c.temporaryHpTurnDuration.kind!=='turns'||Object.keys(c.temporaryHpTurnDuration).length!==4||
      !string(c.temporaryHpSource)||c.tempHp<=0))throw Error('Malformed temporary HP duration');
    if(c.sourceScopedEffects!==undefined){const issue=scopedInventoryIssue(c.sourceScopedEffects,c.id)??weaponParryIssue(c)??pincerCheckpointIssue(value as Combatant[],c)??springTrapCheckpointIssue(c)??commanderTrainingCheckpointIssue(value as Combatant[],c)??proudCheckpointIssue(value as Combatant[],c);if(issue)throw Error(issue);}
-   const junctionIssue=junctionCheckpointIssue(c)??extractElementCheckpointIssue(value as Combatant[],c)??shootingStarCheckpointIssue(value as Combatant[],c);if(junctionIssue)throw Error(junctionIssue);
+   const junctionIssue=timberTreeCheckpointIssue(c)??junctionCheckpointIssue(c)??extractElementCheckpointIssue(value as Combatant[],c)??shootingStarCheckpointIssue(value as Combatant[],c);if(junctionIssue)throw Error(junctionIssue);
    if(c.abilityResources!==undefined){const issue=validateAbilityResourceState(c.abilityResources,c.id);if(issue)throw Error(issue);}
    if(c.compiledEffects!==undefined){
      const state=c.compiledEffects;

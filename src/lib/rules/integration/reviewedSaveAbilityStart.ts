@@ -1,3 +1,4 @@
+import {OVERFLOW_USE} from './kineticistJunctions';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest,EventResolution,RandomSource,RuleEvent,StateChange} from '../core/contracts';
 import type {PreparedAction} from '../core/actionResolver';
@@ -38,6 +39,7 @@ export function createSaveAbilityStart(d:SaveAbility,r:ActionRequest,g:StrikeGeo
     const delay=rollAbilityRecharge(d.nativeAbility.frequency??'unlimited',roll);
     changes.push({id:r.id+':authored-use',entityId:actor.id,type:'ability.authored-use',source:d.source,data:delay===undefined?{}:{delay}});
    }
+   if(isOwnedSaveAbility(d)&&d.traits.includes('overflow'))changes.push({id:r.id+':overflow-use',entityId:actor.id,type:'ability.overflow-use',source:d.source,data:{key:OVERFLOW_USE}});
    if(d.frequency!=='unlimited'){
     const delay=rollAbilityRecharge(d.frequency,roll);
     changes.push({id:r.id+':frequency',entityId:actor.id,type:'ability.frequency',source:d.source,data:delay===undefined?{}:{delay}});

@@ -1,3 +1,4 @@
+import {setJunctionSuppression,junctionSuppressed,kineticistJunctionResistances} from '../src/lib/rules/integration/kineticistJunctions';
 import assert from 'node:assert/strict';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {availableBlastJunction,blastJunctionDie,settleBlastJunction,earthJunctionAC,junctionCheckpointIssue,IMPULSE_JUNCTION} from '../src/lib/rules/integration/kineticistJunctions';
@@ -264,6 +265,20 @@ for(const element of ['earth','metal'] as const){
   assert.deepEqual(earthCriticalBlastCondition(actor,element,'criticalSuccess',foe,tileMap),{name:'Prone'});
   assert.equal(earthCriticalBlastCondition(actor,element,'success',foe,tileMap),undefined);
   assert.equal(earthCriticalBlastCondition(actor,element,'criticalSuccess',{...foe,zFt:5},tileMap),undefined);
+  const airborne={...foe,zFt:15,conditions:[{name:'Flying' as const}]};
+  const geo={encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+  for(const [criticalJunction,expected] of [['skip',15],['descend-5',10],['descend-10',5],['descend-20',0]] as const){
+   const result=routeNativeBlast(initialCombatantSnapshot([actor,airborne]),'earth-descent-'+criticalJunction,actor.id,airborne.id,{element:'earth',damageType:'piercing',mode:'ranged',cost:1,channel:false,criticalJunction},geo,{next:()=>0.99});
+   assert.equal(result.kind,'native');if(result.kind!=='native')throw Error('Earth descent unavailable');
+   assert.equal(result.result.status,'completed');
+   const victim=result.result.snapshot.state.find(c=>c.id===airborne.id)!;
+   assert.equal(victim.zFt,expected);
+   assert.equal(victim.x,airborne.x);assert.equal(victim.y,airborne.y);
+   assert.ok(!victim.conditions.some(k=>k.name==='Prone'));
+   assert.equal(result.result.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,2);
+  }
+  const blocked={...airborne,conditions:[{name:'Immobilized' as const}]};
+  assert.equal(routeNativeBlast(initialCombatantSnapshot([actor,blocked]),'earth-descent-blocked',actor.id,blocked.id,{element:'earth',damageType:'piercing',mode:'ranged',cost:1,channel:false,criticalJunction:'descend-10'},geo,{next:()=>0.99}).kind,'unsupported');
  }else{
   assert.deepEqual(criticalBlastPersistent(actor,element,'criticalSuccess',foe),{formula:'1d6',type:'bleed'});
   assert.deepEqual(criticalBlastPersistent(actor,element,'criticalSuccess',{traits:['metal']}),{formula:'1d6',type:'untyped'});
@@ -383,6 +398,19 @@ for(const element of ['air','wood'] as const){
  }
  const inactive=grantKineticAuraTurnStart([{...actor,kineticAuraActive:false},ally],[ally.id],tileMap)[1];
  assert.equal(inactive.tempHp,0);assert.equal(kineticAirAuraSpeedModifiers(inactive).length,0);
+ const declined=setJunctionSuppression(actor,element,'aura',true);
+ assert.equal(declined.kineticAuraActive,true);
+ assert.equal(junctionSuppressed(declined,element,'aura'),true);
+ assert.equal(junctionCheckpointIssue(declined),undefined);
+ const noGrant=grantKineticAuraTurnStart([declined,ally],[ally.id],tileMap)[1];
+ assert.equal(noGrant.tempHp,0);assert.equal(kineticAirAuraSpeedModifiers(noGrant).length,0);
+ if(element==='air'){
+  assert.equal(kineticAirAuraSpeedModifiers(actor)[0]?.value,10);
+  assert.equal(kineticAirAuraSpeedModifiers(declined).length,0);
+  assert.equal(kineticAirAuraSpeedModifiers(recipient)[0]?.value,10);
+ }
+ const enabled=setJunctionSuppression(declined,element,'aura',false);
+ assert.equal(junctionSuppressed(enabled,element,'aura'),false);
  const boundary=settleTurnBoundary(state,actor.id,1,new Set([actor.id]),{sizeGeometry:{encounter,tileMap}});
  const live=boundary.state.find(c=>c.id===ally.id)!;
  if(element==='air')assert.equal(kineticAirAuraSpeedModifiers(live)[0]?.value,10);
@@ -415,4 +443,517 @@ import {classifyImportedFeat as versatileFeatRecord} from '../src/lib/pf2eCompen
  }
  for(const rejected of [cast(base,'fire','cold'),cast(owned,'earth','poison')])
   assert.ok(rejected.kind!=='native'||rejected.result.status!=='completed');
+}
+
+import {earthAuraDifficultStep,kineticAuraDamageDefenses} from '../src/lib/rules/integration/kineticistAuraJunctions';
+import {movementTraversalProfile,movementTraversalStep} from '../src/lib/rules/combat/movementTraversal';
+for(const element of ['earth','fire','water'] as const){
+ const label=element[0].toUpperCase()+element.slice(1);
+ const before=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:label+' Gate'});
+ const choice=kineticistThresholdOptions(before).find(x=>x.startsWith('Expand: '+label+' aura — '));assert.ok(choice);
+ const settled=settleKineticistFork(before,{...before,level:5},choice)!;assert.ok(settled);
+ const parent={...settled.children[0],id:'threshold-'+element+'-aura',name:"Gate's Threshold",publishedFeatSourceId:THRESHOLD_PARENT,extra:choice};
+ const actor={...initializeCombatants([{...settled.character,feats:[...settled.character.feats,parent,...settled.children]}],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:2,y:2,zFt:0,tempHp:0};
+ const foe={...actor,id:'aura-foe-'+element,side:'enemy' as const,className:'Fighter',feats:[],kineticAuraActive:false,x:3,y:2,ac:5,currentHp:100,maxHp:100,conditions:[],traits:[],resistances:[],weaknesses:[],immunities:[],reactionAvailable:false};
+ const far={...foe,id:'aura-far-'+element,x:6,y:2};
+ const tiles=new Map<string,GridTile>();
+ const state=[actor,foe,far];
+ if(element==='earth'){
+  const from={x:3,y:2},away={x:4,y:2},toward={x:2,y:2};
+  assert.equal(earthAuraDifficultStep(foe,from,away,state,tiles),true);
+  assert.equal(earthAuraDifficultStep(foe,from,toward,state,tiles),false);
+  assert.equal(earthAuraDifficultStep(foe,away,{x:5,y:2},state,tiles),false);
+  assert.equal(earthAuraDifficultStep(foe,from,away,[{...actor,kineticAuraActive:false},foe],tiles),false);
+  assert.equal(earthAuraDifficultStep({...foe,side:'pc'},from,away,state,tiles),false);
+  const profile=movementTraversalProfile(foe,'stride',state,encounter,tiles);
+  assert.equal(movementTraversalStep(foe,from,away,tiles,profile,0,false)?.cost,10);
+  assert.equal(movementTraversalStep(foe,away,from,tiles,profile,0,false)?.cost,5);
+  assert.equal(movementTraversalStep(foe,from,away,tiles,movementTraversalProfile(foe,'step',state,encounter,tiles),0,false),undefined);
+ }else{
+  const source={magical:true,ghostTouch:false,directEffectTraits:['fire','impulse']};
+  const input={targetId:foe.id,rawDamage:10,damageType:'fire',extra:{auraTileMap:tiles,attackerId:actor.id,damageSource:source}};
+  const expected=element==='fire'?12:8;
+  assert.equal(resolveCombatDamageMitigation(state,foe,input).total,expected);
+  assert.equal(resolveCombatDamageMitigation([{...actor,kineticAuraActive:false},foe,far],foe,input).total,10);
+  assert.equal(resolveCombatDamageMitigation(state,far,{...input,targetId:far.id}).total,10);
+  if(element==='fire'){
+   assert.equal(resolveCombatDamageMitigation(state,foe,{...input,extra:{...input.extra,damageSource:{...source,directEffectTraits:['fire','spell']}}}).total,10);
+   assert.equal(resolveCombatDamageMitigation(state,foe,{...input,extra:{...input.extra,attackerId:far.id}}).total,10);
+   const stronger={...foe,weaknesses:[{type:'fire',value:5}]};
+   assert.equal(resolveCombatDamageMitigation([actor,stronger,far],stronger,input).total,15);
+   const g={encounter,tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+   const result=routeNativeBlast(initialCombatantSnapshot(state),'fire-aura-blast',actor.id,foe.id,{element:'fire',damageType:'fire',mode:'ranged',cost:1,channel:false},g,{next:()=>0.99});
+   assert.equal(result.kind,'native');if(result.kind==='native'){assert.equal(result.result.status,'completed');assert.equal(result.result.snapshot.state.find(c=>c.id===foe.id)?.currentHp,74);}
+  }else{
+   const stronger={...foe,resistances:[{type:'fire',value:5}]};
+   assert.equal(resolveCombatDamageMitigation([actor,stronger,far],stronger,input).total,5);
+   assert.equal(kineticAuraDamageDefenses(state,actor,undefined,undefined,tiles,false).resistances[0]?.value,2);
+   assert.equal(kineticAuraDamageDefenses(state,{...foe,side:'pc'},undefined,undefined,tiles,false).resistances[0]?.value,2);
+  }
+ }
+}
+
+import {metalAuraACModifiers,metalAuraAttackModifiers,metalAuraWeapon} from '../src/lib/rules/integration/kineticistAuraJunctions';
+import {getEffectiveAttackBonus} from '../src/lib/rules/combat/statistics';
+{
+ const before=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:'Metal Gate'});
+ const choice=kineticistThresholdOptions(before).find(x=>x.startsWith('Expand: Metal aura — '));assert.ok(choice);
+ const settled=settleKineticistFork(before,{...before,level:5},choice)!;assert.ok(settled);
+ const parent={...settled.children[0],id:'threshold-metal-aura',name:"Gate's Threshold",publishedFeatSourceId:THRESHOLD_PARENT,extra:choice};
+ const actor={...initializeCombatants([{...settled.character,feats:[...settled.character.feats,parent,...settled.children]}],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,x:2,y:2,zFt:0,conditions:[]};
+ const foe={...actor,id:'metal-foe',side:'enemy' as const,className:'Fighter',feats:[],kineticAuraActive:false,x:3,y:2,traits:['metal'],conditions:[]};
+ const tiles=new Map<string,GridTile>(),state=[actor,foe];
+ const weapon={...actor.weapons[0],id:'metal-test',name:'Metal weapon',weaponCategory:undefined,traits:['metal'],damageSourceInventory:undefined,equipmentSourceId:undefined,isRanged:false};
+ const wooden={...weapon,traits:[]};
+ assert.equal(metalAuraWeapon(weapon),true);
+ assert.equal(metalAuraWeapon(wooden),false);
+ assert.equal(metalAuraWeapon({...weapon,traits:['metal','unarmed']}),false);
+ assert.equal(metalAuraACModifiers(foe,state,tiles)[0]?.value,-1);
+ assert.equal(metalAuraAttackModifiers(foe,weapon,state,tiles)[0]?.value,-1);
+ assert.equal(metalAuraAttackModifiers(foe,wooden,state,tiles).length,0);
+ assert.equal(metalAuraACModifiers({...foe,traits:[],armorCheck:undefined},state,tiles).length,0);
+ assert.equal(metalAuraACModifiers({...foe,x:7},state,tiles).length,0);
+ assert.equal(metalAuraACModifiers({...foe,side:'pc'},state,tiles).length,0);
+ assert.equal(metalAuraACModifiers(foe,[{...actor,kineticAuraActive:false},foe],tiles).length,0);
+ const inactive=[{...actor,kineticAuraActive:false},foe];
+ assert.equal(getEffectiveAC(foe,actor,state,tiles).ac,getEffectiveAC(foe,actor,inactive,tiles).ac-1);
+ assert.equal(getEffectiveAttackBonus(foe,weapon,actor,0,{tileMap:tiles,combatants:state}).bonus,getEffectiveAttackBonus(foe,weapon,actor,0,{tileMap:tiles,combatants:inactive}).bonus-1);
+ const frightened={...foe,conditions:[{name:'Frightened' as const,value:2}]};
+ assert.equal(getEffectiveAC(frightened,actor,[actor,frightened],tiles).ac,getEffectiveAC(frightened,actor,[...inactive.slice(0,1),frightened],tiles).ac);
+}
+
+import {skillJunctions,kineticistSkillJunctionModifiers} from '../src/lib/rules/integration/kineticistSkillJunctions';
+import {resolveCombatSkillCheck} from '../src/lib/rules/combat/statistics';
+for(const element of ['air','earth','fire','metal','water','wood'] as const){
+ const label=element[0].toUpperCase()+element.slice(1),row=skillJunctions[element];
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:label+' Gate'});
+ const before={...base,feats:base.feats.filter(f=>f.name.toLowerCase()!==row.feat.toLowerCase()),skills:{...base.skills,[row.skill]:{profRank:0 as const,modifier:0}}};
+ const option=kineticistThresholdOptions(before).find(x=>x.startsWith('Expand: '+label+' skill — ')&&x.endsWith(' — train '+row.skill));assert.ok(option);
+ const staged={...before,level:5};
+ const result=settleKineticistFork(before,staged,option);assert.ok(result);
+ assert.equal(result.character.skills[row.skill].profRank,2);
+ assert.equal(result.character.skills[row.skill].modifier,7);
+ assert.equal(result.children.find(c=>c.category==='Skill')?.name,row.feat);
+ if(row.extra)assert.equal(result.children.find(c=>c.category==='Skill')?.extra,row.extra);
+ const parent={...result.children[0],id:'threshold-'+element+'-skill',name:"Gate's Threshold",publishedFeatSourceId:THRESHOLD_PARENT,extra:option};
+ const actor={...initializeCombatants([{...result.character,feats:[...result.character.feats,parent,...result.children]}],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,conditions:[]};
+ assert.equal(kineticistSkillJunctionModifiers(actor,row.skill)[0]?.value,1);
+ assert.equal(kineticistSkillJunctionModifiers({...actor,level:10},row.skill)[0]?.value,2);
+ assert.equal(kineticistSkillJunctionModifiers({...actor,level:17},row.skill)[0]?.value,3);
+ assert.equal(kineticistSkillJunctionModifiers({...actor,kineticAuraActive:false},row.skill).length,0);
+ const declined=setJunctionSuppression(actor,element,'skill',true);
+ assert.equal(kineticistSkillJunctionModifiers(declined,row.skill).length,0);
+ assert.equal(junctionCheckpointIssue(declined),undefined);
+ assert.equal(declined.kineticAuraActive,true);
+ assert.equal(kineticistSkillJunctionModifiers(setJunctionSuppression(declined,element,'skill',false),row.skill)[0]?.value,1);
+ assert.equal(kineticistSkillJunctionModifiers({...actor,feats:actor.feats?.filter(f=>f.publishedFeatSourceId!==THRESHOLD_PARENT)},row.skill).length,0);
+ assert.equal(resolveCombatSkillCheck(actor,row.skill).total,resolveCombatSkillCheck({...actor,kineticAuraActive:false},row.skill).total+1);
+ const trained={...before,skills:{...before.skills,[row.skill]:{profRank:2 as const,modifier:6}}};
+ const alternate=kineticistThresholdOptions(trained).find(x=>x.startsWith('Expand: '+label+' skill — '));assert.ok(alternate);
+ const replacement=alternate.split(' — train ')[1] as keyof typeof trained.skills;
+ assert.notEqual(replacement,row.skill);
+ const replaced=settleKineticistFork(trained,{...trained,level:5},alternate);assert.ok(replaced);
+ assert.equal(replaced.character.skills[replacement].profRank,2);
+ assert.equal(replaced.character.skills[row.skill].profRank,2);
+}
+
+{
+ const before=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:'Fire Gate'});
+ const choice=kineticistThresholdOptions(before).find(x=>x.startsWith('Expand: Fire resistance — '));assert.ok(choice);
+ const settled=settleKineticistFork(before,{...before,level:5},choice)!;assert.ok(settled);
+ const parent={...settled.children[0],id:'threshold-fire-resistance',name:"Gate's Threshold",publishedFeatSourceId:THRESHOLD_PARENT,extra:choice};
+ const actor={...initializeCombatants([{...settled.character,feats:[...settled.character.feats,parent,...settled.children]}],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,conditions:[]};
+ assert.equal(kineticistJunctionResistances(actor).find(r=>r.type==='fire')?.value,5);
+ const declined=setJunctionSuppression(actor,'fire','resistance',true);
+ assert.equal(kineticistJunctionResistances(declined).length,0);
+ assert.equal(junctionCheckpointIssue(declined),undefined);
+ assert.equal(declined.kineticAuraActive,true);
+ assert.equal(kineticistJunctionResistances(setJunctionSuppression(declined,'fire','resistance',false)).length,2);
+ assert.equal(setJunctionSuppression(actor,'air','aura',true),actor);
+}
+
+for(const element of ['air','earth','fire','metal','water','wood'] as const){
+ const pc=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:element[0].toUpperCase()+element.slice(1)+' Gate'});
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,conditions:[]};
+ const type=element==='air'?'electricity':element==='fire'?'fire':element==='metal'?'piercing':'bludgeoning';
+ const metal=element==='metal'?'acid' as const:undefined;
+ const movement=element==='air'||element==='water'?element:undefined;
+ assert.equal(availableBlastJunction(actor,element,type,2,clock,metal,movement),element);
+ const declined=setJunctionSuppression(actor,element,'impulse',true);
+ assert.equal(junctionSuppressed(declined,element,'impulse'),true);
+ assert.equal(declined.kineticAuraActive,true);
+ assert.equal(declined.actionsRemaining,3);
+ assert.equal(junctionCheckpointIssue(declined),undefined);
+ assert.equal(availableBlastJunction(declined,element,type,2,clock,metal,movement),undefined);
+ assert.equal(roundUseIssue(declined,IMPULSE_JUNCTION,clock),undefined);
+ assert.throws(()=>settleBlastJunction(declined,element,clock,metal));
+ const enabled=setJunctionSuppression(declined,element,'impulse',false);
+ assert.equal(availableBlastJunction(enabled,element,type,2,clock,metal,movement),element);
+ const used=settleBlastJunction(enabled,element,clock,metal);
+ const after=setJunctionSuppression(used,element,'impulse',true);
+ assert.equal(junctionCheckpointIssue(after),undefined);
+ assert.equal(after.tempHp,used.tempHp);
+ assert.deepEqual(earthJunctionAC(after),earthJunctionAC(used));
+ assert.deepEqual(metalJunctionDamage(after),metalJunctionDamage(used));
+ assert.ok(roundUseIssue(after,IMPULSE_JUNCTION,clock));
+ assert.equal(availableBlastJunction(setJunctionSuppression(after,element,'impulse',false),element,type,2,clock,metal,movement),undefined);
+}
+
+import {blazingWaveDefinition,BLAZING_WAVE} from '../src/lib/rules/integration/kineticistSaveImpulses';
+import {routeNativeDamageRequest} from '../src/lib/rules/integration/nativeDamageRequest';
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:'Fire Gate'});
+ const feat=versatileFeatRecord('Blazing Wave','Class',4);
+ assert.ok(feat.publishedFeatSourceId);
+ const pc={...base,feats:[...base.feats.filter(f=>f.publishedFeatSourceId!==feat.publishedFeatSourceId),feat]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:1,y:3,zFt:0,conditions:[]};
+ const foe={...actor,id:'wave-foe',side:'enemy' as const,className:'Fighter',feats:[],kineticAuraActive:false,x:3,y:3,currentHp:100,maxHp:100,tempHp:0,saves:{fortitude:0,reflex:-20,will:0},resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,traits:[]};
+ const ally={...foe,id:'wave-ally',side:'pc' as const,x:4,y:3};
+ const outside={...foe,id:'wave-outside',x:0,y:3};
+ const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const def=blazingWaveDefinition(actor,clock);assert.ok(def);
+ assert.equal(def.damage[0].formula,'4d8');
+ assert.equal(blazingWaveDefinition({...actor,level:6},clock)?.damage[0].formula,'5d8');
+ assert.equal(blazingWaveDefinition({...actor,kineticAuraActive:false},clock),undefined);
+ assert.equal(blazingWaveDefinition({...actor,feats:[]},clock),undefined);
+ assert.equal(blazingWaveDefinition({...actor,playerSubclass:'Earth Gate'},clock),undefined);
+ for(const declined of [false,true]){
+  const owner=declined?setJunctionSuppression(actor,'fire','impulse',true):actor;
+  const state=[owner,foe,ally,outside];
+  const result=routePlayerSaveAbility(initialCombatantSnapshot(state),'blazing-wave-'+declined,owner.id,{kind:'blazing-wave',aim:{x:3,y:3}},g,{next:()=>0});
+  if(result.kind!=='native')throw Error(result.reason);assert.equal(result.kind,'native');
+  assert.equal(result.result.status,'completed');
+  const after=result.result.snapshot.state.find(c=>c.id===owner.id)!;
+  assert.equal(after.actionsRemaining,1);
+  assert.equal(after.attacksThisTurn,owner.attacksThisTurn);
+  assert.equal(after.kineticAuraActive,false);
+  assert.equal(!!roundUseIssue(after,IMPULSE_JUNCTION,clock),!declined);
+  assert.equal(result.result.snapshot.state.find(c=>c.id===outside.id)?.currentHp,100);
+  for(const id of [foe.id,ally.id]){
+   const target:import('../src/types/pf2e').Combatant=result.result.snapshot.state.find(c=>c.id===id)!;
+   assert.equal(target.currentHp,92);
+   assert.ok(target.conditions.some(k=>k.name==='Prone'));
+  }
+  const request={id:'blazing-wave-replay-'+declined,actorId:owner.id,actionId:BLAZING_WAVE,targetIds:[],choices:{aimX:3,aimY:3}};
+  const replay=routeNativeDamageRequest(initialCombatantSnapshot(state),request,g,{next:()=>0});
+  assert.equal(replay?.route.kind,'native');
+  if(replay?.route.kind==='native')assert.equal(replay.route.result.status,'completed');
+ }
+}
+
+import {saveImpulseDefinition,saveImpulseActionChoice} from '../src/lib/rules/integration/kineticistSaveImpulses';
+for(const element of ['wood','metal'] as const){
+ const name=element==='wood'?'Hail of Splinters':'Shard Strike';
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:element[0].toUpperCase()+element.slice(1)+' Gate'});
+ const feat=versatileFeatRecord(name,'Class',1);
+ assert.ok(feat.publishedFeatSourceId);
+ const pc={...base,feats:[...base.feats.filter(f=>f.publishedFeatSourceId!==feat.publishedFeatSourceId),feat]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:1,y:3,zFt:0,conditions:[]};
+ const foe={...actor,id:'impulse-foe-'+element,side:'enemy' as const,className:'Fighter',feats:[],kineticAuraActive:false,x:3,y:3,currentHp:100,maxHp:100,tempHp:0,saves:{fortitude:0,reflex:-20,will:0},resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,traits:[]};
+ const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const kinds=element==='wood'?['hail-of-splinters'] as const:['shard-strike-shards','shard-strike-spines'] as const;
+ for(const kind of kinds){
+  const choice={kind,aim:{x:3,y:3},...(element==='metal'?{metalType:'acid' as const}:{})};
+  const def=saveImpulseDefinition(actor,clock,choice);assert.ok(def);
+  assert.equal(def.damage[0].formula,element==='wood'?'2d4':'2d6');
+  assert.equal(def.target.kind,'area');
+  assert.deepEqual(saveImpulseActionChoice(def.id,choice.aim),choice);
+  assert.equal(saveImpulseDefinition({...actor,feats:[]},clock,choice),undefined);
+  if(kind==='hail-of-splinters'){
+   assert.equal(def.outcomes.success.persistent?.[0].persistentMultiplier,0.5);
+   assert.equal(def.outcomes.failure.persistent?.[0].formula,'2d4');
+   assert.equal(def.outcomes.criticalFailure.persistent?.[0].formula,'4d4');
+  }
+  const result=routePlayerSaveAbility(initialCombatantSnapshot([actor,foe]),'impulse-'+kind,actor.id,choice,g,{next:()=>0});
+  if(result.kind!=='native')throw Error(result.reason);
+  assert.equal(result.result.status,'completed');
+  const after:import('../src/types/pf2e').Combatant=result.result.snapshot.state.find(c=>c.id===actor.id)!;
+  const target:import('../src/types/pf2e').Combatant=result.result.snapshot.state.find(c=>c.id===foe.id)!;
+  assert.equal(after.actionsRemaining,1);assert.equal(after.kineticAuraActive,element==='metal');
+  assert.equal(after.attacksThisTurn,actor.attacksThisTurn);
+  assert.ok(roundUseIssue(after,IMPULSE_JUNCTION,clock));
+  assert.equal(target.currentHp,96);
+  if(element==='wood')assert.equal(after.tempHp,3);
+  else assert.equal(metalJunctionDamage(after)?.type,'acid');
+  if(kind==='shard-strike-spines')assert.ok(target.conditions.some(k=>k.name==='Clumsy'&&k.value===1));
+  else assert.ok(target.conditions.some(k=>k.name==='Persistent Damage'&&k.damageType==='bleed'));
+ }
+}
+
+import {advanceCombatTerrain,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+for(const element of ['earth','water'] as const){
+ const feat=versatileFeatRecord(element==='earth'?'Tremor':'Tidal Hands','Class',1);assert.ok(feat.publishedFeatSourceId);
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:element[0].toUpperCase()+element.slice(1)+' Gate'});
+ const pc={...base,feats:[...base.feats.filter(f=>f.publishedFeatSourceId!==feat.publishedFeatSourceId),feat]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:element==='earth'?1:3,y:3,zFt:0,conditions:[]};
+ const foe={...actor,id:'tremor-tidal-foe',side:'enemy' as const,className:'Fighter',feats:[],kineticAuraActive:false,x:5,y:3,currentHp:100,maxHp:100,tempHp:0,saves:{fortitude:-20,reflex:-20,will:0},resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,traits:[]};
+ const other={...foe,id:'other-wave-target',x:1,y:3};
+ const tiles=new Map<string,import('../src/types/pf2e').GridTile>();
+ if(element==='earth'){tiles.set('5,4',{x:5,y:4,terrain:'open',floorMaterial:'wood'});tiles.set('4,4',{x:4,y:4,terrain:'water'});}
+ const g={encounter,tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const kinds=element==='earth'?['tremor'] as const:['tidal-hands','tidal-hands-split'] as const;
+ for(const kind of kinds){
+  const choice={kind,aim:{x:5,y:3},...(kind==='tidal-hands-split'?{aim2:{x:1,y:3}}:{})};
+  const def=saveImpulseDefinition(actor,clock,choice);assert.ok(def);
+  assert.equal(def.damage[0].formula,'2d8');
+  assert.equal(def.save,element==='earth'?'fortitude':'reflex');
+  const state=element==='water'?[actor,foe,other]:[actor,foe];
+  const result=routePlayerSaveAbility(initialCombatantSnapshot(state),'area-'+kind,actor.id,choice,g,{next:()=>0});
+  if(result.kind!=='native')throw Error(result.reason);
+  assert.equal(result.result.status,'completed');
+  const after:import('../src/types/pf2e').Combatant=result.result.snapshot.state.find(c=>c.id===actor.id)!;
+  const target:import('../src/types/pf2e').Combatant=result.result.snapshot.state.find(c=>c.id===foe.id)!;
+  assert.equal(after.actionsRemaining,1);assert.equal(after.kineticAuraActive,false);
+  assert.equal(target.currentHp,96);
+  if(element==='earth'){
+   assert.equal(earthJunctionAC(after)[0]?.value,1);
+   assert.ok(target.conditions.some(k=>k.name==='Prone'));
+   const grant=after.temporaryTerrain?.[0];assert.ok(grant);
+   assert.ok(grant.cells.some(c=>c.x===5&&c.y===3));
+   assert.ok(!grant.cells.some(c=>c.x===5&&c.y===4||c.x===4&&c.y===4));
+   assert.equal(grant.duration.remaining,1);assert.equal(grant.duration.actorId,actor.id);
+   const expired=advanceCombatTerrain(result.result.snapshot.state,encounter,[{kind:'turn',actorId:actor.id,boundary:'start'}]);
+   assert.equal(expired.find(c=>c.id===actor.id)?.temporaryTerrain,undefined);
+   validateCombatTerrainHistory(result.result.snapshot.state,result.result.snapshot.receipts,encounter);
+  }else{
+   assert.equal(target.x,6);
+   const second=result.result.snapshot.state.find(c=>c.id===other.id)!;
+   assert.equal(second.currentHp,kind==='tidal-hands-split'?96:100);
+   assert.equal(second.x,kind==='tidal-hands-split'?0:1);
+   if(kind==='tidal-hands-split')assert.equal(routePlayerSaveAbility(initialCombatantSnapshot(state),'overlapping-wave',actor.id,{...choice,aim2:choice.aim},g,{next:()=>0}).kind,'unsupported');
+  }
+ }
+}
+
+import {OVERFLOW_USE} from '../src/lib/rules/integration/kineticistJunctions';
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:'Fire Gate'});
+ const feats=['Flying Flame','Blazing Wave'].map((name,i)=>versatileFeatRecord(name,'Class',i===0?1:4));
+ const pc={...base,feats:[...base.feats.filter(f=>!feats.some(n=>n.publishedFeatSourceId===f.publishedFeatSourceId)),...feats]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:1,y:1,zFt:0,conditions:[]};
+ const foe={...actor,id:'flame-foe',side:'enemy' as const,className:'Fighter',feats:[],kineticAuraActive:false,x:2,y:1,currentHp:100,maxHp:100,tempHp:0,saves:{fortitude:0,reflex:-20,will:0},resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,traits:[]};
+ const second={...foe,id:'flame-second',x:3,y:2};
+ const outside={...foe,id:'flame-outside',x:3,y:1};
+ const g={encounter,tileMap:new Map<string,import('../src/types/pf2e').GridTile>(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const choice={kind:'flying-flame' as const,aim:{x:3,y:2},path:[{x:2,y:1},{x:2,y:2},{x:2,y:1},{x:2,y:2},{x:3,y:2}]};
+ const state=[actor,foe,second,outside];
+ const def=saveImpulseDefinition(actor,clock,choice);assert.ok(def);
+ assert.equal(def.damage[0].formula,'2d8');assert.ok(def.traits.includes('concentrate'));assert.ok(!def.traits.includes('manipulate'));
+ const result=routePlayerSaveAbility(initialCombatantSnapshot(state),'flying-flame-path',actor.id,choice,g,{next:()=>0});
+ if(result.kind!=='native')throw Error(result.reason);
+ assert.equal(result.result.status,'completed');
+ const after:import('../src/types/pf2e').Combatant=result.result.snapshot.state.find(c=>c.id===actor.id)!;
+ assert.equal(after.kineticAuraActive,true);assert.equal(after.actionsRemaining,1);
+ assert.ok(roundUseIssue(after,IMPULSE_JUNCTION,clock));
+ assert.equal(roundUseIssue(after,OVERFLOW_USE,clock),undefined);
+ for(const id of [foe.id,second.id])assert.equal(result.result.snapshot.state.find(c=>c.id===id)?.currentHp,96);
+ assert.equal(result.result.snapshot.state.find(c=>c.id===outside.id)?.currentHp,100);
+ assert.equal(routePlayerSaveAbility(initialCombatantSnapshot(state),'invalid-flame-jump',actor.id,{...choice,path:[{x:3,y:2}]},g,{next:()=>0}).kind,'unsupported');
+ const wall=new Map(g.tileMap);wall.set('2,2',{x:2,y:2,terrain:'wall'});
+ assert.equal(routePlayerSaveAbility(initialCombatantSnapshot(state),'blocked-flame',actor.id,choice,{...g,tileMap:wall},{next:()=>0}).kind,'unsupported');
+ const replay=routeNativeDamageRequest(initialCombatantSnapshot(state),{id:'flame-replay',actorId:actor.id,actionId:def.id,targetIds:[],choices:{aimX:3,aimY:2,path:choice.path}},g,{next:()=>0});
+ assert.equal(replay?.route.kind,'native');
+ if(replay?.route.kind==='native')assert.equal(replay.route.result.status,'completed');
+ const wave=routePlayerSaveAbility(initialCombatantSnapshot(state),'overflow-once',actor.id,{kind:'blazing-wave',aim:{x:2,y:1}},g,{next:()=>0});
+ if(wave.kind!=='native')throw Error(wave.reason);
+ assert.equal(wave.result.status,'completed');
+ const spent:import('../src/types/pf2e').Combatant=wave.result.snapshot.state.find(c=>c.id===actor.id)!;
+ assert.ok(roundUseIssue(spent,OVERFLOW_USE,clock));
+ const reactivated={...spent,kineticAuraActive:true,actionsRemaining:3};
+ assert.equal(blazingWaveDefinition(reactivated,clock),undefined);
+ assert.ok(blazingWaveDefinition(reactivated,{...clock,round:2}));
+ assert.ok(saveImpulseDefinition(reactivated,clock,choice));
+}
+
+import {planTemporaryTerrainDamage,renewTerrainSustain,advanceTemporaryTerrain,temporaryDifficultTerrainCells} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+for(const kind of ['winters-clutch','scorching-column'] as const){
+ const column=kind==='scorching-column',element=column?'Fire':'Water';
+ const feat=versatileFeatRecord(column?'Scorching Column':"Winter's Clutch",'Class',1);assert.ok(feat.publishedFeatSourceId);
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',4),subclassName:element+' Gate'});
+ const pc={...base,feats:[...base.feats.filter(f=>f.publishedFeatSourceId!==feat.publishedFeatSourceId),feat]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:1,y:3,zFt:0,conditions:[]};
+ const foe={...actor,id:'weather-foe-'+kind,side:'enemy' as const,className:'Fighter',feats:[],kineticAuraActive:false,x:5,y:3,currentHp:100,maxHp:100,tempHp:0,saves:{fortitude:0,reflex:-20,will:0},resistances:[],weaknesses:[],immunities:[],reactionAvailable:false,traits:[]};
+ const tiles=new Map<string,import('../src/types/pf2e').GridTile>();
+ const g={encounter,tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id};
+ const choice={kind,aim:{x:5,y:3}};
+ const def=saveImpulseDefinition(actor,clock,choice);assert.ok(def);
+ assert.equal(def.damage[0].formula,column?'2d8':'3d4');
+ assert.equal(def.actions,column?3:2);
+ const result=routePlayerSaveAbility(initialCombatantSnapshot([actor,foe]),'terrain-'+kind,actor.id,choice,g,{next:()=>0});
+ if(result.kind!=='native')throw Error(result.reason);
+ assert.equal(result.result.status,'completed');
+ const after:import('../src/types/pf2e').Combatant=result.result.snapshot.state.find(c=>c.id===actor.id)!;
+ assert.equal(after.actionsRemaining,column?0:1);assert.equal(after.kineticAuraActive,!column);
+ assert.equal(result.result.snapshot.state.find(c=>c.id===foe.id)?.currentHp,column?96:94);
+ const grant=after.temporaryTerrain?.[0];assert.ok(grant);
+ validateCombatTerrainHistory(result.result.snapshot.state,result.result.snapshot.receipts,encounter);
+ if(column){
+  assert.equal(grant.damage?.formula,'3');assert.equal(grant.heightFt,30);
+  const before={...foe,x:3,y:3};
+  for(const zFt of [0,15,30]){
+   const contacts=planTemporaryTerrainDamage([grant],encounter,tiles,{kind:'movement-entry',actor:{...foe,zFt},previous:{...before,zFt}});
+   assert.equal(contacts.length,zFt===30?0:1);
+  }
+  const end={kind:'turn' as const,actorId:actor.id,boundary:'end' as const};
+  const once=advanceTemporaryTerrain([grant],encounter,end).active;
+  assert.equal(once[0].sustain?.remainingEnds,1);
+  assert.equal(advanceTemporaryTerrain(once,encounter,end).active.length,0);
+  assert.equal(advanceTemporaryTerrain([renewTerrainSustain(once[0])],encounter,end).active.length,1);
+  assert.equal(planTemporaryTerrainDamage([grant],encounter,tiles,{kind:'sustain',actor:foe}).length,0);
+ }else{
+  assert.equal(grant.snow,true);
+  assert.ok(temporaryDifficultTerrainCells([grant],encounter,tiles).some(c=>c.x===5&&c.y===3));
+  assert.equal(advanceTemporaryTerrain([grant],encounter,{kind:'turn',actorId:actor.id,boundary:'start'}).active.length,1);
+ }
+}
+
+import {OCEANS_BALM,oceansBalmHealingImmune,oceansBalmResistances} from '../src/lib/rules/integration/kineticistHealingEffects';
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:'Water Gate'});
+ const feat=versatileFeatRecord("Ocean's Balm",'Class',1);assert.ok(feat.publishedFeatSourceId);
+ const pc={...base,feats:[...base.feats.filter(f=>f.publishedFeatSourceId!==feat.publishedFeatSourceId),feat]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,freeHands:1,x:1,y:1,zFt:0,conditions:[]};
+ const target:import('../src/types/pf2e').Combatant={...actor,id:'balm-ally',className:'Fighter',feats:[],kineticAuraActive:false,x:2,y:1,maxHp:100,currentHp:30,tempHp:0,traits:[],conditions:[{name:'Persistent Damage',damageType:'fire',damageFormula:'1d6'},{name:'Persistent Damage',damageType:'bleed',damageFormula:'1d4'}],resistances:[],immunities:[]};
+ const g={encounter,tileMap:new Map<string,import('../src/types/pf2e').GridTile>(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,nowSeconds:120};
+ const choice={kind:'oceans-balm' as const,targetId:target.id};
+ const result=routePlayerSaveAbility(initialCombatantSnapshot([actor,target]),'balm-first',actor.id,choice,g,{next:()=>0.99});
+ if(result.kind!=='native')throw Error(result.reason);
+ assert.equal(result.result.status,'completed');
+ const state=result.result.snapshot.state,after:import('../src/types/pf2e').Combatant=state.find(c=>c.id===target.id)!;
+ assert.equal(after.currentHp,46);assert.ok(!after.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='fire'));
+ assert.ok(after.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'));
+ assert.ok(oceansBalmHealingImmune(after,120));assert.ok(!oceansBalmHealingImmune(after,720));
+ assert.deepEqual(oceansBalmResistances(after,120),[{type:'fire',value:3}]);
+ assert.equal(oceansBalmResistances(after,180).length,0);
+ const caster=state.find(c=>c.id===actor.id)!;
+ assert.equal(caster.actionsRemaining,2);assert.equal(caster.kineticAuraActive,true);
+ const burning={...after,conditions:[...after.conditions,{name:'Persistent Damage' as const,damageType:'fire',damageFormula:'1d6'}]};
+ const second=routePlayerSaveAbility(initialCombatantSnapshot([caster,burning]),'balm-second',actor.id,choice,{...g,nowSeconds:126},{next:()=>0.99});
+ if(second.kind!=='native')throw Error(second.reason);
+ assert.equal(second.result.status,'completed');
+ const repeated:import('../src/types/pf2e').Combatant=second.result.snapshot.state.find(c=>c.id===target.id)!;
+ assert.equal(repeated.currentHp,46);assert.ok(!repeated.conditions.some(c=>c.damageType==='fire'));
+ assert.equal(oceansBalmResistances(repeated,182)[0]?.value,3);
+ assert.equal(oceansBalmHealingImmune(repeated,720),false);
+ assert.equal(routePlayerSaveAbility(initialCombatantSnapshot([actor,{...target,x:5,y:5}]),'balm-far',actor.id,choice,g,{next:()=>0}).kind,'unsupported');
+ assert.equal(routePlayerSaveAbility(initialCombatantSnapshot([{...actor,feats:[]},target]),'balm-unowned',actor.id,choice,g,{next:()=>0}).kind,'unsupported');
+ const replay=routeNativeDamageRequest(initialCombatantSnapshot([actor,target]),{id:'balm-replay',actorId:actor.id,actionId:OCEANS_BALM,targetIds:[target.id]},g,{next:()=>0.99});
+ assert.equal(replay?.route.kind,'native');
+ if(replay?.route.kind==='native')assert.equal(replay.route.result.status,'completed');
+}
+
+import {produceStock,produceFull,produceResistance,EAT_PRODUCE} from '../src/lib/rules/integration/freshProduceStock';
+import {advanceCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:'Wood Gate'});
+ const feat=versatileFeatRecord('Fresh Produce','Class',1);assert.ok(feat.publishedFeatSourceId);
+ const pc={...base,feats:[...base.feats.filter(f=>f.publishedFeatSourceId!==feat.publishedFeatSourceId),feat]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,heldWeaponHands:{},heldItemHands:{},shieldHeld:false,freeHands:2,x:1,y:1,zFt:0,conditions:[]};
+ const g={encounter,tileMap:new Map<string,import('../src/types/pf2e').GridTile>(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,nowSeconds:120};
+ const recipient:import('../src/types/pf2e').Combatant={...actor,id:'produce-ally',className:'Fighter',feats:[],kineticAuraActive:false,x:2,y:1,maxHp:100,currentHp:30,tempHp:0,traits:[],resistances:[],immunities:[]};
+ const state=[actor,recipient];
+ const result=routePlayerSaveAbility(initialCombatantSnapshot(state),'produce-create',actor.id,{kind:'fresh-produce',targetId:recipient.id},g,{next:()=>0});
+ if(result.kind!=='native')throw Error(result.reason);
+ assert.equal(result.result.status,'completed');
+ const created=result.result.snapshot.state,stock=produceStock(created);
+ assert.equal(stock.length,1);assert.equal(stock[0].owner.id,recipient.id);
+ const piece=stock[0].piece;
+ assert.equal(stock[0].owner.currentHp,30);assert.equal(stock[0].owner.heldItemHands?.[piece.id],1);
+ assert.equal(stock[0].owner.freeHands,1);
+ assert.equal(created.find(c=>c.id===actor.id)?.actionsRemaining,2);
+ const expired=advanceCombatOwnedEffects(stock[0].owner,{kind:'turn',actorId:actor.id,boundary:'start'});
+ assert.equal(produceStock([expired]).length,0);assert.equal(expired.heldItemHands?.[piece.id],undefined);assert.equal(expired.freeHands,2);
+ const eaterG={...g,turnOwnerId:recipient.id};
+ const eaten=routePlayerSaveAbility(initialCombatantSnapshot(created),'produce-eat',recipient.id,{kind:'eat-produce',targetId:recipient.id,pieceId:piece.id},eaterG,{next:()=>0.99});
+ if(eaten.kind!=='native')throw Error(eaten.reason);
+ assert.equal(eaten.result.status,'completed');
+ const fed:import('../src/types/pf2e').Combatant=eaten.result.snapshot.state.find(c=>c.id===recipient.id)!;
+ assert.equal(fed.currentHp,44);assert.equal(fed.actionsRemaining,2);assert.equal(fed.freeHands,2);
+ assert.equal(produceStock(eaten.result.snapshot.state).length,0);
+ assert.ok(produceFull(fed,120));assert.equal(produceFull(fed,720),false);
+ assert.deepEqual(produceResistance(fed,120),[{type:'void',value:4}]);assert.equal(produceResistance(fed,720).length,0);
+ const replay=routeNativeDamageRequest(initialCombatantSnapshot(created),{id:'produce-replay',actorId:recipient.id,actionId:EAT_PRODUCE,targetIds:[recipient.id],choices:{pieceId:piece.id}},eaterG,{next:()=>0.99});
+ assert.equal(replay?.route.kind,'native');
+ if(replay?.route.kind==='native')assert.equal(replay.route.result.status,'completed');
+ const noHands={...recipient,heldWeaponHands:{weapon:2 as const},freeHands:0};
+ const dropped=routePlayerSaveAbility(initialCombatantSnapshot([actor,noHands]),'produce-ground',actor.id,{kind:'fresh-produce',targetId:recipient.id},g,{next:()=>0});
+ if(dropped.kind!=='native')throw Error(dropped.reason);
+ assert.equal(dropped.result.status,'completed');
+ const ground=produceStock(dropped.result.snapshot.state)[0];
+ assert.deepEqual(ground.piece.ground,{x:2,y:1,zFt:0});
+ const picked=routePlayerSaveAbility(initialCombatantSnapshot(dropped.result.snapshot.state),'produce-pickup',actor.id,{kind:'pickup-produce',targetId:ground.owner.id,pieceId:ground.piece.id},g,{next:()=>0});
+ if(picked.kind!=='native')throw Error(picked.reason);
+ assert.equal(picked.result.status,'completed');
+ assert.equal(produceStock(picked.result.snapshot.state)[0].owner.id,actor.id);
+ assert.equal(produceStock(picked.result.snapshot.state)[0].piece.ground,undefined);
+}
+
+import {TIMBER_STRIKE,timberStrikeChoices} from '../src/lib/rules/integration/nativeTimberStrike';
+import {TIMBER_SENTINEL,timberTrees,timberTreeCheckpointIssue,validateTimberTreeHistory} from '../src/lib/rules/integration/timberSentinelStock';
+import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
+{
+ const base=buildCharacterSheetFromDraft({...createRecommendedDraft('Kineticist',3),subclassName:'Wood Gate'});
+ const feat=versatileFeatRecord('Timber Sentinel','Class',1);assert.ok(feat.publishedFeatSourceId);
+ const pc={...base,feats:[...base.feats.filter(f=>f.publishedFeatSourceId!==feat.publishedFeatSourceId),feat]};
+ const actor={...initializeCombatants([pc],encounter,[]).find(c=>c.side==='pc')!,kineticAuraActive:true,actionsRemaining:3,heroPoints:0,heldWeaponHands:{},heldItemHands:{},shieldHeld:false,freeHands:2,x:1,y:1,zFt:0,conditions:[]};
+ const ally:import('../src/types/pf2e').Combatant={...actor,id:'tree-ally',className:'Fighter',feats:[],kineticAuraActive:false,x:3,y:2,maxHp:100,currentHp:100,tempHp:0,traits:[],resistances:[],weaknesses:[],immunities:[]};
+ const foe={...ally,id:'tree-foe',side:'enemy' as const,x:4,y:2};
+ const g={encounter,tileMap:new Map<string,import('../src/types/pf2e').GridTile>(),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,nowSeconds:120};
+ const choice={kind:'timber-sentinel' as const,aim:{x:3,y:1}};
+ const start=[actor,ally,foe];
+ const result=routePlayerSaveAbility(initialCombatantSnapshot(start),'tree-create',actor.id,choice,g,{next:()=>0});
+ if(result.kind!=='native')throw Error(result.reason);
+ assert.equal(result.result.status,'completed');
+ const state=result.result.snapshot.state,trees=timberTrees(state);
+ assert.equal(trees.length,1);assert.equal(trees[0].tree.hp,20);
+ validateTimberTreeHistory(state,result.result.snapshot.receipts);
+ assert.throws(()=>validateTimberTreeHistory(state,[]),/creation authority/);
+ assert.equal(trees[0].owner.actionsRemaining,1);assert.equal(trees[0].owner.tempHp,3);
+ const input={targetId:ally.id,rawDamage:12,damageType:'slashing',extra:{attackerId:foe.id,strike:true,physicalAttack:true,auraTileMap:g.tileMap,nowSeconds:120}};
+ assert.equal(resolveCombatDamageMitigation(state,ally,input).total,0);
+ const first=applyCombatDamage(state,input,foe.id,()=>10);
+ assert.equal(first.damage,0);assert.equal(timberTrees(first.state)[0].tree.hp,8);
+ assert.equal(first.state.find(c=>c.id===ally.id)?.currentHp,100);
+ const second=applyCombatDamage(first.state,input,foe.id,()=>10);
+ assert.equal(second.damage,4);assert.equal(second.state.find(c=>c.id===ally.id)?.currentHp,96);
+ assert.equal(timberTrees(second.state).length,0);
+ const spell=applyCombatDamage(state,{...input,extra:{...input.extra,strike:false,spell:true}},foe.id,()=>10);
+ assert.equal(spell.damage,12);assert.equal(timberTrees(spell.state)[0].tree.hp,20);
+ const far=state.map(c=>c.id===ally.id?{...c,x:6,y:6}:c);
+ assert.equal(applyCombatDamage(far,input,foe.id,()=>10).damage,12);
+ const claw:import('../src/types/pf2e').WeaponAttack={...actor.weapons[0],id:'tree-claw',name:'Claw',attackBonus:15,damageDice:1,damageDie:4,damageBonus:0,damageType:'slashing',traits:['unarmed'],isRanged:false,reachFt:5,reload:0,loaded:true,propertyRunes:[],attackEffects:[],damageComponents:[]};
+ const striker={...foe,x:4,y:1,weapons:[claw],actionsRemaining:3,attacksThisTurn:0,hasCritSpecialization:false};
+ const strikeState=state.map(c=>c.id===foe.id?striker:c),strikeG={...g,turnOwnerId:foe.id};
+ const attackChoice={kind:'timber-strike' as const,treeId:trees[0].tree.id,weaponId:claw.id};
+ assert.deepEqual(timberStrikeChoices(strikeState,striker,strikeG),[attackChoice]);
+ const attacked=routePlayerSaveAbility(initialCombatantSnapshot(strikeState),'tree-attack',striker.id,attackChoice,strikeG,{next:()=>0.99});
+ if(attacked.kind!=='native')throw Error(attacked.reason);
+ assert.equal(attacked.result.status,'completed');
+ assert.equal(timberTrees(attacked.result.snapshot.state)[0].tree.hp,12);
+ const attackerAfter:import('../src/types/pf2e').Combatant=attacked.result.snapshot.state.find(c=>c.id===striker.id)!;
+ assert.equal(attackerAfter.actionsRemaining,2);assert.equal(attackerAfter.attacksThisTurn,1);
+ assert.equal(attackerAfter.weaponAttemptsThisTurn?.at(-1)?.outcome,'criticalSuccess');
+ assert.equal(attacked.result.snapshot.state.find(c=>c.id===ally.id)?.currentHp,100);
+ assert.equal(timberTreeCheckpointIssue(timberTrees(attacked.result.snapshot.state)[0].owner),undefined);
+ const attackReplay=routeNativeDamageRequest(initialCombatantSnapshot(strikeState),{id:'tree-attack-replay',actorId:striker.id,actionId:TIMBER_STRIKE,targetIds:[],choices:{treeId:attackChoice.treeId,weaponId:claw.id}},strikeG,{next:()=>0.99});
+ assert.equal(attackReplay?.route.kind,'native');
+ if(attackReplay?.route.kind==='native')assert.equal(attackReplay.route.result.status,'completed');
+ const missed=routePlayerSaveAbility(initialCombatantSnapshot(strikeState.map(c=>c.id===striker.id?{...c,weapons:[{...claw,attackBonus:0}]}:c)),'tree-miss',striker.id,attackChoice,strikeG,{next:()=>0});
+ if(missed.kind!=='native')throw Error(missed.reason);
+ assert.equal(missed.result.status,'completed');
+ assert.equal(timberTrees(missed.result.snapshot.state)[0].tree.hp,20);
+ assert.equal(missed.result.snapshot.state.find(c=>c.id===striker.id)?.attacksThisTurn,1);
+ assert.equal(routePlayerSaveAbility(initialCombatantSnapshot(strikeState.map(c=>c.id===striker.id?{...c,x:6,y:6}:c)),'tree-attack-far',striker.id,attackChoice,strikeG,{next:()=>0.99}).kind,'unsupported');
+ const expired=advanceCombatOwnedEffects(trees[0].owner,{kind:'time',nowSeconds:180});
+ assert.equal(timberTrees([expired])[0].ordinary,true);
+ const ready=state.map(c=>c.id===actor.id?{...c,actionsRemaining:3}:c);
+ const replaced=routePlayerSaveAbility(initialCombatantSnapshot(ready),'tree-replace',actor.id,{...choice,aim:{x:2,y:2}},{...g,round:2,nowSeconds:126},{next:()=>0});
+ if(replaced.kind!=='native')throw Error(replaced.reason);
+ assert.equal(replaced.result.status,'completed');
+ assert.equal(timberTrees(replaced.result.snapshot.state).filter(t=>!t.ordinary).length,1);
+ assert.equal(timberTrees(replaced.result.snapshot.state).filter(t=>t.ordinary).length,1);
+ assert.equal(routePlayerSaveAbility(initialCombatantSnapshot(start),'tree-occupied',actor.id,{...choice,aim:{x:ally.x,y:ally.y}},g,{next:()=>0}).kind,'unsupported');
+ const replay=routeNativeDamageRequest(initialCombatantSnapshot(start),{id:'tree-replay',actorId:actor.id,actionId:TIMBER_SENTINEL,targetIds:[],choices:{aimX:3,aimY:1}},g,{next:()=>0});
+ assert.equal(replay?.route.kind,'native');
+ if(replay?.route.kind==='native')assert.equal(replay.route.result.status,'completed');
 }

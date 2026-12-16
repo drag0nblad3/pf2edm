@@ -1,7 +1,7 @@
 import {shootingStarIgnoresConcealment} from './magusShootingStar';
 import {extractedImpulseDefense,extractedBlastDamageSource,reconcileExtractElement} from './kineticistExtractElement';
 import {availableBlastJunction,blastJunctionDie,settleBlastJunction,criticalBlastPersistent,ownsCriticalBlastJunction,type MetalJunctionType} from './kineticistJunctions';
-import type {CriticalBlastChoice} from './nativeElementalBlast';
+import {validCriticalBlastChoice,type CriticalBlastChoice} from './nativeElementalBlast';
 import type {MovementJunctionChoice} from './kineticistMovementJunctions';
 import type {BlastElement} from '../../playerRules';
 import {knownKineticElements,blastElements,blastDamageTypes,blastDamageDice,consumeGuidance,guidanceBonus} from '../../playerRules';
@@ -18,7 +18,7 @@ export function createBoardBlast({activeCombatant,blastChoice,tryNativeBlast,can
     if(!activeCombatant||blastChoice?.actorId!==activeCombatant.id||activeCombatant.finisherUsed||cannotAct(activeCombatant)||hasCondition(activeCombatant,'Restrained')||activeCombatant.freeHands===0||!canPay(activeCombatant,cost))return;
     const a=activeCombatant,target=combatants.find(c=>c.id===blastChoice.targetId&&!c.defeated),profile=blastElements[element];
     if(!target||!blastDamageTypes(a,element).includes(type)||!knownKineticElements([a.playerSubclass??'',...(a.playerSpecials??[])]).includes(element)||blastChoice.channel&&cost!==1||!blastChoice.channel&&!a.kineticAuraActive)return;
-    if(criticalJunction!==undefined&&(!ownsCriticalBlastJunction(a,element)||!['skip','push-5','push-10'].includes(criticalJunction)||criticalJunction!=='skip'&&element!=='air'))return;
+    if(criticalJunction!==undefined&&(!ownsCriticalBlastJunction(a,element)||!validCriticalBlastChoice(element,criticalJunction)))return;
     if(movementJunction){
       if(tryNativeBlast?.({element,damageType:type,mode,cost,channel:blastChoice.channel,movementJunction,...(criticalJunction?{criticalJunction}:{})},target.id)){setBlastChoice(null);return;}
       setAdjNote('This movement junction needs a supported native movement path and legal Blast target. Choose another destination or use the ordinary Blast.');setShowAdjudicate(true);return;

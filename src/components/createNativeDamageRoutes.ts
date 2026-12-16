@@ -1,3 +1,5 @@
+import {saveImpulseDefinition,isSaveImpulseKind,type SaveImpulseChoice} from '../lib/rules/integration/kineticistSaveImpulses';
+import {planReviewedSaveAbilityTargets,reviewedSaveAbilityRequest} from '../lib/rules/integration/reviewedSaveAbility';
 import {resumeDirectSaveSpell} from '../lib/rules/integration/atomicSpellSave';
 import {routeForceFling} from '../lib/rules/integration/nativeForceFling';
 import {routeThunderousStrike} from '../lib/rules/integration/magusThunderousStrike';
@@ -50,6 +52,13 @@ export function createNativeDamageRoutes({activeCombatant,turnOwner,combatantSna
   const tryNativeAbility=(choice:PlayerSaveChoice)=>{
     const g=boardStrikeGeometry().strike;
     if(!g||!activeCombatant||blocked())return false;
+    if(isSaveImpulseKind(choice.kind)){
+      const d=saveImpulseDefinition(activeCombatant,{encounterId:g.encounter.id,round:g.round},choice as SaveImpulseChoice);
+      const targets=d&&planReviewedSaveAbilityTargets(combatantSnapshot.state,activeCombatant,d,reviewedSaveAbilityRequest('preview:impulse',activeCombatant.id,d.id,{kind:'area',aim:(choice as SaveImpulseChoice).aim,aim2:(choice as SaveImpulseChoice).aim2,path:(choice as SaveImpulseChoice).path}),g);
+      if(!targets)return false;
+      const names=targets.map(t=>combatantSnapshot.state.find(c=>c.id===t.id)?.name??t.id);
+      if(!window.confirm(d!.source.name+': '+(names.join(', ')||'no creatures')+'. Area can hit allies. '+(d!.traits.includes('overflow')?'Overflow ends the kinetic aura. ':'')+'Use '+d!.actions+' actions?'))return true;
+    }
     const route=routePlayerSaveAbility(combatantSnapshot,'board:ability:'+(++pilotSequence.current),activeCombatant.id,choice,g,new SeededRandom(Math.floor(Math.random()*0x100000000)));
     if(route.kind==='unsupported')return false;
     const result=route.result;
