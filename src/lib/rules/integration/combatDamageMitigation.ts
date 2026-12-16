@@ -1,3 +1,4 @@
+import {timberInterception} from './timberSentinelStock';
 import {produceResistance} from './freshProduceStock';
 import {oceansBalmResistances} from './kineticistHealingEffects';
 import {kineticAuraDamageDefenses} from './kineticistAuraJunctions';
@@ -68,7 +69,8 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
   // Phase Familiar: resistance to all damage and immunity to precision for this event.
   const phase=extra?.phaseFamiliarResistance??0;
   const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...(reacted.resistances??[]),{type:'all',value:phase}]}:reacted;
-  const packets=extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
+  const interception=timberInterception(prev,target,input);
+  const packets=interception?.overflow ?? extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
   const incoming=extra?.falling&&damageTypeImmunity(target,'fall-damage',{nowSeconds:extra?.nowSeconds})?packets.map(p=>({...p,amount:0,precision:0})):packets;
   const result = resolveDamagePackets(defenseTarget,incoming,exploit,extra?.damageSource,{nowSeconds:extra?.nowSeconds});
  return result;
