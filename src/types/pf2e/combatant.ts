@@ -51,6 +51,8 @@ export interface Combatant {
   recallCreatureId?:string;
   priorCreatureReports?:string[];
   sourceEnemyId?: string;
+  /** Immutable effective template chosen at encounter spawn (including session subtier). */
+  effectiveCreatureTemplate?: import('../../lib/rules/core/creatureTemplate').CreatureTemplate;
   /** Stable encounter instance or explicitly authored campaign creature identity. */
   monsterHunterCreatureKey?: string;
   monsterSaveRoot?: MonsterSaveRoot;

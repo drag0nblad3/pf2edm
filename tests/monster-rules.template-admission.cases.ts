@@ -159,3 +159,35 @@ import {FILTH_WAVE_ACTION,bindPublishedPenaltySave} from '../src/lib/rules/integ
  }
 }
 console.log('Campaign ooze and sniper: baked and selected template admission and exact source rejection.');
+
+import {creatureTemplateAdjustment,templateSaveProfile,templateStrike} from '../src/lib/rules/core/creatureTemplate';
+import {applySubtierTemplate,projectEnemyTemplate} from '../src/lib/pf2eRules';
+import {bindPublishedStrikeSeries} from '../src/lib/rules/integration/publishedStrikeSeries';
+{
+ const base=[{formula:'2d6+1',type:'fire'},{formula:'1d4',type:'sonic'}];
+ assert.deepEqual(templateSaveProfile('elite',17,base,true),{dc:19,damage:[{formula:'2d6+1+4',type:'fire'},base[1]]});
+ assert.deepEqual(templateSaveProfile('weak',17,base),{dc:15,damage:[{formula:'2d6+1-2',type:'fire'},base[1]]});
+ assert.deepEqual(base,[{formula:'2d6+1',type:'fire'},{formula:'1d4',type:'sonic'}]);
+ assert.deepEqual(creatureTemplateAdjustment('weak',1),{template:'weak',level:-1,delta:-2,hpDelta:-10});
+ assert.deepEqual(creatureTemplateAdjustment('elite',0),{template:'elite',level:2,delta:2,hpDelta:10});
+ assert.deepEqual(templateStrike({attackBonus:7,damageBonus:3},'elite'),{attackBonus:9,damageBonus:5});
+ const ooze=templateFixture('pathfinder-monster-core:9InGpxq5xbbHaL9f','none');
+ for(const template of ['weak','elite'] as const){
+  const actor=initializeCombatants([],ooze.enc,[],template).find(c=>c.side==='enemy')!;
+  const g={...ooze.g,turnOwnerId:actor.id};
+  assert.equal(actor.effectiveCreatureTemplate,template);
+  assert.equal(projectEnemyTemplate(actor,ooze.enc,ooze.actor.level)?.template,template);
+  assert.equal(bindPublishedPenaltySave(actor,FILTH_WAVE_ACTION,g)?.dc,template==='elite'?19:15);
+  const baked=applySubtierTemplate(ooze.enc.enemies[0],template);
+  assert.equal(applySubtierTemplate(baked,template),baked,'Never apply an already baked template twice');
+  assert.equal(projectEnemyTemplate({...actor,effectiveCreatureTemplate:template==='elite'?'weak':'elite'},ooze.enc,ooze.actor.level),undefined);
+  const sniper=templateFixture('pathfinder-npc-core:liMzj39g48s8ZtIf','none');
+  const live=initializeCombatants([],sniper.enc,[],template).find(c=>c.side==='enemy')!;
+  const id=STRIKE_SAVE_PREFIX+JSON.stringify(['pathfinder-npc-core:liMzj39g48s8ZtIf','concussive-shot']);
+  assert.equal(bindStrikeSave(live,id,{...sniper.g,turnOwnerId:live.id})?.dc,template==='elite'?23:19);
+  const drake=templateFixture('pathfinder-monster-core:nMC9d7ORMz3cdaHa','none');
+  const dragon=initializeCombatants([],drake.enc,[],template).find(c=>c.side==='enemy')!;
+  assert.ok(bindPublishedStrikeSeries(dragon,{...drake.g,turnOwnerId:dragon.id}),'Shared multi-Strike activity inherits template');
+ }
+}
+console.log('Universal creature template projection: typed damage, HP/level, once-only application, session subtier and native activity binding.');
