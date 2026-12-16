@@ -68,18 +68,21 @@ export function knowsFormula(pc:CharacterSheet,item:EquipmentRecord):boolean{
 }
 // Feat-granted formulas (reviewed-formula-grants.json). A pool is a choice the
 // player records once; automatic grants (all common talismans, a named item) need none.
-type PoolSpec={id:string;count:number;traits?:string[];anyTraits?:string[];level?:number;maxLevel?:number;craftingRank?:number;perEvenLevelFrom?:number;perLevelFrom?:number;exactLevel?:boolean};
-type GrantRow={feat:string;name:string;grantsFeat?:string;pools?:PoolSpec[];automatic?:{traits?:string[];items?:string[];maxLevelIsCharacterLevel?:boolean}};
+type PoolSpec={id:string;count:number;allowUncommon?:boolean;traits?:string[];anyTraits?:string[];level?:number;maxLevel?:number;craftingRank?:number;perEvenLevelFrom?:number;perLevelFrom?:number;exactLevel?:boolean};
+type GrantRow={feat:string;name:string;className?:string;level?:number;requiresFeat?:string;grantsFeat?:string;pools?:PoolSpec[];automatic?:{traits?:string[];items?:string[];maxLevelIsCharacterLevel?:boolean;sourceBook?:string}};
 const GRANTS=(grantData as {grants:GrantRow[]}).grants;
 function ownsGrantFeat(pc:CharacterSheet,feat:string){
  return ownsActionSource(pc,feat)||GRANTS.some(g=>g.grantsFeat===feat&&ownsActionSource(pc,g.feat));
 }
-function automaticFormula(pc:CharacterSheet,item:EquipmentRecord){
- return GRANTS.some(g=>{const a=g.automatic;if(!a||!ownsGrantFeat(pc,g.feat))return false;
-  if(a.items)return a.items.includes(item.id);
-  return item.rm&&item.ra==='common'&&(a.traits??[]).every(t=>item.t.includes(t))&&(!a.maxLevelIsCharacterLevel||item.l<=pc.level);});
+function ownsGrantRow(pc:CharacterSheet,g:GrantRow){
+ return g.className&&g.level!==undefined?ownsReviewedClassFeat({...pc,side:'pc'},{source:g.feat,name:g.name,className:g.className,level:g.level},true)&&(!g.requiresFeat||ownsGrantFeat(pc,g.requiresFeat)):ownsGrantFeat(pc,g.feat);
 }
-export type FormulaPool={key:string;source:string;count:number;chosen:string[];eligible:(item:EquipmentRecord)=>boolean};
+function automaticFormula(pc:CharacterSheet,item:EquipmentRecord){
+ return GRANTS.some(g=>{const a=g.automatic;if(!a||!ownsGrantRow(pc,g))return false;
+  if(a.items)return a.items.includes(item.id);
+  return item.rm&&item.ra==='common'&&(!a.sourceBook||item.src===a.sourceBook)&&(a.traits??[]).every(t=>item.t.includes(t))&&(!a.maxLevelIsCharacterLevel||item.l<=pc.level);});
+}
+export type FormulaPool={key:string;source:string;count:number;chosen:string[];allowUncommon?:boolean;eligible:(item:EquipmentRecord)=>boolean};
 export function formulaGrantPools(pc:CharacterSheet):FormulaPool[]{
  const pools:FormulaPool[]=[];
  if(hasAlchemicalSciences(pc)){
@@ -96,7 +99,7 @@ export function formulaGrantPools(pc:CharacterSheet):FormulaPool[]{
   pools.push({key,source:'Runic Crafter (level '+at+')',count:1,chosen:pc.grantedFormulas?.[key]??[],eligible:item=>propertyRune(item)&&item.ra==='common'&&item.l<=at});
  }
  for(const g of GRANTS){
-  if(!g.pools||!ownsGrantFeat(pc,g.feat))continue;
+  if(!g.pools||!ownsGrantRow(pc,g))continue;
   for(const spec of g.pools){
    if(spec.craftingRank&&(pc.skills?.crafting?.profRank??0)<spec.craftingRank)continue;
    const step=spec.perEvenLevelFrom?2:1,from=spec.perEvenLevelFrom??spec.perLevelFrom;
@@ -104,7 +107,7 @@ export function formulaGrantPools(pc:CharacterSheet):FormulaPool[]{
    for(const at of levels){
     const key=g.feat+'#'+spec.id+(at===undefined?'':'-'+at);
     const min=at!==undefined&&spec.exactLevel?at:spec.level,max=at??spec.maxLevel??spec.level;
-    pools.push({key,source:g.name,count:spec.count,chosen:pc.grantedFormulas?.[key]??[],eligible:item=>item.rm&&['ORC','OGL'].includes(item.license)&&item.ra==='common'&&
+    pools.push({key,source:g.name,count:spec.count,chosen:pc.grantedFormulas?.[key]??[],allowUncommon:spec.allowUncommon,eligible:item=>item.rm&&['ORC','OGL'].includes(item.license)&&(item.ra==='common'||spec.allowUncommon===true&&item.ra==='uncommon')&&
      (spec.traits??[]).every(t=>item.t.includes(t))&&(!spec.anyTraits||spec.anyTraits.some(t=>item.t.includes(t)))&&
      (min===undefined||item.l>=min)&&(max===undefined||item.l<=max)});
    }
@@ -114,7 +117,7 @@ export function formulaGrantPools(pc:CharacterSheet):FormulaPool[]{
 }
 export function grantedFormulaOptions(pc:CharacterSheet,pool:FormulaPool){
  const seen=new Set<string>();
- return searchEquipment({commonOnly:true,maxLevel:20}).filter(i=>pool.eligible(i)&&!knowsFormula(pc,i)&&!seen.has(i.n)&&!!seen.add(i.n))
+ return searchEquipment({commonOnly:!pool.allowUncommon,maxLevel:20}).filter(i=>pool.eligible(i)&&!knowsFormula(pc,i)&&!seen.has(i.n)&&!!seen.add(i.n))
   .sort((a,b)=>a.l-b.l||a.n.localeCompare(b.n));
 }
 /** Record one formula chosen from a feat's grant. No cost and no formula book needed. */

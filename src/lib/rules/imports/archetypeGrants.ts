@@ -21,6 +21,7 @@ const bountyHunter={id:'feats:tKaesXO5nlZ2sspx',name:'Bounty Hunter Dedication',
 const grants={
  investigator:{feat:{id:'feats:CZXhJS55rG5H6PpB',name:'Investigator Dedication',level:2}},
  keenRecollection:{root:{id:'feats:CZXhJS55rG5H6PpB',name:'Investigator Dedication',level:2},feat:{id:'feats:Ig431EeRy3FKMmMq',name:'Keen Recollection',level:6}},
+ assassinSurprise:{root:assassin,feat:{id:'feats:io6eJGrw701WbmYe',name:'Surprise Attack',level:4}},
  expertBackstabber:{root:assassin,feat:{id:'feats:OQAo3Us0ODGYdNNn',name:'Expert Backstabber',level:4}},
  toolsOfTheTrade:{root:bountyHunter,feat:{id:'feats:mRHkGMLecd5aaj2R',name:'Tools of the Trade',level:4}},
  pirateWeapons:{root:pirate,feat:{id:'feats:i86JRWsFRpfEJnZP',name:'Pirate Combat Training',level:4}},
@@ -28,8 +29,12 @@ const grants={
  twirlThrough:{root:fanDancer,feat:{id:'feats:B2sX3irC8DEH7JyY',name:'Twirl Through',level:4}},
  trainedSwimmer:{root:privateer,feat:{id:'feats:w7qyBwVzAAL1ORDd',name:'Trained Swimmer',level:4}},
  fastSwimmer:{root:privateer,feat:{id:'feats:JyXNe9gV7LVHIjxz',name:'Fast Swimmer',level:4}},
+ manipulativeCharm:{root:{id:'feats:I5hzE0XT2BsjatS3',name:'Vampire Dedication',level:2},feat:{id:'feats:lkLwEfc3ZhLJSkVr',name:'Manipulative Charm',level:4}},
+ ardentArmiger:{root:{id:'feats:qhs0mWbaLKsdckZX',name:'Hellknight Dedication',level:2},feat:{id:'feats:iKOcwFCbNX1a2OFT',name:'Ardent Armiger',level:4}},
+ magicWarrior:{feat:{id:'feats:5FOqVC9Q0eEKEf3w',name:'Magic Warrior Dedication',level:2}},
  clingingClimber:{root:{id:'feats:I5hzE0XT2BsjatS3',name:'Vampire Dedication',level:2},feat:{id:'feats:RL4GrJ2vTrdJuzW1',name:'Clinging Climber',level:4}},
  lastwall:{feat:lastwall},
+ alwaysReady:{root:lastwall,feat:{id:'feats:vUQ3XwCT0i3ydX1U',name:'Always Ready',level:4}},
  nonlethalTakedown:{root:lastwall,feat:{id:'feats:k5C1WNuYQ4u7nSHt',name:'Nonlethal Takedown',level:4}},
  familiarFoe:{root:lastwall,feat:{id:'feats:0UzxiSrTfVs0jvBa',name:'Familiar Foe',level:4}},
  eyeOfOzem:{root:lastwall,feat:{id:'feats:FVDozRTuCQQzD97D',name:'Eye of Ozem',level:4}},
@@ -170,7 +175,9 @@ type CheckRules={ [K in keyof CheckEvidence]:readonly {
 const checkRules:CheckRules={
  'effect-save':[{grant:'dragonDisciple',any:{effect:['sleep','paralysis'],inflicts:['paralyzed']},type:'circumstance',value:1},
  {grant:'lastwallNecromantic',any:{effect:['necromancy']},type:'circumstance',value:1},
- {grant:'slayerNecromantic',any:{effect:['necromancy']},type:'circumstance',value:1}],
+ {grant:'slayerNecromantic',any:{effect:['necromancy']},type:'circumstance',value:1},
+ {grant:'ardentArmiger',any:{inflicts:['controlled','frightened']},type:'circumstance',value:1},
+ {grant:'magicWarrior',any:{effect:['divination']},type:'circumstance',value:1}],
  'recall-knowledge':[{grant:'tricksterbane',any:{target:['shapechanger']},type:'circumstance',value:2},
  {grant:'familiarFoe',any:{target:['undead']},type:'circumstance',value:1}],
 };
@@ -188,6 +195,32 @@ export function archetypeCheckModifiers<K extends keyof CheckEvidence>(owner:Gra
  return result;
 }
 
+/** Social modifiers require the actual chosen statistic, action, and
+ * explicit target taxonomy together, not the skill name alone. */
+const socialCheckRules:readonly {grant:keyof typeof grants;skill:SkillKey;actions:readonly string[];targetTrait:string;value:number}[]=[
+ {grant:'manipulativeCharm',skill:'deception',actions:['lie'],targetTrait:'humanoid',value:1},
+ {grant:'manipulativeCharm',skill:'diplomacy',actions:['gather-information','make-impression','make-impression-noble'],targetTrait:'humanoid',value:1},
+];
+export function archetypeSocialCheckModifiers(owner:GrantOwner,action:string|undefined,skill:SkillKey,targetTraits:readonly string[]|undefined):NumericModifier[]{
+ return socialCheckRules.flatMap(rule=>{
+  if(!action||rule.skill!==skill||!rule.actions.includes(action)||!targetTraits?.some(t=>t.trim().toLowerCase()===rule.targetTrait))return [];
+  const owned=ownedArchetypeGrant(owner,rule.grant);
+  return owned?[{source:owned.sourceId,type:'circumstance' as const,value:rule.value}]:[];
+ });
+}
+/** Always Ready protects only against the individual undead attacker. A
+ * different creature may still use that undead as its flanking partner. */
+export function alwaysReadyProtects(owner:GrantOwner,origin:{level:number;traits?:readonly string[]}):boolean{
+ return Number.isSafeInteger(origin.level)&&origin.level<=owner.level!&&
+  !!origin.traits?.some(t=>t.trim().toLowerCase()==='undead')&&!!ownedArchetypeGrant(owner,'alwaysReady');
+}
+/** Encounter roster evidence is supplied by the native initiative owner.
+ * An empty or unknown roster is not proof of the all-undead predicate. */
+export function alwaysReadyInitiative(owner:GrantOwner,opponents:readonly (readonly string[]|undefined)[]):NumericModifier[]{
+ const source=ownedArchetypeGrant(owner,'alwaysReady');
+ return source&&opponents.length>0&&opponents.every(t=>t?.some(v=>v.trim().toLowerCase()==='undead'))?
+  [{source:source.sourceId,type:'circumstance',value:1}]:[];
+}
 /** Exact acquisition authority for the reviewed fist upgrade. */
 export function reviewedMartialArtist(feat:{n:string;sourceId?:string}){
  return feat.n===grants.martialArtist.feat.name&&feat.sourceId===grants.martialArtist.feat.id&&!isDniFeat(feat.n,feat.sourceId);

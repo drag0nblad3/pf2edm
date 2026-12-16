@@ -31,7 +31,7 @@ import {
   createRecommendedDraft,
   resolveClassTradition,
   builderLockedSkills, builderFreeSkillBudget, rangerWardenChoiceCount,
-  selectedRangerWardenSpells,
+  selectedRangerWardenSpells,rangerAdvancedWardenChoiceCount,selectedRangerAdvancedWardenSpells,
   rangerFavoredTerrainGranted,
   auditDraftArchetypes,
 } from '../lib/pf2eBuilderData';
@@ -404,6 +404,7 @@ function useCharacterBuilderController({ startingLevel = 1, onCreate, onCreateRe
     if(draft.className==='Wizard'&&slotAudit.unmatched.length){setFeatError('No eligible wizard class feat slot for: '+slotAudit.unmatched.join(', '));setStep(3);return;}
     if(rangerFavoredTerrainGranted(draft)&&!validRangerTerrain(draft.rangerFavoredTerrain)){setFeatError('Choose a favored terrain.');setStep(4);return;}
     if(selectedRangerWardenSpells(draft).length!==rangerWardenChoiceCount(draft)){setFeatError('Choose one distinct initial warden spell for each Initiate Warden feat.');setStep(4);return;}
+    if(selectedRangerAdvancedWardenSpells(draft).length!==rangerAdvancedWardenChoiceCount(draft)){setFeatError('Choose one distinct advanced warden spell for each Advanced Warden feat.');setStep(4);return;}
     if(generalAudit.unmatched.length){setFeatError('No eligible general feat slot for: '+generalAudit.unmatched.join(', '));setStep(3);return;}
     if(generalAudit.skillUnmatched.length){setFeatError('No eligible skill or general feat slot for: '+generalAudit.skillUnmatched.join(', '));setStep(3);return;}
     for (const name of draft.selectedFeats) {

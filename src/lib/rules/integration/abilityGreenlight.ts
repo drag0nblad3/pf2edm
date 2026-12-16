@@ -1,10 +1,17 @@
+import {ownsSedacthyExploitWeakness,sedacthyExploitWeakness,sedacthySpeakerRoot} from './sedacthy';
 import {ALLY_REACTION_STRIKE_PREFIX,bindAllyReactionStrike,chooseAllyReactionStrike} from './allyReactionStrike';
 import {initializeCombatants} from '../combat/encounterInitialization';
 import {ownsOpeningDemoralize,settleOpeningDemoralize} from './openingDemoralize';
 import {enemyModifierGreenlightIssues} from './enemyModifierActivity';
 import {STRIKE_SAVE_PREFIX,bindStrikeSave,chooseStrikeSave} from './strikeSaveActivity';
 import {enemyEphemeralAbilityFamily} from '../imports/enemyEphemeralOffGuard';
-import {getEffectiveAC} from '../combat/statistics';
+import {getEffectiveAC,getEffectiveSave,resolveWillDefenseDC,getEffectiveAttackBonus} from '../combat/statistics';
+import {movementAllowanceFt} from '../combat/reachability';
+import {tickConditionDurations} from '../combat/conditionState';
+import {bosunCommandRequest,bosunCommandIssue,chooseBosunCommand,BOSUN_COMMAND} from './bosunCommand';
+import {ordinaryDemoralizeEligible,resolveDemoralizeCheck,settleDemoralize} from './combatDemoralize';
+import {applyCombatDamage} from './combatDamage';
+import {monsterDamageHistoryModifiers} from './monsterDamageHistory';
 import type {Combatant,CombatEncounterData,EnemyAbility,WeaponAttack} from '../../../types/pf2e';
 import type {RandomSource} from '../core/contracts';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction} from './basicCombatActions';
@@ -21,7 +28,7 @@ import {maneuverGreenlightIssues} from './maneuverGreenlight';
 import {ruggedTravelGreenlightIssues,forestPassageGreenlightIssues} from './ruggedTravelGreenlight';
 import {wispVisibilityGreenlightIssues} from './wispVisibilityGreenlight';
 import {heldDamageGreenlightIssues} from './heldDamageGreenlight';
-import {limitedActionGreenlightIssues,jetGreenlightIssues} from './limitedActionGreenlight';
+import {limitedActionGreenlightIssues,jetGreenlightIssues,wrigglingRushGreenlightIssues} from './limitedActionGreenlight';
 import {keenEyesGreenlightIssues} from './keenEyesGreenlight';
 import {damageReactionGreenlightIssues} from './damageReactionGreenlight';
 import {enemyReactiveStrikeIssues} from './partyMovementReactionGreenlight';
@@ -263,6 +270,141 @@ function alliedStrikeActivityIssues(actor:Combatant,ability:EnemyAbility,encount
   return ['No legal co-placed allied reaction Strike candidate'];
  }catch(e){return ['Allied reaction Strike probe failed: '+String(e).slice(0,120)];}
 }
+/** Exercise the shared Will-defense and ordinary Demoralize settlement, not
+ * a separate Mitflit check. Keep social-scene consumers outside the proof. */
+function willDefenseIssues(actor:Combatant,ability:EnemyAbility):string[]{
+ const a:Combatant={...actor,x:1,y:1,zFt:0,conditions:[]};
+ const control={...a,abilities:a.abilities?.filter(v=>v.name!==ability.name)};
+ const ordinary=10+getEffectiveSave(a,'will');
+ const issues:string[]=[];
+ for(const action of ['coerce','demoralize','make-an-impression','request'] as const){
+  if(resolveWillDefenseDC(a,action)!==ordinary-4||resolveWillDefenseDC(control,action)!==ordinary)issues.push(action+': exact Will DC contribution differs');
+ }
+ if(getEffectiveSave(control,'will')!==getEffectiveSave(a,'will'))issues.push('Will DC modifier leaked into ordinary saves');
+ const t:Combatant={...probeTarget(a,2,false),skills:{intimidation:ordinary-13},saves:{fortitude:0,reflex:0,will:0},perception:0,size:'Medium',languages:a.languages,immunities:[],resistances:[],weaknesses:[]};
+ try{
+  if(!ordinaryDemoralizeEligible(t,a))return [...issues,'No ordinary Demoralize probe target'];
+  // Set the roll total to the unmodified DC minus 3, taking ordinary
+  // language/condition modifiers into account through the shared check.
+  const natural=10;
+  const baseline=resolveDemoralizeCheck([t,control],t,control,()=>natural);
+  const speaker:Combatant={...t,skills:{...t.skills,intimidation:t.skills.intimidation!+ordinary-3-baseline.total}};
+  const base=settleDemoralize([speaker,control],speaker.id,control.id,natural,'will-defense-control');
+  const active=settleDemoralize([speaker,a],speaker.id,a.id,natural,'will-defense-active');
+  if(base.check.degree!=='failure'||active.check.degree!=='success'||!active.state.find(c=>c.id===a.id)?.conditions.some(c=>c.name==='Frightened'&&c.value===1)||!active.state.find(c=>c.id===t.id)?.demoralizedTargetIds?.includes(a.id))issues.push('Ordinary Demoralize outcome or use ledger differs: '+JSON.stringify({control:base.check.degree,active:active.check.degree,controlTotal:base.check.total,activeTotal:active.check.total,ordinary,frightened:active.state.find(c=>c.id===a.id)?.conditions.some(c=>c.name==='Frightened'),used:active.state.find(c=>c.id===t.id)?.demoralizedTargetIds?.includes(a.id)}));
+ }catch(e){issues.push('Will defense probe failed: '+String(e).slice(0,120));}
+ // Coerce, Impression and Request DC readers are checked above, but the
+ // campaign social scene ownership and settlement are not proved here.
+ issues.push('Noncombat social action settlement not verified');
+ return issues;
+}
+/** Positive attributed damage must actually establish the history; only
+ * the attacker receives the typed Strike damage bonus. Narrative torment
+ * remains a separate unmodeled trigger. */
+function damageHistoryIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
+ const a:Combatant={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,damageSourceIdsThisEncounter:undefined};
+ const t:Combatant={...probeTarget(a,2,false),ac:10,size:'Medium',perception:0,skills:{},saves:{fortitude:0,reflex:0,will:0},immunities:[],resistances:[],weaknesses:[]};
+ const w=a.weapons.find(w=>!w.isRanged&&!strikeGreenlightIssues(actor,w.id,encounter).length);
+ if(!w)return ['No native Strike for damage-history proof'];
+ try{
+  const hit=applyCombatDamage([a,t],{targetId:a.id,rawDamage:1,damageType:'piercing',extra:{attackerId:t.id}},t.id,()=>10);
+  const angry=hit.state.find(c=>c.id===a.id)!;
+  const restored=JSON.parse(JSON.stringify(angry)) as Combatant;
+  const inactive={...restored,abilities:restored.abilities?.filter(v=>v.name!==ability.name)};
+  const other={...t,id:'history-other'};
+  const frightened:Combatant={...restored,conditions:[...restored.conditions,{name:'Frightened',value:1}]};
+  if(!restored.damageSourceIdsThisEncounter?.includes(t.id)||monsterDamageHistoryModifiers(a,t).length||
+     monsterDamageHistoryModifiers(restored,other).length||monsterDamageHistoryModifiers(inactive,t).length||monsterDamageHistoryModifiers(frightened,t).length||
+     !monsterDamageHistoryModifiers(restored,t).some(m=>m.type==='status'&&m.value===2))return ['Damage history predicate or ownership differs'];
+  const normal=strikeDamage(a,w,[],t,encounter),active=strikeDamage(restored,w,[],t,encounter);
+  if(typeof normal!=='number'||typeof active!=='number'||active-normal!==4)return ['Native critical Strike damage-history contribution differs'];
+  return ['Combat damage trigger verified; narrative torment trigger remains unsupported'];
+ }catch(e){return ['Damage history probe failed: '+String(e).slice(0,120)];}
+}
+/** Verify the existing command transaction on an actual co-placed ally.
+ * The ordinary auditory route is bounded by established line of effect. */
+function commandIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
+ if(actor.abilities?.filter(v=>v.name===ability.name&&v.description===ability.description&&v.actions===ability.actions).length!==1)return ['Exact command occurrence unavailable'];
+ const g=arena(encounter);g.strike.turnOwnerId=actor.id;
+ const a:Combatant={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,abilityResources:undefined};
+ const clock={encounterId:encounter.id,round:1};
+ try{
+  const ally=initializeCombatants([],encounter,[]).filter(c=>c.id!==a.id&&c.side===a.side).map(c=>({...c,x:2,y:1,zFt:0,conditions:[],attacksThisTurn:0})).find(c=>c.weapons.some(w=>!w.isRanged)&&!bosunCommandIssue(a,c,'attack',clock,g.tileMap));
+  if(!ally)return ['No eligible co-placed command recipient'];
+  const w=ally.weapons.find(w=>!w.isRanged)!;
+  const attack=(c:Combatant)=>getEffectiveAttackBonus(c,w,null,0).bonus;
+  const speed=(c:Combatant)=>movementAllowanceFt(c,[a,c],'stride');
+  const target:Combatant={...probeTarget(a,3,false),size:'Medium',saves:{fortitude:0,reflex:0,will:0},skills:{},perception:0,immunities:[]};
+  const issues=new Set<string>();
+  for(const mode of ['attack','speed'] as const){
+   const start=initialCombatantSnapshot([a,ally]);
+   const request=bosunCommandRequest('command-greenlight:'+mode,a.id,ally.id,mode);
+   const run=dispatchCombatAction(start,request,0,g,midRandom);
+   if(run.route.route!=='resolver'||run.route.result.status!=='completed'){issues.add(mode+': native command unavailable');continue;}
+   const owner=run.snapshot.state.find(c=>c.id===a.id)!,received=run.snapshot.state.find(c=>c.id===ally.id)!;
+   const name=mode==='attack'?'Bosun Command Attack':'Bosun Command Speed';
+   const effect=received.conditions.find(c=>c.name===name);
+   if(owner.actionsRemaining!==2||owner.attacksThisTurn!==0||owner.abilityResources?.entries.find(e=>e.key===BOSUN_COMMAND)?.lastRound!==1||
+      effect?.durationRounds!==1||effect.expiresOnId!==ally.id||effect.expiresAt!=='end')issues.add(mode+': cost, ledger or duration differs');
+   if(attack(received)-attack(ally)!==(mode==='attack'?2:0)||speed(received)-speed(ally)!==(mode==='speed'?10:0))issues.add(mode+': shared statistic contribution differs');
+   if(effect?.sourceId!==a.id||effect.applicationId!==BOSUN_COMMAND)issues.add(mode+': source ownership differs');
+   if(!bosunCommandIssue(owner,received,mode,clock,g.tileMap)||bosunCommandIssue(owner,received,mode,{...clock,round:2},g.tileMap))issues.add(mode+': frequency boundary differs');
+   // A still-active status bonus is not a RAW prohibition on reissuing the
+   // command. The AI can skip it, but the native action must accept a legal
+   // next-round refresh and retain a single same-source condition slot.
+   const nextGeometry={...g,strike:{...g.strike,round:2}};
+   const refresh=dispatchCombatAction(run.snapshot,bosunCommandRequest('command-greenlight:refresh:'+mode,a.id,ally.id,mode),run.snapshot.revision,nextGeometry,midRandom);
+   const refreshed=refresh.snapshot.state.find(c=>c.id===ally.id);
+   const refreshedOwner=refresh.snapshot.state.find(c=>c.id===a.id);
+   if(refresh.route.route!=='resolver'||refresh.route.result.status!=='completed'||refreshedOwner?.actionsRemaining!==1||
+      refreshedOwner.abilityResources?.entries.find(e=>e.key===BOSUN_COMMAND)?.lastRound!==2||
+      refreshed?.conditions.filter(c=>c.name===name&&c.sourceId===a.id).length!==1||
+      !refreshed||attack(refreshed)-attack(ally)!==(mode==='attack'?2:0)||speed(refreshed)-speed(ally)!==(mode==='speed'?10:0))issues.add(mode+': legal reissue or nonstacking refresh differs');
+   if(chooseBosunCommand(owner,mode==='attack'?[owner,received,target]:[owner,received],{...clock,round:2},g.tileMap))issues.add(mode+': AI repeated an already-active bonus');
+   const tick=(state:Combatant[],ids:string[])=>tickConditionDurations(state,ids,'end').combatants;
+   const afterOrigin=tick(run.snapshot.state,[a.id]);
+   if(!afterOrigin.find(c=>c.id===ally.id)?.conditions.some(c=>c.name===name)||tick(afterOrigin,[ally.id]).find(c=>c.id===ally.id)?.conditions.some(c=>c.name===name))issues.add(mode+': recipient turn expiration differs');
+  }
+  if(chooseBosunCommand(a,[a,ally,target],clock,g.tileMap)?.mode!=='attack'||chooseBosunCommand(a,[a,ally],clock,g.tileMap)?.mode!=='speed')issues.add('Tactical attack/speed selection differs');
+  for(const invalid of [{...ally,languages:[]},{...ally,side:'pc' as const},{...ally,conditions:[{name:'Deafened' as const}]}])if(!bosunCommandIssue(a,invalid,'attack',clock,g.tileMap))issues.add('Invalid command recipient admitted');
+  if(!bosunCommandIssue({...a,abilities:[]},ally,'attack',clock,g.tileMap))issues.add('Unowned command admitted');
+  // Obstructed sound propagation is not currently modeled.
+  issues.add('Audibility across obstruction remains unsupported');
+  return [...issues];
+ }catch(e){return ['Command probe failed: '+String(e).slice(0,120)];}
+}
+/** Verify the complete, ordinary conditional Strike die through the
+ * shared native damage path. Both predicates together must grant it once. */
+function conditionRiderIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
+ if(!ownsSedacthyExploitWeakness(actor))return ['Exact conditional Strike rider source unavailable'];
+ const a:Combatant={...actor,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+ const control={...a,abilities:a.abilities?.filter(v=>v.name!==ability.name)};
+ const t:Combatant={...probeTarget(a,2,false),ac:5,size:'Medium',perception:0,skills:{},saves:{fortitude:0,reflex:0,will:0},immunities:[],resistances:[],weaknesses:[]};
+ const issues=new Set<string>();
+ if(!a.weapons.length)return ['No Strike carries the conditional rider'];
+ for(const w of a.weapons){
+  const gate=strikeGreenlightIssues(actor,w.id,encounter);
+  if(gate.length){issues.add(w.name+': '+gate[0]);continue;}
+  const target={...t,x:w.isRanged?3:2};
+  const baseline=strikeDamage(a,w,[],target,encounter);
+  if(typeof baseline!=='number'||baseline<=0){issues.add(w.name+': baseline native critical Strike unavailable');continue;}
+  const frightened={name:'Frightened' as const,value:1},sickened={name:'Sickened' as const,value:1};
+  // Zero-valued conditions are not legal live grants; check their predicate
+  // directly rather than injecting invalid condition state into a transaction.
+  if(sedacthyExploitWeakness(a,{...target,conditions:[{...frightened,value:0},{...sickened,value:0}]}))issues.add('Zero-valued conditions enabled rider');
+  const cases:[string,Combatant['conditions'],number][]=[
+   ['frightened',[frightened],12],['sickened',[sickened],12],['both',[frightened,sickened],12],
+   ['unrelated',[{name:'Clumsy',value:1}],0],
+  ];
+  for(const [label,conditions,delta] of cases){
+   const victim={...target,conditions};
+   const hit=strikeDamage(a,w,[],victim,encounter),without=strikeDamage(control,w,[],victim,encounter);
+   if(typeof hit!=='number'||typeof without!=='number'||hit-without!==delta||without!==baseline)
+    issues.add(w.name+' '+label+': conditional critical damage delta differs ('+hit+' vs '+without+', expected '+delta+')');
+  }
+ }
+ return [...issues];
+}
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  const modifier=enemyModifierGreenlightIssues(actor,ability,encounter);
  if(modifier!==undefined)return modifier;
@@ -278,6 +420,10 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(key==='swig'||key==='heft-crate')return dockhandActionGreenlightIssues(actor,ability,encounter);
  if(key==='void-healing')return passiveVitalityGreenlightIssues(actor,ability,encounter);
  if(key==='bravery')return braveryGreenlightIssues(actor,ability,encounter);
+ if(ability.name==="Bosun's Command")return commandIssues(actor,ability,encounter);
+ if(key==='self-loathing')return willDefenseIssues(actor,ability);
+ if(key==='vengeful-anger')return damageHistoryIssues(actor,ability,encounter);
+ if(key==='exploit-weakness'&&actor.monsterSaveRoot?.parentId===sedacthySpeakerRoot)return conditionRiderIssues(actor,ability,encounter);
  const maneuver=maneuverGreenlightIssues(actor,ability,encounter);
  if(maneuver!==undefined)return maneuver;
  if(key==='forest-passage')return forestPassageGreenlightIssues(actor,ability,encounter);
@@ -285,6 +431,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(key==='glow'||key==='go-dark')return wispVisibilityGreenlightIssues(actor,ability,encounter);
  if(key==='worry'||key==='constrict')return heldDamageGreenlightIssues(actor,ability,encounter);
  if(key==='jet')return jetGreenlightIssues(actor,ability,encounter);
+ if(key==='wriggling-rush')return wrigglingRushGreenlightIssues(actor,ability,encounter);
  if(key==='astral-blink'||key==='feed-on-fear')return limitedActionGreenlightIssues(actor,ability,encounter);
  if(key==='keen-eyes')return keenEyesGreenlightIssues(actor,ability,encounter);
  if(key==='ferocity'||key==='bone-armor')return damageReactionGreenlightIssues(actor,ability,encounter);

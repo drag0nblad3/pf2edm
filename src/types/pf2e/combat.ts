@@ -258,7 +258,7 @@ export interface ConditionInstance {
   consumeOnAttack?: boolean;
   damageFormula?: string;
   /** Scale each deferred persistent damage roll, not its dice count. */
-  persistentMultiplier?: 0.5;
+  persistentMultiplier?: 0.5 | 2;
   damageType?: string;
   auraRadiusFt?: number;
   /** Optional fixed-duration aura expansion, independent of duration renewal. */
@@ -303,6 +303,8 @@ export interface GridTile {
   terrain: TerrainType;
   /** Explicitly authored fordable water; never infer depth from tile elevation or label. */
   shallowWater?: true;
+  /** Physical floor material for effects such as Tremor. Unspecified open ground uses the board's earth default. */
+  floorMaterial?: 'earth'|'stone'|'wood'|'metal'|'ice'|'other';
   /** Explicitly authored nonmagical natural terrain classification. */
   naturalTerrain?: RangerTerrain;
   /** Authored cause of ordinary nonmagical difficult terrain, not map biome. */

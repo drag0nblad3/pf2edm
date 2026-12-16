@@ -18,6 +18,7 @@ import {
   SPELL_POOL_BY_TRADITION,
   WEAPON_CATALOG,
   INITIAL_WARDEN_SPELLS,
+  ADVANCED_WARDEN_SPELLS,rangerAdvancedWardenChoiceCount,selectedRangerAdvancedWardenSpells,
   rangerWardenChoiceCount,
   selectedRangerWardenSpells,
   rangerFavoredTerrainGranted,
@@ -155,6 +156,12 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                   <div className="flex flex-wrap gap-2">{INITIAL_WARDEN_SPELLS.map(name => <button key={name} type="button" aria-pressed={selectedRangerWardenSpells(draft).includes(name)} className={`px-3 py-2 border rounded text-xs ${selectedRangerWardenSpells(draft).includes(name)?'border-[#E5B85C] text-[#E5B85C]':'border-white/15 text-[#B4BAC6]'}`} onClick={()=>setDraft(prev=>({...prev,rangerWardenSpells:toggleInList(selectedRangerWardenSpells(prev),name,rangerWardenChoiceCount(prev))}))}>{name}</button>)}</div>
                   {rangerWardenChoiceCount(draft)<3 && (()=>{const repeated={...draft,selectedFeats:[...draft.selectedFeats,'Initiate Warden']};return rangerWardenChoiceCount(repeated)>rangerWardenChoiceCount(draft)&&!auditClassFeatSlots(repeated).unmatched.length;})() && <button type="button" className="text-xs text-[#E5B85C] underline" onClick={()=>setDraft(prev=>({...prev,selectedFeats:[...prev.selectedFeats,'Initiate Warden']}))}>Take Initiate Warden again using a spare class feat slot</button>}
                   {rangerWardenChoiceCount(draft)>1 && <button type="button" className="block text-xs text-[#B4BAC6] underline" onClick={()=>setDraft(prev=>{const i=prev.selectedFeats.lastIndexOf('Initiate Warden');const next={...prev,selectedFeats:prev.selectedFeats.filter((_,index)=>index!==i)};return {...next,rangerWardenSpells:selectedRangerWardenSpells(next)};})}>Remove one repeated Initiate Warden feat</button>}
+                </div>
+              )}
+              {draft.className==='Ranger' && rangerAdvancedWardenChoiceCount(draft)>0 && (
+                <div className="pt-3 border-t border-white/10 space-y-2">
+                  <p className="text-xs font-semibold text-[#E5B85C]">Advanced warden spells ({selectedRangerAdvancedWardenSpells(draft).length}/{rangerAdvancedWardenChoiceCount(draft)})</p>
+                  <div className="flex flex-wrap gap-2">{ADVANCED_WARDEN_SPELLS.map(name=><button key={name} type="button" aria-pressed={selectedRangerAdvancedWardenSpells(draft).includes(name)} className={`px-3 py-2 border rounded text-xs ${selectedRangerAdvancedWardenSpells(draft).includes(name)?'border-[#E5B85C] text-[#E5B85C]':'border-white/15 text-[#B4BAC6]'}`} onClick={()=>setDraft(prev=>({...prev,rangerAdvancedWardenSpells:toggleInList(selectedRangerAdvancedWardenSpells(prev),name,rangerAdvancedWardenChoiceCount(prev))}))}>{name}</button>)}</div>
                 </div>
               )}
               {/* Tradition Spell Picker (if spellcaster) */}

@@ -87,6 +87,17 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  assert.equal(planBattleMedicine(medic,{...patient,x:8},grid,1,0,20,false,()=>{throw Error('out of reach must not roll');}).ok,false);
  assert.equal(planBattleMedicine(medic,patient,grid,1,0,30,false,()=>{throw Error('invalid DC must not roll');}).ok,false);
  assert.equal(previewBattleMedicine({...medic,heldWeaponHands:{weapon:2}},patient,grid,1,0).ok,false);
+ // Shielded Recovery is a scoped Medicine exception, not a free-hand grant.
+ const shielded={...medic,className:'Commander',shield:{name:'Steel Shield'} as NonNullable<typeof medic.shield>,shieldHeld:true,heldWeaponHands:{weapon:1},feats:[...medic.feats,classifyImportedFeat("Officer's Medical Training",'Class',1),classifyImportedFeat('Shielded Recovery','Class',4)]};
+ assert.equal(previewBattleMedicine(shielded,patient,grid,1,0).ok,true);
+ assert.equal(previewBattleMedicine({...shielded,className:'Fighter'},patient,grid,1,0).ok,false);
+ assert.equal(previewBattleMedicine({...shielded,level:3},patient,grid,1,0).ok,false);
+ assert.equal(previewBattleMedicine({...shielded,feats:medic.feats},patient,grid,1,0).ok,false);
+ assert.equal(previewBattleMedicine({...shielded,shield:undefined},patient,grid,1,0).ok,false);
+ assert.equal(previewBattleMedicine({...shielded,heldWeaponHands:{weapon:2}},patient,grid,1,0).ok,false);
+ assert.equal(previewBattleMedicine({...shielded,carriedItems:stowedActor.carriedItems},patient,grid,1,0).ok,false);
+ assert.equal(previewBattleMedicine({...shielded,feats:shielded.feats.map(f=>f.name==='Shielded Recovery'?{...f,publishedFeatSourceId:'feats:forged'}:f)},patient,grid,1,0).ok,false);
+
  // Use initialized combatants for the registered resolver, not the
  // minimal planner fixture. Native costs and actual HP are journaled.
  const encounter:CombatEncounterData={id:'native-medicine',title:'Medicine',subtitle:'Fixture',description:'Treatment',severity:'Low',xpReward:0,gridWidth:8,gridHeight:8,terrainTiles:[],pcSpawns:[{x:1,y:1},{x:2,y:1}],ambientLight:'bright',enemies:[]};
@@ -105,6 +116,17 @@ import {createStarterRoster} from '../src/data/characterBuilder/iconics/roster/s
  assert.equal(result.state.find(c=>c.id===p.id)?.currentHp,24);
  assert.deepEqual(result.state.find(c=>c.id===m.id)?.battleMedicineUsedOn,[p.id]);
  assert.equal(snapshot.state[1].currentHp,1);
+ const shieldMedic={...m,className:'Commander',shield:m.shield??shielded.shield,shieldHeld:true,heldWeaponHands:{weapon:1},feats:shielded.feats};
+ const shieldSnapshot=initialCombatantSnapshot([shieldMedic,p]);
+ const shieldRequest=battleMedicineRequest('shielded-recovery-treatment',m.id,p.id,20);
+ const shieldPreview=previewBasicAction(shieldSnapshot,shieldRequest,geometry);
+ assert.ok(shieldPreview.route==='resolver'&&shieldPreview.result.allowed,JSON.stringify(shieldPreview));
+ const shieldResult=dispatchCombatAction(shieldSnapshot,shieldRequest,0,geometry,{next:()=>0.45}).snapshot;
+ assert.equal(shieldResult.receipts[0]?.status,'completed');
+ assert.equal(shieldResult.state.find(c=>c.id===m.id)?.actionsRemaining,2);
+ assert.equal(shieldResult.state.find(c=>c.id===m.id)?.shieldHeld,true);
+ assert.ok((shieldResult.state.find(c=>c.id===p.id)?.currentHp??0)>1);
+
  const receipt=result.receipts[0].changes.find(c=>c.type==='medicine.treatment')!;
  assert.ok(receipt);
  assert.throws(()=>applyBattleMedicineChange([m,p],{...receipt,data:{...receipt.data,heal:999}},strike),/replay mismatch/);

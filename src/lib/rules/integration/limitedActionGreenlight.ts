@@ -8,6 +8,7 @@ import {ownsFeed,hasReviewedWispGlow,wispFeedRequest,wispGoDarkRequest,reviewedW
 import {wispDarkState} from './wispVisibility';
 import {footprintWidth} from '../combat/gridGeometry';
 import {JET_EFFECT,jetRequest,ownsGrindylowJet,planJet} from './grindylowJet';
+import {WRIGGLING_RUSH,RUSH_USE,rushGeometry,wrigglingRushRequest} from './wrigglingRush';
 
 const noDice:RandomSource={next:()=>{throw Error('Unexpected roll in deterministic action');}};
 const mid:RandomSource={next:()=>0.5};
@@ -111,4 +112,45 @@ export function jetGreenlightIssues(actor:Combatant,ability:EnemyAbility,encount
   if(repeat.snapshot.state.find(c=>c.id===a.id)?.x!==13||repeat.snapshot.state.find(c=>c.id===a.id)?.actionsRemaining!==1)return ['Jet accepted an unaffordable repeat'];
   return [];
  }catch(e){return ['Jet probe failed: '+String(e).slice(0,120)];}
+}
+
+/** A placed Scout must execute the existing ordered movement composition,
+ * not just possess the reference text. Probe both orders, scoped terrain,
+ * exact ownership, one parent debit, and the actual round ledger. The
+ * deterministic arena is a test fixture; campaign maps are unchanged. */
+export function wrigglingRushGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
+ if(ability.name!=='Wriggling Rush'||ability.actions!==1||ability.type!=='manual'||
+    actor.abilities?.filter(a=>a.name===ability.name&&a.description===ability.description&&a.actions===ability.actions&&a.type===ability.type).length!==1)return ['Exact Wriggling Rush occurrence unavailable'];
+ const a:Combatant={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,abilityResources:undefined};
+ const water:GridTile[]=Array.from({length:12*3},(_,i)=>({x:i%12,y:Math.floor(i/12),terrain:'water'}));
+ const land:GridTile[]=[{x:10,y:4,terrain:'difficult',movementTerrainCause:'mud'},{x:11,y:4,terrain:'difficult',movementTerrainCause:'quicksand'},{x:12,y:4,terrain:'difficult'}];
+ const arena={...encounter,gridWidth:16,gridHeight:8,terrainTiles:[...water,...land],terrainModifications:[],ambientLight:'bright' as const};
+ const tileMap=new Map(arena.terrainTiles.map(t=>[t.x+','+t.y,t]));
+ const geom=(round=1):GroundGeometry=>({encounter:arena,tileMap,strike:{encounter:arena,tileMap,lightSources:[],darknessZones:[],round,turnOwnerId:a.id}});
+ const issues=new Set<string>();
+ const current=(snap:CombatantSnapshot)=>snap.state.find(c=>c.id===a.id)!;
+ const run=(snap:CombatantSnapshot,r:ActionRequest,round=1)=>dispatchCombatAction(snap,r,snap.revision,geom(round),mid);
+ const completed=(v:ReturnType<typeof run>)=>v.route.route==='resolver'&&v.route.result.status==='completed';
+ try{
+  const scoped=rushGeometry(geom()).tileMap;
+  if(scoped.get('10,4')?.terrain!=='open'||scoped.get('11,4')?.terrain!=='open'||scoped.get('12,4')?.terrain!=='difficult'||tileMap.get('10,4')?.terrain!=='difficult')issues.add('Rush terrain exemption is not limited to classified terrain');
+  for(const firstMode of ['swim','stride'] as const){
+   const start=initialCombatantSnapshot([a]);
+   const request=(id:string,firstX:number,secondX:number)=>wrigglingRushRequest(id,a.id,{firstMode,firstX,firstY:1,secondX,secondY:1});
+   const first=run(start,request('rush-greenlight:'+firstMode,2,3));
+   if(!completed(first)){issues.add(firstMode+': native activity not completed');continue;}
+   const after=current(first.snapshot),receipt=first.snapshot.receipts.at(-1);
+   if(after.x!==3||after.y!==1||after.actionsRemaining!==2||after.attacksThisTurn!==0||
+      receipt?.changes.filter(c=>c.type===RUSH_USE).length!==1||after.abilityResources?.entries.find(e=>e.key===WRIGGLING_RUSH)?.lastRound!==1)issues.add(firstMode+': movement, parent debit or round ledger differs');
+   const repeat=run(first.snapshot,request('rush-greenlight:repeat:'+firstMode,4,5));
+   if(completed(repeat)||current(repeat.snapshot).x!==3||current(repeat.snapshot).actionsRemaining!==2)issues.add(firstMode+': same-round use not rejected');
+   const next=run(first.snapshot,request('rush-greenlight:next:'+firstMode,4,5),2);
+   if(!completed(next)||current(next.snapshot).x!==5||current(next.snapshot).actionsRemaining!==1||
+      current(next.snapshot).abilityResources?.entries.find(e=>e.key===WRIGGLING_RUSH)?.lastRound!==2)issues.add(firstMode+': next-round use not restored');
+   const control=initialCombatantSnapshot([{...a,abilities:a.abilities?.filter(v=>v.name!=='Wriggling Rush')}]);
+   const unowned=run(control,request('rush-greenlight:unowned:'+firstMode,2,3));
+   if(completed(unowned)||current(unowned.snapshot).x!==1||current(unowned.snapshot).actionsRemaining!==3)issues.add(firstMode+': unowned activity admitted');
+  }
+ }catch(e){issues.add('Wriggling Rush probe threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
+ return [...issues];
 }

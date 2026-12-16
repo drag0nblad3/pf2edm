@@ -8,7 +8,7 @@ import {socialClassFeatModifiers} from './classFeatSocialChecks';
 import {bardAuthoredPerformance} from '../integration/bardFeatures';
 import {isDniFeat} from '../../compendium/contentDni';
 import {preparedCommanderLoreSource} from '../integration/commanderTacticAuthority';
-import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {ownedArchetypeGrant,archetypeSocialCheckModifiers} from '../imports/archetypeGrants';
 import {effectiveExplorationSkillRank} from '../integration/temporaryMutagenSkills';
 import type {CharacterSheet,ExplorationHotspot,SkillKey} from '../../../types/pf2e';
 import type {ToolkitKind,OwnedToolkit} from '../../equipmentToolkits';
@@ -144,7 +144,7 @@ export function authoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet
  const base=baseAuthoredSkillAction(h.checkAction);
  const spellmaster=(base==='identify-magic'||base==='identify-magic-item')&&
    (effectiveExplorationSkillRank(actor,skill)??0)>=2&&ownedArchetypeGrant({...actor,side:'pc'},'spellmaster');
- return [...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
+ return [...(skill==='athletics'?practicedBrawn(owner,h.checkAction):[]),...(h.checkAction?strixDefenderCheckModifiers(owner,skill,h.targetTraits):[]),...baseAuthoredSkillModifiers(h,actor,skill),...(spellmaster?[{source:spellmaster.sourceId,type:'circumstance' as const,value:2}]:[]),...socialClassFeatModifiers(actor,h,skill),...archetypeSocialCheckModifiers(owner,base,skill,h.targetTraits),...authoredCreatureModifiers(actor,skill,h.checkAction,h.targetTraits),...ancestrySocialModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits),...access,...orcSocial,...contextualLowLevelSkillModifiers(actor,h,skill)];
 }
 // Aurochs-Headed: source-owned, target-specific social clause only. The
 // combat-start initiative penalty needs separate observer/initiative authority.
@@ -157,8 +157,21 @@ function aurochsSocialModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:
   isDniFeat('Aurochs-Headed',source)||!actor.feats.some(f=>f.category==='Skill'&&ownsActionSource({...actor,feats:[f]},source,3)))return [];
  return [{source,type:'circumstance',value:1}];
 }
+/** Both ordinary Diplomacy and the special animal communication route use
+ * this exact source-owned, target-qualified modifier candidate. */
+export function sacredWildsImpressionModifiers(actor:CharacterSheet,skill:SkillKey,action:string|undefined,traits:readonly string[]|undefined):NumericModifier[]{
+ if(skill!=='diplomacy'||!['make-impression','make-impression-noble'].includes(action??'')||
+    !traits?.some(t=>['beast','fey','kami'].includes(t.trim().toLowerCase())))return [];
+ const oath=ownedArchetypeGrant({...actor,side:'pc'},'sacredWilds');
+ return oath?[{source:oath.sourceId,type:'circumstance',value:2}]:[];
+}
 function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,skill:SkillKey):NumericModifier[]{
  const rank=effectiveExplorationSkillRank(actor,skill)??0;
+ // Acrobatic Performer: the bonus requires training in both skills and
+ // only applies when actually performing with Acrobatics.
+ if(h.checkAction==='perform'&&skill==='acrobatics'&&rank>=2&&(effectiveExplorationSkillRank(actor,'performance')??0)>=2&&
+  actor.feats.some(f=>f.category==='Skill'&&ownsActionSource({...actor,feats:[f]},'feats:f0faBEUPtspdutKx'))&&!isDniFeat('Acrobatic Performer','feats:f0faBEUPtspdutKx'))
+  return [{source:'feats:f0faBEUPtspdutKx',type:'circumstance',value:1}];
  if(h.checkAction==='decipher-writing-numerical'&&h.isSecret===true&&(effectiveExplorationSkillRank(actor,'society')??0)>=2&&ownsActionSource(actor,authoredSkillSources.numericalWriting))
   return [{source:authoredSkillSources.numericalWriting,type:'circumstance',value:2}];
  const trail:NumericModifier[]=skill==='survival'&&['sense-direction','reorient'].includes(h.checkAction??'')&&matchesAncestryFeat(['surki'],actor.ancestry,actor.heritage)&&(ownedFixedAncestrySource(actor.feats,actor.level,{feat:'Chemical Trail',sourceId:'feats:QHmODlkNgCvcXqPz'},links.revision)?.level??0)>=5?[{source:'feats:QHmODlkNgCvcXqPz',type:'circumstance',value:1}]:[];
@@ -173,11 +186,8 @@ function baseAuthoredSkillModifiers(h:ExplorationHotspot,actor:CharacterSheet,sk
   return [{source:gleanSource,type:'circumstance',value:1}];
  if(h.checkAction==='recall-knowledge-ancient-history'&&h.isSecret===true&&actionRequirements[h.checkAction].skills.includes(skill)&&ownedArchetypeGrant({...actor,side:'pc'},'archaeologist'))
   return [{source:'feats:PRKe5rWYZMZgEpFU',type:'circumstance',value:1}];
- if(skill==='diplomacy'&&(baseAuthoredSkillAction(h.checkAction)==='make-impression'||h.checkAction==='make-impression-noble')&&
-    h.targetTraits?.some(t=>['beast','fey','kami'].includes(t.trim().toLowerCase()))){
-  const oath=ownedArchetypeGrant({...actor,side:'pc'},'sacredWilds');
-  if(oath)return [...terrain,{source:oath.sourceId,type:'circumstance',value:2}];
- }
+ const oath=sacredWildsImpressionModifiers(actor,skill,baseAuthoredSkillAction(h.checkAction),h.targetTraits);
+ if(oath.length)return [...terrain,...oath];
  const normal=h.checkAction==='make-impression-noble'?'diplomacy':h.checkAction==='impersonate-noble-simple'?'deception':undefined;
  return skill===normal&&(actor.skills?.society?.profRank??0)>=2&&ownsActionSource(actor,courtly.source)
   ?[...terrain,{source:courtly.source,type:'circumstance',value:1},...trail]:[...terrain,...trail];

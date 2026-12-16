@@ -9,7 +9,8 @@ import {readyHealingToolkitItem} from './combatToolkits';
 import {persistentPoisonChoices,settlePersistentAfflictionTreatment} from './afflictionConditions';
 import {withinCreatureReach} from '../combat/gridGeometry';
 import {checkCreatureLine} from '../combat/visibility';
-import {resolveSkillAssurance} from '../exploration/medicineFeats';
+import {resolveSkillAssurance,performerTreatmentEligible} from '../exploration/medicineFeats';
+import {effectiveCombatSkillRank} from './temporaryMutagenSkills';
 import {manipulateSequenceEffect} from './manipulateSequenceDefinitions';
 import type {StrikeGeometry} from './atomicStrike';
 import type {GroundGeometry} from './groundMovement';
@@ -31,10 +32,11 @@ function eligible(state:readonly Combatant[],actorId:string,targetId:string|unde
  const item=readyHealingToolkitItem(actor),kit=item?.toolkit,choice=persistentPoisonChoices(target.conditions,target.id,now).find(c=>c.id===instanceId);
  const fixed=assured&&choice?resolveSkillAssurance(actor,'medicine',choice.dc)?.total:undefined;
  if(!item||!kit||!choice||kit.bonus!==0&&kit.bonus!==1||assured&&fixed===undefined)return;
- const work=(natural:number)=>({practitionerId:actor.id,startedAt:now,completedAt:now,...(assured?{assuranceTotal:fixed!}:{natural}),toolkit:{sourceId:kit.sourceId,itemId:item.id,ownerId:actor.sourceCharacterId!,bonus:kit.bonus as 0|1},activityAuthorized:true as const});
- const plan=(natural:number)=>settlePersistentAfflictionTreatment(target.conditions,target.id,choice.id,actor,work(natural),target);
+ const work=(natural:number,performerNatural?:number)=>({practitionerId:actor.id,startedAt:now,completedAt:now,...(assured?{assuranceTotal:fixed!}:{natural}),toolkit:{sourceId:kit.sourceId,itemId:item.id,ownerId:actor.sourceCharacterId!,bonus:kit.bonus as 0|1},activityAuthorized:true as const,...(performerNatural===undefined?{}:{performerNatural})});
+ const plan=(natural:number,performerNatural?:number)=>settlePersistentAfflictionTreatment(target.conditions,target.id,choice.id,actor,work(natural,performerNatural),target);
+ const needsFollowUp=(degree:import('../../../types/pf2e').DegreeOfSuccess)=>performerTreatmentEligible(actor,degree,effectiveCombatSkillRank(actor,'medicine')??0,effectiveCombatSkillRank(actor,'performance')??0);
  if(!plan(10))return;
- return {actor,target,choice,assured,plan};
+ return {actor,target,choice,assured,plan,needsFollowUp};
 }
 function fromInvocation(state:readonly Combatant[],i:EffectInvocation,g?:StrikeGeometry){
  const c=i.action.context;
@@ -49,17 +51,22 @@ export function createPoisonTreatmentHandler(geometry?:GroundGeometry):EffectHan
   if(!p||!ctx.instance)return {status:'disrupted',changes:[],events:[],trace:[]};
   const roll=dieRollerFromRandom(random),flat=actionDisruption(projectCombatConditions(p.actor),{id:TREAT_POISON,traits:['manipulate']});
   if(flat&&!resolveFlatCheck(flat.dc,roll).success)return {status:'disrupted',changes:[],events:[],trace:[]};
-  const natural=p.assured?10:checkedDie(roll,20),result=p.plan(natural);
+  const natural=p.assured?10:checkedDie(roll,20),initial=p.plan(natural);
+  if(!initial)throw Error('Invalid poison treatment');
+  const performerNatural=p.needsFollowUp(initial.treatment.degree)?checkedDie(roll,20):undefined;
+  const result=performerNatural===undefined?initial:p.plan(natural,performerNatural);
   if(!result)throw Error('Invalid poison treatment');
   const t=result.treatment;
-  return {status:'continue',trace:[],events:[{id:i.occurrenceId+':check',type:'check.degree',transactionId:ctx.instance.rootId,actorId:p.actor.id,actionId:ctx.actionId,targetIds:[p.target.id],instance:ctx.instance,data:{kind:'poison-treatment',natural,total:t.total,dc:p.choice.dc,degree:t.degree,value:t.value}}],
-  changes:[{id:i.occurrenceId,type:POISON_TREATMENT,entityId:p.target.id,source,data:{actorId:p.actor.id,instanceId:p.choice.id,assured:p.assured,natural,total:t.total,degree:t.degree,value:t.value}}]};
+  return {status:'continue',trace:[],events:[{id:i.occurrenceId+':check',type:'check.degree',transactionId:ctx.instance.rootId,actorId:p.actor.id,actionId:ctx.actionId,targetIds:[p.target.id],instance:ctx.instance,data:{kind:'poison-treatment',natural,total:t.total,dc:p.choice.dc,degree:t.degree,value:t.value,...(performerNatural===undefined?{}:{performerNatural})}}],
+  changes:[{id:i.occurrenceId,type:POISON_TREATMENT,entityId:p.target.id,source,data:{actorId:p.actor.id,instanceId:p.choice.id,assured:p.assured,natural,total:t.total,degree:t.degree,value:t.value,...(performerNatural===undefined?{}:{performerNatural})}}]};
  }};
 }
 export function applyPoisonTreatmentChange(state:readonly Combatant[],change:StateChange,g?:StrikeGeometry):Combatant[]{
  const d=change.data,p=typeof d.actorId==='string'?eligible(state,d.actorId,change.entityId,d.instanceId,d.assured,g):undefined;
  if(change.type!==POISON_TREATMENT||JSON.stringify(change.source)!==JSON.stringify(source)||!p||typeof d.natural!=='number'||p.assured&&d.natural!==10)throw Error('Unbound poison treatment');
- const result=p.plan(d.natural);
+ const initial=p.plan(d.natural);
+ if(!initial||p.needsFollowUp(initial.treatment.degree)!==(d.performerNatural!==undefined)||d.performerNatural!==undefined&&typeof d.performerNatural!=='number')throw Error('Unbound Performance follow-up');
+ const result=d.performerNatural===undefined?initial:p.plan(d.natural,d.performerNatural as number);
  if(!result||d.total!==result.treatment.total||d.degree!==result.treatment.degree||d.value!==result.treatment.value)throw Error('Poison treatment replay mismatch');
  return state.map(c=>{
   const conditions=c.id===p.target.id?result.conditions:c.conditions;

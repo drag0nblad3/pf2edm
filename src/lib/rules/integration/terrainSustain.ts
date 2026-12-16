@@ -41,6 +41,7 @@ export function sustainableTerrain(state:readonly Combatant[],board:Board,ownerI
 }
 /** Display name of the spell that made the zone, from the owner's own spell list. */
 export function sustainedZoneName(owner:Combatant,grant:TemporaryTerrainGrant):string{
+ if(grant.sourceId==='kineticist:scorching-column')return 'Scorching Column';
  const spells=[...(owner.spellcasters??[]).flatMap(c=>c.spells),...(owner.focusSpells??[])];
  return spells.find(s=>s.publishedSpellSourceId===grant.sourceId||s.id===grant.sourceId)?.name??'area spell';
 }
@@ -83,7 +84,7 @@ function settle(state:readonly Combatant[],g:GroundGeometry,request:ActionReques
  combatTerrainRoster(working,g.encounter);
  const events:RuleEvent[]=[];
  const emit=(type:RuleEvent['type'],targetId:string,data:RuleEvent['data'])=>events.push({id:request.id+':sustain:'+events.length,type,transactionId:request.id,actorId,actionId:SUSTAIN_TERRAIN,targetIds:[targetId],data});
- if(grant.sustain!.spent)return {state:working,events};
+ if(grant.sustain!.spent||grant.damage?.trigger!=='sustain')return {state:working,events};
  const windows=createDamageWindows(request,decisions,0,nowSeconds),roll=dieRollerFromRandom(random),label='Sustain: '+grant.sourceId;
  const hits=sustainContacts(state,g,grant);
  // Area spells roll damage once for every creature in the area.

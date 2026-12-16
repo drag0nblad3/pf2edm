@@ -1,4 +1,4 @@
-import type {DamagePacket,PersistentDamageComponent,ConditionInstance} from '../../../types/pf2e';
+import type {DamagePacket,PersistentDamageComponent,ConditionInstance,GridTile} from '../../../types/pf2e';
 import type {DamageSourceContext} from '../imports/monsterDamageDefenses';
 import type {BoneArmorPlan} from './ruggedTravel';
 
@@ -10,6 +10,8 @@ export interface CombatDamageInput {
  extra?:{
   /** Trusted recipient-specific aquatic context from encounter geometry. */
   aquaticResistance?:boolean;
+  /** Trusted battlefield geometry, supplied by the owning transaction, not a receipt field. */
+  auraTileMap?:Map<string,GridTile>;
   /** Authoritative elapsed time supplied by the owning damage transaction. */
   nowSeconds?:number;
   /** Damage from a spell (Arcane Cascade and similar resistances). */spell?:boolean;

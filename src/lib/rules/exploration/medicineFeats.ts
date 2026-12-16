@@ -9,7 +9,7 @@ import {stackModifiers} from '../resolution/modifiers';
 import type {NumericModifier} from '../resolution/modifiers';
 import {ownsActionSource} from './authoredSkillActions';
 import type {CharacterSheet,Combatant,DegreeOfSuccess,ImportedFeat,SkillKey} from '../../../types/pf2e';
-import {evaluateCheckDegree} from '../resolution/checks';
+import {evaluateCheckDegree,resolveCheck,type DieRoller} from '../resolution/checks';
 import {ALL_SKILLS} from '../../pf2eRules';
 export const medicineFeatNames={"godlessHealing":"godless healing","robustHealth":"robust health","naturalMedicine":"natural medicine","riskySurgery":"risky surgery"} as const;
 
@@ -144,4 +144,20 @@ export function unusualTreatmentChoices(actor:CharacterSheet,conditions:readonly
 export function settleUnusualTreatment(actor:CharacterSheet,conditions:readonly ConditionInstance[],name:UnusualTreatmentCondition,dc:number,degree:DegreeOfSuccess,available:boolean,recipientId?:string){
  const choice=unusualTreatmentChoices(actor,conditions,recipientId).find(c=>c.name===name);
  return available&&choice&&dc>=choice.dc&&(degree==='success'||degree==='criticalSuccess')?reducedTreatmentConditions(conditions,name,choice.amount,recipientId):undefined;
+}
+
+export const PERFORMER_TREATMENT_SOURCE='feats:nxq9hFyIPR2jRi6G';
+/** An optional beneficial follow-up to a critical failure of an eligible
+ * Medicine action. The caller supplies the live Performance modifier and
+ * patient Perception DC; neither is a second Medicine roll. */
+export function performerTreatmentDegree(owner:{level:number;side?:string;feats?:readonly ImportedFeat[]},degree:DegreeOfSuccess,medicineRank:number,performanceRank:number,statistics:()=>{modifier:number;dc:number},roll:DieRoller):DegreeOfSuccess{
+ if(!performerTreatmentEligible(owner,degree,medicineRank,performanceRank))return degree;
+ const {modifier,dc}=statistics();
+ if(!Number.isSafeInteger(modifier)||!Number.isSafeInteger(dc)||dc<=0)return degree;
+ const check=resolveCheck({baseModifier:modifier,dc},roll);
+ return check.degree==='success'||check.degree==='criticalSuccess'?'failure':degree;
+}
+
+export function performerTreatmentEligible(owner:{level:number;side?:string;feats?:readonly ImportedFeat[]},degree:DegreeOfSuccess,medicineRank:number,performanceRank:number){
+ return degree==='criticalFailure'&&[4,6,8].includes(medicineRank)&&[4,6,8].includes(performanceRank)&&ownsLowLevelSource(owner,PERFORMER_TREATMENT_SOURCE,2,'Skill');
 }

@@ -363,7 +363,7 @@ export function resolvePilotStrike(
  const useInt=attacker.className?.toLowerCase()==='investigator'&&!!attacker.playerAttributes&&attacker.stratagemUseInt!==false&&devisedForStrike(attacker,targetId,weapon)!==undefined&&investigatorWeapon(weapon,attacker);
  const lizard=draftAssist(readState,attacker.id,target);
  const assistance=target.conditions.filter(c=>c.name==='Assisting Shot'&&!!c.sourceId&&c.sourceId!==attacker.id);
-  const bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{tileMap:geometry.tileMap,mapCandidates:instance.actionId===FORCE_FLING?forceFlingMapCandidate(
+  const bonus=getEffectiveAttackBonus(attacker,weapon,target,map,{tileMap:geometry.tileMap,combatants:readState,mapCandidates:instance.actionId===FORCE_FLING?forceFlingMapCandidate(
     attacker,
     target,
     weapon,
