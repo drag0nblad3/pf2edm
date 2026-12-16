@@ -2,7 +2,8 @@ import {isLowLevelPrecisionRoot,reviewedLowLevelPrecision} from './rules/integra
 import type { EnemyAbility, Combatant, WeaponAttack } from '../types/pf2e';
 import rawCreatures from '../data/compendium/creatures.json';
 import saveCatalog from '../data/compendium/runtime-monster-save-rules.json';
-import {DIRE_WOLF_JAWS_ID,reviewedDireWolfJaws} from './rules/integration/packAnimals';
+import {DIRE_WOLF_JAWS_ID,reviewedDireWolfJaws,hasPublishedPackAttackSource,ownedPublishedPackAttack,packAttackClause} from './rules/integration/packAnimals';
+export {isPublishedPackAttackRoot} from './rules/integration/packAnimals';
 /** Exact semantic identity. Explicit source slugs win; legacy authored
  * records without a slug may resolve an exact historical label only. */
 export function monsterAbilityRuleKey(ability:Pick<EnemyAbility,'name'|'ruleSlug'>):string {
@@ -55,6 +56,10 @@ export function publishedMonsterStrikeRider(ability: EnemyAbility): MonsterStrik
  if(ability.actions==='free'&&ability.description.startsWith(PUBLISHED_PREFIX)){
   const ranged=rangedPrecisionClause(ability.description.slice(PUBLISHED_PREFIX.length));
   if(ranged)return ranged;
+  if(monsterAbilityRuleKey(ability)==='pack-attack'){
+   const pack=packAttackClause(ability.description.slice(PUBLISHED_PREFIX.length));
+   if(pack)return pack;
+  }
  }
  const name=monsterAbilityRuleKey(ability);
  if (name !== 'sneak-attack' && name !== 'pack-attack') return;
@@ -79,6 +84,11 @@ export function monsterStrikeRiders(actor: Pick<Combatant,'abilities'|'monsterSn
  ] as const) {
   if(name==='sneak-attack'&&actor.monsterSaveRoot&&isLowLevelPrecisionRoot(actor.monsterSaveRoot.parentId)){
    if(reviewedLowLevelPrecision(actor))result.push({formula:'1d4',category:'precision',predicate:'off-guard'});
+   continue;
+  }
+  if(name==='pack-attack'&&actor.monsterSaveRoot&&hasPublishedPackAttackSource(actor.monsterSaveRoot.parentId)){
+   const pack=ownedPublishedPackAttack(actor);
+   if(pack)result.push(pack);
    continue;
   }
   const sources=(actor.abilities??[]).filter(a=>monsterAbilityRuleKey(a)===name);

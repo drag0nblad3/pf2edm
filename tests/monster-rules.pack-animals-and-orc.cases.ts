@@ -10,9 +10,13 @@ import {decideEnemyAction,buildTileMap,getEffectiveAC,resolveEffectSave} from '.
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {avengingBiteWeapon,retaliationEligible,AVENGING_BITE} from '../src/lib/rules/integration/retaliatoryStrike';
+import type {RuleEvent} from '../src/lib/rules/core/contracts';
+import {ownsOpeningDemoralize,settleOpeningDemoralize} from '../src/lib/rules/integration/openingDemoralize';
 import {dockhandBottleDrawRequest} from '../src/lib/rules/integration/dockhandBottle';
 import {reviewedPackAttack,reviewedWolfJaws,wolfKnockdownRequest,wolfKnockdownIssue} from '../src/lib/rules/integration/packAnimals';
 import {planStrikeDamage} from '../src/lib/rules/integration/strikeDamage';
+import {monsterStrikeRiders} from '../src/lib/monsterRules';
 import {packSeekRequest,packSeekCandidates,packTargetKnown} from '../src/lib/rules/integration/packAnimalSeek';
 import {hasReviewedRuggedTravel} from '../src/lib/rules/integration/ruggedTravel';
 import {computeReachableCells as ruggedCells} from '../src/lib/rules/combat/reachability';
@@ -306,3 +310,78 @@ for(const [name,range] of [['Sargassum Heap',60],['Doldrums Heap',120]] as const
  assert.ok(!seek.snapshot.state.find(c=>c.id===target.id)?.conditions.some(c=>c.name==='Hidden'&&c.vsId===actor.id));
 }
 console.log('Precise wavesense: Sargassum and Doldrums Heap, connected water, native Seek and targeting.');
+
+ // Session 4's Warg owns the same ordinary ally-attack response used by the
+ // shared reaction window. The trigger is an attack, not damage dealt.
+{
+ const warg={...defenseActor('Warg'),x:1,y:1,zFt:0,reactionAvailable:true};
+ const ally={...defenseActor('Wolf'),id:'warg-ally',x:2,y:2,zFt:0};
+ const attacker={...guardTarget,x:2,y:1,zFt:0};
+ const jaws=avengingBiteWeapon(warg);
+ assert.ok(jaws,'Warg source owns Avenging Bite');
+ assert.equal(avengingBiteWeapon({...warg,monsterSaveRoot:undefined}),undefined);
+ assert.equal(avengingBiteWeapon({...warg,abilities:warg.abilities?.filter(a=>a.name!=='Avenging Bite')}),undefined);
+ const trigger:RuleEvent={id:'ally-attack',transactionId:'attack',type:'check.after',actorId:attacker.id,actionId:'basic:strike',targetIds:[ally.id],instance:{id:'attack',rootId:'attack',actorId:attacker.id,actionId:'basic:strike',mode:'ordinary'},data:{window:'ally-attacked'}};
+ const state=[warg,ally,attacker];
+ assert.equal(retaliationEligible(state,warg,attacker,ally,jaws,trigger),true,AVENGING_BITE);
+ assert.equal(retaliationEligible(state,{...warg,reactionAvailable:false},attacker,ally,jaws,trigger),false);
+ assert.equal(retaliationEligible(state,warg,{...attacker,x:6},ally,jaws,trigger),false);
+ assert.equal(retaliationEligible(state,warg,attacker,warg,jaws,trigger),false);
+ assert.equal(retaliationEligible(state,warg,attacker,ally,jaws,{...trigger,data:{window:'damage'}}),false);
+}
+
+ // A real published Bandit uses the ordinary Demoralize owner on its
+ // actual Stealth initiative, without paying actions or changing MAP.
+{
+ const enc={...defenseEncounter('Bandit'),isAmbush:true};
+ const bandit={...initializeCombatants([],enc,[]).find(c=>c.side==='enemy')!,x:1,y:1,zFt:0};
+ assert.equal(bandit.initiativeStatistic,'stealth');
+ assert.ok(ownsOpeningDemoralize(bandit));
+ assert.equal(ownsOpeningDemoralize({...bandit,abilities:bandit.abilities?.filter(a=>a.name!=="Bandit's Ambush")}),false);
+ const target:Combatant={...guardTarget,x:2,y:1,zFt:0,conditions:[],languages:['common'],saves:{...guardTarget.saves,will:-10},immunities:[],traits:[]};
+ const logs:{actorName:string;summary:string;detail:string}[]=[];
+ let rolls=0;
+ const after=settleOpeningDemoralize([bandit,target],packTiles,()=>{rolls++;return 20;},logs);
+ assert.equal(rolls,1);
+ assert.equal(after[0].actionsRemaining,bandit.actionsRemaining);
+ assert.equal(after[0].attacksThisTurn,bandit.attacksThisTurn);
+ assert.ok(after[0].demoralizedTargetIds?.includes(target.id));
+ assert.ok(after[1].conditions.some(c=>c.name==='Frightened'&&c.value===2));
+ assert.equal(logs.length,1);
+ assert.deepEqual(settleOpeningDemoralize(after,packTiles,()=>{throw Error('Repeated Demoralize');},[]),after);
+ const perception={...bandit,initiativeStatistic:'perception' as const};
+ assert.deepEqual(settleOpeningDemoralize([perception,target],packTiles,()=>{throw Error('Wrong initiative statistic');},[]),[perception,target]);
+}
+
+ // All complete published Pack Attack clauses share the ordinary Strike
+ // rider. Missing/duplicate acquisition and stale projections cannot grant it.
+ for(const [name,formula] of [
+  ['Guard Dog','1d4'],['Hyena','1d4'],['Kholo Pragmatist','1d4'],['Riding Dog','1d4'],
+  ['Velociraptor','1d4'],['Wolf','1d4'],['Kholo Hunter','1d4'],['Warg','1d4'],
+  ['Athamaru Hunter','1d8'],['Dire Wolf','1d6'],['Hell Hound','1d4'],['Hound Topiary','1d6'],
+  ['Hyaenodon','1d6'],['Kholo Bonekeeper','1d4'],['Lion','1d4'],['Trollhound','1d6'],
+  ['Werewolf','1d6'],['Kholo Sergeant','1d4'],['Witchwarg','1d6'],['Elananx','1d6'],
+  ['Experienced Hound','2d6'],['Greater Hell Hound','1d8'],['Adlet','2d6'],
+ ] as const){
+  const owner=defenseActor(name);
+  const ability=owner.abilities!.find(a=>a.name==='Pack Attack')!;
+  const pack=(a:Combatant)=>monsterStrikeRiders(a).filter(r=>r.predicate==='pack');
+  assert.deepEqual(pack(owner),[{formula,category:'ordinary',predicate:'pack'}],name);
+  assert.deepEqual(pack({...owner,abilities:owner.abilities!.filter(a=>a!==ability),packAttackFormula:formula}),[],name+' removed');
+  assert.deepEqual(pack({...owner,abilities:[...owner.abilities!,ability]}),[],name+' duplicated');
+  assert.deepEqual(pack({...owner,monsterSaveRoot:{...owner.monsterSaveRoot!,revision:'stale'}}),[],name+' stale source');
+ }
+ {
+  const warg={...defenseActor('Warg'),x:1,y:1,zFt:0};
+  const prey={...guardTarget,x:2,y:1,zFt:0};
+  const one={...defenseActor('Guard Dog'),id:'warg-pack-one',x:2,y:2,zFt:0};
+  const two={...one,id:'warg-pack-two',x:3,y:1};
+  const jaw=warg.weapons[0];
+  const damage=(owner:Combatant,allies:Combatant[],critical=false)=>planStrikeDamage(owner,prey,jaw,[owner,prey,...allies],1,critical,false,false,{tileMap:packTiles},()=>1);
+  const base=damage(warg,[one]),packed=damage(warg,[one,two]);
+  assert.equal(packed.baseDmg-base.baseDmg,1);
+  assert.equal(packed.precisionDmg,base.precisionDmg);
+  assert.equal(damage(warg,[one,two],true).baseDmg-damage(warg,[one],true).baseDmg,2);
+  const removed={...warg,abilities:warg.abilities!.filter(a=>a.name!=='Pack Attack')};
+  assert.equal(damage(removed,[one,two]).baseDmg,base.baseDmg);
+ }

@@ -1,0 +1,48 @@
+import type {Combatant,GridTile} from '../../../types/pf2e';
+import {resolveCombatSkillCheck,resolveWillDefenseDC} from '../combat/statistics';
+import {creatureDistanceFt} from '../combat/gridGeometry';
+import {checkCreatureLine} from '../combat/visibility';
+import {hasCondition,unseenStateFor} from '../combat/conditionState';
+import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
+import {actionDisruption} from '../effects/conditionChecks';
+import {resolveCheck,checkedDie,type DieRoller} from '../resolution/checks';
+import {explicitEffectTraitImmunities,explicitConditionImmunity} from './creatureImmunity';
+import {settleCombatConditionGrants} from './combatConditionGrants';
+import {canDemoralizeWhileRaging,demoralizeHasIntimidatingGlare} from '../../playerRules';
+import {temporaryMutagenRolledDegree} from './temporaryMutagenSkills';
+import {threatDisplay} from './familiarSupport';
+
+/** Shared ordinary Demoralize mechanics. A parent action or initiative
+ * trigger supplies its own acquisition and cost; no class/enemy-specific
+ * check, language penalty, Frightened calculation or target-use ledger. */
+export const demoralizeTraits=(actor:Combatant)=>['concentrate','emotion','fear','mental',demoralizeHasIntimidatingGlare(actor)?'visual':'auditory'];
+export function ordinaryDemoralizeEligible(actor:Combatant,target:Combatant){
+ const glare=demoralizeHasIntimidatingGlare(actor);
+ return actor.id!==target.id&&(actor.side==='enemy')!==(target.side==='enemy')&&!actor.defeated&&!target.defeated&&
+  actor.currentHp>0&&target.currentHp>0&&Number.isFinite(actor.skills.intimidation)&&Number.isFinite(target.saves.will)&&
+  !actor.demoralizedTargetIds?.includes(target.id)&&canDemoralizeWhileRaging(actor)&&
+  !combatActionRestrictions(actor,{id:'demoralize',traits:demoralizeTraits(actor)}).length&&
+  !actionDisruption(projectCombatConditions(actor),{id:'demoralize',traits:demoralizeTraits(actor)})&&
+  !explicitEffectTraitImmunities(target,demoralizeTraits(actor)).length&&
+  !target.immunities?.some(i=>['emotion',glare?'visual':'auditory'].includes(i.toLowerCase()))&&
+  !hasCondition(target,glare?'Blinded':'Deafened');
+}
+export function ordinaryDemoralizeTarget(actor:Combatant,target:Combatant|undefined,tiles:Map<string,GridTile>){
+ return !!target&&ordinaryDemoralizeEligible(actor,target)&&unseenStateFor(target,actor)!=='undetected'&&
+  creatureDistanceFt(actor,target)<=30&&!checkCreatureLine(actor,target,tiles,30).blocked;
+}
+export function resolveDemoralizeCheck(state:readonly Combatant[],actor:Combatant,target:Combatant,roll:DieRoller){
+ const shared=!!actor.languages?.some(l=>target.languages?.some(t=>t.toLowerCase()===l.toLowerCase()));
+ const languagePenalty=demoralizeHasIntimidatingGlare(actor)||shared||threatDisplay(state,actor,target)?0:-4;
+ const check=resolveCheck({baseModifier:resolveCombatSkillCheck(actor,'intimidation',[{source:'No shared language',type:'circumstance',value:languagePenalty}],'rolled-skill').total,dc:resolveWillDefenseDC(target,'demoralize')},roll);
+ return {...check,degree:temporaryMutagenRolledDegree(actor.conditions,'intimidation','demoralize',check.degree)};
+}
+export function settleDemoralize(state:readonly Combatant[],actorId:string,targetId:string,natural:number,applicationId:string){
+ const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
+ if(!actor||!target||!ordinaryDemoralizeEligible(actor,target))throw Error('Invalid Demoralize receipt');
+ const check=resolveDemoralizeCheck(state,actor,target,()=>checkedDie(()=>natural,20));
+ const value=check.degree==='criticalSuccess'?2:check.degree==='success'?1:0;
+ const next=state.map(c=>c.id===actor.id?{...c,demoralizedTargetIds:[...new Set([...(c.demoralizedTargetIds??[]),target.id])]}:c);
+ const condition={name:'Frightened' as const,value};
+ return {check,state:value&&!explicitConditionImmunity(target,condition)?settleCombatConditionGrants(next,target.id,[condition],{sourceId:actor.id,applicationId}):next};
+}

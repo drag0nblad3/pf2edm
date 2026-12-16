@@ -1,24 +1,33 @@
 import type {Combatant,WeaponAttack} from '../../../types/pf2e';
 
 export const sedacthyScoutRoot='pathfinder-monster-core:qRUezfNovWdrZtdt';
+export const sedacthyMarauderRoot='pathfinder-monster-core:VzkfSgbtsGV79WZH';
+export const SEDACTHY_MARAUDER_JAWS='3dxOGrQoDzppQoe8';
 export const sedacthySpeakerRoot='pathfinder-monster-core:NAKHn3jzuaZTerir';
 export const SEDACTHY_SCOUT_JAWS='7MQABqBBrZmdmtix';
 export const SEDACTHY_SPEAKER_JAWS='HkR8xZZIpeW3b4vm';
 export const SEDACTHY_TRIDENT='2qHaS9yXdzCCFoFJ';
 const revision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
-export const isSedacthyRoot=(id:string)=>id===sedacthyScoutRoot||id===sedacthySpeakerRoot;
-export const isSedacthyJaws=(id:string)=>id===SEDACTHY_SCOUT_JAWS||id===SEDACTHY_SPEAKER_JAWS;
+// Exact archived melee item profiles; the first damage row in the upstream
+// source is persistent bleed, not the primary Strike packet.
+const jawsProfiles=[
+ {parentId:sedacthyScoutRoot,id:SEDACTHY_SCOUT_JAWS,attackBonus:10,die:4,bonus:4},
+ {parentId:sedacthyMarauderRoot,id:SEDACTHY_MARAUDER_JAWS,attackBonus:14,die:4,bonus:8},
+ {parentId:sedacthySpeakerRoot,id:SEDACTHY_SPEAKER_JAWS,attackBonus:16,die:6,bonus:8},
+] as const;
+export const isSedacthyRoot=(id:string)=>jawsProfiles.some(p=>p.parentId===id);
+export const isSedacthyJaws=(id:string)=>jawsProfiles.some(p=>p.id===id);
 type Owner=Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'>>;
 function owned(a:Owner,id:string){const r=a.monsterSaveRoot;return a.side==='enemy'&&r?.parentId===id&&r.revision===revision&&r.actorId===a.id&&r.placementId===a.sourceEnemyId&&!!r.placementId;}
-/** Pinned records list persistent bleed before base damage, so the compact
- * projection discarded Jaws. Restore only the two reviewed occurrences. */
+/** Reuse the native Strike and persistent damage consumers for each exact
+ * source occurrence, without a creature-specific damage executor. */
 export function makeSedacthyJaws(parentId:string):WeaponAttack|undefined{
- if(!isSedacthyRoot(parentId))return;
- const scout=parentId===sedacthyScoutRoot,die=scout?4:6,bonus=scout?4:8;
- return {id:scout?SEDACTHY_SCOUT_JAWS:SEDACTHY_SPEAKER_JAWS,name:'Jaws',group:'other',attackBonus:scout?10:16,damageDice:1,damageDie:die,damageBonus:bonus,damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['unarmed'],propertyRunes:[],damageComponents:[{formula:'1d'+die+'+'+bonus,type:'piercing'},{formula:'1d4',type:'bleed',category:'persistent'}],attackEffects:[]};
+ const p=jawsProfiles.find(v=>v.parentId===parentId);
+ if(!p)return;
+ return {id:p.id,name:'Jaws',group:'other',attackBonus:p.attackBonus,damageDice:1,damageDie:p.die,damageBonus:p.bonus,damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['unarmed'],propertyRunes:[],damageComponents:[{formula:'1d'+p.die+'+'+p.bonus,type:'piercing'},{formula:'1d4',type:'bleed',category:'persistent'}],attackEffects:[]};
 }
 export function reviewedSedacthyJaws(a:Owner,w:WeaponAttack):boolean{
- const parent=w.id===SEDACTHY_SCOUT_JAWS?sedacthyScoutRoot:w.id===SEDACTHY_SPEAKER_JAWS?sedacthySpeakerRoot:undefined;
+ const parent=jawsProfiles.find(p=>p.id===w.id)?.parentId;
  const expected=parent&&makeSedacthyJaws(parent);
  if(!parent||!expected||!owned(a,parent)||a.weapons?.filter(v=>v.id===w.id).length!==1)return false;
  const delta=w.attackBonus-expected.attackBonus;

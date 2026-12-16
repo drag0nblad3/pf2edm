@@ -38,7 +38,17 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
    if(defensiveCandidates(done.state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'dutiful-retaliation',input}),changes,events,trace:[]};
   }
  }
- return plan.splashFollowup?settleSplashQueue(done.state,input,plan.splashFollowup,geometry,random,changes,events):{status:'finished',changes,events,trace:[]};
+ return plan.splashFollowup?settleSplashQueue(done.state,input,plan.splashFollowup,geometry,random,changes,events):finishAllyAttackResponse(done.state,input,geometry,changes,events);
+}
+/** An attack on an ally can provoke a retaliatory Strike even on a miss.
+ * Only the ordinary root Strike boundary is admitted; child attacks, splash
+ * and other activities do not acquire this trigger by approximation. */
+export function finishAllyAttackResponse(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry,changes:readonly StateChange[],events:readonly RuleEvent[]):PhaseResult{
+ if(geometry.defensiveWindows&&!geometry.legacyDynamicStrike&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.regeneration?.grants.length&&!input.activity&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE){
+  const trigger=event(input,'check.after',{window:'ally-attacked',responsePolicy:'first-accepted'});
+  if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'dutiful-retaliation',input}),changes,events,trace:[]};
+ }
+ return {status:'finished',changes,events,trace:[]};
 }
 export function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[],priorEvents:readonly RuleEvent[],skipFamiliar=false,skipIntercept=false):PhaseResult{
  if(!skipIntercept&&geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.legacyDynamicStrike&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.persistent.length&&!plan.boneArmor&&!plan.splashFollowup&&!plan.damageSource?.physicalDefenseAlternative&&rawGuardianRedirectPackets(plan.packets,true)){
