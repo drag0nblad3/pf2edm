@@ -32,7 +32,7 @@ export function groupedDamageProgram(review,sys,rank,check,requireThat,formulaPa
    requireThat(Number.isSafeInteger(value)&&value>0&&value<=9999,'Unsupported flat persistent amount');
    return {formula:String(value),type:p.type};
   }
-  const [n,die,flat]=formulaParts(p.formula),[dn,dd,df]=formulaParts(height[id]);
+  const [n,die,flat]=formulaParts(p.formula),[dn,dd,df]=/^[0-9]{1,4}$/.test(height[id])?[0,die,Number(height[id])]:formulaParts(height[id]);
   requireThat(die===dd,'Mixed die scaling');
   const f=(flat+steps*df)*multiplier;
   return {formula:(n+steps*dn)*multiplier+'d'+die+(f?'+'+f:''),type:p.type};
@@ -87,16 +87,21 @@ export function receiptHpProgram(grant,save,formula,type,requireThat){
 
 /** Compile fixed damage defenses from the exact linked Foundry effect.
  * A rank expression is a bounded source formula, not runtime code. */
-export function linkedDefenseProgram(sys,effect,rank,requireThat){
+export function linkedDefenseProgram(sys,effect,rank,requireThat,review={}){
  const d=effect?.system.duration,rules=effect?.system.rules;
  requireThat(d&&!d.sustained&&d.expiry==='turn-start'&&['rounds','minutes'].includes(d.unit)&&Number.isSafeInteger(d.value)&&d.value>0&&Array.isArray(rules)&&rules.length>0,'Unsupported defense effect lifetime');
  const unit=d.unit==='rounds'?'round':'minute';
  requireThat(sys.duration?.value===d.value+' '+unit+(d.value===1?'':'s')||d.unit==='rounds'&&d.value===1&&sys.duration?.value==='until the start of your next turn','Defense duration mismatch');
- const defenses=rules.flatMap(rule=>{
+ const excluded=review.excludedDefenseRuleIndices??[];
+ requireThat(Array.isArray(excluded)&&new Set(excluded).size===excluded.length&&excluded.length<rules.length&&(!excluded.length||review.manualFollowups?.length&&excluded.every(i=>Number.isSafeInteger(i)&&i>=0&&i<rules.length&&['Resistance','Weakness'].includes(rules[i].key)&&Array.isArray(rules[i].exceptions)&&rules[i].exceptions.length>0)),'Invalid explicit contextual defense exclusions');
+ const defenses=rules.flatMap((rule,index)=>{
+  if(excluded.includes(index))return [];
   requireThat(['Resistance','Weakness'].includes(rule.key)&&Object.keys(rule).every(k=>['key','type','value'].includes(k)),'Unsupported contextual defense rule');
   const m=typeof rule.value==='string'&&/^@item\.level(?:\s*\*\s*([1-9]))?$/.exec(rule.value);
   const f=typeof rule.value==='string'&&/^([1-9])\s*\*\s*floor\(@item\.level\/([2-9])\)$/.exec(rule.value);
-  const value=m?rank*Number(m[1]??1):f?Number(f[1])*Math.floor(rank/Number(f[2])):rule.value;
+  const interval=typeof rule.value==='string'&&/^([1-9][0-9]?)\s*\+\s*([1-9][0-9]?)\s*\*\s*floor\(\(@item\.level\s*-\s*([1-9])\)\s*\/\s*([2-9])\)$/.exec(rule.value);
+  requireThat(!interval||Number(interval[3])===sys.level.value&&rank>=Number(interval[3]),'Uncorroborated defense heightening');
+  const value=m?rank*Number(m[1]??1):f?Number(f[1])*Math.floor(rank/Number(f[2])):interval?Number(interval[1])+Number(interval[2])*Math.floor((rank-Number(interval[3]))/Number(interval[4])):rule.value;
   const types=Array.isArray(rule.type)?rule.type:[rule.type];
   requireThat(Number.isSafeInteger(value)&&value>0&&types.length>0,'Unsupported defense amount or types');
   return types.map(damageType=>({defense:rule.key==='Resistance'?'resistance':'weakness',damageType,value}));

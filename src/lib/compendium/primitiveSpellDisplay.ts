@@ -156,7 +156,8 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
  if(spell.isInnate&&!isPrimitiveInnateSaveSource(spell)||spell.ruleStatus==='custom'||!hit.sv)return spell;
  const row=programs.records.find(r=>r.sourceId===hit.sourceId&&r.name===hit.n&&r.publication===hit.src&&r.focus===!!spell.isFocus&&r.cantrip===!!spell.isCantrip&&(r.target==='enemy'||r.target==='area'));
  const area=row&&'area' in row?row.area:undefined;
- if(!row||hit.rm!==('legacy' in row&&row.legacy===true?0:1)||hit.r!==row.baseRank||hit.a!==String(row.cost)||(area?hit.ar?.t!==area.type||hit.ar?.v!==area.value||(hit.rng??'')!==(area.type==='burst'?row.rangeFt+' feet':'')||(hit.tg??'')!==row.targetText:hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||hit.tg!==row.targetText))return spell;
+ const textualCone=!!row&&area?.type==='cone'&&'rangeText' in row&&row.rangeText===area.value+'-foot cone'&&row.targetText==='1 or more creatures';
+ if(!row||hit.rm!==('legacy' in row&&row.legacy===true?0:1)||hit.r!==row.baseRank||hit.a!==String(row.cost)||(area?(textualCone?!!hit.ar&&(hit.ar.t!==area.type||hit.ar.v!==area.value)||hit.rng!==row.rangeText:hit.ar?.t!==area.type||hit.ar?.v!==area.value||(hit.rng??'')!==(area.type==='burst'?row.rangeFt+' feet':''))||(hit.tg??'')!==row.targetText:hit.rng!==('rangeText' in row?row.rangeText:row.rangeFt+' feet')||hit.tg!==row.targetText))return spell;
  if(row.areaRecipients==='enemies'&&row.cantrip&&!row.traditions.length&&!ownedGrantedCantrip)return {...spell,manualOnly:true};
  const steps=(row.profiles as Record<string,unknown>)[String(rank)];
  if(!Array.isArray(steps)||steps.length<2)return spell;
@@ -207,7 +208,7 @@ export function projectPrimitiveSaveSpell(spell:SpellEntry,hit:CompendiumSpell,r
    if(!isRecord(roll)||!isRecord(roll.input)||typeof roll.input.formula!=='string'||!isRecord(leaf)||!isRecord(leaf.input)||typeof leaf.input.type!=='string')return spell;
    spell={...spell,damageFormula:roll.input.formula,damageType:leaf.input.type,damageComponents:undefined};
   }
-  return {...spell,rangeFt:row.rangeFt,areaRadiusFt:area.value,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
+  return {...spell,...(textualCone?{targetType:'aoeCone' as const}:{}),rangeFt:row.rangeFt,areaRadiusFt:area.value,manualOnly:false,saveType:hit.sv,saveOutcomes:table,...(row.manualFollowups?.length?{description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:{})};
  }
  if(spell.saveOutcomes&&!hasPrimitiveForcedMovement(steps)&&!row.areaConditionOnly&&!row.allDegreeImmunity&&!row.conditionTimedModifiers)return row.manualFollowups?.length?{...spell,description:spell.description+'\nManual adjudication: '+row.manualFollowups.join(' ')}:spell;
  if('sharedTargets' in row&&row.sharedTargets&&hit.b&&hit.sv){
