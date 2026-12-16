@@ -58,11 +58,13 @@ export function generatePrimitiveSpellPrograms(sources,effects,reviews){
   if(review.illumination===true){rows.push(illuminationProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(review.stabilize===true){rows.push(stabilizeProgramRow(s,review,{cantrip,focus,traits,cost,rangeFt,attack,baseRank},requireThat,checkProgram));continue;}
   if(review.linkedCheckModifier===true){
-   requireThat(review.target==='ally'&&['1 creature','1 willing creature'].includes(sys.target.value)&&rangeFt>0&&(sys.range.value==='touch'||sys.range.value===rangeFt+' feet')&&!attack&&!sys.defense&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&[1,2,3].includes(cost)&&!sys.duration?.sustained&&!Object.keys(sys.overlays??{}).length,'Unsupported ordinary linked check spell');
+   const self=review.target==='self'&&sys.target.value===''&&sys.range.value===''&&!cantrip;
+   const ally=review.target==='ally'&&['1 creature','1 willing creature'].includes(sys.target.value)&&rangeFt>0&&(sys.range.value==='touch'||sys.range.value===rangeFt+' feet');
+   requireThat((self||ally)&&!attack&&!sys.defense&&!sys.area&&!sys.requirements&&!Object.keys(sys.damage??{}).length&&[1,2,3].includes(cost)&&!sys.duration?.sustained&&!Object.keys(sys.overlays??{}).length,'Unsupported ordinary linked check spell');
    const end=review.lastRank??10,profiles={};
    requireThat(Number.isSafeInteger(end)&&end>=baseRank&&end<=10,'Invalid linked modifier rank limit');
    for(let rank=baseRank;rank<=end;rank++){const steps=compileLinkedCheckModifier(review,effects,sys,rank,requireThat);checkProgram(steps,review.sourceId,rank);profiles[String(rank)]=steps;}
-   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...rangeMeta,...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});continue;
+   rows.push({sourceId:s.id,sourceFingerprint:review.sourceFingerprint,name:s.name,publication:s.publication.title,baseRank:cantrip?0:baseRank,cost,rangeFt:self?0:rangeFt,cantrip,focus,traits,traditions:sys.traits.traditions,target:review.target,targetText:sys.target.value,profiles,...(self?{rangeText:''}:rangeMeta),...(review.manualFollowups?{manualFollowups:review.manualFollowups}:{})});continue;
   }
   if(review.linkedDefense){
    const self=review.target==='self'&&sys.target.value===''&&sys.range.value===''&&!cantrip;
@@ -186,7 +188,7 @@ const manifest=JSON.parse(read('../data/pf2e-source/manifest.json'));
 requireThat(manifest.revision===reviews.archiveRevision,'Pinned archive changed');
 const index=xs=>new Map(xs.map(x=>[x.id,x]));
 const generated=generatePrimitiveSpellPrograms(index(archive('../data/pf2e-source/spells-001.jsonl')),index(archive('../data/pf2e-source/spell-effects-001.jsonl')),reviews);
-const destination=new URL('../src/data/compendium/primitive-spell-actions.json',import.meta.url),output=JSON.stringify(generated,null,2)+'\n';
+const destination=new URL('../src/data/compendium/primitive-spell-actions.json',import.meta.url),output=JSON.stringify(generated,null,1)+'\n';
 if(process.argv.includes('--check'))requireThat(readFileSync(destination,'utf8')===output,'Published spell programs differ from compiled reviewed source');
 else writeFileSync(destination,output);
 console.log('Declarative primitive spell programs: '+generated.records.length+' roots / '+generated.records.reduce((n,r)=>n+Object.keys(r.profiles).length,0)+' rank profiles.');
