@@ -75,6 +75,7 @@ export interface WeaponCatalogItem {
 }
 
 export interface ArmorCatalogItem {
+  sourceId?: string;
   id: string;
   name: string;
   category: 'unarmored' | 'light' | 'medium' | 'heavy';
@@ -83,6 +84,7 @@ export interface ArmorCatalogItem {
 }
 
 export interface ShieldCatalogItem {
+  sourceId?: string;
   id: string;
   name: string;
   acBonus: number;

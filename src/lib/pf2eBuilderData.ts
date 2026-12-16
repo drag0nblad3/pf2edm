@@ -387,7 +387,8 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
 
   // Armor & AC
   const innovationArmor=innovationArmorCatalog({id:'builder:armor',className:cls.name,level:lvl,feats});
-  const armor = innovationArmor ?? ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
+  const selectedArmor=ARMOR_CATALOG.find((a) => a.id === draft.armorId) ?? ARMOR_CATALOG[0];
+  const armor = innovationArmor ?? selectedArmor;
   const armorPotency = 0;
   const classArmorCats = classArmorCategories(cls.name);
   const reviewedArmor=reviewedClassArmorRanks(cls.name,draft.subclassName,lvl,feats);
@@ -410,6 +411,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     shieldDef && shieldDef.acBonus > 0
       ? {
           name: shieldDef.name,
+          ...(shieldDef.sourceId?{equipmentSourceId:shieldDef.sourceId}:{}),
           acBonus: shieldDef.acBonus,
           hardness: shieldDef.hardness,
           maxHp: shieldDef.maxHp,
@@ -656,7 +658,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
     languages: ancestryLanguagePlan(anc.name,heritage.name,mods.int,draft.additionalLanguages,{access:draft.languageAccess,multilingual:multilingualAllowance(feats,skills.society.profRank,lvl),granted:[...versatileFeatLanguages(feats,heritage.name),...(order?['Wildsong']:[]),...dedications.languages]}).languages,
     equipment: draft.startingKit?consolidateStartingGear(draft.startingKit.equipment):equipment,
     consumables: draft.startingKit?draft.startingKit.consumables.map(i=>({...i})):consumables,
-    ...(innovationArmor?{equipmentSourceIds:{[innovationArmor.name]:innovationArmor.id}}:{}),
+    ...(innovationArmor?{equipmentSourceIds:{[innovationArmor.name]:innovationArmor.id}}:selectedArmor.sourceId?{equipmentSourceIds:{[selectedArmor.name]:selectedArmor.sourceId}}:{}),
     companions,
     hasReactiveStrike: cls.name === 'Fighter' || featLower.has('reactive strike') || featLower.has('attack of opportunity'),
     hasShieldBlock: directShieldGrant || featLower.has('shield block'),
