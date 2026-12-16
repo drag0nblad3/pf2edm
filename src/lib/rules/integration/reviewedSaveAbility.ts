@@ -1,3 +1,5 @@
+import {grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
+import {getTileElevationFt} from '../combat/gridGeometry';
 import {settleBlastJunction,availableBlastJunction} from './kineticistJunctions';
 import {reconcileExtractElement,extractedImpulseDefense} from './kineticistExtractElement';
 import {classFeatSpatialSaveModifiers} from '../combat/classFeatPassives';
@@ -91,6 +93,23 @@ const linked=(state:readonly Combatant[],a:Combatant)=>!!(a.masterCombatantId||a
 /** Independent animal companions and familiars do not share their master's
  * vitality. Enemy saves can use the existing damage/condition owner for
  * these PCs; mounted actors, eidolons and unknown linked actors stay gated. */
+/** Tremor changes only earth/stone ground. Ordinary unclassified open
+ * ground is the board default; water, walls, other explicit materials and
+ * authored non-open terrain without stone evidence are not converted. */
+function tremorTerrainGrant(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):TemporaryTerrainGrant|undefined{
+ if(!isOwnedSaveAbility(d)||d.id!=='kineticist:tremor')return;
+ const actor=state.find(a=>a.id===r.actorId&&!a.defeated);
+ if(!actor||typeof r.choices?.aimX!=='number'||typeof r.choices?.aimY!=='number')return;
+ const area=resolveSpellArea({targetType:'aoeBurst',rangeFt:30,areaRadiusFt:10},actor,{x:r.choices.aimX,y:r.choices.aimY},30,g.encounter,g.tileMap);
+ if(!area)return;
+ const cells=[...area.cells].flatMap(k=>{
+  const tile=g.tileMap.get(k),material=tile?.floorMaterial;
+  if(tile?.terrain==='wall'||tile?.terrain==='water'||!(material==='earth'||material==='stone'||material===undefined&&(tile?.ancestryTerrainCause==='stone'||!tile||tile.terrain==='open')))return [];
+  const [x,y]=k.split(',').map(Number);return [{x,y,elevationFt:getTileElevationFt(x,y,g.tileMap)}];
+ }).sort((a,b)=>a.y-b.y||a.x-b.x);
+ if(!cells.length)return;
+ return {id:JSON.stringify([r.id,'tremor-terrain']),sourceId:d.id,originId:actor.id,encounterId:g.encounter.id,cells,difficult:true,duration:{kind:'turns',actorId:actor.id,boundary:'start',remaining:1}};
+}
 function independentEnemySaveRecipient(state:readonly Combatant[],target:Combatant,defensiveWindows:boolean){
  if(target.side!=='pc'||target.mountedOnId||target.mountedRiderId||target.mergedFamiliar)return false;
  const independent=(a:Combatant)=>a.companionKind==='animal_companion'||a.companionKind==='familiar';
@@ -229,6 +248,11 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
       if(!debit)throw Error('Ability debit unavailable');
       return applyCombatActionDebit(state,debit);
     }
+    if(change.type==='ability.impulse-terrain'){
+      const grant=tremorTerrainGrant(state,d,r,g);
+      if(!grant||change.entityId!==r.actorId||change.source.id!==d.id||!equalJson(json(change.data),json({terrainGrant:grant})))throw Error('Unbound impulse terrain');
+      return grantCombatTerrain(state,g.encounter,grant);
+    }
     if(change.type==='ability.impulse-finish'){
       if(!isOwnedSaveAbility(d)||!d.traits.includes('impulse')||change.entityId!==r.actorId||change.source.id!==d.id||!equalJson(json(change.data),json({overflow:d.traits.includes('overflow'),junction:d.impulseJunction??null,metalType:d.metalJunctionType??null})))throw Error('Unbound impulse completion');
       const a=state.find(c=>c.id===r.actorId);if(!a)throw Error('Missing impulse owner');
@@ -273,7 +297,12 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
   },
   finalize:(_initial,state,_request,_action,status)=>{
     if(status!=='completed'||!isOwnedSaveAbility(d))return [];
-    if(d.traits.includes('impulse')&&(d.impulseJunction||d.traits.includes('overflow')))return [{id:r.id+':impulse-finish',entityId:r.actorId,type:'ability.impulse-finish',source:d.source,data:{overflow:d.traits.includes('overflow'),junction:d.impulseJunction??null,metalType:d.metalJunctionType??null}}];
+    if(d.traits.includes('impulse')&&(d.impulseJunction||d.traits.includes('overflow'))){
+      const grant=tremorTerrainGrant(state,d,r,g),changes:StateChange[]=[];
+      if(grant)changes.push({id:r.id+':impulse-terrain',entityId:r.actorId,type:'ability.impulse-terrain',source:d.source,data:{terrainGrant:json(grant)}});
+      changes.push({id:r.id+':impulse-finish',entityId:r.actorId,type:'ability.impulse-finish',source:d.source,data:{overflow:d.traits.includes('overflow'),junction:d.impulseJunction??null,metalType:d.metalJunctionType??null}});
+      return changes;
+    }
     if(!d.consumeDose)return [];
     return [{id:r.id+':consume-dose',entityId:r.actorId,type:'ability.consume-dose',source:d.source,data:{...d.consumeDose}}];
   },
