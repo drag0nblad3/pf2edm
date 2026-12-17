@@ -79,6 +79,16 @@ import {publishedEnemyGreenlight} from '../src/lib/rules/integration/enemyPublis
  ]);
  assert.deepEqual(publishedEnemyGreenlight(ratPlacement,{...rat,monsterSaveRoot:undefined},LANTERN_ALLEY_AMBUSH_ENCOUNTER),[{domain:'senses',occurrence:'sense:0',type:'low-light-vision'}],'scent and climb need the owned source');
 }
+// Published Void Healing: shared HP transitions, vital spell polarity and the
+// native Heal/Harm physiology programs.
+import {SUNKEN_LANTERN_CLIMAX_ENCOUNTER as CELLAR_CLIMAX} from '../src/data/campaigns/starstone/sessionTwoEncounterPart02';
+import {passiveVitalityGreenlightIssues} from '../src/lib/rules/integration/passiveVitalityGreenlight';
+{
+ const skeleton=initializeCombatants([],CELLAR_CLIMAX,[]).find(c=>c.sourceEnemyId==='s2-cutthroat-skeleton')!;
+ const voidHealing=skeleton.abilities!.find(a=>a.name==='Void Healing')!;
+ assert.deepEqual(passiveVitalityGreenlightIssues(skeleton,voidHealing,CELLAR_CLIMAX),[]);
+ assert.notDeepEqual(passiveVitalityGreenlightIssues({...skeleton,voidHealing:false},voidHealing,CELLAR_CLIMAX),[]);
+}
 import {SUNKEN_LANTERN_CLIMAX_ENCOUNTER} from '../src/data/campaigns/starstone/sessionTwoEncounterPart02';
 {
  const enc=SUNKEN_LANTERN_CLIMAX_ENCOUNTER,placed=enc.enemies.find(e=>e.id==='s2-vaelen-specter')!;
