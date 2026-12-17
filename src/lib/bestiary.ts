@@ -27,7 +27,14 @@ const creatures=(raw as unknown as CreatureRecord[]).map(c=>{
  const thrown=standaloneThrownProfile(c.id);
  const strikes=reviewed&&!c.strikes.some(w=>w.id===reviewed.thrown.id)?[...c.strikes,reviewed.thrown as Strike]:[...c.strikes];
  if(thrown&&!strikes.some(w=>w.id===thrown.id))strikes.push(thrown as Strike);
- return {...c,...creatureSourceFacts[c.id],strikes:strikes.map(w=>({...w,traits:publishedNaturalMagicTraits(c.id,w)})),notes:thrown?c.notes.filter(n=>n!=='Unsupported strike: '+thrown.name):c.notes};
+ // The compact importer defers broad defenses. Recover only unconditional
+ // critical-hit immunity from the pinned facts for this exact source.
+ const facts=creatureSourceFacts[c.id];
+ const immune=facts?.sourceDefenses.immunities.some(row=>!!row&&typeof row==='object'&&
+  'type' in row&&row.type==='critical-hits'&&Object.entries(row).every(([key,value])=>
+   key==='type'||(['exceptions','doubleVs'].includes(key)&&Array.isArray(value)&&!value.length)));
+ const immunities=immune?[...new Set([...c.immunities,'critical-hits'])]:c.immunities;
+ return {...c,...facts,immunities,strikes:strikes.map(w=>({...w,traits:publishedNaturalMagicTraits(c.id,w)})),notes:thrown?c.notes.filter(n=>n!=='Unsupported strike: '+thrown.name):c.notes};
 });
 const byId=new Map(creatures.map(c=>[c.id,c]));
 export function lookupCreature(id:string){return byId.get(id);}

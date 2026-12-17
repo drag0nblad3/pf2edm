@@ -269,7 +269,19 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         }
         const abilityRows=entries.slice(abilityStart);
         const defenseGreen=q=>q.domain==='defense'&&!enemy.compendiumId&&arr(turn?.defenseEvidence).some(p=>p.occurrence===q.occurrence&&p.type===q.detail?.type&&p.value===q.detail?.value);
-        const unresolved=root.requirements.filter(q=>!executed.includes(q.domain)&&!strikeGreen(q)&&!defenseGreen(q)&&!(q.domain==='source-note'&&noteCovered(q.name,domains))&&(isAbilityRequirement(q)?!abilityRequirementGreen(q,abilityRows,enemy.abilities):q.status!=='scoped-native-evidence'));
+        const proof=turn?.publishedEvidence;
+        const publishedGreen=q=>{
+          if(!enemy.compendiumId||!proof)return false;
+          if(q.domain==='defense'&&q.occurrence.startsWith('immunities:')&&typeof q.detail==='string')return proof.immunities.includes(q.detail);
+          if(q.domain==='archive-defense'&&q.occurrence.startsWith('archive:immunities:')&&q.detail?.conditional===false)return proof.immunities.includes(q.detail.row.type);
+          if(q.domain==='senses')return !!proof.sense&&q.name===proof.sense&&(q.name==='darkvision'||q.detail.acuity==='precise'&&q.detail.range===proof.range);
+          if(q.domain==='source-note'){
+            const matches=root.requirements.filter(r=>r.domain==='strike'&&q.name==='Review additional damage/effects on '+r.name+'.');
+            return matches.length===1&&strikeGreen(matches[0])&&proof.secondary.includes(matches[0].detail.id);
+          }
+          return false;
+        };
+        const unresolved=root.requirements.filter(q=>!publishedGreen(q)&&!executed.includes(q.domain)&&!strikeGreen(q)&&!defenseGreen(q)&&!(q.domain==='source-note'&&noteCovered(q.name,domains))&&(isAbilityRequirement(q)?!abilityRequirementGreen(q,abilityRows,enemy.abilities):q.status!=='scoped-native-evidence'));
         const turnBlockers=executed.flatMap(d=>turn[d].map(x=>'enemy-greenlight:'+d+':'+slug(x)));
         const enemyBlockers=[...turnBlockers,...unresolved.map(q=>'enemy:'+q.domain+':'+q.status)];
         add(where,'enemy','statblock',enemy.name,enemy.compendiumId,!enemyBlockers.length&&turn?'automated':scoped?'partial':'manual',

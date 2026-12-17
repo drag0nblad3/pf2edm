@@ -41,3 +41,48 @@ export function authoredDefenseGreenlight(authored:EnemyStatblock,actor:Combatan
  }
  return evidence;
 }
+
+import type {CombatEncounterData} from '../../../types/pf2e';
+import {getTargetVisibilityState} from '../combat/visibility';
+import {publishedMotionSenseRange} from './publishedSenseSource';
+import {resolveDamagePackets} from '../../damagePackets';
+import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
+import {planStrikeDamage} from './strikeDamage';
+
+/** Exercise only defenses present on this spawn, with a removal control. */
+export function publishedEnemyEvidence(e:EnemyStatblock,a:Combatant|undefined,enc:CombatEncounterData){
+ const immunities:string[]=[],secondary:string[]=[];
+ let sense='',range=0;
+ if(!a||!e.compendiumId||a.monsterSaveRoot?.parentId!==e.compendiumId||a.sourceEnemyId!==e.id)return {immunities,secondary,sense,range};
+ const actor={...a,x:0,y:0,zFt:0,conditions:[]};
+ const target:Combatant={...actor,id:'probe',side:'pc',monsterSaveRoot:undefined,sourceEnemyId:undefined,x:1,size:'Medium',immunities:[],abilities:[],traits:[],resistances:[],weaknesses:[]};
+ const plan=(t:Combatant,w:Combatant['weapons'][number],crit=false)=>planStrikeDamage(actor,t,w,[actor,t],1,crit,false,false,{tileMap:new Map()},()=>1);
+ for(const type of a.immunities??[]){
+  const control={...actor,immunities:a.immunities?.filter(v=>v!==type)};
+  const immune=(c:Combatant)=>{
+   if(type==='visual'||type==='mental'||type==='poison'||type==='sleep'||type==='disease')return explicitEffectTraitImmunities(c,[type]).includes(type);
+   if(type==='unconscious')return explicitConditionImmunity(c,{name:'Unconscious',value:1})===type;
+   if(type==='critical-hits'){
+    const w=a.weapons.find(v=>!v.isRanged);
+    if(!w)return false;
+    const hit=plan({...c,id:'defender'},w,true);
+    return hit.criticalImmune&&hit.baseDmg>0&&hit.baseDmg===plan({...c,id:'defender'},w).baseDmg;
+   }
+   if(type!=='precision'&&!types.includes(type as typeof types[number]))return false;
+   const packet=type==='precision'?{type:'piercing',amount:5,precision:5}:{type,amount:5};
+   const result=resolveDamagePackets(c,[packet]);
+   return result.total===0&&result.immunities.includes(type);
+  };
+  if(immune(actor)&&!immune(control))immunities.push(type);
+ }
+ for(const w of actor.weapons){
+  const parts=w.damageComponents;
+  if(parts?.length!==2||parts.some(p=>p.category)||w.attackEffects?.length||!/^1d\d+$/.test(parts[1].formula))continue;
+  if(plan(target,w).extraPackets.some(p=>p.type===parts[1].type&&p.amount===1))secondary.push(w.id);
+ }
+ const motion=publishedMotionSenseRange(actor);
+ const visible=(x:number)=>getTargetVisibilityState(actor,{...target,x},{...enc,ambientLight:'dark'},new Map(),[],[]).state==='observed';
+ if(motion&&visible(motion/5)&&!visible(motion/5+1)){sense='motion-sense';range=motion;}
+ else if(actor.vision==='darkvision'&&visible(2)&&getTargetVisibilityState({...actor,vision:'normal'},{...target,x:2},{...enc,ambientLight:'dark'},new Map(),[],[]).state!=='observed')sense='darkvision';
+ return {immunities,secondary,sense,range};
+}
