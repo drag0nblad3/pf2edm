@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import settlementRaw from '../../data/campaigns/beyond-the-frontier/settlement.json';
+import { FrontierBuildingTile, FrontierFactionCrest, FrontierThreatPortrait } from './SideCampaignArtFrame';
+import { FrontierFinaleEpiloguesStrip } from './SideCampaignShowcasePanels';
 import { WAYFARER_BLUEPRINT_VIEWBOX, WAYFARER_DISTRICT_PLOTS } from './sideCampaignLayouts';
 
 export interface FrontierThreatItem {
@@ -123,12 +125,21 @@ export const FrontierSettlementBoard: React.FC<FrontierSettlementBoardProps> = (
                   </span>
                 </span>
               </div>
-              <div className="h-1.5 rounded bg-white/10 mt-2 overflow-hidden">
-                <div
-                  className="h-full bg-[#D4A24C] transition-all"
-                  style={{ width: `${Math.min(100, Math.round((res.stock / Math.max(1, res.cap)) * 100))}%` }}
+              <svg
+                viewBox="0 0 100 4"
+                preserveAspectRatio="none"
+                className="w-full h-1.5 rounded mt-2 overflow-hidden block"
+                aria-hidden="true"
+              >
+                <rect x={0} y={0} width={100} height={4} fill="rgba(255,255,255,0.1)" />
+                <rect
+                  x={0}
+                  y={0}
+                  width={Math.min(100, Math.round((res.stock / Math.max(1, res.cap)) * 100))}
+                  height={4}
+                  fill="#D4A24C"
                 />
-              </div>
+              </svg>
             </div>
           ))}
         </div>
@@ -200,6 +211,19 @@ export const FrontierSettlementBoard: React.FC<FrontierSettlementBoardProps> = (
             })}
           </svg>
         </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {WAYFARER_DISTRICT_PLOTS.map((plot) => (
+            <FrontierBuildingTile
+              key={plot.familyId}
+              familyId={plot.familyId}
+              label={plot.label}
+              produces={plot.produces}
+              tier={plotTiers[plot.familyId] ?? 0}
+              onClick={() => cyclePlotTier(plot.familyId)}
+            />
+          ))}
+        </div>
       </section>
 
       {/* Layer 3: Threat Pressure Radial Clocks + Faction Diplomacy Spectrum */}
@@ -216,7 +240,8 @@ export const FrontierSettlementBoard: React.FC<FrontierSettlementBoardProps> = (
               const current = threatPressure[threat.id] ?? 0;
               return (
                 <div key={threat.id} className="rounded-lg border border-white/10 bg-[#0F131B] p-3 flex items-center gap-3">
-                  <svg viewBox="0 0 64 64" className="w-14 h-14 shrink-0" aria-label={`${threat.name} clock ${current} of ${threat.maxPressure}`}>
+                  <FrontierThreatPortrait threatId={threat.id} name={threat.name} />
+                  <svg viewBox="0 0 64 64" className="w-12 h-12 shrink-0" aria-label={`${threat.name} clock ${current} of ${threat.maxPressure}`}>
                     {Array.from({ length: threat.maxPressure }).map((_, i) => (
                       <path
                         key={i}
@@ -278,11 +303,16 @@ export const FrontierSettlementBoard: React.FC<FrontierSettlementBoardProps> = (
               const idx = factionStanding[faction.id] ?? 2;
               return (
                 <div key={faction.id} className="rounded-lg border border-white/10 bg-[#0F131B] p-3 space-y-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-sm font-medium text-[#F3F4F6]">{faction.name}</span>
-                    <span className="text-xs text-[#D4A24C]">{STANDING_STEPS[idx]}</span>
+                  <div className="flex items-start gap-3">
+                    <FrontierFactionCrest factionId={faction.id} name={faction.name} />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="text-sm font-medium text-[#F3F4F6] truncate">{faction.name}</span>
+                        <span className="text-xs text-[#D4A24C] shrink-0">{STANDING_STEPS[idx]}</span>
+                      </div>
+                      <p className="text-xs text-[#9CA3AF] leading-snug">{faction.goal}</p>
+                    </div>
                   </div>
-                  <p className="text-xs text-[#9CA3AF]">{faction.goal}</p>
                   <div className="grid grid-cols-5 gap-1 pt-1">
                     {STANDING_STEPS.map((step, sIdx) => (
                       <button
@@ -305,6 +335,8 @@ export const FrontierSettlementBoard: React.FC<FrontierSettlementBoardProps> = (
           </div>
         </section>
       </div>
+
+      <FrontierFinaleEpiloguesStrip />
     </div>
   );
 };

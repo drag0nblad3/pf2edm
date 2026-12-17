@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import regionsRaw from '../../data/campaigns/beyond-the-frontier/regions.json';
-import { BlankArtworkFrame } from './BlankArtworkFrame';
+import { useFrontierBiomePlate } from '../../data/sideCampaignArtAtlas';
 import { FrontierOperationsDeck } from './FrontierOperationsDeck';
+import { FrontierPlayableDeck } from './FrontierPlayableDeck';
+import { BiomePlateCard, CampaignHeroBanner } from './SideCampaignArtFrame';
 import {
   FrontierFactionItem,
   FrontierSettlementBoard,
@@ -50,14 +52,17 @@ export const FrontierAtlasCanvas: React.FC = () => {
   const [overlay, setOverlay] = useState<FrontierOverlay>('roads');
   const [regionFilter, setRegionFilter] = useState<string>('all');
   const [selectedSiteId, setSelectedSiteId] = useState<string>('fort-wayfarer');
+  const [reclaimedSiteIds, setReclaimedSiteIds] = useState<readonly string[]>(['fort-wayfarer']);
 
   const sitePositions = useMemo(() => computeFrontierSitePositions(sites), [sites]);
   const siteById = useMemo(() => new Map(sites.map((s) => [s.id, s])), [sites]);
   const regionById = useMemo(() => new Map(regions.map((r) => [r.id, r])), [regions]);
   const threatSiteSet = useMemo(() => new Set(threats.flatMap((t) => t.siteIds)), [threats]);
+  const reclaimedSet = useMemo(() => new Set(reclaimedSiteIds), [reclaimedSiteIds]);
 
   const selectedSite = siteById.get(selectedSiteId) ?? sites[0];
   const selectedRegion = regionById.get(selectedSite.regionId) ?? regions[0];
+  const biomePlateUrl = useFrontierBiomePlate(selectedRegion.id);
   const adjacentRoutes = useMemo(
     () => edges.filter((e) => e.from === selectedSite.id || e.to === selectedSite.id),
     [edges, selectedSite.id]
@@ -65,12 +70,10 @@ export const FrontierAtlasCanvas: React.FC = () => {
 
   return (
     <div className="space-y-8">
-      <BlankArtworkFrame
-        variant="banner"
-        slotType="Campaign Key Art"
-        aspectLabel="21:9 · Blank Placeholder"
-        title="Beyond the Frontier — Ashwater Marches Panorama"
-        note="Timber palisades of Fort Wayfarer overlooking 8 territories, 90 overland sites, and 162 survey roads."
+      <CampaignHeroBanner campaignId="frontier" eyebrow="Campaign Key Art · Ashwater Marches" />
+      <FrontierPlayableDeck
+        selectedSiteId={selectedSiteId}
+        reclaimedSiteIdsExternal={setReclaimedSiteIds}
       />
 
       {/* Layer 1: Overland Frontier Map + Site Inspector */}
@@ -219,11 +222,12 @@ export const FrontierAtlasCanvas: React.FC = () => {
                 const hasYield = Object.keys(site.weeklyYield ?? {}).length > 0;
                 const isThreat = threatSiteSet.has(site.id);
 
-                let fill = '#CBD5E1';
+                const isReclaimed = reclaimedSet.has(site.id);
+                let fill = isReclaimed ? '#52C28E' : '#CBD5E1';
                 if (isFort) fill = '#E5B85C';
                 else if (overlay === 'discovery') {
                   fill =
-                    site.initialDiscovery === 'known'
+                    isReclaimed || site.initialDiscovery === 'known'
                       ? '#52C28E'
                       : site.initialDiscovery === 'rumored'
                         ? '#D4A24C'
@@ -255,12 +259,11 @@ export const FrontierAtlasCanvas: React.FC = () => {
           </div>
 
           <aside className="xl:col-span-4 rounded-lg border border-white/10 bg-[#0F131B] p-4 space-y-4">
-            <BlankArtworkFrame
-              variant="card"
-              slotType="Region Plate"
-              aspectLabel="16:9 · Blank Placeholder"
+            <BiomePlateCard
+              src={biomePlateUrl}
+              slotType="Territory Biome Plate"
               title={`${selectedRegion.name} — ${selectedSite.name}`}
-              note={selectedRegion.theme}
+              caption={selectedRegion.theme}
             />
             <div className="space-y-1.5">
               <p className="text-xs text-[#D4A24C] tabular-nums">

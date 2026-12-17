@@ -261,6 +261,7 @@ const RAW_SUNKEN_LANTERN_CLIMAX_ENCOUNTER: CombatEncounterData = {
       tactics: 'caster_support',
       spawnX: 17,
       spawnY: 22,
+      spawnElevationFt: 0,
       portraitUrl: FULLBODY_TOKEN_ASSETS.archivistVaelen,
       tokenColor: '#22C55E',
     },

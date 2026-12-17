@@ -55,15 +55,18 @@ export function applyReservoirSpend(state:readonly Combatant[],change:StateChang
  if(change.type!==RESERVOIR_SPEND||!a||!w||w.loaded!==true||change.data.weaponId!==w.id||a.lastStrikeHit?.weaponId!==w.id||a.lastStrikeHit.targetId!==targetId||change.source.id!==a.monsterSaveRoot!.parentId+'/item:WhTbPOtlxlYvCpJ6'||change.source.kind!=='creature')throw Error('Invalid reservoir expenditure');
  return state.map(c=>c.id===a.id?{...c,weapons:c.weapons.map(v=>v.id===w.id?{...v,loaded:false}:v)}:c);
 }
+export function ownedStrikeAfflictionWeapon(a:Combatant,w:WeaponAttack,encounter:StrikeGeometry['encounter']):boolean{
+ const b=sourceFor(a,w);
+ if(!b||isHomunculusReservoir(b.source.rootId,w.id)&&!reservoirWeapon(a)||!Array.isArray(encounter.enemies))return false;
+ const projection=projectEnemyTemplate(a,encounter,b.sourceLevel);
+ const root=lookupCreature(b.source.rootId),source=root?.strikes.filter(v=>v.id===w.id);
+ return !!projection&&projection.placed.compendiumId===b.source.rootId&&projection.template===(a.effectiveCreatureTemplate??'none')&&
+  source?.length===1&&samePublishedRangedWeapon(templateStrike(source[0],projection.template),w)&&
+  projection.placed.weapons.some(v=>samePublishedRangedWeapon(templateStrike(source[0],projection.placed.appliedTemplate??'none'),v));
+}
 export function planStrikeAffliction(a:Combatant,w:WeaponAttack,t:Combatant,g:StrikeGeometry,mode:string,actionId:string):StrikeAfflictionPlan|undefined{
  const b=sourceFor(a,w);
- if(!b||isHomunculusReservoir(b.source.rootId,w.id)&&!reservoirWeapon(a)||!Array.isArray(g.encounter.enemies))return;
- const projection=projectEnemyTemplate(a,g.encounter,b.sourceLevel);
- const root=lookupCreature(b.source.rootId),source=root?.strikes.filter(v=>v.id===w.id);
- // Old snapshots cannot supply a non-normal exposure-time template.
- if(!projection||projection.placed.compendiumId!==b.source.rootId||projection.template!==(a.effectiveCreatureTemplate??'none')||
-    source?.length!==1||!samePublishedRangedWeapon(templateStrike(source[0],projection.template),w)||
-    !projection.placed.weapons.some(v=>samePublishedRangedWeapon(templateStrike(source[0],projection.placed.appliedTemplate??'none'),v))||
+ if(!b||!ownedStrikeAfflictionWeapon(a,w,g.encounter)||
     mode!=='ordinary'||actionId!=='basic:strike'||g.turnOwnerId!==a.id||g.legacyDynamicStrike||
     t.side!=='pc'||t.masterCombatantId||t.companionKind||t.mountedOnId||t.mountedRiderId||
     !Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0||persistentAfflictionIssue(t.conditions,t.id))return;

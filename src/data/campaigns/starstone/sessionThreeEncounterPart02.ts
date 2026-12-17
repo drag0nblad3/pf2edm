@@ -6,8 +6,8 @@ import {
   FULLBODY_TOKEN_ASSETS,
   FUTURE_SESSION_BATTLEMAPS,
 } from '../../tokenAssets';
-import { publishedCreatureAbilities } from '../../../lib/bestiary';
 import { puddlesTransferMap, buildPuddlesTransferFlipMatTiles } from './sessionThreeEncounterPart01';
+import { instantiateCreature } from '../../../lib/bestiary';
 
 const alkenstarLedgerVaultMap = FUTURE_SESSION_BATTLEMAPS.alkenstarLedgerVaultMap;
 
@@ -239,46 +239,16 @@ export const RAW_WAREHOUSE_BREACH_ENCOUNTER: CombatEncounterData = {
       tokenColor: '#6D4C9E',
       portraitUrl: FULLBODY_TOKEN_ASSETS.ledgerArcanist,
     },
-    {
-      id: 's3-warehouse-rat-swarm',
+    instantiateCreature({
       compendiumId: 'pathfinder-monster-core:6wPW2dvpt86Ou6bL',
-      sourceBook: 'Pathfinder Monster Core',
+      id: 's3-warehouse-rat-swarm',
       name: 'Puddles Bilge-Rat Swarm',
-      size: 'Large',
-      level: 1,
-      traits: ['animal', 'swarm'],
-      intelligenceMod: -4,
-      vision: 'low-light',
-      maxHp: 14,
-      ac: 14,
-      speedFt: 30,
-      perception: 5,
-      saves: { fortitude: 2, reflex: 7, will: 4 },
-      skills: { acrobatics: 8, athletics: 4, stealth: 6 },
-      weaknesses: [
-        { type: 'area-damage', value: 3 },
-        { type: 'splash-damage', value: 3 },
-      ],
-      resistances: [],
-      immunities: ['precision', 'swarm-mind'],
-      manualReview: [
-        'Review resistance: physical 6 (conditional or broad defense).',
-        'Alternate movement modes require adjudication.',
-        'Special abilities are reference-only; manual adjudication required.',
-      ],
-      weapons: [],
-      // Retain the authored encounter statistics and use the pinned action/affliction source.
-      abilities: publishedCreatureAbilities('pathfinder-monster-core:6wPW2dvpt86Ou6bL'),
-      recallKnowledgeDC: 15,
-      recallKnowledgeSkills: ['nature'],
-      recallLoreSubjects: { specific: ['Rat Swarm'] },
-      falseRecallFact: 'Bilge-rat swarms ignore fire and splash flasks and take extra damage from precision sneak attacks.',
-      tactics: 'melee_flanker',
       spawnX: 12,
       spawnY: 22,
       tokenColor: '#8A6240',
       portraitUrl: FULLBODY_TOKEN_ASSETS.ratSwarm,
-    },
+      falseRecallFact: 'Bilge-rat swarms ignore fire and splash flasks and take extra damage from precision sneak attacks.',
+    }),
   ],
 };
 

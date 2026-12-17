@@ -5,6 +5,8 @@ import sheetInventorConstructs from '../assets/images/sprite_inventor_constructs
 import sheetSummonerEidolons from '../assets/images/sprite_summoner_eidolons_1796999266534.jpg';
 import sheetFamiliarsSpecific from '../assets/images/sprite_familiars_specific_1796999270545.jpg';
 import sheetClassTacticalEntities from '../assets/images/sprite_class_tactical_entities_1796999269505.jpg';
+import sheetSummonsElementalsUndead from '../assets/images/sprite_summons_elementals_undead_1797029410647.jpg';
+import sheetSummonsPlanarsApparitions from '../assets/images/sprite_summons_planars_apparitions_1797029412644.jpg';
 import { removeBackdropToTransparentPng } from '../lib/portraitRenderer';
 import {
   COMPANION_SHEET_METADATA,
@@ -57,6 +59,8 @@ export const COMPANION_SPRITE_SHEETS: Readonly<Record<CompanionSheetId, Companio
   summoner_eidolons: { ...COMPANION_SHEET_METADATA.summoner_eidolons, src: sheetSummonerEidolons },
   familiars_specific: { ...COMPANION_SHEET_METADATA.familiars_specific, src: sheetFamiliarsSpecific },
   class_tactical_entities: { ...COMPANION_SHEET_METADATA.class_tactical_entities, src: sheetClassTacticalEntities },
+  summons_elementals_undead: { ...COMPANION_SHEET_METADATA.summons_elementals_undead, src: sheetSummonsElementalsUndead },
+  summons_planars_apparitions: { ...COMPANION_SHEET_METADATA.summons_planars_apparitions, src: sheetSummonsPlanarsApparitions },
 };
 
 const sheetImageCache = new Map<CompanionSheetId, Promise<HTMLImageElement | null>>();

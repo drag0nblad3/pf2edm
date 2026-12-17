@@ -8,6 +8,10 @@ function checkEnvelope(state, req) {
   return req && req.saveId === state.saveId && req.campaignId === state.campaignId;
 }
 
+/**
+ * @returns {{ version: number, saveId: string, campaignId: string, completedInterludeIds: string[],
+ *   sponsorGoodwillCounts: Record<string, number>, cleanBoutCount: number, wonFormatIds: string[], earnedAccoladeIds: string[] }}
+ */
 export function createTourChronicleState(input) {
   if (!input?.saveId || !input?.campaignId) {
     throw new Error('invalid initial tour chronicle state');

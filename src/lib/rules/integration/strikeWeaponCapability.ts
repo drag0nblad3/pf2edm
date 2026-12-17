@@ -4,6 +4,7 @@ import {MONK_STANCES} from '../../earlyClassFeatures';
 import {ownedNaturalMagicStrike} from './publishedNaturalMagic';
 import {publishedEnemyStrikeAttachment,publishedEnemyMagicalRangedStrike} from './lowLevelMonsterPassives';
 import {ownedStrikeSaveRider} from './strikeSaveRider';
+import {ownedStrikeAfflictionWeapon} from './strikeAffliction';
 import {ordinaryStrikeAttachmentTraits} from './pairedHandOwnership';
 import {twinAdmissionTraits} from './weaponHistory';
 import {ownedRazingWeapon,publishedJoustingDie} from '../../weaponEquipmentFacts';
@@ -122,5 +123,5 @@ export function strikeWeaponTraitIssue(a:Combatant,w:WeaponAttack,encounter:Stri
  * Context-dependent windows (reactions, hero points, auras) can still route
  * an individual Strike away from the native resolver at runtime. */
 export function strikeWeaponNativeIssues(a:Combatant,w:WeaponAttack,encounter:StrikeGeometry['encounter']):string[]{
- return [strikeWeaponEffectIssue(a,w),criticalSpecializationSupported(a,w)?undefined:'Critical specialization not migrated',strikeWeaponTraitIssue(a,w,encounter)].filter((x):x is string=>!!x);
+ return [strikeWeaponEffectIssue(a,w,ownedStrikeAfflictionWeapon(a,w,encounter)),criticalSpecializationSupported(a,w)?undefined:'Critical specialization not migrated',strikeWeaponTraitIssue(a,w,encounter)].filter((x):x is string=>!!x);
 }

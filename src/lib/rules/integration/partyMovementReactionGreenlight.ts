@@ -6,6 +6,7 @@ import {lookupCreature} from '../../bestiary';
 import {monsterAbilityRuleKey,publishedStandardReactiveStrike} from '../../monsterRules';
 import type {OwnedReactionProbe} from './partyDefenseGreenlight';
 import {castTriggerIssues} from './partyCastReactionGreenlight';
+import {grantGrindylowTurnReaction,grindylowExtraReactionEligible,GRINDYLOW_TENTACLE} from './grindylowReaction';
 
 const REACTION='reaction:reactive-strike';
 const rng={next:()=>0.999999};
@@ -136,11 +137,35 @@ export function enemyReactiveStrikeIssues(actor:Combatant,ability:EnemyAbility,e
  const placements=encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
  const placement=placements.length===1?placements[0]:undefined;
  const source=placement?.compendiumId?lookupCreature(placement.compendiumId):undefined;
+ const tentacle=actor.weapons.find(w=>w.id===GRINDYLOW_TENTACLE);
+ const granted=tentacle?grantGrindylowTurnReaction({...actor,sourceScopedEffects:undefined},encounter.id):undefined;
+ const isGrindylowSpecial=!!tentacle&&!!granted&&grindylowExtraReactionEligible(granted,tentacle,encounter.id);
  if(actor.side!=='enemy'||monsterAbilityRuleKey(ability)!=='reactive-strike'||!source||
-   !publishedStandardReactiveStrike(placement?.abilities??[],source)||!publishedStandardReactiveStrike(actor.abilities??[],source)||
+   (!isGrindylowSpecial&&(!publishedStandardReactiveStrike(placement?.abilities??[],source)||!publishedStandardReactiveStrike(actor.abilities??[],source)))||
    actor.abilities?.filter(a=>a.name===ability.name&&a.description===ability.description&&a.actions===ability.actions&&a.type===ability.type).length!==1)
   return ['Exact standard published Reactive Strike source unavailable'];
  if(!actor.hasReactiveStrike)return ['Reactive Strike not projected from acquired source'];
- const result=runNativeReactiveStrikeProbe(actor,encounter,{sourceId:source.id,route:REACTION,issues:[],verified:false});
+ const result=runNativeReactiveStrikeProbe({...actor,sourceScopedEffects:undefined},encounter,{sourceId:source.id,route:REACTION,issues:[],verified:false});
+ if(isGrindylowSpecial&&granted&&tentacle){
+  // Verify the turn-start extra tentacle reaction fires even when the ordinary reaction is spent, then expends itself.
+  const reactor:Combatant={...granted,x:0,y:0,zFt:0,conditions:[],heroPoints:0,reactionAvailable:false,reserveReactiveStrike:false,attacksThisTurn:2,actionsRemaining:0};
+  const mover={id:'grindylow-extra-probe',name:'Probe mover',side:'pc' as const,x:footprintWidth(reactor),y:0,zFt:0,level:reactor.level,
+   actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
+   reactionAvailable:false,defeated:false,heroPoints:0,ac:10,speedFt:25,vision:'normal' as const,initiative:1} as unknown as Combatant;
+  const tileMap=new Map();
+  const g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:mover.id,defensiveWindows:true,outcomeWindows:true}};
+  const req=moveRequest('grindylow-extra-move',mover.id,'stride',mover.x+1,0,[mover.x+',0',(mover.x+1)+',0']);
+  let next=dispatchCombatAction(initialCombatantSnapshot([reactor,mover]),req,0,g,rng);
+  let offered=false;
+  for(let i=0;next.snapshot.pending&&i<20;i++){
+   const p=next.snapshot.pending,choice=p.choices.find(c=>c.reactorId===reactor.id&&c.actionId===REACTION);
+   if(choice)offered=true;
+   next=resumeCombatAction(next.snapshot,{id:req.id+':d:'+i,transactionId:req.id,windowId:p.windowId,choiceId:choice?.id??null},next.snapshot.revision,g,rng);
+  }
+  const after=next.snapshot.state.find(c=>c.id===reactor.id)!;
+  const victim=next.snapshot.state.find(c=>c.id===mover.id)!;
+  if(!offered||next.route.route!=='resolver'||next.route.result.status!=='completed'||victim.currentHp>=mover.currentHp||grindylowExtraReactionEligible(after,tentacle,encounter.id))
+   result.issues.push('probe:grindylow-extra-tentacle-reaction');
+ }
  return result.issues;
 }

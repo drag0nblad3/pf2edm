@@ -1,9 +1,9 @@
-import {Box,Eye,Layers,LocateFixed,Minus,Plus,Sparkles,Maximize} from 'lucide-react';
+import {Box,Eye,Layers,LocateFixed,Minus,Plus,Sparkles,Maximize,Wand2} from 'lucide-react';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 
 /** Small visual footprint; zoom and detail controls expand only on demand. */
-export function CombatBoardMapTools({context,showEffects,toggleEffects,showSight,toggleSight}:{
- context:TacticalBoardViewContext;showEffects:boolean;toggleEffects:()=>void;showSight:boolean;toggleSight:()=>void;
+export function CombatBoardMapTools({context,showEffects,toggleEffects,showSight,toggleSight,richVfx=true,toggleRichVfx}:{
+ context:TacticalBoardViewContext;showEffects:boolean;toggleEffects:()=>void;showSight:boolean;toggleSight:()=>void;richVfx?:boolean;toggleRichVfx?:()=>void;
 }){
  const {tilePx,centerCameraOn,applyZoomAtPoint,handleFitFullMat,mapLayerMode,activeCombatant,cycleMapLayerMode}=context;
  const keyClass='h-9 min-w-9 flex items-center justify-center rounded-md text-[#D1D5DB] hover:bg-white/10';
@@ -17,6 +17,7 @@ export function CombatBoardMapTools({context,showEffects,toggleEffects,showSight
        <button type="button" onClick={cycleMapLayerMode} className="w-full min-h-9 rounded bg-white/5 px-2 text-left text-[#E5B85C]">View: {layerLabel}</button>
        <div className="flex items-center gap-1"><button type="button" className={keyClass+' flex-1 bg-white/5'} onClick={()=>applyZoomAtPoint(tilePx-6)} aria-label="Zoom out"><Minus className="w-3.5 h-3.5"/></button><span className="font-mono">{Math.round(tilePx)}</span><button type="button" className={keyClass+' flex-1 bg-white/5'} onClick={()=>applyZoomAtPoint(tilePx+6)} aria-label="Zoom in"><Plus className="w-3.5 h-3.5"/></button></div>
        <button type="button" aria-pressed={showEffects} onClick={toggleEffects} className={'w-full min-h-9 rounded px-2 flex items-center gap-2 '+(showEffects?'bg-violet-500/25 text-violet-200':'bg-white/5 text-white/60')}><Sparkles className="w-3 h-3"/>Effects {showEffects?'on':'off'}</button>
+       {toggleRichVfx&&<button type="button" aria-pressed={richVfx} onClick={toggleRichVfx} className={'w-full min-h-9 rounded px-2 flex items-center gap-2 '+(richVfx?'bg-violet-500/25 text-violet-200':'bg-white/5 text-white/60')}><Wand2 className="w-3 h-3"/>Rich VFX {richVfx?'on':'off'}</button>}
        <button type="button" aria-pressed={context.tabletop} onClick={()=>context.setTabletop(v=>!v)} className={'w-full min-h-9 rounded px-2 flex items-center gap-2 '+(context.tabletop?'bg-amber-500/25 text-amber-200':'bg-white/5 text-white/60')}><Box className="w-3 h-3"/>Tabletop 3D {context.tabletop?'on':'off'}</button>
        <button type="button" aria-pressed={showSight} onClick={toggleSight} className={'w-full min-h-9 rounded px-2 flex items-center gap-2 '+(showSight?'bg-cyan-500/25 text-cyan-200':'bg-white/5 text-white/60')}><Eye className="w-3 h-3"/>Sight {showSight?'on':'off'}</button>
      </div>

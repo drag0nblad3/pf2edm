@@ -5,8 +5,9 @@ import {vitalSpellMode,receivesVoidHealing,isLiving} from '../../spellEffects';
 import {applyCombatDamage} from './combatDamage';
 import {applyCombatHealing} from './combatHealing';
 import {resolveRolledEffectSave} from '../combat/statistics';
-import {getConditionValue,tickConditionDurations} from '../combat/conditionState';
+import {getConditionValue} from '../combat/conditionState';
 import {applyCombatConditionGrants} from './combatConditionGrants';
+import {settleTurnBoundary} from './turnBoundary';
 
 /** Probe exact passive source acquisition and actual shared HP transitions.
  * The vitality eligibility table is not itself evidence that every healing
@@ -81,7 +82,8 @@ export function braveryGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
   const granted=applyCombatConditionGrants(a,[{name:'Frightened',value:3}],{sourceId:'probe',applicationId:'fear'});
   const repeated=applyCombatConditionGrants(granted,[{name:'Frightened',value:1}],{sourceId:'probe',applicationId:'fear'});
   if(getConditionValue(repeated,'Frightened')!==2)issues.add('Bravery incorrectly reduced an existing condition');
-  const after=tickConditionDurations([granted],[a.id],'end').combatants[0];
+  const peer={...control,id:'bravery-turn-peer',side:'pc' as const,conditions:[]};
+  const after=settleTurnBoundary([granted,peer],a.id,1,new Set([a.id]),{}).state.find(c=>c.id===a.id)!;
   if(getConditionValue(after,'Frightened')!==1)issues.add('Bravery doubled ordinary end-turn recovery');
   if(getConditionValue(applyCombatConditionGrants(a,[{name:'Sickened',value:2}]),'Sickened')!==2)issues.add('Bravery affected unrelated condition');
   if(publishedBravery(control.abilities??[],source)||publishedBravery([...(a.abilities??[]),ability],source)||publishedBravery((a.abilities??[]).map(x=>x.name===ability.name?{...x,description:x.description+' altered'}:x),source))issues.add('Bravery source gate accepted absent, duplicate or altered occurrence');
