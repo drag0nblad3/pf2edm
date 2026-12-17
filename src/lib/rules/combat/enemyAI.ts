@@ -64,6 +64,15 @@ import { computeReachableCells,enemyMovementCells } from './reachability';
 import { combatActionRestrictions } from '../integration/combatConditionProjection';
 import { isFlankedBy } from './statistics';
 import { enemyAIProfile, chooseEnemyOption, scoreEnemyTarget, chooseEnemyMovementDestination } from './enemyCognition';
+import { getEffectiveFactsForEnemy, type EnemyBattleMemory } from './enemyBattleMemory';
+import {
+  evaluateAbilityTacticalScore,
+  evaluateDestinationTacticalDelta,
+  evaluateTargetTacticalBonus,
+  evaluateWeaponForTarget,
+  tacticalWeights,
+  type TacticalInsight,
+} from './enemyTacticalAppraisal';
 
 export interface EnemyDecision {
   swimTogether?:SwimTogetherSelection;
@@ -86,6 +95,8 @@ export interface EnemyDecision {
   commandMode?:BosunCommandMode;
   crateThrow?:CrateThrow;
   pounce?:PounceSelection;
+  /** Public-information tactical rationale (used for shared-language combat barks). */
+  tacticalInsight?: TacticalInsight;
 }
 
 export function decideEnemyAction(
@@ -95,7 +106,8 @@ export function decideEnemyAction(
   tileMap: Map<string, GridTile>,
   round?:number,
   lightSources:MapLightSource[]=encounter.lightSources??[],darknessZones:DarknessZone[]=encounter.darknessZones??[],nativeGeometry?:GroundGeometry,
-  random:()=>number=Math.random
+  random:()=>number=Math.random,
+  battleMemory?: EnemyBattleMemory
 ): EnemyDecision {
   const freeGrab=nativeGeometry?.strike&&chooseImprovedGrab(enemy,allCombatants,nativeGeometry.strike);
   if(freeGrab)return {type:'improved-grab',targetId:freeGrab};
@@ -173,18 +185,27 @@ export function decideEnemyAction(
   const refill=canAttack&&nativeGeometry?.strike&&chooseRefill(enemy,allCombatants,livePcs,tileMap);
   if(refill)return {type:'reload',weapon:refill};
   const allies=allCombatants.filter(c=>c.side==='enemy'&&c.id!==enemy.id&&!c.defeated&&!cannotAct(c));
-  const pickTarget=(candidates:Combatant[],bonus?:(pc:Combatant)=>boolean,flanks=false):Combatant|undefined=>{
+  const weights=tacticalWeights(profile);
+  const pickTargetWithInsight=(candidates:Combatant[],bonus?:(pc:Combatant)=>boolean,flanks=false,weapons?:readonly WeaponAttack[]):{target:Combatant;insight?:TacticalInsight}|undefined=>{
     // Mindless creatures attack whatever is closest.
     const pool=profile.sentience==='mindless'?candidates.slice(0,1):candidates;
-    return chooseEnemyOption(pool.map(pc=>({value:pc,score:scoreEnemyTarget(profile,{
-      distanceFt:creatureDistanceFt(enemy,pc),
-      flanked:flanks&&isFlankedBy(pc,enemy,allCombatants),
-      alliesNear:allies.filter(a=>creatureDistanceFt(a,pc)<=10).length,
-      flatCheckDC:getTargetVisibilityState(enemy,pc,encounter,tileMap,lightSources,darknessZones).flatCheckDC,
-      attackedThisTurn:Boolean(enemy.targetsAttackedThisTurn?.includes(pc.id)),
-      abilityBonus:bonus?.(pc),
-    })})),profile.variety,random);
+    const insights=new Map<string,TacticalInsight|undefined>();
+    const chosen=chooseEnemyOption(pool.map(pc=>{
+      const appraisal=evaluateTargetTacticalBonus(enemy,pc,allies,allCombatants,profile,battleMemory,weapons??enemy.weapons,round);
+      insights.set(pc.id,appraisal.insight);
+      return {value:pc,score:scoreEnemyTarget(profile,{
+        distanceFt:creatureDistanceFt(enemy,pc),
+        flanked:flanks&&isFlankedBy(pc,enemy,allCombatants),
+        alliesNear:allies.filter(a=>creatureDistanceFt(a,pc)<=10).length,
+        flatCheckDC:getTargetVisibilityState(enemy,pc,encounter,tileMap,lightSources,darknessZones).flatCheckDC,
+        attackedThisTurn:Boolean(enemy.targetsAttackedThisTurn?.includes(pc.id)),
+        abilityBonus:bonus?.(pc),
+        tacticalBonus:appraisal.scoreDelta,
+      })};
+    }),profile.variety,random);
+    return chosen?{target:chosen,insight:insights.get(chosen.id)}:undefined;
   };
+  const pickTarget=(candidates:Combatant[],bonus?:(pc:Combatant)=>boolean,flanks=false):Combatant|undefined=>pickTargetWithInsight(candidates,bonus,flanks)?.target;
 
   if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest<=5&&!wispDarkState(enemy)&&!wispGoDarkIssue(enemy))return {type:'go-dark'};
   const steal=nativeGeometry?.strike&&chooseStealShadow(enemy,allCombatants,nativeGeometry.strike);
@@ -212,23 +233,61 @@ export function decideEnemyAction(
     const target=enemyMendingTargets(enemy,ab,allCombatants,tileMap)[0];
     if(target&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,target.id))return {type:'ability',abilityIndex:i,targetId:target.id};
   }
-  // Affordable, in-range abilities.
+  // Affordable, in-range abilities (Intelligence-scaled save, damage-type, and AoE selection).
   if (enemy.abilities && enemy.abilities.length > 0 && enemy.attacksThisTurn === 0) {
+    let bestAbility: { abilityIndex: number; targetId?: string; score: number; insight?: TacticalInsight } | undefined;
     for (let i = 0; i < enemy.abilities.length; i++) {
       const ab = enemy.abilities[i];
       if (typeof ab.actions === 'number' && ab.actions <= enemy.actionsRemaining) {
         if(ab.type==='spell'&&ab.spell){
           const plan=planMonsterSpellTargets(enemy,ab.spell,allCombatants,encounter,tileMap);
           const targetId=plan?.aimTargetId??plan?.targets[0]?.id;
-          if(plan&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,targetId))return {type:'ability',abilityIndex:i,targetId};
+          if(plan&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,targetId)){
+            const scored=evaluateAbilityTacticalScore(enemy,ab,plan.targets,allies,profile,battleMemory,round);
+            if(!bestAbility||scored.score>bestAbility.score){
+              bestAbility={abilityIndex:i,targetId,score:scored.score,insight:scored.insight};
+            }
+          }
         }
-        if(ab.type==='aoe'&&areaAimAcceptable(enemy,ab,nearestPc,allCombatants)&&distToNearest<=(ab.rangeFt??25)&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,nearestPc.id))
-          return {type:'ability',abilityIndex:i,targetId:nearestPc.id};
+        if(ab.type==='aoe'){
+          const aoeTargets=weights.tier==='mindless'?[nearestPc]:sortedByDist;
+          for(const pc of aoeTargets){
+            if(creatureDistanceFt(enemy,pc)>(ab.rangeFt??25))continue;
+            if(!areaAimAcceptable(enemy,ab,pc,allCombatants))continue;
+            if(enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,pc.id))continue;
+            const center=ab.areaShape==='emanation'?enemy:pc;
+            const radius=ab.areaRadiusFt??0;
+            const caught=radius>0?livePcs.filter(t=>creatureDistanceFt(center,t)<=radius):[pc];
+            const scored=evaluateAbilityTacticalScore(enemy,ab,caught.length?caught:[pc],allies,profile,battleMemory,round);
+            if(!bestAbility||scored.score>bestAbility.score){
+              bestAbility={abilityIndex:i,targetId:pc.id,score:scored.score,insight:scored.insight};
+            }
+          }
+        }
         if (ab.type === 'debuff') {
-          const target=debuffTarget(enemy,ab,i,sortedByDist,encounter,tileMap,round??1,lightSources,darknessZones);
-          if(target)return {type:'ability',abilityIndex:i,targetId:target.id};
+          if(weights.tier==='mindless'||!battleMemory&&!weights.usesAssumedCues){
+            const target=debuffTarget(enemy,ab,i,sortedByDist,encounter,tileMap,round??1,lightSources,darknessZones);
+            if(target){
+              const scored=evaluateAbilityTacticalScore(enemy,ab,[target],allies,profile,battleMemory,round);
+              if(!bestAbility||scored.score>bestAbility.score){
+                bestAbility={abilityIndex:i,targetId:target.id,score:scored.score,insight:scored.insight};
+              }
+            }
+          }else{
+            for(const pc of sortedByDist){
+              const legal=debuffTarget(enemy,ab,i,[pc],encounter,tileMap,round??1,lightSources,darknessZones);
+              if(!legal)continue;
+              const scored=evaluateAbilityTacticalScore(enemy,ab,[legal],allies,profile,battleMemory,round);
+              if(!bestAbility||scored.score>bestAbility.score){
+                bestAbility={abilityIndex:i,targetId:legal.id,score:scored.score,insight:scored.insight};
+              }
+            }
+          }
         }
       }
+    }
+    if(bestAbility){
+      return {type:'ability',abilityIndex:bestAbility.abilityIndex,targetId:bestAbility.targetId,...(bestAbility.insight?{tacticalInsight:bestAbility.insight}:{})};
     }
   }
 
@@ -242,7 +301,15 @@ export function decideEnemyAction(
   const rangedPreferredFt=rangedWeapon?Math.min(rangedMaxRangeFt,rangeFor(rangedWeapon,2)):0;
   const preferredSpacingFt = Math.min(30,rangedPreferredFt);
 
-  if (rangedWeapon && (enemy.tactics === 'ranged_skirmisher' || enemy.tactics === 'caster_support')) {
+  const threatenedByWitnessedReaction =
+    weights.reactionCaution >= 0.7 &&
+    enemy.actionsRemaining >= 2 &&
+    livePcs.some((pc) => {
+      const facts = getEffectiveFactsForEnemy(battleMemory, enemy.id, pc);
+      return Boolean(facts.witnessedReactiveStrike) && creatureDistanceFt(enemy, pc) <= Math.max(5, facts.observedReachFt);
+    });
+
+  if (rangedWeapon && (enemy.tactics === 'ranged_skirmisher' || enemy.tactics === 'caster_support') && !threatenedByWitnessedReaction) {
     const losTarget = sortedByDist.find((pc) => {
       const d = creatureDistanceFt(enemy,pc);
       return (
@@ -256,8 +323,11 @@ export function decideEnemyAction(
           return { type: 'reload', weapon: rangedWeapon };
         }
       } else if (canAttack) {
-        const target=pickTarget(sortedByDist.filter(pc=>{const d=creatureDistanceFt(enemy,pc);return d<=rangedPreferredFt&&!checkCreatureLine(enemy,pc,tileMap).blocked;}))??losTarget;
-        return { type: 'strike', targetId: target.id, weapon: rangedWeapon };
+        const picked=pickTargetWithInsight(sortedByDist.filter(pc=>{const d=creatureDistanceFt(enemy,pc);return d<=rangedPreferredFt&&!checkCreatureLine(enemy,pc,tileMap).blocked;}),undefined,false,[rangedWeapon]);
+        const target=picked?.target??losTarget;
+        const wEval=evaluateWeaponForTarget(enemy,rangedWeapon,target,profile,battleMemory,round);
+        const tacticalInsight=wEval.insight&&(!picked?.insight||wEval.insight.priority>picked.insight.priority)?wEval.insight:picked?.insight;
+        return { type: 'strike', targetId: target.id, weapon: rangedWeapon, ...(tacticalInsight?{tacticalInsight}:{}) };
       }
     }
   }
@@ -300,15 +370,36 @@ export function decideEnemyAction(
 
   const bleedingJaws=enemy.weapons.find(w=>reviewedSedacthyJaws(enemy,w));
   if(bleedingJaws&&enemy.attacksThisTurn===0){const prey=sortedByDist.find(pc=>creatureDistanceFt(enemy,pc)<=meleeReachFt(enemy,bleedingJaws)&&!checkCreatureLine(enemy,pc,tileMap).blocked&&!pc.immunities?.some(i=>i.toLowerCase()==='bleed')&&!pc.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='bleed'));if(prey)return {type:'strike',targetId:prey.id,weapon:bleedingJaws};}
-  for (const meleeWeapon of meleeWeapons) {
-    const inReach = sortedByDist.filter(
-      (pc) =>
-        withinCreatureReach(enemy,pc,meleeReachFt(enemy,meleeWeapon)) && !checkCreatureLine(enemy,pc,tileMap).blocked
+  if (canAttack && meleeWeapons.length > 0) {
+    const pack=reviewedPackAttack(enemy);
+    const inReachAny = sortedByDist.filter((pc) =>
+      meleeWeapons.some((w) => withinCreatureReach(enemy, pc, meleeReachFt(enemy, w))) && !checkCreatureLine(enemy, pc, tileMap).blocked
     );
-    if (inReach.length > 0 && canAttack) {
-      const pack=reviewedPackAttack(enemy);
-      const target=pickTarget(inReach,pack?pc=>countAlliesWithMeleeReach(enemy,pc,allCombatants,tileMap)>=2:undefined,true)??inReach[0];
-      return { type: 'strike', targetId: target.id, weapon: meleeWeapon };
+    if (inReachAny.length > 0) {
+      const picked=pickTargetWithInsight(inReachAny,pack?pc=>countAlliesWithMeleeReach(enemy,pc,allCombatants,tileMap)>=2:undefined,true,meleeWeapons);
+      const target=picked?.target??inReachAny[0];
+      const legalWeapons=meleeWeapons.filter((w)=>withinCreatureReach(enemy,target,meleeReachFt(enemy,w)));
+      let bestWeapon=legalWeapons[0];
+      let bestWeaponScore=-Infinity;
+      let bestWeaponInsight:TacticalInsight|undefined;
+      let avoidedInsight:TacticalInsight|undefined;
+      for(let wi=0;wi<legalWeapons.length;wi++){
+        const w=legalWeapons[wi];
+        const wEval=evaluateWeaponForTarget(enemy,w,target,profile,battleMemory,round);
+        if(wEval.insight?.kind==='avoid_resistance'&&(!avoidedInsight||wEval.insight.priority>avoidedInsight.priority)){
+          avoidedInsight=wEval.insight;
+        }
+        // Preserve baseline weapon rank ordering when no witnessed damage/reach adjustments differentiate them.
+        const score=(legalWeapons.length-wi)*0.5+wEval.scoreDelta;
+        if(score>bestWeaponScore){
+          bestWeaponScore=score;
+          bestWeapon=w;
+          bestWeaponInsight=wEval.insight;
+        }
+      }
+      const effectiveWeaponInsight=bestWeaponInsight??(bestWeapon!==legalWeapons[0]?avoidedInsight:undefined);
+      const tacticalInsight=effectiveWeaponInsight&&(!picked?.insight||effectiveWeaponInsight.priority>picked.insight.priority)?effectiveWeaponInsight:picked?.insight;
+      if(bestWeapon)return { type: 'strike', targetId: target.id, weapon: bestWeapon, ...(tacticalInsight?{tacticalInsight}:{}) };
     }
   }
 
@@ -369,8 +460,16 @@ export function decideEnemyAction(
   if(jet)return {type:'jet',destX:jet.x,destY:jet.y};
   const blink=round===undefined?undefined:chooseAstralBlink(enemy,allCombatants,{encounter,tileMap,lightSources,darknessZones,round},nearestPc,reachable);
   if(blink)return {type:'astral-blink',destX:blink.x,destY:blink.y};
-  const destination=chooseEnemyMovementDestination(enemy,nearestPc,allCombatants,tileMap,reachable,meleeWeapon,rangedWeapon,preferredSpacingFt,distToNearest,profile);
-  if(destination)return {type:flight?'fly':'move',...(swimDestinations.has(tileKey(destination.x,destination.y))?{moveMode:'swim' as const}:{}),destX:destination.x,destY:destination.y};
+  const destInsights=new Map<string,TacticalInsight|undefined>();
+  const destination=chooseEnemyMovementDestination(enemy,nearestPc,allCombatants,tileMap,reachable,meleeWeapon,rangedWeapon,preferredSpacingFt,distToNearest,profile,(cx,cy,cz)=>{
+    const evalResult=evaluateDestinationTacticalDelta({enemy,cx,cy,cz,nearestPc,hostiles:livePcs,allies,allCombatants,tileMap,profile,memory:battleMemory,meleeWeapon,rangedWeapon,round});
+    destInsights.set(tileKey(cx,cy),evalResult.insight);
+    return evalResult.scoreDelta;
+  });
+  if(destination){
+    const tacticalInsight=destInsights.get(tileKey(destination.x,destination.y));
+    return {type:flight?'fly':'move',...(swimDestinations.has(tileKey(destination.x,destination.y))?{moveMode:'swim' as const}:{}),destX:destination.x,destY:destination.y,...(tacticalInsight?{tacticalInsight}:{})};
+  }
 
   if (rangedWeapon && !rangedNeedsReload && canAttack) {
     const losTarget = pickTarget(sortedByDist.filter(
