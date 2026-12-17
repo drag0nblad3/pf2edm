@@ -71,12 +71,13 @@ import {LANTERN_ALLEY_AMBUSH_ENCOUNTER} from '../src/data/campaigns/starstone/se
 import {publishedEnemyGreenlight} from '../src/lib/rules/integration/enemyPublishedGreenlight';
 {
  const rat=initializeCombatants([],LANTERN_ALLEY_AMBUSH_ENCOUNTER,[]).find(c=>c.sourceEnemyId==='s2-alley-rat-1')!;
- assert.deepEqual(publishedEnemyGreenlight(rat,LANTERN_ALLEY_AMBUSH_ENCOUNTER),[
+ const ratPlacement=LANTERN_ALLEY_AMBUSH_ENCOUNTER.enemies.find(e=>e.id==='s2-alley-rat-1')!;
+ assert.deepEqual(publishedEnemyGreenlight(ratPlacement,rat,LANTERN_ALLEY_AMBUSH_ENCOUNTER),[
   {domain:'senses',occurrence:'sense:0',type:'low-light-vision'},
   {domain:'senses',occurrence:'sense:1',type:'scent'},
   {domain:'movement',type:'climb',value:10},
  ]);
- assert.deepEqual(publishedEnemyGreenlight({...rat,monsterSaveRoot:undefined},LANTERN_ALLEY_AMBUSH_ENCOUNTER),[],'no owned source, no evidence');
+ assert.deepEqual(publishedEnemyGreenlight(ratPlacement,{...rat,monsterSaveRoot:undefined},LANTERN_ALLEY_AMBUSH_ENCOUNTER),[{domain:'senses',occurrence:'sense:0',type:'low-light-vision'}],'scent and climb need the owned source');
 }
 import {SUNKEN_LANTERN_CLIMAX_ENCOUNTER} from '../src/data/campaigns/starstone/sessionTwoEncounterPart02';
 {

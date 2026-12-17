@@ -5,14 +5,22 @@ import {explicitEffectTraitImmunities} from './creatureImmunity';
 
 const types=['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','bleed'] as const;
 const physical=['bludgeoning','piercing','slashing'];
-type Evidence={occurrence:string;type:string;value?:number};
+type Evidence={occurrence:string;type:string;value?:number;published?:true};
 
 /** Authored simple numeric defenses have no external archive exceptions.
  * Require the actual spawned row and exercise the shared damage/HP owner,
  * not a separate rules implementation. Published conditional defenses remain
  * on their archive review path. A blocked or masked row earns no evidence. */
 export function authoredDefenseGreenlight(authored:EnemyStatblock,actor:Combatant|undefined):Evidence[]{
- if(!actor||authored.compendiumId||actor.sourceEnemyId!==authored.id||actor.defeated||actor.currentHp<=0)return [];
+ if(!actor||actor.sourceEnemyId!==authored.id||actor.defeated||actor.currentHp<=0)return [];
+ // A published root's rows are the spawned placement's projected rows;
+ // the census matches them by type and value rather than by occurrence.
+ if(authored.compendiumId){
+  return defenseEvidence({...authored,immunities:actor.immunities,resistances:actor.resistances,weaknesses:actor.weaknesses},actor).map(e=>({...e,published:true}));
+ }
+ return defenseEvidence(authored,actor);
+}
+function defenseEvidence(authored:EnemyStatblock,actor:Combatant):Evidence[]{
  const evidence:Evidence[]=[];
  for(const kind of ['resistances','weaknesses'] as const){
   const rows=authored[kind]??[],live=actor[kind]??[];
@@ -25,7 +33,7 @@ export function authoredDefenseGreenlight(authored:EnemyStatblock,actor:Combatan
    if(!matching.length)continue;
    const unrelated=types.find(t=>!matching.includes(t))!;
    const raw=Math.max(6,value+1);
-   const original={...actor,tempHp:0,conditions:[],currentHp:actor.maxHp};
+   const hp=Math.max(actor.maxHp,100),original={...actor,tempHp:0,conditions:[],maxHp:hp,currentHp:hp};
    const control={...original,[kind]:live.filter(r=>r.type!==type||r.value!==value)};
    const hit=(a:Combatant,t:string)=>applyCombatDamage([structuredClone(a)],{targetId:a.id,rawDamage:raw,damageType:t},a.id,()=>1);
    try{
@@ -59,7 +67,7 @@ function authoredImmunityEvidence(authored:EnemyStatblock,actor:Combatant):Evide
   if(typeof row!=='string')continue;
   const type=row.trim().toLowerCase();
   if(rows.filter(r=>typeof r==='string'&&r.trim().toLowerCase()===type).length!==1||live.filter(r=>r.trim().toLowerCase()===type).length!==1)continue;
-  const original={...actor,tempHp:0,conditions:[],currentHp:actor.maxHp};
+  const hp=Math.max(actor.maxHp,100),original={...actor,tempHp:0,conditions:[],maxHp:hp,currentHp:hp};
   const control={...original,immunities:live.filter(r=>r.trim().toLowerCase()!==type)};
   const checks:((a:Combatant)=>boolean)[]=[];
   if(types.includes(type as typeof types[number])){

@@ -268,7 +268,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
             {abilityType:a.type,ruleSlug:a.ruleSlug??null,...(probe?{abilityProbe:probe}:{}),integrabilityRoot:enemy.compendiumId??null,...(action?{foundryAction:{id:action.id,name:action.name,readable:action.readable}}:{})});
         }
         const abilityRows=entries.slice(abilityStart);
-        const defenseGreen=q=>q.domain==='defense'&&!enemy.compendiumId&&arr(turn?.defenseEvidence).some(p=>p.occurrence===q.occurrence&&(typeof q.detail==='string'?p.type===q.detail&&p.value===undefined:p.type===q.detail?.type&&p.value===q.detail?.value));
+        const defenseGreen=q=>q.domain==='defense'&&arr(turn?.defenseEvidence).some(p=>(enemy.compendiumId?p.published&&q.occurrence.startsWith(p.occurrence.split(':')[0]+':'):!p.published&&p.occurrence===q.occurrence)&&(typeof q.detail==='string'?p.type===q.detail&&p.value===undefined:Object.keys(q.detail??{}).every(k=>k==='type'||k==='value')&&p.type===q.detail?.type&&p.value===q.detail?.value));
         // Published (compendium) domains resolved by execution evidence or by
         // an executed owner of the same mechanic on this placement.
         const evidence=arr(turn?.publishedEvidence);

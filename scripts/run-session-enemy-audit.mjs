@@ -117,7 +117,7 @@ try{
         const isolated=actor?enemyTurnIssues(actor,enc,tiles):{ai:['Enemy not spawned'],persistence:[]};
         const turn={ai:[...new Set([...isolated.ai,...contexts.flatMap(v=>v.group.get(id)?.ai??['Missing group probe'])])],
           persistence:[...new Set([...isolated.persistence,...contexts.flatMap(v=>v.group.get(id)?.persistence??[])])]};
-        return [{session:s.sessionNumber,nodeId,enemyId:e.id,authored:e,actor,defenseEvidence:authoredDefenseGreenlight(e,actor),publishedEvidence:publishedEnemyGreenlight(actor,enc),...turn}];
+        return [{session:s.sessionNumber,nodeId,enemyId:e.id,authored:e,actor,defenseEvidence:authoredDefenseGreenlight(e,actor),publishedEvidence:publishedEnemyGreenlight(e,actor,enc),...turn}];
       });
     }));
     `:''}

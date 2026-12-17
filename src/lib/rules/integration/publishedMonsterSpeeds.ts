@@ -13,6 +13,7 @@ export const publishedMonsterSwimSpeed=(rootId:string)=>publishedMonsterSpeed(ro
 export function isPublishedMonsterSwimRoot(rootId:string):boolean{
  return publishedMonsterSwimSpeed(rootId)!==undefined;
 }
+export const isPublishedMonsterClimbRoot=(rootId:string)=>publishedMonsterSpeed(rootId,'climb')!==undefined;
 function ownedMonsterSpeed(actor:Combatant,type:'swim'|'climb'):number|undefined{
  const root=actor.monsterSaveRoot;
  if(actor.side!=='enemy'||!root||root.revision!==catalog.revision||root.actorId!==actor.id||!root.placementId||root.placementId!==actor.sourceEnemyId)return;

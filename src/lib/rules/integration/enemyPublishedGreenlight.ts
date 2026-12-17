@@ -1,10 +1,10 @@
-import type {Combatant,CombatEncounterData,ConditionInstance} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,ConditionInstance,EnemyStatblock} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {movementAllowanceFt} from '../combat/reachability';
 import {reviewedClimbSpeed} from '../combat/movementTraversal';
 import {reviewedSwimSpeed} from '../combat/waterMovement';
-import {ownedSenseSource,publishedSenseRange} from './publishedSenseSource';
+import {publishedSenseSource,publishedSenseRange} from './publishedSenseSource';
 import {packSeekCandidates} from './packAnimalSeek';
 import {ownedMonsterClimbSpeed,ownedMonsterSwimSpeed} from './publishedMonsterSpeeds';
 
@@ -43,9 +43,11 @@ function scentProbe(actor:Combatant,encounter:CombatEncounterData,range:number):
  return range>=10&&!!withScent&&!withScent.precise&&withScent.nonvisual&&!control;
 }
 
-export function publishedEnemyGreenlight(actor:Combatant|undefined,encounter:CombatEncounterData):PublishedEvidence[]{
- const source=actor&&ownedSenseSource(actor);
- if(!actor||!source||actor.defeated||actor.currentHp<=0)return [];
+export function publishedEnemyGreenlight(authored:EnemyStatblock,actor:Combatant|undefined,encounter:CombatEncounterData):PublishedEvidence[]{
+ // The placement's published root; engine owners that need source-owned
+ // authority (scent, Speeds) still check the actor's own root themselves.
+ const source=authored.compendiumId?publishedSenseSource(authored.compendiumId):undefined;
+ if(!actor||!source||actor.sourceEnemyId!==authored.id||actor.defeated||actor.currentHp<=0)return [];
  const base=clean(actor),evidence:PublishedEvidence[]=[];
  for(const [i,sense] of (source.senses??[]).entries()){
   try{
