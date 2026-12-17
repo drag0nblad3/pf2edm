@@ -68,13 +68,13 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  if(weapon.isRanged){
   if(ownedNaturalMagicStrike(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
   if(reviewedFoxfire(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
-  const exploit=exploitMakesStrikeMagical(attacker,options.targetId)||attacker.side==='enemy'&&!!attacker.weapons&&publishedEnemyMagicalRangedStrike(attacker as Combatant,weapon);
+  const magicalStrike=mysticStrikeIsMagical(attacker,weapon)||exploitMakesStrikeMagical(attacker,options.targetId)||attacker.side==='enemy'&&!!attacker.weapons&&publishedEnemyMagicalRangedStrike(attacker as Combatant,weapon);
   if(options.targetTraits?.includes('incorporeal')&&ownsAncestryFeat(attacker,'duskwalker','Ghost Hunter')){
    // Positive facts only: unknown ammunition materials and runes are not closed.
-   const magical=exploit||(weapon.potency??0)>0||(weapon.striking??0)>0||weapon.propertyRunes.length>0||attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
+   const magical=magicalStrike||(weapon.potency??0)>0||(weapon.striking??0)>0||weapon.propertyRunes.length>0||attacker.conditions.some(c=>c.name==='Runic Weapon'&&c.weaponId===weapon.id);
    return {magical:true,...(magical?{ghostTouch:true}:{})};
   }
-  const source=exploit?{magical:true}:alchemicalBombDamageSource(attacker,weapon);
+  const source=magicalStrike?{magical:true}:alchemicalBombDamageSource(attacker,weapon);
   // Light Vulnerability changes this attack against the reviewed Shadow,
   // not the weapon or its ammunition. Preserve closed source facts and
   // do not invent ghost touch or material authority for an unknown shot.
