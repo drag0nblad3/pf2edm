@@ -28,6 +28,18 @@ export function matchesAncestryFeat(traits:readonly string[], ancestry:string, h
   return traits.some(t=>access.has(ancestryIdentity(t)));
 }
 
+// These sources gain the actor's ancestry trait. Adopted Ancestry alone
+// cannot supply a physical trait from a different ancestry.
+const adaptiveSources=new Set(['feats:3wYqZuyaIredjSZ6','feats:uUPc3k9a6gExLOnN']);
+export function matchesAncestrySelection(feat:{sourceId?:string;t:readonly string[]},ancestry:string,heritage:string):boolean {
+  if(!feat.sourceId||!adaptiveSources.has(feat.sourceId))return matchesAncestryFeat(feat.t,ancestry,heritage);
+  const base=ancestrySourceFacts(ancestry);
+  if(!base)return false;
+  const h=heritageSourceFacts(ancestry,heritage);
+  const traits=[...base.traits,...(h&&(h.ancestry!==null||versatileHeritageAllowed(ancestry,heritage))?h.traits:[])];
+  return traits.some(t=>['ardande','plant','wood'].includes(t));
+}
+
 /** "Adopted Ancestry (Elf)" or "Adopted Ancestry: Elf" -> "elf". */
 export function adoptedAncestryChoice(name:string):string|undefined{
   const m=/^adopted ancestry\s*(?:\(([^)]+)\)|:\s*(.+))$/i.exec(name.trim());
@@ -65,7 +77,7 @@ export function auditAncestryFeatSlots(d:AncestryFeatSelection,paragon=false){
     const slot=slots[assigned.size];
     const isLineage=feat.t.includes('lineage');
     const firstOnly=isLineage||(feat.t.includes('orc')&&['tusks','tusks (orc)'].includes(nameKey))||/you can (?:select|take) this feat only at (?:1st|first) level/i.test(feat.d);
-    if(!slot||feat.l>slot.level||!(matchesAncestryFeat(feat.t,d.ancestryName,d.heritageName)||adopted!==undefined&&!isLineage&&matchesAncestryFeat(feat.t,adopted,adopted))||seen.has(nameKey)||
+    if(!slot||feat.l>slot.level||!(matchesAncestrySelection(feat,d.ancestryName,d.heritageName)||adopted!==undefined&&!isLineage&&matchesAncestryFeat(feat.t,adopted,adopted))||seen.has(nameKey)||
        (firstOnly&&slot.level!==1)||(isLineage&&lineage)||(slot.paragon&&(feat.l!==1||isLineage))||
        (ancestryIdentity(d.heritageName)==='jinxed halfling'&&nameKey==='halfling luck')){
       unmatched.push(name);continue;
