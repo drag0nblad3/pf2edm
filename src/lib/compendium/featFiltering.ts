@@ -2,7 +2,7 @@ import {adoptedFeatAccess} from '../generalAncestryAccess';
 import type {ImportedFeat} from '../../types/pf2e';
 import {deceptiveTacticsPermanentRank,deceptiveTacticsPrerequisiteSources} from '../rules/combat/classFeatPassives';
 import {ADVANCED_CONSTRUCT_COMPANION,INCREDIBLE_CONSTRUCT_COMPANION,PARAGON_CONSTRUCT_COMPANION,selectedConstructChoice,acquiredConstructStage,type ConstructStage} from '../rules/integration/constructCompanion';
-import { matchesAncestryFeat } from '../ancestryFeatSlots';
+import { matchesAncestrySelection } from '../ancestryFeatSlots';
 import type { AttributeKey, CharacterSheet, ProficiencyRank, SkillKey } from '../../types/pf2e';
 import { type CompendiumFeat, listCompendiumFeats, lookupCompendiumFeat, normalizeRulesName } from '../pf2eRulesCompendium';
 import { CLASS_NAMES, actionCostKey, matchesSource, tokenizeSearch, searchScore, type ActionCostKey, type SourceFilter } from './searchVocabulary';
@@ -279,7 +279,7 @@ export function checkFeatEligibility(
     special = `Special feat (${f.t.filter((t) => !['magical', 'attack'].includes(t)).join(', ') || 'no class'}) — GM approval`;
   }
   if (kind === 'ancestry') {
-    const ok = matchesAncestryFeat(f.t,ctx.ancestry,ctx.heritage)||adoptedFeatAccess(ctx.acquiredFeats??[],ctx.level,f.sourceId,f.t);
+    const ok = matchesAncestrySelection(f,ctx.ancestry,ctx.heritage)||adoptedFeatAccess(ctx.acquiredFeats??[],ctx.level,f.sourceId,f.t);
     if (!ok) reasons.push(`${titleCase(f.t.filter((t) => !['lineage', 'uncommon', 'rare'].includes(t))[0] ?? 'other')} ancestry`);
   }
   if (kind === 'archetype' && /dedication$/i.test(f.n)) {

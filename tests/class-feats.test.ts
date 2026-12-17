@@ -161,6 +161,13 @@ assert.equal(matchesAncestryFeat(['elf'],'Human','Not an elf heritage'),false);
 assert.equal(matchesAncestryFeat(['gnoll'],'Kholo',''),true);
 assert.equal(matchesAncestryFeat(['changeling'],'Dwarf','Changeling'),true);
 assert.equal(checkFeatEligibility(feat(undefined,{c:'ancestry',l:1,t:['elf']}),{...ctx,heritage:'Not an elf heritage'}).status,'blocked');
+for(const name of ['Caustic Nectar','Wilderness Born']){
+ const entry=lookupCompendiumFeat(name)!;
+ for(const [ancestry,heritage,allowed] of [['Leshy','Leaf Leshy',true],['Human','Ardande',true],['Yaksha','Respite of Loam and Leaf',true],['Human','Respite of Loam and Leaf',false],['Human','Versatile Human',false]] as const){
+  assert.equal(checkFeatEligibility(entry,{...ctx,ancestry,heritage}).status!=='blocked',allowed);
+  assert.equal(auditAncestryFeatSlots({ancestryName:ancestry,heritageName:heritage,level:1,selectedFeats:[name]}).used,Number(allowed));
+ }
+}
 const ancestryDraft={...createRecommendedDraft('Fighter',3),ancestryName:'Elf',heritageName:'Cavern Elf',selectedFeats:['Nimble Elf','Natural Ambition']};
 assert.equal(auditAncestryFeatSlots(ancestryDraft).assigned.get(0)?.level,1);
 assert.deepEqual(auditAncestryFeatSlots(ancestryDraft).unmatched,['Natural Ambition']);
