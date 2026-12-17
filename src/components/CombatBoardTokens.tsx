@@ -10,6 +10,7 @@ import { getCombatantConditionSummary } from '../lib/conditionBadges';
 import { PersistentDamageIcon, StatModifierIcon } from './CombatVfxLayer';
 import { buildCombatantInspect, useInspect } from './InspectOverlay';
 import { WOOD_STAIN_DISC_HUE, WOOD_STAIN_HUE, tokenRimPx, tokenThicknessPx, woodStainFor, type WoodStain } from '../lib/tabletopView';
+import type { TokenImpactCue } from '../lib/vfx/combatParticleEngine';
 
 interface CombatAvatarThumbProps {
   src?: string;
@@ -53,6 +54,9 @@ interface CombatantStandeeTokenProps {
   isSpellTargetable?: boolean;
   highRules?:boolean;
   spellTargetTone?: 'enemy' | 'ally';
+  impactCue?: (TokenImpactCue & { id: string }) | null;
+  isCasting?: boolean;
+  richVfx?: boolean;
   onSelect: () => void;
   onInspect?: () => void;
 }
@@ -69,6 +73,9 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
   isSpellTargetable,
   highRules=false,
   spellTargetTone,
+  impactCue,
+  isCasting=false,
+  richVfx=true,
   onSelect,
   onInspect,
 }) => {
@@ -127,6 +134,7 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
 
   const tokenRef=useRef<HTMLButtonElement>(null);
   const playedMotion=useRef<string|undefined>(undefined);
+  const playedImpact=useRef<string|undefined>(undefined);
   useLayoutEffect(()=>{
     const el=tokenRef.current,last=routeMotion?.points.at(-1);
     if(!el||!routeMotion||last?.x!==c.x||last?.y!==c.y||playedMotion.current===routeMotion.id)return;
@@ -136,6 +144,28 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
     const animation=el.animate(frames,{duration:routeMotion.durationMs,easing:'ease-in-out'});
     return ()=>animation.cancel();
   },[routeMotion,c.x,c.y,tilePx]);
+  useLayoutEffect(()=>{
+    const el=tokenRef.current;
+    if(!el||!impactCue||playedImpact.current===impactCue.id)return;
+    playedImpact.current=impactCue.id;
+    if(typeof el.animate!=='function'||!richVfx||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const flashFilter=
+      impactCue.kind==='heal'
+        ?'brightness(1.38) drop-shadow(0 0 8px rgba(52,211,153,0.95))'
+        :impactCue.kind==='crit'
+        ?'brightness(1.7) drop-shadow(0 0 10px rgba(245,197,99,0.95))'
+        :'brightness(1.5) drop-shadow(0 0 8px rgba(248,113,113,0.9))';
+    const anim=el.animate(
+      [
+        { transform: 'translate3d(0,0,0) scale(1)', filter: 'none', offset: 0 },
+        { transform: `translate3d(${impactCue.dx}px,${impactCue.dy}px,0) scale(${impactCue.kind==='crit'?1.09:1.03})`, filter: flashFilter, offset: 0.28 },
+        { transform: `translate3d(${-impactCue.dx * 0.25}px,${-impactCue.dy * 0.25}px,0) scale(0.99)`, filter: 'brightness(1.12)', offset: 0.65 },
+        { transform: 'translate3d(0,0,0) scale(1)', filter: 'none', offset: 1 },
+      ],
+      { duration: impactCue.kind==='crit'?210:165, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+    );
+    return ()=>anim.cancel();
+  },[impactCue,richVfx]);
   const transitionStyle =
     !routeMotion && moveTransitionMs && moveTransitionMs > 0
       ? `left ${moveTransitionMs}ms cubic-bezier(0.22, 1, 0.36, 1), top ${moveTransitionMs}ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms ease`
@@ -210,6 +240,28 @@ export const CombatantStandeeToken: React.FC<CombatantStandeeTokenProps> = ({
           }`}
         />
       )}
+
+      {/* Active Turn Painterly Compass Spotlight & Casting Channel Ring */}
+      {isActive && richVfx && (
+        <span
+          aria-hidden="true"
+          className="absolute -inset-2 rounded-full pointer-events-none vfx-active-spotlight"
+          style={{
+            background: isCasting
+              ? 'radial-gradient(circle, rgba(167,139,250,0.32) 0%, rgba(229,184,92,0.16) 52%, rgba(0,0,0,0) 74%)'
+              : 'radial-gradient(circle, rgba(229,184,92,0.28) 0%, rgba(212,162,76,0.12) 52%, rgba(0,0,0,0) 74%)',
+          }}
+        />
+      )}
+      {isActive && richVfx && (
+        <span
+          aria-hidden="true"
+          className={`absolute -inset-1 rounded-full border border-dashed pointer-events-none vfx-compass-spin ${
+            isCasting ? 'border-[#C4B5FD]/85' : 'border-[#E5B85C]/65'
+          }`}
+        />
+      )}
+
       {airborne&&<span title="Airborne — not touching the ground" className="absolute right-0 bottom-[14%] z-20 rounded-full bg-[#102B3A] border border-[#67E8F9] px-1 text-[9px] font-bold text-[#CFFAFE] pointer-events-none">↑</span>}
 
       {/* Compact Stat Debuff & Persistent Damage Icon Strip Above Token */}

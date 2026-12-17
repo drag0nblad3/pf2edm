@@ -2,12 +2,14 @@ import React, { useMemo, useState } from 'react';
 import regionsRaw from '../../data/campaigns/fightin-round-the-world/regions.json';
 import rivalsRaw from '../../data/campaigns/fightin-round-the-world/rivals.json';
 import seasonRaw from '../../data/campaigns/fightin-round-the-world/season-bracket-drama-twists.json';
-import { BlankArtworkFrame } from './BlankArtworkFrame';
+import { useTournamentArenaPlate } from '../../data/sideCampaignArtAtlas';
+import { BiomePlateCard, CampaignHeroBanner, TournamentCrestBadge } from './SideCampaignArtFrame';
 import {
   SEASON_TRAJECTORY_SERIES,
   TOURNAMENT_MAP_VIEWBOX,
   TOURNAMENT_STOP_COORDS,
 } from './sideCampaignLayouts';
+import { TournamentTrophyCase } from './SideCampaignShowcasePanels';
 import { TournamentPrepDesk } from './TournamentPrepDesk';
 import { RivalSquadItem, TournamentRivalRadar } from './TournamentRivalRadar';
 
@@ -60,6 +62,7 @@ export const TournamentBroadcastDesk: React.FC = () => {
 
   const selectedStop = stopById.get(selectedStopId) ?? stops[0];
   const selectedTwist = twistsByRegion.get(selectedStop.id);
+  const arenaPlateUrl = useTournamentArenaPlate(selectedStop.id);
   const stopDrama = useMemo(
     () => seasonRaw.paddockDrama.filter((d) => d.regionId === selectedStop.id),
     [selectedStop.id]
@@ -94,13 +97,7 @@ export const TournamentBroadcastDesk: React.FC = () => {
 
   return (
     <div className="space-y-8">
-      <BlankArtworkFrame
-        variant="banner"
-        slotType="Championship Broadcast Banner"
-        aspectLabel="21:9 · Blank Placeholder"
-        title="Fightin' 'Round the World — Grand Irorium Global Circuit"
-        note="10-stop Golarion world tour across Alkenstar, The Shackles, Katapesh, Oppara, Nex, Mwangi, Tian Xia, Mendev, and Absalom."
-      />
+      <CampaignHeroBanner campaignId="tournament" eyebrow="Championship Broadcast Banner · Grand Irorium" />
 
       {/* Layer 1: Golarion 10-Stop World Tour Flight-Path Map */}
       <section className="rounded-xl border border-white/10 bg-[#151A24] p-5 space-y-4">
@@ -208,12 +205,11 @@ export const TournamentBroadcastDesk: React.FC = () => {
           </div>
 
           <aside className="xl:col-span-4 rounded-lg border border-white/10 bg-[#0F131B] p-4 space-y-4">
-            <BlankArtworkFrame
-              variant="arena-blueprint"
-              slotType="Arena Cutaway Blueprint"
-              aspectLabel="16:9 · Blank Placeholder"
+            <BiomePlateCard
+              src={arenaPlateUrl}
+              slotType="Arena Cutaway Plate"
               title={`${selectedStop.title} — ${selectedStop.location}`}
-              note={selectedTwist ? `${selectedTwist.twistName} (Every ${selectedTwist.cadenceRounds} rounds)` : undefined}
+              caption={selectedTwist ? `${selectedTwist.twistName} (Every ${selectedTwist.cadenceRounds} rounds)` : undefined}
             />
             <div>
               <p className="text-xs text-[#D4A24C] tabular-nums">
@@ -338,13 +334,16 @@ export const TournamentBroadcastDesk: React.FC = () => {
                   </button>
                 ))}
               </div>
-              <BlankArtworkFrame
-                variant="card"
-                slotType="Trophy Emblem"
-                aspectLabel="1:1 · Blank Placeholder"
-                title={champion}
-                note="Projected Grand Irorium Title Holder"
-              />
+              <div className="rounded-lg border border-[#D4A24C]/40 bg-[#0F131B] p-3 flex items-center gap-3">
+                <TournamentCrestBadge teamIdOrName={champion} size="lg" />
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-wider text-[#D4A24C] font-medium">
+                    Projected Title Holder
+                  </p>
+                  <p className="text-sm font-display font-semibold text-[#F3F4F6] truncate mt-0.5">{champion}</p>
+                  <p className="text-[11px] text-[#9CA3AF] mt-0.5">Grand Irorium Championship Crest</p>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -424,7 +423,9 @@ export const TournamentBroadcastDesk: React.FC = () => {
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#CBD5E1]">
             {SEASON_TRAJECTORY_SERIES.map((s) => (
               <span key={s.id} className="inline-flex items-center gap-1.5">
-                <span className="inline-block w-3 h-0.5" style={{ backgroundColor: s.color }} />
+                <svg viewBox="0 0 12 4" className="w-3 h-1 shrink-0" aria-hidden="true">
+                  <rect x={0} y={1} width={12} height={2} fill={s.color} />
+                </svg>
                 {s.name}
               </span>
             ))}
@@ -442,6 +443,7 @@ export const TournamentBroadcastDesk: React.FC = () => {
         selectedStopTitle={selectedStop.title}
         selectedRival={rivalById.get(selectedRivalId) ?? rivals[0]}
       />
+      <TournamentTrophyCase />
     </div>
   );
 };
