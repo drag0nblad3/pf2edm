@@ -105,7 +105,9 @@ function buildPrecipiceAlleyFlipMatTiles(): GridTile[] {
     add({ x: rx, y: ry, terrain: 'difficult', elevationFt: 0, label: 'Collapsed Courtyard Rubble' });
   }
 
-  // Abandoned wooden handcarts & crate stacks (Low Cover +2 AC)
+  // Abandoned wooden handcarts & crate stacks (Low Cover +2 AC).
+  // Individual ground-level crates are liftable; the remaining mixed cart/stack tiles are not.
+  const liftableCrates = new Set(['5,12', '5,17', '19,13', '19,14', '19,17', '19,18']);
   for (const [cx, cy] of [
     [6, 3], [7, 3], [6, 4],
     [5, 12], [5, 13], [5, 17], [5, 18],
@@ -114,8 +116,13 @@ function buildPrecipiceAlleyFlipMatTiles(): GridTile[] {
     [11, 21], [11, 22], [10, 28], [11, 28], [10, 30], [11, 30],
     [14, 29], [15, 29], [21, 29], [22, 29],
   ] as Array<[number, number]>) {
-    // One existing cover tile is an individual liftable crate, not an entire cart/stack.
-    add({ x: cx, y: cy, terrain: 'cover', blocksLight: false, label: cx===19&&cy===13?'Liftable merchant crate':'Abandoned Cart & Crates', ...(cx===19&&cy===13?{objectKind:'crate' as const}:{}) });
+    const liftable = liftableCrates.has(`${cx},${cy}`);
+    add({ x: cx, y: cy, terrain: 'cover', blocksLight: false, label: liftable ? 'Liftable merchant crate' : 'Abandoned Cart & Crates', ...(liftable ? {objectKind:'crate' as const} : {}) });
+  }
+
+  // Two separate merchant crates beside the lookout's starting position.
+  for (const [x, y] of [[17, 9], [17, 10]]) {
+    add({ x, y, terrain:'cover', blocksLight:false, label:'Liftable merchant crate', objectKind:'crate' });
   }
 
   // Steaming Sewer Grate in the southern avenue

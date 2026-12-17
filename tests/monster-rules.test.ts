@@ -251,6 +251,8 @@ import {bosunCommandIssue,chooseBosunCommand} from '../src/lib/rules/integration
  console.log('Actual dock Grindylow both spear modes, Swim Speed, language eligibility and weak/elite physical ownership passed.');
 }
 
+import {crateTerrainPlan} from '../src/lib/rules/integration/battlefieldObjects';
+import {getPf2eDistanceFt} from '../src/lib/rules/combat/gridGeometry';
 import {PRECIPICE_FOUNTAIN_ENCOUNTER} from '../src/data/campaigns/starstone/sessionTwoEncounterPart01';
 import {TOWNHOUSE_UPPER_ENCOUNTER} from '../src/data/campaigns/starstone/sessionTwoEncounterPart02';
 {
@@ -258,7 +260,16 @@ import {TOWNHOUSE_UPPER_ENCOUNTER} from '../src/data/campaigns/starstone/session
  for(const a of initializeCombatants([],enc,[])){
   const p=enc.enemies.find(e=>e.id===a.sourceEnemyId)!;
   if(a.sourceEnemyId==='s2-fountain-crossbow'){
-   assert.ok(enc.terrainTiles?.some(t=>t.objectKind==='crate'&&t.terrain==='cover'));
+   const crates=enc.terrainTiles!.filter(t=>t.objectKind==='crate'&&t.terrain==='cover');
+   assert.equal(crates.length,8);
+   assert.equal(crates.filter(t=>getPf2eDistanceFt(a.x,a.y,t.x,t.y)===5).length,2);
+   const tiles=buildTileMap(enc.terrainTiles);
+   const first={crateX:17,crateY:9,x:17,y:7};
+   const second={crateX:17,crateY:10,x:17,y:7};
+   const thrown=crateTerrainPlan(enc,tiles,first);
+   assert.ok(thrown);
+   assert.equal(crateTerrainPlan(enc,thrown.tileMap,first),undefined);
+   assert.ok(crateTerrainPlan(enc,thrown.tileMap,second));
    assert.match(abilityGreenlightIssues(a,a.abilities!.find(b=>b.name==='Heft Crate')!,enc)?.[0]??'',/^Basic authored Heft Crate executed/);
    assert.ok(publishedEnemyGreenlight(p,a,enc).some(e=>e.domain==='carried-throw'&&e.quantity===3));
   }
