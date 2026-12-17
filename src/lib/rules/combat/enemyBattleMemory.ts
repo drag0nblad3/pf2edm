@@ -73,12 +73,26 @@ export interface EnemyBarkHistory {
   lastTopicBySpeaker: Record<string, { topicKey: string; round: number }>;
 }
 
+export interface EnemyCommandState {
+  activeLeaderId?: string;
+  activeLeaderLevel?: number;
+  activeLeaderName?: string;
+  fallenLeaderIds: string[];
+  leaderDownAlertedIds: string[];
+  rattledUntilRound?: number;
+}
+
 export interface EnemyBattleMemory {
   version: 1;
   lastReceiptIndex: number;
   visualCues: Record<string, VisualCombatantCues>;
   byObserver: Record<string, Record<string, WitnessedCombatantFacts>>;
   directivesByListener: Record<string, ActiveEnemyDirective[]>;
+  /** Encounter/defender hazards placed by the enemy team (known to sapient defenders from Round 1). */
+  teamHazardKeys: string[];
+  /** Foreign/party-placed hazards observed only after public trigger or sighting. */
+  observedForeignHazardKeys: string[];
+  commandState: EnemyCommandState;
   barkHistory: EnemyBarkHistory;
 }
 
@@ -129,6 +143,12 @@ export type PublicCombatObservation =
       areaRadiusFt?: number;
       damageType?: string;
       isHealing?: boolean;
+      witnessIds?: string[];
+    }
+  | {
+      kind: 'hazard_seen';
+      squareKey: string;
+      teamOwned?: boolean;
       witnessIds?: string[];
     };
 
@@ -215,20 +235,196 @@ export function extractPublicVisualCues(combatant: Combatant): VisualCombatantCu
   };
 }
 
-export function createEnemyBattleMemory(combatants: readonly Combatant[]): EnemyBattleMemory {
+export function collectTeamHazardKeys(
+  combatants: readonly Combatant[],
+  tileMap?: Map<string, GridTile>,
+  hazardsDisabled = false,
+): string[] {
+  const keys = new Set<string>();
+  if (tileMap && !hazardsDisabled) {
+    for (const [key, tile] of tileMap.entries()) {
+      if (tile.terrain === 'hazard') {
+        keys.add(key);
+      }
+    }
+  }
+  for (const c of combatants) {
+    if (c.side !== 'enemy' || !c.temporaryTerrain) continue;
+    for (const grant of c.temporaryTerrain) {
+      const cells = (grant as unknown as { cells?: readonly { x: number; y: number }[]; squares?: readonly string[] });
+      if (Array.isArray(cells.squares)) {
+        for (const sq of cells.squares) keys.add(sq);
+      }
+      if (Array.isArray(cells.cells)) {
+        for (const pt of cells.cells) keys.add(`${pt.x},${pt.y}`);
+      }
+    }
+  }
+  return [...keys];
+}
+
+export function getKnownHazardKeysForEnemy(
+  memory: EnemyBattleMemory | undefined,
+  tileMap?: Map<string, GridTile>,
+  hazardsDisabled = false,
+): Set<string> {
+  const known = new Set<string>(memory?.observedForeignHazardKeys ?? []);
+  if (!hazardsDisabled) {
+    for (const k of memory?.teamHazardKeys ?? []) known.add(k);
+    if (tileMap) {
+      for (const [k, tile] of tileMap.entries()) {
+        if (tile.terrain === 'hazard') known.add(k);
+      }
+    }
+  }
+  return known;
+}
+
+function selectActiveSquadLeader(combatants: readonly Combatant[]): Combatant | undefined {
+  const sapientEnemies = combatants.filter(
+    (c) =>
+      c.side === 'enemy' &&
+      !c.defeated &&
+      c.currentHp > 0 &&
+      !cannotAct(c) &&
+      !(c.traits ?? []).some((t) => t.toLowerCase() === 'mindless') &&
+      (c.languages?.length ?? 0) > 0,
+  );
+  if (sapientEnemies.length < 2) return undefined;
+  return [...sapientEnemies].sort((a, b) => b.level - a.level || (b.intelligenceMod ?? 0) - (a.intelligenceMod ?? 0))[0];
+}
+
+export function createEnemyBattleMemory(
+  combatants: readonly Combatant[],
+  tileMap?: Map<string, GridTile>,
+  hazardsDisabled = false,
+): EnemyBattleMemory {
   const visualCues: Record<string, VisualCombatantCues> = {};
   for (const c of combatants) {
     visualCues[c.id] = extractPublicVisualCues(c);
   }
+  const leader = selectActiveSquadLeader(combatants);
   return {
     version: 1,
     lastReceiptIndex: 0,
     visualCues,
     byObserver: {},
     directivesByListener: {},
+    teamHazardKeys: collectTeamHazardKeys(combatants, tileMap, hazardsDisabled),
+    observedForeignHazardKeys: [],
+    commandState: {
+      activeLeaderId: leader?.id,
+      activeLeaderLevel: leader?.level,
+      activeLeaderName: leader?.name,
+      fallenLeaderIds: [],
+      leaderDownAlertedIds: [],
+    },
     barkHistory: {
       lastRoundBySpeaker: {},
       lastTopicBySpeaker: {},
+    },
+  };
+}
+
+export function refreshEnemyCommandState(
+  memory: EnemyBattleMemory,
+  combatants: readonly Combatant[],
+  round = 1,
+): EnemyBattleMemory {
+  const prevCmd: EnemyCommandState = memory.commandState ?? {
+    fallenLeaderIds: [],
+    leaderDownAlertedIds: [],
+  };
+  const currentLeader = prevCmd.activeLeaderId
+    ? combatants.find((c) => c.id === prevCmd.activeLeaderId)
+    : undefined;
+  const leaderStillActive = Boolean(
+    currentLeader && !currentLeader.defeated && currentLeader.currentHp > 0 && !cannotAct(currentLeader),
+  );
+
+  if (prevCmd.activeLeaderId && !leaderStillActive && !prevCmd.fallenLeaderIds.includes(prevCmd.activeLeaderId)) {
+    const fallenId = prevCmd.activeLeaderId;
+    const fallenLevel = prevCmd.activeLeaderLevel ?? currentLeader?.level ?? 0;
+    const replacement = selectActiveSquadLeader(combatants);
+    const majorLeaderLost = !replacement || fallenLevel - replacement.level >= 1;
+
+    // Cancel any standing orders from the fallen commander immediately.
+    const nextDirectives: Record<string, ActiveEnemyDirective[]> = {};
+    for (const [listenerId, list] of Object.entries(memory.directivesByListener ?? {})) {
+      const kept = list.filter((d) => d.speakerId !== fallenId);
+      if (kept.length > 0) nextDirectives[listenerId] = kept;
+    }
+
+    return {
+      ...memory,
+      directivesByListener: nextDirectives,
+      commandState: {
+        activeLeaderId: replacement?.id,
+        activeLeaderLevel: replacement?.level,
+        activeLeaderName: replacement?.name,
+        fallenLeaderIds: [...prevCmd.fallenLeaderIds, fallenId],
+        leaderDownAlertedIds: prevCmd.leaderDownAlertedIds,
+        rattledUntilRound: majorLeaderLost
+          ? Math.max(prevCmd.rattledUntilRound ?? 0, round + 2)
+          : prevCmd.rattledUntilRound,
+      },
+    };
+  }
+
+  if (!prevCmd.activeLeaderId) {
+    const leader = selectActiveSquadLeader(combatants);
+    if (leader) {
+      return {
+        ...memory,
+        commandState: {
+          ...prevCmd,
+          activeLeaderId: leader.id,
+          activeLeaderLevel: leader.level,
+          activeLeaderName: leader.name,
+        },
+      };
+    }
+  }
+
+  return memory;
+}
+
+export function isEnemySquadRattled(
+  memory: EnemyBattleMemory | undefined,
+  enemyId: string,
+  round?: number,
+): boolean {
+  const cmd = memory?.commandState;
+  if (!cmd?.rattledUntilRound) return false;
+  if (round !== undefined && round > cmd.rattledUntilRound) return false;
+  // A newly elevated commander stays composed while rallying subordinates.
+  if (cmd.activeLeaderId === enemyId) return false;
+  return true;
+}
+
+export function getPendingLeaderDownAlert(
+  memory: EnemyBattleMemory | undefined,
+  combatants: readonly Combatant[],
+): { leaderId: string; leaderName: string } | undefined {
+  const cmd = memory?.commandState;
+  if (!cmd) return undefined;
+  const unalerted = cmd.fallenLeaderIds.find((id) => !cmd.leaderDownAlertedIds.includes(id));
+  if (!unalerted) return undefined;
+  const actor = combatants.find((c) => c.id === unalerted);
+  return { leaderId: unalerted, leaderName: actor?.name ?? 'the leader' };
+}
+
+export function markLeaderDownAlerted(
+  memory: EnemyBattleMemory,
+  leaderId: string,
+): EnemyBattleMemory {
+  const cmd = memory.commandState ?? { fallenLeaderIds: [], leaderDownAlertedIds: [] };
+  if (cmd.leaderDownAlertedIds.includes(leaderId)) return memory;
+  return {
+    ...memory,
+    commandState: {
+      ...cmd,
+      leaderDownAlertedIds: [...cmd.leaderDownAlertedIds, leaderId],
     },
   };
 }
@@ -388,6 +584,9 @@ function applyObservationToFacts(
         witnessedAreaDamageType: obs.damageType ? normalizeDamageType(obs.damageType) : prev.witnessedAreaDamageType,
       };
     }
+    case 'hazard_seen': {
+      return prev;
+    }
   }
 }
 
@@ -396,6 +595,19 @@ export function recordPublicCombatObservation(
   observation: PublicCombatObservation,
   combatants: readonly Combatant[],
 ): EnemyBattleMemory {
+  if (observation.kind === 'hazard_seen') {
+    const key = observation.squareKey;
+    if (!key) return memory;
+    if (observation.teamOwned) {
+      const existing = memory.teamHazardKeys ?? [];
+      return existing.includes(key) ? memory : { ...memory, teamHazardKeys: [...existing, key] };
+    }
+    const existing = memory.observedForeignHazardKeys ?? [];
+    return existing.includes(key)
+      ? memory
+      : { ...memory, observedForeignHazardKeys: [...existing, key] };
+  }
+
   const subjectId =
     observation.kind === 'damage_response' || observation.kind === 'save_outcome'
       ? observation.targetId
@@ -464,8 +676,17 @@ export function recordEnemyDirective(
       d.expiresRound >= directive.issuedRound &&
       !(d.speakerId === directive.speakerId && d.kind === directive.kind),
   );
+  // A fresh accepted order from a surviving commander rallies the squad out of rattled state.
+  const clearRattled =
+    directive.accepted &&
+    directive.stance === 'order' &&
+    memory.commandState?.activeLeaderId === directive.speakerId &&
+    memory.commandState?.rattledUntilRound !== undefined;
   return {
     ...memory,
+    ...(clearRattled
+      ? { commandState: { ...memory.commandState, rattledUntilRound: undefined } }
+      : {}),
     directivesByListener: {
       ...(memory.directivesByListener ?? {}),
       [listenerId]: [...existing.slice(-3), directive],
@@ -523,9 +744,19 @@ export function syncEnemyMemoryFromReceipts(
   memory: EnemyBattleMemory,
   receipts: readonly TransactionReceipt[],
   combatants: readonly Combatant[],
-  _tileMap?: Map<string, GridTile>,
+  tileMap?: Map<string, GridTile>,
+  round = 1,
+  hazardsDisabled = false,
 ): EnemyBattleMemory {
   let next = refreshPublicVisualCues(memory, combatants);
+  next = refreshEnemyCommandState(next, combatants, round);
+  const teamHazardKeys = collectTeamHazardKeys(combatants, tileMap, hazardsDisabled);
+  if (
+    teamHazardKeys.length !== (next.teamHazardKeys?.length ?? 0) ||
+    teamHazardKeys.some((k, idx) => next.teamHazardKeys?.[idx] !== k)
+  ) {
+    next = { ...next, teamHazardKeys };
+  }
   if (receipts.length <= memory.lastReceiptIndex) return next;
 
   const byId = new Map(combatants.map((c) => [c.id, c]));
@@ -593,6 +824,13 @@ export function syncEnemyMemoryFromReceipts(
       }
 
       if (ev.type === 'check.degree' || ev.type === 'check.after') {
+        if (actionIdLower === 'movement:entry-consequence' && typeof data.square === 'string') {
+          next = recordPublicCombatObservation(
+            next,
+            { kind: 'hazard_seen', squareKey: data.square, teamOwned: false },
+            combatants,
+          );
+        }
         const saveKey = parseSaveKey(data.saveType ?? data.save ?? data.defense ?? data.selector);
         const degree = parseDegree(data.degree);
         const targetId = typeof data.subjectId === 'string' ? data.subjectId : ev.targetIds[0] ?? ev.actorId;

@@ -105,18 +105,18 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
 
   const bannerTimerRef = useRef<number | null>(null);
   const enemyStepDelayRef = useRef<number>(620);
-  const [enemyBattleMemory, setEnemyBattleMemory] = useState<EnemyBattleMemory>(() => createEnemyBattleMemory(storedCombatants));
+  const [enemyBattleMemory, setEnemyBattleMemory] = useState<EnemyBattleMemory>(() => createEnemyBattleMemory(storedCombatants, tileMap, hazardsDisabled));
   const enemyBattleMemoryRef = useRef<EnemyBattleMemory>(enemyBattleMemory);
   useEffect(() => {
     enemyBattleMemoryRef.current = enemyBattleMemory;
   }, [enemyBattleMemory]);
   useEffect(() => {
     setEnemyBattleMemory((prev) => {
-      const synced = syncEnemyMemoryFromReceipts(prev, combatantSnapshot.receipts, storedCombatants, tileMap);
+      const synced = syncEnemyMemoryFromReceipts(prev, combatantSnapshot.receipts, storedCombatants, tileMap, round, hazardsDisabled);
       enemyBattleMemoryRef.current = synced;
       return synced;
     });
-  }, [combatantSnapshot.receipts, storedCombatants, tileMap]);
+  }, [combatantSnapshot.receipts, storedCombatants, tileMap, round, hazardsDisabled]);
   const recordEnemyObservation = useCallback((observation: PublicCombatObservation) => {
     setEnemyBattleMemory((prev) => {
       const next = recordPublicCombatObservation(prev, observation, storedCombatants);
