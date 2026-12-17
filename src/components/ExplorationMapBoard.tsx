@@ -6,6 +6,8 @@ import {useExplorationMapZoom} from './useExplorationMapZoom';
 import {renderMarkerIcon as markerIcon,markerToneClass as markerTone,buildMarkerInspect as markerInspect} from './ExplorationMapMarkerPresentation';
 import { dialogueMinutes,mapTravelMinutes,hotspotMinutes,explorationPartyTravelSpeed } from '../lib/campaigns/explorationTime';
 import {formatDuration} from '../lib/restTracking';
+import {isBooleanPreference,readMapPreference,writeMapPreference} from '../lib/battleMapPreferences';
+import {ExplorationAtmosphereLayer} from './ExplorationAtmosphereLayer';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -124,6 +126,10 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   storyChoices = [],
   onRecordChoice,
 }) => {
+  const [exploreFx, setExploreFx] = useState<boolean>(() =>
+    readMapPreference('exploreFx', true, isBooleanPreference)
+  );
+  useEffect(() => writeMapPreference('exploreFx', exploreFx), [exploreFx]);
   const [partyPos, setPartyPos] = useState<{ x: number; y: number }>({
     x: mapConfig.startXPct,
     y: mapConfig.startYPct,
@@ -387,6 +393,19 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
             <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
+                aria-pressed={exploreFx}
+                onClick={() => setExploreFx((v) => !v)}
+                className={`px-2 h-7 rounded-md border text-[11px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                  exploreFx
+                    ? 'bg-[#D4A24C]/18 border-[#D4A24C]/55 text-[#F5D38E]'
+                    : 'bg-[#11141B] border-white/15 text-[#9CA3AF] hover:text-[#F3F4F6]'
+                }`}
+                title="Toggle ambient map atmosphere and torchlight glow"
+              >
+                {exploreFx ? 'FX On' : 'FX Off'}
+              </button>
+              <button
+                type="button"
                 onClick={() => applyZoomAnchored(zoomScale - 0.25)}
                 disabled={zoomScale <= MIN_ZOOM}
                 className="w-7 h-7 rounded-md bg-[#11141B] hover:bg-white/10 disabled:opacity-40 border border-white/15 flex items-center justify-center text-[#F3F4F6] cursor-pointer"
@@ -449,25 +468,19 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
             className="w-full h-full object-fill block pointer-events-none"
           />
 
-          {/* Subtle Footstep Trail Line */}
-          {prevPos && (
-            <svg
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-              className="absolute inset-0 w-full h-full pointer-events-none"
-            >
-              <line
-                x1={prevPos.x}
-                y1={prevPos.y}
-                x2={partyPos.x}
-                y2={partyPos.y}
-                stroke="#E5B85C"
-                strokeWidth="0.45"
-                strokeDasharray="1.2 1.2"
-                strokeOpacity="0.65"
-              />
-            </svg>
-          )}
+          {/* Biome Weather, Torchlight Glow, Curved Parchment Trail & Discovery Flare */}
+          <ExplorationAtmosphereLayer
+            sceneTitle={sceneTitle}
+            location={location}
+            partyPos={partyPos}
+            prevPos={prevPos}
+            discoveredPos={
+              discoveryToast
+                ? { x: discoveryToast.marker.xPct, y: discoveryToast.marker.yPct }
+                : null
+            }
+            enabled={exploreFx}
+          />
 
           {/* Compact Map Waypoint Pins (Only Visible / Discovered Waypoints) */}
           {visibleMarkers.map((m) => {

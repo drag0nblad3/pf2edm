@@ -316,16 +316,16 @@ export interface DarklandsStratumBand {
   accent: string;
 }
 
-export const WORLD_BENEATH_VIEWBOX = { width: 1040, height: 610 } as const;
+export const WORLD_BENEATH_VIEWBOX = { width: 1080, height: 700 } as const;
 
 export const WORLD_BENEATH_STRATA_BANDS: readonly DarklandsStratumBand[] = [
   {
     id: 'Nar-Voth',
     label: 'Nar-Voth',
     depthLabel: '0.2 – 2 mi depth',
-    levelLabel: 'Levels 1–7',
-    yStart: 64,
-    height: 162,
+    levelLabel: 'Levels 1–7 · 7 Floors',
+    yStart: 62,
+    height: 184,
     fill: 'rgba(212, 162, 76, 0.08)',
     accent: '#D4A24C',
   },
@@ -333,9 +333,9 @@ export const WORLD_BENEATH_STRATA_BANDS: readonly DarklandsStratumBand[] = [
     id: 'Sekamina',
     label: 'Sekamina',
     depthLabel: '2 – 8 mi depth',
-    levelLabel: 'Levels 4–13',
-    yStart: 234,
-    height: 170,
+    levelLabel: 'Levels 4–14 · 7 Floors',
+    yStart: 256,
+    height: 194,
     fill: 'rgba(82, 194, 142, 0.08)',
     accent: '#52C28E',
   },
@@ -343,34 +343,40 @@ export const WORLD_BENEATH_STRATA_BANDS: readonly DarklandsStratumBand[] = [
     id: 'Orv',
     label: 'Orv Vaults',
     depthLabel: '8+ mi depth',
-    levelLabel: 'Levels 11–20',
-    yStart: 412,
-    height: 186,
+    levelLabel: 'Levels 11–20 · 8 Floors',
+    yStart: 460,
+    height: 230,
     fill: 'rgba(167, 139, 250, 0.09)',
     accent: '#A78BFA',
   },
 ];
 
 export const WORLD_BENEATH_NODE_COORDS: Record<string, Point2D> = {
-  // Nar-Voth (y: 105 - 196)
-  gateworks: { x: 520, y: 104 },
-  waterways: { x: 300, y: 152 },
-  rootworks: { x: 740, y: 152 },
-  ossuary: { x: 180, y: 198 },
-  'drowned-halls': { x: 520, y: 198 },
-  // Sekamina (y: 280 - 372)
-  sporewild: { x: 205, y: 288 },
-  'under-veyr': { x: 470, y: 296 },
-  'iron-roads': { x: 755, y: 284 },
-  'inverted-keep': { x: 285, y: 372 },
-  'glass-wastes': { x: 765, y: 368 },
-  // Orv (y: 454 - 568)
-  'memory-vault': { x: 225, y: 474 },
-  blackwater: { x: 475, y: 454 },
-  engineworks: { x: 765, y: 462 },
-  'hollow-sun': { x: 410, y: 526 },
-  'roots-of-night': { x: 675, y: 526 },
-  heart: { x: 520, y: 574 },
+  // Nar-Voth (7 floors: y 98 - 208)
+  gateworks: { x: 540, y: 98 },
+  'slag-quarries': { x: 245, y: 148 },
+  waterways: { x: 475, y: 148 },
+  rootworks: { x: 785, y: 148 },
+  ossuary: { x: 195, y: 208 },
+  'drowned-halls': { x: 475, y: 208 },
+  'sunken-belfry': { x: 745, y: 208 },
+  // Sekamina (7 floors: y 306 - 398)
+  sporewild: { x: 190, y: 306 },
+  'under-veyr': { x: 435, y: 306 },
+  'iron-roads': { x: 685, y: 306 },
+  'glass-wastes': { x: 930, y: 306 },
+  'caligni-warrens': { x: 255, y: 398 },
+  'inverted-keep': { x: 540, y: 398 },
+  'lodestone-chasm': { x: 825, y: 398 },
+  // Orv (8 floors: y 508 - 654)
+  'memory-vault': { x: 200, y: 508 },
+  blackwater: { x: 445, y: 508 },
+  engineworks: { x: 695, y: 508 },
+  'alghollthu-trench': { x: 940, y: 508 },
+  'hollow-sun': { x: 280, y: 582 },
+  'crown-of-seals': { x: 540, y: 582 },
+  'roots-of-night': { x: 800, y: 582 },
+  heart: { x: 540, y: 654 },
 };
 
 export interface DarklandsConnection {

@@ -2,7 +2,9 @@ import React, { useMemo, useState } from 'react';
 import defensesRaw from '../../data/campaigns/beyond-the-frontier/defenses.json';
 import regionsRaw from '../../data/campaigns/beyond-the-frontier/regions.json';
 import settlementRaw from '../../data/campaigns/beyond-the-frontier/settlement.json';
-import { BlankArtworkFrame } from './BlankArtworkFrame';
+import { useFrontierSiegePlate } from '../../data/sideCampaignArtAtlas';
+import { FRONTIER_BATTLE_MAPS } from '../../data/sideCampaignBattleMaps';
+import { BiomePlateCard, FrontierSpecialistPortrait, TopDownBattleMapCard } from './SideCampaignArtFrame';
 import { planFrontierExpedition } from './sideCampaignSystems';
 
 interface SpecialistEntry {
@@ -57,6 +59,8 @@ export const FrontierOperationsDeck: React.FC = () => {
   const [selectedDefenseId, setSelectedDefenseId] = useState<string>(defenses[0].id);
   const [palisadeTier, setPalisadeTier] = useState<number>(1);
   const [garrisonPatrol, setGarrisonPatrol] = useState<boolean>(true);
+  const [siegeView, setSiegeView] = useState<'battlemap' | 'schematic'>('battlemap');
+  const [frontierMapIdx, setFrontierMapIdx] = useState<number>(0);
 
   const siteById = useMemo(() => new Map(sites.map((s) => [s.id, s])), [sites]);
 
@@ -78,6 +82,7 @@ export const FrontierOperationsDeck: React.FC = () => {
   );
 
   const selectedDefense = defenses.find((d) => d.id === selectedDefenseId) ?? defenses[0];
+  const siegePlateUrl = useFrontierSiegePlate(selectedDefense.id);
 
   const toggleWaypoint = (siteId: string) => {
     setWaypoints((prev) => (prev.includes(siteId) ? prev.filter((id) => id !== siteId) : [...prev, siteId]));
@@ -210,13 +215,13 @@ export const FrontierOperationsDeck: React.FC = () => {
         </div>
       </section>
 
-      {/* Layer 5: 22-Specialist & Crew Staffing Board */}
+      {/* Layer 5: 30-Specialist & Crew Staffing Board */}
       <section className="rounded-xl border border-white/10 bg-[#151A24] p-5 space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-3">
           <div>
             <p className="text-xs font-medium text-[#D4A24C]">Layer 5 · Fort Wayfarer Personnel</p>
             <h2 className="text-xl font-display font-semibold text-[#F3F4F6] mt-0.5">
-              22-Specialist Recruitment &amp; Career Rank Board
+              30-Specialist Recruitment &amp; Career Rank Board
             </h2>
             <p className="text-sm text-[#9CA3AF] mt-1">
               Click any specialist&apos;s rank to advance Unrecruited → Established → Experienced → Master and inspect voluntary terms vs external fallback contracts.
@@ -234,7 +239,7 @@ export const FrontierOperationsDeck: React.FC = () => {
             const rankLabel = RANK_STEPS[rankIdx];
             return (
               <div key={spec.id} className="rounded-lg border border-white/10 bg-[#0F131B] p-3 flex gap-3">
-                <BlankArtworkFrame variant="portrait" slotType="Portrait" title={spec.name} />
+                <FrontierSpecialistPortrait specialistId={spec.id} name={spec.name} />
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-baseline justify-between gap-2">
                     <p className="text-sm font-semibold text-[#F3F4F6] truncate">{spec.name}</p>
@@ -280,6 +285,13 @@ export const FrontierOperationsDeck: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <button
               type="button"
+              onClick={() => setSiegeView((v) => (v === 'battlemap' ? 'schematic' : 'battlemap'))}
+              className="px-2.5 py-1 rounded border border-[#D4A24C]/70 bg-[#D4A24C]/15 text-[#F3F4F6] hover:border-[#E5B85C]"
+            >
+              View: {siegeView === 'battlemap' ? 'Top-Down Battle Map' : 'Tactical Schematic'}
+            </button>
+            <button
+              type="button"
               onClick={() => setPalisadeTier((t) => (t % 3) + 1)}
               className="px-2.5 py-1 rounded border border-white/15 bg-[#0F131B] text-[#F3F4F6] hover:border-[#D4A24C]"
             >
@@ -317,8 +329,29 @@ export const FrontierOperationsDeck: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-          {/* Interactive SVG Perimeter Tactical Schematic */}
-          <div className="xl:col-span-7 rounded-lg border border-white/10 bg-[#0F131B] p-3">
+          {/* Interactive Top-Down Battle Map or SVG Perimeter Schematic */}
+          {siegeView === 'battlemap' ? (
+            <div className="xl:col-span-7 space-y-2">
+              <div className="flex flex-wrap gap-1.5">
+                {FRONTIER_BATTLE_MAPS.map((m, idx) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setFrontierMapIdx(idx)}
+                    className={`px-2.5 py-1 rounded border text-[11px] transition-colors ${
+                      frontierMapIdx === idx
+                        ? 'bg-[#D4A24C]/20 border-[#D4A24C] text-[#F3F4F6]'
+                        : 'bg-[#0F131B] border-white/10 text-[#9CA3AF] hover:text-[#F3F4F6]'
+                    }`}
+                  >
+                    {m.shortLabel}
+                  </button>
+                ))}
+              </div>
+              <TopDownBattleMapCard map={FRONTIER_BATTLE_MAPS[frontierMapIdx]} compact />
+            </div>
+          ) : (
+            <div className="xl:col-span-7 rounded-lg border border-white/10 bg-[#0F131B] p-3">
             <svg viewBox="0 0 640 310" className="w-full h-auto block" role="img" aria-label={`${selectedDefense.id} siege schematic`}>
               {/* Outer approach ground */}
               <rect x="8" y="8" width="624" height="294" rx="6" fill="rgba(255,255,255,0.015)" stroke="rgba(255,255,255,0.1)" />
@@ -383,15 +416,15 @@ export const FrontierOperationsDeck: React.FC = () => {
               </text>
             </svg>
           </div>
+          )}
 
           {/* Siege Objective & Outcomes */}
           <aside className="xl:col-span-5 rounded-lg border border-white/10 bg-[#0F131B] p-4 space-y-3 text-xs">
-            <BlankArtworkFrame
-              variant="card"
-              slotType="Siege Key Art"
-              aspectLabel="16:9 · Blank Placeholder"
+            <BiomePlateCard
+              src={siegePlateUrl}
+              slotType="Siege Crisis Key Art"
               title={`Lv ${selectedDefense.level} — ${titleize(selectedDefense.id)}`}
-              note={selectedDefense.objective}
+              caption={selectedDefense.objective}
             />
             <p className="text-[#CBD5E1] leading-relaxed">
               <span className="font-semibold text-[#D4A24C]">Fort Upgrade Impact:</span> {selectedDefense.upgradeImpact}

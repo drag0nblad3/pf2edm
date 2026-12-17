@@ -4,7 +4,9 @@ export type CompanionSheetId =
   | 'inventor_constructs'
   | 'summoner_eidolons'
   | 'familiars_specific'
-  | 'class_tactical_entities';
+  | 'class_tactical_entities'
+  | 'summons_elementals_undead'
+  | 'summons_planars_apparitions';
 
 export type CompanionSpriteSize = 'Tiny' | 'Small' | 'Medium' | 'Large' | 'Object';
 
@@ -95,6 +97,24 @@ export const COMPANION_SHEET_METADATA: Readonly<Record<CompanionSheetId, Compani
     id: 'class_tactical_entities',
     label: "Commander's Banners & Class Battlefield Entities",
     shortLabel: 'Class & Undead',
+    cols: 4,
+    rows: 4,
+    blendMode: 'cutout',
+    sliceInsetPx: 2,
+  },
+  summons_elementals_undead: {
+    id: 'summons_elementals_undead',
+    label: 'Summons — Elementals & Undead Thralls',
+    shortLabel: 'Elementals & Thralls',
+    cols: 4,
+    rows: 4,
+    blendMode: 'cutout',
+    sliceInsetPx: 2,
+  },
+  summons_planars_apparitions: {
+    id: 'summons_planars_apparitions',
+    label: 'Summons — Planars, Fey & Apparitions',
+    shortLabel: 'Planars & Apparitions',
     cols: 4,
     rows: 4,
     blendMode: 'cutout',
