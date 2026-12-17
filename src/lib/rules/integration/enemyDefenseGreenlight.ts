@@ -45,7 +45,7 @@ export function authoredDefenseGreenlight(authored:EnemyStatblock,actor:Combatan
 import type {CombatEncounterData} from '../../../types/pf2e';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {publishedMotionSenseRange} from './publishedSenseSource';
-import {resolveDamagePackets} from '../../damagePackets';
+import {resolveCombatDamageMitigation} from './combatDamageMitigation';
 import {explicitConditionImmunity,explicitEffectTraitImmunities} from './creatureImmunity';
 import {planStrikeDamage} from './strikeDamage';
 
@@ -70,7 +70,7 @@ export function publishedEnemyEvidence(e:EnemyStatblock,a:Combatant|undefined,en
    }
    if(type!=='precision'&&!types.includes(type as typeof types[number]))return false;
    const packet=type==='precision'?{type:'piercing',amount:5,precision:5}:{type,amount:5};
-   const result=resolveDamagePackets(c,[packet]);
+   const result=resolveCombatDamageMitigation([c],c,{targetId:c.id,rawDamage:5,damageType:packet.type,extra:{packets:[packet]}});
    return result.total===0&&result.immunities.includes(type);
   };
   if(immune(actor)&&!immune(control))immunities.push(type);
