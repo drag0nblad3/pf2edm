@@ -88,7 +88,8 @@ function authoredImmunityEvidence(authored:EnemyStatblock,actor:Combatant):Evide
     const target={...a,id:'critical-immunity-probe',side:'pc' as const,x:actor.x+1};
     const damage=(critical:boolean)=>planStrikeDamage(actor,target,w,[actor,target],1,critical,false,false,{tileMap:new Map()},()=>1);
     const critical=damage(true),normal=damage(false);
-    return !critical.criticalImmune&&critical.baseDmg>normal.baseDmg;
+    if(critical.criticalImmune){if(critical.baseDmg!==normal.baseDmg)throw Error('Critical immunity did not suppress doubled damage');return false;}
+    return critical.baseDmg>normal.baseDmg;
    });
   }
   if(!checks.length)continue;

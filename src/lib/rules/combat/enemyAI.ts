@@ -278,6 +278,8 @@ export function decideEnemyAction(
     // Pick only a branch the common native activity can actually settle.
     // A movement-only board must not select an unavailable activity.
     for(const target of sortedByDist.filter(pc=>withinCreatureReach(enemy,pc,meleeReachFt(enemy,pike))&&!checkCreatureLine(enemy,pc,tileMap,meleeReachFt(enemy,pike),true).blocked)){
+      if(nativeGeometry&&enemy.actionsRemaining===3&&publishedPhysicalWeaponIssue(enemy,pike)&&
+        planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'weapon',weaponId:pike.id},nativeGeometry).route==='resolver')return {type:'draw',weapon:pike};
       const shift=bosunPikeShift(enemy,target,allCombatants,encounter,tileMap);
       const legal=(ids:string[])=>!nativeGeometry?.strike||!pairedActivityIssues(allCombatants,'pike-and-strike',enemy.id,target.id,ids,nativeGeometry.strike).length;
       const canShift=!!shift&&legal([pike.id]);

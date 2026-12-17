@@ -215,6 +215,9 @@ import './monster-rules.poison-tooth.cases';
 
 import {PUDDLES_DOCKS_ENCOUNTER} from '../src/data/campaigns/starstone/sessionOneEncounterPart02';
 import {strikeGreenlightIssues} from '../src/lib/rules/integration/strikeGreenlight';
+import {instantiateCreature} from '../src/lib/bestiary';
+import {publishedPhysicalThrowBinding,publishedPhysicalThrowPlacementIssue} from '../src/lib/rules/integration/physicalWeaponModes';
+import {bosunCommandIssue,chooseBosunCommand} from '../src/lib/rules/integration/bosunCommand';
 {
  const enc=PUDDLES_DOCKS_ENCOUNTER,placed=enc.enemies.find(e=>e.id==='dock-bilge-grindylow')!;
  const actor=initializeCombatants([],enc,[]).find(c=>c.sourceEnemyId===placed.id)!;
@@ -225,4 +228,25 @@ import {strikeGreenlightIssues} from '../src/lib/rules/integration/strikeGreenli
  if(pair.domain!=='physical-mode')throw Error('Missing carried spear');
  assert.deepEqual(strikeGreenlightIssues(actor,pair.meleeId,enc),[]);
  assert.deepEqual(strikeGreenlightIssues(actor,pair.thrownId,enc),[]);
+ const bosun=initializeCombatants([],enc,[]).find(c=>c.sourceEnemyId==='dock-bosun-boss')!;
+ assert.deepEqual(actor.languages,['thalassic']);
+ assert.deepEqual(bosun.languages,['common']);
+ const clock={encounterId:enc.id,round:1};
+ assert.match(bosunCommandIssue(bosun,actor,'attack',clock,new Map())??'',/language-sharing/);
+ assert.equal(chooseBosunCommand(bosun,[bosun,actor],clock,new Map()),undefined);
+ assert.deepEqual(abilityGreenlightIssues(bosun,bosun.abilities!.find(a=>a.name==="Bosun's Command")!,enc),[]);
+ const pike=publishedPhysicalThrowBinding(bosun);
+ assert.ok(pike);
+ assert.deepEqual(strikeGreenlightIssues(bosun,pike.thrownId,enc),[]);
+ assert.deepEqual(strikeGreenlightIssues(bosun,pike.meleeId,enc),[]);
+ for(const template of ['weak','elite'] as const){
+  const variant=instantiateCreature({compendiumId:placed.compendiumId!,id:placed.id,spawnX:placed.spawnX,spawnY:placed.spawnY,template});
+  const scenario={...enc,enemies:[variant]};
+  const projected=initializeCombatants([],scenario,[]).find(c=>c.sourceEnemyId===variant.id)!;
+  const binding=publishedPhysicalThrowBinding(projected);
+  assert.ok(binding,template+' paired source');
+  assert.equal(publishedPhysicalThrowPlacementIssue(projected,binding,scenario),undefined);
+  assert.equal(publishedPhysicalThrowBinding({...projected,weapons:projected.weapons.map(w=>w.id===binding.thrownId?{...w,attackBonus:w.attackBonus+1}:w)}),undefined);
+ }
+ console.log('Actual dock Grindylow both spear modes, Swim Speed, language eligibility and weak/elite physical ownership passed.');
 }

@@ -332,8 +332,27 @@ function commandIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEnco
  const a:Combatant={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,abilityResources:undefined};
  const clock={encounterId:encounter.id,round:1};
  try{
-  const ally=initializeCombatants([],encounter,[]).filter(c=>c.id!==a.id&&c.side===a.side).map(c=>({...c,x:2,y:1,zFt:0,conditions:[],attacksThisTurn:0})).find(c=>c.weapons.some(w=>!w.isRanged)&&!bosunCommandIssue(a,c,'attack',clock,g.tileMap));
-  if(!ally)return ['No eligible co-placed command recipient'];
+  const flags=[...new Set(encounter.enemies.flatMap(e=>e.conditionalFlag?[e.conditionalFlag]:[]))];
+  const candidates=[...initializeCombatants([],encounter,[]),...(flags.length?initializeCombatants([],encounter,flags):[])]
+   .filter(c=>c.id!==a.id&&c.side===a.side).map(c=>({...c,x:2,y:1,zFt:0,conditions:[],attacksThisTurn:0}));
+  const ally=candidates.find(c=>c.weapons.some(w=>!w.isRanged)&&!bosunCommandIssue(a,c,'attack',clock,g.tileMap));
+  if(!ally){
+   // A command that cannot legally target anyone in this particular
+   // encounter must be rejected, not treated as a missing combat route.
+   // Only accept explicit language mismatch (including all conditional
+   // spawns); absent language source facts or acoustic uncertainty remain gaps.
+   if(!a.languages?.length||!candidates.length||candidates.some(c=>!c.languages?.length||a.languages!.some(l=>c.languages!.includes(l))))return ['No eligible co-placed command recipient'];
+   if(bosunCommandIssue(a,a,'attack',clock,g.tileMap)!=='No eligible hearing, language-sharing ally')return ['Exact command owner unavailable'];
+   for(const c of candidates){
+    if(chooseBosunCommand(a,[a,c],clock,g.tileMap))return ['AI selected an ineligible command recipient'];
+    for(const mode of ['attack','speed'] as const){
+     const start=initialCombatantSnapshot([a,c]);
+     const attempt=dispatchCombatAction(start,bosunCommandRequest('command-greenlight:ineligible:'+mode,a.id,c.id,mode),0,g,midRandom);
+     if(attempt.snapshot.revision!==start.revision)return ['Ineligible command spent a resource or granted an effect'];
+    }
+   }
+   return [];
+  }
   const w=ally.weapons.find(w=>!w.isRanged)!;
   const attack=(c:Combatant)=>getEffectiveAttackBonus(c,w,null,0).bonus;
   const speed=(c:Combatant)=>movementAllowanceFt(c,[a,c],'stride');

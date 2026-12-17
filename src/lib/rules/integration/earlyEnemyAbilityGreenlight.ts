@@ -1,6 +1,6 @@
 import type {Combatant,CombatEncounterData,EnemyAbility,GridTile} from '../../../types/pf2e';
 import type {RandomSource} from '../core/contracts';
-import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest,moveRequest,pairedActivityRequest} from './basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest,moveRequest,pairedActivityRequest,equipmentRequest} from './basicCombatActions';
 import {packSeekRequest} from './packAnimalSeek';
 import {publishedMotionSenseRange,ownedSenseSource} from './publishedSenseSource';
 import {publishedTremorsenseRange} from './impreciseGroundSense';
@@ -8,6 +8,7 @@ import {publishedWavesenseRange} from './impreciseWaterSense';
 import {ownsClingingSuckers,clingingHolderOffGuard,clingingCheckpointIssue} from './clingingAttachment';
 import {monsterGrabRequest,reviewedGrabWeapon} from './monsterGrab';
 import {reviewedBosunPike,reviewedBosunFist} from './bosunPike';
+import {publishedPhysicalWeaponIssue} from './publishedReloadStock';
 import {publishedAffliction} from '../imports/publishedAfflictions';
 import {ownedStrikeAfflictionWeapon} from './strikeAffliction';
 import {bindPublishedMonsterSave,PUBLISHED_MONSTER_SAVE_PREFIX} from './publishedMonsterSaveAbilities';
@@ -146,16 +147,23 @@ export function pikeAndStrikeGreenlightIssues(actor:Combatant,ability:EnemyAbili
  if(!pike||!fist)return ['Exact Bosun pike or fist occurrence unavailable'];
  const issues:string[]=[];
  const g=arena(encounter);
- const origin:Combatant={...actor,x:3,y:3,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+ let origin:Combatant={...actor,x:3,y:3,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
  const target:Combatant={...probePc(origin,4,3),ac:10};
  g.strike.turnOwnerId=origin.id;
  try{
+  if(publishedPhysicalWeaponIssue(origin,pike)){
+   const draw=dispatchCombatAction(initialCombatantSnapshot([origin,target]),equipmentRequest('pike:draw',origin.id,'basic:draw',{kind:'weapon',weaponId:pike.id}),0,g as never,maxRandom);
+   const owner=draw.snapshot.state.find(c=>c.id===origin.id);
+   if(draw.route.route!=='resolver'||draw.route.result.status!=='completed'||!owner||owner.actionsRemaining!==2||publishedPhysicalWeaponIssue(owner,pike))return ['Native pike Draw unavailable'];
+   origin=owner;
+  }
+  const remaining=origin.actionsRemaining-2;
   // Branch 1: Pike hit + 5-ft reposition within reach.
   const shiftHit=dispatchCombatAction(initialCombatantSnapshot([origin,target]),pairedActivityRequest('pike:shift-hit','pike-and-strike',origin.id,target.id,[pike.id]),0,g as never,maxRandom);
   if(shiftHit.route.route!=='resolver'||shiftHit.route.result.status!=='completed')issues.push('Pike reposition branch failed to settle');
   else{
    const o=shiftHit.snapshot.state.find(c=>c.id===origin.id)!,t=shiftHit.snapshot.state.find(c=>c.id===target.id)!;
-   if(o.actionsRemaining!==1||o.attacksThisTurn!==1||t.currentHp>=target.currentHp||(t.x===target.x&&t.y===target.y))
+   if(o.actionsRemaining!==remaining||o.attacksThisTurn!==1||t.currentHp>=target.currentHp||(t.x===target.x&&t.y===target.y))
     issues.push('Pike reposition hit did not debit 2 actions, damage, and shift target');
   }
   // Branch 1 miss: no reposition.
@@ -170,14 +178,14 @@ export function pikeAndStrikeGreenlightIssues(actor:Combatant,ability:EnemyAbili
   else{
    const o=fistHit.snapshot.state.find(c=>c.id===origin.id)!,t=fistHit.snapshot.state.find(c=>c.id===target.id)!;
    const shiftDmg=shiftHit.route.route==='resolver'&&shiftHit.route.result.status==='completed'?target.currentHp-shiftHit.snapshot.state.find(c=>c.id===target.id)!.currentHp:0;
-   if(o.actionsRemaining!==1||o.attacksThisTurn!==2||target.currentHp-t.currentHp<=shiftDmg)
+   if(o.actionsRemaining!==remaining||o.attacksThisTurn!==2||target.currentHp-t.currentHp<=shiftDmg)
     issues.push('Pike fist follow-up did not debit 2 actions, record 2 attacks, and deal follow-up damage');
   }
   // Branch 2 miss: Fist skipped, attacksThisTurn only 1.
   const fistMiss=dispatchCombatAction(initialCombatantSnapshot([origin,{...target,ac:40}]),pairedActivityRequest('pike:fist-miss','pike-and-strike',origin.id,target.id,[pike.id,fist.id]),0,g as never,minRandom);
   if(fistMiss.route.route==='resolver'&&fistMiss.route.result.status==='completed'){
    const o=fistMiss.snapshot.state.find(c=>c.id===origin.id)!;
-   if(o.actionsRemaining!==1||o.attacksThisTurn!==1)issues.push('Pike miss did not skip fist follow-up');
+   if(o.actionsRemaining!==remaining||o.attacksThisTurn!==1)issues.push('Pike miss did not skip fist follow-up');
   }
  }catch(e){issues.push('Pike and Strike probe failed: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
  return issues;
