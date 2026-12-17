@@ -268,8 +268,25 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
             {abilityType:a.type,ruleSlug:a.ruleSlug??null,...(probe?{abilityProbe:probe}:{}),integrabilityRoot:enemy.compendiumId??null,...(action?{foundryAction:{id:action.id,name:action.name,readable:action.readable}}:{})});
         }
         const abilityRows=entries.slice(abilityStart);
-        const defenseGreen=q=>q.domain==='defense'&&!enemy.compendiumId&&arr(turn?.defenseEvidence).some(p=>p.occurrence===q.occurrence&&p.type===q.detail?.type&&p.value===q.detail?.value);
-        const unresolved=root.requirements.filter(q=>!executed.includes(q.domain)&&!strikeGreen(q)&&!defenseGreen(q)&&!(q.domain==='source-note'&&noteCovered(q.name,domains))&&(isAbilityRequirement(q)?!abilityRequirementGreen(q,abilityRows,enemy.abilities):q.status!=='scoped-native-evidence'));
+        const defenseGreen=q=>q.domain==='defense'&&arr(turn?.defenseEvidence).some(p=>(enemy.compendiumId?p.published&&q.occurrence.startsWith(p.occurrence.split(':')[0]+':'):!p.published&&p.occurrence===q.occurrence)&&(typeof q.detail==='string'?p.type===q.detail&&p.value===undefined:Object.keys(q.detail??{}).every(k=>k==='type'||k==='value')&&p.type===q.detail?.type&&p.value===q.detail?.value));
+        // Published (compendium) domains resolved by execution evidence or by
+        // an executed owner of the same mechanic on this placement.
+        const evidence=arr(turn?.publishedEvidence);
+        const strikeAt=i=>root.requirements.find(r=>r.domain==='strike'&&r.occurrence==='strike:'+i);
+        const mundane=d=>!d?.material?.type&&!d?.material?.grade&&Object.entries(d?.runes??{}).every(([k,v])=>Array.isArray(v)?!v.length:k==='property'?!v:!v);
+        const publishedGreen=q=>{
+          if(!enemy.compendiumId||!turn)return false;
+          if(q.domain==='senses')return evidence.some(p=>p.domain==='senses'&&p.occurrence===q.occurrence&&p.type===q.name);
+          if(q.domain==='movement'||q.domain==='archive-movement'){const sp=q.domain==='movement'?q.detail:q.detail?.speed;return evidence.some(p=>p.domain==='movement'&&p.type===sp?.type&&p.value===sp?.value);}
+          if(q.domain==='strike-rider'){const [,i]=q.occurrence.split(':');const s=strikeAt(i);return !!s&&strikeGreen(s)&&arr(arr(enemy.weapons)[Number(i)]?.attackEffects).includes(q.name);}
+          if(q.domain==='archive-rule'){const id=String(q.detail?.itemId??'').replace('/item:','/');return abilityRows.some(r=>r.status==='automated'&&r.foundryAction?.id===id);}
+          if(q.domain==='archive-inventory'&&mundane(q.detail)&&arr(q.detail?.quantity===undefined?[1]:[q.detail.quantity]).every(n=>n>=1)){
+            if(q.detail.type==='armor')return executed.includes('statblock')&&!arr(turn.statblock).length;
+            if(q.detail.type==='weapon')return arr(enemy.weapons).some((w,i)=>w.name.toLowerCase()===q.name.toLowerCase()&&strikeAt(i)&&strikeGreen(strikeAt(i)));
+          }
+          return false;
+        };
+        const unresolved=root.requirements.filter(q=>!executed.includes(q.domain)&&!strikeGreen(q)&&!defenseGreen(q)&&!publishedGreen(q)&&!(q.domain==='source-note'&&noteCovered(q.name,domains))&&(isAbilityRequirement(q)?!abilityRequirementGreen(q,abilityRows,enemy.abilities):q.status!=='scoped-native-evidence'));
         const turnBlockers=executed.flatMap(d=>turn[d].map(x=>'enemy-greenlight:'+d+':'+slug(x)));
         const enemyBlockers=[...turnBlockers,...unresolved.map(q=>'enemy:'+q.domain+':'+q.status)];
         add(where,'enemy','statblock',enemy.name,enemy.compendiumId,!enemyBlockers.length&&turn?'automated':scoped?'partial':'manual',
