@@ -21,6 +21,15 @@ export function getRivalryStage(heat, boutsFought) {
   return 'acquainted';
 }
 
+/**
+ * @typedef {{ rivalId: string, revealedFactIds: string[], counterplayUnlocked: boolean, unverifiedRumors: any[],
+ *   boutsFought: number, wins: number, losses: number, draws: number, rivalryHeat: number, lastBoutRegionId: string | null }} CircuitRivalMeta
+ * @typedef {{ version: number, saveId: string, campaignId: string, crowdHype: number, maxActiveSponsors: number,
+ *   activeSponsorIds: string[], rivals: Record<string, CircuitRivalMeta>, settledSponsorClauses: any[],
+ *   appliedReceiptIds: string[], pressLog: any[] }} CircuitMetaState
+ */
+
+/** @returns {CircuitMetaState} */
 export function createCircuitMetaState(input) {
   if (!input?.saveId || !input?.campaignId) {
     throw new Error('invalid initial circuit meta state');
@@ -30,6 +39,7 @@ export function createCircuitMetaState(input) {
     throw new Error('invalid maxActiveSponsors');
   }
 
+  /** @type {Record<string, CircuitRivalMeta>} */
   const rivals = {};
   for (const rivalId of input.rivalIds ?? []) {
     rivals[rivalId] = {

@@ -1,11 +1,9 @@
 {
   "campaignDefinitionId": "the-world-beneath",
   "status": "design-only",
-  "levelRange": [
-    1,
-    20
-  ],
+  "levelRange": [1,20],
   "fixedEncounters": true,
+  "xpModel": {"mode":"discovery-first-delver","combatXpMultiplier":0.55,"staticRewardMultiplier":1,"maxEncounterXp":90,"notes":"Combat awards 55% PF2e XP (max 90 XP/site); quests, puzzles, shrines, and discoveries award 100% static XP."},
   "regions": [
     {
       "id": "gateworks",
@@ -14,12 +12,26 @@
         1,
         2
       ],
-      "targetCombatEncounters": 10,
-      "targetHazardSites": 4,
+      "targetCombatEncounters": 12,
+      "targetHazardSites": 5,
       "theme": "Abandoned expedition camps, defensive works and scavengers.",
       "ecology": "humanoids, animals, undead",
       "darklandsStratum": "Nar-Voth",
       "golarionFlavor": "Fallen Quest-for-Sky dwarven watch-gates where surface Lantern Company delvers hang Torag-blessed lamps beside kobold and bandit ambushes."
+    },
+    {
+      "id": "slag-quarries",
+      "name": "Slag Quarries",
+      "typicalPartyLevels": [
+        1,
+        3
+      ],
+      "targetCombatEncounters": 9,
+      "targetHazardSites": 6,
+      "theme": "Flooded dwarven slag basins, amber ore chutes, and suspended iron catwalks.",
+      "ecology": "kobolds, constructs, oozes, subterranean beasts",
+      "darklandsStratum": "Nar-Voth",
+      "golarionFlavor": "Tiered Quest-for-Sky strip-quarries where amber slag chutes still hiss above flooded iron-catwalk basins stalked by mitflits, clockwork mules, and rust monsters."
     },
     {
       "id": "waterways",
@@ -28,8 +40,8 @@
         1,
         4
       ],
-      "targetCombatEncounters": 15,
-      "targetHazardSites": 9,
+      "targetCombatEncounters": 17,
+      "targetHazardSites": 10,
       "theme": "Cisterns, aqueducts, currents and controllable flood levels.",
       "ecology": "oozes, aquatic animals, elementals",
       "darklandsStratum": "Nar-Voth",
@@ -42,8 +54,8 @@
         2,
         5
       ],
-      "targetCombatEncounters": 16,
-      "targetHazardSites": 7,
+      "targetCombatEncounters": 18,
+      "targetHazardSites": 8,
       "theme": "Natural root caverns and resources sought by settlements.",
       "ecology": "plants, animals, fey",
       "darklandsStratum": "Nar-Voth",
@@ -56,8 +68,8 @@
         3,
         6
       ],
-      "targetCombatEncounters": 15,
-      "targetHazardSites": 6,
+      "targetCombatEncounters": 17,
+      "targetHazardSites": 7,
       "theme": "Burial halls and a living political society of undead.",
       "ecology": "undead",
       "darklandsStratum": "Nar-Voth",
@@ -70,12 +82,26 @@
         4,
         7
       ],
-      "targetCombatEncounters": 14,
-      "targetHazardSites": 9,
+      "targetCombatEncounters": 16,
+      "targetHazardSites": 10,
       "theme": "Submerged residential districts and underwater ruins.",
       "ecology": "aquatic creatures, undead",
       "darklandsStratum": "Nar-Voth",
       "golarionFlavor": "Flooded Abadaran counting-houses, sunken residences, and amber-sealed crypts echoing with dark tides."
+    },
+    {
+      "id": "sunken-belfry",
+      "name": "Sunken Belfry",
+      "typicalPartyLevels": [
+        5,
+        7
+      ],
+      "targetCombatEncounters": 9,
+      "targetHazardSites": 6,
+      "theme": "Half-submerged bronze bell-foundry and resonant acoustic fault-chambers.",
+      "ecology": "undead, elementals, acoustic constructs",
+      "darklandsStratum": "Nar-Voth",
+      "golarionFlavor": "A tilted Gothic bronze bell-foundry swallowed by Nar-Voth subsidence, where muffled Veyran warning bells hum across drowned choir lofts."
     },
     {
       "id": "iron-roads",
@@ -84,8 +110,8 @@
         4,
         8
       ],
-      "targetCombatEncounters": 16,
-      "targetHazardSites": 9,
+      "targetCombatEncounters": 18,
+      "targetHazardSites": 10,
       "theme": "Mines, ancient railways and industrial restoration.",
       "ecology": "humanoids, constructs, subterranean beasts",
       "darklandsStratum": "Sekamina",
@@ -98,8 +124,8 @@
         6,
         9
       ],
-      "targetCombatEncounters": 18,
-      "targetHazardSites": 8,
+      "targetCombatEncounters": 20,
+      "targetHazardSites": 9,
       "theme": "Living fungal labyrinth and disputed ecology.",
       "ecology": "fungi, plants, animals",
       "darklandsStratum": "Sekamina",
@@ -112,8 +138,8 @@
         7,
         11
       ],
-      "targetCombatEncounters": 12,
-      "targetHazardSites": 4,
+      "targetCombatEncounters": 14,
+      "targetHazardSites": 5,
       "theme": "Inhabited lower city, trade and faction politics.",
       "ecology": "humanoids, urban creatures",
       "darklandsStratum": "Sekamina",
@@ -126,12 +152,26 @@
         8,
         12
       ],
-      "targetCombatEncounters": 17,
-      "targetHazardSites": 10,
+      "targetCombatEncounters": 19,
+      "targetHazardSites": 11,
       "theme": "Vitrified ruins and unstable magical energy.",
       "ecology": "elementals, constructs",
       "darklandsStratum": "Sekamina",
       "golarionFlavor": "Earthfall-vitrified caverns and cracked aeon-prism foundries crackling with raw elemental resonance."
+    },
+    {
+      "id": "caligni-warrens",
+      "name": "Caligni Warrens",
+      "typicalPartyLevels": [
+        9,
+        12
+      ],
+      "targetCombatEncounters": 9,
+      "targetHazardSites": 6,
+      "theme": "Vertical shadow-market slums, lantern-hung rope bridges, and spy-alleys.",
+      "ecology": "caligni, fetchlings, shadow creatures, urban hunters",
+      "darklandsStratum": "Sekamina",
+      "golarionFlavor": "Vertiginous Sekamina limestone warrens draped in pale blue caligni lanterns, smuggler pulleys, and secret shrines of the Forsaken."
     },
     {
       "id": "inverted-keep",
@@ -140,12 +180,26 @@
         10,
         13
       ],
-      "targetCombatEncounters": 13,
-      "targetHazardSites": 9,
+      "targetCombatEncounters": 15,
+      "targetHazardSites": 10,
       "theme": "Gravity-shifted fortress and vertical battlefields.",
       "ecology": "constructs, undead, flying creatures",
       "darklandsStratum": "Sekamina",
       "golarionFlavor": "An upside-down bastion anchored to the cavern roof by ancient Vault Keeper lodestones."
+    },
+    {
+      "id": "lodestone-chasm",
+      "name": "Lodestone Chasm",
+      "typicalPartyLevels": [
+        11,
+        14
+      ],
+      "targetCombatEncounters": 9,
+      "targetHazardSites": 6,
+      "theme": "Magnetic basalt rift, suspended ore-gondolas, and polarized iron strata.",
+      "ecology": "constructs, elementals, cavern drakes, magnetized undead",
+      "darklandsStratum": "Sekamina",
+      "golarionFlavor": "A thunderous rift split by colossal lodestone pillars where iron armor tugs toward glowing magnetic rails and suspended dwarven cable-cars."
     },
     {
       "id": "blackwater",
@@ -154,8 +208,8 @@
         11,
         15
       ],
-      "targetCombatEncounters": 18,
-      "targetHazardSites": 6,
+      "targetCombatEncounters": 20,
+      "targetHazardSites": 7,
       "theme": "Subterranean sea, ports, wrecks and islands.",
       "ecology": "aquatic creatures, aberrations",
       "darklandsStratum": "Orv",
@@ -168,12 +222,26 @@
         12,
         16
       ],
-      "targetCombatEncounters": 16,
-      "targetHazardSites": 12,
+      "targetCombatEncounters": 18,
+      "targetHazardSites": 13,
       "theme": "Ancient energy distribution and mechanical infrastructure.",
       "ecology": "constructs, elementals",
       "darklandsStratum": "Orv",
       "golarionFlavor": "Cyclopean Vault Keeper and axiomite-patterned ley turbines humming beneath brass catwalks."
+    },
+    {
+      "id": "alghollthu-trench",
+      "name": "Alghollthu Trench",
+      "typicalPartyLevels": [
+        13,
+        17
+      ],
+      "targetCombatEncounters": 9,
+      "targetHazardSites": 6,
+      "theme": "Abyssal pressurized canyon, bioluminescent kelp forests, and cracked glass domes.",
+      "ecology": "alghollthu, skum, abyssal aberrations, deep aquatic beasts",
+      "darklandsStratum": "Orv",
+      "golarionFlavor": "A crushing deep-water gorge below Blackwater's shelf lined with shattered alghollthu observation domes and whispering pressure conduits."
     },
     {
       "id": "memory-vault",
@@ -182,8 +250,8 @@
         14,
         18
       ],
-      "targetCombatEncounters": 12,
-      "targetHazardSites": 8,
+      "targetCombatEncounters": 14,
+      "targetHazardSites": 9,
       "theme": "Historical records, preserved memories and sealed experiments.",
       "ecology": "spirits, undead, magical guardians",
       "darklandsStratum": "Orv",
@@ -196,8 +264,8 @@
         16,
         19
       ],
-      "targetCombatEncounters": 13,
-      "targetHazardSites": 10,
+      "targetCombatEncounters": 15,
+      "targetHazardSites": 11,
       "theme": "Artificial stellar chamber and failing containment.",
       "ecology": "elementals, constructs, extraplanar beings",
       "darklandsStratum": "Orv",
@@ -210,12 +278,26 @@
         16,
         20
       ],
-      "targetCombatEncounters": 18,
-      "targetHazardSites": 8,
+      "targetCombatEncounters": 20,
+      "targetHazardSites": 9,
       "theme": "Alien ecosystem consuming the deepest ruins.",
       "ecology": "aberrations, fiends",
       "darklandsStratum": "Orv",
       "golarionFlavor": "A nightmare trench steeped in Dark Tapestry and Dead Vault corruption, stalked by gugs, qlippoth, and void-touched horrors."
+    },
+    {
+      "id": "crown-of-seals",
+      "name": "Crown of Seals",
+      "typicalPartyLevels": [
+        17,
+        20
+      ],
+      "targetCombatEncounters": 9,
+      "targetHazardSites": 6,
+      "theme": "Concentric ancient Vault Keeper bastion-rings orbiting the Hollow Sun containment rim.",
+      "ecology": "aeons, high constructs, solar elementals, planar wardens",
+      "darklandsStratum": "Orv",
+      "golarionFlavor": "Colossal rotating concentric bastion-rings forged by the Vault Keepers to harmonize containment around the Hollow Sun and guard the final approach to the Heart."
     },
     {
       "id": "heart",
@@ -224,8 +306,8 @@
         19,
         20
       ],
-      "targetCombatEncounters": 8,
-      "targetHazardSites": 5,
+      "targetCombatEncounters": 10,
+      "targetHazardSites": 6,
       "theme": "Central containment complex and divergent finales.",
       "ecology": "ancient guardians, aberrations",
       "darklandsStratum": "Orv",
@@ -233,337 +315,78 @@
     }
   ],
   "ordinaryConnections": [
-    {
-      "id": "gateworks--waterways",
-      "from": "gateworks",
-      "to": "waterways",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "gateworks--rootworks",
-      "from": "gateworks",
-      "to": "rootworks",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "waterways--rootworks",
-      "from": "waterways",
-      "to": "rootworks",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "waterways--ossuary",
-      "from": "waterways",
-      "to": "ossuary",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "waterways--drowned-halls",
-      "from": "waterways",
-      "to": "drowned-halls",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "rootworks--drowned-halls",
-      "from": "rootworks",
-      "to": "drowned-halls",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "rootworks--iron-roads",
-      "from": "rootworks",
-      "to": "iron-roads",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "ossuary--drowned-halls",
-      "from": "ossuary",
-      "to": "drowned-halls",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "drowned-halls--iron-roads",
-      "from": "drowned-halls",
-      "to": "iron-roads",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "ossuary--sporewild",
-      "from": "ossuary",
-      "to": "sporewild",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "drowned-halls--under-veyr",
-      "from": "drowned-halls",
-      "to": "under-veyr",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "iron-roads--glass-wastes",
-      "from": "iron-roads",
-      "to": "glass-wastes",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "iron-roads--under-veyr",
-      "from": "iron-roads",
-      "to": "under-veyr",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "sporewild--under-veyr",
-      "from": "sporewild",
-      "to": "under-veyr",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "under-veyr--glass-wastes",
-      "from": "under-veyr",
-      "to": "glass-wastes",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "sporewild--inverted-keep",
-      "from": "sporewild",
-      "to": "inverted-keep",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "under-veyr--inverted-keep",
-      "from": "under-veyr",
-      "to": "inverted-keep",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "under-veyr--blackwater",
-      "from": "under-veyr",
-      "to": "blackwater",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "glass-wastes--engineworks",
-      "from": "glass-wastes",
-      "to": "engineworks",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "inverted-keep--blackwater",
-      "from": "inverted-keep",
-      "to": "blackwater",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "blackwater--engineworks",
-      "from": "blackwater",
-      "to": "engineworks",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "inverted-keep--memory-vault",
-      "from": "inverted-keep",
-      "to": "memory-vault",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "blackwater--hollow-sun",
-      "from": "blackwater",
-      "to": "hollow-sun",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "engineworks--roots-of-night",
-      "from": "engineworks",
-      "to": "roots-of-night",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "memory-vault--hollow-sun",
-      "from": "memory-vault",
-      "to": "hollow-sun",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "hollow-sun--roots-of-night",
-      "from": "hollow-sun",
-      "to": "roots-of-night",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "memory-vault--heart",
-      "from": "memory-vault",
-      "to": "heart",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "hollow-sun--heart",
-      "from": "hollow-sun",
-      "to": "heart",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    },
-    {
-      "id": "roots-of-night--heart",
-      "from": "roots-of-night",
-      "to": "heart",
-      "bidirectional": true,
-      "status": "planned",
-      "access": "local route conditions to be authored; never party-level gated"
-    }
+    {"id":"gateworks--waterways","from":"gateworks","to":"waterways","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"gateworks--rootworks","from":"gateworks","to":"rootworks","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"gateworks--slag-quarries","from":"gateworks","to":"slag-quarries","bidirectional":true,"status":"planned","access":"old dwarven slag-cart incline from Gateworks west yard"},
+    {"id":"slag-quarries--waterways","from":"slag-quarries","to":"waterways","bidirectional":true,"status":"planned","access":"quench-basin spillway arch linking quarry sumps to upper cisterns"},
+    {"id":"slag-quarries--iron-roads","from":"slag-quarries","to":"iron-roads","bidirectional":true,"status":"planned","access":"collapsed ore-chute drift opening onto Iron Roads spur tracks"},
+    {"id":"waterways--rootworks","from":"waterways","to":"rootworks","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"waterways--ossuary","from":"waterways","to":"ossuary","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"waterways--drowned-halls","from":"waterways","to":"drowned-halls","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"rootworks--drowned-halls","from":"rootworks","to":"drowned-halls","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"rootworks--iron-roads","from":"rootworks","to":"iron-roads","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"ossuary--drowned-halls","from":"ossuary","to":"drowned-halls","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"ossuary--sunken-belfry","from":"ossuary","to":"sunken-belfry","bidirectional":true,"status":"planned","access":"mourners' nave gallery descending into the tilted bronze choir"},
+    {"id":"drowned-halls--sunken-belfry","from":"drowned-halls","to":"sunken-belfry","bidirectional":true,"status":"planned","access":"half-flooded bell-foundry sluice navigable by raft or dry ledge"},
+    {"id":"sunken-belfry--under-veyr","from":"sunken-belfry","to":"under-veyr","bidirectional":true,"status":"planned","access":"resonant cistern stair opening behind Under-Veyr's bell-founders' quay"},
+    {"id":"drowned-halls--iron-roads","from":"drowned-halls","to":"iron-roads","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"ossuary--sporewild","from":"ossuary","to":"sporewild","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"drowned-halls--under-veyr","from":"drowned-halls","to":"under-veyr","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"iron-roads--glass-wastes","from":"iron-roads","to":"glass-wastes","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"iron-roads--under-veyr","from":"iron-roads","to":"under-veyr","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"sporewild--under-veyr","from":"sporewild","to":"under-veyr","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"under-veyr--glass-wastes","from":"under-veyr","to":"glass-wastes","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"under-veyr--caligni-warrens","from":"under-veyr","to":"caligni-warrens","bidirectional":true,"status":"planned","access":"lantern-lit smuggler switchbacks beneath Under-Veyr's lower bazaar"},
+    {"id":"sporewild--caligni-warrens","from":"sporewild","to":"caligni-warrens","bidirectional":true,"status":"planned","access":"lichen-draped karst crevices threaded by caligni spore-harvesters"},
+    {"id":"caligni-warrens--lodestone-chasm","from":"caligni-warrens","to":"lodestone-chasm","bidirectional":true,"status":"planned","access":"non-metallic hemp-bridge gallery crossing into the magnetic rift"},
+    {"id":"glass-wastes--lodestone-chasm","from":"glass-wastes","to":"lodestone-chasm","bidirectional":true,"status":"planned","access":"vitrified basalt fault-line humming with induced static"},
+    {"id":"lodestone-chasm--inverted-keep","from":"lodestone-chasm","to":"inverted-keep","bidirectional":true,"status":"planned","access":"polarized mooring arch aligned with the Inverted Keep's ceiling anchors"},
+    {"id":"lodestone-chasm--engineworks","from":"lodestone-chasm","to":"engineworks","bidirectional":true,"status":"planned","access":"copper-lined induction conduit descending into Engineworks' stator hall"},
+    {"id":"sporewild--inverted-keep","from":"sporewild","to":"inverted-keep","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"under-veyr--inverted-keep","from":"under-veyr","to":"inverted-keep","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"under-veyr--blackwater","from":"under-veyr","to":"blackwater","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"glass-wastes--engineworks","from":"glass-wastes","to":"engineworks","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"inverted-keep--blackwater","from":"inverted-keep","to":"blackwater","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"blackwater--engineworks","from":"blackwater","to":"engineworks","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"blackwater--alghollthu-trench","from":"blackwater","to":"alghollthu-trench","bidirectional":true,"status":"planned","access":"abyssal dive-bell shelf and pressurized siphon stairs beneath the sea floor"},
+    {"id":"alghollthu-trench--roots-of-night","from":"alghollthu-trench","to":"roots-of-night","bidirectional":true,"status":"planned","access":"bioluminescent kelp fault-fissure breaching the void-touched deep"},
+    {"id":"alghollthu-trench--crown-of-seals","from":"alghollthu-trench","to":"crown-of-seals","bidirectional":true,"status":"planned","access":"ancient Keeper ballast-lock rising from the trench rim to the outer seal ring"},
+    {"id":"inverted-keep--memory-vault","from":"inverted-keep","to":"memory-vault","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"blackwater--hollow-sun","from":"blackwater","to":"hollow-sun","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"engineworks--roots-of-night","from":"engineworks","to":"roots-of-night","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"memory-vault--hollow-sun","from":"memory-vault","to":"hollow-sun","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"memory-vault--crown-of-seals","from":"memory-vault","to":"crown-of-seals","bidirectional":true,"status":"planned","access":"archival ward-gallery linking crystalline record halls to the Seal Bastion"},
+    {"id":"hollow-sun--crown-of-seals","from":"hollow-sun","to":"crown-of-seals","bidirectional":true,"status":"planned","access":"solar gantry bridges spanning the concentric containment rings"},
+    {"id":"hollow-sun--roots-of-night","from":"hollow-sun","to":"roots-of-night","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"memory-vault--heart","from":"memory-vault","to":"heart","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"hollow-sun--heart","from":"hollow-sun","to":"heart","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"},
+    {"id":"crown-of-seals--heart","from":"crown-of-seals","to":"heart","bidirectional":true,"status":"planned","access":"inner harmonic causeway descending straight into the Heart sanctum"},
+    {"id":"roots-of-night--heart","from":"roots-of-night","to":"heart","bidirectional":true,"status":"planned","access":"local route conditions; never party-level gated"}
   ],
   "shortcuts": [
-    {
-      "id": "freight-lift",
-      "from": "gateworks",
-      "to": "iron-roads",
-      "unlock": "repair freight lift",
-      "bidirectional": true
-    },
-    {
-      "id": "drainage-tunnel",
-      "from": "waterways",
-      "to": "sporewild",
-      "unlock": "redirect drainage and clear maintenance access",
-      "bidirectional": true
-    },
-    {
-      "id": "ancestral-passage",
-      "from": "ossuary",
-      "to": "memory-vault",
-      "unlock": "court permission or discover alternate authorization",
-      "bidirectional": true
-    },
-    {
-      "id": "smugglers-road",
-      "from": "rootworks",
-      "to": "under-veyr",
-      "unlock": "recover smuggling route documents",
-      "bidirectional": true
-    },
-    {
-      "id": "blackwater-ferry",
-      "from": "under-veyr",
-      "to": "blackwater",
-      "unlock": "establish ferry service and dock access",
-      "bidirectional": true
-    },
-    {
-      "id": "gravity-shaft",
-      "from": "inverted-keep",
-      "to": "engineworks",
-      "unlock": "restore gravity controls",
-      "bidirectional": true
-    },
-    {
-      "id": "transit-network",
-      "from": "iron-roads",
-      "to": "engineworks",
-      "unlock": "restore power and repair transit segments",
-      "bidirectional": true
-    },
-    {
-      "id": "pilgrims-stair",
-      "from": "ossuary",
-      "to": "inverted-keep",
-      "unlock": "resolve religious mystery",
-      "bidirectional": true
-    },
-    {
-      "id": "spore-deep-bypass",
-      "from": "sporewild",
-      "to": "memory-vault",
-      "unlock": "discover protected ecological corridor",
-      "bidirectional": true
-    },
-    {
-      "id": "custodian-passage",
-      "from": "engineworks",
-      "to": "hollow-sun",
-      "unlock": "obtain ancient authorization",
-      "bidirectional": true
-    }
+    {"id":"freight-lift","from":"gateworks","to":"iron-roads","unlock":"repair freight lift","bidirectional":true},
+    {"id":"drainage-tunnel","from":"waterways","to":"sporewild","unlock":"redirect drainage and clear maintenance access","bidirectional":true},
+    {"id":"ancestral-passage","from":"ossuary","to":"memory-vault","unlock":"court permission or discover alternate authorization","bidirectional":true},
+    {"id":"smugglers-road","from":"rootworks","to":"under-veyr","unlock":"recover smuggling route documents","bidirectional":true},
+    {"id":"blackwater-ferry","from":"under-veyr","to":"blackwater","unlock":"establish ferry service and dock access","bidirectional":true},
+    {"id":"gravity-shaft","from":"inverted-keep","to":"engineworks","unlock":"restore gravity controls","bidirectional":true},
+    {"id":"transit-network","from":"iron-roads","to":"engineworks","unlock":"restore power and repair transit segments","bidirectional":true},
+    {"id":"pilgrims-stair","from":"ossuary","to":"inverted-keep","unlock":"resolve religious mystery","bidirectional":true},
+    {"id":"spore-deep-bypass","from":"sporewild","to":"memory-vault","unlock":"discover protected ecological corridor","bidirectional":true},
+    {"id":"custodian-passage","from":"engineworks","to":"hollow-sun","unlock":"obtain ancient authorization","bidirectional":true},
+    {"id":"belfry-chute","from":"sunken-belfry","to":"caligni-warrens","unlock":"harmonize the Five-Tone Silent Bell Choir across four floors","bidirectional":true},
+    {"id":"quarry-spur-rail","from":"slag-quarries","to":"caligni-warrens","unlock":"energize the Veyran Rail & Freight Grid across Nar-Voth, Sekamina, and Orv","bidirectional":true},
+    {"id":"magnetic-gondola","from":"lodestone-chasm","to":"blackwater","unlock":"stabilize the Lodestone Polarity Array across four strata","bidirectional":true},
+    {"id":"seal-ring-tram","from":"alghollthu-trench","to":"crown-of-seals","unlock":"align the Concentric Vault-Seal Harmonic across five deep floors","bidirectional":true}
   ],
   "surfaceAccess": [
-    {
-      "id": "expedition-gate",
-      "region": "gateworks",
-      "unlock": "open at start"
-    },
-    {
-      "id": "root-shaft",
-      "region": "rootworks",
-      "unlock": "find and stabilize shaft"
-    },
-    {
-      "id": "mine-adit",
-      "region": "iron-roads",
-      "unlock": "clear collapsed adit"
-    },
-    {
-      "id": "emergency-ascent",
-      "region": "glass-wastes",
-      "unlock": "open from below"
-    },
-    {
-      "id": "sinkhole-port",
-      "region": "blackwater",
-      "unlock": "discover navigable sinkhole"
-    }
+    {"id":"expedition-gate","region":"gateworks","unlock":"open at start"},
+    {"id":"quarry-ventilator","region":"slag-quarries","unlock":"flush the Great Aqueduct Cascade to clear the hillside quarry ventilator"},
+    {"id":"root-shaft","region":"rootworks","unlock":"find and stabilize shaft"},
+    {"id":"belfry-sinkhole","region":"sunken-belfry","unlock":"unbar the resonant belfry skylight shaft via the Five-Tone Silent Bell Choir"},
+    {"id":"mine-adit","region":"iron-roads","unlock":"clear collapsed adit"},
+    {"id":"emergency-ascent","region":"glass-wastes","unlock":"open from below"},
+    {"id":"sinkhole-port","region":"blackwater","unlock":"discover navigable sinkhole"}
   ],
   "golarionSetting": {
     "world": "Golarion (Lost Omens)",

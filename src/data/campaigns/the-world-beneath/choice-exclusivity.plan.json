@@ -1,0 +1,327 @@
+{
+  "campaignDefinitionId": "the-world-beneath",
+  "status": "verified-branch-exclusivity",
+  "notes": "Authored mutually exclusive campaign choices across Nar-Voth, Sekamina, Orv, and the Heart finale. Selecting one option permanently locks out the rival option's encounter, hazard, and accomplishment XP receipts in that playthrough—preventing double-dipping diplomacy + combat kills or claiming multiple endings.",
+  "presets": {
+    "diplomatic-restoration": {
+      "label": "Diplomatic Restoration",
+      "choices": {
+        "gateworks-toll-post": "truce",
+        "rootworks-living-grove": "passage",
+        "slag-quarries-kobold-roost": "parley",
+        "ossuary-charter-of-bones": "restitution",
+        "drowned-halls-sacred-waters": "accord",
+        "sunken-belfry-bourdon-rite": "attune",
+        "iron-roads-ore-washer": "filtration",
+        "caligni-warrens-shadow-broker": "writ",
+        "blackwater-admiralty-vs-privateers": "diplomacy",
+        "engineworks-keeper-vs-aperture": "amnesty",
+        "crown-of-seals-warden-trial": "passage",
+        "heart-structural-ending": "restoration"
+      }
+    },
+    "force-dominion": {
+      "label": "Combat & New Dominion",
+      "choices": {
+        "gateworks-toll-post": "storm",
+        "rootworks-living-grove": "force",
+        "slag-quarries-kobold-roost": "raid",
+        "ossuary-charter-of-bones": "contest",
+        "drowned-halls-sacred-waters": "raid",
+        "sunken-belfry-bourdon-rite": "banish",
+        "iron-roads-ore-washer": "monopoly",
+        "caligni-warrens-shadow-broker": "clash",
+        "blackwater-admiralty-vs-privateers": "seizure",
+        "engineworks-keeper-vs-aperture": "breach",
+        "crown-of-seals-warden-trial": "combat",
+        "heart-structural-ending": "new-dominion"
+      }
+    },
+    "severance-pragmatist": {
+      "label": "Pragmatic Severance",
+      "choices": {
+        "gateworks-toll-post": "truce",
+        "rootworks-living-grove": "passage",
+        "slag-quarries-kobold-roost": "raid",
+        "ossuary-charter-of-bones": "restitution",
+        "drowned-halls-sacred-waters": "accord",
+        "sunken-belfry-bourdon-rite": "attune",
+        "iron-roads-ore-washer": "filtration",
+        "caligni-warrens-shadow-broker": "writ",
+        "blackwater-admiralty-vs-privateers": "seizure",
+        "engineworks-keeper-vs-aperture": "amnesty",
+        "crown-of-seals-warden-trial": "passage",
+        "heart-structural-ending": "severance"
+      }
+    },
+    "descent-breach": {
+      "label": "Unbound Descent Breach",
+      "choices": {
+        "gateworks-toll-post": "storm",
+        "rootworks-living-grove": "force",
+        "slag-quarries-kobold-roost": "raid",
+        "ossuary-charter-of-bones": "contest",
+        "drowned-halls-sacred-waters": "raid",
+        "sunken-belfry-bourdon-rite": "banish",
+        "iron-roads-ore-washer": "monopoly",
+        "caligni-warrens-shadow-broker": "clash",
+        "blackwater-admiralty-vs-privateers": "diplomacy",
+        "engineworks-keeper-vs-aperture": "breach",
+        "crown-of-seals-warden-trial": "combat",
+        "heart-structural-ending": "descent"
+      }
+    }
+  },
+  "exclusiveGroups": [
+    {
+      "id": "gateworks-toll-post",
+      "title": "Gateworks Toll Barricade",
+      "stratum": "Nar-Voth",
+      "regionId": "gateworks",
+      "levelBand": [2, 2],
+      "summary": "Negotiating a lasting truce with Veyla Rusk peacefully resolves the toll post, blocking combat XP for wiping out her crew.",
+      "options": [
+        {
+          "id": "truce",
+          "label": "Broker Toll Truce",
+          "includeIds": ["first-descent.accomplishment.toll-truce"]
+        },
+        {
+          "id": "storm",
+          "label": "Storm the Toll Barricade",
+          "includeIds": ["first-descent.enc.toll-crew"]
+        }
+      ]
+    },
+    {
+      "id": "rootworks-living-grove",
+      "title": "Moss-on-Stone's Living Grove",
+      "stratum": "Nar-Voth",
+      "regionId": "rootworks",
+      "levelBand": [2, 2],
+      "summary": "Securing nonhostile leshy passage preserves the grove and locks out the Grove Defenders battle.",
+      "options": [
+        {
+          "id": "passage",
+          "label": "Negotiate Grove Passage",
+          "includeIds": ["first-descent.accomplishment.grove-passage"]
+        },
+        {
+          "id": "force",
+          "label": "Force the Living Grove",
+          "includeIds": ["first-descent.enc.grove-defenders"]
+        }
+      ]
+    },
+    {
+      "id": "slag-quarries-kobold-roost",
+      "title": "Cinder-Scale Kobold Roost",
+      "stratum": "Nar-Voth",
+      "regionId": "slag-quarries",
+      "levelBand": [1, 2],
+      "summary": "Parleying with the Cinder-Scale dragon-mage unlocks quarry passage without fighting the chute-rim scouts and forewoman.",
+      "options": [
+        {
+          "id": "parley",
+          "label": "Parley with Cinder-Scale Roost",
+          "includeIds": ["sq-a1"]
+        },
+        {
+          "id": "raid",
+          "label": "Clear the Kobold Roost by Force",
+          "includeIds": ["sq-e01", "sq-e08"]
+        }
+      ]
+    },
+    {
+      "id": "ossuary-charter-of-bones",
+      "title": "Regent Istrava's Charter of Bones",
+      "stratum": "Nar-Voth",
+      "regionId": "ossuary",
+      "levelBand": [3, 5],
+      "summary": "Honoring Sepulchral Court restitution grants safe passage treaties and locks out hostile court clashes.",
+      "options": [
+        {
+          "id": "restitution",
+          "label": "Court Restitution & Royal Treaty",
+          "includeIds": ["ossuary.accomplishment.court-treaty", "ossuary.accomplishment.royal-restoration"]
+        },
+        {
+          "id": "contest",
+          "label": "Contest Istrava's Regency by Force",
+          "includeIds": ["ossuary.enc.court-patrol", "ossuary.enc.royal-claimants"]
+        }
+      ]
+    },
+    {
+      "id": "drowned-halls-sacred-waters",
+      "title": "Sunken Temple Sanctuary",
+      "stratum": "Nar-Voth",
+      "regionId": "drowned-halls",
+      "levelBand": [5, 5],
+      "summary": "Swearing to protect the sacred aquifer wins the Temple Accord instead of fighting the temple wardens.",
+      "options": [
+        {
+          "id": "accord",
+          "label": "Swear Temple Water Accord",
+          "includeIds": ["drowned-halls.accomplishment.temple-accord"]
+        },
+        {
+          "id": "raid",
+          "label": "Fight Through Temple Wardens",
+          "includeIds": ["drowned-halls.enc.temple-wardens"]
+        }
+      ]
+    },
+    {
+      "id": "sunken-belfry-bourdon-rite",
+      "title": "The Cracked Bourdon Chamber",
+      "stratum": "Nar-Voth",
+      "regionId": "sunken-belfry",
+      "levelBand": [6, 7],
+      "summary": "Laying the Veyran choir to rest and attuning the great bell calms the Bourdon Leviathan without bloodshed.",
+      "options": [
+        {
+          "id": "attune",
+          "label": "Quiet the Choir & Attune Bourdon",
+          "includeIds": ["sb-a7", "sb-a12"]
+        },
+        {
+          "id": "banish",
+          "label": "Banish Choir & Slay Leviathan",
+          "includeIds": ["sb-e14", "sb-e18"]
+        }
+      ]
+    },
+    {
+      "id": "iron-roads-ore-washer",
+      "title": "Iron Roads Ore-Washer & Sporewild Runoff",
+      "stratum": "Sekamina",
+      "regionId": "iron-roads",
+      "levelBand": [6, 8],
+      "summary": "Installing charcoal filtration secures a Concord-Compact peace; venting raw sluice for rapid freight provokes Concord patrols.",
+      "options": [
+        {
+          "id": "filtration",
+          "label": "Symbiotic Filtration & Joint Accord",
+          "includeIds": ["iron-roads.accomplishment.clean-runoff", "sporewild.accomplishment.joint-accord"]
+        },
+        {
+          "id": "monopoly",
+          "label": "Fast-Sluice Monopoly & Patrol Clash",
+          "includeIds": ["iron-roads.accomplishment.labor-accord", "sporewild.enc.concord-patrol"]
+        }
+      ]
+    },
+    {
+      "id": "caligni-warrens-shadow-broker",
+      "title": "Shadow-Broker Auction & Under-Veyr Writ",
+      "stratum": "Sekamina",
+      "regionId": "caligni-warrens",
+      "levelBand": [7, 11],
+      "summary": "Brokering neutral Free Houses and Shadow-Broker writs bypasses the stalker rookery, canal smugglers, and dark-naga bridge toll.",
+      "options": [
+        {
+          "id": "writ",
+          "label": "Broker Neutral Writs & Outwit Guild",
+          "includeIds": ["cw-a1", "cw-a10", "under-veyr.accomplishment.regional-charter"]
+        },
+        {
+          "id": "clash",
+          "label": "Fight Stalker Guild, Smugglers & Naga Toll",
+          "includeIds": ["cw-e01", "cw-e05", "cw-e16", "under-veyr.enc.canal-smugglers"]
+        }
+      ]
+    },
+    {
+      "id": "blackwater-admiralty-vs-privateers",
+      "title": "Blackwater Quarantine & Privateer Accord",
+      "stratum": "Orv",
+      "regionId": "blackwater",
+      "levelBand": [12, 13],
+      "summary": "Mediating with privateers and temple keepers avoids coastal ambushes, whereas backing Admiralty seizure triggers enforcement battles.",
+      "options": [
+        {
+          "id": "diplomacy",
+          "label": "Privateer & Temple Diplomacy",
+          "includeIds": ["blackwater.accomplishment.privateer-accord", "blackwater.accomplishment.temple-accord"]
+        },
+        {
+          "id": "seizure",
+          "label": "Admiralty Seizure & Enforcement",
+          "includeIds": ["blackwater.enc.privateer-ambush", "blackwater.enc.temple-guardians", "blackwater.accomplishment.port-charter"]
+        }
+      ]
+    },
+    {
+      "id": "engineworks-keeper-vs-aperture",
+      "title": "Engineworks Defector Amnesty vs. Forced Entry",
+      "stratum": "Orv",
+      "regionId": "engineworks",
+      "levelBand": [15, 16],
+      "summary": "Earning Custodian Serat's charter authorizes safe transit past automated custodians; forcing the relays turns the core constructs hostile.",
+      "options": [
+        {
+          "id": "amnesty",
+          "label": "Keeper Amnesty & Custodian Charter",
+          "includeIds": ["engineworks.accomplishment.keeper-charter", "engineworks.accomplishment.custodian-authorization"]
+        },
+        {
+          "id": "breach",
+          "label": "Force Custodian Relays & Core",
+          "includeIds": ["engineworks.enc.relay-custodians", "engineworks.enc.core-custodians"]
+        }
+      ]
+    },
+    {
+      "id": "crown-of-seals-warden-trial",
+      "title": "Prime Warden's Sanctum & Unbound Dissidents",
+      "stratum": "Orv",
+      "regionId": "crown-of-seals",
+      "levelBand": [18, 20],
+      "summary": "Presenting verified seal truth wins peaceful passage and splits Unbound dissidents from hardliners; choosing arms triggers the Prime Warden battle.",
+      "options": [
+        {
+          "id": "passage",
+          "label": "Earn Warden Passage & Dissident Truce",
+          "includeIds": ["cs-a12", "roots-of-night.accomplishment.02", "roots-of-night.accomplishment.06"]
+        },
+        {
+          "id": "combat",
+          "label": "Prime Warden Trial & Hardliner Purge",
+          "includeIds": ["cs-e20", "roots-of-night.enc.12"]
+        }
+      ]
+    },
+    {
+      "id": "heart-structural-ending",
+      "title": "The Heart — Structural Finale Commitment",
+      "stratum": "Orv",
+      "regionId": "heart",
+      "levelBand": [20, 20],
+      "summary": "Only one structural ending can be committed per playthrough (Evacuation remains available afterward); choosing one permanently locks out the other three finale platforms.",
+      "options": [
+        {
+          "id": "restoration",
+          "label": "Ending: Restoration (Repair Seal)",
+          "includeIds": ["heart.enc.03", "heart.haz.02", "heart.accomplishment.04", "heart.accomplishment.06"]
+        },
+        {
+          "id": "severance",
+          "label": "Ending: Severance (Disconnect Grid)",
+          "includeIds": ["heart.enc.05", "heart.haz.03", "heart.accomplishment.05", "heart.accomplishment.07"]
+        },
+        {
+          "id": "new-dominion",
+          "label": "Ending: New Dominion (Coalition Rule)",
+          "includeIds": ["heart.enc.03", "heart.enc.04", "heart.haz.02", "heart.accomplishment.04", "heart.accomplishment.06"]
+        },
+        {
+          "id": "descent",
+          "label": "Ending: Descent (Breach the Seal)",
+          "includeIds": ["heart.enc.06", "heart.enc.07", "heart.haz.04", "heart.accomplishment.10"]
+        }
+      ]
+    }
+  ]
+}

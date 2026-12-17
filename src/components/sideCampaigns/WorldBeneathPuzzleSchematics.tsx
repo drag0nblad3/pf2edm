@@ -1,15 +1,56 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import crossPuzzlesRaw from '../../data/campaigns/the-world-beneath/cross-floor-puzzles.plan.json';
+import topologyRaw from '../../data/campaigns/the-world-beneath/topology.plan.json';
+import {
+  createCrossFloorPuzzleState,
+  evaluateCrossFloorPuzzle,
+  getCrossFloorPuzzleSummary,
+  setCrossFloorNodeState,
+} from '../../data/campaigns/the-world-beneath/crossFloorPuzzles.mjs';
 import {
   CISTERN_CAPACITY,
   CisternActionId,
   INITIAL_CISTERN_STATE,
   stepThreeCisterns,
 } from './sideCampaignSystems';
+import { WorldBeneathCrossPuzzlePlate } from './SideCampaignArtFrame';
 
-type PuzzleTab = 'three-cisterns' | 'counterweight' | 'eclipse-lenses';
+type PuzzleTab = 'cross-floor' | 'three-cisterns' | 'counterweight' | 'eclipse-lenses';
+
+interface CrossFloorNodeDef {
+  nodeId: string;
+  regionId: string;
+  locationId: string;
+  label: string;
+  initialState: string;
+  targetState: string;
+  clue: string;
+}
+
+interface CrossFloorPuzzleDef {
+  id: string;
+  name: string;
+  eventId: string;
+  strata: string[];
+  intendedLevel: number;
+  rewardXp: number;
+  unlocks: string[];
+  summary: string;
+  states: string[];
+  nodes: CrossFloorNodeDef[];
+}
 
 export const WorldBeneathPuzzleSchematics: React.FC = () => {
-  const [activePuzzle, setActivePuzzle] = useState<PuzzleTab>('three-cisterns');
+  const crossPuzzles = crossPuzzlesRaw.puzzles as CrossFloorPuzzleDef[];
+  const regionNameById = useMemo(
+    () => new Map(topologyRaw.regions.map((r) => [r.id, r.name])),
+    []
+  );
+
+  const [activePuzzle, setActivePuzzle] = useState<PuzzleTab>('cross-floor');
+  const [selectedCrossId, setSelectedCrossId] = useState<string>(crossPuzzles[0].id);
+  const [crossState, setCrossState] = useState(() => createCrossFloorPuzzleState(crossPuzzlesRaw));
+
   const [cistern, setCistern] = useState(INITIAL_CISTERN_STATE);
   const [plumbRings, setPlumbRings] = useState<boolean[]>([true, false, false]);
   const [eclipseAngles, setEclipseAngles] = useState<number[]>([0, 90, 180]);
@@ -17,24 +58,40 @@ export const WorldBeneathPuzzleSchematics: React.FC = () => {
   const plumbAnchored = plumbRings.every(Boolean);
   const eclipseAligned = eclipseAngles.every((deg) => deg % 360 === 180);
 
+  const selectedCrossDef =
+    crossPuzzles.find((p) => p.id === selectedCrossId) ?? crossPuzzles[0];
+  const crossSummary = useMemo(
+    () => getCrossFloorPuzzleSummary(crossState, crossPuzzlesRaw),
+    [crossState]
+  );
+  const crossDiag = useMemo(
+    () => evaluateCrossFloorPuzzle(crossState, crossPuzzlesRaw, selectedCrossDef.id),
+    [crossState, selectedCrossDef.id]
+  );
+
+  const handleSetNode = (nodeId: string, nextVal: string) => {
+    setCrossState((prev) => setCrossFloorNodeState(prev, crossPuzzlesRaw, selectedCrossDef.id, nodeId, nextVal).state);
+  };
+
   return (
     <section className="rounded-xl border border-white/10 bg-[#151A24] p-5 space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-3">
         <div>
-          <p className="text-xs font-medium text-[#D4A24C]">Layer 5 · Darklands Engineering Mechanisms</p>
+          <p className="text-xs font-medium text-[#D4A24C]">Layer 5 · Darklands Engineering &amp; Cross-Floor Mechanisms</p>
           <h2 className="text-xl font-display font-semibold text-[#F3F4F6] mt-0.5">
-            Interactive Puzzle Mini-Schematics
+            Interactive Cross-Floor &amp; Chamber Puzzle Schematics
           </h2>
           <p className="text-sm text-[#9CA3AF] mt-1">
-            Operate live valve gates, gravity plumb-rings, and eclipse prisms that trigger cross-layer world ripples.
+            Coordinate 6 multi-floor engineering chains spanning 3–5 strata alongside individual chamber mechanisms.
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {(
             [
-              ['three-cisterns', 'Three Cisterns (Waterways)'],
-              ['counterweight', 'Plumb-Rings (Inverted Keep)'],
-              ['eclipse-lenses', 'Eclipse Prisms (Hollow Sun)'],
+              ['cross-floor', `Cross-Floor Chains (${crossSummary.solvedCount}/6)`],
+              ['three-cisterns', 'Three Cisterns'],
+              ['counterweight', 'Plumb-Rings'],
+              ['eclipse-lenses', 'Eclipse Prisms'],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -52,6 +109,132 @@ export const WorldBeneathPuzzleSchematics: React.FC = () => {
           ))}
         </div>
       </div>
+
+      {activePuzzle === 'cross-floor' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* 6 Cross-Floor Puzzle Selector */}
+          <div className="lg:col-span-4 space-y-2">
+            <div className="flex items-center justify-between text-xs text-[#CBD5E1] tabular-nums px-1">
+              <span>6 Multi-Floor Networks</span>
+              <span className="text-[#52C28E]">+{crossSummary.totalXpAwarded} XP earned</span>
+            </div>
+            {crossPuzzles.map((pz) => {
+              const diag = evaluateCrossFloorPuzzle(crossState, crossPuzzlesRaw, pz.id);
+              const selected = pz.id === selectedCrossDef.id;
+              return (
+                <button
+                  key={pz.id}
+                  type="button"
+                  onClick={() => setSelectedCrossId(pz.id)}
+                  className={`w-full text-left rounded-lg border p-3 transition-colors space-y-1 ${
+                    selected
+                      ? 'bg-[#232B3D] border-[#E5B85C] text-[#F3F4F6]'
+                      : 'bg-[#0F131B] border-white/10 text-[#CBD5E1] hover:border-white/25'
+                  }`}
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#F3F4F6]">{pz.name}</span>
+                    <span
+                      className={`text-[11px] tabular-nums ${
+                        diag.solved ? 'text-[#52C28E] font-semibold' : 'text-[#D4A24C]'
+                      }`}
+                    >
+                      {diag.solved ? 'Solved' : `${diag.alignedCount}/${diag.totalNodes}`}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#9CA3AF]">
+                    {pz.strata.join(' → ')} · {pz.nodes.length} floors · Lv {pz.intendedLevel} · +{pz.rewardXp} XP
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Active Multi-Floor Node Control Matrix */}
+          <div className="lg:col-span-8 rounded-lg border border-white/10 bg-[#0F131B] p-4 space-y-4">
+            <div className="flex flex-col sm:flex-row items-start justify-between gap-4 border-b border-white/10 pb-3">
+              <WorldBeneathCrossPuzzlePlate
+                puzzleId={selectedCrossDef.id}
+                title={selectedCrossDef.name}
+                solved={crossDiag.solved}
+              />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold text-[#F3F4F6]">{selectedCrossDef.name}</p>
+                  <p className="text-xs text-[#9CA3AF] leading-relaxed">{selectedCrossDef.summary}</p>
+                </div>
+                <div className="text-xs tabular-nums">
+                  <p className={crossDiag.solved ? 'text-[#52C28E] font-semibold' : 'text-[#E5B85C] font-semibold'}>
+                    {crossDiag.solved
+                      ? `Circuit Harmonized (+${selectedCrossDef.rewardXp} XP)`
+                      : `${crossDiag.alignedCount}/${crossDiag.totalNodes} Nodes Aligned`}
+                  </p>
+                  <p className="text-[11px] text-[#9CA3AF] mt-0.5">
+                    Unlocks: {selectedCrossDef.unlocks.join(', ')}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              {selectedCrossDef.nodes.map((node) => {
+                const currentVal = ((crossState.puzzles as Record<string, { nodeStates: Record<string, string | undefined> }>)[selectedCrossDef.id]?.nodeStates ?? {})[node.nodeId];
+                const aligned = currentVal === node.targetState;
+                return (
+                  <div
+                    key={node.nodeId}
+                    className={`rounded-lg border p-3 space-y-2 ${
+                      aligned ? 'bg-[#52C28E]/10 border-[#52C28E]/50' : 'bg-[#151A24] border-white/10'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-semibold text-[#F3F4F6]">
+                          {regionNameById.get(node.regionId) ?? node.regionId} — {node.label}
+                        </p>
+                        <p className="text-[11px] text-[#9CA3AF] mt-0.5">{node.clue}</p>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {selectedCrossDef.states.map((st) => (
+                          <button
+                            key={st}
+                            type="button"
+                            onClick={() => handleSetNode(node.nodeId, st)}
+                            className={`px-2.5 py-1 rounded border text-[11px] capitalize transition-colors ${
+                              currentVal === st
+                                ? aligned
+                                  ? 'bg-[#52C28E]/25 border-[#52C28E] text-[#F3F4F6] font-semibold'
+                                  : 'bg-[#E5B85C]/20 border-[#E5B85C] text-[#F3F4F6] font-semibold'
+                                : 'bg-[#0F131B] border-white/10 text-[#9CA3AF] hover:text-[#F3F4F6]'
+                            }`}
+                          >
+                            {st}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+              <p className="text-[#9CA3AF]">
+                {crossDiag.solved
+                  ? 'All strata nodes locked in harmony — shortcut & cross-layer supply relief active.'
+                  : `${crossDiag.mismatches?.length ?? 0} floor node(s) still misaligned across the strata.`}
+              </p>
+              <button
+                type="button"
+                onClick={() => setCrossState(createCrossFloorPuzzleState(crossPuzzlesRaw))}
+                className="px-2.5 py-1 rounded border border-white/15 bg-[#151A24] text-[#CBD5E1] hover:border-white/30"
+              >
+                Reset All 6 Chains
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {activePuzzle === 'three-cisterns' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "status": "draft-unregistered",
   "campaignId": "the-world-beneath",
-  "notes": "All 21 named Darklands NPC favor arcs across Nar-Voth, Sekamina, and Orv; 10 topology shortcut unlock bindings; 5 surface access bindings; and 4 deep Sekamina/Orv waystation rumor boards. Strictly exploration, clue synthesis, and logistics — zero invented PF2e combat modifiers.",
+  "notes": "All 21 named Darklands NPC favor arcs across Nar-Voth, Sekamina, and Orv; 14 topology shortcut unlock bindings; 7 surface access bindings; and 4 deep Sekamina/Orv waystation rumor boards. Strictly exploration, clue synthesis, and logistics — zero invented PF2e combat modifiers.",
   "shortcutTriggers": [
     {
       "shortcutId": "freight-lift",
@@ -53,6 +53,26 @@
       "shortcutId": "custodian-passage",
       "requiredEventIds": ["custodian-authorization"],
       "passageNote": "Custodian Serat's copper seal opens the insulated service tramway from Engineworks to the Hollow Sun."
+    },
+    {
+      "shortcutId": "belfry-chute",
+      "requiredEventIds": ["cross-puzzle.silent-bell-choir"],
+      "passageNote": "Five-tone harmonic resonance unbars the brass acoustic chute dropping from Sunken Belfry into Caligni Warrens."
+    },
+    {
+      "shortcutId": "quarry-spur-rail",
+      "requiredEventIds": ["cross-puzzle.veyran-rail-grid"],
+      "passageNote": "Energized rail switches run sealed ore-cars straight from Slag Quarries down into Caligni Warrens."
+    },
+    {
+      "shortcutId": "magnetic-gondola",
+      "requiredEventIds": ["cross-puzzle.lodestone-polarity"],
+      "passageNote": "Balanced lodestone pylons suspend a heavy cable-gondola gliding from Lodestone Chasm down to Blackwater."
+    },
+    {
+      "shortcutId": "seal-ring-tram",
+      "requiredEventIds": ["cross-puzzle.vault-seal-harmonic"],
+      "passageNote": "Harmonized containment rings launch the pressurized tramway climbing from Alghollthu Trench into the Crown of Seals."
     }
   ],
   "surfaceAccessTriggers": [
@@ -63,9 +83,19 @@
       "exitNote": "Main Expedition Gate watchpost linking the Gateworks hoist to the sunlit valley above."
     },
     {
+      "accessId": "quarry-ventilator",
+      "requiredEventIds": ["cross-puzzle.aqueduct-cascade"],
+      "exitNote": "Flushed spillway pressure unjams the Slag Quarries' hillside iron ventilator shaft to the surface."
+    },
+    {
       "accessId": "root-shaft",
       "requiredEventIds": ["shaft-open"],
       "exitNote": "Stabilized timber-and-vine windlass rising from Rootworks to an overgrown canyon rim."
+    },
+    {
+      "accessId": "belfry-sinkhole",
+      "requiredEventIds": ["cross-puzzle.silent-bell-choir"],
+      "exitNote": "Resonant counterweight pulleys open the Sunken Belfry's high skylight shaft to the windy cliffside above."
     },
     {
       "accessId": "mine-adit",

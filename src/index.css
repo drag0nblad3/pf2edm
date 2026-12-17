@@ -1,4 +1,9 @@
 @import "tailwindcss";
+@source not "../data";
+@source not "../docs";
+@source not "../scripts";
+@source not "../tests";
+@source not "./data/compendium";
 
 @theme {
   --font-display: "Cinzel", Georgia, serif;
@@ -615,6 +620,106 @@
   animation: vfxOverlayPop 1.2s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes vfxZoneMarch {
+  to {
+    stroke-dashoffset: -17;
+  }
+}
+
+.vfx-zone-march {
+  animation: vfxZoneMarch 2.6s linear infinite;
+}
+
+@keyframes vfxZoneBreathe {
+  0%,
+  100% {
+    opacity: 0.72;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.vfx-zone-breathe {
+  animation: vfxZoneBreathe 3.4s ease-in-out infinite;
+}
+
+@keyframes vfxTorchFlicker {
+  0%,
+  100% {
+    opacity: 0.88;
+    transform: scale(1);
+  }
+  32% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+  67% {
+    opacity: 0.82;
+    transform: scale(0.985);
+  }
+}
+
+.vfx-torch-flicker {
+  animation: vfxTorchFlicker 3.2s ease-in-out infinite;
+}
+
+@keyframes vfxActiveSpotlight {
+  0%,
+  100% {
+    opacity: 0.8;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+.vfx-active-spotlight {
+  animation: vfxActiveSpotlight 2.4s ease-in-out infinite;
+}
+
+@keyframes vfxCompassSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vfx-compass-spin {
+  animation: vfxCompassSpin 14s linear infinite;
+}
+
+@keyframes vfxTravelMarch {
+  to {
+    stroke-dashoffset: -5.4;
+  }
+}
+
+.vfx-travel-march {
+  animation: vfxTravelMarch 1.8s linear infinite;
+}
+
+@keyframes vfxDiscoveryPing {
+  0% {
+    opacity: 0.95;
+    transform-origin: center;
+  }
+  50% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 0.95;
+  }
+}
+
+.vfx-discovery-ping {
+  animation: vfxDiscoveryPing 1.9s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-combat-float,
   .vfx-banner-pop,
@@ -635,7 +740,14 @@
   .vfx-impact-ring-outer,
   .vfx-icon-shake,
   .vfx-icon-shake-heavy,
-  .vfx-overlay-pop {
+  .vfx-overlay-pop,
+  .vfx-zone-march,
+  .vfx-zone-breathe,
+  .vfx-torch-flicker,
+  .vfx-active-spotlight,
+  .vfx-compass-spin,
+  .vfx-travel-march,
+  .vfx-discovery-ping {
     animation: none;
     opacity: 1;
   }

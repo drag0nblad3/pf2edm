@@ -21,6 +21,13 @@ export const impreciseRange=(source:SenseSource|undefined,type:'scent'|'wavesens
 
 /** Source-owned, sightless published creatures with a single precise motion sense.
  * Keep other mixtures of senses outside this narrow projection. */
+export function isPublishedMotionSenseRoot(id:string):boolean{
+ const senses=publishedSenseSource(id)?.senses;
+ if(senses?.length!==1)return false;
+ const sense=senses[0];
+ return sense.type==='motion-sense'&&sense.acuity==='precise'&&Number.isSafeInteger(sense.range)&&sense.range!>0;
+}
+
 export function publishedMotionSenseRange(actor:Combatant):number|undefined{
  const senses=ownedSenseSource(actor)?.senses;
  if(senses?.length!==1)return;

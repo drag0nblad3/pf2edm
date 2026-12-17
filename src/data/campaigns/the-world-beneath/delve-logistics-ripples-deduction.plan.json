@@ -2,23 +2,29 @@
   "schemaVersion": 1,
   "status": "draft-unregistered",
   "campaignId": "the-world-beneath",
-  "notes": "16-region Darklands delve logistics & camp-watch map, 8 cross-layer world ripples, and 8-secret Wayfinder deduction board illuminating all 5 Heart endings. Pure exploration logistics, world-state continuity, and mystery synthesis — zero invented PF2e combat modifiers.",
+  "notes": "22-region Darklands delve logistics & camp-watch map, 14 cross-layer world ripples (8 local + 6 multi-floor puzzle chains), and 8-secret Wayfinder deduction board illuminating all 5 Heart endings. Pure exploration logistics, world-state continuity, and mystery synthesis — zero invented PF2e combat modifiers.",
   "regionLogistics": [
     { "regionId": "gateworks", "layer": "Nar-Voth", "rationCost": 1, "lightCost": 2, "hasWaystation": true, "campWatchRisk": "low" },
+    { "regionId": "slag-quarries", "layer": "Nar-Voth", "rationCost": 1, "lightCost": 2, "hasWaystation": true, "campWatchRisk": "low" },
     { "regionId": "waterways", "layer": "Nar-Voth", "rationCost": 1, "lightCost": 2, "hasWaystation": true, "campWatchRisk": "low" },
     { "regionId": "rootworks", "layer": "Nar-Voth", "rationCost": 1, "lightCost": 3, "hasWaystation": false, "campWatchRisk": "moderate" },
     { "regionId": "ossuary", "layer": "Nar-Voth", "rationCost": 1, "lightCost": 3, "hasWaystation": false, "campWatchRisk": "moderate" },
     { "regionId": "drowned-halls", "layer": "Nar-Voth", "rationCost": 2, "lightCost": 3, "hasWaystation": false, "campWatchRisk": "high" },
-    { "regionId": "iron-roads", "layer": "Nar-Voth", "rationCost": 1, "lightCost": 2, "hasWaystation": true, "campWatchRisk": "low" },
+    { "regionId": "sunken-belfry", "layer": "Nar-Voth", "rationCost": 2, "lightCost": 3, "hasWaystation": false, "campWatchRisk": "moderate" },
+    { "regionId": "iron-roads", "layer": "Sekamina", "rationCost": 1, "lightCost": 2, "hasWaystation": true, "campWatchRisk": "low" },
     { "regionId": "sporewild", "layer": "Sekamina", "rationCost": 2, "lightCost": 2, "hasWaystation": true, "campWatchRisk": "moderate" },
     { "regionId": "under-veyr", "layer": "Sekamina", "rationCost": 1, "lightCost": 2, "hasWaystation": true, "campWatchRisk": "low" },
     { "regionId": "glass-wastes", "layer": "Sekamina", "rationCost": 2, "lightCost": 4, "hasWaystation": false, "campWatchRisk": "high" },
-    { "regionId": "inverted-keep", "layer": "Orv", "rationCost": 2, "lightCost": 4, "hasWaystation": true, "campWatchRisk": "moderate" },
+    { "regionId": "caligni-warrens", "layer": "Sekamina", "rationCost": 2, "lightCost": 3, "hasWaystation": true, "campWatchRisk": "moderate" },
+    { "regionId": "inverted-keep", "layer": "Sekamina", "rationCost": 2, "lightCost": 4, "hasWaystation": true, "campWatchRisk": "moderate" },
+    { "regionId": "lodestone-chasm", "layer": "Sekamina", "rationCost": 2, "lightCost": 4, "hasWaystation": false, "campWatchRisk": "high" },
     { "regionId": "blackwater", "layer": "Orv", "rationCost": 2, "lightCost": 3, "hasWaystation": true, "campWatchRisk": "moderate" },
     { "regionId": "engineworks", "layer": "Orv", "rationCost": 2, "lightCost": 4, "hasWaystation": false, "campWatchRisk": "high" },
+    { "regionId": "alghollthu-trench", "layer": "Orv", "rationCost": 3, "lightCost": 4, "hasWaystation": false, "campWatchRisk": "high" },
     { "regionId": "memory-vault", "layer": "Orv", "rationCost": 2, "lightCost": 4, "hasWaystation": false, "campWatchRisk": "high" },
     { "regionId": "hollow-sun", "layer": "Orv", "rationCost": 3, "lightCost": 2, "hasWaystation": false, "campWatchRisk": "high" },
     { "regionId": "roots-of-night", "layer": "Orv", "rationCost": 3, "lightCost": 5, "hasWaystation": false, "campWatchRisk": "extreme" },
+    { "regionId": "crown-of-seals", "layer": "Orv", "rationCost": 3, "lightCost": 3, "hasWaystation": true, "campWatchRisk": "high" },
     { "regionId": "heart", "layer": "Orv", "rationCost": 3, "lightCost": 5, "hasWaystation": false, "campWatchRisk": "extreme" }
   ],
   "crossLayerRipples": [
@@ -85,6 +91,54 @@
       "lightReduction": 2,
       "rationReduction": 1,
       "effect": "Regulated artificial daylight spills cleanly down the outer shaft toward Roots of Night and the Heart approach."
+    },
+    {
+      "id": "ripple-aqueduct-cascade",
+      "triggerEventId": "cross-puzzle.aqueduct-cascade",
+      "affectedRegions": ["slag-quarries", "waterways", "drowned-halls", "sunken-belfry"],
+      "lightReduction": 1,
+      "rationReduction": 1,
+      "effect": "Balanced Nar-Voth spillway locks flush stagnant slag-silt, drain the Belfry's lower nave, and unbar the Quarry Ventilator exit."
+    },
+    {
+      "id": "ripple-silent-bell-choir",
+      "triggerEventId": "cross-puzzle.silent-bell-choir",
+      "affectedRegions": ["gateworks", "ossuary", "sunken-belfry", "under-veyr"],
+      "lightReduction": 1,
+      "rationReduction": 0,
+      "effect": "Five harmonized Veyran bronze tones quiet seismic fault-groans and unlatch the Belfry Chute down to Caligni Warrens."
+    },
+    {
+      "id": "ripple-veyran-rail-grid",
+      "triggerEventId": "cross-puzzle.veyran-rail-grid",
+      "affectedRegions": ["slag-quarries", "iron-roads", "caligni-warrens", "engineworks"],
+      "lightReduction": 1,
+      "rationReduction": 1,
+      "effect": "Energized rail substations power automated ore bogies and lantern pylons from Slag Quarries all the way into Orv."
+    },
+    {
+      "id": "ripple-lodestone-polarity",
+      "triggerEventId": "cross-puzzle.lodestone-polarity",
+      "affectedRegions": ["glass-wastes", "inverted-keep", "lodestone-chasm", "blackwater"],
+      "lightReduction": 1,
+      "rationReduction": 1,
+      "effect": "Balanced polarity relays tame erratic magnetic surges and steady the cable-gondola crossing into Blackwater."
+    },
+    {
+      "id": "ripple-abyssal-biolume-conduit",
+      "triggerEventId": "cross-puzzle.abyssal-biolume-conduit",
+      "affectedRegions": ["sporewild", "blackwater", "alghollthu-trench"],
+      "lightReduction": 2,
+      "rationReduction": 1,
+      "effect": "Seeded luminescent spore-filaments illuminate pressurized kelp corridors from Sporewild straight through Alghollthu Trench."
+    },
+    {
+      "id": "ripple-vault-seal-harmonic",
+      "triggerEventId": "cross-puzzle.vault-seal-harmonic",
+      "affectedRegions": ["engineworks", "memory-vault", "hollow-sun", "crown-of-seals", "heart"],
+      "lightReduction": 2,
+      "rationReduction": 1,
+      "effect": "Synchronized Vault Keeper harmonic rings calm solar turbulence across the Crown of Seals and open the Seal-Ring Tramway."
     }
   ],
   "secretSynthesis": [

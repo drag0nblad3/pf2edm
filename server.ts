@@ -64,14 +64,34 @@ app.get('/api/pathbuilder/:id', async (req: Request, res: Response) => {
   }
 });
 
-async function startServer() {
+function startServer() {
   if (!isProduction) {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
+    let viteReady: Awaited<ReturnType<(typeof import('vite'))['createServer']>> | null = null;
+    const vitePromise = import('vite')
+      .then(({ createServer: createViteServer }) =>
+        createViteServer({
+          server: { middlewareMode: true },
+          appType: 'spa',
+        }),
+      )
+      .then((server) => {
+        viteReady = server;
+        return server;
+      });
+
+    vitePromise.catch((err) => {
+      console.error('Vite dev middleware failed to initialize:', err);
     });
-    app.use(vite.middlewares);
+
+    app.use((req, res, next) => {
+      if (viteReady) {
+        viteReady.middlewares(req, res, next);
+        return;
+      }
+      vitePromise
+        .then((server) => server.middlewares(req, res, next))
+        .catch((err) => next(err));
+    });
   } else {
     const distPath = path.resolve(__dirname, 'dist');
     app.use(express.static(distPath));

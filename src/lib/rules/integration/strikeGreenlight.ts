@@ -1,6 +1,7 @@
 import type {Combatant,CombatEncounterData} from '../../../types/pf2e';
 import {SeededRandom} from '../core/transactionSupport';
-import {isPublishedPhysicalThrowId} from './physicalWeaponModes';
+import {isPublishedPhysicalThrowId,publishedPhysicalThrowBinding,physicalGripKey} from './physicalWeaponModes';
+import {publishedReloadEquipmentOwner,publishedPhysicalWeaponHands,publishedPhysicalWeaponIssue,isPublishedReloadWeaponId} from './publishedReloadStock';
 import {reviewedCarriedThrow,dockhandBottleDrawRequest} from './dockhandBottle';
 import {weaponHeld} from '../../playerEquipmentRules';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction,equipmentRequest} from './basicCombatActions';
@@ -23,7 +24,12 @@ export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter
  const weapon=actor.weapons.find(w=>w.id===weaponId);
  if(!weapon)return ['Weapon not projected'];
  const needsNpcDraw=actor.side==='enemy'&&weapon.loaded===false&&!isPublishedPhysicalThrowId(weaponId)&&reviewedCarriedThrow(actor)?.id===weaponId;
- const requiresDraw=needsNpcDraw||drawStowedWeapon&&actor.side==='pc'&&!!actor.heldWeaponHands&&!weaponHeld(actor,weapon);
+ const physicalPair=actor.side==='enemy'?publishedPhysicalThrowBinding(actor,weaponId):undefined;
+ const physicalDrawId=physicalPair?physicalGripKey(physicalPair):weaponId;
+ const needsEnemyPhysicalDraw=actor.side==='enemy'&&publishedReloadEquipmentOwner(actor)&&publishedPhysicalWeaponHands(actor,physicalDrawId)!==undefined&&
+  (!!publishedPhysicalWeaponIssue(actor,weapon)||isPublishedReloadWeaponId(weapon.id)&&!(actor.heldWeaponHands?.[weapon.id]));
+ const drawWeaponId=needsEnemyPhysicalDraw?physicalDrawId:weaponId;
+ const requiresDraw=needsNpcDraw||needsEnemyPhysicalDraw||drawStowedWeapon&&actor.side==='pc'&&!!actor.heldWeaponHands&&!weaponHeld(actor,weapon);
  const staticIssues=requiresDraw?[]:strikeWeaponNativeIssues(actor,weapon,encounter);
  if(staticIssues.length)return staticIssues;
  // Adjacent for melee; one square further for ranged (within first increment).
@@ -39,21 +45,22 @@ export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter
    let initial=initialCombatantSnapshot([attacker,target]);
    let readinessCost=0;
    if(requiresDraw){
-    let draw=dispatchCombatAction(initial,needsNpcDraw?dockhandBottleDrawRequest('greenlight:draw:'+seed,attacker.id):equipmentRequest('greenlight:draw:'+seed,attacker.id,'basic:draw',{kind:'weapon',weaponId}),initial.revision,geometry as never,random);
+    let draw=dispatchCombatAction(initial,needsNpcDraw?dockhandBottleDrawRequest('greenlight:draw:'+seed,attacker.id):equipmentRequest('greenlight:draw:'+seed,attacker.id,'basic:draw',{kind:'weapon',weaponId:drawWeaponId}),initial.revision,geometry as never,random);
     // A bow may be stowed while an ordinary one-handed weapon is held.
     // Try a paid Stow followed by a paid Draw, never reset the owner's hands.
     if(!needsNpcDraw&&(draw.route.route!=='resolver'||draw.route.result.status!=='completed')){
-     const held=attacker.weapons.filter(w=>w.id!==weaponId&&weaponHeld(attacker,w));
+     const held=attacker.weapons.filter(w=>w.id!==drawWeaponId&&(needsEnemyPhysicalDraw?(attacker.heldWeaponHands?.[w.id]??0)>0:weaponHeld(attacker,w)));
      for(const w of held){
       const stow=dispatchCombatAction(initial,equipmentRequest('greenlight:stow:'+seed+':'+w.id,attacker.id,'basic:stow',{kind:'weapon',weaponId:w.id}),initial.revision,geometry as never,random);
       const stowed=stow.snapshot.state.find(c=>c.id===attacker.id);
-      if(stow.route.route!=='resolver'||stow.route.result.status!=='completed'||!stowed||stowed.actionsRemaining!==2||weaponHeld(stowed,w))continue;
-      const next=dispatchCombatAction(stow.snapshot,equipmentRequest('greenlight:redraw:'+seed,attacker.id,'basic:draw',{kind:'weapon',weaponId}),stow.snapshot.revision,geometry as never,random);
+      if(stow.route.route!=='resolver'||stow.route.result.status!=='completed'||!stowed||stowed.actionsRemaining!==2||(needsEnemyPhysicalDraw?(stowed.heldWeaponHands?.[w.id]??0)>0:weaponHeld(stowed,w)))continue;
+      const next=dispatchCombatAction(stow.snapshot,equipmentRequest('greenlight:redraw:'+seed,attacker.id,'basic:draw',{kind:'weapon',weaponId:drawWeaponId}),stow.snapshot.revision,geometry as never,random);
       if(next.route.route==='resolver'&&next.route.result.status==='completed'){draw=next;readinessCost=1;break;}
      }
     }
     const owner=draw.snapshot.state.find(c=>c.id===attacker.id);
-    if(draw.route.route!=='resolver'||draw.route.result.status!=='completed'||!owner||(needsNpcDraw?owner.weapons.find(w=>w.id===weaponId)?.loaded!==true:!weaponHeld(owner,weapon))||owner.actionsRemaining!==2-readinessCost||owner.attacksThisTurn!==0){
+    const heldAfter=!!owner&&(needsNpcDraw?owner.weapons.find(w=>w.id===weaponId)?.loaded===true:needsEnemyPhysicalDraw?(owner.heldWeaponHands?.[drawWeaponId]??0)>0:weaponHeld(owner,weapon));
+    if(draw.route.route!=='resolver'||draw.route.result.status!=='completed'||!owner||!heldAfter||owner.actionsRemaining!==2-readinessCost||owner.attacksThisTurn!==0){
      issues.add('Native Draw unavailable or did not settle exact hand and action cost');continue;
     }
     const drawnIssues=strikeWeaponNativeIssues(owner,owner.weapons.find(w=>w.id===weaponId)!,encounter);
@@ -66,7 +73,7 @@ export function strikeGreenlightIssues(actor:Combatant,weaponId:string,encounter
    // several turns: paid Stows of every other held item, a paid Draw, then
    // the Strike on a fresh turn. Each step settles natively with its cost.
    if(requiresDraw&&!needsNpcDraw&&route.route==='resolver'&&route.result.status!=='completed'){
-    const ready=readyAllHands(attacker,target,weaponId,geometry,random,seed);
+    const ready=readyAllHands(attacker,target,drawWeaponId,geometry,random,seed);
     if(ready){readinessCost=0;({route,snapshot}=dispatchCombatAction(ready,strikeRequest('greenlight:ready:'+seed,attacker.id,target.id,weapon.id),ready.revision,geometry as never,random));}
    }
    if(route.route!=='resolver')issues.add('Strike routed to '+route.route);

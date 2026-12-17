@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import delveRaw from '../../data/campaigns/the-world-beneath/delve-logistics-ripples-deduction.plan.json';
 import topologyRaw from '../../data/campaigns/the-world-beneath/topology.plan.json';
+import { WorldBeneathFactionsAndContacts } from './SideCampaignShowcasePanels';
 import { WorldBeneathPuzzleSchematics } from './WorldBeneathPuzzleSchematics';
 
 interface WorldBeneathExpeditionDeckProps {
@@ -88,14 +89,14 @@ export const WorldBeneathExpeditionDeck: React.FC<WorldBeneathExpeditionDeckProp
           <div>
             <p className="text-xs font-medium text-[#D4A24C]">Layer 3 · Delve Survival &amp; Emergency Ascent</p>
             <h2 className="text-xl font-display font-semibold text-[#F3F4F6] mt-0.5">
-              Live Lantern Oil, Ration Fuel &amp; 5 Surface Access Shafts
+              Live Lantern Oil, Ration Fuel &amp; {topologyRaw.surfaceAccess.length} Surface Access Shafts
             </h2>
             <p className="text-sm text-[#9CA3AF] mt-1">
-              Tune carried supplies against your current tether burn and toggle the 5 emergency surface exits.
+              Tune carried supplies against your current tether burn and toggle all {topologyRaw.surfaceAccess.length} emergency surface exits.
             </p>
           </div>
           <p className="text-xs text-[#CBD5E1] tabular-nums">
-            {waystationsOnRoute.length} safe waystation(s) along route · {openSurfaceExits.length}/5 surface shafts open
+            {waystationsOnRoute.length} safe waystation(s) along route · {openSurfaceExits.length}/{topologyRaw.surfaceAccess.length} surface shafts open
           </p>
         </div>
 
@@ -124,16 +125,24 @@ export const WorldBeneathExpeditionDeck: React.FC<WorldBeneathExpeditionDeckProp
                   </button>
                 </div>
               </div>
-              <div className="h-2.5 rounded bg-white/10 overflow-hidden flex">
-                <div
-                  className={lightRemaining <= 1 ? 'bg-[#EF4444]' : 'bg-[#E5B85C]'}
-                  style={{ width: `${Math.min(100, Math.round((lightRemaining / Math.max(1, packLight)) * 100))}%` }}
+              <svg viewBox="0 0 200 10" className="w-full h-2.5 rounded overflow-hidden block" aria-label="Lantern oil gauge">
+                <rect x="0" y="0" width="200" height="10" rx="3" fill="rgba(255,255,255,0.1)" />
+                <rect
+                  x="0"
+                  y="0"
+                  width={Math.min(200, Math.round((lightRemaining / Math.max(1, packLight)) * 200))}
+                  height="10"
+                  rx="3"
+                  fill={lightRemaining <= 1 ? '#EF4444' : '#E5B85C'}
                 />
-                <div
-                  className="bg-[#E5B85C]/25"
-                  style={{ width: `${Math.min(100, Math.round((netLightCost / Math.max(1, packLight)) * 100))}%` }}
+                <rect
+                  x={Math.min(200, Math.round((lightRemaining / Math.max(1, packLight)) * 200))}
+                  y="0"
+                  width={Math.min(200, Math.round((netLightCost / Math.max(1, packLight)) * 200))}
+                  height="10"
+                  fill="rgba(229,184,92,0.28)"
                 />
-              </div>
+              </svg>
             </div>
 
             <div className="space-y-2">
@@ -159,16 +168,24 @@ export const WorldBeneathExpeditionDeck: React.FC<WorldBeneathExpeditionDeckProp
                   </button>
                 </div>
               </div>
-              <div className="h-2.5 rounded bg-white/10 overflow-hidden flex">
-                <div
-                  className={rationsRemaining <= 1 ? 'bg-[#EF4444]' : 'bg-[#52C28E]'}
-                  style={{ width: `${Math.min(100, Math.round((rationsRemaining / Math.max(1, packRations)) * 100))}%` }}
+              <svg viewBox="0 0 200 10" className="w-full h-2.5 rounded overflow-hidden block" aria-label="Expedition rations gauge">
+                <rect x="0" y="0" width="200" height="10" rx="3" fill="rgba(255,255,255,0.1)" />
+                <rect
+                  x="0"
+                  y="0"
+                  width={Math.min(200, Math.round((rationsRemaining / Math.max(1, packRations)) * 200))}
+                  height="10"
+                  rx="3"
+                  fill={rationsRemaining <= 1 ? '#EF4444' : '#52C28E'}
                 />
-                <div
-                  className="bg-[#52C28E]/25"
-                  style={{ width: `${Math.min(100, Math.round((netRationCost / Math.max(1, packRations)) * 100))}%` }}
+                <rect
+                  x={Math.min(200, Math.round((rationsRemaining / Math.max(1, packRations)) * 200))}
+                  y="0"
+                  width={Math.min(200, Math.round((netRationCost / Math.max(1, packRations)) * 200))}
+                  height="10"
+                  fill="rgba(82,194,142,0.28)"
                 />
-              </div>
+              </svg>
             </div>
 
             <div className="border-t border-white/10 pt-3 space-y-1.5 text-xs">
@@ -194,7 +211,9 @@ export const WorldBeneathExpeditionDeck: React.FC<WorldBeneathExpeditionDeckProp
           </div>
 
           <div className="lg:col-span-6 rounded-lg border border-white/10 bg-[#0F131B] p-4 space-y-2.5">
-            <p className="text-xs font-medium text-[#9CA3AF]">5 Emergency Surface Ascent Shafts</p>
+            <p className="text-xs font-medium text-[#9CA3AF]">
+              {topologyRaw.surfaceAccess.length} Emergency Surface Ascent Shafts
+            </p>
             <div className="space-y-2">
               {topologyRaw.surfaceAccess.map((sa) => {
                 const open = openSurfaceExits.includes(sa.id);
@@ -369,6 +388,7 @@ export const WorldBeneathExpeditionDeck: React.FC<WorldBeneathExpeditionDeckProp
         </div>
       </section>
 
+      <WorldBeneathFactionsAndContacts />
       <WorldBeneathPuzzleSchematics />
     </div>
   );

@@ -2,7 +2,8 @@ import React, { useMemo, useState } from 'react';
 import dossiersRaw from '../../data/campaigns/fightin-round-the-world/dossiers-and-sponsors.json';
 import exhibitionsRaw from '../../data/campaigns/fightin-round-the-world/exhibition-contracts.json';
 import seasonRaw from '../../data/campaigns/fightin-round-the-world/season-bracket-drama-twists.json';
-import { BlankArtworkFrame } from './BlankArtworkFrame';
+import { resolveTournamentBattleMap } from '../../data/sideCampaignBattleMaps';
+import { TopDownBattleMapCard, TournamentCrestBadge, TournamentSponsorCrest } from './SideCampaignArtFrame';
 import { isArenaTwistActiveOnRound, toggleTournamentSponsor } from './sideCampaignSystems';
 import { RivalSquadItem } from './TournamentRivalRadar';
 
@@ -31,9 +32,11 @@ export const TournamentPrepDesk: React.FC<TournamentPrepDeskProps> = ({
   selectedRival,
 }) => {
   const [round, setRound] = useState<number>(1);
+  const [arenaView, setArenaView] = useState<'battlemap' | 'schematic'>('battlemap');
   const [signedSponsors, setSignedSponsors] = useState<string[]>(['ironmark-armories', 'peoples-champion-fund']);
   const [showFalseLeads, setShowFalseLeads] = useState<boolean>(false);
   const [calloutStage, setCalloutStage] = useState<CalloutStage>('firstMeeting');
+  const arenaBattleMap = resolveTournamentBattleMap(selectedStopId);
 
   const twist = useMemo(
     () => seasonRaw.venueArenaTwists.find((t) => t.regionId === selectedStopId) ?? seasonRaw.venueArenaTwists[0],
@@ -85,7 +88,14 @@ export const TournamentPrepDesk: React.FC<TournamentPrepDeskProps> = ({
               cover, or sightlines (cadence: every {twist.cadenceRounds} rounds).
             </p>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setArenaView((v) => (v === 'battlemap' ? 'schematic' : 'battlemap'))}
+              className="px-2.5 py-1.5 rounded border border-[#D4A24C]/70 bg-[#D4A24C]/15 text-xs text-[#F3F4F6] hover:border-[#E5B85C]"
+            >
+              {arenaView === 'battlemap' ? 'Top-Down Map' : 'Twist Schematic'}
+            </button>
             {[1, 2, 3, 4].map((r) => (
               <button
                 key={r}
@@ -104,8 +114,13 @@ export const TournamentPrepDesk: React.FC<TournamentPrepDeskProps> = ({
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-          {/* Interactive SVG Stadium Cutaway Grid */}
-          <div className="xl:col-span-7 rounded-lg border border-white/10 bg-[#0F131B] p-3">
+          {/* Interactive Top-Down Battle Map or SVG Stadium Cutaway Grid */}
+          {arenaView === 'battlemap' ? (
+            <div className="xl:col-span-7">
+              <TopDownBattleMapCard map={arenaBattleMap} compact />
+            </div>
+          ) : (
+            <div className="xl:col-span-7 rounded-lg border border-white/10 bg-[#0F131B] p-3">
             <svg viewBox="0 0 640 300" className="w-full h-auto block" role="img" aria-label={`Arena twist schematic for ${selectedStopTitle} round ${round}`}>
               {/* Stadium Outer Bowl */}
               <rect x="20" y="20" width="600" height="260" rx="28" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.16)" />
@@ -166,6 +181,7 @@ export const TournamentPrepDesk: React.FC<TournamentPrepDeskProps> = ({
               </text>
             </svg>
           </div>
+          )}
 
           <aside className="xl:col-span-5 rounded-lg border border-white/10 bg-[#0F131B] p-4 space-y-3 text-xs">
             <p className="text-[#D4A24C] font-semibold">Crowd Chant: &ldquo;{atmosphere.crowdChant}&rdquo;</p>
@@ -209,29 +225,32 @@ export const TournamentPrepDesk: React.FC<TournamentPrepDeskProps> = ({
               return (
                 <div
                   key={s.sponsorId}
-                  className={`rounded-lg border p-3 space-y-1.5 transition-colors ${
+                  className={`rounded-lg border p-3 flex items-start gap-3 transition-colors ${
                     active ? 'bg-[#D4A24C]/12 border-[#D4A24C]' : 'bg-[#0F131B] border-white/10'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-[#F3F4F6]">{titleize(s.sponsorId)}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleSponsor(s.sponsorId)}
-                      className={`px-2.5 py-1 rounded border text-[11px] ${
-                        active
-                          ? 'bg-[#D4A24C]/25 border-[#D4A24C] text-[#F3F4F6]'
-                          : 'border-white/15 text-[#9CA3AF] hover:text-[#F3F4F6]'
-                      }`}
-                    >
-                      {active ? 'Signed' : 'Sign Contract'}
-                    </button>
+                  <TournamentSponsorCrest sponsorId={s.sponsorId} name={titleize(s.sponsorId)} size="md" />
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-[#F3F4F6] truncate">{titleize(s.sponsorId)}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleSponsor(s.sponsorId)}
+                        className={`px-2.5 py-1 rounded border text-[11px] shrink-0 ${
+                          active
+                            ? 'bg-[#D4A24C]/25 border-[#D4A24C] text-[#F3F4F6]'
+                            : 'border-white/15 text-[#9CA3AF] hover:text-[#F3F4F6]'
+                        }`}
+                      >
+                        {active ? 'Signed' : 'Sign Contract'}
+                      </button>
+                    </div>
+                    <p className="text-xs text-[#CBD5E1]">{s.perkSummary}</p>
+                    <p className="text-[11px] text-[#9CA3AF] tabular-nums">
+                      Min Hype {s.minCrowdHype} · {s.clauses.map((c) => `${c.title} (${(c.maxRewardCp / 100).toFixed(1)} gp)`).join(' · ')}
+                      {conflicts ? ` · Exclusive vs ${s.incompatibleWith.map(titleize).join(', ')}` : ''}
+                    </p>
                   </div>
-                  <p className="text-xs text-[#CBD5E1]">{s.perkSummary}</p>
-                  <p className="text-[11px] text-[#9CA3AF] tabular-nums">
-                    Min Hype {s.minCrowdHype} · {s.clauses.map((c) => `${c.title} (${(c.maxRewardCp / 100).toFixed(1)} gp)`).join(' · ')}
-                    {conflicts ? ` · Exclusive vs ${s.incompatibleWith.map(titleize).join(', ')}` : ''}
-                  </p>
                 </div>
               );
             })}
@@ -342,13 +361,39 @@ export const TournamentPrepDesk: React.FC<TournamentPrepDeskProps> = ({
             <p className="text-[#F3F4F6] italic leading-relaxed">{rivalDossier.pressCallouts[calloutStage]}</p>
           </div>
 
-          <BlankArtworkFrame
-            variant="card"
-            slotType="Sponsor Broadcast Lower-Third"
-            aspectLabel="16:4 · Blank Placeholder"
-            title={`${selectedStopTitle} — ${selectedRival.name} Matchup Card`}
-            note="Sports-desk broadcast title overlay with active sponsor crests."
-          />
+          <div className="rounded-lg border border-[#D4A24C]/40 bg-gradient-to-r from-[#1A202D] via-[#0F131B] to-[#1A202D] p-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <TournamentCrestBadge teamIdOrName="Your Squad" size="md" />
+                <div className="min-w-0">
+                  <p className="text-[10px] uppercase tracking-wider text-[#D4A24C] font-semibold">
+                    Broadcast Lower-Third · {selectedStopTitle}
+                  </p>
+                  <p className="text-sm font-display font-semibold text-[#F3F4F6] truncate">
+                    Your Squad vs. {selectedRival.name}
+                  </p>
+                  <p className="text-[11px] text-[#9CA3AF] tabular-nums">
+                    {signedSponsors.length} Active Sponsor{signedSponsors.length === 1 ? '' : 's'} · Up to {maxClauseGp} gp Purse Clauses
+                  </p>
+                </div>
+              </div>
+              <TournamentCrestBadge teamIdOrName={selectedRival.id} size="md" />
+            </div>
+            {signedContracts.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
+                <span className="text-[10px] uppercase tracking-wider text-[#9CA3AF]">Presented By</span>
+                {signedContracts.map((s) => (
+                  <div
+                    key={s.sponsorId}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-[#0F131B] pr-2 p-0.5"
+                  >
+                    <TournamentSponsorCrest sponsorId={s.sponsorId} name={titleize(s.sponsorId)} size="sm" />
+                    <span className="text-[11px] text-[#CBD5E1]">{titleize(s.sponsorId)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </section>
       </div>
     </div>
