@@ -1,7 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import topologyRaw from '../../data/campaigns/the-world-beneath/topology.plan.json';
 import delveRaw from '../../data/campaigns/the-world-beneath/delve-logistics-ripples-deduction.plan.json';
-import { BlankArtworkFrame } from './BlankArtworkFrame';
+import { useWorldBeneathChamberPlate } from '../../data/sideCampaignArtAtlas';
+import {
+  BiomePlateCard,
+  CampaignHeroBanner,
+  WorldBeneathEndingCard,
+  WorldBeneathRelicBadge,
+} from './SideCampaignArtFrame';
 import {
   findShortestDarklandsRoute,
   WORLD_BENEATH_NODE_COORDS,
@@ -9,6 +15,8 @@ import {
   WORLD_BENEATH_VIEWBOX,
 } from './sideCampaignLayouts';
 import { WorldBeneathExpeditionDeck } from './WorldBeneathExpeditionDeck';
+import { WorldBeneathExpansionDeck } from './WorldBeneathExpansionDeck';
+import { WorldBeneathPlayableBar, type WorldBeneathLaunchRequest } from './WorldBeneathPlayableBar';
 
 interface DarklandsRegion {
   id: string;
@@ -66,6 +74,13 @@ export const WorldBeneathStrataAtlas: React.FC = () => {
     'relic-spore-amber-lens',
     'speaker-of-threads',
   ]);
+  const [pendingLaunch, setPendingLaunch] = useState<WorldBeneathLaunchRequest | null>(null);
+  const [liveDelve, setLiveDelve] = useState<{
+    currentRegionId: string;
+    partyLevel: number;
+    scoutedRegionIds: readonly string[];
+    clearedEncounterIds: readonly string[];
+  }>({ currentRegionId: 'gateworks', partyLevel: 1, scoutedRegionIds: ['gateworks'], clearedEncounterIds: [] });
 
   const unlockedSet = useMemo(() => new Set(unlockedShortcuts), [unlockedShortcuts]);
   const activeRippleSet = useMemo(() => new Set(activeRipples), [activeRipples]);
@@ -87,6 +102,7 @@ export const WorldBeneathStrataAtlas: React.FC = () => {
 
   const selectedRegion = regionById.get(selectedRegionId) ?? regions[0];
   const selectedLogistics = logisticsByRegion.get(selectedRegion.id);
+  const chamberPlateUrl = useWorldBeneathChamberPlate(selectedRegion.id);
 
   // Apply active cross-layer ripple supply reductions
   const rippleSavings = useMemo(() => {
@@ -120,13 +136,15 @@ export const WorldBeneathStrataAtlas: React.FC = () => {
 
   return (
     <div className="space-y-8">
-      {/* Header Banner Placeholder */}
-      <BlankArtworkFrame
-        variant="banner"
-        slotType="Vertical Descent Key Art"
-        aspectLabel="21:9 · Blank Placeholder"
-        title="The World Beneath — Nar-Voth to Orv Geological Cross-Section"
-        note="16 interconnected Darklands chambers, 29 ordinary passages, 10 unlockable vertical shafts, and an 8-secret Wayfinder deduction board."
+      {/* Header Banner & Live Delve Bar */}
+      <CampaignHeroBanner campaignId="world-beneath" eyebrow="Vertical Descent Key Art · Nar-Voth to Orv" />
+      <WorldBeneathPlayableBar
+        selectedRegionId={selectedRegion.id}
+        netLightCost={netLightCost}
+        netRationCost={netRationCost}
+        pendingLaunch={pendingLaunch}
+        onConsumePendingLaunch={() => setPendingLaunch(null)}
+        onSyncLiveState={setLiveDelve}
       />
 
       {/* Layer 1: 3-Stratum Vertical Geological Cross-Section & Live BFS Tether */}
@@ -162,7 +180,7 @@ export const WorldBeneathStrataAtlas: React.FC = () => {
               <text x="20" y="34" fill="#CBD5E1" fontSize="11" fontWeight="600" letterSpacing="0.08em">
                 SURFACE · FIVE KINGS FOOTHILLS · EXPEDITION CAMP
               </text>
-              <line x1="520" y1="42" x2="520" y2="104" stroke="#E5B85C" strokeWidth="2" strokeDasharray="3 3" />
+              <line x1="540" y1="42" x2="540" y2="98" stroke="#E5B85C" strokeWidth="2" strokeDasharray="3 3" />
 
               {/* 3 Geological Strata Bands */}
               {WORLD_BENEATH_STRATA_BANDS.map((band) => (
@@ -258,11 +276,12 @@ export const WorldBeneathStrataAtlas: React.FC = () => {
                   });
                 })}
 
-              {/* 16 Darklands Region Nodes */}
+              {/* 22 Darklands Region Nodes */}
               {regions.map((reg) => {
                 const pt = WORLD_BENEATH_NODE_COORDS[reg.id];
                 if (!pt) return null;
                 const isSelected = reg.id === selectedRegion.id;
+                const isPartyHere = reg.id === liveDelve.currentRegionId;
                 const inPath = route.path.includes(reg.id);
                 const logistics = logisticsByRegion.get(reg.id);
                 return (
@@ -272,19 +291,19 @@ export const WorldBeneathStrataAtlas: React.FC = () => {
                     onClick={() => setSelectedRegionId(reg.id)}
                   >
                     <rect
-                      x={pt.x - 62}
-                      y={pt.y - 17}
-                      width="124"
-                      height="34"
+                      x={pt.x - 58}
+                      y={pt.y - 16}
+                      width="116"
+                      height="32"
                       rx="6"
-                      fill={isSelected ? '#232B3D' : '#131824'}
-                      stroke={isSelected ? '#E5B85C' : inPath ? '#52C28E' : 'rgba(255,255,255,0.22)'}
-                      strokeWidth={isSelected ? 2 : inPath ? 1.6 : 1}
+                      fill={isPartyHere ? '#2B2246' : isSelected ? '#232B3D' : '#131824'}
+                      stroke={isPartyHere ? '#A78BFA' : isSelected ? '#E5B85C' : inPath ? '#52C28E' : 'rgba(255,255,255,0.22)'}
+                      strokeWidth={isPartyHere || isSelected ? 2 : inPath ? 1.6 : 1}
                     />
-                    <text x={pt.x} y={pt.y - 2} textAnchor="middle" fill="#F3F4F6" fontSize="10.5" fontWeight="600">
-                      {reg.name}
+                    <text x={pt.x} y={pt.y - 2} textAnchor="middle" fill="#F3F4F6" fontSize="10" fontWeight="600">
+                      {isPartyHere ? `★ ${reg.name}` : reg.name}
                     </text>
-                    <text x={pt.x} y={pt.y + 11} textAnchor="middle" fill="#9CA3AF" fontSize="9">
+                    <text x={pt.x} y={pt.y + 10} textAnchor="middle" fill="#9CA3AF" fontSize="8.5">
                       Lv {reg.typicalPartyLevels[0]}–{reg.typicalPartyLevels[1]} · {logistics?.hasWaystation ? 'Waystation' : 'Wild'}
                     </text>
                   </g>
@@ -295,12 +314,11 @@ export const WorldBeneathStrataAtlas: React.FC = () => {
 
           {/* Selected Chamber & Shortcut Controls */}
           <aside className="xl:col-span-4 rounded-lg border border-white/10 bg-[#0F131B] p-4 space-y-4">
-            <BlankArtworkFrame
-              variant="map-plate"
-              slotType="Chamber Cross-Section Plate"
-              aspectLabel="16:9 · Blank Placeholder"
-              title={`${selectedRegion.name} (${selectedRegion.darklandsStratum})`}
-              note={selectedRegion.theme}
+            <BiomePlateCard
+              src={chamberPlateUrl}
+              slotType={`${selectedRegion.darklandsStratum} Chamber Plate`}
+              title={selectedRegion.name}
+              caption={selectedRegion.theme}
             />
             <div className="space-y-1.5">
               <p className="text-xs text-[#D4A24C] tabular-nums">
@@ -385,6 +403,14 @@ export const WorldBeneathStrataAtlas: React.FC = () => {
         </div>
       </section>
 
+      <WorldBeneathExpansionDeck
+        selectedRegionId={selectedRegion.id}
+        onSelectRegion={setSelectedRegionId}
+        liveScouted={liveDelve.scoutedRegionIds.includes(selectedRegion.id)}
+        clearedEncounterIds={liveDelve.clearedEncounterIds}
+        onLaunchEncounter={(req) => setPendingLaunch(req)}
+      />
+
       {/* Layer 2: Interactive Buried-Truth Deduction Web & Ending Synthesis */}
       <section className="rounded-xl border border-white/10 bg-[#151A24] p-5 space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/10 pb-3">
@@ -437,13 +463,18 @@ export const WorldBeneathStrataAtlas: React.FC = () => {
                         key={clue.id}
                         type="button"
                         onClick={() => toggleItem(clue.id, setDiscoveredClues)}
-                        className={`px-2 py-1 rounded border text-[11px] text-left transition-colors ${
+                        className={`inline-flex items-center gap-1.5 px-2 py-1 rounded border text-[11px] text-left transition-colors ${
                           pinned
                             ? 'bg-[#52C28E]/18 border-[#52C28E] text-[#F3F4F6]'
                             : 'bg-[#151A24] border-white/10 text-[#9CA3AF] hover:text-[#F3F4F6]'
                         }`}
                       >
-                        {clue.kind}: {humanizeId(clue.id)}
+                        {clue.kind === 'Relic' && (
+                          <WorldBeneathRelicBadge relicId={clue.id} label={humanizeId(clue.id)} />
+                        )}
+                        <span>
+                          {clue.kind}: {humanizeId(clue.id)}
+                        </span>
                       </button>
                     );
                   })}
@@ -462,22 +493,15 @@ export const WorldBeneathStrataAtlas: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
             {delveRaw.endingInsights.map((ending) => {
               const litCount = ending.illuminatedBySecrets.filter((sid) => synthesizedSecrets.has(sid)).length;
-              const illuminated = litCount > 0;
               return (
-                <div
+                <WorldBeneathEndingCard
                   key={ending.endingId}
-                  className={`rounded-lg border p-3 space-y-1.5 ${
-                    illuminated ? 'bg-[#52C28E]/10 border-[#52C28E]/60' : 'bg-[#0F131B] border-white/10'
-                  }`}
-                >
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#F3F4F6]">{humanizeId(ending.endingId)}</span>
-                    <span className="text-[11px] text-[#9CA3AF] tabular-nums">
-                      {litCount}/{ending.illuminatedBySecrets.length}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#CBD5E1] leading-relaxed">{ending.insight}</p>
-                </div>
+                  endingId={ending.endingId}
+                  title={humanizeId(ending.endingId)}
+                  litCount={litCount}
+                  totalSecrets={ending.illuminatedBySecrets.length}
+                  insight={ending.insight}
+                />
               );
             })}
           </div>

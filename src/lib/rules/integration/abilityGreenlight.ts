@@ -16,6 +16,7 @@ import type {Combatant,CombatEncounterData,EnemyAbility,WeaponAttack} from '../.
 import type {RandomSource} from '../core/contracts';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction} from './basicCombatActions';
 import {strikeGreenlightIssues} from './strikeGreenlight';
+import {publishedPhysicalWeaponIssue} from './publishedReloadStock';
 import {monsterAbilityRuleKey,monsterStrikeRiders,publishedMonsterStrikeRider,monsterStrikeRiderApplies} from '../../monsterRules';
 import {enemySaveCantripId} from './publishedEnemySaveSpells';
 import {bindPublishedMonsterSave,publishedMonsterSaveCandidates,PUBLISHED_MONSTER_SAVE_PREFIX,authoredMonsterSaveId} from './publishedMonsterSaveAbilities';
@@ -36,6 +37,7 @@ import {dockhandActionGreenlightIssues} from './dockhandActionGreenlight';
 import {enemyAbilityIssue} from '../combat/enemyAbilityLimits';
 import {effectiveAfflictionSource} from './afflictionConditions';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
+import {senseSeekGreenlightIssues,clingingSuckersGreenlightIssues,pikeAndStrikeGreenlightIssues,strikeAfflictionGreenlightIssues,elementalWispPassiveGreenlightIssues} from './earlyEnemyAbilityGreenlight';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 
 /** Automatic greenlight by execution for placed enemy abilities, grouped by
@@ -211,7 +213,8 @@ function ephemeralAttackIssues(actor:Combatant,ability:EnemyAbility,encounter:Co
   return ['Opening Off-Guard survived the first-turn or initiative boundary'];
  if(family==='bleeding'&&ac(attacker,{...target,conditions:[{name:'Persistent Damage',damageType:'fire',damageFormula:'1d4'}]}).isOffGuard)
   return ['Bleeding predicate accepted other persistent damage'];
- const weapon=attacker.weapons.find(w=>!w.isRanged&&!strikeGreenlightIssues(actor,w.id,encounter).length);
+ const melee=attacker.weapons.filter(w=>!w.isRanged&&!strikeGreenlightIssues(actor,w.id,encounter).length);
+ const weapon=melee.find(w=>!publishedPhysicalWeaponIssue(attacker,w))??melee[0];
  if(!weapon)return ['No ordinary native Strike to verify the contribution'];
  const calibrated={...target,ac:weapon.attackBonus+22};
  const without=strikeDamage(control,weapon,[],calibrated,encounter),withRule=strikeDamage(attacker,weapon,[],calibrated,encounter);
@@ -435,6 +438,16 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(key==='astral-blink'||key==='feed-on-fear')return limitedActionGreenlightIssues(actor,ability,encounter);
  if(key==='keen-eyes')return keenEyesGreenlightIssues(actor,ability,encounter);
  if(key==='ferocity'||key==='bone-armor')return damageReactionGreenlightIssues(actor,ability,encounter);
+ const sense=senseSeekGreenlightIssues(actor,ability,encounter);
+ if(sense!==undefined)return sense;
+ const clinging=clingingSuckersGreenlightIssues(actor,ability,encounter);
+ if(clinging!==undefined)return clinging;
+ const pike=pikeAndStrikeGreenlightIssues(actor,ability,encounter);
+ if(pike!==undefined)return pike;
+ const affliction=strikeAfflictionGreenlightIssues(actor,ability,encounter);
+ if(affliction!==undefined)return affliction;
+ const wispPassive=elementalWispPassiveGreenlightIssues(actor,ability,encounter);
+ if(wispPassive!==undefined)return wispPassive;
  if(ability.type==='passive'&&(RIDER_FAMILY.has(key)||publishedMonsterStrikeRider(ability)?.weaponScope==='ranged'))return riderIssues(actor,ability,encounter,key);
  const placed=encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  if(placed){

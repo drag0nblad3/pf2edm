@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "campaignId": "the-world-beneath",
+  "notes": "Six executable multi-floor Darklands puzzle networks spanning 3 to 5 floors each. Solving each chain fires its eventId, unlocks cross-layer ripples and topology shortcuts/exits, and awards idempotent accomplishment XP.",
+  "puzzles": [
+    {
+      "id": "aqueduct-cascade",
+      "name": "Great Aqueduct Cascade",
+      "eventId": "cross-puzzle.aqueduct-cascade",
+      "strata": ["Nar-Voth"],
+      "intendedLevel": 5,
+      "rewardXp": 160,
+      "unlocks": ["quarry-ventilator", "ripple-aqueduct-cascade"],
+      "summary": "Balance four linked dwarven quench-valves across Nar-Voth to flush slag silt, drain the Sunken Belfry nave, and unbar the Quarry Ventilator shaft.",
+      "states": ["closed", "diverted", "open"],
+      "nodes": [
+        { "nodeId": "sq-valve", "regionId": "slag-quarries", "locationId": "sq-02", "label": "Quench-Basin Intake #1", "initialState": "closed", "targetState": "open", "clue": "Intake must run full-open to drive silt out of the quarry sumps." },
+        { "nodeId": "ww-gate", "regionId": "waterways", "locationId": "ww-x1", "label": "Cascade Surge-Gate #2", "initialState": "closed", "targetState": "diverted", "clue": "Divert the cistern crest into the deep bypass so upper ledges stay dry." },
+        { "nodeId": "dh-weir", "regionId": "drowned-halls", "locationId": "dh-x1", "label": "Siphon Pressure-Weir #3", "initialState": "open", "targetState": "diverted", "clue": "Divert hydrostatic pressure into the foundry outfall pipe." },
+        { "nodeId": "sb-outfall", "regionId": "sunken-belfry", "locationId": "sb-04", "label": "Foundry Sluice Outfall #4", "initialState": "closed", "targetState": "open", "clue": "Open the lower nave spillway so floodwater drains cleanly into the abyss." }
+      ]
+    },
+    {
+      "id": "silent-bell-choir",
+      "name": "Five-Tone Silent Bell Choir",
+      "eventId": "cross-puzzle.silent-bell-choir",
+      "strata": ["Nar-Voth", "Sekamina"],
+      "intendedLevel": 7,
+      "rewardXp": 160,
+      "unlocks": ["belfry-chute", "belfry-sinkhole", "ripple-silent-bell-choir"],
+      "summary": "Strike four ancient Veyran bronze bells across four floors in consonant pitch harmony to calm acoustic fault-groans, open the Belfry Skylight, and unbar the chute to Caligni Warrens.",
+      "states": ["muted", "low", "mid", "high"],
+      "nodes": [
+        { "nodeId": "gw-bell", "regionId": "gateworks", "locationId": "gw-x1", "label": "Watch-Bell Alcove #1", "initialState": "muted", "targetState": "low", "clue": "Surface watch-gates anchor the chord on the low foundational drone." },
+        { "nodeId": "os-chime", "regionId": "ossuary", "locationId": "os-x1", "label": "Mourners' Chime-Pillar #2", "initialState": "muted", "targetState": "mid", "clue": "Pharasmin rubbings specify a steady mid-register funerary fifth." },
+        { "nodeId": "sb-carillon", "regionId": "sunken-belfry", "locationId": "sb-02", "label": "Great Casting Carillon #3", "initialState": "muted", "targetState": "high", "clue": "The master foundry bell crowns the choir in high harmonic overtone." },
+        { "nodeId": "uv-carillon", "regionId": "under-veyr", "locationId": "uv-x1", "label": "Guild Carillon #4", "initialState": "muted", "targetState": "mid", "clue": "Under-Veyr's bell-founders answer the Ossuary in matching mid resonance." }
+      ]
+    },
+    {
+      "id": "veyran-rail-grid",
+      "name": "Veyran Rail & Freight Grid",
+      "eventId": "cross-puzzle.veyran-rail-grid",
+      "strata": ["Nar-Voth", "Sekamina", "Orv"],
+      "intendedLevel": 11,
+      "rewardXp": 160,
+      "unlocks": ["quarry-spur-rail", "ripple-veyran-rail-grid"],
+      "summary": "Throw four linked rail substations from Nar-Voth to Engineworks to energize automated ore bogies and unlock the Quarry Spur rail express down to Caligni Warrens.",
+      "states": ["off", "spur", "mainline"],
+      "nodes": [
+        { "nodeId": "sq-switch", "regionId": "slag-quarries", "locationId": "sq-07", "label": "Quarry Spur Switchbox #1", "initialState": "off", "targetState": "spur", "clue": "Route upper quarry carts onto the sealed deep-spur incline." },
+        { "nodeId": "ir-substation", "regionId": "iron-roads", "locationId": "ir-x1", "label": "Central Turntable Substation #2", "initialState": "off", "targetState": "mainline", "clue": "Bridge Iron Roads voltage across the Sekamina mainline trunk." },
+        { "nodeId": "cw-relay", "regionId": "caligni-warrens", "locationId": "cw-04", "label": "Veyran Freight Relay #3", "initialState": "off", "targetState": "spur", "clue": "Engage the hidden warren siding spur to receive quarry bogies." },
+        { "nodeId": "ew-dynamo", "regionId": "engineworks", "locationId": "ew-x1", "label": "Master Rail-Dynamo #4", "initialState": "off", "targetState": "mainline", "clue": "Feed steady Orvian turbine voltage up the mainline bus." }
+      ]
+    },
+    {
+      "id": "lodestone-polarity",
+      "name": "Lodestone Polarity Array",
+      "eventId": "cross-puzzle.lodestone-polarity",
+      "strata": ["Sekamina", "Orv"],
+      "intendedLevel": 13,
+      "rewardXp": 160,
+      "unlocks": ["magnetic-gondola", "ripple-lodestone-polarity"],
+      "summary": "Alternate north-south polarity across four Vault Keeper pylons to tame erratic magnetic shears and suspend the cable-gondola between Lodestone Chasm and Blackwater.",
+      "states": ["neutral", "north", "south"],
+      "nodes": [
+        { "nodeId": "gw2-spire", "regionId": "glass-wastes", "locationId": "gw2-x1", "label": "Vitrified Polarity Spire #1", "initialState": "neutral", "targetState": "north", "clue": "Ground the vitrified desert spire to magnetic North." },
+        { "nodeId": "ik-plumb", "regionId": "inverted-keep", "locationId": "ik-x1", "label": "Ceiling-Crown Plumb Relay #2", "initialState": "neutral", "targetState": "south", "clue": "Counter-balance the upside-down bastion with South polarity." },
+        { "nodeId": "lc-pylon", "regionId": "lodestone-chasm", "locationId": "lc-01", "label": "North Polarity Pylon #3", "initialState": "neutral", "targetState": "north", "clue": "Align the chasm's central magnetite pillar to North lift." },
+        { "nodeId": "bw-tower", "regionId": "blackwater", "locationId": "bw-x1", "label": "Gondola Mooring Tower #4", "initialState": "neutral", "targetState": "south", "clue": "Anchor the subterranean sea pier to South to lock the cableway." }
+      ]
+    },
+    {
+      "id": "abyssal-biolume-conduit",
+      "name": "Abyssal Pressure & Biolume Conduit",
+      "eventId": "cross-puzzle.abyssal-biolume-conduit",
+      "strata": ["Sekamina", "Orv"],
+      "intendedLevel": 15,
+      "rewardXp": 160,
+      "unlocks": ["ripple-abyssal-biolume-conduit"],
+      "summary": "Seed resilient Sporewild mycelium through Blackwater's tide-filters down into Alghollthu Trench to illuminate pressurized kelp corridors and slash Orv lantern burn.",
+      "states": ["dormant", "seeded", "pressurized"],
+      "nodes": [
+        { "nodeId": "sw-weir", "regionId": "sporewild", "locationId": "sw-x1", "label": "Luminous Spore-Seed Weir #1", "initialState": "dormant", "targetState": "seeded", "clue": "Seed live deep-glow filaments without crushing them under high pressure." },
+        { "nodeId": "bw-filter", "regionId": "blackwater", "locationId": "bw-x2", "label": "Biolume Tide-Filter #2", "initialState": "dormant", "targetState": "pressurized", "clue": "Pressurize the brine filter to push luminous spores beneath the sea floor." },
+        { "nodeId": "at-siphon", "regionId": "alghollthu-trench", "locationId": "at-02", "label": "Biolume Kelp Siphon #3", "initialState": "dormant", "targetState": "pressurized", "clue": "Match trench hydrostatic pressure so bioluminescent kelp blooms along every dome." }
+      ]
+    },
+    {
+      "id": "vault-seal-harmonic",
+      "name": "Concentric Vault-Seal Harmonic",
+      "eventId": "cross-puzzle.vault-seal-harmonic",
+      "strata": ["Orv"],
+      "intendedLevel": 19,
+      "rewardXp": 200,
+      "unlocks": ["seal-ring-tram", "ripple-vault-seal-harmonic"],
+      "summary": "Synchronize five deep Orv containment rings from Engineworks to the Heart to stabilize the Crown of Seals, launch the Seal-Ring Tram, and calm the final approach.",
+      "states": ["drifting", "solar", "archival", "locked"],
+      "nodes": [
+        { "nodeId": "ew-stator", "regionId": "engineworks", "locationId": "ew-x2", "label": "Harmonic Stator Core #1", "initialState": "drifting", "targetState": "locked", "clue": "Lock the turbine stator to hold baseline containment cadence." },
+        { "nodeId": "mv-spire", "regionId": "memory-vault", "locationId": "mv-x1", "label": "Crystalline Tuning-Spire #2", "initialState": "drifting", "targetState": "archival", "clue": "Set the crystalline archive spire to archival resonance for historical seal keys." },
+        { "nodeId": "hs-lens", "regionId": "hollow-sun", "locationId": "hs-x1", "label": "Corona Harmonic Lens #3", "initialState": "drifting", "targetState": "solar", "clue": "Focus the artificial sun's ring into solar phase to push back void drift." },
+        { "nodeId": "cs-rotunda", "regionId": "crown-of-seals", "locationId": "cs-02", "label": "Harmonic Tuning Rotunda #4", "initialState": "drifting", "targetState": "locked", "clue": "Lock the concentric bastion ring once archival and solar frequencies align." },
+        { "nodeId": "ht-anchor", "regionId": "heart", "locationId": "ht-x1", "label": "Apex Harmonic Anchor #5", "initialState": "drifting", "targetState": "locked", "clue": "Lock the innermost Heart anchor to complete the five-floor containment circuit." }
+      ]
+    }
+  ]
+}

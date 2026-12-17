@@ -1,11 +1,13 @@
 import {mapExitVisible} from '../lib/campaigns/sceneRoutes';
 import {hubLeadVisible} from '../lib/campaigns/hubProgress';
 import {inlineDialogueActor,inlineDialogueKey,inlineDialogueSpeakers,resolveInlineDialogue,type InlineDialogueResults} from '../lib/campaigns/inlineDialogue';
-import {canParticipate,bestChallengeActor} from '../lib/campaigns/challengeChecks';
+import {canParticipate,challengeModifier,bestChallengeActor} from '../lib/campaigns/challengeChecks';
 import {useExplorationMapZoom} from './useExplorationMapZoom';
 import {renderMarkerIcon as markerIcon,markerToneClass as markerTone,buildMarkerInspect as markerInspect} from './ExplorationMapMarkerPresentation';
-import { dialogueMinutes,mapTravelMinutes,hotspotMinutes,explorationPartyTravelSpeed } from '../lib/campaigns/explorationTime';
+import { dialogueMinutes,mapTravelMinutes,hotspotMinutes } from '../lib/campaigns/explorationTime';
 import {formatDuration} from '../lib/restTracking';
+import {isBooleanPreference,readMapPreference,writeMapPreference} from '../lib/battleMapPreferences';
+import {ExplorationAtmosphereLayer} from './ExplorationAtmosphereLayer';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -32,7 +34,7 @@ import {
   StoryChoiceRecord,
   StoryChoiceSpec,
 } from '../types/pf2e';
-import { resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck, resolveDialogueCheck } from '../lib/campaignExploration';
+import { resolveExplorationCheck, resolveExplorationAssurance, requiresExplorationCheck } from '../lib/campaignExploration';
 import { meetsFlagGate } from '../lib/storyChoices';
 import {
   formatMod,
@@ -124,6 +126,10 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   storyChoices = [],
   onRecordChoice,
 }) => {
+  const [exploreFx, setExploreFx] = useState<boolean>(() =>
+    readMapPreference('exploreFx', true, isBooleanPreference)
+  );
+  useEffect(() => writeMapPreference('exploreFx', exploreFx), [exploreFx]);
   const [partyPos, setPartyPos] = useState<{ x: number; y: number }>({
     x: mapConfig.startXPct,
     y: mapConfig.startYPct,
@@ -204,7 +210,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
   const movePartyTo = (nextX: number, nextY: number, explicitMarkerId?: string) => {
     const cx = Math.max(4, Math.min(96, nextX));
     const cy = Math.max(6, Math.min(94, nextY));
-    const pace=explorationPartyTravelSpeed(party);
+    const pace=Math.min(...party.map(p=>p.speedFt).filter(speed=>Number.isFinite(speed)&&speed>0));
     const minutes=mapTravelMinutes(partyPos,{x:cx,y:cy},mapConfig,pace,hubTravel);
     if(minutes>0)onAdvanceTime?.(minutes,`Walk through ${sceneTitle}`);
     setPrevPos(partyPos);
@@ -387,6 +393,19 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
             <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
+                aria-pressed={exploreFx}
+                onClick={() => setExploreFx((v) => !v)}
+                className={`px-2 h-7 rounded-md border text-[11px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                  exploreFx
+                    ? 'bg-[#D4A24C]/18 border-[#D4A24C]/55 text-[#F5D38E]'
+                    : 'bg-[#11141B] border-white/15 text-[#9CA3AF] hover:text-[#F3F4F6]'
+                }`}
+                title="Toggle ambient map atmosphere and torchlight glow"
+              >
+                {exploreFx ? 'FX On' : 'FX Off'}
+              </button>
+              <button
+                type="button"
                 onClick={() => applyZoomAnchored(zoomScale - 0.25)}
                 disabled={zoomScale <= MIN_ZOOM}
                 className="w-7 h-7 rounded-md bg-[#11141B] hover:bg-white/10 disabled:opacity-40 border border-white/15 flex items-center justify-center text-[#F3F4F6] cursor-pointer"
@@ -449,25 +468,19 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
             className="w-full h-full object-fill block pointer-events-none"
           />
 
-          {/* Subtle Footstep Trail Line */}
-          {prevPos && (
-            <svg
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
-              className="absolute inset-0 w-full h-full pointer-events-none"
-            >
-              <line
-                x1={prevPos.x}
-                y1={prevPos.y}
-                x2={partyPos.x}
-                y2={partyPos.y}
-                stroke="#E5B85C"
-                strokeWidth="0.45"
-                strokeDasharray="1.2 1.2"
-                strokeOpacity="0.65"
-              />
-            </svg>
-          )}
+          {/* Biome Weather, Torchlight Glow, Curved Parchment Trail & Discovery Flare */}
+          <ExplorationAtmosphereLayer
+            sceneTitle={sceneTitle}
+            location={location}
+            partyPos={partyPos}
+            prevPos={prevPos}
+            discoveredPos={
+              discoveryToast
+                ? { x: discoveryToast.marker.xPct, y: discoveryToast.marker.yPct }
+                : null
+            }
+            enabled={exploreFx}
+          />
 
           {/* Compact Map Waypoint Pins (Only Visible / Discovered Waypoints) */}
           {visibleMarkers.map((m) => {
@@ -858,8 +871,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                       {remainingOptions.map((opt) => {
                         const actor=inlineDialogueActor(opt,inlineSpeakers(activeMarker,opt),selectedPcId);
                         if(!actor)return null;
-                        const check=resolveDialogueCheck(opt,inlineSpeakers(activeMarker,opt),actor.id);
-                        const mod=check?.modifier??0, skillLabel=check?.label;
+                        const mod=opt.skill?challengeModifier(actor,opt.skill):0;
                         return (
                           <button
                             key={opt.id}
@@ -867,13 +879,13 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                             {...longPressProps(() => ({
                               title: opt.label,
                               subtitle: `${activeMarker.npcName || activeMarker.label}${opt.topicTag ? ` · ${opt.topicTag}` : ''}`,
-                              badge: check ? formatMod(mod) : 'Free',
+                              badge: opt.skill ? formatMod(mod) : 'Free',
                               accent: 'gold',
                               stats: [
                                 { label: 'Speaker', value: actor.name },
-                                ...(check
+                                ...(opt.skill
                                   ? [
-                                      { label: 'Skill', value: `${skillLabel} ${formatMod(mod)}` },
+                                      { label: 'Skill', value: `${opt.skill} ${formatMod(mod)}` },
                                       { label: 'Target DC', value: opt.isSecret ? 'Secret' : `DC ${opt.dc ?? '—'}` },
                                       ...(opt.isSecret ? [{ label: 'True DC', value: `DC ${opt.dc ?? '—'}`, dmOnly: true }] : []),
                                     ]
@@ -882,10 +894,10 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                               sections: [
                                 {
                                   heading: 'Dialogue Approach',
-                                  body: check
+                                  body: opt.skill
                                     ? opt.isSecret
-                                      ? `Attempts a Secret ${skillLabel} check using ${actor.name}'s modifier (${formatMod(mod)}).`
-                                      : `Attempts an open ${skillLabel} check (${formatMod(mod)}) against DC ${opt.dc}.`
+                                      ? `Attempts a Secret ${opt.skill} check using ${actor.name}'s modifier (${formatMod(mod)}).`
+                                      : `Attempts an open ${opt.skill} check (${formatMod(mod)}) against DC ${opt.dc}.`
                                     : 'Direct conversation question — no skill check required.',
                                 },
                               ],
@@ -900,7 +912,7 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                                   {opt.topicTag} ·
                                 </span>
                               )}
-                              <span>{opt.label} · {formatDuration(dialogueMinutes(opt,actor,check?.actionSkill))}</span>
+                              <span>{opt.label} · {formatDuration(dialogueMinutes(opt))}</span>
                               {opt.choice && (
                                 <span
                                   className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded bg-[#62C38E]/15 text-[#8FD9AE] text-[10px] font-bold uppercase tracking-wider"
@@ -911,12 +923,12 @@ export const ExplorationMapBoard: React.FC<ExplorationMapBoardProps> = ({
                                 </span>
                               )}
                             </span>
-                            {check && (
+                            {opt.skill && (
                               <span className="text-[11px] font-mono tabular-nums text-[#E5B85C] shrink-0">
                                 {isAutoBest ? `${actor.name} · ` : ''}
                                 {opt.isSecret
-                                  ? `${skillLabel} (${formatMod(mod)})`
-                                  : `${skillLabel} ${formatMod(mod)} vs DC ${opt.dc}`}
+                                  ? `${opt.skill} (${formatMod(mod)})`
+                                  : `${opt.skill} ${formatMod(mod)} vs DC ${opt.dc}`}
                                 {dmMode && opt.isSecret && (
                                   <span className={`ml-1 ${DM_DIM_TEXT_CLASS}`}>[DM: DC {opt.dc}]</span>
                                 )}
