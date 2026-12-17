@@ -1,3 +1,4 @@
+import {hideRequest} from './combatHide';
 import {poisonToothRequest} from './poisonTooth';
 import {swimTogetherRequest} from './swimTogether';
 import {bloodNourishmentRequest} from './bloodNourishment';
@@ -56,6 +57,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'swim-together':return d.swimTogether?swimTogetherRequest(id,actor.id,d.swimTogether):undefined;
   case 'poison-tooth':return t?poisonToothRequest(id,actor.id,t):undefined;
   case 'clockwork-defense':return clockworkDefenseRequest(id,actor.id,t);
+  case 'hide':return hideRequest(id,actor.id);
   case 'pack-seek':return packSeekRequest(id,actor.id);
   case 'heft-crate':return d.crateThrow?heftCrateRequest(id,actor.id,d.crateThrow):undefined;
   case 'command':return t&&d.commandMode?bosunCommandRequest(id,actor.id,t,d.commandMode):undefined;

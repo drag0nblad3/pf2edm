@@ -122,6 +122,34 @@ export function computeSquareLightLevel(
   return level;
 }
 
+/** Whether a localized light actually casts a shadow over a footprint.
+ * Model opaque creatures and objects on the same plane as light blockers for
+ * this query only; it does not change ordinary lighting or targeting. A
+ * stronger unobstructed light (or bright ambient lighting) fills the shadow.
+ */
+export function footprintInCastShadow(actor:Combatant,actors:readonly Combatant[],encounter:CombatEncounterData,
+ tiles:Map<string,GridTile>,lights:readonly MapLightSource[]):boolean{
+ const footprint=footprintCells(actor);
+ if(actor.zFt!==0||!footprint.length||encounter.ambientLight==='bright')return false;
+ const occluders=new Map(tiles);
+ for(const tile of tiles.values())if(tile.objectKind==='crate'&&tile.terrain==='cover'&&(tile.elevationFt??0)===0)
+  occluders.set(tileKey(tile.x,tile.y),{...tile,blocksLight:true});
+ for(const other of actors)if(other.id!==actor.id&&!other.defeated&&other.zFt===0&&!other.traits?.some(t=>t.toLowerCase()==='incorporeal'))
+  for(const c of footprintCells(other))occluders.set(tileKey(c.x,c.y),{...occluders.get(tileKey(c.x,c.y)),...c,terrain:'open',blocksLight:true});
+ return footprint.every(c=>{
+  const baseLight=tiles.get(tileKey(c.x,c.y))?.lightOverride??encounter.ambientLight;
+  let blocked=0,unblocked=baseLight==='bright'?2:baseLight==='dim'?1:0;
+  for(const light of lights){
+   const distance=getPf2eDistanceFt(light.x,light.y,c.x,c.y);
+   if(distance>light.dimRadiusFt)continue;
+   const strength=light.brightRadiusFt>0&&distance<=light.brightRadiusFt?2:1;
+   if(checkLineAndCover(light.x,light.y,c.x,c.y,occluders,true).blocked&&!(light.unoccludedBright&&strength===2))blocked=Math.max(blocked,strength);
+   else unblocked=Math.max(unblocked,strength);
+  }
+  return blocked>unblocked;
+ });
+}
+
 /**
  * Resolves the attacker's senses, the target's lighting and Concealed/Hidden/Undetected into a flat check.
  */

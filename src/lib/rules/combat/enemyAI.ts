@@ -1,3 +1,4 @@
+import {nativeHideAvailable,ownsSlinkInShadows} from '../integration/combatHide';
 import {poisonToothCandidate} from '../integration/poisonTooth';
 import {chooseSwimTogether,type SwimTogetherSelection} from '../integration/swimTogether';
 import {chooseBloodNourishment} from '../integration/bloodNourishment';
@@ -68,7 +69,7 @@ import { enemyAIProfile, chooseEnemyOption, scoreEnemyTarget, chooseEnemyMovemen
 export interface EnemyDecision {
   swimTogether?:SwimTogetherSelection;
   rush?:RushSelection;
-  type: 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'steal-shadow' | 'wriggling-rush' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'jet' | 'feed' | 'go-dark' | 'end';
+  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'steal-shadow' | 'wriggling-rush' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'jet' | 'feed' | 'go-dark' | 'end';
   strikeSeries?:StrikeSeriesSelection;
   followup?: 'grab'|'knockdown';
   radialDirection?:'away'|'toward';
@@ -187,6 +188,7 @@ export function decideEnemyAction(
   };
 
   if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest<=5&&!wispDarkState(enemy)&&!wispGoDarkIssue(enemy))return {type:'go-dark'};
+  if(enemy.actionsRemaining===3&&enemy.attacksThisTurn===0&&distToNearest<=25&&nativeGeometry?.strike&&ownsSlinkInShadows(enemy)&&nativeHideAvailable(allCombatants,enemy,nativeGeometry.strike))return {type:'hide'};
   const steal=nativeGeometry?.strike&&chooseStealShadow(enemy,allCombatants,nativeGeometry.strike);
   if(steal)return {type:'steal-shadow',targetId:steal};
   const radial=nativeGeometry?.strike&&chooseRadialFollowup(enemy,allCombatants,nativeGeometry.strike);

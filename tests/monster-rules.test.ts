@@ -285,3 +285,37 @@ import {TOWNHOUSE_UPPER_ENCOUNTER} from '../src/data/campaigns/starstone/session
  assert.deepEqual(abilityGreenlightIssues(a,a.abilities!.find(b=>b.name==='Light Vulnerability')!,cellar),[]);
  console.log('Session 2 actual fountain crate, finite carried throws, cold-iron weakness, and Shadow flight/light/resistance passed.');
 }
+
+import {hideRequest,ownsSlinkInShadows,encounterHideShelter,nativeHideAvailable} from '../src/lib/rules/integration/combatHide';
+
+import {detectionFor} from '../src/lib/rules/combat/stealthDetection';
+import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI';
+{
+ const cellar=TOWNHOUSE_UPPER_ENCOUNTER,a={...initializeCombatants([],cellar,[])[0],x:3,y:3,zFt:0,actionsRemaining:3,conditions:[]};
+ const observer={...a,id:'slink-observer',name:'Observer',side:'pc' as const,x:3,y:5,perception:0,traits:['humanoid'],vision:'darkvision' as const,monsterSaveRoot:undefined,sourceEnemyId:undefined};
+ const occluder={...observer,id:'slink-occluder',side:'enemy' as const,x:1,y:3};
+ const enc={...cellar,gridWidth:10,gridHeight:10,ambientLight:'dark' as const,terrainTiles:[]};
+ const tileMap=buildTileMap([]),lightSources=[{id:'slink-lamp',label:'Lamp',x:0,y:3,brightRadiusFt:30,dimRadiusFt:40}];
+ const strike={encounter:enc,tileMap,lightSources,darknessZones:[],round:1,turnOwnerId:a.id,defensiveWindows:true,outcomeWindows:true};
+ const g={encounter:enc,tileMap,strike};
+ const state=[a,observer,occluder];
+ assert.ok(ownsSlinkInShadows(a));
+ const shelter=encounterHideShelter(state,a,strike)(observer);
+ assert.equal(shelter.specialShelter,true);
+ assert.equal(shelter.cover,0);
+ assert.equal(encounterHideShelter([a,observer],a,strike)(observer).specialShelter,false);
+ assert.equal(encounterHideShelter(state,a,{...strike,lightSources:[]})(observer).specialShelter,false);
+ const crateMap=buildTileMap([{x:2,y:3,terrain:'cover',objectKind:'crate'},{x:2,y:4,terrain:'cover',objectKind:'crate'}]);
+ assert.equal(encounterHideShelter([a,observer],a,{...strike,tileMap:crateMap},'sneak')(observer).specialShelter,true);
+ assert.equal(nativeHideAvailable([a,observer],a,strike),false);
+ assert.equal(encounterHideShelter(state,{...a,monsterSaveRoot:undefined},strike)(observer).specialShelter,false);
+ assert.ok(nativeHideAvailable(state,a,strike));
+ assert.equal(decideEnemyAction(a,state,enc,tileMap,1,lightSources,[],g).type,'hide');
+ const start=initialCombatantSnapshot(state);
+ const hidden=dispatchCombatAction(start,hideRequest('slink-native-hide',a.id),0,g,{next:()=>0.95});
+ assert.ok(hidden.route.route==='resolver'&&hidden.route.result.status==='completed',JSON.stringify(hidden.route));
+ assert.equal(hidden.snapshot.state[0].actionsRemaining,2);
+ assert.equal(detectionFor(hidden.snapshot.state[0].conditions,observer.id),'hidden');
+ assert.ok(!nativeHideAvailable(hidden.snapshot.state,hidden.snapshot.state[0],strike));
+ console.log('Actual Shadow casts ordinary native Hide using creature shadow shelter without a cover bonus.');
+}

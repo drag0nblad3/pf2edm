@@ -1,3 +1,4 @@
+import {hideDefinition} from './combatHide';
 import {fanFeintDefinition} from './fanDancerFeint';
 import {poisonToothDefinition} from './poisonTooth';
 import {swimTogetherDefinition} from './swimTogether';
@@ -274,6 +275,7 @@ registry.registerAction(bloodNourishmentDefinition);
 registry.registerAction(wolfWorryDefinition);
 registry.registerAction(morayJawsDefinition);
 registry.registerAction(packSeekDefinition);
+registry.registerAction(hideDefinition);
 registry.registerAction(medicDefinition);
 registry.registerAction(restorativeDefinition);
 for(const def of utilityDefinitions)registry.registerAction(def);

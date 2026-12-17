@@ -1,3 +1,4 @@
+import {applyNativeHideChange} from './combatHide';
 import {POISON_TOOTH,POISON_TOOTH_EFFECT,applyPoisonToothChange} from './poisonTooth';
 import {ANIMAL_SHIELD,animalShieldRecipient} from './animalShield';
 import {AREA_FIRE_EXTINGUISH,applyAreaFireExtinguish} from './areaFireExtinguish';
@@ -210,6 +211,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='combat.midturn-stun')return applyMidTurnStunSettlement(state,change);
   if(change.type===FIRST_ACTION_EXPIRY)return applyFirstActionExpiry(state,change);
   if(change.type===EXPIRE_BOUND_DOSE)return applyBoundDoseExpiration(state,change);
+  if(change.type==='stealth.hide')return applyNativeHideChange(state,change,geometry);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
   if(change.type==='enemy.escape')return applyEnemyEscapeChange(state,change,geometry?.nowSeconds);
   if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change,geometry);

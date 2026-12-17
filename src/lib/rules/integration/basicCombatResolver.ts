@@ -1,3 +1,4 @@
+import {createHideHandler} from './combatHide';
 import {createPoisonToothHandler} from './poisonTooth';
 import {createSwimTogetherHandler} from './swimTogether';
 import {rushGeometry,wrigglingRushBinding,RUSH_USE,applyWrigglingRushUse} from './wrigglingRush';
@@ -254,6 +255,7 @@ if(geometry?.strike){
  localEffects.register(reviewedWornTimedModifier(geometry.strike).contract.handler);
  localEffects.register(createAbilitySpendHandler(id=>registry.action(id),resourceSpendEligible,{encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createPackSeekHandler(geometry.strike));
+ localEffects.register(createHideHandler(geometry.strike));
  localEffects.register(createOrdinaryAthleticsHandler(geometry.strike));
  localEffects.register(createEnemyRetchHandler(geometry.strike));
  localEffects.register(createStrikeFollowupHandler(geometry.strike));

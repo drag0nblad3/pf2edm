@@ -749,12 +749,16 @@
   },
   {
     "id": "detection.hide",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/combat/stealthDetection.ts",
       "symbol": "hideOutcome"
     },
-    "testCandidate": "tests/stealth-detection.test.ts"
+    "testCandidate": "tests/monster-rules.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatHide.ts: native basic Hide, shared observer checks and special shelter",
+      "src/lib/rules/combat/visibility.ts: footprintInCastShadow projects localized object and creature shadows"
+    ]
   },
   {
     "id": "detection.observer-state",
