@@ -63,6 +63,21 @@ import {authoredDefenseGreenlight} from '../src/lib/rules/integration/enemyDefen
  ]);
  assert.deepEqual(authoredDefenseGreenlight(placed,{...actor,resistances:[]}),[{occurrence:'weaknesses:0',type:'bludgeoning',value:3}]);
 }
+// Authored plain-string immunities: every facet (damage type, persistent
+// damage, condition, effect trait) is blocked by the shared owners.
+import {SUNKEN_LANTERN_CLIMAX_ENCOUNTER} from '../src/data/campaigns/starstone/sessionTwoEncounterPart02';
+{
+ const enc=SUNKEN_LANTERN_CLIMAX_ENCOUNTER,placed=enc.enemies.find(e=>e.id==='s2-vaelen-specter')!;
+ const actor=initializeCombatants([],enc,[]).find(c=>c.sourceEnemyId===placed.id)!;
+ const immunities=(a:Combatant)=>authoredDefenseGreenlight(placed,a).filter(e=>e.occurrence.startsWith('immunities'));
+ assert.deepEqual(immunities(actor),[
+  {occurrence:'immunities:0',type:'poison'},
+  {occurrence:'immunities:1',type:'disease'},
+  {occurrence:'immunities:2',type:'paralyzed'},
+ ]);
+ assert.deepEqual(immunities({...actor,immunities:['poison','disease']}),[{occurrence:'immunities:0',type:'poison'},{occurrence:'immunities:1',type:'disease'}]);
+ assert.deepEqual(authoredDefenseGreenlight({...placed,immunities:['precision']},{...actor,immunities:['precision']}).filter(e=>e.occurrence.startsWith('immunities')),[],'no supported facet, no evidence');
+}
 
 
 import './monster-rules.standalone-throws.cases';
