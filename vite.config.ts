@@ -144,7 +144,6 @@ export default defineConfig(() => {
               { name: 'pf2e-creatures', test: /src[\\/]data[\\/]compendium[\\/]creatures\.json/ },
               { name: 'pf2e-feats', test: /src[\\/]data[\\/]compendium[\\/]feats\.json/ },
               { name: 'pf2e-spells', test: /src[\\/]data[\\/]compendium[\\/]spells\.json/ },
-              { name: 'pf2e-primitive-spells', test: /src[\\/]data[\\/]compendium[\\/]primitive-spell-actions\.json/ },
               { name: 'starstone-campaign', test: /src[\\/]data[\\/]campaigns[\\/]starstone[\\/]/ },
             ],
           },
@@ -156,12 +155,20 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    optimizeDeps: {
+      entries: ['index.html'],
+    },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      watch:
+        process.env.DISABLE_HMR === 'true'
+          ? null
+          : {
+              ignored: ['**/data/**', '**/docs/**', '**/tests/**', '**/scripts/**', '**/src/data/compendium/**'],
+            },
     },
   };
 });
