@@ -1196,6 +1196,22 @@
     ]
   },
   {
+    "id": "movement.fly",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/reachability.ts",
+      "symbol": "reviewedHorizontalFlightCells"
+    },
+    "testCandidate": "tests/monster-rules.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/publishedMonsterSpeeds.ts: ownedMonsterFlySpeed resolves unconditional source-bound Fly Speeds",
+      "src/lib/rules/combat/reachability.ts: reviewedFlySpeed shares the horizontal flight movement budget",
+      "src/lib/rules/combat/enemyAI.ts: enemyMovementCells chooses legal Fly destinations through the common planner",
+      "src/lib/rules/integration/groundMovement.ts: native Fly settles position, cost and movement reactions",
+      "Scope: horizontal/binary flight, no general altitude or aerial maneuver system"
+    ]
+  },
+  {
     "id": "movement.footprint",
     "stage": "implemented",
     "implementation": {

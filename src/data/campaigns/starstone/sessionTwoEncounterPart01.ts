@@ -114,7 +114,8 @@ function buildPrecipiceAlleyFlipMatTiles(): GridTile[] {
     [11, 21], [11, 22], [10, 28], [11, 28], [10, 30], [11, 30],
     [14, 29], [15, 29], [21, 29], [22, 29],
   ] as Array<[number, number]>) {
-    add({ x: cx, y: cy, terrain: 'cover', blocksLight: false, label: 'Abandoned Cart & Crates' });
+    // One existing cover tile is an individual liftable crate, not an entire cart/stack.
+    add({ x: cx, y: cy, terrain: 'cover', blocksLight: false, label: cx===19&&cy===13?'Liftable merchant crate':'Abandoned Cart & Crates', ...(cx===19&&cy===13?{objectKind:'crate' as const}:{}) });
   }
 
   // Steaming Sewer Grate in the southern avenue

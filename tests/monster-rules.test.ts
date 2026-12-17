@@ -250,3 +250,27 @@ import {bosunCommandIssue,chooseBosunCommand} from '../src/lib/rules/integration
  }
  console.log('Actual dock Grindylow both spear modes, Swim Speed, language eligibility and weak/elite physical ownership passed.');
 }
+
+import {PRECIPICE_FOUNTAIN_ENCOUNTER} from '../src/data/campaigns/starstone/sessionTwoEncounterPart01';
+import {TOWNHOUSE_UPPER_ENCOUNTER} from '../src/data/campaigns/starstone/sessionTwoEncounterPart02';
+{
+ const enc=PRECIPICE_FOUNTAIN_ENCOUNTER;
+ for(const a of initializeCombatants([],enc,[])){
+  const p=enc.enemies.find(e=>e.id===a.sourceEnemyId)!;
+  if(a.sourceEnemyId==='s2-fountain-crossbow'){
+   assert.ok(enc.terrainTiles?.some(t=>t.objectKind==='crate'&&t.terrain==='cover'));
+   assert.match(abilityGreenlightIssues(a,a.abilities!.find(b=>b.name==='Heft Crate')!,enc)?.[0]??'',/^Basic authored Heft Crate executed/);
+   assert.ok(publishedEnemyGreenlight(p,a,enc).some(e=>e.domain==='carried-throw'&&e.quantity===3));
+  }
+  if(a.name.includes('Mitflit')){
+   assert.ok(authoredDefenseGreenlight(p,a).some(e=>e.type==='cold-iron'&&e.value===2));
+   assert.ok(publishedEnemyGreenlight(p,a,enc).some(e=>e.domain==='carried-throw'&&e.quantity===10));
+  }
+ }
+ const cellar=TOWNHOUSE_UPPER_ENCOUNTER;
+ const a=initializeCombatants([],cellar,[])[0];
+ assert.ok(publishedEnemyGreenlight(cellar.enemies[0],a,cellar).some(e=>e.domain==='movement'&&e.type==='fly'&&e.value===30));
+ assert.ok(authoredDefenseGreenlight(cellar.enemies[0],a).some(e=>e.conditionalRow?.type==='all-damage'&&e.conditionalRow.value===5));
+ assert.deepEqual(abilityGreenlightIssues(a,a.abilities!.find(b=>b.name==='Light Vulnerability')!,cellar),[]);
+ console.log('Session 2 actual fountain crate, finite carried throws, cold-iron weakness, and Shadow flight/light/resistance passed.');
+}

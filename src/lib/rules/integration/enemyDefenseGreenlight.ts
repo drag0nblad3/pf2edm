@@ -3,11 +3,13 @@ import {applyCombatDamage} from './combatDamage';
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {resolveCombatDamageMitigation} from './combatDamageMitigation';
+import {materialTokens,hasReviewedMonsterDamageDefense,type DamageSourceContext} from '../imports/monsterDamageDefenses';
+import {creatureSourceFacts} from '../../../data/compendium/creature-facts';
 import {planStrikeDamage} from './strikeDamage';
 
 const types=['acid','bludgeoning','cold','electricity','fire','force','mental','piercing','poison','slashing','sonic','spirit','vitality','void','bleed'] as const;
 const physical=['bludgeoning','piercing','slashing'];
-type Evidence={occurrence:string;type:string;value?:number;published?:true};
+type Evidence={occurrence:string;type:string;value?:number;published?:true;conditionalRow?:{type:string;value:number;exceptions:string[];doubleVs:string[]}};
 
 /** Authored simple numeric defenses have no external archive exceptions.
  * Require the actual spawned row and exercise the shared damage/HP owner,
@@ -18,9 +20,42 @@ export function authoredDefenseGreenlight(authored:EnemyStatblock,actor:Combatan
  // A published root's rows are the spawned placement's projected rows;
  // the census matches them by type and value rather than by occurrence.
  if(authored.compendiumId){
-  return defenseEvidence({...authored,immunities:actor.immunities,resistances:actor.resistances,weaknesses:actor.weaknesses},actor).map(e=>({...e,published:true}));
+  return [...defenseEvidence({...authored,immunities:actor.immunities,resistances:actor.resistances,weaknesses:actor.weaknesses},actor),...conditionalResistanceEvidence(authored,actor)].map(e=>({...e,published:true}));
  }
  return defenseEvidence(authored,actor);
+}
+/** Prove the existing reviewed conditional resistance owner against the
+ * exact archived row, including each exception and the doubled source case. */
+function conditionalResistanceEvidence(authored:EnemyStatblock,actor:Combatant):Evidence[]{
+ const root=actor.monsterSaveRoot;
+ if(!root||root.parentId!==authored.compendiumId||root.resistanceSuppressed||!hasReviewedMonsterDamageDefense(root.parentId))return [];
+ const rows=creatureSourceFacts[root.parentId]?.sourceDefenses.resistances??[];
+ if(rows.length!==1)return [];
+ const raw=rows[0] as {type?:unknown;value?:unknown;exceptions?:unknown;doubleVs?:unknown};
+ const {type,value}=raw;
+ if((type!=='physical'&&type!=='all-damage')||typeof value!=='number'||!Number.isSafeInteger(value)||value<=0||
+    !Array.isArray(raw.exceptions)||!raw.exceptions.every(v=>typeof v==='string')||!Array.isArray(raw.doubleVs)||
+    !raw.doubleVs.every(v=>v==='non-magical')||Object.keys(raw).some(k=>!['type','value','exceptions','doubleVs'].includes(k)))return [];
+ const exceptions=raw.exceptions as string[],doubleVs=raw.doubleVs as string[];
+ const controlled={...actor,monsterSaveRoot:{...root,resistanceSuppressed:true as const}};
+ const normal:DamageSourceContext={magical:true,ghostTouch:false,materials:[]};
+ const cases:{type:string;context:DamageSourceContext;delta:number}[]=[{type:'piercing',context:normal,delta:value},
+  {type:'piercing',context:{...normal,magical:false},delta:doubleVs.includes('non-magical')?value*2:value}];
+ if(type==='physical')cases.push({type:'fire',context:normal,delta:0});
+ for(const e of exceptions){
+  if(materialTokens.has(e))cases.push({type:'piercing',context:{...normal,materials:[e]},delta:0});
+  else if(e==='ghost-touch')cases.push({type:'piercing',context:{...normal,ghostTouch:true},delta:0});
+  else if(types.includes(e as typeof types[number]))cases.push({type:e,context:normal,delta:0});
+  else return [];
+ }
+ try{
+  for(const c of cases){
+   const hit=(a:Combatant)=>resolveCombatDamageMitigation([a],a,{targetId:a.id,rawDamage:Math.max(20,value*2+1),damageType:c.type,extra:{damageSource:c.context}});
+   const actual=hit(actor),control=hit(controlled);
+   if(control.total-actual.total!==c.delta||c.delta>0&&!actual.resistances.some(r=>r.type===type&&r.value===c.delta))return [];
+  }
+  return [{occurrence:'archive:resistances:0',type,value,conditionalRow:{type,value,exceptions,doubleVs}}];
+ }catch{return [];}
 }
 function defenseEvidence(authored:EnemyStatblock,actor:Combatant):Evidence[]{
  const evidence:Evidence[]=[];
@@ -31,6 +66,21 @@ function defenseEvidence(authored:EnemyStatblock,actor:Combatant):Evidence[]{
    if(Object.keys(row).some(k=>k!=='type'&&k!=='value')||!Number.isSafeInteger(value)||value<=0||
       live.filter(r=>r.type===type&&r.value===value).length!==1||
       rows.filter(r=>r.type===type).length!==1)continue;
+   // Material weaknesses are properties of the damage source, not a
+   // damage type. Compare a physical hit with/without the material and
+   // an unrelated energy packet, which must never inherit weapon material.
+   if(kind==='weaknesses'&&materialTokens.has(type)){
+    const hp=Math.max(actor.maxHp,100),original={...actor,tempHp:0,conditions:[],maxHp:hp,currentHp:hp};
+    const control={...original,weaknesses:live.filter(r=>r.type!==type||r.value!==value)};
+    const hit=(a:Combatant,t:string,materials:string[])=>applyCombatDamage([structuredClone(a)],{targetId:a.id,rawDamage:10,damageType:t,extra:{damageSource:{magical:false,ghostTouch:false,materials}}},a.id,()=>1);
+    try{
+     const affected=hit(original,'piercing',[type]),plain=hit(original,'piercing',[]),other=hit(original,'fire',[type]);
+     if(affected.damage-hit(control,'piercing',[type]).damage===value&&affected.mitigation?.weaknesses.some(w=>w.type===type&&w.value===value)&&
+       plain.damage===hit(control,'piercing',[]).damage&&other.damage===hit(control,'fire',[type]).damage&&
+       affected.state[0].currentHp===hp-affected.damage)evidence.push({occurrence:kind+':'+i,type,value});
+    }catch{/* missing material proof */}
+    continue;
+   }
    const matching=type==='physical'?physical:types.includes(type as typeof types[number])?[type]:[];
    if(!matching.length)continue;
    const unrelated=types.find(t=>!matching.includes(t))!;

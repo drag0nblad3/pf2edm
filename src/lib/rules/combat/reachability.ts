@@ -35,12 +35,13 @@ import { panacheSpeed } from '../integration/dedicationCombatEffects';
 import { hasCondition, getConditionValue } from './conditionState';
 import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint, diagonalSteps } from './gridGeometry';
 
+import {ownedMonsterFlySpeed} from '../integration/publishedMonsterSpeeds';
 import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
 
 /** Exact pinned Monster Core actor KgJq51AeYrENo3Db has land Speed 0
  * and fly Speed 50. Only acquired, source-verified actors receive it. */
 export function reviewedFlySpeed(actor:Combatant,nowSeconds?:number):number|undefined{
-  const base=hasReviewedWispImmunity(actor)?50:actor.alternateSpeeds?.fly??constructFlySpeed(actor)??ancestryFlight(actor)?.speed;
+  const base=ownedMonsterFlySpeed(actor)??(hasReviewedWispImmunity(actor)?50:actor.alternateSpeeds?.fly??constructFlySpeed(actor)??ancestryFlight(actor)?.speed);
   const granted=liveCompiledModifiers(actor,'base-fly-speed',undefined,{nowSeconds}).filter(m=>m.applicable!==false&&m.value>0).map(m=>m.value);
   const best=Math.max(base??0,timedConsumableFlySpeed(actor.conditions,actor.speedFt)??0,...granted);
   return best>0?best:undefined;

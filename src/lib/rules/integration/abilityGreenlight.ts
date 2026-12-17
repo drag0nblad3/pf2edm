@@ -1,3 +1,5 @@
+import {shadowStrikeLight,strikeDamageSource} from './strikeDamageSource';
+import {resolveCombatDamageMitigation} from './combatDamageMitigation';
 import {ownsSedacthyExploitWeakness,sedacthyExploitWeakness,sedacthySpeakerRoot} from './sedacthy';
 import {ALLY_REACTION_STRIKE_PREFIX,bindAllyReactionStrike,chooseAllyReactionStrike} from './allyReactionStrike';
 import {initializeCombatants} from '../combat/encounterInitialization';
@@ -427,6 +429,26 @@ function conditionRiderIssues(actor:Combatant,ability:EnemyAbility,encounter:Com
  }
  return [...issues];
 }
+/** The light-dependent damage-source owner is already used by native
+ * Strikes. Compare its ordinary dark and magical-light cases on this actor. */
+function magicalLightDefenseIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
+ if(actor.abilities?.filter(a=>a.name===ability.name&&a.description===ability.description).length!==1)return ['Exact light vulnerability unavailable'];
+ const target={...actor,x:3,y:1,zFt:0,conditions:[]};
+ const attacker={...probeTarget(actor,2,false),x:2,y:1,zFt:0,conditions:[]};
+ const enc={...arena(encounter).encounter,ambientLight:'dark' as const};
+ const tiles=new Map();
+ const lamp={id:'magic-light-probe',label:'Magical light',x:2,y:1,brightRadiusFt:10,dimRadiusFt:20,magical:true as const};
+ const weapon:WeaponAttack={id:'light-probe-weapon',name:'Steel sword',group:'other',attackBonus:5,damageDice:1,damageDie:6,damageBonus:0,damageType:'slashing',isRanged:false,reachFt:5,reload:0,traits:[],propertyRunes:[],potency:0,striking:0,damageSourceInventory:{materials:[],propertyRunesKnown:true}};
+ const fact=(lights:typeof lamp[])=>shadowStrikeLight(attacker,target,[attacker,target],enc,tiles,lights,[]);
+ const dark=fact([]),lit=fact([lamp]);
+ if(dark!==false||lit!==true)return ['Magical illumination source not established'];
+ const hit=(magicalLight:boolean)=>resolveCombatDamageMitigation([target,attacker],target,{targetId:target.id,rawDamage:20,damageType:'slashing',extra:{attackerId:attacker.id,damageSource:strikeDamageSource(attacker,weapon,{magicalLight,targetId:target.id})}});
+ try{
+  const plain=hit(dark),magical=hit(lit);
+  if(plain.total!==10||magical.total!==15||!plain.resistances.some(r=>r.type==='all-damage'&&r.value===10)||!magical.resistances.some(r=>r.type==='all-damage'&&r.value===5))return ['Magical light did not change native damage mitigation'];
+  return [];
+ }catch(e){return ['Light vulnerability probe failed: '+String(e).slice(0,120)];}
+}
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  const modifier=enemyModifierGreenlightIssues(actor,ability,encounter);
  if(modifier!==undefined)return modifier;
@@ -443,6 +465,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(key==='void-healing')return passiveVitalityGreenlightIssues(actor,ability,encounter);
  if(key==='bravery')return braveryGreenlightIssues(actor,ability,encounter);
  if(ability.name==="Bosun's Command")return commandIssues(actor,ability,encounter);
+ if(key==='light-vulnerability')return magicalLightDefenseIssues(actor,ability,encounter);
  if(key==='self-loathing')return willDefenseIssues(actor,ability);
  if(key==='vengeful-anger')return damageHistoryIssues(actor,ability,encounter);
  if(key==='exploit-weakness'&&actor.monsterSaveRoot?.parentId===sedacthySpeakerRoot)return conditionRiderIssues(actor,ability,encounter);

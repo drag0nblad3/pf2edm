@@ -1,20 +1,22 @@
 import type {Combatant,CombatEncounterData,ConditionInstance,EnemyStatblock} from '../../../types/pf2e';
 import type {StrikeGeometry} from './atomicStrike';
 import {getTargetVisibilityState} from '../combat/visibility';
-import {movementAllowanceFt} from '../combat/reachability';
+import {movementAllowanceFt,reviewedFlySpeed,reviewedHorizontalFlightCells} from '../combat/reachability';
 import {reviewedClimbSpeed} from '../combat/movementTraversal';
 import {reviewedSwimSpeed} from '../combat/waterMovement';
 import {publishedSenseSource,publishedSenseRange,publishedMotionSenseRange} from './publishedSenseSource';
 import {packSeekCandidates} from './packAnimalSeek';
 import {planStrikeDamage} from './strikeDamage';
 import {publishedPhysicalThrowBinding,publishedPhysicalThrowPlacementIssue} from './physicalWeaponModes';
-import {ownedMonsterClimbSpeed,ownedMonsterSwimSpeed} from './publishedMonsterSpeeds';
+import {reviewedCarriedThrowBinding} from './dockhandBottle';
+import {initialCombatantSnapshot,dispatchCombatAction,moveRequest} from './basicCombatActions';
+import {ownedMonsterClimbSpeed,ownedMonsterSwimSpeed,ownedMonsterFlySpeed} from './publishedMonsterSpeeds';
 
 /** Evidence for a published enemy's senses and alternate Speeds, by
  * execution of the shared owners on the production-spawned actor. Each probe
  * compares the actor with a control that lacks only the published fact; a
  * fact whose owner does not change the outcome earns no evidence. */
-export type PublishedEvidence={domain:'senses';occurrence:string;type:string}|{domain:'movement';type:string;value:number}|{domain:'secondary-damage';weaponId:string}|{domain:'physical-mode';itemId:string;meleeId:string;thrownId:string;quantity:number};
+export type PublishedEvidence={domain:'senses';occurrence:string;type:string}|{domain:'movement';type:string;value:number}|{domain:'secondary-damage';weaponId:string}|{domain:'physical-mode';itemId:string;meleeId:string;thrownId:string;quantity:number}|{domain:'carried-throw';itemId:string;thrownId:string;quantity:number};
 
 const probeTarget=(x:number,y:number,conditions:ConditionInstance[]=[]):Combatant=>({
  id:'published-greenlight-target',name:'Greenlight target',side:'pc',x,y,zFt:0,level:1,size:'Medium',traits:['humanoid'],
@@ -65,6 +67,24 @@ export function publishedEnemyGreenlight(authored:EnemyStatblock,actor:Combatant
    if(ok)evidence.push({domain:'senses',occurrence:'sense:'+i,type:sense.type});
   }catch{/* No proof for an unsupported sensory context. */}
  }
+ // Native horizontal flight is shared with all actor kinds. Source-bound
+ // ownership must supply the speed, and free-air movement must be available.
+ const fly=ownedMonsterFlySpeed(base);
+ if(fly!==undefined){
+  try{
+   const enc=arena(encounter,'bright'),speeds={...base.alternateSpeeds};delete speeds.fly;
+   const control={...base,alternateSpeeds:speeds,monsterSaveRoot:undefined};
+   const cells=reviewedHorizontalFlightCells(base,enc,new Map(),[base]),dest=[...cells.entries()].find(([k,v])=>k!=='0,0'&&v.cost>0);
+   if(reviewedFlySpeed(base)===fly&&reviewedFlySpeed(control)===undefined&&dest&&
+      !reviewedHorizontalFlightCells(control,enc,new Map(),[control]).size){
+    const a={...base,actionsRemaining:3,attacksThisTurn:0},[x,y]=dest[0].split(',').map(Number),tileMap=new Map();
+    const g={encounter:enc,tileMap,strike:{encounter:enc,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id}};
+    const run=dispatchCombatAction(initialCombatantSnapshot([a]),moveRequest('published-fly',a.id,'fly',x,y),0,g,{next:()=>0.5});
+    const moved=run.snapshot.state.find(c=>c.id===a.id);
+    if(run.route.route==='resolver'&&run.route.result.status==='completed'&&moved?.x===x&&moved.y===y&&moved.actionsRemaining===2)evidence.push({domain:'movement',type:'fly',value:fly});
+   }
+  }catch{/* unsupported context */}
+ }
  for(const mode of ['climb','swim'] as const){
   const value=(mode==='climb'?ownedMonsterClimbSpeed:ownedMonsterSwimSpeed)(base);
   if(value===undefined)continue;
@@ -80,6 +100,11 @@ export function publishedEnemyGreenlight(authored:EnemyStatblock,actor:Combatant
  if(binding?.meleeId&&!publishedPhysicalThrowPlacementIssue(actor,binding,encounter)){
   evidence.push({domain:'physical-mode',itemId:binding.itemId,meleeId:binding.meleeId,thrownId:binding.thrownId,quantity:binding.quantity});
  }
+ const carried=reviewedCarriedThrowBinding(actor);
+ if(carried&&!carried.explicitGrip&&!carried.meleeId)evidence.push({domain:'carried-throw',itemId:carried.itemId,thrownId:carried.thrownId,quantity:carried.quantity});
+ // Historical shared melee/thrown inventory still uses a stock receipt,
+ // and both native Strike modes must be proven (census checks the melee ID).
+ if(carried&&!carried.explicitGrip&&carried.meleeId)evidence.push({domain:'physical-mode',itemId:carried.itemId,meleeId:carried.meleeId,thrownId:carried.thrownId,quantity:carried.quantity});
  for(const w of base.weapons){
   const parts=w.damageComponents;
   if(parts?.length!==2||parts.some(p=>p.category)||w.attackEffects?.length||!/^1d\d+$/.test(parts[1].formula))continue;
