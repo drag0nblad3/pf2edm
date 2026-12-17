@@ -236,7 +236,7 @@ import {bosunCommandIssue,chooseBosunCommand} from '../src/lib/rules/integration
  assert.equal(chooseBosunCommand(bosun,[bosun,actor],clock,new Map()),undefined);
  assert.deepEqual(abilityGreenlightIssues(bosun,bosun.abilities!.find(a=>a.name==="Bosun's Command")!,enc),[]);
  const pike=publishedPhysicalThrowBinding(bosun);
- assert.ok(pike);
+ assert.ok(pike?.meleeId);
  assert.deepEqual(strikeGreenlightIssues(bosun,pike.thrownId,enc),[]);
  assert.deepEqual(strikeGreenlightIssues(bosun,pike.meleeId,enc),[]);
  for(const template of ['weak','elite'] as const){
