@@ -1,3 +1,4 @@
+import {applySaveFeatures} from '../src/lib/rules/combat/statistics';
 import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
 import assert from 'node:assert/strict';
 import './character-advancement-necromancer.cases';
@@ -270,6 +271,11 @@ console.log(JSON.stringify({kind:'native-advancement-readiness',scope,totalPubli
 {
  const owner=initializeCombatants([buildCharacterSheetFromDraft(createRecommendedDraft('Fighter',1))],
   {id:'class-passives',title:'Passives',subtitle:'Fixture',description:'Fixture',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,ambientLight:'bright',terrainTiles:[],pcSpawns:[{x:1,y:1}],enemies:[]},[]).find(c=>c.side==='pc')!;
+ const brave={...owner,level:3,hasBravery:true};
+ assert.equal(applySaveFeatures(brave,'will','success',{traits:['Fear']}),'criticalSuccess');
+ assert.equal(applySaveFeatures(brave,'reflex','success',{traits:['fear']}),'success');
+ assert.equal(applySaveFeatures(brave,'will','failure',{traits:['fear']}),'failure');
+ assert.equal(applySaveFeatures({...brave,hasBravery:false},'will','success',{traits:['fear']}),'success');
  const feat=(name:string,id:string,level:number)=>({id,name,publishedFeatSourceId:id,level,category:'Feature' as const,actions:'passive' as const,ruleStatus:'resolved' as const,summary:''});
  const weapon={...owner.weapons[0],id:'simple-test',weaponCategory:'simple' as const,group:'knife' as const,damageType:'piercing',damageDice:1,damageDie:4,damageBonus:0,traits:[],propertyRunes:[],striking:0 as const};
  const target={...owner,id:'class-target',side:'enemy' as const,x:2};
