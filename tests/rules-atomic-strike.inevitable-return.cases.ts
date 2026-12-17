@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
 import {buildCharacterSheetFromDraft,createRecommendedDraft} from '../src/lib/pf2eBuilderData';
 import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
-import {INEVITABLE_RETURN,deathPlacementPendingIssue} from '../src/lib/rules/integration/ownedDeathReaction';
+import {INEVITABLE_RETURN,deathPlacementOwners,deathPlacementPendingIssue} from '../src/lib/rules/integration/ownedDeathReaction';
 import {pendingCombatPrompt,combatPromptDecision} from '../src/lib/rules/integration/combatPrompt';
 import {hero,enemy,geometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 
@@ -27,6 +27,14 @@ assert.ok(pending.pending,JSON.stringify(pending.receipts));
 assert.equal(pending.state[1].currentHp,5);
 assert.equal(pending.pending.workingState[1].defeated,true);
 assert.equal(deathPlacementPendingIssue(pending),undefined);
+{
+ const candidates=(recipientId:string)=>deathPlacementOwners(init.state,pending.pending!.workingState,victim.id,'death-grant-scope',{
+  ...g.strike,regeneration:{encounterId:encounter.id,recipientTurnIndices:new Map([[recipientId,0]]),
+   grants:[{recipientId,sourceId:'fixture:regen',activation:'active',amount:5,deactivationTypes:['fire']}]}
+ });
+ assert.deepEqual(candidates(hero.id),[necro.id]);
+ assert.deepEqual(candidates(victim.id),[]);
+}
 const prompt=pendingCombatPrompt(pending)!;
 assert.equal(prompt.choices[0]?.actionId,INEVITABLE_RETURN);
 const noRoll={next:()=>{throw Error('Return must not reroll damage');}};
