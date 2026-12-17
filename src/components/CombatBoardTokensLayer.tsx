@@ -15,7 +15,7 @@ import { overTokenLiftPx } from '../lib/tabletopView';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {context:TacticalBoardViewContext;visualLights?:readonly MapLightSource[];richVfx?:boolean}) {
-  const { encounter, inspect, combatants, selectedTargetId, setSelectedTargetId, lightSources, tilePx, setInspectedTile, floatingTexts, movingUnits, vfxEvents, pendingSpellCast, activeCombatant, spellTargetingInfo, boardAim, multiSpellTargetIds, handleTileClick } = context;
+  const { encounter, inspect, combatants, selectedTargetId, setSelectedTargetId, lightSources, tilePx, setInspectedTile, floatingTexts, enemyBarks, movingUnits, vfxEvents, pendingSpellCast, activeCombatant, spellTargetingInfo, boardAim, multiSpellTargetIds, handleTileClick } = context;
   // A pending transaction owns its tentative position; no action input reads
   // this display projection. Keep the committed state untouched until receipt.
   const displayedCombatants=(context.combatantSnapshot.pending?.workingState??combatants).filter(c=>!c.mergedFamiliar);
@@ -139,6 +139,43 @@ export function CombatBoardTokensLayer({context,visualLights,richVfx=true}: {con
                   {ft.text}
                 </div>
               ))}
+
+              {/* Brief Shared-Language Hierarchical Enemy Combat Bark Speech Bubbles */}
+              {enemyBarks.map((bark) => {
+                const speaker = displayedCombatants.find((c) => c.id === bark.speakerId && !c.defeated);
+                const bx = speaker ? speaker.x : bark.x;
+                const by = speaker ? speaker.y : bark.y;
+                return (
+                  <div
+                    key={bark.id}
+                    style={{
+                      left: (bx + 0.5) * tilePx,
+                      top: Math.max(8, by * tilePx - 14),
+                    }}
+                    aria-live="polite"
+                    className="absolute z-[46] pointer-events-none -translate-x-1/2 -translate-y-full"
+                  >
+                    <div className="relative max-w-[220px] min-w-[130px] rounded-lg bg-[#0F172A]/95 border border-white/15 px-2.5 py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.65)] backdrop-blur-xs animate-enemy-bark">
+                      <div className="text-[10px] font-medium tracking-wide text-[#94A3B8] leading-tight">
+                        {bark.understoodByParty && bark.stance === 'advice'
+                          ? `${bark.language}`
+                          : `${bark.language} · ${bark.tone}`}
+                      </div>
+                      <div
+                        className={`mt-0.5 text-[11px] leading-snug ${
+                          bark.understoodByParty ? 'text-[#F1F5F9] font-medium' : 'text-[#CBD5E1] italic'
+                        }`}
+                      >
+                        {bark.understoodByParty ? `“${bark.displayText}”` : bark.displayText}
+                      </div>
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-1/2 -bottom-[5px] -translate-x-1/2 w-2.5 h-2.5 rotate-45 bg-[#0F172A]/95 border-r border-b border-white/15"
+                      />
+                    </div>
+                  </div>
+                );
+              })}
               </div>
   </>);
 }

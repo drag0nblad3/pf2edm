@@ -11,6 +11,8 @@ import { loadPinnedActions } from './CombatActionFilter';
 import type { CombatResultBanner, CombatVfxEvent } from './CombatVfxLayer';
 import { useTacticalCamera } from './useTacticalCamera';
 import type { useTacticalEncounterState } from './useTacticalEncounterState';
+import { createEnemyBattleMemory, recordPublicCombatObservation, syncEnemyMemoryFromReceipts, type EnemyBattleMemory, type PublicCombatObservation } from '../lib/rules/combat/enemyBattleMemory';
+import type { EnemySpeechBubble } from '../lib/rules/combat/enemyCombatBarks';
 
 type MapLayerMode = 'art_rules' | 'rules_high' | 'clean_art';
 type ActionTab = 'strikes' | 'move' | 'feats' | 'spells' | 'tactics' | 'log';
@@ -103,6 +105,43 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
 
   const bannerTimerRef = useRef<number | null>(null);
   const enemyStepDelayRef = useRef<number>(620);
+  const [enemyBattleMemory, setEnemyBattleMemory] = useState<EnemyBattleMemory>(() => createEnemyBattleMemory(storedCombatants));
+  const enemyBattleMemoryRef = useRef<EnemyBattleMemory>(enemyBattleMemory);
+  useEffect(() => {
+    enemyBattleMemoryRef.current = enemyBattleMemory;
+  }, [enemyBattleMemory]);
+  useEffect(() => {
+    setEnemyBattleMemory((prev) => {
+      const synced = syncEnemyMemoryFromReceipts(prev, combatantSnapshot.receipts, storedCombatants, tileMap);
+      enemyBattleMemoryRef.current = synced;
+      return synced;
+    });
+  }, [combatantSnapshot.receipts, storedCombatants, tileMap]);
+  const recordEnemyObservation = useCallback((observation: PublicCombatObservation) => {
+    setEnemyBattleMemory((prev) => {
+      const next = recordPublicCombatObservation(prev, observation, storedCombatants);
+      enemyBattleMemoryRef.current = next;
+      return next;
+    });
+  }, [storedCombatants]);
+
+  const [enemyBarks, setEnemyBarks] = useState<EnemySpeechBubble[]>([]);
+  const barkTimersRef = useRef<Map<string, number>>(new Map());
+  const emitEnemyBark = useCallback((bubble: EnemySpeechBubble) => {
+    setEnemyBarks((prev) => [...prev.filter((b) => b.speakerId !== bubble.speakerId), bubble]);
+    const existingTimer = barkTimersRef.current.get(bubble.speakerId);
+    if (existingTimer !== undefined) window.clearTimeout(existingTimer);
+    const ttl = Math.max(1200, bubble.expiresAtMs - bubble.createdAtMs);
+    const timer = window.setTimeout(() => {
+      setEnemyBarks((prev) => prev.filter((b) => b.id !== bubble.id));
+      barkTimersRef.current.delete(bubble.speakerId);
+    }, ttl);
+    barkTimersRef.current.set(bubble.speakerId, timer);
+  }, []);
+  useEffect(() => () => {
+    for (const timer of barkTimersRef.current.values()) window.clearTimeout(timer);
+    barkTimersRef.current.clear();
+  }, []);
 
   const [reactionQueue,setReactionQueue]=useState<PendingReaction[]>([]);
   const pendingReaction=reactionQueue[0]??null;
@@ -142,5 +181,6 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
     adjudicationNotes, setAdjudicationNotes, showAdjudicate, setShowAdjudicate, adjNote, setAdjNote,
     adjHpDelta, setAdjHpDelta, adjCondition, setAdjCondition, controlledUnitId, setControlledUnitId,
     recallSelection, setRecallSelection, recallModalTargetId, setRecallModalTargetId, battleOutcome, setBattleOutcome,
+    enemyBattleMemory, setEnemyBattleMemory, enemyBattleMemoryRef, recordEnemyObservation, enemyBarks, emitEnemyBark,
   };
 }

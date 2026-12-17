@@ -14,6 +14,11 @@ export interface CombatLogEntry {
   isSecret?: boolean;
   /** Behind-the-screen detail (raw roll, DC, true outcome). Shown only in DM Mode. */
   gmDetail?: string;
+  /** Enemy shared-language tactical bark metadata. */
+  isBark?: boolean;
+  barkLanguage?: string;
+  barkTone?: string;
+  barkUnderstood?: boolean;
 }
 
 export interface FloatingText {

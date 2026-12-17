@@ -720,8 +720,32 @@
   animation: vfxDiscoveryPing 1.9s ease-in-out infinite;
 }
 
+@keyframes enemyBarkFade {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  8% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  84% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.animate-enemy-bark {
+  animation: enemyBarkFade 2.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-combat-float,
+  .animate-enemy-bark,
   .vfx-banner-pop,
   .vfx-slash-arc,
   .vfx-projectile-fly,
