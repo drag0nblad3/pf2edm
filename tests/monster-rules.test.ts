@@ -63,6 +63,45 @@ import {authoredDefenseGreenlight} from '../src/lib/rules/integration/enemyDefen
  ]);
  assert.deepEqual(authoredDefenseGreenlight(placed,{...actor,resistances:[]}),[{occurrence:'weaknesses:0',type:'bludgeoning',value:3}]);
 }
+// Authored plain-string immunities: every facet (damage type, persistent
+// damage, condition, effect trait) is blocked by the shared owners.
+// Published enemy senses and Speeds: low-light vision, scent and a published
+// climb Speed are proven through the shared visibility, Seek and movement owners.
+import {LANTERN_ALLEY_AMBUSH_ENCOUNTER} from '../src/data/campaigns/starstone/sessionTwoEncounterPart01';
+import {publishedEnemyGreenlight} from '../src/lib/rules/integration/enemyPublishedGreenlight';
+{
+ const rat=initializeCombatants([],LANTERN_ALLEY_AMBUSH_ENCOUNTER,[]).find(c=>c.sourceEnemyId==='s2-alley-rat-1')!;
+ const ratPlacement=LANTERN_ALLEY_AMBUSH_ENCOUNTER.enemies.find(e=>e.id==='s2-alley-rat-1')!;
+ assert.deepEqual(publishedEnemyGreenlight(ratPlacement,rat,LANTERN_ALLEY_AMBUSH_ENCOUNTER),[
+  {domain:'senses',occurrence:'sense:0',type:'low-light-vision'},
+  {domain:'senses',occurrence:'sense:1',type:'scent'},
+  {domain:'movement',type:'climb',value:10},
+ ]);
+ assert.deepEqual(publishedEnemyGreenlight(ratPlacement,{...rat,monsterSaveRoot:undefined},LANTERN_ALLEY_AMBUSH_ENCOUNTER),[{domain:'senses',occurrence:'sense:0',type:'low-light-vision'}],'scent and climb need the owned source');
+}
+// Published Void Healing: shared HP transitions, vital spell polarity and the
+// native Heal/Harm physiology programs.
+import {SUNKEN_LANTERN_CLIMAX_ENCOUNTER as CELLAR_CLIMAX} from '../src/data/campaigns/starstone/sessionTwoEncounterPart02';
+import {passiveVitalityGreenlightIssues} from '../src/lib/rules/integration/passiveVitalityGreenlight';
+{
+ const skeleton=initializeCombatants([],CELLAR_CLIMAX,[]).find(c=>c.sourceEnemyId==='s2-cutthroat-skeleton')!;
+ const voidHealing=skeleton.abilities!.find(a=>a.name==='Void Healing')!;
+ assert.deepEqual(passiveVitalityGreenlightIssues(skeleton,voidHealing,CELLAR_CLIMAX),[]);
+ assert.notDeepEqual(passiveVitalityGreenlightIssues({...skeleton,voidHealing:false},voidHealing,CELLAR_CLIMAX),[]);
+}
+import {SUNKEN_LANTERN_CLIMAX_ENCOUNTER} from '../src/data/campaigns/starstone/sessionTwoEncounterPart02';
+{
+ const enc=SUNKEN_LANTERN_CLIMAX_ENCOUNTER,placed=enc.enemies.find(e=>e.id==='s2-vaelen-specter')!;
+ const actor=initializeCombatants([],enc,[]).find(c=>c.sourceEnemyId===placed.id)!;
+ const immunities=(a:Combatant)=>authoredDefenseGreenlight(placed,a).filter(e=>e.occurrence.startsWith('immunities'));
+ assert.deepEqual(immunities(actor),[
+  {occurrence:'immunities:0',type:'poison'},
+  {occurrence:'immunities:1',type:'disease'},
+  {occurrence:'immunities:2',type:'paralyzed'},
+ ]);
+ assert.deepEqual(immunities({...actor,immunities:['poison','disease']}),[{occurrence:'immunities:0',type:'poison'},{occurrence:'immunities:1',type:'disease'}]);
+ assert.deepEqual(authoredDefenseGreenlight({...placed,immunities:['precision']},{...actor,immunities:['precision']}).filter(e=>e.occurrence.startsWith('immunities')),[{occurrence:'immunities:0',type:'precision'}],'precision immunity prevents the precision packet');
+}
 
 
 import './monster-rules.standalone-throws.cases';
@@ -173,3 +212,17 @@ import './monster-rules.precise-surface-senses.cases';
 import './monster-rules.swim-together.cases';
 
 import './monster-rules.poison-tooth.cases';
+
+import {PUDDLES_DOCKS_ENCOUNTER} from '../src/data/campaigns/starstone/sessionOneEncounterPart02';
+import {strikeGreenlightIssues} from '../src/lib/rules/integration/strikeGreenlight';
+{
+ const enc=PUDDLES_DOCKS_ENCOUNTER,placed=enc.enemies.find(e=>e.id==='dock-bilge-grindylow')!;
+ const actor=initializeCombatants([],enc,[]).find(c=>c.sourceEnemyId===placed.id)!;
+ const evidence=publishedEnemyGreenlight(placed,actor,enc);
+ assert.ok(evidence.some(p=>p.domain==='movement'&&p.type==='swim'&&p.value===25));
+ const pair=evidence.find(p=>p.domain==='physical-mode');
+ assert.ok(pair);
+ if(pair.domain!=='physical-mode')throw Error('Missing carried spear');
+ assert.deepEqual(strikeGreenlightIssues(actor,pair.meleeId,enc),[]);
+ assert.deepEqual(strikeGreenlightIssues(actor,pair.thrownId,enc),[]);
+}

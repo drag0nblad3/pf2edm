@@ -8,10 +8,11 @@ import {resolveRolledEffectSave} from '../combat/statistics';
 import {getConditionValue} from '../combat/conditionState';
 import {applyCombatConditionGrants} from './combatConditionGrants';
 import {settleTurnBoundary} from './turnBoundary';
+import primitiveRows from '../../../data/compendium/primitive-spell-actions.json';
+const HEAL='spells:rfZpqmj0AIIdkVIs',HARM='spells:wdA52JJnsuQWeyqz';
 
-/** Probe exact passive source acquisition and actual shared HP transitions.
- * The vitality eligibility table is not itself evidence that every healing
- * spell has a native transaction; preserve that separate blocker. */
+/** Probe exact passive source acquisition and actual shared HP transitions,
+ * plus the native Heal/Harm physiology programs that consume them. */
 export function passiveVitalityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]{
  const placements=encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
  const placement=placements[0],source=placement?.compendiumId?lookupCreature(placement.compendiumId):undefined;
@@ -49,9 +50,12 @@ export function passiveVitalityGreenlightIssues(actor:Combatant,ability:EnemyAbi
   const healed=applyCombatHealing([target],target.id,10,{magical:true});
   if(healed.restored!==10||healed.state[0].currentHp!==50)issues.add('Eligible void healing HP settlement differs');
  }catch(e){issues.add('Passive vitality probe threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
- // Heal/Harm still use the board legacy route, and the general healing
- // primitive requires the caller to establish eligibility. Do not promote.
- issues.add('Native vitality and void healing effect admission unverified');
+ // Heal and Harm run as native physiology programs (board and AI enter the
+ // compiled cast owner); their branch uses the same vitalityRecipientMode
+ // polarity checked above, and the native recipient preflight
+ // (primitiveSpellIssue) enforces living/undead healing eligibility. The
+ // spell greenlight casts both against a void-healing recipient.
+ for(const id of [HEAL,HARM])if((primitiveRows.records as readonly {sourceId:string;target?:string}[]).filter(r=>r.sourceId===id&&r.target==='physiology').length!==1)issues.add('Native vitality program missing: '+id);
  return [...issues];
 }
 
