@@ -369,7 +369,10 @@ assert.deepEqual(ancestrySocialModifiers(nocturnal,'diplomacy','request',['human
 assert.deepEqual(ancestrySocialModifiers(nocturnal,'deception','lie',['animal']),[]);
 assert.deepEqual(ancestrySocialModifiers({...nocturnal,heritage:'Versatile Human'},'deception','lie',['humanoid']),[]);
 const woodcraft={...tracker,ancestry:'Elf',heritage:'Woodland Elf',feats:[{...classifyImportedFeat('Woodcraft','Ancestry',1),slot:'Ancestry Feat 1'}]};
+const wildGuide={...tracker,ancestry:'Leshy',heritage:'Leaf Leshy',level:1,feats:[{...classifyImportedFeat('Wilderness Born','Ancestry',1),slot:'Ancestry Feat 1'}]};
 const direction:ExplorationHotspot={...track,checkAction:'sense-direction',terrain:'forest',dc:17};
+assert.equal(authoredSkillModifiers({...direction,inSettlement:undefined},wildGuide,'survival').find(m=>m.source==='feats:uUPc3k9a6gExLOnN')?.value,1);
+assert.ok(!authoredSkillModifiers({...direction,inSettlement:true},wildGuide,'survival').some(m=>m.source==='feats:uUPc3k9a6gExLOnN'));
 for(const [h,pc,expected] of [[direction,woodcraft,'criticalSuccess'],[{...direction,terrain:'plains'},woodcraft,'success'],[direction,{...woodcraft,feats:[] as CharacterSheet['feats']},'success']] as const){
  const check=resolveExplorationCheck(h,[pc],'auto');assert.ok(check);
  assert.equal(resolveExplorationAttempt(h,check,()=>17-check.modifier)?.check?.degree,expected);
