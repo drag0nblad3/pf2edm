@@ -12,8 +12,9 @@ import {weaponParryRequest} from './weaponParryAction';
 import {wieldedParryWeapon} from '../traits/weaponParry';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
-import {strikeRequest,standRequest} from './basicCombatActions';
+import {strikeRequest,standRequest,shieldRequest} from './basicCombatActions';
 import type {EnemyDecision} from '../combat/enemyAI';
+import type {EnemyThirdActionKind} from '../combat/enemyTurnPlanner';
 import {equipmentRequest} from './basicCombatActions';
 import {enemyReloadRequest,ENEMY_REGRIP,enemyRegripWeapon} from './enemyEquipmentRecovery';
 import {enemyEscapeRequest} from './enemyEscape';
@@ -35,6 +36,35 @@ import {bosunCommandRequest} from './bosunCommand';
 import {pairedActivityRequest} from './basicCombatActions';
 import {reviewedWolfJaws,wolfKnockdownRequest} from './packAnimals';
 
+export type NativeEnemyThirdActionRequestBuilder = (
+  id: string,
+  actor: Combatant,
+  decision: EnemyDecision,
+) => ActionRequest | undefined;
+
+const thirdActionRequestBuilders = new Map<EnemyThirdActionKind, NativeEnemyThirdActionRequestBuilder>();
+
+/**
+ * Register a universal native ActionRequest builder for an enemy third-action
+ * hook kind (e.g. 'demoralize', 'feint', 'take-cover', 'hide', 'trip').
+ * Returns an unregister callback restoring any prior builder.
+ */
+export function registerNativeEnemyThirdActionRequest(
+  kind: EnemyThirdActionKind,
+  builder: NativeEnemyThirdActionRequestBuilder,
+): () => void {
+  const previous = thirdActionRequestBuilders.get(kind);
+  thirdActionRequestBuilders.set(kind, builder);
+  return () => {
+    if (previous) thirdActionRequestBuilders.set(kind, previous);
+    else thirdActionRequestBuilders.delete(kind);
+  };
+}
+
+export function hasNativeEnemyThirdActionRequest(kind: EnemyThirdActionKind): boolean {
+  return thirdActionRequestBuilders.has(kind);
+}
+
 /** Shared request construction for live enemy turns and executable census.
  * Unsupported decisions remain undefined; the caller owns geometry, native
  * admission, board feedback, and any explicitly permitted legacy fallback. */
@@ -43,6 +73,8 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
  switch(d.type){
   case 'strike':{if(!t||!d.weapon)return;const request=strikeRequest(id,actor.id,t,d.weapon.id);return d.groundLanding?{...request,choices:{...request.choices,groundLanding:{...d.groundLanding}}}:request;}
   case 'parry':return d.weapon&&wieldedParryWeapon(actor,d.weapon.id)?weaponParryRequest(id,actor.id,d.weapon.id):undefined;
+  case 'raise-shield':return shieldRequest(id,actor.id);
+  case 'third-action':return d.thirdAction?thirdActionRequestBuilders.get(d.thirdAction.kind)?.(id,actor,d):undefined;
   case 'scamper':return d.destX!==undefined&&d.destY!==undefined?monsterScamperRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'stand':return standRequest(id,actor.id);
   case 'escape':return enemyEscapeRequest(id,actor.id,d.escapeStride===true);

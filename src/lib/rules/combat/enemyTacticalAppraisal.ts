@@ -9,12 +9,14 @@ import type { Combatant, EnemyAbility, GridTile, SaveKey, WeaponAttack } from '.
 import {
   getActiveDirectivesForEnemy,
   getEffectiveFactsForEnemy,
+  getKnownHazardKeysForEnemy,
+  isEnemySquadRattled,
   type ActiveEnemyDirective,
   type EffectiveCombatantFacts,
   type EnemyBattleMemory,
 } from './enemyBattleMemory';
 import type { EnemyAIProfile } from './enemyCognition';
-import { creatureDistanceFt, withinCreatureReach } from './gridGeometry';
+import { creatureDistanceFt, tileKey, withinCreatureReach } from './gridGeometry';
 import { isFlankedBy } from './defensiveGeometry';
 import { meleeReachFt } from './sizeEffects';
 
@@ -30,7 +32,9 @@ export type TacticalInsightKind =
   | 'coordinate_flank'
   | 'protect_ally'
   | 'focus_healer'
-  | 'exploit_reach_advantage';
+  | 'exploit_reach_advantage'
+  | 'leader_down'
+  | 'use_cover_or_hazard';
 
 export interface TacticalInsight {
   kind: TacticalInsightKind;
@@ -113,6 +117,28 @@ export function tacticalWeights(profile: EnemyAIProfile): TacticalWeights {
         usesAssumedCues: true,
       };
   }
+}
+
+/**
+ * Tactical weights adjusted for live squad morale: if the squad's leader
+ * recently fell and no lieutenant has rallied them yet, allied coordination
+ * and area discipline briefly dip until the squad regroups.
+ */
+export function effectiveTacticalWeights(
+  profile: EnemyAIProfile,
+  memory: EnemyBattleMemory | undefined,
+  enemyId: string,
+  round?: number,
+): TacticalWeights {
+  const base = tacticalWeights(profile);
+  if (base.tier === 'mindless' || !isEnemySquadRattled(memory, enemyId, round)) {
+    return base;
+  }
+  return {
+    ...base,
+    areaDiscipline: base.areaDiscipline * 0.6,
+    allyCoordination: base.allyCoordination * 0.55,
+  };
 }
 
 function directiveStanceWeight(directive: ActiveEnemyDirective): number {
@@ -251,7 +277,7 @@ export function evaluateTargetTacticalBonus(
   candidateWeapons: readonly WeaponAttack[] = enemy.weapons,
   round?: number,
 ): { scoreDelta: number; insight?: TacticalInsight } {
-  const weights = tacticalWeights(profile);
+  const weights = effectiveTacticalWeights(profile, memory, enemy.id, round);
   if (weights.tier === 'mindless') return { scoreDelta: 0 };
 
   const facts = getEffectiveFactsForEnemy(memory, enemy.id, target);
@@ -401,7 +427,7 @@ export function evaluateAbilityTacticalScore(
   memory: EnemyBattleMemory | undefined,
   round?: number,
 ): { score: number; insight?: TacticalInsight } {
-  const weights = tacticalWeights(profile);
+  const weights = effectiveTacticalWeights(profile, memory, enemy.id, round);
   if (targets.length === 0) return { score: -Infinity };
 
   const saveType: SaveKey | undefined = ability.saveType ?? ability.spell?.saveType;
@@ -523,13 +549,16 @@ export interface DestinationTacticalParams {
   meleeWeapon: WeaponAttack | undefined;
   rangedWeapon: WeaponAttack | undefined;
   round?: number;
+  /** Optional path tile keys traversed to reach (cx, cy) so known team hazards along the route are penalized. */
+  pathKeys?: readonly string[];
+  hazardsDisabled?: boolean;
 }
 
 export function evaluateDestinationTacticalDelta(
   params: DestinationTacticalParams,
 ): { scoreDelta: number; insight?: TacticalInsight } {
-  const { enemy, cx, cy, cz, hostiles, allies, allCombatants, profile, memory, meleeWeapon, rangedWeapon, round } = params;
-  const weights = tacticalWeights(profile);
+  const { enemy, cx, cy, cz, nearestPc, hostiles, allies, allCombatants, tileMap, profile, memory, meleeWeapon, rangedWeapon, round, pathKeys, hazardsDisabled } = params;
+  const weights = effectiveTacticalWeights(profile, memory, enemy.id, round);
   if (weights.tier === 'mindless') return { scoreDelta: 0 };
 
   const virtualEnemy: Combatant = { ...enemy, x: cx, y: cy, zFt: cz };
@@ -681,6 +710,58 @@ export function evaluateDestinationTacticalDelta(
         scoreDelta += 14 * mult;
       }
     }
+  }
+
+  // 5. Team-placed & witnessed hazard awareness + low cover & elevation
+  const hazardAwareness =
+    weights.tier === 'instinctive' ? 0.35 : weights.tier === 'baseline_sapient' ? 0.9 : 1.0;
+  const knownHazards = getKnownHazardKeysForEnemy(memory, tileMap, hazardsDisabled);
+  if (knownHazards.size > 0 && hazardAwareness > 0) {
+    const destKey = tileKey(cx, cy);
+    if (knownHazards.has(destKey)) {
+      scoreDelta -= 65 * hazardAwareness;
+    }
+    if (pathKeys && pathKeys.length > 0) {
+      let crossed = 0;
+      for (const pk of pathKeys) {
+        if (pk !== destKey && knownHazards.has(pk)) crossed++;
+      }
+      if (crossed > 0) {
+        scoreDelta -= crossed * 45 * hazardAwareness;
+      }
+    }
+    // Tactical+ defenders gain a positioning bonus when anchoring behind a known team hazard
+    // so melee hostiles must cross or detour around the trap.
+    if (weights.usesAssumedCues && !knownHazards.has(destKey)) {
+      for (const hk of knownHazards) {
+        const [hx, hy] = hk.split(',').map(Number);
+        if (!Number.isFinite(hx) || !Number.isFinite(hy)) continue;
+        const hazDistToMe = Math.max(Math.abs(cx - hx), Math.abs(cy - hy)) * 5;
+        const hazDistToFoe = Math.max(Math.abs(nearestPc.x - hx), Math.abs(nearestPc.y - hy)) * 5;
+        const myDistToFoe = Math.max(Math.abs(cx - nearestPc.x), Math.abs(cy - nearestPc.y)) * 5;
+        if (hazDistToMe <= 10 && hazDistToFoe < myDistToFoe && hazDistToMe < myDistToFoe) {
+          scoreDelta += 8 * weights.reactionCaution;
+          break;
+        }
+      }
+    }
+  }
+
+  // Low-cover tiles & high ground against observed ranged/caster threats
+  const destTile = tileMap.get(tileKey(cx, cy));
+  const anyRangedOrCasterFoe = hostiles.some((h) => {
+    const f = getEffectiveFactsForEnemy(memory, enemy.id, h);
+    return f.observedRangedWeapon || f.assumedCaster;
+  });
+  if (destTile?.terrain === 'cover' && anyRangedOrCasterFoe) {
+    const coverBonus = (isFragileBackline ? 13 : 6) * Math.max(0.4, weights.reactionCaution);
+    scoreDelta += coverBonus;
+    if (tileMap.get(tileKey(enemy.x, enemy.y))?.terrain !== 'cover') {
+      consider({ kind: 'use_cover_or_hazard', priority: coverBonus });
+    }
+  }
+  if (isFragileBackline && cz > nearestPc.zFt) {
+    scoreDelta += Math.min(10, (cz - nearestPc.zFt) * 0.6) * weights.reactionCaution;
   }
 
   return { scoreDelta, insight };

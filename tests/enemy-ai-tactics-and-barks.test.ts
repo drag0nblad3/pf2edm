@@ -2,11 +2,16 @@ import assert from 'node:assert/strict';
 import {
   createEnemyBattleMemory,
   extractPublicVisualCues,
+  getActiveDirectivesForEnemy,
   getEffectiveFactsForEnemy,
+  getKnownHazardKeysForEnemy,
+  isEnemySquadRattled,
   recordPublicCombatObservation,
+  refreshEnemyCommandState,
   syncEnemyMemoryFromReceipts,
 } from '../src/lib/rules/combat/enemyBattleMemory';
 import {
+  effectiveTacticalWeights,
   enemyTacticalTier,
   evaluateAbilityTacticalScore,
   evaluateDestinationTacticalDelta,
@@ -19,11 +24,21 @@ import {
   computeDirectiveComplianceProbability,
   partyUnderstandsLanguage,
   selectEnemyCombatBark,
+  selectLeaderDownBark,
   sharedLanguages,
 } from '../src/lib/rules/combat/enemyCombatBarks';
 import { enemyAIProfile } from '../src/lib/rules/combat/enemyCognition';
 import { decideEnemyAction } from '../src/lib/rules/combat/enemyAI';
-import type { Combatant, CombatEncounterData, EnemyAbility, WeaponAttack } from '../src/types/pf2e';
+import {
+  listEnemyThirdActionHooks,
+  registerEnemyThirdActionHook,
+} from '../src/lib/rules/combat/enemyTurnPlanner';
+import {
+  hasNativeEnemyThirdActionRequest,
+  nativeEnemyDecisionRequest,
+  registerNativeEnemyThirdActionRequest,
+} from '../src/lib/rules/integration/enemyDecisionRequest';
+import type { Combatant, CombatEncounterData, EnemyAbility, GridTile, WeaponAttack } from '../src/types/pf2e';
 import type { TransactionReceipt } from '../src/lib/rules/core/transactions';
 
 const makeWeapon = (overrides: Partial<WeaponAttack>): WeaponAttack =>
@@ -619,4 +634,488 @@ const openEncounter = {
   assert.equal(bossOutcome?.accepted, false);
 }
 
-console.log('Enemy intelligence-scaled tactics, zero sheet-peeking, and shared-language hierarchical barks passed.');
+// 10. MULTI-ACTION 3-ACTION PLANNING: Step -> Ranged Strike, Debuff -> Strike, and 3rd-action Raise Shield / Step
+{
+  const fighter = makeActor('pc-rs-fighter', 5, 5, 'pc', {
+    name: 'Valeros',
+    weapons: [makeWeapon({ id: 'longsword', reachFt: 5 })],
+  });
+  const archer = makeActor('e-archer', 6, 5, 'enemy', {
+    name: 'Tactical Sniper',
+    intelligenceMod: 3,
+    tactics: 'ranged_skirmisher',
+    actionsRemaining: 3,
+    attacksThisTurn: 0,
+    weapons: [
+      makeWeapon({
+        id: 'shortbow',
+        name: 'Shortbow',
+        isRanged: true,
+        rangeIncrementFt: 60,
+        reload: 0,
+        loaded: true,
+        damageType: 'piercing',
+      }),
+    ],
+  });
+  let mem = createEnemyBattleMemory([fighter, archer]);
+  mem = recordPublicCombatObservation(
+    mem,
+    { kind: 'reaction_triggered', actorId: fighter.id, reactionType: 'reactive_strike', reachFt: 5, witnessIds: [archer.id] },
+    [fighter, archer],
+  );
+  const stepFirst = decideEnemyAction(
+    archer,
+    [fighter, archer],
+    openEncounter,
+    new Map(),
+    1,
+    [],
+    [],
+    undefined,
+    () => 0,
+    mem,
+  );
+  assert.equal(stepFirst.type, 'move', 'archer chooses movement first before firing');
+  assert.equal(stepFirst.moveMode, 'step', 'archer chooses native Step to escape witnessed Reactive Strike safely');
+  assert.ok(
+    Math.max(Math.abs((stepFirst.destX ?? 6) - fighter.x), Math.abs((stepFirst.destY ?? 5) - fighter.y)) >= 2,
+    'Step moves outside 5 ft reach before ranged Strikes',
+  );
+
+  // Debuff (1◆) -> Strike (1◆) -> Strike (1◆): planner orders Debuff BEFORE Strike for synergy
+  const hexer = makeActor('e-hexer', 6, 5, 'enemy', {
+    name: 'Hexblade Tactician',
+    intelligenceMod: 3,
+    actionsRemaining: 3,
+    attacksThisTurn: 0,
+    weapons: [makeWeapon({ id: 'rapier', name: 'Rapier', attackBonus: 11 })],
+    abilities: [
+      {
+        name: 'Rattling Glare',
+        type: 'debuff',
+        actions: 1,
+        rangeFt: 30,
+        saveType: 'will',
+        dc: 18,
+        conditionApplied: { name: 'Frightened', value: 1 },
+      } as EnemyAbility,
+    ],
+  });
+  const debuffFirst = decideEnemyAction(
+    hexer,
+    [fighter, hexer],
+    openEncounter,
+    new Map(),
+    1,
+    [],
+    [],
+    undefined,
+    () => 0,
+    createEnemyBattleMemory([fighter, hexer]),
+  );
+  assert.equal(debuffFirst.type, 'ability', 'sapient hexer opens with 1-action Debuff before Striking');
+  assert.equal(debuffFirst.targetId, fighter.id);
+
+  // 3rd-action discipline after 2 Strikes (MAP -10): shielded sapient frontliner raises shield natively
+  const shieldedGuard = makeActor('e-shield-guard', 6, 5, 'enemy', {
+    name: 'Shield Captain',
+    intelligenceMod: 2,
+    actionsRemaining: 1,
+    attacksThisTurn: 2,
+    shieldHeld: true,
+    shield: {
+      name: 'Steel Shield',
+      acBonus: 2,
+      hardness: 5,
+      maxHp: 20,
+      currentHp: 20,
+      raised: false,
+      broken: false,
+    },
+    weapons: [makeWeapon({ id: 'sword', attackBonus: 10 })],
+  });
+  const thirdActionShield = decideEnemyAction(
+    shieldedGuard,
+    [fighter, shieldedGuard],
+    openEncounter,
+    new Map(),
+    1,
+    [],
+    [],
+    undefined,
+    () => 0,
+    createEnemyBattleMemory([fighter, shieldedGuard]),
+  );
+  assert.equal(thirdActionShield.type, 'raise-shield', 'shielded sapient frontliner uses native Raise a Shield on MAP -10 3rd action');
+  const nativeShieldReq = nativeEnemyDecisionRequest('req-shield-1', shieldedGuard, thirdActionShield);
+  assert.equal(nativeShieldReq?.actionId, 'basic:raise-shield', 'raise-shield maps to universal native basic:raise-shield request');
+
+  // Unshielded flanked frontliner on 3rd action Steps out of flank instead of swinging at MAP -10
+  const flanker1 = makeActor('pc-f1', 5, 5, 'pc');
+  const flanker2 = makeActor('pc-f2', 7, 5, 'pc');
+  const flankedSoldier = makeActor('e-flanked', 6, 5, 'enemy', {
+    name: 'Cornered Mercenary',
+    intelligenceMod: 2,
+    actionsRemaining: 1,
+    attacksThisTurn: 2,
+    weapons: [makeWeapon({ id: 'shortsword', attackBonus: 9 })],
+  });
+  const stepOutOfFlank = decideEnemyAction(
+    flankedSoldier,
+    [flanker1, flanker2, flankedSoldier],
+    openEncounter,
+    new Map(),
+    1,
+    [],
+    [],
+    undefined,
+    () => 0,
+    createEnemyBattleMemory([flanker1, flanker2, flankedSoldier]),
+  );
+  assert.equal(stepOutOfFlank.type, 'move', 'flanked sapient frontliner repositions on 3rd action');
+  assert.equal(stepOutOfFlank.moveMode, 'step', 'breaks flank safely via native Step');
+
+  // Mindless creature does NOT use multi-action Raise Shield / Step planning
+  const zombieWithShield = makeActor('e-zombie', 6, 5, 'enemy', {
+    name: 'Shield Zombie',
+    intelligenceMod: -5,
+    traits: ['mindless', 'undead'],
+    actionsRemaining: 1,
+    attacksThisTurn: 2,
+    shieldHeld: true,
+    shield: {
+      name: 'Rotted Shield',
+      acBonus: 2,
+      hardness: 3,
+      maxHp: 12,
+      currentHp: 12,
+      raised: false,
+      broken: false,
+    },
+    weapons: [makeWeapon({ id: 'claw', attackBonus: 7 })],
+  });
+  const mindlessThird = decideEnemyAction(
+    zombieWithShield,
+    [fighter, zombieWithShield],
+    openEncounter,
+    new Map(),
+    1,
+    [],
+    [],
+    undefined,
+    () => 0,
+    createEnemyBattleMemory([fighter, zombieWithShield]),
+  );
+  assert.notEqual(mindlessThird.type, 'raise-shield', 'mindless creatures do not use sapient shield-raising third-action plans');
+}
+
+// 11. EXTENSIBLE THIRD-ACTION HOOKS: pending extension points stay inactive; registered native hooks plug into 3-action ordering
+{
+  const allHooks = listEnemyThirdActionHooks({ includeUnimplemented: true });
+  const implementedHooks = listEnemyThirdActionHooks({ includeUnimplemented: false });
+  assert.ok(implementedHooks.some((h) => h.kind === 'raise-shield'), 'builtin raise-shield hook is live');
+  assert.ok(implementedHooks.some((h) => h.kind === 'step'), 'builtin step hook is live');
+  for (const plannedKind of [
+    'demoralize',
+    'feint',
+    'take-cover',
+    'hide',
+    'seek',
+    'aid',
+    'trip',
+    'shove',
+    'grapple',
+    'disarm',
+    'recall-knowledge',
+    'battle-medicine',
+  ] as const) {
+    const slot = allHooks.find((h) => h.kind === plannedKind);
+    assert.ok(slot, `planned third-action hook slot exists for ${plannedKind}`);
+    assert.equal(slot?.implemented, false, `unfinished hook ${plannedKind} stays disabled until native handler lands`);
+  }
+
+  // Plugging in a future universal native setup hook (e.g. Demoralize) automatically orders it BEFORE Strikes
+  const unregisterHook = registerEnemyThirdActionHook({
+    id: 'test:demoralize',
+    kind: 'demoralize',
+    role: 'setup',
+    implemented: true,
+    minTier: 'baseline_sapient',
+    isEligible: (ctx) => ctx.actionsLeft >= 1,
+    propose: (ctx) => [
+      {
+        hookId: 'test:demoralize',
+        kind: 'demoralize',
+        role: 'setup',
+        decision: {
+          type: 'third-action',
+          targetId: ctx.nearestPc.id,
+          thirdActionHookId: 'test:demoralize',
+          thirdAction: { kind: 'demoralize', hookId: 'test:demoralize' },
+        },
+        cost: 1,
+        immediateScore: 16,
+        appliesDebuffToId: ctx.nearestPc.id,
+        preStrikeSynergyBonus: 7,
+      },
+    ],
+  });
+  const unregisterReq = registerNativeEnemyThirdActionRequest('demoralize', (id, actor, d) => ({
+    id,
+    actorId: actor.id,
+    actionId: 'skill:demoralize',
+    targetIds: d.targetId ? [d.targetId] : [],
+  }));
+
+  try {
+    assert.equal(hasNativeEnemyThirdActionRequest('demoralize'), true);
+    const pc = makeActor('pc-hook-target', 5, 5, 'pc');
+    const intimidator = makeActor('e-intimidator', 6, 5, 'enemy', {
+      name: 'Bandit Enforcer',
+      intelligenceMod: 2,
+      actionsRemaining: 3,
+      attacksThisTurn: 0,
+      weapons: [makeWeapon({ id: 'mace', attackBonus: 10 })],
+    });
+    const decision = decideEnemyAction(
+      intimidator,
+      [pc, intimidator],
+      openEncounter,
+      new Map(),
+      1,
+      [],
+      [],
+      undefined,
+      () => 0,
+      createEnemyBattleMemory([pc, intimidator]),
+    );
+    assert.equal(decision.type, 'third-action', 'registered setup third-action hook opens the 3-action sequence before Striking');
+    assert.equal(decision.thirdAction?.kind, 'demoralize');
+    const req = nativeEnemyDecisionRequest('req-demoralize-1', intimidator, decision);
+    assert.equal(req?.actionId, 'skill:demoralize', 'third-action decision resolves through registered universal native request builder');
+    assert.deepEqual(req?.targetIds, [pc.id]);
+  } finally {
+    unregisterHook();
+    unregisterReq();
+  }
+  assert.equal(hasNativeEnemyThirdActionRequest('demoralize'), false, 'unregister cleans up native request hook');
+}
+
+// 12. TEAM-PLACED HAZARD AWARENESS: defenders know their own encounter traps from Round 1 without revealing them to PCs
+{
+  const pc = makeActor('pc-advancing', 2, 5, 'pc');
+  const defender = makeActor('e-defender', 6, 5, 'enemy', {
+    name: 'Trapwise Sentry',
+    intelligenceMod: 2,
+    speedFt: 25,
+    actionsRemaining: 3,
+    weapons: [makeWeapon({ id: 'spear', reachFt: 5 })],
+  });
+  const mindless = makeActor('e-mindless-walker', 6, 5, 'enemy', {
+    name: 'Skeleton',
+    intelligenceMod: -5,
+    traits: ['mindless', 'undead'],
+    speedFt: 25,
+    actionsRemaining: 3,
+    weapons: [makeWeapon({ id: 'scimitar', reachFt: 5 })],
+  });
+
+  const hazardMap = new Map<string, GridTile>([
+    [
+      '5,5',
+      {
+        x: 5,
+        y: 5,
+        terrain: 'hazard',
+        hazardKind: 'trap',
+        hazardName: 'Hidden Pit Trap',
+      } as GridTile,
+    ],
+  ]);
+
+  // Zero receipts/triggers: team hazard is already known to defenders
+  const memActive = createEnemyBattleMemory([pc, defender], hazardMap, false);
+  assert.equal(getKnownHazardKeysForEnemy(memActive, hazardMap, false).has('5,5'), true, 'defenders know their own placed hazard from Round 1');
+  assert.equal(getKnownHazardKeysForEnemy(memActive, hazardMap, true).has('5,5'), false, 'disabled encounter hazards are ignored');
+
+  const hazardDelta = evaluateDestinationTacticalDelta({
+    enemy: defender,
+    cx: 5,
+    cy: 5,
+    cz: 0,
+    nearestPc: pc,
+    hostiles: [pc],
+    allies: [],
+    allCombatants: [pc, defender],
+    tileMap: hazardMap,
+    profile: enemyAIProfile(defender),
+    memory: memActive,
+    meleeWeapon: defender.weapons[0],
+    rangedWeapon: undefined,
+    round: 1,
+    pathKeys: ['6,5', '5,5'],
+    hazardsDisabled: false,
+  });
+  const safeSideDelta = evaluateDestinationTacticalDelta({
+    enemy: defender,
+    cx: 5,
+    cy: 4,
+    cz: 0,
+    nearestPc: pc,
+    hostiles: [pc],
+    allies: [],
+    allCombatants: [pc, defender],
+    tileMap: hazardMap,
+    profile: enemyAIProfile(defender),
+    memory: memActive,
+    meleeWeapon: defender.weapons[0],
+    rangedWeapon: undefined,
+    round: 1,
+    pathKeys: ['6,5', '5,4'],
+    hazardsDisabled: false,
+  });
+  assert.ok(hazardDelta.scoreDelta < safeSideDelta.scoreDelta - 20, 'sapient defender strongly penalizes stepping on its team hazard');
+
+  // When hazards are disabled, penalty vanishes
+  const disabledDelta = evaluateDestinationTacticalDelta({
+    enemy: defender,
+    cx: 5,
+    cy: 5,
+    cz: 0,
+    nearestPc: pc,
+    hostiles: [pc],
+    allies: [],
+    allCombatants: [pc, defender],
+    tileMap: hazardMap,
+    profile: enemyAIProfile(defender),
+    memory: createEnemyBattleMemory([pc, defender], hazardMap, true),
+    meleeWeapon: defender.weapons[0],
+    rangedWeapon: undefined,
+    round: 1,
+    pathKeys: ['6,5', '5,5'],
+    hazardsDisabled: true,
+  });
+  assert.ok(disabledDelta.scoreDelta > hazardDelta.scoreDelta + 20, 'disabled hazards no longer deter movement');
+
+  // Mindless creature does not avoid team hazards
+  const mindlessHazardDelta = evaluateDestinationTacticalDelta({
+    enemy: mindless,
+    cx: 5,
+    cy: 5,
+    cz: 0,
+    nearestPc: pc,
+    hostiles: [pc],
+    allies: [],
+    allCombatants: [pc, mindless],
+    tileMap: hazardMap,
+    profile: enemyAIProfile(mindless),
+    memory: memActive,
+    meleeWeapon: mindless.weapons[0],
+    rangedWeapon: undefined,
+    round: 1,
+    pathKeys: ['6,5', '5,5'],
+    hazardsDisabled: false,
+  });
+  assert.equal(mindlessHazardDelta.scoreDelta, 0, 'mindless enemies ignore team hazard avoidance');
+}
+
+// 13. CHAIN-OF-COMMAND MORALE: dropping the leader cancels orders, rattles subordinates, and triggers one leader_down bark
+{
+  const boss = makeActor('e-cmd-boss', 4, 5, 'enemy', {
+    name: 'Captain Vex',
+    level: 6,
+    intelligenceMod: 3,
+    languages: ['Thalassic'],
+  });
+  const lieutenant = makeActor('e-cmd-lt', 5, 5, 'enemy', {
+    name: 'First Mate Korr',
+    level: 4,
+    intelligenceMod: 2,
+    languages: ['Thalassic'],
+  });
+  const grunt = makeActor('e-cmd-grunt', 5, 6, 'enemy', {
+    name: 'Deckhand',
+    level: 1,
+    intelligenceMod: 0,
+    languages: ['Thalassic'],
+  });
+  const pc = makeActor('pc-cmd-hero', 7, 5, 'pc', {
+    name: 'Valeros',
+    languages: ['Common'],
+  });
+
+  // Round 1: Boss is commander and issues an order to focus Valeros
+  let mem = createEnemyBattleMemory([boss, lieutenant, grunt, pc]);
+  assert.equal(mem.commandState.activeLeaderId, boss.id);
+  const bossOrder = selectEnemyCombatBark({
+    speaker: boss,
+    profile: enemyAIProfile(boss),
+    insight: { kind: 'focus_healer', targetId: pc.id, priority: 10 },
+    combatants: [boss, lieutenant, grunt, pc],
+    memory: mem,
+    round: 1,
+    nowMs: 1000,
+    random: () => 0.1,
+  });
+  assert.ok(bossOrder);
+  mem = bossOrder.updatedMemory;
+  assert.ok(getActiveDirectivesForEnemy(mem, grunt.id, 1).length > 0, 'grunt holds boss directive before boss falls');
+
+  // Round 2: Boss is defeated -> directives from boss cleared, squad is rattled, leader_down bark fires ONCE
+  const defeatedBoss = { ...boss, currentHp: 0, defeated: true };
+  mem = refreshEnemyCommandState(mem, [defeatedBoss, lieutenant, grunt, pc], 2);
+  assert.equal(getActiveDirectivesForEnemy(mem, grunt.id, 2).length, 0, 'fallen commander directives are cancelled');
+  assert.equal(isEnemySquadRattled(mem, grunt.id, 2), true, 'surviving subordinate is rattled after commander falls');
+  assert.equal(mem.commandState.activeLeaderId, lieutenant.id, 'highest-level surviving sapient lieutenant assumes command');
+
+  // Rattled squad has dampened coordination weights
+  const normalWeights = tacticalWeights(enemyAIProfile(grunt));
+  const rattledWeights = effectiveTacticalWeights(enemyAIProfile(grunt), mem, grunt.id, 2);
+  assert.ok(rattledWeights.allyCoordination < normalWeights.allyCoordination, 'rattled subordinates have lower allyCoordination');
+
+  // One-time language-gated leader_down bark (party only speaks Common -> obscured Thalassic alarmed bark)
+  const downBark1 = selectLeaderDownBark({
+    speaker: grunt,
+    profile: enemyAIProfile(grunt),
+    combatants: [defeatedBoss, lieutenant, grunt, pc],
+    memory: mem,
+    round: 2,
+    nowMs: 2000,
+  });
+  assert.ok(downBark1, 'first surviving sapient speaker calls out commander falling');
+  assert.equal(downBark1.bubble.language, 'Thalassic');
+  assert.equal(downBark1.bubble.understoodByParty, false, 'leader_down bark obeys party language visibility');
+  assert.equal(downBark1.bubble.tone, 'Alarmed');
+
+  // Second speaker does NOT repeat the same leader_down alert
+  const downBark2 = selectLeaderDownBark({
+    speaker: lieutenant,
+    profile: enemyAIProfile(lieutenant),
+    combatants: [defeatedBoss, lieutenant, grunt, pc],
+    memory: downBark1.updatedMemory,
+    round: 2,
+    nowMs: 2200,
+  });
+  assert.equal(downBark2, undefined, 'leader_down alert fires only once per fallen leader');
+
+  // Surviving lieutenant rallies the grunt with a fresh order -> clears rattled state for that listener
+  const rallyOrder = selectEnemyCombatBark({
+    speaker: lieutenant,
+    profile: enemyAIProfile(lieutenant),
+    insight: { kind: 'coordinate_flank', targetId: pc.id, priority: 10 },
+    combatants: [defeatedBoss, lieutenant, grunt, pc],
+    memory: downBark1.updatedMemory,
+    round: 2,
+    nowMs: 2400,
+    random: () => 0.1,
+  });
+  assert.ok(rallyOrder);
+  assert.equal(
+    isEnemySquadRattled(rallyOrder.updatedMemory, grunt.id, 2),
+    false,
+    'accepted rallying order from surviving lieutenant clears rattled morale state',
+  );
+}
+
+console.log('Enemy intelligence-scaled tactics, 3-action planning, third-action hooks, team hazards, and command morale passed.');

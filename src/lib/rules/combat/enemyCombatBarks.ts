@@ -21,6 +21,8 @@
 import type { Combatant, CombatLogEntry, SaveKey } from '../../../types/pf2e';
 import { cannotAct, hasCondition } from './conditionState';
 import {
+  getPendingLeaderDownAlert,
+  markLeaderDownAlerted,
   recordEnemyDirective,
   relaySharedLanguageMemory,
   type ActiveEnemyDirective,
@@ -345,6 +347,18 @@ function barkScriptForInsight(
           spokenText: `Hold polearm distance on ${targetName} — keep your line!`,
           obscuredText: `Barks a disciplined spacing command against ${targetName}.`,
         };
+      case 'leader_down':
+        return {
+          tone: 'Command',
+          spokenText: `${targetName} is down — I'm taking command, hold the line!`,
+          obscuredText: `Shouts a fierce rallying command after ${targetName} falls.`,
+        };
+      case 'use_cover_or_hazard':
+        return {
+          tone: 'Command',
+          spokenText: `Use the cover and watch our traps — make them come to us!`,
+          obscuredText: 'Signals subordinates sharply toward cover and defensive ground.',
+        };
     }
   }
 
@@ -409,6 +423,18 @@ function barkScriptForInsight(
           tone: 'Suggestion',
           spokenText: `${allyName}, maybe keep ${targetName} at reach?`,
           obscuredText: `Offers a cautious spacing gesture toward ${targetName}.`,
+        };
+      case 'leader_down':
+        return {
+          tone: 'Alarmed',
+          spokenText: `${allyName}, ${targetName} just went down — what do we do?!`,
+          obscuredText: `Calls out in alarm toward ${allyName} as ${targetName} falls.`,
+        };
+      case 'use_cover_or_hazard':
+        return {
+          tone: 'Suggestion',
+          spokenText: `${allyName}, should we fall back behind cover?`,
+          obscuredText: 'Gestures anxiously toward nearby cover.',
         };
     }
   }
@@ -481,6 +507,18 @@ function barkScriptForInsight(
         tone: 'Measured advice',
         spokenText: `Keep ${targetName} at polearm length — don't step inside their guard!`,
         obscuredText: `Calls out calm spacing advice while holding reach against ${targetName}.`,
+      };
+    case 'leader_down':
+      return {
+        tone: 'Alarmed',
+        spokenText: `${targetName} is down — keep your heads and hold together!`,
+        obscuredText: `Calls out an alarmed warning as ${targetName} collapses.`,
+      };
+    case 'use_cover_or_hazard':
+      return {
+        tone: 'Tactical advice',
+        spokenText: `Take cover and mind our traps — make them cross open ground!`,
+        obscuredText: 'Motions allies toward cover while eyeing the floor ahead.',
       };
   }
 }
@@ -660,5 +698,29 @@ export function selectEnemyCombatBark(params: SelectEnemyBarkParams): EnemyBarkR
     listenerIds,
     listenerOutcomes,
     updatedMemory,
+  };
+}
+
+/**
+ * Emit a single one-time alarmed/rally bark when a squad's active commander
+ * drops, shared across a common language with surviving allies.
+ */
+export function selectLeaderDownBark(
+  params: Omit<SelectEnemyBarkParams, 'insight'>,
+): EnemyBarkResult | undefined {
+  const pending = getPendingLeaderDownAlert(params.memory, params.combatants);
+  if (!pending) return undefined;
+  const result = selectEnemyCombatBark({
+    ...params,
+    insight: {
+      kind: 'leader_down',
+      targetId: pending.leaderId,
+      priority: 30,
+    },
+  });
+  if (!result) return undefined;
+  return {
+    ...result,
+    updatedMemory: markLeaderDownAlerted(result.updatedMemory, pending.leaderId),
   };
 }

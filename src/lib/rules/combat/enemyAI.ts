@@ -73,15 +73,16 @@ import {
   tacticalWeights,
   type TacticalInsight,
 } from './enemyTacticalAppraisal';
+import { planEnemyTurnAction, type EnemyThirdActionKind } from './enemyTurnPlanner';
 
 export interface EnemyDecision {
   swimTogether?:SwimTogetherSelection;
   rush?:RushSelection;
-  type: 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'steal-shadow' | 'wriggling-rush' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'jet' | 'feed' | 'go-dark' | 'end';
+  type: 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'steal-shadow' | 'wriggling-rush' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'jet' | 'feed' | 'go-dark' | 'end';
   strikeSeries?:StrikeSeriesSelection;
   followup?: 'grab'|'knockdown';
   radialDirection?:'away'|'toward';
-  moveMode?:'stride'|'crawl'|'swim';
+  moveMode?:'stride'|'step'|'crawl'|'swim';
   targetId?: string;
   destX?: number;
   destY?: number;
@@ -95,6 +96,14 @@ export interface EnemyDecision {
   commandMode?:BosunCommandMode;
   crateThrow?:CrateThrow;
   pounce?:PounceSelection;
+  /** Identifier of the third-action hook that proposed this decision, if any. */
+  thirdActionHookId?: string;
+  /** Payload for future universal native third-action hooks routed through nativeEnemyDecisionRequest. */
+  thirdAction?: {
+    kind: EnemyThirdActionKind;
+    hookId: string;
+    choices?: Record<string, unknown>;
+  };
   /** Public-information tactical rationale (used for shared-language combat barks). */
   tacticalInsight?: TacticalInsight;
 }
@@ -233,6 +242,93 @@ export function decideEnemyAction(
     const target=enemyMendingTargets(enemy,ab,allCombatants,tileMap)[0];
     if(target&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,target.id))return {type:'ability',abilityIndex:i,targetId:target.id};
   }
+
+  const meleeWeapons = enemy.weapons.filter(w => !w.isRanged&&carriedMeleeReady(enemy,w)&&!publishedPhysicalWeaponIssue(enemy,w)).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt || (b.damageDice*(b.damageDie+1)/2+b.damageBonus)-(a.damageDice*(a.damageDie+1)/2+a.damageBonus));
+  const meleeWeapon = meleeWeapons[0];
+  const rangeFor=(w:WeaponAttack,n=6)=>rangedStrikeLimitFt(w,strikeRangeIncrement(enemy,w),n);
+  const rangedWeapon = enemy.weapons.find(w=>w.isRanged&&!isReviewedThrownWeaponId(w.id)&&w.id!==GUARD_CROSSBOW_ID&&!isPublishedReloadWeaponId(w.id)&&rangeFor(w)>0);
+  const rangedNeedsReload = Boolean(rangedWeapon?.reload && rangedWeapon.loaded===false);
+  const reloadReady=()=>rangedWeapon&&canEnemyReload(allCombatants,enemy,rangedWeapon,nativeGeometry);
+  const rangedMaxRangeFt=rangedWeapon?rangeFor(rangedWeapon):0;
+  const rangedPreferredFt=rangedWeapon?Math.min(rangedMaxRangeFt,rangeFor(rangedWeapon,2)):0;
+  const preferredSpacingFt = Math.min(30,rangedPreferredFt);
+  const hazardsDisabled = Boolean(nativeGeometry?.movementConsequences?.hazardsDisabled);
+
+  // Sapient multi-action 3-action turn planner:
+  // Preserves bespoke reviewed creature activities, bespoke finite/crossbow/bottle
+  // ranged weapons (when no melee target is in reach), and bespoke movement, while
+  // letting sapient enemies evaluate ordered 1-, 2-, and 3-action combinations
+  // across abilities, Strikes, Reload, native Step, native Raise a Shield, and
+  // registered third-action hooks.
+  if (profile.sentience === 'sapient') {
+    const nativeActivityAvailable = !nativeGeometry || !!nativeGeometry.strike;
+    const hasBespokeActivity = Boolean(
+      (nativeActivityAvailable && !nativeGeometry?.strike?.regeneration?.grants.length && chooseHeftCrate(enemy, allCombatants, encounter, tileMap, nativeGeometry)) ||
+      (nativeActivityAvailable && round !== undefined && enemy.actionsRemaining >= 2 && enemy.attacksThisTurn === 0 && distToNearest > 5 && !dockhandSwigIssue(enemy, allCombatants, { encounterId: encounter.id, round }, tileMap, nativeGeometry)) ||
+      (nativeActivityAvailable && round !== undefined && chooseBosunCommand(enemy, allCombatants, { encounterId: encounter.id, round }, tileMap)) ||
+      (nativeActivityAvailable && reviewedBosunPike(enemy) && enemy.actionsRemaining >= 2 && enemy.attacksThisTurn === 0 && sortedByDist.some((pc) => withinCreatureReach(enemy, pc, meleeReachFt(enemy, reviewedBosunPike(enemy)!)) && !checkCreatureLine(enemy, pc, tileMap, meleeReachFt(enemy, reviewedBosunPike(enemy)!), true).blocked)) ||
+      (nativeGeometry?.strike && (!canAttack || (enemy.actionsRemaining === 1 && distToNearest <= 20)) && (chooseDrench(enemy, allCombatants, nativeGeometry.strike) || chooseAnimalShield(enemy, allCombatants, nativeGeometry.strike) || chooseClockworkDefense(enemy, allCombatants, nativeGeometry.strike))) ||
+      (nativeGeometry && chooseAstralPounce(enemy, allCombatants, nearestPc, nativeGeometry)) ||
+      enemy.weapons.some((w) => reviewedSedacthyJaws(enemy, w) && enemy.attacksThisTurn === 0 && sortedByDist.some((pc) => creatureDistanceFt(enemy, pc) <= meleeReachFt(enemy, w) && !checkCreatureLine(enemy, pc, tileMap).blocked && !pc.immunities?.some((i) => i.toLowerCase() === 'bleed') && !pc.conditions.some((c) => c.name === 'Persistent Damage' && c.damageType === 'bleed'))),
+    );
+    const hasMeleeInReach =
+      canAttack &&
+      meleeWeapons.length > 0 &&
+      sortedByDist.some(
+        (pc) =>
+          meleeWeapons.some((w) => withinCreatureReach(enemy, pc, meleeReachFt(enemy, w))) &&
+          !checkCreatureLine(enemy, pc, tileMap).blocked,
+      );
+    const hasBespokeRangedOutsideMelee =
+      !hasMeleeInReach &&
+      round !== undefined &&
+      canAttack &&
+      Boolean(
+        (enemy.weapons.some((w) => isPublishedReloadWeaponId(w.id)) && nativeGeometry?.strike && !npcRangedThreat(enemy, allCombatants, tileMap)) ||
+        (reviewedGuardCrossbow(enemy) && !npcRangedThreat(enemy, allCombatants, tileMap)) ||
+        (reviewedCarriedThrow(enemy) && !bottleRangedWindowUnsupported(enemy, allCombatants, tileMap)),
+      );
+
+    if (!hasBespokeActivity && !hasBespokeRangedOutsideMelee && !cavalryMount(enemy, allCombatants)) {
+      const planned = planEnemyTurnAction({
+        enemy,
+        allCombatants,
+        livePcs,
+        allies,
+        encounter,
+        tileMap,
+        profile,
+        round,
+        lightSources,
+        darknessZones,
+        nativeGeometry,
+        meleeWeapons,
+        rangedWeapon,
+        rangedPreferredFt,
+        rangedMaxRangeFt,
+        preferredSpacingFt,
+        battleMemory,
+        random,
+        hazardsDisabled,
+      });
+      if (planned) {
+        if (planned.type === 'move' || planned.type === 'fly') {
+          // Let bespoke movement activities take precedence over generic Stride/Fly when available.
+          const { reachable: bespokeReachable } = enemyMovementCells(enemy, encounter, tileMap, allCombatants);
+          const hasBespokeMove = Boolean(
+            (nativeGeometry?.strike && chooseWrigglingRush(enemy, allCombatants, nearestPc, nativeGeometry)) ||
+            (nativeGeometry && chooseSwimTogether(enemy, allCombatants, nearestPc, nativeGeometry)) ||
+            (nativeGeometry?.strike && chooseJet(enemy, allCombatants, nativeGeometry.strike, nearestPc, bespokeReachable)) ||
+            (round !== undefined && chooseAstralBlink(enemy, allCombatants, { encounter, tileMap, lightSources, darknessZones, round }, nearestPc, bespokeReachable)),
+          );
+          if (!hasBespokeMove) return planned;
+        } else {
+          return planned;
+        }
+      }
+    }
+  }
+
   // Affordable, in-range abilities (Intelligence-scaled save, damage-type, and AoE selection).
   if (enemy.abilities && enemy.abilities.length > 0 && enemy.attacksThisTurn === 0) {
     let bestAbility: { abilityIndex: number; targetId?: string; score: number; insight?: TacticalInsight } | undefined;
@@ -290,16 +386,6 @@ export function decideEnemyAction(
       return {type:'ability',abilityIndex:bestAbility.abilityIndex,targetId:bestAbility.targetId,...(bestAbility.insight?{tacticalInsight:bestAbility.insight}:{})};
     }
   }
-
-  const meleeWeapons = enemy.weapons.filter(w => !w.isRanged&&carriedMeleeReady(enemy,w)&&!publishedPhysicalWeaponIssue(enemy,w)).sort((a,b) => b.attackBonus-a.attackBonus || b.reachFt-a.reachFt || (b.damageDice*(b.damageDie+1)/2+b.damageBonus)-(a.damageDice*(a.damageDie+1)/2+a.damageBonus));
-  const meleeWeapon = meleeWeapons[0];
-  const rangeFor=(w:WeaponAttack,n=6)=>rangedStrikeLimitFt(w,strikeRangeIncrement(enemy,w),n);
-  const rangedWeapon = enemy.weapons.find(w=>w.isRanged&&!isReviewedThrownWeaponId(w.id)&&w.id!==GUARD_CROSSBOW_ID&&!isPublishedReloadWeaponId(w.id)&&rangeFor(w)>0);
-  const rangedNeedsReload = Boolean(rangedWeapon?.reload && rangedWeapon.loaded===false);
-  const reloadReady=()=>rangedWeapon&&canEnemyReload(allCombatants,enemy,rangedWeapon,nativeGeometry);
-  const rangedMaxRangeFt=rangedWeapon?rangeFor(rangedWeapon):0;
-  const rangedPreferredFt=rangedWeapon?Math.min(rangedMaxRangeFt,rangeFor(rangedWeapon,2)):0;
-  const preferredSpacingFt = Math.min(30,rangedPreferredFt);
 
   const threatenedByWitnessedReaction =
     weights.reactionCaution >= 0.7 &&
@@ -462,7 +548,8 @@ export function decideEnemyAction(
   if(blink)return {type:'astral-blink',destX:blink.x,destY:blink.y};
   const destInsights=new Map<string,TacticalInsight|undefined>();
   const destination=chooseEnemyMovementDestination(enemy,nearestPc,allCombatants,tileMap,reachable,meleeWeapon,rangedWeapon,preferredSpacingFt,distToNearest,profile,(cx,cy,cz)=>{
-    const evalResult=evaluateDestinationTacticalDelta({enemy,cx,cy,cz,nearestPc,hostiles:livePcs,allies,allCombatants,tileMap,profile,memory:battleMemory,meleeWeapon,rangedWeapon,round});
+    const routePath=(reachable.get(tileKey(cx,cy)) as { path?: string[] } | undefined)?.path;
+    const evalResult=evaluateDestinationTacticalDelta({enemy,cx,cy,cz,nearestPc,hostiles:livePcs,allies,allCombatants,tileMap,profile,memory:battleMemory,meleeWeapon,rangedWeapon,round,pathKeys:routePath,hazardsDisabled});
     destInsights.set(tileKey(cx,cy),evalResult.insight);
     return evalResult.scoreDelta;
   });

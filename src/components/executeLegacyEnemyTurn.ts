@@ -79,7 +79,8 @@ import {
   vfxColorForDamageType,
 } from './CombatVfxLayer';
 import { enemyAIProfile } from '../lib/rules/combat/enemyCognition';
-import { selectEnemyCombatBark } from '../lib/rules/combat/enemyCombatBarks';
+import { refreshEnemyCommandState } from '../lib/rules/combat/enemyBattleMemory';
+import { selectEnemyCombatBark, selectLeaderDownBark } from '../lib/rules/combat/enemyCombatBarks';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 type Ports = Pick<TacticalBoardViewContext,"combatantSnapshot"|"encounter"|"restored"|"storedCombatants"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"resolverPending"|"combatants"|"round"|"moveMode"|"lightSources"|"darknessZones"|"focusActionAndReturn"|"enemyStepDelayRef"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"battleOutcome"|"checkpointBlocked"|"activeCombatant"|"pushLog"|"canStand"|"stand"|"boardStrikeGeometry"|"dispatchBoardTransaction"|"dispatchGroundMove"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"triggerUnitSlide"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"triggerReactiveStrikes"|"runCounterSaveBatch"|"executeStrike"|"retch"|"handleEndTurn"|"enemyBattleMemoryRef"|"setEnemyBattleMemory"|"emitEnemyBark">&{tryNativeMonsterAbility:()=>boolean};
@@ -106,11 +107,29 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if(wipe&&dispatchBoardTransaction(conditionInteractRequest('board:enemy-wipe:'+(++pilotSequence.current),activeCombatant.id,wipe.applicationId!),freeGeometry))return;
     if(ports.tryNativeMonsterAbility())return;
     const enemyGeometry=enemyPickupGeometry(combatantSnapshot,activeCombatant,boardStrikeGeometry());
+    const refreshedMemory = refreshEnemyCommandState(enemyBattleMemoryRef.current, combatants, round);
+    if (refreshedMemory !== enemyBattleMemoryRef.current) {
+      enemyBattleMemoryRef.current = refreshedMemory;
+      setEnemyBattleMemory(refreshedMemory);
+    }
     const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,{...enemyGeometry,strike:enemyGeometry.strike&&{...enemyGeometry.strike,immediateFollowupHit:immediateNativeFollowupHit(combatantSnapshot)}},Math.random,enemyBattleMemoryRef.current);
-    if (decision.type !== 'end' && decision.tacticalInsight) {
+    const activeProfile = enemyAIProfile(activeCombatant, encounter.enemyDifficulty);
+    const leaderDownBark = selectLeaderDownBark({
+      speaker: activeCombatant,
+      profile: activeProfile,
+      combatants,
+      memory: enemyBattleMemoryRef.current,
+      round,
+    });
+    if (leaderDownBark) {
+      enemyBattleMemoryRef.current = leaderDownBark.updatedMemory;
+      setEnemyBattleMemory(leaderDownBark.updatedMemory);
+      emitEnemyBark(leaderDownBark.bubble);
+      pushLog(leaderDownBark.logEntry);
+    } else if (decision.type !== 'end' && decision.tacticalInsight) {
       const bark = selectEnemyCombatBark({
         speaker: activeCombatant,
-        profile: enemyAIProfile(activeCombatant, encounter.enemyDifficulty),
+        profile: activeProfile,
         insight: decision.tacticalInsight,
         combatants,
         memory: enemyBattleMemoryRef.current,
@@ -129,7 +148,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     };
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
      if(decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='jet'||decision.type==='steal-shadow'||decision.type==='wriggling-rush'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
-    if(strict&&!['end','stand','move','fly','strike','parry','heft-crate','moray-jaws','wolf-worry','blood-drain','blood-nourishment','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','poison-tooth','swim-together','animal-shield','drench','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
+    if(strict&&!['end','stand','move','fly','strike','parry','raise-shield','third-action','heft-crate','moray-jaws','wolf-worry','blood-drain','blood-nourishment','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','poison-tooth','swim-together','animal-shield','drench','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
     if(decision.type==='retch'||decision.type==='pickup'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if (decision.type === 'end') {
       handleEndTurn();
@@ -141,6 +160,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       return;
     }
     if(decision.type==='parry'){if(!dispatchDecision('parry'))handleEndTurn();return;}
+    if(decision.type==='raise-shield'){if(!dispatchDecision('raise-shield'))handleEndTurn();return;}
+    if(decision.type==='third-action'){if(!dispatchDecision(decision.thirdAction?.kind??'third-action'))handleEndTurn();return;}
     if(decision.type==='regrip'){
       if(enemyRegripWeapon(activeCombatant)){if(!dispatchDecision('regrip'))handleEndTurn();return;}
       if(strict){handleEndTurn();return;}
@@ -209,7 +230,9 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       );
       enemyStepDelayRef.current = slideMs + 260;
       spendActions(activeCombatant.id, 1);
-      triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement','departure');
+      if (decision.moveMode !== 'step') {
+        triggerReactiveStrikes(activeCombatant, activeCombatant, 'movement','departure');
+      }
       setCombatants((prev) => {
         const moved = applyLegacyMovementPlacement(prev,activeCombatant,decision.destX!,decision.destY!,nz,route.path);
         if (movedDistFt <= 0) return moved;
@@ -222,7 +245,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       pushLog({
         actorName: activeCombatant.name,
         side: 'enemy',
-        action: decision.moveMode==='crawl'?'Crawl':'Stride',
+        action: decision.moveMode==='step'?'Step':decision.moveMode==='crawl'?'Crawl':'Stride',
         detail: `Moved ${movedDistFt} ft to (${decision.destX}, ${decision.destY}) at ${nz >= 0 ? `+${nz}` : nz} ft.`,
       });
       return;
