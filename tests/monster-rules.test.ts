@@ -65,6 +65,19 @@ import {authoredDefenseGreenlight} from '../src/lib/rules/integration/enemyDefen
 }
 // Authored plain-string immunities: every facet (damage type, persistent
 // damage, condition, effect trait) is blocked by the shared owners.
+// Published enemy senses and Speeds: low-light vision, scent and a published
+// climb Speed are proven through the shared visibility, Seek and movement owners.
+import {LANTERN_ALLEY_AMBUSH_ENCOUNTER} from '../src/data/campaigns/starstone/sessionTwoEncounterPart01';
+import {publishedEnemyGreenlight} from '../src/lib/rules/integration/enemyPublishedGreenlight';
+{
+ const rat=initializeCombatants([],LANTERN_ALLEY_AMBUSH_ENCOUNTER,[]).find(c=>c.sourceEnemyId==='s2-alley-rat-1')!;
+ assert.deepEqual(publishedEnemyGreenlight(rat,LANTERN_ALLEY_AMBUSH_ENCOUNTER),[
+  {domain:'senses',occurrence:'sense:0',type:'low-light-vision'},
+  {domain:'senses',occurrence:'sense:1',type:'scent'},
+  {domain:'movement',type:'climb',value:10},
+ ]);
+ assert.deepEqual(publishedEnemyGreenlight({...rat,monsterSaveRoot:undefined},LANTERN_ALLEY_AMBUSH_ENCOUNTER),[],'no owned source, no evidence');
+}
 import {SUNKEN_LANTERN_CLIMAX_ENCOUNTER} from '../src/data/campaigns/starstone/sessionTwoEncounterPart02';
 {
  const enc=SUNKEN_LANTERN_CLIMAX_ENCOUNTER,placed=enc.enemies.find(e=>e.id==='s2-vaelen-specter')!;
