@@ -346,6 +346,15 @@ for(const [cls,name,level,expected] of [
  assert.deepEqual(classFeatSkillGrantRecords('Fighter',level,owned,grantSkills),[]);
  assert.deepEqual(classFeatSkillGrantRecords(cls,level,[{...owned[0],publishedFeatSourceId:'feats:forged'}],grantSkills),[]);
 }
+{
+ const acquired={...classifyImportedFeat('Bardic Lore','Class',1),publishedFeatSourceId:'feats:uVXEZblPRuCyPRua'};
+ const trained=projectClassFeatLores([],[acquired],1,3,'Bard');
+ assert.deepEqual(trained,[{name:'Bardic Lore',profRank:2,modifier:6}]);
+ const muse={...acquired,category:'Feature' as const};
+ assert.deepEqual(projectClassFeatLores(trained,[muse],1,3,'Bard'),trained);
+ assert.deepEqual(projectClassFeatLores([],[muse],15,4,'Bard',8),[{name:'Bardic Lore',profRank:4,modifier:23}]);
+ assert.deepEqual(projectClassFeatLores([],[{...acquired,publishedFeatSourceId:'feats:wrong'}],1,3,'Bard'),[]);
+}
 // Underworld Investigator is a trained Lore grant, not Additional Lore.
 const underworldDraft=createRecommendedDraft('Investigator',1);
 const underworldSheet=buildCharacterSheetFromDraft({...underworldDraft,selectedFeats:['Underworld Investigator']});
