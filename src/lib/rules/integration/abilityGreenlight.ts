@@ -39,7 +39,7 @@ import {dockhandActionGreenlightIssues} from './dockhandActionGreenlight';
 import {enemyAbilityIssue} from '../combat/enemyAbilityLimits';
 import {effectiveAfflictionSource} from './afflictionConditions';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
-import {senseSeekGreenlightIssues,clingingSuckersGreenlightIssues,pikeAndStrikeGreenlightIssues,strikeAfflictionGreenlightIssues,elementalWispPassiveGreenlightIssues} from './earlyEnemyAbilityGreenlight';
+import {castShadowStealthGreenlightIssues,senseSeekGreenlightIssues,clingingSuckersGreenlightIssues,pikeAndStrikeGreenlightIssues,strikeAfflictionGreenlightIssues,elementalWispPassiveGreenlightIssues} from './earlyEnemyAbilityGreenlight';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 
 /** Automatic greenlight by execution for placed enemy abilities, grouped by
@@ -465,6 +465,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(key==='void-healing')return passiveVitalityGreenlightIssues(actor,ability,encounter);
  if(key==='bravery')return braveryGreenlightIssues(actor,ability,encounter);
  if(ability.name==="Bosun's Command")return commandIssues(actor,ability,encounter);
+ if(key==='slink-in-shadows')return castShadowStealthGreenlightIssues(actor,ability,encounter);
  if(key==='light-vulnerability')return magicalLightDefenseIssues(actor,ability,encounter);
  if(key==='self-loathing')return willDefenseIssues(actor,ability);
  if(key==='vengeful-anger')return damageHistoryIssues(actor,ability,encounter);

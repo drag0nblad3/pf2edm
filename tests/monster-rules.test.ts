@@ -160,7 +160,7 @@ assert.equal(bloodSeek({...bloodTarget,traits:['construct']}).length,0);
 console.log('Campaign Mandragora blood scent: target acuity, visibility and Seek passed.');
 
 import {bloodDrainRequest,chooseBloodDrain} from '../src/lib/rules/integration/monsterConstrict';
-import {dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,moveRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
 import {BLOOD_DRAIN_APPLICATION} from '../src/lib/rules/integration/heldDamageDefinitions';
 const drainActor={...fogfenFirst,x:1,y:1,zFt:0,actionsRemaining:3,conditions:[]};
@@ -290,6 +290,8 @@ import {hideRequest,ownsSlinkInShadows,encounterHideShelter,nativeHideAvailable}
 
 import {detectionFor} from '../src/lib/rules/combat/stealthDetection';
 import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI';
+import {computeReachableCells,movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {isAirborne} from '../src/lib/rules/combat/groundContact';
 {
  const cellar=TOWNHOUSE_UPPER_ENCOUNTER,a={...initializeCombatants([],cellar,[])[0],x:3,y:3,zFt:0,actionsRemaining:3,conditions:[]};
  const observer={...a,id:'slink-observer',name:'Observer',side:'pc' as const,x:3,y:5,perception:0,traits:['humanoid'],vision:'darkvision' as const,monsterSaveRoot:undefined,sourceEnemyId:undefined};
@@ -300,6 +302,7 @@ import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI';
  const g={encounter:enc,tileMap,strike};
  const state=[a,observer,occluder];
  assert.ok(ownsSlinkInShadows(a));
+ assert.deepEqual(abilityGreenlightIssues(a,a.abilities!.find(b=>b.name==='Slink in Shadows')!,cellar),[]);
  const shelter=encounterHideShelter(state,a,strike)(observer);
  assert.equal(shelter.specialShelter,true);
  assert.equal(shelter.cover,0);
@@ -317,5 +320,25 @@ import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI';
  assert.equal(hidden.snapshot.state[0].actionsRemaining,2);
  assert.equal(detectionFor(hidden.snapshot.state[0].conditions,observer.id),'hidden');
  assert.ok(!nativeHideAvailable(hidden.snapshot.state,hidden.snapshot.state[0],strike));
- console.log('Actual Shadow casts ordinary native Hide using creature shadow shelter without a cover bonus.');
+ // A legal horizontal flight-Sneak remains within the same projected shadow.
+ const sneaking=hidden.snapshot.state[0],distant={...observer,x:8,y:3};
+ const sneakTiles=buildTileMap([{x:5,y:3,terrain:'difficult'}]);
+ const sneakEncounter={...enc,terrainTiles:[...sneakTiles.values()]};
+ const sneakStrike={...strike,encounter:sneakEncounter,tileMap:sneakTiles};
+ const sneakG={encounter:sneakEncounter,tileMap:sneakTiles,strike:sneakStrike};
+ const sneakState=[sneaking,distant,occluder];
+ assert.equal(sneaking.speedFt,0);
+ assert.ok(isAirborne(sneaking));
+ assert.equal(movementAllowanceFt(sneaking,sneakState,'sneak'),15);
+ const reachable=computeReachableCells(sneaking,sneakEncounter,sneakTiles,sneakState,'sneak');
+ assert.equal(reachable.get('6,3')?.cost,15,'half of Fly Speed, ignoring ordinary difficult ground');
+ assert.ok(!reachable.has('7,3'));
+ const decision=decideEnemyAction(sneaking,sneakState,sneakEncounter,sneakTiles,1,lightSources,[],sneakG);
+ assert.equal(decision.moveMode,'sneak',JSON.stringify(decision));
+ const sneaked=dispatchCombatAction(initialCombatantSnapshot(sneakState),moveRequest('slink-fly-sneak',a.id,'sneak',6,3),0,sneakG,{next:()=>0.95});
+ assert.ok(sneaked.route.route==='resolver'&&sneaked.route.result.status==='completed',JSON.stringify(sneaked.route));
+ assert.equal(sneaked.snapshot.state[0].actionsRemaining,1);
+ assert.equal(sneaked.snapshot.state[0].x,6);
+ assert.equal(detectionFor(sneaked.snapshot.state[0].conditions,observer.id),'undetected');
+ console.log('Actual Shadow Hide and half-speed flight Sneak, paid native actions and AI passed.');
 }

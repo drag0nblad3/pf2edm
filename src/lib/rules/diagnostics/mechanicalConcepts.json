@@ -784,12 +784,16 @@
   },
   {
     "id": "detection.sneak",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/combat/stealthDetection.ts",
       "symbol": "sneakOutcome"
     },
-    "testCandidate": "tests/stealth-detection.test.ts"
+    "testCandidate": "tests/monster-rules.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/reachability.ts: shared Sneak distance uses acquired permanent fly-only movement Speed",
+      "src/lib/rules/integration/boardMovementHandler.ts: live traversal and finishSpecialMovement preserve observer detection"
+    ]
   },
   {
     "id": "downtime.crafting",

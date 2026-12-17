@@ -26,9 +26,11 @@ Exact prior head `6cd2a6e`, session audit run 50143067450: S1 13/13; S2 9/14; S3
 
 ### Session 2 — shared Hide and cast-shadow shelter
 
+Latest exact-head audit before flight Sneak, `c4fcd7b` (run 50153701171): S1 13/13, S2 9/14, S3 5/16, S4 8/18. New whole-placement counts await the next audit.
+
 - Native basic Hide uses the existing secret Stealth check against each observing enemy's Perception DC, one action, owner-turn admission, and observer-scoped detection receipts. The Shadow's AI can select it at the beginning of a turn. No spell- or enemy-specific resolution route.
 - Slink in Shadows uses a shared projected shadow query: explicit localized illumination, opaque creature footprints, tall objects and individually modeled crates; an equally strong unobstructed source fills the shadow. This grants only Hide/Sneak shelter, not a cover bonus or general concealment. Both common check callers consume it. Current model is horizontal at ground level; no inferred ambient shadow or elevation.
-- Slink remains partial for Shadow: its printed land Speed is zero and the native Sneak planner does not yet support alternate Fly Speed. Next add shared alternate-movement Sneak, then enable legal AI flight-Sneak. Existing player-board Hide presentation/Assurance uses the common check calculation; native player board dispatch migration is a separate follow-up. Bane still needs native adverse save aura and enemy innate spell debit; Shadow Spawn still needs spawned actor/initiative ownership.
+- Slink now has native horizontal Fly-Speed Sneak for source-owned permanently fly-only creatures (half adjusted Fly Speed; no invented land Speed). Shared reachability and live traversal both use the flight profile, retain observer-relative detection during movement, and settle the ordinary Sneak check with cast-shadow shelter at the actual endpoint. The AI selects legal sheltered approaches when already hidden. Ground contact now reflects permanent fly-only sources. The ability greenlight exercises both actions on the actual owned actor with a localized light/object fixture. Dual-mode choice, limited flight and altitude remain outside this slice. Existing player-board Hide presentation/Assurance uses the common check calculation; native player board dispatch migration is a separate follow-up. Bane still needs native adverse save aura and enemy innate spell debit; Shadow Spawn still needs spawned actor/initiative ownership.
 
 ## Immediate enemy completion gate — sessions 1–5 (user-directed 2026-12-13)
 

@@ -1,4 +1,6 @@
-import {nativeHideAvailable,ownsSlinkInShadows} from '../integration/combatHide';
+import {detectionFor,sheltered} from './stealthDetection';
+import {planGroundMovement} from '../integration/groundMovement';
+import {nativeHideAvailable,ownsSlinkInShadows,encounterHideShelter} from '../integration/combatHide';
 import {poisonToothCandidate} from '../integration/poisonTooth';
 import {chooseSwimTogether,type SwimTogetherSelection} from '../integration/swimTogether';
 import {chooseBloodNourishment} from '../integration/bloodNourishment';
@@ -61,7 +63,7 @@ import { tileKey, getTileElevationFt, getPf2eDistanceFt3D } from './gridGeometry
 import { hasCondition, getConditionValue, cannotAct } from './conditionState';
 import { checkLineAndCover, getTargetVisibilityState } from './visibility';
 import {cavalryMount} from './enemyCavalry';
-import { computeReachableCells,enemyMovementCells } from './reachability';
+import { computeReachableCells,enemyMovementCells,usesFlightForSneak } from './reachability';
 import { combatActionRestrictions } from '../integration/combatConditionProjection';
 import { isFlankedBy } from './statistics';
 import { enemyAIProfile, chooseEnemyOption, scoreEnemyTarget, chooseEnemyMovementDestination } from './enemyCognition';
@@ -73,7 +75,7 @@ export interface EnemyDecision {
   strikeSeries?:StrikeSeriesSelection;
   followup?: 'grab'|'knockdown';
   radialDirection?:'away'|'toward';
-  moveMode?:'stride'|'crawl'|'swim';
+  moveMode?:'stride'|'crawl'|'swim'|'sneak';
   targetId?: string;
   destX?: number;
   destY?: number;
@@ -364,6 +366,19 @@ export function decideEnemyAction(
     return { type: 'reload', weapon: rangedWeapon };
   }
 
+  // Preserve established detection while closing on a known opponent.
+  // The common Sneak planner, not the AI, owns speed, legality and effects.
+  if(nativeGeometry?.strike&&usesFlightForSneak(enemy)&&detectionFor(enemy.conditions,nearestPc.id)!=='observed'){
+    const cells=computeReachableCells(enemy,encounter,tileMap,allCombatants,'sneak',undefined,false,undefined,5,nativeGeometry.strike.nowSeconds);
+    for(const key of cells.keys()){
+      const [x,y]=key.split(',').map(Number),projected={...enemy,x,y};
+      if(creatureDistanceFt(projected,nearestPc)>=distToNearest||
+        !sheltered(encounterHideShelter(allCombatants.map(c=>c.id===enemy.id?projected:c),projected,nativeGeometry.strike,'sneak')(nearestPc)))cells.delete(key);
+    }
+    const destination=chooseEnemyMovementDestination(enemy,nearestPc,allCombatants,tileMap,cells,meleeWeapon,rangedWeapon,preferredSpacingFt,distToNearest,profile);
+    if(destination&&planGroundMovement(allCombatants,enemy.id,'sneak',destination.x,destination.y,nativeGeometry).route==='resolver')
+      return {type:'move',moveMode:'sneak',destX:destination.x,destY:destination.y};
+  }
   const {flight,reachable,swimDestinations}=enemyMovementCells(cavalryMount(enemy,allCombatants)??enemy,encounter,tileMap,allCombatants);
   const rush=nativeGeometry?.strike&&chooseWrigglingRush(enemy,allCombatants,nearestPc,nativeGeometry);
   if(rush)return {type:'wriggling-rush',rush};

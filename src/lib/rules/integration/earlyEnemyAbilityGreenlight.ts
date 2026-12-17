@@ -1,6 +1,8 @@
 import type {Combatant,CombatEncounterData,EnemyAbility,GridTile} from '../../../types/pf2e';
 import type {RandomSource} from '../core/contracts';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest,moveRequest,pairedActivityRequest,equipmentRequest} from './basicCombatActions';
+import {hideRequest,ownsSlinkInShadows,encounterHideShelter} from './combatHide';
+import {detectionFor} from '../combat/stealthDetection';
 import {packSeekRequest} from './packAnimalSeek';
 import {publishedMotionSenseRange,ownedSenseSource} from './publishedSenseSource';
 import {publishedTremorsenseRange} from './impreciseGroundSense';
@@ -19,7 +21,7 @@ import {isElementalResonanceRoot,elementalResonanceModifiers,elementalWispAidDeg
 import {getEffectiveAC} from '../combat/statistics';
 import {movementAllowanceFt} from '../combat/reachability';
 import {unseenStateFor} from '../combat/conditionState';
-import {buildTileMap} from '../combat/gridGeometry';
+import {buildTileMap,footprintWidth} from '../combat/gridGeometry';
 import {monsterAbilityRuleKey} from '../../monsterRules';
 import {lookupCreature} from '../../bestiary';
 
@@ -300,4 +302,28 @@ export function elementalWispPassiveGreenlightIssues(actor:Combatant,ability:Ene
   return issues;
  }
  return undefined;
+}
+
+
+/** Native paid Hide and Sneak from the actual owned creature. The small
+ * test arena supplies a local light and objects, not fabricated creature
+ * statistics, and verifies the existing observer-relative detection owner. */
+export function castShadowStealthGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ if(monsterAbilityRuleKey(ability)!=='slink-in-shadows')return;
+ if(!ownsSlinkInShadows(actor))return ['Unbound Slink in Shadows'];
+ const a={...actor,x:3,y:3,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+ const target={...probePc(a,8,3),vision:'darkvision' as const,perception:0};
+ const crates:GridTile[]=Array.from({length:footprintWidth(a)},(_,i)=>({x:2,y:3+i,terrain:'cover',objectKind:'crate'}));
+ const g=arena(encounter,crates,'dark');
+ const lamp={id:'stealth-probe-light',label:'Lamp',x:0,y:3,brightRadiusFt:30,dimRadiusFt:40};
+ const geometry={...g,strike:{...g.strike,turnOwnerId:a.id,lightSources:[lamp]}};
+ try{
+  const state=[a,target];
+  if(!encounterHideShelter(state,a,geometry.strike)(target).specialShelter)return ['Cast object shadow unavailable'];
+  const hide=dispatchCombatAction(initialCombatantSnapshot(state),hideRequest('slink-hide-probe',a.id),0,geometry,maxRandom);
+  if(hide.route.route!=='resolver'||hide.route.result.status!=='completed'||hide.snapshot.state[0].actionsRemaining!==2||detectionFor(hide.snapshot.state[0].conditions,target.id)!=='hidden')return ['Native Hide did not establish detection'];
+  const sneak=dispatchCombatAction(hide.snapshot,moveRequest('slink-sneak-probe',a.id,'sneak',6,3),hide.snapshot.revision,geometry,maxRandom);
+  if(sneak.route.route!=='resolver'||sneak.route.result.status!=='completed'||sneak.snapshot.state[0].actionsRemaining!==1||sneak.snapshot.state[0].x!==6||detectionFor(sneak.snapshot.state[0].conditions,target.id)!=='undetected')return ['Native Fly-Speed Sneak did not settle detection'];
+  return [];
+ }catch(e){return ['Cast-shadow stealth: '+String(e).slice(0,120)];}
 }

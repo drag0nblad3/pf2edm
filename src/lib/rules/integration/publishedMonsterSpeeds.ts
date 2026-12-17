@@ -25,3 +25,6 @@ export const ownedMonsterClimbSpeed=(actor:Combatant)=>ownedMonsterSpeed(actor,'
 
 /** Unconditional published Fly Speed; the common horizontal flight owner applies it. */
 export const ownedMonsterFlySpeed=(actor:Combatant)=>ownedMonsterSpeed(actor,'fly');
+
+/** A permanent fly-only creature uses flight for movement requiring Speed. */
+export const ownedFlyOnlySpeed=(actor:Combatant)=>actor.speedFt===0?ownedMonsterFlySpeed(actor):undefined;
