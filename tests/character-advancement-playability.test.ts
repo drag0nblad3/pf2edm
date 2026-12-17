@@ -1,3 +1,4 @@
+import {strikeDamageSource} from '../src/lib/rules/integration/strikeDamageSource';
 import assert from 'node:assert/strict';
 import './character-advancement-necromancer.cases';
 import './character-advancement-commander-authority.cases';
@@ -135,6 +136,19 @@ for(const className of names){
   assert.equal(next.id,actor.id);
   assert.equal(next.className,className);
   assert.equal(next.level,target);
+  if(target<=4){
+   // Verify mandatory grants survive campaign commit independently of elective slots.
+   for(const edge of acquiredClassFeatureEdges(className,target).filter(e=>e.level===target)){
+    const matches=next.feats.filter(f=>f.category==='Feature'&&f.publishedFeatSourceId===edge.id&&f.level===target);
+    assert.equal(matches.length,1,className+' L'+target+' '+edge.sourceName+' missing or duplicated');
+   }
+   if(className==='Monk'){
+    const owner={side:'pc' as const,className,level:target,feats:next.feats,conditions:[]};
+    const shot={...next.weapons[0],isRanged:true,traits:['unarmed'],propertyRunes:[]};
+    assert.equal(strikeDamageSource(owner,shot)?.magical===true,target>=3);
+    assert.notEqual(strikeDamageSource(owner,{...shot,traits:[]})?.magical,true);
+   }
+  }
   assert.equal(next.maxHp,review.preview.newMaxHp);
   assert.equal(next.xp,0);
   assert.equal(next.levelAdvancementDraft,undefined);
