@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import {RAW_WATCHFORT_BREACH_ENCOUNTER as enc} from '../src/data/campaigns/starstone/sessionFourEncounterPart02';
+import {buildTileMap,initializeCombatants} from '../src/lib/combatEngine';
+import {publishedInnateSpellFact,publishedEnemyInnateSaveSpell} from '../src/lib/monsterSpells';
+import {enemySaveSpellId} from '../src/lib/rules/integration/publishedEnemySaveSpells';
+import {bindPublishedMonsterSave,routePublishedMonsterSave,publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
+import {reviewedSaveAbilityRequest} from '../src/lib/rules/integration/reviewedSaveAbility';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
+import type {Combatant} from '../src/types/pf2e';
+
+const root='pathfinder-monster-core-2:zfy0YOxEAMaeHAWI';
+const fact=publishedInnateSpellFact(root,'Fear')!;
+assert.equal(fact.rank,2);
+assert.equal(fact.dailyUses,2);
+assert.equal(fact.dc,20);
+assert.equal(publishedInnateSpellFact('pathfinder-monster-core:kkAllKGsVCZVGFpf','Bane')?.dailyUses,1);
+assert.equal(publishedEnemyInnateSaveSpell('pathfinder-monster-core:kkAllKGsVCZVGFpf','Bane',-1),undefined,'aura is not a direct save');
+const actor={...initializeCombatants([],enc,[]).find(c=>c.sourceEnemyId==='s4-bastion-abrikandilu')!,x:1,y:1,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+const ab=actor.abilities!.find(a=>a.name==='Fear')!;
+assert.equal(ab.spell?.rank,2);
+assert.equal(ab.spell?.innateUsesPerDay,2);
+assert.deepEqual(abilityGreenlightIssues(actor,ab,enc),[],'actual campaign ability completes every degree');
+const target={id:'fear-target',name:'Target',side:'pc',x:2,y:1,zFt:0,level:4,actionsRemaining:3,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:15,speedFt:25,vision:'normal',initiative:1,saves:{fortitude:0,reflex:0,will:0}} as unknown as Combatant;
+const g={encounter:enc,tileMap:buildTileMap([]),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,nowSeconds:0,defensiveWindows:true,outcomeWindows:true};
+const id=enemySaveSpellId(actor.sourceEnemyId!,ab);
+const d=bindPublishedMonsterSave(actor,id,g)!;
+assert.deepEqual(d.frequency,{kind:'scope',scope:'day',limit:2});
+assert.deepEqual(d.target,{kind:'single-hostile',rangeFt:30});
+assert.equal(bindPublishedMonsterSave({...actor,abilities:actor.abilities!.map(a=>a.name==='Fear'?{...a,spell:{...a.spell!,innateUsesPerDay:3}}:a)},id,g),undefined);
+let snap=initialCombatantSnapshot([actor,target]);
+for(let n=0;n<2;n++){
+ const req=reviewedSaveAbilityRequest('fear-'+n,actor.id,id,{kind:'direct',targetId:target.id});
+ const r=routePublishedMonsterSave(snap,req,g,{next:()=>0.5});
+ assert.ok(r.kind==='native'&&r.result.status==='completed',JSON.stringify(r.kind==='unsupported'?r.reason:r.result.status));
+ assert.equal(r.result.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,1);
+ assert.equal(r.result.snapshot.state.find(c=>c.id===target.id)?.conditions.find(c=>c.name==='Frightened')?.value,2);
+ snap={...r.result.snapshot,state:r.result.snapshot.state.map(c=>c.id===actor.id?{...c,actionsRemaining:3}:c)};
+}
+const request=reviewedSaveAbilityRequest('fear-over',actor.id,id,{kind:'direct',targetId:target.id});
+assert.equal(routePublishedMonsterSave(snap,request,g,{next:()=>0.5}).kind,'unsupported');
+assert.ok(![...publishedMonsterSaveCandidates(snap,actor.id,'spent',g)].some(r=>r.actionId===id));
+assert.ok([...publishedMonsterSaveCandidates(snap,actor.id,'reset',{...g,nowSeconds:86400})].some(r=>r.actionId===id));
+console.log('Ranked enemy innate spell ownership, save degrees and daily stock passed.');
+
+
+// Probe every projected ranked occurrence against the actual ownership path.
+import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
+import innateRows from '../src/data/compendium/creature-facts/innate-spells.json';
+let reviewed=0;
+for(const [rootId,rows] of Object.entries(innateRows.records)){
+ const creature=lookupCreature(rootId)!;
+ for(const row of rows){
+  if(!publishedEnemyInnateSaveSpell(rootId,row.name,creature.level))continue;
+  const placed=instantiateCreature({compendiumId:rootId,id:'innate-probe',spawnX:1,spawnY:1});
+  const arena={...enc,id:'innate-probe',gridWidth:12,gridHeight:12,terrainTiles:[],enemies:[placed],ambientLight:'bright' as const};
+  const owner=initializeCombatants([],arena,[]).find(c=>c.side==='enemy')!;
+  const ability=owner.abilities!.find(a=>a.name===row.name)!;
+  assert.deepEqual(abilityGreenlightIssues(owner,ability,arena),[],creature.name+' '+row.name);
+  reviewed++;
+ }
+}
+assert.ok(reviewed>=18);
+console.log('Ranked direct-save innate spell cohort: '+reviewed+' source-owned occurrences pass four-degree probes.');
+
+
+// Rank 3 Fear is a single daily cast against up to five separately saved targets.
+{
+ const placed=instantiateCreature({compendiumId:'pathfinder-monster-core-2:Ipbn4WsIT4DxAWEH',id:'five-fear',spawnX:1,spawnY:1});
+ const arena={...enc,id:'five-fear',gridWidth:12,gridHeight:12,terrainTiles:[],enemies:[placed],ambientLight:'bright' as const};
+ const owner=initializeCombatants([],arena,[]).find(c=>c.side==='enemy')!;
+ const ability=owner.abilities!.find(a=>a.name==='Fear')!,key=enemySaveSpellId(placed.id,ability);
+ const geometry={...g,encounter:arena,turnOwnerId:owner.id};
+ const group=Array.from({length:6},(_,i)=>({...target,id:'target-'+i,x:2+i%3,y:1+Math.floor(i/3),saves:{...target.saves,will:-10}}));
+ const initial=initialCombatantSnapshot([owner,...group]);
+ const cast=[...publishedMonsterSaveCandidates(initial,owner.id,'five',geometry)].find(r=>r.actionId===key&&r.targetIds.length===5)!;
+ assert.ok(cast,'AI can select the full legal target count');
+ assert.equal(routePublishedMonsterSave(initial,{...cast,targetIds:group.map(t=>t.id)},geometry,{next:()=>0.5}).kind,'unsupported');
+ const result=routePublishedMonsterSave(initial,cast,geometry,{next:()=>0.5});
+ assert.ok(result.kind==='native'&&result.result.status==='completed');
+ assert.equal(result.result.snapshot.state.filter(c=>c.conditions.some(x=>x.name==='Frightened')).length,5);
+ assert.equal(result.result.snapshot.state[0].abilityResources?.entries[0].uses.length,1);
+}

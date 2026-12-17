@@ -1,4 +1,5 @@
 import './monster-rules.template-admission.cases';
+import './monster-rules.innate-save-spells.cases';
 // Ordered regression suite. Keep this entry point for existing workflows.
 import './monster-rules.traits-defenses-and-source-facts.cases';
 import './monster-rules.shadow-and-wisp.cases';

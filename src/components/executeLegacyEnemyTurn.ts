@@ -313,6 +313,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if (decision.type === 'ability' && decision.abilityIndex !== undefined) {
       const ab = activeCombatant.abilities?.[decision.abilityIndex];
       if (ab) {
+        if(ab.type==='spell'&&ab.spell?.isInnate&&!ab.spell.isCantrip&&ab.spell.publishedSpellSourceId){handleEndTurn();return;}
         const cost = typeof ab.actions === 'number' ? ab.actions : 2;
         const monsterSpellPlan=ab.type==='spell'&&ab.spell?planMonsterSpellTargets(activeCombatant,ab.spell,combatants,encounter,tileMap):undefined;
         if(ab.type==='spell'&&ab.spell&&!monsterSpellPlan){handleEndTurn();return;}

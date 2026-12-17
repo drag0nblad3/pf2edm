@@ -222,6 +222,8 @@ export function decideEnemyAction(
       const ab = enemy.abilities[i];
       if (typeof ab.actions === 'number' && ab.actions <= enemy.actionsRemaining) {
         if(ab.type==='spell'&&ab.spell){
+          // Ranked published innate casts are owned by the native daily ledger.
+          if(ab.spell.isInnate&&!ab.spell.isCantrip&&ab.spell.publishedSpellSourceId)continue;
           const plan=planMonsterSpellTargets(enemy,ab.spell,allCombatants,encounter,tileMap);
           const targetId=plan?.aimTargetId??plan?.targets[0]?.id;
           if(plan&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,targetId))return {type:'ability',abilityIndex:i,targetId};
