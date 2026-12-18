@@ -2488,6 +2488,19 @@
     ]
   },
   {
+    "id": "reaction.step-after-stratagem-target-miss",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/exploitBlunder.ts",
+      "symbol": "exploitBlunderCandidates"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeWindows.ts: check.after exploit-blunder window after a failed or critically failed Strike with no damage",
+      "src/lib/rules/integration/exploitBlunder.ts: one choice per safe Step square (reactionStepPlans); stratagemTargetId records the most recent turn's stratagem target"
+    ]
+  },
+  {
     "id": "defense.limited-target-effect-immunity",
     "stage": "integrated",
     "implementation": {

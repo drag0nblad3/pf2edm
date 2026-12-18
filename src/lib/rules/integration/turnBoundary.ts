@@ -130,7 +130,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
             finisherUsed:false,
             hexCastThisTurn:false,
             witchPuppetWindow:!!updated.focusSpells?.some(s=>s.name.replace(/[’']/g,'').toLowerCase()==='patrons puppet'),
-            devisedRoll:null,devisedTargetId:undefined,devisedThisTurn:false,stratagemMode:undefined,
+            devisedRoll:null,devisedTargetId:undefined,stratagemTargetId:undefined,devisedThisTurn:false,stratagemMode:undefined,
             lastStrikeHit:undefined,
             targetsAttackedThisTurn: [],
             // A prepared Aid that wasn't used lapses when your next turn starts.

@@ -183,3 +183,34 @@ import {RETREATING_FINISHER} from '../src/lib/rules/integration/swashbucklerFini
  assert.ok(!(noFeat.r.route.route==='resolver'&&noFeat.r.route.result.status==='completed'));
 }
 console.log('Retreating Finisher: chosen free Step on a failure only, legal Step squares only');
+
+// Exploit Blunder (investigator L2 reaction): a creature you Devised a
+// Stratagem against on your most recent turn misses you with a Strike; Step.
+{
+ const investigator={...hero,x:2,y:2,className:'Investigator',level:2,stratagemTargetId:'enemy',feats:[classifyImportedFeat('Exploit Blunder','Class',2)]} as Combatant;
+ const foe={...lowAttack,x:3,y:2} as Combatant;
+ const attack=(defender:Combatant,seed:number)=>dispatchCombatAction(initialCombatantSnapshot([foe,defender]),strikeRequest('eb-'+seed,'enemy','hero','sword'),0,defensiveGeometry,new SeededRandom(seed));
+ let missSeed=-1,hitSeed=-1;
+ for(let s=1;s<300&&(missSeed<0||hitSeed<0);s++){
+  const r=attack(investigator,s);
+  const offered=r.snapshot.pending?.choices.some(c=>c.actionId==='reaction:exploit-blunder');
+  const hp=r.snapshot.pending?undefined:r.snapshot.state.find(c=>c.id==='hero')!.currentHp;
+  if(offered&&missSeed<0)missSeed=s;
+  if(!r.snapshot.pending&&hp!==undefined&&hp<20&&hitSeed<0)hitSeed=s;
+ }
+ assert.ok(missSeed>0,'offered after a miss');
+ assert.ok(hitSeed>0,'a hit offers nothing and settles');
+ const pending=attack(investigator,missSeed);
+ const choice=pending.snapshot.pending!.choices.find(c=>c.actionId==='reaction:exploit-blunder'&&JSON.parse(c.id)[3]===1&&JSON.parse(c.id)[4]===2)!;
+ assert.ok(choice,'one choice per legal Step square');
+ const stepped=resumeCombatAction(JSON.parse(JSON.stringify(pending.snapshot)),{id:'eb-r',transactionId:'eb-'+missSeed,windowId:pending.snapshot.pending!.windowId,choiceId:choice.id},pending.snapshot.revision,defensiveGeometry,new SeededRandom(1));
+ assert.ok(stepped.route.route==='resolver'&&stepped.route.result.status==='completed',JSON.stringify(stepped.route));
+ const after=stepped.snapshot.state.find(c=>c.id==='hero')!;
+ assert.deepEqual([after.x,after.y,after.reactionAvailable],[1,2,false]);
+ const declined=resumeCombatAction(JSON.parse(JSON.stringify(pending.snapshot)),{id:'eb-d',transactionId:'eb-'+missSeed,windowId:pending.snapshot.pending!.windowId,choiceId:null},pending.snapshot.revision,defensiveGeometry,new SeededRandom(1));
+ const stayed=declined.snapshot.state.find(c=>c.id==='hero')!;
+ assert.deepEqual([stayed.x,stayed.y,stayed.reactionAvailable],[2,2,true]);
+ for(const other of [{...investigator,stratagemTargetId:undefined},{...investigator,stratagemTargetId:'someone-else'},{...investigator,feats:[]},{...investigator,reactionAvailable:false}] as Combatant[])
+  assert.ok(!attack(other,missSeed).snapshot.pending?.choices.some(c=>c.actionId==='reaction:exploit-blunder'),'needs the feat, the reaction and this attacker as the stratagem target');
+}
+console.log('Exploit Blunder: Step reaction after the stratagem target misses, per-square choices, decline');
