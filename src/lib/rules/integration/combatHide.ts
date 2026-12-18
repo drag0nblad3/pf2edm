@@ -20,7 +20,7 @@ import {evaluateDegreeOfSuccess} from '../../pf2eRules';
 /** Exact owned passive; no general concealment or cover bonus is granted. */
 export function ownsSlinkInShadows(actor:Combatant):boolean{
  const root=actor.monsterSaveRoot,rows=actor.abilities?.filter(a=>a.name==='Slink in Shadows'||a.ruleSlug==='slink-in-shadows')??[];
- return rows.length===1&&actor.side==='enemy'&&root?.parentId==='pathfinder-monster-core:VotlWUsFKdOrHWF6'&&root.actorId===actor.id&&root.placementId===actor.sourceEnemyId&&
+ return rows.length===1&&actor.side==='enemy'&&(root?.parentId==='pathfinder-monster-core:VotlWUsFKdOrHWF6'||root?.parentId==='pathfinder-monster-core:clzHAfegb9Rn6DOe')&&root.actorId===actor.id&&root.placementId===actor.sourceEnemyId&&
  root.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&rows.filter(a=>a.name==='Slink in Shadows'&&a.type==='passive'&&a.actions==='free'&&a.ruleSlug==='slink-in-shadows'&&a.description==="Published rule (manual unless separately automated): The shadow can [[/act hide]] or end its [[/act sneak]] in a creature's or object's shadow.").length===1;
 }
 export type ShelterFrom=(observer:Combatant)=>StealthShelter;

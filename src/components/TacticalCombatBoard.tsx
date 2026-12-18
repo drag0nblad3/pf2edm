@@ -1,3 +1,4 @@
+import {projectLinkedCombatantEncounter} from '../lib/rules/integration/linkedCombatants';
 import type {GustingChoice} from '../lib/rules/integration/directGustingSpell';
 import {planCombatLightActivation} from '../lib/rules/integration/combatLightActivation';
 import {consumableLightProfile} from '../lib/rules/integration/consumableLightDefinitions';
@@ -226,10 +227,11 @@ function useTacticalBoardController({
 
   const {reviewedAuras,setReviewedAuras}=useBoardReviewedAuras(encounter,combatantSnapshot,setCombatantSnapshot,encounterRoundSeconds(trustedStartSeconds,round),!nativeRegeneration,setPilotError,encounterState.restoredAuras);
   const boardStrikeGeometry=(allowDynamicStrike=false):GroundGeometry=>{
-    const base:GroundGeometry={encounter,tileMap,movementConsequences:turnOwner?{encounterLevel,hazardsDisabled:nativeRegeneration?false:hazardsDisabled,turnOwnerId:pilotOwnerRef.current??turnOwner.id}:undefined};
+    const liveEncounter=projectLinkedCombatantEncounter(encounter,storedCombatants);
+    const base:GroundGeometry={encounter:liveEncounter,tileMap,movementConsequences:turnOwner?{encounterLevel,hazardsDisabled:nativeRegeneration?false:hazardsDisabled,turnOwnerId:pilotOwnerRef.current??turnOwner.id}:undefined};
     const dynamic=hasLegacyDynamicEffects(storedCombatants);
     if(!turnOwner||(dynamic&&!allowDynamicStrike&&!nativeRegeneration))return base;
-    return {...base,strike:{encounter,tileMap,lightSources,darknessZones,round,nowSeconds:encounterRoundSeconds(trustedStartSeconds,round),turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true,outcomeWindows:true,regeneration,...(reviewedAuras.applications.length?{reviewedAuras}:{}),...(dynamic?{legacyDynamicStrike:true}:{})}};
+    return {...base,strike:{encounter:liveEncounter,tileMap,lightSources,darknessZones,round,nowSeconds:encounterRoundSeconds(trustedStartSeconds,round),turnOwnerId:pilotOwnerRef.current??turnOwner.id,defensiveWindows:true,outcomeWindows:true,regeneration,...(reviewedAuras.applications.length?{reviewedAuras}:{}),...(dynamic?{legacyDynamicStrike:true}:{})}};
   };
   const {canRaiseShield,raiseShield,canStand,standFree,stand}=useBoardConditionActions({activeCombatant,pendingReaction,pendingHeroReroll,battleOutcome,combatantSnapshot,setCombatantSnapshot,pilotSequence,setSpellshapeActive,nativeRegeneration,boardStrikeGeometry});
   const dispatchBoardTransaction=(request:ActionRequest,geometry:GroundGeometry)=>{

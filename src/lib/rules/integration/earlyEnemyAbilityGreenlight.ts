@@ -1,3 +1,5 @@
+import {reconcileLinkedCombatants} from './linkedCombatants';
+import {incrementCumulativeDecay,shadowEnfeeblementPolicy} from '../effects/cumulativeDecay';
 import type {Combatant,CombatEncounterData,EnemyAbility,GridTile} from '../../../types/pf2e';
 import type {RandomSource} from '../core/contracts';
 import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest,moveRequest,pairedActivityRequest,equipmentRequest} from './basicCombatActions';
@@ -340,7 +342,7 @@ import {chooseStealShadow,stealShadowRequest} from './stealShadow';
 export function earlyOrdinaryAbilityIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
  const sourceKey=monsterAbilityRuleKey(ability);
  const key=sourceKey==='mutilating-bite'?'loathsome-bite':sourceKey;
- if(!['swarm-mind','astral-pounce','loathsome-bite','steal-shadow'].includes(key))return;
+ if(!['swarm-mind','astral-pounce','loathsome-bite','steal-shadow','shadow-spawn'].includes(key))return;
  const g=arena(encounter),a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,abilityResources:undefined};
  const t={...probePc(a,2,1),ac:5,saves:{fortitude:-20,reflex:-20,will:-20},skills:{stealth:0,intimidation:10,deception:10}};
  g.strike.turnOwnerId=a.id;
@@ -372,7 +374,8 @@ export function earlyOrdinaryAbilityIssues(actor:Combatant,ability:EnemyAbility,
   }
   const weapon=a.weapons.find(w=>key==='loathsome-bite'?ownedStrikeSaveRider(a,w)?.name===ability.name:w.id==='x47iDfIE9albveGl');
   if(!weapon)return ['Exact carrying Strike unavailable'];
-  const start=initialCombatantSnapshot([a,t]);
+  const preexisting=key==='shadow-spawn'?incrementCumulativeDecay([incrementCumulativeDecay([],shadowEnfeeblementPolicy,0)!],shadowEnfeeblementPolicy,0):undefined;
+  const start=initialCombatantSnapshot([a,preexisting?{...t,conditions:[preexisting]}:t]);
   let rolls=0;
   const strike=dispatchCombatAction(start,strikeRequest('early:rider',a.id,t.id,weapon.id),0,g,{next:()=>rolls++===0?.999999:0});
   if(strike.route.route!=='resolver'||strike.route.result.status!=='completed')return ['Native carrying Strike did not finish'];
@@ -380,7 +383,16 @@ export function earlyOrdinaryAbilityIssues(actor:Combatant,ability:EnemyAbility,
   const origin=strike.snapshot.state[0],victim=strike.snapshot.state[1];
   if(chooseStealShadow(origin,strike.snapshot.state,g.strike)!==victim.id)return ['No native Steal Shadow continuation'];
   const r=dispatchCombatAction(strike.snapshot,stealShadowRequest('shadow:probe',origin.id,victim.id),strike.snapshot.revision,g,midRandom);
-  if(r.route.route!=='resolver'||r.route.result.status!=='completed'||r.snapshot.state[0].actionsRemaining!==1||!r.snapshot.state[1].conditions.some(c=>c.name==='Enfeebled'&&c.value===1))return ['Native Steal Shadow did not settle'];
-  return ['Native hit follow-up and cumulative decay verified; spawn threshold and linked lifecycle unsupported'];
+  if(r.route.route!=='resolver'||r.route.result.status!=='completed'||r.snapshot.state[0].actionsRemaining!==1||!r.snapshot.state[1].conditions.some(c=>c.name==='Enfeebled'&&c.value===(key==='shadow-spawn'?3:1)))return ['Native Steal Shadow did not settle'];
+  if(key==='shadow-spawn'){
+   const spawn=r.snapshot.state.find(c=>c.linkedCombatant?.subjectId===victim.id);
+   if(!spawn||!spawn.conditions.some(c=>c.name==='Clumsy'&&c.value===2)||spawn.abilities?.some(a=>a.name==='Steal Shadow'))return ['Linked Shadow Spawn profile did not settle'];
+   const recovered=reconcileLinkedCombatants(r.snapshot.state.map(c=>c.id===victim.id?{...c,conditions:[]}:c));
+   const dead=reconcileLinkedCombatants(r.snapshot.state.map(c=>c.id===victim.id?{...c,defeated:true,currentHp:0}:c));
+   if(!recovered.find(c=>c.id===spawn.id)?.defeated||!dead.find(c=>c.id===spawn.id)?.abilities?.some(a=>a.name==='Steal Shadow'))return ['Linked Shadow Spawn recovery or autonomy did not settle'];
+   return ['Native spawn, independent combat, recovery and death conversion verified; cross-encounter linked creature persistence not modeled'];
+  }
+  return [];
+
  }catch(e){return ['Early ordinary action probe failed: '+String(e).slice(0,120)];}
 }

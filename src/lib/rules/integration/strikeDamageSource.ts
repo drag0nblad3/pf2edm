@@ -128,7 +128,7 @@ export function shadowStrikeLight(
  lightSources:readonly MapLightSource[],darknessZones:readonly DarknessZone[]
 ):boolean|undefined{
  const root=target.monsterSaveRoot;
- if(target.side!=='enemy'||root?.parentId!=='pathfinder-monster-core:VotlWUsFKdOrHWF6'||root.revision!==monsterDamageRevision||
+ if(target.side!=='enemy'||(root?.parentId!=='pathfinder-monster-core:VotlWUsFKdOrHWF6'&&root?.parentId!=='pathfinder-monster-core:clzHAfegb9Rn6DOe')||root.revision!==monsterDamageRevision||
     root.actorId!==target.id||!root.placementId||root.placementId!==target.sourceEnemyId)return;
  // The existing darkness-zone renderer suppresses all localized illumination.
  // Do not assert magical/nonmagical status when effects overlap.
