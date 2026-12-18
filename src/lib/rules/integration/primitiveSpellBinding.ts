@@ -127,7 +127,7 @@ export function primitiveSpellIssue(state:readonly Combatant[],caster:Combatant,
  }
  const saveType=profile.vitality?(damaging?'fortitude':undefined):spell.saveType;
  // Save responses open the ordinary save windows when the board offers them.
- if(saveType&&!g.outcomeWindows&&saveResponsePossible(target,{save:saveType,traits:spell.traits??[],magical:true}))return 'Save response needs reaction windows';
+ if(saveType&&!g.outcomeWindows&&saveResponsePossible(target,{save:saveType,traits:spell.traits??[],magical:true,spell:true}))return 'Save response needs reaction windows';
 }
 /** The compiled ActionResolver owns payment and publication. */
 export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,profile:BoundPlan,plan:Debit,owner:Combatant,g:StrikeGeometry,allocatedCounts?:ReadonlyMap<string,number>,areaCover?:ReadonlyMap<string,number>,areaCells?:NativeTerrainArea,deliveryId?:string,gustingTail?:EffectDefinition,areaGroupCover?:ReadonlyMap<string,ReadonlyMap<string,number>>){

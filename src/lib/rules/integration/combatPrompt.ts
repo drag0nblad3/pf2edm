@@ -25,6 +25,7 @@ const labels:Record<string,string>={
  'fortune:bit-of-luck':'Bit of Luck — roll twice, keep higher',
  'spells:GQopUYTuhmtb7WMG':'Perfect Strike — spend 1 Focus Point and reaction to reroll',
  'reaction:stalwart-song':'Stalwart Song',
+ 'reaction:divine-grace':'Divine Grace (+2 circumstance to the save)',
  'reaction:ancestry-save:Call on Ancient Blood':'Call on Ancient Blood',
  'reaction:ancestry-save:Orc Superstition':'Orc Superstition',
  'reaction:ancestry-save:Leshy Superstition':'Leshy Superstition',

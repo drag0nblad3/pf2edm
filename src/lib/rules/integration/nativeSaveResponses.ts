@@ -2,6 +2,7 @@ import {BIT_OF_LUCK_SOURCE,compiledBitOfLuckAvailable,removeCompiledEffect} from
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {tenaciousActive} from './fighterStances';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
+import {hasActionGrant} from '../imports/actionGrants';
 import type {Combatant,DegreeOfSuccess,SaveKey} from '../../../types/pf2e';
 import type {Json} from '../core/contracts';
 import type {NumericModifier} from '../resolution/modifiers';
@@ -9,12 +10,14 @@ import type {DieRoller} from '../resolution/checks';
 import {ancestryLuckOptions,ancestryMagicSaveReactions,applyAncestryMagicSaveReaction,selectAncestryLuckRoll,spendAncestryDailyUse,type AncestryLuckName,type AncestryMagicSaveReaction} from '../../ancestryReactions';
 import {createDamageWindows,paySaveHeroPoint} from './nativeDamageWindows';
 
-export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magical:boolean}
+/** spell: the save is against a spell (not merely a magical effect). */
+export interface SaveResponseContext {save:SaveKey;traits:readonly string[];magical:boolean;spell?:boolean}
 type Check={natural:number;rollTotal:number;dc:number;degree:DegreeOfSuccess};
 export interface SaveResponseReceipt {
  heroPointSpent:boolean;
  bitOfLuckSpent?:true;
  stalwartSong?:true;
+ divineGrace?:true;
  ancestrySaveReaction?:AncestryMagicSaveReaction;
  ancestrySaveLuck?:AncestryLuckName;
  ancestryFirstDegree?:DegreeOfSuccess;
@@ -27,12 +30,18 @@ const reactionOptions=(a:Combatant,c:SaveResponseContext)=>ancestryMagicSaveReac
 const luckOptions=(a:Combatant,c:SaveResponseContext,d:DegreeOfSuccess)=>ancestryLuckOptions(a,{kind:'save',save:c.save},d);
 const canHero=(a:Combatant)=>a.side==='pc'&&!a.defeated&&Number.isSafeInteger(a.heroPoints)&&a.heroPoints>0;
 const SONG='reaction:stalwart-song';
+/** Divine Grace (feats:tJduF6N83l5khRow, champion L2 reaction): before
+ * rolling a save against a spell, +2 circumstance to that save. */
+export const DIVINE_GRACE='reaction:divine-grace';
+function canGrace(a:Combatant,c:SaveResponseContext){
+ return c.spell===true&&a.side==='pc'&&!a.masterCombatantId&&!a.defeated&&hasActionGrant(a,DIVINE_GRACE)&&combatReactionEligible(a);
+}
 function canSing(a:Combatant,c:SaveResponseContext){
  return c.traits.some(t=>t.toLowerCase()==='fear')&&tenaciousActive(a)&&
   !!ownedArchetypeGrant(a,'stalwartSong')&&combatReactionEligible(a);
 }
 export function saveResponsePossible(a:Combatant,c:SaveResponseContext){
- return compiledBitOfLuckAvailable(a)||canSing(a,c)||canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
+ return compiledBitOfLuckAvailable(a)||canSing(a,c)||canGrace(a,c)||canHero(a)||reactionOptions(a,c).length>0||luckOptions(a,c,'failure').length>0;
 }
 /** One native pre-check reaction window and one mutually exclusive fortune
  * window. The original save owner still computes modifiers, degree changes,
@@ -44,11 +53,16 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
  const extra:NumericModifier[]=[],receipt:SaveResponseReceipt={heroPointSpent:false};
  if(enabled&&windows){
   const options=reactionOptions(actor,context);
-  const selected=windows.chooseSaveBeforeRoll(actor,[...options.map(reactionId),...(canSing(actor,context)?[SONG]:[])]);
+  const selected=windows.chooseSaveBeforeRoll(actor,[...options.map(reactionId),...(canSing(actor,context)?[SONG]:[]),...(canGrace(actor,context)?[DIVINE_GRACE]:[])]);
   if(selected===SONG){
    actor=spendCombatReaction(actor);
    extra.push({source:SONG,type:'circumstance',value:2});
    receipt.stalwartSong=true;
+  }
+  if(selected===DIVINE_GRACE){
+   actor=spendCombatReaction(actor);
+   extra.push({source:DIVINE_GRACE,type:'circumstance',value:2});
+   receipt.divineGrace=true;
   }
   const reaction=options.find(n=>reactionId(n)===selected);
   if(reaction){
@@ -74,7 +88,7 @@ export function resolveNativeSaveResponses<C extends Check>(target:Combatant,con
  return {...(kept===first.natural?first:second),...receipt,ancestrySaveLuck:selectedLuck,ancestryFirstDegree:first.degree};
 }
 export function saveResponseData(receipt:SaveResponseReceipt):Record<string,Json>{
- return {...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
+ return {...(receipt.bitOfLuckSpent?{bitOfLuckSpent:true}:{}),...(receipt.stalwartSong?{stalwartSong:true}:{}),...(receipt.divineGrace?{divineGrace:true}:{}),...(receipt.heroPointSpent?{heroPointSpent:true}:{}),
   ...(receipt.ancestrySaveReaction?{ancestrySaveReaction:receipt.ancestrySaveReaction}:{}),
   ...(receipt.ancestrySaveLuck?{ancestrySaveLuck:receipt.ancestrySaveLuck,ancestryFirstDegree:receipt.ancestryFirstDegree!}:{})};
 }
@@ -84,12 +98,16 @@ export function saveResponseData(receipt:SaveResponseReceipt):Record<string,Json
 export function applyNativeSaveResponses(state:readonly Combatant[],targetId:string,context:SaveResponseContext,
  data:Readonly<Record<string,Json>>,enabled:boolean):readonly Combatant[]{
  const bit=data.bitOfLuckSpent,hero=data.heroPointSpent,reaction=data.ancestrySaveReaction,luck=data.ancestrySaveLuck,first=data.ancestryFirstDegree;
- if(bit===undefined&&data.stalwartSong===undefined&&hero===undefined&&reaction===undefined&&luck===undefined&&first===undefined)return state;
+ if(bit===undefined&&data.stalwartSong===undefined&&data.divineGrace===undefined&&hero===undefined&&reaction===undefined&&luck===undefined&&first===undefined)return state;
  if(!enabled||bit!==undefined&&(bit!==true||hero!==undefined||luck!==undefined)||hero!==undefined&&hero!==true||hero===true&&luck!==undefined||(luck===undefined)!==(first===undefined))throw Error('Invalid save response receipt');
  let actor=state.find(a=>a.id===targetId);
  if(!actor||actor.side!=='pc'||actor.defeated)throw Error('Save response owner unavailable');
  if(data.stalwartSong!==undefined){
   if(data.stalwartSong!==true||reaction!==undefined||!canSing(actor,context))throw Error('Invalid Stalwart Song reaction');
+  actor=spendCombatReaction(actor);
+ }
+ if(data.divineGrace!==undefined){
+  if(data.divineGrace!==true||reaction!==undefined||data.stalwartSong!==undefined||!canGrace(actor,context))throw Error('Invalid Divine Grace reaction');
   actor=spendCombatReaction(actor);
  }
  if(reaction!==undefined){
