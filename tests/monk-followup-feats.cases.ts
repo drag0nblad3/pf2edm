@@ -1,3 +1,6 @@
+import {isInnerUpheaval,innerUpheavalRequest,innerUpheavalDamageChoices} from '../src/lib/rules/integration/monkInnerUpheaval';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {buildCastOptions} from '../src/lib/spellcasting';
 import {INNER_FIRE_CONTACT,planInnerFireContact,applyInnerFireStrike} from '../src/lib/rules/integration/innerFireContact';
 import {strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {GORILLA_POUND,monkPreludeCheck,settleMonkPrelude,applyMonkPrelude,stumblingFeintAvailable} from '../src/lib/rules/integration/monkSkillPrelude';
@@ -268,5 +271,48 @@ export function runMonkFollowupCases(f:{base:Combatant;target:Combatant;weapon:W
   assert.equal(thrown.snapshot.state[0].attacksThisTurn,2);
   const outside=previewBasicAction(initialCombatantSnapshot([star,{...enemy,x:3}]),flurry,g);
   assert.ok(outside.route==='resolver'&&!outside.result.allowed,'no shuriken Flurry outside the stance');
+ }
+
+ {
+  // Inner Upheaval: a focus cast that makes one unarmed Strike or a Flurry,
+  // with +1 status to hit and 1d6 extra damage of the chosen type.
+  const focus=resolveSpellEntry('Inner Upheaval',1,'divine',1,true);
+  assert.ok(isInnerUpheaval(focus));
+  const fist:WeaponAttack={...brawling,id:'upheaval-fist'};
+  const monk:Combatant={...a,level:2,focusSpells:[focus],focusPointsCurrent:1,focusPointsMax:1,weapons:[fist],feats:[feat('Flurry of Blows',1)]};
+  const foe={...enemy,ac:5,currentHp:200,maxHp:200,weaknesses:[],resistances:[],immunities:[]};
+  const option=buildCastOptions(monk).find(o=>isInnerUpheaval(o.spell));
+  assert.ok(option);
+  const selection={actorId:monk.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank};
+  const one=dispatchCombatAction(initialCombatantSnapshot([monk,foe]),innerUpheavalRequest('upheaval-strike',selection,foe.id,[fist.id],'force'),0,g,{next:()=>0.5});
+  assert.ok(one.route.route==='resolver'&&one.route.result.status==='completed',JSON.stringify(one.route));
+  const after=one.snapshot.state[0];
+  assert.equal(after.actionsRemaining,2);
+  assert.equal(after.focusPointsCurrent,0);
+  assert.equal(after.attacksThisTurn,1);
+  const attack=one.snapshot.receipts[0].events.find(e=>e.type==='check.before'&&e.data.kind==='attack');
+  assert.ok(attack);
+  const before=one.snapshot.receipts[0].events.find(e=>e.type==='damage.before');
+  assert.ok((before?.data.packets as {type:string;amount:number}[]).some(p=>p.type==='force'&&p.amount>0),'extra force damage packet');
+  const flurry=dispatchCombatAction(initialCombatantSnapshot([monk,foe]),innerUpheavalRequest('upheaval-flurry',selection,foe.id,[fist.id,fist.id],'spirit'),0,g,{next:()=>0.5});
+  assert.ok(flurry.route.route==='resolver'&&flurry.route.result.status==='completed',JSON.stringify(flurry.route));
+  assert.equal(flurry.snapshot.state[0].actionsRemaining,2);
+  assert.equal(flurry.snapshot.state[0].attacksThisTurn,2);
+  assert.equal(flurry.snapshot.state[0].focusPointsCurrent,0);
+  assert.equal(flurry.snapshot.state[0].flourishUsed,true);
+  // Refused without a Focus Point, with a weapon, or with an element choice and no Elemental Fist.
+  const sword:WeaponAttack={...fist,id:'upheaval-sword',traits:[]};
+  for(const [actor,request] of [[{...monk,focusPointsCurrent:0},innerUpheavalRequest('no-fp',selection,foe.id,[fist.id],'force')],
+   [{...monk,weapons:[fist,sword]},innerUpheavalRequest('weapon',selection,foe.id,[sword.id],'force')],
+   [monk,innerUpheavalRequest('element',selection,foe.id,[fist.id],'fire')]] as [Combatant,ReturnType<typeof innerUpheavalRequest>][]){
+   const preview=previewBasicAction(initialCombatantSnapshot([actor,foe]),request,g);
+   assert.ok(preview.route==='resolver'&&!preview.result.allowed,request.id);
+  }
+  // Elemental Fist adds the element choices.
+  const elemental={...monk,feats:[...monk.feats!,feat('Elemental Fist',2)]};
+  assert.ok(innerUpheavalDamageChoices(elemental).includes('fire'));
+  const fire=dispatchCombatAction(initialCombatantSnapshot([elemental,foe]),innerUpheavalRequest('element-ok',selection,foe.id,[fist.id],'water'),0,g,{next:()=>0.5});
+  assert.ok(fire.route.route==='resolver'&&fire.route.result.status==='completed',JSON.stringify(fire.route));
+  assert.ok(JSON.stringify(fire.snapshot.receipts[0]).includes('cold'),'water element deals cold damage');
  }
 }

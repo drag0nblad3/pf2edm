@@ -3326,5 +3326,19 @@
       "src/lib/rules/combat/movementTraversal.ts: an 'Unimpeded' mover ignores difficult and greater difficult terrain (also for Step)",
       "src/lib/rules/integration/liberatingStep.ts: Unimpeded Step marks the ally only while the Liberating Step Step is planned and settled"
     ]
+  },
+  {
+    "id": "spell.strike-activity",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/monkInnerUpheaval.ts",
+      "symbol": "innerUpheavalContributions"
+    },
+    "testCandidate": "tests/early-class-features.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/pairedActivities.ts: Inner Upheaval debits its focus cast, then runs one unarmed Strike or a Flurry of Blows with typed attack and spell damage contributions",
+      "src/lib/rules/integration/strikeWindows.ts: activity.attackModifiers and damageContributions.extraSpellDamage reach the native Strike",
+      "src/components/CombatBoardSpellTab.tsx: Inner Upheaval mode and damage type choices (Elemental Fist adds elements)"
+    ]
   }
 ]
