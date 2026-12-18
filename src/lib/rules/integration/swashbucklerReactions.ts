@@ -67,8 +67,17 @@ export function applyExtravagantParryPanache(state:readonly Combatant[],change:S
  * among creatures going last keep the ordinary rule (NPCs first), so the
  * swashbuckler takes the lowest initiative minus one; companions follow. */
 export function ownsAfterYou(actor:Combatant):boolean{
- return actor.side==='pc'&&!actor.masterCombatantId&&actor.className?.trim().toLowerCase()==='swashbuckler'&&
-  !!actor.feats?.some(f=>f.category==='Class'&&f.level<=actor.level&&f.name.trim().toLowerCase()==='after you');
+ return actor.side==='pc'&&!actor.masterCombatantId&&sheetOwnsAfterYou(actor);
+}
+/** The start-of-combat prompt offers After You to these characters. */
+export function sheetOwnsAfterYou(pc:{className?:string;level:number;feats?:readonly {category?:string;level:number;name:string}[]}):boolean{
+ return pc.className?.trim().toLowerCase()==='swashbuckler'&&
+  !!pc.feats?.some(f=>f.category==='Class'&&f.level<=pc.level&&f.name.trim().toLowerCase()==='after you');
+}
+/** Canonical start evidence form: sorted unique ids, omitted when empty. */
+export function afterYouEvidence(ids:readonly string[]):{afterYou?:readonly string[]}{
+ const sorted=[...new Set(ids)].sort();
+ return sorted.length?{afterYou:sorted}:{};
 }
 export function applyAfterYou(combatants:Combatant[],ids:readonly string[],logs:{actorName:string;summary:string;detail:string}[]):Combatant[]{
  const users=combatants.filter(c=>ids.includes(c.id)&&ownsAfterYou(c)&&!c.defeated);

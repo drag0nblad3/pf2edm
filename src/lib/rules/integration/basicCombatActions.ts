@@ -163,8 +163,8 @@ export function quickDrawRequest(id:string,actorId:string,targetId:string,weapon
  return {id,actorId,actionId:QUICK_DRAW,targetIds:[targetId],choices:{weaponId}};
 }
 
-export function brandishingDrawRequest(id:string,actorId:string,targetId:string,weaponId:string,finisher?:string):ActionRequest{
- return {id,actorId,actionId:BRANDISHING_DRAW,targetIds:[targetId],choices:{weaponId,...(finisher?{finisher}:{})}};
+export function brandishingDrawRequest(id:string,actorId:string,targetId:string,weaponId:string,finisher?:string,retreatStep?:{x:number;y:number}):ActionRequest{
+ return {id,actorId,actionId:BRANDISHING_DRAW,targetIds:[targetId],choices:{weaponId,...(finisher?{finisher}:{}),...(retreatStep?{retreatStep}:{})}};
 }
 
 export function quickShotRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{

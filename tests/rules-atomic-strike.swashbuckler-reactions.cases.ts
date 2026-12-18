@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import type {Combatant} from '../src/types/pf2e';
 import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
-import {SeededRandom} from '../src/lib/rules/core/transactionSupport';
+import {SeededRandom,validEncounterStartEvidence} from '../src/lib/rules/core/transactionSupport';
 import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
 import {hero,lowAttack,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
 import {grantTemporaryPanache} from '../src/lib/rules/integration/swashbucklerReactions';
@@ -152,7 +152,7 @@ console.log('Swashbuckler finishers: Confident (precision dice, half on failure)
 
 // Retreating Finisher: on a failure (not a critical failure) you Step, as a
 // free action, to the destination chosen with the request.
-import {RETREATING_FINISHER} from '../src/lib/rules/integration/swashbucklerFinishers';
+import {RETREATING_FINISHER,defaultRetreatStep} from '../src/lib/rules/integration/swashbucklerFinishers';
 {
  const rapier={id:'rapier',name:'Rapier',attackBonus:7,damageDice:1,damageDie:6,damageBonus:2,damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['Finesse'],propertyRunes:[],handsRequired:1} as unknown as Combatant['weapons'][number];
  const swash={...hero,x:2,y:2,className:'Swashbuckler',level:2,weapons:[rapier],heldWeaponHands:{rapier:1},conditions:[{name:'Panache'}],feats:[classifyImportedFeat('Retreating Finisher','Class',2)]} as Combatant;
@@ -279,7 +279,7 @@ console.log('Native player Feint/Demoralize: Goading Feint, Hero Point reroll, A
 import {oneForAllRequest,enjoyTheShowRequest} from '../src/lib/rules/integration/ordinaryTacticalActions';
 import {brandishingDrawRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {targetScopedRollModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
-import {applyAfterYou} from '../src/lib/rules/integration/swashbucklerReactions';
+import {applyAfterYou,sheetOwnsAfterYou,afterYouEvidence} from '../src/lib/rules/integration/swashbucklerReactions';
 {
  const skills={deception:9,intimidation:9,performance:9,diplomacy:12,athletics:3} as Combatant['skills'];
  const swash={...hero,className:'Swashbuckler',skills,skillRanks:{deception:2,performance:2,diplomacy:2},languages:['Common'],level:2,
@@ -324,6 +324,15 @@ import {applyAfterYou} from '../src/lib/rules/integration/swashbucklerReactions'
  assert.equal(ordered.find(c=>c.id==='hero')!.initiative,4);
  assert.ok(ordered.find(c=>c.id==='hero')!.conditions.some(c=>c.name==='Panache'&&!c.durationRounds));
  assert.equal(applyAfterYou([{...swash,feats:[],initiative:30} as Combatant,foe],['hero'],[]).find(c=>c.id==='hero')!.initiative,30);
+ // The start-of-combat choice is recorded with the start seed so replay matches.
+ assert.ok(sheetOwnsAfterYou(swash as unknown as {className:string;level:number;feats:{category:string;level:number;name:string}[]}));
+ assert.deepEqual(afterYouEvidence(['b','a','b']),{afterYou:['a','b']});
+ assert.deepEqual(afterYouEvidence([]),{});
+ assert.ok(validEncounterStartEvidence({algorithm:'mulberry32-v1',seed:3,afterYou:['a','b']}));
+ assert.ok(validEncounterStartEvidence({algorithm:'mulberry32-v1',seed:3}));
+ assert.ok(!validEncounterStartEvidence({algorithm:'mulberry32-v1',seed:3,afterYou:[]}));
+ assert.ok(!validEncounterStartEvidence({algorithm:'mulberry32-v1',seed:3,afterYou:['b','a']}));
+ assert.ok(!validEncounterStartEvidence({algorithm:'mulberry32-v1',seed:3,other:1}));
 }
 // Brandishing Draw: draw, then Strike or a finisher with the drawn weapon.
 {
@@ -346,5 +355,26 @@ import {applyAfterYou} from '../src/lib/rules/integration/swashbucklerReactions'
  // Without the feat, no Brandishing Draw.
  const plain=dispatchCombatAction(initialCombatantSnapshot([{...swash,feats:[]} as Combatant,lowAttack]),brandishingDrawRequest('bd-4','hero','enemy','rapier'),0,heroTurn,new SeededRandom(7));
  assert.ok(plain.route.route==='resolver'&&plain.route.result.status==='rejected');
+}
+// Brandishing Draw into Retreating Finisher keeps the finisher's free Step on a failure.
+{
+ const rapier={id:'rapier',name:'Rapier',attackBonus:7,damageDice:1,damageDie:6,damageBonus:2,damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['Finesse'],propertyRunes:[],handsRequired:1} as unknown as Combatant['weapons'][number];
+ const swash={...hero,x:2,y:2,className:'Swashbuckler',level:2,weapons:[rapier],heldWeaponHands:{},freeHands:2,conditions:[{name:'Panache'}],feats:[classifyImportedFeat('Brandishing Draw','Class',2),classifyImportedFeat('Retreating Finisher','Class',2)]} as Combatant;
+ const foe={...enemy,x:3,y:2,currentHp:100,maxHp:100,ac:15} as Combatant;
+ const run=(seed:number,step?:{x:number;y:number})=>{
+  const r=dispatchCombatAction(initialCombatantSnapshot([swash,foe]),brandishingDrawRequest('bd-retreat-'+seed,'hero','enemy','rapier',RETREATING_FINISHER,step),0,heroTurn,new SeededRandom(seed));
+  const degree=r.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree;
+  return {r,degree,hero:r.snapshot.state.find(c=>c.id==='hero')!};
+ };
+ const find=(want:string,step?:{x:number;y:number})=>{for(let s=1;s<400;s++){const x=run(s,step);if(x.degree===want)return x;}throw Error('No '+want);};
+ const failed=find('failure',{x:1,y:2});
+ assert.ok(failed.r.route.route==='resolver'&&failed.r.route.result.status==='completed',JSON.stringify(failed.r.route));
+ assert.deepEqual([failed.hero.x,failed.hero.y],[1,2],'failure: free Step to the chosen square');
+ assert.equal(failed.hero.heldWeaponHands?.rapier,1,'weapon drawn');
+ assert.equal(failed.hero.actionsRemaining,2,'one action, the Step is free');
+ const hit=find('success',{x:1,y:2});
+ assert.deepEqual([hit.hero.x,hit.hero.y],[2,2],'no Step on a hit');
+ const auto=defaultRetreatStep([swash,foe],swash,foe,heroTurn as never);
+ assert.ok(auto&&auto.x===1,'board default: a legal Step square farthest from the target');
 }
 console.log('One for All Aid, Enjoy the Show, After You, Brandishing Draw (Strike and finisher)');
