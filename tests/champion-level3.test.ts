@@ -239,6 +239,17 @@ import {settleLiberatingFollowup} from '../src/lib/rules/integration/liberatingS
  assert.equal(result.attacksThisTurn,0);
  assert.equal(settleLiberatingFollowup(state,foe.id,ally.id,foe.id,20,encounter,new Map()),state);
 }
+{
+ // Unimpeded Step: the Liberating Step retreat ignores difficult terrain.
+ const ally:Combatant={...protectedActor,x:2,y:2,conditions:[],attacksThisTurn:0,reactionAvailable:false};
+ const foe:Combatant={...enemy,x:3,y:2};
+ const tiles=new Map([0,1,2,3,4].flatMap(y=>[0,1].map(x=>[x+','+y,{x,y,terrain:'difficult' as const,elevationFt:0}] as const)));
+ const plain=settleLiberatingFollowup([ally,foe],ally.id,foe.id,foe.id,20,encounter,tiles,true).find(c=>c.id===ally.id)!;
+ assert.equal(plain.x,2);
+ const free=settleLiberatingFollowup([ally,foe],ally.id,foe.id,foe.id,20,encounter,tiles,true,true).find(c=>c.id===ally.id)!;
+ assert.equal(free.x,1);
+ assert.equal(free.conditions.some(c=>c.name==='Unimpeded'),false);
+}
 
 import {championDamageChoices} from '../src/lib/rules/integration/championDamageChoices';
 {
