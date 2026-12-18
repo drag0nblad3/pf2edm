@@ -46,7 +46,7 @@ console.log('Ranked enemy innate spell ownership, save degrees and daily stock p
 
 // Probe every projected ranked occurrence against the actual ownership path.
 import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
-import innateRows from '../src/data/compendium/creature-facts/innate-spells.json';
+import innateRows from '../src/data/compendium/creature-innate-spells.json';
 let reviewed=0;
 for(const [rootId,rows] of Object.entries(innateRows.records)){
  const creature=lookupCreature(rootId)!;
@@ -61,7 +61,7 @@ for(const [rootId,rows] of Object.entries(innateRows.records)){
  }
 }
 assert.ok(reviewed>=18);
-console.log('Ranked direct-save innate spell cohort: '+reviewed+' source-owned occurrences pass four-degree probes.');
+console.log('Ranked innate save spell cohort: '+reviewed+' source-owned occurrences pass four-degree probes.');
 
 
 // Rank 3 Fear is a single daily cast against up to five separately saved targets.
@@ -80,4 +80,28 @@ console.log('Ranked direct-save innate spell cohort: '+reviewed+' source-owned o
  assert.ok(result.kind==='native'&&result.result.status==='completed');
  assert.equal(result.result.snapshot.state.filter(c=>c.conditions.some(x=>x.name==='Frightened')).length,5);
  assert.equal(result.result.snapshot.state[0].abilityResources?.entries[0].uses.length,1);
+}
+
+// Burst targets are derived from the shared area geometry (including allies),
+// and paying for a multi-recipient cast consumes only one daily use.
+{
+ const placed=instantiateCreature({compendiumId:'pathfinder-monster-core-2:FxGtlYqs1bRrpAuZ',id:'area-innate',spawnX:1,spawnY:1});
+ const arena={...enc,id:'area-innate',gridWidth:16,gridHeight:16,terrainTiles:[],enemies:[placed],ambientLight:'bright' as const};
+ const owner=initializeCombatants([],arena,[]).find(c=>c.side==='enemy')!;
+ const ability=owner.abilities!.find(a=>a.name==='Fireball')!,key=enemySaveSpellId(placed.id,ability);
+ const geometry={...g,encounter:arena,turnOwnerId:owner.id};
+ const group=[{...target,id:'area-pc',x:8,y:6},{...target,id:'area-ally',side:'enemy' as const,x:8,y:7},{...target,id:'area-other',x:9,y:6}];
+ const initial=initialCombatantSnapshot([owner,...group]);
+ const cast=reviewedSaveAbilityRequest('area-cast',owner.id,key,{kind:'area',aim:{x:8,y:6}});
+ assert.equal(routePublishedMonsterSave(initial,{...cast,targetIds:['area-pc']},geometry,{next:()=>0.5}).kind,'unsupported','cannot forge area recipients');
+ const result=routePublishedMonsterSave(initial,cast,geometry,{next:()=>0.5});
+ assert.ok(result.kind==='native'&&result.result.status==='completed');
+ assert.equal(result.result.snapshot.state.filter(c=>c.side!=='enemy'&&c.currentHp<100).length,2);
+ assert.ok(result.result.snapshot.state.find(c=>c.id==='area-ally')!.currentHp<100);
+ assert.equal(result.result.snapshot.state[0].abilityResources?.entries[0].uses.length,1);
+}
+{
+ const id='pathfinder-monster-core-2:Ipbn4WsIT4DxAWEH';
+ assert.equal(publishedEnemyInnateSaveSpell(id,'Fear (At Will)',lookupCreature(id)!.level)?.spell?.innateUsesPerDay,undefined);
+ assert.equal(publishedEnemyInnateSaveSpell(id,'Fear (At Will)',lookupCreature(id)!.level)?.spell?.name,'Fear');
 }

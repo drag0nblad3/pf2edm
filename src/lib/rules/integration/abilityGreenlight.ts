@@ -39,7 +39,7 @@ import {dockhandActionGreenlightIssues} from './dockhandActionGreenlight';
 import {enemyAbilityIssue} from '../combat/enemyAbilityLimits';
 import {effectiveAfflictionSource} from './afflictionConditions';
 import {publishedAfflictionByItem} from '../imports/publishedAfflictions';
-import {castShadowStealthGreenlightIssues,senseSeekGreenlightIssues,clingingSuckersGreenlightIssues,pikeAndStrikeGreenlightIssues,strikeAfflictionGreenlightIssues,elementalWispPassiveGreenlightIssues} from './earlyEnemyAbilityGreenlight';
+import {castShadowStealthGreenlightIssues,senseSeekGreenlightIssues,clingingSuckersGreenlightIssues,pikeAndStrikeGreenlightIssues,strikeAfflictionGreenlightIssues,elementalWispPassiveGreenlightIssues,earlyOrdinaryAbilityIssues} from './earlyEnemyAbilityGreenlight';
 import type {DegreeOfSuccess} from '../../../types/pf2e';
 
 /** Automatic greenlight by execution for placed enemy abilities, grouped by
@@ -136,6 +136,12 @@ function saveIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncount
   const save=d.dc+DEGREE_SHIFT[degree];
   // Adjacent first, then one square out, level with the footprint's middle.
   const fp=footprint(origin),spots=d.occupiedAffliction?[[origin.x,origin.y],[origin.x+fp-1,origin.y+fp-1]]:[[1+fp,6],[1+fp,6+Math.floor(fp/2)],[2+fp,6],[2+fp,6+Math.floor(fp/2)]];
+  // Bursts can hit their own caster. Probe at a safe distance if possible,
+  // rather than requiring the AI to accept friendly fire against one foe.
+  if(d.target.kind==='area'&&d.target.shape==='burst'){
+   const x=origin.x+fp+Math.ceil(d.target.sizeFt/5)+1;
+   if(x<g.encounter.gridWidth)spots.unshift([x,6]);
+  }
   let target:Combatant|undefined,snapshot,request;
   for(const [x,y] of spots){
    target={...probeTarget(origin,x,false),y,saves:{fortitude:exposure?exposure.dc+DEGREE_SHIFT.failure:save,reflex:save,will:save},immunities:[],resistances:[],weaknesses:[]} as unknown as Combatant;
@@ -459,6 +465,8 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  const allyActivity=alliedStrikeActivityIssues(actor,ability,encounter);
  if(allyActivity!==undefined)return allyActivity;
  const key=monsterAbilityRuleKey(ability);
+ const ordinary=earlyOrdinaryAbilityIssues(actor,ability,encounter);
+ if(ordinary!==undefined)return ordinary;
  if(key==="bandit's-ambush")return openingDemoralizeIssues(actor,encounter);
  if(key==='reactive-strike')return enemyReactiveStrikeIssues(actor,ability,encounter);
  if(key==='swig'||key==='heft-crate')return dockhandActionGreenlightIssues(actor,ability,encounter);

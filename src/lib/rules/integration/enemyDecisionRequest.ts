@@ -13,8 +13,9 @@ import {weaponParryRequest} from './weaponParryAction';
 import {wieldedParryWeapon} from '../traits/weaponParry';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest} from '../core/contracts';
-import {strikeRequest,standRequest} from './basicCombatActions';
+import {strikeRequest,standRequest,shieldRequest} from './basicCombatActions';
 import type {EnemyDecision} from '../combat/enemyAI';
+import type {EnemyThirdActionKind} from '../combat/enemyTurnPlanner';
 import {equipmentRequest} from './basicCombatActions';
 import {enemyReloadRequest,ENEMY_REGRIP,enemyRegripWeapon} from './enemyEquipmentRecovery';
 import {enemyEscapeRequest} from './enemyEscape';
@@ -35,6 +36,65 @@ import {heftCrateRequest} from './dockhandHeftCrate';
 import {bosunCommandRequest} from './bosunCommand';
 import {pairedActivityRequest} from './basicCombatActions';
 import {reviewedWolfJaws,wolfKnockdownRequest} from './packAnimals';
+import {
+  demoralizeRequest,
+  feintRequest,
+  takeCoverRequest,
+  prepareAidRequest,
+  recallKnowledgeRequest,
+} from './ordinaryTacticalActions';
+import {ordinaryAthleticsRequest} from './ordinaryAthleticsActions';
+import {battleMedicineRequest} from './nativeBattleMedicine';
+
+export type NativeEnemyThirdActionRequestBuilder = (
+  id: string,
+  actor: Combatant,
+  decision: EnemyDecision,
+) => ActionRequest | undefined;
+
+const thirdActionRequestBuilders = new Map<EnemyThirdActionKind, NativeEnemyThirdActionRequestBuilder>([
+  ['raise-shield', (id, actor) => shieldRequest(id, actor.id)],
+  ['demoralize', (id, actor, d) => (d.targetId ? demoralizeRequest(id, actor.id, d.targetId) : undefined)],
+  ['feint', (id, actor, d) => (d.targetId ? feintRequest(id, actor.id, d.targetId) : undefined)],
+  ['take-cover', (id, actor) => takeCoverRequest(id, actor.id)],
+  ['hide', (id, actor) => hideRequest(id, actor.id)],
+  ['seek', (id, actor) => packSeekRequest(id, actor.id)],
+  ['aid', (id, actor, d) => (d.targetId ? prepareAidRequest(id, actor.id, d.targetId) : undefined)],
+  ['trip', (id, actor, d) => (d.targetId ? ordinaryAthleticsRequest(id, actor.id, d.targetId, 'trip') : undefined)],
+  ['shove', (id, actor, d) => (d.targetId ? ordinaryAthleticsRequest(id, actor.id, d.targetId, 'shove') : undefined)],
+  ['grapple', (id, actor, d) => (d.targetId ? ordinaryAthleticsRequest(id, actor.id, d.targetId, 'grapple') : undefined)],
+  ['disarm', (id, actor, d) => (d.targetId ? ordinaryAthleticsRequest(id, actor.id, d.targetId, 'disarm') : undefined)],
+  ['recall-knowledge', (id, actor, d) => (d.targetId ? recallKnowledgeRequest(id, actor.id, d.targetId) : undefined)],
+  [
+    'battle-medicine',
+    (id, actor, d) => {
+      if (!d.targetId) return undefined;
+      const dc = typeof d.thirdAction?.params?.dc === 'number' ? d.thirdAction.params.dc : 15;
+      return battleMedicineRequest(id, actor.id, d.targetId, dc, false);
+    },
+  ],
+]);
+
+/**
+ * Register a universal native ActionRequest builder for an enemy third-action
+ * hook kind (e.g. 'demoralize', 'feint', 'take-cover', 'hide', 'trip').
+ * Returns an unregister callback restoring any prior builder.
+ */
+export function registerNativeEnemyThirdActionRequest(
+  kind: EnemyThirdActionKind,
+  builder: NativeEnemyThirdActionRequestBuilder,
+): () => void {
+  const previous = thirdActionRequestBuilders.get(kind);
+  thirdActionRequestBuilders.set(kind, builder);
+  return () => {
+    if (previous) thirdActionRequestBuilders.set(kind, previous);
+    else thirdActionRequestBuilders.delete(kind);
+  };
+}
+
+export function hasNativeEnemyThirdActionRequest(kind: EnemyThirdActionKind): boolean {
+  return thirdActionRequestBuilders.has(kind);
+}
 
 /** Shared request construction for live enemy turns and executable census.
  * Unsupported decisions remain undefined; the caller owns geometry, native
@@ -44,6 +104,8 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
  switch(d.type){
   case 'strike':{if(!t||!d.weapon)return;const request=strikeRequest(id,actor.id,t,d.weapon.id);return d.groundLanding?{...request,choices:{...request.choices,groundLanding:{...d.groundLanding}}}:request;}
   case 'parry':return d.weapon&&wieldedParryWeapon(actor,d.weapon.id)?weaponParryRequest(id,actor.id,d.weapon.id):undefined;
+  case 'raise-shield':return shieldRequest(id,actor.id);
+  case 'third-action':return d.thirdAction?thirdActionRequestBuilders.get(d.thirdAction.kind)?.(id,actor,d):undefined;
   case 'scamper':return d.destX!==undefined&&d.destY!==undefined?monsterScamperRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'stand':return standRequest(id,actor.id);
   case 'escape':return enemyEscapeRequest(id,actor.id,d.escapeStride===true);

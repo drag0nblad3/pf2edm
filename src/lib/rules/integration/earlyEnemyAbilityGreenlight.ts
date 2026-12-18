@@ -327,3 +327,60 @@ export function castShadowStealthGreenlightIssues(actor:Combatant,ability:EnemyA
   return [];
  }catch(e){return ['Cast-shadow stealth: '+String(e).slice(0,120)];}
 }
+
+import {spellEffectImmunity} from './spellDisruption';
+import {ordinaryDemoralizeEligible} from './combatDemoralize';
+import {ordinaryFeintAvailable,demoralizeRequest,feintRequest} from './ordinaryTacticalActions';
+import {chooseAstralPounce,astralPounceRequest,ownsAstralPounce} from './astralPounce';
+import {ownedStrikeSaveRider} from './strikeSaveRider';
+import {chooseStealShadow,stealShadowRequest} from './stealShadow';
+
+/** Ordinary early encounter routes already owned by the native registry.
+ * Preserve partial status when a published clause still cannot execute. */
+export function earlyOrdinaryAbilityIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ const sourceKey=monsterAbilityRuleKey(ability);
+ const key=sourceKey==='mutilating-bite'?'loathsome-bite':sourceKey;
+ if(!['swarm-mind','astral-pounce','loathsome-bite','steal-shadow'].includes(key))return;
+ const g=arena(encounter),a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,abilityResources:undefined};
+ const t={...probePc(a,2,1),ac:5,saves:{fortitude:-20,reflex:-20,will:-20},skills:{stealth:0,intimidation:10,deception:10}};
+ g.strike.turnOwnerId=a.id;
+ try{
+  if(key==='swarm-mind'){
+   if(!a.immunities?.includes('swarm-mind'))return ['Conditional mental immunity not projected'];
+   const hero={...t,actionsRemaining:3};
+   g.strike.turnOwnerId=hero.id;
+   const control={...a,immunities:a.immunities.filter(i=>i!=='swarm-mind')};
+   if(ordinaryDemoralizeEligible(hero,a)||!ordinaryDemoralizeEligible(hero,control)||ordinaryFeintAvailable([hero,a],hero.id,a.id,g.strike)||!ordinaryFeintAvailable([hero,control],hero.id,control.id,g.strike))return ['Limited mental skill immunity differs'];
+   if(!spellEffectImmunity(a,{id:'swarm-direct',traits:['mental'],targetType:'singleEnemy'}).includes('swarm-mind')||spellEffectImmunity(a,{id:'swarm-area',traits:['mental'],targetType:'aoeBurst'}).includes('swarm-mind'))return ['Mental spell targeting scope differs'];
+   const start=initialCombatantSnapshot([hero,a]);
+   for(const req of [demoralizeRequest('swarm:demoralize',hero.id,a.id),feintRequest('swarm:feint',hero.id,a.id)]){
+    const run=dispatchCombatAction(start,req,0,g,{next:()=>{throw Error('Immune target rolled');}});
+    if(run.snapshot.revision!==0)return ['Immune mental skill action debited a resource'];
+   }
+   // The generic condition/save leaves still require callers to supply
+   // targeting scope; preserve partial classification for those routes.
+   return ['Limited mental spell, Feint and Demoralize immunity verified; unscoped primitive effect callers remain'];
+  }
+  if(key==='astral-pounce'){
+   if(!ownsAstralPounce(a))return ['Exact Astral Pounce source unavailable'];
+   const target={...t,x:5},start=initialCombatantSnapshot([a,target]);
+   const selection=chooseAstralPounce(a,start.state,target,g);
+   if(!selection)return ['No legal native Astral Pounce candidate'];
+   const r=dispatchCombatAction(start,astralPounceRequest('pounce:probe',selection),0,g,maxRandom);
+   if(r.route.route!=='resolver'||r.route.result.status!=='completed'||r.snapshot.state[0].actionsRemaining!==1||r.snapshot.state[0].attacksThisTurn!==1||r.snapshot.state[1].currentHp>=target.currentHp)return ['Native Astral Pounce move/Strike/move did not settle'];
+   return ['Ordinary move/Strike/move verified; hidden-start retention not supported'];
+  }
+  const weapon=a.weapons.find(w=>key==='loathsome-bite'?ownedStrikeSaveRider(a,w)?.name===ability.name:w.id==='x47iDfIE9albveGl');
+  if(!weapon)return ['Exact carrying Strike unavailable'];
+  const start=initialCombatantSnapshot([a,t]);
+  let rolls=0;
+  const strike=dispatchCombatAction(start,strikeRequest('early:rider',a.id,t.id,weapon.id),0,g,{next:()=>rolls++===0?.999999:0});
+  if(strike.route.route!=='resolver'||strike.route.result.status!=='completed')return ['Native carrying Strike did not finish'];
+  if(key==='loathsome-bite')return strike.snapshot.state[1].conditions.some(c=>c.name==='Loathsome Bite'&&c.value===1)?[]:['Native failed-save penalty did not settle'];
+  const origin=strike.snapshot.state[0],victim=strike.snapshot.state[1];
+  if(chooseStealShadow(origin,strike.snapshot.state,g.strike)!==victim.id)return ['No native Steal Shadow continuation'];
+  const r=dispatchCombatAction(strike.snapshot,stealShadowRequest('shadow:probe',origin.id,victim.id),strike.snapshot.revision,g,midRandom);
+  if(r.route.route!=='resolver'||r.route.result.status!=='completed'||r.snapshot.state[0].actionsRemaining!==1||!r.snapshot.state[1].conditions.some(c=>c.name==='Enfeebled'&&c.value===1))return ['Native Steal Shadow did not settle'];
+  return ['Native hit follow-up and cumulative decay verified; spawn threshold and linked lifecycle unsupported'];
+ }catch(e){return ['Early ordinary action probe failed: '+String(e).slice(0,120)];}
+}

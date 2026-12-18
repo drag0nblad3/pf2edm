@@ -16,10 +16,23 @@ export function CombatBoardLogTab({context}: {context:TacticalBoardViewContext})
                                 <strong className={l.side === 'pc' ? 'text-[#62C38E]' : l.side === 'enemy' ? 'text-[#E26A66]' : 'text-[#E5B85C]'}>
                                   {l.actorName}
                                 </strong>{' '}
-                                <span className="text-[#9CA3AF]">[{l.action}]</span>{' '}
-                                <span className={l.isSecret ? 'text-[#E5B85C] italic' : l.degree ? degreeColorClass(l.degree) : 'text-[#D1D5DB]'}>
-                                  {l.detail}
-                                </span>
+                                {l.isBark ? (
+                                  <>
+                                    <span className="text-[#94A3B8]">
+                                      {l.action}
+                                    </span>{' '}
+                                    <span className={l.barkUnderstood ? 'text-[#F1F5F9]' : 'text-[#CBD5E1] italic'}>
+                                      {l.detail}
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <span className="text-[#9CA3AF]">[{l.action}]</span>{' '}
+                                    <span className={l.isSecret ? 'text-[#E5B85C] italic' : l.degree ? degreeColorClass(l.degree) : 'text-[#D1D5DB]'}>
+                                      {l.detail}
+                                    </span>
+                                  </>
+                                )}
                                 {dmMode && l.gmDetail && (
                                   <span className={`block mt-0.5 ${DM_DIM_TEXT_CLASS}`}>
                                     <DmTag /> {l.gmDetail}

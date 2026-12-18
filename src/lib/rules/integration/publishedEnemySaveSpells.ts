@@ -3,6 +3,7 @@ import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
 import {publishedEnemyCantrip,publishedEnemyInnateSaveSpell,publishedInnateSpellFact} from '../../monsterSpells';
 import {lookupCompendiumSpell,reviewedAtomicDirectSaveSource} from '../../pf2eRulesCompendium';
 import {applySubtierTemplate,projectEnemyTemplate} from '../../pf2eRules';
+import {spellAreaShape} from './spellTargeting';
 import {spellTargetCount} from './spellTargetSelection';
 import {spellActionTraits} from './spellDisruption';
 import {validateExplicitSaveOutcomes} from './spellSaveOutcomes';
@@ -50,9 +51,10 @@ export function bindEnemySaveCantrip(actor:Combatant,id:string,g:StrikeGeometry)
  const {innateUsesPerDay,...profile}=spell;
  const source=reviewedAtomicDirectSaveSource({...profile,isInnate:false,tradition},root.level);
  if(!source||validateExplicitSaveOutcomes(spell.saveOutcomes))return;
- const count=spellTargetCount(spell);
+ const count=spellTargetCount(spell),shape=spellAreaShape(spell),size=spell.areaRadiusFt;
  const target:ReviewedSaveAbility['target']|undefined=spell.targetType==='singleEnemy'?{kind:'single-hostile',rangeFt:spell.rangeFt}:
-   spell.targetType==='multiEnemy'&&count&&count.min===1&&count.max<=5&&!count.pairwiseWithinFt?{kind:'multi-hostile',rangeFt:spell.rangeFt,min:1,max:count.max}:undefined;
+   spell.targetType==='multiEnemy'&&count&&count.min===1&&count.max<=5&&!count.pairwiseWithinFt?{kind:'multi-hostile',rangeFt:spell.rangeFt,min:1,max:count.max}:
+   ranked&&shape&&size&&size>0?{kind:'area',shape,rangeFt:shape==='burst'?spell.rangeFt:size,sizeFt:size,includeOrigin:shape==='burst'}:undefined;
  if(!target)return;
  if(spell.damageComponents?.some(p=>p.category&&p.category!=='normal'))return;
  // The canonical source was already projected at spawn and independently

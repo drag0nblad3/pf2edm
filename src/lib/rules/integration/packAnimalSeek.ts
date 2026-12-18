@@ -46,7 +46,7 @@ export function packSeekCandidates(actor:Combatant,state:readonly Combatant[],g:
  const echo=hasCondition(actor,'Deafened')?undefined:senses?.echolocation;
  const wavesense=senses?.wavesense??publishedWavesenseRange(actor),scent=senses?.scent??publishedScentRange(actor),tremor=senses?.tremorsense??publishedTremorsenseRange(actor)??constructTremorsenseRange(actor,state);
  for(const t of state){
-  if(t.side===actor.side||t.defeated||t.currentHp<=0||t.companionKind||t.masterCombatantId||t.zFt!==actor.zFt||!Number.isFinite(t.skills.stealth))continue;
+  if(t.side===actor.side||t.defeated||t.currentHp<=0||t.companionKind||t.masterCombatantId||t.zFt!==actor.zFt||!Number.isFinite(t.skills?.stealth))continue;
   const rows=t.conditions.filter(c=>(c.name==='Hidden'||c.name==='Undetected')&&(!c.vsId||c.vsId===actor.id));
   if(rows.length!==1||rows[0].vsId!==actor.id)continue;
   // Use occupied squares, not the top-left anchor of a Large creature.

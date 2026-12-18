@@ -42,6 +42,6 @@ for(const [pack,rows] of records){
  if(check){if(fs.readFileSync(file,'utf8')!==value)throw Error('Stale creature facts '+file);}else fs.writeFileSync(file,value);
 }
 innate.sort(([a],[b])=>a<b?-1:a>b?1:0);
-const innateFile=path.join(output,'innate-spells.json'),innateValue=JSON.stringify({revision:manifest.revision,records:Object.fromEntries(innate)});
+const innateFile=path.join(compact,'creature-innate-spells.json'),innateValue=JSON.stringify({revision:manifest.revision,records:Object.fromEntries(innate)});
 if(check){if(fs.readFileSync(innateFile,'utf8')!==innateValue)throw Error('Stale creature innate spells');}else fs.writeFileSync(innateFile,innateValue);
 console.log((check?'Verified':'Generated')+' mechanical facts for '+current.length+' creatures.');

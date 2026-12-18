@@ -16,7 +16,7 @@ export function publishedEnemyCantrip(name:string,level:number,notes:readonly st
 
 /** Owner entry and embedded spell occurrence, rather than the display name
  * of the creature's spellcasting entry, determine rank and daily stock. */
-import innate from '../data/compendium/creature-facts/innate-spells.json';
+import innate from '../data/compendium/creature-innate-spells.json';
 import {reviewedAtomicDirectSaveSource} from './pf2eRulesCompendium';
 type InnateSpellFact={name:string;itemId:string;entryId:string;spellSourceId:string;rank:number;dc:number;attack:number;dailyUses:number|null};
 const innateRecords:Readonly<Record<string,readonly InnateSpellFact[]>>=innate.records;
@@ -25,12 +25,14 @@ export function publishedInnateSpellFact(root:string,name:string):InnateSpellFac
  return matches?.length===1?matches[0]:undefined;
 }
 export function publishedEnemyInnateSaveSpell(root:string,name:string,level:number):EnemyAbility|undefined{
- const fact=publishedInnateSpellFact(root,name),hit=lookupCompendiumSpell(name);
- if(!fact||!hit||hit.n!==name||hit.sourceId!==fact.spellSourceId||hit.t.includes('cantrip')||hit.fo)return;
+ const fact=publishedInnateSpellFact(root,name);
+ const spellName=fact?.dailyUses===null?name.replace(/ \(At Will\)$/i,''):name;
+ const hit=lookupCompendiumSpell(spellName);
+ if(!fact||!hit||hit.n!==spellName||hit.sourceId!==fact.spellSourceId||hit.t.includes('cantrip')||hit.fo)return;
  const tradition=(['arcane','divine','occult','primal'] as const).find(t=>hit.tr.includes(t));
  if(!tradition)return;
- const canonical=spellFromCompendium(hit,{id:'innate-'+fact.itemId,name,rank:fact.rank,tradition,isFocus:false,isCantrip:false,isInnate:false},fact.rank);
- if(!reviewedAtomicDirectSaveSource(canonical,level)||!['singleEnemy','multiEnemy'].includes(canonical.targetType)||canonical.actions!==2)return;
+ const canonical=spellFromCompendium(hit,{id:'innate-'+fact.itemId,name:hit.n,rank:fact.rank,tradition,isFocus:false,isCantrip:false,isInnate:false},fact.rank);
+ if(!reviewedAtomicDirectSaveSource(canonical,level)||!['singleEnemy','multiEnemy','aoeCone','aoeLine','aoeBurst','emanation'].includes(canonical.targetType)||canonical.actions!==2||canonical.saveModifiers||canonical.saveImmunity||canonical.healFormula||canonical.persistentDamage||canonical.conditionApplied||canonical.castVariants||canonical.lightEffect||canonical.summonSubtype||canonical.damageComponents?.some(p=>p.category&&p.category!=='normal'))return;
  const spell={...canonical,isInnate:true,tradition:'innate' as const,...(fact.dailyUses!==null?{innateUsesPerDay:fact.dailyUses}:{})};
  return {name,actions:2,type:'spell',description:spell.description,rangeFt:spell.rangeFt,dc:fact.dc,spellAttackBonus:fact.attack,spell};
 }
