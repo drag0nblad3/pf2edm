@@ -1,3 +1,4 @@
+import {applyAfterYou} from '../integration/swashbucklerReactions';
 import {championArmorSpecializationResistances} from '../progression/armorSpecialization';
 import {projectOwnedAncestrySize} from '../../ancestryMovement';
 import {warfareExpertiseInitiativeStatistic} from '../integration/commanderWarfareLore';
@@ -531,6 +532,7 @@ export function initializeEncounterWithExploration(
   combatants=applyEncounterOracularWarning(combatants,party,explorationLogs);
   combatants=applyAurochsOpeningInitiative(combatants,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],explorationLogs);
 
+  combatants=applyAfterYou(combatants,mobileParty.filter(pc=>pc.explorationActivity==='After You (go last)').map(pc=>'comb-pc-'+pc.id),explorationLogs);
   combatants=settleOpeningDemoralize(combatants,tileMap,d20,explorationLogs);
   combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap)),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
   return { combatants:projectEncounterAquaticPhysiology(refreshEidolonWeaponLinks(mountedDeployment(combatants,party,encounter,tileMap)),party,tileMap), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };

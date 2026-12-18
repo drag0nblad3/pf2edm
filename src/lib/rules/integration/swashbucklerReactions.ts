@@ -61,3 +61,22 @@ export function applyExtravagantParryPanache(state:readonly Combatant[],change:S
  if(change.type!==EXTRAVAGANT_PARRY_PANACHE||change.source.id!==parrySource.id||!t||turn!==undefined&&typeof turn!=='string'||!extravagantParryBonus(t))throw Error('Invalid Extravagant Parry panache');
  return state.map(c=>c===t?grantTemporaryPanache(c,turn as string|undefined):c);
 }
+
+/** After You (PC2 swashbuckler L2, feats:3kH0fGOIoYvPNQsq), free action
+ * when about to roll initiative: don't roll, go last, gain panache. Ties
+ * among creatures going last keep the ordinary rule (NPCs first), so the
+ * swashbuckler takes the lowest initiative minus one; companions follow. */
+export function ownsAfterYou(actor:Combatant):boolean{
+ return actor.side==='pc'&&!actor.masterCombatantId&&actor.className?.trim().toLowerCase()==='swashbuckler'&&
+  !!actor.feats?.some(f=>f.category==='Class'&&f.level<=actor.level&&f.name.trim().toLowerCase()==='after you');
+}
+export function applyAfterYou(combatants:Combatant[],ids:readonly string[],logs:{actorName:string;summary:string;detail:string}[]):Combatant[]{
+ const users=combatants.filter(c=>ids.includes(c.id)&&ownsAfterYou(c)&&!c.defeated);
+ if(!users.length)return combatants;
+ const userIds=new Set(users.map(c=>c.id));
+ const others=combatants.filter(c=>!userIds.has(c.id)&&!(c.masterCombatantId&&userIds.has(c.masterCombatantId)));
+ const last=(others.length?Math.min(...others.map(c=>c.initiative)):0)-1;
+ for(const u of users)logs.push({actorName:u.name,summary:'After You',detail:'Goes last instead of rolling initiative and gains panache.'});
+ return combatants.map(c=>userIds.has(c.id)?{...c,initiative:last,conditions:c.conditions.some(k=>k.name==='Panache'&&!k.durationRounds)?c.conditions:[...c.conditions.filter(k=>k.name!=='Panache'),{name:'Panache'}]}:
+  c.masterCombatantId&&userIds.has(c.masterCombatantId)?{...c,initiative:last}:c);
+}
