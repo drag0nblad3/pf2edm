@@ -345,6 +345,7 @@ if(geometry?.strike)localEffects.register(createEnemyEscapeActivity(geometry,mut
 localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler,{step:registry.action(STEP)!,stride:registry.action(STRIDE)!}));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,true));
+localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,'authored'));
 localEffects.register(createScoutsChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createFanFeintHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createWingBounceHandler(geometry,mutate,movementHandler,{leap:registry.action(LEAP)!,fly:registry.action(FLY)!}));

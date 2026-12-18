@@ -47,7 +47,7 @@ import {staggeringFireDefinition} from './staggeringFire';
 import {elbowBreakerDefinition} from './wrestlerElbowBreaker';
 import {suplexDefinition} from './wrestlerSuplex';
 import {scoutsChargeDefinition} from './scoutsCharge';
-import { suddenChargeDefinition,beastChargeDefinition } from './suddenCharge';
+import { suddenChargeDefinition,beastChargeDefinition,authoredChargeDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
 import { quickDrawDefinition,quickShotDefinition } from './quickDraw';
 import {reloadingStrikeDefinition} from './reloadingStrike';
@@ -244,6 +244,7 @@ for(const definition of exemplarSparkDefinitions)registry.registerAction(definit
 for(const definition of commanderTacticDefinitions)registry.registerAction(definition);
 registry.registerAction(runningReloadDefinition);
 registry.registerAction(suddenChargeDefinition);
+registry.registerAction(authoredChargeDefinition);
 registry.registerAction(beastChargeDefinition);
 registry.registerAction(scoutsChargeDefinition);
 registry.registerAction(fanFeintDefinition);

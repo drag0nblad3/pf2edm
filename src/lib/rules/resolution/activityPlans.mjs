@@ -26,6 +26,9 @@ export function buildBaselineActivityPlan(id,resolveActionId,options={}) {
       p=profile('sequential',[movement(mode),movement(mode),{...strike('selected-melee','enemy-in-reach-after-movement'),optional:true}]);
       break;
     }
+    case 'stride-strike':
+      p=profile('sequential',[movement('stride'),strike('selected-melee','enemy-in-reach-after-movement')]);
+      break;
     case 'astral-pounce': {
       const mode=options.movement;
       if(mode!=='blink'&&mode!=='stride')throw Error('Unsupported Astral Pounce movement');

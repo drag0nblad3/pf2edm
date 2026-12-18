@@ -1,3 +1,4 @@
+import {chooseAuthoredCharge,type ChargeSelection} from '../integration/suddenCharge';
 import {chooseInnateSelfSize} from '../integration/reviewedInnateSizeSpell';
 import {detectionFor,sheltered} from './stealthDetection';
 import {planGroundMovement} from '../integration/groundMovement';
@@ -83,7 +84,7 @@ import './enemyThirdActionHooks';
 export interface EnemyDecision {
   swimTogether?:SwimTogetherSelection;
   rush?:RushSelection;
-  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'steal-shadow' | 'wriggling-rush' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
+  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'steal-shadow' | 'wriggling-rush' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
   strikeSeries?:StrikeSeriesSelection;
   followup?: 'grab'|'knockdown';
   radialDirection?:'away'|'toward';
@@ -101,6 +102,7 @@ export interface EnemyDecision {
   commandMode?:BosunCommandMode;
   crateThrow?:CrateThrow;
   pounce?:PounceSelection;
+  charge?:ChargeSelection;
   /** Identifier of the third-action hook that proposed this decision, if any. */
   thirdActionHookId?: string;
   /** Payload for future universal native third-action hooks routed through nativeEnemyDecisionRequest. */
@@ -260,6 +262,7 @@ export function decideEnemyAction(
   const rangedPreferredFt=rangedWeapon?Math.min(rangedMaxRangeFt,rangeFor(rangedWeapon,2)):0;
   const preferredSpacingFt = Math.min(30,rangedPreferredFt);
   const hazardsDisabled = Boolean(nativeGeometry?.movementConsequences?.hazardsDisabled);
+  const authoredCharge=canAttack&&nativeGeometry&&chooseAuthoredCharge(enemy,allCombatants,nearestPc,nativeGeometry);
 
   // Sapient multi-action 3-action turn planner:
   // Preserves bespoke reviewed creature activities, bespoke finite/crossbow/bottle
@@ -270,6 +273,7 @@ export function decideEnemyAction(
   if (profile.sentience === 'sapient') {
     const nativeActivityAvailable = !nativeGeometry || !!nativeGeometry.strike;
     const hasBespokeActivity = Boolean(
+      authoredCharge ||
       (nativeActivityAvailable && !nativeGeometry?.strike?.regeneration?.grants.length && chooseHeftCrate(enemy, allCombatants, encounter, tileMap, nativeGeometry)) ||
       (nativeActivityAvailable && round !== undefined && enemy.actionsRemaining >= 2 && enemy.attacksThisTurn === 0 && distToNearest > 5 && !dockhandSwigIssue(enemy, allCombatants, { encounterId: encounter.id, round }, tileMap, nativeGeometry)) ||
       (nativeActivityAvailable && round !== undefined && chooseBosunCommand(enemy, allCombatants, { encounterId: encounter.id, round }, tileMap)) ||
@@ -463,6 +467,7 @@ export function decideEnemyAction(
     const recipient=chooseClockworkDefense(enemy,allCombatants,nativeGeometry.strike);
     if(recipient)return {type:'clockwork-defense',targetId:recipient};
   }
+  if(authoredCharge)return {type:'authored-charge',charge:authoredCharge};
   const pounce=nativeGeometry?chooseAstralPounce(enemy,allCombatants,nearestPc,nativeGeometry):undefined;
   if(pounce)return {type:'astral-pounce',pounce};
 

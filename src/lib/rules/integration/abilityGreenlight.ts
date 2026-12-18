@@ -1,3 +1,6 @@
+import {avengingBiteWeapon,AVENGING_BITE} from './retaliatoryStrike';
+import {chooseAuthoredCharge,authoredChargeRequest} from './suddenCharge';
+import {resumeCombatAction} from './basicCombatActions';
 import {ownedInnateSelfSize,innateSelfSizeRequest} from './reviewedInnateSizeSpell';
 import {meleeReachFt,sizeMeleeDamageBonus} from '../combat/sizeEffects';
 import {ownedInnateAura} from './reviewedInnateAura';
@@ -480,6 +483,35 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
     if(cast.route.route!=='resolver'||cast.route.result.status!=='completed'||after.size!=='Large'||after.actionsRemaining!==1||after.attacksThisTurn!==0||sizeMeleeDamageBonus(after)!==2||meleeReachFt(after)!==meleeReachFt(a)+5||after.conditions.find(c=>c.name==='Enlarged')?.durationRounds!==50||after.abilityResources?.entries[0]?.uses.length!==1)return ['Native self-Enlarge probe failed'];
     return ['Native self-Enlarge verified; spell disruption and Manipulate reaction casting windows remain unsupported'];
    }catch(e){return ['Native self-Enlarge probe: '+String(e)];}
+ }
+ if(ability.name==='Overclocked Mauling Charge'){
+   const a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+   const t={...probeTarget(a,6,false),ac:22,currentHp:100,maxHp:100};
+   const g=arena(encounter);g.strike.turnOwnerId=a.id;
+   try{
+    const choice=chooseAuthoredCharge(a,[a,t],t,g);
+    if(!choice)return ['No native charge selection'];
+    const initial=initialCombatantSnapshot([a,t]),run=dispatchCombatAction(initial,authoredChargeRequest('charge-probe',choice),initial.revision,g,{next:()=>0.5});
+    const after=run.snapshot.state[0],victim=run.snapshot.state[1];
+    return run.route.route==='resolver'&&run.route.result.status==='completed'&&after.actionsRemaining===1&&after.attacksThisTurn===1&&victim.currentHp===82&&victim.conditions.some(c=>c.name==='Off-Guard'&&c.sourceId===a.id)?[]:['Native stride/Strike or hit condition did not settle'];
+   }catch(e){return ['Native charge probe: '+String(e)];}
+ }
+ if(ability.name==='Avenging Bite'&&avengingBiteWeapon(actor)){
+   const warg={...actor,x:1,y:1,zFt:0,conditions:[],reactionAvailable:true,actionsRemaining:0,attacksThisTurn:2};
+   const ally={...probeTarget(warg,2,false),id:'avenging-ally',name:'Ally',side:'enemy' as const,y:2,ac:100};
+   const weapon:WeaponAttack={id:'probe-fist',name:'Fist',group:'brawling',attackBonus:0,damageDice:1,damageDie:4,damageBonus:0,damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,loaded:true,traits:['unarmed']};
+   const attacker={...probeTarget(warg,2,false),ac:10,weapons:[weapon],saves:{fortitude:0,reflex:0,will:0}};
+   const g=arena(encounter);g.strike.turnOwnerId=attacker.id;
+   try{
+    const start=initialCombatantSnapshot([warg,ally,attacker]),request=strikeRequest('avenging-probe',attacker.id,ally.id,weapon.id);
+    const miss=dispatchCombatAction(start,request,start.revision,g,{next:()=>0.5}).snapshot;
+    const p=miss.pending,choice=p?.choices.find(c=>c.actionId===AVENGING_BITE&&c.reactorId===warg.id);
+    if(!p||!choice)return ['Native ally-attack reaction did not open on miss'];
+    const result=resumeCombatAction(miss,{id:'accept-bite',transactionId:p.request.id,windowId:p.windowId,choiceId:choice.id},miss.revision,g,maxRandom);
+    const after=result.snapshot.state[0],hit=result.snapshot.state[2];
+    if(result.route.route!=='resolver'||result.route.result.status!=='completed'||after.reactionAvailable||after.actionsRemaining!==0||after.attacksThisTurn!==2||hit.currentHp>=attacker.currentHp)return ['Native Avenging Bite reaction did not settle'];
+    return ['Ordinary root Strike reaction verified; other attack activities and spell attack trigger routes remain unsupported'];
+   }catch(e){return ['Native Avenging Bite probe: '+String(e)];}
  }
  const teleport=innateTeleportGreenlightIssues(actor,ability,encounter);
  if(teleport!==undefined)return teleport;

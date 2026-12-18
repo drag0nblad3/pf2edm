@@ -140,3 +140,42 @@ import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDeci
  assert.equal(chooseInnateSelfSize(ready,[ready,victim],{...strike,nowSeconds:86406}),true,'daily stock restored');
  console.log('Earth Scamp: native self-Enlarge, AI, footprint, melee reach and damage, duration and daily ledger passed.');
 }
+
+import {STAKE_CLIMAX_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourEncounterPart03';
+import {chooseAuthoredCharge,authoredChargeRequest} from '../src/lib/rules/integration/suddenCharge';
+{
+ const encounter={...STAKE_CLIMAX_ENCOUNTER,terrainTiles:[],ambientLight:'bright' as const};
+ const owner={...initializeCombatants([],encounter,[]).find(c=>c.sourceEnemyId==='s4-alpha-siege-hound')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+ const victim={...target,x:6,y:1,ac:22,reactionAvailable:false};
+ const tileMap=buildTileMap([]);
+ const strike={...g,encounter,tileMap,turnOwnerId:owner.id,nowSeconds:6};
+ const geom={encounter,tileMap,strike};
+ const start=initialCombatantSnapshot([owner,victim]);
+ const choice=chooseAuthoredCharge(owner,start.state,victim,geom);
+ assert.ok(choice,'actual siege-hound acquires charge');
+ const approach={...victim,x:8};
+ const decision=decideEnemyAction(owner,[owner,approach],encounter,tileMap,1,[],[],geom);
+ assert.equal(decision.type,'authored-charge');
+ assert.equal(nativeEnemyDecisionRequest('charge-ai',owner,decision)?.actionId,authoredChargeRequest('charge-ai',choice).actionId);
+ assert.deepEqual(abilityGreenlightIssues(owner,owner.abilities!.find(a=>a.name==='Overclocked Mauling Charge')!,encounter),[]);
+ const request=authoredChargeRequest('mauling-charge',choice);
+ const result=dispatchCombatAction(start,request,0,geom,{next:()=>0.5});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ const after=result.snapshot.state[0],hit=result.snapshot.state[1];
+ assert.equal(after.actionsRemaining,1);assert.equal(after.attacksThisTurn,1);
+ assert.notEqual(after.x,owner.x);
+ assert.equal(hit.currentHp,82);
+ assert.equal(hit.conditions.some(c=>c.name==='Off-Guard'&&c.sourceId===owner.id),true);
+ const missed=dispatchCombatAction(initialCombatantSnapshot([owner,{...victim,ac:100}]),request,0,geom,{next:()=>0.5});
+ assert.equal(missed.snapshot.state[1].currentHp,100);
+ assert.equal(missed.snapshot.state[1].conditions.some(c=>c.name==='Off-Guard'),false);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...owner,abilities:[]},victim]),request,0,geom,{next:()=>0.5}).snapshot.revision,0);
+ console.log('Siege-hound: native movement + Strike charge, exact damage, hit-only Off-Guard, ownership and MAP passed.');
+}
+import {WOLF_GULLY_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourEncounterPart03';
+{
+ const warg=initializeCombatants([],WOLF_GULLY_ENCOUNTER,[]).find(c=>c.sourceEnemyId==='s4-gully-wolf')!;
+ const result=abilityGreenlightIssues(warg,warg.abilities!.find(a=>a.name==='Avenging Bite')!,WOLF_GULLY_ENCOUNTER);
+ assert.match(result?.[0]??'',/^Ordinary root Strike reaction verified/);
+ console.log('Actual Cairnlands Warg: Avenging Bite reacts to a missed attack on its ally, preserves MAP and spends one reaction.');
+}

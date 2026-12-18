@@ -1185,7 +1185,9 @@
       "src/lib/rules/integration/thrallCommands.ts: explicit sacrifice choice and deterministic receipt replay",
       "src/lib/rules/combat/reachability.ts: shared terrain movement projection",
       "src/lib/rules/combat/movementTraversal.ts: source-owned connected-water aura contributes shared difficult terrain costs",
-      "src/lib/rules/integration/turnBoundary.ts: terrain duration lifecycle"
+      "src/lib/rules/integration/turnBoundary.ts: terrain duration lifecycle",
+      "src/lib/rules/integration/battlefieldObjects.ts: preserves and restores base terrain beneath loose debris",
+      "src/lib/rules/integration/clearDebris.ts: native paid Interact clears a reachable debris overlay"
     ]
   },
   {
@@ -1583,12 +1585,18 @@
   },
   {
     "id": "composition.sequence",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/core/effectRegistry.ts",
       "symbol": "EffectRegistry"
     },
-    "testCandidate": "tests/rules-primitive-native-binding.test.ts"
+    "testCandidate": "tests/rules-primitive-native-binding.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/resolution/activityPlans.mjs: defines ordered Stride and Strike child bindings",
+      "src/lib/rules/integration/suddenCharge.ts: shares the sequential activity driver for authored and player charges",
+      "src/lib/rules/integration/basicCombatResolver.ts: registers the authored stride-strike activity",
+      "src/lib/rules/combat/enemyAI.ts: selects a legal charge and native request"
+    ]
   },
   {
     "id": "composition.branch",
@@ -1726,7 +1734,17 @@
   },
   {
     "id": "composition.damage-adjustment",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeContributions.ts",
+      "symbol": "snapshotStrikeDamageContributions"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/suddenCharge.ts: placement-owned authored charge contributes a bounded base damage adjustment",
+      "src/lib/rules/integration/atomicStrike.ts: snapshots trusted action-local Strike contributions",
+      "src/lib/rules/integration/strikeDamage.ts: base damage adjustment participates in ordinary Strike damage and critical doubling"
+    ]
   },
   {
     "id": "composition.check-adjustment",
@@ -1753,7 +1771,18 @@
   },
   {
     "id": "composition.transform",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/sizeEffects.ts",
+      "symbol": "planSizeSpell"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/reviewedInnateSizeSpell.ts: native source-owned self Enlarge reuses the size polymorph planner",
+      "src/lib/rules/integration/basicCombatResolver.ts: registers native resize effect handler",
+      "src/lib/rules/integration/basicCombatState.ts: applies the size mutation and resource receipt",
+      "src/components/executeLegacyEnemyTurn.ts: dispatches enemy AI size decisions through native resolver"
+    ]
   },
   {
     "id": "composition.inventory-mutation",
