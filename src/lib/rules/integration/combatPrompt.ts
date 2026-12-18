@@ -14,6 +14,7 @@ const labels:Record<string,string>={
  'reaction:no-escape':'No Escape (Stride)',
  'reaction:flashy-dodge':'Flashy Dodge (+2 AC)',
  'reaction:charmed-life':'Charmed Life (+2 save)',
+ 'reaction:divine-aegis':'Divine Aegis (+1 save vs nondivine magic)',
  'reaction:sweeping-fan-block':'Sweeping Fan Block (+2 circumstance AC)',
  'reaction:shield-block':'Shield Block',
  'reaction:magic-shield-block':'Shield spell — Block',

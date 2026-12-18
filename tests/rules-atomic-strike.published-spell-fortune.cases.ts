@@ -152,3 +152,28 @@ console.log('Emotional Push: failed emotion-spell save reaction, next-attack off
  assert.ok(!failed.swash.conditions.some(c=>c.name==='Panache'),'no panache on a failed save');
 }
 console.log('Charmed Life: +2 save reaction, panache only on success, replay passed.');
+// Divine Aegis (oracle L2 reaction): +1 circumstance before a save against a nondivine magical effect.
+{
+ const spell=resolveSpellEntry('Breathe Fire',1,'arcane',1);
+ const caster:Combatant={...spellHero,x:1,y:1,spellcasters:[{...directCaster,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const aegis={...classifyImportedFeat('Divine Aegis','Class',2),slot:'Level 2 Class'};
+ const oracle:Combatant={...hero,id:'aegis-oracle',className:'Oracle',level:2,x:2,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:5,will:0},heroPoints:0,reactionAvailable:true,feats:[aegis]};
+ assert.equal(saveResponsePossible(oracle,{save:'will',traits:['divine'],magical:true}),false,'not against divine effects');
+ assert.equal(saveResponsePossible(oracle,{save:'will',traits:[],magical:false}),false,'magical effects only');
+ const geom={...spellGeometry,outcomeWindows:true,defensiveWindows:true,turnOwnerId:caster.id};
+ const run=(accept:boolean)=>{
+  const initial=initialCombatantSnapshot([caster,oracle]);
+  const selection={actorId:caster.id,optionKey:buildCastOptions(caster)[0].key,rank:1,actionCost:2 as const};
+  const request=areaSaveSpellRequest('divine-aegis-'+accept,selection,{x:2,y:1},initial.state,spell,geom)!;
+  const offered=executeDirectSaveSpell(initial,request,0,geom,{next:()=>.5});
+  const prompt=pendingCombatPrompt(offered.snapshot)!;
+  assert.deepEqual(prompt.choices.map(c=>c.actionId),['reaction:divine-aegis']);
+  const done=resumeDirectSaveSpell(offered.snapshot,request,combatPromptDecision(prompt,accept?prompt.choices[0].id:null),geom,{next:()=>.5});
+  assert.equal(done.status,'completed',JSON.stringify(done));
+  return {oracle:done.snapshot.state[1],degree:done.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.degree'&&e.data.subjectId==='aegis-oracle')!.data};
+ };
+ const yes=run(true),no=run(false);
+ assert.equal(yes.oracle.reactionAvailable,false);assert.equal(no.oracle.reactionAvailable,true);
+ assert.equal(Number(yes.degree.total),Number(no.degree.total)+1);
+ console.log('Divine Aegis: +1 save reaction against nondivine magic.');
+}
