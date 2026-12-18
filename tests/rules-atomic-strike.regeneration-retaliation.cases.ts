@@ -1,10 +1,12 @@
+import {avengingBiteWeapon} from '../src/lib/rules/integration/retaliatoryStrike';
+import {strikePilotIssues} from '../src/lib/rules/integration/atomicStrike';
 import {applyCombatDamage} from '../src/lib/rules/integration/combatDamage';
 import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
 import assert from 'node:assert/strict';
 import type {Combatant,SpellEntry} from '../src/types/pf2e';
 import {instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
-import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest,pairedActivityRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction,strikeRequest,pairedActivityRequest,suddenChargeRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {executeDirectSaveSpell,directSaveSpellRequest} from '../src/lib/rules/integration/atomicSpellSave';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {replayRegenerationCheckpoint} from '../src/lib/rules/integration/regenerationCheckpointReplay';
@@ -136,3 +138,108 @@ console.log('Regeneration non-damage Drained and Doomed vitality policy passed.'
  assert.deepEqual(dead.regenerationState,suppressed[2].regenerationState);
 }
 console.log('Native save-spell non-damage vitality replay and suppressed defeat passed.');
+
+
+// A source-owned Warg can react between the two actual checks of a
+// paired activity, not to the parent damage aggregate. Accepting the
+// retaliation must not discard the first child's collected damage.
+{
+ const root='pathfinder-monster-core:x7Aa4Tvr9eBaHryF';
+ const placed=instantiateCreature({compendiumId:root,id:'avenger',spawnX:0,spawnY:1});
+ const scene={...encounter,id:'avenging-paired',enemies:[placed]};
+ const warg:Combatant={...initializeCombatants([],scene,[]).find(c=>c.side==='enemy')!,reactionAvailable:true,actionsRemaining:0,attacksThisTurn:2};
+ const actor:Combatant={...dual,ac:10,currentHp:100,maxHp:100,attacksThisTurn:0,saves:{fortitude:0,reflex:0,will:0},conditions:[],reactionAvailable:false};
+ const ally:Combatant={...enemy,x:1,y:0,ac:15,currentHp:100,maxHp:100,reactionAvailable:false,saves:{fortitude:0,reflex:0,will:0},resistances:[{type:'slashing',value:5}]};
+ const g={...geometry,encounter:scene,strike:{...geometry.strike,encounter:scene,defensiveWindows:true,outcomeWindows:true}};
+ const request=pairedActivityRequest('avenging-double','double-slice',actor.id,ally.id,[firstWeapon.id,secondWeapon.id]);
+ const rng={next:()=>.5};
+ const initial=initialCombatantSnapshot([actor,ally,warg]);
+ const control=dispatchCombatAction(initialCombatantSnapshot([actor,ally,{...warg,reactionAvailable:false}]),request,0,g,rng);
+ assert.ok(control.route.route==='resolver'&&control.route.result.status==='completed',JSON.stringify(control.route));
+ const first=dispatchCombatAction(initial,request,0,g,rng);
+ const pending=first.snapshot.pending;
+ const choice=pending?.choices.find(c=>c.actionId==='reaction:avenging-bite');
+ const jaws=avengingBiteWeapon(warg);
+ assert.ok(jaws,JSON.stringify({root,warg:warg.monsterSaveRoot,ability:warg.abilities?.find(a=>a.name==='Avenging Bite')}));
+ assert.deepEqual(strikePilotIssues(initial.state,warg.id,actor.id,jaws.id,g.strike,'reaction',0),[],root);
+ assert.ok(pending&&choice,JSON.stringify({root,status:first.route.route==='resolver'&&first.route.result.status,events:first.snapshot.receipts.at(-1)?.events.filter(e=>e.type==='check.after').map(e=>({id:e.id,data:e.data}))}));
+ const restored=JSON.parse(JSON.stringify(first.snapshot)) as typeof first.snapshot;
+ const result=resumeCombatAction(restored,{id:'avenging-accept',transactionId:pending.request.id,windowId:pending.windowId,choiceId:choice.id},restored.revision,g,rng);
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,2);
+ assert.ok(result.snapshot.state[0].currentHp<actor.currentHp,'reaction damage');
+ assert.equal(result.snapshot.state[1].currentHp,control.snapshot.state[1].currentHp,'both child damage packets survive the reaction');
+ assert.equal(result.snapshot.state[2].reactionAvailable,false);
+ assert.equal(result.snapshot.state[2].actionsRemaining,0);
+ assert.equal(result.snapshot.state[2].attacksThisTurn,2);
+ const events=result.snapshot.receipts.at(-1)!.events;
+ assert.equal(events.filter(e=>e.actorId===actor.id&&e.type==='check.before'&&e.data.kind==='attack').length,2);
+ assert.equal(events.filter(e=>e.actorId===actor.id&&e.type==='damage.after').length,1);
+ assert.equal(events.filter(e=>e.actorId===warg.id&&e.type==='damage.after').length,1);
+ assert.deepEqual(dispatchCombatAction(result.snapshot,request,0,g,rng).snapshot,result.snapshot);
+}
+// The independent child of a two-Stride charge also triggers on a miss,
+// even though there is no damage plan to carry.
+{
+ const placed=instantiateCreature({compendiumId:'pathfinder-monster-core:x7Aa4Tvr9eBaHryF',id:'avenger-charge',spawnX:6,spawnY:1});
+ const scene={...encounter,id:'avenging-charge',enemies:[placed]};
+ const warg:Combatant={...initializeCombatants([],scene,[]).find(c=>c.side==='enemy')!,reactionAvailable:true,actionsRemaining:0,attacksThisTurn:2};
+ const actor:Combatant={...hero,ac:10,currentHp:100,maxHp:100,feats:[{id:'sudden-charge',name:'Sudden Charge'}] as Combatant['feats'],saves:{fortitude:0,reflex:0,will:0},reactionAvailable:false};
+ const ally:Combatant={...enemy,x:7,y:0,ac:100,currentHp:100,maxHp:100,reactionAvailable:false};
+ const g={...geometry,encounter:scene,strike:{...geometry.strike,encounter:scene,defensiveWindows:true,outcomeWindows:true}};
+ const request=suddenChargeRequest('avenging-charge',{actorId:actor.id,first:{x:3,y:0},second:{x:6,y:0},strike:{targetId:ally.id,weaponId:sword.id}});
+ const rng={next:()=>.5};
+ const run=dispatchCombatAction(initialCombatantSnapshot([actor,ally,warg]),request,0,g,rng);
+ const p=run.snapshot.pending,choice=p?.choices.find(c=>c.actionId==='reaction:avenging-bite');
+ assert.ok(p&&choice,JSON.stringify({status:run.route.route==='resolver'&&run.route.result.status}));
+ const end=resumeCombatAction(run.snapshot,{id:'charge-bite',transactionId:p.request.id,windowId:p.windowId,choiceId:choice.id},run.snapshot.revision,g,rng);
+ assert.ok(end.route.route==='resolver'&&end.route.result.status==='completed');
+ assert.equal(end.snapshot.state[0].x,6);
+ assert.equal(end.snapshot.state[0].actionsRemaining,1);
+ assert.equal(end.snapshot.state[0].attacksThisTurn,1);
+ assert.ok(end.snapshot.state[0].currentHp<actor.currentHp);
+ assert.equal(end.snapshot.state[1].currentHp,ally.currentHp);
+ assert.equal(end.snapshot.state[2].reactionAvailable,false);
+}
+console.log('Source-owned Warg Avenging Bite interrupts paired and sequential native Strike activities without losing damage, payment or replay.');
+
+// The same response is offered only after a native spell attack's actual
+// completed check and damage. Check both a hit and a miss, including JSON
+// checkpoint resume, with no second spell/MAP debit.
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {compiledEffectSpellRequest,executeCompiledEffectSpell,resumeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+for(const ac of [10,100]){
+ const placed=instantiateCreature({compendiumId:'pathfinder-monster-core:x7Aa4Tvr9eBaHryF',id:'avenger-spell',spawnX:0,spawnY:1});
+ const scene={...encounter,id:'avenging-spell',enemies:[placed]};
+ const warg:Combatant={...initializeCombatants([],scene,[]).find(c=>c.side==='enemy')!,reactionAvailable:true,actionsRemaining:0,attacksThisTurn:2};
+ const spell=resolveSpellEntry('Ignition',0,'arcane',1);
+ const caster:Combatant={...spellHero,ac:10,currentHp:100,maxHp:100,conditions:[],saves:{fortitude:0,reflex:0,will:0},spellcasters:[{...directCaster,spells:[spell]}],reactionAvailable:false};
+ const ally:Combatant={...enemy,x:1,y:0,ac,currentHp:100,maxHp:100,reactionAvailable:false,saves:{fortitude:0,reflex:0,will:0}};
+ const option=buildCastOptions(caster).find(o=>o.usable&&o.spell.name==='Ignition')!;
+ assert.ok(option);
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const,programChoice:'melee'};
+ const g={...geometry.strike,encounter:scene,defensiveWindows:true,outcomeWindows:true};
+ const request=compiledEffectSpellRequest('avenging-ignition-'+ac,selection,ally.id);
+ const rng={next:()=>.5};
+ const control=executeCompiledEffectSpell(initialCombatantSnapshot([caster,ally,{...warg,reactionAvailable:false}]),request,0,g,rng);
+ assert.equal(control.status,'completed',JSON.stringify(control).slice(0,600));
+ const first=executeCompiledEffectSpell(initialCombatantSnapshot([caster,ally,warg]),request,0,g,rng);
+ assert.equal(first.status,'pending',JSON.stringify(first).slice(0,600));
+ if(first.status!=='pending')throw Error('Missing spell attack reaction');
+ const choice=first.pending.choices.find(c=>c.actionId==='reaction:avenging-bite');
+ assert.ok(choice);
+ const restored=JSON.parse(JSON.stringify(first.snapshot)) as typeof first.snapshot;
+ const result=resumeCompiledEffectSpell(restored,{id:'spell-bite',transactionId:first.pending.request.id,windowId:first.pending.windowId,choiceId:choice.id},restored.revision,g,rng);
+ assert.equal(result.status,'completed',JSON.stringify(result).slice(0,600));
+ assert.equal(result.snapshot.state[0].actionsRemaining,1);
+ assert.equal(result.snapshot.state[0].attacksThisTurn,1);
+ assert.ok(result.snapshot.state[0].currentHp<caster.currentHp);
+ assert.equal(result.snapshot.state[1].currentHp,control.snapshot.state[1].currentHp);
+ assert.equal(result.snapshot.state[2].reactionAvailable,false);
+ assert.equal(result.snapshot.state[2].attacksThisTurn,2);
+ const events=result.snapshot.receipts.at(-1)!.events;
+ assert.equal(events.filter(e=>e.actorId===caster.id&&e.type==='check.after'&&e.data.kind==='attack').length,1);
+ assert.equal(events.filter(e=>e.actorId===warg.id&&e.type==='damage.after').length,1);
+}
+console.log('Native completed Ignition hit and miss both provoke Avenging Bite; spell outcomes, one MAP, and restored reaction settlement preserved.');

@@ -564,7 +564,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
     const result=resumeCombatAction(miss,{id:'accept-bite',transactionId:p.request.id,windowId:p.windowId,choiceId:choice.id},miss.revision,g,maxRandom);
     const after=result.snapshot.state[0],hit=result.snapshot.state[2];
     if(result.route.route!=='resolver'||result.route.result.status!=='completed'||after.reactionAvailable||after.actionsRemaining!==0||after.attacksThisTurn!==2||hit.currentHp>=attacker.currentHp)return ['Native Avenging Bite reaction did not settle'];
-    return ['Ordinary root Strike reaction verified; other attack activities and spell attack trigger routes remain unsupported'];
+    return ['Ordinary root Strike reaction verified; paired/sequential Strikes and completed single-target native spell attacks regression-covered; reaction attacks, splash and unsupported attack routes remain'];
    }catch(e){return ['Native Avenging Bite probe: '+String(e)];}
  }
  const teleport=innateTeleportGreenlightIssues(actor,ability,encounter);

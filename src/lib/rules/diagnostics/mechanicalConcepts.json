@@ -2379,6 +2379,20 @@
     ]
   },
   {
+    "id": "reaction.ally-attack-window",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeDamageWindows.ts",
+      "symbol": "finishAllyAttackResponse"
+    },
+    "testCandidate": "tests/rules-atomic-strike.regeneration-retaliation.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/retaliatoryStrike.ts: source-owned reactions distinguish actual ally attacks from damage-only receipts",
+      "src/lib/rules/integration/strikeWindows.ts: ordinary and subordinate Strike response; retains rolled paired damage through nested checkpoint",
+      "src/lib/rules/integration/primitiveSpellBinding.ts: completed single-target native spell attack outcome-gated response after damage"
+    ]
+  },
+  {
     "id": "reaction.manipulate-ranged-window",
     "stage": "integrated",
     "implementation": {
