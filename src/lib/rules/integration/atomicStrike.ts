@@ -28,6 +28,7 @@ import {versatileStrikeDamageType} from '../traits/weaponProfile';
 import {guardianTauntContributions} from './guardianActions';
 import {scopedIncomingAttackModifiers} from '../imports/scopedClassRules';
 import {planStrikeAffliction} from './strikeAffliction';
+import {poisonSpentChange} from './injuryPoison';
 import {planStrikeSaveRider,ownedStrikeSaveRider} from './strikeSaveRider';
 import {magicShieldHardnessFor} from './magicShieldBlock';
 import {hasLegacyDynamicEffects,projectCombatReadState} from './combatReadProjection';
@@ -485,6 +486,8 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(finisherIds.includes(instance.actionId)){const c=finisherSpentChange(instance.id+':finisher-spent',attacker.id,instance.actionId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  // Retreating Finisher failure: the chosen free Step.
  {const step=planRetreatStep(working,instance.id+':retreat-step',attacker.id,instance.actionId,check.degree,plan.retreatStep,{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});if(step){working=applyStrikeChange(working,step,undefined,undefined,geometry);changes.push(step);}}
+ // An applied injury poison is wasted on a critical failure; a failure keeps it.
+ if(check.degree==='criticalFailure'&&attacker.side==='pc'&&original.appliedPoison){const c=poisonSpentChange(instance.id+':poison-spent',attacker.id,original.id,original.appliedPoison.equipmentId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  // Flashy Dodge: a miss (failure or critical failure) grants temporary panache.
  if(plan.flashyDodge&&!hit){const c=flashyDodgePanacheChange(instance.id+':flashy-dodge-panache',targetId,geometry.turnOwnerId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  // Extravagant Parry: a Strike that misses while the parry bonus applies grants temporary panache.
@@ -610,7 +613,8 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      ...(splash?.primary??[])
    ].map(p=>spirit?{...p,type:'spirit'}:instance.actionId===FORCE_FLING?forceFlingPacket(p):p)));
    const amount=packets.reduce((n,p)=>n+p.amount,0);
-   const affliction=planStrikeAffliction(attacker,weapon,target,geometry,mode,instance.actionId);
+   const planned=planStrikeAffliction(attacker,weapon,target,geometry,mode,instance.actionId);
+   const affliction=planned&&attacker.side==='pc'?{...planned,injury:packets.some(p=>(p.type==='piercing'||p.type==='slashing')&&p.amount>0),critical}:planned;
    const saveRider=planStrikeSaveRider(attacker,weapon,geometry);
    const damagePlan:PendingStrikeDamage={
      ...(instance.actionId===TIGER_SLASH_PUSH?{tigerPushWeaponId:weaponId}:{}),

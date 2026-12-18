@@ -1,4 +1,5 @@
 import {projectLinkedCombatantEncounter} from '../lib/rules/integration/linkedCombatants';
+import {applyPoisonIssue,applyPoisonRequest,poisonableWeapons} from '../lib/rules/integration/injuryPoison';
 import type {GustingChoice} from '../lib/rules/integration/directGustingSpell';
 import {planCombatLightActivation} from '../lib/rules/integration/combatLightActivation';
 import {consumableLightProfile} from '../lib/rules/integration/consumableLightDefinitions';
@@ -792,7 +793,7 @@ function useTacticalBoardController({
       if(result)pushLog({actorName:activeCombatant.name,side:activeCombatant.side,action:'Activate '+item.name,detail:result.detail});
       return;
     }
-    return executeBoardConsumable({ tryObjectItem:id=>tryBoardObjectItem(activeCombatant,combatantSnapshot.state,id,inspectedTile,boardStrikeGeometry(),dispatchBoardTransaction,()=>++pilotSequence.current,showResultBanner), pendingHeroReroll, tryNativeDamageItem, tryNativeHealingItem, tryNativeBomb:(itemId,targetId)=>tryNativeBomb({kind:'held',itemId},targetId), activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }, itemId,mutagenSkill);
+    return executeBoardConsumable({ tryApplyPoison:id=>{const w=activeCombatant&&poisonableWeapons(activeCombatant)[0];const issue=applyPoisonIssue(activeCombatant??undefined,id,w?.id,turnOwner?.id);if(issue)return issue;dispatchBoardTransaction(applyPoisonRequest('board:apply-poison:'+(++pilotSequence.current),activeCombatant!.id,id,w!.id),boardStrikeGeometry());return undefined;}, tryObjectItem:id=>tryBoardObjectItem(activeCombatant,combatantSnapshot.state,id,inspectedTile,boardStrikeGeometry(),dispatchBoardTransaction,()=>++pilotSequence.current,showResultBanner), pendingHeroReroll, tryNativeDamageItem, tryNativeHealingItem, tryNativeBomb:(itemId,targetId)=>tryNativeBomb({kind:'held',itemId},targetId), activeCombatant, activeActionsRemaining, combatants, selectedTarget, showResultBanner, spendActions, focusActionAndReturn, spawnVfx, applyDamageToCombatant, pushLog, tileMap, recordEnemyAcDeduction, setCombatants, healCombatant, spawnFloat, setConsumablesUsedByPc }, itemId,mutagenSkill);
   };
 
   /**

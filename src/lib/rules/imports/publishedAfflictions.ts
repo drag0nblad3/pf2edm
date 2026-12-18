@@ -1,4 +1,6 @@
 import {lookupCreature} from '../../bestiary';
+import {lowVenomReview,playerInjuryPoison} from './playerInjuryPoisons';
+export {playerInjuryPoison,isPlayerInjuryPoison} from './playerInjuryPoisons';
 import type {ReviewedAfflictionOperations} from '../integration/afflictionComposition';
 
 /** Reviewed source declarations. Different exposure actions use the same
@@ -73,19 +75,6 @@ const lowVenoms=[
 export const homunculusReservoirRoots=["pathfinder-monster-core:9wNjq9BirBoxyJVH","pathfinder-monster-core:qDTbixJDMopR0ixh"] as readonly string[];
 export const isHomunculusReservoir=(rootId:string,weaponId:string)=>homunculusReservoirRoots.includes(rootId)&&weaponId==='ICjSF2djJxtdnASi';
 export const isLowVenomRoot=(rootId:string)=>lowVenoms.some(s=>s.rootId===rootId);
-function lowVenomReview(s:typeof lowVenoms[number]):ReviewedAfflictionOperations{
- const ids=[...new Set<string>(s.stages.flat())];
- const operations:ReviewedAfflictionOperations['operations']=ids.map(effectId=>{
-  if(/^(?:[1-9]\d*)?d[468]$/.test(effectId))return {effectId,kind:'damage',formula:effectId.startsWith('d')?'1'+effectId:effectId,damageType:'poison'};
-  if(effectId==='confused')return {effectId,kind:'condition',conditionId:effectId,name:'Confused'};
-  const ranked=/^(clumsy|enfeebled|stupefied)(-2)?$/.exec(effectId);
-  if(ranked){const conditionId=ranked[1];return {effectId,kind:'condition',conditionId,name:conditionId==='clumsy'?'Clumsy':conditionId==='enfeebled'?'Enfeebled':'Stupefied',value:ranked[2]?2:1};}
-  if(effectId==='off-guard'||effectId==='fatigued')return {effectId,kind:'condition',conditionId:effectId,name:effectId==='off-guard'?'Off-Guard':'Fatigued'};
-  throw Error('Unreviewed venom stage operation');
- });
- return {definition:{id:'poison:'+s.slug,kind:'poison',maximumSeconds:s.rounds*6,stages:s.stages.map(effectIds=>({intervalSeconds:6,effectIds}))},
-  effects:operations.map(o=>({effectId:o.effectId,lifetime:o.kind==='damage'?'instant':'stage-bound'})),operations};
-}
 const spiderSwarm={rootId:'pathfinder-monster-core:NcYbJS5PWBGdNDqh',itemId:'NIgj8uAlgosxMdVf',abilityItemId:'bEsmMOS1PqhLHHbh'} as const;
 const swarmText="Each enemy in the spider swarm's space takes @Damage[1d4[piercing]|options:area-damage] damage with a @Check[reflex|dc:14|basic|options:area-effect] save.\n\nA creature that fails its save is exposed to spider swarm venom.";
 const swarmVenom:ReviewedAfflictionOperations={
@@ -125,8 +114,10 @@ export function publishedAffliction(rootId:string){
  return {source:{...source},save:'fortitude' as const,dc:14,review:structuredClone(putridPlague),traits:['disease'] as readonly string[],sourceLevel:root.level,originTraits:[...root.traits]};
 }
 
+
 /** Rebind the exact source item after the exposing creature leaves combat. */
 export function publishedAfflictionByItem(sourceItemId:string){
+ if(sourceItemId.startsWith('equipment:'))return playerInjuryPoison(sourceItemId);
  const source=[...sources,waspSource,spiderSwarm,...lowVenoms].find(s=>s.rootId+'/item:'+s.itemId===sourceItemId);
  return source&&publishedAffliction(source.rootId);
 }

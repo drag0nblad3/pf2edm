@@ -36,6 +36,7 @@ import {applyAttackWardSave,ATTACK_WARD_SAVE} from './attackWard';
 import type {StrikeGeometry} from './atomicStrike';
 import {settleTauntedHostileAction,applyGuardianRedirectChange} from './guardianActions';
 import {consumeSuccessfulStrikeRiders} from '../imports/strikeDamageRiders';
+import {POISON_SPENT,spendAppliedPoison} from './injuryPoison';
 import {STRIKE_AFFLICTION,applyStrikeAfflictionChange,RESERVOIR_SPEND,applyReservoirSpend} from './strikeAffliction';
 import {STRIKE_SAVE_RIDER,applyStrikeSaveRiderChange} from './strikeSaveRider';
 import {SPINNING_STAFF_DEBIT,applySpinningStaffDebit} from './magusSpinningStaff';
@@ -106,6 +107,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type===DEATH_PLACEMENT_CHANGE)return applyDeathPlacementChange(state,change,geometry);
  if(change.type===YOURE_NEXT_CHANGE){if(!geometry)throw Error("Missing You're Next geometry");return applyYoureNextChange(state,change,geometry.tileMap);}
  if(change.type===RESERVOIR_SPEND)return applyReservoirSpend(state,change);
+ if(change.type===POISON_SPENT)return spendAppliedPoison(state,change);
  if(change.type===STRIKE_AFFLICTION)return applyStrikeAfflictionChange(state,change);
  if(change.type===STRIKE_SAVE_RIDER)return applyStrikeSaveRiderChange(state,change);
  if(change.type===SPINNING_STAFF_DEBIT)return applySpinningStaffDebit(state,change);

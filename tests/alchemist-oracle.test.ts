@@ -426,3 +426,70 @@ import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
  assert.equal(plain.kind,'unsupported','no corner without the additive');
 }
 console.log('alchemist-oracle: Smoke Bomb additive ok');
+
+// Injury poisons: Apply Poison (2 actions, manipulate) puts a held dose on a
+// wielded weapon; the next Strike that hits with piercing or slashing damage
+// exposes the target. A failure keeps it; a critical failure wastes it.
+// Pernicious Poison deals the poison's level on a successful save; Blowgun
+// Poisoner worsens the save after a critical blowgun hit.
+import {applyPoisonRequest,POISON_SPENT,BLOWGUN_POISONER} from '../src/lib/rules/integration/injuryPoison';
+import {STRIKE_AFFLICTION} from '../src/lib/rules/integration/strikeAffliction';
+import {dispatchCombatAction,strikeRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {PERNICIOUS_POISON_ADDITIVE} from '../src/lib/rules/integration/alchemistActions';
+{
+ const status=(x:{route:unknown})=>(x.route as {result?:{status?:string}}).result?.status;
+ const dagger={...fum.weapons[0],id:'poison-dagger',name:'Dagger',damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['agile','finesse'],weaponCategory:'simple' as const,attackEffects:[]};
+ const dose=(over:Record<string,unknown>={})=>({...alchemicalItemByName('Black Adder Venom')!,id:'adder',quantity:1,usedThisSession:0,infused:true,...over});
+ assert.equal(alchemicalItemByName('Black Adder Venom')?.equipmentSourceId,'equipment:ScclzFrjyB0YJlrb');
+ const poisoner=(over:Partial<Combatant>={})=>({...fum,x:1,y:1,weapons:[dagger],heldWeaponHands:{[dagger.id]:1},consumables:[dose()],...over}) as Combatant;
+ const g=(owner:string)=>({encounter:fight(),tileMap:tiles,strike:{encounter:fight(),tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:owner,nowSeconds:0}});
+ const target=foe({x:2,y:1});
+ const applied=dispatchCombatAction(initialCombatantSnapshot([poisoner(),target]),applyPoisonRequest('apply-adder',fum.id,'adder',dagger.id),0,g(fum.id),rng(0.5));
+ assert.equal(status(applied),'completed',JSON.stringify(applied.route));
+ const after={...applied.snapshot.state.find(c=>c.id===fum.id)!,heroPoints:0};
+ assert.deepEqual(after.weapons[0].appliedPoison,{equipmentId:'equipment:ScclzFrjyB0YJlrb'});
+ assert.equal(after.consumables?.[0].usedThisSession,1,'the dose is used');assert.equal(after.actionsRemaining,1,'2 actions');
+ const again=dispatchCombatAction(applied.snapshot,applyPoisonRequest('apply-again',fum.id,'adder',dagger.id),applied.snapshot.revision,g(fum.id),rng(0.5));
+ assert.notEqual(status(again),'completed','no dose left');
+ const poisoned=(t:Combatant,over:Partial<Combatant>={})=>initialCombatantSnapshot([{...after,actionsRemaining:3,...over},t]);
+ // Failure (AC 26 vs a mid roll): the poison stays on the weapon.
+ const miss=dispatchCombatAction(poisoned(foe({x:2,y:1,ac:26})),strikeRequest('adder-miss',fum.id,'foe',dagger.id),0,g(fum.id),rng(0.5));
+ assert.equal(status(miss),'completed',JSON.stringify(miss.route));
+ assert.ok(miss.snapshot.state.find(c=>c.id===fum.id)!.weapons[0].appliedPoison,'a failed Strike keeps the poison');
+ // Critical failure: wasted.
+ const fumble=dispatchCombatAction(poisoned(foe({x:2,y:1,ac:40})),strikeRequest('adder-fumble',fum.id,'foe',dagger.id),0,g(fum.id),rng(0.01));
+ assert.equal(status(fumble),'completed');
+ assert.equal(fumble.snapshot.state.find(c=>c.id===fum.id)!.weapons[0].appliedPoison,undefined,'a critical failure wastes the poison');
+ assert.ok(fumble.snapshot.receipts.some(r=>r.changes.some(c=>c.type===POISON_SPENT)));
+ // Hit with piercing damage; the target fails its Fortitude save (DC 18).
+ const hit=dispatchCombatAction(poisoned(target),strikeRequest('adder-hit',fum.id,'foe',dagger.id),0,g(fum.id),rng(0.7,0.5,0.5,0.05,0.5));
+ assert.equal(status(hit),'completed',JSON.stringify(hit.route));
+ const changes=hit.snapshot.receipts.flatMap(r=>r.changes);
+ const exposure=changes.find(c=>c.type===STRIKE_AFFLICTION);
+ assert.ok(exposure,'the hit exposes the target');assert.equal(exposure!.data.degree,'failure');
+ const struck=hit.snapshot.state.find(c=>c.id==='foe')!;
+ assert.ok(struck.conditions.some(c=>c.affliction?.sourceItemId==='equipment:ScclzFrjyB0YJlrb'),'Black Adder Venom stage 1');
+ assert.equal(hit.snapshot.state.find(c=>c.id===fum.id)!.weapons[0].appliedPoison,undefined,'delivered poison is spent');
+ // A bludgeoning hit spends the poison without effect.
+ const club=dispatchCombatAction(initialCombatantSnapshot([{...after,actionsRemaining:3,weapons:[{...after.weapons[0],damageType:'bludgeoning',traits:['agile']}]},target]),strikeRequest('adder-club',fum.id,'foe',dagger.id),0,g(fum.id),rng(0.7,0.5,0.5,0.05,0.5));
+ assert.equal(status(club),'completed');
+ assert.ok(!club.snapshot.receipts.flatMap(r=>r.changes).some(c=>c.type===STRIKE_AFFLICTION),'no exposure without piercing or slashing');
+ assert.equal(club.snapshot.state.find(c=>c.id===fum.id)!.weapons[0].appliedPoison,undefined);
+ // Pernicious Poison: a successful save still takes the poison's level (2).
+ const pern=initialCombatantSnapshot([{...after,actionsRemaining:3,weapons:[{...dagger,appliedPoison:{equipmentId:'equipment:ScclzFrjyB0YJlrb',additive:PERNICIOUS_POISON_ADDITIVE}}]},foe({x:2,y:1,weaknesses:[]})]);
+ const saved=dispatchCombatAction(pern,strikeRequest('pernicious',fum.id,'foe',dagger.id),0,g(fum.id),rng(0.7,0.75));
+ assert.equal(status(saved),'completed',JSON.stringify(saved.route));
+ const pc=saved.snapshot.receipts.flatMap(r=>r.changes).find(c=>c.type===STRIKE_AFFLICTION)!;
+ assert.equal(pc.data.degree,'success');
+ const plain=dispatchCombatAction(initialCombatantSnapshot([{...after,actionsRemaining:3},foe({x:2,y:1,weaknesses:[]})]),strikeRequest('plain-save',fum.id,'foe',dagger.id),0,g(fum.id),rng(0.7,0.75));
+ const hp=(r:typeof saved)=>r.snapshot.state.find(c=>c.id==='foe')!.currentHp;
+ assert.equal(hp(plain)-hp(saved),2,'Pernicious Poison: poison damage equal to the poison level');
+ // Blowgun Poisoner: a critical blowgun hit worsens the initial save one degree.
+ const blowgun={...dagger,id:'blowgun',name:'Blowgun',damageType:'piercing',isRanged:true,rangeIncrementFt:20,traits:['agile','nonlethal'],appliedPoison:{equipmentId:'equipment:ScclzFrjyB0YJlrb'}};
+ const feat={name:'Blowgun Poisoner',level:1,category:'Class',publishedFeatSourceId:BLOWGUN_POISONER};
+ const crit=(feats:Combatant['feats'])=>dispatchCombatAction(initialCombatantSnapshot([{...after,actionsRemaining:3,feats,weapons:[blowgun],heldWeaponHands:{blowgun:1}},foe({x:2,y:1,weaknesses:[]})]),strikeRequest('blowgun-crit',fum.id,'foe','blowgun'),0,g(fum.id),rng(0.99,0.75));
+ const withFeat=crit([...(after.feats??[]),feat] as Combatant['feats']),without=crit(after.feats);
+ const degree=(r:typeof withFeat)=>r.snapshot.receipts.flatMap(x=>x.changes).find(c=>c.type===STRIKE_AFFLICTION)?.data.degree;
+ assert.equal(degree(without),'success',JSON.stringify(without.route).slice(0,400));assert.equal(degree(withFeat),'failure','one degree worse');
+}
+console.log('alchemist-oracle: injury poisons ok');

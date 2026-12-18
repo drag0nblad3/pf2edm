@@ -87,14 +87,20 @@ export type QuickAlchemyChoice = { mode: 'quick-vial'; damageType?: string; addi
 /** Additive feats (Player Core 2 additive trait): one additive, mixed in as
  * Quick Alchemy creates the item, only into the listed item category. */
 export const SMOKE_BOMB_ADDITIVE='feats:ODnXQHvFoK7tIVpu';
-const ADDITIVES:readonly {sourceId:string;feat:string;category:'bomb'}[]=[{sourceId:SMOKE_BOMB_ADDITIVE,feat:'Smoke Bomb',category:'bomb'}];
-/** Additives this alchemist can mix into a Quick Alchemy item of this category. */
+export const PERNICIOUS_POISON_ADDITIVE='feats:cZED3aBrjCgO0dPC';
+type AdditiveKind='bomb'|'poison';
+const ADDITIVES:readonly {sourceId:string;feat:string;category:AdditiveKind}[]=[{sourceId:SMOKE_BOMB_ADDITIVE,feat:'Smoke Bomb',category:'bomb'},{sourceId:PERNICIOUS_POISON_ADDITIVE,feat:'Pernicious Poison',category:'poison'}];
+/** The additive slot an alchemical item offers: bombs, or poisons. */
+export function additiveKind(item:Pick<ConsumableItem,'category'|'traits'>|undefined):AdditiveKind|undefined{
+  return item?.category==='bomb'?'bomb':item?.traits?.includes('poison')?'poison':undefined;
+}
+/** Additives this alchemist can mix into a Quick Alchemy item of this kind. */
 export function availableAdditives(a:Pick<Combatant,'feats'>,category:string|undefined){
   return ADDITIVES.filter(x=>x.category===category&&hasFeat(a,x.feat)).map(x=>({sourceId:x.sourceId,name:x.feat}));
 }
 function withAdditive(a:Combatant,item:ConsumableItem,additive:string|undefined):ConsumableItem|undefined{
   if(additive===undefined)return item;
-  return availableAdditives(a,item.category).some(x=>x.sourceId===additive)&&item.traits?.includes('alchemical')?{...item,additive}:undefined;
+  return availableAdditives(a,additiveKind(item)).some(x=>x.sourceId===additive)&&item.traits?.includes('alchemical')?{...item,additive}:undefined;
 }
 
 /** The item Quick Alchemy would make, or why it can't. */
