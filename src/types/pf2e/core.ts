@@ -43,6 +43,7 @@ export type ExplorationActivity =
   | 'Deception Initiative (GM)'
   | 'Solo Dancer Initiative'
   | 'Gladiator Performance Initiative'
+  | 'After You (go last)'
   | 'Detect Magic'
   | 'Investigate'
   | 'Search'

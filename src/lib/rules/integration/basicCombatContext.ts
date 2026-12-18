@@ -157,7 +157,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       }
     }
     // Skill-defense actions derive required sound/concentration from their registered traits.
-    if(d.id===GOBLIN_SONG||d.id===BON_MOT||d.id===FASCINATING_PERFORMANCE||d.id===CREATE_DIVERSION||d.id===DISTRACTING_PERFORMANCE||
+    if(d.id==='feat:one-for-all'||d.id==='feat:enjoy-the-show'||d.id===GOBLIN_SONG||d.id===BON_MOT||d.id===FASCINATING_PERFORMANCE||d.id===CREATE_DIVERSION||d.id===DISTRACTING_PERFORMANCE||
       d.effects.some(e=>e.type==='check.skill-vs-defense')&&d.traits.action?.some(t=>t.id==='auditory'||t.id==='concentrate')){
       if(d.id===DISTRACTING_PERFORMANCE&&typeof r.choices?.observerRecipientId==='string')facts['observerGrant.recipientId']=r.choices.observerRecipientId;
       const singer=actorFor(state,r.actorId);

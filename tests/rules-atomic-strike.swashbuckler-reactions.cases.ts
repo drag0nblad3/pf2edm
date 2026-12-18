@@ -273,3 +273,78 @@ import {planHostileConditionExpiry,applyHostileConditionExpiry} from '../src/lib
  assert.ok(scared.out.snapshot.state.find(c=>c.id==='hero')!.demoralizedTargetIds?.includes('enemy'),'10-minute Demoralize immunity recorded');
 }
 console.log('Native player Feint/Demoralize: Goading Feint, Hero Point reroll, Antagonize floor');
+
+// One for All, prepared Aid inside a native Feint, Brandishing Draw, Enjoy
+// the Show and After You.
+import {oneForAllRequest,enjoyTheShowRequest} from '../src/lib/rules/integration/ordinaryTacticalActions';
+import {brandishingDrawRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {targetScopedRollModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
+import {applyAfterYou} from '../src/lib/rules/integration/swashbucklerReactions';
+{
+ const skills={deception:9,intimidation:9,performance:9,diplomacy:12,athletics:3} as Combatant['skills'];
+ const swash={...hero,className:'Swashbuckler',skills,skillRanks:{deception:2,performance:2,diplomacy:2},languages:['Common'],level:2,
+  feats:[classifyImportedFeat('One for All','Class',1),classifyImportedFeat('Enjoy the Show','Class',2),classifyImportedFeat('After You','Class',2)]} as Combatant;
+ const ally={...hero,id:'ally',name:'Ally',x:0,y:1,skills:{deception:7},skillRanks:{deception:2},languages:['Common']} as Combatant;
+ const foe={...lowAttack,perception:2,saves:{fortitude:2,reflex:2,will:2},languages:['Common']} as Combatant;
+ const g={...heroTurn,strike:{...heroTurn.strike,outcomeWindows:true}};
+ // One for All prepares Aid for the ally and marks it.
+ const prepared=dispatchCombatAction(initialCombatantSnapshot([swash,ally,foe]),oneForAllRequest('ofa','hero','ally'),0,g,new SeededRandom(3));
+ assert.ok(prepared.route.route==='resolver'&&prepared.route.result.status==='completed',JSON.stringify(prepared.route));
+ const ready=prepared.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(ready.preparedAidForId,'ally');
+ assert.ok(ready.conditions.some(c=>c.name==='One for All'&&c.vsId==='ally'));
+ // On the ally's turn its native Feint rolls the Aid (Diplomacy, bravado) first.
+ const allyTurn={...g,strike:{...g.strike,turnOwnerId:'ally'}};
+ const fed=dispatchCombatAction(initialCombatantSnapshot(prepared.snapshot.state.map(c=>c.id==='hero'?{...c,actionsRemaining:0}:c)),feintRequest('ally-feint','ally','enemy'),0,allyTurn,new SeededRandom(5));
+ assert.ok(fed.route.route==='resolver'&&fed.route.result.status==='completed',JSON.stringify(fed.route));
+ const ev=fed.snapshot.receipts.flatMap(r=>r.events).find(e=>e.data.kind==='feint')!;
+ assert.equal(typeof ev.data.aidValue,'number','Aid value folded into the Feint');
+ const aider=fed.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(aider.reactionAvailable,false,'Aid spends the reaction');
+ assert.equal(aider.preparedAidForId,undefined);
+ assert.ok(!aider.conditions.some(c=>c.name==='One for All'));
+ assert.equal(aider.conditions.some(c=>c.name==='Panache'),ev.data.aidValue!==-1,'Diplomacy Aid has bravado: panache unless it critically failed');
+ // Enjoy the Show: a success gives -1 to the foe's attacks against others only.
+ let shown:Combatant|undefined;
+ for(let seed=1;seed<300&&!shown;seed++){
+  const out=dispatchCombatAction(initialCombatantSnapshot([swash,ally,foe]),enjoyTheShowRequest('show-'+seed,'hero','enemy'),0,g,new SeededRandom(seed));
+  assert.ok(out.route.route==='resolver'&&out.route.result.status==='completed',JSON.stringify(out.route));
+  const e=out.snapshot.receipts.flatMap(r=>r.events).find(x=>x.data.kind==='enjoy-the-show');
+  if(e?.data.degree==='success')shown=out.snapshot.state.find(c=>c.id==='enemy');
+ }
+ assert.ok(shown,'found a successful Perform');
+ assert.deepEqual(targetScopedRollModifiers(shown!,'attack','ally').map(m=>m.value),[-1]);
+ assert.deepEqual(targetScopedRollModifiers(shown!,'attack','hero'),[]);
+ // Without the feat, Enjoy the Show is refused.
+ const plainShow=dispatchCombatAction(initialCombatantSnapshot([{...swash,feats:[]} as Combatant,foe]),enjoyTheShowRequest('show-plain','hero','enemy'),0,g,new SeededRandom(1));
+ assert.ok(plainShow.route.route==='resolver'&&plainShow.route.result.status==='rejected');
+ // After You: the swashbuckler goes after everyone and gains panache.
+ const logs:{actorName:string;summary:string;detail:string}[]=[];
+ const ordered=applyAfterYou([{...swash,initiative:30},{...foe,initiative:5}],['hero'],logs);
+ assert.equal(ordered.find(c=>c.id==='hero')!.initiative,4);
+ assert.ok(ordered.find(c=>c.id==='hero')!.conditions.some(c=>c.name==='Panache'&&!c.durationRounds));
+ assert.equal(applyAfterYou([{...swash,feats:[],initiative:30} as Combatant,foe],['hero'],[]).find(c=>c.id==='hero')!.initiative,30);
+}
+// Brandishing Draw: draw, then Strike or a finisher with the drawn weapon.
+{
+ const rapier={id:'rapier',name:'Rapier',attackBonus:9,damageDice:1,damageDie:6,damageBonus:2,damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['Deadly d8','Disarm','Finesse'],propertyRunes:[],handsRequired:1} as unknown as Combatant['weapons'][number];
+ const swash={...hero,className:'Swashbuckler',level:2,weapons:[rapier],heldWeaponHands:{},freeHands:2,feats:[classifyImportedFeat('Brandishing Draw','Class',2)]} as Combatant;
+ const drawn=dispatchCombatAction(initialCombatantSnapshot([swash,lowAttack]),brandishingDrawRequest('bd-1','hero','enemy','rapier'),0,heroTurn,new SeededRandom(7));
+ assert.ok(drawn.route.route==='resolver'&&drawn.route.result.status==='completed',JSON.stringify(drawn.route));
+ const after=drawn.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(after.heldWeaponHands?.rapier,1,'weapon drawn');
+ assert.equal(after.attacksThisTurn,1,'Strike made');
+ assert.equal(after.actionsRemaining,2,'one action total');
+ // The finisher option needs panache and spends it.
+ const noPanache=dispatchCombatAction(initialCombatantSnapshot([swash,lowAttack]),brandishingDrawRequest('bd-2','hero','enemy','rapier',CONFIDENT_FINISHER),0,heroTurn,new SeededRandom(7));
+ assert.ok(noPanache.route.route==='resolver'&&noPanache.route.result.status==='rejected');
+ const panache={...swash,conditions:[{name:'Panache'}]} as Combatant;
+ const finished=dispatchCombatAction(initialCombatantSnapshot([panache,lowAttack]),brandishingDrawRequest('bd-3','hero','enemy','rapier',CONFIDENT_FINISHER),0,heroTurn,new SeededRandom(7));
+ assert.ok(finished.route.route==='resolver'&&finished.route.result.status==='completed',JSON.stringify(finished.route));
+ const fin=finished.snapshot.state.find(c=>c.id==='hero')!;
+ assert.ok(fin.finisherUsed&&!fin.conditions.some(c=>c.name==='Panache'),'finisher spent panache');
+ // Without the feat, no Brandishing Draw.
+ const plain=dispatchCombatAction(initialCombatantSnapshot([{...swash,feats:[]} as Combatant,lowAttack]),brandishingDrawRequest('bd-4','hero','enemy','rapier'),0,heroTurn,new SeededRandom(7));
+ assert.ok(plain.route.route==='resolver'&&plain.route.result.status==='rejected');
+}
+console.log('One for All Aid, Enjoy the Show, After You, Brandishing Draw (Strike and finisher)');

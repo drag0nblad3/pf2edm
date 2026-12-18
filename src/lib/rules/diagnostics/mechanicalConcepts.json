@@ -2514,6 +2514,56 @@
     ]
   },
   {
+    "id": "aid.designated-ally-alternate-skill-bravado",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/preparedAid.ts",
+      "symbol": "oneForAllFor"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/ordinaryTacticalActions.ts: feat:one-for-all prepares Aid and marks the ally",
+      "src/lib/rules/integration/preparedAid.ts: planPreparedAid rolls Diplomacy when better; settlePreparedAid applies bravado panache"
+    ]
+  },
+  {
+    "id": "activity.draw-then-strike-or-finisher",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/quickDraw.ts",
+      "symbol": "brandishingDrawDefinition"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/quickDraw.ts: the Quick Draw activity runner's subordinate Strike may be a finisher variant (activity.finisher)",
+      "src/components/CombatBoardStrikeTab.tsx: Brandishing Draw buttons per legal Strike/finisher"
+    ]
+  },
+  {
+    "id": "roll.target-relative-attack-modifier",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatConditionModifiers.ts",
+      "symbol": "targetScopedRollModifiers"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativeSocialChecks.ts: Enjoy the Show records an owner-end scoped effect whose reference creature is the performer"
+    ]
+  },
+  {
+    "id": "initiative.go-last-with-panache",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/swashbucklerReactions.ts",
+      "symbol": "applyAfterYou"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/encounterInitialization.ts: the 'After You (go last)' exploration choice is applied before turn ordering"
+    ]
+  },
+  {
     "id": "condition.frightened-floor-until-hostile",
     "stage": "integrated",
     "implementation": {

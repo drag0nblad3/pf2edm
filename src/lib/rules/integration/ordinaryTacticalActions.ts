@@ -395,7 +395,7 @@ export function applyOrdinaryTacticalChange(
 ): Combatant[] {
   const data = change.data;
   const kind = data.kind as OrdinaryTacticalKind;
-  const definition = ordinaryTacticalDefinitions.find((d) => d.id === 'basic:' + kind);
+  const definition = ordinaryTacticalDefinitions.find((d) => d.effects[0].data.kind === kind && isJson(change.source) && isJson(d.source) && equalJson(d.source, change.source));
   if (
     !definition ||
     !g ||
