@@ -28,7 +28,7 @@ import {projectCombatToolkit} from './rules/integration/combatToolkits';
 import {reviewedItemSpellActivation} from './rules/spellcasting/itemSpellActivation';
 import {ordinaryStaffSource} from './rules/spellcasting/staffEquipment';
 import { availableHands, weaponHands, weaponGripTraits } from './playerEquipmentRules';
-export interface CombatCarriedItem {freshProduce?:true;wornLoreSourceId?:string;affixedToWeaponId?:string;affixedSourceId?:string;wornDailySourceId?:string;wornPassiveSourceId?:string;wornPassiveResonant?:true;borrowed?:true;deliveryGear?:true;valetEligible?:true;lightDose?:true;id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string};staffSourceId?:string;fanSourceId?:string}
+export interface CombatCarriedItem {equipmentSourceId?:string;freshProduce?:true;wornLoreSourceId?:string;affixedToWeaponId?:string;affixedSourceId?:string;wornDailySourceId?:string;wornPassiveSourceId?:string;wornPassiveResonant?:true;borrowed?:true;deliveryGear?:true;valetEligible?:true;lightDose?:true;id:string;name:string;hands:1|2;drawAllowed:boolean;initialContainerId?:string;consumableId?:string;packedDoseStack?:true;preparedDoseQuantity?:number;quickHealingDose?:true;toolkit?:import('./rules/integration/combatToolkits').CombatToolkitFacts;spellActivation?:{equipmentId:string};staffSourceId?:string;fanSourceId?:string}
 /** Temporary healing doses are created in combat, never acquired from inventory.
  * Their links are derived from the live transient stock and removed on expiry. */
 export function quickHealingDoseLink(item:ConsumableItem):CombatCarriedItem|undefined{
@@ -76,6 +76,7 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
  for(const weapon of pc.weapons){const dose=affixedTalismanForWeapon(pc,weapon.id);if(dose)physical.push({id:dose.item.id,name:dose.stock.name,hands:1,drawAllowed:false,consumableId:dose.stock.id,affixedToWeaponId:weapon.id,affixedSourceId:dose.stock.equipmentSourceId});}
  for(const link of physical){const item=inventory.find(i=>i.id===link.id),staff=item&&ordinaryStaffSource(item);if(staff)link.staffSourceId=staff.id;
   const source=item?.equipmentSourceId&&lookupEquipment(item.equipmentSourceId);
+  if(source&&source.type==='equipment'&&source.id==='equipment:6cyw0yK91cNsbvSK'&&source.usage==='held-in-one-hand'&&link.hands===1&&item?.quantity===1&&item.name===source.n)link.equipmentSourceId=source.id;
   if(source&&source.type==='equipment'&&source.usage==='held-in-one-hand'&&['equipment:Rn0Mk8dB3AjdK1Lt','equipment:KekfZ6eRzoZVRemw','equipment:MoXTxoH7IHgDGtXM'].includes(source.id)&&link.hands===1&&item?.name===source.n)link.fanSourceId=source.id;
  }
  projectFamiliarGear(pc,inventory,physical);

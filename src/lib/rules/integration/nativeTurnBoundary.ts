@@ -1,3 +1,4 @@
+import {heldItemVulnerability} from './heldItemVulnerability';
 import {containmentDamage} from './internalContainment';
 import {settleAquaticBreathTurn} from './aquaticBreath';
 import {constructSparking,settleConstructRecovery} from './constructVitality';
@@ -128,6 +129,8 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  for(const unit of units){
    const current=working.find(c=>c.id===unit.id);
    if(!current||current.defeated)continue;
+   const item=g.sizeGeometry&&heldItemVulnerability(current,working,{kind:'turn-end',tiles:g.sizeGeometry.tileMap});
+   if(item)damage(current.id,{targetId:current.id,rawDamage:roll(item.profile.die),damageType:item.profile.damageType},item.profile.source.name);
    const interior=containmentDamage(current,roll);
    if(interior)damage(current.id,{targetId:current.id,rawDamage:interior.amount,damageType:interior.type},'Internal containment');
    for(const tick of planEnvironmentalRestraintDamage(current,roll))damage(current.id,{targetId:current.id,rawDamage:tick.amount,damageType:tick.type},'Environmental restraint');

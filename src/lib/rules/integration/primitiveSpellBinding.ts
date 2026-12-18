@@ -1,3 +1,5 @@
+import {heldItemAttackChange,applyHeldItemAttackChange,HELD_ITEM_VULNERABILITY_DAMAGE} from './heldItemVulnerability';
+import {dieRollerFromRandom} from '../resolution/checks';
 import {createStrikeWindows} from './strikeWindows';
 import {elementalResonanceModifiers} from './lowLevelMonsterPassives';
 import {nativePrimitiveAttackWard,type NativeAttackWardReview} from './nativePrimitiveAttackWard';
@@ -256,6 +258,20 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  // Never treat a save, flat-check failure, disrupted spell or damage leaf
  // as an attack. Multi-recipient attack programs need per-recipient timing.
  const attackProducers=effects.filter(e=>e.type==='primitive.native-spell-attack'&&e.scope==='target');
+ const heldItemTail:EffectDefinition|undefined=profile.maxTargets===1&&attackProducers.length===1?
+  {id:'held-item-vulnerability',type:'damage.held-item-vulnerability',scope:'target',data:{},when:{effectId:attackProducers[0].id,outcomes:['criticalFailure','failure','success','criticalSuccess']}}:undefined;
+ if(heldItemTail)native.effects.register({type:heldItemTail.type,targetScoped:true,
+  validate(_state,v){return v.action.definition.source.kind==='spell'&&v.targetId&&v.effect.id===heldItemTail.id&&v.effect.when?.effectId===attackProducers[0].id?[]:[{code:'held-item-attack-source',ruleId:v.effect.id,message:'Exact completed spell attack required'}];},
+  begin(state,v,random){
+   const instance=v.action.context.instance!;
+   const change=heldItemAttackChange(state,v.targetId!,instance.actorId,v.occurrenceId,dieRollerFromRandom(random));
+   if(!change)return {status:'continue',changes:[],events:[],trace:[]};
+   const before=state.find(c=>c.id===v.targetId)!;
+   const preview=applyHeldItemAttackChange(state,change,g);
+   const after=preview.state.find(c=>c.id===v.targetId)!;
+   return {status:'continue',changes:[change],trace:[],events:[{id:change.id+':event',type:'damage.after',transactionId:instance.rootId,actorId:before.id,actionId:change.source.id,instance,targetIds:[before.id],data:{label:change.source.name,amount:preview.damage,hpLost:Math.max(0,before.currentHp-after.currentHp),damageType:'mental'}}]};
+  }
+ });
  const attackTail:EffectDefinition|undefined=g.defensiveWindows&&profile.maxTargets===1&&attackProducers.length===1?
   {id:'attack-response',type:'reaction.after-attack',scope:'target',data:{},when:{effectId:attackProducers[0].id,outcomes:['criticalFailure','failure','success','criticalSuccess']}}:undefined;
  if(attackTail){
@@ -266,10 +282,11 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
    resume(state,v,continuation,decision,random){return windows.resume(state,v.action,continuation,decision,random);}
   });
  }
- const definition:ActionDefinition={...result.definition,...(gustingTail?{costs:result.definition.costs.map(c=>c.resource==='actions'?{...c,amount:c.amount+1}:c)}:{}),effects:[...(profile.terrainOnly?effects:[gate,...effects]),...(attackTail?[attackTail]:[]),...(gustingTail?[gustingTail]:[])]};
+ const definition:ActionDefinition={...result.definition,...(gustingTail?{costs:result.definition.costs.map(c=>c.resource==='actions'?{...c,amount:c.amount+1}:c)}:{}),effects:[...(profile.terrainOnly?effects:[gate,...effects]),...(heldItemTail?[heldItemTail]:[]),...(attackTail?[attackTail]:[]),...(gustingTail?[gustingTail]:[])]};
  rules.registerAction(definition);
  return {effects:native.effects,mutate(state:readonly Combatant[],change:StateChange){
   switch(change.type){
+   case HELD_ITEM_VULNERABILITY_DAMAGE:return applyHeldItemAttackChange(state,change,g).state;
    case 'primitive.shared-amount-roll':return sharedRoll.mutate(state,change);
    case 'primitive.native-spell-attack':return attack.mutate(state,change);
    case 'primitive.native-damage':return damage.mutate(state,change);
