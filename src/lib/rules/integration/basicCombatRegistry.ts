@@ -85,6 +85,7 @@ import { dockhandSwigDefinition } from './dockhandSwig';
 import { wispFeedDefinition, wispGoDarkDefinition } from './wispAbilities';
 import { pairedActivityIds, pairedActivityDefinition } from './pairedActivities';
 import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE, strikeSource } from './atomicStrike';
+import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,confidentFinisherSource,unbalancingFinisherSource} from './swashbucklerFinishers';
 import { type BoardMoveMode } from './groundMovement';
 import type { Combatant } from '../../../types/pf2e';
 import { cannotAct, hasCondition, isShieldBroken } from '../../combatEngine';
@@ -226,6 +227,10 @@ registry.registerAction({id:INTIMIDATING_STRIKE,source:{id:'feats:lkcM4V3VDAtjlR
 registry.registerAction({id:SNAGGING_STRIKE,source:{id:'feats:mWCiu9Hl1WxajSLa',kind:'feat',name:'Snagging Strike'},automation:'automated',traits:{action:[{id:'attack'}]},
  costs:[{id:SNAGGING_STRIKE+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
  effects:[{id:SNAGGING_STRIKE+':resolve',type:'strike.resolve',data:{}}]});
+for(const [id,source] of [[CONFIDENT_FINISHER,confidentFinisherSource],[UNBALANCING_FINISHER,unbalancingFinisherSource]] as const)
+ registry.registerAction({id,source,automation:'automated',traits:{action:[{id:'attack'},{id:'finisher'},{id:'swashbuckler'}]},
+  costs:[{id:id+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
+  effects:[{id:id+':resolve',type:'strike.resolve',data:{}}]});
 registry.registerAction({id:LUNGE_STRIKE,source:{id:'feats:rTkr1EqpAN6YtnAh',kind:'feat',name:'Lunge (Strike)'},automation:'automated',traits:{action:[{id:'attack'}]},
  costs:[{id:LUNGE_STRIKE+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
  effects:[{id:LUNGE_STRIKE+':resolve',type:'strike.resolve',data:{}}]});

@@ -14,6 +14,8 @@ import {magicShieldHardnessFor} from './magicShieldBlock';
 import {shieldBlockHardness} from '../../playerRules';
 import {resolveCombatDamageMitigation} from './combatDamage';
 import {target,json,event} from './strikeWindowEvents';
+import {finisherIds,planFinisherAftermath} from './swashbucklerFinishers';
+import {applyStrikeChange} from './strikeChanges';
 
 export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[]=[],priorEvents:readonly RuleEvent[]=[],skipSacrifice=false):PhaseResult{
  if(!skipSacrifice&&geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.legacyDynamicStrike&&!input.activity&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&input.targetId===plan.targetId&&!plan.splashFollowup&&!plan.boneArmor&&!plan.affliction&&!plan.saveRider&&!plan.persistent.length&&!plan.orcFerocity&&!plan.nonlethal&&!plan.blockHardness&&!plan.magicShieldHardness&&!plan.phaseFamiliarResistance&&!plan.damageSource?.physicalDefenseAlternative){
@@ -24,7 +26,10 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
      if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'protectors-sacrifice',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
    }
  }
- const done=finishStrikeDamage(state,input.instance,plan,random,geometry.regeneration,geometry);
+ const settled=finishStrikeDamage(state,input.instance,plan,random,geometry.regeneration,geometry);
+ // Finisher riders that depend on the settled damage (off-guard, Finishing Follow-Through).
+ const aftermath=plan.targetId===input.targetId?planFinisherAftermath(input.instance.id+':finisher-aftermath',input.instance.actionId,target(state,plan.targetId),target(settled.state,plan.targetId),target(settled.state,input.instance.actorId),geometry.turnOwnerId):undefined;
+ const done=aftermath?{...settled,changes:[...settled.changes,aftermath],state:applyStrikeChange(settled.state,aftermath,geometry.regeneration,geometry.encounter.id,geometry)}:settled;
  const changes=[...priorChanges,...done.changes],events=[...priorEvents,...done.events.map(e=>input.parentEventId?{...e,parentEventId:input.parentEventId}:e)];
  // A direct ordinary lethal Strike settles first. Then the shared reaction
  // driver offers corpse-space creation; the damage is not replayed.
@@ -46,7 +51,7 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
 /** You're Next: the striker's own reaction after reducing an enemy to 0 HP.
  * Ordinary root Strikes only, like the corpse-space window above. */
 export function youreNextWindow(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry):RuleEvent|undefined{
- if(!geometry.defensiveWindows||geometry.regeneration?.grants.length||geometry.reviewedAuras||geometry.reviewedStrikeRiders||geometry.legacyDynamicStrike||geometry.ownedEntityStrikeActorId||input.activity||input.instance.mode!=='ordinary'||input.instance.actionId!==STRIKE)return;
+ if(!geometry.defensiveWindows||geometry.regeneration?.grants.length||geometry.reviewedAuras||geometry.reviewedStrikeRiders||geometry.legacyDynamicStrike||geometry.ownedEntityStrikeActorId||input.activity||input.instance.mode!=='ordinary'||input.instance.actionId!==STRIKE&&!finisherIds.includes(input.instance.actionId))return;
  const trigger=event(input,'creature.defeated',{window:YOURE_NEXT_WINDOW,responsePolicy:'first-accepted'});
  return defensiveCandidates(state,trigger,geometry).length?trigger:undefined;
 }
