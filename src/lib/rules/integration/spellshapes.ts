@@ -1,0 +1,63 @@
+import type {Combatant,SpellEntry} from '../../../types/pf2e';
+import type {RuleSource} from '../core/contracts';
+import {lookupCompendiumFeat} from '../../pf2eRulesCompendium';
+import {ownsSpellshape,spellshapeRange,applyWidenSpell,applyConcealSpell} from '../spellcasting/wizardSpellshape';
+import {combatActionRestrictions,projectCombatConditions} from './combatConditionProjection';
+import {actionDisruption} from '../effects/conditionChecks';
+import {manipulateThreats} from './manipulateReactionDriver';
+import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
+import type {StrikeGeometry} from './atomicStrike';
+
+/** Spellshapes composed with the Cast a Spell that follows them. The
+ * shape action and the cast are one native transaction, so "if your next
+ * action is to Cast a Spell" holds by construction: the shape's action is
+ * debited first, then the shaped spell is cast. */
+export const SPELLSHAPE_KINDS=['reach','widen','conceal','nonlethal'] as const;
+export type SpellshapeKind=typeof SPELLSHAPE_KINDS[number];
+export const SPELLSHAPE_DEBIT='spell.spellshape-debit';
+const names:Record<SpellshapeKind,'Reach Spell'|'Widen Spell'|'Conceal Spell'|'Nonlethal Spell'>={reach:'Reach Spell',widen:'Widen Spell',conceal:'Conceal Spell',nonlethal:'Nonlethal Spell'};
+export const spellshapeName=(kind:SpellshapeKind)=>names[kind];
+export function spellshapeKind(value:unknown):SpellshapeKind|undefined{
+ return SPELLSHAPE_KINDS.find(k=>k===value);
+}
+export function spellshapeSource(kind:SpellshapeKind):RuleSource{
+ const feat=lookupCompendiumFeat(names[kind]);
+ return {id:feat?.sourceId??'spellshape:'+kind,kind:'feat',name:names[kind]};
+}
+/** The shape action's own published traits (manipulate or concentrate). */
+export function spellshapeAction(kind:SpellshapeKind){
+ const feat=lookupCompendiumFeat(names[kind]);
+ return {id:spellshapeSource(kind).id,traits:(feat?.t??['spellshape']).filter(t=>['manipulate','concentrate','spellshape'].includes(t))};
+}
+const hasDamage=(spell:SpellEntry)=>!!(spell.damageFormula||spell.damageComponents?.length);
+const traitSet=(spell:SpellEntry)=>new Set((spell.traits??[]).map(t=>t.trim().toLowerCase()));
+/** The spell as the shape changes it; undefined when the shape has no effect
+ * on this spell (casting it shaped would only waste the action). */
+export function shapeSpell(spell:SpellEntry,kind:SpellshapeKind,cost:number):SpellEntry|undefined{
+ if(kind==='reach'){
+  const range=spellshapeRange(spell,cost,true);
+  return range>spellshapeRange(spell,cost,false)?{...spell,rangeFt:range}:undefined;
+ }
+ if(kind==='widen'){const wide=applyWidenSpell(spell);return wide===spell?undefined:wide;}
+ if(kind==='conceal'){const hidden=applyConcealSpell(spell);return hidden===spell||traitSet(spell).has('subtle')?undefined:hidden;}
+ const traits=traitSet(spell);
+ if(!hasDamage(spell)||traits.has('death')||traits.has('void')||traits.has('nonlethal'))return;
+ return {...spell,traits:[...(spell.traits??[]),'nonlethal']};
+}
+/** Why the caster cannot use this spellshape before this cast now. */
+export function spellshapeIssue(state:readonly Combatant[],caster:Combatant,kind:SpellshapeKind,spell:SpellEntry,cost:number,g:StrikeGeometry):string|undefined{
+ if(!ownsSpellshape(caster,names[kind]))return names[kind]+' is not owned';
+ if(caster.masterCombatantId||caster.companionKind||caster.defeated||caster.currentHp<=0||g.turnOwnerId!==caster.id)return 'Spellshapes are used on the caster\'s own turn';
+ if(!shapeSpell(spell,kind,cost))return names[kind]+' does not change this spell';
+ const action=spellshapeAction(kind);
+ if(combatActionRestrictions(caster,action).length)return names[kind]+' is restricted by a condition';
+ // The shape is its own action: its Manipulate trigger and flat check need their own windows.
+ if(action.traits.includes('manipulate')&&manipulateThreats(state,caster,{encounter:g.encounter,tileMap:g.tileMap,strike:g}).length)return names[kind]+' would provoke a reaction that has no window yet';
+ if(actionDisruption(projectCombatConditions(caster),action))return names[kind]+' would need a flat check that has no window yet';
+ if(!planCombatActionDebit(state,caster.id,1))return 'No action left for '+names[kind];
+}
+export function payForSpellshape(state:readonly Combatant[],actorId:string):Combatant[]{
+ const debit=planCombatActionDebit(state,actorId,1);
+ if(!debit)throw Error('Invalid spellshape debit');
+ return applyCombatActionDebit(state,debit);
+}

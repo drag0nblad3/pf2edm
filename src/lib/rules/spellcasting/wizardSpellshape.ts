@@ -11,7 +11,7 @@ function reviewedSpell(spell:SpellEntry){
     spell.manualOnly||spell.ruleStatus==='custom')return;
  return source;
 }
-export function ownsSpellshape(owner:{level:number;feats?:readonly ImportedFeat[]},name:'Reach Spell'|'Widen Spell'|'Conceal Spell'){
+export function ownsSpellshape(owner:{level:number;feats?:readonly ImportedFeat[]},name:'Reach Spell'|'Widen Spell'|'Conceal Spell'|'Nonlethal Spell'){
  const source=lookupCompendiumFeat(name);
  if(!source?.sourceId||!source.t.includes('spellshape'))return false;
  return owner.feats?.some(f=>f.level>=source.l&&f.level<=owner.level&&normalizeRulesName(f.name)===normalizeRulesName(name)&&
