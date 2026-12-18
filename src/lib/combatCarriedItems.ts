@@ -1,3 +1,4 @@
+import {carriedObjectDurability,carriedObjectDestroyed} from './rules/integration/carriedObjectDurability';
 import {heldProduceLinks} from './rules/integration/freshProduceStock';
 import {wornLoreItemSource} from './rules/imports/wornLoreModifiers';
 import {wornDailySource} from './rules/integration/wornDailyActivations';
@@ -124,7 +125,7 @@ export function ordinaryCombatItems(pc:CharacterSheet):CombatCarriedItem[]{
 export function changeOrdinaryHeldItem(actor:Combatant,itemId:string,draw:boolean){
  if(actor.side!=='pc'||actor.masterCombatantId||!actor.heldWeaponHands)return null;
  const item=actor.carriedItems?.find(i=>i.id===itemId),held=actor.heldItemHands??{};
- if(!item||item.freshProduce||item.affixedToWeaponId||item.wornDailySourceId||item.wornPassiveSourceId||item.wornLoreSourceId||item.toolkit?.worn||item.spellActivation||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
+ if(!item||carriedObjectDestroyed(actor,itemId)||item.freshProduce||item.affixedToWeaponId||item.wornDailySourceId||item.wornPassiveSourceId||item.wornLoreSourceId||item.toolkit?.worn||item.spellActivation||draw===Object.prototype.hasOwnProperty.call(held,itemId)||draw&&(!item.drawAllowed||availableHands(actor)<item.hands))return null;
  if(draw&&(actor.reservedDose==='gear:'+itemId||actor.gearLoans?.some(l=>l.item===itemId)))return null;
  if(draw&&item.consumableId){
   if(actor.reservedDose===item.consumableId)return null;
@@ -176,6 +177,8 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
   }
   if(JSON.stringify(actor.packedEquipmentLinks)!==JSON.stringify(trusted?.links))return 'Packed linked equipment differs from encounter-start inventory.';
   if(trusted?.droppedWeapons?.some(id=>actor.weapons.some(w=>w.id===id))||trusted?.droppedShield&&actor.shield)return 'Dropped equipment cannot be restored as carried equipment.';
+  const destroyed=actor.destroyedCarriedItemIds??[];
+  if(!Array.isArray(destroyed)||new Set(destroyed).size!==destroyed.length||destroyed.some(id=>typeof id!=='string'||!carriedObjectDurability(trusted?.items.find(i=>i.id===id))||!!held?.[id]))return 'Invalid destroyed carried object identity.';
   const unpacked=actor.unpackedItemIds??[];
   if(!Array.isArray(unpacked)||new Set(unpacked).size!==unpacked.length||unpacked.some(id=>!expected?.some(i=>i.id===id&&i.initialContainerId&&i.drawAllowed)&&!trusted?.links?.some(i=>i.itemId===id)))return 'Invalid unpacked equipment identity.';
   if(trusted?.links?.some(i=>(i.weaponId?actor.heldWeaponHands?.[i.weaponId]:actor.shieldHeld)&&!unpacked.includes(i.itemId)))return 'Held linked equipment is still marked packed.';
@@ -191,17 +194,17 @@ export function carriedItemCheckpointIssue(state:readonly Combatant[],authority:
  }
 }
 
-export interface OrdinaryCarrySettlement {itemId:string;held:boolean;hands:1|2;unpacked?:true}
+export interface OrdinaryCarrySettlement {itemId:string;held:boolean;hands:1|2;unpacked?:true;destroyed?:true}
 export function ordinaryCarrySettlement(actor:Combatant):OrdinaryCarrySettlement[]|undefined{
  if(!actor.carriedItems)return;
- return actor.carriedItems.filter(i=>!i.affixedToWeaponId&&!i.borrowed&&i.preparedDoseQuantity===undefined&&!i.quickHealingDose&&!i.freshProduce&&!i.toolkit?.worn&&!i.spellActivation&&!i.wornDailySourceId&&!i.wornPassiveSourceId&&!i.wornLoreSourceId).map(i=>({itemId:i.id,held:Object.prototype.hasOwnProperty.call(actor.heldItemHands??{},i.id),hands:i.hands,...(actor.unpackedItemIds?.includes(i.id)?{unpacked:true as const}:{})}));
+ return actor.carriedItems.filter(i=>!i.affixedToWeaponId&&!i.borrowed&&i.preparedDoseQuantity===undefined&&!i.quickHealingDose&&!i.freshProduce&&!i.toolkit?.worn&&!i.spellActivation&&!i.wornDailySourceId&&!i.wornPassiveSourceId&&!i.wornLoreSourceId).map(i=>({itemId:i.id,held:Object.prototype.hasOwnProperty.call(actor.heldItemHands??{},i.id),hands:i.hands,...(actor.unpackedItemIds?.includes(i.id)?{unpacked:true as const}:{}),...(carriedObjectDestroyed(actor,i.id)?{destroyed:true as const}:{})}));
 }
 /** Apply a validated settlement to currently owned items, preserving unrelated
  * inventory and quantities. Never reconstruct equipment from a combat payload. */
 export function applyOrdinaryCarrySettlement(pc:CharacterSheet,changes:readonly OrdinaryCarrySettlement[]):CharacterSheet{
  const items=ensureCharacterInventory(pc),expected=ordinaryCombatItems(pc),byId=new Map(changes.map(c=>[c.itemId,c]));
- if(changes.length!==byId.size||changes.some(c=>!expected.some(i=>!i.affixedToWeaponId&&!i.wornDailySourceId&&!i.wornPassiveSourceId&&!i.wornLoreSourceId&&!i.toolkit?.worn&&!i.spellActivation&&i.id===c.itemId&&i.hands===c.hands&&(!c.unpacked||i.initialContainerId&&i.drawAllowed))||typeof c.held!=='boolean'))return pc;
- const inventory=items.map(i=>{
+ if(changes.length!==byId.size||changes.some(c=>!expected.some(i=>!i.affixedToWeaponId&&!i.wornDailySourceId&&!i.wornPassiveSourceId&&!i.wornLoreSourceId&&!i.toolkit?.worn&&!i.spellActivation&&i.id===c.itemId&&i.hands===c.hands&&(!c.unpacked||i.initialContainerId&&i.drawAllowed))||typeof c.held!=='boolean'||c.destroyed!==undefined&&(c.destroyed!==true||c.held||!carriedObjectDurability(expected.find(i=>i.id===c.itemId)))))return pc;
+ const inventory=items.filter(i=>!byId.get(i.id)?.destroyed).map(i=>{
   const change=byId.get(i.id);
   if(!change)return i;
   const link=expected.find(x=>x.id===i.id);

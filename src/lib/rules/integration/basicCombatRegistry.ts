@@ -1,3 +1,4 @@
+import {heldObjectStrikeDefinition} from './heldObjectStrike';
 import {objectStrikeActivityDefinition} from './battlefieldObjectStrike';
 import {innateSelfSizeDefinition} from './reviewedInnateSizeSpell';
 import {clearDebrisDefinition} from './clearDebris';
@@ -270,6 +271,7 @@ for(const d of publishedReloadDefinitions)registry.registerAction(d);
 registry.registerAction(reservoirRefillDefinition);
 registry.registerAction(heftCrateDefinition);
 registry.registerAction(objectStrikeActivityDefinition);
+registry.registerAction(heldObjectStrikeDefinition);
 registry.registerAction(objectItemDefinition);
 registry.registerAction(astralBlinkDefinition);
 registry.registerAction(innateTeleportDefinition);

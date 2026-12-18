@@ -1,3 +1,4 @@
+import {HELD_OBJECT_CHANGE,applyHeldObjectStrikeChange} from './heldObjectStrike';
 import {OBJECT_STRIKE_CHANGE,applyBattlefieldObjectStrikeChange} from './battlefieldObjectStrike';
 import {settleItemInteractionVulnerabilities} from './heldItemVulnerability';
 import {CREATURE_RESIZE,applyInnateSelfSizeChange} from './reviewedInnateSizeSpell';
@@ -243,6 +244,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===CREATURE_RESIZE)return applyInnateSelfSizeChange(state,change,geometry);
   if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change);
   if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
+  if(change.type===HELD_OBJECT_CHANGE)return applyHeldObjectStrikeChange(state,change,geometry);
   if(change.type===OBJECT_STRIKE_CHANGE)return applyBattlefieldObjectStrikeChange(state,change,geometry);
   if(change.type===DEBRIS_CLEAR_CHANGE)return applyClearDebrisChange(state,change,board&&tiles?{encounter:board,tileMap:tiles,strike:geometry}:undefined);
  if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);

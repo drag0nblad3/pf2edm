@@ -1,3 +1,4 @@
+import {heldObjectHistoryIssue,HELD_OBJECT_CHANGE} from './heldObjectStrike';
 import {linkedCombatantCheckpoint} from './linkedCombatants';
 import {validateTimberTreeHistory} from './timberSentinelStock';
 import {projectEnemyTemplate} from '../../pf2eRules';
@@ -101,6 +102,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
       !['completed','disrupted'].includes(r.status)||!Array.isArray(r.changes)||!Array.isArray(r.events)||!Array.isArray(r.trace))throw Error('Malformed receipt history');
    validateEvents(r.request,r);ids.add(r.request.id);prior=r.revision;
  }
+ const heldObjectIssue=heldObjectHistoryIssue(s.state,s.receipts,expectedBattlefield);if(heldObjectIssue)throw Error(heldObjectIssue);
  if(s.receipts.some(battlefieldTerrainReceipt)){
    if(!expectedBattlefield)throw Error('Crate terrain requires authoritative encounter map');
    projectBattlefieldTiles(expectedBattlefield,s.receipts,s.state);
@@ -130,6 +132,7 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
    validateCombatTerrainHistory(s.state,s.receipts,expectedBattlefield,p.workingState);
    validateTimberTreeHistory(p.workingState,s.receipts);
    if(!expectedCarried&&p.workingState.some(c=>stagedEquipmentProfile(c.conditions)))throw Error('Pending equipment AC cap requires authoritative encounter inventory');
+   if(p.changes?.some(c=>c.type===HELD_OBJECT_CHANGE)||heldObjectHistoryIssue(p.workingState,s.receipts,expectedBattlefield))throw Error('Unsupported pending held-object damage');
    if(expectedCarried){const issue=carriedItemCheckpointIssue(p.workingState,expectedCarried);if(issue)throw Error(issue);}
    const regenIssue=regenerationCheckpointIssue(p.workingState,expectedBattlefield?.id,regenerationAuthority,true);if(regenIssue)throw Error(regenIssue);
    const ownedIssue=ownedResourceCheckpointIssue(p.workingState,expectedOwnedResources,true);if(ownedIssue)throw Error(ownedIssue);

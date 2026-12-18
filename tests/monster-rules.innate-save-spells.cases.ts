@@ -377,6 +377,10 @@ import {criticalSpecializationActive} from '../src/lib/rules/integration/critica
  const turn=(a:Combatant)=>executeEndTurn(initialCombatantSnapshot([demon,a]),endTurnRequest('mirror-end-turn',demon.id),{turnOwnerId:demon.id,round:1,encounterId:scene.id,sizeGeometry:{encounter:scene,tileMap:tiles}},0,{next:()=>0.99});
  const adjacent=turn(holder);assert.equal(adjacent.status,'completed');assert.equal(adjacent.snapshot.state.find(c=>c.id===demon.id)?.currentHp,94);
  const distant=turn({...holder,x:5});assert.equal(distant.status,'completed');assert.equal(distant.snapshot.state.find(c=>c.id===demon.id)?.currentHp,100);
+ const mirrorTile=buildTileMap([{x:3,y:2,terrain:'cover',durableObject:{sourceId:mirror.equipmentSourceId!,ac:10,hp:1,maxHp:1,hardness:0,brokenThreshold:0}}]);
+ const unattended=executeEndTurn(initialCombatantSnapshot([demon]),endTurnRequest('unattended-mirror-end',demon.id),{turnOwnerId:demon.id,round:1,encounterId:scene.id,sizeGeometry:{encounter:scene,tileMap:mirrorTile}},0,{next:()=>.99});
+ assert.equal(unattended.status,'completed');
+ assert.equal(unattended.snapshot.state[0].currentHp,94);
  assert.equal(heldItemVulnerability({...demon,monsterSaveRoot:undefined},[demon,holder],{kind:'attack',attackerId:holder.id}),undefined);
  console.log('Abrikandilu source-owned held mirror: native paid missed Strike and spell attack, stowed/spoof rejection, adjacent end-turn damage, distance and visible paid Interact Will penalty passed.');
 }
@@ -426,4 +430,43 @@ import {projectBattlefieldTiles} from '../src/lib/rules/integration/battlefieldO
  const repeat=dispatchCombatAction(second.snapshot,objectStrikeActivityRequest('wreck-barricade-3',demon.id,11,19),second.snapshot.revision,ground,{next:()=>{throw Error('Destroyed object rolled');}});
  assert.equal(repeat.snapshot.revision,second.snapshot.revision);
  console.log('Actual Wreck resolver: persistent barricade durability, destruction, and replay passed.');
+}
+
+import {heldObjectStrikeRequest,heldObjectHistoryIssue,chooseHeldObjectStrike} from '../src/lib/rules/integration/heldObjectStrike';
+import {applyCombatCarrySettlement,combatCarrySettlement,carriedItemCheckpointIssue,expectedCarriedItems,changeOrdinaryHeldItem} from '../src/lib/combatCarriedItems';
+{
+ const pc=createStarterRoster(2).find(p=>p.id==='iconic-ezren')!;
+ const item=addInventoryItem(pc,{name:'Mirror',equipmentSourceId:'equipment:6cyw0yK91cNsbvSK',carryState:'stowed'});
+ assert.ok(item.ok);
+ const scene={...enc,terrainTiles:[],ambientLight:'bright' as const};
+ const wizard=initializeCombatants([item.sheet],scene,[]).find(c=>c.side==='pc')!;
+ const mirror=wizard.carriedItems!.find(i=>i.equipmentSourceId==='equipment:6cyw0yK91cNsbvSK')!;
+ const holder:Combatant={...wizard,x:3,y:2,zFt:0,ac:24,heldWeaponHands:{},heldItemHands:{[mirror.id]:1},shieldHeld:false,freeHands:1};
+ const demon={...actor,x:2,y:2,zFt:0,actionsRemaining:3,attacksThisTurn:2,conditions:[]};
+ const tiles=buildTileMap([]),geometry={...g,encounter:scene,tileMap:tiles,turnOwnerId:demon.id,defensiveWindows:false,outcomeWindows:false};
+ const ground={encounter:scene,tileMap:tiles,strike:geometry};
+ const start=initialCombatantSnapshot([demon,holder]);
+ assert.deepEqual(chooseHeldObjectStrike(demon,start.state,geometry),{holderId:holder.id,itemId:mirror.id});
+ const miss=dispatchCombatAction(start,heldObjectStrikeRequest('wreck-mirror-miss',demon.id,holder.id,mirror.id),0,ground,{next:()=>0});
+ assert.ok(miss.route.route==='resolver'&&miss.route.result.status==='completed',JSON.stringify(miss.route));
+ assert.equal(miss.snapshot.state[1].heldItemHands?.[mirror.id],1);
+ assert.equal(miss.snapshot.state[0].actionsRemaining,2);
+ const hit=dispatchCombatAction(miss.snapshot,heldObjectStrikeRequest('wreck-mirror-hit',demon.id,holder.id,mirror.id),miss.snapshot.revision,ground,{next:()=>.999});
+ assert.ok(hit.route.route==='resolver'&&hit.route.result.status==='completed',JSON.stringify(hit.route));
+ const after=hit.snapshot.state[1];
+ assert.equal(after.currentHp,holder.currentHp);
+ assert.equal(hit.snapshot.state[0].attacksThisTurn,2);
+ assert.deepEqual(after.destroyedCarriedItemIds,[mirror.id]);
+ assert.equal(after.heldItemHands?.[mirror.id],undefined);
+ assert.equal(after.freeHands,2);
+ assert.equal(changeOrdinaryHeldItem(after,mirror.id,true),null);
+ assert.equal(heldItemVulnerability(demon,hit.snapshot.state,{kind:'attack',attackerId:holder.id}),undefined);
+ assert.equal(heldObjectHistoryIssue(hit.snapshot.state,hit.snapshot.receipts,scene),undefined);
+ assert.ok(heldObjectHistoryIssue([demon,{...after,destroyedCarriedItemIds:[]}],hit.snapshot.receipts,scene));
+ assert.equal(carriedItemCheckpointIssue(hit.snapshot.state,expectedCarriedItems([item.sheet])),undefined);
+ const settled=applyCombatCarrySettlement(item.sheet,combatCarrySettlement(after)!);
+ assert.ok(!settled.inventory?.some(i=>i.id===mirror.id));
+ assert.equal(ordinaryCombatItems(settled).some(i=>i.id===mirror.id),false);
+ assert.equal(chooseHeldObjectStrike(hit.snapshot.state[0],hit.snapshot.state,geometry),undefined);
+ console.log('Wreck held mirror: holder AC, no creature damage, paid MAP-exempt checks, hand release, checkpoint, persistent inventory destruction passed.');
 }

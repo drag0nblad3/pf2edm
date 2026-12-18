@@ -330,6 +330,8 @@ export interface Combatant {
   /** Exact initially packed items retrieved during this encounter. Stow does not repack. */
   unpackedItemIds?:string[];
   packedEquipmentLinks?:import('../../lib/combatCarriedItems').PackedEquipmentLink[];
+  /** Committed destruction of exact, individually owned fragile gear. */
+  destroyedCarriedItemIds?:string[];
   carriedItems?:import('../../lib/combatCarriedItems').CombatCarriedItem[];
   weaponInnovation?:import('../../lib/rules/integration/inventorInnovation').WeaponInnovation;
   commanderBanner?:import('../../lib/rules/integration/commanderBanner').CommanderBanner;

@@ -1,3 +1,4 @@
+import {heldObjectStrikeRequest} from './heldObjectStrike';
 import {objectStrikeActivityRequest} from './battlefieldObjectStrike';
 import {authoredChargeRequest} from './suddenCharge';
 import {innateSelfSizeRequest} from './reviewedInnateSizeSpell';
@@ -126,6 +127,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'clockwork-defense':return clockworkDefenseRequest(id,actor.id,t);
   case 'hide':return hideRequest(id,actor.id);
   case 'pack-seek':return packSeekRequest(id,actor.id);
+  case 'held-object-strike-series':return t&&d.heldObjectItemId?heldObjectStrikeRequest(id,actor.id,t,d.heldObjectItemId):undefined;
   case 'object-strike-series':return d.destX!==undefined&&d.destY!==undefined?objectStrikeActivityRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'heft-crate':return d.crateThrow?heftCrateRequest(id,actor.id,d.crateThrow):undefined;
   case 'command':return t&&d.commandMode?bosunCommandRequest(id,actor.id,t,d.commandMode):undefined;

@@ -1,3 +1,4 @@
+import {createHeldObjectStrikeHandler} from './heldObjectStrike';
 import {createBattlefieldObjectStrikeHandler} from './battlefieldObjectStrike';
 import {createInnateSelfSizeHandler} from './reviewedInnateSizeSpell';
 import {clearDebrisReady,createClearDebrisHandler} from './clearDebris';
@@ -283,6 +284,7 @@ if(geometry?.strike){
   {encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createHeftCrateHandler(geometry.strike));
  localEffects.register(createBattlefieldObjectStrikeHandler(geometry.strike));
+ localEffects.register(createHeldObjectStrikeHandler(geometry.strike));
  localEffects.register(createObjectItemHandler(geometry.strike));
  localEffects.register(createTeleportHandler(geometry.strike));
  localEffects.register(createInnateSelfSizeHandler(geometry.strike));
