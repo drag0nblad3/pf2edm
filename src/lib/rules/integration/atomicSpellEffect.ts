@@ -39,6 +39,7 @@ import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {selfConditionSpellBinding,registerSelfConditionSpellGrant,applySelfConditionSpellGrant,SELF_CONDITION_CHANGE,SELF_CONDITION_GRANT} from './selfConditionSpell';
 
 import {costs,actionId,selectionFor} from './compiledSpellRequests';
+import {effectiveSpellRank as castRank} from './spellChecks';
 import {shapeSpell,shapePrimitiveProfile,spellshapeIssue,spellshapeKind,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT} from './spellshapes';
 export {compiledEffectSpellRequest,compiledAllocatedSpellRequest,compiledAreaSpellRequest,compiledMultiAreaSpellRequest,compiledEmanationSpellRequest} from './compiledSpellRequests';
 const source:RuleSource={id:'spell:compiled-effect',kind:'spell',name:'Cast a reviewed effect'};
@@ -115,7 +116,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(shapeRequested){
    const caster=state.find(c=>c.id===request.actorId);
    if(!shape||!shaped||!primitive||!caster||gustingRequested||deliveryId!==undefined||profile?.multiArea||spell.itemActivation)return 'Spellshape unavailable for this cast';
-   const issue=spellshapeIssue(state,caster,shape,spell,selection.actionCost,g)??(planCombatActionDebit(state,caster.id,selection.actionCost+1)?undefined:'Not enough actions for the spellshape and the spell');
+   const issue=spellshapeIssue(state,caster,shape,spell,selection.actionCost,g,request.choices?.spellshape)??(planCombatActionDebit(state,caster.id,selection.actionCost+1)?undefined:'Not enough actions for the spellshape and the spell');
    if(issue)return issue;
   }
   if(projectileTargets!==undefined&&!profile?.allocation)return 'Unexpected projectile allocation';
@@ -227,7 +228,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   validate,
   pay:(_state,action)=>{
    if(!selection||action.costs.length!==1||action.costs[0].amount!==selection.actionCost+(gustingRequested||shape?1:0))throw Error('Invalid effect cast payment');
-   return [...(gustingRequested?[{id:request.id+':gusting-debit',entityId:request.actorId,type:GUSTING_PAYMENT,source:gustingSource,data:{}}]:[]),...(shape?[{id:request.id+':spellshape-debit',entityId:request.actorId,type:SPELLSHAPE_DEBIT,source:spellshapeSource(shape),data:{spellshape:shape} as Record<string,Json>} as StateChange]:[]),{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost,...(selection.programChoice!==undefined?{programChoice:selection.programChoice}:{})}}];
+   return [...(gustingRequested?[{id:request.id+':gusting-debit',entityId:request.actorId,type:GUSTING_PAYMENT,source:gustingSource,data:{}}]:[]),...(shape?[{id:request.id+':spellshape-debit',entityId:request.actorId,type:SPELLSHAPE_DEBIT,source:spellshapeSource(shape),data:{spellshape:request.choices!.spellshape!} as Record<string,Json>} as StateChange]:[]),{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost,...(selection.programChoice!==undefined?{programChoice:selection.programChoice}:{})}}];
   },
   finalize:(initial,state,request,action,status)=>{
    const changes=planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source);
@@ -261,8 +262,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
      return settleDelivery(state,caster,active,target,g.encounter,g.tileMap,change.data.path);
    }
    if(change.type===SPELLSHAPE_DEBIT){
-    if(!shape||change.entityId!==request.actorId||change.data.spellshape!==shape)throw Error('Unbound spellshape payment');
-    return payForSpellshape(state,request.actorId);
+    if(!shape||change.entityId!==request.actorId||change.data.spellshape!==request.choices?.spellshape)throw Error('Unbound spellshape payment');
+    return payForSpellshape(state,request.actorId,request.choices?.spellshape,spell,castRank(spell!,state.find(a=>a.id===request.actorId)?.level??1));
    }
    if(change.type===GUSTING_PAYMENT){
     if(!gustingRequested||!gusting||change.id!==request.id+':gusting-debit'||change.entityId!==request.actorId||change.source.id!==gustingSource.id||Object.keys(change.data).length)throw Error('Unbound Gusting Spell payment');

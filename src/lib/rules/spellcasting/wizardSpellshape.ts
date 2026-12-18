@@ -11,7 +11,7 @@ function reviewedSpell(spell:SpellEntry){
     spell.manualOnly||spell.ruleStatus==='custom')return;
  return source;
 }
-export function ownsSpellshape(owner:{level:number;feats?:readonly ImportedFeat[]},name:'Reach Spell'|'Widen Spell'|'Conceal Spell'|'Nonlethal Spell'){
+export function ownsSpellshape(owner:{level:number;feats?:readonly ImportedFeat[]},name:'Reach Spell'|'Widen Spell'|'Conceal Spell'|'Nonlethal Spell'|'Energy Ablation'){
  const source=lookupCompendiumFeat(name);
  if(!source?.sourceId||!source.t.includes('spellshape'))return false;
  return owner.feats?.some(f=>f.level>=source.l&&f.level<=owner.level&&normalizeRulesName(f.name)===normalizeRulesName(name)&&
@@ -52,7 +52,7 @@ export function applyWidenSpell(spell:SpellEntry):SpellEntry {
   return spell;
 }
 
-export type SpellshapeMode='reach'|'widen'|'conceal';
+export type SpellshapeMode='reach'|'widen'|'conceal'|'nonlethal'|'energy-ablation';
 export function applyConcealSpell(spell:SpellEntry):SpellEntry {
   const source=reviewedSpell(spell);
   if(!source)return spell;

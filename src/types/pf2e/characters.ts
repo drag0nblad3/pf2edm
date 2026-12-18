@@ -108,6 +108,8 @@ export interface ImportedFeat {
     | 'reach_spell'
     | 'widen_spell'
     | 'conceal_spell'
+    | 'nonlethal_spell'
+    | 'energy_ablation'
     | 'monk_strike'
     | 'monk_defense'
     | 'class_stance'

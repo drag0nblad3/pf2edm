@@ -6,7 +6,7 @@ import {primitiveSpellRow} from './primitiveSpellBinding';
 import {resolveSpellArea} from './spellTargeting';
 import {primitiveEmanationTargets} from './primitiveSpellRecipients';
 import {planAtomicSaveTargets,planReviewedMultiAreaCast} from './atomicSpellTargetPlan';
-import {shapeSpell,type SpellshapeKind} from './spellshapes';
+import {shapeSpell,spellshapeKind,type SpellshapeChoice} from './spellshapes';
 export const costs=[1,2,3] as const;
 export const actionId=(cost:number)=>'spell:compiled-effect:'+cost;
 export function compiledEffectSpellRequest(id:string,selection:CastExecutionSelection,targetId:string|readonly string[]):ActionRequest{
@@ -18,11 +18,11 @@ export function compiledAllocatedSpellRequest(id:string,selection:CastExecutionS
 }
 /** Area selections use the same authoritative geometry plan as native area
  * saves. Client coordinates are a choice, never a supplied recipient list. */
-export function compiledAreaSpellRequest(id:string,selection:CastExecutionSelection,aim:{x:number;y:number}|undefined,state:readonly Combatant[],published:SpellEntry,g:StrikeGeometry,shape?:SpellshapeKind):ActionRequest|undefined{
+export function compiledAreaSpellRequest(id:string,selection:CastExecutionSelection,aim:{x:number;y:number}|undefined,state:readonly Combatant[],published:SpellEntry,g:StrikeGeometry,shape?:SpellshapeChoice):ActionRequest|undefined{
  const caster=state.find(a=>a.id===selection.actorId);
  const profile=caster&&primitiveSpellRow(published,caster,selection.actionCost,selection.programChoice);
  if(profile?.multiArea)return;
- const spell=shape?shapeSpell(published,shape,selection.actionCost):published;
+ const shapeKind=shape&&spellshapeKind(shape),spell=shape?shapeKind&&shapeSpell(published,shapeKind,selection.actionCost):published;
  if(!spell)return;
  if(caster&&profile?.terrainOnly){
   if(!aim||!resolveSpellArea(spell,caster,aim,profile.rangeFt,g.encounter,g.tileMap))return;
@@ -58,6 +58,6 @@ export function selectionFor(request:ActionRequest):CastExecutionSelection|undef
 }
 /** Compose a spellshape with a compiled cast. Area recipients are planned
  * from the shaped spell, since Widen Spell changes the area. */
-export function withSpellshape(request:ActionRequest,kind:SpellshapeKind):ActionRequest{
+export function withSpellshape(request:ActionRequest,kind:SpellshapeChoice):ActionRequest{
  return {...request,choices:{...request.choices,spellshape:kind}};
 }

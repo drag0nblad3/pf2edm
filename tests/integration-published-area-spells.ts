@@ -7,6 +7,7 @@ import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {searchCreatures,instantiateCreature} from '../src/lib/bestiary';
 import {reviewedAtomicDirectSaveSource,lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
+import {energyAblationResistances} from '../src/lib/rules/integration/spellshapes';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {areaSaveSpellRequest,shapedSaveSpellRequest,executeDirectSaveSpell,previewDirectSaveSpell,resumeDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
@@ -237,7 +238,15 @@ export function checkPublishedAreaSpells(source:ReturnType<typeof readSourcePack
  const near=(r:{snapshot:{state:readonly Combatant[]}})=>r.snapshot.state.find(a=>a.side==='enemy'&&a.x===2)!;
  assert.equal(near(softDone).currentHp,0);
  assert.notDeepEqual([near(softDone).defeated,near(softDone).conditions.map(c=>c.name).sort()],[near(hardDone).defeated,near(hardDone).conditions.map(c=>c.name).sort()],'nonlethal knockout differs from a lethal kill '+JSON.stringify([near(softDone).conditions,near(hardDone).conditions,near(hardDone).defeated]));
- console.log('Native spellshapes: Widen Spell area, Nonlethal Spell knockout, shape action debit, refusal without the feat or when the shape changes nothing.');
+ // Energy Ablation: fire resistance equal to the spell's rank until the end of the caster's next turn.
+ const ablate=setup(['Energy Ablation']);
+ const ablateRequest=shapedSaveSpellRequest('g-ablate',ablate.selection,'energy-ablation',{aim:{x:4,y:1},state:ablate.actors,spell:ablate.option.spell,g:ablate.g})!;
+ const ablated=executeDirectSaveSpell(initialCombatantSnapshot(ablate.actors),ablateRequest,0,ablate.g,tape());
+ assert.equal(ablated.status,'completed',JSON.stringify(ablated).slice(0,400));
+ const ablator=ablated.snapshot.state.find(a=>a.id===ablate.caster.id)!;
+ assert.deepEqual(energyAblationResistances(ablator),[{type:'fire',value:1}]);
+ assert.ok(shapedSaveSpellRequest('g-ablate-cold',ablate.selection,'energy-ablation:cold',{aim:{x:4,y:1},state:ablate.actors,spell:ablate.option.spell,g:ablate.g}));
+ console.log('Native spellshapes: Widen Spell area, Nonlethal Spell knockout, Energy Ablation resistance, shape action debit, refusal without the feat or when the shape changes nothing.');
 }
 
 checkPublishedLineAndHeightenedCone(source,wolf,expectedDegree);
