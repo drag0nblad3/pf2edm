@@ -11,6 +11,7 @@ import {investigationCheckModifier} from './investigatorLead';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {administerRequest} from './recoveryActions';
 import {repelRequest} from './armedDefense';
+import {revivifyingMutagenRequest} from './revivifyingMutagen';
 import {handleAdditionalClassAction} from './boardAdditionalClassActions';
 import {ownsSpellshape,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
 import {battleMedicineRequest,ownsNativeBattleMedicine} from './nativeBattleMedicine';
@@ -239,6 +240,10 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     }
     if(key==='administer_ambient_magic'){
       if(canPay(activeCombatant,1))dispatchBoardTransaction(administerRequest('board:pulse:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
+    if(key==='revivifying_mutagen'){
+      if(canPay(activeCombatant,1))dispatchBoardTransaction(revivifyingMutagenRequest('board:revivify:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return;
     }
     if(key==='repel_ambient_magic'){

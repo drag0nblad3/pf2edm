@@ -2420,6 +2420,19 @@
     ]
   },
   {
+    "id": "action.end-mutagen-for-healing",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/revivifyingMutagen.ts",
+      "symbol": "revivifyingMutagenDefinition"
+    },
+    "testCandidate": "tests/rules-native-mutagen-bestial.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatState.ts: shared primitive.native-healing leaf with level-scaled formula, then mutagen.end-duration removes active reviewed mutagens",
+      "src/lib/rules/integration/boardClassActions.ts: board action revivifying_mutagen dispatches the native request"
+    ]
+  },
+  {
     "id": "defense.limited-target-effect-immunity",
     "stage": "integrated",
     "implementation": {
