@@ -29,7 +29,7 @@ export function primitiveEmanationTargets(state:readonly Combatant[],caster:Comb
  const max=emanationExclusionLimit(caster,profile);
  if(excluded!==undefined&&(!max||!selectRecipientGroup(candidates,excluded,{min:0,max}).ok))return;
  const omit=new Set(excluded??[]),energy=profile.vitality.energy;
- const ids=candidates.filter(target=>!omit.has(target.id)&&vitalityRecipientMode(energy,target,target.side===caster.side,true)!=='none').map(target=>target.id);
+ const ids=candidates.filter(target=>!omit.has(target.id)&&vitalityRecipientMode(energy,target,target.side===caster.side,true,profile.vitality!.castigation)!=='none').map(target=>target.id);
  return [...ids.filter(id=>id!==caster.id),...ids.filter(id=>id===caster.id)];
 }
 /** Exact owned linked recipient; a cast cannot nominate a different creature. */

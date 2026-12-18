@@ -40,7 +40,7 @@ import {selfConditionSpellBinding,registerSelfConditionSpellGrant,applySelfCondi
 
 import {costs,actionId,selectionFor} from './compiledSpellRequests';
 import {effectiveSpellRank as castRank} from './spellChecks';
-import {communalHealingIssue,planVitalityRiders,applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
+import {castigationKind,withCastigation,communalHealingIssue,planVitalityRiders,applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
 import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcererBloodMagic';
 import {shapeSpell,shapePrimitiveProfile,spellshapeIssue,spellshapeKind,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT} from './spellshapes';
 export {compiledEffectSpellRequest,compiledAllocatedSpellRequest,compiledAreaSpellRequest,compiledMultiAreaSpellRequest,compiledEmanationSpellRequest} from './compiledSpellRequests';
@@ -66,7 +66,10 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  // the unshaped published spell remains the source being cast.
  const shapeRequested=request.choices?.spellshape!==undefined,shape=spellshapeKind(request.choices?.spellshape);
  const shaped=spell&&shape&&selection?shapeSpell(spell,shape,selection.actionCost):undefined;
- const profile=rawProfile&&shaped&&shape?shapePrimitiveProfile(rawProfile,shaped,shape):rawProfile;
+ const shapedProfile=rawProfile&&shaped&&shape?shapePrimitiveProfile(rawProfile,shaped,shape):rawProfile;
+ // Divine Castigation: the cleric adds their holy/unholy trait to Heal/Harm.
+ const castigation=request.choices?.castigation===true&&owner&&shapedProfile?.vitality?castigationKind(owner):undefined;
+ const profile=shapedProfile&&castigation?withCastigation(shapedProfile,castigation):shapedProfile;
  const castSpell=shaped??spell;
  const bloodMagic=typeof request.choices?.bloodMagic==='string'?request.choices.bloodMagic:undefined;
  const deliveryId=request.choices?.deliveryId;
@@ -122,6 +125,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    const issue=spellshapeIssue(state,caster,shape,spell,selection.actionCost,g,request.choices?.spellshape)??(planCombatActionDebit(state,caster.id,selection.actionCost+1)?undefined:'Not enough actions for the spellshape and the spell');
    if(issue)return issue;
   }
+  if(request.choices?.castigation!==undefined&&(request.choices.castigation!==true||!castigation||!primitive))return 'Divine Castigation unavailable';
   {const issue=communalHealingIssue(state,request.actorId,spell.publishedSpellSourceId,request.targetIds,request.choices?.communalHealingId,profile?.rangeFt??0,!!primitive&&!profile?.area&&!profile?.emanation);if(issue)return issue;}
   if(bloodMagic!==undefined){
    // Blood magic follows the bloodline spell's outcome on one target (or the caster).

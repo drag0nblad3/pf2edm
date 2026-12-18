@@ -42,3 +42,16 @@ export function defaultCommunalRecipient(state:readonly Combatant[],casterId:str
  return state.filter(a=>a.currentHp<a.maxHp&&!communalHealingIssue(state,casterId,spellSourceId,targetIds,a.id,rangeFt,true))
   .sort((a,b)=>(b.maxHp-b.currentHp)-(a.maxHp-a.currentHp))[0]?.id;
 }
+/** Divine Castigation (cleric L1): Heal/Harm may gain the caster's holy or
+ * unholy trait; creatures with the opposing trait then take its damage, as
+ * spirit damage. The cleric's sanctification is their holy/unholy trait. */
+export function castigationKind(caster:Pick<Combatant,'side'|'className'|'level'|'feats'|'traits'>):'holy'|'unholy'|undefined{
+ if(!acquiredClassFeat(caster,'cleric','divine castigation',1))return;
+ const t=caster.traits?.map(x=>x.toLowerCase())??[];
+ return t.includes('holy')&&!t.includes('unholy')?'holy':t.includes('unholy')&&!t.includes('holy')?'unholy':undefined;
+}
+const spiritSteps=(x:unknown):unknown=>Array.isArray(x)?x.map(spiritSteps):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,v])=>[k,k==='type'&&(v==='vitality'||v==='void')?'spirit':spiritSteps(v)])):x;
+export function withCastigation<P extends {vitality?:{energy:'vitality'|'void';castigation?:'holy'|'unholy'};row:{traits:readonly string[]};steps:unknown}>(profile:P,kind:'holy'|'unholy'):P{
+ if(!profile.vitality)return profile;
+ return {...profile,vitality:{...profile.vitality,castigation:kind},row:{...profile.row,traits:[...new Set([...profile.row.traits,kind])]},steps:spiritSteps(profile.steps)};
+}

@@ -311,7 +311,8 @@ export function initializeEncounterWithExploration(
       ...(pc.encounterScopedEffects?{sourceScopedEffects:structuredClone(pc.encounterScopedEffects)}:{}),
       playerAncestry: pc.ancestry,
       playerHeritage: pc.heritage,
-      traits:versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),
+      // A sanctified character gains the holy or unholy trait (Player Core).
+      traits:[...versatileActorTraits(pc.ancestry,pc.heritage,pc.ancestryTraits??ancestrySourceFacts(pc.ancestry)?.traits??[]),...(pc.sanctification==='Holy'?['holy']:pc.sanctification==='Unholy'?['unholy']:[])],
       voidHealing:versatileHeritage(pc.heritage)?.voidHealing===true&&versatileHeritageAllowed(pc.ancestry,pc.heritage),
       ...(pc.ancestryManualReview?.length?{manualReview:[...pc.ancestryManualReview]}:{}),
       versatileChoices:resolveVersatileChoices(pc.heritage,pc.feats,pc.versatileChoices).choices,

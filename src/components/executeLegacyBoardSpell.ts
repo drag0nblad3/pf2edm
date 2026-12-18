@@ -18,7 +18,7 @@ import {consumeWhispersOfWeakness} from '../lib/oracleClass';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
 import {areaSaveSpellRequest,canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell,shapedSaveSpellRequest} from '../lib/rules/integration/atomicSpellSave';
 import {withSpellshape,withBloodMagic} from '../lib/rules/integration/compiledSpellRequests';
-import {defaultCommunalRecipient} from '../lib/rules/integration/vitalityRiders';
+import {defaultCommunalRecipient,castigationKind} from '../lib/rules/integration/vitalityRiders';
 import {gustingSpellRequest} from '../lib/rules/integration/gustingSpell';
 import {requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice} from '../lib/compendium/primitiveSpellDisplay';
 import {primitiveSpellRow,primitiveEmanationTargets,primitiveLinkedRecipient} from '../lib/rules/integration/primitiveSpellBinding';
@@ -306,7 +306,11 @@ export function executeLegacyBoardSpell(ports:Ports,
       const bloodMove=bloodPick&&geometry?defaultBloodMove(combatantSnapshot.state,activeCombatant.id,primitiveTarget?.id,bloodMagicChoices(activeCombatant,{spell,castKind:castPlan.option.kind,casterIndex:castPlan.option.casterIndex}).find(c=>c.id===bloodPick),geometry):undefined;
       const blooded=shapedRequest&&bloodPick?withBloodMagic(shapedRequest,bloodPick,bloodMove):shapedRequest;
       const communal=blooded&&!primitiveProfile.area&&!primitiveProfile.emanation?defaultCommunalRecipient(combatantSnapshot.state,activeCombatant.id,spell.publishedSpellSourceId,blooded.targetIds,primitiveProfile.rangeFt):undefined;
-      const request=blooded&&communal?{...blooded,choices:{...blooded.choices,communalHealingId:communal}}:blooded;
+      const communed=blooded&&communal?{...blooded,choices:{...blooded.choices,communalHealingId:communal}}:blooded;
+      // Divine Castigation is chosen whenever a recipient carries the opposing sanctification trait.
+      const castigation=communed&&primitiveProfile.vitality?castigationKind(activeCombatant):undefined;
+      const opposed=castigation&&communed!.targetIds.some(id=>combatantSnapshot.state.find(c=>c.id===id)?.traits?.some(t=>t.toLowerCase()===(castigation==='holy'?'unholy':'holy')));
+      const request=communed&&opposed?{...communed,choices:{...communed.choices,castigation:true}}:communed;
       if(request&&geometry&&previewCompiledEffectSpell(combatantSnapshot,request,geometry,spell).allowed){
         ++pilotSequence.current;
         const expected=combatantSnapshot.revision;
