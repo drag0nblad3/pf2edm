@@ -156,6 +156,20 @@ export function routePublishedMonsterSave(snapshot:RuleSnapshot<Combatant[]>,r:A
  return {kind:'native' as const,result:executeReviewedSaveAbility(snapshot,d,r,snapshot.revision,g,random)};
 }
 
+/** If a save activity is source-bound, the native chooser owns availability.
+ * A legacy tactical estimate must not retry it with a different target,
+ * resource or line-of-effect contract after native selection declines it. */
+function nativeSaveAbilityOwned(actor:Combatant,index:number,g:SaveAbilityGeometry):boolean{
+ const placement=ownedEnemyPlacement(actor,g.encounter),ability=actor.abilities?.[index];
+ if(!placement||!ability)return false;
+ const key=placement.compendiumId?(ability.spell?.isInnate?enemySaveSpellId(placement.id,ability):undefined):authoredMonsterSaveId(placement.id,index);
+ return !!key&&!!bindPublishedMonsterSave(actor,key,g);
+}
+
+export function nativeSaveAbilityIndices(actor:Combatant,g:SaveAbilityGeometry):number[]{
+ return (actor.abilities??[]).flatMap((_,index)=>nativeSaveAbilityOwned(actor,index,g)?[index]:[]);
+}
+
 /** AI chooses an aim, not a damage amount or recipient list. Use the same
  * target plan and availability as execution; avoid friendly fire without
  * reading opponent HP, saves or damage defenses. */
@@ -163,13 +177,14 @@ export function* publishedMonsterSaveCandidates(snapshot:RuleSnapshot<Combatant[
  const actor=snapshot.state.find(a=>a.id===actorId);
  if(!actor)return;
  const recharged=actor.attacksThisTurn!==0?freshlyRechargedBreath(actor,g):undefined;
- if(actor.attacksThisTurn!==0&&!recharged)return;
+ // Save-based activities do not increment MAP and remain legal after a Strike.
+ // The source and remaining action/resource checks still apply.
  const targets=snapshot.state.filter(a=>ordinaryEnemyHostileTarget(a)&&packTargetKnown(actor,a)).sort((a,b)=>Math.hypot(a.x-actor.x,a.y-actor.y)-Math.hypot(b.x-actor.x,b.y-actor.y));
  const placed=g.encounter.enemies.find(e=>e.id===actor.sourceEnemyId);
  const authored=placed&&!placed.compendiumId?placed.abilities.map((_,i)=>authoredMonsterSaveId(placed.id,i)):[];
  const spells=placed?.compendiumId?placed.abilities.filter(a=>a.type==='spell'&&a.spell?.isInnate).map(a=>enemySaveSpellId(placed.id,a)):[];
  const risky:ActionRequest[]=[];
- for(const key of recharged?[recharged]:[...byAction.keys(),...swarmRows.map(r=>swarmAction(r.root)),FILTH_WAVE_ACTION,...authored,...spells]){
+ for(const key of [...new Set([...(recharged?[recharged]:[]),...(actor.attacksThisTurn===0?[...byAction.keys(),...swarmRows.map(r=>swarmAction(r.root)),FILTH_WAVE_ACTION]:[]),...authored,...spells])]){
   const d=bindPublishedMonsterSave(actor,key,g);
   if(!d)continue;
   for(const target of targets){

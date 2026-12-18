@@ -1743,7 +1743,13 @@
       "path": "src/lib/rules/integration/astralBlink.ts",
       "symbol": "createTeleportHandler"
     },
-    "testCandidate": "tests/monster-rules.guard-watcher-and-stalker.cases.ts"
+    "testCandidate": "tests/monster-rules.guard-watcher-and-stalker.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatRegistry.ts: registered native spell and creature action definitions share movement.teleport",
+      "src/lib/rules/integration/basicCombatResolver.ts: native effect registry installs createTeleportHandler",
+      "src/lib/rules/integration/basicCombatState.ts: applies teleport receipts through applyTeleportChange",
+      "src/lib/rules/combat/enemyAI.ts: exact owned spell or activity uses native destination and action availability"
+    ]
   },
   {
     "id": "composition.transform",

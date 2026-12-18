@@ -25,11 +25,12 @@ export function hasMeleeDamageContextTrait(raw:readonly string[]):boolean{return
  * "2d10+11 bludgeoning plus 1d6 spirit") is part of that one source, so the
  * Strike's magical, holy or unholy trait covers all of them. Persistent,
  * precision and splash parts and property runes keep their own sources. */
-export function meleeDamageContextSupported(w:WeaponAttack):boolean{
+export function plainStrikeDamageContextSupported(w:WeaponAttack):boolean{
  const traits=w.traits.map(runeKey);
- return !w.isRanged&&!(traits.includes('holy')&&traits.includes('unholy'))&&!w.propertyRunes.length&&
+ return !(traits.includes('holy')&&traits.includes('unholy'))&&!w.propertyRunes.length&&
   (!w.damageComponents||w.damageComponents.length>0&&w.damageComponents.every(c=>!c.category));
 }
+export function meleeDamageContextSupported(w:WeaponAttack):boolean{return !w.isRanged&&plainStrikeDamageContextSupported(w);}
 const materials=new Set(['adamantine','orichalcum','cold-iron','silver','dawnsilver','djezet','peachwood','siccatite','abysium','inubrix','noqual']);
 /** Exact Monk progression edge 1fw9s, class-features:D2AE8RfMlZ3D1FuV.
  * Applies to unarmed attacks and monk weapons with acquired Monastic Weaponry.
@@ -54,7 +55,7 @@ export function alchemicalBombDamageSource(attacker:Pick<Combatant,'conditions'>
 /** Closed source facts belong to the actual weapon, not to an actor's other
  * inventory, display label, or the damage type. Ranged ammunition, mixed
  * damage riders and magical-light exposure require separate projections. */
-export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'abilities'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'masterCombatantId'|'name'|'constructPrototype'|'constructAdvanced'|'constructStage'|'constructBreakthrough'|'constructRevolutionary'|'constructRevolution'|'sourceScopedEffects'|'weaponInnovation'|'heldWeaponHands'|'defeated'|'companionKind'|'isSummoned'|'versatileChoices'|'eidolonFeatureSourceId'>>,weapon:WeaponAttack,options:{mixed?:boolean;requireCompleteContext?:boolean;magicalLight?:boolean;targetId?:string;targetTraits?:readonly string[]}={}):DamageSourceContext|undefined{
+export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial<Pick<Combatant,'id'|'side'|'sourceEnemyId'|'monsterSaveRoot'|'weapons'|'abilities'|'className'|'level'|'feats'|'rageDamageMode'|'playerSubclass'|'playerSpecials'|'exploitedVulnerability'|'exploitPending'|'stanceState'|'sourceCharacterId'|'playerAncestry'|'playerHeritage'|'masterCombatantId'|'name'|'constructPrototype'|'constructAdvanced'|'constructStage'|'constructBreakthrough'|'constructRevolutionary'|'constructRevolution'|'sourceScopedEffects'|'weaponInnovation'|'heldWeaponHands'|'defeated'|'companionKind'|'isSummoned'|'versatileChoices'|'eidolonFeatureSourceId'>>,weapon:WeaponAttack,options:{mixed?:boolean;requireCompleteContext?:boolean;verifiedPublishedRangedContext?:boolean;magicalLight?:boolean;targetId?:string;targetTraits?:readonly string[]}={}):DamageSourceContext|undefined{
  const hasContext=hasMeleeDamageContextTrait(weapon.traits);
  if(hasContext&&!weapon.isRanged&&(options.mixed||!meleeDamageContextSupported(weapon))){
   if(options.requireCompleteContext)throw Error('Mixed or conflicting melee damage source traits require packet ownership');
@@ -66,6 +67,12 @@ export function strikeDamageSource(attacker:Pick<Combatant,'conditions'>&Partial
  const grantedMaterials=attacker.weaponInnovation&&attacker.weapons&&attacker.feats&&attacker.id&&attacker.level!==undefined?innovationWeaponMaterialGrants(attacker as Combatant,weapon):[];
  if(constructStrikeIsMagical(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
  if(weapon.isRanged){
+  // The pinned ranged Strike itself carries sanctification, not an inferred
+  // ammunition material or an actor-wide trait. Ordinary damage only.
+  if(options.verifiedPublishedRangedContext&&plainStrikeDamageContextSupported(weapon)){
+   const traits=weapon.traits.map(runeKey),sanctification=traits.includes('holy')?'holy' as const:traits.includes('unholy')?'unholy' as const:undefined;
+   return {...(sanctification?{sanctification}:{}),...(traits.includes('magical')||options.magicalLight===true?{magical:true}:{})};
+  }
   if(ownedNaturalMagicStrike(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
   if(reviewedFoxfire(attacker,weapon))return {magical:true,ghostTouch:false,materials:[]};
   const exploit=exploitMakesStrikeMagical(attacker,options.targetId)||attacker.side==='enemy'&&!!attacker.weapons&&publishedEnemyMagicalRangedStrike(attacker as Combatant,weapon);

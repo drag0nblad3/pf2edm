@@ -340,6 +340,7 @@ export function decideEnemyAction(
     let bestAbility: { abilityIndex: number; targetId?: string; score: number; insight?: TacticalInsight } | undefined;
     for (let i = 0; i < enemy.abilities.length; i++) {
       const ab = enemy.abilities[i];
+      if(nativeGeometry?.nativeSaveAbilityIndices?.includes(i))continue;
       if (typeof ab.actions === 'number' && ab.actions <= enemy.actionsRemaining) {
         if(ab.type==='spell'&&ab.spell){
           if(ab.spell.isInnate&&!ab.spell.isCantrip&&ab.spell.publishedSpellSourceId)continue;

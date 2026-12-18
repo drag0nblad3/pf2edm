@@ -1,3 +1,4 @@
+import {nativeSaveAbilityIndices} from '../lib/rules/integration/publishedMonsterSaveAbilities';
 import {immediateNativeFollowupHit} from '../lib/rules/integration/basicCombatActions';
 import {cavalryMount} from '../lib/rules/combat/enemyCavalry';
 import {conditionInteractChoices,conditionInteractRequest} from '../lib/rules/integration/conditionInteractRecovery';
@@ -112,7 +113,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       enemyBattleMemoryRef.current = refreshedMemory;
       setEnemyBattleMemory(refreshedMemory);
     }
-    const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,{...enemyGeometry,strike:enemyGeometry.strike&&{...enemyGeometry.strike,immediateFollowupHit:immediateNativeFollowupHit(combatantSnapshot)}},Math.random,enemyBattleMemoryRef.current);
+    const decision = decideEnemyAction(activeCombatant, combatants, encounter, tileMap,round,lightSources,darknessZones,{...enemyGeometry,nativeSaveAbilityIndices:enemyGeometry.strike?nativeSaveAbilityIndices(activeCombatant,enemyGeometry.strike):[],strike:enemyGeometry.strike&&{...enemyGeometry.strike,immediateFollowupHit:immediateNativeFollowupHit(combatantSnapshot)}},Math.random,enemyBattleMemoryRef.current);
     const activeProfile = enemyAIProfile(activeCombatant, encounter.enemyDifficulty);
     const leaderDownBark = selectLeaderDownBark({
       speaker: activeCombatant,

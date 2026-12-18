@@ -684,6 +684,7 @@ function generateCandidateSteps(
     for (let i = 0; i < actor.abilities.length; i++) {
       if (state.usedAbilityIndices.has(i)) continue;
       const ab: EnemyAbility = actor.abilities[i];
+      if(nativeGeometry?.nativeSaveAbilityIndices?.includes(i))continue;
       if (typeof ab.actions !== 'number' || ab.actions > state.actionsLeft) continue;
 
       if (ab.type === 'spell' && ab.spell) {

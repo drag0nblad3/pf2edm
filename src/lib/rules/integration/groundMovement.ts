@@ -31,7 +31,7 @@ export type BoardMoveMode=GroundMoveMode|'fly'|'swim'|'tumble'|'climb'|'sneak'|'
 export function allowsLegacyGroundMovement(mode:BoardMoveMode):mode is GroundMoveMode{
  return mode==='step'||mode==='stride'||mode==='crawl';
 }
-export interface GroundGeometry { /** Internal delegated Swim child authority; never a request choice. */ delegatedSwimActorId?:string; encounter:CombatEncounterData; tileMap:Map<string,GridTile>; nowSeconds?:number; strike?:StrikeGeometry; movementConsequences?:MovementConsequenceAuthority; physicalGroundCopies?:readonly import('./physicalGroundInventory').ExpendedPhysicalCopy[] }
+export interface GroundGeometry { /** AI planning only: source-bound abilities already offered by native action selection. */ nativeSaveAbilityIndices?:readonly number[]; /** Internal delegated Swim child authority; never a request choice. */ delegatedSwimActorId?:string; encounter:CombatEncounterData; tileMap:Map<string,GridTile>; nowSeconds?:number; strike?:StrikeGeometry; movementConsequences?:MovementConsequenceAuthority; physicalGroundCopies?:readonly import('./physicalGroundInventory').ExpendedPhysicalCopy[] }
 // Admission and each resumed step use the same live turn authority.
 export function movementTurnAllowed(state:readonly Combatant[],actor:Combatant,geometry:GroundGeometry,mode:'fly'|'swim'|'leap'){
   const turn=geometry.strike?.turnOwnerId;
