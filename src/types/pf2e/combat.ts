@@ -43,6 +43,7 @@ export type ConditionName =
   | 'Flying'
   | 'Hunted Prey'
   | 'Exploited Vulnerability'
+  | 'Item Provocation'
   | 'Dying'
   /** Terminal lifecycle marker, not a removable PF2e condition. */
   | 'Dead'
