@@ -1,3 +1,8 @@
+import {chooseAuthoredCharge,type ChargeSelection} from '../integration/suddenCharge';
+import {chooseInnateSelfSize} from '../integration/reviewedInnateSizeSpell';
+import {detectionFor,sheltered} from './stealthDetection';
+import {planGroundMovement} from '../integration/groundMovement';
+import {nativeHideAvailable,ownsSlinkInShadows,encounterHideShelter} from '../integration/combatHide';
 import {poisonToothCandidate} from '../integration/poisonTooth';
 import {chooseSwimTogether,type SwimTogetherSelection} from '../integration/swimTogether';
 import {chooseBloodNourishment} from '../integration/bloodNourishment';
@@ -34,7 +39,7 @@ import {countAlliesWithMeleeReach} from '../integration/meleeReach';
 import {chooseAstralPounce,type PounceSelection} from '../integration/astralPounce';
 import type {GroundGeometry} from '../integration/groundMovement';
 import {chooseJet} from '../integration/grindylowJet';
-import {chooseAstralBlink} from '../integration/astralBlink';
+import {chooseAstralBlink,chooseInnateTeleport} from '../integration/astralBlink';
 import {chooseHeftCrate} from '../integration/dockhandHeftCrate';
 import type {CrateThrow} from '../integration/battlefieldObjects';
 import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,guardReloadIssue,npcRangedThreat} from '../integration/guardWeapons';
@@ -60,7 +65,7 @@ import { tileKey, getTileElevationFt, getPf2eDistanceFt3D } from './gridGeometry
 import { hasCondition, getConditionValue, cannotAct } from './conditionState';
 import { checkLineAndCover, getTargetVisibilityState } from './visibility';
 import {cavalryMount} from './enemyCavalry';
-import { computeReachableCells,enemyMovementCells } from './reachability';
+import { computeReachableCells,enemyMovementCells,usesFlightForSneak } from './reachability';
 import { combatActionRestrictions } from '../integration/combatConditionProjection';
 import { isFlankedBy } from './statistics';
 import { enemyAIProfile, chooseEnemyOption, scoreEnemyTarget, chooseEnemyMovementDestination } from './enemyCognition';
@@ -79,11 +84,11 @@ import './enemyThirdActionHooks';
 export interface EnemyDecision {
   swimTogether?:SwimTogetherSelection;
   rush?:RushSelection;
-  type: 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'steal-shadow' | 'wriggling-rush' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'jet' | 'feed' | 'go-dark' | 'end';
+  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'steal-shadow' | 'wriggling-rush' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
   strikeSeries?:StrikeSeriesSelection;
   followup?: 'grab'|'knockdown';
   radialDirection?:'away'|'toward';
-  moveMode?:'stride'|'step'|'crawl'|'swim';
+  moveMode?:'stride'|'step'|'crawl'|'swim'|'sneak';
   targetId?: string;
   destX?: number;
   destY?: number;
@@ -97,14 +102,13 @@ export interface EnemyDecision {
   commandMode?:BosunCommandMode;
   crateThrow?:CrateThrow;
   pounce?:PounceSelection;
+  charge?:ChargeSelection;
   /** Identifier of the third-action hook that proposed this decision, if any. */
   thirdActionHookId?: string;
   /** Payload for future universal native third-action hooks routed through nativeEnemyDecisionRequest. */
   thirdAction?: {
     kind: EnemyThirdActionKind;
     hookId?: string;
-    choices?: Record<string, unknown>;
-    /** Hook-specific parameters, e.g. the chosen Battle Medicine DC. */
     params?: Record<string, unknown>;
   };
   /** Public-information tactical rationale (used for shared-language combat barks). */
@@ -220,6 +224,8 @@ export function decideEnemyAction(
   const pickTarget=(candidates:Combatant[],bonus?:(pc:Combatant)=>boolean,flanks=false):Combatant|undefined=>pickTargetWithInsight(candidates,bonus,flanks)?.target;
 
   if(round!==undefined&&enemy.actionsRemaining>=2&&enemy.attacksThisTurn===0&&distToNearest<=5&&!wispDarkState(enemy)&&!wispGoDarkIssue(enemy))return {type:'go-dark'};
+  if(enemy.actionsRemaining===3&&enemy.attacksThisTurn===0&&distToNearest<=25&&nativeGeometry?.strike&&ownsSlinkInShadows(enemy)&&nativeHideAvailable(allCombatants,enemy,nativeGeometry.strike))return {type:'hide'};
+  if(distToNearest<=25&&nativeGeometry?.strike&&chooseInnateSelfSize(enemy,allCombatants,nativeGeometry.strike))return {type:'innate-self-size'};
   const steal=nativeGeometry?.strike&&chooseStealShadow(enemy,allCombatants,nativeGeometry.strike);
   if(steal)return {type:'steal-shadow',targetId:steal};
   const radial=nativeGeometry?.strike&&chooseRadialFollowup(enemy,allCombatants,nativeGeometry.strike);
@@ -256,6 +262,7 @@ export function decideEnemyAction(
   const rangedPreferredFt=rangedWeapon?Math.min(rangedMaxRangeFt,rangeFor(rangedWeapon,2)):0;
   const preferredSpacingFt = Math.min(30,rangedPreferredFt);
   const hazardsDisabled = Boolean(nativeGeometry?.movementConsequences?.hazardsDisabled);
+  const authoredCharge=canAttack&&nativeGeometry&&chooseAuthoredCharge(enemy,allCombatants,nearestPc,nativeGeometry);
 
   // Sapient multi-action 3-action turn planner:
   // Preserves bespoke reviewed creature activities, bespoke finite/crossbow/bottle
@@ -266,6 +273,7 @@ export function decideEnemyAction(
   if (profile.sentience === 'sapient') {
     const nativeActivityAvailable = !nativeGeometry || !!nativeGeometry.strike;
     const hasBespokeActivity = Boolean(
+      authoredCharge ||
       (nativeActivityAvailable && !nativeGeometry?.strike?.regeneration?.grants.length && chooseHeftCrate(enemy, allCombatants, encounter, tileMap, nativeGeometry)) ||
       (nativeActivityAvailable && round !== undefined && enemy.actionsRemaining >= 2 && enemy.attacksThisTurn === 0 && distToNearest > 5 && !dockhandSwigIssue(enemy, allCombatants, { encounterId: encounter.id, round }, tileMap, nativeGeometry)) ||
       (nativeActivityAvailable && round !== undefined && chooseBosunCommand(enemy, allCombatants, { encounterId: encounter.id, round }, tileMap)) ||
@@ -319,6 +327,7 @@ export function decideEnemyAction(
           // Let bespoke movement activities take precedence over generic Stride/Fly when available.
           const { reachable: bespokeReachable } = enemyMovementCells(enemy, encounter, tileMap, allCombatants);
           const hasBespokeMove = Boolean(
+            (nativeGeometry?.strike && chooseInnateTeleport(enemy,allCombatants,nativeGeometry.strike,nearestPc)) ||
             (nativeGeometry?.strike && chooseWrigglingRush(enemy, allCombatants, nearestPc, nativeGeometry)) ||
             (nativeGeometry && chooseSwimTogether(enemy, allCombatants, nearestPc, nativeGeometry)) ||
             (nativeGeometry?.strike && chooseJet(enemy, allCombatants, nativeGeometry.strike, nearestPc, bespokeReachable)) ||
@@ -337,8 +346,10 @@ export function decideEnemyAction(
     let bestAbility: { abilityIndex: number; targetId?: string; score: number; insight?: TacticalInsight } | undefined;
     for (let i = 0; i < enemy.abilities.length; i++) {
       const ab = enemy.abilities[i];
+      if(nativeGeometry?.nativeSaveAbilityIndices?.includes(i))continue;
       if (typeof ab.actions === 'number' && ab.actions <= enemy.actionsRemaining) {
         if(ab.type==='spell'&&ab.spell){
+          if(ab.spell.isInnate&&!ab.spell.isCantrip&&ab.spell.publishedSpellSourceId)continue;
           const plan=planMonsterSpellTargets(enemy,ab.spell,allCombatants,encounter,tileMap);
           const targetId=plan?.aimTargetId??plan?.targets[0]?.id;
           if(plan&&!enemyAbilityIssue(enemy,ab,i,encounter.id,round??1,targetId)){
@@ -437,6 +448,8 @@ export function decideEnemyAction(
     // Pick only a branch the common native activity can actually settle.
     // A movement-only board must not select an unavailable activity.
     for(const target of sortedByDist.filter(pc=>withinCreatureReach(enemy,pc,meleeReachFt(enemy,pike))&&!checkCreatureLine(enemy,pc,tileMap,meleeReachFt(enemy,pike),true).blocked)){
+      if(nativeGeometry&&enemy.actionsRemaining===3&&publishedPhysicalWeaponIssue(enemy,pike)&&
+        planEquipmentAction(allCombatants,enemy.id,'basic:draw',{kind:'weapon',weaponId:pike.id},nativeGeometry).route==='resolver')return {type:'draw',weapon:pike};
       const shift=bosunPikeShift(enemy,target,allCombatants,encounter,tileMap);
       const legal=(ids:string[])=>!nativeGeometry?.strike||!pairedActivityIssues(allCombatants,'pike-and-strike',enemy.id,target.id,ids,nativeGeometry.strike).length;
       const canShift=!!shift&&legal([pike.id]);
@@ -454,6 +467,7 @@ export function decideEnemyAction(
     const recipient=chooseClockworkDefense(enemy,allCombatants,nativeGeometry.strike);
     if(recipient)return {type:'clockwork-defense',targetId:recipient};
   }
+  if(authoredCharge)return {type:'authored-charge',charge:authoredCharge};
   const pounce=nativeGeometry?chooseAstralPounce(enemy,allCombatants,nearestPc,nativeGeometry):undefined;
   if(pounce)return {type:'astral-pounce',pounce};
 
@@ -540,6 +554,19 @@ export function decideEnemyAction(
     return { type: 'reload', weapon: rangedWeapon };
   }
 
+  // Preserve established detection while closing on a known opponent.
+  // The common Sneak planner, not the AI, owns speed, legality and effects.
+  if(nativeGeometry?.strike&&usesFlightForSneak(enemy)&&detectionFor(enemy.conditions,nearestPc.id)!=='observed'){
+    const cells=computeReachableCells(enemy,encounter,tileMap,allCombatants,'sneak',undefined,false,undefined,5,nativeGeometry.strike.nowSeconds);
+    for(const key of cells.keys()){
+      const [x,y]=key.split(',').map(Number),projected={...enemy,x,y};
+      if(creatureDistanceFt(projected,nearestPc)>=distToNearest||
+        !sheltered(encounterHideShelter(allCombatants.map(c=>c.id===enemy.id?projected:c),projected,nativeGeometry.strike,'sneak')(nearestPc)))cells.delete(key);
+    }
+    const destination=chooseEnemyMovementDestination(enemy,nearestPc,allCombatants,tileMap,cells,meleeWeapon,rangedWeapon,preferredSpacingFt,distToNearest,profile);
+    if(destination&&planGroundMovement(allCombatants,enemy.id,'sneak',destination.x,destination.y,nativeGeometry).route==='resolver')
+      return {type:'move',moveMode:'sneak',destX:destination.x,destY:destination.y};
+  }
   const {flight,reachable,swimDestinations}=enemyMovementCells(cavalryMount(enemy,allCombatants)??enemy,encounter,tileMap,allCombatants);
   const rush=nativeGeometry?.strike&&chooseWrigglingRush(enemy,allCombatants,nearestPc,nativeGeometry);
   if(rush)return {type:'wriggling-rush',rush};
@@ -547,6 +574,8 @@ export function decideEnemyAction(
   if(together)return {type:'swim-together',swimTogether:together};
   const jet=nativeGeometry?.strike&&chooseJet(enemy,allCombatants,nativeGeometry.strike,nearestPc,reachable);
   if(jet)return {type:'jet',destX:jet.x,destY:jet.y};
+  const teleport=nativeGeometry?.strike&&chooseInnateTeleport(enemy,allCombatants,nativeGeometry.strike,nearestPc);
+  if(teleport)return {type:'innate-teleport',destX:teleport.x,destY:teleport.y};
   const blink=round===undefined?undefined:chooseAstralBlink(enemy,allCombatants,{encounter,tileMap,lightSources,darknessZones,round},nearestPc,reachable);
   if(blink)return {type:'astral-blink',destX:blink.x,destY:blink.y};
   const destInsights=new Map<string,TacticalInsight|undefined>();

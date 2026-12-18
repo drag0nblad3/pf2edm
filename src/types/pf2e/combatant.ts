@@ -51,6 +51,7 @@ export interface Combatant {
   recallCreatureId?:string;
   priorCreatureReports?:string[];
   sourceEnemyId?: string;
+  linkedCombatant?: import('../../lib/rules/integration/linkedCombatants').LinkedCombatant;
   /** Immutable effective template chosen at encounter spawn (including session subtier). */
   effectiveCreatureTemplate?: import('../../lib/rules/core/creatureTemplate').CreatureTemplate;
   /** Stable encounter instance or explicitly authored campaign creature identity. */

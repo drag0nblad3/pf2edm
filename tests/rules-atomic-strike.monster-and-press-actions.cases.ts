@@ -1,6 +1,6 @@
 import { pairedActivityRequest } from '../src/lib/rules/integration/basicCombatActions';
 import assert from 'node:assert/strict';
-import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCombatAction, resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
+import { initialCombatantSnapshot, previewBasicAction, equipmentRequest, strikeRequest, dispatchCombatAction, resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { SeededRandom } from '../src/lib/rules/core/transactionSupport';
 import {directSaveSpellRequest,previewDirectSaveSpell,executeDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
 import {buildCastOptions} from '../src/lib/spellcasting';
@@ -22,11 +22,16 @@ import { directSpell, directCaster, spellHero, spellGeometry, spellSelection } f
 
 
 const bosunEncounter={...encounter,id:'pike-fixture',terrainTiles:[],pcSpawns:[],enemies:[instantiateCreature({compendiumId:bosunRootId,id:'bosun-fixture',spawnX:2,spawnY:2})]};
-const bosun={...initializeCombatants([],bosunEncounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
+let bosun={...initializeCombatants([],bosunEncounter,[]).find(c=>c.side==='enemy')!,actionsRemaining:3,attacksThisTurn:0};
 const pike=reviewedBosunPike(bosun)!;
 assert.ok(pike,'exact published melee pike recognized');
 const pikeVictim={...hero,x:3,y:2,ac:1,maxHp:200,currentHp:200,reactionAvailable:false};
 const pikeGeometry={encounter:bosunEncounter,tileMap,strike:{...geometry.strike,encounter:bosunEncounter,turnOwnerId:bosun.id}};
+const pikeDraw=dispatchCombatAction(initialCombatantSnapshot([bosun,pikeVictim]),equipmentRequest('pike-draw',bosun.id,'basic:draw',{kind:'weapon',weaponId:pike.id}),0,pikeGeometry,new SeededRandom(42));
+assert.equal(pikeDraw.route.route,'resolver');
+assert.equal(pikeDraw.snapshot.state[0].actionsRemaining,2);
+assert.equal(pikeDraw.snapshot.state[0].heldWeaponHands?.[pike.id],1);
+bosun={...pikeDraw.snapshot.state[0],actionsRemaining:3};
 const pikeReq=pairedActivityRequest('pike-reposition','pike-and-strike',bosun.id,pikeVictim.id,[pike.id]);
 assert.ok(bosunPikeShift(bosun,pikeVictim,[bosun,pikeVictim],bosunEncounter,tileMap));
 assert.equal(reviewedBosunPike({...bosun,monsterSaveRoot:undefined}),undefined);

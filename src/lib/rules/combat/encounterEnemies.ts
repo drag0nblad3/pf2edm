@@ -70,7 +70,7 @@ export function spawnEncounterEnemies(
       side: 'enemy',
       level: enemy.level,
       traits: [...enemy.traits],
-      languages: reviewedNpcLanguages(rawEnemy.compendiumId),
+      languages: [...(enemy.languages ?? (rawEnemy.compendiumId ? lookupCreature(rawEnemy.compendiumId)?.languages : undefined) ?? reviewedNpcLanguages(rawEnemy.compendiumId) ?? [])],
       vision: enemy.vision ?? 'low-light',
       x: pos.x,
       y: pos.y,

@@ -24,7 +24,8 @@ import { settleCombatConditionGrants } from './combatConditionGrants';
 import {
   ordinaryDemoralizeTarget,
 } from './combatDemoralize';
-import { encounterHideShelter, hideObservers, resolveCombatHide } from './combatHide';
+import { encounterHideShelter, hideObservers, resolveCombatHide, nativeHideAvailable } from './combatHide';
+import {explicitEffectTraitImmunities} from './creatureImmunity';
 import { combatReactionEligible } from './combatReactionDebit';
 import { canTakeCoverForCrossbow } from './equipmentActionPlan';
 import {
@@ -97,15 +98,6 @@ export const ordinaryTacticalDefinitions: ActionDefinition[] = [
     costs: [{ id: TAKE_COVER + ':cost', resource: 'actions', amount: 1 }],
     target: { kind: 'self', min: 0, max: 0 },
     effects: [{ id: TAKE_COVER + ':effect', type: ORDINARY_TACTICAL, data: { kind: 'take-cover' } }],
-  },
-  {
-    id: HIDE,
-    source: { id: HIDE, kind: 'basic', name: 'Hide' },
-    automation: 'automated',
-    traits: { action: [{ id: 'secret' }] },
-    costs: [{ id: HIDE + ':cost', resource: 'actions', amount: 1 }],
-    target: { kind: 'self', min: 0, max: 0 },
-    effects: [{ id: HIDE + ':effect', type: ORDINARY_TACTICAL, data: { kind: 'hide' } }],
   },
   {
     id: PREPARE_AID,
@@ -247,11 +239,11 @@ function deriveRecallReveal(
   revealedDamageResponse?: 'weak' | 'resisted' | 'immune';
 } {
   if (degree !== 'success' && degree !== 'criticalSuccess') return {};
-  const saves: Array<{ key: SaveKey; val: number }> = ([
+  const saves = ([
     { key: 'fortitude', val: target.saves.fortitude },
     { key: 'reflex', val: target.saves.reflex },
     { key: 'will', val: target.saves.will },
-  ] as Array<{ key: SaveKey; val: number }>).sort((a, b) => a.val - b.val);
+  ] satisfies { key: SaveKey; val: number }[]).sort((a, b) => a.val - b.val);
   const weakSave = saves[0]?.key;
 
   let dmgType: string | undefined;
@@ -323,7 +315,7 @@ export function ordinaryFeintAvailable(
   const actor = state.find((c) => c.id === actorId);
   const target = state.find((c) => c.id === targetId);
   if (!commonActorReady(actor, g) || !target || target.defeated || target.currentHp <= 0) return false;
-  if (!isOppositeSide(actor, target)) return false;
+  if (!isOppositeSide(actor, target)||explicitEffectTraitImmunities(target,['mental'],'limited').length) return false;
   if (combatActionRestrictions(actor, tacticalSkillAction('feint')).length) return false;
   if (!Number.isFinite(actor.skills?.deception) && enemyUnlistedSkillBase(actor, 'deception') === undefined) return false;
   if (!Number.isFinite(target.perception)) return false;
@@ -352,7 +344,7 @@ export function ordinaryHideAvailable(
   const actor = state.find((c) => c.id === actorId);
   if (!commonActorReady(actor, g)) return false;
   if (!Number.isFinite(actor.skills?.stealth) && enemyUnlistedSkillBase(actor, 'stealth') === undefined) return false;
-  return hideObservers(state, actor, encounterHideShelter(state, actor, g!)).length > 0;
+  return nativeHideAvailable(state,actor,g!);
 }
 
 export function ordinaryPrepareAidAvailable(

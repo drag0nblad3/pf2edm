@@ -1,3 +1,4 @@
+import {clearDebrisChoices,clearDebrisRequest} from './clearDebris';
 import type {Combatant,CombatEncounterData,EnemyAbility} from '../../../types/pf2e';
 import {dispatchCombatAction,initialCombatantSnapshot} from './basicCombatActions';
 import {dockhandSwigRequest,ownsSwig} from './dockhandSwig';
@@ -78,7 +79,12 @@ function crateIssues(actor:Combatant,encounter:CombatEncounterData):string[]{
       terrain.get(tileKey(choice.crateX,choice.crateY))?.objectKind||
       !plan.cells.every(k=>terrain.get(k)?.terrain==='difficult'))
      return ['Heft Crate damage, action debit or terrain settlement mismatch'];
-    return ['Basic authored Heft Crate executed; debris clearing remains unsupported; reaction window covered by integration regression'];
+    const clearGeo={...geo,tileMap:terrain,strike:{...geo.strike,tileMap:terrain,turnOwnerId:recipient.id}};
+    const square=clearDebrisChoices(recipient,run.snapshot.state,clearGeo)[0];
+    if(!square)return ['No reachable debris clearing square'];
+    const cleared=dispatchCombatAction(run.snapshot,clearDebrisRequest('census-clear-debris',recipient.id,square.x,square.y),run.snapshot.revision,clearGeo,random);
+    if(cleared.route.route!=='resolver'||cleared.route.result.status!=='completed'||cleared.snapshot.state.find(c=>c.id===recipient.id)?.actionsRemaining!==recipient.actionsRemaining-1||projectBattlefieldTiles(encounter,cleared.snapshot.receipts,cleared.snapshot.state).get(tileKey(square.x,square.y))?.clearableDebris)return ['Native debris clearing did not settle'];
+    return [];
    }
   }
   return ['No legal authored crate and ordinary hostile landing combination'];

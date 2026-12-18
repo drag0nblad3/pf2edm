@@ -1,3 +1,4 @@
+import {linkedCombatantCheckpoint} from './linkedCombatants';
 import {validateTimberTreeHistory} from './timberSentinelStock';
 import {projectEnemyTemplate} from '../../pf2eRules';
 import {deathPlacementPendingIssue} from './ownedDeathReaction';
@@ -80,7 +81,9 @@ export function decodeEncounterCheckpoint(raw:string,identity:string,expectedMon
  if(value.startEvidence!==undefined&&!validEncounterStartEvidence(value.startEvidence))throw Error('Malformed encounter start evidence');
  const s=value.snapshot;
  if(!object(s))throw Error('Missing rules snapshot');
- validateRevision(s.revision);checkState(s.state,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries,!!expectedAuras);
+ validateRevision(s.revision);
+ if(Array.isArray(s.state)&&Array.isArray(s.receipts)){const linked=linkedCombatantCheckpoint(s,expectedBattlefield,expectedMonsterRoots);expectedBattlefield=linked.encounter;expectedMonsterRoots=linked.roots;}
+ checkState(s.state,expectedMonsterRoots,expectedWornAcquisitions,expectedWornSkills,expectedEidolonWeapons,expectedArmor,expectedRestrictedSpells,expectedAncestries,!!expectedAuras);
  const thrallIssue=liveThrallCheckpointIssue(s.state,expectedBattlefield,expectedBattlefield?projectBattlefieldTiles(expectedBattlefield,s.receipts,s.state):undefined);if(thrallIssue)throw Error(thrallIssue);
  if(!expectedCarried&&s.state.some(c=>stagedEquipmentProfile(c.conditions)))throw Error('Equipment AC cap requires authoritative encounter inventory');
  if(expectedCarried){const issue=carriedItemCheckpointIssue(s.state,expectedCarried);if(issue)throw Error(issue);}

@@ -214,7 +214,7 @@ export function extractPublicVisualCues(combatant: Combatant): VisualCombatantCu
     visibleCasterGear = true;
   }
 
-  const observedShield = Boolean(combatant.shieldHeld || combatant.conditions?.some((c) => c.name === 'Shield Raised'));
+  const observedShield = Boolean(combatant.shieldHeld || hasCondition(combatant,'Shield Raised'));
   const assumedCaster = visibleCasterGear || visibleBombGear;
   const assumedAreaThreatFt = visibleBombGear ? 10 : visibleCasterGear ? 15 : 0;
 

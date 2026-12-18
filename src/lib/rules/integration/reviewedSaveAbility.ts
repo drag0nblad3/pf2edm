@@ -65,8 +65,11 @@ export function reviewedSaveAbilityRequest(id:string,actorId:string,actionId:str
 export function planReviewedSaveAbilityTargets(state:readonly Combatant[],actor:Combatant,d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry):SaveBatchRecipient[]|undefined{
  // Imported save spells use the same target planner as player save spells.
  if(isEnemySaveSpell(d)){
-   if(Object.keys(r.choices??{}).length)return;
-   const result=planAtomicSaveTargets(state,actor.id,d.nativeAbility.spell!,{kind:'direct',targetIds:r.targetIds},g.encounter,g.tileMap);
+   const area=d.target.kind==='area',emanation=d.target.kind==='area'&&d.target.shape==='emanation';
+   const x=r.choices?.aimX,y=r.choices?.aimY;
+   if(area?(r.targetIds.length!==0||(emanation?Object.keys(r.choices??{}).length!==0:Object.keys(r.choices??{}).length!==2||typeof x!=='number'||typeof y!=='number'||!Number.isSafeInteger(x)||!Number.isSafeInteger(y))):Object.keys(r.choices??{}).length!==0)return;
+   const choice=area?{kind:'area' as const,...(emanation?{}:{aim:{x:x as number,y:y as number}})}:{kind:'direct' as const,targetIds:r.targetIds};
+   const result=planAtomicSaveTargets(state,actor.id,d.nativeAbility.spell!,choice,g.encounter,g.tileMap);
    return result.ok?result.plan.targets:undefined;
  }
  if(d.target.kind==='multi-hostile')return;

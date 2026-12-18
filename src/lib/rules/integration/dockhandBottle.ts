@@ -59,16 +59,22 @@ function legacyCarriedThrowBinding(weapon:WeaponAttack):PhysicalThrowBinding{
  return {parentId:row.parentId,revision:'7d3884d3ef447afbb4434ec4d0802cceaa615ac7',itemId:row.itemId,
   thrownId:row.weaponId,...(id==='dagger'?{meleeId:SCAVENGER_MELEE_DAGGER_ID}:{}),quantity:row.quantity,explicitGrip:false};
 }
+/** Shared source binding for a native carried throw, including legacy
+ * compatibility receipts and catalog physical modes. */
+export function reviewedCarriedThrowBinding(actor:Combatant):PhysicalThrowBinding|undefined{
+ const w=reviewedCarriedThrow(actor);
+ return w?(isPublishedPhysicalThrowId(w.id)?publishedPhysicalThrowBinding(actor,w.id):legacyCarriedThrowBinding(w)):undefined;
+}
 export function carriedThrowStockIssue(actor:Combatant,clock:AbilityClock,weaponId?:string):string|undefined{
  const weapon=reviewedCarriedThrow(actor);
  if(!weapon||(weaponId!==undefined&&weapon.id!==weaponId))return 'Exact carried thrown weapon source unavailable';
- const binding=isPublishedPhysicalThrowId(weapon.id)?publishedPhysicalThrowBinding(actor,weapon.id):legacyCarriedThrowBinding(weapon);
+ const binding=reviewedCarriedThrowBinding(actor);
  return binding?physicalModeStockIssue(actor,binding,clock):'Unbound physical weapon';
 }
 export function spendCarriedThrow(actor:Combatant,clock:AbilityClock,weaponId:string):Combatant{
  const w=reviewedCarriedThrow(actor);
  if(w?.id!==weaponId||w.loaded!==true||carriedThrowStockIssue(actor,clock,weaponId))throw Error('No held thrown weapon or stock');
- const binding=isPublishedPhysicalThrowId(w.id)?publishedPhysicalThrowBinding(actor,w.id):legacyCarriedThrowBinding(w);
+ const binding=reviewedCarriedThrowBinding(actor);
  if(!binding)throw Error('Unbound physical weapon');
  return spendPhysicalThrow(actor,binding,clock);
 }

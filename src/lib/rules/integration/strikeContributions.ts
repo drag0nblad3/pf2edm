@@ -8,11 +8,12 @@ import {bindCombatRuntimeContext} from './combatRuntimeContext';
 import {projectBeforeRollContributions} from '../core/beforeRollContributions';
 
 const strikeSource={id:'basic:strike',kind:'basic' as const,name:'Strike'};
-export type StrikeDamageContributions=Pick<StrikeDamageOptions,'diceOverrides'|'riderAlterations'|'extraDice'|'statusDamageBonus'>;
+export type StrikeDamageContributions=Pick<StrikeDamageOptions,'diceOverrides'|'riderAlterations'|'extraDice'|'statusDamageBonus'|'baseDamageAdjustment'>;
 export function snapshotStrikeDamageContributions(input?:StrikeDamageContributions):StrikeDamageContributions|undefined{
  if(!input)return;
  for(const n of [input.extraDice,input.statusDamageBonus])if(n!==undefined&&(!Number.isSafeInteger(n)||n<0||n>20))throw Error('Invalid activity damage contribution');
- return {diceOverrides:input.diceOverrides?.map(d=>({...d})),riderAlterations:input.riderAlterations?.map(d=>({...d})),...(input.extraDice===undefined?{}:{extraDice:input.extraDice}),...(input.statusDamageBonus===undefined?{}:{statusDamageBonus:input.statusDamageBonus})};
+ if(input.baseDamageAdjustment!==undefined&&(!Number.isSafeInteger(input.baseDamageAdjustment)||Math.abs(input.baseDamageAdjustment)>20))throw Error('Invalid base damage adjustment');
+ return {...(input.baseDamageAdjustment===undefined?{}:{baseDamageAdjustment:input.baseDamageAdjustment}),diceOverrides:input.diceOverrides?.map(d=>({...d})),riderAlterations:input.riderAlterations?.map(d=>({...d})),...(input.extraDice===undefined?{}:{extraDice:input.extraDice}),...(input.statusDamageBonus===undefined?{}:{statusDamageBonus:input.statusDamageBonus})};
 }
 /** Complete reviewed acquisition census, supplied by the trusted transaction owner. */
 export interface StrikeBeforeRollInput {

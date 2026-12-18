@@ -20,7 +20,7 @@ import {movementMode,FLY,SWIM} from './basicCombatRegistry';
 import {movementTraversalProfile,movementTraversalStep} from '../combat/movementTraversal';
 import {diagonalSteps} from '../combat/gridGeometry';
 import {scamperUnderfoot} from '../../ancestryMovement';
-import {reviewedFlySpeed,movementAllowanceFt} from '../combat/reachability';
+import {reviewedFlySpeed,movementAllowanceFt,usesFlightForSneak,flightSneakAllowed,horizontalFlightStepFits} from '../combat/reachability';
 import {getTileElevationFt,tileKey,checkCreatureLine,occupiedSquareKeys,canShareFootprint,footprintStepFits,cannotAct,hasCondition} from '../../combatEngine';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
@@ -75,6 +75,8 @@ return createMovementWindowHandler<Combatant[]>({
       actor.conditions.some(c=>['Flying','Blinded','Controlled'].includes(c.name))))return false;
     if(invocation.action.definition.id===SWIM&&(!movementTurnAllowed(state,actor,geometry,'swim')||actor.mountedOnId||actor.mountedRiderId&&!actor.isMount||hasCondition(actor,'Flying')))return false;
     const mode=movementMode(invocation.action.definition.id);
+    const flightSneak=mode==='sneak'&&usesFlightForSneak(actor);
+    if(flightSneak&&(!flightSneakAllowed(actor,geometry.tileMap)||!movementTurnAllowed(state,actor,geometry,'fly')||!horizontalFlightStepFits(actor,next.x,next.y,geometry.tileMap)))return false;
     if(mode==='climb'&&constructClimbSpeed(actor)!==undefined&&!ownedConstructClimb(state,actor,geometry.strike?.turnOwnerId))return false;
     if(mode==='leap'||mode==='quick_jump'||mode==='long_jump')return jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true,geometry.strike?.nowSeconds??geometry.nowSeconds).has(tileKey(next.x,next.y));
     const followers=new Set(clingingFollowers(actor,state).map(a=>a.id));
@@ -101,7 +103,7 @@ return createMovementWindowHandler<Combatant[]>({
       const cell=jumpCells(actor,mode,geometry.encounter,geometry.tileMap,state,invocation.action.context.facts['movement.assured']===true,geometry.strike?.nowSeconds??geometry.nowSeconds).get(tileKey(to.x,to.y));
       return cell?{spentFt:cell.cost,ruggedUsed:false}:null;
     }
-    const baseProfile=movementTraversalProfile(actor,mode,state,geometry.encounter,geometry.tileMap);
+    const baseProfile=movementTraversalProfile(actor,mode==='sneak'&&usesFlightForSneak(actor)?'fly':mode,state,geometry.encounter,geometry.tileMap);
     // A successful Balance treats the surface as difficult terrain for the rest of this move.
     const balanced=balanceDifficultCells(state,geometry,progress);
     const profile=balanced?.size?{...baseProfile,temporaryDifficult:new Set([...baseProfile.temporaryDifficult??[],...balanced])}:baseProfile;
