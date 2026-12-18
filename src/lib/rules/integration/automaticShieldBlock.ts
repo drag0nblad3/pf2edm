@@ -29,15 +29,16 @@ export function ownsAutomaticShield(actor:Combatant,g:Pick<StrikeGeometry,'encou
   shield.maxHp===profile.maxHp&&shield.acBonus===profile.acBonus&&shield.brokenThreshold===profile.brokenThreshold;
 }
 /** Reuse ordinary Shield Block arithmetic and the shared round ledger. This
- * settlement runs before direct Strike damage, for both execution and replay.
+ * settlement runs before direct attack damage, for both execution and replay.
  * No voluntary reaction is spent. */
-export function prepareAutomaticShieldBlock(state:readonly Combatant[],input:CombatDamageInput,g?:StrikeGeometry):
+export type AutomaticShieldGeometry=Pick<StrikeGeometry,'encounter'|'round'>;
+export function prepareAutomaticShieldBlock(state:readonly Combatant[],input:CombatDamageInput,g?:AutomaticShieldGeometry,attack=input.extra?.strike===true):
  {state:Combatant[];input:CombatDamageInput;applied:boolean}{
  const no={state:[...state],input,applied:false};
  const target=state.find(a=>a.id===input.targetId);
  if(!g||!target||target.defeated||!ownsAutomaticShield(target,g)||!target.shield||target.shieldHeld===false||
-   isShieldBroken(target.shield)||!hasCondition(target,'Shield Raised')||!input.extra?.strike||
-   input.extra.blockHardness!==undefined||input.extra.magicShieldHardness!==undefined||input.extra.lifelinkOwnerId||input.extra.sacrifice)return no;
+   isShieldBroken(target.shield)||!hasCondition(target,'Shield Raised')||!attack||
+   input.extra?.blockHardness!==undefined||input.extra?.magicShieldHardness!==undefined||input.extra?.lifelinkOwnerId||input.extra?.sacrifice)return no;
  const clock={encounterId:g.encounter.id,round:g.round};
  if(roundUseIssue(target,sourceKey,clock))return no;
  const mitigation=resolveCombatDamageMitigation(state,target,input);

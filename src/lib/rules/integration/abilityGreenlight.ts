@@ -508,7 +508,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
     const first=prepareAutomaticShieldBlock([after,attacker],input,g.strike);
     if(!first.applied||first.state[0].shield?.currentHp!==after.shield!.currentHp-12||first.state[0].reactionAvailable!==after.reactionAvailable||
        first.input.extra?.blockHardness!==8||prepareAutomaticShieldBlock(first.state,input,g.strike).applied)return ['Automatic physical Shield Block probe failed'];
-    return ['Native Raise Shield and automatic physical Strike Shield Block verified; spell-attack and post-encounter shield rejuvenation not modeled'];
+    return ['Native Raise Shield and automatic physical Strike and single-target spell-attack Shield Block verified; post-encounter shield rejuvenation not modeled'];
    }catch(e){return ['Native shield probe: '+String(e)];}
  }
  if(ability.ruleSlug==='telepathy'&&actor.abilities?.includes(ability)){
@@ -580,7 +580,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
     snapshot=result.snapshot;
    }
    if(containedById(snapshot.state[1])!==a.id||snapshot.state[0].actionsRemaining!==0||snapshot.state[1].currentHp>=t.currentHp)return ['Native containment did not settle'];
-   return ['Ordinary native swallow, Strike rupture, Escape, turn damage and paid corpse rescue implemented; spell rupture and smaller-prey multiple capacity remain unsupported'];
+   return ['Ordinary native swallow, Strike and single-settlement spell rupture, Escape, turn damage and paid corpse rescue implemented; multi-effect spell damage pooling and smaller-prey multiple capacity remain unsupported'];
   }catch(e){return ['Swallow Whole execution probe: '+String(e)];}
  }
  if(ability.name==='Avenging Bite'&&avengingBiteWeapon(actor)){

@@ -182,6 +182,7 @@
       "src/lib/rules/integration/atomicStrike.ts: strike.reaction mutation",
       "src/lib/ancestryReactions.ts: magic save reactions",
       "src/lib/rules/integration/combatDamage.ts: bone armor reaction",
+      "src/lib/rules/integration/nativePrimitiveDamage.ts: native spell damage supplies geometry, publishes reaction save and damage events",
       "src/lib/rules/integration/wornDailyActivations.ts: physical worn daily reaction spends the common reaction and daily ledger"
     ]
   },
@@ -755,7 +756,8 @@
     "integrationEvidence": [
       "src/lib/rules/combat/encounterEnemies.ts: pinned held shield projected on normal spawn",
       "src/lib/rules/integration/strikeDamageCompletion.ts: automatic block reuses shield damage and once-per-round ledger before direct Strike damage",
-      "src/lib/rules/integration/strikeChanges.ts: deterministic replay verifies automatic block authority"
+      "src/lib/rules/integration/strikeChanges.ts: deterministic replay verifies automatic block authority",
+      "src/lib/rules/integration/saveOutcomeSettlement.ts: same block and round ledger for reviewed single-target physical spell attacks"
     ]
   },
   {
@@ -1210,6 +1212,7 @@
       "src/lib/rules/integration/aquaticBreath.ts: shared air deprivation",
       "src/lib/rules/integration/publishedSwallowWhole.ts: exact source, paid check, immediate damage",
       "src/lib/rules/integration/internalContainmentActions.ts: registered native swallow and corpse rescue transactions",
+      "src/lib/rules/integration/saveOutcomeSettlement.ts: single spell damage settlement ruptures interior via shared post-IWR release",
       "src/lib/rules/combat/enemyAI.ts: legal swallow selection; board supports paid rescue"
     ]
   },
