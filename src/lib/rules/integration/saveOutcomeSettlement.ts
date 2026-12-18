@@ -1,3 +1,4 @@
+import {settleContainmentDamageRupture,type ContainmentGeometry} from './internalContainment';
 import {reduceFixedConditionDurations} from '../effects/fixedConditionDuration';
 import {ancestryConditionDurationReductions} from '../../ancestryConditionDurations';
 import {avoidsSaveDamage} from '../resolution/damage';
@@ -50,6 +51,8 @@ export interface SaveOutcomeSettlementContext {
  magical:boolean;
  /** The outcome comes from a spell (Arcane Cascade resistance). */
  spell?:boolean;
+ /** Authoritative battlefield for inside-to-holder single-spell rupture. */
+ containmentGeometry?:ContainmentGeometry;
  damageSource?:DamageSourceContext;
  /** The owning transaction may suspend immediately before actual damage. */
  protectDamage?:(state:readonly Combatant[],packets:DamagePacket[],roll:DieRoller,mitigatedAmount?:number,lethality?:{critical?:boolean;nonlethal?:boolean})=>{state:Combatant[];packets:DamagePacket[];lifelinkOwnerId?:string;phaseFamiliarResistance?:number;magicShieldHardness?:number;orcFerocity?:true};
@@ -99,7 +102,8 @@ export function settleSaveOutcome(state:readonly Combatant[],outcome:SaveOutcome
  const final=settleRegenerationConditionOutcome(result.state,context.targetId,context.turnOwnerId,context.regeneration,protectedByRegeneration=>settleSpellOutcomeConditions(result.state,context.targetId,grants,origin,protectedByRegeneration,context.nowSeconds));
  const breathEventId=context.damagingSaveEventId??context.applicationId;
  const afterBreath=context.criticalDamagingSave===true&&incoming>0&&breathEventId&&context.tileMap?final.map(a=>a.id===context.targetId?applyAquaticAirLoss(a,context.tileMap,breathEventId+':save:'+a.id,'critical-damaging-save'):a):final;
- return {...result,state:afterBreath,damageRecipientId:protection?.lifelinkOwnerId??context.targetId};
+ const afterRupture=context.spell&&!environmental&&!protection?.lifelinkOwnerId?settleContainmentDamageRupture(beforeDamage,afterBreath,context.originId,context.targetId,result,context.containmentGeometry):afterBreath;
+ return {...result,state:afterRupture,damageRecipientId:protection?.lifelinkOwnerId??context.targetId};
 }
 
 /** Single spell outcome owner for player and creature casts. Source binding,
@@ -111,7 +115,7 @@ export function settleSpellSaveOutcome(state:readonly Combatant[],spell:SpellEnt
  if(avoidsSaveDamage(state.find(c=>c.id===targetId),spell.saveType,degree))outcome.packets=[];
  const consumed=state.map(c=>c.id===targetId?{...c,conditions:consumeMonsterHunterReward(c.conditions,'Monster Warden',casterId)}:c);
  const nonlethal=spell.traits?.some(t=>t.trim().toLowerCase()==='nonlethal')===true;
- const result=settleSaveOutcome(consumed,outcome,{nonlethal,spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:spell.traits??[]},tileMap:g.tileMap,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
+ const result=settleSaveOutcome(consumed,outcome,{nonlethal,spell:true,originId:casterId,applicationId,targetId,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,fallbackDamageType:spell.damageType??'force',criticalDamage:degree==='criticalFailure',criticalDamagingSave:degree==='criticalFailure',magical:true,damageSource:{magical:true,ghostTouch:false,directEffectTraits:spell.traits??[]},tileMap:g.tileMap,containmentGeometry:g,regeneration:g.regeneration,...(windows?{protectDamage:(s,packets,die,mitigated)=>windows.protect(s,targetId,true,packets,spell.name,die,mitigated)}:{})},roll);
  const after=result.state.map(c=>{
   if(c.id!==targetId)return c;
   const immune=applySpellSaveImmunity(c,spell,degree,casterId,g.encounter.id,{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',nowSeconds:g.nowSeconds});

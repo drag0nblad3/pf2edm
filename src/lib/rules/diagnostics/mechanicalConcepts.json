@@ -1210,6 +1210,7 @@
       "src/lib/rules/integration/aquaticBreath.ts: shared air deprivation",
       "src/lib/rules/integration/publishedSwallowWhole.ts: exact source, paid check, immediate damage",
       "src/lib/rules/integration/internalContainmentActions.ts: registered native swallow and corpse rescue transactions",
+      "src/lib/rules/integration/saveOutcomeSettlement.ts: single spell damage settlement ruptures interior via shared post-IWR release",
       "src/lib/rules/combat/enemyAI.ts: legal swallow selection; board supports paid rescue"
     ]
   },

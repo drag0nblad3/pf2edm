@@ -157,7 +157,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
   const amount=Math.max(sorcerousPotency(origin,plan.castKind,rank),witchConditionValue(origin,'Stoke the Heart'),psycheDamageBonus(origin,spell,plan.castKind,origin.spellcasters?.[plan.casterIndex]),resonance);
   const damageHealingMark=reviewedDamageHealingMark(row.sourceId,row.sourceFingerprint,rank);
   return {ordinarySettlementAuthorized:true,responseWindows:g.defensiveWindows===true,...(g.regeneration?.grants.length?{regeneration:g.regeneration}:{}),...(damageHealingMark?{damageHealingMark}:{}),saveType:profile.vitality?'fortitude':spell.saveType,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,spellDamageBonus:{amount,rank},...(castDC!==undefined?{persistentSource:{kind:'spell' as const,rank,dc:castDC}}:{}),...(sharedFormula?{sharedFormula:profile.vitality&&sharedFormula===rank+'d8'?vitalSpellDice(origin,row.name,rank):sharedFormula}:{}),...(profile.emanation||profile.area?{finishSharedArea:true as const}:{}),...(profile.vitality?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
- },undefined,g.defensiveWindows?g:undefined);
+ },undefined,g.defensiveWindows?g:undefined,g);
  const healing=nativePrimitiveHealing(lookup,eligible,undefined,(state,originId,recipientId,source)=>{
   const target=state.find(a=>a.id===recipientId);
   // Heal's reviewed native program settles one instantaneous healing leaf per

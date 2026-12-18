@@ -1,3 +1,8 @@
+import {createStarterRoster} from '../src/lib/pathbuilderParser';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
+import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
 import {STRIKE_FOLLOWUP} from '../src/lib/rules/integration/strikeFollowupDefinitions';
 import {applyStrikeFollowup} from '../src/lib/rules/integration/strikeFollowup';
 import assert from 'node:assert/strict';
@@ -471,6 +476,26 @@ for(const name of ['Warg','Giant Moray Eel']){
  const cutResult=dispatchCombatAction(cutSnap,strikeRequest('cut-interior',inside.id,holder.id,cut.id),0,cutG,{next:()=>.999});
  assert.ok(cutResult.route.route==='resolver'&&cutResult.route.result.status==='completed',JSON.stringify(cutResult.route));
  assert.equal(containedById(cutResult.snapshot.state.find(c=>c.id===inside.id)!),undefined,'native rupture release');
+ // The shared spell settlement must use the same post-defense threshold as a Strike.
+ const spellCut=(packets:{type:string;amount:number}[],actors=carried,originId=inside.id)=>settleSaveOutcome(actors,{packets,conditions:[],persistent:[]},{originId,targetId:holder.id,turnOwnerId:originId,fallbackDamageType:'slashing',criticalDamage:false,magical:true,spell:true,containmentGeometry:g},()=>1).state;
+ const stillInside=(actors:Combatant[])=>containedById(actors.find(c=>c.id===inside.id)!);
+ assert.equal(stillInside(spellCut([{type:'slashing',amount:policy.rupture-1},{type:'fire',amount:10}])),holder.id);
+ assert.equal(stillInside(spellCut([{type:'slashing',amount:policy.rupture}])),undefined);
+ assert.equal(stillInside(spellCut([{type:'slashing',amount:policy.rupture}],carried.map(c=>c.id===holder.id?{...c,resistances:[{type:'slashing',value:1}]}:c))),holder.id);
+ const outside={...target,id:'outside-spellcaster',x:1,y:1};
+ assert.equal(stillInside(spellCut([{type:'slashing',amount:policy.rupture}], [...carried,outside],outside.id)),holder.id);
+ // A real native paid spell attack from inside, with a deterministic critical hit.
+ const [wizard]=initializeCombatants(createStarterRoster(2).filter(p=>p.id==='iconic-ezren'),scene,[]).filter(c=>c.side==='pc');
+ const spell=resolveSpellEntry('Telekinetic Projectile',0,'arcane',2);
+ const caster:Combatant={...inside,spellcasters:wizard.spellcasters!.map(sc=>({...sc,spells:[spell]})),level:2,actionsRemaining:2,attacksThisTurn:0,heroPoints:0};
+ const option=buildCastOptions(caster).find(o=>o.usable&&o.spell.name===spell.name)!;
+ assert.ok(option);
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const,programChoice:'slashing'};
+ const nativeSpellState=initialCombatantSnapshot(carried.map(c=>c.id===inside.id?caster:{...c,ac:10}));
+ const cast=executeCompiledEffectSpell(nativeSpellState,compiledEffectSpellRequest('interior-spell',selection,holder.id),0,cutG.strike,{next:()=>.999});
+ assert.equal(cast.status,'completed',JSON.stringify(cast).slice(0,500));
+ assert.equal(cast.snapshot.state.find(c=>c.id===inside.id)?.actionsRemaining,0);
+ assert.equal(containedById(cast.snapshot.state.find(c=>c.id===inside.id)!),undefined,'native paid spell rupture');
  const released=releaseContainment(carried,inside.id,g,'rupture')!;
  assert.ok(released[1].x!==released[0].x||released[1].y!==released[0].y);
  assert.ok(!released[1].conditions.some(c=>c.internalContainment||c.name==='Slowed'));

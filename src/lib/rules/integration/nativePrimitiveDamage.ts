@@ -1,3 +1,4 @@
+import type {ContainmentGeometry} from './internalContainment';
 import {grantDamageHealingMark,type DamageHealingMarkReview} from './damageTriggeredHealing';
 import {avoidsSaveDamage} from '../resolution/damage';
 import {withPrimitiveDeathResponse} from './primitiveDeathResponse';
@@ -106,7 +107,7 @@ function policy(v:unknown){
  * into the same outcome gates used by other effects. Independent recipients
  * each settle one packet through the native kernel; shared damage is a
  * separate reviewed batch policy and is not inferred here. */
-export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition|undefined,authorize:Authorize,authorizeEnvironment?:AuthorizeEnvironment,deathGeometry?:DeathPlacementGeometry):{contract:PrimitiveNativeContract<Combatant[],NativeDamageReview>;mutate:MutationPort<Combatant[]>}{
+export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition|undefined,authorize:Authorize,authorizeEnvironment?:AuthorizeEnvironment,deathGeometry?:DeathPlacementGeometry,containmentGeometry:ContainmentGeometry|undefined=deathGeometry):{contract:PrimitiveNativeContract<Combatant[],NativeDamageReview>;mutate:MutationPort<Combatant[]>}{
  function target(state:readonly Combatant[],originId:string,recipientId:string,source:RuleSource,shared=false){
   const origin=state.find(a=>a.id===originId),recipient=state.find(a=>a.id===recipientId);
   const environmental=source.kind==='hazard';
@@ -169,7 +170,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const persistentBase=lifetime?recipient.conditions.some(c=>c.name===lifetime.name&&c.sourceId===originId&&c.applicationId===parentId)?selectedPersistent.map(p=>({...p,expiresWithCondition:{name:lifetime.name,sourceId:originId,applicationId:parentId!}})):[]:selectedPersistent;
   const persistent=persistentBase.map(p=>({...p,formula:formula(p.formula),...(p.type==='bleed'&&authority.persistentSource?{counteractTarget:structuredClone(authority.persistentSource)}:{})}));
   const result=settleSaveOutcome(state,{packets,conditions:[],persistent},{
-   originId,originKind:action.source.kind==='hazard'?'environment':'actor',applicationId,sharedPoolEffect:JSON.stringify((JSON.parse(applicationId) as unknown[]).filter((_part,i)=>i===0||i===1||i===3)),targetId:recipientId,turnOwnerId:authority.turnOwnerId,nowSeconds:authority.nowSeconds,auraTileMap:deathGeometry?.tileMap,fallbackDamageType:data.damageType,
+   originId,originKind:action.source.kind==='hazard'?'environment':'actor',applicationId,sharedPoolEffect:JSON.stringify((JSON.parse(applicationId) as unknown[]).filter((_part,i)=>i===0||i===1||i===3)),targetId:recipientId,turnOwnerId:authority.turnOwnerId,nowSeconds:authority.nowSeconds,auraTileMap:deathGeometry?.tileMap,containmentGeometry,fallbackDamageType:data.damageType,
    ...(authority.regeneration?{regeneration:authority.regeneration}:{}),
    ...(windows?{protectDamage:(s:readonly Combatant[],p:import('../../../types/pf2e').DamagePacket[],d:DieRoller,mitigated?:number,lethality?:{critical?:boolean;nonlethal?:boolean})=>windows.protect(s,recipientId,data.magical,p,action.source.name,d,mitigated,lethality)}:{}),
    criticalDamage:data.degree==='criticalFailure'||data.multiplier===2,nonlethal:traits.includes('nonlethal'),magical:data.magical,spell:action.source.kind==='spell',
