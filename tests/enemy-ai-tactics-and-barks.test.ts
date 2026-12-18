@@ -1679,10 +1679,7 @@ const openEncounter = {
       skillRanks: { medicine: 2 },
       feats: [
         {
-          id:'battle-medicine',
           name: 'Battle Medicine',
-          summary:'Emergency healing',
-          ruleStatus:'automated',
           level: 1,
           category: 'Skill',
           combatActionKey: 'battle_medicine',
