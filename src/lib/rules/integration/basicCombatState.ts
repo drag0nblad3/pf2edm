@@ -127,7 +127,7 @@ import {NO_ESCAPE,applyNoEscapeChange} from './noEscape';
 import {skillFreeActionAvailable} from '../combat/skillActionContributions';
 import {ancestryFlight} from '../combat/ancestryFlight';
 import {spendRoundUse} from './abilityResources';
-import { registry, FLY, KIP_UP, kipUpSource, DEVOTED_GUARDIAN, devotedGuardianReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
+import { registry, FLY, KIP_UP, kipUpSource, DEVOTED_GUARDIAN, devotedGuardianReady, ANOINT_ALLY, anointAllyReady, RAISE_SHIELD, STAND, source, DUELING_PARRY, parrySource, TWIN_PARRY, twinParrySource, standSource } from './basicCombatRegistry';
 
 // Pilot owns combatant state, not legacy windows, geometry or persistence.
 export {initialCombatantSnapshot,updateLegacyCombatants,type CombatantSnapshot} from './basicCombatSnapshots';
@@ -253,7 +253,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
    if(change.type==='detection.break-action')return state.map(c=>c.id===change.entityId?{...c,conditions:breakBoundDetection(c.conditions,c.id)}:c);
   if(change.type===CONDITION_TRANSITION&&change.data.targetId!==undefined)
     return applyTargetConditionTransition(state,change,id=>registry.action(id),
-      (s,id,origin,target)=>id===GUARDIAN_TAUNT?guardianTauntReady(actorFor(s,origin),actorFor(s,target),geometry?.tileMap):id===DEVOTED_GUARDIAN?devotedGuardianReady(actorFor(s,origin),actorFor(s,target)):
+      (s,id,origin,target)=>id===GUARDIAN_TAUNT?guardianTauntReady(actorFor(s,origin),actorFor(s,target),geometry?.tileMap):id===DEVOTED_GUARDIAN?devotedGuardianReady(actorFor(s,origin),actorFor(s,target)):id===ANOINT_ALLY?anointAllyReady(actorFor(s,origin),actorFor(s,target)):
        id===ANIMAL_SHIELD?animalShieldRecipient(s,origin,target,geometry):id===ACTIVATE_DEFENSES&&clockworkDefenseRecipient(s,origin,target),
       (actor,binding)=>binding==='held-shield-protection'&&actor.shield?actor.shield.name.trim().toLowerCase()==='tower shield'?2:1:undefined);
   if(change.type===OVERDRIVE_EFFECT)return applyOverdriveChange(state,change,geometry);

@@ -4,8 +4,12 @@ import { sorcererBloodline } from '../spellcasting/sorcererAcquisition';
 import { normalizeRulesName } from '../../pf2eRulesCompendium';
 import { removeCompiledEffect, type CompiledEffectDefinition } from '../effects/compiledEffects';
 import { applyLiveCompiledEffect } from './liveCompiledEffects';
+import { acquiredClassFeat } from '../../playerClassFeatOwnership';
 
-export interface BloodMagicChoice { id:string; label:string; recipient:'self'|'target'; selectors:readonly string[]; value:number }
+export interface BloodMagicChoice { id:string; label:string; recipient:'self'|'target'|'anointed'; selectors:readonly string[]; value:number }
+/** Anoint Ally (PC2): a self effect may be forgone and granted to the ally
+ * carrying the caster's blood rune ('Anointed' condition sourced to them). */
+export const ANOINTED_SUFFIX='@anointed';
 const choice=(id:string,label:string,recipient:BloodMagicChoice['recipient'],selectors:readonly string[],value:number):BloodMagicChoice=>({id,label,recipient,selectors,value});
 const saves=['fortitude','reflex','will'];
 /** PC2 blood magic, bounded numeric effects. Non-numeric alternatives remain
@@ -21,7 +25,7 @@ const effects:Record<string,readonly BloodMagicChoice[]>={
  Fey:[choice('fey-self','Self: +2 Performance','self',['performance'],2)],
 };
 export interface BloodMagicCast {spell:SpellEntry;castKind:CastKind;casterIndex:number}
-type Owner=Pick<Combatant,'side'|'className'|'playerSubclass'|'level'|'spellcasters'|'focusSpells'>;
+type Owner=Pick<Combatant,'side'|'className'|'playerSubclass'|'level'|'spellcasters'|'focusSpells'|'feats'>;
 /** Only a resolved cast plan may supply castKind/index. This guards ownership
  * before choices are shown; a paid cast still needs a resolution outcome. */
 export function bloodMagicEligible(actor:Owner,cast:BloodMagicCast):boolean{
@@ -40,7 +44,13 @@ export function bloodMagicEligible(actor:Owner,cast:BloodMagicCast):boolean{
 export function bloodMagicChoices(actor:Owner,cast:BloodMagicCast):readonly BloodMagicChoice[]{
  if(!bloodMagicEligible(actor,cast))return [];
  const b=sorcererBloodline(actor.className??'',actor.playerSubclass??'')!;
- return effects[b.label.split(/[ (—]/)[0]]??[];
+ const base=effects[b.label.split(/[ (—]/)[0]]??[];
+ if(!acquiredClassFeat(actor,'sorcerer','anoint ally',2))return base;
+ return [...base,...base.filter(c=>c.recipient==='self').map(c=>({...c,id:c.id+ANOINTED_SUFFIX,label:c.label.replace(/^Self:/,'Anointed ally:'),recipient:'anointed' as const}))];
+}
+/** The living ally holding this caster's current blood rune, if any. */
+export function anointedAlly(state:readonly Combatant[],originId:string):Combatant|undefined{
+ return state.find(c=>c.id!==originId&&!c.defeated&&c.conditions.some(k=>k.name==='Anointed'&&k.sourceId===originId));
 }
 export function bloodMagicChoice(actor:Owner,cast:BloodMagicCast,id:string):BloodMagicChoice|undefined{
  return bloodMagicChoices(actor,cast).find(c=>c.id===id);
@@ -56,8 +66,8 @@ export function settleBloodMagicModifier(state:readonly Combatant[],originId:str
  if(!origin||!target||!outcome.completed)return [...state];
  const selected=bloodMagicChoice(origin,cast,id);
  if(!selected||origin.defeated||clock.turnOwnerId!==originId)return [...state];
- const recipient=selected.recipient==='self'?origin:target;
- if(recipient.defeated)return [...state];
+ const recipient=selected.recipient==='self'?origin:selected.recipient==='anointed'?anointedAlly(state,originId):target;
+ if(!recipient||recipient.defeated)return [...state];
  if(recipient.side!==origin.side){
   const success=outcome.kind==='save'?(outcome.degree==='failure'||outcome.degree==='criticalFailure'):outcome.kind==='attack'?(outcome.degree==='success'||outcome.degree==='criticalSuccess'):false;
   if(!success)return [...state];

@@ -9,7 +9,7 @@ import { createSeoni } from '../src/data/characterBuilder/iconics/roster/seoni';
 import { planCastExecution as planElementalToss } from '../src/lib/rules/integration/spellCastResources';
 import {bloodMagicChoices,bloodMagicEligible,settleBloodMagicModifier} from '../src/lib/rules/integration/sorcererBloodMagic';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
-import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,previewBasicAction,anointAllyRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {compiledEffectSpellRequest,compiledAllocatedSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {withBloodMagic} from '../src/lib/rules/integration/compiledSpellRequests';
 import { speedEncounter } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
@@ -150,4 +150,44 @@ console.log('Blood Magic: authoritative spell kind, explicit choice, save outcom
  assert.equal(liveCompiledModifiers(resisted.foe,'will').length,0,'no target blood magic on a successful save');
  assert.equal(previewCompiledEffectSpell(barrage.snap,withBloodMagic(barrage.req,'draconic-self'),barrage.geometry).allowed,false,'another bloodline\'s choice is refused');
  console.log('Blood Magic on native primitive casts: no-check self effect, save-gated target effect, wrong-bloodline refusal.');
+}
+
+// Anoint Ally (PC2): a 1-action blood rune on an adjacent ally; a self blood
+// magic effect can be forgone and granted to the anointed ally instead. Only
+// one ally holds the rune at a time.
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',1),subclassName:'Imperial Bloodline',selectedFeats:[]});
+ const base=initializeCombatants([sheet],speedEncounter,[]).find(c=>c.side==='pc')!;
+ const anoint={id:'anoint-ally',name:'Anoint Ally',level:2,category:'Class'} as unknown as NonNullable<typeof base.feats>[number];
+ const origin={...base,level:2,feats:[...(base.feats??[]),anoint]};
+ const ally={...origin,id:'rune-ally',name:'Ally',x:origin.x+1,feats:[],spellcasters:[],focusSpells:[],compiledEffects:undefined};
+ const far={...ally,id:'far-ally',x:origin.x+4};
+ const foe={...ally,id:'blood-foe2',side:'enemy' as const,x:origin.x+2,y:origin.y+2,currentHp:200,maxHp:200};
+ const strike={encounter:speedEncounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:origin.id};
+ const geometry={encounter:speedEncounter,tileMap:new Map(),strike};
+ const snap=initialCombatantSnapshot([origin,ally,far,foe]);
+ assert.equal(previewBasicAction(snap,anointAllyRequest('anoint-far',origin.id,far.id),geometry).result.allowed,false,'only an adjacent ally');
+ assert.equal(previewBasicAction(snap,anointAllyRequest('anoint-foe',origin.id,foe.id),geometry).result.allowed,false,'only an ally');
+ const unowned=initialCombatantSnapshot([base,ally,far,foe]);
+ assert.equal(previewBasicAction(unowned,anointAllyRequest('anoint-unowned',base.id,ally.id),geometry).result.allowed,false,'requires the feat');
+ const anointed=dispatchCombatAction(snap,anointAllyRequest('anoint',origin.id,ally.id),0,geometry,{next:()=>.5});
+ assert.equal(anointed.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(anointed.route).slice(0,300));
+ const rune=anointed.snapshot.state.find(c=>c.id===ally.id)!.conditions.find(c=>c.name==='Anointed');
+ assert.equal(rune?.sourceId,origin.id);
+ assert.equal(anointed.snapshot.state.find(c=>c.id===origin.id)!.actionsRemaining,origin.actionsRemaining-1);
+ const option=buildCastOptions(origin).find(o=>o.kind==='spontaneous'&&o.spell.name==='Force Barrage'&&o.defaultRank===1)!;
+ const choices=bloodMagicChoices(origin,{spell:option.spell,castKind:'spontaneous',casterIndex:option.casterIndex});
+ assert.ok(choices.some(c=>c.id==='imperial-ac@anointed'&&c.recipient==='anointed'));
+ assert.equal(bloodMagicChoices(base,{spell:option.spell,castKind:'spontaneous',casterIndex:option.casterIndex}).some(c=>c.recipient==='anointed'),false);
+ const req=withBloodMagic(compiledAllocatedSpellRequest('anointed-barrage',{actorId:origin.id,optionKey:option.key,rank:1,actionCost:1},[foe.id]),'imperial-ac@anointed');
+ const cast=executeCompiledEffectSpell(anointed.snapshot,req,anointed.snapshot.revision,{...strike},{next:()=>.5});
+ assert.equal(cast.status,'completed',JSON.stringify(cast).slice(0,300));
+ assert.equal(liveCompiledModifiers(cast.snapshot.state.find(c=>c.id===ally.id)!,'ac')[0]?.value,1,'anointed ally gains the self effect');
+ assert.equal(liveCompiledModifiers(cast.snapshot.state.find(c=>c.id===origin.id)!,'ac').length,0,'the caster forgoes it');
+ const relocated=initialCombatantSnapshot(anointed.snapshot.state.map(c=>c.id===far.id?{...c,x:origin.x,y:origin.y+1}:c));
+ const second=dispatchCombatAction(relocated,anointAllyRequest('anoint-2b',origin.id,far.id),0,geometry,{next:()=>.5});
+ assert.equal(second.snapshot.receipts.at(-1)?.status,'completed');
+ assert.equal(second.snapshot.state.find(c=>c.id===ally.id)!.conditions.some(c=>c.name==='Anointed'),false,'previous rune ends');
+ assert.ok(second.snapshot.state.find(c=>c.id===far.id)!.conditions.some(c=>c.name==='Anointed'));
+ console.log('Anoint Ally: adjacent ally rune, blood magic forgone to the ally, one rune at a time.');
 }

@@ -29,7 +29,7 @@ import { type GroundGeometry, type GroundMoveMode, type BoardMoveMode } from './
 import type { ActionRequest } from '../core/contracts';
 import { MemoryRuleSnapshotStore } from '../core/transactionSupport';
 import { createLegacyAdapter } from './legacyAdapter';
-import { DEVOTED_GUARDIAN, RAISE_SHIELD, STAND, KIP_UP, STEP, STRIDE, FLY, SWIM, CRAWL, TUMBLE, CLIMB, SNEAK, LEAP, QUICK_JUMP, DUELING_PARRY, TWIN_PARRY, registry } from './basicCombatRegistry';
+import { DEVOTED_GUARDIAN, ANOINT_ALLY, RAISE_SHIELD, STAND, KIP_UP, STEP, STRIDE, FLY, SWIM, CRAWL, TUMBLE, CLIMB, SNEAK, LEAP, QUICK_JUMP, DUELING_PARRY, TWIN_PARRY, registry } from './basicCombatRegistry';
 import type { CombatantSnapshot } from './basicCombatState';
 import { createResolver } from './basicCombatResolver';
 export type { CombatantSnapshot } from './basicCombatState';
@@ -43,6 +43,9 @@ const resolver=createResolver();
 // conflict hotspot when it was a hand-maintained one-line list).
 const ownership = new Map(registry.actionIds().map(id=>[id,'resolver' as const] as const));
 const random = { next: (): number => { throw Error('Synchronous basic actions must not roll'); } };
+export function anointAllyRequest(id:string,actorId:string,targetId:string):ActionRequest{
+ return {id,actorId,actionId:ANOINT_ALLY,targetIds:[targetId]};
+}
 export function devotedGuardianRequest(id:string,actorId:string,targetId:string):ActionRequest{
  return {id,actorId,actionId:DEVOTED_GUARDIAN,targetIds:[targetId]};
 }

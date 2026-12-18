@@ -3205,5 +3205,18 @@
       "src/lib/rules/integration/atomicSpellEffect.ts: native primitive casts carry a chosen blood magic effect (self or target) settled after the spell's check in the same transaction",
       "src/components/executeLegacyBoardSpell.ts: board blood magic selection rides the native primitive request via withBloodMagic"
     ]
+  },
+  {
+    "id": "class.sorcerer-anoint-ally-rune",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/basicCombatRegistry.ts",
+      "symbol": "anointAllyReady"
+    },
+    "testCandidate": "tests/integration-early-class-progression.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatRegistry.ts: feat:anoint-ally grants a 1-minute origin-sourced 'Anointed' rune to an adjacent ally, replacing the caster's previous rune",
+      "src/lib/rules/integration/sorcererBloodMagic.ts: self blood magic choices gain an '@anointed' variant that grants the effect to the rune holder instead of the caster"
+    ]
   }
 ]
