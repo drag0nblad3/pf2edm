@@ -1,7 +1,7 @@
 import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
 import {cannotAct,computeReachableCells,resolveCombatSkillCheck,creatureDistanceFt} from '../../combatEngine';
 import {evaluateDegreeOfSuccess} from '../../pf2eRules';
-import {escapeChoices,escapeRolledStatistic,settleEscapeConditions,settleEscapeRollRewards} from './conditionRecoveryActions';
+import {escapeChoices,escapeRolledStatistic,settleEscapeState,settleEscapeRollRewards} from './conditionRecoveryActions';
 import {heldStatisticCandidates} from './monsterGrab';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {planGroundMovement,projectGroundMove} from './groundMovement';
@@ -26,9 +26,10 @@ export function settleLiberatingFollowup(state:Combatant[],allyId:string,foeId:s
    const acrobatics=escapeRolledStatistic(rollActor,choice.condition,state,'acrobatics');
    const check=athletics.total>=acrobatics.total?athletics:acrobatics;
    const degree=evaluateDegreeOfSuccess(natural,natural+check.total,choice.dc);
-   const recovered=settleEscapeConditions(ally,choice.condition,degree,{skill:check.skill,creatureId:state.find(c=>c.id===choice.condition.sourceId&&!c.defeated)?.id});
+   const released=settleEscapeState(state,ally.id,choice.condition,degree,{encounter,tileMap},{skill:check.skill,creatureId:state.find(c=>c.id===choice.condition.sourceId&&!c.defeated)?.id});
+   const recovered=released.find(c=>c.id===ally.id)!;
    const settled=settleEscapeRollRewards(recovered,choice.condition,state,check.skill,false);
-   working=state.map(c=>c.id===ally.id?{...settled,attacksThisTurn:ally.attacksThisTurn+(onTurn?1:0)}:c);
+   working=released.map(c=>c.id===ally.id?{...settled,attacksThisTurn:ally.attacksThisTurn+(onTurn?1:0)}:c);
   }
  }
  const actor=working.find(c=>c.id===allyId)!;

@@ -25,6 +25,7 @@ import {enemyRetchRequest} from './enemyRetch';
 import {PICKUP_PHYSICAL} from './physicalGroundInventory';
 import {dockhandSwigRequest} from './dockhandSwig';
 import {dockhandBottleDrawRequest} from './dockhandBottle';
+import {containmentRequest} from './internalContainmentActions';
 import {monsterGrabRequest,improvedGrabRequest} from './monsterGrab';
 import {bloodDrainRequest,mistConstrictRequest,wolfWorryRequest} from './monsterConstrict';
 import {morayJawsRequest} from './morayJaws';
@@ -135,6 +136,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'strike-series':return d.strikeSeries?publishedStrikeSeriesRequest(id,actor.id,d.strikeSeries):undefined;
   case 'radial-followup':return t&&d.radialDirection?radialFollowupRequest(id,actor.id,t,d.radialDirection):undefined;
   case 'steal-shadow':return t?stealShadowRequest(id,actor.id,t):undefined;
+  case 'swallow-whole':return t?containmentRequest(id,actor.id,t):undefined;
   case 'monster-grab':return t?monsterGrabRequest(id,actor.id,t):undefined;
   case 'improved-grab':return t?improvedGrabRequest(id,actor.id,t):undefined;
   case 'blood-drain':return t?bloodDrainRequest(id,actor.id,t):undefined;

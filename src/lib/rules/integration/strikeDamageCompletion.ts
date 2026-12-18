@@ -1,3 +1,4 @@
+import {settleContainmentStrikeRupture} from './internalContainment';
 import {corrosiveCriticalShieldDamage} from './propertyRuneRiders';
 import {prepareAutomaticShieldBlock} from './automaticShieldBlock';
 import {strikeDamageInput} from './strikeDamageInput';
@@ -39,7 +40,7 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  const metalWeapon=geometry&&instance.mode==='ordinary'&&instance.actionId===STRIKE&&!plan.lifelinkOwnerId&&!plan.sacrifice&&!plan.splashFollowup&&plan.crashStrike?.targetId===plan.targetId?plan.crashStrike.weaponId:undefined;
  const metalDice:number[]=[];
  const metal=metalWeapon&&geometry?settleMetalContact(state,settledDamage,instance.id,plan.attackerId,plan.targetId,metalWeapon,geometry,sides=>{const n=roll(sides);metalDice.push(n);return n;}):undefined;
- const afterContact=metal?.result.state??settledDamage.state;
+ const afterContact=settleContainmentStrikeRupture(state,metal?.result.state??settledDamage.state,plan.attackerId,plan.targetId,settledDamage,geometry);
  const preview={...settledDamage,state:(plan.criticalAttack??plan.critical)&&plan.aquaticResistance===true?afterContact.map(a=>a.id===plan.targetId?applySubmergedAirLoss(a,true,instance.id+':strike.damage','critical-hit'):a):afterContact};
  const change:StateChange={id:instance.id+':strike.damage',type:'strike.damage',entityId:plan.targetId,source:strikeSource,data:{...(plan.lifelinkOwnerId?{lifelinkOwnerId:plan.lifelinkOwnerId}:{}),amount,...(interception.applied?{automaticShieldBlock:true}:{}),damageType:plan.damageType,critical:plan.critical,criticalAttack:plan.criticalAttack??plan.critical,packets:json(plan.packets),persistent:json(plan.persistent),attackerId:plan.attackerId,turnOwnerId:plan.turnOwnerId,recoveryDice,...(metal?{metalContactWeaponId:metalWeapon!,metalDice}:{}),...(plan.aquaticResistance===true?{aquaticResistance:true}:{}),...(authority?{regenerationBound:true}:{}),...(plan.boneArmor===undefined?{}:{boneArmor:json(plan.boneArmor)}),...(plan.nonlethal===true?{nonlethal:true}:{}),...(plan.orcFerocity===true?{orcFerocity:true}:{}),...(plan.damageSource===undefined?{}:{damageSource:json(plan.damageSource)}),...(plan.blockHardness===undefined?{}:{blockHardness:plan.blockHardness}),...(plan.magicShieldHardness===undefined?{}:{magicShieldHardness:plan.magicShieldHardness}),...(plan.phaseFamiliarResistance===undefined?{}:{phaseFamiliarResistance:plan.phaseFamiliarResistance}),...(plan.sacrifice?{sacrifice:json(plan.sacrifice)}:{})}};
  const recipient=plan.lifelinkOwnerId??plan.targetId;

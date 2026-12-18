@@ -76,6 +76,7 @@ import {applyExemplarSparkChange} from './exemplarSpark';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient, reconcileClockworkPlates } from './clockworkSoldier';
 import { applyBosunCommandChange } from './bosunCommand';
 import { applyPackSeekChange } from './packAnimalSeek';
+import {applyContainmentAction,SWALLOW_WHOLE,CUT_FREE} from './internalContainmentActions';
 import {applyEnemyEscapeChange} from './enemyEscape';
 import {applyEnemyRetchChange} from './enemyRetch';
 import type {StrikeGeometry as RetchGeometry} from './atomicStrike';
@@ -217,7 +218,8 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===EXPIRE_BOUND_DOSE)return applyBoundDoseExpiration(state,change);
   if(change.type==='stealth.hide')return applyNativeHideChange(state,change,geometry);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
-  if(change.type==='enemy.escape')return applyEnemyEscapeChange(state,change,geometry?.nowSeconds);
+  if(change.type===SWALLOW_WHOLE||change.type===CUT_FREE)return applyContainmentAction(state,change,geometry);
+  if(change.type==='enemy.escape')return applyEnemyEscapeChange(state,change,geometry?.nowSeconds,geometry);
   if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change,geometry);
   if(change.type===HELD_TARGET_DAMAGE)return applyHeldTargetDamage(state,change,regeneration);
   if(change.type===STRIKE_FOLLOWUP)return applyStrikeFollowup(state,change,regeneration,geometry);

@@ -1,3 +1,4 @@
+import {containedById} from '../lib/rules/effects/internalContainment';
 import {projectLinkedCombatantEncounter} from '../lib/rules/integration/linkedCombatants';
 import type {GustingChoice} from '../lib/rules/integration/directGustingSpell';
 import {planCombatLightActivation} from '../lib/rules/integration/combatLightActivation';
@@ -336,7 +337,9 @@ function useTacticalBoardController({
     setSpellHoverTile(null);
     if (turnOwner && !turnOwner.defeated) {
       centerCameraOn(turnOwner.x, turnOwner.y);
-      if (turnOwner.side === 'pc' && (!selectedTarget || selectedTarget.defeated)) {
+      const interior=containedById(turnOwner);
+      if(turnOwner.side==='pc'&&interior&&combatants.some(c=>c.id===interior&&!c.defeated))setSelectedTargetId(interior);
+      else if (turnOwner.side === 'pc' && (!selectedTarget || selectedTarget.defeated)) {
         const nearestEnemy = combatants
           .filter((c) => c.side === 'enemy' && !c.defeated)
           .sort(

@@ -227,6 +227,8 @@ export interface ConditionInstance {
   endsOutsideSourceHandReach?: boolean;
   /** Physical holding grant: range of the specific hand/weapon application. */
   holdingReachFt?: number;
+  /** Source-owned internal hold (e.g. Swallow Whole); not a jaw or hand grip. */
+  internalContainment?: import('../../lib/rules/effects/internalContainment').InternalContainment;
   /** Acquired non-immobilizing physical attachment; lifetime is the parent Grab. */
   attachment?: 'clinging-suckers';
   /** Exact source-owned physical attack occurrence for a separately allocated hold. */

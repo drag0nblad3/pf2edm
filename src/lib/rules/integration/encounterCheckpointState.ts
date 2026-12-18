@@ -18,6 +18,7 @@ import {persistentAfflictionIssue} from './afflictionConditions';
 import { carriedItemCheckpointIssue,type CarriedItemAuthority } from '../../combatCarriedItems';
 import {weaponParryIssue} from '../traits/weaponParry';
 import {validateEffectCheckpointInventory,type EffectComponentState,type EffectComponentCheckpointAuthority} from '../effects/effectComponentState';
+import {containmentCheckpointIssue} from './publishedSwallowWhole';
 import {holdModifiersCheckpointIssue} from './monsterGrab';
 import {ancestryAuthorityIssue,type AncestryAuthority} from './ancestryAuthority';
 import {battlefieldTerrainReceipt,projectBattlefieldTiles,pendingCrateTerrainIssue} from './battlefieldObjects';
@@ -140,5 +141,5 @@ export function checkState(value:unknown,expectedMonsterRoots?:ReadonlyMap<strin
      const issue=validateLiveCompiledEffects(ordinary,c.id,ids);if(issue)throw Error(issue);
    }
  }
- const holdIssue=holdModifiersCheckpointIssue(value as Combatant[]);if(holdIssue)throw Error(holdIssue);
+ const holdIssue=holdModifiersCheckpointIssue(value as Combatant[])??containmentCheckpointIssue(value as Combatant[]);if(holdIssue)throw Error(holdIssue);
 }
