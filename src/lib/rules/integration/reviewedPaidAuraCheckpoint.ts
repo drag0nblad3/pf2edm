@@ -7,9 +7,11 @@ import {auraAnchor,reviewedAuraRadius} from './reviewedAuraMembership';
 import {reviewedAuraCastReceiptIssue,reviewedPaidAuraApplication,type ReviewedAuraCastProof} from './reviewedAuraCast';
 import {withoutReviewedAuraChildren,reconcileReviewedIntrinsicAuras,type IntrinsicAuraCheckpointAuthority} from './reviewedIntrinsicAuras';
 import {settleReviewedAuraBoundary} from './reviewedAuraBoundary';
+import {ownedInnateAura} from './reviewedInnateAura';
+import {applyAuraSaveResults,validateAuraSaveRecipients,type AuraSaveResult} from './reviewedAuraSaveGate';
 import type {ReviewedAuraAuthority} from './reviewedAuraEffects';
 
-export interface PaidAuraGrowthProof {readonly requestId:string;readonly round:number;readonly nowSeconds:number}
+export interface PaidAuraGrowthProof {readonly requestId:string;readonly round:number;readonly nowSeconds:number;readonly saveResults?:readonly AuraSaveResult[]}
 export interface PaidAuraCheckpointAuthority {
  readonly kind:'paid-aura-census';
  /** Supplied by the authoritative encounter owner, not the saved checkpoint.
@@ -37,6 +39,7 @@ export function derivePaidAuraCheckpointAuthority(snapshot:RuleSnapshot<Combatan
   const owner=snapshot.state.find(a=>a.id===application.originId);
   const expiresAtSeconds=cast.castSeconds+cast.review.durationSeconds;
   if(!owner||owner.defeated||cast.castRound>input.round||cast.castSeconds>input.nowSeconds||expiresAtSeconds<=input.nowSeconds)throw Error('Expired or inactive paid aura proof');
+  if(owner.side==='enemy'){const owned=ownedInnateAura(owner,encounter);if(!owned||owned.key!==cast.selection.optionKey||!equal(owned.review,cast.review))throw Error('Unowned innate aura proof');}
   const lifecycle=snapshot.receipts.filter(r=>r.changes.some(c=>c.type==='aura.lifecycle'&&c.data.groupId===application.groupId));
   if(lifecycle.length!==growths.length||new Set(growths.map(g=>g.requestId)).size!==growths.length)throw Error('Incomplete paid aura lifecycle receipt inventory');
   const growth=application.definition.growth;
@@ -50,9 +53,12 @@ export function derivePaidAuraCheckpointAuthority(snapshot:RuleSnapshot<Combatan
    const r=findReceipt(snapshot,{id:g.requestId,actorId:application.originId,actionId:'basic:sustain',targetIds:[],choices:{groupId:application.groupId}});
    const source={id:application.definition.occurrence.source.id,kind:application.definition.occurrence.source.kind,name:application.definition.occurrence.source.name};
    const changes:StateChange[]=[{id:g.requestId+':debit',entityId:application.originId,type:'effect-action.debit',source,data:{amount:1}},
-    {id:g.requestId+':aura',entityId:application.originId,type:'aura.lifecycle',source,data:{groupId:application.groupId,kind:'sustain',radiusFt:Math.min(growth.maximumRadiusFt,previousRadius+growth.expandFt),round:g.round,nowSeconds:g.nowSeconds}}];
+    {id:g.requestId+':aura',entityId:application.originId,type:'aura.lifecycle',source,data:{groupId:application.groupId,kind:'sustain',radiusFt:Math.min(growth.maximumRadiusFt,previousRadius+growth.expandFt),round:g.round,nowSeconds:g.nowSeconds,...(application.saveGate?{saveResults:json(g.saveResults??[])}:{})}}];
    if(!r||r.status!=='completed'||r.revision<=priorRevision||r.revision>snapshot.revision||lifecycle[index].request.id!==g.requestId||!equal(r.changes,changes))throw Error('Invalid paid aura growth receipt');
    application={...application,expansion:{...application.expansion,count:application.expansion.count+1,lastRound:g.round}};
+   if(application.saveGate){if(!g.saveResults)throw Error('Missing aura growth saves');validateAuraSaveRecipients(snapshot.state,application.originId,g.saveResults);}
+   else if(g.saveResults!==undefined)throw Error('Unexpected aura growth saves');
+   application=applyAuraSaveResults(application,g.saveResults??[]);
    priorRound=g.round;priorSeconds=g.nowSeconds;priorRevision=r.revision;
   }
   groups=registerEffectGroup(groups,{id:application.groupId,ownerId:application.originId,sourceId:application.definition.occurrence.source.id,duration:{kind:'elapsed',expiresAtSeconds},members:[auraAnchor(application)]});

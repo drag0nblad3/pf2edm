@@ -1,3 +1,4 @@
+import {ownedInnateAura} from './reviewedInnateAura';
 import {innateTeleportGreenlightIssues} from './limitedActionGreenlight';
 import {shadowStrikeLight,strikeDamageSource} from './strikeDamageSource';
 import {resolveCombatDamageMitigation} from './combatDamageMitigation';
@@ -466,6 +467,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  const allyActivity=alliedStrikeActivityIssues(actor,ability,encounter);
  if(allyActivity!==undefined)return allyActivity;
  const key=monsterAbilityRuleKey(ability);
+ if(ability.name==='Bane'&&ownedInnateAura(actor,encounter))return ['Native paid cast, Will saves, expansion and duration implemented; opposing Bless counteract and full board certification remain'];
  const teleport=innateTeleportGreenlightIssues(actor,ability,encounter);
  if(teleport!==undefined)return teleport;
  const ordinary=earlyOrdinaryAbilityIssues(actor,ability,encounter);

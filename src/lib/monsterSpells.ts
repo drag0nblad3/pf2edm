@@ -49,3 +49,11 @@ export function publishedEnemyInnateTeleport(root:string,name:string):EnemyAbili
 export function isPublishedInnateTeleportRoot(root:string):boolean{
  return !!innateRecords[root]?.some(row=>publishedEnemyInnateTeleport(root,row.name));
 }
+
+/** Project the reviewed spoken-description aura with the embedded innate
+ * occurrence's rank and DC. The shared paid aura owner executes it. */
+export function publishedEnemyInnateAura(root:string,name:string):EnemyAbility|undefined{
+ const fact=publishedInnateSpellFact(root,name);
+ if(!fact||fact.rank!==1||fact.spellSourceId!=='spells:7ZinJNzxq0XF0oMx'||fact.dailyUses!==1)return;
+ return {name,actions:2,type:'manual',traits:['aura','concentrate','manipulate','mental'],rangeFt:0,dc:fact.dc,description:'Rank 1 innate spell: 10-foot emanation, Will save, status penalty to attacks; Sustain to expand and retry unaffected enemies.'};
+}

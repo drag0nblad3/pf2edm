@@ -1,3 +1,6 @@
+import {chooseInnateAuraAction} from '../lib/rules/integration/reviewedInnateAuraAI';
+import {executeReviewedPaidAuraCast} from '../lib/rules/integration/reviewedAuraCast';
+import {executeReviewedAuraLifecycle} from '../lib/rules/integration/reviewedAuraTransactions';
 import {nativeSaveAbilityIndices} from '../lib/rules/integration/publishedMonsterSaveAbilities';
 import {immediateNativeFollowupHit} from '../lib/rules/integration/basicCombatActions';
 import {cavalryMount} from '../lib/rules/combat/enemyCavalry';
@@ -84,7 +87,7 @@ import { refreshEnemyCommandState } from '../lib/rules/combat/enemyBattleMemory'
 import { selectEnemyCombatBark, selectLeaderDownBark } from '../lib/rules/combat/enemyCombatBarks';
 import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
-type Ports = Pick<TacticalBoardViewContext,"combatantSnapshot"|"encounter"|"restored"|"storedCombatants"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"resolverPending"|"combatants"|"round"|"moveMode"|"lightSources"|"darknessZones"|"focusActionAndReturn"|"enemyStepDelayRef"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"battleOutcome"|"checkpointBlocked"|"activeCombatant"|"pushLog"|"canStand"|"stand"|"boardStrikeGeometry"|"dispatchBoardTransaction"|"dispatchGroundMove"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"triggerUnitSlide"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"triggerReactiveStrikes"|"runCounterSaveBatch"|"executeStrike"|"retch"|"handleEndTurn"|"enemyBattleMemoryRef"|"setEnemyBattleMemory"|"emitEnemyBark">&{tryNativeMonsterAbility:()=>boolean};
+type Ports = Pick<TacticalBoardViewContext,"reviewedAuras"|"setReviewedAuras"|"setCombatantSnapshot"|"combatantSnapshot"|"encounter"|"restored"|"storedCombatants"|"tileMap"|"setCombatants"|"pilotSequence"|"pilotBusyRef"|"resolverPending"|"combatants"|"round"|"moveMode"|"lightSources"|"darknessZones"|"focusActionAndReturn"|"enemyStepDelayRef"|"pendingReaction"|"pendingHeroReroll"|"setShowAdjudicate"|"setAdjNote"|"battleOutcome"|"checkpointBlocked"|"activeCombatant"|"pushLog"|"canStand"|"stand"|"boardStrikeGeometry"|"dispatchBoardTransaction"|"dispatchGroundMove"|"spawnFloat"|"spawnVfx"|"spawnSaveOverlay"|"spawnImmunityOverlay"|"showResultBanner"|"triggerUnitSlide"|"applyDamageToCombatant"|"healCombatant"|"spendActions"|"triggerReactiveStrikes"|"runCounterSaveBatch"|"executeStrike"|"retch"|"handleEndTurn"|"enemyBattleMemoryRef"|"setEnemyBattleMemory"|"emitEnemyBark">&{tryNativeMonsterAbility:()=>boolean};
 export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
   const { combatantSnapshot, encounter, restored, storedCombatants, tileMap, setCombatants, pilotSequence, pilotBusyRef, resolverPending, combatants, round, moveMode, lightSources, darknessZones, focusActionAndReturn, enemyStepDelayRef, pendingReaction, pendingHeroReroll, setShowAdjudicate, setAdjNote, battleOutcome, checkpointBlocked, activeCombatant, pushLog, canStand, stand, boardStrikeGeometry, dispatchBoardTransaction, dispatchGroundMove, spawnFloat, spawnVfx, spawnSaveOverlay, spawnImmunityOverlay, showResultBanner, triggerUnitSlide, applyDamageToCombatant, healCombatant, spendActions, triggerReactiveStrikes, runCounterSaveBatch, executeStrike, retch, handleEndTurn, enemyBattleMemoryRef, setEnemyBattleMemory, emitEnemyBark } = ports;
     if (checkpointBlocked || battleOutcome !== 'active' || pendingReaction || pendingHeroReroll || resolverPending || pilotBusyRef.current) return;
@@ -106,6 +109,24 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if(activeCombatant.conditions.some(c=>c.name==='Sickened'&&c.spellDC)&&retch(activeCombatant))return;
     const wipe=conditionInteractChoices(activeCombatant).find(c=>c.name==='Lodged Projectile'&&c.lodgedProjectile!.remainingInteracts<=activeCombatant.actionsRemaining)??conditionInteractChoices(activeCombatant).find(c=>c.name==='Blinded')??conditionInteractChoices(activeCombatant).find(c=>c.name!=='Lodged Projectile'&&(c.durationRounds===undefined||c.durationRounds>1));
     if(wipe&&dispatchBoardTransaction(conditionInteractRequest('board:enemy-wipe:'+(++pilotSequence.current),activeCombatant.id,wipe.applicationId!),freeGeometry))return;
+    if(ports.reviewedAuras&&!freeGeometry.strike?.regeneration){
+      const value={snapshot:combatantSnapshot,authority:ports.reviewedAuras};
+      try{
+        const choice=chooseInnateAuraAction(activeCombatant,value,freeGeometry);
+        if(choice){
+          const id='board:enemy-aura:'+(pilotSequence.current+1),random={next:Math.random};
+          const result=choice.kind==='cast'?executeReviewedPaidAuraCast(value,combatantSnapshot.revision,id,choice.selection,choice.review,freeGeometry,random):executeReviewedAuraLifecycle(value,combatantSnapshot.revision,id,activeCombatant.id,choice.groupId,'sustain',freeGeometry,random);
+          if(result.status==='completed'||result.status==='disrupted'){
+            ++pilotSequence.current;
+            ports.setReviewedAuras(result.value.authority);
+            ports.setCombatantSnapshot(result.value.snapshot);
+            const label=choice.kind==='cast'?choice.review.spell.name:(value.authority.applications.find(a=>a.application.groupId===choice.groupId)?.application.definition.occurrence.source.name??'aura');
+            pushLog({actorName:activeCombatant.name,side:'enemy',action:choice.kind==='cast'?'Cast '+label:'Sustain '+label,detail:result.status==='disrupted'?'Casting disrupted.':'Aura updated; eligible enemies resolve their saves.'});
+            return;
+          }
+        }
+      }catch{/* Invalid authority cannot activate a reviewed aura. Ordinary AI may still act. */}
+    }
     if(ports.tryNativeMonsterAbility())return;
     const enemyGeometry=enemyPickupGeometry(combatantSnapshot,activeCombatant,boardStrikeGeometry());
     const refreshedMemory = refreshEnemyCommandState(enemyBattleMemoryRef.current, combatants, round);
