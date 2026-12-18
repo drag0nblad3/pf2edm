@@ -938,12 +938,17 @@
   },
   {
     "id": "effect.counteract",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/effects/counteract.ts",
       "symbol": "counteract"
     },
-    "testCandidate": "tests/rules-effects-lifecycle.test.ts"
+    "testCandidate": "tests/rules-reviewed-effect-aura.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/reviewedAuraCast.ts: paid opposing aura cast",
+      "src/lib/rules/integration/reviewedAuraCounteract.ts: exact parent removal",
+      "src/lib/rules/integration/reviewedOpposingAura.ts: source-bound target and checkpoint receipt"
+    ]
   },
   {
     "id": "effect.dismiss",

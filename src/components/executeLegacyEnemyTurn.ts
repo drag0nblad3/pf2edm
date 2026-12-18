@@ -115,13 +115,13 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
         const choice=chooseInnateAuraAction(activeCombatant,value,freeGeometry);
         if(choice){
           const id='board:enemy-aura:'+(pilotSequence.current+1),random={next:Math.random};
-          const result=choice.kind==='cast'?executeReviewedPaidAuraCast(value,combatantSnapshot.revision,id,choice.selection,choice.review,freeGeometry,random):executeReviewedAuraLifecycle(value,combatantSnapshot.revision,id,activeCombatant.id,choice.groupId,'sustain',freeGeometry,random);
+          const result=choice.kind==='cast'?executeReviewedPaidAuraCast(value,combatantSnapshot.revision,id,choice.selection,choice.review,freeGeometry,random,choice.counteractGroupId):executeReviewedAuraLifecycle(value,combatantSnapshot.revision,id,activeCombatant.id,choice.groupId,'sustain',freeGeometry,random);
           if(result.status==='completed'||result.status==='disrupted'){
             ++pilotSequence.current;
             ports.setReviewedAuras(result.value.authority);
             ports.setCombatantSnapshot(result.value.snapshot);
             const label=choice.kind==='cast'?choice.review.spell.name:(value.authority.applications.find(a=>a.application.groupId===choice.groupId)?.application.definition.occurrence.source.name??'aura');
-            pushLog({actorName:activeCombatant.name,side:'enemy',action:choice.kind==='cast'?'Cast '+label:'Sustain '+label,detail:result.status==='disrupted'?'Casting disrupted.':'Aura updated; eligible enemies resolve their saves.'});
+            pushLog({actorName:activeCombatant.name,side:'enemy',action:choice.kind==='cast'?'Cast '+label:'Sustain '+label,detail:result.status==='disrupted'?'Casting disrupted.':choice.kind==='cast'&&choice.counteractGroupId?(result.value.authority.groups.some(g=>g.id===choice.counteractGroupId)?'Counteract failed.':'Opposing aura counteracted.'):'Aura updated; eligible enemies resolve their saves.'});
             return;
           }
         }

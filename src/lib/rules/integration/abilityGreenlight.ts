@@ -18,6 +18,10 @@ import {resumeCombatAction} from './basicCombatActions';
 import {ownedInnateSelfSize,innateSelfSizeRequest} from './reviewedInnateSizeSpell';
 import {meleeReachFt,sizeMeleeDamageBonus} from '../combat/sizeEffects';
 import {ownedInnateAura} from './reviewedInnateAura';
+import {chooseInnateAuraAction} from './reviewedInnateAuraAI';
+import {executeReviewedPaidAuraCast} from './reviewedAuraCast';
+import {reviewedAuraCheckClock} from './reviewedAuraBoundary';
+import {liveCompiledModifiers} from './liveCompiledEffects';
 import {innateTeleportGreenlightIssues} from './limitedActionGreenlight';
 import {shadowStrikeLight,strikeDamageSource} from './strikeDamageSource';
 import {resolveCombatDamageMitigation} from './combatDamageMitigation';
@@ -539,7 +543,24 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  const allyActivity=alliedStrikeActivityIssues(actor,ability,encounter);
  if(allyActivity!==undefined)return allyActivity;
  const key=monsterAbilityRuleKey(ability);
- if(ability.name==='Bane'&&ownedInnateAura(actor,encounter))return ['Native paid cast, Will saves, expansion and duration implemented; opposing Bless counteract and full board certification remain'];
+ if(ability.name==='Bane'&&ownedInnateAura(actor,encounter)){
+   const a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,abilityResources:undefined};
+   const target={...probeTarget(a,2,false),traits:['humanoid'],saves:{fortitude:0,reflex:0,will:0}};
+   const g=arena({...encounter,terrainTiles:[]});g.strike.turnOwnerId=a.id;
+   const value={snapshot:initialCombatantSnapshot([a,target]),authority:{groups:[],applications:[],nowSeconds:0}};
+   try{
+    const choice=chooseInnateAuraAction(a,value,g);
+    if(choice?.kind!=='cast')return ['Native innate aura AI did not choose a legal cast'];
+    const result=executeReviewedPaidAuraCast(value,0,'bane-probe',choice.selection,choice.review,g,{next:()=>0});
+    if(result.status!=='completed')return ['Native innate aura cast failed: '+('reason' in result?result.reason:result.status)];
+    const after=result.value.snapshot.state[0],recipient=result.value.snapshot.state[1];
+    const clock=reviewedAuraCheckClock(result.value.snapshot.state,g.encounter,g.tileMap,result.value.authority);
+    if(after.actionsRemaining!==1||after.abilityResources?.entries[0]?.uses.length!==1||result.value.authority.groups.length!==1||
+     !liveCompiledModifiers(recipient,'attack',undefined,clock).some(m=>m.type==='status'&&m.value===-1))return ['Native aura debit or save-gated modifier missing'];
+    // The shared aura regression covers sustain, counteraction in both directions and checkpoint restoration.
+    return [];
+   }catch(e){return ['Native innate aura probe: '+String(e)];}
+ }
  if(ability.name==='Enlarge (Self Only)'&&ownedInnateSelfSize(actor,encounter)){
    const a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,abilityResources:undefined};
    const g=arena(encounter);g.strike.turnOwnerId=a.id;
