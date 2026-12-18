@@ -1,3 +1,7 @@
+import {addInventoryItem} from '../src/lib/inventoryState';
+import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
+import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {heldItemVulnerability,HELD_ITEM_VULNERABILITY_DAMAGE} from '../src/lib/rules/integration/heldItemVulnerability';
 import {createStarterRoster} from '../src/lib/pathbuilderParser';
 import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
@@ -302,4 +306,44 @@ import {criticalSpecializationActive} from '../src/lib/rules/integration/critica
  assert.deepEqual(abilityGreenlightIssues(captain,captain.abilities!.find(a=>a.name==='Reactive Strike')!,encounter),[]);
  assert.match(abilityGreenlightIssues(captain,captain.abilities!.find(a=>a.name==='Ruinous Weapons')!,encounter)?.[0]??'',/^Native printed striking dice/);
  console.log('Graveknight Weapon Master: owned Hammer specialization, Fortitude success/failure, native action/MAP and ruinous acid damage passed.');
+}
+
+// Source-owned held mirror inventory and ordinary weapon attack/end-turn damage.
+{
+ const scene={...enc,terrainTiles:[],ambientLight:'bright' as const};
+ const demon:Combatant={...actor,x:2,y:2,zFt:0,conditions:[],currentHp:100,maxHp:100,reactionAvailable:false,ac:50};
+ const pc=createStarterRoster(2).find(p=>p.id==='iconic-ezren')!;
+ const item=addInventoryItem(pc,{name:'Mirror',equipmentSourceId:'equipment:6cyw0yK91cNsbvSK',carryState:'stowed'});
+ assert.ok(item.ok);
+ const mirror=ordinaryCombatItems(item.sheet).find(i=>i.equipmentSourceId==='equipment:6cyw0yK91cNsbvSK')!;
+ assert.ok(mirror);
+ const weapon={id:'mirror-probe-weapon',name:'Probe dagger',attackBonus:0,damageDice:1,damageDie:4,damageBonus:0,damageType:'piercing',reachFt:5,isRanged:false,reload:0,traits:[],group:'knife',propertyRunes:[]} as WeaponAttack;
+ const holder:Combatant={...target,id:'mirror-holder',x:3,y:2,zFt:0,carriedItems:[mirror],heldItemHands:{[mirror.id]:1},weapons:[weapon],heldWeaponHands:{[weapon.id]:1},actionsRemaining:3,attacksThisTurn:0};
+ const tiles=buildTileMap([]),geometry={...g,encounter:scene,tileMap:tiles,turnOwnerId:holder.id,defensiveWindows:false,outcomeWindows:false};
+ const against=(a:Combatant,name:string,random:number)=>{
+  const start=initialCombatantSnapshot([demon,a]);
+  return dispatchCombatAction(start,strikeRequest(name,a.id,demon.id,weapon.id),0,{encounter:scene,tileMap:tiles,strike:geometry},{next:()=>random});
+ };
+ const miss=against(holder,'mirror-missed-strike',0.25);
+ assert.ok(miss.route.route==='resolver'&&miss.route.result.status==='completed',JSON.stringify(miss.route.route==='resolver'&&miss.route.result.status==='rejected'?miss.route.result.issues:miss.route.route));
+ const hit=miss.snapshot.state.find(c=>c.id===demon.id)!;
+ assert.equal(hit.currentHp,98);
+ assert.equal(miss.snapshot.receipts[0].changes.filter(c=>c.type===HELD_ITEM_VULNERABILITY_DAMAGE).length,1);
+ assert.equal(miss.snapshot.state.find(c=>c.id===holder.id)?.actionsRemaining,2);
+ const critical=against({...holder,weapons:[{...weapon,attackBonus:100}]},'mirror-critical-strike',0.999);
+ assert.ok(critical.route.route==='resolver'&&critical.route.result.status==='completed');
+ assert.equal(critical.snapshot.state[0].currentHp,86,'six mental damage, not doubled, and eight piercing damage');
+ assert.equal(critical.snapshot.receipts[0].changes.filter(c=>c.type===HELD_ITEM_VULNERABILITY_DAMAGE).length,1);
+ const mirrorChange=miss.snapshot.receipts[0].changes.find(c=>c.type===HELD_ITEM_VULNERABILITY_DAMAGE)!;
+ assert.equal(applyStrikeChange([demon,holder],JSON.parse(JSON.stringify(mirrorChange)),undefined,scene.id,geometry)[0].currentHp,98);
+
+ const stowed=against({...holder,heldItemHands:{}},'mirror-stowed',0.25);
+ assert.equal(stowed.snapshot.state[0].currentHp,100);
+ const spoof=against({...holder,carriedItems:[{...mirror,equipmentSourceId:undefined}]},'mirror-spoofed-label',0.25);
+ assert.equal(spoof.snapshot.state[0].currentHp,100);
+ const turn=(a:Combatant)=>executeEndTurn(initialCombatantSnapshot([demon,a]),endTurnRequest('mirror-end-turn',demon.id),{turnOwnerId:demon.id,round:1,encounterId:scene.id,sizeGeometry:{encounter:scene,tileMap:tiles}},0,{next:()=>0.99});
+ const adjacent=turn(holder);assert.equal(adjacent.status,'completed');assert.equal(adjacent.snapshot.state.find(c=>c.id===demon.id)?.currentHp,94);
+ const distant=turn({...holder,x:5});assert.equal(distant.status,'completed');assert.equal(distant.snapshot.state.find(c=>c.id===demon.id)?.currentHp,100);
+ assert.equal(heldItemVulnerability({...demon,monsterSaveRoot:undefined},[demon,holder],{kind:'attack',attackerId:holder.id}),undefined);
+ console.log('Abrikandilu source-owned held mirror: native paid missed Strike, stowed/spoof rejection, adjacent end-turn damage and distance passed.');
 }
