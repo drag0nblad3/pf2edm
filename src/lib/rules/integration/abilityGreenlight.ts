@@ -1,3 +1,5 @@
+import {burrowRequest,undergroundFastHealing} from './burrowMovement';
+import {projectConditionRecurringHealing} from './conditionRecurringHealing';
 import {publishedSwallowWhole} from './publishedSwallowWhole';
 import {monsterGrabRequest} from './monsterGrab';
 import {containmentRequest} from './internalContainmentActions';
@@ -553,6 +555,17 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
     const after=run.snapshot.state[0],victim=run.snapshot.state[1];
     return run.route.route==='resolver'&&run.route.result.status==='completed'&&after.actionsRemaining===1&&after.attacksThisTurn===1&&victim.currentHp===82&&victim.conditions.some(c=>c.name==='Off-Guard'&&c.sourceId===a.id)?[]:['Native stride/Strike or hit condition did not settle'];
    }catch(e){return ['Native charge probe: '+String(e)];}
+ }
+ if(ability.ruleSlug==='fast-healing'&&undergroundFastHealing(actor)){
+  const a:Combatant={...actor,x:2,y:2,zFt:0,actionsRemaining:1,currentHp:Math.max(1,actor.maxHp-3),conditions:[]};
+  const g=arena(encounter);g.strike.turnOwnerId=a.id;
+  try{
+   const t={...probeTarget(a,6,false),reactionAvailable:false};
+   const r=dispatchCombatAction(initialCombatantSnapshot([a,t]),burrowRequest('underground-healing-probe',a.id,2,2,false),0,g,maxRandom);
+   if(r.route.route!=='resolver'||r.route.result.status!=='completed'||r.snapshot.state[0].actionsRemaining!==0||r.snapshot.state[0].burrowDepthFt!==5)return ['Native burrow did not settle'];
+   const grant=projectConditionRecurringHealing(r.snapshot.state,[a.id],'before-duration','fast-healing');
+   return grant.some(g=>g.amount===undergroundFastHealing(a))?['Native shallow soil burrow, underground-only healing and surfacing supported; other substrates, movement reaction transitions and subterranean interactions remain partial']:['Underground healing grant unavailable'];
+  }catch(e){return ['Underground healing probe: '+String(e)];}
  }
  if(ability.name==='Swallow Whole'&&publishedSwallowWhole(actor)){
   const a:Combatant={...actor,x:2,y:2,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};

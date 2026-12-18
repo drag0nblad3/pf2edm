@@ -1215,7 +1215,10 @@
   },
   {
     "id": "movement.burrow",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {"path":"src/lib/rules/integration/burrowMovement.ts","symbol":"burrowDestinations"},
+    "integrationEvidence":["src/lib/rules/integration/basicCombatResolver.ts: paid source-owned Burrow","src/lib/rules/integration/conditionRecurringHealing.ts: underground fast healing","src/lib/rules/combat/enemyAI.ts: burrow and emerge choices"],
+    "testCandidate":"tests/monster-rules.pack-animals-and-orc.cases.ts"
   },
   {
     "id": "movement.climb",

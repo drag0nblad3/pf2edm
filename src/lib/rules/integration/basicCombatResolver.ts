@@ -80,6 +80,7 @@ import { combatContextOptions } from './combatContextOptions';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient } from './clockworkSoldier';
 import { BOSUN_COMMAND, createBosunCommandHandler } from './bosunCommand';
 import { PACK_SEEK, createPackSeekHandler } from './packAnimalSeek';
+import {createBurrowHandler} from './burrowMovement';
 import {createContainmentActionHandler,containmentActionDefinitions} from './internalContainmentActions';
 import {ENEMY_ESCAPE} from './enemyEscape';
 import {createEnemyEscapeActivity} from './enemyEscapeActivity';
@@ -174,6 +175,7 @@ export function createResolver(geometry?:GroundGeometry){
  );
 const localEffects=new EffectRegistry<Combatant[]>();
 localEffects.register(createUtilityHandler(geometry?.strike));
+localEffects.register(createBurrowHandler(geometry));
 localEffects.register(mountHandler(geometry?.strike));
 localEffects.register(createMaskTransformHandler(geometry?.strike));
 localEffects.register(createFocusGrantHandler(geometry?.strike?.turnOwnerId));

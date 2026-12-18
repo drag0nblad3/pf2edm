@@ -4,7 +4,7 @@ import catalog from '../../../data/compendium/runtime-monster-save-rules.json';
 
 /** Unconditional alternate Speed from the pinned creature source facts.
  * Conditional or ambiguous source rows must not become permanent Speeds. */
-export function publishedMonsterSpeed(rootId:string,type:'swim'|'climb'|'fly'):number|undefined{
+export function publishedMonsterSpeed(rootId:string,type:'swim'|'climb'|'fly'|'burrow'):number|undefined{
  const rows=creatureSourceFacts[rootId]?.alternateSpeeds.filter(s=>s.type===type)??[];
  const row=rows[0];
  return rows.length===1&&Object.keys(row).every(k=>k==='type'||k==='value')&&Number.isSafeInteger(row.value)&&row.value>0?row.value:undefined;
@@ -14,7 +14,7 @@ export function isPublishedMonsterSwimRoot(rootId:string):boolean{
  return publishedMonsterSwimSpeed(rootId)!==undefined;
 }
 export const isPublishedMonsterClimbRoot=(rootId:string)=>publishedMonsterSpeed(rootId,'climb')!==undefined;
-function ownedMonsterSpeed(actor:Combatant,type:'swim'|'climb'|'fly'):number|undefined{
+function ownedMonsterSpeed(actor:Combatant,type:'swim'|'climb'|'fly'|'burrow'):number|undefined{
  const root=actor.monsterSaveRoot;
  if(actor.side!=='enemy'||!root||root.revision!==catalog.revision||root.actorId!==actor.id||!root.placementId||root.placementId!==actor.sourceEnemyId)return;
  return publishedMonsterSpeed(root.parentId,type);
@@ -28,3 +28,5 @@ export const ownedMonsterFlySpeed=(actor:Combatant)=>ownedMonsterSpeed(actor,'fl
 
 /** A permanent fly-only creature uses flight for movement requiring Speed. */
 export const ownedFlyOnlySpeed=(actor:Combatant)=>actor.speedFt===0?ownedMonsterFlySpeed(actor):undefined;
+
+export const ownedMonsterBurrowSpeed=(actor:Combatant)=>ownedMonsterSpeed(actor,'burrow');

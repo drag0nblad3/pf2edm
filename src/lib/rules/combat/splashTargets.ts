@@ -12,11 +12,11 @@ type SplashActor=Footprint&{id:string;defeated?:boolean};
 export function splashRecipients<T extends SplashActor>(
  actors:readonly T[], target:T, degree:DegreeOfSuccess, primaryOnly:boolean, tiles?:Map<string,GridTile>, radiusFt=5
 ):T[]{
- if(degree==='criticalFailure'||target.defeated)return [];
+ if(degree==='criticalFailure'||target.defeated||target.burrowDepthFt)return [];
  const seen=new Set([target.id]),result=[target];
  if(primaryOnly)return result;
  for(const actor of actors){
-  if(actor.defeated||seen.has(actor.id)||interiorLine(target,actor)===false||creatureDistanceFt(actor,target)>radiusFt)continue;
+  if(actor.defeated||actor.burrowDepthFt||seen.has(actor.id)||interiorLine(target,actor)===false||creatureDistanceFt(actor,target)>radiusFt)continue;
   if(tiles&&!footprintCells(target).some(from=>!isWall(from.x,from.y,tiles)&&footprintCells(actor).some(to=>
     getPf2eDistanceFt3D(from.x,from.y,target.zFt??0,to.x,to.y,actor.zFt??0)<=radiusFt&&
     !isWall(to.x,to.y,tiles)&&!checkLineAndCover(from.x,from.y,to.x,to.y,tiles).blocked)))continue;

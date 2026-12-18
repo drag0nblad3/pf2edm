@@ -49,6 +49,7 @@ import {LIGHTNING_SWAP, equipmentActionIds} from './equipmentActions';
 import {combatContextOptions} from './combatContextOptions';
 import {BOSUN_COMMAND} from './bosunCommand';
 import {PACK_SEEK} from './packAnimalSeek';
+import {BURROW} from './burrowMovement';
 import {ENEMY_ESCAPE} from './enemyEscape';
 import {ASTRAL_POUNCE} from './astralPounce';
 import {GRINDYLOW_JET} from './grindylowJet';
@@ -73,6 +74,7 @@ import type {GroundGeometry} from './groundMovement';
 /** Derive native action facts without paying or mutating the encounter. */
 export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinition,r:ActionRequest,geometry:GroundGeometry|undefined,phase?:'validation'|'resolution'):RuleContext{
     const facts:Record<string,import('../core/contracts').Json>={};
+    if(d.id===BURROW&&typeof r.choices?.x==='number'&&typeof r.choices.y==='number'&&typeof r.choices.surface==='boolean'){facts['burrow.x']=r.choices.x;facts['burrow.y']=r.choices.y;facts['burrow.surface']=r.choices.surface;}
     if(familiarItemIds.includes(d.id)&&typeof r.choices?.itemKey==='string')facts.itemKey=r.choices.itemKey;
     if(d.id===MOUNT&&typeof r.choices?.down==='boolean')facts.down=r.choices.down;
     if(d.id===RECOVER_CONDITION_INTERACT&&typeof r.choices?.applicationId==='string')facts['condition.interactApplicationId']=r.choices.applicationId;
