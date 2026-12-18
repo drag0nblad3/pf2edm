@@ -185,6 +185,13 @@ test('census delta lists turned-on occurrences and flags any automated occurrenc
  const removed=censusDelta(base,report('head',[entry('a','manual')]));
  assert.equal(removed.turnedOff,0);assert.equal(removed.removedPlacement,1);
  assert.match(removed.markdown,/Campaign placement changes/);
+ const ability=(id,name,status)=>({id,kind:'ability',nodeId:'fight',ownerId:'demon',session:4,name,status,blockers:[]});
+ const before=report('base',[ability('ability:0','Hatred of Mirrors','partial'),ability('ability:1','Loathsome Bite','automated'),ability('ability:2','Demonic Pact','manual'),ability('ability:3','Fear','automated')]);
+ const after=report('head',[ability('ability:0','Loathsome Bite','automated'),ability('ability:1','Fear','automated')]);
+ const removedAbilities=censusDelta(before,after);
+ assert.equal(removedAbilities.turnedOff,0);assert.equal(removedAbilities.turnedOn,0);assert.equal(removedAbilities.removedPlacement,2);
+ const broken=censusDelta(before,report('head',[ability('ability:0','Loathsome Bite','manual'),ability('ability:1','Fear','automated')]));
+ assert.equal(broken.turnedOff,1,'retained ability regressions still fail after reordering');
 
 });
 

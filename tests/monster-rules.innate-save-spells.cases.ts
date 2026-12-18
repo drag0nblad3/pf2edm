@@ -324,6 +324,13 @@ import {objectStrikeActivityRequest} from '../src/lib/rules/integration/battlefi
   assert.ok(!enc.enemies.find(e=>e.id===actor.sourceEnemyId)!.abilities.some(a=>a.name===name));
  }
  const stale:Combatant={...actor,x:11,y:18,zFt:0,attacksThisTurn:2,abilities:[...actor.abilities!,...printed.map(a=>({name:a.name,actions:a.actions===1?1 as const:'free' as const,type:a.action==='passive'?'passive' as const:'manual' as const,description:'Published rule (manual unless separately automated): '+a.text,traits:a.traits}))],conditions:[{name:'Item Provocation',sourceId:root+'/item:983mBG3qwmzQKGS2',applicationId:'old'}]};
+ assert.ok(lookupCreature(root)!.spells.some(s=>s.name==='Demonic Pact'));
+ assert.ok(!actor.abilities!.some(a=>a.name==='Demonic Pact'));
+ const mitflitRoot='pathfinder-monster-core:kkAllKGsVCZVGFpf';
+ const mitflit=instantiateCreature({compendiumId:mitflitRoot,id:'mitflit-dni',spawnX:0,spawnY:0});
+ assert.ok(lookupCreature(mitflitRoot)!.spells.some(s=>s.name.startsWith('Speak with Animals')));
+ assert.ok(!mitflit.abilities.some(a=>a.name.startsWith('Speak with Animals')));
+ assert.ok(mitflit.abilities.some(a=>a.name==='Bane'));
  const holder:Combatant={...target,x:12,y:18,carriedItems:[{id:'mirror',name:'Mirror',equipmentSourceId:'equipment:6cyw0yK91cNsbvSK',hands:1,drawAllowed:true}],heldItemHands:{mirror:1}};
  assert.equal(heldItemVulnerability(stale,[stale,holder],{kind:'attack',attackerId:holder.id}),undefined);
  assert.deepEqual(itemProvocationWillDefenseModifiers(stale,'demoralize'),[]);

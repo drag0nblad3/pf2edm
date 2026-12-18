@@ -2260,6 +2260,26 @@
       "reason": "campaign-suitability",
       "note": "User-directed removal from playable Abrikandilu; keep pinned source, encounter level/XP, generic object mechanics and ordinary attacks. Distinct Thaumaturge mirror implement unaffected.",
       "disposition": "remove"
+    },
+    {
+      "id": "pathfinder-monster-core:kkAllKGsVCZVGFpf#QLpCft5YSm98kbx4",
+      "root": "pathfinder-monster-core:kkAllKGsVCZVGFpf",
+      "ability": "Speak with Animals (Arthropods Only, At Will)",
+      "name": "Mitflit: Speak with Animals (Arthropods Only, At Will)",
+      "status": "DNI",
+      "reason": "narrative-communication",
+      "note": "Remove this exact embedded NPC spell occurrence; the linked source spells:BBvV7qoXGdw09q1C is already DNI. Preserve the creature and all other abilities.",
+      "disposition": "remove"
+    },
+    {
+      "id": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI#fts4AdQANVel1VuJ",
+      "root": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI",
+      "ability": "Demonic Pact",
+      "name": "Abrikandilu: Demonic Pact",
+      "status": "DNI",
+      "reason": "narrative-social",
+      "note": "Remove this exact embedded NPC spell occurrence; the linked source spells:tsKnoBuBbKMXkiz5 is already DNI. Preserve the creature and all other abilities.",
+      "disposition": "remove"
     }
   ]
 }

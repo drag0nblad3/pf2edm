@@ -22,6 +22,16 @@
       "id": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI#983mBG3qwmzQKGS2",
       "decision": "remove",
       "note": "User-directed removal from playable Abrikandilu; keep pinned source, encounter level/XP, generic object mechanics and ordinary attacks. Distinct Thaumaturge mirror implement unaffected."
+    },
+    {
+      "id": "pathfinder-monster-core:kkAllKGsVCZVGFpf#QLpCft5YSm98kbx4",
+      "decision": "remove",
+      "note": "Remove this exact embedded NPC spell occurrence; the linked source spells:BBvV7qoXGdw09q1C is already DNI. Preserve the creature and all other abilities."
+    },
+    {
+      "id": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI#fts4AdQANVel1VuJ",
+      "decision": "remove",
+      "note": "Remove this exact embedded NPC spell occurrence; the linked source spells:tsKnoBuBbKMXkiz5 is already DNI. Preserve the creature and all other abilities."
     }
   ]
 }

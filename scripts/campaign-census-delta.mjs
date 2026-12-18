@@ -15,7 +15,11 @@ export function censusDelta(base,head){
   // Match retained player content by owner, session and exact source/name,
   // not the array position assigned by the census inventory. Do not equate
   // different spell pools or ranks when the report supplies that information.
-  const identity=e=>player(e)?JSON.stringify([e.session,e.ownerId,e.kind,e.sourceId??null,e.name,e.rank??null,e.casterId??null]):e.id;
+  // A removed embedded ability shifts every subsequent index on that enemy.
+  // Match actual owned action identity, not the previous position in the list.
+  const enemyAbility=e=>e.kind==='ability'&&!!e.nodeId&&!!e.ownerId;
+  const identity=e=>player(e)?JSON.stringify([e.session,e.ownerId,e.kind,e.sourceId??null,e.name,e.rank??null,e.casterId??null]):
+    enemyAbility(e)?JSON.stringify([e.session,e.nodeId,e.ownerId,e.kind,e.name,e.foundryAction?.id??null]):e.id;
   const groups=entries=>{const m=new Map();for(const e of entries){const id=identity(e),list=m.get(id)??[];list.push(e);m.set(id,list);}return m;};
   const b=groups(base.entries),h=groups(head.entries);
   const turnedOn=[],turnedOff=[],removedOwned=[],addedOwned=[],removedPlacement=[],addedPlacement=[];
