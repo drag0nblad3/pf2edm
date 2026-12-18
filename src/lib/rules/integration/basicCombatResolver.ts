@@ -1,3 +1,4 @@
+import {createBattlefieldObjectStrikeHandler} from './battlefieldObjectStrike';
 import {createInnateSelfSizeHandler} from './reviewedInnateSizeSpell';
 import {clearDebrisReady,createClearDebrisHandler} from './clearDebris';
 import {createHideHandler} from './combatHide';
@@ -281,6 +282,7 @@ if(geometry?.strike){
     npcRangedThreat(actor,state,geometry.strike!.tileMap)?'Reload reaction not migrated':publishedReloadIssue(actor,id,clock,geometry.strike!.encounter),
   {encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createHeftCrateHandler(geometry.strike));
+ localEffects.register(createBattlefieldObjectStrikeHandler(geometry.strike));
  localEffects.register(createObjectItemHandler(geometry.strike));
  localEffects.register(createTeleportHandler(geometry.strike));
  localEffects.register(createInnateSelfSizeHandler(geometry.strike));

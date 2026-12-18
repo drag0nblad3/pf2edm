@@ -746,6 +746,13 @@
     ]
   },
   {
+    "id": "attack.object-strike-series",
+    "stage": "integrated",
+    "implementation": {"path":"src/lib/rules/integration/objectStrike.ts","symbol":"resolveObjectStrikeSeries"},
+    "integrationEvidence":["src/lib/rules/integration/publishedObjectStrikeActivity.ts: source-owned object activity binding","src/lib/rules/integration/battlefieldObjectStrike.ts: native paid action, authored durability, committed receipt terrain projection; held-object inventory durability remains pending"],
+    "testCandidate":"tests/monster-rules.innate-save-spells.cases.ts"
+  },
+  {
     "id": "damage.held-item-vulnerability",
     "stage": "integrated",
     "implementation": {"path":"src/lib/rules/integration/heldItemVulnerability.ts","symbol":"heldItemVulnerability"},
