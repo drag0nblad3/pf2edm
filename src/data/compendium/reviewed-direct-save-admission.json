@@ -319,6 +319,8 @@
     {
       "id": "spells:4koZzrnMXhhosn0D",
       "ranks": [
+        1,
+        2,
         3
       ],
       "kind": "legacy-reviewed-profile",

@@ -126,9 +126,9 @@ assert.equal(decideEnemyAction(aiBottleActor,[aiBottleActor,bottleTarget],bottle
 const aiDrawn={...readyBottle,attacksThisTurn:1};
 assert.equal(decideEnemyAction(aiDrawn,[aiDrawn,bottleTarget],bottleEncounter,bottleGeometry.tileMap,1).weapon?.id,bottle.id);
 
-export const crateEncounter:CombatEncounterData={...bottleEncounter,gridWidth:8,gridHeight:8,terrainTiles:[{x:1,y:2,terrain:'cover',objectKind:'crate',label:'Cargo crate'}]};
+export const crateEncounter:CombatEncounterData={...bottleEncounter,gridWidth:8,gridHeight:8,terrainTiles:[{x:1,y:2,terrain:'cover',objectKind:'crate',label:'Cargo crate'},{x:2,y:1,terrain:'difficult',label:'Rough floor'}]};
 export const crateActor:Combatant={...bottleActor,x:1,y:1,zFt:0,actionsRemaining:3};
-export const crateTarget:Combatant={...bottleTarget,x:3,y:2,zFt:0,saves:{fortitude:0,reflex:0,will:0},conditions:[],currentHp:100,maxHp:100,heroPoints:0};
+export const crateTarget:Combatant={...bottleTarget,heldWeaponHands:{},heldItemHands:{},shieldHeld:false,freeHands:2,x:3,y:2,zFt:0,saves:{fortitude:0,reflex:0,will:0},conditions:[],currentHp:100,maxHp:100,heroPoints:0};
 const crateAlly:Combatant={...crateTarget,id:'crate-ally',side:'enemy',x:2,y:2};
 export const crateChoice={crateX:1,crateY:2,x:3,y:2};
 export const crateTiles=buildTileMap(crateEncounter.terrainTiles);
@@ -171,6 +171,27 @@ assert.deepEqual(dispatchCombatAction(hefted.snapshot,crateReq,0,crateGeometry,{
 const forgedCrateReceipt={...hefted.snapshot.receipts[0],changes:hefted.snapshot.receipts[0].changes.map(c=>c.type===CRATE_TERRAIN_CHANGE?{...c,data:{...c.data,cells:['7,7']}}:c)};
 assert.throws(()=>projectBattlefieldTiles(crateEncounter,[forgedCrateReceipt],crateRestored.state),/crate terrain/);
 console.log('Heft Crate source, friendly fire, native damage, terrain journal, stale geometry and restore passed.');
+import {clearDebrisRequest,clearDebrisChoices} from '../src/lib/rules/integration/clearDebris';
+{
+ const reader=crateRestored.state.find(a=>a.id===crateTarget.id)!;
+ const g={...crateGeometry,strike:{...crateGeometry.strike,turnOwnerId:reader.id}};
+ assert.ok(clearDebrisChoices(reader,crateRestored.state,{...g,tileMap:debris}).some(p=>p.x===2&&p.y===1));
+ const noRoll={next:()=>{throw Error('Clearing debris does not roll');}};
+ const r=dispatchCombatAction(crateRestored,clearDebrisRequest('clear-debris-first',reader.id,2,1),crateRestored.revision,g,noRoll);
+ assert.ok(r.route.route==='resolver'&&r.route.result.status==='completed',JSON.stringify(r.route));
+ assert.equal(r.snapshot.state.find(a=>a.id===reader.id)?.actionsRemaining,reader.actionsRemaining-1);
+ const restored=projectBattlefieldTiles(crateEncounter,JSON.parse(JSON.stringify(r.snapshot.receipts)),r.snapshot.state);
+ assert.equal(restored.get('2,1')?.terrain,'difficult');assert.equal(restored.get('2,1')?.label,'Rough floor');
+ assert.equal(restored.get('2,1')?.clearableDebris,undefined);
+ assert.equal(restored.get('3,2')?.clearableDebris?.terrain,'open');
+ const again=dispatchCombatAction(r.snapshot,clearDebrisRequest('clear-debris-second',reader.id,3,2),r.snapshot.revision,g,noRoll);
+ assert.ok(again.route.route==='resolver'&&again.route.result.status==='completed',JSON.stringify(again.route));
+ assert.equal(projectBattlefieldTiles(crateEncounter,again.snapshot.receipts,again.snapshot.state).get('3,2')?.terrain,'open');
+ assert.equal(dispatchCombatAction(again.snapshot,clearDebrisRequest('clear-debris-empty',reader.id,3,2),again.snapshot.revision,g,noRoll).snapshot.revision,again.snapshot.revision);
+ assert.equal(dispatchCombatAction(again.snapshot,clearDebrisRequest('clear-debris-far',reader.id,7,7),again.snapshot.revision,g,noRoll).snapshot.revision,again.snapshot.revision);
+ console.log('Clear debris: native Interact, source overlay restoration, replay and one-time clearing.');
+}
+
 
 
 // Both live action definitions compose the same scoped-resource primitive;

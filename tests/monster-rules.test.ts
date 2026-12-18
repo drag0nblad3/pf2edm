@@ -1,4 +1,5 @@
 import './monster-rules.template-admission.cases';
+import './monster-rules.innate-save-spells.cases';
 // Ordered regression suite. Keep this entry point for existing workflows.
 import './monster-rules.traits-defenses-and-source-facts.cases';
 import './monster-rules.shadow-and-wisp.cases';
@@ -100,7 +101,7 @@ import {SUNKEN_LANTERN_CLIMAX_ENCOUNTER} from '../src/data/campaigns/starstone/s
   {occurrence:'immunities:2',type:'paralyzed'},
  ]);
  assert.deepEqual(immunities({...actor,immunities:['poison','disease']}),[{occurrence:'immunities:0',type:'poison'},{occurrence:'immunities:1',type:'disease'}]);
- assert.deepEqual(authoredDefenseGreenlight({...placed,immunities:['precision']},{...actor,immunities:['precision']}).filter(e=>e.occurrence.startsWith('immunities')),[],'no supported facet, no evidence');
+ assert.deepEqual(authoredDefenseGreenlight({...placed,immunities:['precision']},{...actor,immunities:['precision']}).filter(e=>e.occurrence.startsWith('immunities')),[{occurrence:'immunities:0',type:'precision'}],'precision immunity prevents the precision packet');
 }
 
 
@@ -160,7 +161,7 @@ assert.equal(bloodSeek({...bloodTarget,traits:['construct']}).length,0);
 console.log('Campaign Mandragora blood scent: target acuity, visibility and Seek passed.');
 
 import {bloodDrainRequest,chooseBloodDrain} from '../src/lib/rules/integration/monsterConstrict';
-import {dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {dispatchCombatAction,moveRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {applyCombatHealing} from '../src/lib/rules/integration/combatHealing';
 import {BLOOD_DRAIN_APPLICATION} from '../src/lib/rules/integration/heldDamageDefinitions';
 const drainActor={...fogfenFirst,x:1,y:1,zFt:0,actionsRemaining:3,conditions:[]};
@@ -212,3 +213,133 @@ import './monster-rules.precise-surface-senses.cases';
 import './monster-rules.swim-together.cases';
 
 import './monster-rules.poison-tooth.cases';
+
+import {PUDDLES_DOCKS_ENCOUNTER} from '../src/data/campaigns/starstone/sessionOneEncounterPart02';
+import {strikeGreenlightIssues} from '../src/lib/rules/integration/strikeGreenlight';
+import {instantiateCreature} from '../src/lib/bestiary';
+import {publishedPhysicalThrowBinding,publishedPhysicalThrowPlacementIssue} from '../src/lib/rules/integration/physicalWeaponModes';
+import {bosunCommandIssue,chooseBosunCommand} from '../src/lib/rules/integration/bosunCommand';
+{
+ const enc=PUDDLES_DOCKS_ENCOUNTER,placed=enc.enemies.find(e=>e.id==='dock-bilge-grindylow')!;
+ const actor=initializeCombatants([],enc,[]).find(c=>c.sourceEnemyId===placed.id)!;
+ const evidence=publishedEnemyGreenlight(placed,actor,enc);
+ assert.ok(evidence.some(p=>p.domain==='movement'&&p.type==='swim'&&p.value===25));
+ const pair=evidence.find(p=>p.domain==='physical-mode');
+ assert.ok(pair);
+ if(pair.domain!=='physical-mode')throw Error('Missing carried spear');
+ assert.deepEqual(strikeGreenlightIssues(actor,pair.meleeId,enc),[]);
+ assert.deepEqual(strikeGreenlightIssues(actor,pair.thrownId,enc),[]);
+ const bosun=initializeCombatants([],enc,[]).find(c=>c.sourceEnemyId==='dock-bosun-boss')!;
+ assert.deepEqual(actor.languages,['thalassic']);
+ assert.deepEqual(bosun.languages,['common']);
+ const clock={encounterId:enc.id,round:1};
+ assert.match(bosunCommandIssue(bosun,actor,'attack',clock,new Map())??'',/language-sharing/);
+ assert.equal(chooseBosunCommand(bosun,[bosun,actor],clock,new Map()),undefined);
+ assert.deepEqual(abilityGreenlightIssues(bosun,bosun.abilities!.find(a=>a.name==="Bosun's Command")!,enc),[]);
+ const pike=publishedPhysicalThrowBinding(bosun);
+ assert.ok(pike?.meleeId);
+ assert.deepEqual(strikeGreenlightIssues(bosun,pike.thrownId,enc),[]);
+ assert.deepEqual(strikeGreenlightIssues(bosun,pike.meleeId,enc),[]);
+ for(const template of ['weak','elite'] as const){
+  const variant=instantiateCreature({compendiumId:placed.compendiumId!,id:placed.id,spawnX:placed.spawnX,spawnY:placed.spawnY,template});
+  const scenario={...enc,enemies:[variant]};
+  const projected=initializeCombatants([],scenario,[]).find(c=>c.sourceEnemyId===variant.id)!;
+  const binding=publishedPhysicalThrowBinding(projected);
+  assert.ok(binding,template+' paired source');
+  assert.equal(publishedPhysicalThrowPlacementIssue(projected,binding,scenario),undefined);
+  assert.equal(publishedPhysicalThrowBinding({...projected,weapons:projected.weapons.map(w=>w.id===binding.thrownId?{...w,attackBonus:w.attackBonus+1}:w)}),undefined);
+ }
+ console.log('Actual dock Grindylow both spear modes, Swim Speed, language eligibility and weak/elite physical ownership passed.');
+}
+
+import {crateTerrainPlan} from '../src/lib/rules/integration/battlefieldObjects';
+import {getPf2eDistanceFt} from '../src/lib/rules/combat/gridGeometry';
+import {PRECIPICE_FOUNTAIN_ENCOUNTER} from '../src/data/campaigns/starstone/sessionTwoEncounterPart01';
+import {TOWNHOUSE_UPPER_ENCOUNTER} from '../src/data/campaigns/starstone/sessionTwoEncounterPart02';
+{
+ const enc=PRECIPICE_FOUNTAIN_ENCOUNTER;
+ for(const a of initializeCombatants([],enc,[])){
+  const p=enc.enemies.find(e=>e.id===a.sourceEnemyId)!;
+  if(a.sourceEnemyId==='s2-fountain-crossbow'){
+   const crates=enc.terrainTiles!.filter(t=>t.objectKind==='crate'&&t.terrain==='cover');
+   assert.equal(crates.length,8);
+   assert.equal(crates.filter(t=>getPf2eDistanceFt(a.x,a.y,t.x,t.y)===5).length,2);
+   const tiles=buildTileMap(enc.terrainTiles);
+   const first={crateX:17,crateY:9,x:17,y:7};
+   const second={crateX:17,crateY:10,x:17,y:7};
+   const thrown=crateTerrainPlan(enc,tiles,first);
+   assert.ok(thrown);
+   assert.equal(crateTerrainPlan(enc,thrown.tileMap,first),undefined);
+   assert.ok(crateTerrainPlan(enc,thrown.tileMap,second));
+   assert.deepEqual(abilityGreenlightIssues(a,a.abilities!.find(b=>b.name==='Heft Crate')!,enc),[]);
+   assert.ok(publishedEnemyGreenlight(p,a,enc).some(e=>e.domain==='carried-throw'&&e.quantity===3));
+  }
+  if(a.name.includes('Mitflit')){
+   assert.ok(authoredDefenseGreenlight(p,a).some(e=>e.type==='cold-iron'&&e.value===2));
+   assert.ok(publishedEnemyGreenlight(p,a,enc).some(e=>e.domain==='carried-throw'&&e.quantity===10));
+  }
+ }
+ const cellar=TOWNHOUSE_UPPER_ENCOUNTER;
+ const a=initializeCombatants([],cellar,[])[0];
+ assert.ok(publishedEnemyGreenlight(cellar.enemies[0],a,cellar).some(e=>e.domain==='movement'&&e.type==='fly'&&e.value===30));
+ assert.ok(authoredDefenseGreenlight(cellar.enemies[0],a).some(e=>e.conditionalRow?.type==='all-damage'&&e.conditionalRow.value===5));
+ assert.deepEqual(abilityGreenlightIssues(a,a.abilities!.find(b=>b.name==='Light Vulnerability')!,cellar),[]);
+ console.log('Session 2 actual fountain crate, finite carried throws, cold-iron weakness, and Shadow flight/light/resistance passed.');
+}
+
+import {hideRequest,ownsSlinkInShadows,encounterHideShelter,nativeHideAvailable} from '../src/lib/rules/integration/combatHide';
+
+import {detectionFor} from '../src/lib/rules/combat/stealthDetection';
+import {decideEnemyAction} from '../src/lib/rules/combat/enemyAI';
+import {computeReachableCells,movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+import {isAirborne} from '../src/lib/rules/combat/groundContact';
+{
+ const cellar=TOWNHOUSE_UPPER_ENCOUNTER,a={...initializeCombatants([],cellar,[])[0],x:3,y:3,zFt:0,actionsRemaining:3,conditions:[]};
+ const observer={...a,id:'slink-observer',name:'Observer',side:'pc' as const,x:3,y:5,perception:0,traits:['humanoid'],vision:'darkvision' as const,monsterSaveRoot:undefined,sourceEnemyId:undefined};
+ const occluder={...observer,id:'slink-occluder',side:'enemy' as const,x:1,y:3};
+ const enc={...cellar,gridWidth:10,gridHeight:10,ambientLight:'dark' as const,terrainTiles:[]};
+ const tileMap=buildTileMap([]),lightSources=[{id:'slink-lamp',label:'Lamp',x:0,y:3,brightRadiusFt:30,dimRadiusFt:40}];
+ const strike={encounter:enc,tileMap,lightSources,darknessZones:[],round:1,turnOwnerId:a.id,defensiveWindows:true,outcomeWindows:true};
+ const g={encounter:enc,tileMap,strike};
+ const state=[a,observer,occluder];
+ assert.ok(ownsSlinkInShadows(a));
+ assert.deepEqual(abilityGreenlightIssues(a,a.abilities!.find(b=>b.name==='Slink in Shadows')!,cellar),[]);
+ const shelter=encounterHideShelter(state,a,strike)(observer);
+ assert.equal(shelter.specialShelter,true);
+ assert.equal(shelter.cover,0);
+ assert.equal(encounterHideShelter([a,observer],a,strike)(observer).specialShelter,false);
+ assert.equal(encounterHideShelter(state,a,{...strike,lightSources:[]})(observer).specialShelter,false);
+ const crateMap=buildTileMap([{x:2,y:3,terrain:'cover',objectKind:'crate'},{x:2,y:4,terrain:'cover',objectKind:'crate'}]);
+ assert.equal(encounterHideShelter([a,observer],a,{...strike,tileMap:crateMap},'sneak')(observer).specialShelter,true);
+ assert.equal(nativeHideAvailable([a,observer],a,strike),false);
+ assert.equal(encounterHideShelter(state,{...a,monsterSaveRoot:undefined},strike)(observer).specialShelter,false);
+ assert.ok(nativeHideAvailable(state,a,strike));
+ assert.equal(decideEnemyAction(a,state,enc,tileMap,1,lightSources,[],g).type,'hide');
+ const start=initialCombatantSnapshot(state);
+ const hidden=dispatchCombatAction(start,hideRequest('slink-native-hide',a.id),0,g,{next:()=>0.95});
+ assert.ok(hidden.route.route==='resolver'&&hidden.route.result.status==='completed',JSON.stringify(hidden.route));
+ assert.equal(hidden.snapshot.state[0].actionsRemaining,2);
+ assert.equal(detectionFor(hidden.snapshot.state[0].conditions,observer.id),'hidden');
+ assert.ok(!nativeHideAvailable(hidden.snapshot.state,hidden.snapshot.state[0],strike));
+ // A legal horizontal flight-Sneak remains within the same projected shadow.
+ const sneaking=hidden.snapshot.state[0],distant={...observer,x:8,y:3};
+ const sneakTiles=buildTileMap([{x:5,y:3,terrain:'difficult'}]);
+ const sneakEncounter={...enc,terrainTiles:[...sneakTiles.values()]};
+ const sneakStrike={...strike,encounter:sneakEncounter,tileMap:sneakTiles};
+ const sneakG={encounter:sneakEncounter,tileMap:sneakTiles,strike:sneakStrike};
+ const sneakState=[sneaking,distant,occluder];
+ assert.equal(sneaking.speedFt,0);
+ assert.ok(isAirborne(sneaking));
+ assert.equal(movementAllowanceFt(sneaking,sneakState,'sneak'),15);
+ const reachable=computeReachableCells(sneaking,sneakEncounter,sneakTiles,sneakState,'sneak');
+ assert.equal(reachable.get('6,3')?.cost,15,'half of Fly Speed, ignoring ordinary difficult ground');
+ assert.ok(!reachable.has('7,3'));
+ const decision=decideEnemyAction(sneaking,sneakState,sneakEncounter,sneakTiles,1,lightSources,[],sneakG);
+ assert.equal(decision.moveMode,'sneak',JSON.stringify(decision));
+ const sneaked=dispatchCombatAction(initialCombatantSnapshot(sneakState),moveRequest('slink-fly-sneak',a.id,'sneak',6,3),0,sneakG,{next:()=>0.95});
+ assert.ok(sneaked.route.route==='resolver'&&sneaked.route.result.status==='completed',JSON.stringify(sneaked.route));
+ assert.equal(sneaked.snapshot.state[0].actionsRemaining,1);
+ assert.equal(sneaked.snapshot.state[0].x,6);
+ assert.equal(detectionFor(sneaked.snapshot.state[0].conditions,observer.id),'undetected');
+ console.log('Actual Shadow Hide and half-speed flight Sneak, paid native actions and AI passed.');
+}

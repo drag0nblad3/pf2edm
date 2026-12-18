@@ -1,3 +1,6 @@
+import {createInnateSelfSizeHandler} from './reviewedInnateSizeSpell';
+import {clearDebrisReady,createClearDebrisHandler} from './clearDebris';
+import {createHideHandler} from './combatHide';
 import {createPoisonToothHandler} from './poisonTooth';
 import {createSwimTogetherHandler} from './swimTogether';
 import {rushGeometry,wrigglingRushBinding,RUSH_USE,applyWrigglingRushUse} from './wrigglingRush';
@@ -87,7 +90,7 @@ import {createStrikeFollowupHandler} from './strikeFollowup';
 import { ASTRAL_POUNCE, createAstralPounceHandler } from './astralPounce';
 import {createJetHandler} from './grindylowJet';
 import { ASTRAL_BLINK, createTeleportHandler } from './astralBlink';
-import { HEFT_CRATE } from './battlefieldObjects';
+import { HEFT_CRATE,CLEAR_DEBRIS } from './battlefieldObjects';
 import { createHeftCrateHandler,readHeftCratePlan } from './dockhandHeftCrate';
 import { ACTIVATE_OBJECT_ITEM,createObjectItemHandler,objectItemReady,objectItemFacts } from './transformedObjectItems';
 import { GUARD_RELOAD, guardReloadIssue,npcRangedThreat } from './guardWeapons';
@@ -215,6 +218,7 @@ localEffects.register(createResuscitateHandler(geometry));
 localEffects.register(createPenaltyRecoveryHandler(geometry));
  localEffects.register(createMonkPoisonRecoveryHandler(geometry?.strike));
 localEffects.register(createConditionInteractHandler(geometry));
+localEffects.register(createClearDebrisHandler(geometry));
 localEffects.register(createExploitHandler(geometry,mutate));
 localEffects.register(createWandHandler(geometry,mutate));
 localEffects.register(createChaliceHandler(geometry,mutate));
@@ -231,7 +235,7 @@ localEffects.register(composedClass.damage.contract.handler);
 localEffects.register(createUnstableHandler(geometry?.strike));
 localEffects.register(composedClass.condition.contract.handler);
 localEffects.register(createCommanderTacticHandler(geometry?.strike,id=>registry.action(id)));
-const rangedStart=createRangedStrikeStart(geometry,mutate,{[HEFT_CRATE]:(state,action)=>!!geometry?.strike&&!!readHeftCratePlan(state,action,geometry.strike),[ACTIVATE_OBJECT_ITEM]:(state,action)=>!!geometry?.strike&&objectItemReady(state,action,geometry.strike)});
+const rangedStart=createRangedStrikeStart(geometry,mutate,{[CLEAR_DEBRIS]:(state,action)=>clearDebrisReady(state,action,geometry),[HEFT_CRATE]:(state,action)=>!!geometry?.strike&&!!readHeftCratePlan(state,action,geometry.strike),[ACTIVATE_OBJECT_ITEM]:(state,action)=>!!geometry?.strike&&objectItemReady(state,action,geometry.strike)});
 const strikeWindows=geometry?.strike?createStrikeWindows(rangedStart.strikeGeometry!):undefined;
 localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(state,actionId,actorId,targetId,phase)=>{
   const actor=actorFor(state,actorId);
@@ -259,6 +263,7 @@ if(geometry?.strike){
  localEffects.register(reviewedWornTimedModifier(geometry.strike).contract.handler);
  localEffects.register(createAbilitySpendHandler(id=>registry.action(id),resourceSpendEligible,{encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createPackSeekHandler(geometry.strike));
+ localEffects.register(createHideHandler(geometry.strike));
  localEffects.register(createOrdinaryAthleticsHandler(geometry.strike));
  localEffects.register(createOrdinaryTacticalHandler(geometry.strike));
  localEffects.register(createEnemyRetchHandler(geometry.strike));
@@ -278,6 +283,7 @@ if(geometry?.strike){
  localEffects.register(createHeftCrateHandler(geometry.strike));
  localEffects.register(createObjectItemHandler(geometry.strike));
  localEffects.register(createTeleportHandler(geometry.strike));
+ localEffects.register(createInnateSelfSizeHandler(geometry.strike));
  localEffects.register(createJetHandler(geometry.strike));
  localEffects.register(createAreaFireExtinguishHandler(geometry.strike));
  localEffects.register(createWispGoDarkHandler(geometry.strike));
@@ -345,6 +351,7 @@ if(geometry?.strike)localEffects.register(createEnemyEscapeActivity(geometry,mut
 localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler,{step:registry.action(STEP)!,stride:registry.action(STRIDE)!}));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,true));
+localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,'authored'));
 localEffects.register(createScoutsChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createUnderhandedAssaultHandler(geometry,mutate,movementHandler,registry.action(SNEAK)!));
 localEffects.register(createFanFeintHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));

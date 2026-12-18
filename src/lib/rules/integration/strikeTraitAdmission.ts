@@ -5,7 +5,7 @@ import { projectEnemyTemplate, applySubtierTemplate, templateForCreature } from 
 import {templateStrike} from '../core/creatureTemplate';
 import { normalizeTraits, weaponAncestryTags } from '../traits/traitRegistry';
 import {lookupEquipment} from '../../equipmentCompendium';
-import {meleeDamageContextTraits} from './strikeDamageSource';
+import {meleeDamageContextTraits,plainStrikeDamageContextSupported} from './strikeDamageSource';
 
 /** Capability allowlist, not a second spelling parser. Restrict expansion to
  * traits already consumed by the native Strike path. Geometry traits retain
@@ -58,6 +58,11 @@ export function exactPublishedRangedPlacement(a:Combatant,w:WeaponAttack,encount
  if(!projection)return false;
  const expected=templateStrike(source,projection.template);
  return samePublishedRangedWeapon(templateStrike(source,placement.appliedTemplate??'none'),placed[0])&&samePublishedRangedWeapon(expected,w)&&samePublishedRangedWeapon(expected,owned[0]);
+}
+/** Exact ordinary ranged action traits, without inferring ammunition
+ * properties. Reload-free published attacks carry their own source context. */
+export function publishedRangedDamageContext(a:Combatant,w:WeaponAttack,encounter:CombatEncounterData):boolean{
+ return w.isRanged&&w.reload===0&&plainStrikeDamageContextSupported(w)&&w.traits.some(t=>['holy','unholy'].includes(t.trim().toLowerCase()))&&exactPublishedRangedPlacement(a,w,encounter);
 }
 type PublishedStrike=NonNullable<ReturnType<typeof lookupCreature>>['strikes'][number];
 export function samePublishedRangedWeapon(source:PublishedStrike,other:PublishedStrike|WeaponAttack):boolean{

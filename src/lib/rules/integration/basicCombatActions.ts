@@ -1,3 +1,4 @@
+import {projectLinkedCombatantEncounter} from './linkedCombatants';
 import {POISON_TOOTH} from './poisonTooth';
 import {STEAL_SHADOW} from './stealShadow';
 import {previousMovementEvidence} from './previousActionEvidence';
@@ -81,9 +82,10 @@ function previousAttackEvidence(snapshot:CombatantSnapshot){
  return {actorId:actor.id,strikes};
 }
 function geometryForSnapshot(snapshot:CombatantSnapshot,g:GroundGeometry,actionId?:string):GroundGeometry{
- const tileMap=projectBattlefieldTiles(g.encounter,snapshot.receipts,snapshot.state,g.tileMap);
+ const encounter=projectLinkedCombatantEncounter(g.encounter,snapshot.state);
+ const tileMap=projectBattlefieldTiles(encounter,snapshot.receipts,snapshot.state,g.tileMap);
  const physicalGroundCopies=actionId===PICKUP_PHYSICAL&&g.strike?projectExpendedPhysicalCopies(snapshot,g.encounter,g.strike.round):undefined;
- return {...g,tileMap,physicalGroundCopies,...(g.strike?{strike:{...g.strike,tileMap,previousAttackEvidence:previousAttackEvidence(snapshot),previousMovementEvidence:previousMovementEvidence(snapshot),immediateFollowupHit:actionId===IMPROVED_GRAB||actionId===STEAL_SHADOW||actionId===POISON_TOOTH?immediateNativeFollowupHit(snapshot):undefined}}:{})};
+ return {...g,encounter,tileMap,physicalGroundCopies,...(g.strike?{strike:{...g.strike,encounter,tileMap,previousAttackEvidence:previousAttackEvidence(snapshot),previousMovementEvidence:previousMovementEvidence(snapshot),immediateFollowupHit:actionId===IMPROVED_GRAB||actionId===STEAL_SHADOW||actionId===POISON_TOOTH?immediateNativeFollowupHit(snapshot):undefined}}:{})};
 }
 export function previewBasicAction(snapshot: CombatantSnapshot, request: ActionRequest,geometry?:GroundGeometry) {
   return createLegacyAdapter(new MemoryRuleSnapshotStore(snapshot), geometry?createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)):resolver, ownership).preview(request);

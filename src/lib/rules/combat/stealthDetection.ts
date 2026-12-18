@@ -50,9 +50,9 @@ export function sneakOutcome(previous: DetectionState, degree: DegreeOfSuccess, 
 }
 
 /** What a creature's position gives it against one observer. */
-export interface StealthShelter { cover: number; concealed: boolean }
+export interface StealthShelter { cover: number; concealed: boolean; specialShelter?: boolean }
 /** Hide and Sneak need standard cover or concealment. */
-export const sheltered = (s: StealthShelter) => s.cover >= 2 || s.concealed;
+export const sheltered = (s: StealthShelter) => s.cover >= 2 || s.concealed || s.specialShelter === true;
 /** Hide and Sneak add +2 for standard cover and +4 for greater cover. */
 export const coverStealthBonus = (s: StealthShelter) => s.cover >= 4 ? 4 : s.cover >= 2 ? 2 : 0;
 

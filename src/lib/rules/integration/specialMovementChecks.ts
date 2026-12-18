@@ -1,3 +1,4 @@
+import {encounterHideShelter} from './combatHide';
 import type {CompiledEffectClockContext} from '../effects/compiledEffects';
 import {combatEffectClock} from './reviewedAuraBoundary';
 import {applyCombatConditionGrants} from './combatConditionGrants';
@@ -20,8 +21,7 @@ import type {MovementPath,MovementPoint} from './movementWindows';
 import type {GroundGeometry} from './groundMovement';
 import {movementMode} from './basicCombatRegistry';
 import {applyDegreeAdjustments,dieRollerFromRandom,evaluateCheckDegree} from '../resolution/checks';
-import {resolveCombatSkillCheck,tumbleThroughDC,getEffectiveAC,resolveStealthPerceptionDC} from '../combat/statistics';
-import {getTargetVisibilityState} from '../combat/visibility';
+import {resolveCombatSkillCheck,tumbleThroughDC,resolveStealthPerceptionDC} from '../combat/statistics';
 import {footprintsOverlap,canTransitCreature} from '../combat/gridGeometry';
 import {guidanceBonus,consumeGuidance,stylishBonus,panacheAfterBravado} from '../../playerRules';
 import {hasPanache,stylishCombatantBonus} from './dedicationCombatEffects';
@@ -122,9 +122,10 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
  const assured=i.action.context.facts['movement.assured']===true;
  const fixed=assured?resolveSkillAssurance(actor,'stealth',10)?.total:undefined;
  if(assured&&fixed===undefined)return result([],[],true);
- const natural=fixed===undefined?dieRollerFromRandom(random)(20):10,seen={...actor,conditions:actor.conditions.filter(c=>c.name!=='Hidden'&&c.name!=='Undetected')};
+ const natural=fixed===undefined?dieRollerFromRandom(random)(20):10;
+ const shelterFrom=encounterHideShelter(state,actor,geometry.strike,'sneak');
  const rows=unseen.map(foe=>{
-   const shelter={cover:getEffectiveAC(seen,foe,[...state],geometry.tileMap,{ranged:true}).coverBonus,concealed:getTargetVisibilityState(foe,seen,geometry.encounter,geometry.tileMap,geometry.strike!.lightSources,geometry.strike!.darknessZones,false,true,geometry.strike!.nowSeconds).state!=='observed'};
+   const shelter=shelterFrom(foe);
    const defense=wornPerceptionDefense(foe,'sneak'),dc=resolveStealthPerceptionDC(foe,actor,defense.candidates).dc;
    const forced=foe.id===underhanded;
    const extra=[{source:'Cover',type:'circumstance' as const,value:defense.suppressSneakCover?0:coverStealthBonus(shelter)},...ancestryStealthActionModifiers(actor,'sneak'),{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},...(forced?[{source:'Underhanded Assault',type:'untyped' as const,value:-2}]:[])];

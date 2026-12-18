@@ -11,7 +11,7 @@ const immunitySet=(target:ImmuneTarget)=>new Set((target.immunities??[]).map(nor
  * material exceptions from a creature name or its creature traits. */
 export function explicitEffectTraitImmunities(target:ImmuneTarget,traits:readonly string[]|undefined,targeting?:'limited'|'area'):string[]{
  const immunities=immunitySet(target),incoming=new Set((traits??[]).map(normalize));
- const pairs=[['mental','mental'],['poison','poison'],['disease','disease'],['death','death-effects'],['sleep','sleep'],['fear','fear']] as const;
+ const pairs=[['mental','mental'],['poison','poison'],['disease','disease'],['death','death-effects'],['sleep','sleep'],['fear','fear'],['visual','visual']] as const;
  const result:string[]=pairs.filter(([trait,immunity])=>incoming.has(trait)&&immunities.has(immunity)).map(([,immunity])=>immunity);
  // Swarm Mind is a printed conditional immunity, not blanket mental immunity.
  // Only the executing action can establish that it selects a limited number.

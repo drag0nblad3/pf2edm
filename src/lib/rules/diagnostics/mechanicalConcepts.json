@@ -749,12 +749,16 @@
   },
   {
     "id": "detection.hide",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/combat/stealthDetection.ts",
       "symbol": "hideOutcome"
     },
-    "testCandidate": "tests/stealth-detection.test.ts"
+    "testCandidate": "tests/monster-rules.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatHide.ts: native basic Hide, shared observer checks and special shelter",
+      "src/lib/rules/combat/visibility.ts: footprintInCastShadow projects localized object and creature shadows"
+    ]
   },
   {
     "id": "detection.observer-state",
@@ -780,12 +784,16 @@
   },
   {
     "id": "detection.sneak",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/combat/stealthDetection.ts",
       "symbol": "sneakOutcome"
     },
-    "testCandidate": "tests/stealth-detection.test.ts"
+    "testCandidate": "tests/monster-rules.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/reachability.ts: shared Sneak distance uses acquired permanent fly-only movement Speed",
+      "src/lib/rules/integration/boardMovementHandler.ts: live traversal and finishSpecialMovement preserve observer detection"
+    ]
   },
   {
     "id": "downtime.crafting",
@@ -1177,7 +1185,9 @@
       "src/lib/rules/integration/thrallCommands.ts: explicit sacrifice choice and deterministic receipt replay",
       "src/lib/rules/combat/reachability.ts: shared terrain movement projection",
       "src/lib/rules/combat/movementTraversal.ts: source-owned connected-water aura contributes shared difficult terrain costs",
-      "src/lib/rules/integration/turnBoundary.ts: terrain duration lifecycle"
+      "src/lib/rules/integration/turnBoundary.ts: terrain duration lifecycle",
+      "src/lib/rules/integration/battlefieldObjects.ts: preserves and restores base terrain beneath loose debris",
+      "src/lib/rules/integration/clearDebris.ts: native paid Interact clears a reachable debris overlay"
     ]
   },
   {
@@ -1193,6 +1203,22 @@
       "src/lib/rules/integration/boardMovementActions.ts: landing damage event",
       "src/components/TacticalCombatBoard.tsx: shove fall damage event",
       "src/lib/rules/integration/combatDamage.ts: applies prone only after actual mitigation"
+    ]
+  },
+  {
+    "id": "movement.fly",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/reachability.ts",
+      "symbol": "reviewedHorizontalFlightCells"
+    },
+    "testCandidate": "tests/monster-rules.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/publishedMonsterSpeeds.ts: ownedMonsterFlySpeed resolves unconditional source-bound Fly Speeds",
+      "src/lib/rules/combat/reachability.ts: reviewedFlySpeed shares the horizontal flight movement budget",
+      "src/lib/rules/combat/enemyAI.ts: enemyMovementCells chooses legal Fly destinations through the common planner",
+      "src/lib/rules/integration/groundMovement.ts: native Fly settles position, cost and movement reactions",
+      "Scope: horizontal/binary flight, no general altitude or aerial maneuver system"
     ]
   },
   {
@@ -1559,12 +1585,18 @@
   },
   {
     "id": "composition.sequence",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/core/effectRegistry.ts",
       "symbol": "EffectRegistry"
     },
-    "testCandidate": "tests/rules-primitive-native-binding.test.ts"
+    "testCandidate": "tests/rules-primitive-native-binding.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/resolution/activityPlans.mjs: defines ordered Stride and Strike child bindings",
+      "src/lib/rules/integration/suddenCharge.ts: shares the sequential activity driver for authored and player charges",
+      "src/lib/rules/integration/basicCombatResolver.ts: registers the authored stride-strike activity",
+      "src/lib/rules/combat/enemyAI.ts: selects a legal charge and native request"
+    ]
   },
   {
     "id": "composition.branch",
@@ -1702,7 +1734,17 @@
   },
   {
     "id": "composition.damage-adjustment",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeContributions.ts",
+      "symbol": "snapshotStrikeDamageContributions"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/suddenCharge.ts: placement-owned authored charge contributes a bounded base damage adjustment",
+      "src/lib/rules/integration/atomicStrike.ts: snapshots trusted action-local Strike contributions",
+      "src/lib/rules/integration/strikeDamage.ts: base damage adjustment participates in ordinary Strike damage and critical doubling"
+    ]
   },
   {
     "id": "composition.check-adjustment",
@@ -1714,11 +1756,33 @@
   },
   {
     "id": "composition.teleport",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/astralBlink.ts",
+      "symbol": "createTeleportHandler"
+    },
+    "testCandidate": "tests/monster-rules.guard-watcher-and-stalker.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatRegistry.ts: registered native spell and creature action definitions share movement.teleport",
+      "src/lib/rules/integration/basicCombatResolver.ts: native effect registry installs createTeleportHandler",
+      "src/lib/rules/integration/basicCombatState.ts: applies teleport receipts through applyTeleportChange",
+      "src/lib/rules/combat/enemyAI.ts: exact owned spell or activity uses native destination and action availability"
+    ]
   },
   {
     "id": "composition.transform",
-    "stage": "defined"
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/sizeEffects.ts",
+      "symbol": "planSizeSpell"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/reviewedInnateSizeSpell.ts: native source-owned self Enlarge reuses the size polymorph planner",
+      "src/lib/rules/integration/basicCombatResolver.ts: registers native resize effect handler",
+      "src/lib/rules/integration/basicCombatState.ts: applies the size mutation and resource receipt",
+      "src/components/executeLegacyEnemyTurn.ts: dispatches enemy AI size decisions through native resolver"
+    ]
   },
   {
     "id": "composition.inventory-mutation",

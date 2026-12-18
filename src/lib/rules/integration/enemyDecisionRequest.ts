@@ -1,3 +1,6 @@
+import {authoredChargeRequest} from './suddenCharge';
+import {innateSelfSizeRequest} from './reviewedInnateSizeSpell';
+import {hideRequest} from './combatHide';
 import {poisonToothRequest} from './poisonTooth';
 import {swimTogetherRequest} from './swimTogether';
 import {bloodNourishmentRequest} from './bloodNourishment';
@@ -28,7 +31,7 @@ import {morayJawsRequest} from './morayJaws';
 import {wispFeedRequest,wispGoDarkRequest} from './wispAbilities';
 import {astralPounceRequest} from './astralPounce';
 import {jetRequest} from './grindylowJet';
-import {astralBlinkRequest} from './astralBlink';
+import {astralBlinkRequest,innateTeleportRequest} from './astralBlink';
 import {clockworkDefenseRequest} from './clockworkSoldier';
 import {packSeekRequest} from './packAnimalSeek';
 import {heftCrateRequest} from './dockhandHeftCrate';
@@ -39,7 +42,6 @@ import {
   demoralizeRequest,
   feintRequest,
   takeCoverRequest,
-  hideRequest,
   prepareAidRequest,
   recallKnowledgeRequest,
 } from './ordinaryTacticalActions';
@@ -119,6 +121,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'swim-together':return d.swimTogether?swimTogetherRequest(id,actor.id,d.swimTogether):undefined;
   case 'poison-tooth':return t?poisonToothRequest(id,actor.id,t):undefined;
   case 'clockwork-defense':return clockworkDefenseRequest(id,actor.id,t);
+  case 'hide':return hideRequest(id,actor.id);
   case 'pack-seek':return packSeekRequest(id,actor.id);
   case 'heft-crate':return d.crateThrow?heftCrateRequest(id,actor.id,d.crateThrow):undefined;
   case 'command':return t&&d.commandMode?bosunCommandRequest(id,actor.id,t,d.commandMode):undefined;
@@ -144,6 +147,9 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'astral-pounce':return d.pounce?astralPounceRequest(id,d.pounce):undefined;
   case 'wriggling-rush':return d.rush?wrigglingRushRequest(id,actor.id,d.rush):undefined;
   case 'jet':return d.destX!==undefined&&d.destY!==undefined?jetRequest(id,actor.id,d.destX,d.destY):undefined;
+  case 'authored-charge':return d.charge?authoredChargeRequest(id,d.charge):undefined;
+  case 'innate-self-size':return innateSelfSizeRequest(id,actor.id);
+  case 'innate-teleport':return d.destX!==undefined&&d.destY!==undefined?innateTeleportRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'astral-blink':return d.destX!==undefined&&d.destY!==undefined?astralBlinkRequest(id,actor.id,d.destX,d.destY):undefined;
   default:return undefined;
  }

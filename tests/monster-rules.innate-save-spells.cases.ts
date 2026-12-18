@@ -1,0 +1,181 @@
+import assert from 'node:assert/strict';
+import {RAW_WATCHFORT_BREACH_ENCOUNTER as enc} from '../src/data/campaigns/starstone/sessionFourEncounterPart02';
+import {buildTileMap,initializeCombatants} from '../src/lib/combatEngine';
+import {publishedInnateSpellFact,publishedEnemyInnateSaveSpell} from '../src/lib/monsterSpells';
+import {enemySaveSpellId} from '../src/lib/rules/integration/publishedEnemySaveSpells';
+import {bindPublishedMonsterSave,routePublishedMonsterSave,publishedMonsterSaveCandidates} from '../src/lib/rules/integration/publishedMonsterSaveAbilities';
+import {reviewedSaveAbilityRequest} from '../src/lib/rules/integration/reviewedSaveAbility';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
+import type {Combatant} from '../src/types/pf2e';
+
+const root='pathfinder-monster-core-2:zfy0YOxEAMaeHAWI';
+const fact=publishedInnateSpellFact(root,'Fear')!;
+assert.equal(fact.rank,2);
+assert.equal(fact.dailyUses,2);
+assert.equal(fact.dc,20);
+assert.equal(publishedInnateSpellFact('pathfinder-monster-core:kkAllKGsVCZVGFpf','Bane')?.dailyUses,1);
+assert.equal(publishedEnemyInnateSaveSpell('pathfinder-monster-core:kkAllKGsVCZVGFpf','Bane',-1),undefined,'aura is not a direct save');
+const actor={...initializeCombatants([],enc,[]).find(c=>c.sourceEnemyId==='s4-bastion-abrikandilu')!,x:1,y:1,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+const ab=actor.abilities!.find(a=>a.name==='Fear')!;
+assert.equal(ab.spell?.rank,2);
+assert.equal(ab.spell?.innateUsesPerDay,2);
+assert.deepEqual(abilityGreenlightIssues(actor,ab,enc),[],'actual campaign ability completes every degree');
+const target={id:'fear-target',name:'Target',side:'pc',x:2,y:1,zFt:0,level:4,actionsRemaining:3,currentHp:100,maxHp:100,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:15,speedFt:25,vision:'normal',initiative:1,saves:{fortitude:0,reflex:0,will:0}} as unknown as Combatant;
+const g={encounter:enc,tileMap:buildTileMap([]),lightSources:[],darknessZones:[],round:1,turnOwnerId:actor.id,nowSeconds:0,defensiveWindows:true,outcomeWindows:true};
+const id=enemySaveSpellId(actor.sourceEnemyId!,ab);
+const d=bindPublishedMonsterSave(actor,id,g)!;
+assert.deepEqual(d.frequency,{kind:'scope',scope:'day',limit:2});
+assert.deepEqual(d.target,{kind:'single-hostile',rangeFt:30});
+assert.equal(bindPublishedMonsterSave({...actor,abilities:actor.abilities!.map(a=>a.name==='Fear'?{...a,spell:{...a.spell!,innateUsesPerDay:3}}:a)},id,g),undefined);
+let snap=initialCombatantSnapshot([actor,target]);
+for(let n=0;n<2;n++){
+ const req=reviewedSaveAbilityRequest('fear-'+n,actor.id,id,{kind:'direct',targetId:target.id});
+ const r=routePublishedMonsterSave(snap,req,g,{next:()=>0.5});
+ assert.ok(r.kind==='native'&&r.result.status==='completed',JSON.stringify(r.kind==='unsupported'?r.reason:r.result.status));
+ assert.equal(r.result.snapshot.state.find(c=>c.id===actor.id)?.actionsRemaining,1);
+ assert.equal(r.result.snapshot.state.find(c=>c.id===target.id)?.conditions.find(c=>c.name==='Frightened')?.value,2);
+ snap={...r.result.snapshot,state:r.result.snapshot.state.map(c=>c.id===actor.id?{...c,actionsRemaining:3}:c)};
+}
+const request=reviewedSaveAbilityRequest('fear-over',actor.id,id,{kind:'direct',targetId:target.id});
+assert.equal(routePublishedMonsterSave(snap,request,g,{next:()=>0.5}).kind,'unsupported');
+assert.ok(![...publishedMonsterSaveCandidates(snap,actor.id,'spent',g)].some(r=>r.actionId===id));
+assert.ok([...publishedMonsterSaveCandidates(snap,actor.id,'reset',{...g,nowSeconds:86400})].some(r=>r.actionId===id));
+console.log('Ranked enemy innate spell ownership, save degrees and daily stock passed.');
+
+
+// Probe every projected ranked occurrence against the actual ownership path.
+import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
+import innateRows from '../src/data/compendium/creature-innate-spells.json';
+let reviewed=0;
+for(const [rootId,rows] of Object.entries(innateRows.records)){
+ const creature=lookupCreature(rootId)!;
+ for(const row of rows){
+  if(!publishedEnemyInnateSaveSpell(rootId,row.name,creature.level))continue;
+  const placed=instantiateCreature({compendiumId:rootId,id:'innate-probe',spawnX:1,spawnY:1});
+  const arena={...enc,id:'innate-probe',gridWidth:12,gridHeight:12,terrainTiles:[],enemies:[placed],ambientLight:'bright' as const};
+  const owner=initializeCombatants([],arena,[]).find(c=>c.side==='enemy')!;
+  const ability=owner.abilities!.find(a=>a.name===row.name)!;
+  assert.deepEqual(abilityGreenlightIssues(owner,ability,arena),[],creature.name+' '+row.name);
+  reviewed++;
+ }
+}
+assert.ok(reviewed>=18);
+console.log('Ranked innate save spell cohort: '+reviewed+' source-owned occurrences pass four-degree probes.');
+
+
+// Rank 3 Fear is a single daily cast against up to five separately saved targets.
+{
+ const placed=instantiateCreature({compendiumId:'pathfinder-monster-core-2:Ipbn4WsIT4DxAWEH',id:'five-fear',spawnX:1,spawnY:1});
+ const arena={...enc,id:'five-fear',gridWidth:12,gridHeight:12,terrainTiles:[],enemies:[placed],ambientLight:'bright' as const};
+ const owner=initializeCombatants([],arena,[]).find(c=>c.side==='enemy')!;
+ const ability=owner.abilities!.find(a=>a.name==='Fear')!,key=enemySaveSpellId(placed.id,ability);
+ const geometry={...g,encounter:arena,turnOwnerId:owner.id};
+ const group=Array.from({length:6},(_,i)=>({...target,id:'target-'+i,x:2+i%3,y:1+Math.floor(i/3),saves:{...target.saves,will:-10}}));
+ const initial=initialCombatantSnapshot([owner,...group]);
+ const cast=[...publishedMonsterSaveCandidates(initial,owner.id,'five',geometry)].find(r=>r.actionId===key&&r.targetIds.length===5)!;
+ assert.ok(cast,'AI can select the full legal target count');
+ assert.equal(routePublishedMonsterSave(initial,{...cast,targetIds:group.map(t=>t.id)},geometry,{next:()=>0.5}).kind,'unsupported');
+ const result=routePublishedMonsterSave(initial,cast,geometry,{next:()=>0.5});
+ assert.ok(result.kind==='native'&&result.result.status==='completed');
+ assert.equal(result.result.snapshot.state.filter(c=>c.conditions.some(x=>x.name==='Frightened')).length,5);
+ assert.equal(result.result.snapshot.state[0].abilityResources?.entries[0].uses.length,1);
+}
+
+// Burst targets are derived from the shared area geometry (including allies),
+// and paying for a multi-recipient cast consumes only one daily use.
+{
+ const placed=instantiateCreature({compendiumId:'pathfinder-monster-core-2:FxGtlYqs1bRrpAuZ',id:'area-innate',spawnX:1,spawnY:1});
+ const arena={...enc,id:'area-innate',gridWidth:16,gridHeight:16,terrainTiles:[],enemies:[placed],ambientLight:'bright' as const};
+ const owner=initializeCombatants([],arena,[]).find(c=>c.side==='enemy')!;
+ const ability=owner.abilities!.find(a=>a.name==='Fireball')!,key=enemySaveSpellId(placed.id,ability);
+ const geometry={...g,encounter:arena,turnOwnerId:owner.id};
+ const group=[{...target,id:'area-pc',x:8,y:6},{...target,id:'area-ally',side:'enemy' as const,x:8,y:7},{...target,id:'area-other',x:9,y:6}];
+ const initial=initialCombatantSnapshot([owner,...group]);
+ const cast=reviewedSaveAbilityRequest('area-cast',owner.id,key,{kind:'area',aim:{x:8,y:6}});
+ assert.equal(routePublishedMonsterSave(initial,{...cast,targetIds:['area-pc']},geometry,{next:()=>0.5}).kind,'unsupported','cannot forge area recipients');
+ const result=routePublishedMonsterSave(initial,cast,geometry,{next:()=>0.5});
+ assert.ok(result.kind==='native'&&result.result.status==='completed');
+ assert.equal(result.result.snapshot.state.filter(c=>c.side!=='enemy'&&c.currentHp<100).length,2);
+ assert.ok(result.result.snapshot.state.find(c=>c.id==='area-ally')!.currentHp<100);
+ assert.equal(result.result.snapshot.state[0].abilityResources?.entries[0].uses.length,1);
+}
+{
+ const id='pathfinder-monster-core-2:Ipbn4WsIT4DxAWEH';
+ assert.equal(publishedEnemyInnateSaveSpell(id,'Fear (At Will)',lookupCreature(id)!.level)?.spell?.innateUsesPerDay,undefined);
+ assert.equal(publishedEnemyInnateSaveSpell(id,'Fear (At Will)',lookupCreature(id)!.level)?.spell?.name,'Fear');
+}
+
+import {RAW_FOUNDRY_RAID_ENCOUNTER} from '../src/data/campaigns/starstone/sessionThreeEncounterPart01';
+import {chooseInnateSelfSize,innateSelfSizeRequest} from '../src/lib/rules/integration/reviewedInnateSizeSpell';
+import {dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {meleeReachFt,sizeMeleeDamageBonus,restoreExpiredSize} from '../src/lib/rules/combat/sizeEffects';
+import {decideEnemyAction} from '../src/lib/combatEngine';
+import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDecisionRequest';
+{
+ const encounter={...RAW_FOUNDRY_RAID_ENCOUNTER,terrainTiles:[],ambientLight:'bright' as const};
+ const owner={...initializeCombatants([],encounter,[]).find(c=>c.sourceEnemyId==='s3-foundry-earth-scamp')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+ const victim={...target,x:4,y:1,reactionAvailable:false};
+ const tileMap=buildTileMap([]);
+ const strike={...g,encounter,tileMap,turnOwnerId:owner.id,nowSeconds:6};
+ const geom={encounter,tileMap,strike};
+ const start=initialCombatantSnapshot([owner,victim]);
+ assert.ok(chooseInnateSelfSize(owner,start.state,strike));
+ const decision=decideEnemyAction(owner,start.state,encounter,tileMap,1,[],[],geom);
+ assert.equal(decision.type,'innate-self-size');
+ const request=innateSelfSizeRequest('enlarge',owner.id);
+ assert.equal(nativeEnemyDecisionRequest('enlarge',owner,decision)?.actionId,request.actionId);
+ const result=dispatchCombatAction(start,request,0,geom,{next:()=>{throw Error('No roll required');}});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ const after=result.snapshot.state[0];
+ assert.equal(after.size,'Large');assert.equal(after.actionsRemaining,1);assert.equal(after.attacksThisTurn,0);
+ assert.equal(sizeMeleeDamageBonus(after),2);assert.equal(meleeReachFt(after,owner.weapons[0]),meleeReachFt(owner,owner.weapons[0])+5);
+ const effect=after.conditions.find(c=>c.name==='Enlarged')!;
+ assert.equal(effect.durationRounds,50);assert.equal(effect.counteractTarget?.dc,17);
+ assert.equal(after.abilityResources?.entries[0].uses.length,1);
+ const expired=restoreExpiredSize(after,{...after,conditions:[]},result.snapshot.state,geom);
+ assert.equal(expired.size,owner.size);
+ const ready={...expired,actionsRemaining:3};
+ assert.equal(chooseInnateSelfSize(ready,[ready,victim],strike),false,'daily stock consumed');
+ assert.equal(chooseInnateSelfSize(ready,[ready,victim],{...strike,nowSeconds:86406}),true,'daily stock restored');
+ console.log('Earth Scamp: native self-Enlarge, AI, footprint, melee reach and damage, duration and daily ledger passed.');
+}
+
+import {STAKE_CLIMAX_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourEncounterPart03';
+import {chooseAuthoredCharge,authoredChargeRequest} from '../src/lib/rules/integration/suddenCharge';
+{
+ const encounter={...STAKE_CLIMAX_ENCOUNTER,terrainTiles:[],ambientLight:'bright' as const};
+ const owner={...initializeCombatants([],encounter,[]).find(c=>c.sourceEnemyId==='s4-alpha-siege-hound')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+ const victim={...target,x:6,y:1,ac:22,reactionAvailable:false};
+ const tileMap=buildTileMap([]);
+ const strike={...g,encounter,tileMap,turnOwnerId:owner.id,nowSeconds:6};
+ const geom={encounter,tileMap,strike};
+ const start=initialCombatantSnapshot([owner,victim]);
+ const choice=chooseAuthoredCharge(owner,start.state,victim,geom);
+ assert.ok(choice,'actual siege-hound acquires charge');
+ const approach={...victim,x:8};
+ const decision=decideEnemyAction(owner,[owner,approach],encounter,tileMap,1,[],[],geom);
+ assert.equal(decision.type,'authored-charge');
+ assert.equal(nativeEnemyDecisionRequest('charge-ai',owner,decision)?.actionId,authoredChargeRequest('charge-ai',choice).actionId);
+ assert.deepEqual(abilityGreenlightIssues(owner,owner.abilities!.find(a=>a.name==='Overclocked Mauling Charge')!,encounter),[]);
+ const request=authoredChargeRequest('mauling-charge',choice);
+ const result=dispatchCombatAction(start,request,0,geom,{next:()=>0.5});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ const after=result.snapshot.state[0],hit=result.snapshot.state[1];
+ assert.equal(after.actionsRemaining,1);assert.equal(after.attacksThisTurn,1);
+ assert.notEqual(after.x,owner.x);
+ assert.equal(hit.currentHp,82);
+ assert.equal(hit.conditions.some(c=>c.name==='Off-Guard'&&c.sourceId===owner.id),true);
+ const missed=dispatchCombatAction(initialCombatantSnapshot([owner,{...victim,ac:100}]),request,0,geom,{next:()=>0.5});
+ assert.equal(missed.snapshot.state[1].currentHp,100);
+ assert.equal(missed.snapshot.state[1].conditions.some(c=>c.name==='Off-Guard'),false);
+ assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...owner,abilities:[]},victim]),request,0,geom,{next:()=>0.5}).snapshot.revision,0);
+ console.log('Siege-hound: native movement + Strike charge, exact damage, hit-only Off-Guard, ownership and MAP passed.');
+}
+import {WOLF_GULLY_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourEncounterPart03';
+{
+ const warg=initializeCombatants([],WOLF_GULLY_ENCOUNTER,[]).find(c=>c.sourceEnemyId==='s4-gully-wolf')!;
+ const result=abilityGreenlightIssues(warg,warg.abilities!.find(a=>a.name==='Avenging Bite')!,WOLF_GULLY_ENCOUNTER);
+ assert.match(result?.[0]??'',/^Ordinary root Strike reaction verified/);
+ console.log('Actual Cairnlands Warg: Avenging Bite reacts to a missed attack on its ally, preserves MAP and spends one reaction.');
+}

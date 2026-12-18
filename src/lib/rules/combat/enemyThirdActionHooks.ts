@@ -261,7 +261,7 @@ const hideHook: EnemyThirdActionHook = {
   propose: (ctx) => {
     const mod = explicitSkillMod(ctx.actor, 'stealth')!;
     const competenceBonus = Math.min(5, Math.max(0, (mod - (ctx.actor.level + 5)) * 0.9));
-    const skirmisherBonus = ctx.rangedWeapon || ctx.actor.tactics === 'ranged_skirmisher' ? 3.2 : 0;
+    const skirmisherBonus = ctx.rangedWeapon || ctx.actor.tactics === 'ranged_skirmisher' || ctx.actor.tactics === 'melee_flanker' ? 3.2 : 0;
     const finisherBonus = ctx.attacksMade >= 1 || ctx.actionsLeft === 1 ? 2.5 : 0;
     const immediateScore =
       (11.0 + competenceBonus + skirmisherBonus + finisherBonus) *
