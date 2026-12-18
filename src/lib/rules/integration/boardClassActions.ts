@@ -1,4 +1,5 @@
 import {spellshapeName,spellshapeAction} from './spellshapes';
+import {personOfInterestReady,personOfInterestRequest,personOfInterestMarked} from './personOfInterest';
 import {desperatePrayerReady,desperatePrayerRequest} from './desperatePrayer';
 import {isTimberSentinelFeat} from './nativeTimberSentinel';
 import {isFreshProduceFeat} from './nativeFreshProduce';
@@ -221,6 +222,11 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if(key==='desperate_prayer'){
       if(desperatePrayerReady(activeCombatant,boardStrikeGeometry().strike?.turnOwnerId))
         dispatchBoardTransaction(desperatePrayerRequest('board:desperate-prayer:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
+    if(key==='person_of_interest'){
+      if(selectedTarget&&personOfInterestReady(combatants,activeCombatant,selectedTarget,tileMap)&&canPay(activeCombatant,1))
+        dispatchBoardTransaction(personOfInterestRequest('board:person-of-interest:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id),boardStrikeGeometry());
       return;
     }
     if(key==='anoint_ally'){
@@ -601,7 +607,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       setSpellstrikeTarget({actorId:activeCombatant.id,targetId:target.id,weaponId:weapon.id});
       setActionQuery(DEFAULT_ACTION_LIST_QUERY);setActionTab('spells');
     } else if (key === 'devise_stratagem') {
-      const cost=investigationCheckModifier(activeCombatant,target.id)>0?0:1;
+      const cost=investigationCheckModifier(activeCombatant,target.id)>0||personOfInterestMarked(activeCombatant,target)?0:1;
       if(boardStrikeGeometry().strike?.turnOwnerId!==activeCombatant.id||activeCombatant.devisedRound===round||activeActionsRemaining<cost||!canPay(activeCombatant,cost)||combatActionRestrictions(activeCombatant,{id:'devise-stratagem',traits:['concentrate']}).length)return;
       if(checkCreatureLine(activeCombatant,target,tileMap).blocked||getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones).state==='hidden')return;
       const preRoll = rollD20();

@@ -65,6 +65,7 @@ export interface ImportedFeat {
     | 'lightning_swap'
     | 'devoted_guardian'
     | 'anoint_ally'
+    | 'person_of_interest'
     | 'desperate_prayer'
     | 'bleed_out'
     | 'everstand_stance'

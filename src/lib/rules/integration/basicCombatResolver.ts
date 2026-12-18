@@ -100,6 +100,7 @@ import { DOCKHAND_DRAW_BOTTLE, bottleDrawIssue } from './dockhandBottle';
 import { DOCKHAND_SWIG, dockhandSwigIssue } from './dockhandSwig';
 import {wornDailyActionIds,wornDailyHealingEligible} from './wornDailyActivations';
 import {createManipulateSequenceHandler} from './manipulateSequence';
+import {PERSON_OF_INTEREST,personOfInterestReady} from './personOfInterest';
 import {MEDDLING_FUTURES_CHANGE,applyMeddlingFutures,createMeddlingFuturesHandler} from './meddlingFutures';
 import {APPLY_POISON,APPLY_POISON_CHANGE,applyPoisonChange,applyPoisonIssue,createApplyPoisonHandler} from './injuryPoison';
 import { WISP_FEED, wispFeedIssue, createWispGoDarkHandler } from './wispAbilities';
@@ -254,6 +255,10 @@ localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(
    return g?.turnOwnerId===actorId&&guardianTauntReady(actor,target,g.tileMap)?[]:[{code:'taunt-unavailable',ruleId:actionId,message:'Owned Taunt and enemy within 30 feet required'}];
   }
   if(actionId===ANIMAL_SHIELD){const g=geometry?.strike;return g&&targetId&&animalShieldRecipient(state,actorId,targetId,g)?[]:[{code:'animal-shield-unavailable',ruleId:actionId,message:'Adjacent Large or larger animal ally required'}];}
+  if(actionId===PERSON_OF_INTEREST){
+   const g=geometry?.strike,target=targetId?actorFor(state,targetId):undefined;
+   return g?.turnOwnerId===actorId&&personOfInterestReady(state,actor,target,g.tileMap)?[]:[{code:'condition-target-unavailable',ruleId:actionId,message:'Owned Person of Interest, a creature you can see outside your investigation, and no other mark'}];
+  }
   if(actionId===ANOINT_ALLY){
    const g=geometry?.strike,target=targetId?actorFor(state,targetId):undefined;
    return g?.turnOwnerId===actorId&&anointAllyReady(actor,target)?[]:[{code:'condition-target-unavailable',ruleId:actionId,message:'Owned Anoint Ally and an adjacent ally required'}];
