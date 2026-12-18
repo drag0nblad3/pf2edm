@@ -430,3 +430,33 @@ console.log('Underhanded Assault: Sneak as though hidden, Strike on a success on
  assert.ok(!marked(after.snapshot.state,'ally-near'));
 }
 console.log('Shared Stratagem: stratagem hit marks the designated ally, consumed by its next attack');
+
+// Champion's reaction in the native Strike damage window.
+{
+ const foe={...lowAttack,weapons:[{...lowAttack.weapons[0],attackBonus:30}],currentHp:100,maxHp:100} as Combatant;
+ const ally={...hero,currentHp:100,maxHp:100,ac:10} as Combatant;
+ const champ=(cause:string)=>({...hero,id:'champ',name:'Champ',x:1,y:1,level:3,className:'Champion',hasChampionsReaction:true,championCause:cause,currentHp:50,maxHp:50} as Combatant);
+ const run=(c:Combatant,accept:boolean,seed=4)=>{
+  const request=strikeRequest('champion-'+c.championCause+'-'+accept,'enemy','hero','sword');
+  const pending=dispatchCombatAction(initialCombatantSnapshot([foe,ally,c]),request,0,defensiveGeometry,new SeededRandom(seed));
+  const choice=pending.snapshot.pending?.choices.find(x=>x.actionId==='reaction:champions-reaction');
+  assert.ok(choice,'offered: '+JSON.stringify(pending.route).slice(0,300));
+  const done=resumeCombatAction(JSON.parse(JSON.stringify(pending.snapshot)),{id:'champion-response',transactionId:request.id,windowId:pending.snapshot.pending!.windowId,choiceId:accept?choice!.id:null},pending.snapshot.revision,defensiveGeometry,new SeededRandom(seed));
+  assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route).slice(0,400));
+  const s=done.snapshot.state;
+  return {ally:s.find(a=>a.id==='hero')!,champ:s.find(a=>a.id==='champ')!,foe:s.find(a=>a.id==='enemy')!};
+ };
+ // Retributive Strike: resistance level+2 and a Strike against the foe in reach.
+ const justice=run(champ('justice'),true),plain=run(champ('justice'),false);
+ assert.equal(justice.champ.reactionAvailable,false);assert.equal(plain.champ.reactionAvailable,true);
+ assert.ok(justice.ally.currentHp-plain.ally.currentHp===Math.min(5,100-plain.ally.currentHp),'resistance 5 against the triggering damage '+JSON.stringify([justice.ally.currentHp,plain.ally.currentHp,justice.champ.reactionAvailable]));
+ assert.ok(justice.foe.currentHp<100,'Retributive Strike hit the foe');
+ // Glimpse of Redemption: the foe refuses (damage still gets through) and is Enfeebled 2.
+ const redemption=run(champ('redemption'),true);
+ assert.ok(redemption.foe.conditions.some(c=>c.name==='Enfeebled'&&c.value===2));
+ // Out of range: no offer.
+ const far={...champ('justice'),x:7,y:7} as Combatant;
+ const r=dispatchCombatAction(initialCombatantSnapshot([foe,ally,far]),strikeRequest('champion-far','enemy','hero','sword'),0,defensiveGeometry,new SeededRandom(4));
+ assert.ok(!r.snapshot.pending?.choices.some(x=>x.actionId==='reaction:champions-reaction'));
+}
+console.log("Champion's reaction: native damage window, resistance, Retributive Strike, Glimpse of Redemption");

@@ -3118,5 +3118,17 @@
       "symbol": "nativeTargetSelection"
     },
     "testCandidate": "tests/rules-effect-composition.test.ts"
+  },
+  {
+    "id": "reaction.champion-damage-window",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/championStrikeReaction.ts",
+      "symbol": "championStrikeCandidates"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageWindows.ts: native Strike damage window offers the champion's cause reaction when an enemy damages an ally in range; resistance/prevention/damage increase ride the damage receipt, Retributive Strike resolves as a native reaction Strike, Glimpse/Iron Command/Grandeur outcomes apply to the foe (Liberating Step's free Escape/Step is not modeled)"
+    ]
   }
 ]

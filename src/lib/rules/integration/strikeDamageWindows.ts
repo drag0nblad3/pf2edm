@@ -1,3 +1,4 @@
+import {championTriggerData} from './championStrikeReaction';
 import {strikeDamageInput} from './strikeDamageInput';
 import {ordinaryDeathEvent} from './ownedDeathReaction';
 import {YOURE_NEXT_WINDOW,reducedEnemyToZero} from './youreNext';
@@ -65,7 +66,7 @@ export function finishAllyAttackResponse(state:readonly Combatant[],input:Strike
  }
  return {status:'finished',changes,events,trace:[]};
 }
-export function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[],priorEvents:readonly RuleEvent[],skipFamiliar=false,skipIntercept=false):PhaseResult{
+export function settleDamageWindows(state:readonly Combatant[],input:StrikeInput,plan:PendingStrikeDamage,geometry:StrikeGeometry,random:RandomSource,priorChanges:readonly StateChange[],priorEvents:readonly RuleEvent[],skipFamiliar=false,skipIntercept=false,skipChampion=false):PhaseResult{
  if(!skipIntercept&&geometry.defensiveWindows&&!geometry.regeneration?.grants.length&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.legacyDynamicStrike&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.persistent.length&&!plan.boneArmor&&!plan.splashFollowup&&!plan.damageSource?.physicalDefenseAlternative&&rawGuardianRedirectPackets(plan.packets,true)){
   const original=target(state,plan.targetId)!;
   const damage=resolveCombatDamageMitigation(state,original,strikeDamageInput(plan,geometry.nowSeconds));
@@ -78,6 +79,11 @@ export function settleDamageWindows(state:readonly Combatant[],input:StrikeInput
  if(!skipIntercept&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.splashFollowup&&!plan.persistent.length&&!plan.boneArmor&&!plan.affliction&&!plan.saveRider&&!plan.damageSource?.physicalDefenseAlternative&&rawPhysicalInterceptPackets(plan.packets)){
   const trigger=event(input,'damage.before',{window:'intercept',packets:json(plan.packets),amount:plan.packets.reduce((n,p)=>n+p.amount,0)});
   if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'intercept',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
+ }
+ // Champion's reaction: an enemy's Strike would damage the champion's ally (or the champion).
+ if(!skipChampion&&geometry.defensiveWindows&&input.instance.actionId===STRIKE&&!input.activity&&!plan.splashFollowup&&mitigated.total>0){
+  const trigger=event(input,'damage.before',championTriggerData(plan,mitigated.total));
+  if(defensiveCandidates(state,trigger,geometry).length)return {status:'window',event:trigger,continuation:json({kind:'champion',input,plan}),changes:priorChanges,events:priorEvents.filter(e=>e.type!=='damage.before'),trace:[]};
  }
  const fam=skipFamiliar||!geometry.defensiveWindows||input.instance.mode!=='ordinary'&&!(input.instance.mode==='subordinate'&&input.activity&&!input.activity.collectDamage)?undefined:phaseFamiliarCandidate(state,plan.targetId);
  if(fam&&plan.packets.some(p=>p.amount>0)){
