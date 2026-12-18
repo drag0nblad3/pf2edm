@@ -2392,6 +2392,20 @@
     ]
   },
   {
+    "id": "reaction.reduced-to-zero-demoralize",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/youreNext.ts",
+      "symbol": "youreNextCandidates"
+    },
+    "testCandidate": "tests/rules-atomic-strike.inevitable-return.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageWindows.ts: striker's own enemy-to-0-HP transition publishes an optional reaction window after death placement",
+      "src/lib/rules/integration/strikeDefensiveReactions.ts: existing reaction driver offers one choice per legal Demoralize target and records the die",
+      "src/lib/rules/integration/strikeChanges.ts: reaction debit (free action at legendary Intimidation) and shared settleDemoralize with +2 circumstance"
+    ]
+  },
+  {
     "id": "defense.limited-target-effect-immunity",
     "stage": "integrated",
     "implementation": {

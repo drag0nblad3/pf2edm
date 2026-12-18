@@ -145,3 +145,49 @@ for(const [id,target,reactor,nonlethal] of [
  assert.equal(decline.snapshot.state[2].reactionAvailable,true);
  assert.equal(decline.snapshot.state[2].thralls?.length??0,0);
  }
+
+// You're Next (rogue/swashbuckler L1): after the striker reduces an enemy to
+// 0 HP, a +2 Demoralize against another creature within 60 feet.
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {YOURE_NEXT} from '../src/lib/rules/integration/youreNext';
+import {resolveDemoralizeCheck} from '../src/lib/rules/integration/combatDemoralize';
+{
+ const rogue:Combatant={...hero,id:'rogue-next',name:'Rogue',className:'Rogue',level:1,x:0,y:0,skills:{...(hero.skills??{}),intimidation:5},skillRanks:{intimidation:2},languages:['common'],
+  feats:[{...classifyImportedFeat("You're Next",'Class',1),slot:'Level 1 Class'}]};
+ const doomed:Combatant={...enemy,id:'next-victim',x:1,y:0,currentHp:1,maxHp:20,languages:['common']};
+ const watcher:Combatant={...enemy,id:'next-watcher',name:'Watcher',x:6,y:0,currentHp:20,maxHp:20,saves:{fortitude:0,reflex:0,will:0},languages:['common']};
+ const enc={...geometry.encounter,id:'youre-next'};
+ const gg={...geometry,encounter:enc,strike:{...geometry.strike,encounter:enc,turnOwnerId:rogue.id,defensiveWindows:true}};
+ const init=initialCombatantSnapshot([rogue,doomed,watcher]);
+ const req=strikeRequest('next-strike',rogue.id,doomed.id,'sword');
+ const pending=dispatchCombatAction(init,req,0,gg,{next:()=>.95}).snapshot;
+ assert.ok(pending.pending,JSON.stringify(pending.receipts.at(-1)));
+ const prompt=pendingCombatPrompt(pending)!;
+ assert.deepEqual(prompt.choices.map(c=>[c.actionId,c.label]),[[YOURE_NEXT,"You're Next — Demoralize Watcher (+2)"]]);
+ const accept=combatPromptDecision(prompt,prompt.choices[0].id);
+ const done=resumeCombatAction(JSON.parse(JSON.stringify(pending)),accept,pending.revision,gg,{next:()=>.5}).snapshot;
+ assert.equal(done.receipts.at(-1)?.status,'completed',JSON.stringify(done.receipts.at(-1)));
+ const after=(id:string)=>done.state.find(c=>c.id===id)!;
+ assert.equal(after(doomed.id).currentHp,0);
+ assert.equal(after(rogue.id).reactionAvailable,false);
+ assert.ok(after(rogue.id).demoralizedTargetIds?.includes(watcher.id));
+ assert.equal(resolveDemoralizeCheck(init.state,rogue,watcher,()=>10,2).total,resolveDemoralizeCheck(init.state,rogue,watcher,()=>10).total+2);
+ assert.ok((after(watcher.id).conditions.find(c=>c.name==='Frightened')?.value??0)>=1);
+ assert.deepEqual(resumeCombatAction(done,accept,done.revision,gg,{next:()=>{throw Error('no reroll');}}).snapshot,done);
+ const declined=resumeCombatAction(pending,combatPromptDecision(prompt,null),pending.revision,gg,{next:()=>.5}).snapshot;
+ assert.equal(declined.state.find(c=>c.id===rogue.id)!.reactionAvailable,true);
+ assert.ok(!declined.state.find(c=>c.id===watcher.id)!.conditions.some(c=>c.name==='Frightened'));
+ // No window without the feat, without a reaction, or when the target survives.
+ for(const actor of [{...rogue,feats:[]},{...rogue,reactionAvailable:false}]){
+  const s=dispatchCombatAction(initialCombatantSnapshot([actor,doomed,watcher]),req,0,gg,{next:()=>.95}).snapshot;
+  assert.equal(s.pending,undefined);
+ }
+ const tough=dispatchCombatAction(initialCombatantSnapshot([rogue,{...doomed,currentHp:200,maxHp:200},watcher]),req,0,gg,{next:()=>.95}).snapshot;
+ assert.equal(tough.pending,undefined);
+ // Legendary Intimidation: free action, reaction kept.
+ const legend=dispatchCombatAction(initialCombatantSnapshot([{...rogue,skillRanks:{intimidation:8}},doomed,watcher]),req,0,gg,{next:()=>.95}).snapshot;
+ const lp=pendingCombatPrompt(legend)!;
+ const free=resumeCombatAction(legend,combatPromptDecision(lp,lp.choices[0].id),legend.revision,gg,{next:()=>.5}).snapshot;
+ assert.equal(free.state.find(c=>c.id===rogue.id)!.reactionAvailable,true);
+ console.log("You're Next: kill-triggered +2 Demoralize, reaction debit, legendary free action and replay passed.");
+}

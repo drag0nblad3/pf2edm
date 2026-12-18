@@ -25,6 +25,7 @@ const labels:Record<string,string>={
  'fortune:bit-of-luck':'Bit of Luck — roll twice, keep higher',
  'spells:GQopUYTuhmtb7WMG':'Perfect Strike — spend 1 Focus Point and reaction to reroll',
  'reaction:stalwart-song':'Stalwart Song',
+ 'reaction:youre-next':"You're Next — Demoralize",
  'reaction:divine-grace':'Divine Grace (+2 circumstance to the save)',
  'reaction:ancestry-save:Call on Ancient Blood':'Call on Ancient Blood',
  'reaction:ancestry-save:Orc Superstition':'Orc Superstition',
@@ -36,6 +37,9 @@ const labels:Record<string,string>={
  * authoritative reaction window still validates the opaque ID on resume. */
 function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state:readonly Combatant[]){
  const base=labels[choice.actionId]??choice.actionId;
+ if(choice.actionId==='reaction:youre-next'){
+  try{const t=state.find(a=>a.id===JSON.parse(choice.id)[3]);if(t)return base+' '+t.name+' (+2)';}catch{}
+ }
  if(choice.actionId==='actions:KyKXp599tK9BgodC'){
   try{const parts=JSON.parse(choice.id);const w=state.find(a=>a.id===choice.reactorId)?.weapons.find(w=>w.id===parts[3]);if(w)return base+' — '+w.name;}catch{}
  }
