@@ -9,7 +9,7 @@ import {lookupEquipment} from '../../equipmentCompendium';
 import {checkedDie} from '../resolution/checks';
 
 export type ContainmentPolicy={source:string;maxSize:string;rupture:number;damage:InternalContainment['damage']};
-export type ContainmentGeometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>};
+export type ContainmentGeometry={encounter:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>;tileMap:Map<string,GridTile>};
 
 /** One occupant is the deterministic basic cohort. The source does not give
  * a numerical capacity for smaller creatures, so never fabricate one. */
@@ -106,10 +106,10 @@ export function internalStrikeIssue(actor:Combatant,target:Combatant,weapon:Weap
 }
 
 
-/** The native attack owner supplies a single post-IWR damage transition.
+/** The native attack or spell owner supplies a single post-IWR damage transition.
  * Conservatively subtract any additional prevention before testing rupture;
  * never sum separate attacks or count damage from an exterior attacker. */
-export function settleContainmentStrikeRupture(before:readonly Combatant[],after:Combatant[],attackerId:string,targetId:string,damage:DamageTransition,g:ContainmentGeometry|undefined):Combatant[]{
+export function settleContainmentDamageRupture(before:readonly Combatant[],after:Combatant[],attackerId:string,targetId:string,damage:DamageTransition,g:ContainmentGeometry|undefined):Combatant[]{
  const victim=before.find(c=>c.id===attackerId),grant=victim&&containmentGrant(victim);
  if(!g||!grant||grant.sourceId!==targetId||!damage.mitigation)return after;
  const eligible=damage.mitigation.mitigatedPackets.filter(p=>p.type==='piercing'||p.type==='slashing').reduce((n,p)=>n+p.amount,0);

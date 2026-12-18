@@ -1,3 +1,8 @@
+import {createStarterRoster} from '../src/lib/pathbuilderParser';
+import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {buildCastOptions} from '../src/lib/rules/spellcasting/castOptions';
+import {compiledEffectSpellRequest,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {settleSaveOutcome} from '../src/lib/rules/integration/saveOutcomeSettlement';
 import assert from 'node:assert/strict';
 import {RAW_WATCHFORT_BREACH_ENCOUNTER as enc} from '../src/data/campaigns/starstone/sessionFourEncounterPart02';
 import {buildTileMap,initializeCombatants} from '../src/lib/combatEngine';
@@ -220,7 +225,39 @@ import type { WeaponAttack } from '../src/types/pf2e';
  assert.ok(next.route.route==='resolver'&&next.route.result.status==='completed');
  assert.equal(next.snapshot.state[0].shield?.currentHp,55);
  assert.equal(next.snapshot.state[0].currentHp,blocked.currentHp-17);
- console.log('Actual Graveknight Captain: paid Raise Shield, automatic Shield Block once per round, HP, preserved reaction and replay passed.');
+ // Use an actual paid compiled spell attack; compare to the exact same hit
+ // with no raised shield, then verify spell and weapon share the round ledger.
+ const [wizard]=initializeCombatants(createStarterRoster(2).filter(p=>p.id==='iconic-ezren'),encounter,[]).filter(c=>c.side==='pc');
+ const projectile=resolveSpellEntry('Telekinetic Projectile',0,'arcane',2);
+ const caster:Combatant={...wizard,level:2,x:6,y:2,zFt:0,actionsRemaining:3,attacksThisTurn:0,heroPoints:0,spellcasters:wizard.spellcasters!.map(sc=>({...sc,spells:[projectile]}))};
+ const option=buildCastOptions(caster).find(o=>o.usable&&o.spell.name===projectile.name)!;
+ assert.ok(option);
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const,programChoice:'slashing'};
+ const spellG={...hitG.strike,turnOwnerId:caster.id};
+ const raised={...raise.snapshot.state[0],ac:10};
+ const cast=(name:string,foe:Combatant)=>{
+  const snapshot=initialCombatantSnapshot([foe,caster]);
+  const request=compiledEffectSpellRequest(name,selection,foe.id);
+  const result=executeCompiledEffectSpell(snapshot,request,0,spellG,{next:()=>.999});
+  assert.equal(result.status,'completed',JSON.stringify(result.status==='rejected'?result.issues:result.status));
+  assert.equal(result.snapshot.state[1].actionsRemaining,1);
+  return result.snapshot.state[0];
+ };
+ const baseline=cast('shield-spell-unraised',{...raised,conditions:[]});
+ const spellBlocked=cast('shield-spell-raised',raised);
+ const spellDamage=raised.currentHp-baseline.currentHp;
+ assert.ok(spellDamage>8);
+ assert.equal(spellBlocked.currentHp,baseline.currentHp+8);
+ assert.equal(spellBlocked.shield?.currentHp,64-(spellDamage-8));
+ assert.equal(spellBlocked.reactionAvailable,true);
+ assert.equal(spellBlocked.abilityResources?.entries[0].uses.length,1);
+ const weaponFirst=cast('shield-spell-after-strike',{...blocked,ac:10});
+ assert.equal(weaponFirst.currentHp,blocked.currentHp-spellDamage);
+ assert.equal(weaponFirst.shield?.currentHp,blocked.shield?.currentHp);
+ const save=settleSaveOutcome([raised,caster],{packets:[{type:'bludgeoning',amount:20}],conditions:[],persistent:[]},{originId:caster.id,targetId:raised.id,turnOwnerId:caster.id,fallbackDamageType:'bludgeoning',criticalDamage:false,magical:true,spell:true},()=>1);
+ assert.equal(save.state[0].shield?.currentHp,64);
+ assert.equal(save.state[0].currentHp,raised.currentHp-20);
+ console.log('Actual Graveknight Captain: paid Raise Shield, automatic physical Strike and spell-attacks share the round ledger; save damage excluded, reaction preserved.');
 }
 
 import {publishedMonsterCriticalDC} from '../src/lib/rules/integration/publishedWeaponSpecialization';

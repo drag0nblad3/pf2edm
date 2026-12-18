@@ -1,4 +1,4 @@
-import {settleContainmentStrikeRupture,syncContainmentPositions} from './internalContainment';
+import {settleContainmentDamageRupture,syncContainmentPositions} from './internalContainment';
 import {corrosiveShieldResult,ownsRuinousCorrosive} from './propertyRuneRiders';
 import {prepareAutomaticShieldBlock} from './automaticShieldBlock';
 import {strikeDamageInput} from './strikeDamageInput';
@@ -318,7 +318,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
     if(!metal||dice.length)throw Error('Unbound Metal contact receipt');
     settled=metal.result.state;
    }
-   settled=settleContainmentStrikeRupture(state,settled,String(d.attackerId),change.entityId,result,geometry);
+   settled=settleContainmentDamageRupture(state,settled,String(d.attackerId),change.entityId,result,geometry);
    return d.criticalAttack===true&&d.aquaticResistance===true?settled.map(a=>a.id===change.entityId?applySubmergedAirLoss(a,true,change.id,'critical-hit'):a):settled;
  }
  throw Error('Unknown Strike change '+change.type);

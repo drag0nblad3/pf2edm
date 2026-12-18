@@ -82,7 +82,7 @@ export function damageReactionGreenlightIssues(actor:Combatant,ability:EnemyAbil
    }
    // Known routing coverage is narrower than the published trigger; never
    // infer all damage entry points are wired merely from the Strike bridge.
-   issues.add('All incoming bludgeoning damage routes not verified');
+   issues.add('Native Strike, save, compiled spell and Heft Crate damage paths regression-covered; other incoming bludgeoning routes not verified');
   }
  }catch(e){issues.add('Damage reaction probe threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
  return [...issues];
