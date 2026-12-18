@@ -133,6 +133,8 @@ export interface TacticalCombatBoardProps {
   restrictedSpellAuthority?: RestrictedSpellAuthority;
   /** Explicit native-only admission: unsupported legacy actions are unavailable. */
   nativeRegeneration?:boolean;
+  /** Characters who chose After You when combat began (start-of-combat prompt). */
+  afterYou?:readonly string[];
 }
 
 function useTacticalBoardController({
@@ -145,13 +147,14 @@ function useTacticalBoardController({
   reviewedInitiativeAuthority = [],
   restrictedSpellAuthority,
   nativeRegeneration=false,
+  afterYou=[],
   onComplete,onDefeat,
 }: TacticalCombatBoardProps) {
   const { inspect, longPressProps } = useInspect();
   const { dmMode } = useDmMode();
   const encounterLevel = Math.round(party.reduce((sum, p) => sum + p.level, 0) / Math.max(1, party.length));
 
-  const encounterState=useTacticalEncounterState({encounter,party,worldFlags,subtierTemplate,checkpointKey,encounterStartSeconds,reviewedInitiativeAuthority,restrictedSpellAuthority,nativeRegeneration});
+  const encounterState=useTacticalEncounterState({encounter,party,worldFlags,subtierTemplate,checkpointKey,encounterStartSeconds,reviewedInitiativeAuthority,restrictedSpellAuthority,nativeRegeneration,afterYou});
   const {regeneration,regenerationIssue,      trustedStartSeconds,   initialRestrictedAuthority, restoration, setRestoration, restored, checkpointWarning, setCheckpointWarning,  initBundle, combatantSnapshot, setCombatantSnapshot, storedCombatants, tileMap, setCombatants, pilotSequence, presentedPilotReceipts, pilotBusyRef, pilotOwnerRef, pilotError, setPilotError, resolverPending, combatants, turnIndex, setTurnIndex, turnIndexRef}=encounterState;
   const presentationState=useTacticalBoardPresentationState(encounter, dmMode, { restored, initBundle, storedCombatants, combatantSnapshot, tileMap });
   const {
@@ -955,6 +958,7 @@ import {CombatBoardRecallDialog} from './CombatBoardRecallDialog';
 import {CombatBoardDialogs} from './CombatBoardDialogs';
 
 import {TacticalRegenerationAdmission} from './TacticalRegenerationAdmission';
+import {TacticalInitiativeChoices} from './TacticalInitiativeChoices';
 const TacticalCombatBoardSession: React.FC<TacticalCombatBoardProps> = (props) => {
   const context = useTacticalBoardController(props);
   const { encounter, checkpointKey, checkpointWarning, regenerationIssue,nativeRegeneration,resolverPending, scoundrelStepDraft, pendingReaction, pendingHeroReroll, checkpointBlocked } = context;
@@ -975,5 +979,5 @@ const TacticalCombatBoardSession: React.FC<TacticalCombatBoardProps> = (props) =
   </>);
 };
 
-export const TacticalCombatBoard:React.FC<TacticalCombatBoardProps>=props=><TacticalRegenerationAdmission key={props.checkpointKey??props.encounter.id} props={props} render={mode=><TacticalCombatBoardSession {...props} nativeRegeneration={mode}/>}/>;
+export const TacticalCombatBoard:React.FC<TacticalCombatBoardProps>=props=><TacticalRegenerationAdmission key={props.checkpointKey??props.encounter.id} props={props} render={mode=><TacticalInitiativeChoices props={props} render={afterYou=><TacticalCombatBoardSession {...props} nativeRegeneration={mode} afterYou={afterYou}/>}/>}/>;
 

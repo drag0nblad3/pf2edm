@@ -116,9 +116,15 @@ export class RecordedRandom implements RandomSource {
 export interface EncounterStartEvidence {
  readonly algorithm:'mulberry32-v1';
  readonly seed:number;
+ /** Character ids that chose After You when initiative was about to be
+  * rolled (sorted, unique). A start-of-combat choice, so it is replayed
+  * with the seed. */
+ readonly afterYou?:readonly string[];
 }
 export function validEncounterStartEvidence(value:unknown):value is EncounterStartEvidence{
  if(!value||typeof value!=='object')return false;
  const row=value as Partial<EncounterStartEvidence>;
- return Object.keys(row).length===2&&row.algorithm==='mulberry32-v1'&&typeof row.seed==='number'&&Number.isSafeInteger(row.seed)&&row.seed>=0&&row.seed<=0xffffffff;
+ const keys=Object.keys(row).length;
+ if(keys===3&&!(Array.isArray(row.afterYou)&&row.afterYou.length>0&&row.afterYou.every((id,i,a)=>typeof id==='string'&&id.length>0&&(i===0||a[i-1]<id))))return false;
+ return (keys===2||keys===3&&row.afterYou!==undefined)&&row.algorithm==='mulberry32-v1'&&typeof row.seed==='number'&&Number.isSafeInteger(row.seed)&&row.seed>=0&&row.seed<=0xffffffff;
 }

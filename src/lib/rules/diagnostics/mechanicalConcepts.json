@@ -2560,7 +2560,7 @@
     },
     "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
     "integrationEvidence": [
-      "src/lib/rules/combat/encounterInitialization.ts: the 'After You (go last)' exploration choice is applied before turn ordering"
+      "src/lib/rules/combat/encounterInitialization.ts: characters chosen at combat start (TacticalInitiativeChoices) go last before turn ordering; the choice is recorded in EncounterStartEvidence.afterYou and replayed"
     ]
   },
   {
