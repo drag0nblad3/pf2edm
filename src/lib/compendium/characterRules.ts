@@ -104,7 +104,7 @@ function classifyFeatDisplay(
   // Bind the newer native stance definitions before stale generated metadata.
   const stance=category==='Class'?Object.entries(MONK_STANCES).find(([label])=>label.toLowerCase()===norm&&['gorilla stance','reflective ripple stance','flood stance','rain of embers stance','stumbling stance','rushing goat stance','twisting petal stance','stoked flame stance','jellyfish stance'].includes(norm)):undefined;
   if(stance){
-    const source=lookupCompendiumFeat(name),attack=stance[1].attack;
+    const source=lookupCompendiumFeat(name),attack=stance[1].attack!;
     return {id,name,category,level,extra,actions:1,summary:`Enter stance to use ${attack.name} (1d${attack.die} ${attack.damageType}); see stance rules for additional benefits.`,rulesText:source?.d,traits:source?.t,prerequisites:source?.pre,sourceBook:source?.src,combatActionKey:'class_stance',ruleStatus:'resolved'};
   }
   if(category==='Class'&&['wolf drag','one-inch punch','tiger slash','gorilla pound'].includes(norm)){
@@ -226,6 +226,7 @@ function classifyFeatDisplay(
     'flurry of blows': { actions: 1, summary: 'Make two unarmed Strikes for 1 action (MAP applies normally).', combatActionKey: 'flurry_of_blows' },
     'confident finisher': { actions: 1, summary: 'Finisher: Strike with Precise Strike dice (2d6 at 1st); on a failure, deal half that precision damage. Spends panache.', combatActionKey: 'confident_finisher' },
     'arcane cascade': { actions: 1, summary: 'Stance: melee Strikes deal 1 extra force damage and are magical; resistance 1 to spells (2 at 7th level).', combatActionKey: 'class_stance' },
+    'shooting stars stance': { actions: 1, summary: 'Stance: shuriken can be used with monk feats and abilities that normally require unarmed attacks (Flurry of Blows).', combatActionKey: 'class_stance' },
     'mountain stance': { actions: 1, summary: 'Stance (unarmored): only falling stone Strikes (1d8 B, forceful); +4 item AC, Dex cap +0, −5 ft Speed.', combatActionKey: 'class_stance' },
     'tiger stance': { actions: 1, summary: 'Stance (unarmored): tiger claw Strikes (1d8 S, agile, finesse); crit inflicts 1d4 persistent bleed.', combatActionKey: 'class_stance' },
     'crane stance': { actions: 1, summary: 'Stance (unarmored): +1 circumstance AC; only crane wing Strikes (1d6 B, agile, finesse).', combatActionKey: 'class_stance' },

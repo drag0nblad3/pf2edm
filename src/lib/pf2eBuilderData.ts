@@ -72,7 +72,7 @@ import { BUILDER_BACKGROUNDS, resolveBuilderBackground } from '../data/character
 import { BUILDER_CLASSES, psychicSubconscious, PSYCHIC_SUBCONSCIOUS } from '../data/characterBuilder/classes';
 import { WEAPON_CATALOG, ARMOR_CATALOG, SHIELD_CATALOG } from '../data/characterBuilder/equipment';
 import { SPELL_POOL_BY_TRADITION } from '../data/characterBuilder/spellPools';
-import { isMonkStance, monkStanceAttack } from './earlyClassFeatures';
+import { isMonkStance, monkStanceAttack, MONK_STANCES } from './earlyClassFeatures';
 
 import type { CharacterBuilderDraft } from './characterBuilderDraft';
 import { alchemistFormulaBook, builderKeyAbility, builderLockedSkills, builderFreeSkillBudget, rogueSkillRanksThrough, rangerFavoredTerrainGranted, computeDraftAttributes } from './characterBuilderChoices';
@@ -486,7 +486,7 @@ export function buildCharacterSheetFromDraft(draft: CharacterBuilderDraft,
   // Monk stance feats grant a stance-only unarmed attack built on the fist's statistics.
   if (cls.name === 'Monk') {
     const fist = makeWeapon('fist');
-    for (const f of feats) if (fist && isMonkStance(f.name)) weapons.push(monkStanceAttack(f.name, fist, mods));
+    for (const f of feats) if (fist && isMonkStance(f.name) && MONK_STANCES[f.name].attack) weapons.push(monkStanceAttack(f.name, fist, mods));
   }
   if(cls.name==='Champion'&&lvl>=3&&draft.championBlessingChoice==='armament'){
     const chosenId=draft.championArmamentSlot==='secondary'?draft.secondaryWeaponId:draft.primaryWeaponId;
