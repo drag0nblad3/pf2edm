@@ -243,6 +243,7 @@ function classifyFeatDisplay(
     'reach spell': { actions: 1, summary: 'Spellshape: Increase the range of your next spell this turn by 30 ft.', combatActionKey: 'reach_spell' },
     'conceal spell': { actions: 1, summary: 'Spellshape: Your next spell gains subtle; its effects can still be noticed.', combatActionKey: 'conceal_spell' },
     'widen spell': { actions: 1, summary: 'Spellshape: Increase the area of your next instantaneous burst, cone or line.', combatActionKey: 'widen_spell' },
+    'anoint ally': { actions: 1, summary: 'Place a blood rune on an adjacent ally for 1 minute. You can grant your blood magic self effects to that ally instead.', combatActionKey: 'anoint_ally' },
     'nonlethal spell': { actions: 1, summary: 'Spellshape: Your next damaging spell (not death or void) gains the nonlethal trait.', combatActionKey: 'nonlethal_spell' },
     'energy ablation': { actions: 1, summary: 'Spellshape: If your next spell deals energy damage, gain resistance equal to its rank to that energy until the end of your next turn.', combatActionKey: 'energy_ablation' },
     'toughness': { actions: 'passive', summary: '+1 HP per level and Recovery Check DC reduced to 9 + Dying.' },

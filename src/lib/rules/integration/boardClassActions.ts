@@ -47,7 +47,7 @@ import {finisherRequest,reboundingTossRequest} from './basicCombatActions';
 import {sleekRepositionAvailable} from './strikeFeatEligibility';
 import {defaultSleekSquare} from './strikePressMovement';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER,defaultRetreatStep} from './swashbucklerFinishers';
-import {pairedActivityRequest,duelingParryRequest,twinParryRequest,exactingStrikeRequest,fighterShieldGripRequest,devotedGuardianRequest,unitedAssaultRequest,combatAssessmentRequest,fighterManeuverStrikeRequest,combatGrabRequest,assistingShotRequest,viciousSwingRequest,intimidatingStrikeRequest,snaggingStrikeRequest,lungeStrikeRequest,pointBlankStanceRequest,huntersAimRequest,goblinSongRequest,catfolkDanceRequest,graspingReachRequest,scamperRequest} from './basicCombatActions';
+import {pairedActivityRequest,duelingParryRequest,twinParryRequest,exactingStrikeRequest,fighterShieldGripRequest,devotedGuardianRequest,anointAllyRequest,unitedAssaultRequest,combatAssessmentRequest,fighterManeuverStrikeRequest,combatGrabRequest,assistingShotRequest,viciousSwingRequest,intimidatingStrikeRequest,snaggingStrikeRequest,lungeStrikeRequest,pointBlankStanceRequest,huntersAimRequest,goblinSongRequest,catfolkDanceRequest,graspingReachRequest,scamperRequest} from './basicCombatActions';
 import {bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest,noCauseForAlarmRequest,noCauseForAlarmTargets} from './socialSkillActions';
 import {scamperReachableCells} from './ancestryActions';
 import {graspingReachWeaponEligible,graspingReachSelection} from '../../ancestryFeatEffects';
@@ -209,6 +209,11 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if(key==='devoted_guardian'){
       if(selectedTarget&&selectedTarget.id!==activeCombatant.id&&selectedTarget.side!=='enemy'&&!selectedTarget.defeated&&canPay(activeCombatant,1))
         dispatchBoardTransaction(devotedGuardianRequest('board:devoted-guardian:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id),boardStrikeGeometry());
+      return;
+    }
+    if(key==='anoint_ally'){
+      if(selectedTarget&&selectedTarget.id!==activeCombatant.id&&selectedTarget.side===activeCombatant.side&&!selectedTarget.defeated&&canPay(activeCombatant,1))
+        dispatchBoardTransaction(anointAllyRequest('board:anoint-ally:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id),boardStrikeGeometry());
       return;
     }
     if(key==='lightning_swap'){setActionTab('strikes');return;}

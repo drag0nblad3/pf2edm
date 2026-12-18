@@ -97,6 +97,7 @@ import type { ActionDefinition, ActionRequest } from '../core/contracts';
 import { RuleRegistry } from '../core/ruleRegistry';
 import {conditionTransition} from './conditionTransitionDefinitions';
 import { creatureDistanceFt } from '../combat/gridGeometry';
+import { acquiredClassFeat } from '../../playerClassFeatOwnership';
 
 export const DEVOTED_GUARDIAN='feat:devoted-guardian';
 export const devotedSource={id:DEVOTED_GUARDIAN,kind:'feat',name:'Devoted Guardian'} as const;
@@ -104,6 +105,13 @@ export function devotedGuardianReady(actor:Combatant|undefined,target:Combatant|
  return !!actor&&!!target&&actor.id!==target.id&&actor.side==='pc'&&!target.defeated&&
   (target.side!=='enemy')&&!cannotAct(actor)&&!!actor.shield&&actor.shieldHeld===true&&!isShieldBroken(actor.shield)&&hasCondition(actor,'Shield Raised')&&
   creatureDistanceFt(actor,target)<=5&&actor.level>=2&&!!actor.feats?.some(f=>f.name.trim().toLowerCase()==='devoted guardian'&&f.level<=actor.level);
+}
+export const ANOINT_ALLY='feat:anoint-ally';
+export const anointSource={id:ANOINT_ALLY,kind:'feat',name:'Anoint Ally'} as const;
+/** Anoint Ally (PC2): blood rune on an adjacent ally for 1 minute. */
+export function anointAllyReady(actor:Combatant|undefined,target:Combatant|undefined){
+ return !!actor&&!!target&&actor.id!==target.id&&!target.defeated&&target.side===actor.side&&!cannotAct(actor)&&
+  creatureDistanceFt(actor,target)<=5&&acquiredClassFeat(actor,'sorcerer','anoint ally',2);
 }
 export const RAISE_SHIELD = 'basic:raise-shield';
 export const STAND = 'basic:stand';
@@ -152,6 +160,8 @@ registry.registerAction(doctorsPoisonVisitDefinition);
 registry.registerAction(doctorsFirstAidVisitDefinition);
 registry.registerAction({id:DEVOTED_GUARDIAN,source:devotedSource,automation:'automated',traits:{action:[]},
  costs:[{id:DEVOTED_GUARDIAN+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[conditionTransition(DEVOTED_GUARDIAN+':ward',{operation:'grant-target',name:'Devoted Guardian',rounds:1,recipient:'selected',sourceTag:'origin',exclusive:'replace',value:'held-shield-protection'})]});
+ registry.registerAction({id:ANOINT_ALLY,source:anointSource,automation:'automated',traits:{action:[{id:'manipulate'},{id:'sorcerer'}]},
+ costs:[{id:ANOINT_ALLY+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[conditionTransition(ANOINT_ALLY+':rune',{operation:'grant-target',name:'Anointed',rounds:10,recipient:'selected',sourceTag:'origin',exclusive:'replace',value:1})]});
  registry.registerAction({id:EVERSTAND_STANCE,source:everstandSource,automation:'automated',traits:{action:[{id:'stance'}]},
  costs:[{id:EVERSTAND_STANCE+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},effects:[{id:EVERSTAND_STANCE+':activate',type:STANCE_ENTER_EFFECT,data:{stanceId:EVERSTAND_STANCE}}]});
  registry.registerAction(equipmentModeAction(AGILE_SHIELD_MODE));
