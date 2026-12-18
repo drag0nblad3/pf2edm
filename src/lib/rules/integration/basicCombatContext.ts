@@ -41,6 +41,7 @@ import {STAGGERING_FIRE} from './staggeringFire';
 import {ELBOW_BREAKER} from './wrestlerElbowBreaker';
 import {SUPLEX} from './wrestlerSuplex';
 import {SCOUTS_CHARGE} from './scoutsCharge';
+import {UNDERHANDED_ASSAULT} from './underhandedAssault';
 import {SUDDEN_CHARGE,BEAST_CHARGE} from './suddenCharge';
 import {RUNNING_RELOAD} from './runningReload';
 import {QUICK_DRAW,QUICK_SHOT,BRANDISHING_DRAW} from './quickDraw';
@@ -196,6 +197,11 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===FAN_FEINT){
       for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(r.choices?.timing==='before'||r.choices?.timing==='after'||r.choices?.timing==='none')facts['activity.timing']=r.choices.timing;
+    }
+    if(d.id===UNDERHANDED_ASSAULT){
+      for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
+      if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+      facts['trait.inEncounter']=true;
     }
     if(d.id===SCOUTS_CHARGE){
       for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
