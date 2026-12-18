@@ -492,3 +492,45 @@ for(const name of ['Warg','Giant Moray Eel']){
  assert.equal(containmentGrant(corpse[1]),undefined);
 }
 console.log('Warg and Moray source-owned internal containment check, immediate damage, oxygen, isolated targeting, position, rupture and rescue kernels passed.');
+
+// A source-owned shallow soil layer, not an assumed healing-on-damage passive.
+import {checkState} from '../src/lib/rules/integration/encounterCheckpointState';
+import {burrowRequest,burrowDestinations,undergroundFastHealing} from '../src/lib/rules/integration/burrowMovement';
+import {ownedMonsterBurrowSpeed} from '../src/lib/rules/integration/publishedMonsterSpeeds';
+import {projectConditionRecurringHealing} from '../src/lib/rules/integration/conditionRecurringHealing';
+{
+ const enc={...defenseEncounter('Earth Scamp'),gridWidth:8,gridHeight:8,terrainTiles:[]};
+ const a:Combatant={...defenseActor('Earth Scamp'),x:3,y:3,zFt:0,actionsRemaining:1,currentHp:10,maxHp:20};
+ const t:Combatant={...guardTarget,x:7,y:7,zFt:0,conditions:[],reactionAvailable:false};
+ const tileMap=buildTileMap([{x:4,y:3,terrain:'open',floorMaterial:'stone'}]);
+ const g={...pounceG,encounter:enc,tileMap,strike:{...pounceG.strike,encounter:enc,tileMap,turnOwnerId:a.id}};
+ assert.equal(ownedMonsterBurrowSpeed(a),20);
+ assert.equal(undergroundFastHealing(a),2);
+ assert.equal(undergroundFastHealing({...a,monsterSaveRoot:undefined}),undefined);
+ assert.equal(projectConditionRecurringHealing([a,t],[a.id],'before-duration').length,0);
+ assert.ok(!burrowDestinations([a,t],a,g).some(d=>d.x===4&&d.y===3));
+ const decision=decideEnemyAction(a,[a,t],enc,tileMap,1,[],[],g,()=>.5);
+ assert.equal(decision.type,'burrow');
+ const start=initialCombatantSnapshot([a,t]);
+ const submerged=dispatchCombatAction(start,burrowRequest('earth-burrow',a.id,3,3,false),0,g,{next:()=>.99});
+ assert.ok(submerged.route.route==='resolver'&&submerged.route.result.status==='completed',JSON.stringify(submerged.route.route==='resolver'?submerged.route.result.status==='rejected'?submerged.route.result.issues:submerged.route.result.status:submerged.route));
+ const restored=JSON.parse(JSON.stringify(submerged.snapshot.state));
+ const roots=new Map([[a.id,a.monsterSaveRoot!]]);
+ assert.doesNotThrow(()=>checkState(restored,roots));
+ assert.throws(()=>checkState(restored.map((c:Combatant)=>c.id===a.id?{...c,burrowDepthFt:50}:c),roots));
+ const below=submerged.snapshot.state[0];
+ assert.equal(below.actionsRemaining,0);
+ assert.equal(below.burrowDepthFt,5);
+ assert.equal(occupiedSquareKeys(below).length,0);
+ assert.ok(checkCreatureLine(t,below,tileMap).blocked);
+ const advance=executeEndTurn(submerged.snapshot,endTurnRequest('scamp-before-next-turn',t.id),{turnOwnerId:t.id,round:1,sizeGeometry:{encounter:enc,tileMap}},submerged.snapshot.revision,{next:()=>.5});
+ const healed=advance.snapshot.state[0];
+ assert.equal(healed.currentHp,12);
+ assert.equal(healed.burrowDepthFt,5);
+ const surface=dispatchCombatAction(advance.snapshot,burrowRequest('earth-surface',a.id,3,3,true),advance.snapshot.revision,g,{next:()=>.99});
+ assert.ok(surface.route.route==='resolver'&&surface.route.result.status==='completed',JSON.stringify(surface.route.route==='resolver'?surface.route.result.status==='rejected'?surface.route.result.issues:surface.route.result.status:surface.route));
+ assert.equal(surface.snapshot.state[0].burrowDepthFt,undefined);
+ assert.equal(surface.snapshot.state[0].actionsRemaining,2);
+ assert.equal(projectConditionRecurringHealing(surface.snapshot.state,[a.id],'before-duration').length,0);
+}
+console.log('Earth Scamp: source-owned soil burrow, underground isolation, native start healing and paid surfacing passed.');

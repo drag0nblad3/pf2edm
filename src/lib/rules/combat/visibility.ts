@@ -199,6 +199,7 @@ export function getTargetVisibilityState(
     return timedConsumableTargetingDC(attacker.conditions,creatureDistanceFt(attacker,target),keenEyesTargetDC(attacker,(check?.dc??0) as 0|5|11),detection==='hidden');
   };
   const hiddenDC=dc('hidden',false),concealedDC=dc('observed',true);
+  if(attacker.id!==target.id&&(attacker.burrowDepthFt||target.burrowDepthFt))return {state:'hidden',flatCheckDC:hiddenDC,reason:'Underground'};
   const internal=interiorLine(attacker,target);
   if(attacker.id!==target.id&&internal!==undefined)return internal?{state:'observed',flatCheckDC:0}:{state:'hidden',flatCheckDC:hiddenDC,reason:'Separate physical interior'};
   const vision=effectiveRageVision(attacker);
@@ -262,6 +263,7 @@ export function getTargetVisibilityState(
 
 /** Trace occupied squares instead of treating a large creature as a point. */
 export function checkCreatureLine(a:Footprint,b:Footprint,tileMap:Map<string,GridTile>,maxRangeFt=Infinity,melee=false):{blocked:boolean;coverBonus:number} {
+  if(a.burrowDepthFt||b.burrowDepthFt)return {blocked:true,coverBonus:0};
   const internal=interiorLine(a,b);
   if(internal!==undefined)return {blocked:!internal,coverBonus:0};
   let best=Infinity;
