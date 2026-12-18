@@ -1,3 +1,5 @@
+import {publishedTelepathyRange} from './publishedSenseSource';
+import {findTelepathicAllies} from '../combat/enemyCombatBarks';
 import {avengingBiteWeapon,AVENGING_BITE} from './retaliatoryStrike';
 import {chooseAuthoredCharge,authoredChargeRequest} from './suddenCharge';
 import {resumeCombatAction} from './basicCombatActions';
@@ -463,6 +465,18 @@ function magicalLightDefenseIssues(actor:Combatant,ability:EnemyAbility,encounte
  }catch(e){return ['Light vulnerability probe failed: '+String(e).slice(0,120)];}
 }
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ if(ability.ruleSlug==='telepathy'&&actor.abilities?.includes(ability)){
+   const range=publishedTelepathyRange(actor);
+   if(range){
+     const source={...actor,x:1,y:1,zFt:0,conditions:[]};
+     const ally={...probeTarget(source,2,false),id:'telepathy-probe',side:source.side,x:2,y:1,zFt:0,
+       languages:source.languages,conditions:[{name:'Deafened' as const}]};
+     const matched=findTelepathicAllies(source,[source,ally],new Map());
+     if(matched.length!==1||findTelepathicAllies(source,[source,{...ally,x:range/5+3}],new Map()).length||
+       findTelepathicAllies(source,[source,{...ally,languages:[]}],new Map()).length)return ['Native telepathy coordination probe failed'];
+     return ['Native tactical communication verified; general noncombat dialogue not modeled'];
+   }
+ }
  const modifier=enemyModifierGreenlightIssues(actor,ability,encounter);
  if(modifier!==undefined)return modifier;
  const ephemeral=enemyEphemeralAbilityFamily(actor,ability);

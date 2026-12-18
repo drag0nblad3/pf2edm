@@ -1,5 +1,19 @@
 [
   {
+    "id": "communication.telepathy",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/enemyCombatBarks.ts",
+      "symbol": "findTelepathicAllies"
+    },
+    "testCandidate": "tests/enemy-ai-tactics-and-barks.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/publishedSenseSource.ts: exact source-owned ordinary Telepathy range",
+      "src/lib/rules/combat/enemyCombatBarks.ts: native directive and memory relay, shared language and line of effect; private content withheld from party",
+      "src/components/executeLegacyEnemyTurn.ts: ordinary board AI supplies current tile geometry"
+    ]
+  },
+  {
     "id": "strike.critical-specialization-followup",
     "stage": "integrated",
     "implementation": {
