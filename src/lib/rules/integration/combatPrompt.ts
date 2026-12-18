@@ -26,6 +26,7 @@ const labels:Record<string,string>={
  'spells:GQopUYTuhmtb7WMG':'Perfect Strike — spend 1 Focus Point and reaction to reroll',
  'reaction:stalwart-song':'Stalwart Song',
  'reaction:youre-next':"You're Next — Demoralize",
+ 'reaction:emotional-push':'Emotional Push — target is off-guard to your next attack',
  'reaction:divine-grace':'Divine Grace (+2 circumstance to the save)',
  'reaction:ancestry-save:Call on Ancient Blood':'Call on Ancient Blood',
  'reaction:ancestry-save:Orc Superstition':'Orc Superstition',

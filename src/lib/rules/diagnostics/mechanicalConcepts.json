@@ -2406,6 +2406,20 @@
     ]
   },
   {
+    "id": "reaction.failed-save-next-attack-off-guard",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/feintAttackEffects.ts",
+      "symbol": "settleEmotionalPushResponses"
+    },
+    "testCandidate": "tests/rules-atomic-strike.published-spell-fortune.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/saveOutcomeSettlement.ts: shared spell save settlement (player and enemy spells) offers the reaction after a failed save against an emotion spell",
+      "src/lib/rules/integration/nativeDamageWindows.ts: offerReaction on the ordered decision tape; resume history admits the window",
+      "src/lib/rules/integration/feintAttackEffects.ts: next-attack scoped off-guard read by isOffGuardAgainst and consumed by consumeFeintAttackEffects"
+    ]
+  },
+  {
     "id": "defense.limited-target-effect-immunity",
     "stage": "integrated",
     "implementation": {

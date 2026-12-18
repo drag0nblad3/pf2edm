@@ -1,4 +1,5 @@
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
+import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import type {Combatant,DegreeOfSuccess} from '../../../types/pf2e';
 import {refreshScopedEffect,hasScopedEffect} from '../effects/sourceScopedEffects';
 
@@ -23,6 +24,15 @@ export function recordTumbleBehind(actor:Combatant,targetId:string,degree:Degree
  return ownsTumbleBehind(actor)&&(degree==='success'||degree==='criticalSuccess')?mark(actor,targetId,tumbleSource,'next-attack',1):actor;
 }
 const contortionistSource='feats:JO3mcFvxjRp1V8XK';
+/** Emotional Push (bard L2, feats:WLFvgbP8aQRhNHgZ): the target is off-guard
+ * against the bard's next attack before the end of the bard's next turn. */
+export const EMOTIONAL_PUSH_SOURCE='feats:WLFvgbP8aQRhNHgZ';
+export function ownsEmotionalPush(actor:Combatant):boolean{
+ return actor.side==='pc'&&!actor.masterCombatantId&&!!actor.feats?.some(f=>f.category==='Class'&&f.level<=actor.level&&f.name.trim().toLowerCase()==='emotional push');
+}
+export function recordEmotionalPush(actor:Combatant,targetId:string,ownTurn:boolean):Combatant{
+ return ownsEmotionalPush(actor)?mark(actor,targetId,EMOTIONAL_PUSH_SOURCE,'next-attack',ownTurn?2:1):actor;
+}
 /** Unlike Tumble Behind, only the next attack against this exact creature
  * consumes the benefit. It survives the current end turn and expires at
  * the end of the owner's next turn. */
@@ -34,7 +44,8 @@ export function recordContortionistEscape(actor:Combatant,targetId:string,degree
 export function feintAttackOffGuard(target:Combatant,attacker:Combatant,melee:boolean):boolean{
  return melee&&(has(attacker,target.id,feintSource,'success')||has(attacker,target.id,feintSource,'criticalSuccess')||has(target,attacker.id,feintSource,'criticalFailure'))||
   ownsTumbleBehind(attacker)&&has(attacker,target.id,tumbleSource,'next-attack')||
-  !!ownedArchetypeGrant(attacker,'contortionist')&&has(attacker,target.id,contortionistSource,'next-attack');
+  !!ownedArchetypeGrant(attacker,'contortionist')&&has(attacker,target.id,contortionistSource,'next-attack')||
+  ownsEmotionalPush(attacker)&&has(attacker,target.id,EMOTIONAL_PUSH_SOURCE,'next-attack');
 }
 /** Consume an attempted attack, including an unsuccessful targeting check.
  * Tumble Behind is for the next attack, whereas Feint requires a melee
@@ -42,7 +53,7 @@ export function feintAttackOffGuard(target:Combatant,attacker:Combatant,melee:bo
 export function consumeFeintAttackEffects(actor:Combatant,targetId:string,melee:boolean):Combatant{
  const effects=actor.sourceScopedEffects;
  if(!effects?.length)return actor;
- const next=effects.filter(e=>e.ownerId!==actor.id||!(e.sourceId===tumbleSource&&e.option==='next-attack'||e.sourceId===contortionistSource&&e.targetId===targetId&&e.option==='next-attack'||melee&&e.targetId===targetId&&e.sourceId===feintSource&&e.option==='success'));
+ const next=effects.filter(e=>e.ownerId!==actor.id||!(e.sourceId===tumbleSource&&e.option==='next-attack'||(e.sourceId===contortionistSource||e.sourceId===EMOTIONAL_PUSH_SOURCE)&&e.targetId===targetId&&e.option==='next-attack'||melee&&e.targetId===targetId&&e.sourceId===feintSource&&e.option==='success'));
  return next.length===effects.length?actor:{...actor,sourceScopedEffects:next};
 }
 
@@ -65,4 +76,20 @@ export function consumeOverextendingFeint(defender:Combatant,attackerId:string):
  if(!effects?.length)return defender;
  const next=effects.filter(e=>e.ownerId!==defender.id||e.targetId!==attackerId||e.sourceId!==overextendSource||e.option!=='success');
  return effects.length===next.length?defender:{...defender,sourceScopedEffects:next};
+}
+/** Emotional Push reaction offer after a creature fails its save against an
+ * emotion spell. The shared ordered damage-window tape records the choice,
+ * so live settlement and receipt replay take the same path. */
+export function settleEmotionalPushResponses(state:Combatant[],targetId:string,degree:DegreeOfSuccess,traits:readonly string[]|undefined,turnOwnerId:string,
+ offer:(reactorId:string,actionId:string,targetId:string)=>boolean,unseen:(target:Combatant,observer:Combatant)=>string|null|undefined):Combatant[]{
+ const target=state.find(c=>c.id===targetId);
+ if(!target||target.side!=='enemy'||target.defeated||(degree!=='failure'&&degree!=='criticalFailure')||!traits?.some(t=>t.trim().toLowerCase()==='emotion'))return state;
+ let working=state;
+ for(const owner of state){
+  const actor=working.find(c=>c.id===owner.id)!;
+  if(!ownsEmotionalPush(actor)||actor.defeated||actor.currentHp<=0||!combatReactionEligible(actor,{id:EMOTIONAL_PUSH_SOURCE,traits:['bard','concentrate']})||unseen(target,actor)==='undetected')continue;
+  if(!offer(actor.id,'reaction:emotional-push',targetId))continue;
+  working=working.map(c=>c.id===actor.id?recordEmotionalPush(spendCombatReaction(c,{id:EMOTIONAL_PUSH_SOURCE,traits:['bard','concentrate']}),targetId,turnOwnerId===actor.id):c);
+ }
+ return working;
 }
