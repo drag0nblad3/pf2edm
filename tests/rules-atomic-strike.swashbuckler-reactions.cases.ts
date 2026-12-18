@@ -454,9 +454,45 @@ console.log('Shared Stratagem: stratagem hit marks the designated ally, consumed
  // Glimpse of Redemption: the foe refuses (damage still gets through) and is Enfeebled 2.
  const redemption=run(champ('redemption'),true);
  assert.ok(redemption.foe.conditions.some(c=>c.name==='Enfeebled'&&c.value===2));
+ // Player Core 2 champion feats change the reaction through its bound choice.
+ const feat=(name:string)=>({id:'feat:'+name,name,category:'Class' as const,level:1,summary:'',ruleStatus:'automated' as const});
+ const withFeat=(c:Combatant,name:string,extra:Partial<Combatant>={})=>({...c,feats:[feat(name)],...extra}) as Combatant;
+ const runVariant=(c:Combatant,pick:(id:string)=>boolean,seed=4,targetId='hero')=>{
+  const request=strikeRequest('champion-variant-'+c.championCause+'-'+c.x+'-'+c.weapons[0]?.id,'enemy',targetId,'sword');
+  const pending=dispatchCombatAction(initialCombatantSnapshot([foe,ally,c]),request,0,defensiveGeometry,new SeededRandom(seed));
+  const choices=pending.snapshot.pending?.choices.filter(x=>x.actionId==='reaction:champions-reaction')??[];
+  const choice=choices.find(x=>pick(x.id));
+  assert.ok(choice,'variant offered '+c.championCause+': '+JSON.stringify(choices.map(x=>x.id))+JSON.stringify(pending.snapshot.pending?.choices.map(x=>x.actionId)));
+  const done=resumeCombatAction(JSON.parse(JSON.stringify(pending.snapshot)),{id:'champion-variant-response',transactionId:request.id,windowId:pending.snapshot.pending!.windowId,choiceId:choice!.id},pending.snapshot.revision,defensiveGeometry,new SeededRandom(seed));
+  assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route).slice(0,400));
+  const st=done.snapshot.state;
+  return {choices,ally:st.find(a=>a.id==='hero')!,champ:st.find(a=>a.id==='champ')!,foe:st.find(a=>a.id==='enemy')!};
+ };
+ // Weight of Guilt: Stupefied 2 instead of Enfeebled 2.
+ const guilt=runVariant(withFeat(champ('redemption'),'Weight of Guilt'),id=>id.includes('"stupefied"'));
+ assert.ok(guilt.foe.conditions.some(c=>c.name==='Stupefied'&&c.value===2)&&!guilt.foe.conditions.some(c=>c.name==='Enfeebled'));
+ assert.equal(runVariant(champ('redemption'),()=>true).choices.length,1,'no Weight of Guilt option without the feat');
+ // Iron Repercussions: a refused Iron Command deals persistent mental damage instead.
+ const iron=runVariant(withFeat(champ('obedience'),'Iron Repercussions'),id=>id.includes('"persistent"'),4,'champ');
+ const kneeled=iron.foe.conditions.some(c=>c.name==='Prone');
+ assert.ok(kneeled||iron.foe.conditions.some(c=>c.name==='Persistent Damage'&&c.damageType==='mental'&&c.damageFormula==='1d6'),'persistent mental on refusal');
+ if(!kneeled)assert.equal(iron.foe.currentHp,100,'no immediate mental damage');
+ // Nimble Reprisal: Step so the foe 10 feet away is in reach, then Retributive Strike.
+ const stepper=withFeat(champ('justice'),'Nimble Reprisal',{x:3,y:1});
+ const stepped=runVariant(stepper,id=>id.includes('"step"'));
+ assert.ok(Math.max(Math.abs(stepped.champ.x-1),Math.abs(stepped.champ.y))===1&&stepped.champ.x===2,'stepped next to the foe '+JSON.stringify([stepped.champ.x,stepped.champ.y]));
+ assert.ok(stepped.foe.currentHp<100,'melee Retributive Strike after the Step');
+ assert.ok(!runVariant({...stepper,feats:[]} as Combatant,()=>true).choices.some(x=>x.id.includes('"step"')),'no Step without the feat');
+ // Nimble Reprisal: a ranged Retributive Strike against a foe out of reach.
+ const bow={...hero.weapons[0],id:'bow',name:'Bow',isRanged:true,rangeIncrementFt:60,reload:0,traits:[]} as (typeof hero.weapons)[number];
+ const archer=withFeat(champ('justice'),'Nimble Reprisal',{x:3,y:1,weapons:[bow]});
+ const shot=runVariant(archer,()=>true);
+ assert.equal(shot.champ.reactionAvailable,false);
+ assert.ok(shot.foe.currentHp<100,'ranged Retributive Strike');
+ assert.equal(runVariant({...archer,feats:[]} as Combatant,()=>true).foe.currentHp,100,'no ranged Retributive Strike without the feat');
  // Out of range: no offer.
  const far={...champ('justice'),x:7,y:7} as Combatant;
  const r=dispatchCombatAction(initialCombatantSnapshot([foe,ally,far]),strikeRequest('champion-far','enemy','hero','sword'),0,defensiveGeometry,new SeededRandom(4));
  assert.ok(!r.snapshot.pending?.choices.some(x=>x.actionId==='reaction:champions-reaction'));
 }
-console.log("Champion's reaction: native damage window, resistance, Retributive Strike, Glimpse of Redemption");
+console.log("Champion's reaction: native damage window, resistance, Retributive Strike, Glimpse of Redemption, Weight of Guilt, Iron Repercussions, Nimble Reprisal");

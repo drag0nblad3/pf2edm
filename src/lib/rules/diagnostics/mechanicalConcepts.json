@@ -3130,5 +3130,41 @@
     "integrationEvidence": [
       "src/lib/rules/integration/strikeDamageWindows.ts: native Strike damage window offers the champion's cause reaction when an enemy damages an ally in range; resistance/prevention/damage increase ride the damage receipt, Retributive Strike resolves as a native reaction Strike, Glimpse/Iron Command/Grandeur outcomes apply to the foe (Liberating Step's free Escape/Step is not modeled)"
     ]
+  },
+  {
+    "id": "reaction.champion-reprisal-step-or-ranged",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/championStrikeReaction.ts",
+      "symbol": "ownsNimbleReprisal"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/championStrikeReaction.ts: Nimble Reprisal offers a safe Step (reactionStepPlans) that puts a foe within 5 ft beyond reach into reach before the melee Retributive Strike, or a ranged Retributive Strike when the foe is out of reach; atomicStrike refuses ranged reaction Strikes only when an opposing Reactive Strike could answer"
+    ]
+  },
+  {
+    "id": "reaction.champion-redemption-alternate-condition",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/championStrikeReaction.ts",
+      "symbol": "ownsWeightOfGuilt"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/championStrikeReaction.ts: Weight of Guilt is a bound choice variant; a refused Glimpse of Redemption applies Stupefied 2 instead of Enfeebled 2 for the same duration"
+    ]
+  },
+  {
+    "id": "reaction.champion-obedience-persistent-reprisal",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/championStrikeReaction.ts",
+      "symbol": "ownsIronRepercussions"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/championStrikeReaction.ts: Iron Repercussions is chosen with the reaction (before the foe decides); a refusal grants Persistent Damage mental with the same dice instead of immediate mental damage"
+    ]
   }
 ]
