@@ -1197,7 +1197,7 @@
   },
   {
     "id": "condition.internal-containment",
-    "stage": "implemented",
+    "stage": "integrated",
     "implementation": {
       "path": "src/lib/rules/integration/internalContainment.ts",
       "symbol": "enterContainment"
@@ -1208,7 +1208,9 @@
       "src/lib/rules/combat/visibility.ts: isolates interior line of effect",
       "src/lib/rules/integration/combatMutationReconciliation.ts: carrier-relative placement",
       "src/lib/rules/integration/aquaticBreath.ts: shared air deprivation",
-      "src/lib/rules/integration/publishedSwallowWhole.ts: exact source, paid check, immediate damage; intentionally not activated pending transactional Escape, rupture and rescue routes"
+      "src/lib/rules/integration/publishedSwallowWhole.ts: exact source, paid check, immediate damage",
+      "src/lib/rules/integration/internalContainmentActions.ts: registered native swallow and corpse rescue transactions",
+      "src/lib/rules/combat/enemyAI.ts: legal swallow selection; board supports paid rescue"
     ]
   },
   {

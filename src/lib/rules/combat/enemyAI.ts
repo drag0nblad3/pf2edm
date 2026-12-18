@@ -1,3 +1,4 @@
+import {containedById,interiorLine} from '../effects/internalContainment';
 import {chooseAuthoredCharge,type ChargeSelection} from '../integration/suddenCharge';
 import {chooseInnateSelfSize} from '../integration/reviewedInnateSizeSpell';
 import {detectionFor,sheltered} from './stealthDetection';
@@ -33,6 +34,7 @@ import {chooseClockworkDefense} from '../integration/clockworkSoldier';
 import {chooseBosunCommand,type BosunCommandMode} from '../integration/bosunCommand';
 import {packTargetKnown,packSeekIssue} from '../integration/packAnimalSeek';
 import {chooseHeldDamageAction} from '../integration/monsterConstrict';
+import {planSwallowWhole} from '../integration/publishedSwallowWhole';
 import {isReviewedGrabWeapon,reviewedGrabWeapon,monsterGrabIssue,chooseGrabRenewal,chooseImprovedGrab} from '../integration/monsterGrab';
 import {reviewedPackAttack,reviewedWolfJaws,wolfKnockdownIssue} from '../integration/packAnimals';
 import {countAlliesWithMeleeReach} from '../integration/meleeReach';
@@ -84,7 +86,7 @@ import './enemyThirdActionHooks';
 export interface EnemyDecision {
   swimTogether?:SwimTogetherSelection;
   rush?:RushSelection;
-  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'steal-shadow' | 'wriggling-rush' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
+  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'steal-shadow' | 'wriggling-rush' | 'swallow-whole' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'authored-charge' | 'innate-self-size' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
   strikeSeries?:StrikeSeriesSelection;
   followup?: 'grab'|'knockdown';
   radialDirection?:'away'|'toward';
@@ -130,6 +132,7 @@ export function decideEnemyAction(
   if (enemy.actionsRemaining <= 0 || cannotAct(enemy) ||
       combatActionRestrictions(enemy,{id:'enemy-turn',traits:[]}).length) return { type: 'end' };
 
+  if(containedById(enemy))return enemy.escapeLockedThisTurn?{type:'end'}:{type:'escape'};
   if(canNativeEnemyRetch(enemy,nativeGeometry?.strike,allCombatants))return {type:'retch'};
 
   // Escape from a lodged-object effect even when it only reduces Speed.
@@ -159,7 +162,7 @@ export function decideEnemyAction(
 
   // Ordinary tactical choices use the same hostile roster as native enemy
   // abilities, including allied NPCs but excluding incapacitated recipients.
-  const liveParty = allCombatants.filter(ordinaryEnemyHostileTarget);
+  const liveParty = allCombatants.filter(c=>ordinaryEnemyHostileTarget(c)&&interiorLine(enemy,c)!==false);
   const livePcs=liveParty.filter(c=>packTargetKnown(enemy,c));
   if(livePcs.length===0&&liveParty.length&&nativeGeometry?.strike&&!packSeekIssue(enemy,nativeGeometry.strike))return {type:'pack-seek'};
   if (livePcs.length === 0) return { type: 'end' };
@@ -232,6 +235,8 @@ export function decideEnemyAction(
   if(radial)return {type:'radial-followup',targetId:enemy.lastStrikeHit!.targetId,radialDirection:radial};
   const series=nativeGeometry?.strike&&choosePublishedStrikeSeries(enemy,allCombatants,nativeGeometry.strike);
   if(series)return {type:'strike-series',strikeSeries:series};
+  const prey=nativeGeometry?.strike&&livePcs.find(t=>planSwallowWhole(allCombatants,enemy.id,t.id,nativeGeometry.strike!));
+  if(prey)return {type:'swallow-whole',targetId:prey.id};
   const renewal=nativeGeometry?.strike&&chooseGrabRenewal(enemy,allCombatants,nativeGeometry.strike);
   if(renewal)return {type:'monster-grab',targetId:renewal};
   const lastTarget=livePcs.find(c=>c.id===enemy.lastStrikeHit?.targetId);

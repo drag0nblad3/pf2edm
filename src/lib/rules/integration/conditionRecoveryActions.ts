@@ -79,7 +79,7 @@ export function escapeChoices(actor:Pick<Combatant,'conditions'>,state:readonly 
  return actor.conditions.flatMap((c,index)=>{
    if(c.name==='Impaled'){return impalementGrantValid(c)?[{condition:c,index,dc:c.spellDC!}]:[];}
    if(!['Grabbed','Restrained','Immobilized'].includes(c.name)||linkedImpalementParent(c,actor.conditions))return [];
-   const source=state.find(x=>x.id===c.sourceId&&!x.defeated);
+   const source=state.find(x=>x.id===c.sourceId&&(!x.defeated||!!c.internalContainment));
    const dc=c.spellDC??(source?sourceDC(source,actor):undefined);
    if(dc===undefined||!Number.isSafeInteger(dc)||dc<=0)return [];
    return [{condition:c,index,dc}];

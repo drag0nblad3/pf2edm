@@ -1,3 +1,7 @@
+import {publishedSwallowWhole} from './publishedSwallowWhole';
+import {monsterGrabRequest} from './monsterGrab';
+import {containmentRequest} from './internalContainmentActions';
+import {containedById} from '../effects/internalContainment';
 import {publishedMonsterCriticalDC} from './publishedWeaponSpecialization';
 import {ownedEnemyPlacement,ruinousAcidStrike} from '../../bestiary';
 import {ownsAutomaticShield,prepareAutomaticShieldBlock} from './automaticShieldBlock';
@@ -549,6 +553,22 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
     const after=run.snapshot.state[0],victim=run.snapshot.state[1];
     return run.route.route==='resolver'&&run.route.result.status==='completed'&&after.actionsRemaining===1&&after.attacksThisTurn===1&&victim.currentHp===82&&victim.conditions.some(c=>c.name==='Off-Guard'&&c.sourceId===a.id)?[]:['Native stride/Strike or hit condition did not settle'];
    }catch(e){return ['Native charge probe: '+String(e)];}
+ }
+ if(ability.name==='Swallow Whole'&&publishedSwallowWhole(actor)){
+  const a:Combatant={...actor,x:2,y:2,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+  const t:Combatant={...probeTarget(a,3,false),size:'Small',ac:10,saves:{fortitude:0,reflex:0,will:0},aquaticBreathing:'air'};
+  const jaw=a.weapons.find(w=>w.name==='Jaws'),g=arena(encounter);g.strike.turnOwnerId=a.id;
+  if(!jaw)return ['No owned jaw attack'];
+  try{
+   let snapshot=initialCombatantSnapshot([a,t]);
+   for(const request of [strikeRequest('swallow-probe-strike',a.id,t.id,jaw.id),monsterGrabRequest('swallow-probe-hold',a.id,t.id),containmentRequest('swallow-probe',a.id,t.id)]){
+    const result=dispatchCombatAction(snapshot,request,snapshot.revision,g,maxRandom);
+    if(result.route.route!=='resolver'||result.route.result.status!=='completed')return ['Native Swallow Whole sequence rejected at '+request.actionId];
+    snapshot=result.snapshot;
+   }
+   if(containedById(snapshot.state[1])!==a.id||snapshot.state[0].actionsRemaining!==0||snapshot.state[1].currentHp>=t.currentHp)return ['Native containment did not settle'];
+   return ['Ordinary native swallow, Strike rupture, Escape, turn damage and paid corpse rescue implemented; spell rupture and smaller-prey multiple capacity remain unsupported'];
+  }catch(e){return ['Swallow Whole execution probe: '+String(e)];}
  }
  if(ability.name==='Avenging Bite'&&avengingBiteWeapon(actor)){
    const warg={...actor,x:1,y:1,zFt:0,conditions:[],reactionAvailable:true,actionsRemaining:0,attacksThisTurn:2};

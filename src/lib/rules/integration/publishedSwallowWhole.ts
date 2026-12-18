@@ -28,12 +28,12 @@ export function publishedSwallowWhole(actor:Combatant):ContainmentPolicy|undefin
  if(!match)return;
  return {source:root.id+'/swallow-whole',maxSize:match[1],rupture:Number(match[5]),damage:{dice:Number(match[2]),die:Number(match[3]),bonus:Number(match[4]),type:'bludgeoning'}};
 }
-export function planSwallowWhole(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry){
+export function planSwallowWhole(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry,paid=false){
  const held=reviewedHeldTarget(state,actorId,targetId,g),actor=state.find(c=>c.id===actorId);
  if(!actor||!held?.existing||held.w.name!=='Jaws'||g.turnOwnerId!==actorId||maneuverAthleticsBase(actor)===undefined||combatActionRestrictions(actor,{id:'swallow-whole',traits:['attack']}).length)return;
  const policy=publishedSwallowWhole(actor);
  if(!policy||!canContain(state,actor,held.t,held.existing,policy)||held.t.aquaticBreathing!=='air'||held.t.regenerationState||actor.regenerationState||g.regeneration?.grants.length)return;
- const debit=planCombatActionDebit(state,actor.id,1,1,'attack');
+ const debit=planCombatActionDebit(state,actor.id,paid?0:1,1,'attack');
  if(!debit)return;
  const bonus=heldStatisticCandidates(actor,held.t,'swallow-whole-check');
  const modifier=resolveCombatSkillCheck(maneuverAthleticsActor(actor),'athletics',bonus,undefined,undefined,undefined,{nowSeconds:g.nowSeconds}).total+computeMAP(actor.attacksThisTurn,[]);
@@ -43,10 +43,10 @@ export function planSwallowWhole(state:readonly Combatant[],actorId:string,targe
 
 
 /** Source-owned basic check, debit and immediate typed damage. Keep this
- * kernel out of AI/board action selection until release/rupture commands
- * have transactional board settlement. No incomplete creature automation. */
-export function resolveSwallowWhole(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry,roll:DieRoller){
- const p=planSwallowWhole(state,actorId,targetId,g);
+ * kernel is shared by native receipt planning and application; direct callers
+ * may pay locally, while native actions already paid the declared action cost. */
+export function resolveSwallowWhole(state:readonly Combatant[],actorId:string,targetId:string,g:StrikeGeometry,roll:DieRoller,paidAction=false){
+ const p=planSwallowWhole(state,actorId,targetId,g,paidAction);
  if(!p)return;
  const natural=checkedDie(roll,20),total=natural+p.modifier,degree=evaluateDegreeOfSuccess(natural,total,p.dc);
  const paid=applyCombatActionDebit([...state],p.debit);

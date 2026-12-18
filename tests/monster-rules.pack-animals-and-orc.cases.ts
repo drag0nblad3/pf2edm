@@ -391,6 +391,9 @@ console.log('Precise wavesense: Sargassum and Doldrums Heap, connected water, na
 // outside, remains Slowed, follows the holder, and has explicit exit rules.
 import {publishedSwallowWhole,planSwallowWhole,resolveSwallowWhole,containmentCheckpointIssue} from '../src/lib/rules/integration/publishedSwallowWhole';
 import {releaseContainment,progressContainmentRescue,qualifiesContainmentRupture,containmentDamage,internalStrikeIssue,syncContainmentPositions} from '../src/lib/rules/integration/internalContainment';
+import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {enemyEscapeRequest} from '../src/lib/rules/integration/enemyEscape';
+import {containmentRequest,CUT_FREE} from '../src/lib/rules/integration/internalContainmentActions';
 import {settleEscapeState} from '../src/lib/rules/integration/conditionRecoveryActions';
 import {containmentGrant,containedById} from '../src/lib/rules/effects/internalContainment';
 import {monsterGrabRequest} from '../src/lib/rules/integration/monsterGrab';
@@ -421,6 +424,19 @@ for(const name of ['Warg','Giant Moray Eel']){
  assert.equal(failed.state[0].attacksThisTurn,state[0].attacksThisTurn+1);
  assert.equal(failed.state[1].currentHp,before);
  assert.equal(containedById(failed.state[1]),undefined);
+ const decision=decideEnemyAction(state[0],state,scene,tileMap,1,[],[],g,()=>0.5);
+ assert.equal(decision.type,'swallow-whole',JSON.stringify(decision));
+ const native=dispatchCombatAction(grabbed.snapshot,containmentRequest('inside-swallow',actor.id,target.id),grabbed.snapshot.revision,g,{next:()=>.999});
+ assert.ok(native.route.route==='resolver'&&native.route.result.status==='completed',JSON.stringify(native.route.route==='resolver'?native.route.result.status==='rejected'?native.route.result.issues:native.route.result.status:native.route));
+ assert.equal(native.snapshot.state[0].actionsRemaining,0);
+ assert.equal(native.snapshot.state[0].attacksThisTurn,state[0].attacksThisTurn+1);
+ assert.equal(containedById(native.snapshot.state[1]),actor.id);
+ const escapeG={...g,strike:{...g.strike,turnOwnerId:target.id}};
+ const escaping=dispatchCombatAction(native.snapshot,enemyEscapeRequest('native-interior-escape',target.id),native.snapshot.revision,escapeG,{next:()=>.999});
+ assert.ok(escaping.route.route==='resolver'&&escaping.route.result.status==='completed',JSON.stringify(escaping.route.route==='resolver'?escaping.route.result.status==='rejected'?escaping.route.result.issues:escaping.route.result.status:escaping.route));
+ assert.equal(containedById(escaping.snapshot.state[1]),undefined);
+ const boundary=executeEndTurn(native.snapshot,endTurnRequest('swallowed-turn-end',target.id),{turnOwnerId:target.id,round:1,sizeGeometry:{encounter:scene,tileMap}},native.snapshot.revision,{next:()=>.999});
+ assert.equal(boundary.snapshot.state.find(c=>c.id===target.id)?.currentHp,native.snapshot.state[1].currentHp-6-policy.damage.bonus);
  const result=resolveSwallowWhole(state,actor.id,target.id,g.strike,s=>s)!;
  assert.equal(result.state[0].actionsRemaining,0);
  assert.equal(result.state[0].attacksThisTurn,state[0].attacksThisTurn+1);
@@ -461,6 +477,16 @@ for(const name of ['Warg','Giant Moray Eel']){
  assert.equal(reconcileAquaticBreath(released[1],tileMap).aquaticBreath,undefined);
  const rescuer:Combatant={...target,id:'inside-rescuer',x:5,y:4};
  let corpse=[...carried.map(c=>c.id===holder.id?{...c,defeated:true,currentHp:0}:c),rescuer];
+ const rescueG={...g,strike:{...g.strike,turnOwnerId:rescuer.id}};
+ const armed={...rescuer,actionsRemaining:3,weapons:[{...cut,id:'rescue-blade',weaponCategory:'martial' as const,traits:[],damageType:'slashing' as const}],heldWeaponHands:{'rescue-blade':1}};
+ let rescueSnap=initialCombatantSnapshot(corpse.map(c=>c.id===rescuer.id?armed:c));
+ for(let i=0;i<3;i++){
+  const rescued=dispatchCombatAction(rescueSnap,containmentRequest('paid-rescue-'+i,rescuer.id,inside.id,CUT_FREE),rescueSnap.revision,rescueG,{next:()=>{throw Error('Unexpected rescue roll');}});
+  assert.ok(rescued.route.route==='resolver'&&rescued.route.result.status==='completed',JSON.stringify(rescued.route.route==='resolver'?rescued.route.result.status==='rejected'?rescued.route.result.issues:rescued.route.result.status:rescued.route));
+  rescueSnap=rescued.snapshot;
+  assert.equal(rescueSnap.state.find(c=>c.id===rescuer.id)?.actionsRemaining,2-i);
+ }
+ assert.equal(containedById(rescueSnap.state.find(c=>c.id===inside.id)!),undefined);
  for(let i=0;i<2;i++){corpse=progressContainmentRescue(corpse,inside.id,rescuer.id,g)!;assert.ok(containmentGrant(corpse[1]));}
  corpse=progressContainmentRescue(corpse,inside.id,rescuer.id,g)!;
  assert.equal(containmentGrant(corpse[1]),undefined);

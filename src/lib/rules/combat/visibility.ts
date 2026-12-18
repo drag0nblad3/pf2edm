@@ -199,7 +199,8 @@ export function getTargetVisibilityState(
     return timedConsumableTargetingDC(attacker.conditions,creatureDistanceFt(attacker,target),keenEyesTargetDC(attacker,(check?.dc??0) as 0|5|11),detection==='hidden');
   };
   const hiddenDC=dc('hidden',false),concealedDC=dc('observed',true);
-  if(interiorLine(attacker,target)===true)return {state:'observed',flatCheckDC:0};
+  const internal=interiorLine(attacker,target);
+  if(attacker.id!==target.id&&internal!==undefined)return internal?{state:'observed',flatCheckDC:0}:{state:'hidden',flatCheckDC:hiddenDC,reason:'Separate physical interior'};
   const vision=effectiveRageVision(attacker);
   const motionRange=publishedMotionSenseRange(attacker);
   const motionReaches=motionRange!==undefined&&!checkCreatureLine(attacker,target,tileMap,motionRange).blocked;
