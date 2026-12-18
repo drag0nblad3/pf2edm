@@ -89,6 +89,7 @@ import {MEDICINE_TREATMENT,applyBattleMedicineChange} from './nativeBattleMedici
 import {RECOVER_PENALTY,applyPenaltyRecoveryChange} from './compiledPenaltyInteract';
 import {CONDITION_INTERACT_EFFECT,applyConditionInteractChange} from './conditionInteractRecovery';
 import {ORDINARY_ATHLETICS,applyOrdinaryAthleticsChange} from './ordinaryAthleticsActions';
+import {ORDINARY_TACTICAL,applyOrdinaryTacticalChange} from './ordinaryTacticalActions';
 import { WOLF_KNOCKDOWN } from './packAnimals';
 import {JET_EFFECT,applyJetChange} from './grindylowJet';
 import { TELEPORT_EFFECT, applyTeleportChange } from './astralBlink';
@@ -225,6 +226,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===RECOVER_PENALTY)return applyPenaltyRecoveryChange(state,change,geometry);
   if(change.type===CONDITION_INTERACT_EFFECT)return applyConditionInteractChange(state,change,geometry);
   if(change.type===ORDINARY_ATHLETICS)return applyOrdinaryAthleticsChange(state,change,geometry as import('./atomicStrike').StrikeGeometry|undefined);
+  if(change.type===ORDINARY_TACTICAL)return applyOrdinaryTacticalChange(state,change,geometry as import('./atomicStrike').StrikeGeometry|undefined);
   if(change.type===RADIAL_FOLLOWUP)return applyRadialFollowup(state,change,geometry);
   if(change.type===JET_EFFECT)return applyJetChange(state,change,geometry);
   if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change);

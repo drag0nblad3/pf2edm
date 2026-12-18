@@ -20,7 +20,7 @@ export const demoralizeTraits=(actor:Combatant)=>['concentrate','emotion','fear'
 export function ordinaryDemoralizeEligible(actor:Combatant,target:Combatant){
  const glare=demoralizeHasIntimidatingGlare(actor);
  return actor.id!==target.id&&(actor.side==='enemy')!==(target.side==='enemy')&&!actor.defeated&&!target.defeated&&
-  actor.currentHp>0&&target.currentHp>0&&(Number.isFinite(actor.skills.intimidation)||enemyUnlistedSkillBase(actor,'intimidation')!==undefined)&&Number.isFinite(target.saves.will)&&
+  actor.currentHp>0&&target.currentHp>0&&(Number.isFinite(actor.skills?.intimidation)||(actor.skills!==undefined&&enemyUnlistedSkillBase(actor,'intimidation')!==undefined))&&Number.isFinite(target.saves?.will)&&
   !actor.demoralizedTargetIds?.includes(target.id)&&canDemoralizeWhileRaging(actor)&&
   !combatActionRestrictions(actor,{id:'demoralize',traits:demoralizeTraits(actor)}).length&&
   !actionDisruption(projectCombatConditions(actor),{id:'demoralize',traits:demoralizeTraits(actor)})&&

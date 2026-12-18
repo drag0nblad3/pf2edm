@@ -824,6 +824,34 @@ export function syncEnemyMemoryFromReceipts(
       }
 
       if (ev.type === 'check.degree' || ev.type === 'check.after') {
+        if (actionIdLower === 'basic:recall-knowledge' && data.kind === 'recall-knowledge') {
+          const subjectId = ev.targetIds[0];
+          if (subjectId) {
+            const revealedSave = parseSaveKey(data.revealedWeakSave);
+            if (revealedSave) {
+              next = recordPublicCombatObservation(
+                next,
+                { kind: 'save_outcome', targetId: subjectId, saveType: revealedSave, degree: 'failure', witnessIds: [ev.actorId] },
+                combatants,
+              );
+            }
+            const revealedDmgType = typeof data.revealedDamageType === 'string' ? data.revealedDamageType : undefined;
+            const revealedDmgResp =
+              data.revealedDamageResponse === 'weak' ||
+              data.revealedDamageResponse === 'resisted' ||
+              data.revealedDamageResponse === 'immune'
+                ? data.revealedDamageResponse
+                : undefined;
+            if (revealedDmgType && revealedDmgResp) {
+              next = recordPublicCombatObservation(
+                next,
+                { kind: 'damage_response', targetId: subjectId, damageType: revealedDmgType, response: revealedDmgResp, witnessIds: [ev.actorId] },
+                combatants,
+              );
+            }
+          }
+          continue;
+        }
         if (actionIdLower === 'movement:entry-consequence' && typeof data.square === 'string') {
           next = recordPublicCombatObservation(
             next,

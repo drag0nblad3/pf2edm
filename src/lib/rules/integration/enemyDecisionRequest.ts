@@ -35,6 +35,16 @@ import {heftCrateRequest} from './dockhandHeftCrate';
 import {bosunCommandRequest} from './bosunCommand';
 import {pairedActivityRequest} from './basicCombatActions';
 import {reviewedWolfJaws,wolfKnockdownRequest} from './packAnimals';
+import {
+  demoralizeRequest,
+  feintRequest,
+  takeCoverRequest,
+  hideRequest,
+  prepareAidRequest,
+  recallKnowledgeRequest,
+} from './ordinaryTacticalActions';
+import {ordinaryAthleticsRequest} from './ordinaryAthleticsActions';
+import {battleMedicineRequest} from './nativeBattleMedicine';
 
 export type NativeEnemyThirdActionRequestBuilder = (
   id: string,
@@ -42,7 +52,28 @@ export type NativeEnemyThirdActionRequestBuilder = (
   decision: EnemyDecision,
 ) => ActionRequest | undefined;
 
-const thirdActionRequestBuilders = new Map<EnemyThirdActionKind, NativeEnemyThirdActionRequestBuilder>();
+const thirdActionRequestBuilders = new Map<EnemyThirdActionKind, NativeEnemyThirdActionRequestBuilder>([
+  ['raise-shield', (id, actor) => shieldRequest(id, actor.id)],
+  ['demoralize', (id, actor, d) => (d.targetId ? demoralizeRequest(id, actor.id, d.targetId) : undefined)],
+  ['feint', (id, actor, d) => (d.targetId ? feintRequest(id, actor.id, d.targetId) : undefined)],
+  ['take-cover', (id, actor) => takeCoverRequest(id, actor.id)],
+  ['hide', (id, actor) => hideRequest(id, actor.id)],
+  ['seek', (id, actor) => packSeekRequest(id, actor.id)],
+  ['aid', (id, actor, d) => (d.targetId ? prepareAidRequest(id, actor.id, d.targetId) : undefined)],
+  ['trip', (id, actor, d) => (d.targetId ? ordinaryAthleticsRequest(id, actor.id, d.targetId, 'trip') : undefined)],
+  ['shove', (id, actor, d) => (d.targetId ? ordinaryAthleticsRequest(id, actor.id, d.targetId, 'shove') : undefined)],
+  ['grapple', (id, actor, d) => (d.targetId ? ordinaryAthleticsRequest(id, actor.id, d.targetId, 'grapple') : undefined)],
+  ['disarm', (id, actor, d) => (d.targetId ? ordinaryAthleticsRequest(id, actor.id, d.targetId, 'disarm') : undefined)],
+  ['recall-knowledge', (id, actor, d) => (d.targetId ? recallKnowledgeRequest(id, actor.id, d.targetId) : undefined)],
+  [
+    'battle-medicine',
+    (id, actor, d) => {
+      if (!d.targetId) return undefined;
+      const dc = typeof d.thirdAction?.params?.dc === 'number' ? d.thirdAction.params.dc : 15;
+      return battleMedicineRequest(id, actor.id, d.targetId, dc, false);
+    },
+  ],
+]);
 
 /**
  * Register a universal native ActionRequest builder for an enemy third-action
