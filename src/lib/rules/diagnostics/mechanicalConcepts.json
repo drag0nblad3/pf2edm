@@ -825,7 +825,8 @@
     "testCandidate": "tests/stealth-detection.test.ts",
     "integrationEvidence": [
       "src/lib/rules/combat/conditionState.ts: unseenStateFor delegates to detectionFor",
-      "src/lib/rules/integration/boardMovementActions.ts: observer-specific movement outcome"
+      "src/lib/rules/integration/boardMovementActions.ts: observer-specific movement outcome",
+      "src/lib/rules/integration/specialMovementChecks.ts: source-owned activity exception preserves Hidden through its first movement until native Strike settlement"
     ]
   },
   {
