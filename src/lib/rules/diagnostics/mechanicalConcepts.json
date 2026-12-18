@@ -2576,6 +2576,18 @@
     ]
   },
   {
+    "id": "stance.weapon-counts-as-unarmed",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/earlyClassFeatures.ts",
+      "symbol": "shurikenCountsAsUnarmed"
+    },
+    "testCandidate": "tests/monk-followup-feats.cases.ts",
+    "integrationEvidence": [
+      "src/lib/playerRules.ts: monkFlurryWeaponEligible admits shuriken in Shooting Stars Stance; the stance is a registered class stance action"
+    ]
+  },
+  {
     "id": "strike.press-forced-movement",
     "stage": "integrated",
     "implementation": {

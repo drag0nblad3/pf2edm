@@ -1,3 +1,4 @@
+import {shurikenCountsAsUnarmed} from './earlyClassFeatures';
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
 import {forensicMedicine} from './rules/exploration/medicineFeats';
 import {acquiredClassFeat,type ClassFeatActor} from './playerClassFeatOwnership';
@@ -28,7 +29,8 @@ export function devisedForTarget(actor:Pick<Combatant,'devisedTargetId'|'devised
 /** Monastic Weaponry (feats:YW4FdWgzTwRFneFF): the generic unarmed
  * requirement of Flurry accepts melee monk weapons. Specific stance attack
  * requirements are intentionally not widened by this helper. */
-export function monkFlurryWeaponEligible(actor:Pick<Combatant,'className'|'level'|'feats'>,weapon:WeaponAttack):boolean{
+export function monkFlurryWeaponEligible(actor:Pick<Combatant,'className'|'level'|'feats'>&Partial<Pick<Combatant,'stanceState'>>,weapon:WeaponAttack):boolean{
+ if(shurikenCountsAsUnarmed(actor,weapon))return true;
  if(weapon.isRanged)return false;
  const traits=weapon.traits.map(t=>t.trim().toLowerCase());
  return traits.includes('unarmed')||traits.includes('monk')&&actor.className?.trim().toLowerCase()==='monk'&&

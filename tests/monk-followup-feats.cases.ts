@@ -256,4 +256,17 @@ export function runMonkFollowupCases(f:{base:Combatant;target:Combatant;weapon:W
  assert.ok(fail.route.route==='resolver'&&fail.route.result.status==='completed');
  assert.equal(fail.snapshot.state[0].actionsRemaining,1);
  assert.ok(fail.snapshot.state[0].conditions.some(k=>k.name==='Persistent Damage'&&k.damageType==='poison'));
+ // Shooting Stars Stance: shuriken Flurry of Blows, only in the stance.
+ {
+  const shuriken:WeaponAttack={...weapon,id:'shuriken',name:'Shuriken',group:'dart',traits:['Agile','Monk','Thrown 20'],damageDie:4,damageType:'piercing',isRanged:true,rangeIncrementFt:20,reload:0};
+  const star={...a,feats:[feat('Flurry of Blows',1),feat('Shooting Stars Stance',2)],weapons:[shuriken],heldWeaponHands:{shuriken:1},freeHands:1};
+  const entered=dispatchCombatAction(initialCombatantSnapshot([star,{...enemy,x:3}]),classStanceRequest('stars-enter',star.id,'Shooting Stars Stance'),0,g,{next:()=>0.5});
+  assert.ok(entered.route.route==='resolver'&&entered.route.result.status==='completed',JSON.stringify(entered.route));
+  const flurry=pairedActivityRequest('stars-flurry','flurry-of-blows',star.id,enemy.id,['shuriken','shuriken']);
+  const thrown=dispatchCombatAction(entered.snapshot,flurry,entered.snapshot.revision,g,{next:()=>0.5});
+  assert.ok(thrown.route.route==='resolver'&&thrown.route.result.status==='completed',JSON.stringify(thrown.route));
+  assert.equal(thrown.snapshot.state[0].attacksThisTurn,2);
+  const outside=previewBasicAction(initialCombatantSnapshot([star,{...enemy,x:3}]),flurry,g);
+  assert.ok(outside.route==='resolver'&&!outside.result.allowed,'no shuriken Flurry outside the stance');
+ }
 }
