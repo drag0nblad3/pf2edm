@@ -6,10 +6,10 @@ import type {readSourcePacks} from '../scripts/audit-content-fidelity.mjs';
 import {createRecommendedDraft,buildCharacterSheetFromDraft} from '../src/lib/pf2eBuilderData';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {searchCreatures,instantiateCreature} from '../src/lib/bestiary';
-import {reviewedAtomicDirectSaveSource} from '../src/lib/pf2eRulesCompendium';
+import {reviewedAtomicDirectSaveSource,lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
-import {areaSaveSpellRequest,executeDirectSaveSpell,previewDirectSaveSpell,resumeDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
+import {areaSaveSpellRequest,shapedSaveSpellRequest,executeDirectSaveSpell,previewDirectSaveSpell,resumeDirectSaveSpell} from '../src/lib/rules/integration/atomicSpellSave';
 import type {Combatant,CombatEncounterData,DegreeOfSuccess} from '../src/types/pf2e';
 export function checkPublishedAreaSpells(source:ReturnType<typeof readSourcePacks>,wolf:ReturnType<typeof searchCreatures>[number],expectedDegree:(die:number,modifier:number,dc:number)=>DegreeOfSuccess){
 // Rank-one Breathe Fire: actual prepared source, directional geometry and one
@@ -192,6 +192,53 @@ export function checkPublishedAreaSpells(source:ReturnType<typeof readSourcePack
  }
  console.log('Independent Caustic Blast effective ranks 1–3: exact burst geometry, shared damage, persistent acid on critical failure, no slot cost, forged aim rejection and replay.');
  }
+
+// Spellshapes composed natively with the cast they shape: Widen Spell turns
+// Breathe Fire's 15-foot cone into 20 feet; Nonlethal Spell makes its damage nonlethal.
+{
+ const shapeFeat=(name:string)=>{const f=lookupCompendiumFeat(name)!;return {id:'feat:'+name,name,level:f.l,category:'Class' as const,publishedFeatSourceId:f.sourceId,summary:'',ruleStatus:'automated' as const};};
+ const draft=createRecommendedDraft('Wizard',2);
+ const base=buildCharacterSheetFromDraft({...draft,selectedRank1Spells:['Breathe Fire',...draft.selectedRank1Spells.filter(n=>n!=='Breathe Fire')],attachCompanion:false});
+ const encounter:CombatEncounterData={id:'g-shape',title:'Spellshape',subtitle:'',description:'',severity:'Low',xpReward:0,gridWidth:12,gridHeight:12,terrainTiles:[],pcSpawns:[{x:1,y:1}],ambientLight:'bright',enemies:[
+  instantiateCreature({compendiumId:wolf.id,id:'shape-near',spawnX:2,spawnY:1}),
+  instantiateCreature({compendiumId:wolf.id,id:'shape-far',spawnX:5,spawnY:1})]};
+ const setup=(feats:string[])=>{
+  const actors=initializeCombatants([{...base,feats:[...base.feats,...feats.map(shapeFeat)]}],encounter,[]).map(a=>a.side==='enemy'?{...a,currentHp:1}:a);
+  const caster=actors.find(a=>a.side==='pc')!;
+  const option=buildCastOptions(caster).find(o=>o.kind==='prepared'&&o.spell.name==='Breathe Fire'&&o.defaultRank===1&&!o.bondedRecall)!;
+  const g={encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:caster.id};
+  return {actors,caster,option,g,selection:{actorId:caster.id,optionKey:option.key,rank:1,actionCost:2 as const}};
+ };
+ const tape=()=>{const t=[.025,.025,.025,.5,.5];return {next:()=>t.shift()??.5};};
+ const wide=setup(['Widen Spell']);
+ const plain=areaSaveSpellRequest('g-plain',wide.selection,{x:5,y:1},wide.actors,wide.option.spell,wide.g);
+ const farId=wide.actors.find(a=>a.side==='enemy'&&a.x===5)!.id;
+ assert.ok(plain&&!plain.targetIds.includes(farId),'15-foot cone misses the far wolf');
+ const widened=shapedSaveSpellRequest('g-widen',wide.selection,'widen',{aim:{x:5,y:1},state:wide.actors,spell:wide.option.spell,g:wide.g});
+ assert.ok(widened?.targetIds.includes(farId),'Widen Spell reaches 20 feet '+JSON.stringify(widened?.targetIds));
+ const snap=initialCombatantSnapshot(wide.actors);
+ assert.ok(previewDirectSaveSpell(snap,widened!,wide.g).allowed,JSON.stringify(previewDirectSaveSpell(snap,widened!,wide.g)));
+ const done=executeDirectSaveSpell(snap,widened!,0,wide.g,tape());
+ assert.equal(done.status,'completed',JSON.stringify(done).slice(0,400));
+ assert.equal(done.snapshot.state.find(a=>a.id===wide.caster.id)!.actionsRemaining,0,'shape action plus two-action cast');
+ assert.ok(done.snapshot.receipts[0].changes.some(c=>c.type==='spell.spellshape-debit'));
+ // Without the feat, or with Reach Spell (cones have no range), the shape is refused.
+ const none=setup([]);
+ const unowned=shapedSaveSpellRequest('g-unowned',none.selection,'widen',{aim:{x:5,y:1},state:none.actors,spell:none.option.spell,g:none.g})!;
+ assert.equal(previewDirectSaveSpell(initialCombatantSnapshot(none.actors),unowned,none.g).allowed,false);
+ assert.equal(shapedSaveSpellRequest('g-reach',wide.selection,'reach',{aim:{x:5,y:1},state:wide.actors,spell:wide.option.spell,g:wide.g}),undefined);
+ // Nonlethal Spell: the same cast knocks the wolves out instead of killing them.
+ const soft=setup(['Nonlethal Spell']);
+ const softRequest=shapedSaveSpellRequest('g-nonlethal',soft.selection,'nonlethal',{aim:{x:4,y:1},state:soft.actors,spell:soft.option.spell,g:soft.g})!;
+ const lethalRequest=areaSaveSpellRequest('g-lethal',soft.selection,{x:4,y:1},soft.actors,soft.option.spell,soft.g)!;
+ const softDone=executeDirectSaveSpell(initialCombatantSnapshot(soft.actors),softRequest,0,soft.g,tape());
+ const hardDone=executeDirectSaveSpell(initialCombatantSnapshot(soft.actors),lethalRequest,0,soft.g,tape());
+ assert.equal(softDone.status,'completed',JSON.stringify(softDone).slice(0,400));
+ const near=(r:typeof softDone)=>r.snapshot.state.find(a=>a.side==='enemy'&&a.x===2)!;
+ assert.equal(near(softDone).currentHp,0);
+ assert.notDeepEqual([near(softDone).defeated,near(softDone).conditions.map(c=>c.name).sort()],[near(hardDone).defeated,near(hardDone).conditions.map(c=>c.name).sort()],'nonlethal knockout differs from a lethal kill '+JSON.stringify([near(softDone).conditions,near(hardDone).conditions,near(hardDone).defeated]));
+ console.log('Native spellshapes: Widen Spell area, Nonlethal Spell knockout, shape action debit, refusal without the feat or when the shape changes nothing.');
+}
 
 checkPublishedLineAndHeightenedCone(source,wolf,expectedDegree);
 }

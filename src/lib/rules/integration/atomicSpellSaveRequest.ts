@@ -3,11 +3,17 @@ import type {ActionRequest} from '../core/contracts';
 import type {StrikeGeometry} from './atomicStrike';
 import type {CastExecutionSelection} from './spellCastResources';
 import {planAtomicSaveTargets} from './atomicSpellTargetPlan';
+import {spellshapeKind} from './spellshapes';
 
 export const costs=[1,2,3] as const;
 type Cost=typeof costs[number];
 export const actionId=(cost:Cost,area=false)=>'spell:direct-save:'+(area?'area:':'')+cost;
 export const gustingActionId=(cost:1|2)=>'spell:direct-save:gusting:'+cost;
+/** A spellshape and the cast it shapes, debited together (cost + 1). */
+export const shapedActionId=(cost:Cost,area=false)=>'spell:direct-save:'+(area?'area:':'')+'shaped:'+cost;
+export function spellshapeFor(request:ActionRequest){
+ return costs.some(c=>request.actionId===shapedActionId(c)||request.actionId===shapedActionId(c,true))?spellshapeKind(request.choices?.spellshape):undefined;
+}
 export function gustingChoiceFor(request:ActionRequest):import('./directGustingSpell').GustingChoice|undefined{
  const choices=request.choices;
  if(![gustingActionId(1),gustingActionId(2)].includes(request.actionId)||!choices||
@@ -16,7 +22,7 @@ export function gustingChoiceFor(request:ActionRequest):import('./directGustingS
  return {order:choices.gustingOrder,x:choices.gustingX,y:choices.gustingY};
 }
 
-export const isAreaRequest=(r:ActionRequest)=>costs.some(c=>r.actionId===actionId(c,true));
+export const isAreaRequest=(r:ActionRequest)=>costs.some(c=>r.actionId===actionId(c,true)||r.actionId===shapedActionId(c,true));
 export function targetPlan(state:readonly Combatant[],request:ActionRequest,spell:SpellEntry,g:StrikeGeometry){
  const area=isAreaRequest(request);
  const x=request.choices?.aimX,y=request.choices?.aimY;
@@ -30,7 +36,9 @@ export function selectionFor(request:ActionRequest):CastExecutionSelection|undef
   const actionCost=([1,2] as const).find(c=>gustingActionId(c)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank;
   return actionCost&&typeof key==='string'&&typeof rank==='number'?{actorId:request.actorId,optionKey:key,rank,actionCost}:undefined;
  }
- const area=isAreaRequest(request),actionCost=costs.find(c=>actionId(c,area)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank;
- if(!actionCost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>!(area?['optionKey','rank','aimX','aimY']:['optionKey','rank','bloodMagic']).includes(k))||(area&&!(request.choices?.aimX===undefined&&request.choices?.aimY===undefined)&&(!Number.isSafeInteger(request.choices?.aimX)||!Number.isSafeInteger(request.choices?.aimY)))||(request.choices?.bloodMagic!==undefined&&typeof request.choices.bloodMagic!=='string'))return;
+ const area=isAreaRequest(request),shaped=costs.some(c=>shapedActionId(c,area)===request.actionId);
+ const actionCost=costs.find(c=>(shaped?shapedActionId(c,area):actionId(c,area))===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank;
+ if(shaped&&!spellshapeFor(request))return;
+ if(!actionCost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>!(area?['optionKey','rank','aimX','aimY']:shaped?['optionKey','rank']:['optionKey','rank','bloodMagic']).concat(shaped?['spellshape']:[]).includes(k))||(area&&!(request.choices?.aimX===undefined&&request.choices?.aimY===undefined)&&(!Number.isSafeInteger(request.choices?.aimX)||!Number.isSafeInteger(request.choices?.aimY)))||(request.choices?.bloodMagic!==undefined&&typeof request.choices.bloodMagic!=='string'))return;
  return {actorId:request.actorId,optionKey:key,rank,actionCost};
 }
