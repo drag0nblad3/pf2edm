@@ -1614,7 +1614,7 @@ const openEncounter = {
           dc: 19,
           damageFormula: "2d6",
           damageType: 'cold',
-        } as EnemyAbility,
+        } as unknown as EnemyAbility,
       ],
       weapons: [makeWeapon({ id: 'staff', attackBonus: 7 })],
     });
@@ -1679,14 +1679,14 @@ const openEncounter = {
       skillRanks: { medicine: 2 },
       feats: [
         {
-          id:'battle-medicine',
           name: 'Battle Medicine',
-          summary:'Emergency healing',
-          ruleStatus:'automated',
           level: 1,
           category: 'Skill',
           combatActionKey: 'battle_medicine',
           publishedFeatSourceId: 'feats:wYerMk6F1RZb0Fwt',
+          id: 'feat-battle_medicine-1',
+          summary: 'Battle Medicine',
+          ruleStatus: 'automated',
         },
       ],
       carriedItems: [

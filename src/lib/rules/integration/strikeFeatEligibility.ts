@@ -26,6 +26,13 @@ export function fighterManeuverStrikeAvailable(actor:Combatant,weapon:WeaponAtta
   (id!==BRUTISH_SHOVE||actor.heldWeaponHands?.[weapon.id]===2)&&
   !!actor.feats?.some(f=>f.name.trim().toLowerCase()===name&&f.level<=actor.level);
 }
+/** Sleek Reposition (PC2 fighter L2, feats:Bm8votckjbge54bl): press Strike with a finesse weapon or polearm. */
+export const SLEEK_REPOSITION='feat:sleek-reposition';
+export function sleekRepositionAvailable(actor:Combatant,weapon:WeaponAttack|undefined):boolean{
+ return actor.side==='pc'&&actor.level>=2&&actor.attacksThisTurn>0&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&
+  (weapon.traits.some(t=>t.trim().toLowerCase()==='finesse')||weapon.group==='polearm')&&
+  !!actor.feats?.some(f=>f.name.trim().toLowerCase()==='sleek reposition'&&f.level<=actor.level);
+}
 export const COMBAT_GRAB='feat:combat-grab';
 export function combatGrabAvailable(actor:Combatant,target:Combatant|undefined,weapon:WeaponAttack|undefined):boolean{
  return actor.side==='pc'&&actor.level>=2&&actor.attacksThisTurn>0&&!actor.finisherUsed&&!!weapon&&!weapon.isRanged&&

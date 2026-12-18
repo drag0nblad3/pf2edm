@@ -1,3 +1,4 @@
+import {applyAfterYou} from '../integration/swashbucklerReactions';
 import {championArmorSpecializationResistances} from '../progression/armorSpecialization';
 import {projectOwnedAncestrySize} from '../../ancestryMovement';
 import {warfareExpertiseInitiativeStatistic} from '../integration/commanderWarfareLore';
@@ -81,7 +82,9 @@ export function initializeEncounterWithExploration(
   worldFlags: string[],
   subtierTemplate: 'none' | 'weak' | 'elite' = 'none',
   reviewedInitiativeAuthority: readonly ReviewedInitiativeAuthority[] = [],
-  random?:RandomSource
+  random?:RandomSource,
+  /** Characters who chose After You as initiative was about to be rolled. */
+  afterYouIds:readonly string[]=[]
 ): EncounterInitResult {
   const d20=random?()=>dieRollerFromRandom(random)(20):rollD20;
   const diehardAcquisitions=expectedDiehardAcquisitions(party);
@@ -531,6 +534,7 @@ export function initializeEncounterWithExploration(
   combatants=applyEncounterOracularWarning(combatants,party,explorationLogs);
   combatants=applyAurochsOpeningInitiative(combatants,encounter,tileMap,[...(encounter.lightSources??[]),...extraLightSources],explorationLogs);
 
+  combatants=applyAfterYou(combatants,mobileParty.filter(pc=>afterYouIds.includes(pc.id)).map(pc=>'comb-pc-'+pc.id),explorationLogs);
   combatants=settleOpeningDemoralize(combatants,tileMap,d20,explorationLogs);
   combatants=settleClassInitiative(finalizeEncounterInitiative(deployCavalry(combatants,encounter,tileMap)),{encounter,tileMap},explorationLogs).map(c=>c.firstTurnStarted&&!c.masterCombatantId?grantGrindylowTurnReaction(c,encounter.id):c);
   return { combatants:projectEncounterAquaticPhysiology(refreshEidolonWeaponLinks(mountedDeployment(combatants,party,encounter,tileMap)),party,tileMap), explorationLogs, extraLightSources, initiativeObservations, initiativeSettlements };

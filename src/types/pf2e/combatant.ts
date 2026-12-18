@@ -150,6 +150,8 @@ export interface Combatant {
   devisedTargetId?: string;
   devisedThisTurn?: boolean;
   devisedRound?: number;
+  /** Creature you Devised a Stratagem against on your most recent turn (kept after the roll is used; cleared when your next turn starts). */
+  stratagemTargetId?: string;
   stratagemMode?: 'pending'|'attack'|'skill';
   stratagemUseInt?: boolean;
   playerAttributes?: Record<AttributeKey,number>;

@@ -25,6 +25,7 @@ import {TUNNEL_WALL} from './fighterStances';
 import {tranceActions,bindTranceAction} from './spiritTrance';
 import {repelSource} from './armedDefense';
 import {ownsRecovery,recoveryFormula,applyRecoveryChange,ADMINISTER_AMBIENT,RECOVERY_CHECK,USE_INTERVAL} from './recoveryActions';
+import {REVIVIFYING_MUTAGEN,MUTAGEN_END,ownsRevivifyingMutagen,revivifyingMutagenFormula,applyMutagenEnd} from './revivifyingMutagen';
 import {CONSUME_THRALL} from './dailyOwnedResources';
 import {actionIssues} from './basicCombatActionIssues';
 export {shieldIssues,standIssues,parryIssues,twinParryIssues,conditionTransitionWeapon,actionIssues} from './basicCombatActionIssues';
@@ -122,6 +123,7 @@ import { hasCondition, isShieldBroken } from '../../combatEngine';
 import type { RuleIssue, RuleSource, StateChange } from '../core/contracts';
 import { combatActionRestrictions } from './combatConditionProjection';
 import {SCUTTLE_STEP,applyScuttleChange} from './publishedScuttle';
+import {NO_ESCAPE,applyNoEscapeChange} from './noEscape';
 import {skillFreeActionAvailable} from '../combat/skillActionContributions';
 import {ancestryFlight} from '../combat/ancestryFlight';
 import {spendRoundUse} from './abilityResources';
@@ -159,10 +161,10 @@ export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(
    recipient,
    source
  )=>wornDailyDefinitions.some(d=>d.source.id===source.id)?wornDailyHealingEligible(state,origin,recipient,source.id):source.id===MEDIC?medicEligible(state,origin,recipient):source.id===RESTORATIVE_FAMILIAR?restorativeEligible(state,origin,recipient):origin===recipient&&state.some(a=>a.id===origin&&
-   (source.id===ADMINISTER_AMBIENT?ownsRecovery(a):source.id===WISP_FEED&&resourceSpendEligible(a,source))),
+   (source.id===ADMINISTER_AMBIENT?ownsRecovery(a):source.id===REVIVIFYING_MUTAGEN?ownsRevivifyingMutagen(a):source.id===WISP_FEED&&resourceSpendEligible(a,source))),
  undefined,undefined,(state,origin,_recipient,source,formula)=>source.id===MEDIC?state.find(a=>a.id===origin)!.medicRank+'d8':
  source.id===RESTORATIVE_FAMILIAR?state.find(a=>a.id===origin)!.restorativeFamiliarDice+'d8':source.id===ADMINISTER_AMBIENT?
-   recoveryFormula(state.find(c=>c.id===origin)!):formula);
+   recoveryFormula(state.find(c=>c.id===origin)!):source.id===REVIVIFYING_MUTAGEN?revivifyingMutagenFormula(state.find(c=>c.id===origin)!):formula);
 import {applyFanFeintChange,FAN_FEINT_CHANGE} from './fanDancerFeint';
 import {applyScoutFeintChange,SCOUT_FEINT_CHANGE} from './scoutsCharge';
 export function reviewedWornTimedModifier(g:RetchGeometry){
@@ -197,6 +199,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===WEAPON_PARRY)return applyWeaponParryChange(state,change);
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
   if(change.type===USE_INTERVAL||change.type===RECOVERY_CHECK)return applyRecoveryChange(state,change,id=>registry.action(id),geometry);
+  if(change.type===MUTAGEN_END)return applyMutagenEnd(state,change);
   if(change.type===reviewedOrdinaryHealing.contract.handler.type){
     if(wornDailyDefinitions.some(d=>d.source.id===change.source.id)&&(!geometry||!wornDailyHealingEligible(state,String(change.data.originId),change.entityId,change.source.id,geometry)))throw Error('Worn healing target unavailable');
     const healed=reviewedOrdinaryHealing.mutate([...state],change);
@@ -267,6 +270,10 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration,tiles,board,geometry?.nowSeconds);
   if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone')return applySpecialMovementChange(state,change,geometry?.nowSeconds);
   if(change.type===BALANCE_FALL)return applyBalanceFall(state,change,geometry?.nowSeconds);
+  if(change.type===NO_ESCAPE){
+    if(!board||!tiles)throw Error('Missing No Escape geometry');
+    return applyNoEscapeChange(state,change,{encounter:board,tileMap:tiles,strike:geometry});
+  }
   if(change.type===SCUTTLE_STEP){
     if(!board||!tiles)throw Error('Missing reaction Step geometry');
     return applyScuttleChange(state,change,{encounter:board,tileMap:tiles});

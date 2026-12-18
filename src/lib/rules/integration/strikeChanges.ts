@@ -5,10 +5,15 @@ import {AFFIXED_WEAPON_ACTIVATION,applyAffixedWeaponActivation} from './affixedW
 import {INNER_FIRE_CONTACT,applyInnerFireStrike} from './innerFireContact';
 import {TIGER_PUSH,applyTigerPush} from './tigerSlashPush';
 import {CRITICAL_PUSH,CRITICAL_AXE,applyCriticalFollowupChange} from './criticalSpecializationFollowups';
+import {PRESS_MOVE,applyPressMoveChange} from './strikePressMovement';
+import {AGGRESSIVE_BLOCK,applyAggressiveBlock} from './aggressiveBlock';
 import {MONK_SKILL_PRELUDE,applyMonkPrelude} from './monkSkillPrelude';
 import {grantStumblingOpening,consumeStumblingOpening} from './stumblingStance';
 import {TRICKSTERBANE_COUNTERACT,applyTricksterbaneChange} from './tricksterbaneCounteract';
 import {FAN_BLOCK_PAYMENT,applySweepingFanBlockPayment} from './sweepingFanBlock';
+import {EXPLOIT_BLUNDER_STEP,applyExploitBlunderStep} from './exploitBlunder';
+import {FINISHER_SPENT,FINISHER_AFTERMATH,RETREAT_STEP,applyFinisherSpent,applyFinisherAftermath,applyRetreatStep} from './swashbucklerFinishers';
+import {FLASHY_DODGE_PAYMENT,FLASHY_DODGE_PANACHE,EXTRAVAGANT_PARRY_PANACHE,applyFlashyDodgePayment,applyFlashyDodgePanache,applyExtravagantParryPanache} from './swashbucklerReactions';
 import {consumeCriticalCooperation} from '../imports/archetypeGrants';
 import {spendGrindylowExtraReaction} from './grindylowReaction';
 import {settleMetalContact} from './metalJunctionContact';
@@ -18,6 +23,7 @@ import {payLifelink} from './damageReactionEligibility';
 import {ELBOW_BREAKER_SETTLE,applyElbowBreakerSettlement} from './wrestlerElbowBreaker';
 import {SUPLEX_SETTLE,applySuplexSettlement} from './wrestlerSuplex';
 import {DEATH_PLACEMENT_CHANGE,applyDeathPlacementChange} from './ownedDeathReaction';
+import {YOURE_NEXT_CHANGE,applyYoureNextChange} from './youreNext';
 import {consumeArmedDefense} from './armedDefense';
 import {PLAYER_AMMUNITION_CHANGE,applyPlayerAmmunitionChange} from './playerAmmunition';
 import {STRIKE_CRITICAL_RECHARGE,applyPublishedCriticalRecharge} from './publishedCriticalRecharge';
@@ -79,13 +85,23 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange,
 }
 function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,encounterId?:string,geometry?:StrikeGeometry):Combatant[]{
  if(change.type===FAN_BLOCK_PAYMENT)return applySweepingFanBlockPayment(state,change);
+ if(change.type===EXPLOIT_BLUNDER_STEP){if(!geometry)throw Error('Missing Exploit Blunder geometry');return applyExploitBlunderStep(state,change,geometry);}
+ if(change.type===FINISHER_SPENT)return applyFinisherSpent(state,change);
+ if(change.type===FINISHER_AFTERMATH)return applyFinisherAftermath(state,change);
+ if(change.type===RETREAT_STEP){if(!geometry)throw Error('Missing Retreating Finisher geometry');return applyRetreatStep(state,change,{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});}
+ if(change.type===FLASHY_DODGE_PAYMENT)return applyFlashyDodgePayment(state,change);
+ if(change.type===FLASHY_DODGE_PANACHE)return applyFlashyDodgePanache(state,change);
+ if(change.type===EXTRAVAGANT_PARRY_PANACHE)return applyExtravagantParryPanache(state,change);
  if(change.type===AFFIXED_WEAPON_ACTIVATION){if(!geometry)throw Error('Missing affixed activation geometry');return applyAffixedWeaponActivation(state,change,geometry);}
  if(change.type===TIGER_PUSH){if(!geometry)throw Error('Missing Tiger Slash geometry');return applyTigerPush(state,change,geometry);}
+ if(change.type===AGGRESSIVE_BLOCK){if(!geometry)throw Error('Missing Aggressive Block geometry');return applyAggressiveBlock(state,change,geometry);}
+ if(change.type===PRESS_MOVE){if(!geometry)throw Error('Missing press movement geometry');return applyPressMoveChange(state,change,geometry);}
  if(change.type===CRITICAL_PUSH||change.type===CRITICAL_AXE){if(!geometry)throw Error('Missing critical specialization geometry');return applyCriticalFollowupChange(state,change,geometry);}
  if(change.type===MONK_SKILL_PRELUDE)return applyMonkPrelude(state,change);
  if(change.type===INNER_FIRE_CONTACT){if(!geometry)throw Error('Missing Inner Fire geometry');return applyInnerFireStrike(state,change,geometry);}
  if(change.type===STRIKE_CONTACT_RETALIATION){if(!geometry)throw Error('Missing contact retaliation geometry');return applyStrikeContactRetaliation(state,change,geometry);}
  if(change.type===DEATH_PLACEMENT_CHANGE)return applyDeathPlacementChange(state,change,geometry);
+ if(change.type===YOURE_NEXT_CHANGE){if(!geometry)throw Error("Missing You're Next geometry");return applyYoureNextChange(state,change,geometry.tileMap);}
  if(change.type===RESERVOIR_SPEND)return applyReservoirSpend(state,change);
  if(change.type===STRIKE_AFFLICTION)return applyStrikeAfflictionChange(state,change);
  if(change.type===STRIKE_SAVE_RIDER)return applyStrikeSaveRiderChange(state,change);
@@ -245,7 +261,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  }
  if(change.type==='strike.prepared-aid'){
    if(typeof d.helpedId!=='string')throw Error('Invalid Aid recipient');
-   let outcome;
+   let outcome,bravado;
    if(d.targetId!==undefined){
      const helped=state.find(c=>c.id===d.helpedId),target=state.find(c=>c.id===d.targetId);
      const natural=d.natural;
@@ -253,8 +269,9 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      const plan=planPreparedAid(state,helped,()=>natural);
      if(!plan||plan.aider.id!==change.entityId)throw Error('Invalid Aid source');
      outcome={degree:plan.degree,task:{targetId:target.id,action:'strike'}};
+     bravado=plan.bravado?plan.degree:undefined;
    }
-   const next=settlePreparedAid(state,d.helpedId,change.entityId,undefined,outcome);
+   const next=settlePreparedAid(state,d.helpedId,change.entityId,undefined,outcome,bravado);
    if(!next)throw Error('Prepared Aid unavailable');
    return next;
  }

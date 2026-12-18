@@ -13,16 +13,21 @@ const bindings=[
  {id:'activity:sudden-charge',names:['Sudden Charge']},
  {id:'activity:quick-draw',names:['Quick Draw']},
  {id:'activity:quick-shot',names:['Quick Shot']},
+ {id:'activity:brandishing-draw',names:['Brandishing Draw']},
  {id:'activity:running-reload',names:['Running Reload']},
  {id:'activity:double-slice',names:['Double Slice']},
  {id:'activity:flurry-of-blows',names:['Flurry of Blows']},
  {id:'activity:hunted-shot',names:['Hunted Shot']},
  {id:'activity:twin-takedown',names:['Twin Takedown']},
+ {id:'activity:rebounding-toss',names:['Rebounding Toss']},
  {id:'activity:twin-feint',names:['Twin Feint']},
  {id:'reaction:reactive-strike',names:['Reactive Strike','Attack of Opportunity'],flag:'hasReactiveStrike'},
  {id:'reaction:nimble-dodge',names:['Nimble Dodge'],flag:'hasNimbleDodge'},
  {id:'reaction:shield-block',names:['Shield Block'],flag:'hasShieldBlock'},
  {id:'reaction:reactive-shield',names:['Reactive Shield']},
+ {id:'reaction:divine-grace',names:['Divine Grace']},
+ {id:'reaction:flashy-dodge',names:['Flashy Dodge']},
+ {id:'reaction:charmed-life',names:['Charmed Life']},
 ] as const;
 export type GrantedActionId=typeof bindings[number]['id'];
 type GrantOwner=Pick<Combatant,'id'|'feats'|'hasReactiveStrike'|'hasNimbleDodge'|'hasShieldBlock'>&Partial<Pick<Combatant,'side'|'className'|'level'>>;

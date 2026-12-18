@@ -20,6 +20,7 @@ import {createMaskTransformHandler} from './maskFamiliarAction';
 import {createUtilityHandler,utilityEligible,EXTRA_VIAL} from './minionCommand';
 import {REFILL_RESERVOIR,reservoirRefillIssue} from './strikeAffliction';
 import {recoveryHandler,RECOVERY_CHECK,USE_INTERVAL} from './recoveryActions';
+import {mutagenEndHandler} from './revivifyingMutagen';
 import {createConsecutiveStrideHandler} from './consecutiveStrideActivity';
 import {finalSurgeBinding} from './ownedDoseActivity';
 import {basicCombatContext} from './basicCombatContext';
@@ -68,6 +69,7 @@ import {createSustainTerrainHandler,applyTerrainSustain,TERRAIN_SUSTAIN_CHANGE} 
 import { GOBLIN_SONG, SCAMPER, createSkillDefenseHandler, createScamperHandler } from './ancestryActions';
 import {createFanFeintHandler} from './fanDancerFeint';
 import {createScoutsChargeHandler} from './scoutsCharge';
+import {createUnderhandedAssaultHandler} from './underhandedAssault';
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, createQuickDrawHandler } from './quickDraw';
@@ -103,6 +105,7 @@ import { pairedActivityIds, pairedActionId, createPairedActivityHandler } from '
 import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
 import {createRangedStrikeStart} from './rangedStrikeTrigger';
 import { createStrikeWindows } from './strikeWindows';
+import {retreatStepChoice} from './swashbucklerFinishers';
 import {
   STRIKE,
   EXACTING_STRIKE,
@@ -134,7 +137,7 @@ import type { StateChange } from '../core/contracts';
 import { EffectRegistry } from '../core/effectRegistry';
 import { contributeActionTraits } from '../traits/coreContributions';
 import { combatActionRestrictions } from './combatConditionProjection';
-import { DEVOTED_GUARDIAN, devotedGuardianReady, STEP, STRIDE, LEAP, FLY, SWIM, movementActionIds, movementMode, registry } from './basicCombatRegistry';
+import { DEVOTED_GUARDIAN, devotedGuardianReady, STEP, STRIDE, SNEAK, LEAP, FLY, SWIM, movementActionIds, movementMode, registry } from './basicCombatRegistry';
 import { createAbilitySpendHandler } from './abilityResources';
 import {createConditionTransitionHandler} from './conditionTransitions';
 import {createWeaponReadyHandler} from './weaponReadiness';
@@ -209,6 +212,7 @@ localEffects.register(createConditionTreatmentHandler(geometry));
 localEffects.register(createFirstAidHandler(geometry));
  localEffects.register(recoveryHandler(USE_INTERVAL,geometry?.strike));
  localEffects.register(recoveryHandler(RECOVERY_CHECK,geometry?.strike));
+ localEffects.register(mutagenEndHandler(geometry?.strike));
 localEffects.register(createPoisonTreatmentHandler(geometry));
 localEffects.register(createResuscitateHandler(geometry));
 localEffects.register(createPenaltyRecoveryHandler(geometry));
@@ -327,7 +331,9 @@ localEffects.register({
      weaponId:String(a.facts['strike.weaponId']),
      ...(typeof a.facts['strike.nonlethal']==='boolean'?{nonlethal:a.facts['strike.nonlethal']}:{}) ,
      ...(typeof a.facts['strike.damageTypeChoice']==='string'?{damageTypeChoice:a.facts['strike.damageTypeChoice']}:{}),
-     ...(a.facts['strike.criticalChoice']!==undefined?{criticalChoice:a.facts['strike.criticalChoice']}:{})
+     ...(a.facts['strike.criticalChoice']!==undefined?{criticalChoice:a.facts['strike.criticalChoice']}:{}),
+     ...(retreatStepChoice(a.facts['strike.retreatStep'])?{retreatStep:retreatStepChoice(a.facts['strike.retreatStep'])}:{}),
+     ...(a.facts['strike.pressMove']!==undefined?{pressMove:a.facts['strike.pressMove']}:{})
    },random);
  },
  resume:(state,invocation,continuation,decision,random)=>{
@@ -346,7 +352,9 @@ localEffects.register(createRunningReloadHandler(geometry,mutate,movementHandler
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,true));
 localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,'authored'));
+localEffects.register(createSuddenChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,'defensive'));
 localEffects.register(createScoutsChargeHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
+localEffects.register(createUnderhandedAssaultHandler(geometry,mutate,movementHandler,registry.action(SNEAK)!));
 localEffects.register(createFanFeintHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!));
 localEffects.register(createWingBounceHandler(geometry,mutate,movementHandler,{leap:registry.action(LEAP)!,fly:registry.action(FLY)!}));
 localEffects.register(createConsecutiveStrideHandler(geometry,mutate,movementHandler,registry.action(STRIDE)!,finalSurgeBinding));

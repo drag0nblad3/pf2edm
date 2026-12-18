@@ -21,6 +21,7 @@ import {reservoirRefillDefinition} from './strikeAffliction';
 import {TUNNEL_WALL} from './fighterStances';
 import {tranceActions} from './spiritTrance';
 import {administerDefinition} from './recoveryActions';
+import {revivifyingMutagenDefinition} from './revivifyingMutagen';
 import {repelSource} from './armedDefense';
 import {LONG_JUMP_LEAP,longJumpDefinition} from './runUpJump';
 import {constructFirstAidDefinition} from './constructFirstAid';
@@ -47,9 +48,10 @@ import {staggeringFireDefinition} from './staggeringFire';
 import {elbowBreakerDefinition} from './wrestlerElbowBreaker';
 import {suplexDefinition} from './wrestlerSuplex';
 import {scoutsChargeDefinition} from './scoutsCharge';
-import { suddenChargeDefinition,beastChargeDefinition,authoredChargeDefinition } from './suddenCharge';
+import {underhandedAssaultDefinition} from './underhandedAssault';
+import { suddenChargeDefinition, beastChargeDefinition, authoredChargeDefinition, defensiveAdvanceDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
-import { quickDrawDefinition,quickShotDefinition } from './quickDraw';
+import { quickDrawDefinition,quickShotDefinition,brandishingDrawDefinition } from './quickDraw';
 import {reloadingStrikeDefinition} from './reloadingStrike';
 import {openingMoveDefinitions,openingMoveProfile} from './gunslingerOpeningMove';
 import {thrallActionDefinitions} from './thrallCommands';
@@ -86,7 +88,8 @@ import { dockhandBottleDrawDefinition } from './dockhandBottle';
 import { dockhandSwigDefinition } from './dockhandSwig';
 import { wispFeedDefinition, wispGoDarkDefinition } from './wispAbilities';
 import { pairedActivityIds, pairedActivityDefinition } from './pairedActivities';
-import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE, strikeSource } from './atomicStrike';
+import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE, strikeSource } from './atomicStrike';
+import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER,confidentFinisherSource,unbalancingFinisherSource,retreatingFinisherSource} from './swashbucklerFinishers';
 import { type BoardMoveMode } from './groundMovement';
 import type { Combatant } from '../../../types/pf2e';
 import { cannotAct, hasCondition, isShieldBroken } from '../../combatEngine';
@@ -141,6 +144,7 @@ registry.registerAction(doctorsConditionVisitDefinition);
 registry.registerAction(treatConditionDefinition);
 registry.registerAction(preventativeTreatmentDefinition);
 registry.registerAction(administerDefinition);
+registry.registerAction(revivifyingMutagenDefinition);
 registry.registerAction(firstAidDefinition);
 registry.registerAction(treatPoisonDefinition);
 registry.registerAction(resuscitateDefinition);
@@ -175,6 +179,14 @@ export const twinParrySource={id:'feats:Y8LHfkzGyOhPlUou',kind:'feat',name:'Twin
 registry.registerAction({id:TWIN_PARRY,source:twinParrySource,automation:'automated',traits:{action:[]},
  costs:[{id:TWIN_PARRY+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
  effects:[conditionTransition(TWIN_PARRY+':benefit',{operation:'apply',name:'Twin Parry',rounds:1})]});
+export const EXTRAVAGANT_PARRY='feat:extravagant-parry';
+export const extravagantParrySource={id:'feats:WcY7H7mRiK2VDquV',kind:'feat',name:'Extravagant Parry'} as const;
+registry.registerAction({id:EXTRAVAGANT_PARRY,source:extravagantParrySource,automation:'automated',traits:{action:[{id:'swashbuckler'}]},
+ costs:[{id:EXTRAVAGANT_PARRY+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
+ effects:[conditionTransition(EXTRAVAGANT_PARRY+':benefit',{operation:'apply',name:'Extravagant Parry',rounds:1})]});
+export function extravagantParryRequest(id:string,actorId:string):ActionRequest{
+ return {id,actorId,actionId:EXTRAVAGANT_PARRY,targetIds:[]};
+}
 export function twinParryRequest(id:string,actorId:string):ActionRequest{
  return {id,actorId,actionId:TWIN_PARRY,targetIds:[]};
 }
@@ -202,7 +214,7 @@ registry.registerAction({id:UNITED_ASSAULT,source:{id:UNITED_ASSAULT,kind:'feat'
  costs:[{id:UNITED_ASSAULT+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:UNITED_ASSAULT+':resolve',type:'strike.resolve',data:{}}]});
  registry.registerAction({id:COMBAT_ASSESSMENT,source:{id:COMBAT_ASSESSMENT,kind:'feat',name:'Combat Assessment'},automation:'automated',traits:{action:[{id:'attack'}]},
  costs:[{id:COMBAT_ASSESSMENT+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:COMBAT_ASSESSMENT+':resolve',type:'strike.resolve',data:{}}]});
- for(const [id,name] of [[BRUTISH_SHOVE,'Brutish Shove'],[DRAGGING_STRIKE,'Dragging Strike']] as const)
+ for(const [id,name] of [[BRUTISH_SHOVE,'Brutish Shove'],[DRAGGING_STRIKE,'Dragging Strike'],[SLEEK_REPOSITION,'Sleek Reposition']] as const)
   registry.registerAction({id,source:{id,kind:'feat',name},automation:'automated',traits:{action:[{id:'attack'},{id:'press'}]},
    costs:[{id:id+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:id+':resolve',type:'strike.resolve',data:{}}]});
  registry.registerAction({id:COMBAT_GRAB,source:{id:COMBAT_GRAB,kind:'feat',name:'Combat Grab'},automation:'automated',traits:{action:[{id:'attack'},{id:'press'}]},
@@ -220,6 +232,10 @@ registry.registerAction({id:INTIMIDATING_STRIKE,source:{id:'feats:lkcM4V3VDAtjlR
 registry.registerAction({id:SNAGGING_STRIKE,source:{id:'feats:mWCiu9Hl1WxajSLa',kind:'feat',name:'Snagging Strike'},automation:'automated',traits:{action:[{id:'attack'}]},
  costs:[{id:SNAGGING_STRIKE+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
  effects:[{id:SNAGGING_STRIKE+':resolve',type:'strike.resolve',data:{}}]});
+for(const [id,source] of [[CONFIDENT_FINISHER,confidentFinisherSource],[UNBALANCING_FINISHER,unbalancingFinisherSource],[RETREATING_FINISHER,retreatingFinisherSource]] as const)
+ registry.registerAction({id,source,automation:'automated',traits:{action:[{id:'attack'},{id:'finisher'},{id:'swashbuckler'}]},
+  costs:[{id:id+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
+  effects:[{id:id+':resolve',type:'strike.resolve',data:{}}]});
 registry.registerAction({id:LUNGE_STRIKE,source:{id:'feats:rTkr1EqpAN6YtnAh',kind:'feat',name:'Lunge (Strike)'},automation:'automated',traits:{action:[{id:'attack'}]},
  costs:[{id:LUNGE_STRIKE+':action',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},
  effects:[{id:LUNGE_STRIKE+':resolve',type:'strike.resolve',data:{}}]});
@@ -233,6 +249,7 @@ registry.registerAction(flingMagicDefinition);
 registry.registerAction(drinkChaliceDefinition);
 registry.registerAction(quickDrawDefinition);
 registry.registerAction(quickShotDefinition);
+registry.registerAction(brandishingDrawDefinition);
 registry.registerAction(reloadingStrikeDefinition);
 registry.registerAction(circleOfSpiritsDefinition);
 registry.registerAction(overdriveDefinition);
@@ -245,8 +262,10 @@ for(const definition of commanderTacticDefinitions)registry.registerAction(defin
 registry.registerAction(runningReloadDefinition);
 registry.registerAction(suddenChargeDefinition);
 registry.registerAction(authoredChargeDefinition);
+registry.registerAction(defensiveAdvanceDefinition);
 registry.registerAction(beastChargeDefinition);
 registry.registerAction(scoutsChargeDefinition);
+registry.registerAction(underhandedAssaultDefinition);
 registry.registerAction(fanFeintDefinition);
 registry.registerAction(wingBounceDefinition);
 registry.registerAction(suplexDefinition);

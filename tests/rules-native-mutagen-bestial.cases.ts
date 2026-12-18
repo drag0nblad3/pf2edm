@@ -59,3 +59,32 @@ for(const [id,level,bonus,seconds,dice,clawDie,jawsDie] of [
  assert.equal(canApplyBestialMutagen({...owner,weapons:[{...fist,potency:undefined}]}),false);
 }
 console.log('Bestial: four source tiers, fixed claw/jaws, typed unarmed bonus, specialization, drawbacks, expiry and unverified-source rejection');
+import {geometry as turnGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {revivifyingMutagenRequest} from '../src/lib/rules/integration/revivifyingMutagen';
+import {activeReviewedMutagens} from '../src/lib/rules/integration/reviewedMutagenLifecycle';
+{
+ const source=lookupEquipment('equipment:IQK9N2mEOyAj3iWU')!;
+ const item:ConsumableItem={id:'bestial-dose',name:source.n,equipmentSourceId:source.id,category:'elixir',quantity:1,usedThisSession:0};
+ const rank=getClassWeaponRank('Fighter',5,'unarmed','brawling',undefined),str=3;
+ const fist:WeaponAttack={id:'ordinary-unarmed',name:'Ordinary fist',group:'brawling',weaponCategory:'unarmed',attackAttribute:'str',attackBonus:str+5+rank+2,potency:2,striking:3,damageDice:4,damageDie:4,damageBonus:str+getWeaponSpecializationBonus('Fighter',5,rank),damageType:'bludgeoning',propertyRunes:[],isRanged:false,reachFt:5,reload:0,traits:['unarmed','agile','finesse']};
+ const feat={id:'feats:2rJP5TqvfazNeNmY',name:'Revivifying Mutagen',level:2,category:'Class'} as unknown as NonNullable<Combatant['feats']>[number];
+ const owner:Combatant={...hero,level:5,className:'Fighter',size:'Medium',playerAttributes:{str,dex:2,con:1,int:0,wis:0,cha:0},skills:{athletics:6,acrobatics:6,stealth:6},saves:{fortitude:5,reflex:5,will:5},currentHp:10,maxHp:60,feats:[feat],conditions:[],weapons:[fist],consumables:[item],heldWeaponHands:{},heldItemHands:{dose:1},carriedItems:[{id:'dose',name:item.name,hands:1,drawAllowed:true,consumableId:item.id}],freeHands:1};
+ const g={...defensiveGeometry.strike!,turnOwnerId:owner.id,nowSeconds:120};
+ const applied=routeNativeHealingConsumable(initialCombatantSnapshot([owner]),'bestial:revivify',owner.id,item.id,g,{next:()=>{throw Error('Uncontested mutagen rolled');}});
+ if(applied.kind!=='native'||applied.result.status!=='completed')throw Error('Mutagen activation failed '+JSON.stringify(applied).slice(0,600));
+ const mutated=applied.result.snapshot.state[0];
+ assert.equal(activeReviewedMutagens(mutated.conditions).length,1);
+ const fixture={...turnGeometry,strike:{...turnGeometry.strike!,turnOwnerId:owner.id,nowSeconds:120}};
+ const rolls=[0.99,0.0];let k=0;
+ const revived=dispatchCombatAction(initialCombatantSnapshot([mutated]),revivifyingMutagenRequest('revivify',owner.id),0,fixture,{next:()=>rolls[k++%rolls.length]});
+ assert.ok(revived.route.route==='resolver'&&revived.route.result.status==='completed',JSON.stringify(revived.route));
+ const after=revived.snapshot.state[0];
+ assert.equal(after.currentHp,10+6+1,'level 5 = 2d6 healing, rolled 6 and 1');
+ assert.equal(after.actionsRemaining,mutated.actionsRemaining-1);
+ assert.equal(activeReviewedMutagens(after.conditions).length,0,'the mutagen duration ends');
+ const again=dispatchCombatAction(initialCombatantSnapshot([after]),revivifyingMutagenRequest('revivify-2',owner.id),0,fixture,{next:()=>0.5});
+ assert.equal(again.snapshot.revision,0,'no active mutagen: refused');
+ const noFeat=dispatchCombatAction(initialCombatantSnapshot([{...mutated,feats:[]}]),revivifyingMutagenRequest('revivify-3',owner.id),0,fixture,{next:()=>0.5});
+ assert.equal(noFeat.snapshot.revision,0,'without the feat: refused');
+}
+console.log('Revivifying Mutagen: heals 1d6 per 2 levels, ends the mutagen, refused without a mutagen or the feat');

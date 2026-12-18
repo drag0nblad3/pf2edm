@@ -9,7 +9,7 @@
  * - basic:recall-knowledge (secret check revealing defenses ONLY on success/crit)
  */
 import type { Combatant, DegreeOfSuccess, SaveKey, SkillKey } from '../../../types/pf2e';
-import type { ActionDefinition, ActionRequest, RuleEvent, StateChange } from '../core/contracts';
+import type { ActionDefinition, ActionRequest, Json, RuleEvent, StateChange } from '../core/contracts';
 import type { EffectHandler, EffectInvocation } from '../core/effectRegistry';
 import { equalJson, isJson } from '../core/predicates';
 import type { StrikeGeometry } from './atomicStrike';
@@ -17,20 +17,34 @@ import { enemyUnlistedSkillBase } from '../combat/actorAttributes';
 import { cannotAct, hasCondition, unseenStateFor } from '../combat/conditionState';
 import { creatureDistanceFt, withinCreatureReach } from '../combat/gridGeometry';
 import { meleeReachFt } from '../combat/sizeEffects';
-import { resolveCombatSkillCheck, resolveTargetedCombatSkillCheck } from '../combat/statistics';
+import { resolveCombatSkillCheck } from '../combat/statistics';
 import { checkCreatureLine } from '../combat/visibility';
 import { combatActionRestrictions, tacticalSkillAction } from './combatConditionProjection';
 import { settleCombatConditionGrants } from './combatConditionGrants';
 import {
   ordinaryDemoralizeTarget,
-  resolveDemoralizeCheck,
-  settleDemoralize,
 } from './combatDemoralize';
 import { encounterHideShelter, hideObservers, resolveCombatHide, nativeHideAvailable } from './combatHide';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import { combatReactionEligible } from './combatReactionDebit';
 import { canTakeCoverForCrossbow } from './equipmentActionPlan';
-import { recordBasicFeint } from './feintAttackEffects';
+import {
+  planSocialCheck,
+  readSocialChoice,
+  settleSocialCheck,
+  socialDegree,
+  socialFortuneOptions,
+  socialLabel,
+  socialTotal,
+  type SocialChoice,
+  type SocialFortune,
+  type SocialKind,
+  type SocialPlan,
+} from './nativeSocialChecks';
+import { selectAncestryLuckRoll } from '../../ancestryReactions';
+import { AID_ASSURANCE_SKILLS } from './preparedAid';
+import { assuranceResult } from '../exploration/medicineFeats';
+import { effectiveCombatSkillRank } from './temporaryMutagenSkills';
 import { combatEffectClock } from './reviewedAuraBoundary';
 import { hasScopedEffect, refreshScopedEffect } from '../effects/sourceScopedEffects';
 import { checkedDie, dieRollerFromRandom, evaluateCheckDegree } from '../resolution/checks';
@@ -42,10 +56,13 @@ export const TAKE_COVER = 'basic:take-cover';
 export const HIDE = 'basic:hide';
 export const PREPARE_AID = 'basic:aid';
 export const RECALL_KNOWLEDGE = 'basic:recall-knowledge';
+export const ONE_FOR_ALL = 'feat:one-for-all';
+export const ENJOY_THE_SHOW = 'feat:enjoy-the-show';
 
 export type OrdinaryTacticalKind =
   | 'demoralize'
   | 'feint'
+  | 'enjoy-the-show'
   | 'take-cover'
   | 'hide'
   | 'aid'
@@ -92,6 +109,29 @@ export const ordinaryTacticalDefinitions: ActionDefinition[] = [
     effects: [{ id: PREPARE_AID + ':effect', type: ORDINARY_TACTICAL, data: { kind: 'aid' } }],
   },
   {
+    // Enjoy the Show (Player Core 2 swashbuckler L2): Perform at one creature
+    // within 30 feet; Performance vs its Will DC, with bravado.
+    id: ENJOY_THE_SHOW,
+    source: { id: 'feats:Igt8Ml5YIdxueMlF', kind: 'feat', name: 'Enjoy the Show' },
+    automation: 'automated',
+    traits: { action: [{ id: 'auditory' }, { id: 'concentrate' }, { id: 'linguistic' }] },
+    costs: [{ id: ENJOY_THE_SHOW + ':cost', resource: 'actions', amount: 1 }],
+    target: { kind: 'creature', min: 1, max: 1 },
+    effects: [{ id: ENJOY_THE_SHOW + ':effect', type: ORDINARY_TACTICAL, data: { kind: 'enjoy-the-show' } }],
+  },
+  {
+    // One for All (Player Core 2 swashbuckler L1): designate an ally within
+    // 30 feet; this counts as preparing to Aid it, and the Aid may use Diplomacy
+    // with the bravado trait (preparedAid.ts).
+    id: ONE_FOR_ALL,
+    source: { id: 'feats:bCizH4ByTwbLcYA1', kind: 'feat', name: 'One for All' },
+    automation: 'automated',
+    traits: { action: [{ id: 'auditory' }, { id: 'concentrate' }, { id: 'emotion' }, { id: 'linguistic' }, { id: 'mental' }] },
+    costs: [{ id: ONE_FOR_ALL + ':cost', resource: 'actions', amount: 1 }],
+    target: { kind: 'creature', min: 1, max: 1 },
+    effects: [{ id: ONE_FOR_ALL + ':effect', type: ORDINARY_TACTICAL, data: { kind: 'aid', oneForAll: true } }],
+  },
+  {
     id: RECALL_KNOWLEDGE,
     source: { id: RECALL_KNOWLEDGE, kind: 'basic', name: 'Recall Knowledge' },
     automation: 'automated',
@@ -104,11 +144,12 @@ export const ordinaryTacticalDefinitions: ActionDefinition[] = [
 
 export const ordinaryTacticalIds = ordinaryTacticalDefinitions.map((d) => d.id);
 
-export function demoralizeRequest(id: string, actorId: string, targetId: string): ActionRequest {
-  return { id, actorId, actionId: DEMORALIZE, targetIds: [targetId] };
+const socialChoices = (choice?: SocialChoice) => (choice && Object.keys(choice).length ? { choices: { social: { ...choice } } } : {});
+export function demoralizeRequest(id: string, actorId: string, targetId: string, choice?: SocialChoice): ActionRequest {
+  return { id, actorId, actionId: DEMORALIZE, targetIds: [targetId], ...socialChoices(choice) };
 }
-export function feintRequest(id: string, actorId: string, targetId: string): ActionRequest {
-  return { id, actorId, actionId: FEINT, targetIds: [targetId] };
+export function feintRequest(id: string, actorId: string, targetId: string, choice?: SocialChoice): ActionRequest {
+  return { id, actorId, actionId: FEINT, targetIds: [targetId], ...socialChoices(choice) };
 }
 export function takeCoverRequest(id: string, actorId: string): ActionRequest {
   return { id, actorId, actionId: TAKE_COVER, targetIds: [] };
@@ -116,8 +157,41 @@ export function takeCoverRequest(id: string, actorId: string): ActionRequest {
 export function hideRequest(id: string, actorId: string): ActionRequest {
   return { id, actorId, actionId: HIDE, targetIds: [] };
 }
-export function prepareAidRequest(id: string, actorId: string, allyId: string): ActionRequest {
-  return { id, actorId, actionId: PREPARE_AID, targetIds: [allyId] };
+export function prepareAidRequest(id: string, actorId: string, allyId: string, assuranceSkill?: SkillKey): ActionRequest {
+  return { id, actorId, actionId: PREPARE_AID, targetIds: [allyId], ...(assuranceSkill ? { choices: { aidAssurance: assuranceSkill } } : {}) };
+}
+export function oneForAllRequest(id: string, actorId: string, allyId: string): ActionRequest {
+  return { id, actorId, actionId: ONE_FOR_ALL, targetIds: [allyId] };
+}
+export function enjoyTheShowRequest(id: string, actorId: string, targetId: string, assured = false): ActionRequest {
+  return { id, actorId, actionId: ENJOY_THE_SHOW, targetIds: [targetId], ...(assured ? { choices: { social: { assured: true } } } : {}) };
+}
+const isSocial = (k: OrdinaryTacticalKind): k is SocialKind => k === 'demoralize' || k === 'feint' || k === 'enjoy-the-show';
+export function ownsEnjoyTheShow(actor: Combatant): boolean {
+  return actor.side === 'pc' && !actor.masterCombatantId && !!actor.feats?.some((f) => f.category === 'Class' && f.level <= actor.level && f.name.trim().toLowerCase() === 'enjoy the show');
+}
+/** A foe within 30 feet that can hear and understand you. */
+export function ordinaryEnjoyTheShowAvailable(state: readonly Combatant[], actorId: string, targetId: string, g?: StrikeGeometry): boolean {
+  const actor = state.find((c) => c.id === actorId);
+  const target = state.find((c) => c.id === targetId);
+  if (!commonActorReady(actor, g) || !target || target.defeated || target.currentHp <= 0 || !ownsEnjoyTheShow(actor)) return false;
+  if (!isOppositeSide(actor, target) || !Number.isFinite(target.saves?.will) || hasCondition(target, 'Deafened')) return false;
+  if (combatActionRestrictions(actor, { id: ENJOY_THE_SHOW, traits: ['auditory', 'concentrate', 'linguistic'] }).length) return false;
+  if (!actor.languages?.some((l) => target.languages?.some((t) => t.trim().toLowerCase() === l.trim().toLowerCase()))) return false;
+  return creatureDistanceFt(actor, target) <= 30 && !checkCreatureLine(actor, target, g!.tileMap, 30).blocked;
+}
+function socialAvailable(state: readonly Combatant[], kind: SocialKind, actorId: string, targetId: string, g: StrikeGeometry): boolean {
+  return kind === 'demoralize' ? ordinaryDemoralizeAvailable(state, actorId, targetId, g) : kind === 'feint' ? ordinaryFeintAvailable(state, actorId, targetId, g) : ordinaryEnjoyTheShowAvailable(state, actorId, targetId, g);
+}
+export function ownsOneForAll(actor: Combatant): boolean {
+  return actor.side === 'pc' && !actor.masterCombatantId && !!actor.feats?.some((f) => f.category === 'Class' && f.level <= actor.level && f.name.trim().toLowerCase() === 'one for all');
+}
+/** Assurance Aid is limited to the skills the reaction already supports. */
+function aidAssuranceChoice(actor: Combatant, raw: unknown): SkillKey | undefined | false {
+  if (raw === undefined) return undefined;
+  const skill = AID_ASSURANCE_SKILLS.find((k) => k === raw);
+  if (!skill) return false;
+  return assuranceResult(actor, skill, actor.level, effectiveCombatSkillRank(actor, skill) ?? 0) === undefined ? false : skill;
 }
 export function recallKnowledgeRequest(id: string, actorId: string, targetId: string): ActionRequest {
   return { id, actorId, actionId: RECALL_KNOWLEDGE, targetIds: [targetId] };
@@ -313,7 +387,7 @@ export function applyOrdinaryTacticalChange(
 ): Combatant[] {
   const data = change.data;
   const kind = data.kind as OrdinaryTacticalKind;
-  const definition = ordinaryTacticalDefinitions.find((d) => d.id === 'basic:' + kind);
+  const definition = ordinaryTacticalDefinitions.find((d) => d.effects[0].data.kind === kind && isJson(change.source) && isJson(d.source) && equalJson(d.source, change.source));
   if (
     !definition ||
     !g ||
@@ -327,34 +401,29 @@ export function applyOrdinaryTacticalChange(
   if (!actor) throw Error('Missing tactical action actor');
 
   switch (kind) {
-    case 'demoralize': {
-      const targetId = typeof data.targetId === 'string' ? data.targetId : undefined;
-      const natural = data.natural;
-      if (!targetId || typeof natural !== 'number' || !Number.isInteger(natural) || natural < 1 || natural > 20) {
-        throw Error('Invalid Demoralize receipt');
-      }
-      if (!ordinaryDemoralizeAvailable(state, actor.id, targetId, g)) {
-        throw Error('Demoralize eligibility changed');
-      }
-      return settleDemoralize(state, actor.id, targetId, natural, change.id).state;
-    }
+    case 'demoralize':
+    case 'enjoy-the-show':
     case 'feint': {
       const targetId = typeof data.targetId === 'string' ? data.targetId : undefined;
+      const target = targetId ? state.find((c) => c.id === targetId) : undefined;
+      const choice = readSocialChoice(data.choice);
       const natural = data.natural;
-      if (!targetId || typeof natural !== 'number' || !Number.isInteger(natural) || natural < 1 || natural > 20) {
-        throw Error('Invalid Feint receipt');
+      const fortune = data.fortune;
+      if (!target || !choice || (fortune !== undefined && !validFortune(fortune))) throw Error('Invalid ' + kind + ' receipt');
+      const available = socialAvailable(state, kind, actor.id, target.id, g);
+      const recordedAid = data.aid as { aiderId?: unknown; natural?: unknown } | undefined;
+      const plan = available ? planSocialCheck(state, actor, target, kind, choice, g, recordedAidDie(recordedAid?.natural)) : undefined;
+      if (!plan || !sameAid(plan, data.aid)) throw Error(kind + ' eligibility changed');
+      if (plan.fixed ? natural !== null : typeof natural !== 'number' || !Number.isInteger(natural) || natural < 1 || natural > 20) {
+        throw Error('Invalid ' + kind + ' die');
       }
-      if (!ordinaryFeintAvailable(state, actor.id, targetId, g)) {
-        throw Error('Feint eligibility changed');
+      const n = plan.fixed ? 10 : (natural as number);
+      const degree = socialDegree(plan, n);
+      if (degree !== data.degree || plan.dc !== data.dc || socialTotal(plan, n) !== data.total) throw Error(kind + ' check evidence mismatch');
+      if (fortune !== undefined && (plan.fixed || (fortune === 'hero-point' ? !(plan.actor.heroPoints > 0) : !socialFortuneOptions(plan, 'failure').includes(fortune as SocialFortune)))) {
+        throw Error('Fortune unavailable');
       }
-      const target = state.find((c) => c.id === targetId)!;
-      const mod = resolveTargetedCombatSkillCheck(actor, 'deception', target, 'basic:feint', [], combatEffectClock(state, g)).total;
-      const dc = 10 + target.perception;
-      const degree = evaluateCheckDegree(natural, natural + mod, dc);
-      if (degree !== data.degree || dc !== data.dc || natural + mod !== data.total) {
-        throw Error('Feint check evidence mismatch');
-      }
-      return state.map((c) => (c.id === actor.id ? recordBasicFeint(c, target.id, degree) : c));
+      return settleSocialCheck(state, plan, degree, change.id, fortune as SocialFortune | undefined, g.nowSeconds, g.turnOwnerId);
     }
     case 'take-cover': {
       if (!ordinaryTakeCoverAvailable(state, actor.id, g)) {
@@ -388,7 +457,21 @@ export function applyOrdinaryTacticalChange(
       if (!targetId || !ordinaryPrepareAidAvailable(state, actor.id, targetId, g)) {
         throw Error('Aid eligibility changed');
       }
-      return state.map((c) => (c.id === actor.id ? { ...c, preparedAidForId: targetId } : c));
+      const oneForAll = data.oneForAll === true;
+      const assured = oneForAll ? undefined : aidAssuranceChoice(actor, data.assuranceSkill);
+      if (assured === false || (oneForAll && !ownsOneForAll(actor))) throw Error('Invalid Aid preparation');
+      return state.map((c) =>
+        c.id !== actor.id
+          ? c
+          : {
+              ...c,
+              preparedAidForId: targetId,
+              preparedAidAssuranceSkill: assured,
+              conditions: oneForAll
+                ? [...c.conditions.filter((k) => k.name !== 'One for All'), { name: 'One for All', vsId: targetId, sourceId: c.id, expiresOnId: c.id, expiresAt: 'start', durationRounds: 1 }]
+                : c.conditions,
+            },
+      );
     }
     case 'recall-knowledge': {
       const targetId = typeof data.targetId === 'string' ? data.targetId : undefined;
@@ -423,6 +506,81 @@ export function applyOrdinaryTacticalChange(
   }
 }
 
+function validFortune(v: unknown): boolean {
+  return v === 'hero-point' || v === 'Halfling Luck' || v === "Cat's Luck";
+}
+function socialPlanFor(state: readonly Combatant[], c: EffectInvocation['action']['context'], kind: SocialKind, actor: Combatant, target: Combatant, g: StrikeGeometry, aidRoll?: () => number) {
+  const choice = readSocialChoice(c.facts['social.choice']);
+  return choice ? planSocialCheck(state, actor, target, kind, choice, g, aidRoll) : undefined;
+}
+/** Replays a recorded prepared Aid die; null means no die was rolled. */
+export function recordedAidDie(n: unknown): () => number {
+  return () => {
+    if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > 20) throw Error('Missing prepared Aid die');
+    return n;
+  };
+}
+const aidRecord = (plan: SocialPlan): Record<string, Json> => (plan.aid ? { aid: { aiderId: plan.aid.aiderId, natural: plan.aid.natural } } : {});
+function sameAid(plan: SocialPlan, recorded: unknown): boolean {
+  const r = recorded as { aiderId?: unknown } | undefined;
+  return plan.aid ? r?.aiderId === plan.aid.aiderId : recorded === undefined;
+}
+function socialEvent(i: EffectInvocation, plan: SocialPlan, natural: number | null, suffix: string, window: boolean): RuleEvent {
+  const c = i.action.context;
+  const n = natural ?? 10;
+  const degree = socialDegree(plan, n);
+  return {
+    id: i.occurrenceId + suffix,
+    transactionId: c.instance!.rootId,
+    actorId: plan.actor.id,
+    actionId: c.actionId,
+    targetIds: [plan.target.id],
+    instance: c.instance,
+    type: window ? 'check.after' : 'check.degree',
+    data: {
+      kind: window ? plan.kind + '-roll' : plan.kind,
+      ...(window ? { window: 'hero' } : {}),
+      skill: plan.skill,
+      label: socialLabel(plan),
+      natural,
+      total: socialTotal(plan, n),
+      dc: plan.dc,
+      degree,
+      ...(plan.kind === 'demoralize' ? { frightened: degree === 'criticalSuccess' ? 2 : degree === 'success' ? 1 : 0 } : {}),
+      ...(plan.choice.assured ? { assured: true } : {}),
+      ...(plan.choice.overextend ? { overextend: true } : {}),
+      ...(plan.aid ? { aidValue: plan.aid.value } : {}),
+    },
+  };
+}
+function socialResult(i: EffectInvocation, plan: SocialPlan, natural: number | null, fortune: SocialFortune | undefined) {
+  const n = natural ?? 10;
+  const event = socialEvent(i, plan, natural, fortune ? ':reroll' : ':result', false);
+  const source = i.action.definition.source;
+  return {
+    status: 'continue' as const,
+    changes: [{
+      id: i.occurrenceId + ':settle',
+      type: ORDINARY_TACTICAL,
+      entityId: plan.actor.id,
+      source,
+      data: {
+        kind: plan.kind,
+        targetId: plan.target.id,
+        natural,
+        total: socialTotal(plan, n),
+        dc: plan.dc,
+        degree: socialDegree(plan, n),
+        choice: { ...plan.choice },
+        ...(fortune ? { fortune } : {}),
+        ...aidRecord(plan),
+      },
+    }],
+    events: [event],
+    trace: [{ phase: 'effect' as const, ruleId: i.action.definition.id, outcome: 'applied' as const, detail: `${socialLabel(plan)} ${socialTotal(plan, n)} vs DC ${plan.dc} (${socialDegree(plan, n)})`, source }],
+  };
+}
+
 export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<Combatant[]> {
   function read(state: readonly Combatant[], i: EffectInvocation) {
     const c = i.action.context;
@@ -442,10 +600,8 @@ export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<
     const kind = d.effects[0].data.kind as OrdinaryTacticalKind;
     const targetId = c.targetIds[0];
     const ok =
-      kind === 'demoralize'
-        ? Boolean(targetId && ordinaryDemoralizeAvailable(state, c.actorId, targetId, g))
-        : kind === 'feint'
-          ? Boolean(targetId && ordinaryFeintAvailable(state, c.actorId, targetId, g))
+      kind === 'demoralize' || kind === 'feint' || kind === 'enjoy-the-show'
+        ? Boolean(targetId && socialAvailable(state, kind, c.actorId, targetId, g))
           : kind === 'take-cover'
             ? ordinaryTakeCoverAvailable(state, c.actorId, g)
             : kind === 'hide'
@@ -456,6 +612,8 @@ export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<
     if (!ok) return undefined;
     const actor = state.find((u) => u.id === c.actorId)!;
     const target = targetId ? state.find((u) => u.id === targetId) : undefined;
+    if (isSocial(kind) && (!target || !socialPlanFor(state, c, kind, actor, target, g))) return undefined;
+    if (kind === 'aid' && (d.id === ONE_FOR_ALL ? !ownsOneForAll(actor) || c.facts['aid.assurance'] !== undefined : aidAssuranceChoice(actor, c.facts['aid.assurance']) === false)) return undefined;
     return { c, d, kind, actor, target };
   }
 
@@ -466,6 +624,22 @@ export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<
         ? []
         : [{ code: 'ordinary-tactical-unavailable', ruleId: i.effect.id, message: 'Tactical action or target unavailable' }];
     },
+    resume(state, i, continuation, decision, random) {
+      const plan0 = read(state, i);
+      if (!plan0 || !isSocial(plan0.kind) || !plan0.target) throw Error('Unavailable tactical action');
+      const saved = isJson(continuation) && typeof continuation === 'object' && !Array.isArray(continuation) ? (continuation as { natural?: unknown; aid?: { natural?: unknown } }) : {};
+      const plan = socialPlanFor(state, plan0.c, plan0.kind, plan0.actor, plan0.target, g, recordedAidDie(saved.aid?.natural));
+      const first = saved.natural;
+      if (!plan || !sameAid(plan, saved.aid) || plan.fixed || typeof first !== 'number' || !Number.isInteger(first) || first < 1 || first > 20) throw Error('Invalid fortune continuation');
+      const options = socialFortuneOptions(plan, socialDegree(plan, first));
+      const eventId = i.occurrenceId + ':check';
+      const picked = decision.choiceId === null ? undefined : options.find((o) => JSON.stringify([eventId, plan.actor.id, o]) === decision.choiceId);
+      if (decision.windowId !== i.occurrenceId + ':fortune' || (decision.choiceId !== null && !picked)) throw Error('Stale fortune decision');
+      if (!picked) return socialResult(i, plan, first, undefined);
+      const second = checkedDie(dieRollerFromRandom(random), 20);
+      const natural = picked === 'hero-point' ? second : selectAncestryLuckRoll(picked, first, second, (n) => socialDegree(plan, n));
+      return socialResult(i, plan, natural, picked);
+    },
     begin(state, i, random) {
       const plan = read(state, i);
       if (!plan) throw Error('Unavailable tactical action');
@@ -473,57 +647,27 @@ export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<
       const roll = dieRollerFromRandom(random);
       const source = d.source;
 
-      if (kind === 'demoralize' && target) {
+      if (isSocial(kind) && target) {
+        const plan = socialPlanFor(state, c, kind, actor, target, g, () => checkedDie(roll, 20));
+        if (!plan) throw Error('Unavailable ' + kind);
+        if (plan.fixed) return socialResult(i, plan, null, undefined);
         const natural = checkedDie(roll, 20);
-        const check = resolveDemoralizeCheck(state, actor, target, () => natural);
-        const frightened = check.degree === 'criticalSuccess' ? 2 : check.degree === 'success' ? 1 : 0;
-        const event: RuleEvent = {
-          id: i.occurrenceId + ':check',
-          transactionId: c.instance!.rootId,
-          actorId: actor.id,
-          actionId: d.id,
-          targetIds: [target.id],
-          instance: c.instance,
-          type: 'check.degree',
-          data: {
-            kind: 'demoralize',
-            skill: 'intimidation',
-            natural,
-            total: check.total,
-            dc: check.dc,
-            degree: check.degree,
-            frightened,
-          },
-        };
+        const options = g.outcomeWindows ? socialFortuneOptions(plan, socialDegree(plan, natural)) : [];
+        if (!options.length) return socialResult(i, plan, natural, undefined);
+        const event = socialEvent(i, plan, natural, ':check', true);
         return {
-          status: 'continue',
-          changes: [{ id: i.occurrenceId + ':settle', type: ORDINARY_TACTICAL, entityId: actor.id, source, data: { kind, targetId: target.id, natural } }],
+          status: 'pending',
+          windowId: i.occurrenceId + ':fortune',
+          choices: options.map((o) => ({
+            id: JSON.stringify([event.id, actor.id, o]),
+            eventId: event.id,
+            reactorId: actor.id,
+            actionId: o === 'hero-point' ? 'fortune:hero-point' : 'fortune:ancestry-skill:' + o,
+          })),
+          continuation: { natural, ...aidRecord(plan) },
+          changes: [],
           events: [event],
-          trace: [{ phase: 'effect', ruleId: d.id, outcome: 'applied', detail: `Demoralize ${check.total} vs Will DC ${check.dc} (${check.degree})`, source }],
-        };
-      }
-
-      if (kind === 'feint' && target) {
-        const natural = checkedDie(roll, 20);
-        const mod = resolveTargetedCombatSkillCheck(actor, 'deception', target, 'basic:feint', [], combatEffectClock(state, g)).total;
-        const dc = 10 + target.perception;
-        const total = natural + mod;
-        const degree = evaluateCheckDegree(natural, total, dc);
-        const event: RuleEvent = {
-          id: i.occurrenceId + ':check',
-          transactionId: c.instance!.rootId,
-          actorId: actor.id,
-          actionId: d.id,
-          targetIds: [target.id],
-          instance: c.instance,
-          type: 'check.degree',
-          data: { kind: 'feint', skill: 'deception', natural, total, dc, degree },
-        };
-        return {
-          status: 'continue',
-          changes: [{ id: i.occurrenceId + ':settle', type: ORDINARY_TACTICAL, entityId: actor.id, source, data: { kind, targetId: target.id, natural, total, dc, degree } }],
-          events: [event],
-          trace: [{ phase: 'effect', ruleId: d.id, outcome: 'applied', detail: `Feint ${total} vs Perception DC ${dc} (${degree})`, source }],
+          trace: [],
         };
       }
 
@@ -587,7 +731,7 @@ export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<
         };
         return {
           status: 'continue',
-          changes: [{ id: i.occurrenceId + ':settle', type: ORDINARY_TACTICAL, entityId: actor.id, source, data: { kind, targetId: target.id } }],
+          changes: [{ id: i.occurrenceId + ':settle', type: ORDINARY_TACTICAL, entityId: actor.id, source, data: { kind, targetId: target.id, ...(d.id === ONE_FOR_ALL ? { oneForAll: true } : {}), ...(typeof c.facts['aid.assurance'] === 'string' ? { assuranceSkill: c.facts['aid.assurance'] } : {}) } }],
           events: [event],
           trace: [{ phase: 'effect', ruleId: d.id, outcome: 'applied', detail: `Prepared to Aid ${target.name}`, source }],
         };

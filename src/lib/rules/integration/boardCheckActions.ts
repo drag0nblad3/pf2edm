@@ -96,9 +96,9 @@ export function createBoardCheckActions({ combatants, setCombatants, setPendingH
   const resolvePreparedAid = (helped: Combatant, skill?: SkillKey,task?:AidTask): { value: number; aiderName?: string } => {
     const plan=planPreparedAid(combatants,helped,rollD20,skill,aidSpent);
     if(!plan)return {value:0};
-    const {aider,value,degree,detail,label}=plan;
+    const {aider,value,degree,detail,label,bravado}=plan;
     aidSpent.add(aider.id);
-    setCombatants(prev=>settlePreparedAid(prev,helped.id,aider.id,skill,task?{task,degree}:undefined)??prev);
+    setCombatants(prev=>settlePreparedAid(prev,helped.id,aider.id,skill,task?{task,degree}:undefined,bravado?degree:undefined)??prev);
     pushLog({actorName:aider.name,side:aider.side,action:label,detail,degree});
     return {value,aiderName:aider.name};
   };

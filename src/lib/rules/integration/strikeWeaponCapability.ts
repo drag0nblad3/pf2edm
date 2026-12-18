@@ -69,7 +69,7 @@ function publishedInjuryPoisonTrait(a:Combatant,w:WeaponAttack,encounter:StrikeG
 function reviewedWaterStanceWeapon(a:Combatant,w:WeaponAttack):boolean{
  const stance=w.requiresStance;
  if(a.side!=='pc'||w.isRanged||(stance!=='Reflective Ripple Stance'&&stance!=='Flood Stance'))return false;
- const def=MONK_STANCES[stance],norm=(s:string)=>s.trim().toLowerCase();
+ const def=MONK_STANCES[stance] as {sourceId:string;attack:NonNullable<(typeof MONK_STANCES)[typeof stance]['attack']>},norm=(s:string)=>s.trim().toLowerCase();
  const id='stance-'+stance.toLowerCase().replace(/[^a-z]+/g,'-');
  if(w.id!==id||w.group!=='brawling'||w.damageDie!==def.attack.die||w.damageType!==def.attack.damageType)return false;
  const expected=def.attack.traits.map(norm).filter(t=>t!=='nonlethal').sort();

@@ -11,6 +11,7 @@ import {investigationCheckModifier} from './investigatorLead';
 import {getTargetVisibilityState} from '../combat/visibility';
 import {administerRequest} from './recoveryActions';
 import {repelRequest} from './armedDefense';
+import {revivifyingMutagenRequest} from './revivifyingMutagen';
 import {handleAdditionalClassAction} from './boardAdditionalClassActions';
 import {ownsSpellshape,type SpellshapeMode} from '../spellcasting/wizardSpellshape';
 import {battleMedicineRequest,ownsNativeBattleMedicine} from './nativeBattleMedicine';
@@ -40,6 +41,11 @@ import {recordedDragonRageType,hasMomentOfClarity,canQuickTemper,elementalRageCh
 import {rageInstinctText,hasDedicationBlast} from './dedicationCombatEffects';
 import {heldMeleePair,heldSlicePair} from './pairedHandOwnership';
 import {pairedActivityIssues,type PairedActivityId} from './pairedActivities';
+import {extravagantParryRequest} from './basicCombatRegistry';
+import {finisherRequest,reboundingTossRequest} from './basicCombatActions';
+import {sleekRepositionAvailable} from './strikeFeatEligibility';
+import {defaultSleekSquare} from './strikePressMovement';
+import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER,defaultRetreatStep} from './swashbucklerFinishers';
 import {pairedActivityRequest,duelingParryRequest,twinParryRequest,exactingStrikeRequest,fighterShieldGripRequest,devotedGuardianRequest,unitedAssaultRequest,combatAssessmentRequest,fighterManeuverStrikeRequest,combatGrabRequest,assistingShotRequest,viciousSwingRequest,intimidatingStrikeRequest,snaggingStrikeRequest,lungeStrikeRequest,pointBlankStanceRequest,huntersAimRequest,goblinSongRequest,catfolkDanceRequest,graspingReachRequest,scamperRequest} from './basicCombatActions';
 import {bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest,noCauseForAlarmRequest,noCauseForAlarmTargets} from './socialSkillActions';
 import {scamperReachableCells} from './ancestryActions';
@@ -233,12 +239,20 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       pushLog({actorName:activeCombatant.name,side:'pc',action:'Moment of Clarity',detail:'Concentrate actions permitted until the end of this turn.'});
       return;
     }
+    if(key==='extravagant_parry'){
+      if(canPay(activeCombatant,1))dispatchBoardTransaction(extravagantParryRequest('board:extravagant-parry:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
     if(key==='twin_parry'){
       if(canPay(activeCombatant,1))dispatchBoardTransaction(twinParryRequest('board:twin-parry:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return;
     }
     if(key==='administer_ambient_magic'){
       if(canPay(activeCombatant,1))dispatchBoardTransaction(administerRequest('board:pulse:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
+      return;
+    }
+    if(key==='revivifying_mutagen'){
+      if(canPay(activeCombatant,1))dispatchBoardTransaction(revivifyingMutagenRequest('board:revivify:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return;
     }
     if(key==='repel_ambient_magic'){
@@ -360,6 +374,22 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
          dispatchBoardTransaction(combatAssessmentRequest('board:assessment:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
        return;
      }
+     if(key==='rebounding_toss'){
+       const weapon=target&&activeCombatant.weapons.find(w=>w.isRanged&&w.traits.some(t=>/^thrown\b/i.test(t.trim()))&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
+       if(!target||!weapon||!canPay(activeCombatant,2)||activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires a held thrown weapon, a target in range, two actions and an unused flourish.'});return;}
+       // Board default rebound: the nearest other enemy within 10 feet of the first target.
+       const rebound=combatants.filter(c=>c.side!=='pc'&&!c.defeated&&c.id!==target.id&&creatureDistanceFt(c,target)<=10&&validateStrike(activeCombatant,c,weapon,combatants,tileMap,1,false).allowed).sort((a,b)=>creatureDistanceFt(a,target)-creatureDistanceFt(b,target))[0];
+       dispatchBoardTransaction(reboundingTossRequest('board:rebounding-toss:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id,rebound?.id),boardStrikeGeometry());
+       return;
+     }
+     if(key==='sleek_reposition'){
+       const weapon=target&&activeCombatant.weapons.find(w=>sleekRepositionAvailable(activeCombatant,w)&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
+       if(target&&weapon&&canPay(activeCombatant,1)){
+         const square=defaultSleekSquare(combatants,activeCombatant,target,weapon.id,boardStrikeGeometry());
+         dispatchBoardTransaction(fighterManeuverStrikeRequest('board:fighter-maneuver:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id,'sleek',square&&{square}),boardStrikeGeometry());
+       }
+       return;
+     }
      if(key==='brutish_shove'||key==='dragging_strike'){
        const weapon=target&&activeCombatant.weapons.find(w=>!w.isRanged&&(key!=='brutish_shove'||activeCombatant.heldWeaponHands?.[w.id]===2)&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
        if(target&&weapon&&canPay(activeCombatant,1)&&activeCombatant.attacksThisTurn>0)
@@ -463,7 +493,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
 
     const flourish=['hunted_shot','flurry_of_blows','vicious_swing','slam_down'].includes(key??'')||(feat.traits??[]).includes('flourish');
     if(flourish&&activeCombatant.flourishUsed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Only one flourish per turn.'});return;}
-    if(activeCombatant.finisherUsed&&['vicious_swing','double_slice','slam_down','intimidating_strike','hunted_shot','flurry_of_blows','confident_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
+    if(activeCombatant.finisherUsed&&['vicious_swing','double_slice','slam_down','intimidating_strike','hunted_shot','flurry_of_blows','confident_finisher','unbalancing_finisher','retreating_finisher','spellstrike'].includes(key??'')){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'No further attack actions after a finisher.'});return;}
     const markFlourish=()=>setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,flourishUsed:true}:c));
     const combined=(label:string,weapons:WeaponAttack[],cost:number,sameMAP=false,precisionOnce=false)=>{
       if(!canPay(activeCombatant,cost)||weapons.length!==2)return false;
@@ -535,11 +565,14 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       const unarmed=flurryOptions.find(w=>w.requiresStance)??flurryOptions[0];
       if(!unarmed){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires an unarmed attack or eligible Monastic Weaponry.'});return;}
       combined('Flurry of Blows',[unarmed,unarmed],1);
-    } else if (key === 'confident_finisher' && activeActionsRemaining >= 1) {
+    } else if ((key === 'confident_finisher' || key === 'unbalancing_finisher' || key === 'retreating_finisher') && activeActionsRemaining >= 1) {
+      // Native finisher Strike: precision dice, failure effect, panache spent and attack lock in the engine.
       const distance=creatureDistanceFt(activeCombatant,target);
-      const finisherWeapon=activeCombatant.weapons.find(w=>preciseStrikeWeaponEligible(activeCombatant,w,distance)&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
+      const finisherWeapon=activeCombatant.weapons.find(w=>preciseStrikeWeaponEligible(activeCombatant,w,distance)&&(key==='confident_finisher'||!w.isRanged)&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
       if(!hasCondition(activeCombatant,'Panache')||!finisherWeapon){pushLog({actorName:activeCombatant.name,side:'pc',action:feat.name,detail:'Requires Panache and a ready agile or finesse melee attack, or eligible Flying Blade attack within its first increment.'});return;}
-      if(executeStrike(activeCombatant,target,finisherWeapon,{actionCost:1,bonusPrecisionDice:swashbucklerPrecision(activeCombatant.level,true),halfPrecisionOnFail:true,labelOverride:'Confident Finisher'}))setCombatants(prev=>prev.map(c=>c.id===activeCombatant.id?{...c,finisherUsed:true,conditions:removeCondition(c.conditions,'Panache')}:c));
+      // Retreating Finisher pre-selects its failure Step: the legal safe Step square farthest from the target.
+      const retreat=key==='retreating_finisher'?defaultRetreatStep(combatants,activeCombatant,target,boardStrikeGeometry()):undefined;
+      dispatchBoardTransaction(finisherRequest('board:finisher:'+(++pilotSequence.current),activeCombatant.id,key==='confident_finisher'?CONFIDENT_FINISHER:key==='unbalancing_finisher'?UNBALANCING_FINISHER:RETREATING_FINISHER,target.id,finisherWeapon.id,retreat&&{x:retreat.x,y:retreat.y}),boardStrikeGeometry());
     } else if (key === 'spellstrike' && activeActionsRemaining >= 2) {
       if(!buildCastOptions(activeCombatant).some(eligibleSpellstrike)){pushLog({actorName:activeCombatant.name,side:'pc',action:'Spellstrike',detail:'No eligible spell attack available.'});return;}
       const eligible=(w:WeaponAttack)=>validateStrike(activeCombatant,target,w,combatants,tileMap,2,false).allowed;
@@ -553,7 +586,7 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       if(checkCreatureLine(activeCombatant,target,tileMap).blocked||getTargetVisibilityState(activeCombatant,target,encounter,tileMap,lightSources,darknessZones).state==='hidden')return;
       const preRoll = rollD20();
       if(cost)spendActions(activeCombatant.id, cost);
-      setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, devisedRoll: preRoll,devisedTargetId:target.id,devisedThisTurn:true,devisedRound:round,stratagemMode:activeCombatant.className?.toLowerCase()==='investigator'?'pending':'attack',stratagemUseInt:true } : c)));
+      setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, devisedRoll: preRoll,devisedTargetId:target.id,stratagemTargetId:target.id,devisedThisTurn:true,devisedRound:round,stratagemMode:activeCombatant.className?.toLowerCase()==='investigator'?'pending':'attack',stratagemUseInt:true } : c)));
       pushLog({ actorName: activeCombatant.name, side: 'pc', action: cost?'Devise a Stratagem (1◆)':'Devise a Stratagem (Free · Investigation)', detail: `Pre-rolled d20 = ${preRoll} for your next Strike against ${target.name}!` });
     } else if (key === 'exploit_vulnerability' && activeActionsRemaining >= 1) {
       dispatchBoardTransaction(exploitRequest('board:exploit:'+(++pilotSequence.current),activeCombatant.id,target.id),boardStrikeGeometry());

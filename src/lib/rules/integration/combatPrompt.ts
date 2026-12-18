@@ -10,6 +10,11 @@ const labels:Record<string,string>={
  'reaction:defend-mount':'Defend Mount — take the attack instead',
  'reaction:reactive-strike':'Reactive Strike',
  'reaction:nimble-dodge':'Nimble Dodge',
+ 'reaction:exploit-blunder':'Exploit Blunder (Step)',
+ 'reaction:no-escape':'No Escape (Stride)',
+ 'reaction:flashy-dodge':'Flashy Dodge (+2 AC)',
+ 'reaction:charmed-life':'Charmed Life (+2 save)',
+ 'reaction:divine-aegis':'Divine Aegis (+1 save vs nondivine magic)',
  'reaction:sweeping-fan-block':'Sweeping Fan Block (+2 circumstance AC)',
  'reaction:shield-block':'Shield Block',
  'reaction:magic-shield-block':'Shield spell — Block',
@@ -25,16 +30,30 @@ const labels:Record<string,string>={
  'fortune:bit-of-luck':'Bit of Luck — roll twice, keep higher',
  'spells:GQopUYTuhmtb7WMG':'Perfect Strike — spend 1 Focus Point and reaction to reroll',
  'reaction:stalwart-song':'Stalwart Song',
+ 'reaction:youre-next':"You're Next — Demoralize",
+ 'reaction:emotional-push':'Emotional Push — target is off-guard to your next attack',
+ 'reaction:divine-grace':'Divine Grace (+2 circumstance to the save)',
  'reaction:ancestry-save:Call on Ancient Blood':'Call on Ancient Blood',
  'reaction:ancestry-save:Orc Superstition':'Orc Superstition',
  'reaction:ancestry-save:Leshy Superstition':'Leshy Superstition',
  'fortune:ancestry-save:Halfling Luck':'Halfling Luck — reroll',
  "fortune:ancestry-save:Cat's Luck":"Cat's Luck — roll again and keep better result",
+ 'fortune:ancestry-skill:Halfling Luck':'Halfling Luck — reroll',
+ "fortune:ancestry-skill:Cat's Luck":"Cat's Luck — roll again and keep better result",
 };
 /** Decode only the server-created Intercept choice for display. The
  * authoritative reaction window still validates the opaque ID on resume. */
 function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state:readonly Combatant[]){
  const base=labels[choice.actionId]??choice.actionId;
+ if(choice.actionId==='reaction:no-escape'){
+  try{const [, ,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' to square '+(x+1)+', '+(y+1);}catch{}
+ }
+ if(choice.actionId==='reaction:exploit-blunder'){
+  try{const [, ,,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' to square '+(x+1)+', '+(y+1);}catch{}
+ }
+ if(choice.actionId==='reaction:youre-next'){
+  try{const t=state.find(a=>a.id===JSON.parse(choice.id)[3]);if(t)return base+' '+t.name+' (+2)';}catch{}
+ }
  if(choice.actionId==='actions:KyKXp599tK9BgodC'){
   try{const parts=JSON.parse(choice.id);const w=state.find(a=>a.id===choice.reactorId)?.weapons.find(w=>w.id===parts[3]);if(w)return base+' — '+w.name;}catch{}
  }

@@ -1,0 +1,405 @@
+import assert from 'node:assert/strict';
+import type {Combatant} from '../src/types/pf2e';
+import {initialCombatantSnapshot,strikeRequest,dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {SeededRandom,validEncounterStartEvidence} from '../src/lib/rules/core/transactionSupport';
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {hero,lowAttack,defensiveGeometry} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import {grantTemporaryPanache} from '../src/lib/rules/integration/swashbucklerReactions';
+
+// Flashy Dodge: +2 circumstance AC against the triggering attack; a miss
+// grants panache until the end of the swashbuckler's next turn.
+{
+ const swash={...hero,className:'Swashbuckler',ac:15,feats:[classifyImportedFeat('Flashy Dodge','Class',1)]} as Combatant;
+ const run=(defender:Combatant,seed:number,accept:boolean)=>{
+  const init=initialCombatantSnapshot([lowAttack,defender]);
+  const request=strikeRequest('flashy-'+seed,'enemy','hero','sword');
+  const pending=dispatchCombatAction(init,request,0,defensiveGeometry,new SeededRandom(seed===999?42:seed));
+  assert.ok(pending.snapshot.pending,JSON.stringify(pending.route));
+  const choice=pending.snapshot.pending!.choices.find(c=>c.actionId==='reaction:flashy-dodge');
+  assert.ok(choice,'Flashy Dodge offered when targeted');
+  const response={id:'flashy-response-'+seed,transactionId:request.id,windowId:pending.snapshot.pending!.windowId,choiceId:accept?choice!.id:null};
+  const done=resumeCombatAction(JSON.parse(JSON.stringify(pending.snapshot)),response,pending.snapshot.revision,defensiveGeometry,new SeededRandom(seed));
+  assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+  return done.snapshot.state.find(c=>c.id==='hero')!;
+ };
+ const dodged=run(swash,999,true);
+ assert.equal(dodged.currentHp,20,'the +2 AC turns the attack into a miss');
+ assert.equal(dodged.reactionAvailable,false);
+ const panache=dodged.conditions.find(c=>c.name==='Panache');
+ assert.deepEqual(panache&&{rounds:panache.durationRounds,at:panache.expiresAt,on:panache.expiresOnId},{rounds:1,at:'end',on:'hero'},'panache lasts to the end of the next turn');
+ const declined=run(swash,999,false);
+ assert.ok(declined.currentHp<20,'without the reaction the same roll hits');
+ assert.ok(!declined.conditions.some(c=>c.name==='Panache'));
+ // Encumbered: the requirement fails, so no offer.
+ const encumbered=dispatchCombatAction(initialCombatantSnapshot([lowAttack,{...swash,conditions:[{name:'Encumbered'}]} as Combatant]),strikeRequest('flashy-enc','enemy','hero','sword'),0,defensiveGeometry,new SeededRandom(42));
+ assert.ok(!encumbered.snapshot.pending?.choices.some(c=>c.actionId==='reaction:flashy-dodge'));
+ // A hit despite the dodge gives no panache.
+ let hitSeed=-1;
+ for(let seed=1;seed<200&&hitSeed<0;seed++){const after=run(swash,seed,true);if(after.currentHp<20){hitSeed=seed;assert.ok(!after.conditions.some(c=>c.name==='Panache'),'no panache on a hit');}}
+ assert.ok(hitSeed>0,'found a hitting roll');
+ // Permanent panache is never shortened; own-turn grants last two turn ends.
+ const permanent={...swash,conditions:[{name:'Panache'}]} as Combatant;
+ assert.equal(grantTemporaryPanache(permanent,'enemy'),permanent);
+ assert.equal(grantTemporaryPanache(swash,'hero').conditions.find(c=>c.name==='Panache')?.durationRounds,2);
+}
+console.log('Flashy Dodge: +2 AC reaction, panache on a miss only, encumbrance requirement');
+
+// Extravagant Parry: 1 action, +1 circumstance AC (+2 with a free hand or a
+// parry weapon) until the start of the next turn; a Strike that misses while
+// the bonus applies grants panache until the end of the next turn.
+import {previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {extravagantParryRequest} from '../src/lib/rules/integration/basicCombatRegistry';
+import {extravagantParryBonus} from '../src/lib/playerRules';
+import {getEffectiveAC} from '../src/lib/rules/combat/statistics';
+import {geometry as heroTurn} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+{
+ const rapier={id:'rapier',name:'Rapier',attackBonus:7,damageDice:1,damageDie:6,damageBonus:2,damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['Deadly d8','Disarm','Finesse'],propertyRunes:[],handsRequired:1} as unknown as Combatant['weapons'][number];
+ const dagger={...rapier,id:'dagger',name:'Main-gauche',traits:['Agile','Parry','Finesse']} as Combatant['weapons'][number];
+ const swash={...hero,className:'Swashbuckler',ac:15,weapons:[rapier,dagger],heldWeaponHands:{rapier:1,dagger:1},freeHands:0,feats:[classifyImportedFeat('Extravagant Parry','Class',1)]} as Combatant;
+ const twoWeapon={...swash,weapons:[rapier,{...dagger,traits:['Agile','Finesse']}]} as Combatant;
+ const parried=dispatchCombatAction(initialCombatantSnapshot([twoWeapon,lowAttack]),extravagantParryRequest('ep-1','hero'),0,heroTurn,new SeededRandom(1));
+ assert.ok(parried.route.route==='resolver'&&parried.route.result.status==='completed',JSON.stringify(parried.route));
+ const p=parried.snapshot.state[0];
+ assert.equal(p.actionsRemaining,2);
+ assert.equal(extravagantParryBonus(p),1,'two weapons, no free hand, no parry trait: +1');
+ assert.equal(getEffectiveAC(p,lowAttack,[p,lowAttack],heroTurn.tileMap).ac,16);
+ assert.equal(extravagantParryBonus({...p,weapons:swash.weapons}),2,'a held parry weapon: +2');
+ assert.equal(extravagantParryBonus({...p,heldWeaponHands:{rapier:1}}),2,'a free hand: +2');
+ assert.equal(extravagantParryBonus({...p,heldWeaponHands:{}}),0,'lost without a one-handed weapon');
+ const again=previewBasicAction(parried.snapshot,extravagantParryRequest('ep-2','hero'),heroTurn);
+ assert.ok(again.route==='resolver'&&!again.result.allowed,'already parrying');
+ const empty=previewBasicAction(initialCombatantSnapshot([{...swash,heldWeaponHands:{}},lowAttack]),extravagantParryRequest('ep-3','hero'),heroTurn);
+ assert.ok(empty.route==='resolver'&&!empty.result.allowed,'needs a held one-handed weapon');
+ const noFeat=previewBasicAction(initialCombatantSnapshot([{...swash,feats:[]},lowAttack]),extravagantParryRequest('ep-4','hero'),heroTurn);
+ assert.ok(noFeat.route==='resolver'&&!noFeat.result.allowed,'needs the feat');
+ assert.equal(classifyImportedFeat('Extravagant Parry','Class',1).combatActionKey,'extravagant_parry');
+ // Enemy Strikes the parrying swashbuckler: misses grant panache, hits don't.
+ const parrying={...p,weapons:swash.weapons,reactionAvailable:false} as Combatant;
+ let miss=false,hit=false;
+ for(let seed=1;seed<300&&!(miss&&hit);seed++){
+  const r=dispatchCombatAction(initialCombatantSnapshot([lowAttack,parrying]),strikeRequest('ep-strike-'+seed,'enemy','hero','sword'),0,defensiveGeometry,new SeededRandom(seed));
+  assert.ok(r.route.route==='resolver'&&r.route.result.status==='completed',JSON.stringify(r.route));
+  const after=r.snapshot.state.find(c=>c.id==='hero')!;
+  const panache=after.conditions.find(c=>c.name==='Panache');
+  if(after.currentHp===20&&!miss){miss=true;assert.deepEqual(panache&&[panache.durationRounds,panache.expiresAt],[1,'end'],'miss grants panache');}
+  if(after.currentHp<20&&!hit){hit=true;assert.equal(panache,undefined,'a hit grants nothing');}
+ }
+ assert.ok(miss&&hit);
+ const unparried=dispatchCombatAction(initialCombatantSnapshot([lowAttack,{...swash,reactionAvailable:false} as Combatant]),strikeRequest('ep-none','enemy','hero','sword'),0,defensiveGeometry,new SeededRandom(42));
+ assert.ok(!unparried.snapshot.state.find(c=>c.id==='hero')!.conditions.some(c=>c.name==='Panache'),'no parry, no panache');
+}
+console.log('Extravagant Parry: parry action and AC, requirement lapse, panache when a Strike misses');
+
+// Finishers as native Strikes: Confident Finisher (half precision dice on a
+// failure), Unbalancing Finisher (off-guard after damage), Finishing
+// Follow-Through (panache back on a kill), panache spent and attack lock.
+import {finisherRequest,strikeRequest as plainStrike} from '../src/lib/rules/integration/basicCombatActions';
+import {CONFIDENT_FINISHER,UNBALANCING_FINISHER} from '../src/lib/rules/integration/swashbucklerFinishers';
+import {enemy} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+{
+ const rapier={id:'rapier',name:'Rapier',attackBonus:7,damageDice:1,damageDie:6,damageBonus:2,damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['Deadly d8','Disarm','Finesse'],propertyRunes:[],handsRequired:1} as unknown as Combatant['weapons'][number];
+ const club={...rapier,id:'club',name:'Club',traits:[]} as Combatant['weapons'][number];
+ const swash={...hero,className:'Swashbuckler',weapons:[rapier,club],heldWeaponHands:{rapier:1},conditions:[{name:'Panache'}],feats:[classifyImportedFeat('Unbalancing Finisher','Class',2),classifyImportedFeat('Finishing Follow-Through','Class',2)],level:2} as Combatant;
+ const foe={...enemy,currentHp:100,maxHp:100,ac:15} as Combatant;
+ const run=(actor:Combatant,target:Combatant,actionId:typeof CONFIDENT_FINISHER|typeof UNBALANCING_FINISHER,seed:number,weaponId='rapier')=>{
+  const r=dispatchCombatAction(initialCombatantSnapshot([actor,target]),finisherRequest('fin-'+actionId+seed,'hero',actionId,'enemy',weaponId),0,heroTurn,new SeededRandom(seed));
+  const events=r.snapshot.receipts.at(-1)?.events??[];
+  const degree=events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree;
+  const damage=events.find(e=>e.type==='damage.before');
+  return {r,degree,damage,hero:r.snapshot.state[0],foe:r.snapshot.state[1]};
+ };
+ const find=(want:string,actor:Combatant,target:Combatant,actionId:typeof CONFIDENT_FINISHER|typeof UNBALANCING_FINISHER)=>{
+  for(let seed=1;seed<400;seed++){const x=run(actor,target,actionId,seed);if(x.degree===want)return x;}
+  throw Error('No '+want+' roll');
+ };
+ const hit=find('success',swash,foe,CONFIDENT_FINISHER);
+ const packets=hit.damage!.data.packets as unknown as {amount:number;precision?:number}[];
+ assert.ok(packets[0].precision!>=2&&packets[0].precision!<=12,'2d6 precision on a finisher, not the flat +2');
+ assert.equal(hit.hero.finisherUsed,true);
+ assert.ok(!hit.hero.conditions.some(c=>c.name==='Panache'),'panache spent');
+ assert.equal(hit.hero.actionsRemaining,2);
+ const locked=dispatchCombatAction(hit.r.snapshot,plainStrike('after-finisher','hero','enemy','rapier'),hit.r.snapshot.revision,heroTurn,new SeededRandom(3));
+ assert.notEqual(locked.route.route==='resolver'&&locked.route.result.status,'completed','no attack actions after a finisher');
+ const miss=find('failure',swash,foe,CONFIDENT_FINISHER);
+ const half=miss.damage!.data.packets as unknown as {amount:number;precision?:number;type:string}[];
+ assert.ok(half[0].amount>=1&&half[0].amount<=6&&half[0].precision===half[0].amount&&half[0].type==='piercing','failure: half of 2d6 as precision weapon damage');
+ assert.equal(miss.foe.currentHp,100-half[0].amount);
+ const fumble=find('criticalFailure',swash,{...foe,ac:40} as Combatant,CONFIDENT_FINISHER);
+ assert.equal(fumble.damage,undefined,'no failure effect on a critical failure');
+ assert.equal(fumble.hero.finisherUsed,true);
+ // Requirements: panache and a Precise Strike weapon.
+ const noPanache=run({...swash,conditions:[]} as Combatant,foe,CONFIDENT_FINISHER,5);
+ assert.ok(!(noPanache.r.route.route==='resolver'&&noPanache.r.route.result.status==='completed'));
+ const wrongWeapon=run({...swash,heldWeaponHands:{club:1}} as Combatant,foe,CONFIDENT_FINISHER,5,'club');
+ assert.ok(!(wrongWeapon.r.route.route==='resolver'&&wrongWeapon.r.route.result.status==='completed'),'needs an agile or finesse weapon');
+ // Unbalancing Finisher: hit and deal damage -> off-guard to the end of your next turn.
+ const unbalanced=find('success',swash,foe,UNBALANCING_FINISHER);
+ const off=unbalanced.foe.conditions.find(c=>c.name==='Off-Guard');
+ assert.deepEqual(off&&[off.durationRounds,off.expiresAt,off.expiresOnId],[2,'end','hero']);
+ const unbalancedMiss=find('failure',swash,foe,UNBALANCING_FINISHER);
+ assert.ok(!unbalancedMiss.foe.conditions.some(c=>c.name==='Off-Guard'));
+ assert.equal(unbalancedMiss.damage,undefined,'Unbalancing Finisher has no failure damage');
+ const noFeat=run({...swash,feats:[]} as Combatant,foe,UNBALANCING_FINISHER,5);
+ assert.ok(!(noFeat.r.route.route==='resolver'&&noFeat.r.route.result.status==='completed'));
+ // Finishing Follow-Through: a finisher kill restores panache.
+ const kill=find('success',swash,{...foe,currentHp:1} as Combatant,CONFIDENT_FINISHER);
+ assert.equal(kill.foe.currentHp,0);
+ assert.ok(kill.hero.conditions.some(c=>c.name==='Panache'&&c.durationRounds===undefined),'panache regained');
+ const killNoFeat=find('success',{...swash,feats:[]} as Combatant,{...foe,currentHp:1} as Combatant,CONFIDENT_FINISHER);
+ assert.ok(!killNoFeat.hero.conditions.some(c=>c.name==='Panache'));
+}
+console.log('Swashbuckler finishers: Confident (precision dice, half on failure), Unbalancing off-guard, Finishing Follow-Through, panache spent, attack lock');
+
+// Retreating Finisher: on a failure (not a critical failure) you Step, as a
+// free action, to the destination chosen with the request.
+import {RETREATING_FINISHER,defaultRetreatStep} from '../src/lib/rules/integration/swashbucklerFinishers';
+{
+ const rapier={id:'rapier',name:'Rapier',attackBonus:7,damageDice:1,damageDie:6,damageBonus:2,damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['Finesse'],propertyRunes:[],handsRequired:1} as unknown as Combatant['weapons'][number];
+ const swash={...hero,x:2,y:2,className:'Swashbuckler',level:2,weapons:[rapier],heldWeaponHands:{rapier:1},conditions:[{name:'Panache'}],feats:[classifyImportedFeat('Retreating Finisher','Class',2)]} as Combatant;
+ const foe={...enemy,x:3,y:2,currentHp:100,maxHp:100,ac:15} as Combatant;
+ const run=(actor:Combatant,target:Combatant,seed:number,step?:{x:number;y:number})=>{
+  const r=dispatchCombatAction(initialCombatantSnapshot([actor,target]),finisherRequest('retreat-'+seed,'hero',RETREATING_FINISHER,'enemy','rapier',step),0,heroTurn,new SeededRandom(seed));
+  const degree=r.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree;
+  return {r,degree,hero:r.snapshot.state[0]};
+ };
+ const find=(want:string,target:Combatant,step?:{x:number;y:number})=>{for(let s=1;s<400;s++){const x=run(swash,target,s,step);if(x.degree===want)return x;}throw Error('No '+want);};
+ const failed=find('failure',foe,{x:1,y:2});
+ assert.deepEqual([failed.hero.x,failed.hero.y],[1,2],'failure: free Step to the chosen square');
+ assert.equal(failed.hero.actionsRemaining,2,'the Step costs no action');
+ assert.equal(failed.hero.finisherUsed,true);
+ const hit=find('success',foe,{x:1,y:2});
+ assert.deepEqual([hit.hero.x,hit.hero.y],[2,2],'no Step on a hit');
+ const fumble=find('criticalFailure',{...foe,ac:40} as Combatant,{x:1,y:2});
+ assert.deepEqual([fumble.hero.x,fumble.hero.y],[2,2],'no Step on a critical failure');
+ const noChoice=find('failure',foe);
+ assert.deepEqual([noChoice.hero.x,noChoice.hero.y],[2,2],'no destination, no Step');
+ const tooFar=find('failure',foe,{x:0,y:2});
+ assert.deepEqual([tooFar.hero.x,tooFar.hero.y],[2,2],'a destination beyond a Step is not taken');
+ const onFoe=run(swash,foe,1,{x:3,y:2});
+ assert.ok(onFoe.r.route.route==='resolver');
+ const wrongAction=dispatchCombatAction(initialCombatantSnapshot([swash,foe]),{...finisherRequest('wrong','hero',CONFIDENT_FINISHER,'enemy','rapier'),choices:{weaponId:'rapier',retreatStep:{x:1,y:2}}},0,heroTurn,new SeededRandom(1));
+ assert.ok(!(wrongAction.route.route==='resolver'&&wrongAction.route.result.status==='completed'),'only Retreating Finisher takes a Step choice');
+ const noFeat=run({...swash,feats:[]} as Combatant,foe,1,{x:1,y:2});
+ assert.ok(!(noFeat.r.route.route==='resolver'&&noFeat.r.route.result.status==='completed'));
+}
+console.log('Retreating Finisher: chosen free Step on a failure only, legal Step squares only');
+
+// Exploit Blunder (investigator L2 reaction): a creature you Devised a
+// Stratagem against on your most recent turn misses you with a Strike; Step.
+{
+ const investigator={...hero,x:2,y:2,className:'Investigator',level:2,stratagemTargetId:'enemy',feats:[classifyImportedFeat('Exploit Blunder','Class',2)]} as Combatant;
+ const foe={...lowAttack,x:3,y:2} as Combatant;
+ const attack=(defender:Combatant,seed:number)=>dispatchCombatAction(initialCombatantSnapshot([foe,defender]),strikeRequest('eb-'+seed,'enemy','hero','sword'),0,defensiveGeometry,new SeededRandom(seed));
+ let missSeed=-1,hitSeed=-1;
+ for(let s=1;s<300&&(missSeed<0||hitSeed<0);s++){
+  const r=attack(investigator,s);
+  const offered=r.snapshot.pending?.choices.some(c=>c.actionId==='reaction:exploit-blunder');
+  const hp=r.snapshot.pending?undefined:r.snapshot.state.find(c=>c.id==='hero')!.currentHp;
+  if(offered&&missSeed<0)missSeed=s;
+  if(!r.snapshot.pending&&hp!==undefined&&hp<20&&hitSeed<0)hitSeed=s;
+ }
+ assert.ok(missSeed>0,'offered after a miss');
+ assert.ok(hitSeed>0,'a hit offers nothing and settles');
+ const pending=attack(investigator,missSeed);
+ const choice=pending.snapshot.pending!.choices.find(c=>c.actionId==='reaction:exploit-blunder'&&JSON.parse(c.id)[3]===1&&JSON.parse(c.id)[4]===2)!;
+ assert.ok(choice,'one choice per legal Step square');
+ const stepped=resumeCombatAction(JSON.parse(JSON.stringify(pending.snapshot)),{id:'eb-r',transactionId:'eb-'+missSeed,windowId:pending.snapshot.pending!.windowId,choiceId:choice.id},pending.snapshot.revision,defensiveGeometry,new SeededRandom(1));
+ assert.ok(stepped.route.route==='resolver'&&stepped.route.result.status==='completed',JSON.stringify(stepped.route));
+ const after=stepped.snapshot.state.find(c=>c.id==='hero')!;
+ assert.deepEqual([after.x,after.y,after.reactionAvailable],[1,2,false]);
+ const declined=resumeCombatAction(JSON.parse(JSON.stringify(pending.snapshot)),{id:'eb-d',transactionId:'eb-'+missSeed,windowId:pending.snapshot.pending!.windowId,choiceId:null},pending.snapshot.revision,defensiveGeometry,new SeededRandom(1));
+ const stayed=declined.snapshot.state.find(c=>c.id==='hero')!;
+ assert.deepEqual([stayed.x,stayed.y,stayed.reactionAvailable],[2,2,true]);
+ for(const other of [{...investigator,stratagemTargetId:undefined},{...investigator,stratagemTargetId:'someone-else'},{...investigator,feats:[]},{...investigator,reactionAvailable:false}] as Combatant[])
+  assert.ok(!attack(other,missSeed).snapshot.pending?.choices.some(c=>c.actionId==='reaction:exploit-blunder'),'needs the feat, the reaction and this attacker as the stratagem target');
+}
+console.log('Exploit Blunder: Step reaction after the stratagem target misses, per-square choices, decline');
+
+// Player Feint and Demoralize run on the shared native action: Goading Feint
+// (same effect as Overextending Feint), a Hero Point reroll window, and
+// Antagonize's Frightened floor that ends on a hostile action.
+import {feintRequest,demoralizeRequest} from '../src/lib/rules/integration/ordinaryTacticalActions';
+import {overextendingFeintPenalty} from '../src/lib/rules/integration/feintAttackEffects';
+import {antagonizeEndOfTurn} from '../src/lib/rules/integration/antagonize';
+import {planHostileConditionExpiry,applyHostileConditionExpiry} from '../src/lib/rules/integration/hostileConditionExpiry';
+{
+ const skills={deception:9,intimidation:9,performance:3} as Combatant['skills'];
+ const swash={...hero,className:'Swashbuckler',skills,skillRanks:{deception:2,intimidation:2},languages:['Common'],
+  feats:[classifyImportedFeat('Goading Feint','Class',1),classifyImportedFeat('Antagonize','Class',2)],level:2} as Combatant;
+ const foe={...lowAttack,perception:2,saves:{fortitude:2,reflex:2,will:2},languages:['Common']} as Combatant;
+ const g={...heroTurn,strike:{...heroTurn.strike,outcomeWindows:true}};
+ const run=(actor:Combatant,make:(id:string)=>ReturnType<typeof feintRequest>,want:(d:string)=>boolean)=>{
+  for(let seed=1;seed<300;seed++){
+   const out=dispatchCombatAction(initialCombatantSnapshot([actor,foe]),make('social-'+seed),0,g,new SeededRandom(seed));
+   if(out.route.route!=='resolver')throw Error(JSON.stringify(out.route));
+   const ev=out.snapshot.receipts.flatMap(r=>r.events).find(e=>e.type==='check.degree'&&(e.data.kind==='feint'||e.data.kind==='demoralize'));
+   if(out.route.result.status==='completed'&&ev&&want(String(ev.data.degree)))return {out,ev};
+  }
+  throw Error('no matching roll');
+ };
+ // Goading Feint success: -2 to the target's next attack against the swashbuckler, no off-guard.
+ const goaded=run(swash,id=>feintRequest(id,'hero','enemy',{overextend:true}),d=>d==='success');
+ assert.equal(goaded.ev.data.label,'Goading Feint');
+ const after=goaded.out.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(overextendingFeintPenalty(foe,after),-2,'goading penalty applies');
+ assert.equal(after.actionsRemaining,2);
+ // A normal Feint from someone without the feat refuses the goading option.
+ const plain={...swash,feats:[]} as Combatant;
+ const refused=dispatchCombatAction(initialCombatantSnapshot([plain,foe]),feintRequest('plain',plain.id,'enemy',{overextend:true}),0,g,new SeededRandom(1));
+ assert.ok(refused.route.route==='resolver'&&refused.route.result.status==='rejected');
+ // Hero Point: a failed Feint opens a fortune window; spending rerolls once.
+ const lucky={...swash,heroPoints:1} as Combatant;
+ let pendingSeed=-1;
+ for(let seed=1;seed<300&&pendingSeed<0;seed++){
+  const out=dispatchCombatAction(initialCombatantSnapshot([lucky,foe]),feintRequest('hp-'+seed,'hero','enemy'),0,g,new SeededRandom(seed));
+  if(!out.snapshot.pending)continue;
+  pendingSeed=seed;
+  const choice=out.snapshot.pending.choices.find(c=>c.actionId==='fortune:hero-point');
+  assert.ok(choice,'Hero Point offered after a failed Feint');
+  const done=resumeCombatAction(JSON.parse(JSON.stringify(out.snapshot)),{id:'hp-r',transactionId:'hp-'+seed,windowId:out.snapshot.pending.windowId,choiceId:choice!.id},out.snapshot.revision,g,new SeededRandom(seed+1));
+  assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+  assert.equal(done.snapshot.state.find(c=>c.id==='hero')!.heroPoints,0,'Hero Point spent');
+ }
+ assert.ok(pendingSeed>0,'found a failing Feint');
+ // Antagonize: Frightened stays at 1 at the end of the target's turn until it acts hostile.
+ const scared=run(swash,id=>demoralizeRequest(id,'hero','enemy'),d=>d==='success');
+ const target=scared.out.snapshot.state.find(c=>c.id==='enemy')!;
+ assert.equal(target.conditions.find(c=>c.name==='Frightened')?.value,1);
+ assert.ok(target.conditions.some(c=>c.name==='Antagonized'&&c.sourceId==='hero'));
+ assert.equal(antagonizeEndOfTurn(target,scared.out.snapshot.state).floor,1,'floor while antagonized');
+ const hostile=planHostileConditionExpiry(scared.out.snapshot.state,'swing','enemy',['hero'],{id:'basic:strike',kind:'basic',name:'Strike'});
+ const cleared=hostile.reduce((s,ch)=>applyHostileConditionExpiry(s,ch),scared.out.snapshot.state);
+ assert.ok(!cleared.find(c=>c.id==='enemy')!.conditions.some(c=>c.name==='Antagonized'),'hostile action ends Antagonize');
+ assert.ok(scared.out.snapshot.state.find(c=>c.id==='hero')!.demoralizedTargetIds?.includes('enemy'),'10-minute Demoralize immunity recorded');
+}
+console.log('Native player Feint/Demoralize: Goading Feint, Hero Point reroll, Antagonize floor');
+
+// One for All, prepared Aid inside a native Feint, Brandishing Draw, Enjoy
+// the Show and After You.
+import {oneForAllRequest,enjoyTheShowRequest} from '../src/lib/rules/integration/ordinaryTacticalActions';
+import {brandishingDrawRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {targetScopedRollModifiers} from '../src/lib/rules/integration/combatConditionModifiers';
+import {applyAfterYou,sheetOwnsAfterYou,afterYouEvidence} from '../src/lib/rules/integration/swashbucklerReactions';
+{
+ const skills={deception:9,intimidation:9,performance:9,diplomacy:12,athletics:3} as Combatant['skills'];
+ const swash={...hero,className:'Swashbuckler',skills,skillRanks:{deception:2,performance:2,diplomacy:2},languages:['Common'],level:2,
+  feats:[classifyImportedFeat('One for All','Class',1),classifyImportedFeat('Enjoy the Show','Class',2),classifyImportedFeat('After You','Class',2)]} as Combatant;
+ const ally={...hero,id:'ally',name:'Ally',x:0,y:1,skills:{deception:7},skillRanks:{deception:2},languages:['Common']} as Combatant;
+ const foe={...lowAttack,perception:2,saves:{fortitude:2,reflex:2,will:2},languages:['Common']} as Combatant;
+ const g={...heroTurn,strike:{...heroTurn.strike,outcomeWindows:true}};
+ // One for All prepares Aid for the ally and marks it.
+ const prepared=dispatchCombatAction(initialCombatantSnapshot([swash,ally,foe]),oneForAllRequest('ofa','hero','ally'),0,g,new SeededRandom(3));
+ assert.ok(prepared.route.route==='resolver'&&prepared.route.result.status==='completed',JSON.stringify(prepared.route));
+ const ready=prepared.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(ready.preparedAidForId,'ally');
+ assert.ok(ready.conditions.some(c=>c.name==='One for All'&&c.vsId==='ally'));
+ // On the ally's turn its native Feint rolls the Aid (Diplomacy, bravado) first.
+ const allyTurn={...g,strike:{...g.strike,turnOwnerId:'ally'}};
+ const fed=dispatchCombatAction(initialCombatantSnapshot(prepared.snapshot.state.map(c=>c.id==='hero'?{...c,actionsRemaining:0}:c)),feintRequest('ally-feint','ally','enemy'),0,allyTurn,new SeededRandom(5));
+ assert.ok(fed.route.route==='resolver'&&fed.route.result.status==='completed',JSON.stringify(fed.route));
+ const ev=fed.snapshot.receipts.flatMap(r=>r.events).find(e=>e.data.kind==='feint')!;
+ assert.equal(typeof ev.data.aidValue,'number','Aid value folded into the Feint');
+ const aider=fed.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(aider.reactionAvailable,false,'Aid spends the reaction');
+ assert.equal(aider.preparedAidForId,undefined);
+ assert.ok(!aider.conditions.some(c=>c.name==='One for All'));
+ assert.equal(aider.conditions.some(c=>c.name==='Panache'),ev.data.aidValue!==-1,'Diplomacy Aid has bravado: panache unless it critically failed');
+ // Enjoy the Show: a success gives -1 to the foe's attacks against others only.
+ let shown:Combatant|undefined;
+ for(let seed=1;seed<300&&!shown;seed++){
+  const out=dispatchCombatAction(initialCombatantSnapshot([swash,ally,foe]),enjoyTheShowRequest('show-'+seed,'hero','enemy'),0,g,new SeededRandom(seed));
+  assert.ok(out.route.route==='resolver'&&out.route.result.status==='completed',JSON.stringify(out.route));
+  const e=out.snapshot.receipts.flatMap(r=>r.events).find(x=>x.data.kind==='enjoy-the-show');
+  if(e?.data.degree==='success')shown=out.snapshot.state.find(c=>c.id==='enemy');
+ }
+ assert.ok(shown,'found a successful Perform');
+ assert.deepEqual(targetScopedRollModifiers(shown!,'attack','ally').map(m=>m.value),[-1]);
+ assert.deepEqual(targetScopedRollModifiers(shown!,'attack','hero'),[]);
+ // Without the feat, Enjoy the Show is refused.
+ const plainShow=dispatchCombatAction(initialCombatantSnapshot([{...swash,feats:[]} as Combatant,foe]),enjoyTheShowRequest('show-plain','hero','enemy'),0,g,new SeededRandom(1));
+ assert.ok(plainShow.route.route==='resolver'&&plainShow.route.result.status==='rejected');
+ // After You: the swashbuckler goes after everyone and gains panache.
+ const logs:{actorName:string;summary:string;detail:string}[]=[];
+ const ordered=applyAfterYou([{...swash,initiative:30},{...foe,initiative:5}],['hero'],logs);
+ assert.equal(ordered.find(c=>c.id==='hero')!.initiative,4);
+ assert.ok(ordered.find(c=>c.id==='hero')!.conditions.some(c=>c.name==='Panache'&&!c.durationRounds));
+ assert.equal(applyAfterYou([{...swash,feats:[],initiative:30} as Combatant,foe],['hero'],[]).find(c=>c.id==='hero')!.initiative,30);
+ // The start-of-combat choice is recorded with the start seed so replay matches.
+ assert.ok(sheetOwnsAfterYou(swash as unknown as {className:string;level:number;feats:{category:string;level:number;name:string}[]}));
+ assert.deepEqual(afterYouEvidence(['b','a','b']),{afterYou:['a','b']});
+ assert.deepEqual(afterYouEvidence([]),{});
+ assert.ok(validEncounterStartEvidence({algorithm:'mulberry32-v1',seed:3,afterYou:['a','b']}));
+ assert.ok(validEncounterStartEvidence({algorithm:'mulberry32-v1',seed:3}));
+ assert.ok(!validEncounterStartEvidence({algorithm:'mulberry32-v1',seed:3,afterYou:[]}));
+ assert.ok(!validEncounterStartEvidence({algorithm:'mulberry32-v1',seed:3,afterYou:['b','a']}));
+ assert.ok(!validEncounterStartEvidence({algorithm:'mulberry32-v1',seed:3,other:1}));
+}
+// Brandishing Draw: draw, then Strike or a finisher with the drawn weapon.
+{
+ const rapier={id:'rapier',name:'Rapier',attackBonus:9,damageDice:1,damageDie:6,damageBonus:2,damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['Deadly d8','Disarm','Finesse'],propertyRunes:[],handsRequired:1} as unknown as Combatant['weapons'][number];
+ const swash={...hero,className:'Swashbuckler',level:2,weapons:[rapier],heldWeaponHands:{},freeHands:2,feats:[classifyImportedFeat('Brandishing Draw','Class',2)]} as Combatant;
+ const drawn=dispatchCombatAction(initialCombatantSnapshot([swash,lowAttack]),brandishingDrawRequest('bd-1','hero','enemy','rapier'),0,heroTurn,new SeededRandom(7));
+ assert.ok(drawn.route.route==='resolver'&&drawn.route.result.status==='completed',JSON.stringify(drawn.route));
+ const after=drawn.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(after.heldWeaponHands?.rapier,1,'weapon drawn');
+ assert.equal(after.attacksThisTurn,1,'Strike made');
+ assert.equal(after.actionsRemaining,2,'one action total');
+ // The finisher option needs panache and spends it.
+ const noPanache=dispatchCombatAction(initialCombatantSnapshot([swash,lowAttack]),brandishingDrawRequest('bd-2','hero','enemy','rapier',CONFIDENT_FINISHER),0,heroTurn,new SeededRandom(7));
+ assert.ok(noPanache.route.route==='resolver'&&noPanache.route.result.status==='rejected');
+ const panache={...swash,conditions:[{name:'Panache'}]} as Combatant;
+ const finished=dispatchCombatAction(initialCombatantSnapshot([panache,lowAttack]),brandishingDrawRequest('bd-3','hero','enemy','rapier',CONFIDENT_FINISHER),0,heroTurn,new SeededRandom(7));
+ assert.ok(finished.route.route==='resolver'&&finished.route.result.status==='completed',JSON.stringify(finished.route));
+ const fin=finished.snapshot.state.find(c=>c.id==='hero')!;
+ assert.ok(fin.finisherUsed&&!fin.conditions.some(c=>c.name==='Panache'),'finisher spent panache');
+ // Without the feat, no Brandishing Draw.
+ const plain=dispatchCombatAction(initialCombatantSnapshot([{...swash,feats:[]} as Combatant,lowAttack]),brandishingDrawRequest('bd-4','hero','enemy','rapier'),0,heroTurn,new SeededRandom(7));
+ assert.ok(plain.route.route==='resolver'&&plain.route.result.status==='rejected');
+}
+// Brandishing Draw into Retreating Finisher keeps the finisher's free Step on a failure.
+{
+ const rapier={id:'rapier',name:'Rapier',attackBonus:7,damageDice:1,damageDie:6,damageBonus:2,damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['Finesse'],propertyRunes:[],handsRequired:1} as unknown as Combatant['weapons'][number];
+ const swash={...hero,x:2,y:2,className:'Swashbuckler',level:2,weapons:[rapier],heldWeaponHands:{},freeHands:2,conditions:[{name:'Panache'}],feats:[classifyImportedFeat('Brandishing Draw','Class',2),classifyImportedFeat('Retreating Finisher','Class',2)]} as Combatant;
+ const foe={...enemy,x:3,y:2,currentHp:100,maxHp:100,ac:15} as Combatant;
+ const run=(seed:number,step?:{x:number;y:number})=>{
+  const r=dispatchCombatAction(initialCombatantSnapshot([swash,foe]),brandishingDrawRequest('bd-retreat-'+seed,'hero','enemy','rapier',RETREATING_FINISHER,step),0,heroTurn,new SeededRandom(seed));
+  const degree=r.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree;
+  return {r,degree,hero:r.snapshot.state.find(c=>c.id==='hero')!};
+ };
+ const find=(want:string,step?:{x:number;y:number})=>{for(let s=1;s<400;s++){const x=run(s,step);if(x.degree===want)return x;}throw Error('No '+want);};
+ const failed=find('failure',{x:1,y:2});
+ assert.ok(failed.r.route.route==='resolver'&&failed.r.route.result.status==='completed',JSON.stringify(failed.r.route));
+ assert.deepEqual([failed.hero.x,failed.hero.y],[1,2],'failure: free Step to the chosen square');
+ assert.equal(failed.hero.heldWeaponHands?.rapier,1,'weapon drawn');
+ assert.equal(failed.hero.actionsRemaining,2,'one action, the Step is free');
+ const hit=find('success',{x:1,y:2});
+ assert.deepEqual([hit.hero.x,hit.hero.y],[2,2],'no Step on a hit');
+ const auto=defaultRetreatStep([swash,foe],swash,foe,heroTurn as never);
+ assert.ok(auto&&auto.x===1,'board default: a legal Step square farthest from the target');
+}
+console.log('One for All Aid, Enjoy the Show, After You, Brandishing Draw (Strike and finisher)');
+
+// Underhanded Assault: Sneak (rolling as though hidden, -2) up to a foe next
+// to an ally, then a melee Strike only if the Stealth check succeeds.
+import {underhandedAssaultRequest} from '../src/lib/rules/integration/underhandedAssault';
+{
+ const rogue={...hero,className:'Rogue',level:2,skills:{stealth:8},skillRanks:{stealth:2},perception:5,feats:[classifyImportedFeat('Underhanded Assault','Class',2)],weapons:[{...hero.weapons[0],attackBonus:30}]} as Combatant;
+ const sneakTurn={...heroTurn,movementConsequences:{encounterLevel:1,hazardsDisabled:true,turnOwnerId:'hero'}};
+ const foe={...enemy,x:3,y:0,currentHp:100,maxHp:100,ac:10,perception:0} as Combatant,ally={...hero,id:'ally',name:'Ally',x:4,y:0} as Combatant;
+ const run=(seed:number,actor=rogue,target=foe,friends=[ally])=>dispatchCombatAction(initialCombatantSnapshot([actor,target,...friends]),underhandedAssaultRequest('ua-'+seed,{actorId:'hero',targetId:'enemy',weaponId:actor.weapons[0].id,x:2,y:0}),0,sneakTurn,new SeededRandom(seed));
+ const degree=(r:ReturnType<typeof run>)=>((r.snapshot.receipts.at(-1)?.events.find(e=>e.data.kind==='movement-secret')?.data.rows as {observerId:string;degree:string}[]|undefined)??[]).find(x=>x.observerId==='enemy')?.degree;
+ let success,failure;
+ for(let s=1;s<200&&(!success||!failure);s++){const r=run(s),d=degree(r);if(d==='success'||d==='criticalSuccess')success??=r;if(d==='failure'||d==='criticalFailure')failure??=r;}
+ assert.ok(success&&failure,'both outcomes reachable');
+ assert.ok(success.route.route==='resolver'&&success.route.result.status==='completed',JSON.stringify(success.route));
+ const [me,struck]=success.snapshot.state;
+ assert.deepEqual([me.x,me.y],[2,0],'Sneaked up');
+ assert.ok(struck.currentHp<100,'success: Strike at the end of the Sneak');
+ assert.equal(me.actionsRemaining,1);
+ assert.equal(failure.snapshot.state[1].currentHp,100,'failure: no Strike');
+ const lonely=run(1,rogue,foe,[]);
+ assert.ok(lonely.route.route==='resolver'&&lonely.route.result.status==='rejected','needs an ally next to the foe');
+ const plain=run(1,{...rogue,feats:[]} as Combatant);
+ assert.ok(plain.route.route==='resolver'&&plain.route.result.status==='rejected','needs the feat');
+}
+console.log('Underhanded Assault: Sneak as though hidden, Strike on a success only');

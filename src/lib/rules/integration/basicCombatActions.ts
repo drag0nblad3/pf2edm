@@ -7,9 +7,9 @@ export {finalSurgeRequest} from './ownedDoseActivity';
 import {strikeSplashHistoryIssue} from './strikeSplashHistory';
 export {weaponParryRequest} from './weaponParryAction';
 import {GOBLIN_SONG, CATFOLK_DANCE, GRASPING_REACH, SCAMPER, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest} from './ancestryActions';
-import { SUDDEN_CHARGE, BEAST_CHARGE,type ChargeSelection } from './suddenCharge';
+import { SUDDEN_CHARGE, BEAST_CHARGE, DEFENSIVE_ADVANCE,type ChargeSelection } from './suddenCharge';
 import { RUNNING_RELOAD } from './runningReload';
-import { QUICK_DRAW,QUICK_SHOT } from './quickDraw';
+import { QUICK_DRAW,QUICK_SHOT,BRANDISHING_DRAW } from './quickDraw';
 import {type EquipmentActionId, type EquipmentSelection} from './equipmentActions';
 import { IMPROVED_GRAB } from './strikeFollowupDefinitions';
 export {resuscitateRequest} from './nativeResuscitate';
@@ -21,7 +21,8 @@ export {battleMedicineRequest} from './nativeBattleMedicine';
 import {projectBattlefieldTiles} from './battlefieldObjects';
 import {PICKUP_PHYSICAL,projectExpendedPhysicalCopies} from './physicalGroundInventory';
 import {pairedActionId, type PairedActivityId} from './pairedActivities';
-import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE } from './atomicStrike';
+import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE } from './atomicStrike';
+import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import type { RandomSource, ReactionDecision } from '../core/contracts';
 import {LONG_JUMP} from './runUpJump';
 import { type GroundGeometry, type GroundMoveMode, type BoardMoveMode } from './groundMovement';
@@ -103,8 +104,8 @@ export function unitedAssaultRequest(id:string,actorId:string,targetId:string,we
 export function combatAssessmentRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:COMBAT_ASSESSMENT,targetIds:[targetId],choices:{weaponId}};
 }
-export function fighterManeuverStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string,mode:'brutish'|'dragging'):ActionRequest{
- return {id,actorId,actionId:mode==='brutish'?BRUTISH_SHOVE:DRAGGING_STRIKE,targetIds:[targetId],choices:{weaponId}};
+export function fighterManeuverStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string,mode:'brutish'|'dragging'|'sleek',pressMove?:{feet?:number;follow?:boolean;square?:{x:number;y:number}}):ActionRequest{
+ return {id,actorId,actionId:mode==='brutish'?BRUTISH_SHOVE:mode==='sleek'?SLEEK_REPOSITION:DRAGGING_STRIKE,targetIds:[targetId],choices:{weaponId,...(pressMove?{pressMove}:{})}};
 }
 export function combatGrabRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:COMBAT_GRAB,targetIds:[targetId],choices:{weaponId}};
@@ -123,6 +124,9 @@ export function intimidatingStrikeRequest(id:string,actorId:string,targetId:stri
 }
 export function lungeStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:LUNGE_STRIKE,targetIds:[targetId],choices:{weaponId}};
+}
+export function finisherRequest(id:string,actorId:string,actionId:typeof CONFIDENT_FINISHER|typeof UNBALANCING_FINISHER|typeof RETREATING_FINISHER,targetId:string,weaponId:string,retreatStep?:{x:number;y:number}):ActionRequest{
+ return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId,...(retreatStep?{retreatStep}:{})}};
 }
 export function snaggingStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:SNAGGING_STRIKE,targetIds:[targetId],choices:{weaponId}};
@@ -153,12 +157,21 @@ export function pairedActivityRequest(id:string,activity:PairedActivityId,actorI
  return {id,actorId,actionId:pairedActionId(activity),targetIds:[targetId],choices:{weaponIds:[...weaponIds],...(stunningBlows?{stunningBlows:true}:{}),...(stumblingFeint?{stumblingFeint:true}:{})}};
 }
 
+/** Rebounding Toss: one thrown weapon, the first target, then an optional rebound target. */
+export function reboundingTossRequest(id:string,actorId:string,targetId:string,weaponId:string,reboundId?:string):ActionRequest{
+ const targets=reboundId?[targetId,reboundId]:[targetId];
+ return {id,actorId,actionId:pairedActionId('rebounding-toss'),targetIds:targets,choices:{weaponIds:targets.map(()=>weaponId)}};
+}
 export function equipmentRequest(id:string,actorId:string,actionId:EquipmentActionId,selection:EquipmentSelection):ActionRequest{
  return {id,actorId,actionId,targetIds:[],choices:{...selection}};
 }
 
 export function quickDrawRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:QUICK_DRAW,targetIds:[targetId],choices:{weaponId}};
+}
+
+export function brandishingDrawRequest(id:string,actorId:string,targetId:string,weaponId:string,finisher?:string,retreatStep?:{x:number;y:number}):ActionRequest{
+ return {id,actorId,actionId:BRANDISHING_DRAW,targetIds:[targetId],choices:{weaponId,...(finisher?{finisher}:{}),...(retreatStep?{retreatStep}:{})}};
 }
 
 export function quickShotRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
@@ -169,6 +182,9 @@ export function runningReloadRequest(id:string,actorId:string,weaponId:string,mo
  return {id,actorId,actionId:RUNNING_RELOAD,targetIds:[],choices:{weaponId,mode,x,y}};
 }
 
+export function defensiveAdvanceRequest(id:string,s:Omit<ChargeSelection,'second'>):ActionRequest{
+ return {id,actorId:s.actorId,actionId:DEFENSIVE_ADVANCE,targetIds:s.strike?[s.strike.targetId]:[],choices:{firstX:s.first.x,firstY:s.first.y,secondX:s.first.x,secondY:s.first.y,...(s.strike?{weaponId:s.strike.weaponId}:{})}};
+}
 export function suddenChargeRequest(id:string,s:ChargeSelection,beast=false):ActionRequest{
  return {id,actorId:s.actorId,actionId:beast?BEAST_CHARGE:SUDDEN_CHARGE,targetIds:s.strike?[s.strike.targetId]:[],choices:{firstX:s.first.x,firstY:s.first.y,secondX:s.second.x,secondY:s.second.y,...(s.strike?{weaponId:s.strike.weaponId}:{})}};
 }

@@ -17,8 +17,10 @@ import {strikeLethality} from '../lib/rules/combat/statistics';
 import { weaponGripTraits } from '../lib/playerRules';
 import { weaponTurnId } from '../lib/rules/integration/weaponHistory';
 import { RUNNING_RELOAD } from '../lib/rules/integration/runningReload';
-import { quickDrawRequest,quickShotRequest } from '../lib/rules/integration/basicCombatActions';
-import { QUICK_DRAW, QUICK_SHOT, quickDrawIssues,quickShotWeapon } from '../lib/rules/integration/quickDraw';
+import { quickDrawRequest,quickShotRequest,brandishingDrawRequest } from '../lib/rules/integration/basicCombatActions';
+import { finisherIds,CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER,defaultRetreatStep } from '../lib/rules/integration/swashbucklerFinishers';
+const finisherName=(id:string)=>id===CONFIDENT_FINISHER?'Confident Finisher':id===UNBALANCING_FINISHER?'Unbalancing Finisher':'Retreating Finisher';
+import { QUICK_DRAW, QUICK_SHOT, BRANDISHING_DRAW, quickDrawIssues,quickShotWeapon } from '../lib/rules/integration/quickDraw';
 import {reloadingStrikeWeapons,reloadingStrikeIssues,reloadingStrikeRequest} from '../lib/rules/integration/reloadingStrike';
 import { hasActionGrant } from '../lib/rules/imports/actionGrants';
 import {spokenDiversionEligible} from '../lib/rules/integration/createDiversion';
@@ -111,6 +113,11 @@ export function CombatBoardStrikeTab({context}: {context:TacticalBoardViewContex
                                       disabled={!selectedTarget||!canPay(activeCombatant,1)||quickDrawIssues(storedCombatants,activeCombatant.id,selectedTarget.id,w.id,boardStrikeGeometry()).length>0}
                                       onClick={()=>selectedTarget&&dispatchBoardTransaction(quickDrawRequest('board:quick-draw:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,w.id),boardStrikeGeometry())}>Quick Draw (1◆)</button>
                                   )}
+                                  {!held&&hasActionGrant(activeCombatant,BRANDISHING_DRAW)&&selectedTarget&&[undefined,...finisherIds].filter(f=>quickDrawIssues(storedCombatants,activeCombatant.id,selectedTarget.id,w.id,boardStrikeGeometry(),BRANDISHING_DRAW,f).length===0).map(f=>(
+                                    <button key={'brandish-'+(f??'strike')} type="button" className="px-2 min-h-[44px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40"
+                                      disabled={!canPay(activeCombatant,1)}
+                                      onClick={()=>dispatchBoardTransaction(brandishingDrawRequest('board:brandishing-draw:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id,w.id,f,f===RETREATING_FINISHER?defaultRetreatStep(storedCombatants,activeCombatant,selectedTarget,boardStrikeGeometry()):undefined),boardStrikeGeometry())}>Brandishing Draw{f?' → '+finisherName(f):''} (1◆)</button>
+                                  ))}
                                   {!held&&quickShotWeapon(w)&&hasActionGrant(activeCombatant,QUICK_SHOT)&&(
                                     <button type="button" className="px-2 min-h-[44px] rounded border border-[#D4A24C]/60 text-xs disabled:opacity-40"
                                       disabled={!selectedTarget||!canPay(activeCombatant,1)||quickDrawIssues(storedCombatants,activeCombatant.id,selectedTarget.id,w.id,boardStrikeGeometry(),QUICK_SHOT).length>0}
