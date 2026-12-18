@@ -35,7 +35,7 @@
     },
     "testCandidate": "tests/enemy-ai-tactics-and-barks.test.ts",
     "integrationEvidence": [
-      "src/lib/rules/integration/publishedSenseSource.ts: exact source-owned ordinary Telepathy range",
+      "src/lib/rules/integration/publishedSenseSource.ts: exact source-owned ordinary Telepathy range and voluntary adjacent Touch variant",
       "src/lib/rules/combat/enemyCombatBarks.ts: native directive and memory relay, shared language and line of effect; private content withheld from party",
       "src/components/executeLegacyEnemyTurn.ts: ordinary board AI supplies current tile geometry"
     ]
