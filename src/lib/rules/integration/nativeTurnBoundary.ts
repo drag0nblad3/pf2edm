@@ -1,3 +1,4 @@
+import {containmentDamage} from './internalContainment';
 import {settleAquaticBreathTurn} from './aquaticBreath';
 import {constructSparking,settleConstructRecovery} from './constructVitality';
 import {resolveTerrainContact,terrainContactDamageContext} from './terrainContactResolution';
@@ -127,6 +128,8 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:NativeTurnGeometry,
  for(const unit of units){
    const current=working.find(c=>c.id===unit.id);
    if(!current||current.defeated)continue;
+   const interior=containmentDamage(current,roll);
+   if(interior)damage(current.id,{targetId:current.id,rawDamage:interior.amount,damageType:interior.type},'Internal containment');
    for(const tick of planEnvironmentalRestraintDamage(current,roll))damage(current.id,{targetId:current.id,rawDamage:tick.amount,damageType:tick.type},'Environmental restraint');
  }
  for(const unit of units){

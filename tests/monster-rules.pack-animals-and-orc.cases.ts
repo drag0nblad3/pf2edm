@@ -385,3 +385,84 @@ console.log('Precise wavesense: Sargassum and Doldrums Heap, connected water, na
   const removed={...warg,abilities:warg.abilities!.filter(a=>a.name!=='Pack Attack')};
   assert.equal(damage(removed,[one,two]).baseDmg,base.baseDmg);
  }
+
+// A shared interior converts the actual native Grab of either published
+// creature. Its victim cannot block exterior movement or be targeted from
+// outside, remains Slowed, follows the holder, and has explicit exit rules.
+import {publishedSwallowWhole,planSwallowWhole,resolveSwallowWhole,containmentCheckpointIssue} from '../src/lib/rules/integration/publishedSwallowWhole';
+import {releaseContainment,progressContainmentRescue,qualifiesContainmentRupture,containmentDamage,internalStrikeIssue,syncContainmentPositions} from '../src/lib/rules/integration/internalContainment';
+import {settleEscapeState} from '../src/lib/rules/integration/conditionRecoveryActions';
+import {containmentGrant,containedById} from '../src/lib/rules/effects/internalContainment';
+import {monsterGrabRequest} from '../src/lib/rules/integration/monsterGrab';
+import {occupiedSquareKeys} from '../src/lib/rules/combat/gridGeometry';
+import {checkCreatureLine} from '../src/lib/rules/combat/visibility';
+import {reconcileAquaticBreath} from '../src/lib/rules/integration/aquaticBreath';
+for(const name of ['Warg','Giant Moray Eel']){
+ const scene={...defenseEncounter(name),id:'interior-'+name,gridWidth:8,gridHeight:8,terrainTiles:[]};
+ const actor:Combatant={...defenseActor(name),x:3,y:3,zFt:0,actionsRemaining:3,attacksThisTurn:0};
+ const target:Combatant={...guardTarget,x:4,y:3,zFt:0,size:'Small',ac:10,currentHp:100,maxHp:100,aquaticBreathing:'air',saves:{fortitude:0,reflex:0,will:0},conditions:[]};
+ const tileMap=buildTileMap([]),g={...pounceG,encounter:scene,tileMap,strike:{...pounceG.strike,encounter:scene,tileMap,turnOwnerId:actor.id}};
+ const policy=publishedSwallowWhole(actor);
+ assert.ok(policy,name);
+ assert.equal(policy.rupture,name==='Warg'?9:12);
+ assert.equal(publishedSwallowWhole({...actor,monsterSaveRoot:undefined}),undefined);
+ const jaws=actor.weapons.find(w=>w.name==='Jaws')!;
+ const start=initialCombatantSnapshot([actor,target]);
+ const hit=dispatchCombatAction(start,strikeRequest('inside-hit',actor.id,target.id,jaws.id),0,g,{next:()=>.999});
+ assert.ok(hit.route.route==='resolver'&&hit.route.result.status==='completed');
+ const grabbed=dispatchCombatAction(hit.snapshot,monsterGrabRequest('inside-grab',actor.id,target.id),hit.snapshot.revision,g,{next:()=>.999});
+ assert.ok(grabbed.route.route==='resolver'&&grabbed.route.result.status==='completed');
+ const state=grabbed.snapshot.state;
+ assert.ok(planSwallowWhole(state,actor.id,target.id,g.strike),name);
+ assert.equal(planSwallowWhole(state.map(c=>c.id===target.id?{...c,size:'Medium'}:c),actor.id,target.id,g.strike),undefined);
+ const before=state[1].currentHp;
+ const failed=resolveSwallowWhole(state,actor.id,target.id,g.strike,()=>1)!;
+ assert.equal(failed.state[0].actionsRemaining,0);
+ assert.equal(failed.state[0].attacksThisTurn,state[0].attacksThisTurn+1);
+ assert.equal(failed.state[1].currentHp,before);
+ assert.equal(containedById(failed.state[1]),undefined);
+ const result=resolveSwallowWhole(state,actor.id,target.id,g.strike,s=>s)!;
+ assert.equal(result.state[0].actionsRemaining,0);
+ assert.equal(result.state[0].attacksThisTurn,state[0].attacksThisTurn+1);
+ const inside=result.state[1],holder=result.state[0];
+ assert.equal(inside.currentHp,before-(6+policy.damage.bonus));
+ assert.equal(containedById(inside),holder.id);
+ assert.equal(inside.conditions.find(c=>c.name==='Slowed')?.value,1);
+ assert.ok((inside.aquaticBreath?.remaining??0)>0);
+ assert.equal(containmentCheckpointIssue(result.state),undefined);
+ assert.equal(occupiedSquareKeys(inside).length,0);
+ assert.equal(checkCreatureLine(holder,inside,tileMap).blocked,true);
+ assert.equal(checkCreatureLine(inside,holder,tileMap).blocked,false);
+ const dagger={...jaws,weaponCategory:'simple' as const,traits:[],equipmentSourceId:'equipment:rQWaJhI5Bko5x14Z'};
+ const sword={...dagger,equipmentSourceId:'equipment:LJdbVTOZog39EEbi'};
+ assert.equal(internalStrikeIssue(inside,holder,dagger),undefined);
+ assert.ok(internalStrikeIssue(inside,holder,sword));
+ assert.equal(containmentDamage(inside,()=>1)?.amount,1+policy.damage.bonus);
+ const carried=syncContainmentPositions(result.state.map(c=>c.id===holder.id?{...c,x:5}:c));
+ assert.equal(carried[1].x,5);
+ const forged=carried.map(c=>c.id===inside.id?{...c,conditions:c.conditions.map(k=>k.internalContainment?{...k,internalContainment:{...k.internalContainment,rupture:1}}:k)}:c);
+ assert.ok(containmentCheckpointIssue(forged));
+ assert.equal(qualifiesContainmentRupture(carried,inside.id,holder.id,[{type:'piercing',amount:policy.rupture-1},{type:'fire',amount:5}]),false);
+ assert.equal(qualifiesContainmentRupture(carried,inside.id,holder.id,[{type:'piercing',amount:policy.rupture}]),true);
+ const selected=containmentGrant(carried[1])!;
+ assert.equal(containedById(settleEscapeState(carried,inside.id,selected,'failure',g)[1]),holder.id);
+ assert.equal(settleEscapeState(carried,inside.id,selected,'criticalFailure',g)[1].escapeLockedThisTurn,true);
+ assert.equal(containedById(settleEscapeState(carried,inside.id,selected,'success',g)[1]),undefined);
+ const cut={...jaws,id:'interior-cut',name:'Interior cut',weaponCategory:'unarmed' as const,traits:['unarmed'],attackEffects:undefined,damageComponents:undefined,attackBonus:100,damageType:'piercing' as const,damageBonus:policy.rupture};
+ const cuttingState=carried.map(c=>c.id===inside.id?{...c,actionsRemaining:2,attacksThisTurn:0,weapons:[cut]}:c);
+ const cutG={...g,strike:{...g.strike,turnOwnerId:inside.id}};
+ const cutSnap=initialCombatantSnapshot(cuttingState);
+ const cutResult=dispatchCombatAction(cutSnap,strikeRequest('cut-interior',inside.id,holder.id,cut.id),0,cutG,{next:()=>.999});
+ assert.ok(cutResult.route.route==='resolver'&&cutResult.route.result.status==='completed',JSON.stringify(cutResult.route));
+ assert.equal(containedById(cutResult.snapshot.state.find(c=>c.id===inside.id)!),undefined,'native rupture release');
+ const released=releaseContainment(carried,inside.id,g,'rupture')!;
+ assert.ok(released[1].x!==released[0].x||released[1].y!==released[0].y);
+ assert.ok(!released[1].conditions.some(c=>c.internalContainment||c.name==='Slowed'));
+ assert.equal(reconcileAquaticBreath(released[1],tileMap).aquaticBreath,undefined);
+ const rescuer:Combatant={...target,id:'inside-rescuer',x:5,y:4};
+ let corpse=[...carried.map(c=>c.id===holder.id?{...c,defeated:true,currentHp:0}:c),rescuer];
+ for(let i=0;i<2;i++){corpse=progressContainmentRescue(corpse,inside.id,rescuer.id,g)!;assert.ok(containmentGrant(corpse[1]));}
+ corpse=progressContainmentRescue(corpse,inside.id,rescuer.id,g)!;
+ assert.equal(containmentGrant(corpse[1]),undefined);
+}
+console.log('Warg and Moray source-owned internal containment check, immediate damage, oxygen, isolated targeting, position, rupture and rescue kernels passed.');

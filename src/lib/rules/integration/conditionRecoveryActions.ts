@@ -1,3 +1,4 @@
+import {releaseContainment,type ContainmentGeometry} from './internalContainment';
 import {resolveCombatSkillCheck} from '../combat/statistics';
 import {targetScopedRollModifiers} from './combatConditionModifiers';
 import {cooperationModifiers,consumeCriticalCooperation} from '../imports/archetypeGrants';
@@ -112,6 +113,9 @@ export function settleEscapeConditions(actor:Combatant,selected:ConditionInstanc
  const chosen=index>=0?index:matches.length===1?matches[0]:-1;
  if(chosen<0)return actor;
  const selectedGrant=actor.conditions[chosen];
+ // Interior Escape requires board placement and associated release. The
+ // state-level owner below handles its successes, not this condition-only helper.
+ if(selectedGrant.internalContainment&&(degree==='success'||degree==='criticalSuccess'))return actor;
  if(selectedGrant.name==='Impaled')return releaseImpalement(actor,selectedGrant,degree);
  // A linked immobilization is not a second Escape choice.
  if(linkedImpalementParent(selectedGrant,actor.conditions))return actor;
@@ -129,4 +133,17 @@ export function settleEscapeConditions(actor:Combatant,selected:ConditionInstanc
  if(!remaining.has(String(chosen))&&s&&actor.x===s.x&&actor.y===s.y&&actor.zFt===s.heldZFt&&Number.isFinite(s.groundZFt)&&s.heldZFt-s.groundZFt>0&&s.heldZFt-s.groundZFt<5&&
     !next.conditions.some(c=>c.environmentalRestraint?.suspension||c.name==='Flying'||c.name==='Climbing'))return {...next,zFt:s.groundZFt};
  return next;
+}
+
+
+/** Escape's board-aware owner. Internal release must place the actor in
+ * legal exterior space, restore breath, and drop any separate jaw grip. */
+export function settleEscapeState(state:Combatant[],actorId:string,selected:ConditionInstance,degree:import('../effects/afflictions').SaveDegree,g:ContainmentGeometry,context?:{skill:string;creatureId?:string}):Combatant[]{
+ const actor=state.find(c=>c.id===actorId);
+ if(!actor)return state;
+ if(selected.internalContainment&&(degree==='success'||degree==='criticalSuccess')){
+  if(!actor.conditions.some(c=>JSON.stringify(c)===JSON.stringify(selected)))return state;
+  return releaseContainment(state,actorId,g,'escape')??state;
+ }
+ return state.map(c=>c.id===actorId?settleEscapeConditions(c,selected,degree,context):c);
 }

@@ -14,7 +14,7 @@ import {enemyRegripWeapon} from '../lib/rules/integration/enemyEquipmentRecovery
 import {settleCombatConditionGrants,applyCombatConditionGrants} from '../lib/rules/integration/combatConditionGrants';
 import {reconcileReachBoundConditions} from '../lib/rules/combat/conditionState';
 import {heldImplementBonus} from '../lib/rules/integration/thaumaturge';
-import {escapeChoices,settleEscapeConditions} from '../lib/rules/integration/conditionRecoveryActions';
+import {escapeChoices,settleEscapeState} from '../lib/rules/integration/conditionRecoveryActions';
 import { meleeReachFt } from '../lib/rules/combat/sizeEffects';
 import { type HeroCheckTask } from '../lib/rules/integration/boardCheckActions';
 import { applyLegacyMovementPlacement, settleRadialForcedMovement } from '../lib/rules/combat/legacyBoardMovement';
@@ -208,7 +208,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       spendActions(activeCombatant.id,1,1);
       const nat=rollD20(),total=nat+bestMod,deg=evaluateDegreeOfSuccess(nat,total,escapeDc),freed=deg==='success'||deg==='criticalSuccess';
       playSfx(freed?'hit':'miss');
-      setCombatants(prev=>reconcileReachBoundConditions(prev.map(c=>c.id===activeCombatant.id?settleEscapeConditions(c,choice.condition,deg):c)));
+      setCombatants(prev=>reconcileReachBoundConditions(settleEscapeState(prev,activeCombatant.id,choice.condition,deg,{encounter,tileMap})));
       spawnFloat(activeCombatant.x,activeCombatant.y,freed?'ESCAPED':'STILL HELD',freed?'condition':'miss');
       pushLog({actorName:activeCombatant.name,side:'enemy',action:'Escape (1◆)',detail:`Rolled ${total} vs Athletics DC ${escapeDc} → ${degreeLabel(deg)}.`,degree:deg});return;
     }

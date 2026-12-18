@@ -1196,6 +1196,22 @@
     "testCandidate": "tests/rules-numerics.test.ts"
   },
   {
+    "id": "condition.internal-containment",
+    "stage": "implemented",
+    "implementation": {
+      "path": "src/lib/rules/integration/internalContainment.ts",
+      "symbol": "enterContainment"
+    },
+    "testCandidate": "tests/monster-rules.pack-animals-and-orc.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/gridGeometry.ts: excludes interior occupants from exterior space",
+      "src/lib/rules/combat/visibility.ts: isolates interior line of effect",
+      "src/lib/rules/integration/combatMutationReconciliation.ts: carrier-relative placement",
+      "src/lib/rules/integration/aquaticBreath.ts: shared air deprivation",
+      "src/lib/rules/integration/publishedSwallowWhole.ts: exact source, paid check, immediate damage; intentionally not activated pending transactional Escape, rupture and rescue routes"
+    ]
+  },
+  {
     "id": "movement.burrow",
     "stage": "defined"
   },
