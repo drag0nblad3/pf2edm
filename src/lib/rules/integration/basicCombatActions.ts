@@ -29,6 +29,7 @@ import { type GroundGeometry, type GroundMoveMode, type BoardMoveMode } from './
 import type { ActionRequest } from '../core/contracts';
 import { MemoryRuleSnapshotStore } from '../core/transactionSupport';
 import { createLegacyAdapter } from './legacyAdapter';
+import {isFeatSpellProgramAction,previewFeatSpellProgram,executeFeatSpellProgram,resumeFeatSpellProgram} from './featSpellProgram';
 import { DEVOTED_GUARDIAN, ANOINT_ALLY, RAISE_SHIELD, STAND, KIP_UP, STEP, STRIDE, FLY, SWIM, CRAWL, TUMBLE, CLIMB, SNEAK, LEAP, QUICK_JUMP, DUELING_PARRY, TWIN_PARRY, registry } from './basicCombatRegistry';
 import type { CombatantSnapshot } from './basicCombatState';
 import { createResolver } from './basicCombatResolver';
@@ -91,6 +92,7 @@ function geometryForSnapshot(snapshot:CombatantSnapshot,g:GroundGeometry,actionI
  return {...g,encounter,tileMap,physicalGroundCopies,...(g.strike?{strike:{...g.strike,encounter,tileMap,previousAttackEvidence:previousAttackEvidence(snapshot),previousMovementEvidence:previousMovementEvidence(snapshot),immediateFollowupHit:actionId===IMPROVED_GRAB||actionId===STEAL_SHADOW||actionId===POISON_TOOTH?immediateNativeFollowupHit(snapshot):undefined}}:{})};
 }
 export function previewBasicAction(snapshot: CombatantSnapshot, request: ActionRequest,geometry?:GroundGeometry) {
+  if(isFeatSpellProgramAction(request.actionId)&&geometry?.strike)return {route:'resolver' as const,result:previewFeatSpellProgram(snapshot,request,geometry.strike)};
   return createLegacyAdapter(new MemoryRuleSnapshotStore(snapshot), geometry?createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)):resolver, ownership).preview(request);
 }
 export function executeBasicAction(snapshot: CombatantSnapshot, request: ActionRequest, expectedRevision: number,geometry?:GroundGeometry): CombatantSnapshot {
@@ -141,6 +143,11 @@ export function strikeRequest(id:string,actorId:string,targetId:string,weaponId:
  return {id,actorId,actionId:STRIKE,targetIds:[targetId],choices:{weaponId,...(nonlethal===undefined?{}:{nonlethal}),...(damageType===undefined?{}:{damageType})}};
 }
 export function dispatchCombatAction(snapshot:CombatantSnapshot,request:ActionRequest,expectedRevision:number,geometry:GroundGeometry,random:RandomSource){
+ // Feat actions on declarative primitive programs (Bleed Out) own their resolver.
+ if(isFeatSpellProgramAction(request.actionId)&&geometry.strike){
+  const result=executeFeatSpellProgram(snapshot,request,expectedRevision,geometry.strike,random);
+  return {route:{route:'resolver' as const,result},snapshot:result.status==='rejected'?snapshot:result.snapshot};
+ }
  const store=new MemoryRuleSnapshotStore(snapshot);
  const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry,request.actionId)),ownership).dispatch(request,expectedRevision,random);
  return {route,snapshot:store.read()};
@@ -150,6 +157,10 @@ export function resumeCombatAction(snapshot:CombatantSnapshot,decision:ReactionD
  if(snapshot.pending?.request.id===decision.transactionId&&snapshot.pending.request.actionId===STRIKE){
   const issue=deathPlacementPendingIssue(snapshot)??strikeSplashHistoryIssue(snapshot,geometry.encounter,geometry.strike?.round??0,true);
   if(issue)return {route:{route:'resolver' as const,result:{status:'rejected' as const,snapshot,issues:[{code:'invalid-splash-continuation',ruleId:STRIKE,message:issue}],trace:[]}},snapshot};
+ }
+ if(snapshot.pending&&isFeatSpellProgramAction(snapshot.pending.request.actionId)&&geometry.strike){
+  const result=resumeFeatSpellProgram(snapshot,decision,expectedRevision,geometry.strike,random);
+  return {route:{route:'resolver' as const,result},snapshot:result.status==='rejected'?snapshot:result.snapshot};
  }
  const store=new MemoryRuleSnapshotStore(snapshot);
  const route=createLegacyAdapter(store,createResolver(geometryForSnapshot(snapshot,geometry,snapshot.pending?.request.actionId)),ownership).resume(decision,expectedRevision,random);

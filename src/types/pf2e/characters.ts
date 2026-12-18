@@ -65,6 +65,7 @@ export interface ImportedFeat {
     | 'lightning_swap'
     | 'devoted_guardian'
     | 'anoint_ally'
+    | 'bleed_out'
     | 'everstand_stance'
     | 'agile_shield_grip'
     | 'united_assault'

@@ -3245,5 +3245,32 @@
       "src/lib/rules/integration/nativeSocialChecks.ts: primal Tap into Blood Demoralizes using Nature (choices.social.tapIntoBlood)",
       "src/components/TapIntoBloodControls.tsx: board controls"
     ]
+  },
+  {
+    "id": "action.feat-primitive-program",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/featSpellProgram.ts",
+      "symbol": "executeFeatSpellProgram"
+    },
+    "testCandidate": "tests/integration-early-class-progression.test.ts",
+    "integrationEvidence": [
+      "src/data/compendium/primitive-feat-actions.json: declarative programs for class feat actions using the owner's spell statistic (no cast)",
+      "src/lib/rules/integration/basicCombatActions.ts: dispatch/preview/resume route feat programs to their resolver",
+      "src/lib/rules/integration/nativePrimitiveSpellAttack.ts: featSpellAttack authority admits feat-sourced spell attacks"
+    ]
+  },
+  {
+    "id": "action.most-recent-action-record",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/combatActionDebit.ts",
+      "symbol": "settleActionStart"
+    },
+    "testCandidate": "tests/integration-early-class-progression.test.ts",
+    "integrationEvidence": [
+      "src/types/pf2e/combatant.ts: Combatant.mostRecentAction, cleared when the next paid action starts and at turn boundaries",
+      "src/lib/rules/integration/sorcererBloodMagic.ts: blood magic casts record spell rank, pool and whether the caster gained the effect"
+    ]
   }
 ]

@@ -353,6 +353,10 @@ export interface Combatant {
   witchPatronTriggerRound?: number;
   witchPatronUsedRound?: number;
   lastStrikeHit?: {targetId:string;weaponId:string};
+  /** Facts about this creature's most recent action, for "your most recent
+   * action was..." requirements. Set by the action's settlement; cleared when
+   * the next paid action starts and at turn boundaries. */
+  mostRecentAction?: {readonly kind:'spell-cast';readonly spellRank:number;readonly casterIndex:number;readonly cantrip:boolean;readonly grantedSelfBloodMagic:boolean};
   innateSlow?: boolean;
   monsterSneakFormula?: string;
   packAttackFormula?: string;
