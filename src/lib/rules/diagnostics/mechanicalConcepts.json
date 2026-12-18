@@ -3409,5 +3409,18 @@
       "src/lib/rules/combat/visibility.ts: creatures in a cloud are concealed and everything is concealed to them",
       "src/components/useTacticalBoardPresentationState.ts: clouds are derived into visibility zones each render, never stored with map darkness"
     ]
+  },
+  {
+    "id": "reaction.counterspell",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/counterspell.ts",
+      "symbol": "settleCounterspell"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/reviewedSaveAbility.ts: before any save, a foe who sees the caster and has the same spell prepared is offered Counterspell; the slot is expended and a counteract check (spell attack modifier vs the spell DC, slot rank vs spell rank) can cancel the casting",
+      "src/lib/rules/integration/combatPrompt.ts: prompt label"
+    ]
   }
 ]
