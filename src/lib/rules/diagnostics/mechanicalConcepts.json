@@ -2523,6 +2523,18 @@
     ]
   },
   {
+    "id": "reaction.pre-save-bonus-vs-nondivine-magic",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativeSaveResponses.ts",
+      "symbol": "DIVINE_AEGIS"
+    },
+    "testCandidate": "tests/rules-atomic-strike.published-spell-fortune.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativeSaveResponses.ts: shared pre-roll save window offers Divine Aegis against magical, nondivine effects; +1 circumstance to the triggering save (the lasting bonus/penalty is not modeled)"
+    ]
+  },
+  {
     "id": "action.parry-ac-panache-on-strike-miss",
     "stage": "integrated",
     "implementation": {
