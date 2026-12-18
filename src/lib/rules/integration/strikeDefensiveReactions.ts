@@ -21,6 +21,7 @@ import {magicShieldHardnessFor} from './magicShieldBlock';
 import {unseenStateFor} from '../combat/conditionState';
 import {combatLightsForState} from './wispAbilities';
 import {hasActionGrant} from '../imports/actionGrants';
+import {aggressiveBlockChange} from './aggressiveBlock';
 import {PROTECTORS_SACRIFICE,sacrificeCandidates,sacrificePayment} from './protectorsSacrifice';
 import {ownedStrikeFocusReroll} from '../imports/archetypeGrants';
 import {combatReactionEligible} from './combatReactionDebit';
@@ -180,6 +181,8 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
    const shieldDamageOverride=origin?razingShieldDamage(origin,weapon,physical,hardness):undefined;
    const block=resolveShieldBlock({blockableDamage:physical,hardness,shieldDamageOverride,shield:{hp:shield.currentHp,brokenThreshold:shield.brokenThreshold??Math.floor(shield.maxHp/2)}});
    changes.push(change(choice.id+':shield','strike.shield',t.id,{hp:block.shieldHP!,broken:block.broken}));
+   const aggressive=aggressiveBlockChange(state,choice.id+':aggressive-block',t.id,trigger.actorId,geometry);
+   if(aggressive)changes.push(aggressive);
  }
  return {status:'finished',changes,events:[],trace:[]};
 }
