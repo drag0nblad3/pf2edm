@@ -95,14 +95,15 @@ export function approvedClericPreparation(sc:SpellcasterProfile,name:string,rank
 }
 
 type Sanctification=NonNullable<CharacterSheet['sanctification']>;
-type DeityBenefits={name:string;skill:SkillKey;weaponId:string;sanctification:readonly Sanctification[];required:boolean};
-/** One associated skill and a catalog favored weapon are required; a deity
- * with two skills (Shelyn) or an uncatalogued weapon (Zon-Kuthon) waits for
- * a separate choice or catalog entry. */
+type DeityBenefits={name:string;skill:SkillKey;skills:readonly SkillKey[];weaponId:string;sanctification:readonly Sanctification[];required:boolean};
+/** The favored weapon must be in the catalog (Foundry slugs use hyphens,
+ * catalog ids underscores). A deity with two skills offers a choice; skill
+ * is the default shown before the choice is made. */
 function benefitsFor(id:string):DeityBenefits|undefined{
- const d=deity(id),weaponId=d?.weapons[0];
- if(!d||d.skills.length!==1||!weaponId||!WEAPON_CATALOG.some(w=>w.id===weaponId))return;
- return {name:d.name,skill:d.skills[0],weaponId,sanctification:d.sanctification,required:!d.sanctification.includes('None')};
+ const d=deity(id),slug=d?.weapons[0];
+ const weaponId=slug&&[slug,slug.replace(/-/g,'_')].find(w=>WEAPON_CATALOG.some(x=>x.id===w));
+ if(!d||!d.skills.length||!weaponId)return;
+ return {name:d.name,skill:d.skills[0],skills:d.skills,weaponId,sanctification:d.sanctification,required:!d.sanctification.includes('None')};
 }
 export function clericDeityBenefits(deityId:string):DeityBenefits|undefined{return benefitsFor(deityId);}
 /** Deity (Cleric), class-features:DutW12WMFPHBoLTH; First Doctrine
@@ -113,12 +114,14 @@ export function bindNativeClericDeityBenefits(sheet:CharacterSheet,deityId:strin
  if(!deity||!sc||sheet.source!=='builder'||sheet.className!=='Cleric'||sheet.level<1||sheet.level>5)return;
  if(choice&&choice.deityId!==deityId)return;
  const sanctification=choice?.choice??(deity.required?deity.sanctification[0]:'None');
+ const chosenSkill=choice?.skill??(deity.skills.length===1?deity.skill:undefined);
+ if(!chosenSkill||!deity.skills.includes(chosenSkill))return;
  if(!deity.sanctification.includes(sanctification))return;
  const item=WEAPON_CATALOG.find(w=>w.id===deity.weaponId);
  if(!item)return;
- const skill=sheet.skills[deity.skill],ability=ALL_SKILLS.find(s=>s.key===deity.skill)?.ability;
+ const skill=sheet.skills[chosenSkill],ability=ALL_SKILLS.find(s=>s.key===chosenSkill)?.ability;
  if(!ability||!skill)return;
- const skills={...sheet.skills,[deity.skill]:skill.profRank>=2?skill:{profRank:2 as const,modifier:sheet.attributes[ability]+sheet.level+2}};
+ const skills={...sheet.skills,[chosenSkill]:skill.profRank>=2?skill:{profRank:2 as const,modifier:sheet.attributes[ability]+sheet.level+2}};
  const deadly=sheet.subclass==='Warpriest'&&(item.category==='simple'||item.category==='unarmed');
  const feats=[...sheet.feats];
  if(deadly&&!feats.some(f=>normalizeRulesName(f.name)==='deadly simplicity')){
