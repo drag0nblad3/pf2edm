@@ -40,7 +40,7 @@ import {selfConditionSpellBinding,registerSelfConditionSpellGrant,applySelfCondi
 
 import {costs,actionId,selectionFor} from './compiledSpellRequests';
 import {effectiveSpellRank as castRank} from './spellChecks';
-import {bloodMagicChoice,settleBloodMagicModifier} from './sorcererBloodMagic';
+import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcererBloodMagic';
 import {shapeSpell,shapePrimitiveProfile,spellshapeIssue,spellshapeKind,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT} from './spellshapes';
 export {compiledEffectSpellRequest,compiledAllocatedSpellRequest,compiledAreaSpellRequest,compiledMultiAreaSpellRequest,compiledEmanationSpellRequest} from './compiledSpellRequests';
 const source:RuleSource={id:'spell:compiled-effect',kind:'spell',name:'Cast a reviewed effect'};
@@ -125,6 +125,10 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    // Blood magic follows the bloodline spell's outcome on one target (or the caster).
    const caster=state.find(c=>c.id===request.actorId),choice=caster&&plan?.ok?bloodMagicChoice(caster,plan,bloodMagic):undefined;
    if(!choice||!primitive||request.targetIds.length>1&&choice.recipient==='target'||profile?.area&&choice.recipient==='target'||g.reviewedAuras||g.regeneration?.grants.length)return 'Invalid Blood Magic choice';
+   const moveIssue=bloodMoveIssue(state,caster!.id,choice,request.choices?.bloodMove,g);
+   if(moveIssue)return moveIssue;
+  }else if(request.choices?.bloodMove!==undefined){
+   return 'Unexpected blood magic movement';
   }
   if(projectileTargets!==undefined&&!profile?.allocation)return 'Unexpected projectile allocation';
   if(excluded!==undefined&&(!profile?.emanation||!Array.isArray(excluded)||!excluded.every(id=>typeof id==='string')||gustingRequested||deliveryId!==undefined))return 'Invalid area exclusions';
@@ -271,7 +275,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    if(change.type==='spell.blood-magic'){
     if(!bloodMagic||!plan?.ok||change.id!==request.id+':blood-magic'||change.entityId!==request.actorId)throw Error('Unbound Blood Magic receipt');
     const kind=change.data.kind==='save'||change.data.kind==='attack'?change.data.kind:'no-check';
-    return settleBloodMagicModifier(state,request.actorId,request.targetIds[0]??request.actorId,plan,bloodMagic,{kind,degree:change.data.degree as import('../../../types/pf2e').DegreeOfSuccess|undefined,completed:true},{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,applicationId:request.id+':blood-magic'});
+    return settleBloodMagicModifier(state,request.actorId,request.targetIds[0]??request.actorId,plan,bloodMagic,{kind,degree:change.data.degree as import('../../../types/pf2e').DegreeOfSuccess|undefined,completed:true},{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,applicationId:request.id+':blood-magic'},{encounter:g.encounter,tileMap:g.tileMap,move:request.choices?.bloodMove});
    }
    if(change.type===SPELLSHAPE_DEBIT){
     if(!shape||change.entityId!==request.actorId||change.data.spellshape!==request.choices?.spellshape)throw Error('Unbound spellshape payment');

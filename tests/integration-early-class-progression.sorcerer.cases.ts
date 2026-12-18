@@ -7,7 +7,7 @@ import { SORCERER_BLOODLINES, sorcererBloodline, sorcererGiftChoiceLimit } from 
 import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
 import { createSeoni } from '../src/data/characterBuilder/iconics/roster/seoni';
 import { planCastExecution as planElementalToss } from '../src/lib/rules/integration/spellCastResources';
-import {bloodMagicChoices,bloodMagicEligible,settleBloodMagicModifier} from '../src/lib/rules/integration/sorcererBloodMagic';
+import {bloodMagicChoices,bloodMagicEligible,settleBloodMagicModifier,defaultBloodMove} from '../src/lib/rules/integration/sorcererBloodMagic';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {initialCombatantSnapshot,dispatchCombatAction,previewBasicAction,anointAllyRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {compiledEffectSpellRequest,compiledAllocatedSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
@@ -191,4 +191,35 @@ console.log('Blood Magic: authoritative spell kind, explicit choice, save outcom
  assert.equal(second.snapshot.state.find(c=>c.id===ally.id)!.conditions.some(c=>c.name==='Anointed'),false,'previous rune ends');
  assert.ok(second.snapshot.state.find(c=>c.id===far.id)!.conditions.some(c=>c.name==='Anointed'));
  console.log('Anoint Ally: adjacent ally rune, blood magic forgone to the ally, one rune at a time.');
+}
+
+// Propelling Sorcery (PC2): blood magic as a free Step to a chosen square, or
+// the target moved 5 feet in a chosen direction (an enemy only when the spell
+// overcomes it, like every hostile blood magic target effect).
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',1),subclassName:'Aberrant (Occult)',selectedFeats:[]});
+ const base=initializeCombatants([sheet],speedEncounter,[]).find(c=>c.side==='pc')!;
+ const feat={id:'propelling-sorcery',name:'Propelling Sorcery',level:2,category:'Class'} as unknown as NonNullable<typeof base.feats>[number];
+ const origin={...base,x:3,y:3,level:2,feats:[...(base.feats??[]),feat]};
+ const foe={...origin,id:'propel-foe',name:'Foe',side:'enemy' as const,x:5,y:3,feats:[],spellcasters:[],focusSpells:[],compiledEffects:undefined,currentHp:200,maxHp:200,saves:{fortitude:0,reflex:0,will:0},conditions:[],traits:['humanoid']};
+ const strike={encounter:{...speedEncounter,gridWidth:12,gridHeight:12},tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:origin.id};
+ const option=buildCastOptions(origin).find(o=>o.kind==='spontaneous'&&o.spell.name==='Phantom Pain'&&o.defaultRank===1)!;
+ assert.ok(option,'Phantom Pain');
+ const ids=bloodMagicChoices(origin,{spell:option.spell,castKind:'spontaneous',casterIndex:option.casterIndex}).map(c=>c.id);
+ assert.ok(ids.includes('propelling-step')&&ids.includes('propelling-move'));
+ const snap=initialCombatantSnapshot([origin,foe]);
+ const sel={actorId:origin.id,optionKey:option.key,rank:1,actionCost:2 as const};
+ const step=withBloodMagic(compiledEffectSpellRequest('propel-step',sel,foe.id),'propelling-step',{x:2,y:3});
+ assert.equal(previewCompiledEffectSpell(snap,withBloodMagic(compiledEffectSpellRequest('propel-none',sel,foe.id),'propelling-step'),strike).allowed,false,'a destination is required');
+ assert.equal(previewCompiledEffectSpell(snap,withBloodMagic(compiledEffectSpellRequest('propel-far',sel,foe.id),'propelling-step',{x:0,y:3}),strike).allowed,false,'only an adjacent Step');
+ const stepped=executeCompiledEffectSpell(snap,step,0,strike,{next:()=>.975});
+ assert.equal(stepped.status,'completed',JSON.stringify(stepped).slice(0,300));
+ const after=stepped.snapshot.state.find(c=>c.id===origin.id)!;
+ assert.deepEqual([after.x,after.y],[2,3],'free Step');
+ assert.equal(after.actionsRemaining,origin.actionsRemaining-2,'the Step costs no action');
+ const push=(natural:number)=>executeCompiledEffectSpell(snap,withBloodMagic(compiledEffectSpellRequest('propel-move',sel,foe.id),'propelling-move',{vector:[1,0]}),0,strike,{next:()=>natural}).snapshot.state.find(c=>c.id===foe.id)!;
+ assert.deepEqual([push(.025).x,push(.025).y],[6,3],'failed save: moved 5 feet east');
+ assert.deepEqual([push(.975).x,push(.975).y],[5,3],'successful save: not moved');
+ assert.deepEqual(defaultBloodMove(snap.state,origin.id,foe.id,{id:'propelling-move',label:'',recipient:'target',selectors:[],value:0,movement:'move-target'},strike),{vector:[1,0]});
+ console.log('Propelling Sorcery: free chosen Step, save-gated 5-foot target move, board defaults.');
 }

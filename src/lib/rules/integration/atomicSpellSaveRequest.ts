@@ -39,6 +39,6 @@ export function selectionFor(request:ActionRequest):CastExecutionSelection|undef
  const area=isAreaRequest(request),shaped=costs.some(c=>shapedActionId(c,area)===request.actionId);
  const actionCost=costs.find(c=>(shaped?shapedActionId(c,area):actionId(c,area))===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank;
  if(shaped&&!spellshapeFor(request))return;
- if(!actionCost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>!(area?['optionKey','rank','aimX','aimY']:shaped?['optionKey','rank']:['optionKey','rank','bloodMagic']).concat(shaped?['spellshape']:[]).includes(k))||(area&&!(request.choices?.aimX===undefined&&request.choices?.aimY===undefined)&&(!Number.isSafeInteger(request.choices?.aimX)||!Number.isSafeInteger(request.choices?.aimY)))||(request.choices?.bloodMagic!==undefined&&typeof request.choices.bloodMagic!=='string'))return;
+ if(!actionCost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>!(area?['optionKey','rank','aimX','aimY']:shaped?['optionKey','rank']:['optionKey','rank','bloodMagic','bloodMove']).concat(shaped?['spellshape']:[]).includes(k))||(area&&!(request.choices?.aimX===undefined&&request.choices?.aimY===undefined)&&(!Number.isSafeInteger(request.choices?.aimX)||!Number.isSafeInteger(request.choices?.aimY)))||(request.choices?.bloodMagic!==undefined&&typeof request.choices.bloodMagic!=='string'))return;
  return {actorId:request.actorId,optionKey:key,rank,actionCost};
 }
