@@ -21,8 +21,9 @@ assert.equal(restrictedSpellSelectionOptions({...wizard,subclassName:'School of 
 assert.equal(restrictedSpellSelectionOptions({...wizard,level:6}).length,0);
 assert.equal(restrictedSpellSelectionOptions(createRecommendedDraft('Fighter',1)).length,0);
 const font=restrictedSpellSelectionOptions(cleric);
-assert.equal(font.length,29,'23 pinned deities, 6 with both fonts');
-assert.equal(new Set(font.map(o=>o.key)).size,29);
+assert.equal(font.length,27,'21 bindable pinned deities, 6 with both fonts');
+assert.equal(new Set(font.map(o=>o.key)).size,27);
+assert.equal(font.some(o=>/Shelyn|Zon-Kuthon/.test(o.label)),false,'unbindable deities are not offered');
 for(const label of ['Asmodeus — Harm','Nethys — Harm','Nethys — Heal','Sarenrae — Heal','Iomedae — Heal','Pharasma — Heal','Urgathoa — Harm'])assert.ok(font.some(o=>o.label===label),label);
 assert.equal(font.some(o=>o.label==='Iomedae — Harm'),false,'only the deity font');
 const blank=renderToStaticMarkup(<RestrictedSpellSelectionPanel draft={wizard} onChange={()=>{}}/>);

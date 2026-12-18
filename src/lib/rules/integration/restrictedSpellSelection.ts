@@ -1,5 +1,6 @@
 import type {CharacterBuilderDraft} from '../../pf2eBuilderData';
 import type {RestrictedSpellSelection} from './reviewedRestrictedSpellAcquisition';
+import {clericDeityBenefits} from './clericDomains';
 import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
 
 type DraftContext=Pick<CharacterBuilderDraft,'className'|'subclassName'|'level'>;
@@ -20,7 +21,8 @@ export function restrictedSpellSelectionOptions(draft:DraftContext):RestrictedSp
   }));
  }
  if(draft.className==='Cleric'&&['Warpriest','Cloistered Cleric'].includes(draft.subclassName)){
-  return catalog.deityExamples.flatMap(d=>d.font.filter((c):c is 'heal'|'harm'=>c==='heal'||c==='harm').map(choice=>({
+  // A deity whose benefits can't be bound yet (two skills, uncatalogued weapon) is not offered.
+  return catalog.deityExamples.filter(d=>clericDeityBenefits(d.id)).flatMap(d=>d.font.filter((c):c is 'heal'|'harm'=>c==='heal'||c==='harm').map(choice=>({
    key:JSON.stringify([catalog.revision,'font',d.id,choice]),label:d.name+' — '+(choice==='heal'?'Heal':'Harm'),
    detail:'Permanent Divine Font choice; separate restricted slots at your highest cleric spell rank.',
    selection:{kind:'font',deityId:d.id,choice,revision:catalog.revision}
