@@ -36,12 +36,12 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
           const degree=event.data.degree as DegreeOfSuccess;
           const f=Number(event.data.frightened??0);
           if(f>0)spawnFloat(t.x,t.y,'FRIGHTENED '+f,'condition');
-          pushLog({actorName:a.name,side:a.side,action:'Demoralize',detail:t.name+': '+String(event.data.total)+' vs Will DC '+String(event.data.dc)+' — '+degreeLabel(degree)+(f>0?` (Frightened ${f})`:''),degree});
+          pushLog({actorName:a.name,side:a.side,action:String(event.data.label??'Demoralize'),detail:t.name+': '+String(event.data.total)+' vs Will DC '+String(event.data.dc)+' — '+degreeLabel(degree)+(f>0?` (Frightened ${f})`:''),degree});
         }
         if(event.actionId==='basic:feint'&&event.data.kind==='feint'&&a&&t){
           const degree=event.data.degree as DegreeOfSuccess;
-          if(degree==='success'||degree==='criticalSuccess')spawnFloat(t.x,t.y,'OFF-GUARD','condition');
-          pushLog({actorName:a.name,side:a.side,action:'Feint',detail:t.name+': '+String(event.data.total)+' vs Perception DC '+String(event.data.dc)+' — '+degreeLabel(degree),degree});
+          if(degree==='success'||degree==='criticalSuccess')spawnFloat(t.x,t.y,event.data.overextend===true?'OVEREXTENDED':'OFF-GUARD','condition');
+          pushLog({actorName:a.name,side:a.side,action:String(event.data.label??'Feint'),detail:t.name+': '+String(event.data.total)+' vs Perception DC '+String(event.data.dc)+' — '+degreeLabel(degree),degree});
         }
         if(event.actionId==='basic:take-cover'&&event.data.kind==='take-cover'&&a){
           spawnFloat(a.x,a.y,'COVER','condition');

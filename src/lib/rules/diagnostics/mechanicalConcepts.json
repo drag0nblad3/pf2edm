@@ -2501,6 +2501,32 @@
     ]
   },
   {
+    "id": "check.social-feint-demoralize",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativeSocialChecks.ts",
+      "symbol": "planSocialCheck"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/ordinaryTacticalActions.ts: basic:feint and basic:demoralize plan, fortune window (Hero Point, ancestry luck) and settle through planSocialCheck/settleSocialCheck for players and enemies",
+      "src/components/executeLegacyBoardSkill.ts: the board dispatches player Feint/Demoralize natively; only a prepared Aid reaction stays on the old path"
+    ]
+  },
+  {
+    "id": "condition.frightened-floor-until-hostile",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/antagonize.ts",
+      "symbol": "antagonizeEndOfTurn"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/turnBoundary.ts: end-of-turn Frightened reduction uses the Antagonize floor",
+      "src/lib/rules/integration/hostileConditionExpiry.ts: the marker ends when its holder acts hostile against the source"
+    ]
+  },
+  {
     "id": "defense.limited-target-effect-immunity",
     "stage": "integrated",
     "implementation": {
