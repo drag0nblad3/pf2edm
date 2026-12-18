@@ -173,11 +173,11 @@ function deriveRecallReveal(
   revealedDamageResponse?: 'weak' | 'resisted' | 'immune';
 } {
   if (degree !== 'success' && degree !== 'criticalSuccess') return {};
-  const saves: Array<{ key: SaveKey; val: number }> = [
+  const saves: Array<{ key: SaveKey; val: number }> = ([
     { key: 'fortitude', val: target.saves.fortitude },
     { key: 'reflex', val: target.saves.reflex },
     { key: 'will', val: target.saves.will },
-  ].sort((a, b) => a.val - b.val);
+  ] as Array<{ key: SaveKey; val: number }>).sort((a, b) => a.val - b.val);
   const weakSave = saves[0]?.key;
 
   let dmgType: string | undefined;
@@ -590,7 +590,7 @@ export function createOrdinaryTacticalHandler(g: StrikeGeometry): EffectHandler<
           actionId: d.id,
           targetIds: [target.id],
           instance: c.instance,
-          type: 'action.effect',
+          type: 'action.choice',
           data: { kind: 'prepare-aid', allyId: target.id, allyName: target.name },
         };
         return {

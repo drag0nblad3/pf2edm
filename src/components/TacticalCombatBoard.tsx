@@ -627,9 +627,9 @@ function useTacticalBoardController({
     selection?: {areaExcludedIds?:readonly string[];areaAims?:readonly {x:number;y:number}[];deliveryId?:string;weaponId?:string;targetIds?:readonly string[];sizeMode?:'Large'|'Huge';lingering?:boolean;gustingAfter?:{x:number;y:number};gusting?:GustingChoice}
   ): void => {
     if (activeCombatant && (activeCombatant.side === 'pc' || activeCombatant.side === 'ally')) {
-      const isHealing = Boolean(spell.isHeal || spell.traits?.some((t) => t.toLowerCase() === 'healing'));
-      if (spell.areaSizeFt && spell.areaSizeFt > 0) {
-        recordEnemyObservation({ kind: 'area_effect', actorId: activeCombatant.id, radiusFt: spell.areaSizeFt, damageType: spell.damageType });
+      const isHealing = Boolean(spell.healFormula || spell.traits?.some((t) => t.toLowerCase() === 'healing'));
+      if (spell.areaRadiusFt && spell.areaRadiusFt > 0) {
+        recordEnemyObservation({ kind: 'area_effect', actorId: activeCombatant.id, radiusFt: spell.areaRadiusFt, damageType: spell.damageType });
       } else {
         recordEnemyObservation({ kind: 'spell_seen', actorId: activeCombatant.id, damageType: spell.damageType, isHealing });
       }

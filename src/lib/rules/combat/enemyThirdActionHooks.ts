@@ -261,7 +261,7 @@ const hideHook: EnemyThirdActionHook = {
   propose: (ctx) => {
     const mod = explicitSkillMod(ctx.actor, 'stealth')!;
     const competenceBonus = Math.min(5, Math.max(0, (mod - (ctx.actor.level + 5)) * 0.9));
-    const skirmisherBonus = ctx.rangedWeapon || ctx.actor.tactics === 'ranged_kiter' || ctx.actor.tactics === 'skirmisher' ? 3.2 : 0;
+    const skirmisherBonus = ctx.rangedWeapon || ctx.actor.tactics === 'ranged_skirmisher' ? 3.2 : 0;
     const finisherBonus = ctx.attacksMade >= 1 || ctx.actionsLeft === 1 ? 2.5 : 0;
     const immediateScore =
       (11.0 + competenceBonus + skirmisherBonus + finisherBonus) *
@@ -506,7 +506,7 @@ const shoveHook: EnemyThirdActionHook = {
 
       const protectsFragileAlly = ctx.allies.some(
         (ally) =>
-          (ally.tactics === 'caster_support' || ally.tactics === 'ranged_kiter') &&
+          (ally.tactics === 'caster_support' || ally.tactics === 'ranged_skirmisher') &&
           creatureDistanceFt(ally, pc) <= 5,
       );
 
@@ -567,7 +567,7 @@ const grappleHook: EnemyThirdActionHook = {
       if (hasCondition(pc, 'Grabbed') || hasCondition(pc, 'Restrained')) continue;
       const facts = getEffectiveFactsForEnemy(ctx.battleMemory, ctx.actor.id, pc);
       const isPriorityLockdown =
-        facts.witnessedHealing || facts.assumedCaster || facts.observedRangedWeapon;
+        facts.witnessedHealer || facts.assumedCaster || facts.observedRangedWeapon;
       if (!isPriorityLockdown) continue;
 
       const legal = strike
@@ -579,7 +579,7 @@ const grappleHook: EnemyThirdActionHook = {
 
       const competenceBonus = Math.min(4.5, Math.max(0, (mod - (ctx.actor.level + 5)) * 1.0));
       const immediateScore =
-        (16.5 + competenceBonus + (facts.witnessedHealing ? 4.0 : facts.assumedCaster ? 2.5 : 1.0)) *
+        (16.5 + competenceBonus + (facts.witnessedHealer ? 4.0 : facts.assumedCaster ? 2.5 : 1.0)) *
         Math.max(0.8, ctx.weights.allyCoordination);
       candidates.push({
         hookId: 'builtin:grapple',

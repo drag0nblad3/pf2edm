@@ -17,7 +17,7 @@ export function previewBattleMedicine(actor:Combatant,target:Combatant,tileMap:M
  if(!actor.feats?.some(f=>f.combatActionKey==='battle_medicine'&&f.level<=actor.level))return blocked('Battle Medicine requires the owned action.');
  const kit=battleMedicineToolkit(actor);
  if(!kit||combatActionRestrictions(actor,{id:'battle-medicine',traits:['manipulate','healing']}).length)return blocked('Battle Medicine requires an accessible healer’s toolkit and permission to act.');
- const rank=actor.skillRanks?.medicine??(actor.side==='enemy'&&Number.isFinite(actor.skills?.medicine)?(actor.level>=7&&actor.skills.medicine>=16?3:actor.level>=3&&actor.skills.medicine>=10?2:1):0),tiers=medicineChoices(rank);
+ const rank=actor.skillRanks?.medicine??(()=>{const m=actor.skills?.medicine;return actor.side==='enemy'&&m!==undefined&&Number.isFinite(m)?(actor.level>=7&&m>=16?3:actor.level>=3&&m>=10?2:1):0;})(),tiers=medicineChoices(rank);
  if(!tiers.length)return blocked('Battle Medicine requires trained Medicine.');
  if(target.id!==actor.id&&(!withinCreatureReach(actor,target,5)||checkCreatureLine(actor,target,tileMap,5,true).blocked))return blocked(target.name+' must be adjacent (or yourself).');
  const immune=battleMedicineImmune(actor,target.id,round);

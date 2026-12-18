@@ -102,8 +102,10 @@ export interface EnemyDecision {
   /** Payload for future universal native third-action hooks routed through nativeEnemyDecisionRequest. */
   thirdAction?: {
     kind: EnemyThirdActionKind;
-    hookId: string;
+    hookId?: string;
     choices?: Record<string, unknown>;
+    /** Hook-specific parameters, e.g. the chosen Battle Medicine DC. */
+    params?: Record<string, unknown>;
   };
   /** Public-information tactical rationale (used for shared-language combat barks). */
   tacticalInsight?: TacticalInsight;
