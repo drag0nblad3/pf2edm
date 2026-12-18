@@ -1,3 +1,4 @@
+import {itemProvocationWillDefenseModifiers} from '../integration/heldItemVulnerability';
 import {isPublishedWeaponSpecializationRoot} from '../integration/publishedWeaponSpecialization';
 import {isPublishedInnateTeleportRoot,isPublishedInnateSizeRoot} from '../../monsterSpells';
 import {isPublishedPreciseTremorsenseRoot,isPublishedTremorsenseRoot} from '../integration/impreciseGroundSense';
@@ -182,7 +183,9 @@ export type MonsterWillDefenseAction='coerce'|'demoralize'|'make-an-impression'|
 const selfLoathingSource='pathfinder-monster-core:kkAllKGsVCZVGFpf/item:3TfIMe12rJpDf9LZ';
 const selfLoathingText="Published rule (manual unless separately automated): A mitflit's self-loathing makes it easy to influence. It takes a -4 penalty to its Will DC against checks to @UUID[Compendium.pf2e.actionspf2e.Item.Coerce], @UUID[Compendium.pf2e.actionspf2e.Item.Demoralize], @UUID[Compendium.pf2e.actionspf2e.Item.Make an Impression], and @UUID[Compendium.pf2e.actionspf2e.Item.Request].";
 const selfLoathingActions=['action:coerce','action:demoralize','action:make-an-impression','action:request'];
-export function monsterWillDefenseModifiers(actor:MonsterOwner,action:MonsterWillDefenseAction):NumericModifier[]{
+export function monsterWillDefenseModifiers(actor:Combatant,action:MonsterWillDefenseAction):NumericModifier[]{
+ const provocation=itemProvocationWillDefenseModifiers(actor,action);
+ if(provocation.length)return provocation;
  const root=currentRoot(actor);
  if(!root||monsterSaveOwnershipIssue(actor)||actionCatalog.revision!==root.revision)return [];
  const records=actionCatalog.records.filter(r=>r.id===selfLoathingSource&&r.parentId===root.parentId&&r.actionType==='passive'&&r.name==='Self-Loathing');
