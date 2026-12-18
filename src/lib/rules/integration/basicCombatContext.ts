@@ -50,7 +50,6 @@ import {combatContextOptions} from './combatContextOptions';
 import {BOSUN_COMMAND} from './bosunCommand';
 import {PACK_SEEK} from './packAnimalSeek';
 import {ENEMY_ESCAPE} from './enemyEscape';
-import {WOLF_WORRY} from './monsterConstrict';
 import {ASTRAL_POUNCE} from './astralPounce';
 import {GRINDYLOW_JET} from './grindylowJet';
 import {ASTRAL_BLINK,INNATE_TRANSLOCATE} from './astralBlink';
@@ -230,7 +229,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     // Non-Strike Attack actions still need authoritative Finisher-lock facts.
     // Their handlers own the individual check/DC and MAP settlement.
     if(d.id===ENEMY_ESCAPE&&r.choices?.escapeStride===true)facts['escape.stride']=true;
-    if(d.id===WOLF_WORRY||d.id===ENEMY_ESCAPE){
+    if(d.traits.action?.some(t=>t.id==='attack')){
       const actor=actorFor(state,r.actorId);
       if(actor)facts['trait.attackLocked']=!!actor.finisherUsed;
     }

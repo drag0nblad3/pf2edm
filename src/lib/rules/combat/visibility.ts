@@ -1,3 +1,4 @@
+import {interiorLine} from '../effects/internalContainment';
 import {preciseWavesenseReaches} from '../integration/impreciseWaterSense';
 import {preciseTremorsenseReaches} from '../integration/impreciseGroundSense';
 import {ancestryScentRange} from '../../ancestryCombatPassives';
@@ -198,6 +199,8 @@ export function getTargetVisibilityState(
     return timedConsumableTargetingDC(attacker.conditions,creatureDistanceFt(attacker,target),keenEyesTargetDC(attacker,(check?.dc??0) as 0|5|11),detection==='hidden');
   };
   const hiddenDC=dc('hidden',false),concealedDC=dc('observed',true);
+  const internal=interiorLine(attacker,target);
+  if(attacker.id!==target.id&&internal!==undefined)return internal?{state:'observed',flatCheckDC:0}:{state:'hidden',flatCheckDC:hiddenDC,reason:'Separate physical interior'};
   const vision=effectiveRageVision(attacker);
   const motionRange=publishedMotionSenseRange(attacker);
   const motionReaches=motionRange!==undefined&&!checkCreatureLine(attacker,target,tileMap,motionRange).blocked;
@@ -259,6 +262,8 @@ export function getTargetVisibilityState(
 
 /** Trace occupied squares instead of treating a large creature as a point. */
 export function checkCreatureLine(a:Footprint,b:Footprint,tileMap:Map<string,GridTile>,maxRangeFt=Infinity,melee=false):{blocked:boolean;coverBonus:number} {
+  const internal=interiorLine(a,b);
+  if(internal!==undefined)return {blocked:!internal,coverBonus:0};
   let best=Infinity;
   for(const p of footprintCells(a))for(const q of footprintCells(b)){
     if((melee?!withinCreatureReach({...p,zFt:a.zFt},{...q,zFt:b.zFt},maxRangeFt):getPf2eDistanceFt3D(p.x,p.y,a.zFt??0,q.x,q.y,b.zFt??0)>maxRangeFt)||isWall(p.x,p.y,tileMap)||isWall(q.x,q.y,tileMap))continue;

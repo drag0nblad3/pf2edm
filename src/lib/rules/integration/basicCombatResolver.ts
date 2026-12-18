@@ -80,6 +80,7 @@ import { combatContextOptions } from './combatContextOptions';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient } from './clockworkSoldier';
 import { BOSUN_COMMAND, createBosunCommandHandler } from './bosunCommand';
 import { PACK_SEEK, createPackSeekHandler } from './packAnimalSeek';
+import {createContainmentActionHandler,containmentActionDefinitions} from './internalContainmentActions';
 import {ENEMY_ESCAPE} from './enemyEscape';
 import {createEnemyEscapeActivity} from './enemyEscapeActivity';
 import {createEnemyRetchHandler} from './enemyRetch';
@@ -258,6 +259,7 @@ if(geometry?.strike){
  localEffects.register(reviewedOrdinaryHealing.contract.handler);
  localEffects.register(reviewedWornTimedModifier(geometry.strike).contract.handler);
  localEffects.register(createAbilitySpendHandler(id=>registry.action(id),resourceSpendEligible,{encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
+ for(const d of containmentActionDefinitions)localEffects.register(createContainmentActionHandler(d.id,geometry.strike));
  localEffects.register(createPackSeekHandler(geometry.strike));
  localEffects.register(createHideHandler(geometry.strike));
  localEffects.register(createOrdinaryAthleticsHandler(geometry.strike));
