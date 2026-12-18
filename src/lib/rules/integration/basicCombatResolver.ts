@@ -333,7 +333,8 @@ localEffects.register({
      ...(typeof a.facts['strike.damageTypeChoice']==='string'?{damageTypeChoice:a.facts['strike.damageTypeChoice']}:{}),
      ...(a.facts['strike.criticalChoice']!==undefined?{criticalChoice:a.facts['strike.criticalChoice']}:{}),
      ...(retreatStepChoice(a.facts['strike.retreatStep'])?{retreatStep:retreatStepChoice(a.facts['strike.retreatStep'])}:{}),
-     ...(a.facts['strike.pressMove']!==undefined?{pressMove:a.facts['strike.pressMove']}:{})
+     ...(a.facts['strike.pressMove']!==undefined?{pressMove:a.facts['strike.pressMove']}:{}),
+     ...(typeof a.facts['strike.sharedAllyId']==='string'?{sharedAllyId:a.facts['strike.sharedAllyId']}:{})
    },random);
  },
  resume:(state,invocation,continuation,decision,random)=>{

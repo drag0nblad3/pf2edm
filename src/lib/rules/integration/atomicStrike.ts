@@ -1,3 +1,4 @@
+import {ownsSharedStratagem,sharedStratagemAlly} from './sharedStratagem';
 import {publishedRangedDamageContext} from './strikeTraitAdmission';
 import {propertyRuneCriticalConditions} from './propertyRuneRiders';
 import {flashyDodgePanacheChange,extravagantParryPanacheChange} from './swashbucklerReactions';
@@ -273,7 +274,7 @@ export {snapshotStrikeDamageContributions,projectStrikeBeforeRoll} from './strik
 export type {StrikeDamageContributions,StrikeBeforeRollInput} from './strikeContributions';
 export interface PendingStrikeCheck {
  circumstanceAC?:number;
- attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;retreatStep?:{x:number;y:number};pressMove?:PressMoveChoice;fortune:boolean;heroPoints:number;
+ attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:PressMoveChoice;fortune:boolean;heroPoints:number;
  /** Serializable action-local degree directives, reused after AC changes or rerolls. */
  degreeAdjustments?:readonly DegreeAdjustment[];
  combination?:boolean;
@@ -291,7 +292,7 @@ export function resolvePilotStrike(
   weaponId:string,
   geometry:StrikeGeometry,
   random:RandomSource,
-  options:{combination?:boolean;dodge?:boolean;fanBlock?:boolean;flashyDodge?:boolean;retreatStep?:{x:number;y:number};pressMove?:unknown;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
+  options:{combination?:boolean;dodge?:boolean;fanBlock?:boolean;flashyDodge?:boolean;retreatStep?:{x:number;y:number};sharedAllyId?:string;pressMove?:unknown;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
 ){
 
  const mode=instance.mode;
@@ -435,6 +436,7 @@ export function resolvePilotStrike(
    ...(options.fanBlock?{fanBlock:true}:{}),
    ...(options.flashyDodge?{flashyDodge:true}:{}),
    ...(options.retreatStep?{retreatStep:{...options.retreatStep}}:{}),
+   ...(options.sharedAllyId?{sharedAllyId:options.sharedAllyId}:{}),
    ...(chosenPress?{pressMove:chosenPress}:{}),
    fortune:check.mode!=='normal'||check.fortuneCancelled,
    heroPoints:attacker.heroPoints,
@@ -487,6 +489,11 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(plan.flashyDodge&&!hit){const c=flashyDodgePanacheChange(instance.id+':flashy-dodge-panache',targetId,geometry.turnOwnerId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  // Extravagant Parry: a Strike that misses while the parry bonus applies grants temporary panache.
  if(!hit&&extravagantParryBonus(target)>0){const c=extravagantParryPanacheChange(instance.id+':extravagant-parry-panache',targetId,geometry.turnOwnerId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
+ // Shared Stratagem: a hit using the Devise a Stratagem roll marks the target for one ally.
+ if(hit&&devisedForStrike(attacker,targetId,original)!==undefined&&ownsSharedStratagem(attacker)){
+   const allyId=sharedStratagemAlly(working,attacker,target,plan.sharedAllyId);
+   if(allyId)append('strike.shared-stratagem',allyId,{targetId,investigatorId:attacker.id});
+ }
  if(instance.actionId===EXACTING_STRIKE&&check.degree!=='failure')append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});

@@ -2523,6 +2523,18 @@
     ]
   },
   {
+    "id": "strike.devised-hit-ally-next-attack-off-guard",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/feintAttackEffects.ts",
+      "symbol": "recordSharedStratagem"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicStrike.ts: finishStrikeCheck appends strike.shared-stratagem when a Devise a Stratagem roll hits; the designated ally (request choice sharedAllyId, default nearest to the target) gets a next-attack scoped off-guard until the investigator's next turn"
+    ]
+  },
+  {
     "id": "reaction.pre-save-bonus-vs-nondivine-magic",
     "stage": "integrated",
     "implementation": {

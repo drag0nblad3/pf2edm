@@ -403,3 +403,30 @@ import {underhandedAssaultRequest} from '../src/lib/rules/integration/underhande
  assert.ok(plain.route.route==='resolver'&&plain.route.result.status==='rejected','needs the feat');
 }
 console.log('Underhanded Assault: Sneak as though hidden, Strike on a success only');
+
+// Shared Stratagem (investigator L2): a hit using the stratagem roll makes the
+// target off-guard to one designated ally's next attack.
+{
+ const investigator={...hero,className:'Investigator',level:2,devisedTargetId:'enemy',devisedRoll:19,stratagemTargetId:'enemy',feats:[classifyImportedFeat('Shared Stratagem','Class',2)]} as Combatant;
+ const foe={...lowAttack,x:1,y:0,currentHp:200,maxHp:200} as Combatant;
+ const near={...hero,id:'ally-near',x:2,y:0,feats:[]} as Combatant,far={...hero,id:'ally-far',x:5,y:5,feats:[]} as Combatant;
+ const g={...defensiveGeometry,strike:{...defensiveGeometry.strike,turnOwnerId:'hero'}};
+ const run=(inv:Combatant,choices:Record<string,string>={})=>{
+  const r=dispatchCombatAction(initialCombatantSnapshot([inv,foe,near,far]),{...strikeRequest('shared-stratagem','hero','enemy','sword'),choices:{weaponId:'sword',...choices}},0,g,new SeededRandom(3));
+  assert.ok(r.route.route==='resolver'&&r.route.result.status==='completed',JSON.stringify(r.route).slice(0,400));
+  return r.snapshot.state;
+ };
+ const marked=(s:readonly Combatant[],id:string)=>!!s.find(c=>c.id===id)!.sourceScopedEffects?.some(e=>e.sourceId==='feats:N4wCUZH2KG6FoGqh'&&e.targetId==='enemy');
+ const auto=run(investigator);
+ assert.ok(marked(auto,'ally-near')&&!marked(auto,'ally-far'),'defaults to the ally nearest the target');
+ const chosen=run(investigator,{sharedAllyId:'ally-far'});
+ assert.ok(marked(chosen,'ally-far')&&!marked(chosen,'ally-near'));
+ const plain=run({...investigator,feats:[]});
+ assert.ok(!marked(plain,'ally-near'));
+ const undevised=run({...investigator,devisedTargetId:undefined,devisedRoll:undefined} as Combatant);
+ assert.ok(!marked(undevised,'ally-near'));
+ // The ally's next attack against the target consumes it.
+ const after=dispatchCombatAction({...initialCombatantSnapshot(auto),state:auto},strikeRequest('ally-follow','ally-near','enemy','sword'),0,{...g,strike:{...g.strike,turnOwnerId:'ally-near'}},new SeededRandom(5));
+ assert.ok(!marked(after.snapshot.state,'ally-near'));
+}
+console.log('Shared Stratagem: stratagem hit marks the designated ally, consumed by its next attack');

@@ -261,6 +261,10 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
         if(d.id===RETREATING_FINISHER&&retreatStepChoice(r.choices.retreatStep))facts['strike.retreatStep']=r.choices.retreatStep;
         else facts['strike.invalidChoice']=true;
       }
+      if(r.choices?.sharedAllyId!==undefined){
+        if(d.id===STRIKE&&typeof r.choices.sharedAllyId==='string')facts['strike.sharedAllyId']=r.choices.sharedAllyId;
+        else facts['strike.invalidChoice']=true;
+      }
       if(r.choices?.pressMove!==undefined){
         if((d.id===BRUTISH_SHOVE||d.id===DRAGGING_STRIKE||d.id===SLEEK_REPOSITION)&&pressMoveChoice(r.choices.pressMove))facts['strike.pressMove']=r.choices.pressMove;
         else facts['strike.invalidChoice']=true;
