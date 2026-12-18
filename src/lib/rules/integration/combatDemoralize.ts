@@ -12,6 +12,7 @@ import {settleCombatConditionGrants} from './combatConditionGrants';
 import {canDemoralizeWhileRaging,demoralizeHasIntimidatingGlare} from '../../playerRules';
 import {temporaryMutagenRolledDegree} from './temporaryMutagenSkills';
 import {threatDisplay} from './familiarSupport';
+import {applyAntagonize} from './antagonize';
 
 /** Shared ordinary Demoralize mechanics. A parent action or initiative
  * trigger supplies its own acquisition and cost; no class/enemy-specific
@@ -45,5 +46,5 @@ export function settleDemoralize(state:readonly Combatant[],actorId:string,targe
  const value=check.degree==='criticalSuccess'?2:check.degree==='success'?1:0;
  const next=state.map(c=>c.id===actor.id?{...c,demoralizedTargetIds:[...new Set([...(c.demoralizedTargetIds??[]),target.id])]}:c);
  const condition={name:'Frightened' as const,value};
- return {check,state:value&&!explicitConditionImmunity(target,condition)?settleCombatConditionGrants(next,target.id,[condition],{sourceId:actor.id,applicationId}):next};
+ return {check,state:value&&!explicitConditionImmunity(target,condition)?applyAntagonize(settleCombatConditionGrants(next,target.id,[condition],{sourceId:actor.id,applicationId}),actor.id,target.id):next};
 }

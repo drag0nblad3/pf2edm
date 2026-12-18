@@ -57,9 +57,10 @@ export function consumeFeintAttackEffects(actor:Combatant,targetId:string,melee:
  return next.length===effects.length?actor:{...actor,sourceScopedEffects:next};
 }
 
+// Overextending Feint (rogue) and Goading Feint (swashbuckler, feats:hXYnwpi95E77qfAu) share one effect.
 const overextendSource='native:rogue-overextending-feint';
 export function ownsOverextendingFeint(actor:Combatant):boolean{
- return actor.side==='pc'&&actor.level>=1&&(actor.skillRanks?.deception??0)>=2&&!!actor.feats?.some(f=>f.category==='Class'&&f.name.trim().toLowerCase()==='overextending feint'&&f.level<=actor.level);
+ return actor.side==='pc'&&actor.level>=1&&(actor.skillRanks?.deception??0)>=2&&!!actor.feats?.some(f=>f.category==='Class'&&['overextending feint','goading feint'].includes(f.name.trim().toLowerCase())&&f.level<=actor.level);
 }
 /** This alternative Feint result is stored on the feinter, but expires on
  * the affected opponent's next end turn. Ordinary success is consumed only

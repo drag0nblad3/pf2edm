@@ -98,6 +98,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       facts['trait.affectedByMAP']=true;
       facts['trait.onOwnTurn']=state.some(c=>c.id===r.actorId&&c.id===geometry?.strike?.turnOwnerId);
     }
+    if((d.id==='basic:feint'||d.id==='basic:demoralize')&&r.choices?.social!==undefined)facts['social.choice']=r.choices.social;
     if(ordinaryAthleticsIds.includes(d.id)){
       facts['athletics.assured']=r.choices?.assured===true;
       if(r.choices?.weaponId!==undefined)facts['athletics.weaponId']=r.choices.weaponId;

@@ -36,6 +36,8 @@ const labels:Record<string,string>={
  'reaction:ancestry-save:Leshy Superstition':'Leshy Superstition',
  'fortune:ancestry-save:Halfling Luck':'Halfling Luck — reroll',
  "fortune:ancestry-save:Cat's Luck":"Cat's Luck — roll again and keep better result",
+ 'fortune:ancestry-skill:Halfling Luck':'Halfling Luck — reroll',
+ "fortune:ancestry-skill:Cat's Luck":"Cat's Luck — roll again and keep better result",
 };
 /** Decode only the server-created Intercept choice for display. The
  * authoritative reaction window still validates the opaque ID on resume. */

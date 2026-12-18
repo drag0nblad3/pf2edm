@@ -57,6 +57,7 @@ export type ConditionName =
   | 'Dueling Parry'
   | 'Twin Parry'
   | 'Extravagant Parry'
+  | 'Antagonized'
   | 'Cursebound'
   | 'Whispers of Weakness'
   | 'Whispers of Weakness Immunity'

@@ -214,3 +214,62 @@ console.log('Retreating Finisher: chosen free Step on a failure only, legal Step
   assert.ok(!attack(other,missSeed).snapshot.pending?.choices.some(c=>c.actionId==='reaction:exploit-blunder'),'needs the feat, the reaction and this attacker as the stratagem target');
 }
 console.log('Exploit Blunder: Step reaction after the stratagem target misses, per-square choices, decline');
+
+// Player Feint and Demoralize run on the shared native action: Goading Feint
+// (same effect as Overextending Feint), a Hero Point reroll window, and
+// Antagonize's Frightened floor that ends on a hostile action.
+import {feintRequest,demoralizeRequest} from '../src/lib/rules/integration/ordinaryTacticalActions';
+import {overextendingFeintPenalty} from '../src/lib/rules/integration/feintAttackEffects';
+import {antagonizeEndOfTurn} from '../src/lib/rules/integration/antagonize';
+import {planHostileConditionExpiry,applyHostileConditionExpiry} from '../src/lib/rules/integration/hostileConditionExpiry';
+{
+ const skills={deception:9,intimidation:9,performance:3} as Combatant['skills'];
+ const swash={...hero,className:'Swashbuckler',skills,skillRanks:{deception:2,intimidation:2},languages:['Common'],
+  feats:[classifyImportedFeat('Goading Feint','Class',1),classifyImportedFeat('Antagonize','Class',2)],level:2} as Combatant;
+ const foe={...lowAttack,perception:2,saves:{fortitude:2,reflex:2,will:2},languages:['Common']} as Combatant;
+ const g={...heroTurn,strike:{...heroTurn.strike,outcomeWindows:true}};
+ const run=(actor:Combatant,make:(id:string)=>ReturnType<typeof feintRequest>,want:(d:string)=>boolean)=>{
+  for(let seed=1;seed<300;seed++){
+   const out=dispatchCombatAction(initialCombatantSnapshot([actor,foe]),make('social-'+seed),0,g,new SeededRandom(seed));
+   if(out.route.route!=='resolver')throw Error(JSON.stringify(out.route));
+   const ev=out.snapshot.receipts.flatMap(r=>r.events).find(e=>e.type==='check.degree'&&(e.data.kind==='feint'||e.data.kind==='demoralize'));
+   if(out.route.result.status==='completed'&&ev&&want(String(ev.data.degree)))return {out,ev};
+  }
+  throw Error('no matching roll');
+ };
+ // Goading Feint success: -2 to the target's next attack against the swashbuckler, no off-guard.
+ const goaded=run(swash,id=>feintRequest(id,'hero','enemy',{overextend:true}),d=>d==='success');
+ assert.equal(goaded.ev.data.label,'Goading Feint');
+ const after=goaded.out.snapshot.state.find(c=>c.id==='hero')!;
+ assert.equal(overextendingFeintPenalty(foe,after),-2,'goading penalty applies');
+ assert.equal(after.actionsRemaining,2);
+ // A normal Feint from someone without the feat refuses the goading option.
+ const plain={...swash,feats:[]} as Combatant;
+ const refused=dispatchCombatAction(initialCombatantSnapshot([plain,foe]),feintRequest('plain',plain.id,'enemy',{overextend:true}),0,g,new SeededRandom(1));
+ assert.ok(refused.route.route==='resolver'&&refused.route.result.status==='rejected');
+ // Hero Point: a failed Feint opens a fortune window; spending rerolls once.
+ const lucky={...swash,heroPoints:1} as Combatant;
+ let pendingSeed=-1;
+ for(let seed=1;seed<300&&pendingSeed<0;seed++){
+  const out=dispatchCombatAction(initialCombatantSnapshot([lucky,foe]),feintRequest('hp-'+seed,'hero','enemy'),0,g,new SeededRandom(seed));
+  if(!out.snapshot.pending)continue;
+  pendingSeed=seed;
+  const choice=out.snapshot.pending.choices.find(c=>c.actionId==='fortune:hero-point');
+  assert.ok(choice,'Hero Point offered after a failed Feint');
+  const done=resumeCombatAction(JSON.parse(JSON.stringify(out.snapshot)),{id:'hp-r',transactionId:'hp-'+seed,windowId:out.snapshot.pending.windowId,choiceId:choice!.id},out.snapshot.revision,g,new SeededRandom(seed+1));
+  assert.ok(done.route.route==='resolver'&&done.route.result.status==='completed',JSON.stringify(done.route));
+  assert.equal(done.snapshot.state.find(c=>c.id==='hero')!.heroPoints,0,'Hero Point spent');
+ }
+ assert.ok(pendingSeed>0,'found a failing Feint');
+ // Antagonize: Frightened stays at 1 at the end of the target's turn until it acts hostile.
+ const scared=run(swash,id=>demoralizeRequest(id,'hero','enemy'),d=>d==='success');
+ const target=scared.out.snapshot.state.find(c=>c.id==='enemy')!;
+ assert.equal(target.conditions.find(c=>c.name==='Frightened')?.value,1);
+ assert.ok(target.conditions.some(c=>c.name==='Antagonized'&&c.sourceId==='hero'));
+ assert.equal(antagonizeEndOfTurn(target,scared.out.snapshot.state).floor,1,'floor while antagonized');
+ const hostile=planHostileConditionExpiry(scared.out.snapshot.state,'swing','enemy',['hero'],{id:'basic:strike',kind:'basic',name:'Strike'});
+ const cleared=hostile.reduce((s,ch)=>applyHostileConditionExpiry(s,ch),scared.out.snapshot.state);
+ assert.ok(!cleared.find(c=>c.id==='enemy')!.conditions.some(c=>c.name==='Antagonized'),'hostile action ends Antagonize');
+ assert.ok(scared.out.snapshot.state.find(c=>c.id==='hero')!.demoralizedTargetIds?.includes('enemy'),'10-minute Demoralize immunity recorded');
+}
+console.log('Native player Feint/Demoralize: Goading Feint, Hero Point reroll, Antagonize floor');
