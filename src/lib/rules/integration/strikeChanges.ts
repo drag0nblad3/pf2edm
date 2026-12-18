@@ -1,3 +1,4 @@
+import {HELD_ITEM_VULNERABILITY_DAMAGE,applyHeldItemAttackChange} from './heldItemVulnerability';
 import {settleContainmentDamageRupture,syncContainmentPositions} from './internalContainment';
 import {corrosiveShieldResult,ownsRuinousCorrosive} from './propertyRuneRiders';
 import {prepareAutomaticShieldBlock} from './automaticShieldBlock';
@@ -81,6 +82,7 @@ export function applyStrikeChange(state:readonly Combatant[],change:StateChange,
  return next;
 }
 function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChange,regeneration?:RegenerationDamageAuthority,encounterId?:string,geometry?:StrikeGeometry):Combatant[]{
+ if(change.type===HELD_ITEM_VULNERABILITY_DAMAGE){if(!geometry)throw Error('Missing held-item vulnerability geometry');return applyHeldItemAttackChange(state,change,geometry).state;}
  if(change.type===FAN_BLOCK_PAYMENT)return applySweepingFanBlockPayment(state,change);
  if(change.type===AFFIXED_WEAPON_ACTIVATION){if(!geometry)throw Error('Missing affixed activation geometry');return applyAffixedWeaponActivation(state,change,geometry);}
  if(change.type===TIGER_PUSH){if(!geometry)throw Error('Missing Tiger Slash geometry');return applyTigerPush(state,change,geometry);}

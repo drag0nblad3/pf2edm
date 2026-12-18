@@ -1,3 +1,4 @@
+import {heldItemAttackChange,applyHeldItemAttackChange} from './heldItemVulnerability';
 import {internalStrikeIssue} from './internalContainment';
 import {publishedRangedDamageContext} from './strikeTraitAdmission';
 import {propertyRuneCriticalConditions,ownsRuinousCorrosive} from './propertyRuneRiders';
@@ -471,6 +472,18 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});
  append('strike.check',attacker.id,{targetId,weaponId,weaponName:weapon.name,nat:check.nat,total:check.total,degree:check.degree,ac,hit,ranged:weapon.isRanged,ordinary:mode!=='reaction',...(splash?{splashRecipients:splash.recipients}: {})});
  events.push(event(instance,'check.after',targetId,{kind:'attack',weaponId,natural:check.nat,total:check.total,dc:ac,degree:check.degree}));
+ // The attack has actually been rolled, including a miss. Independent
+ // vulnerability damage is not multiplied on a critical weapon hit.
+ const itemDamage=heldItemAttackChange(working,targetId,attacker.id,instance.id,roll);
+ if(itemDamage){
+  const before=working.find(c=>c.id===targetId)!;
+  const preview=applyHeldItemAttackChange(working,itemDamage,geometry);
+  working=applyStrikeChange(working,itemDamage,geometry.regeneration,geometry.encounter.id,geometry);changes.push(itemDamage);
+  const after=working.find(c=>c.id===targetId)!;
+  events.push({...event(instance,'damage.after',targetId,{label:itemDamage.source.name,amount:preview.damage,hpLost:Math.max(0,before.currentHp-after.currentHp),damageType:'mental'}),id:itemDamage.id+':event',actorId:targetId,actionId:itemDamage.source.id});
+  if(after.defeated)return {status:'continue' as const,changes,events,trace:[],state:working};
+ }
+
  if(instance.actionId===STAGGERING_FIRE&&hit){
    const condition=staggeringFireCondition(attacker.id,targetId,check.degree==='criticalSuccess');
    if(!explicitConditionImmunity(target,condition)){
