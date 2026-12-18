@@ -3286,5 +3286,18 @@
       "src/lib/monsterSpells.ts: publishedEnemySpellTradition reads the spellcasting entry tradition (creature-innate-spells.json tradition, cantrip notes)",
       "src/lib/rules/integration/sorcererBloodMagic.ts: settleBloodRising applies the chosen blood magic effect until the start of the sorcerer's next turn"
     ]
+  },
+  {
+    "id": "spell.cleric-vitality-riders",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/vitalityRiders.ts",
+      "symbol": "planVitalityRiders"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicSpellEffect.ts: Communal Healing (choices.communalHealingId) and Sap Life settle after the native Heal/Harm outcome",
+      "src/components/executeLegacyBoardSpell.ts: board picks the most wounded eligible Communal Healing recipient"
+    ]
   }
 ]

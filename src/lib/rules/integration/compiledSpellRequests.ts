@@ -53,7 +53,7 @@ export function compiledEmanationSpellRequest(id:string,selection:CastExecutionS
 }
 export function selectionFor(request:ActionRequest):CastExecutionSelection|undefined{
  const cost=costs.find(c=>actionId(c)===request.actionId),key=request.choices?.optionKey,rank=request.choices?.rank,programChoice=request.choices?.programChoice;
- if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'&&k!=='areaAim'&&k!=='areaAims'&&k!=='areaExcludedIds'&&k!=='deliveryId'&&k!=='programChoice'&&k!=='gustingAfter'&&k!=='spellshape'&&k!=='bloodMagic'&&k!=='bloodMove')||programChoice!==undefined&&typeof programChoice!=='string')return;
+ if(!cost||typeof key!=='string'||typeof rank!=='number'||Object.keys(request.choices??{}).some(k=>k!=='optionKey'&&k!=='rank'&&k!=='projectileTargets'&&k!=='areaAim'&&k!=='areaAims'&&k!=='areaExcludedIds'&&k!=='deliveryId'&&k!=='programChoice'&&k!=='gustingAfter'&&k!=='spellshape'&&k!=='bloodMagic'&&k!=='bloodMove'&&k!=='communalHealingId')||programChoice!==undefined&&typeof programChoice!=='string')return;
  return {actorId:request.actorId,optionKey:key,rank,actionCost:cost,...(typeof programChoice==='string'?{programChoice}:{})};
 }
 /** Compose a spellshape with a compiled cast. Area recipients are planned

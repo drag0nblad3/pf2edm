@@ -248,6 +248,7 @@ import './rules-atomic-strike.primitive-spell-advanced.cases';
 import './rules-atomic-strike.primitive-spell-linked-lifetimes.cases';
 
 import './rules-atomic-strike.primitive-spell-vitality.cases';
+import './rules-atomic-strike.vitality-riders.cases';
 
 import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
 import {combatTerrainRoster,validateCombatTerrainHistory} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
