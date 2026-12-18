@@ -16,6 +16,7 @@ import {strikeDamageInput} from './strikeDamageInput';
 import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {reactionStepPlans} from './publishedScuttle';
 import {projectGroundMove} from './groundMovement';
+import {settleLiberatingFollowup} from './liberatingStep';
 
 /** Champion's reaction (Retributive Strike, Glimpse of Redemption, Liberating
  * Step, Flash of Grandeur, Iron Command, Selfish Shield, Destructive
@@ -41,16 +42,18 @@ function nimbleReprisalSteps(state:readonly Combatant[],c:Combatant,foe:Combatan
  return reactionStepPlans(state,c,{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry}).filter(p=>inMeleeReach({...c,x:p.x,y:p.y,zFt:p.zFt},foe));
 }
 /** The option a reaction choice selects, carried in its bound id. */
-export type ChampionVariant={kind:'base'}|{kind:'stupefied'}|{kind:'persistent'}|{kind:'step';x:number;y:number};
+export type ChampionVariant={kind:'base'}|{kind:'stupefied'}|{kind:'persistent'}|{kind:'retreat'}|{kind:'step';x:number;y:number};
 export function championChoiceVariant(choice:Pick<ReactionChoice,'id'>):ChampionVariant{
  const id=JSON.parse(choice.id) as unknown[];
- if(id[3]==='stupefied'||id[3]==='persistent')return {kind:id[3]};
+ if(id[3]==='stupefied'||id[3]==='persistent'||id[3]==='retreat')return {kind:id[3]};
  if(id[3]==='step'&&typeof id[4]==='number'&&typeof id[5]==='number')return {kind:'step',x:id[4],y:id[5]};
  return {kind:'base'};
 }
 function championVariants(state:readonly Combatant[],c:Combatant,cause:ChampionCause,foe:Combatant,geometry:StrikeGeometry):unknown[][]{
  if(cause==='redemption'&&ownsWeightOfGuilt(c))return [[],['stupefied']];
  if(cause==='obedience'&&ownsIronRepercussions(c))return [[],['persistent']];
+ // Liberating Step: the ally always gets the free Escape; the safe Step is opted into.
+ if(cause==='liberation')return [[],['retreat']];
  if(cause==='justice')return [[],...nimbleReprisalSteps(state,c,foe,geometry).map(p=>['step',p.x,p.y])];
  return [[]];
 }
@@ -90,6 +93,7 @@ export function championReactionChange(state:readonly Combatant[],choice:Reactio
  const variant=championChoiceVariant(choice);
  if(variant.kind==='stupefied')data.condition='Stupefied';
  if(variant.kind==='step')data.step={x:variant.x,y:variant.y};
+ if(cause==='liberation'){data.escapeNatural=roll(20);data.retreat=variant.kind==='retreat';}
  return {id:choice.id+':champion',type:CHAMPION_REACTION_CHANGE,entityId:c.id,source:{id:CHAMPION_REACTION,kind:'class',name:CHAMPION_REACTIONS[cause]},data};
 }
 export function applyChampionReactionChange(state:readonly Combatant[],change:StateChange,geometry?:StrikeGeometry):Combatant[]{
@@ -108,6 +112,10 @@ export function applyChampionReactionChange(state:readonly Combatant[],change:St
   const plan=nimbleReprisalSteps(next,self,foe,geometry).find(p=>p.x===step.x&&p.y===step.y);
   if(!plan)throw Error('Nimble Reprisal Step destination unavailable');
   next=projectGroundMove(next,c.id,plan,{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});
+ }
+ if(cause==='liberation'){
+  if(!geometry||typeof d.escapeNatural!=='number')throw Error('Invalid Liberating Step receipt');
+  next=settleLiberatingFollowup(next,String(d.targetId),foeId,geometry.turnOwnerId,d.escapeNatural,geometry.encounter,geometry.tileMap,d.retreat===true);
  }
  const counter=Number(d.counter??0);
  if(counter>0&&geometry)next=applyCombatDamage(next,{targetId:foeId,rawDamage:counter,damageType:cause==='obedience'?'mental':'spirit',isCrit:false,
