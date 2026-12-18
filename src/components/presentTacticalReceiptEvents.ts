@@ -31,17 +31,22 @@ export function presentTacticalReceiptEvents(receipt:RuleSnapshot<Combatant[]>['
         const a=combatantSnapshot.state.find(c=>c.id===event.actorId),t=combatantSnapshot.state.find(c=>c.id===event.targetIds[0]);
         presentDamageActivityEvent(event,a,t,pushLog,spawnFloat);
         if(event.actionId==='basic:aid'&&event.data.kind==='aid'&&a){pushLog({actorName:a.name,side:a.side,action:String(event.data.label),detail:String(event.data.detail),degree:event.data.degree as DegreeOfSuccess});}
-        if(event.actionId==='basic:aid'&&event.data.kind==='prepare-aid'&&a){pushLog({actorName:a.name,side:a.side,action:'Aid',detail:'Prepares to Aid '+String(event.data.allyName??t?.name??'ally')+'.'});}
+        if((event.actionId==='basic:aid'||event.actionId==='feat:one-for-all')&&event.data.kind==='prepare-aid'&&a){pushLog({actorName:a.name,side:a.side,action:event.actionId==='feat:one-for-all'?'One for All':'Aid',detail:'Prepares to Aid '+String(event.data.allyName??t?.name??'ally')+'.'});}
         if(event.actionId==='basic:demoralize'&&event.data.kind==='demoralize'&&a&&t){
           const degree=event.data.degree as DegreeOfSuccess;
           const f=Number(event.data.frightened??0);
           if(f>0)spawnFloat(t.x,t.y,'FRIGHTENED '+f,'condition');
-          pushLog({actorName:a.name,side:a.side,action:String(event.data.label??'Demoralize'),detail:t.name+': '+String(event.data.total)+' vs Will DC '+String(event.data.dc)+' — '+degreeLabel(degree)+(f>0?` (Frightened ${f})`:''),degree});
+          pushLog({actorName:a.name,side:a.side,action:String(event.data.label??'Demoralize'),detail:t.name+': '+String(event.data.total)+' vs Will DC '+String(event.data.dc)+' — '+degreeLabel(degree)+(f>0?` (Frightened ${f})`:'')+(typeof event.data.aidValue==='number'?` (Aid ${event.data.aidValue>=0?'+':''}${event.data.aidValue})`:''),degree});
         }
         if(event.actionId==='basic:feint'&&event.data.kind==='feint'&&a&&t){
           const degree=event.data.degree as DegreeOfSuccess;
           if(degree==='success'||degree==='criticalSuccess')spawnFloat(t.x,t.y,event.data.overextend===true?'OVEREXTENDED':'OFF-GUARD','condition');
-          pushLog({actorName:a.name,side:a.side,action:String(event.data.label??'Feint'),detail:t.name+': '+String(event.data.total)+' vs Perception DC '+String(event.data.dc)+' — '+degreeLabel(degree),degree});
+          pushLog({actorName:a.name,side:a.side,action:String(event.data.label??'Feint'),detail:t.name+': '+String(event.data.total)+' vs Perception DC '+String(event.data.dc)+' — '+degreeLabel(degree)+(typeof event.data.aidValue==='number'?` (Aid ${event.data.aidValue>=0?'+':''}${event.data.aidValue})`:''),degree});
+        }
+        if(event.actionId==='feat:enjoy-the-show'&&event.data.kind==='enjoy-the-show'&&a&&t){
+          const degree=event.data.degree as DegreeOfSuccess;
+          if(degree!=='failure')spawnFloat(t.x,t.y,degree==='criticalFailure'?'EGGED ON':'DISTRACTED','condition');
+          pushLog({actorName:a.name,side:a.side,action:'Perform (Enjoy the Show)',detail:t.name+': '+String(event.data.total)+' vs Will DC '+String(event.data.dc)+' — '+degreeLabel(degree)+(degree==='criticalSuccess'?' (-2 to attacks against others)':degree==='success'?' (-1 to attacks against others)':degree==='criticalFailure'?' (+1 to attacks against you)':''),degree});
         }
         if(event.actionId==='basic:take-cover'&&event.data.kind==='take-cover'&&a){
           spawnFloat(a.x,a.y,'COVER','condition');

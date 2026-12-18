@@ -15,11 +15,14 @@ import { equipmentActionDefinitions, planEquipmentAction, applyEquipmentChange, 
 import { createStrikeWindows } from './strikeWindows';
 import { STRIKE, strikePilotIssues } from './atomicStrike';
 import { combatContextOptions } from './combatContextOptions';
+import { finisherIds } from './swashbucklerFinishers';
 import type { GroundGeometry } from './groundMovement';
 
 export const QUICK_DRAW='activity:quick-draw';
 export const QUICK_SHOT='activity:quick-shot';
-type DrawAction=typeof QUICK_DRAW|typeof QUICK_SHOT;
+/** Brandishing Draw (PC2 swashbuckler L2): draw, then Strike or a one-action finisher with that weapon. */
+export const BRANDISHING_DRAW='activity:brandishing-draw';
+type DrawAction=typeof QUICK_DRAW|typeof QUICK_SHOT|typeof BRANDISHING_DRAW;
 const drawDefinition=equipmentActionDefinitions.find(d=>d.id==='basic:draw')!;
 export const quickDrawDefinition:ActionDefinition={
  id:QUICK_DRAW,source:{id:QUICK_DRAW,kind:'feat',name:'Quick Draw'},automation:'automated',traits:{action:[]},
@@ -31,6 +34,13 @@ export const quickShotDefinition:ActionDefinition={
  costs:[{id:QUICK_SHOT+':cost',resource:'actions',amount:1}],
  effects:[{id:QUICK_SHOT+':resolve',type:'activity.quick-draw',data:{}}]
 };
+export const brandishingDrawDefinition:ActionDefinition={
+ ...quickDrawDefinition,id:BRANDISHING_DRAW,source:{id:'feats:E25gWBCsDm3DbJdO',kind:'feat',name:'Brandishing Draw'},
+ costs:[{id:BRANDISHING_DRAW+':cost',resource:'actions',amount:1}],
+ effects:[{id:BRANDISHING_DRAW+':resolve',type:'activity.quick-draw',data:{}}]
+};
+/** The finisher a Brandishing Draw makes instead of a Strike, if any. */
+const childStrike=(action:DrawAction,finisher:unknown)=>action===BRANDISHING_DRAW&&typeof finisher==='string'&&finisherIds.includes(finisher)?finisher:STRIKE;
 export function quickShotWeapon(w:Combatant['weapons'][number]|undefined):boolean{
  return !!w&&w.isRanged&&['bow','crossbow'].includes(w.group??'')&&(w.reload===0||w.reload>0&&w.loaded===true);
 }
@@ -45,7 +55,8 @@ function rangedChildIssues(state:readonly Combatant[],actorId:string,weaponId:st
  if(!threats.length)return [];
  return !rootReactionWindowsEnabled(g)||threats.some(({reactor,weapon})=>strikePilotIssues(state,reactor.id,actorId,weapon.id,g,'reaction',0).length)?['Unsupported subordinate ranged reaction']:[];
 }
-export function quickDrawIssues(state:readonly Combatant[],actorId:string,targetId:string,weaponId:string,geometry?:GroundGeometry,action:DrawAction=QUICK_DRAW):string[]{
+export function quickDrawIssues(state:readonly Combatant[],actorId:string,targetId:string,weaponId:string,geometry?:GroundGeometry,action:DrawAction=QUICK_DRAW,finisher?:string):string[]{
+ if(finisher!==undefined&&childStrike(action,finisher)===STRIKE)return ['Only Brandishing Draw can end in a finisher'];
  const actor=state.find(c=>c.id===actorId);
  if(!actor||actor.side!=='pc'||actor.finisherUsed||!hasActionGrant(actor,action))return ['Requires the acquired Draw–Strike feat and permission to Strike'];
  if(action===QUICK_SHOT&&!quickShotWeapon(actor.weapons.find(w=>w.id===weaponId)))return ['Quick Shot requires a loaded or reload-0 bow or crossbow'];
@@ -55,20 +66,20 @@ export function quickDrawIssues(state:readonly Combatant[],actorId:string,target
  // Validate the actual weapon and target on a pure hypothetical draw. No
  // reaction, roll, resource or mutation is committed during preview.
  const drawn=applyEquipmentChange(state,{id:'preview:draw',entityId:actorId,type:'equipment.change',source:drawDefinition.source,data:{actionId:'basic:draw',kind:'weapon',weaponId}});
- return [...rangedChildIssues(drawn,actorId,weaponId,geometry,action),...strikePilotIssues(drawn,actorId,targetId,weaponId,drawStrikeGeometry(geometry,action),'subordinate',0,false,STRIKE,true)];
+ return [...rangedChildIssues(drawn,actorId,weaponId,geometry,action),...strikePilotIssues(drawn,actorId,targetId,weaponId,drawStrikeGeometry(geometry,action),'subordinate',0,false,childStrike(action,finisher),true)];
 }
 type ActivityState=ReturnType<typeof createActivity>;
-type Saved={kind:'quick-draw-v1';action?:DrawAction;activity:ActivityState;actorId:string;targetId:string;weaponId:string;child?:{id:string;continuation:Json}};
+type Saved={kind:'quick-draw-v1';action?:DrawAction;activity:ActivityState;actorId:string;targetId:string;weaponId:string;finisher?:string;child?:{id:string;continuation:Json}};
 export function createQuickDrawHandler(geometry:GroundGeometry|undefined,mutate:MutationPort<Combatant[]>):EffectHandler<Combatant[]>{
  const equipment=createEquipmentHandler(geometry,mutate);
  const rangedDriver=createManipulateReactionDriver(geometry,mutate);
  const regenerationKey=staticRegenerationAuthorityKey(geometry?.strike?.regeneration);
- const select=(i:EffectInvocation)=>({actorId:i.action.context.actorId,targetId:i.action.context.targetIds[0],weaponId:String(i.action.context.facts['activity.weaponId']??'')});
- const actionFor=(i:EffectInvocation):DrawAction=>{const id=i.action.definition.id;if(id!==QUICK_DRAW&&id!==QUICK_SHOT)throw Error('Unknown Draw–Strike activity');return id;};
- const validate=(state:readonly Combatant[],i:EffectInvocation)=>{const s=select(i),action=actionFor(i);return quickDrawIssues(state,s.actorId,s.targetId,s.weaponId,geometry,action).map(message=>({code:'unsupported-quick-draw',ruleId:action,message,source:i.action.definition.source}));};
+ const select=(i:EffectInvocation)=>{const f=i.action.context.facts['activity.finisher'];return {actorId:i.action.context.actorId,targetId:i.action.context.targetIds[0],weaponId:String(i.action.context.facts['activity.weaponId']??''),...(typeof f==='string'?{finisher:f}:{})};};
+ const actionFor=(i:EffectInvocation):DrawAction=>{const id=i.action.definition.id;if(id!==QUICK_DRAW&&id!==QUICK_SHOT&&id!==BRANDISHING_DRAW)throw Error('Unknown Draw–Strike activity');return id;};
+ const validate=(state:readonly Combatant[],i:EffectInvocation)=>{const s=select(i),action=actionFor(i);return quickDrawIssues(state,s.actorId,s.targetId,s.weaponId,geometry,action,s.finisher).map(message=>({code:'unsupported-quick-draw',ruleId:action,message,source:i.action.definition.source}));};
  function run(state:readonly Combatant[],i:EffectInvocation,saved:Saved,random:RandomSource,response?:ReactionDecision):EventResolution{
    const parent=i.action.context.instance,action=actionFor(i);
-   if((saved.action??QUICK_DRAW)!==action||!parent||!geometry?.strike||saved.activity.instanceId!==parent.id||saved.actorId!==parent.actorId||saved.targetId!==i.action.context.targetIds[0]||saved.weaponId!==i.action.context.facts['activity.weaponId']||saved.activity.plan.id!=='quick-draw')throw Error('Invalid Quick Draw continuation');
+   if((saved.action??QUICK_DRAW)!==action||!parent||!geometry?.strike||saved.activity.instanceId!==parent.id||saved.actorId!==parent.actorId||saved.targetId!==i.action.context.targetIds[0]||saved.weaponId!==i.action.context.facts['activity.weaponId']||(saved.finisher??undefined)!==(typeof i.action.context.facts['activity.finisher']==='string'?i.action.context.facts['activity.finisher']:undefined)||saved.activity.plan.id!=='quick-draw')throw Error('Invalid Quick Draw continuation');
    const strikeGeometry=drawStrikeGeometry(geometry,action);
    const windows=createStrikeWindows(strikeGeometry);
    const drawInvocation=(working:readonly Combatant[],id:string):EffectInvocation=>{
@@ -76,8 +87,9 @@ export function createQuickDrawHandler(geometry:GroundGeometry|undefined,mutate:
      const projected=combatContextOptions(actor,undefined,saved.weaponId);
      return activityChildInvocation(parent,id,drawDefinition,{'equipment.kind':'weapon','equipment.weaponId':saved.weaponId},projected.options);
    };
-   const instance=(id:string):ActionInstance=>({id,rootId:parent.rootId,parentId:parent.id,actorId:saved.actorId,actionId:STRIKE,mode:'subordinate'});
-   const strikeIssues=(working:readonly Combatant[])=>[...rangedChildIssues(working,saved.actorId,saved.weaponId,geometry,action),...strikePilotIssues(working,saved.actorId,saved.targetId,saved.weaponId,strikeGeometry,'subordinate',0,false,STRIKE,true)];
+   const strikeId=childStrike(action,saved.finisher);
+   const instance=(id:string):ActionInstance=>({id,rootId:parent.rootId,parentId:parent.id,actorId:saved.actorId,actionId:strikeId,mode:'subordinate'});
+   const strikeIssues=(working:readonly Combatant[])=>[...rangedChildIssues(working,saved.actorId,saved.weaponId,geometry,action),...strikePilotIssues(working,saved.actorId,saved.targetId,saved.weaponId,strikeGeometry,'subordinate',0,false,strikeId,true)];
    const strike=(working:readonly Combatant[],id:string,rng:RandomSource)=>windows.begin(working,i.action,{instance:instance(id),targetId:saved.targetId,weaponId:saved.weaponId,activity:{map:working.find(c=>c.id===saved.actorId)!.attacksThisTurn,deferMap:false,penalty:0,collectDamage:false}},rng);
    const settleRanged=(working:readonly Combatant[],id:string,r:EventResolution,rng:RandomSource,event?:RuleEvent):EventResolution=>{
      const events=[...(event?[event]:[]),...r.events??[]];
