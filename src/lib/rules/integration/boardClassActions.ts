@@ -1,3 +1,4 @@
+import {spellshapeName,spellshapeAction} from './spellshapes';
 import {isTimberSentinelFeat} from './nativeTimberSentinel';
 import {isFreshProduceFeat} from './nativeFreshProduce';
 import {isOceansBalmFeat} from './nativeOceansBalm';
@@ -434,13 +435,15 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       dispatchBoardTransaction(classStanceRequest('board:class-stance:'+(++pilotSequence.current),activeCombatant.id,stance),boardStrikeGeometry());
       return;
     }
-    if(key==='reach_spell'||key==='widen_spell'||key==='conceal_spell'){
-      const mode=key==='reach_spell'?'reach':key==='widen_spell'?'widen':'conceal';
-      const name=mode==='reach'?'Reach Spell':mode==='widen'?'Widen Spell':'Conceal Spell';
-      if(activeActionsRemaining<1||spellshapeActive||!canPay(activeCombatant,1)||!ownsSpellshape(activeCombatant,name)||combatActionRestrictions(activeCombatant,{id:'spellshape:'+mode,traits:[mode==='widen'?'manipulate':'concentrate']}).length)return;
-      spendActions(activeCombatant.id,1,0,'ordinary',true);
+    if(key==='reach_spell'||key==='widen_spell'||key==='conceal_spell'||key==='nonlethal_spell'||key==='energy_ablation'){
+      // The shape is chosen here and paid with the spell it shapes, so the
+      // next action is that Cast a Spell by construction. Choosing it again cancels.
+      const mode=key==='reach_spell'?'reach':key==='widen_spell'?'widen':key==='conceal_spell'?'conceal':key==='nonlethal_spell'?'nonlethal':'energy-ablation';
+      const name=spellshapeName(mode);
+      if(spellshapeActive===mode){setSpellshapeActive(null);return;}
+      if(activeActionsRemaining<2||spellshapeActive||!canPay(activeCombatant,2)||!ownsSpellshape(activeCombatant,name)||combatActionRestrictions(activeCombatant,spellshapeAction(mode)).length)return;
       setSpellshapeActive(mode);
-      pushLog({actorName:activeCombatant.name,side:'pc',action:name+' (1◆)',detail:'Applies to the next eligible spell this turn.'});
+      pushLog({actorName:activeCombatant.name,side:'pc',action:name+' (1◆)',detail:'Shapes the next spell you cast; its action is paid with the spell.'});
       return;
     }
     if (key === 'battle_medicine') {

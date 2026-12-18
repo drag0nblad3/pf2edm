@@ -3166,5 +3166,31 @@
     "integrationEvidence": [
       "src/lib/rules/integration/championStrikeReaction.ts: Iron Repercussions is chosen with the reaction (before the foe decides); a refusal grants Persistent Damage mental with the same dice instead of immediate mental damage"
     ]
+  },
+  {
+    "id": "spell.spellshape-composed-cast",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/spellshapes.ts",
+      "symbol": "shapeSpell"
+    },
+    "testCandidate": "tests/integration-published-area-spells.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicSpellSave.ts: shaped direct/area save spell actions debit the shape action with the cast and settle with the shaped spell (Widen area, Nonlethal trait, Conceal subtle, Reach range)",
+      "src/lib/rules/integration/atomicSpellEffect.ts: primitive spell programs take choices.spellshape (shapePrimitiveProfile) with the extra action in the bound definition; tests/rules-atomic-strike.touch-immunity-persistent.cases.ts covers Reach on a touch spell",
+      "src/lib/rules/integration/boardClassActions.ts: the board's spellshape toggle is paid with the spell it shapes"
+    ]
+  },
+  {
+    "id": "spell.spellshape-energy-resistance",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/spellshapes.ts",
+      "symbol": "energyAblationResistances"
+    },
+    "testCandidate": "tests/integration-published-area-spells.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/combatDamageMitigation.ts: Energy Ablation's source-scoped resistance (spell rank, chosen energy) until the end of the caster's next turn"
+    ]
   }
 ]
