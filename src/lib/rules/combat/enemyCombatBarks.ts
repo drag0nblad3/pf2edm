@@ -32,7 +32,7 @@ import {
 import type { EnemyAIProfile } from './enemyCognition';
 import { creatureDistanceFt } from './gridGeometry';
 import { checkCreatureLine } from './visibility';
-import { publishedTelepathyRange } from '../integration/publishedSenseSource';
+import { publishedTelepathyProfile } from '../integration/publishedSenseSource';
 import { explicitEffectTraitImmunities } from '../integration/creatureImmunity';
 import { compiledSoundSuppressed } from '../effects/compiledEffects';
 import type { TacticalInsight, TacticalInsightKind } from './enemyTacticalAppraisal';
@@ -199,13 +199,17 @@ export function findTelepathicAllies(
   combatants: readonly Combatant[],
   tileMap?: Map<string, GridTile>,
 ): Array<{ ally: Combatant; languages: string[] }> {
-  const range=publishedTelepathyRange(speaker);
-  if(!range||!tileMap)return [];
+  const profile=publishedTelepathyProfile(speaker);
+  if(!profile||!tileMap)return [];
+  const {range,touch}=profile;
   return combatants.flatMap(ally=>{
     if(ally.id===speaker.id||ally.side!==speaker.side||ally.defeated||ally.currentHp<=0||cannotAct(ally)||
        ally.traits?.some(t=>t.toLowerCase()==='mindless')||
        explicitEffectTraitImmunities(ally,['mental']).length||
-       creatureDistanceFt(speaker,ally)>range||checkCreatureLine(speaker,ally,tileMap,range).blocked)return [];
+       // Touch communication is voluntary contact with a willing adjacent ally.
+       // Unlike an aura, it cannot reach an ally on another terrain level.
+       touch&&(speaker.zFt??0)!==(ally.zFt??0)||
+       creatureDistanceFt(speaker,ally)>range||checkCreatureLine(speaker,ally,tileMap,range,touch).blocked)return [];
     const languages=sharedLanguages(speaker,ally);
     return languages.length?[{ally,languages}]:[];
   });

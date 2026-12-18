@@ -1775,3 +1775,24 @@ for(const [encounter,placement,range] of [
  assert.equal(bark.listenerOutcomes[0].accepted,true);
  assert.ok(getActiveDirectivesForEnemy(bark.updatedMemory,listener.id,1).length);
 }
+
+// Touch-only published telepathy: the actual Draxie may coordinate with a
+// willing adjacent ally, but not one at aura distance or another elevation.
+import {RAW_WHARF_SHAKEDOWN_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFiveEncounterPart01';
+import {publishedTelepathyProfile} from '../src/lib/rules/integration/publishedSenseSource';
+{
+ const actual=initializeCombatants([],RAW_WHARF_SHAKEDOWN_ENCOUNTER,[]).find(c=>c.sourceEnemyId==='s5-wharf-draxie-1')!;
+ assert.ok(actual);
+ const owner={...actual,x:1,y:1,zFt:0,conditions:[]};
+ assert.deepEqual(publishedTelepathyProfile(owner),{range:5,touch:true});
+ const language=owner.languages![0];
+ assert.ok(language);
+ const listener=makeActor('touch-listener',2,1,'enemy',{languages:[language],conditions:[{name:'Deafened'}]});
+ const tiles=new Map<string,GridTile>();
+ assert.deepEqual(findTelepathicAllies(owner,[owner,listener],tiles).map(x=>x.ally.id),[listener.id]);
+ assert.equal(findTelepathicAllies(owner,[owner,{...listener,x:3}],tiles).length,0);
+ assert.equal(findTelepathicAllies(owner,[owner,{...listener,zFt:5}],tiles).length,0);
+ assert.equal(findTelepathicAllies(owner,[owner,{...listener,languages:[]}],tiles).length,0);
+ assert.equal(findTelepathicAllies({...owner,abilities:[]},[owner,listener],tiles).length,0);
+ assert.deepEqual(abilityGreenlightIssues(owner,owner.abilities!.find(a=>a.ruleSlug==='telepathy')!,RAW_WHARF_SHAKEDOWN_ENCOUNTER),['Native tactical communication verified; general noncombat dialogue not modeled']);
+}
