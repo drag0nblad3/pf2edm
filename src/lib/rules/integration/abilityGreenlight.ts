@@ -514,7 +514,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  }
  if(ability.name==='Hatred of Mirrors'){
   const holder={...probeTarget(actor,2,false),carriedItems:[{id:'probe-mirror',name:'Mirror',equipmentSourceId:'equipment:6cyw0yK91cNsbvSK',hands:1 as const,drawAllowed:true}],heldItemHands:{'probe-mirror':1}};
-  if(heldItemVulnerability(actor,[actor,holder],{kind:'attack',attackerId:holder.id}))return ['Held-mirror Strike and adjacent end-turn damage wired; spell attacks, unattended mirror objects and Interact-triggered Intimidation penalty remain unsupported'];
+  if(heldItemVulnerability(actor,[actor,holder],{kind:'attack',attackerId:holder.id}))return ['Held-mirror Strike and single-target spell attack damage, adjacent end-turn damage, and visible paid mirror Interact penalty wired; unattended mirror objects remain unsupported'];
  }
  if(ability.ruleSlug==='telepathy'&&actor.abilities?.includes(ability)){
    const range=publishedTelepathyRange(actor);

@@ -1,3 +1,5 @@
+import {equipmentRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {resolveWillDefenseDC,getEffectiveSave} from '../src/lib/rules/combat/statistics';
 import {addInventoryItem} from '../src/lib/inventoryState';
 import {ordinaryCombatItems} from '../src/lib/combatCarriedItems';
 import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
@@ -356,9 +358,25 @@ import {criticalSpecializationActive} from '../src/lib/rules/integration/critica
   assert.equal(result.snapshot.state[1].attacksThisTurn,1);
   assert.equal(result.snapshot.receipts[0].changes.filter(c=>c.type===HELD_ITEM_VULNERABILITY_DAMAGE).length,held?1:0);
  }
+ // A real paid Draw is an Interact; a visible exact mirror provokes the
+ // source-owned conditional Will penalty without altering other Will saves.
+ const drawer={...caster,heldItemHands:{},heldWeaponHands:{},freeHands:2,x:3,y:2};
+ const drawG={...geometry,turnOwnerId:drawer.id};
+ const draw=(foe:Combatant)=>dispatchCombatAction(initialCombatantSnapshot([foe,drawer]),equipmentRequest('mirror-draw-'+foe.conditions.length,drawer.id,'basic:draw',{kind:'item',itemId:mirror.id}),0,{encounter:scene,tileMap:tiles,strike:drawG},{next:()=>0.99});
+ const provoked=draw(demon);
+ assert.ok(provoked.route.route==='resolver'&&provoked.route.result.status==='completed',JSON.stringify(provoked.route));
+ assert.equal(provoked.snapshot.state[1].actionsRemaining,2);
+ const threatened=provoked.snapshot.state[0];
+ assert.equal(resolveWillDefenseDC(threatened,'demoralize'),resolveWillDefenseDC(demon,'demoralize')-2);
+ assert.equal(resolveWillDefenseDC(threatened,'coerce'),resolveWillDefenseDC(demon,'coerce')-2);
+ assert.equal(resolveWillDefenseDC(threatened,'request'),resolveWillDefenseDC(demon,'request'));
+ assert.equal(getEffectiveSave(threatened,'will'),getEffectiveSave(demon,'will'));
+ const blind=draw({...demon,conditions:[{name:'Blinded'}]});
+ assert.ok(blind.route.route==='resolver'&&blind.route.result.status==='completed');
+ assert.equal(blind.snapshot.state[0].conditions.some(c=>c.name==='Item Provocation'),false);
  const turn=(a:Combatant)=>executeEndTurn(initialCombatantSnapshot([demon,a]),endTurnRequest('mirror-end-turn',demon.id),{turnOwnerId:demon.id,round:1,encounterId:scene.id,sizeGeometry:{encounter:scene,tileMap:tiles}},0,{next:()=>0.99});
  const adjacent=turn(holder);assert.equal(adjacent.status,'completed');assert.equal(adjacent.snapshot.state.find(c=>c.id===demon.id)?.currentHp,94);
  const distant=turn({...holder,x:5});assert.equal(distant.status,'completed');assert.equal(distant.snapshot.state.find(c=>c.id===demon.id)?.currentHp,100);
  assert.equal(heldItemVulnerability({...demon,monsterSaveRoot:undefined},[demon,holder],{kind:'attack',attackerId:holder.id}),undefined);
- console.log('Abrikandilu source-owned held mirror: native paid missed Strike and spell attack, stowed/spoof rejection, adjacent end-turn damage and distance passed.');
+ console.log('Abrikandilu source-owned held mirror: native paid missed Strike and spell attack, stowed/spoof rejection, adjacent end-turn damage, distance and visible paid Interact Will penalty passed.');
 }
