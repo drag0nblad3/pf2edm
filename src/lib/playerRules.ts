@@ -2,7 +2,7 @@ import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership'
 import {forensicMedicine} from './rules/exploration/medicineFeats';
 import {acquiredClassFeat,type ClassFeatActor} from './playerClassFeatOwnership';
 import {fixedStrikeRange} from './rules/combat/weaponRange';
-import {weaponHands,weaponAttackHands,weaponReady} from './playerEquipmentRules';
+import {weaponHands,weaponAttackHands,weaponReady,availableHands} from './playerEquipmentRules';
 export * from './playerEquipmentRules';
 export * from './playerBarbarianRules';
 import {combatReactionEligible} from './rules/integration/combatReactionDebit';
@@ -61,9 +61,23 @@ export function twinParryBonus(actor:Pick<Combatant,'heldWeaponHands'|'shieldHel
  if(!weapons||!actor.conditions.some(c=>c.name==='Twin Parry'))return 0;
  return weapons.some(w=>w.traits.some(t=>/^parry$/i.test(t.trim())))?2:1;
 }
+/** Extravagant Parry, feats:WcY7H7mRiK2VDquV (swashbuckler 1). Requires one
+ * or more held one-handed (non-unarmed) weapons from explicit held inventory. */
+export function extravagantParryWeapons(actor:Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'weapons'|'conditions'>):WeaponAttack[]|undefined{
+ if(!actor.heldWeaponHands||actor.conditions.some(c=>c.name==='Disarmed'&&(c.value??1)>=2))return;
+ const weapons=Object.entries(actor.heldWeaponHands).filter(([,n])=>n===1).map(([id])=>actor.weapons.find(w=>w.id===id))
+  .filter((w):w is WeaponAttack=>!!w&&weaponHands(w)===1&&!w.traits.some(t=>/^unarmed$/i.test(t.trim())));
+ return weapons.length?weapons:undefined;
+}
+/** +1 circumstance AC, +2 with a free hand or a held parry weapon; lost when the requirement lapses. */
+export function extravagantParryBonus(actor:Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'weapons'|'conditions'>):number{
+ const weapons=extravagantParryWeapons(actor);
+ if(!weapons||!actor.conditions.some(c=>c.name==='Extravagant Parry'))return 0;
+ return availableHands(actor as Parameters<typeof availableHands>[0])>=1||weapons.some(w=>w.traits.some(t=>/^parry$/i.test(t.trim())))?2:1;
+}
 /** Drop parry conditions whose held-weapon requirement no longer holds. */
 export function withoutLapsedParries<C extends Pick<Combatant,'heldWeaponHands'|'shieldHeld'|'weapons'|'conditions'>>(actor:C):C{
- const lapsed=(duelingParryBonus(actor)===0&&actor.conditions.some(c=>c.name==='Dueling Parry')?['Dueling Parry']:[]).concat(!twinParryWeapons(actor)&&actor.conditions.some(c=>c.name==='Twin Parry')?['Twin Parry']:[]);
+ const lapsed=(duelingParryBonus(actor)===0&&actor.conditions.some(c=>c.name==='Dueling Parry')?['Dueling Parry']:[]).concat(!twinParryWeapons(actor)&&actor.conditions.some(c=>c.name==='Twin Parry')?['Twin Parry']:[]).concat(!extravagantParryWeapons(actor)&&actor.conditions.some(c=>c.name==='Extravagant Parry')?['Extravagant Parry']:[]);
  return lapsed.length?{...actor,conditions:actor.conditions.filter(c=>!lapsed.includes(c.name))}:actor;
 }
 /** Feat acquired at or below the actor's level, from any source (class feat or archetype). */

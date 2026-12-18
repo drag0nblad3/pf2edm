@@ -56,6 +56,7 @@ export type ConditionName =
   | 'Repel Ambient Magic'
   | 'Dueling Parry'
   | 'Twin Parry'
+  | 'Extravagant Parry'
   | 'Cursebound'
   | 'Whispers of Weakness'
   | 'Whispers of Weakness Immunity'

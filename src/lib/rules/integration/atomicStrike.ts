@@ -1,5 +1,6 @@
 import {propertyRuneCriticalConditions} from './propertyRuneRiders';
-import {flashyDodgePanacheChange} from './swashbucklerReactions';
+import {flashyDodgePanacheChange,extravagantParryPanacheChange} from './swashbucklerReactions';
+import {extravagantParryBonus} from '../../playerRules';
 import {GORILLA_POUND,settleMonkPrelude} from './monkSkillPrelude';
 import {monkStrikeIds,monkStrikeAvailable,monkStrikeExtraDice,monkStrikeDamageWeapon,WOLF_DRAG,TIGER_SLASH_PUSH} from './monkStrikeActions';
 import {stumblingSwingOffGuard} from './stumblingStance';
@@ -467,6 +468,8 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
   if(instance.actionId===COMBAT_ASSESSMENT)append('strike.assessment',attacker.id,{targetId,bonus:hit?(check.degree==='criticalSuccess'?2:0):-1});
  // Flashy Dodge: a miss (failure or critical failure) grants temporary panache.
  if(plan.flashyDodge&&!hit){const c=flashyDodgePanacheChange(instance.id+':flashy-dodge-panache',targetId,geometry.turnOwnerId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
+ // Extravagant Parry: a Strike that misses while the parry bonus applies grants temporary panache.
+ if(!hit&&extravagantParryBonus(target)>0){const c=extravagantParryPanacheChange(instance.id+':extravagant-parry-panache',targetId,geometry.turnOwnerId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  if(instance.actionId===EXACTING_STRIKE&&check.degree!=='failure')append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});

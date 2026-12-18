@@ -3,6 +3,7 @@ import type {StateChange} from '../core/contracts';
 import {hasActionGrant} from '../imports/actionGrants';
 import {combatReactionEligible,spendCombatReaction} from './combatReactionDebit';
 import {hasCondition} from '../combat/conditionState';
+import {extravagantParryBonus} from '../../playerRules';
 
 /** Temporary panache "until the end of your next turn": one turn end if it
  * is someone else's turn now, two if it is the owner's own turn. Permanent
@@ -44,5 +45,19 @@ export function flashyDodgePanacheChange(id:string,defenderId:string,turnOwnerId
 export function applyFlashyDodgePanache(state:readonly Combatant[],change:StateChange):Combatant[]{
  const t=state.find(c=>c.id===change.entityId),turn=change.data.turnOwnerId;
  if(change.type!==FLASHY_DODGE_PANACHE||change.source.id!==flashySource.id||!t||turn!==undefined&&typeof turn!=='string'||!hasActionGrant(t,FLASHY_DODGE))throw Error('Invalid Flashy Dodge panache');
+ return state.map(c=>c===t?grantTemporaryPanache(c,turn as string|undefined):c);
+}
+
+/** Extravagant Parry (feats:WcY7H7mRiK2VDquV): a creature missing you with a
+ * Strike while the parry bonus applies grants panache until the end of
+ * your next turn. The bonus itself is the 'Extravagant Parry' condition. */
+export const EXTRAVAGANT_PARRY_PANACHE='strike.extravagant-parry-panache';
+const parrySource={id:'feats:WcY7H7mRiK2VDquV',kind:'feat' as const,name:'Extravagant Parry'};
+export function extravagantParryPanacheChange(id:string,defenderId:string,turnOwnerId:string|undefined):StateChange{
+ return {id,type:EXTRAVAGANT_PARRY_PANACHE,entityId:defenderId,source:parrySource,data:turnOwnerId===undefined?{}:{turnOwnerId}};
+}
+export function applyExtravagantParryPanache(state:readonly Combatant[],change:StateChange):Combatant[]{
+ const t=state.find(c=>c.id===change.entityId),turn=change.data.turnOwnerId;
+ if(change.type!==EXTRAVAGANT_PARRY_PANACHE||change.source.id!==parrySource.id||!t||turn!==undefined&&typeof turn!=='string'||!extravagantParryBonus(t))throw Error('Invalid Extravagant Parry panache');
  return state.map(c=>c===t?grantTemporaryPanache(c,turn as string|undefined):c);
 }

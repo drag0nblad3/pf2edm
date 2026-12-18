@@ -43,3 +43,49 @@ import {grantTemporaryPanache} from '../src/lib/rules/integration/swashbucklerRe
  assert.equal(grantTemporaryPanache(swash,'hero').conditions.find(c=>c.name==='Panache')?.durationRounds,2);
 }
 console.log('Flashy Dodge: +2 AC reaction, panache on a miss only, encumbrance requirement');
+
+// Extravagant Parry: 1 action, +1 circumstance AC (+2 with a free hand or a
+// parry weapon) until the start of the next turn; a Strike that misses while
+// the bonus applies grants panache until the end of the next turn.
+import {previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {extravagantParryRequest} from '../src/lib/rules/integration/basicCombatRegistry';
+import {extravagantParryBonus} from '../src/lib/playerRules';
+import {getEffectiveAC} from '../src/lib/rules/combat/statistics';
+import {geometry as heroTurn} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+{
+ const rapier={id:'rapier',name:'Rapier',attackBonus:7,damageDice:1,damageDie:6,damageBonus:2,damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['Deadly d8','Disarm','Finesse'],propertyRunes:[],handsRequired:1} as unknown as Combatant['weapons'][number];
+ const dagger={...rapier,id:'dagger',name:'Main-gauche',traits:['Agile','Parry','Finesse']} as Combatant['weapons'][number];
+ const swash={...hero,className:'Swashbuckler',ac:15,weapons:[rapier,dagger],heldWeaponHands:{rapier:1,dagger:1},freeHands:0,feats:[classifyImportedFeat('Extravagant Parry','Class',1)]} as Combatant;
+ const twoWeapon={...swash,weapons:[rapier,{...dagger,traits:['Agile','Finesse']}]} as Combatant;
+ const parried=dispatchCombatAction(initialCombatantSnapshot([twoWeapon,lowAttack]),extravagantParryRequest('ep-1','hero'),0,heroTurn,new SeededRandom(1));
+ assert.ok(parried.route.route==='resolver'&&parried.route.result.status==='completed',JSON.stringify(parried.route));
+ const p=parried.snapshot.state[0];
+ assert.equal(p.actionsRemaining,2);
+ assert.equal(extravagantParryBonus(p),1,'two weapons, no free hand, no parry trait: +1');
+ assert.equal(getEffectiveAC(p,lowAttack,[p,lowAttack],heroTurn.tileMap).ac,16);
+ assert.equal(extravagantParryBonus({...p,weapons:swash.weapons}),2,'a held parry weapon: +2');
+ assert.equal(extravagantParryBonus({...p,heldWeaponHands:{rapier:1}}),2,'a free hand: +2');
+ assert.equal(extravagantParryBonus({...p,heldWeaponHands:{}}),0,'lost without a one-handed weapon');
+ const again=previewBasicAction(parried.snapshot,extravagantParryRequest('ep-2','hero'),heroTurn);
+ assert.ok(again.route==='resolver'&&!again.result.allowed,'already parrying');
+ const empty=previewBasicAction(initialCombatantSnapshot([{...swash,heldWeaponHands:{}},lowAttack]),extravagantParryRequest('ep-3','hero'),heroTurn);
+ assert.ok(empty.route==='resolver'&&!empty.result.allowed,'needs a held one-handed weapon');
+ const noFeat=previewBasicAction(initialCombatantSnapshot([{...swash,feats:[]},lowAttack]),extravagantParryRequest('ep-4','hero'),heroTurn);
+ assert.ok(noFeat.route==='resolver'&&!noFeat.result.allowed,'needs the feat');
+ assert.equal(classifyImportedFeat('Extravagant Parry','Class',1).combatActionKey,'extravagant_parry');
+ // Enemy Strikes the parrying swashbuckler: misses grant panache, hits don't.
+ const parrying={...p,weapons:swash.weapons,reactionAvailable:false} as Combatant;
+ let miss=false,hit=false;
+ for(let seed=1;seed<300&&!(miss&&hit);seed++){
+  const r=dispatchCombatAction(initialCombatantSnapshot([lowAttack,parrying]),strikeRequest('ep-strike-'+seed,'enemy','hero','sword'),0,defensiveGeometry,new SeededRandom(seed));
+  assert.ok(r.route.route==='resolver'&&r.route.result.status==='completed',JSON.stringify(r.route));
+  const after=r.snapshot.state.find(c=>c.id==='hero')!;
+  const panache=after.conditions.find(c=>c.name==='Panache');
+  if(after.currentHp===20&&!miss){miss=true;assert.deepEqual(panache&&[panache.durationRounds,panache.expiresAt],[1,'end'],'miss grants panache');}
+  if(after.currentHp<20&&!hit){hit=true;assert.equal(panache,undefined,'a hit grants nothing');}
+ }
+ assert.ok(miss&&hit);
+ const unparried=dispatchCombatAction(initialCombatantSnapshot([lowAttack,{...swash,reactionAvailable:false} as Combatant]),strikeRequest('ep-none','enemy','hero','sword'),0,defensiveGeometry,new SeededRandom(42));
+ assert.ok(!unparried.snapshot.state.find(c=>c.id==='hero')!.conditions.some(c=>c.name==='Panache'),'no parry, no panache');
+}
+console.log('Extravagant Parry: parry action and AC, requirement lapse, panache when a Strike misses');

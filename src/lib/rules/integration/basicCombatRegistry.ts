@@ -173,6 +173,14 @@ export const twinParrySource={id:'feats:Y8LHfkzGyOhPlUou',kind:'feat',name:'Twin
 registry.registerAction({id:TWIN_PARRY,source:twinParrySource,automation:'automated',traits:{action:[]},
  costs:[{id:TWIN_PARRY+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
  effects:[conditionTransition(TWIN_PARRY+':benefit',{operation:'apply',name:'Twin Parry',rounds:1})]});
+export const EXTRAVAGANT_PARRY='feat:extravagant-parry';
+export const extravagantParrySource={id:'feats:WcY7H7mRiK2VDquV',kind:'feat',name:'Extravagant Parry'} as const;
+registry.registerAction({id:EXTRAVAGANT_PARRY,source:extravagantParrySource,automation:'automated',traits:{action:[{id:'swashbuckler'}]},
+ costs:[{id:EXTRAVAGANT_PARRY+':action',resource:'actions',amount:1}],target:{min:0,max:0,kind:'self'},
+ effects:[conditionTransition(EXTRAVAGANT_PARRY+':benefit',{operation:'apply',name:'Extravagant Parry',rounds:1})]});
+export function extravagantParryRequest(id:string,actorId:string):ActionRequest{
+ return {id,actorId,actionId:EXTRAVAGANT_PARRY,targetIds:[]};
+}
 export function twinParryRequest(id:string,actorId:string):ActionRequest{
  return {id,actorId,actionId:TWIN_PARRY,targetIds:[]};
 }

@@ -2459,6 +2459,20 @@
     ]
   },
   {
+    "id": "action.parry-ac-panache-on-strike-miss",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/playerRules.ts",
+      "symbol": "extravagantParryBonus"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatRegistry.ts: resolver action applies the Extravagant Parry condition until the start of the next turn",
+      "src/lib/rules/combat/armorClass.ts: circumstance AC from the held-weapon requirement; withoutLapsedParries drops it when the requirement lapses",
+      "src/lib/rules/integration/atomicStrike.ts: a missed Strike against the parrying target settles temporary panache"
+    ]
+  },
+  {
     "id": "defense.limited-target-effect-immunity",
     "stage": "integrated",
     "implementation": {

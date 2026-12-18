@@ -41,6 +41,7 @@ import {recordedDragonRageType,hasMomentOfClarity,canQuickTemper,elementalRageCh
 import {rageInstinctText,hasDedicationBlast} from './dedicationCombatEffects';
 import {heldMeleePair,heldSlicePair} from './pairedHandOwnership';
 import {pairedActivityIssues,type PairedActivityId} from './pairedActivities';
+import {extravagantParryRequest} from './basicCombatRegistry';
 import {pairedActivityRequest,duelingParryRequest,twinParryRequest,exactingStrikeRequest,fighterShieldGripRequest,devotedGuardianRequest,unitedAssaultRequest,combatAssessmentRequest,fighterManeuverStrikeRequest,combatGrabRequest,assistingShotRequest,viciousSwingRequest,intimidatingStrikeRequest,snaggingStrikeRequest,lungeStrikeRequest,pointBlankStanceRequest,huntersAimRequest,goblinSongRequest,catfolkDanceRequest,graspingReachRequest,scamperRequest} from './basicCombatActions';
 import {bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest,noCauseForAlarmRequest,noCauseForAlarmTargets} from './socialSkillActions';
 import {scamperReachableCells} from './ancestryActions';
@@ -232,6 +233,10 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
       spendActions(activeCombatant.id,1);
       setCombatants(prev=>settleCombatConditionGrants(prev,activeCombatant.id,[{name:'Moment of Clarity',durationRounds:1,expiresAt:'end'}],undefined,false,nowSeconds));
       pushLog({actorName:activeCombatant.name,side:'pc',action:'Moment of Clarity',detail:'Concentrate actions permitted until the end of this turn.'});
+      return;
+    }
+    if(key==='extravagant_parry'){
+      if(canPay(activeCombatant,1))dispatchBoardTransaction(extravagantParryRequest('board:extravagant-parry:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return;
     }
     if(key==='twin_parry'){

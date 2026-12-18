@@ -249,6 +249,7 @@ function classifyFeatDisplay(
     'harming hands': { actions: 'passive', summary: 'Your Harm spells roll d10s instead of d8s.' },
     'intimidating glare': { actions: 'passive', summary: 'Demoralize does not require sharing a language.' },
     'quick draw': { actions: 1, summary: 'Interact to draw a weapon and immediately Strike with it.' },
+    'extravagant parry': { actions: 1, summary: '+1 circumstance AC until your next turn (+2 with a free hand or a parry weapon) while wielding a one-handed weapon; a Strike that misses you grants panache.', combatActionKey: 'extravagant_parry' },
     'twin parry': { actions: 1, summary: '+1 circumstance AC until your next turn (+2 if either weapon has parry) while wielding two melee weapons, one in each hand.', combatActionKey: 'twin_parry' },
     'far shot': { actions: 'passive', summary: 'Your ranged weapons\' range increments are doubled.' },
     'dread striker': { actions: 'passive', summary: 'Frightened creatures are Off-Guard against your attacks.' },
