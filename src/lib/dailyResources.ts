@@ -1,4 +1,5 @@
 import {ownsReviewedClassFeat} from './rules/imports/reviewedClassFeatOwnership';
+import {emblazonArmamentOptions} from './rules/integration/emblazonArmament';
 import {validAncestryPreparationChoices,refreshAncestryPreparationChoices} from './ancestryPreparedChoices';
 import {versatileHeritage,versatileHeritageAllowed} from '../data/characterBuilder/versatileHeritages';
 import {restorativeDiceAtLevel} from './characterCompanionStats';
@@ -281,6 +282,7 @@ export function ensureDailyResources(pc: CharacterSheet): DailyResources {
   const d: DailyResources = ensureFamiliarArcaneBond(pc,{ ...(pc.daily ?? {}) });
   const ancestryChoices=validAncestryPreparationChoices(pc,d.ancestryPreparationChoices);
   if(Object.keys(ancestryChoices).length)d.ancestryPreparationChoices=ancestryChoices;else delete d.ancestryPreparationChoices;
+  if(d.emblazonedItemId&&!emblazonArmamentOptions(pc).some(o=>o.value===d.emblazonedItemId))delete d.emblazonedItemId;
   if(d.inventorBoostWeaponId&&!offensiveBoostDailyWeapons(pc).some(w=>w.id===d.inventorBoostWeaponId))delete d.inventorBoostWeaponId;
   if(!ownsSkinIkon({...pc,side:'pc'})||!d.exemplarSkinDamageType||!skinAttunements.includes(d.exemplarSkinDamageType))delete d.exemplarSkinDamageType;
   const vmax = vialMax(pc);
@@ -343,6 +345,7 @@ export function refreshDailyResources(pc: CharacterSheet, daily: DailyResources 
   if(d.arcaneBond)d.arcaneBond={...d.arcaneBond,usedRanks:[]};
   delete d.classFeatureDailyUses;
   delete d.graveFocusRestricted;
+  delete d.restrictedFocus;
   delete d.monsterHunterDailyGrants;
   delete d.monsterHunterPending;
   if(pc.className.toLowerCase()==='psychic')d.psychicNonClassFocusSpent=false;

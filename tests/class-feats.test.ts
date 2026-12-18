@@ -720,3 +720,30 @@ for (const row of [
 const wrongQi=[resolveGrantSpell('Qi Rush',1,'focus',6,true)];
 appendClassFeatFocusGrants('Monk',6,[{...classifyImportedFeat('Ki Cutting Sight','Class',6),slot:'Class Feat 6'}],wrongQi);
 assert.equal(wrongQi.length,1,'Qi Rush is not Inner Upheaval');
+
+// Emblazon Armament (PC1 cleric L2): emblazoned weapon +1 status damage,
+// emblazoned shield +1 status Hardness, for the cleric who owns the feat.
+import { initializeCombatants } from '../src/lib/combatEngine';
+import { planStrikeDamage } from '../src/lib/rules/integration/strikeDamage';
+import { effectiveShieldHardness } from '../src/lib/playerEquipmentRules';
+import { emblazonArmamentOptions, emblazonWeaponKey, emblazonShieldKey } from '../src/lib/rules/integration/emblazonArmament';
+import { refreshDailyResources } from '../src/lib/dailyResources';
+{
+  const sheet = buildCharacterSheetFromDraft({ ...createRecommendedDraft('Cleric', 2), selectedFeats: [], freeArchetypeFeats: [], attachCompanion: false });
+  const pc = { ...sheet, feats: [...sheet.feats, classifyImportedFeat('Emblazon Armament', 'Class', 2)], shield: sheet.shield ?? { name: 'Steel Shield', acBonus: 2, hardness: 5, maxHp: 20, currentHp: 20, brokenThreshold: 10 } };
+  const options = emblazonArmamentOptions(pc);
+  const weapon = pc.weapons.find(w => w.weaponCategory !== 'unarmed')!;
+  assert.ok(options.some(o => o.value === emblazonWeaponKey(weapon)));
+  assert.ok(options.some(o => o.value === emblazonShieldKey(pc.shield!.name)));
+  assert.deepEqual(emblazonArmamentOptions(sheet), [], 'needs the feat');
+  const encounter = { id: 'emblazon', title: 'e', subtitle: '', description: '', severity: 'Low' as const, xpReward: 0, gridWidth: 8, gridHeight: 8, ambientLight: 'bright' as const, terrainTiles: [], pcSpawns: [{ x: 1, y: 1 }], enemies: [] };
+  const actor = (emblazoned?: string) => initializeCombatants([{ ...pc, daily: { ...pc.daily, ...(emblazoned ? { emblazonedItemId: emblazoned } : {}) } }], encounter, []).find(c => c.side === 'pc')!;
+  const target = { ...actor(), id: 'foe', side: 'enemy' as const, x: 2, y: 1 };
+  const dmg = (a: ReturnType<typeof actor>) => planStrikeDamage(a, target, a.weapons.find(w => w.id === weapon.id)!, [a, target], 1, false, false, false, undefined, s => 1).baseDmg;
+  assert.equal(dmg(actor(emblazonWeaponKey(weapon))), dmg(actor()) + 1);
+  const shielded = actor(emblazonShieldKey(pc.shield!.name));
+  assert.equal(effectiveShieldHardness(shielded), effectiveShieldHardness(actor()) + 1);
+  // The emblazon persists through daily preparations.
+  assert.equal(refreshDailyResources(pc, { emblazonedItemId: emblazonWeaponKey(weapon) }).emblazonedItemId, emblazonWeaponKey(weapon));
+}
+console.log('Emblazon Armament passed');
