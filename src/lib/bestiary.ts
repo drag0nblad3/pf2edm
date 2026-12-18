@@ -1,3 +1,4 @@
+import {publishedMonsterWeaponGroup} from './rules/integration/publishedWeaponSpecialization';
 import {publishedNaturalMagicTraits} from './rules/integration/publishedNaturalMagic';
 import {isHomunculusReservoir,publishedAffliction} from './rules/imports/publishedAfflictions';
 import {kroothRoot} from './rules/integration/krooth';
@@ -88,7 +89,7 @@ export function instantiateCreature(ref:CreatureReference):EnemyStatblock{
  if(!hasSupportedCombatAction(c))throw Error(c.name+' has no supported combat action; author a custom statblock.');
  if(!ref.id||!Number.isInteger(ref.spawnX)||!Number.isInteger(ref.spawnY))throw Error('Creature references require ID and integer spawn coordinates.');
  if(ref.template!==undefined&&!['none','elite','weak'].includes(ref.template))throw Error('Invalid creature template.');
- const weapons:WeaponAttack[]=c.strikes.map(({damageComponents,attackEffects,...w})=>({...w,damageComponents:damageComponents.map(d=>({...d})),attackEffects:[...attackEffects],traits:[...w.traits],group:'other',propertyRunes:[],loaded:w.isRanged||isHomunculusReservoir(c.id,w.id)?true:undefined}));
+ const weapons:WeaponAttack[]=c.strikes.map(({damageComponents,attackEffects,...w})=>({...w,damageComponents:damageComponents.map(d=>({...d})),attackEffects:[...attackEffects],traits:[...w.traits],group:publishedMonsterWeaponGroup(c.id,w.id)??'other',propertyRunes:[],loaded:w.isRanged||isHomunculusReservoir(c.id,w.id)?true:undefined}));
  // Ruinous Weapons already contributes the printed attack bonus and
  // striking dice. Project only the missing acid packet into ordinary damage.
  if(c.abilities.some(a=>a.slug==='graveknight-ruinous-weapons')){

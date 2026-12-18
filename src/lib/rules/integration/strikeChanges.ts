@@ -1,3 +1,4 @@
+import {corrosiveShieldResult,ownsRuinousCorrosive} from './propertyRuneRiders';
 import {prepareAutomaticShieldBlock} from './automaticShieldBlock';
 import {strikeDamageInput} from './strikeDamageInput';
 import {payResilientChassis} from './ancestryDamageReactions';
@@ -270,6 +271,12 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type==='strike.shield'){
    const t=state.find(c=>c.id===change.entityId),hp=Number(d.hp);
    if(!t?.shield||!Number.isSafeInteger(hp)||hp<0||hp>t.shield.currentHp)throw Error('Invalid shield delta');
+   if(change.id.endsWith(':corrosive:shield')||d.dice!==undefined){
+     const attacker=state.find(c=>c.id===d.attackerId),weapon=attacker?.weapons.find(w=>w.id===d.weaponId);
+     if(!attacker||!weapon||!ownsRuinousCorrosive(attacker,weapon)||!Array.isArray(d.dice)||t.shieldHeld===false)throw Error('Invalid corrosive shield source');
+     const result=corrosiveShieldResult(t,d.dice as number[]);
+     if(hp!==result.hp||d.broken!==result.broken)throw Error('Invalid corrosive shield durability result');
+   }
    return state.map(c=>c.id===t.id?{...c,shield:{...t.shield!,currentHp:hp}}:c);
  }
  if(change.type==='strike.assessment'){

@@ -1,5 +1,32 @@
 [
   {
+    "id": "strike.published-weapon-critical-specialization",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/publishedWeaponSpecialization.ts",
+      "symbol": "publishedMonsterCriticalDC"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/bestiary.ts: exact pinned wielded weapon group's projection",
+      "src/lib/rules/integration/criticalSpecialization.ts: shared critical specialization save and condition planning"
+    ]
+  },
+  {
+    "id": "damage.corrosive-shield-critical",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/propertyRuneRiders.ts",
+      "symbol": "corrosiveCriticalShieldDamage"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicStrike.ts: source-owned corrosive weapon's critical hit supplies equipment rider",
+      "src/lib/rules/integration/strikeDamageCompletion.ts: separate shield durability after primary hit and Shield Block",
+      "src/lib/rules/integration/strikeChanges.ts: shield delta validates source, dice and shared object hardness"
+    ]
+  },
+  {
     "id": "communication.telepathy",
     "stage": "integrated",
     "implementation": {

@@ -1,3 +1,4 @@
+import {corrosiveCriticalShieldDamage} from './propertyRuneRiders';
 import {prepareAutomaticShieldBlock} from './automaticShieldBlock';
 import {strikeDamageInput} from './strikeDamageInput';
 import {settleInnerFireStrike} from './innerFireContact';
@@ -27,7 +28,7 @@ const json=(value:unknown)=>JSON.parse(JSON.stringify(value)) as Json;
 function event(instance:ActionInstance,phase:RuleEvent['type'],targetId:string,data:RuleEvent['data']):RuleEvent{
  return {id:instance.id+':'+phase,type:phase,transactionId:instance.rootId,actorId:instance.actorId,actionId:STRIKE,targetIds:[targetId],instance,data};
 }
-export interface PendingStrikeDamage { tigerPushWeaponId?:string; aquaticResistance?:boolean; lifelinkOwnerId?:string; saveRider?:StrikeSaveRiderPlan; crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; criticalFollowup?:CriticalFollowup; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
+export interface PendingStrikeDamage { criticalEquipmentWeaponId?:string; tigerPushWeaponId?:string; aquaticResistance?:boolean; lifelinkOwnerId?:string; saveRider?:StrikeSaveRiderPlan; crashStrike?:{weaponId:string;targetId:string}; targetId:string; damageType:string; packets:DamagePacket[]; persistent:DamageComponent[]; critical:boolean; attackerId:string; turnOwnerId:string; blockHardness?:number; magicShieldHardness?:number; phaseFamiliarResistance?:number; criticalAttack?:boolean; nonlethal?:boolean; orcFerocity?:boolean; damageSource?:DamageSourceContext; boneArmor?:BoneArmorPlan; splashFollowup?:StrikeSplashFollowup; criticalFollowup?:CriticalFollowup; affliction?:StrikeAfflictionPlan; sacrifice?:{casterId:string;amount:number} }
 export function finishStrikeDamage(state:readonly Combatant[],instance:ActionInstance,plan:PendingStrikeDamage,random:RandomSource,regeneration?:RegenerationDamageAuthority,geometry?:StrikeGeometry){
  const amount=plan.packets.reduce((n,p)=>n+p.amount,0),recoveryDice:number[]=[];
  const roll=dieRollerFromRandom(random);
@@ -55,6 +56,16 @@ export function finishStrikeDamage(state:readonly Combatant[],instance:ActionIns
  }
  // Only a direct, ordinary Strike carries the hit-history authority used by this port.
  const complete=(changes:StateChange[],events:RuleEvent[],settled:Combatant[])=>{
+   if(plan.critical&&plan.criticalEquipmentWeaponId){
+     const attacker=state.find(c=>c.id===plan.attackerId),w=attacker?.weapons.find(w=>w.id===plan.criticalEquipmentWeaponId);
+     const before=state.find(c=>c.id===plan.targetId),after=settled.find(c=>c.id===plan.targetId);
+     const damage=attacker&&w&&before&&after?corrosiveCriticalShieldDamage(attacker,w,before,after,roll):undefined;
+     if(damage){
+       const delta:StateChange={id:instance.id+':corrosive:shield',type:'strike.shield',entityId:plan.targetId,source:strikeSource,data:{...damage,attackerId:plan.attackerId,weaponId:plan.criticalEquipmentWeaponId}};
+       settled=applyStrikeChange(settled,delta,undefined,undefined,geometry);
+       changes=[...changes,delta];
+     }
+   }
    if(plan.tigerPushWeaponId&&geometry){const pushed=settleTigerPush(settled,instance,plan.targetId,plan.tigerPushWeaponId,geometry);changes=[...changes,...pushed.changes];events=[...events,...pushed.events];settled=pushed.state;}
    if(plan.criticalFollowup&&geometry){const follow=settleCriticalFollowup(settled,instance,plan.targetId,plan.criticalFollowup,geometry,random);changes=[...changes,...follow.changes];events=[...events,...follow.events];settled=follow.state;}
    if(instance.mode==='ordinary'&&instance.actionId===STRIKE&&plan.crashStrike?.targetId===plan.targetId&&geometry){
