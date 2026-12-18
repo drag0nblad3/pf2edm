@@ -146,3 +146,27 @@ function recordBloodMagicCast(state:readonly Combatant[],origin:Combatant,cast:B
  const spellRank=Math.max(1,Math.min(cast.spell.rank,Math.ceil(origin.level/2)));
  return state.map(c=>c.id===origin.id?{...c,mostRecentAction:{kind:'spell-cast',spellRank,casterIndex:cast.casterIndex,cantrip:!!cast.spell.isCantrip,grantedSelfBloodMagic:self}}:c);
 }
+/** Blood Rising (PC2 sorcerer L1 reaction): when a creature targets you with a
+ * spell of your bloodline's tradition, generate a numeric blood magic effect
+ * you know on yourself or that creature. A bonus to the triggering save
+ * applies to it; the effect lasts until the start of your next turn. */
+export function bloodRisingChoices(actor:Owner&Pick<Combatant,'feats'>,tradition:string|undefined):readonly BloodMagicChoice[]{
+ const b=sorcererBloodline(actor.className??'',actor.playerSubclass??'');
+ if(actor.side!=='pc'||!b||!tradition||b.tradition!==tradition||!acquiredClassFeat(actor,'sorcerer','blood rising',1))return [];
+ return effects[b.label.split(/[ (—]/)[0]]??[];
+}
+export function settleBloodRising(state:readonly Combatant[],sorcererId:string,choiceId:string,tradition:string|undefined,triggerOriginId:string|undefined,clock:{encounterId:string;turnOwnerId:string;applicationId:string}):Combatant[]{
+ const origin=state.find(c=>c.id===sorcererId);
+ const selected=origin?bloodRisingChoices(origin,tradition).find(c=>c.id===choiceId):undefined;
+ const recipient=selected?.recipient==='self'?origin:state.find(c=>c.id===triggerOriginId);
+ if(!origin||!selected||!recipient||recipient.defeated)throw Error('Blood Rising unavailable');
+ const sourceId='sorcerer:blood-magic:'+sorcererId+':rising';
+ const definition:CompiledEffectDefinition={source:{id:sourceId,kind:'spell',name:'Blood Magic (Blood Rising)',origin:'Player Core 2'},duration:{kind:'origin-start-or-elapsed',rounds:1,seconds:6},members:[{id:sourceId+'/rule:'+selected.id,kind:'modifier',selectors:selected.selectors,type:'status',value:selected.value,predicate:{all:[]},requiresEffectTraits:false}]};
+ const refreshed=state.map(c=>{
+  const group=c.compiledEffects?.groups.find(g=>g.sourceId===sourceId&&g.ownerId===sorcererId);
+  return group&&c.compiledEffects?{...c,compiledEffects:removeCompiledEffect(c.compiledEffects,group.id,sorcererId).state}:c;
+ });
+ // "Until the beginning of your next turn": bind the origin-start clock as the
+ // sorcerer's own (one start boundary away), since the reaction comes off-turn.
+ return applyLiveCompiledEffect(refreshed,definition,{id:clock.applicationId,originId:sorcererId,recipientId:recipient.id,encounterId:clock.encounterId,turnOwnerId:sorcererId});
+}

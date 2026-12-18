@@ -32,7 +32,8 @@ for(const r of current){
   const rank=location.heightenedLevel??sys.level?.value,dc=entry.system.spelldc?.dc,attack=entry.system.spelldc?.value;
   const dailyUses=location.uses?.max??(/\bAt Will\b/i.test(item.name)?null:1);
   if(!Number.isSafeInteger(rank)||rank<1||rank>10||!Number.isSafeInteger(dc)||dc<1||!Number.isSafeInteger(attack)||dailyUses!==null&&(!Number.isSafeInteger(dailyUses)||dailyUses<1||dailyUses>100))continue;
-  spells.push({name:item.name,itemId:item.sourceId,entryId:entry.sourceId,spellSourceId:'spells:'+match[1],rank,dc,attack,dailyUses});
+  const tradition=['arcane','divine','occult','primal'].includes(entry.system.tradition?.value)?entry.system.tradition.value:null;
+  spells.push({name:item.name,itemId:item.sourceId,entryId:entry.sourceId,spellSourceId:'spells:'+match[1],rank,dc,attack,dailyUses,tradition});
  }
  if(spells.length)innate.push([r.id,spells]);
 }

@@ -3272,5 +3272,19 @@
       "src/types/pf2e/combatant.ts: Combatant.mostRecentAction, cleared when the next paid action starts and at turn boundaries",
       "src/lib/rules/integration/sorcererBloodMagic.ts: blood magic casts record spell rank, pool and whether the caster gained the effect"
     ]
+  },
+  {
+    "id": "reaction.sorcerer-blood-rising",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativeSaveResponses.ts",
+      "symbol": "risingOptions"
+    },
+    "testCandidate": "tests/monster-rules.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/reviewedSaveAbility.ts: enemy spell save windows carry the spell's casting tradition, targeting and caster",
+      "src/lib/monsterSpells.ts: publishedEnemySpellTradition reads the spellcasting entry tradition (creature-innate-spells.json tradition, cantrip notes)",
+      "src/lib/rules/integration/sorcererBloodMagic.ts: settleBloodRising applies the chosen blood magic effect until the start of the sorcerer's next turn"
+    ]
   }
 ]
