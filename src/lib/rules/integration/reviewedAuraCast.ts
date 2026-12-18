@@ -18,11 +18,17 @@ import {settleReviewedAuraBoundary,reviewedAuraCheckClock} from './reviewedAuraB
 import {projectBattlefieldTiles} from './battlefieldObjects';
 import type {GroundGeometry} from './groundMovement';
 import {applyAuraSaveResults,rollAuraSaves,validateAuraSaveRecipients,type AuraSaveResult} from './reviewedAuraSaveGate';
+import {opposingAuraPolicy,opposingPolicyForReview,opposingAuraTarget,OPPOSING_AURA_ACTION} from './reviewedOpposingAura';
+import {settleReviewedAuraCounteract} from './reviewedAuraCounteract';
+import {resolveSpellDC} from './spellChecks';
+import {conditionModifiers} from '../effects/conditions';
+import {projectCombatConditions} from './combatConditionProjection';
+import {stackModifiers} from '../resolution/modifiers';
 import type {ReviewedAuraEncounter} from './reviewedAuraTransactions';
 
 /** Trusted independent source review, NOT a player selection or a saved
  * effect. Only fixed-rank, fixed-duration, uninterrupted emanations whose
- * entire payload is the reviewed aura and has no counteract behavior. */
+ * entire payload is the reviewed aura or an explicitly reviewed counteract choice. */
 /** Exact spell-to-effect dependency reviewed separately from the parent
  * rule. The source may refer by UUID or adjudicated archive name, but must
  * never be recovered from a saved child or the display name at cast time. */
@@ -40,7 +46,7 @@ export interface ReviewedPaidAuraCast {
  readonly definition:ReviewedAuraDefinition;
  readonly bindings:readonly ReviewedAuraChildBinding[];
  readonly durationSeconds:number;
- readonly counteractPolicy:'none';
+ readonly counteractPolicy:'none'|'opposing-bless'|'opposing-bane';
  readonly grantedEffect?:ReviewedAuraCastDependency;
  readonly saveDC?:number;
 }
@@ -51,6 +57,7 @@ export interface ReviewedAuraCastProof {
  readonly castSeconds:number;
  readonly review:ReviewedPaidAuraCast;
  readonly saveResults?:readonly AuraSaveResult[];
+ readonly castDC?:number;
 }
 type CastResult={status:'completed'|'disrupted'|'replayed';value:ReviewedAuraEncounter}|{status:'rejected';reason:string;value:ReviewedAuraEncounter};
 const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
@@ -71,7 +78,7 @@ function grantedSourceMatches(r:ReviewedPaidAuraCast):boolean{
 }
 function reviewIssue(r:ReviewedPaidAuraCast){
  const s=r.spell,d=r.definition;
- if(r.counteractPolicy!=='none'||!time(r.durationSeconds)||r.durationSeconds<=0||
+ if((r.counteractPolicy!=='none'&&!opposingPolicyForReview(r))||!time(r.durationSeconds)||r.durationSeconds<=0||
     !nonempty(d.reviewId)||!nonempty(d.occurrence.revision)||!hash(d.sourceFingerprint)||!hash(d.rawFingerprint)||
     d.occurrence.source.kind!=='spell'||!grantedSourceMatches(r)||!nonempty(s.id)||!Number.isSafeInteger(s.rank)||s.rank<1||s.rank>10||
     ![1,2,3].includes(Number(s.actions))||typeof s.actions!=='number'||s.manualOnly||s.ruleStatus==='resolved'||
@@ -81,8 +88,8 @@ function reviewIssue(r:ReviewedPaidAuraCast){
     s.compiledEffect||s.castVariants||s.rankProfiles||
     !Array.isArray(s.traits)||s.traits.some(t=>['attack','flourish','finisher','stance','auditory','visual'].includes(t.toLowerCase())))return 'Unsupported or incomplete paid aura source review';
 }
-function requestFor(id:string,s:CastExecutionSelection,r:ReviewedPaidAuraCast):ActionRequest{
- return {id,actorId:s.actorId,actionId,targetIds:[],choices:{optionKey:s.optionKey,rank:s.rank,cost:s.actionCost,reviewId:r.definition.reviewId,sourceId:r.definition.occurrence.source.id,sourceFingerprint:r.definition.sourceFingerprint,rawFingerprint:r.definition.rawFingerprint,sourceRevision:r.definition.occurrence.revision,durationSeconds:r.durationSeconds,...(r.saveDC===undefined?{}:{saveDC:r.saveDC}),...(r.grantedEffect?{grantedEffect:json(r.grantedEffect)}:{})}};
+function requestFor(id:string,s:CastExecutionSelection,r:ReviewedPaidAuraCast,counteractGroupId?:string):ActionRequest{
+ return {id,actorId:s.actorId,actionId:counteractGroupId?OPPOSING_AURA_ACTION:actionId,targetIds:[],choices:{...(counteractGroupId?{counteractGroupId}:{}),optionKey:s.optionKey,rank:s.rank,cost:s.actionCost,reviewId:r.definition.reviewId,sourceId:r.definition.occurrence.source.id,sourceFingerprint:r.definition.sourceFingerprint,rawFingerprint:r.definition.rawFingerprint,sourceRevision:r.definition.occurrence.revision,durationSeconds:r.durationSeconds,...(r.saveDC===undefined?{}:{saveDC:r.saveDC}),...(r.grantedEffect?{grantedEffect:json(r.grantedEffect)}:{})}};
 }
 function nativeSource(spell:SpellEntry):RuleSource{
  return {id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})};
@@ -100,7 +107,7 @@ function debitFor(p:ReviewedAuraCastProof):StateChange{
 }
 function activationFor(p:ReviewedAuraCastProof):StateChange{
  const a=reviewedPaidAuraApplication(p);
- return {id:p.requestId+':activate',entityId:a.originId,type:'aura.cast',source:a.definition.occurrence.source,data:{groupId:a.groupId,castRound:p.castRound,castSeconds:p.castSeconds,expiresAtSeconds:p.castSeconds+p.review.durationSeconds,reviewId:a.definition.reviewId,...(p.review.definition.saveGate?{saveResults:json(p.saveResults??[])}:{}),...(p.review.grantedEffect?{grantedEffect:json(p.review.grantedEffect)}:{})}};
+ return {id:p.requestId+':activate',entityId:a.originId,type:'aura.cast',source:a.definition.occurrence.source,data:{groupId:a.groupId,castRound:p.castRound,castSeconds:p.castSeconds,expiresAtSeconds:p.castSeconds+p.review.durationSeconds,reviewId:a.definition.reviewId,...(p.castDC===undefined?{}:{castDC:p.castDC}),...(p.review.definition.saveGate?{saveResults:json(p.saveResults??[])}:{}),...(p.review.grantedEffect?{grantedEffect:json(p.review.grantedEffect)}:{})}};
 }
 /** Independent cast evidence is checked against native receipt; it does not
  * infer source review, growth state or current active lifetime from a save. */
@@ -110,6 +117,7 @@ export function reviewedAuraCastReceiptIssue(snapshot:RuleSnapshot<Combatant[]>,
   if(issue)return issue;
   if(!nonempty(p.requestId)||!nonempty(p.selection.actorId)||!nonempty(p.selection.optionKey)||p.selection.rank!==p.review.spell.rank||
      p.selection.actionCost!==p.review.spell.actions||!time(p.castRound)||p.castRound<1||!time(p.castSeconds)||!time(p.castSeconds+p.review.durationSeconds))return 'Invalid independent aura cast proof';
+  if(p.castDC!==undefined&&(!Number.isSafeInteger(p.castDC)||p.castDC<1||p.castDC>100||p.review.grantedEffect?.spellSourceId!==opposingAuraPolicy.targetSpell.id))return 'Invalid cast DC proof';
   if(p.review.definition.saveGate){if(!p.saveResults)return 'Missing aura cast saves';validateAuraSaveRecipients(snapshot.state,p.selection.actorId,p.saveResults);}
   else if(p.saveResults!==undefined)return 'Unexpected aura cast saves';
   if(snapshot.receipts.filter(r=>r.request.id===p.requestId).length!==1)return 'Missing or duplicate aura cast receipt';
@@ -121,12 +129,12 @@ export function reviewedAuraCastReceiptIssue(snapshot:RuleSnapshot<Combatant[]>,
 /** Publish actual cast expenditure, source-owned parent and children as
  * one native revision. No secondary spell executor or invented clock.
  * Disruption pays the native resources but creates no aura. */
-export function executeReviewedPaidAuraCast(value:ReviewedAuraEncounter,revision:number,id:string,selection:CastExecutionSelection,review:ReviewedPaidAuraCast,g:GroundGeometry,random:RandomSource):CastResult{
+export function executeReviewedPaidAuraCast(value:ReviewedAuraEncounter,revision:number,id:string,selection:CastExecutionSelection,review:ReviewedPaidAuraCast,g:GroundGeometry,random:RandomSource,counteractGroupId?:string):CastResult{
  const reject=(reason:string):CastResult=>({status:'rejected',value,reason});
  try{
   const issue=reviewIssue(review);if(issue)return reject(issue);
   if(!nonempty(id)||!nonempty(selection.optionKey)||selection.rank!==review.spell.rank||selection.actionCost!==review.spell.actions)return reject('Invalid aura cast selection');
-  const request=requestFor(id,selection,review),clock=g.strike,actor=value.snapshot.state.find(a=>a.id===selection.actorId);
+  const request=requestFor(id,selection,review,counteractGroupId),clock=g.strike,actor=value.snapshot.state.find(a=>a.id===selection.actorId);
   if(value.snapshot.pending)return reject('Another action is pending');
   const tiles=projectBattlefieldTiles(g.encounter,value.snapshot.receipts,value.snapshot.state,g.tileMap);
   reviewedAuraCheckClock(value.snapshot.state,g.encounter,tiles,value.authority);
@@ -152,6 +160,29 @@ export function executeReviewedPaidAuraCast(value:ReviewedAuraEncounter,revision
   if(!equal(plan.spell,review.spell))return reject('Selected spell differs from independently reviewed source');
   if(spellActionTraits(plan.spell).includes('manipulate')&&reactiveStrikeCandidates(actor,actor,value.snapshot.state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,tiles).blocked).length)return reject('Casting reaction requires manual resolution');
   let proof:ReviewedAuraCastProof={requestId:id,selection,review,castRound:clock.round,castSeconds:clock.nowSeconds};
+  if(counteractGroupId){
+   const policy=opposingPolicyForReview(review);
+   if(!policy)return reject('Unreviewed opposing aura choice');
+   const target=opposingAuraTarget(value,actor,counteractGroupId,review.definition.radiusFt,tiles,policy);
+   if(!target)return reject('No eligible opposing aura with original cast DC');
+   const profile='casterIndex' in plan?actor.spellcasters?.[plan.casterIndex]:undefined;
+   if(!owned&&!profile)return reject('Missing counteract casting statistic');
+   const modifier=(owned?.counteractModifier??profile!.attackBonus)+stackModifiers(conditionModifiers(projectCombatConditions(actor),{kind:'check',attribute:profile?.ability??'cha'})).total;
+   const interruption=rollSpellDisruption(actor,plan.spell,dieRollerFromRandom(random));
+   const events:RuleEvent[]=interruption.dc===null?[]:[{id:id+':casting-flat',type:'check.after',transactionId:id,actorId:actor.id,actionId:request.actionId,targetIds:[],data:{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:[...interruption.sources]}}];
+   if(!interruption.success){
+    const output=commitResolution(value.snapshot,plan.state,request,{changes:[debitFor(proof)],events,trace:[]},'disrupted');
+    return {status:'disrupted',value:{snapshot:output.snapshot,authority:value.authority}};
+   }
+   const result=settleReviewedAuraCounteract(plan.state,g.encounter,tiles,value.authority,policy,{actorId:actor.id,spell:policy.sourceSpell,rank:selection.rank,modifier},target,dieRollerFromRandom(random));
+   const change:StateChange={id:id+':counteract',entityId:actor.id,type:'aura.counteract',source:review.definition.occurrence.source,data:result.outcome};
+   const output=commitResolution(value.snapshot,result.actors,request,{changes:[debitFor(proof),change],events,trace:[]},'completed');
+   return {status:'completed',value:{snapshot:output.snapshot,authority:result.authority}};
+  }
+  if(!owned&&review.grantedEffect?.spellSourceId===opposingAuraPolicy.targetSpell.id&&'casterIndex' in plan){
+   const profile=actor.spellcasters?.[plan.casterIndex];
+   if(profile)proof={...proof,castDC:resolveSpellDC(actor,profile.spellDC,profile.ability).total};
+  }
   const application=reviewedPaidAuraApplication(proof);
   const groups=registerEffectGroup(value.authority.groups,{id:application.groupId,ownerId:actor.id,sourceId:review.definition.occurrence.source.id,
    duration:{kind:'elapsed',expiresAtSeconds:clock.nowSeconds+review.durationSeconds},members:[auraAnchor(application)]});

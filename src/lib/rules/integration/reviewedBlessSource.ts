@@ -46,14 +46,13 @@ export function reviewedBlessAuraMembers():{definition:ReviewedAuraDefinition;bi
  return {definition,bindings};
 }
 /** The owned remaster Bless entry, admitted to the native paid aura cast only
- * when its published shape matches the pinned review exactly. Counteracting
- * Bane is not admitted (counteractPolicy none). */
+ * when its published shape matches the pinned review exactly. Both opposing counteract choices use the common paid aura transaction. */
 export function publishedBlessPaidAuraCast(spell:SpellEntry):ReviewedPaidAuraCast|undefined{
  const r=blessAuraSourceReview;
  if(spell.publishedSpellSourceId!==r.spell.id||spell.name!=='Bless'||spell.sourceBook!=='Pathfinder Player Core'||spell.rank!==r.rank||spell.actions!==r.actions||
   spell.isFocus||spell.isCantrip||spell.manualOnly||spell.targetType!=='emanation'||spell.rangeFt!==0||spell.areaRadiusFt!==15||
   [...(spell.traits??[])].sort().join('|')!=='aura|concentrate|manipulate|mental')return;
  const {definition,bindings}=reviewedBlessAuraMembers();
- return {spell,definition,bindings,durationSeconds:r.durationSeconds,counteractPolicy:'none',
+ return {spell,definition,bindings,durationSeconds:r.durationSeconds,counteractPolicy:'opposing-bane',
   grantedEffect:{spellSourceId:r.spell.id,spellSourceFingerprint:r.spell.fingerprint,revision:r.revision,effectSourceId:r.effect.id,effectSourceFingerprint:r.effect.fingerprint,reference:r.effectReference,identity:'reviewed-name'}};
 }
