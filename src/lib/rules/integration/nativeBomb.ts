@@ -6,11 +6,13 @@ import {routeNativePlannedAttack,attackJson,type PlannedAttackSaveRider} from '.
 import type {Combatant,ConsumableItem} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,ReactionDecision} from '../core/contracts';
 import type {RuleSnapshot} from '../core/transactions';
-import {planBombStrike,planQuickBomber,quickAlchemyItem,quickAlchemyProblem,bombWeaponProfile,combatResearchField,type QuickAlchemyChoice} from './alchemistActions';
+import {SMOKE_BOMB_ADDITIVE,planBombStrike,planQuickBomber,quickAlchemyItem,quickAlchemyProblem,bombWeaponProfile,combatResearchField,type QuickAlchemyChoice} from './alchemistActions';
 import {planCombatActionDebit} from './combatActionDebit';
 import {combatActionRestrictions} from './combatConditionProjection';
 import {cannotAct,hasCondition} from '../combat/conditionState';
-import {creatureDistanceFt} from '../combat/gridGeometry';
+import {creatureDistanceFt,footprintWidth} from '../combat/gridGeometry';
+import {getBurstCells} from '../combat/areaGeometry';
+import {bindTemporaryTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {splashRecipients} from '../combat/splashTargets';
 import {checkLineAndCover,getTargetVisibilityState} from '../../combatEngine';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
@@ -19,7 +21,31 @@ import {burnItSpellBonus} from '../../spellEffects';
 import type {StrikeGeometry} from './atomicStrike';
 
 export const THROW_BOMB='basic:throw-bomb', QUICK_BOMBER='feats:xbg1scOIT7RI9Fij';
-export type BombChoice={kind:'held';itemId:string}|{kind:'quick';choice:QuickAlchemyChoice};
+/** smokeCorner: the grid intersection (a corner of the target's space) a
+ * Smoke Bomb cloud is centered on; defaults to the corner nearest the thrower. */
+export type BombChoice=({kind:'held';itemId:string}|{kind:'quick';choice:QuickAlchemyChoice})&{smokeCorner?:{x:number;y:number}};
+export const SMOKE_CLOUD_DURATION_ROUNDS=10;
+/** The four corners of the target's space as grid intersections. */
+export function smokeCorners(target:Combatant){
+ const n=footprintWidth(target);
+ return [{x:target.x,y:target.y},{x:target.x+n,y:target.y},{x:target.x,y:target.y+n},{x:target.x+n,y:target.y+n}];
+}
+function smokeCorner(actor:Combatant,target:Combatant,chosen:BombChoice['smokeCorner']){
+ const corners=smokeCorners(target);
+ if(chosen)return corners.find(c=>c.x===chosen.x&&c.y===chosen.y);
+ const m=footprintWidth(actor)/2,ax=actor.x+m,ay=actor.y+m;
+ return [...corners].sort((a,b)=>Math.hypot(a.x-ax,a.y-ay)-Math.hypot(b.x-ax,b.y-ay))[0];
+}
+/** Smoke Bomb (additive): a 10-ft burst of smoke from a corner of the target's
+ * space for 1 minute, whatever the attack's outcome. */
+function smokeCloud(actor:Combatant,target:Combatant,item:ConsumableItem,c:BombChoice,r:ActionRequest,g:StrikeGeometry):TemporaryTerrainGrant|undefined{
+ if(item.additive!==SMOKE_BOMB_ADDITIVE)return;
+ const corner=smokeCorner(actor,target,c.smokeCorner);
+ if(!corner)throw Error('Smoke Bomb corner must be a corner of the target space');
+ const cells=[...getBurstCells(corner.x,corner.y,10,g.encounter,g.tileMap)].map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});
+ return bindTemporaryTerrain({anchor:'cast-area',difficult:false,concealment:true,duration:{value:SMOKE_CLOUD_DURATION_ROUNDS,unit:'round'}},{id:JSON.stringify([r.id,'smoke-cloud']),sourceId:SMOKE_BOMB_ADDITIVE},g.encounter,g.tileMap,cells,
+  {originId:actor.id,recipientId:actor.id,clock:{kind:'combat',encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,phase:'during-turn',turnCapOnly:true}});
+}
 
 const sourceFor=(c:BombChoice)=>c.kind==='held'?{id:THROW_BOMB,kind:'basic' as const,name:'Throw Bomb'}:{id:QUICK_BOMBER,kind:'feat' as const,name:'Quick Bomber'};
 const createdId=(r:ActionRequest)=>'alchemy:'+r.id;
@@ -35,6 +61,7 @@ function issue(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeG
  if(c.kind==='quick'&&(!actor.feats?.some(f=>f.name.trim().toLowerCase()==='quick bomber')||quickAlchemyProblem(actor,g.turnOwnerId)||actor.consumables?.some(i=>i.id===createdId(r))))return 'Quick Bomber unavailable';
  const item=itemFor(actor,c,r,g);
  if(!item||item.category!=='bomb'||!item.damageFormula||item.autoHit)return 'Unsupported bomb item';
+ if(item.additive!==undefined&&item.additive!==SMOKE_BOMB_ADDITIVE||c.smokeCorner!==undefined&&(item.additive!==SMOKE_BOMB_ADDITIVE||!smokeCorners(target).some(p=>p.x===c.smokeCorner!.x&&p.y===c.smokeCorner!.y)))return 'Invalid bomb additive choice';
  if(c.kind==='held'&&item.equipmentSourceId&&!item.infused&&!item.quickAlchemyExpiry&&(item.riderManual||!heldConsumableLink(actor,item)))return item.riderManual??'Draw the owned bomb before throwing it.';
  if(creatureDistanceFt(actor,target)>6*(bombWeaponProfile(actor,item).rangeIncrementFt??20)||checkLineAndCover(actor.x,actor.y,target.x,target.y,g.tileMap).blocked)return 'Bomb target out of reach';
  const visibility=getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
@@ -60,7 +87,8 @@ function run(state:readonly Combatant[],r:ActionRequest,c:BombChoice,g:StrikeGeo
  const saveRiders:PlannedAttackSaveRider[]=profile?splashRecipients(state,target,p.plan.degree,profile.kind==='nauseating'&&selectiveSplash,g.tileMap,profile.kind==='deafening'?10:5)
    .map(recipient=>({targetId:recipient.id,save:'fortitude',dc:profile.dc,traits:profile.traits,outcomes:profile.outcomes,
      ...(profile.kind==='nauseating'&&(recipient.id!==target.id||p.plan.degree==='failure')?{upgrade:true as const}:{})})):[];
- return {state:p.state,label:item.name,check:p.plan,damage:p.plan.damage.map(d=>alchemical&&d.splash?{...d,alchemicalSplash:true as const}:d),condition:p.plan.condition,saveRiders};
+ const terrainGrant=smokeCloud(actor,target,item,c,r,g);
+ return {state:p.state,label:item.name,...(terrainGrant?{terrainGrant}:{}),check:p.plan,damage:p.plan.damage.map(d=>alchemical&&d.splash?{...d,alchemicalSplash:true as const}:d),condition:p.plan.condition,saveRiders};
 }
 export function routeNativeBomb(snapshot:RuleSnapshot<Combatant[]>,id:string,actorId:string,targetId:string,c:BombChoice,g:StrikeGeometry,random:RandomSource,decision?:ReactionDecision){
  const r:ActionRequest={id,actorId,targetIds:[targetId],actionId:sourceFor(c).id,choices:{bomb:attackJson(c)}};

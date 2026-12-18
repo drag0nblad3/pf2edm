@@ -3382,5 +3382,32 @@
       "src/lib/playerEquipmentRules.ts: emblazoned shield +1 status Hardness (Shield Block)",
       "src/components/DailyPreparationResources.tsx: persistent emblazon choice (daily.emblazonedItemId)"
     ]
+  },
+  {
+    "id": "alchemy.additive",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/alchemistActions.ts",
+      "symbol": "availableAdditives"
+    },
+    "testCandidate": "tests/alchemist-oracle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/alchemistActions.ts: Quick Alchemy choice.additive mixes one owned additive feat into a bomb it creates (ConsumableItem.additive)",
+      "src/components/AlchemistOracleActions.tsx: additive select for Quick Vial, Quick Bomber and created bombs"
+    ]
+  },
+  {
+    "id": "terrain.concealing-cloud",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/temporaryBattlefieldTerrain.ts",
+      "symbol": "terrainConcealmentZones"
+    },
+    "testCandidate": "tests/alchemist-oracle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativeBomb.ts: a Smoke Bomb additive leaves a 10-ft burst concealment grant on a chosen corner of the target space for 1 minute",
+      "src/lib/rules/combat/visibility.ts: creatures in a cloud are concealed and everything is concealed to them",
+      "src/components/useTacticalBoardPresentationState.ts: clouds are derived into visibility zones each render, never stored with map darkness"
+    ]
   }
 ]

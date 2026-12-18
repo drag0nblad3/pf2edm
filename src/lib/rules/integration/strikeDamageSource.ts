@@ -132,7 +132,7 @@ export function shadowStrikeLight(
     root.actorId!==target.id||!root.placementId||root.placementId!==target.sourceEnemyId)return;
  // The existing darkness-zone renderer suppresses all localized illumination.
  // Do not assert magical/nonmagical status when effects overlap.
- if(darknessZones.some(d=>getPf2eDistanceFt(d.x,d.y,attacker.x,attacker.y)<=d.radiusFt))return;
+ if(darknessZones.some(d=>!d.concealCells&&getPf2eDistanceFt(d.x,d.y,attacker.x,attacker.y)<=d.radiusFt))return;
  for(const light of lightSources){
   if(light.magical!==true)continue;
   const bearer=light.attachedToCombatantId?combatants.find(c=>c.id===light.attachedToCombatantId):undefined;
@@ -144,6 +144,6 @@ export function shadowStrikeLight(
  }
  // Only a closed dark map with no localized sources establishes a definite
  // negative for a modeled held melee weapon. Never infer from labels/brightness.
- if(!lightSources.length&&!darknessZones.length&&encounter.ambientLight==='dark'&&
+ if(!lightSources.length&&!darknessZones.some(d=>!d.concealCells)&&encounter.ambientLight==='dark'&&
     (tileMap.get(tileKey(attacker.x,attacker.y))?.lightOverride??'dark')==='dark')return false;
 }

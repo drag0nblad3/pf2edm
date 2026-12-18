@@ -4,7 +4,7 @@ import {classFeatAthleteSpeedFraction,classFeatSwimEqualsLand} from '../combat/c
 import {timedConsumableSwimEqualsLand} from './timedConsumableEffects';
 import {ancestryFlight} from '../combat/ancestryFlight';
 import {roundUseIssue} from './abilityResources';
-import {combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
+import {hasMovementTerrain,combatTerrainRoster,planTemporaryTerrainDamage} from './temporaryBattlefieldTerrain';
 import {routeMeetsBalanceSurface} from './terrainBalance';
 import {isPrototypeConstruct,constructDebitAllowed,actsOnOwnerTurn,constructClimbSpeed,ownedConstructClimb,ownedConstructFly} from './constructCompanion';
 import {reviewedSwimTurn,reviewedSwimSpeed} from '../combat/waterMovement';
@@ -66,7 +66,7 @@ function classifyGroundMovement(state:readonly Combatant[],actorId:string,mode:B
   if((actor.galloping||actor.chargeStrides)&&mode!=='stride')return {route:'rejected',reason:'This activity only grants Strides'};
   if(actor.mountedOnId)return {route:'rejected',reason:'Mounted rider cannot move independently'};
   const attached=clingingFollowers(actor,state).length>0;
-  if(attached&&(!geometry.strike||!['stride','step','crawl','sneak'].includes(mode)||state.some(c=>c.temporaryTerrain?.length)))return {route:'rejected',reason:'Attachment requires native level-ground movement'};
+  if(attached&&(!geometry.strike||!['stride','step','crawl','sneak'].includes(mode)||hasMovementTerrain(state)))return {route:'rejected',reason:'Attachment requires native level-ground movement'};
   const {encounter,tileMap}=geometry;
   const nowSeconds=geometry.strike?.nowSeconds??geometry.nowSeconds;
   const burst=mode==='fly'&&ancestryFlight(actor);

@@ -82,7 +82,20 @@ export function quickAlchemyProblem(a: Combatant | undefined, turnOwnerId: strin
   return undefined;
 }
 
-export type QuickAlchemyChoice = { mode: 'quick-vial'; damageType?: string } | { mode: 'consumable'; formula: string } | {mode:'tincture';formula:string;mutagenSkill?:string;energy?:string};
+export type QuickAlchemyChoice = { mode: 'quick-vial'; damageType?: string; additive?: string } | { mode: 'consumable'; formula: string; additive?: string } | {mode:'tincture';formula:string;mutagenSkill?:string;energy?:string};
+
+/** Additive feats (Player Core 2 additive trait): one additive, mixed in as
+ * Quick Alchemy creates the item, only into the listed item category. */
+export const SMOKE_BOMB_ADDITIVE='feats:ODnXQHvFoK7tIVpu';
+const ADDITIVES:readonly {sourceId:string;feat:string;category:'bomb'}[]=[{sourceId:SMOKE_BOMB_ADDITIVE,feat:'Smoke Bomb',category:'bomb'}];
+/** Additives this alchemist can mix into a Quick Alchemy item of this category. */
+export function availableAdditives(a:Pick<Combatant,'feats'>,category:string|undefined){
+  return ADDITIVES.filter(x=>x.category===category&&hasFeat(a,x.feat)).map(x=>({sourceId:x.sourceId,name:x.feat}));
+}
+function withAdditive(a:Combatant,item:ConsumableItem,additive:string|undefined):ConsumableItem|undefined{
+  if(additive===undefined)return item;
+  return availableAdditives(a,item.category).some(x=>x.sourceId===additive)&&item.traits?.includes('alchemical')?{...item,additive}:undefined;
+}
 
 /** The item Quick Alchemy would make, or why it can't. */
 export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round: number, stableId?:string): { item: ConsumableItem; spendsVial: boolean } | { reason: string } {
@@ -91,7 +104,9 @@ export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round
   if(tincture?!hasAlchemicalSciences(a):!hasQuickAlchemy(a))return {reason:'Alchemy action unavailable'};
   if (choice.mode === 'quick-vial') {
     const vial = versatileVialItem(a.level, field, choice.damageType, true);
-    return { item: { ...vial, id: stableId??newId('quick-vial'), quantity: 1, usedThisSession: 0, quickAlchemyExpiry: 'end-turn', quickAlchemyRound: round }, spendsVial: false };
+    const item=withAdditive(a,{ ...vial, id: stableId??newId('quick-vial'), quantity: 1, usedThisSession: 0, quickAlchemyExpiry: 'end-turn', quickAlchemyRound: round },choice.additive);
+    if(!item)return {reason:'That additive cannot go into this item'};
+    return { item, spendsVial: false };
   }
   const book = (a.formulaBook ?? []).map(f => norm(formulaFamily(f)));
   if (!book.includes(norm(formulaFamily(choice.formula)))) return { reason: `${choice.formula} isn't in your formula book` };
@@ -105,7 +120,9 @@ export function quickAlchemyItem(a: Combatant, choice: QuickAlchemyChoice, round
     if(!bound)return {reason:'Choose a valid creation skill or energy type for this formula'};
     return {item:bound,spendsVial:true};
   }
-  return {item,spendsVial:true};
+  const mixed=withAdditive(a,item,choice.additive);
+  if(!mixed)return {reason:'That additive cannot go into this item'};
+  return {item:mixed,spendsVial:true};
 }
 
 function addItem(state: Combatant[], actorId: string, item: ConsumableItem, spendsVial: boolean): Combatant[] {

@@ -8,6 +8,7 @@ import type {StrikeGeometry} from './atomicStrike';
 import {applyLegacyMovementPlacement} from '../combat/legacyBoardMovement';
 import {cannotAct,reconcileReachBoundConditions} from '../combat/conditionState';
 import {combatLightsForState} from './wispAbilities';
+import {hasMovementTerrain} from './temporaryBattlefieldTerrain';
 
 export const PASSAGE_OF_LINES='actions:BfC5pWAns8PNewW3';
 export const GATHER_TO_ME='actions:URxnrN8ji84AoVup';
@@ -102,7 +103,7 @@ export function projectDefensiveRetreat(state:readonly Combatant[],recipientId:s
 export function projectAdjacentSwap(state:readonly Combatant[],firstId:string,secondId:string,g:StrikeGeometry):Combatant[]|undefined{
  const a=state.find(c=>c.id===firstId),b=state.find(c=>c.id===secondId);
  if(!a||!b||a.id===b.id||a.side==='enemy'||b.side==='enemy'||creatureDistanceFt(a,b)!==5||a.zFt!==b.zFt||a.x===b.x&&a.y===b.y||
-  state.some(c=>c.temporaryTerrain?.length)||[a,b].some(c=>c.defeated||cannotAct(c)||c.masterCombatantId||c.mountedOnId||c.mountedRiderId||c.companionKind||footprintWidth(c)!==1||c.speedFt<=0||
+  hasMovementTerrain(state)||[a,b].some(c=>c.defeated||cannotAct(c)||c.masterCombatantId||c.mountedOnId||c.mountedRiderId||c.companionKind||footprintWidth(c)!==1||c.speedFt<=0||
    c.conditions.some(k=>['Grabbed','Restrained','Immobilized','Hidden','Undetected','Confused','Fleeing','Controlled','Flying','Climbing','Swimming'].includes(k.name))))return;
  if(checkCreatureLine(a,b,g.tileMap,5,true).blocked)return;
  const z=a.zFt??0;

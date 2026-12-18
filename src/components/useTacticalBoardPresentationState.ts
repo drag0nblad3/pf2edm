@@ -3,6 +3,7 @@ import type { CombatEncounterData, CombatLogEntry, SkillKey, ConditionName, Dark
 import { partyTriggeredTrapKeys, projectVisibleTiles } from '../lib/rules/integration/mapHazardKnowledge';
 import { readMapPreference, writeMapPreference, isMapLayerPreference } from '../lib/battleMapPreferences';
 import { combatLightsForState } from '../lib/rules/integration/wispAbilities';
+import { terrainConcealmentZones } from '../lib/rules/integration/temporaryBattlefieldTerrain';
 import type { BoardMoveMode, ChargePreviewDraft } from '../lib/rules/integration/combatTargetingPreview';
 import type { PsiBurstMode } from '../lib/rules/integration/psychicFeats';
 import type { CastSelection } from '../lib/rules/integration/spellCastResources';
@@ -54,7 +55,9 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
     ...initBundle.extraLightSources,
   ]);
   const lightSources=useMemo(()=>combatLightsForState(storedLightSources,storedCombatants),[storedLightSources,storedCombatants]);
-  const [darknessZones, setDarknessZones] = useState<DarknessZone[]>(() => restored?.darknessZones??encounter.darknessZones??[]);
+  const [storedDarknessZones, setDarknessZones] = useState<DarknessZone[]>(() => restored?.darknessZones??encounter.darknessZones??[]);
+  // Concealing clouds come from combatant terrain grants and are never stored with map darkness.
+  const darknessZones=useMemo(()=>{const clouds=terrainConcealmentZones(storedCombatants);return clouds.length?[...storedDarknessZones,...clouds]:storedDarknessZones;},[storedDarknessZones,storedCombatants]);
   const [objectiveProgress, setObjectiveProgress] = useState<Record<string, number>>(restored?.objectiveProgress??{});
   const [completedObjectiveIds, setCompletedObjectiveIds] = useState<string[]>(restored?.completedObjectiveIds??[]);
   const [hazardsDisabled, setHazardsDisabled] = useState(()=>!!encounter.objectives?.some(o=>o.tacticalReward==='disable_hazards'&&restored?.completedObjectiveIds?.includes(o.id)));
@@ -166,7 +169,7 @@ export function useTacticalBoardPresentationState(encounter: CombatEncounterData
     setChargeDraft, reloadMoveChoice, setReloadMoveChoice, actionTab, setActionTab, spellshapeActive,
     setSpellshapeActive, reachSpellActive, widenSpellActive, setReachSpellActive, setWidenSpellActive, rageChoice,
     setRageChoice, blastChoice, setBlastChoice, medicineChoice, setMedicineChoice, runicTargetId,
-    setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, spellstrikeTarget, setSpellstrikeTarget, storedLightSources,
+    setRunicTargetId, multiSpellTargetIds, setMultiSpellTargetIds, spellstrikeTarget, setSpellstrikeTarget, storedLightSources, storedDarknessZones,
     setLightSources, lightSources, darknessZones, setDarknessZones, objectiveProgress, setObjectiveProgress,
     completedObjectiveIds, setCompletedObjectiveIds, hazardsDisabled, setHazardsDisabled, viewportRef, tilePx,
     pan, tabletop, setTabletop, camera, dragStateRef, centerCameraOn, focusActionAndReturn, applyZoomAtPoint, handleFitFullMat,

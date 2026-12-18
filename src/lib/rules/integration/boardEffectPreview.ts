@@ -43,6 +43,7 @@ export function buildBoardEffectAreas(actors:readonly Combatant[],encounter:Comb
    }
  }
  for(const zone of darkness){
+   if(zone.concealCells){result.push({id:zone.id,label:'Smoke (concealment)',kind:'darkness',origin:zone,radiusFt:10,cells:[...zone.concealCells]});continue;}
    const cells:string[]=[],r=Math.ceil(zone.radiusFt/5);
    for(let y=Math.max(0,zone.y-r);y<=Math.min(encounter.gridHeight-1,zone.y+r);y++){
      for(let x=Math.max(0,zone.x-r);x<=Math.min(encounter.gridWidth-1,zone.x+r);x++){

@@ -354,6 +354,10 @@ export interface DarknessZone {
   y: number;
   radiusFt: number;
   level: 'dim' | 'dark';
+  /** Derived each render from concealing terrain grants (smoke), never stored:
+   * these tile keys conceal creatures in them and everything seen from them,
+   * and leave light levels alone. */
+  concealCells?: readonly string[];
 }
 
 export interface EnemyAbility {

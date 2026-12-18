@@ -145,6 +145,8 @@ export interface ConsumableItem {
   scrollSpell?: { sourceId: string; name: string; rank: number };
   /** Stable published equipment identity, independent of display name. */
   equipmentSourceId?: string;
+  /** Additive feat (source id) mixed in when Quick Alchemy made this item. */
+  additive?: string;
   id: string;
   name: string;
   quantity: number;
