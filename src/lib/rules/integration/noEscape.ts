@@ -10,6 +10,7 @@ import {meleeReachFt} from '../combat/sizeEffects';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
 import {computeReachableCells,getTileElevationFt,hasCondition} from '../../combatEngine';
 import {checkCreatureLine} from '../combat/visibility';
+import {hasMovementTerrain} from './temporaryBattlefieldTerrain';
 
 /** No Escape (Player Core 2, barbarian 2; rage). Trigger: an enemy within
  * your reach attempts to move away from you. Effect: Stride up to your Speed,
@@ -32,7 +33,7 @@ function eligible(a:Combatant,mover:Combatant){
 }
 function options(state:readonly Combatant[],moverId:string,reactorId:string,g:GroundGeometry){
  const mover=state.find(a=>a.id===moverId),a=state.find(c=>c.id===reactorId);
- if(!mover||!a||!eligible(a,mover)||state.some(c=>c.temporaryTerrain?.length))return [];
+ if(!mover||!a||!eligible(a,mover)||hasMovementTerrain(state))return [];
  const reach=noEscapeReachFt(a);
  const cells=computeReachableCells(a,g.encounter,g.tileMap,[...state],'stride');
  return [...cells.values()].flatMap(cell=>{

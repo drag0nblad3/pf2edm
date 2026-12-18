@@ -16,6 +16,8 @@ import {createDamageWindows,damagePhase,resumeDamagePhase,type DamageDecision} f
 import {COMBAT_RULESET_VERSION} from './encounterCheckpoint';
 import {deduceBaseTargetFromRoll,mergeBound,updateCombatantsWithEnemyIntel} from '../../enemyIntel';
 import type {StrikeGeometry} from './atomicStrike';
+import {grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
+import {equalJson} from '../core/predicates';
 
 export const attackJson=(v:unknown)=>JSON.parse(JSON.stringify(v)) as Json;
 export interface PlannedAttackDamage {
@@ -30,6 +32,8 @@ export interface PlannedAttackOutcome {
  check?:{natural:number;total:number;ac:number;degree:DegreeOfSuccess};
  skipped?:string;damage:readonly PlannedAttackDamage[];saveRiders?:readonly PlannedAttackSaveRider[];
  condition?:{targetId:string;condition:ConditionInstance;requiresDamage?:true};
+ /** Fixed-cell terrain the activity leaves behind whatever its outcome (Smoke Bomb cloud). */
+ terrainGrant?:TemporaryTerrainGrant;
 }
 /** A trusted internal binder derives the plan from authoritative owned state.
  * Not a caller-provided packet RPC. Existing check and cost planners remain
@@ -99,10 +103,11 @@ function settle(state:readonly Combatant[],r:ActionRequest,g:StrikeGeometry,b:Na
    }
  }
  if(b.afterEffects){const next=b.afterEffects(working,plan);assertRegenerationMutation(working,next,undefined,g.regeneration);working=next;}
+ if(plan.terrainGrant)working=grantCombatTerrain(working,g.encounter,plan.terrainGrant);
  windows.finish();
  const final=reconcileCombatMutation(state,working);
  assertRegenerationMutation(working,final,undefined,g.regeneration);
- return {state:final,events};
+ return {state:final,events,terrainGrant:plan.terrainGrant};
 }
 /** One ActionResolver adapter for native attack activities. Preview is pure;
  * execution and replay use the same trusted plan and exact random tape. */
@@ -114,7 +119,7 @@ export function routeNativePlannedAttack(snapshot:RuleSnapshot<Combatant[]>,r:Ac
  const issues=(state:readonly Combatant[])=>{const message=nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??b.issue(state);return message?[{code:'attack-unavailable',ruleId:r.actionId,message}]:[];};
  const run=(state:readonly Combatant[],rng:RandomSource,decisions:readonly DamageDecision[])=>{
    const result=settle(state,r,g,b,rng,decisions);
-   const change:StateChange={id:r.id+':attack',entityId:r.actorId,type:'attack.planned',source,data:{}};
+   const change:StateChange={id:r.id+':attack',entityId:r.actorId,type:'attack.planned',source,data:result.terrainGrant?{terrainGrant:attackJson(result.terrainGrant)}:{}};
    return {changes:[change],events:result.events,trace:[]};
  };
  const ports:ResolverPorts<Combatant[]>={
@@ -131,6 +136,7 @@ export function routeNativePlannedAttack(snapshot:RuleSnapshot<Combatant[]>,r:Ac
    const tape=[...(change.data.tape as readonly number[])];
    const result=settle(state,r,g,b,{next:()=>{const v=tape.shift();if(v===undefined)throw Error('Attack dice missing');return v;}},change.data.decisions as unknown as readonly DamageDecision[]);
    if(tape.length)throw Error('Unused attack dice');
+   if(!equalJson(change.data.terrainGrant??null,result.terrainGrant?attackJson(result.terrainGrant):null))throw Error('Attack terrain evidence mismatch');
    return result.state;
   }
  };

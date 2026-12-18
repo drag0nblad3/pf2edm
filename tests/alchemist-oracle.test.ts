@@ -381,3 +381,48 @@ if(itemAttack.kind==='native'){
  assert.equal(s[0].attacksThisTurn,1);assert.equal(s[0].actionsRemaining,2);assert.equal(s[0].consumables?.[0].usedThisSession,1);
  assert.ok(s[1].currentHp<attackItemSnap.state[1].currentHp);
 }
+
+// Smoke Bomb (additive): Quick Alchemy mixes the additive into a bomb; the
+// throw leaves a 10-ft concealing smoke burst on a corner of the target's space.
+import {SMOKE_BOMB_ADDITIVE,availableAdditives} from '../src/lib/rules/integration/alchemistActions';
+import {combatTerrainRoster,terrainConcealmentZones,validateCombatTerrainHistory,hasMovementTerrain,advanceCombatTerrain} from '../src/lib/rules/integration/temporaryBattlefieldTerrain';
+import {getTargetVisibilityState} from '../src/lib/rules/combat/visibility';
+{
+ const smoky={...fum,feats:[...(fum.feats??[]),{name:'Smoke Bomb',level:2,category:'Class'}]} as Combatant;
+ assert.deepEqual(availableAdditives(fum,'bomb'),[],'additive needs the feat');
+ assert.deepEqual(availableAdditives(smoky,'bomb').map(x=>x.sourceId),[SMOKE_BOMB_ADDITIVE]);
+ assert.equal(planQuickAlchemy([fum,foe()],fum.id,fum.id,{mode:'quick-vial',additive:SMOKE_BOMB_ADDITIVE},1).ok,false,'unowned additive refused');
+ const mixed=planQuickAlchemy([smoky,foe()],fum.id,fum.id,{mode:'quick-vial',damageType:'fire',additive:SMOKE_BOMB_ADDITIVE},1);
+ assert.ok(mixed.ok&&mixed.item.additive===SMOKE_BOMB_ADDITIVE,!mixed.ok?mixed.reason:'');
+ const far=foe({x:6,y:6});
+ const snap=initialCombatantSnapshot(mixed.state.map(c=>c.id==='foe'?far:c));
+ const g={...bombGeometry,encounter:fight()};
+ const bad=routeNativeBomb(snap,'smoke-bad',fum.id,'foe',{kind:'held',itemId:mixed.item.id,smokeCorner:{x:2,y:2}},g,rng(0.99,0.5));
+ assert.equal(bad.kind,'unsupported','corner must touch the target space');
+ const thrown=routeNativeBomb(snap,'smoke-throw',fum.id,'foe',{kind:'held',itemId:mixed.item.id,smokeCorner:{x:7,y:7}},g,rng(0.01,0.5));
+ assert.ok(thrown.kind==='native'&&thrown.result.status==='completed',JSON.stringify(thrown));
+ if(thrown.kind==='native'){
+  const after=thrown.result.snapshot.state;
+  const [cloud]=combatTerrainRoster(after,g.encounter);
+  assert.equal(cloud.concealment,true);assert.equal(cloud.difficult,false);assert.equal(cloud.duration.remaining,10,'1 minute');
+  assert.equal(cloud.cells.length,12,'10-ft burst from a grid corner (4x4 less its far corners)');
+  assert.ok(cloud.cells.some(c=>c.x===6&&c.y===6)&&cloud.cells.some(c=>c.x===8&&c.y===7)&&!cloud.cells.some(c=>c.x===8&&c.y===8));
+  assert.equal(hasMovementTerrain(after),false,'smoke does not change movement');
+  validateCombatTerrainHistory(after,thrown.result.snapshot.receipts,g.encounter);
+  const zones=terrainConcealmentZones(after);
+  const thrower=after.find(c=>c.id===fum.id)!,target=after.find(c=>c.id==='foe')!;
+  assert.equal(getTargetVisibilityState(thrower,target,g.encounter,tiles,[],[]).state,'observed');
+  const seen=getTargetVisibilityState(thrower,target,g.encounter,tiles,[],zones);
+  assert.equal(seen.state,'concealed');assert.equal(seen.flatCheckDC,5);
+  const inside={...thrower,x:7,y:7},outside={...target,x:1,y:10};
+  assert.equal(getTargetVisibilityState(inside,outside,g.encounter,tiles,[],zones).state,'concealed','others are concealed to a creature inside');
+  assert.equal(getTargetVisibilityState({...thrower,x:1,y:9},outside,g.encounter,tiles,[],zones).state,'observed');
+  let s=after;for(let i=0;i<10;i++)s=advanceCombatTerrain(s,g.encounter,[{kind:'turn',actorId:fum.id,boundary:'start'}]);
+  assert.equal(combatTerrainRoster(s,g.encounter).length,0,'smoke disperses after 1 minute');
+  const replay=routeNativeBomb(thrown.result.snapshot,'smoke-throw',fum.id,'foe',{kind:'held',itemId:mixed.item.id,smokeCorner:{x:7,y:7}},g,rng(0.5));
+  assert.ok(replay.kind==='native'&&replay.result.status==='replayed');
+ }
+ const plain=routeNativeBomb(initialCombatantSnapshot([fum,far]),'plain-corner',fum.id,'foe',{kind:'held',itemId:'af',smokeCorner:{x:7,y:7}},g,rng(0.5));
+ assert.equal(plain.kind,'unsupported','no corner without the additive');
+}
+console.log('alchemist-oracle: Smoke Bomb additive ok');
