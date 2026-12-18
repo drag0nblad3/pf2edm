@@ -9,7 +9,7 @@ import {planGroundMovement,projectGroundMove} from './groundMovement';
 /** The accepting ally gets one free Escape and an optional safe Step.
  * Ordinary skill recovery and movement remain the existing rule owners. */
 export function settleLiberatingFollowup(state:Combatant[],allyId:string,foeId:string,turnOwnerId:string|undefined,natural:number,
- encounter:CombatEncounterData,tileMap:Map<string,GridTile>):Combatant[]{
+ encounter:CombatEncounterData,tileMap:Map<string,GridTile>,step=true):Combatant[]{
  const ally=state.find(c=>c.id===allyId),foe=state.find(c=>c.id===foeId);
  if(!ally||!foe||ally.side==='enemy'||foe.side!=='enemy'||cannotAct(ally)||ally.defeated||
    ally.conditions.some(c=>['Confused','Controlled','Fleeing'].includes(c.name)))return state;
@@ -32,6 +32,7 @@ export function settleLiberatingFollowup(state:Combatant[],allyId:string,foeId:s
   }
  }
  const actor=working.find(c=>c.id===allyId)!;
+ if(!step)return working;
  if(cannotAct(actor)||actor.defeated||actor.mountedOnId||actor.mountedRiderId||actor.conditions.some(c=>['Grabbed','Restrained','Immobilized','Paralyzed','Prone','Flying'].includes(c.name)))return working;
  const geometry={encounter,tileMap};
  const foes=working.filter(c=>c.side==='enemy'&&!c.defeated);

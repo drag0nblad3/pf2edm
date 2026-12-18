@@ -457,9 +457,9 @@ console.log('Shared Stratagem: stratagem hit marks the designated ally, consumed
  // Player Core 2 champion feats change the reaction through its bound choice.
  const feat=(name:string)=>({id:'feat:'+name,name,category:'Class' as const,level:1,summary:'',ruleStatus:'automated' as const});
  const withFeat=(c:Combatant,name:string,extra:Partial<Combatant>={})=>({...c,feats:[feat(name)],...extra}) as Combatant;
- const runVariant=(c:Combatant,pick:(id:string)=>boolean,seed=4,targetId='hero')=>{
+ const runVariant=(c:Combatant,pick:(id:string)=>boolean,seed=4,targetId='hero',who:Combatant[]=[foe,ally])=>{
   const request=strikeRequest('champion-variant-'+c.championCause+'-'+c.x+'-'+c.weapons[0]?.id,'enemy',targetId,'sword');
-  const pending=dispatchCombatAction(initialCombatantSnapshot([foe,ally,c]),request,0,defensiveGeometry,new SeededRandom(seed));
+  const pending=dispatchCombatAction(initialCombatantSnapshot([...who,c]),request,0,defensiveGeometry,new SeededRandom(seed));
   const choices=pending.snapshot.pending?.choices.filter(x=>x.actionId==='reaction:champions-reaction')??[];
   const choice=choices.find(x=>pick(x.id));
   assert.ok(choice,'variant offered '+c.championCause+': '+JSON.stringify(choices.map(x=>x.id))+JSON.stringify(pending.snapshot.pending?.choices.map(x=>x.actionId)));
@@ -483,6 +483,14 @@ console.log('Shared Stratagem: stratagem hit marks the designated ally, consumed
  assert.ok(Math.max(Math.abs(stepped.champ.x-1),Math.abs(stepped.champ.y))===1&&stepped.champ.x===2,'stepped next to the foe '+JSON.stringify([stepped.champ.x,stepped.champ.y]));
  assert.ok(stepped.foe.currentHp<100,'melee Retributive Strike after the Step');
  assert.ok(!runVariant({...stepper,feats:[]} as Combatant,()=>true).choices.some(x=>x.id.includes('"step"')),'no Step without the feat');
+ // Liberating Step: resistance, then the ally's optional safe Step away from the foe.
+ const spaced=[{...foe,x:2,y:2},{...ally,x:3,y:2}] as Combatant[];
+ const freed=runVariant({...champ('liberation'),x:3,y:3} as Combatant,id=>id.includes('"retreat"'),4,'hero',spaced);
+ assert.equal(freed.champ.reactionAvailable,false);
+ assert.ok(freed.ally.x===4,'ally stepped away '+JSON.stringify([freed.ally.x,freed.ally.y]));
+ const stayed=runVariant({...champ('liberation'),x:3,y:3} as Combatant,id=>!id.includes('"retreat"'),4,'hero',spaced);
+ assert.ok(stayed.ally.x===3&&stayed.ally.y===2,'no Step without opting in');
+ assert.ok(stayed.ally.currentHp>=88,'Liberating Step resistance');
  // Nimble Reprisal: a ranged Retributive Strike against a foe out of reach.
  const bow={...hero.weapons[0],id:'bow',name:'Bow',isRanged:true,rangeIncrementFt:60,reload:0,traits:[]} as (typeof hero.weapons)[number];
  const archer=withFeat(champ('justice'),'Nimble Reprisal',{x:3,y:1,weapons:[bow]});
@@ -495,4 +503,4 @@ console.log('Shared Stratagem: stratagem hit marks the designated ally, consumed
  const r=dispatchCombatAction(initialCombatantSnapshot([foe,ally,far]),strikeRequest('champion-far','enemy','hero','sword'),0,defensiveGeometry,new SeededRandom(4));
  assert.ok(!r.snapshot.pending?.choices.some(x=>x.actionId==='reaction:champions-reaction'));
 }
-console.log("Champion's reaction: native damage window, resistance, Retributive Strike, Glimpse of Redemption, Weight of Guilt, Iron Repercussions, Nimble Reprisal");
+console.log("Champion's reaction: native damage window, resistance, Retributive Strike, Glimpse of Redemption, Weight of Guilt, Iron Repercussions, Nimble Reprisal, Liberating Step follow-up");

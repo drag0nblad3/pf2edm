@@ -70,7 +70,7 @@ function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state
   const c=state.find(a=>a.id===choice.reactorId),cause=c?.championCause;
   const names:Record<string,string>={justice:'Retributive Strike',redemption:'Glimpse of Redemption',liberation:'Liberating Step',grandeur:'Flash of Grandeur',obedience:'Iron Command',desecration:'Selfish Shield',iniquity:'Destructive Vengeance'};
   const v=championChoiceVariant(choice);
-  const extra=v.kind==='stupefied'?' (Weight of Guilt: Stupefied 2)':v.kind==='persistent'?' (Iron Repercussions: persistent mental)':v.kind==='step'?` (Nimble Reprisal: Step to ${v.x},${v.y})`:'';
+  const extra=v.kind==='stupefied'?' (Weight of Guilt: Stupefied 2)':v.kind==='persistent'?' (Iron Repercussions: persistent mental)':v.kind==='retreat'?' (ally Escapes and Steps away)':v.kind==='step'?` (Nimble Reprisal: Step to ${v.x},${v.y})`:'';
   return (c?.name??'Champion')+' — '+(cause&&names[cause]?names[cause]:base)+extra;
  }
  if(choice.actionId!=='actions:vhO1f7oTD2s3Ncg9')return base;
