@@ -5,6 +5,8 @@ import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {hasCondition} from '../combat/conditionState';
 import {explicitConditionImmunity} from './creatureImmunity';
+import {reactionStepPlans} from './publishedScuttle';
+import {projectGroundMove,type GroundGeometry} from './groundMovement';
 
 /** Swashbuckler finishers as native Strike variants (Player Core 2).
  * Finisher rules (class-features:pyo0vmxUFIFX2GNl): only with panache and a
@@ -12,9 +14,12 @@ import {explicitConditionImmunity} from './creatureImmunity';
  * no further attack actions this turn; Precise Strike becomes dice. */
 export const CONFIDENT_FINISHER='class:confident-finisher';
 export const UNBALANCING_FINISHER='feat:unbalancing-finisher';
-export const finisherIds:readonly string[]=[CONFIDENT_FINISHER,UNBALANCING_FINISHER];
+export const RETREATING_FINISHER='feat:retreating-finisher';
+export const finisherIds:readonly string[]=[CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER];
 export const confidentFinisherSource={id:'actions:K878asDgf1EF0B9S',kind:'class' as const,name:'Confident Finisher'};
 export const unbalancingFinisherSource={id:'feats:VXA50vhIRCBt4vvP',kind:'feat' as const,name:'Unbalancing Finisher'};
+export const retreatingFinisherSource={id:'feats:HxMkvkxd8QMXcQ67',kind:'feat' as const,name:'Retreating Finisher'};
+const finisherSource=(id:string)=>id===CONFIDENT_FINISHER?confidentFinisherSource:id===UNBALANCING_FINISHER?unbalancingFinisherSource:retreatingFinisherSource;
 export const FINISHER_SPENT='strike.finisher-spent';
 export const FINISHER_AFTERMATH='strike.finisher-aftermath';
 const isSwashbuckler=(a:Combatant)=>a.side==='pc'&&a.className?.trim().toLowerCase()==='swashbuckler';
@@ -25,6 +30,7 @@ export function finisherIssue(a:Combatant,t:Combatant,w:WeaponAttack,actionId:st
  if(!isSwashbuckler(a)||!hasCondition(a,'Panache'))return 'Finishers require panache';
  if(!preciseStrikeWeaponEligible(a,w,creatureDistanceFt(a,t)))return 'Finishers need a weapon that deals Precise Strike damage';
  if(actionId===UNBALANCING_FINISHER&&(w.isRanged||!acquiredClassFeat(a,'swashbuckler','unbalancing finisher',2)))return 'Unbalancing Finisher requires the feat and a melee Strike';
+ if(actionId===RETREATING_FINISHER&&(w.isRanged||!acquiredClassFeat(a,'swashbuckler','retreating finisher',2)))return 'Retreating Finisher requires the feat and a melee Strike';
  return;
 }
 /** Precise Strike on a finisher: 2d6, +1d6 at 5th, 9th, 13th and 17th. */
@@ -33,7 +39,7 @@ export const finisherPrecisionDice=(a:Combatant)=>swashbucklerPrecision(a.level,
 export const confidentFailureDice=(a:Combatant,actionId:string,degree:string)=>actionId===CONFIDENT_FINISHER&&degree==='failure'?finisherPrecisionDice(a):0;
 
 export function finisherSpentChange(id:string,actorId:string,actionId:string):StateChange{
- return {id,type:FINISHER_SPENT,entityId:actorId,source:actionId===CONFIDENT_FINISHER?confidentFinisherSource:unbalancingFinisherSource,data:{actionId}};
+ return {id,type:FINISHER_SPENT,entityId:actorId,source:finisherSource(actionId),data:{actionId}};
 }
 export function applyFinisherSpent(state:readonly Combatant[],change:StateChange):Combatant[]{
  const a=state.find(c=>c.id===change.entityId);
@@ -64,4 +70,30 @@ export function applyFinisherAftermath(state:readonly Combatant[],change:StateCh
   if(d.panache===true&&c.id===owner.id)next={...next,conditions:[...next.conditions.filter(k=>k.name!=='Panache'),{name:'Panache'}]};
   return next;
  });
+}
+
+/** Retreating Finisher (feats:HxMkvkxd8QMXcQ67) failure effect: you Step as
+ * a free action. The destination is chosen with the request (retreatStep);
+ * it must be a legal safe Step from the shared triggered-Step planner. No
+ * Step on success or critical failure, or when no destination was chosen. */
+export const RETREAT_STEP='strike.retreating-step';
+export type RetreatStep={x:number;y:number};
+export function retreatStepChoice(v:unknown):RetreatStep|undefined{
+ if(!v||typeof v!=='object'||Array.isArray(v))return;
+ const {x,y}=v as Record<string,unknown>;
+ return Object.keys(v).length===2&&Number.isSafeInteger(x)&&Number.isSafeInteger(y)?{x:x as number,y:y as number}:undefined;
+}
+const stepPlan=(state:readonly Combatant[],actorId:string,step:RetreatStep,g:GroundGeometry)=>{
+ const a=state.find(c=>c.id===actorId);
+ return a?reactionStepPlans(state,a,g).find(p=>p.x===step.x&&p.y===step.y):undefined;
+};
+export function planRetreatStep(state:readonly Combatant[],id:string,actorId:string,actionId:string,degree:string,step:RetreatStep|undefined,g:GroundGeometry):StateChange|undefined{
+ if(actionId!==RETREATING_FINISHER||degree!=='failure'||!step||!stepPlan(state,actorId,step,g))return;
+ return {id,type:RETREAT_STEP,entityId:actorId,source:retreatingFinisherSource,data:{x:step.x,y:step.y}};
+}
+export function applyRetreatStep(state:readonly Combatant[],change:StateChange,g:GroundGeometry):Combatant[]{
+ const step=retreatStepChoice(change.data),a=state.find(c=>c.id===change.entityId);
+ const plan=step&&stepPlan(state,change.entityId,step,g);
+ if(change.type!==RETREAT_STEP||!a||!plan||!acquiredClassFeat(a,'swashbuckler','retreating finisher',2))throw Error('Invalid Retreating Finisher Step');
+ return projectGroundMove(state,a.id,plan,g);
 }

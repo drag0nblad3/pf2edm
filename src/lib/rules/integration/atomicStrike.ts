@@ -1,6 +1,6 @@
 import {propertyRuneCriticalConditions} from './propertyRuneRiders';
 import {flashyDodgePanacheChange,extravagantParryPanacheChange} from './swashbucklerReactions';
-import {finisherIds,finisherIssue,finisherPrecisionDice,confidentFailureDice,finisherSpentChange} from './swashbucklerFinishers';
+import {finisherIds,finisherIssue,finisherPrecisionDice,confidentFailureDice,finisherSpentChange,planRetreatStep} from './swashbucklerFinishers';
 import {extravagantParryBonus} from '../../playerRules';
 import {GORILLA_POUND,settleMonkPrelude} from './monkSkillPrelude';
 import {monkStrikeIds,monkStrikeAvailable,monkStrikeExtraDice,monkStrikeDamageWeapon,WOLF_DRAG,TIGER_SLASH_PUSH} from './monkStrikeActions';
@@ -266,7 +266,7 @@ export {snapshotStrikeDamageContributions,projectStrikeBeforeRoll} from './strik
 export type {StrikeDamageContributions,StrikeBeforeRollInput} from './strikeContributions';
 export interface PendingStrikeCheck {
  circumstanceAC?:number;
- attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;fortune:boolean;heroPoints:number;
+ attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;retreatStep?:{x:number;y:number};fortune:boolean;heroPoints:number;
  /** Serializable action-local degree directives, reused after AC changes or rerolls. */
  degreeAdjustments?:readonly DegreeAdjustment[];
  combination?:boolean;
@@ -284,7 +284,7 @@ export function resolvePilotStrike(
   weaponId:string,
   geometry:StrikeGeometry,
   random:RandomSource,
-  options:{combination?:boolean;dodge?:boolean;fanBlock?:boolean;flashyDodge?:boolean;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
+  options:{combination?:boolean;dodge?:boolean;fanBlock?:boolean;flashyDodge?:boolean;retreatStep?:{x:number;y:number};movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
 ){
 
  const mode=instance.mode;
@@ -425,6 +425,7 @@ export function resolvePilotStrike(
    dodge:!!options.dodge,
    ...(options.fanBlock?{fanBlock:true}:{}),
    ...(options.flashyDodge?{flashyDodge:true}:{}),
+   ...(options.retreatStep?{retreatStep:{...options.retreatStep}}:{}),
    fortune:check.mode!=='normal'||check.fortuneCancelled,
    heroPoints:attacker.heroPoints,
    ...(options.nonlethal===undefined?{}:{nonlethal:options.nonlethal}),
@@ -470,6 +471,8 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
   if(instance.actionId===COMBAT_ASSESSMENT)append('strike.assessment',attacker.id,{targetId,bonus:hit?(check.degree==='criticalSuccess'?2:0):-1});
  // A finisher always ends panache and locks further attack actions this turn.
  if(finisherIds.includes(instance.actionId)){const c=finisherSpentChange(instance.id+':finisher-spent',attacker.id,instance.actionId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
+ // Retreating Finisher failure: the chosen free Step.
+ {const step=planRetreatStep(working,instance.id+':retreat-step',attacker.id,instance.actionId,check.degree,plan.retreatStep,{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});if(step){working=applyStrikeChange(working,step,undefined,undefined,geometry);changes.push(step);}}
  // Flashy Dodge: a miss (failure or critical failure) grants temporary panache.
  if(plan.flashyDodge&&!hit){const c=flashyDodgePanacheChange(instance.id+':flashy-dodge-panache',targetId,geometry.turnOwnerId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  // Extravagant Parry: a Strike that misses while the parry bonus applies grants temporary panache.

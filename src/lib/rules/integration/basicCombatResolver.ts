@@ -101,6 +101,7 @@ import { pairedActivityIds, pairedActionId, createPairedActivityHandler } from '
 import { COMBAT_RULESET_VERSION } from './encounterCheckpoint';
 import {createRangedStrikeStart} from './rangedStrikeTrigger';
 import { createStrikeWindows } from './strikeWindows';
+import {retreatStepChoice} from './swashbucklerFinishers';
 import {
   STRIKE,
   EXACTING_STRIKE,
@@ -323,7 +324,8 @@ localEffects.register({
      weaponId:String(a.facts['strike.weaponId']),
      ...(typeof a.facts['strike.nonlethal']==='boolean'?{nonlethal:a.facts['strike.nonlethal']}:{}) ,
      ...(typeof a.facts['strike.damageTypeChoice']==='string'?{damageTypeChoice:a.facts['strike.damageTypeChoice']}:{}),
-     ...(a.facts['strike.criticalChoice']!==undefined?{criticalChoice:a.facts['strike.criticalChoice']}:{})
+     ...(a.facts['strike.criticalChoice']!==undefined?{criticalChoice:a.facts['strike.criticalChoice']}:{}),
+     ...(retreatStepChoice(a.facts['strike.retreatStep'])?{retreatStep:retreatStepChoice(a.facts['strike.retreatStep'])}:{})
    },random);
  },
  resume:(state,invocation,continuation,decision,random)=>{
