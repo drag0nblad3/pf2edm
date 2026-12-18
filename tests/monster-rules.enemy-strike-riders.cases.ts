@@ -175,3 +175,25 @@ import {activateCompiledEffect,emptyCompiledEffects,type CompiledEffectDefinitio
  assert.ok(!strikeWith('Skulltaker','Claw',defend(61),.51).conditions.some(c=>c.name==='Drained'));
  assert.ok(strikeWith('Skulltaker','Claw',defend(60),.51).conditions.some(c=>c.name==='Drained'));
 }
+
+// A ranged printed sanctification trait applies to the same direct damage
+// event, without claiming the ammunition's magic, materials, or runes.
+import {publishedRangedDamageContext} from '../src/lib/rules/integration/strikeTraitAdmission';
+import {strikeWeaponNativeIssues} from '../src/lib/rules/integration/strikeWeaponCapability';
+{
+ const actor={...defenseActor('Abrikandilu'),x:0,y:0,zFt:0,actionsRemaining:3};
+ const encounter={...defenseEncounter('Abrikandilu'),ambientLight:'bright' as const,gridWidth:12,gridHeight:8,pcSpawns:[{x:5,y:0}],terrainTiles:[]};
+ const w=actor.weapons.find(w=>w.name==='Hurled Debris')!;
+ assert.ok(publishedRangedDamageContext(actor,w,encounter));
+ assert.deepEqual(strikeWeaponNativeIssues(actor,w,encounter),[]);
+ assert.equal(publishedRangedDamageContext(actor,{...w,traits:['holy']},encounter),false);
+ const target={...victim,x:4,y:0,weaknesses:[{type:'unholy',value:5}],currentHp:300,maxHp:300};
+ const g={encounter,tileMap:tiles,strike:{...bottleGeometry.strike,encounter,tileMap:tiles,turnOwnerId:actor.id,nowSeconds:120,round:1}};
+ const shot=dispatchCombatAction(initialCombatantSnapshot([actor,target]),strikeRequest('unholy-debris',actor.id,target.id,w.id),0,g,{next:()=>0.99});
+ assert.ok(shot.route.route==='resolver'&&shot.route.result.status==='completed',JSON.stringify(shot.route));
+ const damage=shot.snapshot.receipts.at(-1)?.changes.find(c=>c.type==='combat.damage'||c.type==='strike.damage');
+ assert.ok(damage,JSON.stringify(shot.snapshot.receipts.at(-1)?.changes));
+ assert.equal((damage.data.damageSource as {sanctification?:string})?.sanctification,'unholy');
+ assert.ok(shot.snapshot.state[1].currentHp<300);
+}
+console.log('Abrikandilu native ranged sanctification with exact source and damage receipt passed.');

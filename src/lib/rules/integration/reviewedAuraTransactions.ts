@@ -12,6 +12,7 @@ import {dispatchCombatAction,moveRequest,strikeRequest,previewBasicAction} from 
 import {projectBattlefieldTiles} from './battlefieldObjects';
 import type {GroundGeometry} from './groundMovement';
 import {settleReviewedAuraBoundary,reviewedAuraCheckClock} from './reviewedAuraBoundary';
+import {applyAuraSaveResults,rollAuraSaves,type AuraSaveResult} from './reviewedAuraSaveGate';
 import type {ReviewedAuraAuthority} from './reviewedAuraEffects';
 
 /** Both stores must be published by the same encounter owner. Never rebuild
@@ -70,7 +71,7 @@ export function commitReviewedAuraBoundary(value:ReviewedAuraEncounter,expectedR
  * A growth benefit never resets an independent duration cap. Round and
  * clock must come from the same trusted encounter owner as membership.
  * The narrow adapter only supports completed, uninterrupted actions. */
-export function executeReviewedAuraLifecycle(value:ReviewedAuraEncounter,expectedRevision:number,id:string,actorId:string,groupId:string,kind:'sustain'|'dismiss',g:GroundGeometry):Result{
+export function executeReviewedAuraLifecycle(value:ReviewedAuraEncounter,expectedRevision:number,id:string,actorId:string,groupId:string,kind:'sustain'|'dismiss',g:GroundGeometry,random?:RandomSource):Result{
  const request:ActionRequest={id,actorId,actionId:'basic:'+kind,targetIds:[],choices:{groupId}};
  try{
   const old=replay(value,request,expectedRevision,g);if(old)return old;
@@ -89,15 +90,21 @@ export function executeReviewedAuraLifecycle(value:ReviewedAuraEncounter,expecte
   if(!debit)return reject(value,'Insufficient actions');
   const paid=applyCombatActionDebit(value.snapshot.state,debit),map=tiles(value,g);
   let next:{actors:Combatant[];authority:ReviewedAuraAuthority};
+  let saveResults:AuraSaveResult[]|undefined;
   if(kind==='dismiss'){
    const removed=removeReviewedAuraApplication(paid,g.encounter,map,value.authority.groups,app,entry.bindings);
    next=settleReviewedAuraBoundary(removed.actors,g.encounter,map,{...value.authority,groups:removed.groups,applications:value.authority.applications.filter(e=>e!==entry)});
   }else{
-   const expanded=grow&&exp?{...app,expansion:{...exp,count:exp.count+1,lastRound:clock.round}}:app;
+   let expanded=grow&&exp?{...app,expansion:{...exp,count:exp.count+1,lastRound:clock.round}}:app;
+   if(grow&&app.saveGate){
+    if(!random)return reject(value,'Aura expansion requires save randomness');
+    saveResults=rollAuraSaves(value.snapshot.state,g.encounter,map,outcome.active,expanded,requireSettled(value,g),random);
+    expanded=applyAuraSaveResults(expanded,saveResults);
+   }
    next=settleReviewedAuraBoundary(paid,g.encounter,map,{...value.authority,groups:outcome.active,applications:value.authority.applications.map(e=>e===entry?{...e,application:expanded}:e)});
   }
   const source={id:d.occurrence.source.id,kind:d.occurrence.source.kind,name:d.occurrence.source.name};
-  const result=commitResolution(value.snapshot,next.actors,request,{changes:[{id:id+':debit',entityId:actorId,type:'effect-action.debit',source,data:{amount:1}},{id:id+':aura',entityId:actorId,type:'aura.lifecycle',source,data:{groupId,kind,radiusFt:kind==='dismiss'?0:Math.min(growth?.maximumRadiusFt??radius,radius+(grow?growth!.expandFt:0)),round:clock.round,...(clock.nowSeconds===undefined?{}:{nowSeconds:clock.nowSeconds})}}],events:[],trace:[]},'completed');
+  const result=commitResolution(value.snapshot,next.actors,request,{changes:[{id:id+':debit',entityId:actorId,type:'effect-action.debit',source,data:{amount:1}},{id:id+':aura',entityId:actorId,type:'aura.lifecycle',source,data:{groupId,kind,radiusFt:kind==='dismiss'?0:Math.min(growth?.maximumRadiusFt??radius,radius+(grow?growth!.expandFt:0)),round:clock.round,...(saveResults?{saveResults:JSON.parse(JSON.stringify(saveResults)) as Json}:{}),...(clock.nowSeconds===undefined?{}:{nowSeconds:clock.nowSeconds})}}],events:[],trace:[]},'completed');
   return {status:'completed',value:{snapshot:result.snapshot,authority:next.authority}};
  }catch(e){return reject(value,failure(e));}
 }

@@ -8,6 +8,7 @@ import {indexPacketResistanceIgnores,type PacketResistanceIgnores} from '../reso
 export const monsterDamageRevision='7d3884d3ef447afbb4434ec4d0802cceaa615ac7';
 /** Exact reviewed actor attribute rows, not name/trait heuristics. */
 const rows={
+ 'pathfinder-monster-core:clzHAfegb9Rn6DOe':{file:'pathfinder-monster-core/shadow-spawn.json',type:'all-damage',value:5,except:['force','ghost-touch','vitality','spirit'],doubleIf:['non-magical']},
  'pathfinder-monster-core:VotlWUsFKdOrHWF6':{file:'pathfinder-monster-core/shadow.json',type:'all-damage',value:5,except:['force','ghost-touch','vitality','spirit'],doubleIf:['non-magical']},
  'pathfinder-monster-core-2:DPPATAIrZ7rJJtJG':{file:'pathfinder-monster-core-2/stalker-automaton.json',type:'physical',value:5,except:['adamantine'],doubleIf:[]},
  'pathfinder-monster-core-2:7xZDgCCOkbDAv4Sm':{file:'pathfinder-monster-core-2/clockwork-soldier.json',type:'physical',value:5,except:['adamantine','orichalcum'],doubleIf:[]}

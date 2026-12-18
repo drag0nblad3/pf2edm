@@ -1,3 +1,4 @@
+import {publishedRangedDamageContext} from './strikeTraitAdmission';
 import {propertyRuneCriticalConditions} from './propertyRuneRiders';
 import {GORILLA_POUND,settleMonkPrelude} from './monkSkillPrelude';
 import {monkStrikeIds,monkStrikeAvailable,monkStrikeExtraDice,monkStrikeDamageWeapon,WOLF_DRAG,TIGER_SLASH_PUSH} from './monkStrikeActions';
@@ -598,7 +599,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      ...(criticalFollowup?{criticalFollowup}:{}),
      boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,
      nonlethal:strikeLethality(weapon,plan.nonlethal,attacker).nonlethal&&(!damage.extraPackets.length||damage.hallowedOnly||damage.cascadeOnly)&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),
-     damageSource:instance.actionId===FORCE_FLING?{magical:true}:bindStrikePhysicalDefense(attacker,weapon,packets,strikeDamageSource(attacker,weapon,{requireCompleteContext:true,targetId:target.id,mixed:(suplexExtra.length>0&&primaryType!=='bludgeoning')||(damage.extraPackets.length>damage.weaponComponentPackets&&!damage.hallowedOnly&&!damage.enemyRiderOnly&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(
+     damageSource:instance.actionId===FORCE_FLING?{magical:true}:bindStrikePhysicalDefense(attacker,weapon,packets,strikeDamageSource(attacker,weapon,{requireCompleteContext:true,verifiedPublishedRangedContext:publishedRangedDamageContext(attacker,weapon,geometry.encounter),targetId:target.id,mixed:(suplexExtra.length>0&&primaryType!=='bludgeoning')||(damage.extraPackets.length>damage.weaponComponentPackets&&!damage.hallowedOnly&&!damage.enemyRiderOnly&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(
        attacker,
        target,
        state,
@@ -627,7 +628,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
        attackerId:attacker.id,
        turnOwnerId:geometry.turnOwnerId,
        nonlethal:strikeLethality(weapon,plan.nonlethal,attacker).nonlethal,
-       damageSource:strikeDamageSource(attacker,weapon,{targetId,requireCompleteContext:true})
+       damageSource:strikeDamageSource(attacker,weapon,{targetId,requireCompleteContext:true,verifiedPublishedRangedContext:publishedRangedDamageContext(attacker,weapon,geometry.encounter)})
      };
      events.push(event(instance,'damage.before',targetId,{amount,packets:json(packets),critical:false}));
      if(deferDamage)return {status:'continue' as const,changes,events,trace:[],state:working,damagePlan};

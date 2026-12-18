@@ -1,6 +1,10 @@
+import {reconcileLinkedCombatants} from './linkedCombatants';
+import {incrementCumulativeDecay,shadowEnfeeblementPolicy} from '../effects/cumulativeDecay';
 import type {Combatant,CombatEncounterData,EnemyAbility,GridTile} from '../../../types/pf2e';
 import type {RandomSource} from '../core/contracts';
-import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest,moveRequest,pairedActivityRequest} from './basicCombatActions';
+import {initialCombatantSnapshot,dispatchCombatAction,strikeRequest,moveRequest,pairedActivityRequest,equipmentRequest} from './basicCombatActions';
+import {hideRequest,ownsSlinkInShadows,encounterHideShelter} from './combatHide';
+import {detectionFor} from '../combat/stealthDetection';
 import {packSeekRequest} from './packAnimalSeek';
 import {publishedMotionSenseRange,ownedSenseSource} from './publishedSenseSource';
 import {publishedTremorsenseRange} from './impreciseGroundSense';
@@ -8,6 +12,7 @@ import {publishedWavesenseRange} from './impreciseWaterSense';
 import {ownsClingingSuckers,clingingHolderOffGuard,clingingCheckpointIssue} from './clingingAttachment';
 import {monsterGrabRequest,reviewedGrabWeapon} from './monsterGrab';
 import {reviewedBosunPike,reviewedBosunFist} from './bosunPike';
+import {publishedPhysicalWeaponIssue} from './publishedReloadStock';
 import {publishedAffliction} from '../imports/publishedAfflictions';
 import {ownedStrikeAfflictionWeapon} from './strikeAffliction';
 import {bindPublishedMonsterSave,PUBLISHED_MONSTER_SAVE_PREFIX} from './publishedMonsterSaveAbilities';
@@ -18,7 +23,7 @@ import {isElementalResonanceRoot,elementalResonanceModifiers,elementalWispAidDeg
 import {getEffectiveAC} from '../combat/statistics';
 import {movementAllowanceFt} from '../combat/reachability';
 import {unseenStateFor} from '../combat/conditionState';
-import {buildTileMap} from '../combat/gridGeometry';
+import {buildTileMap,footprintWidth} from '../combat/gridGeometry';
 import {monsterAbilityRuleKey} from '../../monsterRules';
 import {lookupCreature} from '../../bestiary';
 
@@ -146,16 +151,23 @@ export function pikeAndStrikeGreenlightIssues(actor:Combatant,ability:EnemyAbili
  if(!pike||!fist)return ['Exact Bosun pike or fist occurrence unavailable'];
  const issues:string[]=[];
  const g=arena(encounter);
- const origin:Combatant={...actor,x:3,y:3,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+ let origin:Combatant={...actor,x:3,y:3,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
  const target:Combatant={...probePc(origin,4,3),ac:10};
  g.strike.turnOwnerId=origin.id;
  try{
+  if(publishedPhysicalWeaponIssue(origin,pike)){
+   const draw=dispatchCombatAction(initialCombatantSnapshot([origin,target]),equipmentRequest('pike:draw',origin.id,'basic:draw',{kind:'weapon',weaponId:pike.id}),0,g as never,maxRandom);
+   const owner=draw.snapshot.state.find(c=>c.id===origin.id);
+   if(draw.route.route!=='resolver'||draw.route.result.status!=='completed'||!owner||owner.actionsRemaining!==2||publishedPhysicalWeaponIssue(owner,pike))return ['Native pike Draw unavailable'];
+   origin=owner;
+  }
+  const remaining=origin.actionsRemaining-2;
   // Branch 1: Pike hit + 5-ft reposition within reach.
   const shiftHit=dispatchCombatAction(initialCombatantSnapshot([origin,target]),pairedActivityRequest('pike:shift-hit','pike-and-strike',origin.id,target.id,[pike.id]),0,g as never,maxRandom);
   if(shiftHit.route.route!=='resolver'||shiftHit.route.result.status!=='completed')issues.push('Pike reposition branch failed to settle');
   else{
    const o=shiftHit.snapshot.state.find(c=>c.id===origin.id)!,t=shiftHit.snapshot.state.find(c=>c.id===target.id)!;
-   if(o.actionsRemaining!==1||o.attacksThisTurn!==1||t.currentHp>=target.currentHp||(t.x===target.x&&t.y===target.y))
+   if(o.actionsRemaining!==remaining||o.attacksThisTurn!==1||t.currentHp>=target.currentHp||(t.x===target.x&&t.y===target.y))
     issues.push('Pike reposition hit did not debit 2 actions, damage, and shift target');
   }
   // Branch 1 miss: no reposition.
@@ -170,14 +182,14 @@ export function pikeAndStrikeGreenlightIssues(actor:Combatant,ability:EnemyAbili
   else{
    const o=fistHit.snapshot.state.find(c=>c.id===origin.id)!,t=fistHit.snapshot.state.find(c=>c.id===target.id)!;
    const shiftDmg=shiftHit.route.route==='resolver'&&shiftHit.route.result.status==='completed'?target.currentHp-shiftHit.snapshot.state.find(c=>c.id===target.id)!.currentHp:0;
-   if(o.actionsRemaining!==1||o.attacksThisTurn!==2||target.currentHp-t.currentHp<=shiftDmg)
+   if(o.actionsRemaining!==remaining||o.attacksThisTurn!==2||target.currentHp-t.currentHp<=shiftDmg)
     issues.push('Pike fist follow-up did not debit 2 actions, record 2 attacks, and deal follow-up damage');
   }
   // Branch 2 miss: Fist skipped, attacksThisTurn only 1.
   const fistMiss=dispatchCombatAction(initialCombatantSnapshot([origin,{...target,ac:40}]),pairedActivityRequest('pike:fist-miss','pike-and-strike',origin.id,target.id,[pike.id,fist.id]),0,g as never,minRandom);
   if(fistMiss.route.route==='resolver'&&fistMiss.route.result.status==='completed'){
    const o=fistMiss.snapshot.state.find(c=>c.id===origin.id)!;
-   if(o.actionsRemaining!==1||o.attacksThisTurn!==1)issues.push('Pike miss did not skip fist follow-up');
+   if(o.actionsRemaining!==remaining||o.attacksThisTurn!==1)issues.push('Pike miss did not skip fist follow-up');
   }
  }catch(e){issues.push('Pike and Strike probe failed: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
  return issues;
@@ -292,4 +304,95 @@ export function elementalWispPassiveGreenlightIssues(actor:Combatant,ability:Ene
   return issues;
  }
  return undefined;
+}
+
+
+/** Native paid Hide and Sneak from the actual owned creature. The small
+ * test arena supplies a local light and objects, not fabricated creature
+ * statistics, and verifies the existing observer-relative detection owner. */
+export function castShadowStealthGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ if(monsterAbilityRuleKey(ability)!=='slink-in-shadows')return;
+ if(!ownsSlinkInShadows(actor))return ['Unbound Slink in Shadows'];
+ const a={...actor,x:3,y:3,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+ const target={...probePc(a,8,3),vision:'darkvision' as const,perception:0};
+ const crates:GridTile[]=Array.from({length:footprintWidth(a)},(_,i)=>({x:2,y:3+i,terrain:'cover',objectKind:'crate'}));
+ const g=arena(encounter,crates,'dark');
+ const lamp={id:'stealth-probe-light',label:'Lamp',x:0,y:3,brightRadiusFt:30,dimRadiusFt:40};
+ const geometry={...g,strike:{...g.strike,turnOwnerId:a.id,lightSources:[lamp]}};
+ try{
+  const state=[a,target];
+  if(!encounterHideShelter(state,a,geometry.strike)(target).specialShelter)return ['Cast object shadow unavailable'];
+  const hide=dispatchCombatAction(initialCombatantSnapshot(state),hideRequest('slink-hide-probe',a.id),0,geometry,maxRandom);
+  if(hide.route.route!=='resolver'||hide.route.result.status!=='completed'||hide.snapshot.state[0].actionsRemaining!==2||detectionFor(hide.snapshot.state[0].conditions,target.id)!=='hidden')return ['Native Hide did not establish detection'];
+  const sneak=dispatchCombatAction(hide.snapshot,moveRequest('slink-sneak-probe',a.id,'sneak',6,3),hide.snapshot.revision,geometry,maxRandom);
+  if(sneak.route.route!=='resolver'||sneak.route.result.status!=='completed'||sneak.snapshot.state[0].actionsRemaining!==1||sneak.snapshot.state[0].x!==6||detectionFor(sneak.snapshot.state[0].conditions,target.id)!=='undetected')return ['Native Fly-Speed Sneak did not settle detection'];
+  return [];
+ }catch(e){return ['Cast-shadow stealth: '+String(e).slice(0,120)];}
+}
+
+import {spellEffectImmunity} from './spellDisruption';
+import {ordinaryDemoralizeEligible} from './combatDemoralize';
+import {ordinaryFeintAvailable,demoralizeRequest,feintRequest} from './ordinaryTacticalActions';
+import {chooseAstralPounce,astralPounceRequest,ownsAstralPounce} from './astralPounce';
+import {ownedStrikeSaveRider} from './strikeSaveRider';
+import {chooseStealShadow,stealShadowRequest} from './stealShadow';
+
+/** Ordinary early encounter routes already owned by the native registry.
+ * Preserve partial status when a published clause still cannot execute. */
+export function earlyOrdinaryAbilityIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ const sourceKey=monsterAbilityRuleKey(ability);
+ const key=sourceKey==='mutilating-bite'?'loathsome-bite':sourceKey;
+ if(!['swarm-mind','astral-pounce','loathsome-bite','steal-shadow','shadow-spawn'].includes(key))return;
+ const g=arena(encounter),a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,abilityResources:undefined};
+ const t={...probePc(a,2,1),ac:5,saves:{fortitude:-20,reflex:-20,will:-20},skills:{stealth:0,intimidation:10,deception:10}};
+ g.strike.turnOwnerId=a.id;
+ try{
+  if(key==='swarm-mind'){
+   if(!a.immunities?.includes('swarm-mind'))return ['Conditional mental immunity not projected'];
+   const hero={...t,actionsRemaining:3};
+   g.strike.turnOwnerId=hero.id;
+   const control={...a,immunities:a.immunities.filter(i=>i!=='swarm-mind')};
+   if(ordinaryDemoralizeEligible(hero,a)||!ordinaryDemoralizeEligible(hero,control)||ordinaryFeintAvailable([hero,a],hero.id,a.id,g.strike)||!ordinaryFeintAvailable([hero,control],hero.id,control.id,g.strike))return ['Limited mental skill immunity differs'];
+   if(!spellEffectImmunity(a,{id:'swarm-direct',traits:['mental'],targetType:'singleEnemy'}).includes('swarm-mind')||spellEffectImmunity(a,{id:'swarm-area',traits:['mental'],targetType:'aoeBurst'}).includes('swarm-mind'))return ['Mental spell targeting scope differs'];
+   const start=initialCombatantSnapshot([hero,a]);
+   for(const req of [demoralizeRequest('swarm:demoralize',hero.id,a.id),feintRequest('swarm:feint',hero.id,a.id)]){
+    const run=dispatchCombatAction(start,req,0,g,{next:()=>{throw Error('Immune target rolled');}});
+    if(run.snapshot.revision!==0)return ['Immune mental skill action debited a resource'];
+   }
+   // The generic condition/save leaves still require callers to supply
+   // targeting scope; preserve partial classification for those routes.
+   return ['Limited mental spell, Feint and Demoralize immunity verified; unscoped primitive effect callers remain'];
+  }
+  if(key==='astral-pounce'){
+   if(!ownsAstralPounce(a))return ['Exact Astral Pounce source unavailable'];
+   const target={...t,x:5},start=initialCombatantSnapshot([a,target]);
+   const selection=chooseAstralPounce(a,start.state,target,g);
+   if(!selection)return ['No legal native Astral Pounce candidate'];
+   const r=dispatchCombatAction(start,astralPounceRequest('pounce:probe',selection),0,g,maxRandom);
+   if(r.route.route!=='resolver'||r.route.result.status!=='completed'||r.snapshot.state[0].actionsRemaining!==1||r.snapshot.state[0].attacksThisTurn!==1||r.snapshot.state[1].currentHp>=target.currentHp)return ['Native Astral Pounce move/Strike/move did not settle'];
+   return ['Ordinary move/Strike/move verified; hidden-start retention not supported'];
+  }
+  const weapon=a.weapons.find(w=>key==='loathsome-bite'?ownedStrikeSaveRider(a,w)?.name===ability.name:w.id==='x47iDfIE9albveGl');
+  if(!weapon)return ['Exact carrying Strike unavailable'];
+  const preexisting=key==='shadow-spawn'?incrementCumulativeDecay([incrementCumulativeDecay([],shadowEnfeeblementPolicy,0)!],shadowEnfeeblementPolicy,0):undefined;
+  const start=initialCombatantSnapshot([a,preexisting?{...t,conditions:[preexisting]}:t]);
+  let rolls=0;
+  const strike=dispatchCombatAction(start,strikeRequest('early:rider',a.id,t.id,weapon.id),0,g,{next:()=>rolls++===0?.999999:0});
+  if(strike.route.route!=='resolver'||strike.route.result.status!=='completed')return ['Native carrying Strike did not finish'];
+  if(key==='loathsome-bite')return strike.snapshot.state[1].conditions.some(c=>c.name==='Loathsome Bite'&&c.value===1)?[]:['Native failed-save penalty did not settle'];
+  const origin=strike.snapshot.state[0],victim=strike.snapshot.state[1];
+  if(chooseStealShadow(origin,strike.snapshot.state,g.strike)!==victim.id)return ['No native Steal Shadow continuation'];
+  const r=dispatchCombatAction(strike.snapshot,stealShadowRequest('shadow:probe',origin.id,victim.id),strike.snapshot.revision,g,midRandom);
+  if(r.route.route!=='resolver'||r.route.result.status!=='completed'||r.snapshot.state[0].actionsRemaining!==1||!r.snapshot.state[1].conditions.some(c=>c.name==='Enfeebled'&&c.value===(key==='shadow-spawn'?3:1)))return ['Native Steal Shadow did not settle'];
+  if(key==='shadow-spawn'){
+   const spawn=r.snapshot.state.find(c=>c.linkedCombatant?.subjectId===victim.id);
+   if(!spawn||!spawn.conditions.some(c=>c.name==='Clumsy'&&c.value===2)||spawn.abilities?.some(a=>a.name==='Steal Shadow'))return ['Linked Shadow Spawn profile did not settle'];
+   const recovered=reconcileLinkedCombatants(r.snapshot.state.map(c=>c.id===victim.id?{...c,conditions:[]}:c));
+   const dead=reconcileLinkedCombatants(r.snapshot.state.map(c=>c.id===victim.id?{...c,defeated:true,currentHp:0}:c));
+   if(!recovered.find(c=>c.id===spawn.id)?.defeated||!dead.find(c=>c.id===spawn.id)?.abilities?.some(a=>a.name==='Steal Shadow'))return ['Linked Shadow Spawn recovery or autonomy did not settle'];
+   return ['Native spawn, independent combat, recovery and death conversion verified; cross-encounter linked creature persistence not modeled'];
+  }
+  return [];
+
+ }catch(e){return ['Early ordinary action probe failed: '+String(e).slice(0,120)];}
 }

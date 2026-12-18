@@ -739,8 +739,6 @@ const openEncounter = {
       hardness: 5,
       maxHp: 20,
       currentHp: 20,
-      raised: false,
-      broken: false,
     },
     weapons: [makeWeapon({ id: 'sword', attackBonus: 10 })],
   });
@@ -799,8 +797,6 @@ const openEncounter = {
       hardness: 3,
       maxHp: 12,
       currentHp: 12,
-      raised: false,
-      broken: false,
     },
     weapons: [makeWeapon({ id: 'claw', attackBonus: 7 })],
   });
@@ -1338,7 +1334,7 @@ const openEncounter = {
       name: 'Gloom Sniper',
       level: 3,
       intelligenceMod: 2,
-      tactics: 'ranged_kiter',
+      tactics: 'ranged_skirmisher',
       actionsRemaining: 1,
       attacksThisTurn: 2,
       skills: { ...baseSkills, stealth: 14 },
@@ -1610,13 +1606,13 @@ const openEncounter = {
       abilities: [
         {
           name: 'Frost Bolt',
+          description:'Test direct cold effect',
+          type:'aoe',
           actions: 2,
           rangeFt: 30,
           saveType: 'reflex',
-          saveDC: 19,
-          damageDice: 2,
-          damageDie: 6,
-          damageBonus: 0,
+          dc: 19,
+          damageFormula: "2d6",
           damageType: 'cold',
         } as EnemyAbility,
       ],
@@ -1683,7 +1679,10 @@ const openEncounter = {
       skillRanks: { medicine: 2 },
       feats: [
         {
+          id:'battle-medicine',
           name: 'Battle Medicine',
+          summary:'Emergency healing',
+          ruleStatus:'automated',
           level: 1,
           category: 'Skill',
           combatActionKey: 'battle_medicine',

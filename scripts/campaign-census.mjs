@@ -276,13 +276,25 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         const mundane=d=>!d?.material?.type&&!d?.material?.grade&&Object.entries(d?.runes??{}).every(([k,v])=>Array.isArray(v)?!v.length:k==='property'?!v:!v);
         const publishedGreen=q=>{
           if(!enemy.compendiumId||!turn)return false;
+          if(q.domain==='archive-defense'&&q.occurrence.startsWith('archive:resistances:')&&q.detail?.conditional===true)return arr(turn.defenseEvidence).some(p=>p.published&&p.occurrence===q.occurrence&&p.conditionalRow?.type===q.detail.row.type&&p.conditionalRow.value===q.detail.row.value&&JSON.stringify(p.conditionalRow.exceptions)===JSON.stringify(q.detail.row.exceptions)&&JSON.stringify(p.conditionalRow.doubleVs)===JSON.stringify(q.detail.row.doubleVs));
+          if(q.domain==='archive-defense'&&q.occurrence.startsWith('archive:immunities:')&&q.detail?.conditional===false)return arr(turn.defenseEvidence).some(p=>p.published&&p.occurrence.startsWith('immunities:')&&p.type===q.detail.row.type);
+          const weaponGreen=id=>{
+            const i=arr(enemy.weapons).findIndex(w=>w.id===id);
+            return i>=0&&strikeCapability?.get(key(sn,nodeId,enemy.id,i))?.length===0;
+          };
+          if(q.domain==='missing-strike')return evidence.some(p=>['physical-mode','carried-throw'].includes(p.domain)&&q.detail?.itemId===enemy.compendiumId+'/item:'+p.thrownId&&weaponGreen(p.thrownId)&&(p.domain==='carried-throw'||weaponGreen(p.meleeId)));
+          if(q.domain==='source-note'){
+            const matches=root.requirements.filter(r=>r.domain==='strike'&&q.name==='Review additional damage/effects on '+r.name+'.');
+            return matches.length===1&&strikeGreen(matches[0])&&evidence.some(p=>p.domain==='secondary-damage'&&p.weaponId===matches[0].detail.id);
+          }
           if(q.domain==='senses')return evidence.some(p=>p.domain==='senses'&&p.occurrence===q.occurrence&&p.type===q.name);
           if(q.domain==='movement'||q.domain==='archive-movement'){const sp=q.domain==='movement'?q.detail:q.detail?.speed;return evidence.some(p=>p.domain==='movement'&&p.type===sp?.type&&p.value===sp?.value);}
           if(q.domain==='strike-rider'){const [,i]=q.occurrence.split(':');const s=strikeAt(i);return !!s&&strikeGreen(s)&&arr(arr(enemy.weapons)[Number(i)]?.attackEffects).includes(q.name);}
           if(q.domain==='archive-rule'){const id=String(q.detail?.itemId??'').replace('/item:','/');return abilityRows.some(r=>r.status==='automated'&&r.foundryAction?.id===id);}
+          if(q.domain==='archive-inventory'&&mundane(q.detail)&&evidence.some(p=>p.domain==='carried-throw'&&q.detail?.itemId===enemy.compendiumId+'/item:'+p.itemId&&q.detail.quantity===p.quantity&&weaponGreen(p.thrownId)))return true;
           if(q.domain==='archive-inventory'&&mundane(q.detail)&&arr(q.detail?.quantity===undefined?[1]:[q.detail.quantity]).every(n=>n>=1)){
             if(q.detail.type==='armor')return executed.includes('statblock')&&!arr(turn.statblock).length;
-            if(q.detail.type==='weapon')return arr(enemy.weapons).some((w,i)=>w.name.toLowerCase()===q.name.toLowerCase()&&strikeAt(i)&&strikeGreen(strikeAt(i)));
+            if(q.detail.type==='weapon')return evidence.some(p=>p.domain==='physical-mode'&&q.detail.itemId===enemy.compendiumId+'/item:'+p.itemId&&q.detail.quantity===p.quantity&&weaponGreen(p.meleeId)&&weaponGreen(p.thrownId))||arr(enemy.weapons).some((w,i)=>w.name.toLowerCase()===q.name.toLowerCase()&&strikeAt(i)&&strikeGreen(strikeAt(i)));
           }
           return false;
         };
