@@ -46,8 +46,8 @@ export function reviewedBlessAuraMembers():{definition:ReviewedAuraDefinition;bi
  return {definition,bindings};
 }
 /** The owned remaster Bless entry, admitted to the native paid aura cast only
- * when its published shape matches the pinned review exactly. Counteracting
- * Bane is not admitted (counteractPolicy none). */
+ * when its published shape matches the pinned review exactly. Its original cast DC can
+ * be used by an opposing spell; actively counteracting Bane is not yet admitted. */
 export function publishedBlessPaidAuraCast(spell:SpellEntry):ReviewedPaidAuraCast|undefined{
  const r=blessAuraSourceReview;
  if(spell.publishedSpellSourceId!==r.spell.id||spell.name!=='Bless'||spell.sourceBook!=='Pathfinder Player Core'||spell.rank!==r.rank||spell.actions!==r.actions||

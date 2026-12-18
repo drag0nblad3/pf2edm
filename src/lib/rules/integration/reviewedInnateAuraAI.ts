@@ -1,3 +1,5 @@
+import {opposingAuraTarget} from './reviewedOpposingAura';
+import {projectBattlefieldTiles} from './battlefieldObjects';
 import type {Combatant} from '../../../types/pf2e';
 import type {GroundGeometry} from './groundMovement';
 import type {ReviewedAuraEncounter} from './reviewedAuraTransactions';
@@ -24,6 +26,9 @@ export function chooseInnateAuraAction(actor:Combatant,value:ReviewedAuraEncount
  }
  if(actor.actionsRemaining<2||abilityResourceIssue(actor.abilityResources,actor.id,key,frequency,{encounterId:g.encounter.id,round:clock.round,nowSeconds:clock.nowSeconds}))return;
  const selection={actorId:actor.id,optionKey:key,rank:review.spell.rank,actionCost:2 as const};
+ const tiles=projectBattlefieldTiles(g.encounter,value.snapshot.receipts,value.snapshot.state,g.tileMap);
+ const opposing=review.counteractPolicy==='opposing-bless'&&value.authority.applications.find(e=>opposingAuraTarget(value,actor,e.application.groupId,review.definition.radiusFt,tiles));
+ if(opposing)return {kind:'cast' as const,selection,review,counteractGroupId:opposing.application.groupId};
  const app=reviewedPaidAuraApplication({requestId:'ai:aura-preview:'+actor.id,selection,review,castRound:clock.round,castSeconds:clock.nowSeconds});
  const groups=registerEffectGroup(value.authority.groups,{id:app.groupId,ownerId:actor.id,sourceId:app.definition.occurrence.source.id,duration:{kind:'elapsed',expiresAtSeconds:clock.nowSeconds+review.durationSeconds},members:[auraAnchor(app)]});
  if(auraSaveCandidates(value.snapshot.state,g.encounter,g.tileMap,groups,app,clock.nowSeconds).length)return {kind:'cast' as const,selection,review};

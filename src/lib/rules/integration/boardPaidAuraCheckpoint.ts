@@ -1,3 +1,4 @@
+import {counteractedAuraGroups} from './reviewedOpposingAura';
 import type {Combatant,CombatEncounterData,SpellEntry} from '../../../types/pf2e';
 import type {RuleSnapshot} from '../core/transactions';
 import {projectBattlefieldTiles} from './battlefieldObjects';
@@ -25,6 +26,7 @@ function reviewFor(state:readonly Combatant[],actorId:string,optionKey:string){
 /** Rebuild the paid aura census the checkpoint decoder demands from the
  * committed cast and Sustain receipts still active at the board clock. */
 export function boardPaidAuraCensus(snapshot:RuleSnapshot<Combatant[]>,round:number,nowSeconds:number):PaidAuraCheckpointAuthority{
+ const ended=counteractedAuraGroups(snapshot);
  const active:{cast:ReviewedAuraCastProof;growths:PaidAuraGrowthProof[]}[]=[];
  for(const receipt of snapshot.receipts){
   if(receipt.request.actionId!==CAST||receipt.status!=='completed')continue;
@@ -34,8 +36,8 @@ export function boardPaidAuraCensus(snapshot:RuleSnapshot<Combatant[]>,round:num
   if(!review)throw Error('Paid aura cast has no current source review');
   const groupId=String(activation.data.groupId),owner=snapshot.state.find(a=>a.id===receipt.request.actorId);
   const lifecycle=snapshot.receipts.flatMap(r=>r.changes.filter(x=>x.type==='aura.lifecycle'&&x.data.groupId===groupId).map(x=>({r,x})));
-  if(!owner||owner.defeated||Number(activation.data.castSeconds)+review.durationSeconds<=nowSeconds||lifecycle.some(l=>l.x.data.kind==='dismiss'))continue;
-  active.push({cast:{requestId:receipt.request.id,selection:{actorId:receipt.request.actorId,optionKey:c.optionKey,rank:Number(c.rank),actionCost:Number(c.cost) as 1|2|3},castRound:Number(activation.data.castRound),castSeconds:Number(activation.data.castSeconds),review,...(review.definition.saveGate?{saveResults:decodeAuraSaveResults(activation.data.saveResults)}:{})},
+  if(ended.has(groupId)||!owner||owner.defeated||Number(activation.data.castSeconds)+review.durationSeconds<=nowSeconds||lifecycle.some(l=>l.x.data.kind==='dismiss'))continue;
+  active.push({cast:{requestId:receipt.request.id,selection:{actorId:receipt.request.actorId,optionKey:c.optionKey,rank:Number(c.rank),actionCost:Number(c.cost) as 1|2|3},castRound:Number(activation.data.castRound),castSeconds:Number(activation.data.castSeconds),review,...(activation.data.castDC===undefined?{}:{castDC:Number(activation.data.castDC)}),...(review.definition.saveGate?{saveResults:decodeAuraSaveResults(activation.data.saveResults)}:{})},
    growths:lifecycle.map(l=>({requestId:l.r.request.id,round:Number(l.x.data.round),nowSeconds:Number(l.x.data.nowSeconds),...(review.definition.saveGate?{saveResults:decodeAuraSaveResults(l.x.data.saveResults)}:{})}))});
  }
  return {kind:'paid-aura-census',nowSeconds,round,active};

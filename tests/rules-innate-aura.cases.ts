@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import {createInitialCampaignState} from '../src/data/campaigns/starstone/initialState';
 import {initializeCombatants} from '../src/lib/combatEngine';
-import type {Combatant} from '../src/types/pf2e';
+import {publishedBlessPaidAuraCast,blessAuraSourceReview} from '../src/lib/rules/integration/reviewedBlessSource';
+import {buildCastOptions} from '../src/lib/spellcasting';
+import type {Combatant,SpellEntry} from '../src/types/pf2e';
 import {ownedInnateAura} from '../src/lib/rules/integration/reviewedInnateAura';
 import {chooseInnateAuraAction} from '../src/lib/rules/integration/reviewedInnateAuraAI';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
@@ -24,6 +26,40 @@ export function verifyInnateAura(){
   const first=target('a-failure',2),second=target('b-success',3),far=target('c-far',5),ally=target('d-ally',2,'enemy');
   const tileMap=new Map(),g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,nowSeconds:6,turnOwnerId:caster.id}};
   const start={snapshot:initialCombatantSnapshot([caster,first,second,far,ally]),authority:{groups:[],applications:[],nowSeconds:6}};
+  // A real source-reviewed Bless is paid before the enemy takes its turn.
+  const bless:SpellEntry={id:'fixture:bless',publishedSpellSourceId:blessAuraSourceReview.spell.id,name:'Bless',sourceBook:'Pathfinder Player Core',rank:1,actions:2,tradition:'divine',targetType:'emanation',rangeFt:0,areaRadiusFt:15,description:'Bless',ruleStatus:'automated',traits:['aura','concentrate','manipulate','mental']};
+  const blessReview=publishedBlessPaidAuraCast(bless)!;assert.ok(blessReview);
+  const priest:Combatant={...first,spellcasters:[{name:'Fixture cleric',tradition:'divine',castingType:'spontaneous',ability:'wis',attackBonus:7,spellDC:17,slotsMax:{1:1},slotsUsed:{},spells:[bless]}]};
+  const priestStart={...start,snapshot:initialCombatantSnapshot([caster,priest,second,far,ally])};
+  const option=buildCastOptions(priest)[0];assert.ok(option?.usable);
+  const blessCast=executeReviewedPaidAuraCast(priestStart,0,'bless',{actorId:priest.id,optionKey:option.key,rank:1,actionCost:2},publishedBlessPaidAuraCast(option.spell)!,{...g,strike:{...g.strike,turnOwnerId:priest.id}},{next:()=>{throw Error('Unexpected die');}});
+  assert.equal(blessCast.status,'completed','reason' in blessCast?blessCast.reason:'');
+  const blessing=blessCast.value.authority.groups[0];
+  assert.equal(blessCast.value.snapshot.receipts[0].changes[1].data.castDC,17);
+  const counter=chooseInnateAuraAction(caster,blessCast.value,g);
+  assert.equal(counter?.kind,'cast');
+  if(counter?.kind!=='cast')throw Error('Expected counteract choice');
+  assert.equal(counter.counteractGroupId,blessing.id);
+  const farCaster={...caster,x:10};
+  const farState={...blessCast.value,snapshot:{...blessCast.value.snapshot,state:blessCast.value.snapshot.state.map(a=>a.id===caster.id?farCaster:a)}};
+  assert.equal(executeReviewedPaidAuraCast(farState,1,'out-of-range',counter.selection,counter.review,g,{next:()=>{throw Error('Unexpected roll');}},blessing.id).status,'rejected');
+  assert.equal(farState.snapshot.state[0].actionsRemaining,3);
+  for(const [natural,success] of [[.999,true],[0,false]] as const){
+   let checks=0;
+   const result=executeReviewedPaidAuraCast(blessCast.value,1,'counteract',counter.selection,counter.review,g,{next:()=>{checks++;return natural;}},blessing.id);
+   assert.equal(result.status,'completed','reason' in result?result.reason:'');
+   assert.equal(checks,1);
+   assert.equal(result.value.snapshot.state[0].actionsRemaining,1);
+   assert.equal(result.value.authority.groups.length,success?0:1);
+   assert.equal(result.value.snapshot.receipts[1].changes[1].data.counteracted,success);
+   assert.equal(result.value.snapshot.state.find(a=>a.id===second.id)?.compiledEffects?.modifiers[0]?.member.value,success?undefined:1);
+   assert.deepEqual(restoredBoardPaidAuras(result.value.snapshot,encounter,1,6),result.value.authority);
+   assert.equal(executeReviewedPaidAuraCast(result.value,1,'counteract',counter.selection,counter.review,g,{next:()=>{throw Error('Unexpected reroll');}},blessing.id).status,'replayed');
+   assert.equal(chooseInnateAuraAction({...result.value.snapshot.state[0],actionsRemaining:3},result.value,g),undefined);
+   const forged=structuredClone(result.value.snapshot);
+   (forged.receipts[1].changes[1].data as {counteracted:boolean}).counteracted=!success;
+   assert.throws(()=>restoredBoardPaidAuras(forged,encounter,1,6),/opposing aura check outcome/);
+  }
   const chosen=chooseInnateAuraAction(caster,start,g);
   assert.equal(chosen?.kind,'cast');
   if(chosen?.kind!=='cast')throw Error('Expected cast');
