@@ -54,6 +54,7 @@ import { runningReloadDefinition } from './runningReload';
 import { quickDrawDefinition,quickShotDefinition,brandishingDrawDefinition } from './quickDraw';
 import {reloadingStrikeDefinition} from './reloadingStrike';
 import {openingMoveDefinitions,openingMoveProfile} from './gunslingerOpeningMove';
+import {TAP_INTO_BLOOD,tapIntoBloodDefinition} from './sorcererTapIntoBlood';
 import {thrallActionDefinitions} from './thrallCommands';
 import {exemplarSparkDefinitions} from './exemplarSpark';
 import { equipmentActionDefinitions } from './equipmentActions';
@@ -118,8 +119,8 @@ export const STAND = 'basic:stand';
 export const KIP_UP = 'feat:kip-up';
 export const kipUpSource={id:'feats:gBSPbQRXdagZTUwY',kind:'feat',name:'Kip Up'} as const;
 export const STEP='basic:step', STRIDE='basic:stride', FLY='basic:fly', SWIM='basic:swim', CRAWL='basic:crawl', TUMBLE='basic:tumble', CLIMB='basic:climb', SNEAK='basic:sneak', LEAP='basic:leap', QUICK_JUMP='activity:quick-jump';
-export const movementMode=(id:string):BoardMoveMode=>openingMoveProfile(id)?.mode??(id===STEP?'step':id===FLY?'fly':id===SWIM?'swim':id===CRAWL?'crawl':id===TUMBLE?'tumble':id===CLIMB?'climb':id===SNEAK?'sneak':id===LEAP?'leap':id===QUICK_JUMP?'quick_jump':id===LONG_JUMP_LEAP?'long_jump':'stride');
-export const movementActionIds=[STEP,STRIDE,FLY,SWIM,CRAWL,TUMBLE,CLIMB,SNEAK,LEAP,QUICK_JUMP,...openingMoveDefinitions.map(d=>d.id)] as readonly string[];
+export const movementMode=(id:string):BoardMoveMode=>openingMoveProfile(id)?.mode??(id===STEP||id===TAP_INTO_BLOOD?'step':id===FLY?'fly':id===SWIM?'swim':id===CRAWL?'crawl':id===TUMBLE?'tumble':id===CLIMB?'climb':id===SNEAK?'sneak':id===LEAP?'leap':id===QUICK_JUMP?'quick_jump':id===LONG_JUMP_LEAP?'long_jump':'stride');
+export const movementActionIds=[STEP,STRIDE,FLY,SWIM,CRAWL,TUMBLE,CLIMB,SNEAK,LEAP,QUICK_JUMP,TAP_INTO_BLOOD,...openingMoveDefinitions.map(d=>d.id)] as readonly string[];
 export const source = { id: RAISE_SHIELD, kind: 'basic', name: 'Raise a Shield' } as const;
 const definition: ActionDefinition = {
   id: RAISE_SHIELD, source, automation: 'automated', traits: { action: [] },
@@ -266,6 +267,7 @@ registry.registerAction(overdriveDefinition);
 registry.registerAction(tauntDefinition);
 registry.registerAction(explodeDefinition);
 for(const definition of openingMoveDefinitions)registry.registerAction(definition);
+registry.registerAction(tapIntoBloodDefinition);
 for(const definition of thrallActionDefinitions)registry.registerAction(definition);
 for(const definition of exemplarSparkDefinitions)registry.registerAction(definition);
 for(const definition of commanderTacticDefinitions)registry.registerAction(definition);

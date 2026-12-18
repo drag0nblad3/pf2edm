@@ -12,6 +12,8 @@ import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/in
 import {initialCombatantSnapshot,dispatchCombatAction,previewBasicAction,anointAllyRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {compiledEffectSpellRequest,compiledAllocatedSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {withBloodMagic} from '../src/lib/rules/integration/compiledSpellRequests';
+import {TAP_INTO_BLOOD,tapIntoBloodStepFt,tapIntoBloodTradition} from '../src/lib/rules/integration/sorcererTapIntoBlood';
+import {planSocialCheck} from '../src/lib/rules/integration/nativeSocialChecks';
 import { speedEncounter } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
 
 // Bloodline grants occupy a real repertoire entry, not an additional slot.
@@ -222,4 +224,39 @@ console.log('Blood Magic: authoritative spell kind, explicit choice, save outcom
  assert.deepEqual([push(.975).x,push(.975).y],[5,3],'successful save: not moved');
  assert.deepEqual(defaultBloodMove(snap.state,origin.id,foe.id,{id:'propelling-move',label:'',recipient:'target',selectors:[],value:0,movement:'move-target'},strike),{vector:[1,0]});
  console.log('Propelling Sorcery: free chosen Step, save-gated 5-foot target move, board defaults.');
+}
+
+// Tap into Blood (PC2): needs a live blood magic effect on the sorcerer.
+// Occult Steps up to 10 feet; primal Demoralizes with Nature.
+{
+ const make=(subclassName:string)=>{
+  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',1),subclassName,selectedFeats:[]});
+  const base=initializeCombatants([sheet],speedEncounter,[]).find(c=>c.side==='pc')!;
+  const feat={id:'tap-into-blood',name:'Tap into Blood',level:1,category:'Class'} as unknown as NonNullable<typeof base.feats>[number];
+  return {...base,x:3,y:3,feats:[...(base.feats??[]),feat]};
+ };
+ const blooded=<T extends {id:string}>(c:T)=>({...c,compiledEffects:{groups:[{id:'blood',ownerId:c.id,sourceId:'sorcerer:blood-magic:'+c.id,duration:{kind:'origin-start-or-elapsed',rounds:1,seconds:6},members:[]}],modifiers:[],conditions:[]}} as unknown as T);
+ const occult=make('Aberrant (Occult)');
+ const foe={...occult,id:'tap-foe',name:'Foe',side:'enemy' as const,x:8,y:8,feats:[],spellcasters:[],focusSpells:[],compiledEffects:undefined,languages:['Common'],traits:['humanoid']};
+ const strike={encounter:{...speedEncounter,gridWidth:12,gridHeight:12},tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:occult.id};
+ const geometry={encounter:strike.encounter,tileMap:new Map(),strike};
+ const tap=(id:string,actorId:string)=>({id,actorId,actionId:TAP_INTO_BLOOD,targetIds:[],choices:{x:5,y:3}});
+ assert.equal(tapIntoBloodStepFt(occult),undefined,'no blood magic effect, no Tap into Blood');
+ const idle=initialCombatantSnapshot([occult,foe]);
+ const refused=previewBasicAction(idle,tap('tap-idle',occult.id),geometry);
+ assert.ok(refused.route!=='resolver'||!refused.result.allowed);
+ const ready=initialCombatantSnapshot([blooded(occult),foe]);
+ assert.equal(tapIntoBloodStepFt(ready.state[0]),10);
+ const moved=dispatchCombatAction(ready,tap('tap-step',occult.id),0,geometry,{next:()=>.5});
+ assert.equal(moved.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(moved.snapshot.receipts.at(-1)).slice(-1500));
+ assert.deepEqual([moved.snapshot.state[0].x,moved.snapshot.state[0].y],[5,3],'occult: Step 10 feet');
+ assert.equal(moved.snapshot.state[0].actionsRemaining,occult.actionsRemaining-1);
+ const primal=blooded(make('Fey (Primal)'));
+ assert.equal(tapIntoBloodTradition(primal),'primal');
+ assert.equal(tapIntoBloodStepFt(primal),undefined,'primal has no Step option');
+ const near={...foe,x:4,y:3};
+ const plan=planSocialCheck([primal,near],primal,near,'demoralize',{tapIntoBlood:true},{...strike,turnOwnerId:primal.id});
+ assert.equal(plan?.skill,'nature','primal: Demoralize using Nature');
+ assert.equal(planSocialCheck([occult,near],blooded(occult),near,'demoralize',{tapIntoBlood:true},strike),undefined,'only the primal option');
+ console.log('Tap into Blood: blood magic requirement, occult 10-foot Step, primal Nature Demoralize.');
 }
