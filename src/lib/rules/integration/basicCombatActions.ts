@@ -8,7 +8,7 @@ export {weaponParryRequest} from './weaponParryAction';
 import {GOBLIN_SONG, CATFOLK_DANCE, GRASPING_REACH, SCAMPER, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest} from './ancestryActions';
 import { SUDDEN_CHARGE, BEAST_CHARGE,type ChargeSelection } from './suddenCharge';
 import { RUNNING_RELOAD } from './runningReload';
-import { QUICK_DRAW,QUICK_SHOT } from './quickDraw';
+import { QUICK_DRAW,QUICK_SHOT,BRANDISHING_DRAW } from './quickDraw';
 import {type EquipmentActionId, type EquipmentSelection} from './equipmentActions';
 import { IMPROVED_GRAB } from './strikeFollowupDefinitions';
 export {resuscitateRequest} from './nativeResuscitate';
@@ -161,6 +161,10 @@ export function equipmentRequest(id:string,actorId:string,actionId:EquipmentActi
 
 export function quickDrawRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:QUICK_DRAW,targetIds:[targetId],choices:{weaponId}};
+}
+
+export function brandishingDrawRequest(id:string,actorId:string,targetId:string,weaponId:string,finisher?:string):ActionRequest{
+ return {id,actorId,actionId:BRANDISHING_DRAW,targetIds:[targetId],choices:{weaponId,...(finisher?{finisher}:{})}};
 }
 
 export function quickShotRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{

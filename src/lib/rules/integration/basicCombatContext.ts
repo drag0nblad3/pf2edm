@@ -42,7 +42,7 @@ import {SUPLEX} from './wrestlerSuplex';
 import {SCOUTS_CHARGE} from './scoutsCharge';
 import {SUDDEN_CHARGE,BEAST_CHARGE} from './suddenCharge';
 import {RUNNING_RELOAD} from './runningReload';
-import {QUICK_DRAW,QUICK_SHOT} from './quickDraw';
+import {QUICK_DRAW,QUICK_SHOT,BRANDISHING_DRAW} from './quickDraw';
 import {RELOADING_STRIKE} from './reloadingStrike';
 import {SHIFT_IMMANENCE, NO_SCAR, MOMENT_UNENDING, CAPTIVATING_CHARM, CRASH_AGAINST_ME, exemplarSparkIssue} from './exemplarSpark';
 import {LIGHTNING_SWAP, equipmentActionIds} from './equipmentActions';
@@ -98,7 +98,8 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       facts['trait.affectedByMAP']=true;
       facts['trait.onOwnTurn']=state.some(c=>c.id===r.actorId&&c.id===geometry?.strike?.turnOwnerId);
     }
-    if((d.id==='basic:feint'||d.id==='basic:demoralize')&&r.choices?.social!==undefined)facts['social.choice']=r.choices.social;
+    if((d.id==='basic:feint'||d.id==='basic:demoralize'||d.id==='feat:enjoy-the-show')&&r.choices?.social!==undefined)facts['social.choice']=r.choices.social;
+    if((d.id==='basic:aid'||d.id==='feat:one-for-all')&&r.choices?.aidAssurance!==undefined)facts['aid.assurance']=r.choices.aidAssurance;
     if(ordinaryAthleticsIds.includes(d.id)){
       facts['athletics.assured']=r.choices?.assured===true;
       if(r.choices?.weaponId!==undefined)facts['athletics.weaponId']=r.choices.weaponId;
@@ -214,7 +215,8 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(r.choices?.mode==='step'||r.choices?.mode==='stride')facts['activity.mode']=r.choices.mode;
       if(typeof r.choices?.x==='number'&&typeof r.choices?.y==='number'){facts['activity.x']=r.choices.x;facts['activity.y']=r.choices.y;}
     }
-    if((d.id===QUICK_DRAW||d.id===QUICK_SHOT||d.id===RELOADING_STRIKE)&&typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+    if((d.id===QUICK_DRAW||d.id===QUICK_SHOT||d.id===BRANDISHING_DRAW||d.id===RELOADING_STRIKE)&&typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
+    if(d.id===BRANDISHING_DRAW&&typeof r.choices?.finisher==='string')facts['activity.finisher']=r.choices.finisher;
     if(d.id===RELOADING_STRIKE&&typeof r.choices?.reloadId==='string')facts['activity.reloadId']=r.choices.reloadId;
     if(d.id===LIGHTNING_SWAP){
        if(Array.isArray(r.choices?.weaponIds)&&r.choices.weaponIds.every(id=>typeof id==='string'))facts['swap.weaponIds']=r.choices.weaponIds;

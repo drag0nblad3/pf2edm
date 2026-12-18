@@ -21,6 +21,7 @@ import {wornDailyOptions,wornDailyIssue,wornDailyRequest} from '../lib/rules/int
 import {conditionInteractChoices,conditionInteractRequest,conditionInteractLabel} from '../lib/rules/integration/conditionInteractRecovery';
 import { AID_ASSURANCE_SKILLS } from '../lib/rules/integration/boardCheckActions';
 import {ownsOverextendingFeint} from '../lib/rules/integration/feintAttackEffects';
+import {enjoyTheShowRequest,oneForAllRequest,ownsEnjoyTheShow,ownsOneForAll} from '../lib/rules/integration/ordinaryTacticalActions';
 import {
   EyeOff,
   Heart,
@@ -133,6 +134,8 @@ export function CombatBoardTacticsTab({context}: {context:TacticalBoardViewConte
                                   { key: 'feint', label: 'Feint (1◆)', needsEnemy: true, secret: false, onClick: () => handleTacticalSkill('feint') },
                                   ...(ownsOverextendingFeint(activeCombatant)?[{key:'overextending_feint' as const,label:(activeCombatant.feats?.some(f=>f.name.trim().toLowerCase()==='goading feint')?'Goading Feint':'Overextending Feint')+' (1◆)',needsEnemy:true,secret:false,onClick:()=>handleTacticalSkill('feint',undefined,true)}]:[]),
                                   { key: 'aid', label: 'Aid Ally (1◆)', needsEnemy: false, secret: false, onClick: () => handleTacticalSkill('aid') },
+                                  ...(ownsEnjoyTheShow(activeCombatant)?[{key:'enjoy_the_show' as const,label:'Enjoy the Show (1◆)',needsEnemy:true,secret:false,onClick:()=>{if(selectedTarget)dispatchBoardTransaction(enjoyTheShowRequest('board:enjoy-the-show:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id),boardStrikeGeometry());}}]:[]),
+                                  ...(ownsOneForAll(activeCombatant)?[{key:'one_for_all' as const,label:'One for All (1◆)',needsEnemy:false,secret:false,onClick:()=>{if(selectedTarget&&selectedTarget.side===activeCombatant.side&&selectedTarget.id!==activeCombatant.id)dispatchBoardTransaction(oneForAllRequest('board:one-for-all:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id),boardStrikeGeometry());}}]:[]),
                                   { key: 'take_cover', label: 'Take Cover (1◆)', needsEnemy: false, secret: false, onClick: () => handleTacticalSkill('take_cover') },
                                   ...(hasCondition(activeCombatant, 'Grabbed') ||
                                   hasCondition(activeCombatant, 'Restrained') ||

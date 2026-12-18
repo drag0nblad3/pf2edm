@@ -26,7 +26,8 @@ const isSwashbuckler=(a:Combatant)=>a.side==='pc'&&a.className?.trim().toLowerCa
 
 export function finisherIssue(a:Combatant,t:Combatant,w:WeaponAttack,actionId:string,mode:string,turnOwnerId:string|undefined):string|undefined{
  if(!finisherIds.includes(actionId))return;
- if(mode!=='ordinary'||turnOwnerId!==a.id)return 'Finishers are your own actions on your turn';
+ // A subordinate finisher only arises from Brandishing Draw (draw, then a finisher).
+ if(mode!=='ordinary'&&mode!=='subordinate'||turnOwnerId!==a.id)return 'Finishers are your own actions on your turn';
  if(!isSwashbuckler(a)||!hasCondition(a,'Panache'))return 'Finishers require panache';
  if(!preciseStrikeWeaponEligible(a,w,creatureDistanceFt(a,t)))return 'Finishers need a weapon that deals Precise Strike damage';
  if(actionId===UNBALANCING_FINISHER&&(w.isRanged||!acquiredClassFeat(a,'swashbuckler','unbalancing finisher',2)))return 'Unbalancing Finisher requires the feat and a melee Strike';

@@ -257,7 +257,7 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  }
  if(change.type==='strike.prepared-aid'){
    if(typeof d.helpedId!=='string')throw Error('Invalid Aid recipient');
-   let outcome;
+   let outcome,bravado;
    if(d.targetId!==undefined){
      const helped=state.find(c=>c.id===d.helpedId),target=state.find(c=>c.id===d.targetId);
      const natural=d.natural;
@@ -265,8 +265,9 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
      const plan=planPreparedAid(state,helped,()=>natural);
      if(!plan||plan.aider.id!==change.entityId)throw Error('Invalid Aid source');
      outcome={degree:plan.degree,task:{targetId:target.id,action:'strike'}};
+     bravado=plan.bravado?plan.degree:undefined;
    }
-   const next=settlePreparedAid(state,d.helpedId,change.entityId,undefined,outcome);
+   const next=settlePreparedAid(state,d.helpedId,change.entityId,undefined,outcome,bravado);
    if(!next)throw Error('Prepared Aid unavailable');
    return next;
  }

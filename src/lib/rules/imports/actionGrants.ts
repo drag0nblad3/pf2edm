@@ -13,6 +13,7 @@ const bindings=[
  {id:'activity:sudden-charge',names:['Sudden Charge']},
  {id:'activity:quick-draw',names:['Quick Draw']},
  {id:'activity:quick-shot',names:['Quick Shot']},
+ {id:'activity:brandishing-draw',names:['Brandishing Draw']},
  {id:'activity:running-reload',names:['Running Reload']},
  {id:'activity:double-slice',names:['Double Slice']},
  {id:'activity:flurry-of-blows',names:['Flurry of Blows']},

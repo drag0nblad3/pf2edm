@@ -15,7 +15,7 @@ import {isPrototypeConstruct} from '../lib/rules/integration/constructCompanion'
 import {commanderBannerFearModifiers} from '../lib/rules/integration/commanderBannerAura';
 import {executeBoardShove} from './executeBoardShove';
 import {ordinaryAthleticsAvailable,ordinaryAthleticsRequest} from '../lib/rules/integration/ordinaryAthleticsActions';
-import {demoralizeRequest,feintRequest,ordinaryDemoralizeAvailable,ordinaryFeintAvailable} from '../lib/rules/integration/ordinaryTacticalActions';
+import {demoralizeRequest,feintRequest,ordinaryDemoralizeAvailable,ordinaryFeintAvailable,ordinaryPrepareAidAvailable,prepareAidRequest} from '../lib/rules/integration/ordinaryTacticalActions';
 import {planSocialCheck} from '../lib/rules/integration/nativeSocialChecks';
 import {athleticsTargetSizeAllowed,heldByGrappler,tripOutcome,settleOrdinaryGrapple} from '../lib/rules/combat/athleticsManeuvers';
 import {skillActionContributions} from '../lib/rules/combat/skillActionContributions';
@@ -254,6 +254,15 @@ export function executeLegacyBoardSkill(ports:Ports,
         pushLog({ actorName: activeCombatant.name, side: 'pc', action: 'Aid', detail: 'No standing ally available to Aid.' });
         return;
       }
+      // Preparing to Aid settles through the native action (30-foot ally,
+      // reaction available, optional Assurance skill).
+      {
+        const geometry=boardStrikeGeometry();
+        if(ordinaryPrepareAidAvailable(storedCombatants,activeCombatant.id,chosenAlly.id,geometry.strike)){
+          dispatchBoardTransaction(prepareAidRequest('board:aid:'+(++pilotSequence.current),activeCombatant.id,chosenAlly.id,assuranceSkill),geometry);
+          return;
+        }
+      }
       spendActions(activeCombatant.id, 1);
       setCombatants((prev) => prev.map((c) => (c.id === activeCombatant.id ? { ...c, preparedAidForId: chosenAlly.id, preparedAidAssuranceSkill:assuranceSkill } : c)));
       spawnFloat(chosenAlly.x, chosenAlly.y, 'AID READY', 'condition');
@@ -279,8 +288,7 @@ export function executeLegacyBoardSkill(ports:Ports,
     }
 
     // Feint and Demoralize settle through the shared native action (modifiers,
-    // Hero Point/luck window, outcomes). The board path below remains only
-    // for a prepared Aid reaction, which the native plan declines.
+    // prepared Aid, Hero Point/luck window, outcomes).
     if(kind==='feint'||kind==='demoralize'){
       const geometry=boardStrikeGeometry();
       const choice={...(choosePerformance?{performance:true as const}:{}),...(assuranceSkill?{assured:true as const}:{}),...(overextend?{overextend:true as const}:{})};
