@@ -1,4 +1,5 @@
 import {propertyRuneCriticalConditions} from './propertyRuneRiders';
+import {flashyDodgePanacheChange} from './swashbucklerReactions';
 import {GORILLA_POUND,settleMonkPrelude} from './monkSkillPrelude';
 import {monkStrikeIds,monkStrikeAvailable,monkStrikeExtraDice,monkStrikeDamageWeapon,WOLF_DRAG,TIGER_SLASH_PUSH} from './monkStrikeActions';
 import {stumblingSwingOffGuard} from './stumblingStance';
@@ -230,7 +231,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(findPreparedAider(state,a)&& (mode!=='ordinary'||actionId!==STRIKE||geometry.reviewedAuras))return ['Aid window not migrated'];
  const damageWindows=geometry.defensiveWindows&&(mode==='ordinary'||mode==='subordinate'&&individualDamageWindow);
  if(phaseFamiliarCandidate(state,t.id)&&!damageWindows)return ['Phase Familiar reaction window not migrated'];
- if(t.side==='pc'&&canOfferReaction(t)&&((hasCondition(t,'Magic Shield')&&(!damageWindows||magicShieldHardnessFor(t)===undefined))||(!geometry.defensiveWindows&&(hasActionGrant(t,'reaction:nimble-dodge')||hasActionGrant(t,'reaction:shield-block')||ownsAncestryFeat(
+ if(t.side==='pc'&&canOfferReaction(t)&&((hasCondition(t,'Magic Shield')&&(!damageWindows||magicShieldHardnessFor(t)===undefined))||(!geometry.defensiveWindows&&(hasActionGrant(t,'reaction:nimble-dodge')||hasActionGrant(t,'reaction:flashy-dodge')||hasActionGrant(t,'reaction:shield-block')||ownsAncestryFeat(
    t,
    'kobold',
    'Cringe'
@@ -262,7 +263,7 @@ export {snapshotStrikeDamageContributions,projectStrikeBeforeRoll} from './strik
 export type {StrikeDamageContributions,StrikeBeforeRollInput} from './strikeContributions';
 export interface PendingStrikeCheck {
  circumstanceAC?:number;
- attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;fortune:boolean;heroPoints:number;
+ attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;fortune:boolean;heroPoints:number;
  /** Serializable action-local degree directives, reused after AC changes or rerolls. */
  degreeAdjustments?:readonly DegreeAdjustment[];
  combination?:boolean;
@@ -280,7 +281,7 @@ export function resolvePilotStrike(
   weaponId:string,
   geometry:StrikeGeometry,
   random:RandomSource,
-  options:{combination?:boolean;dodge?:boolean;fanBlock?:boolean;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
+  options:{combination?:boolean;dodge?:boolean;fanBlock?:boolean;flashyDodge?:boolean;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
 ){
 
  const mode=instance.mode;
@@ -389,7 +390,7 @@ export function resolvePilotStrike(
    ranged:weapon.isRanged,
    ignoreLesserCover:aim,
    activityOffGuard:mode==='subordinate'&&options.activityOffGuard===true||stumblingSwingOffGuard(attacker,targetId,weapon),
-   extraCircumstanceAC:options.fanBlock?2:options.dodge?scopedModifierValue(target,'nimble-dodge'):0,
+   extraCircumstanceAC:options.fanBlock||options.flashyDodge?2:options.dodge?scopedModifierValue(target,'nimble-dodge'):0,
    extraModifiers:[...defensiveProjected.modifiers,...(defended?armedBonuses:[]),...classFeatMovementReactionDefense(target,mode==='reaction'&&options.movementReaction===true),...blessedSwiftnessReactionDefense(
      target,
      attacker,
@@ -420,6 +421,7 @@ export function resolvePilotStrike(
    offGuard:acInfo.isOffGuard,
    dodge:!!options.dodge,
    ...(options.fanBlock?{fanBlock:true}:{}),
+   ...(options.flashyDodge?{flashyDodge:true}:{}),
    fortune:check.mode!=='normal'||check.fortuneCancelled,
    heroPoints:attacker.heroPoints,
    ...(options.nonlethal===undefined?{}:{nonlethal:options.nonlethal}),
@@ -463,6 +465,8 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  const splash=strikeSplashProjection(state,attacker,target,weapon,check.degree,geometry);
  const splashFollowup:StrikeSplashFollowup|undefined=splash?.recipients.length?{weaponId,primaryId:targetId,recipientIds:splash.recipients}:undefined;
   if(instance.actionId===COMBAT_ASSESSMENT)append('strike.assessment',attacker.id,{targetId,bonus:hit?(check.degree==='criticalSuccess'?2:0):-1});
+ // Flashy Dodge: a miss (failure or critical failure) grants temporary panache.
+ if(plan.flashyDodge&&!hit){const c=flashyDodgePanacheChange(instance.id+':flashy-dodge-panache',targetId,geometry.turnOwnerId);working=applyStrikeChange(working,c,undefined,undefined,geometry);changes.push(c);}
  if(instance.actionId===EXACTING_STRIKE&&check.degree!=='failure')append('strike.debit',attacker.id,{cost:0,map:1,kind:'ordinary'});
  const historyTurn=weaponTurnId(attacker,geometry.turnOwnerId,geometry.round);
  if(historyTurn)append('strike.attempt',attacker.id,{turnId:historyTurn,weaponId,targetId,outcome:check.degree});
