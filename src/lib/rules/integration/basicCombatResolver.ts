@@ -46,6 +46,7 @@ import {commanderTacticIds,commanderPrepared,commanderTacticBannerReady,createCo
 import {CLEAN_PENALTY,cleanPenaltyEligible,createPenaltyRecoveryHandler} from './compiledPenaltyInteract';
 import {RECOVER_CONDITION_INTERACT,conditionInteractEligible,createConditionInteractHandler} from './conditionInteractRecovery';
 import {createOrdinaryAthleticsHandler,ordinaryAthleticsIds} from './ordinaryAthleticsActions';
+import {createOrdinaryTacticalHandler} from './ordinaryTacticalActions';
 import {createRadialFollowupHandler} from './radialStrikeFollowup';
 import {planFirstActionExpiry} from '../effects/firstActionCondition';
 import {GUARDIAN_TAUNT,guardianTauntReady} from './guardianTaunt';
@@ -255,6 +256,7 @@ if(geometry?.strike){
  localEffects.register(createAbilitySpendHandler(id=>registry.action(id),resourceSpendEligible,{encounterId:geometry.strike.encounter.id,round:geometry.strike.round},geometry.strike.turnOwnerId));
  localEffects.register(createPackSeekHandler(geometry.strike));
  localEffects.register(createOrdinaryAthleticsHandler(geometry.strike));
+ localEffects.register(createOrdinaryTacticalHandler(geometry.strike));
  localEffects.register(createEnemyRetchHandler(geometry.strike));
  localEffects.register(createStrikeFollowupHandler(geometry.strike));
  localEffects.register(createPoisonToothHandler(geometry.strike));

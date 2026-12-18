@@ -38,6 +38,15 @@ import {
   nativeEnemyDecisionRequest,
   registerNativeEnemyThirdActionRequest,
 } from '../src/lib/rules/integration/enemyDecisionRequest';
+import {
+  dispatchCombatAction,
+  initialCombatantSnapshot,
+} from '../src/lib/rules/integration/basicCombatActions';
+import { mutate } from '../src/lib/rules/integration/basicCombatState';
+import type { GroundGeometry } from '../src/lib/rules/integration/groundMovement';
+import { applyChanges } from '../src/lib/rules/core/transactions';
+import { hasCondition } from '../src/lib/rules/combat/conditionState';
+import { isOffGuardAgainst } from '../src/lib/rules/combat/defensiveGeometry';
 import type { Combatant, CombatEncounterData, EnemyAbility, GridTile, WeaponAttack } from '../src/types/pf2e';
 import type { TransactionReceipt } from '../src/lib/rules/core/transactions';
 
@@ -810,13 +819,18 @@ const openEncounter = {
   assert.notEqual(mindlessThird.type, 'raise-shield', 'mindless creatures do not use sapient shield-raising third-action plans');
 }
 
-// 11. EXTENSIBLE THIRD-ACTION HOOKS: pending extension points stay inactive; registered native hooks plug into 3-action ordering
+// 11. EXTENSIBLE THIRD-ACTION HOOKS: all 14 builtin hooks are live + custom hook/request registration restores cleanly
 {
   const allHooks = listEnemyThirdActionHooks({ includeUnimplemented: true });
   const implementedHooks = listEnemyThirdActionHooks({ includeUnimplemented: false });
-  assert.ok(implementedHooks.some((h) => h.kind === 'raise-shield'), 'builtin raise-shield hook is live');
-  assert.ok(implementedHooks.some((h) => h.kind === 'step'), 'builtin step hook is live');
-  for (const plannedKind of [
+  assert.equal(
+    allHooks.length,
+    implementedHooks.length,
+    'all registered built-in third-action hooks are implemented with no pending stubs left',
+  );
+  for (const liveKind of [
+    'raise-shield',
+    'step',
     'demoralize',
     'feint',
     'take-cover',
@@ -830,48 +844,55 @@ const openEncounter = {
     'recall-knowledge',
     'battle-medicine',
   ] as const) {
-    const slot = allHooks.find((h) => h.kind === plannedKind);
-    assert.ok(slot, `planned third-action hook slot exists for ${plannedKind}`);
-    assert.equal(slot?.implemented, false, `unfinished hook ${plannedKind} stays disabled until native handler lands`);
+    const slot = implementedHooks.find((h) => h.kind === liveKind);
+    assert.ok(slot, `live third-action hook is registered for ${liveKind}`);
+    assert.equal(slot?.implemented, true, `hook ${liveKind} is live`);
+    if (liveKind !== 'step') {
+      assert.equal(
+        hasNativeEnemyThirdActionRequest(liveKind),
+        true,
+        `universal native ActionRequest builder is registered for ${liveKind}`,
+      );
+    }
   }
 
-  // Plugging in a future universal native setup hook (e.g. Demoralize) automatically orders it BEFORE Strikes
+  // Custom hook & request overrides still plug in cleanly and restore prior hooks on unregister
   const unregisterHook = registerEnemyThirdActionHook({
-    id: 'test:demoralize',
-    kind: 'demoralize',
+    id: 'test:custom-setup',
+    kind: 'custom',
     role: 'setup',
     implemented: true,
     minTier: 'baseline_sapient',
     isEligible: (ctx) => ctx.actionsLeft >= 1,
     propose: (ctx) => [
       {
-        hookId: 'test:demoralize',
-        kind: 'demoralize',
+        hookId: 'test:custom-setup',
+        kind: 'custom',
         role: 'setup',
         decision: {
           type: 'third-action',
           targetId: ctx.nearestPc.id,
-          thirdActionHookId: 'test:demoralize',
-          thirdAction: { kind: 'demoralize', hookId: 'test:demoralize' },
+          thirdActionHookId: 'test:custom-setup',
+          thirdAction: { kind: 'custom', hookId: 'test:custom-setup' },
         },
         cost: 1,
-        immediateScore: 16,
+        immediateScore: 22,
         appliesDebuffToId: ctx.nearestPc.id,
         preStrikeSynergyBonus: 7,
       },
     ],
   });
-  const unregisterReq = registerNativeEnemyThirdActionRequest('demoralize', (id, actor, d) => ({
+  const unregisterReq = registerNativeEnemyThirdActionRequest('custom', (id, actor, d) => ({
     id,
     actorId: actor.id,
-    actionId: 'skill:demoralize',
+    actionId: 'basic:demoralize',
     targetIds: d.targetId ? [d.targetId] : [],
   }));
 
   try {
-    assert.equal(hasNativeEnemyThirdActionRequest('demoralize'), true);
+    assert.equal(hasNativeEnemyThirdActionRequest('custom'), true);
     const pc = makeActor('pc-hook-target', 5, 5, 'pc');
-    const intimidator = makeActor('e-intimidator', 6, 5, 'enemy', {
+    const customActor = makeActor('e-custom-hook', 6, 5, 'enemy', {
       name: 'Bandit Enforcer',
       intelligenceMod: 2,
       actionsRemaining: 3,
@@ -879,8 +900,8 @@ const openEncounter = {
       weapons: [makeWeapon({ id: 'mace', attackBonus: 10 })],
     });
     const decision = decideEnemyAction(
-      intimidator,
-      [pc, intimidator],
+      customActor,
+      [pc, customActor],
       openEncounter,
       new Map(),
       1,
@@ -888,18 +909,18 @@ const openEncounter = {
       [],
       undefined,
       () => 0,
-      createEnemyBattleMemory([pc, intimidator]),
+      createEnemyBattleMemory([pc, customActor]),
     );
-    assert.equal(decision.type, 'third-action', 'registered setup third-action hook opens the 3-action sequence before Striking');
-    assert.equal(decision.thirdAction?.kind, 'demoralize');
-    const req = nativeEnemyDecisionRequest('req-demoralize-1', intimidator, decision);
-    assert.equal(req?.actionId, 'skill:demoralize', 'third-action decision resolves through registered universal native request builder');
+    assert.equal(decision.type, 'third-action', 'custom setup hook opens the 3-action sequence before Striking');
+    assert.equal(decision.thirdAction?.kind, 'custom');
+    const req = nativeEnemyDecisionRequest('req-custom-1', customActor, decision);
+    assert.equal(req?.actionId, 'basic:demoralize', 'third-action decision resolves through registered native request builder');
     assert.deepEqual(req?.targetIds, [pc.id]);
   } finally {
     unregisterHook();
     unregisterReq();
   }
-  assert.equal(hasNativeEnemyThirdActionRequest('demoralize'), false, 'unregister cleans up native request hook');
+  assert.equal(hasNativeEnemyThirdActionRequest('custom'), false, 'unregister cleans up custom native request hook');
 }
 
 // 12. TEAM-PLACED HAZARD AWARENESS: defenders know their own encounter traps from Round 1 without revealing them to PCs
@@ -1118,4 +1139,592 @@ const openEncounter = {
   );
 }
 
-console.log('Enemy intelligence-scaled tactics, 3-action planning, third-action hooks, team hazards, and command morale passed.');
+// 14. END-TO-END UNIVERSAL NATIVE RESOLUTION FOR ALL 10 NEW THIRD ACTIONS
+{
+  const makeGeometry = (
+    turnOwnerId: string,
+    tileMap: Map<string, GridTile> = new Map(),
+    round = 1,
+  ): GroundGeometry => ({
+    encounter: openEncounter,
+    tileMap,
+    strike: {
+      encounter: openEncounter,
+      tileMap,
+      round,
+      turnOwnerId,
+      lightSources: [],
+      darknessZones: [],
+      nowSeconds: 0,
+    },
+  });
+
+  const baseSkills = {
+    acrobatics: 4,
+    arcana: 4,
+    athletics: 4,
+    crafting: 4,
+    deception: 4,
+    diplomacy: 4,
+    intimidation: 4,
+    medicine: 4,
+    nature: 4,
+    occultism: 4,
+    performance: 4,
+    religion: 4,
+    society: 4,
+    stealth: 4,
+    survival: 4,
+    thievery: 4,
+  };
+
+  const makeRichActor = (
+    id: string,
+    x: number,
+    y: number,
+    side: Combatant['side'],
+    extra: Partial<Combatant> = {},
+  ): Combatant =>
+    makeActor(id, x, y, side, {
+      perception: 7,
+      saves: { fortitude: 6, reflex: 6, will: 6 },
+      skills: { ...baseSkills, ...(extra.skills ?? {}) },
+      ...extra,
+    });
+
+  const runAndReplay = (
+    combatants: Combatant[],
+    req: NonNullable<ReturnType<typeof nativeEnemyDecisionRequest>>,
+    geom: GroundGeometry,
+    rollValue: number,
+  ) => {
+    const snap = initialCombatantSnapshot(combatants);
+    const out = dispatchCombatAction(snap, req, 0, geom, { next: () => rollValue });
+    assert.equal(out.route.route, 'resolver', `${req.actionId} routes through universal resolver`);
+    if (out.route.route !== 'resolver') throw Error('Expected resolver route');
+    assert.equal(out.route.result.status, 'completed', `${req.actionId} completes cleanly through ActionResolver`);
+    const replayed = out.snapshot.receipts.reduce(
+      (state, r) =>
+        applyChanges(
+          state,
+          r.changes,
+          (s, ch) => mutate(s, ch, undefined, geom.strike, geom.tileMap, geom.encounter),
+          new Set(),
+        ),
+      snap.state,
+    );
+    assert.deepEqual(replayed, out.snapshot.state, `${req.actionId} replays deterministically`);
+    return out.snapshot;
+  };
+
+  // 14a. Demoralize (planner opener + universal native ActionResolver + deterministic replay)
+  {
+    const pc = makeRichActor('pc-dem', 5, 5, 'pc', {
+      saves: { fortitude: 7, reflex: 6, will: 5 },
+      languages: ['Common'],
+    });
+    const brute = makeRichActor('e-dem', 6, 5, 'enemy', {
+      name: 'Intimidating Enforcer',
+      level: 3,
+      intelligenceMod: 1,
+      languages: ['Common'],
+      skills: { ...baseSkills, intimidation: 12 },
+      weapons: [makeWeapon({ id: 'mace', attackBonus: 10 })],
+    });
+    const geom = makeGeometry(brute.id);
+    const decision = decideEnemyAction(
+      brute,
+      [pc, brute],
+      openEncounter,
+      geom.tileMap,
+      1,
+      [],
+      [],
+      geom,
+      () => 0,
+      createEnemyBattleMemory([pc, brute]),
+    );
+    assert.equal(decision.type, 'third-action', 'intimidating enemy opens with Demoralize before Striking');
+    assert.equal(decision.thirdAction?.kind, 'demoralize');
+    const req = nativeEnemyDecisionRequest('req-dem-live', brute, decision)!;
+    assert.equal(req.actionId, 'basic:demoralize');
+    const after = runAndReplay([pc, brute], req, geom, 0.75);
+    const pcAfter = after.state.find((c) => c.id === pc.id)!;
+    const bruteAfter = after.state.find((c) => c.id === brute.id)!;
+    assert.equal(hasCondition(pcAfter, 'Frightened'), true, 'Demoralize applies Frightened');
+    assert.equal(bruteAfter.actionsRemaining, 2, 'Demoralize debits 1 action');
+    assert.ok(bruteAfter.demoralizedTargetIds?.includes(pc.id), 'Demoralize records temporary immunity');
+  }
+
+  // 14b. Feint (tactical rogue opens with Feint before melee Strikes + resolver + replay)
+  {
+    const pc = makeRichActor('pc-feint', 5, 5, 'pc', { perception: 6 });
+    const duelist = makeRichActor('e-feint', 6, 5, 'enemy', {
+      name: 'Shadow Duelist',
+      level: 3,
+      intelligenceMod: 2,
+      skills: { ...baseSkills, deception: 13 },
+      weapons: [makeWeapon({ id: 'rapier', attackBonus: 11 })],
+    });
+    const geom = makeGeometry(duelist.id);
+    const decision = decideEnemyAction(
+      duelist,
+      [pc, duelist],
+      openEncounter,
+      geom.tileMap,
+      1,
+      [],
+      [],
+      geom,
+      () => 0,
+      createEnemyBattleMemory([pc, duelist]),
+    );
+    assert.equal(decision.type, 'third-action', 'deceptive duelist opens with Feint');
+    assert.equal(decision.thirdAction?.kind, 'feint');
+    const req = nativeEnemyDecisionRequest('req-feint-live', duelist, decision)!;
+    assert.equal(req.actionId, 'basic:feint');
+    const after = runAndReplay([pc, duelist], req, geom, 0.7);
+    const pcAfter = after.state.find((c) => c.id === pc.id)!;
+    const duelistAfter = after.state.find((c) => c.id === duelist.id)!;
+    assert.equal(isOffGuardAgainst(pcAfter, duelistAfter, after.state, true).offGuard, true, 'Feint makes target Off-Guard against melee attacks');
+  }
+
+  // 14c. Take Cover (3rd action behind cover tile + resolver + replay)
+  {
+    const coverMap = new Map<string, GridTile>([
+      ['7,5', { x: 7, y: 5, terrain: 'cover' } as GridTile],
+    ]);
+    const archerPc = makeRichActor('pc-cov', 4, 5, 'pc', {
+      weapons: [makeWeapon({ id: 'bow', isRanged: true, rangeIncrementFt: 60 })],
+    });
+    const crossbowman = makeRichActor('e-cov', 8, 5, 'enemy', {
+      name: 'Crossbow Sentry',
+      level: 2,
+      intelligenceMod: 1,
+      actionsRemaining: 1,
+      attacksThisTurn: 2,
+      weapons: [makeWeapon({ id: 'xbow', isRanged: true, rangeIncrementFt: 60, attackBonus: 8 })],
+    });
+    const geom = makeGeometry(crossbowman.id, coverMap);
+    const decision = decideEnemyAction(
+      crossbowman,
+      [archerPc, crossbowman],
+      openEncounter,
+      coverMap,
+      1,
+      [],
+      [],
+      geom,
+      () => 0,
+      createEnemyBattleMemory([archerPc, crossbowman], coverMap),
+    );
+    assert.equal(decision.type, 'third-action', 'ranged sentry in cover Takes Cover on 3rd action');
+    assert.equal(decision.thirdAction?.kind, 'take-cover');
+    const req = nativeEnemyDecisionRequest('req-cover-live', crossbowman, decision)!;
+    assert.equal(req.actionId, 'basic:take-cover');
+    const after = runAndReplay([archerPc, crossbowman], req, geom, 0.5);
+    const enemyAfter = after.state.find((c) => c.id === crossbowman.id)!;
+    assert.equal(hasCondition(enemyAfter, 'Taking Cover'), true, 'Take Cover applies Taking Cover condition');
+    assert.equal(enemyAfter.actionsRemaining, 0, 'Take Cover debits 1 action');
+  }
+
+  // 14d. Hide (tactical stealthy skirmisher behind cover on 3rd action + secret check + replay)
+  {
+    const coverMap = new Map<string, GridTile>([
+      ['7,5', { x: 7, y: 5, terrain: 'cover' } as GridTile],
+    ]);
+    const pc = makeRichActor('pc-hide', 4, 5, 'pc', { perception: 6 });
+    const sniper = makeRichActor('e-hide', 8, 5, 'enemy', {
+      name: 'Gloom Sniper',
+      level: 3,
+      intelligenceMod: 2,
+      tactics: 'ranged_kiter',
+      actionsRemaining: 1,
+      attacksThisTurn: 2,
+      skills: { ...baseSkills, stealth: 14 },
+      conditions: [{ name: 'Taking Cover' }],
+      weapons: [makeWeapon({ id: 'shortbow', isRanged: true, rangeIncrementFt: 60, attackBonus: 10 })],
+    });
+    const geom = makeGeometry(sniper.id, coverMap);
+    const decision = decideEnemyAction(
+      sniper,
+      [pc, sniper],
+      openEncounter,
+      coverMap,
+      1,
+      [],
+      [],
+      geom,
+      () => 0,
+      createEnemyBattleMemory([pc, sniper], coverMap),
+    );
+    assert.equal(decision.type, 'third-action', 'stealthy sniper in cover Hides on 3rd action');
+    assert.equal(decision.thirdAction?.kind, 'hide');
+    const req = nativeEnemyDecisionRequest('req-hide-live', sniper, decision)!;
+    assert.equal(req.actionId, 'basic:hide');
+    const after = runAndReplay([pc, sniper], req, geom, 0.7);
+    const sniperAfter = after.state.find((c) => c.id === sniper.id)!;
+    assert.ok(sniperAfter.conditions.some((c) => c.name === 'Hidden' && c.vsId === pc.id), 'Hide makes enemy Hidden from observer');
+  }
+
+  // 14e. Seek (hidden PC within 15 ft -> planner selects seek -> native PACK_SEEK reveals PC)
+  {
+    const hiddenPc = makeRichActor('pc-seek', 5, 5, 'pc', {
+      skills: { ...baseSkills, stealth: 6 },
+      conditions: [{ name: 'Hidden', vsId: 'e-seek' }],
+    });
+    const watcher = makeRichActor('e-seek', 7, 5, 'enemy', {
+      name: 'Keen Watchman',
+      level: 2,
+      intelligenceMod: 1,
+      perception: 12,
+      actionsRemaining: 3,
+      weapons: [makeWeapon({ id: 'halberd', attackBonus: 9 })],
+    });
+    const geom = makeGeometry(watcher.id);
+    const decision = decideEnemyAction(
+      watcher,
+      [hiddenPc, watcher],
+      openEncounter,
+      geom.tileMap,
+      1,
+      [],
+      [],
+      geom,
+      () => 0,
+      createEnemyBattleMemory([hiddenPc, watcher]),
+    );
+    assert.ok(
+      (decision.type === 'third-action' && decision.thirdAction?.kind === 'seek') || decision.type === 'pack-seek',
+      'enemy facing hidden PC chooses Seek',
+    );
+    const req = nativeEnemyDecisionRequest('req-seek-live', watcher, decision)!;
+    assert.equal(req.actionId, 'creature:pack-animal-seek');
+    const after = runAndReplay([hiddenPc, watcher], req, geom, 0.8);
+    const pcAfter = after.state.find((c) => c.id === hiddenPc.id)!;
+    assert.equal(pcAfter.conditions.some((c) => c.name === 'Hidden' && c.vsId === watcher.id), false, 'Seek reveals Hidden PC to observer');
+  }
+
+  // 14f. Aid (tactical subordinate on 3rd action prepares to Aid higher-level captain + replay)
+  {
+    const pc = makeRichActor('pc-aid', 5, 5, 'pc');
+    const captain = makeRichActor('e-aid-boss', 6, 5, 'enemy', {
+      name: 'Iron Captain',
+      level: 5,
+      intelligenceMod: 2,
+      weapons: [makeWeapon({ id: 'greatsword', attackBonus: 14 })],
+    });
+    const spotter = makeRichActor('e-aid-helper', 6, 6, 'enemy', {
+      name: 'Tactical Spotter',
+      level: 2,
+      intelligenceMod: 2,
+      actionsRemaining: 1,
+      attacksThisTurn: 2,
+      reactionAvailable: true,
+      weapons: [makeWeapon({ id: 'dagger', attackBonus: 8 })],
+    });
+    const geom = makeGeometry(spotter.id);
+    const decision = decideEnemyAction(
+      spotter,
+      [pc, captain, spotter],
+      openEncounter,
+      geom.tileMap,
+      1,
+      [],
+      [],
+      geom,
+      () => 0,
+      createEnemyBattleMemory([pc, captain, spotter]),
+    );
+    assert.equal(decision.type, 'third-action', 'tactical spotter uses 3rd action to Aid captain');
+    assert.equal(decision.thirdAction?.kind, 'aid');
+    assert.equal(decision.targetId, captain.id);
+    const req = nativeEnemyDecisionRequest('req-aid-live', spotter, decision)!;
+    assert.equal(req.actionId, 'basic:aid');
+    const after = runAndReplay([pc, captain, spotter], req, geom, 0.5);
+    const spotterAfter = after.state.find((c) => c.id === spotter.id)!;
+    assert.equal(spotterAfter.preparedAidForId, captain.id, 'Prepare to Aid stores preparedAidForId');
+  }
+
+  // 14g. Trip (athletics brawler opens with Trip before allied/own Strikes + MAP + Prone + replay)
+  {
+    const pc = makeRichActor('pc-trip', 5, 5, 'pc', { saves: { fortitude: 6, reflex: 5, will: 6 } });
+    const ally = makeRichActor('e-trip-ally', 5, 6, 'enemy', { name: 'Pack Ally', level: 2, intelligenceMod: 0 });
+    const brawler = makeRichActor('e-trip', 6, 5, 'enemy', {
+      name: 'Brawler',
+      level: 3,
+      intelligenceMod: 1,
+      skills: { ...baseSkills, athletics: 13 },
+      weapons: [makeWeapon({ id: 'club', attackBonus: 10 })],
+    });
+    const geom = makeGeometry(brawler.id);
+    const decision = decideEnemyAction(
+      brawler,
+      [pc, ally, brawler],
+      openEncounter,
+      geom.tileMap,
+      1,
+      [],
+      [],
+      geom,
+      () => 0,
+      createEnemyBattleMemory([pc, ally, brawler]),
+    );
+    assert.equal(decision.type, 'third-action', 'athletics brawler opens with Trip');
+    assert.equal(decision.thirdAction?.kind, 'trip');
+    const req = nativeEnemyDecisionRequest('req-trip-live', brawler, decision)!;
+    assert.equal(req.actionId, 'basic:trip');
+    const after = runAndReplay([pc, ally, brawler], req, geom, 0.5);
+    const pcAfter = after.state.find((c) => c.id === pc.id)!;
+    const brawlerAfter = after.state.find((c) => c.id === brawler.id)!;
+    assert.equal(hasCondition(pcAfter, 'Prone'), true, 'Trip knocks PC Prone');
+    assert.equal(brawlerAfter.attacksThisTurn, 1, 'Trip advances MAP');
+  }
+
+  // 14h. Shove into known team hazard (planner exploits trap + universal basic:shove pushes PC into hazard + replay)
+  {
+    const trapMap = new Map<string, GridTile>([
+      ['4,5', { x: 4, y: 5, terrain: 'hazard', hazardKind: 'trap', hazardName: 'Spike Pit' } as GridTile],
+    ]);
+    const pc = makeRichActor('pc-shove', 5, 5, 'pc', { saves: { fortitude: 5, reflex: 6, will: 6 } });
+    const shover = makeRichActor('e-shove', 6, 5, 'enemy', {
+      name: 'Pit Guard',
+      level: 3,
+      intelligenceMod: 2,
+      skills: { ...baseSkills, athletics: 12 },
+      weapons: [makeWeapon({ id: 'pike', attackBonus: 10 })],
+    });
+    const geom = makeGeometry(shover.id, trapMap);
+    const decision = decideEnemyAction(
+      shover,
+      [pc, shover],
+      openEncounter,
+      trapMap,
+      1,
+      [],
+      [],
+      geom,
+      () => 0,
+      createEnemyBattleMemory([pc, shover], trapMap, false),
+    );
+    assert.equal(decision.type, 'third-action', 'sapient guard chooses Shove when a known team hazard sits behind the PC');
+    assert.equal(decision.thirdAction?.kind, 'shove');
+    const req = nativeEnemyDecisionRequest('req-shove-live', shover, decision)!;
+    assert.equal(req.actionId, 'basic:shove');
+    const after = runAndReplay([pc, shover], req, geom, 0.55);
+    const pcAfter = after.state.find((c) => c.id === pc.id)!;
+    assert.equal(pcAfter.x, 4, 'Shove pushes PC onto the hazard tile at x=4');
+    assert.equal(pcAfter.y, 5);
+  }
+
+  // 14i. Grapple (athletics brute locks down witnessed healer + Grabbed + replay)
+  {
+    const healerPc = makeRichActor('pc-grap', 5, 5, 'pc', {
+      saves: { fortitude: 5, reflex: 6, will: 8 },
+      weapons: [makeWeapon({ id: 'staff', name: 'Healing Staff' })],
+    });
+    const grappler = makeRichActor('e-grap', 6, 5, 'enemy', {
+      name: 'Iron Wrestler',
+      level: 3,
+      intelligenceMod: 1,
+      skills: { ...baseSkills, athletics: 13 },
+      weapons: [makeWeapon({ id: 'fist', attackBonus: 10 })],
+    });
+    let mem = createEnemyBattleMemory([healerPc, grappler]);
+    mem = recordPublicCombatObservation(mem, { kind: 'healing_seen', actorId: healerPc.id }, [healerPc, grappler]);
+    const geom = makeGeometry(grappler.id);
+    const decision = decideEnemyAction(
+      grappler,
+      [healerPc, grappler],
+      openEncounter,
+      geom.tileMap,
+      1,
+      [],
+      [],
+      geom,
+      () => 0,
+      mem,
+    );
+    assert.equal(decision.type, 'third-action', 'grappler locks down witnessed healer with Grapple');
+    assert.equal(decision.thirdAction?.kind, 'grapple');
+    const req = nativeEnemyDecisionRequest('req-grapple-live', grappler, decision)!;
+    assert.equal(req.actionId, 'basic:grapple');
+    const after = runAndReplay([healerPc, grappler], req, geom, 0.5);
+    const pcAfter = after.state.find((c) => c.id === healerPc.id)!;
+    assert.equal(hasCondition(pcAfter, 'Grabbed'), true, 'Grapple applies Grabbed condition');
+  }
+
+  // 14j. Disarm (tactical weapon master disarms witnessed Reactive Strike sword fighter + Disarmed + replay)
+  {
+    const fighterPc = makeRichActor('pc-disarm', 5, 5, 'pc', {
+      saves: { fortitude: 9, reflex: 5, will: 6 },
+      weapons: [makeWeapon({ id: 'bastard-sword', name: 'Bastard Sword', traits: [] })],
+    });
+    const master = makeRichActor('e-disarm', 6, 5, 'enemy', {
+      name: 'Blade Disarmer',
+      level: 3,
+      intelligenceMod: 2,
+      skills: { ...baseSkills, athletics: 14 },
+      weapons: [makeWeapon({ id: 'whip', name: 'War Flail', attackBonus: 10, traits: ['disarm'] })],
+    });
+    let mem = createEnemyBattleMemory([fighterPc, master]);
+    mem = recordPublicCombatObservation(
+      mem,
+      { kind: 'reaction_triggered', actorId: fighterPc.id, reactionType: 'reactive_strike', reachFt: 5 },
+      [fighterPc, master],
+    );
+    const geom = makeGeometry(master.id);
+    const decision = decideEnemyAction(
+      master,
+      [fighterPc, master],
+      openEncounter,
+      geom.tileMap,
+      1,
+      [],
+      [],
+      geom,
+      () => 0,
+      mem,
+    );
+    assert.equal(decision.type, 'third-action', 'tactical weapon master chooses Disarm');
+    assert.equal(decision.thirdAction?.kind, 'disarm');
+    const req = nativeEnemyDecisionRequest('req-disarm-live', master, decision)!;
+    assert.equal(req.actionId, 'basic:disarm');
+    const after = runAndReplay([fighterPc, master], req, geom, 0.5);
+    const pcAfter = after.state.find((c) => c.id === fighterPc.id)!;
+    assert.equal(hasCondition(pcAfter, 'Disarmed'), true, 'Disarm applies Disarmed condition');
+  }
+
+  // 14k. Recall Knowledge (zero sheet-peeking on failure; observer-only reveal into battle memory on success/crit)
+  {
+    const pc = makeRichActor('pc-rk', 5, 5, 'pc', {
+      level: 3,
+      saves: { fortitude: 11, reflex: 9, will: 4 },
+      weaknesses: [{ type: 'cold', value: 5 }],
+    });
+    const scholar = makeRichActor('e-rk', 8, 5, 'enemy', {
+      name: 'Arcane Tactician',
+      level: 3,
+      intelligenceMod: 3,
+      skills: { ...baseSkills, arcana: 12 },
+      abilities: [
+        {
+          name: 'Frost Bolt',
+          actions: 2,
+          rangeFt: 30,
+          saveType: 'reflex',
+          saveDC: 19,
+          damageDice: 2,
+          damageDie: 6,
+          damageBonus: 0,
+          damageType: 'cold',
+        } as EnemyAbility,
+      ],
+      weapons: [makeWeapon({ id: 'staff', attackBonus: 7 })],
+    });
+    const bystander = makeRichActor('e-rk-ally', 9, 5, 'enemy', { name: 'Unbriefed Ally', level: 2, intelligenceMod: 1 });
+    const geom = makeGeometry(scholar.id);
+    const decision = decideEnemyAction(
+      scholar,
+      [pc, scholar, bystander],
+      openEncounter,
+      geom.tileMap,
+      1,
+      [],
+      [],
+      geom,
+      () => 0,
+      createEnemyBattleMemory([pc, scholar, bystander]),
+    );
+    assert.equal(decision.type, 'third-action', 'tactical scholar opens with Recall Knowledge on unstudied PC');
+    assert.equal(decision.thirdAction?.kind, 'recall-knowledge');
+    const req = nativeEnemyDecisionRequest('req-rk-live', scholar, decision)!;
+    assert.equal(req.actionId, 'basic:recall-knowledge');
+
+    // Failure reveals NOTHING (zero sheet-peeking)
+    const failAfter = runAndReplay([pc, scholar, bystander], req, geom, 0.0);
+    const memAfterFail = syncEnemyMemoryFromReceipts(
+      createEnemyBattleMemory([pc, scholar, bystander]),
+      failAfter.receipts,
+      failAfter.state,
+    );
+    const factsAfterFail = getEffectiveFactsForEnemy(memAfterFail, scholar.id, pc);
+    assert.deepEqual(factsAfterFail.saveOutcomes, {}, 'failed Recall Knowledge leaks zero save info');
+    assert.deepEqual(factsAfterFail.damageResponses, {}, 'failed Recall Knowledge leaks zero damage weakness info');
+
+    // Critical success reveals weak save + weakness ONLY to the recalling enemy
+    const critAfter = runAndReplay([pc, scholar, bystander], req, geom, 0.99);
+    const memAfterCrit = syncEnemyMemoryFromReceipts(
+      createEnemyBattleMemory([pc, scholar, bystander]),
+      critAfter.receipts,
+      critAfter.state,
+    );
+    const scholarFacts = getEffectiveFactsForEnemy(memAfterCrit, scholar.id, pc);
+    const bystanderFacts = getEffectiveFactsForEnemy(memAfterCrit, bystander.id, pc);
+    assert.ok(scholarFacts.saveOutcomes.will, 'crit Recall Knowledge reveals weakest save (will) to recalling scholar');
+    assert.equal(scholarFacts.damageResponses.cold, 'weak', 'crit Recall Knowledge reveals cold weakness to recalling scholar');
+    assert.deepEqual(bystanderFacts.saveOutcomes, {}, 'unbriefed ally does not telepathically learn Recall Knowledge facts');
+  }
+
+  // 14l. Battle Medicine (enemy field medic heals adjacent injured captain through universal native skill:battle-medicine)
+  {
+    const pc = makeRichActor('pc-bm', 3, 5, 'pc');
+    const woundedCaptain = makeRichActor('e-bm-boss', 6, 5, 'enemy', {
+      name: 'Wounded Captain',
+      level: 4,
+      maxHp: 60,
+      currentHp: 18,
+    });
+    const fieldMedic = makeRichActor('e-bm-medic', 7, 5, 'enemy', {
+      name: 'Field Chirurgeon',
+      level: 3,
+      intelligenceMod: 2,
+      skills: { ...baseSkills, medicine: 12 },
+      skillRanks: { medicine: 2 },
+      feats: [
+        {
+          name: 'Battle Medicine',
+          level: 1,
+          category: 'Skill',
+          combatActionKey: 'battle_medicine',
+          publishedFeatSourceId: 'feats:wYerMk6F1RZb0Fwt',
+        },
+      ],
+      carriedItems: [
+        {
+          id: 'kit-healer-1',
+          name: "Healer's Toolkit",
+          hands: 1,
+          drawAllowed: true,
+          toolkit: { kind: 'healing', sourceId: 'equip:healers-toolkit', bonus: 0, worn: true, nativeBaseVerified: false },
+        },
+      ],
+      weapons: [makeWeapon({ id: 'dagger', attackBonus: 8 })],
+    });
+    const geom = makeGeometry(fieldMedic.id);
+    const decision = decideEnemyAction(
+      fieldMedic,
+      [pc, woundedCaptain, fieldMedic],
+      openEncounter,
+      geom.tileMap,
+      1,
+      [],
+      [],
+      geom,
+      () => 0,
+      createEnemyBattleMemory([pc, woundedCaptain, fieldMedic]),
+    );
+    assert.equal(decision.type, 'third-action', 'enemy medic prioritizes Battle Medicine on critically wounded captain');
+    assert.equal(decision.thirdAction?.kind, 'battle-medicine');
+    assert.equal(decision.targetId, woundedCaptain.id);
+    const req = nativeEnemyDecisionRequest('req-bm-live', fieldMedic, decision)!;
+    assert.equal(req.actionId, 'skill:battle-medicine');
+    const after = runAndReplay([pc, woundedCaptain, fieldMedic], req, geom, 0.7);
+    const captainAfter = after.state.find((c) => c.id === woundedCaptain.id)!;
+    const medicAfter = after.state.find((c) => c.id === fieldMedic.id)!;
+    assert.ok(captainAfter.currentHp > woundedCaptain.currentHp, 'Battle Medicine restores HP to wounded enemy captain');
+    assert.equal(medicAfter.actionsRemaining, 2, 'Battle Medicine debits 1 action');
+  }
+}
+
+console.log('Enemy intelligence-scaled tactics, 3-action planning, all 12 universal third actions, team hazards, and command morale passed.');

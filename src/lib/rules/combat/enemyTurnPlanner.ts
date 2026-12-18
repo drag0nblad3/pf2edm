@@ -553,9 +553,16 @@ const PLANNED_THIRD_ACTION_HOOKS: EnemyThirdActionHook[] = [
   ),
 ];
 
-const thirdActionHookRegistry = new Map<string, EnemyThirdActionHook>();
-for (const hook of [raiseShieldHook, stepHook, ...PLANNED_THIRD_ACTION_HOOKS]) {
-  thirdActionHookRegistry.set(hook.id, hook);
+let thirdActionHookRegistry: Map<string, EnemyThirdActionHook> | undefined;
+
+function getThirdActionHookRegistry(): Map<string, EnemyThirdActionHook> {
+  if (!thirdActionHookRegistry) {
+    thirdActionHookRegistry = new Map<string, EnemyThirdActionHook>();
+    for (const hook of [raiseShieldHook, stepHook, ...PLANNED_THIRD_ACTION_HOOKS]) {
+      thirdActionHookRegistry.set(hook.id, hook);
+    }
+  }
+  return thirdActionHookRegistry;
 }
 
 /**
@@ -563,11 +570,21 @@ for (const hook of [raiseShieldHook, stepHook, ...PLANNED_THIRD_ACTION_HOOKS]) {
  * Returns an unregister callback (restoring any previously replaced hook).
  */
 export function registerEnemyThirdActionHook(hook: EnemyThirdActionHook): () => void {
-  const previous = thirdActionHookRegistry.get(hook.id);
-  thirdActionHookRegistry.set(hook.id, hook);
+  const reg = getThirdActionHookRegistry();
+  const previous = reg.get(hook.id);
+  const pendingId = `pending:${hook.kind}`;
+  const supersededPending =
+    hook.implemented && hook.id !== pendingId ? reg.get(pendingId) : undefined;
+  if (supersededPending && !supersededPending.implemented) {
+    reg.delete(pendingId);
+  }
+  reg.set(hook.id, hook);
   return () => {
-    if (previous) thirdActionHookRegistry.set(hook.id, previous);
-    else thirdActionHookRegistry.delete(hook.id);
+    if (previous) reg.set(hook.id, previous);
+    else reg.delete(hook.id);
+    if (supersededPending && !supersededPending.implemented) {
+      reg.set(pendingId, supersededPending);
+    }
   };
 }
 
@@ -579,7 +596,7 @@ export function listEnemyThirdActionHooks(options?: {
   includeUnimplemented?: boolean;
 }): readonly EnemyThirdActionHook[] {
   const includeUnimplemented = options?.includeUnimplemented ?? true;
-  const hooks = [...thirdActionHookRegistry.values()];
+  const hooks = [...getThirdActionHookRegistry().values()];
   return includeUnimplemented ? hooks : hooks.filter((h) => h.implemented);
 }
 
@@ -613,10 +630,11 @@ function insideWitnessedReactiveReach(
 function collectActiveHooks(
   extraHooks: readonly EnemyThirdActionHook[] | undefined,
 ): EnemyThirdActionHook[] {
+  const reg = getThirdActionHookRegistry();
   if (!extraHooks || extraHooks.length === 0) {
-    return [...thirdActionHookRegistry.values()].filter((h) => h.implemented);
+    return [...reg.values()].filter((h) => h.implemented);
   }
-  const merged = new Map<string, EnemyThirdActionHook>(thirdActionHookRegistry);
+  const merged = new Map<string, EnemyThirdActionHook>(reg);
   for (const h of extraHooks) merged.set(h.id, h);
   return [...merged.values()].filter((h) => h.implemented);
 }

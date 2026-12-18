@@ -74,6 +74,7 @@ import {
   type TacticalInsight,
 } from './enemyTacticalAppraisal';
 import { planEnemyTurnAction, type EnemyThirdActionKind } from './enemyTurnPlanner';
+import './enemyThirdActionHooks';
 
 export interface EnemyDecision {
   swimTogether?:SwimTogetherSelection;

@@ -42,7 +42,8 @@ export function medicineToolkitHandAvailable(actor:Combatant):boolean{
   availableHands({...actor,shieldHeld:false})>0);
 }
 export function readyHealingToolkitItem(actor:Combatant){
- if(actor.side!=='pc'||!actor.heldWeaponHands)return;
+ if(actor.side==='pc'&&!actor.heldWeaponHands)return;
+ if(actor.side!=='pc'&&actor.side!=='enemy')return;
  return actor.carriedItems?.filter(i=>i.toolkit?.kind==='healing'&&
   (i.toolkit.worn?medicineToolkitHandAvailable(actor):actor.heldItemHands?.[i.id]===i.hands&&(!i.initialContainerId||actor.unpackedItemIds?.includes(i.id))))
   .sort((a,b)=>b.toolkit!.bonus-a.toolkit!.bonus)[0];
