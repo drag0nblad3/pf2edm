@@ -1,6 +1,6 @@
 import type {Combatant,CombatEncounterData,GridTile,MapLightSource,DarknessZone} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleIssue} from '../core/contracts';
-import type {EffectHandler} from '../core/effectRegistry';
+import type {EffectHandler,EffectInvocation} from '../core/effectRegistry';
 import type {StrikeGeometry} from './atomicStrike';
 import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency} from './abilityResources';
 import {combatActionRestrictions} from './combatConditionProjection';
@@ -15,6 +15,7 @@ import {publishedInnateSpellFact,publishedEnemyInnateTeleport} from '../../monst
 import {spellCastingIssue,spellDisruptionRequirement} from './spellDisruption';
 import {combatLightsForState} from './wispAbilities';
 
+export const ASTRAL_POUNCE='creature:stalker-astral-pounce';
 export const ASTRAL_BLINK='creature:stalker-astral-blink';
 export const INNATE_TRANSLOCATE='spell:innate-translocate-rank-4';
 export const TELEPORT_EFFECT='movement.teleport';
@@ -27,6 +28,16 @@ const policy:AbilityFrequency={kind:'scope',scope:'round',limit:1};
 export function ownsAstralBlink(actor:Combatant):boolean{
  const root=actor.monsterSaveRoot;
  return actor.side==='enemy'&&root?.parentId==='pathfinder-monster-core-2:DPPATAIrZ7rJJtJG'&&root.revision==='7d3884d3ef447afbb4434ec4d0802cceaa615ac7'&&root.actorId===actor.id&&root.placementId===actor.sourceEnemyId&&actor.abilities?.filter(a=>a.name==='Astral Blink'&&a.actions===1&&a.description===description&&a.traits?.length===traits.length&&traits.every(t=>a.traits!.includes(t))).length===1;
+}
+const pounceDescription="Published rule (manual unless separately automated): Requirements The stalker hasn't used Astral Blink this round\nEffect The stalker Astral Blinks or Strides and makes a Strike at the end of that movement. If the stalker began this action @UUID[Compendium.pf2e.conditionitems.Item.Hidden], it remains hidden until after this ability's Strike. The stalker then Astral Blinks or Strides again, whichever it did not already do.";
+export function ownsAstralPounce(actor:Combatant):boolean{
+ return ownsAstralBlink(actor)&&actor.abilities?.filter(a=>a.name==='Astral Pounce'&&a.actions===2&&a.description===pounceDescription&&!(a.traits?.length)).length===1;
+}
+// Only the first movement of this source-owned activity retains Hidden.
+// Request choices cannot grant this exception; the parent builds its child.
+export function preservesActivityHidden(actor:Combatant,i:EffectInvocation):boolean{
+ const ctx=i.action.context;
+ return ctx.parentActionId===ASTRAL_POUNCE&&ctx.instance?.mode==='subordinate'&&!!ctx.instance.parentId&&ctx.instance.actorId===actor.id&&ctx.facts['movement.preserveHidden']===true&&ownsAstralPounce(actor);
 }
 const innateSource={id:'spells:VlNcjmYyu95vOUe8',kind:'spell' as const,name:'Translocate'};
 const innatePolicy={rangeFt:120,visible:true,sameElevation:true,frequency:'owned-innate'} as const;
@@ -43,13 +54,13 @@ export function ownedInnateTeleport(actor:Combatant){
  return {key:'innate:'+fact.itemId,frequency,row};
 }
 type BlinkGeometry={encounter:CombatEncounterData;tileMap:Map<string,GridTile>;lightSources:readonly MapLightSource[];darknessZones:readonly DarknessZone[];round:number;nowSeconds?:number};
-export function astralBlinkActorIssue(actor:Combatant,clock:AbilityClock):string|undefined{
+export function astralBlinkActorIssue(actor:Combatant,clock:AbilityClock,preserveHidden=false):string|undefined{
  if(!ownsAstralBlink(actor))return 'Exact Stalker Astral Blink source unavailable';
- if(actor.defeated||actor.currentHp<=0||sizeSquares(actor.size)!==1||actor.mountedOnId||actor.mountedRiderId||actor.conditions.some(c=>['Blinded','Grabbed','Restrained','Confused','Fleeing','Controlled','Raging','Hidden','Undetected','Invisible'].includes(c.name))||combatActionRestrictions(actor,{id:ASTRAL_BLINK,traits,relatedToFascination:false}).length)return 'Unsupported teleport actor state';
+ if(actor.defeated||actor.currentHp<=0||sizeSquares(actor.size)!==1||actor.mountedOnId||actor.mountedRiderId||actor.conditions.some(c=>['Blinded','Grabbed','Restrained','Confused','Fleeing','Controlled','Raging','Undetected','Invisible'].includes(c.name)||c.name==='Hidden'&&!preserveHidden)||combatActionRestrictions(actor,{id:ASTRAL_BLINK,traits,relatedToFascination:false}).length)return 'Unsupported teleport actor state';
  return abilityResourceIssue(actor.abilityResources,actor.id,ASTRAL_BLINK,policy,clock);
 }
-function teleportActorIssue(actor:Combatant,clock:AbilityClock,innate:boolean):string|undefined{
- if(!innate)return astralBlinkActorIssue(actor,clock);
+function teleportActorIssue(actor:Combatant,clock:AbilityClock,innate:boolean,preserveHidden=false):string|undefined{
+ if(!innate)return astralBlinkActorIssue(actor,clock,preserveHidden);
  const owned=ownedInnateTeleport(actor);
  if(!owned)return 'Exact rank-four innate spell source unavailable';
  if(actor.defeated||actor.currentHp<=0||actor.mountedOnId||actor.mountedRiderId||actor.conditions.some(c=>['Blinded','Grabbed','Restrained','Confused','Fleeing','Controlled','Hidden','Undetected','Invisible'].includes(c.name))||spellCastingIssue(actor,teleportSpell)||spellDisruptionRequirement(actor,teleportSpell))return 'Unsupported teleport casting state';
@@ -58,8 +69,8 @@ function teleportActorIssue(actor:Combatant,clock:AbilityClock,innate:boolean):s
 function destinationClear(actor:Combatant,state:readonly Combatant[],x:number,y:number){
  return !occupiedSquareKeys({...actor,x,y}).some(key=>state.some(c=>c.id!==actor.id&&!c.defeated&&occupiedSquareKeys(c).includes(key)));
 }
-function teleportIssue(actor:Combatant,state:readonly Combatant[],g:BlinkGeometry,x:number,y:number,innate:boolean):string|undefined{
- const issue=teleportActorIssue(actor,{encounterId:g.encounter.id,round:g.round,nowSeconds:g.nowSeconds},innate);
+function teleportIssue(actor:Combatant,state:readonly Combatant[],g:BlinkGeometry,x:number,y:number,innate:boolean,preserveHidden=false):string|undefined{
+ const issue=teleportActorIssue(actor,{encounterId:g.encounter.id,round:g.round,nowSeconds:g.nowSeconds},innate,preserveHidden);
  if(issue)return issue;
  const {encounter,tileMap}=g;
  if(innate){
@@ -79,7 +90,7 @@ function teleportIssue(actor:Combatant,state:readonly Combatant[],g:BlinkGeometr
  if(illumination==='dark'&&actor.vision!=='darkvision')return 'Destination is not visible in darkness';
  if(npcRangedThreat(actor,state,tileMap))return 'Manipulate reaction window not migrated';
 }
-export function astralBlinkIssue(actor:Combatant,state:readonly Combatant[],g:BlinkGeometry,x:number,y:number){return teleportIssue(actor,state,g,x,y,false);}
+export function astralBlinkIssue(actor:Combatant,state:readonly Combatant[],g:BlinkGeometry,x:number,y:number,preserveHidden=false){return teleportIssue(actor,state,g,x,y,false,preserveHidden);}
 export function chooseInnateTeleport(actor:Combatant,state:readonly Combatant[],g:BlinkGeometry,target:Combatant){
  if(actor.actionsRemaining<2||teleportActorIssue(actor,{encounterId:g.encounter.id,round:g.round,nowSeconds:g.nowSeconds},true))return;
  const current=getPf2eDistanceFt(actor.x,actor.y,target.x,target.y);
@@ -114,19 +125,21 @@ export function createTeleportHandler(g:StrikeGeometry):EffectHandler<Combatant[
   const actor=state.find(c=>c.id===i.action.context.actorId),f=i.action.context.facts,x=f['blink.x'],y=f['blink.y'];
   const ctx=i.action.context,instance=ctx.instance,innate=instance?.actionId===INNATE_TRANSLOCATE,definition=innate?innateTeleportDefinition:astralBlinkDefinition;
   if(!actor||actor.id!==g.turnOwnerId||typeof x!=='number'||typeof y!=='number'||!instance||instance.actorId!==actor.id||instance.actionId!==definition.id||ctx.targetIds.length||i.targetId!==undefined||!equal(i.action.definition,definition)||!equal(i.effect,definition.effects[0])||i.occurrenceId!==JSON.stringify([instance.id,i.effect.id]))return {issue:'Invalid acting teleport source or destination',definition,innate};
-  return {actor,x,y,definition,innate,issue:teleportIssue(actor,state,g,x,y,innate)};
+  const preserveHidden=!innate&&preservesActivityHidden(actor,i)&&actor.conditions.some(c=>c.name==='Hidden');
+  return {actor,x,y,definition,innate,preserveHidden,issue:teleportIssue(actor,state,g,x,y,innate,preserveHidden)};
  };
  return {type:TELEPORT_EFFECT,validate(state,i):RuleIssue[]{const {issue,definition}=read(state,i);return issue?[{code:'blink-unavailable',ruleId:definition.id,message:issue,source:definition.source}]:[];},
  begin(state,i){
-  const {actor,x,y,issue,definition,innate}=read(state,i);
+  const {actor,x,y,issue,definition,innate,preserveHidden}=read(state,i);
   if(!actor||x===undefined||y===undefined||issue)throw Error(issue??'Invalid teleport');
-  return {status:'continue',changes:[{id:i.occurrenceId,type:TELEPORT_EFFECT,entityId:actor.id,source:definition.source,data:{x,y,fromX:actor.x,fromY:actor.y,zFt:actor.zFt,encounterId:g.encounter.id,round:g.round,...(innate?{nowSeconds:g.nowSeconds??null}:{})}}],events:[],trace:[{phase:'effect',ruleId:definition.id,outcome:'applied',detail:'Teleported without traversing intervening squares',source:definition.source}]};
+  return {status:'continue',changes:[{id:i.occurrenceId,type:TELEPORT_EFFECT,entityId:actor.id,source:definition.source,data:{x,y,fromX:actor.x,fromY:actor.y,zFt:actor.zFt,encounterId:g.encounter.id,round:g.round,...(innate?{nowSeconds:g.nowSeconds??null}:preserveHidden?{preserveHidden:true}:{})}}],events:[],trace:[{phase:'effect',ruleId:definition.id,outcome:'applied',detail:'Teleported without traversing intervening squares',source:definition.source}]};
  }};
 }
 export function applyTeleportChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const d=change.data,actor=state.find(c=>c.id===change.entityId),innate=equal(change.source,innateSource);
+ const preserveHidden=d.preserveHidden===true&&!innate&&!!actor&&ownsAstralPounce(actor)&&actor.conditions.some(c=>c.name==='Hidden');
  const owned=actor&&innate?ownedInnateTeleport(actor):undefined;
- if(change.type!==TELEPORT_EFFECT||(!innate&&!equal(change.source,source))||!actor||(innate&&!owned)||Object.keys(d).length!==(innate?8:7)||typeof d.x!=='number'||typeof d.y!=='number'||!Number.isSafeInteger(d.x)||!Number.isSafeInteger(d.y)||d.x<0||d.y<0||typeof d.encounterId!=='string'||typeof d.round!=='number'||(innate&&d.nowSeconds!==null&&typeof d.nowSeconds!=='number')||actor.x!==d.fromX||actor.y!==d.fromY||actor.zFt!==d.zFt||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)>(innate?innatePolicy.rangeFt:teleportPolicy.rangeFt)||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)===0||teleportActorIssue(actor,{encounterId:d.encounterId,round:d.round,nowSeconds:typeof d.nowSeconds==='number'?d.nowSeconds:undefined},innate)||!destinationClear(actor,state,d.x,d.y)||state.some(c=>c.conditions.some(k=>['Grabbed','Restrained'].includes(k.name)&&k.sourceId===actor.id)))throw Error('Invalid teleport delta');
+ if(change.type!==TELEPORT_EFFECT||(!innate&&!equal(change.source,source))||!actor||(innate&&!owned)||Object.keys(d).length!==(innate||preserveHidden?8:7)||typeof d.x!=='number'||typeof d.y!=='number'||!Number.isSafeInteger(d.x)||!Number.isSafeInteger(d.y)||d.x<0||d.y<0||typeof d.encounterId!=='string'||typeof d.round!=='number'||(innate&&d.nowSeconds!==null&&typeof d.nowSeconds!=='number')||actor.x!==d.fromX||actor.y!==d.fromY||actor.zFt!==d.zFt||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)>(innate?innatePolicy.rangeFt:teleportPolicy.rangeFt)||getPf2eDistanceFt(actor.x,actor.y,d.x,d.y)===0||teleportActorIssue(actor,{encounterId:d.encounterId,round:d.round,nowSeconds:typeof d.nowSeconds==='number'?d.nowSeconds:undefined},innate,preserveHidden)||!destinationClear(actor,state,d.x,d.y)||state.some(c=>c.conditions.some(k=>['Grabbed','Restrained'].includes(k.name)&&k.sourceId===actor.id)))throw Error('Invalid teleport delta');
  const resources=spendAbilityResource(actor.abilityResources,actor.id,owned?.key??ASTRAL_BLINK,owned?.frequency??policy,{encounterId:d.encounterId,round:d.round,nowSeconds:typeof d.nowSeconds==='number'?d.nowSeconds:undefined});
  return applyNonTraversalPlacement(state,actor.id,{x:d.x,y:d.y,zFt:actor.zFt}).map(c=>c.id===actor.id?{...c,abilityResources:resources}:c);
 }

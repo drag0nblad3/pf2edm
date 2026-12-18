@@ -140,6 +140,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
       speaker: activeCombatant,
       profile: activeProfile,
       combatants,
+      tileMap,
       memory: enemyBattleMemoryRef.current,
       round,
     });
@@ -154,6 +155,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
         profile: activeProfile,
         insight: decision.tacticalInsight,
         combatants,
+        tileMap,
         memory: enemyBattleMemoryRef.current,
         round,
       });
