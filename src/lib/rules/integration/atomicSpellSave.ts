@@ -43,7 +43,7 @@ import {composeSaveBatch,replaySaveBatchRecipient} from './saveOutcomeBatch';
 import {deduceSaveModFromHiddenSave,mergeBound,updateCombatantsWithEnemyIntel} from '../../enemyIntel';
 import {equalJson} from '../core/predicates';
 import {reviewedAtomicDirectSaveSource} from '../../pf2eRulesCompendium';
-import {bloodMagicChoice,settleBloodMagicModifier} from './sorcererBloodMagic';
+import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcererBloodMagic';
 
 import {costs,actionId,isAreaRequest,targetPlan,selectionFor,gustingActionId,gustingChoiceFor,shapedActionId,spellshapeFor} from './atomicSpellSaveRequest';
 import {effectiveSpellRank as castRank} from './spellChecks';
@@ -122,7 +122,8 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
  const area=isAreaRequest(request),bloodMagic=typeof request.choices?.bloodMagic==='string'?request.choices.bloodMagic:undefined;
  const validate=(state:readonly Combatant[])=>{
    const caster=actorFor(state,request.actorId);
-   let issue=nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??(g.regeneration?.grants.length&&(g.reviewedAuras||bloodMagic)?'Combined regeneration spell effects not migrated':g.reviewedAuras&&bloodMagic?'Aura-aware Blood Magic not migrated':!selection||!plan?.ok||!spell?'Invalid or unavailable casting selection':bloodMagic&&(!caster||!bloodMagicChoice(caster,plan,bloodMagic)||request.targetIds.length!==1||spell.targetType==='multiEnemy')?'Invalid Blood Magic choice':undefined);
+   let issue=nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??(g.regeneration?.grants.length&&(g.reviewedAuras||bloodMagic)?'Combined regeneration spell effects not migrated':g.reviewedAuras&&bloodMagic?'Aura-aware Blood Magic not migrated':!selection||!plan?.ok||!spell?'Invalid or unavailable casting selection':bloodMagic&&(!caster||!bloodMagicChoice(caster,plan,bloodMagic)||request.targetIds.length!==1||spell.targetType==='multiEnemy')?'Invalid Blood Magic choice':undefined)??
+    (bloodMagic&&caster&&plan?.ok?bloodMoveIssue(state,caster.id,bloodMagicChoice(caster,plan,bloodMagic)!,request.choices?.bloodMove,g):request.choices?.bloodMove!==undefined?'Unexpected blood magic movement':undefined);
    if(!issue&&selection&&plan?.ok&&spell){
      let castingState=state;
      if(shape){
@@ -237,7 +238,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
      }
      if(change.type==='spell.blood-magic'){
        if(!plan?.ok||!bloodMagic)throw Error('Blood Magic unavailable');
-       return settleBloodMagicModifier(state,request.actorId,request.targetIds[0],plan,bloodMagic,{kind:'save',degree:change.data.degree as DegreeOfSuccess|undefined,completed:true},{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,applicationId:request.id+':blood-magic'});
+       return settleBloodMagicModifier(state,request.actorId,request.targetIds[0],plan,bloodMagic,{kind:'save',degree:change.data.degree as DegreeOfSuccess|undefined,completed:true},{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,applicationId:request.id+':blood-magic'},{encounter:g.encounter,tileMap:g.tileMap,move:request.choices?.bloodMove});
      }
      if(change.type==='spell.save-outcome'){
        const result=replaySaveBatchRecipient(state,request,change,{save:spell.saveType!,traits:(cast??spell).traits??[],magical:true,spell:true,turnOwnerId:g.turnOwnerId},g.outcomeWindows===true&&!g.reviewedAuras,g.nowSeconds,(paid,roll,windows)=>

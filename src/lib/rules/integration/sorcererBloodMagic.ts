@@ -5,8 +5,27 @@ import { normalizeRulesName } from '../../pf2eRulesCompendium';
 import { removeCompiledEffect, type CompiledEffectDefinition } from '../effects/compiledEffects';
 import { applyLiveCompiledEffect } from './liveCompiledEffects';
 import { acquiredClassFeat } from '../../playerClassFeatOwnership';
+import type { CombatEncounterData, GridTile } from '../../../types/pf2e';
+import { reactionStepPlans } from './publishedScuttle';
+import { projectGroundMove } from './groundMovement';
+import { settleRadialForcedMovement } from '../combat/legacyBoardMovement';
+import { tileKey } from '../combat/gridGeometry';
 
-export interface BloodMagicChoice { id:string; label:string; recipient:'self'|'target'|'anointed'; selectors:readonly string[]; value:number }
+export interface BloodMagicChoice { id:string; label:string; recipient:'self'|'target'|'anointed'; selectors:readonly string[]; value:number; movement?:'step'|'move-target' }
+/** Propelling Sorcery (PC2): a free Step to a chosen square, or the target
+ * moved 5 feet in a chosen grid direction. Chosen with the cast. */
+export type BloodMove={x:number;y:number}|{vector:readonly [number,number]};
+export function bloodMoveChoice(value:unknown):BloodMove|undefined{
+ if(!value||typeof value!=='object')return undefined;
+ const v=value as Record<string,unknown>;
+ if(Array.isArray(v.vector)&&v.vector.length===2){
+  const [dx,dy]=v.vector.map(Number);
+  return [dx,dy].every(n=>n===-1||n===0||n===1)&&(dx||dy)?{vector:[dx,dy]}:undefined;
+ }
+ return Number.isSafeInteger(v.x)&&Number.isSafeInteger(v.y)?{x:v.x as number,y:v.y as number}:undefined;
+}
+const propelling=[{id:'propelling-step',label:'Propelling Sorcery: Step (free)',recipient:'self',selectors:[],value:0,movement:'step'},
+ {id:'propelling-move',label:'Propelling Sorcery: move the target 5 feet',recipient:'target',selectors:[],value:0,movement:'move-target'}] as const satisfies readonly BloodMagicChoice[];
 /** Anoint Ally (PC2): a self effect may be forgone and granted to the ally
  * carrying the caster's blood rune ('Anointed' condition sourced to them). */
 export const ANOINTED_SUFFIX='@anointed';
@@ -44,9 +63,9 @@ export function bloodMagicEligible(actor:Owner,cast:BloodMagicCast):boolean{
 export function bloodMagicChoices(actor:Owner,cast:BloodMagicCast):readonly BloodMagicChoice[]{
  if(!bloodMagicEligible(actor,cast))return [];
  const b=sorcererBloodline(actor.className??'',actor.playerSubclass??'')!;
- const base=effects[b.label.split(/[ (—]/)[0]]??[];
+ const base=[...effects[b.label.split(/[ (—]/)[0]]??[],...(acquiredClassFeat(actor,'sorcerer','propelling sorcery',2)?propelling:[])];
  if(!acquiredClassFeat(actor,'sorcerer','anoint ally',2))return base;
- return [...base,...base.filter(c=>c.recipient==='self').map(c=>({...c,id:c.id+ANOINTED_SUFFIX,label:c.label.replace(/^Self:/,'Anointed ally:'),recipient:'anointed' as const}))];
+ return [...base,...base.filter(c=>c.recipient==='self'&&!c.movement).map(c=>({...c,id:c.id+ANOINTED_SUFFIX,label:c.label.replace(/^Self:/,'Anointed ally:'),recipient:'anointed' as const}))];
 }
 /** The living ally holding this caster's current blood rune, if any. */
 export function anointedAlly(state:readonly Combatant[],originId:string):Combatant|undefined{
@@ -61,7 +80,8 @@ export function bloodMagicChoice(actor:Owner,cast:BloodMagicCast,id:string):Bloo
  * origin's effect; overlapping effects from other origins stack normally. */
 export function settleBloodMagicModifier(state:readonly Combatant[],originId:string,targetId:string,cast:BloodMagicCast,id:string,
  outcome:{kind:'save'|'attack'|'no-check';degree?:DegreeOfSuccess;completed:boolean},
- clock:{encounterId:string;turnOwnerId:string;applicationId:string}):Combatant[]{
+ clock:{encounterId:string;turnOwnerId:string;applicationId:string},
+ board?:{encounter:CombatEncounterData;tileMap:Map<string,GridTile>;move?:unknown}):Combatant[]{
  const origin=state.find(c=>c.id===originId),target=state.find(c=>c.id===targetId);
  if(!origin||!target||!outcome.completed)return [...state];
  const selected=bloodMagicChoice(origin,cast,id);
@@ -72,6 +92,7 @@ export function settleBloodMagicModifier(state:readonly Combatant[],originId:str
   const success=outcome.kind==='save'?(outcome.degree==='failure'||outcome.degree==='criticalFailure'):outcome.kind==='attack'?(outcome.degree==='success'||outcome.degree==='criticalSuccess'):false;
   if(!success)return [...state];
  }
+ if(selected.movement)return board?settleBloodMove(state,origin,recipient,selected.movement,bloodMoveChoice(board.move),board):[...state];
  const sourceId='sorcerer:blood-magic:'+originId;
  const definition:CompiledEffectDefinition={source:{id:sourceId,kind:'spell',name:'Blood Magic',origin:'Player Core 2'},duration:{kind:'origin-start-or-elapsed',rounds:1,seconds:6},members:[{id:sourceId+'/rule:'+selected.id,kind:'modifier',selectors:selected.selectors,type:'status',value:selected.value,predicate:{all:[]},requiresEffectTraits:false}]};
  const refreshed=state.map(c=>{
@@ -80,4 +101,41 @@ export function settleBloodMagicModifier(state:readonly Combatant[],originId:str
   return group?{...c,compiledEffects:removeCompiledEffect(c.compiledEffects,group.id,originId).state}:c;
  });
  return applyLiveCompiledEffect(refreshed,definition,{id:clock.applicationId,originId,recipientId:recipient.id,encounterId:clock.encounterId,turnOwnerId:clock.turnOwnerId});
+}
+
+/** The legal destinations or directions for a Propelling Sorcery choice. */
+export function bloodMoveIssue(state:readonly Combatant[],originId:string,choice:BloodMagicChoice,move:unknown,board:{encounter:CombatEncounterData;tileMap:Map<string,GridTile>}):string|undefined{
+ if(!choice.movement)return move===undefined?undefined:'Unexpected blood magic movement';
+ const m=bloodMoveChoice(move),origin=state.find(c=>c.id===originId);
+ if(!m||!origin)return 'Choose where Propelling Sorcery moves';
+ if(choice.movement==='step')return 'x' in m&&stepPlan(state,origin,m,board)?undefined:'Propelling Sorcery needs a safe adjacent Step destination';
+ return 'vector' in m?undefined:'Propelling Sorcery needs a direction for the target';
+}
+function stepPlan(state:readonly Combatant[],origin:Combatant,m:{x:number;y:number},board:{encounter:CombatEncounterData;tileMap:Map<string,GridTile>}){
+ return reactionStepPlans(state,origin,{encounter:board.encounter,tileMap:board.tileMap}).find(p=>p.path.at(-1)===tileKey(m.x,m.y));
+}
+function settleBloodMove(state:readonly Combatant[],origin:Combatant,recipient:Combatant,kind:'step'|'move-target',m:BloodMove|undefined,board:{encounter:CombatEncounterData;tileMap:Map<string,GridTile>}):Combatant[]{
+ if(!m)return [...state];
+ if(kind==='step'){
+  const plan='x' in m?stepPlan(state,origin,m,board):undefined;
+  return plan?projectGroundMove(state,origin.id,plan,{encounter:board.encounter,tileMap:board.tileMap}):[...state];
+ }
+ if(!('vector' in m)||recipient.id===origin.id)return [...state];
+ return settleRadialForcedMovement(state,origin.id,recipient.id,{direction:'away',feet:5},board.encounter,board.tileMap,{vector:m.vector,hazardsDisabled:false}).state;
+}
+/** Board default for Propelling Sorcery: Step to the safe square farthest from
+ * the nearest enemy, or move the target directly away from the caster. */
+export function defaultBloodMove(state:readonly Combatant[],originId:string,targetId:string|undefined,choice:BloodMagicChoice|undefined,board:{encounter:CombatEncounterData;tileMap:Map<string,GridTile>}):{x:number;y:number}|{vector:[number,number]}|undefined{
+ const origin=state.find(c=>c.id===originId);
+ if(!origin||!choice?.movement)return undefined;
+ if(choice.movement==='move-target'){
+  const t=state.find(c=>c.id===targetId);
+  const v:[number,number]|undefined=t?[Math.sign(t.x-origin.x),Math.sign(t.y-origin.y)]:undefined;
+  return v&&(v[0]||v[1])?{vector:v}:undefined;
+ }
+ const foes=state.filter(c=>c.side!==origin.side&&!c.defeated);
+ const near=(x:number,y:number)=>Math.min(Infinity,...foes.map(f=>Math.max(Math.abs(f.x-x),Math.abs(f.y-y))));
+ const best=reactionStepPlans(state,origin,{encounter:board.encounter,tileMap:board.tileMap}).map(p=>{const [x,y]=p.path.at(-1)!.split(',').map(Number);return {x,y};})
+  .sort((a,b)=>near(b.x,b.y)-near(a.x,a.y))[0];
+ return best;
 }

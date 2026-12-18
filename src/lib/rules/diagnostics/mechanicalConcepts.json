@@ -3218,5 +3218,18 @@
       "src/lib/rules/integration/basicCombatRegistry.ts: feat:anoint-ally grants a 1-minute origin-sourced 'Anointed' rune to an adjacent ally, replacing the caster's previous rune",
       "src/lib/rules/integration/sorcererBloodMagic.ts: self blood magic choices gain an '@anointed' variant that grants the effect to the rune holder instead of the caster"
     ]
+  },
+  {
+    "id": "class.sorcerer-blood-magic-movement",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/sorcererBloodMagic.ts",
+      "symbol": "bloodMoveIssue"
+    },
+    "testCandidate": "tests/integration-early-class-progression.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/sorcererBloodMagic.ts: Propelling Sorcery blood magic as a free safe Step to a chosen square (request choices.bloodMove {x,y}) or the target moved 5 feet in a chosen grid direction (choices.bloodMove {vector})",
+      "src/components/executeLegacyBoardSpell.ts: board defaults via defaultBloodMove"
+    ]
   }
 ]
