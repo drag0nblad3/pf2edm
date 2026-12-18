@@ -2652,6 +2652,18 @@
     ]
   },
   {
+    "id": "activity.raise-shield-stride-optional-strike",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/suddenCharge.ts",
+      "symbol": "defensiveAdvanceDefinition"
+    },
+    "testCandidate": "tests/rules-atomic-strike.sequential-and-equipment-actions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatResolver.ts: Defensive Advance runs the shared stride-strike sequential plan (optional Strike) after raising the held shield and spending the flourish"
+    ]
+  },
+  {
     "id": "reaction.follow-departing-enemy-stride",
     "stage": "integrated",
     "implementation": {

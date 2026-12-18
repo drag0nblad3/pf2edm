@@ -49,7 +49,7 @@ import {elbowBreakerDefinition} from './wrestlerElbowBreaker';
 import {suplexDefinition} from './wrestlerSuplex';
 import {scoutsChargeDefinition} from './scoutsCharge';
 import {underhandedAssaultDefinition} from './underhandedAssault';
-import { suddenChargeDefinition, beastChargeDefinition, authoredChargeDefinition } from './suddenCharge';
+import { suddenChargeDefinition, beastChargeDefinition, authoredChargeDefinition, defensiveAdvanceDefinition } from './suddenCharge';
 import { runningReloadDefinition } from './runningReload';
 import { quickDrawDefinition,quickShotDefinition,brandishingDrawDefinition } from './quickDraw';
 import {reloadingStrikeDefinition} from './reloadingStrike';
@@ -262,6 +262,7 @@ for(const definition of commanderTacticDefinitions)registry.registerAction(defin
 registry.registerAction(runningReloadDefinition);
 registry.registerAction(suddenChargeDefinition);
 registry.registerAction(authoredChargeDefinition);
+registry.registerAction(defensiveAdvanceDefinition);
 registry.registerAction(beastChargeDefinition);
 registry.registerAction(scoutsChargeDefinition);
 registry.registerAction(underhandedAssaultDefinition);
