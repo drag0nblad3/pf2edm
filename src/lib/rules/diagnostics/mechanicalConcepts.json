@@ -2523,6 +2523,18 @@
     ]
   },
   {
+    "id": "check.athletics-stratagem-substitution",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/ordinaryAthleticsActions.ts",
+      "symbol": "athleticStrategistRoll"
+    },
+    "testCandidate": "tests/rules-athletics-maneuvers.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/ordinaryAthleticsActions.ts: native Trip/Grapple/Shove/Disarm use the Devise a Stratagem roll (fortune, Int for Str) against the stratagem target and consume it"
+    ]
+  },
+  {
     "id": "strike.devised-hit-ally-next-attack-off-guard",
     "stage": "integrated",
     "implementation": {
