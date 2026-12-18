@@ -2552,6 +2552,18 @@
     ]
   },
   {
+    "id": "strike.press-forced-movement",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikePressMovement.ts",
+      "symbol": "settlePressMove"
+    },
+    "testCandidate": "tests/rules-atomic-strike.fighter-activities.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamageCompletion.ts: Brutish Shove shove/follow, Dragging Strike pull and Sleek Reposition settle after Strike damage; strikeChanges replays strike.press-move receipts"
+    ]
+  },
+  {
     "id": "initiative.go-last-with-panache",
     "stage": "integrated",
     "implementation": {

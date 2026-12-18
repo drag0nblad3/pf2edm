@@ -62,6 +62,7 @@ import {hasActionGrant} from '../imports/actionGrants';
 import {scopedModifierValue} from '../imports/scopedModifiers';
 import {criticalSpecializationActive,criticalSpecializationSupported,planCriticalSpecialization} from './criticalSpecialization';
 import {criticalChoice,planCriticalFollowup,type CriticalSpecializationChoice} from './criticalSpecializationFollowups';
+import {planPressMove,pressMoveChoice,type PressMoveChoice} from './strikePressMovement';
 import type {Combatant,WeaponAttack,DamagePacket,DamageComponent,ConditionInstance} from '../../../types/pf2e';
 import type {ActionInstance,RuleContext,Json,RuleEvent,RuleSource,StateChange,RandomSource} from '../core/contracts';
 import {getEffectiveAC,getEffectiveAttackBonus,getTargetVisibilityState,hasCondition} from '../../combatEngine';
@@ -94,6 +95,8 @@ import {
   BRUTISH_SHOVE,
   DRAGGING_STRIKE,
   fighterManeuverStrikeAvailable,
+  SLEEK_REPOSITION,
+  sleekRepositionAvailable,
   COMBAT_GRAB,
   combatGrabAvailable,
   ASSISTING_SHOT,
@@ -120,6 +123,8 @@ export {
   BRUTISH_SHOVE,
   DRAGGING_STRIKE,
   fighterManeuverStrikeAvailable,
+  SLEEK_REPOSITION,
+  sleekRepositionAvailable,
   COMBAT_GRAB,
   combatGrabAvailable,
   ASSISTING_SHOT,
@@ -195,6 +200,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
  if(actionId===LUNGE_STRIKE&&(mode!=='ordinary'||!lungeStrikeAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Lunge requires an acquired feat and a wielded melee weapon on own turn'];
  if(actionId===UNITED_ASSAULT&&(mode!=='ordinary'||!unitedAssaultAvailable(a)||geometry.turnOwnerId!==a.id))return ['United Assault requires acquired feat and unused Flourish on own turn'];
  if(actionId===COMBAT_ASSESSMENT&&(mode!=='ordinary'||!combatAssessmentAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Combat Assessment requires acquired feat, melee weapon, own turn and a target not yet assessed'];
+ if(actionId===SLEEK_REPOSITION&&(mode!=='ordinary'||!sleekRepositionAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Sleek Reposition requires the acquired Press feat, a prior attack and a finesse melee weapon or polearm on your turn'];
  if((actionId===BRUTISH_SHOVE||actionId===DRAGGING_STRIKE)&&(mode!=='ordinary'||!fighterManeuverStrikeAvailable(a,w,actionId)||geometry.turnOwnerId!==a.id))return ['Requires acquired Press feat, prior attack and eligible melee weapon grip on own turn'];
  if(actionId===STAGGERING_FIRE&&(mode!=='ordinary'||!staggeringFireAvailable(a,w)||geometry.turnOwnerId!==a.id))return ['Staggering Fire requires acquired Archer feat and ranged bow or crossbow on own turn'];
  if(actionId===ELBOW_BREAKER&&(mode!=='ordinary'||!elbowBreakerAvailable(a,t,w)||geometry.turnOwnerId!==a.id))return ['Elbow Breaker requires an owned feat, unarmed melee Strike, your held target and one supported enemy weapon'];
@@ -266,7 +272,7 @@ export {snapshotStrikeDamageContributions,projectStrikeBeforeRoll} from './strik
 export type {StrikeDamageContributions,StrikeBeforeRollInput} from './strikeContributions';
 export interface PendingStrikeCheck {
  circumstanceAC?:number;
- attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;retreatStep?:{x:number;y:number};fortune:boolean;heroPoints:number;
+ attacker:Combatant;target:Combatant;weaponId:string;map:number;bonus:number;ac:number;natural:number;useInt:boolean;offGuard:boolean;dodge:boolean;fanBlock?:boolean;flashyDodge?:boolean;retreatStep?:{x:number;y:number};pressMove?:PressMoveChoice;fortune:boolean;heroPoints:number;
  /** Serializable action-local degree directives, reused after AC changes or rerolls. */
  degreeAdjustments?:readonly DegreeAdjustment[];
  combination?:boolean;
@@ -284,7 +290,7 @@ export function resolvePilotStrike(
   weaponId:string,
   geometry:StrikeGeometry,
   random:RandomSource,
-  options:{combination?:boolean;dodge?:boolean;fanBlock?:boolean;flashyDodge?:boolean;retreatStep?:{x:number;y:number};movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
+  options:{combination?:boolean;dodge?:boolean;fanBlock?:boolean;flashyDodge?:boolean;retreatStep?:{x:number;y:number};pressMove?:unknown;movementReaction?:boolean;individualDamageWindow?:boolean;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:unknown;deferDamage?:boolean;reactionPaid?:boolean;deferCheck?:boolean;mapOverride?:number;attackBonusMod?:number;deferMap?:boolean;activityOffGuard?:boolean;beforeRoll?:StrikeBeforeRollInput;checkContributions?:StrikeCheckContributions;damageContributions?:StrikeDamageContributions;ephemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]};defensiveEphemeral?:{context:RuleContext;occurrences:readonly EphemeralModifierOccurrence[]}}={}
 ){
 
  const mode=instance.mode;
@@ -300,6 +306,8 @@ export function resolvePilotStrike(
  if(options.damageTypeChoice!==undefined&&(mode!=='ordinary'||instance.actionId!==STRIKE||attacker.side!=='pc'||!versatileStrikeDamageType(weapon,options.damageTypeChoice)))throw Error('Invalid Strike damage type choice');
  const chosenCritical=options.criticalChoice===undefined?undefined:criticalChoice(options.criticalChoice);
  if(options.criticalChoice!==undefined&&!chosenCritical)throw Error('Invalid critical specialization choice');
+ const chosenPress=options.pressMove===undefined?undefined:pressMoveChoice(options.pressMove);
+ if(options.pressMove!==undefined&&!chosenPress)throw Error('Invalid press movement choice');
  const effectClock=combatEffectClock(state,geometry);
  const compiledCandidates=options.beforeRoll?projectStrikeBeforeRoll(readState,instance,targetId,weaponId,geometry,options.beforeRoll):[];
  const exacting=instance.actionId===EXACTING_STRIKE,aim=instance.actionId===HUNTERS_AIM;
@@ -426,6 +434,7 @@ export function resolvePilotStrike(
    ...(options.fanBlock?{fanBlock:true}:{}),
    ...(options.flashyDodge?{flashyDodge:true}:{}),
    ...(options.retreatStep?{retreatStep:{...options.retreatStep}}:{}),
+   ...(chosenPress?{pressMove:chosenPress}:{}),
    fortune:check.mode!=='normal'||check.fortuneCancelled,
    heroPoints:attacker.heroPoints,
    ...(options.nonlethal===undefined?{}:{nonlethal:options.nonlethal}),
@@ -507,15 +516,14 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
  }
  // Failure effects are not contingent on target size; successful effects
   // require a target no larger than the attacker. Never apply on crit failure.
-  if((instance.actionId===BRUTISH_SHOVE||instance.actionId===DRAGGING_STRIKE)&&
+  if((instance.actionId===BRUTISH_SHOVE||instance.actionId===DRAGGING_STRIKE||instance.actionId===SLEEK_REPOSITION)&&
      (check.degree==='failure'||(hit&&creatureSizeRank(target.size)<=creatureSizeRank(attacker.size)))){
     const condition:ConditionInstance={name:'Off-Guard',sourceId:attacker.id,fighterPressOffGuard:true,durationRounds:1,expiresOnId:attacker.id,expiresAt:'end'};
     if(!explicitConditionImmunity(target,condition)){
-      const rider:StateChange={id:instance.id+':press-off-guard',type:'strike.condition',entityId:targetId,source:{id:instance.actionId,kind:'feat',name:instance.actionId===BRUTISH_SHOVE?'Brutish Shove':'Dragging Strike'},data:{condition:json(condition)}};
+      const rider:StateChange={id:instance.id+':press-off-guard',type:'strike.condition',entityId:targetId,source:{id:instance.actionId,kind:'feat',name:instance.actionId===BRUTISH_SHOVE?'Brutish Shove':instance.actionId===SLEEK_REPOSITION?'Sleek Reposition':'Dragging Strike'},data:{condition:json(condition)}};
       working=applyStrikeChange(working,rider,undefined,undefined,geometry);changes.push(rider);
       events.push({...event(instance,'condition.apply',targetId,{condition:condition.name}),id:rider.id,actionId:instance.actionId});
     }
-    // Optional movement remains manual.
   }
   if(hit){
    const critical=check.degree==='criticalSuccess';
@@ -611,6 +619,7 @@ export function finishStrikeCheck(state:readonly Combatant[],instance:ActionInst
      turnOwnerId:geometry.turnOwnerId,
      ...(splashFollowup?{splashFollowup}:{}),
      ...(criticalFollowup?{criticalFollowup}:{}),
+     ...(()=>{const press=planPressMove(instance.actionId,attacker,target,weaponId,check.degree,plan.pressMove);return press?{pressMove:press}:{};})(),
      boneArmor:packets.some(p=>p.type==='bludgeoning')?planBoneArmor(target,working,geometry.tileMap):undefined,
      nonlethal:strikeLethality(weapon,plan.nonlethal,attacker).nonlethal&&(!damage.extraPackets.length||damage.hallowedOnly||damage.cascadeOnly)&&damage.runeBonus===0&&damage.persistentOnHit.length===0&&!(specialization?.persistent?.length),
      damageSource:instance.actionId===FORCE_FLING?{magical:true}:bindStrikePhysicalDefense(attacker,weapon,packets,strikeDamageSource(attacker,weapon,{requireCompleteContext:true,targetId:target.id,mixed:(suplexExtra.length>0&&primaryType!=='bludgeoning')||(damage.extraPackets.length>damage.weaponComponentPackets&&!damage.hallowedOnly&&!damage.enemyRiderOnly&&!(damage.extraPackets.length===1&&damage.extraPackets[0].type==='spirit'&&spiritRageGhostTouch(attacker,weapon)))||damage.runeBonus>0||damage.supportConditionsToApply.length>0,magicalLight:shadowStrikeLight(

@@ -60,6 +60,7 @@ export interface ImportedFeat {
     | 'assisting_shot'
     | 'combat_grab'
     | 'brutish_shove'
+    | 'sleek_reposition'
     | 'combat_assessment'
     | 'lightning_swap'
     | 'devoted_guardian'

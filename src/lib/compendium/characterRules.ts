@@ -204,8 +204,9 @@ function classifyFeatDisplay(
     'lightning swap': { actions: 1, summary: 'Flourish: switch to a chosen legal weapon/shield loadout with one action (Strikes tab). Uses the native Interact reaction window.', combatActionKey: 'lightning_swap' },
     'united assault': { actions: 1, summary: 'Flourish: Strike with +1 circumstance damage per distinct other creature that dealt attributed damage to the target since its last turn ended (maximum +4). Unattributed damage is manual.', combatActionKey: 'united_assault' },
     'combat assessment': { actions: 1, summary: 'Melee Strike; on hit optionally Recall Knowledge for no extra action, with +2 circumstance on a critical hit. Target immunity is tracked for the current encounter only.', combatActionKey: 'combat_assessment' },
-    'brutish shove': { actions: 1, summary: 'Press: Strike with a two-handed melee grip. Off-Guard through the end of your turn on ordinary failure or a hit against a creature no larger than you. Optional free Shove/follow movement is manual.', combatActionKey: 'brutish_shove' },
-    'dragging strike': { actions: 1, summary: 'Press: melee Strike. Off-Guard through the end of your turn on ordinary failure or a hit against a creature no larger than you. Optional 5-ft pull/follow movement is manual.', combatActionKey: 'dragging_strike' },
+    'brutish shove': { actions: 1, summary: 'Press: Strike with a two-handed melee grip. Off-Guard through the end of your turn on ordinary failure or a hit against a creature no larger than you; on that hit the target is also Shoved 5 feet (up to 10 on a critical hit), and you may follow without triggering reactions.', combatActionKey: 'brutish_shove' },
+    'dragging strike': { actions: 1, summary: 'Press: melee Strike. Off-Guard through the end of your turn on ordinary failure or a hit against a creature no larger than you. On that hit the target is pulled 5 feet toward you while you step back the same distance, without triggering reactions.', combatActionKey: 'dragging_strike' },
+    'sleek reposition': { actions: 1, summary: 'Press: Strike with a finesse weapon or polearm. On a hit against a creature no larger than you, Reposition it 5 feet (10 on a critical hit) within your reach; on a failure it is Off-Guard until the end of your turn.', combatActionKey: 'sleek_reposition' },
     'combat grab': { actions: 1, summary: 'Press: melee Strike with a free hand; on hit, Grabbed until the end of your next turn or Escape. Native holds reserve a hand; overlapping existing holds require manual adjudication.', combatActionKey: 'combat_grab' },
     'assisting shot': { actions: 1, summary: 'Press: ranged Strike; on hit, the next other creature making a native Strike against the target gains +1 circumstance (+2 on a critical hit) before your next turn. Other attacks require manual adjudication.', combatActionKey: 'assisting_shot' },
     'exacting strike': { actions: 1, summary: 'Press: Strike; on an ordinary failure, this attack does not advance MAP.', combatActionKey: 'exacting_strike' },
@@ -281,7 +282,7 @@ function classifyFeatDisplay(
       prerequisites: compendiumHit?.pre,
       sourceBook: compendiumHit?.src,
       combatActionKey: match.combatActionKey,
-      ruleStatus: ['conceal spell','lunge','assisting shot','combat grab','brutish shove','dragging strike','combat assessment','lightning swap','devoted guardian','everstand stance','agile shield grip','united assault'].includes(norm)?'resolved':'automated',
+      ruleStatus: ['conceal spell','lunge','assisting shot','combat grab','brutish shove','dragging strike','sleek reposition','combat assessment','lightning swap','devoted guardian','everstand stance','agile shield grip','united assault'].includes(norm)?'resolved':'automated',
     };
   }
 
