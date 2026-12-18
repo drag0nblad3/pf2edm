@@ -18,7 +18,7 @@ import {settleReviewedAuraBoundary,reviewedAuraCheckClock} from './reviewedAuraB
 import {projectBattlefieldTiles} from './battlefieldObjects';
 import type {GroundGeometry} from './groundMovement';
 import {applyAuraSaveResults,rollAuraSaves,validateAuraSaveRecipients,type AuraSaveResult} from './reviewedAuraSaveGate';
-import {opposingAuraPolicy,opposingAuraTarget,OPPOSING_AURA_ACTION} from './reviewedOpposingAura';
+import {opposingAuraPolicy,opposingPolicyForReview,opposingAuraTarget,OPPOSING_AURA_ACTION} from './reviewedOpposingAura';
 import {settleReviewedAuraCounteract} from './reviewedAuraCounteract';
 import {resolveSpellDC} from './spellChecks';
 import {conditionModifiers} from '../effects/conditions';
@@ -46,7 +46,7 @@ export interface ReviewedPaidAuraCast {
  readonly definition:ReviewedAuraDefinition;
  readonly bindings:readonly ReviewedAuraChildBinding[];
  readonly durationSeconds:number;
- readonly counteractPolicy:'none'|'opposing-bless';
+ readonly counteractPolicy:'none'|'opposing-bless'|'opposing-bane';
  readonly grantedEffect?:ReviewedAuraCastDependency;
  readonly saveDC?:number;
 }
@@ -78,7 +78,7 @@ function grantedSourceMatches(r:ReviewedPaidAuraCast):boolean{
 }
 function reviewIssue(r:ReviewedPaidAuraCast){
  const s=r.spell,d=r.definition;
- if((r.counteractPolicy!=='none'&&(r.counteractPolicy!=='opposing-bless'||d.occurrence.source.id!==opposingAuraPolicy.sourceSpell.id||d.sourceFingerprint!==opposingAuraPolicy.sourceSpell.fingerprint||d.occurrence.revision!==opposingAuraPolicy.sourceSpell.revision))||!time(r.durationSeconds)||r.durationSeconds<=0||
+ if((r.counteractPolicy!=='none'&&!opposingPolicyForReview(r))||!time(r.durationSeconds)||r.durationSeconds<=0||
     !nonempty(d.reviewId)||!nonempty(d.occurrence.revision)||!hash(d.sourceFingerprint)||!hash(d.rawFingerprint)||
     d.occurrence.source.kind!=='spell'||!grantedSourceMatches(r)||!nonempty(s.id)||!Number.isSafeInteger(s.rank)||s.rank<1||s.rank>10||
     ![1,2,3].includes(Number(s.actions))||typeof s.actions!=='number'||s.manualOnly||s.ruleStatus==='resolved'||
@@ -161,17 +161,20 @@ export function executeReviewedPaidAuraCast(value:ReviewedAuraEncounter,revision
   if(spellActionTraits(plan.spell).includes('manipulate')&&reactiveStrikeCandidates(actor,actor,value.snapshot.state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,tiles).blocked).length)return reject('Casting reaction requires manual resolution');
   let proof:ReviewedAuraCastProof={requestId:id,selection,review,castRound:clock.round,castSeconds:clock.nowSeconds};
   if(counteractGroupId){
-   if(!owned||review.counteractPolicy!=='opposing-bless')return reject('Unreviewed opposing aura choice');
-   const target=opposingAuraTarget(value,actor,counteractGroupId,review.definition.radiusFt,tiles);
+   const policy=opposingPolicyForReview(review);
+   if(!policy)return reject('Unreviewed opposing aura choice');
+   const target=opposingAuraTarget(value,actor,counteractGroupId,review.definition.radiusFt,tiles,policy);
    if(!target)return reject('No eligible opposing aura with original cast DC');
-   const modifier=owned.counteractModifier+stackModifiers(conditionModifiers(projectCombatConditions(actor),{kind:'check',attribute:'cha'})).total;
+   const profile='casterIndex' in plan?actor.spellcasters?.[plan.casterIndex]:undefined;
+   if(!owned&&!profile)return reject('Missing counteract casting statistic');
+   const modifier=(owned?.counteractModifier??profile!.attackBonus)+stackModifiers(conditionModifiers(projectCombatConditions(actor),{kind:'check',attribute:profile?.ability??'cha'})).total;
    const interruption=rollSpellDisruption(actor,plan.spell,dieRollerFromRandom(random));
    const events:RuleEvent[]=interruption.dc===null?[]:[{id:id+':casting-flat',type:'check.after',transactionId:id,actorId:actor.id,actionId:request.actionId,targetIds:[],data:{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:[...interruption.sources]}}];
    if(!interruption.success){
     const output=commitResolution(value.snapshot,plan.state,request,{changes:[debitFor(proof)],events,trace:[]},'disrupted');
     return {status:'disrupted',value:{snapshot:output.snapshot,authority:value.authority}};
    }
-   const result=settleReviewedAuraCounteract(plan.state,g.encounter,tiles,value.authority,opposingAuraPolicy,{actorId:actor.id,spell:opposingAuraPolicy.sourceSpell,rank:selection.rank,modifier},target,dieRollerFromRandom(random));
+   const result=settleReviewedAuraCounteract(plan.state,g.encounter,tiles,value.authority,policy,{actorId:actor.id,spell:policy.sourceSpell,rank:selection.rank,modifier},target,dieRollerFromRandom(random));
    const change:StateChange={id:id+':counteract',entityId:actor.id,type:'aura.counteract',source:review.definition.occurrence.source,data:result.outcome};
    const output=commitResolution(value.snapshot,result.actors,request,{changes:[debitFor(proof),change],events,trace:[]},'completed');
    return {status:'completed',value:{snapshot:output.snapshot,authority:result.authority}};

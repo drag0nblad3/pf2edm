@@ -60,6 +60,25 @@ export function verifyInnateAura(){
    (forged.receipts[1].changes[1].data as {counteracted:boolean}).counteracted=!success;
    assert.throws(()=>restoredBoardPaidAuras(forged,encounter,1,6),/opposing aura check outcome/);
   }
+  // Player chooses the actual Bane parent and spends the Bless slot instead of creating a new aura.
+  const actualBane=executeReviewedPaidAuraCast(priestStart,0,'actual-bane',{actorId:caster.id,optionKey:owned.key,rank:1,actionCost:2},owned.review,g,{next:()=>0});
+  assert.equal(actualBane.status,'completed','reason' in actualBane?actualBane.reason:'');
+  const baneGroup=actualBane.value.authority.groups[0];
+  const priestSelection={actorId:priest.id,optionKey:option.key,rank:1,actionCost:2 as const};
+  const priestG={...g,strike:{...g.strike,turnOwnerId:priest.id}};
+  const chosenBless=publishedBlessPaidAuraCast(option.spell)!;
+  for(const [natural,success] of [[.999,true],[0,false]] as const){
+   const dispel=executeReviewedPaidAuraCast(actualBane.value,1,'reverse-counteract',priestSelection,chosenBless,priestG,{next:()=>natural},baneGroup.id);
+   assert.equal(dispel.status,'completed','reason' in dispel?dispel.reason:'');
+   const paid=dispel.value.snapshot.state.find(a=>a.id===priest.id)!;
+   assert.equal(paid.actionsRemaining,1);
+   assert.equal(paid.spellcasters?.[0].slotsUsed[1],1);
+   assert.equal(dispel.value.snapshot.receipts[1].changes[1].data.dc,owned.review.saveDC);
+   assert.equal(dispel.value.snapshot.receipts[1].changes[1].data.counteracted,success);
+   assert.equal(dispel.value.authority.groups.length,success?0:1);
+   assert.equal(paid.compiledEffects?.modifiers[0]?.member.value,success?undefined:-1);
+   assert.deepEqual(restoredBoardPaidAuras(dispel.value.snapshot,encounter,1,6),dispel.value.authority);
+  }
   const chosen=chooseInnateAuraAction(caster,start,g);
   assert.equal(chosen?.kind,'cast');
   if(chosen?.kind!=='cast')throw Error('Expected cast');
