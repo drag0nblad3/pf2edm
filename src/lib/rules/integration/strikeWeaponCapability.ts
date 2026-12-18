@@ -42,6 +42,7 @@ import {authoredNpcAttackStock,validNpcThrownRange} from './npcAttackStock';
  * on turn, target or reaction context. */
 export function strikeWeaponEffectIssue(a:Combatant,w:WeaponAttack,riderCovered=false):string|undefined{
  if(publishedMixedManeuver(a,w)&&!riderCovered)return 'Additional on-hit effect not migrated';
+ if(w.appliedPoison&&a.side==='pc'&&!riderCovered)return 'Applied poison delivery not available for this Strike';
  return w.attackEffects?.length&&!reviewedWolfJaws(a,w)&&!reviewedGrabWeapon(a,w)&&!reviewedRadialFollowupWeapon(a,w)&&!publishedEnemyStrikeAttachment(a,w)&&!ownedStrikeSaveRider(a,w)&&!riderCovered?'On-hit effect not migrated':undefined;
 }
 /** A published injury poison on a physical Strike is settled by the separate

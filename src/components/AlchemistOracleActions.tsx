@@ -3,7 +3,7 @@ import {energyProfile,ENERGY_TYPES} from '../lib/rules/integration/energyMutagen
 import React, { useState } from 'react';
 import type { Combatant } from '../types/pf2e';
 import { ALCHEMIST_RESEARCH_FIELDS, bestItemForFormula,bestTinctureForFormula,hasAlchemicalSciences } from '../lib/alchemistClass';
-import { availableAdditives, canAssistAlchemy, combatResearchField, hasQuickAlchemy, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
+import { additiveKind, availableAdditives, canAssistAlchemy, combatResearchField, hasQuickAlchemy, type QuickAlchemyChoice } from '../lib/rules/integration/alchemistActions';
 import { curseboundValue, maxCursebound, oracleCurseMystery } from '../lib/oracleClass';
 
 const norm = (s: string) => s.trim().toLowerCase();
@@ -45,7 +45,9 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
   const additives=availableAdditives(actor,'bomb');
   const [additiveChoice,setAdditive]=useState('');
   const additive=additives.some(x=>x.sourceId===additiveChoice)?{additive:additiveChoice}:{};
-  const formulaAdditive=chosen&&bestItemForFormula(chosen,actor.level)?.category==='bomb'?additive:{};
+  const formulaKind=chosen?additiveKind(bestItemForFormula(chosen,actor.level)):undefined;
+  const poisonAdditives=availableAdditives(actor,'poison');
+  const formulaAdditive=formulaKind==='bomb'?additive:formulaKind==='poison'&&poisonAdditives.some(x=>x.sourceId===additiveChoice)?{additive:additiveChoice}:{};
   if (!quick && !mystery && !tincture) return null;
   return (
     <div className="space-y-1.5">
@@ -60,10 +62,10 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
                 {types.map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             )}
-            {additives.length>0&&(
+            {additives.length+poisonAdditives.length>0&&(
               <select aria-label="Bomb additive" className={sel} value={additiveChoice} onChange={e=>setAdditive(e.target.value)}>
                 <option value="">No additive</option>
-                {additives.map(x=><option key={x.sourceId} value={x.sourceId}>{x.name}</option>)}
+                {[...additives,...poisonAdditives].map(x=><option key={x.sourceId} value={x.sourceId}>{x.name}</option>)}
               </select>
             )}
             <button type="button" className={btn} disabled={none} onClick={() => onQuickAlchemy({ mode: 'quick-vial', damageType, ...additive })}>Quick Vial</button>
