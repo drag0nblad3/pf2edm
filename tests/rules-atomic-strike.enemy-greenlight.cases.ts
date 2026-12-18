@@ -153,6 +153,15 @@ for(const [enc,enemyId,abilityName] of [
 }
 console.log('Enemy save compositions: ordinary repeatable debuff, basic emanation and scoped burst with timed condition use the shared native route.');
 
+// These authored save casters previously selected a legacy ability after
+// the native chooser declined its aim or after MAP advanced. Their actual
+// campaign turns must continue through native actions and restore cleanly.
+for(const [enc,id] of [[WAREHOUSE_BREACH_ENCOUNTER,'s3-ledger-arcanist'],[STAKE_CLIMAX_ENCOUNTER,'s4-cabal-surveyor']] as const){
+ const actor=spawn(enc).find(c=>c.sourceEnemyId===id)!;
+ assert.deepEqual(enemyTurnIssues(actor,enc),{ai:[],persistence:[]},actor.name);
+}
+console.log('Early authored save-caster turn routing and checkpoint regressions passed.');
+
 const rechargeEncounter={...SUNKEN_LANTERN_CLIMAX_ENCOUNTER,ambientLight:'bright' as const,terrainTiles:[]};
 const wailer=spawn(rechargeEncounter).find(c=>c.sourceEnemyId==='s2-vaelen-specter')!;
 const wi=wailer.abilities!.findIndex(a=>a.name==='Harmonic Archival Wail'),wa=wailer.abilities![wi],wid=authoredMonsterSaveId(wailer.sourceEnemyId!,wi);

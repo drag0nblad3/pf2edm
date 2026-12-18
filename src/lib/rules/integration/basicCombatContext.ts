@@ -40,7 +40,7 @@ import {STAGGERING_FIRE} from './staggeringFire';
 import {ELBOW_BREAKER} from './wrestlerElbowBreaker';
 import {SUPLEX} from './wrestlerSuplex';
 import {SCOUTS_CHARGE} from './scoutsCharge';
-import {SUDDEN_CHARGE,BEAST_CHARGE} from './suddenCharge';
+import {SUDDEN_CHARGE,BEAST_CHARGE,AUTHORED_CHARGE} from './suddenCharge';
 import {RUNNING_RELOAD} from './runningReload';
 import {QUICK_DRAW,QUICK_SHOT} from './quickDraw';
 import {RELOADING_STRIKE} from './reloadingStrike';
@@ -53,8 +53,8 @@ import {ENEMY_ESCAPE} from './enemyEscape';
 import {WOLF_WORRY} from './monsterConstrict';
 import {ASTRAL_POUNCE} from './astralPounce';
 import {GRINDYLOW_JET} from './grindylowJet';
-import {ASTRAL_BLINK} from './astralBlink';
-import {HEFT_CRATE} from './battlefieldObjects';
+import {ASTRAL_BLINK,INNATE_TRANSLOCATE} from './astralBlink';
+import {HEFT_CRATE,CLEAR_DEBRIS} from './battlefieldObjects';
 import {ACTIVATE_OBJECT_ITEM, objectItemFacts} from './transformedObjectItems';
 import {WISP_FEED} from './wispAbilities';
 import {WISP_DARK} from './wispVisibility';
@@ -128,8 +128,9 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
     if(d.id===FLING_MAGIC){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');if(typeof r.choices?.boost==='boolean')facts['wand.boost']=r.choices.boost;if(r.choices?.damageType!==undefined)facts['wand.damageType']=r.choices.damageType;}
     if(d.id===PACK_SEEK||d.id===WISP_FEED||d.id===WISP_DARK){const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===GRINDYLOW_JET)for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['jet.'+key]=v;}
-    if(d.id===ASTRAL_BLINK){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['blink.'+key]=v;}const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
+    if(d.id===ASTRAL_BLINK||d.id===INNATE_TRANSLOCATE){for(const key of ['x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['blink.'+key]=v;}const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging');}
     if(d.id===ACTIVATE_OBJECT_ITEM)objectItemFacts(r.choices,facts);
+    if(d.id===CLEAR_DEBRIS){for(const k of ['x','y'] as const){const v=r.choices?.[k];if(typeof v==='number')facts['debris.'+k]=v;}}
     if(d.id===HEFT_CRATE){for(const key of ['crateX','crateY','x','y'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['crate.'+key]=v;}}
     if(d.id===EXPLODE)facts['trait.unstableAvailable']=!explodeIssue(state,r.actorId,r.targetIds,geometry?.strike);
     if(d.id===TAUNT){if(r.choices?.tauntMode!==undefined)facts['guardian.tauntMode']=r.choices.tauntMode;const actor=actorFor(state,r.actorId);if(actor)facts['trait.raging']=hasCondition(actor,'Raging')&&!hasCondition(actor,'Moment of Clarity');}
@@ -201,7 +202,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       facts['trait.inEncounter']=true;
     }
     if(d.id===WRIGGLING_RUSH){if(r.choices?.firstMode==='stride'||r.choices?.firstMode==='swim')facts['activity.firstMode']=r.choices.firstMode;}
-    if(d.id===SUDDEN_CHARGE||d.id===BEAST_CHARGE||d.id===FINAL_SURGE||d.id===WRIGGLING_RUSH||d.id===SWIM_TOGETHER){
+    if(d.id===AUTHORED_CHARGE||d.id===SUDDEN_CHARGE||d.id===BEAST_CHARGE||d.id===FINAL_SURGE||d.id===WRIGGLING_RUSH||d.id===SWIM_TOGETHER){
       for(const key of ['firstX','firstY','secondX','secondY'] as const){const v=r.choices?.[key];if(typeof v==='number')facts['activity.'+key]=v;}
       if(typeof r.choices?.weaponId==='string')facts['activity.weaponId']=r.choices.weaponId;
       facts['trait.flourishAvailable']=!!actorFor(state,r.actorId)&&!actorFor(state,r.actorId)?.flourishUsed;

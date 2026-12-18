@@ -245,8 +245,7 @@ export function canEnemyRaiseShield(enemy: Combatant): boolean {
   return Boolean(
     enemy.shield &&
       enemy.shieldHeld !== false &&
-      !enemy.shield.raised &&
-      !enemy.shield.broken &&
+      enemy.shield.currentHp>(enemy.shield.brokenThreshold??Math.floor(enemy.shield.maxHp/2)) &&
       enemy.shield.currentHp > 0 &&
       !hasCondition(enemy, 'Shield Raised'),
   );
@@ -685,9 +684,11 @@ function generateCandidateSteps(
     for (let i = 0; i < actor.abilities.length; i++) {
       if (state.usedAbilityIndices.has(i)) continue;
       const ab: EnemyAbility = actor.abilities[i];
+      if(nativeGeometry?.nativeSaveAbilityIndices?.includes(i))continue;
       if (typeof ab.actions !== 'number' || ab.actions > state.actionsLeft) continue;
 
       if (ab.type === 'spell' && ab.spell) {
+        if(ab.spell.isInnate&&!ab.spell.isCantrip&&ab.spell.publishedSpellSourceId)continue;
         if (ab.spell.isSpellAttack && !canAttack) continue;
         const plan = planMonsterSpellTargets(actor, ab.spell, virtualCombatants, encounter, tileMap);
         const targetId = plan?.aimTargetId ?? plan?.targets[0]?.id;
@@ -1074,7 +1075,7 @@ function generateCandidateSteps(
         }
       }
 
-      const routePath = (route as { path?: string[] })?.path;
+      const routePath = route.path;
       const destEval = evaluateDestinationTacticalDelta({
         enemy: actor,
         cx,
@@ -1203,7 +1204,7 @@ export function planEnemyTurnAction(params: EnemyTurnPlanParams): EnemyDecision 
     usedHookIds: new Set<string>(),
     debuffedTargetIds: new Set<string>(),
     debuffSynergyBonusByTarget: new Map<string, number>(),
-    shieldRaised: Boolean(enemy.shield?.raised || hasCondition(enemy, 'Shield Raised')),
+    shieldRaised: hasCondition(enemy, 'Shield Raised'),
     rangedLoaded: rangedWeapon ? rangedWeapon.loaded !== false : true,
     steppedOrMoved: false,
     raisedShieldThisPlan: false,

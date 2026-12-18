@@ -14,7 +14,7 @@ export function NativeAuraSustainBar({context}:{context:TacticalBoardViewContext
   if(blocked||pilotBusyRef.current)return;
   const g=boardStrikeGeometry();
   if(!g.strike){pushLog({actorName:activeCombatant.name,side:'pc',action:'Sustain '+name,detail:'Sustain needs the encounter clock.'});return;}
-  const result=executeReviewedAuraLifecycle({snapshot:combatantSnapshot,authority:reviewedAuras},combatantSnapshot.revision,'board:aura-sustain:'+(pilotSequence.current+1),activeCombatant.id,groupId,'sustain',g);
+  const result=executeReviewedAuraLifecycle({snapshot:combatantSnapshot,authority:reviewedAuras},combatantSnapshot.revision,'board:aura-sustain:'+(pilotSequence.current+1),activeCombatant.id,groupId,'sustain',g,{next:Math.random});
   if(result.status==='rejected'){pushLog({actorName:activeCombatant.name,side:'pc',action:'Sustain '+name,detail:result.reason});return;}
   ++pilotSequence.current;setCombatantSnapshot(result.value.snapshot);setReviewedAuras(result.value.authority);
   const app=result.value.authority.applications.find(e=>e.application.groupId===groupId)?.application;

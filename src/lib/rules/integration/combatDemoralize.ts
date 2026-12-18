@@ -24,7 +24,7 @@ export function ordinaryDemoralizeEligible(actor:Combatant,target:Combatant){
   !actor.demoralizedTargetIds?.includes(target.id)&&canDemoralizeWhileRaging(actor)&&
   !combatActionRestrictions(actor,{id:'demoralize',traits:demoralizeTraits(actor)}).length&&
   !actionDisruption(projectCombatConditions(actor),{id:'demoralize',traits:demoralizeTraits(actor)})&&
-  !explicitEffectTraitImmunities(target,demoralizeTraits(actor)).length&&
+  !explicitEffectTraitImmunities(target,demoralizeTraits(actor),'limited').length&&
   !target.immunities?.some(i=>['emotion',glare?'visual':'auditory'].includes(i.toLowerCase()))&&
   !hasCondition(target,glare?'Blinded':'Deafened');
 }

@@ -4,16 +4,20 @@ import {commitResolution,findReceipt,type RuleSnapshot} from '../core/transactio
 import {equalJson} from '../core/predicates';
 import {registerEffectGroup} from '../effects/effectGroups';
 import {dieRollerFromRandom} from '../resolution/checks';
-import {checkLineAndCover} from '../../combatEngine';
+import {checkLineAndCover,cannotAct,hasCondition} from '../../combatEngine';
 import {reactiveStrikeCandidates} from './legacyReactiveStrike';
+import {ownedInnateAura} from './reviewedInnateAura';
+import {abilityResourceIssue,spendAbilityResource} from './abilityResources';
+import {planCombatActionDebit,applyCombatActionDebit} from './combatActionDebit';
 import {planSpellCastDebit} from './spellCastDebit';
-import {spellActionTraits,rollSpellDisruption} from './spellDisruption';
+import {spellActionTraits,rollSpellDisruption,spellCastingIssue} from './spellDisruption';
 import type {CastExecutionSelection} from './spellCastResources';
 import {auraAnchor,type ReviewedAuraDefinition,type ReviewedAuraApplication} from './reviewedAuraMembership';
 import type {ReviewedAuraAuthority,ReviewedAuraChildBinding} from './reviewedAuraEffects';
 import {settleReviewedAuraBoundary,reviewedAuraCheckClock} from './reviewedAuraBoundary';
 import {projectBattlefieldTiles} from './battlefieldObjects';
 import type {GroundGeometry} from './groundMovement';
+import {applyAuraSaveResults,rollAuraSaves,validateAuraSaveRecipients,type AuraSaveResult} from './reviewedAuraSaveGate';
 import type {ReviewedAuraEncounter} from './reviewedAuraTransactions';
 
 /** Trusted independent source review, NOT a player selection or a saved
@@ -38,6 +42,7 @@ export interface ReviewedPaidAuraCast {
  readonly durationSeconds:number;
  readonly counteractPolicy:'none';
  readonly grantedEffect?:ReviewedAuraCastDependency;
+ readonly saveDC?:number;
 }
 export interface ReviewedAuraCastProof {
  readonly requestId:string;
@@ -45,6 +50,7 @@ export interface ReviewedAuraCastProof {
  readonly castRound:number;
  readonly castSeconds:number;
  readonly review:ReviewedPaidAuraCast;
+ readonly saveResults?:readonly AuraSaveResult[];
 }
 type CastResult={status:'completed'|'disrupted'|'replayed';value:ReviewedAuraEncounter}|{status:'rejected';reason:string;value:ReviewedAuraEncounter};
 const json=(x:unknown)=>JSON.parse(JSON.stringify(x)) as Json;
@@ -70,22 +76,23 @@ function reviewIssue(r:ReviewedPaidAuraCast){
     d.occurrence.source.kind!=='spell'||!grantedSourceMatches(r)||!nonempty(s.id)||!Number.isSafeInteger(s.rank)||s.rank<1||s.rank>10||
     ![1,2,3].includes(Number(s.actions))||typeof s.actions!=='number'||s.manualOnly||s.ruleStatus==='resolved'||
     s.targetType!=='emanation'||s.rangeFt!==0||s.areaRadiusFt!==d.radiusFt||
-    s.saveType||s.isSpellAttack||s.damageFormula||s.damageComponents||s.damageType||s.healFormula||s.persistentDamage||
+    (d.saveGate?(s.saveType!==d.saveGate.save||!Number.isSafeInteger(r.saveDC)||r.saveDC!<=0):(!!s.saveType||r.saveDC!==undefined))||s.isSpellAttack||s.damageFormula||s.damageComponents||s.damageType||s.healFormula||s.persistentDamage||
     s.conditionApplied||s.saveOutcomes||s.saveImmunity||s.saveModifiers||s.targetCount||s.lightEffect||s.summonSubtype||
     s.compiledEffect||s.castVariants||s.rankProfiles||
     !Array.isArray(s.traits)||s.traits.some(t=>['attack','flourish','finisher','stance','auditory','visual'].includes(t.toLowerCase())))return 'Unsupported or incomplete paid aura source review';
 }
 function requestFor(id:string,s:CastExecutionSelection,r:ReviewedPaidAuraCast):ActionRequest{
- return {id,actorId:s.actorId,actionId,targetIds:[],choices:{optionKey:s.optionKey,rank:s.rank,cost:s.actionCost,reviewId:r.definition.reviewId,sourceId:r.definition.occurrence.source.id,sourceFingerprint:r.definition.sourceFingerprint,rawFingerprint:r.definition.rawFingerprint,sourceRevision:r.definition.occurrence.revision,durationSeconds:r.durationSeconds,...(r.grantedEffect?{grantedEffect:json(r.grantedEffect)}:{})}};
+ return {id,actorId:s.actorId,actionId,targetIds:[],choices:{optionKey:s.optionKey,rank:s.rank,cost:s.actionCost,reviewId:r.definition.reviewId,sourceId:r.definition.occurrence.source.id,sourceFingerprint:r.definition.sourceFingerprint,rawFingerprint:r.definition.rawFingerprint,sourceRevision:r.definition.occurrence.revision,durationSeconds:r.durationSeconds,...(r.saveDC===undefined?{}:{saveDC:r.saveDC}),...(r.grantedEffect?{grantedEffect:json(r.grantedEffect)}:{})}};
 }
 function nativeSource(spell:SpellEntry):RuleSource{
  return {id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})};
 }
 export function reviewedPaidAuraApplication(p:ReviewedAuraCastProof):ReviewedAuraApplication{
  const {review:r,selection:s,requestId:id}=p,d=r.definition;
- return {groupId:id+':aura',originId:s.actorId,definition:d,source:{revision:d.occurrence.revision,fingerprint:d.sourceFingerprint,
+ const application:ReviewedAuraApplication={groupId:id+':aura',originId:s.actorId,definition:d,source:{revision:d.occurrence.revision,fingerprint:d.sourceFingerprint,
   acquisition:{ownerId:s.actorId,originId:s.actorId,instanceId:id+':aura',documentId:d.occurrence.source.id,kind:'effect',activation:'active'}},
-  ...(d.growth?{expansion:{count:0,castRound:p.castRound}}:{})};
+  ...(d.growth?{expansion:{count:0,castRound:p.castRound}}:{}),...(d.saveGate?{saveGate:{dc:r.saveDC!,affectedIds:[]}}:{})};
+ return applyAuraSaveResults(application,p.saveResults??[]);
 }
 function debitFor(p:ReviewedAuraCastProof):StateChange{
  const s=p.selection;
@@ -93,7 +100,7 @@ function debitFor(p:ReviewedAuraCastProof):StateChange{
 }
 function activationFor(p:ReviewedAuraCastProof):StateChange{
  const a=reviewedPaidAuraApplication(p);
- return {id:p.requestId+':activate',entityId:a.originId,type:'aura.cast',source:a.definition.occurrence.source,data:{groupId:a.groupId,castRound:p.castRound,castSeconds:p.castSeconds,expiresAtSeconds:p.castSeconds+p.review.durationSeconds,reviewId:a.definition.reviewId,...(p.review.grantedEffect?{grantedEffect:json(p.review.grantedEffect)}:{})}};
+ return {id:p.requestId+':activate',entityId:a.originId,type:'aura.cast',source:a.definition.occurrence.source,data:{groupId:a.groupId,castRound:p.castRound,castSeconds:p.castSeconds,expiresAtSeconds:p.castSeconds+p.review.durationSeconds,reviewId:a.definition.reviewId,...(p.review.definition.saveGate?{saveResults:json(p.saveResults??[])}:{}),...(p.review.grantedEffect?{grantedEffect:json(p.review.grantedEffect)}:{})}};
 }
 /** Independent cast evidence is checked against native receipt; it does not
  * infer source review, growth state or current active lifetime from a save. */
@@ -103,6 +110,8 @@ export function reviewedAuraCastReceiptIssue(snapshot:RuleSnapshot<Combatant[]>,
   if(issue)return issue;
   if(!nonempty(p.requestId)||!nonempty(p.selection.actorId)||!nonempty(p.selection.optionKey)||p.selection.rank!==p.review.spell.rank||
      p.selection.actionCost!==p.review.spell.actions||!time(p.castRound)||p.castRound<1||!time(p.castSeconds)||!time(p.castSeconds+p.review.durationSeconds))return 'Invalid independent aura cast proof';
+  if(p.review.definition.saveGate){if(!p.saveResults)return 'Missing aura cast saves';validateAuraSaveRecipients(snapshot.state,p.selection.actorId,p.saveResults);}
+  else if(p.saveResults!==undefined)return 'Unexpected aura cast saves';
   if(snapshot.receipts.filter(r=>r.request.id===p.requestId).length!==1)return 'Missing or duplicate aura cast receipt';
   const receipt=findReceipt(snapshot,requestFor(p.requestId,p.selection,p.review));
   if(!receipt||receipt.status!=='completed'||!Number.isSafeInteger(receipt.revision)||receipt.revision<1||receipt.revision>snapshot.revision||
@@ -124,22 +133,38 @@ export function executeReviewedPaidAuraCast(value:ReviewedAuraEncounter,revision
   const prior=findReceipt(value.snapshot,request);
   if(prior)return {status:'replayed',value};
   if(value.snapshot.revision!==revision)return reject('Stale encounter revision');
-  if(!actor||actor.defeated||actor.side!=='pc'||actor.masterCombatantId||actor.companionKind||actor.mountedOnId||actor.mountedRiderId||
+  if(!actor||actor.defeated||(actor.side!=='pc'&&actor.side!=='enemy')||actor.masterCombatantId||actor.companionKind||actor.mountedOnId||actor.mountedRiderId||
      !clock||clock.turnOwnerId!==actor.id||!time(clock.round)||clock.round<1||
      !time(clock.nowSeconds)||clock.nowSeconds!==value.authority.nowSeconds||!time(clock.nowSeconds+review.durationSeconds))return reject('Missing supported caster, turn or elapsed clock');
-  const plan=planSpellCastDebit(value.snapshot.state,selection);
+  const owned=actor.side==='enemy'?ownedInnateAura(actor,g.encounter):undefined;
+  if(actor.side==='enemy'&&(!owned||selection.optionKey!==owned.key||!equal(owned.review,review)))return reject('Unowned innate aura');
+  const plan=owned?(()=>{
+   const issue=spellCastingIssue(actor,review.spell);
+   if(issue||cannotAct(actor)||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing'))return {ok:false as const,reason:issue??'Caster cannot voluntarily cast'};
+   const resourceClock={encounterId:g.encounter.id,round:clock.round,nowSeconds:clock.nowSeconds};
+   const unavailable=abilityResourceIssue(actor.abilityResources,actor.id,owned.key,owned.frequency,resourceClock);
+   if(unavailable)return {ok:false as const,reason:unavailable};
+   const debit=planCombatActionDebit(value.snapshot.state,actor.id,selection.actionCost,0,'cast-a-spell');
+   if(!debit)return {ok:false as const,reason:'Action resources unavailable'};
+   return {ok:true as const,spell:review.spell,state:applyCombatActionDebit(value.snapshot.state,debit).map(a=>a.id===actor.id?{...a,abilityResources:spendAbilityResource(a.abilityResources,a.id,owned.key,owned.frequency,resourceClock)}:a)};
+  })():planSpellCastDebit(value.snapshot.state,selection);
   if(!plan.ok)return reject(plan.reason);
   if(!equal(plan.spell,review.spell))return reject('Selected spell differs from independently reviewed source');
   if(spellActionTraits(plan.spell).includes('manipulate')&&reactiveStrikeCandidates(actor,actor,value.snapshot.state,'manipulate',(a,p)=>!checkLineAndCover(a.x,a.y,p.x,p.y,tiles).blocked).length)return reject('Casting reaction requires manual resolution');
-  const proof:ReviewedAuraCastProof={requestId:id,selection,review,castRound:clock.round,castSeconds:clock.nowSeconds};
+  let proof:ReviewedAuraCastProof={requestId:id,selection,review,castRound:clock.round,castSeconds:clock.nowSeconds};
   const application=reviewedPaidAuraApplication(proof);
   const groups=registerEffectGroup(value.authority.groups,{id:application.groupId,ownerId:actor.id,sourceId:review.definition.occurrence.source.id,
    duration:{kind:'elapsed',expiresAtSeconds:clock.nowSeconds+review.durationSeconds},members:[auraAnchor(application)]});
   const incoming:ReviewedAuraAuthority={...value.authority,groups,applications:[...value.authority.applications,{application,bindings:review.bindings}]};
   // Validate the exact full source/child/geometry graph before consuming dice.
-  const settled=settleReviewedAuraBoundary(plan.state,g.encounter,tiles,incoming);
+  let settled=settleReviewedAuraBoundary(plan.state,g.encounter,tiles,incoming);
   const interruption=rollSpellDisruption(actor,plan.spell,dieRollerFromRandom(random));
   const events:RuleEvent[]=interruption.dc===null?[]:[{id:id+':casting-flat',type:'check.after',transactionId:id,actorId:actor.id,actionId,targetIds:[],data:{natural:interruption.natural,dc:interruption.dc,success:interruption.success,sources:[...interruption.sources]}}];
+  if(interruption.success&&application.saveGate){
+   const saveResults=rollAuraSaves(value.snapshot.state,g.encounter,tiles,groups,application,reviewedAuraCheckClock(value.snapshot.state,g.encounter,tiles,value.authority),random);
+   proof={...proof,saveResults};
+   settled=settleReviewedAuraBoundary(plan.state,g.encounter,tiles,{...incoming,applications:[...value.authority.applications,{application:reviewedPaidAuraApplication(proof),bindings:review.bindings}]});
+  }
   const status=interruption.success?'completed':'disrupted';
   const output=commitResolution(value.snapshot,interruption.success?settled.actors:plan.state,request,{changes:[debitFor(proof),...(interruption.success?[activationFor(proof)]:[])],events,trace:[]},status);
   if(interruption.success){

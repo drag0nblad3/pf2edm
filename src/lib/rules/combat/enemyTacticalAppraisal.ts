@@ -1,3 +1,4 @@
+import {spellAreaShape} from '../integration/spellTargeting';
 /**
  * Intelligence-scaled tactical appraisal for enemy AI.
  *
@@ -495,9 +496,9 @@ export function evaluateAbilityTacticalScore(
 
   // Ally safety check for area abilities: enemies know their own allies' immunities
   // when witnessed or shared; penalize catching vulnerable allies.
-  if (ability.type === 'aoe' || ability.spell?.areaShape) {
-    const radiusFt = ability.areaRadiusFt ?? ability.spell?.areaSizeFt ?? 0;
-    const isEmanation = (ability.areaShape ?? ability.spell?.areaShape) === 'emanation';
+  if (ability.type === 'aoe' || (ability.spell&&spellAreaShape(ability.spell))) {
+    const radiusFt = ability.areaRadiusFt ?? ability.spell?.areaRadiusFt ?? 0;
+    const isEmanation = (ability.areaShape ?? (ability.spell&&spellAreaShape(ability.spell))) === 'emanation';
     const center = isEmanation ? enemy : targets[0];
     if (radiusFt > 0 && center) {
       for (const ally of allies) {

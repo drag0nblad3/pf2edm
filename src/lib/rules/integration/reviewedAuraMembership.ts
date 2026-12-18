@@ -1,5 +1,5 @@
 import {explicitEffectTraitImmunities} from './creatureImmunity';
-import type {Combatant,CombatEncounterData,GridTile} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,GridTile,SaveKey} from '../../../types/pf2e';
 import type {RuleIssue} from '../core/contracts';
 import type {SourceOccurrence} from '../core/runtimeOwnership';
 import type {StampedRuntimeSource} from '../core/reviewedRollProjection';
@@ -10,7 +10,7 @@ import {durationActivity} from '../effects/durations';
 
 /** Reviewed slice: literal radius, enter-only while-inside linked effects.
  * This contract is a planning input, not a compiler activation decision.
- * No turn-triggered, lingering, saving-throw or other complex aura semantics. */
+ * Save-gated membership is latched at cast and paid expansions, not movement. */
 export interface ReviewedAuraDefinition{
  readonly occurrence:SourceOccurrence;
  readonly sourceFingerprint:string;
@@ -22,6 +22,9 @@ export interface ReviewedAuraDefinition{
  readonly immunityTraits?:readonly ('mental'|'poison'|'disease'|'death'|'sleep'|'fear')[];
  /** Independently reviewed special Sustain; fixed source radius is immutable. */
  readonly growth?:{readonly expandFt:number;readonly maximumRadiusFt:number;readonly frequency:'once-per-round'|'each-action'};
+ /** Optional hostile save gate for an aura described directly by its source
+  * spell. Only failure and critical failure establish membership eligibility. */
+ readonly saveGate?:{readonly save:SaveKey;readonly traits:readonly string[];readonly timing:'initial-and-expansion'};
  readonly ownerMayDismiss?:boolean;
  /** Explicit reviewed native policy for this narrow geometry/lifecycle slice. */
  readonly policy:'native-creature-sides-active-combatants';
@@ -40,6 +43,7 @@ export interface ReviewedAuraApplication{
  readonly definition:ReviewedAuraDefinition;
  /** Trusted application lifecycle state, never inferred from saved children. */
  readonly expansion?:{readonly count:number;readonly castRound:number;readonly lastRound?:number};
+ readonly saveGate?:{readonly dc:number;readonly affectedIds:readonly string[]};
 }
 export interface AuraMembershipIntent{
  readonly groupId:string;
@@ -85,14 +89,18 @@ export function planReviewedAuraMembership(actors:readonly Combatant[],encounter
  const {source,definition:d}=application,radius=reviewedAuraRadius(application);
  const a=source.acquisition,o=d.occurrence;
  const index=/^system\.rules\.(0|[1-9][0-9]*)$/.exec(o.path)?.[1];
+ const described=!!d.saveGate&&o.path==='system.description.value'&&o.source.id.startsWith('spells:');
+ const gate=application.saveGate;
+ const gateValid=d.saveGate?!!gate&&Number.isSafeInteger(gate.dc)&&gate.dc>0&&Array.isArray(gate.affectedIds)&&gate.affectedIds.every(text)&&new Set(gate.affectedIds).size===gate.affectedIds.length&&
+   ['fortitude','reflex','will'].includes(d.saveGate.save)&&d.saveGate.timing==='initial-and-expansion'&&Array.isArray(d.saveGate.traits)&&d.saveGate.traits.every(text)&&!!d.growth&&d.effects.every(e=>e.affects==='enemies'&&!e.includesSelf):gate===undefined;
  if(!text(application.groupId)||!text(application.originId)||!text(d.reviewId)||!text(o.source.origin)||
-  !index||(d.immunityTraits!==undefined&&(!Array.isArray(d.immunityTraits)||new Set(d.immunityTraits).size!==d.immunityTraits.length||d.immunityTraits.some(t=>!['mental','poison','disease','death','sleep','fear'].includes(t))))||radius===undefined||(d.ownerMayDismiss!==undefined&&typeof d.ownerMayDismiss!=='boolean')||d.policy!=='native-creature-sides-active-combatants'||!hash(d.sourceFingerprint)||!hash(d.rawFingerprint)||source.fingerprint!==d.sourceFingerprint||
+  (!index&&!described)||!gateValid||(d.immunityTraits!==undefined&&(!Array.isArray(d.immunityTraits)||new Set(d.immunityTraits).size!==d.immunityTraits.length||d.immunityTraits.some(t=>!['mental','poison','disease','death','sleep','fear'].includes(t))))||radius===undefined||(d.ownerMayDismiss!==undefined&&typeof d.ownerMayDismiss!=='boolean')||d.policy!=='native-creature-sides-active-combatants'||!hash(d.sourceFingerprint)||!hash(d.rawFingerprint)||source.fingerprint!==d.sourceFingerprint||
   source.revision!==o.revision||a.documentId!==o.source.id||a.ownerId!==application.originId||
   !['active','inactive'].includes(a.activation)||!text(a.instanceId)||!Number.isSafeInteger(d.radiusFt)||d.radiusFt<=0||d.radiusFt%5!==0||d.radiusFt>500||
   !d.effects.length||d.effects.length>64||new Set(d.effects.map(e=>e.target.referenceId)).size!==d.effects.length||
   d.effects.some((e,i)=>!e.target.documentId.startsWith('spell-effects:')&&!e.target.documentId.startsWith('feat-effects:')||
    !hash(e.target.fingerprint)||!['exact-id','reviewed-name','upstream-compiled-name'].includes(e.target.identity)||
-   e.target.referenceId!==o.source.id+'/rule:'+index+'/ref:'+JSON.stringify(['effects',i,'uuid'])||
+   e.target.referenceId!==(described?o.source.id+'/description/ref:'+e.target.documentId:o.source.id+'/rule:'+index+'/ref:'+JSON.stringify(['effects',i,'uuid']))||
    !['all','allies','enemies'].includes(e.affects)||typeof e.includesSelf!=='boolean'||e.removeOnExit!==true||
    e.events.length!==1||e.events[0]!=='enter')){
   return reject('unsupported-aura-review','Exact reviewed source, literal radius and enter-only removable effect dependencies required');
@@ -124,7 +132,7 @@ export function planReviewedAuraMembership(actors:readonly Combatant[],encounter
  for(const e of d.effects)for(const recipient of actors){
   const intent=memberFor(application,e,recipient.id);all.set(intent.member.occurrenceId,intent);
   if(a.activation!=='active'||durationActive!==true||!origin||origin.defeated||recipient.defeated||recipient.id===origin.id&&!e.includesSelf)continue;
-  if(explicitEffectTraitImmunities(recipient,d.immunityTraits).length)continue;
+  if(explicitEffectTraitImmunities(recipient,d.immunityTraits).length||gate&&!gate.affectedIds.includes(recipient.id))continue;
   const allied=(origin.side==='enemy')===(recipient.side==='enemy');
   if(e.affects==='allies'&&!allied||e.affects==='enemies'&&allied)continue;
   const point=validateSpellPoint(origin,recipient,radius!,encounter,tileMap);

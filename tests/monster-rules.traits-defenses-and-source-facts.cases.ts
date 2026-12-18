@@ -427,3 +427,12 @@ import {activateCompiledEffect as activatePacketDefense,emptyCompiledEffects as 
  }
 
 }
+
+import {hasCriticalHitImmunity} from '../src/lib/damagePackets';
+{
+ const ooze=defenseActor('Sewer Ooze');
+ assert.ok(hasCriticalHitImmunity(ooze));
+ assert.deepEqual(explicitEffectTraitImmunities(ooze,['visual']),['visual']);
+ assert.deepEqual(explicitEffectTraitImmunities(ooze,['auditory']),[]);
+ assert.equal(hasCriticalHitImmunity(defenseActor('Guard')),false);
+}

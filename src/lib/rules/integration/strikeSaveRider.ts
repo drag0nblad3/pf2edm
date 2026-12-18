@@ -76,7 +76,7 @@ export function applyStrikeSaveRiderChange(state:readonly Combatant[],change:Sta
 export function settleStrikeSaveRider(state:readonly Combatant[],instance:ActionInstance,targetId:string,plan:StrikeSaveRiderPlan,random:RandomSource,turnOwnerId:string){
  const a=state.find(c=>c.id===instance.actorId),t=state.find(c=>c.id===targetId),w=a?.weapons.find(v=>v.id===plan.weaponId),row=a&&w&&ownedStrikeSaveRider(a,w);
  if(!a||!t||!row||row.item!==plan.sourceItemId)throw Error('Unbound Strike save rider plan');
- if(t.defeated||a.lastStrikeHit?.targetId!==t.id||explicitEffectTraitImmunities(t,row.traits).length)return {state:[...state],changes:[] as StateChange[],events:[] as RuleEvent[]};
+ if(t.defeated||a.lastStrikeHit?.targetId!==t.id||explicitEffectTraitImmunities(t,row.traits,'limited').length)return {state:[...state],changes:[] as StateChange[],events:[] as RuleEvent[]};
  const natural=dieRollerFromRandom(random)(20),check=saveFor(t,a,row,plan.dc,natural,plan.nowSeconds),id=instance.id+':save-rider:'+targetId;
  const change:StateChange={id,type:STRIKE_SAVE_RIDER,source:{id:row.item,kind:'creature',name:row.name},entityId:t.id,data:{attackerId:a.id,weaponId:plan.weaponId,dc:plan.dc,natural,total:check.total,degree:check.degree,turnOwnerId,...(plan.nowSeconds===undefined?{}:{nowSeconds:plan.nowSeconds})}};
  const event:RuleEvent={id:id+':save',type:'check.degree',transactionId:instance.rootId,actorId:t.id,actionId:row.item,targetIds:[t.id],data:{natural,dc:plan.dc,total:check.total,degree:check.degree,saveType:row.save,label:row.name}};

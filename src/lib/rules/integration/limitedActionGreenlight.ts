@@ -3,7 +3,7 @@ import type {ActionRequest,RandomSource} from '../core/contracts';
 import {initialCombatantSnapshot,dispatchCombatAction} from './basicCombatActions';
 import type {CombatantSnapshot} from './basicCombatState';
 import type {GroundGeometry} from './groundMovement';
-import {ASTRAL_BLINK,astralBlinkRequest,ownsAstralBlink,chooseAstralBlink,TELEPORT_EFFECT} from './astralBlink';
+import {ASTRAL_BLINK,astralBlinkRequest,ownsAstralBlink,chooseAstralBlink,TELEPORT_EFFECT,ownedInnateTeleport,innateTeleportRequest} from './astralBlink';
 import {ownsFeed,hasReviewedWispGlow,wispFeedRequest,wispGoDarkRequest,reviewedWispLights} from './wispAbilities';
 import {wispDarkState} from './wispVisibility';
 import {footprintWidth} from '../combat/gridGeometry';
@@ -153,4 +153,21 @@ export function wrigglingRushGreenlightIssues(actor:Combatant,ability:EnemyAbili
   }
  }catch(e){issues.add('Wriggling Rush probe threw: '+(e instanceof Error?e.message:String(e)).slice(0,120));}
  return [...issues];
+}
+
+/** Verify the ordinary rank-four cast but keep unsupported contexts visible. */
+export function innateTeleportGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ const owned=ownedInnateTeleport(actor);
+ if(!owned||owned.row.name!==ability.name)return;
+ const a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,abilityResources:undefined};
+ const arena={...encounter,gridWidth:30,gridHeight:8,ambientLight:'bright' as const,terrainTiles:[]};
+ const tileMap=new Map<string,GridTile>();
+ const g={encounter:arena,tileMap,strike:{encounter:arena,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:a.id,nowSeconds:0}};
+ const start=initialCombatantSnapshot([a]);
+ const run=(id:string,x:number)=>dispatchCombatAction(start,innateTeleportRequest(id,a.id,x,1),start.revision,g,noDice);
+ try{
+  const valid=run('innate-teleport-probe',20),after=valid.snapshot.state[0];
+  if(valid.route.route!=='resolver'||valid.route.result.status!=='completed'||after.x!==20||after.actionsRemaining!==1||after.attacksThisTurn!==0||run('innate-teleport-too-far',26).snapshot.revision!==start.revision)return ['Native rank-four teleport probe failed'];
+  return ['Rank-four native ordinary teleport verified; casting disruption, manipulate reactions and linked or elevated relocation need lifecycle verification'];
+ }catch(e){return ['Native rank-four teleport probe: '+String(e)];}
 }

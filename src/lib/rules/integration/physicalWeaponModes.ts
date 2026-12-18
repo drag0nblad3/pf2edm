@@ -1,4 +1,5 @@
 import type {Combatant,CombatEncounterData,WeaponAttack} from '../../../types/pf2e';
+import {templateStrike,validCreatureTemplate,type CreatureTemplate} from '../core/creatureTemplate';
 import catalog from '../../../data/compendium/runtime-monster-physical-modes.json';
 import {abilityResourceIssue,spendAbilityResource,type AbilityClock,type AbilityFrequency,type AbilityResourceEntry} from './abilityResources';
 
@@ -108,22 +109,23 @@ function sameProfile(source:Profile,w:WeaponAttack){
  JSON.stringify(source.damageComponents?.map(p=>[p.formula,p.type,p.category??null]))===JSON.stringify(w.damageComponents?.map(p=>[p.formula,p.type,p.category??null]))&&
  JSON.stringify(source.attackEffects??[])===JSON.stringify(w.attackEffects??[]);
 }
-function exactPair(weapons:readonly WeaponAttack[],p:PublishedPair){
+function exactPair(weapons:readonly WeaponAttack[],p:PublishedPair,template:CreatureTemplate|undefined){
+ if(template!==undefined&&!validCreatureTemplate(template))return false;
  return [p.melee,p.thrown,...(p.extraItems??[]).map(i=>i.profile)].every(s=>{
   const rows=weapons.filter(w=>w.id===s.id);
-  return rows.length===1&&sameProfile(s,rows[0]);
+  return rows.length===1&&sameProfile(templateStrike(s,template??'none'),rows[0]);
  });
 }
 export function publishedPhysicalThrowBinding(actor:Combatant,weaponId?:string):PhysicalThrowBinding|undefined{
  const p=byRoot.get(actor.monsterSaveRoot?.parentId??'');
  if(!p||weaponId!==undefined&&weaponId!==p.melee.id&&weaponId!==p.thrown.id||
-  !ownsPhysicalRoot(actor,{parentId:p.parentId,revision:catalog.revision})||!exactPair(actor.weapons,p))return;
+  !ownsPhysicalRoot(actor,{parentId:p.parentId,revision:catalog.revision})||!exactPair(actor.weapons,p,actor.effectiveCreatureTemplate))return;
  return {parentId:p.parentId,revision:catalog.revision,itemId:p.itemId,meleeId:p.melee.id,thrownId:p.thrown.id,quantity:p.quantity,explicitGrip:true};
 }
 export function publishedPhysicalThrowPlacementIssue(actor:Combatant,b:PhysicalThrowBinding,encounter:CombatEncounterData):string|undefined{
  const p=byRoot.get(b.parentId),placed=encounter.enemies.filter(e=>e.id===actor.sourceEnemyId);
  if(!p||placed.length!==1||placed[0].compendiumId!==p.parentId||actor.id!=='comb-en-'+placed[0].id+'-'+encounter.enemies.indexOf(placed[0])||
-  !publishedPhysicalThrowBinding(actor,b.thrownId)||!exactPair(placed[0].weapons,p))return 'Physical weapon modes differ from published encounter placement';
+  !publishedPhysicalThrowBinding(actor,b.thrownId)||!exactPair(placed[0].weapons,p,placed[0].appliedTemplate))return 'Physical weapon modes differ from published encounter placement';
 }
 export function standalonePhysicalBinding(actor:Combatant):PhysicalThrowBinding|undefined{
  const p=byRoot.get(actor.monsterSaveRoot?.parentId??'');
