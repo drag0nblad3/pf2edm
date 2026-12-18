@@ -20,6 +20,8 @@ import {ownedBluntShot} from './inventorInnovation';
 import {checkCreatureLine,getTargetVisibilityState} from '../combat/visibility';
 import {cannotAct,hasCondition,removeCondition} from '../combat/conditionState';
 import {combatActionRestrictions,tacticalSkillAction} from './combatConditionProjection';
+import {devisedForTarget,investigatorWeapon} from '../../playerRules';
+import {acquiredClassFeat} from '../../playerClassFeatOwnership';
 import {availableHands,weaponReady,canOfferReaction,swashbucklerBravado,panacheAfterBravado,stylishBonus,guidanceBonus,consumeGuidance,outwitSkillBonus} from '../../playerRules';
 import {ancestryLuckOptions} from '../../ancestryReactions';
 import {findPreparedAider} from './preparedAid';
@@ -55,6 +57,14 @@ export function ordinaryAthleticsRequest(id:string,actorId:string,targetId:strin
 function targetHasDisarmableWeapon(target:Combatant):boolean{
  return target.weapons.some(w=>!w.traits.some(t=>t.trim().toLowerCase()==='unarmed'));
 }
+/** Athletic Strategist (investigator L2, feats:Tu1hOEr6Ko9Df54L): the Devise a
+ * Stratagem roll replaces the Athletics d20 against the stratagem target, using
+ * Intelligence instead of Strength. A substituted roll is a fortune effect, so
+ * Hero Point and ancestry luck rerolls don't apply to it. */
+function athleticStrategistRoll(actor:Combatant,targetId:string,assured:boolean){
+ if(assured||actor.stratagemMode==='pending'||actor.stratagemMode==='skill'||!acquiredClassFeat(actor,'investigator','athletic strategist',2))return;
+ return devisedForTarget(actor,targetId);
+}
 function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,kind:Maneuver,assured:boolean,g?:StrikeGeometry,weaponId?:string,crush?:unknown,wingBounce=false){
  const actor=state.find(c=>c.id===actorId),target=state.find(c=>c.id===targetId);
  const construct=!!actor&&isPrototypeConstruct(actor);
@@ -70,8 +80,10 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  if(kind==='shove'&&settleRadialForcedMovement(state,actor.id,target.id,{direction:'away',feet:10},g.encounter,g.tileMap,{stopAtGroundConsequence:true}).status==='manual')return;
  // Preserve the existing interactive reroll, Aid and damage-reaction routes for PCs
  // until these windows are moved to the common native check handler.
- if(actor.side==='pc'&&!assured&&((actor.heroPoints??0)>0||ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'failure').length||
- ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'criticalFailure').length||findPreparedAider(state,actor,'athletics')))return;
+ const devisedEarly=athleticStrategistRoll(actor,target.id,assured);
+ const rerollWindows=actor.side==='pc'&&!assured&&((actor.heroPoints??0)>0||ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'failure').length||
+ ancestryLuckOptions(actor,{kind:'skill',skill:'athletics'},'criticalFailure').length);
+ if(actor.side==='pc'&&!assured&&findPreparedAider(state,actor,'athletics')||rerollWindows&&devisedEarly===undefined)return;
  if(crush!==undefined&&(kind!=='grapple'||(crush!=='lethal'&&crush!=='nonlethal')||!classFeatCrushingGrabDamage(actor,'success',crush)))return;
  if((kind==='trip'||crush!==undefined)&&((canOfferReaction(target)&&(hasActionGrant(target,'reaction:shield-block')||hasCondition(target,'Magic Shield')))||
  state.some(c=>c.hasChampionsReaction&&canOfferReaction(c))))return;
@@ -82,6 +94,8 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
  // settlement must be composed before admitting other ranged Trip profiles.
  const weapon=ranged?actor.weapons.find(w=>w.id===weaponId&&kind==='trip'&&ownedBluntShot(actor,w)&&weaponReady(actor,w)&&w.reload===0&&w.traits.some(t=>/^ranged[- ]trip$/i.test(t.trim()))):renewing?undefined:actor.weapons.map(w=>monkManeuverWeapon(actor,projectTwistingTreeStaff(actor,w),target,state,kind)).find(w=>!w.isRanged&&(construct?reviewedConstructWeapon(actor,w):weaponReady(actor,w))&&w.traits.some(t=>t.trim().toLowerCase()===kind));
  if(ranged&&!weapon)return;
+ const devised=devisedEarly!==undefined&&(!weapon||investigatorWeapon(weapon,actor))?devisedEarly:undefined;
+ if(rerollWindows&&devised===undefined)return;
  const reach=ranged?weapon!.rangeIncrementFt!:meleeReachFt(actor,weapon);
  if(construct&&!weapon&&!renewing)return;
  if(!weapon&&!renewing&&availableHands(actor)<1&&!wingBounce&&!staffAcrobatWaivesHand(actor,kind)||(ranged?creatureDistanceFt(actor,target)>reach:!withinCreatureReach(actor,target,reach))||checkCreatureLine(actor,target,g.tileMap,reach,!ranged).blocked)return;
@@ -98,11 +112,12 @@ function readManeuver(state:readonly Combatant[],actorId:string,targetId:string,
   {source:'stylish',type:'circumstance',value:bravado?stylishCombatantBonus(actor,stylishBonus):0},
   {source:'Outwit',type:'circumstance',value:outwitSkillBonus(actor,target.id,'athletics')},
   ...monsterHunterCandidates(actor,'Monster Hunter',target.id),
-  {source:'guidance',type:'status',value:guidanceBonus(actor.conditions)}
+  {source:'guidance',type:'status',value:guidanceBonus(actor.conditions)},
+  {source:'Athletic Strategist (Intelligence)',type:'untyped',value:devised!==undefined&&actor.playerAttributes?actor.playerAttributes.int-actor.playerAttributes.str:0}
  ],combatEffectClock(state,g)).total;
  if(!Number.isSafeInteger(modifier))return;
  const harderFall=kind==='trip'&&!ranged&&classFeatHarderFall(actor,isOffGuardAgainst(target,actor,[...state],true).offGuard);
- return {actor,target,reach,freeHand:!weapon,dc,fixed,modifier,bravado,map,ranged,harderFall};
+ return {actor,target,reach,freeHand:!weapon,dc,fixed,modifier,bravado,map,ranged,harderFall,devised};
 }
 export function wingBounceTripAvailable(state:readonly Combatant[],actorId:string,targetId:string,g?:StrikeGeometry){
  return !!readManeuver(state,actorId,targetId,'trip',false,g,undefined,undefined,true);
@@ -131,8 +146,9 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
  if(data.weaponId!==undefined&&typeof data.weaponId!=='string')throw Error('Invalid ranged Trip weapon');
  const plan=readManeuver(state,change.entityId,data.targetId,kind,data.assured,g,data.weaponId as string|undefined,data.crush,data.wingBounce===true);
  if(!plan)throw Error('Athletics eligibility changed');
- const {actor,target,reach,freeHand,dc,fixed,modifier,bravado,ranged,harderFall}=plan;
+ const {actor,target,reach,freeHand,dc,fixed,modifier,bravado,ranged,harderFall,devised}=plan;
  const natural=data.natural;
+ if(devised!==undefined&&data.degree!=='flatFailure'&&natural!==devised)throw Error('Athletic Strategist roll mismatch');
  const flatFailure=data.degree==='flatFailure';
  if(flatFailure?natural!==null:fixed?natural!==null:typeof natural!=='number'||!Number.isInteger(natural)||natural<1||natural>20)throw Error('Invalid Athletics die');
  const degree=flatFailure?'flatFailure':fixed?.degree??evaluateCheckDegree(natural as number,(natural as number)+modifier,dc);
@@ -150,7 +166,7 @@ export function applyOrdinaryAthleticsChange(state:readonly Combatant[],change:S
  if(!mapDebit)throw Error('Invalid Athletics MAP owner');
  let next=applyCombatActionDebit(state,mapDebit).map(c=>{
   if(c.id!==actor.id)return c;
-  const used=consumeFeintAttackEffects(c,target.id,false);
+  const used={...consumeFeintAttackEffects(c,target.id,false),...(devised!==undefined?{devisedRoll:null,devisedTargetId:undefined}:{})};
   let conditions=removeCondition(used.conditions,'Taking Cover');
   if(!fixed&&!flatFailure){
    conditions=consumeRecallSubjectCheck({...used,conditions},target.id);
@@ -189,10 +205,10 @@ export function createOrdinaryAthleticsHandler(g:StrikeGeometry):EffectHandler<C
  return {type:ORDINARY_ATHLETICS,validate(state,i){return read(state,i)?[]:[{code:'ordinary-athletics-unavailable',ruleId:i.effect.id,message:'Ordinary native Athletics check or target unavailable'}];},
  begin(state,i,random){
   const plan=read(state,i);if(!plan)throw Error('Unavailable Athletics action');
-  const {actor,target,c,d,kind,assured,dc,fixed,modifier,ranged,selected,harderFall,crush,wingBounce}=plan,roll=dieRollerFromRandom(random),source=d.source;
+  const {actor,target,c,d,kind,assured,dc,fixed,modifier,ranged,selected,harderFall,crush,wingBounce,devised}=plan,roll=dieRollerFromRandom(random),source=d.source;
   const visibility=getTargetVisibilityState(actor,target,g.encounter,g.tileMap,g.lightSources,g.darknessZones);
   const flat=visibility.flatCheckDC?resolveFlatCheck(visibility.flatCheckDC,roll):undefined;
-  const blocked=flat&&!flat.success,natural=blocked||fixed?null:roll(20);
+  const blocked=flat&&!flat.success,natural=blocked||fixed?null:devised??roll(20);
   const total=blocked?null:fixed?.total??natural!+modifier;
   const degree=blocked?'flatFailure':fixed?.degree??evaluateCheckDegree(natural!,total!,dc);
   const profile=ordinaryTripDamageProfile(actor,degree,ranged,kind==='trip'&&harderFall);
