@@ -155,6 +155,11 @@ export function pairedActivityRequest(id:string,activity:PairedActivityId,actorI
  return {id,actorId,actionId:pairedActionId(activity),targetIds:[targetId],choices:{weaponIds:[...weaponIds],...(stunningBlows?{stunningBlows:true}:{}),...(stumblingFeint?{stumblingFeint:true}:{})}};
 }
 
+/** Rebounding Toss: one thrown weapon, the first target, then an optional rebound target. */
+export function reboundingTossRequest(id:string,actorId:string,targetId:string,weaponId:string,reboundId?:string):ActionRequest{
+ const targets=reboundId?[targetId,reboundId]:[targetId];
+ return {id,actorId,actionId:pairedActionId('rebounding-toss'),targetIds:targets,choices:{weaponIds:targets.map(()=>weaponId)}};
+}
 export function equipmentRequest(id:string,actorId:string,actionId:EquipmentActionId,selection:EquipmentSelection):ActionRequest{
  return {id,actorId,actionId,targetIds:[],choices:{...selection}};
 }

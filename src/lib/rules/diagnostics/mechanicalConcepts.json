@@ -2552,6 +2552,30 @@
     ]
   },
   {
+    "id": "reaction.shield-block-shove-or-off-guard",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/aggressiveBlock.ts",
+      "symbol": "aggressiveBlockChange"
+    },
+    "testCandidate": "tests/rules-atomic-strike.fighter-activities.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDefensiveReactions.ts: Aggressive Block rides on the native Shield Block payment; strikeChanges replays strike.aggressive-block"
+    ]
+  },
+  {
+    "id": "activity.thrown-rebound-second-target",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/pairedActivities.ts",
+      "symbol": "createPairedActivityHandler"
+    },
+    "testCandidate": "tests/rules-atomic-strike.fighter-activities.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/pairedActivities.ts: Rebounding Toss uses the paired Strike runner with deferred MAP and an optional second Strike on a hit"
+    ]
+  },
+  {
     "id": "strike.press-forced-movement",
     "stage": "integrated",
     "implementation": {

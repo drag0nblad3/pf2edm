@@ -4,7 +4,8 @@ import { initialCombatantSnapshot, previewBasicAction, strikeRequest, dispatchCo
 import { SeededRandom } from '../src/lib/rules/core/transactionSupport';
 import {updateLegacyCombatants as updateSnaggingFixture} from '../src/lib/rules/integration/basicCombatActions';
 import {tickConditionDurations as tickSnaggingFixture} from '../src/lib/rules/combat/conditionState';
-import { sword, hero, tileMap, geometry } from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import { sword, hero, tileMap, geometry, blocker, enemy, defensiveGeometry } from './rules-atomic-strike.core-reactions-checkpoints.cases';
+import { resumeCombatAction } from '../src/lib/rules/integration/basicCombatActions';
 import { outcomeGeometry, grant, firstWeapon, secondWeapon, dual, armoredEnemy } from './rules-atomic-strike.outcome-and-paired-actions.cases';
 import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-actions.cases';
 
@@ -80,6 +81,7 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
  // failure rider; optional reposition is not part of this native slice.
  import {fighterManeuverStrikeRequest} from '../src/lib/rules/integration/basicCombatActions';
  import {defaultSleekSquare} from '../src/lib/rules/integration/strikePressMovement';
+ import {reboundingTossRequest} from '../src/lib/rules/integration/basicCombatActions';
  for(const mode of ['brutish','dragging'] as const){
    const name=mode==='brutish'?'Brutish Shove':'Dragging Strike';
    const pressHero={...hero,level:2,size:'Medium' as const,attacksThisTurn:1,heldWeaponHands:{sword:2},freeHands:0,feats:[{...exactFeat,name,level:2}],weapons:[{...sword,attackBonus:15}]};
@@ -144,6 +146,53 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
   assert.ok(wrong.route==='resolver'&&!wrong.result.allowed,'only press movement Strikes take the choice');
  }
  console.log('Press movement: Brutish Shove shove and follow, Dragging Strike pull, Sleek Reposition.');
+ // Aggressive Block: Shield Block also shoves the adjacent attacker 5 feet,
+ // or leaves it off-guard when it can't be moved.
+ {
+  const fighter=(patch:Record<string,unknown>={})=>({...blocker,level:2,feats:[{...exactFeat,name:'Aggressive Block',level:2}],...patch}) as typeof blocker;
+  const block=(hero:typeof blocker,foe:typeof enemy)=>{
+   const req=strikeRequest('aggr-'+hero.x+'-'+hero.feats?.length,'enemy','hero','sword');
+   const pending=dispatchCombatAction(initialCombatantSnapshot([foe,hero]),req,0,defensiveGeometry,new SeededRandom(42));
+   assert.equal(pending.snapshot.pending?.choices[0].actionId,'reaction:shield-block');
+   const r=resumeCombatAction(pending.snapshot,{id:req.id+':r',transactionId:req.id,windowId:pending.snapshot.pending!.windowId,choiceId:pending.snapshot.pending!.choices[0].id},pending.snapshot.revision,defensiveGeometry,new SeededRandom(1));
+   assert.ok(r.route.route==='resolver'&&r.route.result.status==='completed',JSON.stringify(r.route));
+   return r.snapshot.state.find(c=>c.id==='enemy')!;
+  };
+  const pushed=block(fighter(),enemy);
+  assert.deepEqual([pushed.x,pushed.y],[2,0],'shoved 5 feet away');
+  const pinned=block(fighter({x:6}),{...enemy,x:7});
+  assert.deepEqual([pinned.x,pinned.y],[7,0]);
+  assert.ok(pinned.conditions.some(c=>c.name==='Off-Guard'&&c.sourceId==='hero'),'off-guard when it cannot be moved');
+  const plain=block(fighter({feats:[]}),enemy);
+  assert.deepEqual([plain.x,plain.y],[1,0],'no feat, no shove');
+  const big=block(fighter(),{...enemy,size:'Large'} as typeof enemy);
+  assert.ok(!big.conditions.some(c=>c.name==='Off-Guard'),'larger attacker unaffected');
+ }
+ console.log('Aggressive Block: shove or off-guard after Shield Block.');
+ // Rebounding Toss: a thrown Strike that rebounds into a second enemy within
+ // 10 feet of the first target on a hit; MAP increases only after both.
+ {
+  const javelin={...sword,id:'javelin',name:'Javelin',isRanged:true,rangeIncrementFt:30,reachFt:0,reload:0,traits:['Thrown 30'],attackBonus:15};
+  const tosser={...hero,level:2,attacksThisTurn:0,heldWeaponHands:{javelin:1},freeHands:1,weapons:[javelin],feats:[{...exactFeat,name:'Rebounding Toss',level:2}]} as typeof hero;
+  const first={...exactEnemy,x:3,y:0},second={...exactEnemy,id:'enemy-2',name:'Enemy 2',x:4,y:1};
+  const toss=(actor:typeof hero,a:typeof exactEnemy,b:typeof exactEnemy|undefined,seed=7)=>dispatchCombatAction(initialCombatantSnapshot([actor,a,...(b?[b]:[])]),reboundingTossRequest('toss-'+seed+(b?.x??''),'hero',a.id,'javelin',b?.id),0,geometry,new SeededRandom(seed));
+  const hit=[1,2,3,4,5,6,7,8].map(n=>toss(tosser,first,second,n)).find(r=>r.snapshot.state[1].currentHp<100)!;
+  assert.ok(hit.route.route==='resolver'&&hit.route.result.status==='completed',JSON.stringify(hit.route));
+  const [me,one,two]=hit.snapshot.state;
+  assert.ok(one.currentHp<100&&two.currentHp<100,'both foes are struck');
+  assert.equal(me.actionsRemaining,1);
+  assert.equal(me.attacksThisTurn,2,'both Strikes count toward MAP');
+  assert.equal(me.flourishUsed,true);
+  const missed=toss(tosser,{...first,ac:60},second);
+  assert.equal(missed.snapshot.state[2].currentHp,100,'no rebound after a miss');
+  const far=toss(tosser,first,{...second,x:7,y:4});
+  assert.ok(far.route.route==='resolver'&&far.route.result.status==='rejected','rebound target must be within 10 feet');
+  const melee=toss({...tosser,weapons:[{...javelin,traits:[]}]} as typeof hero,first,second);
+  assert.ok(melee.route.route==='resolver'&&melee.route.result.status==='rejected','requires a thrown weapon');
+  const plain=toss({...tosser,feats:[]} as typeof hero,first,second);
+  assert.ok(plain.route.route==='resolver'&&plain.route.result.status==='rejected','requires the feat');
+ }
+ console.log('Rebounding Toss: rebound on a hit, deferred MAP, range and weapon gates.');
 
  // Combat Assessment offers one immediate free secret check and tracks
  // immunity for the encounter; only the board consumes the offer.

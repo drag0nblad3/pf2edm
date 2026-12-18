@@ -91,6 +91,7 @@ export interface ImportedFeat {
     | 'hunt_prey'
     | 'hunters_aim'
     | 'hunted_shot'
+    | 'rebounding_toss'
     | 'flurry_of_blows'
     | 'confident_finisher'
     | 'spellstrike'

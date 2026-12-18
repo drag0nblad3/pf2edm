@@ -1,3 +1,4 @@
+import {creatureDistanceFt} from '../combat/gridGeometry';
 import {stumblingFeintAvailable,settleMonkPrelude} from './monkSkillPrelude';
 import {stunningBlowsAvailable,stunningBlowsRider} from './stunningBlows';
 import {brawlingFocusCritical} from '../combat/monkFeatRules';
@@ -26,16 +27,16 @@ import {createStrikeWindows,type StrikeWindowResult} from './strikeWindows';
 import {criticalSpecializationActive} from './criticalSpecialization';
 import {getEffectiveAC} from '../../combatEngine';
 
-export const pairedActivityIds=['overwhelming-combination','double-slice','flurry-of-blows','hunted-shot','twin-takedown','twin-feint','pike-and-strike','published-strike-series','spinning-staff'] as const;
+export const pairedActivityIds=['overwhelming-combination','double-slice','flurry-of-blows','hunted-shot','twin-takedown','twin-feint','pike-and-strike','published-strike-series','spinning-staff','rebounding-toss'] as const;
 export type PairedActivityId=typeof pairedActivityIds[number];
 export const pairedActionId=(id:PairedActivityId)=>'activity:'+id;
 const title=(id:PairedActivityId)=>id.split('-').map(p=>p[0].toUpperCase()+p.slice(1)).join(' ');
-export const pairedActivityCost=(id:PairedActivityId)=>id==='double-slice'||id==='pike-and-strike'||id==='twin-feint'||id==='published-strike-series'?2:1;
+export const pairedActivityCost=(id:PairedActivityId)=>id==='double-slice'||id==='rebounding-toss'||id==='pike-and-strike'||id==='twin-feint'||id==='published-strike-series'?2:1;
 export const pairedActivityFlourish=(id:PairedActivityId)=>id!=='double-slice'&&id!=='pike-and-strike'&&id!=='twin-feint'&&id!=='published-strike-series'&&id!=='spinning-staff';
 export function pairedActivityDefinition(id:PairedActivityId):ActionDefinition{
  const actionId=pairedActionId(id),source=id==='spinning-staff'?spinningStaffSource:{id:actionId,kind:id==='pike-and-strike'||id==='published-strike-series'?'creature' as const:'feat' as const,name:title(id)};
  return {id:actionId,source,automation:'automated',traits:{action:id==='spinning-staff'?[{id:'concentrate'},{id:'focus'},{id:'magus'}]:pairedActivityFlourish(id)?[{id:'flourish'}]:[]},
-   costs:[{id:actionId+':cost',resource:'actions',amount:pairedActivityCost(id)}],target:{min:id==='spinning-staff'?2:1,max:id==='spinning-staff'?2:id==='published-strike-series'?4:1,kind:'creature'},
+   costs:[{id:actionId+':cost',resource:'actions',amount:pairedActivityCost(id)}],target:{min:id==='spinning-staff'?2:1,max:id==='spinning-staff'||id==='rebounding-toss'?2:id==='published-strike-series'?4:1,kind:'creature'},
    effects:[{id:actionId+':resolve',type:'activity.paired-strikes',data:{activity:id}}]};
 }
 const find=(state:readonly Combatant[],id:string)=>state.find(c=>c.id===id);
@@ -79,6 +80,19 @@ export function pairedActivityIssues(state:readonly Combatant[],id:PairedActivit
  if(activeSpecialization&&id!=='twin-feint'&&!scopedBrawlingFlurry)return ['Paired critical specialization timing not migrated'];
  return [];
 }
+/** Rebounding Toss (PC1 fighter L2, feats:5SBFayX7JqKYANwa): a ranged Strike
+ * with a held thrown weapon; on a hit it rebounds for a second Strike against
+ * a different enemy within 10 feet of the first target. Both count toward the
+ * multiple attack penalty, which increases only after both. The rebound is
+ * measured from the fighter like any ranged Strike (simplification). */
+function reboundingIssues(state:readonly Combatant[],s:{actorId:string;targetIds:string[];weapons:string[]},g:StrikeGeometry):string[]{
+ const a=find(state,s.actorId),targets=s.targetIds.map(id=>find(state,id)),w=a?.weapons.find(x=>x.id===s.weapons[0]);
+ if(!a||a.side!=='pc'||a.id!==g.turnOwnerId||!hasActionGrant(a,pairedActionId('rebounding-toss'))||a.finisherUsed||a.flourishUsed||cannotAct(a)||hasCondition(a,'Stunned'))return ['Rebounding Toss requires the feat and an unused flourish on your turn'];
+ if(!w||!w.isRanged||!w.traits.some(t=>/^thrown\b/i.test(t.trim()))||!weaponReady(a,w)||s.weapons.length!==s.targetIds.length||s.weapons.some(x=>x!==w.id))return ['Rebounding Toss requires one held thrown weapon for each Strike'];
+ if(!targets.length||targets.length>2||targets.some(t=>!t||t.side==='pc'||t.defeated||t.mergedFamiliar)||new Set(s.targetIds).size!==s.targetIds.length)return ['Rebounding Toss requires one or two different enemies'];
+ if(targets[1]&&creatureDistanceFt(targets[0]!,targets[1])>10)return ['The rebound target must be within 10 feet of the first target'];
+ return s.targetIds.flatMap(t=>strikePilotIssues(state,a.id,t,w.id,g,'subordinate',0,false,STRIKE,true));
+}
 function spinningIssues(state:readonly Combatant[],s:{actorId:string;targetIds:string[];weapons:string[];optionKey?:string;rank?:number},g:StrikeGeometry):string[]{
  const a=find(state,s.actorId),targets=s.targetIds.map(id=>find(state,id));
  if(!a||a.id!==g.turnOwnerId||a.finisherUsed||cannotAct(a)||s.targetIds.length!==2||s.targetIds[0]===s.targetIds[1]||targets.some(t=>!t||t.side!=='enemy'||t.defeated||t.mergedFamiliar)||s.weapons.length!==2||s.weapons[0]!==s.weapons[1]||typeof s.optionKey!=='string'||typeof s.rank!=='number')return ['Spinning Staff requires two distinct foes, one staff and an available focus cast'];
@@ -100,7 +114,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    if(!pairedActivityIds.includes(s.id))return [{code:'unsupported-activity',ruleId:invocation.action.definition.id,message:'Unsupported paired activity'}];
    if(s.stumblingFeint&&(s.id!=='flurry-of-blows'||!state.some(a=>a.id===s.actorId&&stumblingFeintAvailable(a))))return [{code:'stumbling-feint-unavailable',ruleId:invocation.action.definition.id,message:'Acquired Stumbling Feint, trained Deception and active stance required'}];
    if(s.stunningBlows&&(s.id!=='flurry-of-blows'||!state.some(a=>a.id===s.actorId&&stunningBlowsAvailable(a))))return [{code:'stunning-blows-unavailable',ruleId:invocation.action.definition.id,message:'Acquired Stunning Blows and valid class DC required'}];
-   return (s.id==='spinning-staff'?spinningIssues(state,s,geometry):s.id==='published-strike-series'?publishedStrikeSeriesIssues(state,s.actorId,s.targetIds,s.weapons,geometry,s.stepTargets):pairedActivityIssues(state,s.id,s.actorId,s.targetId,s.weapons,geometry)).map(message=>({code:'unsupported-activity',ruleId:invocation.action.definition.id,source:invocation.action.definition.source,message}));
+   return (s.id==='rebounding-toss'?reboundingIssues(state,s,geometry):s.id==='spinning-staff'?spinningIssues(state,s,geometry):s.id==='published-strike-series'?publishedStrikeSeriesIssues(state,s.actorId,s.targetIds,s.weapons,geometry,s.stepTargets):pairedActivityIssues(state,s.id,s.actorId,s.targetId,s.weapons,geometry)).map(message=>({code:'unsupported-activity',ruleId:invocation.action.definition.id,source:invocation.action.definition.source,message}));
  };
  function run(state:readonly Combatant[],invocation:EffectInvocation,saved:Saved,random:RandomSource,response?:ReactionDecision):EventResolution{
    const parent=invocation.action.context.instance!;
@@ -122,7 +136,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
    const map=(n:number)=>{if(n)delta(parent.id+':activity-map:'+saved.activity.revision,'strike.debit',{cost:0,map:n,kind:'ordinary'});};
    const settleChild=(r:StrikeWindowResult,childId:string):EventResolution|undefined=>{
      append(r);
-     if(saved.id==='pike-and-strike'){
+     if(saved.id==='pike-and-strike'||saved.id==='rebounding-toss'&&saved.activity.index===0){
        const check=r.changes?.find(c=>c.type==='strike.check'&&c.entityId===saved.actorId&&c.data.targetId===saved.targetId&&c.data.weaponId===saved.weapons[0]);
        if(check)saved.pikeHit=check.data.hit===true;
      }
@@ -181,8 +195,8 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      if(saved.stumblingFeint){const prelude=settleMonkPrelude(working,parent,saved.targetId,'feint',random);append(prelude);saved.feintOffGuard=prelude.offGuard;}
    }
    while(saved.activity.status==='running'){
-     const index=saved.activity.index,actor=find(working,saved.actorId),target=find(working,saved.id==='spinning-staff'?saved.targetIds![index]:series?stepTargets![index]:saved.targetId);
-     if(saved.id==='pike-and-strike'&&index===1&&!saved.pikeHit){
+     const index=saved.activity.index,actor=find(working,saved.actorId),target=find(working,saved.id==='spinning-staff'||saved.id==='rebounding-toss'?saved.targetIds![index]:series?stepTargets![index]:saved.targetId);
+     if((saved.id==='pike-and-strike'||saved.id==='rebounding-toss')&&index===1&&!saved.pikeHit){
        const skipped=startActivityStep(saved.activity,saved.activity.revision);saved.activity=skipped.activity;
        const done=finishActivityStep(saved.activity,saved.activity.revision,skipped.child.instanceId,'skipped',0);
        saved.activity=done.activity;map(done.applyMapAdvance);break;
@@ -196,7 +210,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      const child:ActionInstance={id:started.child.instanceId,rootId:parent.rootId,parentId:parent.id,actionId:STRIKE,actorId:actor.id,mode:'subordinate'};
      const r=windows.begin(working,invocation.action,{instance:child,targetId:target.id,weaponId:weapon.id,activity:{
        combination:saved.id==='overwhelming-combination',
-       map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:series?.penalty??(saved.id==='double-slice'&&index===1?scopedModifierValue(actor,'double-slice-second',weapon):0),collectDamage:!series&&saved.id!=='pike-and-strike'&&saved.id!=='twin-feint'&&saved.id!=='spinning-staff',combinedDamageWindow:saved.id!=='spinning-staff',offGuard:saved.id==='twin-feint'&&index===1||saved.stumblingFeint===true&&saved.feintOffGuard===true}},random);
+       map:saved.activity.plan.mapTiming==='deferred'?saved.initialMap:actor.attacksThisTurn,deferMap:true,penalty:series?.penalty??(saved.id==='double-slice'&&index===1?scopedModifierValue(actor,'double-slice-second',weapon):0),collectDamage:!series&&saved.id!=='pike-and-strike'&&saved.id!=='twin-feint'&&saved.id!=='spinning-staff'&&saved.id!=='rebounding-toss',combinedDamageWindow:saved.id!=='spinning-staff'&&saved.id!=='rebounding-toss',offGuard:saved.id==='twin-feint'&&index===1||saved.stumblingFeint===true&&saved.feintOffGuard===true}},random);
      const pending=settleChild(r,child.id);
      if(pending)return pending;
    }
@@ -219,7 +233,7 @@ export function createPairedActivityHandler(geometry:StrikeGeometry):EffectHandl
      const s=selections(invocation),parent=invocation.action.context.instance!;
      // Parent has paid. No second validation of the ordinary resource cost.
      if(validate(state,invocation).length)throw Error('Paired activity no longer legal');
-     const plan=s.id==='spinning-staff'?{id:s.id,mapTiming:'sequential' as const,steps:s.weapons.map(()=>({actionId:STRIKE}))}:s.id==='published-strike-series'?{id:s.id,mapTiming:bindPublishedStrikeSeries(find(state,s.actorId)!,geometry)!.mapTiming,steps:s.weapons.map(()=>({actionId:STRIKE}))}:buildBaselineActivityPlan(s.id,()=>STRIKE,{followup:s.id==='pike-and-strike'&&s.weapons.length===2?'fist':undefined});
+     const plan=s.id==='spinning-staff'?{id:s.id,mapTiming:'sequential' as const,steps:s.weapons.map(()=>({actionId:STRIKE}))}:s.id==='rebounding-toss'?{id:s.id,mapTiming:'deferred' as const,steps:s.weapons.map((_,i)=>({actionId:STRIKE,...(i?{optional:true}:{})}))}:s.id==='published-strike-series'?{id:s.id,mapTiming:bindPublishedStrikeSeries(find(state,s.actorId)!,geometry)!.mapTiming,steps:s.weapons.map(()=>({actionId:STRIKE}))}:buildBaselineActivityPlan(s.id,()=>STRIKE,{followup:s.id==='pike-and-strike'&&s.weapons.length===2?'fist':undefined});
      const saved:Saved={kind:'paired-activity-v1',activity:createActivity(plan,parent.id),...s,initialMap:find(state,s.actorId)!.attacksThisTurn,hits:[],...(regenerationKey?{regenerationKey}:{})};
      return run(state,invocation,saved,random);
    },
