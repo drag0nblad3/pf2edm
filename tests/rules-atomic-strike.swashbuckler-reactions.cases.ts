@@ -431,6 +431,25 @@ console.log('Underhanded Assault: Sneak as though hidden, Strike on a success on
 }
 console.log('Shared Stratagem: stratagem hit marks the designated ally, consumed by its next attack');
 
+// Person of Interest (investigator L2): mark a creature outside the
+// investigation for 1 minute; one mark at a time.
+import {personOfInterestRequest,personOfInterestMarked,PERSON_OF_INTEREST_MARK} from '../src/lib/rules/integration/personOfInterest';
+{
+ const investigator={...hero,className:'Investigator',level:2,feats:[classifyImportedFeat('Person of Interest','Class',2)]} as Combatant;
+ const foe={...lowAttack,x:1,y:0} as Combatant,other={...lowAttack,id:'enemy-2',x:3,y:0} as Combatant;
+ const g={...defensiveGeometry,strike:{...defensiveGeometry.strike,turnOwnerId:'hero'}};
+ const ok=(r:ReturnType<typeof dispatchCombatAction>)=>r.route.route==='resolver'&&r.route.result.status==='completed';
+ const first=dispatchCombatAction(initialCombatantSnapshot([investigator,foe,other]),personOfInterestRequest('poi','hero','enemy'),0,g,new SeededRandom(1));
+ assert.ok(ok(first),JSON.stringify(first.route).slice(0,400));
+ const target=first.snapshot.state.find(c=>c.id==='enemy')!;
+ assert.ok(personOfInterestMarked(investigator,target));
+ assert.equal(target.conditions.find(c=>c.name===PERSON_OF_INTEREST_MARK)?.durationRounds,10,'1 minute');
+ assert.equal(first.snapshot.state.find(c=>c.id==='hero')!.actionsRemaining,investigator.actionsRemaining-1);
+ assert.ok(!ok(dispatchCombatAction(first.snapshot,personOfInterestRequest('poi-2','hero','enemy-2'),first.snapshot.revision,g,new SeededRandom(1))),'one mark at a time');
+ assert.ok(!ok(dispatchCombatAction(initialCombatantSnapshot([{...investigator,feats:[]},foe]),personOfInterestRequest('poi-3','hero','enemy'),0,g,new SeededRandom(1))),'needs the feat');
+}
+console.log('Person of Interest: marks one creature for 1 minute');
+
 // Champion's reaction in the native Strike damage window.
 {
  const foe={...lowAttack,weapons:[{...lowAttack.weapons[0],attackBonus:30}],currentHp:100,maxHp:100} as Combatant;

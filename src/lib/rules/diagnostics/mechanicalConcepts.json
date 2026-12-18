@@ -3467,5 +3467,30 @@
       "src/lib/rules/integration/primitiveSpellBinding.ts: Sage spell damage status bonus equal to the rank",
       "src/lib/rules/combat/reachability.ts: Wanderer status Speed bonus"
     ]
+  },
+  {
+    "id": "progression.daily-temporary-skill",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/ancestryPreparedChoices.ts",
+      "symbol": "preparedSkillProjection"
+    },
+    "testCandidate": "tests/campaign-exploration.test.ts",
+    "integrationEvidence": [
+      "src/lib/ancestryPreparedChoices.ts: Ancestral Longevity, Ageless Spirit, Ancient Memories and Flexible Studies pick a skill at daily preparations; it is projected as trained for exploration and combat checks without changing the permanent rank"
+    ]
+  },
+  {
+    "id": "investigator.person-of-interest",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/personOfInterest.ts",
+      "symbol": "personOfInterestDefinition"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/personOfInterest.ts: 1-action mark on a visible creature outside the investigation for 1 minute through the shared condition transition",
+      "src/lib/rules/integration/boardClassActions.ts: Devise a Stratagem is free against the marked creature"
+    ]
   }
 ]
