@@ -25,7 +25,7 @@ export function resolveTerrainContact(state:readonly Combatant[],hit:TerrainDama
  const traits=hit.sourceTraits??[];
  if(terrainContactImmune(target,hit))return {state,amount:0,critical:false};
  if(!hit.save)return {state,amount:rollReviewedFormula(hit.formula,roll),critical:false};
- const {statistic,dc}=hit.save,context={save:statistic,traits,magical:true};
+ const {statistic,dc}=hit.save,context={save:statistic,traits,magical:true,spell:!traits.includes('impulse')};
  if(!windows&&saveResponsePossible(target,context))throw Error('Terrain saving throw requires native response authority');
  const check=resolveNativeSaveResponses(target,context,(actor,natural,extra)=>({...resolveRolledEffectSave(actor,statistic,natural,dc,traits,extra,undefined,{damaging:true,magical:context.magical,effectClock:{nowSeconds}}),natural,dc}),roll,windows,!!windows);
  const paid=applyNativeSaveResponses(state,target.id,context,saveResponseData(check),!!windows);

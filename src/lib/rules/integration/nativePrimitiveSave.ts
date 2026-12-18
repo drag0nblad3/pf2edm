@@ -103,7 +103,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
    const baseExtra=[...(authority.extra??[]),...(sourceAuthority.kind==='actor'?commanderBannerFearModifiers(state,recipient,data.statistic,data.traits,sourceAuthority.bannerGeometry):[])];
    const roll=dieRollerFromRandom(rng),enabled=authority.responseWindows===true;
    const windows=enabled?createDamageWindows({id:instance.rootId,actorId:originId,actionId:instance.actionId,targetIds:[recipient.id]},decisions,0,undefined,v.occurrenceId):undefined;
-   const responseContext={save:data.statistic,traits:data.traits,magical:data.kind==='spell'||data.traits.includes('magical')};
+   const responseContext={save:data.statistic,traits:data.traits,magical:data.kind==='spell'||data.traits.includes('magical'),...(data.kind==='spell'?{spell:true}:{})};
    const resolve=(recipient:Combatant,natural:number,responseExtra:readonly NumericModifier[])=>{const extra=[...baseExtra,...responseExtra];const r=data.kind==='environment'?resolveRolledEffectSave(recipient,data.statistic,natural,authority.dc,data.traits,extra,undefined,{damaging:data.damaging,effectClock:'effectClock' in authority?authority.effectClock:undefined,magical:data.traits.includes('magical')}):(()=>{
     if(!origin)throw Error('Missing native save origin');
     const adjustments='adjustments' in authority?authority.adjustments:undefined;
@@ -127,7 +127,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
    windows?.finish();
    const natural=result.natural,responses=saveResponseData(result);
    if(!Number.isSafeInteger(result.rollTotal)||!degrees.includes(result.degree))throw Error('Unresolved native save');
-   const changes:StateChange[]=Object.keys(responses).length?[{id:v.occurrenceId+':save-response',type:RESPONSE,entityId:recipient.id,source:v.action.definition.source,data:{statistic:data.statistic,traits:data.traits,magical:responseContext.magical,responses}}]:[];
+   const changes:StateChange[]=Object.keys(responses).length?[{id:v.occurrenceId+':save-response',type:RESPONSE,entityId:recipient.id,source:v.action.definition.source,data:{statistic:data.statistic,traits:data.traits,magical:responseContext.magical,...(responseContext.spell?{spell:true}:{}),responses}}]:[];
    return {resolution:{status:'continue' as const,outcome:result.degree,changes,trace:[],events:[{
     id:v.occurrenceId+':check',type:'check.degree' as const,transactionId:instance.rootId,actorId:originId,actionId:instance.actionId,instance,targetIds:[recipient.id],
     data:{subjectId:recipient.id,statistic:'statistic' in result&&typeof result.statistic==='string'?result.statistic:data.statistic,natural,dc:authority.dc,total:result.rollTotal,degree:result.degree,...responses}
@@ -181,6 +181,7 @@ function nativeSaveContract(lookup:(actionId:string)=>ActionDefinition|undefined
 /** Replay a recorded save response against the recipient. */
 export function applyNativeSaveResponseChange(state:readonly Combatant[],change:StateChange):Combatant[]{
  const d=change.data;
- if(change.type!==RESPONSE||!exact(d,['statistic','traits','magical','responses'])||!stats.includes(String(d.statistic))||!Array.isArray(d.traits)||!d.traits.every(isNonemptyString)||typeof d.magical!=='boolean'||!isRecord(d.responses))throw Error('Invalid save response receipt');
- return [...applyNativeSaveResponses(state,change.entityId,{save:d.statistic as SaveKey,traits:d.traits as string[],magical:d.magical},d.responses as Record<string,Json>,true)];
+ const spell=d.spell===true;
+ if(change.type!==RESPONSE||!exact(d,spell?['statistic','traits','magical','spell','responses']:['statistic','traits','magical','responses'])||!stats.includes(String(d.statistic))||!Array.isArray(d.traits)||!d.traits.every(isNonemptyString)||typeof d.magical!=='boolean'||!isRecord(d.responses))throw Error('Invalid save response receipt');
+ return [...applyNativeSaveResponses(state,change.entityId,{save:d.statistic as SaveKey,traits:d.traits as string[],magical:d.magical,...(spell?{spell:true}:{})},d.responses as Record<string,Json>,true)];
 }

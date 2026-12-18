@@ -42,3 +42,39 @@ import {spellHero,directCaster,spellGeometry} from './rules-atomic-strike.spell-
  assert.deepEqual(resumeDirectSaveSpell(improved.snapshot,request,accept,geom,{next:()=>{throw Error('No reroll on replay');}}).snapshot,improved.snapshot);
 }
 console.log('Admitted area spell recipient Hero Point choice, single spell payment and replay passed.');
+
+// Divine Grace (champion L2 reaction): +2 circumstance to a save against a
+// spell, chosen before the roll in the shared save-response window.
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {saveResponsePossible} from '../src/lib/rules/integration/nativeSaveResponses';
+{
+ const spell=resolveSpellEntry('Breathe Fire',1,'arcane',1);
+ const caster:Combatant={...spellHero,x:1,y:1,spellcasters:[{...directCaster,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const grace={...classifyImportedFeat('Divine Grace','Class',2),slot:'Level 2 Class'};
+ const champion:Combatant={...hero,id:'divine-grace-champion',className:'Champion',level:2,x:2,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex:0,will:0},heroPoints:0,reactionAvailable:true,feats:[grace]};
+ assert.equal(saveResponsePossible(champion,{save:'reflex',traits:['fire'],magical:true,spell:true}),true);
+ assert.equal(saveResponsePossible(champion,{save:'reflex',traits:['fire'],magical:true}),false,'Divine Grace needs a spell, not just a magical effect');
+ assert.equal(saveResponsePossible({...champion,reactionAvailable:false},{save:'reflex',traits:[],magical:true,spell:true}),false);
+ assert.equal(saveResponsePossible({...champion,feats:[]},{save:'reflex',traits:[],magical:true,spell:true}),false);
+ const initial=initialCombatantSnapshot([caster,champion]);
+ const selection={actorId:caster.id,optionKey:buildCastOptions(caster)[0].key,rank:1,actionCost:2 as const};
+ const geom={...spellGeometry,outcomeWindows:true,defensiveWindows:true};
+ const request=areaSaveSpellRequest('divine-grace-breathe-fire',selection,{x:2,y:1},initial.state,spell,geom);
+ assert.ok(request);
+ const offered=executeDirectSaveSpell(initial,request,0,geom,{next:()=>.5});
+ assert.equal(offered.status,'pending',JSON.stringify(offered));
+ const prompt=pendingCombatPrompt(offered.snapshot)!;
+ assert.equal(prompt.reactorId,champion.id);
+ assert.deepEqual(prompt.choices.map(c=>c.actionId),['reaction:divine-grace']);
+ const used=resumeDirectSaveSpell(offered.snapshot,request,combatPromptDecision(prompt,prompt.choices[0].id),geom,{next:()=>.5});
+ const declined=resumeDirectSaveSpell(offered.snapshot,request,combatPromptDecision(prompt,null),geom,{next:()=>.5});
+ assert.equal(used.status,'completed',JSON.stringify(used));
+ assert.equal(declined.status,'completed',JSON.stringify(declined));
+ const check=(s:typeof used)=>s.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.degree'&&e.data.subjectId===champion.id)!.data;
+ assert.equal(Number(check(used).total),Number(check(declined).total)+2);
+ assert.equal(used.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='spell.save-outcome'&&c.entityId===champion.id)?.data.divineGrace,true);
+ assert.equal(used.snapshot.state[1].reactionAvailable,false);
+ assert.equal(declined.snapshot.state[1].reactionAvailable,true);
+ assert.deepEqual(resumeDirectSaveSpell(used.snapshot,request,combatPromptDecision(prompt,prompt.choices[0].id),geom,{next:()=>{throw Error('No reroll on replay');}}).snapshot,used.snapshot);
+}
+console.log('Divine Grace spell-save reaction, reaction debit and replay passed.');

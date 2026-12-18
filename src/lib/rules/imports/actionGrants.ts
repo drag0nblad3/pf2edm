@@ -23,6 +23,7 @@ const bindings=[
  {id:'reaction:nimble-dodge',names:['Nimble Dodge'],flag:'hasNimbleDodge'},
  {id:'reaction:shield-block',names:['Shield Block'],flag:'hasShieldBlock'},
  {id:'reaction:reactive-shield',names:['Reactive Shield']},
+ {id:'reaction:divine-grace',names:['Divine Grace']},
 ] as const;
 export type GrantedActionId=typeof bindings[number]['id'];
 type GrantOwner=Pick<Combatant,'id'|'feats'|'hasReactiveStrike'|'hasNimbleDodge'|'hasShieldBlock'>&Partial<Pick<Combatant,'side'|'className'|'level'>>;

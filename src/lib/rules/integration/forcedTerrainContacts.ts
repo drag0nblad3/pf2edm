@@ -22,7 +22,7 @@ export function settleForcedTerrainContacts(state:readonly Combatant[],targetId:
   const contacts=contactsGroundDuringMove(previous,'forced')?planTemporaryTerrainDamage(zones,g.encounter,g.tileMap,{kind:'movement-entry',previous,actor:{...previous,...point}}):[];
   if(contacts.length&&(!g.turnOwnerId||!working.some(a=>a.id===g.turnOwnerId)||working.some(a=>a.regenerationState)||previous.companionKind==='eidolon'||previous.mountedOnId||previous.mountedRiderId))throw Error('Forced terrain contact requires ordinary damage and clock authority');
   for(const hit of contacts){
-   if(unresolvedDamageReaction(working,targetId,true,false)||hit.save&&saveResponsePossible(previous,{save:hit.save.statistic,traits:hit.sourceTraits??[],magical:true}))throw Error('Forced terrain contact requires reaction or save response authority');
+   if(unresolvedDamageReaction(working,targetId,true,false)||hit.save&&saveResponsePossible(previous,{save:hit.save.statistic,traits:hit.sourceTraits??[],magical:true,spell:!(hit.sourceTraits??[]).includes('impulse')}))throw Error('Forced terrain contact requires reaction or save response authority');
   }
   working=applyNonTraversalPlacement(working,targetId,point);traversed.push(point);
   if(!roll)continue;
