@@ -1,3 +1,4 @@
+import {innateSelfSizeRequest} from './reviewedInnateSizeSpell';
 import {hideRequest} from './combatHide';
 import {poisonToothRequest} from './poisonTooth';
 import {swimTogetherRequest} from './swimTogether';
@@ -145,6 +146,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'astral-pounce':return d.pounce?astralPounceRequest(id,d.pounce):undefined;
   case 'wriggling-rush':return d.rush?wrigglingRushRequest(id,actor.id,d.rush):undefined;
   case 'jet':return d.destX!==undefined&&d.destY!==undefined?jetRequest(id,actor.id,d.destX,d.destY):undefined;
+  case 'innate-self-size':return innateSelfSizeRequest(id,actor.id);
   case 'innate-teleport':return d.destX!==undefined&&d.destY!==undefined?innateTeleportRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'astral-blink':return d.destX!==undefined&&d.destY!==undefined?astralBlinkRequest(id,actor.id,d.destX,d.destY):undefined;
   default:return undefined;

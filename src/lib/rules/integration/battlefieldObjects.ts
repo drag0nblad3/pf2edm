@@ -7,6 +7,9 @@ import {checkLineAndCover} from '../combat/visibility';
 import {ACTIVATE_OBJECT_ITEM,isObjectItemReceipt,projectObjectItemReceipt} from './transformedObjectItems';
 
 export const HEFT_CRATE='creature:dockhand-heft-crate';
+export const CLEAR_DEBRIS='basic:clear-debris';
+export const DEBRIS_CLEAR_CHANGE='battlefield.clear-debris';
+export const debrisClearSource={id:CLEAR_DEBRIS,kind:'basic' as const,name:'Clear debris'};
 export const CRATE_TERRAIN_CHANGE='battlefield.heft-crate';
 export type CrateThrow={crateX:number;crateY:number;x:number;y:number};
 const integer=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v);
@@ -38,7 +41,9 @@ export function crateTerrainPlan(encounter:CombatEncounterData,tileMap:Map<strin
  for(const k of cells){
   const [cx,cy]=k.split(',').map(Number);
   const {spriteId:replacedSprite,...ground}=after.get(k)??{};
-  after.set(k,{...ground,x:cx,y:cy,terrain:'difficult',label:'Crate debris'});
+  const previous=after.get(k);
+  const base=previous?.clearableDebris??{terrain:previous?.terrain==='difficult'?'difficult' as const:'open' as const,...(previous?.label===undefined?{}:{label:previous.label}),...(previous?.spriteId===undefined?{}:{spriteId:previous.spriteId})};
+  after.set(k,{...ground,x:cx,y:cy,terrain:'difficult',label:'Crate debris',clearableDebris:base});
  }
  return {cells:[...cells].sort(),tileMap:after,impactTiles};
 }
@@ -48,7 +53,13 @@ export function validateCrateTerrainChange(change:StateChange):CrateThrow{
  return choice;
 }
 /** Any committed receipt that may change the projected battlefield. */
-export const battlefieldTerrainReceipt=(r:TransactionReceipt)=>r.request.actionId===HEFT_CRATE||r.changes.some(c=>c.type===CRATE_TERRAIN_CHANGE)||isObjectItemReceipt(r);
+export function clearDebrisTerrain(tiles:Map<string,GridTile>,x:number,y:number):Map<string,GridTile>|undefined{
+ const key=tileKey(x,y),tile=tiles.get(key),base=tile?.clearableDebris;
+ if(!tile||tile.terrain!=='difficult'||!base||tile.objectKind)return;
+ const {clearableDebris,label,spriteId,...rest}=tile;
+ const next=new Map(tiles);next.set(key,{...rest,...base});return next;
+}
+export const battlefieldTerrainReceipt=(r:TransactionReceipt)=>r.request.actionId===CLEAR_DEBRIS||r.changes.some(c=>c.type===DEBRIS_CLEAR_CHANGE)||r.request.actionId===HEFT_CRATE||r.changes.some(c=>c.type===CRATE_TERRAIN_CHANGE)||isObjectItemReceipt(r);
 /** Receipts are the single persistent terrain journal. Replay only committed,
  * source-owned changes against the authored map, not pending state or UI. */
 export function projectBattlefieldTiles(encounter:CombatEncounterData,receipts:readonly TransactionReceipt[],actors:readonly Combatant[],base?:Map<string,GridTile>):Map<string,GridTile>{
@@ -57,6 +68,18 @@ export function projectBattlefieldTiles(encounter:CombatEncounterData,receipts:r
  let tiles=buildTileMap(encounter.terrainTiles);
  for(const r of receipts){
   const changes=r.changes.filter(c=>c.type===CRATE_TERRAIN_CHANGE);
+  const clears=r.changes.filter(c=>c.type===DEBRIS_CLEAR_CHANGE);
+  if(r.request.actionId===CLEAR_DEBRIS){
+   if(changes.length||r.status==='disrupted'&&clears.length)throw Error('Invalid debris clearing receipt');
+   if(r.status==='disrupted')continue;
+   const c=clears[0],d=c?.data,actor=actors.find(a=>a.id===r.request.actorId);
+   if(r.status!=='completed'||clears.length!==1||!actor||c.entityId!==actor.id||JSON.stringify(c.source)!==JSON.stringify(debrisClearSource)||
+    !d||!integer(d.x)||!integer(d.y)||!integer(d.originX)||!integer(d.originY)||d.originZFt!==0||
+    d.x!==r.request.choices?.x||d.y!==r.request.choices?.y||
+    getPf2eDistanceFt(d.originX,d.originY,d.x,d.y)>5||checkLineAndCover(d.originX,d.originY,d.x,d.y,tiles).blocked)throw Error('Invalid recorded debris clearing');
+   const cleared=clearDebrisTerrain(tiles,d.x,d.y);if(!cleared)throw Error('No remaining debris to clear');tiles=cleared;continue;
+  }
+  if(clears.length)throw Error('Foreign debris clearing receipt');
   if(r.request.actionId===ACTIVATE_OBJECT_ITEM||isObjectItemReceipt(r)){if(changes.length)throw Error('Foreign battlefield terrain change');tiles=projectObjectItemReceipt(encounter,tiles,r,actors);continue;}
   if(r.request.actionId!==HEFT_CRATE){if(changes.length)throw Error('Foreign battlefield terrain change');continue;}
   // A critically disrupted throw has paid its action cost but has not lifted
@@ -80,8 +103,8 @@ export function projectBattlefieldTiles(encounter:CombatEncounterData,receipts:r
 /** Only the pre-effect paid root reaction may suspend a crate throw.
  * Terrain and direct crate damage remain atomic at final commitment. */
 export function pendingCrateTerrainIssue(p:PendingTransaction<Combatant[]>):string|undefined{
- if(p.changes?.some(c=>c.type===CRATE_TERRAIN_CHANGE||c.type==='dockhand.crate-damage'))return 'Unsupported pending crate terrain';
- if(p.request?.actionId!==HEFT_CRATE)return;
+ if(p.changes?.some(c=>c.type===CRATE_TERRAIN_CHANGE||c.type==='dockhand.crate-damage'||c.type===DEBRIS_CLEAR_CHANGE))return 'Unsupported pending crate terrain';
+ if(p.request?.actionId!==HEFT_CRATE&&p.request?.actionId!==CLEAR_DEBRIS)return;
  const continuation=p.continuation as {kind?:string;actionId?:string}|undefined;
- if(p.phase!=='start'||continuation?.kind!=='root-manipulate-v1'||continuation.actionId!==HEFT_CRATE)return 'Unsupported pending crate terrain';
+ if(p.phase!=='start'||continuation?.kind!=='root-manipulate-v1'||continuation.actionId!==p.request.actionId)return 'Unsupported pending crate terrain';
 }

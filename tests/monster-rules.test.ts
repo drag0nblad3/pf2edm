@@ -271,7 +271,7 @@ import {TOWNHOUSE_UPPER_ENCOUNTER} from '../src/data/campaigns/starstone/session
    assert.ok(thrown);
    assert.equal(crateTerrainPlan(enc,thrown.tileMap,first),undefined);
    assert.ok(crateTerrainPlan(enc,thrown.tileMap,second));
-   assert.match(abilityGreenlightIssues(a,a.abilities!.find(b=>b.name==='Heft Crate')!,enc)?.[0]??'',/^Basic authored Heft Crate executed/);
+   assert.deepEqual(abilityGreenlightIssues(a,a.abilities!.find(b=>b.name==='Heft Crate')!,enc),[]);
    assert.ok(publishedEnemyGreenlight(p,a,enc).some(e=>e.domain==='carried-throw'&&e.quantity===3));
   }
   if(a.name.includes('Mitflit')){

@@ -1,3 +1,5 @@
+import {innateSelfSizeDefinition} from './reviewedInnateSizeSpell';
+import {clearDebrisDefinition} from './clearDebris';
 import {hideDefinition} from './combatHide';
 import {fanFeintDefinition} from './fanDancerFeint';
 import {poisonToothDefinition} from './poisonTooth';
@@ -130,6 +132,7 @@ for(const action of ordinaryAthleticsDefinitions)registry.registerAction(action)
 for(const action of ordinaryTacticalDefinitions)registry.registerAction(action);
 registry.registerAction(cleanPenaltyDefinition);
 registry.registerAction(conditionInteractDefinition);
+registry.registerAction(clearDebrisDefinition);
 for(const action of combatRepairDefinitions)registry.registerAction(action);
 registry.registerAction(guardianTauntDefinition);
 registry.registerAction(battleMedicineDefinition);
@@ -265,6 +268,7 @@ registry.registerAction(heftCrateDefinition);
 registry.registerAction(objectItemDefinition);
 registry.registerAction(astralBlinkDefinition);
 registry.registerAction(innateTeleportDefinition);
+registry.registerAction(innateSelfSizeDefinition);
 registry.registerAction(jetDefinition);
 registry.registerAction(astralPounceDefinition);
 registry.registerAction(wolfKnockdownDefinition);

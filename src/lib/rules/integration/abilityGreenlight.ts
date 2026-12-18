@@ -1,3 +1,5 @@
+import {ownedInnateSelfSize,innateSelfSizeRequest} from './reviewedInnateSizeSpell';
+import {meleeReachFt,sizeMeleeDamageBonus} from '../combat/sizeEffects';
 import {ownedInnateAura} from './reviewedInnateAura';
 import {innateTeleportGreenlightIssues} from './limitedActionGreenlight';
 import {shadowStrikeLight,strikeDamageSource} from './strikeDamageSource';
@@ -468,6 +470,17 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  if(allyActivity!==undefined)return allyActivity;
  const key=monsterAbilityRuleKey(ability);
  if(ability.name==='Bane'&&ownedInnateAura(actor,encounter))return ['Native paid cast, Will saves, expansion and duration implemented; opposing Bless counteract and full board certification remain'];
+ if(ability.name==='Enlarge (Self Only)'&&ownedInnateSelfSize(actor,encounter)){
+   const a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0,abilityResources:undefined};
+   const g=arena(encounter);g.strike.turnOwnerId=a.id;
+   const initial=initialCombatantSnapshot([a]);
+   try{
+    const cast=dispatchCombatAction(initial,innateSelfSizeRequest('size-probe',a.id),initial.revision,g,{next:()=>{throw Error('Unexpected size spell roll');}});
+    const after=cast.snapshot.state[0];
+    if(cast.route.route!=='resolver'||cast.route.result.status!=='completed'||after.size!=='Large'||after.actionsRemaining!==1||after.attacksThisTurn!==0||sizeMeleeDamageBonus(after)!==2||meleeReachFt(after)!==meleeReachFt(a)+5||after.conditions.find(c=>c.name==='Enlarged')?.durationRounds!==50||after.abilityResources?.entries[0]?.uses.length!==1)return ['Native self-Enlarge probe failed'];
+    return ['Native self-Enlarge verified; spell disruption and Manipulate reaction casting windows remain unsupported'];
+   }catch(e){return ['Native self-Enlarge probe: '+String(e)];}
+ }
  const teleport=innateTeleportGreenlightIssues(actor,ability,encounter);
  if(teleport!==undefined)return teleport;
  const ordinary=earlyOrdinaryAbilityIssues(actor,ability,encounter);

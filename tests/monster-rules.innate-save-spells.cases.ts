@@ -105,3 +105,38 @@ console.log('Ranked innate save spell cohort: '+reviewed+' source-owned occurren
  assert.equal(publishedEnemyInnateSaveSpell(id,'Fear (At Will)',lookupCreature(id)!.level)?.spell?.innateUsesPerDay,undefined);
  assert.equal(publishedEnemyInnateSaveSpell(id,'Fear (At Will)',lookupCreature(id)!.level)?.spell?.name,'Fear');
 }
+
+import {RAW_FOUNDRY_RAID_ENCOUNTER} from '../src/data/campaigns/starstone/sessionThreeEncounterPart01';
+import {chooseInnateSelfSize,innateSelfSizeRequest} from '../src/lib/rules/integration/reviewedInnateSizeSpell';
+import {dispatchCombatAction} from '../src/lib/rules/integration/basicCombatActions';
+import {meleeReachFt,sizeMeleeDamageBonus,restoreExpiredSize} from '../src/lib/rules/combat/sizeEffects';
+import {decideEnemyAction} from '../src/lib/combatEngine';
+import {nativeEnemyDecisionRequest} from '../src/lib/rules/integration/enemyDecisionRequest';
+{
+ const encounter={...RAW_FOUNDRY_RAID_ENCOUNTER,terrainTiles:[],ambientLight:'bright' as const};
+ const owner={...initializeCombatants([],encounter,[]).find(c=>c.sourceEnemyId==='s3-foundry-earth-scamp')!,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0,conditions:[]};
+ const victim={...target,x:4,y:1,reactionAvailable:false};
+ const tileMap=buildTileMap([]);
+ const strike={...g,encounter,tileMap,turnOwnerId:owner.id,nowSeconds:6};
+ const geom={encounter,tileMap,strike};
+ const start=initialCombatantSnapshot([owner,victim]);
+ assert.ok(chooseInnateSelfSize(owner,start.state,strike));
+ const decision=decideEnemyAction(owner,start.state,encounter,tileMap,1,[],[],geom);
+ assert.equal(decision.type,'innate-self-size');
+ const request=innateSelfSizeRequest('enlarge',owner.id);
+ assert.equal(nativeEnemyDecisionRequest('enlarge',owner,decision)?.actionId,request.actionId);
+ const result=dispatchCombatAction(start,request,0,geom,{next:()=>{throw Error('No roll required');}});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ const after=result.snapshot.state[0];
+ assert.equal(after.size,'Large');assert.equal(after.actionsRemaining,1);assert.equal(after.attacksThisTurn,0);
+ assert.equal(sizeMeleeDamageBonus(after),2);assert.equal(meleeReachFt(after,owner.weapons[0]),meleeReachFt(owner,owner.weapons[0])+5);
+ const effect=after.conditions.find(c=>c.name==='Enlarged')!;
+ assert.equal(effect.durationRounds,50);assert.equal(effect.counteractTarget?.dc,17);
+ assert.equal(after.abilityResources?.entries[0].uses.length,1);
+ const expired=restoreExpiredSize(after,{...after,conditions:[]},result.snapshot.state,geom);
+ assert.equal(expired.size,owner.size);
+ const ready={...expired,actionsRemaining:3};
+ assert.equal(chooseInnateSelfSize(ready,[ready,victim],strike),false,'daily stock consumed');
+ assert.equal(chooseInnateSelfSize(ready,[ready,victim],{...strike,nowSeconds:86406}),true,'daily stock restored');
+ console.log('Earth Scamp: native self-Enlarge, AI, footprint, melee reach and damage, duration and daily ledger passed.');
+}

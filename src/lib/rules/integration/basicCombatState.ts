@@ -1,3 +1,6 @@
+import {CREATURE_RESIZE,applyInnateSelfSizeChange} from './reviewedInnateSizeSpell';
+import {applyClearDebrisChange} from './clearDebris';
+import {DEBRIS_CLEAR_CHANGE} from './battlefieldObjects';
 import {applyNativeHideChange} from './combatHide';
 import {POISON_TOOTH,POISON_TOOTH_EFFECT,applyPoisonToothChange} from './poisonTooth';
 import {ANIMAL_SHIELD,animalShieldRecipient} from './animalShield';
@@ -231,9 +234,11 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===ORDINARY_TACTICAL)return applyOrdinaryTacticalChange(state,change,geometry as import('./atomicStrike').StrikeGeometry|undefined);
   if(change.type===RADIAL_FOLLOWUP)return applyRadialFollowup(state,change,geometry);
   if(change.type===JET_EFFECT)return applyJetChange(state,change,geometry);
+  if(change.type===CREATURE_RESIZE)return applyInnateSelfSizeChange(state,change,geometry);
   if(change.type===TELEPORT_EFFECT)return applyTeleportChange(state,change);
   if(change.type==='wisp.dark')return applyWispGoDarkChange(state,change);
-  if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);
+  if(change.type===DEBRIS_CLEAR_CHANGE)return applyClearDebrisChange(state,change,board&&tiles?{encounter:board,tileMap:tiles,strike:geometry}:undefined);
+ if(change.type===CRATE_TERRAIN_CHANGE||change.type==='dockhand.crate-damage')return applyHeftCrateChange(state,change);
   if(change.type===OBJECT_TERRAIN_CHANGE)return applyObjectItemChange(state,change);
   if(change.type===WEAPON_READY_EFFECT)return applyWeaponReadyChange(state,change,id=>registry.action(id),reviewedReadinessWeapon,
     (actor,id,clock)=>id===GUARD_RELOAD?guardBoltIssue(actor,clock):id===DOCKHAND_DRAW_BOTTLE?carriedThrowStockIssue(actor,clock):id===REFILL_RESERVOIR?reservoirRefillIssue(actor):publishedReloadIssue(actor,id,clock));

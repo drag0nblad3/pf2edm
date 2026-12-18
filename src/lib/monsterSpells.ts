@@ -57,3 +57,13 @@ export function publishedEnemyInnateAura(root:string,name:string):EnemyAbility|u
  if(!fact||fact.rank!==1||fact.spellSourceId!=='spells:7ZinJNzxq0XF0oMx'||fact.dailyUses!==1)return;
  return {name,actions:2,type:'manual',traits:['aura','concentrate','manipulate','mental'],rangeFt:0,dc:fact.dc,description:'Rank 1 innate spell: 10-foot emanation, Will save, status penalty to attacks; Sustain to expand and retry unaffected enemies.'};
 }
+
+/** Reviewed rank-two Enlarge explicitly limited to its innate caster. */
+export function publishedEnemyInnateSizeSpell(root:string,name:string):EnemyAbility|undefined{
+ const fact=publishedInnateSpellFact(root,name);
+ if(name!=='Enlarge (Self Only)'||!fact||fact.rank!==2||fact.spellSourceId!=='spells:wzctak6BxOW8xvFV'||fact.dailyUses!==1)return;
+ return {name,actions:2,type:'manual',traits:['concentrate','manipulate','polymorph'],rangeFt:0,dc:fact.dc,description:'Rank 2 innate spell: become Large for 5 minutes, clumsy 1, increase reach by 5 feet and melee damage by 2. Once per day.'};
+}
+export function isPublishedInnateSizeRoot(root:string):boolean{
+ return !!innateRecords[root]?.some(row=>publishedEnemyInnateSizeSpell(root,row.name));
+}
