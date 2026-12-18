@@ -1,3 +1,4 @@
+import {ownsVersatileFont} from '../lib/rules/integration/fontChoice';
 import {dragonArcanaChoices,dragonArcanaPreparation} from '../lib/rules/spellcasting/dragonArcana';
 import {archetypeRankOneGrants} from '../lib/rules/spellcasting/archetypeRankOneGrants';
 import {ownedArchetypeGrant} from '../lib/rules/imports/archetypeGrants';
@@ -438,6 +439,20 @@ export const DailyPreparationsPanel: React.FC<DailyPreparationsPanelProps> = ({
                             onChange={e=>setSlot(ref,e.target.value||null)}>
                             <option value="">Unprepared</option>
                             {curriculumChoices(sc,rank).map(([name,id])=><option key={id} value={name}>{name}</option>)}
+                          </select>
+                        </label>
+                      );
+                    }
+                    if (slot.font && ownsVersatileFont({...pc,feats:draft.feats})) {
+                      return (
+                        <label key={si} className="rounded-md border border-[#62C38E]/30 bg-[#62C38E]/5 p-2 text-xs text-[#62C38E]">
+                          Divine Font (Versatile Font) {slot.expended ? '(cast)' : ''}
+                          <select className="block w-full bg-[#11141B] text-[#F3F4F6] mt-1 p-1 rounded"
+                            disabled={slot.expended}
+                            value={slot.spellName ?? ''}
+                            onChange={e=>setSlot(ref,e.target.value)}>
+                            <option value="Heal">Heal</option>
+                            <option value="Harm">Harm</option>
                           </select>
                         </label>
                       );

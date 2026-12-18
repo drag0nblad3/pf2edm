@@ -165,6 +165,8 @@ export interface PreparedSlot {
   font?: boolean;
   /** Extra school curriculum slot, never an ordinary preparation. */
   curriculum?: boolean;
+  /** Font slot holding the other font spell through Versatile Font. */
+  versatileFont?: boolean;
 }
 
 export interface SpellcasterProfile {

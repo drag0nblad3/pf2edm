@@ -2523,6 +2523,18 @@
     ]
   },
   {
+    "id": "preparation.font-slot-alternate-spell",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/fontChoice.ts",
+      "symbol": "fontSlotSpellAllowed"
+    },
+    "testCandidate": "tests/rules-restricted-spell-pools.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/curriculumResources.ts: editPreparedSlot lets a Versatile Font owner put Heal or Harm in a Divine Font slot (PreparedSlot.versatileFont); ensurePreparedSlots keeps it and buildCastOptions only offers it to an owner"
+    ]
+  },
+  {
     "id": "check.athletics-stratagem-substitution",
     "stage": "integrated",
     "implementation": {
