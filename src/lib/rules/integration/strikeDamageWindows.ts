@@ -1,5 +1,6 @@
 import {strikeDamageInput} from './strikeDamageInput';
 import {ordinaryDeathEvent} from './ownedDeathReaction';
+import {YOURE_NEXT_WINDOW,reducedEnemyToZero} from './youreNext';
 import type {Combatant} from '../../../types/pf2e';
 import type {RandomSource,RuleEvent,StateChange} from '../core/contracts';
 import type {StrikeInput,PhaseResult} from './strikeWindows';
@@ -32,6 +33,8 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
   if(defensiveCandidates(done.state,death,geometry).length)return {status:'window',event:death,continuation:json({kind:'death-placement',input}),changes,events,trace:[]};
   events.push(death);
  }
+ const next=reducedEnemyToZero(target(state,plan.targetId),target(done.state,plan.targetId))?youreNextWindow(done.state,input,geometry):undefined;
+ if(next)return {status:'window',event:next,continuation:json({kind:'youre-next',input}),changes,events,trace:[]};
  if(geometry.defensiveWindows&&!geometry.reviewedAuras&&!geometry.reviewedStrikeRiders&&!geometry.legacyDynamicStrike&&!geometry.regeneration?.grants.length&&input.instance.mode==='ordinary'&&input.instance.actionId===STRIKE&&!input.activity&&!plan.splashFollowup&&input.targetId===plan.targetId&&!plan.lifelinkOwnerId){
   const receipt=done.events.find(e=>e.type==='damage.after'&&e.actionId===STRIKE&&e.actorId===input.instance.actorId&&e.targetIds[0]===plan.targetId&&Number(e.data.amount)>0);
   if(receipt){const trigger=event(input,'damage.after',{window:'dutiful-retaliation',responsePolicy:'first-accepted',amount:receipt.data.amount});
@@ -39,6 +42,13 @@ export function finishDamageAndSplash(state:readonly Combatant[],input:StrikeInp
   }
  }
  return plan.splashFollowup?settleSplashQueue(done.state,input,plan.splashFollowup,geometry,random,changes,events):finishAllyAttackResponse(done.state,input,geometry,changes,events);
+}
+/** You're Next: the striker's own reaction after reducing an enemy to 0 HP.
+ * Ordinary root Strikes only, like the corpse-space window above. */
+export function youreNextWindow(state:readonly Combatant[],input:StrikeInput,geometry:StrikeGeometry):RuleEvent|undefined{
+ if(!geometry.defensiveWindows||geometry.regeneration?.grants.length||geometry.reviewedAuras||geometry.reviewedStrikeRiders||geometry.legacyDynamicStrike||geometry.ownedEntityStrikeActorId||input.activity||input.instance.mode!=='ordinary'||input.instance.actionId!==STRIKE)return;
+ const trigger=event(input,'creature.defeated',{window:YOURE_NEXT_WINDOW,responsePolicy:'first-accepted'});
+ return defensiveCandidates(state,trigger,geometry).length?trigger:undefined;
 }
 /** An attack on an ally can provoke a retaliatory Strike even on a miss.
  * Only the ordinary root Strike boundary is admitted; child attacks, splash

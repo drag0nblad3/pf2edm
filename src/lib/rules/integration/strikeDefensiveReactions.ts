@@ -9,6 +9,7 @@ import {strikePilotIssues} from './atomicStrike';
 import {SWEEPING_FAN_BLOCK,sweepingFanBlockEligible,sweepingFanBlockPayment} from './sweepingFanBlock';
 import {lifelinkOwner} from './damageReactionEligibility';
 import {INEVITABLE_RETURN,deathPlacementCandidates,deathPlacementChange} from './ownedDeathReaction';
+import {YOURE_NEXT,YOURE_NEXT_WINDOW,youreNextCandidates,youreNextChange} from './youreNext';
 import {INTERCEPT_ATTACK as LEGACY_INTERCEPT_ATTACK,interceptCandidates,interceptChange} from './guardianIntercept';
 import {guardianRestrictedReactionEligible} from './guardianReactionTime';
 import {guardianRedirectCandidates,guardianRedirectChange,INTERCEPT_ATTACK} from './guardianActions';
@@ -45,6 +46,7 @@ export function defensiveCandidates(state:readonly Combatant[],trigger:RuleEvent
  const retaliation=retaliationAction(trigger);
  if(retaliation)return state.flatMap(p=>p.weapons.filter(w=>retaliationEligible(state,p,a,t,w,trigger)&&!strikePilotIssues(state,p.id,a.id,w.id,geometry,'reaction',0,false,retaliationStrikeAction(retaliation)).length).map(w=>({id:JSON.stringify([trigger.id,p.id,retaliation,w.id]),eventId:trigger.id,reactorId:p.id,actionId:retaliation})));
  if(trigger.data.window==='inevitable-return')return deathPlacementCandidates(state,trigger,geometry);
+ if(trigger.data.window===YOURE_NEXT_WINDOW)return youreNextCandidates(state,trigger,geometry.tileMap);
  if(trigger.data.window==='intercept')return interceptCandidates(state,trigger,geometry);
  if(trigger.data.window==='redirect')return [...guardianRedirectCandidates(state,trigger,geometry.encounter.id,geometry),...speakerPrivilegeCandidates(state,trigger)];
  if(trigger.data.window==='protectors-sacrifice')return sacrificeCandidates(state,trigger);
@@ -128,6 +130,10 @@ export function applyDefensiveReaction(state:readonly Combatant[],choice:Reactio
  if(choice.actionId===MISSILE_DEFLECTION_ACTION)return {status:'finished',changes:[missileDeflectionPayment(t,trigger.id)],events:[],trace:[]};
  if(choice.actionId===retaliationAction(trigger))return {status:'finished',changes:[change(choice.id+':spend','strike.reaction',t.id,{})],events:[],trace:[]};
  if(choice.actionId===INEVITABLE_RETURN)return {status:'finished',changes:[deathPlacementChange(choice,trigger)],events:[],trace:[]};
+ if(choice.actionId===YOURE_NEXT){
+  if(!random)throw Error("Missing You're Next RNG");
+  return {status:'finished',changes:[youreNextChange(choice,random)],events:[],trace:[]};
+ }
  if(choice.actionId===LEGACY_INTERCEPT_ATTACK)return {status:'finished',changes:[interceptChange(choice,trigger)],events:[],trace:[]};
  if(choice.actionId===SPEAKERS_PRIVILEGE)return {status:'finished',changes:[speakerPrivilegeChange(state,choice,trigger)],events:[],trace:[]};
  if(choice.actionId===INTERCEPT_ATTACK)return {status:'finished',changes:[guardianRedirectChange(state,choice,trigger,geometry.encounter.id,geometry)],events:[],trace:[]};
