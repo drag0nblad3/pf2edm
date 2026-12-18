@@ -11,6 +11,7 @@ const labels:Record<string,string>={
  'reaction:reactive-strike':'Reactive Strike',
  'reaction:nimble-dodge':'Nimble Dodge',
  'reaction:exploit-blunder':'Exploit Blunder (Step)',
+ 'reaction:no-escape':'No Escape (Stride)',
  'reaction:flashy-dodge':'Flashy Dodge (+2 AC)',
  'reaction:charmed-life':'Charmed Life (+2 save)',
  'reaction:sweeping-fan-block':'Sweeping Fan Block (+2 circumstance AC)',
@@ -43,6 +44,9 @@ const labels:Record<string,string>={
  * authoritative reaction window still validates the opaque ID on resume. */
 function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state:readonly Combatant[]){
  const base=labels[choice.actionId]??choice.actionId;
+ if(choice.actionId==='reaction:no-escape'){
+  try{const [, ,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' to square '+(x+1)+', '+(y+1);}catch{}
+ }
  if(choice.actionId==='reaction:exploit-blunder'){
   try{const [, ,,x,y]=JSON.parse(choice.id) as unknown[];if(typeof x==='number'&&typeof y==='number')return base+' to square '+(x+1)+', '+(y+1);}catch{}
  }

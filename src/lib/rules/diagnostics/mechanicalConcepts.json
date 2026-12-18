@@ -2652,6 +2652,18 @@
     ]
   },
   {
+    "id": "reaction.follow-departing-enemy-stride",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/noEscape.ts",
+      "symbol": "noEscapeChoices"
+    },
+    "testCandidate": "tests/rules-ground-movement-consequences.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/boardMovementHandler.ts: the movement completion window freezes raging No Escape owners the enemy's move left; each offered Stride destination keeps the enemy in reach, avoids provoking routes and debits the reaction (movement.no-escape-stride)"
+    ]
+  },
+  {
     "id": "activity.sneak-as-hidden-then-strike",
     "stage": "integrated",
     "implementation": {

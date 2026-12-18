@@ -123,6 +123,7 @@ import { hasCondition, isShieldBroken } from '../../combatEngine';
 import type { RuleIssue, RuleSource, StateChange } from '../core/contracts';
 import { combatActionRestrictions } from './combatConditionProjection';
 import {SCUTTLE_STEP,applyScuttleChange} from './publishedScuttle';
+import {NO_ESCAPE,applyNoEscapeChange} from './noEscape';
 import {skillFreeActionAvailable} from '../combat/skillActionContributions';
 import {ancestryFlight} from '../combat/ancestryFlight';
 import {spendRoundUse} from './abilityResources';
@@ -269,6 +270,10 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='movement.entry-damage')return applyMovementEntryDamage(state,change,regeneration,tiles,board,geometry?.nowSeconds);
   if(change.type==='movement.reveal'||change.type==='movement.skill-result'||change.type==='movement.sneak'||change.type==='movement.landing-prone')return applySpecialMovementChange(state,change,geometry?.nowSeconds);
   if(change.type===BALANCE_FALL)return applyBalanceFall(state,change,geometry?.nowSeconds);
+  if(change.type===NO_ESCAPE){
+    if(!board||!tiles)throw Error('Missing No Escape geometry');
+    return applyNoEscapeChange(state,change,{encounter:board,tileMap:tiles,strike:geometry});
+  }
   if(change.type===SCUTTLE_STEP){
     if(!board||!tiles)throw Error('Missing reaction Step geometry');
     return applyScuttleChange(state,change,{encounter:board,tileMap:tiles});
