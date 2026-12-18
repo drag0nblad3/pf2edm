@@ -6,6 +6,7 @@ import {extinguishSubmergedFire} from './persistentDamage';
 import {waterSprintLiveStep} from '../combat/waterSprint';
 import {thrallOccupants} from './thrallLifecycle';
 import {openingMoveProfile} from './gunslingerOpeningMove';
+import {TAP_INTO_BLOOD,tapIntoBloodStepFt} from './sorcererTapIntoBlood';
 import {ownedArchetypeGrant} from '../imports/archetypeGrants';
 import {constructClimbSpeed,ownedConstructClimb} from './constructCompanion';
 import {staticRegenerationAuthorityKey,nativeRegenerationIssue} from './nativeRegenerationAuthority';
@@ -111,7 +112,7 @@ return createMovementWindowHandler<Combatant[]>({
     const followerIds=new Set(clingingFollowers(actor,state).map(a=>a.id));
     const foes=blockingMovementEnemies(actor,to,state).filter(c=>!followerIds.has(c.id));
     const gusting=mode==='fly'&&gustingFlightChild(actor,invocation);
-    const ordinaryAllowance=movementAllowanceFt(actor,state,mode,mode==='fly'?(gusting?10:reviewedFlySpeed(actor,geometry.strike?.nowSeconds??geometry.nowSeconds)):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance,geometry.strike?.nowSeconds??geometry.nowSeconds);
+    const ordinaryAllowance=movementAllowanceFt(actor,state,mode,mode==='fly'?(gusting?10:reviewedFlySpeed(actor,geometry.strike?.nowSeconds??geometry.nowSeconds)):undefined,openingMoveProfile(invocation.action.definition.id)?.stepDistance??(invocation.action.definition.id===TAP_INTO_BLOOD?tapIntoBloodStepFt(actor):undefined),geometry.strike?.nowSeconds??geometry.nowSeconds);
     const allowance=gusting||mode==='stride'&&invocation.action.context.instance?.mode==='subordinate'&&invocation.action.context.parentActionId==='activity:fan-dancer-feint'?Math.min(10,ordinaryAllowance):ordinaryAllowance;
     const waived=mode==='tumble'&&(scamperUnderfoot(actor)||!!ownedArchetypeGrant(actor,'acrobat')&&progress.tumbleTerrainWaived!==false);
     const rawRoute=invocation.action.context.facts['movement.path'];

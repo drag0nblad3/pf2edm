@@ -38,13 +38,15 @@ import {settleCombatConditionGrants} from './combatConditionGrants';
 import {recordTerrifyingResistance} from './terrifyingResistance';
 import {recordBasicFeint,ownsOverextendingFeint,recordOverextendingFeint} from './feintAttackEffects';
 import {applyAntagonize} from './antagonize';
+import {tapIntoBloodTradition} from './sorcererTapIntoBlood';
 import {combatEffectClock} from './reviewedAuraBoundary';
 
 /** enjoy-the-show: Perform with the Enjoy the Show results (PC2 swashbuckler L2). */
 export type SocialKind='feint'|'demoralize'|'enjoy-the-show';
 /** performance: use an authorized Performance substitute; assured: Assurance;
  * overextend: Overextending Feint or Goading Feint instead of the normal effects. */
-export interface SocialChoice{readonly performance?:true;readonly assured?:true;readonly overextend?:true}
+/** tapIntoBlood: primal Tap into Blood, Demoralize using Nature (PC2 sorcerer). */
+export interface SocialChoice{readonly performance?:true;readonly assured?:true;readonly overextend?:true;readonly tapIntoBlood?:true}
 export type SocialFortune='hero-point'|AncestryLuckName;
 
 export interface SocialPlan{
@@ -59,7 +61,7 @@ export function readSocialChoice(raw:unknown):SocialChoice|undefined{
  if(raw===undefined)return {};
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return undefined;
  const r=raw as Record<string,unknown>,keys=Object.keys(r);
- if(keys.some(k=>!['performance','assured','overextend'].includes(k))||keys.some(k=>r[k]!==true))return undefined;
+ if(keys.some(k=>!['performance','assured','overextend','tapIntoBlood'].includes(k))||keys.some(k=>r[k]!==true))return undefined;
  return r as SocialChoice;
 }
 
@@ -76,7 +78,8 @@ export function planSocialCheck(state:readonly Combatant[],actor:Combatant,targe
  if(choice.overextend&&(kind!=='feint'||!ownsOverextendingFeint(actor)))return;
  if(choice.performance&&kind==='enjoy-the-show')return;
  if(actor.side==='pc'&&kind==='feint'&&!tacticalSkillTrainingAllows(actor,kind))return;
- const skill=choice.assured||kind==='enjoy-the-show'?ordinary:bestBamboozlingSkill(actor,kind,bardSkillForAction(actor,kind,ordinary,!!choice.performance));
+ if(choice.tapIntoBlood&&(kind!=='demoralize'||choice.assured||choice.performance||tapIntoBloodTradition(actor)!=='primal'))return;
+ const skill=choice.tapIntoBlood?'nature':choice.assured||kind==='enjoy-the-show'?ordinary:bestBamboozlingSkill(actor,kind,bardSkillForAction(actor,kind,ordinary,!!choice.performance));
  if(choice.performance&&skill!=='performance')return;
  const banner=kind==='demoralize'?commanderBannerFearModifiers(state,target,'will',['fear'],g):[];
  const dc=kind==='demoralize'?resolveWillDefenseDC(target,'demoralize',banner):kind==='feint'?resolveCombatPerceptionDC(target,actor.id,stanceFeintDefense(target)).dc:10+resolveEffectiveSave(target,'will').total;
@@ -126,7 +129,7 @@ export function socialFortuneOptions(plan:SocialPlan,degree:DegreeOfSuccess):Soc
 export function socialLabel(plan:SocialPlan){
  if(plan.kind==='enjoy-the-show')return 'Perform (Enjoy the Show)';
  const base=plan.kind==='demoralize'?'Demoralize':plan.choice.overextend?(plan.actor.feats?.some(f=>f.name.trim().toLowerCase()==='goading feint')?'Goading Feint':'Overextending Feint'):'Feint';
- return plan.skill==='performance'?base+' (Performance)':base;
+ return plan.skill==='performance'?base+' (Performance)':plan.choice.tapIntoBlood?base+' (Tap into Blood, Nature)':base;
 }
 
 /** Applies the attempt. Hostility to Demoralize targets and the 10-minute

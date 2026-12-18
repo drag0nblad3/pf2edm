@@ -3231,5 +3231,19 @@
       "src/lib/rules/integration/sorcererBloodMagic.ts: Propelling Sorcery blood magic as a free safe Step to a chosen square (request choices.bloodMove {x,y}) or the target moved 5 feet in a chosen grid direction (choices.bloodMove {vector})",
       "src/components/executeLegacyBoardSpell.ts: board defaults via defaultBloodMove"
     ]
+  },
+  {
+    "id": "class.sorcerer-tap-into-blood",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/sorcererTapIntoBlood.ts",
+      "symbol": "tapIntoBloodTradition"
+    },
+    "testCandidate": "tests/integration-early-class-progression.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/basicCombatContext.ts: feat:tap-into-blood is a 1-action concentrate Step (occult 10 ft, divine 5 ft) while a blood magic effect is on the sorcerer",
+      "src/lib/rules/integration/nativeSocialChecks.ts: primal Tap into Blood Demoralizes using Nature (choices.social.tapIntoBlood)",
+      "src/components/TapIntoBloodControls.tsx: board controls"
+    ]
   }
 ]
