@@ -508,7 +508,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
     const first=prepareAutomaticShieldBlock([after,attacker],input,g.strike);
     if(!first.applied||first.state[0].shield?.currentHp!==after.shield!.currentHp-12||first.state[0].reactionAvailable!==after.reactionAvailable||
        first.input.extra?.blockHardness!==8||prepareAutomaticShieldBlock(first.state,input,g.strike).applied)return ['Automatic physical Shield Block probe failed'];
-    return ['Native Raise Shield and automatic physical Strike Shield Block verified; spell-attack and post-encounter shield rejuvenation not modeled'];
+    return ['Native Raise Shield and automatic physical Strike and single-target spell-attack Shield Block verified; post-encounter shield rejuvenation not modeled'];
    }catch(e){return ['Native shield probe: '+String(e)];}
  }
  if(ability.ruleSlug==='telepathy'&&actor.abilities?.includes(ability)){

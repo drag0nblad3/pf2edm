@@ -1,3 +1,4 @@
+import type {AutomaticShieldGeometry} from './automaticShieldBlock';
 import type {ContainmentGeometry} from './internalContainment';
 import {grantDamageHealingMark,type DamageHealingMarkReview} from './damageTriggeredHealing';
 import {avoidsSaveDamage} from '../resolution/damage';
@@ -59,6 +60,8 @@ export interface NativeDamageAuthority {
  readonly sharedFormula?:string;
  /** The action owner offers before-damage reaction windows (Magic Shield, Lifelink, Phase Familiar...). */
  readonly responseWindows?:boolean;
+ /** Exact single-target hit program admitted by the native spell owner. */
+ readonly automaticShieldAttack?:AutomaticShieldGeometry;
  /** Encounter regeneration grants; spell damage deactivates and blocks death like any other damage. */
  readonly regeneration?:import('./combatDamage').RegenerationDamageAuthority;
 }
@@ -170,7 +173,7 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
   const persistentBase=lifetime?recipient.conditions.some(c=>c.name===lifetime.name&&c.sourceId===originId&&c.applicationId===parentId)?selectedPersistent.map(p=>({...p,expiresWithCondition:{name:lifetime.name,sourceId:originId,applicationId:parentId!}})):[]:selectedPersistent;
   const persistent=persistentBase.map(p=>({...p,formula:formula(p.formula),...(p.type==='bleed'&&authority.persistentSource?{counteractTarget:structuredClone(authority.persistentSource)}:{})}));
   const result=settleSaveOutcome(state,{packets,conditions:[],persistent},{
-   originId,originKind:action.source.kind==='hazard'?'environment':'actor',applicationId,sharedPoolEffect:JSON.stringify((JSON.parse(applicationId) as unknown[]).filter((_part,i)=>i===0||i===1||i===3)),targetId:recipientId,turnOwnerId:authority.turnOwnerId,nowSeconds:authority.nowSeconds,auraTileMap:deathGeometry?.tileMap,containmentGeometry,fallbackDamageType:data.damageType,
+   originId,originKind:action.source.kind==='hazard'?'environment':'actor',applicationId,sharedPoolEffect:JSON.stringify((JSON.parse(applicationId) as unknown[]).filter((_part,i)=>i===0||i===1||i===3)),targetId:recipientId,turnOwnerId:authority.turnOwnerId,nowSeconds:authority.nowSeconds,auraTileMap:deathGeometry?.tileMap,containmentGeometry,...(data.degree===null&&!data.shared&&traits.includes('attack')&&action.source.kind==='spell'?{automaticShieldAttack:authority.automaticShieldAttack}:{}),fallbackDamageType:data.damageType,
    ...(authority.regeneration?{regeneration:authority.regeneration}:{}),
    ...(windows?{protectDamage:(s:readonly Combatant[],p:import('../../../types/pf2e').DamagePacket[],d:DieRoller,mitigated?:number,lethality?:{critical?:boolean;nonlethal?:boolean})=>windows.protect(s,recipientId,data.magical,p,action.source.name,d,mitigated,lethality)}:{}),
    criticalDamage:data.degree==='criticalFailure'||data.multiplier===2,nonlethal:traits.includes('nonlethal'),magical:data.magical,spell:action.source.kind==='spell',
@@ -188,7 +191,12 @@ export function nativePrimitiveDamage(lookup:(actionId:string)=>ActionDefinition
     const r=settle(state,v.action.definition,v.action.context.actorId,recipientId,data,dieRollerFromRandom(random),v.occurrenceId,instance.rootId,v.inputValue,windows);
     windows?.finish();
     const id=v.occurrenceId+':damage';
-    return {status:'continue',trace:[],events:r.scaled?[{id:id+':event',type:'damage.after' as const,transactionId:instance.rootId,actorId:v.action.context.actorId,actionId:instance.actionId,instance,targetIds:[recipientId],data:{amount:r.damage,hpLost:r.hpLost,damageType:data.damageType,...(activePackets(data.packets,state.find(a=>a.id===recipientId)!).length>1?{damageTypes:r.damageTypes}:{})}}]:[],
+    const reactionEvents:RuleEvent[]=[];
+    if('boneArmor' in r&&r.boneArmor)for(const hit of r.boneArmor.hits){
+     const reaction=(type:RuleEvent['type'],data:RuleEvent['data']):RuleEvent=>({id:id+':bone-armor:'+type+':'+hit.targetId,type,transactionId:instance.rootId,actorId:r.boneArmor!.actorId,actionId:'creature:bone-armor',instance,targetIds:[hit.targetId],data});
+     reactionEvents.push(reaction('check.degree',{degree:hit.degree,saveType:'reflex'}),reaction('damage.after',{amount:hit.amount,hpLost:hit.hpLost,damageType:'piercing'}));
+    }
+    return {status:'continue',trace:[],events:[...(r.scaled?[{id:id+':event',type:'damage.after' as const,transactionId:instance.rootId,actorId:v.action.context.actorId,actionId:instance.actionId,instance,targetIds:[recipientId],data:{amount:r.damage,hpLost:r.hpLost,damageType:data.damageType,...(activePackets(data.packets,state.find(a=>a.id===recipientId)!).length>1?{damageTypes:r.damageTypes}:{})}}]:[]),...reactionEvents],
      changes:[{id,type,entityId:recipientId,source:v.action.definition.source,data:{actionId:v.action.definition.id,effectId:v.effect.id,transactionId:instance.rootId,...(v.targetOccurrence===undefined?{}:{targetOccurrence:v.targetOccurrence}),originId:v.action.context.actorId,raw:r.raw,scaled:r.scaled,damage:r.damage,hpDamage:r.hpDamage,hpLost:r.hpLost,cappedDamage:r.cappedDamage,dice:json(r.dice),...(decisions?{decisions:json(decisions)}:{})}}]};
  }
  const binding:{contract:PrimitiveNativeContract<Combatant[],NativeDamageReview>;mutate:MutationPort<Combatant[]>}={contract:{
