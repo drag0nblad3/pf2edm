@@ -58,6 +58,7 @@ export type ConditionName =
   | 'Twin Parry'
   | 'Extravagant Parry'
   | 'Antagonized'
+  | 'Meddling Futures'
   | 'One for All'
   | 'Cursebound'
   | 'Whispers of Weakness'

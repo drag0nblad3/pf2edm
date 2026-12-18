@@ -1,4 +1,5 @@
 import {scamperUnderfoot,smokeThroughBamboo} from '../../ancestryMovement';
+import {meddlingSpeed} from '../integration/meddlingFutures';
 import {kineticAirAuraSpeedModifiers} from '../integration/kineticistAuraJunctions';
 import {ancestryAllSpeedModifiers} from '../../ancestryCombatPassives';
 import {nimbleCrawlRank,ownsLowLevelSource,lowLevelSkillSources} from '../exploration/lowLevelSkillFeats';
@@ -140,7 +141,7 @@ export function movementAllowanceFt(actor:Combatant,allCombatants:readonly Comba
   const conditionPenalties=conditionSpeedModifiers(effects).map(m=>-Math.min(0,m.value));
   const speedMembers=[...liveCompiledModifiers(actor,'all-speeds',undefined,{nowSeconds}),...(alternate===undefined&&!isFlying?[...liveCompiledModifiers(actor,'land-speed',undefined,{nowSeconds}),...innovationArmorModifiers(actor,'land-speed',hasSuccessfulOverdrive(actor))]:[])];
   const compiled=[...new Map(speedMembers.map(m=>[m.source,m])).values()];
-  const legacyStatusBonus=Math.max(0,actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,actor.side!=='enemy'&&hasCondition(actor,'Scamper')?5:0,
+  const legacyStatusBonus=Math.max(0,actor.side==='pc'&&hasCondition(actor,'Panache')?panacheSpeed(actor,panacheSpeedBonus):0,hasCondition(actor,'Bosun Command Speed')?10:0,meddlingSpeed(actor),actor.side!=='enemy'&&hasCondition(actor,'Scamper')?5:0,
     alternate===undefined&&!isFlying?nativeClassLandSpeedBonus(actor):0,
     alternate===undefined&&!isFlying?blessedSwiftnessSpeed(actor,allCombatants):0,
     alternate===undefined?Math.max(0,stanceSpeedModifierFt({...actor,armored:actor.wearingArmor})):0);

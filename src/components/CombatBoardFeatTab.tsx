@@ -1,4 +1,5 @@
 import {FanDancerFeintControls} from './FanDancerFeintControls';
+import {meddlingFuturesRequest} from '../lib/rules/integration/meddlingFutures';
 import {WingBounceControls} from './WingBounceControls';
 import {investigationCheckModifier} from '../lib/rules/integration/investigatorLead';
 import {EXTRACT_ELEMENT,ownsExtractElement,canExtractElement} from '../lib/rules/integration/kineticistExtractElement';
@@ -63,6 +64,7 @@ export function CombatBoardFeatTab({context}: {context:TacticalBoardViewContext}
                               onImproviseAdmixture={handleImproviseAdmixture}
                               onNudgeTheScales={handleNudgeTheScales}
                               onWhispersOfWeakness={handleWhispersOfWeakness}
+                              onMeddlingFutures={()=>dispatchBoardTransaction(meddlingFuturesRequest('board:meddling-futures:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry())}
                             />
                             <ArchetypeItemCounters
                               daily={activeCombatant.daily}

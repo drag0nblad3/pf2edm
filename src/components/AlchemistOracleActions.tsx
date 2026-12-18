@@ -17,13 +17,15 @@ export interface AlchemistOracleHandlers {
   onVialHeal: (itemId: string) => void;
   onImproviseAdmixture: () => void;
   onNudgeTheScales: () => void;
+  /** Meddling Futures (free): roll the spirit guiding your next action. */
+  onMeddlingFutures?: () => void;
   onWhispersOfWeakness: () => void;
 }
 
 /** Combat controls for alchemist Quick Alchemy and oracle cursebound feats. Every
  * button dispatches a rules-engine plan; nothing here resolves effects itself. */
 export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Combatant; actionsRemaining: number; hasTarget: boolean } & AlchemistOracleHandlers> = ({
-  actor, assistant, actionsRemaining, hasTarget, onQuickAlchemy, onQuickBomber, onVialHeal, onImproviseAdmixture, onNudgeTheScales, onWhispersOfWeakness,
+  actor, assistant, actionsRemaining, hasTarget, onQuickAlchemy, onQuickBomber, onVialHeal, onImproviseAdmixture, onNudgeTheScales, onWhispersOfWeakness, onMeddlingFutures,
 }) => {
   const field = combatResearchField(actor);
   const types = field ? ALCHEMIST_RESEARCH_FIELDS[field].vialDamageTypes : ['acid'];
@@ -117,6 +119,7 @@ export const AlchemistOracleActions: React.FC<{ actor: Combatant; assistant?:Com
             {mystery} curse · cursebound <span className="font-mono text-[#9DB4FF]">{cb}/{cbMax}</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
+            {onMeddlingFutures && owns(actor, 'Meddling Futures') && <button type="button" className={btn} disabled={cb >= cbMax || actor.conditions.some(c => c.name === 'Meddling Futures')} onClick={onMeddlingFutures}>Meddling Futures{(() => { const s = actor.conditions.find(c => c.name === 'Meddling Futures')?.value; return s ? ` (${['Warrior', 'Adept', 'Sage', 'Wanderer'][s - 1]} guides you)` : ''; })()}</button>}
             {owns(actor, 'Nudge the Scales') && <button type="button" className={btn} disabled={none || cb >= cbMax} onClick={onNudgeTheScales}>Nudge the Scales</button>}
             {owns(actor, 'Whispers of Weakness') && <button type="button" className={btn} disabled={none || cb >= cbMax || !hasTarget} onClick={onWhispersOfWeakness}>Whispers of Weakness</button>}
           </div>
