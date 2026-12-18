@@ -17,7 +17,7 @@ import { consumeMonsterHunterReward } from '../lib/rules/integration/monsterHunt
 import {consumeWhispersOfWeakness} from '../lib/oracleClass';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
 import {areaSaveSpellRequest,canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell,shapedSaveSpellRequest} from '../lib/rules/integration/atomicSpellSave';
-import {withSpellshape} from '../lib/rules/integration/compiledSpellRequests';
+import {withSpellshape,withBloodMagic} from '../lib/rules/integration/compiledSpellRequests';
 import {gustingSpellRequest} from '../lib/rules/integration/gustingSpell';
 import {requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice} from '../lib/compendium/primitiveSpellDisplay';
 import {primitiveSpellRow,primitiveEmanationTargets,primitiveLinkedRecipient} from '../lib/rules/integration/primitiveSpellBinding';
@@ -296,11 +296,13 @@ export function executeLegacyBoardSpell(ports:Ports,
     // An attached light emitter with no chosen bearer attaches to the caster.
     const primitiveTarget=chosenTarget??(primitiveProfile?.steps.some(step=>(step as {primitive?:unknown}).primitive==='effect.illumination')?activeCombatant:undefined);
     const linkedRecipient=primitiveProfile?.linkedRecipient?primitiveLinkedRecipient(combatantSnapshot.state,activeCombatant.id,primitiveProfile):undefined;
-    if(castChoice&&castPlan?.ok&&(primitiveTarget||linkedRecipient||primitiveProfile?.emanation||primitiveProfile?.area&&preparedArea)&&!bloodMagicSelection&&(!selection?.targetIds||selectedTargets||projectileAllocations?.ok)&&(!selection?.weaponId||weaponPick)&&primitiveProfile){
+    if(castChoice&&castPlan?.ok&&(primitiveTarget||linkedRecipient||primitiveProfile?.emanation||primitiveProfile?.area&&preparedArea)&&(!selection?.targetIds||selectedTargets||projectileAllocations?.ok)&&(!selection?.weaponId||weaponPick)&&primitiveProfile){
       const geometry=boardStrikeGeometry().strike;
       const emanationIds=primitiveProfile.emanation&&geometry?primitiveEmanationTargets(combatantSnapshot.state,activeCombatant,primitiveProfile,geometry):undefined;
       const unshaped=primitiveProfile.area&&geometry&&preparedArea?compiledAreaSpellRequest('board:spell-composition:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},preparedArea.shape==='emanation'?undefined:preparedArea.aim,combatantSnapshot.state,spell,geometry,spellshapeActive??undefined):projectileAllocations?.ok&&selection?.targetIds?compiledAllocatedSpellRequest('board:spell-composition:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},selection.targetIds):compiledEffectSpellRequest('board:spell-composition:'+(pilotSequence.current+1),{...castChoice,actionCost:cost},(linkedRecipient?[linkedRecipient.id]:emanationIds)??(selectedTargets?selectedTargets.map(t=>t.id):primitiveTarget?.id??[]));
-      const request=unshaped&&spellshapeActive&&!(primitiveProfile.area&&preparedArea)?withSpellshape(unshaped,spellshapeActive):unshaped;
+      const shapedRequest=unshaped&&spellshapeActive&&!(primitiveProfile.area&&preparedArea)?withSpellshape(unshaped,spellshapeActive):unshaped;
+      const bloodPick=bloodMagicSelection&&bloodMagicChoices(activeCombatant,{spell,castKind:castPlan.option.kind,casterIndex:castPlan.option.casterIndex}).some(c=>c.id===bloodMagicSelection)?bloodMagicSelection:undefined;
+      const request=shapedRequest&&bloodPick?withBloodMagic(shapedRequest,bloodPick):shapedRequest;
       if(request&&geometry&&previewCompiledEffectSpell(combatantSnapshot,request,geometry,spell).allowed){
         ++pilotSequence.current;
         const expected=combatantSnapshot.revision;

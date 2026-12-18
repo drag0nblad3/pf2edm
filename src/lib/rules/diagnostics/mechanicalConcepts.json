@@ -3192,5 +3192,18 @@
     "integrationEvidence": [
       "src/lib/rules/integration/combatDamageMitigation.ts: Energy Ablation's source-scoped resistance (spell rank, chosen energy) until the end of the caster's next turn"
     ]
+  },
+  {
+    "id": "spell.blood-magic-primitive-cast",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/atomicSpellEffect.ts",
+      "symbol": "bloodMagic"
+    },
+    "testCandidate": "tests/integration-early-class-progression.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicSpellEffect.ts: native primitive casts carry a chosen blood magic effect (self or target) settled after the spell's check in the same transaction",
+      "src/components/executeLegacyBoardSpell.ts: board blood magic selection rides the native primitive request via withBloodMagic"
+    ]
   }
 ]
