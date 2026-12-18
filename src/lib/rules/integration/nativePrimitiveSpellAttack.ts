@@ -16,7 +16,8 @@ const type='primitive.native-spell-attack';
 const degrees=['criticalFailure','failure','success','criticalSuccess'] as const;
 const json=(x:unknown):Json=>{if(!isJson(x))throw Error('Invalid attack evidence');return x;};
 const exact=(x:unknown,keys:string[]):x is Record<string,unknown>=>isRecord(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
-export interface NativeSpellAttackReview {ordinarySpellAttack:true;castRank:number}
+/** featSpellAttack: a class feat action that rolls a spell attack with its owner's spell statistic (featSpellProgram.ts). */
+export interface NativeSpellAttackReview {ordinarySpellAttack:true;castRank:number;featSpellAttack?:true}
 export interface NativeSpellAttackAuthority {
  ordinaryRollAuthorized:true;attackBonus:number;attribute?:AttributeKey;ac:number;circumstanceBonus:number;context?:SpellAttackContext;
 }
@@ -92,7 +93,7 @@ export function nativePrimitiveSpellAttack(lookup:(id:string)=>ActionDefinition|
    return {status:'continue',outcome:result.degree,changes:[attemptChange(v,instance,origin.id,target.id,true,result.rollTotal)],trace:[],events:[event]};
   }
  },bind(op,review,authority){
-  if(!authority.ordinarySpellAttack||review.action.source.kind!=='spell'||!exact(op.data,['rangeMode','reduceCircumstanceAC']))return {ok:false,reason:'Ordinary spell attack authority required'};
+  if(!authority.ordinarySpellAttack||review.action.source.kind!=='spell'&&!(review.action.source.kind==='feat'&&authority.featSpellAttack===true)||!exact(op.data,['rangeMode','reduceCircumstanceAC']))return {ok:false,reason:'Ordinary spell attack authority required'};
   const data={rank:authority.castRank,traits:(review.action.traits.spell??[]).map(t=>t.id),...op.data};
   return policy(data)?{ok:true,data}:{ok:false,reason:'Invalid attack parameters'};
  }},mutate(state,change){

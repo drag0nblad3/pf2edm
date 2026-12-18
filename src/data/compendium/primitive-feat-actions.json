@@ -1,0 +1,584 @@
+{
+ "schemaVersion": 1,
+ "note": "Declarative programs for class feat actions that use spell statistics (no spell cast). Fingerprint = sha256 of the pinned data/pf2e-source record line.",
+ "records": [
+  {
+   "sourceId": "feats:skPVYOSDj7oC6PSX",
+   "sourceFingerprint": "4c5c90e1a64641cb273a1f4d2c2d23733a96342e2e280835ca308b62f379ebea",
+   "name": "Bleed Out",
+   "publication": "Pathfinder Player Core 2",
+   "className": "sorcerer",
+   "level": 2,
+   "cost": 1,
+   "rangeFt": 60,
+   "traits": [
+    "attack",
+    "sorcerer"
+   ],
+   "target": "enemy",
+   "rankFrom": "most-recent-spell",
+   "profiles": {
+    "1": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "1",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "2",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "2": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "2",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "4",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "3": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "3",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "6",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "4": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "4",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "8",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "5": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "5",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "10",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "6": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "6",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "12",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "7": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "7",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "14",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "8": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "8",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "16",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "9": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "9",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "18",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "10": [
+     {
+      "primitive": "check.roll",
+      "result": "attack-degree",
+      "input": {
+       "kind": "attack",
+       "statistic": "spell-attack",
+       "actor": "origin",
+       "rangeMode": "ranged"
+      }
+     },
+     {
+      "primitive": "composition.branch",
+      "input": {
+       "on": "attack-degree",
+       "branches": {
+        "criticalFailure": [],
+        "failure": [],
+        "success": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "10",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ],
+        "criticalSuccess": [
+         {
+          "primitive": "damage.combat-application",
+          "input": {
+           "recipient": "recipient",
+           "packets": [],
+           "multiplier": 1,
+           "rounding": "whole-roll",
+           "persistent": [
+            {
+             "formula": "20",
+             "type": "bleed"
+            }
+           ]
+          }
+         }
+        ]
+       }
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

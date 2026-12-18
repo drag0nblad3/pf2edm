@@ -243,6 +243,7 @@ function classifyFeatDisplay(
     'reach spell': { actions: 1, summary: 'Spellshape: Increase the range of your next spell this turn by 30 ft.', combatActionKey: 'reach_spell' },
     'conceal spell': { actions: 1, summary: 'Spellshape: Your next spell gains subtle; its effects can still be noticed.', combatActionKey: 'conceal_spell' },
     'widen spell': { actions: 1, summary: 'Spellshape: Increase the area of your next instantaneous burst, cone or line.', combatActionKey: 'widen_spell' },
+    'bleed out': { actions: 1, summary: 'Requirement: your most recent action cast a non-cantrip spell that granted you blood magic. Ranged spell attack within 60 feet; persistent bleed equal to that spell\'s rank.', combatActionKey: 'bleed_out' },
     'anoint ally': { actions: 1, summary: 'Place a blood rune on an adjacent ally for 1 minute. You can grant your blood magic self effects to that ally instead.', combatActionKey: 'anoint_ally' },
     'nonlethal spell': { actions: 1, summary: 'Spellshape: Your next damaging spell (not death or void) gains the nonlethal trait.', combatActionKey: 'nonlethal_spell' },
     'energy ablation': { actions: 1, summary: 'Spellshape: If your next spell deals energy damage, gain resistance equal to its rank to that energy until the end of your next turn.', combatActionKey: 'energy_ablation' },

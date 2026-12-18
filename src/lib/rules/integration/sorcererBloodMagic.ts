@@ -92,10 +92,12 @@ export function settleBloodMagicModifier(state:readonly Combatant[],originId:str
   const success=outcome.kind==='save'?(outcome.degree==='failure'||outcome.degree==='criticalFailure'):outcome.kind==='attack'?(outcome.degree==='success'||outcome.degree==='criticalSuccess'):false;
   if(!success)return [...state];
  }
- if(selected.movement)return board?settleBloodMove(state,origin,recipient,selected.movement,bloodMoveChoice(board.move),board):[...state];
+ // The cast is the sorcerer's most recent action; record whether it granted them blood magic (Bleed Out).
+ const recorded=recordBloodMagicCast(state,origin,cast,recipient.id===origin.id);
+ if(selected.movement)return board?settleBloodMove(recorded,origin,recipient,selected.movement,bloodMoveChoice(board.move),board):recorded;
  const sourceId='sorcerer:blood-magic:'+originId;
  const definition:CompiledEffectDefinition={source:{id:sourceId,kind:'spell',name:'Blood Magic',origin:'Player Core 2'},duration:{kind:'origin-start-or-elapsed',rounds:1,seconds:6},members:[{id:sourceId+'/rule:'+selected.id,kind:'modifier',selectors:selected.selectors,type:'status',value:selected.value,predicate:{all:[]},requiresEffectTraits:false}]};
- const refreshed=state.map(c=>{
+ const refreshed=recorded.map(c=>{
   if(c.id!==recipient.id||!c.compiledEffects)return c;
   const group=c.compiledEffects.groups.find(g=>g.sourceId===sourceId&&g.ownerId===originId);
   return group?{...c,compiledEffects:removeCompiledEffect(c.compiledEffects,group.id,originId).state}:c;
@@ -138,4 +140,9 @@ export function defaultBloodMove(state:readonly Combatant[],originId:string,targ
  const best=reactionStepPlans(state,origin,{encounter:board.encounter,tileMap:board.tileMap}).map(p=>{const [x,y]=p.path.at(-1)!.split(',').map(Number);return {x,y};})
   .sort((a,b)=>near(b.x,b.y)-near(a.x,a.y))[0];
  return best;
+}
+
+function recordBloodMagicCast(state:readonly Combatant[],origin:Combatant,cast:BloodMagicCast,self:boolean):Combatant[]{
+ const spellRank=Math.max(1,Math.min(cast.spell.rank,Math.ceil(origin.level/2)));
+ return state.map(c=>c.id===origin.id?{...c,mostRecentAction:{kind:'spell-cast',spellRank,casterIndex:cast.casterIndex,cantrip:!!cast.spell.isCantrip,grantedSelfBloodMagic:self}}:c);
 }

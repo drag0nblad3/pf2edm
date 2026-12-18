@@ -9,11 +9,12 @@ import { createSeoni } from '../src/data/characterBuilder/iconics/roster/seoni';
 import { planCastExecution as planElementalToss } from '../src/lib/rules/integration/spellCastResources';
 import {bloodMagicChoices,bloodMagicEligible,settleBloodMagicModifier,defaultBloodMove} from '../src/lib/rules/integration/sorcererBloodMagic';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
-import {initialCombatantSnapshot,dispatchCombatAction,previewBasicAction,anointAllyRequest} from '../src/lib/rules/integration/basicCombatActions';
+import {initialCombatantSnapshot,resumeCombatAction,dispatchCombatAction,previewBasicAction,anointAllyRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {compiledEffectSpellRequest,compiledAllocatedSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
 import {withBloodMagic} from '../src/lib/rules/integration/compiledSpellRequests';
 import {TAP_INTO_BLOOD,tapIntoBloodStepFt,tapIntoBloodTradition} from '../src/lib/rules/integration/sorcererTapIntoBlood';
 import {planSocialCheck} from '../src/lib/rules/integration/nativeSocialChecks';
+import {BLEED_OUT,featSpellProgramRequest} from '../src/lib/rules/integration/featSpellProgram';
 import { speedEncounter } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
 
 // Bloodline grants occupy a real repertoire entry, not an additional slot.
@@ -259,4 +260,54 @@ console.log('Blood Magic: authoritative spell kind, explicit choice, save outcom
  assert.equal(plan?.skill,'nature','primal: Demoralize using Nature');
  assert.equal(planSocialCheck([occult,near],blooded(occult),near,'demoralize',{tapIntoBlood:true},strike),undefined,'only the primal option');
  console.log('Tap into Blood: blood magic requirement, occult 10-foot Step, primal Nature Demoralize.');
+}
+
+// Bleed Out (PC2): a feat action on a declarative primitive program. Right
+// after a non-cantrip spell that granted the sorcerer blood magic, a ranged
+// spell attack within 60 feet deals persistent bleed equal to that spell's rank.
+{
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',1),subclassName:'Imperial Bloodline',selectedFeats:[]});
+ const base=initializeCombatants([sheet],speedEncounter,[]).find(c=>c.side==='pc')!;
+ const feat={id:'bleed-out',name:'Bleed Out',level:2,category:'Class'} as unknown as NonNullable<typeof base.feats>[number];
+ const origin={...base,x:3,y:3,level:2,heroPoints:0,feats:[...(base.feats??[]),feat]};
+ const foe={...origin,id:'bleed-foe',name:'Foe',side:'enemy' as const,x:6,y:3,feats:[],spellcasters:[],focusSpells:[],compiledEffects:undefined,currentHp:200,maxHp:200,ac:10,conditions:[],traits:['humanoid']};
+ const strike={encounter:{...speedEncounter,gridWidth:12,gridHeight:12},tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:origin.id};
+ const geometry={encounter:strike.encounter,tileMap:new Map(),strike};
+ const option=buildCastOptions(origin).find(o=>o.kind==='spontaneous'&&o.spell.name==='Force Barrage'&&o.defaultRank===1)!;
+ const snap=initialCombatantSnapshot([origin,foe]);
+ const bleed=(id:string)=>featSpellProgramRequest(id,origin.id,BLEED_OUT,foe.id);
+ const open=(p:ReturnType<typeof previewBasicAction>)=>p.route==='resolver'&&p.result.allowed;
+ assert.equal(open(previewBasicAction(snap,bleed('bleed-early'),geometry)),false,'needs a blood magic cast first');
+ const cast=(choice:string)=>executeCompiledEffectSpell(snap,withBloodMagic(compiledAllocatedSpellRequest('bleed-cast',{actorId:origin.id,optionKey:option.key,rank:1,actionCost:1},[foe.id]),choice),0,strike,{next:()=>.5});
+ const barrage=cast('imperial-ac');
+ assert.equal(barrage.status,'completed');
+ const caster=barrage.snapshot.state.find(c=>c.id===origin.id)!;
+ assert.deepEqual(caster.mostRecentAction,{kind:'spell-cast',spellRank:1,casterIndex:option.casterIndex,cantrip:false,grantedSelfBloodMagic:true});
+ const hp=barrage.snapshot.state.find(c=>c.id===foe.id)!.currentHp;
+ const hit=dispatchCombatAction(barrage.snapshot,bleed('bleed-hit'),barrage.snapshot.revision,geometry,{next:()=>.6});
+ assert.equal(hit.snapshot.receipts.at(-1)?.request.id,'bleed-hit',JSON.stringify(hit.route).slice(0,900));
+ const bled=hit.snapshot.state.find(c=>c.id===foe.id)!;
+ const rune=bled.conditions.find(c=>c.name==='Persistent Damage'&&c.damageType==='bleed');
+ assert.equal(rune?.damageFormula,'2','critical hit against AC 10: doubled rank-1 bleed');
+ const hard=initialCombatantSnapshot(barrage.snapshot.state.map(c=>c.id===foe.id?{...c,ac:13+(origin.spellcasters?.[option.casterIndex]?.attackBonus??0)}:c));
+ const plain=dispatchCombatAction(hard,bleed('bleed-plain'),0,geometry,{next:()=>.6}).snapshot.state.find(c=>c.id===foe.id)!;
+ assert.equal(plain.conditions.find(c=>c.damageType==='bleed')?.damageFormula,'1','ordinary hit: bleed equal to the spell rank');
+ assert.equal(bled.currentHp,hp,'Bleed Out deals only persistent damage');
+ const after=hit.snapshot.state.find(c=>c.id===origin.id)!;
+ assert.equal(after.actionsRemaining,caster.actionsRemaining-1,JSON.stringify(hit.snapshot.receipts.at(-1)?.changes.map(c=>c.type)));
+ assert.equal(after.mostRecentAction,undefined,'Bleed Out is now the most recent action');
+ assert.equal(open(previewBasicAction(hit.snapshot,bleed('bleed-again'),geometry)),false,'not twice');
+ const miss=dispatchCombatAction(barrage.snapshot,bleed('bleed-miss'),barrage.snapshot.revision,geometry,{next:()=>.01});
+ assert.equal(miss.snapshot.state.find(c=>c.id===foe.id)!.conditions.some(c=>c.name==='Persistent Damage'),false,'a miss deals nothing');
+ const forgone=executeCompiledEffectSpell(snap,withBloodMagic(compiledAllocatedSpellRequest('bleed-cast-2',{actorId:origin.id,optionKey:option.key,rank:1,actionCost:1},[foe.id]),'imperial-ac'),0,strike,{next:()=>.5});
+ const stepped=dispatchCombatAction(forgone.snapshot,{id:'bleed-step',actorId:origin.id,actionId:'basic:step',targetIds:[],choices:{x:2,y:3}},forgone.snapshot.revision,geometry,{next:()=>.5});
+ assert.equal(stepped.snapshot.state.find(c=>c.id===origin.id)!.mostRecentAction,undefined,'another action in between ends the window');
+ const heroic=initialCombatantSnapshot(barrage.snapshot.state.map(c=>c.id===origin.id?{...c,heroPoints:1}:c));
+ const asked=dispatchCombatAction(heroic,bleed('bleed-hero'),0,geometry,{next:()=>.01});
+ assert.equal(asked.route.route==='resolver'&&asked.route.result.status,'pending','a missed spell attack offers the Hero Point reroll');
+ const pending=asked.snapshot.pending!;
+ const rerolled=resumeCombatAction(asked.snapshot,{id:'bleed-hero:d',transactionId:'bleed-hero',windowId:pending.windowId,choiceId:pending.choices[0].id},asked.snapshot.revision,geometry,{next:()=>.6});
+ assert.equal(rerolled.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(rerolled.route).slice(0,400));
+ assert.ok(rerolled.snapshot.state.find(c=>c.id===foe.id)!.conditions.some(c=>c.damageType==='bleed'),'the reroll hits');
+ console.log('Bleed Out: feat primitive program, most recent action record, spell attack and persistent bleed by spell rank.');
 }

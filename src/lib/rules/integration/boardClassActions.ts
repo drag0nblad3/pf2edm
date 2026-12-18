@@ -47,6 +47,7 @@ import {finisherRequest,reboundingTossRequest} from './basicCombatActions';
 import {sleekRepositionAvailable} from './strikeFeatEligibility';
 import {defaultSleekSquare} from './strikePressMovement';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER,defaultRetreatStep} from './swashbucklerFinishers';
+import {BLEED_OUT,featSpellProgramReady,featSpellProgramRequest} from './featSpellProgram';
 import {pairedActivityRequest,duelingParryRequest,twinParryRequest,exactingStrikeRequest,fighterShieldGripRequest,devotedGuardianRequest,anointAllyRequest,unitedAssaultRequest,combatAssessmentRequest,fighterManeuverStrikeRequest,combatGrabRequest,assistingShotRequest,viciousSwingRequest,intimidatingStrikeRequest,snaggingStrikeRequest,lungeStrikeRequest,pointBlankStanceRequest,huntersAimRequest,goblinSongRequest,catfolkDanceRequest,graspingReachRequest,scamperRequest} from './basicCombatActions';
 import {bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest,noCauseForAlarmRequest,noCauseForAlarmTargets} from './socialSkillActions';
 import {scamperReachableCells} from './ancestryActions';
@@ -209,6 +210,11 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if(key==='devoted_guardian'){
       if(selectedTarget&&selectedTarget.id!==activeCombatant.id&&selectedTarget.side!=='enemy'&&!selectedTarget.defeated&&canPay(activeCombatant,1))
         dispatchBoardTransaction(devotedGuardianRequest('board:devoted-guardian:'+(++pilotSequence.current),activeCombatant.id,selectedTarget.id),boardStrikeGeometry());
+      return;
+    }
+    if(key==='bleed_out'){
+      if(selectedTarget&&selectedTarget.side!==activeCombatant.side&&!selectedTarget.defeated&&featSpellProgramReady(activeCombatant,BLEED_OUT))
+        dispatchBoardTransaction(featSpellProgramRequest('board:bleed-out:'+(++pilotSequence.current),activeCombatant.id,BLEED_OUT,selectedTarget.id),boardStrikeGeometry());
       return;
     }
     if(key==='anoint_ally'){
