@@ -149,3 +149,37 @@ import {enemy} from './rules-atomic-strike.core-reactions-checkpoints.cases';
  assert.ok(!killNoFeat.hero.conditions.some(c=>c.name==='Panache'));
 }
 console.log('Swashbuckler finishers: Confident (precision dice, half on failure), Unbalancing off-guard, Finishing Follow-Through, panache spent, attack lock');
+
+// Retreating Finisher: on a failure (not a critical failure) you Step, as a
+// free action, to the destination chosen with the request.
+import {RETREATING_FINISHER} from '../src/lib/rules/integration/swashbucklerFinishers';
+{
+ const rapier={id:'rapier',name:'Rapier',attackBonus:7,damageDice:1,damageDie:6,damageBonus:2,damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['Finesse'],propertyRunes:[],handsRequired:1} as unknown as Combatant['weapons'][number];
+ const swash={...hero,x:2,y:2,className:'Swashbuckler',level:2,weapons:[rapier],heldWeaponHands:{rapier:1},conditions:[{name:'Panache'}],feats:[classifyImportedFeat('Retreating Finisher','Class',2)]} as Combatant;
+ const foe={...enemy,x:3,y:2,currentHp:100,maxHp:100,ac:15} as Combatant;
+ const run=(actor:Combatant,target:Combatant,seed:number,step?:{x:number;y:number})=>{
+  const r=dispatchCombatAction(initialCombatantSnapshot([actor,target]),finisherRequest('retreat-'+seed,'hero',RETREATING_FINISHER,'enemy','rapier',step),0,heroTurn,new SeededRandom(seed));
+  const degree=r.snapshot.receipts.at(-1)?.events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree;
+  return {r,degree,hero:r.snapshot.state[0]};
+ };
+ const find=(want:string,target:Combatant,step?:{x:number;y:number})=>{for(let s=1;s<400;s++){const x=run(swash,target,s,step);if(x.degree===want)return x;}throw Error('No '+want);};
+ const failed=find('failure',foe,{x:1,y:2});
+ assert.deepEqual([failed.hero.x,failed.hero.y],[1,2],'failure: free Step to the chosen square');
+ assert.equal(failed.hero.actionsRemaining,2,'the Step costs no action');
+ assert.equal(failed.hero.finisherUsed,true);
+ const hit=find('success',foe,{x:1,y:2});
+ assert.deepEqual([hit.hero.x,hit.hero.y],[2,2],'no Step on a hit');
+ const fumble=find('criticalFailure',{...foe,ac:40} as Combatant,{x:1,y:2});
+ assert.deepEqual([fumble.hero.x,fumble.hero.y],[2,2],'no Step on a critical failure');
+ const noChoice=find('failure',foe);
+ assert.deepEqual([noChoice.hero.x,noChoice.hero.y],[2,2],'no destination, no Step');
+ const tooFar=find('failure',foe,{x:0,y:2});
+ assert.deepEqual([tooFar.hero.x,tooFar.hero.y],[2,2],'a destination beyond a Step is not taken');
+ const onFoe=run(swash,foe,1,{x:3,y:2});
+ assert.ok(onFoe.r.route.route==='resolver');
+ const wrongAction=dispatchCombatAction(initialCombatantSnapshot([swash,foe]),{...finisherRequest('wrong','hero',CONFIDENT_FINISHER,'enemy','rapier'),choices:{weaponId:'rapier',retreatStep:{x:1,y:2}}},0,heroTurn,new SeededRandom(1));
+ assert.ok(!(wrongAction.route.route==='resolver'&&wrongAction.route.result.status==='completed'),'only Retreating Finisher takes a Step choice');
+ const noFeat=run({...swash,feats:[]} as Combatant,foe,1,{x:1,y:2});
+ assert.ok(!(noFeat.r.route.route==='resolver'&&noFeat.r.route.result.status==='completed'));
+}
+console.log('Retreating Finisher: chosen free Step on a failure only, legal Step squares only');

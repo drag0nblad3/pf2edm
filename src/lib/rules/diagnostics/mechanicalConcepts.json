@@ -2483,7 +2483,8 @@
     "integrationEvidence": [
       "src/lib/rules/integration/atomicStrike.ts: finisher Strike variants (panache + Precise Strike weapon), Precise Strike dice, Confident Finisher half-dice failure damage beside Certain Stratagem, panache spent and attack lock",
       "src/lib/rules/integration/strikeDamageWindows.ts: post-damage finisher aftermath (Unbalancing off-guard, Finishing Follow-Through panache); You're Next also follows finisher kills",
-      "src/lib/rules/integration/boardClassActions.ts: board finisher buttons dispatch native requests instead of the legacy board Strike"
+      "src/lib/rules/integration/boardClassActions.ts: board finisher buttons dispatch native requests instead of the legacy board Strike",
+      "src/lib/rules/integration/swashbucklerFinishers.ts: Retreating Finisher failure Step to a request-chosen square through the shared safe Step planner (reactionStepPlans)"
     ]
   },
   {

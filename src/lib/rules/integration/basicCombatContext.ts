@@ -60,7 +60,7 @@ import {WISP_FEED} from './wispAbilities';
 import {WISP_DARK} from './wispVisibility';
 import {pairedActivityIds, pairedActionId} from './pairedActivities';
 import {STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE} from './atomicStrike';
-import {finisherIds} from './swashbucklerFinishers';
+import {finisherIds,RETREATING_FINISHER,retreatStepChoice} from './swashbucklerFinishers';
 import {openingMoveProfile, openingMoveDestination} from './gunslingerOpeningMove';
 import {planGroundMovement} from './groundMovement';
 import {physicalLandingChoiceIssue} from './physicalGroundInventory';
@@ -243,6 +243,10 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
         const actor=actorFor(state,r.actorId),weapon=actor?.weapons.find(w=>w.id===r.choices?.weaponId);
         const type=d.id===STRIKE&&actor?.side==='pc'&&weapon?versatileStrikeDamageType(weapon,r.choices.damageType):undefined;
         if(type)facts['strike.damageTypeChoice']=type;
+        else facts['strike.invalidChoice']=true;
+      }
+      if(r.choices?.retreatStep!==undefined){
+        if(d.id===RETREATING_FINISHER&&retreatStepChoice(r.choices.retreatStep))facts['strike.retreatStep']=r.choices.retreatStep;
         else facts['strike.invalidChoice']=true;
       }
       if(r.choices?.criticalChoice!==undefined){
