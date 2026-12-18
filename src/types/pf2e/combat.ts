@@ -71,6 +71,7 @@ export type ConditionName =
   | 'Assisting Shot'
   | 'Devoted Guardian'
   | 'Anointed'
+  | 'Unimpeded'
   | 'Blinded'
   | 'Confused'
   | 'Controlled'

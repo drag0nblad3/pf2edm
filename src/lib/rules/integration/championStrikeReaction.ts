@@ -115,7 +115,7 @@ export function applyChampionReactionChange(state:readonly Combatant[],change:St
  }
  if(cause==='liberation'){
   if(!geometry||typeof d.escapeNatural!=='number')throw Error('Invalid Liberating Step receipt');
-  next=settleLiberatingFollowup(next,String(d.targetId),foeId,geometry.turnOwnerId,d.escapeNatural,geometry.encounter,geometry.tileMap,d.retreat===true);
+  next=settleLiberatingFollowup(next,String(d.targetId),foeId,geometry.turnOwnerId,d.escapeNatural,geometry.encounter,geometry.tileMap,d.retreat===true,acquiredClassFeat(c,'champion','unimpeded step',1));
  }
  const counter=Number(d.counter??0);
  if(counter>0&&geometry)next=applyCombatDamage(next,{targetId:foeId,rawDamage:counter,damageType:cause==='obedience'?'mental':'spirit',isCrit:false,

@@ -3313,5 +3313,18 @@
       "src/lib/rules/integration/atomicSpellEffect.ts: choices.castigation adds the cleric's holy/unholy trait and spirit damage to the program",
       "src/lib/rules/combat/encounterInitialization.ts: sanctified PCs carry the holy/unholy trait"
     ]
+  },
+  {
+    "id": "movement.unimpeded",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/movementTraversal.ts",
+      "symbol": "movementTraversalStep"
+    },
+    "testCandidate": "tests/champion-level3.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/movementTraversal.ts: an 'Unimpeded' mover ignores difficult and greater difficult terrain (also for Step)",
+      "src/lib/rules/integration/liberatingStep.ts: Unimpeded Step marks the ally only while the Liberating Step Step is planned and settled"
+    ]
   }
 ]

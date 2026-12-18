@@ -9,7 +9,7 @@ import {planGroundMovement,projectGroundMove} from './groundMovement';
 /** The accepting ally gets one free Escape and an optional safe Step.
  * Ordinary skill recovery and movement remain the existing rule owners. */
 export function settleLiberatingFollowup(state:Combatant[],allyId:string,foeId:string,turnOwnerId:string|undefined,natural:number,
- encounter:CombatEncounterData,tileMap:Map<string,GridTile>,step=true):Combatant[]{
+ encounter:CombatEncounterData,tileMap:Map<string,GridTile>,step=true,unimpeded=false):Combatant[]{
  const ally=state.find(c=>c.id===allyId),foe=state.find(c=>c.id===foeId);
  if(!ally||!foe||ally.side==='enemy'||foe.side!=='enemy'||cannotAct(ally)||ally.defeated||
    ally.conditions.some(c=>['Confused','Controlled','Fleeing'].includes(c.name)))return state;
@@ -31,8 +31,16 @@ export function settleLiberatingFollowup(state:Combatant[],allyId:string,foeId:s
    working=state.map(c=>c.id===ally.id?{...settled,attacksThisTurn:ally.attacksThisTurn+(onTurn?1:0)}:c);
   }
  }
- const actor=working.find(c=>c.id===allyId)!;
  if(!step)return working;
+ // Unimpeded Step: the Step is unaffected by difficult terrain. The marker
+ // exists only while this Step is planned and settled.
+ const marker=unimpeded&&!working.find(c=>c.id===allyId)!.conditions.some(c=>c.name==='Unimpeded');
+ if(marker)working=working.map(c=>c.id===allyId?{...c,conditions:[...c.conditions,{name:'Unimpeded' as const}]}:c);
+ const moved=liberatingStepMove(working,allyId,foe,encounter,tileMap);
+ return marker?moved.map(c=>c.id===allyId?{...c,conditions:c.conditions.filter(k=>k.name!=='Unimpeded')}:c):moved;
+}
+function liberatingStepMove(working:Combatant[],allyId:string,foe:Combatant,encounter:CombatEncounterData,tileMap:Map<string,GridTile>):Combatant[]{
+ const actor=working.find(c=>c.id===allyId)!;
  if(cannotAct(actor)||actor.defeated||actor.mountedOnId||actor.mountedRiderId||actor.conditions.some(c=>['Grabbed','Restrained','Immobilized','Paralyzed','Prone','Flying'].includes(c.name)))return working;
  const geometry={encounter,tileMap};
  const foes=working.filter(c=>c.side==='enemy'&&!c.defeated);
