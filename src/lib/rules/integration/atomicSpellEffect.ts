@@ -1,5 +1,5 @@
 import {gustingPoint,gustingCastDebit,planGustingFlight,gustingFlightEffect,createGustingFlightHandler,GUSTING_PAYMENT,gustingSource} from './gustingSpell';
-import {applyCombatActionDebit} from './combatActionDebit';
+import {applyCombatActionDebit,planCombatActionDebit} from './combatActionDebit';
 import {deliveryFamiliar,deliveryRoute,settleDelivery} from './spellDelivery';
 import {CONSUME_SPELL_DEFENSE,consumeSpellDefense,spellDefenseChanges} from './armedDefense';
 import {isImmuneToSpell} from './spellImmunity';
@@ -11,7 +11,7 @@ import {applyAttackWardSave,attackWardTurnId,planAttackWardSave} from './attackW
 import {planMidTurnStunSettlement,applyMidTurnStunSettlement} from './combatTurnSettlement';
 import {combatLightsForState} from './wispAbilities';
 import type {Combatant,SpellEntry} from '../../../types/pf2e';
-import type {ActionRequest,RandomSource,RuleSource,RuleEvent,ReactionDecision,EventResolution} from '../core/contracts';
+import type {ActionRequest,RandomSource,RuleSource,RuleEvent,ReactionDecision,EventResolution,Json,StateChange} from '../core/contracts';
 import {ActionResolver,type ResolverPorts} from '../core/actionResolver';
 import {rangedAttackThreats,rootManipulateReactionIssue,rootReactionWindowsEnabled} from './manipulateReactionDriver';
 import {createCastReactionStart} from './spellCastReaction';
@@ -39,6 +39,7 @@ import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
 import {selfConditionSpellBinding,registerSelfConditionSpellGrant,applySelfConditionSpellGrant,SELF_CONDITION_CHANGE,SELF_CONDITION_GRANT} from './selfConditionSpell';
 
 import {costs,actionId,selectionFor} from './compiledSpellRequests';
+import {shapeSpell,shapePrimitiveProfile,spellshapeIssue,spellshapeKind,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT} from './spellshapes';
 export {compiledEffectSpellRequest,compiledAllocatedSpellRequest,compiledAreaSpellRequest,compiledMultiAreaSpellRequest,compiledEmanationSpellRequest} from './compiledSpellRequests';
 const source:RuleSource={id:'spell:compiled-effect',kind:'spell',name:'Cast a reviewed effect'};
 const compiledRegistry=new RuleRegistry();
@@ -57,10 +58,16 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const gustingRequested=request.choices?.gustingAfter!==undefined;
  const gusting=gustingPoint(request.choices?.gustingAfter);
  const marker=spell&&owner?selfConditionSpellBinding(spell,owner):undefined;
- const profile=spell&&owner&&selection?primitiveSpellRow(spell,owner,selection.actionCost,selection.programChoice):undefined;
+ const rawProfile=spell&&owner&&selection?primitiveSpellRow(spell,owner,selection.actionCost,selection.programChoice):undefined;
+ // A composed spellshape: the shaped spell drives range, area and traits;
+ // the unshaped published spell remains the source being cast.
+ const shapeRequested=request.choices?.spellshape!==undefined,shape=spellshapeKind(request.choices?.spellshape);
+ const shaped=spell&&shape&&selection?shapeSpell(spell,shape,selection.actionCost):undefined;
+ const profile=rawProfile&&shaped&&shape?shapePrimitiveProfile(rawProfile,shaped,shape):rawProfile;
+ const castSpell=shaped??spell;
  const deliveryId=request.choices?.deliveryId;
  const courier=deliveryId!==undefined&&owner&&profile&&!spell?.itemActivation?deliveryFamiliar(snapshot.state,owner,profile):undefined;
- const castingSpell=spell&&profile?.vitality&&profile.cost>=2?{...spell,traits:[...new Set([...(spell.traits??[]),'concentrate'])]}:spell;
+ const castingSpell=castSpell&&profile?.vitality&&profile.cost>=2?{...castSpell,traits:[...new Set([...(castSpell.traits??[]),'concentrate'])]}:castSpell;
  const projectileTargets=request.choices?.projectileTargets;
  const allocationFor=(state:readonly Combatant[])=>{
   const caster=state.find(c=>c.id===request.actorId);
@@ -84,10 +91,10 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   if(profile.terrainOnly){
    const caster=state.find(a=>a.id===request.actorId&&!a.defeated);
    if(!caster||!point||request.targetIds.length)return;
-   const area=resolveSpellArea(spell,caster,point,profile.rangeFt,g.encounter,g.tileMap);
+   const area=resolveSpellArea(castSpell!,caster,point,profile.rangeFt,g.encounter,g.tileMap);
    return area?{area,targets:[] as {id:string;coverBonus:number}[]}:undefined;
   }
-  const p=planAtomicSaveTargets(state,request.actorId,spell,{kind:'area',aim:point},g.encounter,g.tileMap);
+  const p=planAtomicSaveTargets(state,request.actorId,castSpell!,{kind:'area',aim:point},g.encounter,g.tileMap);
   if(!p.ok||JSON.stringify(p.plan.targets.map(t=>t.id))!==JSON.stringify(request.targetIds))return;
   return p.plan;
  };
@@ -95,7 +102,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const areaCover=areaPlan&&new Map(areaPlan.targets.map(t=>[t.id,t.coverBonus]));
  const areaCells=profile?.areaTerrain?(state:readonly Combatant[])=>{const caster=state.find(a=>a.id===request.actorId&&!a.defeated);const area=caster&&spell&&isRecord(aim)&&Number.isSafeInteger(aim.x)&&Number.isSafeInteger(aim.y)?resolveSpellArea(spell,caster,{x:Number(aim.x),y:Number(aim.y)},profile.rangeFt,g.encounter,g.tileMap):undefined;return area&&[...area.cells].filter(k=>g.tileMap.get(k)?.terrain!=='wall').map(k=>{const [x,y]=k.split(',').map(Number);return {x,y};});}:undefined;
  const registry=profile?new RuleRegistry():marker?conditionRegistry:compiledRegistry;
- const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells,courier?.id,gustingRequested&&selection&&selection.actionCost<=2?gustingFlightEffect:undefined,areaGroupCover):undefined;
+ const primitive=profile&&plan?.ok&&owner?bindPrimitiveSpellAction(registry,request.actionId,profile,plan,owner,g,allocatedCounts,areaCover,areaCells,courier?.id,gustingRequested&&selection&&selection.actionCost<=2?gustingFlightEffect:undefined,areaGroupCover,shape?1:0):undefined;
  const actualSource:RuleSource=primitive?registry.action(request.actionId)!.source:spell?{id:spell.id,kind:'spell',name:spell.name,...(spell.sourceBook?{origin:spell.sourceBook}:{})}:source;
  const application={id:request.id+':effect',originId:request.actorId,recipientId:profile?.areaTerrain?request.actorId:request.targetIds[0],encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds};
  const ground={encounter:g.encounter,tileMap:g.tileMap,strike:g};
@@ -105,6 +112,12 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const issueFor=(state:readonly Combatant[])=>{
   if(!selection||!plan?.ok||!spell||(!definition&&!marker&&!primitive))return 'Invalid or unavailable reviewed effect cast';
   if(gustingRequested&&(!gusting||!primitive||!profile||!owner||deliveryId!==undefined||spell.itemActivation||!profile.row.traits.some(t=>t==='air'||t==='electricity')||!gustingCastDebit(state,selection,spell,ground)||!planGustingFlight(state,request.actorId,gusting,ground)))return 'Gusting Spell requires an eligible native air or electricity cast and legal short flight';
+  if(shapeRequested){
+   const caster=state.find(c=>c.id===request.actorId);
+   if(!shape||!shaped||!primitive||!caster||gustingRequested||deliveryId!==undefined||profile?.multiArea||spell.itemActivation)return 'Spellshape unavailable for this cast';
+   const issue=spellshapeIssue(state,caster,shape,spell,selection.actionCost,g)??(planCombatActionDebit(state,caster.id,selection.actionCost+1)?undefined:'Not enough actions for the spellshape and the spell');
+   if(issue)return issue;
+  }
   if(projectileTargets!==undefined&&!profile?.allocation)return 'Unexpected projectile allocation';
   if(excluded!==undefined&&(!profile?.emanation||!Array.isArray(excluded)||!excluded.every(id=>typeof id==='string')||gustingRequested||deliveryId!==undefined))return 'Invalid area exclusions';
   if(aim!==undefined&&(!profile?.area||profile.multiArea)||aims!==undefined&&!profile?.multiArea)return 'Unexpected area aim';
@@ -124,7 +137,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     const ids=primitiveEmanationTargets(state,caster,profile,g,excluded as readonly string[]|undefined);
     if(!ids||JSON.stringify(ids)!==JSON.stringify(request.targetIds))return 'Invalid emanation recipients';
    }else if(!profile.allocation&&profile.maxTargets>1){
-    const targets=resolveSpellTargetSelection(caster,spell,request.targetIds,state,profile.row.rangeFt,g.encounter,g.tileMap);
+    const targets=resolveSpellTargetSelection(caster,castSpell!,request.targetIds,state,profile.row.rangeFt,g.encounter,g.tileMap);
     if(!targets.ok)return 'Invalid primitive target selection: '+targets.reason;
    }
    for(const id of request.targetIds){
@@ -213,8 +226,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   context:(_state,d,r)=>({actorId:r.actorId,targetIds:r.targetIds,...(multiAreaPlan&&profile?.multiArea?{recipientGroups:{...Object.fromEntries(profile.multiArea.keys.map(k=>[k,[] as string[]])),...multiAreaPlan.recipientGroups}}:{}),source:d.source,actionId:d.id,traits:castingSpell?{action:spellActionTraits(castingSpell).map(id=>({id}))}:{},options:[],facts:{}}),
   validate,
   pay:(_state,action)=>{
-   if(!selection||action.costs.length!==1||action.costs[0].amount!==selection.actionCost+(gustingRequested?1:0))throw Error('Invalid effect cast payment');
-   return [...(gustingRequested?[{id:request.id+':gusting-debit',entityId:request.actorId,type:GUSTING_PAYMENT,source:gustingSource,data:{}}]:[]),{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost,...(selection.programChoice!==undefined?{programChoice:selection.programChoice}:{})}}];
+   if(!selection||action.costs.length!==1||action.costs[0].amount!==selection.actionCost+(gustingRequested||shape?1:0))throw Error('Invalid effect cast payment');
+   return [...(gustingRequested?[{id:request.id+':gusting-debit',entityId:request.actorId,type:GUSTING_PAYMENT,source:gustingSource,data:{}}]:[]),...(shape?[{id:request.id+':spellshape-debit',entityId:request.actorId,type:SPELLSHAPE_DEBIT,source:spellshapeSource(shape),data:{spellshape:shape} as Record<string,Json>} as StateChange]:[]),{id:request.id+':debit',entityId:request.actorId,type:'spell.debit',source:actualSource,data:{optionKey:selection.optionKey,rank:selection.rank,cost:selection.actionCost,...(selection.programChoice!==undefined?{programChoice:selection.programChoice}:{})}}];
   },
   finalize:(initial,state,request,action,status)=>{
    const changes=planMidTurnStunSettlement(initial,state,g.turnOwnerId,request,action.definition.source);
@@ -246,6 +259,10 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
      if(!caster||!target||target.mergedFamiliar||!active||active.id!==courier?.id||change.entityId!==active.id||change.data.targetId!==target.id||
        change.id!==request.id+':delivery'||change.source.id!==actualSource.id)throw Error('Invalid delivery receipt');
      return settleDelivery(state,caster,active,target,g.encounter,g.tileMap,change.data.path);
+   }
+   if(change.type===SPELLSHAPE_DEBIT){
+    if(!shape||change.entityId!==request.actorId||change.data.spellshape!==shape)throw Error('Unbound spellshape payment');
+    return payForSpellshape(state,request.actorId);
    }
    if(change.type===GUSTING_PAYMENT){
     if(!gustingRequested||!gusting||change.id!==request.id+':gusting-debit'||change.entityId!==request.actorId||change.source.id!==gustingSource.id||Object.keys(change.data).length)throw Error('Unbound Gusting Spell payment');
