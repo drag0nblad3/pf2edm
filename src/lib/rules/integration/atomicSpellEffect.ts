@@ -40,6 +40,7 @@ import {selfConditionSpellBinding,registerSelfConditionSpellGrant,applySelfCondi
 
 import {costs,actionId,selectionFor} from './compiledSpellRequests';
 import {effectiveSpellRank as castRank} from './spellChecks';
+import {bloodMagicChoice,settleBloodMagicModifier} from './sorcererBloodMagic';
 import {shapeSpell,shapePrimitiveProfile,spellshapeIssue,spellshapeKind,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT} from './spellshapes';
 export {compiledEffectSpellRequest,compiledAllocatedSpellRequest,compiledAreaSpellRequest,compiledMultiAreaSpellRequest,compiledEmanationSpellRequest} from './compiledSpellRequests';
 const source:RuleSource={id:'spell:compiled-effect',kind:'spell',name:'Cast a reviewed effect'};
@@ -66,6 +67,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  const shaped=spell&&shape&&selection?shapeSpell(spell,shape,selection.actionCost):undefined;
  const profile=rawProfile&&shaped&&shape?shapePrimitiveProfile(rawProfile,shaped,shape):rawProfile;
  const castSpell=shaped??spell;
+ const bloodMagic=typeof request.choices?.bloodMagic==='string'?request.choices.bloodMagic:undefined;
  const deliveryId=request.choices?.deliveryId;
  const courier=deliveryId!==undefined&&owner&&profile&&!spell?.itemActivation?deliveryFamiliar(snapshot.state,owner,profile):undefined;
  const castingSpell=castSpell&&profile?.vitality&&profile.cost>=2?{...castSpell,traits:[...new Set([...(castSpell.traits??[]),'concentrate'])]}:castSpell;
@@ -118,6 +120,11 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    if(!shape||!shaped||!primitive||!caster||gustingRequested||deliveryId!==undefined||profile?.multiArea||spell.itemActivation)return 'Spellshape unavailable for this cast';
    const issue=spellshapeIssue(state,caster,shape,spell,selection.actionCost,g,request.choices?.spellshape)??(planCombatActionDebit(state,caster.id,selection.actionCost+1)?undefined:'Not enough actions for the spellshape and the spell');
    if(issue)return issue;
+  }
+  if(bloodMagic!==undefined){
+   // Blood magic follows the bloodline spell's outcome on one target (or the caster).
+   const caster=state.find(c=>c.id===request.actorId),choice=caster&&plan?.ok?bloodMagicChoice(caster,plan,bloodMagic):undefined;
+   if(!choice||!primitive||request.targetIds.length>1&&choice.recipient==='target'||profile?.area&&choice.recipient==='target'||g.reviewedAuras||g.regeneration?.grants.length)return 'Invalid Blood Magic choice';
   }
   if(projectileTargets!==undefined&&!profile?.allocation)return 'Unexpected projectile allocation';
   if(excluded!==undefined&&(!profile?.emanation||!Array.isArray(excluded)||!excluded.every(id=>typeof id==='string')||gustingRequested||deliveryId!==undefined))return 'Invalid area exclusions';
@@ -261,6 +268,11 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
        change.id!==request.id+':delivery'||change.source.id!==actualSource.id)throw Error('Invalid delivery receipt');
      return settleDelivery(state,caster,active,target,g.encounter,g.tileMap,change.data.path);
    }
+   if(change.type==='spell.blood-magic'){
+    if(!bloodMagic||!plan?.ok||change.id!==request.id+':blood-magic'||change.entityId!==request.actorId)throw Error('Unbound Blood Magic receipt');
+    const kind=change.data.kind==='save'||change.data.kind==='attack'?change.data.kind:'no-check';
+    return settleBloodMagicModifier(state,request.actorId,request.targetIds[0]??request.actorId,plan,bloodMagic,{kind,degree:change.data.degree as import('../../../types/pf2e').DegreeOfSuccess|undefined,completed:true},{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,applicationId:request.id+':blood-magic'});
+   }
    if(change.type===SPELLSHAPE_DEBIT){
     if(!shape||change.entityId!==request.actorId||change.data.spellshape!==request.choices?.spellshape)throw Error('Unbound spellshape payment');
     return payForSpellshape(state,request.actorId,request.choices?.spellshape,spell,castRank(spell!,state.find(a=>a.id===request.actorId)?.level??1));
@@ -287,7 +299,19 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
   resumeStart:(state,action,continuation,response,random)=>{if(!castStart)throw Error('No casting reaction window');return castStart.resume(state,action,continuation,response,random);},
   resolve:()=>{throw Error('Registered recipient effect runner required');}
  };
- return new ActionResolver(registry,{...ports,...effects.ports(ports.mutate)});
+ const effectPorts=effects.ports(ports.mutate);
+ // Blood magic settles after the spell's own outcome, from the recorded
+ // save or attack degree against the spell's (first) target.
+ const settleLifecycle:ResolverPorts<Combatant[]>['settleLifecycle']=(state,input,history,context)=>{
+  const inner={changes:[] as StateChange[],events:[],trace:[]};
+  if(!bloodMagic||context.status!=='completed')return inner;
+  const targetId=request.targetIds[0];
+  const check=[...history.events].reverse().find(e=>e.targetIds.includes(targetId)&&(e.type==='check.degree'||e.type==='check.after'&&e.data.kind==='attack'));
+  const kind=!check?'no-check':check.type==='check.degree'?'save':'attack';
+  const change:StateChange={id:request.id+':blood-magic',entityId:request.actorId,type:'spell.blood-magic',source:actualSource,data:{kind,...(check&&typeof check.data.degree==='string'?{degree:check.data.degree}:{})}};
+  return {...inner,changes:[...inner.changes,change]};
+ };
+ return new ActionResolver(registry,{...ports,...effectPorts,settleLifecycle});
 }
 export function previewCompiledEffectSpell(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:StrikeGeometry,expectedSpell?:SpellEntry){
  return makeResolver(snapshot,request,g,expectedSpell).availability(snapshot,request);

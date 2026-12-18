@@ -9,6 +9,9 @@ import { createSeoni } from '../src/data/characterBuilder/iconics/roster/seoni';
 import { planCastExecution as planElementalToss } from '../src/lib/rules/integration/spellCastResources';
 import {bloodMagicChoices,bloodMagicEligible,settleBloodMagicModifier} from '../src/lib/rules/integration/sorcererBloodMagic';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
+import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
+import {compiledEffectSpellRequest,compiledAllocatedSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {withBloodMagic} from '../src/lib/rules/integration/compiledSpellRequests';
 import { speedEncounter } from './integration-early-class-progression.ranks-speed-and-initiative.cases';
 
 // Bloodline grants occupy a real repertoire entry, not an additional slot.
@@ -117,3 +120,34 @@ export const affected=settleBlood('failure')[1];
 assert.equal(liveCompiledModifiers(tickLiveCompiledEffects(affected,[bloodTarget.id],'start'),'will').length,1);
 assert.equal(liveCompiledModifiers(tickLiveCompiledEffects(affected,[bloodOrigin.id],'start'),'will').length,0);
 console.log('Blood Magic: authoritative spell kind, explicit choice, save outcome, disruption and origin expiry passed.');
+
+// Blood magic on the native primitive spell route: chosen with the cast,
+// settled from the spell's own outcome (Force Barrage has no check; Phantom
+// Pain's Will save decides whether the target receives the penalty).
+{
+ const enemyOf=(o:typeof bloodOrigin,x:number)=>({...o,id:'blood-foe',name:'Foe',side:'enemy' as const,x,y:o.y,compiledEffects:undefined,currentHp:200,maxHp:200,saves:{fortitude:0,reflex:0,will:0},conditions:[],feats:[],spellcasters:[],traits:['humanoid']});
+ const g={encounter:speedEncounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:''};
+ const cast=(sheetName:string,spellName:string,choice:string,request:(sel:{actorId:string;optionKey:string;rank:number;actionCost:1|2|3},foeId:string)=>import('../src/lib/rules/core/contracts').ActionRequest,cost:1|2|3,natural=.025)=>{
+  const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Sorcerer',1),subclassName:sheetName,selectedFeats:[]});
+  const origin=initializeCombatants([sheet],speedEncounter,[]).find(c=>c.side==='pc')!;
+  const foe=enemyOf(origin,origin.x+2);
+  const option=buildCastOptions(origin).find(o=>o.kind==='spontaneous'&&o.spell.name===spellName&&o.defaultRank===1)!;
+  assert.ok(option,spellName);
+  const geometry={...g,turnOwnerId:origin.id};
+  const snap=initialCombatantSnapshot([origin,foe]);
+  const req=withBloodMagic(request({actorId:origin.id,optionKey:option.key,rank:1,actionCost:cost},foe.id),choice);
+  const preview=previewCompiledEffectSpell(snap,req,geometry);
+  assert.ok(preview.allowed,JSON.stringify(preview));
+  const done=executeCompiledEffectSpell(snap,req,0,geometry,{next:()=>natural});
+  assert.equal(done.status,'completed',JSON.stringify(done).slice(0,300));
+  return {origin:done.snapshot.state.find(a=>a.id===origin.id)!,foe:done.snapshot.state.find(a=>a.id===foe.id)!,snap,req,geometry};
+ };
+ const barrage=cast('Imperial Bloodline','Force Barrage','imperial-ac',(sel,foe)=>compiledAllocatedSpellRequest('blood-barrage',sel,[foe]),1);
+ assert.equal(liveCompiledModifiers(barrage.origin,'ac')[0]?.value,1,'Imperial blood magic: +1 AC on the caster');
+ const pain=cast('Aberrant (Occult)','Phantom Pain','aberrant-target',(sel,foe)=>compiledEffectSpellRequest('blood-pain',sel,foe),2);
+ assert.equal(liveCompiledModifiers(pain.foe,'will')[0]?.value,-1,'Aberrant blood magic on a failed save');
+ const resisted=cast('Aberrant (Occult)','Phantom Pain','aberrant-target',(sel,foe)=>compiledEffectSpellRequest('blood-pain-save',sel,foe),2,.975);
+ assert.equal(liveCompiledModifiers(resisted.foe,'will').length,0,'no target blood magic on a successful save');
+ assert.equal(previewCompiledEffectSpell(barrage.snap,withBloodMagic(barrage.req,'draconic-self'),barrage.geometry).allowed,false,'another bloodline\'s choice is refused');
+ console.log('Blood Magic on native primitive casts: no-check self effect, save-gated target effect, wrong-bloodline refusal.');
+}
