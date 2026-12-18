@@ -72,6 +72,7 @@ export type ConditionName =
   | 'Devoted Guardian'
   | 'Anointed'
   | 'Unimpeded'
+  | 'Turn Start Trigger'
   | 'Blinded'
   | 'Confused'
   | 'Controlled'

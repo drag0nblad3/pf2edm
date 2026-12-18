@@ -365,3 +365,40 @@ import {escapeRolledStatistic} from '../src/lib/rules/integration/conditionRecov
  assert.ok(noRoll.conditions.some(c=>c.name==='Guidance'));
  assert.equal(noRoll.attacksThisTurn,2);
 }
+
+import {classifyImportedFeat} from '../src/lib/pf2eCompendium';
+import {DESPERATE_PRAYER,desperatePrayerReady,desperatePrayerRequest} from '../src/lib/rules/integration/desperatePrayer';
+import {dispatchCombatAction,initialCombatantSnapshot,previewBasicAction} from '../src/lib/rules/integration/basicCombatActions';
+import {buildCastOptions} from '../src/lib/spellcasting';
+{
+ // Desperate Prayer: at the start of a turn with no Focus Points, a free
+ // action grants one Focus Point that only a devotion spell can spend, and
+ // an unspent point is lost at the end of the turn. Once per day.
+ const sheet=buildCharacterSheetFromDraft({...createRecommendedDraft('Champion',1),subclassName:'Justice Cause',selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false});
+ const base=initializeCombatants([sheet],encounter,[]).find(c=>c.side==='pc')!;
+ const pc:Combatant={...base,feats:[...(base.feats??[]),classifyImportedFeat('Desperate Prayer','Class',1)],focusPointsCurrent:0,focusPointsMax:1,x:0,y:0};
+ const foe={...enemy,x:5,y:5,conditions:[]};
+ const start=(state:Combatant[])=>settleTurnBoundary(state,foe.id,1,new Set([foe.id]),{sizeGeometry:{encounter,tileMap:new Map()}}).state;
+ const begun=start([{...pc},foe]).find(a=>a.id===pc.id)!;
+ const g={encounter,tileMap:new Map(),strike:{encounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:pc.id}};
+ assert.ok(desperatePrayerReady(begun,pc.id));
+ assert.ok(!desperatePrayerReady(start([{...pc,focusPointsCurrent:1},foe]).find(a=>a.id===pc.id)!,pc.id),'needs no Focus Points at turn start');
+ assert.ok(!desperatePrayerReady(start([{...pc,feats:base.feats},foe]).find(a=>a.id===pc.id)!,pc.id),'needs the feat');
+ const live={...begun,actionsRemaining:3};
+ const result=dispatchCombatAction(initialCombatantSnapshot([live,foe]),desperatePrayerRequest('prayer',pc.id),0,g,{next:()=>0.5});
+ assert.ok(result.route.route==='resolver'&&result.route.result.status==='completed',JSON.stringify(result.route));
+ const prayed=result.snapshot.state.find(a=>a.id===pc.id)!;
+ assert.equal(prayed.focusPointsCurrent,1);
+ assert.equal(prayed.actionsRemaining,3,'free action');
+ assert.ok(prayed.daily?.classFeatureDailyUses?.includes(DESPERATE_PRAYER));
+ const options=buildCastOptions(prayed);
+ assert.ok(options.find(o=>o.spell.name==='Lay on Hands')?.usable,'devotion spell can spend it');
+ // Once per day: a second use is refused.
+ const again=previewBasicAction(initialCombatantSnapshot([{...prayed,focusPointsCurrent:0},foe]),desperatePrayerRequest('again',pc.id),g);
+ assert.ok(again.route==='resolver'&&!again.result.allowed);
+ // Unspent, the point is lost at the end of the turn.
+ const ended=settleTurnBoundary([prayed,foe],pc.id,1,new Set([pc.id]),{sizeGeometry:{encounter,tileMap:new Map()}}).state.find(a=>a.id===pc.id)!;
+ assert.equal(ended.focusPointsCurrent,0);
+ assert.equal(ended.daily?.restrictedFocus,undefined);
+ console.log('Desperate Prayer passed');
+}

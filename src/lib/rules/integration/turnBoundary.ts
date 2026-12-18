@@ -1,4 +1,6 @@
 import {grantKineticAuraTurnStart} from './kineticistAuraJunctions';
+import {expireRestrictedFocus} from './desperatePrayer';
+import {turnStartTriggerConditions,TURN_START_TRIGGER} from './turnStartTriggers';
 import {reconcileWaterbound} from './monsterWaterbound';
 import {courageAuraReaches,despairAuraReaches} from '../combat/classFeatPassives';
 import {antagonizeEndOfTurn} from './antagonize';
@@ -102,6 +104,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
         // Frightened decreases by 1 at end of turn
         if (endingUnitIds.has(c.id)) {
           updated=expireQuickAlchemy(updated,'end',round);
+          updated=expireRestrictedFocus(updated);
           updated={...updated,diagonalStepsThisTurn:0,combatAssessmentOffer:undefined,lastRaiseShieldAction:false,mostRecentAction:undefined,damageSourceIdsSinceTurnEnd:[],witchPatronTriggerRound:undefined,witchPuppetWindow:false};
           const antagonized=antagonizeEndOfTurn(updated,prev);
           if(antagonized.conditions.length!==updated.conditions.length||antagonized.floor)updated={...updated,conditions:antagonized.conditions};
@@ -118,7 +121,7 @@ export function settleTurnBoundary(combatants:Combatant[],turnOwnerId:string,rou
         // Start of nextActor's turn
         if (idx === nextIdx) {
           updated=expireQuickAlchemy(updated,'start',wrapped?round+1:round);
-          const conds = removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike');
+          const conds = [...removeCondition(removeCondition(updated.conditions, 'Shield Raised'), 'Sure Strike').filter(k=>k.name!==TURN_START_TRIGGER),...turnStartTriggerConditions(updated,wrapped?round+1:round)];
           return {
             ...updated,
             actionsRemaining: 0,

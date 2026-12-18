@@ -3340,5 +3340,33 @@
       "src/lib/rules/integration/strikeWindows.ts: activity.attackModifiers and damageContributions.extraSpellDamage reach the native Strike",
       "src/components/CombatBoardSpellTab.tsx: Inner Upheaval mode and damage type choices (Elemental Fist adds elements)"
     ]
+  },
+  {
+    "id": "resource.restricted-focus-point",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/desperatePrayer.ts",
+      "symbol": "applyRestrictedFocusGrant"
+    },
+    "testCandidate": "tests/champion-level3.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/turnBoundary.ts: end-of-turn loss of a turn-limited restricted Focus Point",
+      "src/lib/rules/spellcasting/castOptions.ts: a restricted point counts only for spells with its trait",
+      "src/lib/rules/integration/spellCastResources.ts: spending it on a matching focus spell clears the restriction"
+    ]
+  },
+  {
+    "id": "trigger.turn-start",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/turnStartTriggers.ts",
+      "symbol": "turnStartTriggerConditions"
+    },
+    "testCandidate": "tests/champion-level3.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/turnBoundary.ts: registered 'you begin your turn' triggers grant a source-scoped first-action-window marker at turn start",
+      "src/lib/rules/integration/basicCombatPayment.ts: registered turn-start free actions pay no action",
+      "src/lib/rules/integration/desperatePrayer.ts: Desperate Prayer is the first registered profile"
+    ]
   }
 ]

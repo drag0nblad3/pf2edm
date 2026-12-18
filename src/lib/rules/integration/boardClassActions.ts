@@ -1,4 +1,5 @@
 import {spellshapeName,spellshapeAction} from './spellshapes';
+import {desperatePrayerReady,desperatePrayerRequest} from './desperatePrayer';
 import {isTimberSentinelFeat} from './nativeTimberSentinel';
 import {isFreshProduceFeat} from './nativeFreshProduce';
 import {isOceansBalmFeat} from './nativeOceansBalm';
@@ -215,6 +216,11 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
     if(key==='bleed_out'){
       if(selectedTarget&&selectedTarget.side!==activeCombatant.side&&!selectedTarget.defeated&&featSpellProgramReady(activeCombatant,BLEED_OUT))
         dispatchBoardTransaction(featSpellProgramRequest('board:bleed-out:'+(++pilotSequence.current),activeCombatant.id,BLEED_OUT,selectedTarget.id),boardStrikeGeometry());
+      return;
+    }
+    if(key==='desperate_prayer'){
+      if(desperatePrayerReady(activeCombatant,boardStrikeGeometry().strike?.turnOwnerId))
+        dispatchBoardTransaction(desperatePrayerRequest('board:desperate-prayer:'+(++pilotSequence.current),activeCombatant.id),boardStrikeGeometry());
       return;
     }
     if(key==='anoint_ally'){
