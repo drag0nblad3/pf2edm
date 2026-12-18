@@ -40,6 +40,7 @@ import {selfConditionSpellBinding,registerSelfConditionSpellGrant,applySelfCondi
 
 import {costs,actionId,selectionFor} from './compiledSpellRequests';
 import {effectiveSpellRank as castRank} from './spellChecks';
+import {communalHealingIssue,planVitalityRiders,applyVitalityRider,VITALITY_RIDER} from './vitalityRiders';
 import {bloodMagicChoice,bloodMoveIssue,settleBloodMagicModifier} from './sorcererBloodMagic';
 import {shapeSpell,shapePrimitiveProfile,spellshapeIssue,spellshapeKind,payForSpellshape,spellshapeSource,SPELLSHAPE_DEBIT} from './spellshapes';
 export {compiledEffectSpellRequest,compiledAllocatedSpellRequest,compiledAreaSpellRequest,compiledMultiAreaSpellRequest,compiledEmanationSpellRequest} from './compiledSpellRequests';
@@ -121,6 +122,7 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
    const issue=spellshapeIssue(state,caster,shape,spell,selection.actionCost,g,request.choices?.spellshape)??(planCombatActionDebit(state,caster.id,selection.actionCost+1)?undefined:'Not enough actions for the spellshape and the spell');
    if(issue)return issue;
   }
+  {const issue=communalHealingIssue(state,request.actorId,spell.publishedSpellSourceId,request.targetIds,request.choices?.communalHealingId,profile?.rangeFt??0,!!primitive&&!profile?.area&&!profile?.emanation);if(issue)return issue;}
   if(bloodMagic!==undefined){
    // Blood magic follows the bloodline spell's outcome on one target (or the caster).
    const caster=state.find(c=>c.id===request.actorId),choice=caster&&plan?.ok?bloodMagicChoice(caster,plan,bloodMagic):undefined;
@@ -293,6 +295,10 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
     return result.state.map(a=>a.id===selection.actorId&&a.aquaticBreathing==='air'?{...a,aquaticCastThisTurn:true}:a);
    }
    // Reactive Strike changes from the casting window settle through the shared combat mutation.
+   if(change.type===VITALITY_RIDER){
+    if(!primitive||change.entityId!==request.actorId||!change.id.startsWith(request.id+':'))throw Error('Unbound vitality rider');
+    return applyVitalityRider(state,change,g.nowSeconds);
+   }
    if(primitive&&!change.type.startsWith('primitive.'))return combatMutate(state,change,g.regeneration,g);
    if(primitive)return primitive.mutate(state,change);
    if(marker&&change.type===SELF_CONDITION_CHANGE)return applySelfConditionSpellGrant(state,change,effectInvocation(),marker);
@@ -307,7 +313,8 @@ function makeResolver(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g
  // Blood magic settles after the spell's own outcome, from the recorded
  // save or attack degree against the spell's (first) target.
  const settleLifecycle:ResolverPorts<Combatant[]>['settleLifecycle']=(state,input,history,context)=>{
-  const inner={changes:[] as StateChange[],events:[],trace:[]};
+  const riders=context.status==='completed'&&primitive&&spell?planVitalityRiders(context.snapshot.state,request.actorId,spell.publishedSpellSourceId,castRank(spell,context.snapshot.state.find(a=>a.id===request.actorId)?.level??1),history.events,request.choices?.communalHealingId,request.id,actualSource):[];
+  const inner={changes:riders,events:[],trace:[]};
   if(!bloodMagic||context.status!=='completed')return inner;
   const targetId=request.targetIds[0];
   const check=[...history.events].reverse().find(e=>e.targetIds.includes(targetId)&&(e.type==='check.degree'||e.type==='check.after'&&e.data.kind==='attack'));

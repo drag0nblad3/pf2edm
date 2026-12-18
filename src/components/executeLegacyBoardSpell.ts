@@ -18,6 +18,7 @@ import {consumeWhispersOfWeakness} from '../lib/oracleClass';
 import { SeededRandom } from '../lib/rules/core/transactionSupport';
 import {areaSaveSpellRequest,canRouteDirectSaveSpell,directSaveSpellRequest,executeDirectSaveSpell,shapedSaveSpellRequest} from '../lib/rules/integration/atomicSpellSave';
 import {withSpellshape,withBloodMagic} from '../lib/rules/integration/compiledSpellRequests';
+import {defaultCommunalRecipient} from '../lib/rules/integration/vitalityRiders';
 import {gustingSpellRequest} from '../lib/rules/integration/gustingSpell';
 import {requiresPrimitiveCastChoice,requiresPrimitiveSecondaryRecipient,requiresPrimitiveActionTargets,requiresPrimitiveWeaponChoice} from '../lib/compendium/primitiveSpellDisplay';
 import {primitiveSpellRow,primitiveEmanationTargets,primitiveLinkedRecipient} from '../lib/rules/integration/primitiveSpellBinding';
@@ -303,7 +304,9 @@ export function executeLegacyBoardSpell(ports:Ports,
       const shapedRequest=unshaped&&spellshapeActive&&!(primitiveProfile.area&&preparedArea)?withSpellshape(unshaped,spellshapeActive):unshaped;
       const bloodPick=bloodMagicSelection&&bloodMagicChoices(activeCombatant,{spell,castKind:castPlan.option.kind,casterIndex:castPlan.option.casterIndex}).some(c=>c.id===bloodMagicSelection)?bloodMagicSelection:undefined;
       const bloodMove=bloodPick&&geometry?defaultBloodMove(combatantSnapshot.state,activeCombatant.id,primitiveTarget?.id,bloodMagicChoices(activeCombatant,{spell,castKind:castPlan.option.kind,casterIndex:castPlan.option.casterIndex}).find(c=>c.id===bloodPick),geometry):undefined;
-      const request=shapedRequest&&bloodPick?withBloodMagic(shapedRequest,bloodPick,bloodMove):shapedRequest;
+      const blooded=shapedRequest&&bloodPick?withBloodMagic(shapedRequest,bloodPick,bloodMove):shapedRequest;
+      const communal=blooded&&!primitiveProfile.area&&!primitiveProfile.emanation?defaultCommunalRecipient(combatantSnapshot.state,activeCombatant.id,spell.publishedSpellSourceId,blooded.targetIds,primitiveProfile.rangeFt):undefined;
+      const request=blooded&&communal?{...blooded,choices:{...blooded.choices,communalHealingId:communal}}:blooded;
       if(request&&geometry&&previewCompiledEffectSpell(combatantSnapshot,request,geometry,spell).allowed){
         ++pilotSequence.current;
         const expected=combatantSnapshot.revision;
