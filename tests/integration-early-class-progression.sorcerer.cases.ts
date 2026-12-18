@@ -166,10 +166,11 @@ console.log('Blood Magic: authoritative spell kind, explicit choice, save outcom
  const strike={encounter:speedEncounter,tileMap:new Map(),lightSources:[],darknessZones:[],round:1,turnOwnerId:origin.id};
  const geometry={encounter:speedEncounter,tileMap:new Map(),strike};
  const snap=initialCombatantSnapshot([origin,ally,far,foe]);
- assert.equal(previewBasicAction(snap,anointAllyRequest('anoint-far',origin.id,far.id),geometry).result.allowed,false,'only an adjacent ally');
- assert.equal(previewBasicAction(snap,anointAllyRequest('anoint-foe',origin.id,foe.id),geometry).result.allowed,false,'only an ally');
+ const allowed=(p:ReturnType<typeof previewBasicAction>)=>p.route==='resolver'&&p.result.allowed;
+ assert.equal(allowed(previewBasicAction(snap,anointAllyRequest('anoint-far',origin.id,far.id),geometry)),false,'only an adjacent ally');
+ assert.equal(allowed(previewBasicAction(snap,anointAllyRequest('anoint-foe',origin.id,foe.id),geometry)),false,'only an ally');
  const unowned=initialCombatantSnapshot([base,ally,far,foe]);
- assert.equal(previewBasicAction(unowned,anointAllyRequest('anoint-unowned',base.id,ally.id),geometry).result.allowed,false,'requires the feat');
+ assert.equal(allowed(previewBasicAction(unowned,anointAllyRequest('anoint-unowned',base.id,ally.id),geometry)),false,'requires the feat');
  const anointed=dispatchCombatAction(snap,anointAllyRequest('anoint',origin.id,ally.id),0,geometry,{next:()=>.5});
  assert.equal(anointed.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(anointed.route).slice(0,300));
  const rune=anointed.snapshot.state.find(c=>c.id===ally.id)!.conditions.find(c=>c.name==='Anointed');
