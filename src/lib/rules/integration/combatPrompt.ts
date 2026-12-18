@@ -10,6 +10,8 @@ const labels:Record<string,string>={
  'reaction:defend-mount':'Defend Mount — take the attack instead',
  'reaction:reactive-strike':'Reactive Strike',
  'reaction:nimble-dodge':'Nimble Dodge',
+ 'reaction:flashy-dodge':'Flashy Dodge (+2 AC)',
+ 'reaction:charmed-life':'Charmed Life (+2 save)',
  'reaction:sweeping-fan-block':'Sweeping Fan Block (+2 circumstance AC)',
  'reaction:shield-block':'Shield Block',
  'reaction:magic-shield-block':'Shield spell — Block',

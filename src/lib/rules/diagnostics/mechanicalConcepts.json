@@ -2433,6 +2433,32 @@
     ]
   },
   {
+    "id": "reaction.targeted-ac-bonus-panache-on-miss",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/swashbucklerReactions.ts",
+      "symbol": "flashyDodgeEligible"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDefensiveReactions.ts: offered in the Strike targeting window beside Nimble Dodge; payment spends the reaction",
+      "src/lib/rules/integration/atomicStrike.ts: +2 circumstance AC on the triggering attack; a miss settles temporary panache in finishStrikeCheck"
+    ]
+  },
+  {
+    "id": "reaction.pre-save-bonus-panache-on-success",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/nativeSaveResponses.ts",
+      "symbol": "CHARMED_LIFE"
+    },
+    "testCandidate": "tests/rules-atomic-strike.published-spell-fortune.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/nativeSaveResponses.ts: shared pre-roll save window; +2 circumstance; receipt records success for panache",
+      "src/lib/rules/integration/swashbucklerReactions.ts: grantTemporaryPanache times 'until the end of your next turn' from the turn owner"
+    ]
+  },
+  {
     "id": "defense.limited-target-effect-immunity",
     "stage": "integrated",
     "implementation": {

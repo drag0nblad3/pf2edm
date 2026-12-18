@@ -114,3 +114,41 @@ import {consumeFeintAttackEffects} from '../src/lib/rules/integration/feintAttac
  assert.equal(strong.status,'completed',JSON.stringify(strong));
 }
 console.log('Emotional Push: failed emotion-spell save reaction, next-attack off-guard and replay passed.');
+
+// Charmed Life (swashbuckler L2 reaction): +2 circumstance to any save
+// before the roll; a success grants panache until the end of the next turn.
+{
+ const spell=resolveSpellEntry('Breathe Fire',1,'arcane',1);
+ const caster:Combatant={...spellHero,x:1,y:1,spellcasters:[{...directCaster,slotsMax:{1:1},slotsUsed:{},spells:[spell]}]};
+ const charmed={...classifyImportedFeat('Charmed Life','Class',2),slot:'Level 2 Class'};
+ const make=(reflex:number):Combatant=>({...hero,id:'charmed-swash',className:'Swashbuckler',level:2,x:2,y:1,currentHp:100,maxHp:100,saves:{fortitude:0,reflex,will:0},heroPoints:0,reactionAvailable:true,feats:[charmed]});
+ assert.equal(saveResponsePossible(make(0),{save:'will',traits:[],magical:false,turnOwnerId:'enemy'}),true,'any save, not only spells');
+ assert.equal(saveResponsePossible(make(0),{save:'will',traits:[],magical:false}),false,'needs the turn owner to time panache');
+ const geom={...spellGeometry,outcomeWindows:true,defensiveWindows:true,turnOwnerId:caster.id};
+ const run=(reflex:number,accept:boolean)=>{
+  const initial=initialCombatantSnapshot([caster,make(reflex)]);
+  const selection={actorId:caster.id,optionKey:buildCastOptions(caster)[0].key,rank:1,actionCost:2 as const};
+  const request=areaSaveSpellRequest('charmed-life-'+reflex,selection,{x:2,y:1},initial.state,spell,geom)!;
+  const offered=executeDirectSaveSpell(initial,request,0,geom,{next:()=>.5});
+  assert.equal(offered.status,'pending',JSON.stringify(offered));
+  const prompt=pendingCombatPrompt(offered.snapshot)!;
+  assert.deepEqual(prompt.choices.map(c=>c.actionId),['reaction:charmed-life']);
+  const done=resumeDirectSaveSpell(offered.snapshot,request,combatPromptDecision(prompt,accept?prompt.choices[0].id:null),geom,{next:()=>.5});
+  assert.equal(done.status,'completed',JSON.stringify(done));
+  assert.deepEqual(resumeDirectSaveSpell(done.snapshot,request,combatPromptDecision(prompt,accept?prompt.choices[0].id:null),geom,{next:()=>{throw Error('No reroll on replay');}}).snapshot,done.snapshot);
+  const degree=done.snapshot.receipts.at(-1)!.events.find(e=>e.type==='check.degree'&&e.data.subjectId==='charmed-swash')!.data;
+  return {swash:done.snapshot.state[1],degree};
+ };
+ const success=run(20,true);
+ assert.ok(['success','criticalSuccess'].includes(String(success.degree.degree)));
+ assert.equal(success.swash.reactionAvailable,false);
+ const panache=success.swash.conditions.find(c=>c.name==='Panache');
+ assert.deepEqual(panache&&[panache.durationRounds,panache.expiresAt,panache.expiresOnId],[1,'end','charmed-swash']);
+ assert.equal(Number(success.degree.total),Number(run(20,false).degree.total)+2);
+ assert.ok(!run(20,false).swash.conditions.some(c=>c.name==='Panache'),'no reaction, no panache');
+ const failed=run(-20,true);
+ assert.ok(['failure','criticalFailure'].includes(String(failed.degree.degree)));
+ assert.equal(failed.swash.reactionAvailable,false);
+ assert.ok(!failed.swash.conditions.some(c=>c.name==='Panache'),'no panache on a failed save');
+}
+console.log('Charmed Life: +2 save reaction, panache only on success, replay passed.');
