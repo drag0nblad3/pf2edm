@@ -76,6 +76,7 @@ import {applyExemplarSparkChange} from './exemplarSpark';
 import { ACTIVATE_DEFENSES, clockworkDefenseRecipient, reconcileClockworkPlates } from './clockworkSoldier';
 import { applyBosunCommandChange } from './bosunCommand';
 import { applyPackSeekChange } from './packAnimalSeek';
+import {BURROW,applyBurrowChange} from './burrowMovement';
 import {applyContainmentAction,SWALLOW_WHOLE,CUT_FREE} from './internalContainmentActions';
 import {applyEnemyEscapeChange} from './enemyEscape';
 import {applyEnemyRetchChange} from './enemyRetch';
@@ -218,6 +219,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===EXPIRE_BOUND_DOSE)return applyBoundDoseExpiration(state,change);
   if(change.type==='stealth.hide')return applyNativeHideChange(state,change,geometry);
   if(change.type==='pack.seek')return applyPackSeekChange(state,change);
+  if(change.type===BURROW)return applyBurrowChange(state,change,geometry&&{encounter:geometry.encounter,tileMap:geometry.tileMap,strike:geometry});
   if(change.type===SWALLOW_WHOLE||change.type===CUT_FREE)return applyContainmentAction(state,change,geometry);
   if(change.type==='enemy.escape')return applyEnemyEscapeChange(state,change,geometry?.nowSeconds,geometry);
   if(change.type==='enemy.retch')return applyEnemyRetchChange(state,change,geometry);
