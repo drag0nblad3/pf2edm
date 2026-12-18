@@ -61,3 +61,15 @@ export function payForSpellshape(state:readonly Combatant[],actorId:string):Comb
  if(!debit)throw Error('Invalid spellshape debit');
  return applyCombatActionDebit(state,debit);
 }
+/** A bound primitive spell program as the shape changes it: range (Reach),
+ * area (Widen) or the cast's traits (Conceal's subtle, Nonlethal). */
+export function shapePrimitiveProfile<P extends {rangeFt:number;row:{rangeFt:number;traits:readonly string[]};area?:{type:string;value:number}|undefined}>(profile:P,shaped:SpellEntry,kind:SpellshapeKind):P{
+ if(kind==='reach')return {...profile,rangeFt:shaped.rangeFt,row:{...profile.row,rangeFt:shaped.rangeFt}};
+ if(kind==='widen'){
+  if(!profile.area)return profile;
+  const value=shaped.targetType==='aoeLine'?shaped.rangeFt:shaped.areaRadiusFt;
+  return typeof value==='number'?{...profile,area:{...profile.area,value}}:profile;
+ }
+ const added=kind==='conceal'?'subtle':'nonlethal';
+ return {...profile,row:{...profile.row,traits:[...profile.row.traits,added]}};
+}

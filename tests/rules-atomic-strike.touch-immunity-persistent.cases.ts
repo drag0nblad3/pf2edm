@@ -5,6 +5,8 @@ import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
 import {buildCastOptions} from '../src/lib/spellcasting';
 import {initialCombatantSnapshot} from '../src/lib/rules/integration/basicCombatActions';
 import {compiledEffectSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
+import {withSpellshape} from '../src/lib/rules/integration/compiledSpellRequests';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
 import {primitiveSpellRow} from '../src/lib/rules/integration/primitiveSpellBinding';
 import {isImmuneToSpell} from '../src/lib/rules/integration/spellImmunity';
 import {tickCombatOwnedEffects} from '../src/lib/rules/integration/liveCompiledEffects';
@@ -57,4 +59,29 @@ for(const [name,rank,cost,focus] of [['Touch of Obedience',1,1,true],['Reblooded
    if(clumsy)assert.equal(clumsy.durationRounds,10);
   }
  }
+}
+
+// Reach Spell composed natively with a primitive touch spell: touch becomes
+// 30 feet, and the shape's action is debited with the cast.
+{
+ const spell=resolveSpellEntry('Touch of Obedience',1,'focus',1,true);
+ const reachFeat=lookupCompendiumFeat('Reach Spell')!;
+ const feat={id:'feat:reach-spell',name:'Reach Spell',level:1,category:'Class' as const,publishedFeatSourceId:reachFeat.sourceId,summary:'',ruleStatus:'automated' as const};
+ const caster={...spellHero,x:0,y:0,level:1,heroPoints:0,conditions:[],feats:[feat],focusPointsCurrent:2,focusPointsMax:2,focusSpells:[spell],spellcasters:[{...directCaster,tradition:'divine' as const,spellDC:17,slotsMax:{},slotsUsed:{},spells:[]}]};
+ const foe={...saveEnemy,x:4,y:0,currentHp:100,maxHp:100,tempHp:0,traits:['humanoid'],saves:{fortitude:7,reflex:7,will:7},conditions:[],immunities:[],weaknesses:[],resistances:[]};
+ const geometry={...spellGeometry,encounter:{...spellGeometry.encounter,ambientLight:'bright' as const},tileMap:new Map()};
+ const initial=initialCombatantSnapshot([caster,foe]),option=buildCastOptions(caster).find(o=>o.spell.name==='Touch of Obedience')!;
+ const selection={actorId:caster.id,optionKey:option.key,rank:1,actionCost:1 as const};
+ assert.equal(previewCompiledEffectSpell(initial,compiledEffectSpellRequest('reach:plain',selection,foe.id),geometry).allowed,false,'touch range without Reach Spell');
+ const reached=withSpellshape(compiledEffectSpellRequest('reach:shaped',selection,foe.id),'reach');
+ const preview=previewCompiledEffectSpell(initial,reached,geometry);
+ assert.ok(preview.allowed,JSON.stringify(preview));
+ const result=executeCompiledEffectSpell(initial,reached,0,geometry,{next:()=>.2});
+ assert.equal(result.status,'completed',JSON.stringify(result).slice(0,400));
+ const paid=result.snapshot.state.find(a=>a.id===caster.id)!;
+ assert.equal(paid.actionsRemaining,1,'Reach Spell action plus the one-action cast');
+ assert.equal(paid.focusPointsCurrent,1);
+ const unowned=initialCombatantSnapshot([{...caster,feats:[]},foe]);
+ assert.equal(previewCompiledEffectSpell(unowned,reached,geometry).allowed,false,'Reach Spell requires the feat');
+ console.log('Native Reach Spell on a primitive touch spell: 30-foot range, shape action debit, refusal without the feat.');
 }
