@@ -236,6 +236,8 @@ export interface DailyResources {
   classFeatureDailyUses?: string[];
   /** One currently unspent Focus Point from Consume Thrall; only grave spells can spend it. */
   graveFocusRestricted?: true;
+  /** One Focus Point only spells with this trait can spend (e.g. Desperate Prayer: devotion spells). */
+  restrictedFocus?: {spellTrait:string;sourceId:string;expiresAtTurnEnd:true};
   /** The exact innovation item requiring ten minutes of retuning. */
   unstableInnovationItemId?:string;
   /** One actual melee weapon chosen for armor innovation Offensive Boost. */

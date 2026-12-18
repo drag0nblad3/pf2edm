@@ -1,4 +1,5 @@
 import {dragonArcanaAccess} from './dragonArcana';
+import {restrictedFocusExcluded} from '../integration/desperatePrayer';
 import {archetypeGraveCasterIndex,refreshOwnedArchetypeGraveSpell} from './archetypeGraveGrants';
 import {archetypeRankOneGrants} from './archetypeRankOneGrants';
 import {apparitionAccessSpells,bondedApparition} from './archetypeAnimist';
@@ -86,7 +87,7 @@ export interface CasterLike extends ScrollHands {
 export function focusPointsAvailableForSpell(pc:CasterLike,spell:SpellEntry):number{
  const total=pc.focusPointsCurrent??0;
  if(!Number.isSafeInteger(total)||total<0)return 0;
- return Math.max(0,total-(pc.daily?.graveFocusRestricted&&!(pc.className==='Necromancer'&&isGraveSpell(spell)&&pc.focusSpells?.some(s=>s.isFocus&&!s.isCantrip&&s.publishedSpellSourceId===spell.publishedSpellSourceId))?1:0));
+ return Math.max(0,total-(pc.daily?.graveFocusRestricted&&!(pc.className==='Necromancer'&&isGraveSpell(spell)&&pc.focusSpells?.some(s=>s.isFocus&&!s.isCantrip&&s.publishedSpellSourceId===spell.publishedSpellSourceId))?1:0)-(restrictedFocusExcluded(pc.daily,spell)?1:0));
 }
 /** Shared identity of the existing caster-local daily expenditure counter. */
 export function innateResourceKey(casterIndex:number,spellId:string):string {
@@ -148,7 +149,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
       });
       // Psychic Dedication does not permit amps until Psi Development (level 6).
       if(psi&&isPsychicMainCaster(pc,sc)){
-        const fp=Math.max(0,(pc.focusPointsCurrent??0)-(pc.daily?.graveFocusRestricted?1:0));
+        const fp=Math.max(0,(pc.focusPointsCurrent??0)-(pc.daily?.graveFocusRestricted?1:0)-(pc.daily?.restrictedFocus?1:0));
         out.push({key:`c${ci}-${sp.id}:amp`,kind:'cantrip',casterIndex:ci,spell:psiAmpSpell(refreshed,pc.level),ranks:[],defaultRank:null,remaining:fp,usable:fp>0,psiAmp:true});
       }
     }

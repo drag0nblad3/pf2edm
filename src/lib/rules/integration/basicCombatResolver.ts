@@ -73,6 +73,7 @@ import {createUnderhandedAssaultHandler} from './underhandedAssault';
 import { SUDDEN_CHARGE, createSuddenChargeHandler } from './suddenCharge';
 import { RUNNING_RELOAD, createRunningReloadHandler } from './runningReload';
 import { QUICK_DRAW, createQuickDrawHandler } from './quickDraw';
+import { RESTRICTED_FOCUS_GRANT, createRestrictedFocusHandler, applyRestrictedFocusGrant } from './desperatePrayer';
 import { RELOADING_STRIKE,createReloadingStrikeHandler } from './reloadingStrike';
 import {THRALL_EFFECT,createNativeThrallHandler,applyNativeThrallChange} from './thrallCommands';
 import {SHIFT_IMMANENCE,NO_SCAR,MOMENT_UNENDING,CAPTIVATING_CHARM,CRASH_AGAINST_ME,exemplarSparkIssue,createExemplarSparkHandler} from './exemplarSpark';
@@ -162,6 +163,7 @@ export function createResolver(geometry?:GroundGeometry){
    geometry?.strike,
    id=>registry.action(id)
  )
+  :c.type===RESTRICTED_FOCUS_GRANT?applyRestrictedFocusGrant(s,c)
   :c.type===TERRAIN_SUSTAIN_CHANGE?applyTerrainSustain(s,c,geometry)
   :c.type===UNSTABLE_EFFECT?applyUnstableChange(s,c,geometry?.strike)
   :c.type===composedClass.sharedRoll.contract.handler.type?composedClass.sharedRoll.mutate([...s],c)
@@ -179,6 +181,7 @@ localEffects.register(createUtilityHandler(geometry?.strike));
 localEffects.register(mountHandler(geometry?.strike));
 localEffects.register(createMaskTransformHandler(geometry?.strike));
 localEffects.register(createFocusGrantHandler(geometry?.strike?.turnOwnerId));
+localEffects.register(createRestrictedFocusHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createMinionCommandHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createSpiritCompanionHandler(geometry?.strike?.turnOwnerId));
 localEffects.register(createEntreatHandler(geometry?.strike));
