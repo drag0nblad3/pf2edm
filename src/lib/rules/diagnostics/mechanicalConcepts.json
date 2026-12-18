@@ -1,5 +1,46 @@
 [
   {
+    "id": "strike.published-weapon-critical-specialization",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/publishedWeaponSpecialization.ts",
+      "symbol": "publishedMonsterCriticalDC"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/bestiary.ts: exact pinned wielded weapon group's projection",
+      "src/lib/rules/integration/criticalSpecialization.ts: shared critical specialization save and condition planning"
+    ]
+  },
+  {
+    "id": "damage.corrosive-shield-critical",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/propertyRuneRiders.ts",
+      "symbol": "corrosiveCriticalShieldDamage"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicStrike.ts: source-owned corrosive weapon's critical hit supplies equipment rider",
+      "src/lib/rules/integration/strikeDamageCompletion.ts: separate shield durability after primary hit and Shield Block",
+      "src/lib/rules/integration/strikeChanges.ts: shield delta validates source, dice and shared object hardness"
+    ]
+  },
+  {
+    "id": "communication.telepathy",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/enemyCombatBarks.ts",
+      "symbol": "findTelepathicAllies"
+    },
+    "testCandidate": "tests/enemy-ai-tactics-and-barks.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/publishedSenseSource.ts: exact source-owned ordinary Telepathy range",
+      "src/lib/rules/combat/enemyCombatBarks.ts: native directive and memory relay, shared language and line of effect; private content withheld from party",
+      "src/components/executeLegacyEnemyTurn.ts: ordinary board AI supplies current tile geometry"
+    ]
+  },
+  {
     "id": "strike.critical-specialization-followup",
     "stage": "integrated",
     "implementation": {
@@ -704,6 +745,20 @@
     ]
   },
   {
+    "id": "damage.automatic-shield-block",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/automaticShieldBlock.ts",
+      "symbol": "prepareAutomaticShieldBlock"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/encounterEnemies.ts: pinned held shield projected on normal spawn",
+      "src/lib/rules/integration/strikeDamageCompletion.ts: automatic block reuses shield damage and once-per-round ledger before direct Strike damage",
+      "src/lib/rules/integration/strikeChanges.ts: deterministic replay verifies automatic block authority"
+    ]
+  },
+  {
     "id": "damage.shield-block",
     "stage": "implemented",
     "implementation": {
@@ -770,7 +825,8 @@
     "testCandidate": "tests/stealth-detection.test.ts",
     "integrationEvidence": [
       "src/lib/rules/combat/conditionState.ts: unseenStateFor delegates to detectionFor",
-      "src/lib/rules/integration/boardMovementActions.ts: observer-specific movement outcome"
+      "src/lib/rules/integration/boardMovementActions.ts: observer-specific movement outcome",
+      "src/lib/rules/integration/specialMovementChecks.ts: source-owned activity exception preserves Hidden through its first movement until native Strike settlement"
     ]
   },
   {
@@ -2320,6 +2376,20 @@
     "integrationEvidence": [
       "src/lib/rules/integration/strikeWeaponCapability.ts: player ranged weapons matching their pinned source admit propulsive and reload traits",
       "src/lib/inventoryWeapon.ts: propulsive Strength is projected into the weapon damage bonus"
+    ]
+  },
+  {
+    "id": "reaction.ally-attack-window",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/strikeDamageWindows.ts",
+      "symbol": "finishAllyAttackResponse"
+    },
+    "testCandidate": "tests/rules-atomic-strike.regeneration-retaliation.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/retaliatoryStrike.ts: source-owned reactions distinguish actual ally attacks from damage-only receipts",
+      "src/lib/rules/integration/strikeWindows.ts: ordinary and subordinate Strike response; retains rolled paired damage through nested checkpoint",
+      "src/lib/rules/integration/primitiveSpellBinding.ts: completed single-target native spell attack outcome-gated response after damage"
     ]
   },
   {

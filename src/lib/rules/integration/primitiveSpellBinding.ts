@@ -1,3 +1,4 @@
+import {createStrikeWindows} from './strikeWindows';
 import {elementalResonanceModifiers} from './lowLevelMonsterPassives';
 import {nativePrimitiveAttackWard,type NativeAttackWardReview} from './nativePrimitiveAttackWard';
 import {attackWardIssue,attackWardTurnId} from './attackWard';
@@ -250,7 +251,22 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  // Creature leaves retain the existing eligibility dependency.
  const gate:EffectDefinition={id:'recipient',type:'recipient.eligibility',scope:'target',data:{}};
  const effects=result.definition.effects.map(e=>e.scope!=='target'?e:({...e,when:e.when?{...e.when,and:[...(e.when.and??[]),{effectId:gate.id,outcomes:['eligible']}]}:{effectId:gate.id,outcomes:['eligible']}}));
- const definition:ActionDefinition={...result.definition,...(gustingTail?{costs:result.definition.costs.map(c=>c.resource==='actions'?{...c,amount:c.amount+1}:c)}:{}),effects:[...(profile.terrainOnly?effects:[gate,...effects]),...(gustingTail?[gustingTail]:[])]};
+ // Append one generic response after an actual, completed single-target
+ // spell attack, gated on the exact native producer (including misses).
+ // Never treat a save, flat-check failure, disrupted spell or damage leaf
+ // as an attack. Multi-recipient attack programs need per-recipient timing.
+ const attackProducers=effects.filter(e=>e.type==='primitive.native-spell-attack'&&e.scope==='target');
+ const attackTail:EffectDefinition|undefined=g.defensiveWindows&&profile.maxTargets===1&&attackProducers.length===1?
+  {id:'attack-response',type:'reaction.after-attack',scope:'target',data:{},when:{effectId:attackProducers[0].id,outcomes:['criticalFailure','failure','success','criticalSuccess']}}:undefined;
+ if(attackTail){
+  const windows=createStrikeWindows(g);
+  native.effects.register({type:attackTail.type,targetScoped:true,
+   validate(_state,v){return v.action.definition.source.kind==='spell'&&v.targetId&&v.effect.id===attackTail.id&&v.effect.when?.effectId===attackProducers[0].id?[]:[{code:'attack-response-source',ruleId:v.effect.id,message:'Exact completed spell attack required'}];},
+   begin(state,v,random){return windows.afterSpellAttack(state,v.action,v.targetId!,v.occurrenceId,random);},
+   resume(state,v,continuation,decision,random){return windows.resume(state,v.action,continuation,decision,random);}
+  });
+ }
+ const definition:ActionDefinition={...result.definition,...(gustingTail?{costs:result.definition.costs.map(c=>c.resource==='actions'?{...c,amount:c.amount+1}:c)}:{}),effects:[...(profile.terrainOnly?effects:[gate,...effects]),...(attackTail?[attackTail]:[]),...(gustingTail?[gustingTail]:[])]};
  rules.registerAction(definition);
  return {effects:native.effects,mutate(state:readonly Combatant[],change:StateChange){
   switch(change.type){

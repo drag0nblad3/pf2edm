@@ -15,7 +15,7 @@ export function castTriggerIssues(reactorIn:Combatant,encounter:CombatEncounterD
  try{
   const lance=resolveSpellEntry('Divine Lance',0,'divine',1) as SpellEntry;
   const caster={id:'cast-reaction-probe',name:'Probe caster',side:'pc',x:0,y:0,zFt:0,level:reactorIn.level,actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,reactionAvailable:false,defeated:false,heroPoints:0,ac:10,speedFt:25,vision:'normal',initiative:1,
-   abilityMods:{str:0,dex:0,con:0,int:0,wis:3,cha:0},spellcasters:[{name:'Probe cleric',tradition:'divine',castingType:'spontaneous',ability:'wis',attackBonus:7,spellDC:17,slotsMax:{},slotsUsed:{},spells:[lance]}]} as unknown as Combatant;
+   saves:{fortitude:reactorIn.level+6,reflex:reactorIn.level+6,will:reactorIn.level+6},abilityMods:{str:0,dex:0,con:0,int:0,wis:3,cha:0},spellcasters:[{name:'Probe cleric',tradition:'divine',castingType:'spontaneous',ability:'wis',attackBonus:7,spellDC:17,slotsMax:{},slotsUsed:{},spells:[lance]}]} as unknown as Combatant;
   const reactor={...reactorIn,side:'enemy',x:1,y:0,zFt:0,conditions:[],heroPoints:0,currentHp:999,maxHp:999,attacksThisTurn:2,actionsRemaining:0} as Combatant;
   const option=buildCastOptions(caster).find(o=>o.usable&&(o.spell as SpellEntry).name==='Divine Lance');
   if(!option)throw Error('Probe cast unavailable');

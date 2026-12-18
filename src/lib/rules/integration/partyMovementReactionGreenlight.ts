@@ -33,7 +33,7 @@ function runNativeReactiveStrikeProbe(actorIn:Combatant,encounter:CombatEncounte
  const reactor={...actorIn,x:0,y:0,zFt:0,conditions:[],heroPoints:0,reactionAvailable:true,reserveReactiveStrike:false,attacksThisTurn:2,actionsRemaining:0} as Combatant;
  const mover={id:'movement-reaction-probe',name:'Probe mover',side:reactor.side==='enemy'?'pc':'enemy',x:footprintWidth(reactor),y:0,zFt:0,level:reactor.level,
   actionsRemaining:3,currentHp:999,maxHp:999,tempHp:0,conditions:[],weapons:[],attacksThisTurn:0,sneakAttackDice:0,
-  reactionAvailable:false,defeated:false,heroPoints:0,ac:10,speedFt:25,vision:'normal',initiative:1} as unknown as Combatant;
+  reactionAvailable:false,defeated:false,heroPoints:0,ac:10,speedFt:25,vision:'normal',initiative:1,saves:{fortitude:reactor.level+6,reflex:reactor.level+6,will:reactor.level+6}} as unknown as Combatant;
  const tileMap=new Map();
  const g={encounter,tileMap,strike:{encounter,tileMap,lightSources:[],darknessZones:[],round:1,turnOwnerId:mover.id,defensiveWindows:true,outcomeWindows:true}};
  function run(mode:'stride'|'step',accept:boolean,available:boolean){

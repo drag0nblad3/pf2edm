@@ -1,3 +1,9 @@
+import {publishedMonsterCriticalDC} from './publishedWeaponSpecialization';
+import {ownedEnemyPlacement,ruinousAcidStrike} from '../../bestiary';
+import {ownsAutomaticShield,prepareAutomaticShieldBlock} from './automaticShieldBlock';
+import {shieldRequest} from './basicCombatActions';
+import {publishedTelepathyRange} from './publishedSenseSource';
+import {findTelepathicAllies} from '../combat/enemyCombatBarks';
 import {avengingBiteWeapon,AVENGING_BITE} from './retaliatoryStrike';
 import {chooseAuthoredCharge,authoredChargeRequest} from './suddenCharge';
 import {resumeCombatAction} from './basicCombatActions';
@@ -463,6 +469,54 @@ function magicalLightDefenseIssues(actor:Combatant,ability:EnemyAbility,encounte
  }catch(e){return ['Light vulnerability probe failed: '+String(e).slice(0,120)];}
 }
 export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,encounter:CombatEncounterData):string[]|undefined{
+ if(ability.ruleSlug==='graveknight-weapon-master'&&actor.abilities?.includes(ability)){
+   const w=actor.weapons.find(w=>publishedMonsterCriticalDC(actor,w)!==undefined);
+   if(w){
+    const a={...actor,x:1,y:1,zFt:0,conditions:[],actionsRemaining:3,attacksThisTurn:0};
+    const t={...probeTarget(a,2,false),ac:1,saves:{fortitude:-20,reflex:0,will:0}};
+    const g=arena(encounter);g.strike.turnOwnerId=a.id;g.strike.defensiveWindows=false;g.strike.outcomeWindows=false;
+    try{
+     const hit=dispatchCombatAction(initialCombatantSnapshot([a,t]),strikeRequest('weapon-master:probe',a.id,t.id,w.id),0,g,{next:()=>0.5});
+     if(hit.route.route!=='resolver'||hit.route.result.status!=='completed'||!hit.snapshot.state[1].conditions.some(c=>c.name==='Prone')||
+       !hit.snapshot.receipts.at(-1)?.events.some(e=>e.actionId==='critical-specialization'&&e.type==='check.after'&&e.data.dc===publishedMonsterCriticalDC(actor,w)))return ['Native weapon critical specialization probe failed'];
+     return [];
+    }catch(e){return ['Weapon Master probe: '+String(e)];}
+   }
+ }
+ if(ability.ruleSlug==='graveknight-ruinous-weapons'&&actor.abilities?.includes(ability)){
+   const placed=ownedEnemyPlacement(actor,encounter);
+   if(placed?.compendiumId&&placed.abilities.some(a=>a.ruleSlug===ability.ruleSlug&&a.description===ability.description)){
+    const weapons=actor.weapons.filter(w=>ruinousAcidStrike(placed.compendiumId,w.id));
+    if(weapons.length===2&&weapons.every(w=>w.damageDice===2&&w.damageComponents?.some(p=>p.type==='acid'&&p.formula==='1d6')&&!strikeGreenlightIssues(actor,w.id,encounter).length))
+     return ['Native printed striking dice, magical accuracy and separate acid damage verified; corrosive critical shield damage supported; worn armor durability remains unsupported'];
+   }
+ }
+ if(ability.ruleSlug==='graveknight-graveknights-shield'&&actor.abilities?.includes(ability)&&ownsAutomaticShield(actor,{encounter})){
+   const a={...actor,x:2,y:2,zFt:0,conditions:[],actionsRemaining:3};
+   const g=arena(encounter);g.strike.turnOwnerId=a.id;
+   try{
+    const raise=dispatchCombatAction(initialCombatantSnapshot([a]),shieldRequest('shield:probe',a.id),0,g,maxRandom);
+    if(raise.route.route!=='resolver'||raise.route.result.status!=='completed'||raise.snapshot.state[0].actionsRemaining!==2)return ['Native Raise Shield probe failed'];
+    const after=raise.snapshot.state[0],attacker={...probeTarget(a,1,false),y:2};
+    const input={targetId:a.id,damageType:'slashing',rawDamage:20,extra:{attackerId:attacker.id,strike:true,physicalAttack:true}};
+    const first=prepareAutomaticShieldBlock([after,attacker],input,g.strike);
+    if(!first.applied||first.state[0].shield?.currentHp!==after.shield!.currentHp-12||first.state[0].reactionAvailable!==after.reactionAvailable||
+       first.input.extra?.blockHardness!==8||prepareAutomaticShieldBlock(first.state,input,g.strike).applied)return ['Automatic physical Shield Block probe failed'];
+    return ['Native Raise Shield and automatic physical Strike Shield Block verified; spell-attack and post-encounter shield rejuvenation not modeled'];
+   }catch(e){return ['Native shield probe: '+String(e)];}
+ }
+ if(ability.ruleSlug==='telepathy'&&actor.abilities?.includes(ability)){
+   const range=publishedTelepathyRange(actor);
+   if(range){
+     const source={...actor,x:1,y:1,zFt:0,conditions:[]};
+     const ally={...probeTarget(source,2,false),id:'telepathy-probe',side:source.side,x:2,y:1,zFt:0,
+       languages:source.languages,conditions:[{name:'Deafened' as const}]};
+     const matched=findTelepathicAllies(source,[source,ally],new Map());
+     if(matched.length!==1||findTelepathicAllies(source,[source,{...ally,x:range/5+3}],new Map()).length||
+       findTelepathicAllies(source,[source,{...ally,languages:[]}],new Map()).length)return ['Native telepathy coordination probe failed'];
+     return ['Native tactical communication verified; general noncombat dialogue not modeled'];
+   }
+ }
  const modifier=enemyModifierGreenlightIssues(actor,ability,encounter);
  if(modifier!==undefined)return modifier;
  const ephemeral=enemyEphemeralAbilityFamily(actor,ability);
@@ -510,7 +564,7 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
     const result=resumeCombatAction(miss,{id:'accept-bite',transactionId:p.request.id,windowId:p.windowId,choiceId:choice.id},miss.revision,g,maxRandom);
     const after=result.snapshot.state[0],hit=result.snapshot.state[2];
     if(result.route.route!=='resolver'||result.route.result.status!=='completed'||after.reactionAvailable||after.actionsRemaining!==0||after.attacksThisTurn!==2||hit.currentHp>=attacker.currentHp)return ['Native Avenging Bite reaction did not settle'];
-    return ['Ordinary root Strike reaction verified; other attack activities and spell attack trigger routes remain unsupported'];
+    return ['Ordinary root Strike reaction verified; paired/sequential Strikes and completed single-target native spell attacks regression-covered; reaction attacks, splash and unsupported attack routes remain'];
    }catch(e){return ['Native Avenging Bite probe: '+String(e)];}
  }
  const teleport=innateTeleportGreenlightIssues(actor,ability,encounter);

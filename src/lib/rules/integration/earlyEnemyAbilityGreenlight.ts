@@ -370,7 +370,12 @@ export function earlyOrdinaryAbilityIssues(actor:Combatant,ability:EnemyAbility,
    if(!selection)return ['No legal native Astral Pounce candidate'];
    const r=dispatchCombatAction(start,astralPounceRequest('pounce:probe',selection),0,g,maxRandom);
    if(r.route.route!=='resolver'||r.route.result.status!=='completed'||r.snapshot.state[0].actionsRemaining!==1||r.snapshot.state[0].attacksThisTurn!==1||r.snapshot.state[1].currentHp>=target.currentHp)return ['Native Astral Pounce move/Strike/move did not settle'];
-   return ['Ordinary move/Strike/move verified; hidden-start retention not supported'];
+   const hidden:Combatant={...a,conditions:[{name:'Hidden',vsId:target.id}]};
+   const hiddenStart=initialCombatantSnapshot([hidden,target]);
+   const hiddenResult=dispatchCombatAction(hiddenStart,astralPounceRequest('pounce:hidden-probe',selection),0,g,maxRandom);
+   const ac=(result:typeof r)=>Number(result.snapshot.receipts.at(-1)?.changes.find(c=>c.type==='strike.check')?.data.ac);
+   if(hiddenResult.route.route!=='resolver'||hiddenResult.route.result.status!=='completed'||hiddenResult.snapshot.state[0].actionsRemaining!==1||hiddenResult.snapshot.state[0].attacksThisTurn!==1||hiddenResult.snapshot.state[0].conditions.some(c=>c.name==='Hidden')||ac(hiddenResult)!==ac(r)-2)return ['Hidden-start retention through Strike did not settle'];
+   return [];
   }
   const weapon=a.weapons.find(w=>key==='loathsome-bite'?ownedStrikeSaveRider(a,w)?.name===ability.name:w.id==='x47iDfIE9albveGl');
   if(!weapon)return ['Exact carrying Strike unavailable'];

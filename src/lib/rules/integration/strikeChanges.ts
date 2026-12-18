@@ -1,3 +1,5 @@
+import {corrosiveShieldResult,ownsRuinousCorrosive} from './propertyRuneRiders';
+import {prepareAutomaticShieldBlock} from './automaticShieldBlock';
 import {strikeDamageInput} from './strikeDamageInput';
 import {payResilientChassis} from './ancestryDamageReactions';
 import {SPEAKERS_PRIVILEGE,applySpeakerPrivilegeChange} from './speakerPrivilege';
@@ -269,6 +271,12 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
  if(change.type==='strike.shield'){
    const t=state.find(c=>c.id===change.entityId),hp=Number(d.hp);
    if(!t?.shield||!Number.isSafeInteger(hp)||hp<0||hp>t.shield.currentHp)throw Error('Invalid shield delta');
+   if(change.id.endsWith(':corrosive:shield')||d.dice!==undefined){
+     const attacker=state.find(c=>c.id===d.attackerId),weapon=attacker?.weapons.find(w=>w.id===d.weaponId);
+     if(!attacker||!weapon||!ownsRuinousCorrosive(attacker,weapon)||!Array.isArray(d.dice)||t.shieldHeld===false)throw Error('Invalid corrosive shield source');
+     const result=corrosiveShieldResult(t,d.dice as number[]);
+     if(hp!==result.hp||d.broken!==result.broken)throw Error('Invalid corrosive shield durability result');
+   }
    return state.map(c=>c.id===t.id?{...c,shield:{...t.shield!,currentHp:hp}}:c);
  }
  if(change.type==='strike.assessment'){
@@ -296,7 +304,9 @@ function applyStrikeChangeUnchecked(state:readonly Combatant[],change:StateChang
    const input=strikeDamageInput({targetId:change.entityId,damageType:String(d.damageType),critical:d.critical===true,
      aquaticResistance:d.aquaticResistance===true,lifelinkOwnerId:typeof d.lifelinkOwnerId==='string'?d.lifelinkOwnerId:undefined,packets:d.packets as unknown as DamagePacket[],persistent:d.persistent as unknown as DamageComponent[],attackerId:String(d.attackerId),turnOwnerId:String(d.turnOwnerId),criticalAttack:d.criticalAttack===true,nonlethal:d.nonlethal===true,orcFerocity:d.orcFerocity===true,boneArmor:d.boneArmor as unknown as BoneArmorPlan|undefined,damageSource:d.damageSource as unknown as DamageSourceContext|undefined,blockHardness:typeof d.blockHardness==='number'?d.blockHardness:undefined,magicShieldHardness:typeof d.magicShieldHardness==='number'?d.magicShieldHardness:undefined,phaseFamiliarResistance:typeof d.phaseFamiliarResistance==='number'?d.phaseFamiliarResistance:undefined,sacrifice:d.sacrifice as unknown as {casterId:string;amount:number}|undefined},geometry?.nowSeconds,geometry?.tileMap);
    if(input.rawDamage!==Number(d.amount))throw Error('Strike damage receipt amount differs from its packets');
-   const result=applyCombatDamage([...state],input,
+   const interception=prepareAutomaticShieldBlock(state,input,geometry);
+   if((d.automaticShieldBlock===true)!==interception.applied)throw Error('Automatic Shield Block receipt authority mismatch');
+   const result=applyCombatDamage(interception.state,interception.input,
      String(d.turnOwnerId),sides=>{const n=tape.shift();if(n===undefined||n<1||n>sides)throw Error('Invalid recovery die');return n;},authority);
    if(tape.length)throw Error('Unused recovery die');
    let settled=result.state;
