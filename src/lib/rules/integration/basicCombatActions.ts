@@ -20,7 +20,7 @@ export {battleMedicineRequest} from './nativeBattleMedicine';
 import {projectBattlefieldTiles} from './battlefieldObjects';
 import {PICKUP_PHYSICAL,projectExpendedPhysicalCopies} from './physicalGroundInventory';
 import {pairedActionId, type PairedActivityId} from './pairedActivities';
-import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE } from './atomicStrike';
+import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, SLEEK_REPOSITION, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE } from './atomicStrike';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER} from './swashbucklerFinishers';
 import type { RandomSource, ReactionDecision } from '../core/contracts';
 import {LONG_JUMP} from './runUpJump';
@@ -102,8 +102,8 @@ export function unitedAssaultRequest(id:string,actorId:string,targetId:string,we
 export function combatAssessmentRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:COMBAT_ASSESSMENT,targetIds:[targetId],choices:{weaponId}};
 }
-export function fighterManeuverStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string,mode:'brutish'|'dragging'):ActionRequest{
- return {id,actorId,actionId:mode==='brutish'?BRUTISH_SHOVE:DRAGGING_STRIKE,targetIds:[targetId],choices:{weaponId}};
+export function fighterManeuverStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string,mode:'brutish'|'dragging'|'sleek',pressMove?:{feet?:number;follow?:boolean;square?:{x:number;y:number}}):ActionRequest{
+ return {id,actorId,actionId:mode==='brutish'?BRUTISH_SHOVE:mode==='sleek'?SLEEK_REPOSITION:DRAGGING_STRIKE,targetIds:[targetId],choices:{weaponId,...(pressMove?{pressMove}:{})}};
 }
 export function combatGrabRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:COMBAT_GRAB,targetIds:[targetId],choices:{weaponId}};

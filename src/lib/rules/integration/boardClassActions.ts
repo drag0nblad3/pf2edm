@@ -43,6 +43,8 @@ import {heldMeleePair,heldSlicePair} from './pairedHandOwnership';
 import {pairedActivityIssues,type PairedActivityId} from './pairedActivities';
 import {extravagantParryRequest} from './basicCombatRegistry';
 import {finisherRequest} from './basicCombatActions';
+import {sleekRepositionAvailable} from './strikeFeatEligibility';
+import {defaultSleekSquare} from './strikePressMovement';
 import {CONFIDENT_FINISHER,UNBALANCING_FINISHER,RETREATING_FINISHER,defaultRetreatStep} from './swashbucklerFinishers';
 import {pairedActivityRequest,duelingParryRequest,twinParryRequest,exactingStrikeRequest,fighterShieldGripRequest,devotedGuardianRequest,unitedAssaultRequest,combatAssessmentRequest,fighterManeuverStrikeRequest,combatGrabRequest,assistingShotRequest,viciousSwingRequest,intimidatingStrikeRequest,snaggingStrikeRequest,lungeStrikeRequest,pointBlankStanceRequest,huntersAimRequest,goblinSongRequest,catfolkDanceRequest,graspingReachRequest,scamperRequest} from './basicCombatActions';
 import {bonMotRequest,fascinatingPerformanceRequest,dirtyTrickRequest,noCauseForAlarmRequest,noCauseForAlarmTargets} from './socialSkillActions';
@@ -370,6 +372,14 @@ export function createBoardClassActions({ activeCombatant, blastChoice, tryNativ
        const weapon=target&&activeCombatant.weapons.find(w=>!w.isRanged&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
        if(target&&weapon&&canPay(activeCombatant,1))
          dispatchBoardTransaction(combatAssessmentRequest('board:assessment:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id),boardStrikeGeometry());
+       return;
+     }
+     if(key==='sleek_reposition'){
+       const weapon=target&&activeCombatant.weapons.find(w=>sleekRepositionAvailable(activeCombatant,w)&&validateStrike(activeCombatant,target,w,combatants,tileMap,1,false).allowed);
+       if(target&&weapon&&canPay(activeCombatant,1)){
+         const square=defaultSleekSquare(combatants,activeCombatant,target,weapon.id,boardStrikeGeometry());
+         dispatchBoardTransaction(fighterManeuverStrikeRequest('board:fighter-maneuver:'+(++pilotSequence.current),activeCombatant.id,target.id,weapon.id,'sleek',square&&{square}),boardStrikeGeometry());
+       }
        return;
      }
      if(key==='brutish_shove'||key==='dragging_strike'){
