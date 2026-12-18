@@ -2473,6 +2473,20 @@
     ]
   },
   {
+    "id": "strike.finisher-variant",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/swashbucklerFinishers.ts",
+      "symbol": "finisherIssue"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/atomicStrike.ts: finisher Strike variants (panache + Precise Strike weapon), Precise Strike dice, Confident Finisher half-dice failure damage beside Certain Stratagem, panache spent and attack lock",
+      "src/lib/rules/integration/strikeDamageWindows.ts: post-damage finisher aftermath (Unbalancing off-guard, Finishing Follow-Through panache); You're Next also follows finisher kills",
+      "src/lib/rules/integration/boardClassActions.ts: board finisher buttons dispatch native requests instead of the legacy board Strike"
+    ]
+  },
+  {
     "id": "defense.limited-target-effect-immunity",
     "stage": "integrated",
     "implementation": {

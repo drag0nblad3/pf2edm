@@ -76,6 +76,7 @@ export interface ImportedFeat {
     | 'dueling_parry'
     | 'twin_parry'
     | 'extravagant_parry'
+    | 'unbalancing_finisher'
     | 'vicious_swing'
     | 'double_slice'
     | 'twin_feint'

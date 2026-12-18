@@ -21,6 +21,7 @@ import {projectBattlefieldTiles} from './battlefieldObjects';
 import {PICKUP_PHYSICAL,projectExpendedPhysicalCopies} from './physicalGroundInventory';
 import {pairedActionId, type PairedActivityId} from './pairedActivities';
 import { STRIKE, EXACTING_STRIKE, HUNTERS_AIM, UNITED_ASSAULT, COMBAT_ASSESSMENT, BRUTISH_SHOVE, DRAGGING_STRIKE, COMBAT_GRAB, ASSISTING_SHOT, VICIOUS_SWING, INTIMIDATING_STRIKE, SNAGGING_STRIKE, LUNGE_STRIKE } from './atomicStrike';
+import {CONFIDENT_FINISHER,UNBALANCING_FINISHER} from './swashbucklerFinishers';
 import type { RandomSource, ReactionDecision } from '../core/contracts';
 import {LONG_JUMP} from './runUpJump';
 import { type GroundGeometry, type GroundMoveMode, type BoardMoveMode } from './groundMovement';
@@ -121,6 +122,9 @@ export function intimidatingStrikeRequest(id:string,actorId:string,targetId:stri
 }
 export function lungeStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:LUNGE_STRIKE,targetIds:[targetId],choices:{weaponId}};
+}
+export function finisherRequest(id:string,actorId:string,actionId:typeof CONFIDENT_FINISHER|typeof UNBALANCING_FINISHER,targetId:string,weaponId:string):ActionRequest{
+ return {id,actorId,actionId,targetIds:[targetId],choices:{weaponId}};
 }
 export function snaggingStrikeRequest(id:string,actorId:string,targetId:string,weaponId:string):ActionRequest{
  return {id,actorId,actionId:SNAGGING_STRIKE,targetIds:[targetId],choices:{weaponId}};

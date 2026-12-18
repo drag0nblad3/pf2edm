@@ -89,3 +89,63 @@ import {geometry as heroTurn} from './rules-atomic-strike.core-reactions-checkpo
  assert.ok(!unparried.snapshot.state.find(c=>c.id==='hero')!.conditions.some(c=>c.name==='Panache'),'no parry, no panache');
 }
 console.log('Extravagant Parry: parry action and AC, requirement lapse, panache when a Strike misses');
+
+// Finishers as native Strikes: Confident Finisher (half precision dice on a
+// failure), Unbalancing Finisher (off-guard after damage), Finishing
+// Follow-Through (panache back on a kill), panache spent and attack lock.
+import {finisherRequest,strikeRequest as plainStrike} from '../src/lib/rules/integration/basicCombatActions';
+import {CONFIDENT_FINISHER,UNBALANCING_FINISHER} from '../src/lib/rules/integration/swashbucklerFinishers';
+import {enemy} from './rules-atomic-strike.core-reactions-checkpoints.cases';
+{
+ const rapier={id:'rapier',name:'Rapier',attackBonus:7,damageDice:1,damageDie:6,damageBonus:2,damageType:'piercing',isRanged:false,reachFt:5,reload:0,traits:['Deadly d8','Disarm','Finesse'],propertyRunes:[],handsRequired:1} as unknown as Combatant['weapons'][number];
+ const club={...rapier,id:'club',name:'Club',traits:[]} as Combatant['weapons'][number];
+ const swash={...hero,className:'Swashbuckler',weapons:[rapier,club],heldWeaponHands:{rapier:1},conditions:[{name:'Panache'}],feats:[classifyImportedFeat('Unbalancing Finisher','Class',2),classifyImportedFeat('Finishing Follow-Through','Class',2)],level:2} as Combatant;
+ const foe={...enemy,currentHp:100,maxHp:100,ac:15} as Combatant;
+ const run=(actor:Combatant,target:Combatant,actionId:typeof CONFIDENT_FINISHER|typeof UNBALANCING_FINISHER,seed:number,weaponId='rapier')=>{
+  const r=dispatchCombatAction(initialCombatantSnapshot([actor,target]),finisherRequest('fin-'+actionId+seed,'hero',actionId,'enemy',weaponId),0,heroTurn,new SeededRandom(seed));
+  const events=r.snapshot.receipts.at(-1)?.events??[];
+  const degree=events.find(e=>e.type==='check.after'&&e.data.kind==='attack')?.data.degree;
+  const damage=events.find(e=>e.type==='damage.before');
+  return {r,degree,damage,hero:r.snapshot.state[0],foe:r.snapshot.state[1]};
+ };
+ const find=(want:string,actor:Combatant,target:Combatant,actionId:typeof CONFIDENT_FINISHER|typeof UNBALANCING_FINISHER)=>{
+  for(let seed=1;seed<400;seed++){const x=run(actor,target,actionId,seed);if(x.degree===want)return x;}
+  throw Error('No '+want+' roll');
+ };
+ const hit=find('success',swash,foe,CONFIDENT_FINISHER);
+ const packets=hit.damage!.data.packets as unknown as {amount:number;precision?:number}[];
+ assert.ok(packets[0].precision!>=2&&packets[0].precision!<=12,'2d6 precision on a finisher, not the flat +2');
+ assert.equal(hit.hero.finisherUsed,true);
+ assert.ok(!hit.hero.conditions.some(c=>c.name==='Panache'),'panache spent');
+ assert.equal(hit.hero.actionsRemaining,2);
+ const locked=dispatchCombatAction(hit.r.snapshot,plainStrike('after-finisher','hero','enemy','rapier'),hit.r.snapshot.revision,heroTurn,new SeededRandom(3));
+ assert.notEqual(locked.route.route==='resolver'&&locked.route.result.status,'completed','no attack actions after a finisher');
+ const miss=find('failure',swash,foe,CONFIDENT_FINISHER);
+ const half=miss.damage!.data.packets as unknown as {amount:number;precision?:number;type:string}[];
+ assert.ok(half[0].amount>=1&&half[0].amount<=6&&half[0].precision===half[0].amount&&half[0].type==='piercing','failure: half of 2d6 as precision weapon damage');
+ assert.equal(miss.foe.currentHp,100-half[0].amount);
+ const fumble=find('criticalFailure',swash,{...foe,ac:40} as Combatant,CONFIDENT_FINISHER);
+ assert.equal(fumble.damage,undefined,'no failure effect on a critical failure');
+ assert.equal(fumble.hero.finisherUsed,true);
+ // Requirements: panache and a Precise Strike weapon.
+ const noPanache=run({...swash,conditions:[]} as Combatant,foe,CONFIDENT_FINISHER,5);
+ assert.ok(!(noPanache.r.route.route==='resolver'&&noPanache.r.route.result.status==='completed'));
+ const wrongWeapon=run({...swash,heldWeaponHands:{club:1}} as Combatant,foe,CONFIDENT_FINISHER,5,'club');
+ assert.ok(!(wrongWeapon.r.route.route==='resolver'&&wrongWeapon.r.route.result.status==='completed'),'needs an agile or finesse weapon');
+ // Unbalancing Finisher: hit and deal damage -> off-guard to the end of your next turn.
+ const unbalanced=find('success',swash,foe,UNBALANCING_FINISHER);
+ const off=unbalanced.foe.conditions.find(c=>c.name==='Off-Guard');
+ assert.deepEqual(off&&[off.durationRounds,off.expiresAt,off.expiresOnId],[2,'end','hero']);
+ const unbalancedMiss=find('failure',swash,foe,UNBALANCING_FINISHER);
+ assert.ok(!unbalancedMiss.foe.conditions.some(c=>c.name==='Off-Guard'));
+ assert.equal(unbalancedMiss.damage,undefined,'Unbalancing Finisher has no failure damage');
+ const noFeat=run({...swash,feats:[]} as Combatant,foe,UNBALANCING_FINISHER,5);
+ assert.ok(!(noFeat.r.route.route==='resolver'&&noFeat.r.route.result.status==='completed'));
+ // Finishing Follow-Through: a finisher kill restores panache.
+ const kill=find('success',swash,{...foe,currentHp:1} as Combatant,CONFIDENT_FINISHER);
+ assert.equal(kill.foe.currentHp,0);
+ assert.ok(kill.hero.conditions.some(c=>c.name==='Panache'&&c.durationRounds===undefined),'panache regained');
+ const killNoFeat=find('success',{...swash,feats:[]} as Combatant,{...foe,currentHp:1} as Combatant,CONFIDENT_FINISHER);
+ assert.ok(!killNoFeat.hero.conditions.some(c=>c.name==='Panache'));
+}
+console.log('Swashbuckler finishers: Confident (precision dice, half on failure), Unbalancing off-guard, Finishing Follow-Through, panache spent, attack lock');
