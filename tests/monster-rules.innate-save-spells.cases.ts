@@ -380,3 +380,50 @@ import {criticalSpecializationActive} from '../src/lib/rules/integration/critica
  assert.equal(heldItemVulnerability({...demon,monsterSaveRoot:undefined},[demon,holder],{kind:'attack',attackerId:holder.id}),undefined);
  console.log('Abrikandilu source-owned held mirror: native paid missed Strike and spell attack, stowed/spoof rejection, adjacent end-turn damage, distance and visible paid Interact Will penalty passed.');
 }
+
+import {resolvePublishedObjectStrikeActivity} from '../src/lib/rules/integration/publishedObjectStrikeActivity';
+import {resolveObjectDamage} from '../src/lib/rules/resolution/objectDurability';
+{
+ // Actual campaign creature, not a fabricated claw weapon. The object
+ // facts are a mechanical fixture; scene/inventory binding is separate.
+ const wrecker={...actor,actionsRemaining:3,attacksThisTurn:2,conditions:[]};
+ const object={id:'wreck-fixture',sourceId:'fixture:durable-object',kind:'unattended' as const,ac:20,distanceFt:5,lineOfEffect:true,criticalImmune:true,precisionImmune:true};
+ const result=resolvePublishedObjectStrikeActivity(wrecker,enc,object,s=>s===20?10:4);
+ assert.ok(result);
+ assert.equal(result.actor.actionsRemaining,2);
+ assert.equal(result.actor.attacksThisTurn,2);
+ assert.deepEqual(result.strikes.map(s=>s.check.degree),['success','success']);
+ assert.equal(result.amount,24);
+ const damaged=resolveObjectDamage({hp:30,maxHp:30,hardness:5,brokenThreshold:15},result.amount);
+ assert.equal(damaged.hpLost,19);
+ assert.equal(damaged.object.hp,11);
+ let checks=0;
+ const partial=resolvePublishedObjectStrikeActivity(wrecker,enc,object,s=>s===20?++checks===1?1:10:4)!;
+ assert.equal(partial.amount,12);
+ assert.equal(resolvePublishedObjectStrikeActivity(wrecker,enc,{...object,kind:'held'},()=>{throw Error('Invalid held target rolled');}),undefined);
+ console.log('Wreck object attack primitive: independent checks, one action, exempt MAP, combined Hardness passed.');
+}
+
+import {objectStrikeActivityRequest} from '../src/lib/rules/integration/battlefieldObjectStrike';
+import {projectBattlefieldTiles} from '../src/lib/rules/integration/battlefieldObjects';
+{
+ const demon={...actor,x:11,y:18,zFt:0,actionsRemaining:3,attacksThisTurn:2,conditions:[]};
+ const tiles=buildTileMap(enc.terrainTiles),geometry={...g,encounter:enc,tileMap:tiles,turnOwnerId:demon.id,defensiveWindows:false,outcomeWindows:false};
+ const ground={encounter:enc,tileMap:tiles,strike:geometry};
+ const start=initialCombatantSnapshot([demon]);
+ const first=dispatchCombatAction(start,objectStrikeActivityRequest('wreck-barricade',demon.id,11,19),0,ground,{next:()=>.25});
+ assert.ok(first.route.route==='resolver'&&first.route.result.status==='completed',JSON.stringify(first.route));
+ assert.equal(first.snapshot.state[0].actionsRemaining,2);
+ assert.equal(first.snapshot.state[0].attacksThisTurn,2);
+ const damaged=projectBattlefieldTiles(enc,first.snapshot.receipts,first.snapshot.state);
+ assert.equal(damaged.get('11,19')?.durableObject?.hp,9);
+ assert.equal(damaged.get('12,19')?.durableObject?.hp,20);
+ const second=dispatchCombatAction(first.snapshot,objectStrikeActivityRequest('wreck-barricade-2',demon.id,11,19),first.snapshot.revision,ground,{next:()=>.999});
+ assert.ok(second.route.route==='resolver'&&second.route.result.status==='completed',JSON.stringify(second.route));
+ const destroyed=projectBattlefieldTiles(enc,second.snapshot.receipts,second.snapshot.state);
+ assert.equal(destroyed.get('11,19')?.terrain,'open');
+ assert.equal(destroyed.get('11,19')?.durableObject,undefined);
+ const repeat=dispatchCombatAction(second.snapshot,objectStrikeActivityRequest('wreck-barricade-3',demon.id,11,19),second.snapshot.revision,ground,{next:()=>{throw Error('Destroyed object rolled');}});
+ assert.equal(repeat.snapshot.revision,second.snapshot.revision);
+ console.log('Actual Wreck resolver: persistent barricade durability, destruction, and replay passed.');
+}

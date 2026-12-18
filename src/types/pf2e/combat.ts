@@ -316,6 +316,8 @@ export interface GridTile {
   movementTerrainCause?: 'mud' | 'quicksand';
   /** Explicit single-square liftable battlefield object; never inferred from a label. */
   objectKind?: 'crate' | 'ladder';
+  /** Explicit targetable unattended cover; HP is projected from committed battlefield receipts. */
+  durableObject?: {sourceId:string;ac:number;hp:number;maxHp:number;hardness:number;brokenThreshold:number};
   /** Runtime terrain overlay; replay restores the previous floor, not arbitrary open ground. */
   clearableDebris?: {terrain:'open'|'difficult';label?:string;spriteId?:import('../../data/battleMapSpriteAtlas').BattleMapSpriteId};
   elevationFt?: number; // Multiples of 2.5 ft (e.g., -5, -2.5, 0, 2.5, 5, 7.5, 10)
