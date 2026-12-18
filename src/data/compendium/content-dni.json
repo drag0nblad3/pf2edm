@@ -2240,6 +2240,26 @@
       "status": "DNI",
       "reason": "open-ended-information",
       "note": "Answers questions or reveals arbitrary facts, futures or histories that the campaign does not encode."
+    },
+    {
+      "id": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI#4cx1d9efogHuWe26",
+      "root": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI",
+      "ability": "Wreck",
+      "name": "Abrikandilu: Wreck",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "User-directed removal from playable Abrikandilu; keep pinned source, encounter level/XP, generic object mechanics and ordinary attacks. Distinct Thaumaturge mirror implement unaffected.",
+      "disposition": "remove"
+    },
+    {
+      "id": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI#983mBG3qwmzQKGS2",
+      "root": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI",
+      "ability": "Hatred of Mirrors",
+      "name": "Abrikandilu: Hatred of Mirrors",
+      "status": "DNI",
+      "reason": "campaign-suitability",
+      "note": "User-directed removal from playable Abrikandilu; keep pinned source, encounter level/XP, generic object mechanics and ordinary attacks. Distinct Thaumaturge mirror implement unaffected.",
+      "disposition": "remove"
     }
   ]
 }

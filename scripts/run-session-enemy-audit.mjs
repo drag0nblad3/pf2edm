@@ -203,7 +203,8 @@ const {sessions,allSessionNumbers,creatures,saves,parties,partyProjectionFailure
    if(item.parentId===null&&item.type==='npc'&&used.has(item.id))archiveRoots.push(item);
   }
  }
- const report=auditSessionEnemies(sessions,creatures,saves.records,archiveRoots);
+ const contentDni=JSON.parse(readFileSync(join(root,'src/data/compendium/content-dni.json'),'utf8'));
+ const report=auditSessionEnemies(sessions,creatures,saves.records,archiveRoots,contentDni.entries);
  report.revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
  const expectedSessions=fullMode?allSessionNumbers:Array.from({length:lastSession+(openingMode?1:0)},(_,i)=>i+(openingMode?0:1));
  if(report.sessionNumbers.length!==expectedSessions.length||!expectedSessions.every(n=>report.sessionNumbers.includes(n)))throw Error('Incomplete requested campaign enemy scope');
@@ -226,7 +227,6 @@ const {sessions,allSessionNumbers,creatures,saves,parties,partyProjectionFailure
   if(integrability.archiveRevision!==manifest.revision)throw Error('Integrability scan archive revision mismatch');
   const archiveById=new Map(archiveRoots.map(r=>[r.id,r]));
   const enemyTurns=rawEnemyTurns.map(({authored,actor,...r})=>({...r,statblock:statblockIssues(authored,actor,authored.compendiumId?(archiveById.has(authored.compendiumId)?archiveStatistics(archiveById.get(authored.compendiumId)):undefined):undefined)}));
-  const contentDni=JSON.parse(readFileSync(join(root,'src/data/compendium/content-dni.json'),'utf8'));
   if(contentDni.archiveRevision!==manifest.revision)throw Error('DNI catalog archive revision mismatch; review identities before refreshing');
   const census=buildCampaignCensus({sessions,parties,playerReport,enemyAudit:report,revision,archiveSources,enemyStrikes,enemyAbilities,enemyTurns,enemyArchive:archiveById,integrability,contentDni,hazardProbes,sceneProbes:openingSceneProbes});
   if(openingMode){

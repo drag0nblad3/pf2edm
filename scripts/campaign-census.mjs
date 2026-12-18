@@ -303,7 +303,7 @@ export function buildCampaignCensus({sessions, parties, playerReport, enemyAudit
         const enemyBlockers=[...turnBlockers,...unresolved.map(q=>'enemy:'+q.domain+':'+q.status)];
         add(where,'enemy','statblock',enemy.name,enemy.compendiumId,!enemyBlockers.length&&turn?'automated':scoped?'partial':'manual',
           enemyBlockers.length||!turn?['whole-enemy-verification-required',...enemyBlockers]:[],
-          {conditionalFlag:enemy.conditionalFlag??null,template:enc.creatureTemplates?.[enemy.id]??enemy.appliedTemplate??null,requirements:unresolved});
+          {conditionalFlag:enemy.conditionalFlag??null,template:enc.creatureTemplates?.[enemy.id]??enemy.appliedTemplate??null,requirements:unresolved,...(root.removedDniAbilities?.length?{removedDniAbilities:root.removedDniAbilities}:{})});
         for (const [i,w] of arr(enemy.weapons).entries()) {
           // Default-on: a placed Strike whose weapon passes every static native
           // gate runs through the native resolver in an ordinary context.

@@ -747,16 +747,16 @@
   },
   {
     "id": "attack.object-strike-series",
-    "stage": "integrated",
+    "stage": "implemented",
     "implementation": {"path":"src/lib/rules/integration/objectStrike.ts","symbol":"resolveObjectStrikeSeries"},
-    "integrationEvidence":["src/lib/rules/integration/publishedObjectStrikeActivity.ts: source-owned object activity binding","src/lib/rules/integration/battlefieldObjectStrike.ts: native paid action, authored durability, committed receipt terrain projection; held-object inventory durability remains pending"],
+    "integrationEvidence":["src/lib/rules/integration/publishedObjectStrikeActivity.ts: source-owned object activity binding","src/lib/rules/integration/battlefieldObjectStrike.ts: native paid action, authored durability, committed receipt terrain projection; source Wreck DNI; historical receipt projection retained"],
     "testCandidate":"tests/monster-rules.innate-save-spells.cases.ts"
   },
   {
     "id": "damage.held-item-vulnerability",
-    "stage": "integrated",
+    "stage": "implemented",
     "implementation": {"path":"src/lib/rules/integration/heldItemVulnerability.ts","symbol":"heldItemVulnerability"},
-    "integrationEvidence":["src/lib/combatCarriedItems.ts: verified published inventory identity","src/lib/rules/integration/atomicStrike.ts: damage after resolved attack check","src/lib/rules/integration/primitiveSpellBinding.ts: completed native spell attack outcome tail","src/lib/rules/integration/nativeTurnBoundary.ts: adjacent held-item damage at turn end","src/lib/rules/integration/basicCombatState.ts: paid equipment Interact provokes visible source-owned Will defense penalty"],
+    "integrationEvidence":["src/lib/combatCarriedItems.ts: verified published inventory identity; Hatred of Mirrors DNI; no active source","src/lib/rules/integration/atomicStrike.ts: damage after resolved attack check","src/lib/rules/integration/primitiveSpellBinding.ts: completed native spell attack outcome tail","src/lib/rules/integration/nativeTurnBoundary.ts: adjacent held-item damage at turn end","src/lib/rules/integration/basicCombatState.ts: paid equipment Interact provokes visible source-owned Will defense penalty"],
     "testCandidate":"tests/monster-rules.innate-save-spells.cases.ts"
   },
   {

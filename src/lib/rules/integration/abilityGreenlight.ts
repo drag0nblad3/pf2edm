@@ -1,5 +1,3 @@
-import {bindPublishedObjectStrikeActivity} from './publishedObjectStrikeActivity';
-import {heldItemVulnerability} from './heldItemVulnerability';
 import {burrowRequest,undergroundFastHealing} from './burrowMovement';
 import {projectConditionRecurringHealing} from './conditionRecurringHealing';
 import {publishedSwallowWhole} from './publishedSwallowWhole';
@@ -512,11 +510,6 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
        first.input.extra?.blockHardness!==8||prepareAutomaticShieldBlock(first.state,input,g.strike).applied)return ['Automatic physical Shield Block probe failed'];
     return ['Native Raise Shield and automatic physical Strike and single-target spell-attack Shield Block verified; post-encounter shield rejuvenation not modeled'];
    }catch(e){return ['Native shield probe: '+String(e)];}
- }
- if(ability.name==='Wreck'&&bindPublishedObjectStrikeActivity(actor,encounter))return ['Native unattended durable-object Strikes and combined Hardness wired; held mirror inventory durability remains unsupported'];
- if(ability.name==='Hatred of Mirrors'){
-  const holder={...probeTarget(actor,2,false),carriedItems:[{id:'probe-mirror',name:'Mirror',equipmentSourceId:'equipment:6cyw0yK91cNsbvSK',hands:1 as const,drawAllowed:true}],heldItemHands:{'probe-mirror':1}};
-  if(heldItemVulnerability(actor,[actor,holder],{kind:'attack',attackerId:holder.id}))return ['Held-mirror Strike and single-target spell attack damage, adjacent end-turn damage, and visible paid mirror Interact penalty wired; unattended mirror objects remain unsupported'];
  }
  if(ability.ruleSlug==='telepathy'&&actor.abilities?.includes(ability)){
    const range=publishedTelepathyRange(actor);

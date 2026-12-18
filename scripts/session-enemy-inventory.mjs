@@ -8,7 +8,9 @@ const stable=v=>Array.isArray(v)?v.map(stable):v&&typeof v==='object'?Object.fro
 const signature=v=>JSON.stringify(stable(v));
 const abilityDefinition=a=>Object.fromEntries(Object.entries(a).filter(([k])=>k!=='id'));
 
-export function auditSessionEnemies(sessions,creatures,reviewedSaves=[],archiveRoots){
+export function auditSessionEnemies(sessions,creatures,reviewedSaves=[],archiveRoots,dniEntries=[]){
+ const removed=source=>dniEntries.filter(d=>d.root===source?.id&&d.status==="DNI"&&d.disposition==="remove");
+ const activeAbilities=source=>arr(source?.abilities).filter(a=>!removed(source).some(d=>d.ability===a.name));
  const archive=archiveRoots===undefined?undefined:new Map();
  for(const root of archiveRoots??[]){
   if(!root.id||root.parentId!==null||root.type!=='npc'||archive.has(root.id))throw Error('Invalid/duplicate archived enemy root: '+root.id);
@@ -44,7 +46,7 @@ export function auditSessionEnemies(sessions,creatures,reviewedSaves=[],archiveR
     placements.push(record);
     let root=roots.get(rootId);
     if(!root){
-     root={id:rootId,kind:e.compendiumId?'published':'authored',name:source?.name??e.name,sourceId:e.compendiumId??null,placementIds:[],sessions:[],requirements:[]};
+     root={id:rootId,kind:e.compendiumId?'published':'authored',name:source?.name??e.name,sourceId:e.compendiumId??null,placementIds:[],sessions:[],requirements:[],removedDniAbilities:removed(source).map(d=>({id:d.id,name:d.ability,reason:d.reason}))};
      roots.set(rootId,root);
      abilityBaselines.set(rootId,arr(e.abilities).map(abilityDefinition));
      add(root,'statblock','base','Base statistics','review','Verify statistics, templates, traits and native instantiation against authoritative source.');
@@ -78,7 +80,7 @@ export function auditSessionEnemies(sessions,creatures,reviewedSaves=[],archiveR
       add(root,'strike','strike:'+i,w.name,'review',{id:w.id,traits:w.traits,damageComponents:w.damageComponents});
       for(const [j,fx] of arr(w.attackEffects).entries())add(root,'strike-rider','strike:'+i+':effect:'+j,fx,'review','Verify trigger, MAP, cost, check and outcome.');
      }
-     const srcAbilities=arr(source?.abilities),srcSpells=arr(source?.spells);
+     const srcAbilities=activeAbilities(source),srcSpells=arr(source?.spells);
      if(source&&srcAbilities.length+srcSpells.length!==arr(e.abilities).length)findings.push({placement,issue:'Ability occurrence count differs from source',expected:srcAbilities.length+srcSpells.length,actual:arr(e.abilities).length});
      for(const [i,a] of arr(e.abilities).entries()){
       const original=source?(srcAbilities[i]??srcSpells[i-srcAbilities.length]):undefined;
@@ -91,7 +93,7 @@ export function auditSessionEnemies(sessions,creatures,reviewedSaves=[],archiveR
       add(root,spell?'spell':'ability','ability:'+i,a.name,status,{actions:a.actions,type:a.type,sourceOccurrence:original??null,saveSourceId:a.publishedSaveSourceId??null,description:a.description});
      }
     }else if(source){
-     const expected=[...arr(source.abilities),...arr(source.spells)];
+     const expected=[...activeAbilities(source),...arr(source.spells)];
      const current=arr(e.abilities);
      if(expected.length!==current.length)findings.push({placement,issue:'Repeated placement ability count differs from source',expected:expected.length,actual:current.length});
      for(const [i,a] of current.entries()){

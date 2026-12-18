@@ -1,3 +1,4 @@
+import {removedDniCreatureAbility} from '../../compendium/contentDni';
 import {publishedAutomaticShield} from '../integration/automaticShieldBlock';
 import {stackModifiers} from '../resolution/modifiers';
 import {followExpertItemModifiers,followExpertUntrainedProficiency} from './encounterExplorationSetup';
@@ -89,7 +90,7 @@ export function spawnEncounterEnemies(
       saves: { ...enemy.saves },
       skills: { ...enemy.skills },
       weapons: enemy.weapons.map((w) => ({ ...w, loaded: w.id===thrown?.weaponId?thrown.initiallyReady:w.id!==DOCKHAND_BOTTLE_ID })),
-      abilities: enemy.abilities,
+      abilities: enemy.abilities.filter(a=>!removedDniCreatureAbility(rawEnemy.compendiumId,a.name)),
       ...features,
       // The reviewed Scrapper uses exact acquired source at damage settlement,
       // not the legacy name-only feature flag. Other authored profiles are unchanged.

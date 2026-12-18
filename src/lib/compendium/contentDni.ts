@@ -27,6 +27,11 @@ function isDni(kind:Kind,name:string|undefined,sourceIds:readonly (string|undefi
 export const isDniFeat=(name:string|undefined,...sourceIds:(string|undefined)[])=>isDni('feat',name,sourceIds);
 export const isDniSpell=(name:string|undefined,...sourceIds:(string|undefined)[])=>isDni('spell',name,sourceIds);
 export const isDniFamiliarAbility=(name:string|undefined)=>isDni('familiar',name,[]);
+/** Exact creature-root and ability match; never exclude unrelated same-name abilities. */
+type CreatureDni={root?:string;ability?:string;status:string;disposition?:string};
+const creatureDni=(catalog.entries as readonly CreatureDni[]).filter(e=>e.root&&e.ability&&e.status==='DNI');
+export const isDniCreatureAbility=(root:string|undefined,ability:string)=>!!root&&creatureDni.some(e=>e.root===root&&e.ability===ability);
+export const removedDniCreatureAbility=(root:string|undefined,ability:string)=>!!root&&creatureDni.some(e=>e.root===root&&e.ability===ability&&e.disposition==='remove');
 /** Catalog reason code (e.g. narrative-communication), for player-facing notes. */
 export function dniReason(kind:Kind,name:string,sourceId?:string):string|undefined{
  return (sourceId&&reasons.get(sourceId))||reasons.get(kind+':'+norm(name));

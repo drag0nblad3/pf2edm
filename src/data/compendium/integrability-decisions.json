@@ -12,6 +12,16 @@
       "id": "equipment:3cWko20JPnjeoofV",
       "decision": "integrable",
       "note": "Scan false positive (decided by Tyler 2026-12-11): the miniature becomes a bounded battlefield object. Activate (1 action, manipulate) places a permanent 20-foot wooden ladder on clear ground in an adjacent square (item:transform-into-object); climbs that use it are the Player Core untrained sample Climb task (DC 10)."
+    },
+    {
+      "id": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI#4cx1d9efogHuWe26",
+      "decision": "remove",
+      "note": "User-directed removal from playable Abrikandilu; keep pinned source, encounter level/XP, generic object mechanics and ordinary attacks. Distinct Thaumaturge mirror implement unaffected."
+    },
+    {
+      "id": "pathfinder-monster-core-2:zfy0YOxEAMaeHAWI#983mBG3qwmzQKGS2",
+      "decision": "remove",
+      "note": "User-directed removal from playable Abrikandilu; keep pinned source, encounter level/XP, generic object mechanics and ordinary attacks. Distinct Thaumaturge mirror implement unaffected."
     }
   ]
 }
