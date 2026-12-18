@@ -495,9 +495,9 @@ export function evaluateAbilityTacticalScore(
 
   // Ally safety check for area abilities: enemies know their own allies' immunities
   // when witnessed or shared; penalize catching vulnerable allies.
-  if (ability.type === 'aoe' || ability.spell?.areaShape) {
-    const radiusFt = ability.areaRadiusFt ?? ability.spell?.areaSizeFt ?? 0;
-    const isEmanation = (ability.areaShape ?? ability.spell?.areaShape) === 'emanation';
+  if (ability.type === 'aoe' || (ability.spell?.areaRadiusFt ?? 0) > 0) {
+    const radiusFt = ability.areaRadiusFt ?? ability.spell?.areaRadiusFt ?? 0;
+    const isEmanation = (ability.areaShape ? ability.areaShape === 'emanation' : ability.spell?.targetType === 'emanation');
     const center = isEmanation ? enemy : targets[0];
     if (radiusFt > 0 && center) {
       for (const ally of allies) {

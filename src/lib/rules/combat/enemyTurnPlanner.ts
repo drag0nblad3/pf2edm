@@ -26,6 +26,7 @@ import { planMonsterSpellTargets } from '../integration/monsterSpellTargeting';
 import { canEnemyReload } from '../integration/equipmentActions';
 import { hasCondition } from './conditionState';
 import { isFlankedBy } from './defensiveGeometry';
+import { isShieldBroken } from './armorClass';
 import {
   areaAimAcceptable,
   debuffTarget,
@@ -245,8 +246,7 @@ export function canEnemyRaiseShield(enemy: Combatant): boolean {
   return Boolean(
     enemy.shield &&
       enemy.shieldHeld !== false &&
-      !enemy.shield.raised &&
-      !enemy.shield.broken &&
+      !isShieldBroken(enemy.shield) &&
       enemy.shield.currentHp > 0 &&
       !hasCondition(enemy, 'Shield Raised'),
   );
@@ -1074,7 +1074,7 @@ function generateCandidateSteps(
         }
       }
 
-      const routePath = (route as { path?: string[] })?.path;
+      const routePath = (route as unknown as { path?: string[] })?.path;
       const destEval = evaluateDestinationTacticalDelta({
         enemy: actor,
         cx,
@@ -1203,7 +1203,7 @@ export function planEnemyTurnAction(params: EnemyTurnPlanParams): EnemyDecision 
     usedHookIds: new Set<string>(),
     debuffedTargetIds: new Set<string>(),
     debuffSynergyBonusByTarget: new Map<string, number>(),
-    shieldRaised: Boolean(enemy.shield?.raised || hasCondition(enemy, 'Shield Raised')),
+    shieldRaised: hasCondition(enemy, 'Shield Raised'),
     rangedLoaded: rangedWeapon ? rangedWeapon.loaded !== false : true,
     steppedOrMoved: false,
     raisedShieldThisPlan: false,

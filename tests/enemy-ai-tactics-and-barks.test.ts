@@ -739,8 +739,6 @@ const openEncounter = {
       hardness: 5,
       maxHp: 20,
       currentHp: 20,
-      raised: false,
-      broken: false,
     },
     weapons: [makeWeapon({ id: 'sword', attackBonus: 10 })],
   });
@@ -799,8 +797,6 @@ const openEncounter = {
       hardness: 3,
       maxHp: 12,
       currentHp: 12,
-      raised: false,
-      broken: false,
     },
     weapons: [makeWeapon({ id: 'claw', attackBonus: 7 })],
   });
@@ -1338,7 +1334,7 @@ const openEncounter = {
       name: 'Gloom Sniper',
       level: 3,
       intelligenceMod: 2,
-      tactics: 'ranged_kiter',
+      tactics: 'ranged_skirmisher',
       actionsRemaining: 1,
       attacksThisTurn: 2,
       skills: { ...baseSkills, stealth: 14 },
@@ -1618,7 +1614,7 @@ const openEncounter = {
           damageDie: 6,
           damageBonus: 0,
           damageType: 'cold',
-        } as EnemyAbility,
+        } as unknown as EnemyAbility,
       ],
       weapons: [makeWeapon({ id: 'staff', attackBonus: 7 })],
     });
@@ -1688,6 +1684,9 @@ const openEncounter = {
           category: 'Skill',
           combatActionKey: 'battle_medicine',
           publishedFeatSourceId: 'feats:wYerMk6F1RZb0Fwt',
+          id: 'feat-battle_medicine-1',
+          summary: 'Battle Medicine',
+          ruleStatus: 'automated',
         },
       ],
       carriedItems: [
