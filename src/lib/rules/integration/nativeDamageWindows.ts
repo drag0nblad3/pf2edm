@@ -102,6 +102,12 @@ export function createDamageWindows(request:ActionRequest,decisions:readonly Dam
     return {state:working,packets,orcFerocity:true as const};
    return {state:working,packets,phaseFamiliarResistance,magicShieldHardness};
   },
+  /** One optional third-party reaction on the same ordered decision tape
+   * (e.g. Emotional Push after a failed save). True when accepted. */
+  offerReaction(reactorId:string,actionId:string,targetId:string,type:RuleEvent['type'],data:RuleEvent['data']){
+   if(!actionId.startsWith('reaction:'))throw Error('Invalid third-party reaction');
+   return offer('damage',reactorId,actionId,targetId,type,data);
+  },
   /** Post-mitigation death uses this same ordered decision tape, including
    * multiple eligible reactors. A declined offer consumes no reaction. */
   afterDeath(before:readonly Combatant[],after:Combatant[],targetId:string,g:DeathPlacementGeometry){
@@ -140,7 +146,7 @@ export function damagePhase(kind:string,random:RandomSource,run:(rng:RandomSourc
 export function resumeDamagePhase(kind:string,random:RandomSource,value:Json,decision:ReactionDecision,history:Readonly<ResolutionOutput>|undefined,run:(rng:RandomSource,decisions:readonly DamageDecision[])=>ResolutionOutput,attachTape=true){
  const saved=value as unknown as {kind:string;tape:number[];decisions:DamageDecision[]};
  if(saved?.kind!==kind||!Array.isArray(saved.tape)||!Array.isArray(saved.decisions))throw Error('Invalid damage continuation');
- const windows=history?.events.filter(e=>((e.type==='damage.before'||e.type==='creature.defeated'&&e.data.window==='death-placement'&&e.data.death===true)&&e.id.startsWith(decision.transactionId+':damage-window:'))||(((e.type==='check.after'&&e.data.window==='hero')||(e.type==='check.before'&&e.data.window==='ancestry-save'))&&e.data.kind==='save'&&e.id.startsWith(decision.transactionId+':save-window:')))??[];
+ const windows=history?.events.filter(e=>((e.type==='damage.before'||e.type==='creature.defeated'&&e.data.window==='death-placement'&&e.data.death===true||e.type==='check.degree'&&e.data.window==='emotional-push')&&e.id.startsWith(decision.transactionId+':damage-window:'))||(((e.type==='check.after'&&e.data.window==='hero')||(e.type==='check.before'&&e.data.window==='ancestry-save'))&&e.data.kind==='save'&&e.id.startsWith(decision.transactionId+':save-window:')))??[];
  if(windows.length!==saved.decisions.length+1||windows.at(-1)?.id!==decision.windowId||saved.decisions.some((d,i)=>d.windowId!==windows[i].id))throw Error('Damage window history mismatch');
  return damagePhase(kind,random,run,saved.tape,[...saved.decisions,{windowId:decision.windowId,choiceId:decision.choiceId}],attachTape);
 }

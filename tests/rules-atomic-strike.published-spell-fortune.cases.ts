@@ -78,3 +78,39 @@ import {saveResponsePossible} from '../src/lib/rules/integration/nativeSaveRespo
  assert.deepEqual(resumeDirectSaveSpell(used.snapshot,request,combatPromptDecision(prompt,prompt.choices[0].id),geom,{next:()=>{throw Error('No reroll on replay');}}).snapshot,used.snapshot);
 }
 console.log('Divine Grace spell-save reaction, reaction debit and replay passed.');
+
+// Emotional Push (bard L2 reaction): an enemy fails its save against an
+// emotion spell, so it is off-guard against the bard's next attack.
+import {directSaveSpellRequest} from '../src/lib/rules/integration/atomicSpellSave';
+import {saveEnemy} from './rules-atomic-strike.spell-transactions.cases';
+import {isOffGuardAgainst} from '../src/lib/rules/combat/defensiveGeometry';
+import {consumeFeintAttackEffects} from '../src/lib/rules/integration/feintAttackEffects';
+{
+ const fear=resolveSpellEntry('Fear',1,'occult',1);
+ const push={...classifyImportedFeat('Emotional Push','Class',2),slot:'Level 2 Class'};
+ const bard:Combatant={...spellHero,className:'Bard',level:2,reactionAvailable:true,feats:[push],spellcasters:[{...directCaster,tradition:'occult',slotsMax:{1:1},slotsUsed:{},spells:[fear]}]};
+ const foe:Combatant={...saveEnemy,x:3,y:0,saves:{fortitude:0,reflex:0,will:-20}};
+ const initial=initialCombatantSnapshot([bard,foe]);
+ const selection={actorId:bard.id,optionKey:buildCastOptions(bard)[0].key,rank:1,actionCost:2 as const};
+ const geom={...spellGeometry,turnOwnerId:bard.id,outcomeWindows:true,defensiveWindows:true};
+ const request=directSaveSpellRequest('emotional-push-fear',selection,foe.id);
+ const offered=executeDirectSaveSpell(initial,request,0,geom,{next:()=>.5});
+ assert.equal(offered.status,'pending',JSON.stringify(offered));
+ const prompt=pendingCombatPrompt(offered.snapshot)!;
+ assert.equal(prompt.reactorId,bard.id);
+ assert.deepEqual(prompt.choices.map(c=>c.actionId),['reaction:emotional-push']);
+ const used=resumeDirectSaveSpell(offered.snapshot,request,combatPromptDecision(prompt,prompt.choices[0].id),geom,{next:()=>.5});
+ assert.equal(used.status,'completed',JSON.stringify(used));
+ const b=used.snapshot.state.find(c=>c.id===bard.id)!,f=used.snapshot.state.find(c=>c.id===foe.id)!;
+ assert.equal(b.reactionAvailable,false);
+ assert.ok(f.conditions.some(c=>c.name==='Frightened'));
+ assert.equal(isOffGuardAgainst(f,b,used.snapshot.state).offGuard,true);
+ assert.equal(isOffGuardAgainst(f,consumeFeintAttackEffects(b,f.id,false),used.snapshot.state).offGuard,false,'consumed by the next attack');
+ assert.deepEqual(resumeDirectSaveSpell(used.snapshot,request,combatPromptDecision(prompt,prompt.choices[0].id),geom,{next:()=>{throw Error('no reroll');}}).snapshot,used.snapshot);
+ const declined=resumeDirectSaveSpell(offered.snapshot,request,combatPromptDecision(prompt,null),geom,{next:()=>.5});
+ assert.equal(declined.snapshot.state.find(c=>c.id===bard.id)!.reactionAvailable,true);
+ // A successful save offers nothing.
+ const strong=executeDirectSaveSpell(initialCombatantSnapshot([bard,{...foe,saves:{fortitude:0,reflex:0,will:40}}]),request,0,geom,{next:()=>.5});
+ assert.equal(strong.status,'completed',JSON.stringify(strong));
+}
+console.log('Emotional Push: failed emotion-spell save reaction, next-attack off-guard and replay passed.');
