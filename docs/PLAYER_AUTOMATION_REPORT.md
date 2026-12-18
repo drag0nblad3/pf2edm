@@ -1,6 +1,6 @@
 # Player automation coverage
 
-Generated from input revision [`762008cc90`](https://github.com/drag0nblad3/pf2edm/commit/762008cc90bf4a221c128ae3ce8d514f21ab271e). Do not edit this report; update the evidence ledger or runtime code.
+Generated from input revision [`e621ebf87f`](https://github.com/drag0nblad3/pf2edm/commit/e621ebf87f989498a1b7ad7f7868e9b1e3cdd2d4). Do not edit this report; update the evidence ledger or runtime code.
 
 Scope: playable feat catalog through level 5, spell catalog through rank 3, familiar abilities, and separate archived class/ancestry roots. Includes legacy and expansion sources; availability is not proof of legal acquisition. Archive printings are not added to the playable total.
 
@@ -220,7 +220,7 @@ DNI excluded from implementation groups: 298 exact source IDs, 0 additional rows
 | Archive / heritages / group Yaksha | 6 | 2 | 1 | 0 | 3 | 0 | 0 | 3 | 3 | 4 |
 | Archive / heritages / group Yaoguai | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | Archive / heritages / level unlevelled | 357 | 122 | 24 | 0 | 211 | 0 | 0 | 146 | 146 | 175 |
-| Playable / All | 3557 | 191 | 334 | 311 | 2721 | 3 | 319 | 901 | 582 | 3262 |
+| Playable / All | 3557 | 191 | 335 | 311 | 2720 | 3 | 319 | 902 | 583 | 3266 |
 | Playable / ancestry | 973 | 111 | 89 | 85 | 688 | 0 | 99 | 341 | 242 | 376 |
 | Playable / ancestry / group aiuvarin | 6 | 1 | 3 | 0 | 2 | 0 | 0 | 4 | 4 | 6 |
 | Playable / ancestry / group anadi | 9 | 2 | 0 | 1 | 6 | 0 | 0 | 3 | 3 | 3 |
@@ -351,13 +351,13 @@ DNI excluded from implementation groups: 298 exact source IDs, 0 additional rows
 | Playable / general / level 3 | 12 | 0 | 1 | 0 | 11 | 0 | 0 | 1 | 1 | 1 |
 | Playable / master | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | Playable / master / level unlevelled | 6 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
-| Playable / ranked | 577 | 0 | 0 | 112 | 465 | 0 | 67 | 115 | 48 | 1221 |
-| Playable / ranked / group arcane | 402 | 0 | 0 | 82 | 320 | 0 | 54 | 84 | 30 | 940 |
-| Playable / ranked / group divine | 215 | 0 | 0 | 31 | 184 | 0 | 18 | 32 | 14 | 349 |
-| Playable / ranked / group occult | 329 | 0 | 0 | 50 | 279 | 0 | 36 | 53 | 17 | 548 |
-| Playable / ranked / group primal | 340 | 0 | 0 | 70 | 270 | 0 | 39 | 70 | 31 | 757 |
-| Playable / ranked / level 1 | 185 | 0 | 0 | 43 | 142 | 0 | 20 | 46 | 26 | 514 |
-| Playable / ranked / level 2 | 212 | 0 | 0 | 34 | 178 | 0 | 23 | 34 | 11 | 359 |
+| Playable / ranked | 577 | 0 | 1 | 112 | 464 | 0 | 67 | 116 | 49 | 1225 |
+| Playable / ranked / group arcane | 402 | 0 | 1 | 82 | 319 | 0 | 54 | 85 | 31 | 944 |
+| Playable / ranked / group divine | 215 | 0 | 0 | 31 | 184 | 0 | 18 | 32 | 14 | 351 |
+| Playable / ranked / group occult | 329 | 0 | 0 | 50 | 279 | 0 | 36 | 53 | 17 | 550 |
+| Playable / ranked / group primal | 340 | 0 | 1 | 70 | 269 | 0 | 39 | 71 | 32 | 761 |
+| Playable / ranked / level 1 | 185 | 0 | 0 | 43 | 142 | 0 | 20 | 46 | 26 | 516 |
+| Playable / ranked / level 2 | 212 | 0 | 1 | 34 | 177 | 0 | 23 | 35 | 12 | 361 |
 | Playable / ranked / level 3 | 180 | 0 | 0 | 35 | 145 | 0 | 24 | 35 | 11 | 348 |
 | Playable / skill | 156 | 22 | 22 | 5 | 107 | 0 | 0 | 49 | 49 | 85 |
 | Playable / skill / level 1 | 87 | 17 | 17 | 2 | 51 | 0 | 0 | 36 | 36 | 63 |
@@ -365,7 +365,7 @@ DNI excluded from implementation groups: 298 exact source IDs, 0 additional rows
 | Playable / skill / level 3 | 2 | 0 | 0 | 1 | 1 | 0 | 0 | 1 | 1 | 1 |
 | Playable / skill / level 4 | 5 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 
-Mechanical concept ledger (exclusive stages; not content counts): defined 62, implemented 81, integrated 123, exclusive 0, verified 0.
+Mechanical concept ledger (exclusive stages; not content counts): defined 59, implemented 78, integrated 135, exclusive 0, verified 0.
 
 ### Generated runtime catalogs (overlapping; do not sum)
 | Catalog | Records | Exact source IDs | Parent sources | Rank profiles |
@@ -377,7 +377,7 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 62, im
 | runtime-monster-save-abilities | 53 | 53 | 53 | 0 |
 | runtime-monster-save-rules | 83 | 83 | 83 | 0 |
 | runtime-monster-maneuvers | 176 | 171 | 163 | 0 |
-| runtime-monster-physical-modes | 43 | 0 | 43 | 0 |
+| runtime-monster-physical-modes | 44 | 0 | 44 | 0 |
 | runtime-monster-reload | 38 | 0 | 38 | 0 |
 | runtime-monster-standalone-thrown | 29 | 0 | 29 | 0 |
 | runtime-feat-rules | 7 | 7 | 0 | 0 |
@@ -391,7 +391,7 @@ Mechanical concept ledger (exclusive stages; not content counts): defined 62, im
 | runtime-class-grants | 17 | 17 | 0 | 0 |
 | ancestry-fixed-strikes | 10 | 10 | 0 | 0 |
 | ancestry-fixed-lore-grants | 40 | 40 | 0 | 0 |
-| reviewed-direct-save-admission | 23 | 23 | 0 | 170 |
+| reviewed-direct-save-admission | 23 | 23 | 0 | 172 |
 | reviewed-enemy-strike-riders | 11 | 11 | 11 | 0 |
 | reviewed-enemy-strike-save-riders | 3 | 3 | 3 | 0 |
 | reviewed-formula-grants | 13 | 13 | 0 | 0 |
@@ -839,7 +839,7 @@ Explicit requirements: 67 / 4555 source rows. Requirements not declared are revi
 | damage.persistent-apply | implemented | 0 | 1 | 1 |
 | damage.persistent-tick | integrated | 0 | 1 | 1 |
 | detection.seek | implemented | 0 | 1 | 1 |
-| detection.sneak | implemented | 0 | 1 | 1 |
+| detection.sneak | integrated | 0 | 1 | 1 |
 | effect.aura | defined | 0 | 1 | 1 |
 
 The JSON report includes every declared dependency and source identity. No mechanical inventory entry overrides player automation classifications.
