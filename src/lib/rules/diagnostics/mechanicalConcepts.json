@@ -3452,5 +3452,20 @@
       "src/lib/rules/imports/publishedAfflictions.ts: playerInjuryPoison binds reviewed player injury poisons by equipment id; persistent carriers rebind through publishedAfflictionByItem",
       "src/lib/rules/integration/strikeAffliction.ts: the next hit with piercing or slashing damage exposes the target; a failure keeps the poison, a critical failure or a non-piercing/slashing hit spends it; Blowgun Poisoner worsens the save after a critical blowgun hit and delivers through resistance"
     ]
+  },
+  {
+    "id": "effect.next-action-guidance",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/meddlingFutures.ts",
+      "symbol": "applyMeddlingFutures"
+    },
+    "testCandidate": "tests/alchemist-oracle.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/meddlingFutures.ts: a free cursebound action rolls 1d4 and grants a marker that ends after the next paid action (firstActionWindow), raising cursebound first",
+      "src/lib/rules/integration/combatConditionModifiers.ts: Warrior status damage; marker checkModifiers carry attack, skill and Perception bonuses",
+      "src/lib/rules/integration/primitiveSpellBinding.ts: Sage spell damage status bonus equal to the rank",
+      "src/lib/rules/combat/reachability.ts: Wanderer status Speed bonus"
+    ]
   }
 ]

@@ -3,6 +3,7 @@ import {isValidScopedEffect} from '../effects/sourceScopedEffects';
 import {PROUD,PROUD_EFFECT,ownedTranscendenceEpithet} from '../imports/exemplarEpithet';
 import {timedConsumableAttackRollModifiers} from './timedConsumableEffects';
 import {painFrenzyActive} from './krooth';
+import {meddlingStrikeDamage} from './meddlingFutures';
 import {liveCompiledModifiers} from './liveCompiledEffects';
 import type { Combatant, WeaponAttack, DamagePacket, SkillKey } from '../../../types/pf2e';
 import { conditionModifiers, conditionValue, effectiveConditions, type ConditionCheck } from '../effects/conditions';
@@ -115,6 +116,7 @@ export function combatStatusCandidates(actor:Owner,tag:'attack'|'damage'|'save-f
  if(tag==='attack'&&(names.has('blessed')||names.has('bless-aura')))result.push({source:'bless',type:'status',value:1});
  if(tag==='damage'&&names.has('stoke-the-heart'))result.push({source:'stoke-the-heart',type:'status',value:conditionValue(projectCombatConditions(actor),'stoke-the-heart')});
  if(names.has('courageous'))result.push({source:'courageous',type:'status',value:1});
+ if(tag==='damage')result.push(...meddlingStrikeDamage(actor as Pick<Combatant,'conditions'|'level'>));
  if(tag==='save-fear'&&names.has('marshal-aura'))result.push({source:'marshal-aura',type:'status',value:1});
  return result;
 }

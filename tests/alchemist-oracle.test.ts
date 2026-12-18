@@ -493,3 +493,37 @@ import {PERNICIOUS_POISON_ADDITIVE} from '../src/lib/rules/integration/alchemist
  assert.equal(degree(without),'success',JSON.stringify(without.route).slice(0,400));assert.equal(degree(withFeat),'failure','one degree worse');
 }
 console.log('alchemist-oracle: injury poisons ok');
+
+// Meddling Futures (oracle L2, free, cursebound): a d4 spirit guides the next
+// action; the marker ends after the next paid action.
+import {meddlingFuturesRequest,MEDDLING_SPIRIT,meddlingSpellDamage} from '../src/lib/rules/integration/meddlingFutures';
+import {combatStatusBonus} from '../src/lib/rules/integration/combatConditionModifiers';
+import {movementAllowanceFt} from '../src/lib/rules/combat/reachability';
+{
+ const status=(x:{route:unknown})=>(x.route as {result?:{status?:string}}).result?.status;
+ const seer={...ora,heroPoints:0,heldWeaponHands:{[ora.weapons[0].id]:ora.weapons[0].traits.some(t=>/two-hand/i.test(t))?2:1},feats:[...(ora.feats??[]),{name:'Meddling Futures',level:2,category:'Class'}]} as Combatant;
+ const g={encounter:fight(),tileMap:tiles,strike:{encounter:fight(),tileMap:tiles,lightSources:[],darknessZones:[],round:1,turnOwnerId:seer.id,nowSeconds:0}};
+ const enemy=foe({x:2,y:1});
+ assert.notEqual(status(dispatchCombatAction(initialCombatantSnapshot([ora,enemy]),meddlingFuturesRequest('mf-unowned',ora.id),0,g,rng(0.1))),'completed','needs the feat');
+ const cast=(r:number)=>dispatchCombatAction(initialCombatantSnapshot([seer,enemy]),meddlingFuturesRequest('mf',seer.id),0,g,rng(r));
+ const warrior=cast(0.1);
+ assert.equal(status(warrior),"completed",JSON.stringify((warrior.route as {result?:{issues?:unknown}}).result?.issues));
+ const guided=warrior.snapshot.state.find(c=>c.id===seer.id)!;
+ assert.equal(guided.conditions.find(c=>c.name===MEDDLING_SPIRIT)?.value,1,'d4 = 1: Warrior');
+ assert.equal(curseboundValue(guided),curseboundValue(seer)+1,'cursebound rises');
+ assert.equal(guided.actionsRemaining,seer.actionsRemaining,'free action');
+ assert.equal(combatStatusBonus(guided,'damage')-combatStatusBonus(seer,'damage'),2,'Warrior +2 status damage');
+ assert.equal(getEffectiveAttackBonus(guided,guided.weapons[0],enemy).bonus-getEffectiveAttackBonus(seer,seer.weapons[0],enemy).bonus,1,'Warrior +1 status attack');
+ assert.notEqual(status(dispatchCombatAction(warrior.snapshot,meddlingFuturesRequest('mf-twice',seer.id),warrior.snapshot.revision,g,rng(0.1))),'completed','one spirit at a time');
+ // The guided Strike consumes the guidance.
+ const strike=dispatchCombatAction(warrior.snapshot,strikeRequest('mf-strike',seer.id,'foe',guided.weapons[0].id),warrior.snapshot.revision,g,rng(0.5));
+ assert.equal(status(strike),"completed",JSON.stringify((strike.route as {result?:{issues?:unknown}}).result?.issues));
+ assert.ok(!strike.snapshot.state.find(c=>c.id===seer.id)!.conditions.some(c=>c.name===MEDDLING_SPIRIT),'ends after the next action');
+ const sage=cast(0.6).snapshot.state.find(c=>c.id===seer.id)!;
+ assert.equal(sage.conditions.find(c=>c.name===MEDDLING_SPIRIT)?.value,3);assert.equal(meddlingSpellDamage(sage,2),2,'Sage: + spell rank');
+ const wanderer=cast(0.9).snapshot.state.find(c=>c.id===seer.id)!;
+ assert.equal(movementAllowanceFt(wanderer,[wanderer,enemy],'stride')-movementAllowanceFt(seer,[seer,enemy],'stride'),10,'Wanderer +10 ft');
+ const adept=cast(0.3).snapshot.state.find(c=>c.id===seer.id)!;
+ assert.equal(adept.conditions.find(c=>c.name===MEDDLING_SPIRIT)?.checkModifiers?.find(m=>m.selector==='skill')?.value,1,'Adept +1 skill');
+}
+console.log('alchemist-oracle: Meddling Futures ok');
