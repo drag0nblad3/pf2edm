@@ -749,7 +749,7 @@
     "id": "damage.held-item-vulnerability",
     "stage": "integrated",
     "implementation": {"path":"src/lib/rules/integration/heldItemVulnerability.ts","symbol":"heldItemVulnerability"},
-    "integrationEvidence":["src/lib/combatCarriedItems.ts: verified published inventory identity","src/lib/rules/integration/atomicStrike.ts: damage after resolved attack check","src/lib/rules/integration/nativeTurnBoundary.ts: adjacent held-item damage at turn end"],
+    "integrationEvidence":["src/lib/combatCarriedItems.ts: verified published inventory identity","src/lib/rules/integration/atomicStrike.ts: damage after resolved attack check","src/lib/rules/integration/primitiveSpellBinding.ts: completed native spell attack outcome tail","src/lib/rules/integration/nativeTurnBoundary.ts: adjacent held-item damage at turn end"],
     "testCandidate":"tests/monster-rules.innate-save-spells.cases.ts"
   },
   {

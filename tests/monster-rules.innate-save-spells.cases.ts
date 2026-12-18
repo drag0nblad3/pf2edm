@@ -341,9 +341,24 @@ import {criticalSpecializationActive} from '../src/lib/rules/integration/critica
  assert.equal(stowed.snapshot.state[0].currentHp,100);
  const spoof=against({...holder,carriedItems:[{...mirror,equipmentSourceId:undefined}]},'mirror-spoofed-label',0.25);
  assert.equal(spoof.snapshot.state[0].currentHp,100);
+ const [wizard]=initializeCombatants([item.sheet],scene,[]).filter(c=>c.side==='pc');
+ const projectile=resolveSpellEntry('Telekinetic Projectile',0,'arcane',2);
+ const caster:Combatant={...wizard,level:2,x:6,y:2,zFt:0,actionsRemaining:3,attacksThisTurn:0,heroPoints:0,carriedItems:[mirror],heldItemHands:{[mirror.id]:1},spellcasters:wizard.spellcasters!.map(sc=>({...sc,spells:[projectile]}))};
+ const option=buildCastOptions(caster).find(o=>o.usable&&o.spell.name===projectile.name)!;
+ assert.ok(option);
+ const selection={actorId:caster.id,optionKey:option.key,rank:option.defaultRank??option.spell.rank,actionCost:2 as const,programChoice:'slashing'};
+ for(const held of [true,false]){
+  const a=held?caster:{...caster,heldItemHands:{}};
+  const result=executeCompiledEffectSpell(initialCombatantSnapshot([demon,a]),compiledEffectSpellRequest('mirror-spell-'+held,selection,demon.id),0,{...geometry,turnOwnerId:a.id},{next:()=>0.25});
+  assert.equal(result.status,'completed',JSON.stringify(result.status==='rejected'?result.issues:result.status));
+  assert.equal(result.snapshot.state[0].currentHp,held?98:100);
+  assert.equal(result.snapshot.state[1].actionsRemaining,1);
+  assert.equal(result.snapshot.state[1].attacksThisTurn,1);
+  assert.equal(result.snapshot.receipts[0].changes.filter(c=>c.type===HELD_ITEM_VULNERABILITY_DAMAGE).length,held?1:0);
+ }
  const turn=(a:Combatant)=>executeEndTurn(initialCombatantSnapshot([demon,a]),endTurnRequest('mirror-end-turn',demon.id),{turnOwnerId:demon.id,round:1,encounterId:scene.id,sizeGeometry:{encounter:scene,tileMap:tiles}},0,{next:()=>0.99});
  const adjacent=turn(holder);assert.equal(adjacent.status,'completed');assert.equal(adjacent.snapshot.state.find(c=>c.id===demon.id)?.currentHp,94);
  const distant=turn({...holder,x:5});assert.equal(distant.status,'completed');assert.equal(distant.snapshot.state.find(c=>c.id===demon.id)?.currentHp,100);
  assert.equal(heldItemVulnerability({...demon,monsterSaveRoot:undefined},[demon,holder],{kind:'attack',attackerId:holder.id}),undefined);
- console.log('Abrikandilu source-owned held mirror: native paid missed Strike, stowed/spoof rejection, adjacent end-turn damage and distance passed.');
+ console.log('Abrikandilu source-owned held mirror: native paid missed Strike and spell attack, stowed/spoof rejection, adjacent end-turn damage and distance passed.');
 }
