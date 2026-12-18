@@ -75,6 +75,7 @@ export interface ImportedFeat {
     | 'repel_ambient_magic'
     | 'dueling_parry'
     | 'twin_parry'
+    | 'extravagant_parry'
     | 'vicious_swing'
     | 'double_slice'
     | 'twin_feint'
