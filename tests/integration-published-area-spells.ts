@@ -234,7 +234,7 @@ export function checkPublishedAreaSpells(source:ReturnType<typeof readSourcePack
  const softDone=executeDirectSaveSpell(initialCombatantSnapshot(soft.actors),softRequest,0,soft.g,tape());
  const hardDone=executeDirectSaveSpell(initialCombatantSnapshot(soft.actors),lethalRequest,0,soft.g,tape());
  assert.equal(softDone.status,'completed',JSON.stringify(softDone).slice(0,400));
- const near=(r:typeof softDone)=>r.snapshot.state.find(a=>a.side==='enemy'&&a.x===2)!;
+ const near=(r:{snapshot:{state:readonly Combatant[]}})=>r.snapshot.state.find(a=>a.side==='enemy'&&a.x===2)!;
  assert.equal(near(softDone).currentHp,0);
  assert.notDeepEqual([near(softDone).defeated,near(softDone).conditions.map(c=>c.name).sort()],[near(hardDone).defeated,near(hardDone).conditions.map(c=>c.name).sort()],'nonlethal knockout differs from a lethal kill '+JSON.stringify([near(softDone).conditions,near(hardDone).conditions,near(hardDone).defeated]));
  console.log('Native spellshapes: Widen Spell area, Nonlethal Spell knockout, shape action debit, refusal without the feat or when the shape changes nothing.');
