@@ -3368,5 +3368,19 @@
       "src/lib/rules/integration/basicCombatPayment.ts: registered turn-start free actions pay no action",
       "src/lib/rules/integration/desperatePrayer.ts: Desperate Prayer is the first registered profile"
     ]
+  },
+  {
+    "id": "class.cleric-emblazon-armament",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/emblazonArmament.ts",
+      "symbol": "emblazonedWeaponDamage"
+    },
+    "testCandidate": "tests/class-feats.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDamage.ts: emblazoned weapon +1 status damage",
+      "src/lib/playerEquipmentRules.ts: emblazoned shield +1 status Hardness (Shield Block)",
+      "src/components/DailyPreparationResources.tsx: persistent emblazon choice (daily.emblazonedItemId)"
+    ]
   }
 ]

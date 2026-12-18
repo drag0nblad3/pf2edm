@@ -242,6 +242,8 @@ export interface DailyResources {
   unstableInnovationItemId?:string;
   /** One actual melee weapon chosen for armor innovation Offensive Boost. */
   inventorBoostWeaponId?:string;
+  /** Emblazon Armament: 'weapon:<id>' or 'shield:<name>'; persists across days. */
+  emblazonedItemId?:string;
   /** Skin Hard as Horn attunement selected during daily preparation. */
   exemplarSkinDamageType?: 'bludgeoning'|'piercing'|'slashing';
   /** Exact acquisition-owned persistent pools; never refreshed on encounter entry. */

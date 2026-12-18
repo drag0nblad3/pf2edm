@@ -1,4 +1,5 @@
 import {activeClassStance,isClassStance} from './earlyClassFeatures';
+import {emblazonedShieldHardness} from './rules/integration/emblazonArmament';
 import {projectTwistingTreeStaff} from './rules/integration/magusTwistingTree';
 import {ownedArchetypeGrant} from './rules/imports/archetypeGrants';
 import {mutagenWeaponAvailable} from './rules/integration/mutagenWeapons';
@@ -26,8 +27,8 @@ export {EVERSTAND_STANCE};
 export function everstandGrip(actor:Pick<Combatant,'stanceState'|'shieldHeld'>):boolean{
  return actor.shieldHeld===true&&actor.stanceState?.active?.id===EVERSTAND_STANCE;
 }
-export function effectiveShieldHardness(actor:Pick<Combatant,'stanceState'|'shieldHeld'|'shield'>):number{
- return (actor.shield?.hardness??0)+(actor.shield&&everstandGrip(actor)?2:0);
+export function effectiveShieldHardness(actor:Pick<Combatant,'stanceState'|'shieldHeld'|'shield'>&Partial<Combatant>):number{
+ return (actor.shield?.hardness??0)+(actor.shield&&everstandGrip(actor)?2:0)+emblazonedShieldHardness(actor);
 }
 /** Source-owned shield facts stay separate from the current HP and runes. */
 function heldShieldSource(actor:Pick<Combatant,'shield'|'shieldHeld'>){
@@ -65,7 +66,7 @@ export function shieldTakeCoverAC(actor:Pick<Combatant,'shield'|'shieldHeld'|'co
 /** Deflecting is a contextual Hardness modifier, not a permanent shield stat.
  * The shared Strike damage window supplies the actual attack damage type and
  * whether the attack was ranged. No matching source means ordinary Hardness. */
-export function shieldBlockHardness(actor:Pick<Combatant,'stanceState'|'shieldHeld'|'shield'>,attack:{damageType?:unknown;rangedWeapon?:unknown}):number{
+export function shieldBlockHardness(actor:Pick<Combatant,'stanceState'|'shieldHeld'|'shield'>&Partial<Combatant>,attack:{damageType?:unknown;rangedWeapon?:unknown}):number{
  const base=effectiveShieldHardness(actor),shield=actor.shield;
  const source=shield?.equipmentSourceId?lookupEquipment(shield.equipmentSourceId):undefined;
  if(!shield||actor.shieldHeld===false||source?.type!=='shield'||source.n!==shield.name)return base;

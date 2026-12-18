@@ -1,4 +1,5 @@
 import {aquaticPredatorDamage} from './publishedDamagePassives';
+import {emblazonedWeaponDamage} from './emblazonArmament';
 import {propertyRunePersistent} from './propertyRuneRiders';
 import {rushingGoatDamage,type PreviousMovementEvidence} from './previousActionEvidence';
 import {volatileSparkSpellDefense} from './magusVolatileSpark';
@@ -138,6 +139,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       {source:'damage:status-bonus',type:'status',value:dmgStatusBonus},
        ...(options?.statusDamageBonus?[{source:'activity:damage-status-bonus',type:'status' as const,value:options.statusDamageBonus}]:[]),
       {source:'Gravity Weapon',type:'status',value:gravityWeaponDamage(attacker,weapon,round)},
+      {source:'feats:7RFjTTzznsdPcaYB',type:'status',value:emblazonedWeaponDamage(attacker,weapon)},
       {source:'feat:Burn It! (alchemical fire)',type:'status',value:burnItAlchemicalFireBonus(attacker,weapon,weapon.sourceItemLevel)},
       {source:'damage:status-penalty',type:'status',value:-dmgStatusPen},
       {source:'feat:furious-finish',type:'circumstance',value:options?.furiousFinish?furiousFinishBonus(attacker):0},
