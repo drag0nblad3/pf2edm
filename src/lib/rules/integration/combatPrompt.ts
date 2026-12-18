@@ -1,3 +1,4 @@
+import {championChoiceVariant} from './championStrikeReaction';
 import type { Combatant } from '../../../types/pf2e';
 import type { RuleSnapshot } from '../core/transactions';
 import type { ReactionDecision } from '../core/contracts';
@@ -68,7 +69,9 @@ function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state
  if(choice.actionId==='reaction:champions-reaction'){
   const c=state.find(a=>a.id===choice.reactorId),cause=c?.championCause;
   const names:Record<string,string>={justice:'Retributive Strike',redemption:'Glimpse of Redemption',liberation:'Liberating Step',grandeur:'Flash of Grandeur',obedience:'Iron Command',desecration:'Selfish Shield',iniquity:'Destructive Vengeance'};
-  return (c?.name??'Champion')+' — '+(cause&&names[cause]?names[cause]:base);
+  const v=championChoiceVariant(choice);
+  const extra=v.kind==='stupefied'?' (Weight of Guilt: Stupefied 2)':v.kind==='persistent'?' (Iron Repercussions: persistent mental)':v.kind==='step'?` (Nimble Reprisal: Step to ${v.x},${v.y})`:'';
+  return (c?.name??'Champion')+' — '+(cause&&names[cause]?names[cause]:base)+extra;
  }
  if(choice.actionId!=='actions:vhO1f7oTD2s3Ncg9')return base;
  const name=state.find(a=>a.id===choice.reactorId)?.name??'Guardian';

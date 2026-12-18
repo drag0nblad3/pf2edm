@@ -232,7 +232,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
    a,
    geometry.turnOwnerId,
    geometry.round
- )&&(mode==='reaction'||!((geometry.nativeRangedReactionWindow&&mode==='ordinary'||geometry.nativeSubordinateRangedReactionWindow&&mode==='subordinate')&&actionId===STRIKE)&&((w.id===GUARD_CROSSBOW_ID||isReviewedThrownWeaponId(w.id)||!!reloadBinding)?npcRangedThreat(a,state,geometry.tileMap):state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c)))))return ['Ranged reaction trigger not migrated'];
+ )&&(mode==='reaction'||!((geometry.nativeRangedReactionWindow&&mode==='ordinary'||geometry.nativeSubordinateRangedReactionWindow&&mode==='subordinate')&&actionId===STRIKE))&&((w.id===GUARD_CROSSBOW_ID||isReviewedThrownWeaponId(w.id)||!!reloadBinding)?npcRangedThreat(a,state,geometry.tileMap):state.some(c=>(c.side==='enemy')!==(a.side==='enemy')&&hasActionGrant(c,'reaction:reactive-strike')&&canOfferReaction(c))))return ['Ranged reaction trigger not migrated'];
  {const traitIssue=strikeWeaponTraitIssue(a,w,geometry.encounter,true)??authoredNpcStockIssue(a,w,geometry,mode,actionId)??concussiveContextIssue(a,w,mode,actionId,geometry,individualDamageWindow)??strikeSplashContextIssue(state,a,t,w,geometry,mode,actionId);if(traitIssue)return [traitIssue];}
  // Player Core Hide/Sneak: hidden or undetected attackers make their target off-guard; strike.consume makes the attacker observed.
  if(a.conditions.some(c=>['Confused','Fleeing'].includes(c.name)))return ['Forced action not migrated'];

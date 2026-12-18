@@ -1,4 +1,4 @@
-import {CHAMPION_WINDOW,CHAMPION_REACTION_CHANGE,championDamageAdjustment,retributiveStrikeWeapon} from './championStrikeReaction';
+import {CHAMPION_WINDOW,CHAMPION_REACTION_CHANGE,championDamageAdjustment,retributiveStrikeWeapons} from './championStrikeReaction';
 import {strikeDamageInput} from './strikeDamageInput';
 import {EXPLOIT_BLUNDER_WINDOW} from './exploitBlunder';
 import {FLASHY_DODGE_PAYMENT} from './swashbucklerReactions';
@@ -248,9 +248,9 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
   const adjustment=championDamageAdjustment(paid[0]);
   let working:readonly Combatant[]=state,changes:readonly StateChange[]=[],events:readonly RuleEvent[]=[];
   // Retributive Strike: the champion's melee Strike, settled before the triggering damage.
-  const weapon=retributiveStrikeWeapon(state,paid[0]),foeId=String(paid[0].data.foeId);
-  const headless={...geometry,defensiveWindows:false,outcomeWindows:false};
-  if(weapon&&!strikePilotIssues(state,paid[0].entityId,foeId,weapon.id,headless,'reaction',0,true,STRIKE).length){
+  const foeId=String(paid[0].data.foeId),headless={...geometry,defensiveWindows:false,outcomeWindows:false};
+  const weapon=retributiveStrikeWeapons(state,paid[0]).find(w=>!strikePilotIssues(state,paid[0].entityId,foeId,w.id,headless,'reaction',0,true,STRIKE).length);
+  if(weapon){
    const parent=phase.input.instance;
    const struck=resolvePilotStrike(state,{id:trigger.id+':retributive-strike',rootId:parent.rootId,parentId:parent.id,actorId:paid[0].entityId,actionId:STRIKE,mode:'reaction'},foeId,weapon.id,headless,random,{reactionPaid:true});
    working=struck.state;changes=struck.changes;events=struck.events;
