@@ -23,6 +23,15 @@ export function ownsTumbleBehind(actor:Combatant):boolean{
 export function recordTumbleBehind(actor:Combatant,targetId:string,degree:DegreeOfSuccess):Combatant{
  return ownsTumbleBehind(actor)&&(degree==='success'||degree==='criticalSuccess')?mark(actor,targetId,tumbleSource,'next-attack',1):actor;
 }
+/** Shared Stratagem (investigator L2, feats:N4wCUZH2KG6FoGqh): a stratagem
+ * hit makes the target off-guard to the designated ally's next attack before
+ * the start of the investigator's next turn. Stored on the ally. */
+export const SHARED_STRATAGEM_SOURCE='feats:N4wCUZH2KG6FoGqh';
+export const ownsSharedStratagem=(a:Combatant)=>a.side==='pc'&&a.className?.trim().toLowerCase()==='investigator'&&a.level>=2&&!!a.feats?.some(f=>f.category==='Class'&&f.level<=a.level&&f.name.trim().toLowerCase()==='shared stratagem');
+export function recordSharedStratagem(ally:Combatant,targetId:string,investigatorId:string):Combatant{
+ if(ally.id===targetId)return ally;
+ return {...ally,sourceScopedEffects:refreshScopedEffect(ally.sourceScopedEffects??[],scope(ally,targetId,SHARED_STRATAGEM_SOURCE,'next-attack'),{kind:'turns',actorId:investigatorId,boundary:'start',remaining:1})};
+}
 const contortionistSource='feats:JO3mcFvxjRp1V8XK';
 /** Emotional Push (bard L2, feats:WLFvgbP8aQRhNHgZ): the target is off-guard
  * against the bard's next attack before the end of the bard's next turn. */
@@ -45,7 +54,8 @@ export function feintAttackOffGuard(target:Combatant,attacker:Combatant,melee:bo
  return melee&&(has(attacker,target.id,feintSource,'success')||has(attacker,target.id,feintSource,'criticalSuccess')||has(target,attacker.id,feintSource,'criticalFailure'))||
   ownsTumbleBehind(attacker)&&has(attacker,target.id,tumbleSource,'next-attack')||
   !!ownedArchetypeGrant(attacker,'contortionist')&&has(attacker,target.id,contortionistSource,'next-attack')||
-  ownsEmotionalPush(attacker)&&has(attacker,target.id,EMOTIONAL_PUSH_SOURCE,'next-attack');
+  ownsEmotionalPush(attacker)&&has(attacker,target.id,EMOTIONAL_PUSH_SOURCE,'next-attack')||
+  has(attacker,target.id,SHARED_STRATAGEM_SOURCE,'next-attack');
 }
 /** Consume an attempted attack, including an unsuccessful targeting check.
  * Tumble Behind is for the next attack, whereas Feint requires a melee
@@ -53,7 +63,7 @@ export function feintAttackOffGuard(target:Combatant,attacker:Combatant,melee:bo
 export function consumeFeintAttackEffects(actor:Combatant,targetId:string,melee:boolean):Combatant{
  const effects=actor.sourceScopedEffects;
  if(!effects?.length)return actor;
- const next=effects.filter(e=>e.ownerId!==actor.id||!(e.sourceId===tumbleSource&&e.option==='next-attack'||(e.sourceId===contortionistSource||e.sourceId===EMOTIONAL_PUSH_SOURCE)&&e.targetId===targetId&&e.option==='next-attack'||melee&&e.targetId===targetId&&e.sourceId===feintSource&&e.option==='success'));
+ const next=effects.filter(e=>e.ownerId!==actor.id||!(e.sourceId===tumbleSource&&e.option==='next-attack'||(e.sourceId===contortionistSource||e.sourceId===EMOTIONAL_PUSH_SOURCE||e.sourceId===SHARED_STRATAGEM_SOURCE)&&e.targetId===targetId&&e.option==='next-attack'||melee&&e.targetId===targetId&&e.sourceId===feintSource&&e.option==='success'));
  return next.length===effects.length?actor:{...actor,sourceScopedEffects:next};
 }
 
