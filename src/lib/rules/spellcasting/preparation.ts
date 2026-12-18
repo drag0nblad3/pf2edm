@@ -95,8 +95,11 @@ export function ensurePreparedSlots(sc: SpellcasterProfile): SpellcasterProfile 
     const fontName = sc.fontSpell === 'harm' ? 'Harm' : 'Heal';
     for (let f = 0; f < font; f++) {
       const prev = oldFont[f];
-      if (!prev || prev.spellName !== fontName) changed = true;
-      slots.push({ spellName: fontName, expended: prev?.expended ?? false, font: true });
+      // Versatile Font: a slot may hold the other font spell; casting checks ownership.
+      const other = prev?.versatileFont === true && (prev.spellName === 'Heal' || prev.spellName === 'Harm') && prev.spellName !== fontName;
+      const name = other ? prev!.spellName : fontName;
+      if (!prev || prev.spellName !== name || (prev.versatileFont === true) !== other) changed = true;
+      slots.push({ spellName: name, expended: prev?.expended ?? false, font: true, ...(other ? { versatileFont: true } : {}) });
     }
     if (oldFont.length !== font) changed = true;
     // Count-only legacy saves can have spent more slots than the ordinary pool

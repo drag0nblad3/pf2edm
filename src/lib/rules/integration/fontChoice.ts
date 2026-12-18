@@ -1,4 +1,4 @@
-import type {SpellcasterProfile} from '../../../types/pf2e';
+import type {ImportedFeat,SpellcasterProfile} from '../../../types/pf2e';
 import catalog from '../../../data/compendium/reviewed-restricted-spell-sources.json';
 export type FontAcquisition=NonNullable<SpellcasterProfile['fontAcquisition']>;
 /** Bounded pilot uses the three reviewed providers, not arbitrary names or
@@ -35,4 +35,15 @@ export function editLegacyFontChoice(sc:SpellcasterProfile,choice:'heal'|'harm')
  if(sc.fontAcquisition||!sc.fontSlots||Object.values(sc.preparedSlots??{}).some(l=>l.some(s=>s.font&&s.expended)))return sc;
  const name=choice==='heal'?'Heal':'Harm';
  return {...sc,fontSpell:choice,preparedSlots:sc.preparedSlots&&Object.fromEntries(Object.entries(sc.preparedSlots).map(([r,list])=>[r,list.map(s=>s.font?{...s,spellName:name}:s)]))};
+}
+
+/** Versatile Font (cleric L2, feats:yZ7EcM9CLddZz8Hl): each Divine Font slot
+ * may hold Heal or Harm, chosen at daily preparation. */
+export function ownsVersatileFont(owner:{level:number;className?:string;feats?:readonly ImportedFeat[]}):boolean{
+ return (owner.className===undefined||owner.className.trim().toLowerCase()==='cleric')&&owner.level>=2&&!!owner.feats?.some(f=>f.category==='Class'&&f.level<=owner.level&&f.name.trim().toLowerCase()==='versatile font');
+}
+/** The spell a font slot may hold for this owner. */
+export function fontSlotSpellAllowed(sc:SpellcasterProfile,name:string|null,owner?:{level:number;className?:string;feats?:readonly ImportedFeat[]}):boolean{
+ const font=sc.fontSpell==='harm'?'Harm':'Heal';
+ return name===font||!!owner&&ownsVersatileFont(owner)&&(name==='Heal'||name==='Harm');
 }

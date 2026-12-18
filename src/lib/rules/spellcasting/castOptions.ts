@@ -10,7 +10,7 @@ import {isGraveSpell,refreshGraveSpell} from '../../necromancerGraveSpells';
 import { arcaneBondAvailable } from './wizardArcaneBond';
 import {witchHex} from '../integration/witchPatrons';
 import { isPsychicMainCaster,ownsPsiCantrip, psiBaseSpell, psiAmpSpell } from './psychicCantrips';
-import { fontChoiceShapeValid } from '../integration/fontChoice';
+import { fontChoiceShapeValid,fontSlotSpellAllowed } from '../integration/fontChoice';
 import { curriculumShapeValid, curriculumProgressionValid, isCurriculumChoice } from '../integration/curriculumResources';
 import { projectPolymathSpell } from './bardPolymath';
 import type { CharacterSheet, DailyResources, SpellEntry, SpellcasterProfile, ImportedFeat } from '../../../types/pf2e';
@@ -170,6 +170,7 @@ export function buildCastOptions(pc: CasterLike): CastOption[] {
         for (const slot of sc.preparedSlots?.[r] ?? []) {
           if (!slot.spellName||animistArchetype&&!allowedAnimist(slot.spellName,r)||!rankedAccess(slot.spellName,r)) continue;
           if(slot.curriculum&&!isCurriculumChoice(sc,r,slot.spellName))continue;
+          if(slot.font&&!fontSlotSpellAllowed(sc,slot.spellName,pc))continue;
           const pool = slot.curriculum ? 'curriculum' : slot.font ? 'divine-font' : 'ordinary';
           const k = `${normalizeRulesName(slot.spellName)}@${r}@${pool}`;
           const g = groups.get(k) ?? { name: slot.spellName, rank: r, total: 0, free: 0, pool };
