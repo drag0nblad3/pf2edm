@@ -1,3 +1,4 @@
+import {innateTeleportGreenlightIssues} from './limitedActionGreenlight';
 import {shadowStrikeLight,strikeDamageSource} from './strikeDamageSource';
 import {resolveCombatDamageMitigation} from './combatDamageMitigation';
 import {ownsSedacthyExploitWeakness,sedacthyExploitWeakness,sedacthySpeakerRoot} from './sedacthy';
@@ -465,6 +466,8 @@ export function abilityGreenlightIssues(actor:Combatant,ability:EnemyAbility,enc
  const allyActivity=alliedStrikeActivityIssues(actor,ability,encounter);
  if(allyActivity!==undefined)return allyActivity;
  const key=monsterAbilityRuleKey(ability);
+ const teleport=innateTeleportGreenlightIssues(actor,ability,encounter);
+ if(teleport!==undefined)return teleport;
  const ordinary=earlyOrdinaryAbilityIssues(actor,ability,encounter);
  if(ordinary!==undefined)return ordinary;
  if(key==="bandit's-ambush")return openingDemoralizeIssues(actor,encounter);

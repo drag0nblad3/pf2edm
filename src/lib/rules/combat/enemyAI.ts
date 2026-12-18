@@ -37,7 +37,7 @@ import {countAlliesWithMeleeReach} from '../integration/meleeReach';
 import {chooseAstralPounce,type PounceSelection} from '../integration/astralPounce';
 import type {GroundGeometry} from '../integration/groundMovement';
 import {chooseJet} from '../integration/grindylowJet';
-import {chooseAstralBlink} from '../integration/astralBlink';
+import {chooseAstralBlink,chooseInnateTeleport} from '../integration/astralBlink';
 import {chooseHeftCrate} from '../integration/dockhandHeftCrate';
 import type {CrateThrow} from '../integration/battlefieldObjects';
 import {GUARD_CROSSBOW_ID,reviewedGuardCrossbow,guardBoltIssue,guardReloadIssue,npcRangedThreat} from '../integration/guardWeapons';
@@ -82,7 +82,7 @@ import './enemyThirdActionHooks';
 export interface EnemyDecision {
   swimTogether?:SwimTogetherSelection;
   rush?:RushSelection;
-  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'steal-shadow' | 'wriggling-rush' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'jet' | 'feed' | 'go-dark' | 'end';
+  type: 'hide' | 'scamper' | 'stand' | 'retch' | 'escape' | 'regrip' | 'pickup' | 'parry' | 'raise-shield' | 'third-action' | 'move' | 'fly' | 'strike' | 'reload' | 'stow' | 'draw' | 'ability' | 'followup' | 'radial-followup' | 'strike-series' | 'steal-shadow' | 'wriggling-rush' | 'monster-grab' | 'improved-grab' | 'blood-drain' | 'blood-nourishment' | 'mist-constrict' | 'wolf-worry' | 'moray-jaws' | 'pike' | 'command' | 'swig' | 'draw-bottle' | 'heft-crate' | 'clockwork-defense' | 'poison-tooth' | 'swim-together' | 'animal-shield' | 'drench' | 'pack-seek' | 'astral-pounce' | 'astral-blink' | 'innate-teleport' | 'jet' | 'feed' | 'go-dark' | 'end';
   strikeSeries?:StrikeSeriesSelection;
   followup?: 'grab'|'knockdown';
   radialDirection?:'away'|'toward';
@@ -321,6 +321,7 @@ export function decideEnemyAction(
           // Let bespoke movement activities take precedence over generic Stride/Fly when available.
           const { reachable: bespokeReachable } = enemyMovementCells(enemy, encounter, tileMap, allCombatants);
           const hasBespokeMove = Boolean(
+            (nativeGeometry?.strike && chooseInnateTeleport(enemy,allCombatants,nativeGeometry.strike,nearestPc)) ||
             (nativeGeometry?.strike && chooseWrigglingRush(enemy, allCombatants, nearestPc, nativeGeometry)) ||
             (nativeGeometry && chooseSwimTogether(enemy, allCombatants, nearestPc, nativeGeometry)) ||
             (nativeGeometry?.strike && chooseJet(enemy, allCombatants, nativeGeometry.strike, nearestPc, bespokeReachable)) ||
@@ -565,6 +566,8 @@ export function decideEnemyAction(
   if(together)return {type:'swim-together',swimTogether:together};
   const jet=nativeGeometry?.strike&&chooseJet(enemy,allCombatants,nativeGeometry.strike,nearestPc,reachable);
   if(jet)return {type:'jet',destX:jet.x,destY:jet.y};
+  const teleport=nativeGeometry?.strike&&chooseInnateTeleport(enemy,allCombatants,nativeGeometry.strike,nearestPc);
+  if(teleport)return {type:'innate-teleport',destX:teleport.x,destY:teleport.y};
   const blink=round===undefined?undefined:chooseAstralBlink(enemy,allCombatants,{encounter,tileMap,lightSources,darknessZones,round},nearestPc,reachable);
   if(blink)return {type:'astral-blink',destX:blink.x,destY:blink.y};
   const destInsights=new Map<string,TacticalInsight|undefined>();

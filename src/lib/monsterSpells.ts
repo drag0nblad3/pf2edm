@@ -36,3 +36,16 @@ export function publishedEnemyInnateSaveSpell(root:string,name:string,level:numb
  const spell={...canonical,isInnate:true,tradition:'innate' as const,...(fact.dailyUses!==null?{innateUsesPerDay:fact.dailyUses}:{})};
  return {name,actions:2,type:'spell',description:spell.description,rangeFt:spell.rangeFt,dc:fact.dc,spellAttackBonus:fact.attack,spell};
 }
+
+/** Rank-four self teleport has a different action shape than an offensive
+ * innate save spell. Embedded occurrence, not the creature name, grants it. */
+export function publishedEnemyInnateTeleport(root:string,name:string):EnemyAbility|undefined{
+ const fact=publishedInnateSpellFact(root,name);
+ if(!fact||fact.rank!==4||fact.spellSourceId!=='spells:VlNcjmYyu95vOUe8'||fact.dailyUses!==null&&(!Number.isSafeInteger(fact.dailyUses)||fact.dailyUses<1))return;
+ const hit=lookupCompendiumSpell('Translocate');
+ if(!hit||hit.sourceId!==fact.spellSourceId)return;
+ return {name,actions:2,type:'manual',traits:['concentrate','manipulate','teleportation'],rangeFt:120,description:'Rank 4 innate spell: teleport to a visible unoccupied space within 120 feet. '+(fact.dailyUses===null?'At will.':fact.dailyUses+' per day.')};
+}
+export function isPublishedInnateTeleportRoot(root:string):boolean{
+ return !!innateRecords[root]?.some(row=>publishedEnemyInnateTeleport(root,row.name));
+}

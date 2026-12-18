@@ -148,7 +148,7 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     };
     const strict=!!boardStrikeGeometry().strike?.regeneration?.grants.length;
      if(decision.type==='hide'||decision.type==='scamper'||decision.type==='radial-followup'||decision.type==='strike-series'||decision.type==='jet'||decision.type==='steal-shadow'||decision.type==='wriggling-rush'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
-    if(strict&&!['end','stand','move','fly','strike','parry','raise-shield','third-action','heft-crate','moray-jaws','wolf-worry','blood-drain','blood-nourishment','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','poison-tooth','swim-together','animal-shield','drench','pack-seek','astral-pounce','astral-blink','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
+    if(strict&&!['end','stand','move','fly','strike','parry','raise-shield','third-action','heft-crate','moray-jaws','wolf-worry','blood-drain','blood-nourishment','mist-constrict','monster-grab','improved-grab','followup','feed','swig','pike','go-dark','clockwork-defense','poison-tooth','swim-together','animal-shield','drench','pack-seek','astral-pounce','astral-blink','innate-teleport','draw-bottle','reload','command','stow','draw','retch','escape','regrip','pickup'].includes(decision.type)){handleEndTurn();return;}
     if(decision.type==='retch'||decision.type==='pickup'){if(!dispatchDecision(decision.type))handleEndTurn();return;}
     if (decision.type === 'end') {
       handleEndTurn();
@@ -314,8 +314,8 @@ export function executeLegacyEnemyTurn(ports:Ports): void|(()=>void) {
     if(decision.type==='astral-pounce'&&decision.pounce){
       if(!dispatchDecision('astral-pounce'))handleEndTurn();return;
     }
-    if(decision.type==='astral-blink'&&decision.destX!==undefined&&decision.destY!==undefined){
-      if(!dispatchDecision('astral-blink'))handleEndTurn();return;
+    if((decision.type==='astral-blink'||decision.type==='innate-teleport')&&decision.destX!==undefined&&decision.destY!==undefined){
+      if(!dispatchDecision(decision.type))handleEndTurn();return;
     }
     if(decision.type==='heft-crate'&&decision.crateThrow){
       if(!dispatchDecision('heft-crate'))handleEndTurn();return;

@@ -29,7 +29,7 @@ import {morayJawsRequest} from './morayJaws';
 import {wispFeedRequest,wispGoDarkRequest} from './wispAbilities';
 import {astralPounceRequest} from './astralPounce';
 import {jetRequest} from './grindylowJet';
-import {astralBlinkRequest} from './astralBlink';
+import {astralBlinkRequest,innateTeleportRequest} from './astralBlink';
 import {clockworkDefenseRequest} from './clockworkSoldier';
 import {packSeekRequest} from './packAnimalSeek';
 import {heftCrateRequest} from './dockhandHeftCrate';
@@ -145,6 +145,7 @@ export function nativeEnemyDecisionRequest(id:string,actor:Combatant,d:EnemyDeci
   case 'astral-pounce':return d.pounce?astralPounceRequest(id,d.pounce):undefined;
   case 'wriggling-rush':return d.rush?wrigglingRushRequest(id,actor.id,d.rush):undefined;
   case 'jet':return d.destX!==undefined&&d.destY!==undefined?jetRequest(id,actor.id,d.destX,d.destY):undefined;
+  case 'innate-teleport':return d.destX!==undefined&&d.destY!==undefined?innateTeleportRequest(id,actor.id,d.destX,d.destY):undefined;
   case 'astral-blink':return d.destX!==undefined&&d.destY!==undefined?astralBlinkRequest(id,actor.id,d.destX,d.destY):undefined;
   default:return undefined;
  }
