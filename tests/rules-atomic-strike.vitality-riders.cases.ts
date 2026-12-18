@@ -45,4 +45,24 @@ import {resolveSpellEntry} from '../src/lib/pf2eCompendium';
  const unsapped=cast({...cleric,feats:[]},'Harm',foe.id);
  assert.ok(unsapped.allowed);assert.equal(unsapped.hp(cleric.id),20);
  console.log('Cleric riders: Communal Healing second recipient and Sap Life self-healing on native Heal/Harm.');
+
+ // Divine Castigation: a holy cleric's Heal damages an unholy (living) fiend, as spirit damage.
+ const holy={...cleric,traits:['human','humanoid','holy'],feats:[{...feat('Divine Castigation'),level:1}]};
+ const fiend={...living('castigated-fiend',2,'enemy'),traits:['fiend','unholy']};
+ const castAt=(c:typeof holy,target:typeof fiend,extra:Record<string,boolean>)=>{
+  const initial=initialCombatantSnapshot([c,target]),option=buildCastOptions(c).find(o=>o.spell.name==='Heal')!;
+  const base=compiledEffectSpellRequest('castigation:'+JSON.stringify(extra),{actorId:c.id,optionKey:option.key,rank:1,actionCost:2},target.id);
+  const request={...base,choices:{...base.choices,...extra}};
+  return {initial,request,preview:previewCompiledEffectSpell(initial,request,g)};
+ };
+ assert.equal(castAt(holy,fiend,{}).preview.allowed,false,'Heal cannot target a living fiend normally');
+ const smite=castAt(holy,fiend,{castigation:true});
+ assert.ok(smite.preview.allowed,JSON.stringify(smite.preview));
+ const done=executeCompiledEffectSpell(smite.initial,smite.request,0,g,{next:()=>.3});
+ assert.equal(done.status,'completed',JSON.stringify(done).slice(0,400));
+ assert.ok(done.snapshot.state[1].currentHp<20,'the fiend takes damage');
+ assert.ok(done.snapshot.receipts.at(-1)!.events.some(e=>e.type==='damage.after'&&e.data.damageType==='spirit'),'as spirit damage');
+ assert.equal(castAt({...holy,feats:[]},fiend,{castigation:true}).preview.allowed,false,'requires the feat');
+ assert.equal(castAt({...holy,traits:['human','humanoid']},fiend,{castigation:true}).preview.allowed,false,'requires a sanctification');
+ console.log('Divine Castigation: sanctified Heal damages the opposing trait with spirit damage.');
 }
