@@ -69,7 +69,7 @@ export interface StrikeDamageOptions {
  furiousFinish?:boolean;
  baseDamageAdjustment?:number; extraDice?:number; gorillaPound?:boolean; statusDamageBonus?:number; unitedAssault?:boolean; mapOverride?:number; bonusPrecisionDice?:number; weaponHistoryTurnId?:string;
  firearmSpellstrike?:boolean;
- extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent};
+ extraSpellDamage?:{formula:string;type:string;persistent?:DamageComponent;label?:string};
  /** Actual action-local lethality; default is the weapon's published trait. */
  nonlethal?:boolean;
 }
@@ -339,7 +339,7 @@ export function planStrikeDamage(attacker:Combatant,target:Combatant,weapon:Weap
       const alternative=options.firearmSpellstrike?volatileSparkSpellDefense(attacker,target,weapon,options.tileMap):undefined;
       extraPackets.push({amount:spellExtra,type:options.extraSpellDamage.type,...(alternative?{defenseAlternative:alternative}:{})});
       if(isCrit&&options.extraSpellDamage.persistent)persistentOnHit.push({...options.extraSpellDamage.persistent,formula:sereneSpellDamageFormula(attacker.conditions,options.extraSpellDamage.persistent.formula)});
-      runeNotes.push(`+${spellExtra} ${options.extraSpellDamage.type} (Spellstrike)`);
+      runeNotes.push(`+${spellExtra} ${options.extraSpellDamage.type} (${options.extraSpellDamage.label??'Spellstrike'})`);
     }
 
     const rolledDiceCount = Math.max(1, baseDiceCount * immediateMultiplier + critExtraDiceCount);
