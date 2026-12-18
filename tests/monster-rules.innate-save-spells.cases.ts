@@ -179,3 +179,46 @@ import {WOLF_GULLY_ENCOUNTER} from '../src/data/campaigns/starstone/sessionFourE
  assert.match(result?.[0]??'',/^Ordinary root Strike reaction verified/);
  console.log('Actual Cairnlands Warg: Avenging Bite reacts to a missed attack on its ally, preserves MAP and spends one reaction.');
 }
+
+import { RAW_CARAVAN_AMBUSH_ENCOUNTER } from '../src/data/campaigns/starstone/sessionFourEncounterPart01';
+import { shieldRequest,strikeRequest } from '../src/lib/rules/integration/basicCombatActions';
+import { canEnemyRaiseShield } from '../src/lib/rules/combat/enemyTurnPlanner';
+import { applyStrikeChange } from '../src/lib/rules/integration/strikeChanges';
+import type { WeaponAttack } from '../src/types/pf2e';
+{
+ const encounter={...RAW_CARAVAN_AMBUSH_ENCOUNTER,terrainTiles:[],ambientLight:'bright' as const};
+ const captain={...initializeCombatants([],encounter,[]).find(c=>c.sourceEnemyId==='s4-caravan-graveknight-boss')!,x:2,y:2,zFt:0,actionsRemaining:3,conditions:[],reactionAvailable:true};
+ assert.equal(captain.shield?.hardness,8);
+ assert.equal(captain.shield?.currentHp,64);
+ assert.ok(canEnemyRaiseShield(captain));
+ const weapon={id:'test-sword',name:'Sword',attackBonus:21,damageDice:1,damageDie:8,damageBonus:12,damageType:'slashing',reachFt:5,isRanged:false,reload:0,traits:[],group:'sword',propertyRunes:[]} as WeaponAttack;
+ const attacker={...target,id:'shield-probe-attacker',x:1,y:2,zFt:0,weapons:[weapon],actionsRemaining:3,attacksThisTurn:0};
+ const tileMap=buildTileMap([]);
+ const strike={...g,encounter,tileMap,turnOwnerId:captain.id,defensiveWindows:false,outcomeWindows:false};
+ const geom={encounter,tileMap,strike};
+ const initial=initialCombatantSnapshot([captain,attacker]);
+ const raise=dispatchCombatAction(initial,shieldRequest('knight-raise',captain.id),0,geom,{next:()=>0.5});
+ assert.ok(raise.route.route==='resolver'&&raise.route.result.status==='completed',JSON.stringify(raise.route));
+ assert.equal(raise.snapshot.state[0].actionsRemaining,2);
+ assert.ok(raise.snapshot.state[0].conditions.some(c=>c.name==='Shield Raised'));
+ const hitG={...geom,strike:{...strike,turnOwnerId:attacker.id}};
+ const hit=dispatchCombatAction(raise.snapshot,strikeRequest('knight-hit',attacker.id,captain.id,weapon.id),raise.snapshot.revision,hitG,{next:()=>0.5});
+ assert.ok(hit.route.route==='resolver'&&hit.route.result.status==='completed',JSON.stringify(hit.route));
+ const change=hit.snapshot.receipts.at(-1)!.changes.find(c=>c.type==='strike.damage')!;
+ assert.equal(change.data.automaticShieldBlock,true);
+ const blocked=hit.snapshot.state[0];
+ assert.equal(blocked.currentHp,captain.currentHp-9); // 1d8=5 +12, minus Hardness 8.
+ assert.equal(blocked.shield?.currentHp,55);
+ assert.equal(blocked.reactionAvailable,true);
+ assert.equal(blocked.abilityResources?.entries[0].uses.length,1);
+ // The preview and native replay must agree; the same round cannot use a second block.
+ const replay=applyStrikeChange(raise.snapshot.state,change,undefined,encounter.id,hitG.strike)[0];
+ assert.equal(replay.currentHp,blocked.currentHp);
+ assert.deepEqual(replay.shield,blocked.shield);
+ assert.deepEqual(replay.abilityResources,blocked.abilityResources);
+ const next=dispatchCombatAction(hit.snapshot,strikeRequest('knight-hit-again',attacker.id,captain.id,weapon.id),hit.snapshot.revision,hitG,{next:()=>0.5});
+ assert.ok(next.route.route==='resolver'&&next.route.result.status==='completed');
+ assert.equal(next.snapshot.state[0].shield?.currentHp,55);
+ assert.equal(next.snapshot.state[0].currentHp,blocked.currentHp-17);
+ console.log('Actual Graveknight Captain: paid Raise Shield, automatic Shield Block once per round, HP, preserved reaction and replay passed.');
+}

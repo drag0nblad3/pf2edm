@@ -1,5 +1,19 @@
 [
   {
+    "id": "communication.telepathy",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/enemyCombatBarks.ts",
+      "symbol": "findTelepathicAllies"
+    },
+    "testCandidate": "tests/enemy-ai-tactics-and-barks.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/publishedSenseSource.ts: exact source-owned ordinary Telepathy range",
+      "src/lib/rules/combat/enemyCombatBarks.ts: native directive and memory relay, shared language and line of effect; private content withheld from party",
+      "src/components/executeLegacyEnemyTurn.ts: ordinary board AI supplies current tile geometry"
+    ]
+  },
+  {
     "id": "strike.critical-specialization-followup",
     "stage": "integrated",
     "implementation": {
@@ -701,6 +715,20 @@
     "integrationEvidence": [
       "src/lib/rules/integration/persistentDamage.ts: planPersistentDamageBatch delegates to rollPersistentDamage",
       "src/lib/rules/integration/boardTurnLifecycle.ts: simultaneous packet event"
+    ]
+  },
+  {
+    "id": "damage.automatic-shield-block",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/automaticShieldBlock.ts",
+      "symbol": "prepareAutomaticShieldBlock"
+    },
+    "testCandidate": "tests/monster-rules.innate-save-spells.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/combat/encounterEnemies.ts: pinned held shield projected on normal spawn",
+      "src/lib/rules/integration/strikeDamageCompletion.ts: automatic block reuses shield damage and once-per-round ledger before direct Strike damage",
+      "src/lib/rules/integration/strikeChanges.ts: deterministic replay verifies automatic block authority"
     ]
   },
   {

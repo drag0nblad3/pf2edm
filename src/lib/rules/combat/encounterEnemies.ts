@@ -1,3 +1,4 @@
+import {publishedAutomaticShield} from '../integration/automaticShieldBlock';
 import {stackModifiers} from '../resolution/modifiers';
 import {followExpertItemModifiers,followExpertUntrainedProficiency} from './encounterExplorationSetup';
 import {ancestryInitiativeTiePriority} from '../../ancestryFeatEffects';
@@ -57,6 +58,7 @@ export function spawnEncounterEnemies(
     const pos=nearestLegalAnchor({x:enemy.spawnX,y:enemy.spawnY,size,spaceSquares:enemy.spaceSquares},encounter,tileMap,combatants);
     if(!pos)throw new Error('No legal spawn space for '+enemy.name);
     const thrown=standaloneThrownRecord(rawEnemy.compendiumId??'');
+    const shield=publishedAutomaticShield(rawEnemy.compendiumId,enemy.abilities);
     const actor:Combatant={
       size,spaceSquares:enemy.spaceSquares,
       id: `comb-en-${enemy.id}-${idx}`,
@@ -103,6 +105,7 @@ export function spawnEncounterEnemies(
       recalledIntel: [],
       intel: createInitialEnemyKnowledge(),
       hasReactiveStrike: enemy.hasReactiveStrike??publishedStandardReactiveStrike(enemy.abilities??[],rawEnemy.compendiumId?lookupCreature(rawEnemy.compendiumId):undefined),
+      ...(shield?{shield,shieldHeld:true}:{}),
       hasShieldBlock: false,
       hasNimbleDodge: false,
       hasChampionsReaction: false,
