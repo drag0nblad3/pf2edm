@@ -21,6 +21,7 @@ import {TUNNEL_WALL} from './fighterStances';
 import {tranceActions,bindTranceAction} from './spiritTrance';
 import {repelSource} from './armedDefense';
 import {ownsRecovery,recoveryFormula,applyRecoveryChange,ADMINISTER_AMBIENT,RECOVERY_CHECK,USE_INTERVAL} from './recoveryActions';
+import {REVIVIFYING_MUTAGEN,MUTAGEN_END,ownsRevivifyingMutagen,revivifyingMutagenFormula,applyMutagenEnd} from './revivifyingMutagen';
 import {CONSUME_THRALL} from './dailyOwnedResources';
 import {actionIssues} from './basicCombatActionIssues';
 export {shieldIssues,standIssues,parryIssues,twinParryIssues,conditionTransitionWeapon,actionIssues} from './basicCombatActionIssues';
@@ -155,10 +156,10 @@ export const reviewedOrdinaryHealing=nativePrimitiveHealing(id=>registry.action(
    recipient,
    source
  )=>wornDailyDefinitions.some(d=>d.source.id===source.id)?wornDailyHealingEligible(state,origin,recipient,source.id):source.id===MEDIC?medicEligible(state,origin,recipient):source.id===RESTORATIVE_FAMILIAR?restorativeEligible(state,origin,recipient):origin===recipient&&state.some(a=>a.id===origin&&
-   (source.id===ADMINISTER_AMBIENT?ownsRecovery(a):source.id===WISP_FEED&&resourceSpendEligible(a,source))),
+   (source.id===ADMINISTER_AMBIENT?ownsRecovery(a):source.id===REVIVIFYING_MUTAGEN?ownsRevivifyingMutagen(a):source.id===WISP_FEED&&resourceSpendEligible(a,source))),
  undefined,undefined,(state,origin,_recipient,source,formula)=>source.id===MEDIC?state.find(a=>a.id===origin)!.medicRank+'d8':
  source.id===RESTORATIVE_FAMILIAR?state.find(a=>a.id===origin)!.restorativeFamiliarDice+'d8':source.id===ADMINISTER_AMBIENT?
-   recoveryFormula(state.find(c=>c.id===origin)!):formula);
+   recoveryFormula(state.find(c=>c.id===origin)!):source.id===REVIVIFYING_MUTAGEN?revivifyingMutagenFormula(state.find(c=>c.id===origin)!):formula);
 import {applyFanFeintChange,FAN_FEINT_CHANGE} from './fanDancerFeint';
 import {applyScoutFeintChange,SCOUT_FEINT_CHANGE} from './scoutsCharge';
 export function reviewedWornTimedModifier(g:RetchGeometry){
@@ -193,6 +194,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type===WEAPON_PARRY)return applyWeaponParryChange(state,change);
   if(change.type===SOURCE_IMMUNITY_EFFECT)return applySourceImmunity(state,change);
   if(change.type===USE_INTERVAL||change.type===RECOVERY_CHECK)return applyRecoveryChange(state,change,id=>registry.action(id),geometry);
+  if(change.type===MUTAGEN_END)return applyMutagenEnd(state,change);
   if(change.type===reviewedOrdinaryHealing.contract.handler.type){
     if(wornDailyDefinitions.some(d=>d.source.id===change.source.id)&&(!geometry||!wornDailyHealingEligible(state,String(change.data.originId),change.entityId,change.source.id,geometry)))throw Error('Worn healing target unavailable');
     const healed=reviewedOrdinaryHealing.mutate([...state],change);

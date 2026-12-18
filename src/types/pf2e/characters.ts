@@ -71,6 +71,7 @@ export interface ImportedFeat {
     | 'lunge_strike'
     | 'point_blank_stance'
     | 'administer_ambient_magic'
+    | 'revivifying_mutagen'
     | 'repel_ambient_magic'
     | 'dueling_parry'
     | 'twin_parry'
