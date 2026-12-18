@@ -7,7 +7,7 @@ export {finalSurgeRequest} from './ownedDoseActivity';
 import {strikeSplashHistoryIssue} from './strikeSplashHistory';
 export {weaponParryRequest} from './weaponParryAction';
 import {GOBLIN_SONG, CATFOLK_DANCE, GRASPING_REACH, SCAMPER, goblinSongRequest, catfolkDanceRequest, graspingReachRequest, scamperRequest} from './ancestryActions';
-import { SUDDEN_CHARGE, BEAST_CHARGE,type ChargeSelection } from './suddenCharge';
+import { SUDDEN_CHARGE, BEAST_CHARGE, DEFENSIVE_ADVANCE,type ChargeSelection } from './suddenCharge';
 import { RUNNING_RELOAD } from './runningReload';
 import { QUICK_DRAW,QUICK_SHOT,BRANDISHING_DRAW } from './quickDraw';
 import {type EquipmentActionId, type EquipmentSelection} from './equipmentActions';
@@ -182,6 +182,9 @@ export function runningReloadRequest(id:string,actorId:string,weaponId:string,mo
  return {id,actorId,actionId:RUNNING_RELOAD,targetIds:[],choices:{weaponId,mode,x,y}};
 }
 
+export function defensiveAdvanceRequest(id:string,s:Omit<ChargeSelection,'second'>):ActionRequest{
+ return {id,actorId:s.actorId,actionId:DEFENSIVE_ADVANCE,targetIds:s.strike?[s.strike.targetId]:[],choices:{firstX:s.first.x,firstY:s.first.y,secondX:s.first.x,secondY:s.first.y,...(s.strike?{weaponId:s.strike.weaponId}:{})}};
+}
 export function suddenChargeRequest(id:string,s:ChargeSelection,beast=false):ActionRequest{
  return {id,actorId:s.actorId,actionId:beast?BEAST_CHARGE:SUDDEN_CHARGE,targetIds:s.strike?[s.strike.targetId]:[],choices:{firstX:s.first.x,firstY:s.first.y,secondX:s.second.x,secondY:s.second.y,...(s.strike?{weaponId:s.strike.weaponId}:{})}};
 }
