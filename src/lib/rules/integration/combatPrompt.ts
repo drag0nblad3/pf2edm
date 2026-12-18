@@ -9,6 +9,7 @@ const labels:Record<string,string>={
  'reaction:intercept-attack':'Intercept Attack — take damage for ally',
  'reaction:defend-mount':'Defend Mount — take the attack instead',
  'reaction:reactive-strike':'Reactive Strike',
+ 'reaction:champions-reaction':"Champion's Reaction",
  'reaction:nimble-dodge':'Nimble Dodge',
  'reaction:exploit-blunder':'Exploit Blunder (Step)',
  'reaction:no-escape':'No Escape (Stride)',
@@ -63,6 +64,11 @@ function reactionLabel(choice:{id:string;actionId:string;reactorId:string},state
    const target=Array.isArray(parts)&&parts.length===4&&state.find(c=>c.id===parts[3]);
    if(target)return base+' — '+target.name;
   }catch{}
+ }
+ if(choice.actionId==='reaction:champions-reaction'){
+  const c=state.find(a=>a.id===choice.reactorId),cause=c?.championCause;
+  const names:Record<string,string>={justice:'Retributive Strike',redemption:'Glimpse of Redemption',liberation:'Liberating Step',grandeur:'Flash of Grandeur',obedience:'Iron Command',desecration:'Selfish Shield',iniquity:'Destructive Vengeance'};
+  return (c?.name??'Champion')+' — '+(cause&&names[cause]?names[cause]:base);
  }
  if(choice.actionId!=='actions:vhO1f7oTD2s3Ncg9')return base;
  const name=state.find(a=>a.id===choice.reactorId)?.name??'Guardian';

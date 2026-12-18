@@ -247,7 +247,7 @@ export function strikePilotIssues(state:readonly Combatant[],actorId:string,targ
    'kobold',
    'Cringe'
  )))))return ['Defensive reaction window not migrated'];
- if(t.side==='pc'&&state.some(c=>c.side==='pc'&&championHitTargetEligible(c,t.id)&&canOfferReaction(c)))return ['Champion reaction window not migrated'];
+ if((!geometry.defensiveWindows||mode!=='ordinary'||actionId!==STRIKE)&&t.side==='pc'&&state.some(c=>c.side==='pc'&&championHitTargetEligible(c,t.id)&&canOfferReaction(c)))return ['Champion reaction window not migrated'];
  if(state.some(c=>c.masterCombatantId===a.id&&c.supportBenefitActive&&![
    'horse_charge_bonus',
    'antelope_bleed',

@@ -1,3 +1,4 @@
+import {CHAMPION_WINDOW,CHAMPION_REACTION_CHANGE,championDamageAdjustment,retributiveStrikeWeapon} from './championStrikeReaction';
 import {strikeDamageInput} from './strikeDamageInput';
 import {EXPLOIT_BLUNDER_WINDOW} from './exploitBlunder';
 import {FLASHY_DODGE_PAYMENT} from './swashbucklerReactions';
@@ -38,7 +39,7 @@ import { STRIKE,HUNTERS_AIM,strikeSource,resolvePilotStrike,settlePendingStrikeR
 
 export type StrikeInput={decisionWindows?:true;instance:ActionInstance;targetId:string;weaponId:string;sharedAllyId?:string;retreatStep?:{x:number;y:number};pressMove?:import('../core/contracts').Json;nonlethal?:boolean;damageTypeChoice?:string;criticalChoice?:import('../core/contracts').Json;parentEventId?:string;movementReaction?:boolean;activity?:{combination?:boolean;map:number;deferMap:boolean;penalty:number;circumstanceAttackBonus?:number;collectDamage:boolean;combinedDamageWindow?:boolean;offGuard?:boolean;damageContributions?:import('./strikeContributions').StrikeDamageContributions}};
 type SplashPhase={input:StrikeInput;followup:StrikeSplashFollowup;reactorId:string};
-type Phase={kind:'critical-choice';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-activation';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean;flashyDodge?:boolean}|{kind:'death-placement';input:StrikeInput}|{kind:'youre-next';input:StrikeInput}|{kind:'exploit-blunder';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
+type Phase={kind:'critical-choice';input:StrikeInput;plan:PendingStrikeCheck}|{kind:'affixed-weapon-activation';input:StrikeInput;dodge:boolean;reactionPaid:boolean;fanBlock?:boolean;flashyDodge?:boolean}|{kind:'death-placement';input:StrikeInput}|{kind:'youre-next';input:StrikeInput}|{kind:'exploit-blunder';input:StrikeInput}|{kind:'dutiful-retaliation';input:StrikeInput}|(SplashPhase&{kind:'splash-familiar'})|(SplashPhase&{kind:'splash-ferocity'})|{kind:'targeting';input:StrikeInput;reactionPaid:boolean;defender?:string}|{kind:'intercept'|'redirect'|'cringe'|'protectors-sacrifice';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'phase-familiar';input:StrikeInput;plan:PendingStrikeDamage;reactorId:string}|{kind:'champion';input:StrikeInput;plan:PendingStrikeDamage}|{kind:'damage';input:StrikeInput;plan:PendingStrikeDamage;blockHardness?:number;magicShieldHardness?:number}|{kind:'hero'|'reactive-shield';input:StrikeInput;plan:PendingStrikeCheck};
 export type PhaseResult={status:'finished';changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly [];collected?:PendingStrikeDamage}|{status:'window';event:RuleEvent;continuation:Json;changes:readonly StateChange[];events:readonly RuleEvent[];trace:readonly []};
 import {target,json,event} from './strikeWindowEvents';
 const mutateStrike=(s:readonly Combatant[],c:StateChange,geometry?:StrikeGeometry)=>{
@@ -238,6 +239,25 @@ export function resumeStrikePhase(state:readonly Combatant[],saved:Json,trigger:
    const flashy=reactionChanges.filter(c=>c.type===FLASHY_DODGE_PAYMENT);
    if(flashy.length>1||flashy.length&&(fan.length||!accepted||!attacker||flashy[0].entityId!==t.id||flashy[0].data.attackerId!==attacker.id||flashy[0].data.eventId!==trigger.id))throw Error('Invalid Flashy Dodge receipt');
    return rollPhase(state,phase.input,geometry,random,!phase.defender&&accepted&&!fan.length&&!flashy.length,phase.reactionPaid,false,fan.length===1,flashy.length===1);
+ }
+ if(phase.kind==='champion'){
+  if(trigger.data.window!==CHAMPION_WINDOW)throw Error('Invalid champion reaction continuation');
+  const paid=reactionChanges.filter(c=>c.type===CHAMPION_REACTION_CHANGE);
+  if(paid.length>1)throw Error('Duplicate champion reaction');
+  if(!paid.length)return settleDamageWindows(state,phase.input,phase.plan,geometry,random,[],[],false,true,true);
+  const adjustment=championDamageAdjustment(paid[0]);
+  let working:readonly Combatant[]=state,changes:readonly StateChange[]=[],events:readonly RuleEvent[]=[];
+  // Retributive Strike: the champion's melee Strike, settled before the triggering damage.
+  const weapon=retributiveStrikeWeapon(state,paid[0]),foeId=String(paid[0].data.foeId);
+  const headless={...geometry,defensiveWindows:false,outcomeWindows:false};
+  if(weapon&&!strikePilotIssues(state,paid[0].entityId,foeId,weapon.id,headless,'reaction',0,true,STRIKE).length){
+   const parent=phase.input.instance;
+   const struck=resolvePilotStrike(state,{id:trigger.id+':retributive-strike',rootId:parent.rootId,parentId:parent.id,actorId:paid[0].entityId,actionId:STRIKE,mode:'reaction'},foeId,weapon.id,headless,random,{reactionPaid:true});
+   working=struck.state;changes=struck.changes;events=struck.events;
+  }
+  const plan=adjustment.prevent?{...phase.plan,packets:phase.plan.packets.map(p=>({...p,amount:0,precision:0})),persistent:[]}:
+   {...phase.plan,...(adjustment.reactionResistance!==undefined?{reactionResistance:adjustment.reactionResistance}:{}),...(adjustment.reactionDamageIncrease!==undefined?{reactionDamageIncrease:adjustment.reactionDamageIncrease}:{})};
+  return settleDamageWindows(working,phase.input,plan,geometry,random,changes,events,false,true,true);
  }
  if(phase.kind==='cringe'&&trigger.data.window==='cringe'){
    const penalty=t.cringePenaltyAmount??0;
