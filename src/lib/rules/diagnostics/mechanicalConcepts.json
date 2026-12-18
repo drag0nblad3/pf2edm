@@ -2588,6 +2588,18 @@
     ]
   },
   {
+    "id": "activity.sneak-as-hidden-then-strike",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/underhandedAssault.ts",
+      "symbol": "createUnderhandedAssaultHandler"
+    },
+    "testCandidate": "tests/rules-atomic-strike.swashbuckler-reactions.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/specialMovementChecks.ts: the native Sneak child rolls against the named foe as though hidden at -2 (movement.underhanded); the Strike runs only when that foe ends undetecting the rogue"
+    ]
+  },
+  {
     "id": "strike.press-forced-movement",
     "stage": "integrated",
     "implementation": {

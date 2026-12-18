@@ -378,3 +378,28 @@ import {applyAfterYou,sheetOwnsAfterYou,afterYouEvidence} from '../src/lib/rules
  assert.ok(auto&&auto.x===1,'board default: a legal Step square farthest from the target');
 }
 console.log('One for All Aid, Enjoy the Show, After You, Brandishing Draw (Strike and finisher)');
+
+// Underhanded Assault: Sneak (rolling as though hidden, -2) up to a foe next
+// to an ally, then a melee Strike only if the Stealth check succeeds.
+import {underhandedAssaultRequest} from '../src/lib/rules/integration/underhandedAssault';
+{
+ const rogue={...hero,className:'Rogue',level:2,skills:{stealth:8},skillRanks:{stealth:2},perception:5,feats:[classifyImportedFeat('Underhanded Assault','Class',2)],weapons:[{...hero.weapons[0],attackBonus:30}]} as Combatant;
+ const sneakTurn={...heroTurn,movementConsequences:{encounterLevel:1,hazardsDisabled:true,turnOwnerId:'hero'}};
+ const foe={...enemy,x:3,y:0,currentHp:100,maxHp:100,ac:10,perception:0} as Combatant,ally={...hero,id:'ally',name:'Ally',x:4,y:0} as Combatant;
+ const run=(seed:number,actor=rogue,target=foe,friends=[ally])=>dispatchCombatAction(initialCombatantSnapshot([actor,target,...friends]),underhandedAssaultRequest('ua-'+seed,{actorId:'hero',targetId:'enemy',weaponId:actor.weapons[0].id,x:2,y:0}),0,sneakTurn,new SeededRandom(seed));
+ const degree=(r:ReturnType<typeof run>)=>((r.snapshot.receipts.at(-1)?.events.find(e=>e.data.kind==='movement-secret')?.data.rows as {observerId:string;degree:string}[]|undefined)??[]).find(x=>x.observerId==='enemy')?.degree;
+ let success,failure;
+ for(let s=1;s<200&&(!success||!failure);s++){const r=run(s),d=degree(r);if(d==='success'||d==='criticalSuccess')success??=r;if(d==='failure'||d==='criticalFailure')failure??=r;}
+ assert.ok(success&&failure,'both outcomes reachable');
+ assert.ok(success.route.route==='resolver'&&success.route.result.status==='completed',JSON.stringify(success.route));
+ const [me,struck]=success.snapshot.state;
+ assert.deepEqual([me.x,me.y],[2,0],'Sneaked up');
+ assert.ok(struck.currentHp<100,'success: Strike at the end of the Sneak');
+ assert.equal(me.actionsRemaining,1);
+ assert.equal(failure.snapshot.state[1].currentHp,100,'failure: no Strike');
+ const lonely=run(1,rogue,foe,[]);
+ assert.ok(lonely.route.route==='resolver'&&lonely.route.result.status==='rejected','needs an ally next to the foe');
+ const plain=run(1,{...rogue,feats:[]} as Combatant);
+ assert.ok(plain.route.route==='resolver'&&plain.route.result.status==='rejected','needs the feat');
+}
+console.log('Underhanded Assault: Sneak as though hidden, Strike on a success only');

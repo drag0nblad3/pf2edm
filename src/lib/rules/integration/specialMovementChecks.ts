@@ -115,7 +115,9 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
  const actor=state.find(c=>c.id===i.action.context.actorId);
  if(!actor||actor.defeated||actor.currentHp<=0||(actor.x===path.points[0].x&&actor.y===path.points[0].y))return result();
  const foes=state.filter(c=>!c.defeated&&(c.side==='enemy')!==(actor.side==='enemy'));
- const unseen=foes.filter(c=>detectionFor(actor.conditions,c.id)!=='observed');
+ // Underhanded Assault: roll against the named foe as though hidden, at -2.
+ const underhanded=i.action.context.facts['movement.underhanded'];
+ const unseen=foes.filter(c=>detectionFor(actor.conditions,c.id)!=='observed'||c.id===underhanded);
  if(!unseen.length)return result();
  const assured=i.action.context.facts['movement.assured']===true;
  const fixed=assured?resolveSkillAssurance(actor,'stealth',10)?.total:undefined;
@@ -124,12 +126,13 @@ export function finishSpecialMovement(state:readonly Combatant[],i:EffectInvocat
  const rows=unseen.map(foe=>{
    const shelter={cover:getEffectiveAC(seen,foe,[...state],geometry.tileMap,{ranged:true}).coverBonus,concealed:getTargetVisibilityState(foe,seen,geometry.encounter,geometry.tileMap,geometry.strike!.lightSources,geometry.strike!.darknessZones,false,true,geometry.strike!.nowSeconds).state!=='observed'};
    const defense=wornPerceptionDefense(foe,'sneak'),dc=resolveStealthPerceptionDC(foe,actor,defense.candidates).dc;
-   const extra=[{source:'Cover',type:'circumstance' as const,value:defense.suppressSneakCover?0:coverStealthBonus(shelter)},...ancestryStealthActionModifiers(actor,'sneak'),{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)}];
+   const forced=foe.id===underhanded;
+   const extra=[{source:'Cover',type:'circumstance' as const,value:defense.suppressSneakCover?0:coverStealthBonus(shelter)},...ancestryStealthActionModifiers(actor,'sneak'),{source:'guidance',type:'status' as const,value:guidanceBonus(actor.conditions)},...(forced?[{source:'Underhanded Assault',type:'untyped' as const,value:-2}]:[])];
    const stealthExtra=[...extra,...(ownedArchetypeGrant(actor,'petalStep')?[{source:'Petal Step',type:'circumstance' as const,value:1}]:[])];
    const selected=fixed===undefined?bestCommanderWarfareCheck(actor,'sneak',{skill:'stealth',total:resolveCombatSkillCheck(actor,'stealth',stealthExtra,'rolled-skill','sneak',{traits:foe.traits},combatEffectClock(state,geometry.strike!)).total},extra):{skill:'stealth',total:0};
    const total=fixed??natural+selected.total;
    const degree=evaluateCheckDegree(natural,total,dc);
-   return {observerId:foe.id,next:sneakOutcome(detectionFor(actor.conditions,foe.id),degree,sheltered(shelter)),total,dc,degree};
+   return {observerId:foe.id,next:forced?sneakOutcome('hidden',degree,true):sneakOutcome(detectionFor(actor.conditions,foe.id),degree,sheltered(shelter)),total,dc,degree};
  });
  return result([mutation(i,'sneak','movement.sneak',{rows,observerIds:foes.map(c=>c.id),assured})],[checkEvent(i,'sneak:event',{kind:'movement-secret',label:'Sneak',rows,...(assured?{assured:true}:{natural})})]);
 }
