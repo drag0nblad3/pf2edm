@@ -3422,5 +3422,20 @@
       "src/lib/rules/integration/reviewedSaveAbility.ts: before any save, a foe who sees the caster and has the same spell prepared is offered Counterspell; the slot is expended and a counteract check (spell attack modifier vs the spell DC, slot rank vs spell rank) can cancel the casting",
       "src/lib/rules/integration/combatPrompt.ts: prompt label"
     ]
+  },
+  {
+    "id": "progression.champion-deity-domain",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/progression/championDeity.ts",
+      "symbol": "championDomainSpell"
+    },
+    "testCandidate": "tests/champion-deity-devotion.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/progression/domainSpells.ts: initial domain spell per domain by pinned spell id",
+      "src/lib/buildNativeSpellcasting.ts: Deity's Domain adds the chosen domain's initial spell as a devotion focus spell (focus pool +1)",
+      "src/lib/rules/progression/champion.ts: domain devotion spells use the champion Charisma statistic",
+      "src/components/ChampionChoiceFields.tsx: domain select from the deity's primary domains"
+    ]
   }
 ]
