@@ -253,3 +253,28 @@ const feat=(name:string,level=4)=>classifyImportedFeat(name,'Class',level);
  assert.ok(checked,'found a hit that +4 AC turns into a miss');
  console.log('Deflect Projectile: +4 AC vs physical ranged attacks, free hand, not off-guard');
 }
+
+// Scars of Steel: once per day, raging, resistance (Con + half level) to a critical physical hit.
+{
+ const {defensiveGeometry}=await import('./rules-atomic-strike.core-reactions-checkpoints.cases');
+ const {strikeRequest,resumeCombatAction}=await import('../src/lib/rules/integration/basicCombatActions');
+ const brute={...enemy,weapons:[{...hero.weapons[0],attackBonus:30}]} as Combatant;
+ const barb={...hero,className:'Barbarian',level:4,ac:10,conMod:3,currentHp:60,maxHp:60,conditions:[{name:'Raging'}],feats:[feat('Scars of Steel')]} as Combatant;
+ let seed=1;
+ for(;seed<100;seed++){const r=dispatchCombatAction(initialCombatantSnapshot([brute,{...barb,feats:[]}]),strikeRequest('sos','enemy','hero','sword'),0,defensiveGeometry,new SeededRandom(seed)).snapshot;
+  if(r.receipts.at(-1)?.events.some(e=>e.type==='check.after'&&e.data.degree==='criticalSuccess'))break;}
+ const run=(b:Combatant,accept:boolean)=>{
+  const pending=dispatchCombatAction(initialCombatantSnapshot([brute,b]),strikeRequest('sos','enemy','hero','sword'),0,defensiveGeometry,new SeededRandom(seed)).snapshot;
+  const choice=pending.pending?.choices.find(c=>c.actionId==='reaction:scars-of-steel');
+  if(!choice||!pending.pending)return undefined;
+  return resumeCombatAction(JSON.parse(JSON.stringify(pending)),{id:'r',transactionId:'sos',windowId:pending.pending.windowId,choiceId:accept?choice.id:null},pending.revision,defensiveGeometry,new SeededRandom(seed)).snapshot.state.find(c=>c.id==='hero')!;
+ };
+ const taken=run(barb,false),resisted=run(barb,true);
+ assert.ok(taken&&resisted,'offered on a critical hit');
+ assert.equal(resisted!.currentHp-taken!.currentHp,5,'resistance = Con 3 + half level 2');
+ assert.equal(resisted!.reactionAvailable,false);
+ assert.ok(resisted!.daily?.classFeatureDailyUses?.includes('feats:j8ycCi7ghTtpRjEW'),'once per day');
+ assert.equal(run({...barb,daily:resisted!.daily},true),undefined,'not again today');
+ assert.equal(run({...barb,conditions:[]},true),undefined,'requires rage');
+ console.log('Scars of Steel: once per day resistance against a critical physical hit while raging');
+}

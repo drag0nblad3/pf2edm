@@ -3877,5 +3877,18 @@
       "src/lib/rules/integration/strikeDefensiveReactions.ts: targeting window offer",
       "src/lib/rules/integration/strikeWindows.ts: +4 circumstance AC for the triggering attack"
     ]
+  },
+  {
+    "id": "reaction.damage-window-resistance",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/scarsOfSteel.ts",
+      "symbol": "scarsOfSteelEligible"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeDefensiveReactions.ts: Strike damage window offer",
+      "src/lib/rules/integration/strikeWindows.ts: reactionResistance on the damage receipt"
+    ]
   }
 ]
