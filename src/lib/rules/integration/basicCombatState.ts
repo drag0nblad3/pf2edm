@@ -1,4 +1,4 @@
-import {PICKUP_ITEM,RELEASE_ITEM,applyLooseItemChange} from './unattendedItems';
+import {PICKUP_ITEM,RELEASE_ITEM,CONSUME_LOOSE_ITEM,applyLooseItemChange} from './unattendedItems';
 import {OBJECT_STRIKE_CHANGE,applyBattlefieldObjectStrikeChange} from './battlefieldObjectStrike';
 import {settleItemInteractionVulnerabilities} from './heldItemVulnerability';
 import {CREATURE_RESIZE,applyInnateSelfSizeChange} from './reviewedInnateSizeSpell';
@@ -112,7 +112,7 @@ import {isPublishedPhysicalThrowId} from './physicalWeaponModes';
 import { WEAPON_READY_EFFECT, applyWeaponReadyChange } from './weaponReadiness';
 import { nativePrimitiveHealing } from './nativePrimitiveHealing';
 import { ABILITY_SPEND_EFFECT, applyAbilitySpendChange } from './abilityResources';
-import { DOCKHAND_SWIG, ownsSwig } from './dockhandSwig';
+import { DOCKHAND_SWIG,DOCKHAND_SWIG_LOOSE, ownsSwig } from './dockhandSwig';
 import { applyWispGoDarkChange, WISP_FEED, ownsFeed, hasReviewedWispGlow } from './wispAbilities';
 import { afterWispMove } from './wispVisibility';
 import type {RegenerationDamageAuthority} from './combatDamage';
@@ -268,7 +268,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
   if(change.type==='equipment.clear-path-shove')return applyClearPathShove(state,change,geometry);
   if(change.type==='equipment.thoughtful-recall')return applyThoughtfulRecall(state,change,geometry);
   if(change.type==='equipment.covered-hide')return applyCoveredHide(state,change,geometry);
-  if(change.type==='equipment.change'&&(change.data.actionId===PICKUP_ITEM||change.data.actionId===RELEASE_ITEM)){if(!board||!tiles)throw Error('Unattended item requires battlefield authority');return state.map(a=>a.id===change.entityId?applyLooseItemChange(a,change,{encounter:board,tileMap:tiles}):a);}
+  if(change.type==='equipment.change'&&(change.data.actionId===PICKUP_ITEM||change.data.actionId===RELEASE_ITEM||change.data.actionId===CONSUME_LOOSE_ITEM)){if(!board||!tiles)throw Error('Unattended item requires battlefield authority');return state.map(a=>a.id===change.entityId?applyLooseItemChange(a,change,{encounter:board,tileMap:tiles},id=>registry.action(id)):a);}
   if(change.type==='equipment.change'||change.type==='equipment.swap-flourish'||change.type==='equipment.cover'||change.type==='equipment.diversion'||change.type==='equipment.raconteur-demoralize'){const after=applyEquipmentChange(state,change);return geometry?settleItemInteractionVulnerabilities(state,after,change,geometry):after;}
   if(change.type===STRIKE_SPLASH){if(!geometry)throw Error('Missing splash geometry');return applyStrikeSplashChange(state,change,geometry);}
   if(change.type===AUTHORED_NPC_STOCK){if(!geometry)throw Error('Missing authored stock geometry');return applyAuthoredNpcStockChange(state,change,geometry);}
@@ -328,7 +328,7 @@ function mutateRaw(state: Readonly<Combatant[]>, change: StateChange,regeneratio
       case STANCE_ENTER_EFFECT: return applyStanceEnterChange(c,change);
       case CONDITION_TRANSITION: {
         const actionId=change.data.actionId;
-        if(typeof actionId!=='string'||(actionId===DOCKHAND_SWIG||actionId===WISP_FEED
+        if(typeof actionId!=='string'||(actionId===DOCKHAND_SWIG||actionId===DOCKHAND_SWIG_LOOSE||actionId===WISP_FEED
           ?!resourceSpendEligible(c,change.source):actionIssues(state,actionId,c.id).length>0))
           throw Error('Condition transition owner unavailable');
         const next=bindTranceAction(applyConditionTransition(c,change,id=>registry.action(id),conditionTransitionWeapon),actionId,change.id);

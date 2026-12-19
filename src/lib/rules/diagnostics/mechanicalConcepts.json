@@ -2103,6 +2103,19 @@
     ]
   },
   {
+    "id": "equipment.loose-consumable-sequence",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/unattendedItems.ts",
+      "symbol": "looseConsumableChange"
+    },
+    "testCandidate": "tests/rules-atomic-strike.manipulate-sequence.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/manipulateSequence.ts: pickup and consumption child changes with reaction windows",
+      "src/lib/rules/integration/dockhandSwig.ts: declarative consumption followed by owned ability benefit"
+    ]
+  },
+  {
     "id": "resource.daily-owned-pools",
     "stage": "implemented",
     "implementation": {

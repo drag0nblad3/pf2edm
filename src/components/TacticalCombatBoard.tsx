@@ -1,4 +1,5 @@
-import {PICKUP_ITEM,RELEASE_ITEM,looseItemGeometry} from '../lib/rules/integration/unattendedItems';
+import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
+import {PICKUP_ITEM,RELEASE_ITEM} from '../lib/rules/integration/unattendedItems';
 import {containedById} from '../lib/rules/effects/internalContainment';
 import {projectLinkedCombatantEncounter} from '../lib/rules/integration/linkedCombatants';
 import type {GustingChoice} from '../lib/rules/integration/directGustingSpell';

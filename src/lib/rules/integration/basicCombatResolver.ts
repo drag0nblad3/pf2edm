@@ -97,7 +97,7 @@ import { ACTIVATE_OBJECT_ITEM,createObjectItemHandler,objectItemReady,objectItem
 import { GUARD_RELOAD, guardReloadIssue,npcRangedThreat } from './guardWeapons';
 import {publishedReloadIssue} from './publishedReloadStock';
 import { DOCKHAND_DRAW_BOTTLE, bottleDrawIssue } from './dockhandBottle';
-import { DOCKHAND_SWIG, dockhandSwigIssue } from './dockhandSwig';
+import { DOCKHAND_SWIG,DOCKHAND_SWIG_LOOSE,ownsSwig,dockhandSwigIssue } from './dockhandSwig';
 import {wornDailyActionIds,wornDailyHealingEligible} from './wornDailyActivations';
 import {createManipulateSequenceHandler} from './manipulateSequence';
 import { WISP_FEED, wispFeedIssue, createWispGoDarkHandler } from './wispAbilities';
@@ -205,7 +205,8 @@ localEffects.register(createManipulateSequenceHandler(geometry,mutate,id=>regist
  if(i.action.definition.id===RECOVER_CONDITION_INTERACT)return conditionInteractEligible(state,i,g);
  if(i.action.definition.id===BATTLE_MEDICINE)return nativeBattleMedicineEligible(state,i,g);
  if(combatRepairIds.includes(i.action.definition.id))return combatRepairEligible(state,i.action.context.actorId,i.action.context.targetIds[0],i.action.definition.id,i.action.context.facts['repair.assured']===true,g);
- return i.action.definition.id===DOCKHAND_SWIG&&!!actor&&!!g&&!dockhandSwigIssue(actor,state,{encounterId:g.encounter.id,round:g.round},g.tileMap,geometry);
+ const id=i.action.definition.id,groundId=i.action.context.facts['looseConsumable.id'];
+ return (id===DOCKHAND_SWIG||id===DOCKHAND_SWIG_LOOSE&&typeof groundId==='string')&&!!actor&&!!g&&!dockhandSwigIssue(actor,state,{encounterId:g.encounter.id,round:g.round},g.tileMap,geometry,id===DOCKHAND_SWIG_LOOSE?groundId as string:undefined);
 }));
 localEffects.register(createCombatRepairHandler(geometry));
 localEffects.register(createBattleMedicineHandler(geometry));
@@ -251,6 +252,7 @@ localEffects.register(createConditionTransitionHandler(id=>registry.action(id),(
       clockworkDefenseRecipient(state,actorId,target.id,g));
    return valid?[]:[{code:'condition-target-unavailable',ruleId:actionId,message:'Reviewed source, adjacent recipient and required action window unavailable'}];
   }
+  if(actionId===DOCKHAND_SWIG_LOOSE)return actor&&ownsSwig(actor)&&geometry?.strike?.turnOwnerId===actorId?[]:[{code:'condition-transition-unavailable',ruleId:actionId,message:'Owned Swig and active turn required'}];
   if(actionId!==DOCKHAND_SWIG&&actionId!==WISP_FEED)return actionIssues(state,actionId,actorId);
   const g=geometry?.strike;
   const clock=g&&{encounterId:g.encounter.id,round:g.round};

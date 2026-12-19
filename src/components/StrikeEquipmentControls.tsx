@@ -1,4 +1,5 @@
-import {PICKUP_ITEM,RELEASE_ITEM,looseItemGeometry} from '../lib/rules/integration/unattendedItems';
+import {looseItemGeometry} from '../lib/rules/integration/basicCombatActions';
+import {PICKUP_ITEM,RELEASE_ITEM} from '../lib/rules/integration/unattendedItems';
 import type {TacticalBoardViewContext} from './TacticalCombatBoard';
 import {Shield} from 'lucide-react';
 import {lightningSwapAcquired,lightningSwapChoices,lightningSwapRequest,planLightningSwap} from '../lib/rules/integration/equipmentActions';
