@@ -25,6 +25,15 @@ import {explorationSkillModifier} from '../src/lib/rules/exploration/untrainedIm
 import {attemptHazardSearch} from '../src/lib/campaigns/hazardSearch';
 import {createCampaignState} from '../src/data/campaigns/factory';
 import type {ExplorationScene} from '../src/types/pf2e';
+import {
+  CLASS_ARCHETYPE_IDS,
+  CLASS_ARCHETYPE_L4_IDS,
+  classArchetypeChoiceOptions,
+  acquireClassArchetypeChoice,
+  applyClassArchetypeDirect,
+  applyClassArchetypeL4Direct,
+} from '../src/lib/archetypeClassArchetypes';
+import { ownedDamageDefenses } from '../src/lib/rules/imports/ownedDamageDefenses';
 
 type Build=(cls:string,level:number,patch:Partial<CharacterBuilderDraft>,boostsFor?:string[])=>ReturnType<typeof buildCharacterSheetFromDraft>;
 export function runExpandedDedicationCases(build:Build){
@@ -215,6 +224,167 @@ export function runExpandedDedicationCases(build:Build){
  const blessed=pair('Blessed One','Blessed Sacrifice');
  assert.equal(blessed.focusPointsMax,2);
  assert.equal(blessed.spellcasters.find(sc=>sc.castingSource==='focus')?.archetypeDedicationSourceId,'feats:eBdajOzs8kiJDic2');
+
+ // Level-2 class-archetype dedications: Battle Harbinger, Bloodrager, Elementalist,
+ // Flexible Spellcaster, Spellshot, Vindicator, Cathartic Mage, War Mage.
+ const applyChoice = (pc: ReturnType<Build>, featName: string, extra: string) => {
+   const feat = lookupCompendiumFeat(featName)!;
+   assert.ok(feat?.sourceId, featName);
+   assert.ok(classArchetypeChoiceOptions(pc, feat).includes(extra), `${featName}: missing option ${extra}`);
+   const rec = { ...classifyImportedFeat(feat.n, 'Archetype', pc.level, extra), publishedFeatSourceId: feat.sourceId, slot: 'Free Archetype 2' };
+   const next = acquireClassArchetypeChoice({ ...pc, feats: [...pc.feats, rec] }, feat, rec);
+   assert.ok(next, featName);
+   return next;
+ };
+ const applyDirect = (pc: ReturnType<Build>, featName: string) => {
+   const feat = lookupCompendiumFeat(featName)!;
+   assert.ok(feat?.sourceId, featName);
+   const rec = { ...classifyImportedFeat(feat.n, 'Archetype', pc.level), publishedFeatSourceId: feat.sourceId, slot: 'Free Archetype 2' };
+   const next = applyClassArchetypeDirect(pc, { ...pc, feats: [...pc.feats, rec] }, feat);
+   assert.ok(next, featName);
+   return next;
+ };
+
+ const ftr2 = build('Fighter', 2, { selectedFeats: [], freeArchetypeFeats: [], trainedSkills: [] });
+ const ftr2Cha = { ...ftr2, attributes: { ...ftr2.attributes, cha: 2 } };
+ const wiz2 = build('Wizard', 2, { selectedFeats: [], freeArchetypeFeats: [] });
+
+ // 1. Battle Harbinger Dedication: trains Athletics/Acrobatics + grants Toughness (falls back if both trained)
+ const bh = applyChoice(wiz2, 'Battle Harbinger Dedication', 'athletics');
+ assert.equal(bh.skills.athletics.profRank, 2);
+ assert.ok(bh.feats.some((f) => f.publishedFeatSourceId === 'feats:AmP0qu7c5dlBSath'));
+ const bhFallback = classArchetypeChoiceOptions(ftr2, lookupCompendiumFeat('Battle Harbinger Dedication')!);
+ assert.ok(bhFallback.length > 0 && bhFallback.every((s) => ftr2.skills[s as keyof typeof ftr2.skills]?.profRank === 0));
+
+ // 2. Bloodrager Dedication: requires an attack cantrip, creates spontaneous Cha pool, grants Harvest Blood
+ const brFeat = lookupCompendiumFeat('Bloodrager Dedication')!;
+ const brOpts = classArchetypeChoiceOptions(ftr2, brFeat);
+ assert.ok(!brOpts.includes('Arcane | Shield | Light'));
+ const br = applyChoice(ftr2, 'Bloodrager Dedication', 'Arcane | Ignition | Shield');
+ assert.ok(br.skills.arcana.profRank >= 2);
+ const brPool = br.spellcasters.find((sc) => sc.archetypeDedicationSourceId === CLASS_ARCHETYPE_IDS.bloodrager);
+ assert.equal(brPool?.castingType, 'spontaneous');
+ assert.equal(brPool?.ability, 'cha');
+ assert.equal(brPool?.spells.length, 2);
+ assert.ok(br.feats.some((f) => f.name === 'Harvest Blood'));
+
+ // 3. Elementalist Dedication: attunement projects fire resistance through ownedDamageDefenses
+ const el = applyChoice(wiz2, 'Elementalist Dedication', 'fire');
+ assert.ok(el.specials.includes('Elementalist Attunement: fire'));
+ const elDef = ownedDamageDefenses({ ...el, side: 'pc' });
+ assert.ok(elDef.resistances.some((r) => r.type === 'fire' && r.value === 1));
+ const elDef6 = ownedDamageDefenses({ ...el, level: 6, side: 'pc' });
+ assert.ok(elDef6.resistances.some((r) => r.type === 'fire' && r.value === 3));
+
+ // 4. Flexible Spellcaster Dedication: 4 cantrips at L2, 5 at L4
+ const fx2 = applyDirect(wiz2, 'Flexible Spellcaster Dedication');
+ assert.ok(fx2.specials.includes('Flexible Spellcaster: 4 cantrips per day'));
+ const fx4 = applyDirect({ ...wiz2, level: 4 }, 'Flexible Spellcaster Dedication');
+ assert.ok(fx4.specials.includes('Flexible Spellcaster: 5 cantrips per day'));
+
+ // 5. Spellshot Dedication: prepared Int arcane spellbook with 4 cantrips (2 prepared)
+ const ss = applyChoice(ftr2, 'Spellshot Dedication', 'Electric Arc | Ignition | Shield | Detect Magic');
+ assert.ok(ss.skills.arcana.profRank >= 2);
+ const ssPool = ss.spellcasters.find((sc) => sc.archetypeDedicationSourceId === CLASS_ARCHETYPE_IDS.spellshot);
+ assert.equal(ssPool?.castingType, 'prepared');
+ assert.equal(ssPool?.ability, 'int');
+ assert.equal(ssPool?.spells.length, 4);
+ assert.equal(ssPool?.preparedCantrips?.length, 2);
+
+ // 6. Vindicator Dedication: records Religion social substitution
+ const vn = applyDirect(ftr2, 'Vindicator Dedication');
+ assert.ok(vn.specials.some((s) => s.startsWith('Vindicator: Religion')));
+
+ // 7. Cathartic Mage Dedication: non-caster needs Cha >= 2; grants Catharsis & Settle Emotions
+ const cmFeat = lookupCompendiumFeat('Cathartic Mage Dedication')!;
+ assert.equal(classArchetypeChoiceOptions({ ...ftr2, attributes: { ...ftr2.attributes, cha: 1 } }, cmFeat).length, 0);
+ const cm = applyChoice(ftr2Cha, 'Cathartic Mage Dedication', 'Anger | arcane: Ignition');
+ assert.ok(cm.feats.some((f) => f.name === 'Catharsis'));
+ assert.ok(cm.feats.some((f) => f.name === 'Settle Emotions'));
+ assert.ok(cm.specials.includes('Catharsis Emotion: Anger'));
+ assert.ok(cm.spellcasters.some((sc) => sc.archetypeDedicationSourceId === CLASS_ARCHETYPE_IDS.catharticMage));
+
+ // 8. War Mage Dedication: requires spellcasting, grants Additional Lore (Warfare Lore)
+ const wmFeat = lookupCompendiumFeat('War Mage Dedication')!;
+ assert.equal(classArchetypeChoiceOptions(ftr2, wmFeat).length, 0);
+ const wm = applyChoice(wiz2, 'War Mage Dedication', 'Warfare Lore');
+ assert.ok(wm.feats.some((f) => f.publishedFeatSourceId === 'feats:BocFD2KV0qgUC76x' && f.extra === 'Warfare Lore'));
+ assert.ok(wm.lores.some((l) => l.name.toLowerCase().includes('warfare') && l.profRank >= 2));
+
+ // Level-4 follow-ups for the Level-2 class archetypes above
+ const applyL4Direct = (pc: ReturnType<Build>, featName: string) => {
+   const feat = lookupCompendiumFeat(featName)!;
+   assert.ok(feat?.sourceId, featName);
+   const level = Math.max(4, pc.level);
+   const atL4 = {
+     ...pc,
+     level,
+     spellcasters: pc.spellcasters.map((sc) => ({
+       ...sc,
+       attackBonus: pc.attributes[sc.ability] + level + (sc.proficiencyRank ?? 2),
+       spellDC: 10 + pc.attributes[sc.ability] + level + (sc.proficiencyRank ?? 2),
+     })),
+   };
+   const rec = { ...classifyImportedFeat(feat.n, 'Archetype', level), publishedFeatSourceId: feat.sourceId, slot: 'Free Archetype 4' };
+   const next = applyClassArchetypeL4Direct(atL4, { ...atL4, feats: [...atL4.feats, rec] }, feat);
+   assert.ok(next, featName);
+   return next;
+ };
+ const applyL4Choice = (pc: ReturnType<Build>, featName: string, extra: string) => {
+   const feat = lookupCompendiumFeat(featName)!;
+   assert.ok(feat?.sourceId, featName);
+   const atL4 = { ...pc, level: Math.max(4, pc.level) };
+   assert.ok(classArchetypeChoiceOptions(atL4, feat).includes(extra), `${featName}: missing option ${extra}`);
+   const rec = { ...classifyImportedFeat(feat.n, 'Archetype', atL4.level, extra), publishedFeatSourceId: feat.sourceId, slot: 'Free Archetype 4' };
+   const next = acquireClassArchetypeChoice({ ...atL4, feats: [...atL4.feats, rec] }, feat, rec);
+   assert.ok(next, featName);
+   return next;
+ };
+
+ // Battle Harbinger L4: Aura Enhancement (adds Benediction & Malediction to divine casters) + Tandem Onslaught
+ const clr2 = build('Cleric', 2, { selectedFeats: [], freeArchetypeFeats: [] });
+ const bhClr = applyChoice(clr2, 'Battle Harbinger Dedication', 'athletics');
+ const bhAura = applyL4Direct(bhClr, 'Aura Enhancement');
+ assert.ok(bhAura.specials.some((s) => s.includes('Benediction') && s.includes('Malediction')));
+ assert.ok(bhAura.spellcasters.some((sc) => sc.tradition === 'divine' && sc.spells.some((s) => s.name === 'Benediction')));
+ const bhTandem = applyL4Direct(bhClr, 'Tandem Onslaught');
+ assert.ok(bhTandem.specials.some((s) => s.includes('Sustains 1 active battle aura')));
+
+ // Bloodrager L4: Blood Calls Blood + Rising Blood Magic (unlocks R1 slot + rage damage note)
+ const brCalls = applyL4Direct(br, 'Blood Calls Blood');
+ assert.ok(brCalls.feats.some((f) => f.name === 'Blood Calls Blood' && f.actions === 'reaction'));
+ const brRising = applyL4Direct(br, 'Rising Blood Magic');
+ assert.equal(brRising.spellcasters.find((sc) => sc.archetypeDedicationSourceId === CLASS_ARCHETYPE_IDS.bloodrager)?.slotsMax[1], 1);
+ assert.ok(brRising.specials.some((s) => s.includes('Drained 1')));
+
+ // Elementalist L4: Dousing Spell + Elemental Familiar (requires familiar)
+ const elDouse = applyL4Direct(el, 'Dousing Spell');
+ assert.ok(elDouse.feats.some((f) => f.name === 'Dousing Spell' && f.actions === 1));
+ const elFamFeat = lookupCompendiumFeat('Elemental Familiar')!;
+ assert.deepEqual(classArchetypeChoiceOptions({ ...el, level: 4, companions: [] }, elFamFeat), []);
+ const elWithFam = { ...el, level: 4, companions: [{ ...createFamiliar(4, el.ac), id: el.id + ':fam' }] };
+ const elFam = applyL4Choice(elWithFam, 'Elemental Familiar', 'Earth');
+ assert.ok(elFam.companions?.find((c) => c.kind === 'familiar')?.specialAbilities?.some((a) => a.startsWith('Earth Elemental: resistance 2')));
+
+ // Spellshot L4: Spell-Woven Shot
+ const ssWoven = applyL4Direct(ss, 'Spell-Woven Shot');
+ assert.ok(ssWoven.feats.some((f) => f.name === 'Spell-Woven Shot' && f.publishedFeatSourceId === CLASS_ARCHETYPE_L4_IDS.spellWovenShot));
+
+ // Cathartic Mage L4: Basic Cathartic Spellcasting (unlocks R1 slot)
+ const cmBasic = applyL4Direct(cm, 'Basic Cathartic Spellcasting');
+ assert.equal(cmBasic.spellcasters.find((sc) => sc.archetypeDedicationSourceId === CLASS_ARCHETYPE_IDS.catharticMage)?.slotsMax[1], 1);
+
+ // War Mage L4: Mage's Field Dressing (requires Battle Medicine), Shield Spell Reinforcement (requires Shield), Siege Ritualist
+ const bmFeat = { ...classifyImportedFeat('Battle Medicine', 'Skill', 1), publishedFeatSourceId: 'feats:wYerMk6F1RZb0Fwt', slot: 'Background' };
+ const wmNoBm = { ...wm, level: 4, feats: wm.feats.filter((f) => f.name !== 'Battle Medicine') };
+ assert.equal(applyClassArchetypeL4Direct(wmNoBm, { ...wmNoBm, feats: [...wmNoBm.feats, { ...classifyImportedFeat("Mage's Field Dressing", 'Archetype', 4), publishedFeatSourceId: CLASS_ARCHETYPE_L4_IDS.magesFieldDressing, slot: 'Free Archetype 4' }] }, lookupCompendiumFeat("Mage's Field Dressing")!), undefined);
+ const wmWithBm = { ...wmNoBm, feats: [...wmNoBm.feats, bmFeat] };
+ const wmMfd = applyL4Direct(wmWithBm, "Mage's Field Dressing");
+ assert.ok(wmMfd.feats.some((f) => f.name === "Mage's Field Dressing"));
+ const wmSsr = applyL4Direct(wm, 'Shield Spell Reinforcement');
+ assert.ok(wmSsr.feats.some((f) => f.name === 'Shield Spell Reinforcement'));
+ const wmSiege = applyL4Direct(wm, 'Siege Ritualist');
+ assert.ok(wmSiege.specials.some((s) => s.startsWith('Siege Ritualist: +2 circumstance')));
 }
 
 

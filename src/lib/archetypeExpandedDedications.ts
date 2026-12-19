@@ -12,6 +12,16 @@ import { advanceVerifiedCasterRank } from './characterSheetPresentation';
 import { nativeAncestryWeaponRank } from './ancestryFeatEffects';
 import { fighterWeaponRankInput } from './campaigns/classAdvancementChoices';
 import { getWeaponSpecializationBonus } from './pf2eClassProgression';
+import {
+  acquireClassArchetypeChoice,
+  applyClassArchetypeDirect,
+  applyClassArchetypeL4Direct,
+  canAcquireClassArchetypeDirect,
+  classArchetypeChoiceOptions,
+  reviewedClassArchetypeChoice,
+  reviewedClassArchetypeDirect,
+  reviewedClassArchetypeL4Direct,
+} from './archetypeClassArchetypes';
 
 type ExpandedChoiceGrant =
   | 'rogue'
@@ -62,16 +72,19 @@ const expandedDirectRoots: Readonly<Record<string, { id: string; grant: Expanded
 const INNER_UPHEAVAL_ID = 'spells:ZL8NTvB22NeEWhVG';
 
 export function reviewedExpandedChoiceDedication(feat: CompendiumFeat): boolean {
+  if (reviewedClassArchetypeChoice(feat)) return true;
   const row = expandedChoiceRoots[feat.n];
   return !!row && feat.sourceId === row.id && feat.l === 2 && !isDniCompendiumFeat(feat);
 }
 
 export function reviewedExpandedDirectDedication(feat: CompendiumFeat): boolean {
+  if (reviewedClassArchetypeDirect(feat)) return true;
   const row = expandedDirectRoots[feat.n];
   return !!row && feat.sourceId === row.id && feat.l === 2 && !isDniCompendiumFeat(feat);
 }
 
 export function canAcquireExpandedDirectDedication(pc: CharacterSheet, feat: CompendiumFeat): boolean {
+  if (reviewedClassArchetypeDirect(feat)) return canAcquireClassArchetypeDirect(pc, feat);
   const row = expandedDirectRoots[feat.n];
   if (!row || feat.sourceId !== row.id || feat.l !== 2 || pc.source !== 'builder' || pc.level < 2 || isDniCompendiumFeat(feat)) return false;
   const def = findDedication(feat.n);
@@ -260,6 +273,7 @@ function choices(pc: CharacterSheet, feat: CompendiumFeat, settling = false): Ch
 }
 
 export function expandedChoiceDedicationOptions(pc: CharacterSheet, feat: CompendiumFeat): string[] {
+  if (reviewedClassArchetypeChoice(feat)) return classArchetypeChoiceOptions(pc, feat);
   return choices(pc, feat).map((x) => x.label);
 }
 
@@ -334,6 +348,7 @@ function verifiedCasterMaxRank(pc: CharacterSheet): ProficiencyRank | undefined 
 }
 
 export function acquireExpandedChoiceDedication(pc: CharacterSheet, feat: CompendiumFeat, record: ImportedFeat): CharacterSheet | undefined {
+  if (reviewedClassArchetypeChoice(feat)) return acquireClassArchetypeChoice(pc, feat, record);
   const row = expandedChoiceRoots[feat.n];
   const def = findDedication(feat.n);
   if (!row || !def || record.name !== feat.n || record.category !== 'Archetype' || record.level !== pc.level || !record.slot ||
@@ -477,6 +492,8 @@ export function acquireExpandedChoiceDedication(pc: CharacterSheet, feat: Compen
 }
 
 export function applyExpandedDirectDedication(before: CharacterSheet, after: CharacterSheet, feat: CompendiumFeat): CharacterSheet | undefined {
+  if (reviewedClassArchetypeDirect(feat)) return applyClassArchetypeDirect(before, after, feat);
+  if (reviewedClassArchetypeL4Direct(feat)) return applyClassArchetypeL4Direct(before, after, feat);
   const row = expandedDirectRoots[feat.n];
   if (!row || feat.sourceId !== row.id || feat.l !== 2) return after;
   if (!canAcquireExpandedDirectDedication(before, feat) || !ownedArchetypeGrant({ ...after, side: 'pc' }, row.grant)) return;
