@@ -180,6 +180,15 @@ const grants={
  sneakAttack:{root:{id:'feats:bCWieNDC1CD35tin',name:'Rogue Dedication',level:2},feat:{id:'feats:bCAvo59b5RyW12iI',name:'Sneak Attacker',level:4}},
  butterflySting:{root:{id:'feats:txo0xFYUfAjdmyjt',name:'Butterfly Blade Dedication',level:4},feat:{id:'feats:i5LtFOpsUR5S74pC',name:"Butterfly's Sting",level:6}},
  finishingPrecision:{root:{id:'feats:eAlrvPVb8qt8Lruw',name:'Swashbuckler Dedication',level:2},feat:{id:'feats:X5gNhaYNx1xu6NoH',name:'Finishing Precision',level:4}},
+ basicCaptivatorSpellcasting:{root:{id:'feats:IrxtH1BFlUOS0DnQ',name:'Captivator Dedication',level:2},feat:{id:'feats:kmIgbWLbaarqmMaY',name:'Basic Captivator Spellcasting',level:4}},
+ spotTranslate:{root:{id:'feats:u6SDVWbzHnBBPNMo',name:'Linguist Dedication',level:2},feat:{id:'feats:jsXDbQAAH3yMchPU',name:'Spot Translate',level:4}},
+ magicWarriorAspect:{root:{id:'feats:5FOqVC9Q0eEKEf3w',name:'Magic Warrior Dedication',level:2},feat:{id:'feats:G43fiFtxFR24CWRs',name:'Magic Warrior Aspect',level:4}},
+ magicWarriorTransformation:{root:{id:'feats:5FOqVC9Q0eEKEf3w',name:'Magic Warrior Dedication',level:2},feat:{id:'feats:x62kd1CYJNqO2ZsS',name:'Magic Warrior Transformation',level:4}},
+ jalmeriHeavenseeker:{feat:{id:'feats:Ze9vb0wlRmWWqnXC',name:'Jalmeri Heavenseeker Dedication',level:4}},
+ hellknight:{feat:{id:'feats:qhs0mWbaLKsdckZX',name:'Hellknight Dedication',level:2}},
+ mortification:{root:{id:'feats:qhs0mWbaLKsdckZX',name:'Hellknight Dedication',level:2},feat:{id:'feats:gqQK7dDrGPkQDfQQ',name:'Mortification',level:4}},
+ wormCaller:{feat:{id:'feats:PNKJhSy3MxdGLpTP',name:'Worm Caller Dedication',level:2}},
+ wormskin:{root:{id:'feats:PNKJhSy3MxdGLpTP',name:'Worm Caller Dedication',level:2},feat:{id:'feats:7vziuNGHBwN1EKnr',name:'Wormskin',level:4}},
 } as const;
 /** The complete acquisition effect of these reviewed roots is an existing
  * action grant. Keep the identity authority shared with combat. */
