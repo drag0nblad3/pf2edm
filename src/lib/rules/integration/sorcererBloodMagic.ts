@@ -125,21 +125,14 @@ function settleBloodMove(state:readonly Combatant[],origin:Combatant,recipient:C
  if(!('vector' in m)||recipient.id===origin.id)return [...state];
  return settleRadialForcedMovement(state,origin.id,recipient.id,{direction:'away',feet:5},board.encounter,board.tileMap,{vector:m.vector,hazardsDisabled:false}).state;
 }
-/** Board default for Propelling Sorcery: Step to the safe square farthest from
- * the nearest enemy, or move the target directly away from the caster. */
-export function defaultBloodMove(state:readonly Combatant[],originId:string,targetId:string|undefined,choice:BloodMagicChoice|undefined,board:{encounter:CombatEncounterData;tileMap:Map<string,GridTile>}):{x:number;y:number}|{vector:[number,number]}|undefined{
+const COMPASS:readonly [string,[number,number]][]=[['north',[0,-1]],['northeast',[1,-1]],['east',[1,0]],['southeast',[1,1]],['south',[0,1]],['southwest',[-1,1]],['west',[-1,0]],['northwest',[-1,-1]]];
+/** Every legal Propelling Sorcery movement, for the player to pick: each safe
+ * Step square for the caster, or each direction to move the target. */
+export function bloodMoveOptions(state:readonly Combatant[],originId:string,choice:BloodMagicChoice|undefined,board:{encounter:CombatEncounterData;tileMap:Map<string,GridTile>}):{label:string;value:BloodMove}[]{
  const origin=state.find(c=>c.id===originId);
- if(!origin||!choice?.movement)return undefined;
- if(choice.movement==='move-target'){
-  const t=state.find(c=>c.id===targetId);
-  const v:[number,number]|undefined=t?[Math.sign(t.x-origin.x),Math.sign(t.y-origin.y)]:undefined;
-  return v&&(v[0]||v[1])?{vector:v}:undefined;
- }
- const foes=state.filter(c=>c.side!==origin.side&&!c.defeated);
- const near=(x:number,y:number)=>Math.min(Infinity,...foes.map(f=>Math.max(Math.abs(f.x-x),Math.abs(f.y-y))));
- const best=reactionStepPlans(state,origin,{encounter:board.encounter,tileMap:board.tileMap}).map(p=>{const [x,y]=p.path.at(-1)!.split(',').map(Number);return {x,y};})
-  .sort((a,b)=>near(b.x,b.y)-near(a.x,a.y))[0];
- return best;
+ if(!origin||!choice?.movement)return [];
+ if(choice.movement==='move-target')return COMPASS.map(([name,vector])=>({label:'Move the target 5 ft '+name,value:{vector}}));
+ return reactionStepPlans(state,origin,{encounter:board.encounter,tileMap:board.tileMap}).map(p=>{const [x,y]=p.path.at(-1)!.split(',').map(Number);return {label:'Step to square '+(x+1)+', '+(y+1),value:{x,y}};});
 }
 
 function recordBloodMagicCast(state:readonly Combatant[],origin:Combatant,cast:BloodMagicCast,self:boolean):Combatant[]{

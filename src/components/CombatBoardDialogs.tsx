@@ -4,7 +4,16 @@ import type { TacticalBoardViewContext } from './TacticalCombatBoard';
 
 export function CombatBoardDialogs({context}: {context:TacticalBoardViewContext}) {
   const { encounter, checkpointKey, setRestoration, restored, checkpointWarning, setCheckpointWarning, storedCombatants, setCombatants, pilotError, resolverPending, round, scoundrelStepDraft, setScoundrelStepDraft, battleOutcome, turnOwner, checkpointBlocked, pushLog, boardStrikeGeometry, respondToPilot, triggerUnitSlide } = context;
+  const { boardChoice, setBoardChoice } = context;
   return (<>
+    {boardChoice&&!resolverPending&&!checkpointBlocked&&<div role="dialog" aria-modal="true" aria-label={boardChoice.title} className="fixed inset-0 z-[200] bg-black/65 flex items-center justify-center p-3">
+      <div className="w-full max-w-sm max-h-[70dvh] overflow-auto rounded-xl bg-[#1A1F2B] border border-[#D4A24C]/70 p-4 space-y-2">
+        <h2 className="text-sm font-bold text-[#E5B85C]">{boardChoice.title}</h2>
+        {boardChoice.text&&<p className="text-xs text-[#F3F4F6]">{boardChoice.text}</p>}
+        {boardChoice.options.map((o,i)=><button key={i} type="button" className="w-full min-h-[44px] rounded px-3 py-2 border border-white/15 bg-[#11141B] text-left text-xs text-white" onClick={()=>{setBoardChoice(null);boardChoice.onPick(i);}}>{o.label}</button>)}
+        <button type="button" className="w-full rounded px-3 py-2 bg-white/10 text-sm text-white" onClick={()=>setBoardChoice(null)}>Cancel</button>
+      </div>
+    </div>}
     {checkpointBlocked&&<div role="alertdialog" aria-modal="true" className="fixed inset-0 z-[210] bg-black/75 flex items-center justify-center p-4"><div className="w-full max-w-sm rounded-xl p-4 bg-[#1A1F2B] border border-amber-500/60 space-y-3"><h2 className="font-semibold text-white">Encounter checkpoint cannot be restored</h2><p className="text-sm text-amber-200">{checkpointWarning}. Your saved encounter was not overwritten. Restart this encounter only if you intend to discard its saved combat progress.</p><button type="button" className="rounded bg-amber-500 text-black font-semibold px-3 py-2" onClick={()=>{try{if(checkpointKey)campaignStorage.removeItem(checkpointKey);setRestoration({status:'empty'});setCheckpointWarning('');}catch(e){setCheckpointWarning('Could not remove checkpoint: '+String(e));}}}>Discard checkpoint and restart encounter</button></div></div>}
     {scoundrelStepDraft&&!resolverPending&&!checkpointBlocked&&(()=>{
       const actor=storedCombatants.find(c=>c.id===scoundrelStepDraft.actorId);

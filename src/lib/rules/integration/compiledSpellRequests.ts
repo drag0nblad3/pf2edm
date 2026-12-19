@@ -59,7 +59,7 @@ export function selectionFor(request:ActionRequest):CastExecutionSelection|undef
 /** Compose a spellshape with a compiled cast. Area recipients are planned
  * from the shaped spell, since Widen Spell changes the area. */
 /** Choose a blood magic effect for a compiled cast (sorcerer bloodline spell). */
-export function withBloodMagic(request:ActionRequest,id:string,move?:{x:number;y:number}|{vector:[number,number]}):ActionRequest{
+export function withBloodMagic(request:ActionRequest,id:string,move?:{x:number;y:number}|{vector:readonly [number,number]}):ActionRequest{
  return {...request,choices:{...request.choices,bloodMagic:id,...(move?{bloodMove:move}:{})}};
 }
 export function withSpellshape(request:ActionRequest,kind:SpellshapeChoice):ActionRequest{

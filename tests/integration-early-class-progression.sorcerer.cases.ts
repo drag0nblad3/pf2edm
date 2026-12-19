@@ -7,7 +7,7 @@ import { SORCERER_BLOODLINES, sorcererBloodline, sorcererGiftChoiceLimit } from 
 import { applyPf2eLevelUp } from '../src/lib/campaigns/characterAdvancement';
 import { createSeoni } from '../src/data/characterBuilder/iconics/roster/seoni';
 import { planCastExecution as planElementalToss } from '../src/lib/rules/integration/spellCastResources';
-import {bloodMagicChoices,bloodMagicEligible,settleBloodMagicModifier,defaultBloodMove} from '../src/lib/rules/integration/sorcererBloodMagic';
+import {bloodMagicChoices,bloodMagicEligible,settleBloodMagicModifier,bloodMoveOptions} from '../src/lib/rules/integration/sorcererBloodMagic';
 import {liveCompiledModifiers,tickLiveCompiledEffects} from '../src/lib/rules/integration/liveCompiledEffects';
 import {initialCombatantSnapshot,resumeCombatAction,dispatchCombatAction,previewBasicAction,anointAllyRequest} from '../src/lib/rules/integration/basicCombatActions';
 import {compiledEffectSpellRequest,compiledAllocatedSpellRequest,previewCompiledEffectSpell,executeCompiledEffectSpell} from '../src/lib/rules/integration/atomicSpellEffect';
@@ -223,8 +223,10 @@ console.log('Blood Magic: authoritative spell kind, explicit choice, save outcom
  const push=(natural:number)=>executeCompiledEffectSpell(snap,withBloodMagic(compiledEffectSpellRequest('propel-move',sel,foe.id),'propelling-move',{vector:[1,0]}),0,strike,{next:()=>natural}).snapshot.state.find(c=>c.id===foe.id)!;
  assert.deepEqual([push(.025).x,push(.025).y],[6,3],'failed save: moved 5 feet east');
  assert.deepEqual([push(.975).x,push(.975).y],[5,3],'successful save: not moved');
- assert.deepEqual(defaultBloodMove(snap.state,origin.id,foe.id,{id:'propelling-move',label:'',recipient:'target',selectors:[],value:0,movement:'move-target'},strike),{vector:[1,0]});
- console.log('Propelling Sorcery: free chosen Step, save-gated 5-foot target move, board defaults.');
+ const moveOptions=bloodMoveOptions(snap.state,origin.id,{id:'propelling-move',label:'',recipient:'target',selectors:[],value:0,movement:'move-target'},strike);
+ assert.equal(moveOptions.length,8,'the player picks one of eight directions');
+ assert.ok(bloodMoveOptions(snap.state,origin.id,{id:'propelling-step',label:'',recipient:'self',selectors:[],value:0,movement:'step'},strike).length>1,'the player picks the Step square');
+ console.log('Propelling Sorcery: free chosen Step, save-gated 5-foot target move, player-chosen board options.');
 }
 
 // Tap into Blood (PC2): needs a live blood magic effect on the sorcerer.
