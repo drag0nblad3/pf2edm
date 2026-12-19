@@ -2356,6 +2356,15 @@
       "note": "Exact embedded ritual occurrence of the already-DNI spell spells:tsKnoBuBbKMXkiz5. Off-combat demon bargains and favors are outside the authored encounter; ordinary Fear and combat actions are unchanged."
     },
     {
+      "id": "pathfinder-npc-core:55Hb1FTqRGtoGuJt#WrTvPVOo3UOYpMWC",
+      "root": "pathfinder-npc-core:55Hb1FTqRGtoGuJt",
+      "ability": "Boarding Action",
+      "name": "Pirate: Boarding Action",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "The two placed Pirates fight on the oyster-wharf gantry and planks. The only skiff on this map is overturned cover, not a traversable boat; no ship boarding or disembarking trigger exists. Two ordinary Strides already supply the remaining movement. The later ship fight uses the Ship Captain, Watchmage and Guard, not these Pirates. Preserve ordinary movement and weapons; no substitute."
+    },
+    {
       "id": "pathfinder-monster-core:UuQHd4v6gG8ONdCt#ighJX8r2pw1fE61k",
       "root": "pathfinder-monster-core:UuQHd4v6gG8ONdCt",
       "ability": "Prestidigitation",
@@ -2559,6 +2568,15 @@
     }
   ],
   "clauseExclusions": [
+    {
+      "id": "pathfinder-monster-core:UuQHd4v6gG8ONdCt#5eqtzIqWpDscyCIh",
+      "root": "pathfinder-monster-core:UuQHd4v6gG8ONdCt",
+      "ability": "Draxie Dust",
+      "clause": "five-minute-memory-loss",
+      "status": "DNI",
+      "reason": "campaign-irrelevant",
+      "note": "Character memory is not a tracked tactical or authored progression resource; do not erase actual campaign flags, knowledge records or combat history. Retain the rolled branch with no modeled effect and preserve the other three published combat outcomes, recharge and save when implemented. No replacement."
+    },
     {
       "id": "pathfinder-monster-core-2:DPPATAIrZ7rJJtJG#j3XAPh2z5qNEdrB2",
       "root": "pathfinder-monster-core-2:DPPATAIrZ7rJJtJG",
