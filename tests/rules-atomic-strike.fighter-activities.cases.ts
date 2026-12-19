@@ -398,4 +398,16 @@ import { exactFeat, exactEnemy } from './rules-atomic-strike.monster-and-press-a
  assert.equal(dispatchCombatAction(initialCombatantSnapshot([{...rogue,feats:[]},foe]),req,0,outcomeGeometry,new SeededRandom(42)).snapshot.revision,0);
  assert.equal(dispatchCombatAction(initialCombatantSnapshot([rogue,foe]),{...req,choices:{weaponIds:['sword','sword']}},0,outcomeGeometry,new SeededRandom(42)).snapshot.revision,0);
  console.log('Twin Feint: two actions, two independent Strikes, second-only Off-Guard and precision, no Flourish or persistent condition.');
+ // Twin Distraction: both Strikes dealt damage -> Will save vs class DC or stupefied 1 until the end of the rogue's next turn.
+ const distracting={...rogue,level:4,classDC:40,feats:[grant('Twin Feint'),{...grant('Twin Distraction'),category:'Class' as const,level:4}]};
+ const td=dispatchCombatAction(initialCombatantSnapshot([distracting,foe]),req,0,outcomeGeometry,new SeededRandom(42));
+ assert.ok(td.route.route==='resolver'&&td.route.result.status==='completed');
+ const tdEvents=td.snapshot.receipts[0].events;
+ const tdSave=tdEvents.find(e=>e.type==='check.degree'&&e.data.label==='Twin Distraction');
+ assert.ok(tdSave&&tdSave.data.saveType==='will'&&tdSave.data.dc===40,'Will save against class DC');
+ const stupefied=td.snapshot.state[1].conditions.find(c=>c.name==='Stupefied');
+ assert.ok(['failure','criticalFailure'].includes(String(tdSave!.data.degree))?stupefied?.value===1&&stupefied.durationRounds===2&&stupefied.expiresOnId===rogue.id:!stupefied);
+ const missed=dispatchCombatAction(initialCombatantSnapshot([{...distracting,weapons:[{...firstWeapon,attackBonus:-30},{...secondWeapon,attackBonus:30,traits:['finesse']}]},foe]),req,0,outcomeGeometry,new SeededRandom(42));
+ assert.ok(!missed.snapshot.receipts[0].events.some(e=>e.type==='check.degree'&&e.data.label==='Twin Distraction'),'no save unless both Strikes dealt damage');
+ console.log('Twin Distraction: Will save after two damaging Twin Feint Strikes.');
  }

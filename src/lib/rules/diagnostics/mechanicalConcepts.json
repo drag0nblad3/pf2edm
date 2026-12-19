@@ -3964,5 +3964,17 @@
       "src/lib/rules/integration/strikePressMovement.ts: Brutish Shove size gate",
       "src/lib/rules/integration/aggressiveBlock.ts: Aggressive Block size gate"
     ]
+  },
+  {
+    "id": "activity.paired-save-rider",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/pairedSaveRiders.ts",
+      "symbol": "PAIRED_SAVE_RIDERS"
+    },
+    "testCandidate": "tests/rules-atomic-strike.test.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/pairedActivities.ts: Twin Distraction after a damaging Twin Feint"
+    ]
   }
 ]
