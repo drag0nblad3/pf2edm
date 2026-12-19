@@ -24,7 +24,7 @@ import {
   rangerFavoredTerrainGranted,
 } from '../lib/pf2eBuilderData';
 import {RANGER_FAVORED_TERRAINS,validRangerTerrain} from '../lib/rules/integration/rangerTerrain';
-import { sorcererFreeChoices, sorcererGiftChoiceLimit } from '../lib/rules/spellcasting/sorcererAcquisition';
+import { sorcererFreeChoices, sorcererGiftChoiceLimit, sorcererGiftName } from '../lib/rules/spellcasting/sorcererAcquisition';
 import { oracleFreeChoiceLimit, oracleGrantedSpells, oracleMysteryName, oracleRepertoireChoices } from '../lib/oracleClass';
 import { normalizeRulesName } from '../lib/pf2eRulesCompendium';
 import { auditClassFeatSlots } from '../lib/classFeatSlots';
@@ -213,8 +213,7 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                   {selectedClass.name==='Wizard'&&<p className="text-[11px] text-[#9CA3AF]">Select spells known in your spellbook. Daily preparations choose which {5+cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)})} ordinary cantrips are available to cast. Approved curriculum resources are separate.</p>}
                   {SPELL_PICK_ROWS.filter((row) => row.rank <= maxSpellRank).map((row) => {
                     const bonus = cantripExpansionBonus({...livePreview,feats:livePreview.feats.filter(f=>f.slot!==undefined)});
-                    const giftRank = row.rank <= 2 ? row.rank as 0 | 1 | 2 : undefined;
-                    const gift = bloodline && giftRank !== undefined ? bloodline.gifts[giftRank] : undefined;
+                    const gift = bloodline ? sorcererGiftName(bloodline,row.rank) : undefined;
                     const psychic=selectedClass.name==='Psychic';
                     const mind=psychic?psychicMind(draft.subclassName):undefined;
                     const mystery=selectedClass.name==='Oracle'?oracleMysteryName(draft.subclassName):undefined;
@@ -224,12 +223,12 @@ export function CharacterBuilderGearStep({context}: {context:CharacterBuilderVie
                     const museSpell=bard&&row.rank===1?bardMuseSpell(draft.subclassName):undefined;
                     const bardLimited=bard&&row.rank>0&&row.rank<=2;
                     const selected = mystery ? oracleRepertoireChoices(mystery, row.rank, draft.level, draft[row.field] ?? [], bonus)
-                      : bloodline && giftRank !== undefined ? sorcererFreeChoices(bloodline, giftRank, draft.level, draft[row.field] ?? [], bonus)
+                      : bloodline ? sorcererFreeChoices(bloodline, row.rank, draft.level, draft[row.field] ?? [], bonus)
                       : bardLimited ? bardRepertoireChoices(draft[row.field]??[],draft.level,row.rank,museSpell) : (draft[row.field] ?? []).filter(n=>!granted(n));
                     const wizard = selectedClass.name==='Wizard';
                     const lowWizard = wizard&&draft.level<=3;
                     const bookBudget=wizardInitialRankedBudget(draft.level,draft.subclassName);
-                    const pickMax = draft.className==='Animist'?(row.rank===0?2:(livePreview.spellcasters[0]?.slotsMax[row.rank]??0)):draft.className==='Necromancer'?dirgePresetChoiceCount(draft.level,row.rank):mystery?oracleFreeChoiceLimit(draft.level,row.rank,bonus):psychic?(row.rank===0?3+bonus:(livePreview.spellcasters[0]?.slotsMax[row.rank]??0)):patron&&row.rank===0?10:patron&&row.rank===1?5+(draft.level>=2?2:0):patron&&row.rank===2&&draft.level===3?2:gift ? sorcererGiftChoiceLimit(draft.level, row.rank, bonus) :
+                    const pickMax = draft.className==='Animist'?(row.rank===0?2:(livePreview.spellcasters[0]?.slotsMax[row.rank]??0)):draft.className==='Necromancer'?dirgePresetChoiceCount(draft.level,row.rank):mystery?oracleFreeChoiceLimit(draft.level,row.rank,bonus):psychic?(row.rank===0?3+bonus:(livePreview.spellcasters[0]?.slotsMax[row.rank]??0)):patron&&row.rank===0?10:patron&&row.rank===1?5+(draft.level>=2?2:0):patron&&row.rank===2&&draft.level===3?2:bloodline ? sorcererGiftChoiceLimit(draft.level, row.rank, bonus) :
                       selectedClass.name==='Necromancer'&&row.rank===0?8:selectedClass.name==='Necromancer'&&row.rank===1?4:
                       wizard&&row.rank===0?WIZARD_INITIAL_CANTRIPS:
                       lowWizard&&row.rank===1?Math.max(0,bookBudget-(draft.level>=3?draft.selectedRank2Spells.length:0)):
