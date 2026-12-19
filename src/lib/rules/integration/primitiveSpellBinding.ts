@@ -65,6 +65,7 @@ import {unresolvedDamageReaction} from './damageReactionEligibility';
 import {sorcerousPotency,vitalityRecipientMode,isLiving,receivesVoidHealing,vitalSpellDice,canReceiveVitalDamage} from '../../spellEffects';
 import {witchConditionValue} from './witchHexEffects';
 import {psycheDamageBonus} from './psychicPsyche';
+import {channelersStanceActiveSpellDamageBonus} from './classFeatsL4NonCoreCasters';
 import {saveResponsePossible} from './nativeSaveResponses';
 import {reviewedAuraCheckClock,combatEffectClock} from './reviewedAuraBoundary';
 import {nativePrimitiveTerrain,NATIVE_TERRAIN_CHANGE,type NativeTerrainReview,type NativeTerrainArea} from './nativePrimitiveTerrain';
@@ -169,7 +170,7 @@ export function bindPrimitiveSpellAction(rules:RuleRegistry,actionId:string,prof
  const damage=nativePrimitiveDamage(lookup,(state,origin,target)=>{
   if(!eligible(state,origin.id,target.id))return;
   const resonance=stackModifiers(elementalResonanceModifiers(origin,state,traits,g.tileMap)).total;
-  const amount=Math.max(sorcerousPotency(origin,plan.castKind,rank),witchConditionValue(origin,'Stoke the Heart'),psycheDamageBonus(origin,spell,plan.castKind,origin.spellcasters?.[plan.casterIndex]),resonance,meddlingSpellDamage(origin,rank));
+  const amount=Math.max(sorcerousPotency(origin,plan.castKind,rank),witchConditionValue(origin,'Stoke the Heart'),psycheDamageBonus(origin,spell,plan.castKind,origin.spellcasters?.[plan.casterIndex]),resonance,meddlingSpellDamage(origin,rank),channelersStanceActiveSpellDamageBonus(origin,traits,rank));
   const damageHealingMark=reviewedDamageHealingMark(row.sourceId,row.sourceFingerprint,rank);
   return {ordinarySettlementAuthorized:true,responseWindows:g.defensiveWindows===true,...(supportsNativeSpellAttackWard(profile,deliveryId)&&!spell.saveType?{automaticShieldAttack:g}:{}),...(g.regeneration?.grants.length?{regeneration:g.regeneration}:{}),...(damageHealingMark?{damageHealingMark}:{}),saveType:profile.vitality?'fortitude':spell.saveType,turnOwnerId:g.turnOwnerId,nowSeconds:g.nowSeconds,spellDamageBonus:{amount,rank},...(castDC!==undefined?{persistentSource:{kind:'spell' as const,rank,dc:castDC}}:{}),...(sharedFormula?{sharedFormula:profile.vitality&&sharedFormula===rank+'d8'?vitalSpellDice(origin,row.name,rank):sharedFormula}:{}),...(profile.emanation||profile.area?{finishSharedArea:true as const}:{}),...(profile.vitality&&!profile.vitality.touch?{formulaOverride:{from:rank+'d8',to:vitalSpellDice(origin,row.name,rank)}}:{}),...(allocatedCounts?{allocatedCount:allocatedCounts.get(target.id)}:{})};
  },undefined,g.defensiveWindows?g:undefined,g);
