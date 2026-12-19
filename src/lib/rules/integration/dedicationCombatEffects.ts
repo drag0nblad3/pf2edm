@@ -3,6 +3,7 @@ import type { NumericModifier } from '../resolution/modifiers';
 import { hasCondition } from '../combat/conditionState';
 import {ownsMedicDedication} from '../imports/archetypeRecovery';
 import {wornImpulseAttackBonus} from './wornResistanceEquipment';
+import { marshalAuraRadiusFt, marshalStanceAuraCondition } from './marshalFollowups';
 
 /**
  * Combat and recovery effects of archetype dedications that need live state:
@@ -55,8 +56,12 @@ export function isMarshal(c: Pick<Combatant, 'side' | 'defeated' | 'feats'>): bo
 /** Derive the aura from current positions, like the Bless aura: never stored as a lasting buff. */
 export function withMarshalAura(c: Combatant, all: readonly Combatant[], inAura: (source: Combatant, radiusFt: number) => boolean): Combatant {
   if (c.side !== 'pc' || c.defeated || hasCondition(c, 'Marshal Aura')) return c;
-  const source = all.find((a) => isMarshal(a) && (a.id === c.id || inAura(a, MARSHAL_AURA_RADIUS_FT)));
-  return source ? { ...c, conditions: [...c.conditions, { name: 'Marshal Aura' as const, sourceId: source.id }] } : c;
+  const source = all.find((a) => isMarshal(a) && (a.id === c.id || inAura(a, marshalAuraRadiusFt(a))));
+  if (!source) return c;
+  const stanceAura = marshalStanceAuraCondition(source, source.id === c.id);
+  const next = [...c.conditions, { name: 'Marshal Aura' as const, sourceId: source.id }];
+  if (stanceAura) next.push(stanceAura);
+  return { ...c, conditions: next };
 }
 
 // ---------------------------------------------------------------------------
