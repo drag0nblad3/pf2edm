@@ -53,8 +53,46 @@ assert.equal(routePublishedMonsterSave(snap,request,g,{next:()=>0.5}).kind,'unsu
 assert.ok(![...publishedMonsterSaveCandidates(snap,actor.id,'spent',g)].some(r=>r.actionId===id));
 assert.ok([...publishedMonsterSaveCandidates(snap,actor.id,'reset',{...g,nowSeconds:86400})].some(r=>r.actionId===id));
 console.log('Ranked enemy innate spell ownership, save degrees and daily stock passed.');
+// Root Magic on the actual published enemy spell transaction: the first
+// eligible save spends the ward even without an optional response window.
+{
+ const warded={...target,daily:{rootMagicWards:[{ownerId:'ward-giver',bonus:2}]}};
+ const before=initialCombatantSnapshot([actor,warded]);
+ const req=reviewedSaveAbilityRequest('fear-root-magic',actor.id,id,{kind:'direct',targetId:target.id});
+ const result=routePublishedMonsterSave(before,req,{...g,outcomeWindows:false},{next:()=>.9});
+ assert.ok(result.kind==='native'&&result.result.status==='completed');
+ const after=result.result.snapshot.state.find(c=>c.id===target.id)!;
+ assert.equal(after.conditions.find(c=>c.name==='Frightened')?.value,1);
+ assert.equal(after.daily?.rootMagicWards,undefined);
+ assert.ok(result.result.snapshot.receipts.at(-1)?.changes.some(c=>c.data.rootMagicSpent===true));
+}
 
 
+
+// Recognize Spell: a visible divine rank-two Fear uses Religion, not
+// the first tradition listed on the spell. The bonus is scoped to this save.
+{
+ const trained={...target,reactionAvailable:true,skills:{religion:8},skillRanks:{religion:2},feats:[{id:'feats:MjQyTcV8Jiv1Jtln',name:'Recognize Spell',level:1,category:'Skill'}]} as unknown as Combatant;
+ const geometry={...g,encounter:{...enc,ambientLight:'bright' as const}};
+ const req=reviewedSaveAbilityRequest('fear-recognition',actor.id,id,{kind:'direct',targetId:target.id});
+ const before=initialCombatantSnapshot([actor,trained]);
+ const r=routePublishedMonsterSave(before,req,geometry,{next:()=>.95});
+ assert.ok(r.kind==='native'&&r.result.status==='pending');
+ const pending=r.result.snapshot.pending!;
+ const choice=pending.choices.find(c=>c.actionId==='reaction:recognize-spell')!;
+ assert.ok(choice);
+ const dice=[.95,.9];
+ const finish=routePublishedMonsterSave(r.result.snapshot,req,geometry,{next:()=>dice.shift()??.9},{id:'recognition-decision',transactionId:req.id,windowId:pending.windowId,choiceId:choice.id});
+ assert.ok(finish.kind==='native'&&finish.result.status==='completed',JSON.stringify(finish.kind==='native'?{status:finish.result.status,issues:'issues' in finish.result?finish.result.issues:undefined}:finish));
+ const after=finish.result.snapshot.state.find(a=>a.id===trained.id)!;
+ assert.equal(after.reactionAvailable,false);
+ assert.equal(after.conditions.find(c=>c.name==='Frightened')?.value,1);
+ assert.ok(finish.result.snapshot.receipts.at(-1)?.changes.some(c=>c.data.recognizeSpellSpent===true));
+ const noFeat=initialCombatantSnapshot([actor,{...trained,feats:[]}]);
+ const ordinary=routePublishedMonsterSave(noFeat,req,geometry,{next:()=>.9});
+ assert.ok(ordinary.kind==='native'&&ordinary.result.status==='completed');
+ assert.equal(ordinary.result.snapshot.state.find(a=>a.id===trained.id)?.conditions.find(c=>c.name==='Frightened')?.value,2);
+}
 // Probe every projected ranked occurrence against the actual ownership path.
 import {instantiateCreature,lookupCreature} from '../src/lib/bestiary';
 import innateRows from '../src/data/compendium/creature-innate-spells.json';

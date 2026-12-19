@@ -1,3 +1,4 @@
+import {detectMagicExplorationRank} from '../lib/rules/exploration/utilitySpellAccess';
 import {rewardCashGp} from '../lib/campaigns/sessionInventory';
 import {ExplorationSceneIntro} from './ExplorationSceneIntro';
 import {formatDuration} from '../lib/restTracking';
@@ -136,7 +137,7 @@ export function SessionExplorationView({context}: {context:SessionRunnerViewCont
                       className="w-full px-2 py-1.5 min-h-[34px] rounded bg-[#1A1F2B] border border-white/15 text-xs text-[#E5B85C]"
                     >
                       {EXPLORATION_ACTIVITIES.map((act) => (
-                        <option key={act} value={act}>{act}</option>
+                        <option key={act} value={act} disabled={act==='Detect Magic'&&!detectMagicExplorationRank(liveParty.find(p=>p.id===pc.id)??pc)}>{act}</option>
                       ))}
                     </select>
                     <div className="text-[10px] text-[#9CA3AF] leading-snug">

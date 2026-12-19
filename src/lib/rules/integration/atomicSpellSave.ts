@@ -154,11 +154,11 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
            events.push(perTarget(recipient.id,'target-flat','check.after',{natural:flat.natural,dc:visibility.flatCheckDC,success:flat.success}));
            if(!flat.success)return {kind:'skipped',detail:'visibility'};
          }
-         return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:spell.traits??[],magical:true},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(area?[]:armedDefenseModifiers(subject,'targeted-spell')),...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra,...commanderBannerFearModifiers(preEffect,subject,save,spell.traits,g),...classFeatSpatialSaveModifiers(preEffect,subject,save,spell.traits,area,(a,b)=>!classFeatAuraLine(a,b,g.tileMap).blocked)],{effectClock}),die,windows,fortuneEnabled)};
+         return {kind:'resolved',check:resolveNativeSaveResponses(recipient,{save,traits:spell.traits??[],magical:true,sourceKind:'spell'},(subject,natural,extra)=>resolveSpellSave(origin,subject,spell,save,natural,dc,[...(area?[]:armedDefenseModifiers(subject,'targeted-spell')),...(_plan.coverBonus?[{source:'area:cover',type:'circumstance' as const,value:_plan.coverBonus}]:[]),...extra,...commanderBannerFearModifiers(preEffect,subject,save,spell.traits,g),...classFeatSpatialSaveModifiers(preEffect,subject,save,spell.traits,area,(a,b)=>!classFeatAuraLine(a,b,g.tileMap).blocked)],{effectClock}),die,windows,fortuneEnabled)};
        },
        rollDamage:die=>addSpellStatusDamage(rollSpellDamagePackets(spell,f=>rollFormula(f,die).total,caster),Math.max(sorcerousPotency(caster,plan.castKind,spell.rank),witchConditionValue(caster,'Stoke the Heart'),psycheDamageBonus(caster,spell,plan.castKind,sc)),caster,spell.rank),
        settle:(working,recipient,result,base,die)=>{
-         const run=()=>settle(applyNativeSaveResponses(working,recipient.id,{save,traits:spell.traits??[],magical:true},saveResponseData(result),fortuneEnabled),spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id,defensiveEnabled?windows:undefined);
+         const run=()=>settle(applyNativeSaveResponses(working,recipient.id,{save,traits:spell.traits??[],magical:true,sourceKind:'spell'},saveResponseData(result),fortuneEnabled),spell,caster.id,recipient.id,result.degree,base,g,die,dc,request.id,defensiveEnabled?windows:undefined);
          return windows?windows.record(recipient.id,run):run();
        }
      },roll);
@@ -213,7 +213,7 @@ function createPilot(snapshot:RuleSnapshot<Combatant[]>,request:ActionRequest,g:
        return settleBloodMagicModifier(state,request.actorId,request.targetIds[0],plan,bloodMagic,{kind:'save',degree:change.data.degree as DegreeOfSuccess|undefined,completed:true},{encounterId:g.encounter.id,turnOwnerId:g.turnOwnerId,applicationId:request.id+':blood-magic'});
      }
      if(change.type==='spell.save-outcome'){
-       const result=replaySaveBatchRecipient(state,request,change,{save:spell.saveType!,traits:spell.traits??[],magical:true},g.outcomeWindows===true&&!g.reviewedAuras,g.nowSeconds,(paid,roll,windows)=>
+       const result=replaySaveBatchRecipient(state,request,change,{save:spell.saveType!,traits:spell.traits??[],magical:true,sourceKind:'spell'},g.outcomeWindows===true&&!g.reviewedAuras,g.nowSeconds,(paid,roll,windows)=>
          settle(paid,spell,selection.actorId,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,roll,Number(change.data.dc),request.id,windows));
        const target=actorFor(state,change.entityId)!;
        const save=spell.saveType!;

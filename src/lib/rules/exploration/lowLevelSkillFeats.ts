@@ -10,6 +10,7 @@ import {effectiveExplorationSkillRank,effectiveCombatSkillRank} from '../integra
 
 type Owner={level:number;feats?:readonly ImportedFeat[];side?:string};
 export const lowLevelSkillSources={
+ featherStep:'feats:c9fHUSI5lRdXu1Ic',
  slipperyPrey:'feats:5YlHrBCZJmb6Q4Lz',
  nimbleCrawl:'feats:5I97q0FfAeXcUQhs',
  skitter:'feats:wPHZhgKzNw4VcCFt',
@@ -34,6 +35,17 @@ export function ownsLowLevelSource(owner:Owner,source:string,minimumLevel:number
  return owner.side!=='enemy'&&Number.isSafeInteger(owner.level)&&owner.level>=minimumLevel&&owner.level<=20&&!isDniFeat(undefined,source)&&!!owner.feats?.some(f=>
  (f.category===category||category==='Skill'&&f.category==='Archetype'&&([lowLevelSkillSources.knowBeat,lowLevelSkillSources.fresh,lowLevelSkillSources.familiarOddities] as readonly string[]).includes(source))&&f.level>=minimumLevel&&f.level<=owner.level&&
  (f.sourceLink?f.sourceLink.documentId===source&&f.sourceLink.revision===links.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===source):(f.publishedFeatSourceId??f.id)===source));
+}
+/** Feather Step is a general feat and grants permission for ordinary difficult
+ * terrain, not immunity to greater difficult terrain or other movement gates. */
+export function ownsFeatherStep(owner:Owner):boolean{
+ const source=lowLevelSkillSources.featherStep;
+ if(owner.side==='enemy'||owner.level<1||isDniFeat('Feather Step',source))return false;
+ return !!owner.feats?.some(f=>f.category==='General'&&f.level>=1&&f.level<=owner.level&&
+  f.name.trim().toLowerCase()==='feather step'&&
+  (!f.sourceBook||f.sourceBook==='Pathfinder Player Core')&&
+  (f.sourceLink?f.sourceLink.documentId===source&&f.sourceLink.revision===links.revision&&(!f.publishedFeatSourceId||f.publishedFeatSourceId===source):
+   f.publishedFeatSourceId?f.publishedFeatSourceId===source:f.id.startsWith('feats:')?f.id===source:true));
 }
 type LoreOwner=Owner&{lores?:readonly {name:string;profRank?:number}[]};
 const hasLore=(owner:LoreOwner,subject:string)=>!!owner.lores?.some(l=>l.name.trim().toLowerCase().replace(/\s+lore$/,'').replace(/^lore[: ]+/,'')===subject&&(l.profRank??0)>=2);

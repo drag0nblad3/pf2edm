@@ -27,6 +27,11 @@ export function specialtyCraftingChoice(name:string,extra?:string){
  const selected=choice(name,skillTrainingFeatNames.specialtyCrafting,extra);
  return CRAFT_SPECIALTIES.find(s=>s===selected);
 }
+export const TERRAIN_STALKER_TYPES=['rubble','snow','underbrush'] as const;
+export function terrainStalkerChoice(name:string,extra?:string){
+ const selected=choice(name,'terrain stalker',extra);
+ return TERRAIN_STALKER_TYPES.find(t=>t===selected);
+}
 export const TERRAIN_SPECIALTIES=['aquatic','arctic','desert','forest','mountain','plains','sky','swamp','underground'] as const;
 export type TerrainSpecialty=typeof TERRAIN_SPECIALTIES[number];
 export function terrainExpertiseChoice(name:string,extra?:string){

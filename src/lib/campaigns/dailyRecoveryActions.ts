@@ -1,3 +1,4 @@
+import {prepareRootMagicGifts} from '../rules/exploration/rootMagic';
 import {settleChampionArmamentDaily} from './championBlessingAdvancement';
 import type {CharacterSheet} from '../../types/pf2e';
 import type {DailyPrepPatch} from '../../components/DailyPreparationsPanel';
@@ -53,6 +54,15 @@ export function createDailyRecoveryActions({party,partyHp,partyConditions,partyC
 
   const handleSaveDailyPrep = (patches: Record<string, DailyPrepPatch>) => {
     if(!validCommanderDailyPrep(party,patches))return;
+    const liveParty=party.map(pc=>({...pc,daily:partyDaily[pc.id]??pc.daily}));
+    const validated=Object.fromEntries(Object.entries(patches).map(([id,patch])=>{
+      const live=liveParty.find(pc=>pc.id===id)?.daily;
+      const {rootMagicWards:_,rootMagicGifted:__,...daily}=patch.daily??{};
+      return [id,{...patch,daily:{...daily,rootMagicWards:live?.rootMagicWards,rootMagicGifted:live?.rootMagicGifted}}];
+    }));
+    const rootMagic=prepareRootMagicGifts(liveParty,validated);
+    if(!rootMagic)return;
+    patches=Object.fromEntries(Object.entries(patches).map(([id,patch])=>[id,{...patch,daily:rootMagic[id]}]));
     const primaries=collectPrimaryApparitionChanges(party,patches);
     if(!primaries)return;
     const armaments=new Map<string,CharacterSheet>();

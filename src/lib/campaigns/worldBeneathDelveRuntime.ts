@@ -132,7 +132,7 @@ export function resupplyAtWaystation(
     ...pc,
     currentHp: pc.maxHp,
     focusPointsCurrent: pc.focusPointsMax ?? pc.focusPointsCurrent,
-    shield: pc.shield ? { ...pc.shield, currentHp: pc.shield.maxHp } : pc.shield,
+    shield: pc.shield ? { ...pc.shield, currentHp: pc.shield.maxHp,temporaryPatch:undefined } : pc.shield,
   }));
   return {
     ok: true,

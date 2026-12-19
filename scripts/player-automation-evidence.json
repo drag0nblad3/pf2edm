@@ -1,6 +1,94 @@
 [
   {
     "kind": "feat",
+    "name": "Improvised Repair",
+    "source": "Pathfinder Player Core 2",
+    "status": "partial",
+    "path": "src/lib/rules/integration/combatRepair.ts",
+    "marker": "IMPROVISED_REPAIR",
+    "note": "Native three-action patch on possessed broken shields, recovery, shoddy AC, Shield Block, damage and normal Repair lifecycle, save state. Non-shield equipment lacks durability and related shoddy checks.",
+    "test": "tests/rules-atomic-strike.manipulate-sequence.cases.ts",
+    "testMarker": "improvised-repair"
+  },
+  {
+    "kind": "feat",
+    "name": "Terrain Stalker",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/rules/combat/terrainStalker.ts",
+    "marker": "terrainStalkerSneak",
+    "note": "Explicit choice in native creation/advancement; a paid 5-ft Sneak within chosen difficult terrain while undetected by all enemies and outside 10 ft avoids the secret check. Campaign rubble and existing temporary snow supported; exploration approach-distance remains incomplete.",
+    "test": "tests/rules-ground-movement-consequences.cases.ts",
+    "testMarker": "Terrain Stalker uses an actual paid one-square Sneak"
+  },
+  {
+    "kind": "feat",
+    "name": "Recognize Spell",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/rules/integration/spellRecognition.ts",
+    "marker": "resolveSpellRecognition",
+    "note": "Visible, single-entry published enemy spell receivers use the actual casting tradition, secret rank DC check, common-spell identification floor and reaction debit; critical success gives +1 circumstance on the triggering native save. Attack AC, non-target observers, traps, multi-entry casters and recognition/misinformation display remain unsupported.",
+    "test": "tests/monster-rules.innate-save-spells.cases.ts",
+    "testMarker": "Recognize Spell: a visible divine rank-two Fear"
+  },
+  {
+    "kind": "feat",
+    "name": "Arcane Sense",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/rules/spellcasting/arcaneSense.ts",
+    "marker": "arcaneSenseSpell",
+    "note": "Builder and staged advancement grant fixed-rank at-will Detect Magic (rank 1, 3 at master, 4 at legendary Arcana), usable for authored utility tasks and repeated exploration without slots. Tactical aura localization and legacy imported pool reconciliation remain incomplete.",
+    "test": "tests/campaign-exploration.test.ts",
+    "testMarker": "Arcane Sense: fixed-rank at-will Detect Magic"
+  },
+  {
+    "kind": "feat",
+    "name": "Root Magic",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/rules/exploration/rootMagic.ts",
+    "marker": "prepareRootMagicGifts",
+    "note": "Daily preparation can give another party PC a one-save ward. Shared automatic native save response applies circumstance bonus and consumes it on actual spell/haunt contexts; normal native enemy and player spell paths bound. Non-native haunt routes and first-day/imported preparation remain incomplete.",
+    "test": "tests/campaign-exploration.test.ts",
+    "testMarker": "Root Magic: daily ally gift"
+  },
+  {
+    "kind": "feat",
+    "name": "Communal Crafting",
+    "source": "Pathfinder Player Core",
+    "status": "partial",
+    "path": "src/lib/campaigns/crafting.ts",
+    "marker": "communalCraftingHelpers",
+    "note": "Native downtime project accepts trained Crafting helpers when leader or helper owns feat; reserves each actual duration and discounts only the leader's successful project using Earn Income. Alternate GM-approved skills are not yet automated.",
+    "test": "tests/campaign-crafting.cases.ts",
+    "testMarker": "Communal Crafting: the actual project initiator or helper owns the feat"
+  },
+  {
+    "kind": "feat",
+    "name": "Feather Step",
+    "source": "Pathfinder Player Core",
+    "status": "engine",
+    "path": "src/lib/rules/combat/movementTraversal.ts",
+    "marker": "const featherStep=",
+    "note": "Owned general feat enables the shared native Step into ordinary difficult ground; retains movement restrictions and ordinary Stride cost.",
+    "test": "tests/rules-ground-movement-consequences.cases.ts",
+    "testMarker": "Feather Step"
+  },
+  {
+    "kind": "feat",
+    "name": "Pilgrim's Token",
+    "source": "Pathfinder Player Core 2",
+    "status": "partial",
+    "path": "src/lib/rules/exploration/pilgrimToken.ts",
+    "marker": "pilgrimTokenInitiativePriority",
+    "note": "Free exact wooden symbol granted at creation and advancement; possession changes opposing initiative ties. Replacement attunement and legacy token import not yet implemented.",
+    "test": "tests/campaign-exploration.test.ts",
+    "testMarker": "Pilgrim's Token: free exact symbol"
+  },
+  {
+    "kind": "feat",
     "name": "Twin Parry",
     "source": "Pathfinder Player Core",
     "status": "engine",

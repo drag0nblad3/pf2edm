@@ -78,7 +78,7 @@ function buildCausewayFlipMatTiles(): GridTile[] {
     [6, 9], [7, 9], [8, 9], [6, 10], [7, 10], [8, 10],
     [17, 4], [18, 4], [19, 4], [18, 5], [19, 5], [20, 5],
   ] as Array<[number, number]>) {
-    add({ x: rx, y: ry, terrain: 'difficult', elevationFt: 0, label: 'Mossy Siege Rubble' });
+    add({ x: rx, y: ry, terrain: 'difficult', elevationFt: 0, movementTerrainCause: 'rubble', label: 'Mossy Siege Rubble' });
   }
 
   return tiles;

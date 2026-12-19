@@ -1,3 +1,4 @@
+import {equipmentUsable} from '../resolution/equipmentDurability';
 import {waryDisarmamentModifiers} from './hazardDefenseFeats';
 import type {Combatant} from '../../../types/pf2e';
 import type {ActionRequest,RandomSource,RuleEvent,RuleSource,StateChange} from '../core/contracts';
@@ -34,10 +35,10 @@ export interface HazardStrikeAuthority{
 export function hazardShieldBlockPlan(target:Combatant,damage:number){
  const shield=target.shield;
  if(!shield||target.shieldHeld!==true||!target.reactionAvailable||!hasActionGrant(target,'reaction:shield-block')||
-    !Number.isSafeInteger(damage)||damage<=0||shield.currentHp<=(shield.brokenThreshold??Math.floor(shield.maxHp/2)))return;
+    !Number.isSafeInteger(damage)||damage<=0||!equipmentUsable(shield))return;
  const hardness=effectiveShieldHardness(target);
  if(!Number.isSafeInteger(hardness)||hardness<0)return;
- return {hardness,...resolveShieldBlock({blockableDamage:damage,hardness,shield:{hp:shield.currentHp,brokenThreshold:shield.brokenThreshold??Math.floor(shield.maxHp/2)}})};
+ return {hardness,...resolveShieldBlock({blockableDamage:damage,hardness,shield:{hp:shield.currentHp,temporaryPatch:shield.temporaryPatch,brokenThreshold:shield.brokenThreshold??Math.floor(shield.maxHp/2)}})};
 }
 type Authorize=(state:Readonly<HazardSettlementState>,hazard:BoundSimpleHazard)=>HazardStrikeAuthority|undefined;
 

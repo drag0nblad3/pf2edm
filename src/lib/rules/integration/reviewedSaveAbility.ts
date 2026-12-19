@@ -1,3 +1,7 @@
+import {castingTraditionSkills,spellRecognitionDC,eligibleSpellRecognizer} from './spellRecognition';
+import {lookupCreature,ownedEnemyPlacement} from '../../bestiary';
+import {lookupCompendiumSpell} from '../../pf2eRulesCompendium';
+import type {SaveResponseContext} from './nativeSaveResponses';
 import {settleRadialForcedMovement} from '../combat/legacyBoardMovement';
 import {grantCombatTerrain,type TemporaryTerrainGrant} from './temporaryBattlefieldTerrain';
 import {getTileElevationFt,occupiedSquareKeys,footprintWidth} from '../combat/gridGeometry';
@@ -144,6 +148,26 @@ function independentEnemySaveRecipient(state:readonly Combatant[],target:Combata
  if(target.id===owner.id)return true;
  return defensiveWindows&&independent(target)&&dependents.some(a=>a.id===target.id);
 }
+/** A single published casting entry establishes the actual tradition; a
+ * multi-entry creature needs separately bound tradition evidence. Never use
+ * the first tradition in a spell's list as the caster's tradition. */
+function responseContext(d:SaveAbility,state:readonly Combatant[],origin:Combatant,target:Combatant,g:SaveAbilityGeometry):SaveResponseContext{
+ const context:SaveResponseContext={save:d.save,traits:d.traits,magical:d.magical};
+ if(!isEnemySaveSpell(d))return context;
+ context.sourceKind='spell';
+ if(!eligibleSpellRecognizer(target)||!visualOriginVisible(target,origin,state,g)||d.traits.includes('subtle'))return context;
+ const placed=ownedEnemyPlacement(origin,g.encounter),root=placed?.compendiumId&&lookupCreature(placed.compendiumId);
+ if(!root)return context;
+ const entries=root.notes.filter(n=>n.startsWith('Manual spellcasting:'));
+ if(entries.length!==1)return context;
+ const match=/^Manual spellcasting: (Arcane|Divine|Occult|Primal) (?:Innate )?Spells \(DC /.exec(entries[0]);
+ const tradition=match?.[1].toLowerCase() as keyof typeof castingTraditionSkills|undefined;
+ const spell=d.nativeAbility.spell,hit=lookupCompendiumSpell(spell.name);
+ const rank=spell.isCantrip?Math.max(1,Math.ceil(root.level/2)):spell.rank;
+ if(!tradition||!hit?.sourceId||hit.sourceId!==spell.publishedSpellSourceId||rank<1||rank>10)return context;
+ context.recognition={spell,skill:castingTraditionSkills[tradition],rank,common:!hit.ra||hit.ra==='common',dc:spellRecognitionDC(rank,hit.ra),effectClock:combatEffectClock(state,g)};
+ return context;
+}
 function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionRequest,g:SaveAbilityGeometry,binder?:PlayerAbilityBinder):string|undefined{
  const issue=nativeRegenerationIssue(state,g.encounter.id,g.regeneration)??reviewedSaveAbilityIssue(d);
  if(issue)return issue;
@@ -176,7 +200,7 @@ function capabilityIssue(state:readonly Combatant[],d:SaveAbility,r:ActionReques
  if(d.occupiedAffliction&&(!Number.isSafeInteger(g.nowSeconds)||g.nowSeconds!<0))return 'Missing affliction clock';
  for(const {id,coverBonus} of targets){
    const target=state.find(a=>a.id===id)!;
-   if(saveResponsePossible(target,{save:d.save,traits:d.traits,magical:d.magical})&&!g.outcomeWindows)return 'Save response window not migrated';
+   if(saveResponsePossible(target,responseContext(d,state,actor,target,g))&&!g.outcomeWindows)return 'Save response window not migrated';
    const familiar=isOwnedSaveAbility(d)&&g.defensiveWindows&&target.companionKind==='familiar'&&!!target.masterCombatantId&&!target.mountedOnId&&!target.mountedRiderId&&!state.some(x=>x.masterCombatantId===target.id);
    if(linked(state,target)&&!familiar&&!(!isOwnedSaveAbility(d)&&independentEnemySaveRecipient(state,target,g.defensiveWindows===true))||![0,2,4].includes(coverBonus)||!Number.isFinite(target.saves?.[d.save])||hasCondition(target,'Confused')||d.damage.length>0&&unresolvedDamageReaction(state,target.id,d.magical,g.defensiveWindows===true))return 'Unsupported recipient or reaction window';
    if(isOwnedSaveAbility(d)&&['kineticist:tidal-hands','kineticist:tidal-hands-split'].includes(d.id)&&settleRadialForcedMovement(state,actor.id,target.id,{direction:'away',feet:5},g.encounter,g.tileMap).status==='manual')return 'Tidal Hands push requires supported forced movement';
@@ -218,7 +242,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
           if(visibility.flatCheckDC&&!resolveFlatCheck(visibility.flatCheckDC,roll).success)return {kind:'skipped',detail:'target-flat'};
         }
         if(isOwnedSaveAbility(d)&&d.traits.includes('mental')&&target.immunities?.some(i=>i.toLowerCase()==='mental'))return {kind:'skipped',detail:'immune'};
-        return {kind:'resolved',check:resolveNativeSaveResponses(target,{save:d.save,traits:d.traits,magical:d.magical},(subject,natural,extra)=>{
+        return {kind:'resolved',check:resolveNativeSaveResponses(target,responseContext(d,state,origin,target,g),(subject,natural,extra)=>{
           if(isEnemySaveSpell(d))return resolveSpellSave(origin,subject,d.nativeAbility.spell,d.save,natural,d.dc,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,false,(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],{effectClock});
           const check=resolveRolledEffectSave(subject,d.save,natural,d.dc,d.traits,[{source:'area:cover',type:'circumstance',value:recipient.coverBonus},...monsterHunterCandidates(subject,'Monster Warden',origin.id),...(isOwnedSaveAbility(d)&&d.traits.includes('impulse')?extractedImpulseDefense(origin,subject):[]),...ancestryRecallSaveModifiers(subject,origin),...commanderBannerFearModifiers(state,subject,d.save,d.traits,g),...classFeatSpatialSaveModifiers(state,subject,d.save,d.traits,d.target.kind==='area',(a,b)=>!checkCreatureLine(a,b,g.tileMap).blocked),...extra],origin.traits,{effectClock,damaging:d.damage.length>0||Object.values(d.outcomes).some(o=>!!o.persistent?.length),magical:d.magical,movement:movementSaveContext(d.outcomes),inflictsPersistentPoison:outcomeInflictsPersistentPoison(d.outcomes)});
           return {...check,...applyDegreeAdjustments(check.degree,d.traits.includes('incapacitation')&&subject.level>origin.level?[{source:'trait:incapacitation',shift:1}]:[])};
@@ -231,7 +255,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
         return packets;
       },
       settle:(working,target,check,base,roll)=>{
-        const run=()=>settle(applyNativeSaveResponses(working,target.id,{save:d.save,traits:d.traits,magical:d.magical},saveResponseData(check),fortuneEnabled),d,r,target.id,check.degree,base,g,roll,g.defensiveWindows?windows:undefined);
+        const run=()=>settle(applyNativeSaveResponses(working,target.id,responseContext(d,working,actor,working.find(a=>a.id===target.id)!,g),saveResponseData(check),fortuneEnabled),d,r,target.id,check.degree,base,g,roll,g.defensiveWindows?windows:undefined);
         return windows?windows.record(target.id,run):run();
       }
     },dieRollerFromRandom(random));
@@ -323,7 +347,7 @@ function createReviewedSaveAbilityResolver(d:SaveAbility,r:ActionRequest,g:SaveA
     // Reactive Strike changes from the casting window use the shared combat mutation.
     if(!change.type.startsWith('ability.'))return combatMutate(state,change,g.regeneration,g);
     if(change.type!=='ability.save-outcome')throw Error('Unknown ability state change');
-    return replaySaveBatchRecipient(state,r,change,{save:d.save,traits:d.traits,magical:d.magical},g.outcomeWindows===true,g.nowSeconds,(paid,roll,windows)=>
+    return replaySaveBatchRecipient(state,r,change,responseContext(d,state,state.find(a=>a.id===r.actorId)!,state.find(a=>a.id===change.entityId)!,g),g.outcomeWindows===true,g.nowSeconds,(paid,roll,windows)=>
       settle(paid,d,r,change.entityId,change.data.degree as DegreeOfSuccess,change.data.basePackets as unknown as DamagePacket[],g,roll,windows)).state;
   },
   finalize:(_initial,state,_request,_action,status)=>{

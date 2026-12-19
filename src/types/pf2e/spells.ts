@@ -107,6 +107,8 @@ export interface SpellEntry {
   isInnate?: boolean;
   /** Explicit daily frequency, if known. Undefined requires manual tracking. */
   innateUsesPerDay?: number;
+  /** Explicit published at-will innate casting, distinct from unknown frequency. */
+  innateAtWill?:true;
   targetType:
     | 'singleEnemy'
     | 'singleAlly'
@@ -174,6 +176,8 @@ export interface SpellcasterProfile {
   magusSlotModel?: 'impossible-magic';
   /** Published dedication identity for its independently acquired slot pool. */
   archetypeDedicationSourceId?:string;
+  /** Source-owned innate pool granted by a feat. */
+  grantedByFeatSourceId?:string;
   /** Native advancement opened explicit cantrip acquisition on this pool. */
   archetypeCantripAcquisition?:true;
   /** Explicit source-provided rank; never infer it from the attack modifier or DC. */
@@ -219,6 +223,9 @@ export interface SpellcasterProfile {
 
 /** Resources set at daily preparations that aren't spell slots. */
 export interface DailyResources {
+  /** One daily Root Magic gift per owner; recipients store the unspent talismans. */
+  rootMagicGifted?:true;
+  rootMagicWards?:{ownerId:string;bonus:number}[];
   ancestryPreparationChoices?: Record<string,string>;
   /** Exact bonded Animist archetype apparition attuned during daily preparation. */
   archetypeApparitionAttunedId?:string;

@@ -22,7 +22,7 @@ export const EXPLORATION_ACTIVITY_HINTS: Record<ExplorationActivity, string> = {
   Defend: 'Start combat Shield Raised (or Taking Cover)',
   Investigate: 'Free Round-0 Organized Play Recall Knowledge check',
   Search: 'Expose hidden ambushes, traps & enemy armament',
-  'Detect Magic': 'Sense & reveal magical traits/auras at combat start',
+  'Detect Magic': 'Requires at-will Detect Magic; sense nearby magic at combat start',
   'Repeat a Spell': 'Sustain Shield, Anthem, Bless, or Light into R1',
   'Follow the Expert': 'Match squad Stealth/Scout lead with +1/+2 circ',
 };

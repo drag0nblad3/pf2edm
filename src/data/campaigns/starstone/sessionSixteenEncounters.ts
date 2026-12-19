@@ -58,7 +58,7 @@ function buildPillarsSunBridgeFlipMatTiles(): GridTile[] {
   for (const [dx, dy] of [
     [6, 19], [7, 19], [16, 19], [17, 19],
   ] as Array<[number, number]>) {
-    add({ x: dx, y: dy, terrain: 'difficult', label: 'Sun-Cracked Flagstone Rubble' });
+    add({ x: dx, y: dy, terrain: 'difficult', movementTerrainCause: 'rubble', label: 'Sun-Cracked Flagstone Rubble' });
   }
 
   for (let y = 2; y <= 29; y++) {

@@ -94,7 +94,7 @@ export function createHarsk(): CharacterSheet {
       classifyImportedFeat('Animal Companion', 'Class', 1),
       classifyImportedFeat('Battle Medicine', 'Skill', 1),
       classifyImportedFeat('Quick Draw', 'Class', 2),
-      classifyImportedFeat('Terrain Stalker', 'Skill', 2),
+      classifyImportedFeat('Terrain Stalker', 'Skill', 2, 'rubble'),
     ],
     specials: ['Flurry Edge', 'Darkvision', 'Animal Companion (Bramble)'],
     languages: ['Common', 'Dwarven'],

@@ -29,7 +29,7 @@ export function sessionResumeIssue(saved:SavedSessionProgress,session:SessionMod
   if(conditions!==undefined&&(!Array.isArray(conditions)||conditions.some(c=>!record(c)||typeof c.name!=='string')))return 'Invalid saved conditions: '+p.id;
   if(conditions?.some(c=>c.name==='Dead')&&hp!==0)return 'Dead character cannot have positive HP: '+p.id;
  }
- for(const key of ['partyHp','partyFocus','consumablesUsedByPc','purchasedConsumablesByPc','partyCasters','partyDaily','partyConditions','partyHeroPoints','partyShieldHp'] as const){
+ for(const key of ['partyHp','partyFocus','consumablesUsedByPc','purchasedConsumablesByPc','partyCasters','partyDaily','partyConditions','partyHeroPoints','partyShieldHp','partyShieldPatches'] as const){
   const value=saved[key];
   if(value!==undefined&&(!record(value)||Object.keys(value).some(id=>!owners.has(id))))return 'Unexpected resource owner: '+key;
  }

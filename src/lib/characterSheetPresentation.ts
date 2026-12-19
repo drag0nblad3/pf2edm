@@ -56,6 +56,7 @@ export function recordedInnateResource(pc:Pick<CharacterSheet,'spellcasters'|'da
  if(caster?.castingType!=='innate')return {state:'unknown' as const};
  const matches=caster.spells.filter(sp=>sp.id===spellId&&!sp.isCantrip&&!sp.isFocus&&sp.rank>0);
  if(matches.length!==1)return {state:matches.length?'conflict' as const:'unknown' as const};
+ if(matches[0].innateAtWill===true&&matches[0].innateUsesPerDay===undefined)return {state:'at-will' as const};
  const capacity=matches[0].innateUsesPerDay;
  if(capacity===undefined)return {state:'unknown' as const};
  if(!Number.isSafeInteger(capacity)||capacity<0)return {state:'conflict' as const};
@@ -68,6 +69,7 @@ export function recordedInnateResource(pc:Pick<CharacterSheet,'spellcasters'|'da
 
 export function recordedInnateResourceText(pc:Pick<CharacterSheet,'spellcasters'|'daily'>,casterIndex:number,spellId:string):string {
  const row=recordedInnateResource(pc,casterIndex,spellId);
+ if(row.state==='at-will')return 'At will';
  if(row.state==='recorded')return row.available+' / '+row.capacity+' daily uses remaining (recorded)';
  if(row.state==='conflict')return 'Conflicting innate resource record';
  return row.capacity===undefined?'Daily frequency not recorded':row.capacity+' uses/day · expenditure not recorded';
