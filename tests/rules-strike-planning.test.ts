@@ -240,7 +240,7 @@ assert.equal(forensicMedicineHealing({className:'Investigator',playerSubclass:'E
  assert.equal(frightened(hit({...rogue,feats:[{...feat,sourceBook:'Homebrew'}]})),0);
  assert.equal(frightened(hit(rogue,{...base,resistances:[{type:'slashing',value:10}]})),0);
  assert.equal(frightened(hit(rogue,base,true,true,4,4)),0);
- for(const immunity of ['mental','fear','emotion','frightened'])assert.equal(frightened(hit(rogue,{...base,immunities:[immunity]})),0);
+ for(const immunity of ['mental','fear','emotion','frightened','swarm-mind'])assert.equal(frightened(hit(rogue,{...base,immunities:[immunity]})),0);
  assert.equal(frightened(hit(rogue,{...base,conditions:[{name:'Frightened',value:3}]})),3);
  assert.equal(frightened(hit(rogue,{...base,hasBravery:true})),0);
  // Damage-triggered fear must honor the same acquired condition defenses as
