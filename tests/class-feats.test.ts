@@ -428,7 +428,7 @@ assert.equal(unownedRangerCompanion.companions?.length??0,0);
   const {directedAudienceConeFt,directedAudienceAims}=await import('../src/lib/rules/integration/bardComposition');
   const {getConeCells}=await import('../src/lib/rules/combat/areaGeometry');
   const bard=buildCharacterSheetFromDraft({...createRecommendedDraft('Bard',2),selectedFeats:['Directed Audience']});
-  const owner={side:'pc',className:'Bard',level:2,feats:bard.feats,x:5,y:5,size:'Medium'};
+  const owner={side:'pc',className:'Bard',level:2,feats:bard.feats,x:5,y:5,size:'Medium' as const};
   const anthem={name:'Courageous Anthem',traits:['composition','cantrip'],targetType:'emanation' as const};
   assert.ok(bard.feats.some(f=>f.name==='Directed Audience'),'feat acquired');
   assert.equal(directedAudienceConeFt(owner,anthem,60),70,'60-ft emanation becomes a 70-ft cone');
