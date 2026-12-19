@@ -1,5 +1,31 @@
 [
   {
+    "id": "movement.compelled-approach",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/combat/reachability.ts",
+      "symbol": "computeReachableCells"
+    },
+    "testCandidate": "tests/rules-ground-movement-consequences.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/groundMovement.ts: normal destination and exact path validation use constrained reachability",
+      "Source-owned condition contract permits the closest affordable safe destination; no published ability is bound yet."
+    ]
+  },
+  {
+    "id": "condition.hostile-action-origin-end-expiry",
+    "stage": "integrated",
+    "implementation": {
+      "path": "src/lib/rules/integration/hostileConditionExpiry.ts",
+      "symbol": "applyHostileConditionExpiry"
+    },
+    "testCandidate": "tests/rules-atomic-strike.redirect.cases.ts",
+    "integrationEvidence": [
+      "src/lib/rules/integration/strikeWindows.ts: hostile Strike emits the source-bound expiry receipt",
+      "src/lib/rules/combat/conditionState.ts: existing end-turn duration clock removes only the scheduled occurrence"
+    ]
+  },
+  {
     "id": "strike.published-weapon-critical-specialization",
     "stage": "integrated",
     "implementation": {

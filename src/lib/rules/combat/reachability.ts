@@ -34,7 +34,7 @@ import {conditionOwnedSpeedModifiers} from '../integration/conditionDependencies
 import { panacheSpeedBonus,heldShieldSpeedPenalty } from '../../playerRules';
 import { panacheSpeed } from '../integration/dedicationCombatEffects';
 import { hasCondition, getConditionValue } from './conditionState';
-import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint, diagonalSteps } from './gridGeometry';
+import { tileKey, getTileElevationFt, occupiedSquareKeys, footprintStepFits, canTransitCreature, canShareFootprint, diagonalSteps, creatureDistanceFt } from './gridGeometry';
 
 import {ownedMonsterFlySpeed,ownedFlyOnlySpeed} from '../integration/publishedMonsterSpeeds';
 import { hasReviewedWispImmunity } from '../integration/wispSpellImmunity';
@@ -181,6 +181,16 @@ export function computeReachableCells(
   // Use the same inherited movement permission as the transactional planner.
   if(actor.mountedOnId||combatActionRestrictions(actor,{id:mode,traits:['move']}).length)return new Map();
 
+  // A source-owned approach grant constrains the shared planner, not a monster-specific AI.
+  const approach=actor.conditions.find(c=>c.compelledApproach&&c.sourceId);
+  const destination=approach&&allCombatants.find(c=>c.id===approach.sourceId&&!c.defeated);
+  if(approach&&(!destination||creatureDistanceFt(actor,destination)<=5))return new Map();
+  // Replay must have the same destination options as the unrestricted path search;
+  // a forged short exact path must not make itself the best available move.
+  const approachOptions=approach&&exactPath
+    ?computeReachableCells(actor,encounter,tileMap,allCombatants,mode,customSpeedFt,horizontalFlightOnly,undefined,stepDistanceFt,nowSeconds)
+    :undefined;
+
   const flightSneak=mode==='sneak'&&usesFlightForSneak(actor);
   if(hasReviewedWispImmunity(actor)&&mode!=='fly'&&!flightSneak)return new Map();
   if(flightSneak&&!flightSneakAllowed(actor,tileMap))return new Map();
@@ -249,6 +259,13 @@ export function computeReachableCells(
       const sprintSurface=sprintRank>=6&&(sprintRank===8||!!exactPath)&&waterSprintSurfaceStep(actor,tileMap,exactPath??[...curr.path,nk],curr.path.length,maxCost,initialDiagonalCount);
       const step=movementTraversalStep(actor,curr,next,tileMap,sprintSurface?{...profile,waterSprintSurface:true}:profile,curr.diagCount,curr.ruggedUsed,!!enemyIdAtNext&&!optimisticTumble&&!scamperUnderfoot(actor));
       if(!step)continue;
+      // Check each traversed footprint so a safe final anchor cannot conceal
+      // a route through an obvious hazard or a falling edge.
+      if(approach&&(step.dropFt>0||keys.some(k=>{
+        const tile=tileMap.get(k);
+        return (tile?.terrain==='hazard'&&tile.hazardKind!=='trap')||
+          (approach.compelledApproach!.avoidWater&&tile?.terrain==='water');
+      })))continue;
       const {cost:moveCost,diagonalCount:nextDiagCount,ruggedUsed}=step;
       const nextCost = curr.cost + moveCost;
       if (nextCost > maxCost) continue;
@@ -281,7 +298,7 @@ export function computeReachableCells(
   // Master Water Sprint has a straight-line path constraint. Evaluate the
   // eight rays independently so ordinary shortest-path pruning cannot lose
   // a valid runup. Exact-path replay shares the very same cost primitive.
-  if(sprintRank===6&&!exactPath){
+  if(sprintRank===6&&!exactPath&&!approach){
     for(const [dx,dy] of dirs){
       const route=[startKey];
       for(let n=1;n<=Math.floor(maxCost/5);n++){
@@ -293,6 +310,23 @@ export function computeReachableCells(
       for(const [key,cell] of computeReachableCells(actor,encounter,tileMap,allCombatants,mode,customSpeedFt,horizontalFlightOnly,route,stepDistanceFt)){
         if(cell.cost<(result.get(key)?.cost??Infinity))result.set(key,cell);
       }
+    }
+  }
+  if(destination){
+    const distance=(key:string)=>{
+      const [x,y]=key.split(',').map(Number);
+      return creatureDistanceFt({...actor,x,y,zFt:getTileElevationFt(x,y,tileMap)},destination);
+    };
+    let bestDistance=creatureDistanceFt(actor,destination);
+    let bestCost=Infinity;
+    for(const [key,cell] of result){
+      const d=distance(key);
+      if(d<bestDistance){bestDistance=d;bestCost=cell.cost;}
+      else if(d===bestDistance&&d<creatureDistanceFt(actor,destination))bestCost=Math.min(bestCost,cell.cost);
+    }
+    for(const [key,cell] of result){
+      if(distance(key)!==bestDistance||cell.cost!==bestCost||
+        (approachOptions&&approachOptions.get(key)?.cost!==cell.cost))result.delete(key);
     }
   }
   return result;
