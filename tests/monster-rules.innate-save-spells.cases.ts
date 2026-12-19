@@ -364,7 +364,9 @@ import {defenseActor} from './monster-rules.traits-defenses-and-source-facts.cas
  assert.ok(isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,a));
  assert.equal(enemyAbilityIssue(mitflit,a,i,'test',1),'DNI: excluded from gameplay');
  assert.deepEqual(abilityGreenlightIssues(mitflit,a,enc),['DNI: excluded from gameplay; no replacement required']);
- assert.equal(isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,{...a,publishedSpellSourceId:'spells:unrelated'}),false);
+ // The exact embedded occurrence is itself DNI (root + ability name), so a
+ // different declared spell id cannot bring it back into play.
+ assert.equal(isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,{...a,publishedSpellSourceId:'spells:unrelated'}),true);
  assert.equal(isDniMonsterAbility('npc:unrelated',a),false);
  const cantrip=mitflit.abilities!.find(a=>a.name==='Prestidigitation')!;
  assert.ok(cantrip&&isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,cantrip));
