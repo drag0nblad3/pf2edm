@@ -26,6 +26,19 @@ export function arcaneSenseSpell(owner:Owner):SpellEntry|undefined{
 export function arcaneSensePool(sc:SpellcasterProfile):boolean{
  return sc.grantedByFeatSourceId===ARCANE_SENSE_SOURCE;
 }
+/** Fixed-rank at-will grants do not participate in class spellbook or
+ * repertoire choice counts. Exclude only the source-owned, identified grant,
+ * leaving unrelated or unresolved spell pools subject to existing checks. */
+export function classAdvancementPools(pc:CharacterSheet):SpellcasterProfile[]{
+ const grants=pc.spellcasters.filter(arcaneSensePool);
+ const spell=arcaneSenseSpell(pc);
+ if(!spell||grants.length!==1)return pc.spellcasters;
+ const pool=grants[0];
+ if(pool.castingType!=='innate'||pool.castingSource!=='innate'||pool.spells.length!==1||
+    pool.spells[0].publishedSpellSourceId!==spell.publishedSpellSourceId||
+    !pool.spells[0].innateAtWill||Object.keys(pool.slotsMax).length||Object.keys(pool.slotsUsed).length)return pc.spellcasters;
+ return pc.spellcasters.filter(sc=>sc!==pool);
+}
 /** Project the one owned pool without renumbering other innate daily keys. */
 export function reconcileArcaneSense(pc:CharacterSheet):CharacterSheet{
  const spell=arcaneSenseSpell(pc),existing=pc.spellcasters.filter(arcaneSensePool);

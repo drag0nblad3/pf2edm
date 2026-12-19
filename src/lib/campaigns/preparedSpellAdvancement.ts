@@ -1,3 +1,4 @@
+import {classAdvancementPools} from '../rules/spellcasting/arcaneSense';
 import type {CharacterSheet,PreparedSlot,SpellcasterProfile} from '../../types/pf2e';
 import {preparesFromFullList,divineFontCount,slotRanks} from '../spellcasting';
 import {fontChoiceShapeValid} from '../rules/integration/fontChoice';
@@ -19,8 +20,8 @@ export function ordinaryFullListCapacity(level:number):Record<number,number>{
  * Font and Miraculous Spell footnotes: one ordinary slot plus restricted Font. */
 export function fullListAdvancementPool(pc:CharacterSheet,toLevel:number):SpellcasterProfile|undefined{
  if(pc.source!=='builder'||toLevel!==pc.level+1||!Number.isSafeInteger(toLevel)||toLevel<2||toLevel>20||
-   !['Cleric','Druid'].includes(pc.className)||pc.spellcasters.length!==1)return;
- const sc=pc.spellcasters[0];
+   !['Cleric','Druid'].includes(pc.className)||classAdvancementPools(pc).length!==1)return;
+ const sc=classAdvancementPools(pc)[0];
  if(sc.castingType!=='prepared'||sc.ability!=='wis'||sc.curriculum||sc.batterySlotRank||
    sc.archetypeDedicationSourceId||sc.castingSource&&sc.castingSource!=='class'||
    mainClassPreparationAccess(pc.className,sc.tradition)!=='tradition'||

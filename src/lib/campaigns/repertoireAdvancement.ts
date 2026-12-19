@@ -1,3 +1,4 @@
+import {classAdvancementPools} from '../rules/spellcasting/arcaneSense';
 import {dragonArcanaAccess} from '../rules/spellcasting/dragonArcana';
 import type {CharacterSheet,SpellcasterProfile,SpellEntry} from '../../types/pf2e';
 import {listCompendiumSpells,lookupCompendiumSpell,normalizeRulesName} from '../pf2eRulesCompendium';
@@ -75,8 +76,8 @@ const failure=(reason:string)=>({ok:false as const,reason});
 export function repertoireRequirements(pc:CharacterSheet,toLevel=pc.level+1,accessChoice?:OracleAccessChoice):Requirement|undefined{
  if(pc.className==='Summoner')return accessChoice?undefined:boundedRepertoireRequirements(pc,toLevel);
  const schedule=repertoireGrantSchedule(pc);
- if(!schedule||pc.source!=='builder'||toLevel!==pc.level+1||toLevel<2||toLevel>schedule.maxLevel||pc.spellcasters.length!==1)return;
- const sc=pc.spellcasters[0],{tradition,gifts,included}=schedule;
+ if(!schedule||pc.source!=='builder'||toLevel!==pc.level+1||toLevel<2||toLevel>schedule.maxLevel||classAdvancementPools(pc).length!==1)return;
+ const sc=classAdvancementPools(pc)[0],{tradition,gifts,included}=schedule;
  const oracle=pc.className==='Oracle';
  const newAccess=oracle&&toLevel===11?validateOracleAccess(pc,accessChoice,true):undefined;
  const priorAccess=oracle&&pc.level>=11?ownedOracleAccess(pc,sc.oracleDivineAccess):undefined;
@@ -220,8 +221,8 @@ export const suggestBardRepertoire=suggestRepertoire,settleBardRepertoire=settle
  * Losing a rank permits two mandatory retirements; this first route chooses
  * those from existing spells, rather than implementing optional swaps. */
 function boundedRepertoireRequirements(pc:CharacterSheet,level:number):Requirement|undefined{
- if(pc.source!=='builder'||level!==pc.level+1||level<2||level>20||pc.spellcasters.length!==1||pc.companions?.filter(c=>c.kind==='eidolon').length!==1)return;
- const sc=pc.spellcasters[0];
+ if(pc.source!=='builder'||level!==pc.level+1||level<2||level>20||classAdvancementPools(pc).length!==1||pc.companions?.filter(c=>c.kind==='eidolon').length!==1)return;
+ const sc=classAdvancementPools(pc)[0];
  if(sc.castingSource!=='class'||sc.castingType!=='spontaneous'||sc.ability!=='cha'||sc.tradition==='innate'||sc.archetypeDedicationSourceId||sc.preparedSlots||sc.curriculum||sc.fontSlots||sc.batterySlotRank)return;
  const prior=pinnedBoundedSlotCapacity(pc.level),capacity=pinnedBoundedSlotCapacity(level),known=ranked(sc),ranks=Object.keys(prior);
  if(slotRanks(sc).join(',')!==ranks.join(',')||ranks.some(r=>sc.slotsMax[Number(r)]!==prior[Number(r)])||Object.entries(sc.slotsUsed).some(([r,n])=>!Number.isSafeInteger(n)||n<0||n>(prior[Number(r)]??0)))return;
