@@ -1,6 +1,6 @@
 import {settleCombatConditionGrants} from './combatConditionGrants';
 import {meleeReachFt} from '../combat/sizeEffects';
-import type {Combatant,GridTile,ConditionName} from '../../../types/pf2e';
+import type {Combatant,CombatEncounterData,GridTile,ConditionName} from '../../../types/pf2e';
 import type {ActionDefinition,ActionRequest,StateChange,RuleIssue} from '../core/contracts';
 import type {EffectHandler} from '../core/effectRegistry';
 import {bosunRootId} from './bosunPike';
@@ -9,7 +9,7 @@ import {combatActionRestrictions,projectCombatConditions} from './combatConditio
 import {actionDisruption,sensoryConsequences} from '../effects/conditionChecks';
 import {explicitEffectTraitImmunities} from './creatureImmunity';
 import {dieRollerFromRandom,resolveFlatCheck} from '../resolution/checks';
-import {checkCreatureLine} from '../combat/visibility';
+import {checkCreatureLine,hasOpenAirSoundPath} from '../combat/visibility';
 import {creatureDistanceFt} from '../combat/gridGeometry';
 import {hasCondition} from '../combat/conditionState';
 import type {StrikeGeometry} from './atomicStrike';
@@ -41,23 +41,21 @@ function eligibleRecipient(actor:Combatant,target:Combatant):boolean{
  if(target.immunities?.some(t=>['emotion','auditory','linguistic'].includes(t.toLowerCase())))return false;
  return true;
 }
-export function bosunCommandIssue(actor:Combatant,target:Combatant,mode:unknown,clock:AbilityClock,tileMap:Map<string,GridTile>):string|undefined{
+export function bosunCommandIssue(actor:Combatant,target:Combatant,mode:unknown,clock:AbilityClock,tileMap:Map<string,GridTile>,board:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>):string|undefined{
  if(!ownsCommand(actor)||!validMode(mode))return 'Exact Bosun command source or choice unavailable';
  if(combatActionRestrictions(actor,{id:BOSUN_COMMAND,traits,relatedToFascination:false}).length||hasCondition(actor,'Confused')||hasCondition(actor,'Fleeing')||hasCondition(actor,'Controlled')||hasCondition(actor,'Raging'))return 'Cannot command';
  if(!eligibleRecipient(actor,target))return 'No eligible hearing, language-sharing ally';
- // The map has no acoustic propagation model. Restrict automation to clear
- // line of effect, never assert a RAW maximum hearing distance.
- if(checkCreatureLine(actor,target,tileMap).blocked)return 'Audibility not established across obstruction';
+ if(!hasOpenAirSoundPath(actor,target,tileMap,board))return 'No open-air sound path';
  return abilityResourceIssue(actor.abilityResources,actor.id,BOSUN_COMMAND,frequency,clock);
 }
-export function chooseBosunCommand(actor:Combatant,state:readonly Combatant[],clock:AbilityClock,tileMap:Map<string,GridTile>){
+export function chooseBosunCommand(actor:Combatant,state:readonly Combatant[],clock:AbilityClock,tileMap:Map<string,GridTile>,board:Pick<CombatEncounterData,'gridWidth'|'gridHeight'>){
  if(actor.actionsRemaining<1||!ownsCommand(actor))return;
  const opponents=state.filter(c=>c.side!==actor.side&&!c.defeated);
  for(const target of state.filter(c=>c.side===actor.side&&c.id!==actor.id&&!c.defeated)){
   const inReach=opponents.some(c=>target.weapons.some(w=>!w.isRanged&&creatureDistanceFt(target,c)<=meleeReachFt(target,w)&&!checkCreatureLine(target,c,tileMap).blocked));
   const mode:BosunCommandMode=inReach?'attack':'speed';
   // Redundant grants are legal; only the tactical chooser avoids them.
-  if(!hasCondition(target,condition(mode))&&!bosunCommandIssue(actor,target,mode,clock,tileMap))return {targetId:target.id,mode};
+  if(!hasCondition(target,condition(mode))&&!bosunCommandIssue(actor,target,mode,clock,tileMap,board))return {targetId:target.id,mode};
  }
 }
 export const bosunCommandDefinition:ActionDefinition={id:BOSUN_COMMAND,source,automation:'automated',traits:{action:traits.map(id=>({id}))},costs:[{id:BOSUN_COMMAND+':cost',resource:'actions',amount:1}],target:{min:1,max:1,kind:'creature'},effects:[{id:BOSUN_COMMAND+':effect',type:BOSUN_COMMAND,data:{}}]};
@@ -66,7 +64,7 @@ export function createBosunCommandHandler(geometry:StrikeGeometry):EffectHandler
  const clock={encounterId:geometry.encounter.id,round:geometry.round};
  const context=(state:readonly Combatant[],i:Parameters<EffectHandler<Combatant[]>['begin']>[1])=>{
   const c=i.action.context,actor=state.find(a=>a.id===c.actorId),target=state.find(a=>a.id===c.targetIds[0]),mode=c.facts['command.mode'];
-  const issue=!actor||!target||geometry.turnOwnerId!==actor.id?'Invalid command actor/target':bosunCommandIssue(actor,target,mode,clock,geometry.tileMap);
+  const issue=!actor||!target||geometry.turnOwnerId!==actor.id?'Invalid command actor/target':bosunCommandIssue(actor,target,mode,clock,geometry.tileMap,geometry.encounter);
   return {actor,target,mode,issue};
  };
  return {type:BOSUN_COMMAND,validate(state,i):RuleIssue[]{const {issue}=context(state,i);return issue?[{code:'command-unavailable',ruleId:BOSUN_COMMAND,message:issue,source}]:[];},

@@ -1,3 +1,4 @@
+import {abilityGreenlightIssues} from '../src/lib/rules/integration/abilityGreenlight';
 import assert from 'node:assert/strict';
 import {defenseActor,defenseEncounter} from './monster-rules.traits-defenses-and-source-facts.cases';
 import {advanceElapsedConditions,persistentElapsedCondition} from '../src/lib/rules/integration/elapsedConditions';
@@ -75,6 +76,7 @@ import {ownedMonsterFlySpeed} from '../src/lib/rules/integration/publishedMonste
  assert.ok(actual?.type==='combat');
  const enc={...actual.encounter,terrainTiles:[],ambientLight:'bright' as const};
  const source=initializeCombatants([],actual.encounter,[]).find(a=>a.monsterSaveRoot?.parentId==='pathfinder-monster-core:VotlWUsFKdOrHWF6')!;
+ assert.deepEqual(abilityGreenlightIssues(source,source.abilities!.find(a=>a.name==='Shadow Spawn')!,actual.encounter),[]);
  const attacker={...source,x:1,y:1,zFt:0,actionsRemaining:3,attacksThisTurn:0};
  const victim={...target,monsterSaveRoot:undefined,effectiveCreatureTemplate:undefined,sourceEnemyId:undefined,x:2,y:1,zFt:0,ac:10,currentHp:100,maxHp:100,conditions:[...second[1].conditions],reactionAvailable:false};
  const tileMap=new Map(),strike={...geometry,encounter:enc,tileMap,turnOwnerId:attacker.id,immediateFollowupHit:undefined,defensiveWindows:false,outcomeWindows:false};
@@ -124,7 +126,9 @@ import {ownedMonsterFlySpeed} from '../src/lib/rules/integration/publishedMonste
  assert.deepEqual(earlyOrdinaryAbilityIssues(source,ability,actual.encounter),[]);
  const escape={...enc,objectives:[{id:'escape',kind:'survive_rounds' as const,title:'Escape',description:'Escape',completionText:'Released',endsCombatOnComplete:true}]};
  assert.equal(encounterOutcome(creatorDefeated,escape,['escape']),'victory');
- assert.ok(earlyOrdinaryAbilityIssues(source,ability,escape)?.some(i=>i.includes('cross-encounter')));
+ // Cross-encounter persistence of a living linked spawn is DNI (user-directed
+ // 2026-12-18), so an escape objective does not leave the clause open.
+ assert.deepEqual(earlyOrdinaryAbilityIssues(source,ability,escape),[]);
  const boundary=settleTurnBoundary(result.snapshot.state,victim.id,1,new Set([victim.id]),{encounterStartSeconds:60,encounterId:enc.id});
  assert.equal(boundary.state[boundary.nextIdx].id,spawn.id);
  assert.equal(boundary.state[boundary.nextIdx].actionsRemaining,3);

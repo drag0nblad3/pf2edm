@@ -7,6 +7,11 @@ import {ownedVitality,ownedMaximumHpDelta,ownedRecoveryDcReduction} from '../src
 import {inspectCombatOwnedFeats} from '../src/lib/rules/imports/runtimeModifiers';
 import {ownedRecoveryCheckDC} from '../src/lib/rules/integration/dyingState';
 import {endTurnRequest,executeEndTurn} from '../src/lib/rules/integration/nativeTurnBoundary';
+import {acquireAdvancementFeat,advancementFeatCandidates,advancementFeatSlots} from '../src/lib/advancementFeatChoices';
+import {classifyImportedFeat,resolveSpellEntry} from '../src/lib/pf2eCompendium';
+import {lookupCompendiumFeat} from '../src/lib/pf2eRulesCompendium';
+import {checkFeatEligibility,contextFromCharacter} from '../src/lib/rulesFilter';
+import {createFamiliar} from '../src/lib/pf2eCompanions';
 import type {CharacterSheet,Combatant,CombatEncounterData} from '../src/types/pf2e';
 
 const draft=createRecommendedDraft('Fighter',3);
@@ -72,4 +77,70 @@ const result=executeEndTurn(snapshot,endTurnRequest('vitality-recovery',dying.id
 const receipt=result.snapshot.receipts.find(r=>r.request.id==='vitality-recovery');
 assert.ok(receipt,JSON.stringify(result));
 assert.equal(receipt.events.find(e=>e.type==='turn.recover')?.data.dc,11);
+
+// Level-4 Resiliency feats resolve class HP cap and apply live HP delta on acquisition.
+{
+ const wizDraft=createRecommendedDraft('Wizard',4);
+ const wizBase=buildCharacterSheetFromDraft({...wizDraft,selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false});
+ const fighterRoot={...classifyImportedFeat('Fighter Dedication','Archetype',2),slot:'Free Archetype 2'};
+ const wizWithFighter:CharacterSheet={...wizBase,feats:[...wizBase.feats,fighterRoot]};
+ const f4Free=advancementFeatSlots('Wizard',4,true)!.findIndex(s=>s.kind==='free-archetype');
+ const fighterResil=lookupCompendiumFeat('Fighter Resiliency')!;
+ const cand=advancementFeatCandidates(wizWithFighter,f4Free,undefined,true).find(c=>c.feat.sourceId===fighterResil.sourceId);
+ assert.equal(cand?.status,'eligible');
+ const gained=acquireAdvancementFeat(wizWithFighter,{slotIndex:f4Free,sourceId:fighterResil.sourceId!},true);
+ assert.ok(gained.ok,JSON.stringify(gained));
+ assert.equal(gained.character.maxHp,wizWithFighter.maxHp+6);
+
+ // 10-HP class (Champion) is blocked from 8-HP-cap Fighter Resiliency, but eligible for 10-HP-cap Barbarian Resiliency.
+ const champBase=buildCharacterSheetFromDraft({...createRecommendedDraft('Champion',4),selectedFeats:[],freeArchetypeFeats:[],attachCompanion:false});
+ const champWithFighter:CharacterSheet={...champBase,feats:[...champBase.feats,fighterRoot]};
+ assert.equal(checkFeatEligibility(fighterResil,contextFromCharacter(champWithFighter),{slotLevel:4}).status,'blocked');
+ const barbRoot={...classifyImportedFeat('Barbarian Dedication','Archetype',2),slot:'Free Archetype 2'};
+ const champWithBarb:CharacterSheet={...champBase,feats:[...champBase.feats,barbRoot]};
+ assert.equal(checkFeatEligibility(lookupCompendiumFeat('Barbarian Resiliency')!,contextFromCharacter(champWithBarb),{slotLevel:4}).status,'ok');
+
+ // Generic Perception, spellcasting, known-spell, and non-Rage prerequisites.
+ const eye=lookupCompendiumFeat('Eye of Ozem')!;
+ const lastwallRoot={...classifyImportedFeat('Lastwall Sentry Dedication','Archetype',2),slot:'Free Archetype 2'};
+ assert.equal(checkFeatEligibility(eye,contextFromCharacter({...wizBase,feats:[...wizBase.feats,lastwallRoot]}),{slotLevel:4}).status,'blocked');
+ assert.equal(checkFeatEligibility(eye,contextFromCharacter({...base,level:4,feats:[...base.feats,lastwallRoot]}),{slotLevel:4}).status,'ok');
+
+ const famConduit=lookupCompendiumFeat('Familiar Conduit')!;
+ const famRoot={...classifyImportedFeat('Familiar Master Dedication','Archetype',2),slot:'Free Archetype 2'};
+ assert.equal(checkFeatEligibility(famConduit,contextFromCharacter({...wizBase,feats:[...wizBase.feats,famRoot]}),{slotLevel:4}).status,'ok');
+ assert.equal(checkFeatEligibility(famConduit,contextFromCharacter({...base,level:4,feats:[...base.feats,famRoot]}),{slotLevel:4}).status,'blocked');
+
+ const barrier=lookupCompendiumFeat('Barrier Shield')!;
+ const trickRoot={...classifyImportedFeat('Spell Trickster Dedication','Archetype',2),slot:'Free Archetype 2'};
+ const shieldSpell=wizBase.spellcasters[0]?.spells.some(s=>s.name.toLowerCase()==='shield');
+ const withShield:CharacterSheet=shieldSpell?wizBase:{...wizBase,spellcasters:[{...wizBase.spellcasters[0],spells:[...wizBase.spellcasters[0].spells,resolveSpellEntry('Shield',0,'arcane',4)]}]};
+ assert.equal(checkFeatEligibility(barrier,contextFromCharacter({...withShield,feats:[...withShield.feats,trickRoot]}),{slotLevel:4}).status,'ok');
+ assert.equal(checkFeatEligibility(barrier,contextFromCharacter({...base,level:4,feats:[...base.feats,trickRoot]}),{slotLevel:4}).status,'blocked');
+
+ const guardsFury=lookupCompendiumFeat("Guard's Fury")!;
+ const guardRoot={...classifyImportedFeat('Ulfen Guard Dedication','Archetype',2),slot:'Free Archetype 2'};
+ assert.equal(checkFeatEligibility(guardsFury,contextFromCharacter({...base,level:4,feats:[...base.feats,guardRoot]}),{slotLevel:4}).status,'ok');
+ assert.equal(checkFeatEligibility(guardsFury,contextFromCharacter({...base,className:'Barbarian',level:4,feats:[...base.feats,guardRoot]}),{slotLevel:4}).status,'blocked');
+
+ const shieldReinforce=lookupCompendiumFeat('Shield Spell Reinforcement')!;
+ const warMageRoot={...classifyImportedFeat('War Mage Dedication','Archetype',2),slot:'Free Archetype 2'};
+ assert.equal(checkFeatEligibility(shieldReinforce,contextFromCharacter({...withShield,feats:[...withShield.feats,warMageRoot]}),{slotLevel:4}).status,'ok');
+ assert.equal(checkFeatEligibility(shieldReinforce,contextFromCharacter({...base,level:4,feats:[...base.feats,warMageRoot]}),{slotLevel:4}).status,'blocked');
+
+ const elemFam=lookupCompendiumFeat('Elemental Familiar')!;
+ const elemRoot={...classifyImportedFeat('Elementalist Dedication','Archetype',2),slot:'Free Archetype 2'};
+ assert.equal(checkFeatEligibility(elemFam,contextFromCharacter({...wizBase,feats:[...wizBase.feats,elemRoot],companions:[]}),{slotLevel:4}).status,'blocked');
+ assert.equal(checkFeatEligibility(elemFam,contextFromCharacter({...wizBase,feats:[...wizBase.feats,elemRoot],companions:[createFamiliar(4,wizBase.ac)]}),{slotLevel:4}).status,'ok');
+
+ const embar=lookupCompendiumFeat("You're an Embarrassment!")!;
+ const celebRoot={...classifyImportedFeat('Celebrity Dedication','Archetype',2),slot:'Free Archetype 2'};
+ assert.equal(checkFeatEligibility(embar,contextFromCharacter({...wizBase,feats:[...wizBase.feats,celebRoot]}),{slotLevel:4}).status,'ok');
+ assert.equal(checkFeatEligibility(embar,contextFromCharacter(wizBase),{slotLevel:4}).status,'blocked');
+
+ const fastSwim=lookupCompendiumFeat('Fast Swimmer')!;
+ const privRoot={...classifyImportedFeat('Undersea Privateer Dedication','Archetype',2),slot:'Free Archetype 2'};
+ assert.equal(checkFeatEligibility(fastSwim,contextFromCharacter({...wizBase,feats:[...wizBase.feats,privRoot]}),{slotLevel:4}).status,'blocked');
+ assert.equal(checkFeatEligibility(fastSwim,contextFromCharacter({...wizBase,ancestry:'Azarketi',feats:[...wizBase.feats,privRoot]}),{slotLevel:4}).status,'ok');
+}
 console.log('Owned vitality: builder, source acquisition, level deltas, Pathbuilder slicing, authored roster and actual native recovery passed');

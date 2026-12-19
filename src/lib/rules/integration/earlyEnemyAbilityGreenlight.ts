@@ -1,6 +1,7 @@
 import {encounterOutcome} from '../combat/encounterOutcome';
 import {settledEncounterVitality} from './sessionVitality';
 import {advanceElapsedConditions} from './elapsedConditions';
+import {isDniAbilityClause} from '../../compendium/contentDni';
 import {reconcileLinkedCombatants} from './linkedCombatants';
 import {incrementCumulativeDecay,shadowEnfeeblementPolicy} from '../effects/cumulativeDecay';
 import type {Combatant,CombatEncounterData,EnemyAbility,GridTile} from '../../../types/pf2e';
@@ -398,14 +399,16 @@ export function earlyOrdinaryAbilityIssues(actor:Combatant,ability:EnemyAbility,
    const recovered=reconcileLinkedCombatants(r.snapshot.state.map(c=>c.id===victim.id?{...c,conditions:[]}:c));
    const dead=reconcileLinkedCombatants(r.snapshot.state.map(c=>c.id===victim.id?{...c,defeated:true,currentHp:0}:c));
    if(!recovered.find(c=>c.id===spawn.id)?.defeated||!dead.find(c=>c.id===spawn.id)?.abilities?.some(a=>a.name==='Steal Shadow'))return ['Linked Shadow Spawn recovery or autonomy did not settle'];
-   // The actual encounter's elimination contract keeps living linked or
-   // released actors in combat. Do not certify escape-objective encounters.
-   if(encounter.objectives?.some(o=>o.endsCombatOnComplete))return ['Objective victory may leave a living linked creature; cross-encounter linked creature persistence not modeled'];
    const creatorDefeated=r.snapshot.state.map(c=>c.id===origin.id?{...c,defeated:true,currentHp:0}:c);
    const allDefeated=creatorDefeated.map(c=>c.id===spawn.id?{...c,defeated:true,currentHp:0}:c);
    if(encounterOutcome(creatorDefeated,encounter,[])!=='active'||encounterOutcome(allDefeated,encounter,[])!=='victory')return ['Linked actor elimination victory gate differs'];
    const carried=settledEncounterVitality(allDefeated.find(c=>c.id===victim.id)!).conditions;
    if(!carried.some(c=>c.name==='Enfeebled'&&c.value===3)||!advanceElapsedConditions(carried,3600).some(c=>c.name==='Enfeebled'&&c.value===2))return ['Linked subject elapsed condition did not survive settlement'];
+   // The actual encounter's elimination contract keeps living linked or
+   // released actors in combat. Escape-objective encounters can leave a
+   // living linked creature; that clause is certified only when DNI excludes
+   // cross-encounter persistence.
+   if(encounter.objectives?.some(o=>o.endsCombatOnComplete)&&!isDniAbilityClause(a.monsterSaveRoot?.parentId??'',ability.name,'cross-encounter-persistence'))return ['Objective victory may leave a living linked creature; cross-encounter linked creature persistence not modeled'];
    return [];
 
   }

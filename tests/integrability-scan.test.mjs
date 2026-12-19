@@ -36,7 +36,7 @@ test('census blocks automation of strongly marked sources and records the mark',
 });
 
 
-test('confirmed DNI is a replacement disposition, not an implementation task',async()=>{
+test('confirmed DNI is an exclusion disposition, not an implementation task',async()=>{
  const {buildWorklist}=await import('../scripts/worklist.mjs');
  const pc={id:'pc',name:'Hero',level:1,feats:[{name:'Odd Feat',publishedFeatSourceId:'feats:odd'}],spellcasters:[{spells:[{name:'Other Spell',rank:1,publishedSpellSourceId:'spells:other'}]}]};
  const contentDni={entries:[{id:'feats:odd',name:'Odd Feat',status:'DNI',reason:'open-ended-information'}]};
@@ -53,5 +53,6 @@ test('DNI registry is unique and preserves reasons and embedded identities',asyn
  const {readFileSync}=await import('node:fs');
  const catalog=JSON.parse(readFileSync(new URL('../src/data/compendium/content-dni.json',import.meta.url),'utf8'));
  assert.equal(new Set(catalog.entries.map(e=>e.id)).size,catalog.entries.length);
+ for(const e of catalog.clauseExclusions){assert.equal(e.status,'DNI');assert.ok(e.id.startsWith(e.root+'#')&&e.ability&&e.clause&&e.note);assert.ok(!catalog.entries.some(row=>row.id===e.id));}
  for(const e of catalog.entries){assert.equal(e.status,'DNI');assert.ok(e.id&&e.name&&e.reason&&e.note);if(e.root)assert.ok(e.id.startsWith(e.root+'#')&&e.ability);}
 });

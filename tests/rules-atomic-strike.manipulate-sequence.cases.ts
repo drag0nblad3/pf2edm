@@ -3,7 +3,7 @@ import {hero,geometry,encounter,tileMap} from './rules-atomic-strike.core-reacti
 import {instantiateCreature} from '../src/lib/bestiary';
 import {initializeCombatants} from '../src/lib/combatEngine';
 import {initialCombatantSnapshot,dispatchCombatAction,resumeCombatAction} from '../src/lib/rules/integration/basicCombatActions';
-import {dockhandSwigRequest,dockhandRootId} from '../src/lib/rules/integration/dockhandSwig';
+import {dockhandSwigRequest,dockhandRootId,chooseDockhandSwig} from '../src/lib/rules/integration/dockhandSwig';
 import {npcStockKey} from '../src/lib/rules/integration/npcCombatInventory';
 
 const enc={...encounter,id:'swig-sequence-fixture',terrainTiles:[],pcSpawns:[],enemies:[instantiateCreature({compendiumId:dockhandRootId,id:'swig-fixture',spawnX:2,spawnY:2})]};
@@ -99,4 +99,52 @@ import type {GridTile} from '../src/types/pf2e';
  assert.equal(manipulateThreats([large,{...guard,reactionAvailable:false}],large,ground).length,0);
  const far={...guard,x:6,y:1};
  assert.equal(manipulateThreats([large,far],large,ground).length,0);
+}
+
+// Ground Swig composes real shared transfers, not the Dockhand's stock debit.
+import {registry} from '../src/lib/rules/integration/basicCombatRegistry';
+import {projectUnattendedItems,looseItemGeometry} from '../src/lib/rules/integration/unattendedItems';
+{
+ const groundEncounter={...enc,unattendedItems:[
+  {id:'alcohol-a',name:'Bottle of alcohol',hands:1 as const,x:2,y:3,zFt:0,consumableTag:'alcohol'},
+  {id:'alcohol-b',name:'Bottle of alcohol',hands:1 as const,x:2,y:3,zFt:0,consumableTag:'alcohol'},
+  {id:'water',name:'Bottle of water',hands:1 as const,x:2,y:3,zFt:0,consumableTag:'water'},
+ ]};
+ const geo={...g,encounter:groundEncounter,strike:{...g.strike,encounter:groundEncounter}};
+ const actor=dock;
+ const start=initialCombatantSnapshot([actor]);
+ const exhausted={...drank.snapshot.state.find(c=>c.id===dock.id)!,actionsRemaining:3};
+ const selectGeometry=looseItemGeometry(initialCombatantSnapshot([exhausted]),geo,id=>registry.action(id));
+ assert.deepEqual(chooseDockhandSwig(exhausted,[exhausted],{encounterId:enc.id,round:1},tileMap,selectGeometry),{type:'swig',groundItemId:'alcohol-a'});
+ const request=dockhandSwigRequest('ground-swig',actor.id,'alcohol-a');
+ const done=dispatchCombatAction(start,request,0,geo,rng);
+ assert.equal(done.snapshot.receipts.at(-1)?.status,'completed',JSON.stringify(done.route));
+ const after=done.snapshot.state[0];
+ assert.equal(after.actionsRemaining,1);
+ assert.equal(after.abilityResources?.entries.find(e=>e.key===npcStockKey('whiskey'))?.uses.length??0,0);
+ assert.ok(after.conditions.some(c=>c.name==='Dockhand Swig'));
+ assert.ok(!after.carriedItems?.some(i=>i.id==='battlefield-item:alcohol-a'));
+ const copies=projectUnattendedItems(JSON.parse(JSON.stringify(done.snapshot)),groundEncounter,id=>registry.action(id));
+ assert.equal(copies.find(x=>x.item.id==='alcohol-a')?.consumed,true);
+ assert.ok(copies.find(x=>x.item.id==='alcohol-b')?.cell);
+ const fresh={...done.snapshot,state:[{...after,actionsRemaining:3}]};
+ for(const id of ['alcohol-a','water']){
+  const rejected=dispatchCombatAction(fresh,dockhandSwigRequest('reject-'+id,actor.id,id),fresh.revision,geo,rng);
+  assert.equal(rejected.snapshot.revision,fresh.revision);
+ }
+ // Two separate reaction windows; pickup remains held if drinking is disrupted.
+ const open=dispatchCombatAction(initialCombatantSnapshot([actor,reactor]),request,0,geo,rng);
+ assert.ok(open.snapshot.pending,JSON.stringify(open.route));
+ const first=open.snapshot.pending;
+ const decline=resumeCombatAction(open.snapshot,{id:'ground-decline',transactionId:request.id,windowId:first.windowId,choiceId:null},open.snapshot.revision,geo,rng);
+ const second=decline.snapshot.pending;
+ assert.ok(second,JSON.stringify(decline.route));
+ assert.equal(second.workingState.find(c=>c.id===actor.id)?.heldItemHands?.['battlefield-item:alcohol-a'],1);
+ const hit=second.choices.find(c=>c.actionId==='reaction:reactive-strike'&&c.reactorId===reactor.id);
+ assert.ok(hit);
+ const stopped=resumeCombatAction(JSON.parse(JSON.stringify(decline.snapshot)),{id:'ground-interrupt',transactionId:request.id,windowId:second.windowId,choiceId:hit.id},decline.snapshot.revision,geo,rng);
+ assert.equal(stopped.snapshot.receipts.at(-1)?.status,'disrupted',JSON.stringify(stopped.route));
+ assert.equal(projectUnattendedItems(stopped.snapshot,groundEncounter,id=>registry.action(id)).find(x=>x.item.id==='alcohol-a')?.holderId,actor.id);
+ assert.ok(!stopped.snapshot.state[0].conditions.some(c=>c.name==='Dockhand Swig'));
+ console.log('Loose consumable sequence: real pickup, consumption, exact copy, stock independence and interrupted drink passed.');
 }

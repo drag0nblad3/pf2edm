@@ -427,3 +427,21 @@ import {projectBattlefieldTiles} from '../src/lib/rules/integration/battlefieldO
  assert.equal(repeat.snapshot.revision,second.snapshot.revision);
  console.log('Actual Wreck resolver: persistent barricade durability, destruction, and replay passed.');
 }
+
+import {isDniMonsterAbility} from '../src/lib/monsterSpells';
+import {enemyAbilityIssue} from '../src/lib/rules/combat/enemyAbilityLimits';
+import {defenseActor} from './monster-rules.traits-defenses-and-source-facts.cases';
+{
+ const mitflit=defenseActor('Mitflit');
+ const i=mitflit.abilities!.findIndex(a=>a.name==='Speak with Animals (Arthropods Only, At Will)');
+ const a=mitflit.abilities![i];
+ assert.ok(a);
+ assert.ok(isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,a));
+ assert.equal(enemyAbilityIssue(mitflit,a,i,'test',1),'DNI: excluded from gameplay');
+ assert.deepEqual(abilityGreenlightIssues(mitflit,a,enc),['DNI: excluded from gameplay; no replacement required']);
+ assert.equal(isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,{...a,publishedSpellSourceId:'spells:unrelated'}),false);
+ assert.equal(isDniMonsterAbility('npc:unrelated',a),false);
+ const cantrip=mitflit.abilities!.find(a=>a.name==='Prestidigitation')!;
+ assert.ok(cantrip&&isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,cantrip));
+ assert.equal(isDniMonsterAbility(mitflit.monsterSaveRoot!.parentId,mitflit.abilities!.find(a=>a.name==='Bane')!),false);
+}
