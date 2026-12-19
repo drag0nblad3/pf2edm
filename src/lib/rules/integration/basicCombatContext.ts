@@ -140,6 +140,7 @@ export function basicCombatContext(state:Readonly<Combatant[]>,d:ActionDefinitio
       if(d.traits.action?.some(t=>t.id==='auditory')){
         facts['trait.canProduceRequiredSound']=!!a&&!cannotAct(a);
       }
+      if(typeof r.choices?.mode==='string')facts['l4.mode']=r.choices.mode;
     }
     if(d.id===SHIFT_IMMANENCE||d.id===NO_SCAR||d.id===MOMENT_UNENDING||d.id===CAPTIVATING_CHARM||d.id===CRASH_AGAINST_ME){
       const actor=actorFor(state,r.actorId),strike=geometry?.strike;

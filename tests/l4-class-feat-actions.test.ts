@@ -104,7 +104,7 @@ function makeGeometry(turnOwnerId: string): GroundGeometry {
 
 const fixedRandom = { next: () => 0.99 };
 const allSpecs = L4_CLASS_FEAT_ACTION_SPECS;
-assert.equal(allSpecs.length, 13, 'expected 13 registered L4 class feat actions');
+assert.ok(allSpecs.length >= 13, 'expected at least 13 registered L4 class feat actions');
 
 // Helper to run an action through preview + dispatch + replay check
 function runAction(

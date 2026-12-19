@@ -32,6 +32,27 @@ import {
   CORE_REST_FEAT_SPECS,
   resolveBestialSnarling,
 } from './classFeatsL4CoreRest';
+import {
+  INSPIRING_MARSHAL_STANCE_ID,
+  DREAD_MARSHAL_STANCE_ID,
+  STEEL_YOURSELF_ID,
+  SNAP_OUT_OF_IT_MARSHAL_ID,
+  PUSH_BACK_THE_DEAD_ID,
+  resolveMarshalStance,
+  resolveSteelYourself,
+  resolveSnapOutOfItMarshal,
+  resolvePushBackTheDead,
+} from './marshalFollowups';
+import {
+  NONCORE_MARTIAL_FEAT_SPECS,
+  resolveRechargingFlurry,
+  plantBannerTempHp,
+  resolveBannersInspiration,
+} from './classFeatsL4NonCoreMartial';
+import {
+  THERMAL_NIMBUS_SOURCE,
+  enterThermalNimbus,
+} from './kineticistAuraJunctions';
 
 import {
   L4_CLASS_FEAT_EFFECT,
@@ -48,13 +69,19 @@ export const l4ClassFeatActionDefinitions: readonly ActionDefinition[] = L4_CLAS
   source: { id: spec.id, kind: 'feat' as const, name: spec.name },
   automation: 'automated' as const,
   traits: { action: spec.traits.map((id) => ({ id })) },
-  costs: [{ id: spec.id + ':cost', resource: 'actions' as const, amount: 1 }],
+  costs: [{ id: spec.id + ':cost', resource: 'actions' as const, amount: spec.cost ?? 1 }],
   target: spec.target === 'self' ? { kind: 'self' as const, min: 0, max: 0 } : { kind: 'creature' as const, min: 1, max: 1 },
   effects: [{ id: spec.id + ':effect', type: L4_CLASS_FEAT_EFFECT, data: {} }],
 }));
 
-export function l4ClassFeatRequest(id: string, actorId: string, actionId: string, targetIds: string[] = []): ActionRequest {
-  return { id, actorId, actionId, targetIds };
+export function l4ClassFeatRequest(
+  id: string,
+  actorId: string,
+  actionId: string,
+  targetIds: string[] = [],
+  choices?: ActionRequest['choices'],
+): ActionRequest {
+  return { id, actorId, actionId, targetIds, ...(choices ? { choices } : {}) };
 }
 
 /** Run a pure settlement helper while preserving the ActionResolver's already-debited action pool. */
@@ -62,11 +89,12 @@ function runPaid(
   state: readonly Combatant[],
   actorId: string,
   fn: (withTempAction: readonly Combatant[]) => Combatant[] | undefined,
+  cost: number = 1,
 ): Combatant[] | undefined {
   const actor = state.find((c) => c.id === actorId);
   if (!actor) return undefined;
   const savedRemaining = actor.actionsRemaining;
-  const temp = state.map((c) => (c.id === actorId ? { ...c, actionsRemaining: Math.max(1, savedRemaining) } : c));
+  const temp = state.map((c) => (c.id === actorId ? { ...c, actionsRemaining: Math.max(cost, savedRemaining) } : c));
   const settled = fn(temp);
   if (!settled) return undefined;
   return settled.map((c) => (c.id === actorId ? { ...c, actionsRemaining: savedRemaining } : c));
@@ -79,6 +107,7 @@ function executeL4Action(
   targetId: string | undefined,
   g: StrikeGeometry | undefined,
   roll: (sides: number) => number,
+  mode?: string,
 ): Combatant[] | undefined {
   const turnOwnerId = g?.turnOwnerId ?? actorId;
   const encounterId = g?.encounter.id ?? 'combat';
@@ -98,6 +127,8 @@ function executeL4Action(
       return runPaid(state, actorId, (s) => resolveRunningRecharge(s, actorId));
     case MAGUS_FEAT_IDS.magusAnalysis:
       return targetId ? runPaid(state, actorId, (s) => resolveMagusAnalysis(s, actorId, targetId, false)?.state) : undefined;
+    case NONCORE_MARTIAL_FEAT_SPECS.rechargingFlurry.id:
+      return runPaid(state, actorId, (s) => resolveRechargingFlurry(s, actorId), 2);
     case THAUMATURGE_FEAT_IDS.divineDisharmony:
       return targetId
         ? runPaid(state, actorId, (s) => {
@@ -133,13 +164,63 @@ function executeL4Action(
             return resolveBestialSnarling(s, actorId, targetId, mod, roll(20))?.state;
           })
         : undefined;
+    case INSPIRING_MARSHAL_STANCE_ID:
+    case DREAD_MARSHAL_STANCE_ID: {
+      const actor = state.find((c) => c.id === actorId);
+      if (!actor) return undefined;
+      const res = resolveMarshalStance(actor, actionId === INSPIRING_MARSHAL_STANCE_ID ? 'inspiring' : 'dread', !!g, roll);
+      return res.ok ? state.map((c) => (c.id === actorId ? res.actor : c)) : undefined;
+    }
+    case STEEL_YOURSELF_ID: {
+      const actor = state.find((c) => c.id === actorId);
+      const ally = targetId ? state.find((c) => c.id === targetId) : undefined;
+      if (!actor || !ally) return undefined;
+      const res = resolveSteelYourself(actor, ally);
+      return res.ok ? state.map((c) => (c.id === ally.id ? res.ally : c)) : undefined;
+    }
+    case SNAP_OUT_OF_IT_MARSHAL_ID: {
+      const actor = state.find((c) => c.id === actorId);
+      const ally = targetId ? state.find((c) => c.id === targetId) : undefined;
+      if (!actor || !ally) return undefined;
+      const res = resolveSnapOutOfItMarshal(actor, ally, undefined, roll);
+      return res.ok ? state.map((c) => (c.id === ally.id ? res.ally : c)) : undefined;
+    }
+    case PUSH_BACK_THE_DEAD_ID: {
+      const actor = state.find((c) => c.id === actorId);
+      const ally = targetId ? state.find((c) => c.id === targetId) : undefined;
+      if (!actor || !ally) return undefined;
+      const res = resolvePushBackTheDead(actor, ally);
+      return res.ok ? state.map((c) => (c.id === ally.id ? res.ally : c)) : undefined;
+    }
+    case NONCORE_MARTIAL_FEAT_SPECS.plantBanner.id:
+      return runPaid(state, actorId, (s) => plantBannerTempHp(s, actorId));
+    case NONCORE_MARTIAL_FEAT_SPECS.bannersInspiration.id:
+      return runPaid(state, actorId, (s) => resolveBannersInspiration(s, actorId));
+    case THERMAL_NIMBUS_SOURCE: {
+      const actor = state.find((c) => c.id === actorId);
+      const owns =
+        actor?.side === 'pc' &&
+        actor.className?.trim().toLowerCase() === 'kineticist' &&
+        actor.level >= 4 &&
+        actor.kineticAuraActive &&
+        actor.feats?.some(
+          (f) =>
+            f.category === 'Class' &&
+            f.level >= 4 &&
+            f.level <= actor.level &&
+            f.name.trim().toLowerCase() === 'thermal nimbus' &&
+            (!f.publishedFeatSourceId || f.publishedFeatSourceId === THERMAL_NIMBUS_SOURCE),
+        );
+      if (!owns) return undefined;
+      return enterThermalNimbus(state, actorId, mode === 'cold' ? 'cold' : 'fire');
+    }
     default:
       return undefined;
   }
 }
 
 export function applyL4ClassFeatChange(state: readonly Combatant[], change: StateChange, g: StrikeGeometry | undefined): Combatant[] {
-  const { actionId, targetId, dice } = change.data;
+  const { actionId, targetId, dice, mode } = change.data;
   if (change.type !== L4_CLASS_FEAT_EFFECT || typeof actionId !== 'string' || !SPEC_BY_ID.has(actionId)) {
     throw Error('Invalid L4 class feat action receipt');
   }
@@ -149,7 +230,15 @@ export function applyL4ClassFeatChange(state: readonly Combatant[], change: Stat
     if (typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > sides) throw Error('Invalid replayed L4 die');
     return v;
   };
-  const next = executeL4Action(state, change.entityId, actionId, typeof targetId === 'string' ? targetId : undefined, g, roll);
+  const next = executeL4Action(
+    state,
+    change.entityId,
+    actionId,
+    typeof targetId === 'string' ? targetId : undefined,
+    g,
+    roll,
+    typeof mode === 'string' ? mode : undefined,
+  );
   if (!next) throw Error('L4 class feat action unavailable');
   if (tape.length) throw Error('Unused L4 class feat dice');
   return next;
@@ -163,7 +252,8 @@ export function createL4ClassFeatHandler(g: StrikeGeometry | undefined): EffectH
     const actor = state.find((c) => c.id === ctx.actorId);
     if (!actor || actor.defeated) return [{ code: 'missing-actor', ruleId: spec.id, message: 'Actor unavailable', source: i.action.definition.source }];
     if (spec.target === 'creature' && ctx.targetIds.length !== 1) return [{ code: 'bad-target', ruleId: spec.id, message: 'Requires one target', source: i.action.definition.source }];
-    const probe = executeL4Action(state, ctx.actorId, spec.id, ctx.targetIds[0], g, () => 1);
+    const mode = typeof ctx.facts['l4.mode'] === 'string' ? (ctx.facts['l4.mode'] as string) : undefined;
+    const probe = executeL4Action(state, ctx.actorId, spec.id, ctx.targetIds[0], g, () => 1, mode);
     return probe ? [] : [{ code: 'l4-action-unavailable', ruleId: spec.id, message: `${spec.name} requirements not met`, source: i.action.definition.source }];
   };
   return {
@@ -174,6 +264,7 @@ export function createL4ClassFeatHandler(g: StrikeGeometry | undefined): EffectH
       if (issues.length) throw Error(issues[0].message);
       const ctx = i.action.context;
       const spec = SPEC_BY_ID.get(ctx.actionId)!;
+      const mode = typeof ctx.facts['l4.mode'] === 'string' ? (ctx.facts['l4.mode'] as string) : undefined;
       const roller = dieRollerFromRandom(random);
       const dice: number[] = [];
       const recordingRoll = (sides: number) => {
@@ -181,7 +272,7 @@ export function createL4ClassFeatHandler(g: StrikeGeometry | undefined): EffectH
         dice.push(v);
         return v;
       };
-      executeL4Action(state, ctx.actorId, spec.id, ctx.targetIds[0], g, recordingRoll);
+      executeL4Action(state, ctx.actorId, spec.id, ctx.targetIds[0], g, recordingRoll, mode);
       return {
         status: 'continue',
         changes: [
@@ -190,7 +281,7 @@ export function createL4ClassFeatHandler(g: StrikeGeometry | undefined): EffectH
             type: L4_CLASS_FEAT_EFFECT,
             source: { id: spec.id, kind: 'feat', name: spec.name },
             entityId: ctx.actorId,
-            data: { actionId: spec.id, ...(ctx.targetIds[0] ? { targetId: ctx.targetIds[0] } : {}), dice },
+            data: { actionId: spec.id, ...(ctx.targetIds[0] ? { targetId: ctx.targetIds[0] } : {}), ...(mode ? { mode } : {}), dice },
           },
         ],
         events: [],
