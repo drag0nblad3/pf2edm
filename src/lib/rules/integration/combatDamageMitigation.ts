@@ -21,6 +21,7 @@ import {actorDraconicResistance} from '../../versatileHeritageChoices';
 import { strikeExploit } from './thaumaturge';
 import {arcaneCascadeSpellResistance,stancePoisonResistance,stanceFireResistance} from '../../earlyClassFeatures';
 import { canonicalDamageType, damageTypeImmunity, physicalDamage, resolveDamagePackets } from '../../damagePackets';
+import { breachedDefenseForTarget } from './thaumaturgeFollowups';
 /** A validated transfer carries an already-resolved amount, not a new hit.
  * Keep the packet result shape without admitting the receiver's defenses. */
 export function resolveTransferredDamageAmount(amount:number){
@@ -69,7 +70,9 @@ export function resolveCombatDamageMitigation(prev:readonly Combatant[],target:C
     ...(poisonResistance>0?[{type:'poison',value:poisonResistance}]:[]),...kept(fireResistance>0?[{type:'fire',value:fireResistance}]:[]),...kept(inner>0?[{type:'cold',value:inner}]:[])]};
   // Phase Familiar: resistance to all damage and immunity to precision for this event.
   const phase=extra?.phaseFamiliarResistance??0;
-  const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...(reacted.resistances??[]),{type:'all',value:phase}]}:reacted;
+  const breached=source&&(extra?.strike===true||extra?.physicalAttack===true)?breachedDefenseForTarget(source,target.id):undefined;
+  const filteredRes=breached?(reacted.resistances??[]).filter(r=>canonicalDamageType(r.type)!==canonicalDamageType(breached)):(reacted.resistances??[]);
+  const defenseTarget=phase>0&&target.companionKind==='familiar'?{...reacted,hasPrecisionImmunity:true,resistances:[...filteredRes,{type:'all',value:phase}]}:{...reacted,resistances:filteredRes};
   const interception=timberInterception(prev,target,input);
   const packets=interception?.overflow ?? extra?.packets ?? [{amount:rawDamage,type:damageType,precision:extra?.precision}];
   const incoming=extra?.falling&&damageTypeImmunity(target,'fall-damage',{nowSeconds:extra?.nowSeconds})?packets.map(p=>({...p,amount:0,precision:0})):packets;

@@ -189,14 +189,22 @@ export function grantEsotericWarden(
   return { ...actor, sourceScopedEffects: effects };
 }
 
-export function consumeEsotericWardenBonus(actor: Combatant, attackerId: string, kind: 'ac' | 'save'): { actor: Combatant; bonus: number } {
+export function esotericWardenBonus(actor: Combatant, attackerId: string | undefined, kind: 'ac' | 'save'): number {
+  if (!attackerId) return 0;
   const source = kind === 'ac' ? ESOTERIC_WARDEN_AC : ESOTERIC_WARDEN_SAVE;
   const mark = exclusiveScopedEffect(actor.sourceScopedEffects ?? [], actor.id, source);
-  if (!mark || mark.targetId !== attackerId) return { actor, bonus: 0 };
+  if (!mark || mark.targetId !== attackerId) return 0;
   const bonus = Number(mark.option);
+  return bonus === 1 || bonus === 2 ? bonus : 0;
+}
+
+export function consumeEsotericWardenBonus(actor: Combatant, attackerId: string, kind: 'ac' | 'save'): { actor: Combatant; bonus: number } {
+  const bonus = esotericWardenBonus(actor, attackerId, kind);
+  if (!bonus) return { actor, bonus: 0 };
+  const source = kind === 'ac' ? ESOTERIC_WARDEN_AC : ESOTERIC_WARDEN_SAVE;
   return {
     actor: { ...actor, sourceScopedEffects: removeScopedSource(actor.sourceScopedEffects ?? [], actor.id, source) },
-    bonus: bonus === 1 || bonus === 2 ? bonus : 0,
+    bonus,
   };
 }
 
